@@ -32,7 +32,7 @@ public final class NestGameTests {
     private static ServerPlayer creature(GameTestHelper helper, int lifetimeDna) {
         for (int x = 0; x < 7; x++) for (int y = 1; y < 4; y++) for (int z = 0; z < 7; z++)
             helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         p.moveTo(helper.absoluteVec(new Vec3(3, 1, 4)));
         NestBlock.hatch(p);
@@ -235,7 +235,7 @@ public final class NestGameTests {
     @GameTest(template = "floor", batch = "nest")
     public static void parkedCompanionsStillFillThePack(GameTestHelper helper) {
         ServerPlayer p = creature(helper, 0);
-        var roster = dev.primordia.neoforge.ownership.OwnershipData.get(p.server).roster();
+        var roster = dev.primordia.neoforge.ownership.OwnershipData.get(p.server);
         var owner = dev.primordia.core.ownership.Owner.player(p.getUUID());
         CompoundTag stay = new CompoundTag();
         stay.putString("Order", dev.primordia.core.companion.Order.STAY.id());
@@ -243,16 +243,16 @@ public final class NestGameTests {
         home.putString("Order", dev.primordia.core.companion.Order.NEST.id());
         var parked = java.util.UUID.randomUUID();
         var resident = java.util.UUID.randomUUID();
-        roster.put(new dev.primordia.core.ownership.Roster.Entry<>(parked, owner, "Parked", "minecraft:overworld",
+        roster.putMember(new dev.primordia.core.ownership.Roster.Entry<>(parked, owner, "Parked", "minecraft:overworld",
                 5000, 64, 5000, dev.primordia.core.ownership.Roster.State.UNLOADED, 0, stay));
-        roster.put(new dev.primordia.core.ownership.Roster.Entry<>(resident, owner, "Home", "minecraft:overworld",
+        roster.putMember(new dev.primordia.core.ownership.Roster.Entry<>(resident, owner, "Home", "minecraft:overworld",
                 5000, 64, 5000, dev.primordia.core.ownership.Roster.State.UNLOADED, 0, home));
         try {
             packMember(helper, p);
             helper.assertTrue(CreatureEntity.packSize(p) == 2, "One here plus one parked far away: " + CreatureEntity.packSize(p));
         } finally {
-            roster.remove(parked);
-            roster.remove(resident);
+            roster.removeMember(parked);
+            roster.removeMember(resident);
         }
         helper.succeed();
     }
@@ -327,4 +327,41 @@ public final class NestGameTests {
         helper.assertTrue(left == 1, "Broken Nest is forgotten");
         helper.succeed();
     }
+
+    /** Places a Nest as {@code p} would, through the block's own placement hook. */
+    private static BlockPos place(GameTestHelper helper, ServerPlayer p, BlockPos rel) {
+        helper.setBlock(rel, Primordia.NEST.get());
+        BlockPos at = helper.absolutePos(rel);
+        var state = helper.getLevel().getBlockState(at);
+        state.getBlock().setPlacedBy(helper.getLevel(), at, state, p, new net.minecraft.world.item.ItemStack(Primordia.NEST.get()));
+        return at;
+    }
+
+    /** With two Nests you respawn at the newest one, and breaking it sends you back to the other, not an empty spot. */
+    @GameTest(template = "floor", batch = "nest")
+    public static void respawnFollowsTheNewestNestAndSurvivesABreak(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, 0);
+        BlockPos first = place(helper, p, new BlockPos(1, 1, 1));
+        helper.assertTrue(first.above().equals(p.getRespawnPosition()), "Placing a Nest makes it your respawn");
+        BlockPos second = place(helper, p, new BlockPos(5, 1, 5));
+        helper.assertTrue(second.above().equals(p.getRespawnPosition()), "The second Nest takes over: " + p.getRespawnPosition());
+        helper.getLevel().destroyBlock(second, false);
+        helper.assertTrue(first.above().equals(p.getRespawnPosition()), "Breaking it falls back to the first: " + p.getRespawnPosition());
+        NestBlockEntity home = Nests.home(p);
+        helper.assertTrue(home != null && home.getBlockPos().equals(first), "And the first is home again");
+        helper.succeed();
+    }
+
+    /** Closing the world takes the owner from their Nest, which calls a raid off: it ends and its raiders leave first. */
+    @GameTest(template = "floor", batch = "restart_nest_raid", timeoutTicks = 100)
+    public static void aNestRaidIsCalledOffWhenTheWorldCloses(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, dev.primordia.core.progress.DnaRewards.nextLevelDna(1));
+        NestBlockEntity nest = nest(helper, p);
+        Raids.Raid r = raid(helper, p, nest);
+        Raids.stopping(p.server);
+        helper.assertTrue(Raids.raidOn(p.getUUID()) == null && r.outcome == Raids.Outcome.CALLED_OFF, "Called off: " + r.outcome);
+        helper.assertTrue(r.raiders.stream().allMatch(CreatureEntity::isRemoved), "Its raiders are gone before the world is saved");
+        helper.succeed();
+    }
+
 }

@@ -108,6 +108,9 @@ public final class Influence {
 
     /** A loyalty gain from Influence: halved when outshone, then the trait's multiplier through the shared hook. */
     public static int gain(MinecraftServer server, Town t, RivalCity c, int amount, LoyaltySource source, int townRenown) {
+        // A Welcoming tribe's town wins cities by Influence faster (its Tribe mark).
+        if (dev.primordia.core.lineage.LineageRules.townMark(t.style()) == dev.primordia.core.lineage.LineageRules.Mark.FRIENDLY)
+            amount = (int) Math.round(amount * dev.primordia.core.lineage.LineageRules.TOWN_MARK);
         int v = InfluenceRules.outshine(amount, outshone(server, t, c, townRenown));
         if (v <= 0) return 0;
         return RivalCities.addLoyalty(server, c.id(), t.id(), v, source, townRenown < InfluenceRules.city(c).total());
@@ -217,12 +220,12 @@ public final class Influence {
     /** Invites the city the player stands in as a guest of honour. The oldest invitation gives way past two. */
     public static boolean invite(ServerPlayer p) {
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
-        if (t.isEmpty()) { Notify.chat(p, Notify.Tone.DANGER, "civ.influence.found_town_first"); return false; }
+        if (t.isEmpty()) { Notify.bar(p, Notify.Tone.DANGER, "civ.influence.found_town_first"); return false; }
         if (!dev.primordia.neoforge.civ.Roles.check(p, t.get(), dev.primordia.core.civ.TownRoles.Act.FESTIVAL)) return false;
         RivalCities.meet(p);
         Optional<RivalCity> c = cityNear(p);
         if (c.isEmpty()) {
-            Notify.chat(p, Notify.Tone.DANGER, "civ.influence.invitations_are_delivered_in");
+            Notify.bar(p, Notify.Tone.DANGER, "civ.influence.invitations_are_delivered_in");
             return false;
         }
         long online = TownSavedData.get(p.server).onlineDays(t.get().id());

@@ -3,6 +3,7 @@ package dev.primordia.core.civ;
 import dev.primordia.core.tribe.CampPlan;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiConsumer;
@@ -112,9 +113,33 @@ public final class CityBuilder {
         if (size != CitySize.VILLAGE)
             for (CityGrid.Ward w : CityGrid.WARDS) CityWards.build(p, k, size, w, seed);
         stall(p, k);
-        lamps(p, k, size);
+        lamps(p, k, size, doors(k.look(), size));
         wall(p, k, size);
+        posterns(p, size);
         return p;
+    }
+
+    /**
+     * A doorway through anything stood on a house's doorstep: a Builder keep's inner wall runs right past the corner
+     * houses (0.24.6 audit: their doors opened onto solid stone). Cuts a two-high passage straight out until clear.
+     */
+    static void posterns(Plan p, CitySize size) {
+        for (CityGrid.Lot l : CityGrid.LOTS) {
+            Frame f = new Frame(l.x0(), l.z0(), CityGrid.LOT, l.turn());
+            int dx = f.wx(3, CityGrid.LOT) - f.wx(3, CityGrid.LOT - 1), dz = f.wz(3, CityGrid.LOT) - f.wz(3, CityGrid.LOT - 1);
+            int x = f.wx(3, CityGrid.LOT), z = f.wz(3, CityGrid.LOT);
+            String door = p.get(f.wx(3, CityGrid.LOT - 1), 1, f.wz(3, CityGrid.LOT - 1));
+            if (door == null || !door.contains("_door[")) continue; // no house here
+            for (int step = 0; step < 8; step++, x += dx, z += dz) {
+                String b = p.get(x, 1, z);
+                if (b == null || b.equals("air")) {
+                    if (step > 0) break;
+                    continue;
+                }
+                p.set(x, 1, z, "air");
+                p.set(x, 2, z, "air");
+            }
+        }
     }
 
     /** Only the edge of a size (a player's town puts it up a few columns at a time, TownWall). */
@@ -170,28 +195,37 @@ public final class CityBuilder {
     }
 
     /** The market stall on the square, where the keeper stands (in front of it, to the north). */
+    /** The market stall on the square, west of the house whose door it once blocked (0.24.6 audit). */
+    static final int STALL_X = 3;
+
     static void stall(Plan p, CityKit k) {
-        for (int x = 5; x <= 7; x++) {
+        for (int x = STALL_X; x <= STALL_X + 2; x++) {
             for (int z = 9; z <= 10; z++) p.set(x, 3, z, (x + z) % 2 == 0 ? k.wool() : "white_wool");
-            p.set(x, 1, 9, x == 6 ? "barrel[facing=up]" : k.fence());
-            p.set(x, 2, 9, x == 6 ? "air" : k.fence());
+            p.set(x, 1, 9, x == STALL_X + 1 ? "barrel[facing=up]" : k.fence());
+            p.set(x, 2, 9, x == STALL_X + 1 ? "air" : k.fence());
         }
-        p.set(5, 1, 10, "composter");
-        p.set(7, 1, 10, "hay_block");
+        p.set(STALL_X, 1, 10, "composter");
+        p.set(STALL_X + 2, 1, 10, "hay_block");
     }
 
-    static void lamps(Plan p, CityKit k, CitySize size) {
+    static void lamps(Plan p, CityKit k, CitySize size, List<int[]> doors) {
         for (int[] l : CityGrid.lamps()) {
             if (size == CitySize.VILLAGE && Math.max(Math.abs(l[0]), Math.abs(l[1])) > VILLAGE_HALF - 2) continue;
-            lamp(p, k, l[0], l[1]);
+            lamp(p, k, l[0], l[1], doors);
         }
         if (size == CitySize.VILLAGE) return;
         // The inner streets: one lamp a ward side.
         for (int d : new int[] {10, -10, 27, -27})
             for (int s : new int[] {-1, 1}) {
-                lamp(p, k, d, s * (CityGrid.INNER_STREET + 1));
-                lamp(p, k, s * (CityGrid.INNER_STREET + 1), d);
+                lamp(p, k, d, s * (CityGrid.INNER_STREET + 1), doors);
+                lamp(p, k, s * (CityGrid.INNER_STREET + 1), d, doors);
             }
+    }
+
+    /** A lamp post, but never on a house's doorstep (0.24.6 audit: lamps stood in front of doors and walled them in). */
+    static void lamp(Plan p, CityKit k, int x, int z, List<int[]> doors) {
+        for (int[] d : doors) if (Math.abs(d[0] - x) <= 1 && Math.abs(d[1] - z) <= 1) return;
+        lamp(p, k, x, z);
     }
 
     static void lamp(Plan p, CityKit k, int x, int z) {
@@ -304,9 +338,13 @@ public final class CityBuilder {
                 f.set(p, 3, 1, 3, k.planks().replace("_planks", "_fence"));
                 f.set(p, 3, 2, 3, k.carpet());
                 if (shop) {
-                    for (int lx = 1; lx <= 5; lx++) f.set(p, lx, 1, 4, lx == 5 ? "air" : "barrel[facing=up]");
-                    for (int lx = 1; lx <= 5; lx++) f.set(p, lx, 3, n, "air");
-                    for (int lx = 1; lx <= 5; lx++) f.set(p, lx, 2, n, "air");
+                    // A serving hatch either side of the door, over a counter of barrels, under an awning: not the
+                    // whole front knocked out (0.24.6 playtest: "a house that has a huge hole").
+                    for (int lx = 1; lx <= 5; lx++) f.set(p, lx, 1, 4, lx == 3 ? "air" : "barrel[facing=up]");
+                    for (int lx : new int[] {1, 2, 4, 5}) {
+                        f.set(p, lx, 2, n, "air");
+                        f.set(p, lx, 3, n + 1, k.planks().replace("_planks", "_trapdoor") + "[facing=south,half=top,open=false]"); // the awning
+                    }
                 } else {
                     f.set(p, 1, 1, 5, k.potted(seed));
                 }
@@ -324,6 +362,28 @@ public final class CityBuilder {
         // The chimney.
         for (int y = top - 1; y <= top + 3; y++) f.set(p, 5, y, 1, k.chimney());
         f.set(p, 5, top + 4, 1, "campfire[lit=false]");
+    }
+
+    /**
+     * Where each house of a city is entered from: the street spot just outside its front door, relative to the bell
+     * stone, in lot order. Citizens leave from there in the morning and go in there at night (CityRoutine).
+     */
+    public static List<int[]> doors(CityKit.Look look, CitySize size) {
+        Set<Integer> empty = emptyLots(look, size);
+        List<int[]> out = new java.util.ArrayList<>();
+        for (CityGrid.Lot l : CityGrid.LOTS) {
+            if (empty.contains(l.index())) continue;
+            Frame f = new Frame(l.x0(), l.z0(), CityGrid.LOT, l.turn());
+            out.add(new int[] {f.wx(3, CityGrid.LOT), f.wz(3, CityGrid.LOT)});
+        }
+        return out;
+    }
+
+    /** One house alone on its lot, front to +z: for checking its shape. */
+    public static Plan houseAlone(CityKit k, int storeys, boolean shop) {
+        Plan p = new Plan(CityGrid.LOT);
+        house(p, new Frame(0, 0, CityGrid.LOT, 0), k, storeys, shop, 7);
+        return p;
     }
 
     /** A roof over local x 0..n, z 0..n at height {@code y}: a gable with its ridge along local x, or a hip. */

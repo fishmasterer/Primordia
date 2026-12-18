@@ -45,14 +45,14 @@ public final class Progression {
     public static final double WILD_SAMPLE_CHANCE = 0.3;
 
     /** Recent kills per player and mob type, for {@link DnaRewards#kill(double, boolean, boolean, int)}. */
-    private static final java.util.Map<java.util.UUID, java.util.Map<String, Integer>> recentKills = new java.util.HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<java.util.Map<java.util.UUID, java.util.Map<String, Integer>>> recentKills = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new java.util.HashMap<>()); // memory-only: recent kills for diminishing DNA
 
     /** Counts this kill and returns how many of the same kind came before it. */
     private static int recordKill(ServerPlayer player, LivingEntity victim) {
         // Wild creatures are counted per species (they all share one entity type), everything else per mob type.
         String kind = victim instanceof CreatureEntity c && c.genome().isPresent() ? "species:" + c.genome().get().id()
                 : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType()).toString();
-        var mine = recentKills.computeIfAbsent(player.getUUID(), k -> new java.util.HashMap<>());
+        var mine = recentKills.get().computeIfAbsent(player.getUUID(), k -> new java.util.HashMap<>());
         int before = mine.getOrDefault(kind, 0);
         mine.put(kind, before + 1);
         return before;
@@ -60,7 +60,7 @@ public final class Progression {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) ->
-                recentKills.remove(e.getEntity().getUUID()));
+                recentKills.get().remove(e.getEntity().getUUID()));
         NeoForge.EVENT_BUS.addListener(Progression::onDeath);
         NeoForge.EVENT_BUS.addListener(Progression::onPlayerTick);
         Giants.register();
@@ -105,17 +105,17 @@ public final class Progression {
         int stepsAfter = dev.primordia.core.progress.DnaRewards.growthSteps(Evolution.get(player).lifetimeDna());
         for (int step = stepsBefore + 1; step <= stepsAfter && after < dev.primordia.core.progress.DnaRewards.MAX_LEVEL; step++) {
             List<String> perks = dev.primordia.core.progress.CreatureGoals.stepPerks(step);
-            player.sendSystemMessage(Notify.text("progress.progression.growth_step", step, dev.primordia.core.progress.DnaRewards.GROWTH_STEPS)
-                    .withStyle(ChatFormatting.GOLD)
-                    .append(Notify.text("progress.progression.new", String.join(", ", perks)).withStyle(ChatFormatting.GRAY)));
+            Notify.Toast.of("growth").title("progress.progression.growth_step", step, dev.primordia.core.progress.DnaRewards.GROWTH_STEPS)
+                    .detail(perks.isEmpty() ? Component.empty() : Notify.text("progress.progression.new", String.join(", ", perks)))
+                    .send(player);
             player.serverLevel().playSound(null, player.blockPosition(), PrimordiaSounds.REWARD_CHIME.get(), SoundSource.PLAYERS, 0.8f, 1.3f);
             Goals.onGrowthStep(player, step);
         }
         if (after > before) {
             List<String> perks = dev.primordia.core.progress.CreatureGoals.perks(after);
-            player.sendSystemMessage(Notify.text("progress.progression.evolution_level", after).withStyle(ChatFormatting.GOLD)
-                    .append(Component.literal(perks.isEmpty() ? "" : "New: " + String.join(", ", perks) + ".")
-                            .withStyle(ChatFormatting.GRAY)));
+            Notify.Toast.of("evolution_level").title("progress.progression.evolution_level", after)
+                    .detail(perks.isEmpty() ? Component.empty() : Notify.text("progress.progression.new", String.join(", ", perks)))
+                    .send(player);
             player.serverLevel().playSound(null, player.blockPosition(), PrimordiaSounds.MILESTONE.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
             Goals.onLevelUp(player, after);
         }
@@ -138,9 +138,12 @@ public final class Progression {
         boolean refined = !found.equals(partId);
         Evolution.set(player, d.unlock(found));
         dev.primordia.neoforge.data.Journals.foundPart(player, found, refined ? dev.primordia.core.journal.PartFind.REFINED : how);
-        player.sendSystemMessage(Component.translatable(refined ? "primordia.part.refined" : "primordia.part.unlocked",
-                        Component.literal(prettyPart(found)).withStyle(ChatFormatting.YELLOW)).withStyle(ChatFormatting.GREEN)
-                .append(Component.translatable("primordia.part.unlocked.where").withStyle(ChatFormatting.GRAY)));
+        // One toast group for every part found, so an egg that unlocks six parts shows one toast counting them.
+        Notify.Toast.of("parts_found").title("progress.toast.parts_found")
+                .detail(Component.translatable(refined ? "primordia.part.refined" : "primordia.part.unlocked", prettyPart(found))
+                        .append(Component.translatable("primordia.part.unlocked.where")))
+                .icon(dev.primordia.neoforge.Primordia.GENETIC_SAMPLE.get())
+                .send(player);
         player.serverLevel().playSound(null, player.blockPosition(), PrimordiaSounds.REWARD_CHIME.get(), SoundSource.PLAYERS, 0.6f, 1.4f);
         return true;
     }
@@ -229,7 +232,7 @@ public final class Progression {
         if (!(e.getEntity() instanceof ServerPlayer player) || player.tickCount % 40 != 0 || player.isSpectator()) return;
         Goals.tick(player);
         if (player.tickCount % DnaRewards.KILL_MEMORY_TICKS == 0) {
-            var mine = recentKills.get(player.getUUID());
+            var mine = recentKills.get().get(player.getUUID());
             if (mine != null) {
                 mine.replaceAll((k, v) -> v - 1);
                 mine.values().removeIf(v -> v <= 0);

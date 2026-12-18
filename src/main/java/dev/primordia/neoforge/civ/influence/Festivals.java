@@ -163,31 +163,42 @@ public final class Festivals {
         }
     }
 
-    private static final Map<UUID, Session> running = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Session>> running = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a festival needs its host at the stage, so the world closing breaks it up (see stopping)
 
     static void register() {
         NeoForge.EVENT_BUS.addListener(Festivals::commands);
         NeoForge.EVENT_BUS.addListener(Festivals::lecternUsed);
-        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> {
-            for (Session s : running.values()) Games.clear(e.getServer(), s);
-            running.clear();
-        });
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> stopping(e.getServer()));
         WorldClock.every(STEP, Festivals::step);
         Games.register();
     }
 
+    /**
+     * The world is closing. A festival breaks up when its host leaves the stage, and closing the world takes everyone
+     * away, so each one ends as it would then: the Games' stakes are refunded, nothing is won, and the town's members
+     * are told when they next log in.
+     */
+    public static void stopping(MinecraftServer server) {
+        for (Session s : List.copyOf(running.get().values())) {
+            running.get().remove(s.town);
+            Games.clear(server, s);
+            TownSavedData.get(server).get(s.town).ifPresent(t -> dev.primordia.neoforge.util.Notices.later(server,
+                    RivalCities.members(server, t), Notify.text(Notify.Tone.NOTE, "civ.festivals.closed_world", t.name())));
+        }
+    }
+
     /** For tests: ends a town's festival at once, sending its guests home, with nothing won. */
     public static void forTestsEnd(MinecraftServer server, UUID town) {
-        Session s = running.remove(town);
+        Session s = running.get().remove(town);
         if (s != null) Games.clear(server, s);
     }
 
     static java.util.Collection<Session> all() {
-        return running.values();
+        return running.get().values();
     }
 
     public static Optional<Session> running(UUID town) {
-        return Optional.ofNullable(running.get(town));
+        return Optional.ofNullable(running.get().get(town));
     }
 
     // ---- the stage --------------------------------------------------------------------------------------------
@@ -255,7 +266,7 @@ public final class Festivals {
 
     /** Why the town can't hold a festival now, or empty. {@code anyTime} skips the dusk check (tests). */
     static Optional<String> refusal(MinecraftServer server, Town t, ServerPlayer host, boolean anyTime) {
-        if (running.containsKey(t.id())) return Optional.of("A festival is already under way.");
+        if (running.get().containsKey(t.id())) return Optional.of("A festival is already under way.");
         if (Influence.landmarks(server, t).isEmpty()) return Optional.of("Festivals are held at a Temple. Build one first.");
         InfluenceData.Plan plan = InfluenceData.get(server).plan(t.id());
         long online = TownSavedData.get(server).onlineDays(t.id());
@@ -338,7 +349,7 @@ public final class Festivals {
             s.rival = Games.rival(server, t, guests).map(RivalCity::id).orElse(null);
         if (kind == InfluenceRules.Kind.FAIR)
             s.lots = Fair.lots(level.getRandom().nextLong(), s.rival == null ? null : rd.get(s.rival).orElse(null));
-        running.put(t.id(), s);
+        running.get().put(t.id(), s);
         level.playSound(null, stage, PrimordiaSounds.TOWN_BELL.get(), SoundSource.BLOCKS, 1.5f, 1.0f);
         String who = guests.isEmpty() ? "no guests of honour" : guests.size() + (guests.size() == 1 ? " guest" : " guests") + " of honour";
         Influence.tell(server, t, Notify.text("civ.festivals.begins_at_temple_with", (grand != null ? "The Grand Festival" : "A " + kind.displayName), t.name(), who, foods, (foods == 1 ? " food" : " foods"))
@@ -381,21 +392,21 @@ public final class Festivals {
     // ---- the performance ----------------------------------------------------------------------------------------
 
     static void step(MinecraftServer server) {
-        for (Session s : new ArrayList<>(running.values())) advance(server, s, STEP);
+        for (Session s : new ArrayList<>(running.get().values())) advance(server, s, STEP);
     }
 
     /** Moves a festival on by {@code ticks}: asks, the host's presence, fireworks, and the end. Public for tests. */
     public static void advance(MinecraftServer server, Session s, int ticks) {
         Optional<Town> t = TownSavedData.get(server).get(s.town);
         ServerLevel level = t.flatMap(tt -> Visitors.level(server, tt)).orElse(null);
-        if (t.isEmpty() || level == null) { running.remove(s.town); return; }
+        if (t.isEmpty() || level == null) { running.get().remove(s.town); return; }
         int before = s.askIndex();
         int buyerBefore = s.kind == InfluenceRules.Kind.FAIR ? Fair.buyerIndex(s) : -1;
         s.t += ticks;
         ServerPlayer host = server.getPlayerList().getPlayer(s.host);
         if (host == null || host.isRemoved() || !host.level().dimension().location().toString().equals(s.dim)
                 || host.blockPosition().distSqr(s.stage) > (double) (STAGE_RANGE * 2) * (STAGE_RANGE * 2)) {
-            running.remove(s.town);
+            running.get().remove(s.town);
             Games.clear(server, s);
             Influence.tell(server, t.get(), Notify.text("civ.festivals.festival_broke_up_host").withStyle(ChatFormatting.RED));
             return;
@@ -429,7 +440,7 @@ public final class Festivals {
         if (RivalGames.display(p, d, power)) return; // a fighter in a rival display round answers the round, not the Song
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
         if (t.isEmpty()) return;
-        Session s = running.get(t.get().id());
+        Session s = running.get().get(t.get().id());
         if (s == null || p.blockPosition().distSqr(s.stage) > (double) (STAGE_RANGE * 2) * (STAGE_RANGE * 2)) return;
         answer(p.serverLevel(), s, d, power);
     }
@@ -456,7 +467,7 @@ public final class Festivals {
 
     /** The result: loyalty to every city in range (full to guests of honour), and the Grand Festival's win. */
     static void finish(MinecraftServer server, Town t, Session s) {
-        running.remove(s.town);
+        running.get().remove(s.town);
         RivalGames.settle(server, t, s);
         Games.clear(server, s);
         ServerPlayer host = server.getPlayerList().getPlayer(s.host);
@@ -584,7 +595,7 @@ public final class Festivals {
     static int status(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
-        if (t.isEmpty()) { Notify.chat(p, Notify.Tone.DANGER, "civ.festivals.found_town_first"); return 0; }
+        if (t.isEmpty()) { Notify.bar(p, Notify.Tone.DANGER, "civ.festivals.found_town_first"); return 0; }
         for (String line : Influence.renown(p.server, t.get()).lines()) p.sendSystemMessage(Component.literal(line).withStyle(ChatFormatting.YELLOW));
         List<BlockPos> st = stages(p.server, t.get());
         menu(p, t.get(), st.isEmpty() ? p.blockPosition() : st.get(0));

@@ -39,8 +39,16 @@ public final class Keepsakes {
         }
     }
 
-    /** Chance an impressed creature sheds a piece for you on the spot. */
-    public static final double IMPRESS_SHED_CHANCE = 0.3;
+    /**
+     * Chance an impressed creature sheds a piece for you on the spot. 0.5, not the design's 0.3, so the friendly route
+     * keeps up with hunting (balance pass, see LootPerHourSim in the tests).
+     */
+    public static final double IMPRESS_SHED_CHANCE = 0.5;
+    /**
+     * A Given piece (shed, moult or nest gift) comes with the vanilla items of this many takes of its part, so
+     * befriending yields bone, leather and feathers too and does not fall behind hunting (balance pass).
+     */
+    public static final int GIVEN_ITEM_ROLLS = 2;
     /** A fed pack member moults a piece this many days after its last one. */
     public static final int MOULT_DAYS = 3;
     /** An allied herd leaves a gift at its nest this many days after its last one for you. */
@@ -54,6 +62,28 @@ public final class Keepsakes {
         if (partBurned) return Optional.empty();
         if (maker) return clean || rank != Rank.ORDINARY ? Optional.of(Stamp.TAKEN) : Optional.empty();
         return rank != Rank.ORDINARY ? Optional.of(Stamp.FOUND) : Optional.empty();
+    }
+
+    /**
+     * Whether a new piece is handed over as an item. Playtest: Keepsakes filled the inventory too fast, so an
+     * ordinary creature's piece you already hold in your journal is not given again; pieces from alphas and bigger
+     * always are, as spares for tips, racks and trade.
+     */
+    public static boolean givesItem(boolean alreadyHeld, Rank rank) {
+        return !alreadyHeld || rank != Rank.ORDINARY;
+    }
+
+    /** Keepsakes of the same piece, species, stamp and rank stack this high (they no longer carry a day). */
+    public static final int STACK = 16;
+
+    /** The vanilla items that come with a Given piece of this part: {@link #GIVEN_ITEM_ROLLS} takes' worth, merged by item. */
+    public static List<RemainsRules.Drop> givenDrops(dev.primordia.core.part.PartDefinition def, RandomGenerator rng) {
+        Map<String, Integer> n = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < GIVEN_ITEM_ROLLS; i++)
+            for (RemainsRules.Drop d : RemainsRules.drops(def, false, rng)) n.merge(d.item(), d.count(), Integer::sum);
+        List<RemainsRules.Drop> out = new ArrayList<>();
+        n.forEach((item, c) -> out.add(new RemainsRules.Drop(item, c)));
+        return out;
     }
 
     /** The parts that make up a species' body outline: each base part once, in body order. */

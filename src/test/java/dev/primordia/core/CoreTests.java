@@ -541,9 +541,12 @@ public final class CoreTests {
         check("glides down to its owner", dev.primordia.core.companion.CreatureTactics.glideToOwner(flyer, true, 10, 6, true));
         check("walks to an owner on its level", !dev.primordia.core.companion.CreatureTactics.glideToOwner(flyer, true, 10, 0, true));
         java.util.Set<String> sneak = java.util.Set.of(dev.primordia.core.companion.Abilities.STEALTH);
-        check("stalks from afar", dev.primordia.core.companion.CreatureTactics.stalks(sneak, true, 10, false));
-        check("revealed up close", !dev.primordia.core.companion.CreatureTactics.stalks(sneak, true, 3, false));
-        check("revealed when hurt", !dev.primordia.core.companion.CreatureTactics.stalks(sneak, true, 10, true));
+        check("stalks from afar", dev.primordia.core.companion.CreatureTactics.stalks(sneak, true, 10, false, false, 0));
+        check("revealed up close", !dev.primordia.core.companion.CreatureTactics.stalks(sneak, true, 3, false, false, 0));
+        check("revealed when hurt", !dev.primordia.core.companion.CreatureTactics.stalks(sneak, true, 10, true, false, 0));
+        check("stays seen once revealed, even backing off", !dev.primordia.core.companion.CreatureTactics.stalks(sneak, true, 10, false, true, 0));
+        check("a stalk that can't close in ends",
+                !dev.primordia.core.companion.CreatureTactics.stalks(sneak, true, 10, false, false, dev.primordia.core.companion.CreatureTactics.STALK_MAX_TICKS));
         check("wild spit has a tell", dev.primordia.core.companion.CreatureTactics.needsTell(dev.primordia.core.companion.CreatureTactics.Move.SPIT, false));
         check("pack spit has none", !dev.primordia.core.companion.CreatureTactics.needsTell(dev.primordia.core.companion.CreatureTactics.Move.SPIT, true));
         check("spit recharge matches the player's", dev.primordia.core.companion.CreatureTactics.cooldown(dev.primordia.core.companion.CreatureTactics.Move.SPIT) == 80);
@@ -1918,6 +1921,10 @@ public final class CoreTests {
         for (long seed = 0; seed < 2000; seed++) if (dev.primordia.core.wild.PlayerDesigns.pick(seed, 1.0, world, lookup).isPresent()) maxed++;
         check("built-in wild species always remain (" + maxed + " of 2000 at the cap)", maxed < 1650);
         check("no eligible designs, no player herds", dev.primordia.core.wild.PlayerDesigns.pick(3, 0.75, List.of(swimmer, wildOne), lookup).isEmpty());
+        int own = 0;
+        for (long seed = 0; seed < 2000; seed++)
+            if (dev.primordia.core.wild.PlayerDesigns.pick(seed, 0.75, world, java.util.Set.of(bob), lookup).isPresent()) own++;
+        check("a player nearby never meets their own species wild (" + own + " of 2000)", own == 0);
     }
 
     static void companionRules() {
@@ -1932,7 +1939,30 @@ public final class CoreTests {
         check("unknown saved order falls back to follow", dev.primordia.core.companion.Order.parse("dance") == dev.primordia.core.companion.Order.FOLLOW);
         check("favourite food befriends more easily", dev.primordia.core.companion.CompanionRules.befriendChance(true, 0)
                 > dev.primordia.core.companion.CompanionRules.befriendChance(false, 0));
-        check("befriending always works eventually", dev.primordia.core.companion.CompanionRules.befriendChance(false, 7) == 1.0);
+        {
+            var CM = dev.primordia.core.genome.ColourMorph.class;
+            java.util.Set<Integer> morphs = new java.util.HashSet<>();
+            int dark = 0;
+            for (long h = 0; h < 4000; h++) {
+                int m = dev.primordia.core.genome.ColourMorph.morph(dev.primordia.core.genome.ColourMorph.roll(h, 1));
+                morphs.add(m);
+                if (m == 5) dark++;
+            }
+            check("herds come in every colour morph", morphs.size() == 6 && CM != null);
+            check("the dark morph is rare (" + dark + " of 4000)", dark > 40 && dark < 200);
+            int a = dev.primordia.core.genome.ColourMorph.roll(42, 1), b = dev.primordia.core.genome.ColourMorph.roll(42, 2);
+            check("one herd shares a morph, each animal its own shade", dev.primordia.core.genome.ColourMorph.morph(a) == dev.primordia.core.genome.ColourMorph.morph(b) && a != b);
+            check("no variant draws the species' own colours", dev.primordia.core.genome.ColourMorph.tint(-1) == 0xFFFFFFFF
+                    && dev.primordia.core.genome.ColourMorph.apply(0xFF336699, 0xFFFFFFFF) == 0xFF336699);
+        }
+        check("befriending always works eventually", dev.primordia.core.companion.CompanionRules.befriendChance(false, 12) == 1.0);
+        var CR = dev.primordia.core.companion.CompanionRules.class;
+        check("its favourite food works far better than any other", dev.primordia.core.companion.CompanionRules.befriendChance(true, false, 6, 0)
+                > 2 * dev.primordia.core.companion.CompanionRules.befriendChance(false, true, 6, 0) && CR != null);
+        check("a filling meal counts more than a snack", dev.primordia.core.companion.CompanionRules.befriendChance(false, true, 8, 0)
+                > dev.primordia.core.companion.CompanionRules.befriendChance(false, true, 2, 0));
+        check("one snack rarely wins a creature over", dev.primordia.core.companion.CompanionRules.befriendChance(false, false, 1, 0) < 0.06);
+        check("patient feeding still works in the end", dev.primordia.core.companion.CompanionRules.befriendChance(false, false, 1, 12) == 1.0);
     }
 
     // ---- playing as your creature ------------------------------------------------------------------------
@@ -2149,6 +2179,27 @@ public final class CoreTests {
         // Same-tier wild creatures (20 to 40 health, 2 to 6 armour) take 3 to 6 hits from a player with an iron sword.
         double plated = dev.primordia.core.companion.CombatRules.bodyBonusWithGear(8, 15, dev.primordia.core.companion.CombatRules.ARMOUR_OVERLAP);
         check("plated body in iron armour: armour 15 plus 4, not 23", 15 + plated == 19);
+        // Tribe playtest (Dec 2026): a jungle body (scythes, beak, spines, horns: attack 20) three-shot a rival chief
+        // with a stone sword. Part attack past a set of fangs now counts at half, up to a cap.
+        check("body attack up to fangs counts in full", dev.primordia.core.companion.CombatRules.playerBodyAttack(4) == 4
+                && dev.primordia.core.companion.CombatRules.playerBodyAttack(2) == 2 && dev.primordia.core.companion.CombatRules.playerBodyAttack(-1) == 0);
+        check("body attack past fangs counts at half", dev.primordia.core.companion.CombatRules.playerBodyAttack(6) == 5);
+        check("a maxed-out body punches no harder than a netherite sword",
+                1 + dev.primordia.core.companion.CombatRules.playerBodyAttack(39) <= 8);
+        double stoneSword = 4, strongBody = dev.primordia.core.companion.CombatRules.playerBodyAttack(19);
+        double strongHit = 1 + stoneSword + dev.primordia.core.companion.CombatRules.bodyBonusWithGear(strongBody, stoneSword,
+                dev.primordia.core.companion.CombatRules.WEAPON_OVERLAP);
+        check("a strong body with a stone sword hits like a netherite sword, not 21 (" + strongHit + ")", strongHit >= 8 && strongHit <= 10);
+        double smallChief = 10 * dev.primordia.core.companion.CombatRules.WILD_HEALTH_MULTIPLIER;
+        double chiefHealth = smallChief + dev.primordia.core.tribe.RivalRules.chiefHealthBonus(smallChief);
+        double chiefArmour = dev.primordia.core.tribe.RivalRules.chiefArmourBonus(0);
+        check("a small-bodied chief still has the floor health and armour", chiefHealth == 80 && chiefArmour == 4);
+        check("a big-bodied chief keeps twice its body's health", dev.primordia.core.tribe.RivalRules.chiefHealthBonus(60) == 60
+                && dev.primordia.core.tribe.RivalRules.chiefArmourBonus(6) == 0);
+        int critHits = dev.primordia.core.companion.CombatRules.hitsToKill(strongHit * 1.5, chiefHealth, chiefArmour);
+        int plainHits = dev.primordia.core.companion.CombatRules.hitsToKill(strongHit, chiefHealth, chiefArmour);
+        check("the strongest body needs 6+ crits or 8+ plain sword hits on a chief (" + critHits + "/" + plainHits + ")",
+                critHits >= 6 && plainHits >= 8);
         check("cooldowns: lunge < dash < roar", dev.primordia.core.companion.ActiveAbility.LUNGE.cooldownTicks
                 < dev.primordia.core.companion.ActiveAbility.DASH.cooldownTicks
                 && dev.primordia.core.companion.ActiveAbility.DASH.cooldownTicks < dev.primordia.core.companion.ActiveAbility.ROAR.cooldownTicks);
@@ -2437,7 +2488,8 @@ public final class CoreTests {
                 && StatCalculator.profile(one, both).level("primordia:glide") == 0);
         check("the best tier sets the level", StatCalculator.profile(best, both).level("primordia:dig") == 3);
         check("levels shorten cooldowns and add power", dev.primordia.core.part.PartTiers.cooldownShare(3) < dev.primordia.core.part.PartTiers.cooldownShare(1)
-                && Math.abs(dev.primordia.core.part.PartTiers.power(2) - 1.2) < 1e-9 && dev.primordia.core.part.PartTiers.power(9) == dev.primordia.core.part.PartTiers.power(3));
+                && Math.abs(dev.primordia.core.part.PartTiers.power(2) - 1.2) < 1e-9 && dev.primordia.core.part.PartTiers.power(9) == dev.primordia.core.part.PartTiers.power(dev.primordia.core.part.PartTiers.MAX)
+                && Math.abs(dev.primordia.core.part.PartTiers.power(4) - 1.6) < 1e-9);
 
         // Every stat part has three tiers; ears, antennae, barbels, eyes and head and torso forms have none (tiers spec).
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/parts"))) {
@@ -2528,7 +2580,14 @@ public final class CoreTests {
         var three = s.trainKin().trainKin().trainKin();
         check("kin training costs 150, 250, 400 in the tribe", U != null && s.nextKinDna() == 150 && s.trainKin().nextKinDna() == 250
                 && three.nextKinDna() == 650 && three.kinNeedsTown() && !s.kinNeedsTown());
-        check("tribe kin training tops out at +15%", Math.abs(three.kinBonus() - 0.15) < 1e-9 && s.kinBonus() == 0);
+        check("each tribe kin training tier is 15%, to +45%", Math.abs(s.trainKin().kinBonus() - 0.15) < 1e-9
+                && Math.abs(three.kinBonus() - 0.45) < 1e-9 && s.kinBonus() == 0);
+        var KM = dev.primordia.core.tribe.TribeUpgrades.KinMark.class;
+        check("each tribe tier puts a mark on the kin: crest, war paint, a larger build", KM != null
+                && dev.primordia.core.tribe.TribeUpgrades.KinMark.of(1).orElse(null) == dev.primordia.core.tribe.TribeUpgrades.KinMark.CREST
+                && dev.primordia.core.tribe.TribeUpgrades.KinMark.of(3).orElse(null) == dev.primordia.core.tribe.TribeUpgrades.KinMark.LARGER
+                && dev.primordia.core.tribe.TribeUpgrades.KinMark.of(4).isEmpty() && dev.primordia.core.tribe.TribeUpgrades.KinMark.of(0).isEmpty()
+                && dev.primordia.core.tribe.TribeUpgrades.KinMark.CREST.worn(5) && !dev.primordia.core.tribe.TribeUpgrades.KinMark.WAR_PAINT.worn(1));
         check("not enough DNA is refused", dev.primordia.core.tribe.TribeUpgrades.kinRefusal(s, 149, false).orElse(null) == dev.primordia.core.tribe.TribeUpgrades.Refusal.NO_DNA);
         check("an unknown role can't be mastered", dev.primordia.core.tribe.TribeUpgrades.masteryRefusal(s, "dancer", 999, true).isPresent());
         var m = s.master("hunter").master("hunter");
@@ -2540,8 +2599,8 @@ public final class CoreTests {
                 && dev.primordia.core.tribe.TribeUpgrades.shownKinDna(three, false) == dev.primordia.core.tribe.TribeUpgrades.NEEDS_TOWN
                 && dev.primordia.core.tribe.TribeUpgrades.shownKinDna(three, true) == 650);
         var five = three.trainKin().trainKin();
-        check("town kin training tops out at +25%, equal to your own body", Math.abs(five.kinBonus() - 0.25) < 1e-9 && five.nextKinDna() == -1
-                && !five.kinNeedsTown() && Math.abs(dev.primordia.core.tribe.TribeCombatRules.kinShareDelta(five)) < 1e-9);
+        check("town kin training tops out at +55%", Math.abs(five.kinBonus() - 0.55) < 1e-9 && five.nextKinDna() == -1
+                && !five.kinNeedsTown() && Math.abs(dev.primordia.core.tribe.TribeCombatRules.kinShareDelta(five) - 0.30) < 1e-9);
         var m3 = m.master("hunter");
         check("third mastery rank, then the top", m3.rank("hunter") == 3 && m3.nextMasteryDna("hunter") == -1
                 && dev.primordia.core.tribe.TribeUpgrades.masteryRefusal(m3, "hunter", 9999, true).orElse(null) == dev.primordia.core.tribe.TribeUpgrades.Refusal.TOP);
@@ -2553,6 +2612,42 @@ public final class CoreTests {
         check("the tribe tiers cost about 1,700 DNA (" + tribe + "); a typical chief spends about 1,300", tribe >= 1500 && tribe <= 1800);
         check("citizen training is a lasting Civilization sink of about 3,000 DNA (" + town + ")", town >= 2500 && town <= 3500
                 && dev.primordia.core.tribe.TribeUpgrades.total() == tribe + town);
+    }
+
+    /** Fable's review step 1: your body keeps evolving in Tribe and Civilization. */
+    static void bodyGrowth() {
+        var G = dev.primordia.core.progress.BodyGrowth.class;
+        java.util.Set<String> none = java.util.Set.of();
+        java.util.Set<String> keys = new java.util.HashSet<>();
+        for (int i = 0; i < 4; i++) keys.add(dev.primordia.core.progress.BodyGrowth.rivalKey(new java.util.UUID(0, i)));
+        check("each rival tribe won raises the cap by 5, for three rivals: 110 to 125", G != null
+                && dev.primordia.core.progress.CreatureGoals.complexityCapFor(9000, none) == 110
+                && dev.primordia.core.progress.CreatureGoals.complexityCapFor(9000, java.util.Set.of(dev.primordia.core.progress.BodyGrowth.rivalKey(new java.util.UUID(0, 0)))) == 115
+                && dev.primordia.core.progress.CreatureGoals.complexityCapFor(9000, keys) == 125);
+        for (int l = 1; l <= 5; l++) keys.add(dev.primordia.core.progress.BodyGrowth.townLevelKey(l));
+        keys.add(dev.primordia.core.progress.BodyGrowth.townLevelKey(6));
+        check("each town level raises it by 3, to 140 at town level 5, the hard cap",
+                dev.primordia.core.progress.CreatureGoals.complexityCapFor(9000, keys) == 140
+                && dev.primordia.core.part.GenomeValidator.MAX_COMPLEXITY == 140 && dev.primordia.core.progress.BodyGrowth.MAX_CAP == 140);
+        check("a low level stays low with Tribe wins added on top", dev.primordia.core.progress.CreatureGoals.complexityCapFor(0,
+                java.util.Set.of(dev.primordia.core.progress.BodyGrowth.townLevelKey(1))) == 73);
+        // Tier IV: only from a rival city, never from finding a part again.
+        java.util.Map<String, dev.primordia.core.part.PartDefinition> defs = new java.util.HashMap<>();
+        PARTS.get("primordia:spikes_back").ifPresent(d -> defs.putAll(dev.primordia.core.part.PartTiers.expand(d, 3)));
+        PARTS.get("primordia:mouth_crusher").ifPresent(d -> defs.putAll(dev.primordia.core.part.PartTiers.expand(d, 1)));
+        var lookup = dev.primordia.core.part.PartLookup.of(defs);
+        var four = defs.get("primordia:spikes_back_4");
+        check("a part with three tiers also has a tier IV that costs more and is a step better", four != null
+                && four.complexity() == defs.get("primordia:spikes_back_3").complexity() + 1 && four.cost() > defs.get("primordia:spikes_back_3").cost()
+                && dev.primordia.core.part.PartTiers.tierOf("primordia:spikes_back_4") == 4 && dev.primordia.core.part.PartTiers.numeral(4).equals("IV")
+                && four.unlock().hint().startsWith("Win a rival city"));
+        var line = java.util.Set.of("primordia:spikes_back", "primordia:spikes_back_2", "primordia:spikes_back_3");
+        check("finding a part again stops at tier III", dev.primordia.core.part.PartTiers.onFind("primordia:spikes_back", line, lookup).isEmpty());
+        check("a rival city gives tier IV of a line its species wears",
+                dev.primordia.core.progress.BodyGrowth.tierFour(java.util.List.of("primordia:mouth_crusher", "primordia:spikes_back_2"), line, lookup)
+                        .equals(java.util.Optional.of("primordia:spikes_back_4"))
+                && dev.primordia.core.progress.BodyGrowth.tierFour(java.util.List.of("primordia:mouth_crusher"), line, lookup).isEmpty()
+                && dev.primordia.core.progress.BodyGrowth.tierFour(java.util.List.of("primordia:spikes_back"), java.util.Set.of("primordia:spikes_back_4"), lookup).isEmpty());
     }
 
     static void creatureLoop() {
@@ -2571,8 +2666,9 @@ public final class CoreTests {
         check("after step 3 the tracker shows level 5", dev.primordia.core.progress.DnaRewards.nextMilestone(4600).equals(
                 new dev.primordia.core.progress.DnaRewards.Milestone(false, 5, 4450, 4950)));
         check("the bar fills four times at level 4", Math.abs(dev.primordia.core.progress.DnaRewards.milestoneProgress(3700) - 0.5) < 1e-9);
-        check("complexity cap never falls with level and tops out at the hard cap", rising && CG != null
-                && dev.primordia.core.progress.CreatureGoals.complexityCap(dev.primordia.core.progress.DnaRewards.MAX_LEVEL) == dev.primordia.core.part.GenomeValidator.MAX_COMPLEXITY);
+        check("complexity cap never falls with level and tops out at 110 in the Creature stage", rising && CG != null
+                && dev.primordia.core.progress.CreatureGoals.complexityCap(dev.primordia.core.progress.DnaRewards.MAX_LEVEL) == 110);
+        bodyGrowth();
         boolean perks = true;
         for (int l = 2; l <= dev.primordia.core.progress.DnaRewards.MAX_LEVEL; l++) if (dev.primordia.core.progress.CreatureGoals.perks(l).isEmpty()) perks = false;
         check("every level up opens something new", perks);

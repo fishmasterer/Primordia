@@ -1,0 +1,8 @@
+{
+    DataVersion: 1,
+    MeterGained: {},
+    Received: {},
+    RouteDone: {},
+    Routes: [],
+    Wants: {}
+}

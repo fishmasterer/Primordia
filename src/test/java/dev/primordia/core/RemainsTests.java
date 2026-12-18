@@ -45,6 +45,11 @@ final class RemainsTests {
     static PartDefinition def(String id) { return PARTS.get("primordia:" + id).orElseThrow(); }
 
     static void run() {
+        // Used up (playtest: emptied and fed-on bodies stayed)
+        check("remains: taken and fed on crumbles", RemainsRules.spent(0, RemainsRules.BITES - 1));
+        check("remains: eaten clean with no takes crumbles", RemainsRules.spent(0, 0));
+        check("remains: takes gone but never fed on stays for a meat-eater", !RemainsRules.spent(0, RemainsRules.BITES));
+        check("remains: takes left keeps the body", !RemainsRules.spent(1, 0));
         // Takes
         check("remains: an ordinary creature gives 1 take", RemainsRules.takes(Rank.ORDINARY, false) == 1);
         check("remains: alpha 2, giant and apex 3", RemainsRules.takes(Rank.ALPHA, false) == 2
@@ -115,6 +120,9 @@ final class RemainsTests {
         keepsakes();
         uses();
         towns();
+        balance();
+        tooltip();
+        inventory();
     }
 
     static void keepsakes() {
@@ -205,5 +213,49 @@ final class RemainsTests {
                 dev.primordia.core.remains.KeepsakeUses.CityMark.COIN, Family.HIDE, dev.primordia.core.remains.Keepsakes.Stamp.FOUND, Rank.ORDINARY) == 2);
         check("town: a city you don't hold pays base", dev.primordia.core.remains.KeepsakeUses.cityPrice(
                 dev.primordia.core.remains.KeepsakeUses.CityMark.NONE, Family.FANG, TAKEN, Rank.GIANT) == 3);
+    }
+
+    /**
+     * Balance pass (creature loot): from the second hour on, befriending yields at least 70% of the hunter's Keepsakes
+     * and vanilla items an hour, and never more than 130%, so neither route is the poor one.
+     */
+    static void balance() {
+        List<PartDefinition> mix = List.of(def("mouth_fangs"), def("eyes_glow"), def("leg_stout"), def("body_plates"),
+                def("detail_tail_club"), def("wing_feather"), def("fin_side"), def("detail_horns"));
+        System.out.print(LootPerHourSim.table(mix, 4));
+        for (int h = 1; h < 4; h++) {
+            var a = LootPerHourSim.hunter(mix, h);
+            var b = LootPerHourSim.befriender(mix, h);
+            double ks = b.keepsakes() / a.keepsakes(), it = b.items() / a.items();
+            check("loot balance hour " + (h + 1) + ": befriending Keepsakes within 70-130% of hunting (" + Math.round(ks * 100) + "%)", ks >= 0.7 && ks <= 1.3);
+            check("loot balance hour " + (h + 1) + ": befriending vanilla items within 70-130% of hunting (" + Math.round(it * 100) + "%)", it >= 0.7 && it <= 1.3);
+        }
+        var g = dev.primordia.core.remains.Keepsakes.givenDrops(def("mouth_fangs"), new java.util.Random(1));
+        check("a Given fang piece comes with bone", g.stream().anyMatch(d -> d.item().equals("minecraft:bone") && d.count() >= 2));
+    }
+
+    /** Playtest: a Keepsake's tooltip lists what it is for. */
+    static void tooltip() {
+        check("tooltip: fang gear in words", dev.primordia.core.remains.KeepsakeUses.gearWords(Family.FANG).equals("a sword, axe or trident"));
+        check("tooltip: plate gear in words", dev.primordia.core.remains.KeepsakeUses.gearWords(Family.PLATE).equals("a shield"));
+        check("tooltip: hide gear in words", dev.primordia.core.remains.KeepsakeUses.gearWords(Family.HIDE).equals("a chestplate"));
+        var fang = dev.primordia.core.remains.KeepsakeUses.usesFor(Family.FANG, false, dev.primordia.core.remains.Keepsakes.Stamp.TAKEN, Rank.ALPHA);
+        check("tooltip: lists smithing, rack, chest, market and outline", fang.size() == 5);
+        check("tooltip: a Taken alpha fang sells best to Blade cities", fang.get(3).contains("6 emeralds") && fang.get(3).contains("Blade"));
+        check("tooltip: an alpha is 2 wealth", fang.get(2).contains("2 wealth"));
+        var fin = dev.primordia.core.remains.KeepsakeUses.usesFor(Family.FEATHER, true, dev.primordia.core.remains.Keepsakes.Stamp.GIVEN, Rank.ORDINARY);
+        check("tooltip: a fin piece swims", fin.get(0).contains("swim"));
+        check("tooltip: a Given feather sells best to Lantern cities", fin.get(3).contains("Lantern"));
+        var found = dev.primordia.core.remains.KeepsakeUses.usesFor(Family.HIDE, false, dev.primordia.core.remains.Keepsakes.Stamp.FOUND, Rank.ORDINARY);
+        check("tooltip: anything else sells best to Coin cities", found.get(3).contains("Coin") && found.get(3).contains("2 emeralds"));
+    }
+
+    /** Playtest: Keepsakes filled the inventory too fast. */
+    static void inventory() {
+        check("inventory: a new piece is given", dev.primordia.core.remains.Keepsakes.givesItem(false, Rank.ORDINARY));
+        check("inventory: an ordinary repeat of a held piece is not", !dev.primordia.core.remains.Keepsakes.givesItem(true, Rank.ORDINARY));
+        check("inventory: an alpha's repeat is still given as a spare", dev.primordia.core.remains.Keepsakes.givesItem(true, Rank.ALPHA)
+                && dev.primordia.core.remains.Keepsakes.givesItem(true, Rank.APEX));
+        check("inventory: Keepsakes stack", dev.primordia.core.remains.Keepsakes.STACK > 1);
     }
 }

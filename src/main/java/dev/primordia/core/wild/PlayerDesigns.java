@@ -24,8 +24,8 @@ import java.util.UUID;
  * <ul>
  *   <li>Only species at the creature stage or later. In the original, player-made creations never appear in the
  *       cell stage; here a Tide Pool species is still a swimmer, and an unhatched player has no design.</li>
- *   <li>Your own designs can turn up too, as in the original, where your own creations appear in your world and
- *       the more you make, the more often you meet them.</li>
+ *   <li>Never the species of a player close by: meeting copies of your own current body read as a bug in play, so
+ *       wild cousins only show you other players' creatures (in single player, none).</li>
  *   <li>The built-in wild species never go away (the original's hand-made creatures can't be turned off either), so
  *       the share of player herds is capped at {@link #MAX_CHANCE}.</li>
  *   <li>Wild cousins carry only parts wild life carries anyway (starter and fossil parts). Loot-only and
@@ -87,12 +87,18 @@ public final class PlayerDesigns {
      * @param all          every species in the world
      */
     public static Optional<Genome> pick(long herdSeed, double chance, Collection<Species> all, PartLookup lookup) {
+        return pick(herdSeed, chance, all, java.util.Set.of(), lookup);
+    }
+
+    /** As above, leaving out species owned by any of {@code nearby} (the players close to the herd). */
+    public static Optional<Genome> pick(long herdSeed, double chance, Collection<Species> all, java.util.Set<UUID> nearby, PartLookup lookup) {
         chance = Math.min(chance, MAX_CHANCE);
         if (chance <= 0) return Optional.empty();
         Random rng = new Random(herdSeed ^ 0x5DEECE66DL * 0x9E3779B97F4A7C15L);
         if (rng.nextDouble() >= chance) return Optional.empty();
         List<Genome> candidates = new ArrayList<>();
-        all.stream().sorted(Comparator.comparing(Species::id)).forEach(s -> wildBody(s, lookup).ifPresent(candidates::add));
+        all.stream().filter(s -> s.owners().stream().noneMatch(nearby::contains)).sorted(Comparator.comparing(Species::id))
+                .forEach(s -> wildBody(s, lookup).ifPresent(candidates::add));
         if (candidates.isEmpty()) return Optional.empty();
         return Optional.of(candidates.get(rng.nextInt(candidates.size())));
     }

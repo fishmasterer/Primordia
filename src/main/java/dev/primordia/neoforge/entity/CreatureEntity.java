@@ -123,6 +123,11 @@ public class CreatureEntity extends TamableAnimal {
     };
     private int downedTicks;
     private int befriendTries;
+    /** Game time before which this wild creature is still busy with the last meal it was offered (not saved). */
+    private long befriendReadyAt;
+
+    /** Done with the last meal it was offered: ready to be fed again (tests). */
+    public void finishMeal() { befriendReadyAt = 0; }
     private final dev.primordia.neoforge.social.ImpressEncounter impress = new dev.primordia.neoforge.social.ImpressEncounter();
     private final java.util.Map<java.util.UUID, Long> lastHitBy = new java.util.HashMap<>();
     /** The wish bubble's icon and the rapport bar (-1 = no encounter), synced for the renderer. */
@@ -140,8 +145,11 @@ public class CreatureEntity extends TamableAnimal {
     /** The role tool a tribe member carries (an item id path such as "tribe_spear"), "" for none; drawn by the renderer. */
     private static final EntityDataAccessor<String> TRIBE_TOOL =
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.STRING);
-    /** The item a builder is stopped for (an item id), "" when it isn't waiting: drawn over its head. */
-    private static final EntityDataAccessor<String> WAITING_FOR =
+    /**
+     * Why the creature isn't working, as {@link dev.primordia.core.companion.StatusBoard.Entry#encode()}: only the most
+     * urgent reason syncs, and the client draws it over the creature's head. "" when nothing is wrong.
+     */
+    private static final EntityDataAccessor<String> STATUS =
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.STRING);
     /** What the creature is busy with, for animation ({@link dev.primordia.core.anim.Activity}). */
     private static final EntityDataAccessor<Byte> ACTIVITY =
@@ -149,10 +157,16 @@ public class CreatureEntity extends TamableAnimal {
     /** Gliding on purpose (taken off from a ledge): the renderer holds the wings out. */
     private static final EntityDataAccessor<Boolean> GLIDING =
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Colour variation within the species (see {@link dev.primordia.core.genome.ColourMorph}); -1 for none. */
+    private static final EntityDataAccessor<Integer> COLOUR_VARIANT =
+            SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.INT);
     /** Entity events for one-off animations: a meal, and a short celebration. */
     public static final byte EVENT_EAT = 60, EVENT_CELEBRATE = 61;
     private static final EntityDataAccessor<Integer> RANK =
             net.minecraft.network.syncher.SynchedEntityData.defineId(CreatureEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+    /** A kin's training tier (0 untrained), synced so the renderer draws its marks: crest, war paint ({@code TrainingMarks}). */
+    private static final EntityDataAccessor<Integer> TRAINING =
+            SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.INT);
     /** An apex's health bar, shown to players nearby. */
     @Nullable private net.minecraft.server.level.ServerBossEvent apexBar;
 
@@ -185,9 +199,11 @@ public class CreatureEntity extends TamableAnimal {
         builder.define(RANK, 0);
         builder.define(COMBAT, 0);
         builder.define(TRIBE_TOOL, "");
-        builder.define(WAITING_FOR, "");
+        builder.define(STATUS, "");
         builder.define(ACTIVITY, (byte) 0);
         builder.define(GLIDING, false);
+        builder.define(COLOUR_VARIANT, dev.primordia.core.genome.ColourMorph.NONE);
+        builder.define(TRAINING, 0);
     }
 
     // ---- social ------------------------------------------------------------------------------------------
@@ -204,10 +220,51 @@ public class CreatureEntity extends TamableAnimal {
     public String tribeTool() { return entityData.get(TRIBE_TOOL); }
 
     /** The item this builder is stopped for, "" when it isn't. */
-    public String waitingFor() { return entityData.get(WAITING_FOR); }
+    public String waitingFor() {
+        return level().isClientSide ? (status().reason() == dev.primordia.core.companion.StatusBoard.Reason.NEEDS_ITEM ? status().detail() : "")
+                : statusBoard.detail(dev.primordia.core.companion.StatusBoard.Reason.NEEDS_ITEM);
+    }
 
     public void setWaitingFor(String itemId) {
-        if (!itemId.equals(waitingFor())) entityData.set(WAITING_FOR, itemId);
+        if (itemId.isEmpty()) clearStatus(dev.primordia.core.companion.StatusBoard.Reason.NEEDS_ITEM);
+        else setStatus(dev.primordia.core.companion.StatusBoard.Reason.NEEDS_ITEM, itemId);
+    }
+
+    /** Server side: every reason this creature can't work right now. Not saved: each system sets its reason again. */
+    private final dev.primordia.core.companion.StatusBoard statusBoard = new dev.primordia.core.companion.StatusBoard();
+
+    /** The most urgent reason this creature isn't working, as synced (both sides). */
+    public dev.primordia.core.companion.StatusBoard.Entry status() {
+        return dev.primordia.core.companion.StatusBoard.Entry.decode(entityData.get(STATUS));
+    }
+
+    public boolean hasStatus(dev.primordia.core.companion.StatusBoard.Reason reason) {
+        return statusBoard.has(reason);
+    }
+
+    public void setStatus(dev.primordia.core.companion.StatusBoard.Reason reason) {
+        setStatus(reason, "");
+    }
+
+    public void setStatus(dev.primordia.core.companion.StatusBoard.Reason reason, String detail) {
+        statusBoard.set(reason, detail);
+        syncStatus();
+    }
+
+    public void clearStatus(dev.primordia.core.companion.StatusBoard.Reason reason) {
+        if (statusBoard.clear(reason) || statusBoard.top().isNone()) syncStatus();
+    }
+
+    private void syncStatus() {
+        String now = statusBoard.top().encode();
+        if (!now.equals(entityData.get(STATUS))) entityData.set(STATUS, now);
+    }
+
+    /** Kin training tier for the marks it wears (0 for anything that isn't trained kin). */
+    public int training() { return entityData.get(TRAINING); }
+
+    public void setTraining(int tier) {
+        if (tier != training()) entityData.set(TRAINING, Math.max(0, tier));
     }
 
     public void setTribeTool(String tool) {
@@ -304,6 +361,14 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Befriended through the social path: joins the pack if there's room, otherwise stays wild but friendly. */
     public void befriendBy(ServerPlayer player) {
+        if (dev.primordia.neoforge.tribe.RivalCamps.unwonMember(this)) { // won with its tribe, never one by one
+            dev.primordia.neoforge.tribe.RivalCamps.refuseBefriend(player, this);
+            return;
+        }
+        if (dev.primordia.neoforge.civ.CityFolk.is(this)) { // won with its city, never one by one
+            dev.primordia.neoforge.civ.CityFolk.refuseBefriend(player, this);
+            return;
+        }
         if (isApex()) {
             // An apex can't be led, but a calmed one accepts you and its species with it.
             setTarget(null);
@@ -337,6 +402,20 @@ public class CreatureEntity extends TamableAnimal {
         for (var p : genome.parts()) Progression.unlockPart(player, p.partId());
         if (full) Nests.sendHome(player, this);
         else player.sendSystemMessage(Notify.text("entity.creature_entity.has_befriended", getName().getString()).withStyle(net.minecraft.ChatFormatting.GREEN));
+    }
+
+    /**
+     * A fight that began before the other side became a friend stops here. Targets picked by the goals already skip
+     * friends, but a target set earlier (a wild creature that was then befriended, raid survivors who joined, a rival
+     * that became an ally) used to be chased until one of them died, because Minecraft never checks a target again.
+     */
+    private void dropFriendlyTarget() {
+        LivingEntity t = getTarget();
+        if (t == null || !t.isAlive()) return;
+        if (isAlliedTo(t) || t.isAlliedTo(this) || dev.primordia.neoforge.tribe.Alliances.standsWith(this, t)) {
+            setTarget(null);
+            if (getLastHurtByMob() == t) setLastHurtByMob(null); // or the hurt-by goal picks it straight back up
+        }
     }
 
     /** Records that this player impressed it. Returns false if they already had (then the Impress pays nothing). */
@@ -383,6 +462,12 @@ public class CreatureEntity extends TamableAnimal {
      * Swaps pathfinding to match the movement mode, as a drowned does: amphibious creatures path through water and
      * swim with smooth turns; everything else keeps ground pathfinding.
      */
+    /** Ground navigation that suits big bodies: wider node reach and straight lines where the body fits (see {@link WideGroundNavigation}). */
+    @Override
+    protected net.minecraft.world.entity.ai.navigation.PathNavigation createNavigation(Level level) {
+        return new WideGroundNavigation(this, level);
+    }
+
     private void applyMoveMode() {
         boolean amph = isAmphibious();
         if (amph && !(navigation instanceof net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation)) {
@@ -731,68 +816,91 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        if (!genomeTag.isEmpty()) tag.put("Genome", genomeTag.copy());
-        tag.putString("Order", order.id());
-        tag.putLong("MoultDay", moultDay);
-        tag.putBoolean("FedSinceMoult", fedSinceMoult);
-        if (keptAt != null) tag.putLong("KeptAt", keptAt.asLong());
-        work.save(tag, registryAccess());
-        tag.putInt("DownedTicks", isDowned() ? downedTicks : 0);
-        tag.putInt("Rank", entityData.get(RANK));
-        tag.putString("AlphaPart", alphaPart);
-        if (heatproof) tag.putBoolean("Heatproof", true);
-        if (groupOwner != null) tag.putString("PrimordiaOwner", groupOwner.encode());
-        if (!tribeTool().isEmpty()) tag.putString("TribeTool", tribeTool());
-        if (isTame()) Bonds.save(this, tag, registryAccess());
-        if (homeNest != null) tag.putLong("HerdNest", homeNest.asLong());
-        tag.putInt("WildSpawnVersion", 1); // saves from before the spawner lack this (see readAdditionalSaveData)
-        if (wildMark != null) tag.put("WildSpawn", wildMark.save());
-        if (!impressedBy.isEmpty()) {
-            net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
-            for (java.util.UUID u : impressedBy) list.add(net.minecraft.nbt.NbtUtils.createUUID(u));
-            tag.put("ImpressedBy", list);
-        }
-        if (!guarding.isEmpty()) {
-            net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
-            for (java.util.UUID u : guarding) list.add(net.minecraft.nbt.NbtUtils.createUUID(u));
-            tag.put("ApexGuarding", list);
-        }
+        toRecord().write(tag, registryAccess());
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        entityData.set(RANK, tag.getInt("Rank"));
-        moultDay = tag.contains("MoultDay") ? tag.getLong("MoultDay") : -1;
-        fedSinceMoult = tag.getBoolean("FedSinceMoult");
-        alphaPart = tag.getString("AlphaPart");
-        heatproof = tag.getBoolean("Heatproof");
-        groupOwner = dev.primordia.core.ownership.Owner.parse(tag.getString("PrimordiaOwner")).filter(dev.primordia.core.ownership.Owner::isGroup).orElse(null);
-        setTribeTool(tag.getString("TribeTool"));
-        if (tag.contains("Genome")) decode(tag.get("Genome")).ifPresent(this::setGenome);
-        order = Order.parse(tag.getString("Order"));
+        applyRecord(CreatureRecord.read(tag, registryAccess()));
+    }
+
+    /** Everything this creature saves of its own (see {@link CreatureRecord}). */
+    public CreatureRecord toRecord() {
+        var reg = registryAccess();
+        java.util.List<net.minecraft.world.item.ItemStack> pouchItems = new java.util.ArrayList<>();
+        for (int i = 0; i < pouch.getContainerSize(); i++) if (!pouch.getItem(i).isEmpty()) pouchItems.add(pouch.getItem(i).copy());
+        var bondRec = isTame() ? Optional.of(new CreatureRecord.Bond(bond.saveTimes(), bond.wantId(), bond.favourite(), pouchItems)) : Optional.<CreatureRecord.Bond>empty();
+        var workRec = work.job() == dev.primordia.core.work.Job.NONE ? Optional.<CreatureRecord.Work>empty()
+                : Optional.of(new CreatureRecord.Work(work.job().id(), work.post(), work.carriedCopy()));
+        return new CreatureRecord(
+                genomeTag.isEmpty() ? Optional.empty() : Optional.of(genomeTag.copy()),
+                order.id(),
+                Optional.ofNullable(keptAt).map(BlockPos::asLong),
+                moultDay,
+                fedSinceMoult,
+                growTicks != dev.primordia.core.breeding.BreedingRules.GROWTH_TICKS ? Optional.of(growTicks) : Optional.empty(),
+                heatproof,
+                groupOwner == null ? "" : groupOwner.encode(),
+                tribeTool(),
+                Optional.of(colourVariant()),
+                new CreatureRecord.Combat(entityData.get(RANK), alphaPart, isDowned() ? downedTicks : 0, java.util.List.copyOf(guarding)),
+                new CreatureRecord.Wild(wildMark == null ? Optional.empty() : Optional.of(wildMark.save()), java.util.List.copyOf(impressedBy),
+                        Optional.ofNullable(homeNest).map(BlockPos::asLong), false),
+                bondRec, workRec);
+    }
+
+    /** Loads a saved record into this creature, in the order the fields depend on each other. Synced data is set from it. */
+    private void applyRecord(CreatureRecord r) {
+        var combatRec = r.combat();
+        var wild = r.wild();
+        entityData.set(RANK, combatRec.rank());
+        growTicks = r.growTicks().map(t -> Math.max(1, t)).orElse(dev.primordia.core.breeding.BreedingRules.GROWTH_TICKS);
+        entityData.set(GROWTH, (float) dev.primordia.core.breeding.BreedingRules.growth(getAge(), growTicks));
+        moultDay = r.moultDay();
+        fedSinceMoult = r.fedSinceMoult();
+        alphaPart = combatRec.alphaPart();
+        heatproof = r.heatproof();
+        groupOwner = dev.primordia.core.ownership.Owner.parse(r.groupOwner()).filter(dev.primordia.core.ownership.Owner::isGroup).orElse(null);
+        // A group's creatures are tame with no player Owner, and vanilla tames on load only from Owner: tame them here,
+        // before the bond is applied, or they come back wild and stop saving their bond and pouch.
+        if (groupOwner != null && !isTame()) setTame(true, false);
+        setTribeTool(r.tribeTool());
+        r.genome().flatMap(CreatureEntity::decode).ifPresent(this::setGenome);
+        order = Order.parse(r.order());
         if (order == Order.NEST) {
-            if (tag.contains("KeptAt")) {
-                keptAt = BlockPos.of(tag.getLong("KeptAt"));
+            if (r.keptAt().isPresent()) {
+                keptAt = BlockPos.of(r.keptAt().get());
                 restrictTo(keptAt, NestKeeping.RADIUS);
             } else order = Order.STAY;
         }
-        if (tag.contains("HerdNest") && !isTame()) setHomeNest(BlockPos.of(tag.getLong("HerdNest")));
-        work.load(tag, registryAccess());
-        if (tag.getInt("DownedTicks") > 0) {
-            downedTicks = tag.getInt("DownedTicks");
+        if (wild.herdNest().isPresent() && !isTame()) setHomeNest(BlockPos.of(wild.herdNest().get()));
+        var w = r.work();
+        work.load(w.map(CreatureRecord.Work::job).orElse(""), w.flatMap(CreatureRecord.Work::post).orElse(null),
+                w.map(CreatureRecord.Work::carried).orElse(java.util.List.of()));
+        if (combatRec.downedTicks() > 0) {
+            downedTicks = combatRec.downedTicks();
             entityData.set(DOWNED, true);
         }
-        Bonds.load(this, tag, registryAccess());
+        r.bond().ifPresent(b -> {
+            bond.load(b.times(), b.want(), b.favourite());
+            pouch.clearContent();
+            for (var stack : b.pouch()) pouch.addItem(stack.copy());
+            applyBond();
+        });
         impressedBy.clear();
-        for (net.minecraft.nbt.Tag t : tag.getList("ImpressedBy", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) impressedBy.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
+        impressedBy.addAll(wild.impressedBy());
         guarding.clear();
-        for (net.minecraft.nbt.Tag t : tag.getList("ApexGuarding", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) guarding.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
-        if (tag.contains("WildSpawn")) {
-            setWildMark(dev.primordia.neoforge.wild.spawn.WildMark.load(tag.getCompound("WildSpawn")));
+        guarding.addAll(combatRec.apexGuarding());
+        if (r.colourVariant().isPresent()) setColourVariant(r.colourVariant().get());
+        else if (!isTame()) // wild creatures from before colour variation: a herd morph from the herd (or nest) and a shade of its own
+            setColourVariant(dev.primordia.core.genome.ColourMorph.roll(wild.mark().isPresent() ? wild.mark().get().getLong("Herd")
+                    : wild.herdNest().orElse(getUUID().getMostSignificantBits()), getUUID().getLeastSignificantBits()));
+        if (wild.mark().isPresent()) {
+            setWildMark(dev.primordia.neoforge.wild.spawn.WildMark.load(wild.mark().get()));
             if (wildMark.context == dev.primordia.core.wild.spawn.Niche.Context.AIR) setNoGravity(false); // saved mid-flight
         }
-        else if (!tag.contains("WildSpawnVersion") && impressedBy.isEmpty() && dev.primordia.neoforge.wild.spawn.WildSpawner.drainsFromOldWorld(this))
+        else if (wild.preSpawner() && impressedBy.isEmpty() && dev.primordia.neoforge.wild.spawn.WildSpawner.drainsFromOldWorld(this))
             wildMark = dev.primordia.neoforge.wild.spawn.WildSpawner.oldWorldMark(level().getGameTime()); // the old never-despawning wildlife drains away
     }
 
@@ -866,21 +974,22 @@ public class CreatureEntity extends TamableAnimal {
                 setGenome(WildSpawns.designFor(sl, blockPosition(), getRandom().nextLong()));
             }
             serverAbilityTick();
-            if (tickCount % 200 == 0) {
+            if (dev.primordia.neoforge.util.Ticks.every(this, 200)) {
                 moultTick();
                 dev.primordia.neoforge.remains.TrophyRackBlockEntity.expire(this);
             }
-            if (isTame() && tickCount % 20 == 0) Bonds.tick(this, 20);
+            if (isTame() && dev.primordia.neoforge.util.Ticks.every(this, 20)) Bonds.tick(this, 20);
             if (noRoomFor > 0) noRoomFor--;
-            if (order == Order.NEST && tickCount % 40 == 0) NestKeeping.check(this);
+            if (order == Order.NEST && dev.primordia.neoforge.util.Ticks.every(this, 40)) NestKeeping.check(this);
             if (isTame() || groupOwner != null) unstick.tick(this); // tribe members and pets climb out of pits
+            if ((isTame() || groupOwner != null) && dev.primordia.neoforge.util.Ticks.every(this, 10)) dropFriendlyTarget();
             if (canBeImpressed()) {
                 impress.tick(this);
-                if (impress.active() && tickCount % 20 == 0) remember();
-                if (tickCount % 20 == 0 && !isApex() && !isGiant()) dev.primordia.neoforge.wild.FirstNeighbours.idleChat(this);
+                if (impress.active() && dev.primordia.neoforge.util.Ticks.every(this, 20)) remember();
+                if (dev.primordia.neoforge.util.Ticks.every(this, 20) && !isApex() && !isGiant()) dev.primordia.neoforge.wild.FirstNeighbours.idleChat(this);
             }
             if (isApex() && !isTame() && isAlive()) {
-                if (tickCount % 10 == 0) apexBarTick();
+                if (dev.primordia.neoforge.util.Ticks.every(this, 10)) apexBarTick();
                 chargeTick();
             } else {
                 clearApexBar(); // dying, or calmed and tamed: the fight is over
@@ -1087,7 +1196,7 @@ public class CreatureEntity extends TamableAnimal {
         if (!staggers() || !isAlive()) { clearStaggerBar(); stagger = 0; return; }
         double cap = dev.primordia.core.companion.StaggerRules.capacity(getMaxHealth());
         stagger = dev.primordia.core.companion.StaggerRules.decay(stagger, cap, level().getGameTime() - lastStaggerHit);
-        if (tickCount % 5 != 0) return;
+        if (!dev.primordia.neoforge.util.Ticks.every(this, 5)) return;
         boolean down = combat.phase() == dev.primordia.core.companion.MoveRules.Phase.STUNNED;
         // The apex's shows whenever its health bar does; an alpha's or giant's once it is in a fight.
         boolean show = isApex() || stagger > 0 || down || getTarget() != null;
@@ -1273,7 +1382,7 @@ public class CreatureEntity extends TamableAnimal {
     public boolean isHelping() { return helping != null; }
 
     private void helpTick() {
-        if (helping == null || tickCount % 10 != 0) return;
+        if (helping == null || !dev.primordia.neoforge.util.Ticks.every(this, 10)) return;
         Player p = level().getPlayerByUUID(helping);
         if (p == null || !p.isAlive() || isTame() || level().getGameTime() >= helpUntil || distanceToSqr(p) > 64 * 64) {
             if (getTarget() != null && getTarget() != p) setTarget(null);
@@ -1311,7 +1420,7 @@ public class CreatureEntity extends TamableAnimal {
     }
 
     private void holdTick() {
-        if (holdAt == null || getTarget() != null || tickCount % 20 != 0) return;
+        if (holdAt == null || getTarget() != null || !dev.primordia.neoforge.util.Ticks.every(this, 20)) return;
         if (!isTame() || isDowned() || order == Order.NEST) { holdAt = null; return; }
         if (blockPosition().distSqr(holdAt) > 4) getNavigation().moveTo(holdAt.getX() + 0.5, holdAt.getY(), holdAt.getZ() + 0.5, 1.1);
     }
@@ -1341,6 +1450,11 @@ public class CreatureEntity extends TamableAnimal {
     /** Leaps and glides toward {@code to} (a wild glider's bout; see GliderGoal). */
     public void glideTo(net.minecraft.world.phys.Vec3 to) { moves.takeOff(to); }
 
+    /** This animal's colour variation within its species, or -1 for the species' own colours. */
+    public int colourVariant() { return entityData.get(COLOUR_VARIANT); }
+
+    public void setColourVariant(int v) { entityData.set(COLOUR_VARIANT, v); }
+
     public boolean isGliding() { return entityData.get(GLIDING); }
 
     void setGliding(boolean g) { if (isGliding() != g) entityData.set(GLIDING, g); }
@@ -1361,7 +1475,14 @@ public class CreatureEntity extends TamableAnimal {
             // While the owner is dead the clock waits: they can't feed it, and they'll bring it back on respawn.
             if (getOwner() instanceof Player owner && owner.isDeadOrDying()) return;
             if (getOwner() == null && getOwnerUUID() != null) return; // owner offline: wait for them
-            if (--downedTicks <= 0) {
+            // Forgiving downs (0.25): a companion's clock stops while an ally stands with it, and if it runs out with
+            // nothing hunting it, it gets up on its own. Town and siege guards keep their own rules.
+            if (isTame() && dev.primordia.neoforge.form.Forms.allyHolding(this)) return;
+            if (--downedTicks <= 0 && isTame() && !dev.primordia.neoforge.form.Forms.threatened(this)) {
+                getUp((float) CompanionRules.SELF_RECOVER_HEALTH);
+                if (getOwner() instanceof ServerPlayer owner)
+                    Notify.chat(owner, Notify.Tone.NEWS, "entity.creature_entity.got_up_alone", getName().getString());
+            } else if (downedTicks <= 0) {
                 entityData.set(DOWNED, false);
                 hurt(damageSources().genericKill(), Float.MAX_VALUE); // nobody came: it dies for real
             } else if (downedTicks % 20 == 0 && level() instanceof ServerLevel sl) {
@@ -1375,7 +1496,7 @@ public class CreatureEntity extends TamableAnimal {
             toggle(speed, SWIM_ID, has(Abilities.SWIM) && isInWater(), CompanionRules.SWIM_MULTIPLIER - 1);
         }
         var follow = getAttribute(Attributes.FOLLOW_RANGE);
-        if (follow != null && tickCount % 20 == 0)
+        if (follow != null && dev.primordia.neoforge.util.Ticks.every(this, 20))
             toggle(follow, NIGHT_EYES_ID, has(Abilities.NIGHT_EYES) && level().isNight(), CompanionRules.NIGHT_EYES_RANGE - 1);
         if (has(Abilities.POUNCE)) pounceTick();
         if (has(Abilities.GLIDE) && !onGround() && getDeltaMovement().y < -CompanionRules.GLIDE_MAX_FALL) {
@@ -1390,7 +1511,7 @@ public class CreatureEntity extends TamableAnimal {
         standOverTick();
         staggerTick();
         if (isAlive() && !dev.primordia.neoforge.tidepool.TidePool.isMicroSwimmer(this)) moves.tick();
-        if (has(Abilities.INTIMIDATE) && tickCount % CompanionRules.INTIMIDATE_INTERVAL_TICKS == 0) {
+        if (has(Abilities.INTIMIDATE) && dev.primordia.neoforge.util.Ticks.every(this, CompanionRules.INTIMIDATE_INTERVAL_TICKS)) {
             LivingEntity owner = getOwner();
             for (Monster m : level().getEntitiesOfClass(Monster.class, getBoundingBox().inflate(CompanionRules.INTIMIDATE_RADIUS))) {
                 LivingEntity t = m.getTarget();
@@ -1589,7 +1710,7 @@ public class CreatureEntity extends TamableAnimal {
 
     @Override
     public void playAmbientSound() {
-        if (!level().isClientSide && !isDowned()) dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.IDLE);
+        if (!level().isClientSide && !isDowned()) dev.primordia.neoforge.voice.Voices.chatter(this);
     }
 
     /** Vanilla's default (80) makes a herd chatter constantly; this is about one idle sound per creature per 15 seconds. */
@@ -1631,7 +1752,7 @@ public class CreatureEntity extends TamableAnimal {
             setTarget(null);
             getNavigation().stop();
             if (getOwner() instanceof ServerPlayer owner) {
-                owner.sendSystemMessage(Notify.text("entity.creature_entity.down_feed_within_seconds", getName().getString(), downedTicks / 20).withStyle(net.minecraft.ChatFormatting.RED));
+                Notify.alert(owner, Notify.text("entity.creature_entity.down_feed_within_seconds", getName().getString(), downedTicks / 20).withStyle(net.minecraft.ChatFormatting.RED));
             }
             return;
         }
@@ -1736,7 +1857,7 @@ public class CreatureEntity extends TamableAnimal {
         setTarget(null);
         getNavigation().stop();
         fallDistance = 0;
-        BlockPos at = Unstick.landing(owner.serverLevel(), this, owner.blockPosition(), 0);
+        BlockPos at = Unstick.landing(owner.serverLevel(), this, owner.blockPosition(), 0, false, Integer.MAX_VALUE);
         if (at == null) teleportTo(owner.serverLevel(), owner.getX(), owner.getY(), owner.getZ(), java.util.Set.of(), getYRot(), getXRot());
         else teleportTo(owner.serverLevel(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, java.util.Set.of(), getYRot(), getXRot());
     }
@@ -1774,6 +1895,12 @@ public class CreatureEntity extends TamableAnimal {
         setHealth(Math.max(1, getMaxHealth() * healthShare));
         level().broadcastEntityEvent(this, (byte) 7);
     }
+
+    /** Test hook: ticks left on a downed creature's revive clock. */
+    public int downedTicksForTest() { return downedTicks; }
+
+    /** Test hook: sets a downed creature's revive clock. */
+    public void setDownedTicksForTest(int ticks) { if (isDowned()) downedTicks = ticks; }
 
     /** Keeps a downed creature down for at least this many ticks more (a guard waiting to get up). */
     public void holdDown(int ticks) {
@@ -1882,12 +2009,28 @@ public class CreatureEntity extends TamableAnimal {
     /** Meals in the last few minutes; each one makes the next worth less DNA. One is forgotten per minute. */
     private int recentMeals;
 
+    /** How many ticks this creature had to grow when it hatched: a day for eggs and paid kin, a minute for free kin. */
+    private int growTicks = dev.primordia.core.breeding.BreedingRules.GROWTH_TICKS;
+
+    /** Hatches young with {@code ticks} to grow up: hatchling size now, full size when the time is up. */
+    public void hatchYoung(int ticks) {
+        growTicks = Math.max(1, ticks);
+        setAge(-growTicks);
+    }
+
+    /** Keeps the synced growth (and so the size) in step with the age at once, so a hatchling never shows full size. */
+    @Override
+    public void setAge(int age) {
+        super.setAge(age);
+        if (!level().isClientSide) entityData.set(GROWTH, (float) dev.primordia.core.breeding.BreedingRules.growth(getAge(), growTicks));
+    }
+
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!level().isClientSide && recentMeals > 0 && tickCount % 1200 == 0) recentMeals--;
-        if (!level().isClientSide && tickCount % 20 == 0) {
-            float g = (float) dev.primordia.core.breeding.BreedingRules.growth(getAge());
+        if (!level().isClientSide && recentMeals > 0 && dev.primordia.neoforge.util.Ticks.every(this, 1200)) recentMeals--;
+        if (!level().isClientSide && dev.primordia.neoforge.util.Ticks.every(this, 20)) {
+            float g = (float) dev.primordia.core.breeding.BreedingRules.growth(getAge(), growTicks);
             if (Math.abs(g - entityData.get(GROWTH)) > 0.005f) entityData.set(GROWTH, g);
         }
     }
@@ -1939,6 +2082,14 @@ public class CreatureEntity extends TamableAnimal {
         }
 
         if (!isTame()) {
+            if (!client && player instanceof ServerPlayer sp && dev.primordia.neoforge.tribe.RivalCamps.unwonMember(this)) {
+                dev.primordia.neoforge.tribe.RivalCamps.refuseBefriend(sp, this);
+                return InteractionResult.SUCCESS;
+            }
+            if (dev.primordia.neoforge.civ.CityFolk.is(this)) {
+                if (!client && player instanceof ServerPlayer sp) dev.primordia.neoforge.civ.CityFolk.refuseBefriend(sp, this);
+                return InteractionResult.sidedSuccess(client);
+            }
             if (!client && player instanceof ServerPlayer sp && impress.giveFood(this, sp, stack)) return InteractionResult.SUCCESS;
             if (!client && player instanceof ServerPlayer sp) befriend(sp, stack, d, meat);
             return InteractionResult.sidedSuccess(client);
@@ -1972,11 +2123,21 @@ public class CreatureEntity extends TamableAnimal {
             player.displayClientMessage(Notify.text("entity.creature_entity.pack_full_creatures_have", max), true);
             return;
         }
+        long now = level().getGameTime();
+        if (now < befriendReadyAt) { // still eating the last one: spamming food does nothing
+            player.displayClientMessage(Notify.text("entity.creature_entity.still_eating", getName().getString()), true);
+            return;
+        }
+        befriendReadyAt = now + CompanionRules.BEFRIEND_FEED_COOLDOWN;
+        String favourite = dev.primordia.neoforge.social.ImpressEncounter.taste(this).food();
+        boolean loved = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(favourite);
+        FoodProperties food = stack.get(DataComponents.FOOD);
+        int nutrition = food == null ? 1 : food.nutrition();
         stack.consume(1, player);
         dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.EAT);
         playEat();
-        boolean loves = d != Diet.OMNIVORE; // a specialist loves the one food it eats
-        if (getRandom().nextDouble() < CompanionRules.befriendChance(loves, befriendTries)) {
+        boolean specialist = d != Diet.OMNIVORE; // a specialist loves the one kind of food it eats
+        if (getRandom().nextDouble() < CompanionRules.befriendChance(loved, specialist, nutrition, befriendTries)) {
             tame(player);
             setOrder(Order.FOLLOW);
             setTarget(null);
@@ -1990,6 +2151,12 @@ public class CreatureEntity extends TamableAnimal {
         } else {
             befriendTries++;
             level().broadcastEntityEvent(this, (byte) 6); // smoke
+            if (!loved) { // a hint: what it really wants
+                var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.tryParse(favourite));
+                if (item != net.minecraft.world.item.Items.AIR)
+                    player.displayClientMessage(Notify.text("entity.creature_entity.wants_favourite", getName().getString(),
+                            new ItemStack(item).getHoverName().getString()), true);
+            }
         }
     }
 
@@ -2008,7 +2175,7 @@ public class CreatureEntity extends TamableAnimal {
         var roster = dev.primordia.neoforge.ownership.OwnershipData.get(player.server).roster();
         for (var e : roster.byOwner(dev.primordia.core.ownership.Owner.player(player.getUUID()))) {
             if (counted.contains(e.entity()) || e.state() != dev.primordia.core.ownership.Roster.State.UNLOADED || e.data() == null) continue;
-            if (dev.primordia.core.companion.Order.parse(e.data().getString("Order")).inPack()) n++;
+            if (dev.primordia.core.companion.Order.parse(CreatureRecord.summary(e.data()).order()).inPack()) n++;
         }
         return n;
     }
@@ -2023,10 +2190,15 @@ public class CreatureEntity extends TamableAnimal {
         super.finalizeSpawn(level, difficulty, reason, herd);
         // Nether natives (spawned or hatched from a Nether herd nest) are born heat-proof (Nether integration).
         if (!isTame() && level.getLevel().dimension() == net.minecraft.world.level.Level.NETHER) setHeatproof(true);
+        if (!isTame() && colourVariant() < 0) setColourVariant(dev.primordia.core.genome.ColourMorph.roll(herd.seed, getRandom().nextLong()));
         if (genome == null && !isTame()) {
-            setGenome(herd.genome != null ? herd.genome : herd.slot >= 0 ? WildSpawns.designForSlot(level.getLevel(), herd.origin != null ? herd.origin : blockPosition(),
+            // Every member reads its species from the same spot: the herd's origin, else where its first member
+            // spawned. Reading each member's own spot split a herd that straddled a biome border into two species.
+            if (herd.firstAt == null) herd.firstAt = blockPosition();
+            BlockPos from = herd.origin != null ? herd.origin : herd.firstAt;
+            setGenome(herd.genome != null ? herd.genome : herd.slot >= 0 ? WildSpawns.designForSlot(level.getLevel(), from,
                     herd.seed, herd.slot, herd.playerDesigns)
-                    : WildSpawns.designFor(level.getLevel(), blockPosition(), herd.seed));
+                    : WildSpawns.designFor(level.getLevel(), from, herd.seed));
             if ((reason == MobSpawnType.NATURAL || reason == MobSpawnType.CHUNK_GENERATION)
                     && herd.members == dev.primordia.core.progress.StageGoals.ALPHA_HERD_SIZE) {
                 makeAlpha(WildSpawns.nativeParts(level.getBiome(blockPosition())));
@@ -2047,6 +2219,8 @@ public class CreatureEntity extends TamableAnimal {
         /** A fixed design for every member (a niche's own species), or null. */
         @Nullable final dev.primordia.core.genome.Genome genome;
         int members;
+        /** Where the first member spawned, for herds with no origin. */
+        @Nullable BlockPos firstAt;
 
         Herd(long seed) {
             this(seed, -1, true, null, null);
@@ -2123,6 +2297,7 @@ public class CreatureEntity extends TamableAnimal {
     protected void ageBoundaryReached() {
         super.ageBoundaryReached();
         if (!level().isClientSide && genome != null) {
+            if (!isBaby()) growTicks = dev.primordia.core.breeding.BreedingRules.GROWTH_TICKS; // a fresh day for its own young
             entityData.set(GROWTH, isBaby() ? 0f : 1f);
             applyStats(StatCalculator.profile(genome, PartDataLoader.INSTANCE));
             if (!isBaby() && getOwner() instanceof ServerPlayer owner) {

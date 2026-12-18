@@ -193,6 +193,21 @@ public final class SpawnTests {
         check("uncommon about 20%", near(counts.get("u"), n, 0.20));
         check("rare about 4.5%", near(counts.get("r"), n, 0.045));
         check("very rare about 0.5%", near(counts.get("v"), n, 0.005));
+
+        // Variety: herds of a niche already nearby make it less likely, and crowded commons give way to rarer ones.
+        Niche a2 = niche("a2", Context.LAND, Bucket.COMMON, 1);
+        var two = SpawnRules.check(List.of(a, a2, u), c);
+        Map<String, Integer> near = Map.of("a", 1);
+        Map<String, Integer> got = new HashMap<>();
+        for (int i = 0; i < 100_000; i++)
+            got.merge(SpawnRules.pick(two, BucketOdds.DEFAULT, id -> near.getOrDefault(id, 0), random).orElseThrow().niche().id(), 1, Integer::sum);
+        check("a niche with a herd nearby is picked less (" + got + ")", got.get("a") * 2.5 < got.get("a2"));
+        Map<String, Integer> crowded = Map.of("a", 2, "a2", 3);
+        int rarer = 0;
+        for (int i = 0; i < 10_000; i++)
+            if (SpawnRules.pick(two, BucketOdds.DEFAULT, id -> crowded.getOrDefault(id, 0), random).orElseThrow().niche().id().equals("u")) rarer++;
+        check("crowded commons give way to an uncommon niche (" + rarer + " of 10000)", rarer > 9000);
+        check("with nothing nearby the odds are unchanged", SpawnRules.pick(checks, BucketOdds.DEFAULT, id -> 0, new Random(7)).isPresent());
     }
 
     static boolean near(Integer count, int n, double expected) {

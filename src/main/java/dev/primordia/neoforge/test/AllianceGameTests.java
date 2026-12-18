@@ -114,7 +114,7 @@ public final class AllianceGameTests {
         helper.assertTrue(Alliances.isAlly(server, r), "the ally stance is set");
         helper.assertTrue(meter(server, r.id()) >= 70, "meter raised to the alliance line");
         helper.assertTrue(Alliances.cardNote(server, r).contains("Ally, arms 0 of 3"), "card shows the alliance: " + Alliances.cardNote(server, r));
-        var p = helper.makeMockServerPlayerInLevel();
+        var p = TestPlayers.mock(helper);
         p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1, 1, 1)));
         helper.succeedWhen(() -> {
             var near = helper.getLevel().getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class,
@@ -128,7 +128,7 @@ public final class AllianceGameTests {
     @GameTest(template = "floor", batch = "alliances")
     public static void callHornAtAnAllyGivesAWarParty(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
-        var p = helper.makeMockServerPlayerInLevel();
+        var p = TestPlayers.mock(helper);
         Tribe t = tribe(helper, p.getUUID(), 1);
         RivalTribe r = ally(helper, t);
         Relations.change(server, Side.tribe(t.id()), Side.tribe(r.id()), 100); // close allies
@@ -164,7 +164,7 @@ public final class AllianceGameTests {
     @GameTest(template = "floor", batch = "alliances")
     public static void armingAnAllyAndSaving(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
-        var p = helper.makeMockServerPlayerInLevel();
+        var p = TestPlayers.mock(helper);
         Tribe t = tribe(helper, p.getUUID(), 1);
         RivalTribe r = ally(helper, t);
         for (int i = 0; i < RivalBonds.WEAPONS_PER_LEVEL; i++) {

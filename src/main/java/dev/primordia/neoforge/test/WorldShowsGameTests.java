@@ -23,7 +23,7 @@ public final class WorldShowsGameTests {
     @GameTest(template = "floor", batch = "neighbours", timeoutTicks = 100)
     public static void firstNeighboursComeToGreet(GameTestHelper helper) {
         FirstNeighbours.reset();
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3, 1, 3)));
         dev.primordia.neoforge.entity.NestBlock.hatch(p);

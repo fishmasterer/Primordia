@@ -74,7 +74,7 @@ import java.util.UUID;
 public final class TownRaids {
     private TownRaids() {}
 
-    static final String TAG = "PrimordiaTownRaid", TAG_CITY = "PrimordiaTownRaidCity";
+    public static final String TAG = "PrimordiaTownRaid", TAG_CITY = "PrimordiaTownRaidCity";
     static final int SECOND = 20;
 
     public enum Outcome { DEFENDED, HELD_AWAY, GAVE_UP, LOST, LOST_AWAY, CALLED_OFF }
@@ -99,7 +99,7 @@ public final class TownRaids {
     }
 
     public static final class Data extends SavedData {
-        static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
+        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
         final Map<UUID, Plan> plans = new LinkedHashMap<>();
 
         public static Data get(MinecraftServer server) {
@@ -167,18 +167,18 @@ public final class TownRaids {
         }
     }
 
-    private static final Map<UUID, Raid> active = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Raid>> active = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: the world closing settles a raid (see stopping)
     /** Lets a game test call a raid on a world where hostile events are off. */
     public static boolean forTestsSummon;
-    private static final Set<UUID> ours = new HashSet<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Set<UUID>> ours = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashSet<>()); // memory-only: entities spawned this session
 
     public static void register() {
         WorldClock.every(SECOND, TownRaids::tick);
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
             // A raider saved with its chunk outlives its raid: it never comes back.
-            if (!e.getLevel().isClientSide() && isRaider(e.getEntity()) && !ours.contains(e.getEntity().getUUID())) e.setCanceled(true);
+            if (!e.getLevel().isClientSide() && isRaider(e.getEntity()) && !ours.get().contains(e.getEntity().getUUID())) e.setCanceled(true);
         });
-        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> reset());
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> stopping(e.getServer()));
     }
 
     public static boolean isRaider(Entity e) {
@@ -186,7 +186,7 @@ public final class TownRaids {
     }
 
     public static Optional<Raid> raidOn(UUID town) {
-        return Optional.ofNullable(active.get(town));
+        return Optional.ofNullable(active.get().get(town));
     }
 
     public static boolean enabled(MinecraftServer server) {
@@ -198,13 +198,13 @@ public final class TownRaids {
     static void tick(MinecraftServer server) {
         if (!enabled(server)) return;
         boolean night = WorldClock.isNight(server);
-        for (Raid r : List.copyOf(active.values())) step(server, r, night);
+        for (Raid r : List.copyOf(active.get().values())) step(server, r, night);
         for (Town t : TownSavedData.get(server).all()) plan(server, t, night);
     }
 
     /** Announces the next raid when its warning comes due, and starts it at dusk on its day. */
     static void plan(MinecraftServer server, Town t, boolean night) {
-        if (active.containsKey(t.id())) return;
+        if (active.get().containsKey(t.id())) return;
         Data data = Data.get(server);
         Plan p = data.of(t.id());
         long online = TownSavedData.get(server).onlineDays(t.id());
@@ -241,7 +241,7 @@ public final class TownRaids {
      * dusk, if no raid is announced already, the town is past its first days and its last raid was long enough ago.
      */
     public static boolean summon(MinecraftServer server, Town t, RivalCity c) {
-        if (!(enabled(server) || forTestsSummon) || active.containsKey(t.id()) || barred(server, c, t)) return false;
+        if (!(enabled(server) || forTestsSummon) || active.get().containsKey(t.id()) || barred(server, c, t)) return false;
         Plan p = Data.get(server).of(t.id());
         long online = TownSavedData.get(server).onlineDays(t.id());
         if (p.raider != null || online + 1 < TownRaidRules.FIRST_DAY) return false;
@@ -297,7 +297,7 @@ public final class TownRaids {
             settleAway(server, t, r);
             return Optional.empty();
         }
-        active.put(t.id(), r);
+        active.get().put(t.id(), r);
         level.get().playSound(null, hall(t), PrimordiaSounds.WAR_HORN.get(), SoundSource.HOSTILE, 4, 1.0f);
         Sieges.tell(server, t, Notify.text("civ.town_raids.raiders_from_come_for", count, c.name()).withStyle(ChatFormatting.RED));
         dev.primordia.neoforge.civ.Diplomacy.tellAllies(server, t.id(), dev.primordia.neoforge.util.Notify.Tone.DANGER, "civ.diplomacy.ally_raided", t.name());
@@ -332,8 +332,8 @@ public final class TownRaids {
             e.getPersistentData().putUUID(TAG_CITY, c.id());
             if (i == 0) e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(c.name()) + " raid leader").withStyle(ChatFormatting.GOLD));
             else e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(c.name()) + " raider").withStyle(ChatFormatting.RED));
-            ours.add(e.getUUID());
-            if (!level.addFreshEntity(e)) { ours.remove(e.getUUID()); continue; }
+            ours.get().add(e.getUUID());
+            if (!level.addFreshEntity(e)) { ours.get().remove(e.getUUID()); continue; }
             e.addTag(dev.primordia.neoforge.nest.Raids.RAIDER_TAG);
             r.raiders.add(e);
         }
@@ -438,11 +438,11 @@ public final class TownRaids {
     }
 
     static void end(MinecraftServer server, Raid r, Outcome outcome) {
-        active.remove(r.town);
+        active.get().remove(r.town);
         r.bar.removeAllPlayers();
         TownSavedData.get(server).get(r.town).ifPresent(t -> finish(server, t, r, outcome));
         for (CreatureEntity c : r.raiders) {
-            ours.remove(c.getUUID());
+            ours.get().remove(c.getUUID());
             if (c.isAlive() && !c.isRemoved()) {
                 if (c.level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.POOF, c.getX(), c.getY() + 0.5, c.getZ(), 8, 0.3, 0.3, 0.3, 0.02);
                 c.discard();
@@ -513,7 +513,7 @@ public final class TownRaids {
 
     /** The raid on a town as one line, for the Hall and the Atlas. */
     public static String line(MinecraftServer server, Town t) {
-        Raid r = active.get(t.id());
+        Raid r = active.get().get(t.id());
         if (r != null) return "Raid: " + r.name + " is raiding now (square " + Math.round(r.meter * 100) + "%)";
         Plan p = Data.get(server).of(t.id());
         if (p.raider == null) return "Raid: none announced";
@@ -522,10 +522,29 @@ public final class TownRaids {
         return "Raid: " + who + " at dusk " + (days == 0 ? "today" : days == 1 ? "tomorrow" : "in " + days + " days");
     }
 
+    /**
+     * The world is closing. When every member leaves a raided town its guards settle the raid, and closing the world
+     * takes everyone away, so each raid is settled that way now (the same result it would get from the first second
+     * after the world opened again, before anyone could log in). Members are told when they next log in.
+     */
+    public static void stopping(MinecraftServer server) {
+        for (Raid r : List.copyOf(active.get().values())) {
+            Optional<Town> t = TownSavedData.get(server).get(r.town);
+            if (t.isEmpty()) { end(server, r, Outcome.CALLED_OFF); continue; }
+            int alive = (int) r.raiders.stream().filter(c -> c.isAlive() && !c.isRemoved()).count();
+            boolean held = alive == 0 || TownRaidRules.heldAway(guards(server, t.get()), alive);
+            end(server, r, held ? Outcome.HELD_AWAY : Outcome.LOST_AWAY);
+            dev.primordia.neoforge.util.Notices.later(server, RivalCities.members(server, t.get()),
+                    Notify.text(held ? Notify.Tone.NEWS : Notify.Tone.DANGER, held ? "civ.town_raids.closed_world_held" : "civ.town_raids.closed_world_lost",
+                            t.get().name(), r.name));
+        }
+        reset();
+    }
+
     public static void reset() {
-        for (Raid r : active.values()) r.bar.removeAllPlayers();
-        active.clear();
-        ours.clear();
+        for (Raid r : active.get().values()) r.bar.removeAllPlayers();
+        active.get().clear();
+        ours.get().clear();
     }
 
     // ---- for tests -------------------------------------------------------------------------------------------------------
@@ -535,17 +554,17 @@ public final class TownRaids {
     }
 
     public static void forTestsStep(MinecraftServer server, UUID town, boolean night) {
-        Raid r = active.get(town);
+        Raid r = active.get().get(town);
         if (r != null) step(server, r, night);
     }
 
     public static List<CreatureEntity> forTestsRaiders(UUID town) {
-        Raid r = active.get(town);
+        Raid r = active.get().get(town);
         return r == null ? List.of() : List.copyOf(r.raiders);
     }
 
     public static void forTestsForget(MinecraftServer server, UUID town) {
-        Raid r = active.get(town);
+        Raid r = active.get().get(town);
         if (r != null) end(server, r, Outcome.CALLED_OFF);
         Data.get(server).forgetTown(town);
     }

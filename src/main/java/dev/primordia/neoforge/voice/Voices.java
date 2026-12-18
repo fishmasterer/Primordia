@@ -32,7 +32,7 @@ public final class Voices {
 
     private record Pending(LivingEntity source, Layer layer, long at) {}
 
-    private static final List<Pending> pending = new ArrayList<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<List<Pending>> pending = dev.primordia.neoforge.util.ServerScoped.of(() -> new ArrayList<>()); // memory-only: sounds queued for the next ticks
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> tick(e.getServer().overworld().getGameTime()));
@@ -107,6 +107,19 @@ public final class Voices {
         return genome.map(g -> Voice.of(g, PartDataLoader.INSTANCE, e.getScale())).orElseGet(() -> Voice.plain(e.getScale()));
     }
 
+    /** Idle calls made lately, so a herd takes turns instead of all calling at once (see {@link dev.primordia.core.voice.Crowd}). */
+    private static final dev.primordia.neoforge.util.ServerScoped<dev.primordia.core.voice.Crowd> crowd =
+            dev.primordia.neoforge.util.ServerScoped.of(dev.primordia.core.voice.Crowd::new); // memory-only: a few seconds of calls
+
+    /**
+     * Idle chatter on the creature's own timer: skipped while enough others nearby just called. Calls with a reason
+     * (a tribe's talk, a celebration, pain) use {@link #say} and always play.
+     */
+    public static void chatter(LivingEntity e) {
+        if (crowd.get().allow(e.level().dimension().location().toString(), e.getX(), e.getY(), e.getZ(), e.level().getGameTime()))
+            say(e, Utterance.IDLE);
+    }
+
     public static void say(LivingEntity e, Utterance u) {
         play(e, Voice.speak(profile(e), u, rng(e)));
     }
@@ -130,14 +143,14 @@ public final class Voices {
         long now = level.getServer().overworld().getGameTime();
         for (Layer l : layers) {
             if (l.delay() <= 0) emit(e, l);
-            else synchronized (pending) { pending.add(new Pending(e, l, now + l.delay())); }
+            else synchronized (pending.get()) { pending.get().add(new Pending(e, l, now + l.delay())); }
         }
     }
 
     private static void tick(long now) {
         List<Pending> due = new ArrayList<>();
-        synchronized (pending) {
-            for (Iterator<Pending> it = pending.iterator(); it.hasNext(); ) {
+        synchronized (pending.get()) {
+            for (Iterator<Pending> it = pending.get().iterator(); it.hasNext(); ) {
                 Pending p = it.next();
                 if (p.at() <= now) { due.add(p); it.remove(); }
             }
@@ -170,6 +183,6 @@ public final class Voices {
 
     /** Cleared between game tests. */
     public static void reset() {
-        synchronized (pending) { pending.clear(); }
+        synchronized (pending.get()) { pending.get().clear(); }
     }
 }

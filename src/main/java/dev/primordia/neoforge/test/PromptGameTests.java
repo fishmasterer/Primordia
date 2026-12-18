@@ -22,7 +22,7 @@ public final class PromptGameTests {
     private static ServerPlayer hatched(GameTestHelper helper) {
         for (int x = 0; x < 8; x++) for (int y = 1; y < 4; y++) for (int z = 0; z < 8; z++)
             helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3, 1, 3)));
         dev.primordia.neoforge.entity.NestBlock.hatch(p);

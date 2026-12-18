@@ -61,14 +61,14 @@ import java.util.UUID;
 public final class Robbery {
     private Robbery() {}
 
-    static final String TAG = "PrimordiaRobber";
+    public static final String TAG = "PrimordiaRobber";
     static final int SECOND = 20;
 
     /** A held caravan: the route's city, who robbed it, the crate, where, and the day it was stopped. */
     public record Ambush(UUID city, UUID robber, String robberName, String item, String dim, int x, int z, long day) {}
 
     public static final class Data extends SavedData {
-        static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
+        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
         final Map<UUID, Ambush> ambushes = new LinkedHashMap<>();
         /** Robberies by key "town city robber". */
         final Map<String, Integer> robbed = new LinkedHashMap<>();
@@ -133,8 +133,8 @@ public final class Robbery {
     }
 
     /** The robbers standing at each town's ambush now (in memory: an unloaded one comes back when a member does). */
-    private static final Map<UUID, List<CreatureEntity>> standing = new HashMap<>();
-    private static final Set<UUID> ours = new HashSet<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, List<CreatureEntity>>> standing = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: robber entities at an ambush now, the ambush itself is saved
+    private static final dev.primordia.neoforge.util.ServerScoped<Set<UUID>> ours = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashSet<>()); // memory-only: entities spawned this session
     /** Lets a game test rob on a world where hostile events are off, with a fixed roll. */
     public static boolean forTestsForce;
 
@@ -142,9 +142,9 @@ public final class Robbery {
         WorldClock.every(SECOND, Robbery::tick);
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
             // A robber saved with its chunk comes back fresh when a member returns, not from the save.
-            if (!e.getLevel().isClientSide() && isRobber(e.getEntity()) && !ours.contains(e.getEntity().getUUID())) e.setCanceled(true);
+            if (!e.getLevel().isClientSide() && isRobber(e.getEntity()) && !ours.get().contains(e.getEntity().getUUID())) e.setCanceled(true);
         });
-        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> { standing.clear(); ours.clear(); });
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> { standing.get().clear(); ours.get().clear(); });
     }
 
     public static boolean isRobber(Entity e) {
@@ -245,7 +245,7 @@ public final class Robbery {
                 ResourceLocation.parse(a.dim())));
         if (level == null) return;
         BlockPos spot = new BlockPos(a.x(), 0, a.z());
-        List<CreatureEntity> robbers = standing.get(town.id());
+        List<CreatureEntity> robbers = standing.get().get(town.id());
         if (robbers == null) {
             if (near(server, level, town, spot).isEmpty() || !level.isLoaded(spot)) return;
             spawn(level, town, a);
@@ -285,7 +285,7 @@ public final class Robbery {
         Optional<RivalCity> robber = RivalCityData.get(level.getServer()).get(a.robber());
         Optional<Genome> body = robber.flatMap(r -> SpeciesRegistry.get(level.getServer()).find(r.species()).map(s -> s.body()));
         List<CreatureEntity> out = new ArrayList<>();
-        standing.put(town.id(), out);
+        standing.get().put(town.id(), out);
         if (body.isEmpty()) return; // nobody to fight: cleared at the next step
         var rng = level.getRandom();
         int n = RobberyRules.raiders(rng.nextDouble());
@@ -302,8 +302,8 @@ public final class Robbery {
             e.setPersistenceRequired();
             e.getPersistentData().putBoolean(TAG, true);
             e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(a.robberName()) + " robber").withStyle(ChatFormatting.RED));
-            ours.add(e.getUUID());
-            if (!level.addFreshEntity(e)) { ours.remove(e.getUUID()); continue; }
+            ours.get().add(e.getUUID());
+            if (!level.addFreshEntity(e)) { ours.get().remove(e.getUUID()); continue; }
             e.addTag(dev.primordia.neoforge.nest.Raids.RAIDER_TAG);
             out.add(e);
         }
@@ -336,10 +336,10 @@ public final class Robbery {
     }
 
     static void despawn(UUID town) {
-        List<CreatureEntity> robbers = standing.remove(town);
+        List<CreatureEntity> robbers = standing.get().remove(town);
         if (robbers == null) return;
         for (CreatureEntity c : robbers) {
-            ours.remove(c.getUUID());
+            ours.get().remove(c.getUUID());
             if (c.isAlive() && !c.isRemoved()) c.discard();
         }
     }
@@ -390,7 +390,7 @@ public final class Robbery {
     }
 
     public static List<CreatureEntity> forTestsRobbers(UUID town) {
-        return standing.getOrDefault(town, Collections.emptyList());
+        return standing.get().getOrDefault(town, Collections.emptyList());
     }
 
     public static void forTestsForget(MinecraftServer server, UUID town) {

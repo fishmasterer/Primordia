@@ -110,18 +110,42 @@ public final class CompanionRules {
     public static final int DOWNED_TICKS = 60 * 20;
     /** Share of max health a revived companion comes back with. */
     public static final double REVIVE_HEALTH = 0.5;
+    /**
+     * Forgiving downs (0.25): while a living, standing ally player is this close, a downed ally's revive clock stops,
+     * so whoever is with them has time to find food or finish the fight.
+     */
+    public static final double DOWNED_HOLD_RANGE = 6;
+    /** When the clock runs out with no threat this close, the downed ally gets up on its own instead of dying. */
+    public static final double DOWNED_SAFE_RANGE = 16;
+    /** Share of max health an ally that got up on its own comes back with. */
+    public static final double SELF_RECOVER_HEALTH = 0.25;
 
     /** Befriended creatures that can follow you at once. */
     public static final int MAX_PACK = 3;
 
     // ---- befriending ------------------------------------------------------------------------------------
 
+    /** Ticks a wild creature takes over a meal before it will take another: spamming food does nothing. */
+    public static final int BEFRIEND_FEED_COOLDOWN = 100;
+
     /**
      * Chance that feeding a wild creature befriends it. Food it loves (the diet matches exactly) works better,
      * and every failed try makes the next one more likely, so it never takes forever.
      */
     public static double befriendChance(boolean dietMatchesExactly, int failedTries) {
-        double base = dietMatchesExactly ? 0.34 : 0.2;
-        return Math.min(1.0, base + 0.12 * Math.max(0, failedTries));
+        return befriendChance(false, dietMatchesExactly, 6, failedTries);
+    }
+
+    /**
+     * Chance that feeding a wild creature befriends it, so it takes some thought: its species' favourite food (shown
+     * in its wish bubble) works far better, a specialist (herbivore or carnivore) is easier than an omnivore, and a
+     * filling meal counts for more than a snack ({@code nutrition} is the food's hunger points: 6 is a steak or bread,
+     * 1 a cookie). Every failed meal makes the next one a little more likely, and meals come at most one per
+     * {@link #BEFRIEND_FEED_COOLDOWN}, so it still works in the end but not by spamming.
+     */
+    public static double befriendChance(boolean favourite, boolean specialist, int nutrition, int failedTries) {
+        double base = favourite ? 0.45 : specialist ? 0.15 : 0.1;
+        double value = Math.max(0.5, Math.min(1.5, nutrition / 6.0));
+        return Math.min(1.0, base * value + 0.08 * Math.max(0, failedTries));
     }
 }

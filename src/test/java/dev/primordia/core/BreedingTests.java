@@ -101,6 +101,8 @@ public final class BreedingTests {
         check("new hatchling growth 0", BreedingRules.growth(-BreedingRules.GROWTH_TICKS) == 0);
         check("halfway", Math.abs(BreedingRules.growth(-BreedingRules.GROWTH_TICKS / 2) - 0.5) < 1e-9);
         check("adult on cooldown is grown", BreedingRules.growth(6000) == 1);
+        check("a quick grower starts at 0", BreedingRules.growth(-1200, 1200) == 0);
+        check("a quick grower is half grown halfway", Math.abs(BreedingRules.growth(-600, 1200) - 0.5) < 1e-9);
         check("hatchling size", Math.abs(BreedingRules.sizeAt(0) - BreedingRules.HATCHLING_SIZE) < 1e-9);
         check("adult size 1", BreedingRules.sizeAt(1) == 1);
         check("warm egg twice as fast", BreedingRules.incubationStep(true) == 2 * BreedingRules.incubationStep(false));

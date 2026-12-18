@@ -35,8 +35,11 @@ public final class KeepsakeGrants {
 
     /** As {@link #give(ServerPlayer, Genome, String, Keepsakes.Stamp)}, from a creature of this rank. */
     public static ItemStack give(ServerPlayer p, Genome g, String partId, Keepsakes.Stamp stamp, dev.primordia.core.remains.RemainsRules.Rank rank) {
+        // No day on the item (-1), so pieces of the same kind stack; the journal keeps the day it was first held.
         var data = new KeepsakeItem.Data(PartTiers.baseOf(partId), g.id().toString(), g.name(),
-                dev.primordia.neoforge.clock.WorldClock.day(p.server), stamp.id(), rank.name().toLowerCase(java.util.Locale.ROOT));
+                -1, stamp.id(), rank.name().toLowerCase(java.util.Locale.ROOT));
+        boolean held = pieces(p, data.species()).containsKey(data.part());
+        if (!Keepsakes.givesItem(held, rank)) return ItemStack.EMPTY;
         ItemStack stack = KeepsakeItem.of(data);
         record(p, data, g);
         p.displayClientMessage(Notify.text("remains.keepsake.got",
@@ -52,7 +55,25 @@ public final class KeepsakeGrants {
         Genome g = c.genome().orElse(null);
         if (g == null || !dev.primordia.neoforge.form.Forms.isEvolved(p)) return Optional.empty();
         var part = Keepsakes.pickShed(g, pieces(p, g.id().toString()), new java.util.Random(c.getRandom().nextLong()));
-        return part.map(id -> give(p, g, id, Keepsakes.Stamp.GIVEN));
+        return part.map(id -> giveGiven(p, g, id));
+    }
+
+    /**
+     * Gives a Given piece (shed, moult or nest gift) and the vanilla items that come with it, so befriending keeps up
+     * with hunting ({@link Keepsakes#GIVEN_ITEM_ROLLS}).
+     */
+    public static ItemStack giveGiven(ServerPlayer p, Genome g, String partId) {
+        ItemStack out = give(p, g, partId, Keepsakes.Stamp.GIVEN);
+        var def = dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(partId).orElse(null);
+        if (def == null) return out;
+        for (var d : Keepsakes.givenDrops(def, new java.util.Random(p.getRandom().nextLong()))) {
+            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.ResourceLocation.tryParse(d.item()));
+            item.ifPresent(i -> {
+                ItemStack s = new ItemStack(i, d.count());
+                if (!p.getInventory().add(s)) p.drop(s, false);
+            });
+        }
+        return out;
     }
 
     /**

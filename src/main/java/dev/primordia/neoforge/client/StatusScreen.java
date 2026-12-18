@@ -110,12 +110,15 @@ public class StatusScreen extends Screen {
         ry += 13;
         var s = p.stats();
         double speedPct = (s.speed() / 0.22 - 1) * 100;
-        double[] fracs = {s.health() / 60, (Math.max(-40, Math.min(60, speedPct)) + 40) / 100, s.attack() / 20, s.defence() / 20,
+        // Your body's attack as it lands: part attack past a set of fangs counts at half, up to a cap (CombatRules).
+        double attack = 1 + dev.primordia.core.companion.CombatRules.playerBodyAttack(s.attack() - 1);
+        double[] fracs = {s.health() / 60, (Math.max(-40, Math.min(60, speedPct)) + 40) / 100,
+                attack / (1 + dev.primordia.core.companion.CombatRules.BODY_ATTACK_CAP), s.defence() / 20,
                 s.perception() / 32, s.jump() / 1.5};
         String[] shown = {
                 String.format(Locale.ROOT, "%.0f", Math.max(8, Math.min(60, s.health()))),
                 String.format(Locale.ROOT, "%+.0f%%", Math.max(-40, Math.min(60, speedPct))),
-                String.format(Locale.ROOT, "%.1f", Math.max(1, s.attack())),
+                String.format(Locale.ROOT, "%.1f", attack),
                 String.format(Locale.ROOT, "%.0f", s.defence()),
                 String.format(Locale.ROOT, "%.0f", s.perception()),
                 String.format(Locale.ROOT, "%.2f", s.jump())};

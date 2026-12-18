@@ -10,6 +10,8 @@ import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.ownership.Ownership;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.MinecraftServer;
+import dev.primordia.core.tribe.TribeMember;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -57,7 +59,7 @@ public final class TribeGoals {
     static final int ORDER_PRIORITY = 3, ROLE_PRIORITY = 5;
 
     /** Food a member is carrying home, by member. Lost if the member unloads, which costs little. */
-    static final Map<UUID, Integer> CARRIED = new HashMap<>();
+    static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Integer>> CARRIED = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: food carried home, lost if the member unloads
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(TribeGoals::chiefAttacks);
@@ -81,6 +83,18 @@ public final class TribeGoals {
         // Night prowlers after the Totem's food: every grown member fights them, whatever the order.
         targets.addGoal(3, new NearestAttackableTargetGoal<>(c, CreatureEntity.class, 10, true, false,
                 e -> NightProwlers.isProwler(e) && !c.isBaby() && tribe(c).isPresent()));
+        // Rival raiders on the tribe's land: guards always meet them, and so does everyone told to defend. Raiders are
+        // creatures, not monsters, so the guard job's own monster goal never saw them (playtest: guards idle in a raid).
+        targets.addGoal(2, new NearestAttackableTargetGoal<>(c, CreatureEntity.class, 10, false, false,
+                e -> RivalRaids.isRaider(e) && !c.isBaby() && meetsRaiders(c) && inClaim(c, e)));
+    }
+
+    /** A guard not out with the chief's party, or any member under the Defend order. */
+    public static boolean meetsRaiders(CreatureEntity c) {
+        Optional<Tribe> t = tribe(c);
+        if (t.isEmpty()) return false;
+        return order(c, t.get()) == TribeOrder.DEFEND
+                || (!follows(c) && TribeRoles.roleOf(t.get(), c.getUUID()).equals(Roles.GUARD));
     }
 
     // ---- shared -----------------------------------------------------------------------------------------------
@@ -104,10 +118,23 @@ public final class TribeGoals {
      * Gatherers gather, and so do builders with no hut to build, so a new tribe's builder helps feed it instead of
      * standing by the Totem (0.19.0 playtest).
      */
-    static boolean gathers(CreatureEntity c) {
+    public static final String NO_PREY = "PrimordiaNoPrey";
+    static final int NO_PREY_TICKS = 400;
+
+    public static boolean gathers(CreatureEntity c) {
         if (doing(c, Roles.GATHERER)) return true;
+        // A hunter with nothing to hunt (a jungle start, the herds all at their floor) gathers until prey turns up.
+        if (doing(c, Roles.HUNTER)) return c.level().getGameTime() - c.getPersistentData().getLong(NO_PREY) < NO_PREY_TICKS;
         if (!doing(c, Roles.BUILDER)) return false;
         return tribe(c).map(t -> TribeHuts.progress(c.getServer(), t.id()).isEmpty()).orElse(false);
+    }
+
+    /** Reports a task running ({@code reason} empty) or blocked to the member's activity, under its tribe role. */
+    static void report(CreatureEntity c, String task, String reason) {
+        Optional<Tribe> t = tribe(c);
+        String job = t.map(x -> TribeRoles.roleOf(x, c.getUUID())).orElse(Roles.IDLE);
+        if (reason.isEmpty()) dev.primordia.neoforge.job.Activities.working(c, job, dev.primordia.core.job.Ladder.Rung.JOB, task);
+        else dev.primordia.neoforge.job.Activities.blocked(c, job, task, reason);
     }
 
     static boolean defending(CreatureEntity c) {
@@ -124,7 +151,7 @@ public final class TribeGoals {
     }
 
     static void walkTo(CreatureEntity c, BlockPos pos, double speed) {
-        if (c.getNavigation().isDone() || c.tickCount % 20 == 0) c.getNavigation().moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, speed);
+        if (c.getNavigation().isDone() || dev.primordia.neoforge.util.Ticks.every(c, 20)) c.getNavigation().moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, speed);
     }
 
     static double dist(CreatureEntity c, BlockPos pos) {
@@ -132,11 +159,11 @@ public final class TribeGoals {
     }
 
     static int carried(CreatureEntity c) {
-        return CARRIED.getOrDefault(c.getUUID(), 0);
+        return CARRIED.get().getOrDefault(c.getUUID(), 0);
     }
 
     static void carry(CreatureEntity c, int points) {
-        CARRIED.merge(c.getUUID(), points, Integer::sum);
+        CARRIED.get().merge(c.getUUID(), points, Integer::sum);
     }
 
     /**
@@ -149,8 +176,8 @@ public final class TribeGoals {
             walkTo(c, totem, 1.0);
             return false;
         }
-        int load = CARRIED.getOrDefault(c.getUUID(), 0);
-        CARRIED.remove(c.getUUID());
+        int load = CARRIED.get().getOrDefault(c.getUUID(), 0);
+        CARRIED.get().remove(c.getUUID());
         if (load > 0 && c.getServer() != null) {
             Tribes.storeFood(c.getServer(), t.id(), load);
             c.level().playSound(null, totem, PrimordiaSounds.GOODS_DROP.get(), SoundSource.NEUTRAL, 0.6f, 1.0f);
@@ -182,10 +209,10 @@ public final class TribeGoals {
     }
 
     /** Foraging spots each tribe used lately: tribe → block → game time. Not saved; a restart just frees them. */
-    static final Map<UUID, Map<Long, Long>> USED = new HashMap<>();
+    static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Map<Long, Long>>> USED = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: foraging spots used lately
 
     static boolean rested(Tribe t, BlockPos p, long now) {
-        Map<Long, Long> used = USED.get(t.id());
+        Map<Long, Long> used = USED.get().get(t.id());
         if (used == null) return true;
         used.values().removeIf(at -> now - at > TribeWorkRules.SPOT_REST_TICKS);
         return !used.containsKey(p.asLong());
@@ -248,6 +275,7 @@ public final class TribeGoals {
             if (--searchCooldown > 0) return false;
             searchCooldown = 10;
             target = find();
+            if (target == null) report(c, dev.primordia.core.job.Tasks.HARVEST, dev.primordia.core.job.Reason.NOTHING_RIPE);
             return target != null;
         }
 
@@ -313,12 +341,13 @@ public final class TribeGoals {
             }
             c.getLookControl().setLookAt(Vec3.atCenterOf(target));
             c.setActivity(dev.primordia.core.anim.Activity.WORK); // the chop-and-peck at the crop
+            report(c, foraging ? dev.primordia.core.job.Tasks.FORAGE : dev.primordia.core.job.Tasks.HARVEST, "");
             double skill = TribeRoles.skill(c, Roles.GATHERER);
             int base = TribeWorkRules.HARVEST_TICKS * (foraging ? TribeWorkRules.FORAGE_SLOWDOWN : 1);
             if (++work < TribeWorkRules.ticksFor(base, skill)) return;
             work = 0;
             if (foraging) {
-                USED.computeIfAbsent(t.get().id(), k -> new HashMap<>()).put(target.asLong(), level.getGameTime());
+                USED.get().computeIfAbsent(t.get().id(), k -> new HashMap<>()).put(target.asLong(), level.getGameTime());
                 level.playSound(null, target, s.getFluidState().is(net.minecraft.tags.FluidTags.WATER)
                         ? PrimordiaSounds.TRIBE_FISH.get() : PrimordiaSounds.TRIBE_GATHER.get(), SoundSource.NEUTRAL, 0.6f, 1.0f);
                 carry(c, Math.max(1, (int) Math.round(value * skill)));
@@ -389,6 +418,9 @@ public final class TribeGoals {
                 }
             }
             if (best != null) c.setTarget(best);
+            if (best == null) c.getPersistentData().putLong(NO_PREY, c.level().getGameTime());
+            else c.getPersistentData().remove(NO_PREY);
+            report(c, dev.primordia.core.job.Tasks.HUNT, best == null ? dev.primordia.core.job.Reason.NO_PREY : "");
             return best == null && carried(c) > 0; // nothing left to hunt: bring home what it has
         }
 
@@ -411,9 +443,16 @@ public final class TribeGoals {
         }
     }
 
-    /** A tribe hunter's kill goes into its load, by skill and diet. */
+    /** A tribe hunter's kill goes into its load, by skill and diet; a led hunt's kill goes straight to the Totem. */
     static void died(LivingDeathEvent e) {
-        if (!(e.getSource().getEntity() instanceof CreatureEntity hunter) || e.getEntity().level().isClientSide) return;
+        if (e.getEntity().level().isClientSide) return;
+        if (e.getEntity() instanceof CreatureEntity gone) dev.primordia.neoforge.job.Activities.clear(gone.getUUID());
+        if (e.getSource().getEntity() instanceof ServerPlayer chief) {
+            int meat = meatValue(e.getEntity());
+            if (meat > 0) Party.chiefKill(chief, meat); // a hunt the chief leads with kin
+            return;
+        }
+        if (!(e.getSource().getEntity() instanceof CreatureEntity hunter)) return;
         int meat = meatValue(e.getEntity());
         if (meat == 0) return;
         Optional<Tribe> t = TribeRoles.tribeOf(hunter);
@@ -438,24 +477,36 @@ public final class TribeGoals {
      * and leading them anywhere: they follow whatever the tribe's order is, until picked again or the order goes back
      * to Work. Not saved: a restart sends everyone back to their roles.
      */
-    static final Map<UUID, UUID> FOLLOWING = new HashMap<>();
+    static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, UUID>> FOLLOWING = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: members following a player, back to work after a restart
 
     /** Bone Whistle on a member: it starts or stops following {@code p}. Returns whether it now follows. */
     public static boolean toggleFollow(ServerPlayer p, CreatureEntity c) {
-        boolean now = FOLLOWING.remove(c.getUUID()) == null;
-        if (now) FOLLOWING.put(c.getUUID(), p.getUUID());
+        boolean now = FOLLOWING.get().remove(c.getUUID()) == null;
+        if (now) FOLLOWING.get().put(c.getUUID(), p.getUUID());
         c.getNavigation().stop();
         TribeRoles.tribeOf(c).ifPresent(t -> TribeRoles.recheck(p.server, t)); // jobs pause while following
         return now;
     }
 
     public static boolean follows(CreatureEntity c) {
-        return FOLLOWING.containsKey(c.getUUID());
+        return FOLLOWING.get().containsKey(c.getUUID());
     }
 
     /** The Work order calls everyone home: picked followers go back to their roles. */
     public static void releaseFollowers(Tribe t) {
-        FOLLOWING.keySet().removeIf(t::has);
+        FOLLOWING.get().keySet().removeIf(t::has);
+    }
+
+    /** A rallied member gives up a target this far from its leader, or one it hasn't landed a hit on in this long. */
+    static final double STRAY = 24;
+    static final int STUCK_TICKS = 200;
+
+    /** A fresh Rally call brings everyone back: members drop whatever they were fighting. */
+    public static void answerRally(MinecraftServer server, Tribe t) {
+        ServerLevel level = Tribes.levelOf(server, t);
+        if (level == null) return;
+        for (TribeMember m : t.members())
+            if (level.getEntity(m.id()) instanceof CreatureEntity c && c.getTarget() != null) c.setTarget(null);
     }
 
     /** Beyond this a following member catches up at once, like a tamed wolf does past 12 blocks. */
@@ -464,7 +515,7 @@ public final class TribeGoals {
     /** Who {@code c} should follow now: the player who picked it, else the chief under Rally; empty if no one. */
     static Optional<ServerPlayer> leader(CreatureEntity c, Tribe t) {
         if (c.getServer() == null) return Optional.empty();
-        UUID picked = FOLLOWING.get(c.getUUID());
+        UUID picked = FOLLOWING.get().get(c.getUUID());
         if (picked != null) {
             ServerPlayer p = c.getServer().getPlayerList().getPlayer(picked);
             return p != null && p.level() == c.level() ? Optional.of(p) : Optional.empty();
@@ -494,13 +545,41 @@ public final class TribeGoals {
             setFlags(EnumSet.of(Flag.MOVE));
         }
 
+        /** The target seen at the last check, and when it was first seen. */
+        private LivingEntity lastTarget;
+        private int since;
+
         @Override
         public boolean canUse() {
-            if (slow() || c.getTarget() != null) return false;
+            if (slow()) return false;
             Optional<Tribe> t = tribe(c);
             if (t.isEmpty()) return false;
             chief = leader(c, t.get()).orElse(null);
-            return chief != null && c.distanceTo(chief) > 5;
+            if (chief == null) return false;
+            if (c.getTarget() != null && !dropStaleTarget(chief)) return false;
+            return c.distanceTo(chief) > 5;
+        }
+
+        /**
+         * A rallied member keeps following once its fight is over or can't be won. The chief's attack sets members'
+         * targets directly, with no target goal to clear them, so a dead, far-off or out-of-reach target (a flier) used
+         * to hold the member in place for good (playtest: "they stop following, and further rally cries don't bring
+         * them over"). Returns whether the target was dropped.
+         */
+        boolean dropStaleTarget(ServerPlayer leader) {
+            LivingEntity target = c.getTarget();
+            if (target != lastTarget) {
+                lastTarget = target;
+                since = c.tickCount;
+            }
+            boolean gone = !target.isAlive() || target.isRemoved() || target.level() != c.level();
+            boolean far = !gone && target.distanceTo(leader) > STRAY;
+            int lastHit = Math.max(since, c.getLastHurtMobTimestamp());
+            boolean stuck = !gone && c.tickCount - lastHit > STUCK_TICKS && c.tickCount - c.getLastHurtByMobTimestamp() > STUCK_TICKS;
+            if (!gone && !far && !stuck) return false;
+            c.setTarget(null);
+            lastTarget = null;
+            return true;
         }
 
         @Override
@@ -522,6 +601,14 @@ public final class TribeGoals {
             chief = null;
             c.getNavigation().stop();
         }
+    }
+
+    /** Under Defend, a member farther than this from the Totem is called straight home. */
+    static final double HOME_CATCH_UP = 32;
+
+    /** Brings a member farther than {@link #HOME_CATCH_UP} from the Totem straight home; returns whether it moved. */
+    public static boolean callHome(CreatureEntity c, BlockPos totem) {
+        return dist(c, totem) > HOME_CATCH_UP && c.teleportNear(totem.above(), 2);
     }
 
     /** Defend: hold the Totem when there is nothing to fight. */
@@ -558,7 +645,9 @@ public final class TribeGoals {
 
         @Override
         public void tick() {
-            walkTo(c, totem, 1.25);
+            // Members far out (left behind on a rally, or a long way off with the party) come home at once: a path
+            // that long is past what the navigator plans, so they used to stand where they were.
+            if (!callHome(c, totem)) walkTo(c, totem, 1.25);
         }
 
         @Override

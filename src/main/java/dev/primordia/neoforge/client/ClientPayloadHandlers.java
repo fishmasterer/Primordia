@@ -34,12 +34,14 @@ public final class ClientPayloadHandlers {
 
     /** A Primordia toast (util.Notify.toast): something earned or unlocked. */
     public static void toast(dev.primordia.neoforge.network.NotifyToastPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> dev.primordia.neoforge.client.ui.Toasts.handle(msg));
+    }
+
+    /** A line for the Journal's News page (util.Notify.news), on the action bar too when asked. */
+    public static void news(dev.primordia.neoforge.network.NotifyNewsPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
-            var mc = Minecraft.getInstance();
-            var id = net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId.PERIODIC_NOTIFICATION;
-            mc.getToasts().addToast(msg.detail().getString().isEmpty()
-                    ? new net.minecraft.client.gui.components.toasts.SystemToast(id, msg.title(), null)
-                    : net.minecraft.client.gui.components.toasts.SystemToast.multiline(mc, id, msg.title(), msg.detail()));
+            ClientNews.add(msg.text(), net.minecraft.network.chat.Component.empty(), false);
+            if (msg.bar()) net.minecraft.client.Minecraft.getInstance().gui.setOverlayMessage(msg.text(), false);
         });
     }
 
@@ -63,7 +65,10 @@ public final class ClientPayloadHandlers {
     }
 
     public static void syncEvolution(SyncEvolutionPayload msg, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> ClientState.set(msg.dna(), new HashSet<>(msg.unlocked()), msg.lifetimeDna(), msg.style(), msg.stage()));
+        ctx.enqueueWork(() -> {
+            ClientState.complexityCap = msg.complexityCap();
+            ClientState.set(msg.dna(), new HashSet<>(msg.unlocked()), msg.lifetimeDna(), msg.style(), msg.stage());
+        });
     }
 
     public static void syncForm(dev.primordia.neoforge.network.SyncFormPayload msg, IPayloadContext ctx) {
@@ -133,6 +138,10 @@ public final class ClientPayloadHandlers {
 
     public static void hudState(dev.primordia.neoforge.network.HudStatePayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> ClientState.hud = msg);
+    }
+
+    public static void downedAllies(dev.primordia.neoforge.network.DownedAlliesPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ClientState.downed = msg);
     }
 
     public static void combatFeedback(dev.primordia.neoforge.network.CombatFeedbackPayload msg, IPayloadContext ctx) {

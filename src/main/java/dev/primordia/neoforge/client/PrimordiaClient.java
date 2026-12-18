@@ -13,11 +13,13 @@ public final class PrimordiaClient {
     @SubscribeEvent
     public static void menuScreens(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) {
         event.register(Primordia.TOTEM_STORES_MENU.get(), TotemStoresScreen::new);
+        event.register(Primordia.TOWN_CHEST_MENU.get(), TownChestScreen::new);
     }
 
     /** The Migration Scent's trail turns toward the Nest site, like a compass needle (vanilla's compass angle). */
     @SubscribeEvent
     public static void itemProperties(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
+        dev.primordia.neoforge.util.Tooltips.shiftDown = net.minecraft.client.gui.screens.Screen::hasShiftDown;
         // A Keepsake's icon is its part's family (creature loot, step 2).
         event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(dev.primordia.neoforge.remains.Remains.KEEPSAKE.get(),
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "family"), (stack, level, entity, seed) -> {

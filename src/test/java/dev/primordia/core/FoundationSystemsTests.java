@@ -1,0 +1,356 @@
+package dev.primordia.core;
+
+import dev.primordia.core.anim.Eased;
+import dev.primordia.core.companion.StuckLadder;
+import dev.primordia.core.companion.StuckLadder.Step;
+import dev.primordia.core.anim.LookFocus;
+import dev.primordia.core.anim.Settle;
+import dev.primordia.core.text.Narration;
+import dev.primordia.core.companion.StatusBoard;
+import dev.primordia.core.companion.StatusBoard.Reason;
+import dev.primordia.core.sim.Cadence;
+import dev.primordia.core.text.Wrap;
+import dev.primordia.core.voice.Crowd;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Dependency-free checks for the shared systems every creature and HUD bar goes through: the tick cadence, the stuck
+ * ladder, the eased HUD values, the status board, crowd voices, the look card's focus and tooltip wrapping. Run with {@code ./gradlew foundationSystemsTests}.
+ */
+public final class FoundationSystemsTests {
+    private static int passed, failed;
+
+    public static void main(String[] args) {
+        cadenceRunsOncePerPeriod();
+        cadenceSpreadsAHerd();
+        ladderClimbsInOrder();
+        ladderResetsOnProgress();
+        ladderCatchesCircling();
+        ladderRestsAfterGivingUp();
+        ladderStartsFreshOnANewGoal();
+        easedSnapsFirstThenEases();
+        easedLossHoldsATrail();
+        easedGainLeadsWithATrail();
+        easedFlashFades();
+        statusShowsTheMostUrgent();
+        statusRoundTrips();
+        crowdCapsNearbyCalls();
+        lookFocusDwellsAndLingers();
+        wrapBreaksAtSpaces();
+        easedGlidesThroughASteadyRun();
+        easedLoneGainStillEases();
+        pulseRisesHoldsAndRests();
+        settleGrowsAtOnceShrinksLate();
+        narrationSkipsRepeatsAndBursts();
+        ladderTrustsADetourAlongThePath();
+        System.out.println("Foundation systems tests: " + passed + " passed, " + failed + " failed");
+        if (failed > 0) System.exit(1);
+    }
+
+    // ---- cadence -----------------------------------------------------------------------------------------
+
+    static void cadenceRunsOncePerPeriod() {
+        for (int seed : new int[]{0, 1, 7, 123456, -5, Integer.MAX_VALUE, Integer.MIN_VALUE}) {
+            int hits = 0;
+            for (long t = 0; t < 200; t++) if (Cadence.due(t, seed, 20)) hits++;
+            check("seed " + seed + " runs 10 times in 200 ticks at every 20", hits == 10);
+            boolean sameTick = true;
+            for (long t = 0; t < 40; t++) sameTick &= Cadence.due(t, seed, 20) == Cadence.due(t + 20, seed, 20);
+            check("seed " + seed + " keeps its own tick", sameTick);
+        }
+        check("every 1 is every tick", Cadence.due(5, 3, 1) && Cadence.due(6, 3, 0));
+        boolean untilOk = true;
+        for (long t = 0; t < 60; t++) {
+            int u = Cadence.untilDue(t, 42, 20);
+            untilOk &= u >= 0 && u < 20 && Cadence.due(t + u, 42, 20);
+        }
+        check("untilDue names the next due tick", untilOk);
+    }
+
+    static void cadenceSpreadsAHerd() {
+        // Twelve creatures with neighbouring ids, all spawned on the same tick: the old tick % 20 put all twelve on
+        // one tick. Spread, no tick should carry more than a few.
+        int[] perTick = new int[20];
+        for (int id = 1000; id < 1012; id++) {
+            for (long t = 0; t < 20; t++) if (Cadence.due(t, id, 20)) perTick[(int) t]++;
+        }
+        int max = 0;
+        for (int n : perTick) max = Math.max(max, n);
+        check("a herd of 12 spreads to at most 3 per tick (was 12), got " + max, max <= 3);
+    }
+
+    // ---- stuck ladder ------------------------------------------------------------------------------------
+
+    static List<Step> run(StuckLadder l, long goal, double distance, boolean moved, int checks) {
+        List<Step> out = new ArrayList<>();
+        for (int i = 0; i < checks; i++) {
+            Step s = l.check(goal, distance, moved);
+            if (s != Step.NONE) out.add(s);
+        }
+        return out;
+    }
+
+    static void ladderClimbsInOrder() {
+        StuckLadder l = new StuckLadder();
+        List<Step> steps = run(l, 99, 20, false, StuckLadder.GIVE_UP_AT);
+        check("climbs skip, pit, hop, repath, hop, teleport, give up: " + steps, steps.equals(List.of(
+                Step.SKIP_NODE, Step.PIT_CHECK, Step.HOP_ASIDE, Step.REPATH, Step.HOP_ASIDE, Step.TELEPORT, Step.GIVE_UP)));
+        StuckLadder m = new StuckLadder();
+        run(m, 99, 20, false, StuckLadder.HOP_AT);
+        boolean first = m.hopLeft();
+        run(m, 99, 20, false, StuckLadder.HOP_AGAIN_AT - StuckLadder.HOP_AT);
+        check("the two hops go to opposite sides", first != m.hopLeft());
+        check("no goal, no steps", run(new StuckLadder(), 0, 0, false, 50).isEmpty());
+    }
+
+    static void ladderResetsOnProgress() {
+        StuckLadder l = new StuckLadder();
+        run(l, 7, 30, false, StuckLadder.HOP_AT);
+        check("stalled to the hop", l.stalls() == StuckLadder.HOP_AT);
+        l.check(7, 29, true);
+        check("moving closer resets the ladder", l.stalls() == 0);
+        List<Step> again = run(l, 7, 29, false, StuckLadder.SKIP_AT);
+        check("and it starts from the bottom: " + again, again.equals(List.of(Step.SKIP_NODE)));
+        l.escaped();
+        check("escaping resets it too", l.stalls() == 0);
+    }
+
+    static void ladderCatchesCircling() {
+        StuckLadder l = new StuckLadder();
+        // Moving every check but never getting closer: counts as progress at first, as stuck after CIRCLING_CHECKS.
+        List<Step> early = run(l, 5, 12, true, StuckLadder.CIRCLING_CHECKS - 1);
+        check("pacing is fine for a while", early.isEmpty());
+        List<Step> late = run(l, 5, 12, true, StuckLadder.SKIP_AT + 1);
+        check("pacing without getting closer climbs the ladder: " + late, late.contains(Step.SKIP_NODE));
+        StuckLadder m = new StuckLadder();
+        boolean quiet = true;
+        for (int i = 0; i < 200; i++) quiet &= m.check(5, 200 - i, true) == Step.NONE;
+        check("walking steadily closer never trips it", quiet);
+    }
+
+    static void ladderRestsAfterGivingUp() {
+        StuckLadder l = new StuckLadder();
+        run(l, 3, 40, false, StuckLadder.GIVE_UP_AT);
+        check("resting after giving up", l.resting());
+        check("quiet while resting", run(l, 3, 40, false, StuckLadder.REST_CHECKS).isEmpty());
+        List<Step> after = run(l, 3, 40, false, StuckLadder.SKIP_AT);
+        check("then tries again from the bottom: " + after, after.equals(List.of(Step.SKIP_NODE)));
+    }
+
+    static void ladderStartsFreshOnANewGoal() {
+        StuckLadder l = new StuckLadder();
+        run(l, 3, 40, false, StuckLadder.GIVE_UP_AT);
+        List<Step> fresh = run(l, 4, 40, false, StuckLadder.SKIP_AT);
+        check("a new goal ends the rest and starts at the bottom: " + fresh, fresh.equals(List.of(Step.SKIP_NODE)) && !l.resting());
+    }
+
+    // ---- eased HUD values --------------------------------------------------------------------------------
+
+    static boolean near(double a, double b) {
+        return Math.abs(a - b) < 1e-6;
+    }
+
+    static void easedSnapsFirstThenEases() {
+        Eased e = new Eased().update(0.4, 0);
+        check("the first value snaps", near(e.shown(), 0.4) && !e.moving());
+        e.update(0.4, 1000);
+        check("no change, no movement", near(e.shown(), 0.4));
+        e.update(0.8, 1016);
+        check("one frame later it is on its way, not there", e.shown() > 0.4 && e.shown() < 0.8);
+        for (long t = 1032; t <= 2000; t += 16) e.update(0.8, t);
+        check("within a second it arrives", near(e.shown(), 0.8) && !e.moving());
+        Eased lag = new Eased().update(0, 0);
+        lag.update(1, 60_000); // a long pause (a menu, a lag spike) moves at most a quarter second's worth
+        check("a long gap doesn't jump to the end", lag.shown() < 1);
+    }
+
+    static void easedLossHoldsATrail() {
+        Eased e = new Eased().update(1.0, 0);
+        e.update(0.3, 100);
+        check("a loss drops the bar at once", near(e.shown(), 0.3));
+        check("and leaves a trail where it was", near(e.trail(), 1.0));
+        e.update(0.3, 100 + Eased.HOLD_MS - 20);
+        check("the trail holds", near(e.trail(), 1.0));
+        for (long t = 100 + Eased.HOLD_MS; t < 3000; t += 16) e.update(0.3, t);
+        check("then drains to the bar", near(e.trail(), 0.3) && !e.moving());
+    }
+
+    static void easedGainLeadsWithATrail() {
+        Eased e = new Eased().update(0.2, 0);
+        e.update(0.9, 16);
+        check("a gain shows its trail at the new value", near(e.trail(), 0.9));
+        check("while the bar fills up toward it", e.shown() > 0.2 && e.shown() < 0.9);
+        for (long t = 32; t < 2000; t += 16) e.update(0.9, t);
+        check("bar and trail meet", near(e.shown(), 0.9) && near(e.trail(), 0.9));
+    }
+
+    static void easedFlashFades() {
+        Eased e = new Eased().update(1, 0);
+        check("no glow before a flash", e.glow(0) == 0);
+        e.flash(1000);
+        check("full glow at the flash", near(e.glow(1000), 1));
+        check("half way through", near(e.glow(1000 + Eased.FLASH_MS / 2), 0.5));
+        check("gone after", e.glow(1000 + Eased.FLASH_MS) == 0);
+    }
+
+    // ---- status board --------------------------------------------------------------------------------------
+
+    static void statusShowsTheMostUrgent() {
+        StatusBoard b = new StatusBoard();
+        check("empty shows nothing", b.top().isNone());
+        check("hungry shows", b.set(Reason.HUNGRY) && b.top().reason() == Reason.HUNGRY);
+        check("blocking beats pending", b.set(Reason.CANT_REACH) && b.top().reason() == Reason.CANT_REACH);
+        check("ties go to the earlier reason", b.set(Reason.NEEDS_ITEM, "minecraft:oak_planks") && b.top().reason() == Reason.NEEDS_ITEM);
+        check("detail kept", b.top().detail().equals("minecraft:oak_planks"));
+        check("clearing a hidden-behind reason changes nothing shown", !b.clear(Reason.HUNGRY));
+        check("setting it again changes nothing shown", !b.set(Reason.HUNGRY));
+        b.clear(Reason.NEEDS_ITEM);
+        b.clear(Reason.CANT_REACH);
+        check("falls back to the pending one", b.top().reason() == Reason.HUNGRY);
+        check("lang key", Reason.CANT_REACH.key().equals("primordia.status.cant_reach"));
+    }
+
+    static void statusRoundTrips() {
+        var e = new StatusBoard.Entry(Reason.NEEDS_ITEM, "minecraft:oak_planks");
+        check("encode/decode with detail", StatusBoard.Entry.decode(e.encode()).equals(e));
+        var h = new StatusBoard.Entry(Reason.HUNGRY, "");
+        check("encode/decode without detail", StatusBoard.Entry.decode(h.encode()).equals(h));
+        check("none encodes empty", StatusBoard.Entry.NONE.encode().isEmpty() && StatusBoard.Entry.decode("").isNone());
+        check("unknown reason from a newer version shows nothing", StatusBoard.Entry.decode("DANCING|x").isNone());
+    }
+
+    // ---- crowd voices --------------------------------------------------------------------------------------
+
+    static void crowdCapsNearbyCalls() {
+        Crowd c = new Crowd();
+        int allowed = 0;
+        for (int i = 0; i < 10; i++) if (c.allow("overworld", i, 64, 0, 100)) allowed++;
+        check("only " + Crowd.MAX_NEARBY + " of a packed herd call at once", allowed == Crowd.MAX_NEARBY);
+        check("a creature far away still calls", c.allow("overworld", 100, 64, 0, 100));
+        check("so does one in another dimension", c.allow("nether", 0, 64, 0, 100));
+        check("the herd calls again after the window", c.allow("overworld", 0, 64, 0, 100 + Crowd.WINDOW_TICKS));
+        check("old calls are forgotten", c.remembered() == 1);
+    }
+
+    // ---- look focus ----------------------------------------------------------------------------------------
+
+    static void lookFocusDwellsAndLingers() {
+        LookFocus f = new LookFocus();
+        f.update(7, 0);
+        check("a glance shows nothing", f.shown() == LookFocus.NOTHING);
+        f.update(7, LookFocus.DWELL_MS);
+        check("a held look shows the card", f.shown() == 7 && f.alpha(LookFocus.DWELL_MS) == 0);
+        long in = LookFocus.DWELL_MS + LookFocus.FADE_MS;
+        f.update(7, in);
+        check("faded in", f.alpha(in) == 1);
+        f.update(LookFocus.NOTHING, in + 10);
+        check("lingers after looking away", f.shown() == 7 && f.alpha(in + 10 + LookFocus.LINGER_MS / 2) == 1);
+        f.update(7, in + 20);
+        check("looking back keeps it", f.alpha(in + 20 + LookFocus.LINGER_MS * 2) == 1);
+        f.update(9, in + 30);
+        f.update(9, in + 30 + LookFocus.DWELL_MS);
+        check("moving to another creature swaps with no fade", f.shown() == 9 && f.alpha(in + 30 + LookFocus.DWELL_MS) == 1);
+        long gone = in + 1000;
+        f.update(LookFocus.NOTHING, gone);
+        f.update(LookFocus.NOTHING, gone + LookFocus.LINGER_MS + LookFocus.FADE_MS);
+        check("gone after linger and fade", f.shown() == LookFocus.NOTHING);
+    }
+
+    // ---- tooltip wrapping ----------------------------------------------------------------------------------
+
+    static void wrapBreaksAtSpaces() {
+        List<String> l = Wrap.lines("Right-click a block to place the plan where you look", 20);
+        boolean fits = true;
+        for (String s : l) fits &= s.length() <= 20;
+        check("lines fit", fits && l.size() == 3);
+        check("words kept whole", String.join(" ", l).equals("Right-click a block to place the plan where you look"));
+        check("a long word gets its own line", Wrap.lines("a supercalifragilistic b", 10).size() == 3);
+        check("short text is one line", Wrap.lines("Hungry", 42).equals(List.of("Hungry")));
+    }
+
+    // ---- round 2: runs, pulse, settle, narration ------------------------------------------------------------
+
+    static void easedGlidesThroughASteadyRun() {
+        Eased e = new Eased().update(0, 0);
+        double target = 0;
+        for (long t = 1000; t <= 3000; t += 16) { // a server update of +0.1 every second, frames every 16 ms
+            if (t % 1000 < 16) target += 0.1;
+            e.update(target, t);
+        }
+        check("a steady run is timed", e.inRun());
+        Eased f = new Eased().update(0, 0);
+        target = 0;
+        double atHalf = -1, before = 0;
+        for (long t = 1000; t <= 4000; t += 16) {
+            if (t % 1000 < 16) { before = target; target += 0.1; }
+            f.update(target, t);
+            if (t >= 3500 && atHalf < 0) atHalf = f.shown();
+        }
+        check("half way between updates the bar is still moving (" + atHalf + ")", atHalf > before + 0.02 && atHalf < before + 0.1 - 0.02);
+    }
+
+    static void easedLoneGainStillEases() {
+        Eased e = new Eased().update(0, 0);
+        e.update(0.5, 10_000);
+        check("a lone gain is not a run", !e.inRun());
+        for (long t = 10_016; t < 11_000; t += 16) e.update(0.5, t);
+        check("and arrives", near(e.shown(), 0.5));
+        e.update(0.3, 11_000);
+        check("a loss ends any run", !e.inRun() && near(e.shown(), 0.3));
+    }
+
+    static void pulseRisesHoldsAndRests() {
+        check("starts at nothing", Eased.pulse(0) == 0);
+        check("full at the middle", Eased.pulse(Eased.PULSE_MS / 2) == 1);
+        check("rests near the ends", Eased.pulse(Eased.PULSE_MS / 16) == 0);
+        check("repeats", Eased.pulse(Eased.PULSE_MS / 2) == Eased.pulse(Eased.PULSE_MS * 3 / 2));
+        boolean inRange = true;
+        for (long t = 0; t < 3200; t += 7) inRange &= Eased.pulse(t) >= 0 && Eased.pulse(t) <= 1;
+        check("always 0 to 1", inRange);
+    }
+
+    static void settleGrowsAtOnceShrinksLate() {
+        Settle s = new Settle();
+        check("first size is taken", s.size(40, 0) == 40);
+        check("grows at once", s.size(50, 10) == 50);
+        check("doesn't shrink at once", s.size(40, 20) == 50);
+        check("still not before the wait", s.size(40, 20 + Settle.SHRINK_AFTER_MS - 1) == 50);
+        check("shrinks once the smaller size held", s.size(40, 20 + Settle.SHRINK_AFTER_MS) == 40);
+        s.size(30, 1000);
+        check("a flicker back up resets the wait", s.size(40, 1100) == 40 && s.size(30, 1200) == 40 && s.size(30, 1200 + Settle.SHRINK_AFTER_MS - 1) == 40);
+    }
+
+    static void narrationSkipsRepeatsAndBursts() {
+        Narration n = new Narration();
+        check("first is read", n.shouldSay("Wild boar", 0));
+        check("the same words are not read again", !n.shouldSay("Wild boar", 5000));
+        check("new words too soon are skipped", !n.shouldSay("Tribe kin", 100));
+        check("new words after the gap are read", n.shouldSay("Tribe kin", 100 + Narration.MIN_GAP_MS));
+        check("blank is never read", !n.shouldSay(" ", 99_999));
+    }
+
+    static void ladderTrustsADetourAlongThePath() {
+        StuckLadder l = new StuckLadder();
+        boolean calm = true;
+        // A long detour: walking and reaching new nodes, but no closer to the goal for a minute.
+        for (int i = 0; i < 120; i++) calm &= l.check(42, 50, true, true) == Step.NONE;
+        check("walking along a winding path is never stuck", calm);
+        StuckLadder m = new StuckLadder();
+        Step last = Step.NONE;
+        for (int i = 0; i < StuckLadder.CIRCLING_CHECKS + StuckLadder.TELEPORT_AT + 1; i++) {
+            Step s = m.check(42, 50, true, false);
+            if (s != Step.NONE) last = s;
+        }
+        check("moving without new nodes or getting closer still counts as circling", last != Step.NONE);
+    }
+
+    static void check(String name, boolean ok) {
+        if (ok) passed++;
+        else {
+            failed++;
+            System.out.println("FAIL: " + name);
+        }
+    }
+}

@@ -119,7 +119,7 @@ public final class WildSpawner {
             }
         }
         if (!room && !cond.points().isEmpty()) return Result.FULL;
-        Optional<SpawnRules.Pick> pick = SpawnRules.pick(checks, odds(), random);
+        Optional<SpawnRules.Pick> pick = SpawnRules.pick(checks, odds(), id -> census.byNiche.getOrDefault(id, 0), random);
         if (pick.isEmpty()) return Result.NOTHING_FITS;
         spawnHerd(level, pick.get(), new BlockPos(x, pick.get().point().y(), z), random.nextLong());
         return Result.SPAWNED;
@@ -174,6 +174,8 @@ public final class WildSpawner {
     /** Wild herds and spawner-made creatures around a spot. */
     public static final class Census {
         public final Map<Niche.Context, Integer> herds = new EnumMap<>(Niche.Context.class);
+        /** Herds of each niche (by id) around the spot, for variety in what spawns next. */
+        public final Map<String, Integer> byNiche = new java.util.HashMap<>();
         public int creatures;
         final List<CreatureEntity> wild = new ArrayList<>();
 
@@ -207,7 +209,10 @@ public final class WildSpawner {
             Niche.Context ctx = SpawnerRules.group(m == null ? Niche.Context.LAND : m.context);
             Object key = m != null && m.herd != 0 ? m.herd : e.homeNest();
             if (key == null) loose.merge(ctx, 1, Integer::sum);
-            else if (seen.add(key)) c.herds.merge(ctx, 1, Integer::sum);
+            else if (seen.add(key)) {
+                c.herds.merge(ctx, 1, Integer::sum);
+                if (m != null && m.herd != 0) c.byNiche.merge(m.niche, 1, Integer::sum);
+            }
         }
         loose.forEach((ctx, n) -> c.herds.merge(ctx, (n + 2) / 3, Integer::sum));
         return c;

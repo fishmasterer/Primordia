@@ -77,7 +77,7 @@ public class HutStakeItem extends Item {
 
     @Override
     public void inventoryTick(ItemStack stack, Level level, net.minecraft.world.entity.Entity holder, int slot, boolean selected) {
-        if (selected && holder instanceof ServerPlayer sp && sp.tickCount % 40 == 0) {
+        if (selected && holder instanceof ServerPlayer sp && dev.primordia.neoforge.util.Ticks.every(sp, 40)) {
             String hut = kindOf(stack).map(HutKind::title).orElse("hut");
             Notify.bar(sp, Notify.Tone.NEWS, "tribe.hut_stake_item.hut_stake_sneak_use", hut);
         }
@@ -96,10 +96,11 @@ public class HutStakeItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
-        kindOf(stack).ifPresent(k -> lines.add(Component.literal(k.effect()).withStyle(ChatFormatting.GRAY)));
-        lines.add(Notify.text("tribe.hut_stake_item.use_on_ground_inside").withStyle(ChatFormatting.GRAY));
-        lines.add(Notify.text("tribe.hut_stake_item.sneak_use_turn_use").withStyle(ChatFormatting.DARK_GRAY));
+        var tip = dev.primordia.neoforge.util.Tooltips.into(lines);
+        kindOf(stack).ifPresent(k -> tip.summary(Component.literal(k.effect())));
+        tip.summary(Notify.text("tribe.hut_stake_item.use_on_ground_inside"));
         TribeHuts.Stake s = stack.get(TribeHuts.STAKE.get());
-        if (s != null) s.kind().ifPresent(k -> lines.add(Notify.text("tribe.hut_stake_item.costs_food_from_totem", k.food()).withStyle(ChatFormatting.GRAY)));
+        if (s != null) s.kind().ifPresent(k -> tip.summary(Notify.text("tribe.hut_stake_item.costs_food_from_totem", k.food())));
+        tip.more(Notify.text("tribe.hut_stake_item.sneak_use_turn_use")).done();
     }
 }

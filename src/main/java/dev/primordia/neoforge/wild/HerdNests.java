@@ -92,7 +92,7 @@ public final class HerdNests {
     // ---- using a herd nest ----------------------------------------------------------------------------------
 
     /** Right-click on a herd nest: who lives here and how they see you. */
-    private static final java.util.Map<java.util.UUID, Long> lastLook = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<java.util.Map<java.util.UUID, Long>> lastLook = dev.primordia.neoforge.util.ServerScoped.of(() -> new java.util.concurrent.ConcurrentHashMap<>()); // memory-only: a click cooldown
 
     public static void use(ServerPlayer p, HerdNestBlockEntity nest) {
         if (!(nest.getLevel() instanceof ServerLevel level)) return;
@@ -108,9 +108,9 @@ public final class HerdNests {
         }
         // Holding use repeats it every few ticks, which printed this twice (0.16.0 playtest): once per 2 seconds.
         long now = level.getGameTime();
-        Long last = lastLook.get(p.getUUID());
+        Long last = lastLook.get().get(p.getUUID());
         if (last != null && now - last < 40 && now >= last) return;
-        lastLook.put(p.getUUID(), now);
+        lastLook.get().put(p.getUUID(), now);
         Welcome w = welcome(p, nest.species());
         giftFor(p, nest, level);
         Reputation.Band band = Relations.band(p, nest.species());
@@ -139,7 +139,7 @@ public final class HerdNests {
         if (part.isEmpty()) return;
         data.putLong(key, today);
         p.sendSystemMessage(Notify.text("remains.keepsake.nest_gift", nest.speciesName()).withStyle(ChatFormatting.GOLD));
-        dev.primordia.neoforge.remains.KeepsakeGrants.give(p, design, part.get(), dev.primordia.core.remains.Keepsakes.Stamp.GIVEN);
+        dev.primordia.neoforge.remains.KeepsakeGrants.giveGiven(p, design, part.get());
     }
 
     /**
@@ -203,7 +203,7 @@ public final class HerdNests {
             c.setHomeNest(null);
             c.setTarget(p);
         }
-        Notify.chat(p, Notify.Tone.DANGER, "wild.herd_nests.wrecked_nest_herd_won", nest.speciesName());
+        Notify.alert(p, "wild.herd_nests.wrecked_nest_herd_won", nest.speciesName());
     }
 
     /** Cleared between game tests. */

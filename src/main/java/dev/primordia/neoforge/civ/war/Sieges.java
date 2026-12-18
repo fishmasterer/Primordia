@@ -103,7 +103,7 @@ public final class Sieges {
     /** Attackers count from this far outside the city's footprint. */
     static final int AREA = 24;
 
-    private static final Map<UUID, Night> nights = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Night>> nights = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: tonight's guards and bar; its progress is saved in Nights
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
@@ -120,11 +120,8 @@ public final class Sieges {
         NeoForge.EVENT_BUS.addListener((dev.primordia.api.event.VehicleEvent.CatapultHit e) -> {
             if (e.getVehicle().level() instanceof ServerLevel l) catapultHit(l, e.getCity(), e.getPost());
         });
-        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> {
-            for (Night n : nights.values()) n.bar.removeAllPlayers();
-            nights.clear();
-            CityGuards.reset();
-        });
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> stopping(e.getServer()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent e) -> restore(e.getServer()));
     }
 
     // ---- the saved sieges --------------------------------------------------------------------------------------------
@@ -173,7 +170,7 @@ public final class Sieges {
     }
 
     public static final class Data extends SavedData {
-        static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
+        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
         final Map<UUID, Siege> sieges = new LinkedHashMap<>();
 
         public static Data get(MinecraftServer server) {
@@ -267,12 +264,135 @@ public final class Sieges {
         }
     }
 
+    // ---- tonight's progress, saved --------------------------------------------------------------------------------------
+
+    /** What a night has done so far, as saved: the inner gates, winches and rams, the bell, the sally, the relief, the payoff. */
+    public record NightSave(List<Integer> winch, List<Double> inner, List<Integer> innerWinch, List<Boolean> innerOpen, List<Long> ramUntil,
+                            long catapultUntil, boolean rallied, boolean yielded, int garrison, int bellTicks, int sallyTicks,
+                            boolean secondBell, boolean reliefDone, long payoff, long reliefAt) {
+        static NightSave of(Night n) {
+            List<Integer> winch = new ArrayList<>(), innerWinch = new ArrayList<>();
+            List<Double> inner = new ArrayList<>();
+            List<Boolean> open = new ArrayList<>();
+            List<Long> ram = new ArrayList<>();
+            for (int i = 0; i < 4; i++) {
+                winch.add(n.winch[i]);
+                inner.add(n.inner[i]);
+                innerWinch.add(n.innerWinch[i]);
+                open.add(n.innerOpen[i]);
+                ram.add(n.ramUntil[i]);
+            }
+            return new NightSave(List.copyOf(winch), List.copyOf(inner), List.copyOf(innerWinch), List.copyOf(open), List.copyOf(ram),
+                    n.catapultUntil, n.rallied, n.yielded, n.garrison, n.bellTicks, n.sallyTicks, n.secondBell, n.reliefDone, n.payoff, n.reliefAt);
+        }
+
+        void into(Night n) {
+            for (int i = 0; i < 4; i++) {
+                n.winch[i] = at(winch, i, 0);
+                n.inner[i] = at(inner, i, 0.0);
+                n.innerWinch[i] = at(innerWinch, i, 0);
+                n.innerOpen[i] = at(innerOpen, i, false);
+                n.ramUntil[i] = at(ramUntil, i, 0L);
+            }
+            n.catapultUntil = catapultUntil;
+            n.rallied = rallied;
+            n.yielded = yielded;
+            n.garrison = garrison;
+            n.bellTicks = bellTicks;
+            n.sallyTicks = sallyTicks;
+            n.secondBell = secondBell;
+            n.reliefDone = reliefDone;
+            n.payoff = payoff;
+            n.reliefAt = reliefAt;
+        }
+
+        private static <A> A at(List<A> l, int i, A fallback) {
+            return i < l.size() ? l.get(i) : fallback;
+        }
+    }
+
+    /**
+     * Each besieged city's night so far, by city ({@code primordia_siege_nights}). The guards and the bar are not
+     * saved: the world closing stands the guards down, and when it opens again the city raises its garrison afresh
+     * and the night goes on from where it was.
+     */
+    public static final class Nights extends dev.primordia.neoforge.save.WorldStore<Map<UUID, NightSave>> {
+        public static final String NAME = "primordia_siege_nights";
+        static final com.mojang.serialization.Codec<NightSave> NIGHT = com.mojang.serialization.codecs.RecordCodecBuilder.create(i -> i.group(
+                f(com.mojang.serialization.Codec.INT.listOf(), "Winch", List.of()).forGetter(NightSave::winch),
+                f(com.mojang.serialization.Codec.DOUBLE.listOf(), "Inner", List.of()).forGetter(NightSave::inner),
+                f(com.mojang.serialization.Codec.INT.listOf(), "InnerWinch", List.of()).forGetter(NightSave::innerWinch),
+                f(com.mojang.serialization.Codec.BOOL.listOf(), "InnerOpen", List.of()).forGetter(NightSave::innerOpen),
+                f(com.mojang.serialization.Codec.LONG.listOf(), "RamUntil", List.of()).forGetter(NightSave::ramUntil),
+                f(com.mojang.serialization.Codec.LONG, "CatapultUntil", 0L).forGetter(NightSave::catapultUntil),
+                f(com.mojang.serialization.Codec.BOOL, "Rallied", false).forGetter(NightSave::rallied),
+                f(com.mojang.serialization.Codec.BOOL, "Yielded", false).forGetter(NightSave::yielded),
+                f(com.mojang.serialization.Codec.INT, "Garrison", 0).forGetter(NightSave::garrison),
+                f(com.mojang.serialization.Codec.INT, "BellTicks", 0).forGetter(NightSave::bellTicks),
+                f(com.mojang.serialization.Codec.INT, "SallyTicks", 0).forGetter(NightSave::sallyTicks),
+                f(com.mojang.serialization.Codec.BOOL, "SecondBell", false).forGetter(NightSave::secondBell),
+                f(com.mojang.serialization.Codec.BOOL, "ReliefDone", false).forGetter(NightSave::reliefDone),
+                f(com.mojang.serialization.Codec.LONG, "Payoff", 0L).forGetter(NightSave::payoff),
+                f(com.mojang.serialization.Codec.LONG, "ReliefAt", 0L).forGetter(NightSave::reliefAt)
+        ).apply(i, NightSave::new));
+        static final com.mojang.serialization.Codec<Map<UUID, NightSave>> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.<Map<UUID, NightSave>>create(i -> i.group(
+                f(dev.primordia.neoforge.save.WorldCodecs.map(dev.primordia.neoforge.save.WorldCodecs.UUID_TEXT, NIGHT), "Nights", Map.of()).forGetter(m -> m)
+        ).apply(i, m -> m));
+        public static final Kind<Map<UUID, NightSave>, Nights> KIND = dev.primordia.neoforge.save.WorldStore.kind(NAME,
+                dev.primordia.neoforge.save.SaveFormats.SIEGE_NIGHTS, CODEC, Map::of, Nights::new);
+        public static final Factory<Nights> FACTORY = KIND.factory();
+
+        private static <A> com.mojang.serialization.MapCodec<A> f(com.mojang.serialization.Codec<A> c, String name, A fallback) {
+            return dev.primordia.neoforge.save.WorldCodecs.field(c, name, fallback);
+        }
+
+        private Nights(Map<UUID, NightSave> nights) {
+            super(KIND, nights);
+        }
+
+        public static Nights get(MinecraftServer server) {
+            return KIND.get(server);
+        }
+
+        /** Saves every night as it is now (the store stays clean if nothing changed). */
+        void sync(Map<UUID, Night> live) {
+            Map<UUID, NightSave> now = new java.util.LinkedHashMap<>();
+            live.forEach((city, n) -> now.put(city, NightSave.of(n)));
+            update(old -> old.equals(now) ? old : java.util.Collections.unmodifiableMap(now));
+        }
+    }
+
+    /** The world is closing: save tonight's progress, then stand the guards down and take the bar away. */
+    public static void stopping(MinecraftServer server) {
+        Nights.get(server).sync(nights.get());
+        for (Siege s : Data.get(server).all()) {
+            Night n = nights.get().get(s.city);
+            if (n == null) continue;
+            n.bar.removeAllPlayers();
+            ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(s.dim)));
+            if (level != null) CityGuards.dismiss(level, n);
+        }
+        nights.get().clear();
+        CityGuards.reset();
+    }
+
+    /** The world has opened: each saved night goes on, with a fresh garrison and the gates still open shut again. */
+    public static void restore(MinecraftServer server) {
+        for (var e : Nights.get(server).get().entrySet()) {
+            Optional<Siege> s = Data.get(server).on(e.getKey());
+            Optional<RivalCity> c = RivalCityData.get(server).get(e.getKey());
+            if (s.isEmpty() || c.isEmpty()) continue;
+            e.getValue().into(night(s.get(), c.get()));
+        }
+        Nights.get(server).sync(nights.get());
+    }
+
     static Map<UUID, Night> nights() {
-        return nights;
+        return nights.get();
     }
 
     static Night night(Siege s, RivalCity c) {
-        return nights.computeIfAbsent(s.city, k -> new Night("Siege of " + c.name()));
+        return nights.get().computeIfAbsent(s.city, k -> new Night("Siege of " + c.name()));
     }
 
     // ---- the city's shape ----------------------------------------------------------------------------------------------
@@ -384,12 +504,12 @@ public final class Sieges {
         Optional<Town> town = RivalCities.townOf(server, p.getUUID());
         Optional<RivalCity> city = cityNear(server, dim, pos);
         if (city.isEmpty()) {
-            Notify.chat(p, Notify.Tone.DANGER, "civ.sieges.no_rival_city_near", SiegeRules.BANNER_RANGE);
+            Notify.bar(p, Notify.Tone.DANGER, "civ.sieges.no_rival_city_near", SiegeRules.BANNER_RANGE);
             return false;
         }
         RivalCity c = city.get();
         if (dev.primordia.neoforge.civ.rival.FreeCities.is(server, c.id())) {
-            Notify.chat(p, Notify.Tone.DANGER, "civ.free_cities.no_siege", c.name());
+            Notify.bar(p, Notify.Tone.DANGER, "civ.free_cities.no_siege", c.name());
             return false;
         }
         boolean holds = town.isPresent() && RivalCityData.get(server).existing(c.id(), town.get().id()).map(CityStanding::holds).orElse(false);
@@ -434,6 +554,7 @@ public final class Sieges {
     static void tick(MinecraftServer server) {
         boolean night = WorldClock.isNight(server);
         for (Siege s : Data.get(server).all()) step(server, s, night);
+        Nights.get(server).sync(nights.get());
     }
 
     static void step(MinecraftServer server, Siege s, boolean night) {
@@ -494,7 +615,8 @@ public final class Sieges {
         if (g.walled() && !n.gatesShut && loaded) {
             for (SiegeRules.Gate gate : SiegeRules.Gate.values()) if (!s.open[gate.ordinal()]) setGate(level, c, g, gate, true);
             if (g.innerWall(c))
-                for (SiegeRules.Gate gate : SiegeRules.Gate.values()) setGate(level, c, gate, true, dev.primordia.core.civ.CityBuilder.INNER_RING);
+                for (SiegeRules.Gate gate : SiegeRules.Gate.values())
+                    if (!n.innerOpen[gate.ordinal()]) setGate(level, c, gate, true, dev.primordia.core.civ.CityBuilder.INNER_RING);
             n.gatesShut = true;
         }
         if (!n.spawned && loaded && !attackers.isEmpty()) {
@@ -566,6 +688,9 @@ public final class Sieges {
                 for (CreatureEntity d : CityGuards.standing(level, n)) if (g.inSquare(d)) defender = true;
                 double before = s.meter;
                 s.meter = SiegeRules.meterTick(s.meter, g.size(), attacker, defender, large, now < n.catapultUntil, SECOND);
+                // An Aggressive tribe's town takes the square faster (its Tribe mark).
+                if (s.meter > before && dev.primordia.core.lineage.LineageRules.townMark(t.style()) == dev.primordia.core.lineage.LineageRules.Mark.AGGRESSIVE)
+                    s.meter = Math.min(1, before + (s.meter - before) * dev.primordia.core.lineage.LineageRules.TOWN_MARK);
                 if (c.trait() == RivalTrait.DEVOUT && !n.secondBell && SiegeRules.secondBell(before, s.meter)) {
                     n.secondBell = true;
                     int up = CityGuards.secondBell(level, n);
@@ -650,7 +775,7 @@ public final class Sieges {
 
     /** Whether {@code who} fights for the town besieging {@code city} tonight. */
     static boolean attacker(Siege s, Entity who) {
-        Night n = nights.get(s.city);
+        Night n = nights.get().get(s.city);
         if (who == null || n == null) return false;
         if (n.attackers.contains(who.getUUID())) return true;
         return who instanceof TamableAnimal a && a.getOwnerUUID() != null && n.attackers.contains(a.getOwnerUUID());
@@ -767,7 +892,7 @@ public final class Sieges {
 
     /** Stands the city down: guards home, gates open, the bar gone. The saved siege stays (dawn) or goes (end). */
     static void stand(MinecraftServer server, Siege s) {
-        Night n = nights.remove(s.city);
+        Night n = nights.get().remove(s.city);
         Optional<RivalCity> c = RivalCityData.get(server).get(s.city);
         ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(s.dim)));
         if (n != null) {
@@ -795,6 +920,11 @@ public final class Sieges {
 
     // ---- who fights whom -------------------------------------------------------------------------------------------------
 
+    /** Whether a city folk is on tonight's siege duty (its city's day-and-night routine leaves it be). */
+    public static boolean onDuty(net.minecraft.world.entity.Entity e) {
+        return CityGuards.onDuty(e);
+    }
+
     /** Whether a city's folk may be hurt by {@code by}: only its fighters, only by the besiegers, only at night. */
     public static boolean fightable(MinecraftServer server, Entity victim, Entity by) {
         Optional<UUID> city = RivalCityWorld.cityOf(victim);
@@ -803,7 +933,7 @@ public final class Sieges {
         if (s.isEmpty() || !s.get().fighting() || !attacker(s.get(), by)) return false;
         String role = victim.getPersistentData().getString("PrimordiaCityRole");
         if (role.equals(GUARD) || role.equals(MILITIA) || role.equals(HONOUR)) return true;
-        Night n = nights.get(city.get());
+        Night n = nights.get().get(city.get());
         return n != null && victim.getUUID().equals(n.chief) && s.get().phase == SiegeRules.Phase.CAPTAIN;
     }
 
@@ -819,7 +949,7 @@ public final class Sieges {
         if (e.getEntity().level().isClientSide || e.getEntity().getServer() == null) return;
         Optional<UUID> city = RivalCityWorld.cityOf(e.getEntity());
         if (city.isEmpty()) return;
-        Night n = nights.get(city.get());
+        Night n = nights.get().get(city.get());
         if (n == null || !e.getEntity().getUUID().equals(n.chief)) return;
         LivingEntity chief = e.getEntity();
         if (n.yielded) { e.setCanceled(true); return; }
@@ -854,7 +984,7 @@ public final class Sieges {
 
     /** A catapult stone landed: watchers within 3 blocks duck for 8 seconds (4.3). */
     public static void catapultHit(ServerLevel level, UUID city, BlockPos at) {
-        Night n = nights.get(city);
+        Night n = nights.get().get(city);
         if (n != null) CityGuards.duck(level, n, at, WorldClock.now(level.getServer()) + GuardRules.DUCK_TICKS);
     }
 
@@ -880,7 +1010,7 @@ public final class Sieges {
         String dim = p.level().dimension().location().toString();
         for (Siege s : Data.get(p.server).all()) {
             if (!s.dim.equals(dim) || !s.banner.equals(pos)) continue;
-            Night n = nights.get(s.city);
+            Night n = nights.get().get(s.city);
             Optional<Town> t = TownSavedData.get(p.server).get(s.town);
             if (n == null || n.payoff <= 0 || s.phase != SiegeRules.Phase.OPEN || t.isEmpty()
                     || !RivalCities.members(p.server, t.get()).contains(p.getUUID())) return false;
@@ -927,18 +1057,18 @@ public final class Sieges {
     }
 
     public static List<CreatureEntity> forTestsDefenders(ServerLevel level, UUID city) {
-        Night n = nights.get(city);
+        Night n = nights.get().get(city);
         return n == null ? List.of() : CityGuards.all(level, n);
     }
 
     public static Optional<CreatureEntity> forTestsChief(ServerLevel level, UUID city) {
-        Night n = nights.get(city);
+        Night n = nights.get().get(city);
         return n == null || n.chief == null ? Optional.empty()
                 : Optional.ofNullable(level.getEntity(n.chief) instanceof CreatureEntity c ? c : null);
     }
 
     public static void forTestsExpireCatapult(UUID city) {
-        Night n = nights.get(city);
+        Night n = nights.get().get(city);
         if (n != null) n.catapultUntil = 0;
     }
 
@@ -946,8 +1076,14 @@ public final class Sieges {
         return takePayoff(p, banner);
     }
 
+    /** For tests: whether tonight's rally at a city has happened. */
+    public static boolean forTestsRallied(UUID city) {
+        Night n = nights.get().get(city);
+        return n != null && n.rallied;
+    }
+
     public static int forTestsGarrison(UUID city) {
-        Night n = nights.get(city);
+        Night n = nights.get().get(city);
         return n == null ? 0 : n.garrison;
     }
 

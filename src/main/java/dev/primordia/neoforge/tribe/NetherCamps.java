@@ -245,7 +245,7 @@ public final class NetherCamps {
     // ---- barter -----------------------------------------------------------------------------------------------
 
     /** Trades made today, by rival: (day, count). Kept in memory; a restart only gives a fresh day's stock. */
-    private static final Map<UUID, long[]> traded = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, long[]>> traded = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a restart only gives a fresh day's stock
 
     /** The kind of Overworld good {@code held} is to a Nether rival, if it wants it. */
     static Optional<RivalRules.Ask> want(ItemStack held) {
@@ -262,14 +262,15 @@ public final class NetherCamps {
     /**
      * The chief barters at a Nether rival's Totem (design: "They sell what your tribe cannot gather"): a lot of wood,
      * hay, wool or a water bucket for quartz, glowstone, wart, magma cream or blackstone, a few times a day. Hostile
-     * rivals don't trade, and today's ask, while it can still count as a delivery, goes to the trade route instead.
+     * rivals don't trade, and today's ask, when the chief carries a full load of it, goes to the trade route instead.
      * Returns whether it was handled.
      */
     public static boolean barter(ServerPlayer p, RivalTribe r, ItemStack held) {
         Optional<RivalRules.Ask> kind = want(held);
         if (kind.isEmpty()) return false;
         long day = WorldClock.day(p.server);
-        if (!r.won() && Rivals.isAsk(r.askToday(day), held) && r.trade().ready(WorldClock.now(p.server))) return false;
+        if (!r.won() && Rivals.isAsk(r.askToday(day), held)
+                && Rivals.askCount(p, r.askToday(day)) >= RivalRules.handLoad(r.askToday(day))) return false;
         if (!r.won() && RivalRules.raids(Rivals.meter(p.server, r))) {
             p.displayClientMessage(Notify.text("tribe.nether_camps.won_t_trade_with", r.name()), true);
             return true;
@@ -279,7 +280,7 @@ public final class NetherCamps {
             p.displayClientMessage(Notify.text("tribe.nether_camps.trade_for_at_time", r.name(), price), true);
             return true;
         }
-        long[] today = traded.compute(r.id(), (k, v) -> v == null || v[0] != day ? new long[]{day, 0} : v);
+        long[] today = traded.get().compute(r.id(), (k, v) -> v == null || v[0] != day ? new long[]{day, 0} : v);
         if (today[1] >= NetherCampRules.TRADES_PER_DAY) {
             p.displayClientMessage(Notify.text("tribe.nether_camps.have_nothing_more_trade", r.name()), true);
             return true;

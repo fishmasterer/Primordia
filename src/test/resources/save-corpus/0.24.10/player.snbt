@@ -1,0 +1,514 @@
+{
+    "primordia:evolution": {
+        data_version: 2,
+        dna: 160,
+        unlocked: [
+            "primordia:eyes_slit",
+            "primordia:snout_barb",
+            "primordia:leg_stout",
+            "primordia:body_shell_2",
+            "primordia:body_shell_4",
+            "primordia:body_shell_3",
+            "primordia:detail_tail_spikes",
+            "primordia:arm_scythe_3",
+            "primordia:mouth_beak_2",
+            "primordia:mouth_beak_3",
+            "primordia:mouth_beak_4",
+            "primordia:arm_scythe_4",
+            "primordia:arm_scythe_2",
+            "primordia:wing_feather_2",
+            "primordia:wing_feather_3",
+            "primordia:wing_feather_4",
+            "primordia:eyes_compound",
+            "primordia:leg_jumper",
+            "primordia:arm_grasper",
+            "primordia:fin_jet_2",
+            "primordia:fin_jet_3",
+            "primordia:fin_jet_4",
+            "primordia:magma_treads",
+            "primordia:leg_talon_2",
+            "primordia:leg_talon_3",
+            "primordia:leg_talon_4",
+            "primordia:mouth_tusks",
+            "primordia:mouth_basic",
+            "primordia:mouth_crusher",
+            "primordia:mouth_basic_2",
+            "primordia:mouth_basic_3",
+            "primordia:mouth_basic_4",
+            "primordia:hollow_bones_2",
+            "primordia:hollow_bones_3",
+            "primordia:hollow_bones_4",
+            "primordia:snout_barb_2",
+            "primordia:snout_barb_3",
+            "primordia:snout_barb_4",
+            "primordia:eyes_basic",
+            "primordia:body_fur_3",
+            "primordia:body_fur_2",
+            "primordia:body_fur_4",
+            "primordia:shoulder_spurs_2",
+            "primordia:shoulder_spurs_3",
+            "primordia:shoulder_spurs_4",
+            "primordia:mouth_filter_4",
+            "primordia:mouth_filter_3",
+            "primordia:mouth_filter_2",
+            "primordia:fin_tail",
+            "primordia:fin_side_2",
+            "primordia:fin_side_3",
+            "primordia:fin_side_4",
+            "primordia:torso_shell",
+            "primordia:mouth_spitter_3",
+            "primordia:mouth_spitter_4",
+            "primordia:mouth_spitter_2",
+            "primordia:thermal_sails_4",
+            "primordia:thermal_sails_3",
+            "primordia:thermal_sails_2",
+            "primordia:detail_tail_spikes_2",
+            "primordia:detail_tail_spikes_3",
+            "primordia:detail_tail_spikes_4",
+            "primordia:back_ridge_2",
+            "primordia:leg_jumper_2",
+            "primordia:leg_jumper_3",
+            "primordia:leg_jumper_4",
+            "primordia:wing_membrane",
+            "primordia:leg_stout_3",
+            "primordia:leg_stout_2",
+            "primordia:leg_stout_4",
+            "primordia:head_cowl",
+            "primordia:back_ridge_3",
+            "primordia:back_ridge_4",
+            "primordia:torso_belly",
+            "primordia:slag_plates",
+            "primordia:back_ridge",
+            "primordia:tail_fins",
+            "primordia:body_shell",
+            "primordia:mouth_mandibles_2",
+            "primordia:mouth_mandibles_3",
+            "primordia:mouth_mandibles_4",
+            "primordia:hollow_bones",
+            "primordia:fin_dorsal_2",
+            "primordia:fin_dorsal_3",
+            "primordia:fin_dorsal_4",
+            "primordia:cinder_hide",
+            "primordia:tail_fins_2",
+            "primordia:tail_fins_3",
+            "primordia:tail_fins_4",
+            "primordia:leg_insect",
+            "primordia:horn_single_3",
+            "primordia:horn_single_4",
+            "primordia:horn_single_2",
+            "primordia:horn_single",
+            "primordia:brow_ridges",
+            "primordia:detail_quills",
+            "primordia:detail_sail",
+            "primordia:fin_side",
+            "primordia:wing_stub_2",
+            "primordia:wing_stub_3",
+            "primordia:wing_stub_4",
+            "primordia:wing_membrane_2",
+            "primordia:wing_membrane_3",
+            "primordia:wing_membrane_4",
+            "primordia:torso_ruff",
+            "primordia:head_jowls",
+            "primordia:antennae",
+            "primordia:leg_insect_2",
+            "primordia:leg_insect_3",
+            "primordia:leg_insect_4",
+            "primordia:detail_crest_2",
+            "primordia:detail_crest_3",
+            "primordia:detail_crest_4",
+            "primordia:soul_howl_2",
+            "primordia:soul_howl_3",
+            "primordia:soul_howl_4",
+            "primordia:wing_feather",
+            "primordia:mouth_beak",
+            "primordia:leg_fast",
+            "primordia:leg_fast_2",
+            "primordia:leg_fast_3",
+            "primordia:leg_fast_4",
+            "primordia:detail_tail_club_3",
+            "primordia:detail_tail_club_4",
+            "primordia:detail_tail_club_2",
+            "primordia:fin_dorsal",
+            "primordia:arm_scythe",
+            "primordia:arm_claw_2",
+            "primordia:arm_claw_3",
+            "primordia:arm_claw_4",
+            "primordia:mouth_grazer_2",
+            "primordia:mouth_crusher_2",
+            "primordia:mouth_crusher_3",
+            "primordia:mouth_crusher_4",
+            "primordia:mouth_grazer_4",
+            "primordia:mouth_grazer_3",
+            "primordia:eyes_turret",
+            "primordia:detail_sail_2",
+            "primordia:ears_pointed",
+            "primordia:detail_sail_4",
+            "primordia:detail_sail_3",
+            "primordia:mouth_spitter",
+            "primordia:ear_plates",
+            "primordia:warp_gland_3",
+            "primordia:warp_gland_4",
+            "primordia:warp_gland_2",
+            "primordia:arm_pincer",
+            "primordia:torso_segments",
+            "primordia:horns_ram_2",
+            "primordia:horns_ram_4",
+            "primordia:horns_ram_3",
+            "primordia:leg_padded",
+            "primordia:mouth_grazer",
+            "primordia:arm_pincer_2",
+            "primordia:arm_pincer_3",
+            "primordia:arm_pincer_4",
+            "primordia:leg_talon",
+            "primordia:mouth_filter",
+            "primordia:fin_tail_2",
+            "primordia:fin_tail_3",
+            "primordia:fin_tail_4",
+            "primordia:eyes_stalk",
+            "primordia:spikes_back_2",
+            "primordia:spikes_back_3",
+            "primordia:spikes_back_4",
+            "primordia:detail_frill_2",
+            "primordia:detail_frill_3",
+            "primordia:detail_frill_4",
+            "primordia:leg_strider",
+            "primordia:ears_long",
+            "primordia:tail_blade",
+            "primordia:detail_horns_2",
+            "primordia:detail_horns_3",
+            "primordia:detail_horns_4",
+            "primordia:mouth_mandibles",
+            "primordia:leg_paddle_2",
+            "primordia:leg_paddle_3",
+            "primordia:leg_paddle_4",
+            "primordia:torso_keel",
+            "primordia:body_fur",
+            "primordia:slag_plates_2",
+            "primordia:slag_plates_3",
+            "primordia:slag_plates_4",
+            "primordia:detail_horns",
+            "primordia:detail_tail_club",
+            "primordia:mouth_tusks_2",
+            "primordia:cheek_spines",
+            "primordia:mouth_tusks_3",
+            "primordia:mouth_tusks_4",
+            "primordia:head_casque",
+            "primordia:horns_ram",
+            "primordia:spikes_back",
+            "primordia:eyes_cluster",
+            "primordia:leg_strider_3",
+            "primordia:leg_strider_2",
+            "primordia:leg_strider_4",
+            "primordia:mouth_fangs",
+            "primordia:fungal_maw_2",
+            "primordia:fungal_maw_3",
+            "primordia:fungal_maw_4",
+            "primordia:brow_ridges_2",
+            "primordia:brow_ridges_3",
+            "primordia:brow_ridges_4",
+            "primordia:detail_antennae",
+            "primordia:mouth_proboscis_2",
+            "primordia:mouth_proboscis_3",
+            "primordia:mouth_proboscis_4",
+            "primordia:leg_armored",
+            "primordia:arm_grasper_2",
+            "primordia:arm_grasper_3",
+            "primordia:arm_grasper_4",
+            "primordia:leg_padded_3",
+            "primordia:leg_padded_4",
+            "primordia:fin_jet",
+            "primordia:chin_barbels",
+            "primordia:fungal_maw",
+            "primordia:leg_padded_2",
+            "primordia:leg_armored_3",
+            "primordia:leg_armored_4",
+            "primordia:leg_armored_2",
+            "primordia:mouth_proboscis",
+            "primordia:detail_frill",
+            "primordia:cinder_hide_2",
+            "primordia:cinder_hide_3",
+            "primordia:cinder_hide_4",
+            "primordia:detail_antlers_3",
+            "primordia:detail_antlers_4",
+            "primordia:soul_howl",
+            "primordia:detail_antlers_2",
+            "primordia:magma_treads_2",
+            "primordia:magma_treads_3",
+            "primordia:magma_treads_4",
+            "primordia:detail_crest",
+            "primordia:eyes_glow",
+            "primordia:shoulder_spurs",
+            "primordia:head_dome",
+            "primordia:thermal_sails",
+            "primordia:torso_hump",
+            "primordia:tail_blade_3",
+            "primordia:tail_blade_4",
+            "primordia:tail_blade_2",
+            "primordia:ears_round",
+            "primordia:cheek_spines_2",
+            "primordia:cheek_spines_3",
+            "primordia:cheek_spines_4",
+            "primordia:body_plates_2",
+            "primordia:body_plates_3",
+            "primordia:body_plates_4",
+            "primordia:body_plates",
+            "primordia:warp_gland",
+            "primordia:leg_paddle",
+            "primordia:detail_quills_4",
+            "primordia:detail_quills_3",
+            "primordia:detail_quills_2",
+            "primordia:arm_claw",
+            "primordia:detail_antlers",
+            "primordia:wing_stub",
+            "primordia:mouth_fangs_2",
+            "primordia:mouth_fangs_3",
+            "primordia:mouth_fangs_4"
+        ]
+    },
+    "primordia:form": {
+        data_version: 1,
+        founder: {
+            author: "b2ca3aae-a35a-4e39-9a94-1646ada9f4f6",
+            evolution: {
+                generation: 2
+            },
+            format: 1,
+            id: "62765813-8fc8-4eb2-b4ba-f23d057ad120",
+            name: "test-mock-player",
+            paint: {
+                accent: "#E2B2A1",
+                base: "#BB374A",
+                detail: "#1F1214"
+            },
+            parts: [
+                {
+                    part: "primordia:fin_tail",
+                    scale: 1.2950840891988349d,
+                    seg: 0.0d
+                },
+                {
+                    part: "primordia:mouth_basic",
+                    scale: 1.021016403739314d,
+                    seg: 1.0d
+                },
+                {
+                    angle: 44.86897344802662d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    scale: 1.0074311365835347d,
+                    seg: 0.9010313462848326d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.3d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.7d
+                }
+            ],
+            spine: {
+                length: 1.0397463945121674d,
+                segments: [
+                    {
+                        radius: 0.097d,
+                        t: 0.0d
+                    },
+                    {
+                        radius: 0.156d,
+                        t: 0.3333333333333333d
+                    },
+                    {
+                        radius: 0.197d,
+                        t: 0.6666666666666666d
+                    },
+                    {
+                        radius: 0.135d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        genome: {
+            author: "b2ca3aae-a35a-4e39-9a94-1646ada9f4f6",
+            evolution: {
+                generation: 2
+            },
+            format: 1,
+            id: "62765813-8fc8-4eb2-b4ba-f23d057ad120",
+            name: "test-mock-player",
+            paint: {
+                accent: "#E2B2A1",
+                base: "#BB374A",
+                detail: "#1F1214"
+            },
+            parts: [
+                {
+                    part: "primordia:fin_tail",
+                    scale: 1.2950840891988349d,
+                    seg: 0.0d
+                },
+                {
+                    part: "primordia:mouth_basic",
+                    scale: 1.021016403739314d,
+                    seg: 1.0d
+                },
+                {
+                    angle: 44.86897344802662d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    scale: 1.0074311365835347d,
+                    seg: 0.9010313462848326d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.3d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.7d
+                }
+            ],
+            spine: {
+                length: 1.0397463945121674d,
+                segments: [
+                    {
+                        radius: 0.097d,
+                        t: 0.0d
+                    },
+                    {
+                        radius: 0.156d,
+                        t: 0.3333333333333333d
+                    },
+                    {
+                        radius: 0.197d,
+                        t: 0.6666666666666666d
+                    },
+                    {
+                        radius: 0.135d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        species: "62765813-8fc8-4eb2-b4ba-f23d057ad120",
+        stage: "creature"
+    },
+    "primordia:home": [
+        {
+            dimension: "minecraft:overworld",
+            pos: [I; 863098, -59, -9355903]
+        }
+    ],
+    "primordia:journal": {
+        book_given: 1b,
+        data_version: 2,
+        dna_by_source: {
+            impressing: 7,
+            instincts: 25,
+            new_species: 5,
+            other: 20
+        },
+        learned: [
+            "prompt:greet"
+        ],
+        parts: {
+            "primordia:arm_grasper": "other",
+            "primordia:eyes_slit": "other",
+            "primordia:head_dome": "other",
+            "primordia:leg_stout_2": "refined",
+            "primordia:leg_stout_3": "refined",
+            "primordia:mouth_basic_2": "refined",
+            "primordia:torso_keel": "other"
+        },
+        species: {
+            b57c402d-1195-559d-feaf-aed6728ebee9: {
+                befriended: 1,
+                name: "Nybo",
+                pieces: {
+                    "primordia:arm_grasper": "given",
+                    "primordia:torso_keel": "given"
+                },
+                study: 3
+            }
+        }
+    },
+    "primordia:nest_progress": {
+        data_version: 1,
+        issued_at: 75000L,
+        required_pack: 1,
+        scent_level: 2,
+        scents_up_to: 2,
+        site_dim: "minecraft:overworld",
+        site_x: 862945,
+        site_z: -9356266
+    },
+    "primordia:tide_pool": {
+        data_version: 1,
+        parent: {
+            author: "b9287db9-5e7a-43c3-9f3d-cd11b131d786",
+            format: 1,
+            id: "1031f92d-3bf4-4577-a5db-2f35cf59aba4",
+            name: "test-mock-player",
+            parts: [
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    seg: 0.25d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    seg: 0.75d
+                },
+                {
+                    part: "primordia:mouth_basic",
+                    seg: 1.0d
+                },
+                {
+                    angle: 30.0d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    seg: 0.95d
+                }
+            ],
+            spine: {
+                length: 1.2d,
+                segments: [
+                    {
+                        radius: 0.25d,
+                        t: 0.0d
+                    },
+                    {
+                        pitch: -5.0d,
+                        radius: 0.4d,
+                        t: 0.5d
+                    },
+                    {
+                        pitch: 10.0d,
+                        radius: 0.25d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        pool: {
+            dimension: "minecraft:overworld",
+            pos: [I; 863121, -59, -9356177]
+        }
+    }
+}

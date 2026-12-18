@@ -30,8 +30,8 @@ public record CreatureProgress(int socialActs, int predatorActs, Goals goals) {
      * @param nether       the optional Nether apex in a soul sand valley (Nether integration step 2); never part of the goal
      */
     public record Goals(String style, boolean apexDealt, Set<String> alphaSpecies, boolean hasLair, int lairX, int lairZ,
-                        boolean apexCalmed, NetherLair nether) {
-        public static final Goals NONE = new Goals("", false, Set.of(), false, 0, 0, false, NetherLair.NONE);
+                        boolean apexCalmed, NetherLair nether, Set<String> seenParts) {
+        public static final Goals NONE = new Goals("", false, Set.of(), false, 0, 0, false, NetherLair.NONE, Set.of());
 
         /**
          * The Nether apex's lair, found with a Nether fossil's map: where it is, and whether this player has dealt
@@ -61,7 +61,8 @@ public record CreatureProgress(int socialActs, int predatorActs, Goals goals) {
                 Codec.INT.optionalFieldOf("lair_x", 0).forGetter(Goals::lairX),
                 Codec.INT.optionalFieldOf("lair_z", 0).forGetter(Goals::lairZ),
                 Codec.BOOL.optionalFieldOf("apex_calmed", false).forGetter(Goals::apexCalmed),
-                NetherLair.CODEC.optionalFieldOf("nether_lair", NetherLair.NONE).forGetter(Goals::nether)
+                NetherLair.CODEC.optionalFieldOf("nether_lair", NetherLair.NONE).forGetter(Goals::nether),
+                Codec.STRING.listOf().<Set<String>>xmap(Set::copyOf, List::copyOf).optionalFieldOf("seen_parts", Set.of()).forGetter(Goals::seenParts)
         ).apply(i, Goals::new));
 
         public Goals(String style, boolean apexDealt, Set<String> alphaSpecies, boolean hasLair, int lairX, int lairZ) {
@@ -72,30 +73,45 @@ public record CreatureProgress(int socialActs, int predatorActs, Goals goals) {
             this(style, apexDealt, alphaSpecies, hasLair, lairX, lairZ, apexCalmed, NetherLair.NONE);
         }
 
+        public Goals(String style, boolean apexDealt, Set<String> alphaSpecies, boolean hasLair, int lairX, int lairZ, boolean apexCalmed, NetherLair nether) {
+            this(style, apexDealt, alphaSpecies, hasLair, lairX, lairZ, apexCalmed, nether, Set.of());
+        }
+
         public Goals {
             alphaSpecies = Set.copyOf(alphaSpecies);
             if (nether == null) nether = NetherLair.NONE;
+            seenParts = seenParts == null ? Set.of() : Set.copyOf(seenParts);
         }
 
         public StageGoals.Style parsedStyle() {
             return StageGoals.Style.parse(style);
         }
 
-        public Goals withStyle(String s) { return new Goals(s, apexDealt, alphaSpecies, hasLair, lairX, lairZ, apexCalmed, nether); }
+        public Goals withStyle(String s) { return new Goals(s, apexDealt, alphaSpecies, hasLair, lairX, lairZ, apexCalmed, nether, seenParts); }
 
-        public Goals withApexDealt() { return new Goals(style, true, alphaSpecies, hasLair, lairX, lairZ, apexCalmed, nether); }
+        public Goals withApexDealt() { return new Goals(style, true, alphaSpecies, hasLair, lairX, lairZ, apexCalmed, nether, seenParts); }
 
-        public Goals withApexCalmed() { return new Goals(style, apexDealt, alphaSpecies, hasLair, lairX, lairZ, true, nether); }
+        public Goals withApexCalmed() { return new Goals(style, apexDealt, alphaSpecies, hasLair, lairX, lairZ, true, nether, seenParts); }
 
         public Goals withAlpha(String species) {
             Set<String> a = new HashSet<>(alphaSpecies);
             a.add(species);
-            return new Goals(style, apexDealt, a, hasLair, lairX, lairZ, apexCalmed, nether);
+            return new Goals(style, apexDealt, a, hasLair, lairX, lairZ, apexCalmed, nether, seenParts);
         }
 
-        public Goals withLair(int x, int z) { return new Goals(style, apexDealt, alphaSpecies, true, x, z, apexCalmed, nether); }
+        public Goals withLair(int x, int z) { return new Goals(style, apexDealt, alphaSpecies, true, x, z, apexCalmed, nether, seenParts); }
 
-        public Goals withNether(NetherLair n) { return new Goals(style, apexDealt, alphaSpecies, hasLair, lairX, lairZ, apexCalmed, n); }
+        /**
+         * Every part unlocked so far marked as seen at the Nest, so "Evolve at Nest: N ready" counts only parts found
+         * since the player last evolved, not every spare part they could still afford.
+         */
+        public Goals withSeenParts(Set<String> parts) {
+            Set<String> seen = new HashSet<>(seenParts);
+            seen.addAll(parts);
+            return new Goals(style, apexDealt, alphaSpecies, hasLair, lairX, lairZ, apexCalmed, nether, seen);
+        }
+
+        public Goals withNether(NetherLair n) { return new Goals(style, apexDealt, alphaSpecies, hasLair, lairX, lairZ, apexCalmed, n, seenParts); }
     }
 
     public static final Codec<CreatureProgress> CODEC = RecordCodecBuilder.create(i -> i.group(

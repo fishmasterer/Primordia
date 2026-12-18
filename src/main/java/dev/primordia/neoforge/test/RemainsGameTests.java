@@ -24,7 +24,7 @@ public final class RemainsGameTests {
 
     @GameTest(template = "floor", batch = "remains", timeoutTicks = 100)
     public static void huntedCreatureLeavesRemainsToTakeFrom(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(GameType.SURVIVAL);
         dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(Presets.ALL.get("starter").apply(p.getUUID())));
         CreatureEntity wild = helper.spawn(Primordia.CREATURE.get(), new BlockPos(2, 1, 2));
@@ -56,7 +56,7 @@ public final class RemainsGameTests {
     /** Step 2: a Keepsake of every part of a species fills its body outline and pays "Know its body". */
     @GameTest(template = "floor", batch = "remains")
     public static void keepsakesFillTheBodyOutline(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(GameType.SURVIVAL);
         dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(Presets.ALL.get("starter").apply(p.getUUID())));
         var body = Presets.ALL.get("starter").apply(java.util.UUID.randomUUID());
@@ -74,6 +74,12 @@ public final class RemainsGameTests {
         for (int i = 0; i < p.getInventory().getContainerSize(); i++)
             if (p.getInventory().getItem(i).getItem() instanceof dev.primordia.neoforge.remains.KeepsakeItem) keepsakes++;
         helper.assertTrue(keepsakes == outline.size(), "Each Keepsake went into the inventory: " + keepsakes);
+        // Playtest: Keepsakes filled the inventory. An ordinary repeat is not given again; an alpha's spare is, and stacks.
+        helper.assertTrue(dev.primordia.neoforge.remains.KeepsakeGrants.give(p, body, outline.get(0), dev.primordia.core.remains.Keepsakes.Stamp.GIVEN).isEmpty(),
+                "An ordinary piece you already hold is not given again");
+        var a = dev.primordia.neoforge.remains.KeepsakeGrants.give(p, body, outline.get(0), dev.primordia.core.remains.Keepsakes.Stamp.TAKEN, dev.primordia.core.remains.RemainsRules.Rank.ALPHA);
+        var b = dev.primordia.neoforge.remains.KeepsakeGrants.give(p, body, outline.get(0), dev.primordia.core.remains.Keepsakes.Stamp.TAKEN, dev.primordia.core.remains.RemainsRules.Rank.ALPHA);
+        helper.assertTrue(!a.isEmpty() && net.minecraft.world.item.ItemStack.isSameItemSameComponents(a, b), "An alpha's spares stack with each other");
         var stack = dev.primordia.neoforge.remains.KeepsakeItem.of(new dev.primordia.neoforge.remains.KeepsakeItem.Data(outline.get(0), species, body.name(), 3, "taken"));
         helper.assertTrue(stack.getHoverName().getString().contains(" of a "), "A Keepsake is named for its creature: " + stack.getHoverName().getString());
         helper.succeed();

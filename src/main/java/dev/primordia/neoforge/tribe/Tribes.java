@@ -221,7 +221,7 @@ public final class Tribes {
         EvolutionData evo = Evolution.get(p);
         if (level.dimension() != net.minecraft.world.level.Level.OVERWORLD) {
             // Minecraft's villages only grow in the Overworld; rival camps need its surface and sky too (0.16.4).
-            Notify.chat(p, Notify.Tone.DANGER, "tribe.tribes.tribe_can_only_be");
+            Notify.bar(p, Notify.Tone.DANGER, "tribe.tribes.tribe_can_only_be");
             return Optional.empty();
         }
         Optional<Founding.Refusal> r = foundingRefusal(p, totem);
@@ -272,6 +272,9 @@ public final class Tribes {
         String start = HutKind.startingRole(tribe.copy().diet());
         Notify.chat(p, Notify.Tone.NOTE, "tribe.tribes.kind_starts_with_work", startingToolName(start), start);
         Notify.chat(p, Notify.Tone.NOTE, "tribe.tribes.kin_choose_their_own");
+        // The whole stage in one line, so the chores below always have a point (Tribe goals plan, step 1).
+        int needed = Math.max(1, Rivals.board(p.server, tribe.id()).needed());
+        Notify.chat(p, Notify.Tone.NEWS, "tribe.tribes.goal_found_town", needed, TribeRules.TOWN_MEMBERS);
         Notify.chat(p, Notify.Tone.HINT, "tribe.tribes.first_keep_food_in");
         return Optional.of(tribe);
     }
@@ -361,6 +364,7 @@ public final class Tribes {
             completed = dev.primordia.neoforge.stage.Stages.completeCurrent(chief).finished();
         if (!completed)
             chief.sendSystemMessage(Notify.text("tribe.tribes.ready_found_town").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        chief.sendSystemMessage(Notify.text("tribe.tribes.town_brings").withStyle(ChatFormatting.GOLD));
     }
 
     /** Whether this chief's tribe has met the town gate: every rival won and 14 members reached at least once. */
@@ -403,7 +407,7 @@ public final class Tribes {
             if (!t.freeHatchDue(level.getGameTime(), maxMembers(server, t.id())) || t.copy().body() == null) continue;
             CreatureEntity kin = spawnKin(level, t);
             if (kin == null) continue;
-            kin.setAge(-TribeRules.FREE_KIN_GROWTH_TICKS); // the first kin grow up in a minute and get to work
+            kin.hatchYoung(TribeRules.FREE_KIN_GROWTH_TICKS); // the first kin hatch small, grow up in a minute and get to work
             data.put(t.hatchFree(kin.getUUID(), level.getGameTime(), maxMembers(server, t.id())));
             ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
             if (chief != null) Notify.chat(chief, Notify.Tone.NOTE, "tribe.tribes.kin_hatched_at_totem");
@@ -443,7 +447,7 @@ public final class Tribes {
         c.setGenome(t.copy().body());
         // Kin hatch as hatchlings and grow up over a day, as eggs from breeding do (0.16.0 playtest: they came out
         // fully grown). Feeding speeds it up; hatchlings don't take a role until grown (TribeRoles.recheck).
-        c.setAge(-dev.primordia.core.breeding.BreedingRules.GROWTH_TICKS);
+        c.hatchYoung(dev.primordia.core.breeding.BreedingRules.GROWTH_TICKS);
         // The first free spot around the Totem's foot, so a kin never hatches inside a block.
         boolean placed = false;
         for (int tries = 0; tries < 16 && !placed; tries++) {
@@ -479,11 +483,16 @@ public final class Tribes {
             Tribe.Dusk d = t.dusk();
             data.put(d.tribe());
             if (d.eaten() > 0 && !d.tribe().starving()) members(here, d.tribe(), CreatureEntity::playEat); // the dusk meal
+            boolean hungry = d.tribe().starving();
+            members(here, d.tribe(), c -> {
+                if (hungry) c.setStatus(dev.primordia.core.companion.StatusBoard.Reason.HUNGRY);
+                else c.clearStatus(dev.primordia.core.companion.StatusBoard.Reason.HUNGRY);
+            });
             ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
             if (d.left().isPresent()) {
                 ServerLevel level = levelOf(server, t);
                 if (level != null && level.getEntity(d.left().get()) instanceof CreatureEntity c) turnWild(c);
-                if (chief != null) Notify.chat(chief, Notify.Tone.DANGER, "tribe.tribes.hungry_for_too_long", t.name());
+                if (chief != null) Notify.alert(chief, "tribe.tribes.hungry_for_too_long", t.name());
             } else if (chief != null && d.tribe().starving()) {
                 Notify.chat(chief, Notify.Tone.HINT, "tribe.tribes.went_hungry_tonight_bring", t.name());
             }
@@ -555,6 +564,22 @@ public final class Tribes {
     public static int intakeRoom(MinecraftServer server, UUID tribeId) {
         TribeSavedData data = TribeSavedData.get(server);
         return data.get(tribeId).map(t -> data.intakeRoom(t, WorldClock.day(server))).orElse(0);
+    }
+
+    /**
+     * A meal from the tribe's store for a player who lives in it: cooked meat for a meat-eater, bread otherwise. It costs
+     * exactly what the same item would add if it were put back, so food goes both ways without being made or lost.
+     * Returns the item, or empty if the store can't pay for it.
+     */
+    public static net.minecraft.world.item.ItemStack takeMeal(net.minecraft.server.level.ServerPlayer p, UUID tribeId) {
+        Diet d = Forms.diet(p);
+        net.minecraft.world.item.ItemStack meal = new net.minecraft.world.item.ItemStack(d.eatsMeat() && !d.eatsPlants()
+                ? net.minecraft.world.item.Items.COOKED_BEEF : net.minecraft.world.item.Items.BREAD);
+        int cost = foodValue(meal);
+        Optional<Tribe> t = TribeSavedData.get(p.server).get(tribeId);
+        if (t.isEmpty() || t.get().food() < cost) return net.minecraft.world.item.ItemStack.EMPTY;
+        takeFood(p.server, tribeId, cost);
+        return meal;
     }
 
     /** Removes up to {@code points} food from a tribe (rival raiders) and returns how much was taken. */

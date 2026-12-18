@@ -29,7 +29,7 @@ import java.util.UUID;
  * Version 1.
  */
 public final class RivalCityData extends SavedData {
-    static final String NAME = "primordia_rival_cities";
+    public static final String NAME = "primordia_rival_cities";
     public static final Factory<RivalCityData> FACTORY = new Factory<>(RivalCityData::new, RivalCityData::load, null);
 
     private final Map<UUID, RivalCity> cities = new LinkedHashMap<>();
@@ -161,11 +161,17 @@ public final class RivalCityData extends SavedData {
 
     /** Buildings placed and the wall built for a city: {placed, wall ordinal}. */
     public int[] shown(UUID city) {
-        return shown.getOrDefault(city, new int[]{0, 0}).clone();
+        int[] s = shown.getOrDefault(city, new int[]{0, 0, 0});
+        return s.length >= 3 ? s.clone() : new int[]{s[0], s[1], 0};
     }
 
     public void setShown(UUID city, int placed, int wall) {
-        shown.put(city, new int[]{placed, wall});
+        setShown(city, placed, wall, shown(city)[2]);
+    }
+
+    /** As above, and the plan version the standing city was built to (RivalCityLayout.PLAN_VERSION). */
+    public void setShown(UUID city, int placed, int wall, int version) {
+        shown.put(city, new int[]{placed, wall, version});
         setDirty();
     }
 
@@ -322,7 +328,7 @@ public final class RivalCityData extends SavedData {
             d.metTowns.put(UUID.fromString(k), set);
         }
         CompoundTag sh = tag.getCompound("Shown");
-        for (String k : sh.getAllKeys()) if (sh.getIntArray(k).length == 2) d.shown.put(UUID.fromString(k), sh.getIntArray(k));
+        for (String k : sh.getAllKeys()) if (sh.getIntArray(k).length >= 2) d.shown.put(UUID.fromString(k), sh.getIntArray(k));
         return d;
     }
 

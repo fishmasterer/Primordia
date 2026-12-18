@@ -86,6 +86,7 @@ render them yourself: `for (var r : renderables) r.render(g, mx, my, pt);` (see 
 | `HALL` | Town Hall | dressed sandstone, brass trim, navy civic plate |
 | `DRAFT` | vehicle workshop (blueprint card) | blueprint paper, white drafting rules |
 | `ATLAS` | Atlas | map vellum, contour lines, scale-bar border |
+| `TITLE` | main menu (`PrimordiaTitleScreen`) | cream cards, dark brown rim, maroon text, gold Singleplayer |
 
 HUD plates follow the stage (`Tidepool.hudPanel(g, skin, ...)`): `pool` in the tide pool, the stone `hud_panel` for
 the creature stage, `camp` (laced hide) for a tribe and `town` (timber and iron) once it is a town.
@@ -130,6 +131,7 @@ and `_plate`.
 | `gem("dna" / "sand" / "coral")` | 7x7 cut gem bullet |
 | `bar(x, y, w, frac, colour[, delta])` | Compact 5 px bar for 9 px rows; `delta` shows a green or red sliver for a live change |
 | `gauge(x, y, w, frac, colour, ticks)` | Ornate 7 px bar with gilded caps and tick marks |
+| `gauge(x, y, w, eased, colour, ticks)` | The same gauge drawn from an animated value (see "Animated bars" below) |
 | `chip(font, x, y, text, colour)` | Rounded tag, returns its width |
 | `medallion(x, y, downed)` + `medallionRim(...)` | 24x24 round portrait frame; draw contents at (x+4, y+4, 16x16) between the two |
 | `levelBadge(font, x, y, level, frac)` | 24x24 badge with a clockwise DNA ring |
@@ -146,3 +148,75 @@ and `_plate`.
   the hotbar attack indicator).
 - Beside the hunger bar: diet icon (survival only).
 - Top centre during an Impress, under any boss bars: the rapport banner with the wish, the rapport gauge and misses.
+
+## Vanilla menus (and other mods' menus)
+
+`client/MenuSkin.java` carries the title screen's look into every other menu without replacing any screen. Vanilla
+widget sprites are redrawn under `assets/minecraft/textures/gui` (buttons, sliders, text fields, tabs, scroll bars,
+list rules), and the mixins in `dev.primordia.neoforge.mixin` give default-coloured labels maroon or ink lettering
+and each screen's main action ("Done", "Back to Game", "Play Selected World") a gold face. Each kind of screen has
+its own backdrop and header: settings get the tribe camp and a centred gold tab, lists (worlds, servers, packs,
+languages) get the planet, a panel on the left and a teal tab, and in-game menus get the dimmed game, a compact panel
+and the Star Core crest. Art comes from `tools/art/make_title_screen.py`; `-Pshots=menus` screenshots them.
+
+## Animated bars
+
+Every HUD bar that shows a changing value draws through `HudAnim` (client) and `core.anim.Eased`, so they all move the
+same way: a gain shows as a pale segment out to the new value and the bar fills into it; a loss drops the bar at once
+and leaves a reddish trail that holds for 0.4 s, then drains; a milestone (a level, a finished goal) glows for 0.7 s.
+
+```java
+Eased hp = HudAnim.of("hp:" + entityId, health / maxHealth);   // a stable id per bar
+HudAnim.fill(g, x, y, w, h, hp, colour);                        // plain fill, or Tidepool.gauge(..., hp, ...)
+HudAnim.flash("dna");                                           // milestone glow
+HudAnim.reset("dna");                                           // next value snaps (a new level starts empty)
+```
+
+## Toasts
+
+Send toasts with `Notify.Toast`, never vanilla toasts. A toast has a group: toasts of one group that arrive while one is
+on screen merge into it (newest detail, a count), so an egg that unlocks six parts shows one toast, not six.
+
+```java
+Notify.Toast.of("parts_found").title("progress.toast.parts_found").detail(name).icon(item).send(player);
+```
+
+## Status over a creature's head
+
+Anything that can stop a creature working sets a reason on its `StatusBoard` (`core/companion/StatusBoard.java`)
+through `CreatureEntity.setStatus` / `clearStatus`. Only the most urgent reason syncs, and `HutStakePreview` draws it
+over the creature: an icon (the item a builder needs, food for a hungry tribe), a red `!` for blocking reasons or an
+amber one for pending ones, and the words up close. Today's reasons: `NEEDS_ITEM` (builders), `CANT_REACH` (set by
+`Unstick` while it rests after giving up), `HUNGRY` (set at the tribe's dusk meal). Add a new reason to the enum with
+its priority and a `primordia.status.<reason>` lang key; never draw a second marker of your own.
+
+## Look card
+
+`client/LookCard.java` shows a small card at the top of the screen for the creature or mod block under the crosshair:
+name, whose it is, an eased health bar and its status line, with growth, training and exact health on Shift. It waits
+for a short look and lingers after looking away (`core/anim/LookFocus.java`), and gives way to the Impress banner.
+
+## Tooltips
+
+Write item tooltips with `util/Tooltips`: `headline` (gold, what this stack is), `summary` (grey, what it does, one or
+two lines), `more` / `moreItem` (only with Shift held), then `done()`, which adds "Hold Shift for more" when something
+was held back. Lines wrap at 42 characters. Keep the summary short enough that most players never need Shift.
+
+## Idle voices
+
+Creatures' own idle calls go through `Voices.chatter`, which lets at most three call within 16 blocks in four seconds
+(`core/voice/Crowd.java`). Calls with a reason (a tribe's talk, a celebration, pain, a roar) use `Voices.say` and
+always play.
+
+## Round 2 polish
+
+- **Runs of updates glide.** `Eased` times gains that come within 3 s of each other and moves the bar at the run's
+  speed, so a hut going up or a synced timer glides instead of stepping. Nothing to do at call sites.
+- **Previews.** `HudAnim.preview(...)` pulses the part of a bar an action would add (the rapport bar while you hold
+  the food a creature wants). Use `Eased.pulse(now)` for any other "this is what you'd get" hint, so they all pulse
+  together.
+- **The look card asks the server.** `LookQueryPayload` (client → server, rate-limited) returns tribe, owner name and
+  job for the creature being looked at. Add new server-only facts there, not to synced entity data.
+- **Sizes settle.** `core/anim/Settle` grows a card at once and shrinks it only after half a second.
+- **Narration.** The look card and new toasts are read by the vanilla narrator through `core/text/Narration`, which
+  skips repeats and bursts.

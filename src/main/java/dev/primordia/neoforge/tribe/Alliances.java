@@ -78,13 +78,13 @@ public final class Alliances {
     record Party(UUID ally, UUID chief, List<CreatureEntity> fighters, long until) {}
 
     /** tribe → ally fighters in the current raid. */
-    private static final Map<UUID, List<CreatureEntity>> helpers = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, List<CreatureEntity>>> helpers = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: ally fighters in a raid now
     /** ally → its war party. */
-    private static final Map<UUID, Party> parties = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Party>> parties = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: war parties out now, sent home on restart
     /** ally → attackers spawned for its open call for help. */
-    private static final Map<UUID, List<CreatureEntity>> attackers = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, List<CreatureEntity>>> attackers = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: attackers for an open call for help
     /** Every entity this class spawned, so stray saved copies are dropped when their chunk loads. */
-    private static final Set<UUID> ours = new HashSet<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Set<UUID>> ours = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashSet<>()); // memory-only: entities spawned this session
 
     static void register() {
         WorldClock.every(20, Alliances::tick);
@@ -93,7 +93,7 @@ public final class Alliances {
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
             if (e.getLevel().isClientSide()) return;
             var tag = e.getEntity().getPersistentData();
-            if ((tag.getBoolean(TAG_HELPER) || tag.getBoolean(TAG_ATTACKER)) && !ours.contains(e.getEntity().getUUID())) e.setCanceled(true);
+            if ((tag.getBoolean(TAG_HELPER) || tag.getBoolean(TAG_ATTACKER)) && !ours.get().contains(e.getEntity().getUUID())) e.setCanceled(true);
         });
         NeoForge.EVENT_BUS.addListener(Alliances::struck);
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> reset());
@@ -124,6 +124,21 @@ public final class Alliances {
     /** A live ally: won by Trade or Trials and still Allied. */
     public static boolean isAlly(MinecraftServer server, RivalTribe r) {
         return RivalBonds.isAlly(r, stance(server, r));
+    }
+
+    /**
+     * Whether {@code e} belongs to a rival that stands with {@code member}'s tribe: one of the ally's camp, or a
+     * fighter it sent. A tribe member never keeps fighting one, even if the fight began before the alliance.
+     */
+    public static boolean standsWith(CreatureEntity member, LivingEntity e) {
+        MinecraftServer server = member.getServer();
+        if (server == null || member.groupOwner().isEmpty() || RivalRaids.isRaider(e)) return false;
+        Optional<UUID> rival = RivalCamps.rivalOf(e);
+        if (rival.isEmpty() && e instanceof CreatureEntity o && o.getPersistentData().getBoolean(TAG_HELPER))
+            rival = o.groupOwner().map(Owner::id);
+        if (rival.isEmpty()) return false;
+        UUID tribe = member.groupOwner().get().id();
+        return RivalSavedData.get(server).get(rival.get()).filter(r -> r.tribe().equals(tribe) && isAlly(server, r)).isPresent();
     }
 
     public static int armsLevel(MinecraftServer server, RivalTribe r) {
@@ -312,8 +327,8 @@ public final class Alliances {
         c.setGenome(body.get());
         c.getPersistentData().putBoolean(tag, true);
         c.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(ally.name()) + " fighter").withStyle(ChatFormatting.AQUA));
-        ours.add(c.getUUID());
-        if (!level.addFreshEntity(c)) { ours.remove(c.getUUID()); return null; }
+        ours.get().add(c.getUUID());
+        if (!level.addFreshEntity(c)) { ours.get().remove(c.getUUID()); return null; }
         return c;
     }
 
@@ -350,7 +365,7 @@ public final class Alliances {
         Random rng = new Random(server.overworld().getGameTime() ^ allyId.getLeastSignificantBits());
         double toward = Math.atan2(ally.get().camp().z() - t.get().totem().z(), ally.get().camp().x() - t.get().totem().x());
         int arms = armsLevel(server, ally.get()), sent = 0;
-        List<CreatureEntity> list = helpers.computeIfAbsent(raid.tribe, k -> new ArrayList<>());
+        List<CreatureEntity> list = helpers.get().computeIfAbsent(raid.tribe, k -> new ArrayList<>());
         for (int i = 0; i < n; i++) {
             double angle = toward + (rng.nextDouble() - 0.5) * 0.8;
             double dist = 24 + rng.nextDouble() * 8;
@@ -368,7 +383,7 @@ public final class Alliances {
 
     /** The raid on a tribe ended: its helpers go home. */
     static void raidEnded(UUID tribe) {
-        List<CreatureEntity> list = helpers.remove(tribe);
+        List<CreatureEntity> list = helpers.get().remove(tribe);
         if (list != null) list.forEach(Alliances::sendHome);
     }
 
@@ -423,7 +438,7 @@ public final class Alliances {
             Notify.chat(p, Notify.Tone.NOTE, "tribe.alliances.could_not_gather_war", r.name());
             return;
         }
-        Party old = parties.put(r.id(), new Party(r.id(), p.getUUID(), fighters, WorldClock.now(server) + RivalBonds.WAR_PARTY_TICKS));
+        Party old = parties.get().put(r.id(), new Party(r.id(), p.getUUID(), fighters, WorldClock.now(server) + RivalBonds.WAR_PARTY_TICKS));
         if (old != null) old.fighters().forEach(Alliances::sendHome);
         data.put(r.id(), a.withParty(today));
         change(server, r, -RivalBonds.WAR_PARTY_COST);
@@ -434,16 +449,16 @@ public final class Alliances {
     static void struck(LivingIncomingDamageEvent e) {
         if (!(e.getSource().getEntity() instanceof ServerPlayer p) || !(e.getEntity() instanceof CreatureEntity victim)) return;
         Optional<UUID> rival = RivalCamps.rivalOf(victim);
-        if (rival.isEmpty() || parties.isEmpty()) return;
+        if (rival.isEmpty() || parties.get().isEmpty()) return;
         MinecraftServer server = p.server;
         Optional<RivalTribe> hit = RivalSavedData.get(server).get(rival.get());
         if (hit.isEmpty()) return;
-        for (Party party : List.copyOf(parties.values())) {
+        for (Party party : List.copyOf(parties.get().values())) {
             if (!party.chief().equals(p.getUUID())) continue;
             Optional<RivalTribe> ally = RivalSavedData.get(server).get(party.ally());
             if (ally.isEmpty() || ally.get().id().equals(hit.get().id())) continue;
             if (bond(server, ally.get(), hit.get()) != Bond.FRIENDS) continue;
-            parties.remove(party.ally());
+            parties.get().remove(party.ally());
             party.fighters().forEach(Alliances::sendHome);
             Notify.chat(p, Notify.Tone.NOTE, "tribe.alliances.will_not_raid_their", ally.get().name(), hit.get().name());
         }
@@ -510,18 +525,18 @@ public final class Alliances {
             ServerLevel level = Rivals.levelOf(server, r.get().camp().dim());
             if (chief == null || level == null || chief.level() != level) return;
             Vec3 camp = Vec3.atBottomCenterOf(RivalCamps.campPos(r.get()));
-            List<CreatureEntity> list = attackers.get(id);
+            List<CreatureEntity> list = attackers.get().get(id);
             if (list == null) {
                 if (chief.position().distanceTo(camp) > RivalBonds.CALL_REACH) return;
                 list = spawnAttackers(level, r.get(), a.attacker().flatMap(u -> RivalSavedData.get(server).get(u)));
                 if (list.isEmpty()) return;
-                attackers.put(id, list);
-                Notify.chat(chief, Notify.Tone.DANGER, "tribe.alliances.attackers_are_here_defend", r.get().name());
+                attackers.get().put(id, list);
+                Notify.alert(chief, "tribe.alliances.attackers_are_here_defend", r.get().name());
                 return;
             }
             list.removeIf(c -> !c.isAlive() || c.isRemoved());
             if (list.isEmpty()) {
-                attackers.remove(id);
+                attackers.get().remove(id);
                 data.put(id, a.callClosed());
                 change(server, r.get(), RivalBonds.ANSWERED_METER);
                 Notify.chat(chief, Notify.Tone.NEWS, "tribe.alliances.saved_they_will_not", r.get().name());
@@ -543,7 +558,7 @@ public final class Alliances {
             CreatureEntity alpha = RivalTrials.spawnAlpha(level, ally);
             if (alpha != null) {
                 alpha.getPersistentData().putBoolean(TAG_ATTACKER, true);
-                ours.add(alpha.getUUID());
+                ours.get().add(alpha.getUUID());
                 out.add(alpha);
             }
             return out;
@@ -566,8 +581,8 @@ public final class Alliances {
             c.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(by.get().name()) + " attacker").withStyle(ChatFormatting.RED));
             c.getPersistentData().putBoolean(TAG_ATTACKER, true);
             c.setPersistenceRequired();
-            ours.add(c.getUUID());
-            if (!level.addFreshEntity(c)) { ours.remove(c.getUUID()); continue; }
+            ours.get().add(c.getUUID());
+            if (!level.addFreshEntity(c)) { ours.get().remove(c.getUUID()); continue; }
             c.addTag(dev.primordia.neoforge.nest.Raids.RAIDER_TAG); // plant-eaters come in instead of fleeing
             out.add(c);
         }
@@ -590,7 +605,7 @@ public final class Alliances {
     }
 
     static void clearAttackers(UUID ally) {
-        List<CreatureEntity> list = attackers.remove(ally);
+        List<CreatureEntity> list = attackers.get().remove(ally);
         if (list != null) list.forEach(Alliances::sendHome);
     }
 
@@ -601,7 +616,7 @@ public final class Alliances {
         reform(server);
         long now = WorldClock.now(server);
         // Helpers go for the raiders.
-        for (Map.Entry<UUID, List<CreatureEntity>> e : List.copyOf(helpers.entrySet())) {
+        for (Map.Entry<UUID, List<CreatureEntity>> e : List.copyOf(helpers.get().entrySet())) {
             Optional<RivalRaids.Raid> raid = RivalRaids.raidOn(e.getKey());
             if (raid.isEmpty()) { raidEnded(e.getKey()); continue; }
             e.getValue().removeIf(c -> !c.isAlive() || c.isRemoved());
@@ -618,10 +633,10 @@ public final class Alliances {
             }
         }
         // War parties go home when their time is up.
-        for (Party p : List.copyOf(parties.values())) {
+        for (Party p : List.copyOf(parties.get().values())) {
             p.fighters().removeIf(c -> !c.isAlive() || c.isRemoved());
             if (now >= p.until() || p.fighters().isEmpty()) {
-                parties.remove(p.ally());
+                parties.get().remove(p.ally());
                 p.fighters().forEach(Alliances::sendHome);
                 ServerPlayer chief = server.getPlayerList().getPlayer(p.chief());
                 if (chief != null && !p.fighters().isEmpty())
@@ -643,7 +658,7 @@ public final class Alliances {
     // ---- helpers ----------------------------------------------------------------------------------------------
 
     static void sendHome(CreatureEntity c) {
-        ours.remove(c.getUUID());
+        ours.get().remove(c.getUUID());
         if (c.isAlive() && !c.isRemoved()) {
             if (c.level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.POOF, c.getX(), c.getY() + 0.5, c.getZ(), 8, 0.3, 0.3, 0.3, 0.02);
             c.discard();
@@ -656,24 +671,24 @@ public final class Alliances {
 
     /** The war party following a chief from an ally, if any (for tests). */
     public static Optional<List<CreatureEntity>> partyOf(UUID ally) {
-        return Optional.ofNullable(parties.get(ally)).map(Party::fighters);
+        return Optional.ofNullable(parties.get().get(ally)).map(Party::fighters);
     }
 
     /** The ally fighters in a tribe's current raid (for tests). */
     public static List<CreatureEntity> helpersOf(UUID tribe) {
-        return helpers.getOrDefault(tribe, List.of());
+        return helpers.get().getOrDefault(tribe, List.of());
     }
 
     /** The attackers at an ally's camp (for tests). */
     public static List<CreatureEntity> attackersOf(UUID ally) {
-        return attackers.getOrDefault(ally, List.of());
+        return attackers.get().getOrDefault(ally, List.of());
     }
 
     /** Cleared between game tests and on server stop. */
     public static void reset() {
-        helpers.clear();
-        parties.clear();
-        attackers.clear();
-        ours.clear();
+        helpers.get().clear();
+        parties.get().clear();
+        attackers.get().clear();
+        ours.get().clear();
     }
 }

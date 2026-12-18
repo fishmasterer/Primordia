@@ -35,6 +35,17 @@ public final class PartyRules {
     /** Food items one member carries off a raided store per trip. */
     public static final int STEAL_ITEMS = 8;
 
+    /**
+     * A hunt the chief leads with kin: food from its kills counts double and goes straight to the Totem, past the
+     * daily intake cap (core gameplay plan, step 2, "lead a hunt"), so the food chore is the stage's best activity.
+     */
+    public static final int LED_HUNT_MULTIPLIER = 2;
+
+    /** Food points a kill on a led hunt sends to the Totem. */
+    public static int ledHuntFood(int food) {
+        return Math.max(0, food) * LED_HUNT_MULTIPLIER;
+    }
+
     public static int ticks(Kind k) {
         return switch (k) {
             case GATHER -> GATHER_TICKS;

@@ -86,8 +86,10 @@ public final class CreatureGameTests {
 
     @GameTest(template = "floor", timeoutTicks = 200)
     public static void presetsSpawnTickAndKeepStats(GameTestHelper helper) {
+        var spawned = new java.util.HashSet<CreatureEntity>();
         for (var e : Presets.ALL.entrySet()) {
             CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 3));
+            spawned.add(c);
             Genome g = e.getValue().apply(UUID.randomUUID());
             c.setGenome(g);
             CreatureProfile p = StatCalculator.profile(g, PartDataLoader.INSTANCE);
@@ -100,7 +102,8 @@ public final class CreatureGameTests {
         helper.runAfterDelay(20, () -> {
             // Search a wide box: wandering creatures may step outside the 7x7 test floor.
             var area = new net.minecraft.world.phys.AABB(helper.absolutePos(new BlockPos(3, 1, 3))).inflate(12);
-            List<CreatureEntity> alive = helper.getLevel().getEntitiesOfClass(CreatureEntity.class, area);
+            // Only count this test's own: a neighbouring test's creature can wander into the box.
+            List<CreatureEntity> alive = helper.getLevel().getEntitiesOfClass(CreatureEntity.class, area, spawned::contains);
             StringBuilder where = new StringBuilder();
             for (CreatureEntity c : alive) where.append(c.genome().map(Genome::name).orElse("?"))
                     .append(" at ").append(helper.relativePos(c.blockPosition())).append("; ");
@@ -178,7 +181,7 @@ public final class CreatureGameTests {
 
     private static ServerPlayer playerNear(GameTestHelper helper) {
         clearArena(helper);
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); // mock players start in creative, which never uses up items
         p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3, 1, 4)));
         return p;
@@ -376,7 +379,7 @@ public final class CreatureGameTests {
         helper.assertTrue(Evolution.get(player).unlockedParts().contains("primordia:spikes_back"), "Sample didn't unlock");
         helper.assertTrue(player.getMainHandItem().isEmpty(), "Sample should be used up");
         // A repeat sample refines the part one tier at a time (PartTiers), and only a full line pays DNA.
-        for (int tier = 2; tier <= dev.primordia.core.part.PartTiers.MAX; tier++) {
+        for (int tier = 2; tier <= dev.primordia.core.part.PartTiers.FOUND_MAX; tier++) {
             player.setItemInHand(InteractionHand.MAIN_HAND, GeneticSampleItem.of("primordia:spikes_back"));
             player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
             helper.assertTrue(Evolution.get(player).unlockedParts().contains("primordia:spikes_back_" + tier), "Repeat sample refines to tier " + tier);
@@ -490,6 +493,57 @@ public final class CreatureGameTests {
         helper.assertFalse(c.isDowned(), "Feeding should revive");
         helper.assertTrue(Math.abs(c.getHealth() - c.getMaxHealth() * 0.5) < 0.01, "Revived at half health, got " + c.getHealth());
         helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void downedAlliesAreMarkedForOwnerAndTeammatesOnly(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        ServerPlayer mate = playerNear(helper);
+        ServerPlayer stranger = playerNear(helper);
+        CreatureEntity c = starterFor(helper, owner);
+        helper.assertTrue(dev.primordia.neoforge.hud.DownedAllies.build(owner).markers().isEmpty(), "Nothing marked while no one is down");
+        c.hurt(helper.getLevel().damageSources().generic(), 1000);
+        helper.assertTrue(c.isDowned(), "Setup: the companion should be downed");
+        formTeam(owner, mate);
+        try {
+            var marks = dev.primordia.neoforge.hud.DownedAllies.build(owner).markers();
+            helper.assertTrue(marks.size() == 1 && marks.get(0).entityId() == c.getId() && !marks.get(0).player(), "The owner sees their downed companion: " + marks);
+            helper.assertTrue(marks.get(0).seconds() > 0 && Math.abs(marks.get(0).x() - c.getX()) <= 0.25, "The marker carries the timer and where it lies: " + marks.get(0));
+            helper.assertTrue(dev.primordia.neoforge.hud.DownedAllies.build(mate).markers().size() == 1, "A teammate sees it too");
+            helper.assertTrue(dev.primordia.neoforge.hud.DownedAllies.build(stranger).markers().isEmpty(), "A stranger doesn't");
+        } finally {
+            dev.primordia.neoforge.team.Teams.leave(owner);
+        }
+        owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BREAD));
+        c.mobInteract(owner, InteractionHand.MAIN_HAND);
+        helper.assertTrue(dev.primordia.neoforge.hud.DownedAllies.build(owner).markers().isEmpty(), "The marker goes once it is back up");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", timeoutTicks = 200)
+    public static void downedCompanionWaitsWithOwnerAndGetsUpAloneWhenSafe(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        CreatureEntity c = starterFor(helper, owner);
+        c.hurt(helper.getLevel().damageSources().generic(), 1000);
+        helper.assertTrue(c.isDowned(), "Setup: the companion should be downed");
+        int start = c.downedTicksForTest();
+        helper.assertTrue(start >= 60 * 20 || dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.DOWNED_SECONDS) != 60,
+                "The default revive window is 60 seconds, got " + start / 20);
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(c.downedTicksForTest() == start, "The clock waits while its owner stands close");
+            owner.teleportTo(owner.getX() + 40, owner.getY(), owner.getZ()); // walk away: nothing holds the clock now
+            // Tests run side by side, so a neighbour's hostile mob or player can wander within range. Run the clock out
+            // only while the area is clear (a threat at zero would rightly kill it), and keep it topped up otherwise.
+            helper.succeedWhen(() -> {
+                helper.assertTrue(c.isAlive(), "With nothing hunting it, it gets up on its own when the clock runs out");
+                if (c.isDowned()) {
+                    boolean clear = !dev.primordia.neoforge.form.Forms.threatened(c) && !dev.primordia.neoforge.form.Forms.allyHolding(c);
+                    c.setDownedTicksForTest(clear ? 1 : 60);
+                    helper.fail("Waiting for the clock to run out with the area clear");
+                }
+                helper.assertTrue(Math.abs(c.getHealth() - c.getMaxHealth() * 0.25) < 0.01, "Weaker than a revive: " + c.getHealth());
+            });
+        });
     }
 
     /** Forms a Primordia team the way players do: each uses a Kinship Charm on the other. */
@@ -629,12 +683,20 @@ public final class CreatureGameTests {
             wild.finalizeSpawn(helper.getLevel(), helper.getLevel().getCurrentDifficultyAt(wild.blockPosition()),
                     net.minecraft.world.entity.MobSpawnType.NATURAL, null);
         }
-        // The chance rises with each failed try and is certain by the 8th.
-        for (int i = 0; i < 10 && !wild.isTame(); i++) {
+        // Offering food again while it's still eating does nothing and keeps the food.
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(meat ? Items.COOKED_BEEF : Items.APPLE, 2));
+        wild.mobInteract(player, InteractionHand.MAIN_HAND);
+        if (!wild.isTame()) {
+            wild.mobInteract(player, InteractionHand.MAIN_HAND);
+            helper.assertTrue(player.getMainHandItem().getCount() == 1, "Spamming food while it eats shouldn't use it up");
+        }
+        // The chance rises with each failed meal and is certain by the 13th, even for a snack it doesn't love.
+        for (int i = 0; i < 14 && !wild.isTame(); i++) {
+            wild.finishMeal();
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(meat ? Items.COOKED_BEEF : Items.APPLE));
             wild.mobInteract(player, InteractionHand.MAIN_HAND);
         }
-        helper.assertTrue(wild.isOwnedBy(player), "Feeding should befriend within 10 tries");
+        helper.assertTrue(wild.isOwnedBy(player), "Patient feeding should befriend within 14 meals");
         for (var part : wild.genome().get().parts())
             helper.assertTrue(Evolution.get(player).unlockedParts().contains(part.partId()), "Befriending should teach " + part.partId());
         helper.succeed();
@@ -656,7 +718,7 @@ public final class CreatureGameTests {
         helper.assertTrue(c.order() == dev.primordia.core.companion.Order.HUNT && !c.isOrderedToSit(), "Then hunt");
         CompoundTag saved = new CompoundTag();
         c.saveWithoutId(saved);
-        helper.assertTrue(saved.getString("Order").equals("hunt"), "Order should be saved");
+        helper.assertTrue(dev.primordia.neoforge.entity.CreatureRecord.summary(saved).order().equals("hunt"), "Order should be saved");
         helper.succeed();
     }
 
@@ -1360,6 +1422,9 @@ public final class CreatureGameTests {
     private static net.minecraft.world.entity.monster.Zombie zombieAt(GameTestHelper helper, double x, double z) {
         var zb = helper.spawn(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(0, 1, 0));
         zb.setNoAi(true);
+        // Zombies burn in daylight even with no AI, and the test world's time of day differs from run to run: the burn
+        // hurt the zombie (and its hurt cooldown ate the move under test) only when a test ran by day.
+        zb.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, -1, 0, false, false));
         net.minecraft.world.phys.Vec3 at = helper.absoluteVec(new net.minecraft.world.phys.Vec3(x, 1, z));
         zb.moveTo(at.x, at.y, at.z, 0, 0);
         return zb;
@@ -1379,7 +1444,7 @@ public final class CreatureGameTests {
     public static void tailClubSwipesOnlyBehind(GameTestHelper helper) {
         // A pack member's tail club still answers at once (it fights mobs, never players); wild ones slam after a tell.
         CreatureEntity c = withPart(helper, "primordia:detail_tail_club", 0.0, 0, false);
-        c.tame(helper.makeMockServerPlayerInLevel());
+        c.tame(TestPlayers.mock(helper));
         net.minecraft.world.phys.Vec3 cp = c.position();
         var front = zombieAt(helper, cp.x - helper.absolutePos(BlockPos.ZERO).getX(), cp.z - helper.absolutePos(BlockPos.ZERO).getZ() + 1.5);
         float fBefore = front.getHealth();
@@ -1517,7 +1582,7 @@ public final class CreatureGameTests {
     @GameTest(template = "floor", batch = "allies")
     public static void pointingTheWhistleNeverTurnsThePackOnPlayers(GameTestHelper helper) {
         ServerPlayer owner = playerNear(helper);
-        ServerPlayer other = helper.makeMockServerPlayerInLevel();
+        ServerPlayer other = TestPlayers.mock(helper);
         CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(1, 1, 1));
         c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("hexapod").apply(java.util.UUID.randomUUID()));
         c.tame(owner);
@@ -1528,7 +1593,7 @@ public final class CreatureGameTests {
 
     /** A pack creature with {@code part} at (3.5, 1, 3.5) facing north, hunting {@code target}. */
     private static CreatureEntity allyWith(GameTestHelper helper, String part, net.minecraft.world.entity.LivingEntity target) {
-        ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        ServerPlayer owner = TestPlayers.mock(helper);
         owner.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(0.5, 1, 6.5))); // in the arena, or the ally teleports off to it
         CreatureEntity a = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 3));
         a.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("hexapod").apply(java.util.UUID.randomUUID()));
@@ -1756,7 +1821,7 @@ public final class CreatureGameTests {
 
     // ---- calling lost companions back (Cobblemon audit) -------------------------------------------------
 
-    @GameTest(template = "floor", batch = "recall")
+    @GameTest(template = "floor", batch = "recall", timeoutTicks = 400)
     public static void whistleCallsAFarCompanionBack(GameTestHelper helper) {
         ServerPlayer p = playerNear(helper);
         dev.primordia.neoforge.clock.WorldClock.cooldowns().clearKind("companion_recall");
@@ -1768,31 +1833,40 @@ public final class CreatureGameTests {
         stays.tame(p);
         stays.setOrder(dev.primordia.core.companion.Order.STAY);
         double away = dev.primordia.neoforge.progress.BoneWhistleItem.RANGE + 16;
-        // Both spots must be loaded, entity-visible chunks, or the moved companions drop out of the loaded-entity
-        // search and the result depends on where the batch sits. Force them, let the chunk tickets settle for a few
-        // ticks, and only then whistle. AI is off so neither companion walks or follows on its own meanwhile.
+        // Both spots must be loaded, entity-ticking chunks, or the moved companions drop out of the loaded-entity
+        // search. Chunks load on worker threads, so how many ticks that takes depends on the machine (it was a fixed
+        // 5-tick wait, which a slow CI runner sometimes missed): wait until both are entity-ticking, then move the
+        // companions and whistle. AI is off so neither companion walks or follows on its own meanwhile.
         net.minecraft.server.level.ServerLevel level = helper.getLevel();
         var held = new java.util.ArrayList<net.minecraft.world.level.ChunkPos>();
+        var spots = new java.util.ArrayList<BlockPos>();
         for (double x : new double[] {p.getX() + away, p.getX() - away}) {
-            var c = new net.minecraft.world.level.ChunkPos(BlockPos.containing(x, p.getY(), p.getZ()));
+            BlockPos at = BlockPos.containing(x, p.getY(), p.getZ());
+            spots.add(at);
+            var c = new net.minecraft.world.level.ChunkPos(at);
             if (level.setChunkForced(c.x, c.z, true)) held.add(c);
-            level.getChunk(c.x, c.z);
         }
         far.setNoAi(true);
         stays.setNoAi(true);
-        far.teleportTo(p.getX() + away, p.getY(), p.getZ());
-        stays.teleportTo(p.getX() - away, p.getY(), p.getZ());
-        helper.runAfterDelay(5, () -> {
-            int n = dev.primordia.neoforge.entity.CompanionRecall.recall(p);
-            for (var c : held) level.setChunkForced(c.x, c.z, false);
-            helper.assertTrue(n == 1, "Only the travelling companion should be called: " + n);
-            helper.assertTrue(far.distanceTo(p) < 6, "The far companion didn't come back: " + far.distanceTo(p));
-            helper.assertTrue(Math.hypot(stays.getX() - p.getX(), stays.getZ() - p.getZ()) > away - 3, "A staying companion was moved");
-            helper.assertTrue(dev.primordia.neoforge.entity.CompanionRecall.recall(p) < 0, "The long whistle should rest between uses");
-            far.discard();
-            stays.discard();
-            helper.succeed();
-        });
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    for (BlockPos at : spots) helper.assertTrue(level.isPositionEntityTicking(at), "Waiting for the far chunks to load");
+                })
+                .thenExecute(() -> {
+                    far.teleportTo(p.getX() + away, p.getY(), p.getZ());
+                    stays.teleportTo(p.getX() - away, p.getY(), p.getZ());
+                })
+                .thenExecuteAfter(1, () -> {
+                    int n = dev.primordia.neoforge.entity.CompanionRecall.recall(p);
+                    for (var c : held) level.setChunkForced(c.x, c.z, false);
+                    helper.assertTrue(n == 1, "Only the travelling companion should be called: " + n);
+                    helper.assertTrue(far.distanceTo(p) < 6, "The far companion didn't come back: " + far.distanceTo(p));
+                    helper.assertTrue(Math.hypot(stays.getX() - p.getX(), stays.getZ() - p.getZ()) > away - 3, "A staying companion was moved");
+                    helper.assertTrue(dev.primordia.neoforge.entity.CompanionRecall.recall(p) < 0, "The long whistle should rest between uses");
+                    far.discard();
+                    stays.discard();
+                })
+                .thenSucceed();
     }
 
     @GameTest(template = "floor", batch = "recall")
@@ -1864,6 +1938,25 @@ public final class CreatureGameTests {
         // step 4). Against a player it still vanishes.
         helper.succeedWhen(() -> helper.assertTrue(c.isShiftKeyDown() && !c.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY),
                 "Not stalking in view"));
+    }
+
+    @GameTest(template = "floor", batch = "moves", timeoutTicks = 100)
+    public static void stalkerStaysSeenOnceRevealed(GameTestHelper helper) {
+        CreatureEntity c = hunterWith(helper, "primordia:leg_padded", 0.5, 90, true, 12);
+        // No goals, so its target can't be dropped or swapped; its moves (stealth included) still tick.
+        c.setNoAi(true);
+        var prey = (net.minecraft.world.entity.LivingEntity) c.getTarget();
+        // Hit from afar: it shows itself, and stays shown when the hurt wears off (it used to fade again after 2 s,
+        // so a hurt alpha backing off or fleeing vanished mid-fight).
+        helper.runAtTickTime(10, () -> {
+            helper.assertTrue(c.isShiftKeyDown(), "Not stalking before the hit");
+            c.hurt(helper.getLevel().damageSources().mobAttack(prey), 1);
+        });
+        helper.runAtTickTime(80, () -> {
+            helper.assertTrue(c.getTarget() == prey, "Lost its target");
+            helper.assertTrue(!c.isShiftKeyDown(), "Faded again mid-fight");
+            helper.succeed();
+        });
     }
 
     // Its own batch (other move tests' blocks next door could hide the drop) and its target kept set (a target goal
@@ -2001,10 +2094,10 @@ public final class CreatureGameTests {
     public static void teammateDisplaysCountAndCreatureJoinsTheStarter(GameTestHelper helper) {
         ServerPlayer p = socialPlayer(helper);
         CreatureEntity wild = wildNear(helper);
-        ServerPlayer mate = helper.makeMockServerPlayerInLevel(); // not in stance, so the encounter starts with p
+        ServerPlayer mate = TestPlayers.mock(helper); // not in stance, so the encounter starts with p
         mate.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(4, 1, 4)));
         dev.primordia.neoforge.entity.NestBlock.hatch(mate);
-        ServerPlayer stranger = helper.makeMockServerPlayerInLevel();
+        ServerPlayer stranger = TestPlayers.mock(helper);
         formTeam(p, mate);
         var taste = dev.primordia.neoforge.social.ImpressEncounter.taste(wild);
         helper.onEachTick(() -> {
@@ -2420,7 +2513,7 @@ public final class CreatureGameTests {
     @GameTest(template = "floor", timeoutTicks = 300)
     public static void ownedCreatureClimbsOutOfAPit(GameTestHelper helper) {
         pit(helper);
-        ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        ServerPlayer owner = TestPlayers.mock(helper);
         owner.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(6.5, 1, 3.5)));
         CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(2, 1, 3));
         c.tame(owner);
@@ -2431,8 +2524,11 @@ public final class CreatureGameTests {
             if (c.tickCount % 10 == 0) c.getNavigation().moveTo(target.getX() + 0.5, target.getY(), target.getZ() + 0.5, 1.0);
         });
         helper.succeedWhen(() -> {
+            // Out over any wall counts: a climb-out doesn't always go toward the target, and a creature that got out
+            // on the far side (relative x below 0) was wrongly failed as still inside.
             BlockPos at = helper.relativePos(c.blockPosition());
-            helper.assertTrue(at.getX() > 4 || at.getY() > 2, "Still in the pit at " + at);
+            boolean inside = at.getX() >= 0 && at.getX() <= 4 && at.getZ() >= 1 && at.getZ() <= 5 && at.getY() <= 2;
+            helper.assertTrue(!inside, "Still in the pit at " + at);
         });
     }
 
@@ -2440,7 +2536,7 @@ public final class CreatureGameTests {
     public static void creatureOnOpenGroundIsNotMovedWhenItCannotReachSomething(GameTestHelper helper) {
         clearArena(helper);
         // The target is sealed in stone: no path, but the creature is free to walk about, so it stays put.
-        ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        ServerPlayer owner = TestPlayers.mock(helper);
         owner.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 1, 1.5)));
         CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 3));
         c.tame(owner);
@@ -2448,14 +2544,21 @@ public final class CreatureGameTests {
         c.setOrderedToSit(false);
         BlockPos target = helper.absolutePos(new BlockPos(3, -3, 3));
         int[] jumps = {0};
+        String[] first = {""};
         net.minecraft.world.phys.Vec3[] last = {c.position()};
         helper.onEachTick(() -> {
             if (c.tickCount % 10 == 0) c.getNavigation().moveTo(target.getX() + 0.5, target.getY(), target.getZ() + 0.5, 1.0);
-            if (c.position().distanceTo(last[0]) > 1.5) jumps[0]++;
+            if (c.position().distanceTo(last[0]) > 1.5 && jumps[0]++ == 0) {
+                // This failed once in CI (PR 332) and never in a dozen local runs: say what the jump looked like, so
+                // the next failure names its cause (an owner teleport, a wall push-out, the stuck ladder...).
+                first[0] = String.format(" (first at tick %d: %s -> %s, owner %.1f blocks away, owner at %s, path %s)",
+                        c.tickCount, helper.relativeVec(last[0]), helper.relativeVec(c.position()), c.distanceTo(owner),
+                        helper.relativeVec(owner.position()), c.getNavigation().getPath() == null ? "none" : c.getNavigation().getPath().getTarget());
+            }
             last[0] = c.position();
         });
         helper.runAfterDelay(150, () -> {
-            helper.assertTrue(jumps[0] == 0, "Never jumped elsewhere on open ground");
+            helper.assertTrue(jumps[0] == 0, "Never jumped elsewhere on open ground" + first[0]);
             helper.succeed();
         });
     }

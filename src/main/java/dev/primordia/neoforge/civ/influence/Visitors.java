@@ -83,26 +83,29 @@ public final class Visitors {
     }
 
     /** town → city → visitors still to come today. */
-    private static final Map<UUID, Map<UUID, Integer>> queue = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Map<UUID, Integer>>> queue = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: today's visitors still to come; a restart only skips a day's walk-ins
+    /** town/city/day keys already told that visitors came. */
+    private static final dev.primordia.neoforge.util.ServerScoped<java.util.Set<String>> told = dev.primordia.neoforge.util.ServerScoped.of(() -> new java.util.HashSet<>()); // memory-only: which arrivals were announced, at most one repeat after a restart
     /** visitor entity → its walk. */
-    private static final Map<UUID, Walk> walking = new LinkedHashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Walk>> walking = dev.primordia.neoforge.util.ServerScoped.of(() -> new LinkedHashMap<>()); // memory-only: visitor entities walking in now, they don't persist
 
     static void register() {
         WorldClock.every(TICK, Visitors::tick);
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
-            if (!e.getLevel().isClientSide() && e.getEntity().getPersistentData().hasUUID(TAG) && !walking.containsKey(e.getEntity().getUUID()))
+            if (!e.getLevel().isClientSide() && e.getEntity().getPersistentData().hasUUID(TAG) && !walking.get().containsKey(e.getEntity().getUUID()))
                 e.setCanceled(true);
         });
         // Visitors are protected (research 8 fix 5): nobody may strike them. Anything else that hurts one spoils its visit.
         NeoForge.EVENT_BUS.addListener((LivingIncomingDamageEvent e) -> {
-            Walk w = walking.get(e.getEntity().getUUID());
+            Walk w = walking.get().get(e.getEntity().getUUID());
             if (w == null) return;
             if (e.getSource().getEntity() instanceof Player) { e.setCanceled(true); return; }
             w.hurt = true;
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> {
-            queue.clear();
-            walking.clear();
+            queue.get().clear();
+            walking.get().clear();
+            told.get().clear();
         });
     }
 
@@ -112,28 +115,28 @@ public final class Visitors {
 
     /** The walk of a visitor entity, for tests. */
     public static Optional<Walk> walk(Entity e) {
-        return Optional.ofNullable(walking.get(e.getUUID()));
+        return Optional.ofNullable(walking.get().get(e.getUUID()));
     }
 
     static void clearQueue(UUID town) {
-        queue.remove(town);
+        queue.get().remove(town);
     }
 
     static void queue(UUID town, UUID city, int n) {
-        if (n > 0) queue.computeIfAbsent(town, k -> new LinkedHashMap<>()).merge(city, n, Integer::sum);
+        if (n > 0) queue.get().computeIfAbsent(town, k -> new LinkedHashMap<>()).merge(city, n, Integer::sum);
     }
 
     /** Visitors still to come today to a town. */
     public static int queued(UUID town) {
         int n = 0;
-        for (int v : queue.getOrDefault(town, Map.of()).values()) n += v;
+        for (int v : queue.get().getOrDefault(town, Map.of()).values()) n += v;
         return n;
     }
 
     /** Visitors walking a town now. */
     public static List<CreatureEntity> walkingIn(MinecraftServer server, UUID town) {
         List<CreatureEntity> out = new ArrayList<>();
-        for (var e : walking.entrySet()) {
+        for (var e : walking.get().entrySet()) {
             if (!e.getValue().town.equals(town)) continue;
             Entity en = find(server, e.getKey());
             if (en instanceof CreatureEntity c) out.add(c);
@@ -147,17 +150,17 @@ public final class Visitors {
         if (!Influence.enabled()) return;
         long now = server.overworld().getGameTime();
         // Walks under way.
-        for (var it = new ArrayList<>(walking.entrySet()).iterator(); it.hasNext(); ) {
+        for (var it = new ArrayList<>(walking.get().entrySet()).iterator(); it.hasNext(); ) {
             var e = it.next();
             Entity en = find(server, e.getKey());
-            if (!(en instanceof CreatureEntity c) || !c.isAlive()) { walking.remove(e.getKey()); continue; }
+            if (!(en instanceof CreatureEntity c) || !c.isAlive()) { walking.get().remove(e.getKey()); continue; }
             Optional<Town> t = TownSavedData.get(server).get(e.getValue().town);
-            if (t.isEmpty()) { c.discard(); walking.remove(e.getKey()); continue; }
+            if (t.isEmpty()) { c.discard(); walking.get().remove(e.getKey()); continue; }
             step(server, t.get(), c, e.getValue(), now);
         }
         // New arrivals, only while someone is in town.
         for (Town t : TownSavedData.get(server).all()) {
-            Map<UUID, Integer> q = queue.get(t.id());
+            Map<UUID, Integer> q = queue.get().get(t.id());
             if (q == null || q.isEmpty()) continue;
             Optional<ServerLevel> level = level(server, t);
             if (level.isEmpty() || !memberInTown(server, t)) continue;
@@ -165,7 +168,11 @@ public final class Visitors {
             UUID city = q.keySet().iterator().next();
             int left = q.get(city) - 1;
             if (left <= 0) q.remove(city); else q.put(city, left);
-            RivalCityData.get(server).get(city).ifPresent(c -> arrive(level.get(), t, c, now));
+            RivalCityData.get(server).get(city).ifPresent(c -> {
+                // The first visitor of a city each day says what visitors are for (0.24 playtest: nothing told you).
+                if (arrive(level.get(), t, c, now) != null && told.get().add(t.id() + "/" + city + "/" + now / 24000L))
+                    Influence.tell(server, t, Notify.text("civ.visitors.arrived", c.name()).withStyle(ChatFormatting.LIGHT_PURPLE));
+            });
         }
     }
 
@@ -200,9 +207,9 @@ public final class Visitors {
         e.getPersistentData().putUUID(TAG, city.id());
         e.setCustomName(net.minecraft.network.chat.Component.literal("Visitor from " + city.name()).withStyle(ChatFormatting.LIGHT_PURPLE));
         e.restrictTo(new BlockPos(t.hall().x(), t.hall().y(), t.hall().z()), IN_TOWN);
-        walking.put(e.getUUID(), new Walk(t.id(), city.id(), now + InfluenceRules.VISIT_TICKS));
+        walking.get().put(e.getUUID(), new Walk(t.id(), city.id(), now + InfluenceRules.VISIT_TICKS));
         if (!level.addFreshEntity(e)) {
-            walking.remove(e.getUUID());
+            walking.get().remove(e.getUUID());
             return null;
         }
         // After it joins: a raider tag on a joining entity turns it away (Raids), but this keeps a plant-eater from bolting.
@@ -235,7 +242,7 @@ public final class Visitors {
 
     /** It goes home: impressed, it carries loyalty home. */
     public static void leave(MinecraftServer server, Town t, CreatureEntity c, Walk w) {
-        walking.remove(c.getUUID());
+        walking.get().remove(c.getUUID());
         if (c.level() instanceof ServerLevel sl)
             sl.sendParticles(ParticleTypes.POOF, c.getX(), c.getY() + 0.5, c.getZ(), 8, 0.3, 0.3, 0.3, 0.02);
         c.discard();
@@ -255,10 +262,10 @@ public final class Visitors {
 
     /** A display near visitors greets each one not yet greeted; one whose species likes it is worth double. */
     public static void greet(ServerPlayer p, Display d) {
-        if (walking.isEmpty()) return;
+        if (walking.get().isEmpty()) return;
         for (CreatureEntity c : p.serverLevel().getEntitiesOfClass(CreatureEntity.class, new AABB(p.blockPosition()).inflate(SocialRules.RANGE),
                 Visitors::isVisitor)) {
-            Walk w = walking.get(c.getUUID());
+            Walk w = walking.get().get(c.getUUID());
             if (w == null || w.greeted || c.genome().isEmpty()) continue;
             if (InfluenceRules.greets(ImpressEncounter.taste(c).likes(), d)) {
                 w.greeted = true;

@@ -1,0 +1,20 @@
+{
+  "scope": "tribe",
+  "icon": "minecraft:bone",
+  "unlock": "diet:meat",
+  "sim_role": "hunter",
+  "order": 1,
+  "bias": 0.1,
+  "weights": {
+    "attack": 0.4,
+    "part:primordia:arm_claw": 0.15,
+    "ability:primordia:bite": 0.15,
+    "ability:primordia:sprint": 0.15,
+    "speed": 0.15
+  },
+  "tasks": [
+    "hunt",
+    "harvest",
+    "forage"
+  ]
+}

@@ -43,7 +43,7 @@ public final class TribeGameTests {
     private static ServerPlayer player(GameTestHelper helper, boolean ready) {
         for (int x = 0; x < 7; x++) for (int y = 1; y < 4; y++) for (int z = 0; z < 7; z++)
             helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         p.moveTo(helper.absoluteVec(new Vec3(3, 1, 3)));
         NestBlock.hatch(p);
@@ -105,6 +105,7 @@ public final class TribeGameTests {
 
     /** Tribes and their land outlive a test, so each test cleans up after itself. */
     private static void cleanUp(GameTestHelper helper, Tribe t) {
+        SaveCorpusWriter.snapshot(helper.getLevel().getServer()); // no-op unless writing the save corpus
         var server = helper.getLevel().getServer();
         Claims.releaseAll(server, new Claimant(Claimant.SETTLEMENT, t.id()));
         TribeSavedData.get(server).remove(t.id());
@@ -113,7 +114,7 @@ public final class TribeGameTests {
     /** The debug skip: an unhatched player ends ready to found, with a Totem and a Nest to place. */
     @GameTest(template = "floor", batch = "skip_tribe")
     public static void skipToTribeMakesAPlayerReady(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         p.moveTo(helper.absoluteVec(new Vec3(3, 1, 3)));
         helper.assertTrue(dev.primordia.neoforge.stage.SkipToTribe.run(p) == 1, "Skip runs");
@@ -128,7 +129,7 @@ public final class TribeGameTests {
     /** /primordia skip civilization: an unhatched player ends with a tribe and a town founded beside them. */
     @GameTest(template = "floor", batch = "skip_civ", timeoutTicks = 200)
     public static void skipToCivilizationFoundsTribeAndTown(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         p.moveTo(helper.absoluteVec(new Vec3(4.5, 1, 4.5)));
         ownNestsAround(helper, p);
@@ -152,7 +153,7 @@ public final class TribeGameTests {
     /** /primordia skip tide_pool digs a pool if there is none and makes a Spawnling; skip creature then crawls it ashore. */
     @GameTest(template = "floor", batch = "skip_pool", timeoutTicks = 200)
     public static void skipToTidePoolThenCreature(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         p.moveTo(helper.absoluteVec(new Vec3(2.5, 1, 2.5)));
         helper.assertTrue(dev.primordia.neoforge.stage.StageSkip.run(p, Stage.TIDE_POOL) == 1, "Tide pool skip runs");
@@ -219,6 +220,7 @@ public final class TribeGameTests {
             Evolution.set(p, Evolution.get(p).withDna(1000));
             helper.assertTrue(dev.primordia.neoforge.tribe.TribeUpgradeData.trainKin(p), "Kin training bought");
             helper.assertTrue(kinE.getMaxHealth() > before, "Trained kin have more health (" + before + " to " + kinE.getMaxHealth() + ")");
+            helper.assertTrue(kinE.training() == 1, "Trained kin wear the first training mark, a crest");
             helper.assertTrue(dev.primordia.neoforge.tribe.TribeUpgradeData.master(p, "hunter"), "Hunter mastery bought");
             helper.assertTrue(Evolution.get(p).dna() == 1000 - 150 - 60, "Both paid in DNA: " + Evolution.get(p).dna());
             helper.assertFalse(dev.primordia.neoforge.tribe.TribeUpgradeData.master(p, "dancer"), "Not a role");
@@ -324,6 +326,17 @@ public final class TribeGameTests {
         for (var m : after.members())
             if (p.serverLevel().getEntity(m.id()) instanceof CreatureEntity c && c.genome().filter(evolved::equals).isPresent()) kinWearsIt = true;
         helper.assertTrue(kinWearsIt, "The new kin hatched in the chief's current body");
+        for (var m : after.members())
+            if (p.serverLevel().getEntity(m.id()) instanceof CreatureEntity c)
+                helper.assertTrue(c.growth() == 0f && c.getAgeScale() < 0.5f, "A paid kin hatches hatchling-sized: " + c.getAgeScale());
+        // The first free kin grow up in a minute but still hatch small (playtest: they came out adult-sized).
+        CreatureEntity quick = helper.spawn(Primordia.CREATURE.get(), new BlockPos(5, 1, 2));
+        quick.setGenome(evolved);
+        quick.hatchYoung(TribeRules.FREE_KIN_GROWTH_TICKS);
+        helper.assertTrue(quick.growth() == 0f && quick.getAgeScale() < 0.5f, "A free kin hatches hatchling-sized: " + quick.getAgeScale());
+        quick.setAge(-TribeRules.FREE_KIN_GROWTH_TICKS / 2);
+        helper.assertTrue(Math.abs(quick.growth() - 0.5f) < 0.01f, "Half its minute in, it is half grown: " + quick.growth());
+        quick.discard();
         cleanUp(helper, after);
         helper.succeed();
     }

@@ -23,7 +23,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class TribeView {
     private TribeView() {}
 
-    private static final Map<UUID, TribeViewPayload> last = new ConcurrentHashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, TribeViewPayload>> last = dev.primordia.neoforge.util.ServerScoped.of(() -> new ConcurrentHashMap<>()); // memory-only: the last view sent
     /** Plain tanned hide, for a tribe with no colours. Matches the client's default. */
     static final int HIDE = 0xC9A27A, HIDE_ACCENT = 0x8A5A3B;
 
@@ -33,8 +33,8 @@ public final class TribeView {
 
     static void sync(ServerPlayer p) {
         TribeViewPayload now = build(p);
-        if (now.equals(last.get(p.getUUID()))) return;
-        last.put(p.getUUID(), now);
+        if (now.equals(last.get().get(p.getUUID()))) return;
+        last.get().put(p.getUUID(), now);
         if (p.connection.hasChannel(now)) PacketDistributor.sendToPlayer(p, now);
     }
 

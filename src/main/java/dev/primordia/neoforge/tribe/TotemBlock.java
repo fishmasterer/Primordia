@@ -126,13 +126,13 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
             if (led.isPresent()) {
                 // A chief may raise a new Totem only once the old one is gone, on the tribe's land or near the old spot.
                 if (server.dimension().location().toString().equals(led.get().totem().dim()) && Tribes.totemStands(server, led.get())) {
-                    Notify.chat(p, Notify.Tone.DANGER, "tribe.totem_block.tribe_totem_still_stands");
+                    Notify.bar(p, Notify.Tone.DANGER, "tribe.totem_block.tribe_totem_still_stands");
                     return null;
                 }
                 boolean nearOld = server.dimension().location().toString().equals(led.get().totem().dim())
                         && pos.distSqr(Tribes.totemPos(led.get())) <= (double) TribeRules.NEST_RANGE * TribeRules.NEST_RANGE;
                 if (!inLand(server, led.get(), pos) && !nearOld) {
-                    Notify.chat(p, Notify.Tone.DANGER, "tribe.totem_block.tribe_totem_must_stand");
+                    Notify.bar(p, Notify.Tone.DANGER, "tribe.totem_block.tribe_totem_must_stand");
                     return null;
                 }
             } else {
@@ -265,6 +265,18 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
                 return InteractionResult.SUCCESS;
             }
             Notify.chat(p, Notify.Tone.NOTE, "tribe.totem_block.this_totem_belongs_another");
+            return InteractionResult.SUCCESS;
+        }
+        if (p.isShiftKeyDown() && state.getValue(CARVED)) {
+            // Food goes both ways: sneak with an empty hand to take a meal back out of the store.
+            ItemStack meal = Tribes.takeMeal(p, t.tribe().get());
+            if (meal.isEmpty()) {
+                p.displayClientMessage(Notify.text("tribe.totem_block.no_meal_to_take"), true);
+                return InteractionResult.SUCCESS;
+            }
+            int cost = Tribes.foodValue(meal);
+            p.displayClientMessage(Notify.text("tribe.totem_block.took_meal", meal.getHoverName(), cost), true);
+            if (!p.getInventory().add(meal)) p.drop(meal, false);
             return InteractionResult.SUCCESS;
         }
         Tribes.openScreen(p, t);

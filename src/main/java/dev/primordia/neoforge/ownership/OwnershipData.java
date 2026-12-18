@@ -1,19 +1,19 @@
 package dev.primordia.neoforge.ownership;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.ownership.Owner;
 import dev.primordia.core.ownership.Roster;
 import dev.primordia.core.ownership.Settlement;
 import dev.primordia.core.save.Migrations;
-import dev.primordia.neoforge.save.Versioned;
-import net.minecraft.core.HolderLookup;
+import dev.primordia.neoforge.save.WorldCodecs;
+import dev.primordia.neoforge.save.WorldStore;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,93 +22,95 @@ import java.util.UUID;
  * World data for shared ownership: every owned creature (with a snapshot of the ones in unloaded chunks) and
  * every settlement. Lives with the overworld's data, so it is there whoever is online.
  */
-public final class OwnershipData extends SavedData {
+public final class OwnershipData extends WorldStore<OwnershipData.Owned> {
     public static final String NAME = "primordia_ownership";
-    public static final Factory<OwnershipData> FACTORY = new Factory<>(OwnershipData::new, OwnershipData::load, null);
-    /** v1: first version (0.12.0); v0 never existed, so its step is a no-op. */
-    static final Migrations<CompoundTag> MIGRATIONS = Versioned.<CompoundTag>nbt("ownership").step(0, Versioned.introduced()).build();
+    /** Its save format lives with the others in {@link dev.primordia.neoforge.save.SaveFormats#OWNERSHIP}. */
+    static final Migrations<CompoundTag> MIGRATIONS = dev.primordia.neoforge.save.SaveFormats.OWNERSHIP;
 
-    final Roster<CompoundTag> roster = new Roster<>();
-    final Map<UUID, Settlement> settlements = new LinkedHashMap<>();
+    /** The roster and the settlements. Mutable, so changed through {@link #edit} on a copy. */
+    public record Owned(Roster<CompoundTag> roster, Map<UUID, Settlement> settlements) {
+        static Owned empty() {
+            return new Owned(new Roster<>(), new LinkedHashMap<>());
+        }
 
-    public static OwnershipData get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+        Owned copy() {
+            return new Owned(roster.copy(), new LinkedHashMap<>(settlements));
+        }
     }
 
-    public Roster<CompoundTag> roster() { return roster; }
+    static final Codec<Owner> OWNER = WorldCodecs.byId(Owner::parse, Owner::encode, "owner");
 
-    public Optional<Settlement> settlement(UUID id) { return Optional.ofNullable(settlements.get(id)); }
+    static final Codec<Roster.Entry<CompoundTag>> MEMBER = RecordCodecBuilder.create(i -> i.group(
+            WorldCodecs.UUID.fieldOf("Entity").forGetter(Roster.Entry::entity),
+            OWNER.fieldOf("Owner").forGetter(Roster.Entry::owner),
+            WorldCodecs.field(Codec.STRING, "Name", "").forGetter(Roster.Entry::name),
+            WorldCodecs.field(Codec.STRING, "Dimension", "").forGetter(Roster.Entry::dimension),
+            WorldCodecs.field(Codec.DOUBLE, "X", 0.0).forGetter(Roster.Entry::x),
+            WorldCodecs.field(Codec.DOUBLE, "Y", 0.0).forGetter(Roster.Entry::y),
+            WorldCodecs.field(Codec.DOUBLE, "Z", 0.0).forGetter(Roster.Entry::z),
+            WorldCodecs.field(WorldCodecs.byName(Roster.State.class), "State", Roster.State.UNLOADED).forGetter(Roster.Entry::state),
+            WorldCodecs.field(Codec.LONG, "LastSeen", 0L).forGetter(Roster.Entry::lastSeen),
+            WorldCodecs.optional(CompoundTag.CODEC, "Data").forGetter(e -> Optional.ofNullable(e.data()))
+    ).apply(i, (id, owner, name, dim, x, y, z, state, seen, data) ->
+            new Roster.Entry<>(id, owner, name, dim, x, y, z, state, seen, data.orElse(null))));
 
-    public Collection<Settlement> settlements() { return settlements.values(); }
+    static final Codec<Settlement> SETTLEMENT = RecordCodecBuilder.create(i -> i.group(
+            WorldCodecs.UUID.fieldOf("Id").forGetter(Settlement::id),
+            WorldCodecs.field(Codec.STRING, "Name", "").forGetter(Settlement::name),
+            WorldCodecs.UUID.fieldOf("Species").forGetter(Settlement::species),
+            WorldCodecs.optional(WorldCodecs.UUID, "Leader").forGetter(Settlement::leader),
+            WorldCodecs.field(Codec.STRING, "Dimension", "").forGetter(Settlement::dimension),
+            WorldCodecs.field(Codec.INT, "X", 0).forGetter(Settlement::x),
+            WorldCodecs.field(Codec.INT, "Y", 0).forGetter(Settlement::y),
+            WorldCodecs.field(Codec.INT, "Z", 0).forGetter(Settlement::z)
+    ).apply(i, Settlement::new));
+
+    /** {@code Members}: the roster, {@code Settlements}: every settlement. */
+    static final Codec<Owned> CODEC = RecordCodecBuilder.create(i -> i.group(
+            WorldCodecs.field(WorldCodecs.list(MEMBER), "Members", List.of()).forGetter(o -> List.copyOf(o.roster().all())),
+            WorldCodecs.field(WorldCodecs.list(SETTLEMENT), "Settlements", List.of()).forGetter(o -> List.copyOf(o.settlements().values()))
+    ).apply(i, (members, towns) -> {
+        Owned o = Owned.empty();
+        members.forEach(o.roster()::put);
+        towns.forEach(s -> o.settlements().put(s.id(), s));
+        return o;
+    }));
+
+    public static final Kind<Owned, OwnershipData> KIND =
+            WorldStore.kind(NAME, MIGRATIONS, CODEC, Owned::empty, OwnershipData::new).copyOnWrite(Owned::copy);
+    public static final Factory<OwnershipData> FACTORY = KIND.factory();
+
+    private OwnershipData(Owned owned) {
+        super(KIND, owned);
+    }
+
+    public static OwnershipData get(MinecraftServer server) {
+        return KIND.get(server);
+    }
+
+    /** Every owned creature. Read-only: change it with {@link #putMember} and {@link #removeMember}. */
+    public Roster<CompoundTag> roster() { return get().roster(); }
+
+    /** Records (or updates) a member. */
+    public void putMember(Roster.Entry<CompoundTag> e) {
+        edit(o -> { o.roster().put(e); return null; });
+    }
+
+    /** Takes a member off the roster. Returns its entry, if it had one. */
+    public Optional<Roster.Entry<CompoundTag>> removeMember(UUID entity) {
+        if (roster().get(entity).isEmpty()) return Optional.empty();
+        return edit(o -> o.roster().remove(entity));
+    }
+
+    public Optional<Settlement> settlement(UUID id) { return Optional.ofNullable(get().settlements().get(id)); }
+
+    public Collection<Settlement> settlements() { return java.util.Collections.unmodifiableCollection(get().settlements().values()); }
 
     public void putSettlement(Settlement s) {
-        settlements.put(s.id(), s);
-        setDirty();
+        edit(o -> o.settlements().put(s.id(), s));
     }
 
     public Optional<Settlement> settlementNamed(String name) {
-        return settlements.values().stream().filter(s -> s.name().equalsIgnoreCase(name)).findFirst();
-    }
-
-    @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        ListTag members = new ListTag();
-        for (Roster.Entry<CompoundTag> e : roster.all()) {
-            CompoundTag t = new CompoundTag();
-            t.putUUID("Entity", e.entity());
-            t.putString("Owner", e.owner().encode());
-            t.putString("Name", e.name());
-            t.putString("Dimension", e.dimension());
-            t.putDouble("X", e.x());
-            t.putDouble("Y", e.y());
-            t.putDouble("Z", e.z());
-            t.putString("State", e.state().name());
-            t.putLong("LastSeen", e.lastSeen());
-            if (e.data() != null) t.put("Data", e.data());
-            members.add(t);
-        }
-        tag.put("Members", members);
-        ListTag towns = new ListTag();
-        for (Settlement s : settlements.values()) {
-            CompoundTag t = new CompoundTag();
-            t.putUUID("Id", s.id());
-            t.putString("Name", s.name());
-            t.putUUID("Species", s.species());
-            s.leader().ifPresent(l -> t.putUUID("Leader", l));
-            t.putString("Dimension", s.dimension());
-            t.putInt("X", s.x());
-            t.putInt("Y", s.y());
-            t.putInt("Z", s.z());
-            towns.add(t);
-        }
-        tag.put("Settlements", towns);
-        return Versioned.stamp(tag, MIGRATIONS);
-    }
-
-    static OwnershipData load(CompoundTag raw, HolderLookup.Provider registries) {
-        CompoundTag tag = Versioned.upgrade(raw, MIGRATIONS);
-        OwnershipData d = new OwnershipData();
-        for (Tag x : tag.getList("Members", Tag.TAG_COMPOUND)) {
-            CompoundTag t = (CompoundTag) x;
-            Optional<Owner> owner = Owner.parse(t.getString("Owner"));
-            if (owner.isEmpty() || !t.hasUUID("Entity")) continue;
-            Roster.State state;
-            try {
-                state = Roster.State.valueOf(t.getString("State"));
-            } catch (IllegalArgumentException e) {
-                state = Roster.State.UNLOADED;
-            }
-            d.roster.put(new Roster.Entry<>(t.getUUID("Entity"), owner.get(), t.getString("Name"), t.getString("Dimension"),
-                    t.getDouble("X"), t.getDouble("Y"), t.getDouble("Z"), state, t.getLong("LastSeen"),
-                    t.contains("Data") ? t.getCompound("Data") : null));
-        }
-        for (Tag x : tag.getList("Settlements", Tag.TAG_COMPOUND)) {
-            CompoundTag t = (CompoundTag) x;
-            if (!t.hasUUID("Id") || !t.hasUUID("Species")) continue;
-            d.settlements.put(t.getUUID("Id"), new Settlement(t.getUUID("Id"), t.getString("Name"), t.getUUID("Species"),
-                    t.hasUUID("Leader") ? Optional.of(t.getUUID("Leader")) : Optional.empty(),
-                    t.getString("Dimension"), t.getInt("X"), t.getInt("Y"), t.getInt("Z")));
-        }
-        return d;
+        return get().settlements().values().stream().filter(s -> s.name().equalsIgnoreCase(name)).findFirst();
     }
 }

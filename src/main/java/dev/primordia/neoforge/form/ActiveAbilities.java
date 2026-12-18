@@ -43,7 +43,7 @@ public final class ActiveAbilities {
     private ActiveAbilities() {}
 
     /** Per player: ability id → game tick it was last used. */
-    private static final Map<UUID, Map<String, Long>> lastUsed = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Map<String, Long>>> lastUsed = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: cooldowns, a restart resets them
     /**
      * What each effect id does. Datapack abilities pick one of these with their "effect" field, so a new
      * ability can reuse a built-in behaviour with its own numbers, key and required part.
@@ -62,11 +62,11 @@ public final class ActiveAbilities {
         dev.primordia.core.companion.Abilities.registerEffect(id);
     }
     /** The ability that started each player's current lunge, for its miss cooldown. */
-    private static final Map<UUID, ActiveAbility> lastLunge = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, ActiveAbility>> lastLunge = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: the current lunge
     /** Players mid-lunge: the game tick their lunge stops being able to bite. */
-    private static final Map<UUID, Long> lunging = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> lunging = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: the current lunge
     /** Players mid-dash: the game tick their dodge ends. */
-    private static final Map<UUID, Long> dodging = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> dodging = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: the current dash
     /** True while a lunge deals its damage, so the bite passive doesn't roll on top of it. */
     static boolean lungeHitting;
 
@@ -88,7 +88,7 @@ public final class ActiveAbilities {
         long now = p.level().getGameTime();
         var run = EFFECTS.get(ability.effect);
         if (run == null) return false; // the registry only accepts known effects, so this is a client/server mismatch
-        Map<String, Long> used = lastUsed.computeIfAbsent(p.getUUID(), k -> new HashMap<>());
+        Map<String, Long> used = lastUsed.get().computeIfAbsent(p.getUUID(), k -> new HashMap<>());
         int left = ability.cooldownLeft(used.getOrDefault(ability.id, -100000L), now);
         if (left > 0) {
             Net.send(p, new CombatFeedbackPayload(0, slot, left)); // keep the HUD honest
@@ -101,7 +101,7 @@ public final class ActiveAbilities {
         if (ability.effect.equals(ActiveAbility.LUNGE.effect)) share *= dev.primordia.neoforge.stage.Lineage.lungeCooldown(p);
         if (share < 1) used.put(ability.id, now - Math.round(ability.cooldownTicks * (1 - share)));
         Stealth.reveal(p, dev.primordia.core.companion.StealthRules.Reveal.ABILITY);
-        if (ability.effect.equals(ActiveAbility.LUNGE.effect)) lastLunge.put(p.getUUID(), ability);
+        if (ability.effect.equals(ActiveAbility.LUNGE.effect)) lastLunge.get().put(p.getUUID(), ability);
         run.accept(p, now);
         return true;
     }
@@ -121,15 +121,15 @@ public final class ActiveAbilities {
 
     /** Ticks left on an ability for a player (test hook and HUD sync). */
     public static int cooldownLeft(ServerPlayer p, ActiveAbility a) {
-        Map<String, Long> used = lastUsed.get(p.getUUID());
+        Map<String, Long> used = lastUsed.get().get(p.getUUID());
         a = a.live();
         return used == null ? 0 : a.cooldownLeft(used.getOrDefault(a.id, -100000L), p.level().getGameTime());
     }
 
-    public static boolean isLunging(Player p) { return lunging.containsKey(p.getUUID()); }
+    public static boolean isLunging(Player p) { return lunging.get().containsKey(p.getUUID()); }
 
     public static boolean isDodging(Player p) {
-        Long until = dodging.get(p.getUUID());
+        Long until = dodging.get().get(p.getUUID());
         return until != null && p.level().getGameTime() < until;
     }
 
@@ -143,31 +143,31 @@ public final class ActiveAbilities {
         p.setDeltaMovement(flat.x * speed, CombatRules.lungeLift(look.y), flat.z * speed);
         p.hurtMarked = true;
         p.resetFallDistance();
-        lunging.put(p.getUUID(), now + CombatRules.LUNGE_WINDOW_TICKS);
+        lunging.get().put(p.getUUID(), now + CombatRules.LUNGE_WINDOW_TICKS);
         p.level().playSound(null, p.getX(), p.getY(), p.getZ(), PrimordiaSounds.LEAP.get(), SoundSource.PLAYERS, 0.9f, 1.1f);
         // Bite at once if something is already in reach.
         lungeTick(p, now);
     }
 
     private static void lungeTick(ServerPlayer p, long now) {
-        Long until = lunging.get(p.getUUID());
+        Long until = lunging.get().get(p.getUUID());
         if (until == null) return;
         double r = CombatRules.lungeHitRadius(p.getScale());
         LivingEntity target = p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(r),
                         e -> canLungeAt(p, e))
                 .stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(p))).orElse(null);
         if (target != null) {
-            lunging.remove(p.getUUID());
+            lunging.get().remove(p.getUUID());
             lungeHit(p, target);
             return;
         }
         boolean landed = p.onGround() && now > until - CombatRules.LUNGE_WINDOW_TICKS + 3;
         if (now >= until || landed || p.isInWater()) {
-            lunging.remove(p.getUUID());
+            lunging.get().remove(p.getUUID());
             // A whiff only costs part of the cooldown.
             // Whichever ability on this player's keys runs the lunge effect (the built-in Lunge, or a datapack one).
-            Map<String, Long> used = lastUsed.computeIfAbsent(p.getUUID(), k -> new HashMap<>());
-            ActiveAbility a = lastLunge.getOrDefault(p.getUUID(), ActiveAbility.LUNGE).live();
+            Map<String, Long> used = lastUsed.get().computeIfAbsent(p.getUUID(), k -> new HashMap<>());
+            ActiveAbility a = lastLunge.get().getOrDefault(p.getUUID(), ActiveAbility.LUNGE).live();
             int keep = (int) Math.round(a.cooldownTicks * CombatRules.LUNGE_MISS_COOLDOWN);
             used.put(a.id, now - (a.cooldownTicks - keep));
             Net.send(p, new CombatFeedbackPayload(0, a.key, a.cooldownLeft(used.get(a.id), now)));
@@ -252,7 +252,7 @@ public final class ActiveAbilities {
     private static void dash(ServerPlayer p, long now) {
         if (Forms.has(p, dev.primordia.core.companion.Abilities.BLINK)) {
             dev.primordia.neoforge.nether.NetherParts.blink(p);
-            dodging.put(p.getUUID(), now + CombatRules.DASH_DODGE_TICKS);
+            dodging.get().put(p.getUUID(), now + CombatRules.DASH_DODGE_TICKS);
             return;
         }
         Vec3 dir = Vec3.directionFromRotation(0, p.getYRot());
@@ -260,7 +260,7 @@ public final class ActiveAbilities {
         p.setDeltaMovement(dir.x * speed, p.onGround() ? 0.15 : Math.max(p.getDeltaMovement().y, 0), dir.z * speed);
         p.hurtMarked = true;
         p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, CombatRules.DASH_SPEED_TICKS, 1, false, false, true));
-        dodging.put(p.getUUID(), now + CombatRules.DASH_DODGE_TICKS);
+        dodging.get().put(p.getUUID(), now + CombatRules.DASH_DODGE_TICKS);
         ServerLevel level = p.serverLevel();
         level.playSound(null, p.getX(), p.getY(), p.getZ(), PrimordiaSounds.HIT_SWIPE.get(), SoundSource.PLAYERS, 0.7f, 1.6f);
         level.sendParticles(ParticleTypes.CLOUD, p.getX(), p.getY() + 0.1, p.getZ(), 8, 0.25, 0.05, 0.25, 0.02);
@@ -278,8 +278,8 @@ public final class ActiveAbilities {
     // ---- events --------------------------------------------------------------------------------------------
 
     private static void tick(PlayerTickEvent.Post e) {
-        if (e.getEntity() instanceof ServerPlayer p && lunging.containsKey(p.getUUID())) {
-            if (Forms.isDowned(p) || !p.isAlive()) { lunging.remove(p.getUUID()); return; }
+        if (e.getEntity() instanceof ServerPlayer p && lunging.get().containsKey(p.getUUID())) {
+            if (Forms.isDowned(p) || !p.isAlive()) { lunging.get().remove(p.getUUID()); return; }
             lungeTick(p, p.level().getGameTime());
         }
     }
@@ -297,10 +297,10 @@ public final class ActiveAbilities {
 
     private static void loggedOut(PlayerEvent.PlayerLoggedOutEvent e) {
         UUID id = e.getEntity().getUUID();
-        lastUsed.remove(id);
-        lastLunge.remove(id);
-        lunging.remove(id);
-        dodging.remove(id);
+        lastUsed.get().remove(id);
+        lastLunge.get().remove(id);
+        lunging.get().remove(id);
+        dodging.get().remove(id);
     }
 
     /** Test hook: run the lunge's per-tick check as if it were game tick {@code now}. */
@@ -310,8 +310,8 @@ public final class ActiveAbilities {
 
     /** Test hook: forget cooldowns so a test can use an ability again at once. */
     public static void resetForTest(ServerPlayer p) {
-        lastUsed.remove(p.getUUID());
-        lunging.remove(p.getUUID());
-        dodging.remove(p.getUUID());
+        lastUsed.get().remove(p.getUUID());
+        lunging.get().remove(p.getUUID());
+        dodging.get().remove(p.getUUID());
     }
 }

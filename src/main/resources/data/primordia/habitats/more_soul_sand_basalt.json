@@ -1,0 +1,36 @@
+{
+  "biomes": [
+    "minecraft:soul_sand_valley",
+    "minecraft:basalt_deltas"
+  ],
+  "ground": [
+    "#minecraft:base_stone_nether",
+    "#minecraft:nylium",
+    "minecraft:soul_soil",
+    "minecraft:soul_sand",
+    "minecraft:gravel"
+  ],
+  "merge": true,
+  "niches": [
+    {
+      "id": "basalt_tanks",
+      "context": "land",
+      "bucket": "rare",
+      "weight": 1,
+      "herd": [
+        1,
+        2
+      ],
+      "rhythm": "restless",
+      "body": {
+        "plans": [
+          "tank",
+          "brute"
+        ],
+        "diet": [
+          "herbivore"
+        ]
+      }
+    }
+  ]
+}

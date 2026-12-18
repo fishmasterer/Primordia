@@ -45,7 +45,7 @@ public final class HerdNestGameTests {
     /** A hatched player standing two blocks from the nest, who has met its species. */
     private static ServerPlayer creature(GameTestHelper helper, HerdNestBlockEntity nest) {
         HerdNests.reset();
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(GameType.SURVIVAL);
         dev.primordia.neoforge.form.Forms.set(p, Optional.of(Presets.ALL.get("starter").apply(p.getUUID())));
         p.moveTo(helper.absoluteVec(new Vec3(3.5, 1, 5.5)));
@@ -75,7 +75,7 @@ public final class HerdNestGameTests {
         copy.readAdditionalSaveData(tag);
         helper.assertTrue(nest.getBlockPos().equals(copy.homeNest()), "The home nest is saved");
         // Befriending frees it.
-        c.tame(helper.makeMockServerPlayerInLevel());
+        c.tame(TestPlayers.mock(helper));
         helper.assertTrue(c.homeNest() == null && !c.hasRestriction(), "A befriended member leaves its nest behind");
         helper.succeed();
     }

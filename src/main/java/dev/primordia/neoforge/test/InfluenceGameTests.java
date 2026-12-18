@@ -96,6 +96,7 @@ public final class InfluenceGameTests {
     }
 
     private static void cleanUp(GameTestHelper helper, Tribe t) {
+        SaveCorpusWriter.snapshot(helper.getLevel().getServer()); // no-op unless writing the save corpus
         var server = helper.getLevel().getServer();
         Claims.releaseAll(server, new Claimant(Claimant.SETTLEMENT, t.id()));
         TribeSavedData.get(server).remove(t.id());
@@ -138,7 +139,7 @@ public final class InfluenceGameTests {
 
     @GameTest(template = "floor", batch = "influence_visitors", timeoutTicks = 200)
     public static void landmarksPullAndVisitorsCarryLoyaltyHome(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Town town = town(helper, p, dev.primordia.core.civ.TownStyle.MERCANTILE);
         var server = p.server;
@@ -192,7 +193,7 @@ public final class InfluenceGameTests {
 
     @GameTest(template = "floor", batch = "influence_festival", timeoutTicks = 200)
     public static void aSongWithTheEnvoyAsOnlyGuestWinsAGrandFestival(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Town town = town(helper, p, dev.primordia.core.civ.TownStyle.HEARTHBOUND);
         var server = p.server;
@@ -248,7 +249,7 @@ public final class InfluenceGameTests {
 
     @GameTest(template = "floor", batch = "influence_games", timeoutTicks = 300)
     public static void theGamesAreThreeBoutsWhereNobodyIsHurt(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Town town = town(helper, p, dev.primordia.core.civ.TownStyle.HEARTHBOUND);
         var server = p.server;
@@ -314,7 +315,7 @@ public final class InfluenceGameTests {
 
     @GameTest(template = "floor", batch = "influence_fair", timeoutTicks = 200)
     public static void aFairsBuyersTakeGoodsFromTheStallsAndPay(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Town town = town(helper, p, dev.primordia.core.civ.TownStyle.HEARTHBOUND);
         var server = p.server;
@@ -374,7 +375,7 @@ public final class InfluenceGameTests {
 
     @GameTest(template = "floor", batch = "influence_team_games", timeoutTicks = 200)
     public static void teammatesAtTheStageFightTwoAgainstTwo(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Town town = town(helper, p, dev.primordia.core.civ.TownStyle.HEARTHBOUND);
         var server = p.server;
@@ -388,7 +389,7 @@ public final class InfluenceGameTests {
             if (dx != 0 || dz != 0) for (int dy = 0; dy <= 2; dy++) level.setBlockAndUpdate(stage.offset(dx, dy, dz), Blocks.AIR.defaultBlockState());
         }
         p.moveTo(stage.getX() + 1.5, stage.getY(), stage.getZ() + 0.5);
-        ServerPlayer b = helper.makeMockServerPlayerInLevel();
+        ServerPlayer b = TestPlayers.mock(helper);
         var charm = new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.Primordia.KINSHIP_CHARM.get());
         charm.interactLivingEntity(p, b, net.minecraft.world.InteractionHand.MAIN_HAND);
         charm.interactLivingEntity(b, p, net.minecraft.world.InteractionHand.MAIN_HAND);
@@ -434,7 +435,7 @@ public final class InfluenceGameTests {
 
     @GameTest(template = "floor", batch = "influence_rival_games", timeoutTicks = 200)
     public static void aGuestTownFightsTheHostsForTheStake(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Town town = town(helper, p, dev.primordia.core.civ.TownStyle.HEARTHBOUND);
         var server = p.server;
@@ -449,7 +450,7 @@ public final class InfluenceGameTests {
             if (dx != 0 || dz != 0) for (int dy = 0; dy <= 2; dy++) level.setBlockAndUpdate(stage.offset(dx, dy, dz), Blocks.AIR.defaultBlockState());
         }
         p.moveTo(stage.getX() + 1.5, stage.getY(), stage.getZ() + 0.5);
-        ServerPlayer q = helper.makeMockServerPlayerInLevel();
+        ServerPlayer q = TestPlayers.mock(helper);
         q.moveTo(stage.getX() - 1.5, stage.getY(), stage.getZ() + 0.5);
         Town guest = new Town(java.util.UUID.randomUUID(), q.getUUID(), "Rivalton",
                 new Town.Hall(town.hall().dim(), town.hall().x() + 900, town.hall().y(), town.hall().z()), dev.primordia.core.civ.TownStyle.MARTIAL, 1, 0);
@@ -517,4 +518,36 @@ public final class InfluenceGameTests {
         }
         helper.succeed();
     }
+
+    /** A festival needs its host at the stage, so closing the world breaks it up: nothing won, and the town told at next login. */
+    @GameTest(template = "floor", batch = "restart_festival", timeoutTicks = 200)
+    public static void aFestivalBreaksUpWhenTheWorldCloses(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Town town = town(helper, p, dev.primordia.core.civ.TownStyle.HEARTHBOUND);
+        var server = p.server;
+        RivalCity c = nearest(server, town);
+        meet(p, c);
+        BlockPos hall = new BlockPos(town.hall().x(), town.hall().y(), town.hall().z());
+        var plot = TownSavedData.get(server).buildings(town.id()).get(0).plot();
+        BlockPos stage = dev.primordia.neoforge.civ.TownBuildings.origin(hall, plot, town.hall().y());
+        helper.getLevel().setBlockAndUpdate(stage, Blocks.LECTERN.defaultBlockState());
+        helper.getLevel().setBlockAndUpdate(stage.below(), Blocks.STONE.defaultBlockState());
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) if (dx != 0 || dz != 0) {
+            helper.getLevel().setBlockAndUpdate(stage.offset(dx, -1, dz), Blocks.STONE.defaultBlockState());
+            helper.getLevel().setBlockAndUpdate(stage.offset(dx, 0, dz), Blocks.AIR.defaultBlockState());
+        }
+        p.moveTo(stage.getX() + 1.5, stage.getY(), stage.getZ() + 0.5);
+        InfluenceData.get(server).put(town.id(), InfluenceData.get(server).plan(town.id()).withGuests(java.util.List.of(c.id())));
+        Festivals.start(p, InfluenceRules.Kind.SONG, true).orElseThrow();
+        helper.assertTrue(Festivals.running(town.id()).isPresent(), "A festival is under way");
+        Festivals.stopping(server);
+        helper.assertTrue(Festivals.running(town.id()).isEmpty(), "It broke up");
+        helper.assertTrue(!dev.primordia.neoforge.util.Notices.waiting(server, p.getUUID()).isEmpty(), "The town hears of it at next login");
+        dev.primordia.neoforge.util.Notices.deliver(p);
+        cleanUp(helper, tribe);
+        InfluenceData.get(server).forget(town.id());
+        helper.succeed();
+    }
+
 }

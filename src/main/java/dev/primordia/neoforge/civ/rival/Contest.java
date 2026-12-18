@@ -102,11 +102,11 @@ public final class Contest {
             switch (step.outcome()) {
                 case NEW -> {
                     Town by = towns.get(ahead.get()).orElseThrow();
-                    Notify.chatAll(server, holders, Notify.Tone.DANGER, "civ.contest.passed", by.name(), c.name(), step.daysLeft());
+                    Notify.alertAll(server, holders, "civ.contest.passed", by.name(), c.name(), step.daysLeft());
                     Notify.chatAll(server, RivalCities.members(server, by), Notify.Tone.NEWS, "civ.contest.ahead", c.name(), holder.name(), step.daysLeft());
                 }
                 case STILL -> towns.get(ahead.get()).ifPresent(by ->
-                        Notify.chatAll(server, holders, Notify.Tone.DANGER, "civ.contest.still_ahead", by.name(), c.name(), step.daysLeft()));
+                        Notify.alertAll(server, holders, "civ.contest.still_ahead", by.name(), c.name(), step.daysLeft()));
                 case CLEARED -> Notify.chatAll(server, holders, Notify.Tone.NOTE, "civ.contest.fell_back", c.name());
                 case PASSES -> {
                     UUID by = was.orElseThrow().challenger();
@@ -133,7 +133,7 @@ public final class Contest {
 
     public static final class Data extends SavedData {
         public static final String NAME = "primordia_city_contests";
-        static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
+        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
 
         final Map<UUID, ContestRules.Lead> leads = new HashMap<>();
         final Map<UUID, List<UUID>> firstWins = new HashMap<>();

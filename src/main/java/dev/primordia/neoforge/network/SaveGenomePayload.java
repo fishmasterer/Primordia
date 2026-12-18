@@ -70,6 +70,8 @@ public record SaveGenomePayload(int entityId, Genome genome) implements CustomPa
         Validated v = validateAndCharge(player, before, proposed);
         if (!v.result().ok()) return v.result();
         dev.primordia.neoforge.form.Forms.set(player, java.util.Optional.of(v.genome()));
+        EvolutionData after = Evolution.get(player); // you've now seen every part you have: the Nest hint clears
+        Evolution.set(player, after.withGoals(after.goals().withSeenParts(after.unlockedParts())));
         dev.primordia.neoforge.tribe.Tribes.refreshCopy(player); // kin hatched from now on wear the new body
         return v.result();
     }
@@ -96,8 +98,7 @@ public record SaveGenomePayload(int entityId, Genome genome) implements CustomPa
 
     private static Validated validateAndCharge(ServerPlayer player, Genome before, Genome proposed) {
         EvolutionData data = Evolution.get(player);
-        var context = new GenomeValidator.PlayerContext(data.unlockedParts(), data.dna(),
-                dev.primordia.core.progress.CreatureGoals.complexityCapFor(data.lifetimeDna()));
+        var context = new GenomeValidator.PlayerContext(data.unlockedParts(), data.dna(), data.complexityCap());
         List<GenomeValidator.Violation> problems = GenomeValidator.validate(before, proposed, PartDataLoader.INSTANCE, context);
         if (!problems.isEmpty()) return new Validated(new Result(false, problems.get(0).message(), 0), null);
         int cost = StatCalculator.editCost(before, proposed, PartDataLoader.INSTANCE);
@@ -119,8 +120,7 @@ public record SaveGenomePayload(int entityId, Genome genome) implements CustomPa
 
         Genome before = creature.genome().orElse(null);
         EvolutionData data = Evolution.get(player);
-        var context = new GenomeValidator.PlayerContext(data.unlockedParts(), data.dna(),
-                dev.primordia.core.progress.CreatureGoals.complexityCapFor(data.lifetimeDna()));
+        var context = new GenomeValidator.PlayerContext(data.unlockedParts(), data.dna(), data.complexityCap());
         List<GenomeValidator.Violation> problems = GenomeValidator.validate(before, proposed, PartDataLoader.INSTANCE, context);
         if (!problems.isEmpty()) return new Result(false, problems.get(0).message(), 0);
 

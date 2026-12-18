@@ -61,7 +61,7 @@ public final class Claims {
     private static final List<ClaimRules.Relations> extraRelations = new CopyOnWriteArrayList<>();
     private static final Map<String, ClaimRules.Relations> kindRelations = new ConcurrentHashMap<>();
     private static final Map<String, BiFunction<MinecraftServer, UUID, String>> kindNames = new ConcurrentHashMap<>();
-    private static final Set<UUID> bypass = new HashSet<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Set<UUID>> bypass = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashSet<>()); // memory-only: an op's bypass toggle, off again after a restart
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(Claims::onBreak);
@@ -70,8 +70,9 @@ public final class Claims {
         NeoForge.EVENT_BUS.addListener(Claims::onAttack);
         NeoForge.EVENT_BUS.addListener(Claims::onExplosion);
         NeoForge.EVENT_BUS.addListener(Claims::onMobGrief);
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> bypass.remove(e.getEntity().getUUID()));
-        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> bypass.clear());
+        NeoForge.EVENT_BUS.addListener(Claims::onTrample);
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> bypass.get().remove(e.getEntity().getUUID()));
+        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> bypass.get().clear());
         ClaimCommands.register();
     }
 
@@ -176,7 +177,7 @@ public final class Claims {
 
     /** The one check: may {@code player} do {@code action} in {@code where}? Fires {@link ClaimEvent.Check} on claimed land. */
     public static boolean may(MinecraftServer server, UUID player, ChunkRef where, ClaimAction action) {
-        if (bypass.contains(player) || !enabled(server)) return true;
+        if (bypass.get().contains(player) || !enabled(server)) return true;
         ClaimMap map = map(server);
         if (map.ownerAt(where).isEmpty()) return true;
         ClaimRules.Decision d = ClaimRules.check(map, where, player, action, (p, o) -> relation(server, p, o));
@@ -258,8 +259,8 @@ public final class Claims {
 
     /** Ops: ignore claims until toggled off or they log out. Returns the new state. */
     public static boolean toggleBypass(ServerPlayer p) {
-        if (bypass.remove(p.getUUID())) return false;
-        bypass.add(p.getUUID());
+        if (bypass.get().remove(p.getUUID())) return false;
+        bypass.get().add(p.getUUID());
         return true;
     }
 
@@ -342,6 +343,18 @@ public final class Claims {
         if (!(e.getEntity() instanceof net.minecraft.world.entity.monster.Enemy) || !(e.getEntity().level() instanceof net.minecraft.server.level.ServerLevel level)) return;
         if (!enabled(level.getServer())) return;
         if (ownerAt(level.getServer(), level.dimension(), e.getEntity().blockPosition()).isPresent()) e.setCanGrief(false);
+    }
+
+    /**
+     * Nobody tramples claimed farmland but those who may break there: not a visitor jumping on a rival city's crops
+     * (0.24.6 playtest), nor their creatures, nor any mob. A tame creature answers for its owner.
+     */
+    private static void onTrample(BlockEvent.FarmlandTrampleEvent e) {
+        if (!(e.getLevel() instanceof net.minecraft.server.level.ServerLevel level) || !enabled(level.getServer())) return;
+        if (ownerAt(level.getServer(), level.dimension(), e.getPos()).isEmpty()) return;
+        UUID who = e.getEntity() instanceof ServerPlayer p ? p.getUUID()
+                : e.getEntity() instanceof net.minecraft.world.entity.OwnableEntity o ? o.getOwnerUUID() : null;
+        if (who == null || !may(level.getServer(), who, chunk(level.dimension(), e.getPos()), ClaimAction.BREAK)) e.setCanceled(true);
     }
 
     private static void onAttack(AttackEntityEvent e) {

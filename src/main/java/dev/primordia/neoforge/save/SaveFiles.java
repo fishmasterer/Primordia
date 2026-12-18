@@ -1,0 +1,105 @@
+package dev.primordia.neoforge.save;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.Dynamic;
+import dev.primordia.core.save.Migrations;
+import dev.primordia.neoforge.Primordia;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.saveddata.SavedData;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Every file and player attachment Primordia saves, with the upgrade chain and the loader for each. The golden
+ * save corpus ({@code src/test/resources/save-corpus}) is checked against this list, so a new saved format has to
+ * be added here (and to the corpus) or the save tests fail.
+ */
+public final class SaveFiles {
+    private SaveFiles() {}
+
+    /** A {@code primordia_*} world data file in the overworld's {@code data} folder. */
+    public record WorldFile(String name, Migrations<CompoundTag> migrations, SavedData.Factory<? extends SavedData> factory) {}
+
+    /**
+     * A player attachment. {@code migrations} is null for an attachment saved with a plain codec and no version
+     * field (the home Nest list, which is a vanilla {@code GlobalPos} list).
+     */
+    public record PlayerFile(String name, Migrations<Dynamic<?>> migrations, Codec<?> codec) {}
+
+    /**
+     * An entity's own save data, read through a chain. The corpus keeps saved entities of each kind under
+     * {@code <set>/<folder>/*.snbt}, the whole entity tag as the game saves it.
+     */
+    public record EntityFile(String folder, Migrations<Dynamic<?>> migrations) {}
+
+    public static final Map<String, WorldFile> WORLD = new LinkedHashMap<>();
+    public static final Map<String, EntityFile> ENTITY = new LinkedHashMap<>();
+    public static final Map<String, PlayerFile> PLAYER = new LinkedHashMap<>();
+
+    private static void world(String name, Migrations<CompoundTag> m, SavedData.Factory<? extends SavedData> f) {
+        if (WORLD.put(name, new WorldFile(name, m, f)) != null) throw new IllegalStateException("Listed twice: " + name);
+    }
+
+    private static void player(String name, Migrations<Dynamic<?>> m, Codec<?> codec) {
+        if (PLAYER.put(name, new PlayerFile(name, m, codec)) != null) throw new IllegalStateException("Listed twice: " + name);
+    }
+
+    static {
+        ENTITY.put("creatures", new EntityFile("creatures", SaveFormats.CREATURE));
+        world(dev.primordia.neoforge.work.WorkData.NAME, SaveFormats.WORK, dev.primordia.neoforge.work.WorkData.FACTORY);
+        world(dev.primordia.neoforge.team.TeamSavedData.NAME, SaveFormats.TEAMS, dev.primordia.neoforge.team.TeamSavedData.FACTORY);
+        world(dev.primordia.neoforge.species.SpeciesRegistry.NAME, SaveFormats.SPECIES, dev.primordia.neoforge.species.SpeciesRegistry.FACTORY);
+        world(dev.primordia.neoforge.faction.RelationsData.NAME, SaveFormats.RELATIONS, dev.primordia.neoforge.faction.RelationsData.FACTORY);
+        world(dev.primordia.neoforge.sim.GroupRegistry.NAME, SaveFormats.GROUPS, dev.primordia.neoforge.sim.GroupRegistry.FACTORY);
+        world(dev.primordia.neoforge.claim.ClaimData.NAME, SaveFormats.CLAIMS, dev.primordia.neoforge.claim.ClaimData.FACTORY);
+        world(dev.primordia.neoforge.clock.ClockData.NAME, SaveFormats.CLOCK, dev.primordia.neoforge.clock.ClockData.FACTORY);
+        world(dev.primordia.neoforge.nest.NestLedger.NAME, SaveFormats.NESTS, dev.primordia.neoforge.nest.NestLedger.FACTORY);
+        world(dev.primordia.neoforge.ownership.OwnershipData.NAME, SaveFormats.OWNERSHIP, dev.primordia.neoforge.ownership.OwnershipData.FACTORY);
+        world("primordia_cheer", SaveFormats.CHEER, dev.primordia.neoforge.civ.Cheer.Data.FACTORY);
+        world("primordia_job_boards", SaveFormats.JOB_BOARDS, dev.primordia.neoforge.civ.JobBoards.Data.FACTORY);
+        world("primordia_skyfall", SaveFormats.SKYFALL, dev.primordia.neoforge.civ.Skyfall.Data.FACTORY);
+        world("primordia_spire", SaveFormats.SPIRE, dev.primordia.neoforge.civ.Spire.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.TownSavedData.NAME, SaveFormats.TOWNS, dev.primordia.neoforge.civ.TownSavedData.FACTORY);
+        world(dev.primordia.neoforge.civ.influence.InfluenceData.NAME, SaveFormats.INFLUENCE, dev.primordia.neoforge.civ.influence.InfluenceData.FACTORY);
+        world("primordia_rival_acts", SaveFormats.RIVAL_ACTS, dev.primordia.neoforge.civ.rival.RivalActs.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.rival.RivalCityData.NAME, SaveFormats.RIVAL_CITIES, dev.primordia.neoforge.civ.rival.RivalCityData.FACTORY);
+        world("primordia_robbery", SaveFormats.ROBBERY, dev.primordia.neoforge.civ.rival.Robbery.Data.FACTORY);
+        world("primordia_signal_posts", SaveFormats.SIGNAL_POSTS, dev.primordia.neoforge.civ.travel.SignalPosts.Data.FACTORY);
+        world("primordia_waystations", SaveFormats.WAYSTATIONS, dev.primordia.neoforge.civ.travel.Waystations.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.vehicle.VehicleSavedData.NAME, SaveFormats.VEHICLES, dev.primordia.neoforge.civ.vehicle.VehicleSavedData.FACTORY);
+        world(dev.primordia.neoforge.civ.Roles.Data.NAME, SaveFormats.TOWN_ROLES, dev.primordia.neoforge.civ.Roles.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.Diplomacy.Data.NAME, SaveFormats.TOWN_DIPLOMACY, dev.primordia.neoforge.civ.Diplomacy.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.rival.FreeCities.Data.NAME, SaveFormats.FREE_CITIES, dev.primordia.neoforge.civ.rival.FreeCities.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.rival.Contest.Data.NAME, SaveFormats.CITY_CONTESTS, dev.primordia.neoforge.civ.rival.Contest.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.war.TownWars.Data.NAME, SaveFormats.TOWN_WARS, dev.primordia.neoforge.civ.war.TownWars.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.war.PlayerSieges.Data.NAME, SaveFormats.PLAYER_SIEGES, dev.primordia.neoforge.civ.war.PlayerSieges.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.TownTrade.Data.NAME, SaveFormats.TOWN_TRADE, dev.primordia.neoforge.civ.TownTrade.Data.FACTORY);
+        world("primordia_guard_posts", SaveFormats.GUARD_POSTS, dev.primordia.neoforge.civ.war.GuardPosts.Data.FACTORY);
+        world("primordia_sieges", SaveFormats.SIEGES, dev.primordia.neoforge.civ.war.Sieges.Data.FACTORY);
+        world("primordia_town_raids", SaveFormats.TOWN_RAIDS, dev.primordia.neoforge.civ.war.TownRaids.Data.FACTORY);
+        world(dev.primordia.neoforge.tribe.AllianceSavedData.NAME, SaveFormats.ALLIANCES, dev.primordia.neoforge.tribe.AllianceSavedData.FACTORY);
+        world(dev.primordia.neoforge.tribe.RivalSavedData.NAME, SaveFormats.RIVALS, dev.primordia.neoforge.tribe.RivalSavedData.FACTORY);
+        world(dev.primordia.neoforge.tribe.TribeCards.NAME, SaveFormats.TRIBE_CARDS, dev.primordia.neoforge.tribe.TribeCards.FACTORY);
+        world(dev.primordia.neoforge.tribe.TribeSavedData.NAME, SaveFormats.TRIBES, dev.primordia.neoforge.tribe.TribeSavedData.FACTORY);
+        world(dev.primordia.neoforge.tribe.TribeUpgradeData.NAME, SaveFormats.TRIBE_UPGRADES, dev.primordia.neoforge.tribe.TribeUpgradeData.FACTORY);
+        world(dev.primordia.neoforge.tribe.TribeWorkData.NAME, SaveFormats.TRIBE_WORK, dev.primordia.neoforge.tribe.TribeWorkData.FACTORY);
+
+        world(dev.primordia.neoforge.util.Notices.NAME, SaveFormats.NOTICES, dev.primordia.neoforge.util.Notices.FACTORY);
+        world(dev.primordia.neoforge.civ.war.PlayerSieges.Fights.NAME, SaveFormats.PLAYER_SIEGE_FIGHTS, dev.primordia.neoforge.civ.war.PlayerSieges.Fights.FACTORY);
+        world(dev.primordia.neoforge.civ.war.Sieges.Nights.NAME, SaveFormats.SIEGE_NIGHTS, dev.primordia.neoforge.civ.war.Sieges.Nights.FACTORY);
+        world(dev.primordia.neoforge.tribe.TribeRivalry.Open.NAME, SaveFormats.TRIBE_RIVALRY, dev.primordia.neoforge.tribe.TribeRivalry.Open.FACTORY);
+
+        player("form", SaveFormats.FORM, dev.primordia.neoforge.form.PlayerForm.CODEC);
+        player("evolution", SaveFormats.EVOLUTION, dev.primordia.neoforge.data.EvolutionData.CODEC);
+        player("journal", SaveFormats.JOURNAL, dev.primordia.neoforge.data.JournalCodecs.JOURNAL);
+        player("nest_progress", SaveFormats.NEST_PROGRESS, dev.primordia.neoforge.nest.NestProgress.CODEC);
+        player("tide_pool", SaveFormats.TIDE_POOL, dev.primordia.neoforge.tidepool.SpawnlingData.CODEC);
+        player("home", null, net.minecraft.core.GlobalPos.CODEC.listOf());
+    }
+
+    /** The attachment id a player file is saved under, as in a player's {@code neoforge:attachments} tag. */
+    public static String attachmentId(String name) {
+        return Primordia.MODID + ":" + name;
+    }
+}

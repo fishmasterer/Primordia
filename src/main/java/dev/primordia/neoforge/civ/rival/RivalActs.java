@@ -42,7 +42,7 @@ public final class RivalActs {
 
     /** Per city: the day it last acted outward, and a Merchant's route partner. */
     public static final class Data extends SavedData {
-        static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
+        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
         final Map<UUID, Long> lastAct = new HashMap<>();
         final Map<UUID, UUID> partner = new HashMap<>();
         /** absorbed city → the city it answers to; absorber → {target, due day} while announced. */

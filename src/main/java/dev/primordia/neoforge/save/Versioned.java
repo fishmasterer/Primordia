@@ -55,6 +55,7 @@ public final class Versioned {
                     LOG.warn("Primordia {} data is from a newer version (v{} > v{}); reading what this version understands",
                             migrations.name(), version, migrations.current());
                 }
+                if (migrations.outcome(version) == Migrations.Outcome.UPGRADED) SaveBackups.beforeUpgrade(migrations.name());
                 Dynamic<T> upgraded = (Dynamic<T>) migrations.upgrade(version, in);
                 return base.decode(ops, upgraded.remove(FIELD).getValue());
             }
@@ -79,6 +80,7 @@ public final class Versioned {
             LOG.warn("Primordia {} data is from a newer version (v{} > v{}); reading what this version understands",
                     migrations.name(), version, migrations.current());
         }
+        if (migrations.outcome(version) == Migrations.Outcome.UPGRADED) SaveBackups.beforeUpgrade(migrations.name());
         return migrations.upgrade(version, tag);
     }
 

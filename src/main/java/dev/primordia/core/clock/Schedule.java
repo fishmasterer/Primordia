@@ -83,6 +83,20 @@ public final class Schedule<P> {
         return out;
     }
 
+    /** Whether any job is due at or before {@code now}. */
+    public boolean hasDue(long now) {
+        return !byDue.isEmpty() && byDue.first().due <= now;
+    }
+
+    /** A copy with the same jobs (payloads are shared, so treat them as read-only). */
+    public Schedule<P> copy() {
+        Schedule<P> out = new Schedule<>();
+        out.byDue.addAll(byDue);
+        out.byName.putAll(byName);
+        out.nextSeq = nextSeq;
+        return out;
+    }
+
     public Collection<Job<P>> all() {
         return Collections.unmodifiableSet(byDue);
     }

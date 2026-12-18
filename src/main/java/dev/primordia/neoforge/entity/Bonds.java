@@ -5,11 +5,8 @@ import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.companion.Bond;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -142,24 +139,5 @@ public final class Bonds {
         if (id.isEmpty()) return "food";
         var item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(id));
         return new ItemStack(item).getHoverName().getString();
-    }
-
-    // ---- saving -------------------------------------------------------------------------------------------
-
-    static void save(CreatureEntity c, CompoundTag tag, HolderLookup.Provider reg) {
-        CompoundTag b = new CompoundTag();
-        b.putLongArray("Times", c.bond.saveTimes());
-        b.putString("Want", c.bond.wantId());
-        b.putString("Favourite", c.bond.favourite());
-        b.put("Pouch", c.pouch.createTag(reg));
-        tag.put("PrimordiaBond", b);
-    }
-
-    static void load(CreatureEntity c, CompoundTag tag, HolderLookup.Provider reg) {
-        if (!tag.contains("PrimordiaBond", Tag.TAG_COMPOUND)) return;
-        CompoundTag b = tag.getCompound("PrimordiaBond");
-        c.bond.load(b.getLongArray("Times"), b.getString("Want"), b.getString("Favourite"));
-        c.pouch.fromTag(b.getList("Pouch", Tag.TAG_COMPOUND), reg);
-        c.applyBond();
     }
 }

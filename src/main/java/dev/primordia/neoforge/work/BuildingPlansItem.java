@@ -142,17 +142,15 @@ public class BuildingPlansItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
-        String id = blueprintOf(stack);
-        Blueprints.get(id).ifPresent(bp -> {
-            lines.add(Component.literal(bp.name()).withStyle(ChatFormatting.GOLD));
-            bp.cost().entrySet().stream().sorted(Map.Entry.<String, Integer>comparingByValue().reversed()).limit(6)
-                    .forEach(e -> lines.add(Notify.text("work.building_plans_item.msg", e.getValue())
-                            .append(Component.translatable(BuiltInRegistries.BLOCK.get(ResourceLocation.parse(e.getKey())).getDescriptionId()))
-                            .withStyle(ChatFormatting.DARK_GRAY)));
-        });
-        lines.add(Notify.text("work.building_plans_item.right_click_block_plan").withStyle(ChatFormatting.GRAY));
-        lines.add(Notify.text("work.building_plans_item.sneak_right_click_air").withStyle(ChatFormatting.GRAY));
-        lines.add(Notify.text("work.building_plans_item.builders_use_chests_barrels").withStyle(ChatFormatting.DARK_GRAY));
+        var tip = dev.primordia.neoforge.util.Tooltips.into(lines);
+        var plan = Blueprints.get(blueprintOf(stack));
+        plan.ifPresent(bp -> tip.headline(Component.literal(bp.name())));
+        tip.summary(Notify.text("work.building_plans_item.right_click_block_plan"))
+                .summary(Notify.text("work.building_plans_item.sneak_right_click_air"));
+        plan.ifPresent(bp -> bp.cost().entrySet().stream().sorted(Map.Entry.<String, Integer>comparingByValue().reversed()).limit(6)
+                .forEach(e -> tip.moreItem(Notify.text("work.building_plans_item.msg", e.getValue())
+                        .append(Component.translatable(BuiltInRegistries.BLOCK.get(ResourceLocation.parse(e.getKey())).getDescriptionId())))));
+        tip.more(Notify.text("work.building_plans_item.builders_use_chests_barrels")).done();
     }
 
     static UUID newId() { return UUID.randomUUID(); }

@@ -213,8 +213,12 @@ public final class PlayerFormClient {
         @SubscribeEvent
         public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut e) {
             ClientForms.clear();
+            ClientState.downed = dev.primordia.neoforge.network.DownedAlliesPayload.EMPTY;
             dev.primordia.neoforge.species.ClientGenomes.clear();
             dev.primordia.neoforge.client.CreatureMeshes.clear();
+            dev.primordia.neoforge.client.ui.HudAnim.clear();
+            dev.primordia.neoforge.client.ui.Toasts.clear();
+            ClientNews.clear();
         }
 
         @SubscribeEvent
@@ -223,6 +227,7 @@ public final class PlayerFormClient {
             if (mc.options.hideGui || mc.player == null) return;
             if (ClientForms.self().isEmpty()) Hud.renderUnhatched(e.getGuiGraphics(), mc);
             else Hud.render(e.getGuiGraphics(), mc);
+            LookCard.render(e.getGuiGraphics(), mc);
             RecapCard.render(e.getGuiGraphics(), mc);
         }
     }

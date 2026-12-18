@@ -105,7 +105,7 @@ public class KeepsakeItem extends Item {
     }
 
     /** Players who blew a species' call, and until which game tick that species is receptive to them. */
-    private static final java.util.Map<java.util.UUID, java.util.Map<String, Long>> CALLED = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<java.util.Map<java.util.UUID, java.util.Map<String, Long>>> CALLED = dev.primordia.neoforge.util.ServerScoped.of(() -> new java.util.concurrent.ConcurrentHashMap<>()); // memory-only: a call's short window
 
     static void blow(ServerPlayer p, Data d) {
         var level = p.serverLevel();
@@ -116,7 +116,7 @@ public class KeepsakeItem extends Item {
                 .or(() -> near.stream().findFirst().flatMap(dev.primordia.neoforge.entity.CreatureEntity::genome));
         if (design.isPresent()) dev.primordia.neoforge.voice.Voices.sayAs(p, design.get(), dev.primordia.core.voice.Voice.Utterance.CALL);
         else level.playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.GOAT_HORN_SOUND_VARIANTS.get(0).value(), net.minecraft.sounds.SoundSource.PLAYERS, 2.0f, 1.0f);
-        CALLED.computeIfAbsent(p.getUUID(), k -> new java.util.concurrent.ConcurrentHashMap<>())
+        CALLED.get().computeIfAbsent(p.getUUID(), k -> new java.util.concurrent.ConcurrentHashMap<>())
                 .put(d.species(), level.getGameTime() + dev.primordia.core.remains.KeepsakeUses.CALL_TICKS);
         for (var c : near) if (!c.isTame()) c.getLookControl().setLookAt(p);
         p.displayClientMessage(Notify.text("remains.keepsake.call", d.speciesName(), near.size()), true);
@@ -124,7 +124,7 @@ public class KeepsakeItem extends Item {
 
     /** Rapport an Impress starts with for a species this player called with its own horn in the last minute. */
     public static int callRapport(ServerPlayer p, String species) {
-        var mine = CALLED.get(p.getUUID());
+        var mine = CALLED.get().get(p.getUUID());
         Long until = mine == null ? null : mine.get(species);
         return until != null && until >= p.serverLevel().getGameTime() ? dev.primordia.core.remains.KeepsakeUses.CALL_RAPPORT : 0;
     }
@@ -133,9 +133,17 @@ public class KeepsakeItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
         Data d = data(stack);
         if (d == null) return;
-        lines.add(Notify.text("remains.keepsake.stamp", d.parsedStamp().title, d.day() + 1).withStyle(ChatFormatting.GOLD));
-        lines.add(Notify.text("remains.keepsake.family", d.family().title).withStyle(ChatFormatting.GRAY));
-        lines.add(Notify.text(d.family() == RemainsRules.Family.HORN ? "remains.keepsake.use_horn" : "remains.keepsake.use").withStyle(ChatFormatting.DARK_GRAY));
+        var tip = dev.primordia.neoforge.util.Tooltips.into(lines)
+                .headline(d.day() >= 0 ? Notify.text("remains.keepsake.stamp", d.parsedStamp().title, d.day() + 1)
+                        : Notify.text("remains.keepsake.stamp_only", d.parsedStamp().title))
+                .summary(Notify.text("remains.keepsake.family", d.family().title))
+                .summary(Notify.text(d.family() == RemainsRules.Family.HORN ? "remains.keepsake.use_horn" : "remains.keepsake.use"));
+        boolean fin = dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(d.part())
+                .map(def -> def.slot().is(dev.primordia.core.part.PartSlot.FIN)).orElse(false);
+        tip.more(Notify.text("remains.keepsake.uses"));
+        for (String u : dev.primordia.core.remains.KeepsakeUses.usesFor(d.family(), fin, d.parsedStamp(), d.parsedRank()))
+            tip.moreItem(Component.literal(u));
+        tip.done();
     }
 
     @Override

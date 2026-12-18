@@ -96,12 +96,12 @@ public final class GuardPosts {
     public static final int HIGH = 3;
 
     /** town → game time its alarm ends. */
-    private static final Map<UUID, Long> alarm = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> alarm = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a bell's alarm lasts a short while
     /** guard → game time it gets up; guards that have used their one recovery since dawn. */
-    private static final Map<UUID, Long> gettingUp = new HashMap<>();
-    private static final Set<UUID> recovered = new HashSet<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> gettingUp = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a downed guard's timer
+    private static final dev.primordia.neoforge.util.ServerScoped<Set<UUID>> recovered = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashSet<>()); // memory-only: the one recovery since dawn
     /** guard → it has fallen back to the Hall. */
-    private static final Set<UUID> fellBack = new HashSet<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Set<UUID>> fellBack = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashSet<>()); // memory-only: guards that fell back tonight
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
@@ -110,10 +110,10 @@ public final class GuardPosts {
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) e.accept(GUARD_POST_ITEM.get());
         });
         WorldClock.every(PERIOD, GuardPosts::tick);
-        NeoForge.EVENT_BUS.addListener((dev.primordia.api.event.WorldClockEvent.NewDay e) -> { recovered.clear(); fellBack.clear(); });
+        NeoForge.EVENT_BUS.addListener((dev.primordia.api.event.WorldClockEvent.NewDay e) -> { recovered.get().clear(); fellBack.get().clear(); });
         NeoForge.EVENT_BUS.addListener(GuardPosts::bell);
         NeoForge.EVENT_BUS.addListener(GuardPosts::wardenHit);
-        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> { alarm.clear(); gettingUp.clear(); recovered.clear(); fellBack.clear(); });
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> { alarm.get().clear(); gettingUp.get().clear(); recovered.get().clear(); fellBack.get().clear(); });
     }
 
     // ---- the saved posts ---------------------------------------------------------------------------------------
@@ -121,7 +121,7 @@ public final class GuardPosts {
     public record Post(String dim, BlockPos pos) {}
 
     public static final class Data extends SavedData {
-        static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
+        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
         final Map<UUID, List<Post>> posts = new LinkedHashMap<>();
 
         public static Data get(MinecraftServer server) {
@@ -200,7 +200,7 @@ public final class GuardPosts {
         else if (Data.get(p.server).of(t.get().id()).size() >= cap(p.server, t.get()))
             no = "Your town has " + cap(p.server, t.get()) + " guard posts, its most. Each Barracks gives " + TownEffects.GUARDS_PER_BARRACKS + ".";
         if (no != null) {
-            Notify.chat(p, Notify.Tone.DANGER, "civ.guard_posts.this_post_holds_no", no);
+            Notify.bar(p, Notify.Tone.DANGER, "civ.guard_posts.this_post_holds_no", no);
             return;
         }
         Data.get(p.server).add(t.get().id(), post(p.level(), pos));
@@ -273,16 +273,16 @@ public final class GuardPosts {
 
     /** A town guard on its post goes down instead of dying, the first time each night (it gets up once). */
     public static boolean goesDown(CreatureEntity c) {
-        return !recovered.contains(c.getUUID()) && townOfPost(c).isPresent();
+        return !recovered.get().contains(c.getUUID()) && townOfPost(c).isPresent();
     }
 
     public static boolean alarmed(MinecraftServer server, UUID town) {
-        if (alarm.getOrDefault(town, 0L) > server.overworld().getGameTime()) return true;
+        if (alarm.get().getOrDefault(town, 0L) > server.overworld().getGameTime()) return true;
         return RivalRaids.raidOn(town).map(RivalRaids.Raid::spawned).orElse(false) || TownRaids.raidOn(town).isPresent();
     }
 
     public static void soundAlarm(MinecraftServer server, UUID town) {
-        alarm.put(town, server.overworld().getGameTime() + ALARM_TICKS);
+        alarm.get().put(town, server.overworld().getGameTime() + ALARM_TICKS);
     }
 
     static void tick(MinecraftServer server) {
@@ -297,7 +297,7 @@ public final class GuardPosts {
             man(lvl.get(), t, tribe.get(), posts);
         }
         // Downed guards get up once, at their post's barracks (here: their post), 40 s after going down.
-        for (var it = gettingUp.entrySet().iterator(); it.hasNext(); ) {
+        for (var it = gettingUp.get().entrySet().iterator(); it.hasNext(); ) {
             var e = it.next();
             if (now < e.getValue()) continue;
             it.remove();
@@ -326,11 +326,11 @@ public final class GuardPosts {
             BlockPos want = i < here.size() ? here.get(i).pos() : totem;
             if (c.work.post().filter(want::equals).isEmpty()) c.work.set(c, Job.GUARD, want);
             kit(c, i < here.size() ? kitAt(level, want, t.id()) : null);
-            if (c.isDowned() && !gettingUp.containsKey(c.getUUID()) && !recovered.contains(c.getUUID())) {
-                recovered.add(c.getUUID());
-                gettingUp.put(c.getUUID(), level.getServer().overworld().getGameTime() + GuardRules.RECOVER_TICKS);
+            if (c.isDowned() && !gettingUp.get().containsKey(c.getUUID()) && !recovered.get().contains(c.getUUID())) {
+                recovered.get().add(c.getUUID());
+                gettingUp.get().put(c.getUUID(), level.getServer().overworld().getGameTime() + GuardRules.RECOVER_TICKS);
             }
-            if (gettingUp.containsKey(c.getUUID())) c.holdDown(PERIOD * 2);
+            if (gettingUp.get().containsKey(c.getUUID())) c.holdDown(PERIOD * 2);
         }
     }
 
@@ -340,17 +340,17 @@ public final class GuardPosts {
             KIT_DAMAGE = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "guard_kit_damage"),
             KIT_SPEED = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "guard_kit_speed");
 
-    static final Map<UUID, GuardRules.Kit> kits = new HashMap<>();
+    static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, GuardRules.Kit>> kits = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a cache of each guard's kit, read again from its post
 
     /** The kit a creature fights with now, if it holds a town post. */
     public static Optional<GuardRules.Kit> kitOf(CreatureEntity c) {
-        return Optional.ofNullable(kits.get(c.getUUID()));
+        return Optional.ofNullable(kits.get().get(c.getUUID()));
     }
 
     /** Sets a guard's kit: the species' own stats, scaled (5.1). Null clears it. */
     static void kit(CreatureEntity c, GuardRules.Kit kit) {
-        if (kits.get(c.getUUID()) == kit) return;
-        if (kit == null) kits.remove(c.getUUID()); else kits.put(c.getUUID(), kit);
+        if (kits.get().get(c.getUUID()) == kit) return;
+        if (kit == null) kits.get().remove(c.getUUID()); else kits.get().put(c.getUUID(), kit);
         scale(c.getAttribute(Attributes.MAX_HEALTH), KIT_HEALTH, kit == null ? 1 : kit.health);
         scale(c.getAttribute(Attributes.ATTACK_DAMAGE), KIT_DAMAGE, kit == null ? 1 : kit.damage);
         scale(c.getAttribute(Attributes.MOVEMENT_SPEED), KIT_SPEED, kit == null ? 1 : kit.speed);
@@ -385,7 +385,7 @@ public final class GuardPosts {
         soundAlarm(p.server, t.get().id());
         if (!was) for (UUID m : RivalCities.members(p.server, t.get())) {
             ServerPlayer o = p.server.getPlayerList().getPlayer(m);
-            if (o != null) Notify.chat(o, Notify.Tone.DANGER, "civ.guard_posts.alarm_rings_in_every", t.get().name(), GuardRules.ALARM_LEASH);
+            if (o != null) Notify.alert(o, "civ.guard_posts.alarm_rings_in_every", t.get().name(), GuardRules.ALARM_LEASH);
         }
     }
 
@@ -418,7 +418,7 @@ public final class GuardPosts {
         List<LivingEntity> near = c.level().getEntitiesOfClass(LivingEntity.class, box, e -> foe(c, e));
         if (near.isEmpty()) return Optional.empty();
         Map<UUID, Integer> taken = new HashMap<>();
-        for (CreatureEntity other : c.level().getEntitiesOfClass(CreatureEntity.class, box.inflate(8), o -> o != c && kits.containsKey(o.getUUID())))
+        for (CreatureEntity other : c.level().getEntitiesOfClass(CreatureEntity.class, box.inflate(8), o -> o != c && kits.get().containsKey(o.getUUID())))
             if (other.getTarget() != null) taken.merge(other.getTarget().getUUID(), 1, Integer::sum);
         Map<UUID, LivingEntity> byId = new HashMap<>();
         List<GuardRules.Foe> foes = new ArrayList<>();
@@ -431,8 +431,8 @@ public final class GuardPosts {
 
     /** The guard has fallen to 30%: it falls back to the Hall for the rest of the night. */
     static boolean fallingBack(CreatureEntity c) {
-        if (fellBack.contains(c.getUUID())) return true;
-        if (GuardRules.fallsBack(c.getHealth(), c.getMaxHealth())) { fellBack.add(c.getUUID()); return true; }
+        if (fellBack.get().contains(c.getUUID())) return true;
+        if (GuardRules.fallsBack(c.getHealth(), c.getMaxHealth())) { fellBack.get().add(c.getUUID()); return true; }
         return false;
     }
 
@@ -480,7 +480,7 @@ public final class GuardPosts {
             if (fallingBack(c)) {
                 c.setTarget(null);
                 hallOf(c).ifPresent(h -> {
-                    if (c.position().distanceTo(Vec3.atCenterOf(h)) > 4 && (c.getNavigation().isDone() || c.tickCount % 20 == 0))
+                    if (c.position().distanceTo(Vec3.atCenterOf(h)) > 4 && (c.getNavigation().isDone() || dev.primordia.neoforge.util.Ticks.every(c, 20)))
                         c.getNavigation().moveTo(h.getX() + 0.5, h.getY(), h.getZ() + 0.5, 1.1);
                 });
                 return;
@@ -490,7 +490,7 @@ public final class GuardPosts {
             if (t == null) return;
             c.getLookControl().setLookAt(t, 30, 30);
             GuardRules.Kit kit = kitOf(c).orElse(GuardRules.Kit.BRAWLER);
-            if (c.position().distanceTo(Vec3.atBottomCenterOf(post.above())) > 1.5 && (c.getNavigation().isDone() || c.tickCount % 20 == 0))
+            if (c.position().distanceTo(Vec3.atBottomCenterOf(post.above())) > 1.5 && (c.getNavigation().isDone() || dev.primordia.neoforge.util.Ticks.every(c, 20)))
                 c.getNavigation().moveTo(post.getX() + 0.5, post.getY() + 1, post.getZ() + 0.5, 1.0);
             if (kit == GuardRules.Kit.WATCHER) {
                 if (cooldown == 0 && c.distanceTo(t) <= GuardRules.WATCHER_RANGE && c.hasLineOfSight(t)) {
@@ -522,12 +522,12 @@ public final class GuardPosts {
 
     /** For tests: whether a guard has used its one recovery, and is waiting to get up. */
     public static boolean waitingToGetUp(UUID guard) {
-        return gettingUp.containsKey(guard);
+        return gettingUp.get().containsKey(guard);
     }
 
     /** For tests: skip the wait. */
     public static void getUpNow(UUID guard) {
-        if (gettingUp.containsKey(guard)) gettingUp.put(guard, 0L);
+        if (gettingUp.get().containsKey(guard)) gettingUp.get().put(guard, 0L);
     }
 
     public static void forTestsMan(ServerLevel level, Town t) {

@@ -25,7 +25,7 @@ neoForge {
             // ./gradlew runClient -PquickPlay=<save name> opens that single-player world straight away.
             if (project.hasProperty('quickPlay')) programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlay').toString())
             // ./gradlew runClient -Pshots takes the in-game screenshots unattended and quits (see DevShots).
-            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'crawl', 'goods', 'huts'] ? project.property('shots') : 'true')
+            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'crawl', 'goods', 'huts', 'title', 'menus'] ? project.property('shots') : 'true')
 
         }
         server {
@@ -36,6 +36,10 @@ neoForge {
         gameTestServer {
             type = "gameTestServer"
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            // The golden save corpus that SaveGameTests loads (see PROJECT_CONTEXT.md, "Save corpus").
+            systemProperty 'primordia.saveCorpus', file('src/test/resources/save-corpus').absolutePath
+            // ./gradlew runGameTestServer -PwriteSaveCorpus adds this release's files to the corpus (SaveCorpusWriter).
+            if (project.hasProperty('writeSaveCorpus')) systemProperty 'primordia.saveCorpus.write', file('src/test/resources/save-corpus').absolutePath
         }
     }
 
@@ -79,6 +83,13 @@ tasks.register('nestTests', JavaExec) {
     mainClass = 'dev.primordia.core.NestTests'
 }
 tasks.named('check') { dependsOn 'nestTests' }
+tasks.register('foundationSystemsTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of the shared systems: tick cadence, stuck ladder, eased HUD values.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.FoundationSystemsTests'
+}
+tasks.named('check') { dependsOn 'foundationSystemsTests' }
 // The core tests are a plain main() runner, not JUnit.
 tasks.named('test') { enabled = false }
 
@@ -207,6 +218,13 @@ tasks.register('influenceTests', JavaExec) {
     mainClass = 'dev.primordia.core.InfluenceTests'
 }
 tasks.named('check') { dependsOn 'influenceTests' }
+tasks.register('jobTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free job system tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.JobTests'
+}
+tasks.named('check') { dependsOn 'jobTests' }
 tasks.register('tribeWorkTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tribe role, skill and order tests.'

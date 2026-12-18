@@ -94,6 +94,9 @@ public final class Primordia {
     public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<net.minecraft.world.inventory.ChestMenu>> TOTEM_STORES_MENU =
             MENUS.register("totem_stores", () -> new net.minecraft.world.inventory.MenuType<>((id, inv) -> new net.minecraft.world.inventory.ChestMenu(
                     Primordia.TOTEM_STORES_MENU.get(), id, inv, new net.minecraft.world.SimpleContainer(27), 3), net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS));
+    /** The Town Chest: three rows that take only what the town can use, and a panel of what that is. */
+    public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<dev.primordia.neoforge.civ.TownChestMenu>> TOWN_CHEST_MENU =
+            MENUS.register("town_chest", () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(dev.primordia.neoforge.civ.TownChestMenu::new));
     public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<dev.primordia.neoforge.entity.NestBlockEntity>> NEST_ENTITY =
             BLOCK_ENTITIES.register("nest", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
                     .of(dev.primordia.neoforge.entity.NestBlockEntity::new, NEST.get()).build(null));
@@ -250,9 +253,13 @@ public final class Primordia {
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, PrimordiaConfig.SPEC);
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, PrimordiaClientConfig.SPEC);
         modBus.addListener(Primordia::spawnPlacements);
+        dev.primordia.neoforge.util.ServerScoped.register();
+        dev.primordia.neoforge.util.Notices.register();
         dev.primordia.neoforge.clock.WorldClock.register();
+        dev.primordia.neoforge.test.SaveCorpusWriter.registerIfAsked(); // development only: -PwriteSaveCorpus
         dev.primordia.neoforge.claim.Claims.register();
         Progression.register();
+        dev.primordia.neoforge.progress.BodyGrowthEvents.register();
         dev.primordia.neoforge.form.EditorSafety.register();
         dev.primordia.neoforge.team.PlayerProperty.register();
         dev.primordia.neoforge.social.Social.register();
@@ -270,6 +277,7 @@ public final class Primordia {
         dev.primordia.neoforge.team.Teams.register();
         dev.primordia.neoforge.faction.Relations.register();
         dev.primordia.neoforge.hud.HudSync.register();
+        dev.primordia.neoforge.hud.DownedAllies.register();
         dev.primordia.neoforge.content.BuiltinContent.register();
         dev.primordia.neoforge.wild.spawn.WildSpawning.register();
         dev.primordia.neoforge.ownership.Ownership.register();
@@ -302,6 +310,7 @@ public final class Primordia {
         dev.primordia.neoforge.civ.rival.Robbery.register();
         dev.primordia.neoforge.ownership.OwnershipCommands.register();
         dev.primordia.neoforge.sim.GroupSim.register();
+        dev.primordia.neoforge.debug.DebugTools.register();
         dev.primordia.neoforge.work.Work.register(modBus);
         dev.primordia.neoforge.tribe.TribeHuts.register(modBus);
         dev.primordia.neoforge.tribe.TribePaint.register(modBus);
@@ -390,8 +399,16 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.stance(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.RecapPayload.TYPE, dev.primordia.neoforge.network.RecapPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.RecapCard.show(msg.mark(), msg.detail())));
+        r.playToClient(dev.primordia.neoforge.network.DebugOverlayPayload.TYPE, dev.primordia.neoforge.network.DebugOverlayPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.DebugOverlay.set(msg.lines())));
+        r.playToClient(dev.primordia.neoforge.network.LookInfoPayload.TYPE, dev.primordia.neoforge.network.LookInfoPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.LookCard.info(msg)));
+        r.playToServer(dev.primordia.neoforge.network.LookQueryPayload.TYPE, dev.primordia.neoforge.network.LookQueryPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.LookQueryPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.NotifyToastPayload.TYPE, dev.primordia.neoforge.network.NotifyToastPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.toast(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.NotifyNewsPayload.TYPE, dev.primordia.neoforge.network.NotifyNewsPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.news(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.InstinctPromptPayload.TYPE, dev.primordia.neoforge.network.InstinctPromptPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.instinctPrompt(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.UseDisplayPayload.TYPE, dev.primordia.neoforge.network.UseDisplayPayload.STREAM_CODEC,
@@ -454,6 +471,8 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openNest(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.HudStatePayload.TYPE, dev.primordia.neoforge.network.HudStatePayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.hudState(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.DownedAlliesPayload.TYPE, dev.primordia.neoforge.network.DownedAlliesPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.downedAllies(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.SyncSpawnlingPayload.TYPE, dev.primordia.neoforge.network.SyncSpawnlingPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.syncSpawnling(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.CallMatePayload.TYPE, dev.primordia.neoforge.network.CallMatePayload.STREAM_CODEC,
@@ -551,7 +570,7 @@ public final class Primordia {
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(dev.primordia.neoforge.stage.StageSkip.TARGETS, b))
                                 .executes(c -> dev.primordia.neoforge.stage.StageSkip.run(c.getSource().getPlayerOrException(),
                                         StringArgumentType.getString(c, "stage")))))
-                // Test shortcut: every rival tribe settles now instead of waiting for 8 members.
+                // Test shortcut: every rival tribe settles now (a datapack may hold the later ones back by tribe size).
                 .then(Commands.literal("rivals").then(Commands.literal("appear").executes(c -> {
                     ServerPlayer player = c.getSource().getPlayerOrException();
                     var led = dev.primordia.neoforge.tribe.Tribes.ledBy(player);

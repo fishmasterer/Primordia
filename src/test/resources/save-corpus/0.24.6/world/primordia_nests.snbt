@@ -1,0 +1,275 @@
+{
+    DataVersion: 1,
+    Nests: [
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Owner: [I; -1945220512, -1631958915, -1919492665, -222887545],
+            Pos: 2058400631813128133L,
+            ResidentCap: 6,
+            Residents: [],
+            WaitCap: 6,
+            Waiting: 1
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Owner: [I; -1657893788, -528333128, -1744140150, -90404657],
+            Pos: 2058400631813181381L,
+            ResidentCap: 6,
+            Residents: [],
+            WaitCap: 6,
+            Waiting: 0
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Owner: [I; 415716330, 1992380152, -1075621260, 1702987617],
+            Pos: 2058410527417778117L,
+            ResidentCap: 6,
+            Residents: [],
+            WaitCap: 6,
+            Waiting: 0
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Owner: [I; -1657893788, -528333128, -1744140150, -90404657],
+            Pos: 2058404205226135493L,
+            ResidentCap: 6,
+            Residents: [],
+            WaitCap: 6,
+            Waiting: 0
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Owner: [I; -1657893788, -528333128, -1744140150, -90404657],
+            Pos: 2058394034743467973L,
+            ResidentCap: 6,
+            Residents: [],
+            WaitCap: 6,
+            Waiting: 0
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Owner: [I; -1657893788, -528333128, -1744140150, -90404657],
+            Pos: 2058394034743414725L,
+            ResidentCap: 6,
+            Residents: [],
+            WaitCap: 6,
+            Waiting: 0
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Owner: [I; -1657893788, -528333128, -1744140150, -90404657],
+            Pos: 2058394034743521221L,
+            ResidentCap: 6,
+            Residents: [],
+            WaitCap: 6,
+            Waiting: 0
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Owner: [I; -1657893788, -528333128, -1744140150, -90404657],
+            Pos: 2058397333278298053L,
+            ResidentCap: 6,
+            Residents: [],
+            WaitCap: 6,
+            Waiting: 0
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Owner: [I; -1657893788, -528333128, -1744140150, -90404657],
+            Pos: 2058397333278351301L,
+            ResidentCap: 6,
+            Residents: [],
+            WaitCap: 6,
+            Waiting: 0
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Owner: [I; -1657893788, -528333128, -1744140150, -90404657],
+            Pos: 2058397333278404549L,
+            ResidentCap: 6,
+            Residents: [],
+            WaitCap: 6,
+            Waiting: 0
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Owner: [I; -1657893788, -528333128, -1744140150, -90404657],
+            Pos: 2058403930348117957L,
+            ResidentCap: 6,
+            Residents: [],
+            WaitCap: 6,
+            Waiting: 0
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Owner: [I; -1657893788, -528333128, -1744140150, -90404657],
+            Pos: 2058403930348064709L,
+            ResidentCap: 6,
+            Residents: [],
+            WaitCap: 6,
+            Waiting: 0
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Owner: [I; -1657893788, -528333128, -1744140150, -90404657],
+            Pos: 2058400631813234629L,
+            ResidentCap: 6,
+            Residents: [],
+            WaitCap: 6,
+            Waiting: 0
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Owner: [I; -1657893788, -528333128, -1744140150, -90404657],
+            Pos: 2058407228882948037L,
+            ResidentCap: 6,
+            Residents: [],
+            WaitCap: 6,
+            Waiting: 0
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Owner: [I; -1657893788, -528333128, -1744140150, -90404657],
+            Pos: 2058407228883001285L,
+            ResidentCap: 6,
+            Residents: [],
+            WaitCap: 6,
+            Waiting: 0
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Owner: [I; -1657893788, -528333128, -1744140150, -90404657],
+            Pos: 2058410527417831365L,
+            ResidentCap: 6,
+            Residents: [],
+            WaitCap: 6,
+            Waiting: 0
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Owner: [I; -1657893788, -528333128, -1744140150, -90404657],
+            Pos: 2058410527417884613L,
+            ResidentCap: 6,
+            Residents: [],
+            WaitCap: 6,
+            Waiting: 0
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Owner: [I; 275522467, -1375255521, -1818027799, -1991058564],
+            Pos: 2058400906691465157L,
+            ResidentCap: 6,
+            Residents: [],
+            WaitCap: 6,
+            Waiting: 0
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Owner: [I; 275522467, -1375255521, -1818027799, -1991058564],
+            Pos: 2058394034743680965L,
+            ResidentCap: 6,
+            Residents: [],
+            WaitCap: 6,
+            Waiting: 0
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Owner: [I; 275522467, -1375255521, -1818027799, -1991058564],
+            Pos: 2058394034743787461L,
+            ResidentCap: 6,
+            Residents: [],
+            WaitCap: 6,
+            Waiting: 0
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Owner: [I; 275522467, -1375255521, -1818027799, -1991058564],
+            Pos: 2058403930348330949L,
+            ResidentCap: 6,
+            Residents: [],
+            WaitCap: 6,
+            Waiting: 0
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Owner: [I; 275522467, -1375255521, -1818027799, -1991058564],
+            Pos: 2058407228883161029L,
+            ResidentCap: 6,
+            Residents: [],
+            WaitCap: 6,
+            Waiting: 0
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Owner: [I; 275522467, -1375255521, -1818027799, -1991058564],
+            Pos: 2058407228883214277L,
+            ResidentCap: 6,
+            Residents: [],
+            WaitCap: 6,
+            Waiting: 0
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Owner: [I; 275522467, -1375255521, -1818027799, -1991058564],
+            Pos: 2058410527418044357L,
+            ResidentCap: 6,
+            Residents: [],
+            WaitCap: 6,
+            Waiting: 0
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Owner: [I; 275522467, -1375255521, -1818027799, -1991058564],
+            Pos: 2058410527418097605L,
+            ResidentCap: 6,
+            Residents: [],
+            WaitCap: 6,
+            Waiting: 0
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Owner: [I; 275522467, -1375255521, -1818027799, -1991058564],
+            Pos: 2058404205226348485L,
+            ResidentCap: 6,
+            Residents: [],
+            WaitCap: 6,
+            Waiting: 0
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Owner: [I; 186926032, -2018554160, -2102838214, 688523042],
+            Pos: 2058391011087081413L,
+            ResidentCap: 6,
+            Residents: [],
+            WaitCap: 6,
+            Waiting: 0
+        }
+    ]
+}

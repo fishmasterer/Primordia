@@ -15,12 +15,16 @@ public final class ClientState {
     private static volatile Set<String> unlocked = Set.of();
 
     private static volatile int lifetimeDna;
+    /** The complexity cap as the server counts it (-1 until the first sync: then it comes from lifetime DNA alone). */
+    static volatile int complexityCap = -1;
     /** Social stance, as this client last asked for it. */
     public static volatile boolean socialStance;
     /** Pack, pack limit and Impress encounter for the HUD (HudStatePayload). */
     /** The tribe strip under the pack roster (Tribe stage). */
     public static volatile dev.primordia.neoforge.network.TribeHudPayload tribe = dev.primordia.neoforge.network.TribeHudPayload.NONE;
     public static volatile dev.primordia.neoforge.network.HudStatePayload hud = dev.primordia.neoforge.network.HudStatePayload.EMPTY;
+    /** Allies lying downed nearby, for the world markers and HUD pointers ({@link DownedMarkers}). */
+    public static volatile dev.primordia.neoforge.network.DownedAlliesPayload downed = dev.primordia.neoforge.network.DownedAlliesPayload.EMPTY;
 
     public static void set(int newDna, Set<String> newUnlocked, int newLifetime) {
         lifetimeDna = newLifetime;
@@ -57,7 +61,12 @@ public final class ClientState {
     public static Set<String> unlocked() { return unlocked; }
 
     public static GenomeValidator.PlayerContext context() {
-        return new GenomeValidator.PlayerContext(unlocked, dna,
-                dev.primordia.core.progress.CreatureGoals.complexityCapFor(lifetimeDna()));
+        return new GenomeValidator.PlayerContext(unlocked, dna, complexityCap());
+    }
+
+    /** The complexity cap, Tribe and Civilization raises included. */
+    public static int complexityCap() {
+        int cap = complexityCap;
+        return cap >= 0 ? cap : dev.primordia.core.progress.CreatureGoals.complexityCapFor(lifetimeDna());
     }
 }

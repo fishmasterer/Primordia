@@ -38,10 +38,10 @@ public final class PlayerHeavy {
 
     private record Windup(Kind kind, float yaw, long strikeAt) {}
 
-    private static final Map<UUID, Windup> windups = new HashMap<>();
-    private static final Map<UUID, Long> lastUsed = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Windup>> windups = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: a move being wound up
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> lastUsed = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: cooldowns
     /** Players mid-charge: [ticks left] and the yaw they run along. */
-    private static final Map<UUID, float[]> charging = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, float[]>> charging = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: a charge in progress
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> tick(e));
@@ -59,20 +59,20 @@ public final class PlayerHeavy {
         if (!Forms.isEvolved(p) || Forms.isDowned(p) || p.isSpectator()
                 || !dev.primordia.neoforge.stage.Stages.allows(p, dev.primordia.core.stage.StageRules.Feature.ACTIVE_ABILITIES)) return false;
         UUID id = p.getUUID();
-        if (windups.containsKey(id) || charging.containsKey(id)) return false;
+        if (windups.get().containsKey(id) || charging.get().containsKey(id)) return false;
         Kind k = moveFor(p);
         if (k == null) {
             p.displayClientMessage(Notify.text("form.player_heavy.body_has_no_heavy"), true);
             return false;
         }
         long now = p.level().getGameTime();
-        long left = lastUsed.getOrDefault(id, -100000L) + HeavyMoves.COOLDOWN_TICKS - now;
+        long left = lastUsed.get().getOrDefault(id, -100000L) + HeavyMoves.COOLDOWN_TICKS - now;
         if (left > 0) {
             Notify.bar(p, Notify.Tone.NOTE, "form.player_heavy.heavy_move_ready_in", (left + 19) / 20);
             return false;
         }
-        lastUsed.put(id, now);
-        windups.put(id, new Windup(k, p.getYRot(), now + HeavyMoves.WINDUP_TICKS));
+        lastUsed.get().put(id, now);
+        windups.get().put(id, new Windup(k, p.getYRot(), now + HeavyMoves.WINDUP_TICKS));
         p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, HeavyMoves.WINDUP_TICKS, 3, false, false));
         dev.primordia.neoforge.voice.Voices.say(p, dev.primordia.core.voice.Voice.Utterance.GROWL);
         Stealth.reveal(p, dev.primordia.core.companion.StealthRules.Reveal.ABILITY);
@@ -87,18 +87,18 @@ public final class PlayerHeavy {
     /** Runs a player's wind-up and charge (also called by tests, whose mock players don't tick). */
     public static void tick(ServerPlayer p, long now) {
         UUID id = p.getUUID();
-        float[] run = charging.get(id);
+        float[] run = charging.get().get(id);
         if (run != null) { chargeTick(p, run); return; }
-        Windup w = windups.get(id);
+        Windup w = windups.get().get(id);
         if (w == null) return;
-        if (Forms.isDowned(p) || !p.isAlive()) { windups.remove(id); return; }
+        if (Forms.isDowned(p) || !p.isAlive()) { windups.get().remove(id); return; }
         if (now < w.strikeAt()) {
             if (now % 3 == 0) p.serverLevel().sendParticles(ParticleTypes.CRIT, p.getX(), p.getY(0.5), p.getZ(), 2, 0.3, 0.2, 0.3, 0);
             return;
         }
-        windups.remove(id);
+        windups.get().remove(id);
         if (w.kind() == Kind.CHARGE) {
-            charging.put(id, new float[]{HeavyMoves.CHARGE_TICKS, w.yaw()});
+            charging.get().put(id, new float[]{HeavyMoves.CHARGE_TICKS, w.yaw()});
             p.playSound(PrimordiaSounds.CHARGE_PAW.get(), 1.0f, 1.0f);
             return;
         }
@@ -150,12 +150,12 @@ public final class PlayerHeavy {
                 c.addStagger(dev.primordia.core.companion.StaggerRules.capacity(c.getMaxHealth()) * dev.primordia.core.companion.SignatureMoves.CHARGE_STAGGER_SHARE);
             else e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, dev.primordia.core.companion.SignatureMoves.CHARGE_KNOCKDOWN_TICKS, 9), p);
             p.playSound(PrimordiaSounds.CHARGE_HIT.get(), 1.0f, 1.0f);
-            charging.remove(p.getUUID());
+            charging.get().remove(p.getUUID());
             p.setDeltaMovement(p.getDeltaMovement().multiply(0.2, 1, 0.2));
             return;
         }
         if (--run[0] <= 0) {
-            charging.remove(p.getUUID());
+            charging.get().remove(p.getUUID());
             p.setDeltaMovement(p.getDeltaMovement().multiply(0.2, 1, 0.2));
         }
     }
@@ -183,13 +183,13 @@ public final class PlayerHeavy {
 
     /** Ticks until the Heavy key is ready again (0: ready). */
     public static int cooldownLeft(ServerPlayer p) {
-        return (int) Math.max(0, lastUsed.getOrDefault(p.getUUID(), -100000L) + HeavyMoves.COOLDOWN_TICKS - p.level().getGameTime());
+        return (int) Math.max(0, lastUsed.get().getOrDefault(p.getUUID(), -100000L) + HeavyMoves.COOLDOWN_TICKS - p.level().getGameTime());
     }
 
     private static void forget(UUID id) {
-        windups.remove(id);
-        lastUsed.remove(id);
-        charging.remove(id);
+        windups.get().remove(id);
+        lastUsed.get().remove(id);
+        charging.get().remove(id);
     }
 
     /** Test hook. */

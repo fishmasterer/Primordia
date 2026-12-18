@@ -216,12 +216,19 @@ public final class HutStakePreview {
             Vec3 at = Vec3.atBottomCenterOf(site.origin()).add(0, top - site.origin().getY() + 2.2, 0);
             label(e, mc, at, title, 0xFFFFFFFF);
             if (!site.waitingFor().isEmpty())
-                label(e, mc, at.add(0, -0.3, 0), "Needs " + itemName(site.waitingFor()) + " at the Totem", 0xFFFF8060);
+                label(e, mc, at.add(0, -0.3, 0), dev.primordia.neoforge.util.Notify.text("civ.hut_stake.needs_at_totem", itemName(site.waitingFor())).getString(), 0xFFFF8060);
         }
     }
 
-    // ---- a builder stopped for a material shows the item over its head ---------------------------------------------
+    // ---- a creature that can't work shows why over its head ------------------------------------------------------
 
+    /** Within this range the reason's words show under its mark; further out only the icon and mark. */
+    static final double STATUS_WORDS_RANGE = 8;
+
+    /**
+     * Draws each creature's most urgent {@link dev.primordia.core.companion.StatusBoard} reason over its head: an icon
+     * (the item a builder needs, food for a hungry tribe), a mark coloured by how urgent it is, and up close the words.
+     */
     private static void renderWaiting(RenderLevelStageEvent e, Minecraft mc) {
         PoseStack pose = e.getPoseStack();
         Vec3 cam = e.getCamera().getPosition();
@@ -229,22 +236,45 @@ public final class HutStakePreview {
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         boolean any = false;
         for (net.minecraft.world.entity.Entity ent : mc.level.entitiesForRendering()) {
-            if (!(ent instanceof dev.primordia.neoforge.entity.CreatureEntity c) || c.waitingFor().isEmpty()) continue;
-            if (c.distanceToSqr(cam) > 32 * 32) continue;
-            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.tryParse(c.waitingFor()));
-            if (item == net.minecraft.world.item.Items.AIR) continue;
+            if (!(ent instanceof dev.primordia.neoforge.entity.CreatureEntity c)) continue;
+            var status = c.status();
+            if (status.isNone() || c.distanceToSqr(cam) > 32 * 32) continue;
+            ItemStack icon = statusIcon(status);
             Vec3 at = c.getPosition(pt).add(0, c.getBbHeight() + 0.7 + Math.sin((c.tickCount + pt) / 8.0) * 0.06, 0);
-            pose.pushPose();
-            pose.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
-            pose.mulPose(e.getCamera().rotation());
-            pose.scale(0.5f, 0.5f, 0.5f);
-            mc.getItemRenderer().renderStatic(new ItemStack(item), net.minecraft.world.item.ItemDisplayContext.FIXED, 0xF000F0,
-                    net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, pose, buffers, mc.level, c.getId());
-            pose.popPose();
-            label(e, mc, at.add(0, 0.38, 0), "!", 0xFFFF6040);
-            any = true;
+            if (!icon.isEmpty()) {
+                pose.pushPose();
+                pose.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
+                pose.mulPose(e.getCamera().rotation());
+                pose.scale(0.5f, 0.5f, 0.5f);
+                mc.getItemRenderer().renderStatic(icon, net.minecraft.world.item.ItemDisplayContext.FIXED, 0xF000F0,
+                        net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, pose, buffers, mc.level, c.getId());
+                pose.popPose();
+                any = true;
+            }
+            boolean blocking = status.reason().priority == dev.primordia.core.companion.StatusBoard.Priority.BLOCKING;
+            int colour = blocking ? 0xFFFF6040 : 0xFFFFC040;
+            label(e, mc, at.add(0, icon.isEmpty() ? 0 : 0.38, 0), icon.isEmpty() ? "?" : "!", colour);
+            if (c.distanceToSqr(cam) < STATUS_WORDS_RANGE * STATUS_WORDS_RANGE)
+                label(e, mc, at.add(0, -0.3, 0), statusWords(status), colour);
         }
         if (any) buffers.endBatch();
+    }
+
+    private static ItemStack statusIcon(dev.primordia.core.companion.StatusBoard.Entry status) {
+        return switch (status.reason()) {
+            case NEEDS_ITEM -> {
+                var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.tryParse(status.detail()));
+                yield item == net.minecraft.world.item.Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
+            }
+            case HUNGRY -> new ItemStack(net.minecraft.world.item.Items.COOKED_BEEF);
+            case CANT_REACH -> ItemStack.EMPTY;
+        };
+    }
+
+    private static String statusWords(dev.primordia.core.companion.StatusBoard.Entry status) {
+        return status.reason() == dev.primordia.core.companion.StatusBoard.Reason.NEEDS_ITEM
+                ? net.minecraft.network.chat.Component.translatable(status.reason().key(), itemName(status.detail())).getString()
+                : net.minecraft.network.chat.Component.translatable(status.reason().key()).getString();
     }
 
     // ---- floating text ---------------------------------------------------------------------------------------------

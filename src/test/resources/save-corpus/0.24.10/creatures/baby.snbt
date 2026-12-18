@@ -1,0 +1,161 @@
+{
+    AbsorptionAmount: 0.0f,
+    Age: -1190,
+    Air: 300s,
+    AlphaPart: "",
+    ArmorDropChances: [
+        0.085f,
+        0.085f,
+        0.085f,
+        0.085f
+    ],
+    ArmorItems: [
+        {},
+        {},
+        {},
+        {}
+    ],
+    Brain: {
+        memories: {}
+    },
+    CanPickUpLoot: 0b,
+    ColourVariant: -1,
+    CustomName: '"test-mock-player"',
+    DeathTime: 0s,
+    DownedTicks: 0,
+    FallDistance: 0.0f,
+    FallFlying: 0b,
+    FedSinceMoult: 0b,
+    Fire: -1s,
+    ForcedAge: 0,
+    Genome: {
+        author: "c523e2ae-db1e-4381-8389-097352d4cdb6",
+        format: 1,
+        id: "137ef200-edfb-46d2-a9a2-b34c8a566598",
+        name: "test-mock-player",
+        parts: [
+            {
+                angle: 90.0d,
+                mirror: 1b,
+                part: "primordia:leg_stout",
+                seg: 0.25d
+            },
+            {
+                angle: 90.0d,
+                mirror: 1b,
+                part: "primordia:leg_stout",
+                seg: 0.75d
+            },
+            {
+                part: "primordia:mouth_basic",
+                seg: 1.0d
+            },
+            {
+                angle: 30.0d,
+                mirror: 1b,
+                part: "primordia:eyes_basic",
+                seg: 0.95d
+            }
+        ],
+        spine: {
+            length: 1.2d,
+            segments: [
+                {
+                    radius: 0.25d,
+                    t: 0.0d
+                },
+                {
+                    pitch: -5.0d,
+                    radius: 0.4d,
+                    t: 0.5d
+                },
+                {
+                    pitch: 10.0d,
+                    radius: 0.25d,
+                    t: 1.0d
+                }
+            ]
+        }
+    },
+    GrowTicks: 1200,
+    HandDropChances: [
+        0.085f,
+        0.085f
+    ],
+    HandItems: [
+        {},
+        {}
+    ],
+    Health: 6.75f,
+    HurtByTimestamp: 0,
+    HurtTime: 0s,
+    InLove: 0,
+    Invulnerable: 0b,
+    LeftHanded: 0b,
+    Motion: [
+        0.0d,
+        -0.0784000015258789d,
+        0.0d
+    ],
+    MoultDay: -1L,
+    NeoForgeData: {},
+    OnGround: 1b,
+    Order: "follow",
+    PersistenceRequired: 1b,
+    PortalCooldown: 0,
+    Pos: [
+        -1.28040545E7d,
+        -60.0d,
+        -1.00984935E7d
+    ],
+    PrimordiaBond: {
+        Favourite: "minecraft:glow_berries",
+        Pouch: [],
+        Times: [L; 0L, -4611686018427387904L, 0L, 0L, 98342L, 0L, 0L, -9223372036854775808L, 0L],
+        Want: ""
+    },
+    PrimordiaOwner: "settlement:5a8893e1-4ab9-47a4-8032-6ccd40670b56",
+    Rank: 0,
+    Rotation: [
+        27.02304f,
+        0.0f
+    ],
+    Sitting: 0b,
+    UUID: [I; -1338749425, -385463564, -1455542399, -1250619088],
+    WildSpawnVersion: 1,
+    attributes: [
+        {
+            base: 0.24d,
+            id: "minecraft:generic.movement_speed"
+        },
+        {
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 9.0d,
+            id: "minecraft:generic.max_health"
+        },
+        {
+            base: 12.0d,
+            id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 2.0d,
+            id: "minecraft:generic.attack_damage"
+        },
+        {
+            base: 4.0d,
+            id: "minecraft:generic.armor"
+        }
+    ],
+    id: "primordia:creature"
+}

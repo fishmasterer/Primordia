@@ -34,7 +34,11 @@ public final class DevShots {
     /** {@code -Pshots=huts}: a tribe's huts in its colours, repainted, the Hut Stake's spots, a site and the Huts tab. */
     static final boolean HUTS = "huts".equals(System.getProperty("primordia.shots"));
     static final boolean GOODS = "goods".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS;
+    /** {@code -Pshots=title}: the main menu at the window's GUI scale, then at GUI scale 1, and quits. */
+    static final boolean TITLE = "title".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=menus}: Options and Video outside a world, the pause menu and Options in one, then Select World. */
+    static final boolean MENUS = "menus".equals(System.getProperty("primordia.shots"));
+    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -42,6 +46,14 @@ public final class DevShots {
     public static void tick(ClientTickEvent.Post e) {
         if (!ENABLED) return;
         Minecraft mc = Minecraft.getInstance();
+        if (TITLE) {
+            title(mc);
+            return;
+        }
+        if (MENUS) {
+            menus(mc);
+            return;
+        }
         if (!worldRequested && mc.screen instanceof TitleScreen) {
             worldRequested = true;
             GameRules rules = new GameRules();
@@ -351,6 +363,89 @@ public final class DevShots {
     static void put(net.minecraft.server.level.ServerLevel level, String blueprint, int x, int z, int turns) {
         dev.primordia.neoforge.work.Blueprints.get(blueprint).ifPresent(bp ->
                 dev.primordia.neoforge.work.Building.placeAll(level, bp, new net.minecraft.core.BlockPos(x, -60, z), turns));
+    }
+
+    static void title(Minecraft mc) {
+        if (mc.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen) {
+            mc.setScreen(new TitleScreen());
+            return;
+        }
+        if (!(mc.screen instanceof TitleScreen)) return;
+        switch (++tick) {
+            case 80 -> shot(mc, "title-auto-scale");
+            case 90 -> {
+                mc.options.guiScale().set(1);
+                mc.resizeDisplay();
+            }
+            case 110 -> shot(mc, "title-gui-scale-1");
+            case 130 -> mc.stop();
+            default -> {}
+        }
+    }
+
+    static int menuStep = -1;
+
+    static void menus(Minecraft mc) {
+        if (mc.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen) {
+            mc.setScreen(new TitleScreen());
+            return;
+        }
+        if (menuStep < 0 && !(mc.screen instanceof TitleScreen)) return;
+        menuStep++;
+        var title = new TitleScreen();
+        switch (menuStep) {
+            case 20 -> mc.setScreen(new net.minecraft.client.gui.screens.options.OptionsScreen(title, mc.options));
+            case 50 -> shot(mc, "menu-options");
+            case 55 -> mc.setScreen(new net.minecraft.client.gui.screens.options.VideoSettingsScreen(title, mc, mc.options));
+            case 85 -> shot(mc, "menu-video");
+            case 90 -> {
+                GameRules rules = new GameRules();
+                rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
+                rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
+                mc.createWorldOpenFlows().createFreshLevel("primordia-menus",
+                        new LevelSettings("Primordia Menus", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT),
+                        new WorldOptions(20261217L, false, false),
+                        ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
+                        null);
+            }
+            default -> {}
+        }
+        if (menuStep < 91) return;
+        if (menuStep < 1000) {
+            // In the world: wait for the player, then step from there.
+            if (mc.player == null) {
+                menuStep = 91;
+                return;
+            }
+            if (menuStep < 200) menuStep = 200;
+            switch (menuStep) {
+                case 240 -> mc.player.connection.sendCommand("primordia skip ready_tribe");
+                case 300 -> mc.setScreen(new net.minecraft.client.gui.screens.PauseScreen(true));
+                case 330 -> shot(mc, "menu-pause");
+                case 335 -> mc.setScreen(new net.minecraft.client.gui.screens.options.OptionsScreen(new net.minecraft.client.gui.screens.PauseScreen(true), mc.options));
+                case 365 -> shot(mc, "menu-options-ingame");
+                case 370 -> {
+                    mc.level.disconnect();
+                    mc.disconnect();
+                    mc.setScreen(new net.minecraft.client.gui.screens.worldselection.SelectWorldScreen(title));
+                    menuStep = 1000;
+                }
+                default -> {}
+            }
+            return;
+        }
+        switch (menuStep) {
+            case 1060 -> shot(mc, "menu-worlds");
+            case 1065 -> {
+                mc.options.guiScale().set(1);
+                mc.resizeDisplay();
+            }
+            case 1090 -> shot(mc, "menu-worlds-gui-scale-1");
+            case 1095 -> mc.setScreen(new net.minecraft.client.gui.screens.options.OptionsScreen(title, mc.options));
+            case 1120 -> shot(mc, "menu-options-gui-scale-1");
+            case 1130 -> mc.stop();
+            default -> {}
+        }
     }
 
     static void shot(Minecraft mc, String name) {

@@ -41,8 +41,8 @@ import java.util.UUID;
 
 /**
  * The rival chief's trials (Tribe stage spec, "Win the chief's respect"): bring its favourite food, defeat an alpha
- * threatening its camp, or stand your ground through its bluff charge without striking. One a day; three passed win
- * the rival. A trial reads the rival rather than matching keys (no Impress encounter).
+ * threatening its camp, or stand your ground through its bluff charge without striking. Back to back, one of each
+ * kind in turn; three passed win the rival. A trial reads the rival rather than matching keys (no Impress encounter).
  */
 public final class RivalTrials {
     private RivalTrials() {}
@@ -66,18 +66,19 @@ public final class RivalTrials {
     }
 
     /** rival id → its running trial. */
-    private static final Map<UUID, Running> running = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Running>> running = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a trial needs its player there, so the world closing cancels it (see register)
 
     static void register() {
         WorldClock.every(10, RivalTrials::tick);
         NeoForge.EVENT_BUS.addListener((LivingDeathEvent e) -> {
             if (!e.getEntity().getPersistentData().getBoolean(TAG_ALPHA) || e.getEntity().getServer() == null) return;
             MinecraftServer server = e.getEntity().getServer();
-            for (Running r : List.copyOf(running.values()))
+            for (Running r : List.copyOf(running.get().values()))
                 if (e.getEntity().getUUID().equals(r.alpha) && killedForChief(server, r, e.getSource().getEntity()))
                     finish(server, r, true, "Your tribe defeated the alpha. The chief watched it all.");
         });
-        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> running.clear());
+        // Closing the world takes the player away, which cancels a trial with no penalty; the alpha leaves now.
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> stopping(e.getServer()));
     }
 
     /**
@@ -93,13 +94,13 @@ public final class RivalTrials {
     }
 
     public static boolean bluffing(UUID rival) {
-        Running r = running.get(rival);
+        Running r = running.get().get(rival);
         return r != null && r.trial == Trial.STAND_GROUND;
     }
 
     /** A player struck one of the rival's members: a bluff charge in progress fails. */
     static void struck(ServerPlayer p, UUID rival) {
-        Running r = running.get(rival);
+        Running r = running.get().get(rival);
         if (r != null && r.trial == Trial.STAND_GROUND && r.player.equals(p.getUUID())) r.struck = true;
     }
 
@@ -114,13 +115,13 @@ public final class RivalTrials {
      */
     static boolean offer(ServerPlayer p, RivalTribe r, ItemStack held) {
         MinecraftServer server = p.server;
-        long day = Rivals.trialPeriod(server), now = server.overworld().getGameTime();
-        Trial today = r.trialToday(day);
-        if (running.containsKey(r.id())) {
+        long now = server.overworld().getGameTime();
+        Trial today = r.nextTrial();
+        if (running.get().containsKey(r.id())) {
             p.displayClientMessage(Notify.text("tribe.rival_trials.trial_under_way"), true);
             return true;
         }
-        if (!r.trialOpen(day, now)) return false;
+        if (!r.trialOpen(now)) return false;
         if (today == Trial.FAVOURITE_FOOD) {
             if (!held.is(favouriteFood(r))) return false;
             held.shrink(1);
@@ -143,13 +144,13 @@ public final class RivalTrials {
         } else {
             Notify.chat(p, Notify.Tone.NEWS, "tribe.rival_trials.chief_charges_stand_ground", r.name(), RivalRules.BLUFF_SECONDS);
         }
-        running.put(r.id(), run);
+        running.get().put(r.id(), run);
         return true;
     }
 
     static void tick(MinecraftServer server) {
         long now = server.overworld().getGameTime();
-        for (Running r : List.copyOf(running.values())) {
+        for (Running r : List.copyOf(running.get().values())) {
             ServerPlayer p = server.getPlayerList().getPlayer(r.player);
             Optional<RivalTribe> rival = RivalSavedData.get(server).get(r.rival);
             if (p == null || rival.isEmpty()) { cancel(server, r); continue; }
@@ -177,20 +178,36 @@ public final class RivalTrials {
     }
 
     static void finish(MinecraftServer server, Running r, boolean passed, String line) {
-        running.remove(r.rival);
+        running.get().remove(r.rival);
         removeAlpha(server, r);
         ServerPlayer p = server.getPlayerList().getPlayer(r.player);
         boolean drums = !passed && RivalSavedData.get(server).get(r.rival).map(x -> Rivals.drums(server, x)).orElse(false);
         if (passed) Rivals.trialPassed(server, r.rival);
         else Rivals.trialFailed(server, r.rival);
         String after = passed ? " " + passedLine(server, r.rival)
-                : drums ? " Your Drum Circle keeps the chief's attention: try again now." : " Try again tomorrow.";
+                : drums ? " Your Drum Circle keeps the chief's attention: try again now."
+                : RivalSavedData.get(server).get(r.rival).map(x -> x.trialOpen(server.overworld().getGameTime())).orElse(false)
+                ? " Your goodwill buys another try now." : " Catch your breath and try again in a minute.";
         if (p != null) p.sendSystemMessage(Component.literal(line + after)
                 .withStyle(passed ? ChatFormatting.GREEN : ChatFormatting.GRAY));
     }
 
+    public static void stopping(MinecraftServer server) {
+        for (Running r : List.copyOf(running.get().values())) cancel(server, r);
+    }
+
+    /** For tests: a trial of standing ground starts for {@code player} at a rival. */
+    public static void forTestsRun(MinecraftServer server, UUID player, UUID rival) {
+        running.get().put(rival, new Running(player, rival, Trial.STAND_GROUND, server.overworld().getGameTime()));
+    }
+
+    /** For tests: whether a rival has a trial under way. */
+    public static boolean forTestsRunning(UUID rival) {
+        return running.get().containsKey(rival);
+    }
+
     static void cancel(MinecraftServer server, Running r) {
-        running.remove(r.rival);
+        running.get().remove(r.rival);
         removeAlpha(server, r);
     }
 
@@ -240,6 +257,6 @@ public final class RivalTrials {
 
     /** Cleared between game tests. */
     public static void reset() {
-        running.clear();
+        running.get().clear();
     }
 }

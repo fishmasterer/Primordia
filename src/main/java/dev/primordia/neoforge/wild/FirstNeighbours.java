@@ -49,7 +49,7 @@ public final class FirstNeighbours {
     /** A curious herd member heading for its player. */
     record Curious(UUID player, long until) {}
 
-    static final Map<UUID, Curious> curious = new HashMap<>();
+    static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Curious>> curious = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a curious herd member walking over now
 
     public static void register() {
         WorldClock.everyPlayer(40, FirstNeighbours::checkPlayer);
@@ -58,7 +58,7 @@ public final class FirstNeighbours {
 
     /** Cleared between game tests. */
     public static void reset() {
-        curious.clear();
+        curious.get().clear();
     }
 
     /** A newcomer standing on land as a creature, with no friends yet, gets their neighbours once. */
@@ -105,7 +105,7 @@ public final class FirstNeighbours {
             }
             if (herd.isEmpty()) continue;
             CreatureEntity first = herd.get(0);
-            curious.put(first.getUUID(), new Curious(p.getUUID(), WorldClock.now(p.server) + CURIOUS_TICKS));
+            curious.get().put(first.getUUID(), new Curious(p.getUUID(), WorldClock.now(p.server) + CURIOUS_TICKS));
             return Optional.of(first);
         }
         return Optional.empty();
@@ -140,9 +140,9 @@ public final class FirstNeighbours {
     }
 
     static void tickCurious(MinecraftServer server) {
-        if (curious.isEmpty()) return;
+        if (curious.get().isEmpty()) return;
         long now = WorldClock.now(server);
-        var it = curious.entrySet().iterator();
+        var it = curious.get().entrySet().iterator();
         while (it.hasNext()) {
             var e = it.next();
             Curious cu = e.getValue();

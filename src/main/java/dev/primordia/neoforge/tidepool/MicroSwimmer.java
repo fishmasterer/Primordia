@@ -80,6 +80,11 @@ public class MicroSwimmer extends CreatureEntity {
         return mateOf != null;
     }
 
+    /** Whether this is {@code p}'s mate. */
+    public boolean isMateOf(net.minecraft.world.entity.player.Player p) {
+        return p.getUUID().equals(mateOf);
+    }
+
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);

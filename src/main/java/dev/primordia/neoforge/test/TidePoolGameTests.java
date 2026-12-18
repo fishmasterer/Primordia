@@ -49,7 +49,7 @@ public final class TidePoolGameTests {
     }
 
     private static ServerPlayer player(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         p.moveTo(helper.absoluteVec(new Vec3(0.5, 2, 0.5)));
         return p;
@@ -331,10 +331,12 @@ public final class TidePoolGameTests {
         pool(helper);
         ServerPlayer p = spawnling(helper);
         var puffer = helper.spawn(net.minecraft.world.entity.EntityType.PUFFERFISH, new BlockPos(4, 1, 4));
+        // The puffer is only the sting's source. Left to its AI it puffs up and stings the Spawnling during the wait,
+        // which left too little health for the measured sting (3 of 4 on CI), so it stays still.
+        puffer.setNoAi(true);
         helper.runAfterDelay(80, () -> {
-            // The puffer may have stung on its own during the wait: clear the hurt cooldown, or vanilla only deals
-            // the difference over that last hit (3 instead of 4 on CI).
             p.invulnerableTime = 0;
+            p.setHealth(p.getMaxHealth());
             float before = p.getHealth();
             p.hurt(p.damageSources().mobAttack(puffer), 2);
             float expected = Math.min(4, p.getMaxHealth() * 0.4f);
@@ -547,12 +549,14 @@ public final class TidePoolGameTests {
         Evolution.set(p, Evolution.get(p).withDna(dev.primordia.core.tidepool.TidePoolRules.MATE_CALL_DNA + 40));
         helper.assertTrue(dev.primordia.neoforge.tidepool.Mates.call(p), "Enough DNA calls a mate");
         helper.assertFalse(dev.primordia.neoforge.tidepool.Mates.call(p), "One mate at a time");
+        // This player's own mate: the other Tide Pool tests run alongside, and their mates can be within 16 blocks.
         var mate = p.serverLevel().getEntitiesOfClass(dev.primordia.neoforge.tidepool.MicroSwimmer.class, p.getBoundingBox().inflate(16),
-                dev.primordia.neoforge.tidepool.MicroSwimmer::isMate).stream().findFirst();
+                m -> m.isMateOf(p)).stream().findFirst();
         helper.assertTrue(mate.isPresent(), "The mate appears nearby");
         helper.assertFalse(mate.get().hurt(p.damageSources().playerAttack(p), 100), "The mate can't be hurt");
-        p.teleportTo(mate.get().getX(), mate.get().getY(), mate.get().getZ());
         helper.runAfterDelay(15, () -> {
+            // Swim to the mate now: it bobs and drifts during the wait, and a mock player isn't ticked.
+            p.teleportTo(mate.get().getX(), mate.get().getY(), mate.get().getZ());
             dev.primordia.neoforge.tidepool.Mates.checkMeet(p); // mock players aren't ticked
             helper.assertTrue(dev.primordia.neoforge.tidepool.Mates.met(p), "Swimming to the mate meets it");
             helper.assertTrue(p.getPersistentData().getBoolean("primordia_mate_met"), "A met mate is saved with the player");

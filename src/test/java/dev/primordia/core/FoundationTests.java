@@ -40,6 +40,9 @@ public final class FoundationTests {
         everySaveIsVersioned();
         dnaNeverWrapsOrGoesNegative();
         stageCompleteLinesFitTheNextStage();
+        scopedStateEndsWithTheServer();
+        noStaticServerState();
+        backupsHoldOurFilesAndKeepTheNewestTen();
         System.out.println("Foundation tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -423,7 +426,7 @@ public final class FoundationTests {
             for (java.nio.file.Path f : files.filter(p -> p.toString().endsWith(".java")).toList()) {
                 String s = java.nio.file.Files.readString(f);
                 String name = f.getFileName().toString();
-                if (s.contains("extends SavedData")) {
+                if (java.util.regex.Pattern.compile("class \\w+ extends SavedData").matcher(s).find()) {
                     savedData++;
                     if (!s.contains("Versioned.upgrade(") || !s.contains("Versioned.stamp(")) unversioned.add(name);
                 }
@@ -476,6 +479,135 @@ public final class FoundationTests {
         String line = StageFlow.completionLine(Stage.CIVILIZATION, civ);
         check("civilization points at the Launch Pad (" + line + ")",
                 line.equals("Civilization stage complete. You are ready to launch: craft a Launch Pad from your Star Core."));
+    }
+
+    // ---- server-scoped state -------------------------------------------------------------------------------
+
+    /** State held in a {@code Scoped} is gone after a server stops and another starts, and a leaving player's entry with it. */
+    static void scopedStateEndsWithTheServer() {
+        var raids = dev.primordia.core.util.Scoped.<Map<UUID, Integer>>of(HashMap::new);
+        var seen = dev.primordia.core.util.Scoped.<Set<UUID>>perPlayer(java.util.HashSet::new);
+        Object first = new Object(), second = new Object();
+        UUID a = UUID.randomUUID(), b = UUID.randomUUID();
+        raids.get(first).put(a, 3);
+        seen.get(first).add(a);
+        seen.get(first).add(b);
+        check("a holder keeps its value for the same server", raids.get(first).get(a) == 3 && !raids.isEmpty());
+
+        dev.primordia.core.util.Scoped.left(a);
+        check("a leaving player's entry is dropped from per-player holders", !seen.get(first).contains(a) && seen.get(first).contains(b));
+        check("holders that aren't per-player keep entries keyed by that player", raids.get(first).containsKey(a));
+
+        dev.primordia.core.util.Scoped.stopped();
+        check("a stop empties every holder", dev.primordia.core.util.Scoped.all().stream().allMatch(dev.primordia.core.util.Scoped::isEmpty));
+        check("the next server starts with nothing", raids.get(second).isEmpty() && seen.get(second).isEmpty());
+
+        raids.get(second).put(b, 1);
+        check("a different server never sees another's state", raids.get(first).isEmpty());
+        dev.primordia.core.util.Scoped.stopped();
+    }
+
+    /**
+     * Static fields holding a mutable collection, in server code. Each one outlives the world it was filled in, so
+     * it belongs in a {@code ServerScoped}. The few allowed are registries filled once at start-up, true constants,
+     * or caches keyed only by things that can't differ between worlds; each says why.
+     */
+    static final Map<String, String> STATIC_ALLOWED = Map.ofEntries(
+            Map.entry("ActiveAbilities.EFFECTS", "registry: ability effects registered at start-up"),
+            Map.entry("Claims.extraRelations", "registry: relation hooks registered at start-up"),
+            Map.entry("Claims.kindRelations", "registry: relation hooks registered at start-up"),
+            Map.entry("Claims.kindNames", "registry: names registered at start-up"),
+            Map.entry("WorldClock.repeating", "registry: jobs registered at start-up"),
+            Map.entry("WorldClock.perPlayer", "registry: jobs registered at start-up"),
+            Map.entry("WorldClock.handlers", "registry: handlers registered at start-up"),
+            Map.entry("TrophyRackBlockEntity.BONUS", "constant table"),
+            Map.entry("SaveFiles.WORLD", "registry: the list of save files"),
+            Map.entry("SaveFiles.PLAYER", "registry: the list of save files"),
+            Map.entry("SaveFiles.ENTITY", "registry: the list of save files"),
+            Map.entry("TribeHuts.TOOLS", "constant table"),
+            Map.entry("Building.STATES", "constant table"),
+            Map.entry("Building.ORDERS", "constant table"),
+            Map.entry("NicheSpecies.CACHE", "cache keyed by world seed, so worlds never share an entry"),
+            Map.entry("Journals.NATIVES", "cache keyed by world seed, so worlds never share an entry"),
+            Map.entry("TownWallLayer.WORK", "cache keyed by palette and size only"),
+            Map.entry("ClientGenomes.GENOMES", "client: genomes this client was sent, cleared on logout"),
+            Map.entry("ClientGenomes.RIGS", "client: derived from GENOMES"));
+
+    static void noStaticServerState() {
+        java.nio.file.Path src = java.nio.file.Path.of("src/main/java/dev/primordia/neoforge");
+        var field = java.util.regex.Pattern.compile(
+                "^\\s*(?:(?:private|public|protected)\\s+)?static\\s+(?:final\\s+)?[\\w.<>,\\s\\[\\]?]+?\\s+(\\w+)\\s*=\\s*"
+                        + "(?:new\\s+[\\w.]*(?:Map|Set|List|Deque|Queue|LinkedList)\\s*[<(]"
+                        + "|[\\w.]*\\b(?:Maps|Sets|Lists|Collections)\\.(?:new\\w+|synchronized\\w+)\\s*\\()",
+                java.util.regex.Pattern.MULTILINE);
+        var scoped = java.util.regex.Pattern.compile("ServerScoped\\.(?:of|perPlayer)\\([^\\n]*$", java.util.regex.Pattern.MULTILINE);
+        List<String> loose = new java.util.ArrayList<>(), unexplained = new java.util.ArrayList<>();
+        java.util.Set<String> allowedSeen = new java.util.HashSet<>();
+        int held = 0;
+        try (var files = java.nio.file.Files.walk(src)) {
+            for (java.nio.file.Path f : files.filter(p -> p.toString().endsWith(".java")).toList()) {
+                String rel = src.relativize(f).toString().replace('\\', '/');
+                if (rel.startsWith("client/") || rel.startsWith("test/")) continue; // client state and dev-only test tools
+                String s = java.nio.file.Files.readString(f);
+                String cls = f.getFileName().toString().replace(".java", "");
+                var m = field.matcher(s);
+                while (m.find()) {
+                    String key = cls + "." + m.group(1);
+                    if (STATIC_ALLOWED.containsKey(key)) allowedSeen.add(key);
+                    else loose.add(key);
+                }
+                var h = scoped.matcher(cls.equals("ServerScoped") ? "" : s); // its javadoc shows an example
+                while (h.find()) {
+                    held++;
+                    String rest = h.group();
+                    if (!rest.contains("// memory-only") && !rest.contains("// should be saved")) unexplained.add(cls + ": " + rest);
+                }
+            }
+        } catch (java.io.IOException e) {
+            check("server sources readable: " + e, false);
+            return;
+        }
+        check("no static mutable collections in server code outside ServerScoped: " + loose, loose.isEmpty());
+        check("every ServerScoped field says if it is memory-only or should be saved: " + unexplained, unexplained.isEmpty());
+        check("the scan finds the server-scoped holders (" + held + ")", held >= 100);
+        var stale = new java.util.TreeSet<>(STATIC_ALLOWED.keySet());
+        stale.removeAll(allowedSeen);
+        check("every allowed static still exists: " + stale, stale.isEmpty());
+    }
+
+    /** A backup zips the world data and player files (nothing else) and only the newest ten zips are kept. */
+    static void backupsHoldOurFilesAndKeepTheNewestTen() {
+        try {
+            java.nio.file.Path world = java.nio.file.Files.createTempDirectory("primordia-backup-test");
+            java.nio.file.Files.createDirectories(world.resolve("data"));
+            java.nio.file.Files.createDirectories(world.resolve("playerdata"));
+            java.nio.file.Files.createDirectories(world.resolve("region"));
+            java.nio.file.Files.writeString(world.resolve("data/primordia_towns.dat"), "towns");
+            java.nio.file.Files.writeString(world.resolve("data/raids.dat"), "vanilla");
+            java.nio.file.Files.writeString(world.resolve("playerdata/abc.dat"), "player");
+            java.nio.file.Files.writeString(world.resolve("region/r.0.0.mca"), "chunks");
+            java.nio.file.Path first = null;
+            for (int i = 0; i < 12; i++) {
+                java.nio.file.Path zip = dev.primordia.core.save.Backups.write(world, String.format("primordia-2026-01-%02d", i + 1),
+                        dev.primordia.core.save.Backups::isPrimordiaFile, dev.primordia.core.save.Backups.KEEP);
+                if (first == null) first = zip;
+            }
+            java.util.Set<String> entries = new java.util.TreeSet<>();
+            try (var z = new java.util.zip.ZipFile(world.resolve("primordia-backups/primordia-2026-01-12.zip").toFile())) {
+                z.stream().forEach(e -> entries.add(e.getName()));
+                check("a backup keeps the file's bytes", new String(z.getInputStream(z.getEntry("data/primordia_towns.dat")).readAllBytes()).equals("towns"));
+            }
+            check("a backup holds the world data and player files only: " + entries,
+                    entries.equals(java.util.Set.of("data/primordia_towns.dat", "playerdata/abc.dat")));
+            long zips;
+            try (var s = java.nio.file.Files.list(world.resolve("primordia-backups"))) {
+                zips = s.filter(p -> p.toString().endsWith(".zip")).count();
+            }
+            check("only the newest ten backups are kept (" + zips + ")", zips == 10 && !java.nio.file.Files.exists(first));
+            check("an older backup is not swept into a newer one", !entries.stream().anyMatch(e -> e.startsWith("primordia-backups")));
+        } catch (java.io.IOException e) {
+            check("backups write: " + e, false);
+        }
     }
 
     static void check(String name, boolean ok) {

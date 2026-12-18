@@ -81,26 +81,30 @@ public final class RivalRaids {
         public boolean spawned() { return !raiders.isEmpty(); }
     }
 
-    private static final Map<UUID, Raid> active = new HashMap<>();
-    private static final Set<UUID> raiderIds = new HashSet<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Raid>> active = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a raid needs the chief at home, so the world closing calls it off (see register)
+    private static final dev.primordia.neoforge.util.ServerScoped<Set<UUID>> raiderIds = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashSet<>()); // memory-only: raiders spawned this session
     /** tribe → the last day it rolled, so each night rolls once. */
-    private static final Map<UUID, Long> rolled = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> rolled = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: one roll a night; a restart may roll again
 
     static void register() {
         WorldClock.every(20, RivalRaids::nightlyRoll);
         WorldClock.every(10, RivalRaids::tickAll);
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
             if (e.getLevel().isClientSide()) return;
-            if (e.getEntity().getPersistentData().getBoolean(TAG_RAID) && !raiderIds.contains(e.getEntity().getUUID())) e.setCanceled(true);
+            if (e.getEntity().getPersistentData().getBoolean(TAG_RAID) && !raiderIds.get().contains(e.getEntity().getUUID())) e.setCanceled(true);
             // Raiders count as enemies for iron golems, so a tribe next to a village is defended by its golems.
             if (e.getEntity() instanceof IronGolem g)
                 g.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(g, CreatureEntity.class, 10, true, false, RivalRaids::isRaider));
         });
-        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> {
-            active.clear();
-            raiderIds.clear();
-            rolled.clear();
-        });
+        // Closing the world takes the chief away, which calls a raid off; the raiders leave now.
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> stopping(e.getServer()));
+    }
+
+    public static void stopping(MinecraftServer server) {
+        for (Raid r : List.copyOf(active.get().values())) end(server, r, Outcome.CALLED_OFF);
+        active.get().clear();
+        raiderIds.get().clear();
+        rolled.get().clear();
     }
 
     public static boolean isRaider(LivingEntity e) {
@@ -108,12 +112,12 @@ public final class RivalRaids {
     }
 
     public static Optional<Raid> raidOn(UUID tribe) {
-        return Optional.ofNullable(active.get(tribe));
+        return Optional.ofNullable(active.get().get(tribe));
     }
 
     /** The HUD's raid banner for a tribe. */
     public static RivalRaidView view(MinecraftServer server, UUID tribe) {
-        Raid r = active.get(tribe);
+        Raid r = active.get().get(tribe);
         if (r == null) return RivalRaidView.NONE;
         Optional<Tribe> t = TribeSavedData.get(server).get(tribe);
         Optional<RivalTribe> rv = RivalSavedData.get(server).get(r.rival);
@@ -131,14 +135,14 @@ public final class RivalRaids {
         long today = RaidRules.day(dayTime);
         RivalSavedData data = RivalSavedData.get(server);
         for (Tribe t : TribeSavedData.get(server).all()) {
-            if (active.containsKey(t.id()) || rolled.getOrDefault(t.id(), -1L) == today) continue;
+            if (active.get().containsKey(t.id()) || rolled.get().getOrDefault(t.id(), -1L) == today) continue;
             // A town is raided by rival cities instead (civ.war.TownRaids).
             if (dev.primordia.neoforge.civ.TownSavedData.get(server).get(t.id()).isPresent()) continue;
             ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
             double dist = chief == null || !chief.level().dimension().location().toString().equals(t.totem().dim()) ? Double.MAX_VALUE
                     : Math.sqrt(chief.blockPosition().distSqr(Tribes.totemPos(t)));
             if (dist > RivalRaidRules.CHIEF_RANGE) continue; // roll later tonight, if the chief comes home
-            rolled.put(t.id(), today);
+            rolled.get().put(t.id(), today);
             if (!RivalRaidRules.eligible(enabled, true, dist, today, data.lastRaidDay(t.id()))) continue;
             // Nether rivals never raid through a portal (Nether design: raids go one way in the first version).
             Optional<RivalTribe> raider = RivalRaidRules.raider(data.of(t.id()).stream().filter(r -> !r.nether()).toList(),
@@ -154,10 +158,10 @@ public final class RivalRaids {
         int count = Math.min(rival.members(), dev.primordia.neoforge.PrimordiaConfig.raidSizeFor(server,
                 RivalRules.raidSize(rival.members(), new java.util.Random(server.overworld().getGameTime()))));
         Raid raid = new Raid(tribe.id(), rival.id(), rival.name(), count, WorldClock.now(server) + warningTicks);
-        active.put(tribe.id(), raid);
+        active.get().put(tribe.id(), raid);
         ServerPlayer chief = server.getPlayerList().getPlayer(tribe.chief());
         if (chief != null) {
-            chief.sendSystemMessage(Notify.text("tribe.rival_raids.are_coming_raid_totem", rival.name()).withStyle(ChatFormatting.RED)
+            Notify.alert(chief, Notify.text("tribe.rival_raids.are_coming_raid_totem", rival.name()).withStyle(ChatFormatting.RED)
                     .append(Notify.text("tribe.rival_raids.they_arrive_in", warningTicks / 20).withStyle(ChatFormatting.GRAY)));
             chief.serverLevel().playSound(null, chief.blockPosition(), PrimordiaSounds.WAR_HORN.get(), SoundSource.HOSTILE, 0.8f, 1.1f);
         }
@@ -165,7 +169,7 @@ public final class RivalRaids {
     }
 
     static void tickAll(MinecraftServer server) {
-        for (Raid r : List.copyOf(active.values())) tick(server, r);
+        for (Raid r : List.copyOf(active.get().values())) tick(server, r);
     }
 
     static void tick(MinecraftServer server, Raid r) {
@@ -239,9 +243,9 @@ public final class RivalRaids {
                 c.setCustomName(Component.literal(rival.name() + " alpha").withStyle(ChatFormatting.GOLD));
                 c.addEffect(new MobEffectInstance(MobEffects.GLOWING, RivalRaidRules.GIVE_UP_TICKS + 200, 0, false, false));
             }
-            raiderIds.add(c.getUUID());
+            raiderIds.get().add(c.getUUID());
             RivalCamps.adopt(c);
-            if (!level.addFreshEntity(c)) { raiderIds.remove(c.getUUID()); continue; }
+            if (!level.addFreshEntity(c)) { raiderIds.get().remove(c.getUUID()); continue; }
             c.addTag(dev.primordia.neoforge.nest.Raids.RAIDER_TAG);
             r.raiders.add(c);
         }
@@ -250,13 +254,13 @@ public final class RivalRaids {
 
     /** A raider died: the rival loses that member. */
     static void raiderDied(MinecraftServer server, CreatureEntity c) {
-        raiderIds.remove(c.getUUID());
+        raiderIds.get().remove(c.getUUID());
         RivalCamps.rivalOf(c).ifPresent(id -> Rivals.guardDefeated(server, id));
     }
 
     static void end(MinecraftServer server, Raid r, Outcome outcome) {
         r.outcome = Optional.of(outcome);
-        active.remove(r.tribe);
+        active.get().remove(r.tribe);
         Alliances.raidEnded(r.tribe);
         Optional<Tribe> t = TribeSavedData.get(server).get(r.tribe);
         ServerPlayer chief = t.map(tr -> server.getPlayerList().getPlayer(tr.chief())).orElse(null);
@@ -282,7 +286,7 @@ public final class RivalRaids {
             }
         }
         for (CreatureEntity c : r.raiders) {
-            raiderIds.remove(c.getUUID());
+            raiderIds.get().remove(c.getUUID());
             RivalCamps.disown(c);
             if (c.isAlive() && !c.isRemoved()) {
                 if (c.level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.POOF, c.getX(), c.getY() + 0.5, c.getZ(), 8, 0.3, 0.3, 0.3, 0.02);
@@ -294,8 +298,8 @@ public final class RivalRaids {
     /** Cleared between game tests. */
     public static void reset() {
         Alliances.reset();
-        active.clear();
-        raiderIds.clear();
-        rolled.clear();
+        active.get().clear();
+        raiderIds.get().clear();
+        rolled.get().clear();
     }
 }

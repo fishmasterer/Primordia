@@ -96,6 +96,14 @@ public final class RemainsRules {
     /** How big a creature was, which sets how many takes its body gives. */
     public enum Rank { ORDINARY, ALPHA, GIANT, APEX }
 
+    /**
+     * Whether Remains are used up and crumble: no takes left, and fed on at least once. Playtest: a body that had its
+     * parts taken and was fed from stayed until its timer ran out, because feeding stops when you are full.
+     */
+    public static boolean spent(int takesLeft, int bitesLeft) {
+        return takesLeft <= 0 && bitesLeft < BITES;
+    }
+
     /** Takes a body gives its maker. */
     public static int takes(Rank rank, boolean clean) {
         int base = switch (rank) {

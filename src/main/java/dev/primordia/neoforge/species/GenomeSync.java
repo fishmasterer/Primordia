@@ -38,7 +38,7 @@ public final class GenomeSync {
     private GenomeSync() {}
 
     /** Keys each online player's client has already been sent. Server thread only. */
-    private static final Map<UUID, LongSet> SENT = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, LongSet>> SENT = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: what each client was sent this session
 
     /** The content key of an encoded genome: never 0 (0 means "no genome"). */
     public static long key(CompoundTag tag) {
@@ -62,7 +62,7 @@ public final class GenomeSync {
     /** Sends a design by key and encoded genome, if this player's client doesn't have it yet (Remains use it too). */
     public static void ensureSent(ServerPlayer player, long key, CompoundTag tag) {
         if (key == 0 || tag == null || tag.isEmpty()) return;
-        LongSet sent = SENT.computeIfAbsent(player.getUUID(), u -> new LongOpenHashSet());
+        LongSet sent = SENT.get().computeIfAbsent(player.getUUID(), u -> new LongOpenHashSet());
         if (sent.contains(key)) return;
         if (Net.send(player, new GenomeDefPayload(key, tag))) sent.add(key);
     }
@@ -74,17 +74,17 @@ public final class GenomeSync {
 
     /** How many designs this player's client has been sent (tests and debug). */
     public static int sentCount(ServerPlayer player) {
-        LongSet s = SENT.get(player.getUUID());
+        LongSet s = SENT.get().get(player.getUUID());
         return s == null ? 0 : s.size();
     }
 
     @SubscribeEvent
     public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent e) {
-        SENT.remove(e.getEntity().getUUID());
+        SENT.get().remove(e.getEntity().getUUID());
     }
 
     @SubscribeEvent
     public static void stopped(ServerStoppedEvent e) {
-        SENT.clear();
+        SENT.get().clear();
     }
 }

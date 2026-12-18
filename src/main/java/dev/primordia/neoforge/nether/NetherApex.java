@@ -82,7 +82,7 @@ public final class NetherApex {
         apex.moveTo(centre.getX() + 0.5, centre.getY(), centre.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
         apex.setRank(StageGoals.Rank.APEX);
         level.addFreshEntity(apex);
-        Notify.chat(player, Notify.Tone.DANGER, "nether.nether_apex.howl_rolls_across_valley");
+        Notify.alert(player, "nether.nether_apex.howl_rolls_across_valley");
     }
 
     /**

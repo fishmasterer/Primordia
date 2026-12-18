@@ -80,7 +80,7 @@ public class BoneWhistleItem extends Item {
     }
 
     /** When each player may next call their team (the Call Horn's 30 second wait, kept off the whistle's own cooldown). */
-    private static final java.util.Map<java.util.UUID, Long> nextTeamCall = new java.util.HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<java.util.Map<java.util.UUID, Long>> nextTeamCall = dev.primordia.neoforge.util.ServerScoped.of(() -> new java.util.HashMap<>()); // memory-only: a 30 second cooldown
 
     /**
      * The order wheel's Call your team (the Call Horn, merged into the whistle in cohesion step 8): teammates hear
@@ -89,12 +89,12 @@ public class BoneWhistleItem extends Item {
      */
     public static boolean callTeam(ServerPlayer sp) {
         long now = sp.serverLevel().getGameTime();
-        Long next = nextTeamCall.get(sp.getUUID());
+        Long next = nextTeamCall.get().get(sp.getUUID());
         if (next != null && now < next) {
             Notify.bar(sp, Notify.Tone.NOTE, "progress.bone_whistle_item.call_team_resting", (int) Math.ceil((next - now) / 20.0));
             return false;
         }
-        nextTeamCall.put(sp.getUUID(), now + dev.primordia.neoforge.goods.CallHornItem.COOLDOWN);
+        nextTeamCall.get().put(sp.getUUID(), now + dev.primordia.neoforge.goods.CallHornItem.COOLDOWN);
         dev.primordia.neoforge.goods.CallHornItem.call(sp);
         dev.primordia.neoforge.tribe.Alliances.horn(sp);
         return true;
@@ -232,15 +232,17 @@ public class BoneWhistleItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
-        lines.add(Notify.text("progress.bone_whistle_item.point_at_creature_pack").withStyle(ChatFormatting.GRAY));
-        lines.add(Notify.text("progress.bone_whistle_item.point_at_ground_pack").withStyle(ChatFormatting.GRAY));
-        lines.add(Notify.text("progress.bone_whistle_item.point_at_sky_pack").withStyle(ChatFormatting.GRAY));
-        lines.add(Notify.text("progress.bone_whistle_item.none_in_earshot_calls").withStyle(ChatFormatting.GRAY));
-        lines.add(Notify.text("progress.bone_whistle_item.follow_stay_hunt_one").withStyle(ChatFormatting.DARK_GRAY));
-        lines.add(Notify.text("progress.bone_whistle_item.sneak_right_click_creature").withStyle(ChatFormatting.GRAY));
-        lines.add(Notify.text("progress.bone_whistle_item.sneak_right_click_air").withStyle(ChatFormatting.GRAY));
-        lines.add(Notify.text("progress.bone_whistle_item.work_rally_defend_rally").withStyle(ChatFormatting.DARK_GRAY));
-        lines.add(Notify.text("progress.bone_whistle_item.right_click_tribe_member").withStyle(ChatFormatting.GRAY));
-        lines.add(Notify.text("progress.bone_whistle_item.builder_gatherer_guard_none").withStyle(ChatFormatting.DARK_GRAY));
+        dev.primordia.neoforge.util.Tooltips.into(lines)
+                .summary(Notify.text("progress.bone_whistle_item.point_at_creature_pack"))
+                .summary(Notify.text("progress.bone_whistle_item.point_at_ground_pack"))
+                .more(Notify.text("progress.bone_whistle_item.point_at_sky_pack"))
+                .more(Notify.text("progress.bone_whistle_item.none_in_earshot_calls"))
+                .more(Notify.text("progress.bone_whistle_item.follow_stay_hunt_one"))
+                .more(Notify.text("progress.bone_whistle_item.sneak_right_click_creature"))
+                .more(Notify.text("progress.bone_whistle_item.sneak_right_click_air"))
+                .more(Notify.text("progress.bone_whistle_item.work_rally_defend_rally"))
+                .more(Notify.text("progress.bone_whistle_item.right_click_tribe_member"))
+                .more(Notify.text("progress.bone_whistle_item.builder_hauler_guard_none"))
+                .done();
     }
 }

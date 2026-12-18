@@ -120,7 +120,7 @@ public class EggBlockEntity extends BlockEntity {
         if (c == null) return null;
         c.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.random.nextFloat() * 360f, 0);
         c.setGenome(d.genome());
-        c.setAge(-BreedingRules.GROWTH_TICKS);
+        c.hatchYoung(BreedingRules.GROWTH_TICKS);
         c.setPersistenceRequired();
         ServerPlayer owner = keeper == null ? null : level.getServer().getPlayerList().getPlayer(keeper);
         if (owner != null) {

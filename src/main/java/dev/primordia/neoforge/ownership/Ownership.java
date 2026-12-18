@@ -141,7 +141,7 @@ public final class Ownership {
         if (owner(c).isEmpty() || why == null) return;
         switch (why) {
             case KILLED, DISCARDED -> {
-                if (d.roster().remove(c.getUUID()).isPresent()) d.setDirty();
+                d.removeMember(c.getUUID());
             }
             case UNLOADED_TO_CHUNK, UNLOADED_WITH_PLAYER -> record(level, c, Roster.State.UNLOADED);
             case CHANGED_DIMENSION -> { /* joins the new level next */ }
@@ -158,8 +158,7 @@ public final class Ownership {
             CompoundTag t = new CompoundTag();
             if (c.save(t)) data = t;
         }
-        d.roster().put(new Roster.Entry<>(c.getUUID(), owner.get(), c.getName().getString(),
+        d.putMember(new Roster.Entry<>(c.getUUID(), owner.get(), c.getName().getString(),
                 level.dimension().location().toString(), c.getX(), c.getY(), c.getZ(), state, level.getGameTime(), data));
-        d.setDirty();
     }
 }

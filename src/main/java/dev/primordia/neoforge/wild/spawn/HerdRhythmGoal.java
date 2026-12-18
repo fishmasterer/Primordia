@@ -35,7 +35,7 @@ public final class HerdRhythmGoal extends Goal {
     private boolean sentry;
 
     /** Last water found per herd, so a herd searches once rather than once per member. */
-    private static final Map<Object, BlockPos> WATER = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<Object, BlockPos>> WATER = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: last water found per herd
 
     public HerdRhythmGoal(CreatureEntity c) {
         this.c = c;
@@ -74,12 +74,12 @@ public final class HerdRhythmGoal extends Goal {
     }
 
     /** Game tests set a herd's clock here instead of changing the world's time under every other test. */
-    public static final Map<Long, Long> TEST_DAY_TIME = new java.util.concurrent.ConcurrentHashMap<>();
+    public static final dev.primordia.neoforge.util.ServerScoped<Map<Long, Long>> TEST_DAY_TIME = dev.primordia.neoforge.util.ServerScoped.of(() -> new java.util.concurrent.ConcurrentHashMap<>()); // memory-only: game tests only
 
     public static Phase phaseOf(CreatureEntity c) {
         var level = c.level();
         long id = herdId(c);
-        return HerdRhythm.phase(rhythm(c), TEST_DAY_TIME.getOrDefault(id, level.getDayTime()), level.getGameTime(), id);
+        return HerdRhythm.phase(rhythm(c), TEST_DAY_TIME.get().getOrDefault(id, level.getDayTime()), level.getGameTime(), id);
     }
 
     @Override
@@ -179,12 +179,12 @@ public final class HerdRhythmGoal extends Goal {
         if (!searched) {
             searched = true;
             Object key = herdKey(c);
-            BlockPos known = key == null ? null : WATER.get(key);
+            BlockPos known = key == null ? null : WATER.get().get(key);
             spot = known != null && known.distSqr(c.blockPosition()) < (double) HerdRhythm.DRINK_RANGE * HerdRhythm.DRINK_RANGE
  ? known : water(level);
             if (key != null && spot != null) {
-                if (WATER.size() > 512) WATER.clear();
-                WATER.put(key, spot);
+                if (WATER.get().size() > 512) WATER.get().clear();
+                WATER.get().put(key, spot);
             }
         }
         if (spot == null) { // no water near: an easy afternoon instead

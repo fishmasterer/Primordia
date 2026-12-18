@@ -82,9 +82,9 @@ public final class SignalPosts {
         });
         WorldClock.every(1, SignalPosts::tick);
         NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> {
-            if (e.getEntity() instanceof ServerPlayer p && channels.containsKey(p.getUUID())) channels.get(p.getUUID()).hurt = true;
+            if (e.getEntity() instanceof ServerPlayer p && channels.get().containsKey(p.getUUID())) channels.get().get(p.getUUID()).hurt = true;
         });
-        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> channels.clear());
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> channels.get().clear());
     }
 
     // ---- where the posts stand ---------------------------------------------------------------------------------------
@@ -93,7 +93,7 @@ public final class SignalPosts {
     public record Post(UUID land, boolean city, String dim, BlockPos pos) {}
 
     public static final class Data extends SavedData {
-        static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
+        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
         final Map<UUID, Post> posts = new LinkedHashMap<>();
 
         public static Data get(MinecraftServer server) {
@@ -209,7 +209,7 @@ public final class SignalPosts {
 
     // ---- using a post ------------------------------------------------------------------------------------------------
 
-    private static final Map<UUID, UUID> chosen = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, UUID>> chosen = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a choice in an open menu
 
     static final class Channel {
         final Post to;
@@ -224,7 +224,7 @@ public final class SignalPosts {
         }
     }
 
-    private static final Map<UUID, Channel> channels = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Channel>> channels = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a travel in progress
 
     /** Use: pick the next destination. Sneak-use: ring the post and channel toward it. */
     static void used(ServerPlayer p, BlockPos pos) {
@@ -247,25 +247,25 @@ public final class SignalPosts {
             Notify.bar(p, Notify.Tone.HINT, "civ.signal_posts.no_other_signal_post");
             return;
         }
-        Optional<Post> current = Optional.ofNullable(chosen.get(p.getUUID())).flatMap(data::of).filter(others::contains);
+        Optional<Post> current = Optional.ofNullable(chosen.get().get(p.getUUID())).flatMap(data::of).filter(others::contains);
         if (!p.isShiftKeyDown() || current.isEmpty()) {
             Post next = SignalRules.next(others, current.orElse(null)).orElseThrow();
             if (p.isShiftKeyDown()) current = Optional.of(next);
             else {
-                chosen.put(p.getUUID(), next.land());
+                chosen.get().put(p.getUUID(), next.land());
                 Notify.bar(p, Notify.Tone.NEWS, "civ.signal_posts.signal_set_for_sneak", name(p.server, next));
                 return;
             }
         }
-        chosen.put(p.getUUID(), current.get().land());
-        channels.put(p.getUUID(), new Channel(current.get(), p.position(), p.serverLevel().getGameTime() + SignalRules.CHANNEL));
+        chosen.get().put(p.getUUID(), current.get().land());
+        channels.get().put(p.getUUID(), new Channel(current.get(), p.position(), p.serverLevel().getGameTime() + SignalRules.CHANNEL));
         p.serverLevel().playSound(null, pos, PrimordiaSounds.SIGNAL_RING.get(), SoundSource.BLOCKS, 1.5f, 1.4f);
         Notify.bar(p, Notify.Tone.NEWS, "civ.signal_posts.ringing_for_stand_still", name(p.server, current.get()));
     }
 
     static void tick(MinecraftServer server) {
-        if (channels.isEmpty()) return;
-        for (var it = channels.entrySet().iterator(); it.hasNext(); ) {
+        if (channels.get().isEmpty()) return;
+        for (var it = channels.get().entrySet().iterator(); it.hasNext(); ) {
             var e = it.next();
             ServerPlayer p = server.getPlayerList().getPlayer(e.getKey());
             Channel c = e.getValue();
@@ -305,17 +305,17 @@ public final class SignalPosts {
     }
 
     public static boolean forTestsChanneling(UUID player) {
-        return channels.containsKey(player);
+        return channels.get().containsKey(player);
     }
 
     public static void forTestsFinish(MinecraftServer server, UUID player) {
-        Channel c = channels.remove(player);
+        Channel c = channels.get().remove(player);
         ServerPlayer p = server.getPlayerList().getPlayer(player);
         if (c != null && p != null) arrive(server, p, c.to);
     }
 
     public static void forTestsHurt(UUID player) {
-        Channel c = channels.get(player);
+        Channel c = channels.get().get(player);
         if (c != null) c.hurt = true;
     }
 

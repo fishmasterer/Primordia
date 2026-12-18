@@ -95,10 +95,16 @@ sentence. Pick the channel by the kind of news:
 
 | Channel | For | Examples |
 | --- | --- | --- |
-| Action bar | What just happened to you | A hit landed, an order was taken, a cooldown |
-| Toast | Something you earned or unlocked | A DNA first, a part, a level, a milestone |
+| Action bar (`Notify.bar`) | What just happened to you, gone in a moment | A hit landed, a cooldown, a refusal ("Only the chief can") |
+| News (`Notify.news`) | The action bar too, but kept on the Journal's News page | A festival step, a hint, a sale at the fair |
+| Toast (`Notify.Toast`) | Something you earned or unlocked, grouped so repeats merge | A DNA first, a part, a level, a milestone |
+| Alert (`Notify.alert`) | Danger that needs you now: a red toast that stays longer | Raiders coming, a siege declared, war |
 | Title | Stage changes only | "Tribe" |
-| Chat | Other players, and anything you may want to scroll back to | A raid warning, a trade offer |
+| Chat (`Notify.chat`) | Only other players' words and offers, server-wide news, and messages kept while you were away | A team invite with a click-to-accept button, "X founded a town" |
+
+Chat is not for your own game events. Toasts, alerts and news lines all go on the Journal's **News** page (the last
+50 this session), which is the scroll-back chat used to be. Long lists and status readouts belong on a screen or a
+Journal page, not in chat.
 
 Colour comes from the message's `Notify.Tone`, never from a chat colour: **NOTE** (grey) for detail and refusals,
 **HINT** (yellow) for what to do next, **NEWS** (gold) for things that matter, **DANGER** (red) for raids, sieges and

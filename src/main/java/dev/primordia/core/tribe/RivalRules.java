@@ -19,16 +19,47 @@ public final class RivalRules {
     // ---- raid (Spore wiki: guards, Totem, chief who returns until the Totem is gone) ---------------------------
     /** A defeated rival chief returns after this long while their Totem still stands (3 minutes). */
     public static final long CHIEF_RETURN_TICKS = 3 * 60 * 20;
+    /**
+     * A rival chief has twice its wild body's health, and never less than {@link #CHIEF_MIN_HEALTH} with
+     * {@link #CHIEF_MIN_ARMOUR} armour (Tribe playtest, Dec 2026: a small-bodied chief went down to three sword
+     * hits). The floor makes the chief a fight of about eight hits for the strongest body with a sword, more for
+     * an ordinary one, before crits, lunges and kin help.
+     */
+    public static final double CHIEF_HEALTH_MULTIPLIER = 2.0, CHIEF_MIN_HEALTH = 80, CHIEF_MIN_ARMOUR = 4;
+
+    /** Max health a chief adds on top of its body's (wild) health. */
+    public static double chiefHealthBonus(double bodyHealth) {
+        return Math.max(bodyHealth * (CHIEF_HEALTH_MULTIPLIER - 1), CHIEF_MIN_HEALTH - bodyHealth);
+    }
+
+    /** Armour a chief adds on top of its body's own. */
+    public static double chiefArmourBonus(double bodyArmour) {
+        return Math.max(0, CHIEF_MIN_ARMOUR - bodyArmour);
+    }
     /** Spore's Normal difficulty sends about 4 to 6 raiders. */
     public static final int RAID_MIN = 4, RAID_MAX = 6;
     /** Food points one theft from a rival's store takes; each regrown member costs {@link #REGROW_FOOD}. */
     public static final int STEAL_FOOD = 20, REGROW_FOOD = 40;
 
     // ---- trade ---------------------------------------------------------------------------------------------
-    /** Deliveries that make an ally: about 30 minutes per rival at one every {@link #DELIVERY_GAP_TICKS}. */
+    /**
+     * Deliveries that make an ally. Traders take about 30 minutes per rival at one every {@link #DELIVERY_GAP_TICKS};
+     * the chief carrying loads in person takes as long as gathering them (core gameplay plan, step 2: "play the
+     * routes, don't wait for them").
+     */
     public static final int ALLY_DELIVERIES = 6;
-    /** At most one delivery counts every 5 minutes; extras are thanks, not progress. */
+    /** A Trader's delivery counts at most once every 5 minutes; extras are thanks, not progress. */
     public static final long DELIVERY_GAP_TICKS = 5 * 60 * 20;
+    /**
+     * Items of today's ask the chief carries for one delivery by hand, which counts at once with no gap. A load is a
+     * real errand (six loads of meat are a hunt), so a hand-carried route is effort, not a spammed click.
+     */
+    public static final int HAND_LOAD = 16;
+
+    /** The hand load for an ask: water buckets don't stack, so a load of water is a few buckets. */
+    public static int handLoad(Ask ask) {
+        return ask == Ask.WATER ? 3 : HAND_LOAD;
+    }
     /** Food points a day a won trade route adds to the tribe. */
     public static final int ROUTE_FOOD_PER_DAY = 15;
     /**
@@ -41,14 +72,13 @@ public final class RivalRules {
     public enum Ask { MEAT, FISH, BERRIES, CROPS, WOOD, STONE, WOOL, BONES, WATER }
 
     // ---- the chief's trials ---------------------------------------------------------------------------------
+    /**
+     * Trials that win a rival. They run back to back, one of each kind in turn (core gameplay plan, step 2: the old
+     * one-per-half-day gate made the route 25 minutes of waiting).
+     */
     public static final int TRIALS_TO_WIN = 3;
-    /** One trial per half day (10 minutes), so three passed take about 25 minutes per rival. */
-    public static final long TRIAL_PERIOD_TICKS = 12_000;
-
-    /** Which half day a day time falls in: the unit the trials count in (one per period, the trial rotating each). */
-    public static long trialPeriod(long dayTime) {
-        return Math.floorDiv(dayTime, TRIAL_PERIOD_TICKS);
-    }
+    /** After a failed trial the chief needs a short breather before the next try (1 minute); a Drum Circle or banked goodwill skips it. */
+    public static final long TRIAL_RETRY_TICKS = 60 * 20;
     /** Seconds to stand through a bluff charge without striking, and how far the chief may back off. */
     public static final int BLUFF_SECONDS = 20;
     public static final double BLUFF_RANGE = 16;
@@ -92,6 +122,26 @@ public final class RivalRules {
     /** Meter changes: a delivery, a passed trial, a gift, and an attack on their camp. */
     public static final int METER_DELIVERY = 6, METER_TRIAL = 15, METER_GIFT = 4, METER_ATTACK = -25;
 
+    /**
+     * Gifts warm a rival but can't win it (playtest: "I can just spam food at their Totem to ally with them"): only
+     * {@link #GIFTS_PER_DAY} a day count, and gifts alone lift the relation no higher than {@link #GIFT_METER_CAP},
+     * short of an alliance. Trade and trials carry it the rest of the way.
+     */
+    public static final int GIFTS_PER_DAY = 3, GIFT_METER_CAP = 55;
+
+    /** How a gift is taken: counted, counted but past what gifts alone can do, or one too many today. */
+    public enum GiftTaken { COUNTS, CAPPED, TOO_MANY }
+
+    public static GiftTaken giftTaken(int giftsToday, int meter) {
+        if (giftsToday >= GIFTS_PER_DAY) return GiftTaken.TOO_MANY;
+        return meter >= GIFT_METER_CAP ? GiftTaken.CAPPED : GiftTaken.COUNTS;
+    }
+
+    /** The meter a counted gift adds, never past {@link #GIFT_METER_CAP}. */
+    public static int giftMeter(int meter, int delta) {
+        return Math.max(0, Math.min(delta, GIFT_METER_CAP - meter));
+    }
+
     public static Mood mood(int meter) {
         if (meter <= -50) return Mood.HOSTILE;
         if (meter < 10) return Mood.WARY;
@@ -103,7 +153,11 @@ public final class RivalRules {
         return mood(meter) == Mood.HOSTILE;
     }
 
-    /** How many rivals should exist for a tribe of this population: the first at founding, the rest at the release size. */
+    /**
+     * How many rivals should exist for a tribe of this population: all of them by the release size, which is 1 in the
+     * built-in settings so every rival settles at founding and the chief picks a target from the first minute
+     * (core gameplay plan, step 2). A datapack with a higher release size still gets one rival first.
+     */
     public static int due(RivalsConfig c, int population) {
         if (population <= 0) return 0;
         return population >= c.releasePopulation() ? c.count() : Math.min(1, c.count());
@@ -173,10 +227,13 @@ public final class RivalRules {
         return asks.get((int) Math.floorMod(day + seed, (long) asks.size()));
     }
 
-    /** The trial the rival chief sets in half-day {@code day} ({@link #trialPeriod}): suited to its species, so a no-mouth rival never asks for food. */
-    public static Trial trialOn(Diet diet, long seed, long day) {
+    /**
+     * The trial the rival chief sets after {@code passed} trials: suited to its species, so a no-mouth rival never asks
+     * for food, and stepping through the kinds so three in a row are one of each (two kinds repeat the first).
+     */
+    public static Trial trialOn(Diet diet, long seed, long passed) {
         List<Trial> list = diet == Diet.NONE ? List.of(Trial.DEFEAT_ALPHA, Trial.STAND_GROUND) : List.of(Trial.values());
-        return list.get((int) Math.floorMod(day * 7 + seed, (long) list.size()));
+        return list.get((int) Math.floorMod(passed + seed, (long) list.size()));
     }
 
     /** Goodwill after one day of fading. */

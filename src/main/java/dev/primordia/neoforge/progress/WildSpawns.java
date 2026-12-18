@@ -28,6 +28,9 @@ public final class WildSpawns {
     /** How many wild species live in each biome. */
     public static final int SPECIES_PER_BIOME = 4;
 
+    /** Players this close to a new herd never see their own species in it (beyond the spawner's far range). */
+    public static final int NO_OWN_DESIGNS_RANGE = 128;
+
 
     /**
      * A design for a new wild creature: one of the biome's few species, so creatures of a species look alike and
@@ -62,7 +65,11 @@ public final class WildSpawns {
         double chance = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.WILD_PLAYER_DESIGNS);
         if (chance <= 0) return java.util.Optional.empty();
         SpeciesRegistry registry = SpeciesRegistry.get(server);
-        var design = PlayerDesigns.pick(seed, chance, registry.all(), PartDataLoader.INSTANCE);
+        // Never a nearby player's own species: you meet other players' creatures, not copies of yourself.
+        var nearby = new java.util.HashSet<java.util.UUID>();
+        for (var p : level.players())
+            if (p.blockPosition().distSqr(pos) <= NO_OWN_DESIGNS_RANGE * NO_OWN_DESIGNS_RANGE) nearby.add(p.getUUID());
+        var design = PlayerDesigns.pick(seed, chance, registry.all(), nearby, PartDataLoader.INSTANCE);
         design.ifPresent(g -> registry.ensureWild(g, g.name())); // so the journal and reputation can name the wild line
         return design;
     }
@@ -77,6 +84,22 @@ public final class WildSpawns {
         var climate = climate(biome);
         return WildDesigns.generate(new Random(seed), dev.primordia.core.wild.BodyPlan.forSpecies(level.getSeed(), biomeId, index, climate),
                 climate, common, nativeParts(biome), PartDataLoader.INSTANCE);
+    }
+
+    /**
+     * A rival city's own people: a design of their land's climate and parts, but drawn from the city's seed rather
+     * than the biome's four species slots, so two cities in the same biome don't share one body (0.24.6 playtest:
+     * "the people from 2 different cities look the exact same"). The same every time for the same city.
+     */
+    public static Genome designForCity(ServerLevel level, String biomeId, net.minecraft.core.Holder<Biome> biome, long citySeed) {
+        long seed = level.getSeed() * 31 + citySeed * 0x9E3779B97F4A7C15L + 0x2545F4914F6CDD1DL;
+        List<PartDefinition> common = new ArrayList<>();
+        for (PartDefinition def : PartDataLoader.INSTANCE.all().values()) {
+            if (def.unlock().type() == UnlockRule.Type.STARTER) common.add(def);
+        }
+        var climate = climate(biome);
+        int plan = dev.primordia.core.wild.BodyPlan.forSpecies(level.getSeed(), biomeId, (int) Math.floorMod(citySeed, 1L << 20), climate);
+        return WildDesigns.generate(new Random(seed), plan, climate, common, nativeParts(biome), PartDataLoader.INSTANCE);
     }
 
     /**
@@ -97,7 +120,14 @@ public final class WildSpawns {
         int plan = allowed.isEmpty()
                 ? dev.primordia.core.wild.BodyPlan.forSpecies(level.getSeed(), biomeId, SPECIES_PER_BIOME + Math.floorMod(niche.id().hashCode(), 8), climate)
                 : allowed.get(Math.floorMod(seed, allowed.size()));
-        Genome g = WildDesigns.generate(new Random(seed), plan, climate, common, nativeParts(biome), PartDataLoader.INSTANCE);
+        // A niche's diet and abilities are part of what it is: try a few designs until one fits (else keep the first).
+        var natives = nativeParts(biome);
+        Genome g = WildDesigns.generate(new Random(seed), plan, climate, common, natives, PartDataLoader.INSTANCE);
+        for (int i = 1; i < DESIGN_TRIES && !fits(g, niche); i++) {
+            Genome next = WildDesigns.generate(new Random(seed + i * 0x9E3779B97F4A7C15L), plan, climate, common, natives, PartDataLoader.INSTANCE);
+            if (fits(next, niche)) g = next;
+        }
+        if (!niche.body().diet().isEmpty() && !fits(g, niche)) g = withDiet(g, niche.body().diet(), common, natives, seed);
         boolean water = niche.context() == dev.primordia.core.wild.spawn.Niche.Context.WATER
                 || niche.context() == dev.primordia.core.wild.spawn.Niche.Context.SURFACE;
         if (water && !dev.primordia.core.part.StatCalculator.profile(g, PartDataLoader.INSTANCE).abilities()
@@ -111,6 +141,45 @@ public final class WildSpawns {
             if (wings.isPresent()) g = dev.primordia.core.genome.GenomeEdits.addPart(g, wings.get());
         }
         return g;
+    }
+
+    /** How many designs a niche tries for one that matches its diet and abilities. */
+    static final int DESIGN_TRIES = 24;
+
+    /** The design with its mouths swapped for a wild mouth of one of {@code diets} (same placement), if there is one. */
+    static Genome withDiet(Genome g, List<String> diets, List<PartDefinition> common, List<PartDefinition> natives, long seed) {
+        List<PartDefinition> mouths = new ArrayList<>();
+        for (List<PartDefinition> pool : List.of(common, natives))
+            for (PartDefinition d : pool)
+                if (d.slot().is(dev.primordia.core.part.PartSlot.MOUTH) && diets.contains(d.diet().id()) && !mouths.contains(d)) mouths.add(d);
+        if (mouths.isEmpty()) // none in this biome's pool: any mouth wild life may carry (starter and fossil parts)
+            for (PartDefinition d : PartDataLoader.INSTANCE.all().values())
+                if (d.slot().is(dev.primordia.core.part.PartSlot.MOUTH) && diets.contains(d.diet().id())
+                        && dev.primordia.core.wild.PlayerDesigns.wildPart(d)) mouths.add(d);
+        if (mouths.isEmpty()) return g;
+        mouths.sort(java.util.Comparator.comparing(PartDefinition::id));
+        PartDefinition mouth = mouths.get(Math.floorMod(seed, mouths.size()));
+        List<dev.primordia.core.genome.PartPlacement> parts = new ArrayList<>();
+        for (var p : g.parts()) {
+            var def = PartDataLoader.INSTANCE.get(p.partId());
+            parts.add(def.isPresent() && def.get().slot().is(dev.primordia.core.part.PartSlot.MOUTH)
+                    ? new dev.primordia.core.genome.PartPlacement(mouth.id(), p.seg(), p.angleDeg(), p.offset(), p.scale(), p.mirror(), p.shape())
+                    : p);
+        }
+        Genome out = g.withParts(parts);
+        if (dev.primordia.core.progress.Diet.of(out, PartDataLoader.INSTANCE) == dev.primordia.core.progress.Diet.NONE)
+            out = dev.primordia.core.genome.GenomeEdits.addPart(out, mouth); // it had no mouth at all
+        return out;
+    }
+
+    /** Whether a design has a diet the niche allows and every ability it asks for. */
+    static boolean fits(Genome g, dev.primordia.core.wild.spawn.Niche niche) {
+        var body = niche.body();
+        if (!body.diet().isEmpty() && !body.diet().contains(dev.primordia.core.progress.Diet.of(g, PartDataLoader.INSTANCE).id())) return false;
+        if (body.abilities().isEmpty()) return true;
+        var have = dev.primordia.core.part.StatCalculator.profile(g, PartDataLoader.INSTANCE).abilities();
+        for (String a : body.abilities()) if (!have.contains(a)) return false;
+        return true;
     }
 
     /** A biome's climate: a Nether biome's own, or from NeoForge's common hot and cold overworld tags (see {@link dev.primordia.core.wild.Climate}). */

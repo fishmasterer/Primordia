@@ -1,0 +1,11 @@
+{
+    DataVersion: 1,
+    Towns: [
+        {
+            FreeUsed: 1b,
+            Guests: [],
+            LastFestival: 0L,
+            Town: [I; -2031572510, 2097431351, -1137407771, -384045717]
+        }
+    ]
+}

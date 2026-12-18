@@ -4,9 +4,9 @@ Usage: python3 tools/art/redesign/nether.py   (from the repository root)
 Output: assets/primordia/parts/<part>, <part>_2 and <part>_3, and build/redesign/manifest.tsv listing only these
 parts, so `./gradlew redesignPreview -Pout=build/nether -Ponly=nether` renders their review sheets.
 
-Unlike the other parts, these carry a fixed signature material that the creature's paint does not recolour (ember
-crust, wart cap, warped sac, bare bone, gilded blackstone, soul light), on top of pieces in the creature's own
-colours. The signature material grows with the tier: a tier III part is mostly material, a tier I part mostly skin.
+The hide of each part (cinder crust, blackstone slabs, wart caps, warped sacs) takes the creature's own colours, dark
+on its channel's ramp so it still reads as rock or fungus. Only the signature accents stay fixed: embers, gold veins,
+bare bone, gills, spores, soul light and ender beads. The accents grow with the tier.
 tools/art/make_tiers.py leaves these parts alone (HAND_TIERS).
 """
 import math
@@ -32,6 +32,16 @@ GOLD_HI, GOLD = (0xFC, 0xDB, 0x5C), (0xC8, 0x8E, 0x22)
 SOUL_HI, SOUL, SOUL_LO = (0xB8, 0xFB, 0xF4), (0x4F, 0xDC, 0xE6), (0x1C, 0x86, 0xA4)
 HOLLOW = (0x1A, 0x1D, 0x28)
 
+# The hide materials are painted in the creature's colours: the channel each takes. A material not listed (gold)
+# stays its fixed colour.
+PAINTED = {CRUST: BASE, BLACKSTONE: ACCENT, WART: ACCENT, WARP: DETAIL}
+
+
+def hide(m, i):
+    """Row i (0 top, 1 side, 2 underside) of a material: a dark step on its paint channel, or the fixed colour."""
+    ch = PAINTED.get(m)
+    return fix(m[i]) if ch is None else grey((MID, SHADOW, DEEP)[i], ch)
+
 
 def name(base, t):
     return base if t == 1 else f"{base}_{t}"
@@ -53,11 +63,11 @@ def mat(m, ov=None):
             if r is not None:
                 return r
         if face == "up":
-            return fix(m[0])
+            return hide(m, 0)
         if face == "down":
-            return fix(m[2])
-        return fix(m[1] if y < fh - 1 or fh < 2 else m[2])
-    return sh(BASE, o)
+            return hide(m, 2)
+        return hide(m, 1 if y < fh - 1 or fh < 2 else 2)
+    return sh(PAINTED.get(m, BASE), o)
 
 
 def h3(a, b, c=0):
@@ -85,7 +95,7 @@ def cinder_hide(t):
             if face == "up" and t >= 3 and h3(x, y, i) % 13 == 0:
                 return lit(EMBER, 200)
             if face == "up" and h3(x, y, i) % 6 == 0:
-                return fix(CRUST[1])
+                return hide(CRUST, 1)
             return None
 
         def skirt(face, x, y, fw, fh):
@@ -120,7 +130,7 @@ def hollow_bones(t):
             return lit(SOUL_HI if h3(x, y) % 4 == 0 else SOUL, 230)
         if t == 2 and face == "up" and h3(x, y) % 9 == 0:
             return lit(SOUL_LO, 150)
-        return fix(HOLLOW)
+        return grey(DEEP, BASE)
 
     p.box("socket", [-1.5, -0.5, -8], [3, 1, 16], mat(CRUST, hollow))
     zs = {1: (-5, 0, 5), 2: (-6, -2, 2, 6), 3: (-7, -3.5, 0, 3.5, 7)}[t]
@@ -158,7 +168,7 @@ def slag_plates(t):
                 if (x - y + i * 3) % (10 - t) == 0 and h3(x, y, i) % 3:
                     return fix(GOLD)
                 if h3(x, y, i) % 7 == 0:
-                    return fix(BLACKSTONE[1])
+                    return hide(BLACKSTONE, 1)
             if face in ("east", "west", "south") and t >= 2 and y == 0 and x % 4 == 1:
                 return fix(GOLD)
             return None
@@ -271,7 +281,7 @@ def warp_gland(t):
 
     def sac(face, x, y, fw, fh):
         if face == "up":
-            return lit(WARP[0], 110 + 40 * t) if x in (1, fw - 2) and 0 < y < fh - 1 else fix(WARP[1])
+            return lit(WARP[0], 110 + 40 * t) if x in (1, fw - 2) and 0 < y < fh - 1 else hide(WARP, 1)
         if face != "down" and y == fh // 2 and x % 2 == 0:
             return lit(WARP[0], 110 + 40 * t)
         return None
@@ -329,7 +339,7 @@ def soul_howl(t):
 # ------------------------------------------------------------------------------------------------ Thermal Sails
 
 def thermal_sails(t):
-    """A short, broad wing of ash-grey skin on dark ribs. The trailing edge is burnt through to a glowing ember hem, and
+    """A short, broad wing of skin on dark ribs. The trailing edge is burnt through to a glowing ember hem, and
     the skin is pocked with scorch holes. The hem widens with the tier (2, 3, 4 pixels); II adds a wrist claw, III a
     second claw and ember beads along the fingers."""
     p = Part(name("thermal_sails", t))
@@ -347,7 +357,7 @@ def thermal_sails(t):
             return ("fixed", EMBER_HI if r > edge - 1.2 else EMBER if r > edge - hem + 1 else EMBER_LO)
         for fa, _ in fingers[1:]:
             if abs(r * math.sin(math.radians(th - fa))) < 0.6:
-                return ("fixed", EMBER) if t >= 3 and int(r) % 4 == 2 else ("fixed", CRUST[1])
+                return ("fixed", EMBER) if t >= 3 and int(r) % 4 == 2 else (SHADOW, BASE)
         if h3(a, b) % 23 == 0 and r > 4:
             return None
         return (MID if (a + b) % 5 else SHADOW, ACCENT)

@@ -35,6 +35,10 @@ final class CreatureMoves {
     /** The lunge in flight is a wild creature's move: it ends spent. */
     private boolean lungeRecovers;
     private boolean stalking;
+    /** The target of the current hunt, whether it has already come out of hiding against it, and when this stalk began. */
+    private LivingEntity huntTarget;
+    private boolean revealed;
+    private long stalkSince;
     /** Where a glide is heading (null when not gliding). */
     private Vec3 glideTo;
 
@@ -50,7 +54,7 @@ final class CreatureMoves {
         if (lungeUntil > now) { lungeTick(t, now); return; }
         if (lungeRecovers) endLunge();
         if (c.combat().busy()) return; // a move's tell, strike or recovery is running
-        if (c.tickCount % 5 != 0) return;
+        if (!dev.primordia.neoforge.util.Ticks.every(c, 5)) return;
         if (t == null) {
             followGlide(now);
             return;
@@ -300,22 +304,32 @@ final class CreatureMoves {
     // ---- Stealth -------------------------------------------------------------------------------------------
 
     private void stealthTick(LivingEntity t, long now) {
+        // A new hunt (or none) starts fresh; within one hunt, stealth is spent once it has shown itself.
+        if (t != huntTarget) {
+            huntTarget = t;
+            revealed = false;
+        }
         boolean hurtRecently = c.hurtTime > 0 || (c.getLastHurtByMob() != null && c.tickCount - c.getLastHurtByMobTimestamp() < 40);
-        boolean stalk = t != null && CreatureTactics.stalks(c.abilities(), true, c.distanceTo(t), hurtRecently);
+        boolean stalk = t != null && CreatureTactics.stalks(c.abilities(), true, c.distanceTo(t), hurtRecently,
+                revealed, stalking ? now - stalkSince : 0);
         if (stalk) {
+            if (!stalking) stalkSince = now;
             // It crouches low as it creeps in (onboarding step 4: stealth is seen before it is owned). Against a
             // player it vanishes as before; against other prey it stays in view, crouched and shedding a faint haze,
             // so a player watching a hunt sees the stalk and the ambush.
             c.setShiftKeyDown(true);
             if (t instanceof net.minecraft.world.entity.player.Player) c.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 10, 0, false, false));
             else if (c.tickCount % 10 == 0) ((ServerLevel) c.level()).sendParticles(ParticleTypes.WHITE_ASH, c.getX(), c.getY(0.5), c.getZ(), 4, 0.3, 0.3, 0.3, 0);
-        } else if (stalking) {
-            // Out of hiding: a rustle and puff as the tell, then the first strike lands as an ambush.
-            c.setShiftKeyDown(false);
-            c.removeEffect(MobEffects.INVISIBILITY);
-            if (t != null && !hurtRecently) ambushUntil = now + CreatureTactics.AMBUSH_WINDOW_TICKS;
-            c.playSound(PrimordiaSounds.AMBUSH_RUSTLE.get(), 1.0f, 0.8f);
-            ((ServerLevel) c.level()).sendParticles(ParticleTypes.POOF, c.getX(), c.getY(0.5), c.getZ(), 10, 0.3, 0.3, 0.3, 0.02);
+        } else {
+            if (t != null && (stalking || hurtRecently)) revealed = true;
+            if (stalking) {
+                // Out of hiding: a rustle and puff as the tell, then the first strike lands as an ambush.
+                c.setShiftKeyDown(false);
+                c.removeEffect(MobEffects.INVISIBILITY);
+                if (t != null && !hurtRecently) ambushUntil = now + CreatureTactics.AMBUSH_WINDOW_TICKS;
+                c.playSound(PrimordiaSounds.AMBUSH_RUSTLE.get(), 1.0f, 0.8f);
+                ((ServerLevel) c.level()).sendParticles(ParticleTypes.POOF, c.getX(), c.getY(0.5), c.getZ(), 10, 0.3, 0.3, 0.3, 0.02);
+            }
         }
         stalking = stalk;
     }

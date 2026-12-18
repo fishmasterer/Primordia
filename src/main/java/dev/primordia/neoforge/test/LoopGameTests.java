@@ -30,7 +30,7 @@ public final class LoopGameTests {
     private LoopGameTests() {}
 
     private static ServerPlayer player(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(GameType.SURVIVAL);
         return p;
     }
@@ -321,6 +321,26 @@ public final class LoopGameTests {
         var goals = LoopGoals.goals(p);
         helper.assertTrue(!goals.isEmpty() && goals.size() <= CreatureGoals.SHOWN, "A hatched creature has goals: " + goals);
         helper.assertTrue(goals.stream().anyMatch(g -> g.text().startsWith("Reach level 2")), "A new creature aims for level 2: " + goals);
+        helper.succeed();
+    }
+
+    /** "Evolve at Nest: N ready" counts parts found since you last evolved, so saving at the Nest clears it. */
+    @GameTest(template = "floor", batch = "loop")
+    public static void evolveHintClearsAfterEvolving(GameTestHelper helper) {
+        BlockPos at = new BlockPos(2, 1, 2);
+        helper.setBlock(at, Primordia.NEST.get());
+        ServerPlayer p = creature(helper);
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 2.5)));
+        var d = dev.primordia.neoforge.data.Evolution.get(p).unlock("primordia:tail_blade").unlock("primordia:body_plates");
+        dev.primordia.neoforge.data.Evolution.set(p, d.withDna(d.dna() + 500));
+        helper.assertTrue(LoopGoals.goals(p).stream().anyMatch(g -> g.text().startsWith("Evolve at Nest")), "New parts: " + LoopGoals.goals(p));
+        Genome body = dev.primordia.neoforge.form.Forms.genome(p).orElseThrow();
+        var r = dev.primordia.neoforge.network.SaveGenomePayload.applySelfEdit(p, body);
+        helper.assertTrue(r.ok(), "Saved at the Nest: " + r.message());
+        helper.assertFalse(LoopGoals.goals(p).stream().anyMatch(g -> g.text().startsWith("Evolve at Nest")), "Cleared after evolving: " + LoopGoals.goals(p));
+        var d2 = dev.primordia.neoforge.data.Evolution.get(p).unlock("primordia:snout_barb");
+        dev.primordia.neoforge.data.Evolution.set(p, d2);
+        helper.assertTrue(LoopGoals.goals(p).stream().anyMatch(g -> g.text().equals("Evolve at Nest: 1 ready")), "A newly found part: " + LoopGoals.goals(p));
         helper.succeed();
     }
 

@@ -3,10 +3,7 @@ package dev.primordia.neoforge.tribe;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.claim.Claimant;
-import dev.primordia.core.content.ContentRegistry;
 import dev.primordia.core.ownership.Owner;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.core.stage.StageRules;
@@ -22,8 +19,6 @@ import dev.primordia.core.tribe.TribeWork;
 import dev.primordia.core.tribe.TribeWorkRules;
 import dev.primordia.core.work.Job;
 import dev.primordia.neoforge.clock.WorldClock;
-import dev.primordia.neoforge.content.ContentPipeline;
-import dev.primordia.neoforge.content.ContentType;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.stage.Stages;
@@ -55,26 +50,16 @@ import java.util.UUID;
 public final class TribeRoles {
     private TribeRoles() {}
 
-    /** Role weights from {@code data/<ns>/tribe/roles/<role>.json}; the file name is the role id. */
-    public static final ContentRegistry<RoleSkills.Weights> WEIGHTS = new ContentRegistry<>("tribe/roles");
-
-    static final Codec<RoleSkills.Weights> WEIGHTS_CODEC = RecordCodecBuilder.create(i -> i.group(
-            Codec.DOUBLE.optionalFieldOf("bias", 0.0).forGetter(RoleSkills.Weights::bias),
-            Codec.unboundedMap(Codec.STRING, Codec.DOUBLE).fieldOf("weights").forGetter(RoleSkills.Weights::weights)
-    ).apply(i, RoleSkills.Weights::new));
-
     public static void register() {
-        ContentPipeline.register(ContentType.of("tribe/roles", WEIGHTS_CODEC, WEIGHTS));
+        dev.primordia.neoforge.job.Jobs.register();
         WorldClock.every(TribeWorkRules.ROLE_RECHECK_TICKS, TribeRoles::recheckAll);
         TribeUpgradeData.register();
         TribeCombat.register();
     }
 
-    /** The loaded weights by role id (the file's path), falling back to {@link RoleSkills#DEFAULTS}. */
+    /** The loaded weights by job id ({@code data/<ns>/jobs}), falling back to {@link RoleSkills#DEFAULTS}. */
     public static Map<String, RoleSkills.Weights> weights() {
-        Map<String, RoleSkills.Weights> out = new HashMap<>(RoleSkills.DEFAULTS);
-        WEIGHTS.all().forEach((id, w) -> out.put(id.substring(id.indexOf(':') + 1), w));
-        return out;
+        return dev.primordia.neoforge.job.Jobs.weights();
     }
 
     /** A creature's skill for every role, from its own body, plus the tool bonus where its tribe's huts stock the tool. */
@@ -225,6 +210,7 @@ public final class TribeRoles {
         TribeWorkData data = TribeWorkData.get(server);
         data.put(data.of(t).withOrder(o));
         if (o == TribeOrder.WORK) TribeGoals.releaseFollowers(t);
+        if (o == TribeOrder.RALLY) TribeGoals.answerRally(server, t);
         recheck(server, t); // jobs pause outside Work and come back with it
     }
 
@@ -294,11 +280,7 @@ public final class TribeRoles {
 
     /** The creature job behind a role: builders build plans, guards hold a post at the Totem, the rest use TribeGoals. */
     static void applyJob(CreatureEntity c, String role, BlockPos totem) {
-        Job want = switch (role) {
-            case Roles.BUILDER -> Job.BUILDER;
-            case Roles.GUARD -> Job.GUARD;
-            default -> Job.NONE;
-        };
+        Job want = Job.forRole(role);
         if (c.work.job() == want && (want != Job.GUARD || c.work.post().map(totem::equals).orElse(false))) return;
         // A guard on one of its town's guard posts stays there (civilization guards).
         if (want == Job.GUARD && dev.primordia.neoforge.civ.war.GuardPosts.townOfPost(c).isPresent()) return;

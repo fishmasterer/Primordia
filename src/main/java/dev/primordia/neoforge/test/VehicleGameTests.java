@@ -59,6 +59,7 @@ public final class VehicleGameTests {
     }
 
     private static void cleanUp(GameTestHelper helper, Town t) {
+        SaveCorpusWriter.snapshot(helper.getLevel().getServer()); // no-op unless writing the save corpus
         var server = helper.getLevel().getServer();
         TownSavedData.get(server).remove(t.id());
         var rivals = RivalCityData.get(server);
@@ -73,7 +74,7 @@ public final class VehicleGameTests {
 
     @GameTest(template = "floor", batch = "vehicle_build", timeoutTicks = 200)
     public static void theWorkshopBuildsAVehicleForATownWithAWorkshop(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(GameType.SURVIVAL);
         p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3, 1, 3)));
         var server = p.server;
@@ -141,7 +142,7 @@ public final class VehicleGameTests {
         helper.assertTrue(copy.design().equals(d) && town.equals(copy.town()), "Design and town survive");
         helper.assertTrue(copy.getMaxHealth() == 60 && copy.getHealth() == 33, "Hull and damage survive");
         helper.assertTrue(copy.hold().getItem(3).is(Items.WHEAT) && copy.hold().getItem(3).getCount() == 40, "The hold survives");
-        helper.assertTrue(Vehicles.cargoCapacity(copy) == 36 && Vehicles.cargoCapacity(helper.makeMockServerPlayerInLevel()) == 0, "Cargo capacity for Trade");
+        helper.assertTrue(Vehicles.cargoCapacity(copy) == 36 && Vehicles.cargoCapacity(TestPlayers.mock(helper)) == 0, "Cargo capacity for Trade");
         v.discard();
         helper.succeed();
     }
@@ -185,7 +186,7 @@ public final class VehicleGameTests {
     @GameTest(template = "floor", batch = "vehicle_siege")
     public static void aRamAtAGateAndACatapultInRangeReport(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         RivalCity c = townCity(helper, 6000);
         helper.assertTrue(c.size() == CitySize.TOWN, "The test city is a walled town");
         int r = RivalCityLayout.wallRing(CitySize.TOWN);
@@ -218,7 +219,7 @@ public final class VehicleGameTests {
     @GameTest(template = "floor", batch = "vehicle_banner")
     public static void aParkedBannerMastRaisesLoyalty(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Town t = town(helper, p, true);
         RivalCity c = townCity(helper, 7000);
         try {
@@ -245,7 +246,7 @@ public final class VehicleGameTests {
     @GameTest(template = "floor", batch = "vehicle_refit", timeoutTicks = 100)
     public static void aParkedVehicleIsRefittedForItsNewPartsOnly(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(GameType.SURVIVAL);
         Town t = town(helper, p, true);
         BlockPos workshop = helper.absolutePos(new BlockPos(1, 1, 1));
@@ -311,7 +312,7 @@ public final class VehicleGameTests {
     @GameTest(template = "floor", batch = "vehicle_crew", timeoutTicks = 120)
     public static void guardsCrewAVehicleAndFollowTheWhistle(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         var at = helper.absoluteVec(new net.minecraft.world.phys.Vec3(5.5, 1, 6.5));
         p.moveTo(at.x, at.y, at.z, 0, 0);
         VehicleEntity v = Vehicles.spawn(level, helper.absolutePos(new BlockPos(1, 1, 1)), design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CATAPULT), null, 180);

@@ -35,10 +35,12 @@ public final class CompanionRecall {
 
     private record Pending(UUID owner, UUID entity, String name, ServerLevel level, ChunkPos chunk, long until) {}
 
-    private static final List<Pending> pending = new ArrayList<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<List<Pending>> pending = dev.primordia.neoforge.util.ServerScoped.of(() -> new ArrayList<>()); // memory-only: a recall needs its owner online, so the world closing ends it and lets its chunks go (see register)
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> tick(e.getServer()));
+        // Forced chunks are saved with the world: let them go before it closes, or they stay loaded for good.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> reset());
     }
 
     /**
@@ -72,7 +74,7 @@ public final class CompanionRecall {
             if (level == null) continue;
             ChunkPos chunk = new ChunkPos(net.minecraft.core.BlockPos.containing(e.x(), e.y(), e.z()));
             level.setChunkForced(chunk.x, chunk.z, true);
-            pending.add(new Pending(p.getUUID(), e.entity(), e.name(), level, chunk, now + WAIT_TICKS));
+            pending.get().add(new Pending(p.getUUID(), e.entity(), e.name(), level, chunk, now + WAIT_TICKS));
             n++;
         }
         if (n > 0) {
@@ -85,9 +87,10 @@ public final class CompanionRecall {
     /** A saved companion that goes with its owner: following or hunting, no job, not a group's. */
     public static boolean travels(net.minecraft.nbt.CompoundTag tag) {
         if (tag == null) return false;
-        if (dev.primordia.core.ownership.Owner.parse(tag.getString("PrimordiaOwner")).filter(dev.primordia.core.ownership.Owner::isGroup).isPresent()) return false;
-        Order o = Order.parse(tag.getString("Order"));
-        dev.primordia.core.work.Job job = dev.primordia.core.work.Job.parse(tag.getString("Job"));
+        var saved = CreatureRecord.summary(tag);
+        if (dev.primordia.core.ownership.Owner.parse(saved.groupOwner()).filter(dev.primordia.core.ownership.Owner::isGroup).isPresent()) return false;
+        Order o = Order.parse(saved.order());
+        dev.primordia.core.work.Job job = dev.primordia.core.work.Job.parse(saved.job());
         return o.inPack() && o != Order.STAY && job == dev.primordia.core.work.Job.NONE;
     }
 
@@ -102,15 +105,15 @@ public final class CompanionRecall {
         c.hold(null);
         c.getNavigation().stop();
         c.fallDistance = 0;
-        var at = Unstick.landing(p.serverLevel(), c, p.blockPosition(), 1);
+        var at = Unstick.landing(p.serverLevel(), c, p.blockPosition(), 1, false, Integer.MAX_VALUE); // called on purpose: land by the player, wherever they stand
         double x = at == null ? p.getX() : at.getX() + 0.5, y = at == null ? p.getY() : at.getY(), z = at == null ? p.getZ() : at.getZ() + 0.5;
         c.teleportTo(p.serverLevel(), x, y, z, java.util.Set.of(), c.getYRot(), c.getXRot());
     }
 
     private static void tick(MinecraftServer server) {
-        if (pending.isEmpty()) return;
+        if (pending.get().isEmpty()) return;
         long now = server.overworld().getGameTime();
-        for (Iterator<Pending> it = pending.iterator(); it.hasNext(); ) {
+        for (Iterator<Pending> it = pending.get().iterator(); it.hasNext(); ) {
             Pending w = it.next();
             ServerPlayer p = server.getPlayerList().getPlayer(w.owner());
             var found = w.level().getEntity(w.entity());
@@ -120,14 +123,25 @@ public final class CompanionRecall {
                 Notify.chat(p, Notify.Tone.NOTE, "entity.companion_recall.couldn_t_hear", w.name());
             if (!done) continue;
             it.remove();
-            if (pending.stream().noneMatch(o -> o.level() == w.level() && o.chunk().equals(w.chunk())))
+            if (pending.get().stream().noneMatch(o -> o.level() == w.level() && o.chunk().equals(w.chunk())))
                 w.level().setChunkForced(w.chunk().x, w.chunk().z, false);
         }
     }
 
-    /** Cleared between game tests. */
+    /** For tests: how many companions a recall is still waiting for. */
+    public static int forTestsWaiting() {
+        return pending.get().size();
+    }
+
+    /** For tests: waits for a companion in a chunk, as a recall does. */
+    public static void forTestsWait(ServerPlayer p, UUID entity, ServerLevel level, ChunkPos chunk) {
+        level.setChunkForced(chunk.x, chunk.z, true);
+        pending.get().add(new Pending(p.getUUID(), entity, "test", level, chunk, p.server.overworld().getGameTime() + WAIT_TICKS));
+    }
+
+    /** Cleared between game tests, and when the world closes. */
     public static void reset() {
-        for (Pending w : pending) w.level().setChunkForced(w.chunk().x, w.chunk().z, false);
-        pending.clear();
+        for (Pending w : pending.get()) w.level().setChunkForced(w.chunk().x, w.chunk().z, false);
+        pending.get().clear();
     }
 }

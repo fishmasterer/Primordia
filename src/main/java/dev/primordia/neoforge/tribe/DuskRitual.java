@@ -32,16 +32,16 @@ public final class DuskRitual {
     private DuskRitual() {}
 
     /** Ticks the chief has stood by the Totem this gathering, by tribe. */
-    static final Map<UUID, Integer> STOOD = new HashMap<>();
+    static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Integer>> STOOD = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: this gathering's progress
     /** The day each tribe last held its ritual. */
-    static final Map<UUID, Long> HELD = new HashMap<>();
+    static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> HELD = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: once a day; a restart may allow one more that day
 
     public static void register() {
         WorldClock.every(20, DuskRitual::tick);
     }
 
     public static boolean heldToday(MinecraftServer server, UUID tribe) {
-        return HELD.getOrDefault(tribe, Long.MIN_VALUE) == WorldClock.day(server);
+        return HELD.get().getOrDefault(tribe, Long.MIN_VALUE) == WorldClock.day(server);
     }
 
     static void tick(MinecraftServer server) {
@@ -50,12 +50,12 @@ public final class DuskRitual {
             ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
             if (level == null || chief == null || chief.level() != level) continue;
             if (TribeLifeRules.phase(level.getDayTime()) != TribeLifeRules.Phase.GATHER || heldToday(server, t.id())) {
-                STOOD.remove(t.id());
+                STOOD.get().remove(t.id());
                 continue;
             }
             BlockPos totem = Tribes.totemPos(t);
             if (chief.distanceToSqr(totem.getX() + 0.5, totem.getY(), totem.getZ() + 0.5) > RitualRules.NEAR * RitualRules.NEAR) continue;
-            int stood = STOOD.merge(t.id(), 20, Integer::sum);
+            int stood = STOOD.get().merge(t.id(), 20, Integer::sum);
             if (stood == 20) Notify.bar(chief, Notify.Tone.NEWS, "tribe.dusk_ritual.tribe_gathers_round_for");
             level.sendParticles(ParticleTypes.NOTE, totem.getX() + 0.5, totem.getY() + 2.5, totem.getZ() + 0.5, 2, 0.6, 0.3, 0.6, 1);
             if (stood % 60 == 0) level.playSound(null, totem, PrimordiaSounds.TRIBE_DRUM.get(), SoundSource.NEUTRAL, 1.0f, 0.9f + stood / 1000f);
@@ -66,13 +66,13 @@ public final class DuskRitual {
     /** The feast and the blessing. Returns whether it was held. */
     public static boolean hold(MinecraftServer server, ServerLevel level, Tribe t, ServerPlayer chief) {
         long day = WorldClock.day(server);
-        STOOD.remove(t.id());
-        if (!RitualRules.canHold(day, HELD.getOrDefault(t.id(), Long.MIN_VALUE), t.food(), t.population())) {
+        STOOD.get().remove(t.id());
+        if (!RitualRules.canHold(day, HELD.get().getOrDefault(t.id(), Long.MIN_VALUE), t.food(), t.population())) {
             if (chief != null) Notify.bar(chief, Notify.Tone.DANGER, "tribe.dusk_ritual.not_enough_food_for", RitualRules.feast(t.population()));
-            HELD.put(t.id(), day); // once a day, fed or not
+            HELD.get().put(t.id(), day); // once a day, fed or not
             return false;
         }
-        HELD.put(t.id(), day);
+        HELD.get().put(t.id(), day);
         Tribes.takeFood(server, t.id(), RitualRules.feast(t.population()));
         int blessed = 0;
         for (var m : t.members())
@@ -90,7 +90,7 @@ public final class DuskRitual {
 
     /** Cleared between game tests. */
     public static void reset() {
-        STOOD.clear();
-        HELD.clear();
+        STOOD.get().clear();
+        HELD.get().clear();
     }
 }

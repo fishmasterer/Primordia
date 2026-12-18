@@ -52,6 +52,7 @@ public final class GuardrailGameTests {
 
     /** Test tribes and their rivals go at the end, so their land doesn't block founding in later tests. */
     private static void cleanUp(GameTestHelper helper, Tribe t) {
+        SaveCorpusWriter.snapshot(helper.getLevel().getServer()); // no-op unless writing the save corpus
         var server = helper.getLevel().getServer();
         Rivals.forget(server, t.id());
         TribeSavedData.get(server).remove(t.id());
@@ -74,11 +75,21 @@ public final class GuardrailGameTests {
         helper.assertTrue(after.trade().deliveries() == 1, "one delivery, had " + after.trade().deliveries());
         int food = TribeSavedData.get(server).get(t.id()).orElseThrow().food();
         helper.assertTrue(food == 50 - RivalRules.DELIVERY_FOOD, "the run cost food, store " + food);
+        // Every rival settles at founding, so a second run may go to another rival; never to this one within 5 minutes.
+        int othersBefore = otherDeliveries(server, t, r);
         Rivals.traderRuns(server, TribeSavedData.get(server).get(t.id()).orElseThrow());
         helper.assertTrue(RivalSavedData.get(server).get(r.id()).orElseThrow().trade().deliveries() == 1, "only one every 5 minutes");
-        helper.assertTrue(TribeSavedData.get(server).get(t.id()).orElseThrow().food() == food, "no second charge");
+        int others = otherDeliveries(server, t, r) - othersBefore;
+        helper.assertTrue(TribeSavedData.get(server).get(t.id()).orElseThrow().food() == food - others * RivalRules.DELIVERY_FOOD,
+                "no second charge for this rival");
         cleanUp(helper, t);
         helper.succeed();
+    }
+
+    private static int otherDeliveries(net.minecraft.server.MinecraftServer server, Tribe t, RivalTribe r) {
+        int n = 0;
+        for (RivalTribe o : RivalSavedData.get(server).of(t.id())) if (!o.id().equals(r.id())) n += o.trade().deliveries();
+        return n;
     }
 
     @GameTest(template = "floor", batch = "guardrails")
@@ -94,7 +105,7 @@ public final class GuardrailGameTests {
     }
 
     @GameTest(template = "floor", batch = "guardrails")
-    public static void handCarriedAskCountsOnceEveryFiveMinutes(GameTestHelper helper) {
+    public static void traderDeliveryEveryFiveMinutesButHandLoadsAtOnce(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         helper.assertTrue(Rivals.isAsk(RivalRules.Ask.MEAT, new ItemStack(Items.BEEF)), "beef is meat");
         helper.assertTrue(Rivals.isAsk(RivalRules.Ask.WOOD, new ItemStack(Items.OAK_LOG)), "a log is wood");
@@ -103,7 +114,20 @@ public final class GuardrailGameTests {
         RivalTribe r = Rivals.appear(server, t).get(0);
         helper.assertTrue(Rivals.deliver(server, r.id()), "the first delivery counts");
         helper.assertFalse(Rivals.deliver(server, r.id()), "a second one within 5 minutes doesn't");
+        helper.assertTrue(Rivals.deliver(server, r.id(), true), "the chief's own load counts at once");
         cleanUp(helper, t);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "guardrails")
+    public static void aHandLoadTakesSixteenFromTheInventory(GameTestHelper helper) {
+        net.minecraft.server.level.ServerPlayer p = TestPlayers.mock(helper);
+        ItemStack held = new ItemStack(Items.OAK_LOG, 10);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, held);
+        p.getInventory().add(new ItemStack(Items.BIRCH_PLANKS, 10));
+        helper.assertTrue(Rivals.askCount(p, RivalRules.Ask.WOOD) == 20, "counts wood across the inventory, had " + Rivals.askCount(p, RivalRules.Ask.WOOD));
+        Rivals.takeAsk(p, RivalRules.Ask.WOOD, held, RivalRules.handLoad(RivalRules.Ask.WOOD));
+        helper.assertTrue(held.isEmpty() && Rivals.askCount(p, RivalRules.Ask.WOOD) == 4, "held stack first, then the rest: 4 left");
         helper.succeed();
     }
 
@@ -165,7 +189,7 @@ public final class GuardrailGameTests {
 
     @GameTest(template = "floor", batch = "guardrails")
     public static void loggingOutWhileDownedIsADeath(GameTestHelper helper) {
-        var p = helper.makeMockServerPlayerInLevel();
+        var p = TestPlayers.mock(helper);
         Forms.set(p, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID())));
         Forms.knockDownForTest(p);
         Forms.loggedOutForTest(p);
@@ -177,7 +201,7 @@ public final class GuardrailGameTests {
 
     @GameTest(template = "floor", batch = "guardrails")
     public static void pickingAMemberTogglesFollowing(GameTestHelper helper) {
-        var p = helper.makeMockServerPlayerInLevel();
+        var p = TestPlayers.mock(helper);
         CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(2, 1, 2));
         helper.assertTrue(TribeGoals.toggleFollow(p, c) && TribeGoals.follows(c), "picked: follows");
         helper.assertFalse(TribeGoals.toggleFollow(p, c) || TribeGoals.follows(c), "picked again: back to work");

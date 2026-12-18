@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.neoforge.client.ui.HudAnim;
+
 import dev.primordia.core.companion.ActiveAbility;
 import dev.primordia.core.companion.Order;
 import dev.primordia.core.look.FaceInput;
@@ -51,6 +53,9 @@ public final class Hud {
 
     /** Bottom of the vanilla boss bars this frame, so the rapport banner sits under them. */
     private static int bossBottom;
+
+    /** Where the boss bars end this frame, so cards at the top of the screen sit under them. */
+    static int bossBottom() { return bossBottom; }
 
     @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
     public static final class Events {
@@ -191,9 +196,8 @@ public final class Hud {
         // Health line under the portrait, then the bond as a thin pink line.
         double hp = down ? 0 : m.health() / Math.max(1f, m.maxHealth());
         g.fill(x + 2, y + 26, x + 22, y + 28, 0xC0070D10);
-        if (hp > 0) g.fill(x + 2, y + 26, x + 2 + (int) Math.round(20 * hp), y + 28, hp < 0.3 ? Tidepool.BAD : Tidepool.HEALTH);
-        int bond = (int) Math.round(20 * Math.max(0, Math.min(100, m.bond())) / 100.0);
-        if (bond > 0) g.fill(x + 2, y + 28, x + 2 + bond, y + 29, BOND);
+        HudAnim.fill(g, x + 2, y + 26, 20, 2, HudAnim.of("hp:" + m.entityId(), hp), hp < 0.3 ? Tidepool.BAD : Tidepool.HEALTH);
+        HudAnim.fill(g, x + 2, y + 28, 20, 1, HudAnim.of("bond:" + m.entityId(), Math.max(0, Math.min(100, m.bond())) / 100.0), BOND);
         if (down) {
             g.drawString(font, Tidepool.tr("seconds", m.downedSeconds()), x + 27, y + 8, Tidepool.BAD_LIGHT, true);
             return;
@@ -217,6 +221,9 @@ public final class Hud {
      * Spore's long DNA bar along the bottom, filling toward the next level, in the XP bar's place, with the level
      * badge and spendable DNA beside the hotbar (no plate behind them).
      */
+    /** The DNA level last drawn, to spot a level-up (-1 before the first draw). */
+    private static int shownLevel = -1;
+
     static void dnaBar(GuiGraphics g, Font font, int w, int h) {
         int lv = DnaRewards.level(ClientState.lifetimeDna());
         int next = DnaRewards.nextLevelDna(lv);
@@ -226,9 +233,15 @@ public final class Hud {
         g.pose().translate(0, 0, 200); // over the hotbar layer's depth
         g.fill(x, y, x + bw, y + 5, 0xFF070D10);
         g.fill(x + 1, y + 1, x + bw - 1, y + 4, 0xFF1D3236);
-        int fw = (int) Math.round((bw - 2) * Math.max(0, Math.min(1, frac)));
-        g.fill(x + 1, y + 1, x + 1 + fw, y + 2, Tidepool.DNA_LIGHT);
-        g.fill(x + 1, y + 2, x + 1 + fw, y + 4, Tidepool.DNA);
+        if (shownLevel >= 0 && lv > shownLevel) { // a new level: the bar starts again from empty, with a glow
+            HudAnim.reset("dna");
+            HudAnim.of("dna", frac).flash(net.minecraft.Util.getMillis());
+        }
+        shownLevel = lv;
+        var dna = HudAnim.of("dna", frac);
+        HudAnim.fill(g, x + 1, y + 2, bw - 2, 2, dna, Tidepool.DNA);
+        int fw = HudAnim.px(bw - 2, dna.shown());
+        if (fw > 0) g.fill(x + 1, y + 1, x + 1 + fw, y + 2, Tidepool.DNA_LIGHT);
         for (int i = 1; i < 4; i++) g.fill(x + bw * i / 4, y, x + bw * i / 4 + 1, y + 5, 0xFF070D10);
         g.pose().popPose();
         int bx = x - 8 - 64, by = h - 24;
@@ -249,21 +262,45 @@ public final class Hud {
      */
     static void goals(GuiGraphics g, Font font, int w, int h) {
         var list = ClientState.hud.goals();
-        if (!list.isEmpty() && ClientState.hud.impressId() < 0) goalLine(g, font, w, list.get(0));
+        if (ClientState.hud.impressId() < 0) {
+            int y = Math.max(6, bossBottom + 4);
+            // The stage's own goal (the Tribe's town) is pinned above the next chore, so the point of it all stays in view.
+            HudStatePayload.Goal stage = ClientState.hud.stage();
+            if (stage != null && !stage.text().isEmpty()) y = stageLine(g, font, w, y, stage);
+            if (!list.isEmpty()) goalLine(g, font, w, y, list.get(0));
+        }
         instinctPopup(g, font, w, Math.max(30, h / 5));
     }
 
+    /** The pinned stage line: dim text with a slim bar under it; returns where the chore line goes. */
+    static int stageLine(GuiGraphics g, Font font, int w, int y, HudStatePayload.Goal stage) {
+        String text = Tidepool.fit(font, stage.text(), Math.min(240, w - 160));
+        Tidepool.centred(g, font, text, w / 2, y, 0xFFB8C4C0, true);
+        if (stage.need() > 0) {
+            int bw = 120, x0 = w / 2 - bw / 2;
+            Tidepool.bar(g, x0, y + 11, bw, Math.min(1, stage.have() / (double) stage.need()), Tidepool.GILT);
+        }
+        return y + 20;
+    }
+
     static void goalLine(GuiGraphics g, Font font, int w, HudStatePayload.Goal goal) {
-        int y = Math.max(6, bossBottom + 4);
+        goalLine(g, font, w, Math.max(6, bossBottom + 4), goal);
+    }
+
+    static void goalLine(GuiGraphics g, Font font, int w, int y, HudStatePayload.Goal goal) {
         String text = Tidepool.fit(font, goal.text(), Math.min(220, w - 160));
         Tidepool.centred(g, font, text, w / 2, y, Tidepool.GILT, true);
         int n = goal.need(), py = y + 12;
         if (n <= 0) return;
+        // One animated count per goal: pips light one after another, and finishing the goal glows.
+        var count = HudAnim.of("goal:" + goal.text(), Math.min(goal.have(), n) / (double) n);
+        if (goal.have() >= n && count.target() >= 1 && count.shown() < 1 && count.glow(net.minecraft.Util.getMillis()) == 0)
+            count.flash(net.minecraft.Util.getMillis());
         if (n <= 10) {
             int pw = 9, x0 = w / 2 - (n * pw - 2) / 2;
             for (int i = 0; i < n; i++) {
                 int px = x0 + i * pw;
-                boolean on = i < goal.have();
+                boolean on = i < Math.round(count.shown() * n);
                 g.fill(px + 1, py, px + 6, py + 7, 0xFF070D10);
                 g.fill(px, py + 1, px + 7, py + 6, 0xFF070D10);
                 g.fill(px + 1, py + 1, px + 6, py + 6, on ? Tidepool.DNA : 0xFF24363A);
@@ -271,7 +308,8 @@ public final class Hud {
             }
         } else {
             int bw = 80, x0 = w / 2 - bw / 2;
-            Tidepool.bar(g, x0, py + 1, bw, Math.min(1, goal.have() / (double) n), Tidepool.DNA);
+            Tidepool.bar(g, x0, py + 1, bw, count.shown(), Tidepool.DNA);
+            HudAnim.glowOver(g, x0 + 1, py + 2, HudAnim.px(bw - 2, count.shown()), 3, count);
             String num = Tidepool.number(Math.min(goal.have(), n)) + " / " + Tidepool.number(n);
             g.drawString(font, num, x0 + bw + 4, py, Tidepool.DNA_LIGHT, true);
         }
@@ -540,7 +578,14 @@ public final class Hud {
         String title = Tidepool.fit(font, c.getName().getString(), bw - 90);
         Tidepool.glowText(g, font, title, w / 2 - font.width(title) / 2 + 6, y + 5, Tidepool.GILT, Tidepool.GILT_SHADOW);
         int rapport = Math.max(0, c.rapport() >= 0 ? c.rapport() : hud.rapport());
-        Tidepool.gauge(g, x + 40, y + 17, bw - 88, rapport / (double) SocialRules.RAPPORT_GOAL, Tidepool.RAPPORT, 10);
+        var bar = HudAnim.of("rapport:" + hud.impressId(), rapport / (double) SocialRules.RAPPORT_GOAL);
+        Tidepool.gauge(g, x + 40, y + 17, bw - 88, bar, Tidepool.RAPPORT, 10);
+        // Holding the food it wants: pulse what giving it would add.
+        var wanted = c.wishIcon();
+        if (!wanted.isEmpty() && dev.primordia.neoforge.social.ImpressEncounter.displayOf(wanted).isEmpty()
+                && (net.minecraft.world.item.ItemStack.isSameItem(mc.player.getMainHandItem(), wanted)
+                    || net.minecraft.world.item.ItemStack.isSameItem(mc.player.getOffhandItem(), wanted)))
+            HudAnim.preview(g, x + 44, y + 17, bw - 96, bar, SocialRules.FOOD_WISHED / (double) SocialRules.RAPPORT_GOAL, 0xFFFFFF);
         for (int m = 0; m < SocialRules.MAX_MISSES; m++) {
             Tidepool.icon(g, m < hud.misses() ? "miss" : "miss_empty", x + bw - 46 + m * 9, y + 16);
         }

@@ -429,7 +429,7 @@ public final class Building {
 
     // ---- telling owners ------------------------------------------------------------------------------------
 
-    private static final Map<UUID, Long> LAST_NAG = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> LAST_NAG = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a message cooldown
 
     /** Tells every online player who leads the order's owner. */
     public static void tell(MinecraftServer server, WorkOrder o, Component msg) {
@@ -442,16 +442,16 @@ public final class Building {
     /** "The Small hut needs Oak Planks": at most once a minute per order. */
     public static void nag(ServerLevel level, WorkOrder o, String name) {
         long now = level.getGameTime();
-        Long last = LAST_NAG.get(o.id());
+        Long last = LAST_NAG.get().get(o.id());
         if (last != null && now - last < 1200) return;
-        LAST_NAG.put(o.id(), now);
+        LAST_NAG.get().put(o.id(), now);
         Component item = Component.translatable(item(o.waitingFor()).getDescriptionId());
         tell(level.getServer(), o, Notify.text("work.building.at_needs", name, o.x(), o.y(), o.z())
                 .append(item).append(" in a chest or barrel nearby").withStyle(ChatFormatting.YELLOW));
     }
 
     public static void finished(ServerLevel level, WorkOrder o, String name) {
-        LAST_NAG.remove(o.id());
+        LAST_NAG.get().remove(o.id());
         tell(level.getServer(), o, Notify.text("work.building.at_finished", name, o.x(), o.y(), o.z())
                 .withStyle(ChatFormatting.GREEN));
         level.playSound(null, new BlockPos(o.x(), o.y(), o.z()), PrimordiaSounds.BUILDER_WORK.get(),

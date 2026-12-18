@@ -113,6 +113,103 @@ public final class TribeWorkGameTests {
         helper.succeed();
     }
 
+    /** Food goes both ways: a player takes a real meal back out of the store, at what it would add going in. */
+    @GameTest(template = "floor", batch = "tribe_nights")
+    public static void totemGivesMealsBack(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        Tribe t = tribe(helper, UUID.randomUUID(), Diet.OMNIVORE, 1, new ArrayList<>());
+        @SuppressWarnings("removal") ServerPlayer p = TestPlayers.mock(helper);
+        helper.assertTrue(Tribes.takeMeal(p, t.id()).isEmpty(), "an empty store has no meal");
+        Tribes.storeFood(server, t.id(), 30);
+        var meal = Tribes.takeMeal(p, t.id());
+        helper.assertTrue(meal.is(net.minecraft.world.item.Items.BREAD), "an omnivore gets bread, got " + meal);
+        int left = TribeSavedData.get(server).get(t.id()).orElseThrow().food();
+        helper.assertTrue(left == 30 - Tribes.foodValue(meal), "costs what it's worth going in: " + left);
+        cleanUp(helper, TribeSavedData.get(server).get(t.id()).orElseThrow());
+        helper.succeed();
+    }
+
+    /** Raiders are creatures, not monsters: guards still go for them, other workers don't unless told to defend. */
+    @GameTest(template = "floor", batch = "tribe_nights", timeoutTicks = 200)
+    public static void guardsMeetRaiders(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        List<CreatureEntity> kin = new ArrayList<>();
+        // One member: with two equal members the periodic role re-check may hand the guard post to the other one.
+        Tribe t = tribe(helper, UUID.randomUUID(), Diet.OMNIVORE, 1, kin);
+        CreatureEntity guard = kin.get(0);
+        helper.assertFalse(dev.primordia.neoforge.tribe.TribeGoals.meetsRaiders(guard), "an idle member doesn't meet raiders");
+        targets(helper, t, Roles.GUARD, 1);
+        // A built Watch Post, as in a real tribe with guards: without one, the periodic role re-check (every 600 ticks,
+        // so now and then inside this test) takes the guard post away again before the guard has looked around.
+        var post = new dev.primordia.core.tribe.HutPlan(HutKind.WATCH_POST, UUID.randomUUID(), false);
+        TribeWorkData.get(server).put(TribeWorkData.get(server).of(t).withHut(post));
+        TribeHuts.finish(server, t, post);
+        t = TribeSavedData.get(server).get(t.id()).orElseThrow();
+        helper.assertTrue(role(helper, t, guard).equals(Roles.GUARD), "the member takes the guard post");
+        CreatureEntity raider = helper.spawn(Primordia.CREATURE.get(), new BlockPos(6, 1, 6));
+        raider.setGenome(Presets.ALL.get("starter").apply(UUID.randomUUID()));
+        raider.getPersistentData().putBoolean("PrimordiaRivalRaid", true);
+        raider.setNoAi(true);
+        helper.assertTrue(dev.primordia.neoforge.tribe.TribeGoals.meetsRaiders(guard), "the guard meets raiders");
+        Tribe done = t;
+        // Seen once is enough: the guard may land the kill (and clear its target) before a later tick looks.
+        java.util.concurrent.atomic.AtomicBoolean seen = new java.util.concurrent.atomic.AtomicBoolean();
+        helper.succeedWhen(() -> {
+            if (guard.getTarget() == raider || guard.getLastHurtMob() == raider) seen.set(true);
+            helper.assertTrue(seen.get(), "guard targets the raider");
+            cleanUp(helper, done);
+        });
+    }
+
+    /** A Rally call brings members off whatever they were stuck fighting. */
+    @GameTest(template = "floor", batch = "tribe_nights")
+    public static void rallyCallsMembersOffOldFights(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, UUID.randomUUID(), Diet.OMNIVORE, 1, kin);
+        Cow cow = helper.spawn(EntityType.COW, new BlockPos(6, 1, 6));
+        cow.setNoAi(true);
+        kin.get(0).setTarget(cow);
+        TribeRoles.setOrder(server, t, TribeOrder.RALLY);
+        helper.assertTrue(kin.get(0).getTarget() == null, "the rally call drops the old target");
+        TribeRoles.setOrder(server, t, TribeOrder.WORK);
+        cleanUp(helper, t);
+        helper.succeed();
+    }
+
+    /** Defend calls a member a long way off straight home to the Totem. */
+    @GameTest(template = "floor", batch = "tribe_nights")
+    public static void defendCallsFarMembersHome(GameTestHelper helper) {
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, UUID.randomUUID(), Diet.OMNIVORE, 1, kin);
+        CreatureEntity c = kin.get(0);
+        BlockPos totem = helper.absolutePos(TOTEM);
+        helper.assertFalse(dev.primordia.neoforge.tribe.TribeGoals.callHome(c, totem), "a member close by walks");
+        c.moveTo(totem.getX() + 40.5, totem.getY() + 1, totem.getZ() + 0.5);
+        helper.assertTrue(dev.primordia.neoforge.tribe.TribeGoals.callHome(c, totem), "a far one is called");
+        double d = c.position().distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(totem));
+        helper.assertTrue(d < 8, "home at the Totem, " + d + " away");
+        cleanUp(helper, t);
+        helper.succeed();
+    }
+
+    /** A hunter with nothing to hunt gathers instead of standing by the Totem. */
+    @GameTest(template = "floor", batch = "tribe_nights")
+    public static void huntersWithNoPreyGather(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, UUID.randomUUID(), Diet.OMNIVORE, 1, kin);
+        t = t.withRole(kin.get(0).getUUID(), Roles.HUNTER);
+        TribeSavedData.get(server).put(t);
+        targets(helper, t, Roles.HUNTER, 1);
+        CreatureEntity hunter = kin.get(0);
+        helper.assertFalse(dev.primordia.neoforge.tribe.TribeGoals.gathers(hunter), "a hunter that hasn't looked yet hunts");
+        hunter.getPersistentData().putLong(dev.primordia.neoforge.tribe.TribeGoals.NO_PREY, helper.getLevel().getGameTime());
+        helper.assertTrue(dev.primordia.neoforge.tribe.TribeGoals.gathers(hunter), "with no prey about it gathers");
+        cleanUp(helper, t);
+        helper.succeed();
+    }
+
     /** The dusk ritual feeds the tribe's feast and quickens its members, once a day. */
     @GameTest(template = "floor", batch = "tribe_nights")
     public static void duskRitualFeastsAndBlesses(GameTestHelper helper) {
@@ -135,6 +232,7 @@ public final class TribeWorkGameTests {
     }
 
     private static void cleanUp(GameTestHelper helper, Tribe t) {
+        SaveCorpusWriter.snapshot(helper.getLevel().getServer()); // no-op unless writing the save corpus
         TribeSavedData.get(helper.getLevel().getServer()).remove(t.id());
     }
 
@@ -176,7 +274,7 @@ public final class TribeWorkGameTests {
 
     @GameTest(template = "floor", batch = "tribe_work")
     public static void whistleCyclesTribeOrders(GameTestHelper helper) {
-        ServerPlayer chief = helper.makeMockServerPlayerInLevel();
+        ServerPlayer chief = TestPlayers.mock(helper);
         var server = helper.getLevel().getServer();
         List<CreatureEntity> kin = new ArrayList<>();
         Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 1, kin);
@@ -189,7 +287,7 @@ public final class TribeWorkGameTests {
         helper.assertTrue(TribeRoles.cycleOrder(chief) && TribeRoles.order(server, t.id()) == TribeOrder.WORK, "Defend to Work");
         helper.assertTrue(kin.get(0).work.job() == Job.BUILDER, "Back to building");
         helper.assertTrue(TribeRoles.setTarget(chief, t.id(), Roles.GATHERER, 3), "The chief sets targets");
-        ServerPlayer stranger = helper.makeMockServerPlayerInLevel();
+        ServerPlayer stranger = TestPlayers.mock(helper);
         helper.assertFalse(TribeRoles.setTarget(stranger, t.id(), Roles.GATHERER, 0), "A stranger can't");
         cleanUp(helper, t);
         helper.succeed();
@@ -198,7 +296,7 @@ public final class TribeWorkGameTests {
     /** Cohesion step 7: the order wheel's tribe wedges need the whistle in hand and the tribe stage. */
     @GameTest(template = "floor", batch = "tribe_work")
     public static void orderWheelGivesTribeOrders(GameTestHelper helper) {
-        ServerPlayer chief = helper.makeMockServerPlayerInLevel();
+        ServerPlayer chief = TestPlayers.mock(helper);
         var server = helper.getLevel().getServer();
         List<CreatureEntity> kin = new ArrayList<>();
         Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 1, kin);
@@ -229,7 +327,7 @@ public final class TribeWorkGameTests {
         }
         List<CreatureEntity> kin = new ArrayList<>();
         // Members answer their chief and sit while no chief is around, so the chief is here.
-        ServerPlayer chief = helper.makeMockServerPlayerInLevel();
+        ServerPlayer chief = TestPlayers.mock(helper);
         Tribe t = tribe(helper, chief.getUUID(), Diet.HERBIVORE, 1, kin);
         targets(helper, t, Roles.GATHERER, 1);
         TribeRoles.recheck(server, t);
@@ -250,7 +348,7 @@ public final class TribeWorkGameTests {
         Cow a = helper.spawn(EntityType.COW, new BlockPos(5, 1, 5));
         Cow b = helper.spawn(EntityType.COW, new BlockPos(6, 1, 5));
         List<CreatureEntity> kin = new ArrayList<>();
-        Tribe t = tribe(helper, helper.makeMockServerPlayerInLevel().getUUID(), Diet.CARNIVORE, 1, kin);
+        Tribe t = tribe(helper, TestPlayers.mock(helper).getUUID(), Diet.CARNIVORE, 1, kin);
         targets(helper, t, Roles.HUNTER, 1);
         TribeRoles.recheck(server, t);
         helper.assertTrue(role(helper, t, kin.get(0)).equals(Roles.HUNTER), "A meat-eating tribe hunts");
@@ -282,7 +380,7 @@ public final class TribeWorkGameTests {
     @GameTest(template = "floor", batch = "tribe_huts")
     public static void hutStylesAndFlips(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
-        ServerPlayer chief = helper.makeMockServerPlayerInLevel();
+        ServerPlayer chief = TestPlayers.mock(helper);
         List<CreatureEntity> kin = new ArrayList<>();
         Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 0, kin);
         claim(helper, t);
@@ -323,7 +421,7 @@ public final class TribeWorkGameTests {
     @GameTest(template = "floor", batch = "tribe_huts")
     public static void hutStakeChecksGroundFoodAndClaim(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
-        ServerPlayer chief = helper.makeMockServerPlayerInLevel();
+        ServerPlayer chief = TestPlayers.mock(helper);
         List<CreatureEntity> kin = new ArrayList<>();
         Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 0, kin);
         BlockPos origin = helper.absolutePos(new BlockPos(4, 1, 4));
@@ -336,7 +434,7 @@ public final class TribeWorkGameTests {
         helper.setBlock(new BlockPos(4, 2, 4), Blocks.COBBLESTONE_WALL);
         helper.assertTrue(TribeHuts.stake(chief, stake, origin).isEmpty(), "Refused over a player's wall");
         helper.setBlock(new BlockPos(4, 2, 4), Blocks.AIR);
-        helper.assertFalse(TribeHuts.stake(helper.makeMockServerPlayerInLevel(), stake, origin).isPresent(), "Only the chief stakes huts");
+        helper.assertFalse(TribeHuts.stake(TestPlayers.mock(helper), stake, origin).isPresent(), "Only the chief stakes huts");
 
         var order = TribeHuts.stake(chief, stake, origin);
         helper.assertTrue(order.isPresent(), "Staked over clear ground");
@@ -400,7 +498,7 @@ public final class TribeWorkGameTests {
     @GameTest(template = "floor", batch = "tribe_huts")
     public static void totemStoresPayAndHutsFinish(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
-        ServerPlayer chief = helper.makeMockServerPlayerInLevel();
+        ServerPlayer chief = TestPlayers.mock(helper);
         List<CreatureEntity> kin = new ArrayList<>();
         Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 1, kin);
         helper.setBlock(new BlockPos(1, 1, 3), Blocks.CHEST);
@@ -435,7 +533,7 @@ public final class TribeWorkGameTests {
     @GameTest(template = "floor", batch = "tribe_combat")
     public static void kinShareAndTheHealer(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
-        ServerPlayer chief = helper.makeMockServerPlayerInLevel();
+        ServerPlayer chief = TestPlayers.mock(helper);
         List<CreatureEntity> kin = new ArrayList<>();
         Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 2, kin);
         var health = kin.get(0).getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
@@ -462,5 +560,34 @@ public final class TribeWorkGameTests {
         helper.assertTrue(Math.abs((kin.get(1).getHealth() - 1) - 2 * once) < 1e-3, "A Mender's Hut doubles the heal: " + (kin.get(1).getHealth() - 1) + " vs " + once);
         cleanUp(helper, den);
         helper.succeed();
+    }
+
+    /**
+     * Playtest: kin kept attacking a creature the chief had just befriended. A fight that began while it was wild
+     * stops once it is a friend, and kin don't pick it straight back up.
+     */
+    @GameTest(template = "floor", batch = "tribe_allies", timeoutTicks = 100)
+    public static void kinStopFightingANewFriend(GameTestHelper helper) {
+        ServerPlayer chief = TestPlayers.mock(helper);
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 1, kin);
+        BlockPos at = helper.absolutePos(TOTEM);
+        // As Tribes.found does: the tribe is a settlement the chief leads.
+        dev.primordia.neoforge.ownership.OwnershipData.get(helper.getLevel().getServer()).putSettlement(new dev.primordia.core.ownership.Settlement(
+                t.id(), "Work Tribe", t.id(), java.util.Optional.of(chief.getUUID()),
+                helper.getLevel().dimension().location().toString(), at.getX(), at.getY(), at.getZ()));
+        CreatureEntity member = kin.get(0);
+        CreatureEntity wild = helper.spawn(Primordia.CREATURE.get(), new BlockPos(5, 1, 5));
+        wild.setGenome(Presets.ALL.get("starter").apply(UUID.randomUUID()));
+        wild.setNoAi(true);
+        wild.setInvulnerable(true);
+        member.setTarget(wild);
+        member.setLastHurtByMob(wild);
+        helper.assertTrue(member.getTarget() == wild, "The kin is fighting the wild creature");
+        wild.tame(chief); // befriended by the chief
+        helper.succeedWhen(() -> {
+            helper.assertTrue(member.getTarget() == null, "The kin dropped its new friend as a target: " + member.getTarget());
+            helper.assertTrue(member.getLastHurtByMob() != wild, "and won't take it back up for the old hit");
+        });
     }
 }
