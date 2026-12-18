@@ -540,6 +540,58 @@ public final class WildSpawnGameTests {
         helper.succeed();
     }
 
+    // ---- family and herd life -------------------------------------------------------------------------------
+
+    /** A herd's young one that has fallen behind trots back to the grown member nearest it. */
+    @GameTest(template = "floor", batch = "herd_life", timeoutTicks = 300)
+    public static void youngKeepsToItsGuardian(GameTestHelper helper) {
+        CreatureEntity adult = wildOne(helper, "starter", 6101, new BlockPos(1, 2, 1));
+        adult.setNoAi(true);
+        CreatureEntity young = wildOne(helper, "starter", 6101, new BlockPos(5, 2, 5));
+        young.hatchYoung(dev.primordia.core.breeding.BreedingRules.GROWTH_TICKS);
+        helper.assertTrue(young.isBaby() && young.distanceTo(adult) > dev.primordia.core.wild.HerdLife.TOO_FAR, "The young one starts behind");
+        helper.assertTrue(dev.primordia.neoforge.wild.HerdLives.guardian(young, 24) == adult, "The grown one is its guardian");
+        helper.succeedWhen(() -> helper.assertTrue(young.distanceTo(adult) < 3.5, "It should be back beside its guardian, at "
+                + young.distanceTo(adult) + running(young)));
+    }
+
+    /** Hurt a herd's young one and the grown members beside it turn on you without a warning, plant-eaters too. */
+    @GameTest(template = "floor", batch = "herd_life")
+    public static void hurtYoungBringsTheHerd(GameTestHelper helper) {
+        CreatureEntity a = wildOne(helper, "starter", 6201, new BlockPos(1, 2, 1));
+        CreatureEntity b = wildOne(helper, "starter", 6201, new BlockPos(2, 2, 1));
+        CreatureEntity young = wildOne(helper, "starter", 6201, new BlockPos(2, 2, 2));
+        CreatureEntity stranger = wildOne(helper, "starter", 6202, new BlockPos(3, 2, 3));
+        for (CreatureEntity c : List.of(a, b, young, stranger)) c.setNoAi(true);
+        young.hatchYoung(dev.primordia.core.breeding.BreedingRules.GROWTH_TICKS);
+        var p = visitor(helper, a, new BlockPos(4, 2, 2), 0);
+        helper.assertTrue(dev.primordia.neoforge.wild.HerdLives.youngHurt(a, p) == 0, "Hurting a grown one calls nobody this way");
+        young.hurt(helper.getLevel().damageSources().playerAttack(p), 1f);
+        helper.assertTrue(a.getTarget() == p && b.getTarget() == p, "Both grown members turn on whoever hurt their young: " + a.getTarget() + ", " + b.getTarget());
+        helper.assertTrue(a.provokedBy(p), "And they give no warning first");
+        helper.assertTrue(stranger.getTarget() == null && young.getTarget() == null, "Another herd doesn't join in, nor does the young one");
+        helper.succeed();
+    }
+
+    /** A herd that loses its alpha scatters from the killer, and a day later its strongest grown member leads it. */
+    @GameTest(template = "floor", batch = "herd_life", timeoutTicks = 200)
+    public static void herdFindsANewAlpha(GameTestHelper helper) {
+        CreatureEntity alpha = wildOne(helper, "starter", 6301, new BlockPos(1, 2, 1));
+        alpha.setRank(dev.primordia.core.progress.StageGoals.Rank.ALPHA);
+        CreatureEntity grown = wildOne(helper, "starter", 6301, new BlockPos(3, 2, 1));
+        CreatureEntity young = wildOne(helper, "starter", 6301, new BlockPos(3, 2, 3));
+        young.hatchYoung(dev.primordia.core.breeding.BreedingRules.GROWTH_TICKS);
+        CreatureEntity killer = wildOne(helper, "hexapod", 6302, new BlockPos(5, 2, 5));
+        killer.setNoAi(true);
+        alpha.hurt(helper.getLevel().damageSources().mobAttack(killer), 10000f);
+        helper.assertFalse(alpha.isAlive(), "The alpha is dead");
+        helper.assertTrue(grown.foodChain().threat() == killer && young.foodChain().threat() == killer, "The herd scatters from the killer");
+        helper.assertTrue(grown.foodChain().heir() && !young.foodChain().heir(), "The grown member is next in line, never the young one");
+        helper.assertFalse(grown.isAlpha(), "Not yet: it takes a day");
+        grown.foodChain().crownNow();
+        helper.succeedWhen(() -> helper.assertTrue(grown.isAlpha() && !grown.foodChain().heir(), "Its day come, it leads the herd"));
+    }
+
     // ---- step 5: swimmers -----------------------------------------------------------------------------------
 
     static Niche waterNiche(int herd) {

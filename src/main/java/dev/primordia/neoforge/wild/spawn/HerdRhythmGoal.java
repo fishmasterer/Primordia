@@ -213,6 +213,19 @@ public final class HerdRhythmGoal extends Goal {
             if (c.getNavigation().isDone()) c.getNavigation().moveTo(lead, 0.8);
         } else if (c.getNavigation().isDone() && c.activity() != Activity.NONE) {
             c.setActivity(Activity.NONE);
+        } else if (c.getNavigation().isDone() && c.getRandom().nextInt(200) == 0) {
+            groom();
+        }
+    }
+
+    /** Gathered at dusk, a member now and then turns to the one beside it and grooms it. */
+    private void groom() {
+        for (CreatureEntity m : herd(3)) {
+            if (m == c) continue;
+            c.getLookControl().setLookAt(m, 30, 30);
+            c.playEat(); // head down to its neighbour
+            dev.primordia.neoforge.voice.Voices.say(m, dev.primordia.core.voice.Voice.Utterance.HAPPY);
+            return;
         }
     }
 
