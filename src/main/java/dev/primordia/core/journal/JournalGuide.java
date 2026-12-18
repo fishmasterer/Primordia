@@ -180,7 +180,8 @@ public final class JournalGuide {
             new Page("planets", "Life on the planets", List.of(
                     "Craft a Survey Lens from a spyglass, an amethyst shard and copper. On a planet, look at a wild creature and use the lens to write its species into the journal's Planets tab. Each first pays DNA once.",
                     "Use the lens on nothing and it points to the planet's Waymark. The planet's apex guards it. Fight it, or survey every species there first: then it watches your displays and you can calm it.",
-                    "Each apex answers one display: Glow on Hush, Dance on Selke, Flare on Scald, Call on Brumal. It leaves Genetic Samples of the planet's parts, and one covers that planet's hazard. The Waymarks' marks open the last jump.")),
+                    "Each apex answers its world's display: Glow on Hush, Dance on Selke, Flare on Scald, Call on Brumal. On ring 3 it asks for two. It leaves Genetic Samples of the planet's parts. The Waymarks' marks open the last jump.",
+                    "Fallow is a dead world with no apex. Found an outpost there and place Emitters until its land is Living: then its Waymark wakes and gives you its mark.")),
             new Page("kiln", "The Kiln", List.of(
                     "When your team holds the Waymarks' marks, the Kiln at the centre of the Star Chart opens. It is airless, hot, cold and dark at once, so wear the parts the planets gave you: your body's cover is on the chart.",
                     "The Keeper wakes at the hearth. It asks for Glow, Dance, Flare and Call in turn, so a body with a display part from every planet can calm it. Or fight it. Then use the hearth to rekindle the Kiln.",

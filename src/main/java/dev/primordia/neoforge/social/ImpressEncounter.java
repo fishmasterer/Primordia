@@ -72,8 +72,8 @@ public final class ImpressEncounter {
         var planet = dev.primordia.neoforge.voyage.PlanetLife.apexOf(c);
         // The Keeper of the Kiln asks for every world's voice in turn.
         if (planet.isPresent() && planet.get().getValue().ring() == 0) return t.every();
-        var voice = planet.flatMap(e -> dev.primordia.neoforge.voyage.PlanetLife.voice(e.getValue()));
-        return voice.map(t::only).orElse(t);
+        var voices = planet.map(e -> dev.primordia.neoforge.voyage.PlanetLife.voices(e.getValue())).orElse(java.util.List.of());
+        return voices.isEmpty() ? t : t.only(voices);
     }
 
     /** The item shown in the wish bubble. */

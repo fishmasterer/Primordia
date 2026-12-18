@@ -303,7 +303,13 @@ public final class Voyage {
             String name = e.getValue().name();
             out.add(new dev.primordia.core.progress.CreatureGoals.Goal("Survey " + name + "'s species with a Survey Lens",
                     dev.primordia.core.voyage.SurveyRules.surveyed(firsts, ids), ids.size()));
-            if (e.getValue().life().hasWaymark()) {
+            if (e.getValue().life().hasWaymark() && !e.getValue().life().hasApex()) { // a dead world: no species, no apex
+                out.clear();
+                out.add(new dev.primordia.core.progress.CreatureGoals.Goal("Found an outpost on " + name + " and make its land Living with Emitters",
+                        firsts.contains(dev.primordia.core.voyage.SurveyRules.LIVING) ? 1 : 0, 1));
+                out.add(new dev.primordia.core.progress.CreatureGoals.Goal("Take the mark from " + name + "'s Waymark",
+                        firsts.contains(dev.primordia.core.voyage.SurveyRules.WAYMARK) ? 1 : 0, 1));
+            } else if (e.getValue().life().hasWaymark()) {
                 out.add(new dev.primordia.core.progress.CreatureGoals.Goal("Defeat or calm the apex of " + name,
                         firsts.contains(dev.primordia.core.voyage.SurveyRules.APEX) ? 1 : 0, 1));
                 out.add(new dev.primordia.core.progress.CreatureGoals.Goal("Take the mark from " + name + "'s Waymark",
@@ -777,6 +783,10 @@ public final class Voyage {
         public void putOutpost(dev.primordia.core.voyage.Outpost o) {
             outposts.computeIfAbsent(o.town(), k -> new LinkedHashMap<>()).put(o.planet(), o);
             setDirty();
+        }
+
+        public void forTestsRemoveOutpost(UUID town, String planet) {
+            removeOutpost(town, planet);
         }
 
         void removeOutpost(UUID town, String planet) {

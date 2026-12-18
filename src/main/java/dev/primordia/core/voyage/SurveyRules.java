@@ -19,7 +19,7 @@ public final class SurveyRules {
 
     /** The firsts, as saved. A surveyed species is {@link #SPECIES} followed by its id. */
     public static final String LANDED = "landed", SPECIES = "species:", ALL_SPECIES = "all_species", APEX_SEEN = "apex_seen",
-            APEX = "apex", APEX_CALMED = "apex_calmed", WAYMARK = "waymark";
+            APEX = "apex", APEX_CALMED = "apex_calmed", WAYMARK = "waymark", LIVING = "living";
 
     /** The landing itself is paid by the jump ({@link PlanetRules#firstLandingDna}); here it only opens the planet's page. */
     public static final int SPECIES_DNA = 25, ALL_SPECIES_DNA = 50, APEX_SEEN_DNA = 30, APEX_DNA = 200, WAYMARK_DNA = 150;
@@ -36,7 +36,7 @@ public final class SurveyRules {
         return switch (first) {
             case ALL_SPECIES -> ALL_SPECIES_DNA;
             case APEX_SEEN -> APEX_SEEN_DNA;
-            case APEX -> APEX_DNA;
+            case APEX, LIVING -> APEX_DNA; // a dead world made Living is that world's apex
             case WAYMARK -> WAYMARK_DNA;
             default -> 0;
         };
@@ -64,13 +64,24 @@ public final class SurveyRules {
         /** The planet's apex still guards it: defeat it or calm it. */
         APEX_GUARDS,
         /** You already carry this mark. */
-        TAKEN
+        TAKEN,
+        /** A dead world's Waymark: the land round your town's outpost there isn't Living yet. */
+        LAND_DEAD
     }
 
     public static Optional<WaymarkRefusal> waymarkRefusal(boolean tools, Set<String> firsts) {
+        return waymarkRefusal(tools, firsts, true);
+    }
+
+    /**
+     * @param hasApex whether an apex guards this Waymark; one with none (Fallow's) opens with the {@link #LIVING}
+     *                first instead, which the land round your town's outpost earns
+     */
+    public static Optional<WaymarkRefusal> waymarkRefusal(boolean tools, Set<String> firsts, boolean hasApex) {
         if (!tools) return Optional.of(WaymarkRefusal.NO_TOOLS);
         if (firsts.contains(WAYMARK)) return Optional.of(WaymarkRefusal.TAKEN);
-        if (!firsts.contains(APEX)) return Optional.of(WaymarkRefusal.APEX_GUARDS);
+        if (hasApex && !firsts.contains(APEX)) return Optional.of(WaymarkRefusal.APEX_GUARDS);
+        if (!hasApex && !firsts.contains(LIVING)) return Optional.of(WaymarkRefusal.LAND_DEAD);
         return Optional.empty();
     }
 
@@ -124,7 +135,10 @@ public final class SurveyRules {
                 lines.add(new PlanetPage.Line(done ? "species" : "species_unknown", done ? s[1] : "", done, SPECIES_DNA));
             }
             if (!species.isEmpty()) lines.add(new PlanetPage.Line("all_species", "", firsts.contains(ALL_SPECIES), ALL_SPECIES_DNA));
-            if (life.hasWaymark()) {
+            if (life.hasWaymark() && !life.hasApex()) {
+                lines.add(new PlanetPage.Line("living", "", firsts.contains(LIVING), APEX_DNA));
+                lines.add(new PlanetPage.Line("waymark", "", firsts.contains(WAYMARK), WAYMARK_DNA));
+            } else if (life.hasWaymark()) {
                 // The Kiln (ring 0) has the Keeper for an apex and the forge for a Waymark.
                 String apex = planet.ring() == 0 ? "keeper" : "apex";
                 lines.add(new PlanetPage.Line(apex + "_seen", "", firsts.contains(APEX_SEEN), APEX_SEEN_DNA));

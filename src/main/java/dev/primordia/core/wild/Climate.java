@@ -28,7 +28,11 @@ public enum Climate {
     /** Scald (Voyage): cooled-lava black with rust flanks and one ember detail; low, armoured, many-legged, a few brutes. */
     SCALD(0x2B2628, 0x7A3A22, 0xFF8A1E, new String[]{"skitter", "crawler", "brute", "runner"}),
     /** Brumal (Voyage): snow-white with slate-blue shading and one ice-blue detail; huge, heavy herd beasts. */
-    BRUMAL(0xE4E8EE, 0x8C9AAE, 0x9AD8FF, new String[]{"tank", "grazer", "brute", "longneck"});
+    BRUMAL(0xE4E8EE, 0x8C9AAE, 0x9AD8FF, new String[]{"tank", "grazer", "brute", "longneck"}),
+    /** Verdance (Voyage): leaf-litter green-brown with a pale gill belly and one spore-green detail; low creepers and stalkers. */
+    VERDANCE(0x2E3A26, 0xC8BE9A, 0xB4F04A, new String[]{"crawler", "skitter", "stalker", "grazer", "longneck", "runner"}),
+    /** Loft (Voyage): sky blue-grey with cream membrane and one dawn-pink detail; light hoppers, runners and gliders. */
+    LOFT(0x7C94B4, 0xF0E4D0, 0xFF9AC0, new String[]{"hopper", "critter", "runner", "strider", "longneck"});
 
     /** Nether coats: a fixed base and accent (and detail, or -1 to keep the species' own), and the biome's plans. */
     private final int base, accent, detail;
@@ -49,7 +53,7 @@ public enum Climate {
     public boolean isNether() { return plans != null; }
 
     /** A planet's climate: its species also wear the planet's own part family ({@code Planet.Life}). */
-    public boolean isAlien() { return this == HUSH || this == SELKE || this == SCALD || this == BRUMAL; }
+    public boolean isAlien() { return this == HUSH || this == SELKE || this == SCALD || this == BRUMAL || this == VERDANCE || this == LOFT; }
 
     /** Names of the body plans this climate's species use ({@link BodyPlan#ALL}), or none to use them all. */
     public java.util.List<String> plans() { return plans == null ? java.util.List.of() : java.util.List.of(plans); }

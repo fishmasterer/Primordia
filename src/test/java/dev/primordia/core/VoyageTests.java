@@ -281,6 +281,24 @@ public final class VoyageTests {
                 && dev.primordia.core.tidepool.NewGeneration.starseedBlocked(true, true, true, false, true).equals(dev.primordia.core.tidepool.NewGeneration.STARSEED_BODY)
                 && dev.primordia.core.tidepool.NewGeneration.starseedBlocked(true, true, true, true, false).equals(dev.primordia.core.tidepool.NewGeneration.NO_WATER)
                 && dev.primordia.core.tidepool.NewGeneration.starseedBlocked(true, true, true, true, true).isEmpty());
+        Planet dead = new Planet("Fallow", 3, 0, "primordia:fallow", true, 1, List.of("no_air"), List.of(), 0, "",
+                new Planet.Life("", "primordia:fallow_waste", "", "", List.of(140, -130)));
+        check("a dead world has a Waymark and no apex", dead.life().hasWaymark() && !dead.life().hasApex() && kiln.life().hasApex());
+        check("its Waymark is dark until the land is Living", SurveyRules.waymarkRefusal(true, Set.of(), false).equals(Optional.of(SurveyRules.WaymarkRefusal.LAND_DEAD))
+                && SurveyRules.waymarkRefusal(true, Set.of(SurveyRules.LIVING), false).isEmpty()
+                && SurveyRules.waymarkRefusal(true, Set.of(SurveyRules.APEX), false).equals(Optional.of(SurveyRules.WaymarkRefusal.LAND_DEAD))
+                && SurveyRules.dna(SurveyRules.LIVING) == SurveyRules.APEX_DNA);
+        var deadPage = SurveyRules.page("primordia:fallow", dead, List.of(), Set.of(SurveyRules.LIVING), 1);
+        check("a dead world's page reads landing, Living and the Waymark", deadPage.lines().size() == 3 && deadPage.lines().get(1).key().equals("living")
+                && deadPage.lines().get(1).done() && deadPage.lines().get(2).key().equals("waymark"));
+        var plain = new dev.primordia.core.social.Taste(List.of(dev.primordia.core.social.Display.CALL, dev.primordia.core.social.Display.DANCE), dev.primordia.core.social.Display.GLOW, 3, "minecraft:apple");
+        var pair = plain.only(List.of(dev.primordia.core.social.Display.GLOW, dev.primordia.core.social.Display.FLARE));
+        java.util.Set<dev.primordia.core.social.Display> pairAsked = new java.util.HashSet<>();
+        for (int i = 0; i < 200; i++) pair.nextWish(keeperRng, true).display().ifPresent(pairAsked::add);
+        check("an outer apex asks for its two voices and nothing else", pairAsked.equals(Set.of(dev.primordia.core.social.Display.GLOW, dev.primordia.core.social.Display.FLARE))
+                && !pair.likes(dev.primordia.core.social.Display.CALL) && pair.strict() && !plain.strict());
+        for (var c : List.of(dev.primordia.core.wild.Climate.VERDANCE, dev.primordia.core.wild.Climate.LOFT))
+            check(c + " keeps its own coat and plans", c.isAlien() && !c.plans().isEmpty());
         check("Voyage has a Lineage mark", dev.primordia.core.lineage.LineageRules.Mark.KINDLER.stage.equals(dev.primordia.core.stage.Stage.VOYAGE));
         check("north is -z", SurveyRules.compass(0, -10).equals("north") && SurveyRules.compass(10, 0).equals("east")
                 && SurveyRules.compass(10, 10).equals("south_east") && SurveyRules.compass(-10, -10).equals("north_west"));

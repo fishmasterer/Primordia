@@ -12,11 +12,17 @@ import java.util.random.RandomGenerator;
  * What a wild species likes to see: two liked displays (usually ones it can do itself), one it dislikes, its own
  * social power, and a favourite food. Generated once from the design seed, so a whole species shares it.
  *
- * @param food a vanilla food item id
+ * @param food   a vanilla food item id
+ * @param strict it asks only for displays it likes (a planet's apex)
  */
-public record Taste(List<Display> likes, Display dislike, int power, String food) {
+public record Taste(List<Display> likes, Display dislike, int power, String food, boolean strict) {
     public Taste {
         likes = List.copyOf(likes);
+    }
+
+    /** An ordinary taste: it mostly asks for what it likes, and now and then for something else. */
+    public Taste(List<Display> likes, Display dislike, int power, String food) {
+        this(likes, dislike, power, food, false);
     }
 
     static final String[] PLANT_FOODS = {"minecraft:apple", "minecraft:carrot", "minecraft:sweet_berries", "minecraft:melon_slice", "minecraft:bread"};
@@ -60,12 +66,22 @@ public record Taste(List<Display> likes, Display dislike, int power, String food
      * world's voice, so only a body that carries all four can calm it. It likes them all.
      */
     public Taste every() {
-        return new Taste(List.of(Display.GLOW, Display.DANCE, Display.FLARE, Display.CALL), Display.GLOW, power, food);
+        return new Taste(List.of(Display.GLOW, Display.DANCE, Display.FLARE, Display.CALL), Display.GLOW, power, food, true);
     }
 
     /** This taste narrowed to one display: a planet's apex answers its own world's voice and nothing else. */
     public Taste only(Display voice) {
-        return new Taste(List.of(voice), voice == Display.CALL ? Display.FLARE : Display.CALL, power, food);
+        return only(List.of(voice));
+    }
+
+    /**
+     * This taste narrowed to a planet's voices: it likes them and asks for nothing else (strict). The outer planets'
+     * apexes have two, so calming one takes both displays.
+     */
+    public Taste only(List<Display> voices) {
+        Display other = Display.CALL;
+        for (Display d : Display.values()) if (!voices.contains(d)) { other = d; break; }
+        return new Taste(voices, other, power, food, true);
     }
 
     /** A wish is a display, or (when display is empty) the species' favourite food. */
@@ -77,7 +93,7 @@ public record Taste(List<Display> likes, Display dislike, int power, String food
     public Wish nextWish(RandomGenerator rng, boolean foodAlreadyGiven) {
         double r = rng.nextDouble();
         if (!foodAlreadyGiven && r < SocialRules.FOOD_WISH_CHANCE) return new Wish(Optional.empty());
-        if (likes.size() == 1) return new Wish(Optional.of(likes.get(0))); // a light-only taste asks for nothing else
+        if (strict) return new Wish(Optional.of(likes.get(rng.nextInt(likes.size())))); // a planet's apex asks for its voices alone
         if (rng.nextDouble() < SocialRules.LIKED_WISH_CHANCE) return new Wish(Optional.of(likes.get(rng.nextInt(likes.size()))));
         List<Display> others = new ArrayList<>(List.of(Display.values()));
         others.removeAll(likes);

@@ -1,0 +1,73 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.primordia.mycel_snare.bite": {
+   "animation_length": 1.0,
+   "bones": {
+    "jaw": {
+     "rotation": {
+      "0.00": [
+       0,
+       0,
+       0
+      ],
+      "0.30": [
+       -36,
+       0,
+       0
+      ],
+      "0.44": [
+       -36,
+       0,
+       0
+      ],
+      "0.50": [
+       3,
+       0,
+       0
+      ],
+      "0.58": [
+       0,
+       0,
+       0
+      ],
+      "1.00": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.primordia.mycel_snare.idle": {
+   "animation_length": 3.0,
+   "bones": {
+    "jaw": {
+     "rotation": {
+      "0.00": [
+       0,
+       0,
+       0
+      ],
+      "1.00": [
+       -7,
+       0,
+       0
+      ],
+      "2.00": [
+       -5,
+       0,
+       0
+      ],
+      "3.00": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  }
+ }
+}

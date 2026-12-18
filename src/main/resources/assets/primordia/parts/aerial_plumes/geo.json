@@ -1,0 +1,287 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.primordia.aerial_plumes",
+    "texture_width": 64,
+    "texture_height": 16,
+    "visible_bounds_width": 2,
+    "visible_bounds_height": 2,
+    "visible_bounds_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2.5,
+        0,
+        -2
+       ],
+       "size": [
+        5,
+        2,
+        4
+       ],
+       "uv": [
+        20,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "plume0",
+     "parent": "socket",
+     "pivot": [
+      0,
+      2,
+      0
+     ],
+     "rotation": [
+      18,
+      0,
+      -20.0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -0.5,
+        2,
+        -0.5
+       ],
+       "size": [
+        1,
+        7,
+        1
+       ],
+       "uv": [
+        12,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -1.5,
+        5,
+        -0.5
+       ],
+       "size": [
+        3,
+        4,
+        1
+       ],
+       "uv": [
+        38,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "plume1",
+     "parent": "socket",
+     "pivot": [
+      0,
+      2,
+      0
+     ],
+     "rotation": [
+      18,
+      0,
+      -10.0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -0.5,
+        2,
+        -0.5
+       ],
+       "size": [
+        1,
+        8,
+        1
+       ],
+       "uv": [
+        4,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -1.5,
+        6,
+        -0.5
+       ],
+       "size": [
+        3,
+        4,
+        1
+       ],
+       "uv": [
+        46,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "plume2",
+     "parent": "socket",
+     "pivot": [
+      0,
+      2,
+      0
+     ],
+     "rotation": [
+      18,
+      0,
+      0.0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -0.5,
+        2,
+        -0.5
+       ],
+       "size": [
+        1,
+        9,
+        1
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -1.5,
+        7,
+        -0.5
+       ],
+       "size": [
+        3,
+        4,
+        1
+       ],
+       "uv": [
+        54,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "plume3",
+     "parent": "socket",
+     "pivot": [
+      0,
+      2,
+      0
+     ],
+     "rotation": [
+      18,
+      0,
+      10.0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -0.5,
+        2,
+        -0.5
+       ],
+       "size": [
+        1,
+        8,
+        1
+       ],
+       "uv": [
+        8,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -1.5,
+        6,
+        -0.5
+       ],
+       "size": [
+        3,
+        4,
+        1
+       ],
+       "uv": [
+        0,
+        10
+       ]
+      }
+     ]
+    },
+    {
+     "name": "plume4",
+     "parent": "socket",
+     "pivot": [
+      0,
+      2,
+      0
+     ],
+     "rotation": [
+      18,
+      0,
+      20.0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -0.5,
+        2,
+        -0.5
+       ],
+       "size": [
+        1,
+        7,
+        1
+       ],
+       "uv": [
+        16,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -1.5,
+        5,
+        -0.5
+       ],
+       "size": [
+        3,
+        4,
+        1
+       ],
+       "uv": [
+        8,
+        10
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -21,5 +21,15 @@
     ]
   ],
   "edge": 1500,
-  "blurb": "Islands above an endless drop, 0.6 gravity. Fall and you fall forever. Needs a ring 3 drive."
+  "blurb": "Islands above an endless drop, 0.6 gravity. Fall and you fall forever. Needs a ring 3 drive.",
+  "life": {
+    "family": "Aerial",
+    "biome": "primordia:loft_islands",
+    "tag": "primordia:is_loft",
+    "apex": "primordia:apex/loft.json",
+    "waymark": [
+      -140,
+      120
+    ]
+  }
 }
