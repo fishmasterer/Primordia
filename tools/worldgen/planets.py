@@ -84,6 +84,13 @@ PLANETS = {
         "hills": 0.03,
         "rough": 0.4,
     },
+    "verdance": {
+        # Overgrown, always dusk (water at y 63): rolling wet ground with pools in its hollows.
+        "noises": {"base": (-9, [1, 1, 1]), "hills": (-7, [1, 1]), "rough": (-5, [1, 1])},
+        "ground": [(-1.0, -0.56), (-0.2, -0.47), (0.4, -0.36), (1.0, -0.2)],
+        "hills": 0.06,
+        "rough": 0.7,
+    },
 }
 
 
@@ -114,6 +121,56 @@ SCRIPTS = {
         layer("rilles", "rille", 448, 0.45, (120, 300), 0.06, 12, bias=1.0, wobble=0.25, width=0.035),
         # Needle rocks, standing together in fields.
         layer("spires", "spire", 36, 0.7, (8, 14), 3.6, 52, bias=1.3, field=0.28, field_scale=260),
+    ],
+    "scald": [
+        # Volcanoes, each with a bowl in its summit.
+        layer("volcanoes", "cone", 448, 0.5, (60, 140), 0.55, 70, bias=1.5, wobble=0.08),
+        # Channels cut down to the lava level, so they run molten.
+        layer("lava channels", "rille", 384, 0.55, (150, 320), 0.2, 30, wobble=0.3, width=0.04),
+        # Walls of basalt.
+        layer("basalt ridges", "ridge", 288, 0.5, (80, 200), 0.15, 24, wobble=0.3, width=0.08),
+        # Tables of old ash, standing together.
+        layer("ash mesas", "mesa", 128, 0.6, (30, 80), 0.4, 18, bias=1.5, wobble=0.25, field=0.4, field_scale=320),
+        # Holes where a lava tube's roof fell in.
+        layer("collapse pits", "pit", 48, 0.5, (6, 14), 1.5, 16, wobble=0.15, field=0.3, field_scale=200),
+    ],
+    "selke": [
+        # Volcano islands, standing in arcs.
+        layer("islands", "cone", 320, 0.6, (50, 120), 0.5, 48, bias=1.4, wobble=0.12, field=0.45, field_scale=520),
+        # Reef tables that reach the surface or stop just short of it.
+        layer("reef tables", "mesa", 144, 0.45, (30, 70), 1.0, 21, bias=1.5, wobble=0.28, field=0.5, field_scale=380),
+        # Sea stacks.
+        layer("stacks", "spire", 40, 0.6, (8, 14), 3.6, 44, bias=1.3, field=0.22, field_scale=240),
+        # Trenches in the sea floor.
+        layer("trenches", "rille", 448, 0.5, (200, 400), 0.12, 34, wobble=0.3, width=0.07),
+    ],
+    "brumal": [
+        # Glacier plateaus with sheer edges.
+        layer("glaciers", "mesa", 512, 0.6, (80, 200), 0.3, 26, bias=1.3, wobble=0.3),
+        # Fields of crevasses.
+        layer("crevasses", "rille", 192, 0.6, (90, 160), 0.3, 22, wobble=0.2, width=0.04, field=0.4, field_scale=300),
+        # Ridges where the ice was pushed together.
+        layer("pressure ridges", "ridge", 176, 0.5, (60, 140), 0.1, 10, wobble=0.3, width=0.08),
+        # Ice domes.
+        layer("ice domes", "dome", 96, 0.4, (20, 50), 0.4, 14, bias=1.4, wobble=0.1),
+    ],
+    "fallow": [
+        # Mesas and buttes, worn and standing in groups.
+        layer("mesas", "mesa", 256, 0.5, (24, 110), 0.6, 30, bias=2.0, wobble=0.28, field=0.55, field_scale=400),
+        # River beds, long dry.
+        layer("dry rivers", "rille", 512, 0.55, (200, 420), 0.05, 9, wobble=0.35, width=0.05),
+        # Dune crests.
+        layer("dunes", "ridge", 112, 0.7, (40, 100), 0.12, 7, wobble=0.15, width=0.2, field=0.5, field_scale=350),
+        # Craters almost worn away.
+        layer("old craters", "crater", 256, 0.3, (40, 120), 0.1, 9, bias=1.5, wobble=0.1),
+    ],
+    "verdance": [
+        # Great rounded hills, as if over buried roots.
+        layer("root domes", "dome", 192, 0.6, (30, 80), 0.5, 30, bias=1.3, wobble=0.2),
+        # Sinkholes.
+        layer("sinkholes", "pit", 64, 0.5, (8, 22), 1.4, 24, wobble=0.15, field=0.35, field_scale=260),
+        # Wide winding valleys where the mist gathers.
+        layer("mist valleys", "rille", 448, 0.55, (150, 350), 0.1, 20, wobble=0.35, width=0.1),
     ],
 }
 

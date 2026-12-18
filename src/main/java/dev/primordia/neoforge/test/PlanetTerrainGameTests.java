@@ -52,6 +52,7 @@ public final class PlanetTerrainGameTests {
         PLANETS.put("scald", "scald_ash");
         PLANETS.put("brumal", "brumal_tundra");
         PLANETS.put("fallow", "fallow_waste");
+        PLANETS.put("verdance", "verdance_canopy");
     }
 
     /** A planet's generator, sampled without a level. */
@@ -170,7 +171,7 @@ public final class PlanetTerrainGameTests {
         helper.assertTrue(deepest < -6 || tallest > 6, "Hush's ground has sharp shapes on it: " + deepest + " to " + tallest);
         for (String p : PLANETS.keySet()) {
             var script = script(level, p);
-            helper.assertTrue(script != null, p + " has a terrain script");
+            helper.assertTrue(script != null && script.layers().size() >= 3, p + " has a terrain script of three kinds of stamp or more");
             var planet = Planets.get(Primordia.MODID + ":" + p).orElseThrow();
             List<List<Integer>> spots = new ArrayList<>(planet.zones());
             if (planet.life().hasWaymark()) spots.add(planet.life().waymark());

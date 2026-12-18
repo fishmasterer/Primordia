@@ -54,7 +54,74 @@
       }
     },
     "seed": "primordia:scald/stamps",
-    "layers": [],
+    "layers": [
+      {
+        "name": "volcanoes",
+        "kind": "cone",
+        "cell": 448,
+        "chance": 0.5,
+        "min_radius": 60,
+        "max_radius": 140,
+        "bias": 1.5,
+        "relief": 0.55,
+        "max_relief": 70,
+        "wobble": 0.08
+      },
+      {
+        "name": "lava channels",
+        "kind": "rille",
+        "cell": 384,
+        "chance": 0.55,
+        "min_radius": 150,
+        "max_radius": 320,
+        "bias": 1.0,
+        "relief": 0.2,
+        "max_relief": 30,
+        "wobble": 0.3,
+        "width": 0.04
+      },
+      {
+        "name": "basalt ridges",
+        "kind": "ridge",
+        "cell": 288,
+        "chance": 0.5,
+        "min_radius": 80,
+        "max_radius": 200,
+        "bias": 1.0,
+        "relief": 0.15,
+        "max_relief": 24,
+        "wobble": 0.3,
+        "width": 0.08
+      },
+      {
+        "name": "ash mesas",
+        "kind": "mesa",
+        "cell": 128,
+        "chance": 0.6,
+        "min_radius": 30,
+        "max_radius": 80,
+        "bias": 1.5,
+        "relief": 0.4,
+        "max_relief": 18,
+        "wobble": 0.25,
+        "field": 0.4,
+        "field_scale": 320
+      },
+      {
+        "name": "collapse pits",
+        "kind": "pit",
+        "cell": 48,
+        "chance": 0.5,
+        "min_radius": 6,
+        "max_radius": 14,
+        "bias": 1.0,
+        "relief": 1.5,
+        "max_relief": 16,
+        "wobble": 0.15,
+        "field": 0.3,
+        "field_scale": 200
+      }
+    ],
     "pads": [
       {
         "x": 0,

@@ -49,7 +49,62 @@
       }
     },
     "seed": "primordia:fallow/stamps",
-    "layers": [],
+    "layers": [
+      {
+        "name": "mesas",
+        "kind": "mesa",
+        "cell": 256,
+        "chance": 0.5,
+        "min_radius": 24,
+        "max_radius": 110,
+        "bias": 2.0,
+        "relief": 0.6,
+        "max_relief": 30,
+        "wobble": 0.28,
+        "field": 0.55,
+        "field_scale": 400
+      },
+      {
+        "name": "dry rivers",
+        "kind": "rille",
+        "cell": 512,
+        "chance": 0.55,
+        "min_radius": 200,
+        "max_radius": 420,
+        "bias": 1.0,
+        "relief": 0.05,
+        "max_relief": 9,
+        "wobble": 0.35,
+        "width": 0.05
+      },
+      {
+        "name": "dunes",
+        "kind": "ridge",
+        "cell": 112,
+        "chance": 0.7,
+        "min_radius": 40,
+        "max_radius": 100,
+        "bias": 1.0,
+        "relief": 0.12,
+        "max_relief": 7,
+        "wobble": 0.15,
+        "width": 0.2,
+        "field": 0.5,
+        "field_scale": 350
+      },
+      {
+        "name": "old craters",
+        "kind": "crater",
+        "cell": 256,
+        "chance": 0.3,
+        "min_radius": 40,
+        "max_radius": 120,
+        "bias": 1.5,
+        "relief": 0.1,
+        "max_relief": 9,
+        "wobble": 0.1
+      }
+    ],
     "pads": [
       {
         "x": 0,
