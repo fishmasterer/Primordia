@@ -127,30 +127,27 @@ public final class WorldClock {
     }
 
     public static Schedule.Job<CompoundTag> scheduleAt(MinecraftServer server, ResourceLocation kind, String key, long due, CompoundTag data) {
-        ClockData d = ClockData.get(server);
-        var job = d.schedule.schedule(kind.toString(), key, due, data.copy());
-        d.setDirty();
-        return job;
+        CompoundTag payload = data.copy();
+        return ClockData.get(server).edit(s -> s.schedule(kind.toString(), key, due, payload));
     }
 
     public static boolean cancel(MinecraftServer server, ResourceLocation kind, String key) {
         ClockData d = ClockData.get(server);
-        boolean gone = d.schedule.cancel(kind.toString(), key);
-        if (gone) d.setDirty();
-        return gone;
+        if (d.get().find(kind.toString(), key).isEmpty()) return false;
+        return d.edit(s -> s.cancel(kind.toString(), key));
     }
 
     public static Optional<Schedule.Job<CompoundTag>> find(MinecraftServer server, ResourceLocation kind, String key) {
-        return ClockData.get(server).schedule.find(kind.toString(), key);
+        return ClockData.get(server).get().find(kind.toString(), key);
     }
 
     /** Ticks until a saved job runs (0 if due now), or -1 if there is none. For countdowns on screen. */
     public static long remaining(MinecraftServer server, ResourceLocation kind, String key) {
-        return ClockData.get(server).schedule.remaining(kind.toString(), key, now(server));
+        return ClockData.get(server).get().remaining(kind.toString(), key, now(server));
     }
 
     public static List<Schedule.Job<CompoundTag>> pending(MinecraftServer server) {
-        return List.copyOf(ClockData.get(server).schedule.all());
+        return List.copyOf(ClockData.get(server).get().all());
     }
 
     // ---- cooldowns ---------------------------------------------------------------------------------------
@@ -188,9 +185,8 @@ public final class WorldClock {
 
     static void runSavedJobs(MinecraftServer server, long now) {
         ClockData d = ClockData.get(server);
-        List<Schedule.Job<CompoundTag>> due = d.schedule.takeDue(now);
-        if (due.isEmpty()) return;
-        d.setDirty();
+        if (!d.get().hasDue(now)) return;
+        List<Schedule.Job<CompoundTag>> due = d.edit(s -> s.takeDue(now));
         long day = day(server);
         for (Schedule.Job<CompoundTag> job : due) {
             var event = NeoForge.EVENT_BUS.post(new WorldClockEvent.JobDue(server, day, job));

@@ -65,6 +65,13 @@ public final class Roster<D> {
 
     public Collection<Entry<D>> all() { return entries.values(); }
 
+    /** A copy with the same entries, in the same order (entries are immutable; their data is shared). */
+    public Roster<D> copy() {
+        Roster<D> out = new Roster<>();
+        out.entries.putAll(entries);
+        return out;
+    }
+
     public int size() { return entries.size(); }
 
     public void clear() { entries.clear(); }

@@ -1,17 +1,25 @@
 package dev.primordia.neoforge.civ;
 
+import com.mojang.datafixers.util.Pair;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.core.civ.CityKit;
+import dev.primordia.core.civ.CityPlan;
+import dev.primordia.core.civ.ClaimNodes;
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.TownGoods;
+import dev.primordia.core.civ.TownStyle;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
-import dev.primordia.core.civ.TownStyle;
-import net.minecraft.core.HolderLookup;
+import dev.primordia.neoforge.save.SaveFormats;
+import dev.primordia.neoforge.save.WorldCodecs;
+import dev.primordia.neoforge.save.WorldStore;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.saveddata.SavedData;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
@@ -19,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 
 /**
  * Every player town in the world ({@code primordia_towns}), keyed by town id (the id of the tribe it grew from), and
@@ -26,253 +35,244 @@ import java.util.UUID;
  *
  * <p>Version 2 added the ledgers; a version 1 file reads with every ledger empty.
  */
-public final class TownSavedData extends SavedData {
+public final class TownSavedData extends WorldStore<TownSavedData.Towns> {
     public static final String NAME = "primordia_towns";
-    public static final Factory<TownSavedData> FACTORY = new Factory<>(TownSavedData::new, TownSavedData::load, null);
 
-    private final Map<UUID, Town> towns = new LinkedHashMap<>();
-    private final Map<UUID, TownGoods.Ledger> ledgers = new LinkedHashMap<>();
-    private final Map<UUID, List<dev.primordia.core.civ.TownBuilding.Placed>> buildings = new LinkedHashMap<>();
-    private final Map<UUID, List<dev.primordia.core.civ.ClaimNodes.Post>> posts = new LinkedHashMap<>();
-    private final Map<UUID, Long> onlineDays = new LinkedHashMap<>();
-    /** Each town's look when it isn't the timber look (TownForms): a trait's stone, plaster and roofs. */
-    private final Map<UUID, dev.primordia.core.civ.CityKit.Look> looks = new LinkedHashMap<>();
+    /**
+     * Everything saved, immutable: towns, ledgers, buildings and Claim Posts per town, days a member was online, and
+     * each town's look when it isn't the timber look (TownForms): a trait's stone, plaster and roofs.
+     */
+    public record Towns(Map<UUID, Town> towns, Map<UUID, TownGoods.Ledger> ledgers, Map<UUID, List<TownBuilding.Placed>> buildings,
+                        Map<UUID, List<ClaimNodes.Post>> posts, Map<UUID, Long> onlineDays, Map<UUID, CityKit.Look> looks) {
+        static final Towns EMPTY = new Towns(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
 
-    public static TownSavedData get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+        Towns withTowns(Map<UUID, Town> m) { return m == towns ? this : new Towns(m, ledgers, buildings, posts, onlineDays, looks); }
+        Towns withLedgers(Map<UUID, TownGoods.Ledger> m) { return m == ledgers ? this : new Towns(towns, m, buildings, posts, onlineDays, looks); }
+        Towns withBuildings(Map<UUID, List<TownBuilding.Placed>> m) { return m == buildings ? this : new Towns(towns, ledgers, m, posts, onlineDays, looks); }
+        Towns withPosts(Map<UUID, List<ClaimNodes.Post>> m) { return m == posts ? this : new Towns(towns, ledgers, buildings, m, onlineDays, looks); }
+        Towns withOnlineDays(Map<UUID, Long> m) { return m == onlineDays ? this : new Towns(towns, ledgers, buildings, posts, m, looks); }
+        Towns withLooks(Map<UUID, CityKit.Look> m) { return m == looks ? this : new Towns(towns, ledgers, buildings, posts, onlineDays, m); }
     }
 
+    // ---- the file's shape ------------------------------------------------------------------------------------
+
+    static final Codec<Town> TOWN = RecordCodecBuilder.create(i -> i.group(
+            WorldCodecs.UUID.fieldOf("Id").forGetter(Town::id),
+            WorldCodecs.UUID.fieldOf("Leader").forGetter(Town::leader),
+            WorldCodecs.field(Codec.STRING, "Name", "").forGetter(Town::name),
+            WorldCodecs.field(Codec.STRING, "Dim", "").forGetter(t -> t.hall().dim()),
+            WorldCodecs.XYZ.fieldOf("Hall").forGetter(t -> new int[]{t.hall().x(), t.hall().y(), t.hall().z()}),
+            WorldCodecs.field(Codec.STRING.xmap(TownStyle::parse, TownStyle::name), "Style", TownStyle.parse("")).forGetter(Town::style),
+            WorldCodecs.field(Codec.INT, "CitizensAtFounding", 0).forGetter(Town::citizensAtFounding),
+            WorldCodecs.field(Codec.LONG, "FoundedDay", 0L).forGetter(Town::foundedDay),
+            WorldCodecs.field(Codec.INT, "Level", 0).forGetter(Town::level)
+    ).apply(i, (id, leader, name, dim, hall, style, citizens, day, level) ->
+            new Town(id, leader, name, new Town.Hall(dim, hall[0], hall[1], hall[2]), style, citizens, day, level)));
+
+    static final Codec<Pair<UUID, TownGoods.Ledger>> LEDGER = RecordCodecBuilder.create(i -> i.group(
+            WorldCodecs.UUID.fieldOf("Town").forGetter(Pair::getFirst),
+            WorldCodecs.field(Codec.LONG, "Materials", 0L).forGetter(p -> p.getSecond().goods().amount(Resource.MATERIALS)),
+            WorldCodecs.field(Codec.LONG, "Wealth", 0L).forGetter(p -> p.getSecond().goods().amount(Resource.WEALTH)),
+            WorldCodecs.field(Codec.LONG, "Cap", Stockpile.DEFAULT_CAP).forGetter(p -> p.getSecond().goods().cap()),
+            WorldCodecs.field(Codec.LONG, "Day", -1L).forGetter(p -> p.getSecond().day()),
+            WorldCodecs.field(Codec.INT, "MaterialsToday", 0).forGetter(p -> p.getSecond().materialsToday()),
+            WorldCodecs.field(Codec.INT, "WealthToday", 0).forGetter(p -> p.getSecond().wealthToday()),
+            WorldCodecs.field(Codec.INT, "MaterialsOver", 0).forGetter(p -> p.getSecond().materialsOver()),
+            WorldCodecs.field(Codec.INT, "WealthOver", 0).forGetter(p -> p.getSecond().wealthOver())
+    ).apply(i, (town, materials, wealth, cap, day, mToday, wToday, mOver, wOver) -> {
+        Map<Resource, Long> amounts = new EnumMap<>(Resource.class);
+        amounts.put(Resource.MATERIALS, materials);
+        amounts.put(Resource.WEALTH, wealth);
+        return Pair.of(town, new TownGoods.Ledger(Stockpile.of(amounts, cap), day, mToday, wToday, mOver, wOver));
+    }));
+
+    static final Codec<Pair<UUID, TownBuilding.Placed>> BUILDING = RecordCodecBuilder.create(i -> i.group(
+            WorldCodecs.UUID.fieldOf("Town").forGetter(Pair::getFirst),
+            WorldCodecs.byId(TownBuilding::byId, b -> b.id, "building").fieldOf("Kind").forGetter(p -> p.getSecond().kind()),
+            WorldCodecs.byName(CityPlan.Quarter.class).fieldOf("Quarter").forGetter(p -> p.getSecond().plot().quarter()),
+            WorldCodecs.field(Codec.INT, "Ex", 0).forGetter(p -> p.getSecond().plot().ex()),
+            WorldCodecs.field(Codec.INT, "Ez", 0).forGetter(p -> p.getSecond().plot().ez()),
+            WorldCodecs.UUID.fieldOf("Order").forGetter(p -> p.getSecond().order()),
+            WorldCodecs.field(Codec.BOOL, "Done", false).forGetter(p -> p.getSecond().done()),
+            WorldCodecs.flag("Ward").forGetter(p -> p.getSecond().ward())
+    ).apply(i, (town, kind, quarter, ex, ez, order, done, ward) ->
+            Pair.of(town, new TownBuilding.Placed(kind, new CityPlan.Plot(quarter, ex, ez), order, done, ward))));
+
+    static final Codec<Pair<UUID, ClaimNodes.Post>> POST = RecordCodecBuilder.create(i -> i.group(
+            WorldCodecs.UUID.fieldOf("Town").forGetter(Pair::getFirst),
+            WorldCodecs.UUID.fieldOf("Id").forGetter(p -> p.getSecond().id()),
+            WorldCodecs.field(Codec.STRING, "Dim", "").forGetter(p -> p.getSecond().dim()),
+            WorldCodecs.XYZ.fieldOf("Pos").forGetter(p -> new int[]{p.getSecond().x(), p.getSecond().y(), p.getSecond().z()}),
+            WorldCodecs.byId(ClaimNodes.Kind::byId, k -> k.id, "claim post").fieldOf("Kind").forGetter(p -> p.getSecond().kind()),
+            WorldCodecs.field(Codec.LONG, "LastVisit", 0L).forGetter(p -> p.getSecond().lastVisit()),
+            WorldCodecs.field(Codec.BOOL, "OwnChunk", false).forGetter(p -> p.getSecond().ownChunk())
+    ).apply(i, (town, id, dim, pos, kind, visit, own) ->
+            Pair.of(town, new ClaimNodes.Post(id, dim, pos[0], pos[1], pos[2], kind, visit, own))));
+
+    /** {@code Towns}, {@code Ledgers}, flat {@code Buildings} and {@code Posts} lists, {@code OnlineDays}, {@code Looks}, and {@code Version} 2. */
+    static final Codec<Towns> CODEC = RecordCodecBuilder.create(i -> i.group(
+            WorldCodecs.field(WorldCodecs.list(TOWN), "Towns", List.of()).forGetter(d -> List.copyOf(d.towns().values())),
+            WorldCodecs.field(WorldCodecs.list(LEDGER), "Ledgers", List.of()).forGetter(d -> pairs(d.ledgers())),
+            WorldCodecs.field(WorldCodecs.list(BUILDING), "Buildings", List.of()).forGetter(d -> flatten(d.buildings())),
+            WorldCodecs.field(WorldCodecs.list(POST), "Posts", List.of()).forGetter(d -> flatten(d.posts())),
+            WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, Codec.LONG), "OnlineDays", Map.of()).forGetter(Towns::onlineDays),
+            WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, WorldCodecs.byName(CityKit.Look.class)), "Looks", Map.of()).forGetter(Towns::looks),
+            WorldCodecs.field(Codec.INT, "Version", 2).forGetter(d -> 2)
+    ).apply(i, (towns, ledgers, buildings, posts, days, looks, version) -> {
+        Map<UUID, Town> byId = new LinkedHashMap<>();
+        towns.forEach(t -> byId.put(t.id(), t));
+        Map<UUID, TownGoods.Ledger> books = new LinkedHashMap<>();
+        ledgers.forEach(p -> books.put(p.getFirst(), p.getSecond()));
+        return new Towns(byId, books, group(buildings), group(posts), days, looks);
+    }));
+
+    public static final Kind<Towns, TownSavedData> KIND = WorldStore.kind(NAME, SaveFormats.TOWNS, CODEC, () -> Towns.EMPTY, TownSavedData::new);
+    public static final Factory<TownSavedData> FACTORY = KIND.factory();
+
+    private TownSavedData(Towns towns) {
+        super(KIND, towns);
+    }
+
+    public static TownSavedData get(MinecraftServer server) {
+        return KIND.get(server);
+    }
+
+    // ---- reading -------------------------------------------------------------------------------------------
+
     public Optional<Town> get(UUID id) {
-        return Optional.ofNullable(towns.get(id));
+        return Optional.ofNullable(get().towns().get(id));
     }
 
     public Optional<Town> ledBy(UUID leader) {
-        for (Town t : towns.values()) if (t.leader().equals(leader)) return Optional.of(t);
+        for (Town t : get().towns().values()) if (t.leader().equals(leader)) return Optional.of(t);
         return Optional.empty();
     }
 
     public Collection<Town> all() {
-        return List.copyOf(towns.values());
-    }
-
-    public void put(Town t) {
-        towns.put(t.id(), t);
-        setDirty();
-    }
-
-    public void remove(UUID id) {
-        boolean gone = towns.remove(id) != null | buildings.remove(id) != null | posts.remove(id) != null | onlineDays.remove(id) != null | looks.remove(id) != null;
-        if (ledgers.remove(id) != null || gone) setDirty();
+        return List.copyOf(get().towns().values());
     }
 
     /** The town's goods ledger (empty for a town that has none yet). */
     public TownGoods.Ledger ledger(UUID town) {
-        return ledgers.getOrDefault(town, TownGoods.Ledger.EMPTY);
+        return get().ledgers().getOrDefault(town, TownGoods.Ledger.EMPTY);
     }
 
     /** The town's buildings, planned and finished, in the order they were placed. */
-    public List<dev.primordia.core.civ.TownBuilding.Placed> buildings(UUID town) {
-        return List.copyOf(buildings.getOrDefault(town, List.of()));
-    }
-
-    public void addBuilding(UUID town, dev.primordia.core.civ.TownBuilding.Placed b) {
-        buildings.computeIfAbsent(town, k -> new java.util.ArrayList<>()).add(b);
-        setDirty();
-    }
-
-    /** Replaces the building with the same work order. */
-    public void putBuilding(UUID town, dev.primordia.core.civ.TownBuilding.Placed b) {
-        var list = buildings.get(town);
-        if (list == null) return;
-        for (int i = 0; i < list.size(); i++) if (list.get(i).order().equals(b.order())) { list.set(i, b); setDirty(); }
-    }
-
-    public void removeBuilding(UUID town, UUID order) {
-        var list = buildings.get(town);
-        if (list != null && list.removeIf(b -> b.order().equals(order))) setDirty();
+    public List<TownBuilding.Placed> buildings(UUID town) {
+        return get().buildings().getOrDefault(town, List.of());
     }
 
     /** The town's Claim Posts. */
-    public List<dev.primordia.core.civ.ClaimNodes.Post> posts(UUID town) {
-        return List.copyOf(posts.getOrDefault(town, List.of()));
+    public List<ClaimNodes.Post> posts(UUID town) {
+        return get().posts().getOrDefault(town, List.of());
     }
 
     /** Every town's posts, for spacing. */
-    public List<dev.primordia.core.civ.ClaimNodes.Post> allPosts() {
-        List<dev.primordia.core.civ.ClaimNodes.Post> out = new java.util.ArrayList<>();
-        posts.values().forEach(out::addAll);
+    public List<ClaimNodes.Post> allPosts() {
+        List<ClaimNodes.Post> out = new ArrayList<>();
+        get().posts().values().forEach(out::addAll);
         return out;
-    }
-
-    /** Adds or replaces (by id) a post. */
-    public void putPost(UUID town, dev.primordia.core.civ.ClaimNodes.Post post) {
-        var list = posts.computeIfAbsent(town, k -> new java.util.ArrayList<>());
-        list.removeIf(p -> p.id().equals(post.id()));
-        list.add(post);
-        setDirty();
-    }
-
-    public void removePost(UUID town, UUID post) {
-        var list = posts.get(town);
-        if (list != null && list.removeIf(p -> p.id().equals(post))) setDirty();
     }
 
     /** Days on which someone from the town was online: the clock Claim Posts fade by. */
     public long onlineDays(UUID town) {
-        return onlineDays.getOrDefault(town, 0L);
-    }
-
-    public void tickOnlineDay(UUID town) {
-        onlineDays.merge(town, 1L, Long::sum);
-        setDirty();
+        return get().onlineDays().getOrDefault(town, 0L);
     }
 
     /** The town's look: the timber look unless it chose a trait's. */
-    public dev.primordia.core.civ.CityKit.Look look(UUID town) {
-        return looks.getOrDefault(town, dev.primordia.core.civ.CityKit.Look.HEARTH);
+    public CityKit.Look look(UUID town) {
+        return get().looks().getOrDefault(town, CityKit.Look.HEARTH);
     }
 
-    public void setLook(UUID town, dev.primordia.core.civ.CityKit.Look look) {
-        if (look == dev.primordia.core.civ.CityKit.Look.HEARTH) looks.remove(town);
-        else looks.put(town, look);
-        setDirty();
+    // ---- changes -------------------------------------------------------------------------------------------
+
+    public void put(Town t) {
+        update(d -> d.withTowns(WorldCodecs.with(d.towns(), t.id(), t)));
+    }
+
+    public void remove(UUID id) {
+        update(d -> d.withTowns(WorldCodecs.without(d.towns(), id)).withLedgers(WorldCodecs.without(d.ledgers(), id))
+                .withBuildings(WorldCodecs.without(d.buildings(), id)).withPosts(WorldCodecs.without(d.posts(), id))
+                .withOnlineDays(WorldCodecs.without(d.onlineDays(), id)).withLooks(WorldCodecs.without(d.looks(), id)));
+    }
+
+    public void addBuilding(UUID town, TownBuilding.Placed b) {
+        update(d -> d.withBuildings(WorldCodecs.with(d.buildings(), town, WorldCodecs.plus(d.buildings().getOrDefault(town, List.of()), b))));
+    }
+
+    /** Replaces the building with the same work order. */
+    public void putBuilding(UUID town, TownBuilding.Placed b) {
+        editList(town, Towns::buildings, Towns::withBuildings, l -> l.stream().map(x -> x.order().equals(b.order()) ? b : x).toList());
+    }
+
+    public void removeBuilding(UUID town, UUID order) {
+        editList(town, Towns::buildings, Towns::withBuildings, l -> l.stream().filter(x -> !x.order().equals(order)).toList());
+    }
+
+    /** Adds or replaces (by id) a post. */
+    public void putPost(UUID town, ClaimNodes.Post post) {
+        update(d -> {
+            List<ClaimNodes.Post> l = new ArrayList<>(d.posts().getOrDefault(town, List.of()));
+            l.removeIf(p -> p.id().equals(post.id()));
+            l.add(post);
+            return d.withPosts(WorldCodecs.with(d.posts(), town, List.copyOf(l)));
+        });
+    }
+
+    public void removePost(UUID town, UUID post) {
+        editList(town, Towns::posts, Towns::withPosts, l -> l.stream().filter(p -> !p.id().equals(post)).toList());
+    }
+
+    public void tickOnlineDay(UUID town) {
+        update(d -> d.withOnlineDays(WorldCodecs.with(d.onlineDays(), town, d.onlineDays().getOrDefault(town, 0L) + 1)));
+    }
+
+    public void setLook(UUID town, CityKit.Look look) {
+        update(d -> d.withLooks(look == CityKit.Look.HEARTH ? WorldCodecs.without(d.looks(), town) : WorldCodecs.with(d.looks(), town, look)));
     }
 
     public void putLedger(UUID town, TownGoods.Ledger ledger) {
-        ledgers.put(town, ledger);
-        setDirty();
+        update(d -> d.withLedgers(WorldCodecs.with(d.ledgers(), town, ledger)));
     }
 
-    @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        ListTag list = new ListTag();
-        for (Town t : towns.values()) list.add(write(t));
-        tag.put("Towns", list);
-        ListTag books = new ListTag();
-        ledgers.forEach((id, l) -> books.add(writeLedger(id, l)));
-        tag.put("Ledgers", books);
-        ListTag built = new ListTag();
-        buildings.forEach((id, placed) -> {
-            for (var b : placed) {
-                CompoundTag c = new CompoundTag();
-                c.putUUID("Town", id);
-                c.putString("Kind", b.kind().id);
-                c.putString("Quarter", b.plot().quarter().name());
-                c.putInt("Ex", b.plot().ex());
-                c.putInt("Ez", b.plot().ez());
-                c.putUUID("Order", b.order());
-                c.putBoolean("Done", b.done());
-                if (b.ward()) c.putBoolean("Ward", true);
-                built.add(c);
-            }
+    /** Changes one town's list; leaves the value alone (and the store clean) when nothing in it changed. */
+    private <A> void editList(UUID town, java.util.function.Function<Towns, Map<UUID, List<A>>> read,
+                              java.util.function.BiFunction<Towns, Map<UUID, List<A>>, Towns> write, UnaryOperator<List<A>> change) {
+        update(d -> {
+            List<A> old = read.apply(d).get(town);
+            if (old == null) return d;
+            List<A> next = change.apply(old);
+            return next.equals(old) ? d : write.apply(d, WorldCodecs.with(read.apply(d), town, next));
         });
-        tag.put("Buildings", built);
-        ListTag stakes = new ListTag();
-        posts.forEach((id, held) -> {
-            for (var p : held) {
-                CompoundTag c = new CompoundTag();
-                c.putUUID("Town", id);
-                c.putUUID("Id", p.id());
-                c.putString("Dim", p.dim());
-                c.putIntArray("Pos", new int[]{p.x(), p.y(), p.z()});
-                c.putString("Kind", p.kind().id);
-                c.putLong("LastVisit", p.lastVisit());
-                c.putBoolean("OwnChunk", p.ownChunk());
-                stakes.add(c);
-            }
-        });
-        tag.put("Posts", stakes);
-        CompoundTag days = new CompoundTag();
-        onlineDays.forEach((id, d) -> days.putLong(id.toString(), d));
-        tag.put("OnlineDays", days);
-        CompoundTag lookTag = new CompoundTag();
-        looks.forEach((id, l) -> lookTag.putString(id.toString(), l.name()));
-        tag.put("Looks", lookTag);
-        tag.putInt("Version", 2);
-        return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.TOWNS);
     }
 
-    static TownSavedData load(CompoundTag saved, HolderLookup.Provider registries) {
-        CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.TOWNS);
-        TownSavedData d = new TownSavedData();
-        for (Tag t : tag.getList("Towns", Tag.TAG_COMPOUND)) {
-            Town town = read((CompoundTag) t);
-            if (town != null) d.towns.put(town.id(), town);
-        }
-        for (Tag t : tag.getList("Ledgers", Tag.TAG_COMPOUND)) {
-            CompoundTag c = (CompoundTag) t;
-            if (c.hasUUID("Town")) d.ledgers.put(c.getUUID("Town"), readLedger(c));
-        }
-        for (Tag t : tag.getList("Buildings", Tag.TAG_COMPOUND)) {
-            CompoundTag c = (CompoundTag) t;
-            var kind = dev.primordia.core.civ.TownBuilding.byId(c.getString("Kind"));
-            dev.primordia.core.civ.CityPlan.Quarter q;
-            try { q = dev.primordia.core.civ.CityPlan.Quarter.valueOf(c.getString("Quarter")); } catch (IllegalArgumentException e) { continue; }
-            if (kind.isEmpty() || !c.hasUUID("Town") || !c.hasUUID("Order")) continue;
-            d.buildings.computeIfAbsent(c.getUUID("Town"), k -> new java.util.ArrayList<>()).add(new dev.primordia.core.civ.TownBuilding.Placed(kind.get(),
-                    new dev.primordia.core.civ.CityPlan.Plot(q, c.getInt("Ex"), c.getInt("Ez")), c.getUUID("Order"), c.getBoolean("Done"), c.getBoolean("Ward")));
-        }
-        for (Tag t : tag.getList("Posts", Tag.TAG_COMPOUND)) {
-            CompoundTag c = (CompoundTag) t;
-            int[] pos = c.getIntArray("Pos");
-            var kind = dev.primordia.core.civ.ClaimNodes.Kind.byId(c.getString("Kind"));
-            if (pos.length != 3 || kind.isEmpty() || !c.hasUUID("Town") || !c.hasUUID("Id")) continue;
-            d.posts.computeIfAbsent(c.getUUID("Town"), k -> new java.util.ArrayList<>()).add(new dev.primordia.core.civ.ClaimNodes.Post(
-                    c.getUUID("Id"), c.getString("Dim"), pos[0], pos[1], pos[2], kind.get(), c.getLong("LastVisit"), c.getBoolean("OwnChunk")));
-        }
-        CompoundTag days = tag.getCompound("OnlineDays");
-        for (String k : days.getAllKeys()) {
-            try { d.onlineDays.put(UUID.fromString(k), days.getLong(k)); } catch (IllegalArgumentException ignored) {}
-        }
-        CompoundTag lookTag = tag.getCompound("Looks");
-        for (String k : lookTag.getAllKeys()) {
-            try { d.looks.put(UUID.fromString(k), dev.primordia.core.civ.CityKit.Look.valueOf(lookTag.getString(k))); } catch (IllegalArgumentException ignored) {}
-        }
-        return d;
+    // ---- helpers -------------------------------------------------------------------------------------------
+
+    private static <A> List<Pair<UUID, A>> pairs(Map<UUID, A> m) {
+        List<Pair<UUID, A>> out = new ArrayList<>();
+        m.forEach((k, v) -> out.add(Pair.of(k, v)));
+        return out;
     }
 
-    static CompoundTag write(Town t) {
-        CompoundTag c = new CompoundTag();
-        c.putUUID("Id", t.id());
-        c.putUUID("Leader", t.leader());
-        c.putString("Name", t.name());
-        c.putString("Dim", t.hall().dim());
-        c.putIntArray("Hall", new int[]{t.hall().x(), t.hall().y(), t.hall().z()});
-        c.putString("Style", t.style().name());
-        c.putInt("CitizensAtFounding", t.citizensAtFounding());
-        c.putLong("FoundedDay", t.foundedDay());
-        c.putInt("Level", t.level());
-        return c;
+    private static <A> List<Pair<UUID, A>> flatten(Map<UUID, List<A>> m) {
+        List<Pair<UUID, A>> out = new ArrayList<>();
+        m.forEach((k, l) -> l.forEach(v -> out.add(Pair.of(k, v))));
+        return out;
     }
 
-    static Town read(CompoundTag c) {
-        if (!c.hasUUID("Id") || !c.hasUUID("Leader")) return null;
-        int[] pos = c.getIntArray("Hall");
-        if (pos.length != 3) return null;
-        return new Town(c.getUUID("Id"), c.getUUID("Leader"), c.getString("Name"), new Town.Hall(c.getString("Dim"), pos[0], pos[1], pos[2]),
-                TownStyle.parse(c.getString("Style")), c.getInt("CitizensAtFounding"), c.getLong("FoundedDay"), c.getInt("Level"));
+    private static <A> Map<UUID, List<A>> group(List<Pair<UUID, A>> pairs) {
+        Map<UUID, List<A>> out = new LinkedHashMap<>();
+        for (var p : pairs) out.computeIfAbsent(p.getFirst(), k -> new ArrayList<>()).add(p.getSecond());
+        out.replaceAll((k, l) -> List.copyOf(l));
+        return out;
     }
 
+    /** One ledger as saved, for tests. */
     public static CompoundTag writeLedger(UUID town, TownGoods.Ledger l) {
-        CompoundTag c = new CompoundTag();
-        c.putUUID("Town", town);
-        c.putLong("Materials", l.amount(Resource.MATERIALS));
-        c.putLong("Wealth", l.amount(Resource.WEALTH));
-        c.putLong("Cap", l.goods().cap());
-        c.putLong("Day", l.day());
-        c.putInt("MaterialsToday", l.materialsToday());
-        c.putInt("WealthToday", l.wealthToday());
-        c.putInt("MaterialsOver", l.materialsOver());
-        c.putInt("WealthOver", l.wealthOver());
-        return c;
+        return (CompoundTag) LEDGER.encodeStart(NbtOps.INSTANCE, Pair.of(town, l)).getOrThrow();
     }
 
     public static TownGoods.Ledger readLedger(CompoundTag c) {
-        Map<Resource, Long> amounts = new EnumMap<>(Resource.class);
-        amounts.put(Resource.MATERIALS, c.getLong("Materials"));
-        amounts.put(Resource.WEALTH, c.getLong("Wealth"));
-        long cap = c.contains("Cap") ? c.getLong("Cap") : Stockpile.DEFAULT_CAP;
-        return new TownGoods.Ledger(Stockpile.of(amounts, cap), c.contains("Day") ? c.getLong("Day") : -1,
-                c.getInt("MaterialsToday"), c.getInt("WealthToday"), c.getInt("MaterialsOver"), c.getInt("WealthOver"));
+        return LEDGER.parse(NbtOps.INSTANCE, c).getOrThrow().getSecond();
     }
 }
