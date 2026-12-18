@@ -81,6 +81,15 @@ public final class Forms {
         NeoForge.EVENT_BUS.addListener(Forms::interact);
         NeoForge.EVENT_BUS.addListener(Forms::loggedOut);
         NeoForge.EVENT_BUS.addListener(Forms::breakSpeed);
+        // Downed means down: no tools, blocks, items or attacks until revived (0.25.6; before, it was only slowness).
+        NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.RightClickItem e) -> { if (downedHere(e.getEntity())) { e.setCanceled(true); e.setCancellationResult(net.minecraft.world.InteractionResult.FAIL); } });
+        NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.RightClickBlock e) -> { if (downedHere(e.getEntity())) { e.setCanceled(true); e.setCancellationResult(net.minecraft.world.InteractionResult.FAIL); } });
+        NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.LeftClickBlock e) -> { if (downedHere(e.getEntity())) e.setCanceled(true); });
+        NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.EntityInteractSpecific e) -> { if (downedHere(e.getEntity())) { e.setCanceled(true); e.setCancellationResult(net.minecraft.world.InteractionResult.FAIL); } });
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH, (PlayerInteractEvent.EntityInteract e) -> { if (downedHere(e.getEntity())) { e.setCanceled(true); e.setCancellationResult(net.minecraft.world.InteractionResult.FAIL); } });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.AttackEntityEvent e) -> { if (downedHere(e.getEntity())) e.setCanceled(true); });
+        NeoForge.EVENT_BUS.addListener((LivingEntityUseItemEvent.Start e) -> { if (e.getEntity() instanceof Player p && downedHere(p)) e.setCanceled(true); });
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, (PlayerEvent.BreakSpeed e) -> { if (downedHere(e.getEntity())) e.setCanceled(true); });
         Movement.register();
     }
 
@@ -131,6 +140,15 @@ public final class Forms {
 
     public static Diet diet(Player player) {
         return genome(player).map(g -> Diet.of(g, PartDataLoader.INSTANCE)).orElse(Diet.OMNIVORE);
+    }
+
+    /** Client only: whether this game's own player is downed, from the last form sync. */
+    public static volatile boolean localDowned;
+
+    /** Whether this player is downed, on whichever side the event fires (the client knows only its own player). */
+    public static boolean downedHere(Player player) {
+        if (!player.level().isClientSide) return isDowned(player);
+        return localDowned && player.isLocalPlayer();
     }
 
     public static boolean isDowned(Player player) {
@@ -317,7 +335,8 @@ public final class Forms {
         UUID uuid = p.getUUID();
         if (downed.get().containsKey(uuid)) {
             // Forgiving downs (0.25): the clock stops while an ally stands with you.
-            int left = downed.get().get(uuid) - (allyHolding(p) ? 0 : 1);
+            boolean held = allyHolding(p);
+            int left = downed.get().get(uuid) - (held ? 0 : 1);
             if (left <= 0 && !threatened(p)) {
                 getUpAlone(p); // nobody came, but nothing is hunting you either
             } else if (left <= 0) {
@@ -329,9 +348,10 @@ public final class Forms {
                 p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 10, 5, false, false));
                 p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 10, 10, false, false));
                 p.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 10, 5, false, false));
-                if (p.tickCount % 100 == 0 && !dev.primordia.neoforge.entity.BondFights.isStoodOver(p)) p.displayClientMessage(Component.literal((dev.primordia.neoforge.tidepool.TidePool.isSpawnling(p)
+                // Every second, so the count reads as a clock; it says so when an ally beside you is holding it.
+                if (p.tickCount % 20 == 0 && !dev.primordia.neoforge.entity.BondFights.isStoodOver(p)) p.displayClientMessage(Component.literal((dev.primordia.neoforge.tidepool.TidePool.isSpawnling(p)
                         ? "You're down. A teammate can swim up to you to revive you (" : "You're down. A teammate can feed you to revive you (")
-                        + left / 20 + "s)").withStyle(ChatFormatting.RED), true);
+                        + (left + 19) / 20 + "s" + (held ? ", held while an ally is beside you" : "") + ")").withStyle(ChatFormatting.RED), true);
             }
             return;
         }
@@ -464,10 +484,18 @@ public final class Forms {
                 o -> o != p && o.isAlive() && !isDowned(o) && dev.primordia.neoforge.team.Teams.allied(p, o)).isEmpty();
     }
 
+    /** True if a teammate of this player is lying downed within reviving range. */
+    static boolean downedTeammateNearby(ServerPlayer p) {
+        return !p.level().getEntitiesOfClass(Player.class, p.getBoundingBox().inflate(TEAMMATE_RANGE),
+                o -> o != p && o.isAlive() && isDowned(o) && dev.primordia.neoforge.team.Teams.allied(p, o)).isEmpty();
+    }
+
     private static void death(LivingDeathEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || !isEvolved(p) || isDowned(p)) return;
         if (e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
-        boolean team = teammateNearby(p);
+        // A teammate lying downed close by counts too: the last one standing goes down beside them instead of dying
+        // while they stay down. With nobody left to revive, both clocks run; both get up if nothing is hunting them.
+        boolean team = teammateNearby(p) || downedTeammateNearby(p);
         // Alone: a Loyal pack creature close by may stand over you instead (once per in-game day).
         var guardian = team ? java.util.Optional.<CreatureEntity>empty() : dev.primordia.neoforge.entity.BondFights.standOver(p);
         if (!team && guardian.isEmpty()) return;

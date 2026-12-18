@@ -81,7 +81,25 @@ public final class CoreTests {
                 place("primordia:spikes_back", 0.5, 0, 0.8, false)));
     }
 
+    /** Every part a vanilla mob can teach is a real part that isn't kept for special finds; the roll is a chance. */
+    static void mobPartsExist() {
+        boolean ok = true;
+        for (String mob : dev.primordia.core.progress.MobParts.mobs())
+            for (String id : dev.primordia.core.progress.MobParts.of(mob)) {
+                var f = java.nio.file.Path.of("src/main/resources/data/primordia/parts/" + id.substring(id.indexOf(':') + 1) + ".json");
+                try {
+                    ok &= !java.nio.file.Files.readString(f).replaceAll("\\s", "").contains("\"type\":\"none\"");
+                } catch (java.io.IOException e) { ok = false; }
+            }
+        check("every part a vanilla mob teaches exists and can be found", ok);
+        check("a vanilla mob has parts", !dev.primordia.core.progress.MobParts.of("minecraft:spider").isEmpty());
+        check("no sample on a high roll", dev.primordia.core.progress.MobParts.pick(java.util.List.of("primordia:leg_insect"), 0.99, 0) == null);
+        check("a sample on a low roll", "primordia:leg_insect".equals(dev.primordia.core.progress.MobParts.pick(java.util.List.of("primordia:leg_insect"), 0.01, 3)));
+        check("nothing left to learn, nothing dropped", dev.primordia.core.progress.MobParts.pick(java.util.List.of(), 0.0, 0) == null);
+    }
+
     public static void main(String[] args) {
+        mobPartsExist();
         statsAndAbilities();
         editCostChargesOnlyNewInstances();
         validGenomePasses();

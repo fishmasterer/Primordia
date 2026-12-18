@@ -160,6 +160,23 @@ public final class Progression {
         return Character.toUpperCase(s.charAt(0)) + s.substring(1) + (tier > 1 ? " " + dev.primordia.core.part.PartTiers.numeral(tier) : "");
     }
 
+    /** Ordinary animals and monsters teach parts too (0.25.6): now and then one leaves a sample of a part it's known for. */
+    static void mobSample(ServerPlayer player, LivingEntity victim) {
+        String mob = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType()).toString();
+        List<String> known = dev.primordia.core.progress.MobParts.of(mob);
+        if (known.isEmpty()) return;
+        var have = Evolution.get(player).unlockedParts();
+        List<String> missing = new ArrayList<>();
+        for (String id : known) {
+            var def = PartDataLoader.INSTANCE.get(id);
+            if (def.isEmpty() || dev.primordia.core.voyage.SurveyRules.apexOnly(def.get())) continue;
+            if (def.get().unlock().type() == UnlockRule.Type.STARTER || def.get().unlock().type() == UnlockRule.Type.NONE || !Goals.nextFind(id, have)) continue;
+            missing.add(id);
+        }
+        String part = dev.primordia.core.progress.MobParts.pick(missing, victim.getRandom().nextDouble(), victim.getRandom().nextInt(Math.max(1, missing.size())));
+        if (part != null) victim.spawnAtLocation(GeneticSampleItem.of(part));
+    }
+
     private static void onDeath(LivingDeathEvent e) {
         LivingEntity victim = e.getEntity();
         if (victim.level().isClientSide || victim instanceof Player) return;
@@ -189,6 +206,7 @@ public final class Progression {
             if (killer instanceof CreatureEntity hunter && hunter.isAlive())
                 hunter.heal((float) (hunter.getMaxHealth() * dev.primordia.core.remains.RemainsRules.PACK_FEED_HEAL));
         }
+        if (!(victim instanceof CreatureEntity) && credited != null) mobSample(credited, victim);
         double maxHealth = victim.getMaxHealth();
 
         if (killer instanceof CreatureEntity creature && creature.getOwner() instanceof ServerPlayer owner) {

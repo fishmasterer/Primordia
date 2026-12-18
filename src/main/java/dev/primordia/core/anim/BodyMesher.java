@@ -130,6 +130,80 @@ public final class BodyMesher {
         return out;
     }
 
+    /**
+     * Armour plates that wrap the boxes actually drawn (0.25.6): each body-kit box (the first {@code bodyBoxes} of
+     * {@code drawn}: spine pieces, neck, head and coats) gets a plate a little larger than itself, and so does every
+     * leg box, so the armour follows the body's real shape instead of a rough tube. Falls back to
+     * {@link #armour(CreatureRig, CreatureRig.Pose)} when the body kit isn't known.
+     */
+    public static List<ArmourPlate> armour(CreatureRig rig, CreatureRig.Pose pose, List<OrientedBox> drawn, int bodyBoxes) {
+        if (drawn == null || bodyBoxes <= 0 || bodyBoxes > drawn.size() || pose.spine().size() < 2) return armour(rig, pose);
+        List<ArmourPlate> out = new ArrayList<>();
+        boolean legless = pose.legs().isEmpty();
+        List<Vec3> spine = pose.spine();
+        for (int i = 0; i < bodyBoxes; i++) {
+            OrientedBox b = drawn.get(i);
+            if (hiddenUnder(b, drawn, bodyBoxes)) continue; // a coat covers it: plate the coat instead
+            double s = spineParam(spine, b.center());
+            ArmourSlot slot;
+            if (s >= 0.9) slot = ArmourSlot.HEAD;
+            else if (s >= 0.3) slot = ArmourSlot.CHEST;
+            else if (legless) slot = ArmourSlot.LEGS;
+            else if (s <= 0.001) continue; // the tail past the hips wears nothing
+            else slot = ArmourSlot.CHEST;
+            out.add(new ArmourPlate(inflate(b, ARMOUR_PAD), slot));
+        }
+        for (int i = bodyBoxes; i < drawn.size(); i++) {
+            OrientedBox b = drawn.get(i);
+            double size = Math.max(b.hx(), Math.max(b.hy(), b.hz()));
+            if (size < 0.03) continue;
+            ArmourSlot best = null;
+            double bestD = Double.MAX_VALUE;
+            for (CreatureRig.LegPose leg : pose.legs()) {
+                double thigh = segmentDistance(b.center(), leg.hip(), leg.knee());
+                double shin = Math.min(segmentDistance(b.center(), leg.knee(), leg.foot()), b.center().distanceTo(leg.foot()));
+                if (thigh < bestD) { bestD = thigh; best = ArmourSlot.LEGS; }
+                if (shin < bestD) { bestD = shin; best = ArmourSlot.FEET; }
+            }
+            if (best != null && bestD <= Math.max(0.06, size * 0.75)) out.add(new ArmourPlate(inflate(b, ARMOUR_PAD * 0.7), best));
+        }
+        return out;
+    }
+
+    /** True if another body-kit box sits at the same place and is at least as big in every direction (a coat). */
+    static boolean hiddenUnder(OrientedBox b, List<OrientedBox> drawn, int bodyBoxes) {
+        for (int j = 0; j < bodyBoxes; j++) {
+            OrientedBox o = drawn.get(j);
+            if (o == b || o.center().distanceTo(b.center()) > 0.04) continue;
+            double ob = o.hx() + o.hy() + o.hz(), bb = b.hx() + b.hy() + b.hz();
+            if (ob > bb + 1e-6 || (ob == bb && j > drawn.indexOf(b))) return true;
+        }
+        return false;
+    }
+
+    /** Where along the spine (0 = tail end, 1 = head end) the point lies closest, by polyline length. */
+    static double spineParam(List<Vec3> spine, Vec3 p) {
+        double total = 0, bestAt = 0, bestD = Double.MAX_VALUE, run = 0;
+        for (int i = 0; i + 1 < spine.size(); i++) total += spine.get(i).distanceTo(spine.get(i + 1));
+        if (total <= 1e-9) return 0.5;
+        for (int i = 0; i + 1 < spine.size(); i++) {
+            Vec3 a = spine.get(i), ab = spine.get(i + 1).sub(a);
+            double len = ab.length();
+            double t = len <= 1e-9 ? 0 : Math.max(0, Math.min(1, p.sub(a).dot(ab) / (len * len)));
+            double d = p.distanceTo(a.add(ab.scale(t)));
+            if (d < bestD) { bestD = d; bestAt = run + t * len; }
+            run += len;
+        }
+        return bestAt / total;
+    }
+
+    static double segmentDistance(Vec3 p, Vec3 a, Vec3 b) {
+        Vec3 ab = b.sub(a);
+        double l2 = ab.dot(ab);
+        double t = l2 <= 1e-12 ? 0 : Math.max(0, Math.min(1, p.sub(a).dot(ab) / l2));
+        return p.distanceTo(a.add(ab.scale(t)));
+    }
+
     static OrientedBox inflate(OrientedBox b, double pad) {
         return new OrientedBox(b.center(), b.ax(), b.ay(), b.az(), b.hx() + pad, b.hy() + pad, b.hz() + pad * 0.5, b.paint());
     }

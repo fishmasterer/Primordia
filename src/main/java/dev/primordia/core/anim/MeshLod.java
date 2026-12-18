@@ -63,7 +63,20 @@ public final class MeshLod {
     }
 
     /** A pose and the boxes built from it. */
-    public record Posed(CreatureRig.Pose pose, List<OrientedBox> boxes) {}
+    public record Posed(CreatureRig.Pose pose, List<OrientedBox> boxes, int bodyBoxes) {
+        /** {@code bodyBoxes} = how many boxes at the start are the body kit (for armour); -1 when unknown. */
+        public Posed(CreatureRig.Pose pose, List<OrientedBox> boxes) { this(pose, boxes, -1); }
+    }
+
+    /** A pose and its boxes, small ones dropped when {@code reduce}, keeping count of the body kit at the start. */
+    public static Posed posed(CreatureRig.Pose pose, List<OrientedBox> built, int bodyBoxes, boolean reduce) {
+        if (!reduce) return new Posed(pose, built, bodyBoxes);
+        if (bodyBoxes <= 0 || bodyBoxes > built.size()) return new Posed(pose, withoutSmall(built), -1);
+        List<OrientedBox> body = withoutSmall(built.subList(0, bodyBoxes));
+        List<OrientedBox> out = new java.util.ArrayList<>(body);
+        out.addAll(withoutSmall(built.subList(bodyBoxes, built.size())));
+        return new Posed(pose, out, body.size());
+    }
 
     /**
      * One species' far-distance poses, built lazily from {@code build} (motion to boxes) and kept until the

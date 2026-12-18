@@ -119,7 +119,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             CreatureRig.GroundHeight ground = near ? new LevelGround(entity, x, y, z, bodyYaw, scale) : CreatureRig.FLAT;
             CreatureRig.Pose p = rig.pose(motion, ground);
             List<OrientedBox> built = BodyMesher.build(genome, PartDataLoader.INSTANCE, rig, p, motion, attack, look.look(), face(entity, bodyYaw, downed));
-            posed = new MeshLod.Posed(p, tier == MeshLod.Tier.FULL ? built : MeshLod.withoutSmall(built));
+            posed = MeshLod.posed(p, built, look != null && look.look() != null ? look.look().bodyBoxes() : -1, tier != MeshLod.Tier.FULL);
             if (still && cache != null) cache.putStill(tier, posed);
             else if (tier == MeshLod.Tier.REDUCED && cache != null) cache.put(entity.tickCount, posed);
         }
@@ -161,7 +161,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
                 drawBox(marks, last, box, colour(genome, box.paint()), packedLight, overlay);
         }
         if (entity instanceof net.minecraft.world.entity.LivingEntity living) {
-            ArmourRenderer.render(living, rig, pose, last, buffers, packedLight, overlay);
+            ArmourRenderer.render(living, rig, pose, boxes, posed.bodyBoxes(), last, buffers, packedLight, overlay);
         }
 
         if (hitboxes) drawRig(buffers.getBuffer(RenderType.lines()), last, pose);
