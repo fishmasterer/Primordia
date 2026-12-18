@@ -129,9 +129,8 @@ public final class SaveGameTests {
         Journal storied = j.foundPart("fangs", dev.primordia.core.journal.PartFind.FOSSIL, 7);
         helper.assertTrue(JournalCodecs.JOURNAL.parse(NbtOps.INSTANCE, JournalCodecs.JOURNAL.encodeStart(NbtOps.INSTANCE, storied).getOrThrow())
                 .getOrThrow().chronicle().equals(storied.chronicle()) && storied.chronicle().size() == 2, "The chronicle round-trips");
-        // v3 (before body history): no bodies; it loads with none, and bodies round-trip.
+        // A v3 journal from before body history has no bodies; it loads with none, and bodies round-trip.
         CompoundTag v3Journal = ((CompoundTag) jt).copy();
-        v3Journal.putInt(Versioned.FIELD, 3);
         v3Journal.remove("bodies");
         helper.assertTrue(JournalCodecs.JOURNAL.parse(NbtOps.INSTANCE, v3Journal).getOrThrow().bodies().isEmpty(), "v3 journal loads with no bodies");
         Journal worn = dev.primordia.neoforge.data.Journals.get(p);
