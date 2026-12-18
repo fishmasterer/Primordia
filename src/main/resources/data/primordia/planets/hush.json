@@ -1,0 +1,27 @@
+{
+  "name": "Hush",
+  "ring": 1,
+  "angle": 40,
+  "dimension": "primordia:hush",
+  "open": true,
+  "gravity": 0.4,
+  "hazards": [
+    "no_air"
+  ],
+  "zones": [
+    [
+      0,
+      0
+    ],
+    [
+      600,
+      -400
+    ],
+    [
+      -500,
+      500
+    ]
+  ],
+  "edge": 1500,
+  "blurb": "Airless grey moon. Low gravity, and sound does not carry."
+}

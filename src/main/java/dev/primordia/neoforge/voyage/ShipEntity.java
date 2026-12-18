@@ -55,6 +55,10 @@ public class ShipEntity extends LivingEntity {
 
     /** Client: whether the local pilot holds jump. Set by the client setup; the server never asks. */
     public static BooleanSupplier climbKey = () -> false;
+    /** Set by the client: whether no screen is open (so the chart isn't asked for over itself). */
+    public static BooleanSupplier noScreen = () -> false;
+    /** Client side: the tick after which holding climb at the clouds may ask for the chart again. */
+    private int askAgain;
 
     private Hull hull = Hull.DART;
     @Nullable private UUID owner;
@@ -278,11 +282,24 @@ public class ShipEntity extends LivingEntity {
             boolean climb = level().isClientSide && climbKey.getAsBoolean();
             double[] want = VoyageRules.wanted(input.z, climb, getYRot(), p.getXRot(), VoyageRules.perTick(hull));
             next = VoyageRules.ease(now, want);
+            // Holding climb above the clouds asks for the chart again (it opens by itself once a climb).
+            if (climb && getY() >= dev.primordia.core.voyage.PlanetRules.CHART_ALTITUDE && tickCount >= askAgain
+                    && noScreen.getAsBoolean()) {
+                askAgain = tickCount + 60;
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new VoyagePayloads.AskChart(0));
+            }
         } else {
             // Nobody at the helm: drift to a stop and settle to the ground.
             next = new double[]{v.x * 0.9, onGround() ? 0 : Math.max(v.y - 0.02, -VoyageRules.SETTLE), v.z * 0.9};
         }
         if (getY() >= VoyageRules.ceiling(level().getMaxBuildHeight()) && next[1] > 0) next[1] = 0;
+        // A planet's charted area has a soft edge: past it the ship is turned gently back.
+        var planet = Planets.at(level());
+        if (planet.isPresent() && dev.primordia.core.voyage.PlanetRules.pastEdge(planet.get(), getX(), getZ())) {
+            double[] push = dev.primordia.core.voyage.PlanetRules.turnBack(planet.get(), getX(), getZ());
+            next[0] = next[0] * 0.8 + push[0];
+            next[2] = next[2] * 0.8 + push[1];
+        }
         setDeltaMovement(next[0], next[1], next[2]);
         move(MoverType.SELF, getDeltaMovement());
         if (horizontalCollision) setDeltaMovement(getDeltaMovement().multiply(0.3, 1, 0.3));

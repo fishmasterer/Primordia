@@ -1,0 +1,14 @@
+{
+  "name": "Selke",
+  "ring": 1,
+  "angle": 160,
+  "dimension": "",
+  "open": false,
+  "gravity": 1.0,
+  "hazards": [
+    "pressure"
+  ],
+  "zones": [],
+  "edge": 1500,
+  "blurb": "Storm ocean with a few reefs. Not charted yet."
+}
