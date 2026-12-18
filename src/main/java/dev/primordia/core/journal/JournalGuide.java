@@ -189,6 +189,10 @@ public final class JournalGuide {
                     "Your first landing on a planet teaches the Outpost Kit. Use it on a planet's ground to found your town's outpost there: one for each planet. Two kin step out, and your ship refuels there for free.",
                     "Hold your Town Blueprint there and place Houses, a Market, a Granary and a Workshop on the plots round the Outpost block. They are paid from your town's stockpile at home and your kin build them.",
                     "Every dawn the outpost sends its planet's goods to the chests by your Launch Pad. Park your ship at either end and it carries more. Jumps to that planet land at the outpost, and it can never be lost.")),
+            new Page("terraforming", "Terraforming", List.of(
+                    "Founding an outpost teaches the Emitter. Stand one within 48 blocks of your Outpost block. Every dawn each Emitter moves the land one point towards Living. Three Emitters is the most that count.",
+                    "The land goes from Barren to Stirring, Green and Living. Each stage reaches further from the outpost. Bare ground turns to soil, then grass, then flowers and young trees, and the air itself changes.",
+                    "A Green outpost makes 1 more lot a day and a Living one makes 2 more. Inside a Living outpost's green the planet's hazards stop, so you can walk there with no gear. Use the Emitter to see how far along it is.")),
             new Page("migration", "Moving your Nest", List.of(
                     "At levels 2, 3 and 4 you catch a Migration Scent: a pouch that points, like a compass, to a site for a new Nest.",
                     "Follow it and place a Nest there within 3 days, with at least half your pack beside you. It pays DNA, and the new Nest has more room for waiting creatures.",
@@ -235,7 +239,7 @@ public final class JournalGuide {
                     "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "stealth", "giants", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts")),
             new Chapter("civilization", List.of("town", "goods", "building", "cities", "travel", "vehicles", "charters", "defence",
-                    "orders", "spire", "voyage", "planets", "shipyard", "colonies")),
+                    "orders", "spire", "voyage", "planets", "shipyard", "colonies", "terraforming")),
             new Chapter("journal", List.of("journal")));
 
     /**

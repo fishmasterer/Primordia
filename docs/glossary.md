@@ -90,6 +90,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Launch Pad | Your town's Voyage block: placing it starts Voyage, using it makes or calls back your ship | launchpad, spaceport |
 | Ship Editor | The screen the Launch Pad opens while your ship stands on it: pick a hull, drive, tank, bay and two tools | shipyard, ship workshop |
 | Outpost | Your town's colony on a planet, founded with an Outpost Kit; one for each planet | colony base, settlement |
+| Emitter | A block stood within 48 blocks of an outpost; each one (up to three) moves the land a point towards Living every dawn | terraformer, generator |
+| Terraforming | Changing an outpost's land through the stages Barren, Stirring, Green and Living | habitability, greening |
 | Outpost Kit | The item that founds an outpost where you use it on a planet | colony kit |
 | Ship; Dart, Hauler, Ark | The craft you fly in Voyage, one per player; the three hulls (names are placeholders) | rocket, spaceship |
 | Survey Lens | The Voyage tool that writes a planet's species into the Journal's Planets tab, and points to its Waymark | scanner |

@@ -44,7 +44,9 @@ public final class GenomeCodecs {
     public static final Codec<SpineSegment> SPINE_SEGMENT = RecordCodecBuilder.create(i -> i.group(
             Codec.DOUBLE.fieldOf("t").forGetter(SpineSegment::t),
             Codec.DOUBLE.fieldOf("radius").forGetter(SpineSegment::radius),
-            Codec.DOUBLE.optionalFieldOf("pitch", 0.0).forGetter(SpineSegment::pitchDeg)
+            Codec.DOUBLE.optionalFieldOf("pitch", 0.0).forGetter(SpineSegment::pitchDeg),
+            // Optional, so older saves load with the body's overall build at every vertebra.
+            Codec.DOUBLE.optionalFieldOf("depth", 1.0).forGetter(SpineSegment::depth)
     ).apply(i, SpineSegment::new));
 
     record Spine(List<SpineSegment> segments, double length) {}

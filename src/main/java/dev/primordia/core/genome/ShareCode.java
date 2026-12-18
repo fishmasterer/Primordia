@@ -38,7 +38,8 @@ public final class ShareCode {
         b.append("C ").append(Integer.toHexString(pt.base() & 0xFFFFFF)).append(' ').append(Integer.toHexString(pt.accent() & 0xFFFFFF)).append(' ')
                 .append(Integer.toHexString(pt.detail() & 0xFFFFFF)).append(' ').append(pt.pattern()).append('\n');
         for (SpineSegment s : g.segments())
-            b.append("S ").append(num(s.t())).append(' ').append(num(s.radius())).append(' ').append(num(s.pitchDeg())).append('\n');
+            b.append("S ").append(num(s.t())).append(' ').append(num(s.radius())).append(' ').append(num(s.pitchDeg()))
+                    .append(s.depth() == 1 ? "" : " " + num(s.depth())).append('\n');
         for (PartPlacement p : g.parts()) {
             PartShape sh = p.shape();
             Vec3 o = p.offset() == null ? Vec3.ZERO : p.offset();
@@ -104,7 +105,8 @@ public final class ShareCode {
                     }
                     case "S" -> {
                         if (segs.size() >= MAX_SEGMENTS) return Optional.empty();
-                        segs.add(new SpineSegment(d(f, 1), d(f, 2), d(f, 3)));
+                        // The depth is left off when it is 1, and codes from before vertebrae had one never carry it.
+                        segs.add(new SpineSegment(d(f, 1), d(f, 2), d(f, 3), f.length > 4 ? d(f, 4) : 1));
                     }
                     case "P" -> {
                         if (parts.size() >= MAX_PARTS || f.length != 15 || !f[1].matches("[a-z0-9_.-]{1,64}:[a-z0-9_./-]{1,64}")) return Optional.empty();

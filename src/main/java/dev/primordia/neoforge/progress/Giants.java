@@ -244,6 +244,7 @@ public final class Giants {
 
     /** A giant felled by a player or their pack: DNA, a part sample you don't have, and bones. */
     public static void felled(ServerPlayer player, CreatureEntity giant) {
+        dev.primordia.neoforge.data.Journals.note(player, dev.primordia.core.journal.Chronicle.Kind.BEAST, giant.getName().getString(), "giant");
         Progression.giveDna(player, GiantRules.DNA, "felled the " + giant.getName().getString());
         List<String> parts = giant.genome().map(g -> g.parts().stream().map(p -> p.partId()).toList()).orElse(List.of());
         for (String id : Goals.missingParts(player, parts, GiantRules.SAMPLES, giant.getRandom())) giant.spawnAtLocation(GeneticSampleItem.of(id));
