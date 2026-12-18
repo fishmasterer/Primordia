@@ -355,6 +355,7 @@ public final class Skyfall {
         p.level().playSound(null, pos, dev.primordia.neoforge.sound.PrimordiaSounds.SKYFALL_SHARD.get(), SoundSource.BLOCKS, 1.5f, 1f);
         Notify.toast(p, "civ.toast.star_core", Notify.text("civ.skyfall.take_star_core_launch"));
         Transitions.award(p, TAKEN);
+        dev.primordia.neoforge.voyage.Voyage.starCoreTaken(p);
     }
 
     /**
