@@ -1,0 +1,64 @@
+package dev.primordia.neoforge.network;
+
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Client → server: "I'm looking at this creature, tell me what only you know" (its tribe, its owner's name, its job).
+ * The look card asks once when it opens and again now and then while it stays, so this data only goes to the player
+ * looking, never to everyone nearby. Answered with {@link LookInfoPayload}.
+ *
+ * <p>Pattern from look-at info mods that fetch server data per target on demand (written fresh here).
+ */
+public record LookQueryPayload(int entityId) implements CustomPacketPayload {
+    public static final Type<LookQueryPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "look_query"));
+    public static final StreamCodec<ByteBuf, LookQueryPayload> STREAM_CODEC = StreamCodec.composite(
+            ByteBufCodecs.VAR_INT, LookQueryPayload::entityId, LookQueryPayload::new);
+
+    /** At most one answer per player this often, whatever the client sends. */
+    public static final long MIN_GAP_MS = 200;
+    /** Further than this the player can't be looking at it. */
+    public static final double RANGE = 24;
+
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> lastAnswer =
+            dev.primordia.neoforge.util.ServerScoped.of(ConcurrentHashMap::new); // memory-only: rate limit
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() { return TYPE; }
+
+    public static void handle(LookQueryPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> {
+            if (!(ctx.player() instanceof ServerPlayer p)) return;
+            long now = net.minecraft.Util.getMillis();
+            Long last = lastAnswer.get().get(p.getUUID());
+            if (last != null && now - last < MIN_GAP_MS) return;
+            lastAnswer.get().put(p.getUUID(), now);
+            answer(p, msg.entityId()).ifPresent(info -> PacketDistributor.sendToPlayer(p, info));
+        });
+    }
+
+    /** What the player may learn about the creature with this id, if it is near enough to be looked at. */
+    public static java.util.Optional<LookInfoPayload> answer(ServerPlayer p, int entityId) {
+        if (!(p.serverLevel().getEntity(entityId) instanceof CreatureEntity c) || c.distanceTo(p) > RANGE)
+            return java.util.Optional.empty();
+        var tribe = dev.primordia.neoforge.tribe.TribeRoles.tribeOf(c);
+        String owner = "";
+        if (c.isTame() && c.getOwner() instanceof net.minecraft.world.entity.player.Player o) owner = o.getGameProfile().getName();
+        else if (c.isTame() && c.getOwnerUUID() != null && p.server.getProfileCache() != null)
+            owner = p.server.getProfileCache().get(c.getOwnerUUID()).map(com.mojang.authlib.GameProfile::getName).orElse("");
+        return java.util.Optional.of(new LookInfoPayload(entityId, tribe.map(t -> t.name()).orElse(""), owner,
+                tribe.map(t -> dev.primordia.neoforge.tribe.TribeRoles.roleOf(t, c.getUUID())).orElse("")));
+    }
+}

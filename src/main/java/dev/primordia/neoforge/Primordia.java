@@ -396,6 +396,10 @@ public final class Primordia {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.RecapCard.show(msg.mark(), msg.detail())));
         r.playToClient(dev.primordia.neoforge.network.DebugOverlayPayload.TYPE, dev.primordia.neoforge.network.DebugOverlayPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.DebugOverlay.set(msg.lines())));
+        r.playToClient(dev.primordia.neoforge.network.LookInfoPayload.TYPE, dev.primordia.neoforge.network.LookInfoPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.LookCard.info(msg)));
+        r.playToServer(dev.primordia.neoforge.network.LookQueryPayload.TYPE, dev.primordia.neoforge.network.LookQueryPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.LookQueryPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.NotifyToastPayload.TYPE, dev.primordia.neoforge.network.NotifyToastPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.toast(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.InstinctPromptPayload.TYPE, dev.primordia.neoforge.network.InstinctPromptPayload.STREAM_CODEC,

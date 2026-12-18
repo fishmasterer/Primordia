@@ -483,6 +483,11 @@ public final class Tribes {
             Tribe.Dusk d = t.dusk();
             data.put(d.tribe());
             if (d.eaten() > 0 && !d.tribe().starving()) members(here, d.tribe(), CreatureEntity::playEat); // the dusk meal
+            boolean hungry = d.tribe().starving();
+            members(here, d.tribe(), c -> {
+                if (hungry) c.setStatus(dev.primordia.core.companion.StatusBoard.Reason.HUNGRY);
+                else c.clearStatus(dev.primordia.core.companion.StatusBoard.Reason.HUNGRY);
+            });
             ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
             if (d.left().isPresent()) {
                 ServerLevel level = levelOf(server, t);

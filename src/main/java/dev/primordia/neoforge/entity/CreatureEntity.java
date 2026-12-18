@@ -145,8 +145,11 @@ public class CreatureEntity extends TamableAnimal {
     /** The role tool a tribe member carries (an item id path such as "tribe_spear"), "" for none; drawn by the renderer. */
     private static final EntityDataAccessor<String> TRIBE_TOOL =
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.STRING);
-    /** The item a builder is stopped for (an item id), "" when it isn't waiting: drawn over its head. */
-    private static final EntityDataAccessor<String> WAITING_FOR =
+    /**
+     * Why the creature isn't working, as {@link dev.primordia.core.companion.StatusBoard.Entry#encode()}: only the most
+     * urgent reason syncs, and the client draws it over the creature's head. "" when nothing is wrong.
+     */
+    private static final EntityDataAccessor<String> STATUS =
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.STRING);
     /** What the creature is busy with, for animation ({@link dev.primordia.core.anim.Activity}). */
     private static final EntityDataAccessor<Byte> ACTIVITY =
@@ -196,7 +199,7 @@ public class CreatureEntity extends TamableAnimal {
         builder.define(RANK, 0);
         builder.define(COMBAT, 0);
         builder.define(TRIBE_TOOL, "");
-        builder.define(WAITING_FOR, "");
+        builder.define(STATUS, "");
         builder.define(ACTIVITY, (byte) 0);
         builder.define(GLIDING, false);
         builder.define(COLOUR_VARIANT, dev.primordia.core.genome.ColourMorph.NONE);
@@ -217,10 +220,44 @@ public class CreatureEntity extends TamableAnimal {
     public String tribeTool() { return entityData.get(TRIBE_TOOL); }
 
     /** The item this builder is stopped for, "" when it isn't. */
-    public String waitingFor() { return entityData.get(WAITING_FOR); }
+    public String waitingFor() {
+        return level().isClientSide ? (status().reason() == dev.primordia.core.companion.StatusBoard.Reason.NEEDS_ITEM ? status().detail() : "")
+                : statusBoard.detail(dev.primordia.core.companion.StatusBoard.Reason.NEEDS_ITEM);
+    }
 
     public void setWaitingFor(String itemId) {
-        if (!itemId.equals(waitingFor())) entityData.set(WAITING_FOR, itemId);
+        if (itemId.isEmpty()) clearStatus(dev.primordia.core.companion.StatusBoard.Reason.NEEDS_ITEM);
+        else setStatus(dev.primordia.core.companion.StatusBoard.Reason.NEEDS_ITEM, itemId);
+    }
+
+    /** Server side: every reason this creature can't work right now. Not saved: each system sets its reason again. */
+    private final dev.primordia.core.companion.StatusBoard statusBoard = new dev.primordia.core.companion.StatusBoard();
+
+    /** The most urgent reason this creature isn't working, as synced (both sides). */
+    public dev.primordia.core.companion.StatusBoard.Entry status() {
+        return dev.primordia.core.companion.StatusBoard.Entry.decode(entityData.get(STATUS));
+    }
+
+    public boolean hasStatus(dev.primordia.core.companion.StatusBoard.Reason reason) {
+        return statusBoard.has(reason);
+    }
+
+    public void setStatus(dev.primordia.core.companion.StatusBoard.Reason reason) {
+        setStatus(reason, "");
+    }
+
+    public void setStatus(dev.primordia.core.companion.StatusBoard.Reason reason, String detail) {
+        statusBoard.set(reason, detail);
+        syncStatus();
+    }
+
+    public void clearStatus(dev.primordia.core.companion.StatusBoard.Reason reason) {
+        if (statusBoard.clear(reason) || statusBoard.top().isNone()) syncStatus();
+    }
+
+    private void syncStatus() {
+        String now = statusBoard.top().encode();
+        if (!now.equals(entityData.get(STATUS))) entityData.set(STATUS, now);
     }
 
     /** Kin training tier for the marks it wears (0 for anything that isn't trained kin). */
@@ -1664,7 +1701,7 @@ public class CreatureEntity extends TamableAnimal {
 
     @Override
     public void playAmbientSound() {
-        if (!level().isClientSide && !isDowned()) dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.IDLE);
+        if (!level().isClientSide && !isDowned()) dev.primordia.neoforge.voice.Voices.chatter(this);
     }
 
     /** Vanilla's default (80) makes a herd chatter constantly; this is about one idle sound per creature per 15 seconds. */

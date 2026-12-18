@@ -60,6 +60,7 @@ final class Unstick {
                 || c.combat().busy();
         if (goal == null || held) {
             ladder.check(0, 0, true);
+            showGaveUp(c);
             return;
         }
         double distance = now.distanceTo(Vec3.atBottomCenterOf(goal));
@@ -80,6 +81,16 @@ final class Unstick {
                 if (c.getTarget() == null && skipAhead(level, c, path, goal)) ladder.escaped();
             }
             case GIVE_UP -> c.getNavigation().stop();
+        }
+        showGaveUp(c);
+    }
+
+    /** Shows "can't reach" over its head while it rests after giving up, and takes it down once it tries again. */
+    private void showGaveUp(CreatureEntity c) {
+        var reason = dev.primordia.core.companion.StatusBoard.Reason.CANT_REACH;
+        if (gaveUp() != c.hasStatus(reason)) {
+            if (gaveUp()) c.setStatus(reason);
+            else c.clearStatus(reason);
         }
     }
 

@@ -107,6 +107,19 @@ public final class Voices {
         return genome.map(g -> Voice.of(g, PartDataLoader.INSTANCE, e.getScale())).orElseGet(() -> Voice.plain(e.getScale()));
     }
 
+    /** Idle calls made lately, so a herd takes turns instead of all calling at once (see {@link dev.primordia.core.voice.Crowd}). */
+    private static final dev.primordia.neoforge.util.ServerScoped<dev.primordia.core.voice.Crowd> crowd =
+            dev.primordia.neoforge.util.ServerScoped.of(dev.primordia.core.voice.Crowd::new); // memory-only: a few seconds of calls
+
+    /**
+     * Idle chatter on the creature's own timer: skipped while enough others nearby just called. Calls with a reason
+     * (a tribe's talk, a celebration, pain) use {@link #say} and always play.
+     */
+    public static void chatter(LivingEntity e) {
+        if (crowd.get().allow(e.level().dimension().location().toString(), e.getX(), e.getY(), e.getZ(), e.level().getGameTime()))
+            say(e, Utterance.IDLE);
+    }
+
     public static void say(LivingEntity e, Utterance u) {
         play(e, Voice.speak(profile(e), u, rng(e)));
     }
