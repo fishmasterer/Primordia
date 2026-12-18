@@ -47,7 +47,11 @@ public final class PackCommands {
         }
         if (n > 0) {
             POINTED.get().put(sp.getUUID(), target.getId());
-            say(sp, n + (n == 1 ? " creature attacks " : " creatures attack ") + target.getName().getString(), 1.4f);
+            // The whistle sends the tribe's party first (Party.attack), then the pack: count both, so the line doesn't
+            // read "2 creatures" with the whole tribe charging (playtest 0.25.8).
+            int all = n;
+            for (CreatureEntity k : dev.primordia.neoforge.tribe.Party.of(sp)) if (k.getTarget() == target && k.groupOwner().isPresent()) all++;
+            say(sp, all + (all == 1 ? " creature attacks " : " creatures attack ") + target.getName().getString(), 1.4f);
         }
         return n;
     }
