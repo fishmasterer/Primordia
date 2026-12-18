@@ -97,6 +97,22 @@ public class CreatureEntity extends TamableAnimal {
     private static final EntityDataAccessor<Boolean> DOWNED =
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BOOLEAN);
 
+    /**
+     * Lives among buildings: owned, or a member of a tribe or city (yours or a rival's). Synced because the hitbox
+     * depends on it and only the server knows who belongs to a settlement.
+     */
+    private static final EntityDataAccessor<Boolean> SETTLED =
+            SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BOOLEAN);
+
+    /** Server: whether this creature lives among buildings right now (see {@link #SETTLED}). */
+    private boolean livesAmongBuildings() {
+        return isTame() || groupOwner != null || dev.primordia.neoforge.tribe.RivalCamps.rivalOf(this).isPresent()
+                || dev.primordia.neoforge.civ.CityFolk.is(this);
+    }
+
+    /** True if it has the slim, door-width hitbox of a creature that lives among buildings. */
+    public boolean isDoorWidth() { return isTame() || entityData.get(SETTLED); }
+
     @Nullable private Genome genome;
     /** Server: the encoded genome, saved and sent to clients. */
     private CompoundTag genomeTag = new CompoundTag();
@@ -207,6 +223,7 @@ public class CreatureEntity extends TamableAnimal {
         super.defineSynchedData(builder);
         builder.define(GENOME_KEY, 0L);
         builder.define(DOWNED, false);
+        builder.define(SETTLED, false);
         builder.define(GROWTH, 1.0f);
         builder.define(WISH_ICON, ItemStack.EMPTY);
         builder.define(RAPPORT, -1);
@@ -888,7 +905,7 @@ public class CreatureEntity extends TamableAnimal {
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (GENOME_KEY.equals(key) && level().isClientSide) resolveClientGenome();
-        if (GROWTH.equals(key)) refreshDimensions();
+        if (GROWTH.equals(key) || DATA_FLAGS_ID.equals(key) || SETTLED.equals(key)) refreshDimensions(); // tamed, joined a settlement or turned wild: the hitbox changes
         if (COMBAT.equals(key)) combatSince = tickCount;
         if (GIVEN_NAME.equals(key) && level().isClientSide && genome != null) showName();
     }
@@ -1119,6 +1136,9 @@ public class CreatureEntity extends TamableAnimal {
             }
             if (isTame() && dev.primordia.neoforge.util.Ticks.every(this, 20)) Bonds.tick(this, 20);
             if (noRoomFor > 0) noRoomFor--;
+            // A settlement's members are marked after they spawn, so this is looked at on the first tick and now and then.
+            if ((tickCount <= 2 || dev.primordia.neoforge.util.Ticks.every(this, 20)) && entityData.get(SETTLED) != livesAmongBuildings())
+                entityData.set(SETTLED, livesAmongBuildings());
             if (!isTame() && dev.primordia.neoforge.util.Ticks.every(this, 10)) dev.primordia.neoforge.wild.FoodChains.tick(this);
             if (order == Order.NEST && dev.primordia.neoforge.util.Ticks.every(this, 40)) NestKeeping.check(this);
             if (isTame() || groupOwner != null) unstick.tick(this); // tribe members and pets climb out of pits
@@ -1748,6 +1768,7 @@ public class CreatureEntity extends TamableAnimal {
     public void setTame(boolean tame, boolean applyTamingSideEffects) {
         super.setTame(tame, applyTamingSideEffects);
         if (tame) wildMark = null;
+        refreshDimensions(); // owned creatures are slim enough for a door
     }
 
     /** Whether players can start an Impress encounter with this creature (Tide Pool micro-swimmers can't). */
@@ -2150,6 +2171,10 @@ public class CreatureEntity extends TamableAnimal {
     protected net.minecraft.world.entity.EntityDimensions getDefaultDimensions(net.minecraft.world.entity.Pose pose) {
         if (genome == null) return super.getDefaultDimensions(pose);
         float width = (float) Math.min(2.0, Math.max(0.5, 2 * genome.maxRadius() + 0.3));
+        // Creatures that live among buildings (companions, kin, citizens, and rival tribes' and cities' members) get
+        // the slim hitbox the player has, so they fit through a one-block door or tunnel and can use the houses built
+        // for them. They still draw full size. Wildlife keeps its real width: a narrow gap stops a big beast.
+        if (isDoorWidth()) width = Math.min(width, (float) dev.primordia.core.anim.BodyFit.MAX_WIDTH);
         float height = (float) Math.min(2.0, Math.max(0.4, rig().bodyHeight()
                 + genome.maxRadius()));
         return net.minecraft.world.entity.EntityDimensions.scalable(width, height).scale(getAgeScale());
