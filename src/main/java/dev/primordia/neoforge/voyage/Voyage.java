@@ -89,6 +89,9 @@ public final class Voyage {
     public static final DeferredBlock<LaunchPadBlock> LAUNCH_PAD = BLOCKS.register("launch_pad",
             () -> new LaunchPadBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(5f, 1200f)
                     .sound(SoundType.METAL).lightLevel(s -> 10).noOcclusion()));
+    public static final DeferredBlock<Planets.LandingBeaconBlock> LANDING_BEACON = BLOCKS.register("landing_beacon",
+            () -> new Planets.LandingBeaconBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(-1f, 3600000f)
+                    .sound(SoundType.METAL).lightLevel(s -> 14).noOcclusion().noLootTable()));
     public static final DeferredItem<BlockItem> LAUNCH_PAD_ITEM = ITEMS.register("launch_pad",
             () -> new BlockItem(LAUNCH_PAD.get(), new Item.Properties().stacksTo(1).fireResistant()));
 
@@ -103,6 +106,9 @@ public final class Voyage {
         ENTITIES.register(modBus);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
+        Planets.register();
+        modBus.addListener(Voyage::payloads);
+        Jumps.register();
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(SHIP.get(), ShipEntity.createAttributes().build()));
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) e.accept(LAUNCH_PAD_ITEM.get());
@@ -118,6 +124,18 @@ public final class Voyage {
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p) finishCivilizationIfStarFell(p);
         });
+    }
+
+    private static void payloads(net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent e) {
+        var r = e.registrar("1");
+        r.playToClient(VoyagePayloads.Chart.TYPE, VoyagePayloads.Chart.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.openChart(msg)));
+        r.playToClient(VoyagePayloads.Exposure.TYPE, VoyagePayloads.Exposure.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.exposure(msg)));
+        r.playToServer(VoyagePayloads.AskChart.TYPE, VoyagePayloads.AskChart.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) Jumps.openChart(p); }));
+        r.playToServer(VoyagePayloads.Jump.TYPE, VoyagePayloads.Jump.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) Jumps.jump(p, msg.target()); }));
     }
 
     // ---- who may do what --------------------------------------------------------------------------------------
@@ -256,7 +274,11 @@ public final class Voyage {
         Optional<ShipEntity> body = rec.flatMap(r -> findBody(p.server, r));
         if (body.isPresent()) {
             recall(body.get(), level, pos);
-            Notify.bar(p, Notify.Tone.NEWS, "voyage.pad.recalled", body.get().hull().title);
+            int filled = refuel(p);
+            Notify.bar(p, Notify.Tone.NEWS, "voyage.pad.recalled", body.get().hull().title,
+                    Data.get(p.server).ship(p.getUUID()).map(ShipRecord::fuel).orElse(0), body.get().hull().tank);
+            if (filled == 0 && Data.get(p.server).ship(p.getUUID()).map(r -> r.fuel() < r.hull().tank).orElse(false))
+                Notify.bar(p, Notify.Tone.NOTE, "voyage.pad.fuel_how");
             return;
         }
         Hull hull = rec.map(ShipRecord::hull).orElse(Hull.DART);
@@ -269,6 +291,7 @@ public final class Voyage {
         ShipEntity ship = SHIP.get().create(level);
         if (ship == null) return;
         r = r.withBody(ship.getUUID());
+        if (rec.isEmpty()) r = r.withFuel(hull.tank); // a new ship comes with a full tank
         ship.setUp(hull, p.getUUID(), r.generation());
         ship.moveTo(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, p.getYRot(), 0);
         d.putShip(r); // before the body joins, or it would look stale
@@ -276,6 +299,25 @@ public final class Voyage {
         level.playSound(null, pos, dev.primordia.neoforge.sound.PrimordiaSounds.VEHICLE_BUILT.get(), SoundSource.BLOCKS, 0.9f, 0.8f);
         level.sendParticles(ParticleTypes.END_ROD, ship.getX(), ship.getY() + 0.8, ship.getZ(), 30, 1, 0.5, 1, 0.05);
         Notify.toast(p, "voyage.toast.ship_ready", Notify.text("voyage.pad.ship_ready", hull.title));
+    }
+
+    /**
+     * Tops up the tank at the pad from fuel the player carries: each unit is a blaze rod, two blaze powder or a coal
+     * block. A colony pad will fill it for free (plan section 7). Returns the units added.
+     */
+    static int refuel(ServerPlayer p) {
+        Data d = Data.get(p.server);
+        Optional<ShipRecord> rec = d.ship(p.getUUID());
+        if (rec.isEmpty()) return 0;
+        ShipRecord r = rec.get();
+        int added = 0;
+        while (r.fuel() + added < r.hull().tank) {
+            if (p.getAbilities().instabuild || pay(p, Map.of("minecraft:blaze_rod", 1)) || pay(p, Map.of("minecraft:blaze_powder", 2))
+                    || pay(p, Map.of("minecraft:coal_block", 1))) added++;
+            else break;
+        }
+        if (added > 0) d.putShip(r.withFuel(r.fuel() + added));
+        return added;
     }
 
     /** The live body of a record, if it is loaded anywhere. */
@@ -320,6 +362,7 @@ public final class Voyage {
             ship.discard();
             return;
         }
+        Jumps.shipSecond(ship);
         if (ship.getHealth() < ship.getMaxHealth() && ship.onGround() && level.getGameTime() % 100 == 0) ship.heal(1);
     }
 
@@ -445,6 +488,19 @@ public final class Voyage {
         usePad(p, level, pos);
     }
 
+    /** The current body, made again in place if a test world dropped it (mock players don't hold chunks loaded). */
+    public static ShipEntity forTestsBodyOrRemake(ServerPlayer p, ServerLevel level, BlockPos at) {
+        Optional<ShipEntity> found = forTestsBody(p);
+        if (found.isPresent()) return found.get();
+        ShipRecord r = Data.get(p.server).ship(p.getUUID()).orElseThrow();
+        ShipEntity s = SHIP.get().create(level);
+        s.setUUID(r.body());
+        s.setUp(r.hull(), p.getUUID(), r.generation());
+        s.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+        level.addFreshEntity(s);
+        return s;
+    }
+
     public static Optional<ShipEntity> forTestsBody(ServerPlayer p) {
         return Data.get(p.server).ship(p.getUUID()).flatMap(r -> findBody(p.server, r));
     }
@@ -477,6 +533,8 @@ public final class Voyage {
         public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
         final Map<UUID, Site> pads = new LinkedHashMap<>();
         final Map<UUID, ShipRecord> ships = new HashMap<>();
+        /** Each player's Landing Beacon on each planet. */
+        final Map<UUID, Map<String, BlockPos>> beacons = new HashMap<>();
 
         public static Data get(MinecraftServer server) {
             return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "primordia_voyage");
@@ -504,13 +562,54 @@ public final class Voyage {
             return Optional.ofNullable(ships.get(player));
         }
 
-        void putShip(ShipRecord r) {
+        public void putShip(ShipRecord r) {
             ships.put(r.owner(), r);
             setDirty();
         }
 
+        public Optional<BlockPos> beacon(UUID player, String dim) {
+            return Optional.ofNullable(beacons.getOrDefault(player, Map.of()).get(dim));
+        }
+
+        void setBeacon(UUID player, String dim, BlockPos pos) {
+            beacons.computeIfAbsent(player, k -> new HashMap<>()).put(dim, pos);
+            setDirty();
+        }
+
+        /** The drive parts a player has found ("ring2", "ring3"). */
+        final Map<UUID, java.util.Set<String>> drives = new HashMap<>();
+
+        public java.util.Set<String> drives(UUID player) {
+            return java.util.Set.copyOf(drives.getOrDefault(player, java.util.Set.of()));
+        }
+
+        public void addDrive(UUID player, String drive) {
+            if (drives.computeIfAbsent(player, k -> new java.util.HashSet<>()).add(drive)) setDirty();
+        }
+
+        Optional<UUID> beaconOwner(String dim, BlockPos pos) {
+            for (var e : beacons.entrySet()) if (pos.equals(e.getValue().get(dim))) return Optional.of(e.getKey());
+            return Optional.empty();
+        }
+
         @Override
         public CompoundTag save(CompoundTag tag, HolderLookup.Provider reg) {
+            ListTag bl = new ListTag();
+            beacons.forEach((player, m) -> m.forEach((dim, pos) -> {
+                CompoundTag e = new CompoundTag();
+                e.putUUID("Player", player);
+                e.putString("Dim", dim);
+                e.putLong("Pos", pos.asLong());
+                bl.add(e);
+            }));
+            tag.put("Beacons", bl);
+            CompoundTag dr = new CompoundTag();
+            drives.forEach((player, set) -> {
+                ListTag l = new ListTag();
+                for (String x : set) l.add(net.minecraft.nbt.StringTag.valueOf(x));
+                dr.put(player.toString(), l);
+            });
+            tag.put("Drives", dr);
             CompoundTag p = new CompoundTag();
             pads.forEach((town, s) -> {
                 CompoundTag e = new CompoundTag();
@@ -546,6 +645,13 @@ public final class Voyage {
                 CompoundTag e = (CompoundTag) t;
                 d.ships.put(e.getUUID("Owner"), new ShipRecord(e.getUUID("Owner"), Hull.byId(e.getString("Hull")).orElse(Hull.DART),
                         e.getInt("Generation"), e.hasUUID("Body") ? e.getUUID("Body") : null, e.getBoolean("Wrecked"), e.getInt("Fuel")));
+            }
+            CompoundTag dr = tag.getCompound("Drives");
+            for (String k : dr.getAllKeys())
+                for (Tag x : dr.getList(k, Tag.TAG_STRING)) d.drives.computeIfAbsent(UUID.fromString(k), q -> new java.util.HashSet<>()).add(x.getAsString());
+            for (Tag t : tag.getList("Beacons", Tag.TAG_COMPOUND)) {
+                CompoundTag e = (CompoundTag) t;
+                d.beacons.computeIfAbsent(e.getUUID("Player"), k -> new HashMap<>()).put(e.getString("Dim"), BlockPos.of(e.getLong("Pos")));
             }
             return d;
         }

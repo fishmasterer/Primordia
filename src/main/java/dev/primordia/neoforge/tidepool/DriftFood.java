@@ -199,7 +199,7 @@ public final class DriftFood {
         if (part.isEmpty()) return;
         Evolution.set(p, d.unlock(part.get()));
         dev.primordia.neoforge.data.Journals.foundPart(p, part.get(), dev.primordia.core.journal.PartFind.SWIMMER);
-        p.sendSystemMessage(Component.translatable("primordia.tidepool.found_part",
+        dev.primordia.neoforge.util.Notify.event(p, "creature", Component.translatable("primordia.tidepool.found_part",
                 Component.literal(Progression.prettyPart(part.get())).withStyle(ChatFormatting.YELLOW), m.kind().name).withStyle(ChatFormatting.AQUA));
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.REWARD_CHIME.get(), SoundSource.PLAYERS, 0.5f, 1.8f);
     }
@@ -267,20 +267,20 @@ public final class DriftFood {
         Forms.sync(p);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.REWARD_CHIME.get(), SoundSource.PLAYERS, 0.6f, 1.6f);
         if (step >= TidePoolRules.STEPS) {
-            Notify.chat(p, Notify.Tone.NEWS, "tidepool.drift_food.re_full_grown_swim");
+            Notify.event(p, "tidepool", "tidepool.drift_food.re_full_grown_swim");
         } else {
             String parts = String.join(", ", SwimParts.newAt(step).stream().map(Progression::prettyPart).toList());
-            Notify.chat(p, Notify.Tone.NEWS, "tidepool.drift_food.grew_growth", step, TidePoolRules.STEPS, (parts.isEmpty() ? "." : ". New swim parts: " + parts + "."));
+            Notify.news(p, Notify.Tone.NEWS, "tidepool.drift_food.grew_growth", step, TidePoolRules.STEPS, (parts.isEmpty() ? "." : ". New swim parts: " + parts + "."));
             // Say how to use them now, while it matters: the mate call is the only way into the Swim Editor.
             if (!parts.isEmpty() && !Mates.met(p) && !Mates.waiting(p))
-                p.sendSystemMessage(Component.literal(Evolution.get(p).dna() >= TidePoolRules.MATE_CALL_DNA
+                dev.primordia.neoforge.util.Notify.news(p, Component.literal(Evolution.get(p).dna() >= TidePoolRules.MATE_CALL_DNA
                         ? "Press " : "Earn " + TidePoolRules.MATE_CALL_DNA + " DNA, then press ")
                         .append(Keys.stance()).append(" to call a mate and try them on.")
                         .withStyle(ChatFormatting.GRAY));
         }
         // Something new lives in the water at this size, as each layer of flOw or each size in Feeding Frenzy brings.
         for (MicroSwimmers.Kind k : MicroSwimmers.newAt(step))
-            p.sendSystemMessage(Notify.text("tidepool.drift_food.new_in_water", k.name, hint(k)).withStyle(k.threat() ? ChatFormatting.GOLD : ChatFormatting.GREEN));
+            dev.primordia.neoforge.util.Notify.news(p, Notify.text("tidepool.drift_food.new_in_water", k.name, hint(k)).withStyle(k.threat() ? ChatFormatting.GOLD : ChatFormatting.GREEN));
     }
 
     /** One line on what a newly met kind does. */

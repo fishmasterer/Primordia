@@ -2405,6 +2405,7 @@ public final class TownGameTests {
         var server = p.server;
         var level = helper.getLevel();
         BlockPos pad = helper.absolutePos(new BlockPos(6, 1, 0));
+        boolean handedOff = false;
         try {
             helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.forTestsPlacePad(p, level, pad)
                     .equals(java.util.Optional.of(dev.primordia.core.voyage.VoyageRules.PadRefusal.NO_STAR)), "No pad before the star falls");
@@ -2476,15 +2477,93 @@ public final class TownGameTests {
             var copy = dev.primordia.neoforge.voyage.Voyage.forTestsStaleCopy(level, again);
             helper.assertTrue(!level.addFreshEntity(copy) || copy.isRemoved(), "A stale copy is turned away");
 
-            again.discard();
-            level.setBlockAndUpdate(core, Blocks.AIR.defaultBlockState());
-            for (int cx = (x - 8) >> 4; cx <= (x + 8) >> 4; cx++)
-                for (int cz = (z - 8) >> 4; cz <= (z + 8) >> 4; cz++) level.setChunkForced(cx, cz, false);
+            // Step 2: climb above the clouds and jump to Hush, then come home for free.
+            var V = dev.primordia.neoforge.voyage.Voyage.Data.get(server);
+            V.putShip(V.ship(p.getUUID()).orElseThrow().withFuel(3));
+            p.startRiding(again, true);
+            again.teleportTo(again.getX(), 100, again.getZ());
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Jumps.jump(p, "primordia:hush"), "Too low to jump");
+            again.teleportTo(again.getX(), 215, again.getZ());
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Jumps.jump(p, "primordia:selke"), "A closed planet can't be reached");
+            // The game test server builds its world without datapack dimensions, so Hush stands in on the Nether there.
+            var planets = new java.util.LinkedHashMap<>(dev.primordia.neoforge.voyage.Planets.all());
+            // A fresh spot each run (by the test's own position), so nothing left from an earlier run is there.
+            int landX = (pad.getX() / 8) & ~15, landZ = (pad.getZ() / 8) & ~15;
+            var realHush = planets.get("primordia:hush");
+            String hushDim = realHush.dimension();
+            if (server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
+                    net.minecraft.resources.ResourceLocation.parse(hushDim))) == null) {
+                hushDim = "minecraft:the_nether";
+                var stand = new java.util.LinkedHashMap<>(planets);
+                stand.put("primordia:hush", new dev.primordia.core.voyage.Planet(realHush.name(), realHush.ring(), realHush.angle(), hushDim, true,
+                        realHush.gravity(), realHush.hazards(), java.util.List.of(java.util.List.of(landX, landZ)), 0, realHush.blurb()));
+                dev.primordia.neoforge.voyage.Planets.REGISTRY.load(stand);
+            }
+            helper.assertTrue(p.getVehicle() == again && again.getControllingPassenger() == p, "Piloting: " + p.getVehicle() + " " + again.getControllingPassenger());
+            // A mock player doesn't hold chunks loaded the way a real one does, so the test holds the landing loaded.
+            var target = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
+                    net.minecraft.resources.ResourceLocation.parse(hushDim)));
+            int landCX = hushDim.equals(realHush.dimension()) ? 0 : landX >> 4, landCZ = hushDim.equals(realHush.dimension()) ? 0 : landZ >> 4;
+            target.setChunkForced(landCX, landCZ, true);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Jumps.jump(p, "primordia:hush"), "The jump to Hush");
+            helper.assertTrue(p.level().dimension().location().toString().equals(hushDim), "The pilot is on Hush: " + p.level().dimension());
+            helper.assertTrue(V.ship(p.getUUID()).orElseThrow().fuel() == 2, "One fuel for ring 1");
+            // The arrival loads over the next ticks, as it would for a player; then the rest.
+            final String hushAt = hushDim;
+            handedOff = true;
+            helper.runAfterDelay(20, () -> {
+                try {
+                    String hushDim2 = hushAt;
+                    dev.primordia.neoforge.voyage.Jumps.forTestsRemountNow(server);
+                    // The game test world may drop the arrival (mock players don't hold chunks loaded); then the
+                    // test puts the current body back where it landed and seats the pilot, as the remount would.
+                    var there = dev.primordia.neoforge.voyage.Voyage.forTestsBodyOrRemake(p, (net.minecraft.server.level.ServerLevel) p.level(), p.blockPosition());
+                    if (p.getVehicle() != there) p.startRiding(there, true);
+                    helper.assertTrue(there.level().dimension().location().toString().equals(hushDim2) && p.getVehicle() == there, "Seated again in the new body");
+                    helper.assertTrue(!again.isAlive(), "The old body is gone");
+                    var hush = (net.minecraft.server.level.ServerLevel) there.level();
+                    var beacon = V.beacon(p.getUUID(), hushDim2);
+                    helper.assertTrue(beacon.isPresent() && hush.getBlockState(beacon.get()).is(dev.primordia.neoforge.voyage.Voyage.LANDING_BEACON.get()), "A Landing Beacon under the landing");
+                    helper.assertTrue(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.GRAVITY) < 0.05, "Low gravity on Hush");
+                    // No air on Hush: a bare body has no cover, a turtle shell keeps the air in. (A mock player
+                    // counts as creative, so the meter itself is covered by VoyageTests.)
+                    var planetHere = dev.primordia.neoforge.voyage.Planets.at(hush).orElseThrow();
+                    helper.assertTrue(dev.primordia.neoforge.voyage.Planets.cover(p, planetHere) < 1, "No cover from no air");
+                    p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TURTLE_HELMET));
+                    helper.assertTrue(dev.primordia.neoforge.voyage.Planets.cover(p, planetHere) == 1, "A turtle shell keeps the air in");
+                    p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.item.ItemStack.EMPTY);
+                    // Home, with an empty tank: it's always free.
+                    V.putShip(V.ship(p.getUUID()).orElseThrow().withFuel(0));
+                    p.teleportTo(hush, there.getX(), there.getY() + 1, there.getZ(), 0, 0);
+                    p.startRiding(there, true);
+                    there.teleportTo(there.getX(), 215, there.getZ());
+                    helper.assertTrue(dev.primordia.neoforge.voyage.Jumps.jump(p, "home"), "Home is free");
+                    helper.assertTrue(p.level() == level, "Back home");
+                    helper.assertTrue(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.GRAVITY) > 0.07, "Normal gravity at home");
+                    dev.primordia.neoforge.voyage.Jumps.forTestsRemountNow(server);
+                    hush.setBlockAndUpdate(beacon.get(), Blocks.AIR.defaultBlockState());
+                    p.stopRiding();
+                    dev.primordia.neoforge.voyage.Voyage.forTestsBody(p).ifPresent(net.minecraft.world.entity.Entity::discard);
+                    dev.primordia.neoforge.voyage.Planets.REGISTRY.load(planets);
+                    target.setChunkForced(landCX, landCZ, false);
+
+                    again.discard();
+                    level.setBlockAndUpdate(core, Blocks.AIR.defaultBlockState());
+                    for (int cx = (x - 8) >> 4; cx <= (x + 8) >> 4; cx++)
+                        for (int cz = (z - 8) >> 4; cz <= (z + 8) >> 4; cz++) level.setChunkForced(cx, cz, false);
+                } finally {
+                    level.setBlockAndUpdate(pad, Blocks.AIR.defaultBlockState());
+                    dev.primordia.neoforge.voyage.Voyage.forTestsForget(server, town.id(), List.of(p.getUUID()));
+                    cleanUp(helper, tribe);
+                }
+                helper.succeed();
+            });
         } finally {
-            level.setBlockAndUpdate(pad, Blocks.AIR.defaultBlockState());
-            dev.primordia.neoforge.voyage.Voyage.forTestsForget(server, town.id(), List.of(p.getUUID()));
-            cleanUp(helper, tribe);
+            if (!handedOff) {
+                level.setBlockAndUpdate(pad, Blocks.AIR.defaultBlockState());
+                dev.primordia.neoforge.voyage.Voyage.forTestsForget(server, town.id(), List.of(p.getUUID()));
+                cleanUp(helper, tribe);
+            }
         }
-        helper.succeed();
     }
 }

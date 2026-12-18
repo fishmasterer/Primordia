@@ -101,11 +101,17 @@ public final class WorkGameTests {
     @GameTest(template = "floor")
     public static void sitesClearTrees(GameTestHelper helper) {
         clearArena(helper);
+        // Building.clearTrees looks up to CLEAR_ABOVE blocks over the blueprint's top and a block outside its
+        // footprint, which reaches past the space the test framework clears (20 blocks over the arena). Leaves or logs
+        // left up there by an earlier test once made it count 10, not 7 (CI on PR 340): clear that space first.
+        var den = Blueprints.get("primordia:den").get();
+        Building.clearTrees(helper.getLevel(), den, helper.absolutePos(new BlockPos(1, 1, 1)), 0);
         for (int y = 1; y <= 6; y++) helper.setBlock(new BlockPos(3, y, 3), Blocks.OAK_LOG);
         helper.setBlock(new BlockPos(2, 6, 3), Blocks.OAK_LEAVES);
         helper.setBlock(new BlockPos(3, 1, 1), Blocks.STONE);
-        int n = Building.clearTrees(helper.getLevel(), Blueprints.get("primordia:den").get(), helper.absolutePos(new BlockPos(1, 1, 1)), 0);
+        int n = Building.clearTrees(helper.getLevel(), den, helper.absolutePos(new BlockPos(1, 1, 1)), 0);
         helper.assertTrue(n == 7, "removed " + n);
+        for (int y = 1; y <= 6; y++) helper.assertBlockPresent(Blocks.AIR, new BlockPos(3, y, 3));
         helper.assertBlockPresent(Blocks.AIR, new BlockPos(3, 6, 3));
         helper.assertBlockPresent(Blocks.AIR, new BlockPos(2, 6, 3));
         helper.assertBlockPresent(Blocks.STONE, new BlockPos(3, 1, 1));

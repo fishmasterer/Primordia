@@ -251,7 +251,7 @@ public final class Giants {
         giant.spawnAtLocation(new ItemStack(Items.BONE, bones));
         giant.spawnAtLocation(new ItemStack(Items.BONE_BLOCK, 2));
         player.serverLevel().playSound(null, giant.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 1.0f, 0.8f);
-        Notify.chat(player, Notify.Tone.NEWS, "progress.giants.felled", giant.getName().getString());
+        Notify.event(player, "creature", "progress.giants.felled", giant.getName().getString());
     }
 
     /** Cleared between game tests. */

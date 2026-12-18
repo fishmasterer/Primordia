@@ -126,7 +126,7 @@ public final class RivalTrials {
             if (!held.is(favouriteFood(r))) return false;
             held.shrink(1);
             Rivals.trialPassed(server, r.id());
-            Notify.chat(p, Notify.Tone.NEWS, "tribe.rival_trials.chief_takes_nods", r.name(), favouriteFood(r).getDescription().getString(), passedLine(server, r.id()));
+            Notify.event(p, "tribe", "tribe.rival_trials.chief_takes_nods", r.name(), favouriteFood(r).getDescription().getString(), passedLine(server, r.id()));
             return true;
         }
         if (!held.isEmpty() || p.isShiftKeyDown()) return false;
@@ -140,9 +140,9 @@ public final class RivalTrials {
             }
             run.alpha = alpha.getUUID();
             alpha.setTarget(p);
-            Notify.chat(p, Notify.Tone.NEWS, "tribe.rival_trials.alpha_threatens_camp_defeat", r.name(), RivalRules.ALPHA_TICKS / 1200);
+            Notify.event(p, "tribe", "tribe.rival_trials.alpha_threatens_camp_defeat", r.name(), RivalRules.ALPHA_TICKS / 1200);
         } else {
-            Notify.chat(p, Notify.Tone.NEWS, "tribe.rival_trials.chief_charges_stand_ground", r.name(), RivalRules.BLUFF_SECONDS);
+            Notify.event(p, "tribe", "tribe.rival_trials.chief_charges_stand_ground", r.name(), RivalRules.BLUFF_SECONDS);
         }
         running.get().put(r.id(), run);
         return true;
@@ -188,7 +188,7 @@ public final class RivalTrials {
                 : drums ? " Your Drum Circle keeps the chief's attention: try again now."
                 : RivalSavedData.get(server).get(r.rival).map(x -> x.trialOpen(server.overworld().getGameTime())).orElse(false)
                 ? " Your goodwill buys another try now." : " Catch your breath and try again in a minute.";
-        if (p != null) p.sendSystemMessage(Component.literal(line + after)
+        if (p != null) dev.primordia.neoforge.util.Notify.event(p, "tribe", Component.literal(line + after)
                 .withStyle(passed ? ChatFormatting.GREEN : ChatFormatting.GRAY));
     }
 

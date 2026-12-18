@@ -1,0 +1,14 @@
+{
+  "name": "Fallow",
+  "ring": 3,
+  "angle": 270,
+  "dimension": "",
+  "open": false,
+  "gravity": 1.0,
+  "hazards": [
+    "no_air"
+  ],
+  "zones": [],
+  "edge": 1500,
+  "blurb": "A dead world. Needs a ring 3 drive."
+}
