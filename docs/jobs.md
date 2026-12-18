@@ -49,3 +49,17 @@ Code: `core/job` (tests: `./gradlew jobTests`), `neoforge/job`. Tribe roles stil
   may take, with its skill in each; picking one pins it (pack creatures just take it). `JobWheel`, `JobWheelScreen`.
 - Payloads: `TotemTabsPayload` carries `auto`, `needs` and `workers`; `LookInfoPayload` carries task and reason;
   `JobWheelPayload` / `JobPickPayload`; `TotemActionPayload` adds AUTO, UNLOCK_JOB, PIN and MOVE_JOB.
+
+## No more idling (step 4)
+
+- **Help out** (`tribe/HelpOut.HelpGoal`, after every job's own goals): a member with no job, or whose job's tasks
+  are blocked, carries dropped items near the Totem (lying 30 s or more) into the Totem's stores, else forages. Guards
+  never leave their post. Builders with no plans now help out instead of harvesting.
+- **Scouting:** a hunter with no prey walks the claim's edge (`ScoutGoal`) and tells the chief when it spots raiders.
+- **Urgent need:** with food under a day (`Needs.URGENT_FOOD_DAYS`) every member but guards and hunters takes food
+  work. A damaged hut's repair order is picked before new building.
+- **Stuck bubble:** a member blocked for ten seconds with nothing to help with shows `StatusBoard.Reason.STUCK` over
+  its head (an icon for the reason, and "Waiting: <reason>" up close) until the cause clears (`job/JobWatch`).
+- **Grouped alerts:** at most once a minute per tribe the chief gets one line naming the biggest fixable group and
+  its fix, such as "Builders waiting for Oak Planks (3). Put some in the Totem's stores." It replaces the per-order
+  builder message for tribe builders (pack builders keep theirs).

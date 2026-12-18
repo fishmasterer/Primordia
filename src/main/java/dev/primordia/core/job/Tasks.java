@@ -16,6 +16,8 @@ public final class Tasks {
     public static final String GUARD_POST = "guard_post";
     /** Carry trade to a friendly rival (worked out in the background for now). */
     public static final String TRADE = "trade";
-    /** Pick up dropped items around a post and put them in a chest there. */
+    /** A hunter with no prey walks the edge of the claim, watching for raiders. */
+    public static final String SCOUT = "scout";
+    /** Pick up dropped items around a post and put them in a chest there (and, helping out, carry drops to the stores). */
     public static final String HAUL = "haul";
 }

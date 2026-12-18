@@ -33,6 +33,7 @@ public final class JobTests {
         allocation();
         auto();
         tribeWork();
+        needs();
         System.out.println("Job tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -49,8 +50,9 @@ public final class JobTests {
         check("the skill weights come from the job list", RoleSkills.DEFAULTS.keySet().equals(java.util.Set.copyOf(JobCatalogue.tribeIds()))
                 && RoleSkills.DEFAULTS.get(Roles.GUARD).equals(JobCatalogue.BUILTIN.get(Roles.GUARD).weights()));
         check("every job lists tasks", JobCatalogue.BUILTIN.values().stream().allMatch(d -> !d.tasks().isEmpty()));
-        check("the builder builds first, then helps feed the tribe",
-                JobCatalogue.BUILTIN.get(Roles.BUILDER).tasks().equals(List.of(Tasks.BUILD, Tasks.HARVEST, Tasks.FORAGE)));
+        check("the builder builds; with nothing to build it helps out",
+                JobCatalogue.BUILTIN.get(Roles.BUILDER).tasks().equals(List.of(Tasks.BUILD)));
+        check("the hunter scouts when there is no prey", JobCatalogue.BUILTIN.get(Roles.HUNTER).tasks().equals(List.of(Tasks.HUNT, Tasks.SCOUT)));
         JobDef miner = new JobDef("miner", null, null, "hut:quarry", Roles.BUILDER, 9, null, null);
         check("blank fields take defaults", miner.tribe() && miner.unlockHut().equals("quarry") && miner.tasks().isEmpty());
         check("a data file's id renames a job and its own sim role", JobCatalogue.BUILTIN.get(Roles.GATHERER).withId("farmer").simRole().equals("farmer")
@@ -213,6 +215,23 @@ public final class JobTests {
         check("an old save's work has Auto off", !new dev.primordia.core.tribe.TribeWork(new UUID(1, 1), Map.of(), null, List.of(), "").auto());
         check("the job order always lists every job", new dev.primordia.core.tribe.TribeWork(new UUID(1, 1), Map.of(), null, List.of(), "", true,
                 java.util.Set.of(), Map.of(), List.of(Roles.TRADER)).jobOrder().size() == JobCatalogue.tribeIds().size());
+    }
+
+    static void needs() {
+        check("food under a day pulls gatherers' helpers in", dev.primordia.core.job.Needs.onFood(Roles.BUILDER, 0.5)
+                && dev.primordia.core.job.Needs.onFood(Roles.IDLE, 0.9) && !dev.primordia.core.job.Needs.onFood(Roles.BUILDER, 1.0));
+        check("guards keep watch and hunters keep hunting", !dev.primordia.core.job.Needs.onFood(Roles.GUARD, 0)
+                && !dev.primordia.core.job.Needs.onFood(Roles.HUNTER, 0));
+        var blocked = new Activity("builder", Rung.FREE_TIME, Tasks.BUILD, Reason.with(Reason.NO_MATERIALS, "minecraft:oak_planks"), 0);
+        check("ten seconds blocked shows a bubble", !dev.primordia.core.job.Needs.stuck(blocked, 199) && dev.primordia.core.job.Needs.stuck(blocked, 200));
+        check("working never does", !dev.primordia.core.job.Needs.stuck(new Activity("builder", Rung.JOB, Tasks.BUILD, "", 0), 9999));
+        var ripe = new Activity("gatherer", Rung.FREE_TIME, Tasks.HARVEST, Reason.NOTHING_RIPE, 0);
+        var noPlans = new Activity("builder", Rung.FREE_TIME, Tasks.BUILD, Reason.NO_PLANS, 0);
+        var groups = dev.primordia.core.job.Needs.group(List.of(blocked, blocked, blocked, ripe, noPlans));
+        check("blocked members group by job and reason, biggest first", groups.size() == 2 && groups.get(0).count() == 3
+                && groups.get(0).reason().endsWith("oak_planks"));
+        check("only fixable reasons make an alert", dev.primordia.core.job.Needs.alert(List.of(noPlans)).isEmpty());
+        check("the alert is the biggest group", dev.primordia.core.job.Needs.alert(List.of(ripe, blocked, blocked)).orElseThrow().job().equals("builder"));
     }
 
     static void check(String name, boolean ok) {

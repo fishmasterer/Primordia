@@ -868,7 +868,7 @@ public final class Tribes {
         return new BlockPos(t.totem().x(), t.totem().y(), t.totem().z());
     }
 
-    static ServerLevel levelOf(MinecraftServer server, Tribe t) {
+    public static ServerLevel levelOf(MinecraftServer server, Tribe t) {
         for (ServerLevel l : server.getAllLevels()) if (l.dimension().location().toString().equals(t.totem().dim())) return l;
         return null;
     }

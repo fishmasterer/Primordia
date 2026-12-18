@@ -54,6 +54,7 @@ public final class TribeRoles {
 
     public static void register() {
         dev.primordia.neoforge.job.Jobs.register();
+        dev.primordia.neoforge.job.JobWatch.register();
         WorldClock.every(TribeWorkRules.ROLE_RECHECK_TICKS, TribeRoles::recheckAll);
         TribeUpgradeData.register();
         TribeCombat.register();
