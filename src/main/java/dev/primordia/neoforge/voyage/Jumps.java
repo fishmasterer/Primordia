@@ -161,10 +161,26 @@ public final class Jumps {
             }
             if (moved != null) remounts.get().add(new Remount(fresh.getUUID(), moved.getUUID(), to.dimension(), seats.get(i), now + 3));
         }
-        if (planet != null) Planets.setBeacon(p, to, ground);
+        if (planet != null) {
+            Planets.setBeacon(p, to, ground);
+            for (Entity e : riders) if (e instanceof ServerPlayer sp) firstLanding(sp, target, planet);
+        }
         shown.get().remove(p.getUUID());
         arrived(p, to, at, planet);
         return true;
+    }
+
+    /** A first landing pays DNA once, and two landings on a ring tune the drive for the next ring. */
+    static void firstLanding(ServerPlayer p, String id, Planet planet) {
+        Voyage.Data d = Voyage.Data.get(p.server);
+        if (d.drives(p.getUUID()).contains(PlanetRules.landedMark(id))) return;
+        d.addDrive(p.getUUID(), PlanetRules.landedMark(id));
+        dev.primordia.neoforge.progress.Progression.giveDna(p, PlanetRules.firstLandingDna(planet), "first landing");
+        PlanetRules.earnedDrive(d.drives(p.getUUID()), Planets.all()).ifPresent(drive -> {
+            d.addDrive(p.getUUID(), drive);
+            Notify.toast(p, "voyage.toast.drive", drive.substring(4));
+            Notify.chat(p, Notify.Tone.NEWS, "voyage.drive.tuned", drive.substring(4));
+        });
     }
 
     static void arrived(ServerPlayer p, ServerLevel to, Vec3 at, Planet planet) {

@@ -1,0 +1,66 @@
+{
+  "has_precipitation": true,
+  "temperature": -0.9,
+  "downfall": 0.6,
+  "effects": {
+    "sky_color": 12112616,
+    "fog_color": 14543088,
+    "water_color": 4020182,
+    "water_fog_color": 329011
+  },
+  "spawners": {
+    "creature": [
+      {
+        "type": "minecraft:polar_bear",
+        "weight": 3,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "minecraft:goat",
+        "weight": 6,
+        "minCount": 2,
+        "maxCount": 4
+      }
+    ],
+    "monster": [
+      {
+        "type": "minecraft:stray",
+        "weight": 6,
+        "minCount": 1,
+        "maxCount": 2
+      }
+    ]
+  },
+  "spawn_costs": {},
+  "carvers": {
+    "air": [
+      "minecraft:cave",
+      "minecraft:canyon"
+    ]
+  },
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "minecraft:ore_iron_upper",
+      "minecraft:ore_iron_middle",
+      "minecraft:ore_copper",
+      "minecraft:ore_coal_upper"
+    ],
+    [],
+    [],
+    [
+      "minecraft:ice_spike",
+      "minecraft:ice_patch",
+      "minecraft:spruce_on_snow"
+    ],
+    [
+      "minecraft:freeze_top_layer"
+    ]
+  ]
+}

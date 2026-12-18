@@ -2396,6 +2396,47 @@ public final class TownGameTests {
 
     // ---- Voyage, step 1: the Launch Pad and the ship --------------------------------------------------------------
 
+    /**
+     * Every open planet's dimension file reads, and its terrain generates land at a sensible height. The game test
+     * server builds its world without datapack dimensions, so this checks them the way world creation reads them.
+     */
+    @GameTest(template = "floor", batch = "voyage_worlds")
+    public static void everyPlanetWorldReadsAndHasGround(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var ops = net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, server.registryAccess());
+        int checked = 0;
+        for (var e : dev.primordia.neoforge.voyage.Planets.all().entrySet()) {
+            String dim = e.getValue().dimension();
+            if (!e.getValue().reachable() || dim.startsWith("minecraft:")) continue;
+            var id = net.minecraft.resources.ResourceLocation.parse(dim);
+            var file = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(id.getNamespace(), "dimension/" + id.getPath() + ".json");
+            var res = server.getResourceManager().getResource(file);
+            helper.assertTrue(res.isPresent(), "No dimension file for " + dim);
+            com.google.gson.JsonElement json;
+            try (var reader = res.get().openAsReader()) {
+                json = com.google.gson.JsonParser.parseReader(reader);
+            } catch (java.io.IOException ex) {
+                throw new net.minecraft.gametest.framework.GameTestAssertException(dim + ": " + ex);
+            }
+            var stem = net.minecraft.world.level.dimension.LevelStem.CODEC.parse(ops, json)
+                    .getOrThrow(err -> new net.minecraft.gametest.framework.GameTestAssertException(dim + " doesn't read: " + err));
+            helper.assertTrue(stem.generator() instanceof net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator, dim + " uses noise terrain");
+            var gen = (net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator) stem.generator();
+            var type = stem.type().value();
+            var random = net.minecraft.world.level.levelgen.RandomState.create(gen.generatorSettings().value(),
+                    server.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.NOISE), 12345L);
+            var heights = net.minecraft.world.level.LevelHeightAccessor.create(type.minY(), type.height());
+            int tallest = Integer.MIN_VALUE;
+            for (int x = -512; x <= 512; x += 128)
+                for (int z = -512; z <= 512; z += 128)
+                    tallest = Math.max(tallest, gen.getBaseHeight(x, z, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG, heights, random));
+            helper.assertTrue(tallest > type.minY() + 32 && tallest < type.minY() + type.height() - 16, dim + " has ground at a sensible height: " + tallest);
+            checked++;
+        }
+        helper.assertTrue(checked >= 4, "Checked Hush, Selke, Scald and Brumal: " + checked);
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "voyage_pad", timeoutTicks = 100)
     public static void theStarCoreBuildsALaunchPadThatStartsVoyage(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);

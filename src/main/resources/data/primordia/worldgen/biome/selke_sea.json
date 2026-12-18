@@ -1,0 +1,73 @@
+{
+  "has_precipitation": true,
+  "temperature": 0.6,
+  "downfall": 0.9,
+  "effects": {
+    "sky_color": 3820124,
+    "fog_color": 5597306,
+    "water_color": 2056075,
+    "water_fog_color": 666176
+  },
+  "spawners": {
+    "water_creature": [
+      {
+        "type": "minecraft:squid",
+        "weight": 4,
+        "minCount": 2,
+        "maxCount": 4
+      },
+      {
+        "type": "minecraft:dolphin",
+        "weight": 2,
+        "minCount": 1,
+        "maxCount": 2
+      }
+    ],
+    "water_ambient": [
+      {
+        "type": "minecraft:tropical_fish",
+        "weight": 10,
+        "minCount": 4,
+        "maxCount": 8
+      }
+    ],
+    "underground_water_creature": [
+      {
+        "type": "minecraft:glow_squid",
+        "weight": 4,
+        "minCount": 2,
+        "maxCount": 3
+      }
+    ]
+  },
+  "spawn_costs": {},
+  "carvers": {
+    "air": [
+      "minecraft:cave",
+      "minecraft:canyon"
+    ]
+  },
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "minecraft:ore_iron_middle",
+      "minecraft:ore_copper",
+      "minecraft:ore_gold",
+      "minecraft:ore_lapis"
+    ],
+    [],
+    [],
+    [
+      "minecraft:kelp_warm",
+      "minecraft:seagrass_deep_warm",
+      "minecraft:sea_pickle",
+      "minecraft:warm_ocean_vegetation"
+    ],
+    []
+  ]
+}
