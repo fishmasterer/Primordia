@@ -1471,9 +1471,12 @@ public final class CivTests {
         var t = dev.primordia.core.civ.JobBoardRules.targets(4, java.util.List.of(dev.primordia.core.civ.JobBoardRules.Tool.HOE,
                 dev.primordia.core.civ.JobBoardRules.Tool.HOE, dev.primordia.core.civ.JobBoardRules.Tool.AXE), 2).orElseThrow();
         check("each hung tool is one job, each guard post one guard, an empty board none",
-                t.get("gatherer") == 2 && t.get("builder") == 1 && t.get("hunter") == 0 && t.get("trader") == 0 && t.get("guard") == 2);
-        check("pickaxe and axe both make builders, emerald a trader",
-                dev.primordia.core.civ.JobBoardRules.role(dev.primordia.core.civ.JobBoardRules.Tool.PICKAXE).equals("builder")
+                t.get("gatherer") == 2 && t.get("builder") == 1 && t.get("hunter") == 0 && t.get("trader") == 0 && t.get("guard") == 2
+                        && t.get("miner") == 0 && t.get("crier") == 0);
+        check("the axe makes a builder, the pickaxe a miner, the note block a crier, emerald a trader",
+                dev.primordia.core.civ.JobBoardRules.role(dev.primordia.core.civ.JobBoardRules.Tool.AXE).equals("builder")
+                        && dev.primordia.core.civ.JobBoardRules.role(dev.primordia.core.civ.JobBoardRules.Tool.PICKAXE).equals("miner")
+                        && dev.primordia.core.civ.JobBoardRules.role(dev.primordia.core.civ.JobBoardRules.Tool.NOTE_BLOCK).equals("crier")
                         && dev.primordia.core.civ.JobBoardRules.role(dev.primordia.core.civ.JobBoardRules.Tool.EMERALD).equals("trader")
                         && dev.primordia.core.civ.JobBoardRules.role(dev.primordia.core.civ.JobBoardRules.Tool.SWORD).equals("hunter"));
     }

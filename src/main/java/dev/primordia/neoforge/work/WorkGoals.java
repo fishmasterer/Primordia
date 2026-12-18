@@ -175,6 +175,8 @@ public final class WorkGoals {
         @Override
         public void start() {
             ticksPerBlock = JobRules.ticksPerBlock(stats(c));
+            // Tribe builders keep the day (they sleep at night), so they build faster in the hours they work.
+            if (dev.primordia.neoforge.tribe.TribeRoles.tribeOf(c).isPresent()) ticksPerBlock = dev.primordia.core.job.DayRoutine.faster(ticksPerBlock);
             index = -1;
             target = null;
             cooldown = ticksPerBlock;
@@ -414,6 +416,8 @@ public final class WorkGoals {
         @Override
         public boolean canUse() {
             if (!isWorking(c, Job.GUARD) || c.work.post().isEmpty()) return false;
+            // A tribe guard walks a patrol by day (job system step 6) unless a whistle order holds it.
+            if (dev.primordia.neoforge.civ.war.WhistleOrders.anchor(c).isEmpty() && dev.primordia.neoforge.tribe.HelpOut.patrols(c)) return false;
             // A whistle order moves the guard's anchor off its post (whistle-orders-design.md).
             BlockPos post = dev.primordia.neoforge.civ.war.WhistleOrders.anchor(c).orElse(c.work.post().get());
             // A target that has led the guard too far away is dropped.

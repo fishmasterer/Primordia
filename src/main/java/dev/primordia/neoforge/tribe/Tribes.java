@@ -721,7 +721,7 @@ public final class Tribes {
                 TribeUpgradeData.of(server, t.id()).kinTier(),
                 dev.primordia.core.tribe.TribeUpgrades.shownKinDna(TribeUpgradeData.of(server, t.id()), TribeUpgradeData.hasTown(server, t.id())),
                 TribeRoles.work(server, t).auto(), new dev.primordia.neoforge.network.TotemTabsPayload.Needs(n.foodDays(), n.materials(), n.safety(), n.pulling(), n.hands()),
-                workers);
+                workers, dev.primordia.neoforge.civ.JobBoards.Data.get(server).of(t.id()).size(), dev.primordia.neoforge.civ.JobBoards.jobsFirst(p));
     }
 
     /** "4 oak planks, 2 cobblestone" from item ids and counts. */
@@ -757,7 +757,9 @@ public final class Tribes {
 
     /** An action from a Totem screen, checked here: range, the Totem, and who may do it. */
     public static void action(ServerPlayer p, BlockPos pos, int action, String text) {
-        if (p.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > USE_RANGE * USE_RANGE) return;
+        // A town's Jobs screen opened from a job board (job system step 7) works from beside that board.
+        if (p.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > USE_RANGE * USE_RANGE
+                && !dev.primordia.neoforge.civ.JobBoards.besideBoardFor(p, pos)) return;
         if (!(p.level().getBlockEntity(pos) instanceof TotemBlockEntity totem)) return;
         String name = cleanName(text);
         switch (action) {
@@ -864,7 +866,7 @@ public final class Tribes {
 
     // ---- helpers ----------------------------------------------------------------------------------------------
 
-    static BlockPos totemPos(Tribe t) {
+    public static BlockPos totemPos(Tribe t) {
         return new BlockPos(t.totem().x(), t.totem().y(), t.totem().z());
     }
 

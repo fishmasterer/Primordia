@@ -2,12 +2,17 @@ package dev.primordia.core;
 
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.stage.StageRules;
+import dev.primordia.core.voyage.Hazard;
 import dev.primordia.core.voyage.Hull;
+import dev.primordia.core.voyage.Planet;
+import dev.primordia.core.voyage.PlanetRules;
 import dev.primordia.core.voyage.ShipMesh;
 import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.VoyageRules;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /** Dependency-free checks for Voyage (space-stage-plan.md). Run with {@code ./gradlew voyageTests}. */
@@ -22,6 +27,10 @@ public final class VoyageTests {
         shipRecords();
         flight();
         meshes();
+        jumps();
+        hazards();
+        drives();
+        edges();
         System.out.println("Voyage tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -145,6 +154,81 @@ public final class VoyageTests {
                 check(h.id + " seat " + s + " is on the ship", Math.abs(seat[2]) <= ShipMesh.frame(h).hl() && Math.abs(seat[0]) < ShipMesh.frame(h).hw());
             }
         }
+    }
+
+    static Planet planet(int ring, boolean open, String dim, String... hazards) {
+        return new Planet("P", ring, 0, dim, open, 0.5, List.of(hazards), List.of(List.of(0, 0)), 1000, "");
+    }
+
+    static void jumps() {
+        Planet hush = planet(1, true, "primordia:hush", "no_air");
+        Planet far = planet(2, true, "primordia:far");
+        String home = "minecraft:overworld";
+        check("ring 1 costs one fuel", PlanetRules.fuel("hush", hush) == 1);
+        check("ring 2 costs two", PlanetRules.fuel("far", far) == 2);
+        check("going home is free", PlanetRules.fuel(PlanetRules.HOME, null) == 0);
+        check("a ring 1 drive by default", PlanetRules.driveRing(Set.of()) == 1);
+        check("a ring 3 drive wins", PlanetRules.driveRing(Set.of("ring2", "ring3")) == 3);
+        check("a pilot high enough with fuel jumps",
+                PlanetRules.jumpRefusal(true, 210, "hush", hush, home, home, 1, 3).isEmpty());
+        check("only the pilot jumps", PlanetRules.jumpRefusal(false, 210, "hush", hush, home, home, 1, 3)
+                .equals(Optional.of(PlanetRules.JumpRefusal.NOT_PILOT)));
+        check("below the clouds you can't", PlanetRules.jumpRefusal(true, 120, "hush", hush, home, home, 1, 3)
+                .equals(Optional.of(PlanetRules.JumpRefusal.TOO_LOW)));
+        check("closed planets refuse", PlanetRules.jumpRefusal(true, 210, "x", planet(1, false, ""), home, home, 1, 3)
+                .equals(Optional.of(PlanetRules.JumpRefusal.CLOSED)));
+        check("a ring 1 drive can't reach ring 2", PlanetRules.jumpRefusal(true, 210, "far", far, home, home, 1, 3)
+                .equals(Optional.of(PlanetRules.JumpRefusal.RING_LOCKED)));
+        check("a ring 2 drive can", PlanetRules.jumpRefusal(true, 210, "far", far, home, home, 2, 3).isEmpty());
+        check("no fuel, no jump", PlanetRules.jumpRefusal(true, 210, "hush", hush, home, home, 1, 0)
+                .equals(Optional.of(PlanetRules.JumpRefusal.NO_FUEL)));
+        check("home with an empty tank still works",
+                PlanetRules.jumpRefusal(true, 210, PlanetRules.HOME, null, "primordia:hush", home, 1, 0).isEmpty());
+        check("home from home is refused", PlanetRules.jumpRefusal(true, 210, PlanetRules.HOME, null, home, home, 1, 0)
+                .equals(Optional.of(PlanetRules.JumpRefusal.ALREADY_THERE)));
+        check("the Kiln can't be jumped to", PlanetRules.jumpRefusal(true, 210, "kiln", planet(0, true, "primordia:kiln"), home, home, 3, 3)
+                .equals(Optional.of(PlanetRules.JumpRefusal.RING_LOCKED)));
+    }
+
+    static void drives() {
+        var planets = java.util.Map.of("a", planet(1, true, "x:a"), "b", planet(1, true, "x:b"), "c", planet(2, true, "x:c"),
+                "d", planet(2, true, "x:d"));
+        check("one landing opens nothing", PlanetRules.earnedDrive(Set.of(PlanetRules.landedMark("a")), planets).isEmpty());
+        check("two ring 1 landings tune a ring 2 drive", PlanetRules.earnedDrive(
+                Set.of(PlanetRules.landedMark("a"), PlanetRules.landedMark("b")), planets).equals(Optional.of("ring2")));
+        check("a drive already had isn't earned again", PlanetRules.earnedDrive(
+                Set.of(PlanetRules.landedMark("a"), PlanetRules.landedMark("b"), "ring2"), planets).isEmpty());
+        check("two ring 2 landings tune ring 3", PlanetRules.earnedDrive(
+                Set.of("ring2", PlanetRules.landedMark("c"), PlanetRules.landedMark("d")), planets).equals(Optional.of("ring3")));
+        check("landing marks aren't drives", PlanetRules.driveRing(Set.of(PlanetRules.landedMark("ring3"))) == 1);
+        check("farther first landings pay more", PlanetRules.firstLandingDna(planet(2, true, "x")) > PlanetRules.firstLandingDna(planet(1, true, "x")));
+    }
+
+    static void hazards() {
+        check("swimmers hold their breath", near(Hazard.NO_AIR.resist(Set.of("primordia:swim"), Set.of()), 0.4));
+        check("a worn piece covers its hazard", near(Hazard.NO_AIR.resist(Set.of(), Set.of(Hazard.NO_AIR)), 1));
+        check("heatproof covers heat", near(Hazard.HEAT.resist(Set.of("primordia:heatproof"), Set.of()), 1));
+        check("night eyes cover the dark", near(Hazard.DARK.resist(Set.of("primordia:night_eyes"), Set.of()), 1));
+        check("cover is the worst hazard", near(PlanetRules.cover(List.of(Hazard.HEAT, Hazard.DARK),
+                Set.of("primordia:heatproof"), Set.of()), 0));
+        check("no hazards, full cover", near(PlanetRules.cover(List.of(), Set.of(), Set.of()), 1));
+        double m = 0;
+        for (int i = 0; i < 60; i++) m = PlanetRules.expose(m, 0, false);
+        check("with no cover the meter fills in a minute", near(m, 1));
+        check("full cover keeps it empty", near(PlanetRules.expose(0, 1, false), 0));
+        check("shelter drains it", PlanetRules.expose(0.5, 0, true) < 0.5);
+        check("the meter never goes past full", near(PlanetRules.expose(1, 0, false), 1));
+        check("a full meter hurts every other second", PlanetRules.hurts(1, 4) && !PlanetRules.hurts(1, 5) && !PlanetRules.hurts(0.9, 4));
+        check("every hazard has an id", java.util.Arrays.stream(Hazard.values()).allMatch(h -> Hazard.byId(h.id).isPresent()));
+    }
+
+    static void edges() {
+        Planet p = planet(1, true, "primordia:hush");
+        check("inside the edge is fine", !PlanetRules.pastEdge(p, 999, -999));
+        check("past the edge is noticed", PlanetRules.pastEdge(p, 1001, 0));
+        double[] push = PlanetRules.turnBack(p, 1200, -1200);
+        check("the edge turns you back toward the centre", push[0] < 0 && push[1] > 0);
+        check("a planet with no edge never pushes", !PlanetRules.pastEdge(new Planet("E", 1, 0, "minecraft:the_end", true, 1, List.of(), List.of(), 0, ""), 1e6, 0));
     }
 
     static boolean near(double a, double b) {

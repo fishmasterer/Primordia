@@ -101,6 +101,22 @@ public final class GenomeEdits {
         return g.withParts(parts);
     }
 
+    /** How far along the spine a duplicate sits from its original, so it doesn't hide inside it. */
+    public static final double DUPLICATE_STEP = 0.08;
+
+    /**
+     * A copy of part {@code index} (shape, size, mirror and all), a step toward the head from it (toward the tail
+     * when that would pass the head), added last so it becomes the selected part.
+     */
+    public static Genome duplicatePart(Genome g, int index) {
+        if (index < 0 || index >= g.parts().size()) return g;
+        PartPlacement p = g.parts().get(index);
+        double seg = p.seg() + DUPLICATE_STEP <= 1 ? p.seg() + DUPLICATE_STEP : p.seg() - DUPLICATE_STEP;
+        List<PartPlacement> parts = new ArrayList<>(g.parts());
+        parts.add(withSeg(p, seg));
+        return g.withParts(parts);
+    }
+
     public static Genome removePart(Genome g, int index) {
         List<PartPlacement> parts = new ArrayList<>(g.parts());
         parts.remove(index);

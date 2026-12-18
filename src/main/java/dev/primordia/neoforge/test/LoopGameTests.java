@@ -83,6 +83,14 @@ public final class LoopGameTests {
         float before = p.getHealth();
         p.hurt(p.damageSources().mobAttack(zombie), 3);
         helper.assertTrue(p.getHealth() == before, "No damage while editing");
+        p.invulnerableTime = 0;
+        p.hurt(p.damageSources().inFire(), 3);
+        p.invulnerableTime = 0;
+        p.hurt(p.damageSources().fall(), 3);
+        helper.assertTrue(p.getHealth() == before, "Fire and falls don't hurt you while editing either");
+        p.invulnerableTime = 0;
+        p.hurt(p.damageSources().fellOutOfWorld(), 1);
+        helper.assertTrue(p.getHealth() < before, "The void still does");
         dev.primordia.neoforge.form.EditorSafety.closed(p);
         p.invulnerableTime = 0;
         p.hurt(p.damageSources().mobAttack(zombie), 3);

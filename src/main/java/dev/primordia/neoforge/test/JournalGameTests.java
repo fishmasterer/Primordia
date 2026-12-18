@@ -221,6 +221,18 @@ public final class JournalGameTests {
         ServerPlayer p = TestPlayers.mock(helper);
         dev.primordia.neoforge.stage.Transitions.award(p, "discover/befriend");
         helper.assertTrue(dev.primordia.neoforge.stage.Transitions.has(p, "discover/befriend"), "A code-awarded discovery is granted");
+        // The chronicle: the milestone is a dated line under its title, written once, and reaches the client's pages.
+        var lines = Journals.get(p).chronicle().entries();
+        helper.assertTrue(lines.stream().filter(e -> e.kind() == dev.primordia.core.journal.Chronicle.Kind.MILESTONE
+                && e.detail().equals("discover/befriend") && !e.subject().isEmpty()).count() == 1, "The discovery is in the chronicle: " + lines);
+        helper.assertTrue(lines.stream().noneMatch(e -> e.detail().equals("stages/root")), "The tab's root is not a line");
+        dev.primordia.neoforge.stage.Transitions.award(p, "discover/befriend");
+        helper.assertTrue(Journals.get(p).chronicle().size() == lines.size(), "A milestone is written once");
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        var sent = new dev.primordia.neoforge.network.SyncJournalPayload(Journals.snapshot(p));
+        dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC.encode(buf, sent);
+        helper.assertTrue(dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC.decode(buf).snapshot().chronicle().equals(lines),
+                "The chronicle reaches the client");
         helper.succeed();
     }
 }

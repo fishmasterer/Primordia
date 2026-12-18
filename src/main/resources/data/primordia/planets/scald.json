@@ -1,0 +1,27 @@
+{
+  "name": "Scald",
+  "ring": 2,
+  "angle": 100,
+  "dimension": "primordia:scald",
+  "open": true,
+  "gravity": 1.0,
+  "hazards": [
+    "heat"
+  ],
+  "zones": [
+    [
+      0,
+      0
+    ],
+    [
+      500,
+      400
+    ],
+    [
+      -600,
+      -300
+    ]
+  ],
+  "edge": 1500,
+  "blurb": "Lava seas and ash under a red sky. Needs a ring 2 drive."
+}

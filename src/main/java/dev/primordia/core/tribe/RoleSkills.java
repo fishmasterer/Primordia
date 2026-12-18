@@ -44,8 +44,11 @@ public final class RoleSkills {
     /** The shipped weights, the same as the job files ({@code data/primordia/jobs}); see {@link dev.primordia.core.job.JobCatalogue}. */
     public static final Map<String, Weights> DEFAULTS = Map.copyOf(dev.primordia.core.job.JobCatalogue.weights());
 
-    /** The tribe roles in screen order. */
+    /** The five first tribe roles, the ones with mastery ranks (TribeUpgrades). */
     public static final List<String> ROLES = List.of(Roles.GATHERER, Roles.BUILDER, Roles.HUNTER, Roles.GUARD, Roles.TRADER);
+
+    /** Every tribe job, in default job order: the five roles, then the Healer and the town's Miner and Crier. */
+    public static final List<String> JOBS = dev.primordia.core.job.JobCatalogue.tribeIds();
 
     /** The named features of a body. Unknown part ids are skipped. */
     public static Map<String, Double> features(Genome body, PartLookup parts) {
@@ -91,7 +94,7 @@ public final class RoleSkills {
     /** Every role's skill for a body. Roles missing from {@code weights} use {@link #DEFAULTS}. */
     public static Map<String, Double> skills(Map<String, Weights> weights, Map<String, Double> features) {
         Map<String, Double> out = new LinkedHashMap<>();
-        for (String r : ROLES) {
+        for (String r : JOBS) {
             Weights w = weights.getOrDefault(r, DEFAULTS.get(r));
             out.put(r, w == null ? 1.0 : skill(w, features));
         }

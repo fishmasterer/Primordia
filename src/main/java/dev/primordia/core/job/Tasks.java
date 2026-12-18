@@ -14,10 +14,22 @@ public final class Tasks {
     public static final String BUILD = "build";
     /** Hold a post and fight what comes close. */
     public static final String GUARD_POST = "guard_post";
-    /** Carry trade to a friendly rival (worked out in the background for now). */
+    /** Load at the Larder, walk to a friendly rival's camp and hand over (worked out in the background when it is far). */
     public static final String TRADE = "trade";
     /** A hunter with no prey walks the edge of the claim, watching for raiders. */
     public static final String SCOUT = "scout";
     /** Pick up dropped items around a post and put them in a chest there (and, helping out, carry drops to the stores). */
     public static final String HAUL = "haul";
+    /** A builder with nothing to build, or waiting on wood or stone, fetches it: chops a tree (and replants) or works a rock face. */
+    public static final String FETCH = "fetch";
+    /** A guard walks the claim by day. */
+    public static final String PATROL = "patrol";
+    /** Heal the hurt, staying near fights. */
+    public static final String HEAL = "heal";
+    /** With nobody hurt, the healer tends the fire. */
+    public static final String TEND = "tend";
+    /** The Miner works a rock face near its job board (it stays whole) and fills the Town Chests with stone and some ore. */
+    public static final String MINE = "mine";
+    /** The Crier plays in the town square, raising Cheer while members are near. */
+    public static final String CRY = "cry";
 }

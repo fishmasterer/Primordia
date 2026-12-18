@@ -1,0 +1,16 @@
+{
+  "scope": "tribe",
+  "icon": "minecraft:iron_pickaxe",
+  "unlock": "town",
+  "sim_role": "builder",
+  "order": 6,
+  "bias": 0.1,
+  "weights": {
+    "attack": 0.3,
+    "size": 0.25,
+    "arms": 0.25
+  },
+  "tasks": [
+    "mine"
+  ]
+}

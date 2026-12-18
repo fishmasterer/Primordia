@@ -118,6 +118,8 @@ public final class Progression {
                     .send(player);
             player.serverLevel().playSound(null, player.blockPosition(), PrimordiaSounds.MILESTONE.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
             Goals.onLevelUp(player, after);
+            for (int l = before + 1; l <= after; l++)
+                dev.primordia.neoforge.data.Journals.note(player, dev.primordia.core.journal.Chronicle.Kind.LEVEL, String.valueOf(l), "");
         }
         player.displayClientMessage(Notify.text("progress.progression.dna", amount).withStyle(ChatFormatting.AQUA)
                 .append(Notify.text("progress.progression.msg", reason).withStyle(ChatFormatting.GRAY)), true);

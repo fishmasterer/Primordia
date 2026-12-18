@@ -20,6 +20,10 @@ public final class JobCatalogue {
 
     /** A pack creature's hauling job (was the creature-stage "gatherer", renamed to end the clash with the tribe role). */
     public static final String HAULER = "hauler";
+    /** The tribe's healer seat (was a hidden side effect of the Den), unlocked by the Mender's Hut. */
+    public static final String HEALER = "healer";
+    /** Town jobs (job system step 7): the Miner digs at a rock face by its board, the Crier plays in the square. */
+    public static final String MINER = "miner", CRIER = "crier";
 
     /** The shipped jobs by id, in default job order. */
     public static final Map<String, JobDef> BUILTIN;
@@ -39,7 +43,7 @@ public final class JobCatalogue {
         // Arm parts (grasping hands), then size.
         put(m, new JobDef(Roles.BUILDER, JobDef.TRIBE, "minecraft:oak_planks", JobDef.ALWAYS, Roles.BUILDER, 2,
                 new RoleSkills.Weights(0.1, Map.of("arms", 0.3, "part:primordia:arm_grasper", 0.2, "size", 0.25)),
-                List.of(Tasks.BUILD)));
+                List.of(Tasks.BUILD, Tasks.FETCH)));
         // Health, armour and intimidate.
         put(m, new JobDef(Roles.GUARD, JobDef.TRIBE, "minecraft:shield", JobDef.HUT + "watch_post", Roles.GUARD, 3,
                 new RoleSkills.Weights(0.1, Map.of("health", 0.35, "defence", 0.35, "ability:primordia:intimidate", 0.2)),
@@ -48,6 +52,18 @@ public final class JobCatalogue {
         put(m, new JobDef(Roles.TRADER, JobDef.TRIBE, "minecraft:emerald", JobDef.HUT + "larder", Roles.TRADER, 4,
                 new RoleSkills.Weights(0.1, Map.of("speed", 0.3, "size", 0.25, "wings", 0.2)),
                 List.of(Tasks.TRADE)));
+        // Health and speed (reaching the hurt), hands.
+        put(m, new JobDef(HEALER, JobDef.TRIBE, "minecraft:glistering_melon_slice", JobDef.HUT + "mender", Roles.IDLE, 5,
+                new RoleSkills.Weights(0.1, Map.of("health", 0.3, "speed", 0.3, "arms", 0.2)),
+                List.of(Tasks.HEAL, Tasks.TEND)));
+        // Attack and size (swinging a pickaxe), arms.
+        put(m, new JobDef(MINER, JobDef.TRIBE, "minecraft:iron_pickaxe", JobDef.TOWN, Roles.BUILDER, 6,
+                new RoleSkills.Weights(0.1, Map.of("attack", 0.3, "size", 0.25, "arms", 0.25)),
+                List.of(Tasks.MINE)));
+        // Calls and size (a loud voice), speed.
+        put(m, new JobDef(CRIER, JobDef.TRIBE, "minecraft:note_block", JobDef.TOWN, Roles.IDLE, 7,
+                new RoleSkills.Weights(0.1, Map.of("size", 0.3, "speed", 0.2, "ability:primordia:intimidate", 0.2)),
+                List.of(Tasks.CRY)));
         put(m, new JobDef(HAULER, JobDef.CREATURE, "minecraft:chest", JobDef.ALWAYS, Roles.GATHERER, 100,
                 new RoleSkills.Weights(0, Map.of()), List.of(Tasks.HAUL)));
         BUILTIN = java.util.Collections.unmodifiableMap(m);

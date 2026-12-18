@@ -74,6 +74,7 @@ public record SaveGenomePayload(int entityId, Genome genome) implements CustomPa
         Evolution.set(player, after.withGoals(after.goals().withSeenParts(after.unlockedParts())));
         dev.primordia.neoforge.tribe.Tribes.refreshCopy(player); // kin hatched from now on wear the new body
         dev.primordia.neoforge.stage.Transitions.award(player, "discover/evolve");
+        dev.primordia.neoforge.data.Journals.note(player, dev.primordia.core.journal.Chronicle.Kind.EVOLVED, v.genome().name(), String.valueOf(v.genome().generation()));
         return v.result();
     }
 
