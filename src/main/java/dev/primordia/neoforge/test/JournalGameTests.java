@@ -165,6 +165,17 @@ public final class JournalGameTests {
         dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC.encode(sbuf, new dev.primordia.neoforge.network.SyncJournalPayload(Journals.snapshot(watcher)));
         var shown = dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC.decode(sbuf).snapshot().met("grazer");
         helper.assertTrue(shown.isPresent() && shown.get().seen().equals(sighted.species().get("grazer").seen()), "A sighting reaches the client: " + shown);
+        // New-dots: a met species is new until the client says the player looked; the mark is saved and synced.
+        String key = dev.primordia.core.journal.JournalExtras.speciesKey("grazer");
+        helper.assertTrue(Journals.get(watcher).extras().isUnread(key), "A species just met is new");
+        var marked = JournalCodecs.JOURNAL.parse(NbtOps.INSTANCE, JournalCodecs.JOURNAL.encodeStart(NbtOps.INSTANCE, Journals.get(watcher)).getOrThrow()).getOrThrow();
+        helper.assertTrue(marked.extras().equals(Journals.get(watcher).extras()), "Extras are saved");
+        var xbuf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC.encode(xbuf, new dev.primordia.neoforge.network.SyncJournalPayload(Journals.snapshot(watcher)));
+        helper.assertTrue(dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC.decode(xbuf).snapshot().extras().equals(Journals.get(watcher).extras()),
+                "Extras reach the client");
+        dev.primordia.neoforge.network.JournalMarkPayload.apply(watcher, dev.primordia.neoforge.network.JournalMarkPayload.read(key));
+        helper.assertTrue(!Journals.get(watcher).extras().isUnread(key), "Looking at it clears the dot");
         // Tracking only works for a species you have met, and shows on the You page's goal place.
         dev.primordia.neoforge.progress.GoalScent.track(p, first);
         helper.assertTrue(dev.primordia.neoforge.progress.GoalScent.tracked(p).isEmpty(), "Can't track a species only seen");

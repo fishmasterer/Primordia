@@ -142,6 +142,11 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
             worn.encode(b, e.body());
             b.writeVarLong(e.day());
         });
+        var x = s.extras();
+        buf.writeCollection(x.unread(), (b, k) -> b.writeUtf(k));
+        buf.writeMap(x.notes(), (b, k) -> b.writeUtf(k), (b, v) -> b.writeUtf(v));
+        buf.writeCollection(x.pins(), (b, k) -> b.writeUtf(k));
+        buf.writeMap(x.tallies(), (b, k) -> b.writeUtf(k), (b, v) -> b.writeVarInt(v));
     }
 
     private static void writeBuy(FriendlyByteBuf b, JournalPages.Buy buy) {
@@ -202,9 +207,11 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
                 b.readEnum(dev.primordia.core.journal.Chronicle.Kind.class), b.readUtf(), b.readUtf(), b.readVarLong()));
         var worn = net.minecraft.network.codec.ByteBufCodecs.fromCodec(dev.primordia.neoforge.data.GenomeCodecs.GENOME);
         var bodies = buf.readList(b -> new dev.primordia.core.journal.BodyHistory.Entry(worn.decode(b), b.readVarLong()));
+        var extras = new dev.primordia.core.journal.JournalExtras(new java.util.HashSet<>(buf.readList(b -> b.readUtf())),
+                buf.readMap(b -> b.readUtf(), b -> b.readUtf()), buf.readList(b -> b.readUtf()), buf.readMap(b -> b.readUtf(), b -> b.readVarInt()));
         return new JournalPages.Snapshot(species, parts, dna, p, lineage, lean, goal,
                 new JournalPages.StageRoad(stageId, next, tribe, members, steps, rivals), nests, catalogue, companions, current, you,
-                new JournalPages.Ledger(spendable, cheapest, affordable, nextBuy), done, chronicle, bodies);
+                new JournalPages.Ledger(spendable, cheapest, affordable, nextBuy), done, chronicle, bodies, extras);
     }
 
     @Override

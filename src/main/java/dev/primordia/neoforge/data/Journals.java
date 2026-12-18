@@ -87,7 +87,8 @@ public final class Journals {
                 .withLedger(ledger(p))
                 .withLessonsDone(lessonsDone(p))
                 .withChronicle(get(p).chronicle().entries())
-                .withBodies(get(p).bodies());
+                .withBodies(get(p).bodies())
+                .withExtras(get(p).extras());
     }
 
     // ---- the You page by stage and the DNA ledger (journal redesign) -----------------------------------------------

@@ -240,8 +240,39 @@ public class JournalScreen extends Screen {
             case PACK -> snap.companions().stream().anyMatch(c -> c.downed() || !c.want().isEmpty());
             case GUIDE -> guideItems().stream().anyMatch(i -> i.page() != null && isNewLesson(i.page()));
             case NEWS -> tab != Tab.NEWS && ClientNews.unread();
+            case SPECIES -> anyNew("species:");
+            case PARTS -> anyNew("part:");
+            case LINEAGE -> isNew(dev.primordia.core.journal.JournalExtras.CHRONICLE);
             default -> false;
         };
+    }
+
+    // ---- new-dots: what changed since the player last looked ---------------------------------------------------
+
+    /** Entries looked at since these pages came, so their dot goes at once; the server is told too. */
+    private final Set<String> readNow = new HashSet<>();
+
+    /** Whether an entry ("species:<id>", "part:<id>", "chronicle") has something the player has not looked at. */
+    private boolean isNew(String key) {
+        return snap.extras().isUnread(key) && !readNow.contains(key);
+    }
+
+    private boolean anyNew(String prefix) {
+        for (String k : snap.extras().unread()) if (k.startsWith(prefix) && !readNow.contains(k)) return true;
+        return false;
+    }
+
+    /** The player is looking at this entry: its dot goes, here and in the saved journal. */
+    private void looked(String key) {
+        if (!isNew(key)) return;
+        readNow.add(key);
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(dev.primordia.neoforge.network.JournalMarkPayload.read(key));
+    }
+
+    /** The ember new-dot, as on the tabs. */
+    private static void newDot(GuiGraphics g, int x, int y) {
+        g.fill(x, y, x + 5, y + 5, 0xFF5A1A10);
+        g.fill(x + 1, y + 1, x + 4, y + 4, EMBER_INK);
     }
 
     // ---- pages within an entry -----------------------------------------------------------------------------------
@@ -344,7 +375,9 @@ public class JournalScreen extends Screen {
             }
             case LINEAGE -> {
                 // The chronicle comes first: the story is read more often than the marks are.
-                out.add(new Row(Tidepool.tr("journal.chronicle.row"), Tidepool.tr("journal.chronicle.count", snap.chronicle().size()), T.muted(), false));
+                boolean fresh = isNew(dev.primordia.core.journal.JournalExtras.CHRONICLE);
+                out.add(new Row(Tidepool.tr("journal.chronicle.row"), Tidepool.tr(fresh ? "journal.chronicle.count_new" : "journal.chronicle.count",
+                        snap.chronicle().size()), fresh ? EMBER_INK : T.muted(), false));
                 out.add(new Row(Tidepool.tr("journal.bodies.row"), Tidepool.tr("journal.bodies.count", snap.bodies().size()), T.muted(), false));
                 for (JournalPages.LineageRow r : snap.lineage()) out.add(new Row(r.mark(), r.stage(), dev.primordia.core.lineage.Path.ofName(r.mark()).colour, false));
                 if (!snap.lean().isEmpty()) out.add(new Row(Tidepool.tr("journal.lineage.now"), leanMark(), T.muted(), true));
@@ -1201,6 +1234,7 @@ public class JournalScreen extends Screen {
                 case SEEN -> e.body().ifPresent(b -> portrait(g, b, x + 2, y + 2, x + TILE - 2, y + TILE - 2, true));
                 case UNKNOWN -> g.drawString(font, "?", x + (TILE - font.width("?")) / 2, y + (TILE - 8) / 2, T.muted(), false);
             }
+            if (isNew(dev.primordia.core.journal.JournalExtras.speciesKey(e.id()))) newDot(g, x + 2, y + 2);
             if (mx >= x && mx < x + TILE && my >= y && my < y + TILE) {
                 String what = e.known() == JournalPages.Known.UNKNOWN ? Tidepool.tr("journal.species.unknown") : e.name();
                 tileTip = e.biome().isEmpty() ? what : what + "  ·  " + e.biome();
@@ -1263,6 +1297,7 @@ public class JournalScreen extends Screen {
             return;
         }
         JournalPages.SpeciesRow s = met.get();
+        looked(dev.primordia.core.journal.JournalExtras.speciesKey(s.id()));
         pager(g, pageX() + pageW(), Tidepool.tr("journal.species.page.card"), Tidepool.tr("journal.species.page.notes"),
                 Tidepool.tr("journal.species.page.history"));
         String bond = s.bond().isEmpty() ? bandName(s.band()) : bondName(s.bond());
@@ -1591,6 +1626,7 @@ public class JournalScreen extends Screen {
             if (body != null) portrait(g, body, x + 2, y + 2, x + TILE - 2, y + TILE - 2, !p.found());
             if (p.found()) Tidepool.gem(g, "dna", x + TILE - 9, y + 2);
             else Tidepool.icon(g, "lock", x + 2, y + 2);
+            if (isNew(dev.primordia.core.journal.JournalExtras.partKey(p.id()))) newDot(g, x + 2, y + 2);
             if (worn.contains(p.id())) {
                 for (int d = 0; d < 6; d++) g.fill(x + 2, y + TILE - 3 - d, x + 8 - d, y + TILE - 2 - d, 0xFF1F8A7C);
             }
@@ -1626,6 +1662,7 @@ public class JournalScreen extends Screen {
             return;
         }
         JournalPages.PartRow p = all.get(Math.min(selected, all.size() - 1));
+        looked(dev.primordia.core.journal.JournalExtras.partKey(p.id()));
         pager(g, pageX() + pageW(), Tidepool.tr("journal.parts.page.does"), Tidepool.tr("journal.parts.page.where"));
         int x = pageX(), w = pageW();
         int y = pageTitle(g, partName(p.id()), slotName(p.slot()));
@@ -2248,6 +2285,7 @@ public class JournalScreen extends Screen {
      * is cut and shows whole when pointed at.
      */
     private void drawChronicle(GuiGraphics g) {
+        looked(dev.primordia.core.journal.JournalExtras.CHRONICLE);
         var days = dev.primordia.core.journal.Chronicle.byDay(snap.chronicle());
         int top = frame().y() + 12 + 16, fit = Math.max(4, (pageBottom() - top) / 10);
         var pages = dev.primordia.core.journal.Chronicle.pages(days, fit);

@@ -427,6 +427,8 @@ public final class Primordia {
                 dev.primordia.neoforge.network.UseStyleAbilityPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.OpenJournalPayload.TYPE, dev.primordia.neoforge.network.OpenJournalPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.OpenJournalPayload::handle);
+        r.playToServer(dev.primordia.neoforge.network.JournalMarkPayload.TYPE, dev.primordia.neoforge.network.JournalMarkPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.JournalMarkPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.TrackSpeciesPayload.TYPE, dev.primordia.neoforge.network.TrackSpeciesPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.TrackSpeciesPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.SyncHomePayload.TYPE, dev.primordia.neoforge.network.SyncHomePayload.STREAM_CODEC,

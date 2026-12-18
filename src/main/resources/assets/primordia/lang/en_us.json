@@ -924,6 +924,7 @@
  "primordia.ui.journal.chronicle.row": "Chronicle",
  "primordia.ui.journal.chronicle.title": "Your story so far",
  "primordia.ui.journal.chronicle.count": "%s lines",
+ "primordia.ui.journal.chronicle.count_new": "%s lines, new ones",
  "primordia.ui.journal.chronicle.empty": "Nothing written yet. The Journal adds a dated line here each time something happens for the first time: a species met, a part found, a level gained, a stage finished.",
  "primordia.ui.journal.chronicle.day": "Day %s",
  "primordia.ui.journal.chronicle.day_more": "Day %s, continued",
