@@ -40,19 +40,25 @@ public abstract class WorldStore<T> extends SavedData {
 
     private final Kind<T, ?> kind;
     private T value;
+    /** The copy an {@link #edit} is changing, while it runs; an edit inside it changes the same copy. */
+    private T editing;
 
     protected WorldStore(Kind<T, ?> kind, T value) {
         this.kind = kind;
         this.value = Objects.requireNonNull(value);
     }
 
-    /** The current value. Treat it as read-only: change it with {@link #update} or {@link #edit}. */
+    /**
+     * The current value. Treat it as read-only: change it with {@link #update} or {@link #edit}. Inside an edit (code
+     * an edit runs, such as a siege's step) it is the copy being changed, so that code sees its own changes.
+     */
     public final T get() {
-        return value;
+        return editing != null ? editing : value;
     }
 
     /** Replaces the value with {@code change(old)}. Marks the store dirty unless the same value came back. */
     public final void update(UnaryOperator<T> change) {
+        if (editing != null) throw new IllegalStateException(kind.name + ": update inside an edit");
         T next = Objects.requireNonNull(change.apply(value), "a world store's value can't be null");
         if (next != value) {
             value = next;
@@ -66,11 +72,17 @@ public abstract class WorldStore<T> extends SavedData {
      */
     public final <R> R edit(Function<T, R> change) {
         if (kind.copy == null) throw new IllegalStateException(kind.name + " holds an immutable value; use update");
+        if (editing != null) return change.apply(editing);
         T copy = kind.copy.apply(value);
-        R out = change.apply(copy);
-        value = copy;
-        setDirty();
-        return out;
+        editing = copy;
+        try {
+            R out = change.apply(copy);
+            value = copy;
+            setDirty();
+            return out;
+        } finally {
+            editing = null;
+        }
     }
 
     /**
@@ -79,11 +91,17 @@ public abstract class WorldStore<T> extends SavedData {
      */
     public final boolean editIf(java.util.function.Predicate<T> change) {
         if (kind.copy == null) throw new IllegalStateException(kind.name + " holds an immutable value; use update");
+        if (editing != null) return change.test(editing);
         T copy = kind.copy.apply(value);
-        if (!change.test(copy)) return false;
-        value = copy;
-        setDirty();
-        return true;
+        editing = copy;
+        try {
+            if (!change.test(copy)) return false;
+            value = copy;
+            setDirty();
+            return true;
+        } finally {
+            editing = null;
+        }
     }
 
     public final Kind<T, ?> kind() {

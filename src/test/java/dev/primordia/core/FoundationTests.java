@@ -38,6 +38,7 @@ public final class FoundationTests {
         cooldownsWaitAndClear();
         calendarSeesNightAndDay();
         everySaveIsVersioned();
+        everyWorldFileIsAStore();
         dnaNeverWrapsOrGoesNegative();
         stageCompleteLinesFitTheNextStage();
         scopedStateEndsWithTheServer();
@@ -407,6 +408,35 @@ public final class FoundationTests {
     }
 
     /**
+     * Every world file is a {@code WorldStore}: a new {@code SavedData} subclass, or a {@code setDirty()} call
+     * outside the save package, fails the build. The store marks itself dirty on every change and versions its file,
+     * so a hand-written one can't forget either (rival absorptions changed data after their last setDirty). The one exception
+     * is the read-only view of the 0.11 raid species file, which is imported once and never written.
+     */
+    static void everyWorldFileIsAStore() {
+        java.nio.file.Path src = java.nio.file.Path.of("src/main/java/dev/primordia/neoforge");
+        java.util.Set<String> readOnly = java.util.Set.of("LegacyRaidSpecies");
+        List<String> handWritten = new java.util.ArrayList<>(), dirtied = new java.util.ArrayList<>();
+        var sub = java.util.regex.Pattern.compile("class (\\w+)(?:<[^>]*>)? extends (?:[\\w.]+\\.)?SavedData\\b");
+        var dirty = java.util.regex.Pattern.compile("\\bsetDirty\\(\\s*\\)");
+        try (var files = java.nio.file.Files.walk(src)) {
+            for (java.nio.file.Path f : files.filter(p -> p.toString().endsWith(".java")).toList()) {
+                String rel = src.relativize(f).toString().replace('\\', '/');
+                if (rel.startsWith("save/")) continue;
+                String s = java.nio.file.Files.readString(f);
+                var m = sub.matcher(s);
+                while (m.find()) if (!readOnly.contains(m.group(1))) handWritten.add(rel + " (" + m.group(1) + ")");
+                if (!rel.startsWith("test/") && dirty.matcher(s).find()) dirtied.add(rel);
+            }
+        } catch (java.io.IOException e) {
+            check("sources readable", false);
+            return;
+        }
+        check("no SavedData outside WorldStore " + handWritten, handWritten.isEmpty());
+        check("no setDirty() outside the save package " + dirtied, dirtied.isEmpty());
+    }
+
+    /**
      * Every world file and player attachment goes through a {@code SaveFormats} chain, so a later format change has
      * an upgrade step to hang on. Until the shared-core pass, 21 tribe and civilization files and the Tide Pool
      * attachment had none. Reads the sources, like the lang-key check in {@code CoreTests}.
@@ -419,12 +449,8 @@ public final class FoundationTests {
             for (java.nio.file.Path f : files.filter(p -> p.toString().endsWith(".java")).toList()) {
                 String s = java.nio.file.Files.readString(f);
                 String name = f.getFileName().toString();
-                if (java.util.regex.Pattern.compile("class \\w+ extends WorldStore<").matcher(s).find()) {
-                    savedData++; // the base reads through the chain and stamps the version
-                } else if (java.util.regex.Pattern.compile("class (?!LegacyRaidSpecies)\\w+ extends SavedData").matcher(s).find()) {
-                    savedData++;
-                    if (!s.contains("Versioned.upgrade(") || !s.contains("Versioned.stamp(")) unversioned.add(name);
-                }
+                // A world file is a WorldStore, whose base reads through the chain and stamps the version (see everyWorldFileIsAStore).
+                if (java.util.regex.Pattern.compile("class \\w+ extends WorldStore<").matcher(s).find()) savedData++;
                 // A player attachment: its codec must be a Versioned one, wherever it is declared.
                 var m = java.util.regex.Pattern.compile("\\.serialize\\(([\\w.]+)\\)").matcher(s);
                 while (m.find()) {
@@ -448,7 +474,7 @@ public final class FoundationTests {
             check("sources readable", false);
             return;
         }
-        check("every SavedData and player attachment is versioned (" + savedData + " files, " + attachments
+        check("every world store and player attachment is versioned (" + savedData + " files, " + attachments
                 + " attachments; unversioned " + unversioned + ")", unversioned.isEmpty() && savedData > 20 && attachments >= 5);
     }
 

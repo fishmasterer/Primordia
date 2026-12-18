@@ -47,7 +47,10 @@ import net.minecraft.world.level.block.BellBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
-import net.minecraft.world.level.saveddata.SavedData;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.neoforge.save.WorldCodecs;
+import dev.primordia.neoforge.save.WorldStore;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
@@ -120,62 +123,63 @@ public final class GuardPosts {
 
     public record Post(String dim, BlockPos pos) {}
 
-    public static final class Data extends SavedData {
-        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
-        final Map<UUID, List<Post>> posts = new LinkedHashMap<>();
+    /** Each town's guard posts ({@code primordia_guard_posts}): {@code Posts: [{Town, Dim, Pos: [x, y, z]}]}. */
+    public static final class Data extends WorldStore<Map<UUID, List<Post>>> {
+        private record Entry(UUID town, String dim, BlockPos pos) {}
+
+        private static final Codec<Entry> ENTRY = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.UUID.fieldOf("Town").forGetter(Entry::town),
+                WorldCodecs.field(Codec.STRING, "Dim", "").forGetter(Entry::dim),
+                WorldCodecs.XYZ.xmap(v -> new BlockPos(v[0], v[1], v[2]), q -> new int[]{q.getX(), q.getY(), q.getZ()}).fieldOf("Pos").forGetter(Entry::pos)
+        ).apply(i, Entry::new));
+
+        static final Codec<Map<UUID, List<Post>>> CODEC = WorldCodecs.root("Posts", WorldCodecs.list(ENTRY), List.of()).xmap(l -> {
+            Map<UUID, List<Post>> m = new LinkedHashMap<>();
+            for (Entry e : l) m.computeIfAbsent(e.town(), k -> new ArrayList<>()).add(new Post(e.dim(), e.pos()));
+            return m;
+        }, m -> {
+            List<Entry> out = new ArrayList<>();
+            m.forEach((town, list) -> list.forEach(p -> out.add(new Entry(town, p.dim(), p.pos()))));
+            return out;
+        });
+
+        public static final Kind<Map<UUID, List<Post>>, Data> KIND = WorldStore.kind("primordia_guard_posts",
+                dev.primordia.neoforge.save.SaveFormats.GUARD_POSTS, CODEC, LinkedHashMap::new, Data::new).copyOnWrite(m -> {
+                    Map<UUID, List<Post>> out = new LinkedHashMap<>();
+                    m.forEach((k, v) -> out.put(k, new ArrayList<>(v)));
+                    return out;
+                });
+        public static final Factory<Data> FACTORY = KIND.factory();
+
+        private Data(Map<UUID, List<Post>> posts) {
+            super(KIND, posts);
+        }
 
         public static Data get(MinecraftServer server) {
-            return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "primordia_guard_posts");
+            return KIND.get(server);
         }
 
         public List<Post> of(UUID town) {
-            return List.copyOf(posts.getOrDefault(town, List.of()));
+            return List.copyOf(get().getOrDefault(town, List.of()));
         }
 
         void add(UUID town, Post p) {
-            posts.computeIfAbsent(town, k -> new ArrayList<>()).add(p);
-            setDirty();
+            edit(m -> m.computeIfAbsent(town, k -> new ArrayList<>()).add(p));
         }
 
         Optional<UUID> remove(Post p) {
-            for (var e : posts.entrySet()) if (e.getValue().remove(p)) { setDirty(); return Optional.of(e.getKey()); }
-            return Optional.empty();
+            Optional<UUID> town = townAt(p);
+            town.ifPresent(t -> edit(m -> m.get(t).remove(p)));
+            return town;
         }
 
         public void forgetTown(UUID town) {
-            if (posts.remove(town) != null) setDirty();
+            editIf(m -> m.remove(town) != null);
         }
 
         public Optional<UUID> townAt(Post p) {
-            for (var e : posts.entrySet()) if (e.getValue().contains(p)) return Optional.of(e.getKey());
+            for (var e : get().entrySet()) if (e.getValue().contains(p)) return Optional.of(e.getKey());
             return Optional.empty();
-        }
-
-        @Override
-        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-            ListTag l = new ListTag();
-            posts.forEach((town, list) -> {
-                for (Post p : list) {
-                    CompoundTag t = new CompoundTag();
-                    t.putUUID("Town", town);
-                    t.putString("Dim", p.dim());
-                    t.put("Pos", NbtUtils.writeBlockPos(p.pos()));
-                    l.add(t);
-                }
-            });
-            tag.put("Posts", l);
-            return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.GUARD_POSTS);
-        }
-
-        static Data load(CompoundTag saved, HolderLookup.Provider registries) {
-            CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.GUARD_POSTS);
-            Data d = new Data();
-            for (Tag x : tag.getList("Posts", Tag.TAG_COMPOUND)) {
-                CompoundTag t = (CompoundTag) x;
-                NbtUtils.readBlockPos(t, "Pos").ifPresent(pos ->
-                        d.posts.computeIfAbsent(t.getUUID("Town"), k -> new ArrayList<>()).add(new Post(t.getString("Dim"), pos)));
-            }
-            return d;
         }
     }
 

@@ -60,8 +60,27 @@ public final class WorldStoreGameTests {
                 SaveCorpus.kept(where + " (added)", again, expected, problems);
             }
         }
-        helper.assertTrue(checked >= 3, "The corpus has files of at least three stores (" + checked + ")");
+        List<String> notStores = new ArrayList<>();
+        for (SaveFiles.WorldFile wf : SaveFiles.WORLD.values())
+            if (!(wf.factory().constructor().get() instanceof WorldStore<?>)) notStores.add(wf.name());
+        helper.assertTrue(notStores.isEmpty(), "Every world file is a store: " + notStores);
+        helper.assertTrue(checked >= SaveFiles.WORLD.size(), "Every store has a corpus file to check (" + checked + " of " + SaveFiles.WORLD.size() + ")");
         helper.assertTrue(problems.isEmpty(), problems.size() + " stores saved a file differently:\n  " + String.join("\n  ", problems));
+        helper.succeed();
+    }
+
+    /** An edit made by code another edit runs (a siege's step ending the siege) lands in the same copy, not lost. */
+    @GameTest(template = "floor", batch = "save")
+    public static void anEditInsideAnEditKeepsBoth(GameTestHelper helper) {
+        var claims = dev.primordia.neoforge.claim.ClaimData.FACTORY.constructor().get();
+        var a = dev.primordia.core.claim.Claimant.player(UUID.randomUUID());
+        claims.edit(m -> {
+            m.claim(new dev.primordia.core.claim.ChunkRef("minecraft:overworld", 0, 0), a, 0);
+            helper.assertTrue(claims.map().total() == 1, "Code inside the edit sees the edit's own change");
+            return claims.edit(n -> n.claim(new dev.primordia.core.claim.ChunkRef("minecraft:overworld", 1, 0), a, 0));
+        });
+        helper.assertTrue(claims.map().total() == 2, "Both claims kept: " + claims.map().total());
+        helper.assertTrue(claims.isDirty(), "The edit marked the store");
         helper.succeed();
     }
 

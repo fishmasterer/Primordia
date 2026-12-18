@@ -98,7 +98,6 @@ public final class Work {
                     : "Another plan starts right here").withStyle(ChatFormatting.RED), true);
             return Optional.empty();
         }
-        data.setDirty();
         BuildingPlansItem.outline(level, bp, origin, turns);
         level.playSound(null, origin, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
         int builders = level.getEntitiesOfClass(CreatureEntity.class, new AABB(origin).inflate(dev.primordia.core.work.JobRules.ORDER_SEARCH),
