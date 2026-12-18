@@ -116,8 +116,8 @@ final class PaintPicker extends AbstractWidget {
         for (int i = 0; i < rec.size(); i++) {
             if (in(mx, my, RECENT_X + i * (SW + SW_GAP), RECENT_Y, SW, SW)) { pick(rec.get(i), true); Tidepool.click(); return true; }
         }
-        // The rest of the card swallows clicks so they don't reach the screen behind it.
-        return in(mx, my, 0, 0, W, H);
+        // The rest of the card is left to the buttons over it (the editor keeps such clicks off the preview).
+        return false;
     }
 
     @Override

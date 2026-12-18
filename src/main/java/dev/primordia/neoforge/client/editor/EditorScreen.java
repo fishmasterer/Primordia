@@ -411,7 +411,10 @@ public class EditorScreen extends Screen {
         toolbar.clear();
         undoButton = redoButton = null;
         int y = prevY0 + 2, x = prevX1 - 2;
-        buildModeTabs();
+        int tabsEnd = buildModeTabs();
+        // A narrow preview (big GUI scale): Undo and Redo drop to the second row rather than cover the tabs.
+        undoLow = tabsEnd + 68 > x;
+        if (undoLow) y += 16;
         if (pen) {
             buildPenMoves();
             return;
@@ -443,7 +446,7 @@ public class EditorScreen extends Screen {
         if (vertebra >= 0 || selected < 0 || selected >= draft.parts().size()) return;
         var parts = PartDataLoader.INSTANCE;
         int at = selected;
-        rowX = prevX0 + 4;
+        startRow();
         java.util.function.BiConsumer<String, Runnable> add = (key, run) ->
                 rowButton(Tidepool.tr("editor.pair." + key), Tidepool.tr("editor.pair." + key + ".tip"), run);
         if (current().mirror()) add.accept("split", this::splitOrJoin);
@@ -457,13 +460,24 @@ public class EditorScreen extends Screen {
     }
 
     /** Where the next button of the row under the mode tabs goes. */
-    private int rowX;
+    private int rowX, rowY;
+
+    private void startRow() {
+        rowX = prevX0 + 4;
+        rowY = prevY0 + 18;
+    }
 
     /** One more button on the row under the mode tabs; left out (null) if the row is full. */
     private Button rowButton(String label, String tip, Runnable run) {
-        int w = font.width(label) + 10;
-        if (rowX + w > prevX1 - 4) return null;
-        Button b = tb(Component.literal(label), btn -> run.run()).bounds(rowX, prevY0 + 18, w, 14)
+        int w = Math.min(font.width(label) + 10, prevX1 - prevX0 - 8);
+        // The first row stops short of Undo and Redo when they share it; a full row wraps to the next.
+        int right = prevX1 - 4 - (undoLow && rowY == prevY0 + 18 ? 68 : 0);
+        if (rowX + w > right) {
+            if (rowY >= prevY0 + 50) return null;
+            rowX = prevX0 + 4;
+            rowY += 16;
+        }
+        Button b = tb(Component.literal(label), btn -> run.run()).bounds(rowX, rowY, w, 14)
                 .tooltip(Tooltip.create(Component.literal(tip))).build();
         addRenderableWidget(b);
         toolbar.add(b);
@@ -474,7 +488,7 @@ public class EditorScreen extends Screen {
     /** With a vertebra selected: the whole-spine tools that would change something. */
     private void buildSpineTools() {
         if (vertebra < 0) return;
-        rowX = prevX0 + 4;
+        startRow();
         spineTool("smooth", dev.primordia.core.genome.SpineEdits::smooth);
         spineTool("straighten", dev.primordia.core.genome.SpineEdits::straighten);
         spineTool("even", dev.primordia.core.genome.SpineEdits::spaceEvenly);
@@ -503,7 +517,7 @@ public class EditorScreen extends Screen {
     private void buildDesignRow() {
         // Land designs only: a swimmer's body is its own kind and isn't kept or swapped here.
         if (vertebra >= 0 || selected >= 0 || swimEditor()) return;
-        rowX = prevX0 + 4;
+        startRow();
         var kept = DesignLibrary.all();
         rowButton(Tidepool.tr("editor.designs.keep"), Tidepool.tr("editor.designs.keep.tip"), () -> {
             note(DesignLibrary.keep(draft) ? "editor.designs.kept" : "editor.designs.failed");
@@ -537,7 +551,7 @@ public class EditorScreen extends Screen {
 
     /** In the test pen: a button for each move, beside their keys. */
     private void buildPenMoves() {
-        rowX = prevX0 + 4;
+        startRow();
         int[] keys = {GLFW.GLFW_KEY_B, GLFW.GLFW_KEY_E, GLFW.GLFW_KEY_C, GLFW.GLFW_KEY_R, GLFW.GLFW_KEY_X, GLFW.GLFW_KEY_Q};
         String[] names = {"bite", "eat", "cheer", "rest", "shake", "call"};
         for (int i = 0; i < keys.length; i++) {
@@ -557,12 +571,20 @@ public class EditorScreen extends Screen {
     }
 
     /** Build, Paint and Test, as tabs along the top-left of the preview. */
-    private void buildModeTabs() {
+    /** Whether Undo and Redo sit on the second row of the preview's toolbar (a narrow preview). */
+    private boolean undoLow;
+
+    /** Builds the tabs; returns the x just past the last one. */
+    private int buildModeTabs() {
         int x = prevX0 + 4, y = prevY0 + 2;
         Mode now = mode();
+        int natural = 0;
+        for (Mode m : Mode.values()) natural += Math.max(30, font.width(Tidepool.tr("editor.mode." + m.name().toLowerCase(Locale.ROOT))) + 10) + 2;
+        // Squeezed evenly when the preview is narrower than the tabs (the labels clip to fit).
+        boolean squeeze = natural > prevX1 - prevX0 - 8;
         for (Mode m : Mode.values()) {
             String key = "editor.mode." + m.name().toLowerCase(Locale.ROOT);
-            int w = Math.max(30, font.width(Tidepool.tr(key)) + 10);
+            int w = squeeze ? (prevX1 - prevX0 - 8 - 4) / 3 : Math.max(30, font.width(Tidepool.tr(key)) + 10);
             var b = tb(Component.literal(Tidepool.tr(key)), btn -> switchMode(m)).bounds(x, y, w, 14)
                     .tooltip(Tooltip.create(Component.literal(Tidepool.tr(key + ".tip"))));
             if (m == now) b.primary();
@@ -571,6 +593,7 @@ public class EditorScreen extends Screen {
             if (paintSlot < 0) toolbar.add(built);
             x += w + 2;
         }
+        return x;
     }
 
     private void switchMode(Mode m) {
@@ -712,6 +735,9 @@ public class EditorScreen extends Screen {
                 samples.put(c, in.stream().filter(this::usable).findFirst().orElse(in.get(0)));
             }
         }
+        // Parts you can place first; locked ones wait at the bottom.
+        parts = new ArrayList<>(parts);
+        parts.sort(Comparator.comparing((PartDefinition d) -> !usable(d)));
         listHeading = filtered ? Tidepool.tr(category.key()) + " (" + parts.size() + ")" : Tidepool.tr("editor.parts");
         emptyListY = parts.isEmpty() ? top + 4 : -1;
         emptyListX = filtered ? 8 + PartList.STRIP_W + 4 : 8;
@@ -800,9 +826,48 @@ public class EditorScreen extends Screen {
 
         if (pen) return;
         if (selected >= draft.parts().size()) selected = draft.parts().size() - 1;
+        int before = children().size();
         if (vertebra >= 0) buildVertebraControls(x, w, INSPECT_Y);
         else if (selected >= 0) buildPartControls(x, w, INSPECT_Y);
         else buildBodyControls(x, w, INSPECT_Y);
+        fitInspector(new ArrayList<>(children().subList(before, children().size())));
+    }
+
+    /** How far the inspector's controls are scrolled up, when they don't all fit (a big GUI scale). */
+    private int inspectorScroll;
+    /** How many pixels of controls don't fit, or 0. */
+    private int inspectorOverflow;
+    /** The bottom of the room the controls may use; the summary hides when it's needed for them. */
+    private int inspectorBottom;
+    private boolean summaryHidden;
+
+    /**
+     * On a small screen (a big GUI scale) the controls can run past Save. Then the creature summary gives up its
+     * room, and if that isn't enough the controls scroll with the wheel; any that are scrolled out of the column
+     * are hidden, so nothing sits under Save or the header.
+     */
+    private void fitInspector(List<? extends net.minecraft.client.gui.components.events.GuiEventListener> added) {
+        List<net.minecraft.client.gui.components.AbstractWidget> rows = new ArrayList<>();
+        int bottom = 0;
+        for (var c : added) {
+            if (c instanceof net.minecraft.client.gui.components.AbstractWidget a && a.getY() > INSPECT_Y) {
+                rows.add(a);
+                bottom = Math.max(bottom, a.getY() + a.getHeight());
+            }
+        }
+        summaryHidden = bottom > summaryY - 6;
+        inspectorBottom = summaryHidden ? height - 26 : summaryY - 6;
+        inspectorOverflow = Math.max(0, bottom - inspectorBottom);
+        inspectorScroll = Math.max(0, Math.min(inspectorOverflow, inspectorScroll));
+        int top = INSPECT_Y + 15;
+        for (var a : rows) {
+            a.setY(a.getY() - inspectorScroll);
+            a.visible = a.getY() >= top && a.getY() + a.getHeight() <= inspectorBottom;
+        }
+        if (swatchY >= 0) {
+            swatchY -= inspectorScroll;
+            if (swatchY < top || swatchY + 3 > inspectorBottom) swatchY = -1;
+        }
     }
 
     /** Header arrows that step through the parts (or vertebrae), with the title drawn between them. */
@@ -1227,7 +1292,15 @@ public class EditorScreen extends Screen {
         g.pose().popPose();
 
         renderPaintSwatches(g);
-        renderSummary(g, mouseX, mouseY);
+        if (summaryHidden) pendingTip = null; else renderSummary(g, mouseX, mouseY);
+        if (inspectorOverflow > 0) {
+            // A thin scrollbar at the column's edge says there's more below (or above).
+            int top = INSPECT_Y + 15, track = inspectorBottom - top;
+            int knob = Math.max(8, track * track / (track + inspectorOverflow));
+            int ky = top + (track - knob) * inspectorScroll / inspectorOverflow;
+            g.fill(width - 4, top, width - 2, inspectorBottom, 0x30000000);
+            g.fill(width - 4, ky, width - 2, ky + knob, T.muted());
+        }
         renderFooter(g);
         // The toolbar sits over the preview, so draw it again on top of the creature.
         g.pose().pushPose();
@@ -1843,6 +1916,7 @@ public class EditorScreen extends Screen {
         if (paintSlot >= 0) {
             // While picking paint, the preview still turns so you can see the colours all round.
             if (super.mouseClicked(mx, my, button)) return true;
+            if (picker != null && picker.isMouseOver(mx, my)) return true; // the card's bare space, not the water behind
             if (!inPreview(mx, my)) return false;
             drag = Drag.ORBIT;
             return true;
@@ -2058,6 +2132,12 @@ public class EditorScreen extends Screen {
         if (confirmLeave) return true;
         if (paintSlot >= 0) {
             if (inPreview(mx, my)) zoomTarget = (float) Math.max(0.4, Math.min(3, zoomTarget * (sy > 0 ? 1.1 : 1 / 1.1)));
+            return true;
+        }
+        if (inspectorOverflow > 0 && mx >= rightX - 4 && !(getChildAt(mx, my).orElse(null) instanceof ValueSlider)) {
+            int was = inspectorScroll;
+            inspectorScroll = Math.max(0, Math.min(inspectorOverflow, inspectorScroll - (int) Math.signum(sy) * 17));
+            if (was != inspectorScroll) rebuildWidgets();
             return true;
         }
         if (!inPreview(mx, my)) {
