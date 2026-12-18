@@ -1,0 +1,21 @@
+{
+ "name": "The Keeper",
+ "length": 2.7,
+ "paint": {
+  "base": "1C1A22",
+  "accent": "D8D2C0",
+  "detail": "FFC24A",
+  "pattern": "stripes"
+ },
+ "parts": [
+  "primordia:lithic_stilts",
+  "primordia:mammoth_pillars",
+  "primordia:scoria_grinder",
+  "primordia:eyes_glow",
+  "primordia:abyssal_hide",
+  "primordia:lithic_lantern",
+  "primordia:abyssal_ribbons",
+  "primordia:scoria_vents",
+  "primordia:mammoth_horn"
+ ]
+}

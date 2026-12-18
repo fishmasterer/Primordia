@@ -18,7 +18,7 @@ public final class PlanetRules {
     public static final int ARRIVE_ABOVE = 24;
 
     /** Why a jump can't happen. */
-    public enum JumpRefusal { NOT_PILOT, TOO_LOW, UNKNOWN, CLOSED, RING_LOCKED, NO_FUEL, ALREADY_THERE }
+    public enum JumpRefusal { NOT_PILOT, TOO_LOW, UNKNOWN, CLOSED, RING_LOCKED, NO_FUEL, ALREADY_THERE, KILN_SHUT }
 
     /** Fuel for a jump: one unit per ring crossed from home; going home is always free (anti-grind rule 2). */
     public static int fuel(String target, Planet p) {
@@ -68,12 +68,22 @@ public final class PlanetRules {
      */
     public static Optional<JumpRefusal> jumpRefusal(boolean pilot, double altitude, String target, Planet planet,
                                                     String here, String homeDim, int drive, int fuel) {
+        return jumpRefusal(pilot, altitude, target, planet, here, homeDim, drive, fuel, false);
+    }
+
+    /**
+     * @param kilnOpen the pilot's team holds the Waymarks that open the centre ({@link SurveyRules#kilnOpen}); the
+     *                 Kiln (ring 0) needs those and no drive
+     */
+    public static Optional<JumpRefusal> jumpRefusal(boolean pilot, double altitude, String target, Planet planet,
+                                                    String here, String homeDim, int drive, int fuel, boolean kilnOpen) {
         if (!pilot) return Optional.of(JumpRefusal.NOT_PILOT);
         if (altitude < CHART_ALTITUDE - 16) return Optional.of(JumpRefusal.TOO_LOW);
         if (HOME.equals(target)) return here.equals(homeDim) ? Optional.of(JumpRefusal.ALREADY_THERE) : Optional.empty();
         if (planet == null) return Optional.of(JumpRefusal.UNKNOWN);
         if (!planet.reachable()) return Optional.of(JumpRefusal.CLOSED);
-        if (planet.ring() > drive || planet.ring() == 0) return Optional.of(JumpRefusal.RING_LOCKED);
+        if (planet.ring() == 0 && !kilnOpen) return Optional.of(JumpRefusal.KILN_SHUT);
+        if (planet.ring() > drive) return Optional.of(JumpRefusal.RING_LOCKED);
         if (planet.dimension().equals(here)) return Optional.of(JumpRefusal.ALREADY_THERE);
         if (fuel < fuel(target, planet)) return Optional.of(JumpRefusal.NO_FUEL);
         return Optional.empty();

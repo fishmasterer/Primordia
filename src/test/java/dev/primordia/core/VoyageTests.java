@@ -196,8 +196,8 @@ public final class VoyageTests {
                 PlanetRules.jumpRefusal(true, 210, PlanetRules.HOME, null, "primordia:hush", home, 1, 0).isEmpty());
         check("home from home is refused", PlanetRules.jumpRefusal(true, 210, PlanetRules.HOME, null, home, home, 1, 0)
                 .equals(Optional.of(PlanetRules.JumpRefusal.ALREADY_THERE)));
-        check("the Kiln can't be jumped to", PlanetRules.jumpRefusal(true, 210, "kiln", planet(0, true, "primordia:kiln"), home, home, 3, 3)
-                .equals(Optional.of(PlanetRules.JumpRefusal.RING_LOCKED)));
+        check("the Kiln can't be jumped to without the Waymarks' marks", PlanetRules.jumpRefusal(true, 210, "kiln", planet(0, true, "primordia:kiln"), home, home, 3, 3)
+                .equals(Optional.of(PlanetRules.JumpRefusal.KILN_SHUT)));
     }
 
     static void drives() {
@@ -256,6 +256,30 @@ public final class VoyageTests {
         check("dealt with, the mark is yours", SurveyRules.waymarkRefusal(true, Set.of(SurveyRules.APEX)).isEmpty());
         check("a mark is taken once", SurveyRules.waymarkRefusal(true, Set.of(SurveyRules.APEX, SurveyRules.WAYMARK)).equals(Optional.of(SurveyRules.WaymarkRefusal.TAKEN)));
         check("five Waymarks open the last jump", !SurveyRules.kilnOpen(4) && SurveyRules.kilnOpen(5));
+        check("while fewer than five planets have a Waymark, the Kiln asks for all there are", SurveyRules.kilnNeeds(4) == 4 && SurveyRules.kilnNeeds(7) == 5
+                && SurveyRules.kilnNeeds(0) == 1 && SurveyRules.kilnOpen(4, 4) && !SurveyRules.kilnOpen(3, 4) && !SurveyRules.kilnOpen(4, 7));
+        Planet kiln = new Planet("The Kiln", 0, 0, "primordia:kiln", true, 1, List.of("no_air", "heat", "cold", "dark"), List.of(List.of(0, 0)), 300, "",
+                new Planet.Life("", "primordia:kiln_forge", "", "primordia:apex/kiln.json", List.of(0, -36)));
+        check("the Kiln needs the marks and no drive", PlanetRules.jumpRefusal(true, 210, "kiln", kiln, "minecraft:overworld", "minecraft:overworld", 1, 3, false)
+                .equals(Optional.of(PlanetRules.JumpRefusal.KILN_SHUT))
+                && PlanetRules.jumpRefusal(true, 210, "kiln", kiln, "minecraft:overworld", "minecraft:overworld", 1, 3, true).isEmpty()
+                && PlanetRules.jumpRefusal(true, 210, "kiln", kiln, "minecraft:overworld", "minecraft:overworld", 1, 0, true).equals(Optional.of(PlanetRules.JumpRefusal.NO_FUEL)));
+        check("every voice carries in the Kiln, airless as it is", !kiln.silent() && kiln.hazards().contains("no_air"));
+        var kilnPage = SurveyRules.page("primordia:kiln", kiln, List.of(), Set.of(SurveyRules.LANDED, SurveyRules.APEX, SurveyRules.APEX_CALMED), 1);
+        check("the Kiln's page reads landing, Keeper seen, Keeper and rekindling", kilnPage.lines().size() == 4
+                && kilnPage.lines().get(1).key().equals("keeper_seen") && kilnPage.lines().get(2).key().equals("keeper_calmed")
+                && kilnPage.lines().get(3).key().equals("rekindle") && !kilnPage.lines().get(3).done());
+        var keeper = new dev.primordia.core.social.Taste(List.of(dev.primordia.core.social.Display.CALL), dev.primordia.core.social.Display.GLOW, 3, "minecraft:apple").every();
+        java.util.Set<dev.primordia.core.social.Display> asked = new java.util.HashSet<>();
+        var keeperRng = new java.util.Random(11);
+        for (int i = 0; i < 300; i++) keeper.nextWish(keeperRng, true).display().ifPresent(asked::add);
+        check("the Keeper likes and asks for all four displays", asked.size() == 4 && java.util.Arrays.stream(dev.primordia.core.social.Display.values()).allMatch(keeper::likes));
+        check("a Starseed answers only a Kindler with a land body by water",
+                dev.primordia.core.tidepool.NewGeneration.starseedBlocked(true, true, false, true, true).equals(dev.primordia.core.tidepool.NewGeneration.NOT_KINDLER)
+                && dev.primordia.core.tidepool.NewGeneration.starseedBlocked(true, true, true, false, true).equals(dev.primordia.core.tidepool.NewGeneration.STARSEED_BODY)
+                && dev.primordia.core.tidepool.NewGeneration.starseedBlocked(true, true, true, true, false).equals(dev.primordia.core.tidepool.NewGeneration.NO_WATER)
+                && dev.primordia.core.tidepool.NewGeneration.starseedBlocked(true, true, true, true, true).isEmpty());
+        check("Voyage has a Lineage mark", dev.primordia.core.lineage.LineageRules.Mark.KINDLER.stage.equals(dev.primordia.core.stage.Stage.VOYAGE));
         check("north is -z", SurveyRules.compass(0, -10).equals("north") && SurveyRules.compass(10, 0).equals("east")
                 && SurveyRules.compass(10, 10).equals("south_east") && SurveyRules.compass(-10, -10).equals("north_west"));
         check("a sealed body keeps its own air", near(Hazard.NO_AIR.resist(Set.of("primordia:sealed"), Set.of()), 1));

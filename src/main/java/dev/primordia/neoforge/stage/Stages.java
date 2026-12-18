@@ -91,6 +91,29 @@ public final class Stages {
         return true;
     }
 
+    /**
+     * Records a stage as finished without moving the player (Voyage, the last stage, is finished by rekindling the
+     * Kiln; there is nowhere to move on to).
+     */
+    public static void markCompleted(ServerPlayer p, String stage) {
+        EvolutionData d = Evolution.get(p);
+        if (d.stages().completed().contains(stage)) return;
+        java.util.Set<String> done = new java.util.HashSet<>(d.stages().completed());
+        done.add(stage);
+        Evolution.set(p, d.withStages(d.stages().withCompleted(done)));
+    }
+
+    /**
+     * Puts a player back in the furthest stage they have reached ({@link StageFlow#furthest}). A Starseed generation
+     * crawls ashore out of the Tide Pool long after it finished Voyage: it goes back there, not to the creature stage.
+     */
+    public static void restoreFurthest(ServerPlayer p) {
+        String far = StageFlow.furthest(current(p), progress(p).completed());
+        if (far.equals(current(p))) return;
+        p.setData(Primordia.FORM, Forms.get(p).withStage(far));
+        recordSpecies(p);
+    }
+
     /** Whether the player is a Spawnling in the Tide Pool. */
     public static boolean isSpawnling(net.minecraft.world.entity.player.Player p) {
         return Forms.isEvolved(p) && dev.primordia.core.stage.StageRules.isSpawnling(Forms.get(p).stage());

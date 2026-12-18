@@ -41,6 +41,11 @@ public final class Lineage {
         record(p, Stage.TIDE_POOL, LineageRules.tidePool(food), LineageRules.tidePoolDetail(food));
     }
 
+    /** Rekindling the Kiln: Voyage's mark, kept the first time. */
+    public static void voyageDone(ServerPlayer p, boolean calmedKeeper) {
+        record(p, Stage.VOYAGE, Mark.KINDLER, calmedKeeper ? "Rekindled the Kiln, calmed the Keeper" : "Rekindled the Kiln, defeated the Keeper");
+    }
+
     static void onStageCompleted(PlayerProgressEvent.StageCompleted e) {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
         EvolutionData d = Evolution.get(p);

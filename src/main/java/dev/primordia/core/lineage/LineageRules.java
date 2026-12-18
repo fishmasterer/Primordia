@@ -26,7 +26,9 @@ public final class LineageRules {
         ADAPTIVE(Stage.CREATURE, "Adaptive", "Builders work faster"),
         FRIENDLY(Stage.TRIBE, "Welcoming", "Influence wins cities " + LineageRules.TOWN_MARK_PERCENT + "% faster"),
         INDUSTRIOUS(Stage.TRIBE, "Industrious", "Town Chests take in " + LineageRules.TOWN_MARK_PERCENT + "% more a day"),
-        AGGRESSIVE(Stage.TRIBE, "Aggressive", "Sieges take a city's square " + LineageRules.TOWN_MARK_PERCENT + "% faster");
+        AGGRESSIVE(Stage.TRIBE, "Aggressive", "Sieges take a city's square " + LineageRules.TOWN_MARK_PERCENT + "% faster"),
+        /** Voyage's mark: you rekindled the Kiln. Its effect is the Starseed, which works on any world. */
+        KINDLER(Stage.VOYAGE, "Kindler", "The Starseed hatches your next generation in any water, on any world");
 
         public final String stage, displayName, effect;
 

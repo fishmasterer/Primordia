@@ -58,9 +58,12 @@ public record Planet(String name, int ring, int angle, String dimension, boolean
         }
     }
 
-    /** Whether sound carries here. Without air only light displays reach anyone. */
+    /**
+     * Whether sound carries here. Without air only light displays reach anyone. The Kiln (ring 0) is the exception:
+     * its makers' floor carries every voice, so the Keeper can be answered in all four.
+     */
     public boolean silent() {
-        return hazards.contains(Hazard.NO_AIR.id);
+        return ring != 0 && hazards.contains(Hazard.NO_AIR.id);
     }
 
     public List<Hazard> hazardList() {

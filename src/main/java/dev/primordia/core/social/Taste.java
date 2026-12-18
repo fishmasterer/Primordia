@@ -55,6 +55,14 @@ public record Taste(List<Display> likes, Display dislike, int power, String food
         return only(Display.GLOW);
     }
 
+    /**
+     * This taste widened to every display, in the order the planets teach them: the Keeper of the Kiln asks for each
+     * world's voice, so only a body that carries all four can calm it. It likes them all.
+     */
+    public Taste every() {
+        return new Taste(List.of(Display.GLOW, Display.DANCE, Display.FLARE, Display.CALL), Display.GLOW, power, food);
+    }
+
     /** This taste narrowed to one display: a planet's apex answers its own world's voice and nothing else. */
     public Taste only(Display voice) {
         return new Taste(List.of(voice), voice == Display.CALL ? Display.FLARE : Display.CALL, power, food);

@@ -276,13 +276,32 @@ public final class TidePool {
      */
     public static boolean startNewGeneration(ServerPlayer p, dev.primordia.neoforge.entity.NestBlockEntity nest) {
         if (!newGenerationBlocked(p, nest).isEmpty()) return false;
-        Optional<BlockPos> pool = findPool(p.serverLevel(), nest.getBlockPos());
+        return hatchNewGeneration(p, findPool(p.serverLevel(), nest.getBlockPos()), nest);
+    }
+
+    /** Why this player's Starseed won't work where they stand ({@link NewGeneration#starseedBlocked}); empty if it will. */
+    public static String starseedBlocked(ServerPlayer p) {
+        return NewGeneration.starseedBlocked(enabled(), dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.NEW_GENERATIONS),
+                dev.primordia.neoforge.stage.Lineage.rows(p).stream().anyMatch(r -> r.mark() == dev.primordia.core.lineage.LineageRules.Mark.KINDLER),
+                Forms.isEvolved(p) && !isSpawnling(p), findPool(p.serverLevel(), p.blockPosition()).isPresent());
+    }
+
+    /**
+     * The Starseed (Voyage's reward): a new generation in the water where the player stands, with no Nest and at any
+     * stage, on the home world or a planet. The pack stays where it is until they crawl ashore.
+     */
+    public static boolean startStarseed(ServerPlayer p) {
+        if (!starseedBlocked(p).isEmpty()) return false;
+        return hatchNewGeneration(p, findPool(p.serverLevel(), p.blockPosition()), null);
+    }
+
+    private static boolean hatchNewGeneration(ServerPlayer p, Optional<BlockPos> pool, dev.primordia.neoforge.entity.NestBlockEntity nest) {
         PlayerForm form = Forms.get(p);
         Genome parent = form.genome().orElseThrow();
         int waiting = 0, staying = 0;
         for (CreatureEntity c : p.serverLevel().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(CreatureEntity.class),
                 c -> c.isAlive() && c.groupOwner().isEmpty() && c.isOwnedBy(p))) {
-            if (nest.store(c)) waiting++;
+            if (nest != null && nest.store(c)) waiting++;
             else {
                 c.setOrder(dev.primordia.core.companion.Order.STAY);
                 staying++;
@@ -295,7 +314,7 @@ public final class TidePool {
         for (String part : SwimParts.unlockedAt(0)) d = d.unlock(part);
         Evolution.set(p, d);
         p.getFoodData().setFoodLevel(20); // a hatchling starts fed, as offspring do in Spore
-        p.setRespawnPosition(p.serverLevel().dimension(), nest.getBlockPos().above(), p.getYRot(), true, false);
+        p.setRespawnPosition(p.serverLevel().dimension(), nest != null ? nest.getBlockPos().above() : p.blockPosition(), p.getYRot(), true, false);
         Stages.recordSpecies(p); // the species stays a creature species and keeps its body; see SpeciesBook.player
         Forms.applyStats(p);
         p.refreshDimensions();
@@ -677,6 +696,7 @@ public final class TidePool {
         p.setData(Primordia.FORM, new PlayerForm(Optional.of(land), Stage.TIDE_POOL, form.speciesId(), form.founderGenome()));
         set(p, SpawnlingData.NONE);
         Stages.completeCurrent(p); // the Tide Pool is already finished: this only moves them back to their land stage
+        Stages.restoreFurthest(p); // a Starseed generation finished far more than the creature stage
         Stages.recordSpecies(p);
         Forms.applyStats(p);
         p.refreshDimensions();
