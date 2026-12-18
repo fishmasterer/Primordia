@@ -474,7 +474,7 @@ public final class Voyage {
 
     /** World data {@code primordia_voyage}: each town's Launch Pad, and each player's ship record. */
     public static final class Data extends SavedData {
-        static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
+        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
         final Map<UUID, Site> pads = new LinkedHashMap<>();
         final Map<UUID, ShipRecord> ships = new HashMap<>();
 
