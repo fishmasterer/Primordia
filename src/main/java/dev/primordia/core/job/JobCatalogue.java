@@ -35,11 +35,11 @@ public final class JobCatalogue {
         put(m, new JobDef(Roles.HUNTER, JobDef.TRIBE, "minecraft:bone", JobDef.MEAT, Roles.HUNTER, 1,
                 new RoleSkills.Weights(0.1, Map.of("attack", 0.4, "part:primordia:arm_claw", 0.15, "ability:primordia:bite", 0.15,
                         "ability:primordia:sprint", 0.15, "speed", 0.15)),
-                List.of(Tasks.HUNT, Tasks.HARVEST, Tasks.FORAGE)));
+                List.of(Tasks.HUNT, Tasks.SCOUT)));
         // Arm parts (grasping hands), then size.
         put(m, new JobDef(Roles.BUILDER, JobDef.TRIBE, "minecraft:oak_planks", JobDef.ALWAYS, Roles.BUILDER, 2,
                 new RoleSkills.Weights(0.1, Map.of("arms", 0.3, "part:primordia:arm_grasper", 0.2, "size", 0.25)),
-                List.of(Tasks.BUILD, Tasks.HARVEST, Tasks.FORAGE)));
+                List.of(Tasks.BUILD)));
         // Health, armour and intimidate.
         put(m, new JobDef(Roles.GUARD, JobDef.TRIBE, "minecraft:shield", JobDef.HUT + "watch_post", Roles.GUARD, 3,
                 new RoleSkills.Weights(0.1, Map.of("health", 0.35, "defence", 0.35, "ability:primordia:intimidate", 0.2)),

@@ -268,10 +268,20 @@ public final class HutStakePreview {
             }
             case HUNGRY -> new ItemStack(net.minecraft.world.item.Items.COOKED_BEEF);
             case CANT_REACH -> ItemStack.EMPTY;
+            case STUCK -> new ItemStack(switch (dev.primordia.core.job.Reason.code(status.detail())) {
+                case dev.primordia.core.job.Reason.NOTHING_RIPE -> net.minecraft.world.item.Items.WHEAT_SEEDS;
+                case dev.primordia.core.job.Reason.NO_PREY -> net.minecraft.world.item.Items.BONE;
+                case dev.primordia.core.job.Reason.STORE_FULL -> net.minecraft.world.item.Items.CHEST;
+                case dev.primordia.core.job.Reason.NO_PLANS -> net.minecraft.world.item.Items.PAPER;
+                case dev.primordia.core.job.Reason.NO_ROUTE -> net.minecraft.world.item.Items.COMPASS;
+                default -> net.minecraft.world.item.Items.CLOCK;
+            });
         };
     }
 
     private static String statusWords(dev.primordia.core.companion.StatusBoard.Entry status) {
+        if (status.reason() == dev.primordia.core.companion.StatusBoard.Reason.STUCK)
+            return dev.primordia.neoforge.client.ui.Tidepool.tr("jobs.waiting", TotemScreen.reasonText(status.detail()));
         return status.reason() == dev.primordia.core.companion.StatusBoard.Reason.NEEDS_ITEM
                 ? net.minecraft.network.chat.Component.translatable(status.reason().key(), itemName(status.detail())).getString()
                 : net.minecraft.network.chat.Component.translatable(status.reason().key()).getString();

@@ -149,8 +149,13 @@ public final class WorkGoals {
         @Override
         public boolean canUse() {
             if (!isWorking(c, Job.BUILDER) || (c.tickCount + c.getId()) % 20 != 0) return false;
+            // A damaged hut is patched first (the urgent-need rung): its order counts as much nearer.
+            java.util.Set<UUID> repairs = dev.primordia.neoforge.tribe.TribeRoles.tribeOf(c)
+                    .map(t -> dev.primordia.neoforge.tribe.TribeRoles.work(c.getServer(), t).huts().stream()
+                            .filter(dev.primordia.core.tribe.HutPlan::repairing).map(dev.primordia.core.tribe.HutPlan::order)
+                            .collect(java.util.stream.Collectors.toSet())).orElse(java.util.Set.of());
             Optional<WorkOrder> o = board().assign(c.getUUID(), w -> mayServe(c, w),
-                    w -> w.distanceSq(c.getX(), c.getY(), c.getZ()), JobRules.ORDER_SEARCH);
+                    w -> w.distanceSq(c.getX(), c.getY(), c.getZ()) * (repairs.contains(w.id()) ? 0.01 : 1), JobRules.ORDER_SEARCH);
             if (o.isEmpty()) {
                 report(c, dev.primordia.core.job.Tasks.BUILD, dev.primordia.core.job.Reason.NO_PLANS);
                 return false;
@@ -210,7 +215,8 @@ public final class WorkGoals {
                 if (--recheck <= 0) {
                     recheck = 40;
                     if (Building.storeFor(level, order).count(order.waitingFor()) > 0) order.resume();
-                    else Building.nag(level, order, blueprint.name());
+                    // A tribe's builders are told about in one grouped line a minute (JobWatch) instead.
+                    else if (dev.primordia.neoforge.tribe.TribeRoles.tribeOf(c).isEmpty()) Building.nag(level, order, blueprint.name());
                     WorkData.get(c.getServer()).setDirty();
                 }
                 return;
