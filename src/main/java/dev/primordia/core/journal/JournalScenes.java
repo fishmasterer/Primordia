@@ -141,6 +141,11 @@ public final class JournalScenes {
                     step("Logs, stone and iron.", "They turn into materials.", item("minecraft:oak_log", Spot.LEFT), item("minecraft:stone", Spot.MID), item("minecraft:iron_ingot", Spot.RIGHT)),
                     step("Emeralds, gold, diamonds.", "They turn into wealth.", item("minecraft:emerald", Spot.LEFT), item("minecraft:gold_ingot", Spot.MID), item("minecraft:diamond", Spot.RIGHT)),
                     step("A little each day.", "2 materials a citizen. The rest waits.", item("primordia:town_chest", Spot.MID), bar(0.7, Spot.ABOVE_MID)))),
+            new Scene("wealth", List.of(
+                    step("Treasure in the Town Chest.", "Emeralds, gold and diamonds.", item("minecraft:emerald", Spot.LEFT), item("primordia:town_chest", Spot.MID), item("minecraft:diamond", Spot.RIGHT)),
+                    step("Trade pays wealth.", "Deliver crates on a route.", you(Spot.LEFT), item("minecraft:barrel", Spot.MID), item("minecraft:gold_ingot", Spot.RIGHT)),
+                    step("Cheer drops when you help.", "Walk over the hearts.", kin(Spot.LEFT), item("primordia:cheer", Spot.ABOVE_MID), you(Spot.RIGHT)),
+                    step("The bell spends Cheer.", "From level 2 on.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), item("primordia:cheer", Spot.RIGHT)))),
             new Scene("building", List.of(
                     step("Streets grow from the Hall.", "Path, then gravel, then stone.", item("primordia:town_hall", Spot.LEFT), item("minecraft:dirt_path", Spot.MID), item("minecraft:gravel", Spot.RIGHT)),
                     step("Take a Blueprint.", "Right-click a plot between streets.", you(Spot.LEFT), item("primordia:town_blueprint", Spot.ABOVE_MID), kin(Spot.RIGHT)),

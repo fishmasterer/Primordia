@@ -115,6 +115,13 @@ public final class JournalGuide {
                     "Materials come from building stuff: logs (4 each), planks, stone, sandstone, bricks and clay (1 each), copper ingots (2) and iron ingots (8). Wealth comes from emeralds, gold ingots and diamonds. Food goes to the town's food store.",
                     "Each day the chest takes 2 materials and 1 wealth per citizen (at least 32 materials). Anything past that waits for tomorrow, so steady deliveries beat one big pile.",
                     "Materials and wealth pay for buildings and for ringing the bell to level up.")),
+            new Page("wealth", "Wealth and Cheer", List.of(
+                    "Wealth has four sources. A Town Chest turns 4 emeralds or 2 gold ingots into 1 wealth and a diamond into 2, up to 1 wealth per citizen a day.",
+                    "Crates you deliver on a trade route pay wealth, and a city won by trade sends caravans that pay every day. A Claim Post on a river crossing or a coast pays a little each day too.",
+                    "Citizens don't earn wealth themselves. They raise the chest's daily cap, and the wealth comes from your own trading and treasure.",
+                    "Cheer is your citizens' thanks. It drops as glowing hearts when you are there: a building finishes, a raid is beaten off, a crate is handed over, a festival earns stars, or a Crier plays near you.",
+                    "Walk over the hearts within 5 minutes to bank them. From level 2 the bell needs Cheer as well as goods. At the Town Hall, hover a good or the Cheer line to see where it comes from.",
+                    "The Hall's Towns button lists every city and town you have met. There you invite a city to your next festival, open a trade route and set a held city's governor.")),
             new Page("building", "Growing your town", List.of(
                     "Citizens lay streets out from the Hall: dirt paths in a village, gravel in a town, stone in a city. Streets stay within 4 blocks of the Hall's height, and they skip water and steep slopes rather than carving through them.",
                     "On the Town Hall screen, pick a building and take its Blueprint. Right-click a plot between the streets to build it; builders raise it from your stores.",
@@ -248,7 +255,7 @@ public final class JournalGuide {
             new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "team", "growing",
                     "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "stealth", "giants", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
-            new Chapter("civilization", List.of("town", "goods", "building", "cities", "travel", "vehicles", "charters", "defence",
+            new Chapter("civilization", List.of("town", "goods", "wealth", "building", "cities", "travel", "vehicles", "charters", "defence",
                     "orders", "spire", "voyage", "planets", "shipyard", "colonies", "terraforming", "kiln")),
             new Chapter("journal", List.of("journal")));
 

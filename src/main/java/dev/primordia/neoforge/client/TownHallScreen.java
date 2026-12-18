@@ -140,6 +140,33 @@ public class TownHallScreen extends Screen {
         else if (hall.founded()) renderTown(g, f);
         else renderFounding(g, f);
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
+        if (hall.founded() && !ledger) {
+            String tip = tipAt(f, mouseX, mouseY);
+            if (tip != null) T.tooltip(g, font, java.util.List.of(Tidepool.tr("town.tip." + tip).split("\\|")), mouseX, mouseY, width, height);
+        }
+    }
+
+    /**
+     * Which good the mouse is over, for its "where this comes from" tooltip (0.26 playtest: "it's unclear how to build
+     * wealth, and what is cheer?"): a stockpile column, or a bell line that names the good.
+     */
+    private String tipAt(Tidepool.Rect f, int mx, int my) {
+        int top = f.y() + 24, x = f.x() + 12, w = f.w() - 24, half = (w - 8) / 2;
+        int gy = top + CARD_H + 6;
+        if (my >= gy + 14 && my < gy + 50 && mx >= x + 6 && !hall.goods().isEmpty()) {
+            int i = (mx - x - 6) / Math.max(1, (w - 12) / hall.goods().size());
+            if (i < hall.goods().size()) return known(hall.goods().get(i).id());
+        }
+        int i = (my - (top + 18)) / 10;
+        if (mx >= x + 6 && mx < x + half - 6 && my >= top + 18 && i < hall.checks().size()) {
+            String label = hall.checks().get(i).label().toLowerCase(java.util.Locale.ROOT);
+            for (String good : java.util.List.of("cheer", "wealth", "materials")) if (label.contains(good)) return good;
+        }
+        return null;
+    }
+
+    private static String known(String id) {
+        return java.util.List.of("food", "materials", "wealth").contains(id) ? id : null;
     }
 
     /** Draws {@code text} wrapped to {@code w}, one line per "\n" paragraph, and returns the y under it. */
