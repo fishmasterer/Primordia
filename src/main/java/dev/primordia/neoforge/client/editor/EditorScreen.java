@@ -104,6 +104,8 @@ public class EditorScreen extends Screen {
     private double handleStartDist;
     private final EditHistory history = new EditHistory();
     private Genome pressSnapshot;
+    /** The guide the dragged part last clicked onto, drawn while the drag lasts. */
+    private dev.primordia.core.genome.EditorSnap.Result snap;
     private long lastScrollRecord;
     // From the last frame: rig-space boxes and pose, and the rig-to-screen matrix.
     private List<OrientedBox> lastBoxes = List.of();
@@ -747,6 +749,41 @@ public class EditorScreen extends Screen {
         return draft.parts().get(selected);
     }
 
+    /** The dragged part after snapping to the body's guides; Ctrl places it freely. */
+    private PartPlacement snapped(PartPlacement placed, PartDefinition def) {
+        if (hasControlDown()) {
+            snap = null;
+            return placed;
+        }
+        boolean was = snap != null && snap.snapped();
+        var before = snap;
+        snap = dev.primordia.core.genome.EditorSnap.snap(draft, selected, placed, def.slot(), PartDataLoader.INSTANCE);
+        // A soft tick each time the part clicks onto a new guide.
+        if (snap.snapped() && !(was && java.util.Objects.equals(before.along(), snap.along()) && java.util.Objects.equals(before.around(), snap.around()))) {
+            if (minecraft != null) minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                    net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 1.8f, 0.12f));
+        }
+        return snap.placement();
+    }
+
+    /** Applies a symmetry or line-up edit to the selected part as one undo step. */
+    private void pairEdit(java.util.function.Function<Genome, Genome> edit, int selectAfter) {
+        Genome g = edit.apply(draft);
+        if (g == draft) return;
+        history.record(draft);
+        draft = g;
+        selected = Math.max(0, Math.min(selectAfter, draft.parts().size() - 1));
+        ui(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 1.2f);
+        rebuildWidgets();
+    }
+
+    /** Split the selected pair into two parts, or join the selected part and the one facing it into a pair. */
+    private void splitOrJoin() {
+        if (selected < 0) return;
+        if (current().mirror()) pairEdit(g -> dev.primordia.core.genome.PairEdits.splitPair(g, selected), selected);
+        else pairEdit(g -> dev.primordia.core.genome.PairEdits.joinPair(g, selected), dev.primordia.core.genome.PairEdits.indexAfterJoin(draft, selected));
+    }
+
     private void updateSelected(PartPlacement p) {
         draft = GenomeEdits.setPart(draft, selected, p);
     }
@@ -848,6 +885,7 @@ public class EditorScreen extends Screen {
             g.drawString(font, Tidepool.tr("editor.pen.hint"), prevX0 + 4, prevY1 - 11, 0xAAFFFFFF, false);
         } else {
             int w = prevX1 - prevX0 - 8;
+            if (selected >= 0 && vertebra < 0) g.drawString(font, font.plainSubstrByWidth(Tidepool.tr("editor.hint_pairs"), w), prevX0 + 4, prevY1 - 38, T.muted(), false);
             g.drawString(font, font.plainSubstrByWidth(Tidepool.tr("editor.hint_view"), w), prevX0 + 4, prevY1 - 29, T.muted(), false);
             g.drawString(font, font.plainSubstrByWidth(Tidepool.tr("editor.hint1"), w), prevX0 + 4, prevY1 - 20, T.muted(), false);
             g.drawString(font, font.plainSubstrByWidth(Tidepool.tr("editor.hint2"), w), prevX0 + 4, prevY1 - 11, T.muted(), false);
@@ -1217,7 +1255,12 @@ public class EditorScreen extends Screen {
         }
         double[] kh = vertebra >= 0 ? null : kneeHandle();
         if (kh != null) dot(g, kh, near(kh, mouseX, mouseY) ? 0xFFFFFFFF : 0xFFE080F0);
+        if (drag == Drag.PART && snap != null && snap.snapped() && selected >= 0) renderSnapGuides(g);
         g.disableScissor();
+        if (drag == Drag.PART && snap != null && snap.snapped()) {
+            String label = snapLabel(snap.along() != null ? snap.along() : snap.around());
+            g.drawString(font, label, mouseX + 8, mouseY - 4, 0xFF9FE8FF, true);
+        }
         if (!inPreview(mouseX, mouseY)) hovered = -2;
         if (inPreview(mouseX, mouseY) && drag == Drag.NONE) {
             hovered = ownerAt(mouseX, mouseY);
@@ -1229,6 +1272,49 @@ public class EditorScreen extends Screen {
             if (vi >= 0) label = vi == 0 || vi == vh.length - 1 ? "Vertebra: drag up or down to bend" : "Vertebra: drag to bend or slide, Delete removes";
             if (label != null) g.drawString(font, label, mouseX + 8, mouseY - 4, 0xFFFFE0A0, true);
         }
+    }
+
+    private String snapLabel(dev.primordia.core.genome.EditorSnap.Guide guide) {
+        String other = guide.other() >= 0 && guide.other() < draft.parts().size() ? prettyName(draft.parts().get(guide.other()).partId()) : "";
+        return switch (guide.kind()) {
+            case LEVEL -> Tidepool.tr("editor.snap.level", other);
+            case EVEN -> Tidepool.tr("editor.snap.even");
+            case MIDDLE -> Tidepool.tr("editor.snap.middle");
+            case SAME_ANGLE -> Tidepool.tr("editor.snap.same_angle", other);
+            case ANGLE_STEP -> Tidepool.tr("editor.snap.angle_step");
+        };
+    }
+
+    /** The guide a dragged part has clicked onto: a ring round the body for a place along it, a line along it for an angle. */
+    private void renderSnapGuides(GuiGraphics g) {
+        BodyMesher.Spine sp = new BodyMesher.Spine(lastPose.spine());
+        PartPlacement p = current();
+        if (snap.along() != null) {
+            double t = snap.along().value();
+            Vec3 at = sp.pointAt(t), fwd = sp.tangentAt(t), up = fwd.upAcross(), right = up.cross(fwd).normalize();
+            double r = rig.radiusAt(t) * 1.25 + 0.03;
+            for (int k = 0; k < 40; k++) {
+                double a = Math.PI * 2 * k / 40;
+                pixel(g, toScreen(at.add(up.scale(Math.cos(a) * r)).add(right.scale(Math.sin(a) * r))), 0xFF9FE8FF);
+            }
+        }
+        if (snap.around() != null) {
+            double a = Math.toRadians(snap.around().value());
+            for (int side = 0; side < (p.mirror() ? 2 : 1); side++) {
+                for (int k = -8; k <= 8; k++) {
+                    double t = Math.max(0, Math.min(1, p.seg() + k * 0.02));
+                    Vec3 fwd = sp.tangentAt(t), up = fwd.upAcross(), right = up.cross(fwd).normalize();
+                    double r = rig.radiusAt(t) * 1.25 + 0.03;
+                    pixel(g, toScreen(sp.pointAt(t).add(up.scale(Math.cos(a) * r)).add(right.scale((side == 0 ? 1 : -1) * Math.sin(a) * r))), 0xFFFFE0A0);
+                }
+            }
+        }
+    }
+
+    private static void pixel(GuiGraphics g, double[] p, int colour) {
+        int x = (int) Math.round(p[0]), y = (int) Math.round(p[1]);
+        g.fill(x - 1, y - 1, x + 2, y + 2, 0xA0000000);
+        g.fill(x, y, x + 1, y + 1, colour);
     }
 
     /** A small round-ish handle (a plus of two bars), told apart from the square ones. */
@@ -1272,6 +1358,7 @@ public class EditorScreen extends Screen {
             return true;
         }
         mouseHeld = true;
+        snap = null;
         pressSnapshot = draft;
         if (super.mouseClicked(mx, my, button)) return true;
         if (!inPreview(mx, my)) return false;
@@ -1356,23 +1443,28 @@ public class EditorScreen extends Screen {
                 PartPlacement p = current();
                 PartDefinition def = defOf(p);
                 if (def == null) break;
+                // A part that was on one side when the drag began (placed with Alt, or half of a split pair) stays
+                // single; the Mirror box pairs it again.
+                PartPlacement began = selected < dragStart.parts().size() ? dragStart.parts().get(selected) : p;
+                boolean oneSide = hasAltDown() || !began.mirror() && began.angleDeg() != 0 && began.angleDeg() != 180
+                        && !def.slot().is(PartSlot.MOUTH);
                 EditorGeometry.Hit hit = pick(mx, my, true);
                 int head = headBox();
                 boolean rides = def.slot().is(PartSlot.EYES) || def.slot().is(PartSlot.DETAIL) || def.slot().is(PartSlot.BODY);
                 if (hit != null && hit.box() == head && rides) {
                     // On the head: eyes move about the face, horns and frills over the head's own surface.
                     EditorGeometry.Surface surf = EditorGeometry.onHead(hit.point(), lastBoxes.get(head), def.slot());
-                    PartPlacement placed = EditorGeometry.moveTo(p, def.slot(), surf, hasAltDown());
+                    PartPlacement placed = EditorGeometry.moveTo(p, def.slot(), surf, oneSide);
                     if (def.slot().is(PartSlot.EYES)) {
-                        placed = new PartPlacement(p.partId(), surf.seg(), surf.angleDeg() > 180 && !hasAltDown() ? 360 - surf.angleDeg() : surf.angleDeg(),
-                                p.offset(), p.scale(), !hasAltDown(), p.shape());
+                        placed = new PartPlacement(p.partId(), surf.seg(), surf.angleDeg() > 180 && !oneSide ? 360 - surf.angleDeg() : surf.angleDeg(),
+                                p.offset(), p.scale(), !oneSide, p.shape());
                     }
-                    updateSelected(placed);
+                    updateSelected(snapped(placed, def));
                 } else {
                     // Off the body the part keeps following: aim at the spine point nearest the mouse ray.
                     Vec3 point = hit != null ? hit.point() : EditorGeometry.nearestOnRay(ray(mx, my)[0], ray(mx, my)[1], lastPose.spine());
                     EditorGeometry.Surface surf = EditorGeometry.surfaceAt(point, lastPose.spine());
-                    updateSelected(EditorGeometry.moveTo(p, def.slot(), surf, hasAltDown()));
+                    updateSelected(snapped(EditorGeometry.moveTo(p, def.slot(), surf, oneSide), def));
                 }
             }
             case HANDLE -> {
@@ -1436,6 +1528,7 @@ public class EditorScreen extends Screen {
     @Override
     public boolean mouseReleased(double mx, double my, int button) {
         mouseHeld = false;
+        snap = null;
         if (confirmLeave || paintSlot >= 0) {
             drag = Drag.NONE;
             return super.mouseReleased(mx, my, button);
@@ -1521,6 +1614,13 @@ public class EditorScreen extends Screen {
         if (key == GLFW.GLFW_KEY_F && !(getFocused() instanceof EditBox)) {
             frameSelected();
             return true;
+        }
+        if (selected >= 0 && vertebra < 0 && !hasControlDown() && !(getFocused() instanceof EditBox)) {
+            var parts = PartDataLoader.INSTANCE;
+            if (key == GLFW.GLFW_KEY_X) { splitOrJoin(); return true; }
+            if (key == GLFW.GLFW_KEY_V) { pairEdit(g -> dev.primordia.core.genome.PairEdits.flipSide(g, selected), selected); return true; }
+            if (key == GLFW.GLFW_KEY_E) { pairEdit(g -> dev.primordia.core.genome.PairEdits.spaceEvenly(g, selected, parts), selected); return true; }
+            if (key == GLFW.GLFW_KEY_M) { pairEdit(g -> dev.primordia.core.genome.PairEdits.matchKind(g, selected, parts), selected); return true; }
         }
         if (key == GLFW.GLFW_KEY_DELETE && vertebra >= 0 && !(getFocused() instanceof EditBox)) {
             removeVertebra();
