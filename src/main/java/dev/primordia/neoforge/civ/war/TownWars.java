@@ -29,7 +29,10 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.saveddata.SavedData;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.neoforge.save.WorldCodecs;
+import dev.primordia.neoforge.save.WorldStore;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
@@ -72,11 +75,11 @@ public final class TownWars {
     }
 
     public static Optional<War> war(MinecraftServer server, UUID a, UUID b) {
-        return Optional.ofNullable(Data.get(server).wars.get(pair(a, b)));
+        return Optional.ofNullable(Data.get(server).get().wars.get(pair(a, b)));
     }
 
     public static List<War> wars(MinecraftServer server) {
-        return List.copyOf(Data.get(server).wars.values());
+        return List.copyOf(Data.get(server).get().wars.values());
     }
 
     // ---- declaring ---------------------------------------------------------------------------------------------
@@ -121,9 +124,10 @@ public final class TownWars {
         RelationLedger.StanceResult r = Relations.setStance(server, Side.town(a), Side.town(target), Stance.WAR);
         if (r != RelationLedger.StanceResult.CHANGED) { Notify.chat(p, Notify.Tone.NOTE, "civ.town_war.too_soon"); return false; }
         Data d = Data.get(server);
-        d.wars.put(pair(a, target), new War(a, target, aim, city, today, today));
-        d.offers.remove(pair(a, target));
-        d.setDirty();
+        d.edit(b -> {
+            b.wars.put(pair(a, target), new War(a, target, aim, city, today, today));
+            return b.offers.remove(pair(a, target));
+        });
         String what = aim == TownDiplomacy.Aim.CITY
                 ? RivalCityData.get(server).get(city).map(RivalCity::name).orElse("a city")
                 : aim.description;
@@ -147,13 +151,12 @@ public final class TownWars {
         if (war(server, t.get().id(), target).isEmpty()) { Notify.chat(p, Notify.Tone.NOTE, "civ.town_war.not_at_war", o.get().name()); return false; }
         Data d = Data.get(server);
         String key = pair(t.get().id(), target);
-        UUID offered = d.offers.get(key);
+        UUID offered = d.get().offers.get(key);
         if (offered != null && offered.equals(target)) {
             if (!end(server, t.get().id(), target)) { Notify.chat(p, Notify.Tone.NOTE, "civ.town_war.too_soon"); return false; }
             return true;
         }
-        d.offers.put(key, t.get().id());
-        d.setDirty();
+        d.edit(b -> b.offers.put(key, t.get().id()));
         Notify.chatAll(server, RivalCities.members(server, o.get()), Notify.Tone.NEWS, "civ.town_war.peace_offered", t.get().name(), t.get().name());
         Notify.chatAll(server, RivalCities.members(server, t.get()), Notify.Tone.NOTE, "civ.town_war.peace_sent", o.get().name());
         return true;
@@ -167,9 +170,10 @@ public final class TownWars {
         RelationLedger.StanceResult r = Relations.setStance(server, Side.town(a), Side.town(b), Stance.NEUTRAL);
         if (r != RelationLedger.StanceResult.CHANGED && r != RelationLedger.StanceResult.ALREADY) return false;
         Data d = Data.get(server);
-        d.wars.remove(pair(a, b));
-        d.offers.remove(pair(a, b));
-        d.setDirty();
+        d.edit(x -> {
+            x.wars.remove(pair(a, b));
+            return x.offers.remove(pair(a, b));
+        });
         Diplomacy.makeTruce(server, a, b, WorldClock.day(server) + TownDiplomacy.TRUCE_DAYS);
         TownSavedData towns = TownSavedData.get(server);
         List<UUID> both = new ArrayList<>();
@@ -183,10 +187,9 @@ public final class TownWars {
     /** A siege was fought in this war today: it isn't quiet. */
     public static void sieged(MinecraftServer server, UUID a, UUID b) {
         Data d = Data.get(server);
-        War w = d.wars.get(pair(a, b));
+        War w = d.get().wars.get(pair(a, b));
         if (w == null) return;
-        d.wars.put(pair(a, b), new War(w.attacker(), w.defender(), w.aim(), w.city(), w.since(), WorldClock.day(server)));
-        d.setDirty();
+        d.edit(x -> x.wars.put(pair(a, b), new War(w.attacker(), w.defender(), w.aim(), w.city(), w.since(), WorldClock.day(server))));
     }
 
     /** The day: quiet wars end by themselves, and every war ends if the server switch is off. */
@@ -206,9 +209,10 @@ public final class TownWars {
     /** For tests: forgets a town's wars and offers. */
     public static void forTestsForget(MinecraftServer server, UUID town) {
         Data d = Data.get(server);
-        d.wars.values().removeIf(w -> w.involves(town));
-        d.offers.keySet().removeIf(k -> k.contains(town.toString()));
-        d.setDirty();
+        d.edit(b -> {
+            b.wars.values().removeIf(w -> w.involves(town));
+            return b.offers.keySet().removeIf(k -> k.contains(town.toString()));
+        });
     }
 
     // ---- commands -----------------------------------------------------------------------------------------------
@@ -239,53 +243,51 @@ public final class TownWars {
 
     // ---- saved ---------------------------------------------------------------------------------------------------
 
-    public static final class Data extends SavedData {
+    /** Every war between towns, by pair, and the open peace offers ({@code primordia_town_wars}). */
+    public static final class Data extends WorldStore<Data.Book> {
         public static final String NAME = "primordia_town_wars";
-        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
 
-        final Map<String, War> wars = new HashMap<>();
-        /** pair → the town that offered peace */
-        final Map<String, UUID> offers = new HashMap<>();
+        /** pair → war, and pair → the town that offered peace. Changed only inside {@link #edit}. */
+        public static final class Book {
+            final Map<String, War> wars = new HashMap<>();
+            final Map<String, UUID> offers = new HashMap<>();
+
+            Book copy() {
+                Book b = new Book();
+                b.wars.putAll(wars);
+                b.offers.putAll(offers);
+                return b;
+            }
+        }
+
+        private static final Codec<War> WAR = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.UUID.fieldOf("Attacker").forGetter(War::attacker),
+                WorldCodecs.UUID.fieldOf("Defender").forGetter(War::defender),
+                WorldCodecs.field(WorldCodecs.byNameOr(TownDiplomacy.Aim.class, TownDiplomacy.Aim.TRIBUTE), "Aim", TownDiplomacy.Aim.TRIBUTE).forGetter(War::aim),
+                WorldCodecs.nullable(WorldCodecs.UUID, "City").forGetter(War::city),
+                WorldCodecs.field(Codec.LONG, "Since", 0L).forGetter(War::since),
+                WorldCodecs.field(Codec.LONG, "LastSiege", 0L).forGetter(War::lastSiege)
+        ).apply(i, War::new));
+
+        static final Codec<Book> CODEC = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.field(WorldCodecs.list(WAR), "Wars", List.of()).forGetter(b -> List.copyOf(b.wars.values())),
+                WorldCodecs.field(WorldCodecs.map(Codec.STRING, WorldCodecs.UUID), "Offers", Map.of()).forGetter(b -> b.offers)
+        ).apply(i, (wars, offers) -> {
+            Book b = new Book();
+            for (War w : wars) b.wars.put(pair(w.attacker(), w.defender()), w);
+            b.offers.putAll(offers);
+            return b;
+        }));
+
+        public static final Kind<Book, Data> KIND = WorldStore.kind(NAME, SaveFormats.TOWN_WARS, CODEC, Book::new, Data::new).copyOnWrite(Book::copy);
+        public static final Factory<Data> FACTORY = KIND.factory();
+
+        private Data(Book book) {
+            super(KIND, book);
+        }
 
         public static Data get(MinecraftServer server) {
-            return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
-        }
-
-        @Override
-        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-            ListTag list = new ListTag();
-            for (War w : wars.values()) {
-                CompoundTag c = new CompoundTag();
-                c.putUUID("Attacker", w.attacker());
-                c.putUUID("Defender", w.defender());
-                c.putString("Aim", w.aim().name());
-                if (w.city() != null) c.putUUID("City", w.city());
-                c.putLong("Since", w.since());
-                c.putLong("LastSiege", w.lastSiege());
-                list.add(c);
-            }
-            tag.put("Wars", list);
-            CompoundTag o = new CompoundTag();
-            offers.forEach(o::putUUID);
-            tag.put("Offers", o);
-            return Versioned.stamp(tag, SaveFormats.TOWN_WARS);
-        }
-
-        static Data load(CompoundTag saved, HolderLookup.Provider registries) {
-            CompoundTag tag = Versioned.upgrade(saved, SaveFormats.TOWN_WARS);
-            Data d = new Data();
-            for (Tag x : tag.getList("Wars", Tag.TAG_COMPOUND)) {
-                CompoundTag c = (CompoundTag) x;
-                if (!c.hasUUID("Attacker") || !c.hasUUID("Defender")) continue;
-                TownDiplomacy.Aim aim;
-                try { aim = TownDiplomacy.Aim.valueOf(c.getString("Aim")); } catch (IllegalArgumentException e) { aim = TownDiplomacy.Aim.TRIBUTE; }
-                War w = new War(c.getUUID("Attacker"), c.getUUID("Defender"), aim, c.hasUUID("City") ? c.getUUID("City") : null,
-                        c.getLong("Since"), c.getLong("LastSiege"));
-                d.wars.put(pair(w.attacker(), w.defender()), w);
-            }
-            CompoundTag o = tag.getCompound("Offers");
-            for (String k : o.getAllKeys()) if (o.hasUUID(k)) d.offers.put(k, o.getUUID(k));
-            return d;
+            return KIND.get(server);
         }
     }
 }

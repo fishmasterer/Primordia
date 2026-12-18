@@ -98,7 +98,13 @@ public final class Spire {
     // ---- saved state --------------------------------------------------------------------------------------------
 
     /** Where a town's Spire Stone stands. */
-    public record Stone(String dim, BlockPos pos) {}
+    public record Stone(String dim, BlockPos pos) {
+        /** Saved as {@code Dim} and {@code Pos} (a packed block position) beside the entry's other fields. */
+        public static final com.mojang.serialization.MapCodec<Stone> FIELDS = com.mojang.serialization.codecs.RecordCodecBuilder.mapCodec(i -> i.group(
+                dev.primordia.neoforge.save.WorldCodecs.field(com.mojang.serialization.Codec.STRING, "Dim", "").forGetter(Stone::dim),
+                dev.primordia.neoforge.save.WorldCodecs.field(com.mojang.serialization.Codec.LONG.xmap(BlockPos::of, BlockPos::asLong), "Pos", BlockPos.ZERO).forGetter(Stone::pos)
+        ).apply(i, Stone::new));
+    }
 
     public static final class Data extends SavedData {
         public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);

@@ -22,7 +22,10 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.saveddata.SavedData;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.neoforge.save.WorldCodecs;
+import dev.primordia.neoforge.save.WorldStore;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -31,6 +34,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.ArrayList;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -214,82 +218,86 @@ public final class Roles {
     // ---- saved ---------------------------------------------------------------------------------------------------
 
     /** Stewards (with when each was named) and when each town's leader was last seen ({@code primordia_town_roles}). */
-    public static final class Data extends SavedData {
+    /** Each town's stewards (with when they were appointed) and when its leader was last seen ({@code primordia_town_roles}). */
+    public static final class Data extends WorldStore<Data.Book> {
         public static final String NAME = "primordia_town_roles";
-        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
 
-        private final Map<UUID, Map<UUID, Long>> stewards = new HashMap<>();
-        private final Map<UUID, Long> leaderSeen = new HashMap<>();
+        /** Changed only inside {@link #edit}. */
+        public static final class Book {
+            final Map<UUID, Map<UUID, Long>> stewards = new HashMap<>();
+            final Map<UUID, Long> leaderSeen = new HashMap<>();
+
+            Book copy() {
+                Book b = new Book();
+                stewards.forEach((t, m) -> b.stewards.put(t, new LinkedHashMap<>(m)));
+                b.leaderSeen.putAll(leaderSeen);
+                return b;
+            }
+        }
+
+        private record Steward(UUID town, UUID steward, long since) {}
+
+        private static final Codec<Steward> STEWARD = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.UUID.fieldOf("Town").forGetter(Steward::town),
+                WorldCodecs.UUID.fieldOf("Steward").forGetter(Steward::steward),
+                WorldCodecs.field(Codec.LONG, "Since", 0L).forGetter(Steward::since)
+        ).apply(i, Steward::new));
+
+        static final Codec<Book> CODEC = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.field(WorldCodecs.list(STEWARD), "Stewards", List.of()).forGetter(b -> {
+                    List<Steward> out = new ArrayList<>();
+                    b.stewards.forEach((t, m) -> m.forEach((who, since) -> out.add(new Steward(t, who, since))));
+                    return out;
+                }),
+                WorldCodecs.field(WorldCodecs.keyed(WorldCodecs.UUID.fieldOf("Town"), WorldCodecs.field(Codec.LONG, "At", 0L)), "LeaderSeen", Map.of())
+                        .forGetter(b -> b.leaderSeen)
+        ).apply(i, (stewards, seen) -> {
+            Book b = new Book();
+            for (Steward st : stewards) b.stewards.computeIfAbsent(st.town(), k -> new LinkedHashMap<>()).put(st.steward(), st.since());
+            b.leaderSeen.putAll(seen);
+            return b;
+        }));
+
+        public static final Kind<Book, Data> KIND = WorldStore.kind(NAME, dev.primordia.neoforge.save.SaveFormats.TOWN_ROLES, CODEC, Book::new, Data::new)
+                .copyOnWrite(Book::copy);
+        public static final Factory<Data> FACTORY = KIND.factory();
+
+        private Data(Book book) {
+            super(KIND, book);
+        }
 
         public static Data get(MinecraftServer server) {
-            return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+            return KIND.get(server);
         }
 
         public Map<UUID, Long> stewards(UUID town) {
-            return Map.copyOf(stewards.getOrDefault(town, Map.of()));
+            return Map.copyOf(get().stewards.getOrDefault(town, Map.of()));
         }
 
         public long leaderSeen(UUID town) {
-            return leaderSeen.getOrDefault(town, 0L);
+            return get().leaderSeen.getOrDefault(town, 0L);
         }
 
         void appoint(UUID town, UUID who, long now) {
-            stewards.computeIfAbsent(town, k -> new LinkedHashMap<>()).putIfAbsent(who, now);
-            setDirty();
+            editIf(b -> b.stewards.computeIfAbsent(town, k -> new LinkedHashMap<>()).putIfAbsent(who, now) == null);
         }
 
         void dismiss(UUID town, UUID who) {
-            Map<UUID, Long> m = stewards.get(town);
-            if (m != null && m.remove(who) != null) setDirty();
+            editIf(b -> {
+                Map<UUID, Long> m = b.stewards.get(town);
+                return m != null && m.remove(who) != null;
+            });
         }
 
         public void seen(UUID town, long now) {
-            leaderSeen.put(town, now);
-            setDirty();
+            edit(b -> b.leaderSeen.put(town, now));
         }
 
         public void forget(UUID town) {
-            stewards.remove(town);
-            leaderSeen.remove(town);
-            setDirty();
-        }
-
-        @Override
-        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-            ListTag list = new ListTag();
-            for (Map.Entry<UUID, Map<UUID, Long>> t : stewards.entrySet())
-                for (Map.Entry<UUID, Long> s : t.getValue().entrySet()) {
-                    CompoundTag c = new CompoundTag();
-                    c.putUUID("Town", t.getKey());
-                    c.putUUID("Steward", s.getKey());
-                    c.putLong("Since", s.getValue());
-                    list.add(c);
-                }
-            tag.put("Stewards", list);
-            ListTag seen = new ListTag();
-            for (Map.Entry<UUID, Long> e : leaderSeen.entrySet()) {
-                CompoundTag c = new CompoundTag();
-                c.putUUID("Town", e.getKey());
-                c.putLong("At", e.getValue());
-                seen.add(c);
-            }
-            tag.put("LeaderSeen", seen);
-            return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.TOWN_ROLES);
-        }
-
-        static Data load(CompoundTag saved, HolderLookup.Provider registries) {
-            CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.TOWN_ROLES);
-            Data d = new Data();
-            for (Tag x : tag.getList("Stewards", Tag.TAG_COMPOUND)) {
-                CompoundTag c = (CompoundTag) x;
-                if (c.hasUUID("Town") && c.hasUUID("Steward"))
-                    d.stewards.computeIfAbsent(c.getUUID("Town"), k -> new LinkedHashMap<>()).put(c.getUUID("Steward"), c.getLong("Since"));
-            }
-            for (Tag x : tag.getList("LeaderSeen", Tag.TAG_COMPOUND)) {
-                CompoundTag c = (CompoundTag) x;
-                if (c.hasUUID("Town")) d.leaderSeen.put(c.getUUID("Town"), c.getLong("At"));
-            }
-            return d;
+            edit(b -> {
+                b.stewards.remove(town);
+                return b.leaderSeen.remove(town);
+            });
         }
     }
 }

@@ -72,6 +72,22 @@ public final class WorldCodecs {
         }, Enum::name);
     }
 
+    /** An enum saved by its {@code name()}; an unknown name reads as {@code fallback} (the old {@code catch} default). */
+    public static <E extends Enum<E>> Codec<E> byNameOr(Class<E> type, E fallback) {
+        return Codec.STRING.xmap(s -> {
+            try {
+                return Enum.valueOf(type, s);
+            } catch (IllegalArgumentException e) {
+                return fallback;
+            }
+        }, Enum::name);
+    }
+
+    /** A value that may be null, written only when it isn't. */
+    public static <A> MapCodec<A> nullable(Codec<A> codec, String name) {
+        return codec.lenientOptionalFieldOf(name).xmap(o -> o.orElse(null), Optional::ofNullable);
+    }
+
     /** A value saved as text through a parser that returns empty for text it doesn't know. */
     public static <A> Codec<A> byId(Function<String, Optional<A>> parse, Function<A, String> id, String what) {
         return Codec.STRING.comapFlatMap(s -> parse.apply(s).map(DataResult::success)

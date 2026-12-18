@@ -46,7 +46,10 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
-import net.minecraft.world.level.saveddata.SavedData;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.neoforge.save.WorldCodecs;
+import dev.primordia.neoforge.save.WorldStore;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
@@ -92,48 +95,34 @@ public final class JobBoards {
     /** A board: its town and what hangs on it (empty for nothing). */
     public record Board(UUID town, ItemStack hung) {}
 
-    public static final class Data extends SavedData {
-        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
-        final Map<Spire.Stone, Board> boards = new LinkedHashMap<>();
+    /** Every job board, by where it stands: its town and the tool hung on it ({@code primordia_job_boards}). */
+    public static final class Data extends WorldStore<Map<Spire.Stone, Board>> {
+        static final Codec<Map<Spire.Stone, Board>> CODEC = WorldCodecs.root("Boards", WorldCodecs.keyed(Spire.Stone.FIELDS,
+                RecordCodecBuilder.<Board>mapCodec(i -> i.group(
+                        WorldCodecs.UUID.fieldOf("Town").forGetter(Board::town),
+                        ItemStack.CODEC.lenientOptionalFieldOf("Hung").xmap(o -> o.orElse(ItemStack.EMPTY),
+                                st -> st.isEmpty() ? java.util.Optional.empty() : java.util.Optional.of(st)).forGetter(Board::hung)
+                ).apply(i, Board::new))), Map.of()).xmap(LinkedHashMap::new, m -> m);
+        public static final Kind<Map<Spire.Stone, Board>, Data> KIND = WorldStore.kind("primordia_job_boards",
+                dev.primordia.neoforge.save.SaveFormats.JOB_BOARDS, CODEC, LinkedHashMap::new, Data::new).copyOnWrite(LinkedHashMap::new);
+        public static final Factory<Data> FACTORY = KIND.factory();
+
+        private Data(Map<Spire.Stone, Board> boards) {
+            super(KIND, boards);
+        }
 
         public static Data get(MinecraftServer server) {
-            return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "primordia_job_boards");
+            return KIND.get(server);
         }
 
         public List<Board> of(UUID town) {
             List<Board> out = new ArrayList<>();
-            for (Board b : boards.values()) if (b.town().equals(town)) out.add(b);
+            for (Board b : get().values()) if (b.town().equals(town)) out.add(b);
             return out;
         }
 
         public void forgetTown(UUID town) {
-            if (boards.values().removeIf(b -> b.town().equals(town))) setDirty();
-        }
-
-        @Override
-        public CompoundTag save(CompoundTag tag, HolderLookup.Provider reg) {
-            ListTag list = new ListTag();
-            boards.forEach((at, b) -> {
-                CompoundTag e = new CompoundTag();
-                e.putString("Dim", at.dim());
-                e.putLong("Pos", at.pos().asLong());
-                e.putUUID("Town", b.town());
-                if (!b.hung().isEmpty()) e.put("Hung", b.hung().save(reg));
-                list.add(e);
-            });
-            tag.put("Boards", list);
-            return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.JOB_BOARDS);
-        }
-
-        static Data load(CompoundTag saved, HolderLookup.Provider reg) {
-            CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.JOB_BOARDS);
-            Data d = new Data();
-            for (Tag t : tag.getList("Boards", Tag.TAG_COMPOUND)) {
-                CompoundTag e = (CompoundTag) t;
-                ItemStack hung = e.contains("Hung") ? ItemStack.parse(reg, e.get("Hung")).orElse(ItemStack.EMPTY) : ItemStack.EMPTY;
-                d.boards.put(new Spire.Stone(e.getString("Dim"), BlockPos.of(e.getLong("Pos"))), new Board(e.getUUID("Town"), hung));
-            }
-            return d;
+            editIf(m -> m.values().removeIf(b -> b.town().equals(town)));
         }
     }
 
@@ -167,21 +156,19 @@ public final class JobBoards {
             return;
         }
         Data d = Data.get(p.server);
-        d.boards.put(at(p.level(), pos), new Board(t.get().id(), ItemStack.EMPTY));
-        d.setDirty();
+        d.edit(m -> m.put(at(p.level(), pos), new Board(t.get().id(), ItemStack.EMPTY)));
         apply(p.server, t.get().id());
         Notify.chat(p, Notify.Tone.HINT, "civ.job_boards.job_board_set_hang");
     }
 
     static boolean hang(ServerPlayer p, BlockPos pos, ItemStack stack) {
         Data d = Data.get(p.server);
-        Board b = d.boards.get(at(p.level(), pos));
+        Board b = d.get().get(at(p.level(), pos));
         if (b == null || !b.hung().isEmpty() || tool(stack).isEmpty()) return false;
         if (!Claims.may(p, p.level().dimension(), pos, dev.primordia.core.claim.ClaimAction.USE)) return false;
         ItemStack one = stack.copyWithCount(1);
         if (!p.getAbilities().instabuild) stack.shrink(1);
-        d.boards.put(at(p.level(), pos), new Board(b.town(), one));
-        d.setDirty();
+        d.edit(m -> m.put(at(p.level(), pos), new Board(b.town(), one)));
         p.serverLevel().playSound(null, pos, dev.primordia.neoforge.sound.PrimordiaSounds.JOB_POSTED.get(), SoundSource.BLOCKS, 1, 1);
         apply(p.server, b.town());
         describe(p, pos);
@@ -190,11 +177,10 @@ public final class JobBoards {
 
     static void take(ServerPlayer p, BlockPos pos) {
         Data d = Data.get(p.server);
-        Board b = d.boards.get(at(p.level(), pos));
+        Board b = d.get().get(at(p.level(), pos));
         if (b == null || b.hung().isEmpty()) { describe(p, pos); return; }
         if (!Claims.may(p, p.level().dimension(), pos, dev.primordia.core.claim.ClaimAction.USE)) return;
-        d.boards.put(at(p.level(), pos), new Board(b.town(), ItemStack.EMPTY));
-        d.setDirty();
+        d.edit(m -> m.put(at(p.level(), pos), new Board(b.town(), ItemStack.EMPTY)));
         if (!p.getInventory().add(b.hung().copy())) p.drop(b.hung().copy(), false);
         p.serverLevel().playSound(null, pos, dev.primordia.neoforge.sound.PrimordiaSounds.JOB_TAKEN_DOWN.get(), SoundSource.BLOCKS, 1, 1);
         apply(p.server, b.town());
@@ -204,15 +190,15 @@ public final class JobBoards {
     static void removed(Level level, BlockPos pos) {
         if (level.getServer() == null) return;
         Data d = Data.get(level.getServer());
-        Board b = d.boards.remove(at(level, pos));
+        Board b = d.get().get(at(level, pos));
         if (b == null) return;
-        d.setDirty();
+        d.edit(m -> m.remove(at(level, pos)));
         if (!b.hung().isEmpty()) Block.popResource(level, pos, b.hung().copy());
         apply(level.getServer(), b.town());
     }
 
     static void describe(ServerPlayer p, BlockPos pos) {
-        Board b = Data.get(p.server).boards.get(at(p.level(), pos));
+        Board b = Data.get(p.server).get().get(at(p.level(), pos));
         if (b == null) {
             Notify.bar(p, Notify.Tone.NOTE, "civ.job_boards.this_board_sets_no");
             return;
