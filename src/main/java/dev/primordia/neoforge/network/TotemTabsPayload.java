@@ -16,11 +16,11 @@ import java.util.function.Function;
  */
 public record TotemTabsPayload(boolean command, String order, String orderHint, int idle, List<Role> roles,
                                List<Hut> huts, String building, List<Rival> rivals, int won, int total, int kinTier, int nextKinDna,
-                               boolean auto, Needs needs, List<Worker> workers)
+                               boolean auto, Needs needs, List<Worker> workers, int boards, boolean jobsFirst)
         implements CustomPacketPayload {
     public static final Type<TotemTabsPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "totem_tabs"));
     public static final TotemTabsPayload EMPTY = new TotemTabsPayload(false, "work", "", 0, List.of(), List.of(), "", List.of(), 0, 0, 0, -1,
-            false, Needs.NONE, List.of());
+            false, Needs.NONE, List.of(), 0, false);
 
     /** The Jobs tab's top strip (job system redesign): days of food, materials and safety, and the need that is short. */
     public record Needs(float foodDays, float materials, float safety, String pulling, int hands) {
@@ -98,6 +98,8 @@ public record TotemTabsPayload(boolean command, String order, String orderHint, 
             list(b, w.skills, b::writeFloat);
             b.writeBoolean(w.here);
         });
+        b.writeVarInt(m.boards);
+        b.writeBoolean(m.jobsFirst);
     }
 
     static TotemTabsPayload read(FriendlyByteBuf b) {
@@ -117,7 +119,9 @@ public record TotemTabsPayload(boolean command, String order, String orderHint, 
         Needs needs = new Needs(b.readFloat(), b.readFloat(), b.readFloat(), b.readUtf(), b.readVarInt());
         List<Worker> workers = list(b, x -> new Worker(b.readUUID(), b.readUtf(), b.readUtf(), b.readBoolean(), b.readFloat(), b.readFloat(),
                 b.readUtf(), b.readUtf(), b.readBoolean(), b.readBoolean(), list(b, y -> b.readFloat()), b.readBoolean()));
-        return new TotemTabsPayload(command, order, hint, idle, roles, huts, building, rivals, won, total, kinTier, nextKin, auto, needs, workers);
+        int boards = b.readVarInt();
+        boolean jobsFirst = b.readBoolean();
+        return new TotemTabsPayload(command, order, hint, idle, roles, huts, building, rivals, won, total, kinTier, nextKin, auto, needs, workers, boards, jobsFirst);
     }
 
     private static <T> void list(FriendlyByteBuf b, List<T> items, java.util.function.Consumer<T> w) {

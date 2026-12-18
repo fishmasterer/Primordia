@@ -90,8 +90,14 @@ public final class JournalGuide {
                     "Make your last changes at the Nest before you found: your first 4 kin hatch with your body, for free.")),
             new Page("kin", "Kin and food", List.of(
                     "Your kin live around the Totem. Keep it stocked with food: every member eats each day, and hungry kin leave.",
-                    "On the Totem screen, set how many kin take each role: gatherers, builders, hunters and guards. Each member takes the role furthest below its target.",
+                    "On the Totem screen's Jobs tab, the tribe sets its own job counts (Auto), or you set them. The kin best suited to each job takes it; see Jobs.",
                     "Give the tribe an order: Work (they do their roles), Rally (they follow you and fight beside you) or Defend (they hold the Totem).")),
+            new Page("jobs", "Jobs", List.of(
+                    "Each job is a list of tasks. Gatherers farm and forage. Hunters hunt, then scout. Builders build, then fetch wood (replanting the trees) and stone. Guards patrol by day and keep watch at night.",
+                    "Traders walk loads to friendly camps. A Mender's Hut opens the Healer, who heals the hurt and tends the fire.",
+                    "The Jobs tab shows who does what, or why they wait. With Auto on the tribe sets its own counts; press - or + to fix one, the lock to hand it back. Pin a member, or sneak-use the Bone Whistle on it.",
+                    "The tribe keeps a day: a meal at dawn, a break at midday, the fire at dusk, and sleep at night, in a Den's beds if there are some. Work late on the order wheel keeps them at work until midnight, once.",
+                    "In a town, job boards set the counts: up to six tools on each, one seat per tool. A pickaxe makes a Miner, who fills the Town Chests with stone. A note block makes a Crier, who raises Cheer in the square.")),
             new Page("huts", "Huts", List.of(
                     "Plan a hut on the Totem screen to get a Hut Stake, then place it on your tribe's land. Staking a hut takes some food.",
                     "Your builders raise it block by block, paying from the Totem's stores and the chests beside it. A finished hut pays you DNA.",
@@ -215,7 +221,7 @@ public final class JournalGuide {
             new Chapter("tide_pool", List.of("tidepool_grow", "tidepool_dangers", "tidepool_ashore")),
             new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "team", "growing",
                     "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "stealth", "giants", "style", "downed", "apex", "nether")),
-            new Chapter("tribe", List.of("tribe", "kin", "huts", "rivals", "gifts")),
+            new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts")),
             new Chapter("civilization", List.of("town", "goods", "building", "cities", "travel", "vehicles", "charters", "defence",
                     "orders", "spire", "voyage")),
             new Chapter("journal", List.of("journal")));

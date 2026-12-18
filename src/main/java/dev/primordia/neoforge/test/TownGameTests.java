@@ -1832,8 +1832,19 @@ public final class TownGameTests {
         helper.assertTrue(work.of(tribeNow).target(dev.primordia.core.sim.Roles.GATHERER) == 1
                 && work.of(tribeNow).target(dev.primordia.core.sim.Roles.BUILDER) == 0, "One gatherer, from the hoe: " + work.of(tribeNow).targets());
         helper.assertTrue(p.getMainHandItem().isEmpty(), "The hoe is on the board");
-        helper.assertTrue(!dev.primordia.neoforge.civ.JobBoards.forTestsHang(p, at, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD)),
-                "One tool to a board");
+        // A board holds six tools (job system step 7): a pickaxe is a Miner now, a note block a Crier.
+        for (var item : java.util.List.of(net.minecraft.world.item.Items.IRON_PICKAXE, net.minecraft.world.item.Items.NOTE_BLOCK,
+                net.minecraft.world.item.Items.IRON_SWORD, net.minecraft.world.item.Items.IRON_AXE, net.minecraft.world.item.Items.EMERALD))
+            helper.assertTrue(dev.primordia.neoforge.civ.JobBoards.forTestsHang(p, at, new net.minecraft.world.item.ItemStack(item)), "Six tools to a board: " + item);
+        helper.assertTrue(!dev.primordia.neoforge.civ.JobBoards.forTestsHang(p, at, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE_HOE)),
+                "but no seventh");
+        var six = work.of(TribeSavedData.get(server).get(tribe.id()).orElseThrow());
+        helper.assertTrue(six.target(dev.primordia.core.job.JobCatalogue.MINER) == 1 && six.target(dev.primordia.core.job.JobCatalogue.CRIER) == 1
+                && six.target(dev.primordia.core.sim.Roles.BUILDER) == 1 && six.target(dev.primordia.core.sim.Roles.HUNTER) == 1
+                && six.target(dev.primordia.core.sim.Roles.TRADER) == 1, "One seat per tool: " + six.targets());
+        helper.assertTrue(dev.primordia.neoforge.tribe.TribeRoles.rows(server, town.id()).stream().anyMatch(r -> r.role().equals(dev.primordia.core.job.JobCatalogue.MINER) && r.unlocked()),
+                "A town shows its own jobs, open");
+        for (int i = 0; i < 5; i++) dev.primordia.neoforge.civ.JobBoards.forTestsTake(p, at); // the last tools hung come down first
 
         dev.primordia.neoforge.civ.JobBoards.forTestsTake(p, at);
         helper.assertTrue(p.getInventory().items.stream().anyMatch(s -> s.is(net.minecraft.world.item.Items.DIAMOND_HOE)), "The same diamond hoe comes back");

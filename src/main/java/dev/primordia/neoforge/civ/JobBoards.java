@@ -89,8 +89,16 @@ public final class JobBoards {
 
     // ---- saved state --------------------------------------------------------------------------------------------
 
-    /** A board: its town and what hangs on it (empty for nothing). */
-    public record Board(UUID town, ItemStack hung) {}
+    /** A board: its town and the tools that hang on it, up to {@link JobBoardRules#MAX_TOOLS}. */
+    public record Board(UUID town, List<ItemStack> tools) {
+        public Board {
+            tools = List.copyOf(tools);
+        }
+
+        Board with(List<ItemStack> next) {
+            return new Board(town, next);
+        }
+    }
 
     public static final class Data extends SavedData {
         public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
@@ -118,7 +126,9 @@ public final class JobBoards {
                 e.putString("Dim", at.dim());
                 e.putLong("Pos", at.pos().asLong());
                 e.putUUID("Town", b.town());
-                if (!b.hung().isEmpty()) e.put("Hung", b.hung().save(reg));
+                ListTag tools = new ListTag();
+                for (ItemStack s : b.tools()) if (!s.isEmpty()) tools.add(s.save(reg));
+                e.put("Tools", tools);
                 list.add(e);
             });
             tag.put("Boards", list);
@@ -130,8 +140,9 @@ public final class JobBoards {
             Data d = new Data();
             for (Tag t : tag.getList("Boards", Tag.TAG_COMPOUND)) {
                 CompoundTag e = (CompoundTag) t;
-                ItemStack hung = e.contains("Hung") ? ItemStack.parse(reg, e.get("Hung")).orElse(ItemStack.EMPTY) : ItemStack.EMPTY;
-                d.boards.put(new Spire.Stone(e.getString("Dim"), BlockPos.of(e.getLong("Pos"))), new Board(e.getUUID("Town"), hung));
+                List<ItemStack> tools = new ArrayList<>();
+                for (Tag s : e.getList("Tools", Tag.TAG_COMPOUND)) ItemStack.parse(reg, s).ifPresent(tools::add);
+                d.boards.put(new Spire.Stone(e.getString("Dim"), BlockPos.of(e.getLong("Pos"))), new Board(e.getUUID("Town"), tools));
             }
             return d;
         }
@@ -155,6 +166,7 @@ public final class JobBoards {
         if (s.is(ItemTags.PICKAXES)) return Optional.of(JobBoardRules.Tool.PICKAXE);
         if (s.is(ItemTags.AXES)) return Optional.of(JobBoardRules.Tool.AXE);
         if (s.is(Items.EMERALD)) return Optional.of(JobBoardRules.Tool.EMERALD);
+        if (s.is(Items.NOTE_BLOCK)) return Optional.of(JobBoardRules.Tool.NOTE_BLOCK);
         return Optional.empty();
     }
 
@@ -167,7 +179,7 @@ public final class JobBoards {
             return;
         }
         Data d = Data.get(p.server);
-        d.boards.put(at(p.level(), pos), new Board(t.get().id(), ItemStack.EMPTY));
+        d.boards.put(at(p.level(), pos), new Board(t.get().id(), List.of()));
         d.setDirty();
         apply(p.server, t.get().id());
         Notify.news(p, Notify.Tone.HINT, "civ.job_boards.job_board_set_hang");
@@ -176,11 +188,13 @@ public final class JobBoards {
     static boolean hang(ServerPlayer p, BlockPos pos, ItemStack stack) {
         Data d = Data.get(p.server);
         Board b = d.boards.get(at(p.level(), pos));
-        if (b == null || !b.hung().isEmpty() || tool(stack).isEmpty()) return false;
+        if (b == null || b.tools().size() >= JobBoardRules.MAX_TOOLS || tool(stack).isEmpty()) return false;
         if (!Claims.may(p, p.level().dimension(), pos, dev.primordia.core.claim.ClaimAction.USE)) return false;
         ItemStack one = stack.copyWithCount(1);
         if (!p.getAbilities().instabuild) stack.shrink(1);
-        d.boards.put(at(p.level(), pos), new Board(b.town(), one));
+        List<ItemStack> next = new ArrayList<>(b.tools());
+        next.add(one);
+        d.boards.put(at(p.level(), pos), b.with(next));
         d.setDirty();
         p.serverLevel().playSound(null, pos, dev.primordia.neoforge.sound.PrimordiaSounds.JOB_POSTED.get(), SoundSource.BLOCKS, 1, 1);
         apply(p.server, b.town());
@@ -191,11 +205,13 @@ public final class JobBoards {
     static void take(ServerPlayer p, BlockPos pos) {
         Data d = Data.get(p.server);
         Board b = d.boards.get(at(p.level(), pos));
-        if (b == null || b.hung().isEmpty()) { describe(p, pos); return; }
+        if (b == null || b.tools().isEmpty()) { describe(p, pos); return; }
         if (!Claims.may(p, p.level().dimension(), pos, dev.primordia.core.claim.ClaimAction.USE)) return;
-        d.boards.put(at(p.level(), pos), new Board(b.town(), ItemStack.EMPTY));
+        List<ItemStack> next = new ArrayList<>(b.tools());
+        ItemStack last = next.remove(next.size() - 1); // the last tool hung comes down first
+        d.boards.put(at(p.level(), pos), b.with(next));
         d.setDirty();
-        if (!p.getInventory().add(b.hung().copy())) p.drop(b.hung().copy(), false);
+        if (!p.getInventory().add(last.copy())) p.drop(last.copy(), false);
         p.serverLevel().playSound(null, pos, dev.primordia.neoforge.sound.PrimordiaSounds.JOB_TAKEN_DOWN.get(), SoundSource.BLOCKS, 1, 1);
         apply(p.server, b.town());
         describe(p, pos);
@@ -207,7 +223,7 @@ public final class JobBoards {
         Board b = d.boards.remove(at(level, pos));
         if (b == null) return;
         d.setDirty();
-        if (!b.hung().isEmpty()) Block.popResource(level, pos, b.hung().copy());
+        for (ItemStack s : b.tools()) Block.popResource(level, pos, s.copy());
         apply(level.getServer(), b.town());
     }
 
@@ -217,9 +233,64 @@ public final class JobBoards {
             Notify.bar(p, Notify.Tone.NOTE, "civ.job_boards.this_board_sets_no");
             return;
         }
-        String job = tool(b.hung()).map(t -> JobBoardRules.role(t)).map(r -> "One " + r + " (" + b.hung().getHoverName().getString() + ")")
-                .orElse("Empty: hang a tribe tool (basket, spear, mallet or Trade Tally) or a hoe, sword, pickaxe, axe or emerald");
-        p.displayClientMessage(Component.literal(job).withStyle(ChatFormatting.YELLOW), true);
+        if (b.tools().isEmpty()) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.job_boards.empty", JobBoardRules.MAX_TOOLS);
+            return;
+        }
+        java.util.Map<String, Integer> seats = new java.util.LinkedHashMap<>();
+        for (ItemStack s : b.tools()) tool(s).map(JobBoardRules::role).ifPresent(r -> seats.merge(r, 1, Integer::sum));
+        StringBuilder line = new StringBuilder();
+        seats.forEach((r, n) -> line.append(line.isEmpty() ? "" : ", ").append(n).append(" ").append(r));
+        Notify.bar(p, Notify.Tone.NOTE, "civ.job_boards.holds", line.toString(), b.tools().size(), JobBoardRules.MAX_TOOLS);
+    }
+
+    // ---- the Jobs screen ----------------------------------------------------------------------------------------
+
+    /** Who opened a town's Jobs screen from which board, so its actions work from beside the board. */
+    private record Opened(BlockPos board, BlockPos totem, boolean fresh) {}
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Opened>> OPENED =
+            dev.primordia.neoforge.util.ServerScoped.of(java.util.HashMap::new); // memory-only: the board a player's open Jobs screen came from
+
+    /** Opens the town's Jobs screen (the Totem screen on its Jobs tab), as the Totem itself would. */
+    static void openJobs(ServerPlayer p, BlockPos pos) {
+        Board b = Data.get(p.server).boards.get(at(p.level(), pos));
+        if (b == null) {
+            describe(p, pos);
+            return;
+        }
+        Optional<Tribe> t = TribeSavedData.get(p.server).get(b.town());
+        BlockPos totem = t.map(x -> Tribes.totemPos(x)).orElse(null);
+        if (totem == null || !p.level().isLoaded(totem) || !(p.level().getBlockEntity(totem) instanceof dev.primordia.neoforge.tribe.TotemBlockEntity te)) {
+            describe(p, pos);
+            return;
+        }
+        OPENED.get().put(p.getUUID(), new Opened(pos.immutable(), totem, true));
+        Tribes.openScreen(p, te);
+    }
+
+    /** Once, for the screen just opened from a board: show the Jobs tab first. */
+    public static boolean jobsFirst(ServerPlayer p) {
+        Opened o = OPENED.get().get(p.getUUID());
+        if (o == null || !o.fresh()) return false;
+        OPENED.get().put(p.getUUID(), new Opened(o.board(), o.totem(), false));
+        return true;
+    }
+
+    /** Whether the player stands by the board it opened this Totem's screen from. */
+    public static boolean besideBoardFor(ServerPlayer p, BlockPos totem) {
+        Opened o = OPENED.get().get(p.getUUID());
+        return o != null && o.totem().equals(totem) && Data.get(p.server).boards.containsKey(at(p.level(), o.board()))
+                && p.distanceToSqr(o.board().getX() + 0.5, o.board().getY() + 0.5, o.board().getZ() + 0.5) <= 64;
+    }
+
+    /** The town's boards in this dimension holding this kind of tool: a Miner works the rock face nearest its board. */
+    public static List<BlockPos> boardsWith(MinecraftServer server, UUID town, String dim, JobBoardRules.Tool kind) {
+        List<BlockPos> out = new ArrayList<>();
+        Data.get(server).boards.forEach((at, b) -> {
+            if (b.town().equals(town) && at.dim().equals(dim) && b.tools().stream().anyMatch(s -> tool(s).filter(kind::equals).isPresent()))
+                out.add(at.pos());
+        });
+        return out;
     }
 
     // ---- the counts ---------------------------------------------------------------------------------------------
@@ -235,7 +306,7 @@ public final class JobBoards {
         if (tribe.isEmpty()) return;
         List<Board> boards = Data.get(server).of(town);
         List<JobBoardRules.Tool> hung = new ArrayList<>();
-        for (Board b : boards) tool(b.hung()).ifPresent(hung::add);
+        for (Board b : boards) for (ItemStack s : b.tools()) tool(s).ifPresent(hung::add);
         var targets = JobBoardRules.targets(boards.size(), hung, GuardPosts.Data.get(server).of(town).size());
         if (targets.isEmpty()) return;
         TribeWorkData data = TribeWorkData.get(server);
@@ -279,9 +350,13 @@ public final class JobBoards {
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
 
+        /** Empty hand: open the town's Jobs screen; sneaking, take the last tool down. */
         @Override
         protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-            if (player instanceof ServerPlayer p) take(p, pos);
+            if (player instanceof ServerPlayer p) {
+                if (p.isShiftKeyDown()) take(p, pos);
+                else openJobs(p, pos);
+            }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
 
