@@ -99,7 +99,7 @@ public final class NightProwlers {
             int spawned = spawn(level, t, n, rng);
             if (spawned == 0) continue;
             boolean watched = TribeRoles.work(server, t).built(HutKind.WATCH_POST) > 0;
-            Notify.chat(chief, Notify.Tone.DANGER, "tribe.night_prowlers.coming_for_totem_food", (spawned == 1 ? "A prowler is" : spawned + " prowlers are"), (watched ? " from the " + lastFrom + ", the Watch Post calls" : ""));
+            Notify.alert(chief, "tribe.night_prowlers.coming_for_totem_food", (spawned == 1 ? "A prowler is" : spawned + " prowlers are"), (watched ? " from the " + lastFrom + ", the Watch Post calls" : ""));
         }
     }
 
@@ -180,7 +180,7 @@ public final class NightProwlers {
                 it.remove();
                 ServerPlayer chief = server.getPlayerList().getPlayer(t.get().chief());
                 if (chief != null && taken > 0)
-                    Notify.chat(chief, Notify.Tone.DANGER, "tribe.night_prowlers.prowler_reached_totem_ran", taken);
+                    Notify.alert(chief, "tribe.night_prowlers.prowler_reached_totem_ran", taken);
             }
         }
     }

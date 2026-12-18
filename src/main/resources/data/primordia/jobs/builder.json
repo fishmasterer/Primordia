@@ -1,0 +1,18 @@
+{
+  "scope": "tribe",
+  "icon": "minecraft:oak_planks",
+  "unlock": "always",
+  "sim_role": "builder",
+  "order": 2,
+  "bias": 0.1,
+  "weights": {
+    "arms": 0.3,
+    "part:primordia:arm_grasper": 0.2,
+    "size": 0.25
+  },
+  "tasks": [
+    "build",
+    "harvest",
+    "forage"
+  ]
+}

@@ -243,10 +243,11 @@ public class TownHallScreen extends Screen {
             g.fill(cx, gy + 29, cx + filled, gy + 33, good.today() >= good.cap() && good.cap() > 0 ? BAD : GOOD);
             g.drawString(font, Tidepool.fit(font, Tidepool.tr("town.today", good.today(), good.cap()), bw), cx, gy + 37, T.cardText(), false);
         }
-        if (!hall.city().isEmpty())
-            g.drawString(font, Tidepool.fit(font, hall.city(), w - 4), x + 2, gy + gh + 4, T.text(), false);
+        // The city and style share the one line between the stockpile and the button row. The style line used to sit
+        // in the button row itself, so it showed through the gaps between Citizens, Towns and Blueprint (0.26 playtest).
         String style = Tidepool.tr("town.style_line", hall.style(), hall.perk());
-        g.drawString(font, Tidepool.fit(font, style, w - 310), x + 2, f.bottom() - 24, T.text(), false);
+        String line = hall.city().isEmpty() ? style : hall.city() + "  ·  " + style;
+        g.drawString(font, Tidepool.fit(font, line, w - 4), x + 2, gy + gh + 4, T.text(), false);
     }
 
     /** Every city the town holds: kind, level and size, loyalty, stock, and what needs attention; a button sets its governor's focus. */

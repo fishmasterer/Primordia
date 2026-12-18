@@ -569,7 +569,7 @@ public final class TribeHuts {
         TribeSavedData.get(server).put(t.withHutLost(h.kind()));
         TribeWorkData data = TribeWorkData.get(server);
         data.put(data.of(t).withHut(h.damaged()));
-        if (chief != null) Notify.chat(chief, Notify.Tone.DANGER, "tribe.tribe_huts.wrecked_stops_working_until", t.name(), h.kind().title());
+        if (chief != null) Notify.alert(chief, "tribe.tribe_huts.wrecked_stops_working_until", t.name(), h.kind().title());
         TribeRoles.recheck(server, TribeSavedData.get(server).get(t.id()).orElse(t));
     }
 

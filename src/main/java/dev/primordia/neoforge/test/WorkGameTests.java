@@ -104,8 +104,16 @@ public final class WorkGameTests {
         for (int y = 1; y <= 6; y++) helper.setBlock(new BlockPos(3, y, 3), Blocks.OAK_LOG);
         helper.setBlock(new BlockPos(2, 6, 3), Blocks.OAK_LEAVES);
         helper.setBlock(new BlockPos(3, 1, 1), Blocks.STONE);
-        int n = Building.clearTrees(helper.getLevel(), Blueprints.get("primordia:den").get(), helper.absolutePos(new BlockPos(1, 1, 1)), 0);
-        helper.assertTrue(n == 7, "removed " + n);
+        var den = Blueprints.get("primordia:den").get();
+        BlockPos origin = helper.absolutePos(new BlockPos(1, 1, 1));
+        // The site's margin reaches past this arena; count tree blocks out there too (another test may have grown some).
+        BlockPos[] b = Building.bounds(den, origin, 0);
+        int others = 0;
+        for (BlockPos at : BlockPos.betweenClosed(b[0].offset(-1, 0, -1), b[1].offset(1, Building.CLEAR_ABOVE, 1)))
+            if (Building.treePart(helper.getLevel().getBlockState(at))) others++;
+        others -= 7;
+        int n = Building.clearTrees(helper.getLevel(), den, origin, 0);
+        helper.assertTrue(n == 7 + others, "removed " + n + " (7 here, " + others + " next door)");
         helper.assertBlockPresent(Blocks.AIR, new BlockPos(3, 6, 3));
         helper.assertBlockPresent(Blocks.AIR, new BlockPos(2, 6, 3));
         helper.assertBlockPresent(Blocks.STONE, new BlockPos(3, 1, 1));
@@ -236,7 +244,7 @@ public final class WorkGameTests {
     public static void gathererFillsTheChest(GameTestHelper helper) {
         ServerPlayer p = owner(helper);
         ChestBlockEntity chest = chest(helper, new BlockPos(1, 1, 1));
-        worker(helper, p, Job.GATHERER, new BlockPos(3, 1, 3));
+        worker(helper, p, Job.HAULER, new BlockPos(3, 1, 3));
         ItemEntity drop = helper.spawnItem(Items.COBBLESTONE, 5.5f, 1, 5.5f);
         drop.getItem().setCount(5);
         helper.succeedWhen(() -> helper.assertTrue(chest.countItem(Items.COBBLESTONE) == 5,

@@ -14,7 +14,6 @@ import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
@@ -84,7 +83,13 @@ public class TownChestBlockEntity extends BaseContainerBlockEntity implements Wo
 
     @Override
     protected AbstractContainerMenu createMenu(int id, Inventory inv) {
-        return ChestMenu.threeRows(id, inv, this);
+        return new TownChestMenu(id, inv, this, TownChestPanel.EMPTY); // the panel goes to the client with the open packet
+    }
+
+    /** Only what the town can use goes in, by hand or by hopper: goods and food. */
+    @Override
+    public boolean canPlaceItem(int slot, ItemStack stack) {
+        return TownGoodsMap.accepts(stack);
     }
 
     /** On town land only the town's own people and allies open it; elsewhere it is an ordinary chest. */

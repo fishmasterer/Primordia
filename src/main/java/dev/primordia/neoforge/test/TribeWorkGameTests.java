@@ -240,7 +240,7 @@ public final class TribeWorkGameTests {
         TribeWorkData d = TribeWorkData.get(helper.getLevel().getServer());
         var w = d.of(t);
         for (String r : List.of(Roles.GATHERER, Roles.BUILDER, Roles.HUNTER, Roles.GUARD, Roles.TRADER)) w = w.withTarget(r, 0);
-        d.put(w.withTarget(role, n));
+        d.put(w.withAuto(false).withTarget(role, n));
     }
 
     private static String role(GameTestHelper helper, Tribe t, CreatureEntity c) {
@@ -268,6 +268,35 @@ public final class TribeWorkGameTests {
         var rows = TribeRoles.rows(server, t.id());
         helper.assertTrue(rows.size() == 5 && rows.stream().anyMatch(r -> r.role().equals(Roles.GUARD) && !r.unlocked() && !r.hint().isEmpty()),
                 "The Roles tab shows five rows with lock hints");
+        cleanUp(helper, t);
+        helper.succeed();
+    }
+
+    /** Job system step 2: Auto sets the counts, the chief's count locks a job, pins hold, and every change applies at once. */
+    @GameTest(template = "floor", batch = "tribe_work")
+    public static void autoPinsAndJobOrderApplyAtOnce(GameTestHelper helper) {
+        ServerPlayer chief = TestPlayers.mock(helper);
+        var server = helper.getLevel().getServer();
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, chief.getUUID(), Diet.HERBIVORE, 3, kin);
+        TribeRoles.recheck(server, t);
+        var w = TribeWorkData.get(server).of(t);
+        helper.assertTrue(w.auto() && w.targets().values().stream().mapToInt(Integer::intValue).sum() == 3,
+                "A new tribe is on Auto and shares out its three members: " + w.targets());
+        helper.assertTrue(TribeRoles.setTarget(chief, t.id(), Roles.BUILDER, 2), "The chief sets a count");
+        helper.assertTrue(TribeWorkData.get(server).of(t).isLocked(Roles.BUILDER), "which locks the builder count");
+        long builders = kin.stream().filter(c -> role(helper, t, c).equals(Roles.BUILDER)).count();
+        helper.assertTrue(builders == 2, "Two builders at once, without waiting for the re-check: " + builders);
+        helper.assertTrue(TribeRoles.pin(chief, t.id(), kin.get(0).getUUID(), Roles.GATHERER), "The chief pins a member");
+        helper.assertTrue(role(helper, t, kin.get(0)).equals(Roles.GATHERER), "The pinned member gathers at once");
+        TribeRoles.recheck(server, TribeSavedData.get(server).get(t.id()).orElseThrow());
+        helper.assertTrue(role(helper, t, kin.get(0)).equals(Roles.GATHERER), "and stays put");
+        helper.assertTrue(TribeRoles.unlockTarget(chief, t.id(), Roles.BUILDER) && !TribeWorkData.get(server).of(t).isLocked(Roles.BUILDER),
+                "The lock hands the count back to Auto");
+        helper.assertTrue(TribeRoles.moveJob(chief, t.id(), Roles.BUILDER, -1)
+                && TribeWorkData.get(server).of(t).jobOrder().indexOf(Roles.BUILDER) == 1, "Builders move up the job order");
+        ServerPlayer stranger = TestPlayers.mock(helper);
+        helper.assertFalse(TribeRoles.pin(stranger, t.id(), kin.get(1).getUUID(), Roles.BUILDER), "A stranger can't pin");
         cleanUp(helper, t);
         helper.succeed();
     }
@@ -545,6 +574,8 @@ public final class TribeWorkGameTests {
         Tribe den = new Tribe(t.id(), t.chief(), t.name(), t.totem(), t.copy(), t.food(), t.members(), 1, 0, 1, t.freeHatched(),
                 t.nextFreeHatch(), 0, t.foundedDay(), t.joinCounter());
         TribeSavedData.get(server).put(den);
+        // Both gather, so the oldest isn't sent hunting by Auto (which job each kin gets depends on its body).
+        targets(helper, den, Roles.GATHERER, 2);
         TribeRoles.recheck(server, den);
         helper.assertTrue(kin.get(0).tribeTool().equals(dev.primordia.core.tribe.TribeCombatRules.HEALER_TOOL),
                 "With a Den the oldest kin carries the healer staff: " + kin.get(0).tribeTool());

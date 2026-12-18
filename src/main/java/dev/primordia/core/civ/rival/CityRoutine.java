@@ -5,7 +5,10 @@ package dev.primordia.core.civ.rival;
  * houses"). Each shown citizen has a home house. In the morning they leave by its door, a few at a time; by day they
  * spend their time at the market square or out on their own street; at dusk they walk home and go in; at night the
  * streets are empty. Only cities a player stands near are shown at all, so the routine costs nothing elsewhere.
- * Workers at the ward buildings keep their own hours (RivalCityWorld.workers).
+ * The city's working folk keep the same hours (0.24.6 playtest: "do the people with jobs like the chief or the
+ * townkeeper not go to sleep?"): each worker walks home from its ward building to the nearest house and goes in, the
+ * chief retires into the Hall, and the market keeper shuts the stall and keeps a night desk inside the Hall, so a
+ * crate can still be delivered after dark.
  */
 public final class CityRoutine {
     private CityRoutine() {}
@@ -22,6 +25,9 @@ public final class CityRoutine {
     public static final int SQUARE_ROAM = 8, STREET_ROAM = 4;
     /** Close enough to the door to have gone in. */
     public static final double AT_DOOR = 2.0;
+
+    /** Routine indices for the working folk, apart from the townsfolk's 0..{@link #MAX_SHOWN}: their own stagger. */
+    public static final int CHIEF = 1_000, KEEPER = 1_001, WORKER = 2_000;
 
     public static int shown(int citizens) {
         return Math.max(MIN_SHOWN, Math.min(MAX_SHOWN, citizens / 2));

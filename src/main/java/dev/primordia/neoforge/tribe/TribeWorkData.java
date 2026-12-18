@@ -20,7 +20,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Each tribe's work settings ({@code primordia_tribe_work}): role targets, the current order and staked huts. Kept apart from
+ * Each tribe's work settings ({@code primordia_tribe_work}): job counts, the current order, staked huts, and Auto, locked
+ * counts, pins and the job order (v2). Kept apart from
  * {@link TribeSavedData} so the shared tribe record keeps its shape. A tribe with no entry gets the defaults.
  */
 public final class TribeWorkData extends WorldStore<TribeWorkData.Book> {
@@ -39,22 +40,33 @@ public final class TribeWorkData extends WorldStore<TribeWorkData.Book> {
     ).apply(i, HutPlan::new));
 
     /** One tribe's entry; {@code StartTool} is missing in saves made before starting tools. */
-    private record Entry(UUID tribe, String order, Map<String, Integer> targets, List<HutPlan> huts, Optional<String> startTool) {
+    private record Entry(UUID tribe, String order, Map<String, Integer> targets, List<HutPlan> huts, Optional<String> startTool,
+                         boolean auto, List<String> locked, Map<UUID, String> pins, List<String> jobOrder) {
         static Entry of(TribeWork w) {
-            return new Entry(w.tribe(), w.order().name(), w.targets(), w.huts(), Optional.of(w.startTool()));
+            return new Entry(w.tribe(), w.order().name(), w.targets(), w.huts(), Optional.of(w.startTool()),
+                    w.auto(), List.copyOf(w.locked()), w.pins(), w.jobOrder());
         }
 
         TribeWork work() {
-            return new TribeWork(tribe, targets, TribeOrder.parse(order), huts, startTool.orElse(""));
+            return new TribeWork(tribe, targets, TribeOrder.parse(order), huts, startTool.orElse(""),
+                    auto, Set.copyOf(locked), pins, jobOrder);
         }
     }
+
+    /** A pin's job; an empty one is skipped, as the hand-written load did. */
+    private static final Codec<String> JOB = Codec.STRING.validate(j -> j.isEmpty()
+            ? com.mojang.serialization.DataResult.error(() -> "empty job") : com.mojang.serialization.DataResult.success(j));
 
     private static final Codec<Entry> ENTRY = RecordCodecBuilder.create(i -> i.group(
             WorldCodecs.UUID.fieldOf("Tribe").forGetter(Entry::tribe),
             WorldCodecs.field(Codec.STRING, "Order", "").forGetter(Entry::order),
             WorldCodecs.field(WorldCodecs.map(Codec.STRING, Codec.INT), "Targets", Map.of()).forGetter(Entry::targets),
             WorldCodecs.field(WorldCodecs.list(HUT), "Huts", List.of()).forGetter(Entry::huts),
-            WorldCodecs.optional(Codec.STRING, "StartTool").forGetter(Entry::startTool)
+            WorldCodecs.optional(Codec.STRING, "StartTool").forGetter(Entry::startTool),
+            WorldCodecs.field(Codec.BOOL, "Auto", false).forGetter(Entry::auto),
+            WorldCodecs.field(WorldCodecs.list(Codec.STRING), "Locked", List.of()).forGetter(Entry::locked),
+            WorldCodecs.field(WorldCodecs.keyed(WorldCodecs.UUID.fieldOf("Member"), JOB.fieldOf("Job")), "Pins", Map.of()).forGetter(Entry::pins),
+            WorldCodecs.field(WorldCodecs.list(Codec.STRING), "JobOrder", List.of()).forGetter(Entry::jobOrder)
     ).apply(i, Entry::new));
 
     static final Codec<Book> CODEC = RecordCodecBuilder.<Book>create(i -> i.group(
@@ -90,7 +102,7 @@ public final class TribeWorkData extends WorldStore<TribeWorkData.Book> {
             Set<UUID> rest = new java.util.HashSet<>(b.noStartTool());
             rest.remove(t.id());
             update(x -> new Book(old == null ? x.work() : WorldCodecs.with(x.work(), t.id(),
-                    new TribeWork(old.tribe(), old.targets(), old.order(), old.huts(), HutKind.startingRole(t.copy().diet()))), Set.copyOf(rest)));
+                    old.withStartTool(HutKind.startingRole(t.copy().diet()))), Set.copyOf(rest)));
         }
         TribeWork w = get().work().get(t.id());
         return w != null ? w : TribeWork.fresh(t.id(), t.copy().diet());

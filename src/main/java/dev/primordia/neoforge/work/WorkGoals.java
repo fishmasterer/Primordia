@@ -55,6 +55,17 @@ public final class WorkGoals {
         return c.work.job() == job && c.isTame() && !c.isOrderedToSit() && !c.isDowned() && c.level() instanceof ServerLevel;
     }
 
+    /**
+     * Reports a task running ({@code reason} empty) or blocked to the creature's activity. A tribe member reports under
+     * its tribe role, a pack creature under its creature job.
+     */
+    static void report(CreatureEntity c, String task, String reason) {
+        String job = dev.primordia.neoforge.tribe.TribeRoles.tribeOf(c)
+                .map(t -> dev.primordia.neoforge.tribe.TribeRoles.roleOf(t, c.getUUID())).orElse(c.work.job().id());
+        if (reason.isEmpty()) dev.primordia.neoforge.job.Activities.working(c, job, dev.primordia.core.job.Ladder.Rung.JOB, task);
+        else dev.primordia.neoforge.job.Activities.blocked(c, job, task, reason);
+    }
+
     static Stats stats(CreatureEntity c) {
         return c.genome().map(g -> StatCalculator.profile(g, PartDataLoader.INSTANCE).stats()).orElse(Stats.BASE);
     }
@@ -140,7 +151,10 @@ public final class WorkGoals {
             if (!isWorking(c, Job.BUILDER) || (c.tickCount + c.getId()) % 20 != 0) return false;
             Optional<WorkOrder> o = board().assign(c.getUUID(), w -> mayServe(c, w),
                     w -> w.distanceSq(c.getX(), c.getY(), c.getZ()), JobRules.ORDER_SEARCH);
-            if (o.isEmpty()) return false;
+            if (o.isEmpty()) {
+                report(c, dev.primordia.core.job.Tasks.BUILD, dev.primordia.core.job.Reason.NO_PLANS);
+                return false;
+            }
             Optional<Blueprint> bp = Blueprints.get(o.get().blueprint());
             if (bp.isEmpty()) return false;
             order = o.get();
@@ -190,6 +204,8 @@ public final class WorkGoals {
             if (order.status() == WorkOrder.Status.WAITING) {
                 c.setActivity(dev.primordia.core.anim.Activity.NONE);
                 c.setWaitingFor(order.waitingFor());
+                report(c, dev.primordia.core.job.Tasks.BUILD,
+                        dev.primordia.core.job.Reason.with(dev.primordia.core.job.Reason.NO_MATERIALS, order.waitingFor()));
                 if (distTo(c, origin) > 6) walkTo(c, origin, 4);
                 if (--recheck <= 0) {
                     recheck = 40;
@@ -199,6 +215,7 @@ public final class WorkGoals {
                 return;
             }
             c.setWaitingFor("");
+            report(c, dev.primordia.core.job.Tasks.BUILD, "");
             List<Blueprint.Placement> steps = Building.steps(blueprint, order.turns());
             if (target == null || index < 0 || index >= steps.size() || Building.settled(level, order, steps.get(index))) {
                 Map<UUID, Integer> others = ON_STEP.get().computeIfAbsent(order.id(), k -> new java.util.concurrent.ConcurrentHashMap<>());
@@ -260,11 +277,11 @@ public final class WorkGoals {
 
         @Override
         public boolean canUse() {
-            return isWorking(c, Job.GATHERER) && (c.tickCount + c.getId()) % 10 == 0;
+            return isWorking(c, Job.HAULER) && (c.tickCount + c.getId()) % 10 == 0;
         }
 
         @Override
-        public boolean canContinueToUse() { return isWorking(c, Job.GATHERER); }
+        public boolean canContinueToUse() { return isWorking(c, Job.HAULER); }
 
         @Override
         public void start() {
@@ -397,9 +414,15 @@ public final class WorkGoals {
         }
 
         @Override
+        public void start() {
+            report(c, dev.primordia.core.job.Tasks.GUARD_POST, "");
+        }
+
+        @Override
         public void tick() {
             BlockPos post = dev.primordia.neoforge.civ.war.WhistleOrders.anchor(c).orElse(c.work.post().get());
             if (distTo(c, post) > 3) walkTo(c, post, 2);
+            if (c.tickCount % dev.primordia.core.job.Ladder.THINK_TICKS == 0) report(c, dev.primordia.core.job.Tasks.GUARD_POST, "");
         }
 
         @Override

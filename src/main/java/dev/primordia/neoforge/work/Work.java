@@ -41,7 +41,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Creature jobs and building (0.12.0): builders, gatherers and guards, work orders, Building Plans and blueprints.
+ * Creature jobs and building (0.12.0): builders, haulers and guards, work orders, Building Plans and blueprints.
  * Everything is registered from {@link #register}.
  */
 public final class Work {
@@ -117,7 +117,7 @@ public final class Work {
         return Component.literal(switch (job) {
             case NONE -> "no job";
             case BUILDER -> "builder (builds your plans)";
-            case GATHERER -> "gatherer (collects drops into chests here)";
+            case HAULER -> "hauler (collects drops into chests here)";
             case GUARD -> "guard (protects this spot)";
         });
     }

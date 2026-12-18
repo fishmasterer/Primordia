@@ -3,13 +3,12 @@ package dev.primordia.neoforge.tribe;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.claim.Claimant;
-import dev.primordia.core.content.ContentRegistry;
 import dev.primordia.core.ownership.Owner;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.core.stage.StageRules;
+import dev.primordia.core.job.Allocation;
+import dev.primordia.core.job.AutoCounts;
 import dev.primordia.core.tribe.HutKind;
 import dev.primordia.core.tribe.HutRules;
 import dev.primordia.core.tribe.RoleAssignment;
@@ -22,8 +21,6 @@ import dev.primordia.core.tribe.TribeWork;
 import dev.primordia.core.tribe.TribeWorkRules;
 import dev.primordia.core.work.Job;
 import dev.primordia.neoforge.clock.WorldClock;
-import dev.primordia.neoforge.content.ContentPipeline;
-import dev.primordia.neoforge.content.ContentType;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.stage.Stages;
@@ -55,26 +52,16 @@ import java.util.UUID;
 public final class TribeRoles {
     private TribeRoles() {}
 
-    /** Role weights from {@code data/<ns>/tribe/roles/<role>.json}; the file name is the role id. */
-    public static final ContentRegistry<RoleSkills.Weights> WEIGHTS = new ContentRegistry<>("tribe/roles");
-
-    static final Codec<RoleSkills.Weights> WEIGHTS_CODEC = RecordCodecBuilder.create(i -> i.group(
-            Codec.DOUBLE.optionalFieldOf("bias", 0.0).forGetter(RoleSkills.Weights::bias),
-            Codec.unboundedMap(Codec.STRING, Codec.DOUBLE).fieldOf("weights").forGetter(RoleSkills.Weights::weights)
-    ).apply(i, RoleSkills.Weights::new));
-
     public static void register() {
-        ContentPipeline.register(ContentType.of("tribe/roles", WEIGHTS_CODEC, WEIGHTS));
+        dev.primordia.neoforge.job.Jobs.register();
         WorldClock.every(TribeWorkRules.ROLE_RECHECK_TICKS, TribeRoles::recheckAll);
         TribeUpgradeData.register();
         TribeCombat.register();
     }
 
-    /** The loaded weights by role id (the file's path), falling back to {@link RoleSkills#DEFAULTS}. */
+    /** The loaded weights by job id ({@code data/<ns>/jobs}), falling back to {@link RoleSkills#DEFAULTS}. */
     public static Map<String, RoleSkills.Weights> weights() {
-        Map<String, RoleSkills.Weights> out = new HashMap<>(RoleSkills.DEFAULTS);
-        WEIGHTS.all().forEach((id, w) -> out.put(id.substring(id.indexOf(':') + 1), w));
-        return out;
+        return dev.primordia.neoforge.job.Jobs.weights();
     }
 
     /** A creature's skill for every role, from its own body, plus the tool bonus where its tribe's huts stock the tool. */
@@ -159,19 +146,78 @@ public final class TribeRoles {
                 .map(t -> (int) t.members().stream().filter(m -> m.role().equals(Roles.IDLE)).count()).orElse(0);
     }
 
-    /** Sets a role's target count. Returns false if the player may not command this tribe or the role is unknown. */
+    /**
+     * Sets a job's count. With Auto on this locks the job to the chief's number. Returns false if the player may not
+     * command this tribe or the job is unknown. Applies at once.
+     */
     public static boolean setTarget(ServerPlayer p, UUID tribe, String role, int n) {
+        Optional<Tribe> t = commandable(p, tribe, role);
+        if (t.isEmpty()) return false;
+        TribeWorkData data = TribeWorkData.get(p.server);
+        data.put(data.of(t.get()).withChiefTarget(role, RoleAssignment.clampTarget(n, Tribes.maxMembers(p.server, tribe))));
+        applyNow(p, t.get());
+        return true;
+    }
+
+    /** Hands a locked job's count back to Auto. */
+    public static boolean unlockTarget(ServerPlayer p, UUID tribe, String role) {
+        Optional<Tribe> t = commandable(p, tribe, role);
+        if (t.isEmpty()) return false;
+        TribeWorkData data = TribeWorkData.get(p.server);
+        data.put(data.of(t.get()).unlocked(role));
+        applyNow(p, t.get());
+        return true;
+    }
+
+    /** Turns Auto head counts on or off. */
+    public static boolean setAuto(ServerPlayer p, UUID tribe, boolean on) {
+        Optional<Tribe> t = commandable(p, tribe, Roles.GATHERER);
+        if (t.isEmpty()) return false;
+        TribeWorkData data = TribeWorkData.get(p.server);
+        data.put(data.of(t.get()).withAuto(on));
+        applyNow(p, t.get());
+        return true;
+    }
+
+    /** Pins a member to a job (empty unpins). The pin applies at once and the tribe never moves the member. */
+    public static boolean pin(ServerPlayer p, UUID tribe, UUID member, String job) {
         Optional<Tribe> t = TribeSavedData.get(p.server).get(tribe);
-        if (t.isEmpty() || !RoleSkills.ROLES.contains(role) || !mayCommand(p, t.get())) return false;
+        if (t.isEmpty() || !t.get().has(member) || !mayCommand(p, t.get())) return false;
+        if (!job.isEmpty() && !RoleSkills.ROLES.contains(job)) return false;
+        TribeWorkData data = TribeWorkData.get(p.server);
+        data.put(data.of(t.get()).withPin(member, job));
+        applyNow(p, t.get());
+        return true;
+    }
+
+    /** Moves a job up ({@code by} -1) or down (+1) the job order. */
+    public static boolean moveJob(ServerPlayer p, UUID tribe, String job, int by) {
+        Optional<Tribe> t = commandable(p, tribe, job);
+        if (t.isEmpty()) return false;
+        TribeWorkData data = TribeWorkData.get(p.server);
+        data.put(data.of(t.get()).movedJob(job, by));
+        applyNow(p, t.get());
+        return true;
+    }
+
+    /** The tribe, if this player may change this job's settings (a town with job boards sets its jobs there). */
+    private static Optional<Tribe> commandable(ServerPlayer p, UUID tribe, String role) {
+        Optional<Tribe> t = TribeSavedData.get(p.server).get(tribe);
+        if (t.isEmpty() || !RoleSkills.ROLES.contains(role) || !mayCommand(p, t.get())) return Optional.empty();
         // A town with job boards sets its jobs there instead (civilization: whistle-orders-design.md, job boards).
         if (dev.primordia.neoforge.civ.JobBoards.governs(p.server, tribe)) {
             p.displayClientMessage(Notify.text("tribe.tribe_roles.town_job_boards_set")
                     .withStyle(net.minecraft.ChatFormatting.YELLOW), true);
-            return false;
+            return Optional.empty();
         }
-        TribeWorkData data = TribeWorkData.get(p.server);
-        data.put(data.of(t.get()).withTarget(role, RoleAssignment.clampTarget(n, Tribes.maxMembers(p.server, tribe))));
-        return true;
+        return t;
+    }
+
+    /** Reassigns straight away, with the horn, so a change is seen (the 30 second check stays as a safety net). */
+    private static void applyNow(ServerPlayer p, Tribe t) {
+        Tribe fresh = TribeSavedData.get(p.server).get(t.id()).orElse(t);
+        recheck(p.server, fresh);
+        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_HORN.get(), SoundSource.PLAYERS, 0.5f, 1.2f);
     }
 
     // ---- orders -----------------------------------------------------------------------------------------------
@@ -235,11 +281,16 @@ public final class TribeRoles {
         for (Tribe t : TribeSavedData.get(server).all()) recheck(server, t);
     }
 
-    /** Gives every loaded member the role it should have and the matching job. */
+    /**
+     * Gives every loaded member the job it should have ({@link Allocation}: pins, job order, best fit) and the matching
+     * creature job. With Auto on, the counts are set from what the tribe needs first ({@link AutoCounts}).
+     */
     public static void recheck(MinecraftServer server, Tribe t) {
         ServerLevel level = Tribes.levelOf(server, t);
         if (level == null || !level.isLoaded(Tribes.totemPos(t))) return;
-        TribeWork w = work(server, t);
+        TribeWorkData data = TribeWorkData.get(server);
+        TribeWork w = data.of(t);
+        TribeWork cleaned = w.pinsOnly(t.members().stream().map(TribeMember::id).collect(java.util.stream.Collectors.toSet()));
         RoleAssignment.Unlocks u = unlocks(server, t);
         Map<UUID, CreatureEntity> loaded = new LinkedHashMap<>();
         List<RoleAssignment.Member> members = new ArrayList<>();
@@ -253,25 +304,36 @@ public final class TribeRoles {
             Map<String, Double> f = features(c);
             members.add(new RoleAssignment.Member(m.id(), m.role(), TribeUpgradeData.withBonuses(withTools(RoleSkills.skills(weights(), f), w), server, t), RoleSkills.hasArms(f), m.kin()));
         }
+        if (cleaned.auto() && !dev.primordia.neoforge.civ.JobBoards.governs(server, t.id())) {
+            Map<String, Integer> want = AutoCounts.targets(needs(server, t, cleaned, members.size()), u, cleaned.targets(), cleaned.locked());
+            if (!want.equals(cleaned.targets())) cleaned = cleaned.withTargets(want);
+        }
+        if (cleaned != w) data.put(cleaned);
+        w = cleaned;
+        Map<UUID, String> jobs = Allocation.assign(members, w.targets(), w.pins(), w.jobOrder(), u);
         Tribe updated = t;
-        for (int i = 0; i < members.size(); i++) {
-            RoleAssignment.Member m = members.get(i);
-            String role = RoleAssignment.choose(m, members, w.targets(), u);
+        for (RoleAssignment.Member m : members) {
+            String role = jobs.getOrDefault(m.id(), Roles.IDLE);
             if (!role.equals(m.role())) {
                 if (m.role().equals(Roles.IDLE) && !role.equals(Roles.IDLE)) announce(server, t, loaded.get(m.id()), role);
-                m = new RoleAssignment.Member(m.id(), role, m.skills(), m.hasArms(), m.kin());
-                members.set(i, m);
                 updated = updated.withRole(m.id(), role);
             }
-            applyJob(loaded.get(m.id()), w.order() == TribeOrder.WORK && !TribeGoals.follows(loaded.get(m.id())) ? role : Roles.IDLE,
-                    Tribes.totemPos(t));
-            loaded.get(m.id()).setTribeTool(toolFor(role, m.kin(), w));
+            CreatureEntity c = loaded.get(m.id());
+            applyJob(c, w.order() == TribeOrder.WORK && !TribeGoals.follows(c) ? role : Roles.IDLE, Tribes.totemPos(t));
+            c.setTribeTool(toolFor(role, m.kin(), w));
             // Hunters and guards fight with their skill, the spear and the shield (Spore's weapon huts).
-            TribeCombat.apply(loaded.get(m.id()), role, m.skills().getOrDefault(role, 1.0), w.hasTool(role));
+            TribeCombat.apply(c, role, m.skills().getOrDefault(role, 1.0), w.hasTool(role));
         }
         // With a Den, the healer carries the healer staff instead of its role's tool (Spore's healer hut).
         TribeCombatRules.healer(updated).map(loaded::get).ifPresent(c -> c.setTribeTool(TribeCombatRules.HEALER_TOOL));
         if (updated != t) TribeSavedData.get(server).put(updated);
+    }
+
+    /** What Auto reads: grown members, days of food, open hut plans and whether raiders are about. */
+    static AutoCounts.Needs needs(MinecraftServer server, Tribe t, TribeWork w, int grown) {
+        double days = AutoCounts.foodDays(t.food(), t.population(), dev.primordia.core.tribe.TribeRules.UPKEEP_PER_MEMBER);
+        boolean raid = RivalRaids.raidOn(t.id()).isPresent();
+        return new AutoCounts.Needs(grown, days, w.openPlans(), raid, t.copy().diet());
     }
 
     /** Tells the chief what a member who just took up a job will do (0.19.0 playtest: what members do was unclear). */
@@ -295,11 +357,7 @@ public final class TribeRoles {
 
     /** The creature job behind a role: builders build plans, guards hold a post at the Totem, the rest use TribeGoals. */
     static void applyJob(CreatureEntity c, String role, BlockPos totem) {
-        Job want = switch (role) {
-            case Roles.BUILDER -> Job.BUILDER;
-            case Roles.GUARD -> Job.GUARD;
-            default -> Job.NONE;
-        };
+        Job want = Job.forRole(role);
         if (c.work.job() == want && (want != Job.GUARD || c.work.post().map(totem::equals).orElse(false))) return;
         // A guard on one of its town's guard posts stays there (civilization guards).
         if (want == Job.GUARD && dev.primordia.neoforge.civ.war.GuardPosts.townOfPost(c).isPresent()) return;

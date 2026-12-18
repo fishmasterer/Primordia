@@ -32,6 +32,24 @@ public final class WorldStoreGameTests {
     private WorldStoreGameTests() {}
 
     /**
+     * Fields a load fills in with defaults when an older file lacks them, as the hand-written load did too. Each entry
+     * takes those fields off the saved-again copy where the old file had none; anything else added is a problem.
+     */
+    private static final java.util.Map<String, java.util.function.BiConsumer<CompoundTag, CompoundTag>> KNOWN_FILLS = java.util.Map.of(
+            // Job system v2: a tribe saved before it gets no locks, no pins and the catalogue's job order.
+            "primordia_tribe_work", (expected, again) -> {
+                java.util.Map<java.util.UUID, CompoundTag> before = new java.util.HashMap<>();
+                for (var t : expected.getList("Work", net.minecraft.nbt.Tag.TAG_COMPOUND))
+                    if (t instanceof CompoundTag c && c.hasUUID("Tribe")) before.put(c.getUUID("Tribe"), c);
+                for (var t : again.getList("Work", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+                    if (!(t instanceof CompoundTag c) || !c.hasUUID("Tribe")) continue;
+                    CompoundTag old = before.get(c.getUUID("Tribe"));
+                    if (old == null) continue;
+                    for (String k : List.of("Locked", "Pins", "JobOrder")) if (!old.contains(k)) c.remove(k);
+                }
+            });
+
+    /**
      * Every corpus file of a store on the base saves back exactly as it was (after its upgrade steps): nothing lost,
      * and nothing added either, so the move to codecs changed no file's shape.
      */
@@ -56,6 +74,8 @@ public final class WorldStoreGameTests {
                 expected.remove(Versioned.TAG);
                 again.remove(Versioned.TAG);
                 String where = set.getFileName() + "/" + wf.name();
+                var filled = KNOWN_FILLS.get(wf.name());
+                if (filled != null) filled.accept(expected, again);
                 SaveCorpus.kept(where, expected, again, problems);
                 SaveCorpus.kept(where + " (added)", again, expected, problems);
             }

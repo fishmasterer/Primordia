@@ -531,7 +531,7 @@ public final class Alliances {
                 list = spawnAttackers(level, r.get(), a.attacker().flatMap(u -> RivalSavedData.get(server).get(u)));
                 if (list.isEmpty()) return;
                 attackers.get().put(id, list);
-                Notify.chat(chief, Notify.Tone.DANGER, "tribe.alliances.attackers_are_here_defend", r.get().name());
+                Notify.alert(chief, "tribe.alliances.attackers_are_here_defend", r.get().name());
                 return;
             }
             list.removeIf(c -> !c.isAlive() || c.isRemoved());

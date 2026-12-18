@@ -41,6 +41,7 @@ final class LookTests {
             0x8F8066, 0x6B5E4C, 0x2A262B);
 
     static void run() {
+        paintPicker();
         ramps();
         artFollowsTheRules();
         lookBuildsAndPoses();
@@ -52,6 +53,41 @@ final class LookTests {
         vertebraeShapeTheKit();
         mouthsAndEyesResize();
         extremeBends();
+        tierFourWearsTierThree();
+    }
+
+    /**
+     * Sky's crash (a rival city's citizen, "Druith"): tier IV parts have no art of their own and wear tier III's, whose
+     * art names the tier III id. The look keyed its sheet by the placement's id but posed by the art's, found no
+     * sheet and crashed the renderer. Every part served art named for another id (as a lower tier's art is) must
+     * pose exactly as with its own art, in every motion.
+     */
+    static void tierFourWearsTierThree() {
+        ArtLookup own = LookPreview.classpathArt();
+        // The art a placement gets names a different part, as tier III's art does when a tier IV part wears it.
+        ArtLookup borrowed = id -> own.get(id).map(a -> new PartArt(id + "_3", a.geo(), a.texture(), a.mask(), a.glow(), a.anim()));
+        for (String id : ART) {
+            Genome g = LookPreview.withPart(id, Paint.DEFAULT);
+            boolean ok = true;
+            String err = "";
+            int mine = 0, worn = 0;
+            try {
+                CreatureRig rig = new CreatureRig(g, LookPreview.PARTS);
+                CreatureLook look = CreatureLook.build(g, LookPreview.PARTS, rig, borrowed);
+                for (CreatureRig.Motion m : List.of(new CreatureRig.Motion(0, 0, 0, 0), new CreatureRig.Motion(0.3, 2.5, 0.3, 1))) {
+                    for (double attack : new double[]{0, 0.5}) {
+                        look.mesh(LookPreview.PARTS, rig, rig.pose(m, CreatureRig.FLAT), m, attack, new FaceInput(0.3, -0.1, 7, false, false));
+                    }
+                }
+                mine = mesh(g, own).size();
+                worn = mesh(g, borrowed).size();
+            } catch (RuntimeException e) {
+                ok = false;
+                err = " (" + e + ")";
+            }
+            check(id + ": poses with a lower tier's art" + err, ok);
+            check(id + ": a lower tier's art draws every box its own does (" + worn + " vs " + mine + ")", ok && worn == mine);
+        }
     }
 
     /**
@@ -366,5 +402,24 @@ final class LookTests {
         double maxSniff = 0;
         for (int i = 0; i < samples; i++) maxSniff = Math.max(maxSniff, Quirks.sniff(42, i / 20.0));
         check("sniffs happen", maxSniff > 0.9);
+    }
+
+    /** The editor's paint picker: colour round trips, pattern stepping, recent colours and hex entry. */
+    static void paintPicker() {
+        for (int rgb : new int[]{0x000000, 0xFFFFFF, 0xFF0000, 0x00FF00, 0x0000FF, 0x6B5A3E, 0xC9A227, 0x7FB8A8, 0xA040C0}) {
+            double[] hsv = dev.primordia.core.genome.PaintColours.toHsv(rgb);
+            check("hsv round trip " + Integer.toHexString(rgb), dev.primordia.core.genome.PaintColours.fromHsv(hsv[0], hsv[1], hsv[2]) == rgb);
+        }
+        check("hue wraps", dev.primordia.core.genome.PaintColours.fromHsv(1.0, 1, 1) == 0xFF0000);
+        check("patterns step and wrap", dev.primordia.core.genome.PaintColours.nextPattern("banded_tail", 1).equals("solid")
+                && dev.primordia.core.genome.PaintColours.nextPattern("solid", -1).equals("banded_tail")
+                && dev.primordia.core.genome.PaintColours.nextPattern("unknown", 1).equals("stripes"));
+        List<Integer> recent = List.of();
+        for (int i = 0; i < 12; i++) recent = dev.primordia.core.genome.PaintColours.remember(recent, i);
+        recent = dev.primordia.core.genome.PaintColours.remember(recent, 9);
+        check("recent colours: newest first, no repeats, capped", recent.get(0) == 9 && recent.size() == 8
+                && recent.stream().distinct().count() == 8);
+        check("hex entry", dev.primordia.core.genome.PaintColours.parseHex("#c9a227") == 0xC9A227
+                && dev.primordia.core.genome.PaintColours.parseHex("zzzzzz") == -1 && dev.primordia.core.genome.PaintColours.parseHex("abc") == -1);
     }
 }

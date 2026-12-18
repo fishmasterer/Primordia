@@ -163,8 +163,8 @@ public final class Diplomacy {
                 relation(server, t.get().id(), target).stance(), d.inTruce(t.get().id(), target, WorldClock.day(server)));
         if (no.isPresent()) { Notify.chat(p, Notify.Tone.NOTE, "civ.diplomacy.refused", no.get()); return false; }
         d.edit(x -> x.rivals.computeIfAbsent(t.get().id(), k -> new LinkedHashMap<>()).put(target, WorldClock.day(server)));
-        Notify.chatAll(server, RivalCities.members(server, t.get()), Notify.Tone.DANGER, "civ.diplomacy.we_denounce", t.get().name(), o.get().name());
-        Notify.chatAll(server, RivalCities.members(server, o.get()), Notify.Tone.DANGER, "civ.diplomacy.they_denounce", t.get().name());
+        Notify.alertAll(server, RivalCities.members(server, t.get()), "civ.diplomacy.we_denounce", t.get().name(), o.get().name());
+        Notify.alertAll(server, RivalCities.members(server, o.get()), "civ.diplomacy.they_denounce", t.get().name());
         return true;
     }
 
@@ -237,7 +237,7 @@ public final class Diplomacy {
             return false;
         }
         for (Town x : List.of(t.get(), o.get()))
-            Notify.chatAll(server, RivalCities.members(server, x), Notify.Tone.DANGER, "civ.diplomacy.alliance_ends", t.get().name(), o.get().name());
+            Notify.alertAll(server, RivalCities.members(server, x), "civ.diplomacy.alliance_ends", t.get().name(), o.get().name());
         return true;
     }
 
@@ -298,8 +298,34 @@ public final class Diplomacy {
         Set<UUID> met = new LinkedHashSet<>(RivalCityData.get(server).metTowns(me));
         for (Town o : TownSavedData.get(server).all()) if (met(server, me, o.id())) met.add(o.id());
         met.remove(me);
-        if (met.isEmpty()) { Notify.chat(p, Notify.Tone.NOTE, "civ.diplomacy.none_met"); return; }
         for (UUID id : met) TownSavedData.get(server).get(id).ifPresent(o -> p.sendSystemMessage(row(server, t.get(), o, leads)));
+        // The rival cities met (0.24.6 playtest: "it says this even though I've visited at least 4 towns"): in single
+        // player they are the only other towns there are, and the list said none had been met.
+        int cities = cities(p, t.get());
+        if (met.isEmpty()) Notify.chat(p, Notify.Tone.NOTE, cities > 0 ? "civ.diplomacy.no_team_towns" : "civ.diplomacy.none_met");
+    }
+
+    /** One line for each rival city your town has met: size, trait, how you stand, and whether it is yours. */
+    static int cities(ServerPlayer p, Town t) {
+        MinecraftServer server = p.server;
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        long online = TownSavedData.get(server).onlineDays(t.id());
+        int n = 0;
+        for (UUID id : data.atlas(t.id())) {
+            var oc = data.get(id);
+            if (oc.isEmpty()) continue;
+            var c = oc.get();
+            var s = data.standing(id, t.id(), online);
+            if (!s.met()) continue;
+            if (n++ == 0) Notify.chat(p, Notify.Tone.NEWS, "civ.diplomacy.cities_head");
+            String held = s.held().map(h -> h.kind().displayName).orElse(null);
+            boolean route = dev.primordia.neoforge.civ.rival.TradeRoutes.isOpen(server, id, t.id());
+            Notify.chat(p, Notify.Tone.HINT, held != null ? "civ.diplomacy.city_row_held" : "civ.diplomacy.city_row",
+                    c.name(), c.size().displayName.toLowerCase(), c.trait().displayName,
+                    RivalCities.relation(server, c, t), held != null ? held : route ? "trade route open" : "no route");
+        }
+        if (n > 0) Notify.chat(p, Notify.Tone.NOTE, "civ.diplomacy.cities_atlas");
+        return n;
     }
 
     /** Another town's Hall: you meet it, and see where you stand. */

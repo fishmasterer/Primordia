@@ -6,12 +6,22 @@ import net.minecraft.network.chat.Component;
 import java.util.function.DoubleConsumer;
 import java.util.function.DoubleFunction;
 
-/** A slider over a real range [min, max] that reports changes and shows "Label: value". */
+/**
+ * A slider over a real range [min, max] that reports changes and shows "Label: value". The scroll wheel and the
+ * arrow keys nudge it a twentieth of its range (Shift: a hundredth), and double-clicking puts it back to its
+ * default when it has one ({@link #resetTo}).
+ */
 public class ValueSlider extends AbstractSliderButton {
+    /** A nudge: a twentieth of the range, or a hundredth with Shift. */
+    static final double STEP = 0.05, FINE_STEP = 0.01;
+    private static final long DOUBLE_CLICK_MS = 350;
+
     private final String label;
     private final double min, max;
     private final DoubleConsumer onChange;
     private final DoubleFunction<String> format;
+    private double defaultValue = Double.NaN;
+    private long lastClick;
 
     public ValueSlider(int x, int y, int w, int h, String label, double min, double max, double initial,
                        DoubleFunction<String> format, DoubleConsumer onChange) {
@@ -23,6 +33,15 @@ public class ValueSlider extends AbstractSliderButton {
         this.onChange = onChange;
         this.value = Math.max(0, Math.min(1, this.value));
         updateMessage();
+    }
+
+    /** Double-clicking the slider sets it back to {@code value}. */
+    public ValueSlider resetTo(double value) {
+        this.defaultValue = value;
+        setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                dev.primordia.neoforge.client.ui.Tidepool.tr("editor.slider.tip"))));
+        setTooltipDelay(java.time.Duration.ofMillis(700));
+        return this;
     }
 
     public double real() {
@@ -45,6 +64,49 @@ public class ValueSlider extends AbstractSliderButton {
         String text = getMessage().getString();
         g.drawString(font, text, getX() + (getWidth() - font.width(text)) / 2, getY() + (getHeight() - 8) / 2,
                 active ? dev.primordia.neoforge.client.ui.Tidepool.TEXT : dev.primordia.neoforge.client.ui.Tidepool.FAINT, true);
+    }
+
+    /** Moves the handle by {@code delta} of the whole track, as a drag would. */
+    void nudge(double delta) {
+        double v = Math.max(0, Math.min(1, value + delta));
+        if (v == value) return;
+        value = v;
+        updateMessage();
+        applyValue();
+    }
+
+    @Override
+    public void onClick(double mouseX, double mouseY) {
+        long now = net.minecraft.Util.getMillis();
+        boolean twice = now - lastClick < DOUBLE_CLICK_MS;
+        lastClick = now;
+        if (twice && !Double.isNaN(defaultValue)) {
+            nudge((defaultValue - min) / (max - min) - value);
+            return;
+        }
+        super.onClick(mouseX, mouseY);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (!active || !visible || scrollY == 0) return false;
+        nudge(Math.signum(scrollY) * (net.minecraft.client.gui.screens.Screen.hasShiftDown() ? FINE_STEP : STEP));
+        return true;
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        boolean arrow = key == org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT || key == org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT;
+        double was = value;
+        // Vanilla decides whether the arrows change the value (focused by mouse or Tab) or move focus (controller);
+        // when they change it, step a useful amount instead of one pixel.
+        if (!super.keyPressed(key, scan, mods)) return false;
+        if (arrow) {
+            double step = (mods & org.lwjgl.glfw.GLFW.GLFW_MOD_SHIFT) != 0 ? FINE_STEP : STEP;
+            value = was;
+            nudge(key == org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT ? -step : step);
+        }
+        return true;
     }
 
     @Override

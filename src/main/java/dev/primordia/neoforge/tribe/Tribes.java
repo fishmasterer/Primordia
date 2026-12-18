@@ -221,7 +221,7 @@ public final class Tribes {
         EvolutionData evo = Evolution.get(p);
         if (level.dimension() != net.minecraft.world.level.Level.OVERWORLD) {
             // Minecraft's villages only grow in the Overworld; rival camps need its surface and sky too (0.16.4).
-            Notify.chat(p, Notify.Tone.DANGER, "tribe.tribes.tribe_can_only_be");
+            Notify.bar(p, Notify.Tone.DANGER, "tribe.tribes.tribe_can_only_be");
             return Optional.empty();
         }
         Optional<Founding.Refusal> r = foundingRefusal(p, totem);
@@ -492,7 +492,7 @@ public final class Tribes {
             if (d.left().isPresent()) {
                 ServerLevel level = levelOf(server, t);
                 if (level != null && level.getEntity(d.left().get()) instanceof CreatureEntity c) turnWild(c);
-                if (chief != null) Notify.chat(chief, Notify.Tone.DANGER, "tribe.tribes.hungry_for_too_long", t.name());
+                if (chief != null) Notify.alert(chief, "tribe.tribes.hungry_for_too_long", t.name());
             } else if (chief != null && d.tribe().starving()) {
                 Notify.chat(chief, Notify.Tone.HINT, "tribe.tribes.went_hungry_tonight_bring", t.name());
             }

@@ -518,12 +518,12 @@ public final class Sieges {
         Optional<Town> town = RivalCities.townOf(server, p.getUUID());
         Optional<RivalCity> city = cityNear(server, dim, pos);
         if (city.isEmpty()) {
-            Notify.chat(p, Notify.Tone.DANGER, "civ.sieges.no_rival_city_near", SiegeRules.BANNER_RANGE);
+            Notify.bar(p, Notify.Tone.DANGER, "civ.sieges.no_rival_city_near", SiegeRules.BANNER_RANGE);
             return false;
         }
         RivalCity c = city.get();
         if (dev.primordia.neoforge.civ.rival.FreeCities.is(server, c.id())) {
-            Notify.chat(p, Notify.Tone.DANGER, "civ.free_cities.no_siege", c.name());
+            Notify.bar(p, Notify.Tone.DANGER, "civ.free_cities.no_siege", c.name());
             return false;
         }
         boolean holds = town.isPresent() && RivalCityData.get(server).existing(c.id(), town.get().id()).map(CityStanding::holds).orElse(false);
@@ -930,6 +930,11 @@ public final class Sieges {
     }
 
     // ---- who fights whom -------------------------------------------------------------------------------------------------
+
+    /** Whether a city folk is on tonight's siege duty (its city's day-and-night routine leaves it be). */
+    public static boolean onDuty(net.minecraft.world.entity.Entity e) {
+        return CityGuards.onDuty(e);
+    }
 
     /** Whether a city's folk may be hurt by {@code by}: only its fighters, only by the besiegers, only at night. */
     public static boolean fightable(MinecraftServer server, Entity victim, Entity by) {
