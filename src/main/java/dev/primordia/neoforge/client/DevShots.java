@@ -38,7 +38,9 @@ public final class DevShots {
     static final boolean TITLE = "title".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=menus}: Options and Video outside a world, the pause menu and Options in one, then Select World. */
     static final boolean MENUS = "menus".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS;
+    /** {@code -Pshots=ship}: the Ship Editor from the title screen: the hull, a tool mount, the tools list and paint. */
+    static final boolean SHIP = "ship".equals(System.getProperty("primordia.shots"));
+    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -52,6 +54,10 @@ public final class DevShots {
         }
         if (MENUS) {
             menus(mc);
+            return;
+        }
+        if (SHIP) {
+            ship(mc);
             return;
         }
         if (!worldRequested && mc.screen instanceof TitleScreen) {
@@ -379,6 +385,36 @@ public final class DevShots {
             }
             case 110 -> shot(mc, "title-gui-scale-1");
             case 130 -> mc.stop();
+            default -> {}
+        }
+    }
+
+    static void ship(Minecraft mc) {
+        if (mc.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen) {
+            mc.setScreen(new TitleScreen());
+            return;
+        }
+        if (tick < 0 && !(mc.screen instanceof TitleScreen)) return;
+        var design = dev.primordia.core.voyage.ShipDesign.starter(dev.primordia.core.voyage.Hull.DART)
+                .with(dev.primordia.core.voyage.ShipPart.SPRINT_DRIVE).with(dev.primordia.core.voyage.ShipPart.LONG_TANK)
+                .withTool(0, dev.primordia.core.voyage.ShipPart.PLATING);
+        switch (++tick) {
+            case 40 -> mc.setScreen(new ShipEditorScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(
+                    net.minecraft.core.BlockPos.ZERO, design.encode(), java.util.List.of("outpost"), 3)));
+            case 70 -> shot(mc, "ship-editor-hull");
+            case 75 -> { if (mc.screen instanceof ShipEditorScreen s) s.devShow(4, -1); }
+            case 100 -> shot(mc, "ship-editor-tool");
+            case 105 -> { if (mc.screen instanceof ShipEditorScreen s) s.devShow(1, -1); }
+            case 130 -> shot(mc, "ship-editor-drive");
+            case 135 -> { if (mc.screen instanceof ShipEditorScreen s) s.devShow(0, 1); }
+            case 160 -> shot(mc, "ship-editor-paint");
+            case 165 -> {
+                mc.options.guiScale().set(2);
+                mc.resizeDisplay();
+                if (mc.screen instanceof ShipEditorScreen s) s.devShow(5, -1);
+            }
+            case 190 -> shot(mc, "ship-editor-scale-2");
+            case 200 -> mc.stop();
             default -> {}
         }
     }
