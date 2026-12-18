@@ -339,6 +339,56 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /**
+     * Town buildings follow the tribe huts' damage rule: a missing block sends the builders back, and with a quarter
+     * gone the building stops counting until it is repaired.
+     */
+    @GameTest(template = "floor", batch = "town_wrecked")
+    public static void aWreckedBuildingStopsCountingUntilRepaired(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        TownHallBlockEntity hall = hall(helper, p);
+        helper.assertTrue(Towns.found(p, hall, "Mendham").isPresent(), "Founded");
+        var data = TownSavedData.get(p.server);
+        var level = helper.getLevel();
+        data.putLedger(tribe.id(), data.ledger(tribe.id()).takeIn(dev.primordia.core.sim.Resource.MATERIALS, 30, 0));
+        var order = dev.primordia.neoforge.civ.TownBuildings.place(p, level, dev.primordia.core.civ.TownBuilding.HOUSE, helper.absolutePos(HALL).offset(14, 0, 7)).orElseThrow();
+        List<BlockPos> blocks = dev.primordia.neoforge.tribe.TribeHuts.hutBlocks(order);
+        var planks = Blocks.OAK_PLANKS.defaultBlockState();
+        Runnable raise = () -> {
+            for (BlockPos b : blocks) level.setBlockAndUpdate(b, planks);
+            order.next(List.of(), step -> true); // nothing left to do: the order is done
+            dev.primordia.neoforge.civ.TownBuildings.checkFinished(p.server);
+        };
+        java.util.function.Supplier<dev.primordia.core.civ.TownBuilding.Placed> house = () -> data.buildings(tribe.id()).get(0);
+        raise.run();
+        helper.assertTrue(house.get().done() && dev.primordia.core.civ.TownEffects.extraCitizens(data.buildings(tribe.id())) == 4, "The House stands and counts");
+
+        dev.primordia.neoforge.civ.TownBuildings.checkIntact(p.server);
+        helper.assertTrue(order.status() == dev.primordia.core.work.WorkOrder.Status.DONE, "An intact building is left alone");
+        level.setBlockAndUpdate(blocks.get(0), Blocks.AIR.defaultBlockState());
+        dev.primordia.neoforge.civ.TownBuildings.checkIntact(p.server);
+        helper.assertTrue(order.status().open() && house.get().done(), "One block gone: the builders patch it and it still counts");
+
+        raise.run();
+        int wreck = (int) Math.ceil(blocks.size() * dev.primordia.neoforge.tribe.TribeHuts.WRECKED_SHARE);
+        for (int i = 0; i < wreck; i++) level.setBlockAndUpdate(blocks.get(i), Blocks.AIR.defaultBlockState());
+        dev.primordia.neoforge.civ.TownBuildings.checkIntact(p.server);
+        helper.assertTrue(!house.get().done() && house.get().repairing() && order.status().open(), "A quarter gone: it is wrecked and under repair");
+        helper.assertTrue(dev.primordia.core.civ.TownEffects.extraCitizens(data.buildings(tribe.id())) == 0, "and its citizens no longer count");
+        helper.assertTrue(data.buildings(tribe.id()).size() == 1, "It keeps its plot");
+
+        raise.run();
+        helper.assertTrue(house.get().done() && !house.get().repairing(), "Repaired, it counts again");
+        helper.assertTrue(dev.primordia.core.civ.TownEffects.extraCitizens(data.buildings(tribe.id())) == 4, "with its citizens");
+        for (BlockPos b : blocks) level.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState());
+        order.reopen();
+        order.cancel();
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
     /** A town builds in timber until it holds a trait's city; its leader may then choose that trait's look for new buildings. */
     @GameTest(template = "floor", batch = "town_looks", timeoutTicks = 100)
     public static void aTownTakesATraitsLookOnceItHoldsOneOfItsCities(GameTestHelper helper) {

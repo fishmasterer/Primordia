@@ -62,15 +62,28 @@ public enum TownBuilding {
     }
 
     /**
-     * A building on a plot: its kind, the plot, the work order raising it, and whether it is finished.
+     * A building on a plot: its kind, the plot, the work order raising it, and whether it is finished (and standing:
+     * a wrecked building is not {@code done} until repaired).
      */
-    public record Placed(TownBuilding kind, CityPlan.Plot plot, java.util.UUID order, boolean done, boolean ward) {
+    public record Placed(TownBuilding kind, CityPlan.Plot plot, java.util.UUID order, boolean done, boolean ward, boolean repairing) {
         public Placed(TownBuilding kind, CityPlan.Plot plot, java.util.UUID order, boolean done) {
-            this(kind, plot, order, done, false);
+            this(kind, plot, order, done, false, false);
+        }
+
+        public Placed(TownBuilding kind, CityPlan.Plot plot, java.util.UUID order, boolean done, boolean ward) {
+            this(kind, plot, order, done, ward, false);
         }
 
         public Placed finished() {
-            return new Placed(kind, plot, order, true, ward);
+            return new Placed(kind, plot, order, true, ward, false);
+        }
+
+        /**
+         * Badly damaged: it stops counting (its effect, town size, cheer) until the builders put it back. It keeps its
+         * plot, and {@code repairing} marks it as a repair, not a new building.
+         */
+        public Placed damaged() {
+            return new Placed(kind, plot, order, false, ward, true);
         }
 
         /** The plots it stands on: its ward's four when it fills one, else its own. */

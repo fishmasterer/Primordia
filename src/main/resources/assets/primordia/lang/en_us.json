@@ -1840,6 +1840,8 @@
   "primordia.msg.civ.town_blueprint_item.right_click_air_see": "Right-click air: see it and pick another",
   "primordia.msg.civ.town_blueprint_item.right_click_plot_build": "Right-click a plot: build it there",
   "primordia.msg.civ.town_buildings.builders_already_have_too": "Your colonists are raising three buildings already. Wait for one to finish.",
+  "primordia.msg.civ.town_buildings.wrecked_stops_counting_until": "%s's %s is wrecked and stops counting until your builders repair it.",
+  "primordia.msg.civ.town_buildings.repaired": "%s's %s is repaired.",
   "primordia.msg.civ.town_buildings.planned_builders_raise_from": "%s planned. Your builders raise it from the stockpile's materials.",
   "primordia.msg.civ.town_chests.this_town_chest_belongs": "This Town Chest belongs to another town.",
   "primordia.msg.civ.town_hall_block.use_town_hall_when": "Use the Town Hall when you are ready to found your town.",

@@ -518,7 +518,7 @@ public final class TribeHuts {
         }
     }
 
-    static ServerLevel levelOf(MinecraftServer server, WorkOrder o) {
+    public static ServerLevel levelOf(MinecraftServer server, WorkOrder o) {
         for (ServerLevel l : server.getAllLevels()) if (l.dimension().location().toString().equals(o.dimension())) return l;
         return null;
     }
@@ -539,7 +539,7 @@ public final class TribeHuts {
      * Members put out fire on and around a finished hut (tribe land stops explosions, not fire, and huts are wood).
      * Like MineColonies' citizens and Banished's well, the settlement looks after its own buildings.
      */
-    static void douse(ServerLevel level, WorkOrder o) {
+    public static void douse(ServerLevel level, WorkOrder o) {
         BlockPos origin = new BlockPos(o.x(), o.y(), o.z());
         if (!level.isLoaded(origin)) return;
         for (BlockPos p : hutBlocks(o)) {
