@@ -143,6 +143,10 @@ public class TownHallScreen extends Screen {
         if (hall.founded() && !ledger) {
             String tip = tipAt(f, mouseX, mouseY);
             if (tip != null) T.tooltip(g, font, java.util.List.of(Tidepool.tr("town.tip." + tip).split("\\|")), mouseX, mouseY, width, height);
+            else for (StatBox b : statBoxes) if (b.r().contains(mouseX, mouseY)) {
+                T.tooltip(g, font, b.tip(), mouseX, mouseY, width, height);
+                break;
+            }
         }
     }
 
@@ -153,7 +157,7 @@ public class TownHallScreen extends Screen {
     private String tipAt(Tidepool.Rect f, int mx, int my) {
         int top = f.y() + 24, x = f.x() + 12, w = f.w() - 24, half = (w - 8) / 2;
         int gy = top + CARD_H + 6;
-        if (my >= gy + 14 && my < gy + 50 && mx >= x + 6 && !hall.goods().isEmpty()) {
+        if (my >= gy + 14 && my < gy + 46 && mx >= x + 6 && !hall.goods().isEmpty()) {
             int i = (mx - x - 6) / Math.max(1, (w - 12) / hall.goods().size());
             if (i < hall.goods().size()) return known(hall.goods().get(i).id());
         }
@@ -257,7 +261,7 @@ public class TownHallScreen extends Screen {
         }
 
         // The stockpile: one column per good, with today's Town Chest intake as a bar against its cap.
-        int gy = top + CARD_H + 6, gh = 54;
+        int gy = top + CARD_H + 6, gh = 48; // 48, not 54: the stats under it take two rows
         T.card(g, x, gy, w, gh);
         T.heading(g, font, Tidepool.tr("town.goods"), x + 6, gy + 4, w - 12);
         int n = Math.max(1, hall.goods().size()), colW = (w - 12) / n;
@@ -270,11 +274,59 @@ public class TownHallScreen extends Screen {
             g.fill(cx, gy + 29, cx + filled, gy + 33, good.today() >= good.cap() && good.cap() > 0 ? BAD : GOOD);
             g.drawString(font, Tidepool.fit(font, Tidepool.tr("town.today", good.today(), good.cap()), bw), cx, gy + 37, T.cardText(), false);
         }
-        // The city and style share the one line between the stockpile and the button row. The style line used to sit
-        // in the button row itself, so it showed through the gaps between Citizens, Towns and Blueprint (0.26 playtest).
-        String style = Tidepool.tr("town.style_line", hall.style(), hall.perk());
-        String line = hall.city().isEmpty() ? style : hall.city() + "  ·  " + style;
-        g.drawString(font, Tidepool.fit(font, line, w - 4), x + 2, gy + gh + 4, T.text(), false);
+        // Between the stockpile and the button row: the town's stats, each an icon and a short value with a tooltip
+        // that explains it (playtest, Dec 2026: it was one long line that ran off the page).
+        statBoxes.clear();
+        int sx = x + 2, sy = gy + gh + 3, right = x + w - 2, row = 0;
+        var stats = stats();
+        for (int i = 0; i < stats.size(); i++) {
+            Stat st = stats.get(i);
+            int sw = 11 + font.width(st.label());
+            if (sx + sw > right && sx > x + 2 && row == 0) { // the second of the two rows
+                row = 1;
+                sx = x + 2;
+                sy += 10;
+            }
+            // On the last row, what doesn't fit folds into a "+N" whose tooltip lists it.
+            int rest = stats.size() - i - 1, more = rest > 0 ? font.width("+" + rest) + 8 : 0;
+            if (row == 1 && sx + sw + more > right && sx > x + 2) {
+                java.util.List<String> lines = new java.util.ArrayList<>();
+                lines.add(Tidepool.tr("town.stats_more"));
+                for (Stat r : stats.subList(i, stats.size())) lines.add(r.label());
+                String label = "+" + (rest + 1);
+                g.drawString(font, label, sx, sy, T.muted(), false);
+                statBoxes.add(new StatBox(new Tidepool.Rect(sx, sy - 1, font.width(label), 10), lines));
+                break;
+            }
+            Tidepool.icon(g, st.icon(), sx, sy - 1);
+            g.drawString(font, Tidepool.fit(font, st.label(), right - sx - 11), sx + 11, sy, T.text(), false);
+            statBoxes.add(new StatBox(new Tidepool.Rect(sx, sy - 1, Math.min(sw, right - sx), 10), st.tip()));
+            sx += sw + 10;
+        }
+    }
+
+    /** One stat on the Hall's row: its icon, its short value, and the lines of its tooltip (the first is its name). */
+    private record Stat(String icon, String label, java.util.List<String> tip) {}
+
+    private record StatBox(Tidepool.Rect r, java.util.List<String> tip) {}
+
+    /** Where each stat was drawn this frame, for its tooltip. */
+    private final java.util.List<StatBox> statBoxes = new java.util.ArrayList<>();
+
+    /** The server's stats ({@code icon TAB label TAB tooltip} a line), then the town's style and its perk. */
+    private java.util.List<Stat> stats() {
+        java.util.List<Stat> out = new java.util.ArrayList<>();
+        for (String line : hall.city().split("\n")) {
+            String[] f = line.split("\t", 3);
+            if (f.length < 3) { // an older server's plain line
+                if (!line.isBlank()) out.add(new Stat("level", line, java.util.List.of(line)));
+                continue;
+            }
+            String tip = f[2].startsWith("@") ? Tidepool.tr("town.tip." + f[2].substring(1)) : f[2];
+            out.add(new Stat(f[0], f[1], java.util.List.of(tip.split("\\|"))));
+        }
+        out.add(new Stat("path_middle", hall.style(), java.util.List.of(Tidepool.tr("town.style_tip"), hall.perk())));
+        return out;
     }
 
     /** Every city the town holds: kind, level and size, loyalty, stock, and what needs attention; a button sets its governor's focus. */
