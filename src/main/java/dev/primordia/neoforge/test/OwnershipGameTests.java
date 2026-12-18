@@ -145,4 +145,27 @@ public final class OwnershipGameTests {
             helper.succeed();
         });
     }
+
+    /** A tribe's creature (group owner, no player Owner) stays tame through a save, with its bond and pouch. */
+    @GameTest(template = "floor", batch = "ownership")
+    public static void groupCreaturesStayTameThroughASave(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var c = helper.spawn(Primordia.CREATURE.get(), new net.minecraft.core.BlockPos(2, 1, 2));
+        c.setNoAi(true);
+        dev.primordia.neoforge.ownership.Ownership.assign(c, dev.primordia.core.ownership.Owner.settlement(new java.util.UUID(7, 7)));
+        c.pouch.addItem(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GLOW_BERRIES, 3));
+        helper.assertTrue(c.isTame() && c.getOwnerUUID() == null, "Set-up: tame with no player owner");
+        var tag = new net.minecraft.nbt.CompoundTag();
+        c.saveWithoutId(tag);
+        var back = Primordia.CREATURE.get().create(level);
+        back.load(tag);
+        helper.assertTrue(back.isTame(), "A tribe's creature comes back tame");
+        helper.assertTrue(back.pouch.countItem(net.minecraft.world.item.Items.GLOW_BERRIES) == 3, "Its pouch is kept");
+        var again = new net.minecraft.nbt.CompoundTag();
+        back.saveWithoutId(again);
+        helper.assertTrue(dev.primordia.neoforge.entity.CreatureRecord.read(again, level.registryAccess()).bond().isPresent(),
+                "It saves its bond again");
+        c.discard();
+        helper.succeed();
+    }
 }

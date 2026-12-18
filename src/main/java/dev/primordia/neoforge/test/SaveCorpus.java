@@ -191,10 +191,6 @@ public final class SaveCorpus {
         CompoundTag expected = (CompoundTag) dev.primordia.neoforge.entity.CreatureRecord.CODEC.encodeStart(ops, read.getOrThrow()).getOrThrow();
         // Spent on load: an old-world creature either takes its drain mark (kept below as wild.mark) or stays for good.
         if (expected.get("wild") instanceof CompoundTag w) w.remove("pre_spawner");
-        // Only tame creatures save a bond, as before the record. Tame kin with a group owner and no player Owner come
-        // back untamed (vanilla tames on load only from Owner), so their bond is not saved again.
-        if (!net.minecraft.world.entity.EntityType.create(saved.copy(), level)
-                .map(e -> e instanceof net.minecraft.world.entity.TamableAnimal t && t.isTame()).orElse(false)) expected.remove("bond");
         CompoundTag once, twice;
         try {
             once = saveAgain(saved, level);
