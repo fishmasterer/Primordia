@@ -232,15 +232,17 @@ public class BoneWhistleItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
-        lines.add(Notify.text("progress.bone_whistle_item.point_at_creature_pack").withStyle(ChatFormatting.GRAY));
-        lines.add(Notify.text("progress.bone_whistle_item.point_at_ground_pack").withStyle(ChatFormatting.GRAY));
-        lines.add(Notify.text("progress.bone_whistle_item.point_at_sky_pack").withStyle(ChatFormatting.GRAY));
-        lines.add(Notify.text("progress.bone_whistle_item.none_in_earshot_calls").withStyle(ChatFormatting.GRAY));
-        lines.add(Notify.text("progress.bone_whistle_item.follow_stay_hunt_one").withStyle(ChatFormatting.DARK_GRAY));
-        lines.add(Notify.text("progress.bone_whistle_item.sneak_right_click_creature").withStyle(ChatFormatting.GRAY));
-        lines.add(Notify.text("progress.bone_whistle_item.sneak_right_click_air").withStyle(ChatFormatting.GRAY));
-        lines.add(Notify.text("progress.bone_whistle_item.work_rally_defend_rally").withStyle(ChatFormatting.DARK_GRAY));
-        lines.add(Notify.text("progress.bone_whistle_item.right_click_tribe_member").withStyle(ChatFormatting.GRAY));
-        lines.add(Notify.text("progress.bone_whistle_item.builder_gatherer_guard_none").withStyle(ChatFormatting.DARK_GRAY));
+        dev.primordia.neoforge.util.Tooltips.into(lines)
+                .summary(Notify.text("progress.bone_whistle_item.point_at_creature_pack"))
+                .summary(Notify.text("progress.bone_whistle_item.point_at_ground_pack"))
+                .more(Notify.text("progress.bone_whistle_item.point_at_sky_pack"))
+                .more(Notify.text("progress.bone_whistle_item.none_in_earshot_calls"))
+                .more(Notify.text("progress.bone_whistle_item.follow_stay_hunt_one"))
+                .more(Notify.text("progress.bone_whistle_item.sneak_right_click_creature"))
+                .more(Notify.text("progress.bone_whistle_item.sneak_right_click_air"))
+                .more(Notify.text("progress.bone_whistle_item.work_rally_defend_rally"))
+                .more(Notify.text("progress.bone_whistle_item.right_click_tribe_member"))
+                .more(Notify.text("progress.bone_whistle_item.builder_gatherer_guard_none"))
+                .done();
     }
 }

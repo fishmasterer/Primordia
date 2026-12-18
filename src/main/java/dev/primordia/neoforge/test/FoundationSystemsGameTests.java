@@ -15,7 +15,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** In-game checks for the shared systems: the tick cadence and the pathing recovery ladder. */
+/** In-game checks for the shared systems: the tick cadence, the pathing recovery ladder and the status signal. */
 @GameTestHolder(Primordia.MODID)
 @PrefixGameTestTemplate(false)
 public final class FoundationSystemsGameTests {
@@ -101,6 +101,44 @@ public final class FoundationSystemsGameTests {
         }
         int max = java.util.Arrays.stream(perTick).max().orElse(0);
         helper.assertTrue(max <= 4, "Ten creatures spawned together should spread over the period, most on one tick: " + max);
+        helper.succeed();
+    }
+
+    /** The status board on a real creature: the most urgent reason syncs, and the builder's item wrapper still works. */
+    @GameTest(template = "floor", batch = "foundation")
+    public static void status_shows_the_most_urgent_reason(GameTestHelper helper) {
+        var hungry = dev.primordia.core.companion.StatusBoard.Reason.HUNGRY;
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(1, 1, 1));
+        c.setNoAi(true);
+        helper.assertTrue(c.status().isNone(), "A new creature has nothing wrong");
+        c.setStatus(hungry);
+        helper.assertTrue(c.status().reason() == hungry, "Hungry should show");
+        c.setWaitingFor("minecraft:oak_planks");
+        helper.assertTrue(c.status().reason() == dev.primordia.core.companion.StatusBoard.Reason.NEEDS_ITEM,
+                "A builder out of planks is more urgent than hunger");
+        helper.assertTrue(c.waitingFor().equals("minecraft:oak_planks"), "waitingFor() still reads the item: " + c.waitingFor());
+        c.setWaitingFor("");
+        helper.assertTrue(c.waitingFor().isEmpty() && c.status().reason() == hungry, "Back to hungry once the planks came");
+        c.clearStatus(hungry);
+        helper.assertTrue(c.status().isNone(), "Nothing wrong once fed");
+        helper.succeed();
+    }
+
+    /** The look card's server answer: the owner's name for a tame creature, nothing for one out of range. */
+    @GameTest(template = "floor", batch = "foundation")
+    public static void look_query_answers_only_near_creatures(GameTestHelper helper) {
+        ServerPlayer owner = TestPlayers.mock(helper);
+        owner.moveTo(helper.absoluteVec(new Vec3(1.5, 1, 1.5)));
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(2, 1, 2));
+        c.setNoAi(true);
+        c.tame(owner);
+        var info = dev.primordia.neoforge.network.LookQueryPayload.answer(owner, c.getId());
+        helper.assertTrue(info.isPresent(), "A creature next to the player is answered");
+        helper.assertTrue(info.get().owner().equals(owner.getGameProfile().getName()), "Owner name: " + info.get().owner());
+        helper.assertTrue(info.get().tribe().isEmpty() && info.get().role().isEmpty(), "No tribe, no job");
+        owner.moveTo(owner.getX() + dev.primordia.neoforge.network.LookQueryPayload.RANGE + 4, owner.getY(), owner.getZ());
+        helper.assertTrue(dev.primordia.neoforge.network.LookQueryPayload.answer(owner, c.getId()).isEmpty(),
+                "Out of range: nothing to look at");
         helper.succeed();
     }
 }

@@ -54,6 +54,9 @@ public final class Hud {
     /** Bottom of the vanilla boss bars this frame, so the rapport banner sits under them. */
     private static int bossBottom;
 
+    /** Where the boss bars end this frame, so cards at the top of the screen sit under them. */
+    static int bossBottom() { return bossBottom; }
+
     @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
     public static final class Events {
         @SubscribeEvent
@@ -575,8 +578,14 @@ public final class Hud {
         String title = Tidepool.fit(font, c.getName().getString(), bw - 90);
         Tidepool.glowText(g, font, title, w / 2 - font.width(title) / 2 + 6, y + 5, Tidepool.GILT, Tidepool.GILT_SHADOW);
         int rapport = Math.max(0, c.rapport() >= 0 ? c.rapport() : hud.rapport());
-        Tidepool.gauge(g, x + 40, y + 17, bw - 88, HudAnim.of("rapport:" + hud.impressId(), rapport / (double) SocialRules.RAPPORT_GOAL),
-                Tidepool.RAPPORT, 10);
+        var bar = HudAnim.of("rapport:" + hud.impressId(), rapport / (double) SocialRules.RAPPORT_GOAL);
+        Tidepool.gauge(g, x + 40, y + 17, bw - 88, bar, Tidepool.RAPPORT, 10);
+        // Holding the food it wants: pulse what giving it would add.
+        var wanted = c.wishIcon();
+        if (!wanted.isEmpty() && dev.primordia.neoforge.social.ImpressEncounter.displayOf(wanted).isEmpty()
+                && (net.minecraft.world.item.ItemStack.isSameItem(mc.player.getMainHandItem(), wanted)
+                    || net.minecraft.world.item.ItemStack.isSameItem(mc.player.getOffhandItem(), wanted)))
+            HudAnim.preview(g, x + 44, y + 17, bw - 96, bar, SocialRules.FOOD_WISHED / (double) SocialRules.RAPPORT_GOAL, 0xFFFFFF);
         for (int m = 0; m < SocialRules.MAX_MISSES; m++) {
             Tidepool.icon(g, m < hud.misses() ? "miss" : "miss_empty", x + bw - 46 + m * 9, y + 16);
         }
