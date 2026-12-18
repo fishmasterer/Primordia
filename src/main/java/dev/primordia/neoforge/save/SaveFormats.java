@@ -242,6 +242,24 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    // ---- Entities ---------------------------------------------------------------------------------------------
+
+    /**
+     * A creature's own save data, {@code CreatureRecord} under {@code PrimordiaCreature} in the entity tag (and in the
+     * roster's saved copies of unloaded companions, which are the same tag).
+     * v1 (after 0.24.10): the loose keys every earlier release wrote at the top level of the entity tag ({@code Genome},
+     * {@code Order}, {@code PrimordiaBond}, {@code Job} and the rest) are gathered into the record, grouped into
+     * combat, wild, bond and work. {@code WildSpawnVersion} folds into {@code wild.pre_spawner}. Step 0's input is the
+     * whole v0 entity tag.
+     */
+    public static final Migrations<Dynamic<?>> CREATURE = Versioned.dynamic("creature")
+            .step(0, SaveFormats::creatureLooseKeys)
+            .build();
+
+    static Dynamic<?> creatureLooseKeys(Dynamic<?> in) {
+        return dev.primordia.neoforge.entity.CreatureRecord.fromLooseKeys(in);
+    }
+
     static final String[] CREATURE_FIELDS = {"reputation", "social_acts", "predator_acts", "goals"};
 
     /** 0.11.x kept creature progress at the top level of the evolution data. */

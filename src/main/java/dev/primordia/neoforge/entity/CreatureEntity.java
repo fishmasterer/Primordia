@@ -773,76 +773,88 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        if (!genomeTag.isEmpty()) tag.put("Genome", genomeTag.copy());
-        tag.putString("Order", order.id());
-        tag.putLong("MoultDay", moultDay);
-        tag.putBoolean("FedSinceMoult", fedSinceMoult);
-        if (keptAt != null) tag.putLong("KeptAt", keptAt.asLong());
-        work.save(tag, registryAccess());
-        tag.putInt("DownedTicks", isDowned() ? downedTicks : 0);
-        tag.putInt("Rank", entityData.get(RANK));
-        if (growTicks != dev.primordia.core.breeding.BreedingRules.GROWTH_TICKS) tag.putInt("GrowTicks", growTicks);
-        tag.putString("AlphaPart", alphaPart);
-        if (heatproof) tag.putBoolean("Heatproof", true);
-        if (groupOwner != null) tag.putString("PrimordiaOwner", groupOwner.encode());
-        if (!tribeTool().isEmpty()) tag.putString("TribeTool", tribeTool());
-        if (isTame()) Bonds.save(this, tag, registryAccess());
-        if (homeNest != null) tag.putLong("HerdNest", homeNest.asLong());
-        tag.putInt("ColourVariant", colourVariant());
-        tag.putInt("WildSpawnVersion", 1); // saves from before the spawner lack this (see readAdditionalSaveData)
-        if (wildMark != null) tag.put("WildSpawn", wildMark.save());
-        if (!impressedBy.isEmpty()) {
-            net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
-            for (java.util.UUID u : impressedBy) list.add(net.minecraft.nbt.NbtUtils.createUUID(u));
-            tag.put("ImpressedBy", list);
-        }
-        if (!guarding.isEmpty()) {
-            net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
-            for (java.util.UUID u : guarding) list.add(net.minecraft.nbt.NbtUtils.createUUID(u));
-            tag.put("ApexGuarding", list);
-        }
+        toRecord().write(tag, registryAccess());
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        entityData.set(RANK, tag.getInt("Rank"));
-        growTicks = tag.contains("GrowTicks") ? Math.max(1, tag.getInt("GrowTicks")) : dev.primordia.core.breeding.BreedingRules.GROWTH_TICKS;
+        applyRecord(CreatureRecord.read(tag, registryAccess()));
+    }
+
+    /** Everything this creature saves of its own (see {@link CreatureRecord}). */
+    public CreatureRecord toRecord() {
+        var reg = registryAccess();
+        java.util.List<net.minecraft.world.item.ItemStack> pouchItems = new java.util.ArrayList<>();
+        for (int i = 0; i < pouch.getContainerSize(); i++) if (!pouch.getItem(i).isEmpty()) pouchItems.add(pouch.getItem(i).copy());
+        var bondRec = isTame() ? Optional.of(new CreatureRecord.Bond(bond.saveTimes(), bond.wantId(), bond.favourite(), pouchItems)) : Optional.<CreatureRecord.Bond>empty();
+        var workRec = work.job() == dev.primordia.core.work.Job.NONE ? Optional.<CreatureRecord.Work>empty()
+                : Optional.of(new CreatureRecord.Work(work.job().id(), work.post(), work.carriedCopy()));
+        return new CreatureRecord(
+                genomeTag.isEmpty() ? Optional.empty() : Optional.of(genomeTag.copy()),
+                order.id(),
+                Optional.ofNullable(keptAt).map(BlockPos::asLong),
+                moultDay,
+                fedSinceMoult,
+                growTicks != dev.primordia.core.breeding.BreedingRules.GROWTH_TICKS ? Optional.of(growTicks) : Optional.empty(),
+                heatproof,
+                groupOwner == null ? "" : groupOwner.encode(),
+                tribeTool(),
+                Optional.of(colourVariant()),
+                new CreatureRecord.Combat(entityData.get(RANK), alphaPart, isDowned() ? downedTicks : 0, java.util.List.copyOf(guarding)),
+                new CreatureRecord.Wild(wildMark == null ? Optional.empty() : Optional.of(wildMark.save()), java.util.List.copyOf(impressedBy),
+                        Optional.ofNullable(homeNest).map(BlockPos::asLong), false),
+                bondRec, workRec);
+    }
+
+    /** Loads a saved record into this creature, in the order the fields depend on each other. Synced data is set from it. */
+    private void applyRecord(CreatureRecord r) {
+        var combatRec = r.combat();
+        var wild = r.wild();
+        entityData.set(RANK, combatRec.rank());
+        growTicks = r.growTicks().map(t -> Math.max(1, t)).orElse(dev.primordia.core.breeding.BreedingRules.GROWTH_TICKS);
         entityData.set(GROWTH, (float) dev.primordia.core.breeding.BreedingRules.growth(getAge(), growTicks));
-        moultDay = tag.contains("MoultDay") ? tag.getLong("MoultDay") : -1;
-        fedSinceMoult = tag.getBoolean("FedSinceMoult");
-        alphaPart = tag.getString("AlphaPart");
-        heatproof = tag.getBoolean("Heatproof");
-        groupOwner = dev.primordia.core.ownership.Owner.parse(tag.getString("PrimordiaOwner")).filter(dev.primordia.core.ownership.Owner::isGroup).orElse(null);
-        setTribeTool(tag.getString("TribeTool"));
-        if (tag.contains("Genome")) decode(tag.get("Genome")).ifPresent(this::setGenome);
-        order = Order.parse(tag.getString("Order"));
+        moultDay = r.moultDay();
+        fedSinceMoult = r.fedSinceMoult();
+        alphaPart = combatRec.alphaPart();
+        heatproof = r.heatproof();
+        groupOwner = dev.primordia.core.ownership.Owner.parse(r.groupOwner()).filter(dev.primordia.core.ownership.Owner::isGroup).orElse(null);
+        setTribeTool(r.tribeTool());
+        r.genome().flatMap(CreatureEntity::decode).ifPresent(this::setGenome);
+        order = Order.parse(r.order());
         if (order == Order.NEST) {
-            if (tag.contains("KeptAt")) {
-                keptAt = BlockPos.of(tag.getLong("KeptAt"));
+            if (r.keptAt().isPresent()) {
+                keptAt = BlockPos.of(r.keptAt().get());
                 restrictTo(keptAt, NestKeeping.RADIUS);
             } else order = Order.STAY;
         }
-        if (tag.contains("HerdNest") && !isTame()) setHomeNest(BlockPos.of(tag.getLong("HerdNest")));
-        work.load(tag, registryAccess());
-        if (tag.getInt("DownedTicks") > 0) {
-            downedTicks = tag.getInt("DownedTicks");
+        if (wild.herdNest().isPresent() && !isTame()) setHomeNest(BlockPos.of(wild.herdNest().get()));
+        var w = r.work();
+        work.load(w.map(CreatureRecord.Work::job).orElse(""), w.flatMap(CreatureRecord.Work::post).orElse(null),
+                w.map(CreatureRecord.Work::carried).orElse(java.util.List.of()));
+        if (combatRec.downedTicks() > 0) {
+            downedTicks = combatRec.downedTicks();
             entityData.set(DOWNED, true);
         }
-        Bonds.load(this, tag, registryAccess());
+        r.bond().ifPresent(b -> {
+            bond.load(b.times(), b.want(), b.favourite());
+            pouch.clearContent();
+            for (var stack : b.pouch()) pouch.addItem(stack.copy());
+            applyBond();
+        });
         impressedBy.clear();
-        for (net.minecraft.nbt.Tag t : tag.getList("ImpressedBy", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) impressedBy.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
+        impressedBy.addAll(wild.impressedBy());
         guarding.clear();
-        for (net.minecraft.nbt.Tag t : tag.getList("ApexGuarding", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) guarding.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
-        if (tag.contains("ColourVariant")) setColourVariant(tag.getInt("ColourVariant"));
+        guarding.addAll(combatRec.apexGuarding());
+        if (r.colourVariant().isPresent()) setColourVariant(r.colourVariant().get());
         else if (!isTame()) // wild creatures from before colour variation: a herd morph from the herd (or nest) and a shade of its own
-            setColourVariant(dev.primordia.core.genome.ColourMorph.roll(tag.contains("WildSpawn") ? tag.getCompound("WildSpawn").getLong("Herd")
-                    : tag.contains("HerdNest") ? tag.getLong("HerdNest") : getUUID().getMostSignificantBits(), getUUID().getLeastSignificantBits()));
-        if (tag.contains("WildSpawn")) {
-            setWildMark(dev.primordia.neoforge.wild.spawn.WildMark.load(tag.getCompound("WildSpawn")));
+            setColourVariant(dev.primordia.core.genome.ColourMorph.roll(wild.mark().isPresent() ? wild.mark().get().getLong("Herd")
+                    : wild.herdNest().orElse(getUUID().getMostSignificantBits()), getUUID().getLeastSignificantBits()));
+        if (wild.mark().isPresent()) {
+            setWildMark(dev.primordia.neoforge.wild.spawn.WildMark.load(wild.mark().get()));
             if (wildMark.context == dev.primordia.core.wild.spawn.Niche.Context.AIR) setNoGravity(false); // saved mid-flight
         }
-        else if (!tag.contains("WildSpawnVersion") && impressedBy.isEmpty() && dev.primordia.neoforge.wild.spawn.WildSpawner.drainsFromOldWorld(this))
+        else if (wild.preSpawner() && impressedBy.isEmpty() && dev.primordia.neoforge.wild.spawn.WildSpawner.drainsFromOldWorld(this))
             wildMark = dev.primordia.neoforge.wild.spawn.WildSpawner.oldWorldMark(level().getGameTime()); // the old never-despawning wildlife drains away
     }
 
@@ -2117,7 +2129,7 @@ public class CreatureEntity extends TamableAnimal {
         var roster = dev.primordia.neoforge.ownership.OwnershipData.get(player.server).roster();
         for (var e : roster.byOwner(dev.primordia.core.ownership.Owner.player(player.getUUID()))) {
             if (counted.contains(e.entity()) || e.state() != dev.primordia.core.ownership.Roster.State.UNLOADED || e.data() == null) continue;
-            if (dev.primordia.core.companion.Order.parse(e.data().getString("Order")).inPack()) n++;
+            if (dev.primordia.core.companion.Order.parse(CreatureRecord.summary(e.data()).order()).inPack()) n++;
         }
         return n;
     }

@@ -85,9 +85,10 @@ public final class CompanionRecall {
     /** A saved companion that goes with its owner: following or hunting, no job, not a group's. */
     public static boolean travels(net.minecraft.nbt.CompoundTag tag) {
         if (tag == null) return false;
-        if (dev.primordia.core.ownership.Owner.parse(tag.getString("PrimordiaOwner")).filter(dev.primordia.core.ownership.Owner::isGroup).isPresent()) return false;
-        Order o = Order.parse(tag.getString("Order"));
-        dev.primordia.core.work.Job job = dev.primordia.core.work.Job.parse(tag.getString("Job"));
+        var saved = CreatureRecord.summary(tag);
+        if (dev.primordia.core.ownership.Owner.parse(saved.groupOwner()).filter(dev.primordia.core.ownership.Owner::isGroup).isPresent()) return false;
+        Order o = Order.parse(saved.order());
+        dev.primordia.core.work.Job job = dev.primordia.core.work.Job.parse(saved.job());
         return o.inPack() && o != Order.STAY && job == dev.primordia.core.work.Job.NONE;
     }
 

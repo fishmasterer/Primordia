@@ -27,7 +27,14 @@ public final class SaveFiles {
      */
     public record PlayerFile(String name, Migrations<Dynamic<?>> migrations, Codec<?> codec) {}
 
+    /**
+     * An entity's own save data, read through a chain. The corpus keeps saved entities of each kind under
+     * {@code <set>/<folder>/*.snbt}, the whole entity tag as the game saves it.
+     */
+    public record EntityFile(String folder, Migrations<Dynamic<?>> migrations) {}
+
     public static final Map<String, WorldFile> WORLD = new LinkedHashMap<>();
+    public static final Map<String, EntityFile> ENTITY = new LinkedHashMap<>();
     public static final Map<String, PlayerFile> PLAYER = new LinkedHashMap<>();
 
     private static void world(String name, Migrations<CompoundTag> m, SavedData.Factory<? extends SavedData> f) {
@@ -39,6 +46,7 @@ public final class SaveFiles {
     }
 
     static {
+        ENTITY.put("creatures", new EntityFile("creatures", SaveFormats.CREATURE));
         world(dev.primordia.neoforge.work.WorkData.NAME, SaveFormats.WORK, dev.primordia.neoforge.work.WorkData.FACTORY);
         world(dev.primordia.neoforge.team.TeamSavedData.NAME, SaveFormats.TEAMS, dev.primordia.neoforge.team.TeamSavedData.FACTORY);
         world(dev.primordia.neoforge.species.SpeciesRegistry.NAME, SaveFormats.SPECIES, dev.primordia.neoforge.species.SpeciesRegistry.FACTORY);

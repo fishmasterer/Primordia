@@ -72,7 +72,7 @@ public final class WildSpawnGameTests {
         copy.load(tag);
         helper.assertTrue(copy.colourVariant() == v, "The variant survives a save: " + copy.colourVariant() + " vs " + v);
         var old = tag.copy();
-        old.remove("ColourVariant");
+        old.getCompound(dev.primordia.neoforge.entity.CreatureRecord.KEY).remove("colour_variant");
         CreatureEntity older = Primordia.CREATURE.get().create(helper.getLevel());
         older.load(old);
         helper.assertTrue(older.colourVariant() >= 0, "A wild creature saved before colour variation gets one on load");
@@ -222,8 +222,12 @@ public final class WildSpawnGameTests {
             c.setNoAi(true);
             var tag = new net.minecraft.nbt.CompoundTag();
             c.saveWithoutId(tag);
-            tag.remove("WildSpawnVersion");
-            tag.remove("WildSpawn");
+            // As if saved before the spawner: no mark, and the record says so (the v0 shape is in the save corpus).
+            var rec = tag.getCompound(dev.primordia.neoforge.entity.CreatureRecord.KEY);
+            var wild = rec.getCompound("wild");
+            wild.remove("mark");
+            wild.putBoolean("pre_spawner", true);
+            rec.put("wild", wild);
             tag.putBoolean("PersistenceRequired", false); // the test helper pins what it spawns; natural wildlife isn't
             CreatureEntity loaded = dev.primordia.neoforge.Primordia.CREATURE.get().create(level);
             loaded.load(tag);

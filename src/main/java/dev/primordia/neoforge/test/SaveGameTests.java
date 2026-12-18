@@ -270,6 +270,8 @@ public final class SaveGameTests {
         CompoundTag player = java.nio.file.Files.exists(newest.resolve("player.snbt")) ? SaveCorpus.read(newest.resolve("player.snbt")) : new CompoundTag();
         for (String name : dev.primordia.neoforge.save.SaveFiles.PLAYER.keySet())
             if (!player.contains(dev.primordia.neoforge.save.SaveFiles.attachmentId(name))) missing.add("player " + name);
+        for (var ef : dev.primordia.neoforge.save.SaveFiles.ENTITY.values())
+            if (!java.nio.file.Files.isDirectory(newest.resolve(ef.folder()))) missing.add(ef.folder() + "/");
         helper.assertTrue(missing.isEmpty(), newest.getFileName() + " has no corpus file for " + missing
                 + "; run ./gradlew runGameTestServer -PwriteSaveCorpus (or hand-build one if no game test saves it)");
 
@@ -277,6 +279,7 @@ public final class SaveGameTests {
         java.util.Set<Object> listed = new java.util.HashSet<>();
         dev.primordia.neoforge.save.SaveFiles.WORLD.values().forEach(f -> listed.add(f.migrations()));
         dev.primordia.neoforge.save.SaveFiles.PLAYER.values().forEach(f -> { if (f.migrations() != null) listed.add(f.migrations()); });
+        dev.primordia.neoforge.save.SaveFiles.ENTITY.values().forEach(f -> listed.add(f.migrations()));
         java.util.Map<String, dev.primordia.core.save.Migrations<?>> chains = new java.util.LinkedHashMap<>();
         for (var field : SaveFormats.class.getFields()) {
             if (field.get(null) instanceof dev.primordia.core.save.Migrations<?> m) {
@@ -306,6 +309,11 @@ public final class SaveGameTests {
                 }
             }
         }
+        for (var c : SaveCorpus.creatures(root).values()) {
+            Tag rec = dev.primordia.neoforge.entity.CreatureRecord.recordTag(c);
+            seen.computeIfAbsent(SaveFormats.CREATURE.name(), k -> new java.util.HashSet<>())
+                    .add(rec instanceof CompoundTag ct ? ct.getInt(Versioned.FIELD) : 0);
+        }
         java.util.List<String> unexercised = new java.util.ArrayList<>();
         for (var e : chains.entrySet()) {
             var m = e.getValue();
@@ -316,6 +324,136 @@ public final class SaveGameTests {
             }
         }
         helper.assertTrue(unexercised.isEmpty(), "Upgrade steps with no corpus file saved at their version (hand-build one): " + unexercised);
+        helper.succeed();
+    }
+
+    // ---- Creature record (CreatureRecord, SaveFormats.CREATURE) -----------------------------------------------------
+
+    /** The states the corpus must hold a saved creature in, by file name. */
+    static final java.util.List<String> CREATURE_STATES = java.util.List.of("wild", "pack", "nest-resident", "herd-member",
+            "tribe-kin-with-job", "downed", "alpha", "apex-guard", "baby", "wild-flying", "wild-swimming", "pre-spawner-wild", "every-key");
+
+    /** Every corpus creature loads, saves and loads again with an equal record, and the corpus has every state. */
+    @GameTest(template = "floor", batch = "save")
+    public static void corpusCreaturesRoundTrip(GameTestHelper helper) throws Exception {
+        var all = SaveCorpus.creatures(SaveCorpus.root());
+        java.util.Set<String> states = new java.util.HashSet<>();
+        java.util.List<String> problems = new java.util.ArrayList<>();
+        for (var e : all.entrySet()) {
+            states.add(e.getKey().replaceFirst(".*/", "").replaceFirst("\\.snbt$", ""));
+            SaveCorpus.checkCreature(e.getKey(), e.getValue(), helper.getLevel(), problems);
+        }
+        var missing = new java.util.ArrayList<>(CREATURE_STATES);
+        missing.removeAll(states);
+        helper.assertTrue(missing.isEmpty(), "The save corpus has no creature saved as " + missing);
+        helper.assertTrue(problems.isEmpty(), problems.size() + " corpus creature problems:\n  " + String.join("\n  ", problems));
+        helper.succeed();
+    }
+
+    /** Version 0's loose keys each land in their place in the record, and WildSpawnVersion folds into pre_spawner. */
+    @GameTest(template = "floor", batch = "save")
+    public static void looseCreatureKeysGatherIntoTheRecord(GameTestHelper helper) {
+        var provider = helper.getLevel().registryAccess();
+        UUID a = new UUID(1, 2), b = new UUID(3, 4);
+        CompoundTag v0 = new CompoundTag();
+        CompoundTag genome = new CompoundTag();
+        genome.putInt("format", 1);
+        v0.put("Genome", genome);
+        v0.putString("Order", "nest");
+        v0.putLong("KeptAt", 5L);
+        v0.putLong("MoultDay", 3L);
+        v0.putBoolean("FedSinceMoult", true);
+        v0.putInt("GrowTicks", 100);
+        v0.putBoolean("Heatproof", true);
+        v0.putString("PrimordiaOwner", "settlement:" + a);
+        v0.putString("TribeTool", "tribe_shield");
+        v0.putInt("ColourVariant", 7);
+        v0.putInt("Rank", 2);
+        v0.putString("AlphaPart", "primordia:horns");
+        v0.putInt("DownedTicks", 40);
+        ListTag guard = new ListTag();
+        guard.add(NbtUtils.createUUID(a));
+        v0.put("ApexGuarding", guard);
+        CompoundTag mark = new CompoundTag();
+        mark.putLong("Herd", 9L);
+        v0.put("WildSpawn", mark);
+        ListTag impressed = new ListTag();
+        impressed.add(NbtUtils.createUUID(b));
+        v0.put("ImpressedBy", impressed);
+        v0.putLong("HerdNest", 11L);
+        CompoundTag bond = new CompoundTag();
+        bond.putLongArray("Times", new long[] {1, 2, 3});
+        bond.putString("Want", "minecraft:apple");
+        bond.putString("Favourite", "minecraft:glow_berries");
+        ListTag pouch = new ListTag();
+        pouch.add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GLOW_BERRIES, 3).save(provider));
+        bond.put("Pouch", pouch);
+        v0.put("PrimordiaBond", bond);
+        v0.putString("Job", "gatherer");
+        v0.put("JobPost", NbtUtils.writeBlockPos(new BlockPos(1, 2, 3)));
+        ListTag carried = new ListTag();
+        carried.add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_LOG, 12).save(provider));
+        v0.put("Carried", carried);
+        v0.putInt("Health", 10); // vanilla's own keys stay out of the record
+
+        var r = dev.primordia.neoforge.entity.CreatureRecord.read(v0, provider);
+        helper.assertTrue(r.genome().map(g -> g.getInt("format") == 1).orElse(false), "genome");
+        helper.assertTrue(r.order().equals("nest") && r.keptAt().equals(Optional.of(5L)), "order and kept-at");
+        helper.assertTrue(r.moultDay() == 3 && r.fedSinceMoult(), "moult");
+        helper.assertTrue(r.growTicks().equals(Optional.of(100)) && r.heatproof(), "grow ticks and heatproof");
+        helper.assertTrue(r.groupOwner().equals("settlement:" + a) && r.tribeTool().equals("tribe_shield"), "group owner and tribe tool");
+        helper.assertTrue(r.colourVariant().equals(Optional.of(7)), "colour");
+        var c = r.combat();
+        helper.assertTrue(c.rank() == 2 && c.alphaPart().equals("primordia:horns") && c.downedTicks() == 40 && c.apexGuarding().equals(java.util.List.of(a)), "combat: " + c);
+        var w = r.wild();
+        helper.assertTrue(w.mark().map(m -> m.getLong("Herd") == 9L).orElse(false) && w.impressedBy().equals(java.util.List.of(b))
+                && w.herdNest().equals(Optional.of(11L)) && w.preSpawner(), "wild: " + w);
+        var bd = r.bond().orElseThrow();
+        helper.assertTrue(java.util.Arrays.equals(bd.times(), new long[] {1, 2, 3}) && bd.want().equals("minecraft:apple") && bd.favourite().equals("minecraft:glow_berries")
+                && bd.pouch().size() == 1 && bd.pouch().get(0).getCount() == 3, "bond");
+        var wk = r.work().orElseThrow();
+        helper.assertTrue(wk.job().equals("gatherer") && wk.post().equals(Optional.of(new BlockPos(1, 2, 3)))
+                && wk.carried().size() == 1 && wk.carried().get(0).getCount() == 12, "work");
+        CompoundTag written = new CompoundTag();
+        r.write(written, provider);
+        helper.assertTrue(!written.getCompound(dev.primordia.neoforge.entity.CreatureRecord.KEY).contains("Health"), "Vanilla keys stay out");
+
+        v0.putInt("WildSpawnVersion", 1);
+        helper.assertTrue(!dev.primordia.neoforge.entity.CreatureRecord.read(v0, provider).wild().preSpawner(), "Saved by the spawner era: not an old-world creature");
+        helper.succeed();
+    }
+
+    /** A creature record from a newer version of the mod logs the newer-version warning and still loads what it can. */
+    @GameTest(template = "floor", batch = "save")
+    public static void newerCreatureRecordWarnsAndLoads(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var fresh = Primordia.CREATURE.get().create(level);
+        CompoundTag tag = new CompoundTag();
+        fresh.saveWithoutId(tag);
+        CompoundTag rec = tag.getCompound(dev.primordia.neoforge.entity.CreatureRecord.KEY);
+        rec.putInt(Versioned.FIELD, SaveFormats.CREATURE.current() + 3);
+        rec.putInt("colour_variant", 4242);
+        rec.putString("from_the_future", "kept out");
+        java.util.List<String> warnings = new java.util.ArrayList<>();
+        var logger = (org.apache.logging.log4j.core.Logger) org.apache.logging.log4j.LogManager.getLogger(Versioned.class);
+        var appender = new org.apache.logging.log4j.core.appender.AbstractAppender("primordia-save-test", null, null, true,
+                org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY) {
+            @Override
+            public void append(org.apache.logging.log4j.core.LogEvent event) {
+                if (event.getLevel() == org.apache.logging.log4j.Level.WARN) warnings.add(event.getMessage().getFormattedMessage());
+            }
+        };
+        appender.start();
+        logger.addAppender(appender);
+        var back = Primordia.CREATURE.get().create(level);
+        try {
+            back.load(tag);
+        } finally {
+            logger.removeAppender(appender);
+            appender.stop();
+        }
+        helper.assertTrue(warnings.stream().anyMatch(w -> w.contains("creature") && w.contains("newer version")), "No newer-version warning: " + warnings);
+        helper.assertTrue(back.colourVariant() == 4242, "The newer record still loads: colour " + back.colourVariant());
         helper.succeed();
     }
 }

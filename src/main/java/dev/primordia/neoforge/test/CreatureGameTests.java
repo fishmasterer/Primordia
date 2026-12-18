@@ -718,7 +718,7 @@ public final class CreatureGameTests {
         helper.assertTrue(c.order() == dev.primordia.core.companion.Order.HUNT && !c.isOrderedToSit(), "Then hunt");
         CompoundTag saved = new CompoundTag();
         c.saveWithoutId(saved);
-        helper.assertTrue(saved.getString("Order").equals("hunt"), "Order should be saved");
+        helper.assertTrue(dev.primordia.neoforge.entity.CreatureRecord.summary(saved).order().equals("hunt"), "Order should be saved");
         helper.succeed();
     }
 
