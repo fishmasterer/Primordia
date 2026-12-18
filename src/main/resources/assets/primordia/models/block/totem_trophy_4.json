@@ -3,10 +3,7 @@
   "render_type": "minecraft:cutout",
   "textures": {
     "particle": "primordia:block/totem_side",
-    "post": "primordia:block/totem_side",
-    "post_top": "primordia:block/totem_top",
-    "foot": "primordia:block/totem_foot",
-    "mask": "primordia:block/totem_trophy"
+    "head": "primordia:block/totem_trophy"
   },
   "elements": [
     {
@@ -22,176 +19,67 @@
       ],
       "faces": {
         "north": {
-          "texture": "#post",
+          "texture": "#head",
           "uv": [
             2,
-            6,
+            0,
             14,
-            9
-          ]
+            3
+          ],
+          "tintindex": 5
         },
         "south": {
-          "texture": "#post",
+          "texture": "#head",
           "uv": [
             2,
-            6,
+            0,
             14,
-            9
-          ]
+            3
+          ],
+          "tintindex": 5
         },
         "east": {
-          "texture": "#post",
+          "texture": "#head",
           "uv": [
             2,
-            6,
+            0,
             14,
-            9
-          ]
+            3
+          ],
+          "tintindex": 5
         },
         "west": {
-          "texture": "#post",
+          "texture": "#head",
           "uv": [
             2,
-            6,
+            0,
             14,
-            9
-          ]
+            3
+          ],
+          "tintindex": 5
         },
         "up": {
-          "texture": "#post_top",
+          "texture": "#head",
           "uv": [
             2,
-            2,
+            4,
             14,
-            14
-          ]
-        }
-      },
-      "__comment": "Carved head of a rival tribe won: wood"
-    },
-    {
-      "from": [
-        1.9,
-        24,
-        1.9
-      ],
-      "to": [
-        14.1,
-        27,
-        14.1
-      ],
-      "faces": {
-        "north": {
-          "texture": "#mask",
-          "uv": [
-            2,
-            0,
-            14,
-            3
+            16
           ],
           "tintindex": 5
-        },
-        "south": {
-          "texture": "#mask",
-          "uv": [
-            2,
-            0,
-            14,
-            3
-          ],
-          "tintindex": 5
-        },
-        "east": {
-          "texture": "#mask",
-          "uv": [
-            2,
-            0,
-            14,
-            3
-          ],
-          "tintindex": 5
-        },
-        "west": {
-          "texture": "#mask",
-          "uv": [
-            2,
-            0,
-            14,
-            3
-          ],
-          "tintindex": 5
-        }
-      },
-      "__comment": "Its face paint, in that rival's colour"
-    },
-    {
-      "from": [
-        1.5,
-        26.5,
-        1.5
-      ],
-      "to": [
-        14.5,
-        27,
-        14.5
-      ],
-      "faces": {
-        "north": {
-          "texture": "#foot",
-          "uv": [
-            1,
-            4,
-            15,
-            4.5
-          ]
-        },
-        "south": {
-          "texture": "#foot",
-          "uv": [
-            1,
-            4,
-            15,
-            4.5
-          ]
-        },
-        "east": {
-          "texture": "#foot",
-          "uv": [
-            1,
-            4,
-            15,
-            4.5
-          ]
-        },
-        "west": {
-          "texture": "#foot",
-          "uv": [
-            1,
-            4,
-            15,
-            4.5
-          ]
-        },
-        "up": {
-          "texture": "#foot",
-          "uv": [
-            1,
-            1,
-            15,
-            15
-          ]
         },
         "down": {
-          "texture": "#foot",
+          "texture": "#head",
           "uv": [
-            1,
-            1,
-            15,
-            15
-          ]
+            2,
+            4,
+            14,
+            16
+          ],
+          "tintindex": 5
         }
       },
-      "__comment": "Brow ledge"
+      "__comment": "Head of a rival tribe won, in that rival's colour"
     }
   ]
 }

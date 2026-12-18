@@ -49,8 +49,12 @@ public final class DownedAllies {
     public static DownedAlliesPayload build(ServerPlayer p) {
         List<Entity> down = new ArrayList<>();
         double r2 = RANGE * RANGE;
+        // The tribe's own kin are marked too (playtest 0.25.8: a downed kin had no beacon); they answer to the Totem,
+        // so they are on nobody's team.
+        var tribe = dev.primordia.neoforge.tribe.TribeRoles.commandedBy(p);
         for (CreatureEntity c : p.serverLevel().getEntities(EntityTypeTest.forClass(CreatureEntity.class),
-                c -> c.isAlive() && c.isDowned() && c.isTame() && c.distanceToSqr(p) <= r2 && Teams.allied(p, c)))
+                c -> c.isAlive() && c.isDowned() && c.distanceToSqr(p) <= r2
+                        && ((c.isTame() && Teams.allied(p, c)) || tribe.map(t -> t.has(c.getUUID())).orElse(false))))
             down.add(c);
         for (ServerPlayer o : p.serverLevel().players())
             if (o != p && o.isAlive() && Forms.isDowned(o) && o.distanceToSqr(p) <= r2 && Teams.allied(p, o)) down.add(o);

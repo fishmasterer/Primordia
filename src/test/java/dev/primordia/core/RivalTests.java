@@ -30,6 +30,7 @@ public final class RivalTests {
     public static void main(String[] args) {
         schedule();
         campLooks();
+        chiefTalk();
         placement();
         mood();
         raidRoute();
@@ -530,6 +531,17 @@ public final class RivalTests {
                 dev.primordia.core.tribe.CampPlan.Mood.PLAIN).values().stream().anyMatch(v -> v.startsWith("minecraft:ladder")));
         check("turning turns states", dev.primordia.core.tribe.CampPlan.turn("minecraft:red_wall_banner[facing=south]", 1).endsWith("facing=west]")
                 && dev.primordia.core.tribe.CampPlan.turn("minecraft:oak_log[axis=x]", 1).endsWith("axis=z]"));
+    }
+
+    static void chiefTalk() {
+        var friendly = dev.primordia.core.tribe.RivalChiefTalk.lines("Nimor Tribe", RivalRules.Mood.FRIENDLY, false, List.of("Hide Drum", "Reed Flute"), "fish", 0);
+        check("chief talk: greeting, music, want " + friendly, friendly.size() == 3 && friendly.get(1).contains("Hide Drum, Reed Flute") && friendly.get(2).contains("fish"));
+        for (long salt = 0; salt < 6; salt++) {
+            var l = dev.primordia.core.tribe.RivalChiefTalk.lines("Nimor Tribe", RivalRules.Mood.WARY, false, List.of("Tusk Horn"), "wood", salt);
+            check("chief talk names its instrument, salt " + salt, l.get(1).contains("Tusk Horn") && !String.join(" ", l).contains("%"));
+        }
+        check("a hostile chief only warns", dev.primordia.core.tribe.RivalChiefTalk.lines("Nimor Tribe", RivalRules.Mood.HOSTILE, false, List.of("Hide Drum"), "fish", 1).size() == 1);
+        check("a won chief follows", dev.primordia.core.tribe.RivalChiefTalk.lines("Nimor Tribe", RivalRules.Mood.FRIENDLY, true, List.of(), "", 0).get(0).contains("Nimor walk with you"));
     }
 
     static void check(String name, boolean ok) {

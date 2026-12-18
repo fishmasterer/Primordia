@@ -10,18 +10,23 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * Server → client: the answer to a {@link LookQueryPayload}. Empty strings mean "none": no tribe, no owner, no job.
  * {@code role} is a tribe role id (gatherer, builder, guard, idle); {@code task} what it is doing and {@code reason}
- * why it can't work, if it is stuck (job system redesign, look card).
+ * why it can't work, if it is stuck (job system redesign, look card). For a rival tribe's member {@code tribe} is the
+ * rival's name, {@code rival} its mood toward the asker's tribe (friendly, wary, hostile, or won) and {@code wants}
+ * the instruments it listens to, as words (playtest 0.25.8: rival members read as "Wild").
  */
-public record LookInfoPayload(int entityId, String tribe, String owner, String role, String task, String reason) implements CustomPacketPayload {
+public record LookInfoPayload(int entityId, String tribe, String owner, String role, String task, String reason,
+                              String rival, String wants) implements CustomPacketPayload {
     public static final Type<LookInfoPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "look_info"));
-    public static final StreamCodec<ByteBuf, LookInfoPayload> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.VAR_INT, LookInfoPayload::entityId,
-            ByteBufCodecs.STRING_UTF8, LookInfoPayload::tribe,
-            ByteBufCodecs.STRING_UTF8, LookInfoPayload::owner,
-            ByteBufCodecs.STRING_UTF8, LookInfoPayload::role,
-            ByteBufCodecs.STRING_UTF8, LookInfoPayload::task,
-            ByteBufCodecs.STRING_UTF8, LookInfoPayload::reason,
-            LookInfoPayload::new);
+    public static final StreamCodec<ByteBuf, LookInfoPayload> STREAM_CODEC = StreamCodec.of((buf, m) -> {
+        ByteBufCodecs.VAR_INT.encode(buf, m.entityId());
+        for (String v : new String[] {m.tribe(), m.owner(), m.role(), m.task(), m.reason(), m.rival(), m.wants()}) ByteBufCodecs.STRING_UTF8.encode(buf, v);
+    }, buf -> new LookInfoPayload(ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.STRING_UTF8.decode(buf), ByteBufCodecs.STRING_UTF8.decode(buf),
+            ByteBufCodecs.STRING_UTF8.decode(buf), ByteBufCodecs.STRING_UTF8.decode(buf), ByteBufCodecs.STRING_UTF8.decode(buf),
+            ByteBufCodecs.STRING_UTF8.decode(buf), ByteBufCodecs.STRING_UTF8.decode(buf)));
+
+    public LookInfoPayload(int entityId, String tribe, String owner, String role, String task, String reason) {
+        this(entityId, tribe, owner, role, task, reason, "", "");
+    }
 
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }

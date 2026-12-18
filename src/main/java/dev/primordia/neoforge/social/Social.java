@@ -60,8 +60,17 @@ public final class Social {
         if (on) stance.get().add(p.getUUID()); else stance.get().remove(p.getUUID());
         // The server can change the stance too (a greeting, or a refusal above), so the HUD medallion follows it.
         dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.network.StanceSyncPayload(on));
-        p.displayClientMessage(Component.literal(on ? "Social stance: show off with your display keys" : "Social stance off")
-                .withStyle(on ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GRAY), true);
+        if (!on) {
+            p.displayClientMessage(Component.literal("Social stance off").withStyle(ChatFormatting.GRAY), true);
+            return;
+        }
+        // Say which displays this body has and which it lacks (playtest 0.25.8: "it's unclear how to unlock the next
+        // social stance actions"): each display comes from body parts added at the Nest.
+        java.util.List<String> can = new java.util.ArrayList<>(), cannot = new java.util.ArrayList<>();
+        for (Display d : Display.values()) (power(p, d) > 0 ? can : cannot).add(d.displayName);
+        p.displayClientMessage((cannot.isEmpty() ? Notify.text("social.social.stance_all", String.join(", ", can))
+                : Notify.text("social.social.stance_some", String.join(", ", can), String.join(", ", cannot)))
+                .withStyle(ChatFormatting.LIGHT_PURPLE), true);
     }
 
     /**
@@ -87,6 +96,32 @@ public final class Social {
         return base;
     }
 
+    /**
+     * Tells a player whose body lacks a display how to get it: a part they already know that gives it, to add at
+     * the Nest, or else a part to go and find.
+     */
+    static void lacks(ServerPlayer p, Display d) {
+        var known = dev.primordia.neoforge.data.Evolution.get(p).unlockedParts();
+        java.util.Set<String> have = new java.util.TreeSet<>(), other = new java.util.TreeSet<>();
+        for (var def : PartDataLoader.INSTANCE.all().values()) {
+            if (def.display().isNone() || Display.of(def.display().type()).orElse(null) != d) continue;
+            if (dev.primordia.core.voyage.SurveyRules.apexOnly(def)) continue;
+            (known.contains(def.id()) ? have : other).add(dev.primordia.neoforge.progress.Progression.prettyPart(dev.primordia.core.part.PartTiers.baseOf(def.id())));
+        }
+        other.removeAll(have);
+        String name = d.displayName.toLowerCase();
+        if (!have.isEmpty()) p.displayClientMessage(Notify.text("social.social.lacks_known", name, words(have)), true);
+        else if (!other.isEmpty()) p.displayClientMessage(Notify.text("social.social.lacks_unknown", name, words(other)), true);
+        else p.displayClientMessage(Notify.text("social.social.body_can_t_yet", name), true);
+    }
+
+    /** Up to three names: "Frill, Crest or Fan". */
+    private static String words(java.util.Collection<String> names) {
+        java.util.List<String> l = names.stream().limit(3).toList();
+        if (l.size() == 1) return l.get(0);
+        return String.join(", ", l.subList(0, l.size() - 1)) + " or " + l.get(l.size() - 1);
+    }
+
     /** A display key: checks stance, the body's power and the key's cooldown, then answers the nearest encounter. */
     public static boolean useDisplay(ServerPlayer p, Display d) {
         if (!inStance(p) || Forms.isDowned(p)) return false;
@@ -96,7 +131,7 @@ public final class Social {
         }
         int power = power(p, d);
         if (power <= 0) {
-            p.displayClientMessage(Notify.text("social.social.body_can_t_yet", d.displayName.toLowerCase()), true);
+            lacks(p, d);
             return false;
         }
         if (!WorldClock.tryCooldown(p.server, "display_" + d.name().toLowerCase(java.util.Locale.ROOT), p.getUUID(),

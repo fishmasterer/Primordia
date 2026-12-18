@@ -63,6 +63,7 @@ public final class Progression {
                 recentKills.get().remove(e.getEntity().getUUID()));
         NeoForge.EVENT_BUS.addListener(Progression::onDeath);
         NeoForge.EVENT_BUS.addListener(Progression::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(GeneticSampleItem::pickup);
         Giants.register();
         Onboarding.register();
     }

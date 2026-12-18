@@ -274,8 +274,10 @@ public final class Hud {
 
     /** The pinned stage line: dim text with a slim bar under it; returns where the chore line goes. */
     static int stageLine(GuiGraphics g, Font font, int w, int y, HudStatePayload.Goal stage) {
-        String text = Tidepool.fit(font, stage.text(), Math.min(240, w - 160));
-        Tidepool.centred(g, font, text, w / 2, y, 0xFFB8C4C0, true);
+        // Two lines when it is long, never cut short (playtest 0.25.8: "how to know what the goal says?").
+        String[] text = wrap2(font, stage.text(), Math.min(240, w - 160));
+        Tidepool.centred(g, font, text[0], w / 2, y, 0xFFB8C4C0, true);
+        if (!text[1].isEmpty()) Tidepool.centred(g, font, text[1], w / 2, y += 10, 0xFFB8C4C0, true);
         if (stage.need() > 0) {
             int bw = 120, x0 = w / 2 - bw / 2;
             Tidepool.bar(g, x0, y + 11, bw, Math.min(1, stage.have() / (double) stage.need()), Tidepool.GILT);
@@ -288,8 +290,9 @@ public final class Hud {
     }
 
     static void goalLine(GuiGraphics g, Font font, int w, int y, HudStatePayload.Goal goal) {
-        String text = Tidepool.fit(font, goal.text(), Math.min(220, w - 160));
-        Tidepool.centred(g, font, text, w / 2, y, Tidepool.GILT, true);
+        String[] text = wrap2(font, goal.text(), Math.min(240, w - 160));
+        Tidepool.centred(g, font, text[0], w / 2, y, Tidepool.GILT, true);
+        if (!text[1].isEmpty()) Tidepool.centred(g, font, text[1], w / 2, y += 10, Tidepool.GILT, true);
         int n = goal.need(), py = y + 12;
         if (n <= 0) return;
         // One animated count per goal: pips light one after another, and finishing the goal glows.
