@@ -153,7 +153,7 @@ public final class TradeDeals {
             Resource r = Resource.valueOf(cur.get().item());
             var ledger = towns.ledger(town.id());
             if (ledger.amount(r) < cur.get().need()) {
-                Notify.chat(p, Notify.Tone.DANGER, "civ.trade_deals.stockpile_holds_shortage_needs", ledger.amount(r), r.name().toLowerCase(), cur.get().need());
+                Notify.bar(p, Notify.Tone.DANGER, "civ.trade_deals.stockpile_holds_shortage_needs", ledger.amount(r), r.name().toLowerCase(), cur.get().need());
                 return;
             }
             towns.putLedger(town.id(), ledger.spend(Map.of(r, (long) cur.get().need())));
@@ -175,13 +175,13 @@ public final class TradeDeals {
         Optional<TradeContracts.Refusal> no = TradeContracts.buyoutRefusal(done(server, c.id(), town.id(), 3), relation, loyalty,
                 ledger.amount(Resource.WEALTH), price, RivalCities.heldByAnotherNotAtWar(server, c.id(), town.id()));
         if (no.isPresent()) {
-            p.sendSystemMessage(Component.literal(switch (no.get()) {
+            p.displayClientMessage(Component.literal(switch (no.get()) { // a refusal: the action bar
                 case NOT_OFFERED -> c.name() + " isn't for sale yet: keep its three contracts first, or deliver until it joins at 100.";
                 case HELD -> "Another town holds " + c.name() + ". It won't join you unless you are at war with them.";
                 case RELATION -> "The buyout needs relation +" + TradeContracts.BUYOUT_RELATION + "; it is " + relation + ".";
                 case LOYALTY -> "The buyout needs loyalty " + TradeContracts.BUYOUT_LOYALTY + "; it is " + loyalty + ".";
                 case WEALTH -> "The buyout costs " + price + " wealth; your stockpile holds " + ledger.amount(Resource.WEALTH) + ".";
-            }).withStyle(ChatFormatting.RED));
+            }).withStyle(ChatFormatting.RED), true);
             return false;
         }
         towns.putLedger(town.id(), ledger.spend(Map.of(Resource.WEALTH, price)));
@@ -228,7 +228,7 @@ public final class TradeDeals {
     static void tell(MinecraftServer server, Town town, Component text, ChatFormatting style) {
         for (UUID m : RivalCities.members(server, town)) {
             ServerPlayer p = server.getPlayerList().getPlayer(m);
-            if (p != null) p.sendSystemMessage(text.copy().withStyle(style));
+            if (p != null) dev.primordia.neoforge.util.Notify.news(p, text.copy().withStyle(style)); // kept on the News page
         }
     }
 }

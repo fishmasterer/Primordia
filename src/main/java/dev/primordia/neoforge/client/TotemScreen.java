@@ -65,6 +65,7 @@ public class TotemScreen extends Screen {
     public TotemScreen(OpenTotemPayload totem) {
         super(Component.literal("Totem"));
         this.totem = totem;
+        if (tabs.jobsFirst()) tab = 2; // opened from a job board: straight to Jobs
     }
 
     /** Opens the screen, or refreshes it in place if it's already open for this Totem. */
@@ -352,6 +353,31 @@ public class TotemScreen extends Screen {
     private static String selectedJob = dev.primordia.core.sim.Roles.GATHERER;
     private static java.util.UUID selectedMember;
     private static final int JOB_ROW = 22, LIST_W = 214;
+    /** The first job row shown: a town's longer job list scrolls. */
+    private int jobScroll;
+
+    /** How many job rows fit above the footer. */
+    private int visibleJobs(Tidepool.Rect f) {
+        return Math.max(1, (f.bottom() - 32 - (jobsTop(f) + 32)) / JOB_ROW);
+    }
+
+    private int lastJob(Tidepool.Rect f) {
+        jobScroll = Math.max(0, Math.min(jobScroll, tabs.roles().size() - visibleJobs(f)));
+        return Math.min(tabs.roles().size(), jobScroll + visibleJobs(f));
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double dx, double dy) {
+        Tidepool.Rect f = frame();
+        if (tab == 2 && totem.founded() && mx < f.x() + 12 + LIST_W && tabs.roles().size() > visibleJobs(f)) {
+            int was = jobScroll;
+            jobScroll -= (int) Math.signum(dy);
+            lastJob(f);
+            if (jobScroll != was) rebuildWidgets();
+            return true;
+        }
+        return super.mouseScrolled(mx, my, dx, dy);
+    }
 
     private int jobsTop(Tidepool.Rect f) {
         return f.y() + 22 + TAB_H + 6;
@@ -376,9 +402,9 @@ public class TotemScreen extends Screen {
         int x = f.x() + 12, y = jobsTop(f) + 32;
         boolean cmd = tabs.command();
         var roles = tabs.roles();
-        for (int i = 0; i < roles.size(); i++) {
+        for (int i = jobScroll, last = lastJob(f); i < last; i++) {
             var r = roles.get(i);
-            int ry = y + i * JOB_ROW;
+            int ry = y + (i - jobScroll) * JOB_ROW;
             int idx = i;
             if (!cmd) continue;
             int bx = x + LIST_W - 4;
@@ -386,7 +412,7 @@ public class TotemScreen extends Screen {
                     bx - 12, ry + 4, 12, 12).theme(T));
             if (idx > 0) addRenderableWidget(TidepoolButton.of(Component.literal("\u25B2"), b -> send(TotemActionPayload.MOVE_JOB, r.role() + "|-1"),
                     bx - 25, ry + 4, 12, 12).theme(T));
-            if (!r.unlocked()) continue;
+            if (!r.unlocked() || tabs.boards() > 0) continue; // a town's boards set the counts
             if (tabs.auto() && r.locked()) {
                 var lock = addRenderableWidget(TidepoolButton.of(Component.literal("\u26BF"), b -> send(TotemActionPayload.UNLOCK_JOB, r.role()),
                         bx - 40, ry + 4, 13, 12).theme(T));
@@ -526,9 +552,9 @@ public class TotemScreen extends Screen {
             g.drawString(font, Tidepool.fit(font, Tidepool.tr("jobs.pulling." + n.pulling(), n.hands()), w), x, top + 20, Tidepool.SAND, false);
         // Left: the job list.
         int y = top + 32;
-        for (int i = 0; i < tabs.roles().size(); i++) {
+        for (int i = jobScroll, last = lastJob(f); i < last; i++) {
             var r = tabs.roles().get(i);
-            int ry = y + i * JOB_ROW;
+            int ry = y + (i - jobScroll) * JOB_ROW;
             if (r.role().equals(selectedJob)) T.cardSelected(g, x, ry, LIST_W, JOB_ROW - 2);
             else T.card(g, x, ry, LIST_W, JOB_ROW - 2);
             var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.tryParse(r.icon()));
@@ -546,6 +572,8 @@ public class TotemScreen extends Screen {
                 g.drawString(font, Tidepool.fit(font, liveLine(r.role()), LIST_W - 100), x + 22, ry + 11, T.cardMuted(), false);
             } else g.drawString(font, Tidepool.fit(font, r.hint(), LIST_W - 26), x + 22, ry + 11, T.cardMuted(), false);
         }
+        if (tabs.roles().size() > visibleJobs(f)) // a town's longer list scrolls: show which way there is more
+            g.drawString(font, (jobScroll > 0 ? "\u25B2" : " ") + (lastJob(f) < tabs.roles().size() ? "\u25BC" : ""), x + LIST_W - 14, y - 9, T.cardMuted(), false);
         // Right: the selected job's members and the best of the rest.
         var sel = selectedRole();
         int px = x + LIST_W + 6, pw = f.right() - 12 - px;
@@ -581,6 +609,8 @@ public class TotemScreen extends Screen {
         g.drawString(font, Tidepool.fit(font, why.isEmpty() ? Tidepool.tr("tribe.idle", idle) : Tidepool.tr("jobs.idle_why", idle, why), 150),
                 fx, fy + 8, T.muted(), false);
         if (!tabs.command()) g.drawString(font, Tidepool.tr("tribe.no_command"), x, f.bottom() - 16, T.muted(), false);
+        // Once a town has job boards they set the counts and the Totem's numbers are read-only: say so.
+        else if (tabs.boards() > 0) g.drawString(font, Tidepool.fit(font, Tidepool.tr("jobs.boards", tabs.boards()), f.w() - 24), x, f.bottom() - 16, T.muted(), false);
     }
 
     /** A small member card: name, skill pips for {@code job}, and what it is doing. */
@@ -609,8 +639,8 @@ public class TotemScreen extends Screen {
         int x = f.x() + 12;
         if (tab == 2) {
             int y = jobsTop(f) + 32;
-            for (int i = 0; i < tabs.roles().size(); i++) {
-                int ry = y + i * JOB_ROW;
+            for (int i = jobScroll, last = lastJob(f); i < last; i++) {
+                int ry = y + (i - jobScroll) * JOB_ROW;
                 if (mx >= x && mx < x + LIST_W - 80 && my >= ry && my < ry + JOB_ROW - 2) {
                     selectedJob = tabs.roles().get(i).role();
                     rebuildWidgets();

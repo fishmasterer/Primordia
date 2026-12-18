@@ -39,6 +39,7 @@ public final class RoleAssignment {
             String u = job.unlock();
             if (u.equals(JobDef.ALWAYS)) return true;
             if (u.equals(JobDef.MEAT)) return diet == Diet.CARNIVORE || diet == Diet.OMNIVORE;
+            if (u.equals(JobDef.TOWN)) return huts.getOrDefault(JobDef.TOWN, 0) > 0;
             if (!job.unlockHut().isEmpty()) return huts.getOrDefault(job.unlockHut(), 0) > 0;
             return false;
         }
@@ -48,6 +49,7 @@ public final class RoleAssignment {
             JobDef d = JobCatalogue.builtin(role).orElse(null);
             if (d == null || d.unlock().equals(JobDef.ALWAYS)) return "";
             if (d.unlock().equals(JobDef.MEAT)) return "Needs a meat-eating tribe";
+            if (d.unlock().equals(JobDef.TOWN)) return "Found a town";
             for (HutKind k : HutKind.values()) if (k.id().equals(d.unlockHut())) return "Build a " + k.title();
             return "";
         }

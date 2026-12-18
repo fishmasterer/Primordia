@@ -51,7 +51,8 @@ public record SimGroup(UUID id, String name, Owner owner, UUID species, String d
 
     public int count(String role) {
         int n = 0;
-        for (SimMember m : members) if (m.role().equals(role)) n++;
+        // A job counts as its simulation role (job system step 7): a Miner earns as a builder, a Crier as idle.
+        for (SimMember m : members) if (m.role().equals(role) || dev.primordia.core.job.JobCatalogue.simRole(dev.primordia.core.job.JobCatalogue.BUILTIN, m.role()).equals(role)) n++;
         return n;
     }
 

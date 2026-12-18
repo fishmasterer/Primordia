@@ -40,10 +40,17 @@ public final class JobTests {
     }
 
     static void catalogue() {
-        check("the five tribe jobs keep their ids, in default order, then the healer",
-                JobCatalogue.tribeIds().equals(List.of(Roles.GATHERER, Roles.HUNTER, Roles.BUILDER, Roles.GUARD, Roles.TRADER, JobCatalogue.HEALER)));
-        check("the five old tribe jobs count as themselves off-screen", JobCatalogue.tribe(JobCatalogue.BUILTIN.values()).stream()
-                .filter(d -> !d.id().equals(JobCatalogue.HEALER)).allMatch(d -> d.simRole().equals(d.id())));
+        check("the five tribe jobs keep their ids, in default order, then the healer, miner and crier",
+                JobCatalogue.tribeIds().equals(List.of(Roles.GATHERER, Roles.HUNTER, Roles.BUILDER, Roles.GUARD, Roles.TRADER,
+                        JobCatalogue.HEALER, JobCatalogue.MINER, JobCatalogue.CRIER)));
+        check("the five old tribe jobs count as themselves off-screen", List.of(Roles.GATHERER, Roles.HUNTER, Roles.BUILDER, Roles.GUARD, Roles.TRADER)
+                .stream().allMatch(r -> JobCatalogue.simRole(JobCatalogue.BUILTIN, r).equals(r)));
+        check("off-screen a miner earns as a builder and a crier is idle",
+                JobCatalogue.simRole(JobCatalogue.BUILTIN, JobCatalogue.MINER).equals(Roles.BUILDER)
+                        && JobCatalogue.simRole(JobCatalogue.BUILTIN, JobCatalogue.CRIER).equals(Roles.IDLE));
+        check("town jobs open with a town", !new RoleAssignment.Unlocks(Diet.HERBIVORE, Map.of()).unlocked(JobCatalogue.MINER)
+                && new RoleAssignment.Unlocks(Diet.HERBIVORE, Map.of(dev.primordia.core.job.JobDef.TOWN, 1)).unlocked(JobCatalogue.CRIER)
+                && new RoleAssignment.Unlocks(Diet.HERBIVORE, Map.of()).hint(JobCatalogue.MINER).equals("Found a town"));
         check("the healer counts as idle off-screen, and a Mender's Hut opens it",
                 JobCatalogue.simRole(JobCatalogue.BUILTIN, JobCatalogue.HEALER).equals(Roles.IDLE)
                         && !new RoleAssignment.Unlocks(Diet.HERBIVORE, 0, 0).unlocked(JobCatalogue.HEALER)
