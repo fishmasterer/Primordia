@@ -94,6 +94,7 @@ public final class CoreTests {
         editorMood();
         bodyTraits();
         shareCodes();
+        spineTools();
         gaitSelection();
         uprightBipeds();
         trotPairsAreDiagonal();
@@ -542,6 +543,40 @@ public final class CoreTests {
                 dev.primordia.core.genome.ShareCode.encode(genome(many)), mine).isEmpty());
         check("what a code brings is still checked by the validator", pasted != null
                 && !GenomeValidator.validate(mine, pasted, PARTS, new PlayerContext(Set.of(), 0)).isEmpty());
+    }
+
+    static void spineTools() {
+        var SE = dev.primordia.core.genome.SpineEdits.class;
+        Genome lumpy = genome(List.of()).withSegments(List.of(new SpineSegment(0, 0.2, 0), new SpineSegment(0.2, 0.6, 40),
+                new SpineSegment(0.3, 0.2, -40), new SpineSegment(0.9, 0.5, 20), new SpineSegment(1, 0.3, 10)));
+        Genome smooth = dev.primordia.core.genome.SpineEdits.smooth(lumpy);
+        double before = 0, after = 0;
+        for (int i = 1; i < 5; i++) {
+            before += Math.abs(lumpy.segments().get(i).radius() - lumpy.segments().get(i - 1).radius());
+            after += Math.abs(smooth.segments().get(i).radius() - smooth.segments().get(i - 1).radius());
+        }
+        check("smoothing evens out the outline (" + String.format("%.2f to %.2f", before, after) + ") and keeps the vertebrae in place",
+                after < before * 0.6 && smooth.segments().get(2).t() == 0.3 && Math.abs(smooth.segments().get(1).pitchDeg()) < 40 && SE != null);
+        Genome settled = lumpy;
+        for (int i = 0; i < 200; i++) settled = dev.primordia.core.genome.SpineEdits.smooth(settled);
+        check("smoothing a smooth body does nothing more", dev.primordia.core.genome.SpineEdits.smooth(settled) == settled);
+        Genome straight = dev.primordia.core.genome.SpineEdits.straighten(lumpy);
+        check("straightening takes out every bend and nothing else", straight.segments().stream().allMatch(v -> v.pitchDeg() == 0)
+                && straight.segments().get(1).radius() == 0.6 && dev.primordia.core.genome.SpineEdits.straighten(straight) == straight);
+        Genome even = dev.primordia.core.genome.SpineEdits.spaceEvenly(lumpy);
+        check("vertebrae space out evenly, tail to head", even.segments().size() == 5 && Math.abs(even.segments().get(1).t() - 0.25) < 1e-9
+                && Math.abs(even.segments().get(3).t() - 0.75) < 1e-9 && even.segments().get(4).t() == 1
+                && dev.primordia.core.genome.SpineEdits.spaceEvenly(even) == even);
+        check("and take the thickness the body had there", Math.abs(even.segments().get(1).radius() - 0.4) < 1e-9);
+        Genome thinHead = dev.primordia.core.genome.SpineEdits.taper(lumpy, true, 0.5);
+        Genome thinTail = dev.primordia.core.genome.SpineEdits.taper(lumpy, false, 0.5);
+        check("tapering the head end leaves the tail alone", thinHead.segments().get(0).radius() == 0.2 && Math.abs(thinHead.segments().get(4).radius() - 0.15) < 1e-9
+                && Math.abs(thinHead.segments().get(3).radius() - 0.5 * 0.55) < 1e-9);
+        check("tapering the tail end leaves the head alone, within the thinnest allowed", thinTail.segments().get(4).radius() == 0.3
+                && thinTail.segments().get(0).radius() == GenomeEdits.MIN_RADIUS);
+        for (Genome g : List.of(smooth, straight, even, thinHead, thinTail, dev.primordia.core.genome.SpineEdits.taper(lumpy, true, 3))) {
+            check("a sculpted spine is still a valid one", codes(g.withParts(gravelback().parts()), 9999, ALL_UNLOCKED).stream().noneMatch(c -> c.equals("bad_spine")));
+        }
     }
 
     static void editorNamesAreCleaned() {

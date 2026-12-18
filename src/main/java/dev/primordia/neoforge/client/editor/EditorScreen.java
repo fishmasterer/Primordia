@@ -412,7 +412,10 @@ public class EditorScreen extends Screen {
         undoButton = redoButton = null;
         int y = prevY0 + 2, x = prevX1 - 2;
         buildModeTabs();
-        if (pen) return;
+        if (pen) {
+            buildPenMoves();
+            return;
+        }
         Button redo = tb(Component.literal(Tidepool.tr("editor.redo")), b -> redo()).bounds(x - 32, y, 32, 14).build();
         redo.active = history.canRedo();
         Button undo = tb(Component.literal(Tidepool.tr("editor.undo")), b -> undo()).bounds(x - 66, y, 32, 14).build();
@@ -431,6 +434,8 @@ public class EditorScreen extends Screen {
         addRenderableWidget(help);
         toolbar.add(help);
         buildPairButtons();
+        buildSpineTools();
+        buildDesignRow();
     }
 
     /** Under the mode tabs, along the top left of the preview: the symmetry and line-up edits that would do something to the selected part. */
@@ -438,17 +443,9 @@ public class EditorScreen extends Screen {
         if (vertebra >= 0 || selected < 0 || selected >= draft.parts().size()) return;
         var parts = PartDataLoader.INSTANCE;
         int at = selected;
-        int[] x = {prevX0 + 2};
-        java.util.function.BiConsumer<String, Runnable> add = (key, run) -> {
-            String label = Tidepool.tr("editor.pair." + key);
-            int w = font.width(label) + 10;
-            if (x[0] + w > prevX1 - 4) return;
-            Button b = tb(Component.literal(label), btn -> run.run()).bounds(x[0], prevY0 + 18, w, 14)
-                    .tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.pair." + key + ".tip")))).build();
-            addRenderableWidget(b);
-            toolbar.add(b);
-            x[0] += w + 2;
-        };
+        rowX = prevX0 + 4;
+        java.util.function.BiConsumer<String, Runnable> add = (key, run) ->
+                rowButton(Tidepool.tr("editor.pair." + key), Tidepool.tr("editor.pair." + key + ".tip"), run);
         if (current().mirror()) add.accept("split", this::splitOrJoin);
         else if (dev.primordia.core.genome.PairEdits.partnerOf(draft, at) >= 0) add.accept("join", this::splitOrJoin);
         if (dev.primordia.core.genome.PairEdits.flipSide(draft, at) != draft)
@@ -457,6 +454,99 @@ public class EditorScreen extends Screen {
             add.accept("space", () -> pairEdit(g -> dev.primordia.core.genome.PairEdits.spaceEvenly(g, selected, parts), selected));
         if (dev.primordia.core.genome.PairEdits.matchKind(draft, at, parts) != draft)
             add.accept("match", () -> pairEdit(g -> dev.primordia.core.genome.PairEdits.matchKind(g, selected, parts), selected));
+    }
+
+    /** Where the next button of the row under the mode tabs goes. */
+    private int rowX;
+
+    /** One more button on the row under the mode tabs; left out (null) if the row is full. */
+    private Button rowButton(String label, String tip, Runnable run) {
+        int w = font.width(label) + 10;
+        if (rowX + w > prevX1 - 4) return null;
+        Button b = tb(Component.literal(label), btn -> run.run()).bounds(rowX, prevY0 + 18, w, 14)
+                .tooltip(Tooltip.create(Component.literal(tip))).build();
+        addRenderableWidget(b);
+        toolbar.add(b);
+        rowX += w + 2;
+        return b;
+    }
+
+    /** With a vertebra selected: the whole-spine tools that would change something. */
+    private void buildSpineTools() {
+        if (vertebra < 0) return;
+        rowX = prevX0 + 4;
+        spineTool("smooth", dev.primordia.core.genome.SpineEdits::smooth);
+        spineTool("straighten", dev.primordia.core.genome.SpineEdits::straighten);
+        spineTool("even", dev.primordia.core.genome.SpineEdits::spaceEvenly);
+        spineTool("taper_head", g -> dev.primordia.core.genome.SpineEdits.taper(g, true, 0.85));
+        spineTool("taper_tail", g -> dev.primordia.core.genome.SpineEdits.taper(g, false, 0.85));
+    }
+
+    private void spineTool(String key, java.util.function.Function<Genome, Genome> tool) {
+        if (tool.apply(draft) == draft) return;
+        rowButton(Tidepool.tr("editor.spine." + key), Tidepool.tr("editor.spine." + key + ".tip"), () -> {
+            Genome g = tool.apply(draft);
+            if (g == draft) return;
+            history.record(draft);
+            pressSnapshot = null; // recorded here, so the click doesn't record it again
+            draft = g;
+            vertebra = Math.min(vertebra, draft.segments().size() - 1);
+            ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_TICK.get(), 1.1f);
+            rebuildWidgets();
+        });
+    }
+
+    /** Which kept design the row shows. */
+    private int designAt;
+
+    /** With nothing selected: keep this design, and step through, use or forget the kept ones. */
+    private void buildDesignRow() {
+        // Land designs only: a swimmer's body is its own kind and isn't kept or swapped here.
+        if (vertebra >= 0 || selected >= 0 || swimEditor()) return;
+        rowX = prevX0 + 4;
+        var kept = DesignLibrary.all();
+        rowButton(Tidepool.tr("editor.designs.keep"), Tidepool.tr("editor.designs.keep.tip"), () -> {
+            note(DesignLibrary.keep(draft) ? "editor.designs.kept" : "editor.designs.failed");
+            designAt = 0;
+            ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_TICK.get(), 1.3f);
+            rebuildWidgets();
+        });
+        if (kept.isEmpty()) return;
+        designAt = Math.max(0, Math.min(designAt, kept.size() - 1));
+        var shown = kept.get(designAt);
+        if (kept.size() > 1) rowButton("<", Tidepool.tr("editor.designs.step.tip"), () -> { designAt = (designAt + kept.size() - 1) % kept.size(); rebuildWidgets(); });
+        String label = Tidepool.tr("editor.designs.use", Tidepool.fit(font, shown.name(), 70), designAt + 1, kept.size());
+        rowButton(label, Tidepool.tr("editor.designs.use.tip"), () -> {
+            Genome g = dev.primordia.core.genome.ShareCode.apply(shown.code(), draft).orElse(null);
+            if (g == null) { note("editor.share.bad"); return; }
+            if (g.equals(draft)) return;
+            history.record(draft);
+            pressSnapshot = null;
+            draft = g;
+            mood.react(dev.primordia.core.anim.EditorMood.Cue.PAINTED);
+            ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PLACE.get(), 0.9f);
+            note("editor.share.pasted");
+            rebuildWidgets();
+        });
+        if (kept.size() > 1) rowButton(">", Tidepool.tr("editor.designs.step.tip"), () -> { designAt = (designAt + 1) % kept.size(); rebuildWidgets(); });
+        rowButton(Tidepool.tr("editor.designs.forget"), Tidepool.tr("editor.designs.forget.tip"), () -> {
+            DesignLibrary.forget(designAt);
+            rebuildWidgets();
+        });
+    }
+
+    /** In the test pen: a button for each move, beside their keys. */
+    private void buildPenMoves() {
+        rowX = prevX0 + 4;
+        int[] keys = {GLFW.GLFW_KEY_B, GLFW.GLFW_KEY_E, GLFW.GLFW_KEY_C, GLFW.GLFW_KEY_R, GLFW.GLFW_KEY_X, GLFW.GLFW_KEY_Q};
+        String[] names = {"bite", "eat", "cheer", "rest", "shake", "call"};
+        for (int i = 0; i < keys.length; i++) {
+            int key = keys[i];
+            rowButton(Tidepool.tr("editor.pen.move." + names[i]), Tidepool.tr("editor.pen.move." + names[i] + ".tip"), () -> {
+                penMove(key);
+                setFocused(null); // so W, A, S, D and Space keep walking the creature, not pressing the button
+            });
+        }
     }
 
     /** What the editor is doing: shaping the body, painting it, or walking it about in the test pen. */
@@ -1640,7 +1730,7 @@ public class EditorScreen extends Screen {
     private void renderHandles(GuiGraphics g, int mouseX, int mouseY) {
         if (note != null && Util.getMillis() < noteUntil) {
             int alpha = (int) Math.max(16, Math.min(255, (noteUntil - Util.getMillis()) * 255 / 600));
-            g.drawCenteredString(font, note, (prevX0 + prevX1) / 2, prevY0 + 36, alpha << 24 | 0xFFE0A0);
+            g.drawCenteredString(font, note, (prevX0 + prevX1) / 2, prevY0 + 38, alpha << 24 | 0xFFE0A0);
         }
         if (view == null) return;
         g.enableScissor(prevX0, prevY0, prevX1, prevY1);
