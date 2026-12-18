@@ -574,9 +574,14 @@ public final class TribeWorkGameTests {
         Tribe den = new Tribe(t.id(), t.chief(), t.name(), t.totem(), t.copy(), t.food(), t.members(), 1, 0, 1, t.freeHatched(),
                 t.nextFreeHatch(), 0, t.foundedDay(), t.joinCounter());
         TribeSavedData.get(server).put(den);
+        // The healer is the earliest-joined kin that doesn't fight. With Auto on, an empty larder makes recheck send one
+        // kin hunting, and the two kin have the same body, so which one hunts was a coin toss: kin 1 was sometimes the
+        // healer (CI, 0.26). No fighting jobs here, so kin 0, the oldest, is the one.
+        targets(helper, den, Roles.GATHERER, 0);
         TribeRoles.recheck(server, den);
         helper.assertTrue(kin.get(0).tribeTool().equals(dev.primordia.core.tribe.TribeCombatRules.HEALER_TOOL),
-                "With a Den the oldest kin carries the healer staff: " + kin.get(0).tribeTool());
+                "With a Den the oldest kin carries the healer staff: " + kin.get(0).tribeTool() + " (roles "
+                        + role(helper, den, kin.get(0)) + ", " + role(helper, den, kin.get(1)) + ")");
         kin.get(1).setHealth(1);
         int healed = TribeCombat.heal(server, TribeSavedData.get(server).get(t.id()).orElseThrow());
         helper.assertTrue(healed >= 1 && kin.get(1).getHealth() > 1, "The healer heals a hurt member nearby: " + kin.get(1).getHealth());
