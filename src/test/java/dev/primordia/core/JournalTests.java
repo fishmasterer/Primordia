@@ -305,7 +305,24 @@ public final class JournalTests {
             check("lang file readable: " + e, false);
             return;
         }
+        // Groups: every kind is in exactly one group besides All, and a group keeps the order.
+        for (var k : K.getEnumConstants()) {
+            int in = 0;
+            for (var grp : dev.primordia.core.journal.Chronicle.Group.values())
+                if (grp != dev.primordia.core.journal.Chronicle.Group.ALL && grp.holds(k)) in++;
+            check("chronicle kind " + k.id + " is in one group", in == 1);
+        }
+        var speciesOnly = dev.primordia.core.journal.Chronicle.only(lines, dev.primordia.core.journal.Chronicle.Group.SPECIES);
+        check("a group keeps its lines in order: " + speciesOnly.size(), speciesOnly.size() == 5 && speciesOnly.get(0).day() == 2);
+        check("the body group", dev.primordia.core.journal.Chronicle.only(lines, dev.primordia.core.journal.Chronicle.Group.BODY).size() == 2);
+        check("all lines", dev.primordia.core.journal.Chronicle.only(lines, dev.primordia.core.journal.Chronicle.Group.ALL) == lines);
+        var named = dev.primordia.core.journal.Chronicle.EMPTY
+                .add(dev.primordia.core.journal.Chronicle.Kind.RIVAL, "Redfang", "trade", 9).add(dev.primordia.core.journal.Chronicle.Kind.RIVAL, "Redfang", "trade", 12)
+                .add(dev.primordia.core.journal.Chronicle.Kind.BEAST, "Stonehide", "alpha", 9).add(dev.primordia.core.journal.Chronicle.Kind.BEAST, "Stonehide", "alpha", 10);
+        check("a rival is won once, a beast may be faced again", named.size() == 3);
         for (var k : K.getEnumConstants()) check("lang has chronicle line " + k.id, LANG.contains("\"primordia.ui.journal.chronicle." + k.id + "\""));
+        for (var grp : dev.primordia.core.journal.Chronicle.Group.values())
+            check("lang names chronicle group " + grp.id, LANG.contains("\"primordia.ui.journal.chronicle.group." + grp.id + "\""));
     }
 
     /** Search: every word must be found, titles beat text, case and accents don't matter, and a hit shows where. */

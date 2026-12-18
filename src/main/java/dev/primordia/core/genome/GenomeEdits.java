@@ -149,7 +149,7 @@ public final class GenomeEdits {
         double current = g.maxRadius();
         double k = current <= 0 ? 1 : r / current;
         List<SpineSegment> segs = g.segments().stream()
-                .map(s -> new SpineSegment(s.t(), s.radius() * k, s.pitchDeg())).toList();
+                .map(s -> s.withRadius(s.radius() * k)).toList();
         return new Genome(g.format(), g.id(), g.name(), g.author(), segs, len, g.parts(), g.paint(), g.generation(), g.dnaSpent(), g.build());
     }
 
@@ -170,7 +170,7 @@ public final class GenomeEdits {
         for (int i = 0; i < g.segments().size(); i++) {
             SpineSegment s = g.segments().get(i);
             double k = i == nearest ? factor : Math.abs(i - nearest) == 1 ? 1 + (factor - 1) * 0.35 : 1;
-            segs.add(new SpineSegment(s.t(), clamp(s.radius() * k, MIN_RADIUS, MAX_RADIUS), s.pitchDeg()));
+            segs.add(s.withRadius(clamp(s.radius() * k, MIN_RADIUS, MAX_RADIUS)));
         }
         return new Genome(g.format(), g.id(), g.name(), g.author(), segs, g.spineLength(), g.parts(), g.paint(), g.generation(), g.dnaSpent(), g.build());
     }
@@ -207,7 +207,7 @@ public final class GenomeEdits {
         List<SpineSegment> out = new ArrayList<>(segs);
         int i = 0;
         while (i < out.size() && out.get(i).t() < at) i++;
-        out.add(i, new SpineSegment(at, interpolate(segs, at, true), interpolate(segs, at, false)));
+        out.add(i, new SpineSegment(at, interpolate(segs, at, true), interpolate(segs, at, false), depthAt(segs, at)));
         return g.withSegments(out);
     }
 
@@ -227,21 +227,39 @@ public final class GenomeEdits {
         double lo = segs.get(index - 1).t() + MIN_GAP, hi = segs.get(index + 1).t() - MIN_GAP;
         if (lo > hi) return g;
         SpineSegment s = segs.get(index);
-        return setVertebra(g, index, new SpineSegment(clamp(t, lo, hi), s.radius(), s.pitchDeg()));
+        return setVertebra(g, index, s.withT(clamp(t, lo, hi)));
     }
 
     /** Sets how much the spine bends at a vertebra: positive turns the body upward toward the head. */
     public static Genome bendVertebra(Genome g, int index, double pitchDeg) {
         if (index < 0 || index >= g.segments().size()) return g;
         SpineSegment s = g.segments().get(index);
-        return setVertebra(g, index, new SpineSegment(s.t(), s.radius(), clamp(pitchDeg, -MAX_PITCH, MAX_PITCH)));
+        return setVertebra(g, index, s.withPitch(clamp(pitchDeg, -MAX_PITCH, MAX_PITCH)));
     }
 
     /** Sets the body's thickness at a vertebra. */
     public static Genome sizeVertebra(Genome g, int index, double radius) {
         if (index < 0 || index >= g.segments().size()) return g;
         SpineSegment s = g.segments().get(index);
-        return setVertebra(g, index, new SpineSegment(s.t(), clamp(radius, MIN_RADIUS, MAX_RADIUS), s.pitchDeg()));
+        return setVertebra(g, index, s.withRadius(clamp(radius, MIN_RADIUS, MAX_RADIUS)));
+    }
+
+    /** Sets the body's height over its width at a vertebra: below 1 flat and wide, above 1 tall and narrow. */
+    public static Genome deepenVertebra(Genome g, int index, double depth) {
+        if (index < 0 || index >= g.segments().size()) return g;
+        return setVertebra(g, index, g.segments().get(index).withDepth(depth));
+    }
+
+    /** The body's depth at {@code t}, linearly between vertebrae like its radius. */
+    public static double depthAt(List<SpineSegment> segs, double t) {
+        if (segs.isEmpty()) return 1;
+        SpineSegment first = segs.get(0), last = segs.get(segs.size() - 1);
+        if (t <= first.t()) return first.depth();
+        for (int i = 1; i < segs.size(); i++) {
+            SpineSegment a = segs.get(i - 1), b = segs.get(i);
+            if (t <= b.t()) return a.depth() + (t - a.t()) / Math.max(1e-9, b.t() - a.t()) * (b.depth() - a.depth());
+        }
+        return last.depth();
     }
 
     private static Genome setVertebra(Genome g, int index, SpineSegment s) {

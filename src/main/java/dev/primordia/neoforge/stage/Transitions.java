@@ -116,6 +116,7 @@ public final class Transitions {
         Optional<Tribe> found = dev.primordia.neoforge.tribe.Tribes.ledBy(p);
         if (found.isEmpty()) return;
         Tribe t = found.get();
+        dev.primordia.neoforge.data.Journals.note(p, dev.primordia.core.journal.Chronicle.Kind.FOUNDED, t.name(), "tribe");
         title(p, Component.literal(t.name()).withStyle(ChatFormatting.GOLD), Notify.text("stage.transitions.tribe_founded"));
         ServerLevel level = totemLevel(p.server, t).orElse(p.serverLevel());
         BlockPos totem = new BlockPos(t.totem().x(), t.totem().y(), t.totem().z());

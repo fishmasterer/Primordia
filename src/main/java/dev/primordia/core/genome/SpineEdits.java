@@ -25,11 +25,11 @@ public final class SpineEdits {
             SpineSegment v = s.get(i);
             if (i == 0 || i == n - 1) {
                 SpineSegment o = s.get(i == 0 ? 1 : n - 2);
-                out.add(new SpineSegment(v.t(), radius(v.radius() + (o.radius() - v.radius()) * 0.25), v.pitchDeg()));
+                out.add(v.withRadius(radius(v.radius() + (o.radius() - v.radius()) * 0.25)).withDepth(v.depth() + (o.depth() - v.depth()) * 0.25));
             } else {
                 SpineSegment a = s.get(i - 1), b = s.get(i + 1);
                 out.add(new SpineSegment(v.t(), radius((v.radius() + (a.radius() + b.radius()) / 2) / 2),
-                        (v.pitchDeg() + (a.pitchDeg() + b.pitchDeg()) / 2) / 2));
+                        (v.pitchDeg() + (a.pitchDeg() + b.pitchDeg()) / 2) / 2, (v.depth() + (a.depth() + b.depth()) / 2) / 2));
             }
         }
         // Smoothing closes in on a flat outline without ever arriving: stop once no one could see the difference.
@@ -39,7 +39,7 @@ public final class SpineEdits {
     /** Takes every bend out: a straight back. */
     public static Genome straighten(Genome g) {
         List<SpineSegment> out = new ArrayList<>();
-        for (SpineSegment v : g.segments()) out.add(new SpineSegment(v.t(), v.radius(), 0));
+        for (SpineSegment v : g.segments()) out.add(v.withPitch(0));
         return changed(g, out, 1e-9);
     }
 
@@ -54,7 +54,7 @@ public final class SpineEdits {
         List<SpineSegment> out = new ArrayList<>();
         for (int i = 0; i < n; i++) {
             double t = i == n - 1 ? 1 : (double) i / (n - 1);
-            out.add(new SpineSegment(t, GenomeEdits.interpolate(s, t, true), GenomeEdits.interpolate(s, t, false)));
+            out.add(new SpineSegment(t, GenomeEdits.interpolate(s, t, true), GenomeEdits.interpolate(s, t, false), GenomeEdits.depthAt(s, t)));
         }
         return changed(g, out, 1e-9);
     }
@@ -70,7 +70,7 @@ public final class SpineEdits {
         List<SpineSegment> out = new ArrayList<>();
         for (SpineSegment v : g.segments()) {
             double along = towardHead ? v.t() : 1 - v.t();
-            out.add(new SpineSegment(v.t(), radius(v.radius() * (1 + (factor - 1) * Math.max(0, Math.min(1, along)))), v.pitchDeg()));
+            out.add(v.withRadius(radius(v.radius() * (1 + (factor - 1) * Math.max(0, Math.min(1, along))))));
         }
         return changed(g, out, 1e-9);
     }
@@ -82,7 +82,7 @@ public final class SpineEdits {
     private static Genome changed(Genome g, List<SpineSegment> out, double eps) {
         for (int i = 0; i < out.size(); i++) {
             SpineSegment a = g.segments().get(i), b = out.get(i);
-            if (Math.abs(a.t() - b.t()) > eps || Math.abs(a.radius() - b.radius()) > eps || Math.abs(a.pitchDeg() - b.pitchDeg()) > eps * 100)
+            if (Math.abs(a.t() - b.t()) > eps || Math.abs(a.radius() - b.radius()) > eps || Math.abs(a.depth() - b.depth()) > eps || Math.abs(a.pitchDeg() - b.pitchDeg()) > eps * 100)
                 return g.withSegments(out);
         }
         return g;

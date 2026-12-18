@@ -74,7 +74,8 @@ public final class ItemLessons {
             Map.entry("survey_lens", "planets"),
             Map.entry("starseed", "kiln"),
             Map.entry("kiln_fire", "kiln"),
-            Map.entry("outpost_kit", "colonies"));
+            Map.entry("outpost_kit", "colonies"),
+            Map.entry("emitter", "terraforming"));
 
     /** Items with no page on purpose, and why. */
     public static final Map<String, String> NO_PAGE = Map.of(

@@ -176,9 +176,10 @@ public final class Planets {
         return PlanetRules.cover(planet.hazardList(), Forms.abilities(p), worn(p));
     }
 
-    /** Whether a player is out of the hazards: aboard or beside a ship, or by a Landing Beacon. */
+    /** Whether a player is out of the hazards: aboard or beside a ship, by a Landing Beacon, or in a Living outpost's green. */
     static boolean sheltered(ServerPlayer p) {
         if (p.getVehicle() instanceof ShipEntity) return true;
+        if (Terraform.living(p)) return true;
         if (!p.level().getEntitiesOfClass(ShipEntity.class, p.getBoundingBox().inflate(SHELTER)).isEmpty()) return true;
         BlockPos at = p.blockPosition();
         for (BlockPos b : BlockPos.betweenClosed(at.offset(-4, -3, -4), at.offset(4, 3, 4)))

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "primordia:block/emitter_top",
+    "bottom": "primordia:block/outpost_top",
+    "side": "primordia:block/emitter_side"
+  }
+}

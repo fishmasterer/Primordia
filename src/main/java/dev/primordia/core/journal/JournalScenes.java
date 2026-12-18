@@ -226,6 +226,11 @@ public final class JournalScenes {
                     step("Build it with your Town Blueprint.", "Paid from your town's stockpile.", you(Spot.LEFT), item("primordia:town_blueprint", Spot.ABOVE_LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
                     step("Goods come home every dawn.", "To the chests by your Launch Pad.", item("primordia:outpost_kit", Spot.LEFT), item("minecraft:quartz", Spot.ABOVE_MID), item("minecraft:chest", Spot.RIGHT)),
                     step("Park your ship to carry more.", "It refuels there for free.", kin(Spot.LEFT), item("primordia:launch_pad", Spot.MID), item("minecraft:chest", Spot.ABOVE_RIGHT)))),
+            new Scene("terraforming", List.of(
+                    step("Stand an Emitter by your outpost.", "Within 48 blocks of it.", you(Spot.LEFT), item("primordia:emitter", Spot.MID), item("primordia:outpost_kit", Spot.RIGHT)),
+                    step("The land changes every dawn.", "Up to three Emitters count.", item("primordia:emitter", Spot.LEFT), item("minecraft:dirt", Spot.MID), item("minecraft:grass_block", Spot.RIGHT)),
+                    step("A green colony makes more.", "Up to 2 more lots a day.", kin(Spot.LEFT), item("minecraft:grass_block", Spot.MID), item("minecraft:chest", Spot.ABOVE_RIGHT)),
+                    step("A Living outpost is safe ground.", "Walk there with no gear.", you(Spot.LEFT), item("minecraft:oak_sapling", Spot.MID), item("minecraft:poppy", Spot.RIGHT)))),
             new Scene("migration", List.of(
                     step("You catch a Migration Scent.", "At levels 2, 3 and 4.", you(Spot.LEFT), item("primordia:migration_scent", Spot.ABOVE_LEFT), glyph("icon_level", Spot.RIGHT)),
                     step("Follow it with your pack.", "At least half of them.", you(Spot.LEFT), wild(Spot.MID), wild(Spot.RIGHT)),

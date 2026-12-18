@@ -1,0 +1,11 @@
+{
+  "type": "primordia:fallow",
+  "generator": {
+    "type": "minecraft:noise",
+    "settings": "primordia:fallow",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "primordia:fallow_waste"
+    }
+  }
+}

@@ -346,6 +346,7 @@ public final class Towns {
         if (!p.getInventory().add(atlas)) p.drop(atlas, false);
         Notify.news(p, Notify.Tone.HINT, "civ.towns.atlas_rival_cities_have");
         dev.primordia.neoforge.tribe.TribeRivalry.carryOver(p.server, town);
+        dev.primordia.neoforge.data.Journals.note(p, dev.primordia.core.journal.Chronicle.Kind.FOUNDED, town.name(), "town");
         return Optional.of(town);
     }
 

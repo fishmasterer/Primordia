@@ -38,7 +38,15 @@ public record Chronicle(List<Entry> entries) {
         /** The player died. Subject: what they fell to. Written every time. */
         FELL("fell", true, true),
         /** A companion died. Subject: its name; detail: its species' name. Written every time. */
-        LOST("lost", false, true);
+        LOST("lost", false, true),
+        /** A tribe or town founded. Subject: its name; detail: "tribe" or "town". */
+        FOUNDED("founded", false),
+        /** A rival tribe won. Subject: its name; detail: the route ("raid", "trade", "trials"). */
+        RIVAL("rival", false),
+        /** A rival city that joined the town. Subject: its name; detail: how ("won by trade"). */
+        CITY("city", false),
+        /** An alpha, a giant or an apex dealt with. Subject: its name; detail: "alpha", "giant" or "apex". */
+        BEAST("beast", false, true);
 
         public final String id;
         public final boolean small;
@@ -59,6 +67,33 @@ public record Chronicle(List<Entry> entries) {
             for (Kind k : values()) if (k.id.equals(id)) return java.util.Optional.of(k);
             return java.util.Optional.empty();
         }
+    }
+
+    /** What the Chronicle page can be narrowed to. */
+    public enum Group {
+        ALL("all"), SPECIES("species"), BODY("body"), DEEDS("deeds"), LOSSES("losses");
+
+        public final String id;
+
+        Group(String id) { this.id = id; }
+
+        public boolean holds(Kind k) {
+            return switch (this) {
+                case ALL -> true;
+                case SPECIES -> k == Kind.MET || k == Kind.BEFRIENDED || k == Kind.HUNTED || k == Kind.ALLIED || k == Kind.DOMINATED;
+                case BODY -> k == Kind.PART || k == Kind.LEVEL || k == Kind.EVOLVED;
+                case DEEDS -> k == Kind.MILESTONE || k == Kind.STAGE || k == Kind.FOUNDED || k == Kind.RIVAL || k == Kind.CITY || k == Kind.BEAST;
+                case LOSSES -> k == Kind.FELL || k == Kind.LOST;
+            };
+        }
+    }
+
+    /** The lines of one group, in the order given. */
+    public static List<Entry> only(List<Entry> lines, Group group) {
+        if (group == null || group == Group.ALL) return lines;
+        List<Entry> out = new ArrayList<>();
+        for (Entry e : lines) if (group.holds(e.kind())) out.add(e);
+        return out;
     }
 
     /**

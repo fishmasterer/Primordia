@@ -113,6 +113,7 @@ public final class CoreTests {
         bodyTraits();
         shareCodes();
         spineTools();
+        vertebraDepth();
         gaitSelection();
         uprightBipeds();
         trotPairsAreDiagonal();
@@ -595,6 +596,37 @@ public final class CoreTests {
         for (Genome g : List.of(smooth, straight, even, thinHead, thinTail, dev.primordia.core.genome.SpineEdits.taper(lumpy, true, 3))) {
             check("a sculpted spine is still a valid one", codes(g.withParts(gravelback().parts()), 9999, ALL_UNLOCKED).stream().noneMatch(c -> c.equals("bad_spine")));
         }
+    }
+
+    static void vertebraDepth() {
+        Genome plain = gravelback();
+        check("a vertebra's depth starts at 1 and stays in its limits", plain.segments().get(1).depth() == 1
+                && new SpineSegment(0, 0.3, 0, 9).depth() == SpineSegment.MAX_DEPTH && new SpineSegment(0, 0.3, 0, Double.NaN).depth() == 1);
+        Genome flatTail = GenomeEdits.deepenVertebra(plain, 0, 0.6);
+        check("depth runs evenly between vertebrae", Math.abs(GenomeEdits.depthAt(flatTail.segments(), 0.25) - 0.8) < 1e-9
+                && GenomeEdits.depthAt(flatTail.segments(), 0.9) == 1);
+        // Every edit that rebuilds vertebrae keeps their depth.
+        Genome edited = GenomeEdits.sizeVertebra(GenomeEdits.bendVertebra(GenomeEdits.scaleRadiusAt(GenomeEdits.reshape(flatTail, 2, 0.5), 0.5, 1.1), 0, 20), 0, 0.3);
+        check("resizing, bending and reshaping keep a vertebra's depth", edited.segments().get(0).depth() == 0.6);
+        Genome added = GenomeEdits.addVertebra(flatTail, 0.25);
+        check("a new vertebra takes the depth the body has there", added.segments().size() == 4 && Math.abs(added.segments().get(1).depth() - 0.8) < 1e-9);
+        check("the spine tools keep depth too", dev.primordia.core.genome.SpineEdits.straighten(flatTail).segments().get(0).depth() == 0.6
+                && dev.primordia.core.genome.SpineEdits.taper(flatTail, true, 0.8).segments().get(0).depth() == 0.6
+                && Math.abs(dev.primordia.core.genome.SpineEdits.smooth(added).segments().get(0).depth() - 0.65) < 1e-9);
+        // The body kit follows it: a flat tail end is wider than it is tall against the plain one, and the chest is untouched.
+        var rigA = new CreatureRig(plain, PARTS);
+        var lookA = dev.primordia.core.look.CreatureLook.build(plain, PARTS, rigA, id -> java.util.Optional.empty());
+        Genome flatHips = GenomeEdits.deepenVertebra(GenomeEdits.addVertebra(plain, 0.3), 1, 0.6);
+        var lookB = dev.primordia.core.look.CreatureLook.build(flatHips, PARTS, new CreatureRig(flatHips, PARTS), id -> java.util.Optional.empty());
+        var hipsA = lookA.pieces().stream().filter(p -> p.kind() == dev.primordia.core.look.CreatureLook.Kind.HIPS).findFirst().orElseThrow();
+        var hipsB = lookB.pieces().stream().filter(p -> p.kind() == dev.primordia.core.look.CreatureLook.Kind.HIPS).findFirst().orElseThrow();
+        check("flat hips are wider and lower (" + hipsA.w() + "x" + hipsA.h() + " to " + hipsB.w() + "x" + hipsB.h() + ")", hipsB.w() > hipsA.w() && hipsB.h() < hipsA.h());
+        // Share codes carry it, and a code without it still reads.
+        Genome mine = genome(List.of());
+        Genome back = dev.primordia.core.genome.ShareCode.apply(dev.primordia.core.genome.ShareCode.encode(flatTail), mine).orElseThrow();
+        check("a share code carries vertebra depth", back.segments().equals(flatTail.segments()));
+        check("a body without depth makes the same code as before", dev.primordia.core.genome.ShareCode.apply(
+                dev.primordia.core.genome.ShareCode.encode(plain), mine).orElseThrow().segments().equals(plain.segments()));
     }
 
     static void editorNamesAreCleaned() {

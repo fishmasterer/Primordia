@@ -9,6 +9,7 @@ import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.Outpost;
 import dev.primordia.core.voyage.PlanetRules;
 import dev.primordia.core.voyage.SurveyRules;
+import dev.primordia.core.voyage.TerraRules;
 import dev.primordia.core.voyage.ShipDesign;
 import dev.primordia.core.voyage.ShipMesh;
 import dev.primordia.core.voyage.ShipPart;
@@ -41,6 +42,7 @@ public final class VoyageTests {
         shipDesigns();
         shipParts();
         colonies();
+        terraforming();
         System.out.println("Voyage tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -423,6 +425,30 @@ public final class VoyageTests {
             check(h.id + " parts stay on the ship", near);
             check(h.id + " has a marker for every slot", ShipMesh.slotPoint(h, ShipPart.Slot.TOOL, 0)[2] != ShipMesh.slotPoint(h, ShipPart.Slot.TOOL, 1)[2]);
         }
+    }
+
+    static void terraforming() {
+        UUID town = UUID.randomUUID();
+        Outpost o = Outpost.found(town, "primordia:hush", "primordia:hush", 0, 64, 0, 10);
+        check("a new outpost is barren", o.stage() == TerraRules.Stage.BARREN && TerraRules.cells(o.stage()).isEmpty());
+        check("no emitters, no change", TerraRules.dawn(0, 0, 50) == 0 && TerraRules.dawnsToNext(0, 0) == -1);
+        check("one emitter stirs the land in three dawns", TerraRules.stage(TerraRules.dawn(0, 1, 3)) == TerraRules.Stage.STIRRING && TerraRules.dawnsToNext(0, 1) == 3);
+        check("only three emitters count", TerraRules.dawn(0, 9, 1) == 3 && TerraRules.dawnsToNext(3, 9) == 2);
+        check("being away costs nothing", TerraRules.stage(TerraRules.dawn(0, 1, 400)) == TerraRules.Stage.LIVING);
+        check("points stop at Living", TerraRules.dawn(0, 3, 400) == TerraRules.Stage.LIVING.points && TerraRules.dawnsToNext(15, 3) == -1);
+        var near = TerraRules.cells(TerraRules.Stage.STIRRING);
+        var far = TerraRules.cells(TerraRules.Stage.LIVING);
+        boolean prefix = near.size() == 9 && far.size() == 49 && near.get(0)[0] == 0 && near.get(0)[1] == 0;
+        for (int i = 0; i < near.size(); i++) prefix &= near.get(i)[0] == far.get(i)[0] && near.get(i)[1] == far.get(i)[1];
+        check("the air shifts outward from the outpost", prefix);
+        Outpost stirred = o.withTerra(3).withShifted(9);
+        check("a new stage shifts the air again", stirred.withTerra(5).shifted() == 9 && stirred.withTerra(8).shifted() == 0);
+        check("a green colony makes more", ColonyRules.made(o.withTerra(8)) == 2 && ColonyRules.made(o.withTerra(15)) == 3);
+        check("only a living world shelters", TerraRules.Stage.LIVING.shelters() && !TerraRules.Stage.GREEN.shelters());
+        check("the green has an edge", TerraRules.inside(TerraRules.Stage.LIVING, 50 * 50) && !TerraRules.inside(TerraRules.Stage.LIVING, 60 * 60) && !TerraRules.inside(TerraRules.Stage.BARREN, 0));
+        check("stirring makes soil, living makes saplings", TerraRules.growth(TerraRules.Stage.STIRRING, 0) == TerraRules.Growth.SOIL
+                && TerraRules.growth(TerraRules.Stage.LIVING, 0) == TerraRules.Growth.GRASS_AND_SAPLING && TerraRules.growth(TerraRules.Stage.BARREN, 0) == TerraRules.Growth.NONE);
+        check("terraforming never goes back", o.withTerra(99).terra() == 15);
     }
 
     static void colonies() {
