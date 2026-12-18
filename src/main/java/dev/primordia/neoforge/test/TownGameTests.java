@@ -2036,7 +2036,7 @@ public final class TownGameTests {
             helper.assertTrue(dev.primordia.neoforge.civ.war.PlayerSieges.declare(p, b.id(), true), "A siege is set");
             dev.primordia.neoforge.civ.war.PlayerSieges.dusk(server);
             helper.assertTrue(dev.primordia.neoforge.civ.war.PlayerSieges.pending(server, b.id()).isPresent()
-                    && dev.primordia.neoforge.civ.war.PlayerSieges.active(b.id()).isEmpty(), "No defender was on at midday: it waits");
+                    && dev.primordia.neoforge.civ.war.PlayerSieges.active(server, b.id()).isEmpty(), "No defender was on at midday: it waits");
             var WEALTH = dev.primordia.core.sim.Resource.WEALTH;
             towns.putLedger(b.id(), towns.ledger(b.id()).receive(WEALTH, 50));
             long mine = towns.ledger(a.id()).amount(WEALTH);
@@ -2230,4 +2230,146 @@ public final class TownGameTests {
         }
         helper.succeed();
     }
+
+    // ---- the world closing (foundations step 4) ------------------------------------------------------------------
+
+    /** A raid the world closes on is settled by the guards, as when everyone leaves, and members hear of it next login. */
+    @GameTest(template = "floor", batch = "restart_town_raid", timeoutTicks = 100)
+    public static void aTownRaidIsSettledWhenTheWorldCloses(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        var towns = TownSavedData.get(server);
+        var W = dev.primordia.core.sim.Resource.WEALTH;
+        UUID cityId = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town).get(0);
+        BlockPos h = helper.absolutePos(HALL);
+        data.put(withTrait(data.get(cityId).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.BUILDER).at(h.getX() + 400, h.getY(), h.getZ()));
+        towns.putLedger(town.id(), towns.ledger(town.id()).receive(W, 100));
+        p.moveTo(h.getX() + 0.5, h.getY(), h.getZ() + 0.5);
+        dev.primordia.neoforge.civ.war.TownRaids.start(server, town, data.get(cityId).orElseThrow()).orElseThrow();
+        var raiders = dev.primordia.neoforge.civ.war.TownRaids.forTestsRaiders(town.id());
+        helper.assertTrue(!raiders.isEmpty(), "Raiders come");
+        dev.primordia.neoforge.civ.war.TownRaids.stopping(server);
+        helper.assertTrue(dev.primordia.neoforge.civ.war.TownRaids.raidOn(town.id()).isEmpty(), "The raid is over");
+        helper.assertTrue(raiders.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved), "Its raiders are gone before the world is saved");
+        helper.assertTrue(towns.ledger(town.id()).amount(W) == 80, "No guards: the raiders carried off a fifth, as when everyone leaves");
+        helper.assertTrue(!dev.primordia.neoforge.util.Notices.waiting(server, p.getUUID()).isEmpty(), "The member is told at their next login");
+        dev.primordia.neoforge.util.Notices.deliver(p);
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /** A siege between player towns being fought is saved, comes back after a restart, and dawn still ends it. */
+    @GameTest(template = "floor", batch = "restart_player_siege", timeoutTicks = 100)
+    public static void aPlayerSiegeBeingFoughtSurvivesARestart(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town a = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var towns = TownSavedData.get(server);
+        ServerPlayer q = TestPlayers.mock(helper);
+        Town b = new Town(UUID.randomUUID(), q.getUUID(), "Rivalton", new Town.Hall(a.hall().dim(), a.hall().x() + 400, a.hall().y(), a.hall().z()),
+                dev.primordia.core.civ.TownStyle.MARTIAL, 1, 0);
+        towns.put(b);
+        var PS = dev.primordia.neoforge.civ.war.PlayerSieges.Fights.KIND;
+        try {
+            dev.primordia.neoforge.civ.Diplomacy.meet(server, a.id(), b.id());
+            dev.primordia.neoforge.civ.Diplomacy.setMode(p, dev.primordia.core.civ.TownDiplomacy.Mode.OPEN);
+            dev.primordia.neoforge.civ.Diplomacy.setMode(q, dev.primordia.core.civ.TownDiplomacy.Mode.OPEN);
+            for (int i = 0; i < dev.primordia.core.civ.TownDiplomacy.MODE_DELAY_DAYS; i++) { towns.tickOnlineDay(a.id()); towns.tickOnlineDay(b.id()); }
+            dev.primordia.neoforge.civ.Diplomacy.forTestsRivalSince(server, a.id(), b.id(), dev.primordia.neoforge.clock.WorldClock.day(server) - 1);
+            dev.primordia.neoforge.civ.war.TownWars.forTestsSwitch = true;
+            helper.assertTrue(dev.primordia.neoforge.civ.war.TownWars.declareTribute(p, b.id()), "At war");
+
+            BlockPos gather = new BlockPos(b.hall().x() + 20, b.hall().y(), b.hall().z());
+            dev.primordia.neoforge.civ.war.PlayerSieges.forTestsFight(server, a.id(), b.id(), gather, 0.4);
+            helper.assertTrue(PS.get(server).isDirty(), "Starting a fight marks it to be saved");
+            WorldStoreGameTests.reload(server, PS);
+            var back = dev.primordia.neoforge.civ.war.PlayerSieges.active(server, b.id()).orElseThrow(() -> new AssertionError("The fight came back"));
+            helper.assertTrue(back.attacker().equals(a.id()) && back.gather().equals(gather) && back.meter() == 0.4, "Where it was: " + back);
+            dev.primordia.neoforge.civ.war.PlayerSieges.forTestsStep(server, b.id(), true);
+            helper.assertTrue(dev.primordia.neoforge.civ.war.PlayerSieges.active(server, b.id()).isPresent(), "It is fought on by night");
+            dev.primordia.neoforge.civ.war.PlayerSieges.forTestsStep(server, b.id(), false);
+            helper.assertTrue(dev.primordia.neoforge.civ.war.PlayerSieges.active(server, b.id()).isEmpty(), "Dawn ends it");
+        } finally {
+            dev.primordia.neoforge.civ.war.TownWars.forTestsSwitch = null;
+            dev.primordia.neoforge.civ.war.TownWars.forTestsForget(server, a.id());
+            dev.primordia.neoforge.civ.war.PlayerSieges.forTestsForget(server, b.id());
+            dev.primordia.neoforge.civ.Diplomacy.Data.get(server).forget(a.id());
+            dev.primordia.neoforge.civ.Diplomacy.Data.get(server).forget(b.id());
+            towns.remove(b.id());
+            cleanUp(helper, tribe);
+        }
+        helper.succeed();
+    }
+
+    /** A siege night's progress is saved; the world closing stands the guards down, and the night goes on afterwards. */
+    @GameTest(template = "floor", batch = "restart_siege", timeoutTicks = 200)
+    public static void aSiegeNightSurvivesARestart(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var level = helper.getLevel();
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        UUID cityId = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town).get(0);
+        BlockPos centre = helper.absolutePos(new BlockPos(3, 0, 3));
+        var city = withTrait(data.get(cityId).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.BUILDER)
+                .grown(1, 4, java.util.List.of(), dev.primordia.core.sim.Stockpile.EMPTY.add(dev.primordia.core.sim.Resource.WEALTH, 100))
+                .at(centre.getX(), centre.getY(), centre.getZ());
+        data.put(city);
+        data.setShown(cityId, 0, 0);
+        BlockPos banner = helper.absolutePos(new BlockPos(1, 1, 6));
+        helper.setBlock(new BlockPos(1, 1, 6), dev.primordia.neoforge.civ.war.Sieges.WAR_BANNER.get().defaultBlockState());
+        helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.declare(p, banner, true), "Declared");
+        p.moveTo(centre.getX() + 0.5, centre.getY() + 1, centre.getZ() + 0.5);
+        dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, cityId, true);
+        dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, cityId, true);
+        var guards = dev.primordia.neoforge.civ.war.Sieges.forTestsDefenders(level, cityId);
+        helper.assertTrue(!guards.isEmpty(), "The garrison stands");
+        for (var g : guards) { g.invulnerableTime = 0; g.hurt(level.damageSources().playerAttack(p), 1000); }
+        dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, cityId, true);
+        // The rally: a night's progress that must not happen twice.
+        dev.primordia.neoforge.civ.war.Sieges.forTestsSetMeter(server, cityId, 0.499);
+        dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, cityId, true);
+        helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.forTestsRallied(cityId), "Rallied");
+        var rallied = dev.primordia.neoforge.civ.war.Sieges.forTestsDefenders(level, cityId);
+
+        dev.primordia.neoforge.civ.war.Sieges.stopping(server);
+        helper.assertTrue(rallied.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved), "The guards stand down before the world is saved");
+        helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.forTestsGarrison(cityId) == 0, "Tonight's live state is gone");
+        WorldStoreGameTests.reload(server, dev.primordia.neoforge.civ.war.Sieges.Nights.KIND);
+        dev.primordia.neoforge.civ.war.Sieges.restore(server);
+        helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.forTestsRallied(cityId), "The night came back, rally done");
+        dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, cityId, true);
+        int again = dev.primordia.neoforge.civ.war.Sieges.forTestsDefenders(level, cityId).size();
+        helper.assertTrue(again > 0 && again == dev.primordia.neoforge.civ.war.Sieges.forTestsGarrison(cityId),
+                "The city raises its garrison again, with no second militia: " + again);
+        helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.on(server, cityId).map(x -> x.meter() >= 0.499).orElse(false), "The siege's meter is where it was");
+        dev.primordia.neoforge.civ.war.Sieges.forTestsForget(server, cityId);
+        dev.primordia.neoforge.civ.war.Sieges.stopping(server);
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /** A star falling when the world closes stays due, and falls again another night. */
+    @GameTest(template = "floor", batch = "restart_skyfall", timeoutTicks = 100)
+    public static void aFallingStarFallsAgainAfterARestart(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        UUID town = UUID.randomUUID();
+        var skyfall = dev.primordia.neoforge.civ.Skyfall.Data.get(server);
+        dev.primordia.neoforge.civ.Skyfall.forTestsStart(helper.getLevel(), town, helper.absolutePos(new BlockPos(3, 1, 3)));
+        helper.assertTrue(dev.primordia.neoforge.civ.Skyfall.forTestsFalling(town) && skyfall.pending(town), "Falling");
+        dev.primordia.neoforge.civ.Skyfall.stopping();
+        helper.assertTrue(!dev.primordia.neoforge.civ.Skyfall.forTestsFalling(town), "The fall in the sky is not kept");
+        helper.assertTrue(skyfall.pending(town), "The star is still due (saved), so it falls again");
+        skyfall.forget(town);
+        helper.succeed();
+    }
+
 }

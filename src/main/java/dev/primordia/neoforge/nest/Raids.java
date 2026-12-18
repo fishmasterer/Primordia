@@ -96,7 +96,7 @@ public final class Raids {
         @Nullable public CreatureEntity leader() { return raiders.isEmpty() ? null : raiders.get(0); }
     }
 
-    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Raid>> active = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // should be saved: a Nest raid under way is lost on restart
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Raid>> active = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a raid needs its owner by the Nest, so the world closing calls it off (see register)
     private static final dev.primordia.neoforge.util.ServerScoped<Set<UUID>> raiderIds = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashSet<>()); // memory-only: raiders spawned this session
 
     static void register() {
@@ -114,10 +114,8 @@ public final class Raids {
                 e.setCanceled(true);
             }
         });
-        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> {
-            active.get().clear();
-            raiderIds.get().clear();
-        });
+        // Closing the world takes the owner away from their Nest, which calls a raid off; the raiders leave now.
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> stopping(e.getServer()));
     }
 
     @Nullable
@@ -367,6 +365,11 @@ public final class Raids {
                 c.discard();
             }
         }
+    }
+
+    public static void stopping(MinecraftServer server) {
+        for (Raid r : List.copyOf(active.get().values())) end(server, r, Outcome.CALLED_OFF, null);
+        reset();
     }
 
     /** Cleared between game tests. */

@@ -53,14 +53,86 @@ public final class TribeRivalry {
     }
 
     /** Open challenges by challenged tribe (memory only). */
-    static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Challenge>> challenges = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // should be saved: an open challenge between tribes is lost on restart
+    static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Challenge>> challenges = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: kept in the Open store each second and when the world closes
     /** Friendship offers: offering tribe → offered tribe. */
-    static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, UUID>> offers = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // should be saved: an open friendship offer is lost on restart
+    static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, UUID>> offers = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: kept in the Open store each second and when the world closes
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(TribeRivalry::commands);
         NeoForge.EVENT_BUS.addListener(TribeRivalry::attack);
         WorldClock.every(20, TribeRivalry::tick);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> stopping(e.getServer()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent e) -> restore(e.getServer()));
+    }
+
+    // ---- saved: open challenges and offers ----------------------------------------------------------------------
+
+    /** A challenge as saved: it is always saved open, so a bout the world closed on can be accepted again. */
+    public record OpenChallenge(UUID from, UUID to, UUID fromChief, UUID toChief) {}
+
+    public record Saved(java.util.List<OpenChallenge> challenges, Map<UUID, UUID> offers) {}
+
+    /**
+     * Open challenges and friendship offers between tribes ({@code primordia_tribe_rivalry}). A bout under way when
+     * the world closes is not fought on with nobody there: it goes back to an open challenge, nobody winning.
+     */
+    public static final class Open extends dev.primordia.neoforge.save.WorldStore<Saved> {
+        public static final String NAME = "primordia_tribe_rivalry";
+        static final com.mojang.serialization.Codec<OpenChallenge> CHALLENGE = com.mojang.serialization.codecs.RecordCodecBuilder.create(i -> i.group(
+                dev.primordia.neoforge.save.WorldCodecs.UUID.fieldOf("From").forGetter(OpenChallenge::from),
+                dev.primordia.neoforge.save.WorldCodecs.UUID.fieldOf("To").forGetter(OpenChallenge::to),
+                dev.primordia.neoforge.save.WorldCodecs.UUID.fieldOf("FromChief").forGetter(OpenChallenge::fromChief),
+                dev.primordia.neoforge.save.WorldCodecs.UUID.fieldOf("ToChief").forGetter(OpenChallenge::toChief)
+        ).apply(i, OpenChallenge::new));
+        static final com.mojang.serialization.Codec<Saved> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.create(i -> i.group(
+                dev.primordia.neoforge.save.WorldCodecs.field(dev.primordia.neoforge.save.WorldCodecs.list(CHALLENGE), "Challenges", java.util.List.of()).forGetter(Saved::challenges),
+                dev.primordia.neoforge.save.WorldCodecs.field(dev.primordia.neoforge.save.WorldCodecs.map(dev.primordia.neoforge.save.WorldCodecs.UUID_TEXT,
+                        dev.primordia.neoforge.save.WorldCodecs.UUID_TEXT), "Offers", Map.of()).forGetter(Saved::offers)
+        ).apply(i, Saved::new));
+        public static final Kind<Saved, Open> KIND = dev.primordia.neoforge.save.WorldStore.kind(NAME,
+                dev.primordia.neoforge.save.SaveFormats.TRIBE_RIVALRY, CODEC, () -> new Saved(java.util.List.of(), Map.of()), Open::new);
+        public static final Factory<Open> FACTORY = KIND.factory();
+
+        private Open(Saved saved) {
+            super(KIND, saved);
+        }
+
+        public static Open get(MinecraftServer server) {
+            return KIND.get(server);
+        }
+
+        /** Saves the challenges and offers as they are now (the store stays clean if nothing changed). */
+        void sync() {
+            java.util.List<OpenChallenge> open = new java.util.ArrayList<>();
+            for (Challenge c : challenges.get().values()) open.add(new OpenChallenge(c.from, c.to, c.fromChief, c.toChief));
+            Saved now = new Saved(java.util.List.copyOf(open), Map.copyOf(offers.get()));
+            update(old -> old.equals(now) ? old : now);
+        }
+    }
+
+    /** The world is closing: what is open is saved (a bout under way as an open challenge again). */
+    public static void stopping(MinecraftServer server) {
+        Open.get(server).sync();
+    }
+
+    /** For tests: a challenge, accepted or not, and an offer of friendship. */
+    public static void forTestsOpen(UUID from, UUID to, UUID fromChief, UUID toChief, boolean accepted, UUID offerFrom, UUID offerTo) {
+        Challenge c = new Challenge(from, to, fromChief, toChief);
+        c.accepted = accepted;
+        challenges.get().put(to, c);
+        offers.get().put(offerFrom, offerTo);
+    }
+
+    /** For tests: the offer a tribe has made, if any. */
+    public static Optional<UUID> forTestsOffer(UUID from) {
+        return Optional.ofNullable(offers.get().get(from));
+    }
+
+    /** The world has opened: the saved challenges (all open) and offers are back. */
+    public static void restore(MinecraftServer server) {
+        Saved saved = Open.get(server).get();
+        for (OpenChallenge c : saved.challenges()) challenges.get().put(c.to(), new Challenge(c.from(), c.to(), c.fromChief(), c.toChief()));
+        offers.get().putAll(saved.offers());
     }
 
     static Side side(UUID tribe) {
@@ -215,6 +287,11 @@ public final class TribeRivalry {
     }
 
     static void tick(MinecraftServer server) {
+        tickBouts(server);
+        Open.get(server).sync();
+    }
+
+    static void tickBouts(MinecraftServer server) {
         for (Challenge c : challenges.get().values().stream().toList()) {
             if (!c.accepted) continue;
             c.ticks += 20;

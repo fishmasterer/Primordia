@@ -1,0 +1,20 @@
+{
+	DataVersion: 1,
+	"6f0c2b9e-1d2a-4c47-9b1e-2a1f3c4d5e6f": [
+		{
+			color: "gray",
+			translate: "primordia.msg.civ.festivals.closed_world",
+			with: [
+				"Oakmere"
+			]
+		},
+		{
+			color: "red",
+			translate: "primordia.msg.civ.town_raids.closed_world_lost",
+			with: [
+				"Oakmere",
+				"Thornvale"
+			]
+		}
+	]
+}

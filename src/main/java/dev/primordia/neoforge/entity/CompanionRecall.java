@@ -35,10 +35,12 @@ public final class CompanionRecall {
 
     private record Pending(UUID owner, UUID entity, String name, ServerLevel level, ChunkPos chunk, long until) {}
 
-    private static final dev.primordia.neoforge.util.ServerScoped<List<Pending>> pending = dev.primordia.neoforge.util.ServerScoped.of(() -> new ArrayList<>()); // should be saved: companions waited for in force-loaded chunks; a restart leaves those chunks forced
+    private static final dev.primordia.neoforge.util.ServerScoped<List<Pending>> pending = dev.primordia.neoforge.util.ServerScoped.of(() -> new ArrayList<>()); // memory-only: a recall needs its owner online, so the world closing ends it and lets its chunks go (see register)
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> tick(e.getServer()));
+        // Forced chunks are saved with the world: let them go before it closes, or they stay loaded for good.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> reset());
     }
 
     /**
@@ -126,7 +128,18 @@ public final class CompanionRecall {
         }
     }
 
-    /** Cleared between game tests. */
+    /** For tests: how many companions a recall is still waiting for. */
+    public static int forTestsWaiting() {
+        return pending.get().size();
+    }
+
+    /** For tests: waits for a companion in a chunk, as a recall does. */
+    public static void forTestsWait(ServerPlayer p, UUID entity, ServerLevel level, ChunkPos chunk) {
+        level.setChunkForced(chunk.x, chunk.z, true);
+        pending.get().add(new Pending(p.getUUID(), entity, "test", level, chunk, p.server.overworld().getGameTime() + WAIT_TICKS));
+    }
+
+    /** Cleared between game tests, and when the world closes. */
     public static void reset() {
         for (Pending w : pending.get()) w.level().setChunkForced(w.chunk().x, w.chunk().z, false);
         pending.get().clear();

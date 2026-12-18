@@ -351,4 +351,17 @@ public final class NestGameTests {
         helper.assertTrue(home != null && home.getBlockPos().equals(first), "And the first is home again");
         helper.succeed();
     }
+
+    /** Closing the world takes the owner from their Nest, which calls a raid off: it ends and its raiders leave first. */
+    @GameTest(template = "floor", batch = "restart_nest_raid", timeoutTicks = 100)
+    public static void aNestRaidIsCalledOffWhenTheWorldCloses(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, dev.primordia.core.progress.DnaRewards.nextLevelDna(1));
+        NestBlockEntity nest = nest(helper, p);
+        Raids.Raid r = raid(helper, p, nest);
+        Raids.stopping(p.server);
+        helper.assertTrue(Raids.raidOn(p.getUUID()) == null && r.outcome == Raids.Outcome.CALLED_OFF, "Called off: " + r.outcome);
+        helper.assertTrue(r.raiders.stream().allMatch(CreatureEntity::isRemoved), "Its raiders are gone before the world is saved");
+        helper.succeed();
+    }
+
 }

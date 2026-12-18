@@ -167,7 +167,7 @@ public final class TownRaids {
         }
     }
 
-    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Raid>> active = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // should be saved: a raid on a town is lost on restart
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Raid>> active = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: the world closing settles a raid (see stopping)
     /** Lets a game test call a raid on a world where hostile events are off. */
     public static boolean forTestsSummon;
     private static final dev.primordia.neoforge.util.ServerScoped<Set<UUID>> ours = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashSet<>()); // memory-only: entities spawned this session
@@ -178,7 +178,7 @@ public final class TownRaids {
             // A raider saved with its chunk outlives its raid: it never comes back.
             if (!e.getLevel().isClientSide() && isRaider(e.getEntity()) && !ours.get().contains(e.getEntity().getUUID())) e.setCanceled(true);
         });
-        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> reset());
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> stopping(e.getServer()));
     }
 
     public static boolean isRaider(Entity e) {
@@ -520,6 +520,25 @@ public final class TownRaids {
         long days = Math.max(0, p.next - TownSavedData.get(server).onlineDays(t.id()));
         String who = RivalCityData.get(server).get(p.raider).map(RivalCity::name).orElse("a rival");
         return "Raid: " + who + " at dusk " + (days == 0 ? "today" : days == 1 ? "tomorrow" : "in " + days + " days");
+    }
+
+    /**
+     * The world is closing. When every member leaves a raided town its guards settle the raid, and closing the world
+     * takes everyone away, so each raid is settled that way now (the same result it would get from the first second
+     * after the world opened again, before anyone could log in). Members are told when they next log in.
+     */
+    public static void stopping(MinecraftServer server) {
+        for (Raid r : List.copyOf(active.get().values())) {
+            Optional<Town> t = TownSavedData.get(server).get(r.town);
+            if (t.isEmpty()) { end(server, r, Outcome.CALLED_OFF); continue; }
+            int alive = (int) r.raiders.stream().filter(c -> c.isAlive() && !c.isRemoved()).count();
+            boolean held = alive == 0 || TownRaidRules.heldAway(guards(server, t.get()), alive);
+            end(server, r, held ? Outcome.HELD_AWAY : Outcome.LOST_AWAY);
+            dev.primordia.neoforge.util.Notices.later(server, RivalCities.members(server, t.get()),
+                    Notify.text(held ? Notify.Tone.NEWS : Notify.Tone.DANGER, held ? "civ.town_raids.closed_world_held" : "civ.town_raids.closed_world_lost",
+                            t.get().name(), r.name));
+        }
+        reset();
     }
 
     public static void reset() {

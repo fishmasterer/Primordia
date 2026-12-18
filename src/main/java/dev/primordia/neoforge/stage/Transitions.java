@@ -197,7 +197,7 @@ public final class Transitions {
     record Later(MinecraftServer server, long at, Runnable run) {}
 
     static final dev.primordia.neoforge.util.ServerScoped<List<Ring>> rings = dev.primordia.neoforge.util.ServerScoped.of(() -> new ArrayList<>()); // memory-only: a transition's ring effect, a few seconds
-    static final dev.primordia.neoforge.util.ServerScoped<List<Later>> pending = dev.primordia.neoforge.util.ServerScoped.of(() -> new ArrayList<>()); // should be saved: a stage change waiting to finish is lost on restart
+    static final dev.primordia.neoforge.util.ServerScoped<List<Later>> pending = dev.primordia.neoforge.util.ServerScoped.of(() -> new ArrayList<>()); // memory-only: only the celebration fireworks wait here; the stage change itself is already saved
 
     static void later(MinecraftServer server, int ticks, Runnable run) {
         if (ticks <= 0) run.run();
