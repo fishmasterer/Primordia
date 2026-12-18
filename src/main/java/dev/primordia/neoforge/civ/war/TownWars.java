@@ -129,7 +129,7 @@ public final class TownWars {
                 : aim.description;
         List<UUID> both = new ArrayList<>(RivalCities.members(server, t.get()));
         both.addAll(RivalCities.members(server, o.get()));
-        Notify.chatAll(server, both, Notify.Tone.DANGER, "civ.town_war.declared", t.get().name(), o.get().name(), what);
+        Notify.alertAll(server, both, "civ.town_war.declared", t.get().name(), o.get().name(), what);
         Diplomacy.tellAllies(server, a, Notify.Tone.DANGER, "civ.town_war.ally_at_war", t.get().name(), o.get().name());
         Diplomacy.tellAllies(server, target, Notify.Tone.DANGER, "civ.town_war.ally_at_war", o.get().name(), t.get().name());
         return true;

@@ -595,7 +595,7 @@ public final class Festivals {
     static int status(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
-        if (t.isEmpty()) { Notify.chat(p, Notify.Tone.DANGER, "civ.festivals.found_town_first"); return 0; }
+        if (t.isEmpty()) { Notify.bar(p, Notify.Tone.DANGER, "civ.festivals.found_town_first"); return 0; }
         for (String line : Influence.renown(p.server, t.get()).lines()) p.sendSystemMessage(Component.literal(line).withStyle(ChatFormatting.YELLOW));
         List<BlockPos> st = stages(p.server, t.get());
         menu(p, t.get(), st.isEmpty() ? p.blockPosition() : st.get(0));

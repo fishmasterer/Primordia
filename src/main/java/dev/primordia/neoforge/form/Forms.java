@@ -160,7 +160,7 @@ public final class Forms {
             sync(p);
             if (p.getPersistentData().getBoolean(LEFT_DOWNED)) {
                 p.getPersistentData().remove(LEFT_DOWNED);
-                Notify.chat(p, Notify.Tone.DANGER, "form.forms.left_while_down_so");
+                Notify.alert(p, "form.forms.left_while_down_so");
                 p.hurt(p.damageSources().genericKill(), Float.MAX_VALUE);
             }
         }

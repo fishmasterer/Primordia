@@ -504,12 +504,12 @@ public final class Sieges {
         Optional<Town> town = RivalCities.townOf(server, p.getUUID());
         Optional<RivalCity> city = cityNear(server, dim, pos);
         if (city.isEmpty()) {
-            Notify.chat(p, Notify.Tone.DANGER, "civ.sieges.no_rival_city_near", SiegeRules.BANNER_RANGE);
+            Notify.bar(p, Notify.Tone.DANGER, "civ.sieges.no_rival_city_near", SiegeRules.BANNER_RANGE);
             return false;
         }
         RivalCity c = city.get();
         if (dev.primordia.neoforge.civ.rival.FreeCities.is(server, c.id())) {
-            Notify.chat(p, Notify.Tone.DANGER, "civ.free_cities.no_siege", c.name());
+            Notify.bar(p, Notify.Tone.DANGER, "civ.free_cities.no_siege", c.name());
             return false;
         }
         boolean holds = town.isPresent() && RivalCityData.get(server).existing(c.id(), town.get().id()).map(CityStanding::holds).orElse(false);

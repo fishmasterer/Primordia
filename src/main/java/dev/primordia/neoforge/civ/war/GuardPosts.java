@@ -200,7 +200,7 @@ public final class GuardPosts {
         else if (Data.get(p.server).of(t.get().id()).size() >= cap(p.server, t.get()))
             no = "Your town has " + cap(p.server, t.get()) + " guard posts, its most. Each Barracks gives " + TownEffects.GUARDS_PER_BARRACKS + ".";
         if (no != null) {
-            Notify.chat(p, Notify.Tone.DANGER, "civ.guard_posts.this_post_holds_no", no);
+            Notify.bar(p, Notify.Tone.DANGER, "civ.guard_posts.this_post_holds_no", no);
             return;
         }
         Data.get(p.server).add(t.get().id(), post(p.level(), pos));
@@ -385,7 +385,7 @@ public final class GuardPosts {
         soundAlarm(p.server, t.get().id());
         if (!was) for (UUID m : RivalCities.members(p.server, t.get())) {
             ServerPlayer o = p.server.getPlayerList().getPlayer(m);
-            if (o != null) Notify.chat(o, Notify.Tone.DANGER, "civ.guard_posts.alarm_rings_in_every", t.get().name(), GuardRules.ALARM_LEASH);
+            if (o != null) Notify.alert(o, "civ.guard_posts.alarm_rings_in_every", t.get().name(), GuardRules.ALARM_LEASH);
         }
     }
 
