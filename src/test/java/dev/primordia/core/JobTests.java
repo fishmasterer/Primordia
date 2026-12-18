@@ -30,6 +30,9 @@ public final class JobTests {
         ladder();
         activity();
         creatureJobs();
+        allocation();
+        auto();
+        tribeWork();
         System.out.println("Job tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -128,6 +131,88 @@ public final class JobTests {
                 && Job.forRole(Roles.GATHERER) == Job.NONE && Job.forRole(null) == Job.NONE);
         check("the whistle still cycles every creature job", Job.NONE.next() == Job.BUILDER && Job.BUILDER.next() == Job.HAULER
                 && Job.GUARD.next() == Job.NONE);
+    }
+
+    static RoleAssignment.Member m(int n, String role, double gather, double hunt, double build) {
+        return new RoleAssignment.Member(new UUID(0, n), role, Map.of(Roles.GATHERER, gather, Roles.HUNTER, hunt, Roles.BUILDER, build), true, true);
+    }
+
+    static void allocation() {
+        var u = new RoleAssignment.Unlocks(Diet.CARNIVORE, 1, 1);
+        var hunterBody = m(1, Roles.IDLE, 0.8, 1.4, 0.9);
+        var gatherBody = m(2, Roles.IDLE, 1.3, 0.7, 1.0);
+        var builderBody = m(3, Roles.IDLE, 0.9, 0.9, 1.4);
+        var all = List.of(gatherBody, builderBody, hunterBody);
+        Map<String, Integer> one = Map.of(Roles.GATHERER, 1, Roles.HUNTER, 1, Roles.BUILDER, 1);
+        var got = dev.primordia.core.job.Allocation.assign(all, one, Map.of(), List.of(), u);
+        check("best fit: each body takes the job it is best at", got.get(hunterBody.id()).equals(Roles.HUNTER)
+                && got.get(gatherBody.id()).equals(Roles.GATHERER) && got.get(builderBody.id()).equals(Roles.BUILDER));
+        var pinned = dev.primordia.core.job.Allocation.assign(all, one, Map.of(hunterBody.id(), Roles.BUILDER), List.of(), u);
+        check("a pin wins over skill and takes the seat", pinned.get(hunterBody.id()).equals(Roles.BUILDER)
+                && !pinned.get(builderBody.id()).equals(Roles.BUILDER));
+        var over = dev.primordia.core.job.Allocation.assign(all, Map.of(Roles.GATHERER, 3), Map.of(hunterBody.id(), Roles.HUNTER), List.of(), u);
+        check("a pin holds even with no seat for it", over.get(hunterBody.id()).equals(Roles.HUNTER));
+        // Two members, four seats: the order decides which jobs are staffed.
+        var two = List.of(m(4, Roles.IDLE, 1.0, 1.0, 1.0), m(5, Roles.IDLE, 1.0, 1.0, 1.0));
+        Map<String, Integer> many = Map.of(Roles.GATHERER, 1, Roles.HUNTER, 1, Roles.BUILDER, 2);
+        var byOrder = dev.primordia.core.job.Allocation.assign(two, many, Map.of(), List.of(Roles.BUILDER, Roles.GATHERER, Roles.HUNTER), u);
+        check("with fewer members than seats, the top of the order fills first",
+                byOrder.values().stream().filter(Roles.BUILDER::equals).count() == 2);
+        // Stickiness: a gatherer of 1.0 keeps its job against a newcomer of 1.1, but not of 1.3.
+        var old = m(6, Roles.GATHERER, 1.0, 0.5, 0.5);
+        var close = m(7, Roles.IDLE, 1.1, 0.5, 0.5);
+        var far = m(8, Roles.IDLE, 1.3, 0.5, 0.5);
+        check("a member keeps its job against a small gain", dev.primordia.core.job.Allocation.assign(List.of(old, close),
+                Map.of(Roles.GATHERER, 1), Map.of(), List.of(), u).get(old.id()).equals(Roles.GATHERER));
+        check("a big enough gain swaps", dev.primordia.core.job.Allocation.assign(List.of(old, far),
+                Map.of(Roles.GATHERER, 1), Map.of(), List.of(), u).get(far.id()).equals(Roles.GATHERER));
+        // A seat high in the order that nobody may take goes to the next job instead of leaving a member idle.
+        var armless = new RoleAssignment.Member(new UUID(0, 9), Roles.IDLE, Map.of(), false, false);
+        var spill = dev.primordia.core.job.Allocation.assign(List.of(armless), Map.of(Roles.BUILDER, 1, Roles.GATHERER, 1), Map.of(),
+                List.of(Roles.BUILDER, Roles.GATHERER), u);
+        check("a seat nobody may take passes down the order", spill.get(armless.id()).equals(Roles.GATHERER));
+        check("an ineligible pin is ignored", dev.primordia.core.job.Allocation.assign(List.of(armless), Map.of(Roles.GATHERER, 1),
+                Map.of(armless.id(), Roles.BUILDER), List.of(), u).get(armless.id()).equals(Roles.GATHERER));
+        check("order moves one place and stops at the ends",
+                dev.primordia.core.job.Allocation.move(List.of("a", "b", "c"), "c", -1).equals(List.of("a", "c", "b"))
+                        && dev.primordia.core.job.Allocation.move(List.of("a", "b"), "a", -1).equals(List.of("a", "b")));
+    }
+
+    static void auto() {
+        var u = new RoleAssignment.Unlocks(Diet.HERBIVORE, 1, 1);
+        var calm = dev.primordia.core.job.AutoCounts.targets(new dev.primordia.core.job.AutoCounts.Needs(8, 4, 0, false, Diet.HERBIVORE), u, Map.of(), java.util.Set.of());
+        check("auto shares out every grown member", calm.values().stream().mapToInt(Integer::intValue).sum() == 8);
+        check("auto: a herbivore tribe has no hunters", calm.get(Roles.HUNTER) == 0 && calm.get(Roles.GATHERER) >= 4);
+        var raid = dev.primordia.core.job.AutoCounts.targets(new dev.primordia.core.job.AutoCounts.Needs(8, 4, 0, true, Diet.HERBIVORE), u, Map.of(), java.util.Set.of());
+        check("raids pull in guards", raid.get(Roles.GUARD) > calm.get(Roles.GUARD));
+        var plans = dev.primordia.core.job.AutoCounts.targets(new dev.primordia.core.job.AutoCounts.Needs(8, 4, 3, false, Diet.HERBIVORE), u, Map.of(), java.util.Set.of());
+        check("open plans pull in builders", plans.get(Roles.BUILDER) > calm.get(Roles.BUILDER));
+        var hungry = dev.primordia.core.job.AutoCounts.targets(new dev.primordia.core.job.AutoCounts.Needs(8, 1, 0, false, Diet.HERBIVORE), u, Map.of(), java.util.Set.of());
+        check("low food sends no traders", hungry.get(Roles.TRADER) == 0 && calm.get(Roles.TRADER) == 1);
+        var meat = dev.primordia.core.job.AutoCounts.targets(new dev.primordia.core.job.AutoCounts.Needs(6, 4, 0, false, Diet.CARNIVORE),
+                new RoleAssignment.Unlocks(Diet.CARNIVORE, 0, 0), Map.of(), java.util.Set.of());
+        check("meat eaters mostly hunt", meat.get(Roles.HUNTER) > meat.get(Roles.GATHERER) && meat.get(Roles.GUARD) == 0);
+        var locked = dev.primordia.core.job.AutoCounts.targets(new dev.primordia.core.job.AutoCounts.Needs(8, 4, 0, false, Diet.HERBIVORE), u,
+                Map.of(Roles.BUILDER, 5), java.util.Set.of(Roles.BUILDER));
+        check("a locked count is kept and Auto shares the rest", locked.get(Roles.BUILDER) == 5
+                && locked.values().stream().mapToInt(Integer::intValue).sum() == 8);
+        var tiny = dev.primordia.core.job.AutoCounts.targets(new dev.primordia.core.job.AutoCounts.Needs(1, 4, 2, true, Diet.HERBIVORE), u, Map.of(), java.util.Set.of());
+        check("a lone member feeds the tribe", tiny.get(Roles.GATHERER) == 1);
+        check("food days", dev.primordia.core.job.AutoCounts.foodDays(60, 5, 6) == 2.0);
+    }
+
+    static void tribeWork() {
+        var w = dev.primordia.core.tribe.TribeWork.fresh(new UUID(1, 1), Diet.OMNIVORE);
+        check("a new tribe starts on Auto, in the default order", w.auto() && w.jobOrder().equals(JobCatalogue.tribeIds()));
+        var set = w.withChiefTarget(Roles.BUILDER, 3);
+        check("the chief's count locks the job", set.isLocked(Roles.BUILDER) && set.target(Roles.BUILDER) == 3 && !set.unlocked(Roles.BUILDER).isLocked(Roles.BUILDER));
+        UUID a = new UUID(2, 2);
+        var pinned = w.withPin(a, Roles.HUNTER);
+        check("pins set and clear", pinned.pins().get(a).equals(Roles.HUNTER) && pinned.withPin(a, "").pins().isEmpty());
+        check("a member that left loses its pin", pinned.pinsOnly(java.util.Set.of()).pins().isEmpty() && pinned.pinsOnly(java.util.Set.of(a)) == pinned);
+        check("an old save's work has Auto off", !new dev.primordia.core.tribe.TribeWork(new UUID(1, 1), Map.of(), null, List.of(), "").auto());
+        check("the job order always lists every job", new dev.primordia.core.tribe.TribeWork(new UUID(1, 1), Map.of(), null, List.of(), "", true,
+                java.util.Set.of(), Map.of(), List.of(Roles.TRADER)).jobOrder().size() == JobCatalogue.tribeIds().size());
     }
 
     static void check(String name, boolean ok) {
