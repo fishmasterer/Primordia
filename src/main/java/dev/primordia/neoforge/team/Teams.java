@@ -58,9 +58,8 @@ public final class Teams {
 
     // ---- where teammates are -----------------------------------------------------------------------------
 
-    /** Memory-only: the last teammate list sent to each player, so only changes are sent. */
     private static final dev.primordia.neoforge.util.ServerScoped<java.util.Map<UUID, TeammatesPayload>> lastMates =
-            dev.primordia.neoforge.util.ServerScoped.perPlayer(java.util.concurrent.ConcurrentHashMap::new);
+            dev.primordia.neoforge.util.ServerScoped.perPlayer(java.util.concurrent.ConcurrentHashMap::new); // memory-only: the last teammate list sent, so only changes are sent
 
     private static void sendMates(ServerPlayer p) {
         TeammatesPayload now = mates(p);
