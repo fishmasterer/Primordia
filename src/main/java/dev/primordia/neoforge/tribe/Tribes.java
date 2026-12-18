@@ -111,9 +111,13 @@ public final class Tribes {
         return TribeRules.MAX_MEMBERS;
     }
 
-    /** The tribe's member ceiling with its town's finished Houses. */
+    /**
+     * The tribe's member ceiling with its town's finished Houses and the room each rival tribe won adds. Both come on
+     * top of what the Dens give ({@link TribeRules#populationCap}).
+     */
     public static int maxMembers(MinecraftServer server, UUID tribeId) {
-        return TribeRules.MAX_MEMBERS + dev.primordia.core.civ.TownEffects.extraCitizens(
+        return TribeRules.MAX_MEMBERS + dev.primordia.core.tribe.RivalRules.ROOM_PER_WIN * Rivals.wonCount(server, tribeId)
+                + dev.primordia.core.civ.TownEffects.extraCitizens(
                 dev.primordia.neoforge.civ.TownSavedData.get(server).buildings(tribeId));
     }
 

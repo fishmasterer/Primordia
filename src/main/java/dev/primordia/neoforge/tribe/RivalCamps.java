@@ -193,6 +193,7 @@ public final class RivalCamps {
             c.setHealth(c.getMaxHealth());
         }
         c.restrictTo(campPos(r), 16);
+        Rivals.toughen(level.getServer(), r, c);
         Alliances.dressCampMember(level.getServer(), r, c);
         ours.get().add(c.getUUID());
         if (!level.addFreshEntity(c)) {

@@ -251,6 +251,26 @@ public final class RivalGameTests {
         helper.succeed();
     }
 
+    /** Each rival won makes room for one more member, and the rivals left come back stronger. */
+    @GameTest(template = "floor", batch = "rivals")
+    public static void aWinMakesRoomAndToughensTheOthers(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        Tribe t = tribe(helper, 1);
+        List<RivalTribe> all = Rivals.appear(server, t);
+        int room = dev.primordia.neoforge.tribe.Tribes.maxMembers(server, t.id());
+        RivalTribe won = all.get(0).chiefDefeated(1).rival().totemBroken(2).rival();
+        helper.assertTrue(won.won(), "conquered");
+        RivalSavedData.get(server).put(won);
+        helper.assertTrue(Rivals.wonCount(server, t.id()) == 1, "one rival won");
+        helper.assertTrue(dev.primordia.neoforge.tribe.Tribes.maxMembers(server, t.id()) == room + 1, "room for one more member");
+        var c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(2, 1, 2));
+        c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(UUID.randomUUID()));
+        float before = c.getMaxHealth();
+        dev.primordia.neoforge.tribe.Rivals.forTestsToughen(server, all.get(1), c);
+        helper.assertTrue(Math.abs(c.getMaxHealth() - before * 1.10f) < 0.01f, "an unwon rival's member has 10% more health: " + before + " -> " + c.getMaxHealth());
+        helper.succeed();
+    }
+
     /** The chief needs every instrument the rival wants before it will listen; the Hide Drum alone suits a small tribe. */
     @GameTest(template = "floor", batch = "rivals")
     public static void aRivalListensOnlyToAChiefWithItsInstruments(GameTestHelper helper) {

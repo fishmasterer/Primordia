@@ -41,6 +41,37 @@ public final class RivalRules {
     /** Food points one theft from a rival's store takes; each regrown member costs {@link #REGROW_FOOD}. */
     public static final int STEAL_FOOD = 20, REGROW_FOOD = 40;
 
+    // ---- the tribes that are left get tougher (Spore: later rivals carry better tools) ----------------------------
+    /**
+     * Each rival tribe won makes the ones still unwon stronger by this share of health and damage: their camp members,
+     * their chief and their raiders. Invented, checked at the next play-test.
+     */
+    public static final double TOUGHER_PER_WIN = 0.10;
+    /** From this many tribes won, raiders carry fire: a raid that reaches the Totem also burns a hut. */
+    public static final int TORCH_WINS = 2;
+    /** Share of a hut's blocks a torch burns away: enough to wreck it until the builders repair it. */
+    public static final double TORCH_SHARE = 0.35;
+
+    /** The health and damage bonus of unwon rivals once the player's tribe has won {@code won} others. */
+    public static double tougher(int won) {
+        return TOUGHER_PER_WIN * Math.max(0, won);
+    }
+
+    /** Extra raiders once {@code won} tribes are won: one more for every two. */
+    public static int extraRaiders(int won) {
+        return Math.max(0, won) / 2;
+    }
+
+    public static boolean torches(int won) {
+        return won >= TORCH_WINS;
+    }
+
+    /**
+     * Room for members a tribe gains for each rival it has won, on top of its Dens (Spore: the village grows with each
+     * tribe won). The town still needs the same {@link TribeRules#TOWN_MEMBERS}.
+     */
+    public static final int ROOM_PER_WIN = 1;
+
     // ---- trade ---------------------------------------------------------------------------------------------
     /**
      * Deliveries that make an ally. Traders take about 30 minutes per rival at one every {@link #DELIVERY_GAP_TICKS};
@@ -184,7 +215,12 @@ public final class RivalRules {
 
     /** A raid party: 4 to 6, never more than the rival has. */
     public static int raidSize(int members, RandomGenerator rng) {
-        return Math.min(members, RAID_MIN + rng.nextInt(RAID_MAX - RAID_MIN + 1));
+        return raidSize(members, rng, 0);
+    }
+
+    /** A raid party once the player's tribe has won {@code won} others: {@link #extraRaiders} more, if the rival has them. */
+    public static int raidSize(int members, RandomGenerator rng, int won) {
+        return Math.min(members, RAID_MIN + rng.nextInt(RAID_MAX - RAID_MIN + 1) + extraRaiders(won));
     }
 
     /** The asks a rival of this diet makes, in rotation order. */

@@ -302,6 +302,12 @@ public final class RivalTests {
         check("kin playing along forgive one more miss", p.miss().miss().right().right().result(1) == MusicRules.Result.PASSED
                 && p.miss().miss().miss().result(3) == MusicRules.Result.FAILED && MusicRules.missesAllowed(0) == MusicRules.MISSES_ALLOWED);
         check("a full band counts double", MusicRules.worth(0) == 1 && MusicRules.worth(MusicRules.BAND_FULL - 1) == 1 && MusicRules.worth(MusicRules.BAND_FULL) == 2);
+        check("the tribes left get tougher with each one won", RivalRules.tougher(0) == 0 && Math.abs(RivalRules.tougher(3) - 0.30) < 1e-9
+                && RivalRules.extraRaiders(1) == 0 && RivalRules.extraRaiders(4) == 2);
+        check("more raiders, never more than the rival has", RivalRules.raidSize(12, new Random(1), 4) == RivalRules.raidSize(12, new Random(1)) + 2
+                && RivalRules.raidSize(4, new Random(1), 4) == 4);
+        check("raiders carry fire from the second win", !RivalRules.torches(1) && RivalRules.torches(RivalRules.TORCH_WINS)
+                && RivalRules.TORCH_SHARE > 0.25);
         check("instruments read as a list", MusicRules.words(MusicRules.wanted(12)).equals("the Hide Drum, the Reed Flute and the Tusk Horn")
                 && MusicRules.words(MusicRules.wanted(8)).equals("the Hide Drum and the Reed Flute"));
     }

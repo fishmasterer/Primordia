@@ -150,7 +150,7 @@ public final class Journals {
             String today = raid.isPresent() ? "Raid: rivals are at your Totem"
                     : days == 0 ? "Food runs out at dusk" : days == 1 ? "Food for one more day" : "Food for " + days + " more days";
             return new JournalPages.YouCard(t.name(), "chief", List.of(
-                    chip("heart_social", "kin", t.population() + "/" + t.cap(dev.primordia.core.tribe.TribeRules.MAX_MEMBERS)),
+                    chip("heart_social", "kin", t.population() + "/" + t.cap(dev.primordia.neoforge.tribe.Tribes.maxMembers(p.server, t.id()))),
                     chip("food", "food", t.food()),
                     chip("role_gatherer", "gather", roles.getOrDefault(dev.primordia.core.sim.Roles.GATHERER, 0)),
                     chip("role_builder", "build", roles.getOrDefault(dev.primordia.core.sim.Roles.BUILDER, 0)),
@@ -472,7 +472,7 @@ public final class Journals {
         for (var m : t.members()) roles.merge(m.role(), 1, Integer::sum);
         int perDay = dev.primordia.core.tribe.TribeRules.UPKEEP_PER_MEMBER * Math.max(1, t.population());
         return new dev.primordia.core.journal.HomePage("tribe", t.name(), "chief", List.of(
-                new dev.primordia.core.journal.HomePage.Fact("kin", t.population() + " / " + t.cap(dev.primordia.core.tribe.TribeRules.MAX_MEMBERS)),
+                new dev.primordia.core.journal.HomePage.Fact("kin", t.population() + " / " + t.cap(dev.primordia.neoforge.tribe.Tribes.maxMembers(p.server, t.id()))),
                 new dev.primordia.core.journal.HomePage.Fact("food", t.food() + " / " + t.foodCap()),
                 new dev.primordia.core.journal.HomePage.Fact("days", String.valueOf(t.food() / perDay)),
                 new dev.primordia.core.journal.HomePage.Fact("huts", String.valueOf(t.finishedHuts())),

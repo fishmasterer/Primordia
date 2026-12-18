@@ -103,6 +103,34 @@ public final class Rivals {
         return RivalSavedData.get(server).of(tribe);
     }
 
+    /** How many rivals this tribe has won, any way. */
+    public static int wonCount(MinecraftServer server, UUID tribe) {
+        int n = 0;
+        for (RivalTribe r : RivalSavedData.get(server).of(tribe)) if (r.won()) n++;
+        return n;
+    }
+
+    static final ResourceLocation TOUGHER_HEALTH = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "rival_tougher_health");
+    static final ResourceLocation TOUGHER_DAMAGE = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "rival_tougher_damage");
+
+    /** A member, chief or raider of an unwon rival as it appears: stronger for every tribe the player has already won. */
+    static void toughen(MinecraftServer server, RivalTribe r, dev.primordia.neoforge.entity.CreatureEntity c) {
+        double bonus = r.won() ? 0 : RivalRules.tougher(wonCount(server, r.tribe()));
+        if (bonus <= 0) return;
+        var health = c.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+        if (health != null) health.addOrReplacePermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(TOUGHER_HEALTH, bonus,
+                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        var damage = c.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+        if (damage != null) damage.addOrReplacePermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(TOUGHER_DAMAGE, bonus,
+                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        c.setHealth(c.getMaxHealth());
+    }
+
+    /** For tests: {@link #toughen}. */
+    public static void forTestsToughen(MinecraftServer server, RivalTribe r, dev.primordia.neoforge.entity.CreatureEntity c) {
+        toughen(server, r, c);
+    }
+
     /** The rival board a tribe's Totem screen and HUD show. */
     public static RivalView.Board board(MinecraftServer server, UUID tribe) {
         List<RivalTribe> rivals = of(server, tribe);
@@ -826,6 +854,11 @@ public final class Rivals {
         if (!winLine.isEmpty()) dev.primordia.neoforge.util.Notify.event(chief, "tribe", Component.literal(winLine).withStyle(ChatFormatting.GOLD));
         RivalView.Board b = board(server, tribe.get().id());
         Notify.bar(chief, Notify.Tone.NOTE, "tribe.rivals.rival_tribes_won_needed", b.won(), b.needed(), (b.total() > b.needed() ? " (" + b.total() + " nearby)." : "."));
+        // Room for one more member, and the tribes still out there take note.
+        Notify.news(chief, Notify.Tone.NOTE, "tribe.rivals.room_for_more", RivalRules.ROOM_PER_WIN);
+        if (b.won() < b.total())
+            Notify.news(chief, Notify.Tone.NEWS, RivalRules.torches(b.won()) && !RivalRules.torches(b.won() - 1)
+                    ? "tribe.rivals.others_tougher_with_fire" : "tribe.rivals.others_tougher");
         if (b.readyForTown()) Tribes.announceTown(server, tribe.get());
         else if (b.rivalsWon())
             Notify.event(chief, "tribe", "tribe.rivals.enough_rivals_are_won", TribeRules.TOWN_MEMBERS);
