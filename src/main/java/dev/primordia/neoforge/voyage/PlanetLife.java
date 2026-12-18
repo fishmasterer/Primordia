@@ -197,13 +197,29 @@ public final class PlanetLife {
         first(p, id, planet, SurveyRules.LANDED); // opens the planet's page; the jump pays the landing (Jumps.firstLanding)
         Planet.Life life = planet.life();
         if (!life.hasWaymark()) return;
-        int x = life.waymark().get(0), z = life.waymark().get(1);
+        Optional<BlockPos> built = Voyage.Data.get(p.server).waymark(id).map(Voyage.Site::pos);
+        int x = built.map(BlockPos::getX).orElse(life.waymark().get(0)), z = built.map(BlockPos::getZ).orElse(life.waymark().get(1));
         double dx = x + 0.5 - p.getX(), dz = z + 0.5 - p.getZ();
         if (dx * dx + dz * dz > (double) SurveyRules.WAKE_RANGE * SurveyRules.WAKE_RANGE) return;
         ServerLevel level = p.serverLevel();
-        BlockPos at = Voyage.Data.get(p.server).waymark(id).map(Voyage.Site::pos)
-                .orElseGet(() -> level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z)).above());
+        BlockPos at = built.orElseGet(() -> waymarkSpot(level, x, z));
         wake(p, level, id, planet, at);
+    }
+
+    /**
+     * Where a Waymark is built: on the ground at its spot. On a world with open sky under it (Loft's islands) the
+     * nearest ground within 64 blocks is used instead, and failing that it is built in the air at island height,
+     * where its own dais holds it up.
+     */
+    static BlockPos waymarkSpot(ServerLevel level, int x, int z) {
+        for (int r = 0; r <= 64; r += 4) {
+            for (int dx = -r; dx <= r; dx += 4) for (int dz = -r; dz <= r; dz += 4) {
+                if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x + dx, 0, z + dz));
+                if (top.getY() > level.getMinBuildHeight() + 1) return top.above();
+            }
+        }
+        return new BlockPos(x, Math.max(level.getSeaLevel(), 64) + 32, z);
     }
 
     // ---- the Survey Lens ---------------------------------------------------------------------------------------
@@ -269,7 +285,9 @@ public final class PlanetLife {
             Notify.bar(p, Notify.Tone.HINT, "voyage.life.lens.count", n, ids.size());
             return;
         }
-        double dx = life.waymark().get(0) + 0.5 - p.getX(), dz = life.waymark().get(1) + 0.5 - p.getZ();
+        // Once built, the Waymark is where it stands (on Loft that can be the nearest island, not the charted spot).
+        BlockPos built = Voyage.Data.get(p.server).waymark(here.get().getKey()).map(Voyage.Site::pos).orElse(null);
+        double dx = (built != null ? built.getX() : life.waymark().get(0)) + 0.5 - p.getX(), dz = (built != null ? built.getZ() : life.waymark().get(1)) + 0.5 - p.getZ();
         Notify.bar(p, Notify.Tone.HINT, "voyage.life.lens.waymark", (int) Math.round(Math.sqrt(dx * dx + dz * dz)),
                 Notify.text("voyage.life.compass." + SurveyRules.compass(dx, dz)), n, ids.size());
     }
