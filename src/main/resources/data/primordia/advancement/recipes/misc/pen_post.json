@@ -1,0 +1,19 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_lead": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [ { "items": "minecraft:lead" } ] }
+    },
+    "has_totem": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [ { "items": "primordia:totem" } ] }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipe": "primordia:pen_post" }
+    }
+  },
+  "requirements": [ [ "has_lead", "has_totem", "has_the_recipe" ] ],
+  "rewards": { "recipes": [ "primordia:pen_post" ] }
+}

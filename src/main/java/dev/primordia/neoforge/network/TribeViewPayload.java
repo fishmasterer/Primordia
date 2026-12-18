@@ -21,8 +21,18 @@ public record TribeViewPayload(List<Look> looks, List<Site> sites) implements Cu
     public static final Type<TribeViewPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "tribe_view"));
     public static final int MAX = 64;
 
-    /** A tribe: its Totem, how far its land reaches (blocks, flat) and its species' base and accent colours. */
-    public record Look(UUID tribe, BlockPos totem, int reach, int base, int accent) {}
+    /**
+     * A tribe: its Totem, how far its land reaches (blocks, flat), its species' base and accent colours, and the
+     * colours of the rival tribes it has won, which paint the carvings on its Totem.
+     */
+    public record Look(UUID tribe, BlockPos totem, int reach, int base, int accent, List<Integer> trophies) {
+        public Look {
+            trophies = trophies == null ? List.of() : List.copyOf(trophies);
+        }
+    }
+
+    /** At most this many rival carvings are sent for one Totem. */
+    public static final int MAX_TROPHIES = 8;
 
     /** A hut being built: blueprint, origin, orientation, blocks placed of all, and the item it is stopped for. */
     public record Site(String blueprint, BlockPos origin, int turns, int placed, int total, String waitingFor) {}
@@ -35,6 +45,8 @@ public record TribeViewPayload(List<Look> looks, List<Site> sites) implements Cu
             b.writeVarInt(l.reach);
             b.writeInt(l.base);
             b.writeInt(l.accent);
+            b.writeVarInt(Math.min(l.trophies.size(), MAX_TROPHIES));
+            for (int i = 0; i < Math.min(l.trophies.size(), MAX_TROPHIES); i++) b.writeInt(l.trophies.get(i));
         }
         b.writeVarInt(m.sites.size());
         for (Site s : m.sites) {
@@ -48,7 +60,15 @@ public record TribeViewPayload(List<Look> looks, List<Site> sites) implements Cu
     }, b -> {
         int n = Math.min(b.readVarInt(), MAX);
         List<Look> looks = new ArrayList<>(n);
-        for (int i = 0; i < n; i++) looks.add(new Look(UUIDUtil.STREAM_CODEC.decode(b), b.readBlockPos(), b.readVarInt(), b.readInt(), b.readInt()));
+        for (int i = 0; i < n; i++) {
+            UUID tribe = UUIDUtil.STREAM_CODEC.decode(b);
+            BlockPos totem = b.readBlockPos();
+            int reach = b.readVarInt(), base = b.readInt(), accent = b.readInt();
+            int won = Math.min(b.readVarInt(), MAX_TROPHIES);
+            List<Integer> trophies = new ArrayList<>(won);
+            for (int t = 0; t < won; t++) trophies.add(b.readInt());
+            looks.add(new Look(tribe, totem, reach, base, accent, trophies));
+        }
         int k = Math.min(b.readVarInt(), MAX);
         List<Site> sites = new ArrayList<>(k);
         for (int i = 0; i < k; i++) sites.add(new Site(b.readUtf(), b.readBlockPos(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readUtf()));

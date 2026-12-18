@@ -1,8 +1,90 @@
 {
-  "variants": {
-    "half=lower,carved=false": { "model": "primordia:block/totem_lower" },
-    "half=lower,carved=true": { "model": "primordia:block/totem_lower_carved" },
-    "half=upper,carved=false": { "model": "primordia:block/totem_upper" },
-    "half=upper,carved=true": { "model": "primordia:block/totem_upper_carved" }
-  }
+  "multipart": [
+    {
+      "when": {
+        "half": "lower",
+        "carved": "false"
+      },
+      "apply": {
+        "model": "primordia:block/totem_lower"
+      }
+    },
+    {
+      "when": {
+        "half": "lower",
+        "carved": "true"
+      },
+      "apply": {
+        "model": "primordia:block/totem_lower_carved"
+      }
+    },
+    {
+      "when": {
+        "half": "upper",
+        "carved": "false"
+      },
+      "apply": {
+        "model": "primordia:block/totem_upper"
+      }
+    },
+    {
+      "when": {
+        "half": "upper",
+        "carved": "true"
+      },
+      "apply": {
+        "model": "primordia:block/totem_upper_carved"
+      }
+    },
+    {
+      "when": {
+        "half": "upper",
+        "carved": "true",
+        "trophies": "1|2|3|4|5"
+      },
+      "apply": {
+        "model": "primordia:block/totem_trophy_1"
+      }
+    },
+    {
+      "when": {
+        "half": "upper",
+        "carved": "true",
+        "trophies": "2|3|4|5"
+      },
+      "apply": {
+        "model": "primordia:block/totem_trophy_2"
+      }
+    },
+    {
+      "when": {
+        "half": "upper",
+        "carved": "true",
+        "trophies": "3|4|5"
+      },
+      "apply": {
+        "model": "primordia:block/totem_trophy_3"
+      }
+    },
+    {
+      "when": {
+        "half": "upper",
+        "carved": "true",
+        "trophies": "4|5"
+      },
+      "apply": {
+        "model": "primordia:block/totem_trophy_4"
+      }
+    },
+    {
+      "when": {
+        "half": "upper",
+        "carved": "true",
+        "trophies": "5"
+      },
+      "apply": {
+        "model": "primordia:block/totem_trophy_5"
+      }
+    }
+  ]
 }

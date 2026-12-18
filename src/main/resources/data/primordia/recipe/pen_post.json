@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "L",
+    "F",
+    "H"
+  ],
+  "key": {
+    "L": {
+      "item": "minecraft:lead"
+    },
+    "F": {
+      "tag": "minecraft:wooden_fences"
+    },
+    "H": {
+      "item": "minecraft:hay_block"
+    }
+  },
+  "result": {
+    "id": "primordia:pen_post",
+    "count": 1
+  }
+}

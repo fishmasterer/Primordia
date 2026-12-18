@@ -696,4 +696,32 @@ public final class TribeWorkGameTests {
             helper.assertTrue(member.getLastHurtByMob() != wild, "and won't take it back up for the old hit");
         });
     }
+
+    /** Raiders with torches burn a finished hut: enough of it goes that it stops working until it is repaired. */
+    @GameTest(template = "floor", batch = "tribe_huts_fire")
+    public static void raidersTorchAHut(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        @SuppressWarnings("removal") ServerPlayer chief = TestPlayers.mock(helper);
+        Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 0, new ArrayList<>());
+        claim(helper, t);
+        Tribes.storeFood(server, t.id(), 100);
+        helper.assertTrue(TribeHuts.torch(server, t).isEmpty(), "Nothing to burn before a hut stands");
+        var order = TribeHuts.stake(chief, new TribeHuts.Stake("larder", t.id(), 0), helper.absolutePos(new BlockPos(4, 1, 4)));
+        helper.assertTrue(order.isPresent(), "Staked");
+        List<BlockPos> blocks = TribeHuts.hutBlocks(order.get());
+        for (BlockPos b : blocks) helper.getLevel().setBlockAndUpdate(b, net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState());
+        var plan = TribeRoles.work(server, t).huts().get(0);
+        TribeHuts.finish(server, t, plan);
+        t = TribeSavedData.get(server).get(t.id()).orElseThrow();
+        helper.assertTrue(t.larders() == 1, "The Larder is up");
+        var burnt = TribeHuts.torch(server, t);
+        helper.assertTrue(burnt.isPresent() && burnt.get().equals("Larder"), "The Larder burns: " + burnt);
+        long gone = blocks.stream().filter(b -> !helper.getLevel().getBlockState(b).is(net.minecraft.world.level.block.Blocks.OAK_PLANKS)).count();
+        helper.assertTrue(gone >= blocks.size() * TribeHuts.WRECKED_SHARE, "Enough burnt to wreck it: " + gone + " of " + blocks.size());
+        t = TribeSavedData.get(server).get(t.id()).orElseThrow();
+        helper.assertTrue(t.larders() == 0 && TribeRoles.work(server, t).huts().get(0).repairing(), "It stops working until repaired");
+        helper.assertTrue(TribeHuts.torch(server, t).isEmpty(), "A hut under repair isn't burnt again");
+        cleanUp(helper, t);
+        helper.succeed();
+    }
 }

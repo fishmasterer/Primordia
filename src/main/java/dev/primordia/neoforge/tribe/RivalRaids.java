@@ -156,7 +156,7 @@ public final class RivalRaids {
     /** Announces a raid by {@code rival} on {@code tribe}; raiders arrive after {@code warningTicks}. */
     public static Raid start(MinecraftServer server, Tribe tribe, RivalTribe rival, int warningTicks) {
         int count = Math.min(rival.members(), dev.primordia.neoforge.PrimordiaConfig.raidSizeFor(server,
-                RivalRules.raidSize(rival.members(), new java.util.Random(server.overworld().getGameTime()))));
+                RivalRules.raidSize(rival.members(), new java.util.Random(server.overworld().getGameTime()), Rivals.wonCount(server, tribe.id()))));
         Raid raid = new Raid(tribe.id(), rival.id(), rival.name(), count, WorldClock.now(server) + warningTicks);
         active.get().put(tribe.id(), raid);
         ServerPlayer chief = server.getPlayerList().getPlayer(tribe.chief());
@@ -243,6 +243,7 @@ public final class RivalRaids {
                 c.setCustomName(Component.literal(rival.name() + " alpha").withStyle(ChatFormatting.GOLD));
                 c.addEffect(new MobEffectInstance(MobEffects.GLOWING, RivalRaidRules.GIVE_UP_TICKS + 200, 0, false, false));
             }
+            Rivals.toughen(level.getServer(), rival, c);
             raiderIds.get().add(c.getUUID());
             RivalCamps.adopt(c);
             if (!level.addFreshEntity(c)) { raiderIds.get().remove(c.getUUID()); continue; }
@@ -278,6 +279,11 @@ public final class RivalRaids {
                 if (chief != null) dev.primordia.neoforge.util.Notify.event(chief, "tribe", Component.literal(taken > 0
                         ? "The " + r.name + " raiders reached your Totem and carried off " + taken + " food."
                         : "The " + r.name + " raiders reached your Totem, found no food and left.").withStyle(ChatFormatting.RED));
+                // Tougher tribes carry fire: with the Totem reached, a hut burns too.
+                if (t.isPresent() && RivalRules.torches(Rivals.wonCount(server, r.tribe)))
+                    TribeHuts.torch(server, t.get()).ifPresent(hut -> {
+                        if (chief != null) dev.primordia.neoforge.util.Notify.alert(chief, "tribe.rival_raids.raiders_burn_hut", r.name, hut);
+                    });
             }
             case GAVE_UP -> {
                 if (chief != null) Notify.news(chief, Notify.Tone.NOTE, "tribe.rival_raids.raiders_give_up_head", r.name);

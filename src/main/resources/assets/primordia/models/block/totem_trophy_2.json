@@ -1,0 +1,197 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "primordia:block/totem_side",
+    "post": "primordia:block/totem_side",
+    "post_top": "primordia:block/totem_top",
+    "foot": "primordia:block/totem_foot",
+    "mask": "primordia:block/totem_trophy"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        18,
+        2
+      ],
+      "to": [
+        14,
+        21,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#post",
+          "uv": [
+            2,
+            6,
+            14,
+            9
+          ]
+        },
+        "south": {
+          "texture": "#post",
+          "uv": [
+            2,
+            6,
+            14,
+            9
+          ]
+        },
+        "east": {
+          "texture": "#post",
+          "uv": [
+            2,
+            6,
+            14,
+            9
+          ]
+        },
+        "west": {
+          "texture": "#post",
+          "uv": [
+            2,
+            6,
+            14,
+            9
+          ]
+        },
+        "up": {
+          "texture": "#post_top",
+          "uv": [
+            2,
+            2,
+            14,
+            14
+          ]
+        }
+      },
+      "__comment": "Carved head of a rival tribe won: wood"
+    },
+    {
+      "from": [
+        1.9,
+        18,
+        1.9
+      ],
+      "to": [
+        14.1,
+        21,
+        14.1
+      ],
+      "faces": {
+        "north": {
+          "texture": "#mask",
+          "uv": [
+            2,
+            0,
+            14,
+            3
+          ],
+          "tintindex": 3
+        },
+        "south": {
+          "texture": "#mask",
+          "uv": [
+            2,
+            0,
+            14,
+            3
+          ],
+          "tintindex": 3
+        },
+        "east": {
+          "texture": "#mask",
+          "uv": [
+            2,
+            0,
+            14,
+            3
+          ],
+          "tintindex": 3
+        },
+        "west": {
+          "texture": "#mask",
+          "uv": [
+            2,
+            0,
+            14,
+            3
+          ],
+          "tintindex": 3
+        }
+      },
+      "__comment": "Its face paint, in that rival's colour"
+    },
+    {
+      "from": [
+        1.5,
+        20.5,
+        1.5
+      ],
+      "to": [
+        14.5,
+        21,
+        14.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#foot",
+          "uv": [
+            1,
+            4,
+            15,
+            4.5
+          ]
+        },
+        "south": {
+          "texture": "#foot",
+          "uv": [
+            1,
+            4,
+            15,
+            4.5
+          ]
+        },
+        "east": {
+          "texture": "#foot",
+          "uv": [
+            1,
+            4,
+            15,
+            4.5
+          ]
+        },
+        "west": {
+          "texture": "#foot",
+          "uv": [
+            1,
+            4,
+            15,
+            4.5
+          ]
+        },
+        "up": {
+          "texture": "#foot",
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ]
+        },
+        "down": {
+          "texture": "#foot",
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ]
+        }
+      },
+      "__comment": "Brow ledge"
+    }
+  ]
+}

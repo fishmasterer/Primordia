@@ -165,6 +165,13 @@ tasks.register('foundationTests', JavaExec) {
     mainClass = 'dev.primordia.core.FoundationTests'
 }
 tasks.named('check') { dependsOn 'foundationTests' }
+tasks.register('outfitTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tribe outfit tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.OutfitTests'
+}
+tasks.named('check') { dependsOn 'outfitTests' }
 tasks.register('relationTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free relations ledger and loyalty tests.'
@@ -249,6 +256,13 @@ tasks.register('tribeLifeTests', JavaExec) {
     mainClass = 'dev.primordia.core.TribeLifeTests'
 }
 tasks.named('check') { dependsOn 'tribeLifeTests' }
+tasks.register('penTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tribe Pen tests (fence walk, room, feeding, food, breeding).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.PenTests'
+}
+tasks.named('check') { dependsOn 'penTests' }
 tasks.register('seaLifeTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free sea life tests: micro-swimmers by growth step, feeding spots and seabed flora.'
