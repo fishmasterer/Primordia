@@ -42,6 +42,7 @@ public final class FoundationTests {
         stageCompleteLinesFitTheNextStage();
         scopedStateEndsWithTheServer();
         noStaticServerState();
+        backupsHoldOurFilesAndKeepTheNewestTen();
         System.out.println("Foundation tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -564,6 +565,41 @@ public final class FoundationTests {
         var stale = new java.util.TreeSet<>(STATIC_ALLOWED.keySet());
         stale.removeAll(allowedSeen);
         check("every allowed static still exists: " + stale, stale.isEmpty());
+    }
+
+    /** A backup zips the world data and player files (nothing else) and only the newest ten zips are kept. */
+    static void backupsHoldOurFilesAndKeepTheNewestTen() {
+        try {
+            java.nio.file.Path world = java.nio.file.Files.createTempDirectory("primordia-backup-test");
+            java.nio.file.Files.createDirectories(world.resolve("data"));
+            java.nio.file.Files.createDirectories(world.resolve("playerdata"));
+            java.nio.file.Files.createDirectories(world.resolve("region"));
+            java.nio.file.Files.writeString(world.resolve("data/primordia_towns.dat"), "towns");
+            java.nio.file.Files.writeString(world.resolve("data/raids.dat"), "vanilla");
+            java.nio.file.Files.writeString(world.resolve("playerdata/abc.dat"), "player");
+            java.nio.file.Files.writeString(world.resolve("region/r.0.0.mca"), "chunks");
+            java.nio.file.Path first = null;
+            for (int i = 0; i < 12; i++) {
+                java.nio.file.Path zip = dev.primordia.core.save.Backups.write(world, String.format("primordia-2026-01-%02d", i + 1),
+                        dev.primordia.core.save.Backups::isPrimordiaFile, dev.primordia.core.save.Backups.KEEP);
+                if (first == null) first = zip;
+            }
+            java.util.Set<String> entries = new java.util.TreeSet<>();
+            try (var z = new java.util.zip.ZipFile(world.resolve("primordia-backups/primordia-2026-01-12.zip").toFile())) {
+                z.stream().forEach(e -> entries.add(e.getName()));
+                check("a backup keeps the file's bytes", new String(z.getInputStream(z.getEntry("data/primordia_towns.dat")).readAllBytes()).equals("towns"));
+            }
+            check("a backup holds the world data and player files only: " + entries,
+                    entries.equals(java.util.Set.of("data/primordia_towns.dat", "playerdata/abc.dat")));
+            long zips;
+            try (var s = java.nio.file.Files.list(world.resolve("primordia-backups"))) {
+                zips = s.filter(p -> p.toString().endsWith(".zip")).count();
+            }
+            check("only the newest ten backups are kept (" + zips + ")", zips == 10 && !java.nio.file.Files.exists(first));
+            check("an older backup is not swept into a newer one", !entries.stream().anyMatch(e -> e.startsWith("primordia-backups")));
+        } catch (java.io.IOException e) {
+            check("backups write: " + e, false);
+        }
     }
 
     static void check(String name, boolean ok) {

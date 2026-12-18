@@ -235,7 +235,7 @@ public final class NestGameTests {
     @GameTest(template = "floor", batch = "nest")
     public static void parkedCompanionsStillFillThePack(GameTestHelper helper) {
         ServerPlayer p = creature(helper, 0);
-        var roster = dev.primordia.neoforge.ownership.OwnershipData.get(p.server).roster();
+        var roster = dev.primordia.neoforge.ownership.OwnershipData.get(p.server);
         var owner = dev.primordia.core.ownership.Owner.player(p.getUUID());
         CompoundTag stay = new CompoundTag();
         stay.putString("Order", dev.primordia.core.companion.Order.STAY.id());
@@ -243,16 +243,16 @@ public final class NestGameTests {
         home.putString("Order", dev.primordia.core.companion.Order.NEST.id());
         var parked = java.util.UUID.randomUUID();
         var resident = java.util.UUID.randomUUID();
-        roster.put(new dev.primordia.core.ownership.Roster.Entry<>(parked, owner, "Parked", "minecraft:overworld",
+        roster.putMember(new dev.primordia.core.ownership.Roster.Entry<>(parked, owner, "Parked", "minecraft:overworld",
                 5000, 64, 5000, dev.primordia.core.ownership.Roster.State.UNLOADED, 0, stay));
-        roster.put(new dev.primordia.core.ownership.Roster.Entry<>(resident, owner, "Home", "minecraft:overworld",
+        roster.putMember(new dev.primordia.core.ownership.Roster.Entry<>(resident, owner, "Home", "minecraft:overworld",
                 5000, 64, 5000, dev.primordia.core.ownership.Roster.State.UNLOADED, 0, home));
         try {
             packMember(helper, p);
             helper.assertTrue(CreatureEntity.packSize(p) == 2, "One here plus one parked far away: " + CreatureEntity.packSize(p));
         } finally {
-            roster.remove(parked);
-            roster.remove(resident);
+            roster.removeMember(parked);
+            roster.removeMember(resident);
         }
         helper.succeed();
     }
