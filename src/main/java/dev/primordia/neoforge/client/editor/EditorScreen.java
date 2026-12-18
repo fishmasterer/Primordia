@@ -176,6 +176,10 @@ public class EditorScreen extends Screen {
             buildConfirmLeave();
             return;
         }
+        if (paintSlot >= 0) {
+            buildPaintPicker();
+            return;
+        }
         buildPalette();
         buildPartControls();
         buildRightPanel();
@@ -226,19 +230,134 @@ public class EditorScreen extends Screen {
         setInitialFocus(keep);
     }
 
-    private void renderConfirmLeave(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    /** The leave question or the paint picker, over the live preview; the rest of the editor waits behind them. */
+    private void renderModal(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderBackground(g, mouseX, mouseY, partialTick);
         renderPreview(g);
         g.pose().pushPose();
         g.pose().translate(0, 0, 500);
-        g.fill(0, 0, width, height, 0x99000000);
-        int x = (width - CONFIRM_W) / 2, y = (height - CONFIRM_H) / 2;
-        T.card(g, x, y, CONFIRM_W, CONFIRM_H);
-        Tidepool.centred(g, font, Tidepool.tr("editor.leave.title"), width / 2, y + 9, T.head(), false);
-        Tidepool.centred(g, font, Tidepool.fit(font, Tidepool.tr("editor.leave.body", draft.name()), CONFIRM_W - 16),
-                width / 2, y + 21, T.text(), false);
+        if (confirmLeave) {
+            g.fill(0, 0, width, height, 0x99000000);
+            int x = (width - CONFIRM_W) / 2, y = (height - CONFIRM_H) / 2;
+            T.card(g, x, y, CONFIRM_W, CONFIRM_H);
+            Tidepool.centred(g, font, Tidepool.tr("editor.leave.title"), width / 2, y + 9, T.head(), false);
+            Tidepool.centred(g, font, Tidepool.fit(font, Tidepool.tr("editor.leave.body", draft.name()), CONFIRM_W - 16),
+                    width / 2, y + 21, T.text(), false);
+        }
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
         g.pose().popPose();
+    }
+
+    // ---- paint picker --------------------------------------------------------------------------------------
+
+    /** Which colour the picker is painting (0 base, 1 accent, 2 detail), or -1 when it is closed. */
+    private int paintSlot = -1;
+    /** The draft when the picker opened: Revert goes back to its paint, and closing makes one undo step from it. */
+    private Genome paintOpenedWith;
+    /** Colours used lately, newest first; kept while the game runs. */
+    private static List<Integer> recentColours = List.of();
+    private PaintPicker picker;
+    private EditBox hexBox;
+
+    private static final String[] PAINT_KEYS = {"editor.paint.base", "editor.paint.accent", "editor.paint.detail"};
+
+    private void openPaint(int slot) {
+        if (paintSlot < 0) paintOpenedWith = draft;
+        else rememberColour();
+        paintSlot = slot;
+        ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PAINT.get(), 0.9f + slot * 0.1f);
+        rebuildWidgets();
+    }
+
+    /** Done (or Esc): keep the colours, as one undo step. */
+    private void closePaint() {
+        rememberColour();
+        if (paintOpenedWith != null && !paintOpenedWith.paint().equals(draft.paint())) history.record(paintOpenedWith);
+        paintSlot = -1;
+        paintOpenedWith = null;
+        rebuildWidgets();
+    }
+
+    /** Revert: every colour and the pattern back to how they were when the picker opened. */
+    private void revertPaint() {
+        if (paintOpenedWith == null) return;
+        draft = GenomeEdits.withPaint(draft, paintOpenedWith.paint());
+        rebuildWidgets();
+    }
+
+    private static int slotColour(Paint p, int slot) {
+        return slot == 0 ? p.base() : slot == 1 ? p.accent() : p.detail();
+    }
+
+    /** Adds the colour being painted to the recent row, if the picker changed it. */
+    private void rememberColour() {
+        if (paintSlot < 0 || paintOpenedWith == null) return;
+        int now = slotColour(draft.paint(), paintSlot);
+        if (now != slotColour(paintOpenedWith.paint(), paintSlot)) recentColours = dev.primordia.core.genome.PaintColours.remember(recentColours, now);
+    }
+
+    private void setColour(int rgb) {
+        Paint pt = draft.paint();
+        Paint np = switch (paintSlot) {
+            case 0 -> new Paint(rgb, pt.accent(), pt.detail(), pt.pattern());
+            case 1 -> new Paint(pt.base(), rgb, pt.detail(), pt.pattern());
+            default -> new Paint(pt.base(), pt.accent(), rgb, pt.pattern());
+        };
+        draft = GenomeEdits.withPaint(draft, np);
+        String hex = hexOf(rgb);
+        if (hexBox != null && !hexBox.getValue().equalsIgnoreCase(hex)) hexBox.setValue(hex);
+    }
+
+    private static String hexOf(int rgb) {
+        return String.format(Locale.ROOT, "#%06X", rgb & 0xFFFFFF);
+    }
+
+    private void cyclePattern(int step) {
+        Paint pt = draft.paint();
+        draft = GenomeEdits.withPaint(draft, new Paint(pt.base(), pt.accent(), pt.detail(),
+                dev.primordia.core.genome.PaintColours.nextPattern(pt.pattern(), step)));
+        ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PAINT.get(), 1.1f);
+        rebuildWidgets();
+    }
+
+    /** The picker card, low on the right so the creature stays in view, with its buttons over its free spaces. */
+    private void buildPaintPicker() {
+        int x = Math.max(4, width - PaintPicker.W - 6), y = Math.max(4, height - PaintPicker.H - 6);
+        int colour = slotColour(draft.paint(), paintSlot);
+        hexBox = null;
+        picker = new PaintPicker(x, y, T, PALETTE, () -> recentColours, colour, this::setColour);
+        addRenderableWidget(picker);
+        for (int i = 0; i < 3; i++) {
+            final int slot = i;
+            var b = tb(Component.literal(Tidepool.tr(PAINT_KEYS[i])), btn -> { if (slot != paintSlot) openPaint(slot); })
+                    .bounds(x + 8 + i * 54, y + 6, 50, 14);
+            if (i == paintSlot) b.primary();
+            addRenderableWidget(b.build());
+        }
+        EditBox hex = new EditBox(font, x + PaintPicker.NOW_X, y + PaintPicker.NOW_Y + PaintPicker.NOW_H + 4, PaintPicker.NOW_W, 14,
+                Component.literal(Tidepool.tr("editor.paint.hex")));
+        hex.setMaxLength(7);
+        hex.setValue(hexOf(colour));
+        hex.setResponder(v -> {
+            int rgb = dev.primordia.core.genome.PaintColours.parseHex(v);
+            if (rgb < 0 || rgb == slotColour(draft.paint(), paintSlot)) return;
+            setColour(rgb);
+            picker.show(rgb);
+        });
+        hexBox = hex;
+        addRenderableWidget(hex);
+
+        int by = y + PaintPicker.H - 22;
+        String pattern = draft.paint().pattern() == null ? "solid" : draft.paint().pattern();
+        addRenderableWidget(tb(Component.literal("<"), b -> cyclePattern(-1)).bounds(x + 8, by, 14, 16).build());
+        addRenderableWidget(tb(Component.literal(Tidepool.fit(font, Tidepool.tr("editor.pattern." + pattern), 66)), b -> cyclePattern(1))
+                .bounds(x + 24, by, 70, 16)
+                .tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.pattern.tip")))).build());
+        addRenderableWidget(tb(Component.literal(">"), b -> cyclePattern(1)).bounds(x + 96, by, 14, 16).build());
+        Button revert = tb(Component.literal(Tidepool.tr("editor.paint.revert")), b -> revertPaint()).bounds(x + 118, by, 50, 16).build();
+        revert.active = paintOpenedWith != null && !paintOpenedWith.paint().equals(draft.paint());
+        addRenderableWidget(revert);
+        addRenderableWidget(tb(Component.literal(Tidepool.tr("editor.paint.done")), b -> closePaint()).bounds(x + 174, by, 50, 16).primary().build());
     }
 
     /** Undo, redo and the test pen, along the top edge of the preview. */
@@ -606,9 +725,9 @@ public class EditorScreen extends Screen {
         var worn = wearable();
         int cols = worn.isEmpty() ? 3 : 4;
         int third = (w - 2 * (cols - 1)) / cols;
-        addRenderableWidget(tb(Component.literal(Tidepool.tr("editor.paint.base")), b -> cyclePaint(0)).bounds(x, y, third, 16).build());
-        addRenderableWidget(tb(Component.literal(Tidepool.tr("editor.paint.accent")), b -> cyclePaint(1)).bounds(x + third + 2, y, third, 16).build());
-        addRenderableWidget(tb(Component.literal(Tidepool.tr("editor.paint.detail")), b -> cyclePaint(2)).bounds(x + 2 * third + 4, y, third, 16).build());
+        addRenderableWidget(tb(Component.literal(Tidepool.tr("editor.paint.base")), b -> openPaint(0)).tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.paint.tip")))).bounds(x, y, third, 16).build());
+        addRenderableWidget(tb(Component.literal(Tidepool.tr("editor.paint.accent")), b -> openPaint(1)).tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.paint.tip")))).bounds(x + third + 2, y, third, 16).build());
+        addRenderableWidget(tb(Component.literal(Tidepool.tr("editor.paint.detail")), b -> openPaint(2)).tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.paint.tip")))).bounds(x + 2 * third + 4, y, third, 16).build());
         if (!worn.isEmpty()) {
             Button wear = tb(Component.literal(Tidepool.tr("editor.paint.wear")), b -> wearNext(worn)).bounds(x + 3 * third + 6, y, third, 16).build();
             wear.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
@@ -655,21 +774,6 @@ public class EditorScreen extends Screen {
         ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PAINT.get(), 1.2f);
     }
 
-    private void cyclePaint(int slot) {
-        Paint pt = draft.paint();
-        int now = slot == 0 ? pt.base() : slot == 1 ? pt.accent() : pt.detail();
-        int idx = 0;
-        for (int i = 0; i < PALETTE.length; i++) if (PALETTE[i] == now) idx = i;
-        int next = PALETTE[(idx + 1) % PALETTE.length];
-        Paint np = switch (slot) {
-            case 0 -> new Paint(next, pt.accent(), pt.detail(), pt.pattern());
-            case 1 -> new Paint(pt.base(), next, pt.detail(), pt.pattern());
-            default -> new Paint(pt.base(), pt.accent(), next, pt.pattern());
-        };
-        draft = GenomeEdits.withPaint(draft, np);
-        ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PAINT.get(), 0.9f + slot * 0.1f);
-    }
-
     // ---- validation and save ---------------------------------------------------------------------------
 
     private List<GenomeValidator.Violation> problems() {
@@ -712,8 +816,8 @@ public class EditorScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        if (confirmLeave) {
-            renderConfirmLeave(g, mouseX, mouseY, partialTick);
+        if (confirmLeave || paintSlot >= 0) {
+            renderModal(g, mouseX, mouseY, partialTick);
             return;
         }
         super.render(g, mouseX, mouseY, partialTick);
@@ -887,7 +991,7 @@ public class EditorScreen extends Screen {
         var buffers = g.bufferSource();
         PoseStack.Pose last = ps.last();
         CreatureRenderer.drawLook(boxes, draft, look, last, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
-        if (!pen && !confirmLeave) highlightParts(boxes, pose, buffers, last);
+        if (!pen && !confirmLeave && paintSlot < 0) highlightParts(boxes, pose, buffers, last);
         g.flush();
         Lighting.setupFor3DItems();
         ps.popPose();
@@ -1160,6 +1264,13 @@ public class EditorScreen extends Screen {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (confirmLeave) return super.mouseClicked(mx, my, button);
+        if (paintSlot >= 0) {
+            // While picking paint, the preview still turns so you can see the colours all round.
+            if (super.mouseClicked(mx, my, button)) return true;
+            if (!inPreview(mx, my)) return false;
+            drag = Drag.ORBIT;
+            return true;
+        }
         mouseHeld = true;
         pressSnapshot = draft;
         if (super.mouseClicked(mx, my, button)) return true;
@@ -1325,6 +1436,10 @@ public class EditorScreen extends Screen {
     @Override
     public boolean mouseReleased(double mx, double my, int button) {
         mouseHeld = false;
+        if (confirmLeave || paintSlot >= 0) {
+            drag = Drag.NONE;
+            return super.mouseReleased(mx, my, button);
+        }
         Drag was = drag;
         drag = Drag.NONE;
         boolean r = super.mouseReleased(mx, my, button);
@@ -1341,6 +1456,10 @@ public class EditorScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
         if (confirmLeave) return true;
+        if (paintSlot >= 0) {
+            if (inPreview(mx, my)) zoomTarget = (float) Math.max(0.4, Math.min(3, zoomTarget * (sy > 0 ? 1.1 : 1 / 1.1)));
+            return true;
+        }
         if (!inPreview(mx, my)) {
             // Over a slider the wheel nudges it: one undo step per burst.
             Genome before = draft;
@@ -1380,6 +1499,10 @@ public class EditorScreen extends Screen {
     public boolean keyPressed(int key, int scan, int mods) {
         if (confirmLeave) {
             if (key == GLFW.GLFW_KEY_ESCAPE) { stayEditing(); return true; }
+            return super.keyPressed(key, scan, mods);
+        }
+        if (paintSlot >= 0) {
+            if (key == GLFW.GLFW_KEY_ESCAPE) { closePaint(); return true; }
             return super.keyPressed(key, scan, mods);
         }
         if (pen) {
