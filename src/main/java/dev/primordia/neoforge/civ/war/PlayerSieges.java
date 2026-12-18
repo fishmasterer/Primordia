@@ -54,20 +54,61 @@ public final class PlayerSieges {
     /** A siege waiting for dusk: who, when declared, where the attackers gather, and the last day a defender was seen at midday. */
     public record Pending(UUID attacker, long declaredDay, BlockPos gather, long seenDay) {}
 
-    /** A siege being fought (memory only; a restart calls it off). */
-    public static final class Active {
-        public final UUID attacker, defender;
-        public final BlockPos gather;
-        public double meter;
+    /** A siege being fought tonight: who attacks whom, where the attackers gather, and the square's meter. */
+    public record Active(UUID attacker, UUID defender, BlockPos gather, double meter) {
+        Active withMeter(double m) { return new Active(attacker, defender, gather, m); }
+    }
 
-        Active(UUID attacker, UUID defender, BlockPos gather) {
-            this.attacker = attacker;
-            this.defender = defender;
-            this.gather = gather;
+    /**
+     * Sieges being fought, by defending town ({@code primordia_player_siege_fights}). Saved, so a restart in the middle
+     * of the night picks the fight up where it was; dawn still ends it.
+     */
+    public static final class Fights extends dev.primordia.neoforge.save.WorldStore<Map<UUID, Active>> {
+        public static final String NAME = "primordia_player_siege_fights";
+        static final com.mojang.serialization.Codec<Active> ACTIVE = com.mojang.serialization.codecs.RecordCodecBuilder.create(i -> i.group(
+                dev.primordia.neoforge.save.WorldCodecs.UUID.fieldOf("Attacker").forGetter(Active::attacker),
+                dev.primordia.neoforge.save.WorldCodecs.UUID.fieldOf("Defender").forGetter(Active::defender),
+                BlockPos.CODEC.fieldOf("Gather").forGetter(Active::gather),
+                dev.primordia.neoforge.save.WorldCodecs.field(com.mojang.serialization.Codec.DOUBLE, "Meter", 0.0).forGetter(Active::meter)
+        ).apply(i, Active::new));
+        static final com.mojang.serialization.Codec<Map<UUID, Active>> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.<Map<UUID, Active>>create(i -> i.group(
+                dev.primordia.neoforge.save.WorldCodecs.field(dev.primordia.neoforge.save.WorldCodecs.list(ACTIVE), "Fights", java.util.List.of())
+                        .forGetter(m -> java.util.List.copyOf(m.values()))
+        ).apply(i, l -> {
+            Map<UUID, Active> m = new java.util.LinkedHashMap<>();
+            l.forEach(a -> m.put(a.defender(), a));
+            return java.util.Collections.unmodifiableMap(m);
+        }));
+        public static final Kind<Map<UUID, Active>, Fights> KIND = dev.primordia.neoforge.save.WorldStore.kind(NAME,
+                dev.primordia.neoforge.save.SaveFormats.PLAYER_SIEGE_FIGHTS, CODEC, Map::of, Fights::new);
+        public static final Factory<Fights> FACTORY = KIND.factory();
+
+        private Fights(Map<UUID, Active> fights) {
+            super(KIND, fights);
+        }
+
+        static Fights get(MinecraftServer server) {
+            return KIND.get(server);
+        }
+
+        void put(Active a) {
+            update(m -> dev.primordia.neoforge.save.WorldCodecs.with(m, a.defender(), a));
+        }
+
+        void remove(UUID defender) {
+            update(m -> dev.primordia.neoforge.save.WorldCodecs.without(m, defender));
+        }
+
+        void removeAll(java.util.function.Predicate<Active> which) {
+            update(m -> {
+                if (m.values().stream().noneMatch(which)) return m;
+                Map<UUID, Active> out = new java.util.LinkedHashMap<>(m);
+                out.values().removeIf(which);
+                return java.util.Collections.unmodifiableMap(out);
+            });
         }
     }
 
-    static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Active>> active = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // should be saved: a siege under way between player towns ends on restart (its schedule is saved, the fight is not)
     static boolean wasNight;
 
     public static void register() {
@@ -80,8 +121,8 @@ public final class PlayerSieges {
         return Optional.ofNullable(Data.get(server).pending.get(defender));
     }
 
-    public static Optional<Active> active(UUID defender) {
-        return Optional.ofNullable(active.get().get(defender));
+    public static Optional<Active> active(MinecraftServer server, UUID defender) {
+        return Optional.ofNullable(Fights.get(server).get().get(defender));
     }
 
     // ---- declaring ---------------------------------------------------------------------------------------------
@@ -103,7 +144,7 @@ public final class PlayerSieges {
         double dist = p.level().dimension().location().toString().equals(o.get().hall().dim())
                 ? Math.hypot(p.getX() - o.get().hall().x(), p.getZ() - o.get().hall().z()) : Double.MAX_VALUE;
         Optional<String> no = PlayerSiegeRules.refusal(TownWars.war(server, t.get().id(), defender).isPresent(), byDay, dist,
-                d.pending.containsKey(defender) || active.get().containsKey(defender), online, d.immune.getOrDefault(defender, 0L),
+                d.pending.containsKey(defender) || Fights.get(server).get().containsKey(defender), online, d.immune.getOrDefault(defender, 0L),
                 d.sameAttacker.getOrDefault(key(t.get().id(), defender), 0L));
         if (no.isPresent()) { Notify.chat(p, Notify.Tone.NOTE, "civ.diplomacy.refused", no.get()); return false; }
         d.pending.put(defender, new Pending(t.get().id(), WorldClock.day(server), p.blockPosition(), -1));
@@ -140,7 +181,7 @@ public final class PlayerSieges {
             }
         if (night && !wasNight) dusk(server);
         wasNight = night;
-        for (Active a : new ArrayList<>(active.get().values())) step(server, a, night);
+        for (Active a : List.copyOf(Fights.get(server).get().values())) step(server, a, night);
     }
 
     /** Dusk: each set siege is fought, fought against the guards alone, or waits for a defender. */
@@ -159,7 +200,7 @@ public final class PlayerSieges {
                 case FIGHT -> {
                     d.pending.remove(defender);
                     d.setDirty();
-                    active.get().put(defender, new Active(p.attacker(), defender, p.gather()));
+                    Fights.get(server).put(new Active(p.attacker(), defender, p.gather(), 0));
                     tellBoth(server, p.attacker(), defender, Notify.Tone.DANGER, "civ.player_sieges.begins");
                 }
                 case GUARDS_ONLY -> {
@@ -177,18 +218,19 @@ public final class PlayerSieges {
 
     /** One second of a siege: dawn ends it for the defenders; the square's meter fills while only attackers hold it. */
     static void step(MinecraftServer server, Active a, boolean night) {
-        Optional<Town> t = TownSavedData.get(server).get(a.defender);
+        Optional<Town> t = TownSavedData.get(server).get(a.defender());
         Optional<ServerLevel> level = t.flatMap(x -> TownRaids.level(server, x));
-        if (t.isEmpty() || level.isEmpty() || TownWars.war(server, a.attacker, a.defender).isEmpty()) { active.get().remove(a.defender); return; }
-        if (!night) { active.get().remove(a.defender); finish(server, a.attacker, a.defender, false, false); return; }
+        if (t.isEmpty() || level.isEmpty() || TownWars.war(server, a.attacker(), a.defender()).isEmpty()) { Fights.get(server).remove(a.defender()); return; }
+        if (!night) { Fights.get(server).remove(a.defender()); finish(server, a.attacker(), a.defender(), false, false); return; }
         Town town = t.get();
-        boolean attackerIn = !level.get().getEntitiesOfClass(ServerPlayer.class, TownRaids.squareBox(town), e -> fighter(server, a.attacker, e)).isEmpty();
+        boolean attackerIn = !level.get().getEntitiesOfClass(ServerPlayer.class, TownRaids.squareBox(town), e -> fighter(server, a.attacker(), e)).isEmpty();
         boolean defenderIn = !level.get().getEntitiesOfClass(LivingEntity.class, TownRaids.squareBox(town), e -> TownRaids.foe(server, town, e)).isEmpty();
-        a.meter = TownRaidRules.meterTick(a.meter, attackerIn, defenderIn, SECOND);
+        Active now = a.withMeter(TownRaidRules.meterTick(a.meter(), attackerIn, defenderIn, SECOND));
+        Fights.get(server).put(now);
         for (ServerPlayer p : level.get().players())
             if (p.position().distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(TownRaids.hall(town))) <= TownRaidRules.PRESENT)
-                Notify.bar(p, Notify.Tone.DANGER, "civ.player_sieges.meter", Math.round(a.meter * 100));
-        if (a.meter >= 1) { active.get().remove(a.defender); finish(server, a.attacker, a.defender, true, false); }
+                Notify.bar(p, Notify.Tone.DANGER, "civ.player_sieges.meter", Math.round(now.meter() * 100));
+        if (now.meter() >= 1) { Fights.get(server).remove(now.defender()); finish(server, now.attacker(), now.defender(), true, false); }
     }
 
     /** A member of {@code town} able to fight. */
@@ -209,12 +251,12 @@ public final class PlayerSieges {
         if (!(e.getEntity() instanceof ServerPlayer victim) || !(e.getSource().getEntity() instanceof ServerPlayer by)) return;
         if (victim.getHealth() - e.getAmount() > 0.5f) return;
         MinecraftServer server = victim.server;
-        for (Active a : active.get().values()) {
-            boolean vd = fighter(server, a.defender, victim), va = fighter(server, a.attacker, victim);
-            boolean bd = fighter(server, a.defender, by), ba = fighter(server, a.attacker, by);
+        for (Active a : Fights.get(server).get().values()) {
+            boolean vd = fighter(server, a.defender(), victim), va = fighter(server, a.attacker(), victim);
+            boolean bd = fighter(server, a.defender(), by), ba = fighter(server, a.attacker(), by);
             if (!((vd && ba) || (va && bd))) continue;
             e.setCanceled(true);
-            knockOut(server, victim, vd ? TownSavedData.get(server).get(a.defender).map(TownRaids::hall).orElse(a.gather) : a.gather);
+            knockOut(server, victim, vd ? TownSavedData.get(server).get(a.defender()).map(TownRaids::hall).orElse(a.gather()) : a.gather());
             return;
         }
     }
@@ -285,6 +327,16 @@ public final class PlayerSieges {
         return attacker + ">" + defender;
     }
 
+    /** For tests: a siege being fought, as dusk starts one. */
+    public static void forTestsFight(MinecraftServer server, UUID attacker, UUID defender, BlockPos gather, double meter) {
+        Fights.get(server).put(new Active(attacker, defender, gather, meter));
+    }
+
+    /** For tests: one second of a siege being fought. */
+    public static void forTestsStep(MinecraftServer server, UUID defender, boolean night) {
+        active(server, defender).ifPresent(a -> step(server, a, night));
+    }
+
     /** For tests: forgets a town's sieges and safe days. */
     public static void forTestsForget(MinecraftServer server, UUID town) {
         Data d = Data.get(server);
@@ -293,8 +345,7 @@ public final class PlayerSieges {
         d.immune.remove(town);
         d.sameAttacker.keySet().removeIf(k -> k.contains(town.toString()));
         d.setDirty();
-        active.get().remove(town);
-        active.get().values().removeIf(a -> a.attacker.equals(town));
+        Fights.get(server).removeAll(a -> a.defender().equals(town) || a.attacker().equals(town));
     }
 
     // ---- commands -----------------------------------------------------------------------------------------------

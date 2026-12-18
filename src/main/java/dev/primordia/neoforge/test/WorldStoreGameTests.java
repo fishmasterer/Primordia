@@ -96,6 +96,18 @@ public final class WorldStoreGameTests {
         helper.succeed();
     }
 
+    /**
+     * A restart, for one store: saves it as the game would, reads the file back into a fresh store and puts that in the
+     * world's data in place of the old one. Returns the fresh store.
+     */
+    public static <S extends WorldStore<?>> S reload(net.minecraft.server.MinecraftServer server, WorldStore.Kind<?, S> kind) {
+        var registries = server.registryAccess();
+        CompoundTag saved = kind.get(server).save(new CompoundTag(), registries);
+        S back = kind.factory().deserializer().apply(saved, registries);
+        server.overworld().getDataStorage().set(kind.name(), back);
+        return back;
+    }
+
     /** A backup zips this world's Primordia files into primordia-backups. */
     @GameTest(template = "floor", batch = "save")
     public static void backupZipsTheWorldFiles(GameTestHelper helper) throws Exception {

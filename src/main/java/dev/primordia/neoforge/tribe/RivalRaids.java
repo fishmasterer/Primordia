@@ -81,7 +81,7 @@ public final class RivalRaids {
         public boolean spawned() { return !raiders.isEmpty(); }
     }
 
-    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Raid>> active = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // should be saved: a rival raid under way is lost on restart
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Raid>> active = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a raid needs the chief at home, so the world closing calls it off (see register)
     private static final dev.primordia.neoforge.util.ServerScoped<Set<UUID>> raiderIds = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashSet<>()); // memory-only: raiders spawned this session
     /** tribe → the last day it rolled, so each night rolls once. */
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> rolled = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: one roll a night; a restart may roll again
@@ -96,11 +96,15 @@ public final class RivalRaids {
             if (e.getEntity() instanceof IronGolem g)
                 g.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(g, CreatureEntity.class, 10, true, false, RivalRaids::isRaider));
         });
-        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> {
-            active.get().clear();
-            raiderIds.get().clear();
-            rolled.get().clear();
-        });
+        // Closing the world takes the chief away, which calls a raid off; the raiders leave now.
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> stopping(e.getServer()));
+    }
+
+    public static void stopping(MinecraftServer server) {
+        for (Raid r : List.copyOf(active.get().values())) end(server, r, Outcome.CALLED_OFF);
+        active.get().clear();
+        raiderIds.get().clear();
+        rolled.get().clear();
     }
 
     public static boolean isRaider(LivingEntity e) {

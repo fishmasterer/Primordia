@@ -66,7 +66,7 @@ public final class RivalTrials {
     }
 
     /** rival id → its running trial. */
-    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Running>> running = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // should be saved: a trial under way is lost on restart
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Running>> running = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a trial needs its player there, so the world closing cancels it (see register)
 
     static void register() {
         WorldClock.every(10, RivalTrials::tick);
@@ -77,7 +77,8 @@ public final class RivalTrials {
                 if (e.getEntity().getUUID().equals(r.alpha) && killedForChief(server, r, e.getSource().getEntity()))
                     finish(server, r, true, "Your tribe defeated the alpha. The chief watched it all.");
         });
-        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> running.get().clear());
+        // Closing the world takes the player away, which cancels a trial with no penalty; the alpha leaves now.
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> stopping(e.getServer()));
     }
 
     /**
@@ -189,6 +190,20 @@ public final class RivalTrials {
                 ? " Your goodwill buys another try now." : " Catch your breath and try again in a minute.";
         if (p != null) p.sendSystemMessage(Component.literal(line + after)
                 .withStyle(passed ? ChatFormatting.GREEN : ChatFormatting.GRAY));
+    }
+
+    public static void stopping(MinecraftServer server) {
+        for (Running r : List.copyOf(running.get().values())) cancel(server, r);
+    }
+
+    /** For tests: a trial of standing ground starts for {@code player} at a rival. */
+    public static void forTestsRun(MinecraftServer server, UUID player, UUID rival) {
+        running.get().put(rival, new Running(player, rival, Trial.STAND_GROUND, server.overworld().getGameTime()));
+    }
+
+    /** For tests: whether a rival has a trial under way. */
+    public static boolean forTestsRunning(UUID rival) {
+        return running.get().containsKey(rival);
     }
 
     static void cancel(MinecraftServer server, Running r) {
