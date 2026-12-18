@@ -155,6 +155,17 @@ public final class WorldCodecs {
         }, m -> m.entrySet().stream().map(e -> Pair.of(e.getKey(), e.getValue())).toList());
     }
 
+    /**
+     * An entry read and written field by field (a record past the 16 fields a codec builder takes, or one with an
+     * old field to fall back on). {@code read} returns null for an entry it can't use, which is then skipped.
+     */
+    public static <A> Codec<A> compound(Function<net.minecraft.nbt.CompoundTag, A> read, Function<A, net.minecraft.nbt.CompoundTag> write, String what) {
+        return net.minecraft.nbt.CompoundTag.CODEC.comapFlatMap(c -> {
+            A a = read.apply(c);
+            return a != null ? DataResult.success(a) : DataResult.error(() -> "Unreadable " + what + ": " + c);
+        }, write);
+    }
+
     /** A file whose whole content is one field: {@code {Name: ...}}. */
     public static <A> Codec<A> root(String name, Codec<A> codec, A fallback) {
         return field(codec, name, fallback).codec();

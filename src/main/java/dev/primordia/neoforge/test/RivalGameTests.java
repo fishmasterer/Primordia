@@ -92,11 +92,11 @@ public final class RivalGameTests {
     public static void rivalSavesAndLoads(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         RivalTribe r = Rivals.appear(server, tribe(helper, 1)).get(0).deliver(3, 0).rival().gift().rival();
-        CompoundTag tag = new RivalSavedData().save(new CompoundTag(), server.registryAccess());
-        RivalSavedData d = new RivalSavedData();
+        CompoundTag tag = RivalSavedData.FACTORY.constructor().get().save(new CompoundTag(), server.registryAccess());
+        RivalSavedData d = RivalSavedData.FACTORY.constructor().get();
         d.put(r);
         CompoundTag saved = d.save(new CompoundTag(), server.registryAccess());
-        RivalSavedData back = RivalSavedData.load(saved, server.registryAccess());
+        RivalSavedData back = RivalSavedData.FACTORY.deserializer().apply(saved, server.registryAccess());
         helper.assertTrue(back.get(r.id()).orElseThrow().equals(r), "rival round-trips through NBT");
         helper.assertTrue(tag.getList("Rivals", 10).isEmpty(), "empty data saves empty");
         helper.succeed();

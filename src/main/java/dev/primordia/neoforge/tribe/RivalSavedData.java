@@ -1,14 +1,16 @@
 package dev.primordia.neoforge.tribe;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.neoforge.save.SaveFormats;
+import dev.primordia.neoforge.save.WorldCodecs;
+import dev.primordia.neoforge.save.WorldStore;
+
 import dev.primordia.core.progress.Diet;
 import dev.primordia.core.tribe.RivalTribe;
 import dev.primordia.core.tribe.Tribe;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -22,38 +24,60 @@ import java.util.UUID;
  * Every rival tribe in the world ({@code primordia_rivals}), by rival id, plus DNA owed to chiefs who were offline
  * when a rival was won. Kept apart from {@link TribeSavedData} so the player's tribe record stays unchanged.
  */
-public final class RivalSavedData extends SavedData {
+public final class RivalSavedData extends WorldStore<RivalSavedData.Rivals> {
     public static final String NAME = "primordia_rivals";
-    public static final Factory<RivalSavedData> FACTORY = new Factory<>(RivalSavedData::new, RivalSavedData::load, null);
 
-    private final Map<UUID, RivalTribe> rivals = new LinkedHashMap<>();
-    private final Map<UUID, Integer> owedDna = new HashMap<>();
-    /** tribe → the last day a rival raided it (never two nights running). */
-    private final Map<UUID, Long> lastRaid = new HashMap<>();
+    /**
+     * Every rival by id, DNA owed to offline chiefs, and each tribe's last day a rival raided it (never two nights
+     * running).
+     */
+    public record Rivals(Map<UUID, RivalTribe> rivals, Map<UUID, Integer> owedDna, Map<UUID, Long> lastRaid) {
+        static final Rivals EMPTY = new Rivals(Map.of(), Map.of(), Map.of());
+    }
+
+    static final Codec<Rivals> CODEC = RecordCodecBuilder.create(i -> i.group(
+            WorldCodecs.field(WorldCodecs.list(WorldCodecs.compound(RivalSavedData::read, RivalSavedData::write, "rival")), "Rivals", List.of())
+                    .forGetter(r -> List.copyOf(r.rivals().values())),
+            WorldCodecs.field(WorldCodecs.keyed(WorldCodecs.UUID.fieldOf("Player"), WorldCodecs.field(Codec.INT, "Dna", 0)), "Owed", Map.of())
+                    .forGetter(Rivals::owedDna),
+            WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, Codec.LONG), "LastRaid", Map.of()).forGetter(Rivals::lastRaid),
+            WorldCodecs.field(Codec.INT, "Version", 1).forGetter(r -> 1)
+    ).apply(i, (list, owed, raids, version) -> {
+        Map<UUID, RivalTribe> rivals = new LinkedHashMap<>();
+        for (RivalTribe r : list) rivals.put(r.id(), r);
+        return new Rivals(java.util.Collections.unmodifiableMap(rivals), owed, raids);
+    }));
+
+    public static final Kind<Rivals, RivalSavedData> KIND = WorldStore.kind(NAME, SaveFormats.RIVALS, CODEC, () -> Rivals.EMPTY, RivalSavedData::new);
+    public static final Factory<RivalSavedData> FACTORY = KIND.factory();
+
+    private RivalSavedData(Rivals rivals) {
+        super(KIND, rivals);
+    }
 
     public static RivalSavedData get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+        return KIND.get(server);
     }
 
     public Optional<RivalTribe> get(UUID id) {
-        return Optional.ofNullable(rivals.get(id));
+        return Optional.ofNullable(get().rivals().get(id));
     }
 
     /** A tribe's rivals in the order they appeared. */
     public List<RivalTribe> of(UUID tribe) {
         List<RivalTribe> out = new ArrayList<>();
-        for (RivalTribe r : rivals.values()) if (r.tribe().equals(tribe)) out.add(r);
+        for (RivalTribe r : get().rivals().values()) if (r.tribe().equals(tribe)) out.add(r);
         out.sort((a, b) -> Integer.compare(a.index(), b.index()));
         return out;
     }
 
     public List<RivalTribe> all() {
-        return List.copyOf(rivals.values());
+        return List.copyOf(get().rivals().values());
     }
 
     /** The rival whose camp Totem stands at this block, if any. */
     public Optional<RivalTribe> at(String dim, int x, int y, int z) {
-        for (RivalTribe r : rivals.values()) {
+        for (RivalTribe r : get().rivals().values()) {
             Tribe.Totem c = r.camp();
             if (c.dim().equals(dim) && c.x() == x && c.y() == y && c.z() == z) return Optional.of(r);
         }
@@ -61,79 +85,39 @@ public final class RivalSavedData extends SavedData {
     }
 
     public void put(RivalTribe r) {
-        rivals.put(r.id(), r);
-        setDirty();
+        update(d -> r.equals(d.rivals().get(r.id())) ? d : new Rivals(WorldCodecs.with(d.rivals(), r.id(), r), d.owedDna(), d.lastRaid()));
     }
 
     /** Drops every rival of a tribe that no longer exists. */
     public void forgetTribe(UUID tribe) {
-        boolean changed = rivals.values().removeIf(r -> r.tribe().equals(tribe));
-        if (lastRaid.remove(tribe) != null) changed = true;
-        if (changed) setDirty();
+        update(d -> {
+            if (d.rivals().values().stream().noneMatch(r -> r.tribe().equals(tribe)) && !d.lastRaid().containsKey(tribe)) return d;
+            Map<UUID, RivalTribe> left = new LinkedHashMap<>(d.rivals());
+            left.values().removeIf(r -> r.tribe().equals(tribe));
+            return new Rivals(java.util.Collections.unmodifiableMap(left), d.owedDna(), WorldCodecs.without(d.lastRaid(), tribe));
+        });
     }
 
     public long lastRaidDay(UUID tribe) {
-        return lastRaid.getOrDefault(tribe, Long.MIN_VALUE / 2);
+        return get().lastRaid().getOrDefault(tribe, Long.MIN_VALUE / 2);
     }
 
     public void raided(UUID tribe, long day) {
-        lastRaid.put(tribe, day);
-        setDirty();
+        update(d -> new Rivals(d.rivals(), d.owedDna(), WorldCodecs.with(d.lastRaid(), tribe, day)));
     }
 
     public void owe(UUID player, int dna) {
-        owedDna.merge(player, dna, Integer::sum);
-        setDirty();
+        update(d -> new Rivals(d.rivals(), WorldCodecs.with(d.owedDna(), player, d.owedDna().getOrDefault(player, 0) + dna), d.lastRaid()));
     }
 
     public int takeOwed(UUID player) {
-        Integer v = owedDna.remove(player);
-        if (v != null) setDirty();
-        return v == null ? 0 : v;
+        Integer v = get().owedDna().get(player);
+        if (v == null) return 0;
+        update(d -> new Rivals(d.rivals(), WorldCodecs.without(d.owedDna(), player), d.lastRaid()));
+        return v;
     }
 
     // ---- saving -----------------------------------------------------------------------------------------------
-
-    @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        ListTag list = new ListTag();
-        for (RivalTribe r : rivals.values()) list.add(write(r));
-        tag.put("Rivals", list);
-        ListTag owed = new ListTag();
-        owedDna.forEach((p, n) -> {
-            CompoundTag o = new CompoundTag();
-            o.putUUID("Player", p);
-            o.putInt("Dna", n);
-            owed.add(o);
-        });
-        tag.put("Owed", owed);
-        CompoundTag raids = new CompoundTag();
-        lastRaid.forEach((t, d) -> raids.putLong(t.toString(), d));
-        tag.put("LastRaid", raids);
-        tag.putInt("Version", 1);
-        return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.RIVALS);
-    }
-
-    public static RivalSavedData load(CompoundTag saved, HolderLookup.Provider registries) {
-        CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.RIVALS);
-        RivalSavedData d = new RivalSavedData();
-        for (Tag t : tag.getList("Rivals", Tag.TAG_COMPOUND)) {
-            RivalTribe r = read((CompoundTag) t);
-            if (r != null) d.rivals.put(r.id(), r);
-        }
-        for (Tag t : tag.getList("Owed", Tag.TAG_COMPOUND)) {
-            CompoundTag o = (CompoundTag) t;
-            if (o.hasUUID("Player")) d.owedDna.put(o.getUUID("Player"), o.getInt("Dna"));
-        }
-        CompoundTag raids = tag.getCompound("LastRaid");
-        for (String k : raids.getAllKeys()) {
-            try {
-                d.lastRaid.put(UUID.fromString(k), raids.getLong(k));
-            } catch (IllegalArgumentException ignored) {
-            }
-        }
-        return d;
-    }
 
     static CompoundTag write(RivalTribe r) {
         CompoundTag c = new CompoundTag();
