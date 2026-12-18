@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.client.ui;
 
+import dev.primordia.core.text.Notice;
 import dev.primordia.neoforge.network.NotifyToastPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -53,12 +54,14 @@ public final class Toasts {
         return c == null || c.gone ? 0 : c.count;
     }
 
-    /** A toast in the UI kit's banner: icon on the left, title (with a count once merged) and up to two detail lines. */
+    /**
+     * A toast on a HUD plate in the skin of what it is about ({@link Notice.Kind}): danger on the ember rim in red,
+     * a find for your body on sea-stone in DNA teal, town news on timber and iron in gilt, the voyage in sky blue.
+     * The box grows to fit its words (title and detail both wrap, nothing is cut off) and stays long enough to read
+     * ({@link Notice#showMs}); a thin line along the bottom shows how long it has left.
+     */
     static final class Card implements Toast {
-        static final long SHOW_MS = 5000, ALERT_MS = 9000;
-        /** Title ink for an alert toast: the danger red. */
-        static final int ALERT_INK = 0xFFFF6A55;
-        static final int WIDTH = 170, PAD = 6, ICON = 16, MAX_LINES = 3;
+        static final int MIN_W = 150, MAX_W = 230, PAD = 7, ICON = 16, WELL = 20, LINE = 10, MAX_TITLE = 2, MAX_DETAIL = 6;
 
         private final String group;
         private Component title, detail;
@@ -66,6 +69,9 @@ public final class Toasts {
         private int count = 1;
         private boolean changed = true, gone, alert;
         private long since;
+        /** Layout, worked out again whenever the words change. */
+        private int w;
+        private List<FormattedCharSequence> titleLines = List.of(), detailLines = List.of();
 
         Card(NotifyToastPayload msg) {
             group = msg.group();
@@ -73,6 +79,7 @@ public final class Toasts {
             detail = msg.detail();
             icon = msg.icon();
             alert = msg.alert();
+            layout();
         }
 
         void merge(NotifyToastPayload msg) {
@@ -82,6 +89,71 @@ public final class Toasts {
             if (!msg.icon().isEmpty()) icon = msg.icon();
             count++;
             changed = true;
+            layout();
+        }
+
+        private Notice.Kind kind() {
+            return Notice.kind(group, alert);
+        }
+
+        private String skin() {
+            return switch (kind()) {
+                case CIV -> "town";
+                case ALERT, BODY, VOYAGE -> "";
+            };
+        }
+
+        int accent() {
+            return switch (kind()) {
+                case ALERT -> Tidepool.BAD;
+                case BODY -> Tidepool.DNA;
+                case CIV -> Tidepool.SAND;
+                case VOYAGE -> Tidepool.JUMP;
+            };
+        }
+
+        int titleInk() {
+            return switch (kind()) {
+                case ALERT -> 0xFFFF8A75;
+                case BODY -> Tidepool.DNA_LIGHT;
+                case CIV -> Tidepool.GILT;
+                case VOYAGE -> 0xFFCDEBFA;
+            };
+        }
+
+        private String gem() {
+            return switch (kind()) {
+                case ALERT -> "coral";
+                case CIV -> "sand";
+                case BODY, VOYAGE -> "dna";
+            };
+        }
+
+        private int textX() {
+            return icon.isEmpty() ? PAD + 9 : PAD + WELL + 5;
+        }
+
+        private String badge() {
+            return count > 1 ? "\u00d7" + count : "";
+        }
+
+        private void layout() {
+            Font font = Tidepool.font();
+            Component t = Tidepool.title(title.getString());
+            int badgeW = badge().isEmpty() ? 0 : font.width(badge()) + 4;
+            int natural = textX() + Math.max(font.width(t) + badgeW, detail.getString().isEmpty() ? 0 : font.width(detail)) + PAD;
+            w = Math.max(MIN_W, Math.min(MAX_W, natural));
+            int room = w - textX() - PAD;
+            titleLines = cap(font.split(t, room - badgeW), MAX_TITLE);
+            detailLines = detail.getString().isEmpty() ? List.of() : cap(font.split(detail, room), MAX_DETAIL);
+        }
+
+        private static List<FormattedCharSequence> cap(List<FormattedCharSequence> lines, int max) {
+            return lines.size() > max ? lines.subList(0, max) : lines;
+        }
+
+        private long showMs() {
+            return Notice.showMs(title.getString().length() + detail.getString().length(), alert);
         }
 
         @Override
@@ -91,22 +163,13 @@ public final class Toasts {
 
         @Override
         public int width() {
-            return WIDTH;
+            return w;
         }
 
         @Override
         public int height() {
-            return PAD * 2 + 10 + 10 * lines(Minecraft.getInstance().font).size();
-        }
-
-        private int textX() {
-            return icon.isEmpty() ? PAD + 2 : PAD + ICON + 6;
-        }
-
-        private List<FormattedCharSequence> lines(Font font) {
-            if (detail.getString().isEmpty()) return List.of();
-            List<FormattedCharSequence> all = font.split(detail, WIDTH - textX() - PAD);
-            return all.size() > MAX_LINES ? all.subList(0, MAX_LINES) : all;
+            int text = (titleLines.size() + detailLines.size()) * LINE + (detailLines.isEmpty() ? 0 : 2);
+            return Math.max(PAD * 2 + WELL, PAD * 2 + text + 2);
         }
 
         @Override
@@ -115,21 +178,36 @@ public final class Toasts {
                 since = time;
                 changed = false;
             }
-            Font font = toasts.getMinecraft().font;
-            int h = height();
-            Tidepool.banner(g, 0, 0, WIDTH, h);
-            if (!icon.isEmpty()) g.renderFakeItem(icon, PAD + 1, (h - ICON) / 2);
-            int x = textX();
-            String badge = count > 1 ? "\u00d7" + count : "";
-            int titleRoom = WIDTH - x - PAD - (badge.isEmpty() ? 0 : font.width(badge) + 4);
-            g.drawString(font, Tidepool.fit(font, title.getString(), titleRoom), x, PAD, alert ? ALERT_INK : Tidepool.GILT, false);
-            if (!badge.isEmpty()) g.drawString(font, badge, WIDTH - PAD - font.width(badge), PAD, Tidepool.DNA_LIGHT, false);
-            int y = PAD + 11;
-            for (FormattedCharSequence line : lines(font)) {
-                g.drawString(font, line, x, y, Tidepool.TEXT, false);
-                y += 10;
+            Font font = Tidepool.font();
+            int h = height(), accent = accent();
+            Tidepool.hudPanel(g, skin(), 0, 0, w, h);
+            if (kind() == Notice.Kind.ALERT) Tidepool.hudAlert(g, 0, 0, w, h);
+            // The accent spine down the left edge, with a lighter top pixel.
+            g.fill(3, 3, 5, h - 3, accent);
+            g.fill(3, 3, 5, 4, Tidepool.lighten(accent));
+            if (!icon.isEmpty()) {
+                int wy = (h - WELL) / 2;
+                g.blitSprite(Tidepool.sprite("well"), PAD, wy, WELL, WELL);
+                g.renderFakeItem(icon, PAD + 2, wy + 2);
+            } else {
+                Tidepool.gem(g, gem(), PAD, PAD + 1);
             }
-            boolean show = time - since < (alert ? ALERT_MS : SHOW_MS);
+            int x = textX(), y = PAD;
+            for (FormattedCharSequence line : titleLines) {
+                g.drawString(font, line, x, y, titleInk(), false);
+                y += LINE;
+            }
+            String badge = badge();
+            if (!badge.isEmpty()) Tidepool.right(g, font, badge, w - PAD, PAD, accent, false);
+            if (!detailLines.isEmpty()) y += 2;
+            for (FormattedCharSequence line : detailLines) {
+                g.drawString(font, line, x, y, Tidepool.TEXT, false);
+                y += LINE;
+            }
+            long shown = time - since, total = showMs();
+            int left = (int) Math.round((w - 8) * Math.max(0, 1 - shown / (double) total));
+            if (left > 0) g.fill(4, h - 3, 4 + left, h - 2, (accent & 0x00FFFFFF) | 0x90000000);
+            boolean show = shown < total;
             if (!show) gone = true;
             return show ? Visibility.SHOW : Visibility.HIDE;
         }
