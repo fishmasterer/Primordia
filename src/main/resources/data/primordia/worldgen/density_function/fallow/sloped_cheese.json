@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:add",
+  "argument1": {
+    "type": "minecraft:mul",
+    "argument1": 16.0,
+    "argument2": "primordia:fallow/depth"
+  },
+  "argument2": {
+    "type": "minecraft:mul",
+    "argument1": "primordia:fallow/open_ground",
+    "argument2": {
+      "type": "minecraft:mul",
+      "argument1": 0.4,
+      "argument2": {
+        "type": "minecraft:noise",
+        "noise": "primordia:fallow/rough",
+        "xz_scale": 1.0,
+        "y_scale": 1.0
+      }
+    }
+  }
+}

@@ -67,6 +67,7 @@ public final class Tribes {
     public static void register() {
         WorldClock.every(HATCH_CHECK, Tribes::hatchDue);
         WorldClock.every(HATCH_CHECK, Tribes::milestones);
+        WorldClock.every(LATE_JOIN_CHECK, Tribes::lateCompanions);
         TribeHud.register();
         TribeRivalry.register();
         NightProwlers.register();
@@ -111,9 +112,13 @@ public final class Tribes {
         return TribeRules.MAX_MEMBERS;
     }
 
-    /** The tribe's member ceiling with its town's finished Houses. */
+    /**
+     * The tribe's member ceiling with its town's finished Houses and the room each rival tribe won adds. Both come on
+     * top of what the Dens give ({@link TribeRules#populationCap}).
+     */
     public static int maxMembers(MinecraftServer server, UUID tribeId) {
-        return TribeRules.MAX_MEMBERS + dev.primordia.core.civ.TownEffects.extraCitizens(
+        return TribeRules.MAX_MEMBERS + dev.primordia.core.tribe.RivalRules.ROOM_PER_WIN * Rivals.wonCount(server, tribeId)
+                + dev.primordia.core.civ.TownEffects.extraCitizens(
                 dev.primordia.neoforge.civ.TownSavedData.get(server).buildings(tribeId));
     }
 
@@ -156,7 +161,7 @@ public final class Tribes {
         return Rivals.reservedBy(server, c); // a rival's camp is no place to found
     }
 
-    static boolean friendly(MinecraftServer server, UUID player, Claimant owner) {
+    public static boolean friendly(MinecraftServer server, UUID player, Claimant owner) {
         Relation r = Claims.relation(server, player, owner);
         return r == Relation.MEMBER || r == Relation.ALLY;
     }
@@ -206,6 +211,9 @@ public final class Tribes {
                 if (level.hasChunk(x, z)) out.addAll(level.getChunk(x, z).getBlockEntities().values());
         return out;
     }
+
+    /** The stage's goal is shown as a title this long after founding, once the founding title has faded. */
+    static final int GOAL_TITLE_DELAY = 140;
 
     // ---- founding ---------------------------------------------------------------------------------------------
 
@@ -275,6 +283,13 @@ public final class Tribes {
         // The whole stage in one line, so the chores below always have a point (Tribe goals plan, step 1).
         int needed = Math.max(1, Rivals.board(p.server, tribe.id()).needed());
         Notify.event(p, "tribe", "tribe.tribes.goal_found_town", needed, TribeRules.TOWN_MEMBERS);
+        // And once more as a title, after the founding title has gone: chat lines scroll away (Tribe playtest, Dec 2026).
+        UUID chiefId = p.getUUID();
+        p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + GOAL_TITLE_DELAY, () -> {
+            ServerPlayer chief = p.server.getPlayerList().getPlayer(chiefId);
+            if (chief != null && leadsTribe(chief)) Notify.title(chief, Notify.text("tribe.tribes.goal_title", needed).withStyle(net.minecraft.ChatFormatting.GOLD),
+                    Notify.text("tribe.tribes.goal_subtitle"));
+        }));
         Notify.news(p, Notify.Tone.HINT, "tribe.tribes.first_keep_food_in");
         return Optional.of(tribe);
     }
@@ -309,6 +324,50 @@ public final class Tribes {
             room--;
         }
         return tribe;
+    }
+
+    /** How often companions by the Totem are checked for room to join, in ticks. */
+    static final int LATE_JOIN_CHECK = 100;
+
+    /**
+     * The chief's companion joins their tribe as a companion member, if they lead one with room. Returns whether it
+     * joined. Used for creatures called out of the chief's Nest and for companions brought to the Totem after founding
+     * (tribe playtest, Dec 2026: only the founding companions were ever on the members list).
+     */
+    public static boolean adopt(ServerPlayer chief, CreatureEntity c) {
+        if (!c.isAlive() || c.groupOwner().isPresent() || !c.isTame() || !chief.getUUID().equals(c.getOwnerUUID())) return false;
+        TribeSavedData data = TribeSavedData.get(chief.server);
+        Optional<Tribe> t = data.ledBy(chief.getUUID());
+        if (t.isEmpty()) return false;
+        Tribe after = t.get().join(c.getUUID(), TribeMember.Kind.COMPANION, maxMembers(chief.server, t.get().id()));
+        if (after == t.get()) return false;
+        Ownership.assign(c, Owner.settlement(t.get().id()));
+        data.put(after);
+        return true;
+    }
+
+    /** Whether the chief's tribe has room for one more member. */
+    public static boolean hasRoom(ServerPlayer chief) {
+        return ledBy(chief).map(t -> t.population() < t.cap(maxMembers(chief.server, t.id()))).orElse(false);
+    }
+
+    /**
+     * In the Tribe stage, the chief's following companions near the Totem join as companions while the tribe has room,
+     * as the pack did at founding ("the rest can join when Dens add room", {@link TribeRules#companionsAtFounding}).
+     */
+    public static void lateCompanions(MinecraftServer server) {
+        for (Tribe t : TribeSavedData.get(server).all()) {
+            ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
+            if (chief == null || !Stage.TRIBE.equals(Stages.current(chief))) continue;
+            ServerLevel level = levelOf(server, t);
+            if (level == null || chief.serverLevel() != level || !level.isLoaded(totemPos(t)) || !totemStands(level, t)) continue;
+            for (CreatureEntity c : level.getEntitiesOfClass(CreatureEntity.class, new AABB(totemPos(t)).inflate(TribeRules.COMPANION_RANGE),
+                    c -> c.isAlive() && !c.isDowned() && c.isTame() && c.groupOwner().isEmpty() && c.order().inPack()
+                            && t.chief().equals(c.getOwnerUUID()) && !c.isVehicle())) {
+                if (!adopt(chief, c)) break;
+                Notify.bar(chief, Notify.Tone.NOTE, "tribe.tribes.companion_joins", c.getName().getString());
+            }
+        }
     }
 
     // ---- population milestones --------------------------------------------------------------------------------

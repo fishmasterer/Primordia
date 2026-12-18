@@ -46,7 +46,6 @@ public final class Influence {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((WorldClockEvent.NewDay e) -> newDay(e.getServer()));
-        NeoForge.EVENT_BUS.addListener(Influence::hallUsed);
         Visitors.register();
         Festivals.register();
     }
@@ -187,22 +186,6 @@ public final class Influence {
 
     // ---- invitations ------------------------------------------------------------------------------------------
 
-    /** Using a rival city's Hall offers to invite it to your next festival, in person (3.3 step 2). */
-    static void hallUsed(PlayerInteractEvent.RightClickBlock e) {
-        if (!(e.getEntity() instanceof ServerPlayer p) || e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return;
-        if (!enabled() || !e.getLevel().getBlockState(e.getPos()).is(RivalCityWorld.RIVAL_HALL.get())) return;
-        Optional<RivalCity> c = cityNear(p);
-        Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
-        if (c.isEmpty() || t.isEmpty()) return;
-        InfluenceData.Plan plan = InfluenceData.get(p.server).plan(t.get().id());
-        if (plan.guests().contains(c.get().id())) {
-            Notify.event(p, "town", "civ.influence.guest_honour_at_next", c.get().name());
-            return;
-        }
-        p.sendSystemMessage(button("[Invite " + c.get().name() + " to your next festival]", "/festival invite",
-                "Guests of honour get a festival's full value; up to " + InfluenceRules.MAX_GUESTS + "."));
-    }
-
     /** The met city of the player's town whose ground the player stands in. */
     static Optional<RivalCity> cityNear(ServerPlayer p) {
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
@@ -228,21 +211,55 @@ public final class Influence {
             Notify.bar(p, Notify.Tone.DANGER, "civ.influence.invitations_are_delivered_in");
             return false;
         }
-        long online = TownSavedData.get(p.server).onlineDays(t.get().id());
-        CityStanding s = RivalCityData.get(p.server).standing(c.get().id(), t.get().id(), online);
-        if (s.holds()) {
-            Notify.bar(p, Notify.Tone.NOTE, "civ.influence.already_answers", c.get().name());
+        return invite(p, c.get());
+    }
+
+    /** The cities invited as guests of honour to the town's next festival. */
+    public static List<UUID> guests(MinecraftServer server, UUID town) {
+        return List.copyOf(InfluenceData.get(server).plan(town).guests());
+    }
+
+    /** Why this player can't invite (or uninvite) the city for their town, or empty. */
+    public static Optional<String> inviteRefusal(MinecraftServer server, UUID player, Town t, RivalCity c) {
+        if (!dev.primordia.neoforge.civ.Roles.may(server, t, player, dev.primordia.core.civ.TownRoles.Act.FESTIVAL))
+            return Optional.of("Only " + t.name() + "'s leader or a steward plans its festivals.");
+        long online = TownSavedData.get(server).onlineDays(t.id());
+        if (RivalCityData.get(server).standing(c.id(), t.id(), online).holds()) return Optional.of(c.name() + " already answers to you.");
+        return Optional.empty();
+    }
+
+    /**
+     * Invites a met city as a guest of honour, from its Hall or the "Other towns" menu. The oldest invitation gives
+     * way past {@link InfluenceRules#MAX_GUESTS}.
+     */
+    public static boolean invite(ServerPlayer p, RivalCity c) {
+        Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
+        if (t.isEmpty() || !dev.primordia.neoforge.civ.Roles.check(p, t.get(), dev.primordia.core.civ.TownRoles.Act.FESTIVAL)) return false;
+        if (inviteRefusal(p.server, p.getUUID(), t.get(), c).isPresent()) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.influence.already_answers", c.name());
             return false;
         }
         InfluenceData data = InfluenceData.get(p.server);
         InfluenceData.Plan plan = data.plan(t.get().id());
         List<UUID> guests = new ArrayList<>(plan.guests());
-        if (!guests.contains(c.get().id())) {
-            guests.add(c.get().id());
+        if (!guests.contains(c.id())) {
+            guests.add(c.id());
             while (guests.size() > InfluenceRules.MAX_GUESTS) guests.remove(0);
         }
         data.put(t.get().id(), plan.withGuests(guests));
-        Notify.event(p, "town", "civ.influence.will_come_next_festival", c.get().name());
+        Notify.event(p, "town", "civ.influence.will_come_next_festival", c.name());
+        return true;
+    }
+
+    /** Takes back an invitation. */
+    public static boolean uninvite(ServerPlayer p, UUID city) {
+        Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
+        if (t.isEmpty() || !dev.primordia.neoforge.civ.Roles.check(p, t.get(), dev.primordia.core.civ.TownRoles.Act.FESTIVAL)) return false;
+        InfluenceData data = InfluenceData.get(p.server);
+        InfluenceData.Plan plan = data.plan(t.get().id());
+        List<UUID> guests = new ArrayList<>(plan.guests());
+        if (!guests.remove(city)) return false;
+        data.put(t.get().id(), plan.withGuests(guests));
         return true;
     }
 

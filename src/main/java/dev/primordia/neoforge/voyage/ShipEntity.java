@@ -54,6 +54,11 @@ import java.util.function.BooleanSupplier;
 public class ShipEntity extends LivingEntity {
     private static final EntityDataAccessor<String> DATA_HULL = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<String> DATA_DESIGN = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.STRING);
+    /**
+     * The owner, sent to every client. The pilot's own client moves the ship, so it has to know whose ship this is:
+     * without it no client took the helm, the server waited for one, and the ship never left the pad.
+     */
+    private static final EntityDataAccessor<java.util.Optional<UUID>> DATA_OWNER = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.OPTIONAL_UUID);
     private static final EntityDataAccessor<Float> DATA_THRUST = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.FLOAT);
 
     /** Client: whether the local pilot holds jump. Set by the client setup; the server never asks. */
@@ -120,6 +125,7 @@ public class ShipEntity extends LivingEntity {
     /** Sets who and what this body is (server), with a full hull. */
     void setUp(ShipDesign d, UUID owner, int generation) {
         this.owner = owner;
+        entityData.set(DATA_OWNER, java.util.Optional.ofNullable(owner));
         this.generation = generation;
         setDesign(d);
         applyHull(true);
@@ -166,12 +172,14 @@ public class ShipEntity extends LivingEntity {
         super.defineSynchedData(b);
         b.define(DATA_HULL, Hull.DART.id);
         b.define(DATA_DESIGN, "");
+        b.define(DATA_OWNER, java.util.Optional.empty());
         b.define(DATA_THRUST, 0f);
     }
 
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
+        if (DATA_OWNER.equals(key) && level().isClientSide) owner = entityData.get(DATA_OWNER).orElse(null);
         if (DATA_HULL.equals(key) && level().isClientSide) {
             hull = Hull.byId(entityData.get(DATA_HULL)).orElse(Hull.DART);
             if (design.hull() != hull) design = ShipDesign.starter(hull);
@@ -214,6 +222,7 @@ public class ShipEntity extends LivingEntity {
         setDesign(ShipDesign.decode(tag.getString("Design")).orElse(ShipDesign.starter(saved)));
         applyHull(false);
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
+        entityData.set(DATA_OWNER, java.util.Optional.ofNullable(owner));
         generation = tag.getInt("Generation");
         super.readAdditionalSaveData(tag);
         NonNullList<ItemStack> items = NonNullList.withSize(bay.getContainerSize(), ItemStack.EMPTY);
@@ -374,8 +383,16 @@ public class ShipEntity extends LivingEntity {
         if (level().isClientSide) return;
         float speed = (float) getDeltaMovement().length();
         entityData.set(DATA_THRUST, getControllingPassenger() == null ? 0f : Math.min(1f, 0.25f + speed / (float) stats.perTick()));
-        if ((tickCount + getId()) % 20 == 0) Voyage.secondTick((ServerLevel) level(), this);
+        if ((tickCount + getId()) % 20 == 0) onSecond((ServerLevel) level());
     }
+
+    /** Once a second, server side. A Corsair has its own. */
+    protected void onSecond(ServerLevel level) {
+        Voyage.secondTick(level, this);
+    }
+
+    /** The tick of the last hit taken (the Ward shield mends only after a quiet spell). */
+    int lastHit = -1000;
 
     // ---- damage and the wreck ---------------------------------------------------------------------------------
 
@@ -384,6 +401,9 @@ public class ShipEntity extends LivingEntity {
         if (source.is(DamageTypeTags.IS_FALL) || source.is(DamageTypeTags.IS_DROWNING)
                 || source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) return false;
         if (source.getEntity() != null && hasPassenger(source.getEntity())) return false;
+        // The Ward shield takes half off every hit, and the hull only mends once the fight has been quiet a while.
+        amount = dev.primordia.core.voyage.VoidRules.afterWard(amount, design.has(dev.primordia.core.voyage.ShipPart.WARD_SHIELD));
+        lastHit = tickCount;
         return super.hurt(source, amount);
     }
 

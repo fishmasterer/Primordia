@@ -201,7 +201,8 @@ public final class Primordia {
     /** The Town Chest: turns vanilla items into a town's goods, up to the daily intake cap (civilization research 9.4). */
     public static final DeferredBlock<dev.primordia.neoforge.civ.TownChestBlock> TOWN_CHEST = BLOCKS.register("town_chest",
             () -> new dev.primordia.neoforge.civ.TownChestBlock(BlockBehaviour.Properties.of()
-                    .mapColor(net.minecraft.world.level.material.MapColor.WOOD).strength(2.5f).sound(SoundType.WOOD)));
+                    // Its model is a shaped strongbox, not a full cube, so the blocks beside it keep their faces.
+                    .mapColor(net.minecraft.world.level.material.MapColor.WOOD).strength(2.5f).sound(SoundType.WOOD).noOcclusion()));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> TOWN_CHEST_ITEM = ITEMS.register("town_chest",
             () -> new net.minecraft.world.item.BlockItem(TOWN_CHEST.get(), new net.minecraft.world.item.Item.Properties()));
     public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<dev.primordia.neoforge.civ.TownChestBlockEntity>> TOWN_CHEST_ENTITY =
@@ -249,6 +250,7 @@ public final class Primordia {
         COMPONENTS.register(modBus);
         LOOT_MODIFIERS.register(modBus);
         dev.primordia.neoforge.sound.PrimordiaSounds.register(modBus);
+        dev.primordia.neoforge.worldgen.PlanetWorldgen.register(modBus);
         modBus.addListener(Primordia::creativeTab);
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, PrimordiaConfig.SPEC);
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, PrimordiaClientConfig.SPEC);
@@ -286,6 +288,7 @@ public final class Primordia {
         dev.primordia.neoforge.tribe.TribeRoles.register();
         dev.primordia.neoforge.tribe.TribeGoals.register();
         dev.primordia.neoforge.progress.FoundingSteps.register();
+        dev.primordia.neoforge.civ.CivHints.register();
         dev.primordia.neoforge.civ.Towns.register();
         dev.primordia.neoforge.civ.rival.RivalCities.register();
         dev.primordia.neoforge.civ.influence.Influence.register();
@@ -308,16 +311,19 @@ public final class Primordia {
         dev.primordia.neoforge.civ.Cheer.register(modBus);
         dev.primordia.neoforge.civ.travel.Waystations.register(modBus);
         dev.primordia.neoforge.civ.rival.Robbery.register();
+        dev.primordia.neoforge.civ.rival.WellspringWorld.register();
         dev.primordia.neoforge.ownership.OwnershipCommands.register();
         dev.primordia.neoforge.sim.GroupSim.register();
         dev.primordia.neoforge.debug.DebugTools.register();
         dev.primordia.neoforge.work.Work.register(modBus);
         dev.primordia.neoforge.tribe.TribeHuts.register(modBus);
         dev.primordia.neoforge.tribe.TribePaint.register(modBus);
+        dev.primordia.neoforge.tribe.Outfits.register(modBus);
         dev.primordia.neoforge.nest.NestFeatures.register(modBus, container);
         dev.primordia.neoforge.wild.HerdNests.register(modBus);
         MapMarkers.register(modBus);
         dev.primordia.neoforge.goods.Goods.register(modBus);
+        dev.primordia.neoforge.tribe.Pens.register(modBus);
         dev.primordia.neoforge.remains.Remains.register(modBus);
 
         modBus.addListener(Primordia::attributes);
@@ -401,6 +407,8 @@ public final class Primordia {
                 dev.primordia.neoforge.network.SetStancePayload::handle);
         r.playToClient(dev.primordia.neoforge.network.StanceSyncPayload.TYPE, dev.primordia.neoforge.network.StanceSyncPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.stance(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.TownChestPanelPayload.TYPE, dev.primordia.neoforge.network.TownChestPanelPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.townChestPanel(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.RecapPayload.TYPE, dev.primordia.neoforge.network.RecapPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.RecapCard.show(msg.mark(), msg.detail())));
         r.playToClient(dev.primordia.neoforge.network.DebugOverlayPayload.TYPE, dev.primordia.neoforge.network.DebugOverlayPayload.STREAM_CODEC,
@@ -469,6 +477,10 @@ public final class Primordia {
                 dev.primordia.neoforge.network.TownBlueprintPickPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.WhistleOrderPayload.TYPE, dev.primordia.neoforge.network.WhistleOrderPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.WhistleOrderPayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.OpenTownsPayload.TYPE, dev.primordia.neoforge.network.OpenTownsPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openTowns(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.network.TownsActionPayload.TYPE, dev.primordia.neoforge.network.TownsActionPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.TownsActionPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.TownHallActionPayload.TYPE, dev.primordia.neoforge.network.TownHallActionPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.TownHallActionPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.OpenTownHallPayload.TYPE, dev.primordia.neoforge.network.OpenTownHallPayload.STREAM_CODEC,

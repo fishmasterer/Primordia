@@ -54,12 +54,19 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
     public static final MapCodec<TotemBlock> CODEC = simpleCodec(TotemBlock::new);
     public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
     public static final BooleanProperty CARVED = BooleanProperty.create("carved");
+    /**
+     * Rival tribes this Totem's tribe has won, befriended or conquered: each adds a small carved head to the top of
+     * the pole, painted in that rival's colour (Tribe playtest, Dec 2026: "their totem gets added to yours").
+     */
+    public static final int MAX_TROPHIES = 5;
+    public static final net.minecraft.world.level.block.state.properties.IntegerProperty TROPHIES =
+            net.minecraft.world.level.block.state.properties.IntegerProperty.create("trophies", 0, MAX_TROPHIES);
 
     private static final VoxelShape SHAPE = Block.box(3, 0, 3, 13, 16, 13);
 
     public TotemBlock(Properties props) {
         super(props);
-        registerDefaultState(stateDefinition.any().setValue(HALF, DoubleBlockHalf.LOWER).setValue(CARVED, false));
+        registerDefaultState(stateDefinition.any().setValue(HALF, DoubleBlockHalf.LOWER).setValue(CARVED, false).setValue(TROPHIES, 0));
     }
 
     @Override
@@ -69,7 +76,7 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
-        b.add(HALF, CARVED);
+        b.add(HALF, CARVED, TROPHIES);
     }
 
     @Override
@@ -177,6 +184,15 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
         if (s.getBlock() instanceof TotemBlock) level.setBlock(lower, s.setValue(CARVED, carved), Block.UPDATE_ALL);
         BlockState u = level.getBlockState(lower.above());
         if (u.getBlock() instanceof TotemBlock) level.setBlock(lower.above(), u.setValue(CARVED, carved), Block.UPDATE_ALL);
+    }
+
+    /** Shows {@code won} rival carvings on the pole (both halves carry the count; the upper one draws them). */
+    static void setTrophies(Level level, BlockPos lower, int won) {
+        int n = Math.max(0, Math.min(MAX_TROPHIES, won));
+        for (BlockPos pos : new BlockPos[]{lower, lower.above()}) {
+            BlockState s = level.getBlockState(pos);
+            if (s.getBlock() instanceof TotemBlock && s.getValue(TROPHIES) != n) level.setBlock(pos, s.setValue(TROPHIES, n), Block.UPDATE_ALL);
+        }
     }
 
     // ---- the two halves ---------------------------------------------------------------------------------------

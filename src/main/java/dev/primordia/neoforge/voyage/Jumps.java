@@ -100,13 +100,22 @@ public final class Jumps {
 
     /** The jump, server side: checks everything again, then moves the ship and its riders. */
     public static boolean jump(ServerPlayer p, String target) {
+        return jump(p, target, false);
+    }
+
+    /**
+     * A jump. Through a Fold ({@code viaFold}) the drive's reach, the height and the fuel don't matter: the fold throws
+     * the ship, free, wherever it leads.
+     */
+    public static boolean jump(ServerPlayer p, String target, boolean viaFold) {
         Optional<ShipEntity> found = piloting(p);
         Voyage.Data d = Voyage.Data.get(p.server);
         Optional<ShipRecord> rec = d.ship(p.getUUID());
         Planet planet = PlanetRules.HOME.equals(target) ? null : Planets.get(target).orElse(null);
         String homeDim = homeDim(p);
-        var refusal = PlanetRules.jumpRefusal(found.isPresent() && rec.isPresent(), found.map(Entity::getY).orElse(0.0), target, planet,
+        Optional<PlanetRules.JumpRefusal> refusal = PlanetRules.jumpRefusal(found.isPresent() && rec.isPresent(), found.map(Entity::getY).orElse(0.0), target, planet,
                 found.map(s -> Planets.dim(s.level())).orElse(""), homeDim, drive(p), rec.map(ShipRecord::fuel).orElse(0), PlanetLife.kilnOpen(p));
+        if (viaFold && found.isPresent() && rec.isPresent() && planet != null && planet.reachable()) refusal = Optional.empty();
         if (refusal.isPresent()) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.jump." + refusal.get().name().toLowerCase(java.util.Locale.ROOT));
             return false;
@@ -141,7 +150,7 @@ public final class Jumps {
         Vec3 at = new Vec3(ground.getX() + 0.5, y, ground.getZ() + 0.5);
 
         // Pay, save the record, make the new body, move everyone, and seat them again in a moment.
-        ShipRecord r = rec.get().withFuel(rec.get().fuel() - PlanetRules.fuel(target, planet));
+        ShipRecord r = rec.get().withFuel(rec.get().fuel() - (viaFold ? 0 : PlanetRules.fuel(target, planet)));
         List<Entity> riders = new ArrayList<>(ship.getPassengers());
         List<Integer> seats = new ArrayList<>();
         for (Entity e : riders) seats.add(ship.seatOf(e));
@@ -180,6 +189,7 @@ public final class Jumps {
         }
         shown.get().remove(p.getUUID());
         arrived(p, to, at, planet);
+        if (planet != null) Voids.landed(p, to, target, planet, ground);
         return true;
     }
 

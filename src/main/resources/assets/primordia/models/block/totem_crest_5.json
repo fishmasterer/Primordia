@@ -1,0 +1,167 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "primordia:block/totem_side",
+    "feathers": "primordia:block/totem_feathers",
+    "feathers_painted": "primordia:block/totem_feathers_painted"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        29,
+        8
+      ],
+      "to": [
+        14,
+        32,
+        8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#feathers",
+          "uv": [
+            2,
+            13,
+            14,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#feathers",
+          "uv": [
+            2,
+            13,
+            14,
+            16
+          ]
+        }
+      },
+      "shade": false,
+      "__comment": "Feather crest"
+    },
+    {
+      "from": [
+        8,
+        29,
+        2
+      ],
+      "to": [
+        8,
+        32,
+        14
+      ],
+      "faces": {
+        "east": {
+          "texture": "#feathers",
+          "uv": [
+            2,
+            13,
+            14,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#feathers",
+          "uv": [
+            2,
+            13,
+            14,
+            16
+          ]
+        }
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        2,
+        29,
+        8
+      ],
+      "to": [
+        14,
+        32,
+        8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#feathers_painted",
+          "uv": [
+            2,
+            12,
+            14,
+            15
+          ],
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#feathers_painted",
+          "uv": [
+            2,
+            12,
+            14,
+            15
+          ],
+          "tintindex": 0
+        }
+      },
+      "shade": false,
+      "rotation": {
+        "origin": [
+          8,
+          29,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      },
+      "__comment": "Painted feathers"
+    },
+    {
+      "from": [
+        8,
+        29,
+        2
+      ],
+      "to": [
+        8,
+        32,
+        14
+      ],
+      "faces": {
+        "east": {
+          "texture": "#feathers_painted",
+          "uv": [
+            2,
+            12,
+            14,
+            15
+          ],
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#feathers_painted",
+          "uv": [
+            2,
+            12,
+            14,
+            15
+          ],
+          "tintindex": 0
+        }
+      },
+      "shade": false,
+      "rotation": {
+        "origin": [
+          8,
+          29,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      }
+    }
+  ]
+}

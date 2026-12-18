@@ -97,6 +97,22 @@ public class CreatureEntity extends TamableAnimal {
     private static final EntityDataAccessor<Boolean> DOWNED =
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BOOLEAN);
 
+    /**
+     * Lives among buildings: owned, or a member of a tribe or city (yours or a rival's). Synced because the hitbox
+     * depends on it and only the server knows who belongs to a settlement.
+     */
+    private static final EntityDataAccessor<Boolean> SETTLED =
+            SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BOOLEAN);
+
+    /** Server: whether this creature lives among buildings right now (see {@link #SETTLED}). */
+    private boolean livesAmongBuildings() {
+        return isTame() || groupOwner != null || dev.primordia.neoforge.tribe.RivalCamps.rivalOf(this).isPresent()
+                || dev.primordia.neoforge.civ.CityFolk.is(this);
+    }
+
+    /** True if it has the slim, door-width hitbox of a creature that lives among buildings. */
+    public boolean isDoorWidth() { return isTame() || entityData.get(SETTLED); }
+
     @Nullable private Genome genome;
     /** Server: the encoded genome, saved and sent to clients. */
     private CompoundTag genomeTag = new CompoundTag();
@@ -171,6 +187,16 @@ public class CreatureEntity extends TamableAnimal {
     /** A kin's training tier (0 untrained), synced so the renderer draws its marks: crest, war paint ({@code TrainingMarks}). */
     private static final EntityDataAccessor<Integer> TRAINING =
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.INT);
+    /**
+     * The creature's own name ("" until it has one), synced so the client shows it (playtest 0.25.10: kin, citizens and
+     * companions each get a name; the species goes on the line below). The custom name carries whichever is shown.
+     */
+    private static final EntityDataAccessor<String> GIVEN_NAME =
+            SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.STRING);
+    /** Where the given name is saved on the entity's tag. */
+    public static final String TAG_GIVEN_NAME = "PrimordiaGivenName";
+    /** The longest name a player may give. */
+    public static final int MAX_GIVEN_NAME = 24;
     /** An apex's health bar, shown to players nearby. */
     @Nullable private net.minecraft.server.level.ServerBossEvent apexBar;
 
@@ -197,6 +223,7 @@ public class CreatureEntity extends TamableAnimal {
         super.defineSynchedData(builder);
         builder.define(GENOME_KEY, 0L);
         builder.define(DOWNED, false);
+        builder.define(SETTLED, false);
         builder.define(GROWTH, 1.0f);
         builder.define(WISH_ICON, ItemStack.EMPTY);
         builder.define(RAPPORT, -1);
@@ -208,6 +235,7 @@ public class CreatureEntity extends TamableAnimal {
         builder.define(GLIDING, false);
         builder.define(COLOUR_VARIANT, dev.primordia.core.genome.ColourMorph.NONE);
         builder.define(TRAINING, 0);
+        builder.define(GIVEN_NAME, "");
     }
 
     // ---- social ------------------------------------------------------------------------------------------
@@ -794,11 +822,7 @@ public class CreatureEntity extends TamableAnimal {
     private void applyGenome(Genome g) {
         this.genome = g;
         this.rig = null; // rebuilt lazily on the client
-        String title = rank().title;
-        // Micro-swimmers are named by their design, like wild species (a mate keeps its Spawnling's name).
-        String name = this instanceof dev.primordia.neoforge.tidepool.MicroSwimmer m && !m.isMate()
-                ? dev.primordia.core.tidepool.SwimNames.of(g) : g.name();
-        setCustomName(net.minecraft.network.chat.Component.literal(title.isEmpty() ? name : title + " " + name));
+        showName(); // its own name if it has one, else its species (micro-swimmers by their design)
         if (!level().isClientSide) applyStats(StatCalculator.profile(g, PartDataLoader.INSTANCE));
         refreshDimensions();
     }
@@ -881,8 +905,54 @@ public class CreatureEntity extends TamableAnimal {
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (GENOME_KEY.equals(key) && level().isClientSide) resolveClientGenome();
-        if (GROWTH.equals(key)) refreshDimensions();
+        if (GROWTH.equals(key) || DATA_FLAGS_ID.equals(key) || SETTLED.equals(key)) refreshDimensions(); // tamed, joined a settlement or turned wild: the hitbox changes
         if (COMBAT.equals(key)) combatSince = tickCount;
+        if (GIVEN_NAME.equals(key) && level().isClientSide && genome != null) showName();
+    }
+
+    /** The creature's own name, or "" if it has none (wild creatures, and anything not yet named). */
+    public String givenName() { return entityData.get(GIVEN_NAME); }
+
+    /** Names the creature; "" takes its name away, and it reads as its species again. */
+    public void setGivenName(String name) {
+        String n = name == null ? "" : name.strip();
+        if (n.length() > MAX_GIVEN_NAME) n = n.substring(0, MAX_GIVEN_NAME);
+        entityData.set(GIVEN_NAME, n);
+        if (genome != null) showName();
+    }
+
+    /** Its species, with its rank in front: "Hobkin", "Alpha Hobkin". Empty before it has a design. */
+    public String speciesName() {
+        if (genome == null) return "";
+        String title = rank().title;
+        String name = this instanceof dev.primordia.neoforge.tidepool.MicroSwimmer m && !m.isMate()
+                ? dev.primordia.core.tidepool.SwimNames.of(genome) : genome.name();
+        return title.isEmpty() ? name : title + " " + name;
+    }
+
+    /** Shows the creature's own name where it has one, else its species. */
+    private void showName() {
+        String given = givenName();
+        setCustomName(net.minecraft.network.chat.Component.literal(given.isEmpty() ? speciesName() : given));
+    }
+
+    /**
+     * Gives a kept creature its own name if it has none: a companion, or a member of a tribe or town. The name is
+     * made from its species' sounds and differs from every other loaded creature of the same keeper or settlement.
+     */
+    private void nameIfKept() {
+        if (!givenName().isEmpty() || genome == null || !isTame() || !(level() instanceof net.minecraft.server.level.ServerLevel sl)) return;
+        java.util.UUID keeper = getOwnerUUID();
+        var settlement = dev.primordia.neoforge.tribe.TribeRoles.tribeOf(this).map(dev.primordia.core.tribe.Tribe::id).orElse(null);
+        if (keeper == null && settlement == null) return;
+        java.util.List<String> taken = new java.util.ArrayList<>();
+        for (var e : sl.getAllEntities()) {
+            if (e == this || !(e instanceof CreatureEntity o) || o.givenName().isEmpty()) continue;
+            boolean same = settlement != null ? o.groupOwner().map(g -> g.id().equals(settlement)).orElse(false)
+                    : keeper.equals(o.getOwnerUUID()) && o.groupOwner().isEmpty();
+            if (same) taken.add(o.givenName());
+        }
+        setGivenName(dev.primordia.core.species.GivenNames.pick(genome.name(), getUUID().getLeastSignificantBits() ^ sl.getGameTime(), taken));
     }
 
     /** Client: the tick the current move phase began, for the pose's progress. */
@@ -897,12 +967,15 @@ public class CreatureEntity extends TamableAnimal {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         toRecord().write(tag, registryAccess());
+        if (!givenName().isEmpty()) tag.putString(TAG_GIVEN_NAME, givenName());
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        entityData.set(GIVEN_NAME, tag.getString(TAG_GIVEN_NAME)); // before the record, whose design shows the name
         applyRecord(CreatureRecord.read(tag, registryAccess()));
+        if (genome != null) showName();
     }
 
     /** Everything this creature saves of its own (see {@link CreatureRecord}). */
@@ -1050,6 +1123,7 @@ public class CreatureEntity extends TamableAnimal {
             if (genomeKey() != resolvedKey) resolveClientGenome();
             if (genome != null) clientAnimationTick();
         }
+        if (!level().isClientSide && (tickCount + getId()) % 100 == 20) nameIfKept();
         if (!level().isClientSide) {
             // Summoned with NBT (or loaded from an old save) without a design: give it a wild one so it's never invisible.
             if (genome == null && !isTame() && level() instanceof net.minecraft.server.level.ServerLevel sl) {
@@ -1062,6 +1136,9 @@ public class CreatureEntity extends TamableAnimal {
             }
             if (isTame() && dev.primordia.neoforge.util.Ticks.every(this, 20)) Bonds.tick(this, 20);
             if (noRoomFor > 0) noRoomFor--;
+            // A settlement's members are marked after they spawn, so this is looked at on the first tick and now and then.
+            if ((tickCount <= 2 || dev.primordia.neoforge.util.Ticks.every(this, 20)) && entityData.get(SETTLED) != livesAmongBuildings())
+                entityData.set(SETTLED, livesAmongBuildings());
             if (!isTame() && dev.primordia.neoforge.util.Ticks.every(this, 10)) dev.primordia.neoforge.wild.FoodChains.tick(this);
             if (order == Order.NEST && dev.primordia.neoforge.util.Ticks.every(this, 40)) NestKeeping.check(this);
             if (isTame() || groupOwner != null) unstick.tick(this); // tribe members and pets climb out of pits
@@ -1691,6 +1768,7 @@ public class CreatureEntity extends TamableAnimal {
     public void setTame(boolean tame, boolean applyTamingSideEffects) {
         super.setTame(tame, applyTamingSideEffects);
         if (tame) wildMark = null;
+        refreshDimensions(); // owned creatures are slim enough for a door
     }
 
     /** Whether players can start an Impress encounter with this creature (Tide Pool micro-swimmers can't). */
@@ -2093,6 +2171,10 @@ public class CreatureEntity extends TamableAnimal {
     protected net.minecraft.world.entity.EntityDimensions getDefaultDimensions(net.minecraft.world.entity.Pose pose) {
         if (genome == null) return super.getDefaultDimensions(pose);
         float width = (float) Math.min(2.0, Math.max(0.5, 2 * genome.maxRadius() + 0.3));
+        // Creatures that live among buildings (companions, kin, citizens, and rival tribes' and cities' members) get
+        // the slim hitbox the player has, so they fit through a one-block door or tunnel and can use the houses built
+        // for them. They still draw full size. Wildlife keeps its real width: a narrow gap stops a big beast.
+        if (isDoorWidth()) width = Math.min(width, (float) dev.primordia.core.anim.BodyFit.MAX_WIDTH);
         float height = (float) Math.min(2.0, Math.max(0.4, rig().bodyHeight()
                 + genome.maxRadius()));
         return net.minecraft.world.entity.EntityDimensions.scalable(width, height).scale(getAgeScale());
@@ -2137,6 +2219,12 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public void aiStep() {
         super.aiStep();
+        // A downed body in water floats up to the surface, where it can be seen and revived; it used to sink out of
+        // sight while the downed marker pointed at the water (tribe playtest, Dec 2026).
+        if (isDowned() && isInWater() && getFluidHeight(net.minecraft.tags.FluidTags.WATER) > getFluidJumpThreshold()) {
+            var v = getDeltaMovement();
+            setDeltaMovement(v.x * 0.8, Math.min(0.12, Math.max(v.y, 0) + 0.04), v.z * 0.8);
+        }
         if (!level().isClientSide && recentMeals > 0 && dev.primordia.neoforge.util.Ticks.every(this, 1200)) recentMeals--;
         if (!level().isClientSide && dev.primordia.neoforge.util.Ticks.every(this, 20)) {
             float g = (float) dev.primordia.core.breeding.BreedingRules.growth(getAge(), growTicks);
@@ -2151,6 +2239,22 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        // A Name Tag renames a creature you keep or command; vanilla's own naming would be lost, as the shown name is
+        // rebuilt from the creature's own name and species.
+        if (stack.is(net.minecraft.world.item.Items.NAME_TAG) && stack.has(DataComponents.CUSTOM_NAME) && isTame() && genome != null) {
+            if (player instanceof ServerPlayer sp) {
+                boolean may = isOwnedBy(sp) || dev.primordia.neoforge.tribe.TribeRoles.tribeOf(this)
+                        .map(t -> dev.primordia.neoforge.tribe.TribeRoles.mayCommand(sp, t)).orElse(false);
+                if (!may) {
+                    sp.displayClientMessage(Notify.text("entity.creature_entity.not_yours_to_name"), true);
+                    return InteractionResult.FAIL;
+                }
+                setGivenName(stack.getHoverName().getString());
+                stack.consume(1, sp);
+                sp.displayClientMessage(Notify.text("entity.creature_entity.named", speciesName(), givenName()), true);
+            }
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (!isTame()) remember(); // fed or handled: don't rotate it out from under the player
         if (stack.isEmpty() && hand == InteractionHand.MAIN_HAND && isTame() && isOwnedBy(player) && !isDowned() && genome != null) {
             if (!level().isClientSide && player instanceof ServerPlayer sp) {

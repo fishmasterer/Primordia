@@ -117,14 +117,21 @@ public final class FoundingGoals {
      *
      * @param name      "the Mossback Tribe"
      * @param words     the scouts' word on it, as {@link TribeState#nextRival}
-     * @param route     the route furthest along ("raid", "trade" or "trials"), or empty before any has started
+     * @param route     the route furthest along ("raid", "trade" or "trials", which is music), or empty before any has started
      * @param have      progress on that route, of {@code need}
      * @param ask       what the rival asks for today ("berries"), for the trade line
      * @param hut       a hut that would help this route and isn't built ("Larder"), or empty
      * @param hutEffect what that hut gives ("unlocks Traders")
+     * @param instrument an instrument this rival wants to hear that the chief doesn't carry ("Reed Flute"), or empty
      */
-    public record RivalStep(String name, String words, String route, int have, int need, String ask, String hut, String hutEffect) {
+    public record RivalStep(String name, String words, String route, int have, int need, String ask, String hut, String hutEffect,
+                            String instrument) {
+        public RivalStep(String name, String words, String route, int have, int need, String ask, String hut, String hutEffect) {
+            this(name, words, route, have, need, ask, hut, hutEffect, "");
+        }
+
         public RivalStep {
+            if (instrument == null) instrument = "";
             if (route == null) route = "";
             if (ask == null) ask = "";
             if (hut == null) hut = "";
@@ -132,26 +139,50 @@ public final class FoundingGoals {
         }
     }
 
-    /** The town the whole stage is for, pinned above the chores: rivals won and members, out of what the town needs. */
+    /**
+     * The whole stage in one pinned line above the chores (Tribe playtest, Dec 2026: "did not know his goal"): win the
+     * rival tribes, then the members a town needs.
+     */
     public static Goal stageGoal(int rivalsWon, int rivalsNeeded, int peak) {
+        return stageGoal(rivalsWon, rivalsNeeded, peak, "");
+    }
+
+    /**
+     * As above, with the tribe's leaning so far ("Welcoming", "Industrious", "Aggressive": the mark it will end the
+     * stage with if nothing changes), or empty before the first win (playtest 0.25.8: the Tribe stage showed no
+     * leaning the way the Creature stage does).
+     */
+    public static Goal stageGoal(int rivalsWon, int rivalsNeeded, int peak, String leaning) {
+        Goal g = stageGoalPlain(rivalsWon, rivalsNeeded, peak);
+        return leaning.isEmpty() ? g : new Goal(g.text() + " · leaning " + leaning, g.have(), g.need());
+    }
+
+    private static Goal stageGoalPlain(int rivalsWon, int rivalsNeeded, int peak) {
         int needed = Math.max(1, rivalsNeeded);
         int won = Math.min(rivalsWon, needed), members = Math.min(peak, TribeRules.TOWN_MEMBERS);
-        return new Goal("Found a town: rivals " + won + "/" + needed + ", members " + members + "/" + TribeRules.TOWN_MEMBERS,
-                won + members, needed + TribeRules.TOWN_MEMBERS);
+        String text = won < needed
+                ? "Goal: win " + needed + " rival tribes, by music or by force (" + won + "/" + needed + ")"
+                : "Goal: grow to " + TribeRules.TOWN_MEMBERS + " members to found a town (" + members + "/" + TribeRules.TOWN_MEMBERS + ")";
+        return new Goal(text, won + members, needed + TribeRules.TOWN_MEMBERS);
     }
 
     /** What a town brings, said on the pinned line's look-ahead and when the tribe is ready. */
     public static final String TOWN_BRINGS = "A town brings buildings, citizens with jobs, vehicles and rival cities to win.";
 
-    /** The next rival as concrete steps: a hut that helps the route under way, then the route's own line. */
+    /**
+     * The next rival as concrete steps: an instrument it wants that the chief lacks, a hut that helps the route under
+     * way, then the route's own line. Two ways are named, befriend or conquer; trade still counts but is not pushed.
+     */
     static List<Goal> rivalGoals(RivalStep r, int won, int total) {
         List<Goal> out = new ArrayList<>();
+        boolean music = r.route().isEmpty() || r.route().equals("trials");
+        if (music && !r.instrument().isEmpty()) out.add(new Goal("Craft a " + r.instrument() + ": " + r.name() + " want to hear it", 0, 1));
         if (!r.hut().isEmpty()) out.add(new Goal("Build a " + r.hut() + ": " + lowerFirst(r.hutEffect()), 0, 1));
         out.add(switch (r.route()) {
-            case "trade" -> new Goal("Trade with " + r.name() + (r.ask().isEmpty() ? "" : ": carry them loads of " + r.ask()), r.have(), r.need());
-            case "trials" -> new Goal("Trials of " + r.name() + ": use their Totem for the next trial", r.have(), r.need());
-            case "raid" -> new Goal("Raid " + r.name() + ": break their Totem, beat their chief", r.have(), r.need());
-            default -> new Goal("Win " + r.words() + ": raid, trade or trials", won, total);
+            case "trade" -> new Goal("Trade with " + r.name() + (r.ask().isEmpty() ? "" : ": bring loads of " + r.ask() + ", or hand them to your Trader"), r.have(), r.need());
+            case "trials" -> new Goal("Befriend " + r.name() + ": play for them at their Totem", r.have(), r.need());
+            case "raid" -> new Goal("Conquer " + r.name() + ": break their Totem, beat their chief", r.have(), r.need());
+            default -> new Goal("Win " + r.words() + ": play music at their Totem, or conquer it", won, total);
         });
         return out;
     }

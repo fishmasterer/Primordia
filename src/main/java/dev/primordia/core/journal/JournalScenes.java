@@ -129,18 +129,33 @@ public final class JournalScenes {
                     step("A Den makes room for 4 more.", "2 Dens at most. Huts grow your land.", kin(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)))),
             new Scene("rivals", List.of(
                     step("Rival tribes live nearby.", "They settle the day you found your tribe.", kin(Spot.LEFT), wild(Spot.RIGHT)),
-                    step("Win each your own way.", "Raid it, trade with it, or beat its trials.", you(Spot.LEFT), wild(Spot.RIGHT), item("minecraft:emerald", Spot.ABOVE_MID)),
+                    step("Win each your own way.", "Befriend it with music, or conquer it.", you(Spot.LEFT), wild(Spot.RIGHT), item("primordia:hide_drum", Spot.ABOVE_MID)),
                     step("All won and 14 members?", "You are ready to found a town.", kin(Spot.LEFT), you(Spot.MID), kin(Spot.RIGHT), glyph("gem_dna", Spot.ABOVE_MID)),
                     step("Craft a Town Hall.", "Iron, a bell and a banner.", item("minecraft:iron_ingot", Spot.LEFT), item("minecraft:bell", Spot.MID), item("minecraft:white_banner", Spot.RIGHT)))),
             new Scene("town", List.of(
                     step("Win every rival, reach 14.", "Then craft a Town Hall.", kin(Spot.LEFT), you(Spot.MID), kin(Spot.RIGHT)),
                     step("Place it on your land.", "Iron, a bell and a banner.", you(Spot.LEFT), item("primordia:town_hall", Spot.RIGHT)),
                     step("Kin become citizens.", "Your land grows to 7x7 chunks.", kin(Spot.LEFT), item("primordia:town_hall", Spot.MID), kin(Spot.RIGHT)))),
+            new Scene("civ_start", List.of(
+                    step("Fill a Town Chest.", "Logs and stone become materials.", you(Spot.LEFT), item("primordia:town_chest", Spot.MID), item("minecraft:oak_log", Spot.ABOVE_MID)),
+                    step("Ring the bell for level 1.", "Carry 16 logs to the Town Hall.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), item("minecraft:bell", Spot.ABOVE_MID)),
+                    step("Build a House.", "Take its Blueprint at the Town Hall.", you(Spot.LEFT), item("primordia:town_blueprint", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
+                    step("Then meet a rival city.", "Your Atlas shows the way.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), wild(Spot.RIGHT)))),
+            new Scene("winning", List.of(
+                    step("Read the city's card.", "Your Atlas shows what it likes.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), bar(0.4, Spot.RIGHT)),
+                    step("Trade.", "Open a route at its market keeper.", you(Spot.LEFT), item("minecraft:emerald", Spot.MID), wild(Spot.RIGHT)),
+                    step("Festivals.", "Invite it, then host at your Temple.", you(Spot.LEFT), item("minecraft:lectern", Spot.MID), wild(Spot.RIGHT)),
+                    step("Force.", "Plant a War Banner by its gate.", you(Spot.LEFT), item("primordia:war_banner", Spot.MID), item("minecraft:iron_sword", Spot.ABOVE_MID)))),
             new Scene("goods", List.of(
                     step("Craft a Town Chest.", "Place it on your town's land.", you(Spot.LEFT), item("primordia:town_chest", Spot.RIGHT)),
                     step("Logs, stone and iron.", "They turn into materials.", item("minecraft:oak_log", Spot.LEFT), item("minecraft:stone", Spot.MID), item("minecraft:iron_ingot", Spot.RIGHT)),
                     step("Emeralds, gold, diamonds.", "They turn into wealth.", item("minecraft:emerald", Spot.LEFT), item("minecraft:gold_ingot", Spot.MID), item("minecraft:diamond", Spot.RIGHT)),
                     step("A little each day.", "2 materials a citizen. The rest waits.", item("primordia:town_chest", Spot.MID), bar(0.7, Spot.ABOVE_MID)))),
+            new Scene("wealth", List.of(
+                    step("Treasure in the Town Chest.", "Emeralds, gold and diamonds.", item("minecraft:emerald", Spot.LEFT), item("primordia:town_chest", Spot.MID), item("minecraft:diamond", Spot.RIGHT)),
+                    step("Trade pays wealth.", "Deliver crates on a route.", you(Spot.LEFT), item("minecraft:barrel", Spot.MID), item("minecraft:gold_ingot", Spot.RIGHT)),
+                    step("Cheer drops when you help.", "Walk over the hearts.", kin(Spot.LEFT), item("primordia:cheer", Spot.ABOVE_MID), you(Spot.RIGHT)),
+                    step("The bell spends Cheer.", "From level 2 on.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), item("primordia:cheer", Spot.RIGHT)))),
             new Scene("building", List.of(
                     step("Streets grow from the Hall.", "Path, then gravel, then stone.", item("primordia:town_hall", Spot.LEFT), item("minecraft:dirt_path", Spot.MID), item("minecraft:gravel", Spot.RIGHT)),
                     step("Take a Blueprint.", "Right-click a plot between streets.", you(Spot.LEFT), item("primordia:town_blueprint", Spot.ABOVE_MID), kin(Spot.RIGHT)),
@@ -177,6 +192,11 @@ public final class JournalScenes {
                     step("Hold the Bone Whistle.", "Your guards must be near.", you(Spot.MID), item("primordia:bone_whistle", Spot.ABOVE_MID)),
                     step("Hold [key:orders].", "Pick an order.", you(Spot.LEFT), key("orders", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
                     step("They go.", "Move and Charge go where you look.", you(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)))),
+            new Scene("wellsprings", List.of(
+                    step("Diamonds on your Atlas.", "Rich sites between the cities.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), item("minecraft:gold_ingot", Spot.RIGHT)),
+                    step("Plant a Claim Post there.", "8 a day, however far.", you(Spot.LEFT), item("primordia:claim_post", Spot.MID), bar(1.0, Spot.ABOVE_MID)),
+                    step("Rivals race you for them.", "They arrive in 3 days.", wild(Spot.LEFT), item("primordia:claim_post", Spot.MID), you(Spot.RIGHT)),
+                    step("Beat the guards, or win the city.", "Then it is yours.", you(Spot.LEFT), item("minecraft:iron_sword", Spot.MID), wild(Spot.RIGHT)))),
             new Scene("travel", List.of(
                     step("Open a trade route.", "At a rival city's market.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), kin(Spot.RIGHT)),
                     step("Better roads, more deliveries.", "Trail 1, Road 2, Rail 3 a day.", item("minecraft:dirt_path", Spot.LEFT), item("minecraft:gravel", Spot.MID), item("minecraft:rail", Spot.RIGHT)),
@@ -259,6 +279,11 @@ public final class JournalScenes {
                     step("Give it.", "A player, a creature or a rival Totem.", you(Spot.LEFT), item("primordia:gift_bundle", Spot.ABOVE_MID), item("primordia:totem", Spot.RIGHT)),
                     step("Play the Hide Drum.", "A strong Dance, or a show for rivals.", you(Spot.LEFT), item("primordia:hide_drum", Spot.ABOVE_LEFT), wild(Spot.RIGHT), glyph("display_dance", Spot.ABOVE_RIGHT)),
                     step("Trade at a Barter Stump.", "Hold the price and use it.", you(Spot.LEFT), item("primordia:barter_stump", Spot.MID), item("minecraft:emerald", Spot.ABOVE_MID)))),
+            new Scene("outfits", List.of(
+                    step("Craft a Hide outfit.", "Leather, string and feathers.", you(Spot.LEFT), item("primordia:hide_mantle", Spot.MID), item("minecraft:leather", Spot.ABOVE_MID)),
+                    step("Thread a bead at a Smithing Table.", "Copper, gold or an emerald sets its grade.", item("primordia:fang_bead", Spot.LEFT), item("minecraft:smithing_table", Spot.MID), item("minecraft:emerald", Spot.RIGHT)),
+                    step("Three beads, three strengths.", "Fighting, rivals and gathering.", item("primordia:fang_bead", Spot.LEFT), item("primordia:feather_bead", Spot.MID), item("primordia:seed_bead", Spot.RIGHT)),
+                    step("Dress your kin.", "Use a piece on one; shears take it off.", you(Spot.LEFT), item("primordia:hide_headdress", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
             new Scene("journal", List.of(
                     step("Press [key:journal] to open this book.", "Or use the book itself.", you(Spot.MID), item("primordia:journal", Spot.ABOVE_MID)),
                     step("You: what to do next.", "The compass points to your goal.", you(Spot.MID), glyph("nest_home", Spot.ABOVE_MID)),

@@ -150,7 +150,8 @@ public final class ImpressEncounter {
      */
     private Opening tryStart(CreatureEntity c, ServerPlayer p, long now, boolean tell, boolean greeting) {
         if (dev.primordia.neoforge.tribe.RivalCamps.unwonMember(c)) {
-            if (greeting) dev.primordia.neoforge.tribe.RivalCamps.refuseBefriend(p, c);
+            if (greeting && dev.primordia.neoforge.tribe.RivalCamps.isChief(c)) dev.primordia.neoforge.tribe.RivalCamps.chiefTalk(p, c);
+            else if (greeting) dev.primordia.neoforge.tribe.RivalCamps.refuseBefriend(p, c);
             return Opening.REFUSED;
         }
         if (dev.primordia.neoforge.civ.CityFolk.is(c)) {

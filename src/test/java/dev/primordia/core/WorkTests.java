@@ -253,6 +253,9 @@ public final class WorkTests {
         check("base body builds about a block a second", JobRules.ticksPerBlock(weak) >= 18 && JobRules.ticksPerBlock(weak) <= 26);
         check("strong bodies build faster", JobRules.ticksPerBlock(strong) < JobRules.ticksPerBlock(weak));
         check("never faster than 6 ticks", JobRules.ticksPerBlock(new Stats(200, 0.6, 40, 20, 32, 1.5)) == 6);
+        check("a block high above is in reach from the ground beside it", JobRules.reach(2, 20, 1) <= JobRules.REACH);
+        check("height past the lift counts again", JobRules.reach(0, JobRules.LIFT + 6, 0) > JobRules.REACH);
+        check("far to the side or below is out of reach at any height", JobRules.reach(6, 10, 0) > JobRules.REACH && JobRules.reach(0, -6, 0) > JobRules.REACH);
         check("sharp senses gather further", JobRules.gatherRadius(strong) > JobRules.gatherRadius(weak));
         check("big bodies carry more", JobRules.carryItems(strong) > JobRules.carryItems(weak));
     }

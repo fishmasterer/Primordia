@@ -30,14 +30,24 @@ public final class TownSteps {
     }
 
     public static List<Goal> goals(State s) {
-        List<Goal> out = new ArrayList<>();
-        if (s.starving()) out.add(new Goal("Feed your citizens: put food in a Town Chest", 0, 0));
-        if (s.materials() < FIRST_HOUSE_MATERIALS)
-            out.add(new Goal("Fill a Town Chest: materials for your first house", (int) s.materials(), FIRST_HOUSE_MATERIALS));
-        else if (s.level() == 0)
-            out.add(new Goal("Ring the Town Hall's bell: carry 16 logs for level 1", 0, 0));
-        else if (s.materialsCap() > 0 && s.materialsToday() < s.materialsCap())
-            out.add(new Goal("Fill today's Town Chest intake", s.materialsToday(), s.materialsCap()));
+        List<Goal> out = new ArrayList<>(firstHour(s));
+        if (out.isEmpty()) intake(s).ifPresent(out::add);
         return out.isEmpty() ? out : List.of(out.get(0));
+    }
+
+    /** The first hour, one step at a time: food if they went hungry, the first chest, then the bell for level 1. */
+    public static List<Goal> firstHour(State s) {
+        if (s.starving()) return List.of(new Goal("Feed your citizens: put food in a Town Chest", 0, 0));
+        if (s.materials() < FIRST_HOUSE_MATERIALS)
+            return List.of(new Goal("Fill a Town Chest: materials for your first house", (int) s.materials(), FIRST_HOUSE_MATERIALS));
+        if (s.level() == 0) return List.of(new Goal("Ring the Town Hall's bell: carry 16 logs for level 1", 0, 0));
+        return List.of();
+    }
+
+    /** The daily chore once the first hour is done: today's Town Chest intake, until it is full. */
+    public static java.util.Optional<Goal> intake(State s) {
+        if (s.materials() < FIRST_HOUSE_MATERIALS || s.level() == 0) return java.util.Optional.empty();
+        return s.materialsCap() > 0 && s.materialsToday() < s.materialsCap()
+                ? java.util.Optional.of(new Goal("Fill today's Town Chest intake", s.materialsToday(), s.materialsCap())) : java.util.Optional.empty();
     }
 }

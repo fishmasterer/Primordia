@@ -75,9 +75,12 @@ public final class PrimordiaClient {
     @SubscribeEvent
     public static void totemColours(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block event) {
         // A tribe's Totem wears its species' colours (accent on the paint, base on the bands); an unfounded one the old teal.
-        event.register((state, level, pos, tint) -> pos == null ? (tint == 1 ? 0xFF7FF0E0 : 0xFF3C8D93)
-                : ClientTribes.totemAt(pos).map(l -> 0xFF000000 | (tint == 1 ? l.accent() : l.base()))
-                        .orElse(tint == 1 ? 0xFF7FF0E0 : 0xFF3C8D93), Primordia.TOTEM.get());
+        // Tints 2 and up are the carved heads of rival tribes won, each in that rival's colour (plain hide if unknown).
+        event.register((state, level, pos, tint) -> pos == null ? (tint == 1 ? 0xFF7FF0E0 : tint >= 2 ? 0xFF000000 | ClientTribes.HIDE : 0xFF3C8D93)
+                : ClientTribes.totemAt(pos).map(l -> 0xFF000000 | (tint >= 2
+                                ? (tint - 2 < l.trophies().size() ? l.trophies().get(tint - 2) : ClientTribes.HIDE)
+                                : tint == 1 ? l.accent() : l.base()))
+                        .orElse(tint == 1 ? 0xFF7FF0E0 : tint >= 2 ? 0xFF000000 | ClientTribes.HIDE : 0xFF3C8D93), Primordia.TOTEM.get());
         // Hut paint takes the colours of the tribe whose land it stands in, live.
         event.register((state, level, pos, tint) -> ClientTribes.paint(pos, tint),
                 dev.primordia.neoforge.tribe.TribePaint.PAINTED_PLANKS.get(), dev.primordia.neoforge.tribe.TribePaint.PENNANT.get());
@@ -93,6 +96,9 @@ public final class PrimordiaClient {
         }, Primordia.CREATURE_EGG_ITEM.get());
         event.register((stack, layer) -> 0xFF000000 | ClientTribes.HIDE,
                 dev.primordia.neoforge.tribe.TribePaint.PAINTED_PLANKS.get());
+        // Outfit pieces: layer 0 is the dyed hide, layer 1 the beads and fringe.
+        event.register((stack, layer) -> layer == 0 ? net.minecraft.world.item.component.DyedItemColor.getOrDefault(stack, ArmourRenderer.LEATHER) | 0xFF000000 : 0xFFFFFFFF,
+                dev.primordia.neoforge.tribe.Outfits.pieces().stream().map(d -> d.get()).toArray(net.minecraft.world.level.ItemLike[]::new));
     }
 
     @SubscribeEvent

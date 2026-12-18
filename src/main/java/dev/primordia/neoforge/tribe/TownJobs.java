@@ -57,13 +57,13 @@ public final class TownJobs {
 
     // ---- the Miner ----------------------------------------------------------------------------------------------
 
-    static final class MineGoal extends Goal {
+    public static final class MineGoal extends Goal {
         private final CreatureEntity c;
         private final List<ItemStack> load = new ArrayList<>();
         private BlockPos face, home;
         private int work, trips, cooldown;
 
-        MineGoal(CreatureEntity c) {
+        public MineGoal(CreatureEntity c) {
             this.c = c;
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
@@ -124,6 +124,9 @@ public final class TownJobs {
                 face = null; // one trip at a time; the next starts from the board again
                 return;
             }
+            // No face: the last trip just ended. Minecraft can tick a goal again before it checks canContinueToUse,
+            // so wait here; the goal then stops and canUse picks a new face (0.25.8 crashed on the null face).
+            if (face == null) return;
             if (TribeGoals.dist(c, face) > 3) {
                 c.setActivity(Activity.NONE);
                 TribeGoals.walkTo(c, face, 1.0);

@@ -4,7 +4,6 @@ import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.social.Display;
-import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.social.Social;
 import net.minecraft.ChatFormatting;
@@ -24,23 +23,26 @@ import net.minecraft.world.phys.AABB;
 import java.util.List;
 
 /**
- * A tribal instrument (Spore's social tools). Played near a wild creature you are impressing, it counts as a
- * Dance with {@link #BONUS} extra power, so a body with weak social parts can still win friends. Played at a
- * rival tribe's Totem by its rival chief, once a day, it is a performance that warms them like a large gift
- * (see {@code Rivals.use}).
+ * A tribal instrument, the first a chief makes (the others are {@link InstrumentItem}s). Played near a wild creature
+ * you are impressing, it counts as a Dance with {@link #BONUS} extra power, so a body with weak social parts can
+ * still win friends. Used on a rival tribe's Totem it starts a performance, and during one it answers the rival
+ * chief's call for the drum ({@code RivalMusic}).
  */
 public class HideDrumItem extends Item {
     public static final int BONUS = 2, COOLDOWN = 40;
-    /** How much a rival's meter rises for a performance, and how often it can be given. */
-    public static final int RIVAL_METER = 6;
-    public static final long RIVAL_EVERY = 24000;
-
     public HideDrumItem(Properties props) { super(props); }
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        if (player instanceof ServerPlayer sp) play(sp);
-        player.getCooldowns().addCooldown(this, COOLDOWN);
+        int cooldown = COOLDOWN;
+        if (player instanceof ServerPlayer sp) {
+            if (dev.primordia.neoforge.tribe.RivalMusic.played(sp, dev.primordia.core.tribe.MusicRules.Instrument.DRUM)) cooldown = InstrumentItem.CALL_COOLDOWN;
+            else {
+                play(sp);
+                InstrumentItem.rouse(sp, dev.primordia.core.tribe.MusicRules.Instrument.DRUM);
+            }
+        }
+        player.getCooldowns().addCooldown(this, cooldown);
         return InteractionResultHolder.consume(player.getItemInHand(hand));
     }
 
@@ -58,6 +60,11 @@ public class HideDrumItem extends Item {
     /** Plays for the creatures around. Returns how many encounters it answered. */
     public static int play(ServerPlayer p) {
         sound(p);
+        return dance(p);
+    }
+
+    /** Music as a Dance for the wild creatures the player is impressing. Returns how many encounters it answered. */
+    public static int dance(ServerPlayer p) {
         int power = Math.max(0, Social.power(p, Display.DANCE)) + BONUS;
         int answered = 0;
         for (CreatureEntity c : p.serverLevel().getEntitiesOfClass(CreatureEntity.class,
@@ -68,19 +75,10 @@ public class HideDrumItem extends Item {
         return answered;
     }
 
-    /** True (and spends the day's performance) if this rival hasn't heard the player's drum today. */
-    public static boolean perform(ServerPlayer p, java.util.UUID rival) {
-        if (!WorldClock.tryCooldown(p.server, "hide_drum_" + rival, p.getUUID(), RIVAL_EVERY)) {
-            p.displayClientMessage(Notify.text("goods.hide_drum_item.they_heard_drum_today"), true);
-            return false;
-        }
-        sound(p);
-        return true;
-    }
-
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         lines.add(Notify.text("goods.hide_drum_item.play_while_impressing_wild").withStyle(ChatFormatting.GRAY));
         lines.add(Notify.text("goods.hide_drum_item.play_at_rival_totem").withStyle(ChatFormatting.GRAY));
+        lines.add(Notify.text("goods.instrument_item.rouse_tip_drum").withStyle(ChatFormatting.GRAY));
     }
 }

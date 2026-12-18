@@ -1,0 +1,18 @@
+{
+    DataVersion: 1,
+    Seeded: {
+        "34095464-f8f6-44ab-bac3-e454c6636de4": 1
+    },
+    Sites: [
+        {
+            Day: 12L,
+            Dim: "minecraft:overworld",
+            Id: [I; 872984676, -118340437, -1161698220, -966365730],
+            Kind: "gold",
+            State: "city",
+            Who: [I; 100, 200, 300, 400],
+            X: 320,
+            Z: -144
+        }
+    ]
+}

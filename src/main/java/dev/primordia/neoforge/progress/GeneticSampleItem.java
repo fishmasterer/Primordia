@@ -18,7 +18,8 @@ import net.minecraft.world.level.Level;
 import java.util.List;
 
 /**
- * Found in chests (see "loot" unlocks). Right-click to unlock the part it holds; a sample of a part you
+ * Found in chests (see "loot" unlocks) and dropped by creatures. Walking over one as a creature takes it in at once
+ * ({@link #pickup}); one already in the inventory (from a chest) is used with right-click. A sample of a part you
  * already have turns into DNA instead.
  */
 public class GeneticSampleItem extends Item {
@@ -30,6 +31,32 @@ public class GeneticSampleItem extends Item {
         ItemStack s = new ItemStack(Primordia.GENETIC_SAMPLE.get());
         s.set(Primordia.SAMPLE_PART.get(), partId);
         return s;
+    }
+
+    /**
+     * A creature that walks over a sample takes it in at once: the part is unlocked (or refined, or paid in DNA if
+     * there is nothing left to learn from it) and nothing goes into the inventory (playtest 0.25.8: "the looted
+     * parts still fill up the inventory really fast"). A player who hasn't hatched picks it up as an item to keep.
+     */
+    static void pickup(net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent.Pre e) {
+        var item = e.getItemEntity();
+        if (!item.getItem().is(Primordia.GENETIC_SAMPLE.get()) || !(e.getPlayer() instanceof ServerPlayer p)) return;
+        String part = item.getItem().get(Primordia.SAMPLE_PART.get());
+        if (part == null || !dev.primordia.neoforge.form.Forms.isEvolved(p)) return;
+        e.setCanPickup(net.neoforged.neoforge.common.util.TriState.FALSE);
+        if (item.isRemoved() || item.hasPickUpDelay()) return;
+        if (item.getTarget() != null && !item.getTarget().equals(p.getUUID())) return;
+        int n = item.getItem().getCount();
+        item.discard();
+        for (int i = 0; i < n; i++)
+            if (!Progression.unlockPart(p, part, dev.primordia.core.journal.PartFind.SAMPLE)) Progression.giveDna(p, DnaRewards.DUPLICATE_SAMPLE, "duplicate sample");
+        p.serverLevel().playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.ITEM_PICKUP, net.minecraft.sounds.SoundSource.PLAYERS, 0.3f, 1.6f);
+    }
+
+    /** For game tests: a pickup with no delay. */
+    public static void forTestsPickup(ServerPlayer p, net.minecraft.world.entity.item.ItemEntity e) {
+        e.setNoPickUpDelay();
+        pickup(new net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent.Pre(p, e));
     }
 
     @Override

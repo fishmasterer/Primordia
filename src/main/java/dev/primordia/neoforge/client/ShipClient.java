@@ -30,6 +30,8 @@ public final class ShipClient {
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
         e.registerEntityRenderer(Voyage.SHIP.get(), ShipRenderer::new);
+        e.registerEntityRenderer(dev.primordia.neoforge.voyage.Voids.CORSAIR.get(), ShipRenderer::new);
+        e.registerEntityRenderer(dev.primordia.neoforge.voyage.Voids.FOLD.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
     }
 
     @SubscribeEvent
@@ -170,7 +172,9 @@ public final class ShipClient {
             pose.mulPose(Axis.XP.rotationDegrees(-pitch));
             pose.mulPose(Axis.ZP.rotationDegrees(bank));
             pose.translate(0, -0.5, 0);
-            int paint = speciesPaint(s.owner() == null ? null : s.level().getPlayerByUUID(s.owner()));
+            // Corsairs fly in raider red.
+            int paint = s instanceof dev.primordia.neoforge.voyage.Voids.CorsairEntity ? 0xB02A22
+                    : speciesPaint(s.owner() == null ? null : s.level().getPlayerByUUID(s.owner()));
             int overlay = OverlayTexture.pack(0, OverlayTexture.v(s.hurtTime > 0));
             draw(s.design(), pose, buffers, light, overlay, paint);
             pose.popPose();

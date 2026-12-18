@@ -89,4 +89,10 @@ public class VehicleWorkshopBlock extends BaseEntityBlock {
         if (level.isClientSide) return null;
         return createTickerHelper(type, Vehicles.WORKSHOP_ENTITY.get(), (l, p, s, be) -> be.serverTick((ServerLevel) l));
     }
+
+    @Override
+    public void appendHoverText(net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.Item.TooltipContext ctx,
+                                java.util.List<net.minecraft.network.chat.Component> lines, net.minecraft.world.item.TooltipFlag flag) {
+        lines.add(net.minecraft.network.chat.Component.translatable("block.primordia.vehicle_workshop.tip").withStyle(net.minecraft.ChatFormatting.GRAY));
+    }
 }

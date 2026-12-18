@@ -2,7 +2,7 @@
   "type": "primordia:loft",
   "generator": {
     "type": "minecraft:noise",
-    "settings": "minecraft:floating_islands",
+    "settings": "primordia:loft",
     "biome_source": {
       "type": "minecraft:fixed",
       "biome": "primordia:loft_islands"

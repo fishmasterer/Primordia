@@ -24,6 +24,8 @@ public final class TribeTests {
     private static final String DIM = "minecraft:overworld";
 
     public static void main(String[] args) {
+        givenNames();
+        kinTalent();
         populationAndFood();
         playerTribeRivalry();
         claimSize();
@@ -225,6 +227,63 @@ public final class TribeTests {
         check("not food is 0", TribeRules.foodValue(0, 0, false) == 0);
     }
 
+    static void kinTalent() {
+        var jobs = dev.primordia.core.tribe.RoleSkills.JOBS;
+        java.util.Map<String, Double> body = new java.util.LinkedHashMap<>();
+        for (String j : jobs) body.put(j, 1.0);
+        java.util.Set<String> gifts = new java.util.HashSet<>();
+        boolean apart = true, bounded = true;
+        for (int i = 0; i < 200; i++) {
+            java.util.UUID id = new java.util.UUID(i * 7919L, i);
+            String gift = dev.primordia.core.tribe.KinTalent.gift(id, jobs), flaw = dev.primordia.core.tribe.KinTalent.flaw(id, jobs);
+            gifts.add(gift);
+            apart &= jobs.contains(gift) && jobs.contains(flaw) && !gift.equals(flaw);
+            var own = dev.primordia.core.tribe.KinTalent.apply(body, id, jobs, java.util.Map.of());
+            bounded &= Math.abs(own.get(gift) - 1.15) < 1e-9 && Math.abs(own.get(flaw) - 0.90) < 1e-9
+                    && own.values().stream().filter(v -> v == 1.0).count() == jobs.size() - 2;
+        }
+        check("every member has a gift and a different flaw", apart);
+        check("a gift is +0.15, a flaw -0.10, the rest the body's", bounded);
+        check("gifts spread over the jobs: " + gifts, gifts.size() == jobs.size());
+        java.util.UUID one = new java.util.UUID(1, 2);
+        check("a talent never changes", dev.primordia.core.tribe.KinTalent.gift(one, jobs).equals(dev.primordia.core.tribe.KinTalent.gift(one, jobs)));
+        check("practice grows to +0.20 over five days", dev.primordia.core.tribe.KinTalent.practice(0) == 0
+                && Math.abs(dev.primordia.core.tribe.KinTalent.practice(60_000) - 0.10) < 1e-9
+                && dev.primordia.core.tribe.KinTalent.practice(10_000_000) == 0.20);
+        check("practice has ranks", dev.primordia.core.tribe.KinTalent.rank(0).isEmpty() && dev.primordia.core.tribe.KinTalent.rank(60_000).equals("practised")
+                && dev.primordia.core.tribe.KinTalent.rank(120_000).equals("veteran"));
+        java.util.Map<String, Double> strong = new java.util.LinkedHashMap<>();
+        for (String j : jobs) strong.put(j, 1.45);
+        var capped = dev.primordia.core.tribe.KinTalent.apply(strong, one, jobs, java.util.Map.of(dev.primordia.core.tribe.KinTalent.gift(one, jobs), 120_000L));
+        check("skills stay within 0.5 to 1.5", capped.values().stream().allMatch(v -> v >= 0.5 && v <= 1.5));
+    }
+
+    static void givenNames() {
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        java.util.List<String> taken = new java.util.ArrayList<>();
+        for (int i = 0; i < 200; i++) {
+            String n = dev.primordia.core.species.GivenNames.pick("Hobkin", i, taken);
+            check("a given name is a capitalised word: " + n, !n.isBlank() && Character.isUpperCase(n.charAt(0)) && n.length() <= 24);
+            taken.add(n);
+            seen.add(n.toLowerCase());
+        }
+        check("200 members of one tribe never share a name", seen.size() == 200);
+        check("the same seed gives the same name", dev.primordia.core.species.GivenNames.pick("Hobkin", 7, java.util.List.of())
+                .equals(dev.primordia.core.species.GivenNames.pick("Hobkin", 7, java.util.List.of())));
+        java.util.Set<String> a = new java.util.HashSet<>(), b = new java.util.HashSet<>();
+        for (int i = 0; i < 60; i++) {
+            a.add(dev.primordia.core.species.GivenNames.pick("Hobkin", i, java.util.List.of()).substring(0, 1));
+            b.add(dev.primordia.core.species.GivenNames.pick("Zirithster", i, java.util.List.of()).substring(0, 1));
+        }
+        check("species differ in their sounds: " + a + " " + b, !a.equals(b));
+        boolean clean = true;
+        for (String species : new String[] {"Hobkin", "Zirithster", "Skyosaurus", "Murlop", "Shitake", "Fenra", "Dikdik", "Kokling"})
+            for (int i = 0; i < 3000; i++) clean &= !dev.primordia.core.species.GivenNames.blocked(dev.primordia.core.species.GivenNames.pick(species, i, java.util.List.of()));
+        check("no name holds a blocked sound", clean);
+        check("the blocklist catches a rude word", dev.primordia.core.species.GivenNames.blocked("Shitar") && !dev.primordia.core.species.GivenNames.blocked("Miro"));
+        check("one species has thousands of names", dev.primordia.core.species.GivenNames.perSpecies() == 3000);
+    }
+
     static void check(String name, boolean ok) {
         if (ok) {
             passed++;
@@ -288,23 +347,27 @@ public final class TribeTests {
         check("all done: ready to found a town", dev.primordia.core.progress.FoundingGoals.tribeGoals(ready).get(0).text().equals("Ready to found a town"));
         // Step 1 of the Tribe goals plan: the town pinned with progress, and rivals as concrete steps.
         var stage = dev.primordia.core.progress.FoundingGoals.stageGoal(1, 3, 9);
-        check("pinned town goal " + stage, stage.text().equals("Found a town: rivals 1/3, members 9/14") && stage.have() == 10 && stage.need() == 17);
+        check("pinned town goal " + stage, stage.text().equals("Goal: win 3 rival tribes, by music or by force (1/3)") && stage.have() == 10 && stage.need() == 17);
+        check("the pinned goal shows the tribe's leaning", dev.primordia.core.progress.FoundingGoals.stageGoal(1, 3, 9, "Welcoming").text().endsWith("(1/3) · leaning Welcoming"));
+        check("rivals won: the pinned goal turns to members", dev.primordia.core.progress.FoundingGoals.stageGoal(3, 3, 9).text().equals("Goal: grow to 14 members to found a town (9/14)"));
         check("pinned goal caps at the target", dev.primordia.core.progress.FoundingGoals.stageGoal(5, 3, 20).have() == 17);
         java.util.function.Function<dev.primordia.core.progress.FoundingGoals.RivalStep, java.util.List<dev.primordia.core.progress.CreatureGoals.Goal>> with =
                 r -> dev.primordia.core.progress.FoundingGoals.tribeGoals(new dev.primordia.core.progress.FoundingGoals.TribeState(
                         8, 9, 200, 54, false, false, 14, 1, 9, 0, 3, r.words(), 1, null, r));
         var unpicked = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe",
                 "the Mossback Tribe, about 230 blocks north-east", "", 0, 0, "", "", ""));
-        check("no route yet: the three ways " + unpicked, unpicked.get(0).text().equals("Win the Mossback Tribe, about 230 blocks north-east: raid, trade or trials"));
+        check("no route yet: the two ways " + unpicked, unpicked.get(0).text().equals("Win the Mossback Tribe, about 230 blocks north-east: play music at their Totem, or conquer it"));
+        var noFlute = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "", 0, 0, "", "", "", "Reed Flute"));
+        check("an instrument they want comes first " + noFlute, noFlute.get(0).text().equals("Craft a Reed Flute: the Mossback Tribe want to hear it"));
         var trading = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "trade", 2, 10, "berries",
                 "Larder", "+300 food store, unlocks Traders"));
         check("trade: build the Larder first " + trading, trading.get(0).text().equals("Build a Larder: +300 food store, unlocks Traders"));
-        check("trade: today's ask and deliveries " + trading, trading.get(1).text().equals("Trade with the Mossback Tribe: carry them loads of berries")
+        check("trade: today's ask and deliveries " + trading, trading.get(1).text().equals("Trade with the Mossback Tribe: bring loads of berries, or hand them to your Trader")
                 && trading.get(1).have() == 2 && trading.get(1).need() == 10);
         var trials = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "trials", 1, 3, "", "", ""));
-        check("trials line " + trials, trials.get(0).text().startsWith("Trials of the Mossback Tribe") && trials.get(0).have() == 1);
+        check("music line " + trials, trials.get(0).text().equals("Befriend the Mossback Tribe: play for them at their Totem") && trials.get(0).have() == 1);
         var raid = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "raid", 1, 2, "", "", ""));
-        check("raid line " + raid, raid.get(0).text().equals("Raid the Mossback Tribe: break their Totem, beat their chief"));
+        check("raid line " + raid, raid.get(0).text().equals("Conquer the Mossback Tribe: break their Totem, beat their chief"));
     }
 
     static void party() {

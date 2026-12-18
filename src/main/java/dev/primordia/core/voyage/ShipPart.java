@@ -47,7 +47,16 @@ public enum ShipPart {
     CARGO_MAGNET("cargo_magnet", "Cargo magnet", Slot.TOOL, 0, 0, 0, 0, 0, 0, "",
             "Hover low and it lifts loose items within 6 blocks into the bay.", Hull.cost("minecraft:iron_ingot", 6, "minecraft:redstone", 6)),
     FLOODLIGHT("floodlight", "Floodlight", Slot.TOOL, 0, 0, 0, 0, 0, 0, "",
-            "Everyone aboard sees in the dark.", Hull.cost("minecraft:glowstone", 2, "minecraft:glass", 2));
+            "Everyone aboard sees in the dark.", Hull.cost("minecraft:glowstone", 2, "minecraft:glass", 2)),
+    PULSE_CANNON("pulse_cannon", "Pulse cannon", Slot.TOOL, 0, -1, 0, 0, 0, 0, "",
+            "With a pilot aboard, fires at the nearest Corsair or hostile creature within 24 blocks. -1 speed.",
+            Hull.cost("minecraft:blaze_rod", 4, "minecraft:iron_ingot", 8, "minecraft:redstone", 4)),
+    WARD_SHIELD("ward_shield", "Ward shield", Slot.TOOL, 0, 0, 0, 0, 0, 0, VoidRules.CORSAIR_FIND,
+            "Takes half off every hit, and mends the hull out of a fight. Salvaged from a downed Corsair.",
+            Hull.cost("minecraft:amethyst_shard", 6, "minecraft:iron_ingot", 6)),
+    SURVEY_SCANNER("survey_scanner", "Survey scanner", Slot.TOOL, 0, 0, 0, 0, 0, 0, "",
+            "Surveys the planet's creatures within 20 blocks for the pilot's journal, as the Survey Lens does.",
+            Hull.cost("minecraft:spyglass", 1, "minecraft:copper_ingot", 6));
 
     public enum Slot {
         DRIVE("Drive"), TANK("Tank"), BAY("Bay"), TOOL("Tool");

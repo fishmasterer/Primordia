@@ -249,10 +249,7 @@ public final class Diplomacy {
         long today = TownSavedData.get(server).onlineDays(id);
         TownDiplomacy.Mode now = d.mode(id, today);
         Optional<TownDiplomacy.Mode> pending = d.pending(id);
-        Stance worst = Stance.NEUTRAL;
-        for (Town o : TownSavedData.get(server).all())
-            if (!o.id().equals(id) && relation(server, id, o.id()).stance() == Stance.WAR) worst = Stance.WAR;
-        Optional<String> no = TownDiplomacy.modeRefusal(now, pending, to, anyRival(server, id), worst);
+        Optional<String> no = modeRefusal(server, id, to);
         if (no.isPresent()) { Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.refused", no.get()); return false; }
         if (to == now) {
             d.pendingMode.remove(id);
@@ -267,6 +264,15 @@ public final class Diplomacy {
         return true;
     }
 
+    /** Why the town can't be set to {@code to} now, or empty. */
+    static Optional<String> modeRefusal(MinecraftServer server, UUID id, TownDiplomacy.Mode to) {
+        Data d = Data.get(server);
+        Stance worst = Stance.NEUTRAL;
+        for (Town o : TownSavedData.get(server).all())
+            if (!o.id().equals(id) && relation(server, id, o.id()).stance() == Stance.WAR) worst = Stance.WAR;
+        return TownDiplomacy.modeRefusal(d.mode(id, TownSavedData.get(server).onlineDays(id)), d.pending(id), to, anyRival(server, id), worst);
+    }
+
     static String stanceKey(RelationLedger.StanceResult r) {
         return switch (r) {
             case TOO_SOON -> "civ.diplomacy.stance_too_soon";
@@ -279,54 +285,9 @@ public final class Diplomacy {
 
     // ---- the list ------------------------------------------------------------------------------------------------
 
-    /** Every town yours has met: its level, how you stand, the meter, and (for the leader) what can be done. */
+    /** Every city and town yours has met, as the "Other towns" menu ({@link TownsMenu}). */
     public static void list(ServerPlayer p) {
-        MinecraftServer server = p.server;
-        Optional<Town> t = RivalCities.townOf(server, p.getUUID());
-        if (t.isEmpty()) { Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.found_first"); return; }
-        UUID me = t.get().id();
-        Data d = Data.get(server);
-        TownDiplomacy.Mode mode = mode(server, me);
-        Notify.Readout out = Notify.readout("hall", Notify.text("civ.diplomacy.list_head", t.get().name(), mode.displayName));
-        d.pending(me).ifPresent(m -> out.line(Notify.Tone.NOTE, "civ.diplomacy.mode_pending", m.displayName));
-        boolean leads = t.get().leader().equals(p.getUUID());
-        if (leads) {
-            TownDiplomacy.Mode other = mode == TownDiplomacy.Mode.PEACEFUL ? TownDiplomacy.Mode.OPEN : TownDiplomacy.Mode.PEACEFUL;
-            out.line(button("ui.set_mode." + other.name().toLowerCase(), "/town mode " + other.name().toLowerCase(),
-                    "ui.set_mode_hover." + other.name().toLowerCase()));
-        }
-        Set<UUID> met = new LinkedHashSet<>(RivalCityData.get(server).metTowns(me));
-        for (Town o : TownSavedData.get(server).all()) if (met(server, me, o.id())) met.add(o.id());
-        met.remove(me);
-        for (UUID id : met) TownSavedData.get(server).get(id).ifPresent(o -> out.line(row(server, t.get(), o, leads)));
-        // The rival cities met (0.24.6 playtest: "it says this even though I've visited at least 4 towns"): in single
-        // player they are the only other towns there are, and the list said none had been met.
-        int cities = cities(p, t.get(), out);
-        if (met.isEmpty()) out.line(Notify.Tone.NOTE, cities > 0 ? "civ.diplomacy.no_team_towns" : "civ.diplomacy.none_met");
-        out.send(p);
-    }
-
-    /** One line for each rival city your town has met: size, trait, how you stand, and whether it is yours. */
-    static int cities(ServerPlayer p, Town t, Notify.Readout out) {
-        MinecraftServer server = p.server;
-        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
-        long online = TownSavedData.get(server).onlineDays(t.id());
-        int n = 0;
-        for (UUID id : data.atlas(t.id())) {
-            var oc = data.get(id);
-            if (oc.isEmpty()) continue;
-            var c = oc.get();
-            var s = data.standing(id, t.id(), online);
-            if (!s.met()) continue;
-            if (n++ == 0) out.line(Component.empty()).line(Notify.Tone.PLAIN, "civ.diplomacy.cities_head");
-            String held = s.held().map(h -> h.kind().displayName).orElse(null);
-            boolean route = dev.primordia.neoforge.civ.rival.TradeRoutes.isOpen(server, id, t.id());
-            out.line(Notify.Tone.PLAIN, held != null ? "civ.diplomacy.city_row_held" : "civ.diplomacy.city_row",
-                    c.name(), c.size().displayName.toLowerCase(), c.trait().displayName,
-                    RivalCities.relation(server, c, t), held != null ? held : route ? "trade route open" : "no route");
-        }
-        if (n > 0) out.line(Notify.Tone.NOTE, "civ.diplomacy.cities_atlas");
-        return n;
+        TownsMenu.open(p);
     }
 
     /** Another town's Hall: you meet it, and see where you stand. */
@@ -338,27 +299,7 @@ public final class Diplomacy {
         }
         meet(p.server, t.get().id(), other.id());
         if (TownTrade.handOver(p, other)) return; // a crate in hand on an open route: a delivery
-        Notify.readout("hall", Component.literal(other.name())).line(row(p.server, t.get(), other, t.get().leader().equals(p.getUUID()))).send(p);
-    }
-
-    static MutableComponent row(MinecraftServer server, Town me, Town o, boolean leads) {
-        Relation r = relation(server, me.id(), o.id());
-        String label = TownDiplomacy.label(r.stance(), denounced(server, me.id(), o.id()), denounced(server, o.id(), me.id()));
-        MutableComponent line = Notify.text(Notify.Tone.HINT, "civ.diplomacy.row", o.name(), o.level(), label, r.meter(), mode(server, o.id()).displayName);
-        String id = o.id().toString();
-        line.append(" ").append(Notify.text(Notify.Tone.NOTE, "civ.town_trade.their_wants", TownTrade.wantsLine(server, o.id())));
-        if (r.stance() != Stance.WAR && !TownTrade.isOpen(server, me.id(), o.id()))
-            line.append(" ").append(button("ui.open_trade", "/town trade " + id, "ui.open_trade_hover"));
-        if (!leads) return line;
-        if (r.stance() == Stance.ALLIED) line.append(" ").append(button("ui.end_alliance", "/town unally " + id, "ui.end_alliance_hover"));
-        else {
-            boolean offered = Data.get(server).offers.getOrDefault(o.id(), Set.of()).contains(me.id());
-            line.append(" ").append(button(offered ? "ui.accept_alliance" : "ui.offer_alliance", "/town ally " + id, "ui.offer_alliance_hover"));
-            if (r.stance() != Stance.WAR)
-                line.append(" ").append(denounced(server, me.id(), o.id()) ? button("ui.withdraw", "/town withdraw " + id, "ui.withdraw_hover")
-                        : button("ui.denounce", "/town denounce " + id, "ui.denounce_hover"));
-        }
-        return line;
+        TownsMenu.open(p, other.id().toString());
     }
 
     static MutableComponent button(String key, String command, String hoverKey) {

@@ -75,6 +75,7 @@ public final class ShipRules {
             case OUTPOST_FIND -> "Found an outpost on any planet.";
             case "ring2" -> "Found on the first ring's planets.";
             case "ring3" -> "Found on the second ring's planets.";
+            case VoidRules.CORSAIR_FIND -> "Salvaged from the first Corsair you bring down.";
             default -> "Found on the planets.";
         };
     }

@@ -53,15 +53,26 @@ public record LookQueryPayload(int entityId) implements CustomPacketPayload {
     public static java.util.Optional<LookInfoPayload> answer(ServerPlayer p, int entityId) {
         if (!(p.serverLevel().getEntity(entityId) instanceof CreatureEntity c) || c.distanceTo(p) > RANGE)
             return java.util.Optional.empty();
+        var rival = dev.primordia.neoforge.tribe.Rivals.lookAt(p, c);
+        if (rival.isPresent()) return java.util.Optional.of(new LookInfoPayload(entityId, rival.get()[0], "",
+                dev.primordia.neoforge.tribe.RivalCamps.isChief(c) ? "chief" : "", "", "", rival.get()[1], rival.get()[2], ""));
         var tribe = dev.primordia.neoforge.tribe.TribeRoles.tribeOf(c);
         String owner = "";
         if (c.isTame() && c.getOwner() instanceof net.minecraft.world.entity.player.Player o) owner = o.getGameProfile().getName();
         else if (c.isTame() && c.getOwnerUUID() != null && p.server.getProfileCache() != null)
             owner = p.server.getProfileCache().get(c.getOwnerUUID()).map(com.mojang.authlib.GameProfile::getName).orElse("");
         String role = tribe.map(t -> dev.primordia.neoforge.tribe.TribeRoles.roleOf(t, c.getUUID())).orElse("");
+        // Kept by a settlement but not on its member list (an old save, or a list that fell behind): still say whose
+        // it is, never "someone's" (playtest 0.25.10).
+        String settlement = tribe.map(t -> t.name()).orElseGet(() -> c.groupOwner()
+                .filter(o -> o.kind() == dev.primordia.core.ownership.Owner.Kind.SETTLEMENT)
+                .flatMap(o -> dev.primordia.neoforge.tribe.TribeSavedData.get(p.server).get(o.id())).map(t -> t.name()).orElse(""));
         var a = dev.primordia.neoforge.job.Activities.of(c.getUUID());
         boolean mine = tribe.isPresent() ? a.job().equals(role) : a.job().equals(c.work.job().id());
-        return java.util.Optional.of(new LookInfoPayload(entityId, tribe.map(t -> t.name()).orElse(""), owner, role,
-                mine ? a.task() : "", mine ? a.reason() : ""));
+        String talent = tribe.isEmpty() ? "" : dev.primordia.core.tribe.KinTalent.gift(c.getUUID(), dev.primordia.core.tribe.RoleSkills.JOBS)
+                + "|" + dev.primordia.core.tribe.KinTalent.flaw(c.getUUID(), dev.primordia.core.tribe.RoleSkills.JOBS)
+                + "|" + dev.primordia.core.tribe.KinTalent.rank(dev.primordia.neoforge.tribe.TribeRoles.practice(c).getOrDefault(role, 0L));
+        return java.util.Optional.of(new LookInfoPayload(entityId, settlement, owner, role,
+                mine ? a.task() : "", mine ? a.reason() : "", "", "", talent));
     }
 }

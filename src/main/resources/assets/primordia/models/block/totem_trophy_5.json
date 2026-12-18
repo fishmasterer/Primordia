@@ -1,0 +1,85 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "primordia:block/totem_side",
+    "head": "primordia:block/totem_trophy"
+  },
+  "elements": [
+    {
+      "from": [
+        1.5,
+        27,
+        1.5
+      ],
+      "to": [
+        14.5,
+        30,
+        14.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#head",
+          "uv": [
+            2,
+            0,
+            14,
+            3
+          ],
+          "tintindex": 6
+        },
+        "south": {
+          "texture": "#head",
+          "uv": [
+            2,
+            0,
+            14,
+            3
+          ],
+          "tintindex": 6
+        },
+        "east": {
+          "texture": "#head",
+          "uv": [
+            2,
+            0,
+            14,
+            3
+          ],
+          "tintindex": 6
+        },
+        "west": {
+          "texture": "#head",
+          "uv": [
+            2,
+            0,
+            14,
+            3
+          ],
+          "tintindex": 6
+        },
+        "up": {
+          "texture": "#head",
+          "uv": [
+            2,
+            4,
+            14,
+            16
+          ],
+          "tintindex": 6
+        },
+        "down": {
+          "texture": "#head",
+          "uv": [
+            2,
+            4,
+            14,
+            16
+          ],
+          "tintindex": 6
+        }
+      },
+      "__comment": "Head of a rival tribe won, in that rival's colour"
+    }
+  ]
+}

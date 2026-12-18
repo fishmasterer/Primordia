@@ -139,6 +139,7 @@ public final class DebugTools {
             new String[]{"report", "write a state dump file to send with a bug report"},
             new String[]{"skip <stage>", "jump to tide_pool, creature, tribe or civilization"},
             new String[]{"skip ready_tribe", "ready tribe founding and hand over a Totem and Nest"},
+            new String[]{"space help", "the Space stage test commands (ready, fuel, unlock, waymarks, tp, corsairs, event, chart)"},
             new String[]{"devolve", "become a normal player again"},
             new String[]{"hatch", "hatch at once"},
             new String[]{"edit", "open your body editor anywhere"},

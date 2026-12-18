@@ -267,6 +267,42 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /** Founding hints come one at a time, and the one-off hints are told once (playtest: five lines at once, one read). */
+    @GameTest(template = "floor", batch = "town_hints")
+    public static void foundingHintsComeOneAtATime(GameTestHelper helper) {
+        dev.primordia.neoforge.civ.CivHints.reset();
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        TownHallBlockEntity hall = hall(helper, p);
+        helper.assertTrue(Towns.found(p, hall, "Hintwick").isPresent(), "Founded");
+        int queued = dev.primordia.neoforge.civ.CivHints.waiting(p);
+        helper.assertTrue(queued == 6, "The goal, the three gifts and two notes wait in line: " + queued);
+        helper.assertTrue(dev.primordia.neoforge.civ.CivHints.showNext(p), "The first hint shows");
+        helper.assertTrue(!dev.primordia.neoforge.civ.CivHints.showNext(p) && dev.primordia.neoforge.civ.CivHints.waiting(p) == 5, "The next one waits its turn");
+
+        var stage = dev.primordia.neoforge.progress.LoopGoals.goals(p);
+        helper.assertTrue(stage.size() == 1 && stage.get(0).text().startsWith("Fill a Town Chest"), "A new founder reads one step: " + stage);
+        dev.primordia.neoforge.civ.CivHints.check(p);
+        helper.assertTrue(dev.primordia.neoforge.civ.CivHints.waiting(p) == 5, "No one-off hints before level 1");
+
+        var data = TownSavedData.get(p.server);
+        data.putLedger(tribe.id(), data.ledger(tribe.id()).takeIn(dev.primordia.core.sim.Resource.MATERIALS, 60, 0));
+        p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SPRUCE_LOG, 16));
+        helper.assertTrue(Towns.ring(p, hall), "Level 1");
+        var steps = dev.primordia.neoforge.progress.LoopGoals.goals(p);
+        helper.assertTrue(steps.get(0).text().startsWith("Build a House"), "After level 1 the tracker says what to build: " + steps);
+        helper.assertTrue(steps.stream().anyMatch(g -> g.text().startsWith("Level 2 needs")), "And what level 2 waits for: " + steps);
+        dev.primordia.neoforge.civ.CivHints.check(p);
+        helper.assertTrue(dev.primordia.neoforge.civ.CivHints.waiting(p) == 7, "Level 1 queues the build and wealth hints: " + dev.primordia.neoforge.civ.CivHints.waiting(p));
+        dev.primordia.neoforge.civ.CivHints.check(p);
+        helper.assertTrue(dev.primordia.neoforge.civ.CivHints.waiting(p) == 7, "Each one-off hint is told once");
+        helper.assertTrue(dev.primordia.neoforge.data.Journals.get(p).hasLearned(dev.primordia.core.civ.CivGuide.Hint.BUILD.mark()), "The journal remembers it");
+        dev.primordia.neoforge.civ.CivHints.reset();
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "town_blueprint")
     public static void aBlueprintPlansAHouseOnAPlot(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
@@ -608,6 +644,62 @@ public final class TownGameTests {
         helper.assertTrue(after - before == 9 + 5, "Bulk to a Builder counts 1.5 times: " + (after - before));
         helper.getLevel().setBlockAndUpdate(origin.above(), Blocks.AIR.defaultBlockState());
 
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /** A wellspring: a Claim Post takes a free one without a survey; a city's is guarded, and beating the guards frees it. */
+    @GameTest(template = "floor", batch = "town_wellspring", timeoutTicks = 200)
+    public static void aWellspringIsTakenByAPostAndFreedFromACityByForce(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town a = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var towns = TownSavedData.get(server);
+        String dim = helper.getLevel().dimension().location().toString();
+        BlockPos at = p.blockPosition();
+        var site = dev.primordia.neoforge.civ.rival.WellspringWorld.forTestsAdd(server, dim, at.getX(), at.getZ(), dev.primordia.core.civ.Wellsprings.Kind.GOLD);
+        try {
+            var city = dev.primordia.neoforge.civ.rival.RivalCityData.get(server)
+                    .get(dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, a).get(0)).orElseThrow();
+            // A city holds it: no post goes there, and its guards stand when a town's member is near.
+            dev.primordia.neoforge.civ.rival.WellspringWorld.forTestsPut(server, site.eyedBy(city.id(), 0).heldByCity(0));
+            helper.assertTrue(dev.primordia.neoforge.civ.ClaimPosts.place(p, helper.getLevel(), at.offset(3, 0, 0)).isEmpty(), "A city's wellspring takes no post");
+            var saved = dev.primordia.neoforge.civ.rival.WellspringWorld.Data.get(server).save(new net.minecraft.nbt.CompoundTag(), helper.getLevel().registryAccess());
+            var back = dev.primordia.neoforge.civ.rival.WellspringWorld.Data.FACTORY.deserializer().apply(saved, helper.getLevel().registryAccess());
+            helper.assertTrue(back.all().stream().anyMatch(s -> s.id().equals(site.id()) && s.state() == dev.primordia.core.civ.Wellsprings.State.CITY
+                    && city.id().equals(s.who())), "It saves with its holder");
+            int before = dev.primordia.neoforge.civ.rival.RivalCities.relation(server, city, a);
+            dev.primordia.neoforge.civ.rival.WellspringWorld.forTestsStep(server, site.id());
+            var guards = dev.primordia.neoforge.civ.rival.WellspringWorld.forTestsGuards(site.id());
+            helper.assertTrue(guards.size() == dev.primordia.core.civ.Wellsprings.GUARDS, "Its guards stand: " + guards.size());
+            for (var g : java.util.List.copyOf(guards)) g.kill();
+            dev.primordia.neoforge.civ.rival.WellspringWorld.forTestsStep(server, site.id());
+            var freed = dev.primordia.neoforge.civ.rival.WellspringWorld.forTestsGet(server, site.id()).orElseThrow();
+            helper.assertTrue(freed.state() == dev.primordia.core.civ.Wellsprings.State.FREE && !freed.openTo(city.id(), dev.primordia.neoforge.clock.WorldClock.day(server)),
+                    "Beaten: free, and the city stays away");
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.relation(server, city, a) < before, "The city remembers");
+
+            // Free: the town's post takes it, as the wellspring's kind, and it pays up to the rich yield.
+            var post = dev.primordia.neoforge.civ.ClaimPosts.place(p, helper.getLevel(), at.offset(3, 0, 0)).orElseThrow();
+            var ours = dev.primordia.neoforge.civ.rival.WellspringWorld.forTestsGet(server, site.id()).orElseThrow();
+            helper.assertTrue(ours.state() == dev.primordia.core.civ.Wellsprings.State.TOWN && a.id().equals(ours.who()) && post.id().equals(ours.post())
+                    && post.kind() == dev.primordia.core.civ.ClaimNodes.Kind.CROSSING, "The post holds the wellspring");
+            var W0 = dev.primordia.core.sim.Resource.WEALTH;
+            long wealth = towns.ledger(a.id()).amount(W0);
+            dev.primordia.neoforge.civ.rival.WellspringWorld.newDay(server);
+            helper.assertTrue(towns.ledger(a.id()).amount(W0) == wealth + dev.primordia.core.civ.Wellsprings.bonus(
+                    dev.primordia.core.civ.ClaimNodes.dailyYield(post.kind(), 0)), "It pays the bonus over the post's own yield");
+            var view = dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow();
+            helper.assertTrue(view.springs().stream().anyMatch(s -> s.state().equals("yours") && s.x() == site.x()), "The Atlas shows it as yours");
+            towns.removePost(a.id(), post.id());
+            dev.primordia.neoforge.civ.rival.WellspringWorld.postRemoved(server, post.id());
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.WellspringWorld.forTestsGet(server, site.id()).orElseThrow().state()
+                    == dev.primordia.core.civ.Wellsprings.State.FREE, "The post gone, it is free again");
+        } finally {
+            dev.primordia.neoforge.civ.rival.WellspringWorld.forTestsForget(server, site.id());
+        }
         cleanUp(helper, tribe);
         helper.succeed();
     }
@@ -2821,6 +2913,72 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /**
+     * The pilot's own client is what moves a ship, so every client must be told whose ship it is. Once nothing told
+     * them: no client took the helm, the server waited for one, and the ship never left the pad.
+     */
+    @GameTest(template = "floor", batch = "voyage_void", timeoutTicks = 100)
+    public static void aShipTellsClientsWhoseItIs(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(2, 4, 2));
+        var ship = dev.primordia.neoforge.voyage.Voids.forTestsShip(level, at,
+                dev.primordia.core.voyage.ShipDesign.starter(dev.primordia.core.voyage.Hull.DART));
+        java.util.UUID owner = ship.owner();
+        helper.assertTrue(owner != null, "The ship has an owner");
+        var sent = ship.getEntityData().getNonDefaultValues();
+        helper.assertTrue(sent != null && sent.stream().anyMatch(v -> java.util.Optional.of(owner).equals(v.value())),
+                "What a client is sent about a ship names its owner");
+        // And a ship read back from the save still tells them.
+        var tag = new net.minecraft.nbt.CompoundTag();
+        ship.saveWithoutId(tag);
+        var again = dev.primordia.neoforge.voyage.Voyage.SHIP.get().create(level);
+        again.load(tag);
+        var resent = again.getEntityData().getNonDefaultValues();
+        helper.assertTrue(resent != null && resent.stream().anyMatch(v -> java.util.Optional.of(owner).equals(v.value())),
+                "A loaded ship still names its owner to clients");
+        ship.discard();
+        helper.succeed();
+    }
+
+    /** Corsairs, the Ward shield and a Derelict: the dangers over the planets (VoidRules). */
+    @GameTest(template = "floor", batch = "voyage_void", timeoutTicks = 100)
+    public static void corsairsFallWardsHoldAndDerelictsHoldLoot(GameTestHelper helper) {
+        var level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        BlockPos at = helper.absolutePos(new BlockPos(2, 4, 2));
+        var V = dev.primordia.neoforge.voyage.Voyage.Data.get(level.getServer());
+        // A Corsair has a raider's thin hull, and brought down by a player it drops fuel and gives up its Ward shield.
+        var c = dev.primordia.neoforge.voyage.Voids.forTestsCorsair(level, at);
+        helper.assertTrue(c.getMaxHealth() == dev.primordia.core.voyage.VoidRules.CORSAIR_HULL, "A Corsair's hull: " + c.getMaxHealth());
+        helper.assertTrue(c.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND) == net.minecraft.world.InteractionResult.PASS, "No boarding a Corsair");
+        c.hurt(level.damageSources().playerAttack(p), 1000f);
+        helper.assertTrue(!c.isAlive(), "Brought down");
+        var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, c.getBoundingBox().inflate(4));
+        helper.assertTrue(drops.stream().anyMatch(i -> i.getItem().is(net.minecraft.world.item.Items.BLAZE_ROD)), "It drops fuel");
+        helper.assertTrue(V.drives(p.getUUID()).contains(dev.primordia.core.voyage.VoidRules.CORSAIR_FIND), "The first one gives up its Ward shield");
+        drops.forEach(net.minecraft.world.entity.Entity::discard);
+        // A Ward shield takes half off a hit.
+        var plain = dev.primordia.neoforge.voyage.Voids.forTestsShip(level, at.east(4), dev.primordia.core.voyage.ShipDesign.starter(dev.primordia.core.voyage.Hull.DART));
+        var warded = dev.primordia.neoforge.voyage.Voids.forTestsShip(level, at.west(4),
+                dev.primordia.core.voyage.ShipDesign.starter(dev.primordia.core.voyage.Hull.DART).withTool(0, dev.primordia.core.voyage.ShipPart.WARD_SHIELD));
+        float before = plain.getHealth();
+        plain.hurt(level.damageSources().generic(), 10f);
+        warded.hurt(level.damageSources().generic(), 10f);
+        helper.assertTrue(before - plain.getHealth() == 10f && before - warded.getHealth() == 5f,
+                "Ward halves it: " + (before - plain.getHealth()) + " vs " + (before - warded.getHealth()));
+        plain.discard();
+        warded.discard();
+        // A Derelict: a wreck on the ground with a chest of salvage.
+        BlockPos wreck = dev.primordia.neoforge.voyage.Voids.forTestsDerelict(level, at);
+        var chest = level.getBlockEntity(wreck.offset(0, 0, 1));
+        helper.assertTrue(chest instanceof net.minecraft.world.level.block.entity.ChestBlockEntity cb && !cb.isEmpty(), "A chest of salvage at the wreck");
+        helper.assertTrue(level.getBlockState(wreck).is(Blocks.IRON_BLOCK), "A hull of iron");
+        for (int dx = -4; dx <= 3; dx++) for (int dy = 0; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++)
+            level.setBlockAndUpdate(wreck.offset(dx, dy, dz), Blocks.AIR.defaultBlockState());
+        V.forTestsForgetDrives(p.getUUID());
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "voyage_pad", timeoutTicks = 100)
     public static void theStarCoreBuildsALaunchPadThatStartsVoyage(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
@@ -3182,7 +3340,10 @@ public final class TownGameTests {
             outpost = dev.primordia.neoforge.voyage.Terraform.forTestsGrow(server, end, outpost, 3);
             helper.assertTrue(outpost.stage() == dev.primordia.core.voyage.TerraRules.Stage.STIRRING && outpost.shifted() > 0, "Three dawns stir the land: " + outpost.terra() + ", shifted " + outpost.shifted());
             helper.assertTrue(end.getBiome(site).is(net.minecraft.world.level.biome.Biomes.SAVANNA), "The air at the outpost shifted");
-            helper.assertTrue(dev.primordia.neoforge.voyage.Terraform.forTestsGreen(end, outpost, patch.getX(), patch.getZ()) && end.getBlockState(patch).is(Blocks.DIRT), "Bare ground turns to soil");
+            // The three dawns green spots of their own choosing, and now and then one is this patch: then it is soil already.
+            boolean already = end.getBlockState(patch).is(Blocks.DIRT);
+            helper.assertTrue((already || dev.primordia.neoforge.voyage.Terraform.forTestsGreen(end, outpost, patch.getX(), patch.getZ())) && end.getBlockState(patch).is(Blocks.DIRT),
+                    "Bare ground turns to soil: " + end.getBlockState(patch) + " at " + patch + ", chunk loaded " + end.hasChunk(patch.getX() >> 4, patch.getZ() >> 4));
             helper.assertFalse(dev.primordia.neoforge.voyage.Terraform.forTestsLiving(p), "Stirring land still needs gear");
             int madeBefore = dev.primordia.core.voyage.ColonyRules.made(outpost);
             outpost = dev.primordia.neoforge.voyage.Terraform.forTestsGrow(server, end, outpost, 30);

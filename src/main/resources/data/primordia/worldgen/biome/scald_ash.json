@@ -18,8 +18,7 @@
   "spawn_costs": {},
   "carvers": {
     "air": [
-      "minecraft:cave",
-      "minecraft:canyon"
+      "minecraft:nether_cave"
     ]
   },
   "features": [
@@ -30,9 +29,9 @@
     [],
     [],
     [
-      "minecraft:ore_gold",
-      "minecraft:ore_iron_middle",
-      "minecraft:ore_diamond"
+      "primordia:scald_ore_gold",
+      "primordia:scald_ore_iron",
+      "primordia:scald_ore_diamond"
     ],
     [],
     [],

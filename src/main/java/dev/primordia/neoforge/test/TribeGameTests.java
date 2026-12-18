@@ -163,6 +163,62 @@ public final class TribeGameTests {
         helper.succeed();
     }
 
+    /**
+     * Tribe playtest, Dec 2026: companions brought to the Totem after founding and creatures called out of the chief's
+     * Nest join the tribe (so the Totem's members list shows them), the pack sidebar leaves tribe members to the tribe
+     * strip, and a Town Chest on tribe land takes food before there is a town.
+     */
+    @GameTest(template = "floor", batch = "tribe_late_join", timeoutTicks = 200)
+    public static void companionsJoinAfterFoundingAndTheChestTakesFood(GameTestHelper helper) {
+        ServerPlayer p = player(helper, true);
+        NestBlockEntity nest = (NestBlockEntity) helper.getBlockEntity(NEST);
+        TotemBlockEntity t = totem(helper, p);
+        ownNestsAround(helper, p);
+        freeLand(helper);
+        Tribe tribe = Tribes.found(p, t, "Late Joiners").orElseThrow();
+        var data = TribeSavedData.get(p.server);
+
+        // A companion befriended after founding joins at the next check by the Totem.
+        CreatureEntity pet = helper.spawn(Primordia.CREATURE.get(), new BlockPos(5, 1, 2));
+        pet.setGenome(Presets.ALL.get("starter").apply(p.getUUID()));
+        pet.tame(p);
+        helper.assertTrue(dev.primordia.neoforge.hud.HudSync.build(p).pack().size() == 1, "A companion outside the tribe is in the pack sidebar");
+        Tribes.lateCompanions(p.server);
+        helper.assertTrue(data.get(tribe.id()).orElseThrow().has(pet.getUUID()) && pet.groupOwner().isPresent() && pet.isOwnedBy(p),
+                "A companion by the Totem joins the tribe when there is room");
+        helper.assertTrue(dev.primordia.neoforge.hud.HudSync.build(p).pack().isEmpty(), "Tribe members are not in the pack sidebar");
+        helper.assertTrue(Tribes.tabs(p, data.get(tribe.id()).orElseThrow()).workers().stream().anyMatch(w -> w.id().equals(pet.getUUID()) && !w.kin()),
+                "It is on the Totem's members list as a companion");
+
+        // One called out of the chief's Nest joins the tribe too.
+        CreatureEntity waiting = helper.spawn(Primordia.CREATURE.get(), new BlockPos(2, 1, 5));
+        waiting.setGenome(Presets.ALL.get("starter").apply(p.getUUID()));
+        waiting.tame(p);
+        helper.assertTrue(nest.store(waiting) && nest.herdSize() == 1, "It waits at the Nest");
+        long companions = data.get(tribe.id()).orElseThrow().members().stream().filter(m -> !m.kin()).count();
+        NestBlock.action(p, helper.absolutePos(NEST), dev.primordia.neoforge.network.NestActionPayload.CALL_OUT);
+        helper.assertTrue(nest.herdSize() == 0
+                && data.get(tribe.id()).orElseThrow().members().stream().filter(m -> !m.kin()).count() == companions + 1,
+                "Called out of the Nest, it joins the tribe");
+
+        // A Town Chest on the tribe's land feeds the tribe's food store before any town.
+        BlockPos at = new BlockPos(2, 1, 3);
+        helper.setBlock(at, Primordia.TOWN_CHEST.get().defaultBlockState());
+        var chest = (dev.primordia.neoforge.civ.TownChestBlockEntity) helper.getBlockEntity(at);
+        int before = data.get(tribe.id()).orElseThrow().food();
+        chest.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, 2));
+        chest.setItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_LOG, 4));
+        var panel = dev.primordia.neoforge.civ.TownChests.panel(p, chest);
+        helper.assertTrue(panel.tribe() && panel.town().equals("Late Joiners") && panel.goods().size() == 1, "On tribe land its page shows the tribe's food: " + panel);
+        helper.runAfterDelay(45, () -> {
+            int food = data.get(tribe.id()).orElseThrow().food();
+            helper.assertTrue(food > before && chest.getItem(0).isEmpty(), "The bread went into the tribe's store: " + before + " to " + food);
+            helper.assertTrue(chest.getItem(1).getCount() == 4, "Materials wait for the town");
+            cleanUp(helper, data.get(tribe.id()).orElseThrow());
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "floor", batch = "tribe_found", timeoutTicks = 200)
     public static void foundingATribe(GameTestHelper helper) {
         ServerPlayer p = player(helper, true);
@@ -274,6 +330,28 @@ public final class TribeGameTests {
         Tribe gone = data.get(tribe.id()).orElseThrow();
         helper.assertTrue(!gone.has(a.getUUID()) && gone.population() == 0, "A member that dies leaves the record");
         cleanUp(helper, gone);
+        helper.succeed();
+    }
+
+    /** 0.25.9: a Miner's goal can tick once more after its trip ends and its rock face is cleared; 0.25.8 crashed there. */
+    @GameTest(template = "floor", batch = "tribe_miner", timeoutTicks = 100)
+    public static void minerWithNoRockFaceDoesNotCrash(GameTestHelper helper) {
+        ServerPlayer p = player(helper, true);
+        TotemBlockEntity t = totem(helper, p);
+        ownNestsAround(helper, p);
+        freeLand(helper);
+        Tribe tribe = Tribes.found(p, t, null).orElseThrow();
+        var data = TribeSavedData.get(p.server);
+        CreatureEntity m = helper.spawn(Primordia.CREATURE.get(), new BlockPos(5, 1, 2));
+        m.setGenome(Presets.ALL.get("starter").apply(p.getUUID()));
+        data.put(data.get(tribe.id()).orElseThrow().join(m.getUUID(), dev.primordia.core.tribe.TribeMember.Kind.KIN, TribeRules.MAX_MEMBERS)
+                .withRole(m.getUUID(), dev.primordia.core.job.JobCatalogue.MINER));
+        m.setGroupOwner(dev.primordia.core.ownership.Owner.settlement(tribe.id()));
+        var goal = new dev.primordia.neoforge.tribe.TownJobs.MineGoal(m);
+        for (int i = 0; i < 3; i++) goal.tick(); // no face and no load: what follows a delivered trip
+        helper.assertFalse(goal.canContinueToUse(), "With no face the goal stops and looks again");
+        m.discard();
+        cleanUp(helper, data.get(tribe.id()).orElseThrow());
         helper.succeed();
     }
 

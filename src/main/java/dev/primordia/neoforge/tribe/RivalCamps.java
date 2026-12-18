@@ -79,7 +79,7 @@ public final class RivalCamps {
             if (e.getEntity() instanceof CreatureEntity c && e.getSource().getEntity() instanceof ServerPlayer p)
                 rivalOf(c).ifPresent(id -> {
                     struckBy.get().computeIfAbsent(id, k -> new HashSet<>()).add(p.getUUID());
-                    RivalTrials.struck(p, id);
+                    RivalMusic.struck(p, id);
                 });
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> {
@@ -109,6 +109,26 @@ public final class RivalCamps {
     public static void refuseBefriend(net.minecraft.server.level.ServerPlayer p, Entity e) {
         String tribe = rivalOf(e).flatMap(id -> RivalSavedData.get(p.server).get(id)).map(r -> r.name()).orElse("rival tribe");
         p.displayClientMessage(Notify.text("tribe.rival_camps.member_answers_to_chief", tribe), true);
+    }
+
+    /**
+     * A rival chief greeted by a player: a few blunt words on a card of its own, by its mood, naming the instruments
+     * its tribe listens to and what it wants carried today ({@link dev.primordia.core.tribe.RivalChiefTalk}).
+     */
+    public static void chiefTalk(net.minecraft.server.level.ServerPlayer p, Entity e) {
+        Optional<dev.primordia.core.tribe.RivalTribe> found = rivalOf(e).flatMap(id -> RivalSavedData.get(p.server).get(id));
+        if (found.isEmpty()) return;
+        var r = found.get();
+        List<String> instruments = new ArrayList<>();
+        if (!r.won()) for (var i : r.wantedInstruments()) instruments.add(i.title);
+        String ask = r.won() ? "" : r.askToday(WorldClock.day(p.server)).name().toLowerCase(java.util.Locale.ROOT);
+        List<String> lines = dev.primordia.core.tribe.RivalChiefTalk.lines(r.name(), dev.primordia.core.tribe.RivalRules.mood(Rivals.meter(p.server, r)),
+                r.won(), instruments, ask, p.getRandom().nextInt(1 << 16));
+        Notify.Readout card = Notify.readout("totem", Component.literal("Chief of the " + r.name()));
+        card.line(Component.literal("\u201C" + lines.get(0) + "\u201D"));
+        for (int i = 1; i < lines.size(); i++) card.line(Component.literal("\u201C" + lines.get(i) + "\u201D").withStyle(ChatFormatting.GRAY));
+        card.send(p);
+        e.playSound(dev.primordia.neoforge.sound.PrimordiaSounds.TRIBE_AGREE.get(), 0.7f, 0.7f);
     }
 
     public static boolean isChief(Entity e) {
@@ -193,6 +213,7 @@ public final class RivalCamps {
             c.setHealth(c.getMaxHealth());
         }
         c.restrictTo(campPos(r), 16);
+        Rivals.toughen(level.getServer(), r, c);
         Alliances.dressCampMember(level.getServer(), r, c);
         ours.get().add(c.getUUID());
         if (!level.addFreshEntity(c)) {
@@ -216,7 +237,7 @@ public final class RivalCamps {
     /** Guards turn on the rival's own tribe near the camp while it is hostile, and on anyone who struck them. */
     static void defend(MinecraftServer server, ServerLevel level, RivalTribe r, Vec3 camp) {
         boolean hostile = !r.won() && RivalRules.raids(Rivals.meter(server, r)); // a won ally never turns on the tribe by itself
-        if (RivalTrials.bluffing(r.id())) return; // a bluff charge never turns into a fight
+        if (RivalMusic.performing(r.id())) return; // nobody starts a fight in the middle of a performance
         Optional<Tribe> tribe = TribeSavedData.get(server).get(r.tribe());
         Set<UUID> struck = struckBy.get().getOrDefault(r.id(), Set.of());
         AABB box = new AABB(camp, camp).inflate(RivalRaidRules.AGGRO_RANGE + 4);

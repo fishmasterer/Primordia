@@ -124,6 +124,7 @@ public final class Voyage {
     static final double REACH = 6;
 
     public static void register(IEventBus modBus) {
+        Voids.register(modBus);
         ENTITIES.register(modBus);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
@@ -518,6 +519,7 @@ public final class Voyage {
 
     /** What the tool mounts do, once a second. */
     static void tools(ServerLevel level, ShipEntity ship) {
+        Voids.tools(level, ship);
         ShipDesign d = ship.design();
         if (d.has(ShipPart.FLOODLIGHT))
             for (Entity e : ship.getPassengers())
@@ -533,6 +535,8 @@ public final class Voyage {
         if (d.has(ShipPart.FUEL_SCOOP) && ship.owner() != null && ship.getControllingPassenger() != null && ship.getY() >= ShipRules.SCOOP_ALTITUDE) {
             Data data = Data.get(level.getServer());
             Optional<ShipRecord> r = data.ship(ship.owner());
+            // An ion storm charges the scoop: it fills twice as fast.
+            if (Voids.active(level, dev.primordia.core.voyage.VoidRules.Event.ION_STORM)) ship.scooped++;
             if (r.isPresent() && r.get().fuel() < r.get().stats().tank() && ++ship.scooped >= ShipRules.SCOOP_SECONDS) {
                 ship.scooped = 0;
                 data.putShip(r.get().withFuel(r.get().fuel() + 1));
@@ -808,6 +812,10 @@ public final class Voyage {
 
         public java.util.Set<String> drives(UUID player) {
             return java.util.Set.copyOf(drives.getOrDefault(player, java.util.Set.of()));
+        }
+
+        public void forTestsForgetDrives(UUID player) {
+            if (drives.remove(player) != null) setDirty();
         }
 
         public void addDrive(UUID player, String drive) {

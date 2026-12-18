@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "primordia:hide_headdress",
+    "primordia:hide_mantle",
+    "primordia:hide_kilt",
+    "primordia:hide_wraps"
+  ]
+}

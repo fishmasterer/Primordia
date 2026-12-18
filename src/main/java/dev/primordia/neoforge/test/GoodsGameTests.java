@@ -281,15 +281,4 @@ public final class GoodsGameTests {
         helper.assertFalse(dev.primordia.neoforge.network.PlansPickPayload.pick(p, "primordia:nope"), "An unknown blueprint is refused");
         helper.succeed();
     }
-
-    /** A rival hears one drum performance a day from each player. */
-    @GameTest(template = "floor", batch = "goods")
-    public static void hideDrumPerformsOnceADay(GameTestHelper helper) {
-        ServerPlayer p = player(helper);
-        java.util.UUID rival = java.util.UUID.randomUUID();
-        helper.assertTrue(dev.primordia.neoforge.goods.HideDrumItem.perform(p, rival), "The first performance counts");
-        helper.assertTrue(!dev.primordia.neoforge.goods.HideDrumItem.perform(p, rival), "A second one the same day doesn't");
-        helper.assertTrue(dev.primordia.neoforge.goods.HideDrumItem.perform(p, java.util.UUID.randomUUID()), "Another rival can still hear it");
-        helper.succeed();
-    }
 }

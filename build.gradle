@@ -39,6 +39,8 @@ neoForge {
             // The golden save corpus that SaveGameTests loads (see PROJECT_CONTEXT.md, "Save corpus").
             systemProperty 'primordia.saveCorpus', file('src/test/resources/save-corpus').absolutePath
             // ./gradlew runGameTestServer -PwriteSaveCorpus adds this release's files to the corpus (SaveCorpusWriter).
+            // ./gradlew runGameTestServer -PplanetMaps draws each planet's ground to build/planet-maps/ and stops there (PlanetTerrainGameTests).
+            if (project.hasProperty('planetMaps')) systemProperty 'primordia.planetMaps', file('build/planet-maps').absolutePath
             if (project.hasProperty('writeSaveCorpus')) systemProperty 'primordia.saveCorpus.write', file('src/test/resources/save-corpus').absolutePath
         }
     }
@@ -148,6 +150,14 @@ tasks.register('voyageTests', JavaExec) {
     mainClass = 'dev.primordia.core.VoyageTests'
 }
 tasks.named('check') { dependsOn 'voyageTests' }
+tasks.register('terrainTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free planet terrain stamp tests. -PterrainPictures also draws the stamps to build/planet-maps/.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.TerrainTests'
+    if (project.hasProperty('terrainPictures')) args file('build/planet-maps').absolutePath
+}
+tasks.named('check') { dependsOn 'terrainTests' }
 tasks.register('foundationTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free save migration, species and stage tests.'
@@ -155,6 +165,13 @@ tasks.register('foundationTests', JavaExec) {
     mainClass = 'dev.primordia.core.FoundationTests'
 }
 tasks.named('check') { dependsOn 'foundationTests' }
+tasks.register('outfitTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tribe outfit tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.OutfitTests'
+}
+tasks.named('check') { dependsOn 'outfitTests' }
 tasks.register('relationTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free relations ledger and loyalty tests.'
@@ -239,6 +256,13 @@ tasks.register('tribeLifeTests', JavaExec) {
     mainClass = 'dev.primordia.core.TribeLifeTests'
 }
 tasks.named('check') { dependsOn 'tribeLifeTests' }
+tasks.register('penTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tribe Pen tests (fence walk, room, feeding, food, breeding).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.PenTests'
+}
+tasks.named('check') { dependsOn 'penTests' }
 tasks.register('seaLifeTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free sea life tests: micro-swimmers by growth step, feeding spots and seabed flora.'

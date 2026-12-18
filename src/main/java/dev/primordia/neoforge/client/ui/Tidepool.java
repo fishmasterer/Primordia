@@ -227,6 +227,18 @@ public final class Tidepool {
         return font.plainSubstrByWidth(s, Math.max(0, width - font.width("…"))) + "…";
     }
 
+    /** {@link #fit} for a line drawn in the title face ({@link #title}), which is wider than the body face. */
+    public static String fitTitle(Font font, String s, int width) {
+        if (font.width(title(s)) <= width) return s;
+        int lo = 0, hi = s.length();
+        while (lo < hi) { // the longest prefix that fits with the ellipsis
+            int mid = (lo + hi + 1) / 2;
+            if (font.width(title(s.substring(0, mid) + "...")) <= width) lo = mid;
+            else hi = mid - 1;
+        }
+        return s.substring(0, lo).stripTrailing() + "..."; // three dots: the title face has no ellipsis glyph
+    }
+
     /** 1240 → "1,240". */
     public static String number(int n) {
         return String.format(Locale.ROOT, "%,d", n);

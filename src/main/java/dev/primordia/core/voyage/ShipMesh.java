@@ -241,7 +241,8 @@ public final class ShipMesh {
             case SPRINT_DRIVE, FAR_DRIVE, DEEP_DRIVE -> From.TAIL;
             case FUEL_SCOOP -> From.NOSE;
             case FLOODLIGHT -> From.NOSE_TOP;
-            case LONG_TANK, CABIN, PLATING, AFTERBURNER -> From.SIDES;
+            case LONG_TANK, CABIN, PLATING, AFTERBURNER, PULSE_CANNON -> From.SIDES;
+            case WARD_SHIELD -> From.NOSE_TOP;
             default -> From.BELLY;
         };
     }
@@ -307,6 +308,19 @@ public final class ShipMesh {
             case FLOODLIGHT -> {
                 raw(b, -1.5f, 0, -6, 1.5f, 2, -3, Mat.ENGINE);
                 raw(b, -1, 0.5f, -3, 1, 1.5f, -2.5f, Mat.GLOW);
+            }
+            case PULSE_CANNON -> {
+                rawPair(b, 0, 6, -2, 2, 8, 10, Mat.ENGINE);
+                rawPair(b, 0.5f, 6.5f, 10, 1.5f, 7.5f, 11, Mat.GLOW);
+                rawPair(b, 0, 5.5f, 2, 2.5f, 8.5f, 4, Mat.TRIM);
+            }
+            case WARD_SHIELD -> {
+                raw(b, -0.5f, 0, -12, 0.5f, 4, -4, Mat.TRIM);
+                raw(b, -1, 3, -10, 1, 4.5f, -6, Mat.GLOW);
+            }
+            case SURVEY_SCANNER -> {
+                raw(b, -2.5f, 0.5f, -4, 2.5f, 1.5f, 1, Mat.ENGINE);
+                raw(b, -1.5f, 0, -3, 1.5f, 0.5f, 0, Mat.GLASS);
             }
             default -> { }
         }

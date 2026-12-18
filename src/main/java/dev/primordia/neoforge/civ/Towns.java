@@ -252,20 +252,53 @@ public final class Towns {
         return out;
     }
 
-    /** The town's next goal for the HUD tracker ({@link dev.primordia.core.civ.TownSteps}). */
+    /** The town's next steps for the goal tracker and the Journal ({@link dev.primordia.core.civ.CivGuide}). */
     public static List<dev.primordia.core.progress.CreatureGoals.Goal> goals(MinecraftServer server, UUID town) {
+        return guide(server, town).map(dev.primordia.core.civ.CivGuide::steps).orElse(List.of());
+    }
+
+    /** The stage's pinned goal line: every rival city won, then the last banner. */
+    public static Optional<dev.primordia.core.progress.CreatureGoals.Goal> stageGoal(MinecraftServer server, UUID town) {
+        return guide(server, town).flatMap(dev.primordia.core.civ.CivGuide::stageGoal);
+    }
+
+    /** What the guide reads off a town: its stores, its buildings, and where it stands with each city on its Atlas. */
+    public static Optional<dev.primordia.core.civ.CivGuide.State> guide(MinecraftServer server, UUID town) {
+        Optional<Town> found = TownSavedData.get(server).get(town);
+        if (found.isEmpty()) return Optional.empty();
+        Town t = found.get();
         Optional<Tribe> tribe = dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(town);
-        int citizens = tribe.map(Tribe::population).orElse(0);
         var ledger = TownSavedData.get(server).ledger(town);
         var mats = dev.primordia.core.sim.Resource.MATERIALS;
-        var steps = dev.primordia.core.civ.TownSteps.goals(new dev.primordia.core.civ.TownSteps.State(tribe.map(Tribe::starving).orElse(false),
-                citizens, ledger.amount(mats), ledger.takenToday(mats, WorldClock.day(server)),
-                dev.primordia.core.civ.TownGoods.dailyCap(mats, TownChests.capCitizens(server, town), TownChests.players(server, town)),
-                TownSavedData.get(server).get(town).map(Town::level).orElse(0)));
-        // Once the first steps are done, the stage's goal: every Atlas city's banner on the Unity Spire.
-        Optional<Town> t = TownSavedData.get(server).get(town);
-        if (!steps.isEmpty() || t.isEmpty() || Spire.raised(server, town)) return steps;
-        return List.of(Spire.goal(server, t.get()));
+        var steps = new dev.primordia.core.civ.TownSteps.State(tribe.map(Tribe::starving).orElse(false),
+                tribe.map(Tribe::population).orElse(0), ledger.amount(mats), ledger.takenToday(mats, WorldClock.day(server)),
+                dev.primordia.core.civ.TownGoods.dailyCap(mats, TownChests.capCitizens(server, town), TownChests.players(server, town)), t.level());
+        int buildings = 0;
+        boolean temple = false;
+        for (dev.primordia.core.civ.TownBuilding.Placed b : TownSavedData.get(server).buildings(town)) {
+            buildings++;
+            if (b.kind() == dev.primordia.core.civ.TownBuilding.TEMPLE && b.done()) temple = true;
+        }
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        List<UUID> guests = dev.primordia.neoforge.civ.influence.InfluenceData.get(server).plan(town).guests();
+        List<dev.primordia.core.civ.CivGuide.City> cities = new ArrayList<>();
+        for (Spire.Banner b : Spire.banners(server, t)) {
+            var c = data.get(b.city());
+            if (c.isEmpty()) continue;
+            var s = data.existing(b.city(), town);
+            int dx = c.get().x() - t.hall().x(), dz = c.get().z() - t.hall().z();
+            int cap = dev.primordia.core.civ.rival.AtlasView.loyaltyCap(dev.primordia.neoforge.civ.rival.RivalCities.relation(server, c.get(), t),
+                    dev.primordia.neoforge.civ.rival.RivalCities.heldByAnotherNotAtWar(server, b.city(), town)).value();
+            cities.add(new dev.primordia.core.civ.CivGuide.City(c.get().name(), c.get().trait(), s.map(x -> x.met()).orElse(false),
+                    b.hook() != dev.primordia.core.civ.SpireRules.Hook.OUT, s.map(x -> x.loyalty()).orElse(0), cap,
+                    dev.primordia.neoforge.civ.rival.TradeRoutes.isOpen(server, b.city(), town), guests.contains(b.city()),
+                    dev.primordia.neoforge.civ.war.Sieges.on(server, b.city()).filter(sg -> sg.town.equals(town)).isPresent(),
+                    (int) Math.round(Math.hypot(dx, dz)), dev.primordia.core.civ.rival.AtlasView.direction(dx, dz)));
+        }
+        var count = Spire.count(server, t);
+        return Optional.of(new dev.primordia.core.civ.CivGuide.State(steps, count.banners(), count.need(), Spire.built(server, t),
+                Spire.raised(server, town), buildings, temple, dev.primordia.core.civ.TownLevel.next(t.level()),
+                ledger.amount(dev.primordia.core.sim.Resource.WEALTH), Cheer.banked(server, town), cities));
     }
 
     /** The "Ready to found" lines on the screen, each met or not. */
@@ -331,20 +364,22 @@ public final class Towns {
         p.connection.send(new ClientboundSetTitleTextPacket(Component.literal(townName).withStyle(ChatFormatting.GOLD)));
         p.connection.send(new ClientboundSetSubtitleTextPacket(Notify.text("civ.towns.welcome_civilization_stage")));
         Notify.event(p, "town", "civ.towns.founded_members_are_now", townName, carry.citizens());
-        Notify.news(p, Notify.Tone.NOTE, "civ.towns.style_town_land_grew", carry.style().displayName, carry.style().perk(), grown);
-        Notify.news(p, Notify.Tone.NOTE, "civ.towns.totem_huts_stay_keep");
+        // One line at a time from here (CivHints): the goal first, then what each gift is for.
+        CivHints.queue(p, "goal", Primordia.TOWN_HALL_ITEM.get(), "civ.hints.goal");
         // The first-hour step 1 (research 9.3): a Town Chest comes with the Hall.
         net.minecraft.world.item.ItemStack chest = new net.minecraft.world.item.ItemStack(Primordia.TOWN_CHEST_ITEM.get());
         if (!p.getInventory().add(chest)) p.drop(chest, false);
-        Notify.news(p, Notify.Tone.HINT, "civ.towns.here_town_chest_place");
+        CivHints.queue(p, "chest", Primordia.TOWN_CHEST_ITEM.get(), "civ.towns.here_town_chest_place");
         // The first-hour step 4: the first Claim Post is free.
         net.minecraft.world.item.ItemStack post = new net.minecraft.world.item.ItemStack(ClaimPosts.CLAIM_POST_ITEM.get());
         if (!p.getInventory().add(post)) p.drop(post, false);
-        Notify.news(p, Notify.Tone.HINT, "civ.towns.claim_post_place_on");
+        CivHints.queue(p, "post", ClaimPosts.CLAIM_POST_ITEM.get(), "civ.towns.claim_post_place_on");
         // The Atlas comes with the Hall too: the rival cities around the town, rumoured until met.
         net.minecraft.world.item.ItemStack atlas = dev.primordia.neoforge.civ.rival.Atlas.stack();
         if (!p.getInventory().add(atlas)) p.drop(atlas, false);
-        Notify.news(p, Notify.Tone.HINT, "civ.towns.atlas_rival_cities_have");
+        CivHints.queue(p, "atlas", atlas.getItem(), "civ.towns.atlas_rival_cities_have");
+        CivHints.queue(p, "style", Primordia.TOWN_HALL_ITEM.get(), "civ.towns.style_town_land_grew", carry.style().displayName, carry.style().perk(), grown);
+        CivHints.queue(p, "totem", net.minecraft.world.item.Items.BELL, "civ.towns.totem_huts_stay_keep");
         dev.primordia.neoforge.tribe.TribeRivalry.carryOver(p.server, town);
         dev.primordia.neoforge.data.Journals.note(p, dev.primordia.core.journal.Chronicle.Kind.FOUNDED, town.name(), "town");
         return Optional.of(town);
@@ -443,37 +478,60 @@ public final class Towns {
         return n;
     }
 
-    /** The town's size from its level, citizens, districts and landmarks (districts and landmarks come with buildings). */
-    /** One line on what the town's buildings do: districts, extra citizens, the Granary and cheer. */
+    /**
+     * What the town's buildings do, as the Hall's row of stats: districts, buildings, extra citizens, the Granary, mood,
+     * banked cheer, Renown, Claim Posts, the Spire, held cities, raids and robbers. One stat a line, as
+     * {@code icon TAB label TAB tooltip}; the tooltip's lines are split by "|", and one starting with "@" names a
+     * {@code primordia.ui.town.tip.*} lang key. It was one long line that ran off the Hall's page (playtest, Dec 2026).
+     */
     static String cityLine(MinecraftServer server, Town town, int rings) {
         var placed = TownSavedData.get(server).buildings(town.id());
         var data = TownSavedData.get(server);
         var posts = data.posts(town.id());
-        String postLine = "Claim Posts " + dev.primordia.core.civ.ClaimNodes.active(posts, data.onlineDays(town.id())) + "/"
-                + dev.primordia.core.civ.ClaimNodes.cap(TownChests.citizens(server, town.id()));
-        if (placed.isEmpty()) return "No buildings yet. Take a Blueprint to plan the first House. · " + postLine;
         List<String> parts = new ArrayList<>();
         var districts = dev.primordia.core.civ.TownEffects.districts(placed);
-        if (!districts.isEmpty()) parts.add("Districts: " + String.join(", ", districts.values().stream().map(d -> d.displayName).distinct().toList()));
-        int built = (int) placed.stream().filter(dev.primordia.core.civ.TownBuilding.Placed::done).count();
-        parts.add(built + " built, " + (placed.size() - built) + " going up");
+        if (!districts.isEmpty()) {
+            String names = String.join(", ", districts.values().stream().map(d -> d.displayName).distinct().toList());
+            parts.add(stat("parts", names, "Districts|Your town's districts: " + names + ".|Each adds 4 Renown and counts toward the next town size."));
+        }
+        if (placed.isEmpty()) {
+            parts.add(stat("role_builder", "No buildings yet", "Buildings|Take a Blueprint to plan the first House."));
+        } else {
+            int built = (int) placed.stream().filter(dev.primordia.core.civ.TownBuilding.Placed::done).count(), rising = placed.size() - built;
+            parts.add(stat("role_builder", built + "/" + placed.size() + " built",
+                    "Buildings|" + built + " finished, " + rising + " still going up.|Each finished building adds 1 Renown."));
+        }
         int extra = dev.primordia.core.civ.TownEffects.extraCitizens(placed);
-        if (extra > 0) parts.add("+" + extra + " citizens");
-        if (dev.primordia.core.civ.TownEffects.has(placed, dev.primordia.core.civ.TownBuilding.GRANARY)) parts.add("food store x2");
+        if (extra > 0) parts.add(stat("level", "+" + extra + " citizens", "Room|Your finished buildings make room for " + extra + " more citizens."));
+        if (dev.primordia.core.civ.TownEffects.has(placed, dev.primordia.core.civ.TownBuilding.GRANARY))
+            parts.add(stat("food", "Food x2", "Granary|The Granary doubles the food store."));
         int cheer = dev.primordia.core.civ.TownEffects.cheer(placed, rings);
-        if (cheer != 0) parts.add((cheer > 0 ? "+" : "") + cheer + " mood");
-        parts.add(Cheer.banked(server, town.id()) + " cheer banked");
-        parts.add("Renown " + dev.primordia.neoforge.civ.influence.Influence.of(server, town.id()));
-        parts.add(postLine);
+        if (cheer != 0) parts.add(stat("heart_social", (cheer > 0 ? "+" : "") + cheer + " mood",
+                "Mood|How well your buildings sit with each other.|Each point adds 2 Renown."));
+        parts.add(stat("role_crier", Cheer.banked(server, town.id()) + " cheer", "@cheer"));
+        parts.add(stat("senses", "Renown " + dev.primordia.neoforge.civ.influence.Influence.of(server, town.id()),
+                "Renown|Your town's pull on rival cities.|+ A Temple 10, a district 4, a town level 3|+ A finished building 1, a point of mood 2|+ The Renown of each Kindred city you hold"
+                        + "|A rival with more Renown near a city halves your pull there."));
+        int postCap = dev.primordia.core.civ.ClaimNodes.cap(TownChests.citizens(server, town.id()));
+        parts.add(stat("lock", "Posts " + dev.primordia.core.civ.ClaimNodes.active(posts, data.onlineDays(town.id())) + "/" + postCap,
+                "Claim Posts|Posts your town holds, of the " + postCap + " it may: 2, and 1 more for every 4 citizens."
+                        + "|Each costs " + dev.primordia.core.civ.ClaimNodes.UPKEEP + " wealth a day.|Sneak-use your Atlas to survey for a resource node to claim."));
+        var spire = Spire.count(server, town);
+        parts.add(stat("complexity", spire.atlas() == 0 ? "Spire" : "Spire " + spire.banners() + "/" + spire.need(), "Unity Spire|" + Spire.line(server, town)
+                + "|Every city on your Atlas that you win hangs a banner there."));
         var rivals = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
         int held = 0;
         for (UUID id : rivals.citiesOf(town.id())) if (rivals.existing(id, town.id()).map(dev.primordia.core.civ.rival.CityStanding::holds).orElse(false)) held++;
-        parts.add(Spire.line(server, town));
-        if (held > 0) parts.add("Holds " + held + " cit" + (held == 1 ? "y" : "ies") + ", each with a governor (set its focus at its Hall)");
+        if (held > 0) parts.add(stat("role_guard", "Holds " + held, "Held cities|Your town holds " + held + " cit" + (held == 1 ? "y" : "ies")
+                + ", each with a governor.|Set a governor's focus at its Hall."));
         String raid = dev.primordia.neoforge.civ.war.TownRaids.line(server, town);
-        if (!raid.endsWith("none announced")) parts.add(raid);
-        dev.primordia.neoforge.civ.rival.Robbery.line(server, town).ifPresent(parts::add);
-        return String.join(" · ", parts);
+        if (!raid.endsWith("none announced")) parts.add(stat("attack", "Raid", "Raid|" + (raid.startsWith("Raid: ") ? raid.substring(6) : raid)));
+        dev.primordia.neoforge.civ.rival.Robbery.line(server, town).ifPresent(l -> parts.add(stat("miss", "Robbers", "Robbers|" + l)));
+        return String.join("\n", parts);
+    }
+
+    private static String stat(String icon, String label, String tip) {
+        return icon + "\t" + label + "\t" + tip;
     }
 
     public static dev.primordia.core.civ.CitySize.State sizeState(MinecraftServer server, Town town) {

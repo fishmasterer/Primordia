@@ -98,8 +98,13 @@ public final class LookCard {
             ask(c, now);
             var known = infoFor(c);
             style = Style.of(c, mc, known);
-            lines.add(whose(c, mc, known));
+            // A named creature shows its species under its name (playtest 0.25.10).
+            if (!c.givenName().isEmpty()) lines.add(Component.literal(c.speciesName()).withStyle(st -> st.withColor(Tidepool.SAND & 0xFFFFFF)));
+            // Until the server answers, a kept creature that isn't yours says nothing rather than guess whose it is.
+            if (known != null || !c.isTame() || c.isOwnedBy(mc.player)) lines.add(whose(c, mc, known));
             if (known != null && !known.tribe().isEmpty()) lines.add(tribeLine(known));
+            if (known != null && !known.talent().isEmpty()) talentLine(known.talent()).ifPresent(lines::add);
+            if (known != null && !known.wants().isEmpty()) lines.add(Component.translatable("primordia.look.rival_wants", known.wants()));
             StatusBoard.Entry status = c.status();
             if (!status.isNone()) lines.add(statusLine(status));
             if (Screen.hasShiftDown()) {
@@ -146,7 +151,10 @@ public final class LookCard {
     private static Component whose(CreatureEntity c, Minecraft mc,
                                    @org.jetbrains.annotations.Nullable dev.primordia.neoforge.network.LookInfoPayload known) {
         Component line;
-        if (c.isTame() && c.isOwnedBy(mc.player)) line = Component.translatable("primordia.look.yours");
+        // A tribe's kin and a rival tribe's members belong to their tribe, not to "someone" or the wild (playtest 0.25.8).
+        if (known != null && !known.rival().isEmpty()) line = Component.translatable("primordia.look.rival." + known.rival());
+        else if (known != null && !known.tribe().isEmpty() && !(c.isTame() && c.isOwnedBy(mc.player))) line = Component.translatable("primordia.look.kin");
+        else if (c.isTame() && c.isOwnedBy(mc.player)) line = Component.translatable("primordia.look.yours");
         else if (c.isTame() && known != null && !known.owner().isEmpty()) line = Component.translatable("primordia.look.owned_by", known.owner());
         else line = Component.translatable(c.isTame() ? "primordia.look.tamed" : "primordia.look.wild");
         String rank = c.rank().title;
@@ -156,13 +164,23 @@ public final class LookCard {
     /** "Tribe Ashfall · Gatherer". */
     private static Component tribeLine(dev.primordia.neoforge.network.LookInfoPayload known) {
         Component role = known.role().isEmpty() ? Component.empty()
-                : Component.literal(" · ").append(Component.translatable("primordia.ui.journal.pack.job." + known.role()));
+                : Component.literal(" · ").append(Component.translatable(known.role().equals("chief") ? "primordia.look.chief" : "primordia.ui.journal.pack.job." + known.role()));
         Component line = Component.translatable("primordia.look.tribe", known.tribe()).append(role);
         // What it is doing, or why it can't (job system redesign, look card).
         if (!known.reason().isEmpty()) return line.copy().append(Component.literal(" · ")).append(Component.literal(
                 Tidepool.tr("jobs.waiting", TotemScreen.reasonText(known.reason()))).withStyle(s -> s.withColor(Tidepool.BAD_LIGHT & 0xFFFFFF)));
         if (!known.task().isEmpty()) return line.copy().append(Component.literal(" · " + Tidepool.tr("jobs.task." + known.task())));
         return line;
+    }
+
+    /** "Gifted Hunter · poor Trader · veteran": what sets this member apart ({@code KinTalent}). */
+    private static java.util.Optional<Component> talentLine(String talent) {
+        String[] t = talent.split("\\|", -1);
+        if (t.length < 3 || t[0].isEmpty()) return java.util.Optional.empty();
+        net.minecraft.network.chat.MutableComponent line = Component.translatable("primordia.look.gift", Component.translatable("primordia.ui.journal.pack.job." + t[0]));
+        if (!t[1].isEmpty()) line.append(Component.literal(" · ")).append(Component.translatable("primordia.look.flaw", Component.translatable("primordia.ui.journal.pack.job." + t[1])));
+        if (!t[2].isEmpty()) line.append(Component.literal(" · ")).append(Component.translatable("primordia.look.rank." + t[2]));
+        return java.util.Optional.of(line.withStyle(st -> st.withColor(Tidepool.GILT & 0xFFFFFF)));
     }
 
     private static Component statusLine(StatusBoard.Entry status) {
