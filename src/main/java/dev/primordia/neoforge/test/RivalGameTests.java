@@ -131,8 +131,8 @@ public final class RivalGameTests {
     public static void rivalTotemHasTwoHalves(GameTestHelper helper) {
         BlockPos at = helper.absolutePos(new BlockPos(2, 1, 2));
         dev.primordia.neoforge.tribe.RivalTotemBlock.place(helper.getLevel(), at);
-        // This failed in CI on main (0.26) when a rival camp, built by the background planner beside another test's
-        // tribe, had filled this arena with dirt: the planner no longer runs on the game test server (SharedTestWorld).
+        // This failed in CI on main (0.26) with something already above the Totem, most likely a rival camp that the
+        // background planner built beside another test's tribe; the planner no longer runs on the test server.
         helper.assertTrue(helper.getLevel().getBlockState(at.above()).is(Primordia.RIVAL_TOTEM.get()),
                 "upper half placed, found " + helper.getLevel().getBlockState(at.above()));
         helper.assertTrue(dev.primordia.neoforge.tribe.RivalTotemBlock.base(helper.getLevel().getBlockState(at.above()), at.above()).equals(at),
