@@ -187,7 +187,7 @@ public final class HelpOut {
             }
             c.getLookControl().setLookAt(Vec3.atCenterOf(forage));
             c.setActivity(dev.primordia.core.anim.Activity.WORK);
-            if (++work < TribeWorkRules.ticksFor(TribeWorkRules.HARVEST_TICKS * TribeWorkRules.FORAGE_SLOWDOWN, 1.0)) return;
+            if (++work < dev.primordia.core.job.DayRoutine.faster(TribeWorkRules.ticksFor(TribeWorkRules.HARVEST_TICKS * TribeWorkRules.FORAGE_SLOWDOWN, 1.0))) return;
             work = 0;
             TribeGoals.USED.get().computeIfAbsent(t.get().id(), k -> new java.util.HashMap<>()).put(forage.asLong(), level.getGameTime());
             level.playSound(null, forage, PrimordiaSounds.TRIBE_GATHER.get(), SoundSource.NEUTRAL, 0.6f, 1.0f);
@@ -203,12 +203,23 @@ public final class HelpOut {
         return c.level().getGameTime() - c.getPersistentData().getLong(TribeGoals.NO_PREY) < TribeGoals.NO_PREY_TICKS;
     }
 
+    /**
+     * True for a guard by day (job system step 6): it walks a patrol round the claim instead of standing at its post.
+     * At night it keeps watch at the post, and a raid on its way keeps it there too.
+     */
+    public static boolean patrols(CreatureEntity c) {
+        if (!TribeGoals.doing(c, Roles.GUARD)) return false;
+        var part = dev.primordia.core.job.DayRoutine.part(c.level().getDayTime());
+        if (part == dev.primordia.core.job.DayRoutine.Part.DUSK || part == dev.primordia.core.job.DayRoutine.Part.NIGHT) return false;
+        return TribeGoals.tribe(c).map(t -> RivalRaids.raidOn(t.id()).isEmpty()).orElse(false);
+    }
+
     /** How far from the Totem a scout walks: the claim's edge, within the work range. */
     static int scoutRadius(Tribe t) {
         return Math.min(TribeWorkRules.WORK_RANGE, t.claimRadius() * 16 + 8);
     }
 
-    /** The hunter's fallback: walk the edge of the claim, and warn the chief of raiders seen there. */
+    /** The hunter's fallback, and the guard's patrol by day: walk the edge of the claim, and warn the chief of raiders seen there. */
     static final class ScoutGoal extends Goal {
         private final CreatureEntity c;
         private BlockPos to;
@@ -221,12 +232,12 @@ public final class HelpOut {
 
         @Override
         public boolean canUse() {
-            return (c.tickCount + c.getId()) % 20 == 0 && c.getTarget() == null && scouts(c);
+            return (c.tickCount + c.getId()) % 20 == 0 && c.getTarget() == null && (scouts(c) || patrols(c));
         }
 
         @Override
         public boolean canContinueToUse() {
-            return c.getTarget() == null && scouts(c);
+            return c.getTarget() == null && (scouts(c) || patrols(c));
         }
 
         @Override
@@ -244,7 +255,8 @@ public final class HelpOut {
             Optional<Tribe> t = TribeGoals.tribe(c);
             if (t.isEmpty()) return;
             if (c.tickCount % dev.primordia.core.job.Ladder.THINK_TICKS == 0)
-                Activities.working(c, Roles.HUNTER, Ladder.Rung.JOB, Tasks.SCOUT);
+                if (patrols(c)) Activities.working(c, Roles.GUARD, Ladder.Rung.JOB, Tasks.PATROL);
+                else Activities.working(c, Roles.HUNTER, Ladder.Rung.JOB, Tasks.SCOUT);
             if (to == null || TribeGoals.dist(c, to) < 3 || ++leg > 600) {
                 BlockPos totem = Tribes.totemPos(t.get());
                 double a = c.getRandom().nextDouble() * Math.PI * 2;

@@ -117,6 +117,11 @@ public final class JournalScenes {
                     step("Feed the Totem.", "Everyone eats each day. Hungry kin leave.", item("primordia:totem", Spot.MID), item("minecraft:bread", Spot.ABOVE_MID), kin(Spot.RIGHT)),
                     step("Set roles on the Totem screen.", "Gatherers, builders, hunters, guards.", kin(Spot.LEFT), glyph("icon_role_builder", Spot.ABOVE_LEFT), kin(Spot.RIGHT), glyph("icon_role_hunter", Spot.ABOVE_RIGHT)),
                     step("Give an order.", "Work, Rally or Defend.", you(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT), glyph("order_rally", Spot.ABOVE_MID)))),
+            new Scene("jobs", List.of(
+                    step("Open the Jobs tab.", "See who does what, and why anyone waits.", item("primordia:totem", Spot.LEFT), kin(Spot.RIGHT), glyph("icon_role_builder", Spot.ABOVE_RIGHT)),
+                    step("Each job has its tasks.", "Builders fetch wood when there is nothing to build.", kin(Spot.LEFT), item("minecraft:oak_log", Spot.MID), item("minecraft:oak_sapling", Spot.RIGHT)),
+                    step("The tribe keeps a day.", "Work, a midday break, the fire, then sleep.", kin(Spot.LEFT), item("minecraft:campfire", Spot.MID), kin(Spot.RIGHT)),
+                    step("In a town, hang tools on boards.", "Up to six per board, one seat each.", item("primordia:job_board", Spot.LEFT), item("minecraft:iron_pickaxe", Spot.MID), item("minecraft:note_block", Spot.RIGHT)))),
             new Scene("huts", List.of(
                     step("Plan a hut at the Totem.", "You get a Hut Stake.", item("primordia:totem", Spot.LEFT), item("primordia:hut_stake", Spot.RIGHT)),
                     step("Stake it on your land.", "It takes some food to start.", you(Spot.LEFT), item("primordia:hut_stake", Spot.MID), item("minecraft:bread", Spot.ABOVE_MID)),

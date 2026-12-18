@@ -64,6 +64,7 @@ public final class TribeGoals {
     public static void register() {
         NeoForge.EVENT_BUS.addListener(TribeGoals::chiefAttacks);
         NeoForge.EVENT_BUS.addListener(TribeGoals::died);
+        TraderWalk.register(); // trade runs to a near camp are walked
         TribeLife.register(); // camp life: the dusk gathering, sleep, chats, play, the welcome home
         // Gatherers walk the fields they farm, so tribe members never trample farmland.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.BlockEvent.FarmlandTrampleEvent e) -> {
@@ -77,7 +78,12 @@ public final class TribeGoals {
         goals.addGoal(ORDER_PRIORITY, new DefendGoal(c));
         goals.addGoal(ROLE_PRIORITY, new HarvestGoal(c));
         goals.addGoal(ROLE_PRIORITY, new HuntGoal(c));
-        goals.addGoal(ROLE_PRIORITY, new HelpOut.ScoutGoal(c)); // a hunter with no prey walks the claim's edge
+        goals.addGoal(ROLE_PRIORITY, new HelpOut.ScoutGoal(c)); // a hunter with no prey, or a guard by day, walks the claim's edge
+        goals.addGoal(ROLE_PRIORITY, new Healers.HealGoal(c));
+        goals.addGoal(ROLE_PRIORITY, new TraderWalk.WalkGoal(c));
+        goals.addGoal(ROLE_PRIORITY, new TownJobs.MineGoal(c)); // the town's own jobs, from its job boards
+        goals.addGoal(ROLE_PRIORITY, new TownJobs.CryGoal(c));
+        goals.addGoal(TribeLife.GATHER_PRIORITY, new Fetch.FetchGoal(c)); // beats a builder's wait on wood or stone; gives way to the day
         goals.addGoal(dev.primordia.core.job.Ladder.Rung.HELP_OUT.priority(), new HelpOut.HelpGoal(c)); // after every job's own goals
         TribeLife.add(c, goals);
         targets.addGoal(4, new NearestAttackableTargetGoal<>(c, Monster.class, 10, true, false,
@@ -347,7 +353,7 @@ public final class TribeGoals {
             report(c, foraging ? dev.primordia.core.job.Tasks.FORAGE : dev.primordia.core.job.Tasks.HARVEST, "");
             double skill = TribeRoles.skill(c, Roles.GATHERER);
             int base = TribeWorkRules.HARVEST_TICKS * (foraging ? TribeWorkRules.FORAGE_SLOWDOWN : 1);
-            if (++work < TribeWorkRules.ticksFor(base, skill)) return;
+            if (++work < dev.primordia.core.job.DayRoutine.faster(TribeWorkRules.ticksFor(base, skill))) return; // the day's shorter hours
             work = 0;
             if (foraging) {
                 USED.get().computeIfAbsent(t.get().id(), k -> new HashMap<>()).put(target.asLong(), level.getGameTime());
@@ -463,7 +469,7 @@ public final class TribeGoals {
         if (Party.sharedKill(hunter, t.get(), meat)) return; // a party's kill goes straight to the Totem
         if (!TribeRoles.roleOf(t.get(), hunter.getUUID()).equals(Roles.HUNTER)) return;
         boolean omnivore = t.get().copy().diet() == Diet.OMNIVORE;
-        carry(hunter, TribeWorkRules.yield(meat, TribeRoles.skill(hunter, Roles.HUNTER), omnivore));
+        carry(hunter, dev.primordia.core.job.DayRoutine.more(TribeWorkRules.yield(meat, TribeRoles.skill(hunter, Roles.HUNTER), omnivore))); // the day's shorter hours
     }
 
     // ---- orders -----------------------------------------------------------------------------------------------

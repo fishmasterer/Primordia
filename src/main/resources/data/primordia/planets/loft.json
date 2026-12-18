@@ -1,0 +1,12 @@
+{
+  "name": "Loft",
+  "ring": 3,
+  "angle": 150,
+  "dimension": "",
+  "open": false,
+  "gravity": 0.6,
+  "hazards": [],
+  "zones": [],
+  "edge": 1500,
+  "blurb": "Islands above a cloud sea. Needs a ring 3 drive."
+}

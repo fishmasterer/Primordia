@@ -1037,6 +1037,15 @@ public final class CoreTests {
 
         Genome removed = dev.primordia.core.genome.GenomeEdits.removePart(two, 0);
         check("remove drops one placement", removed.parts().size() == 1);
+        Genome dup = dev.primordia.core.genome.GenomeEdits.duplicatePart(two, 0);
+        PartPlacement copy = dup.parts().get(dup.parts().size() - 1);
+        check("duplicate adds a copy last", dup.parts().size() == 3 && copy.partId().equals(p.partId()) && copy.scale() == p.scale()
+                && copy.mirror() == p.mirror() && copy.shape().equals(p.shape()) && copy.angleDeg() == p.angleDeg());
+        check("the copy sits a step along the spine", Math.abs(Math.abs(copy.seg() - p.seg()) - dev.primordia.core.genome.GenomeEdits.DUPLICATE_STEP) < 1e-9);
+        PartPlacement atHead = dev.primordia.core.genome.GenomeEdits.withSeg(p, 1);
+        Genome dupHead = dev.primordia.core.genome.GenomeEdits.duplicatePart(two.withParts(List.of(atHead)), 0);
+        check("a copy of a head-end part steps back toward the tail", dupHead.parts().get(1).seg() < 1);
+        check("duplicating nothing changes nothing", dev.primordia.core.genome.GenomeEdits.duplicatePart(two, 9) == two);
 
         Genome shaped = dev.primordia.core.genome.GenomeEdits.reshape(two, 2.0, 0.3);
         near("reshape sets length", shaped.spineLength(), 2.0);
@@ -1653,7 +1662,8 @@ public final class CoreTests {
         check("wheel: a creature orders its pack and calls its team", creature.size() == 5
                 && creature.contains(dev.primordia.core.companion.OrderWheel.Entry.CALL_TEAM)
                 && creature.stream().allMatch(e -> e.group == dev.primordia.core.companion.OrderWheel.Group.PACK || e.group == dev.primordia.core.companion.OrderWheel.Group.TEAM));
-        check("wheel: a tribe adds Work, Rally and Defend", tribe.size() == 8 && tribe.containsAll(creature));
+        check("wheel: a tribe adds Work, Rally, Defend and Work late", tribe.size() == 9 && tribe.containsAll(creature)
+                && tribe.contains(dev.primordia.core.companion.OrderWheel.Entry.WORK_LATE));
         check("wheel: a town orders its guards and can call the pack and team", civ.size() == 7 && civ.contains(dev.primordia.core.companion.OrderWheel.Entry.CALL_TEAM)
                 && civ.contains(dev.primordia.core.companion.OrderWheel.Entry.CALL_BACK)
                 && !civ.contains(dev.primordia.core.companion.OrderWheel.Entry.WORK));

@@ -1,0 +1,11 @@
+{
+  "type": "primordia:brumal",
+  "generator": {
+    "type": "minecraft:noise",
+    "settings": "primordia:brumal",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "primordia:brumal_tundra"
+    }
+  }
+}

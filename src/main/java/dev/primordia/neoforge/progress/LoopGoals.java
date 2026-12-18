@@ -162,7 +162,7 @@ public final class LoopGoals {
         if (r == null) return;
         Bond before = r.parsedBond(), after = CreatureGoals.bond(before, r.befriended(), r.hunted());
         if (after == before) return;
-        Journals.update(p, j -> j.withBond(species, after));
+        Journals.update(p, j -> j.withBond(species, after, dev.primordia.neoforge.clock.WorldClock.day(p.server)));
         String name = r.name().isEmpty() ? c.getName().getString() : r.name();
         dev.primordia.neoforge.util.Notify.event(p, "creature", Notify.text("progress.loop_goals.are_now", name, after.displayName).withStyle(ChatFormatting.GOLD)
                 .append(Component.literal(after == Bond.ALLIED ? "They won't attack you and may bring gifts."

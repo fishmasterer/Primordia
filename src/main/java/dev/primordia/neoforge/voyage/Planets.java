@@ -1,0 +1,316 @@
+package dev.primordia.neoforge.voyage;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.core.content.ContentRegistry;
+import dev.primordia.core.voyage.Hazard;
+import dev.primordia.core.voyage.Planet;
+import dev.primordia.core.voyage.PlanetRules;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.content.ContentPipeline;
+import dev.primordia.neoforge.content.ContentType;
+import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.util.Notify;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import javax.annotation.Nullable;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * The planets (space-stage-plan.md section 5): the datapack catalogue, and what being on one does to you. Gravity is
+ * a modifier on everything living in the planet's dimension; hazards fill the exposure meter; a soft edge keeps you
+ * on the charted area; and the Landing Beacon set down where you land is your respawn point, your shelter and your
+ * way home.
+ */
+public final class Planets {
+    private Planets() {}
+
+    public static final ContentRegistry<Planet> REGISTRY = new ContentRegistry<>("planets");
+
+    static final Codec<Planet> CODEC = RecordCodecBuilder.create(i -> i.group(
+            Codec.STRING.fieldOf("name").forGetter(Planet::name),
+            Codec.INT.fieldOf("ring").forGetter(Planet::ring),
+            Codec.INT.optionalFieldOf("angle", 0).forGetter(Planet::angle),
+            Codec.STRING.optionalFieldOf("dimension", "").forGetter(Planet::dimension),
+            Codec.BOOL.optionalFieldOf("open", false).forGetter(Planet::open),
+            Codec.DOUBLE.optionalFieldOf("gravity", 1.0).forGetter(Planet::gravity),
+            Codec.STRING.listOf().optionalFieldOf("hazards", List.of()).forGetter(Planet::hazards),
+            Codec.INT.listOf().listOf().optionalFieldOf("zones", List.of()).forGetter(Planet::zones),
+            Codec.INT.optionalFieldOf("edge", 0).forGetter(Planet::edge),
+            Codec.STRING.optionalFieldOf("blurb", "").forGetter(Planet::blurb)
+    ).apply(i, Planet::new));
+
+    static final ResourceLocation GRAVITY = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "planet_gravity");
+    /** Shelter: this close to your ship or a Landing Beacon. */
+    static final double SHELTER = 5;
+
+    /** Exposure meters, by player. Not saved: logging out on a planet starts you with clean air. */
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Double>> meters = dev.primordia.neoforge.util.ServerScoped.perPlayer(HashMap::new); // memory-only
+    /** Where each player last died, if it was on a planet, until they respawn. */
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, String>> diedOn = dev.primordia.neoforge.util.ServerScoped.of(HashMap::new); // memory-only: until the respawn
+
+    static void register() {
+        REGISTRY.validator((id, p, all, problem) -> {
+            if (p.ring() < 0 || p.ring() > 3) problem.accept("ring must be 0 to 3");
+            if (p.gravity() <= 0 || p.gravity() > 3) problem.accept("gravity must be above 0 and at most 3");
+            for (String h : p.hazards()) if (Hazard.byId(h).isEmpty()) problem.accept("unknown hazard " + h);
+            for (List<Integer> z : p.zones()) if (z.size() != 2) problem.accept("a zone is an [x, z] pair");
+            if (p.open() && p.dimension().isEmpty()) problem.accept("an open planet needs a dimension");
+        });
+        ContentPipeline.register(ContentType.of("planets", CODEC, REGISTRY));
+        NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
+            if (!e.getLevel().isClientSide() && e.getEntity() instanceof LivingEntity le) applyGravity(le, e.getLevel());
+        });
+        NeoForge.EVENT_BUS.addListener((LivingDeathEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p && at(p.level()).isPresent()) diedOn.get().put(p.getUUID(), dim(p.level()));
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p && !e.isEndConquered()) respawned(p);
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> meters.get().remove(e.getEntity().getUUID()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> {
+            meters.get().clear();
+            diedOn.get().clear();
+        });
+        WorldClock.everyPlayer(20, Planets::second);
+    }
+
+    // ---- the catalogue ----------------------------------------------------------------------------------------
+
+    public static Map<String, Planet> all() {
+        return REGISTRY.all();
+    }
+
+    public static Optional<Planet> get(String id) {
+        return Optional.ofNullable(REGISTRY.all().get(id));
+    }
+
+    /** The planet whose dimension this is, with its id. */
+    public static Optional<Map.Entry<String, Planet>> entryAt(Level level) {
+        String d = dim(level);
+        for (var e : REGISTRY.all().entrySet()) if (e.getValue().dimension().equals(d)) return Optional.of(e);
+        return Optional.empty();
+    }
+
+    public static Optional<Planet> at(Level level) {
+        return entryAt(level).map(Map.Entry::getValue);
+    }
+
+    static String dim(Level level) {
+        return level.dimension().location().toString();
+    }
+
+    // ---- gravity ----------------------------------------------------------------------------------------------
+
+    /** Sets or clears the planet's gravity on something that just arrived in a level. Falls hurt in step with it. */
+    static void applyGravity(LivingEntity e, Level level) {
+        double g = at(level).map(Planet::gravity).orElse(1.0);
+        var grav = e.getAttribute(Attributes.GRAVITY);
+        var fall = e.getAttribute(Attributes.FALL_DAMAGE_MULTIPLIER);
+        if (grav == null) return;
+        if (g == 1.0) {
+            grav.removeModifier(GRAVITY);
+            if (fall != null) fall.removeModifier(GRAVITY);
+            return;
+        }
+        grav.addOrUpdateTransientModifier(new AttributeModifier(GRAVITY, g - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        if (fall != null) fall.addOrUpdateTransientModifier(new AttributeModifier(GRAVITY, g - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+    }
+
+    // ---- exposure and the edge --------------------------------------------------------------------------------
+
+    /** What the worn piece covers. Until the Outfit Editor, a turtle shell keeps air in. */
+    static Set<Hazard> worn(Player p) {
+        Set<Hazard> out = EnumSet.noneOf(Hazard.class);
+        if (p.getItemBySlot(EquipmentSlot.HEAD).is(Items.TURTLE_HELMET)) out.add(Hazard.NO_AIR);
+        return out;
+    }
+
+    /** How well this player's body and worn piece cover a planet, 0 to 1 (the worst of its hazards). */
+    public static double cover(Player p, Planet planet) {
+        return PlanetRules.cover(planet.hazardList(), Forms.abilities(p), worn(p));
+    }
+
+    /** Whether a player is out of the hazards: aboard or beside a ship, or by a Landing Beacon. */
+    static boolean sheltered(ServerPlayer p) {
+        if (p.getVehicle() instanceof ShipEntity) return true;
+        if (!p.level().getEntitiesOfClass(ShipEntity.class, p.getBoundingBox().inflate(SHELTER)).isEmpty()) return true;
+        BlockPos at = p.blockPosition();
+        for (BlockPos b : BlockPos.betweenClosed(at.offset(-4, -3, -4), at.offset(4, 3, 4)))
+            if (p.level().getBlockState(b).is(Voyage.LANDING_BEACON.get())) return true;
+        return false;
+    }
+
+    public static double meter(Player p) {
+        return meters.get().getOrDefault(p.getUUID(), 0.0);
+    }
+
+    static void second(ServerPlayer p) {
+        Optional<Map.Entry<String, Planet>> here = entryAt(p.level());
+        double before = meter(p);
+        if (here.isEmpty() || p.isCreative() || p.isSpectator()) {
+            if (before > 0) {
+                meters.get().remove(p.getUUID());
+                PacketDistributor.sendToPlayer(p, new VoyagePayloads.Exposure(0, ""));
+            }
+            return;
+        }
+        Planet planet = here.get().getValue();
+        List<Hazard> hz = planet.hazardList();
+        double cover = cover(p, planet);
+        double after = hz.isEmpty() ? 0 : PlanetRules.expose(before, cover, sheltered(p));
+        meters.get().put(p.getUUID(), after);
+        String worst = "";
+        double low = 2;
+        for (Hazard h : hz) {
+            double r = h.resist(Forms.abilities(p), worn(p));
+            if (r < low) { low = r; worst = h.id; }
+        }
+        if (after > 0 || before > 0) PacketDistributor.sendToPlayer(p, new VoyagePayloads.Exposure((float) after, worst));
+        if (PlanetRules.hurts(after, p.server.getTickCount() / 20)) p.hurt(p.damageSources().drown(), PlanetRules.HURT);
+        if (before < 0.5 && after >= 0.5) Notify.bar(p, Notify.Tone.DANGER, "voyage.hazard.half", planet.name());
+        if (PlanetRules.pastEdge(planet, p.getX(), p.getZ()) && p.server.getTickCount() % 100 < 20)
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.planet.past_edge", planet.name());
+    }
+
+    // ---- landing beacons, respawn and home --------------------------------------------------------------------
+
+    /** Sets a player's Landing Beacon on the ground under a landing spot, replacing their last one on this planet. */
+    static BlockPos setBeacon(ServerPlayer owner, ServerLevel level, BlockPos ground) {
+        Voyage.Data d = Voyage.Data.get(level.getServer());
+        String dim = dim(level);
+        d.beacon(owner.getUUID(), dim).ifPresent(old -> {
+            if (level.isLoaded(old) && level.getBlockState(old).is(Voyage.LANDING_BEACON.get()))
+                level.setBlockAndUpdate(old, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        });
+        level.setBlockAndUpdate(ground, Voyage.LANDING_BEACON.get().defaultBlockState());
+        d.setBeacon(owner.getUUID(), dim, ground);
+        return ground;
+    }
+
+    /** After dying on a planet you come back at your Landing Beacon there, not at a Nest in another world. */
+    static void respawned(ServerPlayer p) {
+        String dim = diedOn.get().remove(p.getUUID());
+        if (dim == null) return;
+        Optional<BlockPos> b = Voyage.Data.get(p.server).beacon(p.getUUID(), dim);
+        ServerLevel level = p.server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
+                ResourceLocation.parse(dim)));
+        if (b.isEmpty() || level == null) return;
+        p.teleportTo(level, b.get().getX() + 0.5, b.get().getY() + 1, b.get().getZ() + 1.5, p.getYRot(), 0);
+        Notify.bar(p, Notify.Tone.NOTE, "voyage.beacon.respawned");
+    }
+
+    /** Using a Landing Beacon: its owner, or anyone on their team, goes home (rule 4: riders are never stuck). */
+    static void useBeacon(ServerPlayer p, ServerLevel level, BlockPos pos) {
+        Voyage.Data d = Voyage.Data.get(p.server);
+        Optional<UUID> owner = d.beaconOwner(dim(level), pos);
+        boolean mine = owner.map(o -> o.equals(p.getUUID()) || dev.primordia.neoforge.team.Teams.allied(p.server, o, p.getUUID())
+                || Voyage.town(p).map(t -> dev.primordia.neoforge.civ.rival.RivalCities.members(p.server, t).contains(o)).orElse(false))
+                .orElse(true);
+        if (!mine) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.beacon.not_yours");
+            return;
+        }
+        if (p.isPassenger()) p.stopRiding();
+        sendHome(p);
+        Notify.bar(p, Notify.Tone.NEWS, "voyage.beacon.home");
+    }
+
+    /** Home: above your town's Launch Pad if it has one, else your own respawn point. */
+    static void sendHome(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Optional<Voyage.Site> pad = Voyage.town(p).flatMap(t -> Voyage.Data.get(server).pad(t.id()));
+        if (pad.isPresent()) {
+            ServerLevel l = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
+                    ResourceLocation.parse(pad.get().dim())));
+            if (l != null) {
+                BlockPos at = pad.get().pos();
+                p.teleportTo(l, at.getX() + 1.5, at.getY() + 1, at.getZ() + 0.5, p.getYRot(), 0);
+                return;
+            }
+        }
+        ServerLevel l = server.getLevel(p.getRespawnDimension());
+        if (l == null) l = server.overworld();
+        BlockPos at = p.getRespawnPosition() != null ? p.getRespawnPosition() : l.getSharedSpawnPos();
+        p.teleportTo(l, at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, p.getYRot(), 0);
+    }
+
+    /** The Landing Beacon: set down where you land. Your respawn point there, a shelter, and a way home. */
+    public static class LandingBeaconBlock extends Block {
+        public static final MapCodec<LandingBeaconBlock> CODEC = simpleCodec(LandingBeaconBlock::new);
+        static final VoxelShape SHAPE = Block.box(3, 0, 3, 13, 14, 13);
+
+        public LandingBeaconBlock(Properties props) {
+            super(props);
+        }
+
+        @Override
+        protected MapCodec<? extends Block> codec() {
+            return CODEC;
+        }
+
+        @Override
+        protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+            return SHAPE;
+        }
+
+        @Override
+        protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+            if (player instanceof ServerPlayer p && level instanceof ServerLevel sl) useBeacon(p, sl, pos);
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+
+        @Override
+        public void animateTick(BlockState state, Level level, BlockPos pos, net.minecraft.util.RandomSource r) {
+            if (r.nextInt(3) == 0)
+                level.addParticle(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 0, 0.05, 0);
+        }
+    }
+
+    // ---- for tests --------------------------------------------------------------------------------------------
+
+    public static void forTestsSecond(ServerPlayer p) {
+        second(p);
+    }
+
+    public static void forTestsSetMeter(ServerPlayer p, double m) {
+        meters.get().put(p.getUUID(), m);
+    }
+
+    @Nullable
+    public static String forTestsDiedOn(ServerPlayer p) {
+        return diedOn.get().get(p.getUUID());
+    }
+}

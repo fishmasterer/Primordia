@@ -57,15 +57,15 @@ public final class KeeperMarket {
         MinecraftServer server = p.server;
         OptionalInt price = price(server, c, t);
         if (price.isEmpty()) {
-            Notify.chat(p, Notify.Tone.DANGER, "civ.keeper_market.won_t_trade_with", c.name(), t.name());
+            Notify.bar(p, Notify.Tone.DANGER, "civ.keeper_market.won_t_trade_with", c.name(), t.name());
             return false;
         }
         if (left(server, c, t) == 0) {
-            p.sendSystemMessage(Component.literal(offer(server, c, t)).withStyle(ChatFormatting.GRAY));
+            p.displayClientMessage(Component.literal(offer(server, c, t)).withStyle(ChatFormatting.GRAY), true);
             return false;
         }
         if (!emeralds.is(Items.EMERALD) || emeralds.getCount() < price.getAsInt()) {
-            Notify.chat(p, Notify.Tone.NOTE, "civ.keeper_market.lot_costs_emeralds", price.getAsInt());
+            Notify.bar(p, Notify.Tone.NOTE, "civ.keeper_market.lot_costs_emeralds", price.getAsInt());
             return false;
         }
         Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(c.speciality()));
@@ -79,7 +79,7 @@ public final class KeeperMarket {
         int sold = s.progress(ROUTE, DAY) == online ? s.progress(ROUTE, SOLD) : 0;
         data.put(s.withProgress(ROUTE, DAY, (int) online).withProgress(ROUTE, SOLD, sold + 1));
         p.level().playSound(null, p.blockPosition(), dev.primordia.neoforge.sound.PrimordiaSounds.CITY_AGREES.get(), SoundSource.NEUTRAL, 0.6f, 1.2f);
-        Notify.chat(p, Notify.Tone.HINT, "civ.keeper_market.bought_for_emeralds_left", MarketRules.lotSize(c.speciality()), RivalCityWorld.itemName(c.speciality()), price.getAsInt(), left(server, c, t));
+        Notify.news(p, Notify.Tone.HINT, "civ.keeper_market.bought_for_emeralds_left", MarketRules.lotSize(c.speciality()), RivalCityWorld.itemName(c.speciality()), price.getAsInt(), left(server, c, t));
         return true;
     }
 
@@ -95,7 +95,7 @@ public final class KeeperMarket {
         held.shrink(1);
         ItemStack pay = new ItemStack(Items.EMERALD, price);
         if (!p.getInventory().add(pay)) p.drop(pay, false);
-        Notify.chat(p, Notify.Tone.NEWS, "remains.keeper.bought", c.name(),
+        Notify.news(p, Notify.Tone.NEWS, "remains.keeper.bought", c.name(),
                 dev.primordia.core.remains.Keepsakes.title(dev.primordia.neoforge.progress.Progression.prettyPart(d.part()), d.speciesName()), price);
         return price;
     }

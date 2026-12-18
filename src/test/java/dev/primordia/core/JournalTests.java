@@ -41,6 +41,8 @@ public final class JournalTests {
         everyStageHasARoad();
         guideChaptersCoverEveryLesson();
         instinctPromptsAreShortAndRetire();
+        chronicleKeepsTheStory();
+        searchFindsAcrossTheBook();
         System.out.println("Journal tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -241,6 +243,101 @@ public final class JournalTests {
             check("item " + e.getKey() + " is not also exempt", !dev.primordia.core.journal.ItemLessons.NO_PAGE.containsKey(e.getKey()));
         }
         check("pageFor finds the whistle's page", dev.primordia.core.journal.ItemLessons.pageFor("bone_whistle").orElse("").equals("pack"));
+    }
+
+    /** The chronicle: one dated line per first, kept in order, never doubled, and small lines go first when full. */
+    static void chronicleKeepsTheStory() {
+        var K = dev.primordia.core.journal.Chronicle.Kind.class;
+        Journal j = Journal.EMPTY.meet("grazer", "Grazer", 2).meet("grazer", "Grazer", 5)
+                .befriend("grazer", "Grazer", 3).befriend("grazer", "Grazer", 4)
+                .hunt("wolfish", "Wolfish", 4)
+                .withBond("grazer", dev.primordia.core.progress.CreatureGoals.Bond.ALLIED, 6)
+                .foundPart("fangs", PartFind.FOSSIL, 6).foundPart("fangs", PartFind.SAMPLE, 9)
+                .note(dev.primordia.core.journal.Chronicle.Kind.LEVEL, "2", "", 6)
+                .learn("prompt:greet").giveBook().see("crab").earned("hunt", 5);
+        var lines = j.chronicle().entries();
+        check("chronicle has one line per first: " + lines, lines.size() == 7);
+        check("chronicle starts with the first meeting", lines.get(0).kind() == dev.primordia.core.journal.Chronicle.Kind.MET && lines.get(0).day() == 2);
+        check("a hunt of a stranger meets it first", lines.get(2).kind() == dev.primordia.core.journal.Chronicle.Kind.MET
+                && lines.get(3).kind() == dev.primordia.core.journal.Chronicle.Kind.HUNTED);
+        check("a bond is dated", lines.get(4).kind() == dev.primordia.core.journal.Chronicle.Kind.ALLIED && lines.get(4).day() == 6);
+        check("a part keeps its first find", lines.get(5).detail().equals("fossil"));
+        check("lines about a species", j.chronicle().about("Grazer").size() == 3);
+        check("a part found without a day writes no line", Journal.EMPTY.foundPart("fangs", PartFind.FOSSIL).chronicle().size() == 0);
+
+        // A day of edits is one line; the next day's is a new one.
+        var c = dev.primordia.core.journal.Chronicle.EMPTY
+                .add(dev.primordia.core.journal.Chronicle.Kind.EVOLVED, "Mossback", "2", 4)
+                .add(dev.primordia.core.journal.Chronicle.Kind.EVOLVED, "Mossback", "3", 4)
+                .add(dev.primordia.core.journal.Chronicle.Kind.EVOLVED, "Mossback", "4", 5);
+        check("a day of new bodies is one line", c.size() == 2 && c.entries().get(0).detail().equals("3"));
+
+        // Full: small lines go first, milestones stay.
+        var full = dev.primordia.core.journal.Chronicle.EMPTY.add(dev.primordia.core.journal.Chronicle.Kind.MILESTONE, "Home Sweet Nest", "discover/nest", 0);
+        for (int i = 0; i < dev.primordia.core.journal.Chronicle.KEEP + 20; i++)
+            full = full.add(dev.primordia.core.journal.Chronicle.Kind.MET, "Species " + i, "s" + i, i);
+        check("the chronicle is capped", full.size() == dev.primordia.core.journal.Chronicle.KEEP);
+        check("a milestone outlives small lines", full.entries().get(0).kind() == dev.primordia.core.journal.Chronicle.Kind.MILESTONE);
+        check("the newest line is kept", full.entries().get(full.size() - 1).subject().equals("Species " + (dev.primordia.core.journal.Chronicle.KEEP + 19)));
+
+        // The page: newest day first, a heading per day, and no heading left alone at a page's foot.
+        var page = dev.primordia.core.journal.Chronicle.byDay(lines);
+        check("the page starts with the newest day's heading", page.get(0).entry() == null && page.get(0).day() == 6);
+        check("a day's lines follow in the order they happened", page.get(1).entry().kind() == dev.primordia.core.journal.Chronicle.Kind.ALLIED);
+        var pages = dev.primordia.core.journal.Chronicle.pages(page, 3);
+        int shown = 0;
+        for (var pg : pages) {
+            check("a page fits", pg.size() <= 3);
+            check("a page starts with a heading", pg.get(0).entry() == null);
+            check("no heading at a page's foot", pg.get(pg.size() - 1).entry() != null);
+            for (var l : pg) if (l.entry() != null) shown++;
+        }
+        check("every line is on a page", shown == lines.size());
+        check("a day that runs over says so", pages.size() > 1 && pages.get(1).get(0).continued());
+        String LANG;
+        try {
+            LANG = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+        } catch (java.io.IOException e) {
+            check("lang file readable: " + e, false);
+            return;
+        }
+        for (var k : K.getEnumConstants()) check("lang has chronicle line " + k.id, LANG.contains("\"primordia.ui.journal.chronicle." + k.id + "\""));
+    }
+
+    /** Search: every word must be found, titles beat text, case and accents don't matter, and a hit shows where. */
+    static void searchFindsAcrossTheBook() {
+        var S = dev.primordia.core.journal.JournalSearch.Kind.class;
+        var items = List.of(
+                new dev.primordia.core.journal.JournalSearch.Item(dev.primordia.core.journal.JournalSearch.Kind.SPECIES, "grazer", "Grazer", "Plains. Plant eater. Friendly"),
+                new dev.primordia.core.journal.JournalSearch.Item(dev.primordia.core.journal.JournalSearch.Kind.PART, "grazer_mouth", "Grazer Mouth", "Mouth. Eats plants."),
+                new dev.primordia.core.journal.JournalSearch.Item(dev.primordia.core.journal.JournalSearch.Kind.PART, "fangs", "Fangs", "Mouth. Eats meat. Bite harder."),
+                new dev.primordia.core.journal.JournalSearch.Item(dev.primordia.core.journal.JournalSearch.Kind.GUIDE, "social", "Social stance",
+                        "Get close to a wild creature. It shows what it wants every few seconds: a display, or its favourite food. Answer well to fill its rapport and befriend it. "
+                                + "Each species remembers you. A Grazer you befriended stays a friend."),
+                new dev.primordia.core.journal.JournalSearch.Item(dev.primordia.core.journal.JournalSearch.Kind.CHRONICLE, "0", "Met the Grazer", "Day 3"),
+                new dev.primordia.core.journal.JournalSearch.Item(dev.primordia.core.journal.JournalSearch.Kind.SPECIES, "eclair", "Éclair Beetle", "Desert"));
+        var hits = dev.primordia.core.journal.JournalSearch.find("graz", items, 20);
+        check("search finds titles and text: " + hits.size(), hits.size() == 4);
+        check("a title that starts with the word comes first, species before parts",
+                hits.get(0).item().id().equals("grazer") && hits.get(1).item().id().equals("grazer_mouth"));
+        check("a word inside the title comes next", hits.get(2).item().kind() == dev.primordia.core.journal.JournalSearch.Kind.CHRONICLE);
+        check("text comes last", hits.get(3).item().id().equals("social"));
+        check("a text hit shows where: " + hits.get(3).snippet(), hits.get(3).snippet().contains("Grazer") && hits.get(3).snippet().startsWith("..."));
+        check("a snippet is short", hits.get(3).snippet().length() <= dev.primordia.core.journal.JournalSearch.SNIPPET + 6);
+        check("every word must be found", dev.primordia.core.journal.JournalSearch.find("mouth meat", items, 20).size() == 1);
+        check("case does not matter", dev.primordia.core.journal.JournalSearch.find("FANGS", items, 20).size() == 1);
+        check("accents do not matter", dev.primordia.core.journal.JournalSearch.find("eclair", items, 20).size() == 1);
+        check("nothing typed finds nothing", dev.primordia.core.journal.JournalSearch.find("  ", items, 20).isEmpty());
+        check("no match finds nothing", dev.primordia.core.journal.JournalSearch.find("zebra", items, 20).isEmpty());
+        check("hits are capped", dev.primordia.core.journal.JournalSearch.find("a", items, 2).size() == 2);
+        String LANG;
+        try {
+            LANG = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+        } catch (java.io.IOException e) {
+            check("lang file readable: " + e, false);
+            return;
+        }
+        for (var k : S.getEnumConstants()) check("lang names search kind " + k.id, LANG.contains("\"primordia.ui.journal.search.kind." + k.id + "\""));
     }
 
     static void check(String name, boolean ok) {

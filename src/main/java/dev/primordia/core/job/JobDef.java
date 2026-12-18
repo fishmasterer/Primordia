@@ -21,6 +21,8 @@ public record JobDef(String id, String scope, String icon, String unlock, String
                      RoleSkills.Weights weights, List<String> tasks) {
     public static final String TRIBE = "tribe", CREATURE = "creature";
     public static final String ALWAYS = "always", MEAT = "diet:meat", HUT = "hut:";
+    /** Unlocked once the tribe has founded a town: the town's own jobs (job boards). */
+    public static final String TOWN = "town";
 
     public JobDef {
         if (scope == null || scope.isEmpty()) scope = TRIBE;

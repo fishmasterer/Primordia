@@ -110,7 +110,12 @@ public final class TribeRoles {
 
     /** What unlocks roles for this tribe: its diet and its finished huts. */
     public static RoleAssignment.Unlocks unlocks(MinecraftServer server, Tribe t) {
-        return new RoleAssignment.Unlocks(t.copy().diet(), work(server, t).built(HutKind.WATCH_POST), t.larders());
+        TribeWork w = work(server, t);
+        java.util.Map<String, Integer> huts = new java.util.HashMap<>();
+        for (HutKind k : HutKind.values()) huts.put(k.id(), w.built(k));
+        huts.put(HutKind.LARDER.id(), t.larders()); // larders are counted on the tribe
+        if (dev.primordia.neoforge.civ.TownSavedData.get(server).get(t.id()).isPresent()) huts.put(dev.primordia.core.job.JobDef.TOWN, 1);
+        return new RoleAssignment.Unlocks(t.copy().diet(), huts);
     }
 
     /**
@@ -138,7 +143,9 @@ public final class TribeRoles {
         Map<String, dev.primordia.core.job.JobDef> defs = dev.primordia.neoforge.job.Jobs.all();
         List<RoleRow> out = new ArrayList<>();
         for (String r : w.jobOrder()) {
-            if (!RoleSkills.ROLES.contains(r)) continue;
+            if (!RoleSkills.JOBS.contains(r)) continue;
+            // A town's own jobs show only once the tribe has founded a town.
+            if (defs.containsKey(r) && dev.primordia.core.job.JobDef.TOWN.equals(defs.get(r).unlock()) && !u.unlocked(r)) continue;
             String icon = defs.containsKey(r) ? defs.get(r).icon() : "";
             out.add(new RoleRow(r, u.unlocked(r), u.hint(r), w.target(r), counts.getOrDefault(r, 0), icon, w.isLocked(r)));
         }
@@ -246,7 +253,7 @@ public final class TribeRoles {
     public static boolean pin(ServerPlayer p, UUID tribe, UUID member, String job) {
         Optional<Tribe> t = TribeSavedData.get(p.server).get(tribe);
         if (t.isEmpty() || !t.get().has(member) || !mayCommand(p, t.get())) return false;
-        if (!job.isEmpty() && !RoleSkills.ROLES.contains(job)) return false;
+        if (!job.isEmpty() && !RoleSkills.JOBS.contains(job)) return false;
         TribeWorkData data = TribeWorkData.get(p.server);
         data.put(data.of(t.get()).withPin(member, job));
         applyNow(p, t.get());
@@ -266,7 +273,7 @@ public final class TribeRoles {
     /** The tribe, if this player may change this job's settings (a town with job boards sets its jobs there). */
     private static Optional<Tribe> commandable(ServerPlayer p, UUID tribe, String role) {
         Optional<Tribe> t = TribeSavedData.get(p.server).get(tribe);
-        if (t.isEmpty() || !RoleSkills.ROLES.contains(role) || !mayCommand(p, t.get())) return Optional.empty();
+        if (t.isEmpty() || !RoleSkills.JOBS.contains(role) || !mayCommand(p, t.get())) return Optional.empty();
         // A town with job boards sets its jobs there instead (civilization: whistle-orders-design.md, job boards).
         if (dev.primordia.neoforge.civ.JobBoards.governs(p.server, tribe)) {
             p.displayClientMessage(Notify.text("tribe.tribe_roles.town_job_boards_set")
@@ -319,6 +326,17 @@ public final class TribeRoles {
         Optional<Tribe> t = commandedBy(p);
         if (t.isEmpty()) return false;
         give(p, t.get(), next);
+        return true;
+    }
+
+    /** The order wheel's Work late: the Work order, and the coming night the tribe works until midnight. */
+    public static boolean workLate(ServerPlayer p) {
+        Optional<Tribe> t = commandedBy(p);
+        if (t.isEmpty()) return false;
+        if (work(p.server, t.get()).order() != TribeOrder.WORK) setOrder(p.server, t.get(), TribeOrder.WORK);
+        TribeDay.workLate(p.serverLevel(), t.get());
+        Notify.bar(p, Notify.Tone.NEWS, "tribe.work_late.set", t.get().name());
+        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_HORN.get(), SoundSource.PLAYERS, 0.9f, 0.7f);
         return true;
     }
 
@@ -387,8 +405,8 @@ public final class TribeRoles {
             // Hunters and guards fight with their skill, the spear and the shield (Spore's weapon huts).
             TribeCombat.apply(c, role, m.skills().getOrDefault(role, 1.0), w.hasTool(role));
         }
-        // With a Den, the healer carries the healer staff instead of its role's tool (Spore's healer hut).
-        TribeCombatRules.healer(updated).map(loaded::get).ifPresent(c -> c.setTribeTool(TribeCombatRules.HEALER_TOOL));
+        // Healers carry the healer staff (Spore's healer hut).
+        for (UUID h : TribeCombatRules.healers(updated)) if (loaded.get(h) != null) loaded.get(h).setTribeTool(TribeCombatRules.HEALER_TOOL);
         if (updated != t) TribeSavedData.get(server).put(updated);
     }
 

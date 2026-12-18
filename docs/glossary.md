@@ -79,6 +79,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Town Hall, the Hall | Your town's centre block | |
 | Village, town, city | The three sizes of a town | settlement |
 | Rival tribe, rival city | Other tribes and towns in the world | enemy, NPC |
+| Chronicle | The Journal's dated list of your firsts, the first row of the Lineage tab; kept for good | log, diary, history |
 | Lineage mark | The one mark each stage leaves, with one small effect in the next | perk, trait card |
 | Play style | Kindred, Adaptive or Hunter, from how you played Creature | |
 | Daily Instincts | The day's small goals | quests, dailies |

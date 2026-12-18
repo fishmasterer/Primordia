@@ -49,6 +49,9 @@ public record WhistleOrderPayload(int order) implements CustomPacketPayload {
                 if (!TribeRoles.giveOrder(p, TribeOrder.valueOf(e.name())))
                     Notify.bar(p, Notify.Tone.NOTE, "network.whistle_order_payload.no_tribe_to_order");
             }
+            case WORK_LATE -> {
+                if (!TribeRoles.workLate(p)) Notify.bar(p, Notify.Tone.NOTE, "network.whistle_order_payload.no_tribe_to_order");
+            }
             case MOVE -> WhistleOrders.give(p, WhistleRules.Order.MOVE);
             case GUARD_FOLLOW -> WhistleOrders.give(p, WhistleRules.Order.FOLLOW);
             case CHARGE -> WhistleOrders.give(p, WhistleRules.Order.CHARGE);

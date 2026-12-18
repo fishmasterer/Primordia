@@ -38,7 +38,7 @@ public class JournalScreen extends Screen {
 
     public enum Tab {
         YOU("you", "nest_home"), HOME("home", "team"), PACK("pack", "order_rally"), SPECIES("species", "rapport"), PARTS("parts", "nest_evolve"),
-        GUIDE("guide", "ability_style"), LINEAGE("lineage", "pack"), NEWS("news", "nest_call");
+        GUIDE("guide", "ability_style"), LINEAGE("lineage", "pack"), NEWS("news", "nest_call"), SEARCH("search", "search");
 
         final String key, glyph;
 
@@ -178,7 +178,7 @@ public class JournalScreen extends Screen {
     /** Left page: the list. The Parts grid sits under its slot filter. */
     private int listX() { return frame().x() + 12; }
 
-    private int listY() { return frame().y() + 28 + (tab == Tab.PARTS ? 15 : 0); }
+    private int listY() { return frame().y() + 28 + (tab == Tab.PARTS || tab == Tab.SEARCH ? 15 : 0); }
 
     private int listW() { return frame().w() * 2 / 5 - 18; }
 
@@ -303,6 +303,13 @@ public class JournalScreen extends Screen {
         for (int i = 0; i < cat.size(); i++) if (cat.get(i).id().equals(id)) { select(Tab.SPECIES, i); return; }
     }
 
+    /** Opens the Parts tab on this part, with the slot filter cleared so it is in the grid. */
+    private void showPart(String id) {
+        slotFilter = "";
+        var all = snap.parts();
+        for (int i = 0; i < all.size(); i++) if (all.get(i).id().equals(id)) { select(Tab.PARTS, i); return; }
+    }
+
     // ---- rows ------------------------------------------------------------------------------------------------
 
     private record Row(String title, String sub, int subColour, boolean faded) {}
@@ -331,11 +338,17 @@ public class JournalScreen extends Screen {
                 }
             }
             case LINEAGE -> {
+                // The chronicle comes first: the story is read more often than the marks are.
+                out.add(new Row(Tidepool.tr("journal.chronicle.row"), Tidepool.tr("journal.chronicle.count", snap.chronicle().size()), T.muted(), false));
                 for (JournalPages.LineageRow r : snap.lineage()) out.add(new Row(r.mark(), r.stage(), dev.primordia.core.lineage.Path.ofName(r.mark()).colour, false));
                 if (!snap.lean().isEmpty()) out.add(new Row(Tidepool.tr("journal.lineage.now"), leanMark(), T.muted(), true));
             }
             case PACK -> {
                 for (PackItem i : packItems()) out.add(new Row(i.heading(), "", T.muted(), false));
+            }
+            case SEARCH -> {
+                for (Found f : found())
+                    out.add(new Row(f.hit().item().title(), Tidepool.tr("journal.search.kind." + f.hit().item().kind().id), T.muted(), false));
             }
             case NEWS -> {
                 long now = net.minecraft.Util.getMillis();
@@ -442,6 +455,12 @@ public class JournalScreen extends Screen {
                 if (i < rows().size()) {
                     // A chapter heading opens or folds its chapter; the rows above it don't move.
                     if (tab == Tab.GUIDE && guideItems().get(i).page() == null) toggleChapter(guideItems().get(i).chapter());
+                    // A second click on the chosen search result opens its page.
+                    if (tab == Tab.SEARCH && i == selected && i < found().size()) {
+                        Tidepool.click();
+                        found().get(i).go().run();
+                        return true;
+                    }
                     if (i != selected) { pageScroll = 0; page = 0; }
                     selected = Math.min(i, rows().size() - 1);
                     lastRow[tab.ordinal()] = selected;
@@ -511,7 +530,29 @@ public class JournalScreen extends Screen {
     }
 
     @Override
+    public boolean charTyped(char c, int mods) {
+        if (tab == Tab.SEARCH && c >= ' ' && c != 127) {
+            if (query.length() < QUERY_MAX) setQuery(query + c);
+            return true;
+        }
+        return super.charTyped(c, mods);
+    }
+
+    @Override
     public boolean keyPressed(int key, int scan, int mods) {
+        // Ctrl+F (Cmd+F on a Mac) opens Search from any tab.
+        if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_F && hasControlDown() && tab != Tab.SEARCH) { select(Tab.SEARCH, 0); return true; }
+        if (tab == Tab.SEARCH) {
+            if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE) {
+                if (!query.isEmpty()) setQuery(hasControlDown() ? "" : query.substring(0, query.length() - 1));
+                return true;
+            }
+            if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+                var f = found();
+                if (selected < f.size()) { Tidepool.click(); f.get(selected).go().run(); }
+                return true;
+            }
+        }
         int n = rows().size();
         int across = cols();
         if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN && n > 0) { moveTo(Math.min(n - 1, selected + across)); return true; }
@@ -541,7 +582,8 @@ public class JournalScreen extends Screen {
             turn(down ? 1 : -1);
             return true;
         }
-        if (PlayerFormClient.JOURNAL.matches(key, scan)) { onClose(); return true; }
+        // On the Search tab every letter is typed, the journal key too; Esc still closes.
+        if (tab != Tab.SEARCH && PlayerFormClient.JOURNAL.matches(key, scan)) { onClose(); return true; }
         return super.keyPressed(key, scan, mods);
     }
 
@@ -603,11 +645,13 @@ public class JournalScreen extends Screen {
             case LINEAGE -> String.valueOf(snap.lineage().size());
             case HOME -> String.valueOf(ClientJournal.home().rivals().size());
             case NEWS -> String.valueOf(ClientNews.entries().size());
+            case SEARCH -> query.isBlank() ? "" : String.valueOf(found().size());
             case YOU -> "";
         };
         T.heading(g, font, Tidepool.tr(tab == Tab.HOME ? "journal.home.list." + ClientJournal.home().kind() : "journal." + tab.key + ".list"), listX(), f.y() + 12, listW() - font.width(count) - 6);
         Tidepool.right(g, font, count, listX() + listW(), f.y() + 14, T.muted(), false);
         if (tab == Tab.PARTS) drawFilter(g);
+        if (tab == Tab.SEARCH) drawSearchBox(g);
         drawList(g, rows);
         String footer = switch (tab) {
             case GUIDE -> Tidepool.tr("journal.guide.footer", ClientJournal.keyName("journal"));
@@ -615,9 +659,10 @@ public class JournalScreen extends Screen {
             case PARTS -> Tidepool.tr("journal.parts.footer", snap.progress().partsFound(), snap.progress().partsTotal());
             case YOU -> "";
             case HOME -> Tidepool.tr("journal.home.footer." + ClientJournal.home().kind());
-            case LINEAGE -> Tidepool.tr("journal.lineage.footer", snap.lineage().size());
+            case LINEAGE -> Tidepool.tr("journal.lineage.footer");
             case PACK -> Tidepool.tr("journal.pack.footer", snap.companions().size(), snap.progress().packSlots());
             case NEWS -> Tidepool.tr("journal.news.footer");
+            case SEARCH -> Tidepool.tr("journal.search.footer");
         };
         g.drawString(font, Tidepool.fit(font, footer, listW()), listX(), f.bottom() - 16, T.muted(), false);
 
@@ -625,10 +670,14 @@ public class JournalScreen extends Screen {
             case GUIDE -> drawGuide(g);
             case SPECIES -> drawSpecies(g);
             case PARTS -> drawPart(g);
-            case LINEAGE -> { pager(g, pageX() + pageW()); drawLineage(g); }
+            case LINEAGE -> {
+                if (selected == 0) drawChronicle(g);
+                else { pager(g, pageX() + pageW()); drawLineage(g); }
+            }
             case PACK -> drawPack(g);
             case HOME -> drawHome(g);
             case NEWS -> drawNews(g);
+            case SEARCH -> drawSearch(g);
             case YOU -> { }
         }
         if ((tab == Tab.SPECIES || tab == Tab.PARTS) && tileTip != null) T.tooltip(g, font, List.of(tileTip), mx, my, width, height);
@@ -646,7 +695,8 @@ public class JournalScreen extends Screen {
             return;
         }
         if (rows.isEmpty()) {
-            drawWrapped(g, Tidepool.tr("journal." + tab.key + ".empty"), listX(), listY() + 2, listW(), T.muted());
+            drawWrapped(g, tab == Tab.SEARCH && !query.isBlank() ? Tidepool.tr("journal.search.none", query.trim())
+                    : Tidepool.tr("journal." + tab.key + ".empty"), listX(), listY() + 2, listW(), T.muted());
             return;
         }
         int y = listY();
@@ -1585,6 +1635,11 @@ public class JournalScreen extends Screen {
         if (p.found()) {
             Tidepool.gem(g, "dna", x, y + 1);
             y = drawClipped(g, Tidepool.tr("journal.parts.found_how", p.note()), x + 10, y, w - 10, GOOD_INK, bottom) + 1;
+            for (var e : snap.chronicle())
+                if (e.kind() == dev.primordia.core.journal.Chronicle.Kind.PART && e.subject().equals(p.id())) {
+                    y = drawClipped(g, Tidepool.tr("journal.parts.found_day", e.day() + 1), x + 10, y, w - 10, T.muted(), bottom) + 1;
+                    break;
+                }
             boolean wearing = wornIds().contains(p.id());
             y = drawClipped(g, Tidepool.tr(wearing ? "journal.parts.wearing" : "journal.parts.use"), x, y, w, T.muted(), bottom) + 4;
         } else {
@@ -2024,6 +2079,7 @@ public class JournalScreen extends Screen {
     /** One finished stage: its mark, the body at that moment, what earned it and what it did next. */
     private void drawLineage(GuiGraphics g) {
         List<JournalPages.LineageRow> rows = snap.lineage();
+        int selected = this.selected - 1; // the first row is the chronicle
         if (selected >= rows.size()) { // the "Now" row, or an empty page
             int y = pageTitle(g, Tidepool.tr("journal.lineage.now_title"), "");
             if (snap.lean().isEmpty()) {
@@ -2050,6 +2106,219 @@ public class JournalScreen extends Screen {
         g.fill(pageX(), y, pageX() + pageW(), y + 1, T.rule());
         y += 5;
         drawWrapped(g, Tidepool.tr("journal.lineage.effect", r.effect()), pageX(), y, pageW(), T.muted());
+    }
+
+    // ---- the chronicle: the player's own story, a dated line for each first ---------------------------------------
+
+    /** One chronicle line as a sentence. */
+    private static String chronicleText(dev.primordia.core.journal.Chronicle.Entry e) {
+        String key = "journal.chronicle." + e.kind().id;
+        return switch (e.kind()) {
+            case PART -> Tidepool.tr(key, partName(e.subject()));
+            case STAGE -> Tidepool.tr(key, stageTitle(e.subject()), e.detail());
+            case EVOLVED -> Tidepool.tr(key, e.subject(), e.detail());
+            default -> Tidepool.tr(key, e.subject());
+        };
+    }
+
+    /** Where a chronicle line leads when clicked: its species or its part. Null for a line that leads nowhere. */
+    private Runnable chronicleGo(dev.primordia.core.journal.Chronicle.Entry e) {
+        return switch (e.kind()) {
+            case MET, BEFRIENDED, HUNTED, ALLIED, DOMINATED ->
+                    catalogue().stream().anyMatch(c -> c.id().equals(e.detail())) ? () -> showSpecies(e.detail()) : null;
+            case PART -> snap.parts().stream().anyMatch(p -> p.id().equals(e.subject())) ? () -> showPart(e.subject()) : null;
+            default -> null;
+        };
+    }
+
+    /** The icon in front of a chronicle line. */
+    private static String chronicleIcon(dev.primordia.core.journal.Chronicle.Kind k) {
+        return switch (k) {
+            case MET -> "senses";
+            case BEFRIENDED, ALLIED -> "heart_social";
+            case HUNTED, DOMINATED -> "attack";
+            case PART, EVOLVED -> "parts";
+            case LEVEL -> "level";
+            case MILESTONE, STAGE -> "dna";
+        };
+    }
+
+    /** Arrows and "2 / 5" at the foot of the right leaf, for an entry with any number of unnamed pages. */
+    private void pagerCount(GuiGraphics g, int right, int count) {
+        pageCount = Math.max(1, count);
+        pagePrev = pageNext = null;
+        page = Math.max(0, Math.min(page, pageCount - 1));
+        if (pageCount < 2) return;
+        int y = frame().bottom() - 19, x = right;
+        pageNext = button(g, ">", x -= 13, y, 13);
+        String num = (page + 1) + " / " + pageCount;
+        x -= font.width(num) + 4;
+        g.drawString(font, num, x, y + 3, T.muted(), false);
+        pagePrev = button(g, "<", x -= 15, y, 13);
+    }
+
+    /**
+     * The chronicle, newest day first: a heading for each day, then that day's lines. A line too long for the page
+     * is cut and shows whole when pointed at.
+     */
+    private void drawChronicle(GuiGraphics g) {
+        var days = dev.primordia.core.journal.Chronicle.byDay(snap.chronicle());
+        int top = frame().y() + 12 + 16, fit = Math.max(4, (pageBottom() - top) / 10);
+        var pages = dev.primordia.core.journal.Chronicle.pages(days, fit);
+        pagerCount(g, pageX() + pageW(), pages.size());
+        int y = pageTitle(g, Tidepool.tr("journal.chronicle.title"), snap.chronicle().isEmpty() ? "" : Tidepool.tr("journal.chronicle.count", snap.chronicle().size()));
+        if (pages.isEmpty()) {
+            drawWrapped(g, Tidepool.tr("journal.chronicle.empty"), pageX(), y, pageW(), T.muted());
+            return;
+        }
+        String tip = null;
+        for (var line : pages.get(page)) {
+            if (line.entry() == null) {
+                g.drawString(font, Tidepool.tr(line.continued() ? "journal.chronicle.day_more" : "journal.chronicle.day", line.day() + 1), pageX(), y, T.muted(), false);
+                g.fill(pageX() + font.width(Tidepool.tr(line.continued() ? "journal.chronicle.day_more" : "journal.chronicle.day", line.day() + 1)) + 4, y + 4, pageX() + pageW(), y + 5, T.rule());
+            } else {
+                String text = chronicleText(line.entry());
+                Tidepool.icon(g, chronicleIcon(line.entry().kind()), pageX(), y - 1);
+                Runnable go = chronicleGo(line.entry());
+                boolean over = go != null && hover(mouseX, mouseY, pageX(), y - 1, pageW(), 10);
+                g.drawString(font, Tidepool.fit(font, text, pageW() - 12), pageX() + 12, y, over ? LINK_INK : line.entry().kind().small ? T.text() : T.dna(), false);
+                if (go != null) links.add(new Link(new Tidepool.Rect(pageX(), y - 1, pageW(), 10), go));
+                if (font.width(text) > pageW() - 12 && hover(mouseX, mouseY, pageX(), y - 1, pageW(), 10)) tip = text;
+            }
+            y += 10;
+        }
+        if (tip != null) T.tooltip(g, font, List.of(tip), mouseX, mouseY, width, height);
+    }
+
+    // ---- Search: one box over the whole book ------------------------------------------------------------------
+
+    /** What is typed in the search box; kept while the game runs, so the journal reopens on the same search. */
+    private static String query = "";
+    private static final int QUERY_MAX = 32, HITS_MAX = 60;
+
+    /** A hit and what opening it does. */
+    private record Found(dev.primordia.core.journal.JournalSearch.Hit hit, Runnable go) {}
+
+    /** The hits for {@link #query}, kept until the query changes. */
+    private List<Found> foundList;
+    private String foundFor;
+
+    private void setQuery(String q) {
+        query = q;
+        selected = 0;
+        scroll = 0;
+        page = 0;
+        lastRow[Tab.SEARCH.ordinal()] = 0;
+    }
+
+    private List<Found> found() {
+        if (foundList != null && query.equals(foundFor)) return foundList;
+        java.util.Map<dev.primordia.core.journal.JournalSearch.Item, Runnable> go = new java.util.IdentityHashMap<>();
+        var hits = dev.primordia.core.journal.JournalSearch.find(query, searchItems(go), HITS_MAX);
+        List<Found> out = new ArrayList<>();
+        for (var h : hits) out.add(new Found(h, go.get(h.item())));
+        foundFor = query;
+        return foundList = out;
+    }
+
+    /** Everything the player may find: only what the book already shows them (no unknown species, no locked secrets). */
+    private List<dev.primordia.core.journal.JournalSearch.Item> searchItems(java.util.Map<dev.primordia.core.journal.JournalSearch.Item, Runnable> go) {
+        List<dev.primordia.core.journal.JournalSearch.Item> out = new ArrayList<>();
+        java.util.function.BiConsumer<dev.primordia.core.journal.JournalSearch.Item, Runnable> add = (it, run) -> { out.add(it); go.put(it, run); };
+        for (var e : catalogue()) {
+            if (e.known() == JournalPages.Known.UNKNOWN) continue;
+            StringBuilder text = new StringBuilder(e.biome());
+            String habit = habitText(e.habit());
+            if (!habit.isEmpty()) text.append(". ").append(habit);
+            e.body().ifPresent(b -> {
+                var diet = dev.primordia.core.progress.Diet.of(b, dev.primordia.neoforge.data.PartDataLoader.INSTANCE);
+                text.append(". ").append(Tidepool.tr("diet." + diet.id()));
+                if (e.known() == JournalPages.Known.MET) {
+                    java.util.LinkedHashSet<String> worn = new java.util.LinkedHashSet<>();
+                    b.parts().forEach(pp -> worn.add(partName(pp.partId())));
+                    text.append(". ").append(String.join(", ", worn));
+                }
+            });
+            snap.met(e.id()).ifPresent(m -> text.append(". ").append(m.bond().isEmpty() ? bandName(m.band()) : bondName(m.bond())));
+            String id = e.id();
+            add.accept(new dev.primordia.core.journal.JournalSearch.Item(dev.primordia.core.journal.JournalSearch.Kind.SPECIES, id, e.name(), text.toString()), () -> showSpecies(id));
+        }
+        for (var p : snap.parts()) {
+            var def = dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(p.id()).orElse(null);
+            String blurbKey = "primordia.ui.journal.parts.blurb." + p.id().replace(':', '.');
+            String blurb = net.minecraft.client.resources.language.I18n.exists(blurbKey) ? net.minecraft.client.resources.language.I18n.get(blurbKey)
+                    : def == null ? "" : JournalPages.blurb(def);
+            String id = p.id();
+            add.accept(new dev.primordia.core.journal.JournalSearch.Item(dev.primordia.core.journal.JournalSearch.Kind.PART, id, partName(id),
+                    slotName(p.slot()) + ". " + blurb + " " + p.note()), () -> showPart(id));
+        }
+        for (var pg : JournalGuide.PAGES) {
+            StringBuilder text = new StringBuilder();
+            for (int i = 0; i < pg.paragraphs().size(); i++) {
+                String key = "primordia.ui.journal.guide." + pg.id() + "." + i;
+                text.append(ClientJournal.guideText(net.minecraft.client.resources.language.I18n.exists(key)
+                        ? net.minecraft.client.resources.language.I18n.get(key) : pg.paragraphs().get(i))).append(' ');
+            }
+            String id = pg.id();
+            add.accept(new dev.primordia.core.journal.JournalSearch.Item(dev.primordia.core.journal.JournalSearch.Kind.GUIDE, id,
+                    Tidepool.tr("journal.guide." + id + ".title"), text.toString().trim()), () -> showLesson(id));
+        }
+        var marks = snap.lineage();
+        for (int i = 0; i < marks.size(); i++) {
+            var r = marks.get(i);
+            int row = i + 1; // the chronicle is the first row
+            add.accept(new dev.primordia.core.journal.JournalSearch.Item(dev.primordia.core.journal.JournalSearch.Kind.LINEAGE, String.valueOf(row), r.mark(),
+                    r.stage() + ". " + r.detail() + ". " + r.effect()), () -> select(Tab.LINEAGE, row));
+        }
+        if (tabs().contains(Tab.HOME)) {
+            var rivals = ClientJournal.home().rivals();
+            for (int i = 0; i < rivals.size(); i++) {
+                var r = rivals.get(i);
+                int row = i;
+                add.accept(new dev.primordia.core.journal.JournalSearch.Item(dev.primordia.core.journal.JournalSearch.Kind.RIVAL, String.valueOf(row), r.name(),
+                        (r.won() ? homeState(r.state()) : Tidepool.bandName(r.relation())) + ". " + r.note()), () -> select(Tab.HOME, row));
+            }
+        }
+        var lines = snap.chronicle();
+        for (int i = lines.size() - 1; i >= 0; i--) { // newest first, so equal hits list the latest on top
+            var e = lines.get(i);
+            Runnable to = chronicleGo(e);
+            add.accept(new dev.primordia.core.journal.JournalSearch.Item(dev.primordia.core.journal.JournalSearch.Kind.CHRONICLE, String.valueOf(i), chronicleText(e),
+                    Tidepool.tr("journal.chronicle.day", e.day() + 1)), to != null ? to : () -> select(Tab.LINEAGE, 0));
+        }
+        return out;
+    }
+
+    /** The box above the hits: what is typed, with a blinking caret. */
+    private void drawSearchBox(GuiGraphics g) {
+        int y = frame().y() + 27, w = listW();
+        T.card(g, listX(), y, w, 13);
+        boolean caret = net.minecraft.Util.getMillis() / 500 % 2 == 0;
+        if (query.isEmpty()) {
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.search.hint"), w - 10), listX() + 5, y + 3, T.cardMuted(), false);
+            if (caret) g.fill(listX() + 4, y + 2, listX() + 5, y + 11, T.cardText());
+            return;
+        }
+        // A long query shows its end, where the typing is.
+        String shown = query;
+        while (font.width(shown) > w - 12 && shown.length() > 1) shown = shown.substring(1);
+        g.drawString(font, shown, listX() + 5, y + 3, T.cardText(), false);
+        if (caret) g.fill(listX() + 5 + font.width(shown), y + 2, listX() + 6 + font.width(shown), y + 11, T.cardText());
+    }
+
+    /** The right page: the chosen hit's name, what it is, the words around the match, and the way to its page. */
+    private void drawSearch(GuiGraphics g) {
+        var f = found();
+        if (f.isEmpty()) {
+            int y = pageTitle(g, Tidepool.tr("journal.search.title"), "");
+            drawWrapped(g, Tidepool.tr(query.isBlank() ? "journal.search.how" : "journal.search.none_help"), pageX(), y, pageW(), T.muted());
+            return;
+        }
+        Found hit = f.get(Math.min(selected, f.size() - 1));
+        var it = hit.hit().item();
+        int y = pageTitle(g, it.title(), Tidepool.tr("journal.search.kind." + it.kind().id));
+        if (!hit.hit().snippet().isEmpty()) y = drawClipped(g, hit.hit().snippet(), pageX(), y, pageW(), T.text(), pageBottom() - 14) + 6;
+        link(g, Tidepool.tr("journal.search.open"), pageX(), y, false, hit.go());
     }
 
     // ---- the News page: what the game told you this session, in place of chat scroll-back --------------------------

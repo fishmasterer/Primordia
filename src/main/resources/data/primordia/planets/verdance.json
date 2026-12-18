@@ -1,0 +1,14 @@
+{
+  "name": "Verdance",
+  "ring": 3,
+  "angle": 30,
+  "dimension": "",
+  "open": false,
+  "gravity": 1.0,
+  "hazards": [
+    "dark"
+  ],
+  "zones": [],
+  "edge": 1500,
+  "blurb": "Overgrown, no light under the canopy. Needs a ring 3 drive."
+}

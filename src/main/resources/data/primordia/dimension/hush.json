@@ -1,0 +1,11 @@
+{
+  "type": "primordia:hush",
+  "generator": {
+    "type": "minecraft:noise",
+    "settings": "primordia:hush",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "primordia:hush_plains"
+    }
+  }
+}

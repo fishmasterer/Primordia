@@ -1,0 +1,17 @@
+{
+  "name": "The End",
+  "ring": 1,
+  "angle": 280,
+  "dimension": "minecraft:the_end",
+  "open": true,
+  "gravity": 1.0,
+  "hazards": [],
+  "zones": [
+    [
+      100,
+      0
+    ]
+  ],
+  "edge": 0,
+  "blurb": "An optional stop: shulker shells, End crystals and elytra. The dragon is never needed."
+}

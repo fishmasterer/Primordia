@@ -1,5 +1,7 @@
 package dev.primordia.core.tribe;
 
+import dev.primordia.core.job.JobCatalogue;
+
 import dev.primordia.core.sim.Roles;
 
 import java.util.Comparator;
@@ -17,8 +19,8 @@ import java.util.UUID;
  *   <li>Hunters and guards fight with their role skill: each 0.1 of skill above or below 1.0 is 5% attack. A hunter
  *       with the spear (Watch Post) hits {@link #SPEAR_ATTACK} harder; a guard with the shield takes the armour of
  *       {@link #SHIELD_ARMOUR}.</li>
- *   <li>A tribe with a finished Den has a healer: the oldest kin not hunting or guarding carries the healer staff and
- *       heals hurt members near it.</li>
+ *   <li>Members in the Healer job (unlocked by the Mender's Hut) carry the healer staff and heal hurt members near
+ *       them.</li>
  * </ul>
  * Invented numbers, test at checkpoint.
  */
@@ -71,17 +73,8 @@ public final class TribeCombatRules {
         return tool && Roles.GUARD.equals(role) ? SHIELD_ARMOUR : 0;
     }
 
-    /**
-     * The healer: with a finished Den, the kin that joined first among those not hunting or guarding (fighters keep
-     * their spear or shield). Empty without a Den or such a kin.
-     */
-    public static Optional<UUID> healer(Tribe t) {
-        if (t.dens() <= 0) return Optional.empty();
-        return healerOf(t.members());
-    }
-
-    static Optional<UUID> healerOf(List<TribeMember> members) {
-        return members.stream().filter(TribeMember::kin).filter(m -> !fighter(m.role()))
-                .min(Comparator.comparingLong(TribeMember::joined)).map(TribeMember::id);
+    /** The tribe's healers: the members in the Healer job (job system step 6; was the oldest kin, given by a Den). */
+    public static List<UUID> healers(Tribe t) {
+        return t.members().stream().filter(m -> JobCatalogue.HEALER.equals(m.role())).map(TribeMember::id).toList();
     }
 }
