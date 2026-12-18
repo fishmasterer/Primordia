@@ -1,5 +1,6 @@
 package dev.primordia.core;
 
+import dev.primordia.core.social.Approach;
 import dev.primordia.core.wild.FoodChain;
 import dev.primordia.core.wild.spawn.BucketOdds;
 import dev.primordia.core.wild.spawn.Habitat;
@@ -36,6 +37,7 @@ public final class SpawnTests {
         nativeSlots();
         rhythm();
         foodChain();
+        approach();
         System.out.println("Spawn tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -316,6 +318,33 @@ public final class SpawnTests {
         check("the herd runs straight away from the hunter", Math.abs(to[0] - 30) < 1e-6 && Math.abs(to[1]) < 1e-6);
         double[] mid = FoodChain.fleePoint(5, 5, 5, 5);
         check("a hunter in the middle still gives a way out", Math.hypot(mid[0] - 5, mid[1] - 5) > 19);
+    }
+
+    static void approach() {
+        check("walking up plainly changes nothing", Approach.factor(false, false, false) == 1.0);
+        check("sneaking brings you closer", Approach.factor(true, false, false) < 1);
+        check("sprinting keeps you further off", Approach.factor(false, true, false) > 1);
+        check("sneaking with food brings you closest", Approach.factor(true, false, true) < Approach.factor(true, false, false));
+        check("Wary warns first", Approach.warns(dev.primordia.core.social.Reputation.Band.WARY, false));
+        check("Hostile attacks on sight", !Approach.warns(dev.primordia.core.social.Reputation.Band.HOSTILE, false));
+        check("the apex never warns", !Approach.warns(dev.primordia.core.social.Reputation.Band.NEUTRAL, true));
+        check("a fresh warning holds", Approach.warning(6, 6, 5, 0, false) == Approach.Step.WARN);
+        check("staying put through the warning is taken as a dare", Approach.warning(6, 6, Approach.WARN_TICKS, 0, false) == Approach.Step.ATTACK);
+        check("closing half the distance sets it off", Approach.warning(2.9, 6, 5, 0, false) == Approach.Step.ATTACK);
+        check("sprinting closer sets it off", Approach.warning(5, 6, 12, 0, true) == Approach.Step.ATTACK);
+        check("backing off holds the warning", Approach.warning(7, 6, Approach.WARN_TICKS + 5, 3, false) == Approach.Step.WARN);
+        check("staying out of range ends it", Approach.warning(9, 6, 40, Approach.BACKED_OFF_TICKS, false) == Approach.Step.STAND_DOWN);
+        int curious = 0;
+        for (long i = 1; i <= 1000; i++) if (Approach.curious(new java.util.Random(i).nextLong())) curious++;
+        check("about half of all creatures are curious, got " + curious, curious > 400 && curious < 600);
+        check("standing still is calm", Approach.calm(false, 0));
+        check("sneaking is calm", Approach.calm(false, 0.07));
+        check("walking is not calm", !Approach.calm(false, 0.2));
+        check("sprinting is never calm", !Approach.calm(true, 0));
+        check("Neutral is welcome to a look, Wary isn't", Approach.welcome(dev.primordia.core.social.Reputation.Band.NEUTRAL)
+                && !Approach.welcome(dev.primordia.core.social.Reputation.Band.WARY));
+        check("it stops just outside the distance it shies at", Approach.standOff(8) == 9);
+        check("a trusting one still keeps a step away", Approach.standOff(0) == Approach.NEAREST);
     }
 
     static void rhythm() {

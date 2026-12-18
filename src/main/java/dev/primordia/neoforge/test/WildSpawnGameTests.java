@@ -325,6 +325,12 @@ public final class WildSpawnGameTests {
         return c;
     }
 
+    /** What a creature's AI is doing, for failure messages. */
+    static String running(CreatureEntity c) {
+        return ", running " + c.goals().getAvailableGoals().stream().filter(w -> w.isRunning()).map(w -> w.getGoal().getClass().getSimpleName()).toList()
+                + ", target " + c.getTarget() + ", path " + (c.getNavigation().isDone() ? "none" : "to " + c.getNavigation().getTargetPos());
+    }
+
     /** Who a hunter picks: never its own herd, pets or unmarked creatures, and the hurt one before the healthy one. */
     @GameTest(template = "floor", batch = "food_chain")
     public static void hunterPicksTheWeakest(GameTestHelper helper) {
@@ -403,6 +409,135 @@ public final class WildSpawnGameTests {
                 helper.assertTrue(ran[i] && furthest[i] > before[i] + 1, "Herd member " + i + " should have run (" + ran[i] + "), was " + before[i]
                         + " away and got no further than " + furthest[i]);
         });
+    }
+
+    // ---- towards players: the warning and curiosity ----------------------------------------------------------
+
+    /** A survival mock player standing at {@code at}, whose standing with {@code c}'s species is {@code standing}. */
+    static net.minecraft.server.level.ServerPlayer visitor(GameTestHelper helper, CreatureEntity c, BlockPos at, int standing) {
+        var p = TestPlayers.mock(helper);
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        Vec3 v = helper.absoluteVec(Vec3.atBottomCenterOf(at));
+        p.moveTo(v.x, v.y, v.z);
+        if (standing != 0) dev.primordia.neoforge.faction.Relations.changeStanding(p, dev.primordia.neoforge.social.Social.species(c), standing);
+        return p;
+    }
+
+    static <T extends net.minecraft.world.entity.ai.goal.Goal> T goal(CreatureEntity c, Class<T> type) {
+        return c.goals().getAvailableGoals().stream().map(w -> w.getGoal()).filter(type::isInstance).map(type::cast).findFirst().orElseThrow();
+    }
+
+    /** A Wary meat-eater warns a player who stays in its range, and only then turns on them. */
+    @GameTest(template = "floor", batch = "approach", timeoutTicks = 300)
+    public static void waryHunterWarnsThenAttacks(GameTestHelper helper) {
+        CreatureEntity c = wildOne(helper, "hexapod", 5401, new BlockPos(1, 2, 1));
+        var p = visitor(helper, c, new BlockPos(5, 2, 1), -20);
+        helper.assertTrue(c.warnsBeforeAttacking(p), "Wary and 4 blocks off, it owes a warning: band " + dev.primordia.neoforge.social.Social.band(p, c));
+        var warn = goal(c, dev.primordia.neoforge.social.WarnGoal.class);
+        boolean[] warned = new boolean[1];
+        helper.onEachTick(() -> {
+            if (warn.warning() == p) {
+                warned[0] = true;
+                helper.assertTrue(c.getTarget() == null, "No attack during the warning");
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(warned[0], "It should warn first");
+            helper.assertTrue(c.getTarget() == p && c.provokedBy(p), "Ignored, it attacks: target " + c.getTarget());
+        });
+    }
+
+    /** Back out of its range during the warning and it stands down without attacking. */
+    @GameTest(template = "floor", batch = "approach", timeoutTicks = 300)
+    public static void backingAwayEndsTheWarning(GameTestHelper helper) {
+        CreatureEntity c = wildOne(helper, "hexapod", 5501, new BlockPos(1, 2, 1));
+        var p = visitor(helper, c, new BlockPos(5, 2, 1), -20);
+        var warn = goal(c, dev.primordia.neoforge.social.WarnGoal.class);
+        boolean[] warned = new boolean[1];
+        helper.onEachTick(() -> {
+            if (!warned[0] && warn.warning() == p) {
+                warned[0] = true;
+                Vec3 far = helper.absoluteVec(new Vec3(1.5, 2, 13.5)); // well outside a Wary species' range
+                p.moveTo(far.x, far.y, far.z);
+            }
+            helper.assertTrue(c.getTarget() == null, "It never attacks someone who backed away");
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(warned[0], "It should warn first");
+            helper.assertTrue(warn.warning() == null && !c.provokedBy(p), "It stands down");
+        });
+    }
+
+    /** A species that is Hostile to you gives no warning. */
+    @GameTest(template = "floor", batch = "approach")
+    public static void hostileSpeciesGivesNoWarning(GameTestHelper helper) {
+        CreatureEntity c = wildOne(helper, "hexapod", 5601, new BlockPos(1, 2, 1));
+        c.setNoAi(true);
+        var p = visitor(helper, c, new BlockPos(5, 2, 1), -80);
+        helper.assertTrue(c.attacksOnSight(p), "Hostile and close: a threat");
+        helper.assertFalse(c.warnsBeforeAttacking(p), "No warning for someone its kind hates");
+        helper.succeed();
+    }
+
+    /** Sneaking and holding out its food let you closer to a shy plant-eater; sprinting keeps you further off. */
+    @GameTest(template = "floor", batch = "approach")
+    public static void howYouApproachChangesTheDistance(GameTestHelper helper) {
+        CreatureEntity c = wildOne(helper, "starter", 5701, new BlockPos(1, 2, 1));
+        c.setNoAi(true);
+        var p = visitor(helper, c, new BlockPos(5, 2, 1), 0);
+        float plain = c.fleeDistance(p);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(
+                c.diet().eatsPlants() ? net.minecraft.world.item.Items.APPLE : net.minecraft.world.item.Items.BEEF));
+        float offering = c.fleeDistance(p);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+        p.setShiftKeyDown(true);
+        float sneaking = c.fleeDistance(p);
+        p.setShiftKeyDown(false);
+        p.setSprinting(true);
+        float sprinting = c.fleeDistance(p);
+        if (c.isWildHerbivore()) {
+            helper.assertTrue(plain > 0 && offering < plain && sneaking < plain && sprinting > plain,
+                    "plain " + plain + ", offering " + offering + ", sneaking " + sneaking + ", sprinting " + sprinting);
+        } else {
+            helper.assertTrue(plain == 0, "Only plant-eaters shy away at Neutral, got " + plain + " for a " + c.diet());
+        }
+        helper.succeed();
+    }
+
+    /** A curious creature walks over to a calm player, and after standing by them a while has sniffed them. */
+    @GameTest(template = "floor", batch = "approach", timeoutTicks = 400)
+    public static void curiousCreatureComesToLook(GameTestHelper helper) {
+        // Curiosity is fixed by the animal's id: spawn until one is of the curious kind.
+        CreatureEntity c = wildOne(helper, "hexapod", 5801, new BlockPos(1, 2, 1));
+        while (!dev.primordia.core.social.Approach.curious(c.getUUID().getLeastSignificantBits())) {
+            c.discard();
+            c = wildOne(helper, "hexapod", 5801, new BlockPos(1, 2, 1));
+        }
+        CreatureEntity curious = c;
+        var p = visitor(helper, c, new BlockPos(5, 2, 5), 0);
+        int before = dev.primordia.neoforge.faction.Relations.standing(p, dev.primordia.neoforge.social.Social.species(curious));
+        helper.assertTrue(dev.primordia.neoforge.social.CuriousGoal.interestedIn(curious, p), "A calm Neutral player is worth a look");
+        double[] nearest = {Double.MAX_VALUE};
+        helper.onEachTick(() -> nearest[0] = Math.min(nearest[0], dev.primordia.neoforge.social.CuriousGoal.gap(curious, p)));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(nearest[0] < 4, "It should come over, got as near as " + nearest[0] + " blocks" + running(curious)
+                    + ", blocker '" + goal(curious, dev.primordia.neoforge.social.CuriousGoal.class).blocker(p) + "'");
+            int now = dev.primordia.neoforge.faction.Relations.standing(p, dev.primordia.neoforge.social.Social.species(curious));
+            helper.assertTrue(now == before + dev.primordia.core.social.Approach.SNIFF_STANDING, "Sniffed: standing " + before + " to " + now);
+        });
+    }
+
+    /** One sniff a day for each species, and never for a player its kind is Wary of. */
+    @GameTest(template = "floor", batch = "approach")
+    public static void sniffPaysOnceADay(GameTestHelper helper) {
+        CreatureEntity c = wildOne(helper, "hexapod", 5901, new BlockPos(1, 2, 1));
+        c.setNoAi(true);
+        var p = visitor(helper, c, new BlockPos(3, 2, 1), 0);
+        helper.assertTrue(dev.primordia.neoforge.social.CuriousGoal.sniff(c, p), "The first sniff of the day pays");
+        helper.assertFalse(dev.primordia.neoforge.social.CuriousGoal.sniff(c, p), "The second doesn't");
+        var wary = visitor(helper, c, new BlockPos(3, 2, 2), -20);
+        helper.assertFalse(dev.primordia.neoforge.social.CuriousGoal.interestedIn(c, wary), "It doesn't come to look at someone its kind is Wary of");
+        helper.succeed();
     }
 
     // ---- step 5: swimmers -----------------------------------------------------------------------------------

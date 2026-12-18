@@ -177,6 +177,14 @@ public final class FoodChains {
         }
     }
 
+    /** Something startled this one creature (a sudden move beside it): it bolts from {@code from} on its own. */
+    public static void spook(CreatureEntity c, LivingEntity from) {
+        State s = c.foodChain();
+        s.threat = from;
+        s.fleeTo = null;
+        s.panicUntil = c.level().getGameTime() + FoodChain.PANIC_TICKS / 2;
+    }
+
     /** Twice a second for each wild creature: ends a chase that caught its prey or got nowhere, and a spent panic. */
     public static void tick(CreatureEntity c) {
         State s = c.foodChain();
