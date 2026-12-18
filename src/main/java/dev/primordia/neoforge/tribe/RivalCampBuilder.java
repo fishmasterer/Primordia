@@ -38,7 +38,7 @@ public final class RivalCampBuilder {
      * Totem's lower half.
      */
     public static BlockPos build(ServerLevel level, RivalTribe r, int x, int z) {
-        return build(level, r, x, z, Rivals.groundY(level, x, z));
+        return build(level, r, x, z, Rivals.padY(level, x, z)); // the clearing's middle height, not the Totem spot's
     }
 
     /**
@@ -53,7 +53,10 @@ public final class RivalCampBuilder {
         clearTrees(level, fire);
         if (r.nether()) Rivals.levelGround(level, fire.above(), CampPlan.RADIUS, dev.primordia.core.tribe.NetherCampRules.CLEAR_ABOVE,
                 Blocks.NETHERRACK.defaultBlockState());
-        else Rivals.levelGround(level, fire.above(), CampPlan.RADIUS);
+        else {
+            Rivals.levelGround(level, fire.above(), CampPlan.RADIUS);
+            Rivals.taper(level, fire.above(), CampPlan.RADIUS); // graded into the land, not a pad with sheer sides
+        }
         List<Map.Entry<CampPlan.Pos, String>> later = new ArrayList<>();
         for (var e : plan.entrySet()) {
             if (hangs(e.getValue())) later.add(e);

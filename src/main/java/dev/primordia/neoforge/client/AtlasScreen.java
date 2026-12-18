@@ -24,6 +24,9 @@ public class AtlasScreen extends Screen {
 
     private OpenAtlasPayload atlas;
     private int selected = -1;
+    /** The Trade page instead of the map (0.24.6 playtest: route details shouldn't live only in chat). */
+    private boolean trade;
+    private int scroll, contentH;
 
     public AtlasScreen(OpenAtlasPayload atlas) {
         super(Component.literal("Atlas"));
@@ -81,6 +84,11 @@ public class AtlasScreen extends Screen {
         Tidepool.Rect f = frame(), m = map(), s = side();
         T.panel(g, f);
         T.titlePlate(g, font, atlas.town() + " Atlas", f.cx(), f.y() + 4);
+        tabs(g, mouseX, mouseY);
+        if (trade) {
+            renderTrade(g, mouseX, mouseY);
+            return;
+        }
         T.card(g, m.x(), m.y(), m.w(), m.h());
         g.enableScissor(m.x() + 2, m.y() + 2, m.right() - 2, m.bottom() - 2);
         // Distance rings every quarter of the radius.
@@ -142,6 +150,67 @@ public class AtlasScreen extends Screen {
             tip.add("Click for its card");
             T.tooltip(g, font, tip, mouseX, mouseY, width, height);
         }
+    }
+
+    /** The Map and Trade tabs at the frame's top right. */
+    private Tidepool.Rect tab(int i) {
+        Tidepool.Rect f = frame();
+        return new Tidepool.Rect(f.right() - 8 - (2 - i) * 42, f.y() + 6, 40, 13);
+    }
+
+    private void tabs(GuiGraphics g, int mouseX, int mouseY) {
+        String[] names = {"Map", "Trade"};
+        for (int i = 0; i < 2; i++) {
+            Tidepool.Rect r = tab(i);
+            boolean on = (i == 1) == trade;
+            g.fill(r.x(), r.y(), r.right(), r.bottom(), on ? GOLD : r.contains(mouseX, mouseY) ? 0xFF8A7A5A : 0xFF5A4A36);
+            g.fill(r.x() + 1, r.y() + 1, r.right() - 1, r.bottom() - 1, on ? 0xFFF3E3B8 : 0xFF3A2E20);
+            g.drawString(font, names[i], r.cx() - font.width(names[i]) / 2, r.y() + 3, on ? INK : 0xFFE8D8B0, false);
+        }
+    }
+
+    private Tidepool.Rect page() {
+        Tidepool.Rect f = frame();
+        return new Tidepool.Rect(f.x() + 8, f.y() + 24, f.w() - 16, f.h() - 32);
+    }
+
+    /** Every met city's trade with your town, open routes first: the route, how to raise it, what to deliver. */
+    private void renderTrade(GuiGraphics g, int mouseX, int mouseY) {
+        Tidepool.Rect r = page();
+        T.card(g, r.x(), r.y(), r.w(), r.h());
+        int x = r.x() + 8, w = r.w() - 16, y = r.y() + 6 - scroll;
+        g.enableScissor(r.x() + 2, r.y() + 2, r.right() - 2, r.bottom() - 2);
+        T.heading(g, font, "Trade routes", x, y, w);
+        y += 14;
+        y = wrap(g, "Open a route at a city's market keeper (sneak-use it). Then hand that keeper crates of one item: each crate "
+                + "raises your relation and its loyalty. A road or a rail all the way to the city lets you deliver more a day.", x, y, w, T.cardMuted());
+        if (atlas.routes().isEmpty()) y = wrap(g, "You haven't met a rival city yet. Rings on the map are rumours of where they are.", x, y + 6, w, T.cardText());
+        for (var route : atlas.routes()) {
+            y += 8;
+            g.drawString(font, route.city(), x, y, INK, false);
+            String state = route.open() ? "route open" : "no route";
+            g.drawString(font, state, x + w - font.width(state), y, route.open() ? ALLIED : T.cardMuted(), false);
+            y += 10;
+            g.fill(x, y, x + w, y + 1, 0x40000000);
+            y += 3;
+            for (String line : route.lines())
+                y = line.startsWith("  ") ? wrap(g, line.substring(2), x + 8, y, w - 8, T.cardMuted()) : wrap(g, line, x, y, w, T.cardText());
+        }
+        g.disableScissor();
+        contentH = y + scroll - r.y() + 6;
+        if (contentH > r.h()) {
+            int bar = Math.max(12, r.h() * r.h() / contentH), top = r.y() + (r.h() - bar) * scroll / Math.max(1, contentH - r.h());
+            g.fill(r.right() - 4, top, r.right() - 2, top + bar, 0x80000000);
+        }
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+        if (trade) {
+            scroll = (int) Math.max(0, Math.min(Math.max(0, contentH - page().h()), scroll - sy * 20));
+            return true;
+        }
+        return super.mouseScrolled(mx, my, sx, sy);
     }
 
     /** Below the marker if that row is clear, else above it, then further out a line at a time, so names never sit on each other. */
@@ -244,6 +313,13 @@ public class AtlasScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        for (int i = 0; i < 2; i++)
+            if (tab(i).contains(mx, my)) {
+                trade = i == 1;
+                scroll = 0;
+                return true;
+            }
+        if (trade) return super.mouseClicked(mx, my, button);
         Tidepool.Rect m = map();
         if (m.contains(mx, my)) {
             int best = -1;

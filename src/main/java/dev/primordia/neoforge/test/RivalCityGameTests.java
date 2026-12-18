@@ -348,4 +348,34 @@ public final class RivalCityGameTests {
         RivalCityWorld.forget(level.getServer(), c.id());
         helper.succeed();
     }
+
+    /** 0.24.6 playtest ("a tribe can just spawn halfway hanging off a cliff"): a camp's slope is measured and its edge graded. */
+    @GameTest(template = "floor", batch = "rival_camp_taper")
+    public static void aTribeCampSlopesIntoTheLand(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos c = helper.absolutePos(new BlockPos(3, 0, 3)).offset(21000, 0, 0);
+        for (int x = (c.getX() - 40) >> 4; x <= (c.getX() + 40) >> 4; x++)
+            for (int z = (c.getZ() - 40) >> 4; z <= (c.getZ() + 40) >> 4; z++) level.getChunk(x, z);
+        int land = top(level, c.getX(), c.getZ());
+        helper.assertTrue(dev.primordia.neoforge.tribe.Rivals.spread(level, c.getX(), c.getZ()) <= 1, "flat land is level");
+        // A bank 12 high over the east half of the clearing: too steep to choose, and the pad goes in between.
+        for (int dx = 1; dx <= 16; dx++)
+            for (int dz = -16; dz <= 16; dz++)
+                for (int y = land + 1; y <= land + 12; y++) level.setBlock(new BlockPos(c.getX() + dx, y, c.getZ() + dz), Blocks.DIRT.defaultBlockState(), 2);
+        int spread = dev.primordia.neoforge.tribe.Rivals.spread(level, c.getX(), c.getZ()), pad = dev.primordia.neoforge.tribe.Rivals.padY(level, c.getX(), c.getZ());
+        helper.assertTrue(spread == 12, "a 12-block bank across the clearing: " + spread);
+        helper.assertTrue(pad == land + 1 || pad == land + 13, "the pad is at one of the two levels the clearing mostly stands on: " + pad);
+        for (int dx = -40; dx <= 40; dx++)
+            for (int dz = -40; dz <= 40; dz++)
+                for (int y = land + 1; y <= land + 13; y++) level.setBlock(new BlockPos(c.getX() + dx, y, c.getZ() + dz), Blocks.AIR.defaultBlockState(), 2);
+        // A camp floor 8 above the land: the ring round it banks down to the land, not a sheer wall.
+        int half = dev.primordia.core.tribe.CampPlan.RADIUS;
+        dev.primordia.neoforge.tribe.Rivals.taper(level, new BlockPos(c.getX(), land + 9, c.getZ()), half);
+        int near = top(level, c.getX() + half + 1, c.getZ()), mid = top(level, c.getX() + half + 4, c.getZ()), far = top(level, c.getX() + half + 8, c.getZ());
+        helper.assertTrue(near >= land + 6 && mid < near && mid > land && far <= land + 1, "a bank: " + near + " > " + mid + " > " + far + " (land " + land + ")");
+        for (int dx = -40; dx <= 40; dx++)
+            for (int dz = -40; dz <= 40; dz++)
+                for (int y = land + 1; y <= land + 10; y++) level.setBlock(new BlockPos(c.getX() + dx, y, c.getZ() + dz), Blocks.AIR.defaultBlockState(), 2);
+        helper.succeed();
+    }
 }
