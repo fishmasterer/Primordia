@@ -1,0 +1,26 @@
+{
+  "display": {
+    "icon": {
+      "id": "primordia:hut_stake"
+    },
+    "title": "Raise the Roof",
+    "description": "Plan a hut at your Totem to get a Hut Stake",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "primordia:hut_stake"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "primordia:stages/founded"
+}

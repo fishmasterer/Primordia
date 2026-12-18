@@ -80,7 +80,11 @@ public final class LoopGoals {
         if (!dev.primordia.neoforge.form.Forms.isEvolved(p)) return Onboarding.goals(p);
         if (dev.primordia.core.stage.Stage.CIVILIZATION.equals(dev.primordia.neoforge.stage.Stages.current(p))) {
             var town = dev.primordia.neoforge.civ.Towns.ledBy(p);
-            if (town.isPresent()) return dev.primordia.neoforge.civ.Towns.goals(p.server, town.get().id());
+            if (town.isPresent()) {
+                List<CreatureGoals.Goal> steps = dev.primordia.neoforge.civ.Towns.goals(p.server, town.get().id());
+                if (!steps.isEmpty()) return steps;
+                return dev.primordia.neoforge.civ.Skyfall.goal(p, town.get().id()).map(List::of).orElse(steps);
+            }
         }
         if (!inCreatureStage(p)) return FoundingSteps.tribeGoals(p);
         if (dev.primordia.neoforge.stage.Stages.readyToEnter(p)) return FoundingSteps.foundingGoals(p);
