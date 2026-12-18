@@ -686,6 +686,7 @@ public class CreatureEntity extends TamableAnimal {
         goalSelector.addGoal(3, new AvoidEntityGoal<>(this, Monster.class, 10.0f, 1.0, 1.3, e -> isBaby()));
         // The wild food chain: a herd that hears the alarm runs together, and a hungry meat-eater stalks other herds.
         goalSelector.addGoal(3, new dev.primordia.neoforge.wild.HerdFleeGoal(this));
+        goalSelector.addGoal(3, new RetreatGoal(this)); // a badly hurt companion falls back to its owner
         goalSelector.addGoal(4, new WindupMeleeGoal(this, 1.2, true));
         goalSelector.addGoal(6, new dev.primordia.neoforge.wild.HuntGoal(this));
         // Towards players: a warning before it turns on you, and the curious ones come over to look.
@@ -1886,6 +1887,9 @@ public class CreatureEntity extends TamableAnimal {
                 && dev.primordia.core.companion.MoveRules.zone(yBodyRot, a.getX() - getX(), a.getZ() - getZ()) == dev.primordia.core.companion.MoveRules.Zone.REAR)
             partMoves.hitFromBehind();
         if (hurt) PartHooks.onHurt(this, abilities, source);
+        // Free wildlife that is losing breaks away from the fight, once.
+        if (hurt && !level().isClientSide && isAlive() && source.getEntity() instanceof LivingEntity winner)
+            dev.primordia.neoforge.wild.FoodChains.maybeBreakAway(this, winner);
         // A herd's young one hurt: the grown ones beside it turn on whoever did it.
         if (hurt && !level().isClientSide && isBaby() && !isTame() && source.getEntity() instanceof LivingEntity by)
             dev.primordia.neoforge.wild.HerdLives.youngHurt(this, by);
