@@ -856,6 +856,9 @@ public class CreatureEntity extends TamableAnimal {
         alphaPart = combatRec.alphaPart();
         heatproof = r.heatproof();
         groupOwner = dev.primordia.core.ownership.Owner.parse(r.groupOwner()).filter(dev.primordia.core.ownership.Owner::isGroup).orElse(null);
+        // A group's creatures are tame with no player Owner, and vanilla tames on load only from Owner: tame them here,
+        // before the bond is applied, or they come back wild and stop saving their bond and pouch.
+        if (groupOwner != null && !isTame()) setTame(true, false);
         setTribeTool(r.tribeTool());
         r.genome().flatMap(CreatureEntity::decode).ifPresent(this::setGenome);
         order = Order.parse(r.order());
