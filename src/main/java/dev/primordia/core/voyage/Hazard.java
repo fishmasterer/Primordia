@@ -39,7 +39,10 @@ public enum Hazard {
         double r = 0;
         switch (this) {
             // Swimmers hold their breath: the meter fills far slower, but it still fills.
-            case NO_AIR -> { if (abilities.contains("primordia:swim")) r += 0.4; }
+            case NO_AIR -> {
+                if (abilities.contains("primordia:sealed")) r += 1.0; // a Lithic shell keeps its own air
+                if (abilities.contains("primordia:swim")) r += 0.4;
+            }
             case HEAT -> {
                 if (abilities.contains("primordia:heatproof") || abilities.contains("primordia:lava_walk")) r += 1.0;
                 if (abilities.contains("primordia:thermal")) r += 0.5;

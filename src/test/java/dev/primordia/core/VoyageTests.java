@@ -6,6 +6,7 @@ import dev.primordia.core.voyage.Hazard;
 import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.PlanetRules;
+import dev.primordia.core.voyage.SurveyRules;
 import dev.primordia.core.voyage.ShipMesh;
 import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.VoyageRules;
@@ -31,6 +32,7 @@ public final class VoyageTests {
         hazards();
         drives();
         edges();
+        life();
         System.out.println("Voyage tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -229,6 +231,50 @@ public final class VoyageTests {
         double[] push = PlanetRules.turnBack(p, 1200, -1200);
         check("the edge turns you back toward the centre", push[0] < 0 && push[1] > 0);
         check("a planet with no edge never pushes", !PlanetRules.pastEdge(new Planet("E", 1, 0, "minecraft:the_end", true, 1, List.of(), List.of(), 0, ""), 1e6, 0));
+    }
+
+    /** Step 3: the Survey Lens, the planet's apex and its Waymark. */
+    static void life() {
+        List<String> species = List.of("a", "b", "c");
+        Set<String> two = Set.of(SurveyRules.LANDED, SurveyRules.SPECIES + "a", SurveyRules.SPECIES + "c", SurveyRules.SPECIES + "elsewhere");
+        check("only the planet's own species count", SurveyRules.surveyed(two, species) == 2);
+        check("the apex charges until every species is surveyed", !SurveyRules.mayCalm(two, species));
+        check("then it watches", SurveyRules.mayCalm(Set.of(SurveyRules.SPECIES + "a", SurveyRules.SPECIES + "b", SurveyRules.SPECIES + "c"), species));
+        check("every first pays but the landing, which the jump pays", SurveyRules.dna(SurveyRules.LANDED) == 0 && SurveyRules.dna(SurveyRules.SPECIES + "a") == SurveyRules.SPECIES_DNA
+                && SurveyRules.dna(SurveyRules.APEX) > SurveyRules.dna(SurveyRules.APEX_SEEN) && SurveyRules.dna(SurveyRules.WAYMARK) > 0);
+        check("how the apex was dealt with is a note, not a second reward", SurveyRules.dna(SurveyRules.APEX_CALMED) == 0);
+        check("a passenger can't take a mark", SurveyRules.waymarkRefusal(false, Set.of(SurveyRules.APEX)).equals(Optional.of(SurveyRules.WaymarkRefusal.NO_TOOLS)));
+        check("the apex guards the Waymark", SurveyRules.waymarkRefusal(true, two).equals(Optional.of(SurveyRules.WaymarkRefusal.APEX_GUARDS)));
+        check("dealt with, the mark is yours", SurveyRules.waymarkRefusal(true, Set.of(SurveyRules.APEX)).isEmpty());
+        check("a mark is taken once", SurveyRules.waymarkRefusal(true, Set.of(SurveyRules.APEX, SurveyRules.WAYMARK)).equals(Optional.of(SurveyRules.WaymarkRefusal.TAKEN)));
+        check("five Waymarks open the last jump", !SurveyRules.kilnOpen(4) && SurveyRules.kilnOpen(5));
+        check("north is -z", SurveyRules.compass(0, -10).equals("north") && SurveyRules.compass(10, 0).equals("east")
+                && SurveyRules.compass(10, 10).equals("south_east") && SurveyRules.compass(-10, -10).equals("north_west"));
+        check("a sealed body keeps its own air", near(Hazard.NO_AIR.resist(Set.of("primordia:sealed"), Set.of()), 1));
+
+        Planet hush = new Planet("Hush", 1, 0, "primordia:hush", true, 0.4, List.of("no_air"), List.of(), 0, "",
+                new Planet.Life("Lithic", "primordia:hush_plains", "primordia:is_hush", "primordia:apex/hush.json", List.of(150, -110)));
+        check("sound doesn't carry without air", hush.silent() && !planet(1, true, "x:y").silent() && planet(1, true, "x:y").life().isNone());
+        var page = SurveyRules.page("primordia:hush", hush, List.of(new String[]{"a", "Moth"}, new String[]{"b", "Rook"}), two, 0.4);
+        check("the page lists landing, each species, all of them, the apex twice and the Waymark", page.lines().size() == 7 && page.done() == 2);
+        check("an unsurveyed species keeps its name", page.lines().get(1).arg().equals("Moth") && page.lines().get(2).arg().isEmpty()
+                && page.lines().get(2).key().equals("species_unknown"));
+        check("the page says how well your body covers the planet", page.cover() == 40 && page.family().equals("Lithic"));
+        var done = SurveyRules.page("primordia:hush", hush, List.of(), Set.of(SurveyRules.APEX, SurveyRules.APEX_CALMED), 1);
+        check("a calmed apex reads as calmed", done.lines().stream().anyMatch(l -> l.key().equals("apex_calmed") && l.done()));
+        check("a planet with no life has only its landing", SurveyRules.page("p", planet(1, true, "x:y"), List.of(), Set.of(), 1).lines().size() == 1);
+
+        var taste = new dev.primordia.core.social.Taste(List.of(dev.primordia.core.social.Display.CALL, dev.primordia.core.social.Display.DANCE),
+                dev.primordia.core.social.Display.GLOW, 3, "minecraft:apple").lightOnly();
+        boolean onlyGlow = true;
+        var rng = new java.util.Random(7);
+        for (int i = 0; i < 200; i++) {
+            var w = taste.nextWish(rng, true);
+            onlyGlow &= w.display().isPresent() && w.display().get() == dev.primordia.core.social.Display.GLOW;
+        }
+        check("where sound doesn't carry, a creature only asks for Glow", onlyGlow && taste.likes(dev.primordia.core.social.Display.GLOW));
+        check("the Hush climate keeps its own coat and plans", dev.primordia.core.wild.Climate.HUSH.isAlien() && !dev.primordia.core.wild.Climate.HUSH.plans().isEmpty()
+                && !dev.primordia.core.wild.Climate.SOUL_SAND.isAlien());
     }
 
     static boolean near(double a, double b) {

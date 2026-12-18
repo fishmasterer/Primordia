@@ -51,4 +51,13 @@ public final class VoyagePayloads {
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
+
+    /** Server → client: the journal's Planets tab ({@link PlanetLife#page}), sent just before the journal's pages. */
+    public record PlanetPages(CompoundTag pages) implements CustomPacketPayload {
+        public static final Type<PlanetPages> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "planet_pages"));
+        public static final StreamCodec<ByteBuf, PlanetPages> STREAM_CODEC = ByteBufCodecs.COMPOUND_TAG.map(PlanetPages::new, PlanetPages::pages);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
 }

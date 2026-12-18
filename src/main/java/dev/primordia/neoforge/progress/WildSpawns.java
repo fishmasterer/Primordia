@@ -187,17 +187,25 @@ public final class WildSpawns {
         // The five Nether biomes each have their own coat and body plans (see NetherRules).
         var nether = biome.unwrapKey().flatMap(k -> dev.primordia.core.wild.NetherRules.climateOf(k.location().toString()));
         if (nether.isPresent()) return nether.get();
+        if (biome.is(HUSH)) return dev.primordia.core.wild.Climate.HUSH;
         if (biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_COLD_OVERWORLD)) return dev.primordia.core.wild.Climate.COLD;
         if (biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_HOT_OVERWORLD)) return dev.primordia.core.wild.Climate.HOT;
         return dev.primordia.core.wild.Climate.TEMPERATE;
     }
 
-    /** The fossil parts native to a biome. */
+    /** Hush's biomes (Voyage): their species take {@link dev.primordia.core.wild.Climate#HUSH}. */
+    static final TagKey<Biome> HUSH = TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath("primordia", "is_hush"));
+
+    /**
+     * The parts native to a biome: its fossil parts, and on a planet the parts of the planet's own family (which only
+     * its apex gives up, so the planet's species wear them but befriending one doesn't unlock them).
+     */
     public static List<PartDefinition> nativeParts(net.minecraft.core.Holder<Biome> biome) {
         List<PartDefinition> out = new ArrayList<>();
+        boolean alien = climate(biome).isAlien();
         for (PartDefinition def : PartDataLoader.INSTANCE.all().values()) {
             UnlockRule r = def.unlock();
-            if (r.type() != UnlockRule.Type.FOSSIL) continue;
+            if (r.type() != UnlockRule.Type.FOSSIL && !(alien && dev.primordia.core.voyage.SurveyRules.apexOnly(def))) continue;
             ResourceLocation tag = ResourceLocation.tryParse(r.where());
             if (tag != null && biome.is(TagKey.<Biome>create(Registries.BIOME, tag))) out.add(def);
         }

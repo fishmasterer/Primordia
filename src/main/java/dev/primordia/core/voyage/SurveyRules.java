@@ -1,0 +1,122 @@
+package dev.primordia.core.voyage;
+
+import dev.primordia.core.journal.PlanetPage;
+import dev.primordia.core.part.PartDefinition;
+import dev.primordia.core.progress.UnlockRule;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * Life on the planets (space-stage-plan.md step 3): what a Survey Lens records, what each first pays, when a planet's
+ * apex can be calmed and when its Waymark gives up its mark. Rewards are a fixed list of firsts per planet and each
+ * pays once (anti-grind rule 1). Pure; the game side is {@code neoforge.voyage.PlanetLife}.
+ */
+public final class SurveyRules {
+    private SurveyRules() {}
+
+    /** The firsts, as saved. A surveyed species is {@link #SPECIES} followed by its id. */
+    public static final String LANDED = "landed", SPECIES = "species:", ALL_SPECIES = "all_species", APEX_SEEN = "apex_seen",
+            APEX = "apex", APEX_CALMED = "apex_calmed", WAYMARK = "waymark";
+
+    /** The landing itself is paid by the jump ({@link PlanetRules#firstLandingDna}); here it only opens the planet's page. */
+    public static final int SPECIES_DNA = 25, ALL_SPECIES_DNA = 50, APEX_SEEN_DNA = 30, APEX_DNA = 200, WAYMARK_DNA = 150;
+    /** How far a Survey Lens reads a creature. */
+    public static final double LENS_RANGE = 24;
+    /** A planet's apex wakes when a player who still has to deal with it comes this close to the Waymark. */
+    public static final int WAKE_RANGE = 48;
+    /** Waymarks that open the last jump (anti-grind rule 9: 5 of 7). */
+    public static final int WAYMARKS_FOR_KILN = 5;
+
+    /** What a first pays, once. */
+    public static int dna(String first) {
+        if (first.startsWith(SPECIES)) return SPECIES_DNA;
+        return switch (first) {
+            case ALL_SPECIES -> ALL_SPECIES_DNA;
+            case APEX_SEEN -> APEX_SEEN_DNA;
+            case APEX -> APEX_DNA;
+            case WAYMARK -> WAYMARK_DNA;
+            default -> 0;
+        };
+    }
+
+    /** How many of a planet's species are in a player's firsts. */
+    public static int surveyed(Set<String> firsts, List<String> speciesIds) {
+        int n = 0;
+        for (String id : speciesIds) if (firsts.contains(SPECIES + id)) n++;
+        return n;
+    }
+
+    /**
+     * Whether the apex will watch your displays instead of charging: you have surveyed every species it rules, so you
+     * know how life here speaks. A planet with no species listed can always be calmed.
+     */
+    public static boolean mayCalm(Set<String> firsts, List<String> speciesIds) {
+        return surveyed(firsts, speciesIds) >= speciesIds.size();
+    }
+
+    /** Why a Waymark keeps its mark. */
+    public enum WaymarkRefusal {
+        /** Voyage's tools need your own Civilization finished; a passenger can look. */
+        NO_TOOLS,
+        /** The planet's apex still guards it: defeat it or calm it. */
+        APEX_GUARDS,
+        /** You already carry this mark. */
+        TAKEN
+    }
+
+    public static Optional<WaymarkRefusal> waymarkRefusal(boolean tools, Set<String> firsts) {
+        if (!tools) return Optional.of(WaymarkRefusal.NO_TOOLS);
+        if (firsts.contains(WAYMARK)) return Optional.of(WaymarkRefusal.TAKEN);
+        if (!firsts.contains(APEX)) return Optional.of(WaymarkRefusal.APEX_GUARDS);
+        return Optional.empty();
+    }
+
+    /** Whether a team may make the last jump. */
+    public static boolean kilnOpen(int waymarks) {
+        return waymarks >= WAYMARKS_FOR_KILN;
+    }
+
+    /**
+     * A part only a planet's apex gives up: it names where its apex lives and is found no other way. Befriending or
+     * hunting the creatures that wear it never unlocks it, so the family is the apex's reward.
+     */
+    public static boolean apexOnly(PartDefinition def) {
+        return def.unlock().type() == UnlockRule.Type.NONE && !def.unlock().where().isEmpty();
+    }
+
+    /** The eight compass points, for the lens pointing at a Waymark. North is -z, east is +x. */
+    public static String compass(double dx, double dz) {
+        double deg = Math.toDegrees(Math.atan2(dx, -dz));
+        String[] names = {"north", "north_east", "east", "south_east", "south", "south_west", "west", "north_west"};
+        return names[(int) Math.floorMod(Math.round(deg / 45.0), 8)];
+    }
+
+    /**
+     * A planet's page in the journal: its firsts in the order you meet them, with what each paid or will pay.
+     *
+     * @param species each of the planet's species as id, name
+     * @param cover   how well the reader's body covers the planet, 0 to 1
+     */
+    public static PlanetPage.Entry page(String id, Planet planet, List<String[]> species, Set<String> firsts, double cover) {
+        List<PlanetPage.Line> lines = new ArrayList<>();
+        lines.add(new PlanetPage.Line("landed", "", firsts.contains(LANDED), PlanetRules.firstLandingDna(planet)));
+        Planet.Life life = planet.life();
+        if (!life.isNone()) {
+            for (String[] s : species) {
+                boolean done = firsts.contains(SPECIES + s[0]);
+                lines.add(new PlanetPage.Line(done ? "species" : "species_unknown", done ? s[1] : "", done, SPECIES_DNA));
+            }
+            if (!species.isEmpty()) lines.add(new PlanetPage.Line("all_species", "", firsts.contains(ALL_SPECIES), ALL_SPECIES_DNA));
+            if (life.hasWaymark()) {
+                lines.add(new PlanetPage.Line("apex_seen", "", firsts.contains(APEX_SEEN), APEX_SEEN_DNA));
+                lines.add(new PlanetPage.Line(firsts.contains(APEX_CALMED) ? "apex_calmed" : firsts.contains(APEX) ? "apex_defeated" : "apex",
+                        life.family(), firsts.contains(APEX), APEX_DNA));
+                lines.add(new PlanetPage.Line("waymark", "", firsts.contains(WAYMARK), WAYMARK_DNA));
+            }
+        }
+        return new PlanetPage.Entry(id, planet.name(), planet.blurb(), life.family(), (int) Math.round(cover * 100), lines);
+    }
+}

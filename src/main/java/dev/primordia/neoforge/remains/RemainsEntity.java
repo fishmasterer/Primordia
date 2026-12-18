@@ -240,7 +240,9 @@ public class RemainsEntity extends Entity {
                 var item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.tryParse(d.item()));
                 item.ifPresent(i -> spawnAtLocation(new ItemStack(i, d.count()), 0.3f));
             }
-            if (RemainsRules.sampleFromTake(isMaker, rank, false, random.nextDouble(), Progression.WILD_SAMPLE_CHANCE))
+            // A planet family's parts come only from the planet's apex (SurveyRules.apexOnly), never from a take.
+            boolean apexOnly = dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(partId).map(dev.primordia.core.voyage.SurveyRules::apexOnly).orElse(false);
+            if (!apexOnly && RemainsRules.sampleFromTake(isMaker, rank, false, random.nextDouble(), Progression.WILD_SAMPLE_CHANCE))
                 spawnAtLocation(GeneticSampleItem.of(partId), 0.3f);
             p.displayClientMessage(Component.translatable("primordia.remains.took", Progression.prettyPart(partId)).withStyle(ChatFormatting.GOLD), true);
         }

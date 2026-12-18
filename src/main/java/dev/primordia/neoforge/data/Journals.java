@@ -86,7 +86,8 @@ public final class Journals {
                 .withStage(dev.primordia.neoforge.stage.Stages.current(p), youCard(p))
                 .withLedger(ledger(p))
                 .withLessonsDone(lessonsDone(p))
-                .withChronicle(get(p).chronicle().entries());
+                .withChronicle(get(p).chronicle().entries())
+                .withBodies(get(p).bodies());
     }
 
     // ---- the You page by stage and the DNA ledger (journal redesign) -----------------------------------------------
@@ -262,17 +263,28 @@ public final class Journals {
     /** How near a wild creature must come to be "seen" in the catalogue. */
     static final double SEE_RANGE = 20;
 
-    /** Every couple of seconds: species near you that you haven't met become "seen" (a silhouette in the catalogue). */
+    /**
+     * Every couple of seconds: species near you that you haven't met become "seen" (a silhouette in the catalogue),
+     * and a met species' page notes where and when it was last seen.
+     */
     public static void spotTick(ServerPlayer p) {
         Journal j = get(p);
         java.util.Set<String> spotted = new java.util.HashSet<>();
+        java.util.Map<String, net.minecraft.core.BlockPos> sighted = new java.util.HashMap<>();
         for (var c : p.serverLevel().getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class,
                 p.getBoundingBox().inflate(SEE_RANGE), c -> c.isAlive() && !c.isTame() && c.genome().isPresent())) {
             String id = dev.primordia.neoforge.social.Social.species(c);
-            if (!id.isEmpty() && !j.hasMet(id) && !j.hasSeen(id)) spotted.add(id);
+            if (id.isEmpty()) continue;
+            if (j.hasMet(id)) sighted.putIfAbsent(id, c.blockPosition());
+            else if (!j.hasSeen(id)) spotted.add(id);
         }
-        if (!spotted.isEmpty()) update(p, jj -> {
+        if (spotted.isEmpty() && sighted.isEmpty()) return;
+        long day = day(p);
+        String dimension = p.serverLevel().dimension().location().toString();
+        // update() only saves when something changed: a herd you stand among is written once a day.
+        update(p, jj -> {
             for (String id : spotted) jj = jj.see(id);
+            for (var e : sighted.entrySet()) jj = jj.sighted(e.getKey(), day, e.getValue().getX(), e.getValue().getZ(), dimension);
             return jj;
         });
     }
@@ -455,6 +467,8 @@ public final class Journals {
     /** Sends the journal's pages to the player and asks their client to open it. */
     public static void open(ServerPlayer p) {
         dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.network.SyncHomePayload(home(p)));
+        dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.voyage.VoyagePayloads.PlanetPages(
+                dev.primordia.neoforge.voyage.PlanetLife.write(dev.primordia.neoforge.voyage.PlanetLife.page(p))));
         dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.network.SyncJournalPayload(snapshot(p)));
     }
 
