@@ -28,7 +28,8 @@ import java.util.Map;
  * file and every mock player's attachments every tick and keeps the fullest copy of each, as the real save code
  * writes it. When the server stops it writes them to {@code src/test/resources/save-corpus/<mod version>/} as SNBT,
  * one {@code world/<file>.snbt} per world file (the tag the file's loader receives) and one {@code player.snbt} (a
- * player's {@code neoforge:attachments} tag).
+ * player's {@code neoforge:attachments} tag), plus {@code creatures/<state>.snbt}: the fullest saved creature in each
+ * state (wild, pack, downed and so on; see {@link #creatureStates}).
  *
  * <p>Nothing here runs unless {@value #PROPERTY} is set.
  */
@@ -40,6 +41,7 @@ public final class SaveCorpusWriter {
 
     private static final Map<String, CompoundTag> WORLD = new HashMap<>();
     private static final Map<String, Tag> PLAYER = new HashMap<>();
+    private static final Map<String, CompoundTag> CREATURES = new HashMap<>();
 
     public static void registerIfAsked() {
         if (System.getProperty(PROPERTY) == null) return;
@@ -70,6 +72,40 @@ public final class SaveCorpusWriter {
                 if (t != null) keepFullest(PLAYER, name, t);
             }
         }
+        if (server.getTickCount() % 10 == 0) {
+            for (var level : server.getAllLevels()) {
+                for (var e : level.getAllEntities()) {
+                    if (!(e instanceof dev.primordia.neoforge.entity.CreatureEntity c) || !c.isAlive()) continue;
+                    java.util.List<String> states = creatureStates(c);
+                    if (states.isEmpty()) continue;
+                    CompoundTag tag = new CompoundTag();
+                    c.saveWithoutId(tag);
+                    tag.putString("id", net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(c.getType()).toString());
+                    for (String s : states) keepFullest(CREATURES, s, tag);
+                }
+            }
+        }
+    }
+
+    /** The corpus states a creature shows (one creature can fill several): each gets its fullest saved copy. */
+    static java.util.List<String> creatureStates(dev.primordia.neoforge.entity.CreatureEntity c) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        var mark = c.wildMark();
+        if (mark != null) {
+            out.add("wild");
+            var ctx = mark.context;
+            if (ctx == dev.primordia.core.wild.spawn.Niche.Context.AIR) out.add("wild-flying");
+            else if (ctx != dev.primordia.core.wild.spawn.Niche.Context.LAND) out.add("wild-swimming");
+        }
+        if (c.isTame() && c.groupOwner().isEmpty()) out.add("pack");
+        if (c.order() == dev.primordia.core.companion.Order.NEST) out.add("nest-resident");
+        if (c.homeNest() != null) out.add("herd-member");
+        if (c.groupOwner().isPresent() && c.work.job() != dev.primordia.core.work.Job.NONE) out.add("tribe-kin-with-job");
+        if (c.isDowned()) out.add("downed");
+        if (!c.alphaPart().isEmpty()) out.add("alpha");
+        if (!c.guarding().isEmpty()) out.add("apex-guard");
+        if (c.isBaby()) out.add("baby");
+        return out;
     }
 
     /**
@@ -95,6 +131,10 @@ public final class SaveCorpusWriter {
             CompoundTag player = new CompoundTag();
             for (var p : PLAYER.entrySet()) player.put(SaveFiles.attachmentId(p.getKey()), p.getValue());
             write(dir.resolve("player.snbt"), player);
+            if (!CREATURES.isEmpty()) {
+                Files.createDirectories(dir.resolve("creatures"));
+                for (var c : CREATURES.entrySet()) write(dir.resolve("creatures").resolve(c.getKey() + ".snbt"), c.getValue());
+            }
             LOG.info("Save corpus for {} written to {}: {} world files, {} player attachments", version, dir, WORLD.size(), PLAYER.size());
         } catch (Exception ex) {
             throw new IllegalStateException("Could not write the save corpus to " + dir, ex);

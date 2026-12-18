@@ -26,6 +26,7 @@ import java.util.stream.Stream;
  * <pre>
  *   save-corpus/&lt;release&gt;/world/primordia_*.snbt   the tag each world file's loader receives
  *   save-corpus/&lt;release&gt;/player.snbt               a player's neoforge:attachments tag
+ *   save-corpus/&lt;release&gt;/creatures/&lt;state&gt;.snbt    a whole saved creature in that state (see {@link #checkEntities})
  * </pre>
  * Every file must load with no decode error, no NEWER version, and keep every field: loading and saving again must
  * give back everything the (upgraded) file had.
@@ -149,6 +150,77 @@ public final class SaveCorpus {
         Tag again = (Tag) encoded.getOrThrow();
         if (again instanceof CompoundTag c) c.remove(Versioned.FIELD);
         kept(where, expected, again, problems);
+    }
+
+    /** The keys a creature wrote at the top level of its tag before {@code CreatureRecord} (v0). */
+    static final List<String> LOOSE_CREATURE_KEYS = List.of("Genome", "Order", "KeptAt", "MoultDay", "FedSinceMoult", "GrowTicks",
+            "Heatproof", "PrimordiaOwner", "TribeTool", "ColourVariant", "Rank", "AlphaPart", "DownedTicks", "ApexGuarding", "WildSpawn",
+            "WildSpawnVersion", "ImpressedBy", "HerdNest", "PrimordiaBond", "Job", "JobPost", "Carried");
+
+    /** The saved creatures of every set ({@code <set>/creatures/*.snbt}), as {@code folder/file} to tag. */
+    public static java.util.Map<String, CompoundTag> creatures(Path root) throws Exception {
+        java.util.Map<String, CompoundTag> out = new java.util.TreeMap<>();
+        for (Path set : sets(root)) {
+            for (SaveFiles.EntityFile ef : SaveFiles.ENTITY.values()) {
+                Path dir = set.resolve(ef.folder());
+                if (!Files.isDirectory(dir)) continue;
+                try (Stream<Path> files = Files.list(dir)) {
+                    for (Path f : files.sorted().toList()) out.put(set.getFileName() + "/" + ef.folder() + "/" + f.getFileName(), read(f));
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Checks one saved creature: its record reads with no error and no newer version; a creature loads it and saves
+     * every field the record held (loading may add some, such as a wild mark's amphibious flag); the save holds none
+     * of the v0 loose keys; and loading that save and saving again gives an equal record (the round trip).
+     */
+    public static void checkCreature(String where, CompoundTag saved, net.minecraft.server.level.ServerLevel level, List<String> problems) {
+        var ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+        Tag recordTag = dev.primordia.neoforge.entity.CreatureRecord.recordTag(saved);
+        int version = new Dynamic<>(NbtOps.INSTANCE, recordTag).get(Versioned.FIELD).asInt(0);
+        var chain = dev.primordia.neoforge.save.SaveFormats.CREATURE;
+        if (chain.outcome(version) == Migrations.Outcome.NEWER) problems.add(where + ": v" + version + " is newer than this code's v" + chain.current());
+        var read = dev.primordia.neoforge.entity.CreatureRecord.CODEC.parse(ops, recordTag);
+        if (read.error().isPresent()) {
+            problems.add(where + ": record failed to decode: " + read.error().get().message());
+            return;
+        }
+        CompoundTag expected = (CompoundTag) dev.primordia.neoforge.entity.CreatureRecord.CODEC.encodeStart(ops, read.getOrThrow()).getOrThrow();
+        // Spent on load: an old-world creature either takes its drain mark (kept below as wild.mark) or stays for good.
+        if (expected.get("wild") instanceof CompoundTag w) w.remove("pre_spawner");
+        // Only tame creatures save a bond, as before the record. Tame kin with a group owner and no player Owner come
+        // back untamed (vanilla tames on load only from Owner), so their bond is not saved again.
+        if (!net.minecraft.world.entity.EntityType.create(saved.copy(), level)
+                .map(e -> e instanceof net.minecraft.world.entity.TamableAnimal t && t.isTame()).orElse(false)) expected.remove("bond");
+        CompoundTag once, twice;
+        try {
+            once = saveAgain(saved, level);
+            twice = saveAgain(once, level);
+        } catch (RuntimeException e) {
+            problems.add(where + ": failed to load: " + e);
+            return;
+        }
+        for (String k : LOOSE_CREATURE_KEYS) if (once.contains(k)) problems.add(where + ": saved the loose key " + k + " again");
+        Tag first = once.get(dev.primordia.neoforge.entity.CreatureRecord.KEY), second = twice.get(dev.primordia.neoforge.entity.CreatureRecord.KEY);
+        if (first == null || second == null) {
+            problems.add(where + ": saved no " + dev.primordia.neoforge.entity.CreatureRecord.KEY);
+            return;
+        }
+        kept(where, expected, first, problems);
+        kept(where + " (round trip)", first, second, problems);
+        kept(where + " (round trip, back)", second, first, problems);
+    }
+
+    private static CompoundTag saveAgain(CompoundTag tag, net.minecraft.server.level.ServerLevel level) {
+        var e = net.minecraft.world.entity.EntityType.create(tag.copy(), level)
+                .orElseThrow(() -> new IllegalStateException("no entity for id " + tag.getString("id")));
+        CompoundTag out = new CompoundTag();
+        e.saveWithoutId(out);
+        out.putString("id", tag.getString("id"));
+        return out;
     }
 
     /** Adds a problem for every field or value in {@code expected} that {@code actual} lost or changed. */

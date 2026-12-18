@@ -295,14 +295,14 @@ public final class Journals {
                 continue;
             }
             var tag = e.data() == null ? new net.minecraft.nbt.CompoundTag() : e.data();
+            var saved = dev.primordia.neoforge.entity.CreatureRecord.summary(tag);
             var bond = new dev.primordia.core.companion.Bond();
-            var b = tag.getCompound("PrimordiaBond");
-            bond.load(b.getLongArray("Times"), b.getString("Want"), b.getString("Favourite"));
-            java.util.Optional<dev.primordia.core.genome.Genome> body = tag.contains("Genome")
-                    ? GenomeCodecs.GENOME.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag.get("Genome")).result() : java.util.Optional.empty();
+            bond.load(saved.bondTimes(), saved.want(), saved.favourite());
+            java.util.Optional<dev.primordia.core.genome.Genome> body = saved.genome()
+                    .flatMap(g -> GenomeCodecs.GENOME.parse(net.minecraft.nbt.NbtOps.INSTANCE, g).result());
             rows.add(new JournalPages.CompanionRow(e.entity().toString(), e.name(), body,
-                    dev.primordia.core.companion.Order.parse(tag.getString("Order")).id(),
-                    dev.primordia.core.work.Job.parse(tag.getString("Job")).id(), -1, -1, tag.getInt("DownedTicks") > 0,
+                    dev.primordia.core.companion.Order.parse(saved.order()).id(),
+                    dev.primordia.core.work.Job.parse(saved.job()).id(), -1, -1, saved.downedTicks() > 0,
                     bond.value(), bond.wantId(), 0, bond.favourite(), e.dimension(), (int) Math.floor(e.x()), (int) Math.floor(e.y()),
                     (int) Math.floor(e.z()), false));
         }

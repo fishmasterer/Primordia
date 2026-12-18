@@ -514,6 +514,7 @@ public final class FoundationTests {
             Map.entry("TrophyRackBlockEntity.BONUS", "constant table"),
             Map.entry("SaveFiles.WORLD", "registry: the list of save files"),
             Map.entry("SaveFiles.PLAYER", "registry: the list of save files"),
+            Map.entry("SaveFiles.ENTITY", "registry: the list of save files"),
             Map.entry("TribeHuts.TOOLS", "constant table"),
             Map.entry("Building.STATES", "constant table"),
             Map.entry("Building.ORDERS", "constant table"),

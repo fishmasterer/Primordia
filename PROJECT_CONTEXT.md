@@ -63,7 +63,9 @@ recap card at each stage change.
   `data_version`, world files carry `DataVersion`. All upgrade chains are in `neoforge/save/SaveFormats.java`;
   to change a format, append a step and add a case to `SaveGameTests`. Genomes keep their own `format` field.
 - Save corpus (golden saves): `src/test/resources/save-corpus/<release>/` holds what each release writes, as SNBT:
-  `world/primordia_*.snbt` (the tag each world file's loader gets) and `player.snbt` (a player's attachments).
+  `world/primordia_*.snbt` (the tag each world file's loader gets), `player.snbt` (a player's attachments) and
+  `creatures/<state>.snbt` (a whole saved creature in each state; `SaveGameTests.corpusCreaturesRoundTrip` loads,
+  saves and loads each again and needs every state in `CREATURE_STATES`).
   `SaveGameTests.goldenSavesLoad` loads every file through its upgrade chain and loader and fails on a decode
   error, a newer version or any field lost on saving again; `goldenSavesCoverEveryFormat` needs the newest release
   to have a file for every format in `neoforge/save/SaveFiles.java` and a hand-built file for every older version
