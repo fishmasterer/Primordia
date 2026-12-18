@@ -167,6 +167,32 @@ public final class JournalGuide {
                     "Build the Spire from its Blueprint at the Town Hall: 160 materials and 60 wealth, in the Temple district. Use the Spire Stone at its foot to count the banners.",
                     "When every banner is in, your leader uses the Spire Stone to raise the last one. That ends the stage and pays 500 DNA.",
                     "At the next nightfall, with one of you near, a star falls close to the Spire. Take the Star Core from its crater and keep it safe: it powers what comes next.")),
+            new Page("migration", "Moving your Nest", List.of(
+                    "At levels 2, 3 and 4 you catch a Migration Scent: a pouch that points, like a compass, to a site for a new Nest.",
+                    "Follow it and place a Nest there within 3 days, with at least half your pack beside you. It pays DNA, and the new Nest has more room for waiting creatures.",
+                    "The new Nest becomes your home and respawn point. Your old Nest stays where it is and still works.")),
+            new Page("herd_nests", "Wild herd nests", List.of(
+                    "Every wild species has home nests out in the world: low bowls of earth, straw and bone where its herd is raised and stays.",
+                    "Near the nest of a species that likes you, you and your pack heal, and it may leave you a gift there. Wary and hostile herds defend their nest.",
+                    "Right-click a herd nest to see whose it is. Sneak and right-click to eat one of its eggs, if you dare.")),
+            new Page("eggs", "Eggs", List.of(
+                    "Crouch and feed two adult companions of the same species. They find each other and lay an egg, sometimes two or three.",
+                    "Place the egg to incubate it. Moss, a Nest or a fire beside it halves the wait.",
+                    "Whoever places an egg raises the hatchling, so eggs can be traded. A hatchling is fragile until it grows up: feed it to speed that up.")),
+            new Page("keepsakes", "Keepsakes", List.of(
+                    "A creature you bring down leaves remains. Look at its head, middle or rear and right-click to take that part: after a clean kill it can be a Keepsake. Sneak and right-click to feed on it.",
+                    "Use a Keepsake to add it to that species' body outline in your journal. Know every part of a body and you can wear its colours in the editor.",
+                    "At a smithing table, with string, a Keepsake tips a tool or armour with a small effect. A Horn Keepsake blows its species' call, which makes them easier to impress for a minute.",
+                    "A Trophy Rack beside your Totem holds up to three Keepsakes, and each gives your tribe a small bonus.")),
+            new Page("territory", "Marking your ground", List.of(
+                    "A Scent Post marks your territory. Strangers who come close are told whose ground it is, you hear that someone came in, and your befriended creatures slowly heal there. It protects no blocks.",
+                    "A Species Banner flies your species' colours and name. It keeps the ground in place of your Scent Posts nearby.",
+                    "Fill a Feeding Trough with food, and your hurt creatures nearby eat from it, even while you are away. Hoppers can fill it.",
+                    "A Feast Cake is a meal to share: anyone can take a slice, even when full, and each slice heals your creatures nearby.")),
+            new Page("gifts", "Gifts and barter", List.of(
+                    "A Gift Bundle wraps items: click them onto it in your inventory. Use it on a player, a wild creature or a rival tribe's Totem to give it. Wild creatures only want food.",
+                    "Play a Hide Drum while impressing a wild creature for a strong Dance. Played at a rival tribe's Totem once a day, it wins them over.",
+                    "A Barter Stump is your trading post. Set what it sells, its price and spare stock; anyone holding the price can use it to buy.")),
             new Page("journal", "This journal", List.of(
                     "Press [key:journal] or use this book to open it. You: what to do next, and your DNA. Pack: companions and Nests. Species: all you have met or seen. Parts: finds against what you wear. Guide: these lessons. Lineage: your past.")));
 
@@ -184,8 +210,8 @@ public final class JournalGuide {
     public static final List<Chapter> CHAPTERS = List.of(
             new Chapter("tide_pool", List.of("tidepool_grow", "tidepool_dangers", "tidepool_ashore")),
             new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "team", "growing",
-                    "fighting", "stealth", "giants", "style", "downed", "apex", "nether")),
-            new Chapter("tribe", List.of("tribe", "kin", "huts", "rivals")),
+                    "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "stealth", "giants", "style", "downed", "apex", "nether")),
+            new Chapter("tribe", List.of("tribe", "kin", "huts", "rivals", "gifts")),
             new Chapter("civilization", List.of("town", "goods", "building", "cities", "travel", "vehicles", "charters", "defence",
                     "orders", "spire")),
             new Chapter("journal", List.of("journal")));

@@ -196,6 +196,34 @@ public final class JournalScenes {
                     step("Build the Unity Spire.", "Its Blueprint is at the Town Hall.", item("primordia:town_blueprint", Spot.LEFT), item("primordia:spire_stone", Spot.MID), you(Spot.RIGHT)),
                     step("Raise the last banner.", "Your leader uses the Spire Stone.", you(Spot.LEFT), item("primordia:spire_stone", Spot.MID), item("minecraft:white_banner", Spot.ABOVE_MID)),
                     step("A star falls at nightfall.", "Take the Star Core from the crater.", you(Spot.LEFT), item("primordia:star_core", Spot.RIGHT), glyph("gem_dna", Spot.ABOVE_LEFT)))),
+            new Scene("migration", List.of(
+                    step("You catch a Migration Scent.", "At levels 2, 3 and 4.", you(Spot.LEFT), item("primordia:migration_scent", Spot.ABOVE_LEFT), glyph("icon_level", Spot.RIGHT)),
+                    step("Follow it with your pack.", "At least half of them.", you(Spot.LEFT), wild(Spot.MID), wild(Spot.RIGHT)),
+                    step("Place a Nest within 3 days.", "DNA and more room. The old Nest stays.", you(Spot.LEFT), item("primordia:nest", Spot.MID), glyph("gem_dna", Spot.ABOVE_MID)))),
+            new Scene("herd_nests", List.of(
+                    step("Every herd has a home nest.", "Out in the wild.", item("primordia:herd_nest", Spot.MID), wild(Spot.LEFT), wild(Spot.RIGHT)),
+                    step("Friendly herds heal you there.", "And may leave you a gift.", you(Spot.LEFT), item("primordia:herd_nest", Spot.MID), glyph("icon_health", Spot.ABOVE_LEFT)),
+                    step("Hostile herds defend it.", "Keep your distance.", you(Spot.LEFT), item("primordia:herd_nest", Spot.MID), wild(Spot.RIGHT), glyph("ability_roar", Spot.ABOVE_RIGHT)))),
+            new Scene("eggs", List.of(
+                    step("Crouch-feed two of a kind.", "Adults of the same species.", wild(Spot.LEFT), item("minecraft:apple", Spot.ABOVE_MID), wild(Spot.RIGHT), key("sneak", Spot.ABOVE_LEFT)),
+                    step("They lay an egg.", "Sometimes two or three.", wild(Spot.LEFT), item("primordia:creature_egg", Spot.MID)),
+                    step("Keep it warm.", "Moss, a Nest or a fire.", item("primordia:creature_egg", Spot.LEFT), item("minecraft:moss_block", Spot.MID), item("minecraft:campfire", Spot.RIGHT)),
+                    step("You raise the hatchling.", "Feed it to grow it up.", you(Spot.LEFT), wild(Spot.RIGHT), item("minecraft:apple", Spot.ABOVE_MID)))),
+            new Scene("keepsakes", List.of(
+                    step("Take a part from remains.", "Look at it and right-click.", you(Spot.LEFT), wild(Spot.RIGHT), item("primordia:keepsake", Spot.ABOVE_RIGHT)),
+                    step("Add it to your journal.", "Learn the whole body.", item("primordia:keepsake", Spot.LEFT), item("primordia:journal", Spot.RIGHT)),
+                    step("Tip a tool with it.", "Smithing table and string.", item("primordia:keepsake", Spot.LEFT), item("minecraft:smithing_table", Spot.MID), item("minecraft:iron_sword", Spot.RIGHT)),
+                    step("Hang it on a Trophy Rack.", "Beside the Totem, for your tribe.", item("primordia:trophy_rack", Spot.LEFT), item("primordia:totem", Spot.RIGHT), kin(Spot.MID)))),
+            new Scene("territory", List.of(
+                    step("Raise a Scent Post.", "Strangers know whose ground it is.", item("primordia:scent_post", Spot.MID), you(Spot.LEFT), wild(Spot.RIGHT)),
+                    step("Fly a Species Banner.", "Your colours and your name.", item("primordia:species_banner", Spot.MID), you(Spot.LEFT)),
+                    step("Fill a Feeding Trough.", "Hurt creatures eat from it.", item("primordia:feeding_trough", Spot.MID), wild(Spot.RIGHT), item("minecraft:beef", Spot.ABOVE_MID)),
+                    step("Share a Feast Cake.", "Each slice heals your creatures.", item("primordia:feast_cake", Spot.MID), you(Spot.LEFT), wild(Spot.RIGHT)))),
+            new Scene("gifts", List.of(
+                    step("Wrap a Gift Bundle.", "Click items onto it.", you(Spot.LEFT), item("primordia:gift_bundle", Spot.MID), item("minecraft:sweet_berries", Spot.ABOVE_MID)),
+                    step("Give it.", "A player, a creature or a rival Totem.", you(Spot.LEFT), item("primordia:gift_bundle", Spot.ABOVE_MID), item("primordia:rival_totem", Spot.RIGHT)),
+                    step("Play the Hide Drum.", "A strong Dance, or a show for rivals.", you(Spot.LEFT), item("primordia:hide_drum", Spot.ABOVE_LEFT), wild(Spot.RIGHT), glyph("display_dance", Spot.ABOVE_RIGHT)),
+                    step("Trade at a Barter Stump.", "Hold the price and use it.", you(Spot.LEFT), item("primordia:barter_stump", Spot.MID), item("minecraft:emerald", Spot.ABOVE_MID)))),
             new Scene("journal", List.of(
                     step("Press [key:journal] to open this book.", "Or use the book itself.", you(Spot.MID), item("primordia:journal", Spot.ABOVE_MID)),
                     step("You: what to do next.", "The compass points to your goal.", you(Spot.MID), glyph("nest_home", Spot.ABOVE_MID)),
