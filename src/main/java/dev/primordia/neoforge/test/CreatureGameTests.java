@@ -2544,14 +2544,21 @@ public final class CreatureGameTests {
         c.setOrderedToSit(false);
         BlockPos target = helper.absolutePos(new BlockPos(3, -3, 3));
         int[] jumps = {0};
+        String[] first = {""};
         net.minecraft.world.phys.Vec3[] last = {c.position()};
         helper.onEachTick(() -> {
             if (c.tickCount % 10 == 0) c.getNavigation().moveTo(target.getX() + 0.5, target.getY(), target.getZ() + 0.5, 1.0);
-            if (c.position().distanceTo(last[0]) > 1.5) jumps[0]++;
+            if (c.position().distanceTo(last[0]) > 1.5 && jumps[0]++ == 0) {
+                // This failed once in CI (PR 332) and never in a dozen local runs: say what the jump looked like, so
+                // the next failure names its cause (an owner teleport, a wall push-out, the stuck ladder...).
+                first[0] = String.format(" (first at tick %d: %s -> %s, owner %.1f blocks away, owner at %s, path %s)",
+                        c.tickCount, helper.relativeVec(last[0]), helper.relativeVec(c.position()), c.distanceTo(owner),
+                        helper.relativeVec(owner.position()), c.getNavigation().getPath() == null ? "none" : c.getNavigation().getPath().getTarget());
+            }
             last[0] = c.position();
         });
         helper.runAfterDelay(150, () -> {
-            helper.assertTrue(jumps[0] == 0, "Never jumped elsewhere on open ground");
+            helper.assertTrue(jumps[0] == 0, "Never jumped elsewhere on open ground" + first[0]);
             helper.succeed();
         });
     }
