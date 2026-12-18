@@ -213,6 +213,7 @@ public final class Fetch {
                 want = null;
                 return;
             }
+            if (want == null || at == null) return; // the trip just ended; the goal stops on its next check
             if (TribeGoals.dist(c, at) > 3) {
                 c.setActivity(Activity.NONE);
                 TribeGoals.walkTo(c, at, 1.0);
