@@ -46,6 +46,7 @@ public final class JournalTests {
         speciesAreSightedAndFiltered();
         bodiesAreKept();
         extrasKeepWhatThePlayerDoes();
+        recordsAddUp();
         System.out.println("Journal tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -468,6 +469,42 @@ public final class JournalTests {
         check("counts add up", x.count(dev.primordia.core.journal.JournalExtras.DEATHS, 1).count(dev.primordia.core.journal.JournalExtras.DEATHS, 2)
                 .tally(dev.primordia.core.journal.JournalExtras.DEATHS) == 3 && x.tally("nothing") == 0);
         check("extras are in " + X.getSimpleName(), true);
+    }
+
+    /** Records: totals always, standouts only when there is one; deaths repeat in the Chronicle and are counted. */
+    static void recordsAddUp() {
+        var empty = JournalPages.snapshot(Journal.EMPTY, 0, Map.of(), List.of(), Set.of());
+        var none = JournalPages.records(empty);
+        check("an empty journal still shows its totals: " + none, none.size() == 6 && none.get(0).key().equals("dna"));
+        Journal j = Journal.EMPTY.meet("grazer", "Grazer", 2).befriend("grazer", "Grazer", 3).befriend("grazer", "Grazer", 4)
+                .hunt("wolfish", "Wolfish", 5).withBond("grazer", dev.primordia.core.progress.CreatureGoals.Bond.ALLIED, 6)
+                .note(dev.primordia.core.journal.Chronicle.Kind.FELL, "Wolfish", "", 7).note(dev.primordia.core.journal.Chronicle.Kind.FELL, "Wolfish", "", 7)
+                .note(dev.primordia.core.journal.Chronicle.Kind.LOST, "Pip", "Grazer", 8);
+        check("a death is written every time", j.chronicle().entries().stream().filter(e -> e.kind() == dev.primordia.core.journal.Chronicle.Kind.FELL).count() == 2);
+        j = j.withExtras(j.extras().count(dev.primordia.core.journal.JournalExtras.DEATHS, 2).count(dev.primordia.core.journal.JournalExtras.COMPANIONS_LOST, 1));
+        var snap = JournalPages.snapshot(j, 120, Map.of("grazer", 80, "wolfish", -40), List.of(), Set.of())
+                .withChronicle(j.chronicle().entries()).withExtras(j.extras());
+        Map<String, String> r = new java.util.HashMap<>();
+        for (var row : JournalPages.records(snap)) r.put(row.key(), row.value());
+        check("records: " + r, r.get("dna").equals("120") && r.get("species_met").equals("2") && r.get("befriended").equals("2") && r.get("hunted").equals("1"));
+        check("the first species met", "Grazer".equals(r.get("first_met")));
+        check("the most befriended", "Grazer (2)".equals(r.get("closest_friend")));
+        check("the most hunted", "Wolfish (1)".equals(r.get("most_hunted")));
+        check("standings", "Grazer (+80)".equals(r.get("best_standing")) && "Wolfish (-40)".equals(r.get("worst_standing")));
+        check("bonds", "1".equals(r.get("allied")) && !r.containsKey("dominated"));
+        check("the sad counts", "2".equals(r.get("deaths")) && "1".equals(r.get("companions_lost")));
+        check("days with a line", "6".equals(r.get("story_days")));
+        check("every record has a known key", JournalPages.RECORD_KEYS.containsAll(r.keySet()));
+        String LANG;
+        try {
+            LANG = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+        } catch (java.io.IOException e) {
+            check("lang file readable: " + e, false);
+            return;
+        }
+        for (String k : JournalPages.RECORD_KEYS) check("lang names record " + k, LANG.contains("\"primordia.ui.journal.records." + k + "\""));
+        for (String c : List.of("fall", "drown", "lava", "inFire", "onFire", "starve", "freeze", "lightningBolt", "cactus", "other"))
+            check("lang names death by " + c, LANG.contains("\"primordia.ui.journal.chronicle.fell." + c + "\""));
     }
 
     static void check(String name, boolean ok) {

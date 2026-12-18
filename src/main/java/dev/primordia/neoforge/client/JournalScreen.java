@@ -379,6 +379,7 @@ public class JournalScreen extends Screen {
                 out.add(new Row(Tidepool.tr("journal.chronicle.row"), Tidepool.tr(fresh ? "journal.chronicle.count_new" : "journal.chronicle.count",
                         snap.chronicle().size()), fresh ? EMBER_INK : T.muted(), false));
                 out.add(new Row(Tidepool.tr("journal.bodies.row"), Tidepool.tr("journal.bodies.count", snap.bodies().size()), T.muted(), false));
+                out.add(new Row(Tidepool.tr("journal.records.row"), Tidepool.tr("journal.records.sub"), T.muted(), false));
                 for (JournalPages.LineageRow r : snap.lineage()) out.add(new Row(r.mark(), r.stage(), dev.primordia.core.lineage.Path.ofName(r.mark()).colour, false));
                 if (!snap.lean().isEmpty()) out.add(new Row(Tidepool.tr("journal.lineage.now"), leanMark(), T.muted(), true));
             }
@@ -722,6 +723,7 @@ public class JournalScreen extends Screen {
             case LINEAGE -> {
                 if (selected == 0) drawChronicle(g);
                 else if (selected == 1) drawBodies(g);
+                else if (selected == 2) drawRecords(g);
                 else { pager(g, pageX() + pageW()); drawLineage(g); }
             }
             case PACK -> drawPack(g);
@@ -2202,7 +2204,7 @@ public class JournalScreen extends Screen {
     /** One finished stage: its mark, the body at that moment, what earned it and what it did next. */
     private void drawLineage(GuiGraphics g) {
         List<JournalPages.LineageRow> rows = snap.lineage();
-        int selected = this.selected - 2; // the first rows are the chronicle and the bodies
+        int selected = this.selected - LINEAGE_ROWS; // the first rows are the chronicle, the bodies and the records
         if (selected >= rows.size()) { // the "Now" row, or an empty page
             int y = pageTitle(g, Tidepool.tr("journal.lineage.now_title"), "");
             if (snap.lean().isEmpty()) {
@@ -2238,6 +2240,8 @@ public class JournalScreen extends Screen {
         String key = "journal.chronicle." + e.kind().id;
         return switch (e.kind()) {
             case PART -> Tidepool.tr(key, partName(e.subject()));
+            case FELL -> e.subject().startsWith("cause:") ? Tidepool.tr("journal.chronicle.fell." + e.subject().substring(6)) : Tidepool.tr(key, e.subject());
+            case LOST -> e.detail().isEmpty() ? Tidepool.tr(key, e.subject()) : Tidepool.tr("journal.chronicle.lost_named", e.subject(), e.detail());
             case STAGE -> Tidepool.tr(key, stageTitle(e.subject()), e.detail());
             case EVOLVED -> Tidepool.tr(key, e.subject(), e.detail());
             default -> Tidepool.tr(key, e.subject());
@@ -2263,6 +2267,7 @@ public class JournalScreen extends Screen {
             case PART, EVOLVED -> "parts";
             case LEVEL -> "level";
             case MILESTONE, STAGE -> "dna";
+            case FELL, LOST -> "downed";
         };
     }
 
@@ -2364,6 +2369,23 @@ public class JournalScreen extends Screen {
         return String.join(", ", out);
     }
 
+    // ---- Records: the player's totals and the species that stand out ---------------------------------------------
+
+    /** Rows of the Lineage list that come before the marks: the Chronicle, Your bodies and Records. */
+    private static final int LINEAGE_ROWS = 3;
+
+    private void drawRecords(GuiGraphics g) {
+        var rows = JournalPages.records(snap);
+        int top = frame().y() + 12 + 16, fit = Math.max(4, (pageBottom() - top) / 11);
+        pagerCount(g, pageX() + pageW(), (rows.size() + fit - 1) / fit);
+        int y = pageTitle(g, Tidepool.tr("journal.records.title"), "");
+        for (int i = page * fit; i < rows.size() && i < (page + 1) * fit; i++) {
+            var r = rows.get(i);
+            String label = Tidepool.tr("journal.records." + r.key());
+            y = fact(g, label, Tidepool.fit(font, r.value(), pageW() - font.width(label) - 8), y, T.text());
+        }
+    }
+
     // ---- Search: one box over the whole book ------------------------------------------------------------------
 
     /** What is typed in the search box; kept while the game runs, so the journal reopens on the same search. */
@@ -2440,7 +2462,7 @@ public class JournalScreen extends Screen {
         var marks = snap.lineage();
         for (int i = 0; i < marks.size(); i++) {
             var r = marks.get(i);
-            int row = i + 2; // the chronicle and the bodies are the first rows
+            int row = i + LINEAGE_ROWS; // the chronicle, the bodies and the records come first
             add.accept(new dev.primordia.core.journal.JournalSearch.Item(dev.primordia.core.journal.JournalSearch.Kind.LINEAGE, String.valueOf(row), r.mark(),
                     r.stage() + ". " + r.detail() + ". " + r.effect()), () -> select(Tab.LINEAGE, row));
         }
