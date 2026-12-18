@@ -45,6 +45,7 @@ public final class JournalTests {
         searchFindsAcrossTheBook();
         speciesAreSightedAndFiltered();
         bodiesAreKept();
+        extrasKeepWhatThePlayerDoes();
         System.out.println("Journal tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -426,6 +427,47 @@ public final class JournalTests {
         check("and what was lost", back.lost().size() == 3 && back.gained().isEmpty());
         check("the same parts are no change", dev.primordia.core.journal.BodyHistory.diff(base, base).none());
         check("history is in " + H.getSimpleName(), true);
+    }
+
+    /** Extras: new-dots come with firsts and go when looked at; notes are cleaned and capped; pins toggle; counts add. */
+    static void extrasKeepWhatThePlayerDoes() {
+        var X = dev.primordia.core.journal.JournalExtras.class;
+        String grazer = dev.primordia.core.journal.JournalExtras.speciesKey("grazer"), fangs = dev.primordia.core.journal.JournalExtras.partKey("fangs");
+        Journal j = Journal.EMPTY.meet("grazer", "Grazer", 2).foundPart("fangs", PartFind.FOSSIL, 3);
+        check("a species just met is new", j.extras().isUnread(grazer));
+        check("a part just found is new", j.extras().isUnread(fangs));
+        check("the chronicle is new", j.extras().isUnread(dev.primordia.core.journal.JournalExtras.CHRONICLE));
+        check("new entries are counted by kind", j.extras().unreadOf("species:") == 1 && j.extras().unreadOf("part:") == 1);
+        Journal read = j.withExtras(j.extras().read(grazer));
+        check("looking at it clears the dot", !read.extras().isUnread(grazer) && read.extras().isUnread(fangs));
+        check("looking again changes nothing", read.withExtras(read.extras().read(grazer)) == read);
+        check("meeting it again is not new", !read.meet("grazer", "Grazer", 9).extras().isUnread(grazer));
+        check("a first friend keeps the species' dot and marks the chronicle",
+                j.withExtras(j.extras().read(dev.primordia.core.journal.JournalExtras.CHRONICLE)).befriend("grazer", "Grazer", 4)
+                        .extras().unread().containsAll(Set.of(grazer, dev.primordia.core.journal.JournalExtras.CHRONICLE)));
+        check("a hunt of a stranger marks it new", Journal.EMPTY.hunt("wolfish", "Wolfish", 1).extras().isUnread(dev.primordia.core.journal.JournalExtras.speciesKey("wolfish")));
+        check("extras survive other changes", read.learn("prompt:greet").see("crab").earned("hunt", 3).wore(null, 1).extras().equals(read.extras()));
+
+        var x = dev.primordia.core.journal.JournalExtras.EMPTY;
+        var noted = x.withNote(grazer, "  Herd by the\nriver \u00a7c ");
+        check("a note is cleaned: [" + noted.note(grazer) + "]", noted.note(grazer).equals("Herd by theriver c"));
+        check("a note is capped", x.withNote(grazer, "x".repeat(500)).note(grazer).length() == dev.primordia.core.journal.JournalExtras.NOTE_MAX);
+        check("the same note changes nothing", noted.withNote(grazer, "Herd by theriver c") == noted);
+        check("an empty note removes it", noted.withNote(grazer, "  ").notes().isEmpty());
+        var full = x;
+        for (int i = 0; i < dev.primordia.core.journal.JournalExtras.NOTES_MAX + 5; i++) full = full.withNote("species:s" + i, "n");
+        check("notes are capped", full.notes().size() == dev.primordia.core.journal.JournalExtras.NOTES_MAX);
+        check("a kept note can still be changed when full", full.withNote("species:s0", "changed").note("species:s0").equals("changed"));
+
+        var pinned = x.togglePin(grazer).togglePin(fangs);
+        check("pins keep their order", pinned.pins().equals(List.of(grazer, fangs)) && pinned.pinned(fangs));
+        check("pinning again unpins", pinned.togglePin(grazer).pins().equals(List.of(fangs)));
+        var many = x;
+        for (int i = 0; i < dev.primordia.core.journal.JournalExtras.PINS_MAX + 2; i++) many = many.togglePin("part:p" + i);
+        check("a pin too many pushes the oldest out", many.pins().size() == dev.primordia.core.journal.JournalExtras.PINS_MAX && many.pins().get(0).equals("part:p2"));
+        check("counts add up", x.count(dev.primordia.core.journal.JournalExtras.DEATHS, 1).count(dev.primordia.core.journal.JournalExtras.DEATHS, 2)
+                .tally(dev.primordia.core.journal.JournalExtras.DEATHS) == 3 && x.tally("nothing") == 0);
+        check("extras are in " + X.getSimpleName(), true);
     }
 
     static void check(String name, boolean ok) {
