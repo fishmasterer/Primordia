@@ -648,6 +648,62 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /** A wellspring: a Claim Post takes a free one without a survey; a city's is guarded, and beating the guards frees it. */
+    @GameTest(template = "floor", batch = "town_wellspring", timeoutTicks = 200)
+    public static void aWellspringIsTakenByAPostAndFreedFromACityByForce(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town a = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var towns = TownSavedData.get(server);
+        String dim = helper.getLevel().dimension().location().toString();
+        BlockPos at = p.blockPosition();
+        var site = dev.primordia.neoforge.civ.rival.WellspringWorld.forTestsAdd(server, dim, at.getX(), at.getZ(), dev.primordia.core.civ.Wellsprings.Kind.GOLD);
+        try {
+            var city = dev.primordia.neoforge.civ.rival.RivalCityData.get(server)
+                    .get(dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, a).get(0)).orElseThrow();
+            // A city holds it: no post goes there, and its guards stand when a town's member is near.
+            dev.primordia.neoforge.civ.rival.WellspringWorld.forTestsPut(server, site.eyedBy(city.id(), 0).heldByCity(0));
+            helper.assertTrue(dev.primordia.neoforge.civ.ClaimPosts.place(p, helper.getLevel(), at.offset(3, 0, 0)).isEmpty(), "A city's wellspring takes no post");
+            var saved = dev.primordia.neoforge.civ.rival.WellspringWorld.Data.get(server).save(new net.minecraft.nbt.CompoundTag(), helper.getLevel().registryAccess());
+            var back = dev.primordia.neoforge.civ.rival.WellspringWorld.Data.FACTORY.deserializer().apply(saved, helper.getLevel().registryAccess());
+            helper.assertTrue(back.all().stream().anyMatch(s -> s.id().equals(site.id()) && s.state() == dev.primordia.core.civ.Wellsprings.State.CITY
+                    && city.id().equals(s.who())), "It saves with its holder");
+            int before = dev.primordia.neoforge.civ.rival.RivalCities.relation(server, city, a);
+            dev.primordia.neoforge.civ.rival.WellspringWorld.forTestsStep(server, site.id());
+            var guards = dev.primordia.neoforge.civ.rival.WellspringWorld.forTestsGuards(site.id());
+            helper.assertTrue(guards.size() == dev.primordia.core.civ.Wellsprings.GUARDS, "Its guards stand: " + guards.size());
+            for (var g : java.util.List.copyOf(guards)) g.kill();
+            dev.primordia.neoforge.civ.rival.WellspringWorld.forTestsStep(server, site.id());
+            var freed = dev.primordia.neoforge.civ.rival.WellspringWorld.forTestsGet(server, site.id()).orElseThrow();
+            helper.assertTrue(freed.state() == dev.primordia.core.civ.Wellsprings.State.FREE && !freed.openTo(city.id(), dev.primordia.neoforge.clock.WorldClock.day(server)),
+                    "Beaten: free, and the city stays away");
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.relation(server, city, a) < before, "The city remembers");
+
+            // Free: the town's post takes it, as the wellspring's kind, and it pays up to the rich yield.
+            var post = dev.primordia.neoforge.civ.ClaimPosts.place(p, helper.getLevel(), at.offset(3, 0, 0)).orElseThrow();
+            var ours = dev.primordia.neoforge.civ.rival.WellspringWorld.forTestsGet(server, site.id()).orElseThrow();
+            helper.assertTrue(ours.state() == dev.primordia.core.civ.Wellsprings.State.TOWN && a.id().equals(ours.who()) && post.id().equals(ours.post())
+                    && post.kind() == dev.primordia.core.civ.ClaimNodes.Kind.CROSSING, "The post holds the wellspring");
+            var W0 = dev.primordia.core.sim.Resource.WEALTH;
+            long wealth = towns.ledger(a.id()).amount(W0);
+            dev.primordia.neoforge.civ.rival.WellspringWorld.newDay(server);
+            helper.assertTrue(towns.ledger(a.id()).amount(W0) == wealth + dev.primordia.core.civ.Wellsprings.bonus(
+                    dev.primordia.core.civ.ClaimNodes.dailyYield(post.kind(), 0)), "It pays the bonus over the post's own yield");
+            var view = dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow();
+            helper.assertTrue(view.springs().stream().anyMatch(s -> s.state().equals("yours") && s.x() == site.x()), "The Atlas shows it as yours");
+            towns.removePost(a.id(), post.id());
+            dev.primordia.neoforge.civ.rival.WellspringWorld.postRemoved(server, post.id());
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.WellspringWorld.forTestsGet(server, site.id()).orElseThrow().state()
+                    == dev.primordia.core.civ.Wellsprings.State.FREE, "The post gone, it is free again");
+        } finally {
+            dev.primordia.neoforge.civ.rival.WellspringWorld.forTestsForget(server, site.id());
+        }
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
     /** Robbers stop caravans to other teams' towns too: beat them and the crate reaches that town's Market. */
     @GameTest(template = "floor", batch = "town_robbery_town", timeoutTicks = 200)
     public static void robbersHoldACaravanBoundForAnotherTeamsTown(GameTestHelper helper) {

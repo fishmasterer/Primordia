@@ -310,6 +310,7 @@ public final class Primordia {
         dev.primordia.neoforge.civ.Cheer.register(modBus);
         dev.primordia.neoforge.civ.travel.Waystations.register(modBus);
         dev.primordia.neoforge.civ.rival.Robbery.register();
+        dev.primordia.neoforge.civ.rival.WellspringWorld.register();
         dev.primordia.neoforge.ownership.OwnershipCommands.register();
         dev.primordia.neoforge.sim.GroupSim.register();
         dev.primordia.neoforge.debug.DebugTools.register();

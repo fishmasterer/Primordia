@@ -38,6 +38,7 @@ public final class CivTests {
         townEffects();
         townStreets();
         claimNodes();
+        wellsprings();
         rivalCities();
         rivalCityLayout();
         atlasView();
@@ -63,6 +64,56 @@ public final class CivTests {
         livingCities();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    static void wellsprings() {
+        check("wellsprings: one for every two cities, at least one", dev.primordia.core.civ.Wellsprings.count(0) == 0
+                && dev.primordia.core.civ.Wellsprings.count(1) == 1 && dev.primordia.core.civ.Wellsprings.count(7) == 4
+                && dev.primordia.core.civ.Wellsprings.count(9) == 5);
+        java.util.List<int[]> cities = java.util.List.of(new int[]{600, 0}, new int[]{0, 600}, new int[]{-600, 0}, new int[]{0, -600},
+                new int[]{900, 900}, new int[]{-900, 900}, new int[]{-900, -900});
+        var spots = dev.primordia.core.civ.Wellsprings.layout(42L, 0, 0, cities);
+        check("wellsprings: the layout is the count, and the same for the same seed", spots.size() == 4
+                && java.util.Arrays.equals(spots.get(2), dev.primordia.core.civ.Wellsprings.layout(42L, 0, 0, cities).get(2)));
+        boolean between = true, kinds = spots.stream().map(x -> x[2]).distinct().count() == 3;
+        for (int[] xz : spots) {
+            double hall = Math.hypot(xz[0], xz[1]);
+            if (hall < 150) between = false;
+            for (int[] c : cities) if (Math.hypot(xz[0] - c[0], xz[1] - c[1]) < 100) between = false;
+        }
+        check("wellsprings: they lie between cities, off the Hall, and come in every kind", between && kinds);
+        int[] moved = dev.primordia.core.civ.Wellsprings.resite(spots.get(0), 4);
+        check("wellsprings: a second spot is near the first", Math.hypot(moved[0] - spots.get(0)[0], moved[1] - spots.get(0)[1]) <= 96 + 1 && moved[2] == spots.get(0)[2]);
+
+        java.util.UUID city = java.util.UUID.randomUUID(), other = java.util.UUID.randomUUID(), town = java.util.UUID.randomUUID();
+        var free = new dev.primordia.core.civ.Wellsprings.Site(java.util.UUID.randomUUID(), "o", 100, 0, dev.primordia.core.civ.Wellsprings.Kind.GOLD,
+                dev.primordia.core.civ.Wellsprings.State.FREE, null, 0, null);
+        var far = new dev.primordia.core.civ.Wellsprings.Site(java.util.UUID.randomUUID(), "o", 5000, 0, dev.primordia.core.civ.Wellsprings.Kind.STONE,
+                dev.primordia.core.civ.Wellsprings.State.FREE, null, 0, null);
+        check("wellsprings: a city sets out for the nearest free one in reach", dev.primordia.core.civ.Wellsprings.nearestOpen(city, "o", 0, 0, java.util.List.of(far, free), 10)
+                .filter(s -> s.id().equals(free.id())).isPresent()
+                && dev.primordia.core.civ.Wellsprings.nearestOpen(city, "o", 0, 0, java.util.List.of(far), 10).isEmpty()
+                && dev.primordia.core.civ.Wellsprings.nearestOpen(city, "nether", 0, 0, java.util.List.of(free), 10).isEmpty());
+        var eyed = free.eyedBy(city, 10);
+        check("wellsprings: it arrives in 3 days, and is busy meanwhile", eyed.daysLeft(10) == 3 && eyed.daysLeft(13) == 0
+                && dev.primordia.core.civ.Wellsprings.busy(city, java.util.List.of(eyed)) && !dev.primordia.core.civ.Wellsprings.busy(other, java.util.List.of(eyed))
+                && !eyed.openTo(other, 10));
+        var held = eyed.heldByCity(13);
+        var driven = held.drivenOff(20);
+        check("wellsprings: a city driven off stays away 4 days, others don't", !driven.openTo(city, 24) && driven.openTo(city, 25) && driven.openTo(other, 20)
+                && driven.state() == dev.primordia.core.civ.Wellsprings.State.FREE);
+        var ours = free.heldByTown(town, java.util.UUID.randomUUID(), 5);
+        check("wellsprings: a town's post holds it until it is freed", ours.state() == dev.primordia.core.civ.Wellsprings.State.TOWN && town.equals(ours.who())
+                && !ours.openTo(city, 5) && ours.free().openTo(city, 5) && ours.free().post() == null);
+        check("wellsprings: a post there comes to 8 a day however far", dev.primordia.core.civ.Wellsprings.bonus(4) == 4
+                && dev.primordia.core.civ.Wellsprings.bonus(1) == 7 && dev.primordia.core.civ.Wellsprings.bonus(9) == 0);
+        check("wellsprings: a post within 12 blocks is on it", dev.primordia.core.civ.Wellsprings.at(java.util.List.of(free), "o", 108, 8).isPresent()
+                && dev.primordia.core.civ.Wellsprings.at(java.util.List.of(free), "o", 113, 0).isEmpty());
+        check("wellsprings: each state says what to do", dev.primordia.core.civ.Wellsprings.describe(free, "", false, 0).contains("Claim Post")
+                && dev.primordia.core.civ.Wellsprings.describe(eyed, "Elvale", false, 11).contains("2 days")
+                && dev.primordia.core.civ.Wellsprings.describe(held, "Elvale", false, 0).contains("guards")
+                && dev.primordia.core.civ.Wellsprings.describe(held, "Elvale", true, 0).contains("pays your town")
+                && dev.primordia.core.civ.Wellsprings.describe(ours, "Rivalton", false, 0).contains("war"));
     }
 
     static void playerTrade() {

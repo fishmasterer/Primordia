@@ -130,11 +130,23 @@ public final class Atlas {
                 others.add(new OpenAtlasPayload.OtherTown(o.name(), o.hall().x(), o.hall().z(), stance.name().toLowerCase()));
                 points.add(new int[]{o.hall().x(), o.hall().z()});
             });
+        // Wellsprings near this town's world: within its cities' reach of the Hall.
+        List<OpenAtlasPayload.Spring> springs = new ArrayList<>();
+        double far = 0;
+        for (int[] pt : points) far = Math.max(far, Math.hypot(pt[0] - hx, pt[1] - hz));
+        for (var s : WellspringWorld.Data.get(server).all()) {
+            if (!s.dim().equals(dim) || s.distanceTo(hx, hz) > far + dev.primordia.core.civ.Wellsprings.SPACING) continue;
+            boolean yours = s.state() == dev.primordia.core.civ.Wellsprings.State.TOWN ? t.id().equals(s.who())
+                    : s.state() == dev.primordia.core.civ.Wellsprings.State.CITY && RivalActs.holder(server, s.who()).filter(h -> h.id().equals(t.id())).isPresent();
+            springs.add(new OpenAtlasPayload.Spring(s.x(), s.z(), s.kind().displayName, yours ? "yours" : s.state().name().toLowerCase(),
+                    WellspringWorld.line(server, s, t)));
+            points.add(new int[]{s.x(), s.z()});
+        }
         boolean here = p.level().dimension().location().toString().equals(dim);
         if (here) points.add(new int[]{p.getBlockX(), p.getBlockZ()});
         int radius = AtlasView.radius(hx, hz, points);
         return Optional.of(new OpenAtlasPayload(t.name(), hx, hz, radius, here ? p.getBlockX() : hx, here ? p.getBlockZ() : hz,
-                p.getYRot(), cities, posts, nodes, others, sortedRoutes(routes)));
+                p.getYRot(), cities, posts, nodes, others, sortedRoutes(routes), springs));
     }
 
     /** Open routes first, then the rest, each by name. */

@@ -20,7 +20,7 @@ public class AtlasScreen extends Screen {
     private static final Theme T = Theme.ATLAS;
     private static final int W = 400, H = 226;
     private static final int GOLD = 0xFFC9A227, WAR = 0xFFB03A3A, ALLIED = 0xFF3E8E4E, NEUTRAL = 0xFF6B6B6B, POST = 0xFF7A4A1E,
-            NODE = 0xFF2F7F9F, YOU = 0xFFFFFFFF, INK = 0xFF2E1C10;
+            NODE = 0xFF2F7F9F, SPRING = 0xFFE8E0C0, YOU = 0xFFFFFFFF, INK = 0xFF2E1C10;
 
     private OpenAtlasPayload atlas;
     private int selected = -1;
@@ -100,6 +100,18 @@ public class AtlasScreen extends Screen {
             g.fill(x, y - 4, x + 1, y + 2, POST);
             g.fill(x + 1, y - 4, x + 4, y - 2, p.daysLeft() > 0 ? GOLD : NEUTRAL);
         }
+        int spring = -1;
+        for (int i = 0; i < atlas.springs().size(); i++) {
+            var w = atlas.springs().get(i);
+            int x = sx(m, w.x()), y = sy(m, w.z());
+            int c = switch (w.state()) { case "yours" -> ALLIED; case "free" -> SPRING; case "eyed" -> GOLD; default -> WAR; };
+            // A diamond, so it reads apart from the square towns and round cities.
+            for (int d = 0; d <= 4; d++) g.fill(x - (4 - d), y - d, x + (4 - d) + 1, y - d + 1, INK);
+            for (int d = 1; d <= 4; d++) g.fill(x - (4 - d), y + d, x + (4 - d) + 1, y + d + 1, INK);
+            for (int d = 0; d <= 3; d++) g.fill(x - (3 - d), y - d, x + (3 - d) + 1, y - d + 1, c);
+            for (int d = 1; d <= 3; d++) g.fill(x - (3 - d), y + d, x + (3 - d) + 1, y + d + 1, c);
+            if (Math.abs(mouseX - x) <= 4 && Math.abs(mouseY - y) <= 4) spring = i;
+        }
         for (var t : atlas.towns()) {
             int c = switch (t.stance()) { case "war" -> WAR; case "allied" -> ALLIED; default -> NEUTRAL; };
             int x = sx(m, t.x()), y = sy(m, t.z());
@@ -142,6 +154,13 @@ public class AtlasScreen extends Screen {
         g.disableScissor();
 
         renderSide(g, s);
+        if (spring >= 0 && hover < 0) {
+            var w = atlas.springs().get(spring);
+            List<String> tip = new ArrayList<>();
+            tip.add(w.name() + " at " + w.x() + ", " + w.z());
+            for (var line : font.getSplitter().splitLines(w.line(), 200, net.minecraft.network.chat.Style.EMPTY)) tip.add(line.getString());
+            T.tooltip(g, font, tip, mouseX, mouseY, width, height);
+        }
         if (hover >= 0 && hover != selected) {
             var c = atlas.cities().get(hover);
             List<String> tip = new ArrayList<>();
@@ -241,6 +260,7 @@ public class AtlasScreen extends Screen {
             y = legend(g, x, y + 8, GOLD, "Your Hall; gold behind a city: it answers to you");
             y = legend(g, x, y, POST, "Claim Post");
             y = legend(g, x, y, NODE, "Node found");
+            if (!atlas.springs().isEmpty()) y = legend(g, x, y, SPRING, "Wellspring: pale free, gold a city coming, red held, green yours");
             legend(g, x, y, WAR, "Another town: red at war, green allied");
             return;
         }

@@ -11,6 +11,8 @@ import dev.primordia.core.claim.Claimant;
 import dev.primordia.core.claim.ClaimMap;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.core.civ.Wellsprings;
+import dev.primordia.neoforge.civ.rival.WellspringWorld;
 import dev.primordia.neoforge.claim.Claims;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.tribe.Tribes;
@@ -122,9 +124,18 @@ public final class ClaimPosts {
         if (no.isPresent()) return refuse(p, describe(no.get(), ClaimNodes.cap(citizens)));
         Optional<Claimant> owner = Claims.ownerAt(p.server, level.dimension(), pos);
         if (owner.isPresent() && !owner.get().equals(land(town.id()))) return refuse(p, describe(ClaimNodes.Refusal.CLAIMED, 0));
-        ClaimNodes.Survey s = survey(level, pos);
-        Optional<ClaimNodes.Kind> kind = ClaimNodes.classify(s);
-        if (kind.isEmpty()) return refuse(p, ClaimNodes.missing(s));
+        // A wellspring needs no survey: the post takes it, if nobody holds it (Wellsprings).
+        Optional<Wellsprings.Site> spring = WellspringWorld.at(p.server, dim, pos.getX(), pos.getZ());
+        if (spring.isPresent()) {
+            Optional<String> held = WellspringWorld.claimable(p.server, spring.get(), town);
+            if (held.isPresent()) return refuse(p, held.get());
+        }
+        Optional<ClaimNodes.Kind> kind = spring.map(w -> w.kind().node);
+        if (kind.isEmpty()) {
+            ClaimNodes.Survey s = survey(level, pos);
+            kind = ClaimNodes.classify(s);
+            if (kind.isEmpty()) return refuse(p, ClaimNodes.missing(s));
+        }
         boolean own = false;
         if (owner.isEmpty()) {
             ClaimMap.Result r = Claims.claim(p.server, Claims.chunk(level.dimension(), pos), land(town.id()), 0, p.getUUID());
@@ -135,7 +146,11 @@ public final class ClaimPosts {
         data.putPost(town.id(), post);
         int y = ClaimNodes.dailyYield(kind.get(), post.distanceTo(town.hall().x(), town.hall().z()));
         level.playSound(null, pos, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
-        Notify.event(p, "town", "civ.claim_posts.claimed_for_day_1", kind.get().displayName, town.name(), y, kind.get().good.name().toLowerCase(), ClaimNodes.FADE_DAYS);
+        if (spring.isPresent()) {
+            WellspringWorld.claimed(p.server, spring.get(), town, post.id());
+            Notify.event(p, "town", "civ.wellsprings.claimed", spring.get().kind().displayName, town.name(), Wellsprings.RICH,
+                    kind.get().good.name().toLowerCase(), ClaimNodes.FADE_DAYS);
+        } else Notify.event(p, "town", "civ.claim_posts.claimed_for_day_1", kind.get().displayName, town.name(), y, kind.get().good.name().toLowerCase(), ClaimNodes.FADE_DAYS);
         return Optional.of(post);
     }
 
@@ -159,6 +174,7 @@ public final class ClaimPosts {
     public static void removed(MinecraftServer server, Level level, BlockPos pos) {
         at(server, level, pos).ifPresent(e -> {
             TownSavedData.get(server).removePost(e.getKey(), e.getValue().id());
+            WellspringWorld.postRemoved(server, e.getValue().id());
             if (e.getValue().ownChunk()) Claims.unclaim(server, Claims.chunk(level.dimension(), pos), land(e.getKey()));
         });
     }
