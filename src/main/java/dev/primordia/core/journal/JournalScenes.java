@@ -211,6 +211,11 @@ public final class JournalScenes {
                     step("Use it on nothing to find the Waymark.", "The planet's apex guards it.", you(Spot.LEFT), item("primordia:survey_lens", Spot.MID), wild(Spot.RIGHT)),
                     step("Survey every species to calm the apex.", "Each apex answers one display.", you(Spot.LEFT), glyph("display_glow", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Take the Waymark's mark.", "The apex leaves the planet's parts.", you(Spot.LEFT), item("primordia:genetic_sample", Spot.MID), glyph("gem_dna", Spot.ABOVE_MID)))),
+            new Scene("kiln", List.of(
+                    step("Take the Waymarks' marks.", "They open the Kiln on the chart.", you(Spot.LEFT), item("primordia:survey_lens", Spot.MID), glyph("display_glow", Spot.ABOVE_MID)),
+                    step("Wear a part from every planet.", "The Kiln is every hazard at once.", you(Spot.LEFT), item("primordia:genetic_sample", Spot.ABOVE_LEFT), item("primordia:kiln_fire", Spot.RIGHT)),
+                    step("Answer the Keeper in all four displays.", "Or fight it.", you(Spot.LEFT), glyph("display_glow", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
+                    step("Use the hearth to rekindle the Kiln.", "You get the Starseed and a Kiln Fire.", you(Spot.LEFT), item("primordia:kiln_fire", Spot.MID), item("primordia:starseed", Spot.RIGHT)))),
             new Scene("shipyard", List.of(
                     step("Use the pad with your ship on it.", "The Ship Editor opens.", you(Spot.LEFT), item("primordia:launch_pad", Spot.MID), kin(Spot.RIGHT)),
                     step("Pick a hull and its parts.", "Drive, tank, bay, two tools.", item("primordia:launch_pad", Spot.LEFT), item("minecraft:blaze_rod", Spot.MID), item("minecraft:chest", Spot.RIGHT)),

@@ -72,6 +72,8 @@ public final class ItemLessons {
             // Voyage
             Map.entry("launch_pad", "voyage"),
             Map.entry("survey_lens", "planets"),
+            Map.entry("starseed", "kiln"),
+            Map.entry("kiln_fire", "kiln"),
             Map.entry("outpost_kit", "colonies"),
             Map.entry("emitter", "terraforming"));
 

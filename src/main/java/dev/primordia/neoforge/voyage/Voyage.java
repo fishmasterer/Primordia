@@ -105,6 +105,15 @@ public final class Voyage {
     public static final DeferredBlock<PlanetLife.WaymarkBlock> WAYMARK = BLOCKS.register("waymark",
             () -> new PlanetLife.WaymarkBlock(BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).strength(-1f, 3600000f)
                     .sound(SoundType.AMETHYST).lightLevel(s -> 12).noOcclusion().noLootTable()));
+    /** The Kiln's fire: it burns on the forge's pillars once the Kiln is rekindled, and the one who lit it carries one home. */
+    public static final DeferredBlock<Block> KILN_FIRE = BLOCKS.register("kiln_fire",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(1.5f, 1200f)
+                    .sound(SoundType.AMETHYST).lightLevel(s -> 15)));
+    public static final DeferredItem<BlockItem> KILN_FIRE_ITEM = ITEMS.register("kiln_fire",
+            () -> new BlockItem(KILN_FIRE.get(), new Item.Properties().fireResistant()));
+    /** The Starseed, Voyage's reward: used on water, it hatches the next generation there, on any world. Never used up. */
+    public static final DeferredItem<PlanetLife.StarseedItem> STARSEED = ITEMS.register("starseed",
+            () -> new PlanetLife.StarseedItem(new Item.Properties().stacksTo(1).fireResistant()));
     static final ResourceLocation LENS_RECIPE = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "survey_lens");
 
     /** The recipe a player learns when they take the Star Core. */
@@ -131,7 +140,11 @@ public final class Voyage {
                 e.accept(Outposts.KIT.get());
                 e.accept(Terraform.EMITTER_ITEM.get());
             }
-            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(SURVEY_LENS.get());
+            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+                e.accept(SURVEY_LENS.get());
+                e.accept(STARSEED.get());
+            }
+            if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) e.accept(KILN_FIRE_ITEM.get());
         });
         // A ship body from an older generation (remade since) is a stale copy: it leaves its cargo and goes.
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
@@ -279,6 +292,13 @@ public final class Voyage {
         Planets.entryAt(p.level()).filter(e -> !e.getValue().life().isNone()).ifPresent(e -> {
             out.clear();
             var firsts = Data.get(p.server).firsts(p.getUUID(), e.getKey());
+            if (e.getValue().ring() == 0) { // the Kiln: the Keeper, then the hearth
+                out.add(new dev.primordia.core.progress.CreatureGoals.Goal("Defeat the Keeper, or calm it with Glow, Dance, Flare and Call",
+                        firsts.contains(dev.primordia.core.voyage.SurveyRules.APEX) ? 1 : 0, 1));
+                out.add(new dev.primordia.core.progress.CreatureGoals.Goal("Use the hearth to rekindle the Kiln",
+                        firsts.contains(dev.primordia.core.voyage.SurveyRules.WAYMARK) ? 1 : 0, 1));
+                return;
+            }
             var ids = PlanetLife.speciesIds(p.serverLevel(), e.getValue());
             String name = e.getValue().name();
             out.add(new dev.primordia.core.progress.CreatureGoals.Goal("Survey " + name + "'s species with a Survey Lens",

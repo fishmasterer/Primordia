@@ -84,6 +84,9 @@ public final class Jumps {
         t.putInt("Tank", r.stats().tank());
         t.putInt("Drive", drive(p));
         t.putString("Here", Planets.entryAt(ship.level()).map(Map.Entry::getKey).orElse(PlanetRules.HOME));
+        t.putInt("Waymarks", PlanetLife.waymarks(p));
+        t.putInt("WaymarksNeeded", PlanetLife.kilnNeeds());
+        t.putBoolean("KilnLit", PlanetLife.kilnLit(p.server));
         CompoundTag cover = new CompoundTag();
         for (var e : Planets.all().entrySet()) cover.putDouble(e.getKey(), Planets.cover(p, e.getValue()));
         t.put("Cover", cover);
@@ -103,7 +106,7 @@ public final class Jumps {
         Planet planet = PlanetRules.HOME.equals(target) ? null : Planets.get(target).orElse(null);
         String homeDim = homeDim(p);
         var refusal = PlanetRules.jumpRefusal(found.isPresent() && rec.isPresent(), found.map(Entity::getY).orElse(0.0), target, planet,
-                found.map(s -> Planets.dim(s.level())).orElse(""), homeDim, drive(p), rec.map(ShipRecord::fuel).orElse(0));
+                found.map(s -> Planets.dim(s.level())).orElse(""), homeDim, drive(p), rec.map(ShipRecord::fuel).orElse(0), PlanetLife.kilnOpen(p));
         if (refusal.isPresent()) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.jump." + refusal.get().name().toLowerCase(java.util.Locale.ROOT));
             return false;

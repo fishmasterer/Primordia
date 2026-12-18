@@ -180,7 +180,11 @@ public final class JournalGuide {
             new Page("planets", "Life on the planets", List.of(
                     "Craft a Survey Lens from a spyglass, an amethyst shard and copper. On a planet, look at a wild creature and use the lens to write its species into the journal's Planets tab. Each first pays DNA once.",
                     "Use the lens on nothing and it points to the planet's Waymark. The planet's apex guards it. Fight it, or survey every species there first: then it watches your displays and you can calm it.",
-                    "Each apex answers one display: Glow on Hush, Dance on Selke, Flare on Scald, Call on Brumal. It leaves Genetic Samples of the planet's parts, and one covers that planet's hazard. Five Waymark marks open the last jump.")),
+                    "Each apex answers one display: Glow on Hush, Dance on Selke, Flare on Scald, Call on Brumal. It leaves Genetic Samples of the planet's parts, and one covers that planet's hazard. The Waymarks' marks open the last jump.")),
+            new Page("kiln", "The Kiln", List.of(
+                    "When your team holds the Waymarks' marks, the Kiln at the centre of the Star Chart opens. It is airless, hot, cold and dark at once, so wear the parts the planets gave you: your body's cover is on the chart.",
+                    "The Keeper wakes at the hearth. It asks for Glow, Dance, Flare and Call in turn, so a body with a display part from every planet can calm it. Or fight it. Then use the hearth to rekindle the Kiln.",
+                    "Rekindling gives you a Kiln Fire to carry home, the Kindler mark on your Lineage, and the Starseed. Use the Starseed by water on any world to hatch your next generation there. It is never used up.")),
             new Page("shipyard", "Designing your ship", List.of(
                     "Use the Launch Pad while your ship stands on it to open the Ship Editor. Pick a hull, a drive, a tank and a bay, and up to two tools. You pay only for what is new, and the ship changes where it stands.",
                     "Every part trades one thing for another. A Sprint drive is fast and thirsty. A Deep hold carries more and flies slower. A Cabin swaps cargo for two seats. The drive decides which ring of planets you can reach.",
@@ -239,7 +243,7 @@ public final class JournalGuide {
                     "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "stealth", "giants", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts")),
             new Chapter("civilization", List.of("town", "goods", "building", "cities", "travel", "vehicles", "charters", "defence",
-                    "orders", "spire", "voyage", "planets", "shipyard", "colonies", "terraforming")),
+                    "orders", "spire", "voyage", "planets", "shipyard", "colonies", "terraforming", "kiln")),
             new Chapter("journal", List.of("journal")));
 
     /**

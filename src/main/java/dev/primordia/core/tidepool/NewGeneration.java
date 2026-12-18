@@ -27,7 +27,7 @@ public final class NewGeneration {
 
     /** Why a new generation isn't possible, as a lang key under {@code primordia.ui.}; "" if it is. Checked in this order. */
     public static final String OK = "", SOON = "hatch.sea.soon", STAGE = "nest.sea.stage", NOT_OWNER = "nest.sea.owner",
-            OFF = "nest.sea.off", NO_WATER = "hatch.sea.no_water";
+            OFF = "nest.sea.off", NO_WATER = "hatch.sea.no_water", NOT_KINDLER = "starseed.not_kindler", STARSEED_BODY = "starseed.body";
 
     /**
      * @param tidePoolPlayable whether the Tide Pool stage has shipped
@@ -42,6 +42,22 @@ public final class NewGeneration {
         // Only from the creature stage: a tribe or later has a settlement to run, and their rules don't exist yet.
         if (!Stage.CREATURE.equals(stage)) return STAGE;
         if (!ownsNest) return NOT_OWNER;
+        if (!hasPool) return NO_WATER;
+        return OK;
+    }
+
+    /**
+     * Why a Starseed (Voyage's reward) can't start a new generation here; "" if it can. It needs no Nest and no
+     * particular stage, only a land body and enough water, so it works on a planet's sea as well as at home.
+     *
+     * @param kindler  the player rekindled the Kiln themselves (the Kindler mark): a borrowed Starseed does nothing
+     * @param landBody the player is hatched and isn't a Spawnling already
+     */
+    public static String starseedBlocked(boolean tidePoolPlayable, boolean allowed, boolean kindler, boolean landBody, boolean hasPool) {
+        if (!tidePoolPlayable) return SOON;
+        if (!allowed) return OFF;
+        if (!kindler) return NOT_KINDLER;
+        if (!landBody) return STARSEED_BODY;
         if (!hasPool) return NO_WATER;
         return OK;
     }

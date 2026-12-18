@@ -2624,6 +2624,89 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /**
+     * The ending, on the test world: the planets' marks open the Kiln, its Keeper wears every family and asks for
+     * every display, the hearth is guarded until the Keeper is dealt with, and rekindling pays its rewards once.
+     */
+    @GameTest(template = "floor", batch = "voyage_life", timeoutTicks = 100)
+    public static void theKilnOpensItsKeeperIsCalmedAndItIsRekindled(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        chief(helper, p);
+        Stages.completeCurrent(p);
+        Towns.found(p, hall(helper, p), "Emberwick").orElseThrow();
+        Stages.completeCurrent(p);
+        var level = helper.getLevel();
+        var server = level.getServer();
+        String kiln = "primordia:kiln";
+        var planet = dev.primordia.neoforge.voyage.Planets.get(kiln).orElseThrow();
+        var loader = dev.primordia.neoforge.data.PartDataLoader.INSTANCE;
+        BlockPos at = helper.absolutePos(new BlockPos(3, 2, 1));
+        java.util.List<String> marked = java.util.List.of("primordia:hush", "primordia:selke", "primordia:scald", "primordia:brumal");
+        try {
+            helper.assertTrue(planet.ring() == 0 && planet.reachable() && !planet.silent(), "The Kiln is built, and every voice carries there");
+            int needs = dev.primordia.neoforge.voyage.PlanetLife.kilnNeeds();
+            helper.assertTrue(needs == 4, "Four planets have a Waymark, so the Kiln asks for four: " + needs);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.PlanetLife.kilnOpen(p), "Shut without the marks");
+            for (int i = 0; i < marked.size(); i++) {
+                helper.assertTrue(!dev.primordia.neoforge.voyage.PlanetLife.kilnOpen(p), "Shut with " + i + " marks");
+                dev.primordia.neoforge.voyage.PlanetLife.forTestsGiveMark(p, marked.get(i));
+            }
+            helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.kilnOpen(p) && dev.primordia.neoforge.voyage.PlanetLife.waymarks(p) == 4, "Open with all four");
+            helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.species(level, planet).isEmpty(), "The Kiln has no species of its own");
+
+            // The Keeper wakes at the hearth.
+            dev.primordia.neoforge.voyage.PlanetLife.forTestsWake(p, level, kiln, at);
+            var keepers = level.getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(at).inflate(12),
+                    c -> dev.primordia.neoforge.voyage.PlanetLife.apexOf(c).map(e -> e.getKey().equals(kiln)).orElse(false));
+            helper.assertTrue(keepers.size() == 1, "One Keeper wakes: " + keepers.size() + " tools " + dev.primordia.neoforge.voyage.PlanetLife.tools(p)
+                    + " firsts " + dev.primordia.neoforge.voyage.PlanetLife.firsts(p, kiln) + " near " + level.getEntitiesOfClass(CreatureEntity.class,
+                    new net.minecraft.world.phys.AABB(at).inflate(12)).stream().map(c -> c.getName().getString() + "/" + c.isApex() + "/" + c.genome().map(g -> g.id()).orElse(null)).toList()
+                    + " want " + dev.primordia.neoforge.progress.ApexDesigns.idOf(net.minecraft.resources.ResourceLocation.parse(planet.life().apex())));
+            CreatureEntity keeper = keepers.get(0);
+            var body = keeper.genome().orElseThrow();
+            helper.assertTrue(dev.primordia.core.wild.WildDesigns.valid(body, loader), "The Keeper is a body the game accepts: "
+                    + dev.primordia.core.part.GenomeValidator.validate(null, body, loader, new dev.primordia.core.part.GenomeValidator.PlayerContext(
+                            java.util.Set.copyOf(body.parts().stream().map(x -> x.partId()).toList()), Integer.MAX_VALUE, 999)));
+            for (String prefix : java.util.List.of("primordia:lithic_", "primordia:abyssal_", "primordia:scoria_", "primordia:mammoth_"))
+                helper.assertTrue(body.parts().stream().anyMatch(x -> x.partId().startsWith(prefix)), "The Keeper wears a part of " + prefix);
+            var taste = dev.primordia.neoforge.social.ImpressEncounter.taste(keeper);
+            for (var d : dev.primordia.core.social.Display.values()) helper.assertTrue(taste.likes(d), "The Keeper asks for " + d);
+            helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.mayCalm(p, keeper), "It watches the displays of whoever holds the marks");
+
+            // The hearth is dark until the Keeper is dealt with.
+            dev.primordia.neoforge.voyage.PlanetLife.forTestsUseWaymark(p, level, at);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.PlanetLife.kilnLit(server), "The Keeper still guards the hearth");
+            dev.primordia.neoforge.voyage.PlanetLife.apexDealt(p, keeper, "calmed");
+            keeper.discard();
+            dev.primordia.neoforge.voyage.PlanetLife.forTestsUseWaymark(p, level, at);
+            helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.kilnLit(server), "The Kiln is rekindled");
+            helper.assertTrue(p.getInventory().countItem(dev.primordia.neoforge.voyage.Voyage.STARSEED.get()) == 1
+                    && p.getInventory().countItem(dev.primordia.neoforge.voyage.Voyage.KILN_FIRE_ITEM.get()) == 1, "A Starseed and a Kiln Fire");
+            helper.assertTrue(dev.primordia.neoforge.stage.Lineage.rows(p).stream().anyMatch(r -> r.mark() == dev.primordia.core.lineage.LineageRules.Mark.KINDLER
+                    && r.detail().contains("calmed")), "The Kindler mark is on the Lineage");
+            helper.assertTrue(Stages.progress(p).completed().contains(Stage.VOYAGE), "Voyage is finished");
+            helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.waymarks(p) == 4, "The hearth isn't a Waymark mark");
+
+            // Once only.
+            dev.primordia.neoforge.voyage.PlanetLife.forTestsUseWaymark(p, level, at);
+            helper.assertTrue(p.getInventory().countItem(dev.primordia.neoforge.voyage.Voyage.STARSEED.get()) == 1, "Rewards are paid once");
+            dev.primordia.neoforge.voyage.PlanetLife.forTestsWake(p, level, kiln, at);
+            helper.assertTrue(level.getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(at).inflate(12),
+                    c -> c.isAlive() && dev.primordia.neoforge.voyage.PlanetLife.isApex(c)).isEmpty(), "The Keeper doesn't wake again for them");
+
+            var page = dev.primordia.neoforge.voyage.PlanetLife.page(p).planets().stream().filter(e -> e.id().equals(kiln)).findFirst().orElseThrow();
+            helper.assertTrue(page.lines().stream().anyMatch(l -> l.key().equals("rekindle") && l.done())
+                    && page.lines().stream().anyMatch(l -> l.key().equals("keeper_calmed") && l.done()), "The journal page reads rekindled");
+            // The Starseed answers its Kindler, and needs water.
+            helper.assertTrue(dev.primordia.neoforge.tidepool.TidePool.starseedBlocked(p).equals(dev.primordia.core.tidepool.NewGeneration.NO_WATER),
+                    "The Starseed needs water: " + dev.primordia.neoforge.tidepool.TidePool.starseedBlocked(p));
+            helper.succeed();
+        } finally {
+            level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+            dev.primordia.neoforge.voyage.PlanetLife.forTestsForget(server, p.getUUID(), kiln);
+        }
+    }
+
     // ---- Voyage, step 1: the Launch Pad and the ship --------------------------------------------------------------
 
     /**
@@ -2650,6 +2733,11 @@ public final class TownGameTests {
             }
             var stem = net.minecraft.world.level.dimension.LevelStem.CODEC.parse(ops, json)
                     .getOrThrow(err -> new net.minecraft.gametest.framework.GameTestAssertException(dim + " doesn't read: " + err));
+            if (e.getValue().ring() == 0) { // the Kiln is a flat forge floor, not terrain
+                helper.assertTrue(stem.generator() instanceof net.minecraft.world.level.levelgen.FlatLevelSource, dim + " is flat");
+                checked++;
+                continue;
+            }
             helper.assertTrue(stem.generator() instanceof net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator, dim + " uses noise terrain");
             var gen = (net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator) stem.generator();
             var type = stem.type().value();

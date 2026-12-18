@@ -80,6 +80,20 @@ public final class SurveyRules {
     }
 
     /**
+     * The Waymarks the last jump asks for: five, or every one there is while fewer than five planets have one (no
+     * planet is a wall, and neither is a planet that isn't built yet).
+     *
+     * @param waymarkPlanets reachable planets that have a Waymark, the Kiln aside
+     */
+    public static int kilnNeeds(int waymarkPlanets) {
+        return Math.max(1, Math.min(WAYMARKS_FOR_KILN, waymarkPlanets));
+    }
+
+    public static boolean kilnOpen(int waymarks, int waymarkPlanets) {
+        return waymarks >= kilnNeeds(waymarkPlanets);
+    }
+
+    /**
      * A part only a planet's apex gives up: it names where its apex lives and is found no other way. Befriending or
      * hunting the creatures that wear it never unlocks it, so the family is the apex's reward.
      */
@@ -111,10 +125,12 @@ public final class SurveyRules {
             }
             if (!species.isEmpty()) lines.add(new PlanetPage.Line("all_species", "", firsts.contains(ALL_SPECIES), ALL_SPECIES_DNA));
             if (life.hasWaymark()) {
-                lines.add(new PlanetPage.Line("apex_seen", "", firsts.contains(APEX_SEEN), APEX_SEEN_DNA));
-                lines.add(new PlanetPage.Line(firsts.contains(APEX_CALMED) ? "apex_calmed" : firsts.contains(APEX) ? "apex_defeated" : "apex",
+                // The Kiln (ring 0) has the Keeper for an apex and the forge for a Waymark.
+                String apex = planet.ring() == 0 ? "keeper" : "apex";
+                lines.add(new PlanetPage.Line(apex + "_seen", "", firsts.contains(APEX_SEEN), APEX_SEEN_DNA));
+                lines.add(new PlanetPage.Line(firsts.contains(APEX_CALMED) ? apex + "_calmed" : firsts.contains(APEX) ? apex + "_defeated" : apex,
                         life.family(), firsts.contains(APEX), APEX_DNA));
-                lines.add(new PlanetPage.Line("waymark", "", firsts.contains(WAYMARK), WAYMARK_DNA));
+                lines.add(new PlanetPage.Line(planet.ring() == 0 ? "rekindle" : "waymark", "", firsts.contains(WAYMARK), WAYMARK_DNA));
             }
         }
         return new PlanetPage.Entry(id, planet.name(), planet.blurb(), life.family(), (int) Math.round(cover * 100), lines);

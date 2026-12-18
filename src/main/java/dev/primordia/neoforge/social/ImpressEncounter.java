@@ -69,7 +69,10 @@ public final class ImpressEncounter {
         // Where sound doesn't carry (an airless planet), life speaks in light: it likes and asks for Glow alone.
         if (dev.primordia.neoforge.voyage.PlanetLife.silent(c.level())) return t.lightOnly();
         // A planet's apex answers its own world's voice (Selke: Dance, Scald: Flare, Brumal: Call) and nothing else.
-        var voice = dev.primordia.neoforge.voyage.PlanetLife.apexOf(c).flatMap(e -> dev.primordia.neoforge.voyage.PlanetLife.voice(e.getValue()));
+        var planet = dev.primordia.neoforge.voyage.PlanetLife.apexOf(c);
+        // The Keeper of the Kiln asks for every world's voice in turn.
+        if (planet.isPresent() && planet.get().getValue().ring() == 0) return t.every();
+        var voice = planet.flatMap(e -> dev.primordia.neoforge.voyage.PlanetLife.voice(e.getValue()));
         return voice.map(t::only).orElse(t);
     }
 

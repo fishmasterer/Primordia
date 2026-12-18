@@ -1,1 +1,10 @@
-{ "replace": false, "values": ["primordia:fossil", "primordia:nether_fossil", "primordia:town_hall", "primordia:signal_post"] }
+{
+  "replace": false,
+  "values": [
+    "primordia:fossil",
+    "primordia:nether_fossil",
+    "primordia:town_hall",
+    "primordia:signal_post",
+    "primordia:kiln_fire"
+  ]
+}

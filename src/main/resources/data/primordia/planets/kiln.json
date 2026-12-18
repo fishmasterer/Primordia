@@ -2,8 +2,8 @@
   "name": "The Kiln",
   "ring": 0,
   "angle": 0,
-  "dimension": "",
-  "open": false,
+  "dimension": "primordia:kiln",
+  "open": true,
   "gravity": 1.0,
   "hazards": [
     "no_air",
@@ -11,7 +11,22 @@
     "cold",
     "dark"
   ],
-  "zones": [],
-  "edge": 0,
-  "blurb": "The dying star forge at the centre. Five Waymarks open the way."
+  "zones": [
+    [
+      0,
+      0
+    ]
+  ],
+  "edge": 300,
+  "blurb": "The dying star forge at the centre. Waymarks from the planets open the way, and its Keeper waits.",
+  "life": {
+    "family": "",
+    "biome": "primordia:kiln_forge",
+    "tag": "",
+    "apex": "primordia:apex/kiln.json",
+    "waymark": [
+      0,
+      -36
+    ]
+  }
 }
