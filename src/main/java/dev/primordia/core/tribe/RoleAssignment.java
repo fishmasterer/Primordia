@@ -11,9 +11,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Who does which role (Tribe spec, "Roles"). The chief sets a target count per role on the Totem screen; each member
- * re-checks every {@link TribeWorkRules#ROLE_RECHECK_TICKS} and takes the role furthest below its target. When targets
- * tie, a member keeps its role, then takes the one it is best at. Members over every target stay idle.
+ * Who may take which job, and the default counts (Tribe spec, "Roles"). Who actually gets which job is
+ * {@link dev.primordia.core.job.Allocation} (job system redesign: best fit, pins, job order).
  */
 public final class RoleAssignment {
     private RoleAssignment() {}
@@ -72,28 +71,6 @@ public final class RoleAssignment {
         Map<String, Integer> out = new HashMap<>();
         for (Member m : members) out.merge(m.role(), 1, Integer::sum);
         return out;
-    }
-
-    /** The role {@code m} should have, given every member's current role. */
-    public static String choose(Member m, List<Member> members, Map<String, Integer> targets, Unlocks u) {
-        Map<String, Integer> counts = counts(members);
-        counts.merge(m.role(), -1, Integer::sum); // the member doesn't count against the role it may leave
-        String best = Roles.IDLE;
-        int bestGap = 0;
-        double bestSkill = -1;
-        for (String r : RoleSkills.ROLES) {
-            if (!eligible(m, r, u)) continue;
-            int gap = targets.getOrDefault(r, 0) - counts.getOrDefault(r, 0);
-            if (gap <= 0) continue;
-            boolean better = gap > bestGap
-                    || gap == bestGap && !best.equals(m.role()) && (r.equals(m.role()) || m.skill(r) > bestSkill);
-            if (better) {
-                best = r;
-                bestGap = gap;
-                bestSkill = m.skill(r);
-            }
-        }
-        return best;
     }
 
     /** Clamps a target to what the screen allows: 0 to the tribe's hard cap. */
