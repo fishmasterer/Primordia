@@ -76,6 +76,7 @@ playthrough is measured against them before anything is tuned.
 | (next) | Tide Pool stage: Spawnling, Drift Food, micro-swimmers, Swim Editor, crawling ashore | Built (Tide Pool PRs 1 to 5), passes core and game tests, not yet played |
 | 0.12.0 to 0.23.0 | Shared foundations, Tribe, Civilization, combat depth, bond, Nether life, onboarding | Built and merged; see the pull requests for each release. Most of it not yet played |
 | 0.25.0 | Voyage step 1: Launch Pad, entering the stage, the ship record and the Dart flying at home | Built, passes core and game tests, not yet played |
+| 0.25.3 | Playtest build: life on Hush (Survey Lens, Waymark, journal Planets tab), the finished job system, journal guidance, editor reactions, snapping and share codes | Built, passes core and game tests, not yet played |
 | 0.25.2 | Voyage: Selke, Scald and Brumal as worlds, drives tuned by landings, first-landing DNA | Built, passes core and game tests, not yet played |
 | 0.25.1 | Voyage step 2: star chart, fuel, jumps to Hush and the End, gravity, hazards and exposure, Landing Beacons | Built, passes core and game tests, not yet played |
 | next | Voyage step 3: life on Hush. Four Lithic species from the species generator, the Survey Lens and the Journal's Planets tab, Hush's apex (fight it or calm it with Glow), the Lithic part family and the Waymark | Built, passes core and game tests, not yet played |
