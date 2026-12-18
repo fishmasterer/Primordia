@@ -336,6 +336,8 @@
  "primordia.ui.editor.leave.body": "Your changes to %s will be lost.",
  "primordia.ui.editor.leave.keep": "Keep editing",
  "primordia.ui.editor.leave.discard": "Discard changes",
+ "primordia.ui.editor.restored": "Your unsaved changes are back.",
+ "primordia.ui.editor.status": "evolving\u2026",
  "primordia.ui.editor.complexity": "Complexity %s/%s",
  "primordia.ui.editor.cost": "Cost %s  (have %s)",
  "primordia.ui.editor.refund": "Refund %s  (have %s)",
