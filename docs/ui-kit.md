@@ -207,3 +207,16 @@ was held back. Lines wrap at 42 characters. Keep the summary short enough that m
 Creatures' own idle calls go through `Voices.chatter`, which lets at most three call within 16 blocks in four seconds
 (`core/voice/Crowd.java`). Calls with a reason (a tribe's talk, a celebration, pain, a roar) use `Voices.say` and
 always play.
+
+## Round 2 polish
+
+- **Runs of updates glide.** `Eased` times gains that come within 3 s of each other and moves the bar at the run's
+  speed, so a hut going up or a synced timer glides instead of stepping. Nothing to do at call sites.
+- **Previews.** `HudAnim.preview(...)` pulses the part of a bar an action would add (the rapport bar while you hold
+  the food a creature wants). Use `Eased.pulse(now)` for any other "this is what you'd get" hint, so they all pulse
+  together.
+- **The look card asks the server.** `LookQueryPayload` (client → server, rate-limited) returns tribe, owner name and
+  job for the creature being looked at. Add new server-only facts there, not to synced entity data.
+- **Sizes settle.** `core/anim/Settle` grows a card at once and shrinks it only after half a second.
+- **Narration.** The look card and new toasts are read by the vanilla narrator through `core/text/Narration`, which
+  skips repeats and bursts.

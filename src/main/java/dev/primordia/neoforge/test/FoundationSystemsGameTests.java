@@ -123,4 +123,22 @@ public final class FoundationSystemsGameTests {
         helper.assertTrue(c.status().isNone(), "Nothing wrong once fed");
         helper.succeed();
     }
+
+    /** The look card's server answer: the owner's name for a tame creature, nothing for one out of range. */
+    @GameTest(template = "floor", batch = "foundation")
+    public static void look_query_answers_only_near_creatures(GameTestHelper helper) {
+        ServerPlayer owner = TestPlayers.mock(helper);
+        owner.moveTo(helper.absoluteVec(new Vec3(1.5, 1, 1.5)));
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(2, 1, 2));
+        c.setNoAi(true);
+        c.tame(owner);
+        var info = dev.primordia.neoforge.network.LookQueryPayload.answer(owner, c.getId());
+        helper.assertTrue(info.isPresent(), "A creature next to the player is answered");
+        helper.assertTrue(info.get().owner().equals(owner.getGameProfile().getName()), "Owner name: " + info.get().owner());
+        helper.assertTrue(info.get().tribe().isEmpty() && info.get().role().isEmpty(), "No tribe, no job");
+        owner.moveTo(owner.getX() + dev.primordia.neoforge.network.LookQueryPayload.RANGE + 4, owner.getY(), owner.getZ());
+        helper.assertTrue(dev.primordia.neoforge.network.LookQueryPayload.answer(owner, c.getId()).isEmpty(),
+                "Out of range: nothing to look at");
+        helper.succeed();
+    }
 }

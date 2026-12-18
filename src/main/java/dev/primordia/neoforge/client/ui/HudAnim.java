@@ -91,6 +91,21 @@ public final class HudAnim {
     }
 
     /** {@code frac} of {@code w}, rounded, inside 0..w. */
+    /**
+     * Pulses the part of a bar an action would add ({@code gain}, a fraction of the bar) past where the bar is now:
+     * "this is what you'd get". Drawn over a {@link Tidepool#gauge}'s fill rows. Skipped while the bar is still
+     * moving, so the preview never sits on top of a value that is changing anyway. (Pattern from AppleSkin.)
+     */
+    public static void preview(GuiGraphics g, int x0, int y, int inner, Eased e, double gain, int colour) {
+        if (e.moving() || gain <= 0) return;
+        double a = Eased.pulse(net.minecraft.Util.getMillis());
+        if (a <= 0.02) return;
+        int from = px(inner, e.shown()), to = px(inner, Math.min(1, e.shown() + gain));
+        if (to <= from) return;
+        int argb = ((int) (a * 200) << 24) | (colour & 0xFFFFFF);
+        g.fill(x0 + from, y + 2, x0 + to, y + 5, argb);
+    }
+
     public static int px(int w, double frac) {
         return (int) Math.round(w * Math.max(0, Math.min(1, frac)));
     }

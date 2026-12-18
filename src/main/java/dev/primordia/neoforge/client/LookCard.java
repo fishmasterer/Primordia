@@ -25,6 +25,11 @@ import java.util.List;
  * and why it isn't working (its {@link StatusBoard} reason); hold Shift for growth, training and exact health. Mod
  * blocks get their name. It fades in after a short look and lingers a moment after looking away ({@link LookFocus}),
  * so sweeping the view across a herd doesn't flicker.
+ *
+ * <p>What only the server knows (its tribe and job, its owner's name) is asked for when the card opens and now and
+ * then while it stays ({@link dev.primordia.neoforge.network.LookQueryPayload}), so it reaches only the player looking.
+ * The card's height settles instead of jumping ({@link dev.primordia.core.anim.Settle}), and the narrator reads it
+ * when it opens ({@link dev.primordia.core.text.Narration}).
  */
 public final class LookCard {
     private LookCard() {}
@@ -34,15 +39,50 @@ public final class LookCard {
     /** The block whose card shows (blocks have no id to look up again once the crosshair leaves). */
     private static BlockPos block;
     private static long blockKey = LookFocus.NOTHING;
+    private static final dev.primordia.core.anim.Settle height = new dev.primordia.core.anim.Settle();
+    private static final dev.primordia.core.text.Narration narration = new dev.primordia.core.text.Narration();
+    private static long narrated = LookFocus.NOTHING;
+
+    /** How often an open card asks the server again, and the least gap between asks. */
+    static final long REFRESH_MS = 1000, ASK_GAP_MS = 250;
+    @org.jetbrains.annotations.Nullable private static dev.primordia.neoforge.network.LookInfoPayload info;
+    private static int askedFor = -1;
+    private static long askedAt = Long.MIN_VALUE;
+
+    /** The server's answer about a creature: kept while the card shows that creature. */
+    public static void info(dev.primordia.neoforge.network.LookInfoPayload msg) {
+        info = msg;
+    }
+
+    /** Asks the server about the creature whose card shows: at once for a new one, then every {@link #REFRESH_MS}. */
+    private static void ask(CreatureEntity c, long now) {
+        boolean fresh = c.getId() != askedFor;
+        if (now - askedAt < ASK_GAP_MS || (!fresh && now - askedAt < REFRESH_MS)) return;
+        askedFor = c.getId();
+        askedAt = now;
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.network.LookQueryPayload(c.getId()));
+    }
+
+    /** The server's answer for {@code c}, or null if it hasn't come yet. */
+    @org.jetbrains.annotations.Nullable
+    private static dev.primordia.neoforge.network.LookInfoPayload infoFor(CreatureEntity c) {
+        return info != null && info.entityId() == c.getId() ? info : null;
+    }
 
     static void render(GuiGraphics g, Minecraft mc) {
         if (mc.level == null || mc.player == null || mc.screen != null) {
             focus.reset();
+            height.reset();
+            narrated = LookFocus.NOTHING;
             return;
         }
         long now = net.minecraft.Util.getMillis();
         focus.update(target(mc), now);
         float alpha = focus.alpha(now);
+        if (focus.shown() == LookFocus.NOTHING) {
+            height.reset();
+            narrated = LookFocus.NOTHING;
+        }
         if (alpha < 0.05f || ClientState.hud.impressId() >= 0) return; // the Impress banner owns that spot
         List<Component> lines = new ArrayList<>();
         Component title;
@@ -55,7 +95,10 @@ public final class LookCard {
         } else if (mc.level.getEntity((int) shown) instanceof CreatureEntity c) {
             creature = c;
             title = c.getName();
-            lines.add(whose(c, mc));
+            ask(c, now);
+            var known = infoFor(c);
+            lines.add(whose(c, mc, known));
+            if (known != null && !known.tribe().isEmpty()) lines.add(tribeLine(known));
             StatusBoard.Entry status = c.status();
             if (!status.isNone()) lines.add(statusLine(status));
             if (Screen.hasShiftDown()) {
@@ -68,7 +111,16 @@ public final class LookCard {
         } else {
             return;
         }
-        draw(g, Tidepool.font(), g.guiWidth(), title, creature, lines, alpha);
+        if (shown != narrated) { // read it once when it opens
+            narrated = shown;
+            StringBuilder said = new StringBuilder(title.getString());
+            for (Component line : lines) // everything but the "Shift: more" hint
+                if (!(line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t && t.getKey().equals("primordia.look.more")))
+                    said.append(". ").append(line.getString());
+            if (mc.getNarrator().isActive() && narration.shouldSay(said.toString(), now))
+                mc.getNarrator().sayNow(Component.literal(said.toString()));
+        }
+        draw(g, Tidepool.font(), g.guiWidth(), title, creature, lines, alpha, now);
     }
 
     /** What the crosshair is on as a {@link LookFocus} key: a creature's id, or a mod block's position. */
@@ -90,11 +142,21 @@ public final class LookCard {
         return LookFocus.NOTHING;
     }
 
-    private static Component whose(CreatureEntity c, Minecraft mc) {
-        String key = c.isTame() ? (c.isOwnedBy(mc.player) ? "primordia.look.yours" : "primordia.look.tamed") : "primordia.look.wild";
-        Component line = Component.translatable(key);
+    private static Component whose(CreatureEntity c, Minecraft mc,
+                                   @org.jetbrains.annotations.Nullable dev.primordia.neoforge.network.LookInfoPayload known) {
+        Component line;
+        if (c.isTame() && c.isOwnedBy(mc.player)) line = Component.translatable("primordia.look.yours");
+        else if (c.isTame() && known != null && !known.owner().isEmpty()) line = Component.translatable("primordia.look.owned_by", known.owner());
+        else line = Component.translatable(c.isTame() ? "primordia.look.tamed" : "primordia.look.wild");
         String rank = c.rank().title;
         return rank.isEmpty() ? line : Component.literal(rank + " · ").append(line);
+    }
+
+    /** "Tribe Ashfall · Gatherer". */
+    private static Component tribeLine(dev.primordia.neoforge.network.LookInfoPayload known) {
+        Component role = known.role().isEmpty() ? Component.empty()
+                : Component.literal(" · ").append(Component.translatable("primordia.ui.journal.pack.job." + known.role()));
+        return Component.translatable("primordia.look.tribe", known.tribe()).append(role);
     }
 
     private static Component statusLine(StatusBoard.Entry status) {
@@ -108,8 +170,9 @@ public final class LookCard {
         return item == net.minecraft.world.item.Items.AIR ? Component.literal(id) : Component.translatable(item.getDescriptionId());
     }
 
-    private static void draw(GuiGraphics g, Font font, int screenW, Component title, CreatureEntity c, List<Component> lines, float alpha) {
-        int h = 18 + (c != null ? 10 : 0) + lines.size() * 10 + 4;
+    private static void draw(GuiGraphics g, Font font, int screenW, Component title, CreatureEntity c, List<Component> lines,
+                             float alpha, long now) {
+        int h = height.size(18 + (c != null ? 10 : 0) + lines.size() * 10 + 4, now);
         int x = screenW / 2 - W / 2, y = Math.max(3, Hud.bossBottom() + 2);
         int a = Math.max(4, (int) (alpha * 255)) << 24;
         g.pose().pushPose();

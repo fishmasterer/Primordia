@@ -1372,6 +1372,8 @@
   "primordia.look.yours": "Your companion",
   "primordia.look.tamed": "Someone's companion",
   "primordia.look.wild": "Wild",
+  "primordia.look.owned_by": "%s's companion",
+  "primordia.look.tribe": "Tribe %s",
   "primordia.look.health": "Health %s / %s",
   "primordia.look.growth": "Grown %s%%",
   "primordia.look.training": "Training tier %s",

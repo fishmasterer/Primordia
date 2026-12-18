@@ -34,7 +34,13 @@ public final class Toasts {
         card = new Card(msg);
         showing.put(msg.group(), card);
         mc.getToasts().addToast(card);
+        String said = msg.title().getString() + ". " + msg.detail().getString();
+        if (mc.getNarrator().isActive() && narration.shouldSay(said, net.minecraft.Util.getMillis()))
+            mc.getNarrator().sayNow(net.minecraft.network.chat.Component.literal(said));
     }
+
+    /** New toasts are read aloud when the narrator is on; merges into an open toast are not, to keep it quiet. */
+    private static final dev.primordia.core.text.Narration narration = new dev.primordia.core.text.Narration();
 
     public static void clear() {
         showing.clear();

@@ -4,6 +4,8 @@ import dev.primordia.core.anim.Eased;
 import dev.primordia.core.companion.StuckLadder;
 import dev.primordia.core.companion.StuckLadder.Step;
 import dev.primordia.core.anim.LookFocus;
+import dev.primordia.core.anim.Settle;
+import dev.primordia.core.text.Narration;
 import dev.primordia.core.companion.StatusBoard;
 import dev.primordia.core.companion.StatusBoard.Reason;
 import dev.primordia.core.sim.Cadence;
@@ -37,6 +39,11 @@ public final class FoundationSystemsTests {
         crowdCapsNearbyCalls();
         lookFocusDwellsAndLingers();
         wrapBreaksAtSpaces();
+        easedGlidesThroughASteadyRun();
+        easedLoneGainStillEases();
+        pulseRisesHoldsAndRests();
+        settleGrowsAtOnceShrinksLate();
+        narrationSkipsRepeatsAndBursts();
         System.out.println("Foundation systems tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -260,6 +267,67 @@ public final class FoundationSystemsTests {
         check("words kept whole", String.join(" ", l).equals("Right-click a block to place the plan where you look"));
         check("a long word gets its own line", Wrap.lines("a supercalifragilistic b", 10).size() == 3);
         check("short text is one line", Wrap.lines("Hungry", 42).equals(List.of("Hungry")));
+    }
+
+    // ---- round 2: runs, pulse, settle, narration ------------------------------------------------------------
+
+    static void easedGlidesThroughASteadyRun() {
+        Eased e = new Eased().update(0, 0);
+        double target = 0;
+        for (long t = 1000; t <= 3000; t += 16) { // a server update of +0.1 every second, frames every 16 ms
+            if (t % 1000 < 16) target += 0.1;
+            e.update(target, t);
+        }
+        check("a steady run is timed", e.inRun());
+        Eased f = new Eased().update(0, 0);
+        target = 0;
+        double atHalf = -1, before = 0;
+        for (long t = 1000; t <= 4000; t += 16) {
+            if (t % 1000 < 16) { before = target; target += 0.1; }
+            f.update(target, t);
+            if (t >= 3500 && atHalf < 0) atHalf = f.shown();
+        }
+        check("half way between updates the bar is still moving (" + atHalf + ")", atHalf > before + 0.02 && atHalf < before + 0.1 - 0.02);
+    }
+
+    static void easedLoneGainStillEases() {
+        Eased e = new Eased().update(0, 0);
+        e.update(0.5, 10_000);
+        check("a lone gain is not a run", !e.inRun());
+        for (long t = 10_016; t < 11_000; t += 16) e.update(0.5, t);
+        check("and arrives", near(e.shown(), 0.5));
+        e.update(0.3, 11_000);
+        check("a loss ends any run", !e.inRun() && near(e.shown(), 0.3));
+    }
+
+    static void pulseRisesHoldsAndRests() {
+        check("starts at nothing", Eased.pulse(0) == 0);
+        check("full at the middle", Eased.pulse(Eased.PULSE_MS / 2) == 1);
+        check("rests near the ends", Eased.pulse(Eased.PULSE_MS / 16) == 0);
+        check("repeats", Eased.pulse(Eased.PULSE_MS / 2) == Eased.pulse(Eased.PULSE_MS * 3 / 2));
+        boolean inRange = true;
+        for (long t = 0; t < 3200; t += 7) inRange &= Eased.pulse(t) >= 0 && Eased.pulse(t) <= 1;
+        check("always 0 to 1", inRange);
+    }
+
+    static void settleGrowsAtOnceShrinksLate() {
+        Settle s = new Settle();
+        check("first size is taken", s.size(40, 0) == 40);
+        check("grows at once", s.size(50, 10) == 50);
+        check("doesn't shrink at once", s.size(40, 20) == 50);
+        check("still not before the wait", s.size(40, 20 + Settle.SHRINK_AFTER_MS - 1) == 50);
+        check("shrinks once the smaller size held", s.size(40, 20 + Settle.SHRINK_AFTER_MS) == 40);
+        s.size(30, 1000);
+        check("a flicker back up resets the wait", s.size(40, 1100) == 40 && s.size(30, 1200) == 40 && s.size(30, 1200 + Settle.SHRINK_AFTER_MS - 1) == 40);
+    }
+
+    static void narrationSkipsRepeatsAndBursts() {
+        Narration n = new Narration();
+        check("first is read", n.shouldSay("Wild boar", 0));
+        check("the same words are not read again", !n.shouldSay("Wild boar", 5000));
+        check("new words too soon are skipped", !n.shouldSay("Tribe kin", 100));
+        check("new words after the gap are read", n.shouldSay("Tribe kin", 100 + Narration.MIN_GAP_MS));
+        check("blank is never read", !n.shouldSay(" ", 99_999));
     }
 
     static void check(String name, boolean ok) {
