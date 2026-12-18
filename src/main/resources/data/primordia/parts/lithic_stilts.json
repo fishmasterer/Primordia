@@ -1,0 +1,17 @@
+{
+ "model": "primordia:parts/lithic_stilts",
+ "slot": "leg",
+ "family": "plate",
+ "socket": "side",
+ "complexity": 8,
+ "cost": 60,
+ "reach": 1.0,
+ "stats": {
+  "speed": 0.03,
+  "defence": 1
+ },
+ "unlock": {
+  "type": "none",
+  "biome_tag": "primordia:is_hush"
+ }
+}

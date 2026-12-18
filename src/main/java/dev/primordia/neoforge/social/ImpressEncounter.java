@@ -64,8 +64,10 @@ public final class ImpressEncounter {
 
     public static Taste taste(CreatureEntity c) {
         var g = c.genome().orElseThrow();
-        return Taste.generate(g.id().getMostSignificantBits() ^ g.id().getLeastSignificantBits(),
+        Taste t = Taste.generate(g.id().getMostSignificantBits() ^ g.id().getLeastSignificantBits(),
                 SocialRules.powers(g, PartDataLoader.INSTANCE), c.diet());
+        // Where sound doesn't carry (an airless planet), life speaks in light: it likes and asks for Glow alone.
+        return dev.primordia.neoforge.voyage.PlanetLife.silent(c.level()) ? t.lightOnly() : t;
     }
 
     /** The item shown in the wish bubble. */
@@ -167,7 +169,8 @@ public final class ImpressEncounter {
             return Opening.REFUSED;
         }
         if (c.isApex() && !dev.primordia.neoforge.progress.Goals.mayCalm(p, c)) {
-            if (tell) say(p, "The apex ignores you. Only a creature Allied with a species of its biome can calm it.");
+            if (tell && dev.primordia.neoforge.voyage.PlanetLife.isApex(c)) Notify.bar(p, Notify.Tone.NOTE, "voyage.life.apex_ignores");
+            else if (tell) say(p, "The apex ignores you. Only a creature Allied with a species of its biome can calm it.");
             return Opening.REFUSED;
         }
         start(c, p, now);

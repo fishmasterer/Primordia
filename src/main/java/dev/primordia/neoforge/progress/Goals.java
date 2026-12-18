@@ -88,6 +88,7 @@ public final class Goals {
     public static void apexDealt(ServerPlayer player, CreatureEntity apex, String how) {
         if (!dev.primordia.neoforge.form.Forms.isEvolved(player)) return;
         if (dev.primordia.neoforge.nether.NetherApex.is(apex)) { dev.primordia.neoforge.nether.NetherApex.dealt(player, apex, how); return; }
+        if (dev.primordia.neoforge.voyage.PlanetLife.isApex(apex)) { dev.primordia.neoforge.voyage.PlanetLife.apexDealt(player, apex, how); return; }
         EvolutionData d = Evolution.get(player);
         if (d.goals().apexDealt()) {
             player.displayClientMessage(Notify.text("progress.goals.have_already_dealt_with"), true);
@@ -110,6 +111,7 @@ public final class Goals {
      */
     public static void apexCalmed(ServerPlayer player, CreatureEntity apex) {
         if (!(apex.level() instanceof ServerLevel level) || !dev.primordia.neoforge.form.Forms.isEvolved(player)) return;
+        if (dev.primordia.neoforge.voyage.PlanetLife.isApex(apex)) return; // a planet's apex pays through its planet's firsts
         EvolutionData d = Evolution.get(player);
         boolean nether = dev.primordia.neoforge.nether.NetherApex.is(apex);
         var lair = d.goals().nether();
@@ -128,6 +130,8 @@ public final class Goals {
     /** Calming the apex needs Allied standing with a species of its biome. */
     public static boolean mayCalm(ServerPlayer player, CreatureEntity apex) {
         if (!(apex.level() instanceof ServerLevel level)) return false;
+        // A planet's apex watches anyone who has surveyed every species it rules (SurveyRules.mayCalm).
+        if (dev.primordia.neoforge.voyage.PlanetLife.isApex(apex)) return dev.primordia.neoforge.voyage.PlanetLife.mayCalm(player, apex);
         var biome = level.getBiome(apex.blockPosition());
         String biomeId = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
         for (int i = 0; i < WildSpawns.SPECIES_PER_BIOME; i++) {

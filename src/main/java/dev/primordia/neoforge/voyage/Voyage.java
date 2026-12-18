@@ -95,6 +95,15 @@ public final class Voyage {
     public static final DeferredItem<BlockItem> LAUNCH_PAD_ITEM = ITEMS.register("launch_pad",
             () -> new BlockItem(LAUNCH_PAD.get(), new Item.Properties().stacksTo(1).fireResistant()));
 
+    /** The Survey Lens: records a planet's life in the journal ({@link PlanetLife}). */
+    public static final DeferredItem<PlanetLife.SurveyLensItem> SURVEY_LENS = ITEMS.register("survey_lens",
+            () -> new PlanetLife.SurveyLensItem(new Item.Properties().stacksTo(1)));
+    /** A planet's Waymark: built where its apex lives, never broken, never held. */
+    public static final DeferredBlock<PlanetLife.WaymarkBlock> WAYMARK = BLOCKS.register("waymark",
+            () -> new PlanetLife.WaymarkBlock(BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).strength(-1f, 3600000f)
+                    .sound(SoundType.AMETHYST).lightLevel(s -> 12).noOcclusion().noLootTable()));
+    static final ResourceLocation LENS_RECIPE = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "survey_lens");
+
     /** The recipe a player learns when they take the Star Core. */
     static final ResourceLocation PAD_RECIPE = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "launch_pad");
     /** The stage moment's advancement. */
@@ -109,9 +118,11 @@ public final class Voyage {
         Planets.register();
         modBus.addListener(Voyage::payloads);
         Jumps.register();
+        PlanetLife.register();
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(SHIP.get(), ShipEntity.createAttributes().build()));
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) e.accept(LAUNCH_PAD_ITEM.get());
+            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(SURVEY_LENS.get());
         });
         // A ship body from an older generation (remade since) is a stale copy: it leaves its cargo and goes.
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
@@ -132,6 +143,8 @@ public final class Voyage {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.openChart(msg)));
         r.playToClient(VoyagePayloads.Exposure.TYPE, VoyagePayloads.Exposure.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.exposure(msg)));
+        r.playToClient(VoyagePayloads.PlanetPages.TYPE, VoyagePayloads.PlanetPages.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.planetPages(msg)));
         r.playToServer(VoyagePayloads.AskChart.TYPE, VoyagePayloads.AskChart.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) Jumps.openChart(p); }));
         r.playToServer(VoyagePayloads.Jump.TYPE, VoyagePayloads.Jump.STREAM_CODEC,
@@ -182,7 +195,7 @@ public final class Voyage {
     /** The Star Core is taken: Civilization is done for this player, if they are in it. */
     public static void starCoreTaken(ServerPlayer p) {
         if (Stage.CIVILIZATION.equals(Stages.current(p))) Stages.completeCurrent(p);
-        p.awardRecipesByKey(java.util.List.of(PAD_RECIPE));
+        p.awardRecipesByKey(java.util.List.of(PAD_RECIPE, LENS_RECIPE));
     }
 
     /** For players who took the Star Core before this release: their town's star fell, so Civilization is done. */
@@ -249,6 +262,21 @@ public final class Voyage {
         if (ship.isEmpty() || ship.get().body() == null)
             out.add(new dev.primordia.core.progress.CreatureGoals.Goal("Make your ship at the Launch Pad", 0, 1));
         else out.add(new dev.primordia.core.progress.CreatureGoals.Goal("Take the helm and fly over the lands you won", 1, 1));
+        // On a planet with life, the tracker walks through its firsts: survey, the apex, the Waymark.
+        Planets.entryAt(p.level()).filter(e -> !e.getValue().life().isNone()).ifPresent(e -> {
+            out.clear();
+            var firsts = Data.get(p.server).firsts(p.getUUID(), e.getKey());
+            var ids = PlanetLife.speciesIds(p.serverLevel(), e.getValue());
+            String name = e.getValue().name();
+            out.add(new dev.primordia.core.progress.CreatureGoals.Goal("Survey " + name + "'s species with a Survey Lens",
+                    dev.primordia.core.voyage.SurveyRules.surveyed(firsts, ids), ids.size()));
+            if (e.getValue().life().hasWaymark()) {
+                out.add(new dev.primordia.core.progress.CreatureGoals.Goal("Defeat or calm the apex of " + name,
+                        firsts.contains(dev.primordia.core.voyage.SurveyRules.APEX) ? 1 : 0, 1));
+                out.add(new dev.primordia.core.progress.CreatureGoals.Goal("Take the mark from " + name + "'s Waymark",
+                        firsts.contains(dev.primordia.core.voyage.SurveyRules.WAYMARK) ? 1 : 0, 1));
+            }
+        });
         return out;
     }
 
@@ -587,6 +615,41 @@ public final class Voyage {
             if (drives.computeIfAbsent(player, k -> new java.util.HashSet<>()).add(drive)) setDirty();
         }
 
+        /** Each player's firsts on each planet ({@link dev.primordia.core.voyage.SurveyRules}), by planet id. */
+        final Map<UUID, Map<String, java.util.Set<String>>> firsts = new HashMap<>();
+        /** Where each planet's Waymark was built, by planet id. */
+        final Map<String, Site> waymarks = new LinkedHashMap<>();
+
+        public java.util.Set<String> firsts(UUID player, String planet) {
+            return java.util.Set.copyOf(firsts.getOrDefault(player, Map.of()).getOrDefault(planet, java.util.Set.of()));
+        }
+
+        /** The planets a player has any first on, in the order they were reached. */
+        public java.util.List<String> planetsOf(UUID player) {
+            return java.util.List.copyOf(firsts.getOrDefault(player, Map.of()).keySet());
+        }
+
+        /** Records a first. True if it is new. */
+        boolean addFirst(UUID player, String planet, String first) {
+            boolean added = firsts.computeIfAbsent(player, k -> new LinkedHashMap<>()).computeIfAbsent(planet, k -> new java.util.LinkedHashSet<>()).add(first);
+            if (added) setDirty();
+            return added;
+        }
+
+        public Optional<Site> waymark(String planet) {
+            return Optional.ofNullable(waymarks.get(planet));
+        }
+
+        void setWaymark(String planet, Site s) {
+            waymarks.put(planet, s);
+            setDirty();
+        }
+
+        Optional<String> planetOfWaymark(String dim, BlockPos pos) {
+            for (var e : waymarks.entrySet()) if (e.getValue().dim().equals(dim) && e.getValue().pos().equals(pos)) return Optional.of(e.getKey());
+            return Optional.empty();
+        }
+
         Optional<UUID> beaconOwner(String dim, BlockPos pos) {
             for (var e : beacons.entrySet()) if (pos.equals(e.getValue().get(dim))) return Optional.of(e.getKey());
             return Optional.empty();
@@ -603,6 +666,25 @@ public final class Voyage {
                 bl.add(e);
             }));
             tag.put("Beacons", bl);
+            ListTag fl = new ListTag();
+            firsts.forEach((player, m) -> m.forEach((planet, set) -> {
+                CompoundTag e = new CompoundTag();
+                e.putUUID("Player", player);
+                e.putString("Planet", planet);
+                ListTag l = new ListTag();
+                for (String x : set) l.add(net.minecraft.nbt.StringTag.valueOf(x));
+                e.put("Firsts", l);
+                fl.add(e);
+            }));
+            tag.put("Firsts", fl);
+            CompoundTag wm = new CompoundTag();
+            waymarks.forEach((planet, site) -> {
+                CompoundTag e = new CompoundTag();
+                e.putString("Dim", site.dim());
+                e.putLong("Pos", site.pos().asLong());
+                wm.put(planet, e);
+            });
+            tag.put("Waymarks", wm);
             CompoundTag dr = new CompoundTag();
             drives.forEach((player, set) -> {
                 ListTag l = new ListTag();
@@ -649,6 +731,14 @@ public final class Voyage {
             CompoundTag dr = tag.getCompound("Drives");
             for (String k : dr.getAllKeys())
                 for (Tag x : dr.getList(k, Tag.TAG_STRING)) d.drives.computeIfAbsent(UUID.fromString(k), q -> new java.util.HashSet<>()).add(x.getAsString());
+            for (Tag t : tag.getList("Firsts", Tag.TAG_COMPOUND)) {
+                CompoundTag e = (CompoundTag) t;
+                var set = d.firsts.computeIfAbsent(e.getUUID("Player"), k -> new LinkedHashMap<>())
+                        .computeIfAbsent(e.getString("Planet"), k -> new java.util.LinkedHashSet<>());
+                for (Tag x : e.getList("Firsts", Tag.TAG_STRING)) set.add(x.getAsString());
+            }
+            CompoundTag wm = tag.getCompound("Waymarks");
+            for (String k : wm.getAllKeys()) d.waymarks.put(k, new Site(wm.getCompound(k).getString("Dim"), BlockPos.of(wm.getCompound(k).getLong("Pos"))));
             for (Tag t : tag.getList("Beacons", Tag.TAG_COMPOUND)) {
                 CompoundTag e = (CompoundTag) t;
                 d.beacons.computeIfAbsent(e.getUUID("Player"), k -> new HashMap<>()).put(e.getString("Dim"), BlockPos.of(e.getLong("Pos")));

@@ -467,6 +467,8 @@ public final class Journals {
     /** Sends the journal's pages to the player and asks their client to open it. */
     public static void open(ServerPlayer p) {
         dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.network.SyncHomePayload(home(p)));
+        dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.voyage.VoyagePayloads.PlanetPages(
+                dev.primordia.neoforge.voyage.PlanetLife.write(dev.primordia.neoforge.voyage.PlanetLife.page(p))));
         dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.network.SyncJournalPayload(snapshot(p)));
     }
 

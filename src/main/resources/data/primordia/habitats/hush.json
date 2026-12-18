@@ -1,0 +1,83 @@
+{
+ "biomes": [
+  "primordia:hush_plains"
+ ],
+ "density": 0.8,
+ "ground": [
+  "minecraft:calcite",
+  "minecraft:tuff",
+  "minecraft:smooth_basalt",
+  "minecraft:deepslate",
+  "minecraft:andesite"
+ ],
+ "niches": [
+  {
+   "id": "dust_striders",
+   "context": "land",
+   "bucket": "common",
+   "weight": 3,
+   "herd": [
+    2,
+    4
+   ],
+   "rhythm": "restless",
+   "body": {
+    "plans": [
+     "strider",
+     "longneck"
+    ]
+   }
+  },
+  {
+   "id": "crater_hoppers",
+   "context": "land",
+   "bucket": "common",
+   "weight": 2,
+   "herd": [
+    2,
+    3
+   ],
+   "rhythm": "restless",
+   "body": {
+    "plans": [
+     "hopper"
+    ]
+   }
+  },
+  {
+   "id": "rock_crawlers",
+   "context": "land",
+   "bucket": "uncommon",
+   "weight": 2,
+   "herd": [
+    1,
+    3
+   ],
+   "rhythm": "restless",
+   "body": {
+    "plans": [
+     "crawler",
+     "skitter"
+    ]
+   }
+  },
+  {
+   "id": "lone_lanterns",
+   "context": "land",
+   "bucket": "rare",
+   "weight": 1,
+   "herd": [
+    1,
+    1
+   ],
+   "rhythm": "restless",
+   "body": {
+    "plans": [
+     "strider",
+     "longneck",
+     "skitter"
+    ]
+   }
+  }
+ ]
+}

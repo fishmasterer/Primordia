@@ -133,7 +133,9 @@ public class EggBlockEntity extends BlockEntity {
         level.addFreshEntity(c);
 
         if (owner != null) {
-            for (PartPlacement p : d.genome().parts()) Progression.unlockPart(owner, p.partId());
+            for (PartPlacement p : d.genome().parts())
+                if (!dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(p.partId()).map(dev.primordia.core.voyage.SurveyRules::apexOnly).orElse(false))
+                    Progression.unlockPart(owner, p.partId());
             Notify.event(owner, "pack", "breeding.egg_block_entity.hatchling_has_hatched_fragile", d.genome().name());
             if (CreatureEntity.packSize(owner) > CreatureEntity.packLimit(owner)) {
                 if (Nests.hasRoom(owner)) {

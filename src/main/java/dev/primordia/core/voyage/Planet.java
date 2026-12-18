@@ -16,12 +16,51 @@ import java.util.List;
  * @param zones     landing zones as x, z pairs
  * @param edge      half the width of the charted area; 0 for none (the End keeps its own shape)
  * @param blurb     one line for the chart
+ * @param life      what lives there ({@link Life}), or {@link Life#NONE}
  */
 public record Planet(String name, int ring, int angle, String dimension, boolean open, double gravity,
-                     List<String> hazards, List<List<Integer>> zones, int edge, String blurb) {
+                     List<String> hazards, List<List<Integer>> zones, int edge, String blurb, Life life) {
     public Planet {
         hazards = List.copyOf(hazards);
         zones = List.copyOf(zones);
+        if (life == null) life = Life.NONE;
+    }
+
+    /** A planet with nothing living on it. */
+    public Planet(String name, int ring, int angle, String dimension, boolean open, double gravity,
+                  List<String> hazards, List<List<Integer>> zones, int edge, String blurb) {
+        this(name, ring, angle, dimension, open, gravity, hazards, zones, edge, blurb, Life.NONE);
+    }
+
+    /**
+     * A planet's life (space-stage-plan.md step 3): its species are the four its biome's habitat makes, wearing the
+     * planet's own part family; its apex guards the Waymark.
+     *
+     * @param family  the part family's name ("Lithic"); its parts are the ones whose unlock names {@code tag}
+     * @param biome   the biome whose species are surveyed ("primordia:hush_plains")
+     * @param tag     the biome tag the family's parts name in their unlock ("primordia:is_hush")
+     * @param apex    the apex design file ("primordia:apex/hush.json")
+     * @param waymark where the Waymark stands, as x, z
+     */
+    public record Life(String family, String biome, String tag, String apex, List<Integer> waymark) {
+        public static final Life NONE = new Life("", "", "", "", List.of());
+
+        public Life {
+            waymark = List.copyOf(waymark);
+        }
+
+        public boolean isNone() {
+            return biome.isEmpty();
+        }
+
+        public boolean hasWaymark() {
+            return !apex.isEmpty() && waymark.size() == 2;
+        }
+    }
+
+    /** Whether sound carries here. Without air only light displays reach anyone. */
+    public boolean silent() {
+        return hazards.contains(Hazard.NO_AIR.id);
     }
 
     public List<Hazard> hazardList() {

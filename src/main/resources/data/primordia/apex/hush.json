@@ -1,0 +1,20 @@
+{
+ "name": "Stillwarden",
+ "length": 2.6,
+ "paint": {
+  "base": "8E909A",
+  "accent": "4A4C58",
+  "detail": "7FE8FF",
+  "pattern": "spots"
+ },
+ "parts": [
+  "primordia:lithic_stilts",
+  "primordia:lithic_stilts",
+  "primordia:lithic_stilts",
+  "primordia:lithic_maw",
+  "primordia:eyes_glow",
+  "primordia:lithic_shell",
+  "primordia:lithic_lantern",
+  "primordia:lithic_lantern"
+ ]
+}

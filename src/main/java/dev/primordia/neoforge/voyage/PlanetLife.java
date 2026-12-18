@@ -1,0 +1,488 @@
+package dev.primordia.neoforge.voyage;
+
+import com.mojang.serialization.MapCodec;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.journal.PlanetPage;
+import dev.primordia.core.part.PartDefinition;
+import dev.primordia.core.stage.StageRules;
+import dev.primordia.core.voyage.Planet;
+import dev.primordia.core.voyage.SurveyRules;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.progress.ApexDesigns;
+import dev.primordia.neoforge.progress.GeneticSampleItem;
+import dev.primordia.neoforge.progress.Progression;
+import dev.primordia.neoforge.progress.WildSpawns;
+import dev.primordia.neoforge.sound.PrimordiaSounds;
+import dev.primordia.neoforge.util.Notify;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Life on the planets (space-stage-plan.md step 3), built from what the home world already has. A planet's species
+ * come from the species generator and the wild spawner, through its biome's habitat file and its own climate, and wear
+ * the planet's part family. The Survey Lens writes them into the journal's Planets tab. The planet's apex is an
+ * ordinary apex ({@link ApexDesigns}) at the Waymark: defeat it, or survey every species and calm it with the Impress
+ * displays. Either way it gives up the family's Genetic Samples and the Waymark gives its mark.
+ * Rules: {@link SurveyRules}. Saved in {@link Voyage.Data}.
+ */
+public final class PlanetLife {
+    private PlanetLife() {}
+
+    static void register() {
+        WorldClock.everyPlayer(20, PlanetLife::second);
+    }
+
+    // ---- who and what ------------------------------------------------------------------------------------------
+
+    /** Whether a player has Voyage's tools: their own Civilization finished. A passenger can still survey. */
+    public static boolean tools(ServerPlayer p) {
+        return StageRules.allows(Voyage.holdings(p), StageRules.Feature.VOYAGE_TOOLS);
+    }
+
+    public static Set<String> firsts(ServerPlayer p, String planet) {
+        return Voyage.Data.get(p.server).firsts(p.getUUID(), planet);
+    }
+
+    /** A planet's species: the four its biome's habitat is filled with, the same in every world of one seed. */
+    public static List<Genome> species(ServerLevel level, Planet planet) {
+        Planet.Life life = planet.life();
+        ResourceLocation id = life.isNone() ? null : ResourceLocation.tryParse(life.biome());
+        if (id == null) return List.of();
+        var biome = level.registryAccess().registryOrThrow(Registries.BIOME).getHolder(ResourceKey.create(Registries.BIOME, id));
+        if (biome.isEmpty()) return List.of();
+        List<Genome> out = new ArrayList<>();
+        Set<UUID> seen = new LinkedHashSet<>();
+        for (int i = 0; i < WildSpawns.SPECIES_PER_BIOME; i++) {
+            Genome g = WildSpawns.designFor(level, life.biome(), biome.get(), i);
+            if (seen.add(g.id())) out.add(g);
+        }
+        return out;
+    }
+
+    static List<String> speciesIds(ServerLevel level, Planet planet) {
+        return species(level, planet).stream().map(g -> g.id().toString()).toList();
+    }
+
+    /** The parts of a planet's family: the ones whose unlock names the planet's biome tag. */
+    public static List<String> family(Planet planet) {
+        List<String> out = new ArrayList<>();
+        if (planet.life().tag().isEmpty()) return out;
+        for (PartDefinition def : PartDataLoader.INSTANCE.all().values())
+            if (SurveyRules.apexOnly(def) && def.unlock().where().equals(planet.life().tag())) out.add(def.id());
+        out.sort(null);
+        return out;
+    }
+
+    /** The planet whose apex this creature is, if it is one. */
+    public static Optional<Map.Entry<String, Planet>> apexOf(CreatureEntity c) {
+        if (!c.isApex() || c.genome().isEmpty()) return Optional.empty();
+        UUID id = c.genome().get().id();
+        for (var e : Planets.all().entrySet()) {
+            ResourceLocation file = e.getValue().life().hasWaymark() ? ResourceLocation.tryParse(e.getValue().life().apex()) : null;
+            if (file != null && ApexDesigns.idOf(file).equals(id)) return Optional.of(e);
+        }
+        return Optional.empty();
+    }
+
+    public static boolean isApex(CreatureEntity c) {
+        return apexOf(c).isPresent();
+    }
+
+    /** Whether sound carries where this is: on an airless planet only light displays reach anyone. */
+    public static boolean silent(Level level) {
+        return Planets.at(level).map(Planet::silent).orElse(false);
+    }
+
+    // ---- firsts ------------------------------------------------------------------------------------------------
+
+    /** Records a first and pays it, once. True if it was new. */
+    static boolean first(ServerPlayer p, String planetId, Planet planet, String first) {
+        if (!Voyage.Data.get(p.server).addFirst(p.getUUID(), planetId, first)) return false;
+        if (SurveyRules.dna(first) > 0) Progression.giveDna(p, SurveyRules.dna(first), "a first on " + planet.name());
+        return true;
+    }
+
+    /** Once a second: the first landing, and the Waymark waking as you come near. */
+    static void second(ServerPlayer p) {
+        var here = Planets.entryAt(p.level());
+        if (here.isEmpty() || p.isSpectator()) return;
+        String id = here.get().getKey();
+        Planet planet = here.get().getValue();
+        first(p, id, planet, SurveyRules.LANDED); // opens the planet's page; the jump pays the landing (Jumps.firstLanding)
+        Planet.Life life = planet.life();
+        if (!life.hasWaymark()) return;
+        int x = life.waymark().get(0), z = life.waymark().get(1);
+        double dx = x + 0.5 - p.getX(), dz = z + 0.5 - p.getZ();
+        if (dx * dx + dz * dz > (double) SurveyRules.WAKE_RANGE * SurveyRules.WAKE_RANGE) return;
+        ServerLevel level = p.serverLevel();
+        BlockPos at = Voyage.Data.get(p.server).waymark(id).map(Voyage.Site::pos)
+                .orElseGet(() -> level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z)).above());
+        wake(p, level, id, planet, at);
+    }
+
+    // ---- the Survey Lens ---------------------------------------------------------------------------------------
+
+    /** The lens on a creature: a species of this planet is written into the journal, and its apex is too. */
+    public static void survey(ServerPlayer p, CreatureEntity c) {
+        var here = Planets.entryAt(p.level());
+        if (here.isEmpty()) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.life.lens.home");
+            return;
+        }
+        survey(p, here.get().getKey(), here.get().getValue(), c);
+    }
+
+    public static void survey(ServerPlayer p, String planetId, Planet planet, CreatureEntity c) {
+        if (c.genome().isEmpty()) return;
+        String name = c.genome().get().name();
+        var apex = apexOf(c);
+        if (apex.isPresent() && apex.get().getKey().equals(planetId)) {
+            if (first(p, planetId, planet, SurveyRules.APEX_SEEN)) recorded(p, c, "voyage.life.lens.apex", name, planet.name());
+            else Notify.bar(p, Notify.Tone.NOTE, "voyage.life.lens.known", name);
+            return;
+        }
+        List<String> ids = speciesIds(p.serverLevel(), planet);
+        String species = c.genome().get().id().toString();
+        if (c.isTame() || !ids.contains(species)) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.life.lens.not_native", name, planet.name());
+            return;
+        }
+        if (!first(p, planetId, planet, SurveyRules.SPECIES + species)) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.life.lens.known", name);
+            return;
+        }
+        dev.primordia.neoforge.data.Journals.met(p, species, name);
+        int n = SurveyRules.surveyed(firsts(p, planetId), ids);
+        recorded(p, c, "voyage.life.lens.species", name, n, ids.size());
+        if (n >= ids.size() && first(p, planetId, planet, SurveyRules.ALL_SPECIES))
+            Notify.event(p, "voyage", planet.life().hasWaymark() ? "voyage.life.all_species_apex" : "voyage.life.all_species", planet.name());
+    }
+
+    private static void recorded(ServerPlayer p, CreatureEntity c, String key, Object... args) {
+        Notify.Toast.of("planet_firsts").title("voyage.life.toast.surveyed").detail(Notify.text(key, args)).icon(Voyage.SURVEY_LENS.get()).send(p);
+        p.serverLevel().sendParticles(ParticleTypes.GLOW, c.getX(), c.getY() + c.getBbHeight() * 0.6, c.getZ(), 12, 0.4, 0.4, 0.4, 0.02);
+        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.REWARD_CHIME.get(), SoundSource.PLAYERS, 0.6f, 1.4f);
+    }
+
+    /** The lens on nothing: it points at the planet's Waymark, or says how the survey stands. */
+    static void point(ServerPlayer p) {
+        var here = Planets.entryAt(p.level());
+        if (here.isEmpty()) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.life.lens.home");
+            return;
+        }
+        Planet planet = here.get().getValue();
+        Planet.Life life = planet.life();
+        if (life.isNone()) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.life.lens.nothing", planet.name());
+            return;
+        }
+        List<String> ids = speciesIds(p.serverLevel(), planet);
+        int n = SurveyRules.surveyed(firsts(p, here.get().getKey()), ids);
+        if (!life.hasWaymark()) {
+            Notify.bar(p, Notify.Tone.HINT, "voyage.life.lens.count", n, ids.size());
+            return;
+        }
+        double dx = life.waymark().get(0) + 0.5 - p.getX(), dz = life.waymark().get(1) + 0.5 - p.getZ();
+        Notify.bar(p, Notify.Tone.HINT, "voyage.life.lens.waymark", (int) Math.round(Math.sqrt(dx * dx + dz * dz)),
+                Notify.text("voyage.life.compass." + SurveyRules.compass(dx, dz)), n, ids.size());
+    }
+
+    /** The Survey Lens: look at a creature and use it, up to {@link SurveyRules#LENS_RANGE} blocks away. */
+    public static class SurveyLensItem extends Item {
+        public SurveyLensItem(Properties props) {
+            super(props);
+        }
+
+        @Override
+        public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+            ItemStack stack = player.getItemInHand(hand);
+            if (player instanceof ServerPlayer p) {
+                Vec3 eye = p.getEyePosition(), look = p.getViewVector(1f), end = eye.add(look.scale(SurveyRules.LENS_RANGE));
+                EntityHitResult hit = ProjectileUtil.getEntityHitResult(level, p, eye, end, new AABB(eye, end).inflate(1),
+                        e -> e instanceof CreatureEntity && e.isAlive() && p.hasLineOfSight(e));
+                if (hit != null && hit.getEntity() instanceof CreatureEntity c) survey(p, c);
+                else point(p);
+                p.getCooldowns().addCooldown(this, 10);
+            }
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        }
+
+        @Override
+        public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
+            if (!(target instanceof CreatureEntity c)) return InteractionResult.PASS;
+            if (player instanceof ServerPlayer p) {
+                survey(p, c);
+                p.getCooldowns().addCooldown(this, 10);
+            }
+            return InteractionResult.sidedSuccess(player.level().isClientSide);
+        }
+    }
+
+    // ---- the apex and the Waymark ------------------------------------------------------------------------------
+
+    /**
+     * A player is near the Waymark's place: the Waymark is built if it isn't there, and the planet's apex is there
+     * for anyone who still has to deal with it.
+     *
+     * @param at where the Waymark block stands, one above the ground
+     */
+    static void wake(ServerPlayer p, ServerLevel level, String planetId, Planet planet, BlockPos at) {
+        Voyage.Data d = Voyage.Data.get(p.server);
+        if (!level.getBlockState(at).is(Voyage.WAYMARK.get())) {
+            build(level, at);
+            d.setWaymark(planetId, new Voyage.Site(Planets.dim(level), at));
+        }
+        if (!tools(p) || d.firsts(p.getUUID(), planetId).contains(SurveyRules.APEX)) return;
+        boolean here = !level.getEntitiesOfClass(CreatureEntity.class, new AABB(at).inflate(SurveyRules.WAKE_RANGE, 32, SurveyRules.WAKE_RANGE),
+                c -> c.isAlive() && apexOf(c).map(e -> e.getKey().equals(planetId)).orElse(false)).isEmpty();
+        if (here) return;
+        CreatureEntity apex = Primordia.CREATURE.get().create(level);
+        if (apex == null) return;
+        apex.setGenome(ApexDesigns.load(level, ResourceLocation.parse(planet.life().apex())));
+        apex.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 3.5, level.getRandom().nextFloat() * 360, 0);
+        apex.setRank(dev.primordia.core.progress.StageGoals.Rank.APEX);
+        level.addFreshEntity(apex);
+        boolean calm = mayCalm(p, apex);
+        Notify.alert(p, Notify.text(calm ? "voyage.life.apex_wakes_calm" : "voyage.life.apex_wakes", apex.getName().getString(), planet.name()));
+    }
+
+    /**
+     * The Waymark: a low dais of dark stone, the mark on a plinth at its centre, and a ring of standing stones tipped
+     * with amethyst, tall enough to see across a crater. Never replaces anything but air and loose cover.
+     */
+    static void build(ServerLevel level, BlockPos at) {
+        int r = 7;
+        BlockState dais = Blocks.POLISHED_DEEPSLATE.defaultBlockState(), rim = Blocks.SMOOTH_BASALT.defaultBlockState();
+        for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
+            double dist = Math.sqrt(x * x + z * z);
+            if (dist > r + 0.5) continue;
+            BlockPos ground = at.offset(x, -1, z);
+            level.setBlock(ground, dist <= 2.5 || Math.abs(dist - 5) < 0.6 ? dais : rim, 3);
+            for (int below = 1; below <= 4 && level.getBlockState(ground.below(below)).canBeReplaced(); below++) level.setBlock(ground.below(below), rim, 3);
+            for (int up = 1; up <= 12; up++) if (!level.getBlockState(ground.above(up)).isAir()) level.setBlock(ground.above(up), Blocks.AIR.defaultBlockState(), 3);
+        }
+        level.setBlock(at, Voyage.WAYMARK.get().defaultBlockState(), 3);
+        for (int i = 0; i < 8; i++) {
+            double a = Math.PI * 2 * i / 8;
+            BlockPos foot = at.offset((int) Math.round(Math.cos(a) * r), 0, (int) Math.round(Math.sin(a) * r));
+            int h = i % 2 == 0 ? 6 : 4;
+            for (int up = 0; up < h; up++) level.setBlock(foot.above(up), Blocks.CALCITE.defaultBlockState(), 3);
+            level.setBlock(foot.above(h), Blocks.AMETHYST_BLOCK.defaultBlockState(), 3);
+            level.setBlock(foot.above(h + 1), Blocks.AMETHYST_CLUSTER.defaultBlockState(), 3);
+        }
+    }
+
+    /** Whether this planet's apex will watch a player's displays: they have surveyed every species it rules. */
+    public static boolean mayCalm(ServerPlayer p, CreatureEntity apex) {
+        var e = apexOf(apex);
+        if (e.isEmpty() || !(apex.level() instanceof ServerLevel level)) return false;
+        return SurveyRules.mayCalm(firsts(p, e.get().getKey()), speciesIds(level, e.get().getValue()));
+    }
+
+    /** The planet's apex defeated or calmed, the first time: DNA, and a Genetic Sample of every part of its family. */
+    public static void apexDealt(ServerPlayer p, CreatureEntity apex, String how) {
+        var e = apexOf(apex);
+        if (e.isEmpty()) return;
+        String id = e.get().getKey();
+        Planet planet = e.get().getValue();
+        if (!tools(p)) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.life.no_tools");
+            return;
+        }
+        Voyage.Data d = Voyage.Data.get(p.server);
+        if (d.firsts(p.getUUID(), id).contains(SurveyRules.APEX)) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.life.apex_already", planet.name());
+            return;
+        }
+        if (how.equals("calmed")) d.addFirst(p.getUUID(), id, SurveyRules.APEX_CALMED);
+        first(p, id, planet, SurveyRules.APEX);
+        for (String part : family(planet)) apex.spawnAtLocation(GeneticSampleItem.of(part));
+        p.serverLevel().playSound(null, apex.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 1.0f, 0.9f);
+        Notify.event(p, "voyage", how.equals("calmed") ? "voyage.life.apex_calmed" : "voyage.life.apex_defeated",
+                apex.getName().getString(), planet.life().family(), planet.name());
+    }
+
+    /** Using the Waymark: once its apex is dealt with, you take its mark. */
+    static void useWaymark(ServerPlayer p, ServerLevel level, BlockPos pos) {
+        Voyage.Data d = Voyage.Data.get(p.server);
+        String id = d.planetOfWaymark(Planets.dim(level), pos).orElse(null);
+        Planet planet = id == null ? null : Planets.get(id).orElse(null);
+        if (planet == null) return;
+        var refusal = SurveyRules.waymarkRefusal(tools(p), d.firsts(p.getUUID(), id));
+        if (refusal.isPresent()) {
+            Notify.bar(p, Notify.Tone.NOTE, switch (refusal.get()) {
+                case NO_TOOLS -> "voyage.life.no_tools";
+                case APEX_GUARDS -> "voyage.life.waymark.guarded";
+                case TAKEN -> "voyage.life.waymark.taken";
+            }, planet.name(), waymarks(p), SurveyRules.WAYMARKS_FOR_KILN);
+            return;
+        }
+        first(p, id, planet, SurveyRules.WAYMARK);
+        level.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 60, 0.4, 1.5, 0.4, 0.05);
+        level.playSound(null, pos, PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.BLOCKS, 1.0f, 1.2f);
+        Notify.event(p, "voyage", "voyage.life.waymark.took", planet.name(), waymarks(p), SurveyRules.WAYMARKS_FOR_KILN);
+    }
+
+    /** The Waymarks a player's team holds: their own and their town's (the ending is per team). */
+    public static int waymarks(ServerPlayer p) {
+        Voyage.Data d = Voyage.Data.get(p.server);
+        Set<UUID> team = new LinkedHashSet<>();
+        team.add(p.getUUID());
+        Voyage.town(p).ifPresent(t -> team.addAll(dev.primordia.neoforge.civ.rival.RivalCities.members(p.server, t)));
+        Set<String> marks = new LinkedHashSet<>();
+        for (UUID member : team)
+            for (String planet : d.planetsOf(member)) if (d.firsts(member, planet).contains(SurveyRules.WAYMARK)) marks.add(planet);
+        return marks.size();
+    }
+
+    /** A planet's Waymark. Using it takes the mark; it can't be broken or carried. */
+    public static class WaymarkBlock extends Block {
+        public static final MapCodec<WaymarkBlock> CODEC = simpleCodec(WaymarkBlock::new);
+        static final VoxelShape SHAPE = Block.box(3, 0, 3, 13, 16, 13);
+
+        public WaymarkBlock(Properties props) {
+            super(props);
+        }
+
+        @Override
+        protected MapCodec<? extends Block> codec() {
+            return CODEC;
+        }
+
+        @Override
+        protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+            return SHAPE;
+        }
+
+        @Override
+        protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+            if (player instanceof ServerPlayer p && level instanceof ServerLevel sl) useWaymark(p, sl, pos);
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+
+        @Override
+        public void animateTick(BlockState state, Level level, BlockPos pos, net.minecraft.util.RandomSource r) {
+            if (r.nextInt(2) == 0)
+                level.addParticle(ParticleTypes.GLOW, pos.getX() + 0.2 + r.nextDouble() * 0.6, pos.getY() + 1.05, pos.getZ() + 0.2 + r.nextDouble() * 0.6, 0, 0.03, 0);
+        }
+    }
+
+    // ---- the journal's Planets tab -----------------------------------------------------------------------------
+
+    /** The Planets tab for a player: every planet they have a first on. */
+    public static PlanetPage page(ServerPlayer p) {
+        Voyage.Data d = Voyage.Data.get(p.server);
+        List<PlanetPage.Entry> out = new ArrayList<>();
+        for (String id : d.planetsOf(p.getUUID())) {
+            Planet planet = Planets.get(id).orElse(null);
+            if (planet == null) continue;
+            List<String[]> species = species(p.serverLevel(), planet).stream().map(g -> new String[]{g.id().toString(), g.name()}).toList();
+            out.add(SurveyRules.page(id, planet, species, d.firsts(p.getUUID(), id), Planets.cover(p, planet)));
+        }
+        return new PlanetPage(out, waymarks(p), SurveyRules.WAYMARKS_FOR_KILN);
+    }
+
+    public static CompoundTag write(PlanetPage page) {
+        CompoundTag tag = new CompoundTag();
+        tag.putInt("Waymarks", page.waymarks());
+        tag.putInt("Needed", page.waymarksNeeded());
+        ListTag list = new ListTag();
+        for (PlanetPage.Entry e : page.planets()) {
+            CompoundTag t = new CompoundTag();
+            t.putString("Id", e.id());
+            t.putString("Name", e.name());
+            t.putString("Blurb", e.blurb());
+            t.putString("Family", e.family());
+            t.putInt("Cover", e.cover());
+            ListTag lines = new ListTag();
+            for (PlanetPage.Line l : e.lines()) {
+                CompoundTag lt = new CompoundTag();
+                lt.putString("Key", l.key());
+                lt.putString("Arg", l.arg());
+                lt.putBoolean("Done", l.done());
+                lt.putInt("Dna", l.dna());
+                lines.add(lt);
+            }
+            t.put("Lines", lines);
+            list.add(t);
+        }
+        tag.put("Planets", list);
+        return tag;
+    }
+
+    public static PlanetPage read(CompoundTag tag) {
+        List<PlanetPage.Entry> out = new ArrayList<>();
+        for (Tag x : tag.getList("Planets", Tag.TAG_COMPOUND)) {
+            CompoundTag t = (CompoundTag) x;
+            List<PlanetPage.Line> lines = new ArrayList<>();
+            for (Tag y : t.getList("Lines", Tag.TAG_COMPOUND)) {
+                CompoundTag lt = (CompoundTag) y;
+                lines.add(new PlanetPage.Line(lt.getString("Key"), lt.getString("Arg"), lt.getBoolean("Done"), lt.getInt("Dna")));
+            }
+            out.add(new PlanetPage.Entry(t.getString("Id"), t.getString("Name"), t.getString("Blurb"), t.getString("Family"), t.getInt("Cover"), lines));
+        }
+        return new PlanetPage(out, tag.getInt("Waymarks"), tag.getInt("Needed"));
+    }
+
+    // ---- for tests ---------------------------------------------------------------------------------------------
+
+    /** Wakes a planet's Waymark at {@code at} with the block alone standing in for the built structure. */
+    public static void forTestsWake(ServerPlayer p, ServerLevel level, String planetId, BlockPos at) {
+        level.setBlockAndUpdate(at, Voyage.WAYMARK.get().defaultBlockState());
+        Voyage.Data.get(p.server).setWaymark(planetId, new Voyage.Site(Planets.dim(level), at));
+        wake(p, level, planetId, Planets.get(planetId).orElseThrow(), at);
+    }
+
+    public static void forTestsUseWaymark(ServerPlayer p, ServerLevel level, BlockPos pos) {
+        useWaymark(p, level, pos);
+    }
+
+    public static void forTestsForget(MinecraftServer server, UUID player, String planetId) {
+        Voyage.Data d = Voyage.Data.get(server);
+        d.firsts.remove(player);
+        d.waymarks.remove(planetId);
+        d.setDirty();
+    }
+}
