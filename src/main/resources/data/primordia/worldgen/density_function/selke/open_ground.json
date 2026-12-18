@@ -1,0 +1,36 @@
+{
+  "type": "minecraft:cache_2d",
+  "argument": {
+    "type": "primordia:open_ground",
+    "pads": [
+      {
+        "x": 0,
+        "z": 0,
+        "radius": 16,
+        "ease": 56,
+        "min_y": 99
+      },
+      {
+        "x": 500,
+        "z": 400,
+        "radius": 16,
+        "ease": 56,
+        "min_y": 99
+      },
+      {
+        "x": -600,
+        "z": -300,
+        "radius": 16,
+        "ease": 56,
+        "min_y": 99
+      },
+      {
+        "x": 140,
+        "z": 120,
+        "radius": 10,
+        "ease": 44,
+        "min_y": 99
+      }
+    ]
+  }
+}

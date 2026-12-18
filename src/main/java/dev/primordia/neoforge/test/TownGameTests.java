@@ -3182,7 +3182,10 @@ public final class TownGameTests {
             outpost = dev.primordia.neoforge.voyage.Terraform.forTestsGrow(server, end, outpost, 3);
             helper.assertTrue(outpost.stage() == dev.primordia.core.voyage.TerraRules.Stage.STIRRING && outpost.shifted() > 0, "Three dawns stir the land: " + outpost.terra() + ", shifted " + outpost.shifted());
             helper.assertTrue(end.getBiome(site).is(net.minecraft.world.level.biome.Biomes.SAVANNA), "The air at the outpost shifted");
-            helper.assertTrue(dev.primordia.neoforge.voyage.Terraform.forTestsGreen(end, outpost, patch.getX(), patch.getZ()) && end.getBlockState(patch).is(Blocks.DIRT), "Bare ground turns to soil");
+            // The three dawns green spots of their own choosing, and now and then one is this patch: then it is soil already.
+            boolean already = end.getBlockState(patch).is(Blocks.DIRT);
+            helper.assertTrue((already || dev.primordia.neoforge.voyage.Terraform.forTestsGreen(end, outpost, patch.getX(), patch.getZ())) && end.getBlockState(patch).is(Blocks.DIRT),
+                    "Bare ground turns to soil: " + end.getBlockState(patch) + " at " + patch + ", chunk loaded " + end.hasChunk(patch.getX() >> 4, patch.getZ() >> 4));
             helper.assertFalse(dev.primordia.neoforge.voyage.Terraform.forTestsLiving(p), "Stirring land still needs gear");
             int madeBefore = dev.primordia.core.voyage.ColonyRules.made(outpost);
             outpost = dev.primordia.neoforge.voyage.Terraform.forTestsGrow(server, end, outpost, 30);

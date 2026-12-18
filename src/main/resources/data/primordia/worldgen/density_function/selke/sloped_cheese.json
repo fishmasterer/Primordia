@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:add",
+  "argument1": {
+    "type": "minecraft:mul",
+    "argument1": 16.0,
+    "argument2": "primordia:selke/depth"
+  },
+  "argument2": {
+    "type": "minecraft:mul",
+    "argument1": "primordia:selke/open_ground",
+    "argument2": {
+      "type": "minecraft:mul",
+      "argument1": 0.4,
+      "argument2": {
+        "type": "minecraft:noise",
+        "noise": "primordia:selke/rough",
+        "xz_scale": 1.0,
+        "y_scale": 1.0
+      }
+    }
+  }
+}

@@ -2,7 +2,7 @@
   "type": "primordia:verdance",
   "generator": {
     "type": "minecraft:noise",
-    "settings": "minecraft:overworld",
+    "settings": "primordia:verdance",
     "biome_source": {
       "type": "minecraft:fixed",
       "biome": "primordia:verdance_canopy"
