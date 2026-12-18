@@ -29,7 +29,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.UUID;
 
 /**
- * Nine slots of food. Every {@link #FEED_EVERY} ticks each hurt, befriended creature on the keeper's side within
+ * Nine slots of food (and farm animal feed, which livestock in a tribe's Pen eat at dawn). Every {@link #FEED_EVERY} ticks each hurt, befriended creature on the keeper's side within
  * {@link #RADIUS} blocks eats one item its diet accepts and heals by its nutrition. Creatures eat from it whether
  * or not the keeper is online, so a teammate can keep a friend's pack fed. Hoppers may add food, never take it.
  */
@@ -92,7 +92,14 @@ public class FeedingTroughBlockEntity extends BaseContainerBlockEntity implement
     @Override protected AbstractContainerMenu createMenu(int id, Inventory inv) { return new DispenserMenu(id, inv, this); }
     @Override public int getContainerSize() { return SIZE; }
     @Override public boolean stillValid(Player player) { return keepers.mayUse(player) && super.stillValid(player); }
-    @Override public boolean canPlaceItem(int slot, ItemStack stack) { return stack.has(DataComponents.FOOD); }
+    @Override public boolean canPlaceItem(int slot, ItemStack stack) { return stack.has(DataComponents.FOOD) || isFeed(stack); }
+
+    /** Farm animal feed (seeds, wheat and the like) for livestock in a tribe's Pen ({@code tribe.PenPostBlockEntity}). */
+    public static boolean isFeed(ItemStack stack) {
+        return stack.is(net.minecraft.tags.ItemTags.CHICKEN_FOOD) || stack.is(net.minecraft.tags.ItemTags.COW_FOOD)
+                || stack.is(net.minecraft.tags.ItemTags.SHEEP_FOOD) || stack.is(net.minecraft.tags.ItemTags.PIG_FOOD)
+                || stack.is(net.minecraft.tags.ItemTags.GOAT_FOOD) || stack.is(net.minecraft.tags.ItemTags.RABBIT_FOOD);
+    }
     @Override public int[] getSlotsForFace(Direction side) { return ALL; }
     @Override public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction dir) { return canPlaceItem(slot, stack); }
     @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction dir) { return false; }
