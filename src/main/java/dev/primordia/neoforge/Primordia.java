@@ -94,6 +94,9 @@ public final class Primordia {
     public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<net.minecraft.world.inventory.ChestMenu>> TOTEM_STORES_MENU =
             MENUS.register("totem_stores", () -> new net.minecraft.world.inventory.MenuType<>((id, inv) -> new net.minecraft.world.inventory.ChestMenu(
                     Primordia.TOTEM_STORES_MENU.get(), id, inv, new net.minecraft.world.SimpleContainer(27), 3), net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS));
+    /** The Town Chest: three rows that take only what the town can use, and a panel of what that is. */
+    public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<dev.primordia.neoforge.civ.TownChestMenu>> TOWN_CHEST_MENU =
+            MENUS.register("town_chest", () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(dev.primordia.neoforge.civ.TownChestMenu::new));
     public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<dev.primordia.neoforge.entity.NestBlockEntity>> NEST_ENTITY =
             BLOCK_ENTITIES.register("nest", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
                     .of(dev.primordia.neoforge.entity.NestBlockEntity::new, NEST.get()).build(null));

@@ -85,7 +85,7 @@ public class TownChestBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (player instanceof ServerPlayer p && level.getBlockEntity(pos) instanceof TownChestBlockEntity chest) {
-            if (chest.canOpen(p)) p.openMenu(chest);
+            if (chest.canOpen(p)) p.openMenu(chest, buf -> TownChests.panel(p, chest).write(buf));
             else TownChests.refuse(p);
         }
         return InteractionResult.SUCCESS;

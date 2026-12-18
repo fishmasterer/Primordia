@@ -20,6 +20,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -111,6 +113,16 @@ public final class TownChests {
         }
         if (ledger != before) data.putLedger(id, ledger);
         return changed;
+    }
+
+    /** The Town Chest screen's panel: the town it feeds, today's intake, and the next level's cost. */
+    public static TownChestPanel panel(ServerPlayer p, TownChestBlockEntity chest) {
+        Optional<Town> town = townAt(p.server, chest.getLevel(), chest.getBlockPos());
+        if (town.isEmpty()) return TownChestPanel.EMPTY;
+        List<dev.primordia.neoforge.network.OpenTownHallPayload.Check> next = new ArrayList<>();
+        for (var n : dev.primordia.core.civ.TownLevel.needs(town.get().level(), Towns.have(p, town.get())))
+            next.add(new dev.primordia.neoforge.network.OpenTownHallPayload.Check(n.label(), n.met()));
+        return new TownChestPanel(town.get().name(), Towns.goods(p.server, town.get().id()), town.get().level(), next);
     }
 
     /** On town land only those who may live in the town open its chests; off it, anyone may. */
