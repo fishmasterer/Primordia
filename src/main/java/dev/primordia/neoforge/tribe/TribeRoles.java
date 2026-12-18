@@ -322,6 +322,17 @@ public final class TribeRoles {
         return true;
     }
 
+    /** The order wheel's Work late: the Work order, and the coming night the tribe works until midnight. */
+    public static boolean workLate(ServerPlayer p) {
+        Optional<Tribe> t = commandedBy(p);
+        if (t.isEmpty()) return false;
+        if (work(p.server, t.get()).order() != TribeOrder.WORK) setOrder(p.server, t.get(), TribeOrder.WORK);
+        TribeDay.workLate(p.serverLevel(), t.get());
+        Notify.bar(p, Notify.Tone.NEWS, "tribe.work_late.set", t.get().name());
+        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_HORN.get(), SoundSource.PLAYERS, 0.9f, 0.7f);
+        return true;
+    }
+
     private static void give(ServerPlayer p, Tribe t, TribeOrder next) {
         setOrder(p.server, t, next);
         p.displayClientMessage(Notify.text("tribe.tribe_roles.msg", t.name(), next.title(), next.hint())

@@ -175,6 +175,8 @@ public final class WorkGoals {
         @Override
         public void start() {
             ticksPerBlock = JobRules.ticksPerBlock(stats(c));
+            // Tribe builders keep the day (they sleep at night), so they build faster in the hours they work.
+            if (dev.primordia.neoforge.tribe.TribeRoles.tribeOf(c).isPresent()) ticksPerBlock = dev.primordia.core.job.DayRoutine.faster(ticksPerBlock);
             index = -1;
             target = null;
             cooldown = ticksPerBlock;

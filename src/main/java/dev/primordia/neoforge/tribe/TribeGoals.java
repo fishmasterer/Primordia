@@ -347,7 +347,7 @@ public final class TribeGoals {
             report(c, foraging ? dev.primordia.core.job.Tasks.FORAGE : dev.primordia.core.job.Tasks.HARVEST, "");
             double skill = TribeRoles.skill(c, Roles.GATHERER);
             int base = TribeWorkRules.HARVEST_TICKS * (foraging ? TribeWorkRules.FORAGE_SLOWDOWN : 1);
-            if (++work < TribeWorkRules.ticksFor(base, skill)) return;
+            if (++work < dev.primordia.core.job.DayRoutine.faster(TribeWorkRules.ticksFor(base, skill))) return; // the day's shorter hours
             work = 0;
             if (foraging) {
                 USED.get().computeIfAbsent(t.get().id(), k -> new HashMap<>()).put(target.asLong(), level.getGameTime());
@@ -463,7 +463,7 @@ public final class TribeGoals {
         if (Party.sharedKill(hunter, t.get(), meat)) return; // a party's kill goes straight to the Totem
         if (!TribeRoles.roleOf(t.get(), hunter.getUUID()).equals(Roles.HUNTER)) return;
         boolean omnivore = t.get().copy().diet() == Diet.OMNIVORE;
-        carry(hunter, TribeWorkRules.yield(meat, TribeRoles.skill(hunter, Roles.HUNTER), omnivore));
+        carry(hunter, dev.primordia.core.job.DayRoutine.more(TribeWorkRules.yield(meat, TribeRoles.skill(hunter, Roles.HUNTER), omnivore))); // the day's shorter hours
     }
 
     // ---- orders -----------------------------------------------------------------------------------------------

@@ -187,7 +187,7 @@ public final class HelpOut {
             }
             c.getLookControl().setLookAt(Vec3.atCenterOf(forage));
             c.setActivity(dev.primordia.core.anim.Activity.WORK);
-            if (++work < TribeWorkRules.ticksFor(TribeWorkRules.HARVEST_TICKS * TribeWorkRules.FORAGE_SLOWDOWN, 1.0)) return;
+            if (++work < dev.primordia.core.job.DayRoutine.faster(TribeWorkRules.ticksFor(TribeWorkRules.HARVEST_TICKS * TribeWorkRules.FORAGE_SLOWDOWN, 1.0))) return;
             work = 0;
             TribeGoals.USED.get().computeIfAbsent(t.get().id(), k -> new java.util.HashMap<>()).put(forage.asLong(), level.getGameTime());
             level.playSound(null, forage, PrimordiaSounds.TRIBE_GATHER.get(), SoundSource.NEUTRAL, 0.6f, 1.0f);
