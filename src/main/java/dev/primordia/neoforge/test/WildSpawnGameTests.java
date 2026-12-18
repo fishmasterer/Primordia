@@ -313,6 +313,98 @@ public final class WildSpawnGameTests {
                 + ", running " + herd.get(0).goals().getAvailableGoals().stream().filter(w -> w.isRunning()).map(w -> w.getGoal().getClass().getSimpleName()).toList()));
     }
 
+    // ---- the wild food chain ------------------------------------------------------------------------------
+
+    /** One marked wild creature of {@code preset}, in herd {@code id}, living a morning (the foraging phase). */
+    static CreatureEntity wildOne(GameTestHelper helper, String preset, long id, BlockPos at) {
+        HerdRhythmGoal.TEST_DAY_TIME.get().put(id, 2000L);
+        CreatureEntity c = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), at);
+        c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get(preset).apply(java.util.UUID.randomUUID()));
+        c.setWildMark(new WildMark(id, "test", Niche.Context.LAND, helper.getLevel().getGameTime(), Niche.Rhythm.DIURNAL));
+        c.setHealth(c.getMaxHealth());
+        return c;
+    }
+
+    /** Who a hunter picks: never its own herd, pets or unmarked creatures, and the hurt one before the healthy one. */
+    @GameTest(template = "floor", batch = "food_chain")
+    public static void hunterPicksTheWeakest(GameTestHelper helper) {
+        CreatureEntity hunter = wildOne(helper, "hexapod", 5101, new BlockPos(1, 2, 1));
+        CreatureEntity packmate = wildOne(helper, "hexapod", 5101, new BlockPos(2, 2, 1));
+        CreatureEntity healthy = wildOne(helper, "starter", 5102, new BlockPos(4, 2, 4));
+        CreatureEntity hurt = wildOne(helper, "starter", 5102, new BlockPos(5, 2, 5));
+        CreatureEntity pet = wildOne(helper, "starter", 5103, new BlockPos(3, 2, 5));
+        for (CreatureEntity c : List.of(hunter, packmate, healthy, hurt, pet)) c.setNoAi(true);
+        pet.setTame(true, false);
+        pet.setHealth(1);
+        packmate.setHealth(1);
+        hurt.setHealth(hurt.getMaxHealth() * 0.3f);
+        helper.assertTrue(hunter.diet() == dev.primordia.core.progress.Diet.CARNIVORE, "The hunter eats meat: " + hunter.diet());
+        helper.assertFalse(dev.primordia.neoforge.wild.FoodChains.hungry(hunter), "A hunter that has just spawned isn't hungry yet");
+        dev.primordia.neoforge.wild.FoodChains.starve(hunter);
+        helper.assertTrue(dev.primordia.neoforge.wild.FoodChains.hungry(hunter), "Starved, it is hungry");
+        helper.assertFalse(dev.primordia.neoforge.wild.FoodChains.hungry(healthy), "A creature that isn't a carnivore never hunts: " + healthy.diet());
+        CreatureEntity pick = dev.primordia.neoforge.wild.FoodChains.pickPrey(hunter);
+        helper.assertTrue(pick == hurt, "It goes for the hurt one, picked " + (pick == null ? "nothing" : pick == healthy ? "the healthy one"
+                : pick == pet ? "the pet" : pick == packmate ? "its packmate" : "something else"));
+        helper.succeed();
+    }
+
+    /** A hungry hunter creeps up on an animal that can't get away, catches it, eats, and is then no longer hungry. */
+    @GameTest(template = "floor", batch = "food_chain", timeoutTicks = 600)
+    public static void hungryHunterStalksAndEats(GameTestHelper helper) {
+        CreatureEntity hunter = wildOne(helper, "hexapod", 5201, new BlockPos(1, 2, 1));
+        CreatureEntity prey = wildOne(helper, "starter", 5202, new BlockPos(6, 2, 6));
+        prey.setNoAi(true);
+        prey.setHealth(1);
+        dev.primordia.neoforge.wild.FoodChains.starve(hunter);
+        boolean[] stalked = new boolean[1];
+        helper.onEachTick(() -> {
+            var goal = hunter.goals().getAvailableGoals().stream().filter(w -> w.isRunning() && w.getGoal() instanceof dev.primordia.neoforge.wild.HuntGoal)
+                    .map(w -> (dev.primordia.neoforge.wild.HuntGoal) w.getGoal()).findFirst();
+            if (goal.isPresent() && goal.get().stalking() == prey) stalked[0] = true;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(stalked[0], "The hunter should stalk first, hungry " + dev.primordia.neoforge.wild.FoodChains.hungry(hunter)
+                    + ", would pick " + (dev.primordia.neoforge.wild.FoodChains.pickPrey(hunter) == prey));
+            helper.assertTrue(!prey.isAlive(), "The prey should be caught, health " + prey.getHealth() + ", hunter target " + hunter.getTarget()
+                    + " at " + hunter.blockPosition());
+            helper.assertTrue(hunter.foodChain().prey() == null && !dev.primordia.neoforge.wild.FoodChains.hungry(hunter), "Fed, it stops hunting");
+        });
+    }
+
+    /** The alarm: the herd runs from the hunter as one, and its alpha turns to face it. */
+    @GameTest(template = "floor", batch = "food_chain", timeoutTicks = 200)
+    public static void herdRunsAndTheAlphaStands(GameTestHelper helper) {
+        CreatureEntity hunter = wildOne(helper, "hexapod", 5301, new BlockPos(1, 2, 1));
+        hunter.setNoAi(true);
+        List<CreatureEntity> herd = List.of(wildOne(helper, "starter", 5302, new BlockPos(2, 2, 2)),
+                wildOne(helper, "starter", 5302, new BlockPos(3, 2, 2)), wildOne(helper, "starter", 5302, new BlockPos(2, 2, 3)));
+        CreatureEntity alpha = herd.get(0);
+        alpha.setRank(dev.primordia.core.progress.StageGoals.Rank.ALPHA);
+        double[] before = herd.stream().mapToDouble(c -> c.distanceTo(hunter)).toArray();
+        dev.primordia.neoforge.wild.FoodChains.alarm(herd.get(1), hunter);
+        helper.assertTrue(alpha.getTarget() == hunter, "The alpha faces the hunter");
+        helper.assertTrue(alpha.foodChain().threat() == null, "The alpha isn't running");
+        helper.assertTrue(herd.get(1).foodChain().threat() == hunter && herd.get(2).foodChain().threat() == hunter, "The others know what to run from");
+        helper.assertTrue(hunter.foodChain().threat() == null, "A call doesn't scare the hunter itself");
+        // The test floor is a small walled box, so the two can't both be far off at one moment, and how far each
+        // gets depends on who took the corner: each has to have run and put some distance behind it at some point.
+        double[] furthest = before.clone();
+        boolean[] ran = new boolean[3];
+        helper.onEachTick(() -> {
+            for (int i = 1; i < 3; i++) {
+                furthest[i] = Math.max(furthest[i], herd.get(i).distanceTo(hunter));
+                if (herd.get(i).goals().getAvailableGoals().stream().anyMatch(w -> w.isRunning() && w.getGoal() instanceof dev.primordia.neoforge.wild.HerdFleeGoal))
+                    ran[i] = true;
+            }
+        });
+        helper.succeedWhen(() -> {
+            for (int i = 1; i < 3; i++)
+                helper.assertTrue(ran[i] && furthest[i] > before[i] + 1, "Herd member " + i + " should have run (" + ran[i] + "), was " + before[i]
+                        + " away and got no further than " + furthest[i]);
+        });
+    }
+
     // ---- step 5: swimmers -----------------------------------------------------------------------------------
 
     static Niche waterNiche(int herd) {

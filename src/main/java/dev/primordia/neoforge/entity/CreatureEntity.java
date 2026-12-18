@@ -122,6 +122,10 @@ public class CreatureEntity extends TamableAnimal {
         }
     };
     private int downedTicks;
+    /** Its part in the wild food chain: what it hunts or runs from ({@link dev.primordia.neoforge.wild.FoodChains}). */
+    private final dev.primordia.neoforge.wild.FoodChains.State foodChain = new dev.primordia.neoforge.wild.FoodChains.State();
+
+    public dev.primordia.neoforge.wild.FoodChains.State foodChain() { return foodChain; }
     private int befriendTries;
     /** Game time before which this wild creature is still busy with the last meal it was offered (not saved). */
     private long befriendReadyAt;
@@ -622,7 +626,10 @@ public class CreatureEntity extends TamableAnimal {
                 e -> e instanceof CreatureEntity c && c.isGiant() && !isGiant() && !isTame()));
         // Hatchlings keep away from monsters (Spore: babies flee danger and don't fight back).
         goalSelector.addGoal(3, new AvoidEntityGoal<>(this, Monster.class, 10.0f, 1.0, 1.3, e -> isBaby()));
+        // The wild food chain: a herd that hears the alarm runs together, and a hungry meat-eater stalks other herds.
+        goalSelector.addGoal(3, new dev.primordia.neoforge.wild.HerdFleeGoal(this));
         goalSelector.addGoal(4, new WindupMeleeGoal(this, 1.2, true));
+        goalSelector.addGoal(6, new dev.primordia.neoforge.wild.HuntGoal(this));
         goalSelector.addGoal(5, new net.minecraft.world.entity.ai.goal.BreedGoal(this, 1.0));
         // Jobs (builder, gatherer, guard) run at priority 5 and keep a working creature from following.
         dev.primordia.neoforge.work.WorkGoals.add(this, goalSelector, targetSelector);
@@ -987,6 +994,7 @@ public class CreatureEntity extends TamableAnimal {
             }
             if (isTame() && dev.primordia.neoforge.util.Ticks.every(this, 20)) Bonds.tick(this, 20);
             if (noRoomFor > 0) noRoomFor--;
+            if (!isTame() && dev.primordia.neoforge.util.Ticks.every(this, 10)) dev.primordia.neoforge.wild.FoodChains.tick(this);
             if (order == Order.NEST && dev.primordia.neoforge.util.Ticks.every(this, 40)) NestKeeping.check(this);
             if (isTame() || groupOwner != null) unstick.tick(this); // tribe members and pets climb out of pits
             if ((isTame() || groupOwner != null) && dev.primordia.neoforge.util.Ticks.every(this, 10)) dropFriendlyTarget();
@@ -1810,6 +1818,10 @@ public class CreatureEntity extends TamableAnimal {
                 && dev.primordia.core.companion.MoveRules.zone(yBodyRot, a.getX() - getX(), a.getZ() - getZ()) == dev.primordia.core.companion.MoveRules.Zone.REAR)
             partMoves.hitFromBehind();
         if (hurt) PartHooks.onHurt(this, abilities, source);
+        // Bitten by a wild hunter: its cry sends the herd running.
+        if (hurt && !level().isClientSide && isAlive() && source.getEntity() instanceof CreatureEntity hunter && !hunter.isTame()
+                && hunter.foodChain().prey() != null)
+            dev.primordia.neoforge.wild.FoodChains.alarm(this, hunter);
         if (hurt && !level().isClientSide && !isTame() && source.getEntity() instanceof ServerPlayer p
                 && !dev.primordia.neoforge.tidepool.TidePool.isMicroSwimmer(this)) { // tiny fish aren't a species you meet
             impress.end(this);
