@@ -93,6 +93,35 @@ public final class TradeRoutes {
         return get(server, city, town, TradeRoute.DAY) == (int) online(server, town) ? get(server, city, town, TradeRoute.TODAY) : 0;
     }
 
+    /**
+     * Everything about the town's trade with one city, for the Atlas's Trade page: what chat said once, kept where it
+     * can be read again (0.24.6 playtest: "things like these should have a dedicated menu").
+     */
+    public static List<String> book(MinecraftServer server, RivalCity c, Town town) {
+        List<String> out = new ArrayList<>();
+        if (!isOpen(server, c.id(), town.id())) {
+            boolean free = town.style() == TownStyle.MERCANTILE;
+            out.add("No route yet. Sneak-use its market keeper to open one: " + (free ? "free for a Mercantile town" : TradeRoute.OPEN_COST + " wealth")
+                    + ", once your relation is above " + c.trait().routeOpensAt() + ".");
+            return out;
+        }
+        TradeRoute.Grade g = grade(server, c.id(), town);
+        out.add("Route: " + TradeRoute.describe(g, doneToday(server, c.id(), town.id())) + ".");
+        if (g != TradeRoute.Grade.RAIL)
+            out.add("  Raise it: ride to the city along a road (" + TradeRoute.Grade.ROAD.perDay + " a day) or a rail (" + TradeRoute.Grade.RAIL.perDay + " a day).");
+        out.add("Deliver: a crate of " + TradeRoute.CRATE + " of one item to its market keeper. The third crate in a row of the same item counts half.");
+        List<String> wants = new ArrayList<>();
+        for (String w : c.wants()) wants.add(RivalCityWorld.itemName(w));
+        if (!wants.isEmpty()) out.add("  Wants (count double): " + String.join(", ", wants) + ".");
+        out.add("  Sells: " + RivalCityWorld.itemName(c.speciality()) + ".");
+        out.add("Deliveries made: " + get(server, c.id(), town.id(), TradeRoute.DELIVERIES) + ".");
+        int kept = Integer.bitCount(get(server, c.id(), town.id(), dev.primordia.core.civ.rival.TradeContracts.DONE));
+        out.add("Contracts kept: " + kept + "/3. A new one is offered at loyalty " + dev.primordia.core.civ.rival.TradeContracts.AT[0] + ", "
+                + dev.primordia.core.civ.rival.TradeContracts.AT[1] + " and " + dev.primordia.core.civ.rival.TradeContracts.AT[2] + ".");
+        TradeDeals.status(server, c, town).ifPresentOrElse(st -> out.add("  " + st), () -> out.add("  No contract on offer right now."));
+        return out;
+    }
+
     // ---- opening ----------------------------------------------------------------------------------------------
 
     /** Opens a route for the player's town at this city, paying from its stockpile. Returns whether it opened. */
