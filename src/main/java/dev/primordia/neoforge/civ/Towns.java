@@ -211,7 +211,7 @@ public final class Towns {
                     .orElse(TownFounding.carryover(0, 0, 1, TownStyle.MERCANTILE));
             String name = tribe.map(t -> defaultName(t.name())).orElse("");
             msg = new OpenTownHallPayload(hall.getBlockPos(), false, name, refusal, c.style().displayName, c.style().perk(),
-                    c.citizens(), c.huts(), c.claimFrom(), c.claimTo(), checklist(p, hall, tribe), 0, List.of(), 0, "", "", List.of(), "", List.of());
+                    c.citizens(), c.huts(), c.claimFrom(), c.claimTo(), checklist(p, hall, tribe), 0, List.of(), 0, "", "", List.of(), "", List.of(), 0);
         } else {
             Town town = TownSavedData.get(p.server).get(hall.town().get()).orElseThrow();
             if (town.leader().equals(p.getUUID())) Charters.giveOwed(p, town); // towns already past level 3
@@ -226,7 +226,8 @@ public final class Towns {
             msg = new OpenTownHallPayload(hall.getBlockPos(), true, town.name(), "", town.style().displayName, town.style().perk(),
                     citizens, 0, 0, TownRules.side(TownRules.CLAIM_RADIUS), bell, town.foundedDay(), goods(p.server, town.id()),
                     town.level(), size.displayName, size == dev.primordia.core.civ.CitySize.CITY ? "" : size.next().displayName, growth, cityLine(p.server, town, size.rings),
-                    dev.primordia.neoforge.civ.rival.Governors.ledger(p.server, town));
+                    dev.primordia.neoforge.civ.rival.Governors.ledger(p.server, town),
+                    dev.primordia.neoforge.tribe.TribeOffers.waiting(p.server, town.id()));
         }
         Net.send(p, msg);
     }
@@ -443,6 +444,17 @@ public final class Towns {
             }
             case TownHallActionPayload.CITIZENS -> Roles.citizens(p);
             case TownHallActionPayload.TOWNS -> Diplomacy.list(p);
+            case TownHallActionPayload.OFFERS -> dev.primordia.neoforge.tribe.TribeOffers.open(p, pos);
+            case TownHallActionPayload.OFFER_ACCEPT, TownHallActionPayload.OFFER_DECLINE -> {
+                try {
+                    UUID offer = UUID.fromString(text);
+                    if (action == TownHallActionPayload.OFFER_ACCEPT) dev.primordia.neoforge.tribe.TribeOffers.accept(p, offer);
+                    else dev.primordia.neoforge.tribe.TribeOffers.decline(p, offer);
+                } catch (IllegalArgumentException e) {
+                    return;
+                }
+                dev.primordia.neoforge.tribe.TribeOffers.open(p, pos);
+            }
             default -> {}
         }
     }

@@ -698,6 +698,63 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /** A saved tribe's offers wait at the Town Hall: a gift goes to the stores, a champion joins the citizens. */
+    @GameTest(template = "floor", batch = "town_offers", timeoutTicks = 200)
+    public static void aSavedTribesOffersAreAnsweredAtTheHall(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        var hallBe = hall(helper, p);
+        Town a = Towns.found(p, hallBe, "Oakmere").orElseThrow();
+        var server = p.server;
+        var towns = TownSavedData.get(server);
+        try {
+            var rivals = dev.primordia.neoforge.tribe.RivalSavedData.get(server).all().stream().filter(r -> r.tribe().equals(a.id())).toList();
+            var from = rivals.isEmpty() ? dev.primordia.neoforge.tribe.Rivals.appearAll(server, TribeSavedData.get(server).get(a.id()).orElseThrow()).get(0) : rivals.get(0);
+            var M = dev.primordia.core.sim.Resource.MATERIALS;
+            var gift = dev.primordia.neoforge.tribe.TribeOffers.forTestsSend(server, a, from, 1, 0.0);
+            helper.assertTrue(gift.kind() == dev.primordia.core.tribe.TribeThanks.Kind.MATERIALS && gift.amount() == 24, "One save: a gift of materials: " + gift);
+            var view = dev.primordia.neoforge.tribe.TribeOffers.view(p, hallBe.getBlockPos()).orElseThrow();
+            helper.assertTrue(view.offers().size() == 1 && view.refusal().isEmpty() && view.offers().get(0).blocked().isEmpty(), "The leader can answer it");
+            var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            dev.primordia.neoforge.network.OpenOffersPayload.STREAM_CODEC.encode(buf, view);
+            helper.assertTrue(dev.primordia.neoforge.network.OpenOffersPayload.STREAM_CODEC.decode(buf).equals(view), "The offers survive the network");
+            // The Hall's action carries an id, which is longer than a town's name may be.
+            var act = new dev.primordia.neoforge.network.TownHallActionPayload(hallBe.getBlockPos(), dev.primordia.neoforge.network.TownHallActionPayload.OFFER_ACCEPT, gift.id().toString());
+            var abuf = io.netty.buffer.Unpooled.buffer();
+            dev.primordia.neoforge.network.TownHallActionPayload.STREAM_CODEC.encode(abuf, act);
+            helper.assertTrue(dev.primordia.neoforge.network.TownHallActionPayload.STREAM_CODEC.decode(abuf).equals(act), "An offer's id fits the Hall's action");
+
+            ServerPlayer stranger = TestPlayers.mock(helper);
+            helper.assertFalse(dev.primordia.neoforge.tribe.TribeOffers.accept(stranger, gift.id()), "Nobody outside the town answers it");
+            long before = towns.ledger(a.id()).amount(M);
+            p.moveTo(helper.absoluteVec(new Vec3(3, 1, 3)));
+            Towns.action(p, hallBe.getBlockPos(), act.action(), act.text());
+            helper.assertTrue(towns.ledger(a.id()).amount(M) == before + 24 && dev.primordia.neoforge.tribe.TribeOffers.waiting(server, a.id()) == 0,
+                    "Accepted: the materials are in the stores");
+
+            var sent = dev.primordia.neoforge.tribe.TribeOffers.forTestsSend(server, a, from, 2, 0.0);
+            helper.assertTrue(sent.kind() == dev.primordia.core.tribe.TribeThanks.Kind.CHAMPION, "Two saves: it may send a champion");
+            helper.assertTrue(dev.primordia.neoforge.tribe.TribeOffers.decline(p, sent.id()) && dev.primordia.neoforge.tribe.TribeOffers.waiting(server, a.id()) == 0,
+                    "Declined with thanks");
+            var champ = dev.primordia.neoforge.tribe.TribeOffers.forTestsSend(server, a, from, 2, 0.0);
+            int pop = TribeSavedData.get(server).get(a.id()).orElseThrow().population();
+            String blocked = dev.primordia.neoforge.tribe.TribeOffers.view(p, hallBe.getBlockPos()).orElseThrow().offers().get(0).blocked();
+            helper.assertTrue(blocked.isEmpty(), "The champion can come: " + blocked);
+            helper.assertTrue(dev.primordia.neoforge.tribe.TribeOffers.accept(p, champ.id()), "The champion is accepted");
+            var after = TribeSavedData.get(server).get(a.id()).orElseThrow();
+            helper.assertTrue(after.population() == pop + 1, "It joins the citizens: " + after.population());
+            var saved = dev.primordia.neoforge.tribe.TribeOffers.Data.get(server).save(new net.minecraft.nbt.CompoundTag(), helper.getLevel().registryAccess());
+            var back = dev.primordia.neoforge.tribe.TribeOffers.Data.FACTORY.deserializer().apply(saved, helper.getLevel().registryAccess());
+            helper.assertTrue(back.saves(from.id()) == 2, "What it remembers is saved");
+        } finally {
+            dev.primordia.neoforge.tribe.TribeOffers.forTestsForget(server, a);
+            dev.primordia.neoforge.tribe.RivalSavedData.get(server).forgetTribe(a.id()); // before any camp is built on the test grid
+        }
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
     /** A wellspring: a Claim Post takes a free one without a survey; a city's is guarded, and beating the guards frees it. */
     @GameTest(template = "floor", batch = "town_wellspring", timeoutTicks = 200)
     public static void aWellspringIsTakenByAPostAndFreedFromACityByForce(GameTestHelper helper) {
@@ -1706,7 +1763,7 @@ public final class TownGameTests {
         // Through the network codec and back.
         var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
         var msg = new dev.primordia.neoforge.network.OpenTownHallPayload(hallBe.getBlockPos(), true, "Oakmere", "", "", "", 1, 0, 0, 0,
-                List.of(), 0, List.of(), 0, "", "", List.of(), "", ledger);
+                List.of(), 0, List.of(), 0, "", "", List.of(), "", ledger, 2);
         dev.primordia.neoforge.network.OpenTownHallPayload.STREAM_CODEC.encode(buf, msg);
         helper.assertTrue(dev.primordia.neoforge.network.OpenTownHallPayload.STREAM_CODEC.decode(buf).equals(msg), "The ledger survives the network");
         // Setting the focus from the Hall.

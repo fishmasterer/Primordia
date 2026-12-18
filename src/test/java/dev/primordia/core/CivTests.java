@@ -39,6 +39,7 @@ public final class CivTests {
         townStreets();
         claimNodes();
         wellsprings();
+        tribeThanks();
         rivalCities();
         rivalCityLayout();
         atlasView();
@@ -64,6 +65,23 @@ public final class CivTests {
         livingCities();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    static void tribeThanks() {
+        var K = dev.primordia.core.tribe.TribeThanks.Kind.CHAMPION;
+        check("tribe thanks: rare, and only from a tribe that was saved", !dev.primordia.core.tribe.TribeThanks.due(0, -100, 10, 0, 0.0)
+                && dev.primordia.core.tribe.TribeThanks.due(1, 4, 10, 0, 0.2) && !dev.primordia.core.tribe.TribeThanks.due(1, 5, 10, 0, 0.2)
+                && !dev.primordia.core.tribe.TribeThanks.due(1, 4, 10, 0, 0.3) && !dev.primordia.core.tribe.TribeThanks.due(1, 4, 10, 2, 0.0));
+        check("tribe thanks: a champion only after two saves, some of the time", dev.primordia.core.tribe.TribeThanks.kind(1, 0.0) != K
+                && dev.primordia.core.tribe.TribeThanks.kind(2, 0.1) == K && dev.primordia.core.tribe.TribeThanks.kind(2, 0.5) != K);
+        java.util.Set<dev.primordia.core.tribe.TribeThanks.Kind> seen = new java.util.HashSet<>();
+        for (int i = 0; i < 100; i++) seen.add(dev.primordia.core.tribe.TribeThanks.kind(3, i / 100.0));
+        check("tribe thanks: every kind of offer is sent", seen.size() == 4);
+        check("tribe thanks: more saves, a bigger gift, up to four", dev.primordia.core.tribe.TribeThanks.amount(dev.primordia.core.tribe.TribeThanks.Kind.MATERIALS, 1) == 24
+                && dev.primordia.core.tribe.TribeThanks.amount(dev.primordia.core.tribe.TribeThanks.Kind.WEALTH, 4) == 10
+                && dev.primordia.core.tribe.TribeThanks.amount(dev.primordia.core.tribe.TribeThanks.Kind.WEALTH, 9) == 10);
+        var o = dev.primordia.core.tribe.TribeThanks.offer(java.util.UUID.randomUUID(), "Reedfolk", 1, 10, 0.0);
+        check("tribe thanks: an offer waits five days", !o.expired(14) && o.expired(15) && o.daysLeft(12) == 3 && o.title().contains("Reedfolk"));
     }
 
     static void wellsprings() {

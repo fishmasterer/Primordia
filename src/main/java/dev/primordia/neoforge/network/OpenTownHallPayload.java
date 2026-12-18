@@ -20,13 +20,14 @@ import java.util.List;
  * @param claimFrom chunks per side of the tribe's land, and {@code claimTo} of the town's
  * @param goods     after founding: food, materials and wealth with today's intake against its cap
  * @param checks    before founding the "Ready to found" lines; after, the next level's bell cost, met or not
+ * @param offers    after founding: offers from saved tribes waiting to be answered
  * @param level     town level; {@code size} its city size, {@code nextSize} the next one ("" at the top) and
  *                  {@code growth} what that size still needs
  */
 public record OpenTownHallPayload(BlockPos pos, boolean founded, String name, String refusal, String style, String perk,
                                   int citizens, int huts, int claimFrom, int claimTo, List<Check> checks, long foundedDay,
                                   List<Good> goods, int level, String size, String nextSize, List<Check> growth, String city,
-                                  List<Held> held)
+                                  List<Held> held, int offers)
         implements CustomPacketPayload {
     public static final Type<OpenTownHallPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_town_hall"));
 
@@ -76,6 +77,7 @@ public record OpenTownHallPayload(BlockPos pos, boolean founded, String name, St
             b.writeUtf(h.id); b.writeUtf(h.name); b.writeUtf(h.kind); b.writeVarInt(h.level); b.writeUtf(h.size);
             b.writeVarInt(h.loyalty); b.writeUtf(h.focus); b.writeUtf(h.note); b.writeVarLong(h.materials); b.writeVarLong(h.wealth);
         }
+        b.writeVarInt(m.offers);
     }
 
     static void writeChecks(FriendlyByteBuf b, List<Check> checks) {
@@ -115,7 +117,7 @@ public record OpenTownHallPayload(BlockPos pos, boolean founded, String name, St
             held.add(new Held(b.readUtf(), b.readUtf(), b.readUtf(), b.readVarInt(), b.readUtf(), b.readVarInt(), b.readUtf(), b.readUtf(),
                     b.readVarLong(), b.readVarLong()));
         return new OpenTownHallPayload(pos, founded, name, refusal, style, perk, citizens, huts, claimFrom, claimTo, checks, foundedDay, goods,
-                level, size, nextSize, growth, city, held);
+                level, size, nextSize, growth, city, held, b.readVarInt());
     }
 
     @Override
