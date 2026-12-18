@@ -34,12 +34,12 @@ public final class Relations {
     }
 
     public static RelationsData data(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(RelationsData.FACTORY, RelationsData.NAME);
+        return RelationsData.KIND.get(server);
     }
 
     /** Read-only use. Change relations through the methods below so the world gets saved. */
     public static RelationLedger ledger(MinecraftServer server) {
-        return data(server).ledger;
+        return data(server).get();
     }
 
     private static long now(MinecraftServer server) {
@@ -59,28 +59,22 @@ public final class Relations {
     /** Marks two sides as having met. */
     public static void meet(MinecraftServer server, Side a, Side b) {
         RelationsData d = data(server);
-        if (d.ledger.meet(a, b)) d.setDirty();
+        if (!d.get().known(a, b)) d.edit(l -> l.meet(a, b));
     }
 
     public static RelationLedger.Change change(MinecraftServer server, Side a, Side b, int delta) {
         RelationsData d = data(server);
-        RelationLedger.Change c = d.ledger.change(a, b, delta, now(server));
-        d.setDirty();
-        return c;
+        return d.edit(l -> l.change(a, b, delta, now(server)));
     }
 
     public static RelationLedger.StanceResult setStance(MinecraftServer server, Side a, Side b, Stance stance) {
         RelationsData d = data(server);
-        RelationLedger.StanceResult r = d.ledger.setStance(a, b, stance, now(server));
-        if (r == RelationLedger.StanceResult.CHANGED) d.setDirty();
-        return r;
+        return d.edit(l -> l.setStance(a, b, stance, now(server)));
     }
 
     public static RelationLedger.Change gift(MinecraftServer server, Side from, Side to, int worth) {
         RelationsData d = data(server);
-        RelationLedger.Change c = d.ledger.gift(from, to, worth, day(server), now(server));
-        d.setDirty();
-        return c;
+        return d.edit(l -> l.gift(from, to, worth, day(server), now(server)));
     }
 
     public static boolean allied(MinecraftServer server, Side a, Side b) {
@@ -94,19 +88,19 @@ public final class Relations {
     /** Drops everything about a side that no longer exists, such as a team whose last member left. */
     public static void forget(MinecraftServer server, Side s) {
         RelationsData d = data(server);
-        if (d.ledger.forget(s)) d.setDirty();
+        d.edit(l -> l.forget(s));
     }
 
     // ---- team loyalty --------------------------------------------------------------------------------------
 
     public static void joinTeam(MinecraftServer server, UUID team, UUID member) {
         RelationsData d = data(server);
-        if (d.ledger.join(Side.team(team), member.toString())) d.setDirty();
+        if (d.get().loyaltyIfKnown(Side.team(team), member.toString()).isEmpty()) d.edit(l -> l.join(Side.team(team), member.toString()));
     }
 
     public static void leaveTeam(MinecraftServer server, UUID team, UUID member) {
         RelationsData d = data(server);
-        if (d.ledger.leave(Side.team(team), member.toString())) d.setDirty();
+        if (d.get().loyaltyIfKnown(Side.team(team), member.toString()).isPresent()) d.edit(l -> l.leave(Side.team(team), member.toString()));
     }
 
     public static int loyalty(MinecraftServer server, UUID team, UUID member) {
@@ -115,9 +109,7 @@ public final class Relations {
 
     public static int changeLoyalty(MinecraftServer server, UUID team, UUID member, int delta) {
         RelationsData d = data(server);
-        int v = d.ledger.changeLoyalty(Side.team(team), member.toString(), delta);
-        d.setDirty();
-        return v;
+        return d.edit(l -> l.changeLoyalty(Side.team(team), member.toString(), delta));
     }
 
     // ---- a player and the wild species (the creature stage's reputation) ----------------------------------
@@ -130,7 +122,8 @@ public final class Relations {
 
     public static int standing(ServerPlayer p, String species) {
         if (species.isEmpty()) return 0;
-        return ledger(p.server).meter(of(p), Side.species(species));
+        Side me = of(p); // adopts first, so read the ledger after
+        return ledger(p.server).meter(me, Side.species(species));
     }
 
     public static Reputation.Band band(ServerPlayer p, String species) {
@@ -147,12 +140,15 @@ public final class Relations {
 
     /** True once the player has met the species (befriended, hunted or hurt one). */
     public static boolean hasMet(ServerPlayer p, String species) {
-        return !species.isEmpty() && ledger(p.server).known(of(p), Side.species(species));
+        if (species.isEmpty()) return false;
+        Side me = of(p);
+        return ledger(p.server).known(me, Side.species(species));
     }
 
     /** Standing with every species the player has met, by species id. */
     public static Map<String, Integer> speciesStandings(ServerPlayer p) {
-        return ledger(p.server).metersOf(of(p), Side.SPECIES);
+        Side me = of(p);
+        return ledger(p.server).metersOf(me, Side.SPECIES);
     }
 
     public static RelationLedger.Change changeStanding(ServerPlayer p, String species, int delta) {
@@ -168,10 +164,12 @@ public final class Relations {
         if (e.legacyReputation().isEmpty()) return;
         RelationsData d = data(p.server);
         Side me = Side.player(p.getUUID());
-        e.legacyReputation().forEach((species, v) -> {
-            if (!species.isEmpty()) d.ledger.adopt(me, Side.species(species), v);
+        d.edit(l -> {
+            e.legacyReputation().forEach((species, v) -> {
+                if (!species.isEmpty()) l.adopt(me, Side.species(species), v);
+            });
+            return null;
         });
-        d.setDirty();
         p.setData(dev.primordia.neoforge.Primordia.EVOLUTION, e.withoutLegacyReputation());
     }
 }

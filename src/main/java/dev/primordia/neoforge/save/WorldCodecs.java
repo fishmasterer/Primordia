@@ -141,6 +141,25 @@ public final class WorldCodecs {
         };
     }
 
+    /**
+     * A map saved as a list of compounds, each holding its key's field beside the value's fields (the old
+     * {@code c.putUUID("Town", id); ...; list.add(c)}). Entries that can't be read are skipped; order is kept.
+     */
+    public static <K, V> Codec<Map<K, V>> keyed(MapCodec<K> key, MapCodec<V> value) {
+        Codec<Pair<K, V>> entry = com.mojang.serialization.codecs.RecordCodecBuilder.create(i -> i.group(
+                key.forGetter(Pair::getFirst), value.forGetter(Pair::getSecond)).apply(i, Pair::of));
+        return list(entry).xmap(l -> {
+            Map<K, V> out = new LinkedHashMap<>();
+            for (Pair<K, V> p : l) out.put(p.getFirst(), p.getSecond());
+            return Collections.unmodifiableMap(out);
+        }, m -> m.entrySet().stream().map(e -> Pair.of(e.getKey(), e.getValue())).toList());
+    }
+
+    /** A file whose whole content is one field: {@code {Name: ...}}. */
+    public static <A> Codec<A> root(String name, Codec<A> codec, A fallback) {
+        return field(codec, name, fallback).codec();
+    }
+
     // ---- immutable edits -----------------------------------------------------------------------------------
 
     /** A copy of {@code m} with {@code k} set to {@code v}, keeping insertion order. */

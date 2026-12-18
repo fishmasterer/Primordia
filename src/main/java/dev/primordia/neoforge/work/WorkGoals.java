@@ -193,9 +193,8 @@ public final class WorkGoals {
                 if (distTo(c, origin) > 6) walkTo(c, origin, 4);
                 if (--recheck <= 0) {
                     recheck = 40;
-                    if (Building.storeFor(level, order).count(order.waitingFor()) > 0) order.resume();
+                    if (Building.storeFor(level, order).count(order.waitingFor()) > 0) WorkData.get(c.getServer()).change(order, WorkOrder::resume);
                     else Building.nag(level, order, blueprint.name());
-                    WorkData.get(c.getServer()).setDirty();
                 }
                 return;
             }
@@ -204,8 +203,7 @@ public final class WorkGoals {
             if (target == null || index < 0 || index >= steps.size() || Building.settled(level, order, steps.get(index))) {
                 Map<UUID, Integer> others = ON_STEP.get().computeIfAbsent(order.id(), k -> new java.util.concurrent.ConcurrentHashMap<>());
                 others.remove(c.getUUID());
-                Optional<Integer> next = order.next(steps, p -> Building.settled(level, order, p), i -> others.containsValue(i));
-                WorkData.get(c.getServer()).setDirty();
+                Optional<Integer> next = WorkData.get(c.getServer()).edit(b -> order.next(steps, p -> Building.settled(level, order, p), i -> others.containsValue(i)));
                 if (next.isEmpty()) {
                     if (order.status() == WorkOrder.Status.DONE) Building.finished(level, order, blueprint.name());
                     return;
@@ -238,13 +236,13 @@ public final class WorkGoals {
             c.getNavigation().stop();
             if (--cooldown > 0) return;
             cooldown = ticksPerBlock;
-            Building.StepResult r = Building.step(level, order, index, steps.get(index), Building.storeFor(level, order), c);
+            int at = index;
+            Building.StepResult r = WorkData.get(c.getServer()).edit(b -> Building.step(level, order, at, steps.get(at), Building.storeFor(level, order), c));
             if (r == Building.StepResult.DONE) c.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
             if (r == Building.StepResult.NEEDS_MATERIAL) {
                 recheck = 0;
             }
             target = null;
-            WorkData.get(c.getServer()).setDirty();
         }
     }
 

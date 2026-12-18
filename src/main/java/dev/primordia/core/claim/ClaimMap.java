@@ -127,6 +127,15 @@ public final class ClaimMap {
         return Collections.unmodifiableMap(policies);
     }
 
+    /** A copy to change apart from this one. */
+    public ClaimMap copy() {
+        ClaimMap out = new ClaimMap();
+        chunks.forEach((dim, m) -> out.chunks.put(dim, new HashMap<>(m)));
+        out.counts.putAll(counts);
+        out.policies.putAll(policies);
+        return out;
+    }
+
     public void clear() {
         chunks.clear();
         counts.clear();

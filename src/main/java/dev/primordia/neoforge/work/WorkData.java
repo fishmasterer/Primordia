@@ -1,74 +1,84 @@
 package dev.primordia.neoforge.work;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.ownership.Owner;
 import dev.primordia.core.work.WorkBoard;
 import dev.primordia.core.work.WorkOrder;
 import dev.primordia.neoforge.save.SaveFormats;
-import dev.primordia.neoforge.save.Versioned;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
+import dev.primordia.neoforge.save.WorldCodecs;
+import dev.primordia.neoforge.save.WorldStore;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.saveddata.SavedData;
 
-/** The world's work orders (data/primordia_work.dat in the overworld). */
-public final class WorkData extends SavedData {
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Consumer;
+
+/**
+ * The world's work orders (data/primordia_work.dat in the overworld). Orders change as they are built, so every change
+ * to one goes through {@link #change} (or {@link #add}), which saves it; which worker is on which order is not saved.
+ */
+public final class WorkData extends WorldStore<WorkBoard> {
     public static final String NAME = "primordia_work";
-    public static final Factory<WorkData> FACTORY = new Factory<>(WorkData::new, WorkData::load, null);
     /** Finished and cancelled orders kept for the record. */
     static final int KEEP_CLOSED = 32;
 
-    final WorkBoard board = new WorkBoard();
+    static final Codec<WorkOrder> ORDER = RecordCodecBuilder.create(i -> i.group(
+            WorldCodecs.UUID.fieldOf("Id").forGetter(WorkOrder::id),
+            WorldCodecs.byId(Owner::parse, Owner::encode, "owner").fieldOf("Owner").forGetter(WorkOrder::owner),
+            WorldCodecs.field(Codec.STRING, "Blueprint", "").forGetter(WorkOrder::blueprint),
+            WorldCodecs.field(Codec.STRING, "Dimension", "").forGetter(WorkOrder::dimension),
+            WorldCodecs.field(Codec.INT, "X", 0).forGetter(WorkOrder::x),
+            WorldCodecs.field(Codec.INT, "Y", 0).forGetter(WorkOrder::y),
+            WorldCodecs.field(Codec.INT, "Z", 0).forGetter(WorkOrder::z),
+            WorldCodecs.field(Codec.INT, "Turns", 0).forGetter(WorkOrder::turns),
+            WorldCodecs.field(Codec.BOOL, "Free", false).forGetter(WorkOrder::free),
+            WorldCodecs.field(Codec.INT, "Cursor", 0).forGetter(WorkOrder::cursor),
+            WorldCodecs.field(WorldCodecs.byName(WorkOrder.Status.class), "Status", WorkOrder.Status.ACTIVE).forGetter(WorkOrder::status),
+            WorldCodecs.field(Codec.STRING, "WaitingFor", "").forGetter(WorkOrder::waitingFor),
+            WorldCodecs.field(Codec.INT, "Placed", 0).forGetter(WorkOrder::placed)
+    ).apply(i, WorkOrder::new));
+
+    /** {@code Orders}: every open order and the newest {@value #KEEP_CLOSED} closed ones. */
+    static final Codec<WorkBoard> CODEC = RecordCodecBuilder.<List<WorkOrder>>create(i -> i.group(
+            WorldCodecs.field(WorldCodecs.list(ORDER), "Orders", List.of()).forGetter(l -> l)
+    ).apply(i, l -> l)).xmap(l -> {
+        WorkBoard b = new WorkBoard();
+        l.forEach(b::restore);
+        return b;
+    }, b -> b.kept(KEEP_CLOSED));
+
+    public static final Kind<WorkBoard, WorkData> KIND = WorldStore.kind(NAME, SaveFormats.WORK, CODEC, WorkBoard::new, WorkData::new)
+            .copyOnWrite(WorkBoard::copy);
+    public static final Factory<WorkData> FACTORY = KIND.factory();
+
+    private WorkData(WorkBoard board) {
+        super(KIND, board);
+    }
 
     public static WorkData get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+        return KIND.get(server);
     }
 
-    public WorkBoard board() { return board; }
+    /** The board, to read and to assign workers (assignments are not saved). Change orders with {@link #change}. */
+    public WorkBoard board() { return get(); }
 
-    static WorkData load(CompoundTag saved, HolderLookup.Provider registries) {
-        CompoundTag tag = Versioned.upgrade(saved, SaveFormats.WORK);
-        WorkData d = new WorkData();
-        for (Tag t : tag.getList("Orders", Tag.TAG_COMPOUND)) {
-            CompoundTag o = (CompoundTag) t;
-            var owner = Owner.parse(o.getString("Owner"));
-            if (owner.isEmpty()) continue;
-            WorkOrder.Status status;
-            try {
-                status = WorkOrder.Status.valueOf(o.getString("Status"));
-            } catch (IllegalArgumentException e) {
-                status = WorkOrder.Status.ACTIVE;
-            }
-            d.board.restore(new WorkOrder(o.getUUID("Id"), owner.get(), o.getString("Blueprint"), o.getString("Dimension"),
-                    o.getInt("X"), o.getInt("Y"), o.getInt("Z"), o.getInt("Turns"), o.getBoolean("Free"),
-                    o.getInt("Cursor"), status, o.getString("WaitingFor"), o.getInt("Placed")));
-        }
-        return d;
+    /** Places an order (see {@link WorkBoard#add}). */
+    public Optional<WorkBoard.Refusal> add(WorkOrder order, int minSpacing) {
+        return edit(b -> b.add(order, minSpacing));
     }
 
-    @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        board.prune(KEEP_CLOSED);
-        ListTag list = new ListTag();
-        for (WorkOrder o : board.all()) {
-            CompoundTag t = new CompoundTag();
-            t.putUUID("Id", o.id());
-            t.putString("Owner", o.owner().encode());
-            t.putString("Blueprint", o.blueprint());
-            t.putString("Dimension", o.dimension());
-            t.putInt("X", o.x());
-            t.putInt("Y", o.y());
-            t.putInt("Z", o.z());
-            t.putInt("Turns", o.turns());
-            t.putBoolean("Free", o.free());
-            t.putInt("Cursor", o.cursor());
-            t.putString("Status", o.status().name());
-            t.putString("WaitingFor", o.waitingFor());
-            t.putInt("Placed", o.placed());
-            list.add(t);
-        }
-        tag.put("Orders", list);
-        return Versioned.stamp(tag, SaveFormats.WORK);
+    /** Changes one order: a step built, waiting for materials, cancelled. */
+    public void change(WorkOrder order, Consumer<WorkOrder> how) {
+        edit(b -> {
+            how.accept(order);
+            return null;
+        });
+    }
+
+    /** Changes the order with this id, if there is one. */
+    public void change(UUID order, Consumer<WorkOrder> how) {
+        get().get(order).ifPresent(o -> change(o, how));
     }
 }

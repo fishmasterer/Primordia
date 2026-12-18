@@ -1,101 +1,102 @@
 package dev.primordia.neoforge.tribe;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.tribe.HutKind;
 import dev.primordia.core.tribe.HutPlan;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeOrder;
 import dev.primordia.core.tribe.TribeWork;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
+import dev.primordia.neoforge.save.SaveFormats;
+import dev.primordia.neoforge.save.WorldCodecs;
+import dev.primordia.neoforge.save.WorldStore;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.saveddata.SavedData;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
  * Each tribe's work settings ({@code primordia_tribe_work}): role targets, the current order and staked huts. Kept apart from
  * {@link TribeSavedData} so the shared tribe record keeps its shape. A tribe with no entry gets the defaults.
  */
-public final class TribeWorkData extends SavedData {
+public final class TribeWorkData extends WorldStore<TribeWorkData.Book> {
     public static final String NAME = "primordia_tribe_work";
-    public static final Factory<TribeWorkData> FACTORY = new Factory<>(TribeWorkData::new, TribeWorkData::load, null);
 
-    private final Map<UUID, TribeWork> work = new LinkedHashMap<>();
-
-    public static TribeWorkData get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+    /** Every tribe's work, and the tribes loaded from a save made before starting tools (they get theirs on first use). */
+    public record Book(Map<UUID, TribeWork> work, Set<UUID> noStartTool) {
+        static final Book EMPTY = new Book(Map.of(), Set.of());
     }
 
-    /** Tribes loaded from a save made before starting tools; they get theirs on first use. */
-    private final java.util.Set<UUID> noStartTool = new java.util.HashSet<>();
+    private static final Codec<HutPlan> HUT = RecordCodecBuilder.create(i -> i.group(
+            WorldCodecs.byId(HutKind::parse, HutKind::id, "hut kind").fieldOf("Kind").forGetter(HutPlan::kind),
+            WorldCodecs.UUID.fieldOf("Order").forGetter(HutPlan::order),
+            WorldCodecs.field(Codec.BOOL, "Done", false).forGetter(HutPlan::done),
+            WorldCodecs.flag("Repair").forGetter(HutPlan::repairing)
+    ).apply(i, HutPlan::new));
 
-    public TribeWork of(Tribe t) {
-        if (noStartTool.remove(t.id())) {
-            TribeWork old = work.get(t.id());
-            if (old != null) put(new TribeWork(old.tribe(), old.targets(), old.order(), old.huts(), HutKind.startingRole(t.copy().diet())));
+    /** One tribe's entry; {@code StartTool} is missing in saves made before starting tools. */
+    private record Entry(UUID tribe, String order, Map<String, Integer> targets, List<HutPlan> huts, Optional<String> startTool) {
+        static Entry of(TribeWork w) {
+            return new Entry(w.tribe(), w.order().name(), w.targets(), w.huts(), Optional.of(w.startTool()));
         }
-        return work.computeIfAbsent(t.id(), id -> TribeWork.fresh(id, t.copy().diet()));
+
+        TribeWork work() {
+            return new TribeWork(tribe, targets, TribeOrder.parse(order), huts, startTool.orElse(""));
+        }
+    }
+
+    private static final Codec<Entry> ENTRY = RecordCodecBuilder.create(i -> i.group(
+            WorldCodecs.UUID.fieldOf("Tribe").forGetter(Entry::tribe),
+            WorldCodecs.field(Codec.STRING, "Order", "").forGetter(Entry::order),
+            WorldCodecs.field(WorldCodecs.map(Codec.STRING, Codec.INT), "Targets", Map.of()).forGetter(Entry::targets),
+            WorldCodecs.field(WorldCodecs.list(HUT), "Huts", List.of()).forGetter(Entry::huts),
+            WorldCodecs.optional(Codec.STRING, "StartTool").forGetter(Entry::startTool)
+    ).apply(i, Entry::new));
+
+    static final Codec<Book> CODEC = RecordCodecBuilder.<Book>create(i -> i.group(
+            WorldCodecs.field(WorldCodecs.list(ENTRY), "Work", List.of())
+                    .forGetter(b -> b.work().values().stream().map(Entry::of).toList()),
+            WorldCodecs.field(Codec.INT, "Version", 1).forGetter(b -> 1)
+    ).apply(i, (entries, version) -> {
+        Map<UUID, TribeWork> work = new LinkedHashMap<>();
+        Set<UUID> old = new java.util.HashSet<>();
+        for (Entry e : entries) {
+            work.put(e.tribe(), e.work());
+            if (e.startTool().isEmpty()) old.add(e.tribe());
+        }
+        return new Book(java.util.Collections.unmodifiableMap(work), Set.copyOf(old));
+    }));
+
+    public static final Kind<Book, TribeWorkData> KIND = WorldStore.kind(NAME, SaveFormats.TRIBE_WORK, CODEC, () -> Book.EMPTY, TribeWorkData::new);
+    public static final Factory<TribeWorkData> FACTORY = KIND.factory();
+
+    private TribeWorkData(Book book) {
+        super(KIND, book);
+    }
+
+    public static TribeWorkData get(MinecraftServer server) {
+        return KIND.get(server);
+    }
+
+    /** The tribe's work; a tribe with no entry yet gets the defaults (not saved until something changes). */
+    public TribeWork of(Tribe t) {
+        Book b = get();
+        if (b.noStartTool().contains(t.id())) {
+            TribeWork old = b.work().get(t.id());
+            Set<UUID> rest = new java.util.HashSet<>(b.noStartTool());
+            rest.remove(t.id());
+            update(x -> new Book(old == null ? x.work() : WorldCodecs.with(x.work(), t.id(),
+                    new TribeWork(old.tribe(), old.targets(), old.order(), old.huts(), HutKind.startingRole(t.copy().diet()))), Set.copyOf(rest)));
+        }
+        TribeWork w = get().work().get(t.id());
+        return w != null ? w : TribeWork.fresh(t.id(), t.copy().diet());
     }
 
     public void put(TribeWork w) {
-        work.put(w.tribe(), w);
-        setDirty();
-    }
-
-    @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        ListTag list = new ListTag();
-        for (TribeWork w : work.values()) {
-            CompoundTag c = new CompoundTag();
-            c.putUUID("Tribe", w.tribe());
-            c.putString("Order", w.order().name());
-            CompoundTag targets = new CompoundTag();
-            w.targets().forEach(targets::putInt);
-            c.put("Targets", targets);
-            ListTag huts = new ListTag();
-            for (HutPlan h : w.huts()) {
-                CompoundTag ht = new CompoundTag();
-                ht.putString("Kind", h.kind().id());
-                ht.putUUID("Order", h.order());
-                ht.putBoolean("Done", h.done());
-                if (h.repairing()) ht.putBoolean("Repair", true);
-                huts.add(ht);
-            }
-            c.put("Huts", huts);
-            c.putString("StartTool", w.startTool());
-            list.add(c);
-        }
-        tag.put("Work", list);
-        tag.putInt("Version", 1);
-        return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.TRIBE_WORK);
-    }
-
-    static TribeWorkData load(CompoundTag saved, HolderLookup.Provider registries) {
-        CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.TRIBE_WORK);
-        TribeWorkData d = new TribeWorkData();
-        for (Tag t : tag.getList("Work", Tag.TAG_COMPOUND)) {
-            CompoundTag c = (CompoundTag) t;
-            if (!c.hasUUID("Tribe")) continue;
-            Map<String, Integer> targets = new HashMap<>();
-            CompoundTag tt = c.getCompound("Targets");
-            for (String k : tt.getAllKeys()) targets.put(k, tt.getInt(k));
-            List<HutPlan> huts = new ArrayList<>();
-            for (Tag h : c.getList("Huts", Tag.TAG_COMPOUND)) {
-                CompoundTag ht = (CompoundTag) h;
-                if (!ht.hasUUID("Order")) continue;
-                HutKind.parse(ht.getString("Kind")).ifPresent(k -> huts.add(new HutPlan(k, ht.getUUID("Order"), ht.getBoolean("Done"), ht.getBoolean("Repair"))));
-            }
-            d.work.put(c.getUUID("Tribe"), new TribeWork(c.getUUID("Tribe"), targets, TribeOrder.parse(c.getString("Order")), huts,
-                    c.getString("StartTool")));
-            if (!c.contains("StartTool")) d.noStartTool.add(c.getUUID("Tribe"));
-        }
-        return d;
+        update(b -> w.equals(b.work().get(w.tribe())) ? b : new Book(WorldCodecs.with(b.work(), w.tribe(), w), b.noStartTool()));
     }
 }

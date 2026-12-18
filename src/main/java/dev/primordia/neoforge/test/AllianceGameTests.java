@@ -175,7 +175,7 @@ public final class AllianceGameTests {
         helper.assertTrue(Alliances.armsLevel(server, r) == 1, "four weapons make arms level 1");
         helper.assertTrue(Relations.get(server, Side.tribe(t.id()), Side.tribe(r.id())).stance() == Stance.ALLIED, "still allied");
         CompoundTag saved = AllianceSavedData.get(server).save(new CompoundTag(), server.registryAccess());
-        var back = AllianceSavedData.load(saved, server.registryAccess());
+        var back = AllianceSavedData.FACTORY.deserializer().apply(saved, server.registryAccess());
         helper.assertTrue(back.get(r.id()).equals(AllianceSavedData.get(server).get(r.id())), "alliance state round-trips through NBT");
         helper.succeed();
     }

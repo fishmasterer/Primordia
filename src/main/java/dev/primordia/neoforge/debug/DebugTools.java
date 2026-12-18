@@ -442,21 +442,20 @@ public final class DebugTools {
             if (bp.isEmpty()) continue;
             Building.placeAll(level, bp.get(), new BlockPos(o.x(), o.y(), o.z()), o.turns());
             var steps = Building.steps(bp.get(), o.turns());
-            o.resume();
-            o.next(steps, s -> Building.settled(level, o, s));
-            if (o.status() != WorkOrder.Status.DONE) {
+            WorkData.get(p.server).change(o, w -> {
+                w.resume();
+                w.next(steps, s -> Building.settled(level, w, s));
                 // A step that can't settle (a block the world refuses): count it as tried so the order closes.
-                for (int i = 0; i < steps.size() && o.status() != WorkOrder.Status.DONE; i++) {
-                    for (int k = 0; k < WorkOrder.MAX_TRIES; k++) o.stepSkipped(i);
-                    o.next(steps, s -> Building.settled(level, o, s));
+                for (int i = 0; i < steps.size() && w.status() != WorkOrder.Status.DONE; i++) {
+                    for (int k = 0; k < WorkOrder.MAX_TRIES; k++) w.stepSkipped(i);
+                    w.next(steps, s -> Building.settled(level, w, s));
                 }
-            }
+            });
             if (o.status() == WorkOrder.Status.DONE) {
                 Building.finished(level, o, bp.get().name());
                 done++;
             }
         }
-        WorkData.get(p.server).setDirty();
         TownBuildings.checkFinished(p.server);
         int n = done;
         c.getSource().sendSuccess(() -> Component.literal("Finished " + n + " of " + orders.size() + " buildings"), true);

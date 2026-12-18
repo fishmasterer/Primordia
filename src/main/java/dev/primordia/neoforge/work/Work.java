@@ -91,7 +91,7 @@ public final class Work {
         WorkOrder o = new WorkOrder(UUID.randomUUID(), Owner.player(sp.getUUID()), id, level.dimension().location().toString(),
                 origin.getX(), origin.getY(), origin.getZ(), turns, free);
         WorkData data = WorkData.get(level.getServer());
-        Optional<WorkBoard.Refusal> no = data.board().add(o, MIN_SPACING);
+        Optional<WorkBoard.Refusal> no = data.add(o, MIN_SPACING);
         if (no.isPresent()) {
             sp.displayClientMessage(Component.literal(no.get() == WorkBoard.Refusal.TOO_MANY
                     ? "You already have " + dev.primordia.core.work.JobRules.ORDERS_PER_OWNER + " plans open"

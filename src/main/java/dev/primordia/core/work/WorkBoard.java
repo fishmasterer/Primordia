@@ -96,5 +96,23 @@ public final class WorkBoard {
 
     public void release(UUID worker) { assigned.remove(worker); }
 
+    /** A copy with the same orders (shared: an order is changed only inside the world store's edit) and assignments. */
+    public WorkBoard copy() {
+        WorkBoard out = new WorkBoard();
+        out.orders.putAll(orders);
+        out.assigned.putAll(assigned);
+        return out;
+    }
+
+    /** The orders worth saving: every open one, and the newest {@code keep} closed ones. */
+    public List<WorkOrder> kept(int keep) {
+        List<WorkOrder> closed = new ArrayList<>();
+        for (WorkOrder o : orders.values()) if (!o.status().open()) closed.add(o);
+        java.util.Set<WorkOrder> dropped = new java.util.HashSet<>(closed.subList(0, Math.max(0, closed.size() - keep)));
+        List<WorkOrder> out = new ArrayList<>();
+        for (WorkOrder o : orders.values()) if (!dropped.contains(o)) out.add(o);
+        return out;
+    }
+
     public Optional<UUID> assignment(UUID worker) { return Optional.ofNullable(assigned.get(worker)); }
 }

@@ -126,7 +126,7 @@ public final class Claims {
     // ---- reading -------------------------------------------------------------------------------------------
 
     public static ClaimMap map(MinecraftServer server) {
-        return ClaimData.get(server).map;
+        return ClaimData.get(server).map();
     }
 
     public static ChunkRef chunk(ResourceKey<Level> dim, BlockPos pos) {
@@ -215,20 +215,17 @@ public final class Claims {
      */
     public static ClaimMap.Result claim(MinecraftServer server, ChunkRef where, Claimant owner, int limit, @Nullable UUID by) {
         ClaimData d = ClaimData.get(server);
-        Optional<Claimant> now = d.map.ownerAt(where);
+        Optional<Claimant> now = d.map().ownerAt(where);
         if (now.isPresent()) return now.get().equals(owner) ? ClaimMap.Result.ALREADY_YOURS : ClaimMap.Result.TAKEN;
-        if (limit > 0 && d.map.count(owner) >= limit) return ClaimMap.Result.LIMIT_REACHED;
+        if (limit > 0 && d.map().count(owner) >= limit) return ClaimMap.Result.LIMIT_REACHED;
         if (NeoForge.EVENT_BUS.post(new ClaimEvent.Claim(server, where, owner, by)).isCanceled()) return ClaimMap.Result.TAKEN;
-        ClaimMap.Result r = d.map.claim(where, owner, limit);
-        if (r == ClaimMap.Result.CLAIMED) d.setDirty();
-        return r;
+        return d.edit(m -> m.claim(where, owner, limit));
     }
 
     /** Releases a chunk if {@code owner} holds it. */
     public static boolean unclaim(MinecraftServer server, ChunkRef where, Claimant owner) {
         ClaimData d = ClaimData.get(server);
-        if (!d.map.unclaim(where, owner)) return false;
-        d.setDirty();
+        if (!d.map().ownerAt(where).filter(owner::equals).isPresent() || !d.edit(m -> m.unclaim(where, owner))) return false;
         NeoForge.EVENT_BUS.post(new ClaimEvent.Unclaimed(server, where, owner));
         return true;
     }
@@ -236,9 +233,8 @@ public final class Claims {
     /** Releases everything an owner holds (a team breaks up, a settlement is abandoned). */
     public static int releaseAll(MinecraftServer server, Claimant owner) {
         ClaimData d = ClaimData.get(server);
-        List<ChunkRef> chunks = d.map.chunksOf(owner);
-        int n = d.map.releaseAll(owner);
-        if (n > 0) d.setDirty();
+        List<ChunkRef> chunks = d.map().chunksOf(owner);
+        int n = d.map().count(owner) == 0 ? 0 : d.edit(m -> m.releaseAll(owner));
         for (ChunkRef c : chunks) NeoForge.EVENT_BUS.post(new ClaimEvent.Unclaimed(server, c, owner));
         return n;
     }
@@ -246,15 +242,16 @@ public final class Claims {
     /** Hands all of one owner's land to another (a player's land joining their tribe). */
     public static int transfer(MinecraftServer server, Claimant from, Claimant to) {
         ClaimData d = ClaimData.get(server);
-        int n = d.map.transfer(from, to);
-        if (n > 0) d.setDirty();
+        int n = d.map().count(from) == 0 ? 0 : d.edit(m -> m.transfer(from, to));
         return n;
     }
 
     public static void setPolicy(MinecraftServer server, Claimant owner, ClaimPolicy policy) {
         ClaimData d = ClaimData.get(server);
-        d.map.setPolicy(owner, policy);
-        d.setDirty();
+        if (!d.map().policy(owner).equals(policy)) d.edit(m -> {
+            m.setPolicy(owner, policy);
+            return null;
+        });
     }
 
     /** Ops: ignore claims until toggled off or they log out. Returns the new state. */

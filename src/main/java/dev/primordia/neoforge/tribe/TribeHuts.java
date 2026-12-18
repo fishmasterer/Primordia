@@ -456,11 +456,10 @@ public final class TribeHuts {
         // Food is the Tribe's only price: the stake pays it, and the builders gather their own wood and stone (free order).
         WorkOrder o = new WorkOrder(UUID.randomUUID(), Owner.settlement(t.get().id()), k.get().style(s.style()).blueprint(), level.dimension().location().toString(),
                 origin.getX(), origin.getY(), origin.getZ(), s.turns(), true);
-        if (WorkData.get(p.server).board().add(o, MIN_SPACING).isPresent()) {
+        if (WorkData.get(p.server).add(o, MIN_SPACING).isPresent()) {
             Notify.bar(p, Notify.Tone.DANGER, "tribe.tribe_huts.another_plan_starts_right");
             return Optional.empty();
         }
-        WorkData.get(p.server).setDirty();
         TribeSavedData.get(p.server).put(t.get().spendFood(k.get().food()));
         data.put(w.withHut(new HutPlan(k.get(), o.id(), false)));
         Building.clearTrees(level, bp.get(), origin, s.turns()); // the tribe fells the trees on the site first
@@ -478,8 +477,7 @@ public final class TribeHuts {
         TribeWork w = data.of(t.get());
         Optional<HutPlan> plan = w.huts().stream().filter(h -> h.order().equals(order) && !h.done()).findFirst();
         if (plan.isEmpty()) return false;
-        WorkData.get(p.server).board().get(order).ifPresent(WorkOrder::cancel);
-        WorkData.get(p.server).setDirty();
+        WorkData.get(p.server).change(order, WorkOrder::cancel);
         data.put(w.withoutHut(order));
         Tribes.storeFood(p.server, tribe, plan.get().kind().food());
         return true;
@@ -565,8 +563,7 @@ public final class TribeHuts {
             if (level.getBlockState(p).isAir() || level.getBlockState(p).is(net.minecraft.tags.BlockTags.FIRE)) gone++;
         }
         if (gone == 0) return;
-        o.reopen();
-        WorkData.get(server).setDirty();
+        WorkData.get(server).change(o, WorkOrder::reopen);
         ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
         if (gone < blocks.size() * WRECKED_SHARE) return;
         TribeSavedData.get(server).put(t.withHutLost(h.kind()));

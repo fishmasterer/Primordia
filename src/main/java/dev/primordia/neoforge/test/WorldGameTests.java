@@ -85,15 +85,15 @@ public final class WorldGameTests {
 
         // A team's land: members may build, everyone else is an outsider.
         UUID team = UUID.randomUUID(), mate = UUID.randomUUID();
-        Teams.roster(server).restore(team, List.of(owner.getUUID(), mate));
+        Teams.data(server).edit(b -> { b.roster().restore(team, List.of(owner.getUUID(), mate)); return null; });
         Claims.map(server).forceUnclaim(here);
         Claims.claim(server, here, Claimant.team(team), 0, owner.getUUID());
         helper.assertTrue(Claims.relation(server, owner.getUUID(), Claimant.team(team)) == Relation.MEMBER, "Team member");
         helper.assertTrue(Claims.may(owner, Level.OVERWORLD, stone, ClaimAction.PLACE), "Members may place");
         helper.assertFalse(Claims.may(stranger, Level.OVERWORLD, stone, ClaimAction.PLACE), "Outsiders may not");
         Claims.releaseAll(server, Claimant.team(team));
-        Teams.roster(server).leave(owner.getUUID());
-        Teams.roster(server).leave(mate);
+        Teams.data(server).edit(b -> b.roster().leave(owner.getUUID()));
+        Teams.data(server).edit(b -> b.roster().leave(mate));
         helper.assertTrue(Claims.ownerAt(server, Level.OVERWORLD, stone).isEmpty(), "Released");
         helper.succeed();
     }
@@ -172,7 +172,7 @@ public final class WorldGameTests {
     @GameTest(template = "floor", batch = "world")
     public static void claimsSaveAndLoad(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
-        ClaimData d = new ClaimData();
+        ClaimData d = ClaimData.FACTORY.constructor().get();
         Claimant a = Claimant.player(UUID.randomUUID());
         Claimant s = new Claimant(Claimant.SETTLEMENT, UUID.randomUUID());
         d.map().claim(new ChunkRef("minecraft:overworld", -5, 7), a, 0);

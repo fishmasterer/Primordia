@@ -82,8 +82,7 @@ public class BuildingPlansItem extends Item {
             if (near.isEmpty()) {
                 sp.displayClientMessage(Notify.text("work.building_plans_item.no_plan_yours_here"), true);
             } else {
-                near.get().cancel();
-                WorkData.get(level.getServer()).setDirty();
+                WorkData.get(level.getServer()).change(near.get(), WorkOrder::cancel);
                 Notify.bar(sp, Notify.Tone.NOTE, "work.building_plans_item.plan_cancelled");
             }
             return InteractionResult.SUCCESS;
