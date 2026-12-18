@@ -44,6 +44,7 @@ public final class FoundationSystemsTests {
         pulseRisesHoldsAndRests();
         settleGrowsAtOnceShrinksLate();
         narrationSkipsRepeatsAndBursts();
+        ladderTrustsADetourAlongThePath();
         System.out.println("Foundation systems tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -328,6 +329,21 @@ public final class FoundationSystemsTests {
         check("new words too soon are skipped", !n.shouldSay("Tribe kin", 100));
         check("new words after the gap are read", n.shouldSay("Tribe kin", 100 + Narration.MIN_GAP_MS));
         check("blank is never read", !n.shouldSay(" ", 99_999));
+    }
+
+    static void ladderTrustsADetourAlongThePath() {
+        StuckLadder l = new StuckLadder();
+        boolean calm = true;
+        // A long detour: walking and reaching new nodes, but no closer to the goal for a minute.
+        for (int i = 0; i < 120; i++) calm &= l.check(42, 50, true, true) == Step.NONE;
+        check("walking along a winding path is never stuck", calm);
+        StuckLadder m = new StuckLadder();
+        Step last = Step.NONE;
+        for (int i = 0; i < StuckLadder.CIRCLING_CHECKS + StuckLadder.TELEPORT_AT + 1; i++) {
+            Step s = m.check(42, 50, true, false);
+            if (s != Step.NONE) last = s;
+        }
+        check("moving without new nodes or getting closer still counts as circling", last != Step.NONE);
     }
 
     static void check(String name, boolean ok) {

@@ -103,7 +103,7 @@ public final class CompanionRecall {
         c.hold(null);
         c.getNavigation().stop();
         c.fallDistance = 0;
-        var at = Unstick.landing(p.serverLevel(), c, p.blockPosition(), 1);
+        var at = Unstick.landing(p.serverLevel(), c, p.blockPosition(), 1, false, Integer.MAX_VALUE); // called on purpose: land by the player, wherever they stand
         double x = at == null ? p.getX() : at.getX() + 0.5, y = at == null ? p.getY() : at.getY(), z = at == null ? p.getZ() : at.getZ() + 0.5;
         c.teleportTo(p.serverLevel(), x, y, z, java.util.Set.of(), c.getYRot(), c.getXRot());
     }

@@ -462,6 +462,12 @@ public class CreatureEntity extends TamableAnimal {
      * Swaps pathfinding to match the movement mode, as a drowned does: amphibious creatures path through water and
      * swim with smooth turns; everything else keeps ground pathfinding.
      */
+    /** Ground navigation that suits big bodies: wider node reach and straight lines where the body fits (see {@link WideGroundNavigation}). */
+    @Override
+    protected net.minecraft.world.entity.ai.navigation.PathNavigation createNavigation(Level level) {
+        return new WideGroundNavigation(this, level);
+    }
+
     private void applyMoveMode() {
         boolean amph = isAmphibious();
         if (amph && !(navigation instanceof net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation)) {
@@ -1848,7 +1854,7 @@ public class CreatureEntity extends TamableAnimal {
         setTarget(null);
         getNavigation().stop();
         fallDistance = 0;
-        BlockPos at = Unstick.landing(owner.serverLevel(), this, owner.blockPosition(), 0);
+        BlockPos at = Unstick.landing(owner.serverLevel(), this, owner.blockPosition(), 0, false, Integer.MAX_VALUE);
         if (at == null) teleportTo(owner.serverLevel(), owner.getX(), owner.getY(), owner.getZ(), java.util.Set.of(), getYRot(), getXRot());
         else teleportTo(owner.serverLevel(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, java.util.Set.of(), getYRot(), getXRot());
     }
