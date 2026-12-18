@@ -337,8 +337,8 @@ public final class TribeWorkGameTests {
         helper.assertTrue(role(helper, t, kin.get(0)).equals(Roles.IDLE), "A herbivore tribe can't hunt");
 
         var rows = TribeRoles.rows(server, t.id());
-        helper.assertTrue(rows.size() == 5 && rows.stream().anyMatch(r -> r.role().equals(Roles.GUARD) && !r.unlocked() && !r.hint().isEmpty()),
-                "The Roles tab shows five rows with lock hints");
+        helper.assertTrue(rows.size() == 6 && rows.stream().anyMatch(r -> r.role().equals(Roles.GUARD) && !r.unlocked() && !r.hint().isEmpty()),
+                "The Roles tab shows six rows (the Healer too, town jobs hidden) with lock hints");
         cleanUp(helper, t);
         helper.succeed();
     }

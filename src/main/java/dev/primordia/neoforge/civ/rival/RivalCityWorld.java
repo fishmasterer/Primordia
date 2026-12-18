@@ -901,19 +901,22 @@ public final class RivalCityWorld {
         if (found.isEmpty()) return;
         RivalCities.meet(p);
         RivalCity c = RivalCityData.get(p.server).get(found.get().id()).orElse(found.get());
-        Notify.news(p, Notify.Tone.NEWS, "civ.rival_city_world.level", c.name(), c.trait().displayName, c.size().displayName.toLowerCase(), c.citizens(), c.level());
-        p.sendSystemMessage(Component.literal(c.trait().description).withStyle(ChatFormatting.GRAY));
+        // One card, not a run of chat lines: who the city is and, for a town's member, where the town stands with it.
+        Notify.Readout card = Notify.readout("hall", Component.literal(c.name()));
+        card.line(Notify.Tone.NEWS, "civ.rival_city_world.level", c.name(), c.trait().displayName, c.size().displayName.toLowerCase(), c.citizens(), c.level());
+        card.line(Component.literal(c.trait().description).withStyle(ChatFormatting.GRAY));
         Optional<Town> town = RivalCities.townOf(p.server, p.getUUID());
         if (town.isEmpty()) {
-            Notify.news(p, Notify.Tone.NOTE, "civ.rival_city_world.deals_with_towns_found");
+            card.line(Notify.Tone.NOTE, "civ.rival_city_world.deals_with_towns_found").send(p);
             return;
         }
         long online = TownSavedData.get(p.server).onlineDays(town.get().id());
         CityStanding s = RivalCityData.get(p.server).standing(c.id(), town.get().id(), online);
         String held = s.held().map(h -> ", it answers to you (" + h.kind().name().toLowerCase() + ")").orElse("");
-        Notify.news(p, Notify.Tone.HINT, "civ.rival_city_world.relation_loyalty", RivalCities.relation(p.server, c, town.get()), s.loyalty(), RivalCityRules.JOIN, held);
+        card.line(Notify.Tone.HINT, "civ.rival_city_world.relation_loyalty", RivalCities.relation(p.server, c, town.get()), s.loyalty(), RivalCityRules.JOIN, held);
+        if (s.holds()) CityRequests.line(p.server, c, town.get()).ifPresent(l -> card.line(Component.literal(l).withStyle(ChatFormatting.GOLD)));
+        card.send(p);
         if (s.holds()) Governors.hallUsed(p, c, town.get(), s, online);
-        if (s.holds()) CityRequests.line(p.server, c, town.get()).ifPresent(l -> p.sendSystemMessage(Component.literal(l).withStyle(ChatFormatting.GOLD)));
     }
 
     /** The market keeper tells what the city wants this rotation and what it sells. */
@@ -947,12 +950,12 @@ public final class RivalCityWorld {
         }
         List<String> wants = new ArrayList<>();
         for (String w : c.wants()) wants.add(itemName(w));
-        Notify.news(p, Notify.Tone.HINT, "civ.rival_city_world.wants_sells", c.name(), String.join(", ", wants), itemName(c.speciality()));
-        if (town.isEmpty()) return;
-        // One line on what to do now; the route's details live on the Atlas's Trade page, not in a chat dump.
-        p.sendSystemMessage(Component.literal(open
-                ? "Hand me a crate of " + dev.primordia.core.civ.rival.TradeRoute.CRATE + " of one item. Your route, contract and my prices: Atlas, Trade tab."
-                : "Sneak-use me to open a trade route (" + dev.primordia.core.civ.rival.TradeRoute.OPEN_COST + " wealth). Details: Atlas, Trade tab.").withStyle(ChatFormatting.GRAY));
+        // One line: what it trades, and what to do now. The rest lives on the Atlas's Trade page.
+        Component line = Notify.text(Notify.Tone.HINT, "civ.rival_city_world.wants_sells", c.name(), String.join(", ", wants), itemName(c.speciality()));
+        if (town.isPresent()) line = line.copy().append(Component.literal(open
+                ? " Hand me a crate of " + dev.primordia.core.civ.rival.TradeRoute.CRATE + ". More: Atlas, Trade tab."
+                : " Sneak-use me to open a route. More: Atlas, Trade tab.").withStyle(ChatFormatting.GRAY));
+        Notify.news(p, line);
     }
 
     /** The chief talks: where your town stands with the city, what the city values, what it is short of. */
@@ -969,9 +972,11 @@ public final class RivalCityWorld {
                 standing.flatMap(CityStanding::held).map(CityStanding.Held::kind),
                 town.map(t -> RivalCities.relation(p.server, c, t)).orElse(0),
                 standing.map(CityStanding::attacked).orElse(false), want, salt);
-        p.sendSystemMessage(Component.literal("Chief of " + c.name() + ": ").withStyle(ChatFormatting.GOLD)
-                .append(Component.literal(lines.get(0)).withStyle(ChatFormatting.WHITE)));
-        for (int i = 1; i < lines.size(); i++) p.sendSystemMessage(Component.literal("  " + lines.get(i)).withStyle(ChatFormatting.GRAY));
+        // The chief's words on a card of their own: the greeting, then the rest in grey.
+        Notify.Readout card = Notify.readout("hall", Component.literal("Chief of " + c.name()));
+        card.line(Component.literal("\u201C" + lines.get(0) + "\u201D"));
+        for (int i = 1; i < lines.size(); i++) card.line(Component.literal(lines.get(i)).withStyle(ChatFormatting.GRAY));
+        card.send(p);
     }
 
     static String itemName(String id) {

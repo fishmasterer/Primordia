@@ -84,6 +84,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Play style | Kindred, Adaptive or Hunter, from how you played Creature | |
 | Daily Instincts | The day's small goals | quests, dailies |
 | Journal | The one book, opened with J | Creature Journal, guide book |
+| Body trait; Bulky, Slender, Long-legged, Stocky, Armoured back | A small stat trade a body earns from how it is shaped (`core/part/BodyTraits`), shown in the editor's summary | perk, bonus, synergy |
 | Atlas | The item that maps rival cities | |
 | Star Core | What the falling star leaves; each town member takes one, and it crafts the Launch Pad | |
 | Launch Pad | Your town's Voyage block: placing it starts Voyage, using it makes or calls back your ship | launchpad, spaceport |

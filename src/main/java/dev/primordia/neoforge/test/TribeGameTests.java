@@ -433,7 +433,8 @@ public final class TribeGameTests {
         Tribe tribe = Tribes.found(p, t, "Tab Tribe").orElseThrow();
         var tabs = Tribes.tabs(p, tribe);
         helper.assertTrue(tabs.command() && tabs.order().equals("work"), "The chief commands; the order is work");
-        helper.assertTrue(tabs.roles().size() == dev.primordia.core.tribe.RoleSkills.ROLES.size(), "One row per role: " + tabs.roles());
+        helper.assertTrue(tabs.roles().size() == dev.primordia.core.job.JobCatalogue.tribe(dev.primordia.core.job.JobCatalogue.BUILTIN.values()).stream()
+                .filter(d -> !d.unlock().equals("town")).count(), "One row per job, town jobs hidden: " + tabs.roles());
         helper.assertTrue(tabs.huts().size() == 5 && tabs.huts().stream().anyMatch(h -> h.hut().equals("den")) && tabs.huts().stream().anyMatch(h -> h.hut().equals("drum_circle")), "Den, Larder, Watch Post, Mender's Hut, Drum Circle: " + tabs.huts());
         String role = tabs.roles().stream().filter(r -> r.unlocked()).findFirst().orElseThrow().role();
         Tribes.action(p, helper.absolutePos(TOTEM), dev.primordia.neoforge.network.TotemActionPayload.ROLE, role + ":2");
