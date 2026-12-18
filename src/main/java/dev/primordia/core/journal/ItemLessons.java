@@ -38,6 +38,7 @@ public final class ItemLessons {
             // Tribe
             Map.entry("species_card", "tribe"),
             Map.entry("totem", "tribe"),
+            Map.entry("pen_post", "tribe"),
             Map.entry("hut_stake", "huts"),
             Map.entry("building_plans", "huts"),
             Map.entry("painted_planks", "huts"),
