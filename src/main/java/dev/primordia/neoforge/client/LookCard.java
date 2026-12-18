@@ -165,7 +165,8 @@ public final class LookCard {
     }
 
     private static Component statusLine(StatusBoard.Entry status) {
-        Object[] args = status.reason() == StatusBoard.Reason.NEEDS_ITEM ? new Object[] {itemName(status.detail())} : new Object[0];
+        Object[] args = status.reason() == StatusBoard.Reason.NEEDS_ITEM ? new Object[] {itemName(status.detail())}
+                : status.reason() == StatusBoard.Reason.STUCK ? new Object[] {TotemScreen.reasonText(status.detail())} : new Object[0];
         int colour = status.reason().priority == StatusBoard.Priority.BLOCKING ? Tidepool.BAD_LIGHT : Tidepool.SAND;
         return Component.translatable(status.reason().key(), args).withStyle(s -> s.withColor(colour & 0xFFFFFF));
     }
