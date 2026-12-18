@@ -75,8 +75,18 @@ public class EditorScreen extends Screen {
     /** Where to say "no parts match", or -1 when the list has parts. */
     private int emptyListY = -1;
 
-    // Preview state.
-    private float yaw = 210, pitch = 18, zoom = 1;
+    // Preview state. Zoom eases toward its target; the view centres on focus, an offset in rig space from the
+    // body's middle that F moves to the selected part.
+    private static final float YAW = 210, PITCH = 18;
+    private float yaw = YAW, pitch = PITCH, zoom = 1, zoomTarget = 1;
+    private Vec3 focus = Vec3.ZERO, focusTarget = Vec3.ZERO;
+
+    /** Asking whether to throw the unsaved draft away (Esc, Cancel). */
+    private boolean confirmLeave;
+    /** Leaving is decided (saved, discarded, or the creature is gone): onClose doesn't ask again. */
+    private boolean leaving;
+    /** A mouse button is down; Esc then puts back what this press changed instead of closing. */
+    private boolean mouseHeld;
 
     // Direct manipulation (0.12 editor overhaul): what the left mouse is dragging.
     private enum Drag { NONE, ORBIT, PART, HANDLE, SPINE_HEAD, SPINE_TAIL, VERTEBRA, KNEE }
@@ -102,6 +112,7 @@ public class EditorScreen extends Screen {
     private Matrix4f view;
     private int hovered = -2;
     private final List<Button> toolbar = new ArrayList<>();
+    private Button undoButton, redoButton;
 
     // Test pen: walk the draft around a small floor before saving.
     private boolean pen;
@@ -161,15 +172,79 @@ public class EditorScreen extends Screen {
         controlsY = height - 4 * 18 - 30;
         prevY1 = controlsY - 4;
 
+        if (confirmLeave) {
+            buildConfirmLeave();
+            return;
+        }
         buildPalette();
         buildPartControls();
         buildRightPanel();
         buildToolbar();
     }
 
+    // ---- leaving with unsaved changes ----------------------------------------------------------------------
+
+    /** True when the draft differs from the saved body, so closing would lose work. */
+    private boolean unsaved() {
+        return !draft.equals(original);
+    }
+
+    @Override
+    public void onClose() {
+        if (!leaving && unsaved()) {
+            confirmLeave = true;
+            pen = false;
+            held.clear();
+            rebuildWidgets();
+            return;
+        }
+        super.onClose();
+    }
+
+    /** Closes without asking: after saving, after choosing Discard, or when the creature is gone. */
+    private void leave() {
+        leaving = true;
+        onClose();
+    }
+
+    private void stayEditing() {
+        confirmLeave = false;
+        rebuildWidgets();
+    }
+
+    private static final int CONFIRM_W = 200, CONFIRM_H = 64;
+
+    /** "Leave without saving?" with Keep editing (the safe default) and Discard changes. */
+    private void buildConfirmLeave() {
+        int x = (width - CONFIRM_W) / 2, y = (height - CONFIRM_H) / 2;
+        int half = (CONFIRM_W - 16 - 4) / 2, by = y + CONFIRM_H - 26;
+        Button keep = tb(Component.literal(Tidepool.tr("editor.leave.keep")), b -> stayEditing())
+                .bounds(x + 8, by, half, 18).primary().build();
+        addRenderableWidget(keep);
+        addRenderableWidget(tb(Component.literal(Tidepool.tr("editor.leave.discard")), b -> leave())
+                .bounds(x + 8 + half + 4, by, half, 18).build());
+        setInitialFocus(keep);
+    }
+
+    private void renderConfirmLeave(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        renderBackground(g, mouseX, mouseY, partialTick);
+        renderPreview(g);
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 500);
+        g.fill(0, 0, width, height, 0x99000000);
+        int x = (width - CONFIRM_W) / 2, y = (height - CONFIRM_H) / 2;
+        T.card(g, x, y, CONFIRM_W, CONFIRM_H);
+        Tidepool.centred(g, font, Tidepool.tr("editor.leave.title"), width / 2, y + 9, T.head(), false);
+        Tidepool.centred(g, font, Tidepool.fit(font, Tidepool.tr("editor.leave.body", draft.name()), CONFIRM_W - 16),
+                width / 2, y + 21, T.text(), false);
+        for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
+        g.pose().popPose();
+    }
+
     /** Undo, redo and the test pen, along the top edge of the preview. */
     private void buildToolbar() {
         toolbar.clear();
+        undoButton = redoButton = null;
         int y = prevY0 + 2, x = prevX1 - 2;
         Button penButton = tb(Component.literal(Tidepool.tr(pen ? "editor.pen.back" : "editor.pen")), b -> togglePen())
                 .bounds(x - (pen ? 86 : 52), y, pen ? 86 : 52, 14)
@@ -186,6 +261,8 @@ public class EditorScreen extends Screen {
         addRenderableWidget(redo);
         toolbar.add(undo);
         toolbar.add(redo);
+        undoButton = undo;
+        redoButton = redo;
     }
 
     /** Development screenshots ({@code DevShots}): select a part (or a vertebra) and pick the controls tab. */
@@ -376,7 +453,7 @@ public class EditorScreen extends Screen {
         addRenderableWidget(new ValueSlider(x + half + 4, y + 18, half, 16, Tidepool.tr("editor.angle"), 0, 360, p.angleDeg(),
                 v -> angleName(v), v -> updateSelected(GenomeEdits.withAngle(current(), v))));
         addRenderableWidget(new ValueSlider(x, y + 36, half, 16, Tidepool.tr("editor.size"), 0.5, 1.5, p.scale(),
-                v -> String.format(Locale.ROOT, "%.0f%%", v * 100), v -> updateSelected(GenomeEdits.withScale(current(), v))));
+                v -> String.format(Locale.ROOT, "%.0f%%", v * 100), v -> updateSelected(GenomeEdits.withScale(current(), v))).resetTo(1));
         addRenderableWidget(Checkbox.builder(Component.literal(Tidepool.tr("editor.mirror")), font)
                 .pos(x + half + 4, y + 36).selected(p.mirror())
                 .onValueChange((cb, v) -> { updateSelected(GenomeEdits.withMirror(current(), v)); rebuildWidgets(); })
@@ -399,21 +476,21 @@ public class EditorScreen extends Screen {
         PartShape sh = p.shape();
         int x2 = x + half + 4;
         addRenderableWidget(new ValueSlider(x, y + 18, half, 16, limb ? "Length" : "Stretch", PartShape.MIN_LENGTH, PartShape.MAX_LENGTH, sh.length(),
-                EditorScreen::percent, v -> updateShape(current().shape().withLength(v))));
+                EditorScreen::percent, v -> updateShape(current().shape().withLength(v))).resetTo(1));
         addRenderableWidget(new ValueSlider(x2, y + 18, half, 16, limb ? "Thickness" : "Width", PartShape.MIN_WIDTH, PartShape.MAX_WIDTH, sh.width(),
-                EditorScreen::percent, v -> updateShape(current().shape().withWidth(v))));
+                EditorScreen::percent, v -> updateShape(current().shape().withWidth(v))).resetTo(1));
         if (limb) {
             String joint = def.slot().is(PartSlot.LEG) ? "Knee" : "Elbow";
             addRenderableWidget(new ValueSlider(x, y + 36, half, 16, joint, -PartShape.MAX_BEND, PartShape.MAX_BEND, sh.bend(),
                     v -> Math.abs(v) < 0.05 ? "normal" : v < 0 ? (def.slot().is(PartSlot.LEG) ? "back " : "open ") + percent(-v) : "bent " + percent(v),
-                    v -> updateShape(current().shape().withBend(v))));
+                    v -> updateShape(current().shape().withBend(v))).resetTo(0));
         } else {
             addRenderableWidget(new ValueSlider(x, y + 36, half, 16, "Tilt", -PartShape.MAX_TURN, PartShape.MAX_TURN, sh.pitch(),
-                    EditorScreen::degrees, v -> updateShape(current().shape().withPitch(v))));
+                    EditorScreen::degrees, v -> updateShape(current().shape().withPitch(v))).resetTo(0));
             addRenderableWidget(new ValueSlider(x2, y + 36, half, 16, "Twist", -PartShape.MAX_TURN, PartShape.MAX_TURN, sh.yaw(),
-                    EditorScreen::degrees, v -> updateShape(current().shape().withYaw(v))));
+                    EditorScreen::degrees, v -> updateShape(current().shape().withYaw(v))).resetTo(0));
             addRenderableWidget(new ValueSlider(x, y + 54, half, 16, "Lean", -PartShape.MAX_TURN, PartShape.MAX_TURN, sh.roll(),
-                    EditorScreen::degrees, v -> updateShape(current().shape().withRoll(v))));
+                    EditorScreen::degrees, v -> updateShape(current().shape().withRoll(v))).resetTo(0));
         }
         Button reset = Button.builder(Component.literal("Reset shape"), b -> {
                     history.record(draft);
@@ -445,7 +522,7 @@ public class EditorScreen extends Screen {
                 r -> String.format(Locale.ROOT, "%.2f", r), r -> draft = GenomeEdits.sizeVertebra(draft, idx, r)));
         addRenderableWidget(new ValueSlider(x, y + 36, half, 16, "Bend", -GenomeEdits.MAX_PITCH, GenomeEdits.MAX_PITCH, v.pitchDeg(),
                 a -> Math.abs(a) < 2 ? "straight" : (a > 0 ? "up " : "down ") + String.format(Locale.ROOT, "%.0f", Math.abs(a) / 4) + "\u00B0",
-                a -> draft = GenomeEdits.bendVertebra(draft, idx, a)));
+                a -> draft = GenomeEdits.bendVertebra(draft, idx, a)).resetTo(0));
         Button add = Button.builder(Component.literal("Add one"), b -> {
                     // Halfway to the next one toward the head (or the tail, from the head end).
                     int j = vertebra < segs.size() - 1 ? vertebra + 1 : vertebra - 1;
@@ -516,13 +593,13 @@ public class EditorScreen extends Screen {
         // The body build: how deep the torso is against its width, and the head's own width and height.
         BodyBuild build = draft.build();
         addRenderableWidget(new ValueSlider(x, y, w, 16, Tidepool.tr("editor.depth"), BodyBuild.MIN_DEPTH, BodyBuild.MAX_DEPTH,
-                build.depth(), EditorScreen::percent, v -> draft = draft.withBuild(draft.build().withDepth(v))));
+                build.depth(), EditorScreen::percent, v -> draft = draft.withBuild(draft.build().withDepth(v))).resetTo(1));
         y += 18;
         int halfB = (w - 4) / 2;
         addRenderableWidget(new ValueSlider(x, y, halfB, 16, Tidepool.tr("editor.head_wide"), BodyBuild.MIN_HEAD, BodyBuild.MAX_HEAD,
-                build.headWide(), EditorScreen::percent, v -> draft = draft.withBuild(draft.build().withHeadWide(v))));
+                build.headWide(), EditorScreen::percent, v -> draft = draft.withBuild(draft.build().withHeadWide(v))).resetTo(1));
         addRenderableWidget(new ValueSlider(x + halfB + 4, y, halfB, 16, Tidepool.tr("editor.head_tall"), BodyBuild.MIN_HEAD, BodyBuild.MAX_HEAD,
-                build.headTall(), EditorScreen::percent, v -> draft = draft.withBuild(draft.build().withHeadTall(v))));
+                build.headTall(), EditorScreen::percent, v -> draft = draft.withBuild(draft.build().withHeadTall(v))).resetTo(1));
         y += 20;
 
         // "Wear its colours" (creature loot, step 2): a fourth button once you know a species' whole body.
@@ -606,7 +683,7 @@ public class EditorScreen extends Screen {
     private void save() {
         if (!canSave()) return;
         PacketDistributor.sendToServer(new SaveGenomePayload(target.getId(), draft));
-        onClose();
+        leave();
     }
 
     @Override
@@ -615,7 +692,10 @@ public class EditorScreen extends Screen {
         // Keep the Save button's state current as the draft changes.
         children().stream().filter(c -> c instanceof Button b && b.getMessage().getString().equals(Tidepool.tr("editor.save")))
                 .forEach(c -> ((Button) c).active = canSave());
-        if (!target.isAlive()) onClose();
+        // Wheel and arrow-key nudges don't rebuild the screen, so keep Undo and Redo current here.
+        if (undoButton != null) undoButton.active = history.canUndo();
+        if (redoButton != null) redoButton.active = history.canRedo();
+        if (!target.isAlive()) leave();
     }
 
     // ---- drawing -----------------------------------------------------------------------------------------
@@ -632,6 +712,10 @@ public class EditorScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        if (confirmLeave) {
+            renderConfirmLeave(g, mouseX, mouseY, partialTick);
+            return;
+        }
         super.render(g, mouseX, mouseY, partialTick);
         T.heading(g, font, Tidepool.tr("editor.parts"), 8, 8, 0);
         int tcx = (prevX0 + prevX1) / 2;
@@ -660,6 +744,7 @@ public class EditorScreen extends Screen {
             g.drawString(font, Tidepool.tr("editor.pen.hint"), prevX0 + 4, prevY1 - 11, 0xAAFFFFFF, false);
         } else {
             int w = prevX1 - prevX0 - 8;
+            g.drawString(font, font.plainSubstrByWidth(Tidepool.tr("editor.hint_view"), w), prevX0 + 4, prevY1 - 29, T.muted(), false);
             g.drawString(font, font.plainSubstrByWidth(Tidepool.tr("editor.hint1"), w), prevX0 + 4, prevY1 - 20, T.muted(), false);
             g.drawString(font, font.plainSubstrByWidth(Tidepool.tr("editor.hint2"), w), prevX0 + 4, prevY1 - 11, T.muted(), false);
             renderHandles(g, mouseX, mouseY);
@@ -743,6 +828,10 @@ public class EditorScreen extends Screen {
         long now = Util.getNanos();
         double dt = Math.min(0.1, (now - lastNanos) / 1e9);
         lastNanos = now;
+        // The camera eases: it closes half the gap to its target every 1/20 s.
+        double ease = 1 - Math.pow(0.5, dt * 20);
+        zoom += (float) ((zoomTarget - zoom) * ease);
+        focus = focus.add(focusTarget.sub(focus).scale(ease));
         // Hold the body still while something is being dragged, so it doesn't walk out from under the mouse.
         boolean holding = drag != Drag.NONE && drag != Drag.ORBIT;
         if (!holding) animTime += dt;
@@ -782,6 +871,7 @@ public class EditorScreen extends Screen {
         ps.mulPose(Axis.YP.rotationDegrees(yaw));
         ps.translate(0, -(rig.bodyHeight() + draft.maxRadius()) / 2, 0);
         ps.scale(-1, 1, 1);
+        if (!pen) ps.translate(-focus.x(), -focus.y(), -focus.z());
         if (pen) {
             renderPenFloor(g, ps);
             ps.translate(0, penState.y, 0);
@@ -797,10 +887,93 @@ public class EditorScreen extends Screen {
         var buffers = g.bufferSource();
         PoseStack.Pose last = ps.last();
         CreatureRenderer.drawLook(boxes, draft, look, last, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        if (!pen && !confirmLeave) highlightParts(boxes, pose, buffers, last);
         g.flush();
         Lighting.setupFor3DItems();
         ps.popPose();
         g.disableScissor();
+    }
+
+    /**
+     * A glassy shell over the selected part (gold) and the part under the mouse (white), so you can see what a
+     * drag will grab. Each part box belongs to the part whose attachment line passes closest to its centre.
+     */
+    private void highlightParts(List<OrientedBox> boxes, CreatureRig.Pose pose, net.minecraft.client.renderer.MultiBufferSource buffers,
+                                PoseStack.Pose last) {
+        int sel = vertebra >= 0 ? -1 : selected;
+        int hov = drag == Drag.NONE ? hovered : -2;
+        if (sel < 0 && hov < 0) return;
+        VertexConsumer glass = buffers.getBuffer(RenderType.entityTranslucent(CreatureRenderer.SKIN));
+        for (int i = bodyBoxes; i < boxes.size(); i++) {
+            OrientedBox b = boxes.get(i);
+            int owner = EditorGeometry.ownerOf(new EditorGeometry.Hit(i, 0, b.center()), bodyBoxes, draft, PartDataLoader.INSTANCE,
+                    pose.spine(), rig::radiusAt);
+            int colour = owner == sel ? SELECTED_GLOW : owner == hov ? HOVER_GLOW : 0;
+            if (colour == 0) continue;
+            // A hair bigger than the box, so the shell sits just over its surface.
+            OrientedBox shell = new OrientedBox(b.center(), b.ax(), b.ay(), b.az(), b.hx() + GLOW_GAP, b.hy() + GLOW_GAP, b.hz() + GLOW_GAP,
+                    OrientedBox.Paint.WHITE);
+            CreatureRenderer.drawBox(glass, last, shell, colour, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        }
+    }
+
+    private static final int SELECTED_GLOW = 0x60FFD040, HOVER_GLOW = 0x48FFFFFF;
+    private static final double GLOW_GAP = 0.02;
+
+    /** Back to the starting angle, zoom and centre (middle-click, or double-click empty space). */
+    private void resetView() {
+        yaw = YAW;
+        pitch = PITCH;
+        zoomTarget = 1;
+        focusTarget = Vec3.ZERO;
+    }
+
+    /** The middle of the body in rig space: where the view centres when focus is zero. */
+    private Vec3 bodyMiddle() {
+        return new Vec3(0, (rig.bodyHeight() + draft.maxRadius()) / 2, 0);
+    }
+
+    /** F: centre and zoom in on the selected part or vertebra; F again goes back to the whole body. */
+    private void frameSelected() {
+        if (pen || lastPose == null || rig == null) return;
+        Vec3 mid = null;
+        if (vertebra >= 0 && vertebra < draft.segments().size()) {
+            mid = new BodyMesher.Spine(lastPose.spine()).pointAt(draft.segments().get(vertebra).t());
+        } else if (selected >= 0 && selected < draft.parts().size()) {
+            PartPlacement p = current();
+            PartDefinition def = defOf(p);
+            if (def != null) {
+                Vec3[] at = EditorGeometry.anchorAndTip(p, p.angleDeg(), def.reach() * p.reachScale(), lastPose.spine(), rig::radiusAt, def.slot());
+                mid = at[0].add(at[1]).scale(0.5);
+            }
+        }
+        Vec3 target = mid == null ? Vec3.ZERO : mid.sub(bodyMiddle());
+        if (mid == null || target.sub(focusTarget).length() < 0.05) {
+            focusTarget = Vec3.ZERO;
+            zoomTarget = 1;
+        } else {
+            focusTarget = target;
+            zoomTarget = Math.max(zoomTarget, 2f);
+        }
+    }
+
+    /** Esc while the mouse is down: put back what this press changed (a drag in the preview, a slider) and stop it. */
+    private void cancelPress() {
+        drag = Drag.NONE;
+        if (pressSnapshot != null && !pressSnapshot.equals(draft)) {
+            draft = pressSnapshot;
+            ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_TICK.get(), 0.7f);
+        }
+        pressSnapshot = null;
+        setDragging(false);
+        rebuildWidgets();
+    }
+
+    /** One undo step for a burst of small changes (scrolling, arrow keys): a new step after 0.7 s of quiet. */
+    private void recordBurst(Genome before) {
+        long now = Util.getMillis();
+        if (now - lastScrollRecord > 700) history.record(before);
+        lastScrollRecord = now;
     }
 
     // ---- input -------------------------------------------------------------------------------------------
@@ -941,6 +1114,7 @@ public class EditorScreen extends Screen {
         double[] kh = vertebra >= 0 ? null : kneeHandle();
         if (kh != null) dot(g, kh, near(kh, mouseX, mouseY) ? 0xFFFFFFFF : 0xFFE080F0);
         g.disableScissor();
+        if (!inPreview(mouseX, mouseY)) hovered = -2;
         if (inPreview(mouseX, mouseY) && drag == Drag.NONE) {
             hovered = ownerAt(mouseX, mouseY);
             String label = hovered >= 0 ? prettyName(draft.parts().get(hovered).partId()) : hovered == -1 ? Tidepool.tr("editor.hover.body") : null;
@@ -985,6 +1159,8 @@ public class EditorScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        if (confirmLeave) return super.mouseClicked(mx, my, button);
+        mouseHeld = true;
         pressSnapshot = draft;
         if (super.mouseClicked(mx, my, button)) return true;
         if (!inPreview(mx, my)) return false;
@@ -992,6 +1168,10 @@ public class EditorScreen extends Screen {
         pressY = my;
         moved = false;
         dragStart = draft;
+        if (button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE) {
+            resetView();
+            return true;
+        }
         if (pen || button != 0) {
             drag = Drag.ORBIT;
             return true;
@@ -1043,6 +1223,8 @@ public class EditorScreen extends Screen {
                 if (owner != selected || vertebra >= 0) { selected = owner; vertebra = -1; rebuildWidgets(); }
                 drag = Drag.PART;
             } else {
+                // Double-click empty water: the view goes back to how it started.
+                if (doubleClick) resetView();
                 drag = Drag.ORBIT;
             }
         }
@@ -1142,6 +1324,7 @@ public class EditorScreen extends Screen {
 
     @Override
     public boolean mouseReleased(double mx, double my, int button) {
+        mouseHeld = false;
         Drag was = drag;
         drag = Drag.NONE;
         boolean r = super.mouseReleased(mx, my, button);
@@ -1157,9 +1340,16 @@ public class EditorScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-        if (!inPreview(mx, my)) return super.mouseScrolled(mx, my, sx, sy);
+        if (confirmLeave) return true;
+        if (!inPreview(mx, my)) {
+            // Over a slider the wheel nudges it: one undo step per burst.
+            Genome before = draft;
+            boolean used = super.mouseScrolled(mx, my, sx, sy);
+            if (!before.equals(draft)) recordBurst(before);
+            return used;
+        }
         if (pen || hasShiftDown()) {
-            zoom = (float) Math.max(0.4, Math.min(3, zoom * (sy > 0 ? 1.1 : 1 / 1.1)));
+            zoomTarget = (float) Math.max(0.4, Math.min(3, zoomTarget * (sy > 0 ? 1.1 : 1 / 1.1)));
             return true;
         }
         Genome before = draft;
@@ -1173,16 +1363,14 @@ public class EditorScreen extends Screen {
             EditorGeometry.Hit hit = pick(mx, my, true);
             if (hit != null) draft = GenomeEdits.scaleRadiusAt(draft, EditorGeometry.surfaceAt(hit.point(), lastPose.spine()).seg(), k);
         } else {
-            zoom = (float) Math.max(0.4, Math.min(3, zoom * (sy > 0 ? 1.1 : 1 / 1.1)));
+            zoomTarget = (float) Math.max(0.4, Math.min(3, zoomTarget * (sy > 0 ? 1.1 : 1 / 1.1)));
             return true;
         }
         if (!before.equals(draft)) {
             long now = Util.getMillis();
-            // One undo step per burst of scrolling.
-            if (now - lastScrollRecord > 700) history.record(before);
+            recordBurst(before);
             // A tick per step, higher when growing; at most one every 60 ms so a fast wheel doesn't buzz.
             if (now - lastScaleTick > 60) { ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_TICK.get(), sy > 0 ? 1.2f : 0.85f); lastScaleTick = now; }
-            lastScrollRecord = now;
             rebuildWidgets();
         }
         return true;
@@ -1190,6 +1378,10 @@ public class EditorScreen extends Screen {
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
+        if (confirmLeave) {
+            if (key == GLFW.GLFW_KEY_ESCAPE) { stayEditing(); return true; }
+            return super.keyPressed(key, scan, mods);
+        }
         if (pen) {
             if (key == GLFW.GLFW_KEY_ESCAPE) { togglePen(); return true; }
             held.add(key);
@@ -1198,6 +1390,14 @@ public class EditorScreen extends Screen {
         if (hasControlDown() && !(getFocused() instanceof EditBox)) {
             if (key == GLFW.GLFW_KEY_Z) { if (hasShiftDown()) redo(); else undo(); return true; }
             if (key == GLFW.GLFW_KEY_Y) { redo(); return true; }
+        }
+        if (key == GLFW.GLFW_KEY_ESCAPE && mouseHeld) {
+            cancelPress();
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_F && !(getFocused() instanceof EditBox)) {
+            frameSelected();
+            return true;
         }
         if (key == GLFW.GLFW_KEY_DELETE && vertebra >= 0 && !(getFocused() instanceof EditBox)) {
             removeVertebra();
@@ -1211,7 +1411,11 @@ public class EditorScreen extends Screen {
             rebuildWidgets();
             return true;
         }
-        return super.keyPressed(key, scan, mods);
+        // Arrow keys on a focused slider nudge it: one undo step per burst, like the wheel.
+        Genome before = draft;
+        boolean used = super.keyPressed(key, scan, mods);
+        if (getFocused() instanceof ValueSlider && !before.equals(draft)) recordBurst(before);
+        return used;
     }
 
     @Override
@@ -1254,7 +1458,7 @@ public class EditorScreen extends Screen {
     }
 
     public void padZoom(double factor) {
-        zoom = (float) Math.max(0.4, Math.min(3, zoom * factor));
+        zoomTarget = (float) Math.max(0.4, Math.min(3, zoomTarget * factor));
     }
 
     /** Selects the next (+1) or previous (-1) part on the body, as clicking it in the preview would. */
