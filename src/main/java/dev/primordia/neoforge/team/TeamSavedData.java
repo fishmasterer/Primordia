@@ -30,7 +30,8 @@ public final class TeamSavedData extends SavedData {
             CompoundTag team = (CompoundTag) t;
             List<UUID> members = new ArrayList<>();
             for (Tag m : team.getList("Members", Tag.TAG_INT_ARRAY)) members.add(NbtUtils.loadUUID(m));
-            d.roster.restore(team.getUUID("Id"), members);
+            // Name and Leader came with team leaders: older saves get no name and their first member leads.
+            d.roster.restore(team.getUUID("Id"), members, team.getString("Name"), team.hasUUID("Leader") ? team.getUUID("Leader") : null);
         }
         for (Tag t : tag.getList("Known", Tag.TAG_COMPOUND)) {
             CompoundTag k = (CompoundTag) t;
@@ -50,6 +51,8 @@ public final class TeamSavedData extends SavedData {
             ListTag list = new ListTag();
             for (UUID m : members) list.add(NbtUtils.createUUID(m));
             team.put("Members", list);
+            roster.teamName(id).ifPresent(n -> team.putString("Name", n));
+            roster.teamLeader(id).ifPresent(l -> team.putUUID("Leader", l));
             teams.add(team);
         });
         tag.put("Teams", teams);

@@ -2010,10 +2010,10 @@ public class JournalScreen extends Screen {
     private void drawTeam(GuiGraphics g) {
         if (!teamAsked) {
             teamAsked = true;
-            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.network.TeamActionPayload(false));
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(dev.primordia.neoforge.network.TeamActionPayload.refresh());
         }
         var info = TeamScreen.last;
-        int y = pageTitle(g, Tidepool.tr(info.inTeam() ? "team.title" : "team.title_none"),
+        int y = pageTitle(g, info.inTeam() && !info.name().isEmpty() ? info.name() : Tidepool.tr(info.inTeam() ? "team.title" : "team.title_none"),
                 info.inTeam() ? Tidepool.tr("team.count", info.members().size(), info.maxSize()) : "");
         if (!info.inTeam()) {
             for (String line : Tidepool.tr(info.scoreboard() ? "team.help_scoreboard" : "team.help").split("\n"))
@@ -2023,14 +2023,17 @@ public class JournalScreen extends Screen {
         for (var m : info.members()) {
             if (y + 20 > frame().bottom() - 30) break;
             int ink = m.downed() ? BAD_INK : T.text();
-            g.drawString(font, Tidepool.fit(font, m.name() + (m.self() ? " " + Tidepool.tr("team.you") : ""), pageW() - 40), pageX(), y, ink, false);
+            String tag = (m.leader() ? " " + Tidepool.tr("team.leader_tag") : "") + (m.self() ? " " + Tidepool.tr("team.you") : "");
+            g.drawString(font, Tidepool.fit(font, m.name() + tag, pageW() - 40), pageX(), y, ink, false);
             Tidepool.right(g, font, Tidepool.tr("level_short", m.level()), pageX() + pageW(), y, T.head(), false);
             g.drawString(font, Tidepool.fit(font, m.state(), pageW()), pageX(), y + 10, m.downed() ? BAD_INK : T.muted(), false);
             y += 22;
         }
+        link(g, Tidepool.tr("team.open_menu"), pageX() + pageW(), frame().bottom() - 28, true,
+                () -> minecraft.setScreen(new TeamScreen()));
         if (!info.scoreboard())
             link(g, Tidepool.tr("team.leave"), pageX(), frame().bottom() - 28, false,
-                    () -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.network.TeamActionPayload(true)));
+                    () -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(dev.primordia.neoforge.network.TeamActionPayload.leave()));
     }
 
     /** A group heading, or a companion with a small portrait, its bond tier, a health bar and a "wants" mark. */

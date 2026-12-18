@@ -2,32 +2,51 @@ package dev.primordia.neoforge.network;
 
 import dev.primordia.neoforge.Primordia;
 import io.netty.buffer.ByteBuf;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
+import java.util.UUID;
 
-/** Server → client: the player's team for the team screen. Sent when asked and whenever the team changes. */
-public record TeamInfoPayload(List<Member> members, int maxSize, boolean scoreboard) implements CustomPacketPayload {
+/**
+ * Server → client: the player's team for the team menu. Sent when asked and whenever the team changes.
+ * {@code name} is empty when the team has none; {@code youLead} lets the menu offer the leader's buttons.
+ */
+public record TeamInfoPayload(String name, List<Member> members, int maxSize, boolean scoreboard, boolean youLead) implements CustomPacketPayload {
     public static final Type<TeamInfoPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "team_info"));
+    public static final TeamInfoPayload NONE = new TeamInfoPayload("", List.of(), 8, false, false);
 
-    /** One row: name, evolution level, a short state ("Down!", "12 blocks away", "Away"), and whether it is you. */
-    public record Member(String name, int level, String state, boolean downed, boolean self) {
-        public static final StreamCodec<ByteBuf, Member> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.STRING_UTF8, Member::name,
-                ByteBufCodecs.VAR_INT, Member::level,
-                ByteBufCodecs.STRING_UTF8, Member::state,
-                ByteBufCodecs.BOOL, Member::downed,
-                ByteBufCodecs.BOOL, Member::self,
-                Member::new);
+    /** One row: who, evolution level, a short state ("Down!", "12 blocks NE", "Away"), whether downed, whether it is you, whether they lead. */
+    public record Member(UUID id, String name, int level, String state, boolean downed, boolean self, boolean leader) {
+        public static final StreamCodec<ByteBuf, Member> STREAM_CODEC = new StreamCodec<>() {
+            @Override
+            public Member decode(ByteBuf b) {
+                return new Member(UUIDUtil.STREAM_CODEC.decode(b), ByteBufCodecs.STRING_UTF8.decode(b), ByteBufCodecs.VAR_INT.decode(b),
+                        ByteBufCodecs.STRING_UTF8.decode(b), b.readBoolean(), b.readBoolean(), b.readBoolean());
+            }
+
+            @Override
+            public void encode(ByteBuf b, Member m) {
+                UUIDUtil.STREAM_CODEC.encode(b, m.id);
+                ByteBufCodecs.STRING_UTF8.encode(b, m.name);
+                ByteBufCodecs.VAR_INT.encode(b, m.level);
+                ByteBufCodecs.STRING_UTF8.encode(b, m.state);
+                b.writeBoolean(m.downed);
+                b.writeBoolean(m.self);
+                b.writeBoolean(m.leader);
+            }
+        };
     }
 
     public static final StreamCodec<ByteBuf, TeamInfoPayload> STREAM_CODEC = StreamCodec.composite(
+            ByteBufCodecs.STRING_UTF8, TeamInfoPayload::name,
             Member.STREAM_CODEC.apply(ByteBufCodecs.list(64)), TeamInfoPayload::members,
             ByteBufCodecs.VAR_INT, TeamInfoPayload::maxSize,
             ByteBufCodecs.BOOL, TeamInfoPayload::scoreboard,
+            ByteBufCodecs.BOOL, TeamInfoPayload::youLead,
             TeamInfoPayload::new);
 
     public boolean inTeam() {

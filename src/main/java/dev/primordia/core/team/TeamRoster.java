@@ -14,11 +14,15 @@ import java.util.UUID;
  * Primordia's own teams, kept without scoreboard commands. A player forms or joins a team by using a Kinship
  * Charm on another player (an invite), who answers by using a charm back on them within {@link #INVITE_TICKS}.
  * A team needs at least two members: one left alone is dissolved. Invites are not saved, teams are.
+ * <p>Each team has a name and a leader. The leader is whoever first offered the charm; they can rename the team,
+ * pass the lead to someone else and remove members. When the leader leaves, the longest-standing member leads.
  */
 public final class TeamRoster {
     /** How long an invite waits for an answer (60 seconds). */
     public static final long INVITE_TICKS = 1200;
     public static final int DEFAULT_MAX_SIZE = 8;
+    /** Longest team name, in characters. */
+    public static final int MAX_NAME = 24;
 
     public enum Result {
         /** An invite was sent and waits for the other player to answer. */
@@ -40,6 +44,8 @@ public final class TeamRoster {
     private final Map<UUID, Set<UUID>> teams = new HashMap<>();
     private final Map<UUID, UUID> teamOf = new HashMap<>();
     private final List<Invite> invites = new ArrayList<>();
+    private final Map<UUID, String> names = new HashMap<>();
+    private final Map<UUID, UUID> leaders = new HashMap<>();
 
     /** Uses a charm: invites {@code to}, or accepts if {@code to} had already invited {@code from}. */
     public Result invite(UUID from, UUID to, long now, int maxSize) {
@@ -58,8 +64,9 @@ public final class TeamRoster {
             return Result.INVITED;
         }
         UUID team = existing != null ? existing : UUID.randomUUID();
-        add(team, to); // the one who invited first is listed first
+        add(team, to); // the one who invited first is listed first, and leads a new team
         add(team, from);
+        leaders.putIfAbsent(team, to);
         return Result.JOINED;
     }
 
@@ -79,9 +86,66 @@ public final class TeamRoster {
         if (members.size() < 2) {
             for (UUID m : members) teamOf.remove(m);
             teams.remove(team);
+            names.remove(team);
+            leaders.remove(team);
+        } else if (player.equals(leaders.get(team))) {
+            leaders.put(team, members.iterator().next()); // the longest-standing member takes the lead
         }
         return rest;
     }
+
+    /** The leader removes {@code target} from the team. Returns the members left, or empty if not allowed. */
+    public Optional<Set<UUID>> kick(UUID by, UUID target) {
+        if (by.equals(target) || !isLeader(by) || !allied(by, target)) return Optional.empty();
+        return Optional.of(leave(target));
+    }
+
+    /** The leader hands the lead to a teammate. False if {@code by} doesn't lead or {@code target} isn't on the team. */
+    public boolean promote(UUID by, UUID target) {
+        if (by.equals(target) || !isLeader(by) || !allied(by, target)) return false;
+        leaders.put(teamOf.get(by), target);
+        return true;
+    }
+
+    /** The leader names the team. The name is trimmed and cut to {@link #MAX_NAME}; a blank name clears it. */
+    public boolean rename(UUID by, String name) {
+        if (!isLeader(by)) return false;
+        String clean = cleanName(name);
+        if (clean.isEmpty()) names.remove(teamOf.get(by));
+        else names.put(teamOf.get(by), clean);
+        return true;
+    }
+
+    /** A name as it would be saved: printable characters only, trimmed, at most {@link #MAX_NAME} long. */
+    public static String cleanName(String name) {
+        if (name == null) return "";
+        StringBuilder b = new StringBuilder();
+        name.codePoints().filter(c -> c >= 0x20 && c != 0x7F && c != 0xA7).forEach(b::appendCodePoint); // § is a format code
+        String t = b.toString().trim().replaceAll("\\s+", " ");
+        return t.length() > MAX_NAME ? t.substring(0, MAX_NAME).trim() : t;
+    }
+
+    public boolean isLeader(UUID player) {
+        UUID t = teamOf.get(player);
+        return t != null && player.equals(leaders.get(t));
+    }
+
+    /** The leader of the player's team, if they have one. */
+    public Optional<UUID> leaderOf(UUID player) {
+        UUID t = teamOf.get(player);
+        return t == null ? Optional.empty() : Optional.ofNullable(leaders.get(t));
+    }
+
+    /** The name the player's team was given, or empty if none (or no team). */
+    public Optional<String> nameOf(UUID player) {
+        UUID t = teamOf.get(player);
+        return t == null ? Optional.empty() : Optional.ofNullable(names.get(t));
+    }
+
+    /** A team's name and leader by team id, for saving. */
+    public Optional<String> teamName(UUID team) { return Optional.ofNullable(names.get(team)); }
+
+    public Optional<UUID> teamLeader(UUID team) { return Optional.ofNullable(leaders.get(team)); }
 
     public boolean allied(UUID a, UUID b) {
         if (a == null || b == null) return false;
@@ -109,9 +173,17 @@ public final class TeamRoster {
 
     /** Restores a saved team. Players already on a team keep their first one; teams under two are dropped. */
     public void restore(UUID id, List<UUID> members) {
+        restore(id, members, null, null);
+    }
+
+    /** Restores a saved team with its name and leader; a missing or departed leader falls to the first member. */
+    public void restore(UUID id, List<UUID> members, String name, UUID leader) {
         List<UUID> fresh = members.stream().filter(m -> !teamOf.containsKey(m)).distinct().toList();
         if (fresh.size() < 2 || teams.containsKey(id)) return;
         for (UUID m : fresh) add(id, m);
+        leaders.put(id, leader != null && fresh.contains(leader) ? leader : fresh.get(0));
+        String clean = cleanName(name);
+        if (!clean.isEmpty()) names.put(id, clean);
     }
 
     private void add(UUID team, UUID player) {

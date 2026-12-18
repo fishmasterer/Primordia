@@ -68,7 +68,7 @@ public final class JournalGuide {
             new Page("team", "Your team", List.of(
                     "Craft a Kinship Charm from a bone, string and a gold nugget. Use it on another player to invite them, and they use theirs on you to accept.",
                     "Teammates can share your Nest, and your pack defends them. A downed teammate is revived if you feed them within 30 seconds.",
-                    "Your team is at the end of the journal's Pack page, where you can also leave it.")),
+                    "Press K for the team menu: see where everyone is, and turn teammate markers on or off. Whoever first offered the charm leads: they can name the team, pass the lead and remove members. Your team is also at the end of the journal's Pack page.")),
             new Page("growing", "Growing stronger", List.of(
                     "All the DNA you earn counts toward your level, even after you spend it. Levels come at 500, 1,350, 2,950 and 4,950 DNA, and they give you more pack slots.",
                     "Most DNA comes from firsts. Each species has five: meet one, impress one, defeat one, bond with them, and beat their alpha. The same hunt or meal again pays little.",

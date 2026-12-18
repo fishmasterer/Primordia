@@ -1606,6 +1606,36 @@ public final class CoreTests {
         bad.restore(UUID.randomUUID(), List.of(a, b));
         bad.restore(UUID.randomUUID(), List.of(a, c, d));
         check("a player is never on two teams", bad.allied(a, b) && bad.allied(c, d) && !bad.allied(a, c));
+        teamLeaders();
+    }
+
+    /** Team names, the leader, passing the lead and removing members. */
+    static void teamLeaders() {
+        dev.primordia.core.team.TeamRoster r = new dev.primordia.core.team.TeamRoster();
+        UUID a = UUID.randomUUID(), b = UUID.randomUUID(), c = UUID.randomUUID(), x = UUID.randomUUID();
+        r.invite(a, b, 0, 8);
+        r.invite(b, a, 0, 8);
+        r.invite(c, b, 0, 8);
+        r.invite(b, c, 0, 8);
+        check("leader: whoever offered first leads", r.isLeader(a) && !r.isLeader(b) && r.leaderOf(c).equals(java.util.Optional.of(a)));
+        check("leader: a new team has no name", r.nameOf(a).isEmpty());
+        check("leader: only the leader renames", !r.rename(b, "Nope") && r.rename(a, "  The  Mossbacks ") && r.nameOf(c).equals(java.util.Optional.of("The Mossbacks")));
+        check("leader: names are cleaned and cut", dev.primordia.core.team.TeamRoster.cleanName("\u00a7cRed" + "x".repeat(40)).length() == dev.primordia.core.team.TeamRoster.MAX_NAME
+                && !dev.primordia.core.team.TeamRoster.cleanName("\u00a7cRed").contains("\u00a7"));
+        check("leader: a member can't remove", r.kick(b, c).isEmpty() && r.allied(b, c));
+        check("leader: can't remove a stranger", r.kick(a, x).isEmpty());
+        check("leader: can't pass the lead to a stranger", !r.promote(a, x) && r.isLeader(a));
+        check("leader: passes the lead", r.promote(a, b) && r.isLeader(b) && !r.isLeader(a) && !r.promote(a, c));
+        dev.primordia.core.team.TeamRoster copy = new dev.primordia.core.team.TeamRoster();
+        r.teams().forEach((id, m) -> copy.restore(id, m, r.teamName(id).orElse(null), r.teamLeader(id).orElse(null)));
+        check("leader: name and leader survive a save", copy.isLeader(b) && copy.nameOf(a).equals(java.util.Optional.of("The Mossbacks")));
+        check("leader: removing a member", r.kick(b, c).equals(java.util.Optional.of(Set.of(a, b))) && !r.allied(b, c) && r.allied(a, b));
+        r.invite(b, c, 0, 8);
+        r.invite(c, b, 0, 8);
+        r.leave(b);
+        check("leader: when the leader leaves, the longest-standing member leads", r.isLeader(a) && r.allied(a, c) && r.nameOf(c).isPresent());
+        r.leave(a);
+        check("leader: a dissolved team forgets its name and leader", r.nameOf(c).isEmpty() && r.leaderOf(c).isEmpty() && !r.isLeader(a));
     }
 
     static void bodyFit() {
@@ -2003,8 +2033,8 @@ public final class CoreTests {
             boolean labels = true;
             for (var e : dev.primordia.core.companion.OrderWheel.Entry.values()) labels &= lang.contains("\"primordia.ui." + e.key() + "\"");
             check("wheel: every wedge has a label", labels);
-            check("keys: B and K are gone", !lang.contains("\"key.primordia.status\"") && !lang.contains("\"key.primordia.team\"")
-                    && !lang.contains("[key:status]") && !lang.contains("[key:team]"));
+            check("keys: B is gone", !lang.contains("\"key.primordia.status\"") && !lang.contains("[key:status]"));
+            check("keys: K opens the team menu again", lang.contains("\"key.primordia.team\""));
         } catch (java.io.IOException ex) {
             check("wheel: lang readable", false);
         }

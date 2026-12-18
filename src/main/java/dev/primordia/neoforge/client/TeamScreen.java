@@ -1,22 +1,42 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.core.team.TeamRoster;
+import dev.primordia.neoforge.client.ui.Theme;
+import dev.primordia.neoforge.client.ui.Tidepool;
+import dev.primordia.neoforge.client.ui.TidepoolButton;
 import dev.primordia.neoforge.network.TeamActionPayload;
 import dev.primordia.neoforge.network.TeamInfoPayload;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
-import dev.primordia.neoforge.client.ui.Theme;
-import dev.primordia.neoforge.client.ui.Tidepool;
-import dev.primordia.neoforge.client.ui.TidepoolButton;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.lwjgl.glfw.GLFW;
 
-/** The team screen (K): your team's members with their level and state, and a leave button. */
+import javax.annotation.Nullable;
+import java.util.UUID;
+
+/**
+ * The team menu (K, or from the Journal's Pack page): the team's name, its members with their level, state and
+ * where they are, who leads, and whether teammates are labelled in the world. The leader can rename the team, pass
+ * the lead and remove members (removing asks twice). The member list scrolls, so every button stays on screen
+ * however large the GUI scale is.
+ */
 public class TeamScreen extends Screen {
     /** The latest team the server sent, kept so the screen opens with something while it asks for an update. */
-    static TeamInfoPayload last = new TeamInfoPayload(java.util.List.of(), 8, false);
+    static TeamInfoPayload last = TeamInfoPayload.NONE;
 
-    private Button leave;
+    /** The team menu is a camp hide with lacing and a painted band. */
+    private static final Theme T = Theme.CAMP;
+    private static final int ROW = 28, CARD = 26, MINI_H = 14;
+    private static final int DOWN = 0xFFA4301E;
+
+    private Button leave, markers, rename;
+    @Nullable private EditBox name;
+    private int scroll;
+    /** The member the leader clicked Remove on once; a second click removes them. */
+    @Nullable private UUID armedKick;
 
     public TeamScreen() {
         super(Component.literal("Team"));
@@ -27,23 +47,144 @@ public class TeamScreen extends Screen {
         if (net.minecraft.client.Minecraft.getInstance().screen instanceof TeamScreen s) s.refresh();
     }
 
-    /** The team screen is a camp hide with lacing and a painted band. */
-    private static final Theme T = Theme.CAMP;
+    private Tidepool.Rect frame() {
+        return Tidepool.frame(width, height, 300, 236);
+    }
 
     @Override
     protected void init() {
         this.font = Tidepool.font();
-        Tidepool.Rect f = Tidepool.frame(width, height, 260, 190);
+        build(null);
+        PacketDistributor.sendToServer(TeamActionPayload.refresh());
+    }
+
+    /** Lays the widgets out for the current team, keeping {@code typed} in the name box if given. */
+    private void build(@Nullable String typed) {
+        clearWidgets();
+        Tidepool.Rect f = frame();
+        int by = f.bottom() - 28;
+        markers = addRenderableWidget(TidepoolButton.of(markerLabel(), b -> {
+            TeammateMarkers.enabled = !TeammateMarkers.enabled;
+            b.setMessage(Component.literal(markerLabel()));
+        }, f.x() + 12, by, 130).theme(T));
         leave = addRenderableWidget(TidepoolButton.of(Tidepool.tr("team.leave"), b -> {
-            PacketDistributor.sendToServer(new TeamActionPayload(true));
+            PacketDistributor.sendToServer(TeamActionPayload.leave());
             b.active = false;
-        }, f.right() - 12 - 90, f.bottom() - 30, 90).theme(T));
-        refresh();
-        PacketDistributor.sendToServer(new TeamActionPayload(false));
+        }, f.right() - 12 - 90, by, 90).theme(T));
+        name = null;
+        rename = null;
+        if (last.inTeam() && last.youLead() && !last.scoreboard()) {
+            int x = f.x() + 12, y = f.y() + 22, w = f.w() - 24 - 70;
+            name = addRenderableWidget(new EditBox(font, x + 1, y + 1, w - 2, 14, Component.literal(Tidepool.tr("team.name_hint"))));
+            name.setMaxLength(TeamRoster.MAX_NAME);
+            name.setHint(Component.literal(Tidepool.tr("team.name_hint")));
+            name.setValue(typed != null ? typed : last.name());
+            rename = addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("team.rename")), b -> submitName(),
+                    x + w + 4, y, 66, 16).theme(T));
+        }
+        boolean inTeam = last.inTeam();
+        leave.visible = leave.active = inTeam && !last.scoreboard();
+        markers.visible = markers.active = inTeam;
     }
 
     private void refresh() {
-        if (leave != null) leave.visible = leave.active = last.inTeam() && !last.scoreboard();
+        String typed = name != null && name.isFocused() ? name.getValue() : null;
+        armedKick = null;
+        build(typed);
+        clampScroll();
+    }
+
+    private void submitName() {
+        if (name == null) return;
+        String clean = TeamRoster.cleanName(name.getValue());
+        if (!clean.equals(last.name())) PacketDistributor.sendToServer(TeamActionPayload.rename(clean));
+        name.setFocused(false);
+        setFocused(null);
+    }
+
+    private static String markerLabel() {
+        return Tidepool.tr(TeammateMarkers.enabled ? "team.markers_on" : "team.markers_off");
+    }
+
+    // ---- the member list ---------------------------------------------------------------------------------------
+
+    private int listTop() { return frame().y() + (name != null ? 44 : 38); }
+
+    private int listBottom() { return frame().bottom() - 34; }
+
+    private int visibleRows() { return Math.max(1, (listBottom() - listTop() + 2) / ROW); }
+
+    private void clampScroll() {
+        scroll = Math.max(0, Math.min(scroll, last.members().size() - visibleRows()));
+    }
+
+    /** Whether the leader's Lead and Remove buttons show on this row. */
+    private boolean controls(TeamInfoPayload.Member m) {
+        return last.youLead() && !last.scoreboard() && !m.self();
+    }
+
+    /** The leader's two buttons on a row: {x, y, w} for Lead, then for Remove. */
+    private int[][] miniButtons(int x, int y, int w) {
+        int removeW = 46, leadW = 40;
+        int rx = x + w - 6 - removeW, lx = rx - 3 - leadW, my = y + (CARD - MINI_H) / 2;
+        return new int[][] {{lx, my, leadW}, {rx, my, removeW}};
+    }
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        if (super.mouseClicked(mx, my, button)) return true;
+        if (button != 0 || !last.inTeam()) return false;
+        Tidepool.Rect f = frame();
+        int x = f.x() + 12, w = f.w() - 24, y = listTop();
+        var members = last.members();
+        for (int i = scroll; i < members.size() && i < scroll + visibleRows(); i++, y += ROW) {
+            var m = members.get(i);
+            if (!controls(m)) continue;
+            int[][] b = miniButtons(x, y, w);
+            if (inside(mx, my, b[0])) {
+                Tidepool.click();
+                PacketDistributor.sendToServer(TeamActionPayload.promote(m.id()));
+                return true;
+            }
+            if (inside(mx, my, b[1])) {
+                Tidepool.click();
+                if (m.id().equals(armedKick)) {
+                    PacketDistributor.sendToServer(TeamActionPayload.kick(m.id()));
+                    armedKick = null;
+                } else armedKick = m.id();
+                return true;
+            }
+        }
+        armedKick = null;
+        return false;
+    }
+
+    private static boolean inside(double mx, double my, int[] b) {
+        return mx >= b[0] && mx < b[0] + b[2] && my >= b[1] && my < b[1] + MINI_H;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+        if (sy != 0 && last.members().size() > visibleRows()) {
+            scroll -= (int) Math.signum(sy);
+            clampScroll();
+            return true;
+        }
+        return super.mouseScrolled(mx, my, sx, sy);
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        if (name != null && name.isFocused() && (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER)) {
+            submitName();
+            return true;
+        }
+        // K closes the menu again, unless you are typing a name.
+        if ((name == null || !name.isFocused()) && PlayerFormClient.TEAM.matches(key, scan)) {
+            onClose();
+            return true;
+        }
+        return super.keyPressed(key, scan, mods);
     }
 
     @Override
@@ -59,42 +200,77 @@ public class TeamScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderBackground(g, mouseX, mouseY, partialTick);
-        Tidepool.Rect f = Tidepool.frame(width, height, 260, 190);
+        Tidepool.Rect f = frame();
         T.panel(g, f);
-        String title = last.inTeam() ? Tidepool.tr("team.title") : Tidepool.tr("team.title_none");
-        T.titlePlate(g, font, title, f.cx(), f.y() + 4);
-        int x = f.x() + 12, y = f.y() + 24, w = f.w() - 24;
+        String title = !last.inTeam() ? Tidepool.tr("team.title_none")
+                : last.name().isEmpty() ? Tidepool.tr("team.title") : last.name();
+        T.titlePlate(g, font, Tidepool.fit(font, title, f.w() - 60), f.cx(), f.y() + 4);
+        int x = f.x() + 12, w = f.w() - 24;
         if (!last.inTeam()) {
+            int y = f.y() + 24;
             Tidepool.glyphLarge(g, "team", f.cx() - 16, y);
             y += 38;
-            String[] help = last.scoreboard()
-                    ? Tidepool.tr("team.help_scoreboard").split("\n")
-                    : Tidepool.tr("team.help").split("\n");
+            String[] help = Tidepool.tr(last.scoreboard() ? "team.help_scoreboard" : "team.help").split("\n");
             for (String line : help) {
+                if (y + 10 > f.bottom() - 8) break;
                 Tidepool.centred(g, font, line, f.cx(), y, T.text(), false);
                 y += 11;
             }
             for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
             return;
         }
+        // Under the title: who leads and how full the team is (the leader sees the name box above this).
+        String leaderName = last.members().stream().filter(TeamInfoPayload.Member::leader).map(TeamInfoPayload.Member::name).findFirst().orElse("");
         String count = Tidepool.tr("team.count", last.members().size(), last.maxSize());
-        Tidepool.centred(g, font, count, f.cx(), y - 4, T.muted(), false);
-        y += 8;
-        for (TeamInfoPayload.Member m : last.members()) {
-            if (y + 26 > f.bottom() - 32) break;
-            if (m.self()) T.cardSelected(g, x, y, w, 26);
-            else T.card(g, x, y, w, 26);
-            Tidepool.medallion(g, x + 1, y + 1, m.downed());
-            Tidepool.glyph(g, m.downed() ? "rapport" : "team", x + 5, y + 5);
-            if (m.downed()) Tidepool.icon(g, "downed", x + 8, y + 8);
-            Tidepool.medallionRim(g, x + 1, y + 1, m.downed());
-            int down = 0xFFA4301E;
-            g.drawString(font, Tidepool.fit(font, m.name() + (m.self() ? " (you)" : ""), w - 80), x + 30, y + 5, m.downed() ? down : T.cardText(), false);
-            g.drawString(font, Tidepool.fit(font, m.state(), w - 80), x + 30, y + 15, m.downed() ? down : T.cardMuted(), false);
-            String lv = Tidepool.tr("level_short", m.level());
-            Tidepool.right(g, font, lv, x + w - 8, y + 10, T.head(), false);
-            y += 29;
+        String sub = last.youLead() ? Tidepool.tr("team.you_lead") + "  ·  " + count
+                : leaderName.isEmpty() ? count : Tidepool.tr("team.led_by", leaderName) + "  ·  " + count;
+        Tidepool.centred(g, font, Tidepool.fit(font, sub, w), f.cx(), listTop() - 12, T.muted(), false);
+
+        var members = last.members();
+        int y = listTop();
+        for (int i = scroll; i < members.size() && i < scroll + visibleRows(); i++, y += ROW)
+            drawRow(g, members.get(i), x, y, w, mouseX, mouseY);
+        if (members.size() > visibleRows()) {
+            String more = Tidepool.tr("team.scroll", scroll + 1, Math.min(members.size(), scroll + visibleRows()), members.size());
+            Tidepool.right(g, font, more, f.right() - 12, listBottom() - 2, T.muted(), false);
         }
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
+    }
+
+    private void drawRow(GuiGraphics g, TeamInfoPayload.Member m, int x, int y, int w, int mouseX, int mouseY) {
+        if (m.self()) T.cardSelected(g, x, y, w, CARD);
+        else T.card(g, x, y, w, CARD);
+        Tidepool.medallion(g, x + 1, y + 1, m.downed());
+        Tidepool.glyph(g, m.downed() ? "rapport" : "team", x + 5, y + 5);
+        if (m.downed()) Tidepool.icon(g, "downed", x + 8, y + 8);
+        Tidepool.medallionRim(g, x + 1, y + 1, m.downed());
+        boolean buttons = controls(m);
+        int textW = buttons ? w - 30 - 100 : w - 30 - 40;
+        int nx = x + 30;
+        if (m.leader()) {
+            String crown = Tidepool.tr("team.leader_tag");
+            nx += T.chip(g, font, nx, y + 2, crown, T.head()) + 3;
+            textW -= font.width(crown) + 11;
+        }
+        String nameLine = m.name() + (m.self() ? " " + Tidepool.tr("team.you") : "");
+        g.drawString(font, Tidepool.fit(font, nameLine, textW), nx, y + 4, m.downed() ? DOWN : T.cardText(), false);
+        String lv = Tidepool.tr("level_short", m.level());
+        String state = buttons ? m.state() + "  ·  " + lv : m.state();
+        g.drawString(font, Tidepool.fit(font, state, buttons ? w - 30 - 100 : w - 30 - 40), x + 30, y + 15, m.downed() ? DOWN : T.cardMuted(), false);
+        if (!buttons) {
+            Tidepool.right(g, font, lv, x + w - 8, y + 10, T.head(), false);
+            return;
+        }
+        int[][] b = miniButtons(x, y, w);
+        mini(g, b[0], Tidepool.tr("team.make_leader"), mouseX, mouseY, false);
+        boolean armed = m.id().equals(armedKick);
+        mini(g, b[1], Tidepool.tr(armed ? "team.remove_sure" : "team.remove"), mouseX, mouseY, armed);
+    }
+
+    private void mini(GuiGraphics g, int[] b, String label, int mouseX, int mouseY, boolean primary) {
+        boolean hover = inside(mouseX, mouseY, b);
+        T.button(g, b[0], b[1], b[2], MINI_H, hover ? 1 : 0, primary);
+        String s = Tidepool.fit(font, label, b[2] - 4);
+        Tidepool.centred(g, font, s, b[0] + b[2] / 2, b[1] + 3, T.buttonText(primary, true), false);
     }
 }

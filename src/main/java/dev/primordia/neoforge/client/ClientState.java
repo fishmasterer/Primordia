@@ -25,6 +25,8 @@ public final class ClientState {
     public static volatile dev.primordia.neoforge.network.HudStatePayload hud = dev.primordia.neoforge.network.HudStatePayload.EMPTY;
     /** Allies lying downed nearby, for the world markers and HUD pointers ({@link DownedMarkers}). */
     public static volatile dev.primordia.neoforge.network.DownedAlliesPayload downed = dev.primordia.neoforge.network.DownedAlliesPayload.EMPTY;
+    /** Teammates in this dimension, for their world labels ({@link TeammateMarkers}). */
+    public static volatile dev.primordia.neoforge.network.TeammatesPayload teammates = dev.primordia.neoforge.network.TeammatesPayload.EMPTY;
 
     public static void set(int newDna, Set<String> newUnlocked, int newLifetime) {
         lifetimeDna = newLifetime;

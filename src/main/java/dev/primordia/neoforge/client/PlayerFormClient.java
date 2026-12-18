@@ -58,6 +58,8 @@ public final class PlayerFormClient {
     /** Hold with the Bone Whistle in hand: the one order wheel, for the pack, the tribe or the town's guards. */
     public static final KeyMapping ORDERS = new KeyMapping("key.primordia.orders", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, CATEGORY);
     public static final KeyMapping STANCE = new KeyMapping("key.primordia.stance", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, CATEGORY);
+    /** The team menu: name, members and where they are, and the leader's controls. */
+    public static final KeyMapping TEAM = new KeyMapping("key.primordia.team", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, CATEGORY);
 
     /** Client-side guess of when each ability was last used, for the HUD; the server has the real cooldown. */
     static final long[] lastUsed = {-100000, -100000, -100000, -100000};
@@ -71,6 +73,7 @@ public final class PlayerFormClient {
             e.register(STANCE);
             e.register(ORDERS);
             e.register(JOURNAL);
+            e.register(TEAM);
             e.register(STYLE_ABILITY);
             e.register(HEAVY);
             for (KeyMapping k : ABILITY) e.register(k);
@@ -162,6 +165,7 @@ public final class PlayerFormClient {
             if (mc.player == null || mc.screen != null) return;
             while (STYLE_ABILITY.consumeClick()) PacketDistributor.sendToServer(dev.primordia.neoforge.network.UseStyleAbilityPayload.INSTANCE);
             while (JOURNAL.consumeClick()) PacketDistributor.sendToServer(dev.primordia.neoforge.network.OpenJournalPayload.INSTANCE);
+            while (TEAM.consumeClick()) mc.setScreen(new TeamScreen());
             while (ORDERS.consumeClick()) {
                 if (mc.player.getMainHandItem().getItem() instanceof dev.primordia.neoforge.progress.BoneWhistleItem
                         || mc.player.getOffhandItem().getItem() instanceof dev.primordia.neoforge.progress.BoneWhistleItem)
