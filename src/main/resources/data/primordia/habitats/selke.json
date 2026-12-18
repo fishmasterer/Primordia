@@ -1,0 +1,87 @@
+{
+ "biomes": [
+  "primordia:selke_sea"
+ ],
+ "density": 0.8,
+ "ground": [
+  "minecraft:stone",
+  "minecraft:gravel",
+  "minecraft:sand",
+  "minecraft:prismarine"
+ ],
+ "niches": [
+  {
+   "id": "ribbon_shoals",
+   "context": "water",
+   "bucket": "common",
+   "weight": 3,
+   "herd": [
+    4,
+    7
+   ],
+   "rhythm": "restless",
+   "body": {
+    "plans": [
+     "swimmer"
+    ],
+    "move": "amphibious"
+   }
+  },
+  {
+   "id": "storm_skimmers",
+   "context": "surface",
+   "bucket": "common",
+   "weight": 2,
+   "herd": [
+    3,
+    5
+   ],
+   "rhythm": "restless",
+   "body": {
+    "plans": [
+     "swimmer"
+    ],
+    "move": "amphibious"
+   }
+  },
+  {
+   "id": "reef_walkers",
+   "context": "land",
+   "bucket": "uncommon",
+   "weight": 2,
+   "herd": [
+    1,
+    3
+   ],
+   "rhythm": "restless",
+   "body": {
+    "plans": [
+     "crawler",
+     "skitter"
+    ]
+   }
+  },
+  {
+   "id": "deep_gulpers",
+   "context": "water",
+   "bucket": "rare",
+   "weight": 1,
+   "herd": [
+    1,
+    1
+   ],
+   "rhythm": "restless",
+   "body": {
+    "plans": [
+     "swimmer",
+     "stalker"
+    ],
+    "move": "amphibious",
+    "diet": [
+     "carnivore",
+     "omnivore"
+    ]
+   }
+  }
+ ]
+}

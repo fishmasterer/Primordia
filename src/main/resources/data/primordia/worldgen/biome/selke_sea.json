@@ -8,38 +8,7 @@
     "water_color": 2056075,
     "water_fog_color": 666176
   },
-  "spawners": {
-    "water_creature": [
-      {
-        "type": "minecraft:squid",
-        "weight": 4,
-        "minCount": 2,
-        "maxCount": 4
-      },
-      {
-        "type": "minecraft:dolphin",
-        "weight": 2,
-        "minCount": 1,
-        "maxCount": 2
-      }
-    ],
-    "water_ambient": [
-      {
-        "type": "minecraft:tropical_fish",
-        "weight": 10,
-        "minCount": 4,
-        "maxCount": 8
-      }
-    ],
-    "underground_water_creature": [
-      {
-        "type": "minecraft:glow_squid",
-        "weight": 4,
-        "minCount": 2,
-        "maxCount": 3
-      }
-    ]
-  },
+  "spawners": {},
   "spawn_costs": {},
   "carvers": {
     "air": [

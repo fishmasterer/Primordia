@@ -84,7 +84,11 @@ public final class PlanetLife {
         return Voyage.Data.get(p.server).firsts(p.getUUID(), planet);
     }
 
-    /** A planet's species: the four its biome's habitat is filled with, the same in every world of one seed. */
+    /**
+     * A planet's species: one for each niche of its biome's habitat, exactly as the wild spawner fills them (a niche
+     * matched to one of the biome's four original species, or a species of the niche's own). The same in every world
+     * of one seed.
+     */
     public static List<Genome> species(ServerLevel level, Planet planet) {
         Planet.Life life = planet.life();
         ResourceLocation id = life.isNone() ? null : ResourceLocation.tryParse(life.biome());
@@ -93,8 +97,9 @@ public final class PlanetLife {
         if (biome.isEmpty()) return List.of();
         List<Genome> out = new ArrayList<>();
         Set<UUID> seen = new LinkedHashSet<>();
-        for (int i = 0; i < WildSpawns.SPECIES_PER_BIOME; i++) {
-            Genome g = WildSpawns.designFor(level, life.biome(), biome.get(), i);
+        for (var niche : dev.primordia.neoforge.wild.spawn.NicheSpecies.resolve(level, biome.get()).niches()) {
+            Genome g = niche.slot() >= 0 ? WildSpawns.designFor(level, life.biome(), biome.get(), niche.slot())
+                    : WildSpawns.designForNiche(level, life.biome(), biome.get(), niche);
             if (seen.add(g.id())) out.add(g);
         }
         return out;
@@ -112,6 +117,19 @@ public final class PlanetLife {
             if (SurveyRules.apexOnly(def) && def.unlock().where().equals(planet.life().tag())) out.add(def.id());
         out.sort(null);
         return out;
+    }
+
+    /**
+     * A planet's voice: the display its family's strongest display part makes (Hush: Glow, Selke: Dance, Scald: Flare,
+     * Brumal: Call). Its apex answers that display alone, so the part you sample on one world is a voice you carry on.
+     */
+    public static Optional<dev.primordia.core.social.Display> voice(Planet planet) {
+        PartDefinition best = null;
+        for (String id : family(planet)) {
+            PartDefinition def = PartDataLoader.INSTANCE.all().get(id);
+            if (def != null && (best == null || def.display().power() > best.display().power())) best = def;
+        }
+        return best == null ? Optional.empty() : dev.primordia.core.social.Display.of(best.display().type());
     }
 
     /** The planet whose apex this creature is, if it is one. */
@@ -283,9 +301,11 @@ public final class PlanetLife {
         apex.setGenome(ApexDesigns.load(level, ResourceLocation.parse(planet.life().apex())));
         apex.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 3.5, level.getRandom().nextFloat() * 360, 0);
         apex.setRank(dev.primordia.core.progress.StageGoals.Rank.APEX);
+        if (planet.hazards().contains(dev.primordia.core.voyage.Hazard.HEAT.id)) apex.setHeatproof(true); // it lives by the lava
         level.addFreshEntity(apex);
         boolean calm = mayCalm(p, apex);
-        Notify.alert(p, Notify.text(calm ? "voyage.life.apex_wakes_calm" : "voyage.life.apex_wakes", apex.getName().getString(), planet.name()));
+        Notify.alert(p, Notify.text(calm ? "voyage.life.apex_wakes_calm" : "voyage.life.apex_wakes", apex.getName().getString(), planet.name(),
+                voice(planet).map(v -> v.displayName).orElse("")));
     }
 
     /**

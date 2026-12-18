@@ -180,7 +180,7 @@ public final class JournalGuide {
             new Page("planets", "Life on the planets", List.of(
                     "Craft a Survey Lens from a spyglass, an amethyst shard and copper. On a planet, look at a wild creature and use the lens to write its species into the journal's Planets tab. Each first pays DNA once.",
                     "Use the lens on nothing and it points to the planet's Waymark. The planet's apex guards it. Fight it, or survey every species there first: then it watches your displays and you can calm it.",
-                    "On an airless world like Hush no call carries, so life there only answers Glow ([key:display4]). Either way the apex leaves Genetic Samples of the planet's own parts, and the Waymark gives you its mark. Five marks open the last jump.")),
+                    "Each apex answers one display: Glow on Hush, Dance on Selke, Flare on Scald, Call on Brumal. It leaves Genetic Samples of the planet's parts, and one covers that planet's hazard. Five Waymark marks open the last jump.")),
             new Page("migration", "Moving your Nest", List.of(
                     "At levels 2, 3 and 4 you catch a Migration Scent: a pouch that points, like a compass, to a site for a new Nest.",
                     "Follow it and place a Nest there within 3 days, with at least half your pack beside you. It pays DNA, and the new Nest has more room for waiting creatures.",

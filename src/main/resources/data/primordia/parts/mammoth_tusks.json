@@ -1,0 +1,25 @@
+{
+ "model": "primordia:parts/mammoth_tusks",
+ "slot": "mouth",
+ "family": "horn",
+ "socket": "spine_end",
+ "complexity": 6,
+ "cost": 50,
+ "reach": 0.25,
+ "stats": {
+  "attack": 2,
+  "defence": 1
+ },
+ "diet": "herbivore",
+ "abilities": [
+  "primordia:intimidate"
+ ],
+ "unlock": {
+  "type": "none",
+  "biome_tag": "primordia:is_brumal"
+ },
+ "display": {
+  "type": "primordia:call",
+  "power": 1
+ }
+}

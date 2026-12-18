@@ -1,0 +1,18 @@
+{
+ "model": "primordia:parts/mammoth_pillars",
+ "slot": "leg",
+ "family": "plate",
+ "socket": "side",
+ "complexity": 8,
+ "cost": 60,
+ "reach": 1.0,
+ "stats": {
+  "health": 2,
+  "defence": 1,
+  "speed": -0.01
+ },
+ "unlock": {
+  "type": "none",
+  "biome_tag": "primordia:is_brumal"
+ }
+}

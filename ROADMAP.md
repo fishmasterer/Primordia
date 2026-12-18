@@ -79,6 +79,7 @@ playthrough is measured against them before anything is tuned.
 | 0.25.2 | Voyage: Selke, Scald and Brumal as worlds, drives tuned by landings, first-landing DNA | Built, passes core and game tests, not yet played |
 | 0.25.1 | Voyage step 2: star chart, fuel, jumps to Hush and the End, gravity, hazards and exposure, Landing Beacons | Built, passes core and game tests, not yet played |
 | next | Voyage step 3: life on Hush. Four Lithic species from the species generator, the Survey Lens and the Journal's Planets tab, Hush's apex (fight it or calm it with Glow), the Lithic part family and the Waymark | Built, passes core and game tests, not yet played |
+| next | Voyage step 3, the other planets: life on Selke (Abyssal parts, apex answers Dance), Scald (Scoria, Flare) and Brumal (Mammoth, Call). Each family has a part that covers its planet's hazard, and vanilla mobs no longer spawn there | Built, passes core and game tests, not yet played |
 
 Later stages get version numbers when they start.
 

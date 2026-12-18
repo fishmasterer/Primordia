@@ -90,7 +90,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Ship; Dart, Hauler, Ark | The craft you fly in Voyage, one per player; the three hulls (names are placeholders) | rocket, spaceship |
 | Survey Lens | The Voyage tool that writes a planet's species into the Journal's Planets tab, and points to its Waymark | scanner |
 | First | One of a planet's fixed rewards, paid once: landing, each species surveyed, the apex, the Waymark | mission, quest |
-| Part family | A planet's own parts (Hush: Lithic), sampled from its apex | set |
+| Part family | A planet's own parts (Hush: Lithic, Selke: Abyssal, Scald: Scoria, Brumal: Mammoth), sampled from its apex | set |
 | Apex (of a planet) | The one great creature that guards a planet's Waymark; defeated or calmed like the home world's apex | boss, alpha |
 | Waymark | The structure on each planet you take a mark from; 5 marks open the last jump (name is a placeholder) | beacon, monument |
 

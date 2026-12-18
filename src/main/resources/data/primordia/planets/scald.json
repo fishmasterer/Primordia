@@ -23,5 +23,15 @@
     ]
   ],
   "edge": 1500,
-  "blurb": "Lava seas and ash under a red sky. Needs a ring 2 drive."
+  "blurb": "Lava seas and ash under a red sky. Needs a ring 2 drive.",
+  "life": {
+    "family": "Scoria",
+    "biome": "primordia:scald_ash",
+    "tag": "primordia:is_scald",
+    "apex": "primordia:apex/scald.json",
+    "waymark": [
+      -130,
+      150
+    ]
+  }
 }

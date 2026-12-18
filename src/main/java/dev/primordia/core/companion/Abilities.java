@@ -54,6 +54,10 @@ public final class Abilities {
     public static final String THERMAL = "primordia:thermal";
     /** Lithic Shell (Voyage, Hush): the body keeps its own air, so an airless world never fills the exposure meter. */
     public static final String SEALED = "primordia:sealed";
+    /** Abyssal Hide (Voyage, Selke): the body takes the deep sea's pressure. */
+    public static final String DEEP_BODY = "primordia:deep_body";
+    /** Mammoth Pelt (Voyage, Brumal): the body keeps its warmth on a frozen world. */
+    public static final String INSULATED = "primordia:insulated";
 
     /** Keys Z, X, C and G. */
     public static final int KEYS = 4;
@@ -84,6 +88,8 @@ public final class Abilities {
             .builtin(SLAG, AbilityDef.passive(SLAG, "Slag plates", "Heavy plates: hard to knock back."))
             .builtin(THERMAL, AbilityDef.passive(THERMAL, "Thermals", "Gliding over lava, fire or a campfire lifts you up."))
             .builtin(SEALED, AbilityDef.passive(SEALED, "Sealed", "Your body keeps its own air: an airless world can't hurt you."))
+            .builtin(DEEP_BODY, AbilityDef.passive(DEEP_BODY, "Deep body", "Your body takes the pressure of deep water on any world."))
+            .builtin(INSULATED, AbilityDef.passive(INSULATED, "Insulated", "Your body keeps its warmth: a frozen world can't hurt you."))
             .builtin(ActiveAbility.LUNGE.id, active(ActiveAbility.LUNGE, "Leap forward and bite the first thing you touch."))
             .builtin(ActiveAbility.ROAR.id, active(ActiveAbility.ROAR, "Push back, weaken and slow hostile mobs around you."))
             .builtin(ActiveAbility.DASH.id, active(ActiveAbility.DASH, "A quick burst forward that dodges hits for a moment."))

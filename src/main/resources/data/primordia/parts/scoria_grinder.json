@@ -1,0 +1,25 @@
+{
+ "model": "primordia:parts/scoria_grinder",
+ "slot": "mouth",
+ "family": "plate",
+ "socket": "spine_end",
+ "complexity": 6,
+ "cost": 50,
+ "reach": 0.25,
+ "stats": {
+  "attack": 2,
+  "health": 1
+ },
+ "diet": "omnivore",
+ "abilities": [
+  "primordia:dig"
+ ],
+ "unlock": {
+  "type": "none",
+  "biome_tag": "primordia:is_scald"
+ },
+ "display": {
+  "type": "primordia:flare",
+  "power": 1
+ }
+}

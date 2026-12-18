@@ -47,8 +47,14 @@ public enum Hazard {
                 if (abilities.contains("primordia:heatproof") || abilities.contains("primordia:lava_walk")) r += 1.0;
                 if (abilities.contains("primordia:thermal")) r += 0.5;
             }
-            case COLD -> { if (abilities.contains("primordia:thermal")) r += 0.5; }
-            case PRESSURE -> { if (abilities.contains("primordia:swim")) r += 0.5; }
+            case COLD -> {
+                if (abilities.contains("primordia:insulated")) r += 1.0; // a Mammoth pelt
+                if (abilities.contains("primordia:thermal")) r += 0.5;
+            }
+            case PRESSURE -> {
+                if (abilities.contains("primordia:deep_body")) r += 1.0; // an Abyssal hide
+                if (abilities.contains("primordia:swim")) r += 0.5;
+            }
             case DARK -> { if (abilities.contains("primordia:night_eyes") || abilities.contains("primordia:glow")) r += 1.0; }
         }
         return Math.min(1.0, r);

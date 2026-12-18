@@ -1,0 +1,21 @@
+{
+ "model": "primordia:parts/abyssal_jaws",
+ "slot": "mouth",
+ "family": "fang",
+ "socket": "spine_end",
+ "complexity": 6,
+ "cost": 50,
+ "reach": 0.25,
+ "stats": {
+  "attack": 3
+ },
+ "diet": "carnivore",
+ "unlock": {
+  "type": "none",
+  "biome_tag": "primordia:is_selke"
+ },
+ "display": {
+  "type": "primordia:glow",
+  "power": 1
+ }
+}

@@ -1,0 +1,22 @@
+{
+ "model": "primordia:parts/scoria_crust",
+ "slot": "body",
+ "family": "plate",
+ "socket": "surface",
+ "complexity": 10,
+ "cost": 80,
+ "reach": 0.3,
+ "stats": {
+  "defence": 4,
+  "health": 1,
+  "speed": -0.02
+ },
+ "abilities": [
+  "primordia:heatproof"
+ ],
+ "unlock": {
+  "type": "none",
+  "biome_tag": "primordia:is_scald"
+ },
+ "guard": "front"
+}

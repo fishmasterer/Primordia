@@ -52,7 +52,12 @@ public record Taste(List<Display> likes, Display dislike, int power, String food
 
     /** This taste on a world where sound doesn't carry: only light is seen, so it likes and asks for Glow alone. */
     public Taste lightOnly() {
-        return new Taste(List.of(Display.GLOW), Display.CALL, power, food);
+        return only(Display.GLOW);
+    }
+
+    /** This taste narrowed to one display: a planet's apex answers its own world's voice and nothing else. */
+    public Taste only(Display voice) {
+        return new Taste(List.of(voice), voice == Display.CALL ? Display.FLARE : Display.CALL, power, food);
     }
 
     /** A wish is a display, or (when display is empty) the species' favourite food. */

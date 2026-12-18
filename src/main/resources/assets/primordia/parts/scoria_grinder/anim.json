@@ -1,0 +1,78 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.primordia.scoria_grinder.bite": {
+   "animation_length": 1.0,
+   "bones": {
+    "jaw": {
+     "rotation": {
+      "0.00": [
+       0,
+       0,
+       0
+      ],
+      "0.30": [
+       -36,
+       0,
+       0
+      ],
+      "0.44": [
+       -36,
+       0,
+       0
+      ],
+      "0.50": [
+       3,
+       0,
+       0
+      ],
+      "0.58": [
+       0,
+       0,
+       0
+      ],
+      "1.00": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.primordia.scoria_grinder.idle": {
+   "animation_length": 2.0,
+   "bones": {
+    "jaw": {
+     "rotation": {
+      "0.00": [
+       0,
+       0,
+       0
+      ],
+      "0.40": [
+       -6,
+       4,
+       0
+      ],
+      "0.90": [
+       -5,
+       -4,
+       0
+      ],
+      "1.40": [
+       -6,
+       4,
+       0
+      ],
+      "2.00": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  }
+ }
+}

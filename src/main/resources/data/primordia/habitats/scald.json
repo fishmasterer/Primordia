@@ -1,0 +1,86 @@
+{
+ "biomes": [
+  "primordia:scald_ash"
+ ],
+ "density": 0.7,
+ "ground": [
+  "minecraft:blackstone",
+  "minecraft:basalt",
+  "minecraft:smooth_basalt",
+  "minecraft:magma_block",
+  "minecraft:tuff",
+  "minecraft:gravel"
+ ],
+ "niches": [
+  {
+   "id": "ash_runners",
+   "context": "land",
+   "bucket": "common",
+   "weight": 3,
+   "herd": [
+    2,
+    4
+   ],
+   "rhythm": "restless",
+   "body": {
+    "plans": [
+     "runner",
+     "skitter"
+    ]
+   }
+  },
+  {
+   "id": "clinker_crawlers",
+   "context": "land",
+   "bucket": "common",
+   "weight": 2,
+   "herd": [
+    2,
+    3
+   ],
+   "rhythm": "restless",
+   "body": {
+    "plans": [
+     "crawler"
+    ]
+   }
+  },
+  {
+   "id": "vent_brutes",
+   "context": "land",
+   "bucket": "uncommon",
+   "weight": 2,
+   "herd": [
+    1,
+    2
+   ],
+   "rhythm": "restless",
+   "body": {
+    "plans": [
+     "brute"
+    ]
+   }
+  },
+  {
+   "id": "lone_embers",
+   "context": "land",
+   "bucket": "rare",
+   "weight": 1,
+   "herd": [
+    1,
+    1
+   ],
+   "rhythm": "restless",
+   "body": {
+    "plans": [
+     "runner",
+     "brute"
+    ],
+    "diet": [
+     "carnivore",
+     "omnivore"
+    ]
+   }
+  }
+ ]
+}

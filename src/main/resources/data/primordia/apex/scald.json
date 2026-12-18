@@ -1,0 +1,19 @@
+{
+ "name": "Cinderback",
+ "length": 2.6,
+ "paint": {
+  "base": "2B2628",
+  "accent": "7A3A22",
+  "detail": "FF8A1E",
+  "pattern": "spots"
+ },
+ "parts": [
+  "primordia:scoria_striders",
+  "primordia:scoria_striders",
+  "primordia:scoria_grinder",
+  "primordia:eyes_glow",
+  "primordia:scoria_crust",
+  "primordia:scoria_vents",
+  "primordia:scoria_vents"
+ ]
+}

@@ -1,0 +1,21 @@
+{
+ "model": "primordia:parts/scoria_vents",
+ "slot": "detail",
+ "family": "gland",
+ "socket": "surface",
+ "complexity": 8,
+ "cost": 70,
+ "reach": 0.4,
+ "stats": {
+  "attack": 1,
+  "perception": 1
+ },
+ "unlock": {
+  "type": "none",
+  "biome_tag": "primordia:is_scald"
+ },
+ "display": {
+  "type": "primordia:flare",
+  "power": 3
+ }
+}

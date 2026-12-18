@@ -1,0 +1,20 @@
+{
+ "model": "primordia:parts/mammoth_pelt",
+ "slot": "body",
+ "family": "quill",
+ "socket": "surface",
+ "complexity": 10,
+ "cost": 80,
+ "reach": 0.3,
+ "stats": {
+  "health": 4,
+  "defence": 1
+ },
+ "abilities": [
+  "primordia:insulated"
+ ],
+ "unlock": {
+  "type": "none",
+  "biome_tag": "primordia:is_brumal"
+ }
+}

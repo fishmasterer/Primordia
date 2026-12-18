@@ -67,7 +67,10 @@ public final class ImpressEncounter {
         Taste t = Taste.generate(g.id().getMostSignificantBits() ^ g.id().getLeastSignificantBits(),
                 SocialRules.powers(g, PartDataLoader.INSTANCE), c.diet());
         // Where sound doesn't carry (an airless planet), life speaks in light: it likes and asks for Glow alone.
-        return dev.primordia.neoforge.voyage.PlanetLife.silent(c.level()) ? t.lightOnly() : t;
+        if (dev.primordia.neoforge.voyage.PlanetLife.silent(c.level())) return t.lightOnly();
+        // A planet's apex answers its own world's voice (Selke: Dance, Scald: Flare, Brumal: Call) and nothing else.
+        var voice = dev.primordia.neoforge.voyage.PlanetLife.apexOf(c).flatMap(e -> dev.primordia.neoforge.voyage.PlanetLife.voice(e.getValue()));
+        return voice.map(t::only).orElse(t);
     }
 
     /** The item shown in the wish bubble. */
