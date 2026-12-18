@@ -56,6 +56,25 @@ public final class Journals {
         update(p, j -> j.note(kind, subject, detail, day(p)));
     }
 
+    /** The damage causes the Chronicle can name; any other death is "something". */
+    static final java.util.Set<String> CAUSES = java.util.Set.of("fall", "drown", "lava", "inFire", "onFire", "starve", "freeze", "lightningBolt", "cactus");
+
+    /**
+     * The player died: a Chronicle line and a count. {@code cause} is the killer's name when {@code byCreature},
+     * else a damage type id, kept only when the page has words for it.
+     */
+    public static void fell(ServerPlayer p, String cause, boolean byCreature) {
+        String subject = byCreature ? cause : CAUSES.contains(cause) ? "cause:" + cause : "cause:other";
+        update(p, j -> j.note(dev.primordia.core.journal.Chronicle.Kind.FELL, subject, "", day(p))
+                .withExtras(j.extras().markUnread(dev.primordia.core.journal.JournalExtras.CHRONICLE).count(dev.primordia.core.journal.JournalExtras.DEATHS, 1)));
+    }
+
+    /** One of the player's companions died: a Chronicle line and a count. */
+    public static void lost(ServerPlayer p, String name, String species) {
+        update(p, j -> j.note(dev.primordia.core.journal.Chronicle.Kind.LOST, name, species.equals(name) ? "" : species, day(p))
+                .withExtras(j.extras().markUnread(dev.primordia.core.journal.JournalExtras.CHRONICLE).count(dev.primordia.core.journal.JournalExtras.COMPANIONS_LOST, 1)));
+    }
+
     public static void earned(ServerPlayer p, String reason, int amount) {
         update(p, j -> j.earned(reason, amount));
     }

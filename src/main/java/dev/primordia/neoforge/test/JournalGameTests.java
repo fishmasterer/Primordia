@@ -176,6 +176,34 @@ public final class JournalGameTests {
                 "Extras reach the client");
         dev.primordia.neoforge.network.JournalMarkPayload.apply(watcher, dev.primordia.neoforge.network.JournalMarkPayload.read(key));
         helper.assertTrue(!Journals.get(watcher).extras().isUnread(key), "Looking at it clears the dot");
+        // Notes and pins: kept for a species the player has met, refused for one they have not.
+        var M = dev.primordia.neoforge.network.JournalMarkPayload.class;
+        dev.primordia.neoforge.network.JournalMarkPayload.apply(watcher, new dev.primordia.neoforge.network.JournalMarkPayload(
+                dev.primordia.neoforge.network.JournalMarkPayload.NOTE, key, "  Herd by the river  "));
+        dev.primordia.neoforge.network.JournalMarkPayload.apply(watcher, new dev.primordia.neoforge.network.JournalMarkPayload(
+                dev.primordia.neoforge.network.JournalMarkPayload.PIN, key, ""));
+        helper.assertTrue(Journals.get(watcher).extras().note(key).equals("Herd by the river") && Journals.get(watcher).extras().pinned(key),
+                "A note and a pin are kept: " + Journals.get(watcher).extras());
+        String stranger = dev.primordia.core.journal.JournalExtras.speciesKey("never_met");
+        dev.primordia.neoforge.network.JournalMarkPayload.apply(watcher, new dev.primordia.neoforge.network.JournalMarkPayload(
+                dev.primordia.neoforge.network.JournalMarkPayload.NOTE, stranger, "made up"));
+        dev.primordia.neoforge.network.JournalMarkPayload.apply(watcher, new dev.primordia.neoforge.network.JournalMarkPayload(
+                dev.primordia.neoforge.network.JournalMarkPayload.PIN, stranger, ""));
+        helper.assertTrue(Journals.get(watcher).extras().note(stranger).isEmpty() && !Journals.get(watcher).extras().pinned(stranger),
+                "No note or pin on a species never met (" + M.getSimpleName() + ")");
+        dev.primordia.neoforge.network.JournalMarkPayload.apply(watcher, new dev.primordia.neoforge.network.JournalMarkPayload(
+                dev.primordia.neoforge.network.JournalMarkPayload.PIN, key, ""));
+        helper.assertTrue(!Journals.get(watcher).extras().pinned(key), "Pinning again unpins");
+        // Deaths: a line every time and a count for Records.
+        Journals.fell(watcher, "Wolfish", true);
+        Journals.fell(watcher, "magic", false);
+        Journals.lost(watcher, "Pip", "Grazer");
+        var sad = Journals.get(watcher);
+        helper.assertTrue(sad.extras().tally(dev.primordia.core.journal.JournalExtras.DEATHS) == 2
+                && sad.extras().tally(dev.primordia.core.journal.JournalExtras.COMPANIONS_LOST) == 1, "Deaths and lost companions are counted");
+        helper.assertTrue(sad.chronicle().entries().stream().anyMatch(e -> e.kind() == dev.primordia.core.journal.Chronicle.Kind.FELL && e.subject().equals("cause:other"))
+                && sad.chronicle().entries().stream().anyMatch(e -> e.kind() == dev.primordia.core.journal.Chronicle.Kind.LOST && e.subject().equals("Pip")),
+                "The Chronicle has the sad lines: " + sad.chronicle().entries());
         // Tracking only works for a species you have met, and shows on the You page's goal place.
         dev.primordia.neoforge.progress.GoalScent.track(p, first);
         helper.assertTrue(dev.primordia.neoforge.progress.GoalScent.tracked(p).isEmpty(), "Can't track a species only seen");
