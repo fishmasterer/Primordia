@@ -674,6 +674,8 @@ public class CreatureEntity extends TamableAnimal {
         // Towards players: a warning before it turns on you, and the curious ones come over to look.
         goalSelector.addGoal(3, new dev.primordia.neoforge.social.WarnGoal(this));
         goalSelector.addGoal(6, new dev.primordia.neoforge.social.CuriousGoal(this));
+        // A wild herd's young keep to a grown member and play.
+        goalSelector.addGoal(6, new dev.primordia.neoforge.wild.YoungGoal(this));
         goalSelector.addGoal(5, new net.minecraft.world.entity.ai.goal.BreedGoal(this, 1.0));
         // Jobs (builder, gatherer, guard) run at priority 5 and keep a working creature from following.
         dev.primordia.neoforge.work.WorkGoals.add(this, goalSelector, targetSelector);
@@ -1821,6 +1823,7 @@ public class CreatureEntity extends TamableAnimal {
             work.dropCarried(this);
             Bonds.dropPouch(this);
             if (!isRemoved() && !dead) dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.DEATH);
+            if (!dead && !isTame()) dev.primordia.neoforge.wild.HerdLives.alphaFell(this, source.getEntity() instanceof LivingEntity k ? k : null);
         }
         super.die(source);
     }
@@ -1863,6 +1866,9 @@ public class CreatureEntity extends TamableAnimal {
                 && dev.primordia.core.companion.MoveRules.zone(yBodyRot, a.getX() - getX(), a.getZ() - getZ()) == dev.primordia.core.companion.MoveRules.Zone.REAR)
             partMoves.hitFromBehind();
         if (hurt) PartHooks.onHurt(this, abilities, source);
+        // A herd's young one hurt: the grown ones beside it turn on whoever did it.
+        if (hurt && !level().isClientSide && isBaby() && !isTame() && source.getEntity() instanceof LivingEntity by)
+            dev.primordia.neoforge.wild.HerdLives.youngHurt(this, by);
         // Bitten by a wild hunter: its cry sends the herd running.
         if (hurt && !level().isClientSide && isAlive() && source.getEntity() instanceof CreatureEntity hunter && !hunter.isTame()
                 && hunter.foodChain().prey() != null)
@@ -2286,6 +2292,11 @@ public class CreatureEntity extends TamableAnimal {
             if ((reason == MobSpawnType.NATURAL || reason == MobSpawnType.CHUNK_GENERATION)
                     && herd.members == dev.primordia.core.progress.StageGoals.ALPHA_HERD_SIZE) {
                 makeAlpha(WildSpawns.nativeParts(level.getBiome(blockPosition())));
+            } else if (reason == MobSpawnType.NATURAL && wildMark != null && !wildMark.aquatic()
+                    && dev.primordia.core.wild.HerdLife.young(herd.seed, herd.members)) {
+                // Some of a land herd's later members are its young, part-grown.
+                hatchYoung((int) (dev.primordia.core.breeding.BreedingRules.GROWTH_TICKS
+                        * dev.primordia.core.wild.HerdLife.growthLeft(herd.seed, herd.members)));
             }
         }
         return herd;

@@ -2,6 +2,7 @@ package dev.primordia.core;
 
 import dev.primordia.core.social.Approach;
 import dev.primordia.core.wild.FoodChain;
+import dev.primordia.core.wild.HerdLife;
 import dev.primordia.core.wild.spawn.BucketOdds;
 import dev.primordia.core.wild.spawn.Habitat;
 import dev.primordia.core.wild.spawn.Habitats;
@@ -38,6 +39,7 @@ public final class SpawnTests {
         rhythm();
         foodChain();
         approach();
+        herdLife();
         System.out.println("Spawn tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -345,6 +347,29 @@ public final class SpawnTests {
                 && !Approach.welcome(dev.primordia.core.social.Reputation.Band.WARY));
         check("it stops just outside the distance it shies at", Approach.standOff(8) == 9);
         check("a trusting one still keeps a step away", Approach.standOff(0) == Approach.NEAREST);
+    }
+
+    static void herdLife() {
+        int young = 0, early = 0;
+        double least = 1, most = 0;
+        for (long seed = 1; seed <= 1000; seed++) {
+            for (int m = 1; m <= 6; m++) {
+                if (!HerdLife.young(seed, m)) continue;
+                if (m < HerdLife.FIRST_YOUNG) early++;
+                young++;
+                double left = HerdLife.growthLeft(seed, m);
+                least = Math.min(least, left);
+                most = Math.max(most, left);
+            }
+        }
+        check("the first three of a herd are always grown", early == 0);
+        check("about half of the later members are young, got " + young + " of 3000", young > 1300 && young < 1700);
+        check("the young are part-grown, never newly hatched or nearly grown", least >= 0.3 && most <= 1.0 && most - least > 0.5);
+        check("the same herd always has the same young", HerdLife.young(77, 5) == HerdLife.young(77, 5));
+        check("a young one that fell behind trots back", HerdLife.next(6, true, 0) == HerdLife.Young.FOLLOW);
+        check("beside its guardian it mostly stays", HerdLife.next(2, true, 0.9) == HerdLife.Young.STAY);
+        check("with a playmate it sometimes plays", HerdLife.next(2, true, 0.05) == HerdLife.Young.PLAY);
+        check("alone it doesn't play", HerdLife.next(2, false, 0.05) == HerdLife.Young.STAY);
     }
 
     static void rhythm() {

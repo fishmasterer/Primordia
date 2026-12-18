@@ -24,6 +24,8 @@ public final class FoodChains {
     /** One wild creature's part in the chain. Memory-only: a reloaded hunter is simply hungry again. */
     public static final class State {
         long satedUntil, retryAt, chaseUntil, lastCall = -1000;
+        /** Game time at which this member takes over a herd that lost its alpha (0 = it isn't the heir). */
+        long leadsFrom;
         @Nullable CreatureEntity prey;
         @Nullable LivingEntity threat;
         @Nullable Vec3 fleeTo;
@@ -34,6 +36,12 @@ public final class FoodChains {
 
         /** The hunter it is running from, if any. */
         @Nullable public LivingEntity threat() { return threat; }
+
+        /** True if it is next in line to lead its herd. */
+        public boolean heir() { return leadsFrom > 0; }
+
+        /** Brings the heir's day forward to now (game tests). */
+        public void crownNow() { if (leadsFrom > 0) leadsFrom = 1; }
     }
 
     /** Wildlife the spawner made that lives free on land: the only creatures that hunt or are hunted. */
@@ -162,10 +170,13 @@ public final class FoodChains {
             z += m.getZ();
         }
         double[] to = FoodChain.fleePoint(x / herd.size(), z / herd.size(), hunter.getX(), hunter.getZ());
+        // A hunter after a young one also has the grown member nearest that young one to deal with.
+        CreatureEntity after = hunter instanceof CreatureEntity h ? h.foodChain().prey : null;
+        CreatureEntity guardian = after != null && after.isBaby() && sameHerd(caller, after) ? HerdLives.guardian(after, FoodChain.ALARM_RANGE) : null;
         for (CreatureEntity m : herd) {
             m.setAwakeUntil(now + HerdRhythm.CALM_TICKS);
             State s = m.foodChain();
-            if (FoodChain.response(m.isAlpha(), m.isBaby()) == FoodChain.Response.STAND) {
+            if (m == guardian || FoodChain.response(m.isAlpha(), m.isBaby()) == FoodChain.Response.STAND) {
                 if (m.getTarget() == null) m.setTarget(hunter);
                 continue;
             }
@@ -193,6 +204,7 @@ public final class FoodChains {
             s.threat = null;
             s.fleeTo = null;
         }
+        if (s.leadsFrom > 0 && now >= s.leadsFrom) HerdLives.succeed(c);
         CreatureEntity prey = s.prey;
         if (prey == null) return;
         if (prey.isDeadOrDying()) { // caught: it eats, and the pack beside it shares the meal
