@@ -166,7 +166,7 @@ public final class JournalGuide {
                     "The Civilization stage ends at the Unity Spire. Every city on your Atlas that you win hangs a banner there. Cities your allies hold count too, up to the number of your own.",
                     "Build the Spire from its Blueprint at the Town Hall: 160 materials and 60 wealth, in the Temple district. Use the Spire Stone at its foot to count the banners.",
                     "When every banner is in, your leader uses the Spire Stone to raise the last one. That ends the stage and pays 500 DNA.",
-                    "At the next nightfall, with one of you near, a star falls close to the Spire. Take the Star Core from its crater and keep it safe: it powers what comes next.")),
+                    "At the next nightfall, with one of you near, a star falls close to the Spire. Take the Star Core from its crater: it becomes your Launch Pad (see Voyage).")),
             new Page("migration", "Moving your Nest", List.of(
                     "At levels 2, 3 and 4 you catch a Migration Scent: a pouch that points, like a compass, to a site for a new Nest.",
                     "Follow it and place a Nest there within 3 days, with at least half your pack beside you. It pays DNA, and the new Nest has more room for waiting creatures.",
@@ -193,6 +193,10 @@ public final class JournalGuide {
                     "A Gift Bundle wraps items: click them onto it in your inventory. Use it on a player, a wild creature or a rival tribe's Totem to give it. Wild creatures only want food.",
                     "Play a Hide Drum while impressing a wild creature for a strong Dance. Played at a rival tribe's Totem once a day, it wins them over.",
                     "A Barter Stump is your trading post. Set what it sells, its price and spare stock; anyone holding the price can use it to buy.")),
+            new Page("voyage", "Voyage", List.of(
+                    "Craft your Star Core into a Launch Pad with iron blocks, an eye of ender and obsidian. Place it on your town's land and Voyage begins.",
+                    "Use the pad to make your ship: it says what it needs, so bring those to the pad. Each player has one ship, and using the pad again calls it back.",
+                    "Step in to fly: walking forward goes where you look, jump climbs and [key:sneak] gets out. A wrecked ship drops its cargo where it fell, and the pad makes it again for half the cost.")),
             new Page("journal", "This journal", List.of(
                     "Press [key:journal] or use this book to open it. You: what to do next, and your DNA. Pack: companions and Nests. Species: all you have met or seen. Parts: finds against what you wear. Guide: these lessons. Lineage: your past.")));
 
@@ -214,6 +218,7 @@ public final class JournalGuide {
             new Chapter("tribe", List.of("tribe", "kin", "huts", "rivals", "gifts")),
             new Chapter("civilization", List.of("town", "goods", "building", "cities", "travel", "vehicles", "charters", "defence",
                     "orders", "spire")),
+            new Chapter("voyage", List.of("voyage")),
             new Chapter("journal", List.of("journal")));
 
     /**

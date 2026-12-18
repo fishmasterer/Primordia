@@ -224,6 +224,11 @@ public final class JournalScenes {
                     step("Give it.", "A player, a creature or a rival Totem.", you(Spot.LEFT), item("primordia:gift_bundle", Spot.ABOVE_MID), item("primordia:totem", Spot.RIGHT)),
                     step("Play the Hide Drum.", "A strong Dance, or a show for rivals.", you(Spot.LEFT), item("primordia:hide_drum", Spot.ABOVE_LEFT), wild(Spot.RIGHT), glyph("display_dance", Spot.ABOVE_RIGHT)),
                     step("Trade at a Barter Stump.", "Hold the price and use it.", you(Spot.LEFT), item("primordia:barter_stump", Spot.MID), item("minecraft:emerald", Spot.ABOVE_MID)))),
+            new Scene("voyage", List.of(
+                    step("Craft a Launch Pad.", "Star Core, iron, an ender eye, obsidian.", item("primordia:star_core", Spot.LEFT), item("minecraft:iron_block", Spot.MID), item("primordia:launch_pad", Spot.RIGHT)),
+                    step("Place it in your town.", "Voyage begins.", you(Spot.LEFT), item("primordia:launch_pad", Spot.MID), item("primordia:town_hall", Spot.RIGHT)),
+                    step("Make your ship.", "Bring what the pad asks for.", you(Spot.LEFT), item("primordia:launch_pad", Spot.MID), item("minecraft:iron_ingot", Spot.ABOVE_MID)),
+                    step("Fly where you look.", "Jump climbs, sneak gets out.", you(Spot.MID), key("sneak", Spot.ABOVE_MID), item("minecraft:elytra", Spot.RIGHT)))),
             new Scene("journal", List.of(
                     step("Press [key:journal] to open this book.", "Or use the book itself.", you(Spot.MID), item("primordia:journal", Spot.ABOVE_MID)),
                     step("You: what to do next.", "The compass points to your goal.", you(Spot.MID), glyph("nest_home", Spot.ABOVE_MID)),
