@@ -54,6 +54,9 @@ public final class Hud {
     /** Bottom of the vanilla boss bars this frame, so the rapport banner sits under them. */
     private static int bossBottom;
 
+    /** Where the boss bars end this frame, so cards at the top of the screen sit under them. */
+    static int bossBottom() { return bossBottom; }
+
     @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
     public static final class Events {
         @SubscribeEvent

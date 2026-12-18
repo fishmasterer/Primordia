@@ -3,14 +3,19 @@ package dev.primordia.core;
 import dev.primordia.core.anim.Eased;
 import dev.primordia.core.companion.StuckLadder;
 import dev.primordia.core.companion.StuckLadder.Step;
+import dev.primordia.core.anim.LookFocus;
+import dev.primordia.core.companion.StatusBoard;
+import dev.primordia.core.companion.StatusBoard.Reason;
 import dev.primordia.core.sim.Cadence;
+import dev.primordia.core.text.Wrap;
+import dev.primordia.core.voice.Crowd;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Dependency-free checks for the shared systems every creature and HUD bar goes through: the tick cadence, the stuck
- * ladder and the eased HUD values. Run with {@code ./gradlew foundationSystemsTests}.
+ * ladder, the eased HUD values, the status board, crowd voices, the look card's focus and tooltip wrapping. Run with {@code ./gradlew foundationSystemsTests}.
  */
 public final class FoundationSystemsTests {
     private static int passed, failed;
@@ -27,6 +32,11 @@ public final class FoundationSystemsTests {
         easedLossHoldsATrail();
         easedGainLeadsWithATrail();
         easedFlashFades();
+        statusShowsTheMostUrgent();
+        statusRoundTrips();
+        crowdCapsNearbyCalls();
+        lookFocusDwellsAndLingers();
+        wrapBreaksAtSpaces();
         System.out.println("Foundation systems tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -175,6 +185,81 @@ public final class FoundationSystemsTests {
         check("full glow at the flash", near(e.glow(1000), 1));
         check("half way through", near(e.glow(1000 + Eased.FLASH_MS / 2), 0.5));
         check("gone after", e.glow(1000 + Eased.FLASH_MS) == 0);
+    }
+
+    // ---- status board --------------------------------------------------------------------------------------
+
+    static void statusShowsTheMostUrgent() {
+        StatusBoard b = new StatusBoard();
+        check("empty shows nothing", b.top().isNone());
+        check("hungry shows", b.set(Reason.HUNGRY) && b.top().reason() == Reason.HUNGRY);
+        check("blocking beats pending", b.set(Reason.CANT_REACH) && b.top().reason() == Reason.CANT_REACH);
+        check("ties go to the earlier reason", b.set(Reason.NEEDS_ITEM, "minecraft:oak_planks") && b.top().reason() == Reason.NEEDS_ITEM);
+        check("detail kept", b.top().detail().equals("minecraft:oak_planks"));
+        check("clearing a hidden-behind reason changes nothing shown", !b.clear(Reason.HUNGRY));
+        check("setting it again changes nothing shown", !b.set(Reason.HUNGRY));
+        b.clear(Reason.NEEDS_ITEM);
+        b.clear(Reason.CANT_REACH);
+        check("falls back to the pending one", b.top().reason() == Reason.HUNGRY);
+        check("lang key", Reason.CANT_REACH.key().equals("primordia.status.cant_reach"));
+    }
+
+    static void statusRoundTrips() {
+        var e = new StatusBoard.Entry(Reason.NEEDS_ITEM, "minecraft:oak_planks");
+        check("encode/decode with detail", StatusBoard.Entry.decode(e.encode()).equals(e));
+        var h = new StatusBoard.Entry(Reason.HUNGRY, "");
+        check("encode/decode without detail", StatusBoard.Entry.decode(h.encode()).equals(h));
+        check("none encodes empty", StatusBoard.Entry.NONE.encode().isEmpty() && StatusBoard.Entry.decode("").isNone());
+        check("unknown reason from a newer version shows nothing", StatusBoard.Entry.decode("DANCING|x").isNone());
+    }
+
+    // ---- crowd voices --------------------------------------------------------------------------------------
+
+    static void crowdCapsNearbyCalls() {
+        Crowd c = new Crowd();
+        int allowed = 0;
+        for (int i = 0; i < 10; i++) if (c.allow("overworld", i, 64, 0, 100)) allowed++;
+        check("only " + Crowd.MAX_NEARBY + " of a packed herd call at once", allowed == Crowd.MAX_NEARBY);
+        check("a creature far away still calls", c.allow("overworld", 100, 64, 0, 100));
+        check("so does one in another dimension", c.allow("nether", 0, 64, 0, 100));
+        check("the herd calls again after the window", c.allow("overworld", 0, 64, 0, 100 + Crowd.WINDOW_TICKS));
+        check("old calls are forgotten", c.remembered() == 1);
+    }
+
+    // ---- look focus ----------------------------------------------------------------------------------------
+
+    static void lookFocusDwellsAndLingers() {
+        LookFocus f = new LookFocus();
+        f.update(7, 0);
+        check("a glance shows nothing", f.shown() == LookFocus.NOTHING);
+        f.update(7, LookFocus.DWELL_MS);
+        check("a held look shows the card", f.shown() == 7 && f.alpha(LookFocus.DWELL_MS) == 0);
+        long in = LookFocus.DWELL_MS + LookFocus.FADE_MS;
+        f.update(7, in);
+        check("faded in", f.alpha(in) == 1);
+        f.update(LookFocus.NOTHING, in + 10);
+        check("lingers after looking away", f.shown() == 7 && f.alpha(in + 10 + LookFocus.LINGER_MS / 2) == 1);
+        f.update(7, in + 20);
+        check("looking back keeps it", f.alpha(in + 20 + LookFocus.LINGER_MS * 2) == 1);
+        f.update(9, in + 30);
+        f.update(9, in + 30 + LookFocus.DWELL_MS);
+        check("moving to another creature swaps with no fade", f.shown() == 9 && f.alpha(in + 30 + LookFocus.DWELL_MS) == 1);
+        long gone = in + 1000;
+        f.update(LookFocus.NOTHING, gone);
+        f.update(LookFocus.NOTHING, gone + LookFocus.LINGER_MS + LookFocus.FADE_MS);
+        check("gone after linger and fade", f.shown() == LookFocus.NOTHING);
+    }
+
+    // ---- tooltip wrapping ----------------------------------------------------------------------------------
+
+    static void wrapBreaksAtSpaces() {
+        List<String> l = Wrap.lines("Right-click a block to place the plan where you look", 20);
+        boolean fits = true;
+        for (String s : l) fits &= s.length() <= 20;
+        check("lines fit", fits && l.size() == 3);
+        check("words kept whole", String.join(" ", l).equals("Right-click a block to place the plan where you look"));
+        check("a long word gets its own line", Wrap.lines("a supercalifragilistic b", 10).size() == 3);
+        check("short text is one line", Wrap.lines("Hungry", 42).equals(List.of("Hungry")));
     }
 
     static void check(String name, boolean ok) {

@@ -180,3 +180,30 @@ on screen merge into it (newest detail, a count), so an egg that unlocks six par
 ```java
 Notify.Toast.of("parts_found").title("progress.toast.parts_found").detail(name).icon(item).send(player);
 ```
+
+## Status over a creature's head
+
+Anything that can stop a creature working sets a reason on its `StatusBoard` (`core/companion/StatusBoard.java`)
+through `CreatureEntity.setStatus` / `clearStatus`. Only the most urgent reason syncs, and `HutStakePreview` draws it
+over the creature: an icon (the item a builder needs, food for a hungry tribe), a red `!` for blocking reasons or an
+amber one for pending ones, and the words up close. Today's reasons: `NEEDS_ITEM` (builders), `CANT_REACH` (set by
+`Unstick` while it rests after giving up), `HUNGRY` (set at the tribe's dusk meal). Add a new reason to the enum with
+its priority and a `primordia.status.<reason>` lang key; never draw a second marker of your own.
+
+## Look card
+
+`client/LookCard.java` shows a small card at the top of the screen for the creature or mod block under the crosshair:
+name, whose it is, an eased health bar and its status line, with growth, training and exact health on Shift. It waits
+for a short look and lingers after looking away (`core/anim/LookFocus.java`), and gives way to the Impress banner.
+
+## Tooltips
+
+Write item tooltips with `util/Tooltips`: `headline` (gold, what this stack is), `summary` (grey, what it does, one or
+two lines), `more` / `moreItem` (only with Shift held), then `done()`, which adds "Hold Shift for more" when something
+was held back. Lines wrap at 42 characters. Keep the summary short enough that most players never need Shift.
+
+## Idle voices
+
+Creatures' own idle calls go through `Voices.chatter`, which lets at most three call within 16 blocks in four seconds
+(`core/voice/Crowd.java`). Calls with a reason (a tribe's talk, a celebration, pain, a roar) use `Voices.say` and
+always play.
