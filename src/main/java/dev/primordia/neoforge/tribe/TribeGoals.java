@@ -129,6 +129,14 @@ public final class TribeGoals {
         return tribe(c).map(t -> TribeHuts.progress(c.getServer(), t.id()).isEmpty()).orElse(false);
     }
 
+    /** Reports a task running ({@code reason} empty) or blocked to the member's activity, under its tribe role. */
+    static void report(CreatureEntity c, String task, String reason) {
+        Optional<Tribe> t = tribe(c);
+        String job = t.map(x -> TribeRoles.roleOf(x, c.getUUID())).orElse(Roles.IDLE);
+        if (reason.isEmpty()) dev.primordia.neoforge.job.Activities.working(c, job, dev.primordia.core.job.Ladder.Rung.JOB, task);
+        else dev.primordia.neoforge.job.Activities.blocked(c, job, task, reason);
+    }
+
     static boolean defending(CreatureEntity c) {
         return tribe(c).map(t -> order(c, t) == TribeOrder.DEFEND).orElse(false);
     }
@@ -267,6 +275,7 @@ public final class TribeGoals {
             if (--searchCooldown > 0) return false;
             searchCooldown = 10;
             target = find();
+            if (target == null) report(c, dev.primordia.core.job.Tasks.HARVEST, dev.primordia.core.job.Reason.NOTHING_RIPE);
             return target != null;
         }
 
@@ -332,6 +341,7 @@ public final class TribeGoals {
             }
             c.getLookControl().setLookAt(Vec3.atCenterOf(target));
             c.setActivity(dev.primordia.core.anim.Activity.WORK); // the chop-and-peck at the crop
+            report(c, foraging ? dev.primordia.core.job.Tasks.FORAGE : dev.primordia.core.job.Tasks.HARVEST, "");
             double skill = TribeRoles.skill(c, Roles.GATHERER);
             int base = TribeWorkRules.HARVEST_TICKS * (foraging ? TribeWorkRules.FORAGE_SLOWDOWN : 1);
             if (++work < TribeWorkRules.ticksFor(base, skill)) return;
@@ -410,6 +420,7 @@ public final class TribeGoals {
             if (best != null) c.setTarget(best);
             if (best == null) c.getPersistentData().putLong(NO_PREY, c.level().getGameTime());
             else c.getPersistentData().remove(NO_PREY);
+            report(c, dev.primordia.core.job.Tasks.HUNT, best == null ? dev.primordia.core.job.Reason.NO_PREY : "");
             return best == null && carried(c) > 0; // nothing left to hunt: bring home what it has
         }
 
@@ -435,6 +446,7 @@ public final class TribeGoals {
     /** A tribe hunter's kill goes into its load, by skill and diet; a led hunt's kill goes straight to the Totem. */
     static void died(LivingDeathEvent e) {
         if (e.getEntity().level().isClientSide) return;
+        if (e.getEntity() instanceof CreatureEntity gone) dev.primordia.neoforge.job.Activities.clear(gone.getUUID());
         if (e.getSource().getEntity() instanceof ServerPlayer chief) {
             int meat = meatValue(e.getEntity());
             if (meat > 0) Party.chiefKill(chief, meat); // a hunt the chief leads with kin

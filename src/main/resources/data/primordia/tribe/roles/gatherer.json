@@ -1,9 +1,0 @@
-{
-  "bias": 0.2,
-  "weights": {
-    "speed": 0.35,
-    "arms": 0.2,
-    "part:primordia:mouth_grazer": 0.25,
-    "part:primordia:arm_grasper": 0.1
-  }
-}
