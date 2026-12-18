@@ -1898,6 +1898,7 @@
   "primordia.msg.civ.influence.sends_envoy_hold_festival": "%s sends an envoy. Hold a festival with %s as your only guest of honour and score two stars, and it joins you that night.",
   "primordia.msg.civ.influence.migrant_from_has_joined": "A migrant from %s has joined %s.",
   "primordia.msg.civ.influence.guest_honour_at_next": "%s is a guest of honour at your next festival.",
+  "primordia.msg.civ.influence.sneak_to_invite": "Sneak and use the Hall to invite %s to your next festival. Guests of honour get its full value, up to %s.",
   "primordia.msg.civ.influence.found_town_first": "Found a town first.",
   "primordia.msg.civ.influence.invitations_are_delivered_in": "Invitations are delivered in person: stand in the city you want to invite.",
   "primordia.msg.civ.influence.already_answers": "%s already answers to you.",

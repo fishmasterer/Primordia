@@ -187,7 +187,7 @@ public final class Influence {
 
     // ---- invitations ------------------------------------------------------------------------------------------
 
-    /** Using a rival city's Hall offers to invite it to your next festival, in person (3.3 step 2). */
+    /** Sneak-using a rival city's Hall invites it to your next festival, in person (3.3 step 2); a plain use says how. */
     static void hallUsed(PlayerInteractEvent.RightClickBlock e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return;
         if (!enabled() || !e.getLevel().getBlockState(e.getPos()).is(RivalCityWorld.RIVAL_HALL.get())) return;
@@ -199,8 +199,10 @@ public final class Influence {
             Notify.event(p, "town", "civ.influence.guest_honour_at_next", c.get().name());
             return;
         }
-        p.sendSystemMessage(button("[Invite " + c.get().name() + " to your next festival]", "/festival invite",
-                "Guests of honour get a festival's full value; up to " + InfluenceRules.MAX_GUESTS + "."));
+        // No clickable line in chat (playtest, Dec 2026: "why is this in the chat?"): sneak-use the Hall to invite,
+        // and a plain use says so above the hotbar.
+        if (p.isShiftKeyDown()) invite(p);
+        else Notify.bar(p, Notify.Tone.NOTE, "civ.influence.sneak_to_invite", c.get().name(), InfluenceRules.MAX_GUESTS);
     }
 
     /** The met city of the player's town whose ground the player stands in. */
