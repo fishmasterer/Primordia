@@ -146,3 +146,13 @@ and ripples are always on.
 ## Out of scope (release 2)
 Hostile rivals that grow and demand tribute, grudges after failed raids, rivals raiding each other off-screen,
 former allies turning on you, and creature-stage species standing setting a rival's starting mood.
+
+## Offers from saved tribes
+
+Rules in `core/tribe/TribeThanks`, world side in `tribe/TribeOffers`. Each time a town answers an allied tribe's call
+for help, that tribe remembers it. Once a town exists, a tribe that remembers may send it an offer: at most one every
+6 days, a 1 in 4 chance each day after that, and never while 2 are waiting. An offer is a gift of materials, food or
+wealth (larger for up to 4 saves) or, from a tribe saved at least twice, sometimes a champion: one of its kind with
+half again the health and attack, who joins the town's citizens if there is room. Offers wait at the Town Hall for 5
+days under the Offers button. The leader or a steward accepts or declines; every member is told when one arrives and
+how it was answered, and can read it there.
