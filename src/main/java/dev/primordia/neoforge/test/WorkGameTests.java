@@ -105,7 +105,10 @@ public final class WorkGameTests {
         helper.setBlock(new BlockPos(2, 6, 3), Blocks.OAK_LEAVES);
         helper.setBlock(new BlockPos(3, 1, 1), Blocks.STONE);
         int n = Building.clearTrees(helper.getLevel(), Blueprints.get("primordia:den").get(), helper.absolutePos(new BlockPos(1, 1, 1)), 0);
-        helper.assertTrue(n == 7, "removed " + n);
+        // The clearing reaches a block past the den and 24 above it, beyond this test's arena, where a neighbouring
+        // test's tree blocks can sit, so check our own 7 blocks went rather than the exact total.
+        helper.assertTrue(n >= 7, "removed only " + n);
+        for (int y = 1; y <= 6; y++) helper.assertBlockPresent(Blocks.AIR, new BlockPos(3, y, 3));
         helper.assertBlockPresent(Blocks.AIR, new BlockPos(3, 6, 3));
         helper.assertBlockPresent(Blocks.AIR, new BlockPos(2, 6, 3));
         helper.assertBlockPresent(Blocks.STONE, new BlockPos(3, 1, 1));
