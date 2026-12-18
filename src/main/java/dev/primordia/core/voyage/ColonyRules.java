@@ -1,0 +1,129 @@
+package dev.primordia.core.voyage;
+
+import dev.primordia.core.civ.TownBuilding;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * Colonies (plan section 7 and the anti-grind contract). An outpost is a small town on another world: the Town
+ * Blueprint places the same buildings on the same plots, paid from the home town's stockpile, and kin raise them.
+ * Each building means something new out there. Every dawn the colony makes lots of its planet's product and a route
+ * carries them to chests by the home Launch Pad, the way a trade route's crates arrive; a ship parked at either end
+ * works the route as a caravan parked at the Market does. Pure.
+ */
+public final class ColonyRules {
+    private ColonyRules() {}
+
+    /** An outpost's plan is a village's: the ten lots round the square. */
+    public static final int RINGS = 2;
+    /** Outposts of different towns stand at least this far apart. */
+    public static final int SPACING = 256;
+    /** A teammate this close to the Outpost block is "there": colonists step out, ships refuel. */
+    public static final int NEAR = 48;
+    /** Ships refuel, park for the route and open the Ship Editor this close to the Outpost block. */
+    public static final int PAD = 10;
+    /** Items in one lot. */
+    public static final int LOT = 4;
+    /** Lots a day with no houses, and what each finished House adds. */
+    public static final int BASE_LOTS = 1, LOTS_PER_HOUSE = 1;
+    /** Lots a day the route carries by itself, and what a Market adds. */
+    public static final int ROUTE_LOTS = 2, MARKET_LOTS = 2;
+    /** Lots that can wait at the outpost, and with a Granary. Past it the colony rests; nothing is thrown away. */
+    public static final int STORE = 8, GRANARY_STORE = 32;
+    /** Kin who step out of the kit, and how many more each House brings. */
+    public static final int FIRST_COLONISTS = 2, COLONISTS_PER_HOUSE = 2;
+    /** Buildings an outpost's kin raise at once. */
+    public static final int PLANS = 3;
+    /** Chests this close to the home Launch Pad take what the route brings. */
+    public static final int HOME_CHESTS = 8;
+
+    /** What a town building does at an outpost, or empty if it has no use there. */
+    public static Optional<String> effect(TownBuilding kind) {
+        return Optional.ofNullable(switch (kind) {
+            case HOUSE -> "+1 lot a day and 2 more colonists";
+            case MARKET -> "The route home carries 2 more lots a day";
+            case GRANARY -> "Stores 32 lots instead of 8 while the route catches up";
+            case WORKSHOP -> "Opens the Ship Editor here, so you can refit away from home";
+            default -> null;
+        });
+    }
+
+    /** What each planet's colony sends home (plan section 5's table). Datapack planets send iron until they say. */
+    private static final Map<String, List<String>> PRODUCTS = Map.of(
+            "hush", List.of("minecraft:quartz", "minecraft:amethyst_shard"),
+            "selke", List.of("minecraft:prismarine_shard", "minecraft:cod", "minecraft:sponge"),
+            "scald", List.of("minecraft:blaze_powder", "minecraft:obsidian"),
+            "brumal", List.of("minecraft:blue_ice", "minecraft:white_wool", "minecraft:leather"),
+            "verdance", List.of("minecraft:glow_berries", "minecraft:green_dye", "minecraft:jungle_log"),
+            "loft", List.of("minecraft:phantom_membrane", "minecraft:feather", "minecraft:gunpowder"),
+            "fallow", List.of("minecraft:wheat", "minecraft:bone_meal"),
+            "the_end", List.of("minecraft:chorus_fruit", "minecraft:end_stone"));
+
+    public static List<String> products(String planetId) {
+        String key = planetId.contains(":") ? planetId.substring(planetId.indexOf(':') + 1) : planetId;
+        return PRODUCTS.getOrDefault(key, List.of("minecraft:raw_iron"));
+    }
+
+    /** The product a lot is made of: the planet's products take turns, by day and by lot. */
+    public static String product(String planetId, long day, int lot) {
+        List<String> p = products(planetId);
+        return p.get((int) Math.floorMod(day + lot, (long) p.size()));
+    }
+
+    public static int made(Outpost o) {
+        return BASE_LOTS + LOTS_PER_HOUSE * o.count(TownBuilding.HOUSE);
+    }
+
+    public static int store(Outpost o) {
+        return o.has(TownBuilding.GRANARY) ? GRANARY_STORE : STORE;
+    }
+
+    public static int colonists(Outpost o) {
+        return FIRST_COLONISTS + COLONISTS_PER_HOUSE * o.count(TownBuilding.HOUSE);
+    }
+
+    /** Lots the route can carry in a day: its own, a Market's, and a parked ship's ({@link ShipRules#routeLots}). */
+    public static int carries(Outpost o, int shipLots) {
+        return ROUTE_LOTS + (o.has(TownBuilding.MARKET) ? MARKET_LOTS : 0) + Math.max(0, shipLots);
+    }
+
+    /** One dawn: what was made (up to the store's room), what the route takes, and what waits after. */
+    public record Day(int made, int sent, int waiting) {}
+
+    /**
+     * @param days     dawns since the outpost last worked (it was unloaded, or the server was off): each one makes
+     *                 lots, so being away costs nothing, but the route only runs today
+     * @param homeRoom lots the chests at home have room for
+     */
+    public static Day dawn(Outpost o, long days, int shipLots, int homeRoom) {
+        long want = Math.max(0, days) * made(o);
+        int made = (int) Math.min(want, Math.max(0, store(o) - o.waiting()));
+        int have = o.waiting() + made;
+        int sent = Math.max(0, Math.min(have, Math.min(carries(o, shipLots), homeRoom)));
+        return new Day(made, sent, have - sent);
+    }
+
+    /** Why an outpost can't be founded here, checked in this order. */
+    public enum Refusal { NO_TOWN, NO_TOOLS, NOT_A_PLANET, HAS_ONE, TOO_CLOSE }
+
+    /**
+     * @param inTown    the player belongs to a town
+     * @param tools     they have Voyage's tools (their own Civilization is done)
+     * @param planet    they stand on a planet, not at home
+     * @param hasOne    their town already has an outpost on this planet
+     * @param nearestSq the squared distance to the nearest other town's outpost here, or a negative number for none
+     */
+    public static Optional<Refusal> refusal(boolean inTown, boolean tools, boolean planet, boolean hasOne, double nearestSq) {
+        if (!inTown) return Optional.of(Refusal.NO_TOWN);
+        if (!tools) return Optional.of(Refusal.NO_TOOLS);
+        if (!planet) return Optional.of(Refusal.NOT_A_PLANET);
+        if (hasOne) return Optional.of(Refusal.HAS_ONE);
+        if (nearestSq >= 0 && nearestSq < (double) SPACING * SPACING) return Optional.of(Refusal.TOO_CLOSE);
+        return Optional.empty();
+    }
+
+    /** Why a building can't go on an outpost's plot. */
+    public enum BuildRefusal { NO_USE, NO_PLOT, TAKEN, SHORT, BLOCKED, BUSY }
+}

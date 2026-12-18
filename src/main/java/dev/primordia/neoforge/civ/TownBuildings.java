@@ -134,6 +134,9 @@ public final class TownBuildings {
 
     /** The plan the holder's town has now, or empty if they lead none. */
     public static Optional<Plan> planOf(ServerPlayer p) {
+        // On a planet where their town has an outpost, the plan is the outpost's (the same plots, round its block).
+        Optional<Plan> colony = dev.primordia.neoforge.voyage.Outposts.planOf(p);
+        if (colony.isPresent()) return colony;
         Optional<Town> town = Roles.townFor(p, dev.primordia.core.civ.TownRoles.Act.BUILD);
         if (town.isEmpty()) return Optional.empty();
         Town t = town.get();
@@ -241,6 +244,8 @@ public final class TownBuildings {
      * empty with the reason sent to the player.
      */
     public static Optional<WorkOrder> place(ServerPlayer p, ServerLevel level, TownBuilding kind, BlockPos ground) {
+        var colony = dev.primordia.neoforge.voyage.Outposts.here(p, level);
+        if (colony.isPresent()) return dev.primordia.neoforge.voyage.Outposts.place(p, level, colony.get(), kind, ground);
         Optional<Town> led = Roles.townFor(p, dev.primordia.core.civ.TownRoles.Act.BUILD);
         if (led.isEmpty()) return refuse(p, TownBuilding.Refusal.NOT_LEADER, kind);
         Town town = led.get();

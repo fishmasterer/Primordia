@@ -89,9 +89,8 @@ public class VehicleWorkshopScreen extends Screen {
     private float yaw = 215, pitch = 24;
     private boolean dragging;
     /** Markers drawn on the preview this frame: screen x, y and what clicking does. */
-    private final List<Marker> markers = new ArrayList<>();
+    private final List<EditorKit.Marker> markers = new ArrayList<>();
 
-    private record Marker(int x, int y, String letter, String label, java.util.function.IntConsumer step) {}
 
     // ---- choices ----------------------------------------------------------------------------------------------
 
@@ -105,8 +104,7 @@ public class VehicleWorkshopScreen extends Screen {
     }
 
     private static <T> T step(List<T> list, T now, int by) {
-        int i = Math.max(0, list.indexOf(now));
-        return list.get(Math.floorMod(i + by, list.size()));
+        return EditorKit.step(list, now, by);
     }
 
     private void setDesign(VehicleDesign d) {
@@ -255,17 +253,7 @@ public class VehicleWorkshopScreen extends Screen {
 
     /** A button that steps forward on left click and back on right click. */
     private TidepoolButton add(int x, int y, int w, String label, java.util.function.IntConsumer step) {
-        return addRenderableWidget(new TidepoolButton(x, y, w, 15, Component.literal(Tidepool.fit(font, label, w - 8)), b -> step.accept(1)) {
-            @Override
-            public boolean mouseClicked(double mx, double my, int button) {
-                if (button == 1 && active && visible && isMouseOver(mx, my)) {
-                    playDownSound(Minecraft.getInstance().getSoundManager());
-                    step.accept(-1);
-                    return true;
-                }
-                return super.mouseClicked(mx, my, button);
-            }
-        }.theme(T));
+        return addRenderableWidget(EditorKit.stepButton(font, T, x, y, w, label, step));
     }
 
     private VehicleDesign current() {
@@ -386,8 +374,8 @@ public class VehicleWorkshopScreen extends Screen {
             line(g, foot, fx, fy - 2, fr - fx, msg.building().isEmpty() && note.isEmpty() ? BAD : T.text());
         }
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
-        for (Marker mk : markers)
-            if (Math.abs(mouseX - mk.x()) <= 5 && Math.abs(mouseY - mk.y()) <= 5)
+        for (EditorKit.Marker mk : markers)
+            if (mk.under(mouseX, mouseY))
                 g.renderTooltip(font, Component.literal(mk.label()), mouseX, mouseY);
     }
 
@@ -417,30 +405,16 @@ public class VehicleWorkshopScreen extends Screen {
         Vector4f v = m.transform(new Vector4f((float) at[0], (float) at[1], (float) at[2], 1));
         int sx = Math.round(v.x()), sy = Math.round(v.y());
         if (sx < pv[0] + 6 || sx > pv[2] - 6 || sy < pv[1] + 22 || sy > pv[3] - 24) return;
-        markers.add(new Marker(sx, sy, letter, label, step));
+        markers.add(new EditorKit.Marker(sx, sy, letter, label, step));
     }
 
     private void drawMarkers(GuiGraphics g, int mouseX, int mouseY) {
-        g.pose().pushPose();
-        g.pose().translate(0, 0, 400);
-        for (Marker mk : markers) {
-            boolean hot = Math.abs(mouseX - mk.x()) <= 5 && Math.abs(mouseY - mk.y()) <= 5;
-            int x = mk.x(), y = mk.y();
-            g.fill(x - 5, y - 5, x + 6, y + 6, 0xFF2E1C10);
-            g.fill(x - 4, y - 4, x + 5, y + 5, hot ? 0xFFF6E2B8 : 0xFFD9A441);
-            g.drawCenteredString(font, mk.letter(), x + 1, y - 3, 0xFF2E1C10);
-        }
-        g.pose().popPose();
+        EditorKit.drawMarkers(g, font, markers, mouseX, mouseY);
     }
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        for (Marker mk : markers)
-            if (Math.abs(mx - mk.x()) <= 5 && Math.abs(my - mk.y()) <= 5 && (button == 0 || button == 1)) {
-                playClick();
-                mk.step().accept(button == 0 ? 1 : -1);
-                return true;
-            }
+        if (EditorKit.clickMarker(markers, mx, my, button)) return true;
         if (super.mouseClicked(mx, my, button)) return true;
         int[] pv = previewBox(frame());
         if (button == 0 && pv != null && mx >= pv[0] && mx < pv[2] && my >= pv[1] + 22 && my < pv[3] - 24) {
@@ -448,10 +422,6 @@ public class VehicleWorkshopScreen extends Screen {
             return true;
         }
         return false;
-    }
-
-    private void playClick() {
-        dev.primordia.neoforge.client.ui.Tidepool.click();
     }
 
     @Override
@@ -471,10 +441,6 @@ public class VehicleWorkshopScreen extends Screen {
     }
 
     private int line(GuiGraphics g, String text, int x, int y, int w, int colour) {
-        for (var ln : font.split(Component.literal(text), w)) {
-            g.drawString(font, ln, x, y, colour, false);
-            y += 10;
-        }
-        return y;
+        return EditorKit.line(g, font, text, x, y, w, colour);
     }
 }
