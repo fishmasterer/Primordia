@@ -48,7 +48,10 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.MapColor;
-import net.minecraft.world.level.saveddata.SavedData;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.neoforge.save.WorldCodecs;
+import dev.primordia.neoforge.save.WorldStore;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -112,70 +115,68 @@ public final class Skyfall {
 
     // ---- saved state --------------------------------------------------------------------------------------------
 
-    public static final class Data extends SavedData {
-        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
-        /** Towns whose star hasn't fallen yet, and the game time it may fall from. */
-        final Map<UUID, Long> pending = new HashMap<>();
-        /** Where each town's Star Core lies. */
-        final Map<UUID, Spire.Stone> cores = new HashMap<>();
+    /** Towns whose star hasn't fallen yet, and where each fallen Star Core lies ({@code primordia_skyfall}). */
+    public static final class Data extends WorldStore<Data.Book> {
+        /** Changed only inside {@link #edit}. */
+        public static final class Book {
+            /** Towns whose star hasn't fallen yet, and the game time it may fall from. */
+            final Map<UUID, Long> pending = new HashMap<>();
+            /** Where each town's Star Core lies. */
+            final Map<UUID, Spire.Stone> cores = new HashMap<>();
+
+            Book copy() {
+                Book b = new Book();
+                b.pending.putAll(pending);
+                b.cores.putAll(cores);
+                return b;
+            }
+        }
+
+        static final Codec<Book> CODEC = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, Codec.LONG), "Pending", Map.of()).forGetter(b -> b.pending),
+                WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, Spire.Stone.FIELDS.codec()), "Cores", Map.of()).forGetter(b -> b.cores)
+        ).apply(i, (pending, cores) -> {
+            Book b = new Book();
+            b.pending.putAll(pending);
+            b.cores.putAll(cores);
+            return b;
+        }));
+
+        public static final Kind<Book, Data> KIND = WorldStore.kind("primordia_skyfall", dev.primordia.neoforge.save.SaveFormats.SKYFALL,
+                CODEC, Book::new, Data::new).copyOnWrite(Book::copy);
+        public static final Factory<Data> FACTORY = KIND.factory();
+
+        private Data(Book book) {
+            super(KIND, book);
+        }
 
         public static Data get(MinecraftServer server) {
-            return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "primordia_skyfall");
+            return KIND.get(server);
         }
 
         public boolean pending(UUID town) {
-            return pending.containsKey(town);
+            return get().pending.containsKey(town);
         }
 
         public Optional<Spire.Stone> core(UUID town) {
-            return Optional.ofNullable(cores.get(town));
+            return Optional.ofNullable(get().cores.get(town));
         }
 
         Optional<UUID> townOfCore(String dim, BlockPos pos) {
-            for (var e : cores.entrySet()) if (e.getValue().dim().equals(dim) && e.getValue().pos().equals(pos)) return Optional.of(e.getKey());
+            for (var e : get().cores.entrySet()) if (e.getValue().dim().equals(dim) && e.getValue().pos().equals(pos)) return Optional.of(e.getKey());
             return Optional.empty();
         }
 
         public void forget(UUID town) {
-            if (pending.remove(town) != null | cores.remove(town) != null) setDirty();
-        }
-
-        @Override
-        public CompoundTag save(CompoundTag tag, HolderLookup.Provider reg) {
-            CompoundTag p = new CompoundTag();
-            pending.forEach((town, t) -> p.putLong(town.toString(), t));
-            tag.put("Pending", p);
-            CompoundTag c = new CompoundTag();
-            cores.forEach((town, s) -> {
-                CompoundTag e = new CompoundTag();
-                e.putString("Dim", s.dim());
-                e.putLong("Pos", s.pos().asLong());
-                c.put(town.toString(), e);
-            });
-            tag.put("Cores", c);
-            return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.SKYFALL);
-        }
-
-        static Data load(CompoundTag saved, HolderLookup.Provider reg) {
-            CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.SKYFALL);
-            Data d = new Data();
-            CompoundTag p = tag.getCompound("Pending");
-            for (String k : p.getAllKeys()) d.pending.put(UUID.fromString(k), p.getLong(k));
-            CompoundTag c = tag.getCompound("Cores");
-            for (String k : c.getAllKeys()) {
-                CompoundTag e = c.getCompound(k);
-                d.cores.put(UUID.fromString(k), new Spire.Stone(e.getString("Dim"), BlockPos.of(e.getLong("Pos"))));
-            }
-            return d;
+            editIf(b -> b.pending.remove(town) != null | b.cores.remove(town) != null);
         }
     }
 
     /** Called when the last banner is raised: the star will fall at the next nightfall. */
     static void raised(MinecraftServer server, UUID town, long gameTime) {
         Data d = Data.get(server);
-        if (d.cores.containsKey(town)) return;
-        d.pending.put(town, gameTime + SkyfallRules.DELAY_TICKS);
-        d.setDirty();
+        if (d.get().cores.containsKey(town)) return;
+        d.edit(bk -> bk.pending.put(town, gameTime + SkyfallRules.DELAY_TICKS));
     }
 
     // ---- the fall -----------------------------------------------------------------------------------------------
@@ -187,7 +188,7 @@ public final class Skyfall {
 
     static void tick(MinecraftServer server) {
         Data d = Data.get(server);
-        for (var e : new ArrayList<>(d.pending.entrySet())) {
+        for (var e : new ArrayList<>(d.get().pending.entrySet())) {
             UUID town = e.getKey();
             if (falling.get().stream().anyMatch(f -> f.town().equals(town))) continue;
             Optional<Town> t = TownSavedData.get(server).get(town);
@@ -296,9 +297,8 @@ public final class Skyfall {
         level.setBlock(core, STAR_CORE.get().defaultBlockState(), Block.UPDATE_ALL);
 
         Data d = Data.get(server);
-        d.pending.remove(town);
-        d.cores.put(town, new Spire.Stone(level.dimension().location().toString(), core));
-        d.setDirty();
+        d.edit(bk -> bk.pending.remove(town));
+        d.edit(bk -> bk.cores.put(town, new Spire.Stone(level.dimension().location().toString(), core)));
 
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, core.getX() + 0.5, core.getY() + 1, core.getZ() + 0.5, 1, 0, 0, 0, 0);
         level.sendParticles(ParticleTypes.END_ROD, core.getX() + 0.5, core.getY() + 1, core.getZ() + 0.5, 80, 2, 1, 2, 0.15);

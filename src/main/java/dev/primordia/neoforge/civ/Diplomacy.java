@@ -26,7 +26,10 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.saveddata.SavedData;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.neoforge.save.WorldCodecs;
+import dev.primordia.neoforge.save.WorldStore;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
@@ -91,22 +94,23 @@ public final class Diplomacy {
 
     /** The world day {@code by} named {@code target} rival, if it did. */
     public static Optional<Long> rivalSince(MinecraftServer server, UUID by, UUID target) {
-        return Optional.ofNullable(Data.get(server).rivals.getOrDefault(by, Map.of()).get(target));
+        return Optional.ofNullable(Data.get(server).get().rivals.getOrDefault(by, Map.of()).get(target));
     }
 
     /** For tests: backdates a rivalry. */
     public static void forTestsRivalSince(MinecraftServer server, UUID by, UUID target, long day) {
         Data d = Data.get(server);
-        d.rivals.computeIfAbsent(by, k -> new LinkedHashMap<>()).put(target, day);
-        d.setDirty();
+        d.edit(x -> x.rivals.computeIfAbsent(by, k -> new LinkedHashMap<>()).put(target, day));
     }
 
     /** Peace: both rivalries are dropped and a truce starts. */
     public static void makeTruce(MinecraftServer server, UUID a, UUID b, long until) {
         Data d = Data.get(server);
-        Optional.ofNullable(d.rivals.get(a)).ifPresent(m -> m.remove(b));
-        Optional.ofNullable(d.rivals.get(b)).ifPresent(m -> m.remove(a));
-        d.truce(a, b, until);
+        d.edit(x -> {
+            Optional.ofNullable(x.rivals.get(a)).ifPresent(m -> m.remove(b));
+            Optional.ofNullable(x.rivals.get(b)).ifPresent(m -> m.remove(a));
+            return x.truces.put(Data.pair(a, b), until);
+        });
     }
 
     public static boolean inTruce(MinecraftServer server, UUID a, UUID b) {
@@ -114,7 +118,7 @@ public final class Diplomacy {
     }
 
     public static boolean denounced(MinecraftServer server, UUID by, UUID target) {
-        return Data.get(server).rivals.getOrDefault(by, Map.of()).containsKey(target);
+        return Data.get(server).get().rivals.getOrDefault(by, Map.of()).containsKey(target);
     }
 
     static boolean rivalsEitherWay(MinecraftServer server, UUID a, UUID b) {
@@ -123,8 +127,8 @@ public final class Diplomacy {
 
     static boolean anyRival(MinecraftServer server, UUID town) {
         Data d = Data.get(server);
-        if (!d.rivals.getOrDefault(town, Map.of()).isEmpty()) return true;
-        for (Map<UUID, Long> m : d.rivals.values()) if (m.containsKey(town)) return true;
+        if (!d.get().rivals.getOrDefault(town, Map.of()).isEmpty()) return true;
+        for (Map<UUID, Long> m : d.get().rivals.values()) if (m.containsKey(town)) return true;
         return false;
     }
 
@@ -158,8 +162,7 @@ public final class Diplomacy {
         Optional<String> no = TownDiplomacy.denounceRefusal(met(server, t.get().id(), target), denounced(server, t.get().id(), target),
                 relation(server, t.get().id(), target).stance(), d.inTruce(t.get().id(), target, WorldClock.day(server)));
         if (no.isPresent()) { Notify.chat(p, Notify.Tone.NOTE, "civ.diplomacy.refused", no.get()); return false; }
-        d.rivals.computeIfAbsent(t.get().id(), k -> new LinkedHashMap<>()).put(target, WorldClock.day(server));
-        d.setDirty();
+        d.edit(x -> x.rivals.computeIfAbsent(t.get().id(), k -> new LinkedHashMap<>()).put(target, WorldClock.day(server)));
         Notify.chatAll(server, RivalCities.members(server, t.get()), Notify.Tone.DANGER, "civ.diplomacy.we_denounce", t.get().name(), o.get().name());
         Notify.chatAll(server, RivalCities.members(server, o.get()), Notify.Tone.DANGER, "civ.diplomacy.they_denounce", t.get().name());
         return true;
@@ -171,11 +174,10 @@ public final class Diplomacy {
         Optional<Town> o = TownSavedData.get(server).get(target);
         if (t.isEmpty() || o.isEmpty()) return false;
         Data d = Data.get(server);
-        if (d.rivals.getOrDefault(t.get().id(), new HashMap<>()).remove(target) == null) {
+        if (!d.editIf(x -> x.rivals.getOrDefault(t.get().id(), new HashMap<>()).remove(target) != null)) {
             Notify.chat(p, Notify.Tone.NOTE, "civ.diplomacy.not_your_rival", o.get().name());
             return false;
         }
-        d.setDirty();
         Notify.chatAll(server, RivalCities.members(server, t.get()), Notify.Tone.NEWS, "civ.diplomacy.we_withdraw", t.get().name(), o.get().name());
         Notify.chatAll(server, RivalCities.members(server, o.get()), Notify.Tone.NEWS, "civ.diplomacy.they_withdraw", t.get().name());
         return true;
@@ -192,24 +194,24 @@ public final class Diplomacy {
         Optional<String> no = TownDiplomacy.allianceRefusal(met(server, me, target), r.stance(), r.meter(), rivalsEitherWay(server, me, target));
         if (no.isPresent()) { Notify.chat(p, Notify.Tone.NOTE, "civ.diplomacy.refused", no.get()); return false; }
         Data d = Data.get(server);
-        if (d.offers.getOrDefault(target, Set.of()).contains(me)) {
+        if (d.get().offers.getOrDefault(target, Set.of()).contains(me)) {
             RelationLedger.StanceResult res = Relations.setStance(server, side(me), side(target), Stance.ALLIED);
             if (res != RelationLedger.StanceResult.CHANGED) {
                 Notify.chat(p, Notify.Tone.NOTE, stanceKey(res));
                 return false;
             }
-            d.offers.getOrDefault(target, new LinkedHashSet<>()).remove(me);
-            d.offers.getOrDefault(me, new LinkedHashSet<>()).remove(target);
-            d.setDirty();
+            d.edit(x -> {
+                x.offers.getOrDefault(target, new LinkedHashSet<>()).remove(me);
+                return x.offers.getOrDefault(me, new LinkedHashSet<>()).remove(target);
+            });
             for (Town x : List.of(t.get(), o.get()))
                 Notify.chatAll(server, RivalCities.members(server, x), Notify.Tone.NEWS, "civ.diplomacy.allied", t.get().name(), o.get().name());
             return true;
         }
-        if (!d.offers.computeIfAbsent(me, k -> new LinkedHashSet<>()).add(target)) {
+        if (!d.editIf(x -> x.offers.computeIfAbsent(me, k -> new LinkedHashSet<>()).add(target))) {
             Notify.chat(p, Notify.Tone.NOTE, "civ.diplomacy.offer_waits", o.get().name());
             return false;
         }
-        d.setDirty();
         Notify.chatAll(server, RivalCities.members(server, t.get()), Notify.Tone.NEWS, "civ.diplomacy.we_offer", o.get().name());
         for (UUID m : RivalCities.members(server, o.get())) {
             ServerPlayer x = server.getPlayerList().getPlayer(m);
@@ -255,13 +257,11 @@ public final class Diplomacy {
         Optional<String> no = TownDiplomacy.modeRefusal(now, pending, to, anyRival(server, id), worst);
         if (no.isPresent()) { Notify.chat(p, Notify.Tone.NOTE, "civ.diplomacy.refused", no.get()); return false; }
         if (to == now) {
-            d.pendingMode.remove(id);
-            d.setDirty();
+            d.edit(x -> x.pendingMode.remove(id));
             Notify.chatAll(server, RivalCities.members(server, t.get()), Notify.Tone.NEWS, "civ.diplomacy.mode_stays", t.get().name(), now.displayName);
             return true;
         }
-        d.pendingMode.put(id, new Pending(to, TownDiplomacy.modeTakesEffect(today)));
-        d.setDirty();
+        d.edit(x -> x.pendingMode.put(id, new Pending(to, TownDiplomacy.modeTakesEffect(today))));
         Notify.chatAll(server, RivalCities.members(server, t.get()), Notify.Tone.NEWS, "civ.diplomacy.mode_soon", t.get().name(), to.displayName,
                 TownDiplomacy.MODE_DELAY_DAYS);
         return true;
@@ -325,7 +325,7 @@ public final class Diplomacy {
         if (!leads) return line;
         if (r.stance() == Stance.ALLIED) line.append(" ").append(button("ui.end_alliance", "/town unally " + id, "ui.end_alliance_hover"));
         else {
-            boolean offered = Data.get(server).offers.getOrDefault(o.id(), Set.of()).contains(me.id());
+            boolean offered = Data.get(server).get().offers.getOrDefault(o.id(), Set.of()).contains(me.id());
             line.append(" ").append(button(offered ? "ui.accept_alliance" : "ui.offer_alliance", "/town ally " + id, "ui.offer_alliance_hover"));
             if (r.stance() != Stance.WAR)
                 line.append(" ").append(denounced(server, me.id(), o.id()) ? button("ui.withdraw", "/town withdraw " + id, "ui.withdraw_hover")
@@ -378,35 +378,112 @@ public final class Diplomacy {
     record Pending(TownDiplomacy.Mode mode, long onlineDay) {}
 
     /** Denunciations, alliance offers, Peaceful or Open, and truces ({@code primordia_town_diplomacy}). */
-    public static final class Data extends SavedData {
+    /** Rivalries, alliance offers, town modes and truces between towns ({@code primordia_town_diplomacy}). */
+    public static final class Data extends WorldStore<Data.Book> {
         public static final String NAME = "primordia_town_diplomacy";
-        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
 
-        /** denouncer → town → world day denounced */
-        final Map<UUID, Map<UUID, Long>> rivals = new HashMap<>();
-        /** offering town → towns offered an alliance */
-        final Map<UUID, Set<UUID>> offers = new HashMap<>();
-        final Map<UUID, TownDiplomacy.Mode> modes = new HashMap<>();
-        final Map<UUID, Pending> pendingMode = new HashMap<>();
-        /** "a|b" (sorted) → world day the truce ends */
-        final Map<String, Long> truces = new HashMap<>();
+        /** Changed only inside {@link #edit}. */
+        public static final class Book {
+            /** denouncer → town → world day denounced */
+            final Map<UUID, Map<UUID, Long>> rivals = new HashMap<>();
+            /** offering town → towns offered an alliance */
+            final Map<UUID, Set<UUID>> offers = new HashMap<>();
+            final Map<UUID, TownDiplomacy.Mode> modes = new HashMap<>();
+            final Map<UUID, Pending> pendingMode = new HashMap<>();
+            /** "a|b" (sorted) → world day the truce ends */
+            final Map<String, Long> truces = new HashMap<>();
+
+            Book copy() {
+                Book b = new Book();
+                rivals.forEach((k, v) -> b.rivals.put(k, new LinkedHashMap<>(v)));
+                offers.forEach((k, v) -> b.offers.put(k, new LinkedHashSet<>(v)));
+                b.modes.putAll(modes);
+                b.pendingMode.putAll(pendingMode);
+                b.truces.putAll(truces);
+                return b;
+            }
+        }
+
+        private record Rivalry(UUID by, UUID to, long day) {}
+
+        private record Offer(UUID by, UUID to) {}
+
+        private record ModeEntry(UUID town, TownDiplomacy.Mode mode, Optional<TownDiplomacy.Mode> pending, Optional<Long> pendingDay) {}
+
+        private static final Codec<TownDiplomacy.Mode> MODE = WorldCodecs.byNameOr(TownDiplomacy.Mode.class, TownDiplomacy.Mode.PEACEFUL);
+
+        static final Codec<Book> CODEC = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.field(WorldCodecs.list(RecordCodecBuilder.<Rivalry>create(c -> c.group(
+                        WorldCodecs.UUID.fieldOf("By").forGetter(Rivalry::by),
+                        WorldCodecs.UUID.fieldOf("To").forGetter(Rivalry::to),
+                        WorldCodecs.field(Codec.LONG, "Day", 0L).forGetter(Rivalry::day)
+                ).apply(c, Rivalry::new))), "Rivals", List.of()).forGetter(b -> {
+                    List<Rivalry> out = new ArrayList<>();
+                    b.rivals.forEach((by, m) -> m.forEach((to, day) -> out.add(new Rivalry(by, to, day))));
+                    return out;
+                }),
+                WorldCodecs.field(WorldCodecs.list(RecordCodecBuilder.<Offer>create(c -> c.group(
+                        WorldCodecs.UUID.fieldOf("By").forGetter(Offer::by),
+                        WorldCodecs.UUID.fieldOf("To").forGetter(Offer::to)
+                ).apply(c, Offer::new))), "Offers", List.of()).forGetter(b -> {
+                    List<Offer> out = new ArrayList<>();
+                    b.offers.forEach((by, set) -> set.forEach(to -> out.add(new Offer(by, to))));
+                    return out;
+                }),
+                WorldCodecs.field(WorldCodecs.list(RecordCodecBuilder.<ModeEntry>create(c -> c.group(
+                        WorldCodecs.UUID.fieldOf("Town").forGetter(ModeEntry::town),
+                        WorldCodecs.field(MODE, "Mode", TownDiplomacy.Mode.PEACEFUL).forGetter(ModeEntry::mode),
+                        WorldCodecs.optional(MODE, "Pending").forGetter(ModeEntry::pending),
+                        WorldCodecs.optional(Codec.LONG, "PendingDay").forGetter(ModeEntry::pendingDay)
+                ).apply(c, ModeEntry::new))), "Modes", List.of()).forGetter(b -> {
+                    Set<UUID> towns = new LinkedHashSet<>(b.modes.keySet());
+                    towns.addAll(b.pendingMode.keySet());
+                    List<ModeEntry> out = new ArrayList<>();
+                    for (UUID town : towns) {
+                        Pending p = b.pendingMode.get(town);
+                        out.add(new ModeEntry(town, b.modes.getOrDefault(town, TownDiplomacy.Mode.PEACEFUL),
+                                p == null ? Optional.empty() : Optional.of(p.mode()), p == null ? Optional.empty() : Optional.of(p.onlineDay())));
+                    }
+                    return out;
+                }),
+                WorldCodecs.field(WorldCodecs.map(Codec.STRING, Codec.LONG), "Truces", Map.of()).forGetter(b -> b.truces)
+        ).apply(i, (rivals, offers, modes, truces) -> {
+            Book b = new Book();
+            for (Rivalry r : rivals) b.rivals.computeIfAbsent(r.by(), k -> new LinkedHashMap<>()).put(r.to(), r.day());
+            for (Offer o : offers) b.offers.computeIfAbsent(o.by(), k -> new LinkedHashSet<>()).add(o.to());
+            for (ModeEntry m : modes) {
+                b.modes.put(m.town(), m.mode());
+                m.pending().ifPresent(p -> b.pendingMode.put(m.town(), new Pending(p, m.pendingDay().orElse(0L))));
+            }
+            b.truces.putAll(truces);
+            return b;
+        }));
+
+        public static final Kind<Book, Data> KIND = WorldStore.kind(NAME, dev.primordia.neoforge.save.SaveFormats.TOWN_DIPLOMACY, CODEC,
+                Book::new, Data::new).copyOnWrite(Book::copy);
+        public static final Factory<Data> FACTORY = KIND.factory();
+
+        private Data(Book book) {
+            super(KIND, book);
+        }
 
         public static Data get(MinecraftServer server) {
-            return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+            return KIND.get(server);
         }
 
         TownDiplomacy.Mode mode(UUID town, long onlineDay) {
-            Pending p = pendingMode.get(town);
+            Pending p = get().pendingMode.get(town);
             if (p != null && onlineDay >= p.onlineDay()) {
-                modes.put(town, p.mode());
-                pendingMode.remove(town);
-                setDirty();
+                edit(b -> {
+                    b.modes.put(town, p.mode());
+                    return b.pendingMode.remove(town);
+                });
             }
-            return modes.getOrDefault(town, TownDiplomacy.Mode.PEACEFUL);
+            return get().modes.getOrDefault(town, TownDiplomacy.Mode.PEACEFUL);
         }
 
         Optional<TownDiplomacy.Mode> pending(UUID town) {
-            return Optional.ofNullable(pendingMode.get(town)).map(Pending::mode);
+            return Optional.ofNullable(get().pendingMode.get(town)).map(Pending::mode);
         }
 
         static String pair(UUID a, UUID b) {
@@ -414,93 +491,24 @@ public final class Diplomacy {
         }
 
         boolean inTruce(UUID a, UUID b, long day) {
-            return truces.getOrDefault(pair(a, b), Long.MIN_VALUE) > day;
+            return get().truces.getOrDefault(pair(a, b), Long.MIN_VALUE) > day;
         }
 
         /** Peace (step 8): neither can denounce the other for {@link TownDiplomacy#TRUCE_DAYS}. */
         public void truce(UUID a, UUID b, long until) {
-            truces.put(pair(a, b), until);
-            setDirty();
+            edit(x -> x.truces.put(pair(a, b), until));
         }
 
         public void forget(UUID town) {
-            rivals.remove(town);
-            rivals.values().forEach(m -> m.remove(town));
-            offers.remove(town);
-            offers.values().forEach(s -> s.remove(town));
-            modes.remove(town);
-            pendingMode.remove(town);
-            truces.keySet().removeIf(k -> k.contains(town.toString()));
-            setDirty();
-        }
-
-        @Override
-        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-            ListTag r = new ListTag();
-            rivals.forEach((by, m) -> m.forEach((to, day) -> {
-                CompoundTag c = new CompoundTag();
-                c.putUUID("By", by);
-                c.putUUID("To", to);
-                c.putLong("Day", day);
-                r.add(c);
-            }));
-            tag.put("Rivals", r);
-            ListTag o = new ListTag();
-            offers.forEach((by, s) -> s.forEach(to -> {
-                CompoundTag c = new CompoundTag();
-                c.putUUID("By", by);
-                c.putUUID("To", to);
-                o.add(c);
-            }));
-            tag.put("Offers", o);
-            ListTag m = new ListTag();
-            for (UUID town : new LinkedHashSet<UUID>() {{ addAll(modes.keySet()); addAll(pendingMode.keySet()); }}) {
-                CompoundTag c = new CompoundTag();
-                c.putUUID("Town", town);
-                c.putString("Mode", modes.getOrDefault(town, TownDiplomacy.Mode.PEACEFUL).name());
-                Pending p = pendingMode.get(town);
-                if (p != null) {
-                    c.putString("Pending", p.mode().name());
-                    c.putLong("PendingDay", p.onlineDay());
-                }
-                m.add(c);
-            }
-            tag.put("Modes", m);
-            CompoundTag t = new CompoundTag();
-            truces.forEach(t::putLong);
-            tag.put("Truces", t);
-            return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.TOWN_DIPLOMACY);
-        }
-
-        static Data load(CompoundTag saved, HolderLookup.Provider registries) {
-            CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.TOWN_DIPLOMACY);
-            Data d = new Data();
-            for (Tag x : tag.getList("Rivals", Tag.TAG_COMPOUND)) {
-                CompoundTag c = (CompoundTag) x;
-                if (c.hasUUID("By") && c.hasUUID("To")) d.rivals.computeIfAbsent(c.getUUID("By"), k -> new LinkedHashMap<>()).put(c.getUUID("To"), c.getLong("Day"));
-            }
-            for (Tag x : tag.getList("Offers", Tag.TAG_COMPOUND)) {
-                CompoundTag c = (CompoundTag) x;
-                if (c.hasUUID("By") && c.hasUUID("To")) d.offers.computeIfAbsent(c.getUUID("By"), k -> new LinkedHashSet<>()).add(c.getUUID("To"));
-            }
-            for (Tag x : tag.getList("Modes", Tag.TAG_COMPOUND)) {
-                CompoundTag c = (CompoundTag) x;
-                if (!c.hasUUID("Town")) continue;
-                UUID town = c.getUUID("Town");
-                d.modes.put(town, parse(c.getString("Mode")));
-                if (c.contains("Pending")) d.pendingMode.put(town, new Pending(parse(c.getString("Pending")), c.getLong("PendingDay")));
-            }
-            CompoundTag t = tag.getCompound("Truces");
-            for (String k : t.getAllKeys()) d.truces.put(k, t.getLong(k));
-            return d;
-        }
-
-        static TownDiplomacy.Mode parse(String s) {
-            try {
-                return TownDiplomacy.Mode.valueOf(s);
-            } catch (IllegalArgumentException e) {
-                return TownDiplomacy.Mode.PEACEFUL;
-            }
+            edit(b -> {
+                b.rivals.remove(town);
+                b.rivals.values().forEach(m -> m.remove(town));
+                b.offers.remove(town);
+                b.offers.values().forEach(s -> s.remove(town));
+                b.modes.remove(town);
+                b.pendingMode.remove(town);
+                return b.truces.keySet().removeIf(k -> k.contains(town.toString()));
+            });
         }
     }
 }

@@ -432,9 +432,16 @@ public final class WildSpawnGameTests {
         CreatureEntity c = glider(helper, new BlockPos(1, 6, 1));
         helper.assertTrue(c.has(dev.primordia.core.companion.Abilities.GLIDE), "The glider has wings");
         BlockPos start = c.blockPosition();
-        dev.primordia.neoforge.wild.spawn.GliderGoal.of(c).boutNow();
+        var goal = dev.primordia.neoforge.wild.spawn.GliderGoal.of(c);
+        goal.boutNow();
         boolean[] glided = new boolean[1];
-        helper.onEachTick(() -> { if (c.isGliding()) glided[0] = true; });
+        // The landing search tries random directions, and from a corner of this small yard most of them hit a wall: a
+        // search can find nothing and wait out its retry. Asking again every tick until it takes off keeps one unlucky
+        // search from timing the test out.
+        helper.onEachTick(() -> {
+            if (c.isGliding()) glided[0] = true;
+            if (!glided[0]) goal.boutNow();
+        });
         helper.succeedWhen(() -> {
             helper.assertTrue(glided[0], "Never glided off the perch: " + gliderState(c));
             helper.assertTrue(c.onGround() && !c.isGliding() && !c.blockPosition().equals(start), "Not landed off the perch, at " + c.blockPosition());

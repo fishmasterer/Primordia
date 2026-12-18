@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.rival;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.HeldKind;
@@ -7,70 +9,156 @@ import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
-import net.minecraft.core.HolderLookup;
+import dev.primordia.neoforge.save.WorldCodecs;
+import dev.primordia.neoforge.save.WorldStore;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.IntStream;
+import java.util.stream.LongStream;
 
 /**
  * Rival cities (world-level), each town's standing with each city, and each town's Atlas (the cities in its ring).
  * Version 1.
  */
-public final class RivalCityData extends SavedData {
+public final class RivalCityData extends WorldStore<RivalCityData.Book> {
     public static final String NAME = "primordia_rival_cities";
-    public static final Factory<RivalCityData> FACTORY = new Factory<>(RivalCityData::new, RivalCityData::load, null);
 
-    private final Map<UUID, RivalCity> cities = new LinkedHashMap<>();
-    private final Map<String, CityStanding> standings = new LinkedHashMap<>();
-    private final Map<UUID, List<UUID>> atlas = new LinkedHashMap<>();
-    /** Server day a want was first filled, keyed "city|item". */
-    private final Map<String, Long> wantFilled = new HashMap<>();
-    /** The online day a town's mop-up countdown started, and the threshold fixed then. */
-    private final Map<UUID, long[]> mopUp = new HashMap<>();
-    /** What of a city stands in the world: buildings placed (in its list's order) and the wall built (a {@code Wall} ordinal). */
-    private final Map<UUID, int[]> shown = new HashMap<>();
-    /** Nodes a town's members surveyed with the Atlas, marked on its map. */
-    private final Map<UUID, List<Node>> nodes = new LinkedHashMap<>();
-    /** Other towns a town's members have met, by town. */
-    private final Map<UUID, java.util.Set<UUID>> metTowns = new LinkedHashMap<>();
+    /** Changed only inside {@link #edit}. */
+    public static final class Book {
+        final Map<UUID, RivalCity> cities = new LinkedHashMap<>();
+        final Map<String, CityStanding> standings = new LinkedHashMap<>();
+        final Map<UUID, List<UUID>> atlas = new LinkedHashMap<>();
+        /** Server day a want was first filled, keyed "city|item". */
+        final Map<String, Long> wantFilled = new HashMap<>();
+        /** The online day a town's mop-up countdown started, and the threshold fixed then. */
+        final Map<UUID, long[]> mopUp = new HashMap<>();
+        /** What of a city stands in the world: buildings placed (in its list's order) and the wall built (a {@code Wall} ordinal). */
+        final Map<UUID, int[]> shown = new HashMap<>();
+        /** Nodes a town's members surveyed with the Atlas, marked on its map. */
+        final Map<UUID, List<Node>> nodes = new LinkedHashMap<>();
+        /** Other towns a town's members have met, by town. */
+        final Map<UUID, Set<UUID>> metTowns = new LinkedHashMap<>();
+        /** Cities each town founded by Charter, kept off its Atlas; and how many Charters it has taken from its Hall. */
+        final Map<UUID, List<UUID>> charters = new LinkedHashMap<>();
+        final Map<UUID, Integer> chartersTaken = new HashMap<>();
 
-    /** Cities each town founded by Charter, kept off its Atlas; and how many Charters it has taken from its Hall. */
-    private final Map<UUID, List<UUID>> charters = new LinkedHashMap<>();
-    private final Map<UUID, Integer> chartersTaken = new HashMap<>();
+        Book copy() {
+            Book b = new Book();
+            b.cities.putAll(cities);
+            b.standings.putAll(standings);
+            atlas.forEach((k, v) -> b.atlas.put(k, new ArrayList<>(v)));
+            b.wantFilled.putAll(wantFilled);
+            b.mopUp.putAll(mopUp);
+            b.shown.putAll(shown);
+            nodes.forEach((k, v) -> b.nodes.put(k, new ArrayList<>(v)));
+            metTowns.forEach((k, v) -> b.metTowns.put(k, new LinkedHashSet<>(v)));
+            charters.forEach((k, v) -> b.charters.put(k, new ArrayList<>(v)));
+            b.chartersTaken.putAll(chartersTaken);
+            return b;
+        }
+    }
+
+    /** A surveyed node: where, and its ClaimNodes kind name. */
+    public record Node(String dim, int x, int z, String kind) {}
+
+    /** Nodes kept per town, newest last; the oldest drop off. */
+    public static final int MAX_NODES = 64;
+
+    private static final Codec<List<UUID>> IDS = WorldCodecs.list(WorldCodecs.UUID_TEXT);
+    private static final Codec<Node> NODE = RecordCodecBuilder.create(i -> i.group(
+            WorldCodecs.field(Codec.STRING, "Dim", "").forGetter(Node::dim),
+            WorldCodecs.field(Codec.INT, "X", 0).forGetter(Node::x),
+            WorldCodecs.field(Codec.INT, "Z", 0).forGetter(Node::z),
+            WorldCodecs.field(Codec.STRING, "Kind", "").forGetter(Node::kind)
+    ).apply(i, Node::new));
+    /** Shown is {placed, wall} or {placed, wall, version}; anything shorter is dropped. */
+    private static final Codec<int[]> SHOWN = Codec.INT_STREAM.comapFlatMap(st -> {
+        int[] v = st.toArray();
+        return v.length >= 2 ? com.mojang.serialization.DataResult.success(v) : com.mojang.serialization.DataResult.error(() -> "Too short");
+    }, IntStream::of);
+
+    /** The whole file; rival and standing records (past a codec builder's 16 fields) keep their field-by-field read and write. */
+    private record Saved(List<RivalCity> cities, List<CityStanding> standings, Map<UUID, List<UUID>> atlas, Map<String, Long> wantFilled,
+                         Map<UUID, long[]> mopUp, Map<UUID, int[]> shown, Map<UUID, List<Node>> nodes, Map<UUID, List<UUID>> metTowns,
+                         Map<UUID, List<UUID>> charters, Map<UUID, Integer> chartersTaken, int version) {}
+
+    static final Codec<Book> CODEC = RecordCodecBuilder.<Saved>create(i -> i.group(
+            WorldCodecs.field(WorldCodecs.list(WorldCodecs.compound(RivalCityData::readCity, RivalCityData::write, "rival city")), "Cities", List.of()).forGetter(Saved::cities),
+            WorldCodecs.field(WorldCodecs.list(WorldCodecs.compound(RivalCityData::readStanding, RivalCityData::write, "city standing")), "Standings", List.of()).forGetter(Saved::standings),
+            WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, IDS), "Atlas", Map.of()).forGetter(Saved::atlas),
+            WorldCodecs.field(WorldCodecs.map(Codec.STRING, Codec.LONG), "WantFilled", Map.of()).forGetter(Saved::wantFilled),
+            WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, Codec.LONG_STREAM.xmap(LongStream::toArray, LongStream::of)), "MopUp", Map.of()).forGetter(Saved::mopUp),
+            WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, SHOWN), "Shown", Map.of()).forGetter(Saved::shown),
+            WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, WorldCodecs.list(NODE)), "Nodes", Map.of()).forGetter(Saved::nodes),
+            WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, IDS), "MetTowns", Map.of()).forGetter(Saved::metTowns),
+            WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, IDS), "Charters", Map.of()).forGetter(Saved::charters),
+            WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, Codec.INT), "ChartersTaken", Map.of()).forGetter(Saved::chartersTaken),
+            WorldCodecs.field(Codec.INT, "Version", 1).forGetter(Saved::version)
+    ).apply(i, Saved::new)).xmap(sv -> {
+        Book b = new Book();
+        for (RivalCity c : sv.cities()) b.cities.put(c.id(), c);
+        for (CityStanding st : sv.standings()) b.standings.put(key(st.city(), st.town()), st);
+        sv.atlas().forEach((k, v) -> b.atlas.put(k, new ArrayList<>(v)));
+        b.wantFilled.putAll(sv.wantFilled());
+        b.mopUp.putAll(sv.mopUp());
+        b.shown.putAll(sv.shown());
+        sv.nodes().forEach((k, v) -> b.nodes.put(k, new ArrayList<>(v)));
+        sv.metTowns().forEach((k, v) -> b.metTowns.put(k, new LinkedHashSet<>(v)));
+        sv.charters().forEach((k, v) -> b.charters.put(k, new ArrayList<>(v)));
+        b.chartersTaken.putAll(sv.chartersTaken());
+        return b;
+    }, b -> {
+        Map<UUID, List<UUID>> met = new LinkedHashMap<>();
+        b.metTowns.forEach((k, v) -> met.put(k, List.copyOf(v)));
+        return new Saved(List.copyOf(b.cities.values()), List.copyOf(b.standings.values()), b.atlas, b.wantFilled, b.mopUp, b.shown,
+                b.nodes, met, b.charters, b.chartersTaken, 1);
+    });
+
+    public static final Kind<Book, RivalCityData> KIND = WorldStore.kind(NAME, dev.primordia.neoforge.save.SaveFormats.RIVAL_CITIES, CODEC,
+            Book::new, RivalCityData::new).copyOnWrite(Book::copy);
+    public static final Factory<RivalCityData> FACTORY = KIND.factory();
+
+    private RivalCityData(Book book) {
+        super(KIND, book);
+    }
+
+    public static RivalCityData get(MinecraftServer server) {
+        return KIND.get(server);
+    }
 
     public List<UUID> charters(UUID town) {
-        return List.copyOf(charters.getOrDefault(town, List.of()));
+        return List.copyOf(get().charters.getOrDefault(town, List.of()));
     }
 
     public boolean isCharter(UUID city) {
-        for (List<UUID> l : charters.values()) if (l.contains(city)) return true;
+        for (List<UUID> l : get().charters.values()) if (l.contains(city)) return true;
         return false;
     }
 
     public void addCharter(UUID town, UUID city) {
-        charters.computeIfAbsent(town, k -> new ArrayList<>()).add(city);
-        setDirty();
+        edit(b -> b.charters.computeIfAbsent(town, k -> new ArrayList<>()).add(city));
     }
 
     public int chartersTaken(UUID town) {
-        return chartersTaken.getOrDefault(town, 0);
+        return get().chartersTaken.getOrDefault(town, 0);
     }
 
     public void tookCharter(UUID town) {
-        chartersTaken.merge(town, 1, Integer::sum);
-        setDirty();
+        edit(b -> b.chartersTaken.merge(town, 1, Integer::sum));
     }
 
     /** The cities a town holds or may hold: its Atlas, then its Charter cities. */
@@ -80,88 +168,76 @@ public final class RivalCityData extends SavedData {
         return out;
     }
 
-    /** A surveyed node: where, and its ClaimNodes kind name. */
-    public record Node(String dim, int x, int z, String kind) {}
-
-    /** Nodes kept per town, newest last; the oldest drop off. */
-    public static final int MAX_NODES = 64;
-
-    public static RivalCityData get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
-    }
-
     static String key(UUID city, UUID town) {
         return city + "|" + town;
     }
 
     public List<RivalCity> all() {
-        return List.copyOf(cities.values());
+        return List.copyOf(get().cities.values());
     }
 
     public Optional<RivalCity> get(UUID id) {
-        return Optional.ofNullable(cities.get(id));
+        return Optional.ofNullable(get().cities.get(id));
     }
 
     public void put(RivalCity c) {
-        cities.put(c.id(), c);
-        setDirty();
+        edit(b -> b.cities.put(c.id(), c));
     }
 
     /** The cities on a town's Atlas, in the order they joined it. */
     public List<UUID> atlas(UUID town) {
-        return List.copyOf(atlas.getOrDefault(town, List.of()));
+        return List.copyOf(get().atlas.getOrDefault(town, List.of()));
     }
 
     public void addToAtlas(UUID town, UUID city) {
-        List<UUID> l = atlas.computeIfAbsent(town, k -> new ArrayList<>());
-        if (!l.contains(city)) { l.add(city); setDirty(); }
+        if (atlas(town).contains(city)) return;
+        edit(b -> b.atlas.computeIfAbsent(town, k -> new ArrayList<>()).add(city));
     }
 
     public Map<UUID, List<UUID>> atlases() {
-        return Map.copyOf(atlas);
+        Map<UUID, List<UUID>> out = new LinkedHashMap<>();
+        get().atlas.forEach((k, v) -> out.put(k, List.copyOf(v)));
+        return Map.copyOf(out);
     }
 
     public CityStanding standing(UUID city, UUID town, long today) {
-        return standings.getOrDefault(key(city, town), CityStanding.fresh(city, town, today));
+        return get().standings.getOrDefault(key(city, town), CityStanding.fresh(city, town, today));
     }
 
     public Optional<CityStanding> existing(UUID city, UUID town) {
-        return Optional.ofNullable(standings.get(key(city, town)));
+        return Optional.ofNullable(get().standings.get(key(city, town)));
     }
 
     public void put(CityStanding s) {
-        standings.put(key(s.city(), s.town()), s);
-        setDirty();
+        edit(b -> b.standings.put(key(s.city(), s.town()), s));
     }
 
     /** Every town's standing with a city. */
     public List<CityStanding> standingsOf(UUID city) {
         List<CityStanding> out = new ArrayList<>();
-        for (CityStanding s : standings.values()) if (s.city().equals(city)) out.add(s);
+        for (CityStanding s : get().standings.values()) if (s.city().equals(city)) out.add(s);
         return out;
     }
 
     public long wantFilled(UUID city, String item) {
-        return wantFilled.getOrDefault(city + "|" + item, -1L);
+        return get().wantFilled.getOrDefault(city + "|" + item, -1L);
     }
 
     public void markWant(UUID city, String item, long day) {
-        wantFilled.put(city + "|" + item, day);
-        setDirty();
+        edit(b -> b.wantFilled.put(city + "|" + item, day));
     }
 
     public Optional<long[]> mopUp(UUID town) {
-        return Optional.ofNullable(mopUp.get(town));
+        return Optional.ofNullable(get().mopUp.get(town)).map(long[]::clone);
     }
 
     public void setMopUp(UUID town, long[] startAndThreshold) {
-        if (startAndThreshold == null) mopUp.remove(town); else mopUp.put(town, startAndThreshold);
-        setDirty();
+        edit(b -> startAndThreshold == null ? b.mopUp.remove(town) : b.mopUp.put(town, startAndThreshold.clone()));
     }
 
     /** Buildings placed and the wall built for a city: {placed, wall ordinal}. */
     public int[] shown(UUID city) {
-        int[] s = shown.getOrDefault(city, new int[]{0, 0, 0});
+        int[] s = get().shown.getOrDefault(city, new int[]{0, 0, 0});
         return s.length >= 3 ? s.clone() : new int[]{s[0], s[1], 0};
     }
 
@@ -171,165 +247,57 @@ public final class RivalCityData extends SavedData {
 
     /** As above, and the plan version the standing city was built to (RivalCityLayout.PLAN_VERSION). */
     public void setShown(UUID city, int placed, int wall, int version) {
-        shown.put(city, new int[]{placed, wall, version});
-        setDirty();
+        edit(b -> b.shown.put(city, new int[]{placed, wall, version}));
     }
 
     public List<Node> nodes(UUID town) {
-        return List.copyOf(nodes.getOrDefault(town, List.of()));
+        return List.copyOf(get().nodes.getOrDefault(town, List.of()));
     }
 
     /** Marks a node; one within 16 blocks of a marked one replaces it. */
     public void addNode(UUID town, Node n) {
-        List<Node> l = nodes.computeIfAbsent(town, k -> new ArrayList<>());
-        l.removeIf(o -> o.dim().equals(n.dim()) && Math.abs(o.x() - n.x()) <= 16 && Math.abs(o.z() - n.z()) <= 16);
-        l.add(n);
-        while (l.size() > MAX_NODES) l.remove(0);
-        setDirty();
+        edit(b -> {
+            List<Node> l = b.nodes.computeIfAbsent(town, k -> new ArrayList<>());
+            l.removeIf(o -> o.dim().equals(n.dim()) && Math.abs(o.x() - n.x()) <= 16 && Math.abs(o.z() - n.z()) <= 16);
+            l.add(n);
+            while (l.size() > MAX_NODES) l.remove(0);
+            return null;
+        });
     }
 
-    public java.util.Set<UUID> metTowns(UUID town) {
-        return java.util.Set.copyOf(metTowns.getOrDefault(town, java.util.Set.of()));
+    public Set<UUID> metTowns(UUID town) {
+        return Set.copyOf(get().metTowns.getOrDefault(town, Set.of()));
     }
 
     /** Returns whether this is the first meeting. */
     public boolean meetTown(UUID town, UUID other) {
-        boolean first = metTowns.computeIfAbsent(town, k -> new java.util.LinkedHashSet<>()).add(other);
-        if (first) setDirty();
-        return first;
+        return editIf(b -> b.metTowns.computeIfAbsent(town, k -> new LinkedHashSet<>()).add(other));
     }
 
     /** A city is gone (tests): its record, its standings, its place on every Atlas. */
     public void forgetCity(UUID city) {
-        cities.remove(city);
-        standings.values().removeIf(s -> s.city().equals(city));
-        atlas.values().forEach(l -> l.remove(city));
-        charters.values().forEach(l -> l.remove(city));
-        shown.remove(city);
-        setDirty();
+        edit(b -> {
+            b.cities.remove(city);
+            b.standings.values().removeIf(s -> s.city().equals(city));
+            b.atlas.values().forEach(l -> l.remove(city));
+            b.charters.values().forEach(l -> l.remove(city));
+            return b.shown.remove(city);
+        });
     }
 
     /** A town is gone: its Atlas and standings go; the cities stay for others. */
     public void forgetTown(UUID town) {
-        atlas.remove(town);
-        charters.remove(town);
-        chartersTaken.remove(town);
-        standings.values().removeIf(s -> s.town().equals(town));
-        mopUp.remove(town);
-        nodes.remove(town);
-        metTowns.remove(town);
-        metTowns.values().forEach(set -> set.remove(town));
-        setDirty();
-    }
-
-    // ---- saving -----------------------------------------------------------------------------------------------
-
-    @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        ListTag cs = new ListTag();
-        for (RivalCity c : cities.values()) cs.add(write(c));
-        tag.put("Cities", cs);
-        ListTag ss = new ListTag();
-        for (CityStanding s : standings.values()) ss.add(write(s));
-        tag.put("Standings", ss);
-        CompoundTag at = new CompoundTag();
-        atlas.forEach((town, list) -> {
-            ListTag l = new ListTag();
-            for (UUID id : list) l.add(StringTag.valueOf(id.toString()));
-            at.put(town.toString(), l);
+        edit(b -> {
+            b.atlas.remove(town);
+            b.charters.remove(town);
+            b.chartersTaken.remove(town);
+            b.standings.values().removeIf(s -> s.town().equals(town));
+            b.mopUp.remove(town);
+            b.nodes.remove(town);
+            b.metTowns.remove(town);
+            b.metTowns.values().forEach(set -> set.remove(town));
+            return null;
         });
-        tag.put("Atlas", at);
-        CompoundTag wf = new CompoundTag();
-        wantFilled.forEach(wf::putLong);
-        tag.put("WantFilled", wf);
-        CompoundTag mu = new CompoundTag();
-        mopUp.forEach((town, v) -> mu.putLongArray(town.toString(), v));
-        tag.put("MopUp", mu);
-        CompoundTag sh = new CompoundTag();
-        shown.forEach((city, v) -> sh.putIntArray(city.toString(), v));
-        tag.put("Shown", sh);
-        CompoundTag nd = new CompoundTag();
-        nodes.forEach((town, list) -> {
-            ListTag l = new ListTag();
-            for (Node n : list) {
-                CompoundTag t = new CompoundTag();
-                t.putString("Dim", n.dim());
-                t.putInt("X", n.x());
-                t.putInt("Z", n.z());
-                t.putString("Kind", n.kind());
-                l.add(t);
-            }
-            nd.put(town.toString(), l);
-        });
-        tag.put("Nodes", nd);
-        CompoundTag mt = new CompoundTag();
-        metTowns.forEach((town, set) -> {
-            ListTag l = new ListTag();
-            for (UUID id : set) l.add(StringTag.valueOf(id.toString()));
-            mt.put(town.toString(), l);
-        });
-        tag.put("MetTowns", mt);
-        CompoundTag ch = new CompoundTag();
-        charters.forEach((town, list) -> {
-            ListTag l = new ListTag();
-            for (UUID id : list) l.add(StringTag.valueOf(id.toString()));
-            ch.put(town.toString(), l);
-        });
-        tag.put("Charters", ch);
-        CompoundTag ct = new CompoundTag();
-        chartersTaken.forEach((town, n) -> ct.putInt(town.toString(), n));
-        tag.put("ChartersTaken", ct);
-        tag.putInt("Version", 1);
-        return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.RIVAL_CITIES);
-    }
-
-    static RivalCityData load(CompoundTag saved, HolderLookup.Provider registries) {
-        CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.RIVAL_CITIES);
-        RivalCityData d = new RivalCityData();
-        for (Tag t : tag.getList("Cities", Tag.TAG_COMPOUND)) {
-            RivalCity c = readCity((CompoundTag) t);
-            if (c != null) d.cities.put(c.id(), c);
-        }
-        for (Tag t : tag.getList("Standings", Tag.TAG_COMPOUND)) {
-            CityStanding s = readStanding((CompoundTag) t);
-            if (s != null) d.standings.put(key(s.city(), s.town()), s);
-        }
-        CompoundTag at = tag.getCompound("Atlas");
-        for (String k : at.getAllKeys()) {
-            List<UUID> l = new ArrayList<>();
-            for (Tag t : at.getList(k, Tag.TAG_STRING)) l.add(UUID.fromString(t.getAsString()));
-            d.atlas.put(UUID.fromString(k), l);
-        }
-        CompoundTag wf = tag.getCompound("WantFilled");
-        for (String k : wf.getAllKeys()) d.wantFilled.put(k, wf.getLong(k));
-        CompoundTag ch = tag.getCompound("Charters");
-        for (String k : ch.getAllKeys()) {
-            List<UUID> l = new ArrayList<>();
-            for (Tag t : ch.getList(k, Tag.TAG_STRING)) l.add(UUID.fromString(t.getAsString()));
-            d.charters.put(UUID.fromString(k), l);
-        }
-        CompoundTag ct = tag.getCompound("ChartersTaken");
-        for (String k : ct.getAllKeys()) d.chartersTaken.put(UUID.fromString(k), ct.getInt(k));
-        CompoundTag mu = tag.getCompound("MopUp");
-        for (String k : mu.getAllKeys()) d.mopUp.put(UUID.fromString(k), mu.getLongArray(k));
-        CompoundTag nd = tag.getCompound("Nodes");
-        for (String k : nd.getAllKeys()) {
-            List<Node> l = new ArrayList<>();
-            for (Tag x : nd.getList(k, Tag.TAG_COMPOUND)) {
-                CompoundTag t = (CompoundTag) x;
-                l.add(new Node(t.getString("Dim"), t.getInt("X"), t.getInt("Z"), t.getString("Kind")));
-            }
-            d.nodes.put(UUID.fromString(k), l);
-        }
-        CompoundTag mt = tag.getCompound("MetTowns");
-        for (String k : mt.getAllKeys()) {
-            java.util.Set<UUID> set = new java.util.LinkedHashSet<>();
-            for (Tag x : mt.getList(k, Tag.TAG_STRING)) set.add(UUID.fromString(x.getAsString()));
-            d.metTowns.put(UUID.fromString(k), set);
-        }
-        CompoundTag sh = tag.getCompound("Shown");
-        for (String k : sh.getAllKeys()) if (sh.getIntArray(k).length >= 2) d.shown.put(UUID.fromString(k), sh.getIntArray(k));
-        return d;
     }
 
     static CompoundTag write(RivalCity c) {
