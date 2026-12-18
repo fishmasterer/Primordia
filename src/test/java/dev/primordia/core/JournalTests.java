@@ -42,6 +42,7 @@ public final class JournalTests {
         guideChaptersCoverEveryLesson();
         instinctPromptsAreShortAndRetire();
         chronicleKeepsTheStory();
+        searchFindsAcrossTheBook();
         System.out.println("Journal tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -301,6 +302,42 @@ public final class JournalTests {
             return;
         }
         for (var k : K.getEnumConstants()) check("lang has chronicle line " + k.id, LANG.contains("\"primordia.ui.journal.chronicle." + k.id + "\""));
+    }
+
+    /** Search: every word must be found, titles beat text, case and accents don't matter, and a hit shows where. */
+    static void searchFindsAcrossTheBook() {
+        var S = dev.primordia.core.journal.JournalSearch.Kind.class;
+        var items = List.of(
+                new dev.primordia.core.journal.JournalSearch.Item(dev.primordia.core.journal.JournalSearch.Kind.SPECIES, "grazer", "Grazer", "Plains. Plant eater. Friendly"),
+                new dev.primordia.core.journal.JournalSearch.Item(dev.primordia.core.journal.JournalSearch.Kind.PART, "grazer_mouth", "Grazer Mouth", "Mouth. Eats plants."),
+                new dev.primordia.core.journal.JournalSearch.Item(dev.primordia.core.journal.JournalSearch.Kind.PART, "fangs", "Fangs", "Mouth. Eats meat. Bite harder."),
+                new dev.primordia.core.journal.JournalSearch.Item(dev.primordia.core.journal.JournalSearch.Kind.GUIDE, "social", "Social stance",
+                        "Get close to a wild creature. It shows what it wants every few seconds: a display, or its favourite food. Answer well to fill its rapport and befriend it. "
+                                + "Each species remembers you. A Grazer you befriended stays a friend."),
+                new dev.primordia.core.journal.JournalSearch.Item(dev.primordia.core.journal.JournalSearch.Kind.CHRONICLE, "0", "Met the Grazer", "Day 3"),
+                new dev.primordia.core.journal.JournalSearch.Item(dev.primordia.core.journal.JournalSearch.Kind.SPECIES, "eclair", "Éclair Beetle", "Desert"));
+        var hits = dev.primordia.core.journal.JournalSearch.find("graz", items, 20);
+        check("search finds titles and text: " + hits.size(), hits.size() == 4);
+        check("a title that starts with the word comes first, species before parts",
+                hits.get(0).item().id().equals("grazer") && hits.get(1).item().id().equals("grazer_mouth"));
+        check("a word inside the title comes next", hits.get(2).item().kind() == dev.primordia.core.journal.JournalSearch.Kind.CHRONICLE);
+        check("text comes last", hits.get(3).item().id().equals("social"));
+        check("a text hit shows where: " + hits.get(3).snippet(), hits.get(3).snippet().contains("Grazer") && hits.get(3).snippet().startsWith("..."));
+        check("a snippet is short", hits.get(3).snippet().length() <= dev.primordia.core.journal.JournalSearch.SNIPPET + 6);
+        check("every word must be found", dev.primordia.core.journal.JournalSearch.find("mouth meat", items, 20).size() == 1);
+        check("case does not matter", dev.primordia.core.journal.JournalSearch.find("FANGS", items, 20).size() == 1);
+        check("accents do not matter", dev.primordia.core.journal.JournalSearch.find("eclair", items, 20).size() == 1);
+        check("nothing typed finds nothing", dev.primordia.core.journal.JournalSearch.find("  ", items, 20).isEmpty());
+        check("no match finds nothing", dev.primordia.core.journal.JournalSearch.find("zebra", items, 20).isEmpty());
+        check("hits are capped", dev.primordia.core.journal.JournalSearch.find("a", items, 2).size() == 2);
+        String LANG;
+        try {
+            LANG = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+        } catch (java.io.IOException e) {
+            check("lang file readable: " + e, false);
+            return;
+        }
+        for (var k : S.getEnumConstants()) check("lang names search kind " + k.id, LANG.contains("\"primordia.ui.journal.search.kind." + k.id + "\""));
     }
 
     static void check(String name, boolean ok) {
