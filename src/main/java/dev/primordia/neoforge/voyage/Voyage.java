@@ -120,6 +120,7 @@ public final class Voyage {
         ITEMS.register(modBus);
         Planets.register();
         Outposts.register(modBus);
+        Terraform.register();
         modBus.addListener(Voyage::payloads);
         Jumps.register();
         PlanetLife.register();
@@ -128,6 +129,7 @@ public final class Voyage {
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
                 e.accept(LAUNCH_PAD_ITEM.get());
                 e.accept(Outposts.KIT.get());
+                e.accept(Terraform.EMITTER_ITEM.get());
             }
             if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(SURVEY_LENS.get());
         });

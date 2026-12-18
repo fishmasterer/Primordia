@@ -173,6 +173,7 @@ public final class Outposts {
         Notify.title(p, Notify.text("voyage.outpost.founded_title", planet.getValue().name()), Notify.text("voyage.outpost.founded_sub"));
         Notify.chatAll(p.server, RivalCities.members(p.server, t), Notify.Tone.NEWS, "voyage.outpost.founded", p.getName().getString(),
                 t.name(), planet.getValue().name(), words(ColonyRules.products(planet.getKey())));
+        p.awardRecipesByKey(List.of(Terraform.RECIPE)); // an outpost teaches the Emitter
         if (first) Notify.chatAll(p.server, RivalCities.members(p.server, t), Notify.Tone.NEWS, "voyage.outpost.hauler");
         return Optional.empty();
     }
@@ -348,6 +349,7 @@ public final class Outposts {
                         .findFirst().ifPresent(pl -> colonists(level, at, pl));
                 o = current(server, o);
             }
+            if (level != null && level.isLoaded(pos(o))) o = Terraform.pass(level, o);
             if (today > o.day()) dawn(server, o, today);
         }
         for (UUID town : List.copyOf(d.depots.keySet())) d.pad(town).ifPresent(site -> {
@@ -362,7 +364,7 @@ public final class Outposts {
         int held = d.depot(o.town()).values().stream().mapToInt(Integer::intValue).sum();
         ColonyRules.Day day = ColonyRules.dawn(o, today - o.day(), shipLots(server, o), Math.max(0, DEPOT_CAP - held) / ColonyRules.LOT);
         for (int i = 0; i < day.sent(); i++) d.addDepot(o.town(), ColonyRules.product(o.planet(), today, i), ColonyRules.LOT);
-        d.putOutpost(o.worked(day.waiting(), today));
+        d.putOutpost(Terraform.dawn(server, o, today - o.day()).worked(day.waiting(), today));
         if (day.sent() > 0) town(server, o).ifPresent(t -> Notify.chatAll(server, RivalCities.members(server, t), Notify.Tone.NEWS,
                 "voyage.outpost.sent", Planets.get(o.planet()).map(dev.primordia.core.voyage.Planet::name).orElse(o.planet()), day.sent() * ColonyRules.LOT));
     }
@@ -462,6 +464,7 @@ public final class Outposts {
                 ColonyRules.made(o), words(ColonyRules.products(o.planet())), o.waiting(), ColonyRules.store(o), ColonyRules.carries(o, shipLots(p.server, o)));
         Notify.chat(p, Notify.Tone.NOTE, "voyage.outpost.status_built", o.colonists().size(), o.count(TownBuilding.HOUSE),
                 yes(o.has(TownBuilding.MARKET)), yes(o.has(TownBuilding.GRANARY)), yes(o.has(TownBuilding.WORKSHOP)), building);
+        Terraform.status(p, o);
         Notify.chat(p, Notify.Tone.NOTE, "voyage.outpost.status_how");
     }
 
@@ -549,6 +552,9 @@ public final class Outposts {
         ListTag cl = new ListTag();
         for (UUID c : o.colonists()) cl.add(net.minecraft.nbt.NbtUtils.createUUID(c));
         t.put("Colonists", cl);
+        t.putLongArray("Emitters", o.emitters().stream().mapToLong(Long::longValue).toArray());
+        t.putInt("Terra", o.terra());
+        t.putInt("Shifted", o.shifted());
         return t;
     }
 
@@ -571,7 +577,8 @@ public final class Outposts {
         for (Tag x : t.getList("Colonists", Tag.TAG_INT_ARRAY)) colonists.add(net.minecraft.nbt.NbtUtils.loadUUID(x));
         BlockPos pos = BlockPos.of(t.getLong("Pos"));
         return Optional.of(new Outpost(t.getUUID("Town"), t.getString("Planet"), t.getString("Dim"), pos.getX(), pos.getY(), pos.getZ(),
-                buildings, colonists, t.getInt("Waiting"), t.getLong("Day")));
+                buildings, colonists, t.getInt("Waiting"), t.getLong("Day"),
+                java.util.Arrays.stream(t.getLongArray("Emitters")).boxed().toList(), t.getInt("Terra"), t.getInt("Shifted")));
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------
