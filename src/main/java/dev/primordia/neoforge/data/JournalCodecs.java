@@ -15,6 +15,15 @@ import java.util.Map;
 public final class JournalCodecs {
     private JournalCodecs() {}
 
+    /** A species' last sighting. Journals from before it have none. */
+    private static final Codec<SpeciesRecord.Sighting> SIGHTING = RecordCodecBuilder.create(i -> i.group(
+            Codec.LONG.optionalFieldOf("day", -1L).forGetter(SpeciesRecord.Sighting::day),
+            Codec.INT.optionalFieldOf("x", 0).forGetter(SpeciesRecord.Sighting::x),
+            Codec.INT.optionalFieldOf("z", 0).forGetter(SpeciesRecord.Sighting::z),
+            Codec.STRING.optionalFieldOf("dimension", "").forGetter(SpeciesRecord.Sighting::dimension),
+            Codec.INT.optionalFieldOf("days", 0).forGetter(SpeciesRecord.Sighting::days)
+    ).apply(i, SpeciesRecord.Sighting::new));
+
     public static final Codec<SpeciesRecord> SPECIES = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.optionalFieldOf("name", "").forGetter(SpeciesRecord::name),
             Codec.LONG.optionalFieldOf("first_met_day", 0L).forGetter(SpeciesRecord::firstMetDay),
@@ -23,7 +32,8 @@ public final class JournalCodecs {
             Codec.STRING.optionalFieldOf("bond", "").forGetter(SpeciesRecord::bond),
             // Saves from before the study ladder (0.18) have no "study": -1 counts the rungs they had reached as paid.
             Codec.INT.optionalFieldOf("study", -1).forGetter(SpeciesRecord::study),
-            Codec.unboundedMap(Codec.STRING, Codec.STRING).optionalFieldOf("pieces", Map.of()).forGetter(SpeciesRecord::pieces)
+            Codec.unboundedMap(Codec.STRING, Codec.STRING).optionalFieldOf("pieces", Map.of()).forGetter(SpeciesRecord::pieces),
+            SIGHTING.optionalFieldOf("last_seen", SpeciesRecord.Sighting.NONE).forGetter(SpeciesRecord::seen)
     ).apply(i, SpeciesRecord::new));
 
     private static final Codec<Map<String, PartFind>> PARTS = Codec.unboundedMap(Codec.STRING, Codec.STRING).xmap(
@@ -63,6 +73,11 @@ public final class JournalCodecs {
             l -> new dev.primordia.core.journal.Chronicle(l.stream().flatMap(java.util.Optional::stream).toList()),
             c -> c.entries().stream().map(java.util.Optional::of).toList());
 
+    private static final Codec<dev.primordia.core.journal.BodyHistory.Entry> BODY = RecordCodecBuilder.create(i -> i.group(
+            GenomeCodecs.GENOME.fieldOf("body").forGetter(dev.primordia.core.journal.BodyHistory.Entry::body),
+            Codec.LONG.optionalFieldOf("day", 0L).forGetter(dev.primordia.core.journal.BodyHistory.Entry::day)
+    ).apply(i, dev.primordia.core.journal.BodyHistory.Entry::new));
+
     private static final Codec<Journal> CURRENT_JOURNAL = RecordCodecBuilder.create(i -> i.group(
             Codec.unboundedMap(Codec.STRING, SPECIES).optionalFieldOf("species", Map.of()).forGetter(Journal::species),
             PARTS.optionalFieldOf("parts", Map.of()).forGetter(Journal::parts),
@@ -72,7 +87,8 @@ public final class JournalCodecs {
                     .optionalFieldOf("seen", java.util.Set.of()).forGetter(Journal::seen),
             Codec.STRING.listOf().<java.util.Set<String>>xmap(java.util.Set::copyOf, java.util.List::copyOf)
                     .optionalFieldOf("learned", java.util.Set.of()).forGetter(Journal::learned),
-            CHRONICLE.optionalFieldOf("chronicle", dev.primordia.core.journal.Chronicle.EMPTY).forGetter(Journal::chronicle)
+            CHRONICLE.optionalFieldOf("chronicle", dev.primordia.core.journal.Chronicle.EMPTY).forGetter(Journal::chronicle),
+            BODY.listOf().optionalFieldOf("bodies", java.util.List.of()).forGetter(Journal::bodies)
     ).apply(i, Journal::new));
 
     /** The saved journal, with its save version (see {@link dev.primordia.neoforge.save.SaveFormats#JOURNAL}). */

@@ -155,6 +155,16 @@ public final class JournalGameTests {
         // Saves with the seen set.
         var tag = JournalCodecs.JOURNAL.encodeStart(NbtOps.INSTANCE, Journals.get(p)).getOrThrow();
         helper.assertTrue(JournalCodecs.JOURNAL.parse(NbtOps.INSTANCE, tag).getOrThrow().hasSeen(first), "Seen species are saved");
+        // A met species' last sighting is saved and reaches the client's pages.
+        Journal sighted = Journal.EMPTY.meet("grazer", "Grazer", 2).sighted("grazer", 4, 120, -40, "minecraft:overworld");
+        var sightedTag = JournalCodecs.JOURNAL.encodeStart(NbtOps.INSTANCE, sighted).getOrThrow();
+        helper.assertTrue(JournalCodecs.JOURNAL.parse(NbtOps.INSTANCE, sightedTag).getOrThrow().equals(sighted), "A sighting is saved");
+        ServerPlayer watcher = TestPlayers.mock(helper);
+        Journals.update(watcher, j -> sighted);
+        var sbuf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC.encode(sbuf, new dev.primordia.neoforge.network.SyncJournalPayload(Journals.snapshot(watcher)));
+        var shown = dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC.decode(sbuf).snapshot().met("grazer");
+        helper.assertTrue(shown.isPresent() && shown.get().seen().equals(sighted.species().get("grazer").seen()), "A sighting reaches the client: " + shown);
         // Tracking only works for a species you have met, and shows on the You page's goal place.
         dev.primordia.neoforge.progress.GoalScent.track(p, first);
         helper.assertTrue(dev.primordia.neoforge.progress.GoalScent.tracked(p).isEmpty(), "Can't track a species only seen");

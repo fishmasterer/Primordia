@@ -21,11 +21,17 @@ public final class JournalPages {
 
     /** One species the player has met. {@code bond} is "Allied", "Dominated" or empty. */
     public record SpeciesRow(String id, String name, int reputation, Reputation.Band band, int befriended, int hunted,
-                             long firstMetDay, String bond, int study, Map<String, String> pieces) {
+                             long firstMetDay, String bond, int study, Map<String, String> pieces, SpeciesRecord.Sighting seen) {
         public SpeciesRow {
+            if (seen == null) seen = SpeciesRecord.Sighting.NONE;
             if (bond == null) bond = "";
             study &= dev.primordia.core.progress.StudyLadder.FULL;
             pieces = pieces == null ? Map.of() : Map.copyOf(pieces);
+        }
+
+        public SpeciesRow(String id, String name, int reputation, Reputation.Band band, int befriended, int hunted,
+                          long firstMetDay, String bond, int study, Map<String, String> pieces) {
+            this(id, name, reputation, band, befriended, hunted, firstMetDay, bond, study, pieces, SpeciesRecord.Sighting.NONE);
         }
 
         public SpeciesRow(String id, String name, int reputation, Reputation.Band band, int befriended, int hunted,
@@ -75,11 +81,13 @@ public final class JournalPages {
      * @param ledger      what the DNA ledger page shows: DNA to spend and what it buys
      * @param lessonsDone guide page ids the player has already done, for the ticks in the Guide
      * @param chronicle   the player's story, oldest line first ({@link Chronicle})
+     * @param bodies      the bodies the player has worn, oldest first ({@link BodyHistory})
      */
     public record Snapshot(List<SpeciesRow> species, List<PartRow> parts, List<DnaRow> dna, StageProgress progress,
                            List<LineageRow> lineage, String lean, GoalPlace goal, StageRoad road, List<NestRow> nests,
                            List<CatalogueEntry> catalogue, List<CompanionRow> companions, String stage, YouCard you,
-                           Ledger ledger, Set<String> lessonsDone, List<Chronicle.Entry> chronicle) {
+                           Ledger ledger, Set<String> lessonsDone, List<Chronicle.Entry> chronicle,
+                           List<BodyHistory.Entry> bodies) {
         public Snapshot {
             species = List.copyOf(species);
             parts = List.copyOf(parts);
@@ -95,12 +103,13 @@ public final class JournalPages {
             if (ledger == null) ledger = Ledger.NONE;
             lessonsDone = lessonsDone == null ? Set.of() : Set.copyOf(lessonsDone);
             chronicle = chronicle == null ? List.of() : List.copyOf(chronicle);
+            bodies = bodies == null ? List.of() : List.copyOf(bodies);
         }
 
         public Snapshot(List<SpeciesRow> species, List<PartRow> parts, List<DnaRow> dna, StageProgress progress,
                         List<LineageRow> lineage, String lean, GoalPlace goal, StageRoad road, List<NestRow> nests,
                         List<CatalogueEntry> catalogue, List<CompanionRow> companions) {
-            this(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, "", YouCard.NONE, Ledger.NONE, Set.of(), List.of());
+            this(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, "", YouCard.NONE, Ledger.NONE, Set.of(), List.of(), List.of());
         }
 
         public Snapshot(List<SpeciesRow> species, List<PartRow> parts, List<DnaRow> dna, StageProgress progress) {
@@ -114,52 +123,57 @@ public final class JournalPages {
 
         /** The same pages with the Lineage rows and the current stage's lean (0.17). */
         public Snapshot withLineage(List<LineageRow> rows, String currentLean) {
-            return new Snapshot(species, parts, dna, progress, rows, currentLean, goal, road, nests, catalogue, companions, stage, you, ledger, lessonsDone, chronicle);
+            return new Snapshot(species, parts, dna, progress, rows, currentLean, goal, road, nests, catalogue, companions, stage, you, ledger, lessonsDone, chronicle, bodies);
         }
 
         /** The same pages with the place of the current goal, for the You page's compass. */
         public Snapshot withGoal(GoalPlace place) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, place, road, nests, catalogue, companions, stage, you, ledger, lessonsDone, chronicle);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, place, road, nests, catalogue, companions, stage, you, ledger, lessonsDone, chronicle, bodies);
         }
 
         /** The same pages with the road out of the current stage. */
         public Snapshot withRoad(StageRoad stageRoad) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, stageRoad, nests, catalogue, companions, stage, you, ledger, lessonsDone, chronicle);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, stageRoad, nests, catalogue, companions, stage, you, ledger, lessonsDone, chronicle, bodies);
         }
 
         /** The same pages with the player's Nests. */
         public Snapshot withNests(List<NestRow> rows) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, rows, catalogue, companions, stage, you, ledger, lessonsDone, chronicle);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, rows, catalogue, companions, stage, you, ledger, lessonsDone, chronicle, bodies);
         }
 
         /** The same pages with the species catalogue. */
         public Snapshot withCatalogue(List<CatalogueEntry> entries) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, entries, companions, stage, you, ledger, lessonsDone, chronicle);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, entries, companions, stage, you, ledger, lessonsDone, chronicle, bodies);
         }
 
         /** The same pages with the player's companions. */
         public Snapshot withCompanions(List<CompanionRow> rows) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, rows, stage, you, ledger, lessonsDone, chronicle);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, rows, stage, you, ledger, lessonsDone, chronicle, bodies);
         }
 
         /** The same pages for a player in this stage, with the You page's card for it. */
         public Snapshot withStage(String stageId, YouCard card) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stageId, card, ledger, lessonsDone, chronicle);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stageId, card, ledger, lessonsDone, chronicle, bodies);
         }
 
         /** The same pages with the DNA ledger. */
         public Snapshot withLedger(Ledger l) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stage, you, l, lessonsDone, chronicle);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stage, you, l, lessonsDone, chronicle, bodies);
         }
 
         /** The same pages with the lessons already done. */
         public Snapshot withLessonsDone(Set<String> done) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stage, you, ledger, done, chronicle);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stage, you, ledger, done, chronicle, bodies);
         }
 
         /** The same pages with the chronicle, oldest line first. */
         public Snapshot withChronicle(List<Chronicle.Entry> lines) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stage, you, ledger, lessonsDone, lines);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stage, you, ledger, lessonsDone, lines, bodies);
+        }
+
+        /** The same pages with the bodies worn, oldest first. */
+        public Snapshot withBodies(List<BodyHistory.Entry> worn) {
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stage, you, ledger, lessonsDone, chronicle, worn);
         }
 
         /** The met-species row for a catalogue entry, if the player has met it. */
@@ -340,6 +354,57 @@ public final class JournalPages {
         }
         if (best < 0 && abilities.isEmpty() && def.diet() == dev.primordia.core.progress.Diet.NONE) s.append(" for looks");
         return s.append('.').toString();
+    }
+
+    // ---- the catalogue's filter ---------------------------------------------------------------------------------
+
+    /** What the Species grid shows. Each filter but ALL, MET and UNMET also puts the species in a useful order. */
+    public enum SpeciesFilter {
+        /** Everything, in catalogue order. */
+        ALL("all"),
+        /** Species you have met. */
+        MET("met"),
+        /** Species seen or still unknown: what is left to meet. */
+        UNMET("unmet"),
+        /** Friendly or Allied, the best standing first. */
+        FRIENDS("friends"),
+        /** Wary or Hostile, the worst standing first. */
+        FOES("foes"),
+        /** Met, with study firsts still unpaid: the nearest to complete first. */
+        UNSTUDIED("unstudied");
+
+        public final String id;
+
+        SpeciesFilter(String id) { this.id = id; }
+    }
+
+    /** The catalogue entries a filter shows, in its order. */
+    public static List<CatalogueEntry> filter(List<CatalogueEntry> all, List<SpeciesRow> met, SpeciesFilter f) {
+        if (f == null || f == SpeciesFilter.ALL) return all;
+        Map<String, SpeciesRow> rows = new java.util.HashMap<>();
+        for (SpeciesRow r : met) rows.put(r.id(), r);
+        List<CatalogueEntry> out = new ArrayList<>();
+        for (CatalogueEntry e : all) {
+            SpeciesRow r = e.known() == Known.MET ? rows.get(e.id()) : null;
+            boolean keep = switch (f) {
+                case ALL -> true;
+                case MET -> e.known() == Known.MET;
+                case UNMET -> e.known() != Known.MET;
+                case FRIENDS -> r != null && (r.band() == Reputation.Band.FRIENDLY || r.band() == Reputation.Band.ALLIED);
+                case FOES -> r != null && (r.band() == Reputation.Band.WARY || r.band() == Reputation.Band.HOSTILE);
+                case UNSTUDIED -> r != null && dev.primordia.core.progress.StudyLadder.count(r.study()) < dev.primordia.core.progress.StudyLadder.RUNGS;
+            };
+            if (keep) out.add(e);
+        }
+        Comparator<CatalogueEntry> byName = Comparator.comparing(CatalogueEntry::name);
+        switch (f) {
+            case FRIENDS -> out.sort(Comparator.comparingInt((CatalogueEntry e) -> -rows.get(e.id()).reputation()).thenComparing(byName));
+            case FOES -> out.sort(Comparator.comparingInt((CatalogueEntry e) -> rows.get(e.id()).reputation()).thenComparing(byName));
+            case UNSTUDIED -> out.sort(Comparator.comparingInt((CatalogueEntry e) -> -dev.primordia.core.progress.StudyLadder.count(rows.get(e.id()).study()))
+                    .thenComparing(byName));
+            default -> { }
+        }
+        return out;
     }
 
     /** How much the player knows of a species in the catalogue. */
@@ -589,7 +654,7 @@ public final class JournalPages {
         journal.species().forEach((id, r) -> {
             int rep = reputation.getOrDefault(id, 0);
             out.add(new SpeciesRow(id, r.name().isEmpty() ? prettyId(id) : r.name(), rep, Reputation.band(rep),
-                    r.befriended(), r.hunted(), r.firstMetDay(), r.parsedBond().displayName, r.study(), r.pieces()));
+                    r.befriended(), r.hunted(), r.firstMetDay(), r.parsedBond().displayName, r.study(), r.pieces(), r.seen()));
         });
         reputation.forEach((id, rep) -> {
             if (!journal.hasMet(id)) out.add(new SpeciesRow(id, prettyId(id), rep, Reputation.band(rep), 0, 0, -1));

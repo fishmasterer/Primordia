@@ -40,6 +40,9 @@ public final class SaveFormats {
      * Older journals start with none, so every prompt and page is still ahead of them.
      * v3 (chronicle): {@code chronicle}, the player's dated story. Older journals start with an empty one; what
      * happened before is not made up.
+     * Also since v3, with no step of their own because a journal without them loads as it is: {@code bodies}
+     * (the bodies the player has worn; the body worn now joins the list the next time it is set) and each
+     * species' {@code last_seen}.
      */
     public static final Migrations<Dynamic<?>> JOURNAL = Versioned.dynamic("journal")
             .step(0, Versioned.introduced())

@@ -28,6 +28,11 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
             b.writeUtf(r.bond());
             b.writeVarInt(r.study());
             b.writeMap(r.pieces(), (bb, k) -> bb.writeUtf(k), (bb, v) -> bb.writeUtf(v));
+            b.writeVarLong(r.seen().day() + 1); // -1 (never) becomes 0
+            b.writeInt(r.seen().x());
+            b.writeInt(r.seen().z());
+            b.writeUtf(r.seen().dimension());
+            b.writeVarInt(r.seen().days());
         });
         buf.writeCollection(s.parts(), (b, r) -> {
             b.writeUtf(r.id());
@@ -132,6 +137,11 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
             b.writeUtf(e.detail());
             b.writeVarLong(e.day());
         });
+        var worn = net.minecraft.network.codec.ByteBufCodecs.fromCodec(dev.primordia.neoforge.data.GenomeCodecs.GENOME);
+        buf.writeCollection(s.bodies(), (b, e) -> {
+            worn.encode(b, e.body());
+            b.writeVarLong(e.day());
+        });
     }
 
     private static void writeBuy(FriendlyByteBuf b, JournalPages.Buy buy) {
@@ -149,7 +159,8 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
             String id = b.readUtf(), name = b.readUtf();
             int rep = b.readVarInt();
             return new JournalPages.SpeciesRow(id, name, rep, Reputation.band(rep), b.readVarInt(), b.readVarInt(), b.readVarLong() - 1, b.readUtf(), b.readVarInt(),
-                    b.readMap(bb -> bb.readUtf(), bb -> bb.readUtf()));
+                    b.readMap(bb -> bb.readUtf(), bb -> bb.readUtf()),
+                    new dev.primordia.core.journal.SpeciesRecord.Sighting(b.readVarLong() - 1, b.readInt(), b.readInt(), b.readUtf(), b.readVarInt()));
         });
         var parts = buf.readList(b -> new JournalPages.PartRow(b.readUtf(), b.readUtf(), b.readBoolean(), b.readUtf()));
         var dna = buf.readList(b -> new JournalPages.DnaRow(b.readEnum(DnaSource.class), b.readVarInt(), b.readDouble()));
@@ -189,9 +200,11 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
         var done = new java.util.HashSet<>(buf.readList(b -> b.readUtf()));
         var chronicle = buf.readList(b -> new dev.primordia.core.journal.Chronicle.Entry(
                 b.readEnum(dev.primordia.core.journal.Chronicle.Kind.class), b.readUtf(), b.readUtf(), b.readVarLong()));
+        var worn = net.minecraft.network.codec.ByteBufCodecs.fromCodec(dev.primordia.neoforge.data.GenomeCodecs.GENOME);
+        var bodies = buf.readList(b -> new dev.primordia.core.journal.BodyHistory.Entry(worn.decode(b), b.readVarLong()));
         return new JournalPages.Snapshot(species, parts, dna, p, lineage, lean, goal,
                 new JournalPages.StageRoad(stageId, next, tribe, members, steps, rivals), nests, catalogue, companions, current, you,
-                new JournalPages.Ledger(spendable, cheapest, affordable, nextBuy), done, chronicle);
+                new JournalPages.Ledger(spendable, cheapest, affordable, nextBuy), done, chronicle, bodies);
     }
 
     @Override
