@@ -52,12 +52,6 @@ public record CreatureRecord(Optional<CompoundTag> genome, String order, Optiona
     /** Rank, the alpha's part, a downed creature's count-down and the creatures an apex guards. */
     public record Combat(int rank, String alphaPart, int downedTicks, List<UUID> apexGuarding) {
         public static final Combat NONE = new Combat(0, "", 0, List.of());
-        static final Codec<Combat> CODEC = RecordCodecBuilder.create(i -> i.group(
-                Codec.INT.lenientOptionalFieldOf("rank", 0).forGetter(Combat::rank),
-                Codec.STRING.lenientOptionalFieldOf("alpha_part", "").forGetter(Combat::alphaPart),
-                Codec.INT.lenientOptionalFieldOf("downed_ticks", 0).forGetter(Combat::downedTicks),
-                lenientList(UUIDUtil.CODEC).lenientOptionalFieldOf("apex_guarding", List.of()).forGetter(Combat::apexGuarding)
-        ).apply(i, Combat::new));
     }
 
     /**
@@ -67,32 +61,39 @@ public record CreatureRecord(Optional<CompoundTag> genome, String order, Optiona
      */
     public record Wild(Optional<CompoundTag> mark, List<UUID> impressedBy, Optional<Long> herdNest, boolean preSpawner) {
         public static final Wild NONE = new Wild(Optional.empty(), List.of(), Optional.empty(), false);
-        static final Codec<Wild> CODEC = RecordCodecBuilder.create(i -> i.group(
-                CompoundTag.CODEC.lenientOptionalFieldOf("mark").forGetter(Wild::mark),
-                lenientList(UUIDUtil.CODEC).lenientOptionalFieldOf("impressed_by", List.of()).forGetter(Wild::impressedBy),
-                Codec.LONG.lenientOptionalFieldOf("herd_nest").forGetter(Wild::herdNest),
-                Codec.BOOL.lenientOptionalFieldOf("pre_spawner", false).forGetter(Wild::preSpawner)
-        ).apply(i, Wild::new));
     }
 
     /** A companion's bond: when it was fed, groomed and so on, what it wants, its favourite, and its pouch. */
-    public record Bond(long[] times, String want, String favourite, List<ItemStack> pouch) {
-        static final Codec<Bond> CODEC = RecordCodecBuilder.create(i -> i.group(
-                Codec.LONG_STREAM.xmap(LongStream::toArray, Arrays::stream).lenientOptionalFieldOf("times", new long[0]).forGetter(Bond::times),
-                Codec.STRING.lenientOptionalFieldOf("want", "").forGetter(Bond::want),
-                Codec.STRING.lenientOptionalFieldOf("favourite", "").forGetter(Bond::favourite),
-                lenientList(ItemStack.CODEC).lenientOptionalFieldOf("pouch", List.of()).forGetter(Bond::pouch)
-        ).apply(i, Bond::new));
-    }
+    public record Bond(long[] times, String want, String favourite, List<ItemStack> pouch) {}
 
     /** A job, its work spot and what a gatherer is carrying. Absent when the creature has no job. */
-    public record Work(String job, Optional<BlockPos> post, List<ItemStack> carried) {
-        static final Codec<Work> CODEC = RecordCodecBuilder.create(i -> i.group(
-                Codec.STRING.lenientOptionalFieldOf("job", "").forGetter(Work::job),
-                BlockPos.CODEC.lenientOptionalFieldOf("post").forGetter(Work::post),
-                lenientList(ItemStack.CODEC).lenientOptionalFieldOf("carried", List.of()).forGetter(Work::carried)
-        ).apply(i, Work::new));
-    }
+    public record Work(String job, Optional<BlockPos> post, List<ItemStack> carried) {}
+
+    // The sub-records' codecs live here, not in the nested records, so the classes initialise in one order: a nested
+    // record's static codec that called back into this class could otherwise see this class's codecs still null.
+    private static final Codec<Combat> COMBAT_CODEC = RecordCodecBuilder.create(i -> i.group(
+            Codec.INT.lenientOptionalFieldOf("rank", 0).forGetter(Combat::rank),
+            Codec.STRING.lenientOptionalFieldOf("alpha_part", "").forGetter(Combat::alphaPart),
+            Codec.INT.lenientOptionalFieldOf("downed_ticks", 0).forGetter(Combat::downedTicks),
+            lenientList(UUIDUtil.CODEC).lenientOptionalFieldOf("apex_guarding", List.of()).forGetter(Combat::apexGuarding)
+    ).apply(i, Combat::new));
+    private static final Codec<Wild> WILD_CODEC = RecordCodecBuilder.create(i -> i.group(
+            CompoundTag.CODEC.lenientOptionalFieldOf("mark").forGetter(Wild::mark),
+            lenientList(UUIDUtil.CODEC).lenientOptionalFieldOf("impressed_by", List.of()).forGetter(Wild::impressedBy),
+            Codec.LONG.lenientOptionalFieldOf("herd_nest").forGetter(Wild::herdNest),
+            Codec.BOOL.lenientOptionalFieldOf("pre_spawner", false).forGetter(Wild::preSpawner)
+    ).apply(i, Wild::new));
+    private static final Codec<Bond> BOND_CODEC = RecordCodecBuilder.create(i -> i.group(
+            Codec.LONG_STREAM.xmap(LongStream::toArray, Arrays::stream).lenientOptionalFieldOf("times", new long[0]).forGetter(Bond::times),
+            Codec.STRING.lenientOptionalFieldOf("want", "").forGetter(Bond::want),
+            Codec.STRING.lenientOptionalFieldOf("favourite", "").forGetter(Bond::favourite),
+            lenientList(ItemStack.CODEC).lenientOptionalFieldOf("pouch", List.of()).forGetter(Bond::pouch)
+    ).apply(i, Bond::new));
+    private static final Codec<Work> WORK_CODEC = RecordCodecBuilder.create(i -> i.group(
+            Codec.STRING.lenientOptionalFieldOf("job", "").forGetter(Work::job),
+            BlockPos.CODEC.lenientOptionalFieldOf("post").forGetter(Work::post),
+            lenientList(ItemStack.CODEC).lenientOptionalFieldOf("carried", List.of()).forGetter(Work::carried)
+    ).apply(i, Work::new));
 
     private static final Codec<CreatureRecord> BASE = RecordCodecBuilder.create(i -> i.group(
             CompoundTag.CODEC.lenientOptionalFieldOf("genome").forGetter(CreatureRecord::genome),
@@ -105,10 +106,10 @@ public record CreatureRecord(Optional<CompoundTag> genome, String order, Optiona
             Codec.STRING.lenientOptionalFieldOf("group_owner", "").forGetter(CreatureRecord::groupOwner),
             Codec.STRING.lenientOptionalFieldOf("tribe_tool", "").forGetter(CreatureRecord::tribeTool),
             Codec.INT.lenientOptionalFieldOf("colour_variant").forGetter(CreatureRecord::colourVariant),
-            Combat.CODEC.lenientOptionalFieldOf("combat", Combat.NONE).forGetter(CreatureRecord::combat),
-            Wild.CODEC.lenientOptionalFieldOf("wild", Wild.NONE).forGetter(CreatureRecord::wild),
-            Bond.CODEC.lenientOptionalFieldOf("bond").forGetter(CreatureRecord::bond),
-            Work.CODEC.lenientOptionalFieldOf("work").forGetter(CreatureRecord::work)
+            COMBAT_CODEC.lenientOptionalFieldOf("combat", Combat.NONE).forGetter(CreatureRecord::combat),
+            WILD_CODEC.lenientOptionalFieldOf("wild", Wild.NONE).forGetter(CreatureRecord::wild),
+            BOND_CODEC.lenientOptionalFieldOf("bond").forGetter(CreatureRecord::bond),
+            WORK_CODEC.lenientOptionalFieldOf("work").forGetter(CreatureRecord::work)
     ).apply(i, CreatureRecord::new));
 
     /** The record's codec: writes {@code data_version} and upgrades older records before reading. */
