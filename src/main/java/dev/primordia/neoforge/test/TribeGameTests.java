@@ -333,6 +333,28 @@ public final class TribeGameTests {
         helper.succeed();
     }
 
+    /** 0.25.9: a Miner's goal can tick once more after its trip ends and its rock face is cleared; 0.25.8 crashed there. */
+    @GameTest(template = "floor", batch = "tribe_miner", timeoutTicks = 100)
+    public static void minerWithNoRockFaceDoesNotCrash(GameTestHelper helper) {
+        ServerPlayer p = player(helper, true);
+        TotemBlockEntity t = totem(helper, p);
+        ownNestsAround(helper, p);
+        freeLand(helper);
+        Tribe tribe = Tribes.found(p, t, null).orElseThrow();
+        var data = TribeSavedData.get(p.server);
+        CreatureEntity m = helper.spawn(Primordia.CREATURE.get(), new BlockPos(5, 1, 2));
+        m.setGenome(Presets.ALL.get("starter").apply(p.getUUID()));
+        data.put(data.get(tribe.id()).orElseThrow().join(m.getUUID(), dev.primordia.core.tribe.TribeMember.Kind.KIN, TribeRules.MAX_MEMBERS)
+                .withRole(m.getUUID(), dev.primordia.core.job.JobCatalogue.MINER));
+        m.setGroupOwner(dev.primordia.core.ownership.Owner.settlement(tribe.id()));
+        var goal = new dev.primordia.neoforge.tribe.TownJobs.MineGoal(m);
+        for (int i = 0; i < 3; i++) goal.tick(); // no face and no load: what follows a delivered trip
+        helper.assertFalse(goal.canContinueToUse(), "With no face the goal stops and looks again");
+        m.discard();
+        cleanUp(helper, data.get(tribe.id()).orElseThrow());
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "tribe_hatch", timeoutTicks = 100)
     public static void foundingFromTheScreenThenHatchingAndRenaming(GameTestHelper helper) {
         ServerPlayer p = player(helper, true);
