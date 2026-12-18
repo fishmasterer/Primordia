@@ -74,7 +74,7 @@ public final class Lineage {
         StageProgress before = d.stages(), after = before.withLineage(e);
         if (after == before) return;
         Evolution.set(p, d.withStages(after));
-        p.sendSystemMessage(Notify.text("stage.lineage.lineage_mark", mark.displayName).withStyle(ChatFormatting.GOLD)
+        dev.primordia.neoforge.util.Notify.event(p, "creature", Notify.text("stage.lineage.lineage_mark", mark.displayName).withStyle(ChatFormatting.GOLD)
                 .append(Notify.text("stage.lineage.in_next_stage", mark.effect).withStyle(ChatFormatting.GRAY)));
         // The recap card (cohesion step 9), once the stage title has had its five seconds.
         var recap = new dev.primordia.neoforge.network.RecapPayload(mark.name(), detail);

@@ -47,10 +47,10 @@ public final class StudyLadders {
         String reason = rung == Rung.MEET ? "new species: " + shown : "studied the " + shown;
         if (pay > 0) Progression.giveDna(p, pay, reason);
         if (rung != Rung.MEET) {
-            Notify.chat(p, Notify.Tone.NEWS, "progress.study_ladders.study", rung.verb, shown, count, StudyLadder.RUNGS);
+            Notify.event(p, "creature", "progress.study_ladders.study", rung.verb, shown, count, StudyLadder.RUNGS);
         }
         if (count == StudyLadder.RUNGS) {
-            p.sendSystemMessage(Notify.text("progress.study_ladders.know_inside_out", shown).withStyle(ChatFormatting.GOLD)
+            dev.primordia.neoforge.util.Notify.event(p, "creature", Notify.text("progress.study_ladders.know_inside_out", shown).withStyle(ChatFormatting.GOLD)
                     .append(Notify.text("progress.study_ladders.study_ladder_complete").withStyle(ChatFormatting.GRAY)));
             p.playNotifySound(PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 0.6f, 1.3f);
         }

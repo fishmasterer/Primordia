@@ -39,7 +39,7 @@ public final class Onboarding {
         if (Forms.isEvolved(p)) return;
         p.server.getRecipeManager().byKey(NEST_RECIPE).ifPresent(r -> p.awardRecipes(List.of(r)));
         if (!Journals.giveBookOnce(p)) return;
-        p.sendSystemMessage(Notify.text("progress.onboarding.are_not_yet_creature").withStyle(ChatFormatting.GOLD)
+        dev.primordia.neoforge.util.Notify.news(p, Notify.text("progress.onboarding.are_not_yet_creature").withStyle(ChatFormatting.GOLD)
                 .append(Notify.text("progress.onboarding.craft_nest_from_2").withStyle(ChatFormatting.GRAY)));
         p.playNotifySound(PrimordiaSounds.INSTINCT_CHIME.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
     }

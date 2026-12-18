@@ -133,6 +133,6 @@ public final class TownChests {
     }
 
     static void refuse(ServerPlayer p) {
-        Notify.chat(p, Notify.Tone.NOTE, "civ.town_chests.this_town_chest_belongs");
+        Notify.bar(p, Notify.Tone.NOTE, "civ.town_chests.this_town_chest_belongs");
     }
 }

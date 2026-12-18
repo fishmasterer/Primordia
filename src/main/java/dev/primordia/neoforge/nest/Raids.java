@@ -205,7 +205,7 @@ public final class Raids {
         // The leader fell (plan C2): the rest break and run, and the Nest is safe.
         if (r.routedAt < 0 && leader != null && !leader.isAlive()) {
             r.routedAt = now;
-            Notify.chat(owner, Notify.Tone.NEWS, "nest.raids.raid_leader_down_rest", r.name);
+            Notify.event(owner, "pack", "nest.raids.raid_leader_down_rest", r.name);
         }
         if (r.routedAt >= 0) {
             if (now - r.routedAt >= RaidRoles.ROUT_TICKS) { end(server, r, Outcome.DEFENDED, nest); return; }
@@ -326,7 +326,7 @@ public final class Raids {
         switch (outcome) {
             case DEFENDED -> {
                 if (owner != null) {
-                    Notify.chat(owner, Notify.Tone.NEWS, "nest.raids.nest_safe_raiders_are", r.name);
+                    Notify.news(owner, Notify.Tone.NEWS, "nest.raids.nest_safe_raiders_are", r.name);
                     Progression.giveDna(owner, RaidRules.DEFENDED_DNA, "defended the Nest");
                 }
             }
@@ -337,22 +337,22 @@ public final class Raids {
                     if (!c.isTame()) c.getNavigation().stop();
                 }
                 if (owner != null) {
-                    Notify.chat(owner, Notify.Tone.NEWS, "nest.raids.impressed_raid_leader_call", r.name);
+                    Notify.event(owner, "pack", "nest.raids.impressed_raid_leader_call", r.name);
                     Progression.giveDna(owner, RaidRules.CALMED_DNA, "calmed a raid");
                 }
                 return;
             }
             case FOOD_TAKEN -> {
                 int taken = nest == null ? 0 : nest.takeFood(RaidRules.foodTaken(nest.food()));
-                if (owner != null) owner.sendSystemMessage(Component.literal(taken > 0
+                if (owner != null) dev.primordia.neoforge.util.Notify.event(owner, "pack", Component.literal(taken > 0
                         ? "The " + r.name + " raiders reached your Nest and carried off " + taken + " food."
                         : "The " + r.name + " raiders reached your Nest, found no food and left.").withStyle(ChatFormatting.RED));
             }
             case GAVE_UP -> {
-                if (owner != null) Notify.chat(owner, Notify.Tone.NOTE, "nest.raids.raiders_give_up_slip", r.name);
+                if (owner != null) Notify.news(owner, Notify.Tone.NOTE, "nest.raids.raiders_give_up_slip", r.name);
             }
             case CALLED_OFF -> {
-                if (owner != null && r.spawned()) Notify.chat(owner, Notify.Tone.NOTE, "nest.raids.with_away_from_nest", r.name);
+                if (owner != null && r.spawned()) Notify.news(owner, Notify.Tone.NOTE, "nest.raids.with_away_from_nest", r.name);
             }
         }
         // Everyone still raiding leaves: they melt back into the wild.

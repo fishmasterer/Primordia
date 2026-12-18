@@ -37,6 +37,11 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> dev.primordia.neoforge.client.ui.Toasts.handle(msg));
     }
 
+    /** A list or status readout (util.Notify.Readout), on its own card instead of in chat. */
+    public static void readout(dev.primordia.neoforge.network.ReadoutPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ReadoutScreen.open(msg));
+    }
+
     /** A line for the Journal's News page (util.Notify.news), on the action bar too when asked. */
     public static void news(dev.primordia.neoforge.network.NotifyNewsPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {

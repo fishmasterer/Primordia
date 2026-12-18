@@ -267,7 +267,7 @@ public final class Vehicles {
             }
             data.saveDesign(town, d.get());
             int minutes = Math.max(1, VehicleRules.refitTicks(d.get()) / 1200);
-            Notify.chat(p, Notify.Tone.NEWS, "civ.vehicles.refitting_into_ready_in", d.get().name(), minutes);
+            Notify.news(p, Notify.Tone.NEWS, "civ.vehicles.refitting_into_ready_in", d.get().name(), minutes);
             p.level().playSound(null, pos, PrimordiaSounds.WORKSHOP_DESIGN.get(), SoundSource.BLOCKS, 1f, 1f);
             return;
         }
@@ -279,7 +279,7 @@ public final class Vehicles {
         }
         data.saveDesign(town, d.get());
         int minutes = VehicleRules.stats(d.get()).buildTicks() / 1200;
-        Notify.chat(p, Notify.Tone.NEWS, "civ.vehicles.building_ready_in_minutes", d.get().name(), minutes);
+        Notify.news(p, Notify.Tone.NEWS, "civ.vehicles.building_ready_in_minutes", d.get().name(), minutes);
         p.level().playSound(null, pos, PrimordiaSounds.WORKSHOP_DESIGN.get(), SoundSource.BLOCKS, 1f, 1f);
     }
 
@@ -588,7 +588,7 @@ public final class Vehicles {
         if (paid == ledger) {
             unpaid.get().put(t.id(), day);
             ServerPlayer leader = server.getPlayerList().getPlayer(t.leader());
-            if (leader != null) Notify.chat(leader, Notify.Tone.NOTE, "civ.vehicles.vehicle_upkeep_unpaid_today", n, n);
+            if (leader != null) Notify.news(leader, Notify.Tone.NOTE, "civ.vehicles.vehicle_upkeep_unpaid_today", n, n);
             return false;
         }
         unpaid.get().remove(t.id());

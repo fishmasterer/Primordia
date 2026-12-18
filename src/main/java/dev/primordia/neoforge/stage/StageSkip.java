@@ -110,12 +110,12 @@ public final class StageSkip {
     }
 
     private static int fail(ServerPlayer p, String why) {
-        p.sendSystemMessage(Component.literal(why).withStyle(ChatFormatting.RED));
+        dev.primordia.neoforge.util.Notify.bar(p, Component.literal(why).withStyle(ChatFormatting.RED));
         return 0;
     }
 
     private static int done(ServerPlayer p, String what) {
-        p.sendSystemMessage(Component.literal(what).withStyle(ChatFormatting.GREEN));
+        dev.primordia.neoforge.util.Notify.event(p, "tribe", Component.literal(what).withStyle(ChatFormatting.GREEN));
         return 1;
     }
 }
