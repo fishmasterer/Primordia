@@ -181,7 +181,7 @@ public final class Influence {
     static void tell(MinecraftServer server, Town t, Component msg) {
         for (UUID m : RivalCities.members(server, t)) {
             ServerPlayer p = server.getPlayerList().getPlayer(m);
-            if (p != null) p.sendSystemMessage(msg);
+            if (p != null) dev.primordia.neoforge.util.Notify.event(p, "town", msg);
         }
     }
 
@@ -196,7 +196,7 @@ public final class Influence {
         if (c.isEmpty() || t.isEmpty()) return;
         InfluenceData.Plan plan = InfluenceData.get(p.server).plan(t.get().id());
         if (plan.guests().contains(c.get().id())) {
-            Notify.chat(p, Notify.Tone.NEWS, "civ.influence.guest_honour_at_next", c.get().name());
+            Notify.event(p, "town", "civ.influence.guest_honour_at_next", c.get().name());
             return;
         }
         p.sendSystemMessage(button("[Invite " + c.get().name() + " to your next festival]", "/festival invite",
@@ -231,7 +231,7 @@ public final class Influence {
         long online = TownSavedData.get(p.server).onlineDays(t.get().id());
         CityStanding s = RivalCityData.get(p.server).standing(c.get().id(), t.get().id(), online);
         if (s.holds()) {
-            Notify.chat(p, Notify.Tone.NOTE, "civ.influence.already_answers", c.get().name());
+            Notify.bar(p, Notify.Tone.NOTE, "civ.influence.already_answers", c.get().name());
             return false;
         }
         InfluenceData data = InfluenceData.get(p.server);
@@ -242,7 +242,7 @@ public final class Influence {
             while (guests.size() > InfluenceRules.MAX_GUESTS) guests.remove(0);
         }
         data.put(t.get().id(), plan.withGuests(guests));
-        Notify.chat(p, Notify.Tone.NEWS, "civ.influence.will_come_next_festival", c.get().name());
+        Notify.event(p, "town", "civ.influence.will_come_next_festival", c.get().name());
         return true;
     }
 

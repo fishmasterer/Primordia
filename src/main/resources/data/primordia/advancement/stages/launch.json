@@ -1,0 +1,19 @@
+{
+  "display": {
+    "icon": {
+      "id": "primordia:launch_pad"
+    },
+    "title": "Lift-off",
+    "description": "Place your town's Launch Pad and start Voyage",
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "primordia:stages/star_core"
+}

@@ -123,6 +123,15 @@ public class JournalScreen extends Screen {
         net.neoforged.neoforge.network.PacketDistributor.sendToServer(dev.primordia.neoforge.network.OpenJournalPayload.INSTANCE);
     }
 
+    /** The next opening's How-to page, set by {@link #requestLesson}. Cleared once used. */
+    private static String pendingLesson;
+
+    /** Asks the server for the journal and opens it on the How-to page with this id ("pack"). */
+    public static void requestLesson(String pageId) {
+        pendingLesson = pageId;
+        request(Tab.GUIDE);
+    }
+
     /** Opens the journal, or refreshes it in place if it is already open. */
     public static void open(JournalPages.Snapshot snap) {
         Minecraft mc = Minecraft.getInstance();
@@ -135,6 +144,11 @@ public class JournalScreen extends Screen {
             Tab t = pendingTab;
             pendingTab = null;
             s.select(t, t == Tab.PACK ? s.packItems().size() - 1 : 0);
+        }
+        if (pendingLesson != null && mc.screen instanceof JournalScreen s) {
+            String id = pendingLesson;
+            pendingLesson = null;
+            if (s.tabs().contains(Tab.GUIDE)) s.showLesson(id);
         }
     }
 

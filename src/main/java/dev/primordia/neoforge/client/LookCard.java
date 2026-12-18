@@ -156,11 +156,17 @@ public final class LookCard {
     private static Component tribeLine(dev.primordia.neoforge.network.LookInfoPayload known) {
         Component role = known.role().isEmpty() ? Component.empty()
                 : Component.literal(" · ").append(Component.translatable("primordia.ui.journal.pack.job." + known.role()));
-        return Component.translatable("primordia.look.tribe", known.tribe()).append(role);
+        Component line = Component.translatable("primordia.look.tribe", known.tribe()).append(role);
+        // What it is doing, or why it can't (job system redesign, look card).
+        if (!known.reason().isEmpty()) return line.copy().append(Component.literal(" · ")).append(Component.literal(
+                Tidepool.tr("jobs.waiting", TotemScreen.reasonText(known.reason()))).withStyle(s -> s.withColor(Tidepool.BAD_LIGHT & 0xFFFFFF)));
+        if (!known.task().isEmpty()) return line.copy().append(Component.literal(" · " + Tidepool.tr("jobs.task." + known.task())));
+        return line;
     }
 
     private static Component statusLine(StatusBoard.Entry status) {
-        Object[] args = status.reason() == StatusBoard.Reason.NEEDS_ITEM ? new Object[] {itemName(status.detail())} : new Object[0];
+        Object[] args = status.reason() == StatusBoard.Reason.NEEDS_ITEM ? new Object[] {itemName(status.detail())}
+                : status.reason() == StatusBoard.Reason.STUCK ? new Object[] {TotemScreen.reasonText(status.detail())} : new Object[0];
         int colour = status.reason().priority == StatusBoard.Priority.BLOCKING ? Tidepool.BAD_LIGHT : Tidepool.SAND;
         return Component.translatable(status.reason().key(), args).withStyle(s -> s.withColor(colour & 0xFFFFFF));
     }

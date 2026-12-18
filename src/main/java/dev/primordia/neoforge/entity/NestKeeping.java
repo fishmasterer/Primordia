@@ -84,7 +84,7 @@ public final class NestKeeping {
         if (!ours) {
             c.setOrder(Order.STAY);
             if (c.getOwner() instanceof ServerPlayer owner) {
-                Notify.chat(owner, Notify.Tone.NOTE, "entity.nest_keeping.nest_gone_so_waits", c.getName().getString());
+                Notify.news(owner, Notify.Tone.NOTE, "entity.nest_keeping.nest_gone_so_waits", c.getName().getString());
             }
             return;
         }

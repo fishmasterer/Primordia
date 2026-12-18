@@ -56,11 +56,11 @@ public class CallHornItem extends Item {
         for (ServerPlayer mate : Teams.onlineTeammates(p)) {
             if (mate == p) continue;
             if (mate.level() != level) {
-                Notify.chat(mate, Notify.Tone.NEWS, "goods.call_horn_item.blew_call_horn_in", p.getScoreboardName());
+                Notify.news(mate, Notify.Tone.NEWS, "goods.call_horn_item.blew_call_horn_in", p.getScoreboardName());
                 continue;
             }
             Vec3 to = p.position().subtract(mate.position());
-            Notify.chat(mate, Notify.Tone.NEWS, "goods.call_horn_item.calls_blocks", p.getScoreboardName(), (int) to.horizontalDistance(), compass(to));
+            Notify.news(mate, Notify.Tone.NEWS, "goods.call_horn_item.calls_blocks", p.getScoreboardName(), (int) to.horizontalDistance(), compass(to));
             Vec3 heard = mate.position().add(to.normalize().scale(Math.min(8, to.length())));
             mate.playNotifySound(PrimordiaSounds.CALL_HORN.get(), SoundSource.PLAYERS, 1.0f, 0.8f);
             mate.serverLevel().sendParticles(mate, net.minecraft.core.particles.ParticleTypes.NOTE, true,

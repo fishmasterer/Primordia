@@ -246,7 +246,7 @@ public final class RivalCities {
             if (other.id().equals(town.get().id()) || !other.hall().dim().equals(dim)) continue;
             double ox = p.getX() - other.hall().x(), oz = p.getZ() - other.hall().z();
             if (ox * ox + oz * oz <= (double) RivalCityRules.MEET_RANGE * RivalCityRules.MEET_RANGE && data.meetTown(town.get().id(), other.id()))
-                Notify.chat(p, Notify.Tone.NEWS, "civ.rival_cities.have_come_upon_another", other.name());
+                Notify.event(p, "town", "civ.rival_cities.have_come_upon_another", other.name());
         }
         long online = TownSavedData.get(p.server).onlineDays(town.get().id());
         for (UUID id : data.atlas(town.get().id())) {
@@ -259,7 +259,7 @@ public final class RivalCities {
             data.put(s.metNow().visited(online));
             if (!c.get().met()) data.put(c.get().metNow());
             if (first) {
-                Notify.chat(p, Notify.Tone.NEWS, "civ.rival_cities.have_met", c.get().name(), c.get().trait().displayName, c.get().size().displayName.toLowerCase(), c.get().trait().description);
+                Notify.event(p, "town", "civ.rival_cities.have_met", c.get().name(), c.get().trait().displayName, c.get().size().displayName.toLowerCase(), c.get().trait().description);
                 NeoForge.EVENT_BUS.post(new CityEvent.Met(p.server, id, town.get().id()));
             }
         }
@@ -501,7 +501,10 @@ public final class RivalCities {
     static void joined(MinecraftServer server, RivalCity c, Town t, HeldKind kind) {
         for (UUID m : members(server, t)) {
             ServerPlayer p = server.getPlayerList().getPlayer(m);
-            if (p != null) Notify.toast(p, "civ.toast.city_won", Notify.text("civ.rival_cities.has_joined", c.name(), t.name(), kind.how));
+            if (p != null) {
+                Notify.toast(p, "civ.toast.city_won", Notify.text("civ.rival_cities.has_joined", c.name(), t.name(), kind.how));
+                dev.primordia.neoforge.stage.Transitions.award(p, "discover/city_won");
+            }
         }
         Contest.recordWin(server, t.id(), c.id());
         NeoForge.EVENT_BUS.post(new CityEvent.Joined(server, c.id(), t.id(), kind.name()));

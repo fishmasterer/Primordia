@@ -176,9 +176,9 @@ public final class Games {
         List<String> names = new ArrayList<>();
         for (ServerPlayer f : fighters) names.add(f.getGameProfile().getName());
         for (ServerPlayer e : entrants)
-            Notify.chat(e, Notify.Tone.HINT, "civ.games.bout_steps_into_ring", (s.bout + 1), InfluenceRules.BOUTS, city.name(), kit.title());
+            Notify.news(e, Notify.Tone.HINT, "civ.games.bout_steps_into_ring", (s.bout + 1), InfluenceRules.BOUTS, city.name(), kit.title());
         if (fighters.size() > 1 || entrants.size() > 1)
-            for (ServerPlayer e : entrants) Notify.chat(e, Notify.Tone.NOTE, "civ.games.in_the_ring", String.join(" and ", names), made.size());
+            for (ServerPlayer e : entrants) Notify.bar(e, Notify.Tone.NOTE, "civ.games.in_the_ring", String.join(" and ", names), made.size());
     }
 
     /** A creature of the city's species, made for a festival (not yet added to the level). */

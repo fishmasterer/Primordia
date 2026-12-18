@@ -58,7 +58,10 @@ public record LookQueryPayload(int entityId) implements CustomPacketPayload {
         if (c.isTame() && c.getOwner() instanceof net.minecraft.world.entity.player.Player o) owner = o.getGameProfile().getName();
         else if (c.isTame() && c.getOwnerUUID() != null && p.server.getProfileCache() != null)
             owner = p.server.getProfileCache().get(c.getOwnerUUID()).map(com.mojang.authlib.GameProfile::getName).orElse("");
-        return java.util.Optional.of(new LookInfoPayload(entityId, tribe.map(t -> t.name()).orElse(""), owner,
-                tribe.map(t -> dev.primordia.neoforge.tribe.TribeRoles.roleOf(t, c.getUUID())).orElse("")));
+        String role = tribe.map(t -> dev.primordia.neoforge.tribe.TribeRoles.roleOf(t, c.getUUID())).orElse("");
+        var a = dev.primordia.neoforge.job.Activities.of(c.getUUID());
+        boolean mine = tribe.isPresent() ? a.job().equals(role) : a.job().equals(c.work.job().id());
+        return java.util.Optional.of(new LookInfoPayload(entityId, tribe.map(t -> t.name()).orElse(""), owner, role,
+                mine ? a.task() : "", mine ? a.reason() : ""));
     }
 }

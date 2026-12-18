@@ -145,6 +145,58 @@ public final class JournalGuide {
             new Page("orders", "Whistle orders", List.of(
                     "With a Bone Whistle in hand, hold [key:orders] to order your town's guards within 48 blocks: move, follow, charge, hold, or back to their posts.",
                     "Move and Charge go where you look. An order lapses after 10 minutes, or once you have gone.")),
+            new Page("travel", "Roads and travel", List.of(
+                    "Open a trade route at a rival city's market. Ride a road or rail to the city to raise the route's grade: a Trail counts 1 delivery a day, a Road 2 and a Rail 3.",
+                    "Place a Signal Post in your town and one in each city you hold. Once a Road or Rail route joins them, use a post to pick a destination, then sneak-use it and stand still for 5 seconds to travel.",
+                    "Robbers prey on trade routes. A Waystation costs your town 20 materials and guards every route that passes within 64 blocks, for 128 blocks either way.")),
+            new Page("vehicles", "Vehicles", List.of(
+                    "Build a Workshop from its Blueprint at the Town Hall. Then craft a Vehicle Workshop and place it on your town's land.",
+                    "Use the Vehicle Workshop to design a vehicle: a chassis (Cart or Wagon on land, Skiff or Barge at sea), then parts. Pay the materials in person, and it is built in front of the Workshop in 2 minutes, or 4 for a heavy chassis.",
+                    "Any body can steer a light chassis. A heavy one needs a large body or a Spring engine. Add a cargo crate for a hold.",
+                    "Each vehicle costs your town 1 wealth a day. Designs you save go in your town's blueprint book.")),
+            new Page("charters", "Charter cities", List.of(
+                    "Your Town Hall grants a Charter at level 3 and another at level 5.",
+                    "Place a Claim Post on a resource node at least 256 blocks from your Hall and from any city (sneak-use your Atlas to survey for one). Use the Charter on that post to found a city of your own there.",
+                    "A Charter city grows on its own, under a governor. Ride a road to it to link its Signal Post.")),
+            new Page("defence", "Guards and sieges", List.of(
+                    "A Barracks gives your town 4 Guard Posts. Place them on town land and hang a Guard's Shield (or any shield) for a Warden, a Tribe Bow (or any bow) for a Watcher, or nothing for a Brawler.",
+                    "A Watchtower sees raids coming a dusk earlier. With a Bone Whistle in hand, hold [key:orders] to order your guards.",
+                    "To take a rival city by force, plant a War Banner by day within 64 blocks of its gate. The siege opens at dusk, and while the banner stands, a failed night keeps half the siege meter.")),
+            new Page("spire", "The Unity Spire", List.of(
+                    "The Civilization stage ends at the Unity Spire. Every city on your Atlas that you win hangs a banner there. Cities your allies hold count too, up to the number of your own.",
+                    "Build the Spire from its Blueprint at the Town Hall: 160 materials and 60 wealth, in the Temple district. Use the Spire Stone at its foot to count the banners.",
+                    "When every banner is in, your leader uses the Spire Stone to raise the last one. That ends the stage and pays 500 DNA.",
+                    "At the next nightfall, with one of you near, a star falls close to the Spire. Take the Star Core from its crater and keep it safe: it powers what comes next.")),
+            new Page("voyage", "Launch Pad and ships", List.of(
+                    "Craft a Launch Pad from the Star Core with iron, obsidian and an Eye of Ender, and place it on your town's land. That starts the Voyage stage. Each town has one pad.",
+                    "Use the pad with the materials to build a Dart, a small ship in your species' colours. Step in to fly: W goes where you look, jump climbs, sneak gets out. Sneak and use it to open its cargo bay.",
+                    "Use the pad again to call your ship back from anywhere. If it is wrecked, its cargo falls where it went down and the pad builds it again for half the cost.")),
+            new Page("migration", "Moving your Nest", List.of(
+                    "At levels 2, 3 and 4 you catch a Migration Scent: a pouch that points, like a compass, to a site for a new Nest.",
+                    "Follow it and place a Nest there within 3 days, with at least half your pack beside you. It pays DNA, and the new Nest has more room for waiting creatures.",
+                    "The new Nest becomes your home and respawn point. Your old Nest stays where it is and still works.")),
+            new Page("herd_nests", "Wild herd nests", List.of(
+                    "Every wild species has home nests out in the world: low bowls of earth, straw and bone where its herd is raised and stays.",
+                    "Near the nest of a species that likes you, you and your pack heal, and it may leave you a gift there. Wary and hostile herds defend their nest.",
+                    "Right-click a herd nest to see whose it is. Sneak and right-click to eat one of its eggs, if you dare.")),
+            new Page("eggs", "Eggs", List.of(
+                    "Crouch and feed two adult companions of the same species. They find each other and lay an egg, sometimes two or three.",
+                    "Place the egg to incubate it. Moss, a Nest or a fire beside it halves the wait.",
+                    "Whoever places an egg raises the hatchling, so eggs can be traded. A hatchling is fragile until it grows up: feed it to speed that up.")),
+            new Page("keepsakes", "Keepsakes", List.of(
+                    "A creature you bring down leaves remains. Look at its head, middle or rear and right-click to take that part: after a clean kill it can be a Keepsake. Sneak and right-click to feed on it.",
+                    "Use a Keepsake to add it to that species' body outline in your journal. Know every part of a body and you can wear its colours in the editor.",
+                    "At a smithing table, with string, a Keepsake tips a tool or armour with a small effect. A Horn Keepsake blows its species' call, which makes them easier to impress for a minute.",
+                    "A Trophy Rack beside your Totem holds up to three Keepsakes, and each gives your tribe a small bonus.")),
+            new Page("territory", "Marking your ground", List.of(
+                    "A Scent Post marks your territory. Strangers who come close are told whose ground it is, you hear that someone came in, and your befriended creatures slowly heal there. It protects no blocks.",
+                    "A Species Banner flies your species' colours and name. It keeps the ground in place of your Scent Posts nearby.",
+                    "Fill a Feeding Trough with food, and your hurt creatures nearby eat from it, even while you are away. Hoppers can fill it.",
+                    "A Feast Cake is a meal to share: anyone can take a slice, even when full, and each slice heals your creatures nearby.")),
+            new Page("gifts", "Gifts and barter", List.of(
+                    "A Gift Bundle wraps items: click them onto it in your inventory. Use it on a player, a wild creature or a rival tribe's Totem to give it. Wild creatures only want food.",
+                    "Play a Hide Drum while impressing a wild creature for a strong Dance. Played at a rival tribe's Totem once a day, it wins them over.",
+                    "A Barter Stump is your trading post. Set what it sells, its price and spare stock; anyone holding the price can use it to buy.")),
             new Page("journal", "This journal", List.of(
                     "Press [key:journal] or use this book to open it. You: what to do next, and your DNA. Pack: companions and Nests. Species: all you have met or seen. Parts: finds against what you wear. Guide: these lessons. Lineage: your past.")));
 
@@ -162,9 +214,10 @@ public final class JournalGuide {
     public static final List<Chapter> CHAPTERS = List.of(
             new Chapter("tide_pool", List.of("tidepool_grow", "tidepool_dangers", "tidepool_ashore")),
             new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "team", "growing",
-                    "fighting", "stealth", "giants", "style", "downed", "apex", "nether")),
-            new Chapter("tribe", List.of("tribe", "kin", "huts", "rivals")),
-            new Chapter("civilization", List.of("town", "goods", "building", "cities", "orders")),
+                    "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "stealth", "giants", "style", "downed", "apex", "nether")),
+            new Chapter("tribe", List.of("tribe", "kin", "huts", "rivals", "gifts")),
+            new Chapter("civilization", List.of("town", "goods", "building", "cities", "travel", "vehicles", "charters", "defence",
+                    "orders", "spire", "voyage")),
             new Chapter("journal", List.of("journal")));
 
     /**

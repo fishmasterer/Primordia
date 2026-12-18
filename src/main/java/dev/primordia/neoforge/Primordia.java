@@ -303,6 +303,7 @@ public final class Primordia {
         dev.primordia.neoforge.civ.Charters.register(modBus);
         dev.primordia.neoforge.civ.Spire.register(modBus);
         dev.primordia.neoforge.civ.Skyfall.register(modBus);
+        dev.primordia.neoforge.voyage.Voyage.register(modBus);
         dev.primordia.neoforge.civ.JobBoards.register(modBus);
         dev.primordia.neoforge.civ.Cheer.register(modBus);
         dev.primordia.neoforge.civ.travel.Waystations.register(modBus);
@@ -404,10 +405,16 @@ public final class Primordia {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.LookCard.info(msg)));
         r.playToServer(dev.primordia.neoforge.network.LookQueryPayload.TYPE, dev.primordia.neoforge.network.LookQueryPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.LookQueryPayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.JobWheelPayload.TYPE, dev.primordia.neoforge.network.JobWheelPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.JobWheelScreen.open(msg)));
+        r.playToServer(dev.primordia.neoforge.network.JobPickPayload.TYPE, dev.primordia.neoforge.network.JobPickPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.JobPickPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.NotifyToastPayload.TYPE, dev.primordia.neoforge.network.NotifyToastPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.toast(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.NotifyNewsPayload.TYPE, dev.primordia.neoforge.network.NotifyNewsPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.news(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.ReadoutPayload.TYPE, dev.primordia.neoforge.network.ReadoutPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.readout(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.InstinctPromptPayload.TYPE, dev.primordia.neoforge.network.InstinctPromptPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.instinctPrompt(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.UseDisplayPayload.TYPE, dev.primordia.neoforge.network.UseDisplayPayload.STREAM_CODEC,

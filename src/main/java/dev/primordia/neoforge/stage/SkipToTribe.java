@@ -30,7 +30,7 @@ public final class SkipToTribe {
         p.getInventory().placeItemBackInInventory(new ItemStack(Primordia.TOTEM_ITEM.get()));
         boolean nest = NestBlock.nestNear(p.level(), p.blockPosition());
         if (!nest) p.getInventory().placeItemBackInInventory(new ItemStack(Primordia.NEST_ITEM.get()));
-        Notify.chat(p, Notify.Tone.NEWS, "stage.skip_to_tribe.skipped_tribe_stage_creature", Evolution.get(p).dna(), (nest ? "Place the Totem near your Nest" : "Place the Nest, then the Totem near it"));
+        Notify.event(p, "tribe", "stage.skip_to_tribe.skipped_tribe_stage_creature", Evolution.get(p).dna(), (nest ? "Place the Totem near your Nest" : "Place the Nest, then the Totem near it"));
         return 1;
     }
 
@@ -42,7 +42,7 @@ public final class SkipToTribe {
             TidePool.crawlAshore(p);
         }
         if (Stages.leadsTribe(p)) {
-            p.sendSystemMessage(Notify.text("stage.skip_to_tribe.already_lead_tribe"));
+            dev.primordia.neoforge.util.Notify.bar(p, Notify.text("stage.skip_to_tribe.already_lead_tribe"));
             return 0;
         }
         EvolutionData d = Evolution.get(p);

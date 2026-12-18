@@ -114,6 +114,35 @@ public final class Notify {
         for (UUID id : members) alert(server.getPlayerList().getPlayer(id), key, args);
     }
 
+    /**
+     * Something that happened to your creature, pack, tribe or town that you'll want to notice: a toast in
+     * {@code group} ("creature", "pack", "tidepool", "tribe" or "town"), titled for the group, with the message under
+     * it. Toasts of one group that come close together merge, so a busy moment is one toast with a count.
+     */
+    public static void event(ServerPlayer p, String group, String key, Object... args) {
+        Toast.of(group).title(text("toast.group." + group)).detail(text(key, args)).send(p);
+    }
+
+    /** {@link #event} with the message already built. */
+    public static void event(ServerPlayer p, String group, Component detail) {
+        Toast.of(group).title(text("toast.group." + group)).detail(detail).send(p);
+    }
+
+    /** {@link #bar} with the message already built. */
+    public static void bar(ServerPlayer p, Component line) {
+        if (p != null) p.displayClientMessage(line, true);
+    }
+
+    /** {@link #event} to every online member of a team, tribe or town. */
+    public static void eventAll(MinecraftServer server, Iterable<UUID> members, String group, String key, Object... args) {
+        for (UUID id : members) event(server.getPlayerList().getPlayer(id), group, key, args);
+    }
+
+    /** {@link #bar} to every online member of a team, tribe or town. */
+    public static void barAll(MinecraftServer server, Iterable<UUID> members, Tone tone, String key, Object... args) {
+        for (UUID id : members) bar(server.getPlayerList().getPlayer(id), tone, key, args);
+    }
+
     /** {@link #news} to every online member of a team, tribe or town. */
     public static void newsAll(MinecraftServer server, Iterable<UUID> members, Tone tone, String key, Object... args) {
         for (UUID id : members) news(server.getPlayerList().getPlayer(id), tone, key, args);
@@ -194,6 +223,48 @@ public final class Notify {
             MutableComponent fallback = t.copy().withStyle((alert ? Tone.DANGER : Tone.NEWS).colour);
             if (!detail.getString().isEmpty()) fallback.append(" ").append(detail.copy().withStyle(Tone.NOTE.colour));
             p.sendSystemMessage(fallback);
+        }
+    }
+
+    /**
+     * A list or status readout on its own small card instead of a wall of chat: who your citizens are, which towns
+     * you've met, a menu of festivals. Lines keep their click events, so "[Make steward]" buttons still work.
+     * <pre>{@code Notify.Readout r = Notify.readout("hall", title); r.line(...); r.send(p);}</pre>
+     * A client without the mod gets the title and lines in chat.
+     */
+    public static Readout readout(String skin, Component title) {
+        return new Readout(skin, title);
+    }
+
+    public static final class Readout {
+        private final String skin;
+        private final Component title;
+        private final java.util.List<Component> lines = new java.util.ArrayList<>();
+
+        private Readout(String skin, Component title) {
+            this.skin = skin;
+            this.title = title;
+        }
+
+        public Readout line(Component line) {
+            if (line != null) lines.add(line);
+            return this;
+        }
+
+        /** A message line from a lang key, as {@link #text(Tone, String, Object...)}. */
+        public Readout line(Tone tone, String key, Object... args) {
+            return line(text(tone, key, args));
+        }
+
+        public boolean isEmpty() {
+            return lines.isEmpty();
+        }
+
+        public void send(ServerPlayer p) {
+            if (p == null) return;
+            if (Net.send(p, new dev.primordia.neoforge.network.ReadoutPayload(skin, title, java.util.List.copyOf(lines)))) return;
+            p.sendSystemMessage(title.copy().withStyle(Tone.NEWS.colour));
+            lines.forEach(p::sendSystemMessage);
         }
     }
 

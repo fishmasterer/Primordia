@@ -58,7 +58,7 @@ public final class Toasts {
         static final long SHOW_MS = 5000, ALERT_MS = 9000;
         /** Title ink for an alert toast: the danger red. */
         static final int ALERT_INK = 0xFFFF6A55;
-        static final int WIDTH = 170, PAD = 6, ICON = 16, MAX_LINES = 2;
+        static final int WIDTH = 170, PAD = 6, ICON = 16, MAX_LINES = 3;
 
         private final String group;
         private Component title, detail;

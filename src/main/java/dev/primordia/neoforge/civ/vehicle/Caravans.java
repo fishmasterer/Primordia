@@ -54,7 +54,7 @@ public final class Caravans {
         if (route(v).filter(city::equals).isPresent()) return false;
         v.getPersistentData().putUUID(ROUTE, city);
         int extra = extra(v);
-        Notify.chat(p, Notify.Tone.NEWS, "civ.caravans.knows_road_now_park", v.design().name(), cityName, extra, (extra == 1 ? "" : "s"));
+        Notify.event(p, "town", "civ.caravans.knows_road_now_park", v.design().name(), cityName, extra, (extra == 1 ? "" : "s"));
         return true;
     }
 
