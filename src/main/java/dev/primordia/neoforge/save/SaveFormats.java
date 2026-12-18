@@ -171,6 +171,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_wellsprings} (WellspringWorld). */
+    public static final Migrations<CompoundTag> WELLSPRINGS = Versioned.nbt("wellsprings")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_signal_posts} (SignalPosts). */
     public static final Migrations<CompoundTag> SIGNAL_POSTS = Versioned.nbt("signal_posts")
             .step(0, Versioned.introduced())

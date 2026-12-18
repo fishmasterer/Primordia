@@ -82,7 +82,10 @@ public final class RivalCities {
 
     static void ensureRings(MinecraftServer server) {
         if (!enabled() || dev.primordia.neoforge.util.SharedTestWorld.is(server)) return; // cities would land on other tests
-        for (Town t : TownSavedData.get(server).all()) ensureRing(server, t);
+        for (Town t : TownSavedData.get(server).all()) {
+            ensureRing(server, t);
+            WellspringWorld.ensure(server, t);
+        }
         FreeCities.ensure(server);
     }
 
@@ -312,6 +315,7 @@ public final class RivalCities {
         Contest.newDay(server);
         dev.primordia.neoforge.civ.war.TownWars.newDay(server);
         RivalActs.newDay(server);
+        WellspringWorld.newDay(server);
     }
 
     static void driftRelation(MinecraftServer server, RivalCity c, Town t) {

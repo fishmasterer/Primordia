@@ -158,6 +158,12 @@ public final class JournalGuide {
             new Page("orders", "Whistle orders", List.of(
                     "With a Bone Whistle in hand, hold [key:orders] to order your town's guards within 48 blocks: move, follow, charge, hold, or back to their posts.",
                     "Move and Charge go where you look. An order lapses after 10 minutes, or once you have gone.")),
+            new Page("wellsprings", "Wellsprings", List.of(
+                    "Wellsprings are a few rich sites in the land between the rival cities. Your Atlas marks each with a diamond: pale is free, gold has a city on its way, red is held, green is yours.",
+                    "Place a Claim Post within 12 blocks of a free wellspring to take it. It pays 8 of its good a day however far it is from your Hall, and it needs no survey. The post still counts toward your cap and fades if nobody visits.",
+                    "Rival cities want them too. A city without one sends its people to the nearest free wellspring and holds it 3 days later. Your town is told when they set out, so you can get a post there first.",
+                    "A city's wellspring is guarded. Beat its three guards and it is free again, though the city will think less of you. Win the city instead, and its wellspring pays your town 4 a day.",
+                    "Another team's wellspring is safe behind its Claim Post. Only a war between your towns lets you break the post and take it.")),
             new Page("travel", "Roads and travel", List.of(
                     "Open a trade route at a rival city's market. Ride a road or rail to the city to raise the route's grade: a Trail counts 1 delivery a day, a Road 2 and a Rail 3.",
                     "Place a Signal Post in your town and one in each city you hold. Once a Road or Rail route joins them, use a post to pick a destination, then sneak-use it and stand still for 5 seconds to travel.",
@@ -255,7 +261,7 @@ public final class JournalGuide {
             new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "team", "growing",
                     "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "stealth", "giants", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
-            new Chapter("civilization", List.of("town", "goods", "wealth", "building", "cities", "travel", "vehicles", "charters", "defence",
+            new Chapter("civilization", List.of("town", "goods", "wealth", "building", "cities", "wellsprings", "travel", "vehicles", "charters", "defence",
                     "orders", "spire", "voyage", "planets", "shipyard", "colonies", "terraforming", "kiln")),
             new Chapter("journal", List.of("journal")));
 
