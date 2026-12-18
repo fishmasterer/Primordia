@@ -203,7 +203,7 @@ public final class HerdNests {
             c.setHomeNest(null);
             c.setTarget(p);
         }
-        Notify.chat(p, Notify.Tone.DANGER, "wild.herd_nests.wrecked_nest_herd_won", nest.speciesName());
+        Notify.alert(p, "wild.herd_nests.wrecked_nest_herd_won", nest.speciesName());
     }
 
     /** Cleared between game tests. */

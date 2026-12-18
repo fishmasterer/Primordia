@@ -163,7 +163,7 @@ public final class JobBoards {
     static void placed(ServerPlayer p, BlockPos pos) {
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
         if (t.isEmpty() || Claims.ownerAt(p.server, p.level().dimension(), pos).filter(new Claimant(Claimant.SETTLEMENT, t.get().id())::equals).isEmpty()) {
-            Notify.chat(p, Notify.Tone.DANGER, "civ.job_boards.job_board_works_on");
+            Notify.bar(p, Notify.Tone.DANGER, "civ.job_boards.job_board_works_on");
             return;
         }
         Data d = Data.get(p.server);

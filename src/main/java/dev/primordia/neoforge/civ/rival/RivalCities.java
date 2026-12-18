@@ -511,7 +511,7 @@ public final class RivalCities {
     static void left(MinecraftServer server, RivalCity c, Town t, String why) {
         for (UUID m : members(server, t)) {
             ServerPlayer p = server.getPlayerList().getPlayer(m);
-            if (p != null) Notify.chat(p, Notify.Tone.DANGER, "civ.rival_cities.no_longer_answers", c.name(), t.name(), why);
+            if (p != null) Notify.alert(p, "civ.rival_cities.no_longer_answers", c.name(), t.name(), why);
         }
         RivalCityData data = RivalCityData.get(server);
         // The seat passes to the holder with the highest loyalty.

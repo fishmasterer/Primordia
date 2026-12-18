@@ -132,9 +132,9 @@ public final class FreeCities {
         won.ifPresent(t -> Notify.chatAll(server, RivalCities.members(server, t), Notify.Tone.NEWS, "civ.free_cities.now_hold", c.name()));
         lost.ifPresent(t -> {
             if (won.isPresent())
-                Notify.chatAll(server, RivalCities.members(server, t), Notify.Tone.DANGER, "civ.free_cities.lost_hold", won.get().name(), c.name());
+                Notify.alertAll(server, RivalCities.members(server, t), "civ.free_cities.lost_hold", won.get().name(), c.name());
             else
-                Notify.chatAll(server, RivalCities.members(server, t), Notify.Tone.DANGER, "civ.free_cities.let_go", c.name(), FreeCityRules.HOLD_MIN);
+                Notify.alertAll(server, RivalCities.members(server, t), "civ.free_cities.let_go", c.name(), FreeCityRules.HOLD_MIN);
         });
     }
 

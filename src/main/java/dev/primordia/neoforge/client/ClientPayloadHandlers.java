@@ -37,6 +37,14 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> dev.primordia.neoforge.client.ui.Toasts.handle(msg));
     }
 
+    /** A line for the Journal's News page (util.Notify.news), on the action bar too when asked. */
+    public static void news(dev.primordia.neoforge.network.NotifyNewsPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> {
+            ClientNews.add(msg.text(), net.minecraft.network.chat.Component.empty(), false);
+            if (msg.bar()) net.minecraft.client.Minecraft.getInstance().gui.setOverlayMessage(msg.text(), false);
+        });
+    }
+
     public static void instinctPrompt(dev.primordia.neoforge.network.InstinctPromptPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> Hud.prompt(msg.id(), msg.text()));
     }
