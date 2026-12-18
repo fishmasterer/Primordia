@@ -156,6 +156,17 @@ public record Journal(Map<String, SpeciesRecord> species, Map<String, PartFind> 
         return new Journal(m, parts, dnaBySource, bookGiven, seen, learned, chronicle);
     }
 
+    /** One of a met species seen near the player, at a place. A species not met yet changes nothing. */
+    public Journal sighted(String speciesId, long day, int x, int z, String dimension) {
+        SpeciesRecord r = species.get(speciesId);
+        if (r == null) return this;
+        SpeciesRecord n = r.seenAt(day, x, z, dimension);
+        if (n == r) return this;
+        Map<String, SpeciesRecord> m = new HashMap<>(species);
+        m.put(speciesId, n);
+        return new Journal(m, parts, dnaBySource, bookGiven, seen, learned, chronicle);
+    }
+
     /** Records a Keepsake of a species' part (creature loot, step 2), meeting the species if needed. */
     public Journal keepsake(String speciesId, String name, long day, String basePart, String stamp) {
         Journal j = meet(speciesId, name, day);

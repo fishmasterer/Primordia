@@ -21,11 +21,17 @@ public final class JournalPages {
 
     /** One species the player has met. {@code bond} is "Allied", "Dominated" or empty. */
     public record SpeciesRow(String id, String name, int reputation, Reputation.Band band, int befriended, int hunted,
-                             long firstMetDay, String bond, int study, Map<String, String> pieces) {
+                             long firstMetDay, String bond, int study, Map<String, String> pieces, SpeciesRecord.Sighting seen) {
         public SpeciesRow {
+            if (seen == null) seen = SpeciesRecord.Sighting.NONE;
             if (bond == null) bond = "";
             study &= dev.primordia.core.progress.StudyLadder.FULL;
             pieces = pieces == null ? Map.of() : Map.copyOf(pieces);
+        }
+
+        public SpeciesRow(String id, String name, int reputation, Reputation.Band band, int befriended, int hunted,
+                          long firstMetDay, String bond, int study, Map<String, String> pieces) {
+            this(id, name, reputation, band, befriended, hunted, firstMetDay, bond, study, pieces, SpeciesRecord.Sighting.NONE);
         }
 
         public SpeciesRow(String id, String name, int reputation, Reputation.Band band, int befriended, int hunted,
@@ -342,6 +348,57 @@ public final class JournalPages {
         return s.append('.').toString();
     }
 
+    // ---- the catalogue's filter ---------------------------------------------------------------------------------
+
+    /** What the Species grid shows. Each filter but ALL, MET and UNMET also puts the species in a useful order. */
+    public enum SpeciesFilter {
+        /** Everything, in catalogue order. */
+        ALL("all"),
+        /** Species you have met. */
+        MET("met"),
+        /** Species seen or still unknown: what is left to meet. */
+        UNMET("unmet"),
+        /** Friendly or Allied, the best standing first. */
+        FRIENDS("friends"),
+        /** Wary or Hostile, the worst standing first. */
+        FOES("foes"),
+        /** Met, with study firsts still unpaid: the nearest to complete first. */
+        UNSTUDIED("unstudied");
+
+        public final String id;
+
+        SpeciesFilter(String id) { this.id = id; }
+    }
+
+    /** The catalogue entries a filter shows, in its order. */
+    public static List<CatalogueEntry> filter(List<CatalogueEntry> all, List<SpeciesRow> met, SpeciesFilter f) {
+        if (f == null || f == SpeciesFilter.ALL) return all;
+        Map<String, SpeciesRow> rows = new java.util.HashMap<>();
+        for (SpeciesRow r : met) rows.put(r.id(), r);
+        List<CatalogueEntry> out = new ArrayList<>();
+        for (CatalogueEntry e : all) {
+            SpeciesRow r = e.known() == Known.MET ? rows.get(e.id()) : null;
+            boolean keep = switch (f) {
+                case ALL -> true;
+                case MET -> e.known() == Known.MET;
+                case UNMET -> e.known() != Known.MET;
+                case FRIENDS -> r != null && (r.band() == Reputation.Band.FRIENDLY || r.band() == Reputation.Band.ALLIED);
+                case FOES -> r != null && (r.band() == Reputation.Band.WARY || r.band() == Reputation.Band.HOSTILE);
+                case UNSTUDIED -> r != null && dev.primordia.core.progress.StudyLadder.count(r.study()) < dev.primordia.core.progress.StudyLadder.RUNGS;
+            };
+            if (keep) out.add(e);
+        }
+        Comparator<CatalogueEntry> byName = Comparator.comparing(CatalogueEntry::name);
+        switch (f) {
+            case FRIENDS -> out.sort(Comparator.comparingInt((CatalogueEntry e) -> -rows.get(e.id()).reputation()).thenComparing(byName));
+            case FOES -> out.sort(Comparator.comparingInt((CatalogueEntry e) -> rows.get(e.id()).reputation()).thenComparing(byName));
+            case UNSTUDIED -> out.sort(Comparator.comparingInt((CatalogueEntry e) -> -dev.primordia.core.progress.StudyLadder.count(rows.get(e.id()).study()))
+                    .thenComparing(byName));
+            default -> { }
+        }
+        return out;
+    }
+
     /** How much the player knows of a species in the catalogue. */
     public enum Known { UNKNOWN, SEEN, MET }
 
@@ -589,7 +646,7 @@ public final class JournalPages {
         journal.species().forEach((id, r) -> {
             int rep = reputation.getOrDefault(id, 0);
             out.add(new SpeciesRow(id, r.name().isEmpty() ? prettyId(id) : r.name(), rep, Reputation.band(rep),
-                    r.befriended(), r.hunted(), r.firstMetDay(), r.parsedBond().displayName, r.study(), r.pieces()));
+                    r.befriended(), r.hunted(), r.firstMetDay(), r.parsedBond().displayName, r.study(), r.pieces(), r.seen()));
         });
         reputation.forEach((id, rep) -> {
             if (!journal.hasMet(id)) out.add(new SpeciesRow(id, prettyId(id), rep, Reputation.band(rep), 0, 0, -1));

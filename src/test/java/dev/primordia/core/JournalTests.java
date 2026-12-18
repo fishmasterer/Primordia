@@ -43,6 +43,7 @@ public final class JournalTests {
         instinctPromptsAreShortAndRetire();
         chronicleKeepsTheStory();
         searchFindsAcrossTheBook();
+        speciesAreSightedAndFiltered();
         System.out.println("Journal tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -338,6 +339,59 @@ public final class JournalTests {
             return;
         }
         for (var k : S.getEnumConstants()) check("lang names search kind " + k.id, LANG.contains("\"primordia.ui.journal.search.kind." + k.id + "\""));
+    }
+
+    /** Species depth: the last sighting moves with the herd, not every tick, and the grid's filters pick and order. */
+    static void speciesAreSightedAndFiltered() {
+        Journal j = Journal.EMPTY.meet("grazer", "Grazer", 2);
+        check("a species just met has no sighting", !j.species().get("grazer").seen().known());
+        check("an unmet species is not sighted", j.sighted("wolfish", 2, 0, 0, "minecraft:overworld") == j);
+        Journal a = j.sighted("grazer", 2, 100, 200, "minecraft:overworld");
+        var seen = a.species().get("grazer").seen();
+        check("a sighting is written", seen.known() && seen.day() == 2 && seen.x() == 100 && seen.z() == 200 && seen.days() == 1);
+        check("the same herd on the same day changes nothing", a.sighted("grazer", 2, 110, 210, "minecraft:overworld") == a);
+        Journal far = a.sighted("grazer", 2, 100 + dev.primordia.core.journal.SpeciesRecord.SIGHTING_STEP, 200, "minecraft:overworld");
+        check("a herd further off the same day moves the place, not the days", far.species().get("grazer").seen().x() != 100
+                && far.species().get("grazer").seen().days() == 1);
+        check("another world is another place", a.sighted("grazer", 2, 100, 200, "minecraft:the_nether") != a);
+        Journal next = a.sighted("grazer", 3, 100, 200, "minecraft:overworld");
+        check("a new day counts", next.species().get("grazer").seen().days() == 2 && next.species().get("grazer").seen().day() == 3);
+        check("a sighting survives a later change", next.befriend("grazer", "Grazer", 4).hunt("grazer", "Grazer", 4)
+                .withBond("grazer", dev.primordia.core.progress.CreatureGoals.Bond.ALLIED, 5).species().get("grazer").seen().days() == 2);
+        check("rows carry the sighting", JournalPages.species(next, Map.of()).get(0).seen().equals(next.species().get("grazer").seen()));
+
+        var F = JournalPages.SpeciesFilter.class;
+        var none = java.util.Optional.<dev.primordia.core.genome.Genome>empty();
+        var cat = List.of(
+                new JournalPages.CatalogueEntry("a", "Aa", "plains", JournalPages.Known.MET, none),
+                new JournalPages.CatalogueEntry("b", "Bb", "plains", JournalPages.Known.MET, none),
+                new JournalPages.CatalogueEntry("c", "Cc", "plains", JournalPages.Known.MET, none),
+                new JournalPages.CatalogueEntry("d", "Dd", "forest", JournalPages.Known.SEEN, none),
+                new JournalPages.CatalogueEntry("e", "", "forest", JournalPages.Known.UNKNOWN, none));
+        int full = dev.primordia.core.progress.StudyLadder.FULL;
+        var rows = List.of(
+                new JournalPages.SpeciesRow("a", "Aa", 30, Reputation.band(30), 1, 0, 1, "", 1),
+                new JournalPages.SpeciesRow("b", "Bb", 90, Reputation.band(90), 3, 0, 1, "", full),
+                new JournalPages.SpeciesRow("c", "Cc", -80, Reputation.band(-80), 0, 4, 1, "", 3));
+        java.util.function.BiFunction<JournalPages.SpeciesFilter, String, Boolean> shows = (f, ids) ->
+                JournalPages.filter(cat, rows, f).stream().map(JournalPages.CatalogueEntry::id).collect(java.util.stream.Collectors.joining()).equals(ids);
+        check("all species", shows.apply(JournalPages.SpeciesFilter.ALL, "abcde"));
+        check("met", shows.apply(JournalPages.SpeciesFilter.MET, "abc"));
+        check("not met yet", shows.apply(JournalPages.SpeciesFilter.UNMET, "de"));
+        check("friends, best standing first: " + Reputation.band(30), Reputation.band(30) != Reputation.Band.FRIENDLY
+                ? shows.apply(JournalPages.SpeciesFilter.FRIENDS, "b") : shows.apply(JournalPages.SpeciesFilter.FRIENDS, "ba"));
+        check("foes", shows.apply(JournalPages.SpeciesFilter.FOES, "c"));
+        check("study unfinished, nearest to complete first", shows.apply(JournalPages.SpeciesFilter.UNSTUDIED, "ca"));
+        String LANG;
+        try {
+            LANG = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+        } catch (java.io.IOException e) {
+            check("lang file readable: " + e, false);
+            return;
+        }
+        for (var f : F.getEnumConstants()) check("lang names filter " + f.id, LANG.contains("\"primordia.ui.journal.species.filter." + f.id + "\""));
+        for (var k : List.of("met", "befriended", "hunted", "allied", "dominated"))
+            check("lang names history line " + k, LANG.contains("\"primordia.ui.journal.species.history." + k + "\""));
     }
 
     static void check(String name, boolean ok) {

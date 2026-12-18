@@ -15,6 +15,15 @@ import java.util.Map;
 public final class JournalCodecs {
     private JournalCodecs() {}
 
+    /** A species' last sighting. Journals from before it have none. */
+    private static final Codec<SpeciesRecord.Sighting> SIGHTING = RecordCodecBuilder.create(i -> i.group(
+            Codec.LONG.optionalFieldOf("day", -1L).forGetter(SpeciesRecord.Sighting::day),
+            Codec.INT.optionalFieldOf("x", 0).forGetter(SpeciesRecord.Sighting::x),
+            Codec.INT.optionalFieldOf("z", 0).forGetter(SpeciesRecord.Sighting::z),
+            Codec.STRING.optionalFieldOf("dimension", "").forGetter(SpeciesRecord.Sighting::dimension),
+            Codec.INT.optionalFieldOf("days", 0).forGetter(SpeciesRecord.Sighting::days)
+    ).apply(i, SpeciesRecord.Sighting::new));
+
     public static final Codec<SpeciesRecord> SPECIES = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.optionalFieldOf("name", "").forGetter(SpeciesRecord::name),
             Codec.LONG.optionalFieldOf("first_met_day", 0L).forGetter(SpeciesRecord::firstMetDay),
@@ -23,7 +32,8 @@ public final class JournalCodecs {
             Codec.STRING.optionalFieldOf("bond", "").forGetter(SpeciesRecord::bond),
             // Saves from before the study ladder (0.18) have no "study": -1 counts the rungs they had reached as paid.
             Codec.INT.optionalFieldOf("study", -1).forGetter(SpeciesRecord::study),
-            Codec.unboundedMap(Codec.STRING, Codec.STRING).optionalFieldOf("pieces", Map.of()).forGetter(SpeciesRecord::pieces)
+            Codec.unboundedMap(Codec.STRING, Codec.STRING).optionalFieldOf("pieces", Map.of()).forGetter(SpeciesRecord::pieces),
+            SIGHTING.optionalFieldOf("last_seen", SpeciesRecord.Sighting.NONE).forGetter(SpeciesRecord::seen)
     ).apply(i, SpeciesRecord::new));
 
     private static final Codec<Map<String, PartFind>> PARTS = Codec.unboundedMap(Codec.STRING, Codec.STRING).xmap(
