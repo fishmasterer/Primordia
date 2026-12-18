@@ -65,6 +65,57 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
     }
 
     /**
+     * The name over a creature you point at, in the mod's own look (tribe playtest, Dec 2026: "better design for
+     * hovering names"): the body face on a dark plate with a coloured rule under it, in place of vanilla's grey box.
+     * The colour says whose it is: teal for yours, sand for another's companion or kin, cream for the wild, red when
+     * downed. A hurt creature shows its health as a thin bar under the rule.
+     */
+    @Override
+    protected void renderNameTag(CreatureEntity e, net.minecraft.network.chat.Component name, PoseStack pose, MultiBufferSource buffers,
+                                 int light, float partialTick) {
+        if (!net.neoforged.neoforge.client.ClientHooks.isNameplateInRenderDistance(e, entityRenderDispatcher.distanceToSqr(e))) return;
+        var at = e.getAttachments().getNullable(net.minecraft.world.entity.EntityAttachment.NAME_TAG, 0, e.getViewYRot(partialTick));
+        if (at == null) return;
+        var viewer = net.minecraft.client.Minecraft.getInstance().player;
+        boolean mine = viewer != null && e.isTame() && viewer.getUUID().equals(e.getOwnerUUID());
+        int ink = e.isDowned() ? dev.primordia.neoforge.client.ui.Tidepool.BAD_LIGHT : mine ? dev.primordia.neoforge.client.ui.Tidepool.DNA
+                : e.isTame() ? dev.primordia.neoforge.client.ui.Tidepool.SAND : dev.primordia.neoforge.client.ui.Tidepool.TEXT;
+        var font = dev.primordia.neoforge.client.ui.Tidepool.font();
+        String text = name.getString();
+        int w = font.width(text), half = w / 2 + 4;
+        float frac = e.getMaxHealth() <= 0 ? 1 : Mth.clamp(e.getHealth() / e.getMaxHealth(), 0, 1);
+        boolean hurt = e.isDowned() || frac < 0.999f;
+        boolean seeThrough = !e.isDiscrete();
+        pose.pushPose();
+        pose.translate(at.x, at.y + 0.5, at.z);
+        pose.mulPose(entityRenderDispatcher.cameraOrientation());
+        pose.scale(0.025f, -0.025f, 0.025f);
+        org.joml.Matrix4f m = pose.last().pose();
+        var plate = buffers.getBuffer(seeThrough ? net.minecraft.client.renderer.RenderType.textBackgroundSeeThrough()
+                : net.minecraft.client.renderer.RenderType.textBackground());
+        plate(plate, m, -half, -3, half, 10, 0x9C0B1216, light);
+        plate(plate, m, -half, 10, half, 11, (ink & 0xFFFFFF) | 0xD0000000, light);
+        if (hurt) {
+            plate(plate, m, -half, 11, half, 14, 0xC00B1216, light);
+            int fill = Math.round((2 * half - 2) * (e.isDowned() ? 0 : frac));
+            int bar = frac < 0.34f ? dev.primordia.neoforge.client.ui.Tidepool.BAD : dev.primordia.neoforge.client.ui.Tidepool.GOOD;
+            if (fill > 0) plate(plate, m, -half + 1, 12, -half + 1 + fill, 13, (bar & 0xFFFFFF) | 0xE0000000, light);
+        }
+        float x = -w / 2f;
+        if (seeThrough) font.drawInBatch(text, x, 0, (ink & 0xFFFFFF) | 0x30000000, false, m, buffers, net.minecraft.client.gui.Font.DisplayMode.SEE_THROUGH, 0, light);
+        font.drawInBatch(text, x, 0, ink, false, m, buffers, net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0, light);
+        pose.popPose();
+    }
+
+    /** One flat quad of a name plate, just behind its text. */
+    private static void plate(com.mojang.blaze3d.vertex.VertexConsumer vc, org.joml.Matrix4f m, float x0, float y0, float x1, float y1, int argb, int light) {
+        vc.addVertex(m, x0, y1, 0.01f).setColor(argb).setLight(light);
+        vc.addVertex(m, x1, y1, 0.01f).setColor(argb).setLight(light);
+        vc.addVertex(m, x1, y0, 0.01f).setColor(argb).setLight(light);
+        vc.addVertex(m, x0, y0, 0.01f).setColor(argb).setLight(light);
+    }
+
+    /**
      * Draws a creature body at the pose stack's origin. Shared by creature entities and by players who play as
      * their creature.
      */

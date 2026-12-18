@@ -42,7 +42,9 @@ public final class HudSync {
 
     public static HudStatePayload build(ServerPlayer p) {
         List<CreatureEntity> pack = new ArrayList<>(p.serverLevel().getEntities(EntityTypeTest.forClass(CreatureEntity.class),
-                c -> c.isAlive() && c.isTame() && c.isOwnedBy(p) && c.order().inPack())); // Nest residents aren't in the party bar
+                // Nest residents aren't in the party bar, and nor are tribe members: they have the tribe strip under it
+                // (tribe playtest, Dec 2026: the whole tribe filled the column and it stopped at 16).
+                c -> c.isAlive() && c.isTame() && c.groupOwner().isEmpty() && c.isOwnedBy(p) && c.order().inPack()));
         pack.sort(Comparator.comparingInt(CreatureEntity::getId)); // stable rows: they don't jump as creatures move
         List<HudStatePayload.Member> members = new ArrayList<>();
         for (CreatureEntity c : pack) {
