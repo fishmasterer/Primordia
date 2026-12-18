@@ -72,9 +72,8 @@ public class EditorScreen extends Screen {
     private final Genome original;
     private Genome draft;
     private int selected = -1;
-    private int palettePage = 0;
     /** Where to say "no parts match", or -1 when the list has parts. */
-    private int emptyListY = -1;
+    private int emptyListY = -1, emptyListX = 8;
 
     // Preview state. Zoom eases toward its target; the view centres on focus, an offset in rig space from the
     // body's middle that F moves to the selected part.
@@ -509,7 +508,7 @@ public class EditorScreen extends Screen {
     private static String search = "";
     private EditBox searchBox;
 
-    /** Category, ability and search rows above the part list. Returns the list's top. */
+    /** Search and ability rows above the part list (the category tabs run down the list's side). Returns the list's top. */
     private int buildFilters(List<PartDefinition> shown) {
         int y = 20, w = leftW;
         searchBox = new EditBox(font, 8, y, w, 14, Component.literal(Tidepool.tr("editor.search")));
@@ -519,7 +518,7 @@ public class EditorScreen extends Screen {
         searchBox.setResponder(v -> {
             if (v.equals(search)) return;
             search = v;
-            palettePage = 0;
+            listScroll[0] = 0;
             rebuildWidgets();
             if (searchBox != null) {
                 setFocused(searchBox);
@@ -529,13 +528,7 @@ public class EditorScreen extends Screen {
         });
         addRenderableWidget(searchBox);
         y += 17;
-        addRenderableWidget(tb(Component.literal("<"), b -> cycleCategory(-1)).bounds(8, y, 14, 14).build());
-        String catLabel = Tidepool.tr(category.key()) + " (" + dev.primordia.core.part.PartCategories.filter(shownBase(), category, "", "", EditorScreen::prettyName).size() + ")";
-        addRenderableWidget(tb(Component.literal(catLabel), b -> cycleCategory(1)).bounds(24, y, w - 32, 14)
-                .tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.cat.tip")))).build());
-        addRenderableWidget(tb(Component.literal(">"), b -> cycleCategory(1)).bounds(w - 6, y, 14, 14).build());
-        y += 17;
-        List<String> abilities = dev.primordia.core.part.PartCategories.abilities(shownBase());
+        List<String> abilities = dev.primordia.core.part.PartCategories.abilities(shown);
         if (!abilityFilter.isEmpty() && !abilities.contains(abilityFilter)) abilityFilter = "";
         String abLabel = abilityFilter.isEmpty() ? Tidepool.tr("editor.ability.any") : Tidepool.tr("editor.ability.only", prettyName(abilityFilter));
         addRenderableWidget(tb(Component.literal("<"), b -> cycleAbility(abilities, -1)).bounds(8, y, 14, 14).build());
@@ -544,19 +537,12 @@ public class EditorScreen extends Screen {
         return y + 18;
     }
 
-    private void cycleCategory(int step) {
-        var cats = dev.primordia.core.part.PartCategories.Category.values();
-        category = cats[Math.floorMod(category.ordinal() + step, cats.length)];
-        palettePage = 0;
-        rebuildWidgets();
-    }
-
     private void cycleAbility(List<String> abilities, int step) {
         List<String> all = new ArrayList<>();
         all.add("");
         all.addAll(abilities);
         abilityFilter = all.get(Math.floorMod(all.indexOf(abilityFilter) + step, all.size()));
-        palettePage = 0;
+        listScroll[0] = 0;
         rebuildWidgets();
     }
 
@@ -568,46 +554,94 @@ public class EditorScreen extends Screen {
         return parts;
     }
 
+    /** The part list's scroll, in pixels, kept across rebuilds and while the game runs. */
+    private static final double[] listScroll = {0};
+    private final PartThumbs thumbs = new PartThumbs();
+    private PartList partList;
+    /** The part being dragged out of the list, not yet over the creature, or null. */
+    private PartDefinition carried;
+    private double carriedX, carriedY;
+    /** The heading over the part list: the open category and how many parts it shows. */
+    private String listHeading = "";
+
     private void buildPalette() {
         List<PartDefinition> base = shownBase();
-        int top = base.size() > 12 ? buildFilters(base) : 20;
-        List<PartDefinition> parts = base.size() > 12
+        boolean filtered = base.size() > 12;
+        int top = filtered ? buildFilters(base) : 20;
+        if (!filtered) category = dev.primordia.core.part.PartCategories.Category.ALL;
+        List<PartDefinition> parts = filtered
                 ? dev.primordia.core.part.PartCategories.filter(base, category, abilityFilter, search, EditorScreen::prettyName) : base;
-        int rowH = 18;
-        int perPage = Math.max(1, (height - top - 30) / rowH);
-        if (parts.isEmpty()) emptyListY = top + 4; else emptyListY = -1;
-        int pages = Math.max(1, (parts.size() + perPage - 1) / perPage);
-        palettePage = Math.min(palettePage, pages - 1);
-        int from = palettePage * perPage;
-        for (int i = from; i < Math.min(parts.size(), from + perPage); i++) {
-            PartDefinition def = parts.get(i);
-            boolean unlocked = usable(def);
-            String label = prettyName(def.id());
-            Button b = tb(Component.literal(label), btn -> {
-                        draft = GenomeEdits.addPart(draft, def);
-                        ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PLACE.get(), 1f);
-                        if (def.slot().kind() == dev.primordia.core.part.PartSlot.Kind.MOUTH) callOut(def.id());
-                        mood.react(def.slot().is(PartSlot.MOUTH) ? dev.primordia.core.anim.EditorMood.Cue.NEW_MOUTH : def.slot().is(PartSlot.LEG) ? dev.primordia.core.anim.EditorMood.Cue.NEW_LEGS : dev.primordia.core.anim.EditorMood.Cue.ADDED);
-                        selected = draft.parts().size() - 1;
-                        vertebra = -1;
+        List<dev.primordia.core.part.PartCategories.Category> cats = new ArrayList<>();
+        java.util.Map<dev.primordia.core.part.PartCategories.Category, PartDefinition> samples = new java.util.EnumMap<>(dev.primordia.core.part.PartCategories.Category.class);
+        if (filtered) {
+            for (var c : dev.primordia.core.part.PartCategories.Category.values()) {
+                List<PartDefinition> in = dev.primordia.core.part.PartCategories.filter(base, c, "", "", EditorScreen::prettyName);
+                if (in.isEmpty()) continue;
+                cats.add(c);
+                samples.put(c, in.stream().filter(this::usable).findFirst().orElse(in.get(0)));
+            }
+        }
+        listHeading = filtered ? Tidepool.tr(category.key()) + " (" + parts.size() + ")" : Tidepool.tr("editor.parts");
+        emptyListY = parts.isEmpty() ? top + 4 : -1;
+        emptyListX = filtered ? 8 + PartList.STRIP_W + 4 : 8;
+        partList = new PartList(8, top, leftW, height - 8 - top, T, parts, cats, samples::get, category, this::usable,
+                def -> usable(def) ? swimEditor() ? describeInWater(def) : describe(def) : Tidepool.tr("editor.locked", def.unlock().hint()),
+                () -> draft, thumbs, listScroll, new PartList.Host() {
+                    @Override public void add(PartDefinition def) { addFromList(def); }
+                    @Override public void carry(PartDefinition def, double mx, double my) { carryFromList(def, mx, my); }
+                    @Override public void dropCarry() { carried = null; }
+                    @Override public void category(dev.primordia.core.part.PartCategories.Category c) {
+                        category = c;
+                        listScroll[0] = 0;
+                        ui(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 1.2f);
                         rebuildWidgets();
-                    })
-                    .bounds(8, top + (i - from) * rowH, leftW, 16)
-                    .tooltip(Tooltip.create(Component.literal(unlocked
-                            ? swimEditor() ? describeInWater(def) : describe(def)
-                            : Tidepool.tr("editor.locked", def.unlock().hint()))))
-                    .cost(def.cost())
-                    .build();
-            b.active = unlocked;
-            addRenderableWidget(b);
-        }
-        if (pages > 1) {
-            int y = height - 26;
-            addRenderableWidget(tb(Component.literal("<"), b -> { palettePage = (palettePage + pages - 1) % pages; rebuildWidgets(); })
-                    .bounds(8, y, 20, 16).build());
-            addRenderableWidget(tb(Component.literal(">"), b -> { palettePage = (palettePage + 1) % pages; rebuildWidgets(); })
-                    .bounds(leftW - 12, y, 20, 16).build());
-        }
+                    }
+                });
+        addRenderableWidget(partList);
+    }
+
+    /** A click on a part in the list: it goes where it fits best. */
+    private void addFromList(PartDefinition def) {
+        draft = GenomeEdits.addPart(draft, def);
+        ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PLACE.get(), 1f);
+        if (def.slot().kind() == dev.primordia.core.part.PartSlot.Kind.MOUTH) callOut(def.id());
+        mood.react(cueFor(def));
+        selected = draft.parts().size() - 1;
+        vertebra = -1;
+        rebuildWidgets();
+    }
+
+    /** How the creature takes a new part: a chomp for a mouth, a few steps for legs, a cheer for the rest. */
+    private static dev.primordia.core.anim.EditorMood.Cue cueFor(PartDefinition def) {
+        return def.slot().is(PartSlot.MOUTH) ? dev.primordia.core.anim.EditorMood.Cue.NEW_MOUTH : def.slot().is(PartSlot.LEG) ? dev.primordia.core.anim.EditorMood.Cue.NEW_LEGS : dev.primordia.core.anim.EditorMood.Cue.ADDED;
+    }
+
+    /** The reaction to a part carried in from the list, held back until it is let go so the body stays still under the mouse. */
+    private dev.primordia.core.anim.EditorMood.Cue cueOnRelease;
+
+    /**
+     * A part dragged out of the list. Over the water it floats under the mouse; once it reaches the creature it is
+     * added there and the drag carries on as an ordinary part drag, so it can be slid to just the right spot.
+     */
+    private void carryFromList(PartDefinition def, double mx, double my) {
+        carried = def;
+        carriedX = mx;
+        carriedY = my;
+        if (!inPreview(mx, my) || pick(mx, my, true) == null) return;
+        carried = null;
+        draft = GenomeEdits.addPart(draft, def);
+        selected = draft.parts().size() - 1;
+        vertebra = -1;
+        dragStart = draft;
+        pressX = mx;
+        pressY = my;
+        moved = true;
+        drag = Drag.PART;
+        mouseDragged(mx, my, 0, 0, 0);
+        ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PLACE.get(), 1f);
+        if (def.slot().kind() == dev.primordia.core.part.PartSlot.Kind.MOUTH) callOut(def.id());
+        cueOnRelease = cueFor(def);
+        rebuildWidgets();
     }
 
     // ---- the inspector: whatever is selected -------------------------------------------------------------
@@ -1039,14 +1073,14 @@ public class EditorScreen extends Screen {
             return;
         }
         super.render(g, mouseX, mouseY, partialTick);
-        T.heading(g, font, Tidepool.tr("editor.parts"), 8, 8, 0);
+        T.heading(g, font, Tidepool.fit(font, listHeading, leftW), 8, 8, 0);
         int tcx = (prevX0 + prevX1) / 2;
         T.titlePlate(g, font, Tidepool.fit(font, draft.name(), prevX1 - prevX0 - 40), tcx, 7);
 
         if (restoredAt > 0 && Util.getMillis() - restoredAt < RESTORED_NOTE_MS) {
             Tidepool.centred(g, font, Tidepool.fit(font, Tidepool.tr("editor.restored"), prevX1 - prevX0 - 8), (prevX0 + prevX1) / 2, prevY0 + 20, T.dna(), true);
         }
-        if (emptyListY >= 0) g.drawString(font, Tidepool.fit(font, Tidepool.tr("editor.no_match"), leftW), 8, emptyListY, T.muted(), false);
+        if (emptyListY >= 0) g.drawString(font, Tidepool.fit(font, Tidepool.tr("editor.no_match"), leftW + 8 - emptyListX), emptyListX, emptyListY, T.muted(), false);
         // Preview creature.
         renderPreview(g);
         renderInspectorHeader(g);
@@ -1072,7 +1106,12 @@ public class EditorScreen extends Screen {
         g.pose().pushPose();
         g.pose().translate(0, 0, 400);
         for (Button b : toolbar) b.render(g, mouseX, mouseY, partialTick);
-        if (pendingTip != null) g.renderTooltip(font, Component.literal(pendingTip), mouseX, mouseY);
+        if (carried != null) {
+            // The part being dragged out of the list floats under the mouse until it reaches the creature.
+            PartThumbs.draw(g, thumbs.get(carried, draft), (int) carriedX, (int) carriedY, 22);
+        }
+        if (pendingTip == null && partList != null && carried == null) pendingTip = partList.hoverTip(mouseX, mouseY);
+        if (pendingTip != null) g.renderTooltip(font, font.split(Component.literal(pendingTip), 180), mouseX, mouseY);
         g.pose().popPose();
     }
 
@@ -1843,6 +1882,10 @@ public class EditorScreen extends Screen {
     public boolean mouseReleased(double mx, double my, int button) {
         mouseHeld = false;
         snap = null;
+        if (cueOnRelease != null) {
+            mood.react(cueOnRelease);
+            cueOnRelease = null;
+        }
         if (pressedBody && drag == Drag.ORBIT && !moved && !confirmLeave && paintSlot < 0) {
             pressedBody = false;
             if (selected >= 0 || vertebra >= 0) {
