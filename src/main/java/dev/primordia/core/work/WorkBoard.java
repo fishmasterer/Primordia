@@ -52,10 +52,15 @@ public final class WorkBoard {
     /** Restores a saved order as it was. */
     public void restore(WorkOrder order) { orders.put(order.id(), order); }
 
-    /** Drops finished and cancelled orders; the newest {@code keep} of them stay for the record. */
+    /**
+     * Drops finished and cancelled orders; the newest {@code keep} of them stay for the record. A settlement's finished
+     * orders always stay: each is the record of a standing hut or town building (where it is, which way it faces),
+     * read by the damage check and by whoever uses the building. Moving or removing the building cancels the order.
+     */
     public void prune(int keep) {
         List<UUID> closed = new ArrayList<>();
-        for (WorkOrder o : orders.values()) if (!o.status().open()) closed.add(o.id());
+        for (WorkOrder o : orders.values())
+            if (!o.status().open() && !(o.status() == WorkOrder.Status.DONE && o.owner().kind() == Owner.Kind.SETTLEMENT)) closed.add(o.id());
         for (int i = 0; i < closed.size() - keep; i++) orders.remove(closed.get(i));
         assigned.values().removeIf(id -> !orders.containsKey(id) || !orders.get(id).status().open());
     }
