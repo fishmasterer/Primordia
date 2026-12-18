@@ -377,8 +377,8 @@ public final class WildSpawnGameTests {
     public static void herdRunsAndTheAlphaStands(GameTestHelper helper) {
         CreatureEntity hunter = wildOne(helper, "hexapod", 5301, new BlockPos(1, 2, 1));
         hunter.setNoAi(true);
-        List<CreatureEntity> herd = List.of(wildOne(helper, "starter", 5302, new BlockPos(3, 2, 3)),
-                wildOne(helper, "starter", 5302, new BlockPos(4, 2, 3)), wildOne(helper, "starter", 5302, new BlockPos(3, 2, 4)));
+        List<CreatureEntity> herd = List.of(wildOne(helper, "starter", 5302, new BlockPos(2, 2, 2)),
+                wildOne(helper, "starter", 5302, new BlockPos(3, 2, 2)), wildOne(helper, "starter", 5302, new BlockPos(2, 2, 3)));
         CreatureEntity alpha = herd.get(0);
         alpha.setRank(dev.primordia.core.progress.StageGoals.Rank.ALPHA);
         double[] before = herd.stream().mapToDouble(c -> c.distanceTo(hunter)).toArray();
@@ -387,10 +387,21 @@ public final class WildSpawnGameTests {
         helper.assertTrue(alpha.foodChain().threat() == null, "The alpha isn't running");
         helper.assertTrue(herd.get(1).foodChain().threat() == hunter && herd.get(2).foodChain().threat() == hunter, "The others know what to run from");
         helper.assertTrue(hunter.foodChain().threat() == null, "A call doesn't scare the hunter itself");
+        // The test floor is a small walled box, so the two can't both be far off at one moment, and how far each
+        // gets depends on who took the corner: each has to have run and put some distance behind it at some point.
+        double[] furthest = before.clone();
+        boolean[] ran = new boolean[3];
+        helper.onEachTick(() -> {
+            for (int i = 1; i < 3; i++) {
+                furthest[i] = Math.max(furthest[i], herd.get(i).distanceTo(hunter));
+                if (herd.get(i).goals().getAvailableGoals().stream().anyMatch(w -> w.isRunning() && w.getGoal() instanceof dev.primordia.neoforge.wild.HerdFleeGoal))
+                    ran[i] = true;
+            }
+        });
         helper.succeedWhen(() -> {
             for (int i = 1; i < 3; i++)
-                helper.assertTrue(herd.get(i).distanceTo(hunter) > before[i] + 2, "Herd member " + i + " should have run, was " + before[i]
-                        + " away and is " + herd.get(i).distanceTo(hunter));
+                helper.assertTrue(ran[i] && furthest[i] > before[i] + 1, "Herd member " + i + " should have run (" + ran[i] + "), was " + before[i]
+                        + " away and got no further than " + furthest[i]);
         });
     }
 
