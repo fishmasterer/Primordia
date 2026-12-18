@@ -220,6 +220,7 @@ public final class TownTrade {
         int made = 0;
         for (Town to : TownSavedData.get(server).all()) {
             if (to.id().equals(from.id()) || !isOpen(server, from.id(), to.id())) continue;
+            if (dev.primordia.neoforge.civ.rival.Robbery.holds(server, from.id(), to.id())) continue; // its caravan is held on the road
             for (int i = 0; i < PlayerTrade.PER_ROUTE_DAY; i++) {
                 Optional<String> item = pick(stores, wants(server, to.id()));
                 if (item.isEmpty() || deliver(server, from, to, item.get()).isEmpty()) break;
@@ -230,7 +231,7 @@ public final class TownTrade {
         return made;
     }
 
-    static Optional<String> pick(List<Container> stores, List<String> wants) {
+    public static Optional<String> pick(List<Container> stores, List<String> wants) {
         Map<String, Integer> have = new HashMap<>();
         for (Container ct : stores)
             for (int i = 0; i < ct.getContainerSize(); i++) {
@@ -242,7 +243,7 @@ public final class TownTrade {
         return Optional.empty(); // crews carry only what the other town asks for; anything else goes in person
     }
 
-    static void take(List<Container> stores, String item, int n) {
+    public static void take(List<Container> stores, String item, int n) {
         for (Container ct : stores)
             for (int i = 0; i < ct.getContainerSize() && n > 0; i++) {
                 ItemStack s = ct.getItem(i);
