@@ -423,6 +423,26 @@ public final class SaveGameTests {
         helper.succeed();
     }
 
+    /** Tribe work v1 -> v2: a tribe saved before Auto keeps its chief's counts (Auto off); new tribes start with it on. */
+    @GameTest(template = "floor", batch = "save")
+    public static void oldTribeWorkKeepsItsCounts(GameTestHelper helper) {
+        CompoundTag v1 = new CompoundTag();
+        v1.putInt(Versioned.TAG, 1);
+        net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+        CompoundTag w = new CompoundTag();
+        w.putUUID("Tribe", new UUID(5, 6));
+        CompoundTag targets = new CompoundTag();
+        targets.putInt("builder", 4);
+        w.put("Targets", targets);
+        list.add(w);
+        v1.put("Work", list);
+        CompoundTag up = Versioned.upgrade(v1, SaveFormats.TRIBE_WORK);
+        CompoundTag first = up.getList("Work", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0);
+        helper.assertTrue(first.contains("Auto") && !first.getBoolean("Auto"), "Auto off for an old tribe: " + first);
+        helper.assertTrue(dev.primordia.core.tribe.TribeWork.fresh(new UUID(1, 1), dev.primordia.core.progress.Diet.HERBIVORE).auto(), "on for a new one");
+        helper.succeed();
+    }
+
     /** v1 -> v2: the creature-stage gatherer job is renamed hauler; other jobs and creatures without one are untouched. */
     @GameTest(template = "floor", batch = "save")
     public static void creatureGathererBecomesHauler(GameTestHelper helper) {

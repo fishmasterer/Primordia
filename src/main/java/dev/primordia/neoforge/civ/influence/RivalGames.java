@@ -57,11 +57,11 @@ public final class RivalGames {
     public static boolean invite(ServerPlayer p, UUID guest, int stake) {
         MinecraftServer server = p.server;
         Optional<Town> host = RivalCities.townOf(server, p.getUUID());
-        if (host.isEmpty()) { Notify.chat(p, Notify.Tone.NOTE, "civ.rival_games.no_town"); return false; }
+        if (host.isEmpty()) { Notify.bar(p, Notify.Tone.NOTE, "civ.rival_games.no_town"); return false; }
         if (!Roles.check(p, host.get(), TownRoles.Act.FESTIVAL)) return false;
         Optional<Town> g = TownSavedData.get(server).get(guest);
-        if (g.isEmpty() || guest.equals(host.get().id())) { Notify.chat(p, Notify.Tone.NOTE, "civ.diplomacy.no_such_town"); return false; }
-        if (!Diplomacy.met(server, host.get().id(), guest)) { Notify.chat(p, Notify.Tone.NOTE, "civ.rival_games.not_met", g.get().name()); return false; }
+        if (g.isEmpty() || guest.equals(host.get().id())) { Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.no_such_town"); return false; }
+        if (!Diplomacy.met(server, host.get().id(), guest)) { Notify.bar(p, Notify.Tone.NOTE, "civ.rival_games.not_met", g.get().name()); return false; }
         int s = InfluenceRules.stake(stake);
         invites.get().put(host.get().id(), new Invite(guest, s, false));
         Notify.chatAll(server, RivalCities.members(server, host.get()), Notify.Tone.NEWS, "civ.rival_games.invited", g.get().name(), s);
@@ -76,11 +76,11 @@ public final class RivalGames {
         Optional<Town> h = TownSavedData.get(server).get(host);
         Invite inv = invites.get().get(host);
         if (mine.isEmpty() || h.isEmpty() || inv == null || !inv.guest().equals(mine.get().id())) {
-            Notify.chat(p, Notify.Tone.NOTE, "civ.rival_games.no_invitation");
+            Notify.bar(p, Notify.Tone.NOTE, "civ.rival_games.no_invitation");
             return false;
         }
         if (Roles.rank(server, mine.get(), p.getUUID()) != TownRoles.Rank.LEADER) {
-            Notify.chat(p, Notify.Tone.NOTE, "civ.rival_games.leader_accepts");
+            Notify.news(p, Notify.Tone.NOTE, "civ.rival_games.leader_accepts");
             return false;
         }
         invites.get().put(host, new Invite(inv.guest(), inv.stake(), true));
@@ -108,8 +108,8 @@ public final class RivalGames {
         s.stake = paid;
         List<UUID> both = new ArrayList<>(RivalCities.members(server, t));
         both.addAll(RivalCities.members(server, g.get()));
-        Notify.chatAll(server, both, Notify.Tone.NEWS, "civ.rival_games.begin", t.name(), g.get().name(), paid * 2);
-        if (inv.stake() > 0 && paid == 0) Notify.chatAll(server, both, Notify.Tone.NOTE, "civ.rival_games.no_stake", inv.stake());
+        Notify.newsAll(server, both, Notify.Tone.NEWS, "civ.rival_games.begin", t.name(), g.get().name(), paid * 2);
+        if (inv.stake() > 0 && paid == 0) Notify.barAll(server, both, Notify.Tone.NOTE, "civ.rival_games.no_stake", inv.stake());
     }
 
     /** The guest town's players at the stage, at most {@link InfluenceRules#GUEST_PLAYERS}, in a fixed order. */
@@ -352,8 +352,8 @@ public final class RivalGames {
         List<UUID> both = new ArrayList<>(RivalCities.members(server, t));
         g.ifPresent(o -> both.addAll(RivalCities.members(server, o)));
         String guestName = g.map(Town::name).orElse("?");
-        if (result == 0) Notify.chatAll(server, both, Notify.Tone.NEWS, "civ.rival_games.draw", t.name(), guestName, s.wins, s.guestWins);
-        else Notify.chatAll(server, both, Notify.Tone.NEWS, "civ.rival_games.result", result > 0 ? t.name() : guestName,
+        if (result == 0) Notify.newsAll(server, both, Notify.Tone.NEWS, "civ.rival_games.draw", t.name(), guestName, s.wins, s.guestWins);
+        else Notify.newsAll(server, both, Notify.Tone.NEWS, "civ.rival_games.result", result > 0 ? t.name() : guestName,
                 Math.max(s.wins, s.guestWins), Math.min(s.wins, s.guestWins), pot);
     }
 
@@ -408,13 +408,13 @@ public final class RivalGames {
                         .then(Commands.argument("town", StringArgumentType.greedyString()).executes(c -> {
                             ServerPlayer p = c.getSource().getPlayerOrException();
                             Optional<UUID> town = Diplomacy.resolve(p.server, StringArgumentType.getString(c, "town"));
-                            if (town.isEmpty()) { Notify.chat(p, Notify.Tone.NOTE, "civ.diplomacy.no_such_town"); return 0; }
+                            if (town.isEmpty()) { Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.no_such_town"); return 0; }
                             return invite(p, town.get(), IntegerArgumentType.getInteger(c, "stake")) ? 1 : 0;
                         }))))
                 .then(Commands.literal("accept").then(Commands.argument("town", StringArgumentType.greedyString()).executes(c -> {
                     ServerPlayer p = c.getSource().getPlayerOrException();
                     Optional<UUID> town = Diplomacy.resolve(p.server, StringArgumentType.getString(c, "town"));
-                    if (town.isEmpty()) { Notify.chat(p, Notify.Tone.NOTE, "civ.diplomacy.no_such_town"); return 0; }
+                    if (town.isEmpty()) { Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.no_such_town"); return 0; }
                     return accept(p, town.get()) ? 1 : 0;
                 })))));
     }

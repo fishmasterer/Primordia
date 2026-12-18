@@ -92,7 +92,7 @@ public class BarterStumpBlockEntity extends BaseContainerBlockEntity implements 
             case DONE -> {
                 buyer.displayClientMessage(Notify.text("goods.barter_stump_block_entity.bought_from", words(lastSold), ownerName), true);
                 ServerPlayer seller = owner == null ? null : buyer.server.getPlayerList().getPlayer(owner);
-                if (seller != null) Notify.chat(seller, Notify.Tone.NEWS, "goods.barter_stump_block_entity.bought_at_barter_stump", buyer.getScoreboardName(), words(lastSold));
+                if (seller != null) Notify.news(seller, Notify.Tone.NEWS, "goods.barter_stump_block_entity.bought_at_barter_stump", buyer.getScoreboardName(), words(lastSold));
             }
         }
         return s;

@@ -156,7 +156,12 @@ public final class LookCard {
     private static Component tribeLine(dev.primordia.neoforge.network.LookInfoPayload known) {
         Component role = known.role().isEmpty() ? Component.empty()
                 : Component.literal(" · ").append(Component.translatable("primordia.ui.journal.pack.job." + known.role()));
-        return Component.translatable("primordia.look.tribe", known.tribe()).append(role);
+        Component line = Component.translatable("primordia.look.tribe", known.tribe()).append(role);
+        // What it is doing, or why it can't (job system redesign, look card).
+        if (!known.reason().isEmpty()) return line.copy().append(Component.literal(" · ")).append(Component.literal(
+                Tidepool.tr("jobs.waiting", TotemScreen.reasonText(known.reason()))).withStyle(s -> s.withColor(Tidepool.BAD_LIGHT & 0xFFFFFF)));
+        if (!known.task().isEmpty()) return line.copy().append(Component.literal(" · " + Tidepool.tr("jobs.task." + known.task())));
+        return line;
     }
 
     private static Component statusLine(StatusBoard.Entry status) {

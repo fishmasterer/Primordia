@@ -502,7 +502,7 @@ public final class Forms {
         p.removeEffect(MobEffects.WEAKNESS);
         p.removeEffect(MobEffects.DIG_SLOWDOWN);
         sync(p);
-        Notify.chat(p, Notify.Tone.NEWS, "form.forms.revived_by", by.getName().getString());
+        Notify.event(p, "creature", "form.forms.revived_by", by.getName().getString());
     }
 
     /** The clock ran out somewhere safe: the player gets up by themselves, weaker than a revive leaves them. */
@@ -513,7 +513,7 @@ public final class Forms {
         p.removeEffect(MobEffects.WEAKNESS);
         p.removeEffect(MobEffects.DIG_SLOWDOWN);
         sync(p);
-        Notify.chat(p, Notify.Tone.NEWS, "form.forms.got_up_alone");
+        Notify.event(p, "creature", "form.forms.got_up_alone");
     }
 
     /** True if a living, standing player allied with {@code who} is close enough to hold its revive clock. */

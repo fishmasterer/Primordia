@@ -101,7 +101,7 @@ public final class GoalScent {
         if (!p.getInventory().add(s)) return false;
         data.putBoolean(GIVEN, true);
         p.getPersistentData().put(Player.PERSISTED_NBT_TAG, data);
-        if (first) p.sendSystemMessage(Notify.text("progress.goal_scent.find_goal_scent").withStyle(ChatFormatting.GREEN)
+        if (first) dev.primordia.neoforge.util.Notify.event(p, "creature", Notify.text("progress.goal_scent.find_goal_scent").withStyle(ChatFormatting.GREEN)
                 .append(Notify.text("progress.goal_scent.use_sniff_out_roughly")
                         .withStyle(ChatFormatting.GRAY)));
         return true;

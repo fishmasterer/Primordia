@@ -58,7 +58,7 @@ public final class Governors {
             setFocus(p.server, c.id(), t.id(), f);
             s = RivalCityData.get(p.server).existing(c.id(), t.id()).orElse(s);
         }
-        p.sendSystemMessage(Component.literal(line(s, online) + (governed(s, online) ? ". Sneak-use the Hall to change its focus." : "."))
+        dev.primordia.neoforge.util.Notify.news(p, Component.literal(line(s, online) + (governed(s, online) ? ". Sneak-use the Hall to change its focus." : "."))
                 .withStyle(ChatFormatting.AQUA));
     }
 

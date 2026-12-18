@@ -181,7 +181,7 @@ public final class Rivals {
             Relations.change(server, Side.tribe(t.id()), Side.tribe(r.id()), r.startMeter());
             ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
             if (chief != null)
-                Notify.chat(chief, Notify.Tone.NEWS, "tribe.rivals.rival_tribe_has_settled", r.name(), distanceWords(t, r));
+                Notify.event(chief, "tribe", "tribe.rivals.rival_tribe_has_settled", r.name(), distanceWords(t, r));
         }
         return have;
     }
@@ -227,7 +227,44 @@ public final class Rivals {
                 || s.is(Blocks.HAY_BLOCK) || s.is(Blocks.DIRT_PATH);
     }
 
+    /**
+     * The most a camp's ground may rise and fall across its clearing (0.24.6 playtest: "a tribe can just spawn halfway
+     * hanging off a cliff"). Steeper sites are passed over for a gentler spot round the ring; if none fits, the camp
+     * goes down anyway on the most level ground there, and its edge is graded into the hillside.
+     */
+    static final int CAMP_STEEP = 10;
+    /** How wide the graded ring round a camp is. */
+    static final int CAMP_TAPER = 8;
+
+    /** The ground's height at points across a camp's clearing round (x, z), under any trees. */
+    static int[] heights(ServerLevel level, int x, int z) {
+        int r = dev.primordia.core.tribe.CampPlan.RADIUS;
+        java.util.List<Integer> out = new java.util.ArrayList<>();
+        for (int dx = -r; dx <= r; dx += 3)
+            for (int dz = -r; dz <= r; dz += 3)
+                if (dx * dx + dz * dz <= r * r) out.add(groundY(level, x + dx, z + dz));
+        return out.stream().mapToInt(Integer::intValue).sorted().toArray();
+    }
+
+    /** How far the ground rises and falls across a camp's clearing. */
+    public static int spread(ServerLevel level, int x, int z) {
+        int[] h = heights(level, x, z);
+        return h[h.length - 1] - h[0];
+    }
+
+    /** The level a camp's ground is cut and filled to: the middle height of its clearing, so as much is cut as filled. */
+    public static int padY(ServerLevel level, int x, int z) {
+        int[] h = heights(level, x, z);
+        return h[h.length / 2];
+    }
+
     public static Site site(MinecraftServer server, ServerLevel level, RivalTribe r, int x, int z) {
+        Site s = siteGround(server, level, r, x, z);
+        return s == Site.GOOD && spread(level, x, z) > CAMP_STEEP ? Site.BAD : s;
+    }
+
+    /** As {@link #site}, but any slope will do. */
+    static Site siteGround(MinecraftServer server, ServerLevel level, RivalTribe r, int x, int z) {
         if (wetBiome(level.getBiome(new BlockPos(x, 64, z)))) return Site.BAD;
         for (RivalTribe o : RivalSavedData.get(server).all())
             if (!o.id().equals(r.id()) && o.camp().dim().equals(r.camp().dim())
@@ -279,7 +316,14 @@ public final class Rivals {
         if (here == Site.BAD) {
             // MineColonies and Minecraft's own villages only build on fitting ground: try spots round the same ring.
             Optional<int[]> better = betterSite(server, level, r);
-            if (better.isEmpty()) return r; // nowhere fits yet; look again later
+            if (better.isEmpty()) {
+                // Nowhere round the ring is level enough: build here if only the slope was wrong, graded into the hill.
+                if (!r.nether() && siteGround(server, level, r, r.camp().x(), r.camp().z()) == Site.GOOD) {
+                    BlockPos totem = RivalCampBuilder.build(level, r, r.camp().x(), r.camp().z());
+                    return r.placedAt(totem.getY());
+                }
+                return r; // nowhere fits yet; look again later
+            }
             int[] xz = better.get();
             RivalTribe moved = r.movedTo(xz[0], xz[1]);
             return level.hasChunkAt(new BlockPos(xz[0], 0, xz[1])) && site(server, level, moved, xz[0], xz[1]) == Site.GOOD
@@ -305,11 +349,51 @@ public final class Rivals {
      * the slope.
      */
     static void levelGround(ServerLevel level, BlockPos at, int half) {
-        levelGround(level, at, half, 6, Blocks.DIRT.defaultBlockState());
+        levelGround(level, at, half, CAMP_STEEP + 6, CAMP_STEEP + 4, Blocks.DIRT.defaultBlockState());
+    }
+
+    /**
+     * Grades the ring round a camp's clearing (centre {@code at}, floor at its y) into the land: each column out to
+     * {@link #CAMP_TAPER} blocks is cut or filled toward the camp's level, eased, so the camp sits in the hillside
+     * rather than on a pad with sheer walls. Built things, water and the trees' trunks are left alone.
+     */
+    public static void taper(ServerLevel level, BlockPos at, int half) {
+        int floor = at.getY() - 1, out = half + CAMP_TAPER;
+        for (int dx = -out; dx <= out; dx++)
+            for (int dz = -out; dz <= out; dz++) {
+                int d = (int) Math.ceil(Math.sqrt(dx * dx + dz * dz) - (half + 0.5));
+                if (d <= 0 || d > CAMP_TAPER) continue;
+                int x = at.getX() + dx, z = at.getZ() + dz;
+                if (!level.isLoaded(new BlockPos(x, floor, z))) continue;
+                int top = groundY(level, x, z) - 1;
+                BlockPos surfaceAt = new BlockPos(x, top, z);
+                var s = level.getBlockState(surfaceAt);
+                if (!level.getFluidState(surfaceAt).isEmpty() || built(level, surfaceAt)) continue;
+                int target = dev.primordia.core.civ.rival.RivalCityLayout.taperHeight(floor, top, d, CAMP_TAPER);
+                if (target == top) continue;
+                var surface = s.is(net.minecraft.tags.BlockTags.SAND) || s.is(Blocks.GRAVEL) || s.is(Blocks.SNOW_BLOCK) ? s : Blocks.GRASS_BLOCK.defaultBlockState();
+                var fill = s.is(net.minecraft.tags.BlockTags.SAND) ? s : Blocks.DIRT.defaultBlockState();
+                if (target > top) for (int y = top; y < target; y++) level.setBlock(new BlockPos(x, y, z), fill, 2);
+                else for (int y = top; y > target; y--) level.setBlock(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState(), 2);
+                level.setBlock(new BlockPos(x, target, z), surface, 2);
+                // Plants and trunks left standing over a cut, or buried by a fill, go.
+                for (int dy = 1; dy <= 16; dy++) {
+                    BlockPos up = new BlockPos(x, target + dy, z);
+                    var st = level.getBlockState(up);
+                    if (st.isAir()) { if (dy > 2) break; continue; }
+                    if (!(st.canBeReplaced() || dev.primordia.neoforge.work.Building.treePart(st)) || built(level, up)) break;
+                    level.setBlock(up, Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
     }
 
     /** As above, clearing {@code above} blocks up and filling with {@code fill} (netherrack under a Nether camp). */
     static void levelGround(ServerLevel level, BlockPos at, int half, int above, net.minecraft.world.level.block.state.BlockState fill) {
+        levelGround(level, at, half, above, 4, fill);
+    }
+
+    /** As above, filling down to {@code below} blocks under the floor (a camp cut into a hillside needs more). */
+    static void levelGround(ServerLevel level, BlockPos at, int half, int above, int below, net.minecraft.world.level.block.state.BlockState fill) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int dx = -half; dx <= half; dx++)
             for (int dz = -half; dz <= half; dz++) {
@@ -319,7 +403,7 @@ public final class Rivals {
                     var st = level.getBlockState(p);
                     if (!st.isAir() && !built(level, p)) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
                 }
-                for (int dy = 1; dy <= 4; dy++) {
+                for (int dy = 1; dy <= below; dy++) {
                     p.set(at.getX() + dx, at.getY() - dy, at.getZ() + dz);
                     var st = level.getBlockState(p);
                     if (st.isAir() || st.canBeReplaced() || !level.getFluidState(p).isEmpty())
@@ -421,13 +505,13 @@ public final class Rivals {
             int have = TribeSavedData.get(server).get(t.id()).map(Tribe::food).orElse(0);
             if (have < RivalRules.DELIVERY_FOOD) {
                 if (chief != null && WorldClock.tryCooldown(server, "trader_food", t.id(), RivalRules.DELIVERY_GAP_TICKS))
-                    Notify.chat(chief, Notify.Tone.NOTE, "tribe.rivals.traders_need_food_in", RivalRules.DELIVERY_FOOD, r.name());
+                    Notify.bar(chief, Notify.Tone.NOTE, "tribe.rivals.traders_need_food_in", RivalRules.DELIVERY_FOOD, r.name());
                 return;
             }
             Tribes.takeFood(server, t.id(), RivalRules.DELIVERY_FOOD);
             if (deliver(server, r.id()) && chief != null) {
                 RivalTribe after = RivalSavedData.get(server).get(r.id()).orElse(r);
-                if (!after.won()) Notify.chat(chief, Notify.Tone.NOTE, "tribe.rivals.trader_brought", r.askToday(day).name().toLowerCase(), r.name(), after.trade().deliveries(), RivalRules.ALLY_DELIVERIES);
+                if (!after.won()) Notify.news(chief, Notify.Tone.NOTE, "tribe.rivals.trader_brought", r.askToday(day).name().toLowerCase(), r.name(), after.trade().deliveries(), RivalRules.ALLY_DELIVERIES);
             }
         }
     }
@@ -729,19 +813,20 @@ public final class Rivals {
             return;
         }
         TribeUpgradeData.rivalSample(chief, before.species()); // a part from their bodies to take to the editor (0.17)
+        dev.primordia.neoforge.stage.Transitions.award(chief, "discover/rival_won");
         dev.primordia.neoforge.progress.BodyGrowthEvents.rivalWon(chief, o.rival().id()); // and room on your body for it (0.26)
         if (pays) Progression.giveDna(chief, o.dna(), "won the " + before.name());
-        else Notify.chat(chief, Notify.Tone.NOTE, "tribe.rivals.already_hold_this_route");
+        else Notify.bar(chief, Notify.Tone.NOTE, "tribe.rivals.already_hold_this_route");
         if (route == RivalTribe.Route.RAID) {
             int joined = RivalCamps.survivorsJoin(server, o.rival(), chief);
-            if (joined > 0) Notify.chat(chief, Notify.Tone.NOTE, "tribe.rivals.their_survivors_joined_tribe", joined);
+            if (joined > 0) Notify.news(chief, Notify.Tone.NOTE, "tribe.rivals.their_survivors_joined_tribe", joined);
         }
-        if (!winLine.isEmpty()) chief.sendSystemMessage(Component.literal(winLine).withStyle(ChatFormatting.GOLD));
+        if (!winLine.isEmpty()) dev.primordia.neoforge.util.Notify.event(chief, "tribe", Component.literal(winLine).withStyle(ChatFormatting.GOLD));
         RivalView.Board b = board(server, tribe.get().id());
-        Notify.chat(chief, Notify.Tone.NOTE, "tribe.rivals.rival_tribes_won_needed", b.won(), b.needed(), (b.total() > b.needed() ? " (" + b.total() + " nearby)." : "."));
+        Notify.bar(chief, Notify.Tone.NOTE, "tribe.rivals.rival_tribes_won_needed", b.won(), b.needed(), (b.total() > b.needed() ? " (" + b.total() + " nearby)." : "."));
         if (b.readyForTown()) Tribes.announceTown(server, tribe.get());
         else if (b.rivalsWon())
-            Notify.chat(chief, Notify.Tone.NEWS, "tribe.rivals.enough_rivals_are_won", TribeRules.TOWN_MEMBERS);
+            Notify.event(chief, "tribe", "tribe.rivals.enough_rivals_are_won", TribeRules.TOWN_MEMBERS);
     }
 
     /**
@@ -781,7 +866,7 @@ public final class Rivals {
         for (RivalTribe r : RivalSavedData.get(server).of(t.id())) {
             if (r.won() || have.contains(r.id().toString())) continue;
             given.add(net.minecraft.nbt.StringTag.valueOf(r.id().toString()));
-            Notify.chat(chief, Notify.Tone.NEWS, "tribe.rivals.scouts_report_have_made", r.name(), distanceWords(t, r));
+            Notify.event(chief, "tribe", "tribe.rivals.scouts_report_have_made", r.name(), distanceWords(t, r));
         }
         persisted.put(COMPASSES_GIVEN, given);
         chief.getPersistentData().put(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG, persisted);

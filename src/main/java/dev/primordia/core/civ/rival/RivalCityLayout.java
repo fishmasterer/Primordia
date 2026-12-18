@@ -122,9 +122,14 @@ public final class RivalCityLayout {
      * to the land's own {@code land}, eased so the bank is gentle at both ends.
      */
     public static int taperHeight(int city, int land, int d) {
+        return taperHeight(city, land, d, TAPER);
+    }
+
+    /** As {@link #taperHeight(int, int, int)} over a ring {@code width} blocks wide (a tribe camp's is narrower). */
+    public static int taperHeight(int city, int land, int d, int width) {
         if (d <= 0) return city;
-        if (d > TAPER) return land;
-        double t = (double) d / (TAPER + 1);
+        if (d > width) return land;
+        double t = (double) d / (width + 1);
         double ease = t * t * (3 - 2 * t);
         return (int) Math.round(city + (land - city) * ease);
     }

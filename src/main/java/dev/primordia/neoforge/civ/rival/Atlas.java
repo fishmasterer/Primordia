@@ -87,6 +87,7 @@ public final class Atlas {
         for (String g : RivalCityRules.GOODS) names.put(g, RivalCityWorld.itemName(g));
 
         List<OpenAtlasPayload.City> cities = new ArrayList<>();
+        List<OpenAtlasPayload.Route> routes = new ArrayList<>();
         List<int[]> points = new ArrayList<>();
         for (UUID id : data.atlas(t.id())) {
             Optional<RivalCity> oc = data.get(id);
@@ -100,6 +101,7 @@ public final class Atlas {
                         List.of("Rumoured: somewhere in this ring. Come within " + RivalCityRules.MEET_RANGE + " blocks to meet it.")));
                 continue;
             }
+            routes.add(new OpenAtlasPayload.Route(c.name(), TradeRoutes.isOpen(server, id, t.id()), TradeRoutes.book(server, c, t)));
             int meter = Relations.get(server, Side.town(t.id()), Side.city(id)).meter();
             var standing = RivalCities.standing(server, c, t);
             int relation = RivalCityRules.relation(meter, standing);
@@ -132,7 +134,14 @@ public final class Atlas {
         if (here) points.add(new int[]{p.getBlockX(), p.getBlockZ()});
         int radius = AtlasView.radius(hx, hz, points);
         return Optional.of(new OpenAtlasPayload(t.name(), hx, hz, radius, here ? p.getBlockX() : hx, here ? p.getBlockZ() : hz,
-                p.getYRot(), cities, posts, nodes, others));
+                p.getYRot(), cities, posts, nodes, others, sortedRoutes(routes)));
+    }
+
+    /** Open routes first, then the rest, each by name. */
+    static List<OpenAtlasPayload.Route> sortedRoutes(List<OpenAtlasPayload.Route> routes) {
+        List<OpenAtlasPayload.Route> out = new ArrayList<>(routes);
+        out.sort(java.util.Comparator.comparing((OpenAtlasPayload.Route r) -> !r.open()).thenComparing(OpenAtlasPayload.Route::city));
+        return out;
     }
 
     /** Sneak-use: survey the ground here as a Claim Post would; a hit is marked for the whole town. */
@@ -152,7 +161,7 @@ public final class Atlas {
         }
         RivalCityData.get(p.server).addNode(t.get().id(), new RivalCityData.Node(level.dimension().location().toString(), at.getX(), at.getZ(), kind.get().id));
         level.playSound(null, at, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
-        Notify.chat(p, Notify.Tone.NEWS, "civ.atlas.found_marked_on_town", kind.get().displayName, ClaimNodes.dailyYield(kind.get(), Math.hypot(at.getX() - t.get().hall().x(), at.getZ() - t.get().hall().z())), kind.get().good.name().toLowerCase());
+        Notify.event(p, "town", "civ.atlas.found_marked_on_town", kind.get().displayName, ClaimNodes.dailyYield(kind.get(), Math.hypot(at.getX() - t.get().hall().x(), at.getZ() - t.get().hall().z())), kind.get().good.name().toLowerCase());
         return kind;
     }
 

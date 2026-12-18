@@ -73,6 +73,7 @@ public record SaveGenomePayload(int entityId, Genome genome) implements CustomPa
         EvolutionData after = Evolution.get(player); // you've now seen every part you have: the Nest hint clears
         Evolution.set(player, after.withGoals(after.goals().withSeenParts(after.unlockedParts())));
         dev.primordia.neoforge.tribe.Tribes.refreshCopy(player); // kin hatched from now on wear the new body
+        dev.primordia.neoforge.stage.Transitions.award(player, "discover/evolve");
         return v.result();
     }
 

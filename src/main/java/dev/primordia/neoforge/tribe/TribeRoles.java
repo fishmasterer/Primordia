@@ -7,6 +7,8 @@ import dev.primordia.core.claim.Claimant;
 import dev.primordia.core.ownership.Owner;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.core.stage.StageRules;
+import dev.primordia.core.job.Allocation;
+import dev.primordia.core.job.AutoCounts;
 import dev.primordia.core.tribe.HutKind;
 import dev.primordia.core.tribe.HutRules;
 import dev.primordia.core.tribe.RoleAssignment;
@@ -122,8 +124,8 @@ public final class TribeRoles {
 
     // ---- the Totem screen's Roles tab -------------------------------------------------------------------------
 
-    /** One row of the Roles tab. */
-    public record RoleRow(String role, boolean unlocked, String hint, int target, int count) {}
+    /** One row of the Jobs tab, in job order: whether it is open (else {@code hint} says how), its count and lock. */
+    public record RoleRow(String role, boolean unlocked, String hint, int target, int count, String icon, boolean locked) {}
 
     public static List<RoleRow> rows(MinecraftServer server, UUID tribe) {
         Optional<Tribe> t = TribeSavedData.get(server).get(tribe);
@@ -132,10 +134,72 @@ public final class TribeRoles {
         RoleAssignment.Unlocks u = unlocks(server, t.get());
         Map<String, Integer> counts = new HashMap<>();
         for (TribeMember m : t.get().members()) counts.merge(m.role(), 1, Integer::sum);
+        Map<String, dev.primordia.core.job.JobDef> defs = dev.primordia.neoforge.job.Jobs.all();
         List<RoleRow> out = new ArrayList<>();
-        for (String r : RoleSkills.ROLES)
-            out.add(new RoleRow(r, u.unlocked(r), u.hint(r), w.target(r), counts.getOrDefault(r, 0)));
+        for (String r : w.jobOrder()) {
+            if (!RoleSkills.ROLES.contains(r)) continue;
+            String icon = defs.containsKey(r) ? defs.get(r).icon() : "";
+            out.add(new RoleRow(r, u.unlocked(r), u.hint(r), w.target(r), counts.getOrDefault(r, 0), icon, w.isLocked(r)));
+        }
         return out;
+    }
+
+    /**
+     * One member as the Jobs and Members tabs show it: its job and what it is doing (a task, or why it can't), whether
+     * it is pinned or the tribe's best at its job, and its skill in each job in {@code rows}' order. Away members have
+     * no skills and no activity.
+     */
+    public record Worker(UUID id, String name, String job, boolean kin, float health, float maxHealth, String task, String reason,
+                         boolean pinned, boolean best, List<Float> skills, boolean here) {}
+
+    public static List<Worker> workers(MinecraftServer server, Tribe t, List<String> order) {
+        ServerLevel level = Tribes.levelOf(server, t);
+        TribeWork w = work(server, t);
+        Map<UUID, Map<String, Double>> skills = new HashMap<>();
+        Map<String, Double> top = new HashMap<>();
+        for (TribeMember m : t.members()) {
+            if (level == null || !(level.getEntity(m.id()) instanceof CreatureEntity c)) continue;
+            Map<String, Double> s = skills(c);
+            skills.put(m.id(), s);
+            s.forEach((job, v) -> top.merge(job, v, Math::max));
+        }
+        List<Worker> out = new ArrayList<>();
+        for (TribeMember m : t.members()) {
+            var e = level == null ? null : level.getEntity(m.id());
+            String name = e != null ? e.getName().getString() : (m.kin() ? "Kin" : "Companion") + " (away)";
+            Map<String, Double> s = skills.get(m.id());
+            List<Float> row = new ArrayList<>();
+            if (s != null) for (String r : order) row.add((float) (double) s.getOrDefault(r, 1.0));
+            var a = dev.primordia.neoforge.job.Activities.of(m.id());
+            boolean doingIt = a.job().equals(m.role());
+            boolean best = s != null && !m.role().equals(Roles.IDLE) && s.getOrDefault(m.role(), 0.0) >= top.getOrDefault(m.role(), 9.0) - 1e-6;
+            float hp = e instanceof CreatureEntity c ? c.getHealth() : 0, max = e instanceof CreatureEntity c ? c.getMaxHealth() : 0;
+            out.add(new Worker(m.id(), name, m.role(), m.kin(), hp, max, doingIt ? a.task() : "", doingIt ? a.reason() : "",
+                    w.pins().containsKey(m.id()), best, row, e != null));
+        }
+        return out;
+    }
+
+    /**
+     * The Jobs tab's top strip: days of food, how the builders stand for materials (1 when none wait) and safety (low
+     * in a raid, full with a guard). {@code pulling} names the need that is short ("food", "materials", "safety"), or "".
+     */
+    public record Needs(float foodDays, float materials, float safety, String pulling, int hands) {}
+
+    public static Needs needs(MinecraftServer server, Tribe t, List<Worker> workers) {
+        TribeWork w = work(server, t);
+        float days = (float) AutoCounts.foodDays(t.food(), t.population(), dev.primordia.core.tribe.TribeRules.UPKEEP_PER_MEMBER);
+        long waiting = workers.stream().filter(x -> dev.primordia.core.job.Reason.code(x.reason()).equals(dev.primordia.core.job.Reason.NO_MATERIALS)).count();
+        long builders = workers.stream().filter(x -> x.job().equals(Roles.BUILDER)).count();
+        float materials = builders == 0 ? 1 : 1 - (float) waiting / builders;
+        boolean raid = RivalRaids.raidOn(t.id()).isPresent();
+        long guards = workers.stream().filter(x -> x.job().equals(Roles.GUARD)).count();
+        float safety = raid ? 0.2f : guards > 0 || !unlocks(server, t).unlocked(Roles.GUARD) ? 1f : 0.6f;
+        int food = (int) workers.stream().filter(x -> x.job().equals(Roles.GATHERER) || x.job().equals(Roles.HUNTER)).count();
+        if (days < 2) return new Needs(days, materials, safety, "food", food);
+        if (raid) return new Needs(days, materials, safety, "safety", (int) guards);
+        if (waiting > 0) return new Needs(days, materials, safety, "materials", (int) waiting);
+        return new Needs(days, materials, safety, "", 0);
     }
 
     /** Members without a role, for the footer. */
@@ -144,19 +208,78 @@ public final class TribeRoles {
                 .map(t -> (int) t.members().stream().filter(m -> m.role().equals(Roles.IDLE)).count()).orElse(0);
     }
 
-    /** Sets a role's target count. Returns false if the player may not command this tribe or the role is unknown. */
+    /**
+     * Sets a job's count. With Auto on this locks the job to the chief's number. Returns false if the player may not
+     * command this tribe or the job is unknown. Applies at once.
+     */
     public static boolean setTarget(ServerPlayer p, UUID tribe, String role, int n) {
+        Optional<Tribe> t = commandable(p, tribe, role);
+        if (t.isEmpty()) return false;
+        TribeWorkData data = TribeWorkData.get(p.server);
+        data.put(data.of(t.get()).withChiefTarget(role, RoleAssignment.clampTarget(n, Tribes.maxMembers(p.server, tribe))));
+        applyNow(p, t.get());
+        return true;
+    }
+
+    /** Hands a locked job's count back to Auto. */
+    public static boolean unlockTarget(ServerPlayer p, UUID tribe, String role) {
+        Optional<Tribe> t = commandable(p, tribe, role);
+        if (t.isEmpty()) return false;
+        TribeWorkData data = TribeWorkData.get(p.server);
+        data.put(data.of(t.get()).unlocked(role));
+        applyNow(p, t.get());
+        return true;
+    }
+
+    /** Turns Auto head counts on or off. */
+    public static boolean setAuto(ServerPlayer p, UUID tribe, boolean on) {
+        Optional<Tribe> t = commandable(p, tribe, Roles.GATHERER);
+        if (t.isEmpty()) return false;
+        TribeWorkData data = TribeWorkData.get(p.server);
+        data.put(data.of(t.get()).withAuto(on));
+        applyNow(p, t.get());
+        return true;
+    }
+
+    /** Pins a member to a job (empty unpins). The pin applies at once and the tribe never moves the member. */
+    public static boolean pin(ServerPlayer p, UUID tribe, UUID member, String job) {
         Optional<Tribe> t = TribeSavedData.get(p.server).get(tribe);
-        if (t.isEmpty() || !RoleSkills.ROLES.contains(role) || !mayCommand(p, t.get())) return false;
+        if (t.isEmpty() || !t.get().has(member) || !mayCommand(p, t.get())) return false;
+        if (!job.isEmpty() && !RoleSkills.ROLES.contains(job)) return false;
+        TribeWorkData data = TribeWorkData.get(p.server);
+        data.put(data.of(t.get()).withPin(member, job));
+        applyNow(p, t.get());
+        return true;
+    }
+
+    /** Moves a job up ({@code by} -1) or down (+1) the job order. */
+    public static boolean moveJob(ServerPlayer p, UUID tribe, String job, int by) {
+        Optional<Tribe> t = commandable(p, tribe, job);
+        if (t.isEmpty()) return false;
+        TribeWorkData data = TribeWorkData.get(p.server);
+        data.put(data.of(t.get()).movedJob(job, by));
+        applyNow(p, t.get());
+        return true;
+    }
+
+    /** The tribe, if this player may change this job's settings (a town with job boards sets its jobs there). */
+    private static Optional<Tribe> commandable(ServerPlayer p, UUID tribe, String role) {
+        Optional<Tribe> t = TribeSavedData.get(p.server).get(tribe);
+        if (t.isEmpty() || !RoleSkills.ROLES.contains(role) || !mayCommand(p, t.get())) return Optional.empty();
         // A town with job boards sets its jobs there instead (civilization: whistle-orders-design.md, job boards).
         if (dev.primordia.neoforge.civ.JobBoards.governs(p.server, tribe)) {
             p.displayClientMessage(Notify.text("tribe.tribe_roles.town_job_boards_set")
                     .withStyle(net.minecraft.ChatFormatting.YELLOW), true);
-            return false;
+            return Optional.empty();
         }
-        TribeWorkData data = TribeWorkData.get(p.server);
-        data.put(data.of(t.get()).withTarget(role, RoleAssignment.clampTarget(n, Tribes.maxMembers(p.server, tribe))));
-        return true;
+        return t;
+    }
+
+    /** Reassigns straight away, with the horn, so a change is seen (the 30 second check stays as a safety net). */
+    private static void applyNow(ServerPlayer p, Tribe t) {
+        Tribe fresh = TribeSavedData.get(p.server).get(t.id()).orElse(t);
+        recheck(p.server, fresh);
+        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_HORN.get(), SoundSource.PLAYERS, 0.5f, 1.2f);
     }
 
     // ---- orders -----------------------------------------------------------------------------------------------
@@ -220,11 +343,16 @@ public final class TribeRoles {
         for (Tribe t : TribeSavedData.get(server).all()) recheck(server, t);
     }
 
-    /** Gives every loaded member the role it should have and the matching job. */
+    /**
+     * Gives every loaded member the job it should have ({@link Allocation}: pins, job order, best fit) and the matching
+     * creature job. With Auto on, the counts are set from what the tribe needs first ({@link AutoCounts}).
+     */
     public static void recheck(MinecraftServer server, Tribe t) {
         ServerLevel level = Tribes.levelOf(server, t);
         if (level == null || !level.isLoaded(Tribes.totemPos(t))) return;
-        TribeWork w = work(server, t);
+        TribeWorkData data = TribeWorkData.get(server);
+        TribeWork w = data.of(t);
+        TribeWork cleaned = w.pinsOnly(t.members().stream().map(TribeMember::id).collect(java.util.stream.Collectors.toSet()));
         RoleAssignment.Unlocks u = unlocks(server, t);
         Map<UUID, CreatureEntity> loaded = new LinkedHashMap<>();
         List<RoleAssignment.Member> members = new ArrayList<>();
@@ -238,25 +366,36 @@ public final class TribeRoles {
             Map<String, Double> f = features(c);
             members.add(new RoleAssignment.Member(m.id(), m.role(), TribeUpgradeData.withBonuses(withTools(RoleSkills.skills(weights(), f), w), server, t), RoleSkills.hasArms(f), m.kin()));
         }
+        if (cleaned.auto() && !dev.primordia.neoforge.civ.JobBoards.governs(server, t.id())) {
+            Map<String, Integer> want = AutoCounts.targets(needs(server, t, cleaned, members.size()), u, cleaned.targets(), cleaned.locked());
+            if (!want.equals(cleaned.targets())) cleaned = cleaned.withTargets(want);
+        }
+        if (cleaned != w) data.put(cleaned);
+        w = cleaned;
+        Map<UUID, String> jobs = Allocation.assign(members, w.targets(), w.pins(), w.jobOrder(), u);
         Tribe updated = t;
-        for (int i = 0; i < members.size(); i++) {
-            RoleAssignment.Member m = members.get(i);
-            String role = RoleAssignment.choose(m, members, w.targets(), u);
+        for (RoleAssignment.Member m : members) {
+            String role = jobs.getOrDefault(m.id(), Roles.IDLE);
             if (!role.equals(m.role())) {
                 if (m.role().equals(Roles.IDLE) && !role.equals(Roles.IDLE)) announce(server, t, loaded.get(m.id()), role);
-                m = new RoleAssignment.Member(m.id(), role, m.skills(), m.hasArms(), m.kin());
-                members.set(i, m);
                 updated = updated.withRole(m.id(), role);
             }
-            applyJob(loaded.get(m.id()), w.order() == TribeOrder.WORK && !TribeGoals.follows(loaded.get(m.id())) ? role : Roles.IDLE,
-                    Tribes.totemPos(t));
-            loaded.get(m.id()).setTribeTool(toolFor(role, m.kin(), w));
+            CreatureEntity c = loaded.get(m.id());
+            applyJob(c, w.order() == TribeOrder.WORK && !TribeGoals.follows(c) ? role : Roles.IDLE, Tribes.totemPos(t));
+            c.setTribeTool(toolFor(role, m.kin(), w));
             // Hunters and guards fight with their skill, the spear and the shield (Spore's weapon huts).
-            TribeCombat.apply(loaded.get(m.id()), role, m.skills().getOrDefault(role, 1.0), w.hasTool(role));
+            TribeCombat.apply(c, role, m.skills().getOrDefault(role, 1.0), w.hasTool(role));
         }
         // With a Den, the healer carries the healer staff instead of its role's tool (Spore's healer hut).
         TribeCombatRules.healer(updated).map(loaded::get).ifPresent(c -> c.setTribeTool(TribeCombatRules.HEALER_TOOL));
         if (updated != t) TribeSavedData.get(server).put(updated);
+    }
+
+    /** What Auto reads: grown members, days of food, open hut plans and whether raiders are about. */
+    static AutoCounts.Needs needs(MinecraftServer server, Tribe t, TribeWork w, int grown) {
+        double days = AutoCounts.foodDays(t.food(), t.population(), dev.primordia.core.tribe.TribeRules.UPKEEP_PER_MEMBER);
+        boolean raid = RivalRaids.raidOn(t.id()).isPresent();
+        return new AutoCounts.Needs(grown, days, w.openPlans(), raid, t.copy().diet());
     }
 
     /** Tells the chief what a member who just took up a job will do (0.19.0 playtest: what members do was unclear). */
@@ -265,7 +404,7 @@ public final class TribeRoles {
         if (chief == null) return;
         String name = c.hasCustomName() ? c.getCustomName().getString() : "A member";
         String title = role.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + role.substring(1);
-        chief.sendSystemMessage(Notify.text("tribe.tribe_roles.now", name, title, Roles.describe(role)).withStyle(net.minecraft.ChatFormatting.GRAY));
+        dev.primordia.neoforge.util.Notify.event(chief, "tribe", Notify.text("tribe.tribe_roles.now", name, title, Roles.describe(role)).withStyle(net.minecraft.ChatFormatting.GRAY));
     }
 
     /**

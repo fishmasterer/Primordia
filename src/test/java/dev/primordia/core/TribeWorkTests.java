@@ -101,6 +101,10 @@ public final class TribeWorkTests {
         return new Member(UUID.randomUUID(), role, Map.of(Roles.GATHERER, gather, Roles.BUILDER, build), arms, false);
     }
 
+    static Map<UUID, String> assign(List<Member> all, Map<String, Integer> targets, Unlocks u) {
+        return dev.primordia.core.job.Allocation.assign(all, targets, Map.of(), List.of(), u);
+    }
+
     static void assignment() {
         Unlocks u = new Unlocks(Diet.OMNIVORE, 1, 0);
         Map<String, Integer> targets = Map.of(Roles.GATHERER, 2, Roles.BUILDER, 1);
@@ -109,18 +113,18 @@ public final class TribeWorkTests {
         Member b = member(Roles.GATHERER, true, 1.0, 1.0);
         all.add(a);
         all.add(b);
-        // Gatherer gap 1, builder gap 1: a tie goes to the role a is best at.
-        check("ties go to the best skill", RoleAssignment.choose(a, all, targets, u).equals(Roles.BUILDER));
-        Map<String, Integer> moreGather = Map.of(Roles.GATHERER, 3, Roles.BUILDER, 1);
-        check("the role furthest below target wins", RoleAssignment.choose(a, all, moreGather, u).equals(Roles.GATHERER));
-        check("a member keeps its role on a tie", RoleAssignment.choose(b, all, Map.of(Roles.GATHERER, 2, Roles.BUILDER, 1), u).equals(Roles.GATHERER));
-        check("locked roles get no one", RoleAssignment.choose(a, all, Map.of(Roles.TRADER, 3), u).equals(Roles.IDLE));
+        // The best builder body takes the one builder seat; the other member gathers.
+        Map<String, Integer> oneEach = Map.of(Roles.GATHERER, 1, Roles.BUILDER, 1);
+        check("the best body gets the job", assign(all, oneEach, u).get(a.id()).equals(Roles.BUILDER)
+                && assign(all, oneEach, u).get(b.id()).equals(Roles.GATHERER));
+        check("short of members, the jobs first in the order fill", assign(all, targets, u).values().stream().allMatch(Roles.GATHERER::equals));
+        check("locked jobs get no one", assign(all, Map.of(Roles.TRADER, 3), u).get(a.id()).equals(Roles.IDLE));
         Member armless = member(Roles.IDLE, false, 1.0, 1.5);
-        check("companions build only with arm parts", RoleAssignment.choose(armless, List.of(armless), Map.of(Roles.BUILDER, 1), u).equals(Roles.IDLE));
+        check("companions build only with arm parts", assign(List.of(armless), Map.of(Roles.BUILDER, 1), u).get(armless.id()).equals(Roles.IDLE));
         Member armlessKin = new Member(UUID.randomUUID(), Roles.IDLE, Map.of(), false, true);
-        check("kin can always build", RoleAssignment.choose(armlessKin, List.of(armlessKin), Map.of(Roles.BUILDER, 1), u).equals(Roles.BUILDER));
-        check("over every target stays idle", RoleAssignment.choose(a, all, Map.of(Roles.GATHERER, 1), u).equals(Roles.IDLE));
-        check("a met target keeps its member", RoleAssignment.choose(b, all, Map.of(Roles.GATHERER, 1), u).equals(Roles.GATHERER));
+        check("kin can always build", assign(List.of(armlessKin), Map.of(Roles.BUILDER, 1), u).get(armlessKin.id()).equals(Roles.BUILDER));
+        check("a met target keeps its member", assign(all, Map.of(Roles.GATHERER, 1), u).get(b.id()).equals(Roles.GATHERER)
+                && assign(all, Map.of(Roles.GATHERER, 1), u).get(a.id()).equals(Roles.IDLE));
         check("targets clamp to the cap", RoleAssignment.clampTarget(20, 12) == 12 && RoleAssignment.clampTarget(-1, 12) == 0);
         check("herbivores start with no hunters", RoleAssignment.defaultTargets(Diet.HERBIVORE).get(Roles.HUNTER) == 0);
     }

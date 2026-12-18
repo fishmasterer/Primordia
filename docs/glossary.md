@@ -17,7 +17,7 @@ Source: the cohesion design, https://claude.ai/artifact/KTAyCU5TWdoUDxrmPphxdT.
 | `creature` | Creature | On crawling ashore, or on hatching at a Nest. |
 | `tribe` | Tribe | When the player places a Totem after finishing Creature. |
 | `civilization` | Civilization | When the chief places a Town Hall after finishing Tribe. |
-| `voyage` | Voyage | Not playable yet. Civilization ends at the Star Core, with a line saying the story continues later. |
+| `voyage` | Voyage | Starts when a town member places the Launch Pad, crafted from the Star Core. First release: your ship flies over your own world; the star chart and planets come next. |
 
 Write a stage name with a capital letter when it means the stage ("the Tribe stage"), and in lower case when it
 means the thing ("your tribe").
@@ -84,6 +84,9 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Daily Instincts | The day's small goals | quests, dailies |
 | Journal | The one book, opened with J | Creature Journal, guide book |
 | Atlas | The item that maps rival cities | |
+| Star Core | What the falling star leaves; each town member takes one, and it crafts the Launch Pad | |
+| Launch Pad | Your town's Voyage block: placing it starts Voyage, using it makes or calls back your ship | launchpad, spaceport |
+| Ship; Dart, Hauler, Ark | The craft you fly in Voyage, one per player; the three hulls (names are placeholders) | rocket, spaceship |
 
 ## Messages
 

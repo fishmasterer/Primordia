@@ -540,6 +540,9 @@ public final class TownGameTests {
         var met = dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow().cities().stream().filter(c -> c.name().equals(first.name())).findFirst().orElseThrow();
         helper.assertTrue(met.met() && met.x() == first.x() && met.z() == first.z() && !met.size().isEmpty(), "Met: its exact spot and size");
         helper.assertTrue(met.loyaltyCap() == 100 && met.card().stream().anyMatch(l -> l.startsWith("Relation ")) && met.card().size() > 6, "And its card");
+        var routes = dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow().routes();
+        helper.assertTrue(routes.size() == 1 && routes.get(0).city().equals(first.name()) && !routes.get(0).open()
+                && routes.get(0).lines().get(0).startsWith("No route yet"), "The Trade page lists the met city and how to open a route: " + routes);
 
         data.addNode(town.id(), new dev.primordia.neoforge.civ.rival.RivalCityData.Node(town.hall().dim(), town.hall().x() + 40, town.hall().z(), "farmland"));
         var after = dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow();
@@ -573,6 +576,9 @@ public final class TownGameTests {
         helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.open(p, cityId), "The route opens");
         helper.assertTrue(towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.WEALTH) == wealth - (mercantile ? 0 : 5), "For 5 wealth, free if Mercantile");
         helper.assertTrue(!dev.primordia.neoforge.civ.rival.TradeRoutes.open(p, cityId), "Once");
+        var book = dev.primordia.neoforge.civ.rival.TradeRoutes.book(server, data.get(cityId).orElseThrow(), town);
+        helper.assertTrue(book.get(0).startsWith("Route: ") && book.stream().anyMatch(l -> l.startsWith("Deliver: "))
+                && book.stream().anyMatch(l -> l.startsWith("Contracts kept: ")), "The Atlas's Trade page keeps the route's details: " + book);
 
         var d = dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, cityId, town, "minecraft:wheat").orElseThrow();
         helper.assertTrue(d.worth().wanted() && d.loyaltyGained() == 6, "A wanted crate: +6, got " + d.loyaltyGained());
@@ -1697,6 +1703,8 @@ public final class TownGameTests {
         helper.assertTrue(level.getBlockState(last).getBlock() instanceof net.minecraft.world.level.block.WallBannerBlock, "Its banner hangs");
         helper.assertTrue(dev.primordia.neoforge.stage.Transitions.has(p, dev.primordia.neoforge.civ.Spire.RAISED), "The advancement");
         helper.assertTrue(dev.primordia.neoforge.civ.Skyfall.Data.get(server).pending(town.id()), "A star will fall");
+        helper.assertTrue(dev.primordia.neoforge.civ.Skyfall.goal(p, town.id()).map(g -> g.text().startsWith("Watch the sky")).orElse(false),
+                "The goal says to watch for the star");
 
         // A city leaving later takes its banner down but never undoes the ending.
         data.forgetCity(atlas.get(0));
@@ -2386,4 +2394,97 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    // ---- Voyage, step 1: the Launch Pad and the ship --------------------------------------------------------------
+
+    @GameTest(template = "floor", batch = "voyage_pad", timeoutTicks = 100)
+    public static void theStarCoreBuildsALaunchPadThatStartsVoyage(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var level = helper.getLevel();
+        BlockPos pad = helper.absolutePos(new BlockPos(6, 1, 0));
+        try {
+            helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.forTestsPlacePad(p, level, pad)
+                    .equals(java.util.Optional.of(dev.primordia.core.voyage.VoyageRules.PadRefusal.NO_STAR)), "No pad before the star falls");
+            helper.assertTrue(Stages.current(p).equals(Stage.CIVILIZATION), "Still in Civilization");
+
+            // The star falls well away from the town, and the leader takes the core: Civilization is done.
+            BlockPos h = helper.absolutePos(HALL);
+            int x = h.getX() + 400, z = h.getZ();
+            for (int cx = (x - 8) >> 4; cx <= (x + 8) >> 4; cx++)
+                for (int cz = (z - 8) >> 4; cz <= (z + 8) >> 4; cz++) { level.setChunkForced(cx, cz, true); level.getChunk(cx, cz); }
+            BlockPos ground = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z)).below();
+            BlockPos core = dev.primordia.neoforge.civ.Skyfall.forTestsLand(level, town.id(), ground);
+            dev.primordia.neoforge.civ.Skyfall.forTestsUse(p, core);
+            helper.assertTrue(Stages.progress(p).completed().contains(Stage.CIVILIZATION), "Taking the core finishes Civilization");
+            helper.assertTrue(Stages.current(p).equals(Stage.CIVILIZATION), "Voyage waits for its act");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.goals(p).get(0).text().startsWith("Craft a Launch Pad"), "The goal points at the pad");
+
+            helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.forTestsPlacePad(p, level, ground.above(2))
+                    .equals(java.util.Optional.of(dev.primordia.core.voyage.VoyageRules.PadRefusal.NOT_TOWN_LAND)), "Not off the town's land");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.forTestsPlacePad(p, level, pad).isEmpty(), "The pad goes down in town");
+            helper.assertTrue(Stages.current(p).equals(Stage.VOYAGE), "Placing it starts Voyage: " + Stages.current(p));
+            helper.assertTrue(dev.primordia.neoforge.stage.Transitions.has(p, "stages/launch"), "The stage moment's advancement");
+            helper.assertTrue(dev.primordia.core.stage.StageRules.allows(dev.primordia.neoforge.voyage.Voyage.holdings(p),
+                    dev.primordia.core.stage.StageRules.Feature.VOYAGE_PILOT), "The leader may fly");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.forTestsPlacePad(p, level, pad.east(2))
+                    .equals(java.util.Optional.of(dev.primordia.core.voyage.VoyageRules.PadRefusal.HAS_PAD)), "One pad a town");
+
+            // No materials, no ship; with them, a Dart on the pad.
+            p.getInventory().clearContent();
+            dev.primordia.neoforge.voyage.Voyage.forTestsUsePad(p, level, pad);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.forTestsBody(p).isEmpty(), "Nothing to build it with");
+            for (var e : dev.primordia.core.voyage.Hull.DART.cost.entrySet())
+                p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                        net.minecraft.resources.ResourceLocation.parse(e.getKey())), e.getValue()));
+            dev.primordia.neoforge.voyage.Voyage.forTestsUsePad(p, level, pad);
+            var ship = dev.primordia.neoforge.voyage.Voyage.forTestsBody(p).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("A ship is made"));
+            helper.assertTrue(ship.hull() == dev.primordia.core.voyage.Hull.DART && p.getUUID().equals(ship.owner()), "A Dart, the leader's");
+            helper.assertTrue(p.getInventory().isEmpty(), "Paid in full");
+            helper.assertTrue(ship.blockPosition().getY() > pad.getY(), "On the pad");
+
+            // Boarding: the owner takes the helm; a stranger can't get on.
+            p.startRiding(ship);
+            helper.assertTrue(ship.getControllingPassenger() == p, "The owner is the pilot");
+            ServerPlayer stranger = TestPlayers.mock(helper);
+            NestBlock.hatch(stranger);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.forTestsBoardRefusal(stranger, ship).isPresent(), "A stranger can't board");
+
+            // Fly off, and the pad calls it back for free, the same ship.
+            p.stopRiding();
+            ship.teleportTo(pad.getX() + 30, pad.getY() + 20, pad.getZ());
+            dev.primordia.neoforge.voyage.Voyage.forTestsUsePad(p, level, pad);
+            helper.assertTrue(ship.isAlive() && ship.blockPosition().distManhattan(pad) < 4, "Recalled to the pad");
+            int gen = ship.generation();
+
+            // Wrecked: the cargo stays where it fell, and the pad makes it again for half.
+            ship.bay().setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
+            ship.hurt(level.damageSources().generic(), 1000f);
+            helper.assertTrue(!ship.isAlive(), "Wrecked");
+            dev.primordia.neoforge.voyage.Voyage.forTestsUsePad(p, level, pad);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.forTestsBody(p).isEmpty(), "A rebuild still costs something");
+            for (var e : dev.primordia.core.voyage.Hull.DART.rebuildCost().entrySet())
+                p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                        net.minecraft.resources.ResourceLocation.parse(e.getKey())), e.getValue()));
+            dev.primordia.neoforge.voyage.Voyage.forTestsUsePad(p, level, pad);
+            var again = dev.primordia.neoforge.voyage.Voyage.forTestsBody(p).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("Remade"));
+            helper.assertTrue(again.generation() == gen + 1 && p.getInventory().isEmpty(), "Remade for half, a new generation");
+
+            // A stale body of an older generation never joins the world.
+            var copy = dev.primordia.neoforge.voyage.Voyage.forTestsStaleCopy(level, again);
+            helper.assertTrue(!level.addFreshEntity(copy) || copy.isRemoved(), "A stale copy is turned away");
+
+            again.discard();
+            level.setBlockAndUpdate(core, Blocks.AIR.defaultBlockState());
+            for (int cx = (x - 8) >> 4; cx <= (x + 8) >> 4; cx++)
+                for (int cz = (z - 8) >> 4; cz <= (z + 8) >> 4; cz++) level.setChunkForced(cx, cz, false);
+        } finally {
+            level.setBlockAndUpdate(pad, Blocks.AIR.defaultBlockState());
+            dev.primordia.neoforge.voyage.Voyage.forTestsForget(server, town.id(), List.of(p.getUUID()));
+            cleanUp(helper, tribe);
+        }
+        helper.succeed();
+    }
 }

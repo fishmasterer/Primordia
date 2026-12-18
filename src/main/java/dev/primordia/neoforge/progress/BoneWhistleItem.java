@@ -155,6 +155,9 @@ public class BoneWhistleItem extends Item {
         // The client can't tell a tribe member's owner (that check is server-only), and a PASS there falls through to
         // use(), which ordered everyone in range (0.16.0 playtest). Clicking any creature is about that creature.
         if (player.level().isClientSide) return InteractionResult.SUCCESS;
+        // Sneak on a tribe member or your own creature: the job wheel, with its skill in each job (job system redesign).
+        if (player instanceof ServerPlayer sp && sp.isShiftKeyDown() && !c.isDowned() && dev.primordia.neoforge.job.JobWheel.open(sp, c))
+            return InteractionResult.CONSUME;
         if (player instanceof ServerPlayer sp && !sp.isShiftKeyDown() && !c.isDowned()) {
             // A tribe member: pick it to follow you, or let it go back to its role (Spore's tribal stage selection).
             var tribe = dev.primordia.neoforge.tribe.TribeRoles.tribeOf(c)
@@ -174,7 +177,7 @@ public class BoneWhistleItem extends Item {
                 && (dev.primordia.neoforge.tribe.Party.attack(sp, c) | PackCommands.attack(sp, c) > 0)) return InteractionResult.CONSUME;
         if (!c.isOwnedBy(player) || c.isDowned()) return InteractionResult.CONSUME;
         if (player instanceof ServerPlayer sp && sp.isShiftKeyDown()) {
-            // Sneak: give it the next job (none, builder, gatherer, guard), working around where it stands.
+            // Sneak: give it the next job (none, builder, hauler, guard), working around where it stands.
             dev.primordia.core.work.Job job = c.work.job().next();
             dev.primordia.neoforge.work.Work.setJob(c, job);
             sp.displayClientMessage(Notify.text("progress.bone_whistle_item.msg", c.getName().getString())
@@ -242,7 +245,7 @@ public class BoneWhistleItem extends Item {
                 .more(Notify.text("progress.bone_whistle_item.sneak_right_click_air"))
                 .more(Notify.text("progress.bone_whistle_item.work_rally_defend_rally"))
                 .more(Notify.text("progress.bone_whistle_item.right_click_tribe_member"))
-                .more(Notify.text("progress.bone_whistle_item.builder_hauler_guard_none"))
+                .more(Notify.text("progress.bone_whistle_item.job_wheel"))
                 .done();
     }
 }

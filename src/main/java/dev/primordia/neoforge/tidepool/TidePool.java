@@ -250,7 +250,7 @@ public final class TidePool {
         syncProgress(p);
         swimTo(p, pool.get());
         p.serverLevel().playSound(null, pool.get(), PrimordiaSounds.EGG_HATCH.get(), SoundSource.PLAYERS, 1.0f, 1.6f);
-        p.sendSystemMessage(Notify.text("tidepool.tide_pool.hatched_as_spawnling_eat")
+        dev.primordia.neoforge.util.Notify.news(p, Notify.text("tidepool.tide_pool.hatched_as_spawnling_eat")
                 .append(Keys.stance()).append(") and swim to it. Stay in the water: you dry out on land.")
                 .withStyle(ChatFormatting.AQUA));
         return true;
@@ -303,10 +303,10 @@ public final class TidePool {
         syncProgress(p);
         swimTo(p, pool.get());
         p.serverLevel().playSound(null, pool.get(), PrimordiaSounds.EGG_HATCH.get(), SoundSource.PLAYERS, 1.0f, 1.6f);
-        Notify.chat(p, Notify.Tone.NEWS, "tidepool.tide_pool.generation_species_hatched_in", hatchling.generation());
-        if (waiting > 0 && staying == 0) Notify.chat(p, Notify.Tone.NOTE, "tidepool.tide_pool.pack_waits_in_nest");
-        else if (waiting == 0 && staying > 0) Notify.chat(p, Notify.Tone.NOTE, "tidepool.tide_pool.pack_stays_until_return");
-        else if (waiting > 0) Notify.chat(p, Notify.Tone.NOTE, "tidepool.tide_pool.pack_wait_in_nest", waiting);
+        Notify.event(p, "tidepool", "tidepool.tide_pool.generation_species_hatched_in", hatchling.generation());
+        if (waiting > 0 && staying == 0) Notify.news(p, Notify.Tone.NOTE, "tidepool.tide_pool.pack_waits_in_nest");
+        else if (waiting == 0 && staying > 0) Notify.news(p, Notify.Tone.NOTE, "tidepool.tide_pool.pack_stays_until_return");
+        else if (waiting > 0) Notify.news(p, Notify.Tone.NOTE, "tidepool.tide_pool.pack_wait_in_nest", waiting);
         return true;
     }
 
@@ -330,13 +330,13 @@ public final class TidePool {
             p.refreshDimensions();
             Forms.sync(p);
             syncProgress(p);
-            Notify.chat(p, Notify.Tone.HINT, "tidepool.tide_pool.pool_gone_so_are");
+            Notify.news(p, Notify.Tone.HINT, "tidepool.tide_pool.pool_gone_so_are");
             return;
         }
         set(p, SpawnlingData.NONE);
         p.setData(Primordia.FORM, PlayerForm.HUMAN);
         dev.primordia.neoforge.entity.NestBlock.hatch(p);
-        Notify.chat(p, Notify.Tone.HINT, "tidepool.tide_pool.pool_gone_so_hatched");
+        Notify.news(p, Notify.Tone.HINT, "tidepool.tide_pool.pool_gone_so_hatched");
     }
 
     // ---- the body ------------------------------------------------------------------------------------------
@@ -654,9 +654,9 @@ public final class TidePool {
         Forms.sync(p);
         syncProgress(p);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.EGG_HATCH.get(), SoundSource.PLAYERS, 1.0f, 0.8f);
-        Notify.chat(p, Notify.Tone.NEWS, "tidepool.tide_pool.crawled_ashore_as_visit", dietWord(land));
+        Notify.event(p, "tidepool", "tidepool.tide_pool.crawled_ashore_as_visit", dietWord(land));
         // What the sea gave the land body, spelled out (cell-stage research, point 3: carry-over nobody sees doesn't count).
-        p.sendSystemMessage(Component.literal(carriedOver(SwimToLand.carried(swim, land))).withStyle(ChatFormatting.GRAY));
+        dev.primordia.neoforge.util.Notify.news(p, Component.literal(carriedOver(SwimToLand.carried(swim, land))).withStyle(ChatFormatting.GRAY));
         return true;
     }
 
@@ -684,7 +684,7 @@ public final class TidePool {
         syncProgress(p);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.EGG_HATCH.get(), SoundSource.PLAYERS, 1.0f, 0.8f);
         boolean newMouth = !SwimToLand.partsAdded(parent, land).isEmpty();
-        Notify.chat(p, Notify.Tone.NEWS, "tidepool.tide_pool.generation_crawled_ashore_in", land.generation(), (newMouth ? ", now a " + dietWord(land) + "." : "."));
+        Notify.event(p, "tidepool", "tidepool.tide_pool.generation_crawled_ashore_in", land.generation(), (newMouth ? ", now a " + dietWord(land) + "." : "."));
         return true;
     }
 

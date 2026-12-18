@@ -422,14 +422,14 @@ public final class TribeHuts {
         if (t.isEmpty() || k.isEmpty() || !mayPlan(p, t.get()) || Blueprints.get(k.get().style(style).blueprint()).isEmpty()) return false;
         Optional<HutRules.Refusal> no = HutRules.planRefusal(TribeRoles.work(p.server, t.get()).huts(), k.get(), t.get().food());
         if (no.isPresent()) {
-            p.sendSystemMessage(Component.literal(describe(no.get())).withStyle(ChatFormatting.RED));
+            dev.primordia.neoforge.util.Notify.bar(p, Component.literal(describe(no.get())).withStyle(ChatFormatting.RED));
             return false;
         }
         ItemStack stake = new ItemStack(HUT_STAKE.get());
         int st = k.get().styles().indexOf(k.get().style(style));
         stake.set(STAKE.get(), new Stake(k.get().id(), tribe, 0, st));
         if (!p.getInventory().add(stake)) p.drop(stake, false);
-        Notify.chat(p, Notify.Tone.NEWS, "tribe.tribe_huts.hut_stake_sneak_use", k.get().title(), k.get().style(st).name());
+        Notify.news(p, Notify.Tone.NEWS, "tribe.tribe_huts.hut_stake_sneak_use", k.get().title(), k.get().style(st).name());
         return true;
     }
 
@@ -465,7 +465,7 @@ public final class TribeHuts {
         data.put(w.withHut(new HutPlan(k.get(), o.id(), false)));
         Building.clearTrees(level, bp.get(), origin, s.turns()); // the tribe fells the trees on the site first
         level.playSound(null, origin, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
-        Notify.chat(p, Notify.Tone.NEWS, "tribe.tribe_huts.staked_for_food_builders", k.get().title(), k.get().food());
+        Notify.news(p, Notify.Tone.NEWS, "tribe.tribe_huts.staked_for_food_builders", k.get().title(), k.get().food());
         dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.STAKE_HUT);
         return Optional.of(o);
     }
@@ -584,7 +584,7 @@ public final class TribeHuts {
             TribeWorkData data = TribeWorkData.get(server);
             data.put(data.of(done).withHut(h.finished()));
             ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
-            if (chief != null) Notify.chat(chief, Notify.Tone.NEWS, "tribe.tribe_huts.repaired", t.name(), h.kind().title());
+            if (chief != null) Notify.event(chief, "tribe", "tribe.tribe_huts.repaired", t.name(), h.kind().title());
             TribeRoles.recheck(server, done);
             return;
         }
@@ -600,7 +600,7 @@ public final class TribeHuts {
         if (chief != null) {
             Progression.giveDna(chief, HutRules.FINISHED_HUT_DNA, "built a " + h.kind().title());
             String tools = String.join(" and ", h.kind().tools().stream().map(r -> r + "s").toList());
-            Notify.chat(chief, Notify.Tone.NEWS, "tribe.tribe_huts.finished_tools_help", t.name(), h.kind().title(), h.kind().effect(), tools);
+            Notify.event(chief, "tribe", "tribe.tribe_huts.finished_tools_help", t.name(), h.kind().title(), h.kind().effect(), tools);
         }
         TribeRoles.recheck(server, done);
     }

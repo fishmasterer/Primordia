@@ -117,6 +117,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_voyage} (Voyage): each town's Launch Pad and each player's ship record. */
+    public static final Migrations<CompoundTag> VOYAGE = Versioned.nbt("voyage")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_spire} (Spire). */
     public static final Migrations<CompoundTag> SPIRE = Versioned.nbt("spire")
             .step(0, Versioned.introduced())
@@ -240,7 +245,18 @@ public final class SaveFormats {
     /** World data {@code primordia_tribe_work} (TribeWorkData). */
     public static final Migrations<CompoundTag> TRIBE_WORK = Versioned.nbt("tribe_work")
             .step(0, Versioned.introduced())
+            .step(1, SaveFormats::tribeWorkAutoOff)
             .build();
+
+    /**
+     * v2 (job system redesign): Auto head counts, locked counts, pins and the job order. A tribe saved before keeps the
+     * counts its chief set: Auto starts off for it (new tribes start with it on).
+     */
+    static CompoundTag tribeWorkAutoOff(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Work", net.minecraft.nbt.Tag.TAG_COMPOUND))
+            if (t instanceof CompoundTag c && !c.contains("Auto")) c.putBoolean("Auto", false);
+        return in;
+    }
 
     // ---- State under way, saved from foundations step 4 (each file is new, so v1 is its first version) -------------
 

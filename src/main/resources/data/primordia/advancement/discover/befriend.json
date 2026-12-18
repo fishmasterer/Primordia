@@ -1,0 +1,19 @@
+{
+  "display": {
+    "icon": {
+      "id": "primordia:bone_whistle"
+    },
+    "title": "Friend of the Wild",
+    "description": "Switch to social stance and answer what a wild creature wants until it befriends you",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "primordia:discover/nest"
+}

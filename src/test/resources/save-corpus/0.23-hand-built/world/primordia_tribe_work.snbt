@@ -1,0 +1,271 @@
+{
+    Version: 1,
+    Work: [
+        {
+            Huts: [
+                {
+                    Done: 1b,
+                    Kind: "mender",
+                    Order: [I; 1142029690, 241190352, -1375619079, -970738532]
+                }
+            ],
+            Order: "WORK",
+            StartTool: "builder",
+            Targets: {
+                builder: 1,
+                gatherer: 3,
+                guard: 1,
+                hunter: 1,
+                trader: 0
+            },
+            Tribe: [I; -1218734519, -976075148, -1146506034, -831202619]
+        },
+        {
+            Huts: [],
+            Order: "WORK",
+            StartTool: "builder",
+            Targets: {
+                builder: 0,
+                gatherer: 0,
+                guard: 0,
+                hunter: 1,
+                trader: 0
+            },
+            Tribe: [I; -1448494692, -376682378, -2070053983, 672121799]
+        },
+        {
+            Huts: [],
+            Order: "WORK",
+            StartTool: "builder",
+            Targets: {
+                builder: 0,
+                gatherer: 0,
+                guard: 1,
+                hunter: 0,
+                trader: 0
+            },
+            Tribe: [I; -192015167, -1173402864, -1225551654, 1289615762]
+        },
+        {
+            Huts: [],
+            Order: "WORK",
+            StartTool: "builder",
+            Targets: {
+                builder: 1,
+                gatherer: 3,
+                guard: 1,
+                hunter: 1,
+                trader: 0
+            },
+            Tribe: [I; -432631454, 1383416121, -1140456463, -1842855019]
+        },
+        {
+            Huts: [],
+            Order: "WORK",
+            StartTool: "builder",
+            Targets: {
+                builder: 1,
+                gatherer: 3,
+                guard: 1,
+                hunter: 1,
+                trader: 0
+            },
+            Tribe: [I; -10000213, -2023866108, -1608166181, -1234096021]
+        },
+        {
+            Huts: [],
+            Order: "WORK",
+            StartTool: "builder",
+            Targets: {
+                builder: 1,
+                gatherer: 3,
+                guard: 1,
+                hunter: 1,
+                trader: 0
+            },
+            Tribe: [I; 2061094757, 310198410, -1727563693, 1614250449]
+        },
+        {
+            Huts: [],
+            Order: "WORK",
+            StartTool: "builder",
+            Targets: {
+                builder: 0,
+                gatherer: 0,
+                guard: 0,
+                hunter: 0,
+                trader: 0
+            },
+            Tribe: [I; 1331232471, 332416424, -1880972881, 1826637219]
+        },
+        {
+            Huts: [],
+            Order: "WORK",
+            StartTool: "builder",
+            Targets: {
+                builder: 1,
+                gatherer: 3,
+                guard: 1,
+                hunter: 1,
+                trader: 0
+            },
+            Tribe: [I; 1466262900, -280869335, -1655091853, 803051926]
+        },
+        {
+            Huts: [],
+            Order: "WORK",
+            StartTool: "builder",
+            Targets: {
+                builder: 1,
+                gatherer: 3,
+                guard: 1,
+                hunter: 1,
+                trader: 0
+            },
+            Tribe: [I; -2126999151, 2126397699, -1878651628, 1492441836]
+        },
+        {
+            Huts: [],
+            Order: "WORK",
+            StartTool: "builder",
+            Targets: {
+                builder: 1,
+                gatherer: 3,
+                guard: 1,
+                hunter: 1,
+                trader: 0
+            },
+            Tribe: [I; -282250181, 672286674, -1790795725, 2058731416]
+        },
+        {
+            Huts: [],
+            Order: "WORK",
+            StartTool: "hunter",
+            Targets: {
+                builder: 0,
+                gatherer: 0,
+                guard: 0,
+                hunter: 1,
+                trader: 0
+            },
+            Tribe: [I; -1961357669, -174567882, -1180021962, -694282159]
+        },
+        {
+            Huts: [],
+            Order: "WORK",
+            StartTool: "gatherer",
+            Targets: {
+                builder: 1,
+                gatherer: 3,
+                guard: 1,
+                hunter: 0,
+                trader: 0
+            },
+            Tribe: [I; -1779750594, 370558736, -1246492402, 942260263]
+        },
+        {
+            Huts: [],
+            Order: "WORK",
+            StartTool: "builder",
+            Targets: {
+                builder: 1,
+                gatherer: 3,
+                guard: 1,
+                hunter: 1,
+                trader: 0
+            },
+            Tribe: [I; 1759345376, -592165228, -1387421491, -1973701256]
+        },
+        {
+            Huts: [],
+            Order: "WORK",
+            StartTool: "builder",
+            Targets: {
+                builder: 1,
+                gatherer: 3,
+                guard: 0,
+                hunter: 0,
+                trader: 0
+            },
+            Tribe: [I; -1434014797, 2045857722, -1984102643, 142067349]
+        },
+        {
+            Huts: [],
+            Order: "WORK",
+            StartTool: "builder",
+            Targets: {
+                builder: 1,
+                gatherer: 3,
+                guard: 1,
+                hunter: 1,
+                trader: 0
+            },
+            Tribe: [I; 1198174648, -648262499, -1972435812, 454069104]
+        },
+        {
+            Huts: [],
+            Order: "WORK",
+            StartTool: "gatherer",
+            Targets: {
+                builder: 0,
+                gatherer: 0,
+                guard: 0,
+                hunter: 1,
+                trader: 0
+            },
+            Tribe: [I; 427147268, -1490006919, -1535117679, 1618104172]
+        },
+        {
+            Huts: [],
+            Order: "WORK",
+            StartTool: "builder",
+            Targets: {
+                builder: 1,
+                gatherer: 3,
+                guard: 1,
+                hunter: 1,
+                trader: 0
+            },
+            Tribe: [I; 633017456, 402018260, -1821963294, -777588654]
+        },
+        {
+            Huts: [],
+            Order: "WORK",
+            StartTool: "builder",
+            Targets: {
+                builder: 1,
+                gatherer: 3,
+                guard: 1,
+                hunter: 1,
+                trader: 0
+            },
+            Tribe: [I; -1425547074, -2110436934, -1966263476, -280224163]
+        },
+        {
+            Huts: [],
+            Order: "WORK",
+            StartTool: "builder",
+            Targets: {
+                builder: 1,
+                gatherer: 3,
+                guard: 1,
+                hunter: 1,
+                trader: 0
+            },
+            Tribe: [I; 951728362, 1264664674, -1646569697, -1539168222]
+        },
+        {
+            Huts: [],
+            Order: "WORK",
+            StartTool: "builder",
+            Targets: {
+                builder: 1,
+                gatherer: 3,
+                guard: 1,
+                hunter: 1,
+                trader: 0
+            },
+            Tribe: [I; -1649630851, 1223838517, -1730157690, 374212565]
+        }
+    ]
+}

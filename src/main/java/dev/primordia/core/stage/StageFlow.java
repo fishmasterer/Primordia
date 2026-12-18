@@ -136,8 +136,13 @@ public final class StageFlow {
         if (next.isEmpty()) tail = "";
         else if (r.advanced()) tail = " Welcome to the " + Stage.byId(r.current()).map(s -> s.title().toLowerCase(java.util.Locale.ROOT)).orElse(name) + " stage.";
         else if (!next.get().playable()) tail = " The " + name + " stage comes in a later version.";
-        else tail = " You are ready to found a " + name + ".";
+        else tail = " You are ready to " + act(next.get().id(), name) + ".";
         return title + " stage complete." + tail;
+    }
+
+    /** The act that starts an ACT stage, for the completion line: placing a Launch Pad starts Voyage. */
+    static String act(String stage, String name) {
+        return Stage.VOYAGE.equals(stage) ? "launch: craft a Launch Pad from your Star Core" : "found a " + name;
     }
 
     /** Whether a player in {@code current} has finished it and is waiting for the next stage to ship. */

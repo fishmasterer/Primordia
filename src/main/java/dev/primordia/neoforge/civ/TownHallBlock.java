@@ -87,7 +87,7 @@ public class TownHallBlock extends BaseEntityBlock {
         if (ctx.getPlayer() instanceof ServerPlayer p && ctx.getLevel() instanceof ServerLevel level) {
             Optional<TownFounding.Refusal> r = Towns.placeRefusal(p, level, ctx.getClickedPos());
             if (r.isPresent()) {
-                p.sendSystemMessage(Towns.refusal(r.get()));
+                dev.primordia.neoforge.util.Notify.bar(p, Towns.refusal(r.get()));
                 return null;
             }
         }
@@ -103,7 +103,7 @@ public class TownHallBlock extends BaseEntityBlock {
             Towns.moveHall(p, hall);
             return;
         }
-        Notify.chat(p, Notify.Tone.NEWS, "civ.town_hall_block.use_town_hall_when");
+        Notify.news(p, Notify.Tone.NEWS, "civ.town_hall_block.use_town_hall_when");
     }
 
     /** Only the town's leader may break a founded Hall; the town itself is kept. */

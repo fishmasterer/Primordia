@@ -81,7 +81,7 @@ public final class TownTrade {
         else {
             ItemStack held = p.getMainHandItem();
             if (held.isEmpty() || held.getMaxStackSize() < PlayerTrade.CRATE) {
-                Notify.chat(p, Notify.Tone.NOTE, "civ.town_trade.hold_a_good");
+                Notify.news(p, Notify.Tone.NOTE, "civ.town_trade.hold_a_good");
                 return false;
             }
             String id = BuiltInRegistries.ITEM.getKey(held.getItem()).toString();
@@ -92,7 +92,7 @@ public final class TownTrade {
         }
         d.wants.put(t.get().id(), List.copyOf(new LinkedHashSet<>(set)));
         d.setDirty();
-        Notify.chat(p, Notify.Tone.NEWS, "civ.town_trade.wants_now", t.get().name(), wantsLine(p.server, t.get().id()));
+        Notify.event(p, "town", "civ.town_trade.wants_now", t.get().name(), wantsLine(p.server, t.get().id()));
         return true;
     }
 
@@ -122,9 +122,9 @@ public final class TownTrade {
         Data d = Data.get(server);
         d.routes.add(Data.key(t.get().id(), to));
         d.setDirty();
-        Notify.chatAll(server, RivalCities.members(server, t.get()), Notify.Tone.NEWS, "civ.town_trade.opened", o.get().name(),
+        Notify.eventAll(server, RivalCities.members(server, t.get()), "town", "civ.town_trade.opened", o.get().name(),
                 wantsLine(server, to), PlayerTrade.CRATE);
-        Notify.chatAll(server, RivalCities.members(server, o.get()), Notify.Tone.NEWS, "civ.town_trade.opened_to_us", t.get().name());
+        Notify.eventAll(server, RivalCities.members(server, o.get()), "town", "civ.town_trade.opened_to_us", t.get().name());
         return true;
     }
 
@@ -157,7 +157,7 @@ public final class TownTrade {
             for (int i = 0; i < meter; i++) d.bump(d.meterGained, pair, day);
         }
         d.setDirty();
-        Notify.chatAll(server, RivalCities.members(server, to), Notify.Tone.NEWS, "civ.town_trade.crate_in", from.name(), PlayerTrade.CRATE, words(item));
+        Notify.newsAll(server, RivalCities.members(server, to), Notify.Tone.NEWS, "civ.town_trade.crate_in", from.name(), PlayerTrade.CRATE, words(item));
         return Optional.of(new Delivered(wanted, paid, meter));
     }
 
@@ -198,18 +198,18 @@ public final class TownTrade {
         Optional<Town> from = RivalCities.townOf(p.server, p.getUUID());
         if (from.isEmpty() || held.isEmpty() || !isOpen(p.server, from.get().id(), to.id())) return false;
         if (held.getCount() < PlayerTrade.CRATE) {
-            Notify.chat(p, Notify.Tone.NOTE, "civ.town_trade.crate_size", PlayerTrade.CRATE);
+            Notify.news(p, Notify.Tone.NOTE, "civ.town_trade.crate_size", PlayerTrade.CRATE);
             return true;
         }
         String item = BuiltInRegistries.ITEM.getKey(held.getItem()).toString();
         Optional<Delivered> d = deliver(p.server, from.get(), to, item);
         if (d.isEmpty()) {
-            Notify.chat(p, Notify.Tone.NOTE, "civ.town_trade.not_taken", to.name());
+            Notify.bar(p, Notify.Tone.NOTE, "civ.town_trade.not_taken", to.name());
             return true;
         }
         held.shrink(PlayerTrade.CRATE);
         Cheer.drop(p.serverLevel(), p.blockPosition(), p, dev.primordia.core.civ.CheerRules.DELIVERY);
-        Notify.chat(p, Notify.Tone.HINT, "civ.town_trade.took_crate", to.name(), d.get().paid,
+        Notify.news(p, Notify.Tone.HINT, "civ.town_trade.took_crate", to.name(), d.get().paid,
                 d.get().wanted() ? Notify.text("civ.town_trade.wanted") : Component.empty());
         return true;
     }
@@ -261,7 +261,7 @@ public final class TownTrade {
                 .then(Commands.literal("trade").then(Commands.argument("town", com.mojang.brigadier.arguments.StringArgumentType.greedyString()).executes(c -> {
                     ServerPlayer p = c.getSource().getPlayerOrException();
                     Optional<UUID> town = Diplomacy.resolve(p.server, com.mojang.brigadier.arguments.StringArgumentType.getString(c, "town"));
-                    if (town.isEmpty()) { Notify.chat(p, Notify.Tone.NOTE, "civ.diplomacy.no_such_town"); return 0; }
+                    if (town.isEmpty()) { Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.no_such_town"); return 0; }
                     return open(p, town.get()) ? 1 : 0;
                 })))
                 .then(Commands.literal("want")
