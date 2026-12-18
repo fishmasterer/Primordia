@@ -282,6 +282,11 @@ final class CityGuards {
         }
     }
 
+    /** Whether this city folk is on tonight's siege duty (its city's own routine leaves it be). */
+    public static boolean onDuty(net.minecraft.world.entity.Entity e) {
+        return duties.get().containsKey(e.getUUID());
+    }
+
     /** Dawn or the end: the night's guards and militia go home; the chief goes back to its plaza. */
     static void dismiss(ServerLevel level, Sieges.Night n) {
         for (UUID id : n.guards) {

@@ -920,6 +920,11 @@ public final class Sieges {
 
     // ---- who fights whom -------------------------------------------------------------------------------------------------
 
+    /** Whether a city folk is on tonight's siege duty (its city's day-and-night routine leaves it be). */
+    public static boolean onDuty(net.minecraft.world.entity.Entity e) {
+        return CityGuards.onDuty(e);
+    }
+
     /** Whether a city's folk may be hurt by {@code by}: only its fighters, only by the besiegers, only at night. */
     public static boolean fightable(MinecraftServer server, Entity victim, Entity by) {
         Optional<UUID> city = RivalCityWorld.cityOf(victim);

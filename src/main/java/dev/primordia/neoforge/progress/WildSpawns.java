@@ -87,6 +87,22 @@ public final class WildSpawns {
     }
 
     /**
+     * A rival city's own people: a design of their land's climate and parts, but drawn from the city's seed rather
+     * than the biome's four species slots, so two cities in the same biome don't share one body (0.24.6 playtest:
+     * "the people from 2 different cities look the exact same"). The same every time for the same city.
+     */
+    public static Genome designForCity(ServerLevel level, String biomeId, net.minecraft.core.Holder<Biome> biome, long citySeed) {
+        long seed = level.getSeed() * 31 + citySeed * 0x9E3779B97F4A7C15L + 0x2545F4914F6CDD1DL;
+        List<PartDefinition> common = new ArrayList<>();
+        for (PartDefinition def : PartDataLoader.INSTANCE.all().values()) {
+            if (def.unlock().type() == UnlockRule.Type.STARTER) common.add(def);
+        }
+        var climate = climate(biome);
+        int plan = dev.primordia.core.wild.BodyPlan.forSpecies(level.getSeed(), biomeId, (int) Math.floorMod(citySeed, 1L << 20), climate);
+        return WildDesigns.generate(new Random(seed), plan, climate, common, nativeParts(biome), PartDataLoader.INSTANCE);
+    }
+
+    /**
      * The species of a niche no original species fills (a slot-less niche): its own design, the same every time in a
      * world, built on one of the niche's allowed body plans.
      */

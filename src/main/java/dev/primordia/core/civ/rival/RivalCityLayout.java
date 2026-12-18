@@ -90,6 +90,13 @@ public final class RivalCityLayout {
 
     /** Where the market keeper stands: in front of the stall on the square's south-east side. */
     public static final int[] KEEPER = {4, 8};
+    /**
+     * Where the market keeper sits at night: inside the Hall, at the treasury's bars, out of the weather but still
+     * reachable from the square (through the arcade, or a Keep's east door).
+     */
+    public static final int[] NIGHT_DESK = {dev.primordia.core.civ.CityGrid.HALL_X1 - 5, dev.primordia.core.civ.CityGrid.HALL_Z1 - 3};
+    /** Where the chief goes in for the night: inside the Hall's west arcade, by the archive (a Keep's west door). */
+    public static final int[] CHIEF_HALL = {dev.primordia.core.civ.CityGrid.HALL_X0 + 4, dev.primordia.core.civ.CityGrid.HALL_Z1 - 2};
 
     /** Rows of the city stamped in one pass, and the ticks between passes: a whole city goes down in about half a minute. */
     public static final int PER_PASS = 6, PASS_TICKS = 40;

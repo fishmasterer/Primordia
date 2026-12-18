@@ -658,6 +658,58 @@ public final class CivTests {
             int staggered = 0;
             for (int i = 0; i < 20; i++) if (dev.primordia.core.civ.rival.CityRoutine.phase(400, i) == dev.primordia.core.civ.rival.CityRoutine.Phase.OUT) staggered++;
             check("townsfolk leave home a few at a time", staggered > 0 && staggered < 20);
+            {
+                StringBuilder bad = new StringBuilder();
+                for (var look : dev.primordia.core.civ.CityKit.Look.values())
+                    for (var size : dev.primordia.core.civ.CitySize.values()) {
+                        var plan = dev.primordia.core.civ.CityBuilder.build(dev.primordia.core.civ.CityKit.of(look, null, null), size, 7);
+                        for (int[] at : new int[][] {dev.primordia.core.civ.rival.RivalCityLayout.NIGHT_DESK, dev.primordia.core.civ.rival.RivalCityLayout.CHIEF_HALL}) {
+                            String g = plan.get(at[0], 0, at[1]), f = plan.get(at[0], 1, at[1]), h = plan.get(at[0], 2, at[1]);
+                            if (g == null || g.equals("air") || f != null && !f.equals("air") || h != null && !h.equals("air"))
+                                bad.append(" ").append(look).append("/").append(size).append(" ").append(at[0]).append(",").append(at[1]).append("=").append(g).append("/").append(f).append("/").append(h);
+                        }
+                    }
+                check("the keeper's night desk and the chief's way into the Hall stand on a floor, under clear air" + bad, bad.length() == 0);
+                boolean own = true;
+                for (int i = 0; i < 8; i++) own &= dev.primordia.core.civ.rival.CityRoutine.phase(6000, dev.primordia.core.civ.rival.CityRoutine.WORKER + i) == dev.primordia.core.civ.rival.CityRoutine.Phase.OUT
+                        && dev.primordia.core.civ.rival.CityRoutine.phase(18000, dev.primordia.core.civ.rival.CityRoutine.WORKER + i) == dev.primordia.core.civ.rival.CityRoutine.Phase.HOME;
+                own &= dev.primordia.core.civ.rival.CityRoutine.phase(18000, dev.primordia.core.civ.rival.CityRoutine.CHIEF) == dev.primordia.core.civ.rival.CityRoutine.Phase.HOME;
+                check("workers and the chief are out by day and home at midnight", own);
+            }
+            {
+                var M = dev.primordia.core.civ.rival.RivalTrait.MERCHANT;
+                check("chief moods: hostile when attacked or far below, cold until a route would open, warm, close",
+                        dev.primordia.core.civ.rival.ChiefTalk.mood(M, 90, true) == dev.primordia.core.civ.rival.ChiefTalk.Mood.HOSTILE
+                                && dev.primordia.core.civ.rival.ChiefTalk.mood(M, -60, false) == dev.primordia.core.civ.rival.ChiefTalk.Mood.HOSTILE
+                                && dev.primordia.core.civ.rival.ChiefTalk.mood(M, -30, false) == dev.primordia.core.civ.rival.ChiefTalk.Mood.COLD
+                                && dev.primordia.core.civ.rival.ChiefTalk.mood(dev.primordia.core.civ.rival.RivalTrait.HERMIT, 20, false) == dev.primordia.core.civ.rival.ChiefTalk.Mood.COLD
+                                && dev.primordia.core.civ.rival.ChiefTalk.mood(M, 0, false) == dev.primordia.core.civ.rival.ChiefTalk.Mood.NEUTRAL
+                                && dev.primordia.core.civ.rival.ChiefTalk.mood(M, 50, false) == dev.primordia.core.civ.rival.ChiefTalk.Mood.WARM
+                                && dev.primordia.core.civ.rival.ChiefTalk.mood(M, 80, false) == dev.primordia.core.civ.rival.ChiefTalk.Mood.CLOSE);
+                var lines = dev.primordia.core.civ.rival.ChiefTalk.lines("Ulcrest", M, "Oakmoor", java.util.Optional.empty(), 50, false, "Iron Ingot", 0);
+                check("a chief greets your town, says what its city values and what it lacks", lines.size() == 3
+                        && lines.get(0).contains("Oakmoor") && lines.get(1).equals(dev.primordia.core.civ.rival.ChiefTalk.advice(M, 1)) && lines.get(2).contains("Iron Ingot"));
+                var held = dev.primordia.core.civ.rival.ChiefTalk.lines("Ulcrest", dev.primordia.core.civ.rival.RivalTrait.MARTIAL, "Oakmoor", java.util.Optional.of(dev.primordia.core.civ.rival.HeldKind.OCCUPIED), -90, true, null, 0);
+                check("a won city's chief speaks as yours, not as a rival", held.size() == 1 && held.get(0).contains("Oakmoor") && held.get(0).contains("won by force"));
+                boolean every = true, own = true, varied = true;
+                java.util.Set<String> voices = new java.util.HashSet<>();
+                for (var t : dev.primordia.core.civ.rival.RivalTrait.values()) {
+                    every &= !dev.primordia.core.civ.rival.ChiefTalk.advice(t, 0).isBlank();
+                    for (var mood : dev.primordia.core.civ.rival.ChiefTalk.Mood.values()) {
+                        int rel = switch (mood) { case HOSTILE -> -90; case COLD -> -40; case NEUTRAL -> 30; case WARM -> 60; case CLOSE -> 90; };
+                        if (t == dev.primordia.core.civ.rival.RivalTrait.HERMIT && mood == dev.primordia.core.civ.rival.ChiefTalk.Mood.NEUTRAL) rel = 30;
+                        String a = dev.primordia.core.civ.rival.ChiefTalk.lines("A", t, "B", java.util.Optional.empty(), rel, false, "X", 0).get(0);
+                        String b = dev.primordia.core.civ.rival.ChiefTalk.lines("A", t, "B", java.util.Optional.empty(), rel, false, "X", 1).get(0);
+                        own &= a.contains("B") && !a.contains("{");
+                        varied &= !a.equals(b);
+                        voices.add(a);
+                    }
+                    for (var k : dev.primordia.core.civ.rival.HeldKind.values())
+                        every &= dev.primordia.core.civ.rival.ChiefTalk.lines("A", t, "B", java.util.Optional.of(k), 0, false, null, 0).get(0).contains("B");
+                }
+                check("every trait and every way a city is held has its words", every);
+                check("each greeting names your town, in each trait's own words, and a second visit can say it differently", own && varied && voices.size() >= 20);
+            }
             for (var look : dev.primordia.core.civ.CityKit.Look.values())
                 for (var size : dev.primordia.core.civ.CitySize.values()) {
                     var doors = dev.primordia.core.civ.CityBuilder.doors(look, size);

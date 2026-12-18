@@ -133,6 +133,13 @@ public final class RivalCityWorld {
                 e.setCanceled(true);
                 return;
             }
+            if (e.getEntity() instanceof ServerPlayer p && CHIEF.equals(e.getTarget().getPersistentData().getString(TAG_ROLE))
+                    && e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) {
+                cityOf(e.getTarget()).ifPresent(id -> chiefUsed(p, id));
+                e.setCanceled(true);
+                e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+                return;
+            }
             if (e.getEntity() instanceof ServerPlayer p && KEEPER.equals(e.getTarget().getPersistentData().getString(TAG_ROLE))) {
                 cityOf(e.getTarget()).ifPresent(id -> keeperUsed(p, id, p.getItemInHand(e.getHand())));
                 e.setCanceled(true);
@@ -557,28 +564,100 @@ public final class RivalCityWorld {
 
     // ---- the city folk ----------------------------------------------------------------------------------------
 
-    static void display(ServerLevel level, RivalCity c) {
-        Vec3 hall = new Vec3(c.x() + 0.5, c.y() + 1, c.z() + 0.5);
-        boolean active = shown.get().containsKey(c.id());
+    static void display(ServerLevel level, RivalCity city) {
+        Vec3 hall = new Vec3(city.x() + 0.5, city.y() + 1, city.z() + 0.5);
+        boolean active = shown.get().containsKey(city.id());
         boolean near = false;
         int range = active ? HIDE_RANGE : SHOW_RANGE;
         for (ServerPlayer p : level.players()) if (!p.isSpectator() && p.position().distanceToSqr(hall) <= (double) range * range) { near = true; break; }
         if (!near) {
-            if (active) hide(level.getServer(), c.id());
+            if (active) hide(level.getServer(), city.id());
             return;
         }
+        RivalCity c = active ? city : RivalCities.ownPeople(level, city).orElse(city);
         List<UUID> list = shown.get().computeIfAbsent(c.id(), k -> new ArrayList<>());
         list.removeIf(id -> !(find(level.getServer(), id) instanceof CreatureEntity e) || !e.isAlive());
-        Map<String, Integer> have = new HashMap<>();
-        for (UUID id : list) if (find(level.getServer(), id) instanceof CreatureEntity e)
-            have.merge(e.getPersistentData().getString(TAG_ROLE), 1, Integer::sum);
         boolean standing = builtSize(RivalCityData.get(level.getServer()).shown(c.id())).isPresent();
-        if (have.getOrDefault(CHIEF, 0) == 0) spawn(level, c, CHIEF, new BlockPos(c.x() + 2, c.y() + 1, c.z()));
-        if (standing && c.buildings().contains(TownBuilding.MARKET) && have.getOrDefault(KEEPER, 0) == 0)
-            spawn(level, c, KEEPER, new BlockPos(c.x() + RivalCityLayout.KEEPER[0], c.y() + 1, c.z() + RivalCityLayout.KEEPER[1]));
+        chief(level, c, list, standing);
+        if (standing && c.buildings().contains(TownBuilding.MARKET)) keeper(level, c, list);
         townsfolk(level, c, list);
         builtSize(RivalCityData.get(level.getServer()).shown(c.id())).filter(s -> s != CitySize.VILLAGE)
-                .ifPresent(size -> workers(level, c, size, have));
+                .ifPresent(size -> workers(level, c, size));
+    }
+
+    /** The first shown city folk in this role, or null. */
+    @Nullable
+    static CreatureEntity shownAs(MinecraftServer server, List<UUID> list, String role) {
+        for (UUID id : list)
+            if (find(server, id) instanceof CreatureEntity e && role.equals(e.getPersistentData().getString(TAG_ROLE))) return e;
+        return null;
+    }
+
+    /** Walks a city folk toward a spot when it has wandered off and isn't already on its way. */
+    static void walk(CreatureEntity e, BlockPos to, int roam) {
+        e.restrictTo(to, roam);
+        if (e.position().distanceTo(Vec3.atBottomCenterOf(to)) > roam + 2 && e.getNavigation().isDone())
+            e.getNavigation().moveTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, 0.8);
+    }
+
+    /**
+     * The chief keeps the townsfolk's hours: by the bell by day, into the Hall at dusk, and abed there all night.
+     * A city without its Hall built yet keeps its chief out. On a siege night the chief's guard duty comes first.
+     */
+    static void chief(ServerLevel level, RivalCity c, List<UUID> list, boolean standing) {
+        CreatureEntity e = shownAs(level.getServer(), list, CHIEF);
+        if (e != null && dev.primordia.neoforge.civ.war.Sieges.onDuty(e)) return;
+        BlockPos bell = new BlockPos(c.x() + 2, c.y() + 1, c.z());
+        BlockPos hall = new BlockPos(c.x() + RivalCityLayout.CHIEF_HALL[0], c.y() + 1, c.z() + RivalCityLayout.CHIEF_HALL[1]);
+        long time = level.getDayTime();
+        var phase = standing ? dev.primordia.core.civ.rival.CityRoutine.phase(time, dev.primordia.core.civ.rival.CityRoutine.CHIEF)
+                : dev.primordia.core.civ.rival.CityRoutine.Phase.OUT;
+        switch (phase) {
+            case HOME -> { if (e != null) send(level.getServer(), c.id(), e); }
+            case GOING_HOME -> {
+                if (e == null) return;
+                if (e.position().distanceTo(Vec3.atBottomCenterOf(hall)) <= dev.primordia.core.civ.rival.CityRoutine.AT_DOOR) {
+                    send(level.getServer(), c.id(), e); // gone up to bed in the Hall
+                    return;
+                }
+                e.restrictTo(hall, 1);
+                if (e.getNavigation().isDone()) e.getNavigation().moveTo(hall.getX() + 0.5, hall.getY(), hall.getZ() + 0.5, 0.7);
+            }
+            case OUT -> {
+                if (e == null) {
+                    boolean morning = standing && dev.primordia.core.civ.rival.CityRoutine.justLeft(time, dev.primordia.core.civ.rival.CityRoutine.CHIEF);
+                    e = spawn(level, c, CHIEF, morning ? hall : bell);
+                    if (e == null) return;
+                }
+                walk(e, new BlockPos(c.x(), c.y() + 1, c.z()), CityPlan.PLAZA + 2);
+            }
+        }
+    }
+
+    /**
+     * The market keeper: at the stall by day; at dusk it shuts up shop and sits at the night desk inside the Hall,
+     * where crates are still taken. Walks there and back; if the way is shut (a Keep's door), it is simply there.
+     */
+    static void keeper(ServerLevel level, RivalCity c, List<UUID> list) {
+        CreatureEntity e = shownAs(level.getServer(), list, KEEPER);
+        BlockPos stall = new BlockPos(c.x() + RivalCityLayout.KEEPER[0], c.y() + 1, c.z() + RivalCityLayout.KEEPER[1]);
+        BlockPos desk = new BlockPos(c.x() + RivalCityLayout.NIGHT_DESK[0], c.y() + 1, c.z() + RivalCityLayout.NIGHT_DESK[1]);
+        long time = level.getDayTime();
+        var phase = dev.primordia.core.civ.rival.CityRoutine.phase(time, dev.primordia.core.civ.rival.CityRoutine.KEEPER);
+        boolean open = phase == dev.primordia.core.civ.rival.CityRoutine.Phase.OUT;
+        BlockPos at = open ? stall : desk;
+        if (e == null) {
+            e = spawn(level, c, KEEPER, at);
+            if (e == null) return;
+        }
+        // Settled in for the night, or the stall opened a while ago: the walk is over, so be there.
+        boolean settled = phase == dev.primordia.core.civ.rival.CityRoutine.Phase.HOME
+                || open && !dev.primordia.core.civ.rival.CityRoutine.justLeft(time, dev.primordia.core.civ.rival.CityRoutine.KEEPER);
+        if (settled && e.position().distanceTo(Vec3.atBottomCenterOf(at)) > 4) {
+            e.getNavigation().stop();
+            e.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        }
+        walk(e, at, open ? 2 : 1);
     }
 
     /**
@@ -642,6 +721,13 @@ public final class RivalCityWorld {
         townsfolk(level, c, shown.get().computeIfAbsent(c.id(), k -> new ArrayList<>()));
     }
 
+    /** Runs the chief's and market keeper's routine once, as if a player stood near (tests). */
+    public static void forTestsWorkingFolk(ServerLevel level, RivalCity c) {
+        List<UUID> list = shown.get().computeIfAbsent(c.id(), k -> new ArrayList<>());
+        chief(level, c, list, true);
+        keeper(level, c, list);
+    }
+
     /** Takes one shown citizen out of the world: gone indoors, or no longer wanted. */
     static void send(MinecraftServer server, UUID city, CreatureEntity e) {
         List<UUID> list = shown.get().get(city);
@@ -650,27 +736,59 @@ public final class RivalCityWorld {
         e.discard();
     }
 
-    /** By day, a citizen at work in each ward building with a trade; at night they have gone home. */
-    static void workers(ServerLevel level, RivalCity c, CitySize size, Map<String, Integer> have) {
+    /**
+     * By day, a citizen at work in each ward building with a trade. They keep the townsfolk's hours: out of the
+     * nearest house in the morning and over to work, back to that house at dusk and in through its door.
+     */
+    static void workers(ServerLevel level, RivalCity c, CitySize size) {
         var look = dev.primordia.core.civ.CityKit.Look.of(c.trait());
-        boolean day = level.isDay();
+        List<int[]> doors = dev.primordia.core.civ.CityBuilder.doors(look, size);
+        List<UUID> list = shown.get().computeIfAbsent(c.id(), k -> new ArrayList<>());
+        long time = level.getDayTime();
         int n = 0;
         for (dev.primordia.core.civ.CityGrid.Ward w : dev.primordia.core.civ.CityGrid.WARDS) {
             Optional<dev.primordia.core.civ.CityWards.Job> job = dev.primordia.core.civ.CityWards.job(look, size, w);
             if (job.isEmpty()) continue;
+            int index = dev.primordia.core.civ.rival.CityRoutine.WORKER + n;
             if (n++ >= WORKERS) break;
             String role = WORKER + w.id();
-            boolean there = have.getOrDefault(role, 0) > 0;
-            if (!day) {
-                if (there) dismiss(level.getServer(), c.id(), role);
-                continue;
-            }
-            if (there) continue;
             BlockPos at = new BlockPos(c.x() + job.get().dx(), c.y() + job.get().y(), c.z() + job.get().dz());
-            CreatureEntity e = spawn(level, c, role, at);
-            if (e == null) continue;
-            e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(job.get().name()) + " of " + c.name()).withStyle(ChatFormatting.GRAY));
-            e.restrictTo(at, 3);
+            BlockPos door = null;
+            double best = Double.MAX_VALUE;
+            for (int[] d : doors) {
+                double dist = Math.hypot(d[0] - job.get().dx(), d[1] - job.get().dz());
+                if (dist < best) { best = dist; door = new BlockPos(c.x() + d[0], c.y() + 1, c.z() + d[1]); }
+            }
+            CreatureEntity e = shownAs(level.getServer(), list, role);
+            var phase = dev.primordia.core.civ.rival.CityRoutine.phase(time, index);
+            switch (phase) {
+                case HOME -> { if (e != null) send(level.getServer(), c.id(), e); }
+                case GOING_HOME -> {
+                    if (e == null) continue;
+                    if (door == null || e.position().distanceTo(Vec3.atBottomCenterOf(door)) <= dev.primordia.core.civ.rival.CityRoutine.AT_DOOR) {
+                        if (door != null) level.playSound(null, door, net.minecraft.sounds.SoundEvents.WOODEN_DOOR_CLOSE, net.minecraft.sounds.SoundSource.NEUTRAL, 0.6f, 1f);
+                        send(level.getServer(), c.id(), e); // home for the night
+                        continue;
+                    }
+                    e.restrictTo(door, 1);
+                    if (e.getNavigation().isDone()) e.getNavigation().moveTo(door.getX() + 0.5, door.getY(), door.getZ() + 0.5, 0.8);
+                }
+                case OUT -> {
+                    boolean walking = door != null && dev.primordia.core.civ.rival.CityRoutine.justLeft(time, index);
+                    if (e == null) {
+                        if (walking) level.playSound(null, door, net.minecraft.sounds.SoundEvents.WOODEN_DOOR_OPEN, net.minecraft.sounds.SoundSource.NEUTRAL, 0.6f, 1f);
+                        e = spawn(level, c, role, walking ? door : at);
+                        if (e == null) continue;
+                        e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(job.get().name()) + " of " + c.name()).withStyle(ChatFormatting.GRAY));
+                    }
+                    // Work starts once the walk is done; one that couldn't find its way in is simply there by then.
+                    if (!walking && e.position().distanceTo(Vec3.atBottomCenterOf(at)) > 8) {
+                        e.getNavigation().stop();
+                        e.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+                    }
+                    walk(e, at, 3);
+                }
+            }
         }
     }
 
@@ -700,7 +818,7 @@ public final class RivalCityWorld {
 
     /** Shows a city's working citizens now, as if a player stood near (tests). */
     public static void forTestsShowWorkers(ServerLevel level, RivalCity c, CitySize size) {
-        workers(level, c, size, new HashMap<>());
+        workers(level, c, size);
     }
 
     /** Takes a city's shown folk out of the world (tests). */
@@ -837,6 +955,25 @@ public final class RivalCityWorld {
                         TradeRoutes.doneToday(p.server, city, town.get().id())) + ". Hand me a crate of " + dev.primordia.core.civ.rival.TradeRoute.CRATE + "."
                 : "Sneak-use me to open a trade route (" + dev.primordia.core.civ.rival.TradeRoute.OPEN_COST + " wealth).").withStyle(ChatFormatting.GRAY));
         if (open) TradeDeals.status(p.server, c, town.get()).ifPresent(line -> p.sendSystemMessage(Component.literal(line).withStyle(ChatFormatting.GOLD)));
+    }
+
+    /** The chief talks: where your town stands with the city, what the city values, what it is short of. */
+    static void chiefUsed(ServerPlayer p, UUID city) {
+        Optional<RivalCity> found = RivalCityData.get(p.server).get(city);
+        if (found.isEmpty()) return;
+        RivalCity c = found.get();
+        RivalCities.meet(p);
+        Optional<Town> town = RivalCities.townOf(p.server, p.getUUID());
+        Optional<CityStanding> standing = town.flatMap(t -> RivalCityData.get(p.server).existing(c.id(), t.id()));
+        String want = c.wants().isEmpty() ? null : itemName(c.wants().get(p.getRandom().nextInt(c.wants().size())));
+        long salt = p.getRandom().nextInt(1 << 16); // a different variant from visit to visit
+        List<String> lines = dev.primordia.core.civ.rival.ChiefTalk.lines(c.name(), c.trait(), town.map(Town::name).orElse(null),
+                standing.flatMap(CityStanding::held).map(CityStanding.Held::kind),
+                town.map(t -> RivalCities.relation(p.server, c, t)).orElse(0),
+                standing.map(CityStanding::attacked).orElse(false), want, salt);
+        p.sendSystemMessage(Component.literal("Chief of " + c.name() + ": ").withStyle(ChatFormatting.GOLD)
+                .append(Component.literal(lines.get(0)).withStyle(ChatFormatting.WHITE)));
+        for (int i = 1; i < lines.size(); i++) p.sendSystemMessage(Component.literal("  " + lines.get(i)).withStyle(ChatFormatting.GRAY));
     }
 
     static String itemName(String id) {

@@ -101,6 +101,12 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
 
     // ---- changes ----------------------------------------------------------------------------------------------
 
+    /** The city with its own people's species (a city that shared its species with another gets its own). */
+    public RivalCity withSpecies(UUID newSpecies) {
+        return new RivalCity(id, name, newSpecies, colour, trait, dim, x, y, z, ringLevel, level, citizens, buildings, stock,
+                guardBonus, guardsDownUntil, guardsDown, lastDefeatDay, wants, speciality, wantsDay, lastDay, met);
+    }
+
     public RivalCity withStock(Stockpile s) {
         return new RivalCity(id, name, species, colour, trait, dim, x, y, z, ringLevel, level, citizens, buildings, s,
                 guardBonus, guardsDownUntil, guardsDown, lastDefeatDay, wants, speciality, wantsDay, lastDay, met);

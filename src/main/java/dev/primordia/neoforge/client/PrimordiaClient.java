@@ -13,6 +13,7 @@ public final class PrimordiaClient {
     @SubscribeEvent
     public static void menuScreens(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) {
         event.register(Primordia.TOTEM_STORES_MENU.get(), TotemStoresScreen::new);
+        event.register(Primordia.TOWN_CHEST_MENU.get(), TownChestScreen::new);
     }
 
     /** The Migration Scent's trail turns toward the Nest site, like a compass needle (vanilla's compass angle). */
