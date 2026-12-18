@@ -92,6 +92,7 @@ public final class CoreTests {
         editorSnapping();
         pairEdits();
         editorMood();
+        bodyTraits();
         gaitSelection();
         uprightBipeds();
         trotPairsAreDiagonal();
@@ -460,6 +461,52 @@ public final class CoreTests {
         looker.play(dev.primordia.core.anim.EditorMood.Move.REST);
         for (int i = 0; i < 40; i++) looker.look(5, -5, 0.05);
         check("the head eases to the cursor within its limits, and faces front to rest", turned && Math.abs(looker.lookYaw()) < 0.01);
+    }
+
+    static void bodyTraits() {
+        var T = dev.primordia.core.part.BodyTraits.Trait.class;
+        Genome plain = gravelback();
+        check("a body left at its defaults earns no traits", dev.primordia.core.part.BodyTraits.of(plain, PARTS).isEmpty() && T != null);
+        Stats base = StatCalculator.profile(plain, PARTS).stats();
+        // Torso: thick is tougher and slower, thin the other way.
+        Genome bulky = GenomeEdits.reshape(plain, plain.spineLength(), 0.55);
+        Stats bs = StatCalculator.profile(bulky, PARTS).stats();
+        check("a thick torso is bulky: more health, less speed", dev.primordia.core.part.BodyTraits.of(bulky, PARTS).contains(dev.primordia.core.part.BodyTraits.Trait.BULKY)
+                && Math.abs(bs.health() - base.health() - 3) < 1e-9 && Math.abs(bs.speed() - base.speed() + 0.01) < 1e-9);
+        Genome thin = GenomeEdits.reshape(plain, plain.spineLength(), 0.2);
+        check("a thin torso is slender", dev.primordia.core.part.BodyTraits.of(thin, PARTS).equals(java.util.EnumSet.of(dev.primordia.core.part.BodyTraits.Trait.SLENDER)));
+        // Legs: sculpted long for speed, or short and thick for toughness.
+        List<PartPlacement> longLegs = new ArrayList<>(), stocky = new ArrayList<>(), shortThin = new ArrayList<>();
+        for (PartPlacement p : plain.parts()) {
+            boolean leg = p.partId().contains(":leg_");
+            longLegs.add(leg ? p.withShape(PartShape.DEFAULT.withLength(1.4)) : p);
+            stocky.add(leg ? p.withShape(PartShape.DEFAULT.withLength(0.7).withWidth(1.5)) : p);
+            shortThin.add(leg ? p.withShape(PartShape.DEFAULT.withLength(0.7)) : p);
+        }
+        Stats ls = StatCalculator.profile(plain.withParts(longLegs), PARTS).stats();
+        check("long legs are faster and a little less sturdy", Math.abs(ls.speed() - base.speed() - 0.015) < 1e-9 && Math.abs(ls.defence() - base.defence() + 1) < 1e-9);
+        check("short thick legs are stocky; short thin ones are nothing",
+                dev.primordia.core.part.BodyTraits.of(plain.withParts(stocky), PARTS).contains(dev.primordia.core.part.BodyTraits.Trait.STOCKY)
+                        && dev.primordia.core.part.BodyTraits.of(plain.withParts(shortThin), PARTS).isEmpty());
+        // Armour on the back.
+        Genome plated = genome(List.of(place("primordia:leg_stout", 0.5, 90, 1, true), place("primordia:spikes_back", 0.4, 0, 1, false),
+                place("primordia:spikes_back", 0.6, 30, 1, true)));
+        Genome sides = genome(List.of(place("primordia:leg_stout", 0.5, 90, 1, true), place("primordia:spikes_back", 0.4, 120, 1, true)));
+        check("armour along the top of the back counts, armour on the flanks doesn't",
+                dev.primordia.core.part.BodyTraits.of(plated, PARTS).contains(dev.primordia.core.part.BodyTraits.Trait.ARMOURED_BACK)
+                        && dev.primordia.core.part.BodyTraits.of(sides, PARTS).isEmpty());
+        // The breakdown adds up to the stats.
+        for (Genome g : List.of(plain, bulky, plain.withParts(longLegs), plated)) {
+            Stats sum = Stats.ZERO;
+            for (var share : StatCalculator.breakdown(g, PARTS)) sum = sum.plus(share.stats());
+            Stats want = StatCalculator.profile(g, PARTS).stats();
+            check("the breakdown adds up to the profile", Math.abs(sum.health() - want.health()) < 1e-9 && Math.abs(sum.speed() - want.speed()) < 1e-9
+                    && Math.abs(sum.defence() - want.defence()) < 1e-9 && Math.abs(sum.attack() - want.attack()) < 1e-9);
+        }
+        var shares = StatCalculator.breakdown(bulky, PARTS);
+        check("the breakdown starts with the body and ends with traits", shares.get(0).part() == -1 && shares.get(0).trait() == null
+                && shares.get(shares.size() - 1).trait() == dev.primordia.core.part.BodyTraits.Trait.BULKY
+                && shares.stream().anyMatch(sh -> sh.part() >= 0 && sh.instances() == 2));
     }
 
     static void editorNamesAreCleaned() {

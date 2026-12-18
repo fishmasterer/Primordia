@@ -33,7 +33,34 @@ public final class StatCalculator {
             used.add(def);
             canMove |= def.slot().isLocomotion();
         }
+        // How the body is built adds a little on top of what its parts bring (BodyTraits).
+        total = total.plus(BodyTraits.bonus(BodyTraits.of(genome, parts)));
         return new CreatureProfile(total.clamped(), abilities, complexity, canMove, PartTiers.abilityLevels(used));
+    }
+
+    /**
+     * One line of a stat breakdown: what a placed part (both halves of a pair together) or a body trait brings.
+     *
+     * @param part  index of the part in the genome, or -1 for the starting body or a trait
+     * @param trait the trait, or null for a part or the starting body
+     */
+    public record Share(int part, String partId, int instances, BodyTraits.Trait trait, Stats stats) {}
+
+    /**
+     * Where a body's stats come from: the starting body first, then each placed part, then each body trait. The
+     * shares add up to the profile's stats before they are clamped. Parts that bring no stats are left out.
+     */
+    public static List<Share> breakdown(Genome genome, PartLookup parts) {
+        List<Share> out = new java.util.ArrayList<>();
+        out.add(new Share(-1, null, 0, null, Stats.BASE));
+        for (int i = 0; i < genome.parts().size(); i++) {
+            PartPlacement p = genome.parts().get(i);
+            PartDefinition def = parts.get(p.partId()).orElse(null);
+            if (def == null || def.stats().equals(Stats.ZERO)) continue;
+            out.add(new Share(i, def.id(), p.instances(), null, def.stats().times(p.instances())));
+        }
+        for (BodyTraits.Trait t : BodyTraits.of(genome, parts)) out.add(new Share(-1, null, 0, t, t.bonus));
+        return out;
     }
 
     /**
