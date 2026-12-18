@@ -213,7 +213,8 @@ final class LocomotionLook {
 
     /** As above, stretched per model axis by {@code st} (the part's Length and Width) on top of the uniform {@code k}. */
     static void pose(List<OrientedBox> out, CreatureLook look, PartArt art, CreatureLook.Frame socket, Map<String, Vec3> anim, double k, Vec3 st) {
-        int[] at = look.sheetAt(art.partId());
+        int[] at = CreatureLook.sheetOrWarn(look, art.partId());
+        if (at == null) return;
         boolean lit = art.glow() != null;
         Map<String, Xf> bones = new HashMap<>();
         for (GeoModel.Bone b : art.geo().bones()) {

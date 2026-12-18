@@ -52,6 +52,41 @@ final class LookTests {
         vertebraeShapeTheKit();
         mouthsAndEyesResize();
         extremeBends();
+        tierFourWearsTierThree();
+    }
+
+    /**
+     * Sky's crash (a rival city's citizen, "Druith"): tier IV parts have no art of their own and wear tier III's, whose
+     * art names the tier III id. The look keyed its sheet by the placement's id but posed by the art's, found no
+     * sheet and crashed the renderer. Every part served art named for another id (as a lower tier's art is) must
+     * pose exactly as with its own art, in every motion.
+     */
+    static void tierFourWearsTierThree() {
+        ArtLookup own = LookPreview.classpathArt();
+        // The art a placement gets names a different part, as tier III's art does when a tier IV part wears it.
+        ArtLookup borrowed = id -> own.get(id).map(a -> new PartArt(id + "_3", a.geo(), a.texture(), a.mask(), a.glow(), a.anim()));
+        for (String id : ART) {
+            Genome g = LookPreview.withPart(id, Paint.DEFAULT);
+            boolean ok = true;
+            String err = "";
+            int mine = 0, worn = 0;
+            try {
+                CreatureRig rig = new CreatureRig(g, LookPreview.PARTS);
+                CreatureLook look = CreatureLook.build(g, LookPreview.PARTS, rig, borrowed);
+                for (CreatureRig.Motion m : List.of(new CreatureRig.Motion(0, 0, 0, 0), new CreatureRig.Motion(0.3, 2.5, 0.3, 1))) {
+                    for (double attack : new double[]{0, 0.5}) {
+                        look.mesh(LookPreview.PARTS, rig, rig.pose(m, CreatureRig.FLAT), m, attack, new FaceInput(0.3, -0.1, 7, false, false));
+                    }
+                }
+                mine = mesh(g, own).size();
+                worn = mesh(g, borrowed).size();
+            } catch (RuntimeException e) {
+                ok = false;
+                err = " (" + e + ")";
+            }
+            check(id + ": poses with a lower tier's art" + err, ok);
+            check(id + ": a lower tier's art draws every box its own does (" + worn + " vs " + mine + ")", ok && worn == mine);
+        }
     }
 
     /**
