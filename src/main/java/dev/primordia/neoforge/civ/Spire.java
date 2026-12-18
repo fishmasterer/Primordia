@@ -236,7 +236,10 @@ public final class Spire {
     /** The Civilization goal line once the town's first steps are done. */
     public static dev.primordia.core.progress.CreatureGoals.Goal goal(MinecraftServer server, Town t) {
         SpireRules.Count c = count(server, t);
-        if (c.full() && built(server, t)) return new dev.primordia.core.progress.CreatureGoals.Goal("Raise the last banner at the Unity Spire", 0, 0);
+        boolean built = built(server, t);
+        if (c.full() && built) return new dev.primordia.core.progress.CreatureGoals.Goal("Raise the last banner at the Unity Spire", 0, 0);
+        // Every banner is won but nowhere to hang them: say how to get a Spire (Town Hall, Temple district).
+        if (c.full()) return new dev.primordia.core.progress.CreatureGoals.Goal("Build the Unity Spire: take its Blueprint at the Town Hall", 0, 1);
         return new dev.primordia.core.progress.CreatureGoals.Goal("Unite your Atlas: banners for the Unity Spire", c.banners(), Math.max(1, c.atlas()));
     }
 
@@ -252,7 +255,7 @@ public final class Spire {
         Town t = at.get();
         SpireRules.Count c = count(server, t);
         if (!RivalCities.members(server, t).contains(p.getUUID())) {
-            Notify.chat(p, Notify.Tone.NOTE, "civ.spire.possessive", t.name(), c.line());
+            Notify.news(p, Notify.Tone.NOTE, "civ.spire.possessive", t.name(), c.line());
             return;
         }
         boolean leader = t.leader().equals(p.getUUID());
@@ -261,7 +264,7 @@ public final class Spire {
             raise(p, t, pos);
             return;
         }
-        p.sendSystemMessage(Component.literal(c.line()).withStyle(ChatFormatting.GOLD));
+        Notify.Readout out = Notify.readout("hall", Notify.text("civ.spire.title")).line(Component.literal(c.line()));
         String next = switch (no.get()) {
             case NOT_LEADER -> raised(server, t.id()) ? t.name() + " is one. " + Skyfall.fellLine(server, t.id(), pos).orElse("The last banner is raised.")
                     : c.full() ? "Every banner is in. Your leader can raise the last one here." : missing(server, t, pos);
@@ -269,7 +272,7 @@ public final class Spire {
             case RAISED -> t.name() + " is one. " + Skyfall.fellLine(server, t.id(), pos).orElse("The last banner is raised.");
             case NOT_FULL -> missing(server, t, pos);
         };
-        p.sendSystemMessage(Component.literal(next).withStyle(ChatFormatting.GRAY));
+        out.line(Component.literal(next).withStyle(ChatFormatting.GRAY)).send(p);
     }
 
     /** The nearest city still out, and which way it lies. */
@@ -324,7 +327,7 @@ public final class Spire {
         Skyfall.raised(server, t.id(), level.getGameTime());
         for (UUID id : RivalCities.members(server, t)) {
             ServerPlayer m = server.getPlayerList().getPlayer(id);
-            if (m != null) Notify.chat(m, Notify.Tone.NOTE, "civ.spire.watch_sky_star_will");
+            if (m != null) Notify.news(m, Notify.Tone.NOTE, "civ.spire.watch_sky_star_will");
         }
         server.getPlayerList().broadcastSystemMessage(Notify.text("civ.spire.raised_last_banner_on", leader.getName().getString(), t.name()).withStyle(ChatFormatting.GOLD), false);
         NeoForge.EVENT_BUS.post(new CityEvent.SpireRaised(server, t.id()));

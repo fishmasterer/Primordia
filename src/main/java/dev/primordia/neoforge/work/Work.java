@@ -41,7 +41,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Creature jobs and building (0.12.0): builders, gatherers and guards, work orders, Building Plans and blueprints.
+ * Creature jobs and building (0.12.0): builders, haulers and guards, work orders, Building Plans and blueprints.
  * Everything is registered from {@link #register}.
  */
 public final class Work {
@@ -103,8 +103,8 @@ public final class Work {
         level.playSound(null, origin, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
         int builders = level.getEntitiesOfClass(CreatureEntity.class, new AABB(origin).inflate(dev.primordia.core.work.JobRules.ORDER_SEARCH),
                 c -> c.work.job() == Job.BUILDER && WorkGoals.mayServe(c, o)).size();
-        Notify.chat(sp, Notify.Tone.NEWS, "work.work.planned_put_blocks_in", bp.name(), (free ? " (free in creative)" : ""), BuildingPlansItem.total(bp.cost()));
-        if (builders == 0) Notify.chat(sp, Notify.Tone.NOTE, "work.work.none_creatures_nearby_builder");
+        Notify.news(sp, Notify.Tone.NEWS, "work.work.planned_put_blocks_in", bp.name(), (free ? " (free in creative)" : ""), BuildingPlansItem.total(bp.cost()));
+        if (builders == 0) Notify.bar(sp, Notify.Tone.NOTE, "work.work.none_creatures_nearby_builder");
         return Optional.of(o);
     }
 
@@ -118,7 +118,7 @@ public final class Work {
         return Component.literal(switch (job) {
             case NONE -> "no job";
             case BUILDER -> "builder (builds your plans)";
-            case GATHERER -> "gatherer (collects drops into chests here)";
+            case HAULER -> "hauler (collects drops into chests here)";
             case GUARD -> "guard (protects this spot)";
         });
     }

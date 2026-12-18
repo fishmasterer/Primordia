@@ -22,7 +22,7 @@ import java.util.Map;
  *
  * <p>A body is turned into named <b>features</b> (each roughly 0 for a plain starter and 1 for a strong body), and a
  * role's skill is {@code 0.5 + bias + sum(weight * feature)}, clamped. The weights live in
- * {@code data/primordia/tribe/roles/<role>.json} so they can be tuned without code; {@link #DEFAULTS} match the
+ * {@code data/primordia/jobs/<job>.json} so they can be tuned without code; {@link #DEFAULTS} match the
  * shipped files.
  *
  * <p>Feature names: {@code speed}, {@code attack}, {@code health}, {@code defence}, {@code perception}, {@code size},
@@ -41,20 +41,8 @@ public final class RoleSkills {
         }
     }
 
-    /** The shipped weights, the same as the JSON files. Read top to bottom as the spec's "Skill comes from" column. */
-    public static final Map<String, Weights> DEFAULTS = Map.of(
-            // Speed, arm parts, a grazer mouth.
-            Roles.GATHERER, new Weights(0.2, Map.of("speed", 0.35, "arms", 0.2, "part:primordia:mouth_grazer", 0.25,
-                    "part:primordia:arm_grasper", 0.1)),
-            // Arm parts (grasping hands), then size.
-            Roles.BUILDER, new Weights(0.1, Map.of("arms", 0.3, "part:primordia:arm_grasper", 0.2, "size", 0.25)),
-            // Attack, claws, bite and sprint.
-            Roles.HUNTER, new Weights(0.1, Map.of("attack", 0.4, "part:primordia:arm_claw", 0.15, "ability:primordia:bite", 0.15,
-                    "ability:primordia:sprint", 0.15, "speed", 0.15)),
-            // Health, armour and intimidate.
-            Roles.GUARD, new Weights(0.1, Map.of("health", 0.35, "defence", 0.35, "ability:primordia:intimidate", 0.2)),
-            // Speed and size (carrying), wings (scouting the route).
-            Roles.TRADER, new Weights(0.1, Map.of("speed", 0.3, "size", 0.25, "wings", 0.2)));
+    /** The shipped weights, the same as the job files ({@code data/primordia/jobs}); see {@link dev.primordia.core.job.JobCatalogue}. */
+    public static final Map<String, Weights> DEFAULTS = Map.copyOf(dev.primordia.core.job.JobCatalogue.weights());
 
     /** The tribe roles in screen order. */
     public static final List<String> ROLES = List.of(Roles.GATHERER, Roles.BUILDER, Roles.HUNTER, Roles.GUARD, Roles.TRADER);

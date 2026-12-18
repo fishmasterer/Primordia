@@ -126,20 +126,20 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
             if (led.isPresent()) {
                 // A chief may raise a new Totem only once the old one is gone, on the tribe's land or near the old spot.
                 if (server.dimension().location().toString().equals(led.get().totem().dim()) && Tribes.totemStands(server, led.get())) {
-                    Notify.chat(p, Notify.Tone.DANGER, "tribe.totem_block.tribe_totem_still_stands");
+                    Notify.bar(p, Notify.Tone.DANGER, "tribe.totem_block.tribe_totem_still_stands");
                     return null;
                 }
                 boolean nearOld = server.dimension().location().toString().equals(led.get().totem().dim())
                         && pos.distSqr(Tribes.totemPos(led.get())) <= (double) TribeRules.NEST_RANGE * TribeRules.NEST_RANGE;
                 if (!inLand(server, led.get(), pos) && !nearOld) {
-                    Notify.chat(p, Notify.Tone.DANGER, "tribe.totem_block.tribe_totem_must_stand");
+                    Notify.bar(p, Notify.Tone.DANGER, "tribe.totem_block.tribe_totem_must_stand");
                     return null;
                 }
             } else {
                 Optional<Founding.Refusal> r = Founding.placeRefusal(Tribes.site(p, server, pos),
                         server.dimension().location().toString(), pos.getX(), pos.getZ());
                 if (r.isPresent()) {
-                    p.sendSystemMessage(Tribes.refusal(r.get()));
+                    dev.primordia.neoforge.util.Notify.bar(p, Tribes.refusal(r.get()));
                     return null;
                 }
             }
@@ -160,10 +160,10 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
             totem.setTribe(t.id());
             carve(level, pos);
             TribeSavedData.get(p.server).put(t.withTotem(new Tribe.Totem(level.dimension().location().toString(), pos.getX(), pos.getY(), pos.getZ())));
-            Notify.chat(p, Notify.Tone.NEWS, "tribe.totem_block.gathers_at_new_totem", t.name());
+            Notify.event(p, "tribe", "tribe.totem_block.gathers_at_new_totem", t.name());
         });
         if (Tribes.ledBy(p).isEmpty())
-            Notify.chat(p, Notify.Tone.NEWS, "tribe.totem_block.use_totem_when_are");
+            Notify.news(p, Notify.Tone.NEWS, "tribe.totem_block.use_totem_when_are");
     }
 
     /** Carves both halves (the tribe was founded). */
@@ -252,7 +252,7 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
             return InteractionResult.SUCCESS;
         if (t.tribe().isEmpty()) {
             if (t.placer().filter(p.getUUID()::equals).isEmpty()) {
-                Notify.chat(p, Notify.Tone.NOTE, "tribe.totem_block.only_creature_who_raised");
+                Notify.bar(p, Notify.Tone.NOTE, "tribe.totem_block.only_creature_who_raised");
                 return InteractionResult.SUCCESS;
             }
             Tribes.openScreen(p, t);
@@ -264,7 +264,7 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
                 TribeRivalry.visit(p, t.tribe().get());
                 return InteractionResult.SUCCESS;
             }
-            Notify.chat(p, Notify.Tone.NOTE, "tribe.totem_block.this_totem_belongs_another");
+            Notify.bar(p, Notify.Tone.NOTE, "tribe.totem_block.this_totem_belongs_another");
             return InteractionResult.SUCCESS;
         }
         if (p.isShiftKeyDown() && state.getValue(CARVED)) {

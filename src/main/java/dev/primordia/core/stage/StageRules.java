@@ -50,7 +50,18 @@ public final class StageRules {
          */
         TRIBE_COMMAND,
         /** Leading a tribe: hatching, planning huts, breaking the Totem. Only while the player holds one. */
-        TRIBE_CHIEF
+        TRIBE_CHIEF,
+        /**
+         * Flying your own ship (Voyage): building it at the Launch Pad and taking the helm. Needs the player to have
+         * finished Civilization themselves and their team to own a Launch Pad. Anyone the ship's owner lets aboard may
+         * ride as a passenger without it.
+         */
+        VOYAGE_PILOT,
+        /**
+         * Voyage's tools: sampling alien parts, taking Waymarks, founding colonies, emitters and seeding. Needs the player
+         * to have finished Civilization themselves, as {@link #TRIBE_COMMAND} needs the creature stage.
+         */
+        VOYAGE_TOOLS
     }
 
     /**
@@ -62,11 +73,20 @@ public final class StageRules {
      * @param spawnling    whether their body is a Spawnling (Tide Pool rules) rather than a land body
      * @param leadsTribe   whether they lead a tribe now
      * @param creatureDone whether they finished the creature stage themselves
+     * @param civDone      whether they finished Civilization themselves
+     * @param hasLaunchPad whether their team owns a Launch Pad
      */
-    public record Holdings(String furthest, boolean spawnling, boolean leadsTribe, boolean creatureDone) {
+    public record Holdings(String furthest, boolean spawnling, boolean leadsTribe, boolean creatureDone, boolean civDone,
+                           boolean hasLaunchPad) {
+        /** Holdings before Voyage: Civilization not finished, no Launch Pad. */
+        public Holdings(String furthest, boolean spawnling, boolean leadsTribe, boolean creatureDone) {
+            this(furthest, spawnling, leadsTribe, creatureDone, false, false);
+        }
+
         /** The holdings a stage id implies on its own: its body, nothing led, earlier stages finished. */
         public static Holdings of(String stageId) {
-            return new Holdings(stageId, isSpawnling(stageId), false, Stage.order(stageId) > Stage.order(Stage.CREATURE));
+            return new Holdings(stageId, isSpawnling(stageId), false, Stage.order(stageId) > Stage.order(Stage.CREATURE),
+                    Stage.order(stageId) > Stage.order(Stage.CIVILIZATION), false);
         }
 
         public boolean hatched() {
@@ -112,6 +132,8 @@ public final class StageRules {
             case TRIBE_LIVE -> !h.spawnling();
             case TRIBE_COMMAND -> !h.spawnling() && h.creatureDone();
             case TRIBE_CHIEF -> !h.spawnling() && h.leadsTribe();
+            case VOYAGE_PILOT -> !h.spawnling() && h.civDone() && h.hasLaunchPad();
+            case VOYAGE_TOOLS -> !h.spawnling() && h.civDone();
             case NEST_RAIDS, MIGRATION -> !h.leadsTribe() && row.contains(f);
             default -> row.contains(f);
         };

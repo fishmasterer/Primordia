@@ -372,7 +372,7 @@ public final class RivalActs {
     static void tell(MinecraftServer server, Town t, Component msg) {
         for (UUID m : RivalCities.members(server, t)) {
             ServerPlayer p = server.getPlayerList().getPlayer(m);
-            if (p != null) p.sendSystemMessage(msg);
+            if (p != null) dev.primordia.neoforge.util.Notify.event(p, "town", msg);
         }
     }
 }

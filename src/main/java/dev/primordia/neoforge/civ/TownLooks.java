@@ -49,7 +49,7 @@ public final class TownLooks {
         if (t.isEmpty()) return false;
         List<CityKit.Look> open = TownForms.looksOpen(held(p.server, t.get()));
         if (!open.contains(look)) {
-            Notify.chat(p, Notify.Tone.NOTE, "civ.looks.locked", look.displayName, look.displayName);
+            Notify.bar(p, Notify.Tone.NOTE, "civ.looks.locked", look.displayName, look.displayName);
             return false;
         }
         TownSavedData.get(p.server).setLook(t.get().id(), look);
@@ -63,7 +63,7 @@ public final class TownLooks {
                 .executes(c -> {
                     ServerPlayer p = c.getSource().getPlayerOrException();
                     Optional<Town> t = dev.primordia.neoforge.civ.rival.RivalCities.townOf(p.server, p.getUUID());
-                    if (t.isEmpty()) { Notify.chat(p, Notify.Tone.NOTE, "civ.looks.no_town"); return 0; }
+                    if (t.isEmpty()) { Notify.bar(p, Notify.Tone.NOTE, "civ.looks.no_town"); return 0; }
                     String open = TownForms.looksOpen(held(p.server, t.get())).stream().map(l -> l.name().toLowerCase(Locale.ROOT)).collect(Collectors.joining(", "));
                     Notify.chat(p, Notify.Tone.NOTE, "civ.looks.status", TownSavedData.get(p.server).look(t.get().id()).displayName, open);
                     return 1;
@@ -77,7 +77,7 @@ public final class TownLooks {
                             ServerPlayer p = c.getSource().getPlayerOrException();
                             String name = StringArgumentType.getString(c, "look").toUpperCase(Locale.ROOT);
                             for (CityKit.Look l : CityKit.Look.values()) if (l.name().equals(name)) return choose(p, l) ? 1 : 0;
-                            Notify.chat(p, Notify.Tone.NOTE, "civ.looks.unknown");
+                            Notify.bar(p, Notify.Tone.NOTE, "civ.looks.unknown");
                             return 0;
                         }))));
     }

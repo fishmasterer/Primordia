@@ -17,7 +17,7 @@ Source: the cohesion design, https://claude.ai/artifact/KTAyCU5TWdoUDxrmPphxdT.
 | `creature` | Creature | On crawling ashore, or on hatching at a Nest. |
 | `tribe` | Tribe | When the player places a Totem after finishing Creature. |
 | `civilization` | Civilization | When the chief places a Town Hall after finishing Tribe. |
-| `voyage` | Voyage | Not playable yet. Civilization ends at the Star Core, with a line saying the story continues later. |
+| `voyage` | Voyage | Starts when a town member places the Launch Pad, crafted from the Star Core. First release: your ship flies over your own world; the star chart and planets come next. |
 
 Write a stage name with a capital letter when it means the stage ("the Tribe stage"), and in lower case when it
 means the thing ("your tribe").
@@ -84,6 +84,9 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Daily Instincts | The day's small goals | quests, dailies |
 | Journal | The one book, opened with J | Creature Journal, guide book |
 | Atlas | The item that maps rival cities | |
+| Star Core | What the falling star leaves; each town member takes one, and it crafts the Launch Pad | |
+| Launch Pad | Your town's Voyage block: placing it starts Voyage, using it makes or calls back your ship | launchpad, spaceport |
+| Ship; Dart, Hauler, Ark | The craft you fly in Voyage, one per player; the three hulls (names are placeholders) | rocket, spaceship |
 
 ## Messages
 
@@ -92,10 +95,16 @@ sentence. Pick the channel by the kind of news:
 
 | Channel | For | Examples |
 | --- | --- | --- |
-| Action bar | What just happened to you | A hit landed, an order was taken, a cooldown |
-| Toast | Something you earned or unlocked (`Notify.Toast`, grouped so repeats merge) | A DNA first, a part, a level, a milestone |
+| Action bar (`Notify.bar`) | What just happened to you, gone in a moment | A hit landed, a cooldown, a refusal ("Only the chief can") |
+| News (`Notify.news`) | The action bar too, but kept on the Journal's News page | A festival step, a hint, a sale at the fair |
+| Toast (`Notify.Toast`) | Something you earned or unlocked, grouped so repeats merge | A DNA first, a part, a level, a milestone |
+| Alert (`Notify.alert`) | Danger that needs you now: a red toast that stays longer | Raiders coming, a siege declared, war |
 | Title | Stage changes only | "Tribe" |
-| Chat | Other players, and anything you may want to scroll back to | A raid warning, a trade offer |
+| Chat (`Notify.chat`) | Only other players' words and offers, server-wide news, and messages kept while you were away | A team invite with a click-to-accept button, "X founded a town" |
+
+Chat is not for your own game events. Toasts, alerts and news lines all go on the Journal's **News** page (the last
+50 this session), which is the scroll-back chat used to be. Long lists and status readouts belong on a screen or a
+Journal page, not in chat.
 
 Colour comes from the message's `Notify.Tone`, never from a chat colour: **NOTE** (grey) for detail and refusals,
 **HINT** (yellow) for what to do next, **NEWS** (gold) for things that matter, **DANGER** (red) for raids, sieges and

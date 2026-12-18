@@ -58,7 +58,7 @@ public final class NetherApex {
                 net.minecraft.world.level.saveddata.maps.MapDecorationTypes.RED_X);
         map.set(net.minecraft.core.component.DataComponents.ITEM_NAME, Notify.text("nether.nether_apex.soul_lair_map"));
         if (!player.getInventory().add(map)) player.drop(map, false);
-        Notify.chat(player, Notify.Tone.NEWS, "nether.nether_apex.inside_fossil_map_lair");
+        Notify.event(player, "creature", "nether.nether_apex.inside_fossil_map_lair");
     }
 
     /** Close to your Nether lair with its apex still to deal with: find a cavern floor, build the ribcage, wake it. */
@@ -82,7 +82,7 @@ public final class NetherApex {
         apex.moveTo(centre.getX() + 0.5, centre.getY(), centre.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
         apex.setRank(StageGoals.Rank.APEX);
         level.addFreshEntity(apex);
-        Notify.chat(player, Notify.Tone.DANGER, "nether.nether_apex.howl_rolls_across_valley");
+        Notify.alert(player, "nether.nether_apex.howl_rolls_across_valley");
     }
 
     /**
@@ -179,6 +179,6 @@ public final class NetherApex {
         Progression.giveDna(player, NetherRules.APEX_DNA, how + " " + apex.getName().getString());
         apex.spawnAtLocation(GeneticSampleItem.of(SOUL_HOWL)); // already owned, it refines to the next tier
         player.serverLevel().playSound(null, apex.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 1.0f, 0.8f);
-        Notify.chat(player, Notify.Tone.NEWS, "nether.nether_apex.nether_apex_leaves_howl", how);
+        Notify.event(player, "creature", "nether.nether_apex.nether_apex_leaves_howl", how);
     }
 }

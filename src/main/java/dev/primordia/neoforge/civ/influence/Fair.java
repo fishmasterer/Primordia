@@ -59,7 +59,7 @@ public final class Fair {
     static void announce(ServerPlayer host, Festivals.Session s) {
         List<String> all = new ArrayList<>();
         for (InfluenceRules.Lot l : s.lots) all.add(words(l) + (l.wanted() ? " (wanted)" : ""));
-        host.sendSystemMessage(Component.literal("Buyers tonight, in order: " + String.join(", ", all)
+        dev.primordia.neoforge.util.Notify.news(host, Component.literal("Buyers tonight, in order: " + String.join(", ", all)
                 + ". Stock the barrels and chests by the stage. Wanted goods pay more.").withStyle(ChatFormatting.YELLOW));
     }
 
@@ -77,7 +77,7 @@ public final class Fair {
             Games.discard(server, s.buyer);
             s.buyer = null;
             if (before >= 0 && s.servedBuyer != before && host != null)
-                host.sendSystemMessage(Component.literal("The buyer leaves without their " + words(s.lots.get(before)) + ".")
+                dev.primordia.neoforge.util.Notify.news(host, Component.literal("The buyer leaves without their " + words(s.lots.get(before)) + ".")
                         .withStyle(ChatFormatting.GRAY));
             if (now >= 0) arrive(server, level, host, s, now);
         }
@@ -86,7 +86,7 @@ public final class Fair {
             s.sold++;
             level.sendParticles(ParticleTypes.HAPPY_VILLAGER, s.stage.getX() + 0.5, s.stage.getY() + 1.2, s.stage.getZ() + 0.5, 8, 1.5, 0.5, 1.5, 0);
             level.playSound(null, s.stage, PrimordiaSounds.FESTIVAL_CHIME.get(), SoundSource.BLOCKS, 1.0f, 1.0f + s.sold / 12f);
-            if (host != null) host.sendSystemMessage(Component.literal("Sold " + words(s.lots.get(now)) + " for "
+            if (host != null) dev.primordia.neoforge.util.Notify.news(host, Component.literal("Sold " + words(s.lots.get(now)) + " for "
                     + s.lots.get(now).pay() + " emeralds. " + s.sold + " of " + (now + 1) + " buyers served.").withStyle(ChatFormatting.GREEN));
             Entity b = s.buyer == null ? null : level.getEntity(s.buyer);
             if (b instanceof CreatureEntity c) c.celebrate();

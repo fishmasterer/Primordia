@@ -1,0 +1,81 @@
+package dev.primordia.core.job;
+
+import dev.primordia.core.progress.Diet;
+import dev.primordia.core.sim.Roles;
+import dev.primordia.core.tribe.RoleAssignment;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Auto head counts (job system redesign, "Auto"): with the switch on, the tribe sets its own counts from what it
+ * needs. A job the chief set by hand is locked to that number; Auto shares out the rest. Food comes first, then
+ * defence when raids are about, then building when plans are open.
+ */
+public final class AutoCounts {
+    private AutoCounts() {}
+
+    /** Below this many days of food, nobody is spared for trade. */
+    public static final double TRADE_FOOD_DAYS = 2;
+
+    /**
+     * What the tribe needs.
+     *
+     * @param members    grown members to share out
+     * @param foodDays   days of food in the stores at the tribe's upkeep
+     * @param openPlans  hut plans still being built or repaired
+     * @param raidThreat a raid was seen lately or is expected
+     */
+    public record Needs(int members, double foodDays, int openPlans, boolean raidThreat, Diet diet) {}
+
+    /** The counts for every tribe job. {@code locked} jobs keep their count in {@code current}. */
+    public static Map<String, Integer> targets(Needs n, RoleAssignment.Unlocks u, Map<String, Integer> current, Set<String> locked) {
+        Map<String, Integer> out = new LinkedHashMap<>();
+        int budget = n.members();
+        for (String j : locked) {
+            int c = Math.max(0, current.getOrDefault(j, 0));
+            out.put(j, c);
+            budget -= c;
+        }
+        budget = Math.max(0, budget);
+        // At least one pair of hands stays on food while anyone is free.
+        int spare = Math.max(0, budget - 1);
+        int guards = 0, builders = 0, traders = 0;
+        if (want(Roles.GUARD, u, locked)) guards = Math.min(spare, n.raidThreat() ? Math.max(1, n.members() / 4) : n.members() >= 4 ? 1 : 0);
+        spare -= guards;
+        if (want(Roles.BUILDER, u, locked)) builders = Math.min(spare, n.openPlans() > 0
+                ? Math.max(1, Math.min(1 + n.openPlans() / 2, n.members() / 3)) : n.members() >= 5 ? 1 : 0);
+        spare -= builders;
+        if (want(Roles.TRADER, u, locked)) traders = Math.min(spare, n.members() >= 6 && n.foodDays() >= TRADE_FOOD_DAYS ? 1 : 0);
+        int food = budget - guards - builders - traders;
+        int hunters = 0;
+        if (want(Roles.HUNTER, u, locked)) hunters = switch (n.diet()) {
+            case CARNIVORE -> (food * 2 + 2) / 3;
+            case OMNIVORE -> food / 2;
+            default -> 0;
+        };
+        int gatherers = want(Roles.GATHERER, u, locked) ? food - hunters : 0;
+        if (!want(Roles.GATHERER, u, locked) && want(Roles.HUNTER, u, locked)) hunters = food;
+        put(out, Roles.GATHERER, gatherers, locked);
+        put(out, Roles.HUNTER, hunters, locked);
+        put(out, Roles.BUILDER, builders, locked);
+        put(out, Roles.GUARD, guards, locked);
+        put(out, Roles.TRADER, traders, locked);
+        return out;
+    }
+
+    private static boolean want(String job, RoleAssignment.Unlocks u, Set<String> locked) {
+        return !locked.contains(job) && u.unlocked(job);
+    }
+
+    private static void put(Map<String, Integer> out, String job, int n, Set<String> locked) {
+        if (!locked.contains(job)) out.put(job, Math.max(0, n));
+    }
+
+    /** Days the stored food lasts at {@code upkeep} points per member a day. */
+    public static double foodDays(int food, int members, int upkeep) {
+        if (members <= 0 || upkeep <= 0) return 99;
+        return food / (double) (members * upkeep);
+    }
+}

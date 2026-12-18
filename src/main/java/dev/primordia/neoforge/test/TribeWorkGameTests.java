@@ -193,21 +193,41 @@ public final class TribeWorkGameTests {
         helper.succeed();
     }
 
-    /** A hunter with nothing to hunt gathers instead of standing by the Totem. */
-    @GameTest(template = "floor", batch = "tribe_nights")
-    public static void huntersWithNoPreyGather(GameTestHelper helper) {
+    /** Nobody idles (job system step 4): a hunter with no prey scouts, low food pulls builders in, and a stuck member shows a bubble. */
+    @GameTest(template = "floor", batch = "tribe_nights", timeoutTicks = 300)
+    public static void huntersWithNoPreyScout(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         List<CreatureEntity> kin = new ArrayList<>();
-        Tribe t = tribe(helper, UUID.randomUUID(), Diet.OMNIVORE, 1, kin);
-        t = t.withRole(kin.get(0).getUUID(), Roles.HUNTER);
+        Tribe t = tribe(helper, UUID.randomUUID(), Diet.OMNIVORE, 2, kin);
+        t = t.withRole(kin.get(0).getUUID(), Roles.HUNTER).withRole(kin.get(1).getUUID(), Roles.BUILDER);
         TribeSavedData.get(server).put(t);
         targets(helper, t, Roles.HUNTER, 1);
-        CreatureEntity hunter = kin.get(0);
-        helper.assertFalse(dev.primordia.neoforge.tribe.TribeGoals.gathers(hunter), "a hunter that hasn't looked yet hunts");
+        CreatureEntity hunter = kin.get(0), builder = kin.get(1);
+        UUID tid = t.id();
+        helper.assertFalse(dev.primordia.neoforge.tribe.HelpOut.scouts(hunter), "a hunter that hasn't looked yet hunts");
         hunter.getPersistentData().putLong(dev.primordia.neoforge.tribe.TribeGoals.NO_PREY, helper.getLevel().getGameTime());
-        helper.assertTrue(dev.primordia.neoforge.tribe.TribeGoals.gathers(hunter), "with no prey about it gathers");
-        cleanUp(helper, t);
-        helper.succeed();
+        helper.assertTrue(dev.primordia.neoforge.tribe.HelpOut.scouts(hunter), "with no prey about it scouts the claim's edge");
+        helper.assertFalse(dev.primordia.neoforge.tribe.TribeGoals.gathers(hunter), "and doesn't gather");
+        // The test tribe has no food: under a day, so the builder takes food work; with food it goes back to building.
+        helper.assertTrue(dev.primordia.neoforge.tribe.TribeGoals.gathers(builder), "low food pulls the builder onto food");
+        TribeSavedData.get(server).put(TribeSavedData.get(server).get(t.id()).orElseThrow().storeFood(200).tribe());
+        helper.assertFalse(dev.primordia.neoforge.tribe.TribeGoals.gathers(builder), "with food in store it builds");
+        // A member blocked for ten seconds shows the stuck bubble; once it works again the bubble goes. (Rally holds the
+        // members still, so no goal of theirs reports over the test's own reports.)
+        var wd = TribeWorkData.get(server);
+        wd.put(wd.of(TribeSavedData.get(server).get(t.id()).orElseThrow()).withOrder(TribeOrder.RALLY));
+        dev.primordia.neoforge.job.Activities.blocked(builder, Roles.BUILDER, dev.primordia.core.job.Tasks.BUILD, dev.primordia.core.job.Reason.NOTHING_RIPE);
+        helper.runAfterDelay(dev.primordia.core.job.Needs.STUCK_TICKS + 5, () -> {
+            dev.primordia.neoforge.job.Activities.blocked(builder, Roles.BUILDER, dev.primordia.core.job.Tasks.BUILD, dev.primordia.core.job.Reason.NOTHING_RIPE);
+            var stuck = dev.primordia.neoforge.job.JobWatch.watch(server, TribeSavedData.get(server).get(tid).orElseThrow());
+            helper.assertTrue(builder.status().reason() == dev.primordia.core.companion.StatusBoard.Reason.STUCK && stuck.size() == 1,
+                    "the stuck bubble shows: " + builder.status());
+            dev.primordia.neoforge.job.Activities.working(builder, Roles.BUILDER, dev.primordia.core.job.Ladder.Rung.JOB, dev.primordia.core.job.Tasks.BUILD);
+            dev.primordia.neoforge.job.JobWatch.watch(server, TribeSavedData.get(server).get(tid).orElseThrow());
+            helper.assertTrue(builder.status().isNone(), "and clears when it works");
+            cleanUp(helper, TribeSavedData.get(server).get(tid).orElseThrow());
+            helper.succeed();
+        });
     }
 
     /** The dusk ritual feeds the tribe's feast and quickens its members, once a day. */
@@ -240,7 +260,7 @@ public final class TribeWorkGameTests {
         TribeWorkData d = TribeWorkData.get(helper.getLevel().getServer());
         var w = d.of(t);
         for (String r : List.of(Roles.GATHERER, Roles.BUILDER, Roles.HUNTER, Roles.GUARD, Roles.TRADER)) w = w.withTarget(r, 0);
-        d.put(w.withTarget(role, n));
+        d.put(w.withAuto(false).withTarget(role, n));
     }
 
     private static String role(GameTestHelper helper, Tribe t, CreatureEntity c) {
@@ -268,6 +288,35 @@ public final class TribeWorkGameTests {
         var rows = TribeRoles.rows(server, t.id());
         helper.assertTrue(rows.size() == 5 && rows.stream().anyMatch(r -> r.role().equals(Roles.GUARD) && !r.unlocked() && !r.hint().isEmpty()),
                 "The Roles tab shows five rows with lock hints");
+        cleanUp(helper, t);
+        helper.succeed();
+    }
+
+    /** Job system step 2: Auto sets the counts, the chief's count locks a job, pins hold, and every change applies at once. */
+    @GameTest(template = "floor", batch = "tribe_work")
+    public static void autoPinsAndJobOrderApplyAtOnce(GameTestHelper helper) {
+        ServerPlayer chief = TestPlayers.mock(helper);
+        var server = helper.getLevel().getServer();
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, chief.getUUID(), Diet.HERBIVORE, 3, kin);
+        TribeRoles.recheck(server, t);
+        var w = TribeWorkData.get(server).of(t);
+        helper.assertTrue(w.auto() && w.targets().values().stream().mapToInt(Integer::intValue).sum() == 3,
+                "A new tribe is on Auto and shares out its three members: " + w.targets());
+        helper.assertTrue(TribeRoles.setTarget(chief, t.id(), Roles.BUILDER, 2), "The chief sets a count");
+        helper.assertTrue(TribeWorkData.get(server).of(t).isLocked(Roles.BUILDER), "which locks the builder count");
+        long builders = kin.stream().filter(c -> role(helper, t, c).equals(Roles.BUILDER)).count();
+        helper.assertTrue(builders == 2, "Two builders at once, without waiting for the re-check: " + builders);
+        helper.assertTrue(TribeRoles.pin(chief, t.id(), kin.get(0).getUUID(), Roles.GATHERER), "The chief pins a member");
+        helper.assertTrue(role(helper, t, kin.get(0)).equals(Roles.GATHERER), "The pinned member gathers at once");
+        TribeRoles.recheck(server, TribeSavedData.get(server).get(t.id()).orElseThrow());
+        helper.assertTrue(role(helper, t, kin.get(0)).equals(Roles.GATHERER), "and stays put");
+        helper.assertTrue(TribeRoles.unlockTarget(chief, t.id(), Roles.BUILDER) && !TribeWorkData.get(server).of(t).isLocked(Roles.BUILDER),
+                "The lock hands the count back to Auto");
+        helper.assertTrue(TribeRoles.moveJob(chief, t.id(), Roles.BUILDER, -1)
+                && TribeWorkData.get(server).of(t).jobOrder().indexOf(Roles.BUILDER) == 1, "Builders move up the job order");
+        ServerPlayer stranger = TestPlayers.mock(helper);
+        helper.assertFalse(TribeRoles.pin(stranger, t.id(), kin.get(1).getUUID(), Roles.BUILDER), "A stranger can't pin");
         cleanUp(helper, t);
         helper.succeed();
     }
@@ -545,6 +594,7 @@ public final class TribeWorkGameTests {
         Tribe den = new Tribe(t.id(), t.chief(), t.name(), t.totem(), t.copy(), t.food(), t.members(), 1, 0, 1, t.freeHatched(),
                 t.nextFreeHatch(), 0, t.foundedDay(), t.joinCounter());
         TribeSavedData.get(server).put(den);
+        targets(helper, den, Roles.GATHERER, 2); // nobody hunts, so the oldest kin is the healer whichever body is better
         TribeRoles.recheck(server, den);
         helper.assertTrue(kin.get(0).tribeTool().equals(dev.primordia.core.tribe.TribeCombatRules.HEALER_TOOL),
                 "With a Den the oldest kin carries the healer staff: " + kin.get(0).tribeTool());

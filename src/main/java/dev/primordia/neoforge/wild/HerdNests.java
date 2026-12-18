@@ -116,7 +116,7 @@ public final class HerdNests {
         Reputation.Band band = Relations.band(p, nest.species());
         CreatureGoals.Bond bond = LoopGoals.bond(p, nest.species());
         String seen = bond != CreatureGoals.Bond.NONE ? bond.displayName : band.displayName;
-        p.sendSystemMessage(Notify.text("wild.herd_nests.nest", name, seen).withStyle(ChatFormatting.GOLD)
+        dev.primordia.neoforge.util.Notify.event(p, "creature", Notify.text("wild.herd_nests.nest", name, seen).withStyle(ChatFormatting.GOLD)
                 .append(Component.literal(HerdNestRules.describe(w)
                         + (nest.eggs() > 0 ? " " + nest.eggs() + (nest.eggs() == 1 ? " egg" : " eggs") + " in the nest"
                         + (HerdNestRules.eatsEggs(Forms.diet(p)) ? " (sneak and use it to eat one)." : ".") : "")).withStyle(ChatFormatting.GRAY)));
@@ -138,7 +138,7 @@ public final class HerdNests {
                 dev.primordia.neoforge.remains.KeepsakeGrants.pieces(p, nest.species()), new java.util.Random(level.getRandom().nextLong()));
         if (part.isEmpty()) return;
         data.putLong(key, today);
-        p.sendSystemMessage(Notify.text("remains.keepsake.nest_gift", nest.speciesName()).withStyle(ChatFormatting.GOLD));
+        dev.primordia.neoforge.util.Notify.event(p, "creature", Notify.text("remains.keepsake.nest_gift", nest.speciesName()).withStyle(ChatFormatting.GOLD));
         dev.primordia.neoforge.remains.KeepsakeGrants.giveGiven(p, design, part.get());
     }
 
@@ -203,7 +203,7 @@ public final class HerdNests {
             c.setHomeNest(null);
             c.setTarget(p);
         }
-        Notify.chat(p, Notify.Tone.DANGER, "wild.herd_nests.wrecked_nest_herd_won", nest.speciesName());
+        Notify.alert(p, "wild.herd_nests.wrecked_nest_herd_won", nest.speciesName());
     }
 
     /** Cleared between game tests. */

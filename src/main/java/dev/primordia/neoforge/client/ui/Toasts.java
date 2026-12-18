@@ -26,6 +26,7 @@ public final class Toasts {
 
     public static void handle(NotifyToastPayload msg) {
         Minecraft mc = Minecraft.getInstance();
+        dev.primordia.neoforge.client.ClientNews.add(msg.title(), msg.detail(), msg.alert());
         Card card = showing.get(msg.group());
         if (card != null && !card.gone) {
             card.merge(msg);
@@ -54,14 +55,16 @@ public final class Toasts {
 
     /** A toast in the UI kit's banner: icon on the left, title (with a count once merged) and up to two detail lines. */
     static final class Card implements Toast {
-        static final long SHOW_MS = 5000;
-        static final int WIDTH = 170, PAD = 6, ICON = 16, MAX_LINES = 2;
+        static final long SHOW_MS = 5000, ALERT_MS = 9000;
+        /** Title ink for an alert toast: the danger red. */
+        static final int ALERT_INK = 0xFFFF6A55;
+        static final int WIDTH = 170, PAD = 6, ICON = 16, MAX_LINES = 3;
 
         private final String group;
         private Component title, detail;
         private ItemStack icon;
         private int count = 1;
-        private boolean changed = true, gone;
+        private boolean changed = true, gone, alert;
         private long since;
 
         Card(NotifyToastPayload msg) {
@@ -69,9 +72,11 @@ public final class Toasts {
             title = msg.title();
             detail = msg.detail();
             icon = msg.icon();
+            alert = msg.alert();
         }
 
         void merge(NotifyToastPayload msg) {
+            alert |= msg.alert();
             title = msg.title();
             detail = msg.detail();
             if (!msg.icon().isEmpty()) icon = msg.icon();
@@ -117,14 +122,14 @@ public final class Toasts {
             int x = textX();
             String badge = count > 1 ? "\u00d7" + count : "";
             int titleRoom = WIDTH - x - PAD - (badge.isEmpty() ? 0 : font.width(badge) + 4);
-            g.drawString(font, Tidepool.fit(font, title.getString(), titleRoom), x, PAD, Tidepool.GILT, false);
+            g.drawString(font, Tidepool.fit(font, title.getString(), titleRoom), x, PAD, alert ? ALERT_INK : Tidepool.GILT, false);
             if (!badge.isEmpty()) g.drawString(font, badge, WIDTH - PAD - font.width(badge), PAD, Tidepool.DNA_LIGHT, false);
             int y = PAD + 11;
             for (FormattedCharSequence line : lines(font)) {
                 g.drawString(font, line, x, y, Tidepool.TEXT, false);
                 y += 10;
             }
-            boolean show = time - since < SHOW_MS;
+            boolean show = time - since < (alert ? ALERT_MS : SHOW_MS);
             if (!show) gone = true;
             return show ? Visibility.SHOW : Visibility.HIDE;
         }

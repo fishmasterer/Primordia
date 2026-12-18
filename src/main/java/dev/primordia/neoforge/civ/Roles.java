@@ -73,7 +73,7 @@ public final class Roles {
     /** Whether the player may do {@code a} for their town; if not, one line says who can. */
     public static boolean check(ServerPlayer p, Town t, TownRoles.Act a) {
         if (may(p.server, t, p.getUUID(), a)) return true;
-        p.sendSystemMessage(Component.literal(a == TownRoles.Act.LEAD ? "Only " + t.name() + "'s leader can do that."
+        dev.primordia.neoforge.util.Notify.bar(p, Component.literal(a == TownRoles.Act.LEAD ? "Only " + t.name() + "'s leader can do that."
                 : "Only " + t.name() + "'s leader or a steward can do that.").withStyle(ChatFormatting.RED));
         return false;
     }
@@ -95,7 +95,7 @@ public final class Roles {
         List<UUID> members = RivalCities.members(server, t.get());
         Optional<String> no = TownRoles.appointRefusal(members.contains(who), who.equals(t.get().leader()), false, stewards.size(), members.size());
         if (no.isPresent()) {
-            leader.sendSystemMessage(Component.literal(no.get()).withStyle(ChatFormatting.RED));
+            dev.primordia.neoforge.util.Notify.bar(leader, Component.literal(no.get()).withStyle(ChatFormatting.RED));
             return false;
         }
         d.appoint(t.get().id(), who, System.currentTimeMillis());
@@ -152,14 +152,14 @@ public final class Roles {
     public static void citizens(ServerPlayer p) {
         MinecraftServer server = p.server;
         Optional<Town> t = RivalCities.townOf(server, p.getUUID());
-        if (t.isEmpty()) { p.sendSystemMessage(Component.literal("Found a town first.").withStyle(ChatFormatting.RED)); return; }
+        if (t.isEmpty()) { dev.primordia.neoforge.util.Notify.bar(p, Component.literal("Found a town first.").withStyle(ChatFormatting.RED)); return; }
         List<UUID> members = RivalCities.members(server, t.get());
         boolean leads = t.get().leader().equals(p.getUUID());
         int stewards = Data.get(server).stewards(t.get().id()).size();
-        p.sendSystemMessage(Component.literal("Citizens of " + t.get().name() + " (" + stewards + " of " + TownRoles.stewardCap(members.size())
-                + " stewards)").withStyle(ChatFormatting.GOLD));
+        dev.primordia.neoforge.util.Notify.Readout out = dev.primordia.neoforge.util.Notify.readout("hall", Component.literal("Citizens of " + t.get().name() + " (" + stewards + " of " + TownRoles.stewardCap(members.size())
+                + " stewards)"));
         if (members.size() <= TownRoles.SMALL_TEAM)
-            p.sendSystemMessage(Component.literal("With " + members.size() + (members.size() == 1 ? " member" : " members")
+            out.line(Component.literal("With " + members.size() + (members.size() == 1 ? " member" : " members")
                     + ", everyone acts as a steward.").withStyle(ChatFormatting.GRAY));
         for (UUID m : members) {
             TownRoles.Rank r = rank(server, t.get(), m);
@@ -171,8 +171,9 @@ public final class Roles {
                         .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(
                                 "Stewards build, spend the stockpile, hold festivals and plant War Banners.")))));
             }
-            p.sendSystemMessage(line);
+            out.line(line);
         }
+        out.send(p);
     }
 
     static void commands(RegisterCommandsEvent e) {
@@ -181,7 +182,7 @@ public final class Roles {
                 .then(Commands.literal("steward").then(Commands.argument("player", StringArgumentType.word()).executes(c -> {
                     ServerPlayer p = c.getSource().getPlayerOrException();
                     Optional<UUID> who = resolve(p.server, StringArgumentType.getString(c, "player"));
-                    if (who.isEmpty()) { p.sendSystemMessage(Component.literal("No such player.").withStyle(ChatFormatting.RED)); return 0; }
+                    if (who.isEmpty()) { dev.primordia.neoforge.util.Notify.bar(p, Component.literal("No such player.").withStyle(ChatFormatting.RED)); return 0; }
                     boolean done = toggleSteward(p, who.get());
                     if (done) citizens(p);
                     return done ? 1 : 0;

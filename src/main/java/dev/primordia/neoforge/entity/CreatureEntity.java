@@ -374,7 +374,7 @@ public class CreatureEntity extends TamableAnimal {
             setTarget(null);
             level().broadcastEntityEvent(this, (byte) 7);
             playSound(PrimordiaSounds.MILESTONE.get(), 1.0f, 0.7f);
-            player.sendSystemMessage(Notify.text("entity.creature_entity.calmed_accepts", getName().getString()).withStyle(net.minecraft.ChatFormatting.GOLD));
+            dev.primordia.neoforge.util.Notify.event(player, "pack", Notify.text("entity.creature_entity.calmed_accepts", getName().getString()).withStyle(net.minecraft.ChatFormatting.GOLD));
             dev.primordia.neoforge.progress.Goals.apexDealt(player, this, "calmed");
             dev.primordia.neoforge.progress.Goals.apexCalmed(player, this);
             guarding.add(player.getUUID());
@@ -401,7 +401,7 @@ public class CreatureEntity extends TamableAnimal {
         playSound(PrimordiaSounds.REWARD_CHIME.get(), 0.8f, 1.2f);
         for (var p : genome.parts()) Progression.unlockPart(player, p.partId());
         if (full) Nests.sendHome(player, this);
-        else player.sendSystemMessage(Notify.text("entity.creature_entity.has_befriended", getName().getString()).withStyle(net.minecraft.ChatFormatting.GREEN));
+        else dev.primordia.neoforge.util.Notify.event(player, "pack", Notify.text("entity.creature_entity.has_befriended", getName().getString()).withStyle(net.minecraft.ChatFormatting.GREEN));
     }
 
     /**
@@ -542,7 +542,7 @@ public class CreatureEntity extends TamableAnimal {
         if (!level().isClientSide) celebrate();
         if (!level().isClientSide && player instanceof ServerPlayer sp && genome != null) { // plan A2: show its move on befriending
             var sig = signature();
-            sp.sendSystemMessage(Notify.text("entity.creature_entity.signature_move", getName().getString(), sig.displayName, sig.effect)
+            dev.primordia.neoforge.util.Notify.event(sp, "pack", Notify.text("entity.creature_entity.signature_move", getName().getString(), sig.displayName, sig.effect)
                     .withStyle(net.minecraft.ChatFormatting.GOLD));
         }
     }
@@ -1481,7 +1481,7 @@ public class CreatureEntity extends TamableAnimal {
             if (--downedTicks <= 0 && isTame() && !dev.primordia.neoforge.form.Forms.threatened(this)) {
                 getUp((float) CompanionRules.SELF_RECOVER_HEALTH);
                 if (getOwner() instanceof ServerPlayer owner)
-                    Notify.chat(owner, Notify.Tone.NEWS, "entity.creature_entity.got_up_alone", getName().getString());
+                    Notify.event(owner, "pack", "entity.creature_entity.got_up_alone", getName().getString());
             } else if (downedTicks <= 0) {
                 entityData.set(DOWNED, false);
                 hurt(damageSources().genericKill(), Float.MAX_VALUE); // nobody came: it dies for real
@@ -1752,7 +1752,7 @@ public class CreatureEntity extends TamableAnimal {
             setTarget(null);
             getNavigation().stop();
             if (getOwner() instanceof ServerPlayer owner) {
-                owner.sendSystemMessage(Notify.text("entity.creature_entity.down_feed_within_seconds", getName().getString(), downedTicks / 20).withStyle(net.minecraft.ChatFormatting.RED));
+                Notify.alert(owner, Notify.text("entity.creature_entity.down_feed_within_seconds", getName().getString(), downedTicks / 20).withStyle(net.minecraft.ChatFormatting.RED));
             }
             return;
         }
@@ -1927,7 +1927,7 @@ public class CreatureEntity extends TamableAnimal {
         level().broadcastEntityEvent(this, (byte) 7);
         celebrate();
         if (getOwner() instanceof ServerPlayer owner) {
-            owner.sendSystemMessage(Notify.text("entity.creature_entity.was_revived", getName().getString(), (by == owner ? "" : " by " + by.getName().getString())).withStyle(net.minecraft.ChatFormatting.GREEN));
+            dev.primordia.neoforge.util.Notify.event(owner, "pack", Notify.text("entity.creature_entity.was_revived", getName().getString(), (by == owner ? "" : " by " + by.getName().getString())).withStyle(net.minecraft.ChatFormatting.GREEN));
         }
     }
 
@@ -2157,7 +2157,7 @@ public class CreatureEntity extends TamableAnimal {
             getNavigation().stop();
             level().broadcastEntityEvent(this, (byte) 7);
             for (var p : genome.parts()) Progression.unlockPart(player, p.partId());
-            if (!full) player.sendSystemMessage(Notify.text("entity.creature_entity.has_befriended", getName().getString())
+            if (!full) dev.primordia.neoforge.util.Notify.event(player, "pack", Notify.text("entity.creature_entity.has_befriended", getName().getString())
                     .withStyle(net.minecraft.ChatFormatting.GREEN));
             dev.primordia.neoforge.social.Social.impressed(player, this); // the gift route pays like the display route
             if (full) Nests.sendHome(player, this); // after Social.impressed, which needs it in the world
@@ -2314,7 +2314,7 @@ public class CreatureEntity extends TamableAnimal {
             entityData.set(GROWTH, isBaby() ? 0f : 1f);
             applyStats(StatCalculator.profile(genome, PartDataLoader.INSTANCE));
             if (!isBaby() && getOwner() instanceof ServerPlayer owner) {
-                owner.sendSystemMessage(Notify.text("entity.creature_entity.has_grown_up", getName().getString()).withStyle(net.minecraft.ChatFormatting.GREEN));
+                dev.primordia.neoforge.util.Notify.event(owner, "pack", Notify.text("entity.creature_entity.has_grown_up", getName().getString()).withStyle(net.minecraft.ChatFormatting.GREEN));
             }
         }
     }

@@ -191,22 +191,22 @@ public final class TribeRivalry {
         MinecraftServer server = p.server;
         Optional<Tribe> mine = Tribes.ledBy(p);
         Optional<Tribe> o = TribeSavedData.get(server).get(other);
-        if (mine.isEmpty()) { Notify.chat(p, Notify.Tone.NOTE, "tribe.rivalry.chief_only"); return false; }
-        if (o.isEmpty() || other.equals(mine.get().id())) { Notify.chat(p, Notify.Tone.NOTE, "tribe.rivalry.no_such_tribe"); return false; }
+        if (mine.isEmpty()) { Notify.bar(p, Notify.Tone.NOTE, "tribe.rivalry.chief_only"); return false; }
+        if (o.isEmpty() || other.equals(mine.get().id())) { Notify.bar(p, Notify.Tone.NOTE, "tribe.rivalry.no_such_tribe"); return false; }
         UUID a = mine.get().id();
         Relation r = Relations.get(server, side(a), side(other));
         Optional<String> no = TribeRivalryRules.friendRefusal(met(server, a, other), r.stance() == Stance.ALLIED, r.meter());
-        if (no.isPresent()) { Notify.chat(p, Notify.Tone.NOTE, "tribe.rivalry.refused", no.get()); return false; }
+        if (no.isPresent()) { Notify.bar(p, Notify.Tone.NOTE, "tribe.rivalry.refused", no.get()); return false; }
         if (a.equals(offers.get().get(other))) {
             RelationLedger.StanceResult res = Relations.setStance(server, side(a), side(other), Stance.ALLIED);
-            if (res != RelationLedger.StanceResult.CHANGED) { Notify.chat(p, Notify.Tone.NOTE, "tribe.rivalry.refused", "Not yet. Try again tomorrow."); return false; }
+            if (res != RelationLedger.StanceResult.CHANGED) { Notify.bar(p, Notify.Tone.NOTE, "tribe.rivalry.refused", "Not yet. Try again tomorrow."); return false; }
             offers.get().remove(other);
             tellBoth(server, mine.get(), o.get(), Notify.Tone.NEWS, "tribe.rivalry.friends", mine.get().name(), o.get().name());
             return true;
         }
         offers.get().put(a, other);
         Notify.chatAll(server, o.get().members().stream().map(m -> m.id()).toList(), Notify.Tone.NEWS, "tribe.rivalry.friend_offered", mine.get().name(), mine.get().name());
-        Notify.chat(p, Notify.Tone.NOTE, "tribe.rivalry.friend_sent", o.get().name());
+        Notify.news(p, Notify.Tone.NOTE, "tribe.rivalry.friend_sent", o.get().name());
         return true;
     }
 
@@ -217,11 +217,11 @@ public final class TribeRivalry {
         MinecraftServer server = p.server;
         Optional<Tribe> mine = Tribes.ledBy(p);
         Optional<Tribe> o = TribeSavedData.get(server).get(other);
-        if (mine.isEmpty()) { Notify.chat(p, Notify.Tone.NOTE, "tribe.rivalry.chief_only"); return false; }
-        if (o.isEmpty() || other.equals(mine.get().id())) { Notify.chat(p, Notify.Tone.NOTE, "tribe.rivalry.no_such_tribe"); return false; }
+        if (mine.isEmpty()) { Notify.bar(p, Notify.Tone.NOTE, "tribe.rivalry.chief_only"); return false; }
+        if (o.isEmpty() || other.equals(mine.get().id())) { Notify.bar(p, Notify.Tone.NOTE, "tribe.rivalry.no_such_tribe"); return false; }
         Optional<String> no = TribeRivalryRules.challengeRefusal(met(server, mine.get().id(), other), distance(p, o.get()),
                 busy(mine.get().id()) || busy(other));
-        if (no.isPresent()) { Notify.chat(p, Notify.Tone.NOTE, "tribe.rivalry.refused", no.get()); return false; }
+        if (no.isPresent()) { Notify.bar(p, Notify.Tone.NOTE, "tribe.rivalry.refused", no.get()); return false; }
         challenges.get().put(other, new Challenge(mine.get().id(), other, p.getUUID(), o.get().chief()));
         tellBoth(server, mine.get(), o.get(), Notify.Tone.NEWS, "tribe.rivalry.challenged", mine.get().name(), o.get().name(), mine.get().name());
         return true;
@@ -232,7 +232,7 @@ public final class TribeRivalry {
         MinecraftServer server = p.server;
         Optional<Tribe> mine = Tribes.ledBy(p);
         Challenge c = mine.map(t -> challenges.get().get(t.id())).orElse(null);
-        if (c == null || c.accepted) { Notify.chat(p, Notify.Tone.NOTE, "tribe.rivalry.no_challenge"); return false; }
+        if (c == null || c.accepted) { Notify.bar(p, Notify.Tone.NOTE, "tribe.rivalry.no_challenge"); return false; }
         c.accepted = true;
         c.ticks = 0;
         c.worn.clear();
@@ -244,7 +244,7 @@ public final class TribeRivalry {
     public static boolean decline(ServerPlayer p) {
         Optional<Tribe> mine = Tribes.ledBy(p);
         Challenge c = mine.map(t -> challenges.get().remove(t.id())).orElse(null);
-        if (c == null) { Notify.chat(p, Notify.Tone.NOTE, "tribe.rivalry.no_challenge"); return false; }
+        if (c == null) { Notify.bar(p, Notify.Tone.NOTE, "tribe.rivalry.no_challenge"); return false; }
         TribeSavedData.get(p.server).get(c.from).ifPresent(f -> tellBoth(p.server, f, mine.get(), Notify.Tone.NOTE, "tribe.rivalry.declined", mine.get().name()));
         return true;
     }
@@ -358,13 +358,13 @@ public final class TribeRivalry {
                 .then(Commands.literal("friend").then(Commands.argument("tribe", StringArgumentType.greedyString()).executes(c -> {
                     ServerPlayer p = c.getSource().getPlayerOrException();
                     Optional<UUID> t = resolve(p.server, StringArgumentType.getString(c, "tribe"));
-                    if (t.isEmpty()) { Notify.chat(p, Notify.Tone.NOTE, "tribe.rivalry.no_such_tribe"); return 0; }
+                    if (t.isEmpty()) { Notify.bar(p, Notify.Tone.NOTE, "tribe.rivalry.no_such_tribe"); return 0; }
                     return friend(p, t.get()) ? 1 : 0;
                 })))
                 .then(Commands.literal("challenge").then(Commands.argument("tribe", StringArgumentType.greedyString()).executes(c -> {
                     ServerPlayer p = c.getSource().getPlayerOrException();
                     Optional<UUID> t = resolve(p.server, StringArgumentType.getString(c, "tribe"));
-                    if (t.isEmpty()) { Notify.chat(p, Notify.Tone.NOTE, "tribe.rivalry.no_such_tribe"); return 0; }
+                    if (t.isEmpty()) { Notify.bar(p, Notify.Tone.NOTE, "tribe.rivalry.no_such_tribe"); return 0; }
                     return challenge(p, t.get()) ? 1 : 0;
                 })))
                 .then(Commands.literal("accept").executes(c -> accept(c.getSource().getPlayerOrException()) ? 1 : 0))

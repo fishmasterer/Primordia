@@ -32,7 +32,7 @@ public record Stage(String id, String title, String next, boolean playable, bool
             new Stage(CREATURE, "Creature", TRIBE, true, false, Entry.AUTO),
             new Stage(TRIBE, "Tribe", CIVILIZATION, true, false, Entry.ACT),
             new Stage(CIVILIZATION, "Civilization", VOYAGE, true, false, Entry.ACT),
-            new Stage(VOYAGE, "Voyage", "", false, false, Entry.ACT));
+            new Stage(VOYAGE, "Voyage", "", true, false, Entry.ACT));
 
     public static Optional<Stage> byId(String id) {
         for (Stage s : ALL) if (s.id.equals(id)) return Optional.of(s);

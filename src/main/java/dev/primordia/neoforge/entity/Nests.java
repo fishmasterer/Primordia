@@ -63,7 +63,7 @@ public final class Nests {
     public static boolean sendHome(ServerPlayer p, CreatureEntity c) {
         NestBlockEntity nest = home(p);
         if (nest == null || !nest.store(c)) return false;
-        Notify.chat(p, Notify.Tone.NEWS, "entity.nests.doesn_t_fit_in", c.getName().getString(), nest.herdSize(), nest.herdCapacity());
+        Notify.event(p, "pack", "entity.nests.doesn_t_fit_in", c.getName().getString(), nest.herdSize(), nest.herdCapacity());
         return true;
     }
 }

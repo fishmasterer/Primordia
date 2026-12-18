@@ -136,8 +136,8 @@ public final class PlayerSieges {
         MinecraftServer server = p.server;
         Optional<Town> t = RivalCities.townOf(server, p.getUUID());
         Optional<Town> o = TownSavedData.get(server).get(defender);
-        if (t.isEmpty() || o.isEmpty() || defender.equals(t.get().id())) { Notify.chat(p, Notify.Tone.NOTE, "civ.diplomacy.no_such_town"); return false; }
-        if (!TownWars.switchOn()) { Notify.chat(p, Notify.Tone.NOTE, "civ.diplomacy.refused", "War between towns is off on this server."); return false; }
+        if (t.isEmpty() || o.isEmpty() || defender.equals(t.get().id())) { Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.no_such_town"); return false; }
+        if (!TownWars.switchOn()) { Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.refused", "War between towns is off on this server."); return false; }
         if (!Roles.check(p, t.get(), TownRoles.Act.WAR_BANNER)) return false;
         Data d = Data.get(server);
         long online = TownSavedData.get(server).onlineDays(defender);
@@ -146,12 +146,12 @@ public final class PlayerSieges {
         Optional<String> no = PlayerSiegeRules.refusal(TownWars.war(server, t.get().id(), defender).isPresent(), byDay, dist,
                 d.pending.containsKey(defender) || Fights.get(server).get().containsKey(defender), online, d.immune.getOrDefault(defender, 0L),
                 d.sameAttacker.getOrDefault(key(t.get().id(), defender), 0L));
-        if (no.isPresent()) { Notify.chat(p, Notify.Tone.NOTE, "civ.diplomacy.refused", no.get()); return false; }
+        if (no.isPresent()) { Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.refused", no.get()); return false; }
         d.pending.put(defender, new Pending(t.get().id(), WorldClock.day(server), p.blockPosition(), -1));
         d.setDirty();
         List<UUID> both = new ArrayList<>(RivalCities.members(server, t.get()));
         both.addAll(RivalCities.members(server, o.get()));
-        Notify.chatAll(server, both, Notify.Tone.DANGER, "civ.player_sieges.declared", t.get().name(), o.get().name(), aimWords(server, t.get().id(), defender),
+        Notify.alertAll(server, both, "civ.player_sieges.declared", t.get().name(), o.get().name(), aimWords(server, t.get().id(), defender),
                 p.blockPosition().getX(), p.blockPosition().getZ());
         Diplomacy.tellAllies(server, defender, Notify.Tone.DANGER, "civ.player_sieges.ally_besieged", o.get().name(), t.get().name());
         return true;
@@ -355,7 +355,7 @@ public final class PlayerSieges {
                 .then(Commands.argument("town", StringArgumentType.greedyString()).executes(c -> {
                     ServerPlayer p = c.getSource().getPlayerOrException();
                     Optional<UUID> town = Diplomacy.resolve(p.server, StringArgumentType.getString(c, "town"));
-                    if (town.isEmpty()) { Notify.chat(p, Notify.Tone.NOTE, "civ.diplomacy.no_such_town"); return 0; }
+                    if (town.isEmpty()) { Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.no_such_town"); return 0; }
                     return declare(p, town.get()) ? 1 : 0;
                 }))));
     }

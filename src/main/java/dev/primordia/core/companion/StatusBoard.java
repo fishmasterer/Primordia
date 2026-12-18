@@ -22,7 +22,12 @@ public final class StatusBoard {
         /** It wanted to go somewhere, tried everything, and gave up for now (see {@link StuckLadder}). */
         CANT_REACH(Priority.BLOCKING),
         /** Its tribe went hungry at the last dusk meal. */
-        HUNGRY(Priority.PENDING);
+        HUNGRY(Priority.PENDING),
+        /**
+         * Its job has had nothing it could do for ten seconds and nothing else to help with (job system redesign,
+         * "Stuck bubble"). Detail: the job's reason code ({@code dev.primordia.core.job.Reason}).
+         */
+        STUCK(Priority.PENDING);
 
         public final Priority priority;
 

@@ -1,0 +1,276 @@
+package dev.primordia.neoforge.tribe;
+
+import dev.primordia.core.job.Ladder;
+import dev.primordia.core.job.Reason;
+import dev.primordia.core.job.Tasks;
+import dev.primordia.core.sim.Roles;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.tribe.TribeOrder;
+import dev.primordia.core.tribe.TribeWorkRules;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.job.Activities;
+import dev.primordia.neoforge.sound.PrimordiaSounds;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * The shared "Help out" rung and the hunter's scouting (job system redesign, step 4: no more idling). A member whose
+ * own job has nothing it can do, or that has no job, carries dropped items to the Totem's stores, else forages. A
+ * hunter with no prey scouts the edge of the claim, which also spots raiders early.
+ */
+public final class HelpOut {
+    private HelpOut() {}
+
+    /** Dropped items lie this long (30 s) before a helper takes them, so a chief's own drops aren't snatched. */
+    static final int ITEM_AGE = 600;
+    /** Stacks a helper carries before it walks to the Totem. */
+    static final int CARRY_STACKS = 4;
+    /** A spotted raid is told to the chief at most this often. */
+    static final int SPOTTED_TICKS = 1200;
+
+    /** Has this member nothing from its own job: no job, or its job's tasks are blocked? Guards never leave their post. */
+    static boolean free(CreatureEntity c, Tribe t) {
+        String role = TribeRoles.roleOf(t, c.getUUID());
+        if (role.equals(Roles.GUARD)) return false;
+        if (role.equals(Roles.IDLE)) return true;
+        var a = Activities.of(c.getUUID());
+        return a.job().equals(role) && (a.blocked() || a.rung() == Ladder.Rung.HELP_OUT);
+    }
+
+    static boolean working(CreatureEntity c, Tribe t) {
+        return !c.isBaby() && TribeGoals.order(c, t) == TribeOrder.WORK && !TribeGoals.follows(c);
+    }
+
+    static Optional<ItemEntity> nearestDrop(CreatureEntity c, Tribe t) {
+        BlockPos totem = Tribes.totemPos(t);
+        List<ItemEntity> drops = c.level().getEntitiesOfClass(ItemEntity.class,
+                new AABB(totem).inflate(TribeWorkRules.WORK_RANGE, 8, TribeWorkRules.WORK_RANGE),
+                e -> e.isAlive() && e.getAge() >= ITEM_AGE && !e.hasPickUpDelay());
+        return drops.stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(c)));
+    }
+
+    /** Puts the stacks into the Totem's stores; what doesn't fit is dropped by the Totem. Returns false if the stores were full. */
+    static boolean store(CreatureEntity c, Tribe t, List<ItemStack> load) {
+        BlockPos totem = Tribes.totemPos(t);
+        boolean fitAll = true;
+        if (c.level().getBlockEntity(totem) instanceof TotemBlockEntity stores) {
+            for (ItemStack s : load) {
+                ItemStack left = net.minecraft.world.level.block.entity.HopperBlockEntity.addItem(null, stores, s, Direction.UP);
+                if (!left.isEmpty()) {
+                    fitAll = false;
+                    net.minecraft.world.Containers.dropItemStack(c.level(), totem.getX() + 0.5, totem.getY() + 1, totem.getZ() + 0.5, left);
+                }
+            }
+        } else {
+            for (ItemStack s : load) net.minecraft.world.Containers.dropItemStack(c.level(), c.getX(), c.getY(), c.getZ(), s);
+        }
+        load.clear();
+        c.level().playSound(null, totem, PrimordiaSounds.GOODS_DROP.get(), SoundSource.NEUTRAL, 0.6f, 1.0f);
+        return fitAll;
+    }
+
+    /** Help out: carry dropped items to the stores, else forage. Below every job's own tasks. */
+    static final class HelpGoal extends Goal {
+        private final CreatureEntity c;
+        private final List<ItemStack> load = new ArrayList<>();
+        private ItemEntity drop;
+        private BlockPos forage;
+        private int work, cooldown;
+
+        HelpGoal(CreatureEntity c) {
+            this.c = c;
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            if ((c.tickCount + c.getId()) % 20 != 0) return false;
+            Optional<Tribe> t = TribeGoals.tribe(c);
+            if (t.isEmpty() || !working(c, t.get()) || !free(c, t.get())) return false;
+            if (!load.isEmpty() || TribeGoals.carried(c) > 0) return true;
+            if (--cooldown > 0) return false;
+            cooldown = 3;
+            drop = nearestDrop(c, t.get()).orElse(null);
+            if (drop != null) return true;
+            long now = c.level().getGameTime();
+            BlockPos totem = Tribes.totemPos(t.get());
+            ServerLevel level = (ServerLevel) c.level();
+            forage = BlockPos.findClosestMatch(c.blockPosition(), TribeWorkRules.FORAGE_RANGE, 6,
+                    p -> p.closerThan(totem, TribeWorkRules.FORAGE_RANGE + 8) && TribeGoals.forageValue(level, p) > 0 && TribeGoals.rested(t.get(), p, now))
+                    .map(BlockPos::immutable).orElse(null);
+            if (forage == null && TribeRoles.roleOf(t.get(), c.getUUID()).equals(Roles.IDLE))
+                Activities.blocked(c, Roles.IDLE, "", Reason.NO_JOB);
+            return forage != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            Optional<Tribe> t = TribeGoals.tribe(c);
+            return t.isPresent() && working(c, t.get())
+                    && (!load.isEmpty() || TribeGoals.carried(c) > 0 || (drop != null && drop.isAlive()) || forage != null);
+        }
+
+        @Override
+        public void stop() {
+            if (!load.isEmpty()) {
+                for (ItemStack s : load) net.minecraft.world.Containers.dropItemStack(c.level(), c.getX(), c.getY(), c.getZ(), s);
+                load.clear();
+            }
+            drop = null;
+            forage = null;
+            c.getNavigation().stop();
+            c.setActivity(dev.primordia.core.anim.Activity.NONE);
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() { return true; }
+
+        private void report(Tribe t, String task) {
+            Activities.working(c, TribeRoles.roleOf(t, c.getUUID()), Ladder.Rung.HELP_OUT, task);
+        }
+
+        @Override
+        public void tick() {
+            Optional<Tribe> t = TribeGoals.tribe(c);
+            if (t.isEmpty()) return;
+            // Home with a load: items to the stores, food to the Totem.
+            boolean full = load.size() >= CARRY_STACKS || TribeGoals.carried(c) >= TribeWorkRules.CARRY_FOOD;
+            if (full || (drop == null || !drop.isAlive()) && forage == null && (!load.isEmpty() || TribeGoals.carried(c) > 0)) {
+                report(t.get(), load.isEmpty() ? Tasks.FORAGE : Tasks.HAUL);
+                BlockPos totem = Tribes.totemPos(t.get());
+                if (TribeGoals.dist(c, totem) > TribeWorkRules.HAND_IN_RANGE + 1) {
+                    TribeGoals.walkTo(c, totem, 1.0);
+                    return;
+                }
+                if (!load.isEmpty() && !store(c, t.get(), load)) Activities.blocked(c, TribeRoles.roleOf(t.get(), c.getUUID()), Tasks.HAUL, Reason.STORE_FULL);
+                TribeGoals.goHome(c, t.get());
+                drop = null;
+                return;
+            }
+            if (drop != null && drop.isAlive()) {
+                report(t.get(), Tasks.HAUL);
+                if (c.distanceTo(drop) > 1.8) {
+                    c.getNavigation().moveTo(drop, 1.0);
+                    return;
+                }
+                load.add(drop.getItem().copy());
+                drop.discard();
+                c.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                drop = load.size() < CARRY_STACKS ? nearestDrop(c, t.get()).filter(e -> e.distanceTo(c) < 16).orElse(null) : null;
+                return;
+            }
+            if (forage == null) return;
+            report(t.get(), Tasks.FORAGE);
+            ServerLevel level = (ServerLevel) c.level();
+            int value = TribeGoals.forageValue(level, forage);
+            if (value == 0) {
+                forage = null;
+                return;
+            }
+            if (TribeGoals.dist(c, forage) > 2.5) {
+                TribeGoals.walkTo(c, forage, 1.0);
+                work = 0;
+                return;
+            }
+            c.getLookControl().setLookAt(Vec3.atCenterOf(forage));
+            c.setActivity(dev.primordia.core.anim.Activity.WORK);
+            if (++work < TribeWorkRules.ticksFor(TribeWorkRules.HARVEST_TICKS * TribeWorkRules.FORAGE_SLOWDOWN, 1.0)) return;
+            work = 0;
+            TribeGoals.USED.get().computeIfAbsent(t.get().id(), k -> new java.util.HashMap<>()).put(forage.asLong(), level.getGameTime());
+            level.playSound(null, forage, PrimordiaSounds.TRIBE_GATHER.get(), SoundSource.NEUTRAL, 0.6f, 1.0f);
+            TribeGoals.carry(c, value);
+            forage = null;
+            c.setActivity(dev.primordia.core.anim.Activity.NONE);
+        }
+    }
+
+    /** True while a hunter found no prey lately: it scouts the edge of the claim instead of standing by the Totem. */
+    public static boolean scouts(CreatureEntity c) {
+        if (!TribeGoals.doing(c, Roles.HUNTER) || TribeGoals.carried(c) > 0) return false;
+        return c.level().getGameTime() - c.getPersistentData().getLong(TribeGoals.NO_PREY) < TribeGoals.NO_PREY_TICKS;
+    }
+
+    /** How far from the Totem a scout walks: the claim's edge, within the work range. */
+    static int scoutRadius(Tribe t) {
+        return Math.min(TribeWorkRules.WORK_RANGE, t.claimRadius() * 16 + 8);
+    }
+
+    /** The hunter's fallback: walk the edge of the claim, and warn the chief of raiders seen there. */
+    static final class ScoutGoal extends Goal {
+        private final CreatureEntity c;
+        private BlockPos to;
+        private int leg;
+
+        ScoutGoal(CreatureEntity c) {
+            this.c = c;
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            return (c.tickCount + c.getId()) % 20 == 0 && c.getTarget() == null && scouts(c);
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return c.getTarget() == null && scouts(c);
+        }
+
+        @Override
+        public void start() {
+            to = null;
+        }
+
+        @Override
+        public void stop() {
+            c.getNavigation().stop();
+        }
+
+        @Override
+        public void tick() {
+            Optional<Tribe> t = TribeGoals.tribe(c);
+            if (t.isEmpty()) return;
+            if (c.tickCount % dev.primordia.core.job.Ladder.THINK_TICKS == 0)
+                Activities.working(c, Roles.HUNTER, Ladder.Rung.JOB, Tasks.SCOUT);
+            if (to == null || TribeGoals.dist(c, to) < 3 || ++leg > 600) {
+                BlockPos totem = Tribes.totemPos(t.get());
+                double a = c.getRandom().nextDouble() * Math.PI * 2;
+                int r = scoutRadius(t.get());
+                BlockPos edge = totem.offset((int) Math.round(Math.cos(a) * r), 0, (int) Math.round(Math.sin(a) * r));
+                to = c.level().getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, edge);
+                leg = 0;
+            }
+            TribeGoals.walkTo(c, to, 0.9);
+            if (c.tickCount % 40 == 0) spot(c, t.get());
+        }
+    }
+
+    /** A scout that sees raiders tells the chief, at most once a minute. */
+    static void spot(CreatureEntity c, Tribe t) {
+        var raiders = c.level().getEntitiesOfClass(CreatureEntity.class, c.getBoundingBox().inflate(24), RivalRaids::isRaider);
+        if (raiders.isEmpty() || c.getServer() == null) return;
+        long now = c.level().getGameTime();
+        var last = SPOTTED.get().get(t.id());
+        if (last != null && now - last < SPOTTED_TICKS) return;
+        SPOTTED.get().put(t.id(), now);
+        var chief = c.getServer().getPlayerList().getPlayer(t.chief());
+        if (chief != null) dev.primordia.neoforge.util.Notify.bar(chief, dev.primordia.neoforge.util.Notify.Tone.DANGER,
+                "tribe.help_out.scout_spotted", c.getName().getString(), raiders.size());
+    }
+
+    static final dev.primordia.neoforge.util.ServerScoped<java.util.Map<java.util.UUID, Long>> SPOTTED =
+            dev.primordia.neoforge.util.ServerScoped.of(java.util.HashMap::new); // memory-only: when each tribe's scouts last warned
+}

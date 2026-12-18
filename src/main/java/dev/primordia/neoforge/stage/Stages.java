@@ -113,7 +113,7 @@ public final class Stages {
         StageFlow.Result r = StageFlow.complete(stage, progress(p).completed());
         apply(p, r);
         if (r.finished()) {
-            p.sendSystemMessage(Component.literal(StageFlow.completionLine(stage, r)).withStyle(ChatFormatting.GREEN));
+            dev.primordia.neoforge.util.Notify.event(p, "creature", Component.literal(StageFlow.completionLine(stage, r)).withStyle(ChatFormatting.GREEN));
             p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.STAGE_ADVANCE.get(), SoundSource.PLAYERS, 1.0f, 1.2f);
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new dev.primordia.api.event.PlayerProgressEvent.StageCompleted(p, stage, r.current()));
         }

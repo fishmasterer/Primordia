@@ -184,15 +184,41 @@ public final class RivalCities {
     /** A new city: a wild species native to its site, its trait, name and starting state from the seed. */
     static RivalCity create(ServerLevel level, long seed, int[] xz, int ringLevel, long today) {
         Holder<Biome> biome = level.getBiome(new BlockPos(xz[0], 64, xz[1]));
-        String biomeId = biome.unwrapKey().map(k -> k.location().toString()).orElse("unknown");
-        Genome body = WildSpawns.designFor(level, biomeId, biome, Math.floorMod(seed, WildSpawns.SPECIES_PER_BIOME));
-        SpeciesRegistry.get(level.getServer()).ensureWild(body, body.name());
+        Genome body = people(level, biome, seed);
         RivalCityRules.Start start = RivalCityRules.start(ringLevel);
         UUID id = new UUID(seed, seed * 0x9E3779B97F4A7C15L + 0x632BE59BD9B4E019L);
         RivalCityRules.Board board = RivalCityRules.board(seed, today / RivalCityRules.WANTS_ROTATE, local(biome));
         return new RivalCity(id, RivalCityRules.name(seed), body.id(), body.paint().base(), RivalCityRules.trait(seed),
                 level.dimension().location().toString(), xz[0], RivalCity.UNPLACED, xz[1], ringLevel, ringLevel, start.citizens(),
                 start.buildings(), start.stock(), 0, 0, 0, -1, board.wants(), board.speciality(), today, today, false);
+    }
+
+    /** A city's own species, drawn from its seed and the land it stands on, registered as a wild species. */
+    public static Genome people(ServerLevel level, Holder<Biome> biome, long seed) {
+        String biomeId = biome.unwrapKey().map(k -> k.location().toString()).orElse("unknown");
+        Genome body = WildSpawns.designForCity(level, biomeId, biome, seed);
+        SpeciesRegistry.get(level.getServer()).ensureWild(body, body.name());
+        return body;
+    }
+
+    /**
+     * Before 0.24.7 a city's people were one of its biome's four wild species, so two cities on the same kind of
+     * land looked the same. A city that still shares its species with another city is given its own, once, the
+     * first time it is shown; the first city of the pair keeps the old one. Its colour stays (its banners are up).
+     */
+    static Optional<RivalCity> ownPeople(ServerLevel level, RivalCity c) {
+        RivalCityData data = RivalCityData.get(level.getServer());
+        boolean shared = false;
+        for (RivalCity o : data.all()) {
+            if (o.id().equals(c.id())) break; // only cities ahead of it in the list make it the one to change
+            if (o.species().equals(c.species())) { shared = true; break; }
+        }
+        if (!shared) return Optional.empty();
+        Genome body = people(level, level.getBiome(new BlockPos(c.x(), c.y(), c.z())), c.id().getMostSignificantBits());
+        if (body.id().equals(c.species())) return Optional.empty();
+        RivalCity now = c.withSpecies(body.id());
+        data.put(now);
+        return Optional.of(now);
     }
 
     /** The goods a biome gives, which its city never wants and may sell. */
@@ -220,7 +246,7 @@ public final class RivalCities {
             if (other.id().equals(town.get().id()) || !other.hall().dim().equals(dim)) continue;
             double ox = p.getX() - other.hall().x(), oz = p.getZ() - other.hall().z();
             if (ox * ox + oz * oz <= (double) RivalCityRules.MEET_RANGE * RivalCityRules.MEET_RANGE && data.meetTown(town.get().id(), other.id()))
-                Notify.chat(p, Notify.Tone.NEWS, "civ.rival_cities.have_come_upon_another", other.name());
+                Notify.event(p, "town", "civ.rival_cities.have_come_upon_another", other.name());
         }
         long online = TownSavedData.get(p.server).onlineDays(town.get().id());
         for (UUID id : data.atlas(town.get().id())) {
@@ -233,7 +259,7 @@ public final class RivalCities {
             data.put(s.metNow().visited(online));
             if (!c.get().met()) data.put(c.get().metNow());
             if (first) {
-                Notify.chat(p, Notify.Tone.NEWS, "civ.rival_cities.have_met", c.get().name(), c.get().trait().displayName, c.get().size().displayName.toLowerCase(), c.get().trait().description);
+                Notify.event(p, "town", "civ.rival_cities.have_met", c.get().name(), c.get().trait().displayName, c.get().size().displayName.toLowerCase(), c.get().trait().description);
                 NeoForge.EVENT_BUS.post(new CityEvent.Met(p.server, id, town.get().id()));
             }
         }
@@ -475,7 +501,10 @@ public final class RivalCities {
     static void joined(MinecraftServer server, RivalCity c, Town t, HeldKind kind) {
         for (UUID m : members(server, t)) {
             ServerPlayer p = server.getPlayerList().getPlayer(m);
-            if (p != null) Notify.toast(p, "civ.toast.city_won", Notify.text("civ.rival_cities.has_joined", c.name(), t.name(), kind.how));
+            if (p != null) {
+                Notify.toast(p, "civ.toast.city_won", Notify.text("civ.rival_cities.has_joined", c.name(), t.name(), kind.how));
+                dev.primordia.neoforge.stage.Transitions.award(p, "discover/city_won");
+            }
         }
         Contest.recordWin(server, t.id(), c.id());
         NeoForge.EVENT_BUS.post(new CityEvent.Joined(server, c.id(), t.id(), kind.name()));
@@ -485,7 +514,7 @@ public final class RivalCities {
     static void left(MinecraftServer server, RivalCity c, Town t, String why) {
         for (UUID m : members(server, t)) {
             ServerPlayer p = server.getPlayerList().getPlayer(m);
-            if (p != null) Notify.chat(p, Notify.Tone.DANGER, "civ.rival_cities.no_longer_answers", c.name(), t.name(), why);
+            if (p != null) Notify.alert(p, "civ.rival_cities.no_longer_answers", c.name(), t.name(), why);
         }
         RivalCityData data = RivalCityData.get(server);
         // The seat passes to the holder with the highest loyalty.

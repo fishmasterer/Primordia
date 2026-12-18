@@ -77,6 +77,8 @@ public final class TribeGoals {
         goals.addGoal(ORDER_PRIORITY, new DefendGoal(c));
         goals.addGoal(ROLE_PRIORITY, new HarvestGoal(c));
         goals.addGoal(ROLE_PRIORITY, new HuntGoal(c));
+        goals.addGoal(ROLE_PRIORITY, new HelpOut.ScoutGoal(c)); // a hunter with no prey walks the claim's edge
+        goals.addGoal(dev.primordia.core.job.Ladder.Rung.HELP_OUT.priority(), new HelpOut.HelpGoal(c)); // after every job's own goals
         TribeLife.add(c, goals);
         targets.addGoal(4, new NearestAttackableTargetGoal<>(c, Monster.class, 10, true, false,
                 e -> !(e instanceof Creeper) && defending(c) && inClaim(c, e)));
@@ -114,19 +116,28 @@ public final class TribeGoals {
         return t.isPresent() && order(c, t.get()) == TribeOrder.WORK && !follows(c) && TribeRoles.roleOf(t.get(), c.getUUID()).equals(role);
     }
 
-    /**
-     * Gatherers gather, and so do builders with no hut to build, so a new tribe's builder helps feed it instead of
-     * standing by the Totem (0.19.0 playtest).
-     */
+    /** When a hunter last found no prey (game time); it scouts for a while after ({@link HelpOut#scouts}). */
     public static final String NO_PREY = "PrimordiaNoPrey";
     static final int NO_PREY_TICKS = 400;
 
+    /**
+     * Gatherers gather, and when food is under a day (the urgent-need rung) so does everyone but guards and hunters.
+     * Builders with no plans and members with no job help out instead ({@link HelpOut}); hunters with no prey scout.
+     */
     public static boolean gathers(CreatureEntity c) {
         if (doing(c, Roles.GATHERER)) return true;
-        // A hunter with nothing to hunt (a jungle start, the herds all at their floor) gathers until prey turns up.
-        if (doing(c, Roles.HUNTER)) return c.level().getGameTime() - c.getPersistentData().getLong(NO_PREY) < NO_PREY_TICKS;
-        if (!doing(c, Roles.BUILDER)) return false;
-        return tribe(c).map(t -> TribeHuts.progress(c.getServer(), t.id()).isEmpty()).orElse(false);
+        Optional<Tribe> t = tribe(c);
+        if (t.isEmpty() || c.isBaby() || order(c, t.get()) != TribeOrder.WORK || follows(c)) return false;
+        double days = dev.primordia.core.job.AutoCounts.foodDays(t.get().food(), t.get().population(), dev.primordia.core.tribe.TribeRules.UPKEEP_PER_MEMBER);
+        return dev.primordia.core.job.Needs.onFood(TribeRoles.roleOf(t.get(), c.getUUID()), days);
+    }
+
+    /** Reports a task running ({@code reason} empty) or blocked to the member's activity, under its tribe role. */
+    static void report(CreatureEntity c, String task, String reason) {
+        Optional<Tribe> t = tribe(c);
+        String job = t.map(x -> TribeRoles.roleOf(x, c.getUUID())).orElse(Roles.IDLE);
+        if (reason.isEmpty()) dev.primordia.neoforge.job.Activities.working(c, job, dev.primordia.core.job.Ladder.Rung.JOB, task);
+        else dev.primordia.neoforge.job.Activities.blocked(c, job, task, reason);
     }
 
     static boolean defending(CreatureEntity c) {
@@ -267,6 +278,7 @@ public final class TribeGoals {
             if (--searchCooldown > 0) return false;
             searchCooldown = 10;
             target = find();
+            if (target == null) report(c, dev.primordia.core.job.Tasks.HARVEST, dev.primordia.core.job.Reason.NOTHING_RIPE);
             return target != null;
         }
 
@@ -332,6 +344,7 @@ public final class TribeGoals {
             }
             c.getLookControl().setLookAt(Vec3.atCenterOf(target));
             c.setActivity(dev.primordia.core.anim.Activity.WORK); // the chop-and-peck at the crop
+            report(c, foraging ? dev.primordia.core.job.Tasks.FORAGE : dev.primordia.core.job.Tasks.HARVEST, "");
             double skill = TribeRoles.skill(c, Roles.GATHERER);
             int base = TribeWorkRules.HARVEST_TICKS * (foraging ? TribeWorkRules.FORAGE_SLOWDOWN : 1);
             if (++work < TribeWorkRules.ticksFor(base, skill)) return;
@@ -410,6 +423,7 @@ public final class TribeGoals {
             if (best != null) c.setTarget(best);
             if (best == null) c.getPersistentData().putLong(NO_PREY, c.level().getGameTime());
             else c.getPersistentData().remove(NO_PREY);
+            report(c, dev.primordia.core.job.Tasks.HUNT, best == null ? dev.primordia.core.job.Reason.NO_PREY : "");
             return best == null && carried(c) > 0; // nothing left to hunt: bring home what it has
         }
 
@@ -435,6 +449,7 @@ public final class TribeGoals {
     /** A tribe hunter's kill goes into its load, by skill and diet; a led hunt's kill goes straight to the Totem. */
     static void died(LivingDeathEvent e) {
         if (e.getEntity().level().isClientSide) return;
+        if (e.getEntity() instanceof CreatureEntity gone) dev.primordia.neoforge.job.Activities.clear(gone.getUUID());
         if (e.getSource().getEntity() instanceof ServerPlayer chief) {
             int meat = meatValue(e.getEntity());
             if (meat > 0) Party.chiefKill(chief, meat); // a hunt the chief leads with kin

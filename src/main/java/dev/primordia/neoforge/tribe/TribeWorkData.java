@@ -20,7 +20,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Each tribe's work settings ({@code primordia_tribe_work}): role targets, the current order and staked huts. Kept apart from
+ * Each tribe's work settings ({@code primordia_tribe_work}): job counts, the current order, staked huts, and Auto, locked
+ * counts, pins and the job order (v2). Kept apart from
  * {@link TribeSavedData} so the shared tribe record keeps its shape. A tribe with no entry gets the defaults.
  */
 public final class TribeWorkData extends SavedData {
@@ -39,7 +40,7 @@ public final class TribeWorkData extends SavedData {
     public TribeWork of(Tribe t) {
         if (noStartTool.remove(t.id())) {
             TribeWork old = work.get(t.id());
-            if (old != null) put(new TribeWork(old.tribe(), old.targets(), old.order(), old.huts(), HutKind.startingRole(t.copy().diet())));
+            if (old != null) put(old.withStartTool(HutKind.startingRole(t.copy().diet())));
         }
         return work.computeIfAbsent(t.id(), id -> TribeWork.fresh(id, t.copy().diet()));
     }
@@ -70,6 +71,21 @@ public final class TribeWorkData extends SavedData {
             }
             c.put("Huts", huts);
             c.putString("StartTool", w.startTool());
+            c.putBoolean("Auto", w.auto());
+            ListTag locked = new ListTag();
+            for (String j : w.locked()) locked.add(net.minecraft.nbt.StringTag.valueOf(j));
+            c.put("Locked", locked);
+            ListTag pins = new ListTag();
+            w.pins().forEach((member, job) -> {
+                CompoundTag pt = new CompoundTag();
+                pt.putUUID("Member", member);
+                pt.putString("Job", job);
+                pins.add(pt);
+            });
+            c.put("Pins", pins);
+            ListTag jobOrder = new ListTag();
+            for (String j : w.jobOrder()) jobOrder.add(net.minecraft.nbt.StringTag.valueOf(j));
+            c.put("JobOrder", jobOrder);
             list.add(c);
         }
         tag.put("Work", list);
@@ -92,8 +108,17 @@ public final class TribeWorkData extends SavedData {
                 if (!ht.hasUUID("Order")) continue;
                 HutKind.parse(ht.getString("Kind")).ifPresent(k -> huts.add(new HutPlan(k, ht.getUUID("Order"), ht.getBoolean("Done"), ht.getBoolean("Repair"))));
             }
+            java.util.Set<String> locked = new java.util.HashSet<>();
+            for (Tag j : c.getList("Locked", Tag.TAG_STRING)) locked.add(j.getAsString());
+            Map<UUID, String> pins = new HashMap<>();
+            for (Tag pt : c.getList("Pins", Tag.TAG_COMPOUND)) {
+                CompoundTag pc = (CompoundTag) pt;
+                if (pc.hasUUID("Member") && !pc.getString("Job").isEmpty()) pins.put(pc.getUUID("Member"), pc.getString("Job"));
+            }
+            List<String> jobOrder = new ArrayList<>();
+            for (Tag j : c.getList("JobOrder", Tag.TAG_STRING)) jobOrder.add(j.getAsString());
             d.work.put(c.getUUID("Tribe"), new TribeWork(c.getUUID("Tribe"), targets, TribeOrder.parse(c.getString("Order")), huts,
-                    c.getString("StartTool")));
+                    c.getString("StartTool"), c.getBoolean("Auto"), locked, pins, jobOrder));
             if (!c.contains("StartTool")) d.noStartTool.add(c.getUUID("Tribe"));
         }
         return d;

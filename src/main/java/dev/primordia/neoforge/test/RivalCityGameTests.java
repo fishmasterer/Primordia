@@ -270,6 +270,25 @@ public final class RivalCityGameTests {
         helper.succeed();
     }
 
+    /** 0.24.6 playtest ("the people from 2 different cities look the exact same"): each city has its own people. */
+    @GameTest(template = "floor", batch = "rival_city_people")
+    public static void twoCitiesOnTheSameLandHaveTheirOwnPeople(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var biome = level.getBiome(helper.absolutePos(BlockPos.ZERO));
+        java.util.Set<java.util.UUID> ids = new java.util.HashSet<>();
+        java.util.Set<Integer> colours = new java.util.HashSet<>();
+        for (long seed = 1; seed <= 6; seed++) {
+            var body = dev.primordia.neoforge.civ.rival.RivalCities.people(level, biome, seed * 7919L);
+            ids.add(body.id());
+            colours.add(body.paint().base());
+        }
+        helper.assertTrue(ids.size() == 6, "six cities in one biome have six species, saw " + ids.size());
+        helper.assertTrue(colours.size() >= 3, "and they don't all share a colour, saw " + colours.size());
+        var again = dev.primordia.neoforge.civ.rival.RivalCities.people(level, biome, 7919L);
+        helper.assertTrue(again.id().equals(dev.primordia.neoforge.civ.rival.RivalCities.people(level, biome, 7919L).id()), "a city's people are the same every time");
+        helper.succeed();
+    }
+
     /** 0.24.6 playtest ("the cities feel largely unpopulated"): townsfolk are out by day and home by night. */
     @GameTest(template = "floor", batch = "rival_city_folk_day", timeoutTicks = 400)
     public static void townsfolkAreOutByDayAndHomeByNight(GameTestHelper helper) {
@@ -291,6 +310,20 @@ public final class RivalCityGameTests {
         RivalCityWorld.forTestsTownsfolk(level, laid);
         long night = RivalCityWorld.folk(server, c.id()).stream().filter(e -> "citizen".equals(e.getPersistentData().getString("PrimordiaCityRole"))).count();
         helper.assertTrue(night == 0, "at midnight they are all home, saw " + night);
+        // The chief and the market keeper keep hours too: the chief abed in the Hall, the keeper at its night desk.
+        java.util.function.Function<String, java.util.List<net.minecraft.world.entity.Entity>> role = r -> RivalCityWorld.folk(server, c.id()).stream()
+                .filter(e -> r.equals(e.getPersistentData().getString("PrimordiaCityRole"))).toList();
+        level.setDayTime(6000);
+        RivalCityWorld.forTestsWorkingFolk(level, laid);
+        var stall = net.minecraft.world.phys.Vec3.atBottomCenterOf(new BlockPos(laid.x() + RivalCityLayout.KEEPER[0], laid.y() + 1, laid.z() + RivalCityLayout.KEEPER[1]));
+        helper.assertTrue(role.apply("chief").size() == 1, "at noon the chief is out");
+        helper.assertTrue(role.apply("keeper").size() == 1 && role.apply("keeper").get(0).position().distanceTo(stall) < 3, "at noon the keeper is at the stall");
+        level.setDayTime(18000);
+        RivalCityWorld.forTestsWorkingFolk(level, laid);
+        var desk = net.minecraft.world.phys.Vec3.atBottomCenterOf(new BlockPos(laid.x() + RivalCityLayout.NIGHT_DESK[0], laid.y() + 1, laid.z() + RivalCityLayout.NIGHT_DESK[1]));
+        helper.assertTrue(role.apply("chief").isEmpty(), "at midnight the chief has gone to bed");
+        helper.assertTrue(role.apply("keeper").size() == 1 && role.apply("keeper").get(0).position().distanceTo(desk) < 1.5,
+                "at midnight the keeper sits at the Hall's night desk, still there to take a crate");
         level.setDayTime(was);
         RivalCityWorld.forTestsHide(server, c.id());
         RivalCityWorld.forget(server, c.id());
@@ -313,6 +346,36 @@ public final class RivalCityGameTests {
             for (int dz = -half - RivalCityLayout.TAPER; dz <= half + RivalCityLayout.TAPER; dz++)
                 for (int y = land + 1; y <= land + 10; y++) level.setBlock(new BlockPos(c.x() + dx, y, c.z() + dz), Blocks.AIR.defaultBlockState(), 2);
         RivalCityWorld.forget(level.getServer(), c.id());
+        helper.succeed();
+    }
+
+    /** 0.24.6 playtest ("a tribe can just spawn halfway hanging off a cliff"): a camp's slope is measured and its edge graded. */
+    @GameTest(template = "floor", batch = "rival_camp_taper")
+    public static void aTribeCampSlopesIntoTheLand(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos c = helper.absolutePos(new BlockPos(3, 0, 3)).offset(21000, 0, 0);
+        for (int x = (c.getX() - 40) >> 4; x <= (c.getX() + 40) >> 4; x++)
+            for (int z = (c.getZ() - 40) >> 4; z <= (c.getZ() + 40) >> 4; z++) level.getChunk(x, z);
+        int land = top(level, c.getX(), c.getZ());
+        helper.assertTrue(dev.primordia.neoforge.tribe.Rivals.spread(level, c.getX(), c.getZ()) <= 1, "flat land is level");
+        // A bank 12 high over the east half of the clearing: too steep to choose, and the pad goes in between.
+        for (int dx = 1; dx <= 16; dx++)
+            for (int dz = -16; dz <= 16; dz++)
+                for (int y = land + 1; y <= land + 12; y++) level.setBlock(new BlockPos(c.getX() + dx, y, c.getZ() + dz), Blocks.DIRT.defaultBlockState(), 2);
+        int spread = dev.primordia.neoforge.tribe.Rivals.spread(level, c.getX(), c.getZ()), pad = dev.primordia.neoforge.tribe.Rivals.padY(level, c.getX(), c.getZ());
+        helper.assertTrue(spread == 12, "a 12-block bank across the clearing: " + spread);
+        helper.assertTrue(pad == land + 1 || pad == land + 13, "the pad is at one of the two levels the clearing mostly stands on: " + pad);
+        for (int dx = -40; dx <= 40; dx++)
+            for (int dz = -40; dz <= 40; dz++)
+                for (int y = land + 1; y <= land + 13; y++) level.setBlock(new BlockPos(c.getX() + dx, y, c.getZ() + dz), Blocks.AIR.defaultBlockState(), 2);
+        // A camp floor 8 above the land: the ring round it banks down to the land, not a sheer wall.
+        int half = dev.primordia.core.tribe.CampPlan.RADIUS;
+        dev.primordia.neoforge.tribe.Rivals.taper(level, new BlockPos(c.getX(), land + 9, c.getZ()), half);
+        int near = top(level, c.getX() + half + 1, c.getZ()), mid = top(level, c.getX() + half + 4, c.getZ()), far = top(level, c.getX() + half + 8, c.getZ());
+        helper.assertTrue(near >= land + 6 && mid < near && mid > land && far <= land + 1, "a bank: " + near + " > " + mid + " > " + far + " (land " + land + ")");
+        for (int dx = -40; dx <= 40; dx++)
+            for (int dz = -40; dz <= 40; dz++)
+                for (int y = land + 1; y <= land + 10; y++) level.setBlock(new BlockPos(c.getX() + dx, y, c.getZ() + dz), Blocks.AIR.defaultBlockState(), 2);
         helper.succeed();
     }
 }

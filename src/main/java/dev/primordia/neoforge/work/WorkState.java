@@ -22,7 +22,7 @@ public final class WorkState {
 
     /** Sets the job; gatherers and guards work around {@code where}. A gatherer that changes job drops its load. */
     public void set(Entity self, Job job, BlockPos where) {
-        if (this.job == Job.GATHERER && job != Job.GATHERER) dropCarried(self);
+        if (this.job == Job.HAULER && job != Job.HAULER) dropCarried(self);
         this.job = job;
         this.post = job == Job.NONE ? null : where.immutable();
     }

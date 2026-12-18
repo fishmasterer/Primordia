@@ -38,7 +38,7 @@ public class JournalScreen extends Screen {
 
     public enum Tab {
         YOU("you", "nest_home"), HOME("home", "team"), PACK("pack", "order_rally"), SPECIES("species", "rapport"), PARTS("parts", "nest_evolve"),
-        GUIDE("guide", "ability_style"), LINEAGE("lineage", "pack");
+        GUIDE("guide", "ability_style"), LINEAGE("lineage", "pack"), NEWS("news", "nest_call");
 
         final String key, glyph;
 
@@ -123,6 +123,15 @@ public class JournalScreen extends Screen {
         net.neoforged.neoforge.network.PacketDistributor.sendToServer(dev.primordia.neoforge.network.OpenJournalPayload.INSTANCE);
     }
 
+    /** The next opening's How-to page, set by {@link #requestLesson}. Cleared once used. */
+    private static String pendingLesson;
+
+    /** Asks the server for the journal and opens it on the How-to page with this id ("pack"). */
+    public static void requestLesson(String pageId) {
+        pendingLesson = pageId;
+        request(Tab.GUIDE);
+    }
+
     /** Opens the journal, or refreshes it in place if it is already open. */
     public static void open(JournalPages.Snapshot snap) {
         Minecraft mc = Minecraft.getInstance();
@@ -135,6 +144,11 @@ public class JournalScreen extends Screen {
             Tab t = pendingTab;
             pendingTab = null;
             s.select(t, t == Tab.PACK ? s.packItems().size() - 1 : 0);
+        }
+        if (pendingLesson != null && mc.screen instanceof JournalScreen s) {
+            String id = pendingLesson;
+            pendingLesson = null;
+            if (s.tabs().contains(Tab.GUIDE)) s.showLesson(id);
         }
     }
 
@@ -199,12 +213,25 @@ public class JournalScreen extends Screen {
     /** A tab's ribbon above the book's top edge; the chosen one stands 2 pixels taller. */
     private Tidepool.Rect tabRect(Tab t) {
         int x = frame().x() + 14;
+        boolean compact = compactTabs();
         for (Tab o : tabs()) {
-            int w = font.width(tabLabel(o)) + 24;
+            int w = tabWidth(o, compact);
             if (o == t) return new Tidepool.Rect(x, frame().y() - TAB_ROOM, w, TAB_H);
             x += w + 2;
         }
         throw new IllegalStateException();
+    }
+
+    /** A tab's width: its glyph and label, or the glyph alone on a compact ribbon (all but the chosen tab). */
+    private int tabWidth(Tab o, boolean compact) {
+        return compact && o != tab ? 22 : font.width(tabLabel(o)) + 24;
+    }
+
+    /** Whether the ribbon is too wide for the book with every label shown, so the other tabs show their glyph only. */
+    private boolean compactTabs() {
+        int w = 0;
+        for (Tab o : tabs()) w += font.width(tabLabel(o)) + 26;
+        return w > frame().w() - 28;
     }
 
     /** Whether a tab has something new: a companion that is downed or wants something, or a lesson not yet read. */
@@ -212,6 +239,7 @@ public class JournalScreen extends Screen {
         return switch (t) {
             case PACK -> snap.companions().stream().anyMatch(c -> c.downed() || !c.want().isEmpty());
             case GUIDE -> guideItems().stream().anyMatch(i -> i.page() != null && isNewLesson(i.page()));
+            case NEWS -> tab != Tab.NEWS && ClientNews.unread();
             default -> false;
         };
     }
@@ -309,6 +337,11 @@ public class JournalScreen extends Screen {
             case PACK -> {
                 for (PackItem i : packItems()) out.add(new Row(i.heading(), "", T.muted(), false));
             }
+            case NEWS -> {
+                long now = net.minecraft.Util.getMillis();
+                for (ClientNews.Entry e : ClientNews.entries())
+                    out.add(new Row(e.title().getString(), ago(now - e.at()), e.alert() ? ALERT_INK : T.muted(), false));
+            }
         }
         return out;
     }
@@ -336,6 +369,7 @@ public class JournalScreen extends Screen {
         lastRow[tab.ordinal()] = selected;
         tab = t;
         lastTab = t;
+        if (t == Tab.NEWS) ClientNews.markRead();
         selected = row;
         scroll = 0;
         pageScroll = 0;
@@ -515,6 +549,14 @@ public class JournalScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
+        renderBook(g, mx, my, pt);
+        if (!compactTabs()) return;
+        for (Tab t : tabs()) {
+            if (t != tab && tabRect(t).contains(mx, my)) T.tooltip(g, font, List.of(tabLabel(t)), mx, my, width, height);
+        }
+    }
+
+    private void renderBook(GuiGraphics g, int mx, int my, float pt) {
         mouseX = mx;
         mouseY = my;
         tileTip = null;
@@ -532,7 +574,7 @@ public class JournalScreen extends Screen {
             int drop = t == tab ? 0 : 2;
             T.tab(g, r.x(), r.y() + drop, r.w(), r.h(), t == tab);
             Tidepool.glyph(g, t.glyph, r.x() + 3, r.y() + drop);
-            g.drawString(font, tabLabel(t), r.x() + 21, r.y() + drop + 5, t == tab ? T.cardText() : T.muted(), false);
+            if (t == tab || !compactTabs()) g.drawString(font, tabLabel(t), r.x() + 21, r.y() + drop + 5, t == tab ? T.cardText() : T.muted(), false);
             if (hasNews(t)) {
                 g.fill(r.x() + r.w() - 7, r.y() + drop + 2, r.x() + r.w() - 2, r.y() + drop + 7, 0xFF5A1A10);
                 g.fill(r.x() + r.w() - 6, r.y() + drop + 3, r.x() + r.w() - 3, r.y() + drop + 6, EMBER_INK);
@@ -560,6 +602,7 @@ public class JournalScreen extends Screen {
             case GUIDE -> Tidepool.tr("journal.count", lessonsDone(), JournalGuide.PAGES.size());
             case LINEAGE -> String.valueOf(snap.lineage().size());
             case HOME -> String.valueOf(ClientJournal.home().rivals().size());
+            case NEWS -> String.valueOf(ClientNews.entries().size());
             case YOU -> "";
         };
         T.heading(g, font, Tidepool.tr(tab == Tab.HOME ? "journal.home.list." + ClientJournal.home().kind() : "journal." + tab.key + ".list"), listX(), f.y() + 12, listW() - font.width(count) - 6);
@@ -574,6 +617,7 @@ public class JournalScreen extends Screen {
             case HOME -> Tidepool.tr("journal.home.footer." + ClientJournal.home().kind());
             case LINEAGE -> Tidepool.tr("journal.lineage.footer", snap.lineage().size());
             case PACK -> Tidepool.tr("journal.pack.footer", snap.companions().size(), snap.progress().packSlots());
+            case NEWS -> Tidepool.tr("journal.news.footer");
         };
         g.drawString(font, Tidepool.fit(font, footer, listW()), listX(), f.bottom() - 16, T.muted(), false);
 
@@ -584,6 +628,7 @@ public class JournalScreen extends Screen {
             case LINEAGE -> { pager(g, pageX() + pageW()); drawLineage(g); }
             case PACK -> drawPack(g);
             case HOME -> drawHome(g);
+            case NEWS -> drawNews(g);
             case YOU -> { }
         }
         if ((tab == Tab.SPECIES || tab == Tab.PARTS) && tileTip != null) T.tooltip(g, font, List.of(tileTip), mx, my, width, height);
@@ -2005,6 +2050,36 @@ public class JournalScreen extends Screen {
         g.fill(pageX(), y, pageX() + pageW(), y + 1, T.rule());
         y += 5;
         drawWrapped(g, Tidepool.tr("journal.lineage.effect", r.effect()), pageX(), y, pageW(), T.muted());
+    }
+
+    // ---- the News page: what the game told you this session, in place of chat scroll-back --------------------------
+
+    /** Title ink for an alert on the News page: the danger red. */
+    private static final int ALERT_INK = 0xFFB0301E;
+
+    /** "just now", "4 min ago", "2 h ago". */
+    private static String ago(long ms) {
+        long min = ms / 60_000L;
+        if (min < 1) return Tidepool.tr("journal.news.now");
+        if (min < 60) return Tidepool.tr("journal.news.min", min);
+        return Tidepool.tr("journal.news.hours", min / 60);
+    }
+
+    private void drawNews(GuiGraphics g) {
+        List<ClientNews.Entry> all = ClientNews.entries();
+        if (all.isEmpty()) {
+            int y = pageTitle(g, Tidepool.tr("journal.news.list"), "");
+            drawWrapped(g, Tidepool.tr("journal.news.empty"), pageX(), y, pageW(), T.muted());
+            return;
+        }
+        ClientNews.Entry e = all.get(Math.min(selected, all.size() - 1));
+        int y = pageTitle(g, e.title().getString(), ago(net.minecraft.Util.getMillis() - e.at()));
+        if (e.detail().getString().isEmpty()) return;
+        for (FormattedCharSequence line : font.split(e.detail(), pageW())) {
+            if (y > pageBottom() - 10) break;
+            g.drawString(font, line, pageX(), y, e.alert() ? ALERT_INK : T.text(), false);
+            y += 10;
+        }
     }
 
     // ---- the Tribe or Town page (cohesion design, proposal D) ------------------------------------------------------
