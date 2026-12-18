@@ -553,15 +553,56 @@ public class CreatureEntity extends TamableAnimal {
 
     /** How far this creature flees from a player, by that player's reputation with its species. */
     private boolean shouldFlee(LivingEntity e) {
-        if (!(e instanceof ServerPlayer p) || p.isCreative() || p.isSpectator() || impress.isWith(p)) return false;
-        if (defendsHomeAgainst(p)) return false; // no running from an intruder at the nest
-        if (dev.primordia.neoforge.progress.HerdGrazing.blendsIn(p, this)) return false; // a herbivore grazing with the herd
-        if (isAsleep() && !dev.primordia.core.wild.spawn.HerdRhythm.notices(false, p.isCrouching(), distanceTo(p))) return false;
+        if (!(e instanceof ServerPlayer p)) return false;
+        float flee = fleeDistance(p);
+        return flee > 0 && distanceTo(p) < flee;
+    }
+
+    /**
+     * How close this wild creature lets that player come before it shies away (0 = it doesn't): by the player's
+     * standing with its species and by how they come (sneaking and offering food it eats bring them closer,
+     * sprinting keeps them further off).
+     */
+    public float fleeDistance(ServerPlayer p) {
+        if (p.gameMode.isCreative() || p.isSpectator() || impress.isWith(p)) return 0;
+        if (defendsHomeAgainst(p)) return 0; // no running from an intruder at the nest
+        if (dev.primordia.neoforge.progress.HerdGrazing.blendsIn(p, this)) return 0; // a herbivore grazing with the herd
+        if (isAsleep() && !dev.primordia.core.wild.spawn.HerdRhythm.notices(false, p.isCrouching(), distanceTo(p))) return 0;
         float flee = dominatedBy(p) ? dev.primordia.core.progress.CreatureGoals.DOMINATED_FLEE
                 : isWildHerbivore() ? dev.primordia.neoforge.social.Social.band(p, this).fleeDistance() : 0;
         // A chestplate tipped with this species' hide: it notices you later (creature loot, step 3).
         flee *= (float) dev.primordia.neoforge.remains.KeepsakeTips.noticeFactor(p, dev.primordia.neoforge.social.Social.species(this));
-        return flee > 0 && distanceTo(p) < flee;
+        return flee * (float) dev.primordia.core.social.Approach.factor(p.isCrouching(), p.isSprinting(), offersFood(p));
+    }
+
+    /** True if that player is holding out food this creature eats. */
+    public boolean offersFood(Player p) {
+        ItemStack held = p.getMainHandItem();
+        return genome != null && held.has(DataComponents.FOOD) && diet().accepts(isMeat(held));
+    }
+
+    /** Players this wild creature has warned and turned on, with the game time it forgets at (not saved). */
+    private final java.util.Map<java.util.UUID, Long> provoked = new java.util.HashMap<>();
+
+    /** Its warning was ignored: it goes for that player for a while without warning again. */
+    public void provoke(Player p) {
+        provoked.put(p.getUUID(), level().getGameTime() + dev.primordia.core.social.Approach.PROVOKED_TICKS);
+    }
+
+    public boolean provokedBy(Player p) {
+        Long until = provoked.get(p.getUUID());
+        if (until != null && until <= level().getGameTime()) provoked.remove(p.getUUID());
+        return provoked.containsKey(p.getUUID());
+    }
+
+    /** True if this creature would turn on that player now but owes them a warning first (see WarnGoal). */
+    public boolean warnsBeforeAttacking(ServerPlayer p) {
+        return attacksOnSight(p) && dev.primordia.core.social.Approach.warns(dev.primordia.neoforge.social.Social.band(p, this), isApex() || isGiant());
+    }
+
+    /** What the hunting goal asks: a threat in range that it either never warns or has already warned. */
+    private boolean attacksNow(LivingEntity e) {
+        return attacksOnSight(e) && e instanceof ServerPlayer p && (!warnsBeforeAttacking(p) || provokedBy(p));
     }
 
     /** A part only a planet's apex gives up ({@code SurveyRules.apexOnly}): joining your pack doesn't unlock it. */
@@ -577,7 +618,7 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Meat-eaters attack players whose reputation with their species is low. */
     public boolean attacksOnSight(LivingEntity e) {
-        if (!(e instanceof ServerPlayer p) || p.isCreative() || p.isSpectator() || isTame() || impress.isWith(p) || isCalm() || guards(p)) return false;
+        if (!(e instanceof ServerPlayer p) || p.gameMode.isCreative() || p.isSpectator() || isTame() || impress.isWith(p) || isCalm() || guards(p)) return false;
         if (!isApex() && dominatedBy(p)) return false;
         if (isAsleep() && !dev.primordia.core.wild.spawn.HerdRhythm.notices(false, p.isCrouching(), distanceTo(p))) return false;
         if (defendsHomeAgainst(p)) return true; // every herd member, plant-eaters too, defends its nest
@@ -630,6 +671,9 @@ public class CreatureEntity extends TamableAnimal {
         goalSelector.addGoal(3, new dev.primordia.neoforge.wild.HerdFleeGoal(this));
         goalSelector.addGoal(4, new WindupMeleeGoal(this, 1.2, true));
         goalSelector.addGoal(6, new dev.primordia.neoforge.wild.HuntGoal(this));
+        // Towards players: a warning before it turns on you, and the curious ones come over to look.
+        goalSelector.addGoal(3, new dev.primordia.neoforge.social.WarnGoal(this));
+        goalSelector.addGoal(6, new dev.primordia.neoforge.social.CuriousGoal(this));
         goalSelector.addGoal(5, new net.minecraft.world.entity.ai.goal.BreedGoal(this, 1.0));
         // Jobs (builder, gatherer, guard) run at priority 5 and keep a working creature from following.
         dev.primordia.neoforge.work.WorkGoals.add(this, goalSelector, targetSelector);
@@ -663,7 +707,7 @@ public class CreatureEntity extends TamableAnimal {
         targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Monster.class, 10, true, false,
                 e -> (isTame() && order == Order.HUNT && !isDowned() && !(e instanceof Creeper)) || NestKeeping.guards(this, e)));
         // Wild meat-eaters sometimes hunt animals.
-        targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Player.class, 20, true, false, this::attacksOnSight));
+        targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Player.class, 20, true, false, this::attacksNow));
         targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, Animal.class, 200, true, false,
                 e -> (!isTame() && (diet().eatsMeat() || isGiant()) && !(e instanceof CreatureEntity))
                         || NestKeeping.guards(this, e))); // Nest order: raiders at its Nest
