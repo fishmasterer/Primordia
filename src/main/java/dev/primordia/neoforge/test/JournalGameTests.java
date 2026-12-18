@@ -184,4 +184,24 @@ public final class JournalGameTests {
         helper.assertTrue(p.getInventory().countItem(Primordia.JOURNAL_ITEM.get()) == 1, "Exactly one journal in the inventory");
         helper.succeed();
     }
+
+    /**
+     * Feature discovery: every registered Primordia item opens a How-to page from its tooltip, or is listed as having
+     * none on purpose. A new item must get a page (or a reason) before it ships.
+     */
+    @GameTest(template = "floor", batch = "journal")
+    public static void everyItemHasAHowToPage(GameTestHelper helper) {
+        java.util.List<String> missing = new java.util.ArrayList<>();
+        for (var id : net.minecraft.core.registries.BuiltInRegistries.ITEM.keySet()) {
+            if (!Primordia.MODID.equals(id.getNamespace())) continue;
+            String path = id.getPath();
+            if (!dev.primordia.core.journal.ItemLessons.PAGES.containsKey(path) && !dev.primordia.core.journal.ItemLessons.NO_PAGE.containsKey(path))
+                missing.add(path);
+        }
+        helper.assertTrue(missing.isEmpty(), "Items with no How-to page: " + missing + " (add them to ItemLessons)");
+        for (String path : dev.primordia.core.journal.ItemLessons.PAGES.keySet())
+            helper.assertTrue(net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Primordia.MODID, path)), "ItemLessons names an item that isn't registered: " + path);
+        helper.succeed();
+    }
 }

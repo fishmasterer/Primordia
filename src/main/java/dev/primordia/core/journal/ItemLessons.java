@@ -1,0 +1,86 @@
+package dev.primordia.core.journal;
+
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * Which How-to page teaches each Primordia item (feature-discovery plan, step 2). Holding the journal key over an
+ * item in any inventory opens its page, and its tooltip says so, the way Create's Ponder and AE2's guide do it.
+ * Keyed by the item's path ("bone_whistle"). {@code FeatureDiscoveryGameTests} fails the build when a registered
+ * item is in neither map, so a new item can't ship untaught.
+ */
+public final class ItemLessons {
+    private ItemLessons() {}
+
+    /** Item path to the guide page that teaches it. */
+    public static final Map<String, String> PAGES = Map.ofEntries(
+            // Tide Pool
+            Map.entry("drift_meat", "tidepool_grow"),
+            Map.entry("drift_plant", "tidepool_grow"),
+            // Creature
+            Map.entry("nest", "nest"),
+            Map.entry("fossil", "editor"),
+            Map.entry("genetic_sample", "editor"),
+            Map.entry("nether_fossil", "nether"),
+            Map.entry("bone_whistle", "pack"),
+            Map.entry("kinship_charm", "team"),
+            Map.entry("goal_scent", "growing"),
+            Map.entry("journal", "journal"),
+            Map.entry("migration_scent", "migration"),
+            Map.entry("herd_nest", "herd_nests"),
+            Map.entry("creature_egg", "eggs"),
+            Map.entry("keepsake", "keepsakes"),
+            Map.entry("trophy_rack", "keepsakes"),
+            Map.entry("scent_post", "territory"),
+            Map.entry("species_banner", "territory"),
+            Map.entry("feeding_trough", "territory"),
+            Map.entry("feast_cake", "territory"),
+            // Tribe
+            Map.entry("species_card", "tribe"),
+            Map.entry("totem", "tribe"),
+            Map.entry("hut_stake", "huts"),
+            Map.entry("building_plans", "huts"),
+            Map.entry("painted_planks", "huts"),
+            Map.entry("tribe_pennant", "huts"),
+            Map.entry("rival_totem", "rivals"),
+            Map.entry("gift_bundle", "gifts"),
+            Map.entry("hide_drum", "gifts"),
+            Map.entry("barter_stump", "gifts"),
+            // Role tools and the Job Board: the jobs page will take these over when it lands.
+            Map.entry("tribe_basket", "kin"),
+            Map.entry("tribe_mallet", "kin"),
+            Map.entry("tribe_spear", "kin"),
+            Map.entry("tribe_shield", "kin"),
+            Map.entry("tribe_pack", "kin"),
+            Map.entry("tribe_bow", "kin"),
+            Map.entry("trade_tally", "kin"),
+            Map.entry("job_board", "kin"),
+            // Civilization
+            Map.entry("town_hall", "town"),
+            Map.entry("town_chest", "goods"),
+            Map.entry("town_blueprint", "building"),
+            Map.entry("cheer", "building"),
+            Map.entry("atlas", "cities"),
+            Map.entry("claim_post", "cities"),
+            Map.entry("signal_post", "travel"),
+            Map.entry("waystation", "travel"),
+            Map.entry("vehicle_workshop", "vehicles"),
+            Map.entry("charter", "charters"),
+            Map.entry("guard_post", "defence"),
+            Map.entry("war_banner", "defence"),
+            Map.entry("spire_stone", "spire"),
+            Map.entry("star_core", "spire"));
+
+    /** Items with no page on purpose, and why. */
+    public static final Map<String, String> NO_PAGE = Map.of(
+            "wish_call", "an icon a wild creature shows over its head, never held",
+            "wish_dance", "an icon a wild creature shows over its head, never held",
+            "wish_flare", "an icon a wild creature shows over its head, never held",
+            "wish_glow", "an icon a wild creature shows over its head, never held",
+            "call_horn", "retired: the Bone Whistle calls your team now; kept for old saves");
+
+    /** The page that teaches this item ("pack" for "bone_whistle"), if any. */
+    public static Optional<String> pageFor(String itemPath) {
+        return Optional.ofNullable(PAGES.get(itemPath));
+    }
+}
