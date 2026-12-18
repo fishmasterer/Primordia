@@ -691,13 +691,17 @@ public final class WildSpawnGameTests {
     public static void secondCompanionGoesRound(GameTestHelper helper) {
         var p = TestPlayers.mock(helper);
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
-        CreatureEntity first = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), new BlockPos(1, 2, 3));
-        CreatureEntity second = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), new BlockPos(3, 2, 5));
+        // The owner stands in the test, well away from the foe: a companion whose owner is far off teleports to them.
+        Vec3 v = helper.absoluteVec(new Vec3(5.5, 2, 6.5));
+        p.moveTo(v.x, v.y, v.z);
+        CreatureEntity first = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), new BlockPos(1, 2, 4));
+        CreatureEntity second = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), new BlockPos(3, 2, 6));
         for (CreatureEntity pet : List.of(first, second)) {
             pet.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(java.util.UUID.randomUUID()));
             pet.tame(p);
         }
-        CreatureEntity foe = wildOne(helper, "starter", 8301, new BlockPos(3, 2, 3));
+        // Well clear of the wall behind it, so there is a way round.
+        CreatureEntity foe = wildOne(helper, "starter", 8301, new BlockPos(3, 2, 4));
         foe.setNoAi(true);
         foe.setYRot(0);
         foe.yBodyRot = 0; // facing +z, at the second companion
@@ -707,7 +711,7 @@ public final class WildSpawnGameTests {
         helper.assertTrue(dev.primordia.core.companion.MoveRules.zone(foe.yBodyRot, second.getX() - foe.getX(), second.getZ() - foe.getZ())
                 == dev.primordia.core.companion.MoveRules.Zone.FRONT, "The second companion starts in front of the foe");
         helper.succeedWhen(() -> helper.assertTrue(dev.primordia.core.companion.MoveRules.zone(foe.yBodyRot, second.getX() - foe.getX(), second.getZ() - foe.getZ())
-                != dev.primordia.core.companion.MoveRules.Zone.FRONT, "It should have gone round to the side or rear" + running(second)));
+                != dev.primordia.core.companion.MoveRules.Zone.FRONT, "It should have gone round to the side or rear, at " + second.position().subtract(foe.position()) + running(second)));
     }
 
     /** Losing wildlife breaks away from the fight once; hurt again straight after, it has to fight. An alpha never runs. */
