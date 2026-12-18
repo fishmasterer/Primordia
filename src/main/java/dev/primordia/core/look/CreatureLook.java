@@ -99,6 +99,24 @@ public final class CreatureLook {
     /** Where a part's coloured sheet sits in the atlas, or null if the genome has no art for it. */
     int[] sheetAt(String partId) { return sheetAt.get(partId); }
 
+    private static final Set<String> WARNED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * A part's sheet for posing, or null (and a warning, once per part) when the look has none. Callers then skip
+     * the part: a missing sheet must never take down rendering.
+     */
+    static int[] sheetOrWarn(CreatureLook look, String partId) {
+        int[] at = look.sheetAt.get(partId);
+        if (at == null && WARNED.add(partId)) {
+            System.getLogger("primordia").log(System.Logger.Level.WARNING,
+                    "Part " + partId + " has no sheet in this creature's atlas; drawing it is skipped");
+        }
+        return at;
+    }
+
+    /** Parts warned about so far (tests). */
+    static Set<String> warnedParts() { return Set.copyOf(WARNED); }
+
     /** A part's art, if this genome uses it. */
     PartArt art(String partId) { return arts.get(partId); }
 
@@ -156,7 +174,11 @@ public final class CreatureLook {
             PartDefinition def = parts.get(p.partId()).orElse(null);
             if (def == null) continue;
             if (def.slot().is(PartSlot.MOUTH)) diet = diet.combine(def.diet());
-            art.get(p.partId()).ifPresent(a -> used.putIfAbsent(p.partId(), a));
+            // A tier id can wear a lower tier's art (tier IV wears tier III's); key it by the placement's own id so
+            // the sheet and the art always agree on the name (Sky's crash: a tier IV mouth had no sheet).
+            String id = p.partId();
+            art.get(id).map(a -> id.equals(a.partId()) ? a : new PartArt(id, a.geo(), a.texture(), a.mask(), a.glow(), a.anim()))
+                    .ifPresent(a -> used.putIfAbsent(id, a));
         }
 
         // Pack: body blocks, coats, then part sheets, tallest first on shelves.
@@ -590,8 +612,9 @@ public final class CreatureLook {
             String id = lp == null ? null : lp.partId();
             PartArt art = id == null ? null : arts.get(id);
             PartDefinition def = id == null ? null : parts.get(id).orElse(null);
-            if (art == null || def == null) BodyMesher.plainLeg(out, leg, spine);
-            else LocomotionLook.leg(out, art, sheetAt.get(id), leg, spine, lp.scale(), lp.shape().width());
+            int[] at = art == null || def == null ? null : sheetOrWarn(this, id);
+            if (at == null) BodyMesher.plainLeg(out, leg, spine);
+            else LocomotionLook.leg(out, art, at, leg, spine, lp.scale(), lp.shape().width());
         }
         return new Mesh(out, headFrame, hw, hh, hl, drawn);
     }
@@ -678,7 +701,8 @@ public final class CreatureLook {
         // Start 1.5 px inside the body so the shoulder never shows a gap.
         Vec3 shoulder = shoulderAt.o().sub(radial.scale(1.5 * PX)).add(p.offset());
         BodyMesher.ArmJoints j = BodyMesher.armJoints(shoulder, fwd, radial, reach, motion, attack, side, p.shape().bend());
-        int[] at = sheetAt.get(art.partId());
+        int[] at = sheetOrWarn(this, art.partId());
+        if (at == null) return;
         GeoModel.Cube upper = art.geo().bone("ik_upper").filter(b -> !b.cubes().isEmpty()).map(b -> b.cubes().get(0)).orElse(null);
         GeoModel.Cube lower = art.geo().bone("ik_lower").filter(b -> !b.cubes().isEmpty()).map(b -> b.cubes().get(0)).orElse(null);
         Vec3 lateral = j.lateral();
@@ -811,7 +835,8 @@ public final class CreatureLook {
     /** As above, with the model stretched per model axis by {@code k} about the socket (the part's Shape sliders). */
     private void pose(List<OrientedBox> out, PartArt art, Frame socket, Map<String, Vec3> pose, double du, double dv, int handlePx,
                       java.util.function.Predicate<GeoModel.Bone> which, Vec3 st) {
-        int[] at = sheetAt.get(art.partId());
+        int[] at = sheetOrWarn(this, art.partId());
+        if (at == null) return;
         GeoModel geo = art.geo();
         for (GeoModel.Bone b : geo.bones()) {
             if (!which.test(b)) continue;
