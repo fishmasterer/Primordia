@@ -65,12 +65,15 @@ public final class TribeRoles {
         return dev.primordia.neoforge.job.Jobs.weights();
     }
 
-    /** A creature's skill for every role, from its own body, plus the tool bonus where its tribe's huts stock the tool. */
+    /**
+     * A creature's skill for every role, from its own body, plus the tool bonus where its tribe's huts stock the tool,
+     * plus its outfit ({@link Outfits#withOutfit}).
+     */
     public static Map<String, Double> skills(CreatureEntity c) {
         Map<String, Double> s = RoleSkills.skills(weights(), features(c));
         Optional<Tribe> t = tribeOf(c);
         if (t.isPresent()) TribeUpgradeData.withBonuses(withTools(s, work(c.getServer(), t.get())), c.getServer(), t.get());
-        return s;
+        return Outfits.withOutfit(s, c); // what it wears: a bead's stat raises the jobs it helps
     }
 
     static Map<String, Double> withTools(Map<String, Double> skills, TribeWork w) {

@@ -70,12 +70,17 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Kin | Creatures of your own species, hatched at the Totem | tribesmen, villagers |
 | Member | A creature counted in a tribe (yours or a rival's) | |
 | Citizen | A creature living in your town | villager, townsfolk |
+| Outfit | The four Hide pieces (Headdress, Mantle, Kilt, Wraps), worn in the armour slots by you, your kin or a companion | clothes, costume, gear |
+| Bead | Threaded on an outfit piece at a Smithing Table: Fang (Prowess), Feather (Charisma) or Seed (Gathering), grade I to III | charm, trim, gem |
+| Prowess, Charisma, Gathering | An outfit's three stats, in points; each point is 2.5% | might, luck, perk |
 | Guard | A citizen on guard duty, ordered with the whistle | soldier |
 | Team | Players joined with a Kinship Charm | party, clan, guild |
 | Bone Whistle | The one command tool: the order wheel, pointing, and calling your team | horn |
 | Building Plans, Town Blueprint | The blueprint tools of Tribe and Civilization; both open the same card and show a ghost | schematic |
 | Territory marker | One per stage: Scent Post (Creature), Species Banner (Tribe), Claim Post (Civilization); a raised banner takes over your Scent Posts nearby | flag, ward |
 | Totem | Your tribe's centre block | |
+| Pen, Pen Post | A fenced space round a Pen Post where your tribe keeps livestock | corral, paddock, farm |
+| Livestock | Farm animals and wild plant-eaters kept in your tribe's Pen; they feed the tribe's store at dawn | herd (that is the Nest's), tamed animals |
 | Town Hall, the Hall | Your town's centre block | |
 | Village, town, city | The three sizes of a town | settlement |
 | Rival tribe, rival city | Other tribes and towns in the world | enemy, NPC |

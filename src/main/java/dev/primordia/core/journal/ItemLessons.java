@@ -38,6 +38,7 @@ public final class ItemLessons {
             // Tribe
             Map.entry("species_card", "tribe"),
             Map.entry("totem", "tribe"),
+            Map.entry("pen_post", "tribe"),
             Map.entry("hut_stake", "huts"),
             Map.entry("building_plans", "huts"),
             Map.entry("painted_planks", "huts"),
@@ -46,6 +47,13 @@ public final class ItemLessons {
             Map.entry("hide_drum", "gifts"),
             Map.entry("barter_stump", "gifts"),
             // Role tools and the Job Board: the jobs page will take these over when it lands.
+            Map.entry("hide_headdress", "outfits"),
+            Map.entry("hide_mantle", "outfits"),
+            Map.entry("hide_kilt", "outfits"),
+            Map.entry("hide_wraps", "outfits"),
+            Map.entry("fang_bead", "outfits"),
+            Map.entry("feather_bead", "outfits"),
+            Map.entry("seed_bead", "outfits"),
             Map.entry("tribe_basket", "jobs"),
             Map.entry("tribe_mallet", "jobs"),
             Map.entry("tribe_spear", "jobs"),

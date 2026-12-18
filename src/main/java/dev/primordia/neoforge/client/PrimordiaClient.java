@@ -93,6 +93,9 @@ public final class PrimordiaClient {
         }, Primordia.CREATURE_EGG_ITEM.get());
         event.register((stack, layer) -> 0xFF000000 | ClientTribes.HIDE,
                 dev.primordia.neoforge.tribe.TribePaint.PAINTED_PLANKS.get());
+        // Outfit pieces: layer 0 is the dyed hide, layer 1 the beads and fringe.
+        event.register((stack, layer) -> layer == 0 ? net.minecraft.world.item.component.DyedItemColor.getOrDefault(stack, ArmourRenderer.LEATHER) | 0xFF000000 : 0xFFFFFFFF,
+                dev.primordia.neoforge.tribe.Outfits.pieces().stream().map(d -> d.get()).toArray(net.minecraft.world.level.ItemLike[]::new));
     }
 
     @SubscribeEvent

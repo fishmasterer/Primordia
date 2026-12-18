@@ -259,6 +259,11 @@ public final class JournalScenes {
                     step("Give it.", "A player, a creature or a rival Totem.", you(Spot.LEFT), item("primordia:gift_bundle", Spot.ABOVE_MID), item("primordia:totem", Spot.RIGHT)),
                     step("Play the Hide Drum.", "A strong Dance, or a show for rivals.", you(Spot.LEFT), item("primordia:hide_drum", Spot.ABOVE_LEFT), wild(Spot.RIGHT), glyph("display_dance", Spot.ABOVE_RIGHT)),
                     step("Trade at a Barter Stump.", "Hold the price and use it.", you(Spot.LEFT), item("primordia:barter_stump", Spot.MID), item("minecraft:emerald", Spot.ABOVE_MID)))),
+            new Scene("outfits", List.of(
+                    step("Craft a Hide outfit.", "Leather, string and feathers.", you(Spot.LEFT), item("primordia:hide_mantle", Spot.MID), item("minecraft:leather", Spot.ABOVE_MID)),
+                    step("Thread a bead at a Smithing Table.", "Copper, gold or an emerald sets its grade.", item("primordia:fang_bead", Spot.LEFT), item("minecraft:smithing_table", Spot.MID), item("minecraft:emerald", Spot.RIGHT)),
+                    step("Three beads, three strengths.", "Fighting, rivals and gathering.", item("primordia:fang_bead", Spot.LEFT), item("primordia:feather_bead", Spot.MID), item("primordia:seed_bead", Spot.RIGHT)),
+                    step("Dress your kin.", "Use a piece on one; shears take it off.", you(Spot.LEFT), item("primordia:hide_headdress", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
             new Scene("journal", List.of(
                     step("Press [key:journal] to open this book.", "Or use the book itself.", you(Spot.MID), item("primordia:journal", Spot.ABOVE_MID)),
                     step("You: what to do next.", "The compass points to your goal.", you(Spot.MID), glyph("nest_home", Spot.ABOVE_MID)),
