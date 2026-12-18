@@ -2341,6 +2341,10 @@ public class JournalScreen extends Screen {
         return switch (e.kind()) {
             case PART -> Tidepool.tr(key, partName(e.subject()));
             case FELL -> e.subject().startsWith("cause:") ? Tidepool.tr("journal.chronicle.fell." + e.subject().substring(6)) : Tidepool.tr(key, e.subject());
+            case FOUNDED -> Tidepool.tr(key + (e.detail().equals("town") ? ".town" : ".tribe"), e.subject());
+            case RIVAL -> Tidepool.tr(key + (List.of("raid", "trade", "trials").contains(e.detail()) ? "." + e.detail() : ""), e.subject());
+            case CITY -> Tidepool.tr(key, e.subject(), e.detail());
+            case BEAST -> Tidepool.tr(key + (List.of("alpha", "giant", "apex").contains(e.detail()) ? "." + e.detail() : ""), e.subject());
             case LOST -> e.detail().isEmpty() ? Tidepool.tr(key, e.subject()) : Tidepool.tr("journal.chronicle.lost_named", e.subject(), e.detail());
             case STAGE -> Tidepool.tr(key, stageTitle(e.subject()), e.detail());
             case EVOLVED -> Tidepool.tr(key, e.subject(), e.detail());
@@ -2368,7 +2372,30 @@ public class JournalScreen extends Screen {
             case LEVEL -> "level";
             case MILESTONE, STAGE -> "dna";
             case FELL, LOST -> "downed";
+            case FOUNDED, RIVAL, CITY -> "level";
+            case BEAST -> "attack";
         };
+    }
+
+    /** Which lines the Chronicle page shows; kept while the game runs. */
+    private static dev.primordia.core.journal.Chronicle.Group chronicleGroup = dev.primordia.core.journal.Chronicle.Group.ALL;
+    /** When the story was last copied, for the "Copied" word. */
+    private long copiedAt = -10_000;
+
+    /** The story as plain text, oldest day first, to paste anywhere: a title, then each day and its lines. */
+    private String storyText(List<dev.primordia.core.journal.Chronicle.Entry> lines) {
+        StringBuilder out = new StringBuilder();
+        String name = ClientForms.self().map(f -> f.genome.name()).orElse("");
+        out.append(name.isEmpty() ? Tidepool.tr("journal.chronicle.title") : Tidepool.tr("journal.chronicle.story_of", name)).append('\n');
+        long day = -1;
+        for (var e : lines) {
+            if (e.day() != day) {
+                day = e.day();
+                out.append('\n').append(Tidepool.tr("journal.chronicle.day", day + 1)).append('\n');
+            }
+            out.append("  ").append(chronicleText(e)).append('\n');
+        }
+        return out.toString();
     }
 
     /** Arrows and "2 / 5" at the foot of the right leaf, for an entry with any number of unnamed pages. */
@@ -2391,13 +2418,27 @@ public class JournalScreen extends Screen {
      */
     private void drawChronicle(GuiGraphics g) {
         looked(dev.primordia.core.journal.JournalExtras.CHRONICLE);
-        var days = dev.primordia.core.journal.Chronicle.byDay(snap.chronicle());
+        var shown = dev.primordia.core.journal.Chronicle.only(snap.chronicle(), chronicleGroup);
+        var days = dev.primordia.core.journal.Chronicle.byDay(shown);
         int top = frame().y() + 12 + 16, fit = Math.max(4, (pageBottom() - top) / 10);
         var pages = dev.primordia.core.journal.Chronicle.pages(days, fit);
         pagerCount(g, pageX() + pageW(), pages.size());
-        int y = pageTitle(g, Tidepool.tr("journal.chronicle.title"), snap.chronicle().isEmpty() ? "" : Tidepool.tr("journal.chronicle.count", snap.chronicle().size()));
+        int y = pageTitle(g, Tidepool.tr("journal.chronicle.title"), "");
+        if (!snap.chronicle().isEmpty()) {
+            // On the title line: which lines are shown, clicked to step through the groups. At the foot: copy as text.
+            link(g, Tidepool.tr("journal.chronicle.group." + chronicleGroup.id, shown.size()), pageX() + pageW(), frame().y() + 14, true, () -> {
+                var all = dev.primordia.core.journal.Chronicle.Group.values();
+                chronicleGroup = all[(chronicleGroup.ordinal() + 1) % all.length];
+                page = 0;
+            });
+            boolean copied = net.minecraft.Util.getMillis() - copiedAt < 2000;
+            if (!shown.isEmpty()) link(g, Tidepool.tr(copied ? "journal.chronicle.copied" : "journal.chronicle.copy"), pageX(), frame().bottom() - 16, false, () -> {
+                Minecraft.getInstance().keyboardHandler.setClipboard(storyText(shown));
+                copiedAt = net.minecraft.Util.getMillis();
+            });
+        }
         if (pages.isEmpty()) {
-            drawWrapped(g, Tidepool.tr("journal.chronicle.empty"), pageX(), y, pageW(), T.muted());
+            drawWrapped(g, Tidepool.tr(snap.chronicle().isEmpty() ? "journal.chronicle.empty" : "journal.chronicle.group.none"), pageX(), y, pageW(), T.muted());
             return;
         }
         String tip = null;

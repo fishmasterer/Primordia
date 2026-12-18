@@ -68,6 +68,7 @@ public final class Goals {
      */
     public static void alphaDealt(ServerPlayer player, CreatureEntity alpha) {
         if (!dev.primordia.neoforge.form.Forms.isEvolved(player)) return;
+        dev.primordia.neoforge.data.Journals.note(player, dev.primordia.core.journal.Chronicle.Kind.BEAST, alpha.getName().getString(), "alpha");
         String species = dev.primordia.neoforge.social.Social.species(alpha);
         String part = alpha.alphaPart();
         EvolutionData d = Evolution.get(player);
@@ -87,6 +88,7 @@ public final class Goals {
     /** The apex defeated or calmed: the first time, a lot of DNA, part samples and the stage goal. */
     public static void apexDealt(ServerPlayer player, CreatureEntity apex, String how) {
         if (!dev.primordia.neoforge.form.Forms.isEvolved(player)) return;
+        dev.primordia.neoforge.data.Journals.note(player, dev.primordia.core.journal.Chronicle.Kind.BEAST, apex.getName().getString(), "apex");
         if (dev.primordia.neoforge.nether.NetherApex.is(apex)) { dev.primordia.neoforge.nether.NetherApex.dealt(player, apex, how); return; }
         if (dev.primordia.neoforge.voyage.PlanetLife.isApex(apex)) { dev.primordia.neoforge.voyage.PlanetLife.apexDealt(player, apex, how); return; }
         EvolutionData d = Evolution.get(player);

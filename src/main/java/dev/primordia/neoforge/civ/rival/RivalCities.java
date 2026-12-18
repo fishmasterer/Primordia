@@ -504,6 +504,7 @@ public final class RivalCities {
             if (p != null) {
                 Notify.toast(p, "civ.toast.city_won", Notify.text("civ.rival_cities.has_joined", c.name(), t.name(), kind.how));
                 dev.primordia.neoforge.stage.Transitions.award(p, "discover/city_won");
+                dev.primordia.neoforge.data.Journals.note(p, dev.primordia.core.journal.Chronicle.Kind.CITY, c.name(), kind.how);
             }
         }
         Contest.recordWin(server, t.id(), c.id());
