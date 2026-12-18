@@ -1934,6 +1934,7 @@
   "primordia.msg.entity.creature_entity.was_revived": "%s was revived%s.",
   "primordia.msg.entity.creature_entity.got_up_alone": "%s got back up on its own. It's hurt, so keep it out of fights for a bit.",
   "primordia.msg.entity.creature_entity.won_t_eat_that": "%s won't eat that (%s)",
+  "primordia.msg.entity.creature_entity.giant_wont_befriend": "%s takes no notice of your food. It will never join a pack.",
   "primordia.msg.entity.creature_entity.still_eating": "%s is still eating. Give it a moment.",
   "primordia.msg.entity.creature_entity.wants_favourite": "%s ate it, but keeps eyeing you for %s.",
   "primordia.msg.entity.creature_entity.pack_full_creatures_have": "Your pack is full (%s creatures) and you have no Nest with room.",

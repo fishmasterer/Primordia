@@ -223,6 +223,12 @@ public class NestBlock extends BaseEntityBlock {
             sp.displayClientMessage(Component.translatable("block.minecraft.bed.not_safe"), true);
             return;
         }
+        // One sleeper per Nest, like a bed: a second player gets vanilla's "occupied" line.
+        if (!level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(2),
+                e -> e != sp && e.isSleeping() && e.getSleepingPos().filter(pos::equals).isPresent()).isEmpty()) {
+            sp.displayClientMessage(Component.translatable("block.minecraft.bed.occupied"), true);
+            return;
+        }
         sp.startSleeping(pos);
         level.updateSleepingPlayerList();
     }

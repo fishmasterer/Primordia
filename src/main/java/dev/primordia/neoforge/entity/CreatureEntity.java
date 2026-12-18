@@ -812,7 +812,7 @@ public class CreatureEntity extends TamableAnimal {
         if (rank == dev.primordia.core.progress.StageGoals.Rank.ALPHA && !isTame()) {
             setBase(Attributes.MAX_HEALTH, getAttributeBaseValue(Attributes.MAX_HEALTH) * rank.healthMultiplier);
             setBase(Attributes.KNOCKBACK_RESISTANCE, 0.3);
-        } else if (rank == dev.primordia.core.progress.StageGoals.Rank.APEX) {
+        } else if (rank == dev.primordia.core.progress.StageGoals.Rank.APEX && !isTame()) {
             // The apex's numbers come from the gear-aware fight model, not from its parts.
             setBase(Attributes.MAX_HEALTH, dev.primordia.core.progress.StageGoals.APEX_HEALTH);
             setBase(Attributes.ATTACK_DAMAGE, dev.primordia.core.progress.StageGoals.APEX_ATTACK);
@@ -820,7 +820,8 @@ public class CreatureEntity extends TamableAnimal {
             setBase(Attributes.ARMOR_TOUGHNESS, dev.primordia.core.progress.StageGoals.APEX_TOUGHNESS);
             setBase(Attributes.KNOCKBACK_RESISTANCE, 0.9);
             setBase(Attributes.FOLLOW_RANGE, 24);
-        } else if (rank == dev.primordia.core.progress.StageGoals.Rank.GIANT) {
+        } else if (rank == dev.primordia.core.progress.StageGoals.Rank.GIANT && !isTame()) {
+            // A giant's fixed numbers are for the wild one only: one that ended up in a pack (older saves) uses its parts.
             // Like the apex, a giant's numbers are fixed rather than part-based (see GiantRules).
             setBase(Attributes.MAX_HEALTH, dev.primordia.core.progress.GiantRules.HEALTH);
             setBase(Attributes.ATTACK_DAMAGE, dev.primordia.core.progress.GiantRules.ATTACK);
@@ -2192,6 +2193,10 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Feeding a wild creature may befriend it. A befriended creature teaches you every part it has. */
     private void befriend(ServerPlayer player, ItemStack stack, Diet d, boolean meat) {
+        if (isGiant() || isApex()) { // a giant or the apex never joins a pack (see progress.Giants), not even for food
+            player.displayClientMessage(Notify.text("entity.creature_entity.giant_wont_befriend", getName().getString()), true);
+            return;
+        }
         int pack = packSize(player);
         int max = packLimit(player);
         boolean full = pack >= max;

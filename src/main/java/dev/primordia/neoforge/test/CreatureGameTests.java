@@ -906,6 +906,50 @@ public final class CreatureGameTests {
         });
     }
 
+    /** 0.25.6: the last teammate standing goes down beside a downed one instead of dying; downed hands do nothing. */
+    @GameTest(template = "floor", timeoutTicks = 200)
+    public static void lastTeammateGoesDownToo(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        ServerPlayer mate = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        dev.primordia.neoforge.entity.NestBlock.hatch(mate);
+        formTeam(p, mate);
+        helper.runAfterDelay(70, () -> {
+            try {
+                p.hurt(helper.getLevel().damageSources().generic(), 1000);
+                helper.assertTrue(dev.primordia.neoforge.form.Forms.isDowned(p), "Setup: the first player should be downed");
+                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BREAD));
+                var use = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem(p, InteractionHand.MAIN_HAND);
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(use);
+                helper.assertTrue(use.isCanceled(), "A downed player can't use items");
+                var swing = new net.neoforged.neoforge.event.entity.player.AttackEntityEvent(p, mate);
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(swing);
+                helper.assertTrue(swing.isCanceled(), "A downed player can't attack");
+                mate.hurt(helper.getLevel().damageSources().generic(), 1000);
+                helper.assertTrue(mate.isAlive() && dev.primordia.neoforge.form.Forms.isDowned(mate),
+                        "The last one standing should go down beside a downed teammate, not die");
+                helper.succeed();
+            } finally {
+                dev.primordia.neoforge.team.Teams.leave(p);
+            }
+        });
+    }
+
+    /** 0.25.6: a giant takes no food, and one already in a pack (older saves) uses its parts' health, not a giant's. */
+    @GameTest(template = "floor")
+    public static void tamedGiantUsesPartHealth(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        CreatureEntity giant = helper.spawn(Primordia.CREATURE.get(), new BlockPos(2, 1, 2));
+        giant.finalizeSpawn(helper.getLevel(), helper.getLevel().getCurrentDifficultyAt(giant.blockPosition()),
+                net.minecraft.world.entity.MobSpawnType.NATURAL, null);
+        giant.setRank(dev.primordia.core.progress.StageGoals.Rank.GIANT);
+        helper.assertTrue(giant.getMaxHealth() >= dev.primordia.core.progress.GiantRules.HEALTH, "Setup: a wild giant has a giant's health");
+        giant.tame(p);
+        helper.assertTrue(giant.getMaxHealth() < dev.primordia.core.progress.GiantRules.HEALTH / 2,
+                "A giant in a pack should not keep a giant's health (" + giant.getMaxHealth() + ")");
+        helper.succeed();
+    }
+
     @GameTest(template = "floor")
     public static void packIsLimitedToThree(GameTestHelper helper) {
         ServerPlayer p = playerNear(helper);

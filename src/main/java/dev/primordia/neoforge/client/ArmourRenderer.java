@@ -44,14 +44,14 @@ public final class ArmourRenderer {
         };
     }
 
-    public static void render(LivingEntity entity, CreatureRig rig, CreatureRig.Pose pose, PoseStack.Pose last,
+    public static void render(LivingEntity entity, CreatureRig rig, CreatureRig.Pose pose, List<dev.primordia.core.anim.OrientedBox> boxes, int bodyBoxes, PoseStack.Pose last,
                               MultiBufferSource buffers, int light, int overlay) {
         if (!dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaClientConfig.SHOW_ARMOUR)) return;
         List<BodyMesher.ArmourPlate> plates = null;
         for (ArmourSlot slot : ArmourSlot.values()) {
             ItemStack stack = entity.getItemBySlot(equipment(slot));
             if (!(stack.getItem() instanceof ArmorItem armour) || armour.getEquipmentSlot() != equipment(slot)) continue;
-            if (plates == null) plates = BodyMesher.armour(rig, pose);
+            if (plates == null) plates = BodyMesher.armour(rig, pose, boxes, bodyBoxes);
             boolean inner = slot == ArmourSlot.LEGS;
             float[] uv = uv(slot);
             for (var layer : armour.getMaterial().value().layers()) {
