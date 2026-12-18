@@ -1,0 +1,27 @@
+{
+  "name": "Brumal",
+  "ring": 2,
+  "angle": 240,
+  "dimension": "primordia:brumal",
+  "open": true,
+  "gravity": 1.4,
+  "hazards": [
+    "cold"
+  ],
+  "zones": [
+    [
+      0,
+      0
+    ],
+    [
+      500,
+      400
+    ],
+    [
+      -600,
+      -300
+    ]
+  ],
+  "edge": 1500,
+  "blurb": "Heavy ice world, 1.4 gravity, giant herds. Needs a ring 2 drive."
+}

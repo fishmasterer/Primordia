@@ -6,6 +6,7 @@ import dev.primordia.core.progress.StageGoals;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.core.tribe.ChiefCopy;
 import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.tribe.TribeCombatRules;
 import dev.primordia.core.tribe.TribeMember;
 import dev.primordia.core.tribe.TribeOrder;
 import dev.primordia.core.tribe.TribeRules;
@@ -230,6 +231,56 @@ public final class TribeWorkGameTests {
         });
     }
 
+    /** Guards walk a patrol round the claim by day and keep watch at their post by night (job system step 6). */
+    @GameTest(template = "floor", batch = "tribe_patrol") // own batch: it moves the clock
+    public static void guardsPatrolByDay(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var level = helper.getLevel();
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, UUID.randomUUID(), Diet.HERBIVORE, 1, kin);
+        t = t.withRole(kin.get(0).getUUID(), Roles.GUARD);
+        TribeSavedData.get(server).put(t);
+        long was = level.getDayTime(), day = was - Math.floorMod(was, 24_000L);
+        level.setDayTime(day + 8_000);
+        boolean byDay = dev.primordia.neoforge.tribe.HelpOut.patrols(kin.get(0));
+        level.setDayTime(day + 15_000);
+        boolean byNight = dev.primordia.neoforge.tribe.HelpOut.patrols(kin.get(0));
+        level.setDayTime(was);
+        helper.assertTrue(byDay, "a guard patrols by day");
+        helper.assertFalse(byNight, "and keeps watch at its post by night");
+        cleanUp(helper, t);
+        helper.succeed();
+    }
+
+    /**
+     * A builder with nothing to build and no wood in the stores fetches it (job system step 6): it chops a tree inside
+     * the claim, takes the logs and replants a sapling where it stood.
+     */
+    @GameTest(template = "floor", batch = "tribe_fetch", timeoutTicks = 600) // own batch: it holds the clock at day
+    public static void buildersFetchWoodAndReplant(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var level = helper.getLevel();
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, UUID.randomUUID(), Diet.HERBIVORE, 1, kin);
+        TribeSavedData.get(server).put(t.storeFood(500).tribe()); // fed, so the food need doesn't take the builder
+        BlockPos trunk = new BlockPos(6, 1, 6);
+        helper.setBlock(trunk.below(), Blocks.DIRT);
+        for (int y = 0; y < 3; y++) helper.setBlock(trunk.above(y), Blocks.OAK_LOG);
+        for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL)
+            helper.setBlock(trunk.above(2).relative(d), Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.DISTANCE, 1));
+        targets(helper, TribeSavedData.get(server).get(t.id()).orElseThrow(), Roles.BUILDER, 1);
+        TribeRoles.recheck(server, TribeSavedData.get(server).get(t.id()).orElseThrow());
+        long was = level.getDayTime(), day = was - Math.floorMod(was, 24_000L) + 1_000;
+        UUID tid = t.id();
+        helper.succeedWhen(() -> {
+            level.setDayTime(day); // morning: work time
+            helper.assertTrue(helper.getBlockState(trunk.above()).isAir() && helper.getBlockState(trunk.above(2)).isAir(), "The tree is felled");
+            helper.assertTrue(helper.getBlockState(trunk).is(Blocks.OAK_SAPLING), "and replanted: " + helper.getBlockState(trunk));
+            level.setDayTime(was);
+            cleanUp(helper, TribeSavedData.get(server).get(tid).orElseThrow());
+        });
+    }
+
     /** The dusk ritual feeds the tribe's feast and quickens its members, once a day. */
     @GameTest(template = "floor", batch = "tribe_nights")
     public static void duskRitualFeastsAndBlesses(GameTestHelper helper) {
@@ -259,7 +310,7 @@ public final class TribeWorkGameTests {
     private static void targets(GameTestHelper helper, Tribe t, String role, int n) {
         TribeWorkData d = TribeWorkData.get(helper.getLevel().getServer());
         var w = d.of(t);
-        for (String r : List.of(Roles.GATHERER, Roles.BUILDER, Roles.HUNTER, Roles.GUARD, Roles.TRADER)) w = w.withTarget(r, 0);
+        for (String r : dev.primordia.core.job.JobCatalogue.tribeIds()) w = w.withTarget(r, 0);
         d.put(w.withAuto(false).withTarget(role, n));
     }
 
@@ -578,7 +629,7 @@ public final class TribeWorkGameTests {
         helper.succeed();
     }
 
-    /** Kin have 75% of their body's health and attack, and with a Den the oldest non-fighting kin heals the others. */
+    /** Kin have 75% of their body's health and attack, and with a Mender's Hut a healer seat heals the others. */
     @GameTest(template = "floor", batch = "tribe_combat")
     public static void kinShareAndTheHealer(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
@@ -594,21 +645,25 @@ public final class TribeWorkGameTests {
         Tribe den = new Tribe(t.id(), t.chief(), t.name(), t.totem(), t.copy(), t.food(), t.members(), 1, 0, 1, t.freeHatched(),
                 t.nextFreeHatch(), 0, t.foundedDay(), t.joinCounter());
         TribeSavedData.get(server).put(den);
-        targets(helper, den, Roles.GATHERER, 2); // nobody hunts, so the oldest kin is the healer whichever body is better
+        targets(helper, den, Roles.GATHERER, 2);
         TribeRoles.recheck(server, den);
-        helper.assertTrue(kin.get(0).tribeTool().equals(dev.primordia.core.tribe.TribeCombatRules.HEALER_TOOL),
-                "With a Den the oldest kin carries the healer staff: " + kin.get(0).tribeTool() + " (roles "
-                        + role(helper, den, kin.get(0)) + ", " + role(helper, den, kin.get(1)) + ")");
-        kin.get(1).setHealth(1);
-        int healed = TribeCombat.heal(server, TribeSavedData.get(server).get(t.id()).orElseThrow());
-        helper.assertTrue(healed >= 1 && kin.get(1).getHealth() > 1, "The healer heals a hurt member nearby: " + kin.get(1).getHealth());
-        float once = kin.get(1).getHealth() - 1;
-        // A finished Mender's Hut doubles it (density check gap 3).
+        helper.assertTrue(TribeCombatRules.healers(TribeSavedData.get(server).get(t.id()).orElseThrow()).isEmpty(),
+                "A Den alone gives no healer now (job system step 6)");
+        // The Mender's Hut opens the Healer job; a healer seat is filled and carries the staff.
         TribeWorkData.get(server).put(TribeWorkData.get(server).of(den).withHut(new dev.primordia.core.tribe.HutPlan(
                 dev.primordia.core.tribe.HutKind.MENDER, java.util.UUID.randomUUID(), true)));
-        kin.get(1).setHealth(1);
-        TribeCombat.heal(server, TribeSavedData.get(server).get(t.id()).orElseThrow());
-        helper.assertTrue(Math.abs((kin.get(1).getHealth() - 1) - 2 * once) < 1e-3, "A Mender's Hut doubles the heal: " + (kin.get(1).getHealth() - 1) + " vs " + once);
+        TribeWorkData.get(server).put(TribeWorkData.get(server).of(den).withTarget(Roles.GATHERER, 1)
+                .withTarget(dev.primordia.core.job.JobCatalogue.HEALER, 1));
+        TribeRoles.recheck(server, den);
+        Tribe now = TribeSavedData.get(server).get(t.id()).orElseThrow();
+        helper.assertTrue(TribeCombatRules.healers(now).size() == 1, "One healer seat filled: " + now.members());
+        CreatureEntity healer = kin.stream().filter(k -> k.getUUID().equals(TribeCombatRules.healers(now).get(0))).findFirst().orElseThrow();
+        CreatureEntity hurt = kin.stream().filter(k -> k != healer).findFirst().orElseThrow();
+        helper.assertTrue(healer.tribeTool().equals(TribeCombatRules.HEALER_TOOL), "The healer carries the healer staff: " + healer.tribeTool());
+        hurt.setHealth(1);
+        int healed = TribeCombat.heal(server, now);
+        helper.assertTrue(healed >= 1 && Math.abs((hurt.getHealth() - 1) - TribeCombatRules.healAmount(true)) < 1e-3,
+                "The healer heals a hurt member nearby, at the Mender's rate: " + hurt.getHealth());
         cleanUp(helper, den);
         helper.succeed();
     }

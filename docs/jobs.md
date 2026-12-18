@@ -63,3 +63,30 @@ Code: `core/job` (tests: `./gradlew jobTests`), `neoforge/job`. Tribe roles stil
 - **Grouped alerts:** at most once a minute per tribe the chief gets one line naming the biggest fixable group and
   its fix, such as "Builders waiting for Oak Planks (3). Put some in the Totem's stores." It replaces the per-order
   builder message for tribe builders (pack builders keep theirs).
+
+## Step 5: the day
+
+`core/job/DayRoutine` keeps the tribe's day (ladder rung 5). Times are day ticks, 0 = sunrise.
+
+| When | Everyone except the night watch |
+|---|---|
+| Dawn, 23200 to 0 | Walk to the Totem and eat |
+| Morning, 0 to 5500 | Work |
+| Midday, 5500 to 6500 | A short break where they are, in two halves (members alternate by their place in the tribe) |
+| Afternoon, 6500 to 11500 | Work |
+| Dusk, 11500 to 13800 | The fire, for everyone |
+| Night, 13800 to 23200 | Sleep: in a finished Den (4 beds each, taken in member order), else round the fire |
+
+- **Night watch.** Guards split into two watches by their place among the guards. The first holds from dusk to midnight and then sleeps; the second goes to the fire, sleeps, and holds from midnight to dawn. When a raid is on its way, hunters stay up too.
+- **Urgent work wins.** A raid that has arrived wakes the camp. When food is under one day, everyone the food need pulls in (all but guards and hunters) keeps working through the routine.
+- **Work late** is a new tribe wedge on the order wheel. The coming night the tribe skips the fire and works until midnight, then sleeps until mid-morning (3000). It lasts one night and is not saved.
+- **Speed rebalance.** A worker used to work all day except the dusk fire (21700 ticks). Now it works 11000. Harvest, forage and build timers are divided by `DayRoutine.WORK_SPEED` (old hours over new, about 1.97), and a hunter's kill gives that much more food, so a day's output is unchanged. Creature builders outside a tribe keep their old speed. Off-screen income is untouched.
+- **Rival cities** keep their own day (`core/civ/rival/CityRoutine`, PR 338). Their townsfolk are separate entities, so the two routines never touch the same creature.
+- The routine shows on screen as tasks: Eating, On a break, At the fire, Sleeping.
+
+## Step 6: jobs you can watch
+
+- **Healer** (new seat, `healer`): unlocked by the Mender's Hut, which is now its unlock rather than a heal bonus on its own. Healers carry the healer staff, walk to the most hurt member in the work range (members in a fight count as more in need), and tend the fire when nobody is hurt. The heal itself is still `TribeCombat.heal`, now a pulse round every healer at the Mender's rate. A Den alone no longer makes a hidden healer. Auto gives one healer seat from four members once it is unlocked. Off-screen it counts as idle.
+- **Guard patrol**: by day a guard walks the edge of the claim (the scout's walk) and warns the chief of raiders it sees. From dusk it keeps watch at its post, and a raid on its way keeps it there. A whistle order still holds it where it is sent.
+- **Builder fetching** (`core/job/Fetching`, `neoforge/tribe/Fetch`): a builder waiting on logs, planks or stone, or with nothing to build while the stores hold under 32 logs or cobblestone, fetches them. Wood is real: it chops a living tree inside the claim (logs of one wood, at most 40), replants that tree's sapling on the soil, and carries the logs home (planks at four to a log when planks are what it waits on). Stone is not dug: it works a rock face that stays whole and brings back 8 stone a trip. Nether woods, bamboo and other blocks are not fetched.
+- **Trader walk** (`neoforge/tribe/TraderWalk`): when a trade run is due and the rival's camp is loaded and within 160 blocks, the trader carries the load there, hands it over at the camp's Totem and walks home. A run to a far or unloaded camp, a trader that is lost, or a walk over five minutes is finished in the background as before. Walks are not saved: a run in progress when the world closes is handed over then.

@@ -1,0 +1,17 @@
+{
+  "name": "The Kiln",
+  "ring": 0,
+  "angle": 0,
+  "dimension": "",
+  "open": false,
+  "gravity": 1.0,
+  "hazards": [
+    "no_air",
+    "heat",
+    "cold",
+    "dark"
+  ],
+  "zones": [],
+  "edge": 0,
+  "blurb": "The dying star forge at the centre. Five Waymarks open the way."
+}
