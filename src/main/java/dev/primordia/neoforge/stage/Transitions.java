@@ -63,6 +63,8 @@ public final class Transitions {
         NeoForge.EVENT_BUS.addListener(Transitions::onStageCompleted);
         NeoForge.EVENT_BUS.addListener(Transitions::onTick);
         NeoForge.EVENT_BUS.addListener(Transitions::onAdvancement);
+        // LOWEST and not for cancelled deaths: a player who is only downed has not died.
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, false, Transitions::onDeathForJournal);
     }
 
     // ---- the stage events ------------------------------------------------------------------------------------
@@ -166,6 +168,22 @@ public final class Transitions {
         if (!id.getNamespace().equals(Primordia.MODID) || id.getPath().equals(ROOT)) return;
         e.getAdvancement().value().display().ifPresent(d -> dev.primordia.neoforge.data.Journals.note(p,
                 dev.primordia.core.journal.Chronicle.Kind.MILESTONE, d.getTitle().getString(), id.getPath()));
+    }
+
+    /**
+     * The journal's sad lines: the player's own death (what they fell to) and the death of one of their companions.
+     * Both are counted for the Records page.
+     */
+    static void onDeathForJournal(net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p) {
+            if (!dev.primordia.neoforge.form.Forms.isEvolved(p)) return;
+            var killer = e.getSource().getEntity();
+            String cause = killer != null && killer != p ? killer.getName().getString() : e.getSource().type().msgId();
+            dev.primordia.neoforge.data.Journals.fell(p, cause, killer != null && killer != p);
+        } else if (e.getEntity() instanceof CreatureEntity c && c.isTame() && c.groupOwner().isEmpty() && c.getOwner() instanceof ServerPlayer owner) {
+            String species = c.genome().map(dev.primordia.core.genome.Genome::name).orElse("");
+            dev.primordia.neoforge.data.Journals.lost(owner, c.getName().getString(), species);
+        }
     }
 
     /** Grants one of the stage advancements (and the tab's root, which has no toast). */
