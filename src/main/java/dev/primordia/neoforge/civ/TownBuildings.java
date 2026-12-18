@@ -279,7 +279,7 @@ public final class TownBuildings {
         data.putLedger(town.id(), ledger.spend(Map.of(Resource.MATERIALS, (long) kind.materials, Resource.WEALTH, (long) kind.wealth)));
         data.addBuilding(town.id(), new TownBuilding.Placed(kind, plot.get(), o.id(), false, ward));
         level.playSound(null, origin, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
-        Notify.chat(p, Notify.Tone.NEWS, "civ.town_buildings.planned_builders_raise_from", kind.displayName);
+        Notify.news(p, Notify.Tone.NEWS, "civ.town_buildings.planned_builders_raise_from", kind.displayName);
         return Optional.of(o);
     }
 

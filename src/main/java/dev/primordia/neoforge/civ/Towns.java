@@ -97,7 +97,7 @@ public final class Towns {
         p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 70, 20));
         p.connection.send(new ClientboundSetTitleTextPacket(Notify.text("civ.towns.ready_found_town").withStyle(ChatFormatting.GOLD)));
         p.connection.send(new ClientboundSetSubtitleTextPacket(Notify.text("civ.towns.tribe_has_outgrown_camp")));
-        Notify.chat(p, Notify.Tone.HINT, "civ.towns.craft_town_hall_from");
+        Notify.news(p, Notify.Tone.HINT, "civ.towns.craft_town_hall_from");
     }
 
     static void unlockRecipe(ServerPlayer p) {
@@ -169,7 +169,7 @@ public final class Towns {
     static void use(ServerPlayer p, TownHallBlockEntity hall) {
         if (hall.town().isEmpty()) {
             if (hall.placer().filter(p.getUUID()::equals).isEmpty()) {
-                Notify.chat(p, Notify.Tone.NOTE, "civ.towns.only_creature_who_raised");
+                Notify.bar(p, Notify.Tone.NOTE, "civ.towns.only_creature_who_raised");
                 return;
             }
             openScreen(p, hall);
@@ -177,7 +177,7 @@ public final class Towns {
         }
         Optional<Town> town = TownSavedData.get(p.server).get(hall.town().get());
         if (town.isEmpty()) {
-            Notify.chat(p, Notify.Tone.NOTE, "civ.towns.this_town_hall_belongs");
+            Notify.bar(p, Notify.Tone.NOTE, "civ.towns.this_town_hall_belongs");
             return;
         }
         if (!friendly(p.server, p.getUUID(), new Claimant(Claimant.SETTLEMENT, town.get().id()))
@@ -295,7 +295,7 @@ public final class Towns {
         if (!(hall.getLevel() instanceof ServerLevel level) || hall.town().isPresent()) return Optional.empty();
         Optional<TownFounding.Refusal> r = foundingRefusal(p, hall);
         if (r.isPresent()) {
-            p.sendSystemMessage(refusal(r.get()));
+            dev.primordia.neoforge.util.Notify.bar(p, refusal(r.get()));
             return Optional.empty();
         }
         Tribe tribe = Tribes.ledBy(p).orElseThrow();
@@ -330,21 +330,21 @@ public final class Towns {
         p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 70, 20));
         p.connection.send(new ClientboundSetTitleTextPacket(Component.literal(townName).withStyle(ChatFormatting.GOLD)));
         p.connection.send(new ClientboundSetSubtitleTextPacket(Notify.text("civ.towns.welcome_civilization_stage")));
-        Notify.chat(p, Notify.Tone.NEWS, "civ.towns.founded_members_are_now", townName, carry.citizens());
-        Notify.chat(p, Notify.Tone.NOTE, "civ.towns.style_town_land_grew", carry.style().displayName, carry.style().perk(), grown);
-        Notify.chat(p, Notify.Tone.NOTE, "civ.towns.totem_huts_stay_keep");
+        Notify.event(p, "town", "civ.towns.founded_members_are_now", townName, carry.citizens());
+        Notify.news(p, Notify.Tone.NOTE, "civ.towns.style_town_land_grew", carry.style().displayName, carry.style().perk(), grown);
+        Notify.news(p, Notify.Tone.NOTE, "civ.towns.totem_huts_stay_keep");
         // The first-hour step 1 (research 9.3): a Town Chest comes with the Hall.
         net.minecraft.world.item.ItemStack chest = new net.minecraft.world.item.ItemStack(Primordia.TOWN_CHEST_ITEM.get());
         if (!p.getInventory().add(chest)) p.drop(chest, false);
-        Notify.chat(p, Notify.Tone.HINT, "civ.towns.here_town_chest_place");
+        Notify.news(p, Notify.Tone.HINT, "civ.towns.here_town_chest_place");
         // The first-hour step 4: the first Claim Post is free.
         net.minecraft.world.item.ItemStack post = new net.minecraft.world.item.ItemStack(ClaimPosts.CLAIM_POST_ITEM.get());
         if (!p.getInventory().add(post)) p.drop(post, false);
-        Notify.chat(p, Notify.Tone.HINT, "civ.towns.claim_post_place_on");
+        Notify.news(p, Notify.Tone.HINT, "civ.towns.claim_post_place_on");
         // The Atlas comes with the Hall too: the rival cities around the town, rumoured until met.
         net.minecraft.world.item.ItemStack atlas = dev.primordia.neoforge.civ.rival.Atlas.stack();
         if (!p.getInventory().add(atlas)) p.drop(atlas, false);
-        Notify.chat(p, Notify.Tone.HINT, "civ.towns.atlas_rival_cities_have");
+        Notify.news(p, Notify.Tone.HINT, "civ.towns.atlas_rival_cities_have");
         dev.primordia.neoforge.tribe.TribeRivalry.carryOver(p.server, town);
         return Optional.of(town);
     }
@@ -358,7 +358,7 @@ public final class Towns {
         BlockState state = level.getBlockState(pos);
         if (state.getBlock() instanceof TownHallBlock) level.setBlock(pos, state.setValue(TownHallBlock.FOUNDED, true), Block.UPDATE_ALL);
         TownSavedData.get(p.server).put(town.withHall(new Town.Hall(dim(level), pos.getX(), pos.getY(), pos.getZ())));
-        Notify.chat(p, Notify.Tone.NEWS, "civ.towns.gathers_at_new_town", town.name());
+        Notify.event(p, "town", "civ.towns.gathers_at_new_town", town.name());
     }
 
     /** One action from the Hall's screen, after the range check. */
@@ -499,7 +499,7 @@ public final class Towns {
             String why = cost.isEmpty() ? "Your town is at the highest level."
                     : "The bell needs: " + String.join(", ", dev.primordia.core.civ.TownLevel.needs(town.level(), have).stream()
                     .filter(n -> !n.met()).map(dev.primordia.core.civ.TownLevel.Need::label).toList()) + ".";
-            p.sendSystemMessage(Component.literal(why).withStyle(ChatFormatting.RED));
+            dev.primordia.neoforge.util.Notify.bar(p, Component.literal(why).withStyle(ChatFormatting.RED));
             return false;
         }
         var c = cost.get();

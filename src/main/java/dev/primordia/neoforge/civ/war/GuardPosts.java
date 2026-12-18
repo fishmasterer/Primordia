@@ -208,7 +208,7 @@ public final class GuardPosts {
             return;
         }
         Data.get(p.server).add(t.get().id(), post(p.level(), pos));
-        Notify.chat(p, Notify.Tone.HINT, "civ.guard_posts.guard_post_set_hang");
+        Notify.news(p, Notify.Tone.HINT, "civ.guard_posts.guard_post_set_hang");
     }
 
     /** Land a town may post guards on: its own, and an Occupied city it holds (win-routes 4.6). */

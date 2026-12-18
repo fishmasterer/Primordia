@@ -134,13 +134,13 @@ public class EggBlockEntity extends BlockEntity {
 
         if (owner != null) {
             for (PartPlacement p : d.genome().parts()) Progression.unlockPart(owner, p.partId());
-            Notify.chat(owner, Notify.Tone.NEWS, "breeding.egg_block_entity.hatchling_has_hatched_fragile", d.genome().name());
+            Notify.event(owner, "pack", "breeding.egg_block_entity.hatchling_has_hatched_fragile", d.genome().name());
             if (CreatureEntity.packSize(owner) > CreatureEntity.packLimit(owner)) {
                 if (Nests.hasRoom(owner)) {
                     Nests.sendHome(owner, c);
                 } else {
                     c.setOrder(Order.STAY);
-                    Notify.chat(owner, Notify.Tone.NOTE, "breeding.egg_block_entity.pack_full_so_waits");
+                    Notify.bar(owner, Notify.Tone.NOTE, "breeding.egg_block_entity.pack_full_so_waits");
                 }
             }
         }

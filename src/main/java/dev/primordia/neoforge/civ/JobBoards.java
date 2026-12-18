@@ -158,7 +158,7 @@ public final class JobBoards {
         Data d = Data.get(p.server);
         d.edit(m -> m.put(at(p.level(), pos), new Board(t.get().id(), ItemStack.EMPTY)));
         apply(p.server, t.get().id());
-        Notify.chat(p, Notify.Tone.HINT, "civ.job_boards.job_board_set_hang");
+        Notify.news(p, Notify.Tone.HINT, "civ.job_boards.job_board_set_hang");
     }
 
     static boolean hang(ServerPlayer p, BlockPos pos, ItemStack stack) {

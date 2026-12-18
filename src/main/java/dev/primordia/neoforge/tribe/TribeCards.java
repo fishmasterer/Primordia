@@ -93,7 +93,7 @@ public final class TribeCards extends WorldStore<Map<UUID, TribeCard.Held>> {
             ServerLevel level = Tribes.levelOf(server, t);
             if (level != null) Tribes.members(level, t, CreatureEntity::celebrate); // every rival won: the tribe cheers
             ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
-            if (chief != null) Notify.chat(chief, Notify.Tone.NEWS, "tribe.tribe_cards.tribe_new_ability_at", c.displayName, c.ability, c.effect);
+            if (chief != null) Notify.event(chief, "tribe", "tribe.tribe_cards.tribe_new_ability_at", c.displayName, c.ability, c.effect);
         });
         return card;
     }
@@ -111,7 +111,7 @@ public final class TribeCards extends WorldStore<Map<UUID, TribeCard.Held>> {
             });
             case INDUSTRIOUS -> {
                 if (Tribes.storeFood(p.server, t.id(), TribeCard.FEAST_FOOD) <= 0) {
-                    Notify.chat(p, Notify.Tone.NOTE, "tribe.tribe_cards.totem_food_store_full");
+                    Notify.bar(p, Notify.Tone.NOTE, "tribe.tribe_cards.totem_food_store_full");
                     return false;
                 }
                 forMembers(level, t, totem, CreatureEntity::playEat); // the feast
@@ -126,7 +126,7 @@ public final class TribeCards extends WorldStore<Map<UUID, TribeCard.Held>> {
         }
         if (card != TribeCard.INDUSTRIOUS) forMembers(level, t, totem, CreatureEntity::celebrate);
         get(p.server).put(p.getUUID(), h.used(day));
-        Notify.chat(p, Notify.Tone.NEWS, "tribe.tribe_cards.msg", card.ability, card.effect);
+        Notify.news(p, Notify.Tone.NEWS, "tribe.tribe_cards.msg", card.ability, card.effect);
         return true;
     }
 

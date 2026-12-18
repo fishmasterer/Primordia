@@ -172,8 +172,15 @@ public final class FoundationTests {
         var entered = StageFlow.enter(Stage.TRIBE, Set.of(Stage.CREATURE, Stage.TRIBE), Stage.CIVILIZATION);
         check("raising the Town Hall enters civilization", entered.current().equals(Stage.CIVILIZATION) && entered.advanced());
         check("no town without the gate", !StageFlow.enter(Stage.TRIBE, Set.of(Stage.CREATURE), Stage.CIVILIZATION).advanced());
-        check("voyage isn't built, so a town leader waits",
-                StageFlow.waitingForNext(Stage.CIVILIZATION, Set.of(Stage.CREATURE, Stage.TRIBE, Stage.CIVILIZATION)));
+        check("voyage has shipped, so a finished town leader may launch",
+                StageFlow.readyToEnter(Stage.CIVILIZATION, Set.of(Stage.CREATURE, Stage.TRIBE, Stage.CIVILIZATION))
+                        && !StageFlow.waitingForNext(Stage.CIVILIZATION, Set.of(Stage.CREATURE, Stage.TRIBE, Stage.CIVILIZATION)));
+        check("finishing civilization moves nobody: voyage waits for the Launch Pad",
+                StageFlow.catchUp(Stage.CIVILIZATION, Set.of(Stage.CREATURE, Stage.TRIBE, Stage.CIVILIZATION)).current().equals(Stage.CIVILIZATION));
+        check("placing the pad enters voyage", StageFlow.enter(Stage.CIVILIZATION, Set.of(Stage.CREATURE, Stage.TRIBE, Stage.CIVILIZATION),
+                Stage.VOYAGE).current().equals(Stage.VOYAGE));
+        check("no voyage before civilization is done",
+                !StageFlow.enter(Stage.CIVILIZATION, Set.of(Stage.CREATURE, Stage.TRIBE), Stage.VOYAGE).advanced());
         check("a town keeps the land systems", StageRules.allows(Stage.CIVILIZATION, StageRules.Feature.PACK)
                 && !StageRules.allows(Stage.CIVILIZATION, StageRules.Feature.CREATURE_GOALS));
 
@@ -498,7 +505,8 @@ public final class FoundationTests {
         check("creature is ready to found a tribe", StageFlow.completionLine(Stage.CREATURE, creature).equals("Creature stage complete. You are ready to found a tribe."));
         var civ = StageFlow.complete(Stage.CIVILIZATION, Set.of(Stage.CREATURE, Stage.TRIBE));
         String line = StageFlow.completionLine(Stage.CIVILIZATION, civ);
-        check("an unbuilt stage isn't offered as an act (" + line + ")", line.equals("Civilization stage complete. The voyage stage comes in a later version."));
+        check("civilization points at the Launch Pad (" + line + ")",
+                line.equals("Civilization stage complete. You are ready to launch: craft a Launch Pad from your Star Core."));
     }
 
     // ---- server-scoped state -------------------------------------------------------------------------------

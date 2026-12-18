@@ -93,7 +93,7 @@ public final class HerdGrazing {
         for (CreatureEntity c : herd)
             p.serverLevel().sendParticles(ParticleTypes.HEART, c.getX(), c.getY() + c.getBbHeight(), c.getZ(), 3, 0.3, 0.2, 0.3, 0);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.HERD_CALL.get(), SoundSource.PLAYERS, 0.8f, 1.2f);
-        Notify.chat(p, Notify.Tone.NEWS, "progress.herd_grazing.herd_takes_in", name);
+        Notify.news(p, Notify.Tone.NEWS, "progress.herd_grazing.herd_takes_in", name);
         Social.grazed(p, lead);
     }
 

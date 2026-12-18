@@ -84,7 +84,7 @@ public final class DuskRitual {
         BlockPos totem = Tribes.totemPos(t);
         level.sendParticles(ParticleTypes.FLAME, totem.getX() + 0.5, totem.getY() + 1, totem.getZ() + 0.5, 30, 1.5, 0.5, 1.5, 0.02);
         level.playSound(null, totem, PrimordiaSounds.TRIBE_HORN.get(), SoundSource.NEUTRAL, 1.2f, 1.0f);
-        if (chief != null) Notify.chat(chief, Notify.Tone.NEWS, "tribe.dusk_ritual.feasts_dances_food_members", t.name(), RitualRules.feast(t.population()), blessed);
+        if (chief != null) Notify.event(chief, "tribe", "tribe.dusk_ritual.feasts_dances_food_members", t.name(), RitualRules.feast(t.population()), blessed);
         return true;
     }
 

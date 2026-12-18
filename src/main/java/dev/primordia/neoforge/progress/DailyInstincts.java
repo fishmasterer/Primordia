@@ -110,7 +110,7 @@ public final class DailyInstincts {
                                 Notify.text("progress.daily_instincts.swap_this_one_for")))));
             }
         }
-        p.sendSystemMessage(msg);
+        dev.primordia.neoforge.util.Notify.news(p, msg);
     }
 
     /** Why a reroll was refused, or empty if it went through. {@code index} counts from 0. */
@@ -134,7 +134,7 @@ public final class DailyInstincts {
         t.putIntArray("have", have);
         t.putInt("rerolls", t.getInt("rerolls") + 1);
         root(p).put(TAG, t);
-        p.sendSystemMessage(Notify.text("progress.daily_instincts.instinct_swapped").withStyle(ChatFormatting.GOLD)
+        dev.primordia.neoforge.util.Notify.event(p, "creature", Notify.text("progress.daily_instincts.instinct_swapped").withStyle(ChatFormatting.GOLD)
                 .append(Notify.text("progress.daily_instincts.msg_2", old.kind().text(), next.text()).withStyle(ChatFormatting.GRAY)));
         return java.util.Optional.empty();
     }
@@ -175,7 +175,7 @@ public final class DailyInstincts {
             changed = true;
             if (have[i] >= kind.target) {
                 int bonded = LoopGoals.bondedCount(p);
-                Notify.chat(p, Notify.Tone.NEWS, "progress.daily_instincts.instinct_done", kind.text());
+                Notify.news(p, Notify.Tone.NEWS, "progress.daily_instincts.instinct_done", kind.text());
                 Progression.giveDna(p, Instincts.instinctDna(bonded), "instinct");
                 p.playNotifySound(PrimordiaSounds.REWARD_CHIME.get(), SoundSource.PLAYERS, 0.5f, 1.6f);
             }
@@ -207,7 +207,7 @@ public final class DailyInstincts {
             ItemStack sample = GeneticSampleItem.of(locked.get(p.getRandom().nextInt(locked.size())));
             if (!p.getInventory().add(sample)) p.drop(sample, false);
         }
-        p.sendSystemMessage(Notify.text("progress.daily_instincts.all_today_instincts_done").withStyle(ChatFormatting.GOLD)
+        dev.primordia.neoforge.util.Notify.event(p, "creature", Notify.text("progress.daily_instincts.all_today_instincts_done").withStyle(ChatFormatting.GOLD)
                 .append(Component.literal(locked.isEmpty() ? "+" + Instincts.ALL_DONE_DNA + " DNA." : "You found a Genetic Sample.")
                         .withStyle(ChatFormatting.GRAY)));
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 0.7f, 1.2f);

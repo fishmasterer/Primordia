@@ -102,8 +102,8 @@ public final class Work {
         level.playSound(null, origin, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
         int builders = level.getEntitiesOfClass(CreatureEntity.class, new AABB(origin).inflate(dev.primordia.core.work.JobRules.ORDER_SEARCH),
                 c -> c.work.job() == Job.BUILDER && WorkGoals.mayServe(c, o)).size();
-        Notify.chat(sp, Notify.Tone.NEWS, "work.work.planned_put_blocks_in", bp.name(), (free ? " (free in creative)" : ""), BuildingPlansItem.total(bp.cost()));
-        if (builders == 0) Notify.chat(sp, Notify.Tone.NOTE, "work.work.none_creatures_nearby_builder");
+        Notify.news(sp, Notify.Tone.NEWS, "work.work.planned_put_blocks_in", bp.name(), (free ? " (free in creative)" : ""), BuildingPlansItem.total(bp.cost()));
+        if (builders == 0) Notify.bar(sp, Notify.Tone.NOTE, "work.work.none_creatures_nearby_builder");
         return Optional.of(o);
     }
 

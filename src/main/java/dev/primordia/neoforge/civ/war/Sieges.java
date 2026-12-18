@@ -531,7 +531,7 @@ public final class Sieges {
         Optional<String> no = SiegeRules.declareRefusal(town.isPresent(), byDay, gateDistance(server, c, pos),
                 holds, other, Data.get(server).on(c.id()).isPresent());
         if (no.isPresent()) {
-            p.sendSystemMessage(Component.literal(no.get()).withStyle(ChatFormatting.RED));
+            dev.primordia.neoforge.util.Notify.bar(p, Component.literal(no.get()).withStyle(ChatFormatting.RED));
             return false;
         }
         Town t = town.get();
@@ -1052,7 +1052,7 @@ public final class Sieges {
     static void tell(MinecraftServer server, Town t, Component msg) {
         for (UUID m : RivalCities.members(server, t)) {
             ServerPlayer p = server.getPlayerList().getPlayer(m);
-            if (p != null) p.sendSystemMessage(msg);
+            dev.primordia.neoforge.util.Notify.event(p, "town", msg);
         }
     }
 

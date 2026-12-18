@@ -91,7 +91,7 @@ public final class NightProwlers {
             Random rng = new Random(t.id().getLeastSignificantBits() ^ level.getGameTime());
             int roll = rng.nextInt(100), fires = fires(level, Tribes.totemPos(t));
             if (NightRules.firesHeld(t.population(), fires, roll)) {
-                Notify.chat(chief, Notify.Tone.NOTE, "tribe.night_prowlers.eyes_shine_past_firelight");
+                Notify.news(chief, Notify.Tone.NOTE, "tribe.night_prowlers.eyes_shine_past_firelight");
                 continue;
             }
             int n = dev.primordia.core.tribe.RitualRules.warded(NightRules.prowlers(t.population(), fires, roll), DuskRitual.heldToday(server, t.id()));

@@ -226,14 +226,14 @@ public final class Tribes {
         }
         Optional<Founding.Refusal> r = foundingRefusal(p, totem);
         if (r.isPresent()) {
-            p.sendSystemMessage(refusal(r.get()));
+            dev.primordia.neoforge.util.Notify.bar(p, refusal(r.get()));
             return Optional.empty();
         }
         Genome body = Forms.get(p).genome().orElse(null);
         if (body == null) return Optional.empty();
         Optional<EvolutionData> paid = evo.spend(TribeRules.FOUNDING_DNA);
         if (paid.isEmpty()) {
-            p.sendSystemMessage(refusal(Founding.Refusal.NO_DNA));
+            dev.primordia.neoforge.util.Notify.bar(p, refusal(Founding.Refusal.NO_DNA));
             return Optional.empty();
         }
         Evolution.set(p, paid.get());
@@ -256,7 +256,7 @@ public final class Tribes {
         for (ChunkRef c : TribeRules.claimChunks(dim, pos.getX(), pos.getZ(), tribe.claimRadius()))
             if (Claims.claim(p.server, c, land, 0, p.getUUID()) == dev.primordia.core.claim.ClaimMap.Result.CLAIMED) claimed++;
         int shared = TribeRules.claimChunks(dim, pos.getX(), pos.getZ(), tribe.claimRadius()).size() - claimed;
-        if (shared > 0) Notify.chat(p, Notify.Tone.NOTE, "tribe.tribes.chunks_around_totem_stay", shared); // a teammate's chunk stays theirs: claims may overlap
+        if (shared > 0) Notify.news(p, Notify.Tone.NOTE, "tribe.tribes.chunks_around_totem_stay", shared); // a teammate's chunk stays theirs: claims may overlap
 
         tribe = joinCompanions(p, level, pos, tribe, nest);
         TribeSavedData.get(p.server).put(tribe);
@@ -266,16 +266,16 @@ public final class Tribes {
         members(level, tribe, CreatureEntity::celebrate); // the pack cheers its new Totem
 
         level.playSound(null, pos, PrimordiaSounds.TRIBE_DRUM.get(), SoundSource.BLOCKS, 1.0f, 0.7f);
-        Notify.chat(p, Notify.Tone.NEWS, "tribe.tribes.founded_first_kin_will", tribeName);
+        Notify.event(p, "tribe", "tribe.tribes.founded_first_kin_will", tribeName);
         if (tribe.population() > 0)
-            Notify.chat(p, Notify.Tone.NOTE, "tribe.tribes.creatures_joined_tribe", tribe.population());
+            Notify.news(p, Notify.Tone.NOTE, "tribe.tribes.creatures_joined_tribe", tribe.population());
         String start = HutKind.startingRole(tribe.copy().diet());
-        Notify.chat(p, Notify.Tone.NOTE, "tribe.tribes.kind_starts_with_work", startingToolName(start), start);
-        Notify.chat(p, Notify.Tone.NOTE, "tribe.tribes.kin_choose_their_own");
+        Notify.news(p, Notify.Tone.NOTE, "tribe.tribes.kind_starts_with_work", startingToolName(start), start);
+        Notify.news(p, Notify.Tone.NOTE, "tribe.tribes.kin_choose_their_own");
         // The whole stage in one line, so the chores below always have a point (Tribe goals plan, step 1).
         int needed = Math.max(1, Rivals.board(p.server, tribe.id()).needed());
-        Notify.chat(p, Notify.Tone.NEWS, "tribe.tribes.goal_found_town", needed, TribeRules.TOWN_MEMBERS);
-        Notify.chat(p, Notify.Tone.HINT, "tribe.tribes.first_keep_food_in");
+        Notify.event(p, "tribe", "tribe.tribes.goal_found_town", needed, TribeRules.TOWN_MEMBERS);
+        Notify.news(p, Notify.Tone.HINT, "tribe.tribes.first_keep_food_in");
         return Optional.of(tribe);
     }
 
@@ -350,7 +350,7 @@ public final class Tribes {
             if (!told.getBoolean(t.id() + "/size")) {
                 told.putBoolean(t.id() + "/size", true);
                 chief.getPersistentData().put(TOWN_TOLD, told);
-                Notify.chat(chief, Notify.Tone.NEWS, "tribe.tribes.tribe_has_reached_members", TribeRules.TOWN_MEMBERS, (board.needed() - board.won()), (board.needed() - board.won() == 1 ? "" : "s"));
+                Notify.event(chief, "tribe", "tribe.tribes.tribe_has_reached_members", TribeRules.TOWN_MEMBERS, (board.needed() - board.won()), (board.needed() - board.won() == 1 ? "" : "s"));
             }
             return;
         }
@@ -363,8 +363,8 @@ public final class Tribes {
         if (dev.primordia.core.stage.Stage.TRIBE.equals(dev.primordia.neoforge.stage.Stages.current(chief)))
             completed = dev.primordia.neoforge.stage.Stages.completeCurrent(chief).finished();
         if (!completed)
-            chief.sendSystemMessage(Notify.text("tribe.tribes.ready_found_town").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
-        chief.sendSystemMessage(Notify.text("tribe.tribes.town_brings").withStyle(ChatFormatting.GOLD));
+            dev.primordia.neoforge.util.Notify.event(chief, "tribe", Notify.text("tribe.tribes.ready_found_town").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        dev.primordia.neoforge.util.Notify.news(chief, Notify.text("tribe.tribes.town_brings").withStyle(ChatFormatting.GOLD));
     }
 
     /** Whether this chief's tribe has met the town gate: every rival won and 14 members reached at least once. */
@@ -410,7 +410,7 @@ public final class Tribes {
             kin.hatchYoung(TribeRules.FREE_KIN_GROWTH_TICKS); // the first kin hatch small, grow up in a minute and get to work
             data.put(t.hatchFree(kin.getUUID(), level.getGameTime(), maxMembers(server, t.id())));
             ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
-            if (chief != null) Notify.chat(chief, Notify.Tone.NOTE, "tribe.tribes.kin_hatched_at_totem");
+            if (chief != null) Notify.news(chief, Notify.Tone.NOTE, "tribe.tribes.kin_hatched_at_totem");
         }
     }
 
@@ -494,7 +494,7 @@ public final class Tribes {
                 if (level != null && level.getEntity(d.left().get()) instanceof CreatureEntity c) turnWild(c);
                 if (chief != null) Notify.alert(chief, "tribe.tribes.hungry_for_too_long", t.name());
             } else if (chief != null && d.tribe().starving()) {
-                Notify.chat(chief, Notify.Tone.HINT, "tribe.tribes.went_hungry_tonight_bring", t.name());
+                Notify.news(chief, Notify.Tone.HINT, "tribe.tribes.went_hungry_tonight_bring", t.name());
             }
         }
     }
@@ -526,7 +526,7 @@ public final class Tribes {
         // The Settlement record stays: it is how members still out in unloaded chunks are known as orphans.
         Rivals.forget(server, t.id()); // their camps stay standing as ruins
         ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
-        if (chief != null) Notify.chat(chief, Notify.Tone.NEWS, "tribe.tribes.has_disbanded_totem_stands", t.name(), TribeRules.FOUNDING_DNA);
+        if (chief != null) Notify.event(chief, "tribe", "tribe.tribes.has_disbanded_totem_stands", t.name(), TribeRules.FOUNDING_DNA);
     }
 
     // ---- food -------------------------------------------------------------------------------------------------
@@ -850,7 +850,7 @@ public final class Tribes {
         Optional<Tribe.HatchRefusal> r = t.paidHatchRefusal(evo.dna(), maxMembers(p.server, t.id()), hearthbound);
         ServerLevel level = levelOf(p.server, t);
         if (r.isPresent() || level == null || t.copy().body() == null) {
-            r.ifPresent(x -> p.sendSystemMessage(Component.literal(hatchRefusal(x)).withStyle(ChatFormatting.RED)));
+            r.ifPresent(x -> dev.primordia.neoforge.util.Notify.bar(p, Component.literal(hatchRefusal(x)).withStyle(ChatFormatting.RED)));
             return false;
         }
         Optional<EvolutionData> paid = evo.spend(TribeRules.HATCH_DNA);

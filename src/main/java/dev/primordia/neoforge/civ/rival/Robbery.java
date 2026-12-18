@@ -347,7 +347,7 @@ public final class Robbery {
     static void tell(MinecraftServer server, Town town, Component text) {
         for (UUID id : RivalCities.members(server, town)) {
             ServerPlayer p = server.getPlayerList().getPlayer(id);
-            if (p != null) p.sendSystemMessage(text);
+            if (p != null) dev.primordia.neoforge.util.Notify.event(p, "town", text);
         }
     }
 

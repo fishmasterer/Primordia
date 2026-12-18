@@ -419,7 +419,7 @@ public final class Alliances {
             case SENT -> "";
         };
         if (!no.isEmpty()) {
-            p.sendSystemMessage(Component.literal(no).withStyle(ChatFormatting.GRAY));
+            dev.primordia.neoforge.util.Notify.bar(p, Component.literal(no).withStyle(ChatFormatting.GRAY));
             return;
         }
         ServerLevel level = p.serverLevel();
@@ -435,14 +435,14 @@ public final class Alliances {
             fighters.add(c);
         }
         if (fighters.isEmpty()) {
-            Notify.chat(p, Notify.Tone.NOTE, "tribe.alliances.could_not_gather_war", r.name());
+            Notify.bar(p, Notify.Tone.NOTE, "tribe.alliances.could_not_gather_war", r.name());
             return;
         }
         Party old = parties.get().put(r.id(), new Party(r.id(), p.getUUID(), fighters, WorldClock.now(server) + RivalBonds.WAR_PARTY_TICKS));
         if (old != null) old.fighters().forEach(Alliances::sendHome);
         data.put(r.id(), a.withParty(today));
         change(server, r, -RivalBonds.WAR_PARTY_COST);
-        Notify.chat(p, Notify.Tone.NEWS, "tribe.alliances.send_fighters_with_for", r.name(), fighters.size(), RivalBonds.WAR_PARTY_TICKS / 1200);
+        Notify.event(p, "tribe", "tribe.alliances.send_fighters_with_for", r.name(), fighters.size(), RivalBonds.WAR_PARTY_TICKS / 1200);
     }
 
     /** The chief struck a rival member: a war party whose tribe is friends with that rival goes home. */
@@ -460,7 +460,7 @@ public final class Alliances {
             if (bond(server, ally.get(), hit.get()) != Bond.FRIENDS) continue;
             parties.get().remove(party.ally());
             party.fighters().forEach(Alliances::sendHome);
-            Notify.chat(p, Notify.Tone.NOTE, "tribe.alliances.will_not_raid_their", ally.get().name(), hit.get().name());
+            Notify.news(p, Notify.Tone.NOTE, "tribe.alliances.will_not_raid_their", ally.get().name(), hit.get().name());
         }
     }
 
@@ -486,7 +486,7 @@ public final class Alliances {
                 Optional<RivalTribe> by = rivals.stream().filter(b -> !b.id().equals(ally.id()) && !b.won() && b.placed() && b.members() > 0 && !b.nether()
                         && bond(server, ally, b) == Bond.FEUD).findFirst();
                 data.put(ally.id(), a.called(today, by.map(RivalTribe::id)));
-                Notify.chat(chief, Notify.Tone.NEWS, "tribe.alliances.are_under_attack_by", ally.name(), by.map(b -> "the " + b.name()).orElse("a wild alpha"));
+                Notify.event(chief, "tribe", "tribe.alliances.are_under_attack_by", ally.name(), by.map(b -> "the " + b.name()).orElse("a wild alpha"));
                 chief.serverLevel().playSound(null, chief.blockPosition(), PrimordiaSounds.WAR_HORN.get(), SoundSource.NEUTRAL, 0.6f, 1.3f);
                 anyOpen = true;
                 break;
@@ -539,7 +539,7 @@ public final class Alliances {
                 attackers.get().remove(id);
                 data.put(id, a.callClosed());
                 change(server, r.get(), RivalBonds.ANSWERED_METER);
-                Notify.chat(chief, Notify.Tone.NEWS, "tribe.alliances.saved_they_will_not", r.get().name());
+                Notify.event(chief, "tribe", "tribe.alliances.saved_they_will_not", r.get().name());
                 Progression.giveDna(chief, RivalBonds.ANSWERED_DNA, "helped the " + r.get().name());
                 return;
             }
@@ -640,7 +640,7 @@ public final class Alliances {
                 p.fighters().forEach(Alliances::sendHome);
                 ServerPlayer chief = server.getPlayerList().getPlayer(p.chief());
                 if (chief != null && !p.fighters().isEmpty())
-                    Notify.chat(chief, Notify.Tone.NOTE, "tribe.alliances.allies_war_party_heads");
+                    Notify.news(chief, Notify.Tone.NOTE, "tribe.alliances.allies_war_party_heads");
             }
         }
         if (enabled()) tickCalls(server);
@@ -666,7 +666,7 @@ public final class Alliances {
     }
 
     static void tellChief(MinecraftServer server, UUID tribe, Component line) {
-        TribeSavedData.get(server).get(tribe).map(t -> server.getPlayerList().getPlayer(t.chief())).ifPresent(p -> p.sendSystemMessage(line));
+        TribeSavedData.get(server).get(tribe).map(t -> server.getPlayerList().getPlayer(t.chief())).ifPresent(p -> dev.primordia.neoforge.util.Notify.event(p, "tribe", line));
     }
 
     /** The war party following a chief from an ally, if any (for tests). */

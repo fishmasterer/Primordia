@@ -315,9 +315,9 @@ public final class Skyfall {
             if (members.contains(p.getUUID())) {
                 String where = spire.map(s -> (int) Math.hypot(core.getX() - s.pos().getX(), core.getZ() - s.pos().getZ()) + " blocks "
                         + Spire.compass(core.getX() - s.pos().getX(), core.getZ() - s.pos().getZ()) + " of the Spire").orElse("near your city");
-                Notify.chat(p, Notify.Tone.NEWS, "civ.skyfall.star_has_fallen_core", where);
+                Notify.event(p, "town", "civ.skyfall.star_has_fallen_core", where);
             } else {
-                Notify.chat(p, Notify.Tone.NOTE, "civ.skyfall.star_falls_in_distance");
+                Notify.news(p, Notify.Tone.NOTE, "civ.skyfall.star_falls_in_distance");
             }
         }
         return core;
@@ -355,6 +355,7 @@ public final class Skyfall {
         p.level().playSound(null, pos, dev.primordia.neoforge.sound.PrimordiaSounds.SKYFALL_SHARD.get(), SoundSource.BLOCKS, 1.5f, 1f);
         Notify.toast(p, "civ.toast.star_core", Notify.text("civ.skyfall.take_star_core_launch"));
         Transitions.award(p, TAKEN);
+        dev.primordia.neoforge.voyage.Voyage.starCoreTaken(p);
     }
 
     /**

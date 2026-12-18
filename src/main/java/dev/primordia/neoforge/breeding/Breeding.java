@@ -70,7 +70,7 @@ public final class Breeding {
         if (cause != null) {
             cause.awardStat(net.minecraft.stats.Stats.ANIMALS_BRED);
             String what = clutch == 1 ? "an egg" : clutch == 2 ? "twin eggs" : "three eggs";
-            Notify.chat(cause, Notify.Tone.NEWS, "breeding.breeding.laid", parents, what);
+            Notify.event(cause, "pack", "breeding.breeding.laid", parents, what);
         }
         a.setAge(BreedingRules.PARENT_COOLDOWN_TICKS);
         b.setAge(BreedingRules.PARENT_COOLDOWN_TICKS);

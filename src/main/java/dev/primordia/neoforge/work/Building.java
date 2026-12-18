@@ -435,7 +435,7 @@ public final class Building {
     public static void tell(MinecraftServer server, WorkOrder o, Component msg) {
         for (UUID id : OwnershipRules.controllers(o.owner(), Ownership.world(server))) {
             ServerPlayer p = server.getPlayerList().getPlayer(id);
-            if (p != null) p.sendSystemMessage(msg);
+            if (p != null) dev.primordia.neoforge.util.Notify.news(p, msg);
         }
     }
 

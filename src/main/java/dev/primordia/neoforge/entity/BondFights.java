@@ -63,7 +63,7 @@ public final class BondFights {
         guard.ifPresent(c -> {
             tag.putLong(STOOD_OVER_DAY, today);
             c.hold(p.blockPosition());
-            Notify.chat(p, Notify.Tone.NEWS, "entity.bond_fights.stands_over_gets_up", c.getName().getString(), BondPerks.STAND_OVER_REVIVE_TICKS / 20);
+            Notify.event(p, "pack", "entity.bond_fights.stands_over_gets_up", c.getName().getString(), BondPerks.STAND_OVER_REVIVE_TICKS / 20);
         });
         return guard;
     }

@@ -135,7 +135,7 @@ public final class ClaimPosts {
         data.putPost(town.id(), post);
         int y = ClaimNodes.dailyYield(kind.get(), post.distanceTo(town.hall().x(), town.hall().z()));
         level.playSound(null, pos, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
-        Notify.chat(p, Notify.Tone.NEWS, "civ.claim_posts.claimed_for_day_1", kind.get().displayName, town.name(), y, kind.get().good.name().toLowerCase(), ClaimNodes.FADE_DAYS);
+        Notify.event(p, "town", "civ.claim_posts.claimed_for_day_1", kind.get().displayName, town.name(), y, kind.get().good.name().toLowerCase(), ClaimNodes.FADE_DAYS);
         return Optional.of(post);
     }
 
@@ -217,7 +217,7 @@ public final class ClaimPosts {
 
     static void tell(MinecraftServer server, Town t, Component text) {
         ServerPlayer leader = server.getPlayerList().getPlayer(t.leader());
-        if (leader != null) leader.sendSystemMessage(text.copy().withStyle(Notify.Tone.NOTE.colour));
+        if (leader != null) dev.primordia.neoforge.util.Notify.event(leader, "town", text.copy().withStyle(Notify.Tone.NOTE.colour));
     }
 
     /** The level a post stands in. */

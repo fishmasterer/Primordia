@@ -98,7 +98,7 @@ public final class FreeCities {
             String names = String.join(", ", made.stream().map(id -> data.get(id).map(RivalCity::name).orElse("?")).toList());
             List<UUID> both = new ArrayList<>(RivalCities.members(server, a));
             both.addAll(RivalCities.members(server, b));
-            Notify.chatAll(server, both, Notify.Tone.NEWS, "civ.free_cities.raised", names, a.name(), b.name(), FreeCityRules.HOLD_MIN);
+            Notify.eventAll(server, both, "town", "civ.free_cities.raised", names, a.name(), b.name(), FreeCityRules.HOLD_MIN);
         }
         return made;
     }
@@ -132,7 +132,7 @@ public final class FreeCities {
     static void tellChange(MinecraftServer server, RivalCity c, Optional<UUID> was, Optional<UUID> now) {
         TownSavedData towns = TownSavedData.get(server);
         Optional<Town> lost = was.flatMap(towns::get), won = now.flatMap(towns::get);
-        won.ifPresent(t -> Notify.chatAll(server, RivalCities.members(server, t), Notify.Tone.NEWS, "civ.free_cities.now_hold", c.name()));
+        won.ifPresent(t -> Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.free_cities.now_hold", c.name()));
         lost.ifPresent(t -> {
             if (won.isPresent())
                 Notify.alertAll(server, RivalCities.members(server, t), "civ.free_cities.lost_hold", won.get().name(), c.name());

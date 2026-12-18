@@ -106,9 +106,10 @@ public class BuildingPlansItem extends Item {
     static void report(ServerPlayer sp) {
         List<WorkOrder> open = WorkData.get(sp.server).board().open(Owner.player(sp.getUUID()));
         if (open.isEmpty()) {
-            Notify.chat(sp, Notify.Tone.NOTE, "work.building_plans_item.no_open_plans_right");
+            Notify.bar(sp, Notify.Tone.NOTE, "work.building_plans_item.no_open_plans_right");
             return;
         }
+        Notify.Readout out = Notify.readout("journal", Notify.text("work.building_plans_item.title"));
         for (WorkOrder o : open) {
             Blueprint bp = Blueprints.get(o.blueprint()).orElse(null);
             String name = bp == null ? o.blueprint() : bp.name();
@@ -120,8 +121,9 @@ public class BuildingPlansItem extends Item {
                         .append(Component.translatable(BuiltInRegistries.ITEM.get(ResourceLocation.parse(o.waitingFor())).getDescriptionId())
                                 .withStyle(ChatFormatting.YELLOW));
             }
-            sp.sendSystemMessage(line);
+            out.line(line);
         }
+        out.send(sp);
     }
 
     /** Marks a plan's corners with sparkles so the player sees where it goes. */

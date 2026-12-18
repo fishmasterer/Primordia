@@ -1,0 +1,374 @@
+package dev.primordia.neoforge.voyage;
+
+import dev.primordia.core.voyage.Hull;
+import dev.primordia.core.voyage.ShipMesh;
+import dev.primordia.core.voyage.VoyageRules;
+import dev.primordia.neoforge.util.Notify;
+import net.minecraft.core.NonNullList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+import javax.annotation.Nullable;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.BooleanSupplier;
+
+/**
+ * A ship's body (space-stage-plan.md section 6): an entity you step into, like a boat, made from the owner's ship
+ * record at their team's Launch Pad. Only the owner takes the helm, and only with {@code VOYAGE_PILOT}; teammates of
+ * any land stage ride along. W flies where the pilot looks, S backs off, A and D turn, jump climbs, and with no input
+ * it hovers. With nobody at the helm it settles gently to the ground. Sneak-use by the owner opens the bay.
+ *
+ * <p>No weapons (plan decision 5). It never breaks a block. If it is destroyed, its cargo drops where it fell and the
+ * record remembers the wreck, so the pad can make it again for half the cost.
+ */
+public class ShipEntity extends LivingEntity {
+    private static final EntityDataAccessor<String> DATA_HULL = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Float> DATA_THRUST = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.FLOAT);
+
+    /** Client: whether the local pilot holds jump. Set by the client setup; the server never asks. */
+    public static BooleanSupplier climbKey = () -> false;
+
+    private Hull hull = Hull.DART;
+    @Nullable private UUID owner;
+    private int generation;
+    private final SimpleContainer bay = new SimpleContainer(54);
+
+    public ShipEntity(EntityType<? extends ShipEntity> type, Level level) {
+        super(type, level);
+        applyHull(false);
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return LivingEntity.createLivingAttributes()
+                .add(Attributes.MAX_HEALTH, Hull.DART.hull)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0)
+                .add(Attributes.STEP_HEIGHT, 1.0);
+    }
+
+    // ---- the record -------------------------------------------------------------------------------------------
+
+    public Hull hull() {
+        return hull;
+    }
+
+    @Nullable
+    public UUID owner() {
+        return owner;
+    }
+
+    public int generation() {
+        return generation;
+    }
+
+    public SimpleContainer bay() {
+        return bay;
+    }
+
+    /** Sets who and what this body is (server), with a full hull. */
+    void setUp(Hull h, UUID owner, int generation) {
+        this.owner = owner;
+        this.generation = generation;
+        hull = h;
+        entityData.set(DATA_HULL, h.id);
+        applyHull(true);
+    }
+
+    private void applyHull(boolean fresh) {
+        var hp = getAttribute(Attributes.MAX_HEALTH);
+        if (hp != null) hp.setBaseValue(hull.hull);
+        if (fresh) setHealth(hull.hull);
+        refreshDimensions();
+    }
+
+    /** How bright the engines burn, 0 to 1 (synced for the renderer). */
+    public float thrust() {
+        return entityData.get(DATA_THRUST);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder b) {
+        super.defineSynchedData(b);
+        b.define(DATA_HULL, Hull.DART.id);
+        b.define(DATA_THRUST, 0f);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_HULL.equals(key)) {
+            hull = Hull.byId(entityData.get(DATA_HULL)).orElse(Hull.DART);
+            applyHull(false);
+        }
+    }
+
+    @Override
+    protected EntityDimensions getDefaultDimensions(Pose pose) {
+        var f = ShipMesh.frame(hull == null ? Hull.DART : hull);
+        return EntityDimensions.scalable((float) (f.hw() * 2 + 0.6), 1.2f);
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putString("Hull", hull.id);
+        if (owner != null) tag.putUUID("Owner", owner);
+        tag.putInt("Generation", generation);
+        NonNullList<ItemStack> items = NonNullList.withSize(bay.getContainerSize(), ItemStack.EMPTY);
+        for (int i = 0; i < items.size(); i++) items.set(i, bay.getItem(i));
+        CompoundTag b = new CompoundTag();
+        ContainerHelper.saveAllItems(b, items, registryAccess());
+        tag.put("Bay", b);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        hull = Hull.byId(tag.getString("Hull")).orElse(Hull.DART);
+        entityData.set(DATA_HULL, hull.id);
+        applyHull(false);
+        owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
+        generation = tag.getInt("Generation");
+        super.readAdditionalSaveData(tag);
+        NonNullList<ItemStack> items = NonNullList.withSize(bay.getContainerSize(), ItemStack.EMPTY);
+        ContainerHelper.loadAllItems(tag.getCompound("Bay"), items, registryAccess());
+        for (int i = 0; i < items.size(); i++) bay.setItem(i, items.get(i));
+    }
+
+    // ---- boarding ---------------------------------------------------------------------------------------------
+
+    @Override
+    public InteractionResult interact(Player player, InteractionHand hand) {
+        if (!isAlive()) return InteractionResult.PASS;
+        if (level().isClientSide) return InteractionResult.SUCCESS;
+        ServerPlayer sp = (ServerPlayer) player;
+        boolean mine = sp.getUUID().equals(owner);
+        if (player.isSecondaryUseActive()) {
+            if (mine) openBay(sp);
+            else Notify.bar(sp, Notify.Tone.NOTE, "voyage.ship.only_owner_bay");
+            return InteractionResult.CONSUME;
+        }
+        Voyage.boardRefusal(sp, this).ifPresentOrElse(key -> Notify.bar(sp, Notify.Tone.DANGER, key), () -> {
+            sp.startRiding(this);
+            if (mine && !Voyage.mayPilot(sp)) Notify.bar(sp, Notify.Tone.NEWS, "voyage.ship.cannot_pilot_yet");
+        });
+        return InteractionResult.CONSUME;
+    }
+
+    void openBay(ServerPlayer p) {
+        int rows = Math.max(1, Math.min(6, hull.cargo / 9));
+        MenuType<ChestMenu> type = switch (rows) {
+            case 1 -> MenuType.GENERIC_9x1;
+            case 2 -> MenuType.GENERIC_9x2;
+            case 3 -> MenuType.GENERIC_9x3;
+            case 4 -> MenuType.GENERIC_9x4;
+            case 5 -> MenuType.GENERIC_9x5;
+            default -> MenuType.GENERIC_9x6;
+        };
+        p.openMenu(new SimpleMenuProvider((id, inv, pl) -> new ChestMenu(type, id, inv, bay, rows) {
+            @Override
+            public boolean stillValid(Player who) {
+                return isAlive() && who.distanceToSqr(ShipEntity.this) < 64;
+            }
+        }, Notify.text("voyage.ship.bay", hull.title)));
+    }
+
+    @Override
+    protected boolean canAddPassenger(Entity passenger) {
+        return getPassengers().size() < hull.seats;
+    }
+
+    /** The pilot: the owner, aboard, allowed to fly. Anyone else aboard only rides. */
+    @Nullable
+    @Override
+    public LivingEntity getControllingPassenger() {
+        for (Entity e : getPassengers())
+            if (e instanceof Player p && p.getUUID().equals(owner) && Voyage.mayPilot(p)) return p;
+        return null;
+    }
+
+    /** The owner sits in the pilot's seat at the front; everyone else fills the seats behind in the order they boarded. */
+    int seatOf(Entity passenger) {
+        if (passenger.getUUID().equals(owner)) return 0;
+        int seat = 1;
+        for (Entity e : getPassengers()) {
+            if (e == passenger) return seat;
+            if (!e.getUUID().equals(owner)) seat++;
+        }
+        return seat;
+    }
+
+    @Override
+    protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dims, float scale) {
+        double[] s = ShipMesh.seat(hull, seatOf(passenger));
+        return new Vec3(s[0], s[1], s[2]).yRot(-getYRot() * net.minecraft.util.Mth.DEG_TO_RAD);
+    }
+
+    private float lastYaw;
+
+    @Override
+    protected void positionRider(Entity passenger, MoveFunction move) {
+        super.positionRider(passenger, move);
+        float turned = getYRot() - lastYaw;
+        if (turned != 0 && passenger != getControllingPassenger()) {
+            passenger.setYRot(passenger.getYRot() + turned);
+            passenger.setYHeadRot(passenger.getYHeadRot() + turned);
+        }
+    }
+
+    // ---- flying -----------------------------------------------------------------------------------------------
+
+    @Override
+    protected Vec3 getRiddenInput(Player p, Vec3 in) {
+        return new Vec3(p.xxa, 0, p.zza);
+    }
+
+    @Override
+    protected void tickRidden(Player p, Vec3 in) {
+        float yaw = getYRot() - (float) in.x * 4f;
+        setYRot(yaw);
+        yBodyRot = yaw;
+        yHeadRot = yaw;
+        p.setYBodyRot(yaw);
+    }
+
+    @Override
+    protected float getRiddenSpeed(Player p) {
+        return 0;
+    }
+
+    @Override
+    public boolean isNoGravity() {
+        return true;
+    }
+
+    @Override
+    public void travel(Vec3 input) {
+        if (!isControlledByLocalInstance() || !isAlive()) return;
+        Vec3 v = getDeltaMovement();
+        double[] now = {v.x, v.y, v.z};
+        double[] next;
+        if (getControllingPassenger() instanceof Player p) {
+            boolean climb = level().isClientSide && climbKey.getAsBoolean();
+            double[] want = VoyageRules.wanted(input.z, climb, getYRot(), p.getXRot(), VoyageRules.perTick(hull));
+            next = VoyageRules.ease(now, want);
+        } else {
+            // Nobody at the helm: drift to a stop and settle to the ground.
+            next = new double[]{v.x * 0.9, onGround() ? 0 : Math.max(v.y - 0.02, -VoyageRules.SETTLE), v.z * 0.9};
+        }
+        if (getY() >= VoyageRules.ceiling(level().getMaxBuildHeight()) && next[1] > 0) next[1] = 0;
+        setDeltaMovement(next[0], next[1], next[2]);
+        move(MoverType.SELF, getDeltaMovement());
+        if (horizontalCollision) setDeltaMovement(getDeltaMovement().multiply(0.3, 1, 0.3));
+        if (verticalCollision) setDeltaMovement(getDeltaMovement().multiply(1, 0, 1));
+        resetFallDistance();
+    }
+
+    @Override
+    public void tick() {
+        lastYaw = getYRot();
+        super.tick();
+        if (level().isClientSide) return;
+        float speed = (float) getDeltaMovement().length();
+        entityData.set(DATA_THRUST, getControllingPassenger() == null ? 0f : Math.min(1f, 0.25f + speed / (float) VoyageRules.perTick(hull)));
+        if ((tickCount + getId()) % 20 == 0) Voyage.secondTick((ServerLevel) level(), this);
+    }
+
+    // ---- damage and the wreck ---------------------------------------------------------------------------------
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (source.is(DamageTypeTags.IS_FALL) || source.is(DamageTypeTags.IS_DROWNING)
+                || source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) return false;
+        if (source.getEntity() != null && hasPassenger(source.getEntity())) return false;
+        return super.hurt(source, amount);
+    }
+
+    @Override
+    public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
+        return false;
+    }
+
+    @Override
+    public boolean isAffectedByPotions() {
+        return false;
+    }
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        if (!level().isClientSide && !isRemoved() && !dead) Voyage.wrecked((ServerLevel) level(), this);
+        super.die(source);
+    }
+
+    /** Drops the bay's contents here (a wreck, or a stale copy whose ship was remade elsewhere). */
+    void spillBay() {
+        for (int i = 0; i < bay.getContainerSize(); i++) {
+            ItemStack s = bay.removeItemNoUpdate(i);
+            if (!s.isEmpty()) spawnAtLocation(s, 0.5f);
+        }
+    }
+
+    @Override
+    protected void dropAllDeathLoot(ServerLevel level, DamageSource source) {}
+
+    @Override
+    protected void tickDeath() {
+        if (!level().isClientSide && !isRemoved()) remove(RemovalReason.KILLED);
+    }
+
+    // ---- LivingEntity's equipment (ships have none) -----------------------------------------------------------
+
+    @Override
+    public Iterable<ItemStack> getArmorSlots() {
+        return List.of();
+    }
+
+    @Override
+    public ItemStack getItemBySlot(EquipmentSlot slot) {
+        return ItemStack.EMPTY;
+    }
+
+    @Override
+    public void setItemSlot(EquipmentSlot slot, ItemStack stack) {}
+
+    @Override
+    public HumanoidArm getMainArm() {
+        return HumanoidArm.RIGHT;
+    }
+
+    @Override
+    public boolean shouldShowName() {
+        return false;
+    }
+}
