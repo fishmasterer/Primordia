@@ -107,7 +107,7 @@ public final class Skyfall {
         COMPONENTS.register(modBus);
         WorldClock.every(20, Skyfall::tick);
         WorldClock.every(1, Skyfall::tickFalls);
-        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> falling.get().clear());
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> stopping());
     }
 
     // ---- saved state --------------------------------------------------------------------------------------------
@@ -183,7 +183,7 @@ public final class Skyfall {
     /** A star on its way down: where it lands, and the ticks left. */
     record Fall(UUID town, ServerLevel level, BlockPos site, Vec3 from, int[] left) {}
 
-    static final dev.primordia.neoforge.util.ServerScoped<List<Fall>> falling = dev.primordia.neoforge.util.ServerScoped.of(() -> new ArrayList<>()); // should be saved: a star still falling is lost on restart and never lands
+    static final dev.primordia.neoforge.util.ServerScoped<List<Fall>> falling = dev.primordia.neoforge.util.ServerScoped.of(() -> new ArrayList<>()); // memory-only: a fall lasts three seconds; the star stays pending (saved) until it lands, so after a restart it falls again
 
     static void tick(MinecraftServer server) {
         Data d = Data.get(server);
@@ -405,6 +405,22 @@ public final class Skyfall {
     }
 
     // ---- tests --------------------------------------------------------------------------------------------------
+
+    /** The world is closing: a star still on its way down stays pending (saved) and falls again another night. */
+    public static void stopping() {
+        falling.get().clear();
+    }
+
+    /** For tests: the last banner was raised, and the star starts to fall on {@code site}. */
+    public static void forTestsStart(ServerLevel level, UUID town, BlockPos site) {
+        raised(level.getServer(), town, level.getGameTime());
+        start(level, town, site);
+    }
+
+    /** For tests: whether a town's star is on its way down now. */
+    public static boolean forTestsFalling(UUID town) {
+        return falling.get().stream().anyMatch(f -> f.town().equals(town));
+    }
 
     public static BlockPos forTestsLand(ServerLevel level, UUID town, BlockPos centre) {
         return land(level, town, centre);

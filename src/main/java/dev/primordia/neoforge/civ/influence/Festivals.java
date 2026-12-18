@@ -163,17 +163,28 @@ public final class Festivals {
         }
     }
 
-    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Session>> running = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // should be saved: a festival under way is forgotten on restart
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Session>> running = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a festival needs its host at the stage, so the world closing breaks it up (see stopping)
 
     static void register() {
         NeoForge.EVENT_BUS.addListener(Festivals::commands);
         NeoForge.EVENT_BUS.addListener(Festivals::lecternUsed);
-        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> {
-            for (Session s : running.get().values()) Games.clear(e.getServer(), s);
-            running.get().clear();
-        });
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> stopping(e.getServer()));
         WorldClock.every(STEP, Festivals::step);
         Games.register();
+    }
+
+    /**
+     * The world is closing. A festival breaks up when its host leaves the stage, and closing the world takes everyone
+     * away, so each one ends as it would then: the Games' stakes are refunded, nothing is won, and the town's members
+     * are told when they next log in.
+     */
+    public static void stopping(MinecraftServer server) {
+        for (Session s : List.copyOf(running.get().values())) {
+            running.get().remove(s.town);
+            Games.clear(server, s);
+            TownSavedData.get(server).get(s.town).ifPresent(t -> dev.primordia.neoforge.util.Notices.later(server,
+                    RivalCities.members(server, t), Notify.text(Notify.Tone.NOTE, "civ.festivals.closed_world", t.name())));
+        }
     }
 
     /** For tests: ends a town's festival at once, sending its guests home, with nothing won. */
