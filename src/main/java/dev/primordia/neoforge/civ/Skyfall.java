@@ -357,6 +357,19 @@ public final class Skyfall {
         Transitions.award(p, TAKEN);
     }
 
+    /**
+     * The goal line after the last banner, until the player has taken their Star Core: wait for the star while it is
+     * still to fall, then go to the crater. Empty before the banner, or once the core is taken.
+     */
+    public static Optional<dev.primordia.core.progress.CreatureGoals.Goal> goal(ServerPlayer p, UUID town) {
+        if (!Spire.raised(p.server, town) || Transitions.has(p, TAKEN)) return Optional.empty();
+        if (Data.get(p.server).pending(town))
+            return Optional.of(new dev.primordia.core.progress.CreatureGoals.Goal("Watch the sky near the Unity Spire at nightfall", 0, 1));
+        if (Data.get(p.server).core(town).isPresent())
+            return Optional.of(new dev.primordia.core.progress.CreatureGoals.Goal("Take the Star Core from the crater", 0, 1));
+        return Optional.empty();
+    }
+
     static boolean carries(ServerPlayer p, UUID town) {
         for (ItemStack s : p.getInventory().items) {
             Bound b = s.get(BOUND.get());

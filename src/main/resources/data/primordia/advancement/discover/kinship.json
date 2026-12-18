@@ -1,0 +1,26 @@
+{
+  "display": {
+    "icon": {
+      "id": "primordia:kinship_charm"
+    },
+    "title": "Kindred Spirits",
+    "description": "Craft a Kinship Charm to team up with another player",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "primordia:kinship_charm"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "primordia:discover/befriend"
+}
