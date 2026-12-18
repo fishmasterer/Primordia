@@ -169,7 +169,7 @@ public final class WildDesigns {
 
     private static Genome shrunk(Genome g) {
         List<SpineSegment> spine = new ArrayList<>();
-        for (SpineSegment s : g.segments()) spine.add(new SpineSegment(s.t(), s.radius() * 0.85, s.pitchDeg() * 0.8));
+        for (SpineSegment s : g.segments()) spine.add(new SpineSegment(s.t(), s.radius() * 0.85, s.pitchDeg() * 0.8, s.depth()));
         List<PartPlacement> parts = new ArrayList<>();
         for (PartPlacement p : g.parts()) parts.add(GenomeEdits.withScale(p, p.scale() * 0.9));
         return new Genome(g.format(), g.id(), g.name(), g.author(), spine, g.spineLength() * 0.9, parts,

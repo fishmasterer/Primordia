@@ -1011,7 +1011,11 @@ public class EditorScreen extends Screen {
                 a -> Math.abs(a) < 2 ? Tidepool.tr("editor.vert.straight")
                         : Tidepool.tr(a > 0 ? "editor.vert.up" : "editor.vert.down", String.format(Locale.ROOT, "%.0f", Math.abs(a) / 4)),
                 a -> draft = GenomeEdits.bendVertebra(draft, idx, a)).resetTo(0));
-        int ar = r + 2 * ROW;
+        addRenderableWidget(new ValueSlider(x, r + 2 * ROW, w, 14, Tidepool.tr("editor.vert.depth"),
+                dev.primordia.core.genome.SpineSegment.MIN_DEPTH, dev.primordia.core.genome.SpineSegment.MAX_DEPTH, v.depth(),
+                d -> Math.abs(d - 1) < 0.03 ? Tidepool.tr("editor.vert.depth.even") : Tidepool.tr(d > 1 ? "editor.vert.depth.tall" : "editor.vert.depth.flat", percent(d)),
+                d -> draft = GenomeEdits.deepenVertebra(draft, idx, d)).resetTo(1));
+        int ar = r + 3 * ROW;
         Button add = tb(Component.literal(Tidepool.tr("editor.vert.add")), b -> {
                     // Halfway to the next one toward the head (or the tail, from the head end).
                     int j = vertebra < segs.size() - 1 ? vertebra + 1 : vertebra - 1;
