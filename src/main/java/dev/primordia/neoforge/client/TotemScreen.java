@@ -117,11 +117,6 @@ public class TotemScreen extends Screen {
             tx += TAB_W + 4;
         }
         if (tab == 0 && totem.chief()) {
-            name = addRenderableWidget(new EditBox(font, f.right() - 12 - 150 - 4 - 60, f.bottom() - 28, 150, 16, Component.literal(Tidepool.tr("tribe.name"))));
-            name.setMaxLength(TotemActionPayload.MAX_NAME);
-            name.setValue(typed);
-            addRenderableWidget(TidepoolButton.of(Tidepool.tr("tribe.rename"), b -> send(TotemActionPayload.RENAME, name.getValue()),
-                    f.right() - 12 - 60, f.bottom() - 30, 60).theme(T));
             int bx = f.x() + 12;
             if (totem.card().held()) {
                 var use = addRenderableWidget(TidepoolButton.tide(Component.literal(totem.card().ability()), b -> send(TotemActionPayload.ABILITY, ""))
@@ -130,10 +125,19 @@ public class TotemScreen extends Screen {
                 bx += 104;
             }
             // Two clicks, as disbanding cannot be undone.
+            int disbandW = confirmDisband ? 110 : 70;
             addRenderableWidget(TidepoolButton.of(Tidepool.tr(confirmDisband ? "tribe.disband_confirm" : "tribe.disband"), b -> {
                 if (confirmDisband) send(TotemActionPayload.DISBAND, "");
                 else { confirmDisband = true; rebuildWidgets(); }
-            }, bx, f.bottom() - 30, confirmDisband ? 110 : 70).theme(T));
+            }, bx, f.bottom() - 30, disbandW).theme(T));
+            // The name box fills the room between Disband and Rename, so the two never overlap (tribe playtest, Dec 2026:
+            // with a tribe card held the box sat on top of Disband).
+            int renameX = f.right() - 12 - 60, nameX = Math.max(bx + disbandW + 8, renameX - 4 - 150);
+            name = addRenderableWidget(new EditBox(font, nameX, f.bottom() - 28, Math.max(40, renameX - 4 - nameX), 16, Component.literal(Tidepool.tr("tribe.name"))));
+            name.setMaxLength(TotemActionPayload.MAX_NAME);
+            name.setValue(typed);
+            addRenderableWidget(TidepoolButton.of(Tidepool.tr("tribe.rename"), b -> send(TotemActionPayload.RENAME, name.getValue()),
+                    renameX, f.bottom() - 30, 60).theme(T));
         }
         addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("tribe.tab.stores")), x -> send(TotemActionPayload.STORES, ""),
                 tx, f.y() + 22, TAB_W, TAB_H).theme(T));
@@ -167,6 +171,11 @@ public class TotemScreen extends Screen {
                         f.right() - 12 - 70, f.bottom() - 30, 70).theme(T));
         }
         if (tab == 1) membersWidgets(f);
+        if (tab == 1 && selectedMember == null && memberPages(f) > 1) {
+            int py = f.bottom() - 28, px = f.right() - 12 - 100 - 6 - 74;
+            addRenderableWidget(TidepoolButton.of(Component.literal("<"), b -> { memberPage--; rebuildWidgets(); }, px, py, 14, 12).theme(T));
+            addRenderableWidget(TidepoolButton.of(Component.literal(">"), b -> { memberPage++; rebuildWidgets(); }, px + 60, py, 14, 12).theme(T));
+        }
         if (tab == 1 && selectedMember == null) {
             var hatch = addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("tribe.hatch")), b -> send(TotemActionPayload.HATCH, ""))
                     .bounds(f.right() - 12 - 100, f.bottom() - 28, 100, Tidepool.BUTTON_H).theme(T).primary().build());
@@ -296,12 +305,10 @@ public class TotemScreen extends Screen {
             renderMember(g, f, open);
             return;
         }
-        int bottom = f.bottom() - 34;
         int i = 0;
-        for (var m : tabs.workers()) {
+        for (var m : shownMembers(f)) {
             int col = i % 2, row = i / 2;
             int cx = x + col * (colW + 6), cy = top + row * 24;
-            if (cy + 22 > bottom) break;
             T.card(g, cx, cy, colW, 22);
             Tidepool.icon(g, "role_" + (m.job().isEmpty() ? "idle" : m.job()), cx + 4, cy + 3);
             g.drawString(font, Tidepool.fit(font, m.name() + (m.pinned() ? " \u2691" : ""), colW - 86), cx + 16, cy + 3, T.cardText(), false);
@@ -311,15 +318,50 @@ public class TotemScreen extends Screen {
             i++;
         }
         if (tabs.workers().isEmpty()) Tidepool.centred(g, font, Tidepool.tr("tribe.no_members"), f.cx(), top + 30, T.muted(), false);
+        if (memberPages(f) > 1)
+            Tidepool.centred(g, font, Tidepool.tr("tribe.hut_page", memberPage + 1, memberPages(f)), f.right() - 12 - 100 - 6 - 37, f.bottom() - 26, T.text(), false);
         int fy = f.bottom() - 26;
         g.drawString(font, Tidepool.tr("tribe.hatch_cost", totem.hatchFood(), totem.hatchDna(), totem.population(), totem.cap()), x, fy, T.text(), false);
         if (!totem.refusal().isEmpty()) g.drawString(font, Tidepool.fit(font, totem.refusal(), w - 120), x, fy + 10, Tidepool.BAD, false);
     }
 
+    /** The Members tab's page; a tribe past 12 members pages with the arrows by Hatch, or the mouse wheel. */
+    private static int memberPage;
+
+    /** Member cards on one page: two columns of as many rows as fit above the footer (12 on the Totem). */
+    private int membersPerPage(Tidepool.Rect f) {
+        int top = f.y() + 22 + TAB_H + 6, rows = Math.max(1, (f.bottom() - 34 - top + 2) / 24);
+        return rows * 2;
+    }
+
+    private int memberPages(Tidepool.Rect f) {
+        int per = membersPerPage(f);
+        return Math.max(1, (tabs.workers().size() + per - 1) / per);
+    }
+
+    /** The member cards on the current page (Sky's tribe playtest: only the first 12 could be seen). */
+    private java.util.List<dev.primordia.neoforge.network.TotemTabsPayload.Worker> shownMembers(Tidepool.Rect f) {
+        var all = tabs.workers();
+        int per = membersPerPage(f);
+        memberPage = Math.floorMod(memberPage, memberPages(f));
+        return all.subList(Math.min(all.size(), memberPage * per), Math.min(all.size(), memberPage * per + per));
+    }
+
+    /** The member page's skill rows share the card: 12 apart, closer when a town's longer job list would spill out. */
+    private int skillRowH(Tidepool.Rect f, int top) {
+        int room = memberCardBottom(f) - 2 - (top + 44);
+        return Math.max(9, Math.min(12, room / Math.max(1, tabs.roles().size())));
+    }
+
+    /** The member card ends above the two rows of job buttons. */
+    private static int memberCardBottom(Tidepool.Rect f) {
+        return f.bottom() - 52;
+    }
+
     /** One member's page: every job skill as a bar with the best marked, why it has its job, and job buttons that pin. */
     private void renderMember(GuiGraphics g, Tidepool.Rect f, dev.primordia.neoforge.network.TotemTabsPayload.Worker m) {
         int top = f.y() + 22 + TAB_H + 6, x = f.x() + 12, w = f.w() - 24;
-        T.card(g, x, top, w, f.bottom() - 52 - top);
+        T.card(g, x, top, w, memberCardBottom(f) - top);
         Tidepool.icon(g, "role_" + (m.job().isEmpty() ? "idle" : m.job()), x + 6, top + 5);
         T.heading(g, font, m.name(), x + 18, top + 4, w - 24);
         g.drawString(font, Tidepool.fit(font, activityText(m), w - 12), x + 6, top + 18, m.reason().isEmpty() ? T.cardText() : Tidepool.BAD_LIGHT, false);
@@ -341,7 +383,7 @@ public class TotemScreen extends Screen {
             g.drawString(font, jobName(r.role()) + (i == bestIdx ? " \u2605" : ""), x + 6, y, r.unlocked() ? T.cardText() : T.cardMuted(), false);
             T.bar(g, x + 90, y + 1, w - 140, (sk - 0.5) / 1.0, i == bestIdx ? Tidepool.SAND : Tidepool.GOOD);
             g.drawString(font, String.format(java.util.Locale.ROOT, "%.1f", sk), x + w - 40, y, T.cardMuted(), false);
-            y += 12;
+            y += skillRowH(f, top);
         }
     }
 
@@ -374,6 +416,12 @@ public class TotemScreen extends Screen {
             jobScroll -= (int) Math.signum(dy);
             lastJob(f);
             if (jobScroll != was) rebuildWidgets();
+            return true;
+        }
+        // The Members list turns its page with the wheel.
+        if (totem.founded() && tab == 1 && selectedMember == null && dy != 0 && memberPages(f) > 1) {
+            memberPage += dy < 0 ? 1 : -1;
+            rebuildWidgets();
             return true;
         }
         return super.mouseScrolled(mx, my, dx, dy);
@@ -650,9 +698,8 @@ public class TotemScreen extends Screen {
         }
         if (tab == 1 && selectedMember == null) {
             int top = f.y() + 22 + TAB_H + 6, w = f.w() - 24, colW = (w - 6) / 2, i = 0;
-            for (var m : tabs.workers()) {
+            for (var m : shownMembers(f)) {
                 int cx = x + (i % 2) * (colW + 6), cy = top + (i / 2) * 24;
-                if (cy + 22 > f.bottom() - 34) break;
                 if (mx >= cx && mx < cx + colW && my >= cy && my < cy + 22) {
                     selectedMember = m.id();
                     rebuildWidgets();
@@ -674,16 +721,31 @@ public class TotemScreen extends Screen {
         addRenderableWidget(TidepoolButton.of(Component.translatable("primordia.ui.jobs.back"), z -> { selectedMember = null; rebuildWidgets(); },
                 f.right() - 12 - 50, f.bottom() - 28, 50, 14).theme(T));
         if (!tabs.command() || !open.here()) return;
-        int bx = x, by = f.bottom() - 46;
-        for (var r : tabs.roles()) {
-            if (!r.unlocked()) continue;
-            var b = addRenderableWidget(TidepoolButton.of(Component.literal(jobName(r.role())), z -> send(TotemActionPayload.PIN, open.id() + "|" + r.role()),
-                    bx, by, 58, 14).theme(T));
-            b.active = !(open.pinned() && open.job().equals(r.role()));
-            bx += 62;
+        // The job buttons, then Unpin, in up to two rows inside the frame: the second row stops short of Back
+        // (tribe playtest, Dec 2026: eight jobs and Unpin ran past the panel's right edge).
+        java.util.List<String> jobs = new java.util.ArrayList<>();
+        for (var r : tabs.roles()) if (r.unlocked()) jobs.add(r.role());
+        int n = jobs.size() + (open.pinned() ? 1 : 0);
+        if (n == 0) return;
+        int gap = 4, perRow = Math.max(1, (n + 1) / 2), bw = Math.min(72, (w - (perRow - 1) * gap) / perRow);
+        int secondRowW = f.right() - 12 - 50 - 6 - x; // room left of Back
+        if (n - perRow > 0) bw = Math.min(bw, (secondRowW - (n - perRow - 1) * gap) / (n - perRow));
+        for (int i = 0; i < n; i++) {
+            int bx = x + (i % perRow) * (bw + gap), by = f.bottom() - 49 + (i / perRow) * 17;
+            if (i < jobs.size()) {
+                String job = jobs.get(i);
+                var b = addRenderableWidget(TidepoolButton.of(Component.literal(jobName(job)), z -> send(TotemActionPayload.PIN, open.id() + "|" + job),
+                        bx, by, bw, 14).theme(T));
+                b.active = !(open.pinned() && open.job().equals(job));
+                // What the job does, once its line is in the lang file (jobs.does.<role>).
+                String does = "primordia.ui.jobs.does." + job;
+                if (net.minecraft.client.resources.language.I18n.exists(does))
+                    b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(does)));
+            } else {
+                addRenderableWidget(TidepoolButton.of(Component.translatable("primordia.ui.jobs.unpin"),
+                        z -> send(TotemActionPayload.PIN, open.id() + "|"), bx, by, bw, 14).theme(T));
+            }
         }
-        if (open.pinned()) addRenderableWidget(TidepoolButton.of(Component.translatable("primordia.ui.jobs.unpin"),
-                z -> send(TotemActionPayload.PIN, open.id() + "|"), bx, by, 58, 14).theme(T));
     }
 
     private void renderHuts(GuiGraphics g, Tidepool.Rect f) {

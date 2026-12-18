@@ -55,8 +55,8 @@ public final class BodyGrowthEvents {
         Evolution.set(p, after);
         int was = before.complexityCap(), now = after.complexityCap();
         if (now <= was) return false;
-        Notify.toast(p, "progress.body_growth.title", Notify.text("progress.body_growth.cap", was, now));
-        dev.primordia.neoforge.util.Notify.event(p, "creature", Notify.text(Notify.Tone.NEWS, "progress.body_growth.cap", was, now)
+        // One toast, not a "Your body grows" toast and a "Your creature" toast saying the same (tribe playtest, Dec 2026).
+        Notify.toast(p, "progress.body_growth.title", Notify.text("progress.body_growth.cap", was, now)
                 .append(Component.literal(" "))
                 .append(Notify.text(who == Who.KIN ? "progress.body_growth.kin" : "progress.body_growth.citizens").withStyle(ChatFormatting.GRAY)));
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.MILESTONE.get(), SoundSource.PLAYERS, 0.8f, 1.2f);
@@ -109,8 +109,7 @@ public final class BodyGrowthEvents {
         Evolution.set(p, Evolution.get(p).unlock(part.get()));
         dev.primordia.neoforge.data.Journals.foundPart(p, part.get(), dev.primordia.core.journal.PartFind.CITY);
         Component name = Component.literal(Progression.prettyPart(part.get())).withStyle(ChatFormatting.YELLOW);
-        Notify.toast(p, "progress.body_growth.title", Notify.text("progress.body_growth.tier_four", name, c.get().name()));
-        dev.primordia.neoforge.util.Notify.event(p, "creature", Notify.text(Notify.Tone.NEWS, "progress.body_growth.tier_four", name, c.get().name())
+        Notify.toast(p, "progress.body_growth.title", Notify.text("progress.body_growth.tier_four", name, c.get().name())
                 .append(Component.literal(" "))
                 .append(Notify.text("progress.body_growth.citizens").withStyle(ChatFormatting.GRAY)));
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.MILESTONE.get(), SoundSource.PLAYERS, 0.8f, 1.2f);

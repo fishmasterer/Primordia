@@ -33,7 +33,7 @@ then a display key near it). Players can't hurt visitors. A chat line says why o
 1. **Prepare.** Build a Temple: its lectern is the stage. The table takes 120 food from the town's store and 10
    wealth (a Hearthbound town's first festival is free). Foods in a barrel or chest within 4 blocks of the lectern add
    variety (one of each kind is eaten); a jukebox or note block, a banner, and fireworks during the festival add +2 each.
-2. **Invite.** Use a rival city's Hall and click *Invite*, or run `/festival invite` standing in it. Up to two guests
+2. **Invite.** Sneak and use a rival city's Hall, or run `/festival invite` standing in it. Up to two guests
    of honour get the full value; other met cities in range get half.
 3. **Hold it** at dusk, standing at the lectern: use the lectern and click *Hold a Feast* or *Hold a Song*, or run
    `/festival feast|song`. A Feast lasts 30 seconds; its stars come from variety (4 foods one star, 6 two, 7 three),
