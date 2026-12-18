@@ -9,6 +9,8 @@ import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.SpineSpring;
 import dev.primordia.core.genome.Genome;
+import dev.primordia.core.genome.GenomeEdits;
+import dev.primordia.core.genome.PartShape;
 import dev.primordia.core.genome.Paint;
 import dev.primordia.core.genome.PartPlacement;
 import dev.primordia.core.genome.SpineSegment;
@@ -87,6 +89,8 @@ public final class CoreTests {
         sizeLimit();
         validatorRefusesBrokenNumbers();
         editorNamesAreCleaned();
+        editorSnapping();
+        pairEdits();
         gaitSelection();
         uprightBipeds();
         trotPairsAreDiagonal();
@@ -269,6 +273,105 @@ public final class CoreTests {
         Genome longPattern = new Genome(1, ok.id(), ok.name(), ok.author(), ok.segments(), ok.spineLength(), ok.parts(),
                 new Paint(Paint.DEFAULT.base(), Paint.DEFAULT.accent(), Paint.DEFAULT.detail(), "x".repeat(500)), 1, 0);
         check("overlong paint pattern refused", codes(longPattern, 500, ALL_UNLOCKED).contains("bad_paint"));
+    }
+
+    static void editorSnapping() {
+        var S = dev.primordia.core.genome.EditorSnap.class;
+        Genome g = genome(List.of(
+                place("primordia:leg_stout", 0.2, 90, 1, true),
+                place("primordia:leg_stout", 0.8, 90, 1, true),
+                place("primordia:leg_fast", 0.5, 90, 1, true),
+                place("primordia:spikes_back", 0.3, 60, 1, true),
+                place("primordia:wing_membrane", 0.4, 75, 1, true),
+                place("primordia:mouth_crusher", 1, 0, 1, false)));
+        // The dragged leg (index 2) lines up with nothing at 0.35, clicks to the middle near it and to the even
+        // step between its neighbours.
+        var free = dev.primordia.core.genome.EditorSnap.snap(g, 2, place("primordia:leg_fast", 0.35, 90, 1, true), PartSlot.LEG, PARTS);
+        check("a leg far from every guide stays where it was dragged", !free.snapped() && free.placement().seg() == 0.35);
+        var even = dev.primordia.core.genome.EditorSnap.snap(g, 2, place("primordia:leg_fast", 0.51, 90, 1, true), PartSlot.LEG, PARTS);
+        check("a leg near the gap between two pairs clicks into the even spot (" + even.along() + ")",
+                even.along() != null && even.along().kind() == dev.primordia.core.genome.EditorSnap.Kind.EVEN && Math.abs(even.placement().seg() - 0.5) < 1e-9);
+        var level = dev.primordia.core.genome.EditorSnap.snap(g, 2, place("primordia:leg_fast", 0.41, 90, 1, true), PartSlot.LEG, PARTS);
+        check("a leg clicks level with the wings (" + level.along() + ")",
+                level.along() != null && level.along().kind() == dev.primordia.core.genome.EditorSnap.Kind.LEVEL && level.along().other() == 4
+                        && level.placement().seg() == 0.4 && level.around() == null && level.placement().angleDeg() == 90);
+        var notSpikes = dev.primordia.core.genome.EditorSnap.snap(g, 2, place("primordia:leg_fast", 0.31, 90, 1, true), PartSlot.LEG, PARTS);
+        check("a leg does not line up with back spikes", !notSpikes.snapped());
+        // Around the body: an eighth of a turn, or the angle of a part of the same kind.
+        Genome two = genome(List.of(place("primordia:spikes_back", 0.3, 60, 1, true), place("primordia:spikes_back", 0.7, 100, 1, true)));
+        var step = dev.primordia.core.genome.EditorSnap.snap(two, 1, place("primordia:spikes_back", 0.7, 133, 1, true), PartSlot.DETAIL, PARTS);
+        check("spikes click to an eighth of a turn (" + step.placement().angleDeg() + ")",
+                step.placement().angleDeg() == 135 && step.around().kind() == dev.primordia.core.genome.EditorSnap.Kind.ANGLE_STEP);
+        var same = dev.primordia.core.genome.EditorSnap.snap(two, 1, place("primordia:spikes_back", 0.7, 57, 1, true), PartSlot.DETAIL, PARTS);
+        check("spikes click to the angle of the other spikes", same.placement().angleDeg() == 60
+                && same.around().kind() == dev.primordia.core.genome.EditorSnap.Kind.SAME_ANGLE && same.around().other() == 0);
+        var leftSingle = dev.primordia.core.genome.EditorSnap.snap(two, 1, place("primordia:spikes_back", 0.7, 302, 1, false), PartSlot.DETAIL, PARTS);
+        check("a single part on the left clicks to the mirror of that angle (" + leftSingle.placement().angleDeg() + ")", leftSingle.placement().angleDeg() == 300);
+        var pairStaysRight = dev.primordia.core.genome.EditorSnap.snap(two, 1, place("primordia:spikes_back", 0.7, 176, 1, true), PartSlot.DETAIL, PARTS);
+        check("a pair never snaps onto the centre line", pairStaysRight.placement().angleDeg() == 176);
+        var centre = dev.primordia.core.genome.EditorSnap.snap(two, 1, place("primordia:spikes_back", 0.31, 0, 1, false), PartSlot.DETAIL, PARTS);
+        check("a centre-line part keeps its angle and still lines up along the spine",
+                centre.placement().angleDeg() == 0 && centre.placement().seg() == 0.3 && centre.around() == null);
+        var mouth = place("primordia:mouth_crusher", 1, 0, 1, false);
+        check("mouths never snap", dev.primordia.core.genome.EditorSnap.snap(g, 5, mouth, PartSlot.MOUTH, PARTS).placement() == mouth);
+        var eyes = dev.primordia.core.genome.EditorSnap.snap(g, 0, place("primordia:eyes_basic", 0.95, 47, 1, true), PartSlot.EYES, PARTS);
+        check("eyes snap their height only", eyes.along() == null && eyes.placement().seg() == 0.95 && eyes.placement().angleDeg() == 45);
+        // One step past the end of a row.
+        Genome row = genome(List.of(place("primordia:leg_stout", 0.2, 90, 1, true), place("primordia:leg_stout", 0.45, 90, 1, true),
+                place("primordia:leg_fast", 0.9, 90, 1, true)));
+        var past = dev.primordia.core.genome.EditorSnap.snap(row, 2, place("primordia:leg_fast", 0.69, 90, 1, true), PartSlot.LEG, PARTS);
+        check("a third pair clicks one even step past the row (" + past.placement().seg() + ")",
+                past.along() != null && past.along().kind() == dev.primordia.core.genome.EditorSnap.Kind.EVEN && Math.abs(past.placement().seg() - 0.7) < 1e-9);
+        check("snapped placements pass the validator's position rule", past.placement().seg() >= 0 && past.placement().seg() <= 1 && S != null);
+    }
+
+    static void pairEdits() {
+        PartShape bent = PartShape.DEFAULT.withLength(1.4).withYaw(20).withRoll(-10);
+        Genome g = genome(List.of(
+                place("primordia:leg_stout", 0.2, 90, 1, true),
+                place("primordia:arm_claw", 0.75, 100, 1.2, true).withShape(bent),
+                place("primordia:leg_stout", 0.3, 90, 1, true),
+                place("primordia:leg_fast", 0.9, 90, 0.8, true),
+                place("primordia:spikes_back", 0.5, 0, 1, false)));
+        Genome split = dev.primordia.core.genome.PairEdits.splitPair(g, 1);
+        PartPlacement r = split.parts().get(1), l = split.parts().get(2);
+        check("splitting a pair gives a right and a left part", split.parts().size() == 6 && !r.mirror() && !l.mirror()
+                && r.angleDeg() == 100 && l.angleDeg() == 260 && l.shape().equals(bent.mirrored()) && r.shape().equals(bent) && l.scale() == 1.2);
+        check("splitting keeps the instance count, so it is free",
+                split.placedCount() == g.placedCount() && StatCalculator.editCost(g, split, PARTS) == 0);
+        check("splitting a single part does nothing", dev.primordia.core.genome.PairEdits.splitPair(g, 4) == g);
+        check("the halves are each other's partner", dev.primordia.core.genome.PairEdits.partnerOf(split, 1) == 2
+                && dev.primordia.core.genome.PairEdits.partnerOf(split, 2) == 1 && dev.primordia.core.genome.PairEdits.partnerOf(g, 4) == -1);
+        check("joining them again gives the pair back", dev.primordia.core.genome.PairEdits.joinPair(split, 1).parts().equals(g.parts()));
+        // Joining from the left half takes the left half's look and lands one index lower.
+        Genome reshaped = GenomeEdits.setPart(split, 2, split.parts().get(2).withShape(PartShape.DEFAULT.withYaw(-30)));
+        Genome fromLeft = dev.primordia.core.genome.PairEdits.joinPair(reshaped, 2);
+        int at = dev.primordia.core.genome.PairEdits.indexAfterJoin(reshaped, 2);
+        check("joining from the left half keeps its shape, mirrored onto the right (" + at + ")", at == 1 && fromLeft.parts().size() == 5
+                && fromLeft.parts().get(1).mirror() && fromLeft.parts().get(1).angleDeg() == 100 && fromLeft.parts().get(1).shape().yaw() == 30);
+        Genome moved = GenomeEdits.setPart(split, 2, GenomeEdits.withSeg(split.parts().get(2), 0.4));
+        check("a half moved away has no partner to join", dev.primordia.core.genome.PairEdits.joinPair(moved, 1) == moved);
+        Genome flipped = dev.primordia.core.genome.PairEdits.flipSide(split, 1);
+        check("flipping a single part moves it across with its shape mirrored",
+                flipped.parts().get(1).angleDeg() == 260 && flipped.parts().get(1).shape().equals(bent.mirrored()));
+        check("pairs and centre-line parts don't flip", dev.primordia.core.genome.PairEdits.flipSide(g, 0) == g && dev.primordia.core.genome.PairEdits.flipSide(g, 4) == g);
+        // Three leg pairs at 0.2, 0.3 and 0.9 spread to 0.2, 0.55 and 0.9; arms and spikes stay.
+        Genome even = dev.primordia.core.genome.PairEdits.spaceEvenly(g, 0, PARTS);
+        check("legs spread evenly between the rearmost and the foremost", even.parts().get(0).seg() == 0.2
+                && Math.abs(even.parts().get(2).seg() - 0.55) < 1e-9 && even.parts().get(3).seg() == 0.9 && even.parts().get(1).equals(g.parts().get(1)));
+        check("an even row is left alone", dev.primordia.core.genome.PairEdits.spaceEvenly(even, 0, PARTS) == even
+                && dev.primordia.core.genome.PairEdits.spaceEvenly(g, 1, PARTS) == g);
+        Genome splitLegs = dev.primordia.core.genome.PairEdits.splitPair(g, 2);
+        Genome evenSplit = dev.primordia.core.genome.PairEdits.spaceEvenly(splitLegs, 0, PARTS);
+        check("the two halves of a split pair move together", Math.abs(evenSplit.parts().get(2).seg() - 0.55) < 1e-9
+                && evenSplit.parts().get(2).seg() == evenSplit.parts().get(3).seg());
+        Genome matched = dev.primordia.core.genome.PairEdits.matchKind(g, 3, PARTS);
+        check("matching gives every leg the selected leg's size", matched.parts().get(0).scale() == 0.8 && matched.parts().get(2).scale() == 0.8
+                && matched.parts().get(1).scale() == 1.2 && matched.parts().get(0).partId().equals("primordia:leg_stout"));
+        Genome matchedArms = dev.primordia.core.genome.PairEdits.matchKind(split, 2, PARTS);
+        check("matching from a left half keeps the right half its mirror", matchedArms == split);
+        check("every pair edit leaves a valid shape", dev.primordia.core.genome.PairEdits.matchKind(matched, 3, PARTS) == matched
+                && split.parts().stream().allMatch(p -> p.shape().valid()));
     }
 
     static void editorNamesAreCleaned() {
