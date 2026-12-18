@@ -331,6 +331,8 @@ public class JournalScreen extends Screen {
                 }
             }
             case LINEAGE -> {
+                // The chronicle comes first: the story is read more often than the marks are.
+                out.add(new Row(Tidepool.tr("journal.chronicle.row"), Tidepool.tr("journal.chronicle.count", snap.chronicle().size()), T.muted(), false));
                 for (JournalPages.LineageRow r : snap.lineage()) out.add(new Row(r.mark(), r.stage(), dev.primordia.core.lineage.Path.ofName(r.mark()).colour, false));
                 if (!snap.lean().isEmpty()) out.add(new Row(Tidepool.tr("journal.lineage.now"), leanMark(), T.muted(), true));
             }
@@ -615,7 +617,7 @@ public class JournalScreen extends Screen {
             case PARTS -> Tidepool.tr("journal.parts.footer", snap.progress().partsFound(), snap.progress().partsTotal());
             case YOU -> "";
             case HOME -> Tidepool.tr("journal.home.footer." + ClientJournal.home().kind());
-            case LINEAGE -> Tidepool.tr("journal.lineage.footer", snap.lineage().size());
+            case LINEAGE -> Tidepool.tr("journal.lineage.footer");
             case PACK -> Tidepool.tr("journal.pack.footer", snap.companions().size(), snap.progress().packSlots());
             case NEWS -> Tidepool.tr("journal.news.footer");
         };
@@ -625,7 +627,10 @@ public class JournalScreen extends Screen {
             case GUIDE -> drawGuide(g);
             case SPECIES -> drawSpecies(g);
             case PARTS -> drawPart(g);
-            case LINEAGE -> { pager(g, pageX() + pageW()); drawLineage(g); }
+            case LINEAGE -> {
+                if (selected == 0) drawChronicle(g);
+                else { pager(g, pageX() + pageW()); drawLineage(g); }
+            }
             case PACK -> drawPack(g);
             case HOME -> drawHome(g);
             case NEWS -> drawNews(g);
@@ -2024,6 +2029,7 @@ public class JournalScreen extends Screen {
     /** One finished stage: its mark, the body at that moment, what earned it and what it did next. */
     private void drawLineage(GuiGraphics g) {
         List<JournalPages.LineageRow> rows = snap.lineage();
+        int selected = this.selected - 1; // the first row is the chronicle
         if (selected >= rows.size()) { // the "Now" row, or an empty page
             int y = pageTitle(g, Tidepool.tr("journal.lineage.now_title"), "");
             if (snap.lean().isEmpty()) {
@@ -2050,6 +2056,75 @@ public class JournalScreen extends Screen {
         g.fill(pageX(), y, pageX() + pageW(), y + 1, T.rule());
         y += 5;
         drawWrapped(g, Tidepool.tr("journal.lineage.effect", r.effect()), pageX(), y, pageW(), T.muted());
+    }
+
+    // ---- the chronicle: the player's own story, a dated line for each first ---------------------------------------
+
+    /** One chronicle line as a sentence. */
+    private static String chronicleText(dev.primordia.core.journal.Chronicle.Entry e) {
+        String key = "journal.chronicle." + e.kind().id;
+        return switch (e.kind()) {
+            case PART -> Tidepool.tr(key, partName(e.subject()));
+            case STAGE -> Tidepool.tr(key, stageTitle(e.subject()), e.detail());
+            case EVOLVED -> Tidepool.tr(key, e.subject(), e.detail());
+            default -> Tidepool.tr(key, e.subject());
+        };
+    }
+
+    /** The icon in front of a chronicle line. */
+    private static String chronicleIcon(dev.primordia.core.journal.Chronicle.Kind k) {
+        return switch (k) {
+            case MET -> "senses";
+            case BEFRIENDED, ALLIED -> "heart_social";
+            case HUNTED, DOMINATED -> "attack";
+            case PART, EVOLVED -> "parts";
+            case LEVEL -> "level";
+            case MILESTONE, STAGE -> "dna";
+        };
+    }
+
+    /** Arrows and "2 / 5" at the foot of the right leaf, for an entry with any number of unnamed pages. */
+    private void pagerCount(GuiGraphics g, int right, int count) {
+        pageCount = Math.max(1, count);
+        pagePrev = pageNext = null;
+        page = Math.max(0, Math.min(page, pageCount - 1));
+        if (pageCount < 2) return;
+        int y = frame().bottom() - 19, x = right;
+        pageNext = button(g, ">", x -= 13, y, 13);
+        String num = (page + 1) + " / " + pageCount;
+        x -= font.width(num) + 4;
+        g.drawString(font, num, x, y + 3, T.muted(), false);
+        pagePrev = button(g, "<", x -= 15, y, 13);
+    }
+
+    /**
+     * The chronicle, newest day first: a heading for each day, then that day's lines. A line too long for the page
+     * is cut and shows whole when pointed at.
+     */
+    private void drawChronicle(GuiGraphics g) {
+        var days = dev.primordia.core.journal.Chronicle.byDay(snap.chronicle());
+        int top = frame().y() + 12 + 16, fit = Math.max(4, (pageBottom() - top) / 10);
+        var pages = dev.primordia.core.journal.Chronicle.pages(days, fit);
+        pagerCount(g, pageX() + pageW(), pages.size());
+        int y = pageTitle(g, Tidepool.tr("journal.chronicle.title"), snap.chronicle().isEmpty() ? "" : Tidepool.tr("journal.chronicle.count", snap.chronicle().size()));
+        if (pages.isEmpty()) {
+            drawWrapped(g, Tidepool.tr("journal.chronicle.empty"), pageX(), y, pageW(), T.muted());
+            return;
+        }
+        String tip = null;
+        for (var line : pages.get(page)) {
+            if (line.entry() == null) {
+                g.drawString(font, Tidepool.tr(line.continued() ? "journal.chronicle.day_more" : "journal.chronicle.day", line.day() + 1), pageX(), y, T.muted(), false);
+                g.fill(pageX() + font.width(Tidepool.tr(line.continued() ? "journal.chronicle.day_more" : "journal.chronicle.day", line.day() + 1)) + 4, y + 4, pageX() + pageW(), y + 5, T.rule());
+            } else {
+                String text = chronicleText(line.entry());
+                Tidepool.icon(g, chronicleIcon(line.entry().kind()), pageX(), y - 1);
+                g.drawString(font, Tidepool.fit(font, text, pageW() - 12), pageX() + 12, y, line.entry().kind().small ? T.text() : T.dna(), false);
+                if (font.width(text) > pageW() - 12 && hover(mouseX, mouseY, pageX(), y - 1, pageW(), 10)) tip = text;
+            }
+            y += 10;
+        }
+        if (tip != null) T.tooltip(g, font, List.of(tip), mouseX, mouseY, width, height);
     }
 
     // ---- the News page: what the game told you this session, in place of chat scroll-back --------------------------

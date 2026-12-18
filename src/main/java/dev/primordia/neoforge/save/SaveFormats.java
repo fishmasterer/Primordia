@@ -38,10 +38,13 @@ public final class SaveFormats {
      * Player attachment {@code primordia:journal}.
      * v2 (onboarding): {@code learned}, the instinct prompts a player has outgrown and the field notes they have met.
      * Older journals start with none, so every prompt and page is still ahead of them.
+     * v3 (chronicle): {@code chronicle}, the player's dated story. Older journals start with an empty one; what
+     * happened before is not made up.
      */
     public static final Migrations<Dynamic<?>> JOURNAL = Versioned.dynamic("journal")
             .step(0, Versioned.introduced())
             .step(1, SaveFormats::journalLearned)
+            .step(2, SaveFormats::journalChronicle)
             .build();
 
     /** Player attachment {@code primordia:nest_progress}: migration scents and raid days. */
@@ -318,6 +321,10 @@ public final class SaveFormats {
     /** 0.11.x kept creature progress at the top level of the evolution data. */
     static Dynamic<?> journalLearned(Dynamic<?> in) {
         return addEmptyList(in, "learned");
+    }
+
+    static Dynamic<?> journalChronicle(Dynamic<?> in) {
+        return addEmptyList(in, "chronicle");
     }
 
     private static <T> Dynamic<T> addEmptyList(Dynamic<T> in, String field) {
