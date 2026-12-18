@@ -122,6 +122,15 @@ public final class MenuSkin {
                 break;
             }
         }
+        if (k == Kind.INGAME && st.title != null) {
+            // The pause menu pins its title at y 40 while its buttons sit a quarter of the way down, so on a tall
+            // window the panel framed a big empty gap. Bring the title down to just above the buttons.
+            int top = Integer.MAX_VALUE;
+            for (var c : s.children()) {
+                if (c instanceof AbstractWidget w && w.visible && w != st.title) top = Math.min(top, w.getY());
+            }
+            if (top != Integer.MAX_VALUE && top - st.title.getY() > 24) st.title.setY(top - 20);
+        }
         if (s instanceof SelectWorldScreen) st.drawnTitleY = 8;
         if (s instanceof JoinMultiplayerScreen) st.drawnTitleY = 20;
         STATES.put(s, st);
