@@ -783,4 +783,37 @@ public final class TribeWorkGameTests {
         cleanUp(helper, t);
         helper.succeed();
     }
+
+    /**
+     * Playtest 0.25.10: every kept creature has its own name, its species stays known, no two members of a tribe
+     * share a name, a Name Tag renames one, and the name survives a save.
+     */
+    @GameTest(template = "floor", batch = "tribe_names", timeoutTicks = 200)
+    public static void kinHaveTheirOwnNames(GameTestHelper helper) {
+        @SuppressWarnings("removal") ServerPlayer chief = TestPlayers.mock(helper);
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 3, kin);
+        helper.runAfterDelay(110, () -> {
+            java.util.Set<String> names = new java.util.HashSet<>();
+            for (CreatureEntity c : kin) {
+                helper.assertTrue(!c.givenName().isEmpty() && c.getName().getString().equals(c.givenName()), "Kin are named: " + c.getName().getString());
+                helper.assertTrue(!c.speciesName().isEmpty() && !c.speciesName().equals(c.givenName()), "The species is still known: " + c.speciesName());
+                names.add(c.givenName());
+            }
+            helper.assertTrue(names.size() == 3, "No two share a name: " + names);
+            CreatureEntity one = kin.get(0);
+            var tag = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NAME_TAG);
+            tag.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Pebble"));
+            chief.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, tag);
+            one.mobInteract(chief, net.minecraft.world.InteractionHand.MAIN_HAND);
+            helper.assertTrue(one.givenName().equals("Pebble") && one.getName().getString().equals("Pebble"), "A Name Tag renames it: " + one.getName().getString());
+            var saved = new net.minecraft.nbt.CompoundTag();
+            one.addAdditionalSaveData(saved);
+            one.setGivenName("");
+            one.readAdditionalSaveData(saved);
+            helper.assertTrue(one.givenName().equals("Pebble") && one.getName().getString().equals("Pebble"), "The name is saved: " + one.getName().getString());
+            cleanUp(helper, t);
+            helper.succeed();
+        });
+    }
 }

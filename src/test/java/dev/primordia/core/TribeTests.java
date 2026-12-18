@@ -24,6 +24,7 @@ public final class TribeTests {
     private static final String DIM = "minecraft:overworld";
 
     public static void main(String[] args) {
+        givenNames();
         populationAndFood();
         playerTribeRivalry();
         claimSize();
@@ -223,6 +224,32 @@ public final class TribeTests {
         check("steak 10, bread 6", TribeRules.foodValue(8, 12.8f, false) == 10 && TribeRules.foodValue(5, 6f, false) == 6);
         check("rotten flesh is worth 1", TribeRules.foodValue(4, 0.8f, true) == 1);
         check("not food is 0", TribeRules.foodValue(0, 0, false) == 0);
+    }
+
+    static void givenNames() {
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        java.util.List<String> taken = new java.util.ArrayList<>();
+        for (int i = 0; i < 200; i++) {
+            String n = dev.primordia.core.species.GivenNames.pick("Hobkin", i, taken);
+            check("a given name is a capitalised word: " + n, !n.isBlank() && Character.isUpperCase(n.charAt(0)) && n.length() <= 24);
+            taken.add(n);
+            seen.add(n.toLowerCase());
+        }
+        check("200 members of one tribe never share a name", seen.size() == 200);
+        check("the same seed gives the same name", dev.primordia.core.species.GivenNames.pick("Hobkin", 7, java.util.List.of())
+                .equals(dev.primordia.core.species.GivenNames.pick("Hobkin", 7, java.util.List.of())));
+        java.util.Set<String> a = new java.util.HashSet<>(), b = new java.util.HashSet<>();
+        for (int i = 0; i < 60; i++) {
+            a.add(dev.primordia.core.species.GivenNames.pick("Hobkin", i, java.util.List.of()).substring(0, 1));
+            b.add(dev.primordia.core.species.GivenNames.pick("Zirithster", i, java.util.List.of()).substring(0, 1));
+        }
+        check("species differ in their sounds: " + a + " " + b, !a.equals(b));
+        boolean clean = true;
+        for (String species : new String[] {"Hobkin", "Zirithster", "Skyosaurus", "Murlop", "Shitake", "Fenra", "Dikdik", "Kokling"})
+            for (int i = 0; i < 3000; i++) clean &= !dev.primordia.core.species.GivenNames.blocked(dev.primordia.core.species.GivenNames.pick(species, i, java.util.List.of()));
+        check("no name holds a blocked sound", clean);
+        check("the blocklist catches a rude word", dev.primordia.core.species.GivenNames.blocked("Shitar") && !dev.primordia.core.species.GivenNames.blocked("Miro"));
+        check("one species has thousands of names", dev.primordia.core.species.GivenNames.perSpecies() == 3000);
     }
 
     static void check(String name, boolean ok) {

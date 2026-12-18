@@ -98,7 +98,10 @@ public final class LookCard {
             ask(c, now);
             var known = infoFor(c);
             style = Style.of(c, mc, known);
-            lines.add(whose(c, mc, known));
+            // A named creature shows its species under its name (playtest 0.25.10).
+            if (!c.givenName().isEmpty()) lines.add(Component.literal(c.speciesName()).withStyle(st -> st.withColor(Tidepool.SAND & 0xFFFFFF)));
+            // Until the server answers, a kept creature that isn't yours says nothing rather than guess whose it is.
+            if (known != null || !c.isTame() || c.isOwnedBy(mc.player)) lines.add(whose(c, mc, known));
             if (known != null && !known.tribe().isEmpty()) lines.add(tribeLine(known));
             if (known != null && !known.wants().isEmpty()) lines.add(Component.translatable("primordia.look.rival_wants", known.wants()));
             StatusBoard.Entry status = c.status();
