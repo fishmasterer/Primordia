@@ -725,6 +725,102 @@ public final class TribeWorkGameTests {
         helper.succeed();
     }
 
+    /** A standing hut put up at once for a test: its order, its real blocks and the tribe's finished plan. */
+    private static dev.primordia.core.work.WorkOrder standing(GameTestHelper helper, Tribe t, HutKind kind, BlockPos rel) {
+        var server = helper.getLevel().getServer();
+        BlockPos at = helper.absolutePos(rel);
+        var o = new dev.primordia.core.work.WorkOrder(UUID.randomUUID(), Owner.settlement(t.id()), kind.blueprint(), t.totem().dim(),
+                at.getX(), at.getY(), at.getZ(), 0, true);
+        dev.primordia.neoforge.work.WorkData.get(server).board().restore(o);
+        dev.primordia.neoforge.work.Building.placeAll(helper.getLevel(), dev.primordia.neoforge.work.Blueprints.get(o.blueprint()).orElseThrow(), at, 0);
+        o.next(List.of(), step -> true);
+        TribeWorkData.get(server).put(TribeWorkData.get(server).of(t).withHut(new dev.primordia.core.tribe.HutPlan(kind, o.id(), true)));
+        dev.primordia.neoforge.tribe.HutLife.refresh();
+        return o;
+    }
+
+    private static void takeDown(GameTestHelper helper, dev.primordia.core.work.WorkOrder o) {
+        dev.primordia.neoforge.work.Building.takeDown(helper.getLevel(), o);
+        o.retire();
+        dev.primordia.neoforge.tribe.HutLife.refresh();
+    }
+
+    /** A Den has four straw beds the members sleep in, and a Mender's Hut two for the hurt; a packed-up Den has none. */
+    @GameTest(template = "floor", batch = "tribe_hut_beds")
+    public static void densAndMendersHaveStrawBeds(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var level = helper.getLevel();
+        @SuppressWarnings("removal") ServerPlayer chief = TestPlayers.mock(helper);
+        Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 0, new ArrayList<>());
+        helper.assertTrue(dev.primordia.neoforge.tribe.HutLife.beds(level, t).isEmpty(), "No beds before a Den");
+        helper.assertTrue(dev.primordia.neoforge.tribe.HutLife.mendSpot(level, t, 0).isEmpty(), "Nowhere to rest before a Mender's Hut");
+        var den = standing(helper, t, HutKind.DEN, new BlockPos(4, 1, 4));
+        var beds = dev.primordia.neoforge.tribe.HutLife.beds(level, t);
+        helper.assertTrue(beds.size() == TribeRules.POPULATION_PER_DEN, "A bed for each member the Den makes room for: " + beds.size());
+        for (var b : beds)
+            helper.assertTrue(level.getBlockState(BlockPos.containing(b)).is(dev.primordia.neoforge.tribe.TribePaint.STRAW_BED.get()), "Each bed is a straw bed");
+        takeDown(helper, den);
+        TribeWorkData.get(server).put(TribeWorkData.get(server).of(t).withoutHut(den.id()));
+        dev.primordia.neoforge.tribe.HutLife.refresh();
+        helper.assertTrue(dev.primordia.neoforge.tribe.HutLife.beds(level, t).isEmpty(), "A Den that is gone lends no beds");
+
+        var mender = standing(helper, t, HutKind.MENDER, new BlockPos(4, 1, 4));
+        var a = dev.primordia.neoforge.tribe.HutLife.mendSpot(level, t, 0);
+        var b = dev.primordia.neoforge.tribe.HutLife.mendSpot(level, t, 1);
+        helper.assertTrue(a.isPresent() && b.isPresent() && !a.get().equals(b.get()), "Two hurt members get a straw bed each");
+        helper.assertTrue(level.getBlockState(BlockPos.containing(a.get())).is(dev.primordia.neoforge.tribe.TribePaint.STRAW_BED.get()), "in the Mender's Hut");
+        takeDown(helper, mender);
+        cleanUp(helper, t);
+        helper.succeed();
+    }
+
+    /** A Watch Post shoots at monsters in range and not at anything else, and the tribe's guards hold its foot. */
+    @GameTest(template = "floor", batch = "tribe_hut_watch")
+    public static void aWatchPostShootsAndGuardsHoldIt(GameTestHelper helper) {
+        var level = helper.getLevel();
+        @SuppressWarnings("removal") ServerPlayer chief = TestPlayers.mock(helper);
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 1, kin);
+        BlockPos totem = dev.primordia.neoforge.tribe.Tribes.totemPos(t);
+        helper.assertTrue(dev.primordia.neoforge.tribe.HutLife.guardPost(level, t, kin.get(0).getUUID()).equals(totem), "Guards hold the Totem before a Watch Post");
+        var post = standing(helper, t, HutKind.WATCH_POST, new BlockPos(4, 1, 4));
+        var places = dev.primordia.neoforge.tribe.HutLife.huts(level, t, HutKind.WATCH_POST);
+        helper.assertTrue(places.size() == 1, "The Watch Post is found");
+        var place = places.get(0);
+        BlockPos held = dev.primordia.neoforge.tribe.HutLife.guardPost(level, t, kin.get(0).getUUID());
+        helper.assertTrue(!held.equals(totem) && held.distManhattan(place.base()) <= 3, "then the foot of the Watch Post: " + held);
+
+        int range = dev.primordia.neoforge.tribe.HutLife.POST_RANGE;
+        helper.assertTrue(dev.primordia.neoforge.tribe.HutLife.shootFrom(level, place, range, 3).isEmpty(), "Nothing to shoot at");
+        BlockPos out = helper.absolutePos(new BlockPos(4, 1, 4)).offset(7, 0, 0);
+        level.setBlockAndUpdate(out.below(), Blocks.STONE.defaultBlockState());
+        var cow = net.minecraft.world.entity.EntityType.COW.create(level);
+        cow.moveTo(out.getX() + 0.5, out.getY(), out.getZ() + 0.5);
+        cow.setNoAi(true);
+        level.addFreshEntity(cow);
+        helper.assertTrue(dev.primordia.neoforge.tribe.HutLife.shootFrom(level, place, range, 3).isEmpty(), "A cow is not shot at");
+        cow.discard();
+        var zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+        zombie.moveTo(out.getX() + 0.5, out.getY(), out.getZ() + 0.5);
+        zombie.setNoAi(true);
+        level.addFreshEntity(zombie);
+        var shot = dev.primordia.neoforge.tribe.HutLife.shootFrom(level, place, range, 3);
+        helper.assertTrue(shot.isPresent() && shot.get() == zombie, "A zombie in range is");
+        var arrows = level.getEntitiesOfClass(net.minecraft.world.entity.projectile.Arrow.class, new net.minecraft.world.phys.AABB(place.top()).inflate(6),
+                dev.primordia.neoforge.tribe.HutLife::isPostArrow);
+        helper.assertTrue(arrows.size() == 1 && arrows.get(0).getY() > zombie.getY() + 3, "by an arrow from the top of the post");
+        helper.assertTrue(dev.primordia.neoforge.tribe.HutLife.foe(zombie) && !dev.primordia.neoforge.tribe.HutLife.foe(kin.get(0)) && !dev.primordia.neoforge.tribe.HutLife.foe(chief),
+                "Its arrows only ever hurt foes");
+        zombie.moveTo(out.getX() + 0.5 + range, out.getY(), out.getZ() + 0.5);
+        helper.assertTrue(dev.primordia.neoforge.tribe.HutLife.shootFrom(level, place, range, 3).isEmpty(), "Out of range, it holds");
+        arrows.forEach(net.minecraft.world.entity.Entity::discard);
+        zombie.discard();
+        level.setBlockAndUpdate(out.below(), Blocks.AIR.defaultBlockState());
+        takeDown(helper, post);
+        cleanUp(helper, t);
+        helper.succeed();
+    }
+
     /** The chief packs a finished hut up and stakes it again: no food, no blocks left behind, and it works again when it stands. */
     @GameTest(template = "floor", batch = "tribe_huts_move")
     public static void aHutIsPackedUpAndStakedAgain(GameTestHelper helper) {

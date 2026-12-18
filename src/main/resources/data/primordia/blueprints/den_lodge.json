@@ -1,6 +1,7 @@
 {
   "name": "Den",
   "palette": {
+    "M": "primordia:straw_bed",
     "L": "minecraft:spruce_log[axis=y]",
     "D": "primordia:painted_planks",
     "N": "primordia:tribe_pennant",
@@ -15,8 +16,8 @@
   "layers": [
     [
       "LD.DL",
-      "D..XD",
-      "D...D",
+      "DM.XD",
+      "DMMMD",
       "DKKBD",
       "LDDDL"
     ],

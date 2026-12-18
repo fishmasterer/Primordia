@@ -1,6 +1,7 @@
 {
   "name": "Den",
   "palette": {
+    "M": "primordia:straw_bed",
     "C": "minecraft:cobblestone",
     "D": "primordia:painted_planks",
     "H": "minecraft:hay_block[axis=y]",
@@ -13,8 +14,8 @@
   "layers": [
     [
       " C.C ",
-      "C..XC",
-      "C...C",
+      "CM.XC",
+      "CMMMC",
       "CKKBC",
       " CCC "
     ],

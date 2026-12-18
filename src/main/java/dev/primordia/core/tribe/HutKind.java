@@ -22,11 +22,11 @@ import java.util.Optional;
  * @param effect   one line for the Huts tab
  */
 public enum HutKind {
-    DEN("den", "Den", 2, 120, List.of(Roles.BUILDER), "+4 members, kin hatch here"),
-    LARDER("larder", "Larder", 1, 80, List.of(Roles.GATHERER, Roles.TRADER), "+300 food store, unlocks Traders"),
-    WATCH_POST("watch_post", "Watch Post", 2, 60, List.of(Roles.HUNTER, Roles.GUARD), "Unlocks Guards, raids seen early"),
-    MENDER("mender", "Mender's Hut", 1, 80, List.of(), "Unlocks the Healer job"),
-    DRUM_CIRCLE("drum_circle", "Drum Circle", 1, 60, List.of(), "A failed performance for a rival can be played again at once");
+    DEN("den", "Den", 2, 120, List.of(Roles.BUILDER), "+4 members, straw beds to sleep in, kin hatch here"),
+    LARDER("larder", "Larder", 1, 80, List.of(Roles.GATHERER, Roles.TRADER), "+300 food store, dawn meals that heal, unlocks Traders"),
+    WATCH_POST("watch_post", "Watch Post", 2, 60, List.of(Roles.HUNTER, Roles.GUARD), "Unlocks Guards, shoots at raiders, raids seen early"),
+    MENDER("mender", "Mender's Hut", 1, 80, List.of(), "Unlocks the Healer job, the hurt rest here"),
+    DRUM_CIRCLE("drum_circle", "Drum Circle", 1, 60, List.of(), "Evening drums give Strength. A failed performance for a rival can be played again at once");
 
     private final String id, title, effect;
     private final int limit, food;

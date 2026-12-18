@@ -102,7 +102,8 @@ public final class JournalGuide {
                     "Plan a hut on the Totem screen to get a Hut Stake, then place it on your tribe's land. Staking a hut takes some food.",
                     "Your builders raise it block by block, paying from the Totem's stores and the chests beside it. A finished hut pays you DNA.",
                     "A Den makes room for 4 more members (2 Dens at most). From the second hut on, each one grows your tribe's land.",
-                    "To move a hut, sneak and use an empty hand on it, twice. It comes down and you get its stake back, to place again for no food.")),
+                    "To move a hut, sneak and use an empty hand on it, twice. It comes down and you get its stake back, to place again for no food.",
+                    "Members sleep in a Den's straw beds and mend overnight, eat at the Larder at dawn, rest at the Mender's Hut when hurt and drum at the Drum Circle for Strength. A Watch Post shoots at raiders and monsters, with your Guards at its foot.")),
             new Page("rivals", "Rival tribes", List.of(
                     "Other tribes live nearby, all settled the day you found your tribe. Pick one and a way to win it.",
                     "Win each rival one of two ways. Befriend it: play music at its Totem. Or conquer it: break its Totem and beat its chief.",
@@ -121,7 +122,8 @@ public final class JournalGuide {
                     "Materials come from building stuff: logs (4 each), planks, stone, sandstone, bricks and clay (1 each), copper ingots (2) and iron ingots (8). Wealth comes from emeralds, gold ingots and diamonds. Food goes to the town's food store.",
                     "Each day the chest takes 2 materials and 1 wealth per citizen (at least 32 materials). Anything past that waits for tomorrow, so steady deliveries beat one big pile.",
                     "Materials and wealth pay for buildings and for ringing the bell to level up.",
-                    "To move a building, sneak and use the Town Blueprint on it, twice, then place it on another plot for nothing. A building that loses a quarter of its blocks stops counting until your builders repair it.")),
+                    "To move a building, sneak and use the Town Blueprint on it, twice, then place it on another plot for nothing. A building that loses a quarter of its blocks stops counting until your builders repair it.",
+                    "Buildings are used too. Citizens sleep in the Houses' beds and mend overnight, the dawn meal is eaten at the Granary, and a Watchtower shoots at raiders and monsters further than a Watch Post.")),
             new Page("wealth", "Wealth and Cheer", List.of(
                     "Wealth has four sources. A Town Chest turns 4 emeralds or 2 gold ingots into 1 wealth and a diamond into 2, up to 1 wealth per citizen a day.",
                     "Crates you deliver on a trade route pay wealth, and a city won by trade sends caravans that pay every day. A Claim Post on a river crossing or a coast pays a little each day too.",

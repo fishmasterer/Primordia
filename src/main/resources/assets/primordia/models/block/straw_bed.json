@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:block/thin_block",
+  "textures": { "particle": "primordia:block/straw_bed", "all": "primordia:block/straw_bed" },
+  "elements": [
+    { "from": [0, 0, 0], "to": [16, 3, 16],
+      "faces": {
+        "down":  { "texture": "#all", "cullface": "down" },
+        "up":    { "texture": "#all" },
+        "north": { "texture": "#all", "uv": [0, 13, 16, 16], "cullface": "north" },
+        "south": { "texture": "#all", "uv": [0, 13, 16, 16], "cullface": "south" },
+        "west":  { "texture": "#all", "uv": [0, 13, 16, 16], "cullface": "west" },
+        "east":  { "texture": "#all", "uv": [0, 13, 16, 16], "cullface": "east" }
+      } }
+  ]
+}

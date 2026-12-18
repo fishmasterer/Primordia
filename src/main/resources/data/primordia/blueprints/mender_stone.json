@@ -1,6 +1,7 @@
 {
   "name": "Mender's Hut",
   "palette": {
+    "M": "primordia:straw_bed",
     "L": "minecraft:spruce_log[axis=y]",
     "S": "minecraft:hay_block[axis=y]",
     ".": "minecraft:air",
@@ -14,7 +15,7 @@
     [
       "CC.CC",
       "C...C",
-      "C...C",
+      "CM.MC",
       "CW.WC",
       "CCCCC"
     ],
