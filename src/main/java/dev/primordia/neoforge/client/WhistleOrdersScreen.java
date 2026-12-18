@@ -19,7 +19,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * tribe, then the town's guards.
  */
 public class WhistleOrdersScreen extends Screen {
-    static final int RING = 70, DEAD = 18;
+    static final int RING = 72, DEAD = 18, DISC = RING + 17;
     private int hovered = -1;
     private final List<OrderWheel.Entry> entries;
 
@@ -40,19 +40,76 @@ public class WhistleOrdersScreen extends Screen {
     }
 
     @Override
+    protected void init() {
+        font = Tidepool.font();
+    }
+
+    /** The order's glyph: its own wheel icon, or the one the HUD already uses for it. */
+    static String glyph(OrderWheel.Entry e) {
+        return switch (e) {
+            case WORK -> "order_work";
+            case RALLY -> "order_rally";
+            case DEFEND -> "order_defend";
+            case CALL_TEAM -> "team";
+            case CHARGE -> "stance_combat";
+            default -> "wheel_" + e.name().toLowerCase(java.util.Locale.ROOT);
+        };
+    }
+
+    static int tint(OrderWheel.Group group) {
+        return switch (group) {
+            case PACK -> Tidepool.DNA_LIGHT;
+            case TEAM -> Tidepool.SAND;
+            case TRIBE -> Tidepool.GOOD;
+            case GUARDS -> 0xFFC9D4E6;
+        };
+    }
+
+    @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
-        int cx = width / 2, cy = height / 2;
-        hovered = WhistleRules.wedge(mouseX - cx, mouseY - cy, entries.size(), DEAD);
-        for (int i = 0; i < entries.size(); i++) {
-            double a = Math.toRadians(i * 360.0 / entries.size());
-            int x = cx + (int) Math.round(Math.sin(a) * RING), y = cy - (int) Math.round(Math.cos(a) * RING);
-            String label = Tidepool.tr(entries.get(i).key());
-            int w = font.width(label);
-            boolean on = i == hovered;
-            g.fill(x - w / 2 - 4, y - 7, x + w / 2 + 4, y + 7, on ? 0xC0B08020 : 0x90000000);
-            g.drawCenteredString(font, label, x, y - 4, on ? 0xFFFFFFFF : 0xFFD8D0B0);
+        int cx = width / 2, cy = height / 2, n = entries.size();
+        hovered = WhistleRules.wedge(mouseX - cx, mouseY - cy, n, DEAD);
+        // A soft dark disc, so the ring reads over sky and grass alike.
+        for (int dy = -DISC; dy <= DISC; dy++) {
+            int half = (int) Math.sqrt(DISC * DISC - dy * dy);
+            g.fill(cx - half, cy + dy, cx + half, cy + dy + 1, 0x58070D10);
         }
-        g.drawCenteredString(font, Component.translatable("primordia.ui.whistle.hint"), cx, cy + RING + 18, 0xFFB0B0B0);
+        for (int i = 0; i < n; i++) {
+            OrderWheel.Entry e = entries.get(i);
+            double sin = Math.sin(Math.toRadians(i * 360.0 / n)), cos = Math.cos(Math.toRadians(i * 360.0 / n));
+            int x = cx + (int) Math.round(sin * RING), y = cy - (int) Math.round(cos * RING);
+            boolean on = i == hovered;
+            if (on) {
+                // A dotted pointer from the middle, and a glow behind the chosen slot.
+                for (int r = 40; r < RING - 14; r += 5) {
+                    int px = cx + (int) Math.round(sin * r), py = cy - (int) Math.round(cos * r);
+                    g.fill(px - 1, py - 1, px + 1, py + 1, Tidepool.GILT);
+                }
+                g.blitSprite(Tidepool.sprite("slot_glow"), x - 17, y - 17, 34, 34);
+            }
+            Tidepool.medallion(g, x - 12, y - 12, false);
+            Tidepool.glyph(g, glyph(e), x - 8, y - 8);
+            Tidepool.medallionRim(g, x - 12, y - 12, false);
+            String label = Tidepool.tr(e.key());
+            int w = font.width(label);
+            // Side slots carry their label outward beside them; the top and bottom ones above and below.
+            int lx = Math.abs(sin) < 0.3 ? x - w / 2 : sin > 0 ? x + 17 : x - 17 - w;
+            int ly = Math.abs(sin) < 0.3 ? (cos > 0 ? y - 25 : y + 17) : y - 4;
+            lx = Math.max(4, Math.min(width - w - 4, lx));
+            g.fill(lx - 3, ly - 2, lx + w + 3, ly + 10, on ? 0xD0070D10 : 0x90070D10);
+            if (on) g.renderOutline(lx - 4, ly - 3, w + 8, 14, Tidepool.SAND);
+            g.drawString(font, label, lx, ly, on ? Tidepool.GILT : tint(e.group), false);
+        }
+        if (hovered >= 0 && hovered < n) {
+            OrderWheel.Entry e = entries.get(hovered);
+            String group = Tidepool.tr("wheel.group." + e.group.name().toLowerCase(java.util.Locale.ROOT));
+            Tidepool.centred(g, font, group, cx, cy - 10, tint(e.group), true);
+            String name = Tidepool.fit(font, Tidepool.tr(e.key()), 2 * (RING - 16));
+            Tidepool.glowText(g, font, name, cx - font.width(name) / 2, cy + 1, Tidepool.GILT, Tidepool.GILT_SHADOW);
+        } else {
+            g.fill(cx - 2, cy - 2, cx + 2, cy + 2, Tidepool.MUTED);
+        }
+        Tidepool.centred(g, font, Tidepool.tr("whistle.hint"), cx, Math.min(height - 12, cy + DISC + 14), Tidepool.TEXT, true);
     }
 
     @Override
