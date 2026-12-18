@@ -88,6 +88,9 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Atlas | The item that maps rival cities | |
 | Star Core | What the falling star leaves; each town member takes one, and it crafts the Launch Pad | |
 | Launch Pad | Your town's Voyage block: placing it starts Voyage, using it makes or calls back your ship | launchpad, spaceport |
+| Ship Editor | The screen the Launch Pad opens while your ship stands on it: pick a hull, drive, tank, bay and two tools | shipyard, ship workshop |
+| Outpost | Your town's colony on a planet, founded with an Outpost Kit; one for each planet | colony base, settlement |
+| Outpost Kit | The item that founds an outpost where you use it on a planet | colony kit |
 | Ship; Dart, Hauler, Ark | The craft you fly in Voyage, one per player; the three hulls (names are placeholders) | rocket, spaceship |
 | Survey Lens | The Voyage tool that writes a planet's species into the Journal's Planets tab, and points to its Waymark | scanner |
 | First | One of a planet's fixed rewards, paid once: landing, each species surveyed, the apex, the Waymark | mission, quest |

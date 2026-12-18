@@ -179,9 +179,13 @@ public final class ShipMesh {
      * texel. Tiny faces (stripes' edges) take one texel each.
      */
     public static List<Face> faces(Hull h) {
+        return layout(boxes(h));
+    }
+
+    static List<Face> layout(List<Box> boxes) {
         List<Face> out = new ArrayList<>();
         int u = 0, v = 0, row = 0;
-        for (Box b : boxes(h)) {
+        for (Box b : boxes) {
             float x0 = b.x0(), y0 = b.y0(), z0 = b.z0(), x1 = b.x1(), y1 = b.y1(), z1 = b.z1();
             float W = x1 - x0, H = y1 - y0, L = z1 - z0;
             Object[][] sides = {
@@ -211,5 +215,166 @@ public final class ShipMesh {
         int bottom = 0;
         for (Face f : faces(h)) bottom = Math.max(bottom, f.v() + f.h());
         return Integer.highestOneBit(Math.max(1, bottom - 1)) << 1;
+    }
+
+    // ---- parts ------------------------------------------------------------------------------------------------
+
+    /**
+     * Where parts sit on a hull, in pixels: the nose's tip and its top, the tail, and half the body's width. Parts
+     * are drawn in their own shapes around these, so one painted texture ({@code parts.png}) serves every hull.
+     */
+    public record Anchor(float nose, float noseTop, float tail, float half) {}
+
+    public static Anchor anchor(Hull h) {
+        return switch (h) {
+            case DART -> new Anchor(21, 11, -16, 7);
+            case HAULER -> new Anchor(21, 12, -24, 8);
+            case ARK -> new Anchor(25, 12, -26, 9);
+        };
+    }
+
+    /** What a part's boxes are measured from. */
+    enum From { TAIL, NOSE, NOSE_TOP, SIDES, BELLY }
+
+    static From from(ShipPart p) {
+        return switch (p) {
+            case SPRINT_DRIVE, FAR_DRIVE, DEEP_DRIVE -> From.TAIL;
+            case FUEL_SCOOP -> From.NOSE;
+            case FLOODLIGHT -> From.NOSE_TOP;
+            case LONG_TANK, CABIN, PLATING, AFTERBURNER -> From.SIDES;
+            default -> From.BELLY;
+        };
+    }
+
+    private static void raw(List<Box> out, float x0, float y0, float z0, float x1, float y1, float z1, Mat m) {
+        out.add(new Box(x0, y0, z0, x1, y1, z1, m));
+    }
+
+    private static void rawPair(List<Box> out, float x0, float y0, float z0, float x1, float y1, float z1, Mat m) {
+        raw(out, x0, y0, z0, x1, y1, z1, m);
+        raw(out, -x1, y0, z0, -x0, y1, z1, m);
+    }
+
+    /**
+     * A part's own boxes, measured from its anchor ({@link #from}): the tail's end, the nose's tip, the top of the
+     * nose, the body's sides (x counted out from the side, both sides drawn) or the keel. The standard parts are
+     * the hull itself and draw nothing.
+     */
+    public static List<Box> partShape(ShipPart p) {
+        List<Box> b = new ArrayList<>();
+        switch (p) {
+            case SPRINT_DRIVE -> {
+                raw(b, -3, 6, -6, 3, 11, 0, Mat.ENGINE);
+                raw(b, -2, 7, -7, 2, 10, -6, Mat.GLOW);
+            }
+            case FAR_DRIVE -> {
+                raw(b, -4, 5, -5, 4, 12, 0, Mat.ENGINE);
+                raw(b, -5, 7, -3, 5, 10, -1, Mat.TRIM);
+                raw(b, -3, 6, -6, 3, 11, -5, Mat.GLOW);
+            }
+            case DEEP_DRIVE -> {
+                raw(b, -5, 4, -8, 5, 13, 0, Mat.ENGINE);
+                raw(b, -6, 6, -3, 6, 11, -1, Mat.TRIM);
+                raw(b, -6, 6, -7, 6, 11, -5, Mat.TRIM);
+                raw(b, -4, 5, -9, 4, 12, -8, Mat.GLOW);
+                raw(b, -1, 13, -5, 1, 15, -3, Mat.CORE);
+            }
+            case LONG_TANK -> {
+                rawPair(b, 2, 3, -6, 5, 6, 6, Mat.TRIM);
+                rawPair(b, 2.5f, 3.5f, 6, 4.5f, 5.5f, 8, Mat.ENGINE);
+            }
+            case DEEP_HOLD -> {
+                raw(b, -6, 0, -10, 6, 2, 2, Mat.HULL);
+                raw(b, -6.05f, 0.5f, -9, 6.05f, 1.5f, 1, Mat.TRIM);
+            }
+            case CABIN -> rawPair(b, 0, 9, -5, 1.5f, 12, 7, Mat.GLASS);
+            case PLATING -> {
+                rawPair(b, 0, 4, -12, 1, 8, 9, Mat.ENGINE);
+                rawPair(b, 1, 5, -10, 1.05f, 7, 7, Mat.TRIM);
+            }
+            case AFTERBURNER -> {
+                rawPair(b, 1, 10, -16, 4, 13, -7, Mat.ENGINE);
+                rawPair(b, 1.5f, 10.5f, -17, 3.5f, 12.5f, -16, Mat.GLOW);
+            }
+            case FUEL_SCOOP -> {
+                raw(b, -3, 2, -10, 3, 5, -2, Mat.ENGINE);
+                raw(b, -2, 2.5f, -2, 2, 4.5f, -1.5f, Mat.GLOW);
+            }
+            case CARGO_MAGNET -> {
+                raw(b, -3, 0.5f, 2.5f, 3, 2, 6.5f, Mat.ENGINE);
+                raw(b, -2, 0, 3.5f, 2, 0.5f, 5.5f, Mat.GLOW);
+            }
+            case FLOODLIGHT -> {
+                raw(b, -1.5f, 0, -6, 1.5f, 2, -3, Mat.ENGINE);
+                raw(b, -1, 0.5f, -3, 1, 1.5f, -2.5f, Mat.GLOW);
+            }
+            default -> { }
+        }
+        return b;
+    }
+
+    /** Every part's faces on the parts texture, laid out once in part order so the painter and the renderer agree. */
+    private static final java.util.Map<ShipPart, List<Face>> PART_FACES = new java.util.EnumMap<>(ShipPart.class);
+    private static final int PARTS_H;
+
+    static {
+        List<Box> all = new ArrayList<>();
+        java.util.Map<ShipPart, int[]> span = new java.util.EnumMap<>(ShipPart.class);
+        for (ShipPart p : ShipPart.values()) {
+            List<Box> shape = partShape(p);
+            span.put(p, new int[]{all.size() * 6, (all.size() + shape.size()) * 6});
+            all.addAll(shape);
+        }
+        List<Face> faces = layout(all);
+        int bottom = 0;
+        for (Face f : faces) bottom = Math.max(bottom, f.v() + f.h());
+        PARTS_H = Integer.highestOneBit(Math.max(1, bottom - 1)) << 1;
+        span.forEach((p, s) -> PART_FACES.put(p, List.copyOf(faces.subList(s[0], s[1]))));
+    }
+
+    /** The parts texture's height; its width is {@link #ATLAS_W}. */
+    public static int partsHeight() {
+        return PARTS_H;
+    }
+
+    /** A part's faces where its shape was measured, for the painter. */
+    public static List<Face> partFaces(ShipPart p) {
+        return PART_FACES.get(p);
+    }
+
+    /** The faces of a design's parts in place on its hull, with their places on the parts texture. */
+    public static List<Face> partFaces(ShipDesign d) {
+        Anchor a = anchor(d.hull());
+        List<Face> out = new ArrayList<>();
+        for (ShipPart p : d.parts()) {
+            for (Face f : PART_FACES.get(p)) {
+                Box b = f.box();
+                float dx = 0, dy = 1, dz = 0; // +1: the feet stand on the ground
+                switch (from(p)) {
+                    case TAIL -> dz = a.tail();
+                    case NOSE -> dz = a.nose();
+                    case NOSE_TOP -> { dz = a.nose(); dy += a.noseTop(); }
+                    case SIDES -> dx = Math.signum(b.x0() + b.x1()) * a.half();
+                    case BELLY -> { }
+                }
+                float[][] c = new float[4][];
+                for (int k = 0; k < 4; k++) c[k] = new float[]{f.corners()[k][0] + dx, f.corners()[k][1] + dy, f.corners()[k][2] + dz};
+                out.add(new Face(new Box(b.x0() + dx, b.y0() + dy, b.z0() + dz, b.x1() + dx, b.y1() + dy, b.z1() + dz, b.mat()),
+                        f.side(), c, f.w(), f.h(), f.u(), f.v()));
+            }
+        }
+        return out;
+    }
+
+    /** Where a slot's marker sits on the hull in the Ship Editor, in blocks of rig space. */
+    public static double[] slotPoint(Hull h, ShipPart.Slot slot, int mount) {
+        Anchor a = anchor(h);
+        return switch (slot) {
+            case DRIVE -> new double[]{0, 10 / 16.0, (a.tail() - 2) / 16.0};
+            case TANK -> new double[]{(a.half() + 4) / 16.0, 6 / 16.0, 0};
+            case BAY -> new double[]{-(a.half() + 2) / 16.0, 11 / 16.0, -2 / 16.0};
+            case TOOL -> mount == 0 ? new double[]{0, (a.noseTop() + 3) / 16.0, (a.nose() - 4) / 16.0}
+                    : new double[]{0, 2 / 16.0, 4 / 16.0};
+        };
     }
 }

@@ -43,6 +43,20 @@ public final class ShipClient {
         Minecraft.getInstance().setScreen(new StarChartScreen(msg.chart()));
     }
 
+    /** The server opened the Ship Editor: the pilot used a pad with their ship parked on it. */
+    public static void openEditor(dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor msg) {
+        Minecraft.getInstance().setScreen(new ShipEditorScreen(msg));
+    }
+
+    /** The local player's species colour, which tints their ship's trim. */
+    static int speciesPaint(net.minecraft.world.entity.player.Player owner) {
+        if (owner != null) {
+            var g = dev.primordia.neoforge.form.Forms.get(owner).genome();
+            if (g.isPresent()) return g.get().paint().base() & 0xFFFFFF;
+        }
+        return 0x368CA0;
+    }
+
     private static float meter;
     private static String hazard = "";
 
@@ -156,19 +170,27 @@ public final class ShipClient {
             pose.mulPose(Axis.XP.rotationDegrees(-pitch));
             pose.mulPose(Axis.ZP.rotationDegrees(bank));
             pose.translate(0, -0.5, 0);
-            int paint = 0x368CA0;
-            var owner = s.owner() == null ? null : s.level().getPlayerByUUID(s.owner());
-            if (owner != null) {
-                var g = dev.primordia.neoforge.form.Forms.get(owner).genome();
-                if (g.isPresent()) {
-                    paint = g.get().paint().base() & 0xFFFFFF;
-                }
-            }
+            int paint = speciesPaint(s.owner() == null ? null : s.level().getPlayerByUUID(s.owner()));
             int overlay = OverlayTexture.pack(0, OverlayTexture.v(s.hurtTime > 0));
-            VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(texture(s.hull())));
+            draw(s.design(), pose, buffers, light, overlay, paint);
+            pose.popPose();
+            super.render(s, yaw, partial, pose, buffers, light);
+        }
+
+        /** The parts' own texture, painted by tools/ship-preview/paint.py: one for every hull. */
+        static final ResourceLocation PARTS = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "textures/entity/ship/parts.png");
+
+        /** Draws a design: its hull from the hull's texture, then what is fitted to it from the parts texture. */
+        public static void draw(dev.primordia.core.voyage.ShipDesign d, PoseStack pose, MultiBufferSource buffers, int light, int overlay, int paint) {
+            quads(buffers.getBuffer(RenderType.entityCutoutNoCull(texture(d.hull()))), pose, faces(d.hull()), ShipMesh.atlasHeight(d.hull()), light, overlay, paint);
+            java.util.List<ShipMesh.Face> parts = ShipMesh.partFaces(d);
+            if (!parts.isEmpty()) quads(buffers.getBuffer(RenderType.entityCutoutNoCull(PARTS)), pose, parts, ShipMesh.partsHeight(), light, overlay, paint);
+        }
+
+        private static void quads(VertexConsumer vc, PoseStack pose, java.util.List<ShipMesh.Face> faces, float ah, int light, int overlay, int paint) {
             var last = pose.last();
-            float aw = ShipMesh.ATLAS_W, ah = ShipMesh.atlasHeight(s.hull());
-            for (ShipMesh.Face f : faces(s.hull())) {
+            float aw = ShipMesh.ATLAS_W;
+            for (ShipMesh.Face f : faces) {
                 ShipMesh.Mat m = f.box().mat();
                 int argb = 0xFF000000 | (m == ShipMesh.Mat.TRIM ? paint : 0xFFFFFF);
                 int lit = m.lit() ? LightTexture.FULL_BRIGHT : light;
@@ -180,8 +202,6 @@ public final class ShipClient {
                             .setOverlay(overlay).setLight(lit).setNormal(last, n[0], n[1], n[2]);
                 }
             }
-            pose.popPose();
-            super.render(s, yaw, partial, pose, buffers, light);
         }
     }
 }

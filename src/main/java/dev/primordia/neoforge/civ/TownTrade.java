@@ -162,7 +162,7 @@ public final class TownTrade {
     }
 
     /** Puts {@code n} of {@code item} into the stores, only if all of it fits. */
-    static boolean put(List<Container> stores, String item, int n) {
+    public static boolean put(List<Container> stores, String item, int n) {
         Item it = BuiltInRegistries.ITEM.get(ResourceLocation.parse(item));
         int room = 0;
         for (Container c : stores)

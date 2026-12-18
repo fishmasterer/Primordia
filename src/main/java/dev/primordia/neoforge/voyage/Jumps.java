@@ -81,7 +81,7 @@ public final class Jumps {
         CompoundTag t = new CompoundTag();
         ShipRecord r = Voyage.Data.get(p.server).ship(p.getUUID()).orElse(ShipRecord.fresh(p.getUUID(), ship.hull()));
         t.putInt("Fuel", r.fuel());
-        t.putInt("Tank", r.hull().tank);
+        t.putInt("Tank", r.stats().tank());
         t.putInt("Drive", drive(p));
         t.putString("Here", Planets.entryAt(ship.level()).map(Map.Entry::getKey).orElse(PlanetRules.HOME));
         CompoundTag cover = new CompoundTag();
@@ -90,9 +90,9 @@ public final class Jumps {
         return t;
     }
 
-    /** The outermost ring this pilot's drive reaches. Ring 2 and 3 drives are found on planets. */
+    /** The outermost ring this pilot's ship reaches: its fitted drive's. Far and Deep drives are found on planets, then fitted at the pad. */
     static int drive(ServerPlayer p) {
-        return PlanetRules.driveRing(Voyage.Data.get(p.server).drives(p.getUUID()));
+        return Voyage.Data.get(p.server).ship(p.getUUID()).map(r -> r.stats().ring()).orElse(1);
     }
 
     /** The jump, server side: checks everything again, then moves the ship and its riders. */
@@ -117,14 +117,22 @@ public final class Jumps {
         }
         // Where: over the home pad, or over the planet's first landing zone.
         BlockPos ground;
+        boolean atOutpost = false;
         if (planet == null) {
             BlockPos pad = Voyage.town(p).flatMap(t -> d.pad(t.id())).map(Voyage.Site::pos).orElse(to.getSharedSpawnPos());
             ground = pad;
         } else {
-            List<Integer> zone = planet.zones().isEmpty() ? List.of(0, 0) : planet.zones().get(0);
-            to.getChunk(zone.get(0) >> 4, zone.get(1) >> 4); // generate it now
-            ground = to.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(zone.get(0), 0, zone.get(1)));
-            if (ground.getY() <= to.getMinBuildHeight() + 1) ground = new BlockPos(zone.get(0), 64, zone.get(1));
+            // A town with an outpost here arrives over it (the colony is its fast travel point); others over the landing zone.
+            Optional<BlockPos> outpost = Outposts.padOf(p, to);
+            if (outpost.isPresent()) {
+                ground = outpost.get();
+                atOutpost = true;
+            } else {
+                List<Integer> zone = planet.zones().isEmpty() ? List.of(0, 0) : planet.zones().get(0);
+                to.getChunk(zone.get(0) >> 4, zone.get(1) >> 4); // generate it now
+                ground = to.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(zone.get(0), 0, zone.get(1)));
+                if (ground.getY() <= to.getMinBuildHeight() + 1) ground = new BlockPos(zone.get(0), 64, zone.get(1));
+            }
         }
         double y = Math.min(ground.getY() + PlanetRules.ARRIVE_ABOVE, to.getMaxBuildHeight() - 16);
         Vec3 at = new Vec3(ground.getX() + 0.5, y, ground.getZ() + 0.5);
@@ -137,7 +145,7 @@ public final class Jumps {
         ShipEntity fresh = Voyage.SHIP.get().create(to);
         if (fresh == null) return false;
         r = r.withBody(fresh.getUUID());
-        fresh.setUp(ship.hull(), p.getUUID(), r.generation());
+        fresh.setUp(r.design(), p.getUUID(), r.generation());
         fresh.setHealth(ship.getHealth());
         for (int i = 0; i < ship.bay().getContainerSize(); i++) fresh.bay().setItem(i, ship.bay().removeItemNoUpdate(i));
         fresh.moveTo(at.x, at.y, at.z, ship.getYRot(), 0);
@@ -162,7 +170,9 @@ public final class Jumps {
             if (moved != null) remounts.get().add(new Remount(fresh.getUUID(), moved.getUUID(), to.dimension(), seats.get(i), now + 3));
         }
         if (planet != null) {
-            Planets.setBeacon(p, to, ground);
+            if (atOutpost) Outposts.homeIn(p, to, ground);
+            else Planets.setBeacon(p, to, ground);
+            p.awardRecipesByKey(List.of(Outposts.KIT_RECIPE)); // a first landing teaches the Outpost Kit
             for (Entity e : riders) if (e instanceof ServerPlayer sp) firstLanding(sp, target, planet);
         }
         shown.get().remove(p.getUUID());
