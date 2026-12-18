@@ -37,7 +37,10 @@ public class HideDrumItem extends Item {
         int cooldown = COOLDOWN;
         if (player instanceof ServerPlayer sp) {
             if (dev.primordia.neoforge.tribe.RivalMusic.played(sp, dev.primordia.core.tribe.MusicRules.Instrument.DRUM)) cooldown = InstrumentItem.CALL_COOLDOWN;
-            else play(sp);
+            else {
+                play(sp);
+                InstrumentItem.rouse(sp, dev.primordia.core.tribe.MusicRules.Instrument.DRUM);
+            }
         }
         player.getCooldowns().addCooldown(this, cooldown);
         return InteractionResultHolder.consume(player.getItemInHand(hand));
@@ -76,5 +79,6 @@ public class HideDrumItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         lines.add(Notify.text("goods.hide_drum_item.play_while_impressing_wild").withStyle(ChatFormatting.GRAY));
         lines.add(Notify.text("goods.hide_drum_item.play_at_rival_totem").withStyle(ChatFormatting.GRAY));
+        lines.add(Notify.text("goods.instrument_item.rouse_tip_drum").withStyle(ChatFormatting.GRAY));
     }
 }

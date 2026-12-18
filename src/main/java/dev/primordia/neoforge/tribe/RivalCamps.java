@@ -111,6 +111,26 @@ public final class RivalCamps {
         p.displayClientMessage(Notify.text("tribe.rival_camps.member_answers_to_chief", tribe), true);
     }
 
+    /**
+     * A rival chief greeted by a player: a few blunt words on a card of its own, by its mood, naming the instruments
+     * its tribe listens to and what it wants carried today ({@link dev.primordia.core.tribe.RivalChiefTalk}).
+     */
+    public static void chiefTalk(net.minecraft.server.level.ServerPlayer p, Entity e) {
+        Optional<dev.primordia.core.tribe.RivalTribe> found = rivalOf(e).flatMap(id -> RivalSavedData.get(p.server).get(id));
+        if (found.isEmpty()) return;
+        var r = found.get();
+        List<String> instruments = new ArrayList<>();
+        if (!r.won()) for (var i : r.wantedInstruments()) instruments.add(i.title);
+        String ask = r.won() ? "" : r.askToday(WorldClock.day(p.server)).name().toLowerCase(java.util.Locale.ROOT);
+        List<String> lines = dev.primordia.core.tribe.RivalChiefTalk.lines(r.name(), dev.primordia.core.tribe.RivalRules.mood(Rivals.meter(p.server, r)),
+                r.won(), instruments, ask, p.getRandom().nextInt(1 << 16));
+        Notify.Readout card = Notify.readout("totem", Component.literal("Chief of the " + r.name()));
+        card.line(Component.literal("\u201C" + lines.get(0) + "\u201D"));
+        for (int i = 1; i < lines.size(); i++) card.line(Component.literal("\u201C" + lines.get(i) + "\u201D").withStyle(ChatFormatting.GRAY));
+        card.send(p);
+        e.playSound(dev.primordia.neoforge.sound.PrimordiaSounds.TRIBE_AGREE.get(), 0.7f, 0.7f);
+    }
+
     public static boolean isChief(Entity e) {
         return e.getPersistentData().getBoolean(TAG_CHIEF);
     }

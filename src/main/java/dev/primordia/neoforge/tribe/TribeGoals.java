@@ -86,8 +86,13 @@ public final class TribeGoals {
         goals.addGoal(TribeLife.GATHER_PRIORITY, new Fetch.FetchGoal(c)); // beats a builder's wait on wood or stone; gives way to the day
         goals.addGoal(dev.primordia.core.job.Ladder.Rung.HELP_OUT.priority(), new HelpOut.HelpGoal(c)); // after every job's own goals
         TribeLife.add(c, goals);
-        targets.addGoal(4, new NearestAttackableTargetGoal<>(c, Monster.class, 10, true, false,
-                e -> !(e instanceof Creeper) && defending(c) && inClaim(c, e)));
+        // Guards clear monsters off the tribe's land on their own, from further off and without needing a clear line
+        // of sight (playtest 0.25.8: guards stood by while zombies walked the camp); everyone joins under Defend.
+        targets.addGoal(4, new NearestAttackableTargetGoal<>(c, Monster.class, 10, false, false,
+                e -> !(e instanceof Creeper) && !c.isBaby() && meetsRaiders(c) && inClaim(c, e)) {
+            @Override
+            protected double getFollowDistance() { return Math.max(GUARD_SIGHT, super.getFollowDistance()); }
+        });
         // Night prowlers after the Totem's food: every grown member fights them, whatever the order.
         targets.addGoal(3, new NearestAttackableTargetGoal<>(c, CreatureEntity.class, 10, true, false,
                 e -> NightProwlers.isProwler(e) && !c.isBaby() && tribe(c).isPresent()));
@@ -96,6 +101,9 @@ public final class TribeGoals {
         targets.addGoal(2, new NearestAttackableTargetGoal<>(c, CreatureEntity.class, 10, false, false,
                 e -> RivalRaids.isRaider(e) && !c.isBaby() && meetsRaiders(c) && inClaim(c, e)));
     }
+
+    /** How far a guard or defender spots a monster on the tribe's land. */
+    static final double GUARD_SIGHT = 24;
 
     /** A guard not out with the chief's party, or any member under the Defend order. */
     public static boolean meetsRaiders(CreatureEntity c) {

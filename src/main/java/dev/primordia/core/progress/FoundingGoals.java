@@ -165,7 +165,7 @@ public final class FoundingGoals {
         if (music && !r.instrument().isEmpty()) out.add(new Goal("Craft a " + r.instrument() + ": " + r.name() + " want to hear it", 0, 1));
         if (!r.hut().isEmpty()) out.add(new Goal("Build a " + r.hut() + ": " + lowerFirst(r.hutEffect()), 0, 1));
         out.add(switch (r.route()) {
-            case "trade" -> new Goal("Trade with " + r.name() + (r.ask().isEmpty() ? "" : ": carry them loads of " + r.ask()), r.have(), r.need());
+            case "trade" -> new Goal("Trade with " + r.name() + (r.ask().isEmpty() ? "" : ": bring loads of " + r.ask() + ", or hand them to your Trader"), r.have(), r.need());
             case "trials" -> new Goal("Befriend " + r.name() + ": play for them at their Totem", r.have(), r.need());
             case "raid" -> new Goal("Conquer " + r.name() + ": break their Totem, beat their chief", r.have(), r.need());
             default -> new Goal("Win " + r.words() + ": play music at their Totem, or conquer it", won, total);

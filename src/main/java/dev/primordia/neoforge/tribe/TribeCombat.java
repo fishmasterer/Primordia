@@ -30,6 +30,38 @@ public final class TribeCombat {
 
     static void register() {
         WorldClock.every(TribeCombatRules.HEAL_TICKS, TribeCombat::healAll);
+        // The camp's own fires don't burn the camp (playtest 0.25.8: members walked into the hearth and campfires
+        // set by the Totem until they died). Other fire and lava still hurt.
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) -> {
+            if (e.getSource().is(net.minecraft.world.damagesource.DamageTypes.CAMPFIRE) && e.getEntity() instanceof CreatureEntity c
+                    && !c.level().isClientSide() && campfireSafe(c)) e.setCanceled(true);
+        });
+    }
+
+    /** A tribe's member or a rival tribe's: at home around campfires. */
+    public static boolean campfireSafe(CreatureEntity c) {
+        return RivalCamps.rivalOf(c).isPresent() || TribeRoles.tribeOf(c).isPresent();
+    }
+
+    /**
+     * What a heal looks like (playtest 0.25.8: "there's no healing animation for the healers"): the healer turns to
+     * its patient and swings, green motes run from one to the other, and a soft chime plays.
+     */
+    static void showHeal(ServerLevel level, CreatureEntity healer, CreatureEntity patient) {
+        level.sendParticles(ParticleTypes.HEART, patient.getX(), patient.getY() + patient.getBbHeight() + 0.3, patient.getZ(), 1, 0.2, 0.1, 0.2, 0);
+        if (healer == patient) return;
+        healer.getLookControl().setLookAt(patient);
+        healer.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
+        net.minecraft.world.phys.Vec3 from = healer.position().add(0, healer.getBbHeight() * 0.7, 0);
+        net.minecraft.world.phys.Vec3 to = patient.position().add(0, patient.getBbHeight() * 0.6, 0);
+        int steps = Math.max(3, (int) (from.distanceTo(to) * 2));
+        for (int i = 0; i <= steps; i++) {
+            net.minecraft.world.phys.Vec3 at = from.lerp(to, i / (double) steps);
+            level.sendParticles(ParticleTypes.HAPPY_VILLAGER, at.x, at.y, at.z, 1, 0.05, 0.05, 0.05, 0);
+        }
+        level.sendParticles(ParticleTypes.HAPPY_VILLAGER, from.x, from.y + 0.4, from.z, 4, 0.3, 0.2, 0.3, 0);
+        level.playSound(null, healer.blockPosition(), net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME,
+                net.minecraft.sounds.SoundSource.NEUTRAL, 0.6f, 1.3f);
     }
 
     /** Sets a member's fighting modifiers for its role; members out of a fighting role lose them. */
@@ -67,7 +99,7 @@ public final class TribeCombat {
                 if (!(level.getEntity(m.id()) instanceof CreatureEntity c) || !c.isAlive() || c.isDowned() || c.getHealth() >= c.getMaxHealth()) continue;
                 if (c.distanceToSqr(healer) > r2) continue;
                 c.heal(amount);
-                level.sendParticles(ParticleTypes.HEART, c.getX(), c.getY() + c.getBbHeight() + 0.3, c.getZ(), 1, 0.2, 0.1, 0.2, 0);
+                showHeal(level, healer, c);
                 healed++;
             }
         }
