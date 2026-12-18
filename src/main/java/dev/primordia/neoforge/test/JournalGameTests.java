@@ -204,4 +204,23 @@ public final class JournalGameTests {
                     net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Primordia.MODID, path)), "ItemLessons names an item that isn't registered: " + path);
         helper.succeed();
     }
+
+    /** Feature discovery: the advancement map loads, every page of it hangs off the stage tree, and code awards land. */
+    @GameTest(template = "floor", batch = "journal")
+    public static void discoveryAdvancementsLoad(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        int found = 0;
+        for (var holder : server.getAdvancements().getAllAdvancements()) {
+            var id = holder.id();
+            if (!Primordia.MODID.equals(id.getNamespace()) || !id.getPath().startsWith("discover/")) continue;
+            found++;
+            helper.assertTrue(holder.value().parent().isPresent() && server.getAdvancements().get(holder.value().parent().get()) != null,
+                    id + " hangs off a loaded parent");
+        }
+        helper.assertTrue(found >= 20, "The discovery map loaded (" + found + ")");
+        ServerPlayer p = TestPlayers.mock(helper);
+        dev.primordia.neoforge.stage.Transitions.award(p, "discover/befriend");
+        helper.assertTrue(dev.primordia.neoforge.stage.Transitions.has(p, "discover/befriend"), "A code-awarded discovery is granted");
+        helper.succeed();
+    }
 }

@@ -73,6 +73,7 @@ public final class Goals {
         EvolutionData d = Evolution.get(player);
         boolean first = !d.goals().alphaSpecies().contains(species);
         if (first) Evolution.set(player, d.withGoals(d.goals().withAlpha(species)));
+        dev.primordia.neoforge.stage.Transitions.award(player, "discover/alpha");
         StudyLadders.reach(player, species, alpha.genome().map(g -> g.name()).filter(n -> !n.isBlank()).orElse(alpha.getName().getString()),
                 dev.primordia.core.progress.StudyLadder.Rung.ALPHA);
         if (part.isEmpty()) return;
