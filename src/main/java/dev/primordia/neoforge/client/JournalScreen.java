@@ -38,7 +38,7 @@ public class JournalScreen extends Screen {
 
     public enum Tab {
         YOU("you", "nest_home"), HOME("home", "team"), PACK("pack", "order_rally"), SPECIES("species", "rapport"), PARTS("parts", "nest_evolve"),
-        GUIDE("guide", "ability_style"), LINEAGE("lineage", "pack"), NEWS("news", "nest_call"), SEARCH("search", "search");
+        GUIDE("guide", "ability_style"), LINEAGE("lineage", "pack"), PLANETS("planets", "display_glow"), NEWS("news", "nest_call"), SEARCH("search", "search");
 
         final String key, glyph;
 
@@ -49,6 +49,7 @@ public class JournalScreen extends Screen {
     private static List<Tab> tabs() {
         List<Tab> out = new java.util.ArrayList<>(List.of(Tab.values()));
         if (ClientJournal.home().isEmpty()) out.remove(Tab.HOME);
+        if (ShipClient.planets().isEmpty()) out.remove(Tab.PLANETS); // shown from your first landing
         return out;
     }
 
@@ -461,6 +462,10 @@ public class JournalScreen extends Screen {
                 for (Found f : found())
                     out.add(new Row(f.hit().item().title(), Tidepool.tr("journal.search.kind." + f.hit().item().kind().id), T.muted(), false));
             }
+            case PLANETS -> {
+                for (var e : ShipClient.planets().planets())
+                    out.add(new Row(e.name(), Tidepool.tr("journal.count", e.done(), e.lines().size()), e.done() == e.lines().size() ? GOOD_INK : T.muted(), false));
+            }
             case NEWS -> {
                 long now = net.minecraft.Util.getMillis();
                 for (ClientNews.Entry e : ClientNews.entries())
@@ -783,6 +788,7 @@ public class JournalScreen extends Screen {
             case HOME -> String.valueOf(ClientJournal.home().rivals().size());
             case NEWS -> String.valueOf(ClientNews.entries().size());
             case SEARCH -> query.isBlank() && found().isEmpty() ? "" : String.valueOf(found().size());
+            case PLANETS -> String.valueOf(ShipClient.planets().planets().size());
             case YOU -> "";
         };
         T.heading(g, font, Tidepool.tr(tab == Tab.HOME ? "journal.home.list." + ClientJournal.home().kind() : "journal." + tab.key + ".list"), listX(), f.y() + 12, listW() - font.width(count) - 6);
@@ -800,6 +806,7 @@ public class JournalScreen extends Screen {
             case PACK -> Tidepool.tr("journal.pack.footer", snap.companions().size(), snap.progress().packSlots());
             case NEWS -> Tidepool.tr("journal.news.footer");
             case SEARCH -> Tidepool.tr(query.isBlank() && !found().isEmpty() ? "journal.search.footer_pins" : "journal.search.footer");
+            case PLANETS -> Tidepool.tr("journal.planets.footer", ShipClient.planets().waymarks(), ShipClient.planets().waymarksNeeded());
         };
         g.drawString(font, Tidepool.fit(font, footer, listW()), listX(), f.bottom() - 16, T.muted(), false);
 
@@ -817,6 +824,7 @@ public class JournalScreen extends Screen {
             case HOME -> drawHome(g);
             case NEWS -> drawNews(g);
             case SEARCH -> drawSearch(g);
+            case PLANETS -> drawPlanet(g);
             case YOU -> { }
         }
         if ((tab == Tab.SPECIES || tab == Tab.PARTS) && tileTip != null) T.tooltip(g, font, List.of(tileTip), mx, my, width, height);
@@ -2666,6 +2674,28 @@ public class JournalScreen extends Screen {
      * The right page: what the Totem or Town Hall shows, read-only, then the chosen rival with the one relationship
      * bar. Actions stay at the block.
      */
+    /** A planet's page: what it is, how your body stands up to it, and its firsts with what each paid or will pay. */
+    private void drawPlanet(GuiGraphics g) {
+        var all = ShipClient.planets().planets();
+        if (selected >= all.size()) return;
+        var e = all.get(selected);
+        int y = pageTitle(g, e.name(), e.family().isEmpty() ? "" : Tidepool.tr("journal.planets.family", e.family()));
+        y = drawWrapped(g, e.blurb(), pageX(), y, pageW(), T.muted()) + 3;
+        y = fact(g, Tidepool.tr("journal.planets.cover"), e.cover() + "%", y, e.cover() >= 100 ? GOOD_INK : e.cover() >= 40 ? WARY_INK : BAD_INK);
+        y += 3;
+        g.fill(pageX(), y, pageX() + pageW(), y + 1, T.rule());
+        y += 5;
+        for (var l : e.lines()) {
+            String dna = Tidepool.tr(l.done() ? "journal.planets.paid" : "journal.planets.pays", l.dna());
+            if (l.done()) tick(g, pageX(), y, GOOD_INK);
+            else Tidepool.gem(g, "sand", pageX() + 1, y + 1);
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.planets.line." + l.key(), l.arg()), pageW() - 16 - font.width(dna)),
+                    pageX() + 11, y, l.done() ? T.text() : T.muted(), false);
+            Tidepool.right(g, font, dna, pageX() + pageW(), y, l.done() ? T.muted() : T.dna(), false);
+            y += 11;
+        }
+    }
+
     private void drawHome(GuiGraphics g) {
         var home = ClientJournal.home();
         int y = pageTitle(g, home.name(), home.kind().equals("tribe") ? Tidepool.tr("journal.home.chief") : home.sub());

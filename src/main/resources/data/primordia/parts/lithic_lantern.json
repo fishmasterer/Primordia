@@ -1,0 +1,23 @@
+{
+ "model": "primordia:parts/lithic_lantern",
+ "slot": "detail",
+ "family": "gland",
+ "socket": "surface",
+ "complexity": 8,
+ "cost": 70,
+ "reach": 0.3,
+ "stats": {
+  "perception": 2
+ },
+ "abilities": [
+  "primordia:night_eyes"
+ ],
+ "unlock": {
+  "type": "none",
+  "biome_tag": "primordia:is_hush"
+ },
+ "display": {
+  "type": "primordia:glow",
+  "power": 3
+ }
+}

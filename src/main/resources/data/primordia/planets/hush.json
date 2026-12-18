@@ -23,5 +23,15 @@
     ]
   ],
   "edge": 1500,
-  "blurb": "Airless grey moon. Low gravity, and sound does not carry."
+  "blurb": "Airless grey moon. Low gravity, and sound does not carry: life here speaks in light.",
+  "life": {
+    "family": "Lithic",
+    "biome": "primordia:hush_plains",
+    "tag": "primordia:is_hush",
+    "apex": "primordia:apex/hush.json",
+    "waymark": [
+      150,
+      -110
+    ]
+  }
 }

@@ -12,6 +12,7 @@ import dev.primordia.core.tribe.ChiefCopy;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeRules;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.civ.TownHallBlock;
 import dev.primordia.neoforge.civ.TownHallBlockEntity;
 import dev.primordia.neoforge.civ.TownSavedData;
@@ -2403,6 +2404,106 @@ public final class TownGameTests {
         helper.assertTrue(skyfall.pending(town), "The star is still due (saved), so it falls again");
         skyfall.forget(town);
         helper.succeed();
+    }
+
+    // ---- Voyage, step 3: life on the planets ----------------------------------------------------------------------
+
+    /**
+     * Hush's life, end to end, on the test world (the functions take the planet by id, since the game test server
+     * has no Hush dimension): four Lithic species from the species generator, the Survey Lens's firsts, the apex that
+     * watches once every species is surveyed, its family's samples, and the Waymark's mark.
+     */
+    @GameTest(template = "floor", batch = "voyage_life", timeoutTicks = 100)
+    public static void hushLifeIsSurveyedItsApexCalmedAndItsWaymarkTaken(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        chief(helper, p);
+        var level = helper.getLevel();
+        String hush = "primordia:hush";
+        var planet = dev.primordia.neoforge.voyage.Planets.get(hush).orElseThrow();
+        java.util.List<CreatureEntity> made = new java.util.ArrayList<>();
+        BlockPos[] at0 = {helper.absolutePos(new BlockPos(3, 2, 1))};
+        try {
+            var family = dev.primordia.neoforge.voyage.PlanetLife.family(planet);
+            helper.assertTrue(family.size() == 4 && family.contains("primordia:lithic_shell"), "Hush's family is the four Lithic parts: " + family);
+            var species = dev.primordia.neoforge.voyage.PlanetLife.species(level, planet);
+            helper.assertTrue(species.size() == 4, "Hush has four species: " + species.size());
+            helper.assertTrue(species.stream().allMatch(g -> dev.primordia.core.wild.WildDesigns.valid(g, dev.primordia.neoforge.data.PartDataLoader.INSTANCE)),
+                    "Each is a body the game accepts");
+            helper.assertTrue(species.stream().anyMatch(g -> g.parts().stream().anyMatch(x -> x.partId().startsWith("primordia:lithic_"))),
+                    "They wear the planet's own parts");
+
+            // The Survey Lens: each species pays once, a second look pays nothing, and a stranger isn't native.
+            for (int i = 0; i < species.size(); i++) {
+                CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(1 + i, 2, 1));
+                c.setGenome(species.get(i));
+                made.add(c);
+                dev.primordia.neoforge.voyage.PlanetLife.survey(p, hush, planet, c);
+            }
+            var firsts = dev.primordia.neoforge.voyage.PlanetLife.firsts(p, hush);
+            helper.assertTrue(species.stream().allMatch(g -> firsts.contains(dev.primordia.core.voyage.SurveyRules.SPECIES + g.id())), "Every species is recorded");
+            helper.assertTrue(firsts.contains(dev.primordia.core.voyage.SurveyRules.ALL_SPECIES), "And the whole set is a first of its own");
+            int before = firsts.size();
+            dev.primordia.neoforge.voyage.PlanetLife.survey(p, hush, planet, made.get(0));
+            CreatureEntity stranger = helper.spawn(Primordia.CREATURE.get(), new BlockPos(1, 2, 3));
+            stranger.setGenome(dev.primordia.neoforge.progress.ApexDesigns.load(level, dev.primordia.neoforge.progress.ApexDesigns.BADLANDS));
+            made.add(stranger);
+            dev.primordia.neoforge.voyage.PlanetLife.survey(p, hush, planet, stranger);
+            helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.firsts(p, hush).size() == before, "A second look and a stranger add nothing");
+
+            // The Waymark (the test stands the block itself in; the dais and standing stones need more room than a
+            // test has). A player without Voyage's tools sees it but wakes no apex.
+            BlockPos at = helper.absolutePos(new BlockPos(3, 2, 1));
+            helper.assertTrue(!dev.primordia.neoforge.voyage.PlanetLife.tools(p), "No tools before Civilization is done");
+            dev.primordia.neoforge.voyage.PlanetLife.forTestsWake(p, level, hush, at);
+            helper.assertTrue(level.getBlockState(at).is(dev.primordia.neoforge.voyage.Voyage.WAYMARK.get()), "The Waymark is built");
+            java.util.function.Supplier<java.util.List<CreatureEntity>> apexes = () -> level.getEntitiesOfClass(CreatureEntity.class,
+                    new net.minecraft.world.phys.AABB(at).inflate(12), dev.primordia.neoforge.voyage.PlanetLife::isApex);
+            helper.assertTrue(apexes.get().isEmpty(), "No apex for a passenger");
+            dev.primordia.neoforge.voyage.PlanetLife.forTestsUseWaymark(p, level, at);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.PlanetLife.firsts(p, hush).contains(dev.primordia.core.voyage.SurveyRules.WAYMARK), "Nor a mark");
+
+            Stages.completeCurrent(p);
+            Towns.found(p, hall(helper, p), "Stillmere").orElseThrow();
+            Stages.completeCurrent(p);
+            helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.tools(p), "Civilization done: the tools are theirs");
+            dev.primordia.neoforge.voyage.PlanetLife.forTestsUseWaymark(p, level, at);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.PlanetLife.firsts(p, hush).contains(dev.primordia.core.voyage.SurveyRules.WAYMARK), "The apex still guards it");
+            dev.primordia.neoforge.voyage.PlanetLife.forTestsWake(p, level, hush, at);
+            dev.primordia.neoforge.voyage.PlanetLife.forTestsWake(p, level, hush, at);
+            helper.assertTrue(apexes.get().size() == 1, "One apex wakes: " + apexes.get().size());
+            CreatureEntity apex = apexes.get().get(0);
+            made.add(apex);
+            helper.assertTrue(apex.isApex() && dev.primordia.neoforge.voyage.PlanetLife.mayCalm(p, apex)
+                    && dev.primordia.neoforge.progress.Goals.mayCalm(p, apex), "With every species surveyed it will watch your displays");
+            helper.assertTrue(dev.primordia.neoforge.social.ImpressEncounter.taste(apex).likes().size() >= 1, "It has a taste");
+
+            dev.primordia.neoforge.voyage.PlanetLife.survey(p, hush, planet, apex);
+            helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.firsts(p, hush).contains(dev.primordia.core.voyage.SurveyRules.APEX_SEEN), "The lens records the apex too");
+            dev.primordia.neoforge.progress.Goals.apexDealt(p, apex, "calmed");
+            var after = dev.primordia.neoforge.voyage.PlanetLife.firsts(p, hush);
+            helper.assertTrue(after.contains(dev.primordia.core.voyage.SurveyRules.APEX) && after.contains(dev.primordia.core.voyage.SurveyRules.APEX_CALMED), "The apex is dealt with, calmly");
+            var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, apex.getBoundingBox().inflate(6));
+            for (String part : family)
+                helper.assertTrue(drops.stream().anyMatch(e -> part.equals(e.getItem().get(Primordia.SAMPLE_PART.get()))), "It leaves a sample of " + part);
+            drops.forEach(net.minecraft.world.entity.Entity::discard);
+
+            dev.primordia.neoforge.voyage.PlanetLife.forTestsUseWaymark(p, level, at);
+            helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.firsts(p, hush).contains(dev.primordia.core.voyage.SurveyRules.WAYMARK), "The mark is taken");
+            helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.waymarks(p) == 1, "One Waymark for the team");
+            dev.primordia.neoforge.voyage.PlanetLife.forTestsWake(p, level, hush, at);
+            helper.assertTrue(apexes.get().size() == 1, "No second apex once it is dealt with");
+
+            var page = dev.primordia.neoforge.voyage.PlanetLife.page(p);
+            var entry = page.planets().stream().filter(e -> e.id().equals(hush)).findFirst().orElseThrow();
+            // Everything but the landing itself, which only being on Hush records.
+            helper.assertTrue(entry.done() == entry.lines().size() - 1 && entry.family().equals("Lithic"), "The journal page is filled: " + entry.done() + " of " + entry.lines().size());
+            helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.read(dev.primordia.neoforge.voyage.PlanetLife.write(page)).equals(page), "The page survives the trip to the client");
+            helper.succeed();
+        } finally {
+            made.forEach(net.minecraft.world.entity.Entity::discard);
+            dev.primordia.neoforge.voyage.PlanetLife.forTestsForget(p.server, p.getUUID(), hush);
+            level.setBlockAndUpdate(at0[0], Blocks.AIR.defaultBlockState());
+        }
     }
 
     // ---- Voyage, step 1: the Launch Pad and the ship --------------------------------------------------------------

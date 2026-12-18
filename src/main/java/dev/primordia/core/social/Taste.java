@@ -50,6 +50,11 @@ public record Taste(List<Display> likes, Display dislike, int power, String food
 
     public boolean likes(Display d) { return likes.contains(d); }
 
+    /** This taste on a world where sound doesn't carry: only light is seen, so it likes and asks for Glow alone. */
+    public Taste lightOnly() {
+        return new Taste(List.of(Display.GLOW), Display.CALL, power, food);
+    }
+
     /** A wish is a display, or (when display is empty) the species' favourite food. */
     public record Wish(Optional<Display> display) {
         public boolean isFood() { return display.isEmpty(); }
@@ -59,6 +64,7 @@ public record Taste(List<Display> likes, Display dislike, int power, String food
     public Wish nextWish(RandomGenerator rng, boolean foodAlreadyGiven) {
         double r = rng.nextDouble();
         if (!foodAlreadyGiven && r < SocialRules.FOOD_WISH_CHANCE) return new Wish(Optional.empty());
+        if (likes.size() == 1) return new Wish(Optional.of(likes.get(0))); // a light-only taste asks for nothing else
         if (rng.nextDouble() < SocialRules.LIKED_WISH_CHANCE) return new Wish(Optional.of(likes.get(rng.nextInt(likes.size()))));
         List<Display> others = new ArrayList<>(List.of(Display.values()));
         others.removeAll(likes);
