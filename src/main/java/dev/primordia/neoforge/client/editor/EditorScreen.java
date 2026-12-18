@@ -150,8 +150,16 @@ public class EditorScreen extends Screen {
                 : target instanceof net.minecraft.world.entity.player.Player ? "primordia.ui.editor.title_self" : "primordia.ui.editor.title"));
         this.target = target;
         this.original = genome;
+        // The editor was knocked shut (a hit, another screen) with work in it: bring that draft back, if the body
+        // hasn't changed since and no Species Card draft was asked for.
+        Stash kept = stash;
+        if (kept != null && kept.target().equals(target.getUUID()) && kept.original().equals(genome) && startDraft.equals(genome)) {
+            startDraft = kept.draft();
+            restoredAt = Util.getMillis();
+        }
+        stash = null;
         this.draft = startDraft;
-        this.nameValue = original.name();
+        this.nameValue = startDraft.name();
         if (!draft.parts().isEmpty()) selected = 0;
     }
 
@@ -192,6 +200,26 @@ public class EditorScreen extends Screen {
     }
 
     // ---- leaving with unsaved changes ----------------------------------------------------------------------
+
+    /** An unsaved draft from an editor that closed without Save or Discard, kept until the editor opens again. */
+    private record Stash(java.util.UUID target, Genome original, Genome draft) {}
+
+    private static Stash stash;
+    /** When a stashed draft was brought back (a line says so for a few seconds), or 0. */
+    private long restoredAt;
+    private static final long RESTORED_NOTE_MS = 5000;
+
+    /**
+     * Called whenever this screen goes away, however that happens. If it went without Save or Discard (a hit,
+     * dying, another screen opening) the draft is kept for next time. Editing your own body also ends its
+     * safety and the "evolving" tag for other players.
+     */
+    @Override
+    public void removed() {
+        super.removed();
+        if (!leaving && unsaved()) stash = new Stash(target.getUUID(), original, draft);
+        if (minecraft != null && target == minecraft.player) PacketDistributor.sendToServer(new dev.primordia.neoforge.network.EditorClosedPayload());
+    }
 
     /** True when the draft differs from the saved body, so closing would lose work. */
     private boolean unsaved() {
@@ -871,6 +899,9 @@ public class EditorScreen extends Screen {
         int tcx = (prevX0 + prevX1) / 2;
         T.titlePlate(g, font, Tidepool.fit(font, draft.name(), prevX1 - prevX0 - 40), tcx, 7);
 
+        if (restoredAt > 0 && Util.getMillis() - restoredAt < RESTORED_NOTE_MS) {
+            Tidepool.centred(g, font, Tidepool.fit(font, Tidepool.tr("editor.restored"), prevX1 - prevX0 - 8), (prevX0 + prevX1) / 2, prevY0 + 20, T.dna(), true);
+        }
         if (emptyListY >= 0) g.drawString(font, Tidepool.fit(font, Tidepool.tr("editor.no_match"), leftW), 8, emptyListY, T.muted(), false);
         // Preview creature.
         renderPreview(g);

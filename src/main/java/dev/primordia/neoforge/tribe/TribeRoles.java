@@ -110,7 +110,11 @@ public final class TribeRoles {
 
     /** What unlocks roles for this tribe: its diet and its finished huts. */
     public static RoleAssignment.Unlocks unlocks(MinecraftServer server, Tribe t) {
-        return new RoleAssignment.Unlocks(t.copy().diet(), work(server, t).built(HutKind.WATCH_POST), t.larders());
+        TribeWork w = work(server, t);
+        java.util.Map<String, Integer> huts = new java.util.HashMap<>();
+        for (HutKind k : HutKind.values()) huts.put(k.id(), w.built(k));
+        huts.put(HutKind.LARDER.id(), t.larders()); // larders are counted on the tribe
+        return new RoleAssignment.Unlocks(t.copy().diet(), huts);
     }
 
     /**
@@ -322,6 +326,17 @@ public final class TribeRoles {
         return true;
     }
 
+    /** The order wheel's Work late: the Work order, and the coming night the tribe works until midnight. */
+    public static boolean workLate(ServerPlayer p) {
+        Optional<Tribe> t = commandedBy(p);
+        if (t.isEmpty()) return false;
+        if (work(p.server, t.get()).order() != TribeOrder.WORK) setOrder(p.server, t.get(), TribeOrder.WORK);
+        TribeDay.workLate(p.serverLevel(), t.get());
+        Notify.bar(p, Notify.Tone.NEWS, "tribe.work_late.set", t.get().name());
+        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_HORN.get(), SoundSource.PLAYERS, 0.9f, 0.7f);
+        return true;
+    }
+
     private static void give(ServerPlayer p, Tribe t, TribeOrder next) {
         setOrder(p.server, t, next);
         p.displayClientMessage(Notify.text("tribe.tribe_roles.msg", t.name(), next.title(), next.hint())
@@ -387,8 +402,8 @@ public final class TribeRoles {
             // Hunters and guards fight with their skill, the spear and the shield (Spore's weapon huts).
             TribeCombat.apply(c, role, m.skills().getOrDefault(role, 1.0), w.hasTool(role));
         }
-        // With a Den, the healer carries the healer staff instead of its role's tool (Spore's healer hut).
-        TribeCombatRules.healer(updated).map(loaded::get).ifPresent(c -> c.setTribeTool(TribeCombatRules.HEALER_TOOL));
+        // Healers carry the healer staff (Spore's healer hut).
+        for (UUID h : TribeCombatRules.healers(updated)) if (loaded.get(h) != null) loaded.get(h).setTribeTool(TribeCombatRules.HEALER_TOOL);
         if (updated != t) TribeSavedData.get(server).put(updated);
     }
 

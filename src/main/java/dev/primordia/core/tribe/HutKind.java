@@ -25,7 +25,7 @@ public enum HutKind {
     DEN("den", "Den", 2, 120, List.of(Roles.BUILDER), "+4 members, kin hatch here"),
     LARDER("larder", "Larder", 1, 80, List.of(Roles.GATHERER, Roles.TRADER), "+300 food store, unlocks Traders"),
     WATCH_POST("watch_post", "Watch Post", 2, 60, List.of(Roles.HUNTER, Roles.GUARD), "Unlocks Guards, raids seen early"),
-    MENDER("mender", "Mender's Hut", 1, 80, List.of(), "Your healer heals twice as much"),
+    MENDER("mender", "Mender's Hut", 1, 80, List.of(), "Unlocks the Healer job"),
     DRUM_CIRCLE("drum_circle", "Drum Circle", 1, 60, List.of(), "A failed chief's trial can be tried again at once");
 
     private final String id, title, effect;

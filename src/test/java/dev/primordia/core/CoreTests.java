@@ -1844,7 +1844,8 @@ public final class CoreTests {
         check("wheel: a creature orders its pack and calls its team", creature.size() == 5
                 && creature.contains(dev.primordia.core.companion.OrderWheel.Entry.CALL_TEAM)
                 && creature.stream().allMatch(e -> e.group == dev.primordia.core.companion.OrderWheel.Group.PACK || e.group == dev.primordia.core.companion.OrderWheel.Group.TEAM));
-        check("wheel: a tribe adds Work, Rally and Defend", tribe.size() == 8 && tribe.containsAll(creature));
+        check("wheel: a tribe adds Work, Rally, Defend and Work late", tribe.size() == 9 && tribe.containsAll(creature)
+                && tribe.contains(dev.primordia.core.companion.OrderWheel.Entry.WORK_LATE));
         check("wheel: a town orders its guards and can call the pack and team", civ.size() == 7 && civ.contains(dev.primordia.core.companion.OrderWheel.Entry.CALL_TEAM)
                 && civ.contains(dev.primordia.core.companion.OrderWheel.Entry.CALL_BACK)
                 && !civ.contains(dev.primordia.core.companion.OrderWheel.Entry.WORK));

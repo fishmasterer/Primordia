@@ -126,6 +126,12 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
         buf.writeBoolean(l.next() != null);
         if (l.next() != null) writeBuy(buf, l.next());
         buf.writeCollection(s.lessonsDone(), (b, id) -> b.writeUtf(id));
+        buf.writeCollection(s.chronicle(), (b, e) -> {
+            b.writeEnum(e.kind());
+            b.writeUtf(e.subject());
+            b.writeUtf(e.detail());
+            b.writeVarLong(e.day());
+        });
     }
 
     private static void writeBuy(FriendlyByteBuf b, JournalPages.Buy buy) {
@@ -181,9 +187,11 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
         var affordable = buf.readList(b -> readBuy(b));
         JournalPages.Buy nextBuy = buf.readBoolean() ? readBuy(buf) : null;
         var done = new java.util.HashSet<>(buf.readList(b -> b.readUtf()));
+        var chronicle = buf.readList(b -> new dev.primordia.core.journal.Chronicle.Entry(
+                b.readEnum(dev.primordia.core.journal.Chronicle.Kind.class), b.readUtf(), b.readUtf(), b.readVarLong()));
         return new JournalPages.Snapshot(species, parts, dna, p, lineage, lean, goal,
                 new JournalPages.StageRoad(stageId, next, tribe, members, steps, rivals), nests, catalogue, companions, current, you,
-                new JournalPages.Ledger(spendable, cheapest, affordable, nextBuy), done);
+                new JournalPages.Ledger(spendable, cheapest, affordable, nextBuy), done, chronicle);
     }
 
     @Override

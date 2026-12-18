@@ -492,16 +492,17 @@ public final class Rivals {
      * skipped.
      */
     public static void traderRuns(MinecraftServer server, Tribe t) {
-        int traders = 0;
-        for (var m : t.members()) if (m.role().equals(dev.primordia.core.sim.Roles.TRADER)) traders++;
-        if (!RivalTribe.canTrade(t.larders(), traders)) return;
+        List<UUID> traders = new ArrayList<>();
+        for (var m : t.members()) if (m.role().equals(dev.primordia.core.sim.Roles.TRADER)) traders.add(m.id());
+        if (!RivalTribe.canTrade(t.larders(), traders.size())) return;
         long day = WorldClock.day(server), now = WorldClock.now(server);
         List<RivalTribe> open = new ArrayList<>();
         for (RivalTribe r : of(server, t.id()))
-            if (!r.won() && r.trade().ready(now) && !RivalRules.raids(meter(server, r))) open.add(r);
+            if (!r.won() && r.trade().ready(now) && !RivalRules.raids(meter(server, r)) && !TraderWalk.bound(r.id())) open.add(r);
         open.sort(java.util.Comparator.comparingInt((RivalTribe r) -> -r.trade().deliveries()));
         ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
-        for (int i = 0; i < Math.min(traders, open.size()); i++) {
+        traders.removeIf(TraderWalk::away); // a trader already on the road carries one load at a time
+        for (int i = 0; i < Math.min(traders.size(), open.size()); i++) {
             RivalTribe r = open.get(i);
             int have = TribeSavedData.get(server).get(t.id()).map(Tribe::food).orElse(0);
             if (have < RivalRules.DELIVERY_FOOD) {
@@ -509,11 +510,21 @@ public final class Rivals {
                     Notify.bar(chief, Notify.Tone.NOTE, "tribe.rivals.traders_need_food_in", RivalRules.DELIVERY_FOOD, r.name());
                 return;
             }
-            Tribes.takeFood(server, t.id(), RivalRules.DELIVERY_FOOD);
-            if (deliver(server, r.id()) && chief != null) {
-                RivalTribe after = RivalSavedData.get(server).get(r.id()).orElse(r);
-                if (!after.won()) Notify.news(chief, Notify.Tone.NOTE, "tribe.rivals.trader_brought", r.askToday(day).name().toLowerCase(), r.name(), after.trade().deliveries(), RivalRules.ALLY_DELIVERIES);
-            }
+            Tribes.takeFood(server, t.id(), RivalRules.DELIVERY_FOOD); // loaded at the Larder
+            // A trader whose rival's camp is near and loaded walks there (job system step 6); else the run is worked out here.
+            if (TraderWalk.send(server, t, traders.get(i), r)) continue;
+            delivered(server, t, r.id());
+        }
+    }
+
+    /** A trader's load handed over at a rival's camp: counts toward the trade route and tells the chief. */
+    static void delivered(MinecraftServer server, Tribe t, UUID rival) {
+        ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
+        if (deliver(server, rival) && chief != null) {
+            RivalSavedData.get(server).get(rival).ifPresent(after -> {
+                if (!after.won()) Notify.news(chief, Notify.Tone.NOTE, "tribe.rivals.trader_brought",
+                        after.askToday(WorldClock.day(server)).name().toLowerCase(), after.name(), after.trade().deliveries(), RivalRules.ALLY_DELIVERIES);
+            });
         }
     }
 

@@ -50,6 +50,19 @@ public final class JournalCodecs {
                 return out;
             });
 
+    /** One chronicle line. A line of a kind this version doesn't know is skipped. */
+    private static final Codec<java.util.Optional<dev.primordia.core.journal.Chronicle.Entry>> CHRONICLE_ENTRY = RecordCodecBuilder.create(i -> i.group(
+            Codec.STRING.fieldOf("kind").forGetter(e -> e.map(x -> x.kind().id).orElse("")),
+            Codec.STRING.optionalFieldOf("subject", "").forGetter(e -> e.map(dev.primordia.core.journal.Chronicle.Entry::subject).orElse("")),
+            Codec.STRING.optionalFieldOf("detail", "").forGetter(e -> e.map(dev.primordia.core.journal.Chronicle.Entry::detail).orElse("")),
+            Codec.LONG.optionalFieldOf("day", 0L).forGetter(e -> e.map(dev.primordia.core.journal.Chronicle.Entry::day).orElse(0L))
+    ).apply(i, (kind, subject, detail, day) -> dev.primordia.core.journal.Chronicle.Kind.parse(kind)
+            .map(k -> new dev.primordia.core.journal.Chronicle.Entry(k, subject, detail, day))));
+
+    public static final Codec<dev.primordia.core.journal.Chronicle> CHRONICLE = CHRONICLE_ENTRY.listOf().xmap(
+            l -> new dev.primordia.core.journal.Chronicle(l.stream().flatMap(java.util.Optional::stream).toList()),
+            c -> c.entries().stream().map(java.util.Optional::of).toList());
+
     private static final Codec<Journal> CURRENT_JOURNAL = RecordCodecBuilder.create(i -> i.group(
             Codec.unboundedMap(Codec.STRING, SPECIES).optionalFieldOf("species", Map.of()).forGetter(Journal::species),
             PARTS.optionalFieldOf("parts", Map.of()).forGetter(Journal::parts),
@@ -58,7 +71,8 @@ public final class JournalCodecs {
             Codec.STRING.listOf().<java.util.Set<String>>xmap(java.util.Set::copyOf, java.util.List::copyOf)
                     .optionalFieldOf("seen", java.util.Set.of()).forGetter(Journal::seen),
             Codec.STRING.listOf().<java.util.Set<String>>xmap(java.util.Set::copyOf, java.util.List::copyOf)
-                    .optionalFieldOf("learned", java.util.Set.of()).forGetter(Journal::learned)
+                    .optionalFieldOf("learned", java.util.Set.of()).forGetter(Journal::learned),
+            CHRONICLE.optionalFieldOf("chronicle", dev.primordia.core.journal.Chronicle.EMPTY).forGetter(Journal::chronicle)
     ).apply(i, Journal::new));
 
     /** The saved journal, with its save version (see {@link dev.primordia.neoforge.save.SaveFormats#JOURNAL}). */

@@ -48,7 +48,11 @@ public final class AutoCounts {
                 ? Math.max(1, Math.min(1 + n.openPlans() / 2, n.members() / 3)) : n.members() >= 5 ? 1 : 0);
         spare -= builders;
         if (want(Roles.TRADER, u, locked)) traders = Math.min(spare, n.members() >= 6 && n.foodDays() >= TRADE_FOOD_DAYS ? 1 : 0);
-        int food = budget - guards - builders - traders;
+        spare -= traders;
+        int healers = 0;
+        if (want(JobCatalogue.HEALER, u, locked)) healers = Math.min(spare, n.members() >= 4 ? 1 : 0);
+        spare -= healers;
+        int food = budget - guards - builders - traders - healers;
         int hunters = 0;
         if (want(Roles.HUNTER, u, locked)) hunters = switch (n.diet()) {
             case CARNIVORE -> (food * 2 + 2) / 3;
@@ -62,6 +66,7 @@ public final class AutoCounts {
         put(out, Roles.BUILDER, builders, locked);
         put(out, Roles.GUARD, guards, locked);
         put(out, Roles.TRADER, traders, locked);
+        put(out, JobCatalogue.HEALER, healers, locked);
         return out;
     }
 
