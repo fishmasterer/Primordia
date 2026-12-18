@@ -1,15 +1,12 @@
 package dev.primordia.neoforge.civ.influence;
 
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
-import net.minecraft.nbt.Tag;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.neoforge.save.SaveFormats;
+import dev.primordia.neoforge.save.WorldCodecs;
+import dev.primordia.neoforge.save.WorldStore;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.saveddata.SavedData;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -19,9 +16,8 @@ import java.util.UUID;
  * held one, and whether its free Hearthbound festival is spent. Per-city progress (honoured, impressed visitors,
  * envoys, migrants) lives on the city's standing under the route key {@code influence}.
  */
-public final class InfluenceData extends SavedData {
+public final class InfluenceData extends WorldStore<Map<UUID, InfluenceData.Plan>> {
     public static final String NAME = "primordia_influence";
-    public static final Factory<InfluenceData> FACTORY = new Factory<>(InfluenceData::new, InfluenceData::load, null);
     /** Never held a festival. */
     public static final long NEVER = Long.MIN_VALUE / 4;
 
@@ -42,51 +38,35 @@ public final class InfluenceData extends SavedData {
         }
     }
 
-    private final Map<UUID, Plan> plans = new LinkedHashMap<>();
+    static final Codec<Map<UUID, Plan>> CODEC = WorldCodecs.root("Towns", WorldCodecs.keyed(
+            WorldCodecs.UUID.fieldOf("Town"),
+            RecordCodecBuilder.mapCodec(i -> i.group(
+                    WorldCodecs.field(WorldCodecs.list(WorldCodecs.UUID), "Guests", List.of()).forGetter(Plan::guests),
+                    WorldCodecs.field(Codec.LONG, "LastFestival", NEVER).forGetter(Plan::lastFestival),
+                    WorldCodecs.field(Codec.BOOL, "FreeUsed", false).forGetter(Plan::freeUsed)
+            ).apply(i, Plan::new))), Map.of());
+
+    public static final Kind<Map<UUID, Plan>, InfluenceData> KIND =
+            WorldStore.kind(NAME, SaveFormats.INFLUENCE, CODEC, Map::of, InfluenceData::new);
+    public static final Factory<InfluenceData> FACTORY = KIND.factory();
+
+    private InfluenceData(Map<UUID, Plan> plans) {
+        super(KIND, plans);
+    }
 
     public static InfluenceData get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+        return KIND.get(server);
     }
 
     public Plan plan(UUID town) {
-        return plans.getOrDefault(town, Plan.EMPTY);
+        return get().getOrDefault(town, Plan.EMPTY);
     }
 
     public void put(UUID town, Plan p) {
-        plans.put(town, p);
-        setDirty();
+        update(m -> p.equals(m.get(town)) ? m : WorldCodecs.with(m, town, p));
     }
 
     public void forget(UUID town) {
-        if (plans.remove(town) != null) setDirty();
-    }
-
-    @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        ListTag list = new ListTag();
-        plans.forEach((id, p) -> {
-            CompoundTag c = new CompoundTag();
-            c.putUUID("Town", id);
-            ListTag g = new ListTag();
-            for (UUID u : p.guests()) g.add(NbtUtils.createUUID(u));
-            c.put("Guests", g);
-            c.putLong("LastFestival", p.lastFestival());
-            c.putBoolean("FreeUsed", p.freeUsed());
-            list.add(c);
-        });
-        tag.put("Towns", list);
-        return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.INFLUENCE);
-    }
-
-    static InfluenceData load(CompoundTag saved, HolderLookup.Provider registries) {
-        CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.INFLUENCE);
-        InfluenceData d = new InfluenceData();
-        for (Tag t : tag.getList("Towns", Tag.TAG_COMPOUND)) {
-            CompoundTag c = (CompoundTag) t;
-            List<UUID> guests = new ArrayList<>();
-            for (Tag u : c.getList("Guests", Tag.TAG_INT_ARRAY)) guests.add(NbtUtils.loadUUID(u));
-            d.plans.put(c.getUUID("Town"), new Plan(guests, c.contains("LastFestival") ? c.getLong("LastFestival") : NEVER, c.getBoolean("FreeUsed")));
-        }
-        return d;
+        update(m -> WorldCodecs.without(m, town));
     }
 }

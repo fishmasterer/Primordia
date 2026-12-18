@@ -38,7 +38,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
-import net.minecraft.world.level.saveddata.SavedData;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.neoforge.save.WorldCodecs;
+import dev.primordia.neoforge.save.WorldStore;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
@@ -92,56 +95,48 @@ public final class SignalPosts {
     /** A post: whose land it stands on (the town itself, or a city), and where. */
     public record Post(UUID land, boolean city, String dim, BlockPos pos) {}
 
-    public static final class Data extends SavedData {
-        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
-        final Map<UUID, Post> posts = new LinkedHashMap<>();
+    /** Every signal post, by the land it stands for ({@code primordia_signal_posts}). */
+    public static final class Data extends WorldStore<Map<UUID, Post>> {
+        private static final Codec<Post> POST = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.UUID.fieldOf("Land").forGetter(Post::land),
+                WorldCodecs.field(Codec.BOOL, "City", false).forGetter(Post::city),
+                WorldCodecs.field(Codec.STRING, "Dim", "").forGetter(Post::dim),
+                WorldCodecs.XYZ.xmap(a -> new BlockPos(a[0], a[1], a[2]), b -> new int[]{b.getX(), b.getY(), b.getZ()}).fieldOf("Pos").forGetter(Post::pos)
+        ).apply(i, Post::new));
+
+        static final Codec<Map<UUID, Post>> CODEC = WorldCodecs.root("Posts", WorldCodecs.list(POST), List.of()).xmap(l -> {
+            Map<UUID, Post> m = new LinkedHashMap<>();
+            for (Post p : l) m.put(p.land(), p);
+            return java.util.Collections.unmodifiableMap(m);
+        }, m -> List.copyOf(m.values()));
+
+        public static final Kind<Map<UUID, Post>, Data> KIND = WorldStore.kind("primordia_signal_posts",
+                dev.primordia.neoforge.save.SaveFormats.SIGNAL_POSTS, CODEC, Map::of, Data::new);
+        public static final Factory<Data> FACTORY = KIND.factory();
+
+        private Data(Map<UUID, Post> posts) {
+            super(KIND, posts);
+        }
 
         public static Data get(MinecraftServer server) {
-            return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "primordia_signal_posts");
+            return KIND.get(server);
         }
 
         public Optional<Post> of(UUID land) {
-            return Optional.ofNullable(posts.get(land));
+            return Optional.ofNullable(get().get(land));
         }
 
         Optional<Post> at(String dim, BlockPos pos) {
-            for (Post p : posts.values()) if (p.dim().equals(dim) && p.pos().equals(pos)) return Optional.of(p);
+            for (Post p : get().values()) if (p.dim().equals(dim) && p.pos().equals(pos)) return Optional.of(p);
             return Optional.empty();
         }
 
         void put(Post p) {
-            posts.put(p.land(), p);
-            setDirty();
+            update(m -> p.equals(m.get(p.land())) ? m : WorldCodecs.with(m, p.land(), p));
         }
 
         public void remove(UUID land) {
-            if (posts.remove(land) != null) setDirty();
-        }
-
-        @Override
-        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-            ListTag l = new ListTag();
-            for (Post p : posts.values()) {
-                CompoundTag t = new CompoundTag();
-                t.putUUID("Land", p.land());
-                t.putBoolean("City", p.city());
-                t.putString("Dim", p.dim());
-                t.put("Pos", NbtUtils.writeBlockPos(p.pos()));
-                l.add(t);
-            }
-            tag.put("Posts", l);
-            return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.SIGNAL_POSTS);
-        }
-
-        static Data load(CompoundTag saved, HolderLookup.Provider registries) {
-            CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.SIGNAL_POSTS);
-            Data d = new Data();
-            for (Tag x : tag.getList("Posts", Tag.TAG_COMPOUND)) {
-                CompoundTag t = (CompoundTag) x;
-                NbtUtils.readBlockPos(t, "Pos").ifPresent(pos ->
-                        d.posts.put(t.getUUID("Land"), new Post(t.getUUID("Land"), t.getBoolean("City"), t.getString("Dim"), pos)));
-            }
-            return d;
+            update(m -> WorldCodecs.without(m, land));
         }
     }
 

@@ -80,4 +80,11 @@ public final class SpeciesBook {
         species.put(id, after);
         return true;
     }
+
+    /** A copy to change apart from this one (species are records, so only the map is copied). */
+    public SpeciesBook copy() {
+        SpeciesBook out = new SpeciesBook();
+        out.species.putAll(species);
+        return out;
+    }
 }

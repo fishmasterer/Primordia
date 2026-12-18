@@ -32,6 +32,24 @@ public final class WorldStoreGameTests {
     private WorldStoreGameTests() {}
 
     /**
+     * Fields a load fills in with defaults when an older file lacks them, as the hand-written load did too. Each entry
+     * takes those fields off the saved-again copy where the old file had none; anything else added is a problem.
+     */
+    private static final java.util.Map<String, java.util.function.BiConsumer<CompoundTag, CompoundTag>> KNOWN_FILLS = java.util.Map.of(
+            // Job system v2: a tribe saved before it gets no locks, no pins and the catalogue's job order.
+            "primordia_tribe_work", (expected, again) -> {
+                java.util.Map<java.util.UUID, CompoundTag> before = new java.util.HashMap<>();
+                for (var t : expected.getList("Work", net.minecraft.nbt.Tag.TAG_COMPOUND))
+                    if (t instanceof CompoundTag c && c.hasUUID("Tribe")) before.put(c.getUUID("Tribe"), c);
+                for (var t : again.getList("Work", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+                    if (!(t instanceof CompoundTag c) || !c.hasUUID("Tribe")) continue;
+                    CompoundTag old = before.get(c.getUUID("Tribe"));
+                    if (old == null) continue;
+                    for (String k : List.of("Locked", "Pins", "JobOrder")) if (!old.contains(k)) c.remove(k);
+                }
+            });
+
+    /**
      * Every corpus file of a store on the base saves back exactly as it was (after its upgrade steps): nothing lost,
      * and nothing added either, so the move to codecs changed no file's shape.
      */
@@ -56,12 +74,33 @@ public final class WorldStoreGameTests {
                 expected.remove(Versioned.TAG);
                 again.remove(Versioned.TAG);
                 String where = set.getFileName() + "/" + wf.name();
+                var filled = KNOWN_FILLS.get(wf.name());
+                if (filled != null) filled.accept(expected, again);
                 SaveCorpus.kept(where, expected, again, problems);
                 SaveCorpus.kept(where + " (added)", again, expected, problems);
             }
         }
-        helper.assertTrue(checked >= 3, "The corpus has files of at least three stores (" + checked + ")");
+        List<String> notStores = new ArrayList<>();
+        for (SaveFiles.WorldFile wf : SaveFiles.WORLD.values())
+            if (!(wf.factory().constructor().get() instanceof WorldStore<?>)) notStores.add(wf.name());
+        helper.assertTrue(notStores.isEmpty(), "Every world file is a store: " + notStores);
+        helper.assertTrue(checked >= SaveFiles.WORLD.size(), "Every store has a corpus file to check (" + checked + " of " + SaveFiles.WORLD.size() + ")");
         helper.assertTrue(problems.isEmpty(), problems.size() + " stores saved a file differently:\n  " + String.join("\n  ", problems));
+        helper.succeed();
+    }
+
+    /** An edit made by code another edit runs (a siege's step ending the siege) lands in the same copy, not lost. */
+    @GameTest(template = "floor", batch = "save")
+    public static void anEditInsideAnEditKeepsBoth(GameTestHelper helper) {
+        var claims = dev.primordia.neoforge.claim.ClaimData.FACTORY.constructor().get();
+        var a = dev.primordia.core.claim.Claimant.player(UUID.randomUUID());
+        claims.edit(m -> {
+            m.claim(new dev.primordia.core.claim.ChunkRef("minecraft:overworld", 0, 0), a, 0);
+            helper.assertTrue(claims.map().total() == 1, "Code inside the edit sees the edit's own change");
+            return claims.edit(n -> n.claim(new dev.primordia.core.claim.ChunkRef("minecraft:overworld", 1, 0), a, 0));
+        });
+        helper.assertTrue(claims.map().total() == 2, "Both claims kept: " + claims.map().total());
+        helper.assertTrue(claims.isDirty(), "The edit marked the store");
         helper.succeed();
     }
 

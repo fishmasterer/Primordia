@@ -14,7 +14,10 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.saveddata.SavedData;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.neoforge.save.WorldCodecs;
+import dev.primordia.neoforge.save.WorldStore;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -45,15 +48,14 @@ public final class Contest {
         if (wins.size() < ContestRules.FIRST_WINS_SAFE && !wins.contains(city)) {
             List<UUID> next = new ArrayList<>(wins);
             next.add(city);
-            d.firstWins.put(town, next);
-            d.setDirty();
+            d.setFirstWins(town, next);
         }
     }
 
     /** A town's first wins. A town with none recorded (a world from before the contest) takes its oldest holdings. */
     static List<UUID> firstWins(MinecraftServer server, UUID town) {
         Data d = Data.get(server);
-        List<UUID> have = d.firstWins.get(town);
+        List<UUID> have = d.firstWins().get(town);
         if (have != null) return have;
         RivalCityData data = RivalCityData.get(server);
         List<CityStanding> held = new ArrayList<>();
@@ -62,9 +64,8 @@ public final class Contest {
         held.sort(Comparator.comparingLong((CityStanding s) -> s.held().orElseThrow().since()).thenComparing(CityStanding::city));
         List<UUID> seeded = new ArrayList<>();
         for (CityStanding s : held) if (seeded.size() < ContestRules.FIRST_WINS_SAFE) seeded.add(s.city());
-        d.firstWins.put(town, seeded);
-        d.setDirty();
-        return seeded;
+        d.setFirstWins(town, seeded);
+        return d.firstWins().get(town);
     }
 
     /** Whether the holder's city is safe from the contest. */
@@ -88,7 +89,7 @@ public final class Contest {
                 loyalty.put(s.town(), s.loyalty());
                 if (s.holds() && holding == null) holding = s;
             }
-            Optional<ContestRules.Lead> was = Optional.ofNullable(d.leads.get(c.id()));
+            Optional<ContestRules.Lead> was = Optional.ofNullable(d.leads().get(c.id()));
             if (holding == null) { if (was.isPresent()) d.setLead(c.id(), null); continue; }
             Town holder = towns.get(holding.town()).orElseThrow();
             if (safe(server, c, holder, holding.held().orElseThrow())) { if (was.isPresent()) d.setLead(c.id(), null); continue; }
@@ -121,78 +122,68 @@ public final class Contest {
 
     /** For tests: the lead on a city now, if any. */
     public static Optional<ContestRules.Lead> lead(MinecraftServer server, UUID city) {
-        return Optional.ofNullable(Data.get(server).leads.get(city));
+        return Optional.ofNullable(Data.get(server).leads().get(city));
     }
 
     /** For tests: forgets a town's recorded first wins. */
     public static void forTestsForget(MinecraftServer server, UUID town) {
-        Data.get(server).firstWins.remove(town);
-        Data.get(server).leads.values().removeIf(l -> l.challenger().equals(town));
-        Data.get(server).setDirty();
+        Data.get(server).forget(town);
     }
 
-    public static final class Data extends SavedData {
+    /** Each city's lead (who is ahead of its holder, since when) and each town's first wins. */
+    public static final class Data extends WorldStore<Data.Book> {
         public static final String NAME = "primordia_city_contests";
-        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
 
-        final Map<UUID, ContestRules.Lead> leads = new HashMap<>();
-        final Map<UUID, List<UUID>> firstWins = new HashMap<>();
+        public record Book(Map<UUID, ContestRules.Lead> leads, Map<UUID, List<UUID>> firstWins) {
+            static final Book EMPTY = new Book(Map.of(), Map.of());
+        }
+
+        private static final Codec<UUID> CITY = RecordCodecBuilder.create(i -> i.group(WorldCodecs.UUID.fieldOf("City").forGetter(u -> u)).apply(i, u -> u));
+
+        static final Codec<Book> CODEC = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.field(WorldCodecs.keyed(WorldCodecs.UUID.fieldOf("City"), RecordCodecBuilder.<ContestRules.Lead>mapCodec(l -> l.group(
+                        WorldCodecs.UUID.fieldOf("By").forGetter(ContestRules.Lead::challenger),
+                        WorldCodecs.field(Codec.LONG, "Since", 0L).forGetter(ContestRules.Lead::since)
+                ).apply(l, ContestRules.Lead::new))), "Leads", Map.of()).forGetter(Book::leads),
+                WorldCodecs.field(WorldCodecs.keyed(WorldCodecs.UUID.fieldOf("Town"),
+                        WorldCodecs.field(WorldCodecs.list(CITY), "Cities", List.of())), "FirstWins", Map.of()).forGetter(Book::firstWins)
+        ).apply(i, Book::new));
+
+        public static final Kind<Book, Data> KIND = WorldStore.kind(NAME, SaveFormats.CITY_CONTESTS, CODEC, () -> Book.EMPTY, Data::new);
+        public static final Factory<Data> FACTORY = KIND.factory();
+
+        private Data(Book book) {
+            super(KIND, book);
+        }
 
         public static Data get(MinecraftServer server) {
-            return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+            return KIND.get(server);
+        }
+
+        Map<UUID, ContestRules.Lead> leads() {
+            return get().leads();
+        }
+
+        Map<UUID, List<UUID>> firstWins() {
+            return get().firstWins();
         }
 
         void setLead(UUID city, ContestRules.Lead lead) {
-            if (java.util.Objects.equals(leads.get(city), lead)) return;
-            if (lead == null) leads.remove(city);
-            else leads.put(city, lead);
-            setDirty();
+            update(b -> java.util.Objects.equals(b.leads().get(city), lead) ? b
+                    : new Book(lead == null ? WorldCodecs.without(b.leads(), city) : WorldCodecs.with(b.leads(), city, lead), b.firstWins()));
         }
 
-        @Override
-        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-            ListTag l = new ListTag();
-            for (Map.Entry<UUID, ContestRules.Lead> e : leads.entrySet()) {
-                CompoundTag c = new CompoundTag();
-                c.putUUID("City", e.getKey());
-                c.putUUID("By", e.getValue().challenger());
-                c.putLong("Since", e.getValue().since());
-                l.add(c);
-            }
-            tag.put("Leads", l);
-            ListTag w = new ListTag();
-            for (Map.Entry<UUID, List<UUID>> e : firstWins.entrySet()) {
-                CompoundTag c = new CompoundTag();
-                c.putUUID("Town", e.getKey());
-                ListTag cities = new ListTag();
-                for (UUID id : e.getValue()) {
-                    CompoundTag x = new CompoundTag();
-                    x.putUUID("City", id);
-                    cities.add(x);
-                }
-                c.put("Cities", cities);
-                w.add(c);
-            }
-            tag.put("FirstWins", w);
-            return Versioned.stamp(tag, SaveFormats.CITY_CONTESTS);
+        void setFirstWins(UUID town, List<UUID> cities) {
+            update(b -> new Book(b.leads(), cities == null ? WorldCodecs.without(b.firstWins(), town) : WorldCodecs.with(b.firstWins(), town, List.copyOf(cities))));
         }
 
-        static Data load(CompoundTag saved, HolderLookup.Provider registries) {
-            CompoundTag tag = Versioned.upgrade(saved, SaveFormats.CITY_CONTESTS);
-            Data d = new Data();
-            for (Tag t : tag.getList("Leads", Tag.TAG_COMPOUND)) {
-                CompoundTag c = (CompoundTag) t;
-                if (c.hasUUID("City") && c.hasUUID("By")) d.leads.put(c.getUUID("City"), new ContestRules.Lead(c.getUUID("By"), c.getLong("Since")));
-            }
-            for (Tag t : tag.getList("FirstWins", Tag.TAG_COMPOUND)) {
-                CompoundTag c = (CompoundTag) t;
-                if (!c.hasUUID("Town")) continue;
-                List<UUID> cities = new ArrayList<>();
-                for (Tag x : c.getList("Cities", Tag.TAG_COMPOUND))
-                    if (((CompoundTag) x).hasUUID("City")) cities.add(((CompoundTag) x).getUUID("City"));
-                d.firstWins.put(c.getUUID("Town"), cities);
-            }
-            return d;
+        void forget(UUID town) {
+            update(b -> {
+                Map<UUID, ContestRules.Lead> leads = new java.util.LinkedHashMap<>(b.leads());
+                leads.values().removeIf(l -> l.challenger().equals(town));
+                return leads.size() == b.leads().size() && !b.firstWins().containsKey(town) ? b
+                        : new Book(java.util.Collections.unmodifiableMap(leads), WorldCodecs.without(b.firstWins(), town));
+            });
         }
     }
 }

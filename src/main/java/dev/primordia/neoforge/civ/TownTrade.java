@@ -25,7 +25,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.saveddata.SavedData;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.neoforge.save.WorldCodecs;
+import dev.primordia.neoforge.save.WorldStore;
+import java.util.function.Function;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
@@ -56,7 +60,7 @@ public final class TownTrade {
     /** The two goods a town's Market shows: those a steward set, then automatic ones. */
     public static List<String> wants(MinecraftServer server, UUID town) {
         long rotation = TownSavedData.get(server).onlineDays(town) / PlayerTrade.ROTATE_DAYS;
-        return PlayerTrade.wants(Data.get(server).wants.getOrDefault(town, List.of()),
+        return PlayerTrade.wants(Data.get(server).get().wants.getOrDefault(town, List.of()),
                 PlayerTrade.autoWants(town.getMostSignificantBits() ^ town.getLeastSignificantBits(), rotation));
     }
 
@@ -76,7 +80,7 @@ public final class TownTrade {
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
         if (t.isEmpty() || !Roles.check(p, t.get(), TownRoles.Act.BUILD)) return false;
         Data d = Data.get(p.server);
-        List<String> set = new ArrayList<>(d.wants.getOrDefault(t.get().id(), List.of()));
+        List<String> set = new ArrayList<>(d.get().wants.getOrDefault(t.get().id(), List.of()));
         if (slot <= 0) set.clear();
         else {
             ItemStack held = p.getMainHandItem();
@@ -90,8 +94,7 @@ public final class TownTrade {
             if (set.size() >= slot) set.set(slot - 1, id); else set.add(id);
             while (set.size() > PlayerTrade.WANTS) set.remove(set.size() - 1);
         }
-        d.wants.put(t.get().id(), List.copyOf(new LinkedHashSet<>(set)));
-        d.setDirty();
+        d.edit(b -> b.wants.put(t.get().id(), List.copyOf(new LinkedHashSet<>(set))));
         Notify.event(p, "town", "civ.town_trade.wants_now", t.get().name(), wantsLine(p.server, t.get().id()));
         return true;
     }
@@ -99,7 +102,7 @@ public final class TownTrade {
     // ---- routes ------------------------------------------------------------------------------------------------------
 
     public static boolean isOpen(MinecraftServer server, UUID from, UUID to) {
-        return Data.get(server).routes.contains(Data.key(from, to));
+        return Data.get(server).get().routes.contains(Data.key(from, to));
     }
 
     /** A member opens a route from their town to another. */
@@ -120,8 +123,7 @@ public final class TownTrade {
             return false;
         }
         Data d = Data.get(server);
-        d.routes.add(Data.key(t.get().id(), to));
-        d.setDirty();
+        d.edit(b -> b.routes.add(Data.key(t.get().id(), to)));
         Notify.eventAll(server, RivalCities.members(server, t.get()), "town", "civ.town_trade.opened", o.get().name(),
                 wantsLine(server, to), PlayerTrade.CRATE);
         Notify.eventAll(server, RivalCities.members(server, o.get()), "town", "civ.town_trade.opened_to_us", t.get().name());
@@ -139,24 +141,23 @@ public final class TownTrade {
         if (!isOpen(server, from.id(), to.id()) || Diplomacy.relation(server, from.id(), to.id()).stance() == Stance.WAR) return Optional.empty();
         Data d = Data.get(server);
         long day = WorldClock.day(server);
-        if (PlayerTrade.full(d.today(d.routeDone, Data.key(from.id(), to.id()), day), d.today(d.received, to.id().toString(), day),
+        if (PlayerTrade.full(d.today(x -> x.routeDone, Data.key(from.id(), to.id()), day), d.today(x -> x.received, to.id().toString(), day),
                 TownChests.citizens(server, to.id())).isPresent()) return Optional.empty();
         List<Container> market = TradeRoutes.marketStores(server, to);
         if (!put(market, item, PlayerTrade.CRATE)) return Optional.empty();
-        d.bump(d.routeDone, Data.key(from.id(), to.id()), day);
-        d.bump(d.received, to.id().toString(), day);
+        d.bump(x -> x.routeDone, Data.key(from.id(), to.id()), day);
+        d.bump(x -> x.received, to.id().toString(), day);
         boolean wanted = wants(server, to.id()).contains(item);
         int paid = PlayerTrade.senderPay(wanted);
         TownSavedData towns = TownSavedData.get(server);
         towns.putLedger(from.id(), towns.ledger(from.id()).receive(Resource.WEALTH, paid));
         towns.putLedger(to.id(), towns.ledger(to.id()).receive(Resource.WEALTH, PlayerTrade.RECEIVER_PAY));
         String pair = Data.key(from.id(), to.id()).compareTo(Data.key(to.id(), from.id())) < 0 ? Data.key(from.id(), to.id()) : Data.key(to.id(), from.id());
-        int meter = PlayerTrade.meterGain(d.today(d.meterGained, pair, day));
+        int meter = PlayerTrade.meterGain(d.today(x -> x.meterGained, pair, day));
         if (meter > 0) {
             Relations.change(server, Side.town(from.id()), Side.town(to.id()), meter);
-            for (int i = 0; i < meter; i++) d.bump(d.meterGained, pair, day);
+            for (int i = 0; i < meter; i++) d.bump(x -> x.meterGained, pair, day);
         }
-        d.setDirty();
         Notify.newsAll(server, RivalCities.members(server, to), Notify.Tone.NEWS, "civ.town_trade.crate_in", from.name(), PlayerTrade.CRATE, words(item));
         return Optional.of(new Delivered(wanted, paid, meter));
     }
@@ -273,91 +274,90 @@ public final class TownTrade {
     // ---- saved ----------------------------------------------------------------------------------------------------------
 
     /** Routes, day counters and set wants ({@code primordia_town_trade}). */
-    public static final class Data extends SavedData {
+    /** Open trade routes, today's counters, and what each town wants ({@code primordia_town_trade}). */
+    public static final class Data extends WorldStore<Data.Book> {
         public static final String NAME = "primordia_town_trade";
-        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
 
-        /** "from>to" */
-        final Set<String> routes = new LinkedHashSet<>();
-        /** key → {day, count} */
-        final Map<String, long[]> routeDone = new HashMap<>(), received = new HashMap<>(), meterGained = new HashMap<>();
-        final Map<UUID, List<String>> wants = new HashMap<>();
+        /** Changed only inside {@link #edit}. Counters are {@code key → {day, count}}, replaced, never changed in place. */
+        public static final class Book {
+            /** "from>to" */
+            final Set<String> routes = new LinkedHashSet<>();
+            final Map<String, long[]> routeDone = new HashMap<>(), received = new HashMap<>(), meterGained = new HashMap<>();
+            final Map<UUID, List<String>> wants = new HashMap<>();
+
+            Book copy() {
+                Book b = new Book();
+                b.routes.addAll(routes);
+                b.routeDone.putAll(routeDone);
+                b.received.putAll(received);
+                b.meterGained.putAll(meterGained);
+                b.wants.putAll(wants);
+                return b;
+            }
+        }
+
+        private static final Codec<Map<String, long[]>> COUNTERS = WorldCodecs.map(Codec.STRING, Codec.LONG_STREAM.comapFlatMap(st -> {
+            long[] v = st.toArray();
+            return v.length == 2 ? com.mojang.serialization.DataResult.success(v) : com.mojang.serialization.DataResult.error(() -> "Expected {day, count}");
+        }, java.util.Arrays::stream));
+
+        static final Codec<Book> CODEC = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.field(WorldCodecs.list(Codec.STRING), "Routes", List.of()).forGetter(b -> List.copyOf(b.routes)),
+                WorldCodecs.field(COUNTERS, "RouteDone", Map.of()).forGetter(b -> b.routeDone),
+                WorldCodecs.field(COUNTERS, "Received", Map.of()).forGetter(b -> b.received),
+                WorldCodecs.field(COUNTERS, "MeterGained", Map.of()).forGetter(b -> b.meterGained),
+                WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, WorldCodecs.list(Codec.STRING)), "Wants", Map.of()).forGetter(b -> b.wants)
+        ).apply(i, (routes, done, received, meter, wants) -> {
+            Book b = new Book();
+            b.routes.addAll(routes);
+            b.routeDone.putAll(done);
+            b.received.putAll(received);
+            b.meterGained.putAll(meter);
+            b.wants.putAll(wants);
+            return b;
+        }));
+
+        public static final Kind<Book, Data> KIND = WorldStore.kind(NAME, dev.primordia.neoforge.save.SaveFormats.TOWN_TRADE, CODEC, Book::new, Data::new)
+                .copyOnWrite(Book::copy);
+        public static final Factory<Data> FACTORY = KIND.factory();
+
+        private Data(Book book) {
+            super(KIND, book);
+        }
 
         public static Data get(MinecraftServer server) {
-            return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+            return KIND.get(server);
         }
 
         static String key(UUID from, UUID to) {
             return from + ">" + to;
         }
 
-        int today(Map<String, long[]> m, String k, long day) {
+        private static int today(Map<String, long[]> m, String k, long day) {
             long[] v = m.get(k);
             return v != null && v[0] == day ? (int) v[1] : 0;
         }
 
-        void bump(Map<String, long[]> m, String k, long day) {
-            m.put(k, new long[] {day, today(m, k, day) + 1});
-            setDirty();
+        int today(Function<Book, Map<String, long[]>> which, String k, long day) {
+            return today(which.apply(get()), k, day);
+        }
+
+        void bump(Function<Book, Map<String, long[]>> which, String k, long day) {
+            edit(b -> {
+                Map<String, long[]> m = which.apply(b);
+                return m.put(k, new long[] {day, today(m, k, day) + 1});
+            });
         }
 
         public void forget(UUID town) {
             String id = town.toString();
-            routes.removeIf(r -> r.contains(id));
-            routeDone.keySet().removeIf(r -> r.contains(id));
-            received.remove(id);
-            meterGained.keySet().removeIf(r -> r.contains(id));
-            wants.remove(town);
-            setDirty();
-        }
-
-        static CompoundTag counters(Map<String, long[]> m) {
-            CompoundTag c = new CompoundTag();
-            m.forEach((k, v) -> c.putLongArray(k, v));
-            return c;
-        }
-
-        static void counters(CompoundTag c, Map<String, long[]> into) {
-            for (String k : c.getAllKeys()) {
-                long[] v = c.getLongArray(k);
-                if (v.length == 2) into.put(k, v);
-            }
-        }
-
-        @Override
-        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-            ListTag r = new ListTag();
-            for (String s : routes) r.add(StringTag.valueOf(s));
-            tag.put("Routes", r);
-            tag.put("RouteDone", counters(routeDone));
-            tag.put("Received", counters(received));
-            tag.put("MeterGained", counters(meterGained));
-            CompoundTag w = new CompoundTag();
-            wants.forEach((town, list) -> {
-                ListTag l = new ListTag();
-                for (String s : list) l.add(StringTag.valueOf(s));
-                w.put(town.toString(), l);
+            edit(b -> {
+                b.routes.removeIf(r -> r.contains(id));
+                b.routeDone.keySet().removeIf(r -> r.contains(id));
+                b.received.remove(id);
+                b.meterGained.keySet().removeIf(r -> r.contains(id));
+                return b.wants.remove(town);
             });
-            tag.put("Wants", w);
-            return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.TOWN_TRADE);
-        }
-
-        static Data load(CompoundTag saved, HolderLookup.Provider registries) {
-            CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.TOWN_TRADE);
-            Data d = new Data();
-            for (Tag x : tag.getList("Routes", Tag.TAG_STRING)) d.routes.add(x.getAsString());
-            counters(tag.getCompound("RouteDone"), d.routeDone);
-            counters(tag.getCompound("Received"), d.received);
-            counters(tag.getCompound("MeterGained"), d.meterGained);
-            CompoundTag w = tag.getCompound("Wants");
-            for (String k : w.getAllKeys()) {
-                try {
-                    List<String> l = new ArrayList<>();
-                    for (Tag x : w.getList(k, Tag.TAG_STRING)) l.add(x.getAsString());
-                    d.wants.put(UUID.fromString(k), List.copyOf(l));
-                } catch (IllegalArgumentException ignored) {}
-            }
-            return d;
         }
     }
 }

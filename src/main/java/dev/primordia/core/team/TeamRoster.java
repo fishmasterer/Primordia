@@ -114,6 +114,15 @@ public final class TeamRoster {
         for (UUID m : fresh) add(id, m);
     }
 
+    /** A copy that changes independently of this one. */
+    public TeamRoster copy() {
+        TeamRoster out = new TeamRoster();
+        teams.forEach((id, m) -> out.teams.put(id, new LinkedHashSet<>(m)));
+        out.teamOf.putAll(teamOf);
+        out.invites.addAll(invites);
+        return out;
+    }
+
     private void add(UUID team, UUID player) {
         teams.computeIfAbsent(team, k -> new LinkedHashSet<>()).add(player);
         teamOf.put(player, team);

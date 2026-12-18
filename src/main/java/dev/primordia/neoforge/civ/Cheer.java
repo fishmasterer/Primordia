@@ -21,7 +21,6 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.level.saveddata.SavedData;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.TriState;
@@ -54,39 +53,34 @@ public final class Cheer {
 
     // ---- the bank -----------------------------------------------------------------------------------------------
 
-    public static final class Data extends SavedData {
-        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
-        final Map<UUID, Long> banked = new HashMap<>();
+    /** Each town's banked cheer ({@code primordia_cheer}): {@code {"<town uuid>": long}}. */
+    public static final class Data extends dev.primordia.neoforge.save.WorldStore<Map<UUID, Long>> {
+        static final com.mojang.serialization.Codec<Map<UUID, Long>> CODEC =
+                dev.primordia.neoforge.save.WorldCodecs.map(dev.primordia.neoforge.save.WorldCodecs.UUID_TEXT, com.mojang.serialization.Codec.LONG);
+        public static final Kind<Map<UUID, Long>, Data> KIND = dev.primordia.neoforge.save.WorldStore.kind(
+                "primordia_cheer", dev.primordia.neoforge.save.SaveFormats.CHEER, CODEC, Map::of, Data::new);
+        public static final Factory<Data> FACTORY = KIND.factory();
+
+        private Data(Map<UUID, Long> banked) {
+            super(KIND, banked);
+        }
 
         public static Data get(MinecraftServer server) {
-            return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "primordia_cheer");
+            return KIND.get(server);
         }
 
         public long of(UUID town) {
-            return banked.getOrDefault(town, 0L);
+            return get().getOrDefault(town, 0L);
         }
 
         public void add(UUID town, long n) {
-            banked.merge(town, n, Long::sum);
-            if (banked.get(town) <= 0) banked.remove(town);
-            setDirty();
+            long now = of(town) + n;
+            update(m -> now <= 0 ? dev.primordia.neoforge.save.WorldCodecs.without(m, town)
+                    : dev.primordia.neoforge.save.WorldCodecs.with(m, town, now));
         }
 
         public void forget(UUID town) {
-            if (banked.remove(town) != null) setDirty();
-        }
-
-        @Override
-        public CompoundTag save(CompoundTag tag, HolderLookup.Provider reg) {
-            banked.forEach((t, n) -> tag.putLong(t.toString(), n));
-            return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.CHEER);
-        }
-
-        static Data load(CompoundTag saved, HolderLookup.Provider reg) {
-            CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.CHEER);
-            Data d = new Data();
-            for (String k : tag.getAllKeys()) if (!k.equals(dev.primordia.neoforge.save.Versioned.TAG)) d.banked.put(UUID.fromString(k), tag.getLong(k));
-            return d;
+            update(m -> dev.primordia.neoforge.save.WorldCodecs.without(m, town));
         }
     }
 

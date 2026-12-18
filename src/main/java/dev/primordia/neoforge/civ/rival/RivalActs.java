@@ -23,7 +23,10 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.saveddata.SavedData;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.neoforge.save.WorldCodecs;
+import dev.primordia.neoforge.save.WorldStore;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -41,103 +44,118 @@ public final class RivalActs {
     private RivalActs() {}
 
     /** Per city: the day it last acted outward, and a Merchant's route partner. */
-    public static final class Data extends SavedData {
-        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
-        final Map<UUID, Long> lastAct = new HashMap<>();
-        final Map<UUID, UUID> partner = new HashMap<>();
-        /** absorbed city → the city it answers to; absorber → {target, due day} while announced. */
-        final Map<UUID, UUID> absorbedBy = new HashMap<>();
-        final Map<UUID, UUID> pendingTarget = new HashMap<>();
-        final Map<UUID, Long> pendingDue = new HashMap<>();
+    /** What rival cities do on their own: last acts, merchant partners, absorptions ({@code primordia_rival_acts}). */
+    public static final class Data extends WorldStore<Data.Book> {
+        /** Changed only inside {@link #edit}. */
+        public static final class Book {
+            final Map<UUID, Long> lastAct = new HashMap<>();
+            final Map<UUID, UUID> partner = new HashMap<>();
+            /** absorbed city → the city it answers to; absorber → {target, due day} while announced. */
+            final Map<UUID, UUID> absorbedBy = new HashMap<>();
+            final Map<UUID, UUID> pendingTarget = new HashMap<>();
+            final Map<UUID, Long> pendingDue = new HashMap<>();
+
+            Book copy() {
+                Book b = new Book();
+                b.lastAct.putAll(lastAct);
+                b.partner.putAll(partner);
+                b.absorbedBy.putAll(absorbedBy);
+                b.pendingTarget.putAll(pendingTarget);
+                b.pendingDue.putAll(pendingDue);
+                return b;
+            }
+        }
+
+        private record Announced(UUID target, long due) {}
+
+        private static final Codec<Announced> ANNOUNCED = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.UUID.fieldOf("Target").forGetter(Announced::target),
+                WorldCodecs.field(Codec.LONG, "Due", 0L).forGetter(Announced::due)
+        ).apply(i, Announced::new));
+
+        static final Codec<Book> CODEC = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, Codec.LONG), "LastAct", Map.of()).forGetter(b -> b.lastAct),
+                WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, WorldCodecs.UUID), "Partner", Map.of()).forGetter(b -> b.partner),
+                WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, WorldCodecs.UUID), "AbsorbedBy", Map.of()).forGetter(b -> b.absorbedBy),
+                WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, ANNOUNCED), "Pending", Map.of()).forGetter(b -> {
+                    Map<UUID, Announced> out = new java.util.LinkedHashMap<>();
+                    b.pendingTarget.forEach((k, v) -> out.put(k, new Announced(v, b.pendingDue.getOrDefault(k, 0L))));
+                    return out;
+                })
+        ).apply(i, (last, partner, absorbed, pending) -> {
+            Book b = new Book();
+            b.lastAct.putAll(last);
+            b.partner.putAll(partner);
+            b.absorbedBy.putAll(absorbed);
+            pending.forEach((k, v) -> {
+                b.pendingTarget.put(k, v.target());
+                b.pendingDue.put(k, v.due());
+            });
+            return b;
+        }));
+
+        public static final Kind<Book, Data> KIND = WorldStore.kind("primordia_rival_acts", dev.primordia.neoforge.save.SaveFormats.RIVAL_ACTS,
+                CODEC, Book::new, Data::new).copyOnWrite(Book::copy);
+        public static final Factory<Data> FACTORY = KIND.factory();
+
+        private Data(Book book) {
+            super(KIND, book);
+        }
+
+        public static Data get(MinecraftServer server) {
+            return KIND.get(server);
+        }
 
         public Optional<UUID> absorbedBy(UUID city) {
-            return Optional.ofNullable(absorbedBy.get(city));
+            return Optional.ofNullable(get().absorbedBy.get(city));
         }
 
         public List<UUID> absorbedInto(UUID absorber) {
             List<UUID> out = new ArrayList<>();
-            absorbedBy.forEach((k, v) -> { if (v.equals(absorber)) out.add(k); });
+            get().absorbedBy.forEach((k, v) -> { if (v.equals(absorber)) out.add(k); });
             return out;
         }
 
         public Optional<UUID> pending(UUID absorber) {
-            return Optional.ofNullable(pendingTarget.get(absorber));
+            return Optional.ofNullable(get().pendingTarget.get(absorber));
         }
 
         boolean targeted(UUID city) {
-            return pendingTarget.containsValue(city);
+            return get().pendingTarget.containsValue(city);
         }
 
         public void free(UUID city) {
-            if (absorbedBy.remove(city) != null) setDirty();
-        }
-
-        public static Data get(MinecraftServer server) {
-            return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "primordia_rival_acts");
+            if (get().absorbedBy.containsKey(city)) edit(b -> b.absorbedBy.remove(city));
         }
 
         public long lastAct(UUID city) {
-            return lastAct.getOrDefault(city, -1L);
+            return get().lastAct.getOrDefault(city, -1L);
         }
 
         /** Makes {@code merchant} run its route to {@code partner} (tests). */
         public void forTestsPartner(UUID merchant, UUID partner) {
-            this.partner.put(merchant, partner);
-            setDirty();
+            edit(b -> b.partner.put(merchant, partner));
         }
 
         public Optional<UUID> partner(UUID city) {
-            return Optional.ofNullable(partner.get(city));
+            return Optional.ofNullable(get().partner.get(city));
         }
 
         void acted(UUID city, long day) {
-            lastAct.put(city, day);
-            setDirty();
+            edit(b -> b.lastAct.put(city, day));
         }
 
         public void forget(UUID city) {
-            lastAct.remove(city);
-            partner.remove(city);
-            partner.values().removeIf(city::equals);
-            absorbedBy.remove(city);
-            absorbedBy.values().removeIf(city::equals);
-            pendingTarget.remove(city);
-            pendingDue.remove(city);
-            pendingTarget.entrySet().removeIf(e -> { if (e.getValue().equals(city)) { pendingDue.remove(e.getKey()); return true; } return false; });
-            setDirty();
-        }
-
-        @Override
-        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-            CompoundTag a = new CompoundTag();
-            lastAct.forEach((k, v) -> a.putLong(k.toString(), v));
-            CompoundTag p = new CompoundTag();
-            partner.forEach((k, v) -> p.putUUID(k.toString(), v));
-            tag.put("LastAct", a);
-            tag.put("Partner", p);
-            CompoundTag ab = new CompoundTag();
-            absorbedBy.forEach((k, v) -> ab.putUUID(k.toString(), v));
-            tag.put("AbsorbedBy", ab);
-            CompoundTag pe = new CompoundTag();
-            pendingTarget.forEach((k, v) -> { CompoundTag e = new CompoundTag(); e.putUUID("Target", v); e.putLong("Due", pendingDue.getOrDefault(k, 0L)); pe.put(k.toString(), e); });
-            tag.put("Pending", pe);
-            return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.RIVAL_ACTS);
-        }
-
-        static Data load(CompoundTag saved, HolderLookup.Provider registries) {
-            CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.RIVAL_ACTS);
-            Data d = new Data();
-            CompoundTag a = tag.getCompound("LastAct"), p = tag.getCompound("Partner");
-            for (String k : a.getAllKeys()) d.lastAct.put(UUID.fromString(k), a.getLong(k));
-            for (String k : p.getAllKeys()) d.partner.put(UUID.fromString(k), p.getUUID(k));
-            CompoundTag ab = tag.getCompound("AbsorbedBy"), pe = tag.getCompound("Pending");
-            for (String k : ab.getAllKeys()) d.absorbedBy.put(UUID.fromString(k), ab.getUUID(k));
-            for (String k : pe.getAllKeys()) {
-                CompoundTag e = pe.getCompound(k);
-                d.pendingTarget.put(UUID.fromString(k), e.getUUID("Target"));
-                d.pendingDue.put(UUID.fromString(k), e.getLong("Due"));
-            }
-            return d;
+            edit(b -> {
+                b.lastAct.remove(city);
+                b.partner.remove(city);
+                b.partner.values().removeIf(city::equals);
+                b.absorbedBy.remove(city);
+                b.absorbedBy.values().removeIf(city::equals);
+                b.pendingTarget.remove(city);
+                b.pendingDue.remove(city);
+                return b.pendingTarget.entrySet().removeIf(e -> { if (e.getValue().equals(city)) { b.pendingDue.remove(e.getKey()); return true; } return false; });
+            });
         }
     }
 
@@ -271,9 +289,9 @@ public final class RivalActs {
                 if (!o.id().equals(c.id()) && o.placed() && o.dim().equals(c.dim()))
                     near.add(new RivalActRules.Partner<>(o, o.trait() == RivalTrait.HERMIT, !free(server, o.id()), distance(c, o)));
             partner = RivalActRules.merchantPartner(near);
-            if (partner.isEmpty()) { if (data.partner.remove(c.id()) != null) data.setDirty(); return; }
-            data.partner.put(c.id(), partner.get().id());
-            data.setDirty();
+            if (partner.isEmpty()) { if (data.partner(c.id()).isPresent()) data.edit(bk -> bk.partner.remove(c.id())); return; }
+            UUID to = partner.get().id();
+            data.edit(bk -> bk.partner.put(c.id(), to));
             for (Town t : townsKnowing(server, partner.get().id()))
                 tell(server, t, Notify.text("civ.rival_acts.caravans_now_trade_with", c.name(), partner.get().name())
                         .withStyle(ChatFormatting.YELLOW));
@@ -315,9 +333,8 @@ public final class RivalActs {
         }
         Optional<RivalCity> target = RivalActRules.absorbTarget(near);
         if (target.isEmpty()) return false;
-        data.pendingTarget.put(c.id(), target.get().id());
-        data.pendingDue.put(c.id(), today + RivalActRules.ABSORB_DAYS);
-        data.setDirty();
+        data.edit(bk -> bk.pendingTarget.put(c.id(), target.get().id()));
+        data.edit(bk -> bk.pendingDue.put(c.id(), today + RivalActRules.ABSORB_DAYS));
         for (Town t : courting(server, target.get().id()))
             tell(server, t, Notify.text("civ.rival_acts.means_absorb_in_days", c.name(), target.get().name(), RivalActRules.ABSORB_DAYS, c.name()).withStyle(ChatFormatting.GOLD));
         return true;
@@ -326,17 +343,16 @@ public final class RivalActs {
     /** On the due day the target becomes the absorber's, if it is still free and still that much weaker. */
     static void absorbDue(MinecraftServer server, RivalCity c, long today) {
         Data data = Data.get(server);
-        UUID targetId = data.pendingTarget.get(c.id());
-        if (today < data.pendingDue.getOrDefault(c.id(), 0L)) return;
-        data.pendingTarget.remove(c.id());
-        data.pendingDue.remove(c.id());
-        data.setDirty();
+        UUID targetId = data.get().pendingTarget.get(c.id());
+        if (today < data.get().pendingDue.getOrDefault(c.id(), 0L)) return;
+        data.edit(bk -> bk.pendingTarget.remove(c.id()));
+        data.edit(bk -> bk.pendingDue.remove(c.id()));
         Optional<RivalCity> target = RivalCityData.get(server).get(targetId);
         if (target.isEmpty() || !free(server, targetId) || Sieges.on(server, targetId).isPresent()
                 || !RivalActRules.canAbsorb(c.strength(), target.get().strength(), distance(c, target.get()))) return;
         List<Town> courting = courting(server, targetId);
-        data.absorbedBy.put(targetId, c.id());
-        data.partner.values().removeIf(targetId::equals);
+        data.edit(bk -> bk.absorbedBy.put(targetId, c.id()));
+        data.edit(bk -> bk.partner.values().removeIf(targetId::equals));
         for (Town t : courting) {
             RivalCities.addRelation(server, c.id(), t.id(), RivalActRules.ABSORBED_COURTED, "took a city you courted");
             tell(server, t, Notify.text("civ.rival_acts.now_answers_win_comes", target.get().name(), c.name(), c.name(), target.get().name()).withStyle(ChatFormatting.RED));

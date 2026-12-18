@@ -59,11 +59,11 @@ public final class Teams {
     }
 
     public static TeamSavedData data(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(TeamSavedData.FACTORY, TeamSavedData.NAME);
+        return TeamSavedData.KIND.get(server);
     }
 
     public static TeamRoster roster(MinecraftServer server) {
-        return data(server).roster;
+        return data(server).get().roster();
     }
 
     // ---- who is allied ----------------------------------------------------------------------------------
@@ -97,8 +97,8 @@ public final class Teams {
             if (sa != null && sb != null) return sa.isAlliedTo(sb);
             // Offline: compare their scoreboard teams by the names we last saw.
             var d = data(server);
-            String na = sa != null ? sa.getScoreboardName() : d.names.get(a);
-            String nb = sb != null ? sb.getScoreboardName() : d.names.get(b);
+            String na = sa != null ? sa.getScoreboardName() : d.get().names.get(a);
+            String nb = sb != null ? sb.getScoreboardName() : d.get().names.get(b);
             if (na == null || nb == null) return false;
             var ta = server.getScoreboard().getPlayersTeam(na);
             return ta != null && ta == server.getScoreboard().getPlayersTeam(nb);
@@ -122,8 +122,9 @@ public final class Teams {
         remember(from);
         remember(to);
         var d = data(from.server);
-        boolean fromHadTeam = d.roster.teamOf(from.getUUID()).isPresent();
-        var result = d.roster.invite(from.getUUID(), to.getUUID(), dev.primordia.neoforge.clock.WorldClock.now(from.server), maxSize());
+        boolean fromHadTeam = d.get().roster().teamOf(from.getUUID()).isPresent();
+        long now = dev.primordia.neoforge.clock.WorldClock.now(from.server);
+        var result = d.edit(b -> b.roster().invite(from.getUUID(), to.getUUID(), now, maxSize()));
         String fromName = from.getName().getString(), toName = to.getName().getString();
         switch (result) {
             case INVITED -> {
@@ -131,8 +132,7 @@ public final class Teams {
                 Notify.chat(to, Notify.Tone.NEWS, "team.teams.wants_in_their_team", fromName, TeamRoster.INVITE_TICKS / 20);
             }
             case JOINED -> {
-                d.setDirty();
-                d.roster.teamOf(from.getUUID()).ifPresent(team -> {
+                d.get().roster().teamOf(from.getUUID()).ifPresent(team -> {
                     Relations.joinTeam(from.server, team, from.getUUID());
                     Relations.joinTeam(from.server, team, to.getUUID());
                 });
@@ -156,15 +156,14 @@ public final class Teams {
     public static void leave(ServerPlayer p) {
         if (scoreboardMode()) return;
         var d = data(p.server);
-        var team = d.roster.teamOf(p.getUUID());
-        var rest = d.roster.leave(p.getUUID());
+        var team = d.get().roster().teamOf(p.getUUID());
+        var rest = d.edit(b -> b.roster().leave(p.getUUID()));
         team.ifPresent(t -> {
             Relations.leaveTeam(p.server, t, p.getUUID());
             // A team that's gone takes its relations and loyalty bars with it.
-            if (!d.roster.teams().containsKey(t)) Relations.forget(p.server, dev.primordia.core.faction.Side.team(t));
+            if (!d.get().roster().teams().containsKey(t)) Relations.forget(p.server, dev.primordia.core.faction.Side.team(t));
         });
         if (rest.isEmpty()) { sendInfo(p); return; }
-        d.setDirty();
         Notify.chat(p, Notify.Tone.NOTE, "team.teams.left_team");
         for (UUID id : rest) {
             ServerPlayer o = p.server.getPlayerList().getPlayer(id);
@@ -182,10 +181,12 @@ public final class Teams {
         var d = data(p.server);
         String name = p.getName().getString();
         int level = Evolution.get(p).level();
-        if (!name.equals(d.names.get(p.getUUID())) || !Integer.valueOf(level).equals(d.levels.get(p.getUUID()))) {
-            d.names.put(p.getUUID(), name);
-            d.levels.put(p.getUUID(), level);
-            if (d.roster.teamOf(p.getUUID()).isPresent()) d.setDirty();
+        if (!name.equals(d.get().names.get(p.getUUID())) || !Integer.valueOf(level).equals(d.get().levels.get(p.getUUID()))) {
+            d.edit(b -> {
+                b.names.put(p.getUUID(), name);
+                b.levels.put(p.getUUID(), level);
+                return null;
+            });
         }
     }
 
@@ -199,14 +200,14 @@ public final class Teams {
             ids = new ArrayList<>(List.of(p.getUUID()));
             onlineTeammates(p).forEach(o -> ids.add(o.getUUID()));
         } else {
-            ids = d.roster.membersWith(p.getUUID());
+            ids = d.get().roster().membersWith(p.getUUID());
         }
         for (UUID id : ids) {
             ServerPlayer o = p.server.getPlayerList().getPlayer(id);
             if (o != null) remember(o);
             String state = o == null ? "Away" : Forms.isDowned(o) ? "Down!" : o.level() != p.level() ? "Elsewhere"
                     : o == p ? "You" : (int) o.distanceTo(p) + " blocks away";
-            members.add(new TeamInfoPayload.Member(d.names.getOrDefault(id, "?"), d.levels.getOrDefault(id, 1), state, o != null && Forms.isDowned(o), id.equals(p.getUUID())));
+            members.add(new TeamInfoPayload.Member(d.get().names.getOrDefault(id, "?"), d.get().levels.getOrDefault(id, 1), state, o != null && Forms.isDowned(o), id.equals(p.getUUID())));
         }
         return new TeamInfoPayload(members, maxSize(), scoreboardMode());
     }

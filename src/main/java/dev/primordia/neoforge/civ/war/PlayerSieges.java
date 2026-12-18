@@ -26,7 +26,10 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.saveddata.SavedData;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.neoforge.save.WorldCodecs;
+import dev.primordia.neoforge.save.WorldStore;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -118,7 +121,7 @@ public final class PlayerSieges {
     }
 
     public static Optional<Pending> pending(MinecraftServer server, UUID defender) {
-        return Optional.ofNullable(Data.get(server).pending.get(defender));
+        return Optional.ofNullable(Data.get(server).get().pending.get(defender));
     }
 
     public static Optional<Active> active(MinecraftServer server, UUID defender) {
@@ -144,11 +147,10 @@ public final class PlayerSieges {
         double dist = p.level().dimension().location().toString().equals(o.get().hall().dim())
                 ? Math.hypot(p.getX() - o.get().hall().x(), p.getZ() - o.get().hall().z()) : Double.MAX_VALUE;
         Optional<String> no = PlayerSiegeRules.refusal(TownWars.war(server, t.get().id(), defender).isPresent(), byDay, dist,
-                d.pending.containsKey(defender) || Fights.get(server).get().containsKey(defender), online, d.immune.getOrDefault(defender, 0L),
-                d.sameAttacker.getOrDefault(key(t.get().id(), defender), 0L));
+                d.get().pending.containsKey(defender) || Fights.get(server).get().containsKey(defender), online, d.get().immune.getOrDefault(defender, 0L),
+                d.get().sameAttacker.getOrDefault(key(t.get().id(), defender), 0L));
         if (no.isPresent()) { Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.refused", no.get()); return false; }
-        d.pending.put(defender, new Pending(t.get().id(), WorldClock.day(server), p.blockPosition(), -1));
-        d.setDirty();
+        d.edit(bk -> bk.pending.put(defender, new Pending(t.get().id(), WorldClock.day(server), p.blockPosition(), -1)));
         List<UUID> both = new ArrayList<>(RivalCities.members(server, t.get()));
         both.addAll(RivalCities.members(server, o.get()));
         Notify.alertAll(server, both, "civ.player_sieges.declared", t.get().name(), o.get().name(), aimWords(server, t.get().id(), defender),
@@ -173,11 +175,11 @@ public final class PlayerSieges {
         TownSavedData towns = TownSavedData.get(server);
         // Midday: note each besieged town with a defender online.
         if (time >= 5000 && time < 7000)
-            for (Map.Entry<UUID, Pending> e : new ArrayList<>(d.pending.entrySet())) {
+            for (Map.Entry<UUID, Pending> e : new ArrayList<>(d.get().pending.entrySet())) {
                 if (e.getValue().seenDay() == today) continue;
                 boolean online = towns.get(e.getKey()).map(t -> RivalCities.members(server, t).stream()
                         .anyMatch(m -> server.getPlayerList().getPlayer(m) != null)).orElse(false);
-                if (online) { d.pending.put(e.getKey(), new Pending(e.getValue().attacker(), e.getValue().declaredDay(), e.getValue().gather(), today)); d.setDirty(); }
+                if (online) d.edit(bk -> bk.pending.put(e.getKey(), new Pending(e.getValue().attacker(), e.getValue().declaredDay(), e.getValue().gather(), today)));
             }
         if (night && !wasNight) dusk(server);
         wasNight = night;
@@ -188,24 +190,21 @@ public final class PlayerSieges {
     public static void dusk(MinecraftServer server) {
         Data d = Data.get(server);
         long today = WorldClock.day(server);
-        for (Map.Entry<UUID, Pending> e : new ArrayList<>(d.pending.entrySet())) {
+        for (Map.Entry<UUID, Pending> e : new ArrayList<>(d.get().pending.entrySet())) {
             UUID defender = e.getKey();
             Pending p = e.getValue();
             if (TownWars.war(server, p.attacker(), defender).isEmpty() || !TownWars.switchOn()) {
-                d.pending.remove(defender);
-                d.setDirty();
+                d.edit(bk -> bk.pending.remove(defender));
                 continue;
             }
             switch (PlayerSiegeRules.atDusk(p.seenDay() == today, p.declaredDay(), today)) {
                 case FIGHT -> {
-                    d.pending.remove(defender);
-                    d.setDirty();
+                    d.edit(bk -> bk.pending.remove(defender));
                     Fights.get(server).put(new Active(p.attacker(), defender, p.gather(), 0));
                     tellBoth(server, p.attacker(), defender, Notify.Tone.DANGER, "civ.player_sieges.begins");
                 }
                 case GUARDS_ONLY -> {
-                    d.pending.remove(defender);
-                    d.setDirty();
+                    d.edit(bk -> bk.pending.remove(defender));
                     Optional<Town> t = TownSavedData.get(server).get(defender);
                     int attackers = t.flatMap(x -> TownRaids.level(server, x)).map(l -> present(server, l, p.attacker(), t.get()).size()).orElse(0);
                     boolean held = attackers == 0 || PlayerSiegeRules.guardsHold(TownRaids.guards(server, t.get()), attackers);
@@ -306,9 +305,8 @@ public final class PlayerSieges {
         TownWars.sieged(server, attacker, defender);
         Data d = Data.get(server);
         long online = towns.onlineDays(defender);
-        d.immune.put(defender, online + PlayerSiegeRules.IMMUNE_ANY);
-        d.sameAttacker.put(key(attacker, defender), online + PlayerSiegeRules.IMMUNE_SAME);
-        d.setDirty();
+        d.edit(bk -> bk.immune.put(defender, online + PlayerSiegeRules.IMMUNE_ANY));
+        d.edit(bk -> bk.sameAttacker.put(key(attacker, defender), online + PlayerSiegeRules.IMMUNE_SAME));
         String a = towns.get(attacker).map(Town::name).orElse("?"), b = towns.get(defender).map(Town::name).orElse("?");
         tellBoth(server, attacker, defender, attackerWon ? Notify.Tone.DANGER : Notify.Tone.NEWS,
                 attackerWon ? "civ.player_sieges.attackers_won" : "civ.player_sieges.defenders_held", a, b, what, half ? " (half stakes: no defender came)" : "");
@@ -340,11 +338,10 @@ public final class PlayerSieges {
     /** For tests: forgets a town's sieges and safe days. */
     public static void forTestsForget(MinecraftServer server, UUID town) {
         Data d = Data.get(server);
-        d.pending.remove(town);
-        d.pending.values().removeIf(p -> p.attacker().equals(town));
-        d.immune.remove(town);
-        d.sameAttacker.keySet().removeIf(k -> k.contains(town.toString()));
-        d.setDirty();
+        d.edit(bk -> bk.pending.remove(town));
+        d.edit(bk -> bk.pending.values().removeIf(p -> p.attacker().equals(town)));
+        d.edit(bk -> bk.immune.remove(town));
+        d.edit(bk -> bk.sameAttacker.keySet().removeIf(k -> k.contains(town.toString())));
         Fights.get(server).removeAll(a -> a.defender().equals(town) || a.attacker().equals(town));
     }
 
@@ -362,57 +359,53 @@ public final class PlayerSieges {
 
     // ---- saved ---------------------------------------------------------------------------------------------------
 
-    public static final class Data extends SavedData {
+    /** Sieges declared and waiting for dusk, and each town's safe days ({@code primordia_player_sieges}). */
+    public static final class Data extends WorldStore<Data.Book> {
         public static final String NAME = "primordia_player_sieges";
-        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
 
-        final Map<UUID, Pending> pending = new HashMap<>();
-        /** defender → its online day from which it can be besieged again */
-        final Map<UUID, Long> immune = new HashMap<>();
-        /** "attacker>defender" → the defender's online day from which that attacker may besiege again */
-        final Map<String, Long> sameAttacker = new HashMap<>();
+        /** Changed only inside {@link #edit}. */
+        public static final class Book {
+            final Map<UUID, Pending> pending = new HashMap<>();
+            /** defender → its online day from which it can be besieged again */
+            final Map<UUID, Long> immune = new HashMap<>();
+            /** "attacker>defender" → the defender's online day from which that attacker may besiege again */
+            final Map<String, Long> sameAttacker = new HashMap<>();
+
+            Book copy() {
+                Book b = new Book();
+                b.pending.putAll(pending);
+                b.immune.putAll(immune);
+                b.sameAttacker.putAll(sameAttacker);
+                return b;
+            }
+        }
+
+        static final Codec<Book> CODEC = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.field(WorldCodecs.keyed(WorldCodecs.UUID.fieldOf("Defender"), RecordCodecBuilder.<Pending>mapCodec(c -> c.group(
+                        WorldCodecs.UUID.fieldOf("Attacker").forGetter(Pending::attacker),
+                        WorldCodecs.field(Codec.LONG, "Declared", 0L).forGetter(Pending::declaredDay),
+                        WorldCodecs.field(Codec.LONG.xmap(BlockPos::of, BlockPos::asLong), "Gather", BlockPos.ZERO).forGetter(Pending::gather),
+                        WorldCodecs.field(Codec.LONG, "Seen", 0L).forGetter(Pending::seenDay)
+                ).apply(c, Pending::new))), "Pending", Map.of()).forGetter(b -> b.pending),
+                WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, Codec.LONG), "Immune", Map.of()).forGetter(b -> b.immune),
+                WorldCodecs.field(WorldCodecs.map(Codec.STRING, Codec.LONG), "SameAttacker", Map.of()).forGetter(b -> b.sameAttacker)
+        ).apply(i, (pending, immune, same) -> {
+            Book b = new Book();
+            b.pending.putAll(pending);
+            b.immune.putAll(immune);
+            b.sameAttacker.putAll(same);
+            return b;
+        }));
+
+        public static final Kind<Book, Data> KIND = WorldStore.kind(NAME, SaveFormats.PLAYER_SIEGES, CODEC, Book::new, Data::new).copyOnWrite(Book::copy);
+        public static final Factory<Data> FACTORY = KIND.factory();
+
+        private Data(Book book) {
+            super(KIND, book);
+        }
 
         public static Data get(MinecraftServer server) {
-            return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
-        }
-
-        @Override
-        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-            ListTag list = new ListTag();
-            for (Map.Entry<UUID, Pending> e : pending.entrySet()) {
-                CompoundTag c = new CompoundTag();
-                c.putUUID("Defender", e.getKey());
-                c.putUUID("Attacker", e.getValue().attacker());
-                c.putLong("Declared", e.getValue().declaredDay());
-                c.putLong("Seen", e.getValue().seenDay());
-                c.putLong("Gather", e.getValue().gather().asLong());
-                list.add(c);
-            }
-            tag.put("Pending", list);
-            CompoundTag im = new CompoundTag();
-            immune.forEach((k, v) -> im.putLong(k.toString(), v));
-            tag.put("Immune", im);
-            CompoundTag same = new CompoundTag();
-            sameAttacker.forEach(same::putLong);
-            tag.put("SameAttacker", same);
-            return Versioned.stamp(tag, SaveFormats.PLAYER_SIEGES);
-        }
-
-        static Data load(CompoundTag saved, HolderLookup.Provider registries) {
-            CompoundTag tag = Versioned.upgrade(saved, SaveFormats.PLAYER_SIEGES);
-            Data d = new Data();
-            for (Tag x : tag.getList("Pending", Tag.TAG_COMPOUND)) {
-                CompoundTag c = (CompoundTag) x;
-                if (!c.hasUUID("Defender") || !c.hasUUID("Attacker")) continue;
-                d.pending.put(c.getUUID("Defender"), new Pending(c.getUUID("Attacker"), c.getLong("Declared"), BlockPos.of(c.getLong("Gather")), c.getLong("Seen")));
-            }
-            CompoundTag im = tag.getCompound("Immune");
-            for (String k : im.getAllKeys()) {
-                try { d.immune.put(UUID.fromString(k), im.getLong(k)); } catch (IllegalArgumentException ignored) {}
-            }
-            CompoundTag same = tag.getCompound("SameAttacker");
-            for (String k : same.getAllKeys()) d.sameAttacker.put(k, same.getLong(k));
-            return d;
+            return KIND.get(server);
         }
     }
 }

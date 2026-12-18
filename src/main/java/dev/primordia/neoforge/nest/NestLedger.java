@@ -1,27 +1,22 @@
 package dev.primordia.neoforge.nest;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.journal.JournalPages;
 import dev.primordia.neoforge.entity.NestBlockEntity;
 import dev.primordia.neoforge.save.SaveFormats;
-import dev.primordia.neoforge.save.Versioned;
+import dev.primordia.neoforge.save.WorldCodecs;
+import dev.primordia.neoforge.save.WorldStore;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.StringTag;
-import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.Level;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -31,17 +26,36 @@ import java.util.UUID;
  * Nests page reads it, so a far-off Nest is listed without loading its chunk. A Nest is recorded when it is claimed
  * or changes, and when its chunk loads (Nests from before this ledger appear once visited); breaking it removes it.
  */
-public final class NestLedger extends SavedData {
+public final class NestLedger extends WorldStore<Map<GlobalPos, NestLedger.Entry>> {
     public static final String NAME = "primordia_nests";
-    public static final Factory<NestLedger> FACTORY = new Factory<>(NestLedger::new, NestLedger::load, null);
 
     /** One Nest as last seen. */
     public record Entry(UUID owner, int food, int waiting, int waitCapacity, List<String> residents, int residentCapacity) {}
 
-    private final Map<GlobalPos, Entry> nests = new LinkedHashMap<>();
+    private static final MapCodec<GlobalPos> AT = RecordCodecBuilder.mapCodec(i -> i.group(
+            Level.RESOURCE_KEY_CODEC.fieldOf("Dim").forGetter(GlobalPos::dimension),
+            WorldCodecs.field(Codec.LONG.xmap(BlockPos::of, BlockPos::asLong), "Pos", BlockPos.ZERO).forGetter(GlobalPos::pos)
+    ).apply(i, GlobalPos::of));
+
+    static final Codec<Map<GlobalPos, Entry>> CODEC = WorldCodecs.root("Nests", WorldCodecs.keyed(AT,
+            RecordCodecBuilder.mapCodec(i -> i.group(
+                    WorldCodecs.UUID.fieldOf("Owner").forGetter(Entry::owner),
+                    WorldCodecs.field(Codec.INT, "Food", 0).forGetter(Entry::food),
+                    WorldCodecs.field(Codec.INT, "Waiting", 0).forGetter(Entry::waiting),
+                    WorldCodecs.field(Codec.INT, "WaitCap", 0).forGetter(Entry::waitCapacity),
+                    WorldCodecs.field(WorldCodecs.list(Codec.STRING), "Residents", List.of()).forGetter(Entry::residents),
+                    WorldCodecs.field(Codec.INT, "ResidentCap", 0).forGetter(Entry::residentCapacity)
+            ).apply(i, Entry::new))), Map.of());
+
+    public static final Kind<Map<GlobalPos, Entry>, NestLedger> KIND = WorldStore.kind(NAME, SaveFormats.NESTS, CODEC, Map::of, NestLedger::new);
+    public static final Factory<NestLedger> FACTORY = KIND.factory();
+
+    private NestLedger(Map<GlobalPos, Entry> nests) {
+        super(KIND, nests);
+    }
 
     public static NestLedger get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+        return KIND.get(server);
     }
 
     /** Records an owned Nest's current state (an unowned one is dropped). */
@@ -50,22 +64,23 @@ public final class NestLedger extends SavedData {
         NestLedger l = get(level.getServer());
         GlobalPos at = GlobalPos.of(level.dimension(), nest.getBlockPos().immutable());
         if (nest.owner() == null) {
-            if (l.nests.remove(at) != null) l.setDirty();
+            l.update(m -> WorldCodecs.without(m, at));
             return;
         }
         Entry e = new Entry(nest.owner(), nest.food(), nest.herdSize(), nest.herdCapacity(), nest.residentNames(), nest.residentCapacity());
-        if (!e.equals(l.nests.put(at, e))) l.setDirty();
+        l.update(m -> e.equals(m.get(at)) ? m : WorldCodecs.with(m, at, e));
     }
 
     /** The Nest at {@code pos} was broken. */
     public static void forget(ServerLevel level, BlockPos pos) {
         NestLedger l = get(level.getServer());
-        if (l.nests.remove(GlobalPos.of(level.dimension(), pos)) != null) l.setDirty();
+        GlobalPos at = GlobalPos.of(level.dimension(), pos);
+        l.update(m -> WorldCodecs.without(m, at));
     }
 
     /** {@code p}'s nearest Nest that is still standing as far as the ledger knows: same dimension first. */
     public static java.util.Optional<GlobalPos> nearest(ServerPlayer p) {
-        return get(p.server).nests.entrySet().stream()
+        return get(p.server).get().entrySet().stream()
                 .filter(e -> e.getValue().owner().equals(p.getUUID()))
                 .map(Map.Entry::getKey)
                 .min(Comparator.<GlobalPos>comparingInt(g -> g.dimension().equals(p.level().dimension()) ? 0 : 1)
@@ -77,12 +92,12 @@ public final class NestLedger extends SavedData {
         List<GlobalPos> homeList = p.getData(dev.primordia.neoforge.Primordia.HOME);
         GlobalPos home = homeList.isEmpty() ? null : homeList.get(0);
         // A home Nest from before the ledger: load it once so it's recorded (as Nests.home does for a raid).
-        if (home != null && !get(p.server).nests.containsKey(home)) {
+        if (home != null && !get(p.server).get().containsKey(home)) {
             NestBlockEntity n = dev.primordia.neoforge.entity.Nests.home(p);
             if (n != null) record(n);
         }
         List<Map.Entry<GlobalPos, Entry>> mine = new ArrayList<>();
-        for (var e : get(p.server).nests.entrySet()) if (e.getValue().owner().equals(p.getUUID())) mine.add(e);
+        for (var e : get(p.server).get().entrySet()) if (e.getValue().owner().equals(p.getUUID())) mine.add(e);
         mine.sort(Comparator.<Map.Entry<GlobalPos, Entry>>comparingInt(e -> e.getKey().equals(home) ? 0 : 1)
                 .thenComparingInt(e -> e.getKey().dimension().equals(p.level().dimension()) ? 0 : 1)
                 .thenComparingDouble(e -> e.getKey().pos().distToCenterSqr(p.position())));
@@ -95,42 +110,5 @@ public final class NestLedger extends SavedData {
                     v.residents(), v.residentCapacity()));
         }
         return rows;
-    }
-
-    static NestLedger load(CompoundTag saved, HolderLookup.Provider registries) {
-        CompoundTag tag = Versioned.upgrade(saved, SaveFormats.NESTS);
-        NestLedger l = new NestLedger();
-        for (Tag t : tag.getList("Nests", Tag.TAG_COMPOUND)) {
-            CompoundTag n = (CompoundTag) t;
-            ResourceLocation dim = ResourceLocation.tryParse(n.getString("Dim"));
-            if (dim == null || !n.hasUUID("Owner")) continue;
-            List<String> names = new ArrayList<>();
-            for (Tag r : n.getList("Residents", Tag.TAG_STRING)) names.add(r.getAsString());
-            l.nests.put(GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dim), BlockPos.of(n.getLong("Pos"))),
-                    new Entry(n.getUUID("Owner"), n.getInt("Food"), n.getInt("Waiting"), n.getInt("WaitCap"), List.copyOf(names), n.getInt("ResidentCap")));
-        }
-        return l;
-    }
-
-    @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        ListTag list = new ListTag();
-        for (var e : nests.entrySet()) {
-            CompoundTag n = new CompoundTag();
-            n.putString("Dim", e.getKey().dimension().location().toString());
-            n.putLong("Pos", e.getKey().pos().asLong());
-            Entry v = e.getValue();
-            n.putUUID("Owner", v.owner());
-            n.putInt("Food", v.food());
-            n.putInt("Waiting", v.waiting());
-            n.putInt("WaitCap", v.waitCapacity());
-            ListTag names = new ListTag();
-            for (String s : v.residents()) names.add(StringTag.valueOf(s));
-            n.put("Residents", names);
-            n.putInt("ResidentCap", v.residentCapacity());
-            list.add(n);
-        }
-        tag.put("Nests", list);
-        return Versioned.stamp(tag, SaveFormats.NESTS);
     }
 }

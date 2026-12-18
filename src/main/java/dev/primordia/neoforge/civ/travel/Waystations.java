@@ -37,7 +37,9 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
-import net.minecraft.world.level.saveddata.SavedData;
+import com.mojang.serialization.Codec;
+import dev.primordia.neoforge.save.WorldCodecs;
+import dev.primordia.neoforge.save.WorldStore;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
@@ -80,46 +82,47 @@ public final class Waystations {
 
     // ---- saved state --------------------------------------------------------------------------------------------
 
-    public static final class Data extends SavedData {
-        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
-        final Map<Spire.Stone, UUID> posts = new LinkedHashMap<>();
+    /** Every waystation, by where it stands, to the town that raised it ({@code primordia_waystations}). */
+    public static final class Data extends WorldStore<Map<Spire.Stone, UUID>> {
+        static final Codec<Map<Spire.Stone, UUID>> CODEC = WorldCodecs.root("Posts",
+                WorldCodecs.keyed(Spire.Stone.FIELDS, WorldCodecs.UUID.fieldOf("Town")), Map.of());
+        public static final Kind<Map<Spire.Stone, UUID>, Data> KIND = WorldStore.kind("primordia_waystations",
+                dev.primordia.neoforge.save.SaveFormats.WAYSTATIONS, CODEC, Map::of, Data::new);
+        public static final Factory<Data> FACTORY = KIND.factory();
+
+        private Data(Map<Spire.Stone, UUID> posts) {
+            super(KIND, posts);
+        }
 
         public static Data get(MinecraftServer server) {
-            return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "primordia_waystations");
+            return KIND.get(server);
+        }
+
+        Map<Spire.Stone, UUID> posts() {
+            return get();
         }
 
         public List<Spire.Stone> of(UUID town) {
             List<Spire.Stone> out = new ArrayList<>();
-            posts.forEach((at, t) -> { if (t.equals(town)) out.add(at); });
+            get().forEach((at, t) -> { if (t.equals(town)) out.add(at); });
             return out;
         }
 
+        void put(Spire.Stone at, UUID town) {
+            update(m -> town.equals(m.get(at)) ? m : WorldCodecs.with(m, at, town));
+        }
+
+        void remove(Spire.Stone at) {
+            update(m -> WorldCodecs.without(m, at));
+        }
+
         public void forgetTown(UUID town) {
-            if (posts.values().removeIf(town::equals)) setDirty();
-        }
-
-        @Override
-        public CompoundTag save(CompoundTag tag, HolderLookup.Provider reg) {
-            ListTag list = new ListTag();
-            posts.forEach((at, t) -> {
-                CompoundTag e = new CompoundTag();
-                e.putString("Dim", at.dim());
-                e.putLong("Pos", at.pos().asLong());
-                e.putUUID("Town", t);
-                list.add(e);
+            update(m -> {
+                if (!m.containsValue(town)) return m;
+                Map<Spire.Stone, UUID> left = new java.util.LinkedHashMap<>(m);
+                left.values().removeIf(town::equals);
+                return java.util.Collections.unmodifiableMap(left);
             });
-            tag.put("Posts", list);
-            return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.WAYSTATIONS);
-        }
-
-        static Data load(CompoundTag saved, HolderLookup.Provider reg) {
-            CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.WAYSTATIONS);
-            Data d = new Data();
-            for (Tag t : tag.getList("Posts", Tag.TAG_COMPOUND)) {
-                CompoundTag e = (CompoundTag) t;
-                d.posts.put(new Spire.Stone(e.getString("Dim"), BlockPos.of(e.getLong("Pos"))), e.getUUID("Town"));
-            }
-            return d;
         }
     }
 
@@ -179,8 +182,7 @@ public final class Waystations {
             return false;
         }
         Data d = Data.get(p.server);
-        d.posts.put(at(p.level(), pos), t.get().id());
-        d.setDirty();
+        d.put(at(p.level(), pos), t.get().id());
         p.serverLevel().playSound(null, pos, dev.primordia.neoforge.sound.PrimordiaSounds.WAYSTATION_LIT.get(), SoundSource.BLOCKS, 1, 1);
         Notify.chat(p, Notify.Tone.NEWS, "civ.waystations.waystation_raised_for_materials", RobberyRules.WAYSTATION_COST, RobberyRules.REACH, RobberyRules.LANE);
         describe(p, pos);
@@ -190,13 +192,13 @@ public final class Waystations {
     static void removed(Level level, BlockPos pos) {
         if (level.getServer() == null) return;
         Data d = Data.get(level.getServer());
-        if (d.posts.remove(at(level, pos)) != null) d.setDirty();
+        d.remove(at(level, pos));
     }
 
     /** Names the routes this post guards, and whether each is guarded end to end. */
     static void describe(ServerPlayer p, BlockPos pos) {
         MinecraftServer server = p.server;
-        UUID town = Data.get(server).posts.get(at(p.level(), pos));
+        UUID town = Data.get(server).posts().get(at(p.level(), pos));
         Optional<Town> t = town == null ? Optional.empty() : TownSavedData.get(server).get(town);
         if (t.isEmpty()) {
             Notify.chat(p, Notify.Tone.NOTE, "civ.waystations.this_waystation_belongs_no");

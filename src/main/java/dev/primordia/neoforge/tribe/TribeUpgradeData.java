@@ -1,5 +1,10 @@
 package dev.primordia.neoforge.tribe;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.neoforge.save.WorldCodecs;
+import dev.primordia.neoforge.save.WorldStore;
+
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
@@ -13,10 +18,6 @@ import dev.primordia.neoforge.data.EvolutionData;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.progress.GeneticSampleItem;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -26,11 +27,9 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.level.saveddata.SavedData;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -40,25 +39,37 @@ import java.util.UUID;
  * DNA upgrades bought at the Totem (0.17): kin training and role mastery, saved per tribe in world data
  * {@code primordia_tribe_upgrades}, and the part sample a won rival leaves. Rules: {@link TribeUpgrades}.
  */
-public final class TribeUpgradeData extends SavedData {
+public final class TribeUpgradeData extends WorldStore<Map<UUID, TribeUpgrades.State>> {
     public static final String NAME = "primordia_tribe_upgrades";
-    public static final Factory<TribeUpgradeData> FACTORY = new Factory<>(TribeUpgradeData::new, TribeUpgradeData::load, null);
     static final ResourceLocation KIN_HEALTH = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "kin_training_health");
     static final ResourceLocation KIN_ATTACK = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "kin_training_attack");
     static final ResourceLocation KIN_SIZE = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "kin_training_size");
 
-    private final Map<UUID, TribeUpgrades.State> states = new HashMap<>();
+    static final Codec<Map<UUID, TribeUpgrades.State>> CODEC = WorldCodecs.root("Tribes", WorldCodecs.keyed(
+            WorldCodecs.UUID.fieldOf("Tribe"),
+            RecordCodecBuilder.mapCodec(i -> i.group(
+                    WorldCodecs.field(Codec.INT, "KinTier", 0).forGetter(TribeUpgrades.State::kinTier),
+                    WorldCodecs.field(WorldCodecs.map(Codec.STRING, Codec.INT), "Mastery", Map.of()).forGetter(TribeUpgrades.State::mastery)
+            ).apply(i, TribeUpgrades.State::new))), Map.of());
+
+    public static final Kind<Map<UUID, TribeUpgrades.State>, TribeUpgradeData> KIND =
+            WorldStore.kind(NAME, dev.primordia.neoforge.save.SaveFormats.TRIBE_UPGRADES, CODEC, Map::of, TribeUpgradeData::new);
+    public static final Factory<TribeUpgradeData> FACTORY = KIND.factory();
+
+    private TribeUpgradeData(Map<UUID, TribeUpgrades.State> states) {
+        super(KIND, states);
+    }
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(TribeUpgradeData::onJoin);
     }
 
     public static TribeUpgradeData get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+        return KIND.get(server);
     }
 
     public static TribeUpgrades.State of(MinecraftServer server, UUID tribe) {
-        return get(server).states.getOrDefault(tribe, TribeUpgrades.State.NONE);
+        return get(server).get().getOrDefault(tribe, TribeUpgrades.State.NONE);
     }
 
     /** Whether the tribe has founded a town, which opens citizen training (0.20). */
@@ -67,8 +78,7 @@ public final class TribeUpgradeData extends SavedData {
     }
 
     void put(UUID tribe, TribeUpgrades.State s) {
-        states.put(tribe, s);
-        setDirty();
+        update(m -> s.equals(m.get(tribe)) ? m : WorldCodecs.with(m, tribe, s));
     }
 
     // ---- buying ----------------------------------------------------------------------------------------------
@@ -175,36 +185,5 @@ public final class TribeUpgradeData extends SavedData {
         if (!chief.getInventory().add(stack)) chief.drop(stack, false);
         Notify.event(chief, "tribe", "tribe.tribe_upgrade_data.they_leave_genetic_sample");
         return Optional.of(part);
-    }
-
-    // ---- saving ----------------------------------------------------------------------------------------------
-
-    @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        ListTag list = new ListTag();
-        states.forEach((tribe, s) -> {
-            CompoundTag c = new CompoundTag();
-            c.putUUID("Tribe", tribe);
-            c.putInt("KinTier", s.kinTier());
-            CompoundTag m = new CompoundTag();
-            s.mastery().forEach(m::putInt);
-            c.put("Mastery", m);
-            list.add(c);
-        });
-        tag.put("Tribes", list);
-        return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.TRIBE_UPGRADES);
-    }
-
-    static TribeUpgradeData load(CompoundTag saved, HolderLookup.Provider registries) {
-        CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.TRIBE_UPGRADES);
-        TribeUpgradeData d = new TribeUpgradeData();
-        for (Tag t : tag.getList("Tribes", Tag.TAG_COMPOUND)) {
-            CompoundTag c = (CompoundTag) t;
-            CompoundTag m = c.getCompound("Mastery");
-            Map<String, Integer> mastery = new HashMap<>();
-            for (String k : m.getAllKeys()) mastery.put(k, m.getInt(k));
-            d.states.put(c.getUUID("Tribe"), new TribeUpgrades.State(c.getInt("KinTier"), mastery));
-        }
-        return d;
     }
 }

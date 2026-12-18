@@ -1,5 +1,10 @@
 package dev.primordia.neoforge.tribe;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.neoforge.save.WorldCodecs;
+import dev.primordia.neoforge.save.WorldStore;
+
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.core.tribe.RivalTribe.Route;
@@ -11,11 +16,6 @@ import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.clock.WorldClock;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.StringTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -23,38 +23,57 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.AABB;
 
 import java.util.EnumSet;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.List;
 import java.util.UUID;
 
 /**
  * The consequence cards players hold ({@code primordia_tribe_cards}), kept by player so a card outlasts the tribe that
  * earned it. A tribe that has won every rival awards its chief the card for how it won ({@link TribeCard#decide}).
  */
-public final class TribeCards extends SavedData {
+public final class TribeCards extends WorldStore<Map<UUID, TribeCard.Held>> {
     public static final String NAME = "primordia_tribe_cards";
-    public static final Factory<TribeCards> FACTORY = new Factory<>(TribeCards::new, TribeCards::load, null);
     /** How far from the Totem the abilities reach. */
     static final int RANGE = 48;
 
-    private final Map<UUID, TribeCard.Held> held = new HashMap<>();
+    private static final Codec<TribeCard> CARD = WorldCodecs.byName(TribeCard.class);
+    /** Earned cards, in card order; unknown names are dropped. */
+    private static final Codec<Set<TribeCard>> EARNED = WorldCodecs.list(CARD).xmap(
+            l -> l.isEmpty() ? Set.of() : EnumSet.copyOf(l),
+            s -> s.isEmpty() ? List.of() : List.copyOf(EnumSet.copyOf(s)));
+
+    static final Codec<Map<UUID, TribeCard.Held>> CODEC = WorldCodecs.root("Cards", WorldCodecs.keyed(
+            WorldCodecs.UUID.fieldOf("Player"),
+            RecordCodecBuilder.mapCodec(i -> i.group(
+                    WorldCodecs.field(EARNED, "Earned", Set.of()).forGetter(TribeCard.Held::earned),
+                    WorldCodecs.optional(CARD, "Active").forGetter(TribeCard.Held::active),
+                    WorldCodecs.optional(WorldCodecs.UUID, "AwardedFor").forGetter(TribeCard.Held::awardedFor),
+                    WorldCodecs.field(Codec.LONG, "LastUsedDay", 0L).forGetter(TribeCard.Held::lastUsedDay)
+            ).apply(i, TribeCard.Held::new))), Map.of());
+
+    public static final Kind<Map<UUID, TribeCard.Held>, TribeCards> KIND =
+            WorldStore.kind(NAME, dev.primordia.neoforge.save.SaveFormats.TRIBE_CARDS, CODEC, Map::of, TribeCards::new);
+    public static final Factory<TribeCards> FACTORY = KIND.factory();
+
+    private TribeCards(Map<UUID, TribeCard.Held> held) {
+        super(KIND, held);
+    }
 
     public static TribeCards get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+        return KIND.get(server);
     }
 
     public static TribeCard.Held of(MinecraftServer server, UUID player) {
-        return get(server).held.getOrDefault(player, TribeCard.Held.NONE);
+        return get(server).get().getOrDefault(player, TribeCard.Held.NONE);
     }
 
     void put(UUID player, TribeCard.Held h) {
-        held.put(player, h);
-        setDirty();
+        update(m -> h.equals(m.get(player)) ? m : WorldCodecs.with(m, player, h));
     }
 
     /** For rival wins: pay DNA only toward a card this player has not earned on an earlier tribe. */
@@ -114,43 +133,5 @@ public final class TribeCards extends SavedData {
     private static void forMembers(ServerLevel level, Tribe t, BlockPos totem, java.util.function.Consumer<CreatureEntity> f) {
         for (TribeMember m : t.members())
             if (level.getEntity(m.id()) instanceof CreatureEntity c && c.blockPosition().closerThan(totem, RANGE)) f.accept(c);
-    }
-
-    // ---- saving -----------------------------------------------------------------------------------------------
-
-    @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        ListTag list = new ListTag();
-        held.forEach((player, h) -> {
-            CompoundTag c = new CompoundTag();
-            c.putUUID("Player", player);
-            ListTag earned = new ListTag();
-            for (TribeCard e : h.earned()) earned.add(StringTag.valueOf(e.name()));
-            c.put("Earned", earned);
-            h.active().ifPresent(a -> c.putString("Active", a.name()));
-            h.awardedFor().ifPresent(a -> c.putUUID("AwardedFor", a));
-            c.putLong("LastUsedDay", h.lastUsedDay());
-            list.add(c);
-        });
-        tag.put("Cards", list);
-        return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.TRIBE_CARDS);
-    }
-
-    static TribeCards load(CompoundTag saved, HolderLookup.Provider registries) {
-        CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.TRIBE_CARDS);
-        TribeCards d = new TribeCards();
-        for (Tag t : tag.getList("Cards", Tag.TAG_COMPOUND)) {
-            CompoundTag c = (CompoundTag) t;
-            EnumSet<TribeCard> earned = EnumSet.noneOf(TribeCard.class);
-            for (Tag e : c.getList("Earned", Tag.TAG_STRING)) card(e.getAsString()).ifPresent(earned::add);
-            Optional<TribeCard> active = c.contains("Active") ? card(c.getString("Active")) : Optional.empty();
-            Optional<UUID> awarded = c.hasUUID("AwardedFor") ? Optional.of(c.getUUID("AwardedFor")) : Optional.empty();
-            d.held.put(c.getUUID("Player"), new TribeCard.Held(earned, active, awarded, c.getLong("LastUsedDay")));
-        }
-        return d;
-    }
-
-    private static Optional<TribeCard> card(String name) {
-        try { return Optional.of(TribeCard.valueOf(name)); } catch (IllegalArgumentException e) { return Optional.empty(); }
     }
 }

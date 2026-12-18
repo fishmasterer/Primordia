@@ -272,11 +272,10 @@ public final class TownBuildings {
 
         WorkOrder o = new WorkOrder(UUID.randomUUID(), Owner.settlement(town.id()), site.get().blueprint(), town.hall().dim(),
                 origin.getX(), origin.getY(), origin.getZ(), turns, true);
-        if (WorkData.get(p.server).board().add(o, 3).isPresent()) {
+        if (WorkData.get(p.server).add(o, 3).isPresent()) {
             Notify.bar(p, Notify.Tone.DANGER, "civ.town_buildings.builders_already_have_too");
             return Optional.empty();
         }
-        WorkData.get(p.server).setDirty();
         data.putLedger(town.id(), ledger.spend(Map.of(Resource.MATERIALS, (long) kind.materials, Resource.WEALTH, (long) kind.wealth)));
         data.addBuilding(town.id(), new TownBuilding.Placed(kind, plot.get(), o.id(), false, ward));
         level.playSound(null, origin, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);

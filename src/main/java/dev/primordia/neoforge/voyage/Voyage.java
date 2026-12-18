@@ -16,12 +16,8 @@ import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.team.Teams;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -45,7 +41,7 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
-import net.minecraft.world.level.saveddata.SavedData;
+import dev.primordia.neoforge.save.WorldCodecs;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -62,7 +58,6 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import javax.annotation.Nullable;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -457,7 +452,7 @@ public final class Voyage {
     public static void forTestsForget(MinecraftServer server, UUID town, java.util.Collection<UUID> players) {
         Data d = Data.get(server);
         d.clearPad(town);
-        for (UUID u : players) if (d.ships.remove(u) != null) d.setDirty();
+        for (UUID u : players) d.forgetShip(u);
     }
 
     public static ShipEntity forTestsStaleCopy(ServerLevel level, ShipEntity of) {
@@ -473,81 +468,75 @@ public final class Voyage {
     public record Site(String dim, BlockPos pos) {}
 
     /** World data {@code primordia_voyage}: each town's Launch Pad, and each player's ship record. */
-    public static final class Data extends SavedData {
-        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
-        final Map<UUID, Site> pads = new LinkedHashMap<>();
-        final Map<UUID, ShipRecord> ships = new HashMap<>();
+    public static final class Data extends dev.primordia.neoforge.save.WorldStore<Data.Book> {
+        /** Pads by town, ship records by player. */
+        public record Book(Map<UUID, Site> pads, Map<UUID, ShipRecord> ships) {
+            static final Book EMPTY = new Book(Map.of(), Map.of());
+        }
+
+        private static final com.mojang.serialization.Codec<Site> SITE = com.mojang.serialization.codecs.RecordCodecBuilder.create(i -> i.group(
+                com.mojang.serialization.Codec.STRING.fieldOf("Dim").forGetter(Site::dim),
+                com.mojang.serialization.Codec.LONG.xmap(BlockPos::of, BlockPos::asLong).fieldOf("Pos").forGetter(Site::pos)
+        ).apply(i, Site::new));
+
+        private static final com.mojang.serialization.Codec<ShipRecord> SHIP = com.mojang.serialization.codecs.RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.UUID.fieldOf("Owner").forGetter(ShipRecord::owner),
+                WorldCodecs.field(com.mojang.serialization.Codec.STRING.xmap(h -> Hull.byId(h).orElse(Hull.DART), h -> h.id), "Hull", Hull.DART)
+                        .forGetter(ShipRecord::hull),
+                WorldCodecs.field(com.mojang.serialization.Codec.INT, "Generation", 0).forGetter(ShipRecord::generation),
+                WorldCodecs.nullable(WorldCodecs.UUID, "Body").forGetter(ShipRecord::body),
+                WorldCodecs.field(com.mojang.serialization.Codec.BOOL, "Wrecked", false).forGetter(ShipRecord::wrecked),
+                WorldCodecs.field(com.mojang.serialization.Codec.INT, "Fuel", 0).forGetter(ShipRecord::fuel)
+        ).apply(i, ShipRecord::new));
+
+        static final com.mojang.serialization.Codec<Book> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, SITE), "Pads", Map.of()).forGetter(Book::pads),
+                WorldCodecs.field(WorldCodecs.list(SHIP), "Ships", java.util.List.of()).forGetter(b -> java.util.List.copyOf(b.ships().values()))
+        ).apply(i, (pads, ships) -> {
+            Map<UUID, ShipRecord> byOwner = new LinkedHashMap<>();
+            for (ShipRecord r : ships) byOwner.put(r.owner(), r);
+            return new Book(pads, java.util.Collections.unmodifiableMap(byOwner));
+        }));
+
+        public static final Kind<Book, Data> KIND = dev.primordia.neoforge.save.WorldStore.kind("primordia_voyage",
+                dev.primordia.neoforge.save.SaveFormats.VOYAGE, CODEC, () -> Book.EMPTY, Data::new);
+        public static final Factory<Data> FACTORY = KIND.factory();
+
+        private Data(Book book) {
+            super(KIND, book);
+        }
 
         public static Data get(MinecraftServer server) {
-            return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "primordia_voyage");
+            return KIND.get(server);
         }
 
         public Optional<Site> pad(UUID town) {
-            return Optional.ofNullable(pads.get(town));
+            return Optional.ofNullable(get().pads().get(town));
         }
 
         void setPad(UUID town, Site s) {
-            pads.put(town, s);
-            setDirty();
+            update(b -> s.equals(b.pads().get(town)) ? b : new Book(WorldCodecs.with(b.pads(), town, s), b.ships()));
         }
 
         void clearPad(UUID town) {
-            if (pads.remove(town) != null) setDirty();
+            update(b -> b.pads().containsKey(town) ? new Book(WorldCodecs.without(b.pads(), town), b.ships()) : b);
         }
 
         Optional<UUID> townOfPad(String dim, BlockPos pos) {
-            for (var e : pads.entrySet()) if (e.getValue().dim().equals(dim) && e.getValue().pos().equals(pos)) return Optional.of(e.getKey());
+            for (var e : get().pads().entrySet()) if (e.getValue().dim().equals(dim) && e.getValue().pos().equals(pos)) return Optional.of(e.getKey());
             return Optional.empty();
         }
 
         public Optional<ShipRecord> ship(UUID player) {
-            return Optional.ofNullable(ships.get(player));
+            return Optional.ofNullable(get().ships().get(player));
         }
 
         void putShip(ShipRecord r) {
-            ships.put(r.owner(), r);
-            setDirty();
+            update(b -> r.equals(b.ships().get(r.owner())) ? b : new Book(b.pads(), WorldCodecs.with(b.ships(), r.owner(), r)));
         }
 
-        @Override
-        public CompoundTag save(CompoundTag tag, HolderLookup.Provider reg) {
-            CompoundTag p = new CompoundTag();
-            pads.forEach((town, s) -> {
-                CompoundTag e = new CompoundTag();
-                e.putString("Dim", s.dim());
-                e.putLong("Pos", s.pos().asLong());
-                p.put(town.toString(), e);
-            });
-            tag.put("Pads", p);
-            ListTag list = new ListTag();
-            for (ShipRecord r : ships.values()) {
-                CompoundTag e = new CompoundTag();
-                e.putUUID("Owner", r.owner());
-                e.putString("Hull", r.hull().id);
-                e.putInt("Generation", r.generation());
-                if (r.body() != null) e.putUUID("Body", r.body());
-                e.putBoolean("Wrecked", r.wrecked());
-                e.putInt("Fuel", r.fuel());
-                list.add(e);
-            }
-            tag.put("Ships", list);
-            return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.VOYAGE);
-        }
-
-        static Data load(CompoundTag saved, HolderLookup.Provider reg) {
-            CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.VOYAGE);
-            Data d = new Data();
-            CompoundTag p = tag.getCompound("Pads");
-            for (String k : p.getAllKeys()) {
-                CompoundTag e = p.getCompound(k);
-                d.pads.put(UUID.fromString(k), new Site(e.getString("Dim"), BlockPos.of(e.getLong("Pos"))));
-            }
-            for (Tag t : tag.getList("Ships", Tag.TAG_COMPOUND)) {
-                CompoundTag e = (CompoundTag) t;
-                d.ships.put(e.getUUID("Owner"), new ShipRecord(e.getUUID("Owner"), Hull.byId(e.getString("Hull")).orElse(Hull.DART),
-                        e.getInt("Generation"), e.hasUUID("Body") ? e.getUUID("Body") : null, e.getBoolean("Wrecked"), e.getInt("Fuel")));
-            }
-            return d;
+        void forgetShip(UUID player) {
+            update(b -> b.ships().containsKey(player) ? new Book(b.pads(), WorldCodecs.without(b.ships(), player)) : b);
         }
     }
 }

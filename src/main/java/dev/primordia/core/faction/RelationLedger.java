@@ -206,4 +206,12 @@ public final class RelationLedger {
     }
 
     public List<Side> teamsWithLoyalty() { return List.copyOf(loyalty.keySet()); }
+
+    /** A copy to change apart from this one (relations are records, so only the maps are copied). */
+    public RelationLedger copy() {
+        RelationLedger out = new RelationLedger();
+        out.relations.putAll(relations);
+        loyalty.forEach((team, m) -> out.loyalty.put(team, new LinkedHashMap<>(m)));
+        return out;
+    }
 }

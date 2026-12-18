@@ -36,7 +36,10 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.saveddata.SavedData;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.neoforge.save.WorldCodecs;
+import dev.primordia.neoforge.save.WorldStore;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
@@ -67,18 +70,55 @@ public final class Robbery {
     /** A held caravan: the route's city, who robbed it, the crate, where, and the day it was stopped. */
     public record Ambush(UUID city, UUID robber, String robberName, String item, String dim, int x, int z, long day) {}
 
-    public static final class Data extends SavedData {
-        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
-        final Map<UUID, Ambush> ambushes = new LinkedHashMap<>();
-        /** Robberies by key "town city robber". */
-        final Map<String, Integer> robbed = new LinkedHashMap<>();
+    /** Ambushes lying in wait, by town, and how often each robber has robbed each route ({@code primordia_robbery}). */
+    public static final class Data extends WorldStore<Data.Book> {
+        /** Changed only inside {@link #edit}. */
+        public static final class Book {
+            final Map<UUID, Ambush> ambushes = new LinkedHashMap<>();
+            /** Robberies by key "town city robber". */
+            final Map<String, Integer> robbed = new LinkedHashMap<>();
+
+            Book copy() {
+                Book b = new Book();
+                b.ambushes.putAll(ambushes);
+                b.robbed.putAll(robbed);
+                return b;
+            }
+        }
+
+        static final Codec<Book> CODEC = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.field(WorldCodecs.keyed(WorldCodecs.UUID.fieldOf("Town"), RecordCodecBuilder.<Ambush>mapCodec(c -> c.group(
+                        WorldCodecs.UUID.fieldOf("City").forGetter(Ambush::city),
+                        WorldCodecs.UUID.fieldOf("Robber").forGetter(Ambush::robber),
+                        WorldCodecs.field(Codec.STRING, "RobberName", "").forGetter(Ambush::robberName),
+                        WorldCodecs.field(Codec.STRING, "Item", "").forGetter(Ambush::item),
+                        WorldCodecs.field(Codec.STRING, "Dim", "").forGetter(Ambush::dim),
+                        WorldCodecs.field(Codec.INT, "X", 0).forGetter(Ambush::x),
+                        WorldCodecs.field(Codec.INT, "Z", 0).forGetter(Ambush::z),
+                        WorldCodecs.field(Codec.LONG, "Day", 0L).forGetter(Ambush::day)
+                ).apply(c, Ambush::new))), "Ambushes", Map.of()).forGetter(b -> b.ambushes),
+                WorldCodecs.field(WorldCodecs.map(Codec.STRING, Codec.INT), "Robbed", Map.of()).forGetter(b -> b.robbed)
+        ).apply(i, (ambushes, robbed) -> {
+            Book b = new Book();
+            b.ambushes.putAll(ambushes);
+            b.robbed.putAll(robbed);
+            return b;
+        }));
+
+        public static final Kind<Book, Data> KIND = WorldStore.kind("primordia_robbery", dev.primordia.neoforge.save.SaveFormats.ROBBERY,
+                CODEC, Book::new, Data::new).copyOnWrite(Book::copy);
+        public static final Factory<Data> FACTORY = KIND.factory();
+
+        private Data(Book book) {
+            super(KIND, book);
+        }
 
         public static Data get(MinecraftServer server) {
-            return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "primordia_robbery");
+            return KIND.get(server);
         }
 
         public Optional<Ambush> of(UUID town) {
-            return Optional.ofNullable(ambushes.get(town));
+            return Optional.ofNullable(get().ambushes.get(town));
         }
 
         static String key(UUID town, UUID city, UUID robber) {
@@ -86,49 +126,11 @@ public final class Robbery {
         }
 
         public int robbed(UUID town, UUID city, UUID robber) {
-            return robbed.getOrDefault(key(town, city, robber), 0);
+            return get().robbed.getOrDefault(key(town, city, robber), 0);
         }
 
         public void forgetTown(UUID town) {
-            boolean a = ambushes.remove(town) != null;
-            boolean b = robbed.keySet().removeIf(k -> k.startsWith(town + " "));
-            if (a || b) setDirty();
-        }
-
-        @Override
-        public CompoundTag save(CompoundTag tag, HolderLookup.Provider reg) {
-            ListTag list = new ListTag();
-            ambushes.forEach((town, a) -> {
-                CompoundTag e = new CompoundTag();
-                e.putUUID("Town", town);
-                e.putUUID("City", a.city());
-                e.putUUID("Robber", a.robber());
-                e.putString("RobberName", a.robberName());
-                e.putString("Item", a.item());
-                e.putString("Dim", a.dim());
-                e.putInt("X", a.x());
-                e.putInt("Z", a.z());
-                e.putLong("Day", a.day());
-                list.add(e);
-            });
-            tag.put("Ambushes", list);
-            CompoundTag r = new CompoundTag();
-            robbed.forEach(r::putInt);
-            tag.put("Robbed", r);
-            return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.ROBBERY);
-        }
-
-        static Data load(CompoundTag saved, HolderLookup.Provider reg) {
-            CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.ROBBERY);
-            Data d = new Data();
-            for (Tag t : tag.getList("Ambushes", Tag.TAG_COMPOUND)) {
-                CompoundTag e = (CompoundTag) t;
-                d.ambushes.put(e.getUUID("Town"), new Ambush(e.getUUID("City"), e.getUUID("Robber"), e.getString("RobberName"),
-                        e.getString("Item"), e.getString("Dim"), e.getInt("X"), e.getInt("Z"), e.getLong("Day")));
-            }
-            CompoundTag r = tag.getCompound("Robbed");
-            for (String k : r.getAllKeys()) d.robbed.put(k, r.getInt(k));
-            return d;
+            editIf(b -> b.ambushes.remove(town) != null | b.robbed.keySet().removeIf(k -> k.startsWith(town + " ")));
         }
     }
 
@@ -196,8 +198,7 @@ public final class Robbery {
         BlockPos at = spot != null ? spot : Waystations.point(town, c, Waystations.gap(server, town, c).orElse(Waystations.length(town, c) / 2));
         Ambush a = new Ambush(c.id(), robber.id(), robber.name(), item, town.hall().dim(), at.getX(), at.getZ(), today);
         Data d = Data.get(server);
-        d.ambushes.put(town.id(), a);
-        d.setDirty();
+        d.edit(bk -> bk.ambushes.put(town.id(), a));
         tell(server, town, Notify.text("civ.robbery.robbers_from_lie_in", robber.name(), c.name(), at.getX(), at.getZ(), name(item))
                 .withStyle(ChatFormatting.RED));
         return a;
@@ -206,12 +207,11 @@ public final class Robbery {
     /** Unsettled by dawn: the crate is lost, and the robber's count on this route goes up. */
     static void lost(MinecraftServer server, Town town, Ambush a) {
         Data d = Data.get(server);
-        d.ambushes.remove(town.id());
+        d.edit(bk -> bk.ambushes.remove(town.id()));
         despawn(town.id());
         String key = Data.key(town.id(), a.city(), a.robber());
-        int n = d.robbed.getOrDefault(key, 0) + 1;
-        d.robbed.put(key, n);
-        d.setDirty();
+        int n = d.get().robbed.getOrDefault(key, 0) + 1;
+        d.edit(bk -> bk.robbed.put(key, n));
         String city = RivalCityData.get(server).get(a.city()).map(RivalCity::name).orElse("the city");
         tell(server, town, Notify.text("civ.robbery.robbers_carried_off_crate", a.robberName(), name(a.item()), city, (RobberyRules.red(n) ? ". The road to " + city + " is red: they have robbed it " + n + " times. A Waystation near " + a.x() + ", " + a.z() + " would guard it." : ".")).withStyle(ChatFormatting.RED));
     }
@@ -220,22 +220,21 @@ public final class Robbery {
     static void clearGuarded(MinecraftServer server, Town town) {
         Data d = Data.get(server);
         RivalCityData cities = RivalCityData.get(server);
-        boolean changed = d.robbed.keySet().removeIf(k -> {
+        d.editIf(bk -> bk.robbed.keySet().removeIf(k -> {
             String[] p = k.split(" ");
             if (!p[0].equals(town.id().toString())) return false;
             Optional<RivalCity> c = cities.get(UUID.fromString(p[1]));
             return c.isEmpty() || Waystations.gap(server, town, c.get()).isEmpty();
-        });
-        if (changed) d.setDirty();
+        }));
     }
 
     // ---- the ambush ---------------------------------------------------------------------------------------------
 
     static void tick(MinecraftServer server) {
         Data d = Data.get(server);
-        for (Map.Entry<UUID, Ambush> e : List.copyOf(d.ambushes.entrySet())) {
+        for (Map.Entry<UUID, Ambush> e : List.copyOf(d.get().ambushes.entrySet())) {
             Optional<Town> t = TownSavedData.get(server).get(e.getKey());
-            if (t.isEmpty()) { d.ambushes.remove(e.getKey()); d.setDirty(); despawn(e.getKey()); continue; }
+            if (t.isEmpty()) { d.edit(bk -> bk.ambushes.remove(e.getKey())); despawn(e.getKey()); continue; }
             step(server, t.get(), e.getValue());
         }
     }
@@ -316,8 +315,7 @@ public final class Robbery {
     /** Every robber is down: the crate goes on to the city, and the members there get cheer. */
     static void cleared(MinecraftServer server, ServerLevel level, Town town, Ambush a) {
         Data d = Data.get(server);
-        d.ambushes.remove(town.id());
-        d.setDirty();
+        d.edit(bk -> bk.ambushes.remove(town.id()));
         despawn(town.id());
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, a.x(), a.z());
         BlockPos at = new BlockPos(a.x(), y, a.z());
@@ -364,7 +362,7 @@ public final class Robbery {
         List<String> parts = new ArrayList<>();
         d.of(town.id()).ifPresent(a -> parts.add("Robbers from " + a.robberName() + " hold a crate on the road to "
                 + cities.get(a.city()).map(RivalCity::name).orElse("a city") + " near " + a.x() + ", " + a.z()));
-        d.robbed.forEach((k, n) -> {
+        d.get().robbed.forEach((k, n) -> {
             String[] p = k.split(" ");
             if (!p[0].equals(town.id().toString()) || !RobberyRules.red(n)) return;
             Optional<RivalCity> c = cities.get(UUID.fromString(p[1]));
@@ -381,7 +379,7 @@ public final class Robbery {
     public static void forTestsDawn(MinecraftServer server, Town town, List<Container> stores) { dawn(server, town, stores); }
 
     public static Ambush forTestsMark(MinecraftServer server, Town town, RivalCity c, RivalCity robber, String item, BlockPos at) {
-        Data.get(server).ambushes.remove(town.id());
+        Data.get(server).edit(b -> b.ambushes.remove(town.id()));
         return mark(server, town, c, robber, item, WorldClock.day(server), at);
     }
 

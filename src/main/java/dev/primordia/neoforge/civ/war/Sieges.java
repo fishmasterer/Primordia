@@ -55,7 +55,9 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
-import net.minecraft.world.level.saveddata.SavedData;
+import com.mojang.serialization.Codec;
+import dev.primordia.neoforge.save.WorldCodecs;
+import dev.primordia.neoforge.save.WorldStore;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
@@ -169,75 +171,87 @@ public final class Sieges {
         }
     }
 
-    public static final class Data extends SavedData {
-        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
-        final Map<UUID, Siege> sieges = new LinkedHashMap<>();
+    /**
+     * Every siege on a rival city ({@code primordia_sieges}). The copy shares the sieges: a siege is changed only
+     * inside {@link #change} (a whole step of it runs there), which marks the store.
+     */
+    public static final class Data extends WorldStore<Map<UUID, Siege>> {
+        static final Codec<Map<UUID, Siege>> CODEC = WorldCodecs.root("Sieges",
+                WorldCodecs.list(WorldCodecs.compound(Data::read, Data::write, "siege")), List.of()).xmap(l -> {
+            Map<UUID, Siege> m = new LinkedHashMap<>();
+            for (Siege x : l) m.put(x.city, x);
+            return m;
+        }, m -> List.copyOf(m.values()));
+
+        public static final Kind<Map<UUID, Siege>, Data> KIND = WorldStore.kind("primordia_sieges",
+                dev.primordia.neoforge.save.SaveFormats.SIEGES, CODEC, LinkedHashMap::new, Data::new).copyOnWrite(LinkedHashMap::new);
+        public static final Factory<Data> FACTORY = KIND.factory();
+
+        private Data(Map<UUID, Siege> sieges) {
+            super(KIND, sieges);
+        }
 
         public static Data get(MinecraftServer server) {
-            return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "primordia_sieges");
+            return KIND.get(server);
         }
 
         public Optional<Siege> on(UUID city) {
-            return Optional.ofNullable(sieges.get(city));
+            return Optional.ofNullable(get().get(city));
         }
 
         public List<Siege> all() {
-            return List.copyOf(sieges.values());
+            return List.copyOf(get().values());
         }
 
-        void put(Siege s) {
-            sieges.put(s.city, s);
-            setDirty();
+        void put(Siege x) {
+            edit(m -> m.put(x.city, x));
         }
 
         void remove(UUID city) {
-            if (sieges.remove(city) != null) setDirty();
+            editIf(m -> m.remove(city) != null);
         }
 
-        @Override
-        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-            ListTag l = new ListTag();
-            for (Siege s : sieges.values()) {
-                CompoundTag t = new CompoundTag();
-                t.putUUID("City", s.city);
-                t.putUUID("Town", s.town);
-                t.putString("Dim", s.dim);
-                t.put("Banner", NbtUtils.writeBlockPos(s.banner));
-                t.putString("Phase", s.phase.name());
-                t.putDouble("Meter", s.meter);
-                for (SiegeRules.Gate g : SiegeRules.Gate.values()) {
-                    t.putDouble("Gate" + g.name(), s.gates[g.ordinal()]);
-                    t.putBoolean("Open" + g.name(), s.open[g.ordinal()]);
-                }
-                t.putInt("Nights", s.nights);
-                l.add(t);
-            }
-            tag.put("Sieges", l);
-            return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.SIEGES);
+        /** Changes a siege: a step of it, or a test setting its meter. */
+        void change(Siege x, java.util.function.Consumer<Siege> how) {
+            edit(m -> {
+                how.accept(x);
+                return null;
+            });
         }
 
-        static Data load(CompoundTag saved, HolderLookup.Provider registries) {
-            CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.SIEGES);
-            Data d = new Data();
-            for (Tag x : tag.getList("Sieges", Tag.TAG_COMPOUND)) {
-                CompoundTag t = (CompoundTag) x;
-                Optional<BlockPos> banner = NbtUtils.readBlockPos(t, "Banner");
-                if (banner.isEmpty()) continue;
-                Siege s = new Siege(t.getUUID("City"), t.getUUID("Town"), t.getString("Dim"), banner.get());
-                try {
-                    s.phase = SiegeRules.Phase.valueOf(t.getString("Phase"));
-                } catch (IllegalArgumentException e) {
-                    s.phase = SiegeRules.Phase.DECLARED;
-                }
-                s.meter = t.getDouble("Meter");
-                for (SiegeRules.Gate g : SiegeRules.Gate.values()) {
-                    s.gates[g.ordinal()] = t.getDouble("Gate" + g.name());
-                    s.open[g.ordinal()] = t.getBoolean("Open" + g.name());
-                }
-                s.nights = t.getInt("Nights");
-                d.sieges.put(s.city, s);
+        /** A siege field by field (fourteen fields, four of them per gate). */
+        static CompoundTag write(Siege x) {
+            CompoundTag t = new CompoundTag();
+            t.putUUID("City", x.city);
+            t.putUUID("Town", x.town);
+            t.putString("Dim", x.dim);
+            t.put("Banner", NbtUtils.writeBlockPos(x.banner));
+            t.putString("Phase", x.phase.name());
+            t.putDouble("Meter", x.meter);
+            for (SiegeRules.Gate g : SiegeRules.Gate.values()) {
+                t.putDouble("Gate" + g.name(), x.gates[g.ordinal()]);
+                t.putBoolean("Open" + g.name(), x.open[g.ordinal()]);
             }
-            return d;
+            t.putInt("Nights", x.nights);
+            return t;
+        }
+
+        static Siege read(CompoundTag t) {
+            Optional<BlockPos> banner = NbtUtils.readBlockPos(t, "Banner");
+            if (banner.isEmpty() || !t.hasUUID("City") || !t.hasUUID("Town")) return null;
+            Siege x = new Siege(t.getUUID("City"), t.getUUID("Town"), t.getString("Dim"), banner.get());
+            try {
+                x.phase = SiegeRules.Phase.valueOf(t.getString("Phase"));
+            } catch (IllegalArgumentException e) {
+                x.phase = SiegeRules.Phase.DECLARED;
+            }
+            x.meter = t.getDouble("Meter");
+            for (SiegeRules.Gate g : SiegeRules.Gate.values()) {
+                x.gates[g.ordinal()] = t.getDouble("Gate" + g.name());
+                x.open[g.ordinal()] = t.getBoolean("Open" + g.name());
+            }
+            x.nights = t.getInt("Nights");
+            return x;
         }
     }
 
@@ -553,7 +567,7 @@ public final class Sieges {
 
     static void tick(MinecraftServer server) {
         boolean night = WorldClock.isNight(server);
-        for (Siege s : Data.get(server).all()) step(server, s, night);
+        for (Siege s : Data.get(server).all()) Data.get(server).change(s, x -> step(server, x, night));
         Nights.get(server).sync(nights.get());
     }
 
@@ -582,7 +596,6 @@ public final class Sieges {
         s.nights++;
         Geo g = Geo.of(server, c);
         if (!g.walled()) java.util.Arrays.fill(s.open, true); // a village has no wall: the siege starts at the square
-        Data.get(server).setDirty();
         if (level.isLoaded(g.bell())) level.playSound(null, g.bell(), PrimordiaSounds.SIEGE_ALARM.get(), SoundSource.BLOCKS, 3, 0.8f);
         // The besiegers answer the bell with war drums.
         if (level.isLoaded(g.bell())) level.playSound(null, g.bell(), PrimordiaSounds.SIEGE_DRUM.get(), SoundSource.HOSTILE, 4, 1.0f);
@@ -597,7 +610,6 @@ public final class Sieges {
         RivalCities.putProgress(server, s.city, s.town, AtlasView.FORCE, AtlasView.KEPT, (int) Math.round(kept * 100));
         java.util.Arrays.fill(s.gates, 0);
         java.util.Arrays.fill(s.open, false);
-        Data.get(server).setDirty();
         after(server, s);
         stand(server, s);
     }
@@ -675,7 +687,6 @@ public final class Sieges {
                 tell(server, t, Notify.text("civ.sieges.inner_gate_open", gate.name().toLowerCase(), c.name()).withStyle(ChatFormatting.GOLD));
             }
         }
-        Data.get(server).setDirty();
 
         switch (s.phase) {
             case OPEN -> {
@@ -1049,11 +1060,11 @@ public final class Sieges {
 
     /** Runs one second of a siege, as if it were night or day. */
     public static void forTestsStep(MinecraftServer server, UUID city, boolean night) {
-        Data.get(server).on(city).ifPresent(s -> step(server, s, night));
+        Data.get(server).on(city).ifPresent(s -> Data.get(server).change(s, x -> step(server, x, night)));
     }
 
     public static void forTestsSetMeter(MinecraftServer server, UUID city, double meter) {
-        Data.get(server).on(city).ifPresent(s -> { s.meter = meter; Data.get(server).setDirty(); });
+        Data.get(server).on(city).ifPresent(s -> Data.get(server).change(s, x -> x.meter = meter));
     }
 
     public static List<CreatureEntity> forTestsDefenders(ServerLevel level, UUID city) {

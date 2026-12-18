@@ -47,7 +47,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.saveddata.SavedData;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.neoforge.save.WorldCodecs;
+import dev.primordia.neoforge.save.WorldStore;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -98,53 +101,63 @@ public final class TownRaids {
         }
     }
 
-    public static final class Data extends SavedData {
-        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
-        final Map<UUID, Plan> plans = new LinkedHashMap<>();
+    /** Each town's raid schedule ({@code primordia_town_raids}). A plan is changed only through {@link #change}. */
+    public static final class Data extends WorldStore<Map<UUID, Plan>> {
+        private static final Codec<Plan> PLAN = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.UUID.fieldOf("Town").forGetter(p -> p.town),
+                WorldCodecs.field(Codec.LONG, "Next", 0L).forGetter(p -> p.next),
+                WorldCodecs.nullable(WorldCodecs.UUID, "Raider").forGetter(p -> p.raider),
+                WorldCodecs.field(Codec.DOUBLE, "Adaptation", 0.0).forGetter(p -> p.adaptation),
+                WorldCodecs.field(Codec.LONG, "Beaten", 0L).forGetter(p -> p.beatenDay),
+                WorldCodecs.field(Codec.LONG, "Last", 0L).forGetter(p -> p.lastRaidDay)
+        ).apply(i, (town, next, raider, adaptation, beaten, last) -> {
+            Plan p = new Plan(town);
+            p.next = next;
+            p.raider = raider;
+            p.adaptation = adaptation;
+            p.beatenDay = beaten;
+            p.lastRaidDay = last;
+            return p;
+        }));
+
+        static final Codec<Map<UUID, Plan>> CODEC = WorldCodecs.root("Plans", WorldCodecs.list(PLAN), List.of()).xmap(l -> {
+            Map<UUID, Plan> m = new LinkedHashMap<>();
+            for (Plan p : l) m.put(p.town, p);
+            return m;
+        }, m -> List.copyOf(m.values()));
+
+        /** The copy shares the plans: a plan is changed only inside {@link #change}, which marks the store. */
+        public static final Kind<Map<UUID, Plan>, Data> KIND = WorldStore.kind("primordia_town_raids",
+                dev.primordia.neoforge.save.SaveFormats.TOWN_RAIDS, CODEC, LinkedHashMap::new, Data::new).copyOnWrite(LinkedHashMap::new);
+        public static final Factory<Data> FACTORY = KIND.factory();
+
+        private Data(Map<UUID, Plan> plans) {
+            super(KIND, plans);
+        }
 
         public static Data get(MinecraftServer server) {
-            return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "primordia_town_raids");
+            return KIND.get(server);
         }
 
         public Plan of(UUID town) {
-            return plans.computeIfAbsent(town, k -> { setDirty(); Plan p = new Plan(k); p.next = TownRaidRules.FIRST_DAY; return p; });
+            Plan have = get().get(town);
+            if (have != null) return have;
+            Plan p = new Plan(town);
+            p.next = TownRaidRules.FIRST_DAY;
+            edit(m -> m.put(town, p));
+            return p;
+        }
+
+        /** Changes a town's plan. */
+        void change(Plan p, java.util.function.Consumer<Plan> how) {
+            edit(m -> {
+                how.accept(p);
+                return null;
+            });
         }
 
         public void forgetTown(UUID town) {
-            if (plans.remove(town) != null) setDirty();
-        }
-
-        @Override
-        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-            ListTag l = new ListTag();
-            for (Plan p : plans.values()) {
-                CompoundTag t = new CompoundTag();
-                t.putUUID("Town", p.town);
-                t.putLong("Next", p.next);
-                if (p.raider != null) t.putUUID("Raider", p.raider);
-                t.putDouble("Adaptation", p.adaptation);
-                t.putLong("Beaten", p.beatenDay);
-                t.putLong("Last", p.lastRaidDay);
-                l.add(t);
-            }
-            tag.put("Plans", l);
-            return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.TOWN_RAIDS);
-        }
-
-        static Data load(CompoundTag saved, HolderLookup.Provider registries) {
-            CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.TOWN_RAIDS);
-            Data d = new Data();
-            for (Tag x : tag.getList("Plans", Tag.TAG_COMPOUND)) {
-                CompoundTag t = (CompoundTag) x;
-                Plan p = new Plan(t.getUUID("Town"));
-                p.next = t.getLong("Next");
-                if (t.hasUUID("Raider")) p.raider = t.getUUID("Raider");
-                p.adaptation = t.getDouble("Adaptation");
-                p.beatenDay = t.getLong("Beaten");
-                p.lastRaidDay = t.getLong("Last");
-                d.plans.put(p.town, p);
-            }
-            return d;
+            editIf(m -> m.remove(town) != null);
         }
     }
 
@@ -214,13 +227,14 @@ public final class TownRaids {
             Optional<RivalCity> city = raider(server, t);
             if (city.isEmpty()) {
                 // Nobody dislikes the town enough: no raid this time.
-                p.next = Math.max(p.next, online) + TownRaidRules.MIN_GAP;
-                data.setDirty();
+                data.change(p, x -> x.next = Math.max(x.next, online) + TownRaidRules.MIN_GAP);
                 return;
             }
-            p.raider = city.get().id();
-            p.next = Math.max(p.next, online + 1);
-            data.setDirty();
+            UUID raider = city.get().id();
+            data.change(p, x -> {
+                x.raider = raider;
+                x.next = Math.max(x.next, online + 1);
+            });
             long days = p.next - online;
             Sieges.tell(server, t, Notify.text("civ.town_raids.messenger_from_they_will", city.get().name(), t.name(), (days <= 1 ? "tomorrow" : "in " + days + " days")).withStyle(ChatFormatting.RED));
             dev.primordia.neoforge.civ.Diplomacy.tellAllies(server, t.id(), dev.primordia.neoforge.util.Notify.Tone.DANGER, "civ.diplomacy.ally_raided", t.name());
@@ -246,9 +260,10 @@ public final class TownRaids {
         long online = TownSavedData.get(server).onlineDays(t.id());
         if (p.raider != null || online + 1 < TownRaidRules.FIRST_DAY) return false;
         if (p.lastRaidDay >= 0 && online + 1 - p.lastRaidDay < TownRaidRules.MIN_GAP) return false;
-        p.raider = c.id();
-        p.next = online + 1;
-        Data.get(server).setDirty();
+        Data.get(server).change(p, x -> {
+            x.raider = c.id();
+            x.next = online + 1;
+        });
         Sieges.tell(server, t, Notify.text("civ.town_raids.messenger_from_martial_city", c.name(), t.name()).withStyle(ChatFormatting.RED));
         return true;
     }
@@ -274,10 +289,12 @@ public final class TownRaids {
     }
 
     static void scheduleNext(MinecraftServer server, Plan p, long online) {
-        p.raider = null;
-        p.lastRaidDay = online;
-        p.next = TownRaidRules.next(online, server.overworld().getRandom().nextDouble());
-        Data.get(server).setDirty();
+        double roll = server.overworld().getRandom().nextDouble();
+        Data.get(server).change(p, x -> {
+            x.raider = null;
+            x.lastRaidDay = online;
+            x.next = TownRaidRules.next(online, roll);
+        });
     }
 
     // ---- the raid ------------------------------------------------------------------------------------------------------
@@ -477,8 +494,10 @@ public final class TownRaids {
             case GAVE_UP -> Sieges.tell(server, t, Notify.text("civ.town_raids.dawn_raiders_give_up", r.name).withStyle(ChatFormatting.YELLOW));
             case LOST, LOST_AWAY -> {
                 String taken = plunder(server, t, r.city);
-                p.adaptation = TownRaidRules.BEATEN;
-                p.beatenDay = online;
+                Data.get(server).change(p, x -> {
+                    x.adaptation = TownRaidRules.BEATEN;
+                    x.beatenDay = online;
+                });
                 Sieges.tell(server, t, Component.literal((outcome == Outcome.LOST_AWAY ? "While you were away, raiders from " : "Raiders from ")
                         + r.name + " held " + t.name() + "'s square" + (taken.isEmpty() ? ", found nothing worth taking and left." : " and carried off " + taken + "."))
                         .withStyle(ChatFormatting.RED));

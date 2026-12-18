@@ -1,94 +1,98 @@
 package dev.primordia.neoforge.faction;
 
-import com.mojang.logging.LogUtils;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.faction.Relation;
 import dev.primordia.core.faction.RelationLedger;
 import dev.primordia.core.faction.Side;
 import dev.primordia.core.faction.Stance;
 import dev.primordia.neoforge.save.SaveFormats;
-import dev.primordia.neoforge.save.Versioned;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
-import net.minecraft.world.level.saveddata.SavedData;
-import org.slf4j.Logger;
+import dev.primordia.neoforge.save.WorldCodecs;
+import dev.primordia.neoforge.save.WorldStore;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
  * The world's relations ledger ({@code data/primordia_relations.dat} in the overworld): every pair of sides that
- * have dealt with each other, and each team's loyalty bars. Readable with every player offline.
+ * have dealt with each other, and each team's loyalty bars. Readable with every player offline. Changed only
+ * through {@link Relations}.
  *
  * <pre>
  * Relations: [{A: "player:…", B: "species:…", Meter, Stance, Since, GiftDay, Gifts}]
  * Loyalty:   [{Team: "team:…", Members: [{Id, Value}]}]
  * </pre>
  */
-public final class RelationsData extends SavedData {
-    private static final Logger LOG = LogUtils.getLogger();
+public final class RelationsData extends WorldStore<RelationLedger> {
     public static final String NAME = "primordia_relations";
-    public static final Factory<RelationsData> FACTORY = new Factory<>(RelationsData::new, RelationsData::load, null);
 
-    final RelationLedger ledger = new RelationLedger();
+    /** One saved relation; {@code Since} is left out at 0, and the gift fields when no gift was given today. */
+    private record Entry(String a, String b, int meter, String stance, Optional<Long> since, Optional<Long> giftDay, Optional<Integer> gifts) {
+        static Entry of(RelationLedger.Pair p, Relation r) {
+            boolean gave = r.giftsToday() != 0;
+            return new Entry(p.a().key(), p.b().key(), r.meter(), r.stance().name(),
+                    r.stanceSince() != 0 ? Optional.of(r.stanceSince()) : Optional.empty(),
+                    gave ? Optional.of(r.giftDay()) : Optional.empty(), gave ? Optional.of(r.giftsToday()) : Optional.empty());
+        }
 
-    static RelationsData load(CompoundTag saved, HolderLookup.Provider registries) {
-        CompoundTag tag = Versioned.upgrade(saved, SaveFormats.RELATIONS);
-        RelationsData d = new RelationsData();
-        for (Tag t : tag.getList("Relations", Tag.TAG_COMPOUND)) {
-            CompoundTag e = (CompoundTag) t;
-            Optional<Side> a = Side.parse(e.getString("A")), b = Side.parse(e.getString("B"));
-            if (a.isEmpty() || b.isEmpty() || a.get().equals(b.get())) {
-                LOG.warn("Skipping a saved relation with a bad side: {}", e);
-                continue;
-            }
-            d.ledger.restore(a.get(), b.get(), new Relation(e.getInt("Meter"), Stance.parse(e.getString("Stance")),
-                    e.getLong("Since"), e.getLong("GiftDay"), e.getInt("Gifts")));
+        Relation relation() {
+            return new Relation(meter, Stance.parse(stance), since.orElse(0L), giftDay.orElse(0L), gifts.orElse(0));
         }
-        for (Tag t : tag.getList("Loyalty", Tag.TAG_COMPOUND)) {
-            CompoundTag e = (CompoundTag) t;
-            Optional<Side> team = Side.parse(e.getString("Team"));
-            if (team.isEmpty()) continue;
-            for (Tag m : e.getList("Members", Tag.TAG_COMPOUND)) {
-                CompoundTag mt = (CompoundTag) m;
-                d.ledger.setLoyalty(team.get(), mt.getString("Id"), mt.getInt("Value"));
-            }
-        }
-        return d;
     }
 
-    @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        ListTag rels = new ListTag();
-        ledger.all().forEach((pair, r) -> {
-            CompoundTag e = new CompoundTag();
-            e.putString("A", pair.a().key());
-            e.putString("B", pair.b().key());
-            e.putInt("Meter", r.meter());
-            e.putString("Stance", r.stance().name());
-            if (r.stanceSince() != 0) e.putLong("Since", r.stanceSince());
-            if (r.giftsToday() != 0) {
-                e.putLong("GiftDay", r.giftDay());
-                e.putInt("Gifts", r.giftsToday());
-            }
-            rels.add(e);
-        });
-        tag.put("Relations", rels);
-        ListTag loyalty = new ListTag();
-        for (Side team : ledger.teamsWithLoyalty()) {
-            CompoundTag e = new CompoundTag();
-            e.putString("Team", team.key());
-            ListTag members = new ListTag();
-            ledger.loyaltyOf(team).forEach((id, v) -> {
-                CompoundTag m = new CompoundTag();
-                m.putString("Id", id);
-                m.putInt("Value", v);
-                members.add(m);
-            });
-            e.put("Members", members);
-            loyalty.add(e);
-        }
-        tag.put("Loyalty", loyalty);
-        return Versioned.stamp(tag, SaveFormats.RELATIONS);
+    private static final Codec<Entry> ENTRY = RecordCodecBuilder.<Entry>create(i -> i.group(
+            WorldCodecs.field(Codec.STRING, "A", "").forGetter(Entry::a),
+            WorldCodecs.field(Codec.STRING, "B", "").forGetter(Entry::b),
+            WorldCodecs.field(Codec.INT, "Meter", 0).forGetter(Entry::meter),
+            WorldCodecs.field(Codec.STRING, "Stance", "").forGetter(Entry::stance),
+            WorldCodecs.optional(Codec.LONG, "Since").forGetter(Entry::since),
+            WorldCodecs.optional(Codec.LONG, "GiftDay").forGetter(Entry::giftDay),
+            WorldCodecs.optional(Codec.INT, "Gifts").forGetter(Entry::gifts)
+    ).apply(i, Entry::new)).validate(e -> {
+        Optional<Side> a = Side.parse(e.a()), b = Side.parse(e.b());
+        return a.isPresent() && b.isPresent() && !a.equals(b) ? DataResult.success(e)
+                : DataResult.error(() -> "A saved relation with a bad side: " + e.a() + " / " + e.b());
+    });
+
+    private static final Codec<Side> SIDE = WorldCodecs.byId(Side::parse, Side::key, "side");
+
+    private static final Codec<Map<Side, Map<String, Integer>>> LOYALTY = WorldCodecs.keyed(
+            SIDE.fieldOf("Team"),
+            WorldCodecs.field(WorldCodecs.keyed(Codec.STRING.fieldOf("Id"), WorldCodecs.field(Codec.INT, "Value", 0)), "Members", Map.of()));
+
+    static final Codec<RelationLedger> CODEC = RecordCodecBuilder.<RelationLedger>create(i -> i.group(
+            WorldCodecs.field(WorldCodecs.list(ENTRY), "Relations", List.of()).forGetter(RelationsData::entries),
+            WorldCodecs.field(LOYALTY, "Loyalty", Map.of()).forGetter(RelationsData::loyalty)
+    ).apply(i, RelationsData::ledger));
+
+    private static List<Entry> entries(RelationLedger l) {
+        List<Entry> out = new ArrayList<>();
+        l.all().forEach((p, r) -> out.add(Entry.of(p, r)));
+        return out;
+    }
+
+    private static Map<Side, Map<String, Integer>> loyalty(RelationLedger l) {
+        Map<Side, Map<String, Integer>> out = new LinkedHashMap<>();
+        for (Side team : l.teamsWithLoyalty()) out.put(team, l.loyaltyOf(team));
+        return out;
+    }
+
+    private static RelationLedger ledger(List<Entry> relations, Map<Side, Map<String, Integer>> loyalty) {
+        RelationLedger l = new RelationLedger();
+        for (Entry e : relations) l.restore(Side.parse(e.a()).orElseThrow(), Side.parse(e.b()).orElseThrow(), e.relation());
+        loyalty.forEach((team, members) -> members.forEach((id, v) -> l.setLoyalty(team, id, v)));
+        return l;
+    }
+
+    public static final Kind<RelationLedger, RelationsData> KIND =
+            WorldStore.kind(NAME, SaveFormats.RELATIONS, CODEC, RelationLedger::new, RelationsData::new).copyOnWrite(RelationLedger::copy);
+    public static final Factory<RelationsData> FACTORY = KIND.factory();
+
+    private RelationsData(RelationLedger ledger) {
+        super(KIND, ledger);
     }
 }

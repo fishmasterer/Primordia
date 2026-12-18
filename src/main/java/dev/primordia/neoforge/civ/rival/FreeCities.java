@@ -17,7 +17,12 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.saveddata.SavedData;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.neoforge.save.WorldCodecs;
+import dev.primordia.neoforge.save.WorldStore;
+import java.util.Collections;
+import java.util.LinkedHashSet;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -40,17 +45,17 @@ public final class FreeCities {
 
     /** Whether a city is a free city. */
     public static boolean is(MinecraftServer server, UUID city) {
-        return Data.get(server).cities.containsKey(city);
+        return Data.get(server).cities().containsKey(city);
     }
 
     /** The town holding a free city now, if any. */
     public static Optional<UUID> holder(MinecraftServer server, UUID city) {
-        return Optional.ofNullable(Data.get(server).holders.get(city));
+        return Optional.ofNullable(Data.get(server).holders().get(city));
     }
 
     /** All free cities. */
     public static Set<UUID> all(MinecraftServer server) {
-        return Set.copyOf(Data.get(server).cities.keySet());
+        return Set.copyOf(Data.get(server).cities().keySet());
     }
 
     /** Raises the free cities for each pair of towns whose Halls are close enough and have none yet. */
@@ -63,7 +68,7 @@ public final class FreeCities {
                 if (!a.hall().dim().equals(b.hall().dim())) continue;
                 if (!FreeCityRules.contested(Math.hypot(a.hall().x() - b.hall().x(), a.hall().z() - b.hall().z()))) continue;
                 String key = FreeCityRules.pairKey(a.id(), b.id());
-                if (d.pairs.contains(key)) continue;
+                if (d.pairs().contains(key)) continue;
                 raise(server, a, b, key);
             }
     }
@@ -71,8 +76,7 @@ public final class FreeCities {
     /** One pair's free cities: the first candidate sites that fit, up to {@link FreeCityRules#PER_PAIR}. Tried once. */
     static List<UUID> raise(MinecraftServer server, Town a, Town b, String key) {
         Data d = Data.get(server);
-        d.pairs.add(key);
-        d.setDirty();
+        d.tried(key, true);
         Optional<ServerLevel> lvl = RivalCities.level(server, a.hall().dim());
         if (lvl.isEmpty()) return List.of();
         RivalCityData data = RivalCityData.get(server);
@@ -87,8 +91,7 @@ public final class FreeCities {
             data.put(c);
             data.addToAtlas(a.id(), c.id());
             data.addToAtlas(b.id(), c.id());
-            d.cities.put(c.id(), key);
-            d.setDirty();
+            d.addCity(c.id(), key);
             made.add(c.id());
         }
         if (!made.isEmpty()) {
@@ -105,13 +108,13 @@ public final class FreeCities {
         Data d = Data.get(server);
         RivalCityData data = RivalCityData.get(server);
         TownSavedData towns = TownSavedData.get(server);
-        for (UUID id : new ArrayList<>(d.cities.keySet())) {
+        for (UUID id : new ArrayList<>(d.cities().keySet())) {
             Optional<RivalCity> c = data.get(id);
             if (c.isEmpty()) continue;
             Map<UUID, Integer> loyalty = new HashMap<>();
             for (CityStanding s : data.standingsOf(id))
                 if (towns.get(s.town()).isPresent()) loyalty.put(s.town(), s.loyalty());
-            Optional<UUID> was = Optional.ofNullable(d.holders.get(id)).filter(t -> towns.get(t).isPresent());
+            Optional<UUID> was = Optional.ofNullable(d.holders().get(id)).filter(t -> towns.get(t).isPresent());
             Optional<UUID> now = FreeCityRules.holder(loyalty, was);
             if (!now.equals(was)) {
                 d.setHolder(id, now.orElse(null));
@@ -148,7 +151,7 @@ public final class FreeCities {
     /** For tests: raises a pair's free cities now, even if the pair was tried before. */
     public static List<UUID> forTestsRaise(MinecraftServer server, Town a, Town b) {
         String key = FreeCityRules.pairKey(a.id(), b.id());
-        Data.get(server).pairs.remove(key);
+        Data.get(server).tried(key, false);
         return raise(server, a, b, key);
     }
 
@@ -156,66 +159,82 @@ public final class FreeCities {
     public static void forTestsForget(MinecraftServer server, Town a, Town b) {
         Data d = Data.get(server);
         String key = FreeCityRules.pairKey(a.id(), b.id());
-        for (UUID id : new ArrayList<>(d.cities.keySet()))
-            if (key.equals(d.cities.get(id))) {
-                d.cities.remove(id);
-                d.holders.remove(id);
+        for (UUID id : new ArrayList<>(d.cities().keySet()))
+            if (key.equals(d.cities().get(id))) {
+                d.forgetCity(id);
                 RivalCityData.get(server).forgetCity(id);
             }
-        d.pairs.remove(key);
-        d.setDirty();
+        d.tried(key, false);
     }
 
-    public static final class Data extends SavedData {
+    /** Free cities (to the pair key that raised them), the pairs whose cities were tried, and each free city's holder. */
+    public static final class Data extends WorldStore<Data.Book> {
         public static final String NAME = "primordia_free_cities";
-        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
 
-        /** Free city to the pair key that raised it. */
-        final Map<UUID, String> cities = new LinkedHashMap<>();
-        /** Pairs whose cities were tried. */
-        final Set<String> pairs = new HashSet<>();
-        /** Free city to its holder town. */
-        final Map<UUID, UUID> holders = new HashMap<>();
+        public record Book(Map<UUID, String> cities, Set<String> pairs, Map<UUID, UUID> holders) {
+            static final Book EMPTY = new Book(Map.of(), Set.of(), Map.of());
+        }
+
+        private record Entry(UUID city, String pair, Optional<UUID> holder) {}
+
+        private static final Codec<Entry> ENTRY = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.UUID.fieldOf("City").forGetter(Entry::city),
+                WorldCodecs.field(Codec.STRING, "Pair", "").forGetter(Entry::pair),
+                WorldCodecs.optional(WorldCodecs.UUID, "Holder").forGetter(Entry::holder)
+        ).apply(i, Entry::new));
+
+        static final Codec<Book> CODEC = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.field(WorldCodecs.list(ENTRY), "Cities", List.of()).forGetter(b -> b.cities().entrySet().stream()
+                        .map(e -> new Entry(e.getKey(), e.getValue(), Optional.ofNullable(b.holders().get(e.getKey())))).toList()),
+                WorldCodecs.field(WorldCodecs.list(Codec.STRING), "Pairs", List.of()).forGetter(b -> List.copyOf(b.pairs()))
+        ).apply(i, (entries, pairs) -> {
+            Map<UUID, String> cities = new LinkedHashMap<>();
+            Map<UUID, UUID> holders = new LinkedHashMap<>();
+            for (Entry e : entries) {
+                cities.put(e.city(), e.pair());
+                e.holder().ifPresent(h -> holders.put(e.city(), h));
+            }
+            return new Book(Collections.unmodifiableMap(cities), Collections.unmodifiableSet(new LinkedHashSet<>(pairs)), Collections.unmodifiableMap(holders));
+        }));
+
+        public static final Kind<Book, Data> KIND = WorldStore.kind(NAME, SaveFormats.FREE_CITIES, CODEC, () -> Book.EMPTY, Data::new);
+        public static final Factory<Data> FACTORY = KIND.factory();
+
+        private Data(Book book) {
+            super(KIND, book);
+        }
 
         public static Data get(MinecraftServer server) {
-            return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+            return KIND.get(server);
         }
+
+        Map<UUID, String> cities() { return get().cities(); }
+
+        Set<String> pairs() { return get().pairs(); }
+
+        Map<UUID, UUID> holders() { return get().holders(); }
 
         void setHolder(UUID city, UUID town) {
-            if (town == null) holders.remove(city);
-            else holders.put(city, town);
-            setDirty();
+            update(b -> java.util.Objects.equals(b.holders().get(city), town) ? b
+                    : new Book(b.cities(), b.pairs(), town == null ? WorldCodecs.without(b.holders(), city) : WorldCodecs.with(b.holders(), city, town)));
         }
 
-        @Override
-        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-            ListTag list = new ListTag();
-            for (Map.Entry<UUID, String> e : cities.entrySet()) {
-                CompoundTag c = new CompoundTag();
-                c.putUUID("City", e.getKey());
-                c.putString("Pair", e.getValue());
-                UUID h = holders.get(e.getKey());
-                if (h != null) c.putUUID("Holder", h);
-                list.add(c);
-            }
-            tag.put("Cities", list);
-            ListTag pairList = new ListTag();
-            for (String p : pairs) pairList.add(StringTag.valueOf(p));
-            tag.put("Pairs", pairList);
-            return Versioned.stamp(tag, SaveFormats.FREE_CITIES);
+        void tried(String pair, boolean tried) {
+            update(b -> {
+                if (b.pairs().contains(pair) == tried) return b;
+                Set<String> pairs = new LinkedHashSet<>(b.pairs());
+                if (tried) pairs.add(pair);
+                else pairs.remove(pair);
+                return new Book(b.cities(), Collections.unmodifiableSet(pairs), b.holders());
+            });
         }
 
-        static Data load(CompoundTag saved, HolderLookup.Provider registries) {
-            CompoundTag tag = Versioned.upgrade(saved, SaveFormats.FREE_CITIES);
-            Data d = new Data();
-            for (Tag x : tag.getList("Cities", Tag.TAG_COMPOUND)) {
-                CompoundTag c = (CompoundTag) x;
-                if (!c.hasUUID("City")) continue;
-                d.cities.put(c.getUUID("City"), c.getString("Pair"));
-                if (c.hasUUID("Holder")) d.holders.put(c.getUUID("City"), c.getUUID("Holder"));
-            }
-            for (Tag x : tag.getList("Pairs", Tag.TAG_STRING)) d.pairs.add(x.getAsString());
-            return d;
+        void addCity(UUID city, String pair) {
+            update(b -> new Book(WorldCodecs.with(b.cities(), city, pair), b.pairs(), b.holders()));
+        }
+
+        void forgetCity(UUID city) {
+            update(b -> new Book(WorldCodecs.without(b.cities(), city), b.pairs(), WorldCodecs.without(b.holders(), city)));
         }
     }
 }

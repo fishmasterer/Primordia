@@ -55,7 +55,10 @@ import net.minecraft.world.level.block.entity.BannerPatterns;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
-import net.minecraft.world.level.saveddata.SavedData;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.neoforge.save.WorldCodecs;
+import dev.primordia.neoforge.save.WorldStore;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -98,58 +101,63 @@ public final class Spire {
     // ---- saved state --------------------------------------------------------------------------------------------
 
     /** Where a town's Spire Stone stands. */
-    public record Stone(String dim, BlockPos pos) {}
+    public record Stone(String dim, BlockPos pos) {
+        /** Saved as {@code Dim} and {@code Pos} (a packed block position) beside the entry's other fields. */
+        public static final com.mojang.serialization.MapCodec<Stone> FIELDS = com.mojang.serialization.codecs.RecordCodecBuilder.mapCodec(i -> i.group(
+                dev.primordia.neoforge.save.WorldCodecs.field(com.mojang.serialization.Codec.STRING, "Dim", "").forGetter(Stone::dim),
+                dev.primordia.neoforge.save.WorldCodecs.field(com.mojang.serialization.Codec.LONG.xmap(BlockPos::of, BlockPos::asLong), "Pos", BlockPos.ZERO).forGetter(Stone::pos)
+        ).apply(i, Stone::new));
+    }
 
-    public static final class Data extends SavedData {
-        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
-        final Map<UUID, Stone> stones = new HashMap<>();
-        /** The world day each town raised its last banner. Never cleared: the ending latches. */
-        final Map<UUID, Long> raised = new HashMap<>();
+    /** Each town's Spire stone, and the day each raised its last banner ({@code primordia_spire}). */
+    public static final class Data extends WorldStore<Data.Book> {
+        /** Changed only inside {@link #edit}. */
+        public static final class Book {
+            final Map<UUID, Stone> stones = new HashMap<>();
+            /** The world day each town raised its last banner. Never cleared: the ending latches. */
+            final Map<UUID, Long> raised = new HashMap<>();
+
+            Book copy() {
+                Book b = new Book();
+                b.stones.putAll(stones);
+                b.raised.putAll(raised);
+                return b;
+            }
+        }
+
+        static final Codec<Book> CODEC = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.field(WorldCodecs.keyed(WorldCodecs.UUID.fieldOf("Town"), Stone.FIELDS), "Stones", Map.of()).forGetter(b -> b.stones),
+                WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, Codec.LONG), "Raised", Map.of()).forGetter(b -> b.raised)
+        ).apply(i, (stones, raised) -> {
+            Book b = new Book();
+            b.stones.putAll(stones);
+            b.raised.putAll(raised);
+            return b;
+        }));
+
+        public static final Kind<Book, Data> KIND = WorldStore.kind("primordia_spire", dev.primordia.neoforge.save.SaveFormats.SPIRE,
+                CODEC, Book::new, Data::new).copyOnWrite(Book::copy);
+        public static final Factory<Data> FACTORY = KIND.factory();
+
+        private Data(Book book) {
+            super(KIND, book);
+        }
 
         public static Data get(MinecraftServer server) {
-            return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "primordia_spire");
+            return KIND.get(server);
         }
 
         public Optional<Stone> stone(UUID town) {
-            return Optional.ofNullable(stones.get(town));
+            return Optional.ofNullable(get().stones.get(town));
         }
 
         public boolean raised(UUID town) {
-            return raised.containsKey(town);
+            return get().raised.containsKey(town);
         }
 
         /** Forgets a town (tests, a disbanded town). */
         public void forget(UUID town) {
-            if (stones.remove(town) != null | raised.remove(town) != null) setDirty();
-        }
-
-        @Override
-        public CompoundTag save(CompoundTag tag, HolderLookup.Provider reg) {
-            ListTag list = new ListTag();
-            stones.forEach((town, s) -> {
-                CompoundTag e = new CompoundTag();
-                e.putUUID("Town", town);
-                e.putString("Dim", s.dim());
-                e.putLong("Pos", s.pos().asLong());
-                list.add(e);
-            });
-            tag.put("Stones", list);
-            CompoundTag r = new CompoundTag();
-            raised.forEach((town, day) -> r.putLong(town.toString(), day));
-            tag.put("Raised", r);
-            return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.SPIRE);
-        }
-
-        static Data load(CompoundTag saved, HolderLookup.Provider reg) {
-            CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.SPIRE);
-            Data d = new Data();
-            for (Tag t : tag.getList("Stones", Tag.TAG_COMPOUND)) {
-                CompoundTag e = (CompoundTag) t;
-                d.stones.put(e.getUUID("Town"), new Stone(e.getString("Dim"), BlockPos.of(e.getLong("Pos"))));
-            }
-            CompoundTag r = tag.getCompound("Raised");
-            for (String k : r.getAllKeys()) d.raised.put(UUID.fromString(k), r.getLong(k));
-            return d;
+            editIf(b -> b.stones.remove(town) != null | b.raised.remove(town) != null);
         }
     }
 
@@ -165,15 +173,14 @@ public final class Spire {
     static void placed(ServerLevel level, BlockPos pos) {
         townAt(level, pos).ifPresent(t -> {
             Data d = Data.get(level.getServer());
-            d.stones.put(t.id(), new Stone(level.dimension().location().toString(), pos.immutable()));
-            d.setDirty();
+            d.edit(bk -> bk.stones.put(t.id(), new Stone(level.dimension().location().toString(), pos.immutable())));
         });
     }
 
     static void removed(ServerLevel level, BlockPos pos) {
         Data d = Data.get(level.getServer());
         String dim = level.dimension().location().toString();
-        if (d.stones.values().removeIf(s -> s.dim().equals(dim) && s.pos().equals(pos))) d.setDirty();
+        d.editIf(bk -> bk.stones.values().removeIf(s -> s.dim().equals(dim) && s.pos().equals(pos)));
     }
 
     // ---- the count ----------------------------------------------------------------------------------------------
@@ -306,8 +313,7 @@ public final class Spire {
     static void raise(ServerPlayer leader, Town t, BlockPos stone) {
         MinecraftServer server = leader.server;
         Data d = Data.get(server);
-        d.raised.put(t.id(), WorldClock.day(server));
-        d.setDirty();
+        d.edit(bk -> bk.raised.put(t.id(), WorldClock.day(server)));
         ServerLevel level = leader.serverLevel();
         sync(level, t, stone);
         BlockPos top = stone.above(SpireRules.TIERS[SpireRules.TIERS.length - 1] + 5);
@@ -337,7 +343,7 @@ public final class Spire {
 
     static void tick(MinecraftServer server) {
         Data d = Data.get(server);
-        for (Map.Entry<UUID, Stone> e : new ArrayList<>(d.stones.entrySet())) {
+        for (Map.Entry<UUID, Stone> e : new ArrayList<>(d.get().stones.entrySet())) {
             Optional<Town> t = TownSavedData.get(server).get(e.getKey());
             ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(e.getValue().dim())));
             if (t.isEmpty() || level == null) continue;
