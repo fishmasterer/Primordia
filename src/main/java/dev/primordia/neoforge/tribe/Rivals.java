@@ -140,6 +140,7 @@ public final class Rivals {
 
     static void check(MinecraftServer server) {
         if (!dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.RIVALS)) return;
+        if (dev.primordia.neoforge.util.SharedTestWorld.is(server)) return; // camps would be built over other tests' arenas
         RivalSavedData data = RivalSavedData.get(server);
         long now = server.overworld().getGameTime();
         boolean tradeHour = !WorldClock.isNight(server); // Traders travel by day

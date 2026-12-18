@@ -597,7 +597,8 @@ public final class TribeWorkGameTests {
         targets(helper, den, Roles.GATHERER, 2); // nobody hunts, so the oldest kin is the healer whichever body is better
         TribeRoles.recheck(server, den);
         helper.assertTrue(kin.get(0).tribeTool().equals(dev.primordia.core.tribe.TribeCombatRules.HEALER_TOOL),
-                "With a Den the oldest kin carries the healer staff: " + kin.get(0).tribeTool());
+                "With a Den the oldest kin carries the healer staff: " + kin.get(0).tribeTool() + " (roles "
+                        + role(helper, den, kin.get(0)) + ", " + role(helper, den, kin.get(1)) + ")");
         kin.get(1).setHealth(1);
         int healed = TribeCombat.heal(server, TribeSavedData.get(server).get(t.id()).orElseThrow());
         helper.assertTrue(healed >= 1 && kin.get(1).getHealth() > 1, "The healer heals a hurt member nearby: " + kin.get(1).getHealth());
