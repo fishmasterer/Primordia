@@ -2613,7 +2613,7 @@ public final class TownGameTests {
             helper.assertTrue(tallest > type.minY() + 32 && tallest < type.minY() + type.height() - 16, dim + " has ground at a sensible height: " + tallest);
             checked++;
         }
-        helper.assertTrue(checked >= 4, "Checked Hush, Selke, Scald and Brumal: " + checked);
+        helper.assertTrue(checked >= 7, "Checked every planet world: " + checked);
         helper.succeed();
     }
 
