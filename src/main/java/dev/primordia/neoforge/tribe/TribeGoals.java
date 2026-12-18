@@ -64,6 +64,7 @@ public final class TribeGoals {
     public static void register() {
         NeoForge.EVENT_BUS.addListener(TribeGoals::chiefAttacks);
         NeoForge.EVENT_BUS.addListener(TribeGoals::died);
+        TraderWalk.register(); // trade runs to a near camp are walked
         TribeLife.register(); // camp life: the dusk gathering, sleep, chats, play, the welcome home
         // Gatherers walk the fields they farm, so tribe members never trample farmland.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.BlockEvent.FarmlandTrampleEvent e) -> {
@@ -77,7 +78,10 @@ public final class TribeGoals {
         goals.addGoal(ORDER_PRIORITY, new DefendGoal(c));
         goals.addGoal(ROLE_PRIORITY, new HarvestGoal(c));
         goals.addGoal(ROLE_PRIORITY, new HuntGoal(c));
-        goals.addGoal(ROLE_PRIORITY, new HelpOut.ScoutGoal(c)); // a hunter with no prey walks the claim's edge
+        goals.addGoal(ROLE_PRIORITY, new HelpOut.ScoutGoal(c)); // a hunter with no prey, or a guard by day, walks the claim's edge
+        goals.addGoal(ROLE_PRIORITY, new Healers.HealGoal(c));
+        goals.addGoal(ROLE_PRIORITY, new TraderWalk.WalkGoal(c));
+        goals.addGoal(TribeLife.GATHER_PRIORITY, new Fetch.FetchGoal(c)); // beats a builder's wait on wood or stone; gives way to the day
         goals.addGoal(dev.primordia.core.job.Ladder.Rung.HELP_OUT.priority(), new HelpOut.HelpGoal(c)); // after every job's own goals
         TribeLife.add(c, goals);
         targets.addGoal(4, new NearestAttackableTargetGoal<>(c, Monster.class, 10, true, false,

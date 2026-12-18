@@ -350,8 +350,8 @@ public final class TribeTests {
         UUID guard = UUID.randomUUID(), comp = UUID.randomUUID(), older = UUID.randomUUID(), younger = UUID.randomUUID();
         t = t.join(guard, TribeMember.Kind.KIN, 14).join(comp, TribeMember.Kind.COMPANION, 14).join(older, TribeMember.Kind.KIN, 14)
                 .join(younger, TribeMember.Kind.KIN, 14).withRole(guard, "guard").withRole(older, "gatherer").withRole(younger, "builder");
-        check("no Den, no healer", dev.primordia.core.tribe.TribeCombatRules.healer(t).isEmpty());
-        Tribe den = withDens(t, 1);
-        check("the healer is the oldest kin not fighting", dev.primordia.core.tribe.TribeCombatRules.healer(den).equals(Optional.of(older)));
+        check("a Den alone gives no healer now", dev.primordia.core.tribe.TribeCombatRules.healers(withDens(t, 1)).isEmpty());
+        check("the healers are the members in the Healer job",
+                dev.primordia.core.tribe.TribeCombatRules.healers(t.withRole(younger, "healer")).equals(java.util.List.of(younger)));
     }
 }

@@ -11,6 +11,7 @@
     "size": 0.25
   },
   "tasks": [
-    "build"
+    "build",
+    "fetch"
   ]
 }
