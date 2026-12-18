@@ -20,6 +20,8 @@ public final class OrderWheel {
         /** The old Call Horn: teammates hear where you are, you glow, and your side's pack comes running. */
         CALL_TEAM(Group.TEAM),
         WORK(Group.TRIBE), RALLY(Group.TRIBE), DEFEND(Group.TRIBE),
+        /** Work, and tonight skip the fire and work until midnight, then sleep in (core.job.DayRoutine). */
+        WORK_LATE(Group.TRIBE),
         MOVE(Group.GUARDS), GUARD_FOLLOW(Group.GUARDS), CHARGE(Group.GUARDS), HOLD(Group.GUARDS), POSTS(Group.GUARDS);
 
         public final Group group;

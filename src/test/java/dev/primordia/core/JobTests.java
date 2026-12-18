@@ -34,6 +34,7 @@ public final class JobTests {
         auto();
         tribeWork();
         needs();
+        day();
         System.out.println("Job tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -232,6 +233,55 @@ public final class JobTests {
                 && groups.get(0).reason().endsWith("oak_planks"));
         check("only fixable reasons make an alert", dev.primordia.core.job.Needs.alert(List.of(noPlans)).isEmpty());
         check("the alert is the biggest group", dev.primordia.core.job.Needs.alert(List.of(ripe, blocked, blocked)).orElseThrow().job().equals("builder"));
+    }
+
+    static void day() {
+        var worker = dev.primordia.core.job.DayRoutine.Who.worker(Roles.BUILDER);
+        check("dawn is the meal, day is work, dusk the fire, night sleep",
+                dev.primordia.core.job.DayRoutine.doing(23_500, worker) == dev.primordia.core.job.DayRoutine.Doing.MEAL
+                        && dev.primordia.core.job.DayRoutine.doing(1_000, worker) == dev.primordia.core.job.DayRoutine.Doing.WORK
+                        && dev.primordia.core.job.DayRoutine.doing(9_000, worker) == dev.primordia.core.job.DayRoutine.Doing.WORK
+                        && dev.primordia.core.job.DayRoutine.doing(12_000, worker) == dev.primordia.core.job.DayRoutine.Doing.FIRE
+                        && dev.primordia.core.job.DayRoutine.doing(15_000, worker) == dev.primordia.core.job.DayRoutine.Doing.SLEEP);
+        var other = new dev.primordia.core.job.DayRoutine.Who(false, Roles.BUILDER, 1, 0, false, false, false);
+        check("the midday break is taken in two halves",
+                dev.primordia.core.job.DayRoutine.doing(5_700, worker) == dev.primordia.core.job.DayRoutine.Doing.BREAK
+                        && dev.primordia.core.job.DayRoutine.doing(5_700, other) == dev.primordia.core.job.DayRoutine.Doing.WORK
+                        && dev.primordia.core.job.DayRoutine.doing(6_200, worker) == dev.primordia.core.job.DayRoutine.Doing.WORK
+                        && dev.primordia.core.job.DayRoutine.doing(6_200, other) == dev.primordia.core.job.DayRoutine.Doing.BREAK);
+        var first = new dev.primordia.core.job.DayRoutine.Who(false, Roles.GUARD, 0, 0, false, false, false);
+        var second = new dev.primordia.core.job.DayRoutine.Who(false, Roles.GUARD, 0, 1, false, false, false);
+        boolean swap = true;
+        for (int t = 13_800; t < 23_200; t += 200)
+            swap &= dev.primordia.core.job.DayRoutine.doing(t, first) != dev.primordia.core.job.DayRoutine.doing(t, second);
+        check("the two guard watches swap at midnight, one always awake", swap
+                && dev.primordia.core.job.DayRoutine.doing(15_000, first) == dev.primordia.core.job.DayRoutine.Doing.WORK
+                && dev.primordia.core.job.DayRoutine.doing(20_000, second) == dev.primordia.core.job.DayRoutine.Doing.WORK);
+        var hunter = new dev.primordia.core.job.DayRoutine.Who(false, Roles.HUNTER, 0, 0, false, true, false);
+        check("hunters stay up on watch when a raid is expected", dev.primordia.core.job.DayRoutine.doing(16_000, hunter) == dev.primordia.core.job.DayRoutine.Doing.WORK);
+        var late = new dev.primordia.core.job.DayRoutine.Who(false, Roles.BUILDER, 0, 0, true, false, false);
+        check("work late skips the fire, works to midnight, sleeps in to mid-morning",
+                dev.primordia.core.job.DayRoutine.doing(12_000, late) == dev.primordia.core.job.DayRoutine.Doing.WORK
+                        && dev.primordia.core.job.DayRoutine.doing(17_000, late) == dev.primordia.core.job.DayRoutine.Doing.WORK
+                        && dev.primordia.core.job.DayRoutine.doing(19_000, late) == dev.primordia.core.job.DayRoutine.Doing.SLEEP
+                        && dev.primordia.core.job.DayRoutine.doing(23_500, late) == dev.primordia.core.job.DayRoutine.Doing.SLEEP
+                        && dev.primordia.core.job.DayRoutine.doing(2_000, late) == dev.primordia.core.job.DayRoutine.Doing.SLEEP
+                        && dev.primordia.core.job.DayRoutine.doing(4_000, late) == dev.primordia.core.job.DayRoutine.Doing.WORK);
+        long day = 5 * 24_000L;
+        check("work late given in the morning is for the coming night, not the one sleeping in",
+                dev.primordia.core.job.DayRoutine.nightAhead(day + 1_000) == dev.primordia.core.job.DayRoutine.nightOf(day + 12_000)
+                        && dev.primordia.core.job.DayRoutine.nightAhead(day + 8_000) == dev.primordia.core.job.DayRoutine.nightOf(day + 20_000)
+                        && dev.primordia.core.job.DayRoutine.nightOf(day + 20_000) == dev.primordia.core.job.DayRoutine.nightOf(day + 24_000 + 2_000));
+        var urgent = new dev.primordia.core.job.DayRoutine.Who(false, Roles.BUILDER, 0, 0, false, false, true);
+        check("urgent work beats the routine", dev.primordia.core.job.DayRoutine.doing(15_000, urgent) == dev.primordia.core.job.DayRoutine.Doing.WORK);
+        var baby = new dev.primordia.core.job.DayRoutine.Who(true, Roles.IDLE, 0, 0, true, false, false);
+        check("hatchlings play by day, come to the fire and sleep", dev.primordia.core.job.DayRoutine.doing(5_700, baby) == dev.primordia.core.job.DayRoutine.Doing.WORK
+                && dev.primordia.core.job.DayRoutine.doing(12_000, baby) == dev.primordia.core.job.DayRoutine.Doing.FIRE
+                && dev.primordia.core.job.DayRoutine.doing(15_000, baby) == dev.primordia.core.job.DayRoutine.Doing.SLEEP);
+        int hours = dev.primordia.core.job.DayRoutine.workTicks();
+        check("a day's output stays the same: hours times speed match the old hours",
+                Math.abs(hours * dev.primordia.core.job.DayRoutine.WORK_SPEED - dev.primordia.core.job.DayRoutine.OLD_WORK_TICKS) < 1
+                        && dev.primordia.core.job.DayRoutine.WORK_SPEED > 1.5 && dev.primordia.core.job.DayRoutine.faster(40) < 40);
     }
 
     static void check(String name, boolean ok) {
