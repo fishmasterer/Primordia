@@ -45,6 +45,7 @@ public final class VoyageTests {
         shipParts();
         colonies();
         terraforming();
+        shipPaint();
         System.out.println("Voyage tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -476,6 +477,19 @@ public final class VoyageTests {
             check(h.id + " parts stay on the ship", near);
             check(h.id + " has a marker for every slot", ShipMesh.slotPoint(h, ShipPart.Slot.TOOL, 0)[2] != ShipMesh.slotPoint(h, ShipPart.Slot.TOOL, 1)[2]);
         }
+    }
+
+    static void shipPaint() {
+        ShipDesign plain = ShipDesign.starter(Hull.DART);
+        check("a stock ship keeps the old share code", plain.encode().startsWith("s1|") && !plain.painted());
+        ShipDesign red = plain.withPaint(0xB02A22, ShipDesign.STOCK);
+        check("a painted ship says so in its code", red.encode().startsWith("s2|") && red.encode().endsWith("|b02a22,-"));
+        check("paint survives the share code", ShipDesign.decode(red.encode()).equals(java.util.Optional.of(red)));
+        check("both colours survive", ShipDesign.decode(plain.withPaint(0x102030, 0xFFFFFF).encode()).map(d -> d.hullPaint() == 0x102030 && d.trimPaint() == 0xFFFFFF).orElse(false));
+        check("bad paint is refused", ShipDesign.decode(red.encode().replace("b02a22", "zzzzzz")).isEmpty() && ShipDesign.decode(plain.encode().replace("s1|", "s2|")).isEmpty());
+        check("paint is free and changes nothing else", ShipRules.refitCost(plain, red).isEmpty() && ShipRules.stats(red).equals(ShipRules.stats(plain)) && !red.equals(plain));
+        check("fitting a part keeps the paint", red.with(ShipPart.SPRINT_DRIVE).hullPaint() == 0xB02A22 && red.withTool(0, ShipPart.PLATING).withHull(Hull.ARK).hullPaint() == 0xB02A22);
+        check("a mount says what sits on it", red.in(ShipPart.Slot.DRIVE, 0) == ShipPart.STAR_DRIVE && red.in(ShipPart.Slot.TOOL, 1) == null && red.unpainted().equals(plain));
     }
 
     static void terraforming() {
