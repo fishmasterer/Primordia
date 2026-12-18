@@ -221,7 +221,7 @@ public final class JournalScenes {
                     step("Share a Feast Cake.", "Each slice heals your creatures.", item("primordia:feast_cake", Spot.MID), you(Spot.LEFT), wild(Spot.RIGHT)))),
             new Scene("gifts", List.of(
                     step("Wrap a Gift Bundle.", "Click items onto it.", you(Spot.LEFT), item("primordia:gift_bundle", Spot.MID), item("minecraft:sweet_berries", Spot.ABOVE_MID)),
-                    step("Give it.", "A player, a creature or a rival Totem.", you(Spot.LEFT), item("primordia:gift_bundle", Spot.ABOVE_MID), item("primordia:rival_totem", Spot.RIGHT)),
+                    step("Give it.", "A player, a creature or a rival Totem.", you(Spot.LEFT), item("primordia:gift_bundle", Spot.ABOVE_MID), item("primordia:totem", Spot.RIGHT)),
                     step("Play the Hide Drum.", "A strong Dance, or a show for rivals.", you(Spot.LEFT), item("primordia:hide_drum", Spot.ABOVE_LEFT), wild(Spot.RIGHT), glyph("display_dance", Spot.ABOVE_RIGHT)),
                     step("Trade at a Barter Stump.", "Hold the price and use it.", you(Spot.LEFT), item("primordia:barter_stump", Spot.MID), item("minecraft:emerald", Spot.ABOVE_MID)))),
             new Scene("journal", List.of(

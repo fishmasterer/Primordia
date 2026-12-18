@@ -42,7 +42,6 @@ public final class ItemLessons {
             Map.entry("building_plans", "huts"),
             Map.entry("painted_planks", "huts"),
             Map.entry("tribe_pennant", "huts"),
-            Map.entry("rival_totem", "rivals"),
             Map.entry("gift_bundle", "gifts"),
             Map.entry("hide_drum", "gifts"),
             Map.entry("barter_stump", "gifts"),
