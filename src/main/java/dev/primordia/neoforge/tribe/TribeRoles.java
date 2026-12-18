@@ -114,6 +114,7 @@ public final class TribeRoles {
         java.util.Map<String, Integer> huts = new java.util.HashMap<>();
         for (HutKind k : HutKind.values()) huts.put(k.id(), w.built(k));
         huts.put(HutKind.LARDER.id(), t.larders()); // larders are counted on the tribe
+        if (dev.primordia.neoforge.civ.TownSavedData.get(server).get(t.id()).isPresent()) huts.put(dev.primordia.core.job.JobDef.TOWN, 1);
         return new RoleAssignment.Unlocks(t.copy().diet(), huts);
     }
 
@@ -142,7 +143,9 @@ public final class TribeRoles {
         Map<String, dev.primordia.core.job.JobDef> defs = dev.primordia.neoforge.job.Jobs.all();
         List<RoleRow> out = new ArrayList<>();
         for (String r : w.jobOrder()) {
-            if (!RoleSkills.ROLES.contains(r)) continue;
+            if (!RoleSkills.JOBS.contains(r)) continue;
+            // A town's own jobs show only once the tribe has founded a town.
+            if (defs.containsKey(r) && dev.primordia.core.job.JobDef.TOWN.equals(defs.get(r).unlock()) && !u.unlocked(r)) continue;
             String icon = defs.containsKey(r) ? defs.get(r).icon() : "";
             out.add(new RoleRow(r, u.unlocked(r), u.hint(r), w.target(r), counts.getOrDefault(r, 0), icon, w.isLocked(r)));
         }
@@ -250,7 +253,7 @@ public final class TribeRoles {
     public static boolean pin(ServerPlayer p, UUID tribe, UUID member, String job) {
         Optional<Tribe> t = TribeSavedData.get(p.server).get(tribe);
         if (t.isEmpty() || !t.get().has(member) || !mayCommand(p, t.get())) return false;
-        if (!job.isEmpty() && !RoleSkills.ROLES.contains(job)) return false;
+        if (!job.isEmpty() && !RoleSkills.JOBS.contains(job)) return false;
         TribeWorkData data = TribeWorkData.get(p.server);
         data.put(data.of(t.get()).withPin(member, job));
         applyNow(p, t.get());
@@ -270,7 +273,7 @@ public final class TribeRoles {
     /** The tribe, if this player may change this job's settings (a town with job boards sets its jobs there). */
     private static Optional<Tribe> commandable(ServerPlayer p, UUID tribe, String role) {
         Optional<Tribe> t = TribeSavedData.get(p.server).get(tribe);
-        if (t.isEmpty() || !RoleSkills.ROLES.contains(role) || !mayCommand(p, t.get())) return Optional.empty();
+        if (t.isEmpty() || !RoleSkills.JOBS.contains(role) || !mayCommand(p, t.get())) return Optional.empty();
         // A town with job boards sets its jobs there instead (civilization: whistle-orders-design.md, job boards).
         if (dev.primordia.neoforge.civ.JobBoards.governs(p.server, tribe)) {
             p.displayClientMessage(Notify.text("tribe.tribe_roles.town_job_boards_set")

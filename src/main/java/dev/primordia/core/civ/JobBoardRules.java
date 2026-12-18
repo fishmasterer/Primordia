@@ -1,5 +1,6 @@
 package dev.primordia.core.civ;
 
+import dev.primordia.core.job.JobCatalogue;
 import dev.primordia.core.sim.Roles;
 
 import java.util.Collection;
@@ -10,25 +11,32 @@ import java.util.Optional;
 /**
  * Job boards (research section 10 fix 2; whistle-orders-design.md "Job boards"): at peace you pay for what you want.
  * A tool hung on a board is one citizen's job, and each guard post is one guard. Once a town has a board, the boards
- * set its job counts in place of the Totem's.
+ * set its job counts in place of the Totem's. A board holds up to {@link #MAX_TOOLS} tools; a pickaxe is a Miner and
+ * a note block a Crier (job system step 7).
  */
 public final class JobBoardRules {
     private JobBoardRules() {}
 
     /** What a hung tool stands for, by kind. */
-    public enum Tool { HOE, SWORD, PICKAXE, AXE, EMERALD }
+    public enum Tool { HOE, SWORD, PICKAXE, AXE, EMERALD, NOTE_BLOCK }
+
+    /** A board holds up to this many tools (job system step 7); each hung tool is still one paid seat. */
+    public static final int MAX_TOOLS = 6;
 
     public static String role(Tool t) {
         return switch (t) {
             case HOE -> Roles.GATHERER;
             case SWORD -> Roles.HUNTER;
-            case PICKAXE, AXE -> Roles.BUILDER;
+            case AXE -> Roles.BUILDER;
+            case PICKAXE -> JobCatalogue.MINER;
             case EMERALD -> Roles.TRADER;
+            case NOTE_BLOCK -> JobCatalogue.CRIER;
         };
     }
 
     /** The jobs boards can set. Guards come from guard posts. */
-    public static final java.util.List<String> BOARD_ROLES = java.util.List.of(Roles.GATHERER, Roles.HUNTER, Roles.BUILDER, Roles.TRADER);
+    public static final java.util.List<String> BOARD_ROLES = java.util.List.of(Roles.GATHERER, Roles.HUNTER, Roles.BUILDER, Roles.TRADER,
+            JobCatalogue.MINER, JobCatalogue.CRIER);
 
     /**
      * The town's job counts from its boards' hung tools and its guard posts, or empty while it has no board (the

@@ -110,7 +110,20 @@ public final class SaveFormats {
     /** World data {@code primordia_job_boards} (JobBoards). */
     public static final Migrations<CompoundTag> JOB_BOARDS = Versioned.nbt("job_boards")
             .step(0, Versioned.introduced())
+            .step(1, SaveFormats::jobBoardsHoldTools)
             .build();
+
+    /** v2 (job system step 7): a board holds up to six tools, so its one "Hung" tool becomes a "Tools" list. */
+    static CompoundTag jobBoardsHoldTools(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Boards", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            if (!(t instanceof CompoundTag c) || c.contains("Tools")) continue;
+            net.minecraft.nbt.ListTag tools = new net.minecraft.nbt.ListTag();
+            if (c.contains("Hung")) tools.add(c.get("Hung"));
+            c.remove("Hung");
+            c.put("Tools", tools);
+        }
+        return in;
+    }
 
     /** World data {@code primordia_skyfall} (Skyfall). */
     public static final Migrations<CompoundTag> SKYFALL = Versioned.nbt("skyfall")
