@@ -151,7 +151,7 @@ public final class PlayerSieges {
         d.setDirty();
         List<UUID> both = new ArrayList<>(RivalCities.members(server, t.get()));
         both.addAll(RivalCities.members(server, o.get()));
-        Notify.chatAll(server, both, Notify.Tone.DANGER, "civ.player_sieges.declared", t.get().name(), o.get().name(), aimWords(server, t.get().id(), defender),
+        Notify.alertAll(server, both, "civ.player_sieges.declared", t.get().name(), o.get().name(), aimWords(server, t.get().id(), defender),
                 p.blockPosition().getX(), p.blockPosition().getZ());
         Diplomacy.tellAllies(server, defender, Notify.Tone.DANGER, "civ.player_sieges.ally_besieged", o.get().name(), t.get().name());
         return true;

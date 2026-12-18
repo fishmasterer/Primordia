@@ -160,8 +160,8 @@ public final class Diplomacy {
         if (no.isPresent()) { Notify.chat(p, Notify.Tone.NOTE, "civ.diplomacy.refused", no.get()); return false; }
         d.rivals.computeIfAbsent(t.get().id(), k -> new LinkedHashMap<>()).put(target, WorldClock.day(server));
         d.setDirty();
-        Notify.chatAll(server, RivalCities.members(server, t.get()), Notify.Tone.DANGER, "civ.diplomacy.we_denounce", t.get().name(), o.get().name());
-        Notify.chatAll(server, RivalCities.members(server, o.get()), Notify.Tone.DANGER, "civ.diplomacy.they_denounce", t.get().name());
+        Notify.alertAll(server, RivalCities.members(server, t.get()), "civ.diplomacy.we_denounce", t.get().name(), o.get().name());
+        Notify.alertAll(server, RivalCities.members(server, o.get()), "civ.diplomacy.they_denounce", t.get().name());
         return true;
     }
 
@@ -235,7 +235,7 @@ public final class Diplomacy {
             return false;
         }
         for (Town x : List.of(t.get(), o.get()))
-            Notify.chatAll(server, RivalCities.members(server, x), Notify.Tone.DANGER, "civ.diplomacy.alliance_ends", t.get().name(), o.get().name());
+            Notify.alertAll(server, RivalCities.members(server, x), "civ.diplomacy.alliance_ends", t.get().name(), o.get().name());
         return true;
     }
 

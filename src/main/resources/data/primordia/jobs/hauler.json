@@ -1,0 +1,12 @@
+{
+  "scope": "creature",
+  "icon": "minecraft:chest",
+  "unlock": "always",
+  "sim_role": "gatherer",
+  "order": 100,
+  "bias": 0.0,
+  "weights": {},
+  "tasks": [
+    "haul"
+  ]
+}

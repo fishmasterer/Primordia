@@ -193,7 +193,7 @@ public final class Goals {
         apex.moveTo(centre.getX() + 0.5, centre.getY(), centre.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
         apex.setRank(StageGoals.Rank.APEX);
         level.addFreshEntity(apex);
-        Notify.chat(player, Notify.Tone.DANGER, "progress.goals.something_huge_stirs_in");
+        Notify.alert(player, "progress.goals.something_huge_stirs_in");
     }
 
     /** A ring of bones and the biome's own stone around a cleared floor. Only replaces air and plants. */

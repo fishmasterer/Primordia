@@ -540,6 +540,9 @@ public final class TownGameTests {
         var met = dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow().cities().stream().filter(c -> c.name().equals(first.name())).findFirst().orElseThrow();
         helper.assertTrue(met.met() && met.x() == first.x() && met.z() == first.z() && !met.size().isEmpty(), "Met: its exact spot and size");
         helper.assertTrue(met.loyaltyCap() == 100 && met.card().stream().anyMatch(l -> l.startsWith("Relation ")) && met.card().size() > 6, "And its card");
+        var routes = dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow().routes();
+        helper.assertTrue(routes.size() == 1 && routes.get(0).city().equals(first.name()) && !routes.get(0).open()
+                && routes.get(0).lines().get(0).startsWith("No route yet"), "The Trade page lists the met city and how to open a route: " + routes);
 
         data.addNode(town.id(), new dev.primordia.neoforge.civ.rival.RivalCityData.Node(town.hall().dim(), town.hall().x() + 40, town.hall().z(), "farmland"));
         var after = dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow();
@@ -573,6 +576,9 @@ public final class TownGameTests {
         helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.open(p, cityId), "The route opens");
         helper.assertTrue(towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.WEALTH) == wealth - (mercantile ? 0 : 5), "For 5 wealth, free if Mercantile");
         helper.assertTrue(!dev.primordia.neoforge.civ.rival.TradeRoutes.open(p, cityId), "Once");
+        var book = dev.primordia.neoforge.civ.rival.TradeRoutes.book(server, data.get(cityId).orElseThrow(), town);
+        helper.assertTrue(book.get(0).startsWith("Route: ") && book.stream().anyMatch(l -> l.startsWith("Deliver: "))
+                && book.stream().anyMatch(l -> l.startsWith("Contracts kept: ")), "The Atlas's Trade page keeps the route's details: " + book);
 
         var d = dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, cityId, town, "minecraft:wheat").orElseThrow();
         helper.assertTrue(d.worth().wanted() && d.loyaltyGained() == 6, "A wanted crate: +6, got " + d.loyaltyGained());

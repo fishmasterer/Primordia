@@ -1,5 +1,7 @@
 package dev.primordia.core.tribe;
 
+import dev.primordia.core.job.JobCatalogue;
+import dev.primordia.core.job.JobDef;
 import dev.primordia.core.progress.Diet;
 import dev.primordia.core.sim.Roles;
 
@@ -9,33 +11,45 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Who does which role (Tribe spec, "Roles"). The chief sets a target count per role on the Totem screen; each member
- * re-checks every {@link TribeWorkRules#ROLE_RECHECK_TICKS} and takes the role furthest below its target. When targets
- * tie, a member keeps its role, then takes the one it is best at. Members over every target stay idle.
+ * Who may take which job, and the default counts (Tribe spec, "Roles"). Who actually gets which job is
+ * {@link dev.primordia.core.job.Allocation} (job system redesign: best fit, pins, job order).
  */
 public final class RoleAssignment {
     private RoleAssignment() {}
 
-    /** What unlocks the roles: gatherers and builders always, hunters by diet, guards by a Watch Post, traders by a Larder. */
-    public record Unlocks(Diet diet, int watchPosts, int larders) {
+    /**
+     * What unlocks the jobs: each job's {@code unlock} ({@link JobDef}) read against the tribe's diet and finished huts.
+     * Gatherers and builders always, hunters by diet, guards by a Watch Post, traders by a Larder.
+     */
+    public record Unlocks(Diet diet, Map<String, Integer> huts) {
+        public Unlocks {
+            huts = Map.copyOf(huts);
+        }
+
+        public Unlocks(Diet diet, int watchPosts, int larders) {
+            this(diet, Map.of(HutKind.WATCH_POST.id(), watchPosts, HutKind.LARDER.id(), larders));
+        }
+
         public boolean unlocked(String role) {
-            return switch (role) {
-                case Roles.GATHERER, Roles.BUILDER -> true;
-                case Roles.HUNTER -> diet == Diet.CARNIVORE || diet == Diet.OMNIVORE;
-                case Roles.GUARD -> watchPosts > 0;
-                case Roles.TRADER -> larders > 0;
-                default -> false;
-            };
+            return JobCatalogue.builtin(role).map(this::unlocked).orElse(false);
+        }
+
+        public boolean unlocked(JobDef job) {
+            if (!job.tribe()) return false;
+            String u = job.unlock();
+            if (u.equals(JobDef.ALWAYS)) return true;
+            if (u.equals(JobDef.MEAT)) return diet == Diet.CARNIVORE || diet == Diet.OMNIVORE;
+            if (!job.unlockHut().isEmpty()) return huts.getOrDefault(job.unlockHut(), 0) > 0;
+            return false;
         }
 
         /** The line the Roles tab shows on a locked row. */
         public String hint(String role) {
-            return switch (role) {
-                case Roles.HUNTER -> "Needs a meat-eating tribe";
-                case Roles.GUARD -> "Build a Watch Post";
-                case Roles.TRADER -> "Build a Larder";
-                default -> "";
-            };
+            JobDef d = JobCatalogue.builtin(role).orElse(null);
+            if (d == null || d.unlock().equals(JobDef.ALWAYS)) return "";
+            if (d.unlock().equals(JobDef.MEAT)) return "Needs a meat-eating tribe";
+            for (HutKind k : HutKind.values()) if (k.id().equals(d.unlockHut())) return "Build a " + k.title();
+            return "";
         }
     }
 
@@ -57,28 +71,6 @@ public final class RoleAssignment {
         Map<String, Integer> out = new HashMap<>();
         for (Member m : members) out.merge(m.role(), 1, Integer::sum);
         return out;
-    }
-
-    /** The role {@code m} should have, given every member's current role. */
-    public static String choose(Member m, List<Member> members, Map<String, Integer> targets, Unlocks u) {
-        Map<String, Integer> counts = counts(members);
-        counts.merge(m.role(), -1, Integer::sum); // the member doesn't count against the role it may leave
-        String best = Roles.IDLE;
-        int bestGap = 0;
-        double bestSkill = -1;
-        for (String r : RoleSkills.ROLES) {
-            if (!eligible(m, r, u)) continue;
-            int gap = targets.getOrDefault(r, 0) - counts.getOrDefault(r, 0);
-            if (gap <= 0) continue;
-            boolean better = gap > bestGap
-                    || gap == bestGap && !best.equals(m.role()) && (r.equals(m.role()) || m.skill(r) > bestSkill);
-            if (better) {
-                best = r;
-                bestGap = gap;
-                bestSkill = m.skill(r);
-            }
-        }
-        return best;
     }
 
     /** Clamps a target to what the screen allows: 0 to the tribe's hard cap. */

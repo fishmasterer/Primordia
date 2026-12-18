@@ -1,0 +1,16 @@
+{
+  "scope": "tribe",
+  "icon": "minecraft:shield",
+  "unlock": "hut:watch_post",
+  "sim_role": "guard",
+  "order": 3,
+  "bias": 0.1,
+  "weights": {
+    "health": 0.35,
+    "defence": 0.35,
+    "ability:primordia:intimidate": 0.2
+  },
+  "tasks": [
+    "guard_post"
+  ]
+}

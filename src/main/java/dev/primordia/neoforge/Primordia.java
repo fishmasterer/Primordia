@@ -406,6 +406,8 @@ public final class Primordia {
                 dev.primordia.neoforge.network.LookQueryPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.NotifyToastPayload.TYPE, dev.primordia.neoforge.network.NotifyToastPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.toast(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.NotifyNewsPayload.TYPE, dev.primordia.neoforge.network.NotifyNewsPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.news(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.InstinctPromptPayload.TYPE, dev.primordia.neoforge.network.InstinctPromptPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.instinctPrompt(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.UseDisplayPayload.TYPE, dev.primordia.neoforge.network.UseDisplayPayload.STREAM_CODEC,

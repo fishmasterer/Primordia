@@ -161,7 +161,7 @@ public final class RivalRaids {
         active.get().put(tribe.id(), raid);
         ServerPlayer chief = server.getPlayerList().getPlayer(tribe.chief());
         if (chief != null) {
-            chief.sendSystemMessage(Notify.text("tribe.rival_raids.are_coming_raid_totem", rival.name()).withStyle(ChatFormatting.RED)
+            Notify.alert(chief, Notify.text("tribe.rival_raids.are_coming_raid_totem", rival.name()).withStyle(ChatFormatting.RED)
                     .append(Notify.text("tribe.rival_raids.they_arrive_in", warningTicks / 20).withStyle(ChatFormatting.GRAY)));
             chief.serverLevel().playSound(null, chief.blockPosition(), PrimordiaSounds.WAR_HORN.get(), SoundSource.HOSTILE, 0.8f, 1.1f);
         }

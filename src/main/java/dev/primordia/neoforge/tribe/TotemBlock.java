@@ -126,13 +126,13 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
             if (led.isPresent()) {
                 // A chief may raise a new Totem only once the old one is gone, on the tribe's land or near the old spot.
                 if (server.dimension().location().toString().equals(led.get().totem().dim()) && Tribes.totemStands(server, led.get())) {
-                    Notify.chat(p, Notify.Tone.DANGER, "tribe.totem_block.tribe_totem_still_stands");
+                    Notify.bar(p, Notify.Tone.DANGER, "tribe.totem_block.tribe_totem_still_stands");
                     return null;
                 }
                 boolean nearOld = server.dimension().location().toString().equals(led.get().totem().dim())
                         && pos.distSqr(Tribes.totemPos(led.get())) <= (double) TribeRules.NEST_RANGE * TribeRules.NEST_RANGE;
                 if (!inLand(server, led.get(), pos) && !nearOld) {
-                    Notify.chat(p, Notify.Tone.DANGER, "tribe.totem_block.tribe_totem_must_stand");
+                    Notify.bar(p, Notify.Tone.DANGER, "tribe.totem_block.tribe_totem_must_stand");
                     return null;
                 }
             } else {
