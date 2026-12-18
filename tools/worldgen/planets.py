@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+"""Writes each planet's own terrain: its noises, its density functions and the noise router in its noise settings.
+
+docs/planet-terrain-plan.md, layers 1 and 2. A planet is tuned by changing the numbers in PLANETS below and running
+
+    python3 tools/worldgen/planets.py
+
+from the repository root. Only the noise router of a planet's noise_settings file is rewritten; its blocks, fluid,
+sea level and surface rule stay as they are in the file.
+
+Heights are in the game's "offset" units: ground stands at y = 128 + 128 * offset (so -0.5 is y 64, 0 is y 128).
+A noise is seeded by its name, so primordia:hush/base and primordia:scald/base give unrelated ground from one seed.
+The stamps and pads are laid by the mod's primordia:terrain_script density function (TerrainScriptFunction.java).
+"""
+import json
+import os
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src", "main", "resources", "data", "primordia", "worldgen")
+
+
+def y_of(offset):
+    return 128 + 128 * offset
+
+
+def noise(name, xz=1.0, y=0.0):
+    return {"type": "minecraft:noise", "noise": name, "xz_scale": xz, "y_scale": y}
+
+
+def spline(coordinate, points):
+    """A curve over a density function: points are (location, value) pairs, flat at each point."""
+    return {"type": "minecraft:spline", "spline": {
+        "coordinate": coordinate,
+        "points": [{"location": float(l), "value": float(v), "derivative": 0.0} for l, v in points]}}
+
+
+def add(*args):
+    out = args[0]
+    for a in args[1:]:
+        out = {"type": "minecraft:add", "argument1": out, "argument2": a}
+    return out
+
+
+def mul(a, b):
+    return {"type": "minecraft:mul", "argument1": a, "argument2": b}
+
+
+# Each planet: its noises (name -> first octave, amplitudes) and the parts of its ground height. "ground" is a curve
+# over the slow base noise; "hills" a small rolling noise on top; "rough" how much 3D noise bends the ground into
+# overhangs (in density, so 1.0 moves ground about 8 blocks). The planet's stamps, its signature shapes, are in SCRIPTS below.
+PLANETS = {
+    "hush": {
+        # Airless moon: smooth grey dust plains, calcite highlands over y 110, crater basins with raised rims,
+        # pock craters, and fields of tall thin spires.
+        "noises": {"base": (-10, [1, 1, 1]), "hills": (-7, [1, 1]), "rough": (-5, [1, 1])},
+        "ground": [(-1.0, -0.55), (0.0, -0.45), (0.3, -0.36), (0.5, -0.16), (1.0, -0.1)],
+        "hills": 0.03,
+        "rough": 0.25,
+    },
+    "selke": {
+        # Storm ocean (sea at y 96): a deep floor with island rises poking out of it.
+        "noises": {"base": (-9, [1, 1, 1]), "hills": (-7, [1, 1]), "rough": (-5, [1, 1])},
+        "ground": [(-1.0, -0.6), (0.0, -0.4), (0.35, -0.3), (0.55, -0.16), (1.0, -0.1)],
+        "hills": 0.04,
+        "rough": 0.4,
+    },
+    "scald": {
+        # Lava and ash (lava sea at y 40): broken high ground with low basins that fill with lava.
+        "noises": {"base": (-9, [1, 1, 1]), "hills": (-6, [1, 1]), "rough": (-5, [1, 1])},
+        "ground": [(-1.0, -0.8), (-0.3, -0.66), (0.0, -0.5), (0.5, -0.36), (1.0, -0.22)],
+        "hills": 0.06,
+        "rough": 0.9,
+    },
+    "brumal": {
+        # Heavy ice (frozen sea at y 62): high cold ground over a frozen sea.
+        "noises": {"base": (-10, [1, 1, 1]), "hills": (-7, [1, 1]), "rough": (-5, [1, 1])},
+        "ground": [(-1.0, -0.62), (0.0, -0.42), (0.5, -0.3), (1.0, -0.12)],
+        "hills": 0.05,
+        "rough": 0.5,
+    },
+    "fallow": {
+        # Dead world: low worn ground, wide and dry.
+        "noises": {"base": (-10, [1, 1]), "hills": (-7, [1, 1]), "rough": (-5, [1, 1])},
+        "ground": [(-1.0, -0.56), (0.0, -0.46), (0.6, -0.36), (1.0, -0.3)],
+        "hills": 0.03,
+        "rough": 0.4,
+    },
+}
+
+
+def layer(name, kind, cell, chance, radius, relief, max_relief, bias=1.0, wobble=0.0, width=0.0, field=1.0, field_scale=0):
+    """One kind of stamp scattered over a planet (TerrainScript.Layer says what each number means)."""
+    out = {"name": name, "kind": kind, "cell": cell, "chance": chance, "min_radius": radius[0], "max_radius": radius[1],
+           "bias": bias, "relief": relief, "max_relief": max_relief}
+    if wobble:
+        out["wobble"] = wobble
+    if width:
+        out["width"] = width
+    if field < 1:
+        out["field"] = field
+        out["field_scale"] = field_scale
+    return out
+
+
+# The terrain scripts: each planet's stamps, largest first.
+SCRIPTS = {
+    "hush": [
+        # Old impact basins a few hundred blocks across, with a central peak.
+        layer("basins", "crater", 512, 0.5, (90, 190), 0.16, 30, bias=1.6, wobble=0.07),
+        # The craters you see from the ship.
+        layer("craters", "crater", 176, 0.6, (20, 64), 0.32, 20, bias=2.0, wobble=0.05),
+        # Pocks underfoot.
+        layer("pocks", "crater", 40, 0.6, (5, 14), 0.42, 6, bias=2.0, field=0.6, field_scale=180),
+        # Winding channels where the ground split.
+        layer("rilles", "rille", 448, 0.45, (120, 300), 0.06, 12, bias=1.0, wobble=0.25, width=0.035),
+        # Needle rocks, standing together in fields.
+        layer("spires", "spire", 36, 0.7, (8, 14), 3.6, 52, bias=1.3, field=0.28, field_scale=260),
+    ],
+}
+
+# How quickly density grows with depth below the ground. Vanilla's is about this near its plains.
+SHARPNESS = 16.0
+
+
+def write(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as f:
+        json.dump(data, f, indent=2)
+        f.write("\n")
+
+
+def slides(x):
+    """Vanilla's floor and ceiling: solid at the bottom of the world, air at its top, whatever x says."""
+    return add(0.1171875, mul({"type": "minecraft:y_clamped_gradient", "from_y": -64, "to_y": -40, "from_value": 0.0, "to_value": 1.0},
+                              add(-0.1171875, -0.078125, mul({"type": "minecraft:y_clamped_gradient", "from_y": 240, "to_y": 256, "from_value": 1.0, "to_value": 0.0},
+                                                              add(0.078125, x)))))
+
+
+def caves(p, sloped):
+    """Vanilla's cave carving round the planet's own ground (cheese, spaghetti, pillars and noodles)."""
+    # No cave mouth opens on a landing pad: pad_solid is 0 on open land and large on a pad.
+    entrances = add("minecraft:overworld/caves/entrances", f"primordia:{p}/pad_solid")
+    deep = {"type": "minecraft:max",
+            "argument1": {"type": "minecraft:min",
+                          "argument1": {"type": "minecraft:min",
+                                        "argument1": add(mul(4.0, {"type": "minecraft:square", "argument": noise("minecraft:cave_layer", 1.0, 8.0)}),
+                                                         add({"type": "minecraft:clamp", "input": add(0.27, noise("minecraft:cave_cheese", 1.0, 0.6666666666666666)), "min": -1.0, "max": 1.0},
+                                                             {"type": "minecraft:clamp", "input": add(1.5, mul(-0.64, sloped)), "min": 0.0, "max": 0.5})),
+                                        "argument2": entrances},
+                          "argument2": add("minecraft:overworld/caves/spaghetti_2d", "minecraft:overworld/caves/spaghetti_roughness_function")},
+            "argument2": {"type": "minecraft:range_choice", "input": "minecraft:overworld/caves/pillars", "min_inclusive": -1000000.0, "max_exclusive": 0.03,
+                          "when_in_range": -1000000.0, "when_out_of_range": "minecraft:overworld/caves/pillars"}}
+    near = {"type": "minecraft:min", "argument1": sloped, "argument2": mul(5.0, entrances)}
+    return {"type": "minecraft:range_choice", "input": sloped, "min_inclusive": -1000000.0, "max_exclusive": 1.5625,
+            "when_in_range": near, "when_out_of_range": deep}
+
+
+def build(p, spec):
+    df = os.path.join(ROOT, "density_function", p)
+    for name, (first, amps) in spec["noises"].items():
+        write(os.path.join(ROOT, "noise", p, name + ".json"), {"firstOctave": first, "amplitudes": amps})
+
+    # The plain ground, then the planet's terrain script on it: its stamps, and a flat pad at each landing zone and
+    # at the Waymark, kept clear of the planet's sea.
+    plain = add(spline(noise(f"primordia:{p}/base"), spec["ground"]), mul(spec["hills"], noise(f"primordia:{p}/hills")))
+    write(os.path.join(ROOT, "noise", p, "stamps.json"), {"firstOctave": 0, "amplitudes": [1]})
+    with open(os.path.join(ROOT, "..", "planets", p + ".json")) as f:
+        planet = json.load(f)
+    with open(os.path.join(ROOT, "noise_settings", p + ".json")) as f:
+        sea = json.load(f)["sea_level"]
+    wide = 2 if p == "selke" else 1  # an island needs a longer shore than a levelled field
+    spots = [(z, 16, 28 * wide) for z in planet["zones"]]
+    if planet.get("life", {}).get("waymark"):
+        spots.append((planet["life"]["waymark"], 10, 22 * wide))
+    # Selke's pads stand as low islands; elsewhere a pad only has to clear the sea.
+    pads = [{"x": x, "z": z, "radius": r, "ease": e, "min_y": sea + 3} for (x, z), r, e in spots]
+    write(os.path.join(df, "offset.json"), {"type": "minecraft:cache_2d", "argument": {
+        "type": "primordia:terrain_script", "plain": plain, "seed": f"primordia:{p}/stamps",
+        "layers": SCRIPTS.get(p, []), "pads": pads}})
+    write(os.path.join(df, "depth.json"), add(f"primordia:{p}/offset",
+                                              {"type": "minecraft:y_clamped_gradient", "from_y": -64, "to_y": 320, "from_value": 1.5, "to_value": -1.5}))
+    # The rough 3D ground is calmed on the pads, so they are level to the block.
+    write(os.path.join(df, "open_ground.json"), {"type": "minecraft:cache_2d", "argument": {"type": "primordia:open_ground", "pads": pads}})
+    write(os.path.join(df, "pad_solid.json"), mul(10.0, add(1.0, mul(-1.0, f"primordia:{p}/open_ground"))))
+    write(os.path.join(df, "sloped_cheese.json"), add(mul(SHARPNESS, f"primordia:{p}/depth"),
+                                                      mul(f"primordia:{p}/open_ground", mul(spec["rough"], noise(f"primordia:{p}/rough", 1.0, 1.0)))))
+
+    sloped = f"primordia:{p}/sloped_cheese"
+    path = os.path.join(ROOT, "noise_settings", p + ".json")
+    with open(path) as f:
+        settings = json.load(f)
+    router = settings["noise_router"]
+    router["continents"] = {"type": "minecraft:flat_cache", "argument": noise(f"primordia:{p}/base")}
+    router["erosion"] = {"type": "minecraft:flat_cache", "argument": noise(f"primordia:{p}/hills")}
+    router["ridges"] = {"type": "minecraft:flat_cache", "argument": noise(f"primordia:{p}/rough")}
+    router["depth"] = f"primordia:{p}/depth"
+    router["initial_density_without_jaggedness"] = slides(mul(SHARPNESS, f"primordia:{p}/depth"))
+    router["final_density"] = {"type": "minecraft:min",
+                               "argument1": {"type": "minecraft:squeeze", "argument": mul(0.64, {"type": "minecraft:interpolated", "argument": {
+                                   "type": "minecraft:blend_density", "argument": slides(caves(p, sloped))}})},
+                               "argument2": add("minecraft:overworld/caves/noodle", f"primordia:{p}/pad_solid")}
+    write(path, settings)
+
+
+if __name__ == "__main__":
+    for planet, spec in PLANETS.items():
+        build(planet, spec)
+        low = min(v for _, v in spec["ground"])
+        high = max(v for _, v in spec["ground"])
+        print(f"{planet}: ground from y {y_of(low):.0f} to y {y_of(high):.0f} before hills and shapes")

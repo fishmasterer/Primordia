@@ -1,0 +1,89 @@
+{
+  "type": "minecraft:cache_2d",
+  "argument": {
+    "type": "primordia:terrain_script",
+    "plain": {
+      "type": "minecraft:add",
+      "argument1": {
+        "type": "minecraft:spline",
+        "spline": {
+          "coordinate": {
+            "type": "minecraft:noise",
+            "noise": "primordia:selke/base",
+            "xz_scale": 1.0,
+            "y_scale": 0.0
+          },
+          "points": [
+            {
+              "location": -1.0,
+              "value": -0.6,
+              "derivative": 0.0
+            },
+            {
+              "location": 0.0,
+              "value": -0.4,
+              "derivative": 0.0
+            },
+            {
+              "location": 0.35,
+              "value": -0.3,
+              "derivative": 0.0
+            },
+            {
+              "location": 0.55,
+              "value": -0.16,
+              "derivative": 0.0
+            },
+            {
+              "location": 1.0,
+              "value": -0.1,
+              "derivative": 0.0
+            }
+          ]
+        }
+      },
+      "argument2": {
+        "type": "minecraft:mul",
+        "argument1": 0.04,
+        "argument2": {
+          "type": "minecraft:noise",
+          "noise": "primordia:selke/hills",
+          "xz_scale": 1.0,
+          "y_scale": 0.0
+        }
+      }
+    },
+    "seed": "primordia:selke/stamps",
+    "layers": [],
+    "pads": [
+      {
+        "x": 0,
+        "z": 0,
+        "radius": 16,
+        "ease": 56,
+        "min_y": 99
+      },
+      {
+        "x": 500,
+        "z": 400,
+        "radius": 16,
+        "ease": 56,
+        "min_y": 99
+      },
+      {
+        "x": -600,
+        "z": -300,
+        "radius": 16,
+        "ease": 56,
+        "min_y": 99
+      },
+      {
+        "x": 140,
+        "z": 120,
+        "radius": 10,
+        "ease": 44,
+        "min_y": 99
+      }
+    ]
+  }
+}
