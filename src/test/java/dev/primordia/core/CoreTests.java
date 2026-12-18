@@ -93,6 +93,7 @@ public final class CoreTests {
         pairEdits();
         editorMood();
         bodyTraits();
+        shareCodes();
         gaitSelection();
         uprightBipeds();
         trotPairsAreDiagonal();
@@ -507,6 +508,40 @@ public final class CoreTests {
         check("the breakdown starts with the body and ends with traits", shares.get(0).part() == -1 && shares.get(0).trait() == null
                 && shares.get(shares.size() - 1).trait() == dev.primordia.core.part.BodyTraits.Trait.BULKY
                 && shares.stream().anyMatch(sh -> sh.part() >= 0 && sh.instances() == 2));
+    }
+
+    static void shareCodes() {
+        var SC = dev.primordia.core.genome.ShareCode.class;
+        Genome made = GenomeEdits.bendVertebra(GenomeEdits.setPart(gravelback(), 0,
+                gravelback().parts().get(0).withShape(PartShape.DEFAULT.withLength(1.3333).withYaw(-12.5))), 1, 33.25)
+                .withBuild(new dev.primordia.core.genome.BodyBuild(1.2, 0.9, 1.1));
+        made = GenomeEdits.withPaint(made, new Paint(0x00FF10, 0xABCDEF, 0x000001, "stripes"));
+        String code = dev.primordia.core.genome.ShareCode.encode(made);
+        Genome mine = spent(genome(List.of(place("primordia:leg_fast", 0.5, 90, 1, true))), 120);
+        Genome pasted = dev.primordia.core.genome.ShareCode.apply("  " + code + "\n", mine).orElse(null);
+        check("a code is one short line (" + code.length() + " characters)", code.startsWith("PRIMORDIA1:") && code.length() < 400
+                && !code.contains(" ") && !code.contains("\n") && SC != null);
+        check("a pasted code brings the whole look", pasted != null && pasted.parts().equals(made.parts()) && pasted.segments().equals(made.segments())
+                && pasted.paint().equals(made.paint()) && pasted.build().equals(made.build()) && pasted.spineLength() == made.spineLength());
+        check("and leaves who you are alone", pasted != null && pasted.id().equals(mine.id()) && pasted.author().equals(mine.author())
+                && pasted.name().equals(mine.name()) && pasted.generation() == mine.generation() && pasted.dnaSpent() == 120);
+        check("a pasted design is priced like any edit", pasted != null
+                && StatCalculator.editCost(mine, pasted, PARTS) == StatCalculator.editCost(mine, mine.withParts(made.parts()), PARTS));
+        check("encoding twice gives the same code", code.equals(dev.primordia.core.genome.ShareCode.encode(made)));
+        // Anything else is refused, never thrown on.
+        String body = code.substring("PRIMORDIA1:".length());
+        for (String bad : new String[]{null, "", "hello", "PRIMORDIA1:", "PRIMORDIA1:!!!!", "PRIMORDIA2:" + body,
+                "PRIMORDIA1:" + body.substring(0, body.length() / 2), "PRIMORDIA1:" + "A".repeat(9000)}) {
+            check("a bad code is refused (" + (bad == null ? "null" : bad.substring(0, Math.min(16, bad.length()))) + ")",
+                    dev.primordia.core.genome.ShareCode.apply(bad, mine).isEmpty());
+        }
+        // A design too big to be one: 65 parts.
+        List<PartPlacement> many = new ArrayList<>();
+        for (int i = 0; i < 65; i++) many.add(place("primordia:spikes_back", i / 65.0, 0, 1, false));
+        check("a code with too many parts is refused", dev.primordia.core.genome.ShareCode.apply(
+                dev.primordia.core.genome.ShareCode.encode(genome(many)), mine).isEmpty());
+        check("what a code brings is still checked by the validator", pasted != null
+                && !GenomeValidator.validate(mine, pasted, PARTS, new PlayerContext(Set.of(), 0)).isEmpty());
     }
 
     static void editorNamesAreCleaned() {

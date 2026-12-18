@@ -891,6 +891,43 @@ public class EditorScreen extends Screen {
         return snap.placement();
     }
 
+    /** A short line over the preview that fades after a few seconds (a design copied, a code that didn't work). */
+    private String note;
+    private long noteUntil;
+
+    private void note(String key) {
+        note = Tidepool.tr(key);
+        noteUntil = Util.getMillis() + 3500;
+    }
+
+    /** Ctrl+C: the draft's design to the clipboard as a share code. */
+    private void copyDesign() {
+        if (minecraft == null) return;
+        minecraft.keyboardHandler.setClipboard(dev.primordia.core.genome.ShareCode.encode(draft));
+        ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_TICK.get(), 1.3f);
+        note("editor.share.copied");
+    }
+
+    /** Ctrl+V: a share code from the clipboard becomes the draft, as one undo step. Save still checks and prices it. */
+    private void pasteDesign() {
+        if (minecraft == null) return;
+        String text = minecraft.keyboardHandler.getClipboard();
+        Genome g = dev.primordia.core.genome.ShareCode.apply(text, draft).orElse(null);
+        if (g == null) {
+            note(dev.primordia.core.genome.ShareCode.looksLikeCode(text) ? "editor.share.bad" : "editor.share.none");
+            return;
+        }
+        if (g.equals(draft)) return;
+        history.record(draft);
+        draft = g;
+        selected = -1;
+        vertebra = -1;
+        mood.react(dev.primordia.core.anim.EditorMood.Cue.PAINTED);
+        ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PLACE.get(), 0.9f);
+        note("editor.share.pasted");
+        rebuildWidgets();
+    }
+
     /** Applies a symmetry or line-up edit to the selected part as one undo step. */
     private void pairEdit(java.util.function.Function<Genome, Genome> edit, int selectAfter) {
         Genome g = edit.apply(draft);
@@ -1513,6 +1550,10 @@ public class EditorScreen extends Screen {
     }
 
     private void renderHandles(GuiGraphics g, int mouseX, int mouseY) {
+        if (note != null && Util.getMillis() < noteUntil) {
+            int alpha = (int) Math.max(16, Math.min(255, (noteUntil - Util.getMillis()) * 255 / 600));
+            g.drawCenteredString(font, note, (prevX0 + prevX1) / 2, prevY0 + 22, alpha << 24 | 0xFFE0A0);
+        }
         if (view == null) return;
         g.enableScissor(prevX0, prevY0, prevX1, prevY1);
         double[][] sh = spineHandles();
@@ -1892,6 +1933,8 @@ public class EditorScreen extends Screen {
             if (key == GLFW.GLFW_KEY_Z) { if (hasShiftDown()) redo(); else undo(); return true; }
             if (key == GLFW.GLFW_KEY_Y) { redo(); return true; }
             if (key == GLFW.GLFW_KEY_D) { duplicateSelected(); return true; }
+            if (key == GLFW.GLFW_KEY_C) { copyDesign(); return true; }
+            if (key == GLFW.GLFW_KEY_V) { pasteDesign(); return true; }
         }
         if (key == GLFW.GLFW_KEY_ESCAPE && mouseHeld) {
             cancelPress();
