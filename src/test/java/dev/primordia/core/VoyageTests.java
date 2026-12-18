@@ -16,6 +16,7 @@ import dev.primordia.core.voyage.ShipPart;
 import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.ShipRules;
 import dev.primordia.core.voyage.VoyageRules;
+import dev.primordia.core.voyage.VoidRules;
 
 import java.util.List;
 import java.util.Optional;
@@ -38,6 +39,7 @@ public final class VoyageTests {
         hazards();
         drives();
         edges();
+        voids();
         life();
         shipDesigns();
         shipParts();
@@ -336,6 +338,37 @@ public final class VoyageTests {
             check(c + " keeps its own coat and plans", c.isAlien() && !c.plans().isEmpty());
         check("the Hush climate keeps its own coat and plans", dev.primordia.core.wild.Climate.HUSH.isAlien() && !dev.primordia.core.wild.Climate.HUSH.plans().isEmpty()
                 && !dev.primordia.core.wild.Climate.SOUL_SAND.isAlien());
+    }
+
+    static void voids() {
+        check("no Corsairs at home or the Kiln", VoidRules.corsairChance(0) == 0);
+        check("more Corsairs farther out", VoidRules.corsairChance(3) > VoidRules.corsairChance(1));
+        var r = new java.util.Random(7);
+        boolean packOk = true;
+        for (int i = 0; i < 200; i++) { int n = VoidRules.corsairPack(3, r); if (n < 1 || n > 3) packOk = false; }
+        check("a pack is one to three", packOk);
+        check("a pack on the first ring is one", VoidRules.corsairPack(1, r) == 1);
+        check("a Corsair always drops fuel", VoidRules.corsairLoot(r).containsKey("minecraft:blaze_rod"));
+        check("the Ward shield halves a hit", near(VoidRules.afterWard(10, true), 5) && near(VoidRules.afterWard(10, false), 10));
+        int events = 0, none = 0;
+        for (int i = 0; i < 2000; i++) { if (VoidRules.rollEvent(2, r).isPresent()) events++; else none++; }
+        check("about two landings in five bring an event", events > 600 && events < 1000);
+        check("home landings bring none", VoidRules.rollEvent(0, r).isEmpty());
+        boolean ion1 = false;
+        for (int i = 0; i < 2000; i++) if (VoidRules.rollEvent(1, r).equals(java.util.Optional.of(VoidRules.Event.ION_STORM))) ion1 = true;
+        check("no ion storms on the first ring", !ion1);
+        check("events have ids", VoidRules.Event.byId("fold").equals(java.util.Optional.of(VoidRules.Event.FOLD)));
+        check("a Derelict holds fuel", VoidRules.derelictLoot(1, r).containsKey("minecraft:blaze_rod"));
+        var planets = java.util.Map.of("a", planet(1, true, "x:a"), "b", planet(3, true, "x:b"), "c", planet(2, false, ""),
+                "k", planet(0, true, "x:k"));
+        boolean foldOk = true;
+        for (int i = 0; i < 100; i++) {
+            var t = VoidRules.foldTarget(planets, "a", r);
+            if (!t.equals(java.util.Optional.of("b"))) foldOk = false;
+        }
+        check("a fold throws you elsewhere, past your drive, never to a closed planet or the Kiln", foldOk);
+        check("a fold with nowhere to go goes nowhere", VoidRules.foldTarget(java.util.Map.of("a", planet(1, true, "x:a")), "a", r).isEmpty());
+        check("the Ward shield is a Corsair's find", dev.primordia.core.voyage.ShipPart.WARD_SHIELD.unlock.equals(VoidRules.CORSAIR_FIND));
     }
 
     static boolean near(double a, double b) {

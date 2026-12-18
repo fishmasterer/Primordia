@@ -374,8 +374,16 @@ public class ShipEntity extends LivingEntity {
         if (level().isClientSide) return;
         float speed = (float) getDeltaMovement().length();
         entityData.set(DATA_THRUST, getControllingPassenger() == null ? 0f : Math.min(1f, 0.25f + speed / (float) stats.perTick()));
-        if ((tickCount + getId()) % 20 == 0) Voyage.secondTick((ServerLevel) level(), this);
+        if ((tickCount + getId()) % 20 == 0) onSecond((ServerLevel) level());
     }
+
+    /** Once a second, server side. A Corsair has its own. */
+    protected void onSecond(ServerLevel level) {
+        Voyage.secondTick(level, this);
+    }
+
+    /** The tick of the last hit taken (the Ward shield mends only after a quiet spell). */
+    int lastHit = -1000;
 
     // ---- damage and the wreck ---------------------------------------------------------------------------------
 
@@ -384,6 +392,9 @@ public class ShipEntity extends LivingEntity {
         if (source.is(DamageTypeTags.IS_FALL) || source.is(DamageTypeTags.IS_DROWNING)
                 || source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) return false;
         if (source.getEntity() != null && hasPassenger(source.getEntity())) return false;
+        // The Ward shield takes half off every hit, and the hull only mends once the fight has been quiet a while.
+        amount = dev.primordia.core.voyage.VoidRules.afterWard(amount, design.has(dev.primordia.core.voyage.ShipPart.WARD_SHIELD));
+        lastHit = tickCount;
         return super.hurt(source, amount);
     }
 
