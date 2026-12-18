@@ -1882,6 +1882,19 @@ public class CreatureEntity extends TamableAnimal {
         return true;
     }
 
+    /**
+     * Game tests only: told, with the call stack, whenever something puts this creature more than 1.5 blocks from
+     * where it was in one go (every teleport ends in moveTo). Null in play. A test that fails now and then in CI
+     * names the code that moved its creature instead of only saying that it moved.
+     */
+    @Nullable public java.util.function.Consumer<Throwable> jumpWatch;
+
+    @Override
+    public void moveTo(double x, double y, double z, float yRot, float xRot) {
+        if (jumpWatch != null && position().distanceToSqr(x, y, z) > 2.25) jumpWatch.accept(new Throwable("moved"));
+        super.moveTo(x, y, z, yRot, xRot);
+    }
+
     /** Minecraft's follow-teleport, made safe for big bodies (see {@link Unstick#landing}). */
     @Override
     public void tryToTeleportToOwner() {
