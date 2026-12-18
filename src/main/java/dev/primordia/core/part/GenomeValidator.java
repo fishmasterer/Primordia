@@ -25,7 +25,10 @@ public final class GenomeValidator {
     public static final double MAX_OFFSET = 0.5;
     public static final int MAX_PATTERN = 32;
 
-    public record Violation(String code, String message) {}
+    /** A reason a body can't be saved; {@code part} is the placement it is about (for the editor to point at), or -1. */
+    public record Violation(String code, String message, int part) {
+        public Violation(String code, String message) { this(code, message, -1); }
+    }
 
     /** What the server knows about the player making the edit. */
     public record PlayerContext(Set<String> unlockedParts, int dnaBalance, int complexityCap) {
@@ -53,23 +56,24 @@ public final class GenomeValidator {
         }
         checkSpine(after, out);
 
-        for (PartPlacement p : after.parts()) {
+        for (int i = 0; i < after.parts().size(); i++) {
+            PartPlacement p = after.parts().get(i);
             if (parts.get(p.partId()).isEmpty()) {
-                out.add(new Violation("unknown_part", "Unknown part " + p.partId()));
+                out.add(new Violation("unknown_part", "Unknown part " + p.partId(), i));
             } else if (!player.unlockedParts().contains(p.partId())) {
-                out.add(new Violation("locked_part", "Part not unlocked yet: " + p.partId()));
+                out.add(new Violation("locked_part", "Part not unlocked yet: " + p.partId(), i));
             }
             if (p.seg() < 0 || p.seg() > 1) {
-                out.add(new Violation("bad_position", "Part placed off the spine: " + p.partId()));
+                out.add(new Violation("bad_position", "Part placed off the spine: " + p.partId(), i));
             }
             if (p.scale() < MIN_SCALE || p.scale() > MAX_SCALE) {
-                out.add(new Violation("bad_scale", "Part scale must be 0.5 to 1.5: " + p.partId()));
+                out.add(new Violation("bad_scale", "Part scale must be 0.5 to 1.5: " + p.partId(), i));
             }
             if (p.offset() != null && p.offset().length() > MAX_OFFSET) {
-                out.add(new Violation("bad_position", "Part moved too far from its socket: " + p.partId()));
+                out.add(new Violation("bad_position", "Part moved too far from its socket: " + p.partId(), i));
             }
             if (!p.shape().valid()) {
-                out.add(new Violation("bad_shape", "Part stretched or turned too far: " + p.partId()));
+                out.add(new Violation("bad_shape", "Part stretched or turned too far: " + p.partId(), i));
             }
         }
 
@@ -78,12 +82,20 @@ public final class GenomeValidator {
         }
 
         // Slots from data can cap how many of their parts one body carries.
-        java.util.Map<PartSlot, Integer> perSlot = new java.util.HashMap<>();
-        for (PartPlacement p : after.parts())
-            parts.get(p.partId()).ifPresent(d -> perSlot.merge(d.slot(), p.mirror() ? 2 : 1, Integer::sum));
+        // The editor points at the slot's newest part: most likely the one just added.
+        java.util.Map<PartSlot, Integer> perSlot = new java.util.LinkedHashMap<>(), lastInSlot = new java.util.HashMap<>();
+        for (int i = 0; i < after.parts().size(); i++) {
+            PartPlacement p = after.parts().get(i);
+            final int at = i;
+            parts.get(p.partId()).ifPresent(d -> {
+                perSlot.merge(d.slot(), p.mirror() ? 2 : 1, Integer::sum);
+                lastInSlot.put(d.slot(), at);
+            });
+        }
         perSlot.forEach((slot, n) -> {
             if (slot.maxPerCreature() > 0 && n > slot.maxPerCreature())
-                out.add(new Violation("slot_full", "Too many " + slot.displayName() + " parts (" + n + "/" + slot.maxPerCreature() + ")"));
+                out.add(new Violation("slot_full", "Too many " + slot.displayName() + " parts (" + n + "/" + slot.maxPerCreature() + ")",
+                        lastInSlot.get(slot)));
         });
 
         CreatureProfile profile = StatCalculator.profile(after, parts);

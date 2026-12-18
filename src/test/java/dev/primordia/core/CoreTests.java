@@ -1037,6 +1037,15 @@ public final class CoreTests {
 
         Genome removed = dev.primordia.core.genome.GenomeEdits.removePart(two, 0);
         check("remove drops one placement", removed.parts().size() == 1);
+        Genome dup = dev.primordia.core.genome.GenomeEdits.duplicatePart(two, 0);
+        PartPlacement copy = dup.parts().get(dup.parts().size() - 1);
+        check("duplicate adds a copy last", dup.parts().size() == 3 && copy.partId().equals(p.partId()) && copy.scale() == p.scale()
+                && copy.mirror() == p.mirror() && copy.shape().equals(p.shape()) && copy.angleDeg() == p.angleDeg());
+        check("the copy sits a step along the spine", Math.abs(Math.abs(copy.seg() - p.seg()) - dev.primordia.core.genome.GenomeEdits.DUPLICATE_STEP) < 1e-9);
+        PartPlacement atHead = dev.primordia.core.genome.GenomeEdits.withSeg(p, 1);
+        Genome dupHead = dev.primordia.core.genome.GenomeEdits.duplicatePart(two.withParts(List.of(atHead)), 0);
+        check("a copy of a head-end part steps back toward the tail", dupHead.parts().get(1).seg() < 1);
+        check("duplicating nothing changes nothing", dev.primordia.core.genome.GenomeEdits.duplicatePart(two, 9) == two);
 
         Genome shaped = dev.primordia.core.genome.GenomeEdits.reshape(two, 2.0, 0.3);
         near("reshape sets length", shaped.spineLength(), 2.0);
