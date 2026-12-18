@@ -124,24 +124,35 @@ public final class CreatureLook {
 
     // ------------------------------------------------------------------------------------------ building
 
+    /** The body's height over its width at {@code t}: the overall build times the vertebrae's own depth there, kept sane. */
+    static double depthAt(Genome g, BodyBuild form, double t) {
+        return Math.max(0.4, Math.min(2.0, form.depth() * dev.primordia.core.genome.GenomeEdits.depthAt(g.segments(), t)));
+    }
+
     public static CreatureLook build(Genome g, PartLookup parts, CreatureRig rig, ArtLookup art) {
         double len = g.spineLength();
         // The body build: a deeper torso is taller and narrower for the same girth; the head scales on its own.
         BodyBuild form = g.build();
-        double fw = 1 / Math.sqrt(form.depth()), fh = Math.sqrt(form.depth());
+        // On top of the overall build, each vertebra can make the body flatter or taller where it sits (the editor's
+        // vertebra Depth), so the chest, hips, tail and neck each read their own.
+        double chestD = depthAt(g, form, 0.58), hipsD = depthAt(g, form, 0.3);
+        double fw = 1 / Math.sqrt(chestD), fh = Math.sqrt(chestD);
+        double hw = 1 / Math.sqrt(hipsD), hh = Math.sqrt(hipsD);
+        // The tail is cut from the hips and the neck from the chest, so they take their depth against those.
+        double tailD = depthAt(g, form, 0.07) / hipsD, neckD = depthAt(g, form, 0.77) / chestD;
         int minHead = form.isDefault() ? 10 : 8;
         boolean shaggy = g.parts().stream().anyMatch(p -> p.partId().endsWith("body_fur"));
 
         // Kit sizes, from the rig's radius at a few points. Chest is the reference mass.
         int chestW = px(2 * rig.radiusAt(0.58) * fw), chestH = px(1.8 * rig.radiusAt(0.58) * fh);
-        int hipsW = Math.max(4, px(2 * rig.radiusAt(0.3) * fw) - 1), hipsH = Math.max(4, px(1.8 * rig.radiusAt(0.3) * fh) - 1);
+        int hipsW = Math.max(4, px(2 * rig.radiusAt(0.3) * hw) - 1), hipsH = Math.max(4, px(1.8 * rig.radiusAt(0.3) * hh) - 1);
         // Vertebrae thickened or thinned near the ends (the editor's vertebra handles) swell or shrink the tail, neck
         // and head, measured against the starter's taper so an unsculpted body keeps the kit's proportions.
         double chestR = Math.max(1e-6, rig.radiusAt(0.58));
         double tailK = endFactor(rig.radiusAt(0.07) / chestR, 0.72), neckK = endFactor(rig.radiusAt(0.77) / chestR, 0.85);
         double headK = endFactor(rig.radiusAt(0.92) / chestR, 0.73);
-        int tail1W = Math.max(3, (int) Math.round((hipsW - 2) * tailK)), tail1H = Math.max(3, (int) Math.round((hipsH - 2) * tailK));
-        int neckW = Math.max(4, (int) Math.round(chestW * 0.7 * neckK)), neckH = Math.max(4, (int) Math.round(chestH * 0.7 * neckK));
+        int tail1W = Math.max(3, (int) Math.round((hipsW - 2) * tailK / Math.sqrt(tailD))), tail1H = Math.max(3, (int) Math.round((hipsH - 2) * tailK * Math.sqrt(tailD)));
+        int neckW = Math.max(4, (int) Math.round(chestW * 0.7 * neckK / Math.sqrt(neckD))), neckH = Math.max(4, (int) Math.round(chestH * 0.7 * neckK * Math.sqrt(neckD)));
         // Big heads read as charming: 0.85 to 0.9 of the chest, never too small to hold a face.
         int headH = Math.max(minHead, (int) Math.round(chestH / fh * 0.9 * headK * form.headTall())), headW = Math.max(minHead, (int) Math.round(chestW / fw * 0.9 * headK * form.headWide()));
         int headL = Math.max(px(0.28 * len), (int) Math.round(headH * 0.8));
