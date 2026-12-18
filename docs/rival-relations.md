@@ -6,6 +6,11 @@ tribute, grudges, creature-stage history carrying over) is **not** in this docum
 All numbers are invented and are checked at the next play-test checkpoint. Put them in plain-Java rules classes
 under `core.tribe` (pattern: `RivalRules`, `RivalRaidRules`) with unit tests, and keep Minecraft code thin.
 
+> **Dec 2026, after the Tribe playtest:** the chief's trials are replaced by music (`MusicRules`, `RivalMusic`): the chief
+> plays the instruments a rival's chief calls for, and three good performances befriend it. Wherever this document
+> says "trial" or "Trials", read a performance and the music route; saved data keeps the old names. All five rivals
+> must now be won (`wins_needed: 5`), and each one won adds a carving to the player's Totem.
+
 ## Why
 
 Today each rival is a separate checklist. Once won it is finished: a trade ally is 15 food a day and nothing else,

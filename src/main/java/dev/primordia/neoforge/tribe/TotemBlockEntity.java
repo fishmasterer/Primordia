@@ -31,6 +31,8 @@ public class TotemBlockEntity extends BaseContainerBlockEntity implements net.mi
     public static final int SIZE = 27;
     /** How often food in the store is moved into the tribe's food, in ticks. */
     static final int FOOD_SWEEP = 20;
+    /** How often the pole's rival carvings are checked against the rivals won, in ticks. */
+    static final int TROPHY_SWEEP = 100;
 
     @Nullable private UUID placer;
     @Nullable private UUID tribe;
@@ -130,6 +132,8 @@ public class TotemBlockEntity extends BaseContainerBlockEntity implements net.mi
     /** Moves food from the store into the tribe's food, as far as its cap allows. */
     public static void serverTick(Level level, BlockPos pos, BlockState state, TotemBlockEntity t) {
         if (t.tribe == null || level.getGameTime() % FOOD_SWEEP != 0 || !(level instanceof ServerLevel server)) return;
+        // The pole wears one carving for each rival tribe won (and catches up in worlds saved before carvings).
+        if (level.getGameTime() % TROPHY_SWEEP == 0) TotemBlock.setTrophies(level, pos, Rivals.board(server.getServer(), t.tribe).won());
         for (int i = 0; i < SIZE; i++) {
             ItemStack stack = t.items.get(i);
             int value = Tribes.foodValue(stack);

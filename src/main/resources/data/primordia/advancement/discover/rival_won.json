@@ -4,7 +4,7 @@
       "id": "primordia:totem"
     },
     "title": "One of Us",
-    "description": "Win a rival tribe by raid, trade or its trials",
+    "description": "Win a rival tribe: befriend it with music or conquer it",
     "frame": "task",
     "show_toast": true,
     "announce_to_chat": false,

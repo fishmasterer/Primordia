@@ -111,9 +111,13 @@ public final class Tribes {
         return TribeRules.MAX_MEMBERS;
     }
 
-    /** The tribe's member ceiling with its town's finished Houses. */
+    /**
+     * The tribe's member ceiling with its town's finished Houses and the room each rival tribe won adds. Both come on
+     * top of what the Dens give ({@link TribeRules#populationCap}).
+     */
     public static int maxMembers(MinecraftServer server, UUID tribeId) {
-        return TribeRules.MAX_MEMBERS + dev.primordia.core.civ.TownEffects.extraCitizens(
+        return TribeRules.MAX_MEMBERS + dev.primordia.core.tribe.RivalRules.ROOM_PER_WIN * Rivals.wonCount(server, tribeId)
+                + dev.primordia.core.civ.TownEffects.extraCitizens(
                 dev.primordia.neoforge.civ.TownSavedData.get(server).buildings(tribeId));
     }
 
@@ -207,6 +211,9 @@ public final class Tribes {
         return out;
     }
 
+    /** The stage's goal is shown as a title this long after founding, once the founding title has faded. */
+    static final int GOAL_TITLE_DELAY = 140;
+
     // ---- founding ---------------------------------------------------------------------------------------------
 
     /**
@@ -275,6 +282,13 @@ public final class Tribes {
         // The whole stage in one line, so the chores below always have a point (Tribe goals plan, step 1).
         int needed = Math.max(1, Rivals.board(p.server, tribe.id()).needed());
         Notify.event(p, "tribe", "tribe.tribes.goal_found_town", needed, TribeRules.TOWN_MEMBERS);
+        // And once more as a title, after the founding title has gone: chat lines scroll away (Tribe playtest, Dec 2026).
+        UUID chiefId = p.getUUID();
+        p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + GOAL_TITLE_DELAY, () -> {
+            ServerPlayer chief = p.server.getPlayerList().getPlayer(chiefId);
+            if (chief != null && leadsTribe(chief)) Notify.title(chief, Notify.text("tribe.tribes.goal_title", needed).withStyle(net.minecraft.ChatFormatting.GOLD),
+                    Notify.text("tribe.tribes.goal_subtitle"));
+        }));
         Notify.news(p, Notify.Tone.HINT, "tribe.tribes.first_keep_food_in");
         return Optional.of(tribe);
     }

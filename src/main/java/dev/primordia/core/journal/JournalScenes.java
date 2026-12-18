@@ -129,7 +129,7 @@ public final class JournalScenes {
                     step("A Den makes room for 4 more.", "2 Dens at most. Huts grow your land.", kin(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)))),
             new Scene("rivals", List.of(
                     step("Rival tribes live nearby.", "They settle the day you found your tribe.", kin(Spot.LEFT), wild(Spot.RIGHT)),
-                    step("Win each your own way.", "Raid it, trade with it, or beat its trials.", you(Spot.LEFT), wild(Spot.RIGHT), item("minecraft:emerald", Spot.ABOVE_MID)),
+                    step("Win each your own way.", "Befriend it with music, or conquer it.", you(Spot.LEFT), wild(Spot.RIGHT), item("primordia:hide_drum", Spot.ABOVE_MID)),
                     step("All won and 14 members?", "You are ready to found a town.", kin(Spot.LEFT), you(Spot.MID), kin(Spot.RIGHT), glyph("gem_dna", Spot.ABOVE_MID)),
                     step("Craft a Town Hall.", "Iron, a bell and a banner.", item("minecraft:iron_ingot", Spot.LEFT), item("minecraft:bell", Spot.MID), item("minecraft:white_banner", Spot.RIGHT)))),
             new Scene("town", List.of(

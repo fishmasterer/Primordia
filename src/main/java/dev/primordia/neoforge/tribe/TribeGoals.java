@@ -175,16 +175,27 @@ public final class TribeGoals {
         CARRIED.get().merge(c.getUUID(), points, Integer::sum);
     }
 
+    /** How each member's walk home with a load is going, to notice one that can't get there. */
+    static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, TribeWorkRules.Progress>> HOME_WALK = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a walk starts over after a restart
+
     /**
      * Walks the load home and hands it in within {@link TribeWorkRules#HAND_IN_RANGE} of the Totem. Returns true once
      * handed in. Food over the Totem's cap is lost, as when the chief drops it there.
      */
     static boolean goHome(CreatureEntity c, Tribe t) {
         BlockPos totem = Tribes.totemPos(t);
-        if (dist(c, totem) > TribeWorkRules.HAND_IN_RANGE + 1) {
+        double left = dist(c, totem);
+        if (left > TribeWorkRules.reach(TribeWorkRules.HAND_IN_RANGE + 1, c.getBbWidth())) {
+            // A body too wide for the way back is brought home rather than left pacing with its load.
+            if (HOME_WALK.get().computeIfAbsent(c.getUUID(), k -> new TribeWorkRules.Progress()).stuck(left)) {
+                HOME_WALK.get().remove(c.getUUID());
+                c.teleportNear(totem.above(), 2);
+                return false;
+            }
             walkTo(c, totem, 1.0);
             return false;
         }
+        HOME_WALK.get().remove(c.getUUID());
         int load = CARRIED.get().getOrDefault(c.getUUID(), 0);
         CARRIED.get().remove(c.getUUID());
         if (load > 0 && c.getServer() != null) {
@@ -271,6 +282,15 @@ public final class TribeGoals {
         }
         private BlockPos target;
         private int work, searchCooldown;
+        /** Whether the walk to the target is getting anywhere, and the spots given up as out of reach (block → until). */
+        private final TribeWorkRules.Progress walk = new TribeWorkRules.Progress();
+        private final Map<Long, Long> avoid = new HashMap<>();
+
+        /** A spot this member couldn't get to lately. */
+        private boolean avoided(BlockPos p, long now) {
+            Long until = avoid.get(p.asLong());
+            return until != null && now < until;
+        }
 
         HarvestGoal(CreatureEntity c) {
             this.c = c;
@@ -310,20 +330,22 @@ public final class TribeGoals {
             Optional<Tribe> t = tribe(c);
             if (t.isEmpty()) return null;
             foraging = false;
+            walk.reset();
             ServerLevel level = (ServerLevel) c.level();
             BlockPos totem = Tribes.totemPos(t.get());
-            // Near the member first (cheap), then anywhere within reach of the Totem.
+            long now = level.getGameTime();
+            avoid.values().removeIf(until -> now >= until);
+            // Near the member first (cheap), then anywhere within reach of the Totem. Never a spot it just gave up on.
             Optional<BlockPos> near = BlockPos.findClosestMatch(c.blockPosition(), 12, 4,
-                    p -> p.closerThan(totem, TribeWorkRules.WORK_RANGE) && harvestValue(level, p, level.getBlockState(p)) > 0);
+                    p -> p.closerThan(totem, TribeWorkRules.WORK_RANGE) && !avoided(p, now) && harvestValue(level, p, level.getBlockState(p)) > 0);
             if (near.isPresent()) return near.get().immutable();
             Optional<BlockPos> ripe = BlockPos.findClosestMatch(totem, TribeWorkRules.WORK_RANGE, 6,
-                    p -> harvestValue(level, p, level.getBlockState(p)) > 0).map(BlockPos::immutable);
+                    p -> !avoided(p, now) && harvestValue(level, p, level.getBlockState(p)) > 0).map(BlockPos::immutable);
             foraging = ripe.isEmpty();
             if (ripe.isPresent()) return ripe.get();
             // Nothing ripe: fish or forage near the Totem rather than stand about.
-            long now = level.getGameTime();
             return BlockPos.findClosestMatch(c.blockPosition(), TribeWorkRules.FORAGE_RANGE, 6,
-                    p -> p.closerThan(totem, TribeWorkRules.FORAGE_RANGE + 8) && forageValue(level, p) > 0 && rested(t.get(), p, now))
+                    p -> p.closerThan(totem, TribeWorkRules.FORAGE_RANGE + 8) && !avoided(p, now) && forageValue(level, p) > 0 && rested(t.get(), p, now))
                     .map(BlockPos::immutable).orElse(null);
         }
 
@@ -342,7 +364,14 @@ public final class TribeGoals {
                 target = find();
                 return;
             }
-            if (dist(c, target) > (foraging ? 2.5 : 2.0)) {
+            double left = dist(c, target);
+            if (left > TribeWorkRules.reach(foraging ? 2.5 : 2.0, c.getBbWidth())) {
+                if (walk.stuck(left)) {
+                    // Can't get there (too wide for the gap, fenced off, across water): leave it and pick another.
+                    avoid.put(target.asLong(), level.getGameTime() + TribeWorkRules.AVOID_TICKS);
+                    target = find();
+                    return;
+                }
                 walkTo(c, target, 1.0);
                 work = 0;
                 c.setActivity(dev.primordia.core.anim.Activity.NONE);

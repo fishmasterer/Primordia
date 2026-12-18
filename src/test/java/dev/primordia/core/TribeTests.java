@@ -288,23 +288,26 @@ public final class TribeTests {
         check("all done: ready to found a town", dev.primordia.core.progress.FoundingGoals.tribeGoals(ready).get(0).text().equals("Ready to found a town"));
         // Step 1 of the Tribe goals plan: the town pinned with progress, and rivals as concrete steps.
         var stage = dev.primordia.core.progress.FoundingGoals.stageGoal(1, 3, 9);
-        check("pinned town goal " + stage, stage.text().equals("Found a town: rivals 1/3, members 9/14") && stage.have() == 10 && stage.need() == 17);
+        check("pinned town goal " + stage, stage.text().equals("Goal: win 3 rival tribes, by music or by force (1/3)") && stage.have() == 10 && stage.need() == 17);
+        check("rivals won: the pinned goal turns to members", dev.primordia.core.progress.FoundingGoals.stageGoal(3, 3, 9).text().equals("Goal: grow to 14 members to found a town (9/14)"));
         check("pinned goal caps at the target", dev.primordia.core.progress.FoundingGoals.stageGoal(5, 3, 20).have() == 17);
         java.util.function.Function<dev.primordia.core.progress.FoundingGoals.RivalStep, java.util.List<dev.primordia.core.progress.CreatureGoals.Goal>> with =
                 r -> dev.primordia.core.progress.FoundingGoals.tribeGoals(new dev.primordia.core.progress.FoundingGoals.TribeState(
                         8, 9, 200, 54, false, false, 14, 1, 9, 0, 3, r.words(), 1, null, r));
         var unpicked = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe",
                 "the Mossback Tribe, about 230 blocks north-east", "", 0, 0, "", "", ""));
-        check("no route yet: the three ways " + unpicked, unpicked.get(0).text().equals("Win the Mossback Tribe, about 230 blocks north-east: raid, trade or trials"));
+        check("no route yet: the two ways " + unpicked, unpicked.get(0).text().equals("Win the Mossback Tribe, about 230 blocks north-east: play music at their Totem, or conquer it"));
+        var noFlute = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "", 0, 0, "", "", "", "Reed Flute"));
+        check("an instrument they want comes first " + noFlute, noFlute.get(0).text().equals("Craft a Reed Flute: the Mossback Tribe want to hear it"));
         var trading = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "trade", 2, 10, "berries",
                 "Larder", "+300 food store, unlocks Traders"));
         check("trade: build the Larder first " + trading, trading.get(0).text().equals("Build a Larder: +300 food store, unlocks Traders"));
         check("trade: today's ask and deliveries " + trading, trading.get(1).text().equals("Trade with the Mossback Tribe: carry them loads of berries")
                 && trading.get(1).have() == 2 && trading.get(1).need() == 10);
         var trials = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "trials", 1, 3, "", "", ""));
-        check("trials line " + trials, trials.get(0).text().startsWith("Trials of the Mossback Tribe") && trials.get(0).have() == 1);
+        check("music line " + trials, trials.get(0).text().equals("Befriend the Mossback Tribe: play for them at their Totem") && trials.get(0).have() == 1);
         var raid = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "raid", 1, 2, "", "", ""));
-        check("raid line " + raid, raid.get(0).text().equals("Raid the Mossback Tribe: break their Totem, beat their chief"));
+        check("raid line " + raid, raid.get(0).text().equals("Conquer the Mossback Tribe: break their Totem, beat their chief"));
     }
 
     static void party() {

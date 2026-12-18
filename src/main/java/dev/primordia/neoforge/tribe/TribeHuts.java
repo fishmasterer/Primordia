@@ -524,7 +524,7 @@ public final class TribeHuts {
     }
 
     /** The blueprint's blocks in place for this order (air steps left out). */
-    static List<BlockPos> hutBlocks(WorkOrder o) {
+    public static List<BlockPos> hutBlocks(WorkOrder o) {
         List<BlockPos> out = new java.util.ArrayList<>();
         dev.primordia.neoforge.work.Blueprints.get(o.blueprint()).ifPresent(bp -> {
             for (var p : dev.primordia.neoforge.work.Building.steps(bp, o.turns()))
@@ -549,6 +549,44 @@ public final class TribeHuts {
                 if (level.getBlockState(n).is(net.minecraft.tags.BlockTags.FIRE)) level.removeBlock(n, false);
             }
         }
+    }
+
+    /**
+     * Raiders set one of the tribe's finished huts alight: {@link dev.primordia.core.tribe.RivalRules#TORCH_SHARE} of
+     * its blocks burn away at once, top first, with fire left on what stands (the members douse it, see {@link #douse}).
+     * That is enough to wreck it, so it stops working until the builders repair it from the Totem's stores. Returns the
+     * hut's name, or empty if no finished hut stands in loaded land.
+     */
+    public static Optional<String> torch(MinecraftServer server, Tribe t) {
+        var board = WorkData.get(server).board();
+        List<HutPlan> standing = new java.util.ArrayList<>();
+        for (HutPlan h : TribeRoles.work(server, t).huts()) if (h.done() && !h.repairing()) standing.add(h);
+        java.util.Collections.shuffle(standing, new java.util.Random(server.overworld().getGameTime()));
+        for (HutPlan h : standing) {
+            Optional<WorkOrder> found = board.get(h.order());
+            if (found.isEmpty()) continue;
+            WorkOrder o = found.get();
+            ServerLevel level = levelOf(server, o);
+            if (level == null) continue;
+            List<BlockPos> blocks = new java.util.ArrayList<>(hutBlocks(o));
+            blocks.removeIf(p -> !level.isLoaded(p) || level.getBlockState(p).isAir() || level.getBlockEntity(p) != null);
+            if (blocks.isEmpty()) continue;
+            blocks.sort(java.util.Comparator.comparingInt((BlockPos p) -> -p.getY())); // the roof goes first
+            int burn = Math.max(1, (int) Math.ceil(hutBlocks(o).size() * dev.primordia.core.tribe.RivalRules.TORCH_SHARE));
+            for (int i = 0; i < Math.min(burn, blocks.size()); i++) {
+                BlockPos p = blocks.get(i);
+                level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_ALL);
+                level.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME, p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, 3, 0.3, 0.3, 0.3, 0.01);
+                level.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, p.getX() + 0.5, p.getY() + 0.8, p.getZ() + 0.5, 1, 0.2, 0.2, 0.2, 0.01);
+                BlockPos below = p.below();
+                if (i % 4 == 0 && level.getBlockState(below).isFaceSturdy(level, below, net.minecraft.core.Direction.UP))
+                    level.setBlock(p, net.minecraft.world.level.block.Blocks.FIRE.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_ALL);
+            }
+            level.playSound(null, new BlockPos(o.x(), o.y(), o.z()), net.minecraft.sounds.SoundEvents.FIRECHARGE_USE, net.minecraft.sounds.SoundSource.HOSTILE, 1.5f, 0.8f);
+            checkIntact(server, level, t, h, o);
+            return Optional.of(h.kind().title());
+        }
+        return Optional.empty();
     }
 
     /**

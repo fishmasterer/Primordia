@@ -89,6 +89,12 @@ public final class Goods {
     public static final DeferredItem<HideDrumItem> HIDE_DRUM = ITEMS.registerItem("hide_drum", HideDrumItem::new,
             new Item.Properties().stacksTo(1));
 
+    /** The other two instruments rival tribes call for (the Hide Drum is the first). */
+    public static final DeferredItem<InstrumentItem> REED_FLUTE = ITEMS.registerItem("reed_flute",
+            props -> new InstrumentItem(dev.primordia.core.tribe.MusicRules.Instrument.FLUTE, props), new Item.Properties().stacksTo(1));
+    public static final DeferredItem<InstrumentItem> TUSK_HORN = ITEMS.registerItem("tusk_horn",
+            props -> new InstrumentItem(dev.primordia.core.tribe.MusicRules.Instrument.HORN, props), new Item.Properties().stacksTo(1));
+
     public static final DeferredBlock<SpeciesBannerBlock> SPECIES_BANNER = BLOCKS.register("species_banner",
             () -> new SpeciesBannerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.0f, 1200.0f)
                     .sound(SoundType.WOOD).noOcclusion()));
@@ -112,6 +118,8 @@ public final class Goods {
             else if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
                 e.accept(GIFT_BUNDLE.get());
                 e.accept(HIDE_DRUM.get());
+                e.accept(REED_FLUTE.get());
+                e.accept(TUSK_HORN.get());
             }
         });
     }

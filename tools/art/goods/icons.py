@@ -146,3 +146,47 @@ c.grid([
  'P':('wood',1),'t':('teal',2),'T':('teal',1),'b':('bone',1),'k':('dark',4),'R':('red',1)})
 for y in range(1,16): c.set(14,y,'dark',1)
 c.outline(); c.img().save(out+'/species_banner.png')
+
+# ---- Reed Flute: a cut reed on the diagonal, finger holes, teal binding, a feather tied near the mouthpiece
+c=C()
+c.grid([
+"................",
+"............RR..",
+"...........RrR..",
+"..........RrR...",
+".........RoR....",
+"........RrR.....",
+".......RoR......",
+"..f...RrR.......",
+"..ff.RoR........",
+"...fTTR.........",
+"...TTR..........",
+"..RrT...........",
+".RrR............",
+".RR.............",
+"................",
+"................"],{
+ 'R':('green',1),'r':('green',0),'o':('dark',3),'T':('teal',1),'f':('bone',1)})
+c.outline(); c.img().save(out+'/reed_flute.png')
+
+# ---- Tusk Horn: a curved tusk, wide bell up right, hide grip and a strap
+c=C()
+c.grid([
+"................",
+"..........BBBd..",
+".........BbbDd..",
+"........BbbBd...",
+".......BbbB.....",
+"......BbbB......",
+".....BbbB.......",
+"....hhbB........",
+"...BhhB.........",
+"..BbBh..........",
+"..BB..w.........",
+".BB....w........",
+".B......ww......",
+"..........w.....",
+"................",
+"................"],{
+ 'B':('bone',2),'b':('bone',0),'D':('dark',3),'d':('dark',2),'h':('hide',1),'w':('wood',3)})
+c.outline(); c.img().save(out+'/tusk_horn.png')
