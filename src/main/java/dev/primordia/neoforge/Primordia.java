@@ -287,6 +287,7 @@ public final class Primordia {
         dev.primordia.neoforge.tribe.TribeRoles.register();
         dev.primordia.neoforge.tribe.TribeGoals.register();
         dev.primordia.neoforge.progress.FoundingSteps.register();
+        dev.primordia.neoforge.civ.CivHints.register();
         dev.primordia.neoforge.civ.Towns.register();
         dev.primordia.neoforge.civ.rival.RivalCities.register();
         dev.primordia.neoforge.civ.influence.Influence.register();

@@ -13,6 +13,7 @@ import dev.primordia.core.civ.rival.RivalActRules;
 import dev.primordia.core.civ.rival.GovernorRules;
 import dev.primordia.core.civ.CitySize;
 
+import java.util.List;
 import java.util.Map;
 
 /** Dependency-free checks for the Civilization stage's rules ({@code core.civ}). Run with {@code ./gradlew civTests}. */
@@ -29,6 +30,7 @@ public final class CivTests {
         townWar();
         playerSieges();
         townGoalTracker();
+        civGuide();
         townLevelsAndTheBell();
         citySizes();
         cityPlan();
@@ -284,6 +286,63 @@ public final class CivTests {
         check("with the house paid for, a level 0 town rings the bell next", unrung.size() == 1 && unrung.get(0).text().startsWith("Ring"));
         check("nothing to nag about once today's intake is full",
                 dev.primordia.core.civ.TownSteps.goals(new dev.primordia.core.civ.TownSteps.State(false, 14, 40, 28, 28)).isEmpty());
+    }
+
+    static void civGuide() {
+        var lvl2 = dev.primordia.core.civ.TownLevel.costOf(2);
+        var fresh = new dev.primordia.core.civ.TownSteps.State(false, 14, 0, 0, 28, 0);
+        var rung = new dev.primordia.core.civ.TownSteps.State(false, 14, 40, 28, 28, 1);
+        var far = new dev.primordia.core.civ.CivGuide.City("Elvale", RivalTrait.HERMIT, false, false, 0, 100, false, false, false, 420, "north");
+        var near = new dev.primordia.core.civ.CivGuide.City("Ashford", RivalTrait.MERCHANT, false, false, 0, 100, false, false, false, 330, "east");
+        java.util.function.BiFunction<dev.primordia.core.civ.TownSteps.State, List<dev.primordia.core.civ.CivGuide.City>, dev.primordia.core.civ.CivGuide.State> at =
+                (town, cities) -> new dev.primordia.core.civ.CivGuide.State(town, 0, cities.size(), false, false, 0, false, lvl2, 0, 0, cities);
+
+        var pinned = dev.primordia.core.civ.CivGuide.stageGoal(at.apply(fresh, List.of(far, near))).orElseThrow();
+        check("the pinned line names the goal and counts the cities", pinned.text().startsWith("Goal: win every rival city") && pinned.text().endsWith("(0/2)") && pinned.need() == 2);
+        check("no pinned line without an Atlas", dev.primordia.core.civ.CivGuide.stageGoal(at.apply(fresh, List.of())).isEmpty());
+
+        var first = dev.primordia.core.civ.CivGuide.steps(at.apply(fresh, List.of(far, near)));
+        check("a new founder reads one step: the Town Chest", first.size() == 1 && first.get(0).text().startsWith("Fill a Town Chest"));
+
+        var next = dev.primordia.core.civ.CivGuide.steps(at.apply(rung, List.of(far, near)));
+        check("after level 1: a house, the nearest city, then the next level", next.size() == 3 && next.get(0).text().startsWith("Build a House")
+                && next.get(1).text().equals("Visit a rival city: 330 blocks east (use your Atlas)") && next.get(2).text().startsWith("Level 2 needs wealth"));
+        check("goal lines fit two HUD lines", next.stream().allMatch(g -> g.text().length() <= 80) && pinned.text().length() <= 80);
+
+        var met = new dev.primordia.core.civ.CivGuide.City("Elvale", RivalTrait.HERMIT, true, false, 0, 100, false, false, false, 420, "north");
+        var builtUp = new dev.primordia.core.civ.CivGuide.State(rung, 0, 2, false, false, 1, false, lvl2, 9, 0, List.of(met, near));
+        var win = dev.primordia.core.civ.CivGuide.steps(builtUp);
+        check("a met city comes before an unmet one, with one named way in", win.get(0).text().equals("Win Elvale with festivals: first build a Temple from the Town Hall"));
+        check("with wealth in, level 2 waits for cheer", win.get(1).text().startsWith("Level 2 needs cheer") && win.get(1).need() == 10);
+        check("a Merchant city is won by trade, a Martial one by force",
+                dev.primordia.core.civ.CivGuide.firstMove(RivalTrait.MERCHANT, false).startsWith("by trade") && dev.primordia.core.civ.CivGuide.firstMove(RivalTrait.MARTIAL, true).startsWith("by force")
+                        && dev.primordia.core.civ.CivGuide.firstMove(RivalTrait.DEVOUT, true).contains("invite"));
+
+        var going = new dev.primordia.core.civ.CivGuide.City("Ashford", RivalTrait.MERCHANT, true, false, 35, 100, true, false, false, 330, "east");
+        var prog = dev.primordia.core.civ.CivGuide.city(new dev.primordia.core.civ.CivGuide.State(rung, 0, 2, false, false, 1, false, lvl2, 9, 0, List.of(met, going))).orElseThrow();
+        check("the city furthest along is the one to work on, with its loyalty", prog.text().startsWith("Win Ashford: loyalty 35 of 100") && prog.have() == 35 && prog.need() == 100);
+
+        var held = new dev.primordia.core.civ.CivGuide.City("Ashford", RivalTrait.MERCHANT, true, true, 100, 100, true, false, false, 330, "east");
+        var all = new dev.primordia.core.civ.CivGuide.State(rung, 1, 1, false, false, 3, true, lvl2, 9, 0, List.of(held));
+        check("every city won: build the Spire", dev.primordia.core.civ.CivGuide.steps(all).get(0).text().startsWith("Build the Unity Spire")
+                && dev.primordia.core.civ.CivGuide.stageGoal(all).orElseThrow().text().startsWith("Goal: raise the last banner"));
+        var done = new dev.primordia.core.civ.CivGuide.State(rung, 1, 1, true, true, 3, true, lvl2, 9, 0, List.of(held));
+        check("the last banner raised: nothing pinned, no steps", dev.primordia.core.civ.CivGuide.stageGoal(done).isEmpty() && dev.primordia.core.civ.CivGuide.steps(done).isEmpty());
+
+        check("no hints before level 1", dev.primordia.core.civ.CivGuide.hints(at.apply(fresh, List.of(far))).isEmpty());
+        check("level 1 with empty coffers: build, and where wealth comes from",
+                dev.primordia.core.civ.CivGuide.hints(at.apply(rung, List.of(far))).equals(List.of(dev.primordia.core.civ.CivGuide.Hint.BUILD, dev.primordia.core.civ.CivGuide.Hint.WEALTH)));
+        var hints = dev.primordia.core.civ.CivGuide.hints(new dev.primordia.core.civ.CivGuide.State(rung, 0, 2, false, false, 1, false, lvl2, 9, 0, List.of(met, going)));
+        check("a first building explains cheer, a met city the three ways, a gain loyalty", hints.equals(List.of(dev.primordia.core.civ.CivGuide.Hint.BUILD,
+                dev.primordia.core.civ.CivGuide.Hint.CHEER, dev.primordia.core.civ.CivGuide.Hint.WAYS, dev.primordia.core.civ.CivGuide.Hint.LOYALTY)));
+        String lang;
+        try {
+            lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+        } catch (java.io.IOException e) {
+            check("lang file readable", false);
+            return;
+        }
+        for (var h : dev.primordia.core.civ.CivGuide.Hint.values()) check("lang has hint " + h.id, lang.contains("\"primordia.msg.civ.hints." + h.id + "\""));
     }
 
     static void townLevelsAndTheBell() {

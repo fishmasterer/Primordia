@@ -267,6 +267,42 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /** Founding hints come one at a time, and the one-off hints are told once (playtest: five lines at once, one read). */
+    @GameTest(template = "floor", batch = "town_hints")
+    public static void foundingHintsComeOneAtATime(GameTestHelper helper) {
+        dev.primordia.neoforge.civ.CivHints.reset();
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        TownHallBlockEntity hall = hall(helper, p);
+        helper.assertTrue(Towns.found(p, hall, "Hintwick").isPresent(), "Founded");
+        int queued = dev.primordia.neoforge.civ.CivHints.waiting(p);
+        helper.assertTrue(queued == 6, "The goal, the three gifts and two notes wait in line: " + queued);
+        helper.assertTrue(dev.primordia.neoforge.civ.CivHints.showNext(p), "The first hint shows");
+        helper.assertTrue(!dev.primordia.neoforge.civ.CivHints.showNext(p) && dev.primordia.neoforge.civ.CivHints.waiting(p) == 5, "The next one waits its turn");
+
+        var stage = dev.primordia.neoforge.progress.LoopGoals.goals(p);
+        helper.assertTrue(stage.size() == 1 && stage.get(0).text().startsWith("Fill a Town Chest"), "A new founder reads one step: " + stage);
+        dev.primordia.neoforge.civ.CivHints.check(p);
+        helper.assertTrue(dev.primordia.neoforge.civ.CivHints.waiting(p) == 5, "No one-off hints before level 1");
+
+        var data = TownSavedData.get(p.server);
+        data.putLedger(tribe.id(), data.ledger(tribe.id()).takeIn(dev.primordia.core.sim.Resource.MATERIALS, 60, 0));
+        p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SPRUCE_LOG, 16));
+        helper.assertTrue(Towns.ring(p, hall), "Level 1");
+        var steps = dev.primordia.neoforge.progress.LoopGoals.goals(p);
+        helper.assertTrue(steps.get(0).text().startsWith("Build a House"), "After level 1 the tracker says what to build: " + steps);
+        helper.assertTrue(steps.stream().anyMatch(g -> g.text().startsWith("Level 2 needs")), "And what level 2 waits for: " + steps);
+        dev.primordia.neoforge.civ.CivHints.check(p);
+        helper.assertTrue(dev.primordia.neoforge.civ.CivHints.waiting(p) == 7, "Level 1 queues the build and wealth hints: " + dev.primordia.neoforge.civ.CivHints.waiting(p));
+        dev.primordia.neoforge.civ.CivHints.check(p);
+        helper.assertTrue(dev.primordia.neoforge.civ.CivHints.waiting(p) == 7, "Each one-off hint is told once");
+        helper.assertTrue(dev.primordia.neoforge.data.Journals.get(p).hasLearned(dev.primordia.core.civ.CivGuide.Hint.BUILD.mark()), "The journal remembers it");
+        dev.primordia.neoforge.civ.CivHints.reset();
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "town_blueprint")
     public static void aBlueprintPlansAHouseOnAPlot(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
