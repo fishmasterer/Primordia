@@ -46,6 +46,9 @@ public final class GliderGoal extends Goal {
     private int ticks, stuck;
     private double lastDist;
     private boolean glided, done;
+    /** For tests: how many bouts were planned, and what the last plan found. */
+    private int plans;
+    private String lastPlan = "none";
 
     public GliderGoal(CreatureEntity c) {
         this.c = c;
@@ -69,7 +72,8 @@ public final class GliderGoal extends Goal {
     public String probe() {
         ServerLevel level = (ServerLevel) c.level();
         BlockPos at = c.blockPosition();
-        return "perchHere=" + SpawnProbe.isPerch(level, at, level.getBlockState(at.below())) + " landing=" + landing(level, at, null)
+        return "now=" + level.getGameTime() + " nextBout=" + nextBout + " retryAt=" + retryAt + " plans=" + plans + " lastPlan=" + lastPlan
+                + " perchHere=" + SpawnProbe.isPerch(level, at, level.getBlockState(at.below())) + " landing=" + landing(level, at, null)
                 + " perch=" + perch(level, at) + " at=" + at + " y=" + c.getY() + " below=" + level.getBlockState(at.below()) + " below2=" + level.getBlockState(at.below(2));
     }
 
@@ -98,6 +102,14 @@ public final class GliderGoal extends Goal {
 
     /** Picks the bout: a thermal over lava, a glide from a perch, or a climb back up. */
     private boolean plan(@Nullable Vec3 away) {
+        boolean ok = planBout(away);
+        plans++;
+        lastPlan = phase + "@" + c.level().getGameTime() + " from " + c.blockPosition() + (ok ? " to " + target : " found nowhere")
+                + " ground=" + c.onGround();
+        return ok;
+    }
+
+    private boolean planBout(@Nullable Vec3 away) {
         ServerLevel level = (ServerLevel) c.level();
         BlockPos at = c.blockPosition();
         if (level.dimension() == Level.NETHER && lavaBelow(level, at)) {
