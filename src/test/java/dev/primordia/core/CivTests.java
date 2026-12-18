@@ -676,6 +676,23 @@ public final class CivTests {
                     check("every house door opens onto clear ground: " + look + " " + size + bad, ok);
                 }
         }
+        check("a city goes up fast while nobody watches: a full city in under 15 s",
+                RivalCityLayout.rowsPerPass(false) > RivalCityLayout.rowsPerPass(true)
+                && (2 * dev.primordia.core.civ.CityBuilder.WALLED_HALF + 1 + RivalCityLayout.rowsPerPass(false) - 1) / RivalCityLayout.rowsPerPass(false)
+                        * RivalCityLayout.PASS_TICKS <= 15 * 20);
+        {
+            boolean gentle = true, ends = true;
+            for (int land : new int[] {50, 64, 70, 90}) {
+                int prev = 64;
+                for (int d = 1; d <= RivalCityLayout.TAPER; d++) {
+                    int h = RivalCityLayout.taperHeight(64, land, d);
+                    gentle &= Math.abs(h - prev) <= Math.max(2, Math.abs(land - 64) / 4) && Math.min(64, land) <= h && h <= Math.max(64, land);
+                    prev = h;
+                }
+                ends &= Math.abs(prev - land) <= Math.max(2, Math.abs(land - 64) / 4) && RivalCityLayout.taperHeight(64, land, RivalCityLayout.TAPER + 1) == land;
+            }
+            check("the ground round a city slopes from its level to the land's, no cliff", gentle && ends);
+        }
         check("no wall cells in a village", RivalCityLayout.wallCells(V).isEmpty() && RivalCityLayout.wallAt(21, 0, V).isEmpty());
         int r = RivalCityLayout.wallRing(T);
         check("gates where the avenues meet the wall", RivalCityLayout.wallAt(r, 0, T).orElseThrow() == RivalCityLayout.WallPart.GATE

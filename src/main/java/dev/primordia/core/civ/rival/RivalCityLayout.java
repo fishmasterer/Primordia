@@ -93,6 +93,38 @@ public final class RivalCityLayout {
 
     /** Rows of the city stamped in one pass, and the ticks between passes: a whole city goes down in about half a minute. */
     public static final int PER_PASS = 6, PASS_TICKS = 40;
+    /**
+     * Rows a pass while nobody stands close enough to watch ({@link #WATCHED} blocks): the city is mostly up before a
+     * player walks in, instead of rising six rows every two seconds in front of them (0.24 playtest: "why do cities
+     * take so long to load even after the player is already there?"). Its ground loads at view distance, well before.
+     */
+    public static final int UNWATCHED_PER_PASS = 16, WATCHED = 48;
+
+    /**
+     * The city plan's version. Raise it whenever CityBuilder changes what a city looks like: every standing city built
+     * to an older version is stamped again, a few rows a pass, so fixes reach cities already in a world (0.24.10
+     * playtest: a shop still had its knocked-out front after the fix, because the city was built before it).
+     */
+    public static final int PLAN_VERSION = 2;
+
+    /** How wide the graded ring round a city is: the land meets the city's level over this many blocks. */
+    public static final int TAPER = 12;
+
+    /**
+     * The graded ground height {@code d} blocks out from a city's edge (1..TAPER): from the city's level {@code city}
+     * to the land's own {@code land}, eased so the bank is gentle at both ends.
+     */
+    public static int taperHeight(int city, int land, int d) {
+        if (d <= 0) return city;
+        if (d > TAPER) return land;
+        double t = (double) d / (TAPER + 1);
+        double ease = t * t * (3 - 2 * t);
+        return (int) Math.round(city + (land - city) * ease);
+    }
+
+    public static int rowsPerPass(boolean watched) {
+        return watched ? PER_PASS : UNWATCHED_PER_PASS;
+    }
 
     // ---- the site ---------------------------------------------------------------------------------------------
 
