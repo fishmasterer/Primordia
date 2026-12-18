@@ -270,6 +270,25 @@ public final class RivalCityGameTests {
         helper.succeed();
     }
 
+    /** 0.24.6 playtest ("the people from 2 different cities look the exact same"): each city has its own people. */
+    @GameTest(template = "floor", batch = "rival_city_people")
+    public static void twoCitiesOnTheSameLandHaveTheirOwnPeople(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var biome = level.getBiome(helper.absolutePos(BlockPos.ZERO));
+        java.util.Set<java.util.UUID> ids = new java.util.HashSet<>();
+        java.util.Set<Integer> colours = new java.util.HashSet<>();
+        for (long seed = 1; seed <= 6; seed++) {
+            var body = dev.primordia.neoforge.civ.rival.RivalCities.people(level, biome, seed * 7919L);
+            ids.add(body.id());
+            colours.add(body.paint().base());
+        }
+        helper.assertTrue(ids.size() == 6, "six cities in one biome have six species, saw " + ids.size());
+        helper.assertTrue(colours.size() >= 3, "and they don't all share a colour, saw " + colours.size());
+        var again = dev.primordia.neoforge.civ.rival.RivalCities.people(level, biome, 7919L);
+        helper.assertTrue(again.id().equals(dev.primordia.neoforge.civ.rival.RivalCities.people(level, biome, 7919L).id()), "a city's people are the same every time");
+        helper.succeed();
+    }
+
     /** 0.24.6 playtest ("the cities feel largely unpopulated"): townsfolk are out by day and home by night. */
     @GameTest(template = "floor", batch = "rival_city_folk_day", timeoutTicks = 400)
     public static void townsfolkAreOutByDayAndHomeByNight(GameTestHelper helper) {
@@ -291,6 +310,20 @@ public final class RivalCityGameTests {
         RivalCityWorld.forTestsTownsfolk(level, laid);
         long night = RivalCityWorld.folk(server, c.id()).stream().filter(e -> "citizen".equals(e.getPersistentData().getString("PrimordiaCityRole"))).count();
         helper.assertTrue(night == 0, "at midnight they are all home, saw " + night);
+        // The chief and the market keeper keep hours too: the chief abed in the Hall, the keeper at its night desk.
+        java.util.function.Function<String, java.util.List<net.minecraft.world.entity.Entity>> role = r -> RivalCityWorld.folk(server, c.id()).stream()
+                .filter(e -> r.equals(e.getPersistentData().getString("PrimordiaCityRole"))).toList();
+        level.setDayTime(6000);
+        RivalCityWorld.forTestsWorkingFolk(level, laid);
+        var stall = net.minecraft.world.phys.Vec3.atBottomCenterOf(new BlockPos(laid.x() + RivalCityLayout.KEEPER[0], laid.y() + 1, laid.z() + RivalCityLayout.KEEPER[1]));
+        helper.assertTrue(role.apply("chief").size() == 1, "at noon the chief is out");
+        helper.assertTrue(role.apply("keeper").size() == 1 && role.apply("keeper").get(0).position().distanceTo(stall) < 3, "at noon the keeper is at the stall");
+        level.setDayTime(18000);
+        RivalCityWorld.forTestsWorkingFolk(level, laid);
+        var desk = net.minecraft.world.phys.Vec3.atBottomCenterOf(new BlockPos(laid.x() + RivalCityLayout.NIGHT_DESK[0], laid.y() + 1, laid.z() + RivalCityLayout.NIGHT_DESK[1]));
+        helper.assertTrue(role.apply("chief").isEmpty(), "at midnight the chief has gone to bed");
+        helper.assertTrue(role.apply("keeper").size() == 1 && role.apply("keeper").get(0).position().distanceTo(desk) < 1.5,
+                "at midnight the keeper sits at the Hall's night desk, still there to take a crate");
         level.setDayTime(was);
         RivalCityWorld.forTestsHide(server, c.id());
         RivalCityWorld.forget(server, c.id());
