@@ -612,6 +612,56 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /** Robbers stop caravans to other teams' towns too: beat them and the crate reaches that town's Market. */
+    @GameTest(template = "floor", batch = "town_robbery_town", timeoutTicks = 200)
+    public static void robbersHoldACaravanBoundForAnotherTeamsTown(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town a = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var towns = TownSavedData.get(server);
+        ServerPlayer q = TestPlayers.mock(helper);
+        Town b = new Town(UUID.randomUUID(), q.getUUID(), "Rivalton", new Town.Hall(a.hall().dim(), a.hall().x() + 48, a.hall().y(), a.hall().z()),
+                dev.primordia.core.civ.TownStyle.MERCANTILE, 1, 0);
+        towns.put(b);
+        var plot = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.NORTH_EAST, 1, 0);
+        towns.addBuilding(b.id(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.MARKET, plot, UUID.randomUUID(), true));
+        BlockPos origin = dev.primordia.neoforge.civ.TownBuildings.origin(new BlockPos(b.hall().x(), b.hall().y(), b.hall().z()), plot, b.hall().y());
+        helper.getLevel().setBlockAndUpdate(origin.above(), Blocks.CHEST.defaultBlockState());
+        var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) helper.getLevel().getBlockEntity(origin.above());
+        try {
+            dev.primordia.neoforge.civ.Diplomacy.meet(server, a.id(), b.id());
+            helper.assertTrue(dev.primordia.neoforge.civ.TownTrade.open(p, b.id()), "Oakmere opens a route to Rivalton");
+            var robber = dev.primordia.neoforge.civ.rival.RivalCityData.get(server)
+                    .get(dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, a).get(0)).orElseThrow();
+            var held = dev.primordia.neoforge.civ.rival.Robbery.forTestsMarkTown(server, a, b, robber, "minecraft:glass", p.blockPosition());
+            helper.assertTrue(held.toTown() && held.city().equals(b.id()), "Held on the road to a town: " + held);
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.Robbery.holds(server, a.id(), b.id()), "Its crews carry nothing there until it's settled");
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.Robbery.line(server, a).orElse("").contains("Rivalton"), "The ledger names the town: "
+                    + dev.primordia.neoforge.civ.rival.Robbery.line(server, a));
+            var saved = dev.primordia.neoforge.civ.rival.Robbery.Data.get(server).save(new net.minecraft.nbt.CompoundTag(), helper.getLevel().registryAccess());
+            var back = dev.primordia.neoforge.civ.rival.Robbery.Data.FACTORY.deserializer().apply(saved, helper.getLevel().registryAccess());
+            helper.assertTrue(back.of(a.id()).map(dev.primordia.neoforge.civ.rival.Robbery.Ambush::toTown).orElse(false), "It saves as a town route");
+
+            dev.primordia.neoforge.civ.rival.Robbery.forTestsStep(server, a);
+            var robbers = dev.primordia.neoforge.civ.rival.Robbery.forTestsRobbers(a.id());
+            helper.assertTrue(!robbers.isEmpty(), "The robbers spring");
+            for (var r : java.util.List.copyOf(robbers)) r.kill();
+            dev.primordia.neoforge.civ.rival.Robbery.forTestsStep(server, a);
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.Robbery.Data.get(server).of(a.id()).isEmpty(), "Settled");
+            int glass = 0;
+            for (int i = 0; i < chest.getContainerSize(); i++) if (chest.getItem(i).is(net.minecraft.world.item.Items.GLASS)) glass += chest.getItem(i).getCount();
+            helper.assertTrue(glass == dev.primordia.core.civ.PlayerTrade.CRATE, "The crate reached Rivalton's Market: " + glass);
+        } finally {
+            helper.getLevel().setBlockAndUpdate(origin.above(), Blocks.AIR.defaultBlockState());
+            dev.primordia.neoforge.civ.rival.Robbery.Data.get(server).forgetTown(a.id());
+            towns.remove(b.id());
+        }
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "town_robbery", timeoutTicks = 200)
     public static void robbersHoldACaravanAndWaystationsGuardTheRoad(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);

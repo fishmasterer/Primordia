@@ -131,30 +131,47 @@ public final class Waystations {
 
     /** The town's Waystations as seen from the route to {@code c}: how far along it and how far off its line. */
     public static List<RobberyRules.Along> along(MinecraftServer server, Town t, RivalCity c) {
+        return along(server, t, c.dim(), c.x(), c.z());
+    }
+
+    /** As above, for a road from the Hall to any point: a rival city, or another team's Town Hall. */
+    public static List<RobberyRules.Along> along(MinecraftServer server, Town t, String dim, int x, int z) {
         List<RobberyRules.Along> out = new ArrayList<>();
-        if (!c.dim().equals(t.hall().dim())) return out;
+        if (!dim.equals(t.hall().dim())) return out;
         for (Spire.Stone s : Data.get(server).of(t.id()))
             if (s.dim().equals(t.hall().dim()))
-                out.add(RobberyRules.along(t.hall().x(), t.hall().z(), c.x(), c.z(), s.pos().getX() + 0.5, s.pos().getZ() + 0.5));
+                out.add(RobberyRules.along(t.hall().x(), t.hall().z(), x, z, s.pos().getX() + 0.5, s.pos().getZ() + 0.5));
         return out;
     }
 
     /** The route's length, from the Hall to the city. */
     public static double length(Town t, RivalCity c) {
-        return Math.hypot(c.x() - t.hall().x(), c.z() - t.hall().z());
+        return length(t, c.x(), c.z());
+    }
+
+    public static double length(Town t, int x, int z) {
+        return Math.hypot(x - t.hall().x(), z - t.hall().z());
     }
 
     /** How far along the route to {@code c} the first unguarded stretch's middle lies, or empty when it's guarded. */
     public static OptionalDouble gap(MinecraftServer server, Town t, RivalCity c) {
-        return RobberyRules.gap(length(t, c), along(server, t, c));
+        return gap(server, t, c.dim(), c.x(), c.z());
+    }
+
+    public static OptionalDouble gap(MinecraftServer server, Town t, String dim, int x, int z) {
+        return RobberyRules.gap(length(t, x, z), along(server, t, dim, x, z));
     }
 
     /** The block column {@code along} blocks out on the route to {@code c}. */
     public static BlockPos point(Town t, RivalCity c, double along) {
-        double len = Math.max(1, length(t, c));
+        return point(t, c.x(), c.z(), along);
+    }
+
+    public static BlockPos point(Town t, int x, int z, double along) {
+        double len = Math.max(1, length(t, x, z));
         double f = along / len;
-        return new BlockPos((int) Math.round(t.hall().x() + (c.x() - t.hall().x()) * f), t.hall().y(),
-                (int) Math.round(t.hall().z() + (c.z() - t.hall().z()) * f));
+        return new BlockPos((int) Math.round(t.hall().x() + (x - t.hall().x()) * f), t.hall().y(),
+                (int) Math.round(t.hall().z() + (z - t.hall().z()) * f));
     }
 
     // ---- placing and using --------------------------------------------------------------------------------------

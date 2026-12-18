@@ -1822,6 +1822,7 @@
   "primordia.msg.civ.robbery.robber": "%s robber",
   "primordia.msg.civ.robbery.ambush_robbers_from_hold": "Ambush! %s robbers from %s hold your crate.",
   "primordia.msg.civ.robbery.robbers_are_beaten_crate": "The robbers are beaten: the crate of %s reached %s, loyalty +%s.",
+  "primordia.msg.civ.robbery.robbers_are_beaten_town": "The robbers are beaten: the crate of %s reached %s.",
   "primordia.msg.civ.robbery.robbers_are_beaten_crate_2": "The robbers are beaten. The crate of %s lies on the road near %s, %s: %s can take no more today.",
   "primordia.msg.civ.trade_deals.stockpile_holds_shortage_needs": "Your stockpile holds %s %s; the shortage needs %s.",
   "primordia.msg.civ.trade_routes.trade_route_open_bring": "A trade route to %s is open%s. Bring crates of %s of one item; what it wants counts double. A trail takes 1 a day: ride a road (2) or a rail (3) here to raise it. All of this stays on your Atlas, under Trade.",
