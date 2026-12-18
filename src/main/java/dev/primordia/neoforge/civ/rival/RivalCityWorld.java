@@ -910,13 +910,12 @@ public final class RivalCityWorld {
             card.line(Notify.Tone.NOTE, "civ.rival_city_world.deals_with_towns_found").send(p);
             return;
         }
+        // A town's member gets the "Other towns" menu on this city: where the town stands, and what can be done as
+        // buttons (invite it to a festival, open a route, set its governor's focus). Sneak-use still turns the focus.
         long online = TownSavedData.get(p.server).onlineDays(town.get().id());
         CityStanding s = RivalCityData.get(p.server).standing(c.id(), town.get().id(), online);
-        String held = s.held().map(h -> ", it answers to you (" + h.kind().name().toLowerCase() + ")").orElse("");
-        card.line(Notify.Tone.HINT, "civ.rival_city_world.relation_loyalty", RivalCities.relation(p.server, c, town.get()), s.loyalty(), RivalCityRules.JOIN, held);
-        if (s.holds()) CityRequests.line(p.server, c, town.get()).ifPresent(l -> card.line(Component.literal(l).withStyle(ChatFormatting.GOLD)));
-        card.send(p);
-        if (s.holds()) Governors.hallUsed(p, c, town.get(), s, online);
+        if (s.holds() && p.isShiftKeyDown()) Governors.hallUsed(p, c, town.get(), s, online);
+        else dev.primordia.neoforge.civ.TownsMenu.open(p, c.id().toString());
     }
 
     /** The market keeper tells what the city wants this rotation and what it sells. */
@@ -979,7 +978,7 @@ public final class RivalCityWorld {
         card.send(p);
     }
 
-    static String itemName(String id) {
+    public static String itemName(String id) {
         ResourceLocation rl = ResourceLocation.tryParse(id);
         return rl == null ? id : BuiltInRegistries.ITEM.get(rl).getDescription().getString();
     }

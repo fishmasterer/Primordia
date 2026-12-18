@@ -475,6 +475,10 @@ public final class Primordia {
                 dev.primordia.neoforge.network.TownBlueprintPickPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.WhistleOrderPayload.TYPE, dev.primordia.neoforge.network.WhistleOrderPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.WhistleOrderPayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.OpenTownsPayload.TYPE, dev.primordia.neoforge.network.OpenTownsPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openTowns(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.network.TownsActionPayload.TYPE, dev.primordia.neoforge.network.TownsActionPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.TownsActionPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.TownHallActionPayload.TYPE, dev.primordia.neoforge.network.TownHallActionPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.TownHallActionPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.OpenTownHallPayload.TYPE, dev.primordia.neoforge.network.OpenTownHallPayload.STREAM_CODEC,
