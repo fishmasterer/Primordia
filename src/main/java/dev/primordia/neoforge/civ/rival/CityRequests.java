@@ -57,7 +57,7 @@ public final class CityRequests {
     }
 
     /** The line the Hall gives, if a request is open. */
-    static Optional<String> line(MinecraftServer server, RivalCity c, Town t) {
+    public static Optional<String> line(MinecraftServer server, RivalCity c, Town t) {
         return today(server, c, t).map(d -> words(d, c) + ". Hand it to them by day.");
     }
 

@@ -102,7 +102,7 @@ public final class TradeRoutes {
         List<String> out = new ArrayList<>();
         if (!isOpen(server, c.id(), town.id())) {
             boolean free = town.style() == TownStyle.MERCANTILE;
-            out.add("No route yet. Sneak-use its market keeper to open one: " + (free ? "free for a Mercantile town" : TradeRoute.OPEN_COST + " wealth")
+            out.add("No route yet. Open one from the Towns menu or by sneak-using its market keeper: " + (free ? "free for a Mercantile town" : TradeRoute.OPEN_COST + " wealth")
                     + ", once your relation is above " + c.trait().routeOpensAt() + ".");
             out.add("  Its market keeper: " + KeeperMarket.offer(server, c, town).replace("Use me", "use it"));
             return out;

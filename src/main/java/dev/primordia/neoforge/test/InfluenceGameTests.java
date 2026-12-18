@@ -191,6 +191,41 @@ public final class InfluenceGameTests {
         helper.succeed();
     }
 
+    /** The "Other towns" menu: a met city is a card with buttons, and Invite works from it without a chat line. */
+    @GameTest(template = "floor", batch = "influence_festival", timeoutTicks = 200)
+    public static void theTownsMenuInvitesACityToTheNextFestival(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        chief(helper, p);
+        Town town = town(helper, p, dev.primordia.core.civ.TownStyle.HEARTHBOUND);
+        var server = p.server;
+        RivalCity c = nearest(server, town);
+        meet(p, c);
+        String id = c.id().toString();
+        var menu = dev.primordia.neoforge.civ.TownsMenu.view(p, id).orElseThrow();
+        var card = menu.entries().stream().filter(e -> e.id().equals(id)).findFirst().orElseThrow();
+        helper.assertTrue(card.city() && card.name().equals(c.name()) && menu.focus().equals(id), "The met city has a card, selected");
+        var invite = card.actions().stream().filter(a -> a.id().equals(dev.primordia.neoforge.civ.TownsMenu.INVITE)).findFirst().orElseThrow();
+        helper.assertTrue(invite.enabled() && card.actions().stream().anyMatch(a -> a.id().equals(dev.primordia.neoforge.civ.TownsMenu.ROUTE)),
+                "Invite can be pressed, and a route button is offered");
+
+        // The payload survives the wire.
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        dev.primordia.neoforge.network.OpenTownsPayload.STREAM_CODEC.encode(buf, menu);
+        helper.assertTrue(dev.primordia.neoforge.network.OpenTownsPayload.STREAM_CODEC.decode(buf).equals(menu), "The menu round-trips");
+
+        helper.assertTrue(dev.primordia.neoforge.civ.TownsMenu.act(p, id, dev.primordia.neoforge.civ.TownsMenu.INVITE), "Invited from the menu");
+        helper.assertTrue(Influence.guests(server, town.id()).contains(c.id()), "It is a guest of honour");
+        card = dev.primordia.neoforge.civ.TownsMenu.view(p, id).orElseThrow().entries().stream().filter(e -> e.id().equals(id)).findFirst().orElseThrow();
+        helper.assertTrue(card.state().equals("Guest of honour")
+                && card.actions().stream().anyMatch(a -> a.id().equals(dev.primordia.neoforge.civ.TownsMenu.UNINVITE)), "The card says so and offers to withdraw");
+        helper.assertTrue(dev.primordia.neoforge.civ.TownsMenu.act(p, id, dev.primordia.neoforge.civ.TownsMenu.UNINVITE)
+                && Influence.guests(server, town.id()).isEmpty(), "Withdrawn from the menu");
+        helper.assertFalse(dev.primordia.neoforge.civ.TownsMenu.act(p, java.util.UUID.randomUUID().toString(), dev.primordia.neoforge.civ.TownsMenu.INVITE),
+                "A city never met can't be invited");
+        InfluenceData.get(server).forget(town.id());
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "influence_festival", timeoutTicks = 200)
     public static void aSongWithTheEnvoyAsOnlyGuestWinsAGrandFestival(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
