@@ -70,10 +70,51 @@ public final class TribeRoles {
      * plus its outfit ({@link Outfits#withOutfit}).
      */
     public static Map<String, Double> skills(CreatureEntity c) {
-        Map<String, Double> s = RoleSkills.skills(weights(), features(c));
         Optional<Tribe> t = tribeOf(c);
+        Map<String, Double> s = RoleSkills.skills(weights(), features(c));
+        if (t.isPresent()) s = own(c, s);
         if (t.isPresent()) TribeUpgradeData.withBonuses(withTools(s, work(c.getServer(), t.get())), c.getServer(), t.get());
         return Outfits.withOutfit(s, c); // what it wears: a bead's stat raises the jobs it helps
+    }
+
+    // ---- what sets one member apart from the next (KinTalent) ------------------------------------------------
+
+    /** Where a member's practice is kept on the creature: job to ticks held, and when it was last counted. */
+    static final String TAG_PRACTICE = "PrimordiaPractice", TAG_PRACTICE_AT = "PrimordiaPracticeAt";
+
+    /** A member's own skills: its body's, with its talent and its practice ({@link dev.primordia.core.tribe.KinTalent}). */
+    static Map<String, Double> own(CreatureEntity c, Map<String, Double> body) {
+        return new java.util.LinkedHashMap<>(dev.primordia.core.tribe.KinTalent.apply(body, c.getUUID(), RoleSkills.JOBS, practice(c)));
+    }
+
+    /** Ticks this creature has held each job. */
+    public static Map<String, Long> practice(CreatureEntity c) {
+        Map<String, Long> out = new HashMap<>();
+        var tag = c.getPersistentData().getCompound(TAG_PRACTICE);
+        for (String job : tag.getAllKeys()) out.put(job, tag.getLong(job));
+        return out;
+    }
+
+    /**
+     * Counts the time since the last check toward the job the member holds. At most one recheck's worth a time, so
+     * an extra recheck or a long absence adds nothing it didn't work for.
+     */
+    static void practise(CreatureEntity c, String role, long now) {
+        var data = c.getPersistentData();
+        long last = data.contains(TAG_PRACTICE_AT) ? data.getLong(TAG_PRACTICE_AT) : now;
+        data.putLong(TAG_PRACTICE_AT, now);
+        long gained = Math.max(0, Math.min(TribeWorkRules.ROLE_RECHECK_TICKS, now - last));
+        if (gained == 0 || role.equals(Roles.IDLE)) return;
+        var tag = data.getCompound(TAG_PRACTICE);
+        tag.putLong(role, Math.min(dev.primordia.core.tribe.KinTalent.PRACTICE_FULL_TICKS, tag.getLong(role) + gained));
+        data.put(TAG_PRACTICE, tag);
+    }
+
+    /** For game tests and commands: sets how long a member has held a job. */
+    public static void forTestsPractice(CreatureEntity c, String job, long ticks) {
+        var tag = c.getPersistentData().getCompound(TAG_PRACTICE);
+        tag.putLong(job, ticks);
+        c.getPersistentData().put(TAG_PRACTICE, tag);
     }
 
     static Map<String, Double> withTools(Map<String, Double> skills, TribeWork w) {
@@ -386,7 +427,7 @@ public final class TribeRoles {
             }
             loaded.put(m.id(), c);
             Map<String, Double> f = features(c);
-            members.add(new RoleAssignment.Member(m.id(), m.role(), TribeUpgradeData.withBonuses(withTools(RoleSkills.skills(weights(), f), w), server, t), RoleSkills.hasArms(f), m.kin()));
+            members.add(new RoleAssignment.Member(m.id(), m.role(), TribeUpgradeData.withBonuses(withTools(own(c, RoleSkills.skills(weights(), f)), w), server, t), RoleSkills.hasArms(f), m.kin()));
         }
         if (cleaned.auto() && !dev.primordia.neoforge.civ.JobBoards.governs(server, t.id())) {
             Map<String, Integer> want = AutoCounts.targets(needs(server, t, cleaned, members.size()), u, cleaned.targets(), cleaned.locked());
@@ -403,6 +444,7 @@ public final class TribeRoles {
                 updated = updated.withRole(m.id(), role);
             }
             CreatureEntity c = loaded.get(m.id());
+            practise(c, role, level.getGameTime());
             applyJob(c, w.order() == TribeOrder.WORK && !TribeGoals.follows(c) ? role : Roles.IDLE, Tribes.totemPos(t));
             c.setTribeTool(toolFor(role, m.kin(), w));
             // Hunters and guards fight with their skill, the spear and the shield (Spore's weapon huts).

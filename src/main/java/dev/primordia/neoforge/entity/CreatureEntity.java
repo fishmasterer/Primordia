@@ -171,6 +171,16 @@ public class CreatureEntity extends TamableAnimal {
     /** A kin's training tier (0 untrained), synced so the renderer draws its marks: crest, war paint ({@code TrainingMarks}). */
     private static final EntityDataAccessor<Integer> TRAINING =
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.INT);
+    /**
+     * The creature's own name ("" until it has one), synced so the client shows it (playtest 0.25.10: kin, citizens and
+     * companions each get a name; the species goes on the line below). The custom name carries whichever is shown.
+     */
+    private static final EntityDataAccessor<String> GIVEN_NAME =
+            SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.STRING);
+    /** Where the given name is saved on the entity's tag. */
+    public static final String TAG_GIVEN_NAME = "PrimordiaGivenName";
+    /** The longest name a player may give. */
+    public static final int MAX_GIVEN_NAME = 24;
     /** An apex's health bar, shown to players nearby. */
     @Nullable private net.minecraft.server.level.ServerBossEvent apexBar;
 
@@ -208,6 +218,7 @@ public class CreatureEntity extends TamableAnimal {
         builder.define(GLIDING, false);
         builder.define(COLOUR_VARIANT, dev.primordia.core.genome.ColourMorph.NONE);
         builder.define(TRAINING, 0);
+        builder.define(GIVEN_NAME, "");
     }
 
     // ---- social ------------------------------------------------------------------------------------------
@@ -794,11 +805,7 @@ public class CreatureEntity extends TamableAnimal {
     private void applyGenome(Genome g) {
         this.genome = g;
         this.rig = null; // rebuilt lazily on the client
-        String title = rank().title;
-        // Micro-swimmers are named by their design, like wild species (a mate keeps its Spawnling's name).
-        String name = this instanceof dev.primordia.neoforge.tidepool.MicroSwimmer m && !m.isMate()
-                ? dev.primordia.core.tidepool.SwimNames.of(g) : g.name();
-        setCustomName(net.minecraft.network.chat.Component.literal(title.isEmpty() ? name : title + " " + name));
+        showName(); // its own name if it has one, else its species (micro-swimmers by their design)
         if (!level().isClientSide) applyStats(StatCalculator.profile(g, PartDataLoader.INSTANCE));
         refreshDimensions();
     }
@@ -883,6 +890,52 @@ public class CreatureEntity extends TamableAnimal {
         if (GENOME_KEY.equals(key) && level().isClientSide) resolveClientGenome();
         if (GROWTH.equals(key)) refreshDimensions();
         if (COMBAT.equals(key)) combatSince = tickCount;
+        if (GIVEN_NAME.equals(key) && level().isClientSide && genome != null) showName();
+    }
+
+    /** The creature's own name, or "" if it has none (wild creatures, and anything not yet named). */
+    public String givenName() { return entityData.get(GIVEN_NAME); }
+
+    /** Names the creature; "" takes its name away, and it reads as its species again. */
+    public void setGivenName(String name) {
+        String n = name == null ? "" : name.strip();
+        if (n.length() > MAX_GIVEN_NAME) n = n.substring(0, MAX_GIVEN_NAME);
+        entityData.set(GIVEN_NAME, n);
+        if (genome != null) showName();
+    }
+
+    /** Its species, with its rank in front: "Hobkin", "Alpha Hobkin". Empty before it has a design. */
+    public String speciesName() {
+        if (genome == null) return "";
+        String title = rank().title;
+        String name = this instanceof dev.primordia.neoforge.tidepool.MicroSwimmer m && !m.isMate()
+                ? dev.primordia.core.tidepool.SwimNames.of(genome) : genome.name();
+        return title.isEmpty() ? name : title + " " + name;
+    }
+
+    /** Shows the creature's own name where it has one, else its species. */
+    private void showName() {
+        String given = givenName();
+        setCustomName(net.minecraft.network.chat.Component.literal(given.isEmpty() ? speciesName() : given));
+    }
+
+    /**
+     * Gives a kept creature its own name if it has none: a companion, or a member of a tribe or town. The name is
+     * made from its species' sounds and differs from every other loaded creature of the same keeper or settlement.
+     */
+    private void nameIfKept() {
+        if (!givenName().isEmpty() || genome == null || !isTame() || !(level() instanceof net.minecraft.server.level.ServerLevel sl)) return;
+        java.util.UUID keeper = getOwnerUUID();
+        var settlement = dev.primordia.neoforge.tribe.TribeRoles.tribeOf(this).map(dev.primordia.core.tribe.Tribe::id).orElse(null);
+        if (keeper == null && settlement == null) return;
+        java.util.List<String> taken = new java.util.ArrayList<>();
+        for (var e : sl.getAllEntities()) {
+            if (e == this || !(e instanceof CreatureEntity o) || o.givenName().isEmpty()) continue;
+            boolean same = settlement != null ? o.groupOwner().map(g -> g.id().equals(settlement)).orElse(false)
+                    : keeper.equals(o.getOwnerUUID()) && o.groupOwner().isEmpty();
+            if (same) taken.add(o.givenName());
+        }
+        setGivenName(dev.primordia.core.species.GivenNames.pick(genome.name(), getUUID().getLeastSignificantBits() ^ sl.getGameTime(), taken));
     }
 
     /** Client: the tick the current move phase began, for the pose's progress. */
@@ -897,12 +950,15 @@ public class CreatureEntity extends TamableAnimal {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         toRecord().write(tag, registryAccess());
+        if (!givenName().isEmpty()) tag.putString(TAG_GIVEN_NAME, givenName());
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        entityData.set(GIVEN_NAME, tag.getString(TAG_GIVEN_NAME)); // before the record, whose design shows the name
         applyRecord(CreatureRecord.read(tag, registryAccess()));
+        if (genome != null) showName();
     }
 
     /** Everything this creature saves of its own (see {@link CreatureRecord}). */
@@ -1050,6 +1106,7 @@ public class CreatureEntity extends TamableAnimal {
             if (genomeKey() != resolvedKey) resolveClientGenome();
             if (genome != null) clientAnimationTick();
         }
+        if (!level().isClientSide && (tickCount + getId()) % 100 == 20) nameIfKept();
         if (!level().isClientSide) {
             // Summoned with NBT (or loaded from an old save) without a design: give it a wild one so it's never invisible.
             if (genome == null && !isTame() && level() instanceof net.minecraft.server.level.ServerLevel sl) {
@@ -2157,6 +2214,22 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        // A Name Tag renames a creature you keep or command; vanilla's own naming would be lost, as the shown name is
+        // rebuilt from the creature's own name and species.
+        if (stack.is(net.minecraft.world.item.Items.NAME_TAG) && stack.has(DataComponents.CUSTOM_NAME) && isTame() && genome != null) {
+            if (player instanceof ServerPlayer sp) {
+                boolean may = isOwnedBy(sp) || dev.primordia.neoforge.tribe.TribeRoles.tribeOf(this)
+                        .map(t -> dev.primordia.neoforge.tribe.TribeRoles.mayCommand(sp, t)).orElse(false);
+                if (!may) {
+                    sp.displayClientMessage(Notify.text("entity.creature_entity.not_yours_to_name"), true);
+                    return InteractionResult.FAIL;
+                }
+                setGivenName(stack.getHoverName().getString());
+                stack.consume(1, sp);
+                sp.displayClientMessage(Notify.text("entity.creature_entity.named", speciesName(), givenName()), true);
+            }
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (!isTame()) remember(); // fed or handled: don't rotate it out from under the player
         if (stack.isEmpty() && hand == InteractionHand.MAIN_HAND && isTame() && isOwnedBy(player) && !isDowned() && genome != null) {
             if (!level().isClientSide && player instanceof ServerPlayer sp) {

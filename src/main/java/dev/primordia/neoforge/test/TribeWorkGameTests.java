@@ -783,4 +783,62 @@ public final class TribeWorkGameTests {
         cleanUp(helper, t);
         helper.succeed();
     }
+
+    /**
+     * Playtest 0.25.10: every kept creature has its own name, its species stays known, no two members of a tribe
+     * share a name, a Name Tag renames one, and the name survives a save.
+     */
+    @GameTest(template = "floor", batch = "tribe_names", timeoutTicks = 200)
+    public static void kinHaveTheirOwnNames(GameTestHelper helper) {
+        @SuppressWarnings("removal") ServerPlayer chief = TestPlayers.mock(helper);
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 3, kin);
+        helper.runAfterDelay(110, () -> {
+            java.util.Set<String> names = new java.util.HashSet<>();
+            for (CreatureEntity c : kin) {
+                helper.assertTrue(!c.givenName().isEmpty() && c.getName().getString().equals(c.givenName()), "Kin are named: " + c.getName().getString());
+                helper.assertTrue(!c.speciesName().isEmpty() && !c.speciesName().equals(c.givenName()), "The species is still known: " + c.speciesName());
+                names.add(c.givenName());
+            }
+            helper.assertTrue(names.size() == 3, "No two share a name: " + names);
+            CreatureEntity one = kin.get(0);
+            var tag = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NAME_TAG);
+            tag.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Pebble"));
+            chief.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, tag);
+            one.mobInteract(chief, net.minecraft.world.InteractionHand.MAIN_HAND);
+            helper.assertTrue(one.givenName().equals("Pebble") && one.getName().getString().equals("Pebble"), "A Name Tag renames it: " + one.getName().getString());
+            var saved = new net.minecraft.nbt.CompoundTag();
+            one.addAdditionalSaveData(saved);
+            one.setGivenName("");
+            one.readAdditionalSaveData(saved);
+            helper.assertTrue(one.givenName().equals("Pebble") && one.getName().getString().equals("Pebble"), "The name is saved: " + one.getName().getString());
+            cleanUp(helper, t);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Playtest 0.25.10: "why do every tribe kin have the same stats?". Kin with the same body differ by their
+     * talent, and time in a job raises that job's skill.
+     */
+    @GameTest(template = "floor", batch = "tribe_talent")
+    public static void kinDifferByTalentAndPractice(GameTestHelper helper) {
+        @SuppressWarnings("removal") ServerPlayer chief = TestPlayers.mock(helper);
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 6, kin);
+        java.util.Set<java.util.Map<String, Double>> seen = new java.util.HashSet<>();
+        for (CreatureEntity c : kin) seen.add(TribeRoles.skills(c));
+        helper.assertTrue(seen.size() > 1, "Kin with one body no longer share every skill");
+        CreatureEntity one = kin.get(0);
+        String gift = dev.primordia.core.tribe.KinTalent.gift(one.getUUID(), dev.primordia.core.tribe.RoleSkills.JOBS);
+        String other = dev.primordia.core.tribe.RoleSkills.JOBS.stream().filter(j -> !j.equals(gift)
+                && !j.equals(dev.primordia.core.tribe.KinTalent.flaw(one.getUUID(), dev.primordia.core.tribe.RoleSkills.JOBS))).findFirst().orElseThrow();
+        helper.assertTrue(TribeRoles.skill(one, gift) > TribeRoles.skill(one, other) - 1e-9 || TribeRoles.skill(one, gift) >= 1.5 - 1e-9, "Its gift lifts that job");
+        double before = TribeRoles.skill(one, other);
+        TribeRoles.forTestsPractice(one, other, dev.primordia.core.tribe.KinTalent.PRACTICE_FULL_TICKS);
+        double after = TribeRoles.skill(one, other);
+        helper.assertTrue(after > before || before >= 1.5 - 1e-9, "Practice raises the job's skill: " + before + " to " + after);
+        cleanUp(helper, t);
+        helper.succeed();
+    }
 }
