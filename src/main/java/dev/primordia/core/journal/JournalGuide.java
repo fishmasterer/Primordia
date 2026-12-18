@@ -145,6 +145,28 @@ public final class JournalGuide {
             new Page("orders", "Whistle orders", List.of(
                     "With a Bone Whistle in hand, hold [key:orders] to order your town's guards within 48 blocks: move, follow, charge, hold, or back to their posts.",
                     "Move and Charge go where you look. An order lapses after 10 minutes, or once you have gone.")),
+            new Page("travel", "Roads and travel", List.of(
+                    "Open a trade route at a rival city's market. Ride a road or rail to the city to raise the route's grade: a Trail counts 1 delivery a day, a Road 2 and a Rail 3.",
+                    "Place a Signal Post in your town and one in each city you hold. Once a Road or Rail route joins them, use a post to pick a destination, then sneak-use it and stand still for 5 seconds to travel.",
+                    "Robbers prey on trade routes. A Waystation costs your town 20 materials and guards every route that passes within 64 blocks, for 128 blocks either way.")),
+            new Page("vehicles", "Vehicles", List.of(
+                    "Build a Workshop from its Blueprint at the Town Hall. Then craft a Vehicle Workshop and place it on your town's land.",
+                    "Use the Vehicle Workshop to design a vehicle: a chassis (Cart or Wagon on land, Skiff or Barge at sea), then parts. Pay the materials in person, and it is built in front of the Workshop in 2 minutes, or 4 for a heavy chassis.",
+                    "Any body can steer a light chassis. A heavy one needs a large body or a Spring engine. Add a cargo crate for a hold.",
+                    "Each vehicle costs your town 1 wealth a day. Designs you save go in your town's blueprint book.")),
+            new Page("charters", "Charter cities", List.of(
+                    "Your Town Hall grants a Charter at level 3 and another at level 5.",
+                    "Place a Claim Post on a resource node at least 256 blocks from your Hall and from any city (sneak-use your Atlas to survey for one). Use the Charter on that post to found a city of your own there.",
+                    "A Charter city grows on its own, under a governor. Ride a road to it to link its Signal Post.")),
+            new Page("defence", "Guards and sieges", List.of(
+                    "A Barracks gives your town 4 Guard Posts. Place them on town land and hang a Guard's Shield (or any shield) for a Warden, a Tribe Bow (or any bow) for a Watcher, or nothing for a Brawler.",
+                    "A Watchtower sees raids coming a dusk earlier. With a Bone Whistle in hand, hold [key:orders] to order your guards.",
+                    "To take a rival city by force, plant a War Banner by day within 64 blocks of its gate. The siege opens at dusk, and while the banner stands, a failed night keeps half the siege meter.")),
+            new Page("spire", "The Unity Spire", List.of(
+                    "The Civilization stage ends at the Unity Spire. Every city on your Atlas that you win hangs a banner there. Cities your allies hold count too, up to the number of your own.",
+                    "Build the Spire from its Blueprint at the Town Hall: 160 materials and 60 wealth, in the Temple district. Use the Spire Stone at its foot to count the banners.",
+                    "When every banner is in, your leader uses the Spire Stone to raise the last one. That ends the stage and pays 500 DNA.",
+                    "At the next nightfall, with one of you near, a star falls close to the Spire. Take the Star Core from its crater and keep it safe: it powers what comes next.")),
             new Page("journal", "This journal", List.of(
                     "Press [key:journal] or use this book to open it. You: what to do next, and your DNA. Pack: companions and Nests. Species: all you have met or seen. Parts: finds against what you wear. Guide: these lessons. Lineage: your past.")));
 
@@ -164,7 +186,8 @@ public final class JournalGuide {
             new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "team", "growing",
                     "fighting", "stealth", "giants", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "huts", "rivals")),
-            new Chapter("civilization", List.of("town", "goods", "building", "cities", "orders")),
+            new Chapter("civilization", List.of("town", "goods", "building", "cities", "travel", "vehicles", "charters", "defence",
+                    "orders", "spire")),
             new Chapter("journal", List.of("journal")));
 
     /**

@@ -1697,6 +1697,8 @@ public final class TownGameTests {
         helper.assertTrue(level.getBlockState(last).getBlock() instanceof net.minecraft.world.level.block.WallBannerBlock, "Its banner hangs");
         helper.assertTrue(dev.primordia.neoforge.stage.Transitions.has(p, dev.primordia.neoforge.civ.Spire.RAISED), "The advancement");
         helper.assertTrue(dev.primordia.neoforge.civ.Skyfall.Data.get(server).pending(town.id()), "A star will fall");
+        helper.assertTrue(dev.primordia.neoforge.civ.Skyfall.goal(p, town.id()).map(g -> g.text().startsWith("Watch the sky")).orElse(false),
+                "The goal says to watch for the star");
 
         // A city leaving later takes its banner down but never undoes the ending.
         data.forgetCity(atlas.get(0));
