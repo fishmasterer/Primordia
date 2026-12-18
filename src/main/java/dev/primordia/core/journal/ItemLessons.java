@@ -72,7 +72,8 @@ public final class ItemLessons {
             // Voyage
             Map.entry("launch_pad", "voyage"),
             Map.entry("survey_lens", "planets"),
-            Map.entry("outpost_kit", "colonies"));
+            Map.entry("outpost_kit", "colonies"),
+            Map.entry("emitter", "terraforming"));
 
     /** Items with no page on purpose, and why. */
     public static final Map<String, String> NO_PAGE = Map.of(

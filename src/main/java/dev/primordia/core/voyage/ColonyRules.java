@@ -73,7 +73,7 @@ public final class ColonyRules {
     }
 
     public static int made(Outpost o) {
-        return BASE_LOTS + LOTS_PER_HOUSE * o.count(TownBuilding.HOUSE);
+        return BASE_LOTS + LOTS_PER_HOUSE * o.count(TownBuilding.HOUSE) + o.stage().lots;
     }
 
     public static int store(Outpost o) {

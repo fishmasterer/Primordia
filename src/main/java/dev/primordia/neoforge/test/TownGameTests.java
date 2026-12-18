@@ -2965,6 +2965,33 @@ public final class TownGameTests {
             for (int i = 0; i < box.getContainerSize(); i++) stored += box.getItem(i).getCount();
             helper.assertTrue(stored == owed, "Everything arrived: " + stored + " of " + owed);
 
+            // Terraforming: an Emitter by the outpost moves the land on every dawn, and the world follows.
+            var TF = dev.primordia.core.voyage.TerraRules.Stage.LIVING;
+            BlockPos emitter = site.offset(6, 0, 0), patch = site.offset(6, -1, 6);
+            end.setBlockAndUpdate(emitter, dev.primordia.neoforge.voyage.Terraform.EMITTER.get().defaultBlockState());
+            helper.assertTrue(dev.primordia.neoforge.voyage.Terraform.placed(p, end, emitter), "An Emitter by the outpost joins it");
+            end.setBlockAndUpdate(patch, Blocks.END_STONE.defaultBlockState());
+            end.setBlockAndUpdate(patch.above(), Blocks.AIR.defaultBlockState());
+            outpost = dev.primordia.neoforge.voyage.Outposts.here(p, end).orElseThrow();
+            helper.assertTrue(outpost.emitters().size() == 1 && outpost.stage() == dev.primordia.core.voyage.TerraRules.Stage.BARREN, "It starts barren");
+            helper.assertFalse(dev.primordia.neoforge.voyage.Terraform.forTestsGreen(end, outpost, patch.getX(), patch.getZ()), "Barren land does not change");
+            outpost = dev.primordia.neoforge.voyage.Terraform.forTestsGrow(server, end, outpost, 3);
+            helper.assertTrue(outpost.stage() == dev.primordia.core.voyage.TerraRules.Stage.STIRRING && outpost.shifted() > 0, "Three dawns stir the land: " + outpost.terra() + ", shifted " + outpost.shifted());
+            helper.assertTrue(end.getBiome(site).is(net.minecraft.world.level.biome.Biomes.SAVANNA), "The air at the outpost shifted");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Terraform.forTestsGreen(end, outpost, patch.getX(), patch.getZ()) && end.getBlockState(patch).is(Blocks.DIRT), "Bare ground turns to soil");
+            helper.assertFalse(dev.primordia.neoforge.voyage.Terraform.forTestsLiving(p), "Stirring land still needs gear");
+            int madeBefore = dev.primordia.core.voyage.ColonyRules.made(outpost);
+            outpost = dev.primordia.neoforge.voyage.Terraform.forTestsGrow(server, end, outpost, 30);
+            helper.assertTrue(outpost.stage() == TF && dev.primordia.core.voyage.ColonyRules.made(outpost) == madeBefore + TF.lots, "A month of dawns brings it alive, and it makes more");
+            helper.assertTrue(end.getBiome(site).is(net.minecraft.world.level.biome.Biomes.FLOWER_FOREST), "The air shifted again");
+            dev.primordia.neoforge.voyage.Terraform.forTestsGreen(end, outpost, patch.getX(), patch.getZ());
+            helper.assertTrue(end.getBlockState(patch).is(Blocks.GRASS_BLOCK), "Soil turns to grass");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Terraform.forTestsLiving(p), "The hazards stop inside a Living outpost's green");
+            end.setBlockAndUpdate(site.offset(6, 0, 1), dev.primordia.neoforge.voyage.Terraform.EMITTER.get().defaultBlockState());
+            dev.primordia.neoforge.voyage.Terraform.placed(p, end, site.offset(6, 0, 1));
+            end.setBlockAndUpdate(site.offset(6, 0, 1), Blocks.AIR.defaultBlockState());
+            helper.assertTrue(dev.primordia.neoforge.voyage.Outposts.here(p, end).orElseThrow().emitters().size() == 1, "A broken Emitter leaves the outpost");
+
             // It all survives a restart.
             var again = dev.primordia.neoforge.voyage.Voyage.forTestsReload(server);
             helper.assertTrue(again.ship(p.getUUID()).orElseThrow().equals(V.ship(p.getUUID()).orElseThrow()), "The ship's design is saved");
