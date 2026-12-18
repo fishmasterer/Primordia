@@ -82,12 +82,13 @@ public final class JournalPages {
      * @param lessonsDone guide page ids the player has already done, for the ticks in the Guide
      * @param chronicle   the player's story, oldest line first ({@link Chronicle})
      * @param bodies      the bodies the player has worn, oldest first ({@link BodyHistory})
+     * @param extras      what is new to the player, their notes, pins and counts ({@link JournalExtras})
      */
     public record Snapshot(List<SpeciesRow> species, List<PartRow> parts, List<DnaRow> dna, StageProgress progress,
                            List<LineageRow> lineage, String lean, GoalPlace goal, StageRoad road, List<NestRow> nests,
                            List<CatalogueEntry> catalogue, List<CompanionRow> companions, String stage, YouCard you,
                            Ledger ledger, Set<String> lessonsDone, List<Chronicle.Entry> chronicle,
-                           List<BodyHistory.Entry> bodies) {
+                           List<BodyHistory.Entry> bodies, JournalExtras extras) {
         public Snapshot {
             species = List.copyOf(species);
             parts = List.copyOf(parts);
@@ -104,12 +105,13 @@ public final class JournalPages {
             lessonsDone = lessonsDone == null ? Set.of() : Set.copyOf(lessonsDone);
             chronicle = chronicle == null ? List.of() : List.copyOf(chronicle);
             bodies = bodies == null ? List.of() : List.copyOf(bodies);
+            if (extras == null) extras = JournalExtras.EMPTY;
         }
 
         public Snapshot(List<SpeciesRow> species, List<PartRow> parts, List<DnaRow> dna, StageProgress progress,
                         List<LineageRow> lineage, String lean, GoalPlace goal, StageRoad road, List<NestRow> nests,
                         List<CatalogueEntry> catalogue, List<CompanionRow> companions) {
-            this(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, "", YouCard.NONE, Ledger.NONE, Set.of(), List.of(), List.of());
+            this(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, "", YouCard.NONE, Ledger.NONE, Set.of(), List.of(), List.of(), JournalExtras.EMPTY);
         }
 
         public Snapshot(List<SpeciesRow> species, List<PartRow> parts, List<DnaRow> dna, StageProgress progress) {
@@ -123,57 +125,62 @@ public final class JournalPages {
 
         /** The same pages with the Lineage rows and the current stage's lean (0.17). */
         public Snapshot withLineage(List<LineageRow> rows, String currentLean) {
-            return new Snapshot(species, parts, dna, progress, rows, currentLean, goal, road, nests, catalogue, companions, stage, you, ledger, lessonsDone, chronicle, bodies);
+            return new Snapshot(species, parts, dna, progress, rows, currentLean, goal, road, nests, catalogue, companions, stage, you, ledger, lessonsDone, chronicle, bodies, extras);
         }
 
         /** The same pages with the place of the current goal, for the You page's compass. */
         public Snapshot withGoal(GoalPlace place) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, place, road, nests, catalogue, companions, stage, you, ledger, lessonsDone, chronicle, bodies);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, place, road, nests, catalogue, companions, stage, you, ledger, lessonsDone, chronicle, bodies, extras);
         }
 
         /** The same pages with the road out of the current stage. */
         public Snapshot withRoad(StageRoad stageRoad) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, stageRoad, nests, catalogue, companions, stage, you, ledger, lessonsDone, chronicle, bodies);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, stageRoad, nests, catalogue, companions, stage, you, ledger, lessonsDone, chronicle, bodies, extras);
         }
 
         /** The same pages with the player's Nests. */
         public Snapshot withNests(List<NestRow> rows) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, rows, catalogue, companions, stage, you, ledger, lessonsDone, chronicle, bodies);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, rows, catalogue, companions, stage, you, ledger, lessonsDone, chronicle, bodies, extras);
         }
 
         /** The same pages with the species catalogue. */
         public Snapshot withCatalogue(List<CatalogueEntry> entries) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, entries, companions, stage, you, ledger, lessonsDone, chronicle, bodies);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, entries, companions, stage, you, ledger, lessonsDone, chronicle, bodies, extras);
         }
 
         /** The same pages with the player's companions. */
         public Snapshot withCompanions(List<CompanionRow> rows) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, rows, stage, you, ledger, lessonsDone, chronicle, bodies);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, rows, stage, you, ledger, lessonsDone, chronicle, bodies, extras);
         }
 
         /** The same pages for a player in this stage, with the You page's card for it. */
         public Snapshot withStage(String stageId, YouCard card) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stageId, card, ledger, lessonsDone, chronicle, bodies);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stageId, card, ledger, lessonsDone, chronicle, bodies, extras);
         }
 
         /** The same pages with the DNA ledger. */
         public Snapshot withLedger(Ledger l) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stage, you, l, lessonsDone, chronicle, bodies);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stage, you, l, lessonsDone, chronicle, bodies, extras);
         }
 
         /** The same pages with the lessons already done. */
         public Snapshot withLessonsDone(Set<String> done) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stage, you, ledger, done, chronicle, bodies);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stage, you, ledger, done, chronicle, bodies, extras);
         }
 
         /** The same pages with the chronicle, oldest line first. */
         public Snapshot withChronicle(List<Chronicle.Entry> lines) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stage, you, ledger, lessonsDone, lines, bodies);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stage, you, ledger, lessonsDone, lines, bodies, extras);
         }
 
         /** The same pages with the bodies worn, oldest first. */
         public Snapshot withBodies(List<BodyHistory.Entry> worn) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stage, you, ledger, lessonsDone, chronicle, worn);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stage, you, ledger, lessonsDone, chronicle, worn, extras);
+        }
+
+        /** The same pages with the player's unread marks, notes, pins and counts. */
+        public Snapshot withExtras(JournalExtras e) {
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stage, you, ledger, lessonsDone, chronicle, bodies, e);
         }
 
         /** The met-species row for a catalogue entry, if the player has met it. */
@@ -355,6 +362,63 @@ public final class JournalPages {
         if (best < 0 && abilities.isEmpty() && def.diet() == dev.primordia.core.progress.Diet.NONE) s.append(" for looks");
         return s.append('.').toString();
     }
+
+    // ---- the Records page -------------------------------------------------------------------------------------
+
+    /** One line of the Records page: what it counts ({@code key}, named by the lang file) and its value. */
+    public record RecordRow(String key, String value) {}
+
+    /**
+     * The player's records, from what the journal already holds: totals first, then the species that stand out.
+     * A record with nothing to say (no friend yet, no death yet) is left out, apart from the totals.
+     */
+    public static List<RecordRow> records(Snapshot s) {
+        List<RecordRow> out = new ArrayList<>();
+        StageProgress p = s.progress();
+        out.add(new RecordRow("dna", String.valueOf(p.lifetimeDna())));
+        out.add(new RecordRow("level", String.valueOf(p.level())));
+        out.add(new RecordRow("species_met", String.valueOf(p.speciesMet())));
+        out.add(new RecordRow("befriended", String.valueOf(p.befriended())));
+        out.add(new RecordRow("hunted", String.valueOf(p.hunted())));
+        out.add(new RecordRow("parts", p.partsFound() + " / " + p.partsTotal()));
+        int allied = 0, dominated = 0, studied = 0;
+        SpeciesRow friend = null, prey = null, best = null, worst = null, first = null;
+        for (SpeciesRow r : s.species()) {
+            if (r.bond().equalsIgnoreCase("Allied")) allied++;
+            if (r.bond().equalsIgnoreCase("Dominated")) dominated++;
+            if (dev.primordia.core.progress.StudyLadder.count(r.study()) == dev.primordia.core.progress.StudyLadder.RUNGS) studied++;
+            if (r.befriended() > 0 && (friend == null || r.befriended() > friend.befriended())) friend = r;
+            if (r.hunted() > 0 && (prey == null || r.hunted() > prey.hunted())) prey = r;
+            if (r.reputation() > 0 && (best == null || r.reputation() > best.reputation())) best = r;
+            if (r.reputation() < 0 && (worst == null || r.reputation() < worst.reputation())) worst = r;
+            if (r.firstMetDay() >= 0 && (first == null || r.firstMetDay() < first.firstMetDay())) first = r;
+        }
+        if (allied > 0) out.add(new RecordRow("allied", String.valueOf(allied)));
+        if (dominated > 0) out.add(new RecordRow("dominated", String.valueOf(dominated)));
+        if (studied > 0) out.add(new RecordRow("studied", String.valueOf(studied)));
+        if (!s.bodies().isEmpty()) {
+            out.add(new RecordRow("generation", String.valueOf(s.bodies().get(s.bodies().size() - 1).body().generation())));
+            out.add(new RecordRow("bodies", String.valueOf(s.bodies().size())));
+        }
+        if (!s.lineage().isEmpty()) out.add(new RecordRow("stages", String.valueOf(s.lineage().size())));
+        if (first != null) out.add(new RecordRow("first_met", first.name()));
+        if (friend != null) out.add(new RecordRow("closest_friend", friend.name() + " (" + friend.befriended() + ")"));
+        if (prey != null) out.add(new RecordRow("most_hunted", prey.name() + " (" + prey.hunted() + ")"));
+        if (best != null) out.add(new RecordRow("best_standing", best.name() + " (+" + best.reputation() + ")"));
+        if (worst != null) out.add(new RecordRow("worst_standing", worst.name() + " (" + worst.reputation() + ")"));
+        java.util.Set<Long> days = new java.util.HashSet<>();
+        for (Chronicle.Entry e : s.chronicle()) days.add(e.day());
+        if (!days.isEmpty()) out.add(new RecordRow("story_days", String.valueOf(days.size())));
+        int deaths = s.extras().tally(JournalExtras.DEATHS), lost = s.extras().tally(JournalExtras.COMPANIONS_LOST);
+        if (deaths > 0) out.add(new RecordRow("deaths", String.valueOf(deaths)));
+        if (lost > 0) out.add(new RecordRow("companions_lost", String.valueOf(lost)));
+        return out;
+    }
+
+    /** Every key {@link #records} can give, for the lang check. */
+    public static final List<String> RECORD_KEYS = List.of("dna", "level", "species_met", "befriended", "hunted", "parts", "allied", "dominated",
+            "studied", "generation", "bodies", "stages", "first_met", "closest_friend", "most_hunted", "best_standing", "worst_standing",
+            "story_days", "deaths", "companions_lost");
 
     // ---- the catalogue's filter ---------------------------------------------------------------------------------
 

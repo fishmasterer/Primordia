@@ -34,14 +34,25 @@ public record Chronicle(List<Entry> entries) {
         /** Subject: the advancement's path, e.g. "discover/nest". */
         MILESTONE("milestone", false),
         /** Subject: the stage finished; detail: the mark it earned. */
-        STAGE("stage", false);
+        STAGE("stage", false),
+        /** The player died. Subject: what they fell to. Written every time. */
+        FELL("fell", true, true),
+        /** A companion died. Subject: its name; detail: its species' name. Written every time. */
+        LOST("lost", false, true);
 
         public final String id;
         public final boolean small;
+        /** Whether the same line may be written again (a death), or only once (a first). */
+        public final boolean repeats;
 
         Kind(String id, boolean small) {
+            this(id, small, false);
+        }
+
+        Kind(String id, boolean small, boolean repeats) {
             this.id = id;
             this.small = small;
+            this.repeats = repeats;
         }
 
         public static java.util.Optional<Kind> parse(String id) {
@@ -87,7 +98,7 @@ public record Chronicle(List<Entry> entries) {
                 Entry last = out.get(out.size() - 1);
                 if (last.kind() == Kind.EVOLVED && last.day() == e.day()) out.remove(out.size() - 1);
             }
-        } else {
+        } else if (!kind.repeats) {
             for (Entry old : out) if (old.same(kind, e.subject(), e.detail())) return this;
         }
         out.add(e);

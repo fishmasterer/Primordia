@@ -138,6 +138,8 @@ public class JournalScreen extends Screen {
         Minecraft mc = Minecraft.getInstance();
         if (mc.screen instanceof JournalScreen s) {
             s.snap = snap;
+            s.localExtras = null;
+            s.foundList = null;
             s.applySkin();
             s.clampSelection();
         } else mc.setScreen(new JournalScreen(snap));
@@ -241,8 +243,108 @@ public class JournalScreen extends Screen {
             case PACK -> snap.companions().stream().anyMatch(c -> c.downed() || !c.want().isEmpty());
             case GUIDE -> guideItems().stream().anyMatch(i -> i.page() != null && isNewLesson(i.page()));
             case NEWS -> tab != Tab.NEWS && ClientNews.unread();
+            case SPECIES -> anyNew("species:");
+            case PARTS -> anyNew("part:");
+            case LINEAGE -> isNew(dev.primordia.core.journal.JournalExtras.CHRONICLE);
             default -> false;
         };
+    }
+
+    // ---- new-dots: what changed since the player last looked ---------------------------------------------------
+
+    /** Entries looked at since these pages came, so their dot goes at once; the server is told too. */
+    private final Set<String> readNow = new HashSet<>();
+
+    /** Whether an entry ("species:<id>", "part:<id>", "chronicle") has something the player has not looked at. */
+    private boolean isNew(String key) {
+        return snap.extras().isUnread(key) && !readNow.contains(key);
+    }
+
+    private boolean anyNew(String prefix) {
+        for (String k : snap.extras().unread()) if (k.startsWith(prefix) && !readNow.contains(k)) return true;
+        return false;
+    }
+
+    /** The player is looking at this entry: its dot goes, here and in the saved journal. */
+    private void looked(String key) {
+        if (!isNew(key)) return;
+        readNow.add(key);
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(dev.primordia.neoforge.network.JournalMarkPayload.read(key));
+    }
+
+    /** The ember new-dot, as on the tabs. */
+    private static void newDot(GuiGraphics g, int x, int y) {
+        g.fill(x, y, x + 5, y + 5, 0xFF5A1A10);
+        g.fill(x + 1, y + 1, x + 4, y + 4, EMBER_INK);
+    }
+
+    // ---- the player's own notes and pins --------------------------------------------------------------------------
+
+    /** The extras with what the player did since these pages came, so a note or pin shows at once. */
+    private dev.primordia.core.journal.JournalExtras localExtras;
+    /** The entry whose note is being typed (null when none), and the text so far. */
+    private String noteKey, noteDraft = "";
+
+    private dev.primordia.core.journal.JournalExtras extras() {
+        return localExtras != null ? localExtras : snap.extras();
+    }
+
+    private void sendMark(int action, String key, String text) {
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.network.JournalMarkPayload(action, key, text));
+    }
+
+    private void startNote(String key) {
+        noteKey = key;
+        noteDraft = extras().note(key);
+    }
+
+    /** Keeps the note being typed (when {@code keep}) and stops typing. */
+    private void endNote(boolean keep) {
+        if (noteKey == null) return;
+        if (keep) {
+            var after = extras().withNote(noteKey, noteDraft);
+            if (after != extras()) {
+                localExtras = after;
+                foundList = null;
+                sendMark(dev.primordia.neoforge.network.JournalMarkPayload.NOTE, noteKey, noteDraft);
+            }
+        }
+        noteKey = null;
+        noteDraft = "";
+    }
+
+    private void togglePin(String key) {
+        localExtras = extras().togglePin(key);
+        foundList = null;
+        sendMark(dev.primordia.neoforge.network.JournalMarkPayload.PIN, key, "");
+    }
+
+    /**
+     * "Your note" on an entry's page: the heading with Pin or Unpin on its right, then the note. Clicking the note
+     * starts typing; Enter keeps it and Esc drops the change. Returns the y under it.
+     */
+    private int drawNote(GuiGraphics g, String key, int y) {
+        int x = pageX(), w = pageW();
+        T.heading(g, font, Tidepool.tr("journal.note.title"), x, y, w - 50);
+        boolean pinned = extras().pinned(key);
+        link(g, Tidepool.tr(pinned ? "journal.note.unpin" : "journal.note.pin"), x + w, y + 2, true, () -> togglePin(key));
+        y += 14;
+        boolean typing = key.equals(noteKey);
+        String text = typing ? noteDraft + (net.minecraft.Util.getMillis() / 500 % 2 == 0 ? "_" : " ") : extras().note(key);
+        int top = y;
+        if (!typing && text.isEmpty()) {
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.note.empty"), w), x, y, T.muted(), false);
+            y += 10;
+        } else {
+            y = drawWrapped(g, text, x, y, w, typing ? T.head() : T.text());
+        }
+        if (typing) {
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.note.typing", noteDraft.length(), dev.primordia.core.journal.JournalExtras.NOTE_MAX), w), x, y, T.muted(), false);
+            y += 10;
+        } else {
+            links.add(new Link(new Tidepool.Rect(x, top - 1, w, y - top + 1), () -> startNote(key)));
+        }
+        return y + 4;
     }
 
     // ---- pages within an entry -----------------------------------------------------------------------------------
@@ -345,8 +447,11 @@ public class JournalScreen extends Screen {
             }
             case LINEAGE -> {
                 // The chronicle comes first: the story is read more often than the marks are.
-                out.add(new Row(Tidepool.tr("journal.chronicle.row"), Tidepool.tr("journal.chronicle.count", snap.chronicle().size()), T.muted(), false));
+                boolean fresh = isNew(dev.primordia.core.journal.JournalExtras.CHRONICLE);
+                out.add(new Row(Tidepool.tr("journal.chronicle.row"), Tidepool.tr(fresh ? "journal.chronicle.count_new" : "journal.chronicle.count",
+                        snap.chronicle().size()), fresh ? EMBER_INK : T.muted(), false));
                 out.add(new Row(Tidepool.tr("journal.bodies.row"), Tidepool.tr("journal.bodies.count", snap.bodies().size()), T.muted(), false));
+                out.add(new Row(Tidepool.tr("journal.records.row"), Tidepool.tr("journal.records.sub"), T.muted(), false));
                 for (JournalPages.LineageRow r : snap.lineage()) out.add(new Row(r.mark(), r.stage(), dev.primordia.core.lineage.Path.ofName(r.mark()).colour, false));
                 if (!snap.lean().isEmpty()) out.add(new Row(Tidepool.tr("journal.lineage.now"), leanMark(), T.muted(), true));
             }
@@ -388,6 +493,7 @@ public class JournalScreen extends Screen {
     }
 
     private void select(Tab t, int row) {
+        endNote(true);
         if (t != tab && minecraft != null) minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
                 dev.primordia.neoforge.sound.PrimordiaSounds.PAGE_TURN.get(), 1f, 0.6f));
         lastRow[tab.ordinal()] = selected;
@@ -414,6 +520,8 @@ public class JournalScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        // A click anywhere keeps the note being typed (a click on the note itself starts typing again).
+        if (noteKey != null) endNote(true);
         if (button == 0) {
             for (Tab t : tabs()) {
                 if (tabRect(t).contains(mx, my)) {
@@ -542,6 +650,7 @@ public class JournalScreen extends Screen {
     }
 
     private void moveTo(int i) {
+        endNote(true);
         pageScroll = 0;
         page = 0;
         selected = i;
@@ -552,6 +661,10 @@ public class JournalScreen extends Screen {
 
     @Override
     public boolean charTyped(char c, int mods) {
+        if (noteKey != null) {
+            if (c >= ' ' && c != 127 && noteDraft.length() < dev.primordia.core.journal.JournalExtras.NOTE_MAX) noteDraft += c;
+            return true;
+        }
         if (tab == Tab.SEARCH && c >= ' ' && c != 127) {
             if (query.length() < QUERY_MAX) setQuery(query + c);
             return true;
@@ -561,6 +674,14 @@ public class JournalScreen extends Screen {
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
+        // While a note is typed every key belongs to it: Enter keeps it, Esc drops the change.
+        if (noteKey != null) {
+            if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) endNote(true);
+            else if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) endNote(false);
+            else if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE && !noteDraft.isEmpty())
+                noteDraft = hasControlDown() ? "" : noteDraft.substring(0, noteDraft.length() - 1);
+            return true;
+        }
         // Ctrl+F (Cmd+F on a Mac) opens Search from any tab.
         if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_F && hasControlDown() && tab != Tab.SEARCH) { select(Tab.SEARCH, 0); return true; }
         if (tab == Tab.SEARCH) {
@@ -666,7 +787,7 @@ public class JournalScreen extends Screen {
             case LINEAGE -> String.valueOf(snap.lineage().size());
             case HOME -> String.valueOf(ClientJournal.home().rivals().size());
             case NEWS -> String.valueOf(ClientNews.entries().size());
-            case SEARCH -> query.isBlank() ? "" : String.valueOf(found().size());
+            case SEARCH -> query.isBlank() && found().isEmpty() ? "" : String.valueOf(found().size());
             case PLANETS -> String.valueOf(ShipClient.planets().planets().size());
             case YOU -> "";
         };
@@ -684,7 +805,7 @@ public class JournalScreen extends Screen {
             case LINEAGE -> Tidepool.tr("journal.lineage.footer");
             case PACK -> Tidepool.tr("journal.pack.footer", snap.companions().size(), snap.progress().packSlots());
             case NEWS -> Tidepool.tr("journal.news.footer");
-            case SEARCH -> Tidepool.tr("journal.search.footer");
+            case SEARCH -> Tidepool.tr(query.isBlank() && !found().isEmpty() ? "journal.search.footer_pins" : "journal.search.footer");
             case PLANETS -> Tidepool.tr("journal.planets.footer", ShipClient.planets().waymarks(), ShipClient.planets().waymarksNeeded());
         };
         g.drawString(font, Tidepool.fit(font, footer, listW()), listX(), f.bottom() - 16, T.muted(), false);
@@ -696,6 +817,7 @@ public class JournalScreen extends Screen {
             case LINEAGE -> {
                 if (selected == 0) drawChronicle(g);
                 else if (selected == 1) drawBodies(g);
+                else if (selected == 2) drawRecords(g);
                 else { pager(g, pageX() + pageW()); drawLineage(g); }
             }
             case PACK -> drawPack(g);
@@ -1209,6 +1331,7 @@ public class JournalScreen extends Screen {
                 case SEEN -> e.body().ifPresent(b -> portrait(g, b, x + 2, y + 2, x + TILE - 2, y + TILE - 2, true));
                 case UNKNOWN -> g.drawString(font, "?", x + (TILE - font.width("?")) / 2, y + (TILE - 8) / 2, T.muted(), false);
             }
+            if (isNew(dev.primordia.core.journal.JournalExtras.speciesKey(e.id()))) newDot(g, x + 2, y + 2);
             if (mx >= x && mx < x + TILE && my >= y && my < y + TILE) {
                 String what = e.known() == JournalPages.Known.UNKNOWN ? Tidepool.tr("journal.species.unknown") : e.name();
                 tileTip = e.biome().isEmpty() ? what : what + "  ·  " + e.biome();
@@ -1271,6 +1394,7 @@ public class JournalScreen extends Screen {
             return;
         }
         JournalPages.SpeciesRow s = met.get();
+        looked(dev.primordia.core.journal.JournalExtras.speciesKey(s.id()));
         pager(g, pageX() + pageW(), Tidepool.tr("journal.species.page.card"), Tidepool.tr("journal.species.page.notes"),
                 Tidepool.tr("journal.species.page.history"));
         String bond = s.bond().isEmpty() ? bandName(s.band()) : bondName(s.bond());
@@ -1344,6 +1468,7 @@ public class JournalScreen extends Screen {
      */
     private void drawSpeciesHistory(GuiGraphics g, JournalPages.SpeciesRow s, int y) {
         int x = pageX(), w = pageW(), bottom = pageBottom();
+        y = drawNote(g, dev.primordia.core.journal.JournalExtras.speciesKey(s.id()), y);
         y = section(g, Tidepool.tr("journal.species.history.last_seen"), "", y);
         var seen = s.seen();
         if (!seen.known()) {
@@ -1599,6 +1724,7 @@ public class JournalScreen extends Screen {
             if (body != null) portrait(g, body, x + 2, y + 2, x + TILE - 2, y + TILE - 2, !p.found());
             if (p.found()) Tidepool.gem(g, "dna", x + TILE - 9, y + 2);
             else Tidepool.icon(g, "lock", x + 2, y + 2);
+            if (isNew(dev.primordia.core.journal.JournalExtras.partKey(p.id()))) newDot(g, x + 2, y + 2);
             if (worn.contains(p.id())) {
                 for (int d = 0; d < 6; d++) g.fill(x + 2, y + TILE - 3 - d, x + 8 - d, y + TILE - 2 - d, 0xFF1F8A7C);
             }
@@ -1634,6 +1760,7 @@ public class JournalScreen extends Screen {
             return;
         }
         JournalPages.PartRow p = all.get(Math.min(selected, all.size() - 1));
+        looked(dev.primordia.core.journal.JournalExtras.partKey(p.id()));
         pager(g, pageX() + pageW(), Tidepool.tr("journal.parts.page.does"), Tidepool.tr("journal.parts.page.where"));
         int x = pageX(), w = pageW();
         int y = pageTitle(g, partName(p.id()), slotName(p.slot()));
@@ -1726,6 +1853,7 @@ public class JournalScreen extends Screen {
     /** A part's second page: how to unlock it, the species you know that wear it, and how you found it. */
     private void drawPartWhere(GuiGraphics g, JournalPages.PartRow p, dev.primordia.core.part.PartDefinition def, int y) {
         int x = pageX(), w = pageW(), bottom = pageBottom();
+        y = drawNote(g, dev.primordia.core.journal.JournalExtras.partKey(p.id()), y);
         if (p.found()) {
             Tidepool.gem(g, "dna", x, y + 1);
             y = drawClipped(g, Tidepool.tr("journal.parts.found_how", p.note()), x + 10, y, w - 10, GOOD_INK, bottom) + 1;
@@ -2173,7 +2301,7 @@ public class JournalScreen extends Screen {
     /** One finished stage: its mark, the body at that moment, what earned it and what it did next. */
     private void drawLineage(GuiGraphics g) {
         List<JournalPages.LineageRow> rows = snap.lineage();
-        int selected = this.selected - 2; // the first rows are the chronicle and the bodies
+        int selected = this.selected - LINEAGE_ROWS; // the first rows are the chronicle, the bodies and the records
         if (selected >= rows.size()) { // the "Now" row, or an empty page
             int y = pageTitle(g, Tidepool.tr("journal.lineage.now_title"), "");
             if (snap.lean().isEmpty()) {
@@ -2209,6 +2337,8 @@ public class JournalScreen extends Screen {
         String key = "journal.chronicle." + e.kind().id;
         return switch (e.kind()) {
             case PART -> Tidepool.tr(key, partName(e.subject()));
+            case FELL -> e.subject().startsWith("cause:") ? Tidepool.tr("journal.chronicle.fell." + e.subject().substring(6)) : Tidepool.tr(key, e.subject());
+            case LOST -> e.detail().isEmpty() ? Tidepool.tr(key, e.subject()) : Tidepool.tr("journal.chronicle.lost_named", e.subject(), e.detail());
             case STAGE -> Tidepool.tr(key, stageTitle(e.subject()), e.detail());
             case EVOLVED -> Tidepool.tr(key, e.subject(), e.detail());
             default -> Tidepool.tr(key, e.subject());
@@ -2234,6 +2364,7 @@ public class JournalScreen extends Screen {
             case PART, EVOLVED -> "parts";
             case LEVEL -> "level";
             case MILESTONE, STAGE -> "dna";
+            case FELL, LOST -> "downed";
         };
     }
 
@@ -2256,6 +2387,7 @@ public class JournalScreen extends Screen {
      * is cut and shows whole when pointed at.
      */
     private void drawChronicle(GuiGraphics g) {
+        looked(dev.primordia.core.journal.JournalExtras.CHRONICLE);
         var days = dev.primordia.core.journal.Chronicle.byDay(snap.chronicle());
         int top = frame().y() + 12 + 16, fit = Math.max(4, (pageBottom() - top) / 10);
         var pages = dev.primordia.core.journal.Chronicle.pages(days, fit);
@@ -2334,6 +2466,23 @@ public class JournalScreen extends Screen {
         return String.join(", ", out);
     }
 
+    // ---- Records: the player's totals and the species that stand out ---------------------------------------------
+
+    /** Rows of the Lineage list that come before the marks: the Chronicle, Your bodies and Records. */
+    private static final int LINEAGE_ROWS = 3;
+
+    private void drawRecords(GuiGraphics g) {
+        var rows = JournalPages.records(snap);
+        int top = frame().y() + 12 + 16, fit = Math.max(4, (pageBottom() - top) / 11);
+        pagerCount(g, pageX() + pageW(), (rows.size() + fit - 1) / fit);
+        int y = pageTitle(g, Tidepool.tr("journal.records.title"), "");
+        for (int i = page * fit; i < rows.size() && i < (page + 1) * fit; i++) {
+            var r = rows.get(i);
+            String label = Tidepool.tr("journal.records." + r.key());
+            y = fact(g, label, Tidepool.fit(font, r.value(), pageW() - font.width(label) - 8), y, T.text());
+        }
+    }
+
     // ---- Search: one box over the whole book ------------------------------------------------------------------
 
     /** What is typed in the search box; kept while the game runs, so the journal reopens on the same search. */
@@ -2358,11 +2507,27 @@ public class JournalScreen extends Screen {
     private List<Found> found() {
         if (foundList != null && query.equals(foundFor)) return foundList;
         java.util.Map<dev.primordia.core.journal.JournalSearch.Item, Runnable> go = new java.util.IdentityHashMap<>();
-        var hits = dev.primordia.core.journal.JournalSearch.find(query, searchItems(go), HITS_MAX);
+        var items = searchItems(go);
         List<Found> out = new ArrayList<>();
-        for (var h : hits) out.add(new Found(h, go.get(h.item())));
+        if (query.isBlank()) {
+            // Nothing typed: the pinned pages, in the order pinned, each with the player's note.
+            for (String key : extras().pins())
+                for (var it : items)
+                    if (key.equals(entryKey(it))) out.add(new Found(new dev.primordia.core.journal.JournalSearch.Hit(it, 0, extras().note(key)), go.get(it)));
+        } else {
+            for (var h : dev.primordia.core.journal.JournalSearch.find(query, items, HITS_MAX)) out.add(new Found(h, go.get(h.item())));
+        }
         foundFor = query;
         return foundList = out;
+    }
+
+    /** A search item's entry key ("species:<id>", "part:<id>"), or null for a kind that can't be noted or pinned. */
+    private static String entryKey(dev.primordia.core.journal.JournalSearch.Item it) {
+        return switch (it.kind()) {
+            case SPECIES -> dev.primordia.core.journal.JournalExtras.speciesKey(it.id());
+            case PART -> dev.primordia.core.journal.JournalExtras.partKey(it.id());
+            default -> null;
+        };
     }
 
     /** Everything the player may find: only what the book already shows them (no unknown species, no locked secrets). */
@@ -2384,6 +2549,8 @@ public class JournalScreen extends Screen {
                 }
             });
             snap.met(e.id()).ifPresent(m -> text.append(". ").append(m.bond().isEmpty() ? bandName(m.band()) : bondName(m.bond())));
+            String speciesNote = extras().note(dev.primordia.core.journal.JournalExtras.speciesKey(e.id()));
+            if (!speciesNote.isEmpty()) text.append(". ").append(speciesNote);
             String id = e.id();
             add.accept(new dev.primordia.core.journal.JournalSearch.Item(dev.primordia.core.journal.JournalSearch.Kind.SPECIES, id, e.name(), text.toString()), () -> showSpecies(id));
         }
@@ -2394,7 +2561,7 @@ public class JournalScreen extends Screen {
                     : def == null ? "" : JournalPages.blurb(def);
             String id = p.id();
             add.accept(new dev.primordia.core.journal.JournalSearch.Item(dev.primordia.core.journal.JournalSearch.Kind.PART, id, partName(id),
-                    slotName(p.slot()) + ". " + blurb + " " + p.note()), () -> showPart(id));
+                    slotName(p.slot()) + ". " + blurb + " " + p.note() + " " + extras().note(dev.primordia.core.journal.JournalExtras.partKey(id))), () -> showPart(id));
         }
         for (var pg : JournalGuide.PAGES) {
             StringBuilder text = new StringBuilder();
@@ -2410,7 +2577,7 @@ public class JournalScreen extends Screen {
         var marks = snap.lineage();
         for (int i = 0; i < marks.size(); i++) {
             var r = marks.get(i);
-            int row = i + 2; // the chronicle and the bodies are the first rows
+            int row = i + LINEAGE_ROWS; // the chronicle, the bodies and the records come first
             add.accept(new dev.primordia.core.journal.JournalSearch.Item(dev.primordia.core.journal.JournalSearch.Kind.LINEAGE, String.valueOf(row), r.mark(),
                     r.stage() + ". " + r.detail() + ". " + r.effect()), () -> select(Tab.LINEAGE, row));
         }

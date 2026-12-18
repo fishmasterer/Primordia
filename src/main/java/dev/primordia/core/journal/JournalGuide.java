@@ -181,6 +181,14 @@ public final class JournalGuide {
                     "Craft a Survey Lens from a spyglass, an amethyst shard and copper. On a planet, look at a wild creature and use the lens to write its species into the journal's Planets tab. Each first pays DNA once.",
                     "Use the lens on nothing and it points to the planet's Waymark. The planet's apex guards it. Fight it, or survey every species there first: then it watches your displays and you can calm it.",
                     "Each apex answers one display: Glow on Hush, Dance on Selke, Flare on Scald, Call on Brumal. It leaves Genetic Samples of the planet's parts, and one covers that planet's hazard. Five Waymark marks open the last jump.")),
+            new Page("shipyard", "Designing your ship", List.of(
+                    "Use the Launch Pad while your ship stands on it to open the Ship Editor. Pick a hull, a drive, a tank and a bay, and up to two tools. You pay only for what is new, and the ship changes where it stands.",
+                    "Every part trades one thing for another. A Sprint drive is fast and thirsty. A Deep hold carries more and flies slower. A Cabin swaps cargo for two seats. The drive decides which ring of planets you can reach.",
+                    "Tools do a job: Hull plating, an Afterburner, a Fuel scoop that fills the tank above the clouds, a Cargo magnet that lifts loose items into the bay, and a Floodlight. Greyed parts are found on the planets.")),
+            new Page("colonies", "Outposts", List.of(
+                    "Your first landing on a planet teaches the Outpost Kit. Use it on a planet's ground to found your town's outpost there: one for each planet. Two kin step out, and your ship refuels there for free.",
+                    "Hold your Town Blueprint there and place Houses, a Market, a Granary and a Workshop on the plots round the Outpost block. They are paid from your town's stockpile at home and your kin build them.",
+                    "Every dawn the outpost sends its planet's goods to the chests by your Launch Pad. Park your ship at either end and it carries more. Jumps to that planet land at the outpost, and it can never be lost.")),
             new Page("migration", "Moving your Nest", List.of(
                     "At levels 2, 3 and 4 you catch a Migration Scent: a pouch that points, like a compass, to a site for a new Nest.",
                     "Follow it and place a Nest there within 3 days, with at least half your pack beside you. It pays DNA, and the new Nest has more room for waiting creatures.",
@@ -227,7 +235,7 @@ public final class JournalGuide {
                     "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "stealth", "giants", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts")),
             new Chapter("civilization", List.of("town", "goods", "building", "cities", "travel", "vehicles", "charters", "defence",
-                    "orders", "spire", "voyage", "planets")),
+                    "orders", "spire", "voyage", "planets", "shipyard", "colonies")),
             new Chapter("journal", List.of("journal")));
 
     /**

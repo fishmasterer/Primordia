@@ -60,4 +60,28 @@ public final class VoyagePayloads {
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
+
+    /**
+     * Server → client: open the Ship Editor at a pad, with the pilot's design ({@code ShipDesign.encode}), what they
+     * have found (hulls and parts with an unlock) and the fuel in the tank.
+     */
+    public record ShipEditor(net.minecraft.core.BlockPos pos, String design, java.util.List<String> found, int fuel) implements CustomPacketPayload {
+        public static final Type<ShipEditor> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_editor"));
+        public static final StreamCodec<ByteBuf, ShipEditor> STREAM_CODEC = StreamCodec.composite(
+                net.minecraft.core.BlockPos.STREAM_CODEC, ShipEditor::pos, ByteBufCodecs.stringUtf8(256), ShipEditor::design,
+                ByteBufCodecs.stringUtf8(64).apply(ByteBufCodecs.list(64)), ShipEditor::found, ByteBufCodecs.VAR_INT, ShipEditor::fuel, ShipEditor::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Client → server: change my ship, parked at this pad, to this design. The server checks everything again. */
+    public record Refit(net.minecraft.core.BlockPos pos, String design) implements CustomPacketPayload {
+        public static final Type<Refit> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_refit"));
+        public static final StreamCodec<ByteBuf, Refit> STREAM_CODEC = StreamCodec.composite(
+                net.minecraft.core.BlockPos.STREAM_CODEC, Refit::pos, ByteBufCodecs.stringUtf8(256), Refit::design, Refit::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
 }

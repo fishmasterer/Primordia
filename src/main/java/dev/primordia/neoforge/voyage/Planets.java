@@ -180,7 +180,7 @@ public final class Planets {
         if (!p.level().getEntitiesOfClass(ShipEntity.class, p.getBoundingBox().inflate(SHELTER)).isEmpty()) return true;
         BlockPos at = p.blockPosition();
         for (BlockPos b : BlockPos.betweenClosed(at.offset(-4, -3, -4), at.offset(4, 3, 4)))
-            if (p.level().getBlockState(b).is(Voyage.LANDING_BEACON.get())) return true;
+            if (p.level().getBlockState(b).is(Voyage.LANDING_BEACON.get()) || p.level().getBlockState(b).is(Outposts.OUTPOST.get())) return true;
         return false;
     }
 

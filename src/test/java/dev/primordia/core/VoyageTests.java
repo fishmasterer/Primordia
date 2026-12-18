@@ -2,13 +2,18 @@ package dev.primordia.core;
 
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.stage.StageRules;
+import dev.primordia.core.voyage.ColonyRules;
 import dev.primordia.core.voyage.Hazard;
 import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.Planet;
+import dev.primordia.core.voyage.Outpost;
 import dev.primordia.core.voyage.PlanetRules;
 import dev.primordia.core.voyage.SurveyRules;
+import dev.primordia.core.voyage.ShipDesign;
 import dev.primordia.core.voyage.ShipMesh;
+import dev.primordia.core.voyage.ShipPart;
 import dev.primordia.core.voyage.ShipRecord;
+import dev.primordia.core.voyage.ShipRules;
 import dev.primordia.core.voyage.VoyageRules;
 
 import java.util.List;
@@ -33,6 +38,9 @@ public final class VoyageTests {
         drives();
         edges();
         life();
+        shipDesigns();
+        shipParts();
+        colonies();
         System.out.println("Voyage tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -288,6 +296,155 @@ public final class VoyageTests {
 
     static boolean near(double a, double b) {
         return Math.abs(a - b) < 1e-6;
+    }
+
+    static void shipDesigns() {
+        Set<String> none = Set.of();
+        ShipDesign dart = ShipDesign.starter(Hull.DART);
+        ShipRules.Stats base = ShipRules.stats(dart);
+        check("the starter Dart flies as the hull does", base.speed() == Hull.DART.speed && base.seats() == 2 && base.cargo() == 9
+                && base.hull() == Hull.DART.hull && base.tank() == Hull.DART.tank && base.ring() == 1);
+        check("the starter is buildable with nothing found", ShipRules.valid(dart, none));
+        check("a record without a design is its hull's starter", ShipRecord.fresh(UUID.randomUUID(), Hull.DART).design().equals(dart));
+
+        ShipDesign scout = dart.withName("Scout").with(ShipPart.SPRINT_DRIVE).with(ShipPart.LIGHT_TANK).with(ShipPart.AFTERBURNER).with(ShipPart.FLOODLIGHT);
+        ShipRules.Stats fast = ShipRules.stats(scout);
+        check("speed parts add up", fast.speed() == Hull.DART.speed + 5 + 2 + 3);
+        check("and are paid for in fuel and hull", fast.tank() == 1 && fast.hull() == Hull.DART.hull - 10);
+        check("a tank of 1 still reaches the first ring", ShipRules.valid(scout, none));
+        check("the code round-trips", ShipDesign.decode(scout.encode()).orElseThrow().equals(scout));
+        check("a design's code names every slot", scout.encode().equals("s1|Scout|dart|sprint_drive|light_tank|hold|afterburner,floodlight"));
+
+        check("a part in the wrong slot isn't read", ShipDesign.decode("s1|x|dart|plating|tank|hold|").isEmpty());
+        check("three tools aren't read", ShipDesign.decode("s1|x|dart|star_drive|tank|hold|plating,afterburner,floodlight").isEmpty());
+        check("an unknown hull isn't read", ShipDesign.decode("s1|x|saucer|star_drive|tank|hold|").isEmpty());
+        check("a vehicle code isn't a ship", ShipDesign.decode("v2|Cart|cart|wheels@under|0|0|1|").isEmpty());
+        check("a wall of text is refused", ShipDesign.decode("s1|" + "x".repeat(400) + "|dart|star_drive|tank|hold|").isEmpty());
+        check("a name can't carry the separator", !new ShipDesign("a|b", Hull.DART, null, null, null, List.of()).name().contains("|"));
+        check("a blank name is the hull's", new ShipDesign("  ", Hull.HAULER, null, null, null, List.of()).name().equals("Hauler"));
+        check("a new hull renames a ship still named for the old one", dart.withHull(Hull.HAULER).name().equals("Hauler")
+                && scout.withHull(Hull.HAULER).name().equals("Scout"));
+
+        check("the same tool twice is refused", !ShipRules.valid(dart.withTool(0, ShipPart.PLATING).withTool(1, ShipPart.PLATING), none));
+        check("a mount can be emptied", dart.with(ShipPart.PLATING).withTool(0, null).tools().isEmpty());
+        check("a far drive must be found", !ShipRules.valid(dart.with(ShipPart.FAR_DRIVE), none) && ShipRules.valid(dart.with(ShipPart.FAR_DRIVE), Set.of("ring2")));
+        check("the Hauler comes with your first outpost", !ShipRules.valid(ShipDesign.starter(Hull.HAULER), none)
+                && ShipRules.valid(ShipDesign.starter(Hull.HAULER), Set.of(ShipRules.OUTPOST_FIND)));
+        // Anti-grind rule 2: a full tank reaches any ring the drive does.
+        ShipDesign thirsty = dart.with(ShipPart.DEEP_DRIVE).with(ShipPart.LIGHT_TANK);
+        check("a tank too small for the drive's ring is refused", ShipRules.problems(thirsty, Set.of("ring3")).stream().anyMatch(x -> x.contains("tank")));
+        check("the standard tank reaches every ring", ShipRules.valid(dart.with(ShipPart.DEEP_DRIVE), Set.of("ring3")));
+        for (Hull h : Hull.values()) for (ShipPart d : ShipPart.of(ShipPart.Slot.DRIVE))
+            check(h.id + " with a " + d.id + " and its own tank can always come home and go again",
+                    ShipRules.stats(ShipDesign.starter(h).with(d).with(ShipPart.LONG_TANK)).tank() >= d.ring);
+
+        ShipDesign bus = dart.with(ShipPart.CABIN);
+        check("a cabin swaps the Dart's hold for seats", ShipRules.stats(bus).seats() == 4 && ShipRules.stats(bus).cargo() == 0 && ShipRules.stats(bus).rows() == 0);
+        check("a deep hold is three rows on a Dart", ShipRules.stats(dart.with(ShipPart.DEEP_HOLD)).rows() == 3);
+        check("no bay is bigger than a double chest", ShipRules.stats(ShipDesign.starter(Hull.HAULER).with(ShipPart.DEEP_HOLD)).cargo() <= ShipRules.MAX_CARGO);
+        ShipDesign slow = ShipDesign.starter(Hull.HAULER).with(ShipPart.DEEP_DRIVE).with(ShipPart.LONG_TANK).with(ShipPart.DEEP_HOLD).with(ShipPart.PLATING);
+        check("no design is slower than the floor", ShipRules.stats(slow).speed() >= ShipRules.MIN_SPEED);
+
+        check("a new ship costs its hull and parts", ShipRules.cost(dart).equals(Hull.DART.cost)
+                && ShipRules.cost(dart.with(ShipPart.PLATING)).get("minecraft:iron_ingot") == 16 + 10);
+        check("a refit costs only what is new", ShipRules.refitCost(dart, dart.with(ShipPart.PLATING)).equals(ShipPart.PLATING.cost));
+        check("taking a part off is free", ShipRules.refitCost(dart.with(ShipPart.PLATING), dart).isEmpty());
+        check("a new name is free", ShipRules.refitCost(dart, dart.withName("Comet")).isEmpty());
+        check("a new hull costs the hull", ShipRules.refitCost(dart, dart.withHull(Hull.HAULER)).equals(Hull.HAULER.cost));
+        check("a wreck is remade for half of everything", ShipRules.rebuildCost(dart.with(ShipPart.PLATING)).get("minecraft:iron_ingot") == 13);
+
+        ShipRecord r = ShipRecord.fresh(UUID.randomUUID(), Hull.DART).withFuel(3).withDesign(scout);
+        check("a refit to a smaller tank lets the extra fuel go", r.fuel() == 1 && r.design().equals(scout) && r.hull() == Hull.DART);
+        check("the design rides through a new body and a wreck", r.withBody(UUID.randomUUID()).wreck().design().equals(scout));
+        check("a hull change on the record changes the design", r.withHull(Hull.ARK).design().hull() == Hull.ARK);
+
+        check("a ship with a hold works a colony route", ShipRules.routeLots(dart) == 1);
+        check("a deep hold works it twice over", ShipRules.routeLots(dart.with(ShipPart.DEEP_HOLD)) == 2);
+        check("a cabin Dart carries none", ShipRules.routeLots(bus) == 0);
+    }
+
+    static void shipParts() {
+        check("every slot has a standard part that draws nothing", ShipMesh.partShape(ShipPart.STAR_DRIVE).isEmpty()
+                && ShipMesh.partShape(ShipPart.TANK).isEmpty() && ShipMesh.partShape(ShipPart.HOLD).isEmpty());
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        boolean[][] used = new boolean[ShipMesh.partsHeight()][ShipMesh.ATLAS_W];
+        boolean clash = false, inside = true;
+        for (ShipPart p : ShipPart.values()) {
+            check(p.id + " has a unique id", ids.add(p.id));
+            check(p.id + " is found by its id", ShipPart.byId(p.id).orElseThrow() == p);
+            check(p.id + " says what it does", !p.description.isBlank());
+            if (p != ShipPart.standard(p.slot == ShipPart.Slot.TOOL ? ShipPart.Slot.DRIVE : p.slot) && p != ShipPart.LIGHT_TANK)
+                check(p.id + " can be seen on the ship", !ShipMesh.partShape(p).isEmpty());
+            check(p.id + " has six faces a box", ShipMesh.partFaces(p).size() == ShipMesh.partShape(p).size() * 6);
+            for (ShipMesh.Face f : ShipMesh.partFaces(p))
+                for (int y = f.v(); y < f.v() + f.h(); y++)
+                    for (int x = f.u(); x < f.u() + f.w(); x++) {
+                        if (y >= used.length || x >= ShipMesh.ATLAS_W) { inside = false; continue; }
+                        clash |= used[y][x];
+                        used[y][x] = true;
+                    }
+        }
+        check("part faces don't share texels", !clash);
+        check("part faces fit the parts texture", inside);
+        for (Hull h : Hull.values()) {
+            ShipDesign full = ShipDesign.starter(h).with(ShipPart.DEEP_DRIVE).with(ShipPart.LONG_TANK).with(ShipPart.DEEP_HOLD)
+                    .with(ShipPart.PLATING).with(ShipPart.FUEL_SCOOP);
+            boolean above = true, near = true;
+            for (ShipMesh.Face f : ShipMesh.partFaces(full))
+                for (float[] c : f.corners()) {
+                    above &= c[1] >= 0;
+                    near &= Math.abs(c[0]) <= 32 && Math.abs(c[2]) <= 48;
+                }
+            check(h.id + " parts stay above the ground", above);
+            check(h.id + " parts stay on the ship", near);
+            check(h.id + " has a marker for every slot", ShipMesh.slotPoint(h, ShipPart.Slot.TOOL, 0)[2] != ShipMesh.slotPoint(h, ShipPart.Slot.TOOL, 1)[2]);
+        }
+    }
+
+    static void colonies() {
+        UUID town = UUID.randomUUID();
+        Outpost o = Outpost.found(town, "primordia:hush", "primordia:hush", 0, 64, 0, 10);
+        check("a new outpost makes one lot a day", ColonyRules.made(o) == 1 && ColonyRules.colonists(o) == 2 && ColonyRules.store(o) == ColonyRules.STORE);
+        check("Hush sends quartz and amethyst", ColonyRules.products("primordia:hush").equals(List.of("minecraft:quartz", "minecraft:amethyst_shard")));
+        check("the products take turns", !ColonyRules.product("primordia:hush", 4, 0).equals(ColonyRules.product("primordia:hush", 5, 0)));
+        check("a datapack planet sends something", !ColonyRules.products("mypack:far").isEmpty());
+
+        var plot = dev.primordia.core.civ.CityPlan.plots(ColonyRules.RINGS);
+        check("an outpost has a village's ten plots", plot.size() == 10);
+        Outpost unbuilt = o.add(new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.HOUSE, plot.get(0), UUID.randomUUID(), false));
+        check("a house still being built adds nothing", ColonyRules.made(unbuilt) == 1);
+        Outpost grown = o.add(new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.HOUSE, plot.get(0), UUID.randomUUID(), true))
+                .add(new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.HOUSE, plot.get(1), UUID.randomUUID(), true));
+        check("each finished house adds a lot and two colonists", ColonyRules.made(grown) == 3 && ColonyRules.colonists(grown) == 6);
+        Outpost traded = grown.add(new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.MARKET, plot.get(2), UUID.randomUUID(), true))
+                .add(new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.GRANARY, plot.get(3), UUID.randomUUID(), true));
+        check("a market widens the route", ColonyRules.carries(traded, 0) == ColonyRules.carries(grown, 0) + ColonyRules.MARKET_LOTS);
+        check("a parked ship widens it more", ColonyRules.carries(grown, 2) == ColonyRules.ROUTE_LOTS + 2);
+        check("a granary stores more", ColonyRules.store(traded) == ColonyRules.GRANARY_STORE);
+        check("a barracks has no use out there", ColonyRules.effect(dev.primordia.core.civ.TownBuilding.BARRACKS).isEmpty()
+                && ColonyRules.effect(dev.primordia.core.civ.TownBuilding.WORKSHOP).isPresent());
+
+        ColonyRules.Day d = ColonyRules.dawn(o, 1, 0, 99);
+        check("a dawn makes a lot and the route takes it", d.made() == 1 && d.sent() == 1 && d.waiting() == 0);
+        d = ColonyRules.dawn(grown, 1, 0, 99);
+        check("what the route can't carry waits", d.made() == 3 && d.sent() == 2 && d.waiting() == 1);
+        d = ColonyRules.dawn(grown, 1, 1, 99);
+        check("a parked ship carries the rest", d.sent() == 3 && d.waiting() == 0);
+        d = ColonyRules.dawn(grown, 30, 0, 99);
+        check("a month away fills the store and no more", d.made() == ColonyRules.STORE && d.waiting() == ColonyRules.STORE - 2);
+        d = ColonyRules.dawn(grown.worked(ColonyRules.STORE, 10), 5, 0, 99);
+        check("a full store rests; nothing is thrown away", d.made() == 0 && d.sent() == 2 && d.waiting() == ColonyRules.STORE - 2);
+        d = ColonyRules.dawn(grown, 1, 0, 0);
+        check("a full depot at home sends nothing and loses nothing", d.sent() == 0 && d.waiting() == 3);
+        check("no dawn, no lots", ColonyRules.dawn(grown, 0, 0, 99).made() == 0);
+
+        check("no town, no outpost", ColonyRules.refusal(false, true, true, false, -1).orElseThrow() == ColonyRules.Refusal.NO_TOWN);
+        check("the tools need your own Civilization", ColonyRules.refusal(true, false, true, false, -1).orElseThrow() == ColonyRules.Refusal.NO_TOOLS);
+        check("home is not a planet", ColonyRules.refusal(true, true, false, false, -1).orElseThrow() == ColonyRules.Refusal.NOT_A_PLANET);
+        check("one outpost a planet a town", ColonyRules.refusal(true, true, true, true, -1).orElseThrow() == ColonyRules.Refusal.HAS_ONE);
+        check("not within 256 blocks of another town's", ColonyRules.refusal(true, true, true, false, 255.0 * 255).orElseThrow() == ColonyRules.Refusal.TOO_CLOSE
+                && ColonyRules.refusal(true, true, true, false, 256.0 * 256).isEmpty());
+        check("the first outpost on an empty planet stands", ColonyRules.refusal(true, true, true, false, -1).isEmpty());
     }
 
     static void check(String name, boolean ok) {

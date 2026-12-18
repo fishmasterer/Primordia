@@ -1,5 +1,6 @@
 package dev.primordia.core;
 
+import dev.primordia.core.wild.FoodChain;
 import dev.primordia.core.wild.spawn.BucketOdds;
 import dev.primordia.core.wild.spawn.Habitat;
 import dev.primordia.core.wild.spawn.Habitats;
@@ -34,6 +35,7 @@ public final class SpawnTests {
         spawner();
         nativeSlots();
         rhythm();
+        foodChain();
         System.out.println("Spawn tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -283,6 +285,37 @@ public final class SpawnTests {
                 niche("w", Context.WATER, Bucket.COMMON, 1)), List.of("#minecraft:dirt"));
         var gn = grounded.groundedNiches();
         check("habitat ground fills land niches only", gn.get(0).where().on().equals(List.of("#minecraft:dirt")) && gn.get(1).where().on().isEmpty());
+    }
+
+    static void foodChain() {
+        long first = FoodChain.firstHungryAt(1000, 12345);
+        check("a new hunter isn't hungry for a quarter day at least", first >= 1000 + 6000 && first <= 1000 + 12000);
+        check("first hunger differs between hunters", first != FoodChain.firstHungryAt(1000, 54321));
+        check("a lone hunter leaves much bigger prey alone", !FoodChain.takesOn(20, 1, 40));
+        check("a pack takes on bigger prey", FoodChain.takesOn(20, 2, 40));
+        check("the pack bonus stops at three", !FoodChain.takesOn(20, 9, 100));
+        double adult = FoodChain.preyScore(false, 1, 0, 10);
+        check("the young are picked over a grown one", FoodChain.preyScore(true, 1, 0, 10) > adult);
+        check("the hurt are picked over a healthy one", FoodChain.preyScore(false, 0.3, 0, 10) > adult);
+        check("a straggler is picked over one in the herd", FoodChain.preyScore(false, 1, 8, 10) > adult);
+        check("a hurt one further off still beats a healthy one close by",
+                FoodChain.preyScore(false, 0.2, 0, 20) > FoodChain.preyScore(false, 1, 0, 6));
+        double sentry = FoodChain.noticeRange(FoodChain.Watch.SENTRY, true);
+        double awake = FoodChain.noticeRange(FoodChain.Watch.AWAKE, true);
+        double asleep = FoodChain.noticeRange(FoodChain.Watch.ASLEEP, true);
+        check("the sentry sees furthest, a sleeper least", sentry > awake && awake > asleep);
+        check("a sleeper can be reached before it wakes", asleep < FoodChain.POUNCE_RANGE);
+        check("a charge is seen from further than a stalk",
+                FoodChain.noticeRange(FoodChain.Watch.AWAKE, false) > awake);
+        check("nothing is noticed beyond the range", FoodChain.noticeChance(9, 8) == 0);
+        check("up close it is always noticed", FoodChain.noticeChance(0, 8) == 1.0);
+        check("closer is likelier", FoodChain.noticeChance(2, 8) > FoodChain.noticeChance(6, 8));
+        check("the alpha stands", FoodChain.response(true, false) == FoodChain.Response.STAND);
+        check("the rest run", FoodChain.response(false, false) == FoodChain.Response.FLEE);
+        double[] to = FoodChain.fleePoint(10, 0, 0, 0);
+        check("the herd runs straight away from the hunter", Math.abs(to[0] - 30) < 1e-6 && Math.abs(to[1]) < 1e-6);
+        double[] mid = FoodChain.fleePoint(5, 5, 5, 5);
+        check("a hunter in the middle still gives a way out", Math.hypot(mid[0] - 5, mid[1] - 5) > 19);
     }
 
     static void rhythm() {

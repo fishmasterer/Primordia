@@ -36,6 +36,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.List;
@@ -2784,6 +2785,202 @@ public final class TownGameTests {
                 dev.primordia.neoforge.voyage.Voyage.forTestsForget(server, town.id(), List.of(p.getUUID()));
                 cleanUp(helper, tribe);
             }
+        }
+    }
+
+    // ---- Voyage: the Ship Editor and outposts ----------------------------------------------------------------------
+
+    private static void give(ServerPlayer p, Map<String, Integer> cost) {
+        for (var e : cost.entrySet())
+            p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                    net.minecraft.resources.ResourceLocation.parse(e.getKey())), e.getValue()));
+    }
+
+    /**
+     * A pilot refits their ship at the pad, founds an outpost on a planet (the End stands in: the test server has no
+     * datapack dimensions), builds it with the town's own blueprint and stockpile, and its goods come home.
+     */
+    @GameTest(template = "floor", batch = "voyage_outpost", timeoutTicks = 100)
+    public static void aPilotRefitsTheirShipAndFoundsAnOutpost(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var level = helper.getLevel();
+        var V = dev.primordia.neoforge.voyage.Voyage.Data.get(server);
+        BlockPos pad = helper.absolutePos(new BlockPos(6, 1, 0));
+        BlockPos chest = pad.east(2);
+        var end = server.getLevel(net.minecraft.world.level.Level.END);
+        BlockPos site = new BlockPos(40, 80, 40);
+        BlockPos h = helper.absolutePos(HALL);
+        int x = h.getX() + 400, z = h.getZ();
+        final BlockPos[] core = {null};
+        Runnable cleanUp = () -> {
+            p.teleportTo(level, pad.getX() + 0.5, pad.getY() + 1, pad.getZ() + 2.5, 0, 0);
+            dev.primordia.neoforge.voyage.Voyage.forTestsBody(p).ifPresent(net.minecraft.world.entity.Entity::discard);
+            dev.primordia.neoforge.voyage.Outposts.forTestsForget(server, town.id());
+            for (BlockPos b : BlockPos.betweenClosed(site.offset(-7, -1, -7), site.offset(7, 0, 7))) end.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState());
+            for (int cx = -1; cx <= 1; cx++) for (int cz = -1; cz <= 1; cz++) end.setChunkForced((site.getX() >> 4) + cx, (site.getZ() >> 4) + cz, false);
+            level.setBlockAndUpdate(chest, Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(pad, Blocks.AIR.defaultBlockState());
+            if (core[0] != null) level.setBlockAndUpdate(core[0], Blocks.AIR.defaultBlockState());
+            for (int cx = (x - 8) >> 4; cx <= (x + 8) >> 4; cx++)
+                for (int cz = (z - 8) >> 4; cz <= (z + 8) >> 4; cz++) level.setChunkForced(cx, cz, false);
+            dev.primordia.neoforge.voyage.Voyage.forTestsForget(server, town.id(), List.of(p.getUUID()));
+            cleanUp(helper, tribe);
+        };
+        boolean handedOff = false;
+        try {
+            // The planet's ground is loaded now, so kin can step out onto it a few ticks on.
+            for (int cx = -1; cx <= 1; cx++) for (int cz = -1; cz <= 1; cz++) {
+                end.setChunkForced((site.getX() >> 4) + cx, (site.getZ() >> 4) + cz, true);
+                end.getChunk((site.getX() >> 4) + cx, (site.getZ() >> 4) + cz);
+            }
+            for (int cx = (x - 8) >> 4; cx <= (x + 8) >> 4; cx++)
+                for (int cz = (z - 8) >> 4; cz <= (z + 8) >> 4; cz++) { level.setChunkForced(cx, cz, true); level.getChunk(cx, cz); }
+            BlockPos ground = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z)).below();
+            core[0] = dev.primordia.neoforge.civ.Skyfall.forTestsLand(level, town.id(), ground);
+            dev.primordia.neoforge.civ.Skyfall.forTestsUse(p, core[0]);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.forTestsPlacePad(p, level, pad).isEmpty(), "The pad goes down in town");
+            p.getInventory().clearContent();
+            give(p, dev.primordia.core.voyage.Hull.DART.cost);
+            dev.primordia.neoforge.voyage.Voyage.forTestsUsePad(p, level, pad);
+            var ship = dev.primordia.neoforge.voyage.Voyage.forTestsBody(p).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("A ship is made"));
+            var starter = dev.primordia.core.voyage.ShipDesign.starter(dev.primordia.core.voyage.Hull.DART);
+            helper.assertTrue(ship.design().equals(starter) && V.ship(p.getUUID()).orElseThrow().design().equals(starter), "The Dart is the starter design");
+
+            // The Ship Editor's refit: a part not found yet is refused, a new part is paid for, and the body changes in place.
+            var P = dev.primordia.core.voyage.ShipPart.PLATING;
+            var locked = starter.with(dev.primordia.core.voyage.ShipPart.FAR_DRIVE);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Voyage.refit(p, pad, locked.encode()), "A drive not found yet is refused");
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Voyage.refit(p, pad, "s1|x|dart|plating|tank|hold|"), "A bad code is refused");
+            var armoured = starter.withName("Bulwark").with(P).with(dev.primordia.core.voyage.ShipPart.DEEP_HOLD);
+            p.getInventory().clearContent();
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Voyage.refit(p, pad, armoured.encode()), "A refit costs its new parts");
+            give(p, dev.primordia.core.voyage.ShipRules.refitCost(starter, armoured));
+            helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.refit(p, pad, armoured.encode()), "Paid, the refit goes through");
+            helper.assertTrue(p.getInventory().isEmpty(), "Only the new parts were paid for");
+            helper.assertTrue(ship.isAlive() && ship.design().equals(armoured), "The same body, the new design");
+            helper.assertTrue(ship.getMaxHealth() == dev.primordia.core.voyage.Hull.DART.hull + P.hull, "Plating adds hull: " + ship.getMaxHealth());
+            helper.assertTrue(ship.stats().rows() == 3 && V.ship(p.getUUID()).orElseThrow().design().equals(armoured), "A deep hold, saved on the record");
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Voyage.refit(p, pad, armoured.encode()), "The same design again changes nothing");
+
+            // A cabin takes the hold away: what was in it falls beside the ship, and four can ride.
+            ship.bay().setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 3));
+            var bus = armoured.with(dev.primordia.core.voyage.ShipPart.CABIN).withTool(0, null);
+            give(p, dev.primordia.core.voyage.ShipRules.refitCost(armoured, bus));
+            helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.refit(p, pad, bus.encode()), "Refit to a cabin");
+            helper.assertTrue(ship.stats().seats() == 4 && ship.bay().getItem(0).isEmpty(), "Four seats and no hold");
+            helper.assertTrue(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, ship.getBoundingBox().inflate(4),
+                    e -> e.getItem().is(net.minecraft.world.item.Items.DIAMOND)).stream().mapToInt(e -> e.getItem().getCount()).sum() == 3, "The cargo fell beside the ship");
+            level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, ship.getBoundingBox().inflate(6)).forEach(net.minecraft.world.entity.Entity::discard);
+            give(p, dev.primordia.core.voyage.ShipRules.refitCost(bus, armoured));
+            helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.refit(p, pad, armoured.encode()), "And back again");
+            p.getInventory().clearContent();
+            helper.assertTrue(ship.design().equals(armoured), "Back to the armoured design");
+
+            var O = dev.primordia.core.voyage.ColonyRules.Refusal.NOT_A_PLANET;
+            helper.assertTrue(dev.primordia.neoforge.voyage.Outposts.found(p, level, pad.east(4)).equals(java.util.Optional.of(O)), "Home is not a planet");
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Voyage.found(p).contains(dev.primordia.core.voyage.ShipRules.OUTPOST_FIND), "No Hauler yet");
+            p.teleportTo(end, site.getX() + 1.5, site.getY(), site.getZ() + 0.5, 0, 0); // wait on the planet while the ground loads
+            for (BlockPos b : BlockPos.betweenClosed(site.offset(-7, -1, -7), site.offset(7, -1, 7))) end.setBlockAndUpdate(b, Blocks.END_STONE.defaultBlockState());
+            handedOff = true;
+            helper.runAfterDelay(10, () -> {
+            try {
+            // An outpost goes on a planet, not at home.
+            for (BlockPos b : BlockPos.betweenClosed(site.offset(-7, -1, -7), site.offset(7, -1, 7))) end.setBlockAndUpdate(b, Blocks.END_STONE.defaultBlockState());
+            for (BlockPos b : BlockPos.betweenClosed(site.offset(-3, 0, -3), site.offset(3, 3, 3))) end.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState());
+            helper.assertTrue(dev.primordia.neoforge.voyage.Outposts.found(p, end, site).isEmpty(), "The outpost is founded");
+            helper.assertTrue(end.getBlockState(site).is(dev.primordia.neoforge.voyage.Outposts.OUTPOST.get()), "Its block stands");
+            var outpost = dev.primordia.neoforge.voyage.Outposts.here(p, end).orElseThrow();
+            helper.assertTrue(outpost.town().equals(town.id()) && outpost.planet().equals("primordia:the_end"), "It is the town's, on this planet: " + outpost.planet());
+            helper.assertTrue(outpost.colonists().size() == 2, "Two kin step out of the kit: " + outpost.colonists().size());
+            for (UUID c : outpost.colonists()) {
+                var kin = (dev.primordia.neoforge.entity.CreatureEntity) end.getEntity(c);
+                helper.assertTrue(kin != null, "The colonist is in the world");
+                helper.assertTrue(kin.work.job() == dev.primordia.core.work.Job.BUILDER, "A colonist is a builder: " + kin.work.job());
+                helper.assertTrue(dev.primordia.neoforge.ownership.Ownership.owner(kin).equals(java.util.Optional.of(dev.primordia.core.ownership.Owner.settlement(town.id()))),
+                        "A colonist belongs to the town: " + dev.primordia.neoforge.ownership.Ownership.owner(kin));
+            }
+            helper.assertTrue(dev.primordia.neoforge.voyage.Outposts.found(p, end, site.east(40))
+                    .equals(java.util.Optional.of(dev.primordia.core.voyage.ColonyRules.Refusal.HAS_ONE)), "One outpost a planet");
+            helper.assertTrue(V.beacon(p.getUUID(), "minecraft:the_end").orElseThrow().equals(site), "You wake at the outpost");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.found(p).contains(dev.primordia.core.voyage.ShipRules.OUTPOST_FIND), "The first outpost brings the Hauler");
+
+            // The Town Blueprint builds it: the town's own buildings and stockpile, on the outpost's plots.
+            var data = dev.primordia.neoforge.civ.TownSavedData.get(server);
+            data.putLedger(town.id(), data.ledger(town.id()).receive(dev.primordia.core.sim.Resource.MATERIALS, 300).receive(dev.primordia.core.sim.Resource.WEALTH, 60));
+            long before = data.ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS);
+            var plan = dev.primordia.neoforge.civ.TownBuildings.planOf(p).orElseThrow();
+            helper.assertTrue(plan.hall().equals(site) && plan.rings() == dev.primordia.core.voyage.ColonyRules.RINGS, "The blueprint's ghost snaps to the outpost's plots");
+            BlockPos plotA = site.offset(13, 0, -7), plotB = site.offset(13, 0, 7);
+            helper.assertTrue(dev.primordia.neoforge.civ.TownBuildings.place(p, end, dev.primordia.core.civ.TownBuilding.BARRACKS, plotA).isEmpty(), "A Barracks has no use out there");
+            helper.assertTrue(dev.primordia.neoforge.civ.TownBuildings.place(p, end, dev.primordia.core.civ.TownBuilding.HOUSE, site.offset(2, 0, 2)).isEmpty(), "The square is not a plot");
+            var house = dev.primordia.neoforge.civ.TownBuildings.place(p, end, dev.primordia.core.civ.TownBuilding.HOUSE, plotA);
+            helper.assertTrue(house.isPresent() && house.get().dimension().equals("minecraft:the_end"), "A House is planned on a plot: materials "
+                    + data.ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS) + ", role " + dev.primordia.neoforge.civ.Roles.townFor(p, dev.primordia.core.civ.TownRoles.Act.BUILD).isPresent()
+                    + ", plot " + dev.primordia.neoforge.civ.TownBuildings.plotAt(site, plotA, 2) + ", palette " + plan.wood()
+                    + ", open orders " + dev.primordia.neoforge.work.WorkData.get(server).board().all().size());
+            helper.assertTrue(data.ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS) == before - dev.primordia.core.civ.TownBuilding.HOUSE.materials, "Paid from the stockpile at home");
+            helper.assertTrue(dev.primordia.neoforge.civ.TownBuildings.place(p, end, dev.primordia.core.civ.TownBuilding.HOUSE, plotA).isEmpty(), "A plot holds one building");
+            helper.assertTrue(data.buildings(town.id()).stream().noneMatch(b -> b.order().equals(house.get().id())), "It is the outpost's building, not the town's");
+            outpost = dev.primordia.neoforge.voyage.Outposts.here(p, end).orElseThrow();
+            helper.assertTrue(outpost.buildings().size() == 1 && dev.primordia.core.voyage.ColonyRules.made(outpost) == 1, "Unfinished, it adds nothing yet");
+
+            // No Workshop, no refit out here; with one, the Ship Editor opens at the outpost.
+            var there = dev.primordia.neoforge.voyage.Voyage.forTestsRecall(p, end, site.offset(3, 0, 0));
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Voyage.refit(p, site, starter.encode()), "No refit at an outpost without a Workshop");
+            var shop = dev.primordia.neoforge.civ.TownBuildings.place(p, end, dev.primordia.core.civ.TownBuilding.WORKSHOP, plotB);
+            helper.assertTrue(shop.isPresent(), "A Workshop is planned");
+            dev.primordia.neoforge.voyage.Outposts.forTestsFinish(server, outpost);
+            outpost = dev.primordia.neoforge.voyage.Outposts.here(p, end).orElseThrow();
+            helper.assertTrue(dev.primordia.core.voyage.ColonyRules.made(outpost) == 2 && outpost.has(dev.primordia.core.civ.TownBuilding.WORKSHOP), "Finished: two lots a day and a Workshop");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.refit(p, site, starter.withName("Bulwark").with(P).encode()), "The Workshop refits the ship parked there (a part taken off is free)");
+            helper.assertTrue(there.design().tools().equals(List.of(P)) && there.stats().rows() == 1, "Refitted away from home");
+            dev.primordia.neoforge.voyage.Outposts.forTestsTick(server);
+            outpost = dev.primordia.neoforge.voyage.Outposts.here(p, end).orElseThrow();
+            helper.assertTrue(outpost.colonists().size() == 4, "A House brings two more colonists while you are there: " + outpost.colonists().size());
+
+            // Set down at the outpost, the tank fills for free.
+            V.putShip(V.ship(p.getUUID()).orElseThrow().withFuel(0));
+            there.setOnGround(true);
+            dev.primordia.neoforge.voyage.Outposts.forTestsShipSecond(end, there);
+            helper.assertTrue(V.ship(p.getUUID()).orElseThrow().fuel() == there.stats().tank(), "Refuelled for free");
+
+            // Dawn: the lots go home to the pad's depot, then into a chest by the pad.
+            dev.primordia.neoforge.voyage.Outposts.forTestsDawn(server, outpost, 1);
+            int lot = dev.primordia.core.voyage.ColonyRules.LOT;
+            helper.assertTrue(V.depot(town.id()).values().stream().mapToInt(Integer::intValue).sum() == 2 * lot, "Two lots reached the pad: " + V.depot(town.id()));
+            helper.assertTrue(V.depot(town.id()).keySet().stream().allMatch(k -> dev.primordia.core.voyage.ColonyRules.products("primordia:the_end").contains(k)), "Of the planet's goods");
+            dev.primordia.neoforge.voyage.Outposts.forTestsDawn(server, outpost, 30);
+            outpost = dev.primordia.neoforge.voyage.Outposts.here(p, end).orElseThrow();
+            helper.assertTrue(outpost.waiting() <= dev.primordia.core.voyage.ColonyRules.STORE && outpost.waiting() > 0, "A month away fills the store and no more: " + outpost.waiting());
+            int owed = V.depot(town.id()).values().stream().mapToInt(Integer::intValue).sum();
+            level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+            dev.primordia.neoforge.voyage.Outposts.forTestsTick(server);
+            helper.assertTrue(V.depot(town.id()).isEmpty(), "The depot is emptied into the chest");
+            var box = (net.minecraft.world.Container) level.getBlockEntity(chest);
+            int stored = 0;
+            for (int i = 0; i < box.getContainerSize(); i++) stored += box.getItem(i).getCount();
+            helper.assertTrue(stored == owed, "Everything arrived: " + stored + " of " + owed);
+
+            // It all survives a restart.
+            var again = dev.primordia.neoforge.voyage.Voyage.forTestsReload(server);
+            helper.assertTrue(again.ship(p.getUUID()).orElseThrow().equals(V.ship(p.getUUID()).orElseThrow()), "The ship's design is saved");
+            helper.assertTrue(again.outposts(town.id()).equals(V.outposts(town.id())), "The outpost is saved");
+
+            // Using the block reports, and sneaking would send you home; the block can't be broken.
+            dev.primordia.neoforge.voyage.Outposts.forTestsUse(p, end, site);
+            helper.assertTrue(end.getBlockState(site).getDestroySpeed(end, site) < 0, "The Outpost block can't be broken");
+            for (var o : List.of(house.get(), shop.get())) o.cancel();
+            } finally {
+                cleanUp.run();
+            }
+            helper.succeed();
+            });
+        } finally {
+            if (!handedOff) cleanUp.run();
         }
     }
 }

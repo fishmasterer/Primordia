@@ -7,6 +7,7 @@ import com.mojang.math.Axis;
 import dev.primordia.core.anim.BodyMesher;
 import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.OrientedBox;
+import dev.primordia.core.anim.Life;
 import dev.primordia.core.anim.TestPen;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.genome.BodyBuild;
@@ -120,6 +121,8 @@ public class EditorScreen extends Screen {
     // Test pen: walk the draft around a small floor before saving.
     private boolean pen;
     private final TestPen penState = new TestPen();
+    /** The draft's reactions to edits, its test pen moves and where it looks. */
+    private final dev.primordia.core.anim.EditorMood mood = new dev.primordia.core.anim.EditorMood();
     private final Set<Integer> held = new HashSet<>();
     private boolean walking = true;
     private double walkPhase, animTime;
@@ -196,6 +199,7 @@ public class EditorScreen extends Screen {
         }
         if (paintSlot >= 0) {
             buildPaintPicker();
+            buildModeTabs();
             return;
         }
         buildPalette();
@@ -222,6 +226,7 @@ public class EditorScreen extends Screen {
     @Override
     public void removed() {
         super.removed();
+        hintsSeen = true;
         if (!leaving && unsaved()) stash = new Stash(target.getUUID(), original, draft);
         if (minecraft != null && target == minecraft.player) PacketDistributor.sendToServer(new dev.primordia.neoforge.network.EditorClosedPayload());
     }
@@ -310,7 +315,10 @@ public class EditorScreen extends Screen {
     /** Done (or Esc): keep the colours, as one undo step. */
     private void closePaint() {
         rememberColour();
-        if (paintOpenedWith != null && !paintOpenedWith.paint().equals(draft.paint())) history.record(paintOpenedWith);
+        if (paintOpenedWith != null && !paintOpenedWith.paint().equals(draft.paint())) {
+            history.record(paintOpenedWith);
+            mood.react(dev.primordia.core.anim.EditorMood.Cue.PAINTED);
+        }
         paintSlot = -1;
         paintOpenedWith = null;
         rebuildWidgets();
@@ -403,16 +411,11 @@ public class EditorScreen extends Screen {
         toolbar.clear();
         undoButton = redoButton = null;
         int y = prevY0 + 2, x = prevX1 - 2;
-        Button penButton = tb(Component.literal(Tidepool.tr(pen ? "editor.pen.back" : "editor.pen")), b -> togglePen())
-                .bounds(x - (pen ? 86 : 52), y, pen ? 86 : 52, 14)
-                .tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.pen.tip"))))
-                .build();
-        addRenderableWidget(penButton);
-        toolbar.add(penButton);
+        buildModeTabs();
         if (pen) return;
-        Button redo = tb(Component.literal(Tidepool.tr("editor.redo")), b -> redo()).bounds(x - 52 - 34, y, 32, 14).build();
+        Button redo = tb(Component.literal(Tidepool.tr("editor.redo")), b -> redo()).bounds(x - 32, y, 32, 14).build();
         redo.active = history.canRedo();
-        Button undo = tb(Component.literal(Tidepool.tr("editor.undo")), b -> undo()).bounds(x - 52 - 68, y, 32, 14).build();
+        Button undo = tb(Component.literal(Tidepool.tr("editor.undo")), b -> undo()).bounds(x - 66, y, 32, 14).build();
         undo.active = history.canUndo();
         addRenderableWidget(undo);
         addRenderableWidget(redo);
@@ -420,10 +423,17 @@ public class EditorScreen extends Screen {
         toolbar.add(redo);
         undoButton = undo;
         redoButton = redo;
+        var helpB = tb(Component.literal("?"), b -> { showHints = !showHints; hintsSeen = true; rebuildWidgets(); })
+                .bounds(prevX0 + 4, prevY1 - 16, 14, 14)
+                .tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.hints.tip"))));
+        if (showHints) helpB.primary();
+        Button help = helpB.build();
+        addRenderableWidget(help);
+        toolbar.add(help);
         buildPairButtons();
     }
 
-    /** Along the top left of the preview: the symmetry and line-up edits that would do something to the selected part. */
+    /** Under the mode tabs, along the top left of the preview: the symmetry and line-up edits that would do something to the selected part. */
     private void buildPairButtons() {
         if (vertebra >= 0 || selected < 0 || selected >= draft.parts().size()) return;
         var parts = PartDataLoader.INSTANCE;
@@ -432,8 +442,8 @@ public class EditorScreen extends Screen {
         java.util.function.BiConsumer<String, Runnable> add = (key, run) -> {
             String label = Tidepool.tr("editor.pair." + key);
             int w = font.width(label) + 10;
-            if (x[0] + w > prevX1 - 126) return; // never under Undo, Redo and the test pen
-            Button b = tb(Component.literal(label), btn -> run.run()).bounds(x[0], prevY0 + 2, w, 14)
+            if (x[0] + w > prevX1 - 4) return;
+            Button b = tb(Component.literal(label), btn -> run.run()).bounds(x[0], prevY0 + 18, w, 14)
                     .tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.pair." + key + ".tip")))).build();
             addRenderableWidget(b);
             toolbar.add(b);
@@ -448,6 +458,43 @@ public class EditorScreen extends Screen {
         if (dev.primordia.core.genome.PairEdits.matchKind(draft, at, parts) != draft)
             add.accept("match", () -> pairEdit(g -> dev.primordia.core.genome.PairEdits.matchKind(g, selected, parts), selected));
     }
+
+    /** What the editor is doing: shaping the body, painting it, or walking it about in the test pen. */
+    private enum Mode { BUILD, PAINT, TEST }
+
+    private Mode mode() {
+        return pen ? Mode.TEST : paintSlot >= 0 ? Mode.PAINT : Mode.BUILD;
+    }
+
+    /** Build, Paint and Test, as tabs along the top-left of the preview. */
+    private void buildModeTabs() {
+        int x = prevX0 + 4, y = prevY0 + 2;
+        Mode now = mode();
+        for (Mode m : Mode.values()) {
+            String key = "editor.mode." + m.name().toLowerCase(Locale.ROOT);
+            int w = Math.max(30, font.width(Tidepool.tr(key)) + 10);
+            var b = tb(Component.literal(Tidepool.tr(key)), btn -> switchMode(m)).bounds(x, y, w, 14)
+                    .tooltip(Tooltip.create(Component.literal(Tidepool.tr(key + ".tip"))));
+            if (m == now) b.primary();
+            Button built = b.build();
+            addRenderableWidget(built);
+            if (paintSlot < 0) toolbar.add(built);
+            x += w + 2;
+        }
+    }
+
+    private void switchMode(Mode m) {
+        Mode now = mode();
+        if (m == now) return;
+        if (now == Mode.PAINT) closePaint();
+        if (now == Mode.TEST) togglePen();
+        if (m == Mode.PAINT) openPaint(0);
+        if (m == Mode.TEST) togglePen();
+    }
+
+    /** Whether the how-to lines show over the preview; they open by themselves the first time the editor does. */
+    private static boolean hintsSeen;
+    private boolean showHints = !hintsSeen;
 
     /** Development screenshots ({@code DevShots}): select a part (or a vertebra) and pick the controls tab. */
     public void devShow(int part, boolean shape, int vert) {
@@ -599,10 +646,19 @@ public class EditorScreen extends Screen {
         draft = GenomeEdits.addPart(draft, def);
         ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PLACE.get(), 1f);
         if (def.slot().kind() == dev.primordia.core.part.PartSlot.Kind.MOUTH) callOut(def.id());
+        mood.react(cueFor(def));
         selected = draft.parts().size() - 1;
         vertebra = -1;
         rebuildWidgets();
     }
+
+    /** How the creature takes a new part: a chomp for a mouth, a few steps for legs, a cheer for the rest. */
+    private static dev.primordia.core.anim.EditorMood.Cue cueFor(PartDefinition def) {
+        return def.slot().is(PartSlot.MOUTH) ? dev.primordia.core.anim.EditorMood.Cue.NEW_MOUTH : def.slot().is(PartSlot.LEG) ? dev.primordia.core.anim.EditorMood.Cue.NEW_LEGS : dev.primordia.core.anim.EditorMood.Cue.ADDED;
+    }
+
+    /** The reaction to a part carried in from the list, held back until it is let go so the body stays still under the mouse. */
+    private dev.primordia.core.anim.EditorMood.Cue cueOnRelease;
 
     /**
      * A part dragged out of the list. Over the water it floats under the mouse; once it reaches the creature it is
@@ -625,6 +681,7 @@ public class EditorScreen extends Screen {
         mouseDragged(mx, my, 0, 0, 0);
         ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PLACE.get(), 1f);
         if (def.slot().kind() == dev.primordia.core.part.PartSlot.Kind.MOUTH) callOut(def.id());
+        cueOnRelease = cueFor(def);
         rebuildWidgets();
     }
 
@@ -725,6 +782,7 @@ public class EditorScreen extends Screen {
         draft = g;
         selected = draft.parts().size() - 1;
         ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PLACE.get(), 1.15f);
+        mood.react(dev.primordia.core.anim.EditorMood.Cue.ADDED);
         rebuildWidgets();
     }
 
@@ -734,6 +792,7 @@ public class EditorScreen extends Screen {
         pressSnapshot = null;
         draft = GenomeEdits.removePart(draft, selected);
         ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_REMOVE.get(), 1f);
+        mood.react(dev.primordia.core.anim.EditorMood.Cue.REMOVED);
         selected = Math.min(selected, draft.parts().size() - 1);
         rebuildWidgets();
     }
@@ -907,6 +966,43 @@ public class EditorScreen extends Screen {
         return snap.placement();
     }
 
+    /** A short line over the preview that fades after a few seconds (a design copied, a code that didn't work). */
+    private String note;
+    private long noteUntil;
+
+    private void note(String key) {
+        note = Tidepool.tr(key);
+        noteUntil = Util.getMillis() + 3500;
+    }
+
+    /** Ctrl+C: the draft's design to the clipboard as a share code. */
+    private void copyDesign() {
+        if (minecraft == null) return;
+        minecraft.keyboardHandler.setClipboard(dev.primordia.core.genome.ShareCode.encode(draft));
+        ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_TICK.get(), 1.3f);
+        note("editor.share.copied");
+    }
+
+    /** Ctrl+V: a share code from the clipboard becomes the draft, as one undo step. Save still checks and prices it. */
+    private void pasteDesign() {
+        if (minecraft == null) return;
+        String text = minecraft.keyboardHandler.getClipboard();
+        Genome g = dev.primordia.core.genome.ShareCode.apply(text, draft).orElse(null);
+        if (g == null) {
+            note(dev.primordia.core.genome.ShareCode.looksLikeCode(text) ? "editor.share.bad" : "editor.share.none");
+            return;
+        }
+        if (g.equals(draft)) return;
+        history.record(draft);
+        draft = g;
+        selected = -1;
+        vertebra = -1;
+        mood.react(dev.primordia.core.anim.EditorMood.Cue.PAINTED);
+        ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PLACE.get(), 0.9f);
+        note("editor.share.pasted");
+        rebuildWidgets();
+    }
+
     /** Applies a symmetry or line-up edit to the selected part as one undo step. */
     private void pairEdit(java.util.function.Function<Genome, Genome> edit, int selectAfter) {
         Genome g = edit.apply(draft);
@@ -951,6 +1047,7 @@ public class EditorScreen extends Screen {
         for (int i = 0; i < worn.size(); i++) if (worn.get(i).paint().equals(draft.paint())) idx = i;
         draft = GenomeEdits.withPaint(draft, worn.get((idx + 1) % worn.size()).paint());
         ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PAINT.get(), 1.2f);
+        mood.react(dev.primordia.core.anim.EditorMood.Cue.PAINTED);
     }
 
     // ---- validation and save ---------------------------------------------------------------------------
@@ -1031,14 +1128,11 @@ public class EditorScreen extends Screen {
         g.pose().pushPose();
         g.pose().translate(0, 0, 400);
         if (pen) {
-            g.drawString(font, Tidepool.tr("editor.pen.hint"), prevX0 + 4, prevY1 - 11, 0xAAFFFFFF, false);
+            g.drawString(font, Tidepool.tr("editor.pen.hint"), prevX0 + 4, prevY1 - 20, 0xAAFFFFFF, false);
+            g.drawString(font, Tidepool.tr("editor.pen.hint_moves"), prevX0 + 4, prevY1 - 11, 0xAAFFFFFF, false);
         } else {
-            int w = prevX1 - prevX0 - 8;
-            if (selected >= 0 && vertebra < 0) g.drawString(font, font.plainSubstrByWidth(Tidepool.tr("editor.hint_pairs"), w), prevX0 + 4, prevY1 - 38, T.muted(), false);
-            g.drawString(font, font.plainSubstrByWidth(Tidepool.tr("editor.hint_view"), w), prevX0 + 4, prevY1 - 29, T.muted(), false);
-            g.drawString(font, font.plainSubstrByWidth(Tidepool.tr("editor.hint1"), w), prevX0 + 4, prevY1 - 20, T.muted(), false);
-            g.drawString(font, font.plainSubstrByWidth(Tidepool.tr("editor.hint2"), w), prevX0 + 4, prevY1 - 11, T.muted(), false);
             renderHandles(g, mouseX, mouseY);
+            if (showHints) renderHints(g);
         }
         g.pose().popPose();
 
@@ -1056,6 +1150,18 @@ public class EditorScreen extends Screen {
         if (pendingTip == null && partList != null && carried == null) pendingTip = partList.hoverTip(mouseX, mouseY);
         if (pendingTip != null) g.renderTooltip(font, font.split(Component.literal(pendingTip), 180), mouseX, mouseY);
         g.pose().popPose();
+    }
+
+    private static final String[] HINTS = {"editor.hint1", "editor.hint2", "editor.hint_pairs", "editor.hint_view", "editor.hint_list", "editor.hint_keys"};
+
+    /** The how-to card, just above the "?" button, in the preview's lower-left corner. */
+    private void renderHints(GuiGraphics g) {
+        int w = Math.min(220, prevX1 - prevX0 - 12), lh = 10;
+        List<net.minecraft.util.FormattedCharSequence> lines = new ArrayList<>();
+        for (String k : HINTS) lines.addAll(font.split(Component.literal("- " + Tidepool.tr(k)), w - 12));
+        int h = lines.size() * lh + 10, x = prevX0 + 4, y = prevY1 - 20 - h;
+        T.card(g, x, y, w, h);
+        for (int i = 0; i < lines.size(); i++) g.drawString(font, lines.get(i), x + 6, y + 6 + i * lh, T.text(), false);
     }
 
     /** The title over the inspector: the part, the vertebra, or "Body". */
@@ -1114,6 +1220,7 @@ public class EditorScreen extends Screen {
                 String fmt = STAT_FORMAT[i];
                 tip = Tidepool.tr("editor.stat.tip", Tidepool.tr("stat." + STAT_NAMES[i]),
                         String.format(Locale.ROOT, fmt, b[i]), String.format(Locale.ROOT, fmt, n[i]));
+                tip += statSources(i, fmt);
             }
         }
         int dy = y + 6 * STAT_ROW + 1;
@@ -1121,11 +1228,31 @@ public class EditorScreen extends Screen {
         String line = Tidepool.tr("editor.diet." + diet.id());
         int ab = cachedProfile.abilities().size();
         if (ab > 0) line += "  \u00B7 " + Tidepool.tr(ab == 1 ? "editor.ability_one" : "editor.abilities", ab);
+        var traits = dev.primordia.core.part.BodyTraits.of(draft, PartDataLoader.INSTANCE);
+        if (!traits.isEmpty()) line += "  \u00B7 " + Tidepool.tr(traits.size() == 1 ? "editor.trait_one" : "editor.traits", traits.size());
         g.drawString(font, Tidepool.fit(font, line, w), x, dy, diet == dev.primordia.core.progress.Diet.NONE ? Tidepool.BAD : T.text(), false);
-        if (ab > 0 && mouseX >= x && mouseX < x + w && mouseY >= dy - 1 && mouseY < dy + 9) {
-            tip = String.join(", ", cachedProfile.abilities().stream().map(EditorScreen::prettyName).sorted().toList());
+        if ((ab > 0 || !traits.isEmpty()) && mouseX >= x && mouseX < x + w && mouseY >= dy - 1 && mouseY < dy + 9) {
+            List<String> lines = new ArrayList<>();
+            if (ab > 0) lines.add(String.join(", ", cachedProfile.abilities().stream().map(EditorScreen::prettyName).sorted().toList()));
+            for (var t : traits) lines.add(Tidepool.tr("trait." + t.id()) + ": " + Tidepool.tr("trait." + t.id() + ".tip"));
+            tip = String.join("\n", lines);
         }
         pendingTip = tip;
+    }
+
+    /** Where stat {@code i} comes from, one line each: the starting body, every part that changes it, every body trait. */
+    private String statSources(int i, String fmt) {
+        StringBuilder out = new StringBuilder();
+        for (var share : StatCalculator.breakdown(draft, PartDataLoader.INSTANCE)) {
+            double v = values(share.stats())[i];
+            if (v == 0) continue;
+            String who = share.trait() != null ? Tidepool.tr("trait." + share.trait().id())
+                    : share.part() < 0 ? Tidepool.tr("editor.stat.from_body")
+                    : prettyName(share.partId()) + (share.instances() > 1 ? " \u00D7" + share.instances() : "");
+            String amount = String.format(Locale.ROOT, fmt, Math.abs(v));
+            out.append('\n').append(who).append(share.part() < 0 && share.trait() == null ? " " : v > 0 ? " +" : " \u2212").append(amount);
+        }
+        return out.toString();
     }
 
     /** A tooltip to draw last, over everything (set while drawing the summary). */
@@ -1200,6 +1327,24 @@ public class EditorScreen extends Screen {
         return out.toString();
     }
 
+    /** The creature watches the cursor while it is over the preview and nothing is being dragged. */
+    private void watchCursor(double dt) {
+        if (minecraft == null || lastPose == null || view == null || drag != Drag.NONE || confirmLeave) {
+            mood.look(0, 0, dt);
+            return;
+        }
+        double mx = minecraft.mouseHandler.xpos() * width / Math.max(1, minecraft.getWindow().getScreenWidth());
+        double my = minecraft.mouseHandler.ypos() * height / Math.max(1, minecraft.getWindow().getScreenHeight());
+        if (!inPreview(mx, my)) {
+            mood.look(0, 0, dt);
+            return;
+        }
+        Vec3 head = new BodyMesher.Spine(lastPose.spine()).pointAt(1);
+        double[] h = toScreen(head), r = toScreen(head.add(new Vec3(1, 0, 0))), u = toScreen(head.add(Vec3.UP));
+        double[] gaze = dev.primordia.core.anim.EditorMood.gaze(mx - h[0], my - h[1], r[0] - h[0], r[1] - h[1], u[0] - h[0], u[1] - h[1]);
+        mood.look(gaze[0], gaze[1], dt);
+    }
+
     private static double[] values(Stats s) {
         return new double[]{s.health(), s.speed(), s.attack(), s.defence(), s.perception(), s.jump()};
     }
@@ -1219,6 +1364,8 @@ public class EditorScreen extends Screen {
         // Hold the body still while something is being dragged, so it doesn't walk out from under the mouse.
         boolean holding = drag != Drag.NONE && drag != Drag.ORBIT;
         if (!holding) animTime += dt;
+        mood.update(dt, holding);
+        long seed = draft.id().getMostSignificantBits() ^ draft.id().getLeastSignificantBits();
         double time = animTime;
         CreatureRig.Motion motion;
         if (pen) {
@@ -1229,16 +1376,23 @@ public class EditorScreen extends Screen {
                     - (held.contains(GLFW.GLFW_KEY_D) || held.contains(GLFW.GLFW_KEY_RIGHT) || padTurn < 0 ? 1 : 0);
             double v = Math.max(0.02, st.speed()) * TestPen.BLOCKS_PER_SPEED;
             penState.update(dt, fwd, turn, held.contains(GLFW.GLFW_KEY_SPACE) || padJump, st.speed(), st.jump(), rig.plan().frequency(v));
+            if (penState.moving || penState.airborne()) mood.wake();
             motion = new CreatureRig.Motion(penState.cycle, time, -0.35 * penState.turnRate, penState.moving ? 1 : 0,
                     1, penState.airborne() ? 1 : 0, 0, 0, 0, 0);
+            mood.look(0, 0, dt);
         } else {
-            if (walking && !holding) walkPhase += rig.plan().frequency(1.5) * dt;
-            motion = new CreatureRig.Motion(walkPhase, time, 0, walking ? 1 : 0);
+            // New legs get tried out: a few steps on the spot even with Walk off.
+            double stepping = walking ? 1 : mood.stepping();
+            if (stepping > 0 && !holding) walkPhase += rig.plan().frequency(1.5) * dt;
+            motion = new CreatureRig.Motion(walkPhase, time, 0, stepping);
+            watchCursor(dt);
         }
+        Life life = mood.life(seed);
+        motion = motion.withLife(life);
         CreatureRig.Pose pose = rig.pose(motion, CreatureRig.FLAT);
         var look = dev.primordia.neoforge.client.look.CreatureLooks.get(draft, rig);
-        List<OrientedBox> boxes = BodyMesher.build(draft, PartDataLoader.INSTANCE, rig, pose, motion, 0, look.look(),
-                dev.primordia.core.look.FaceInput.NONE);
+        List<OrientedBox> boxes = BodyMesher.build(draft, PartDataLoader.INSTANCE, rig, pose, motion, mood.attack(), look.look(),
+                new dev.primordia.core.look.FaceInput(mood.lookYaw(), mood.lookPitch(), seed, false, life.happy() > 0.3));
 
         int cx = (prevX0 + prevX1) / 2, cy = (prevY0 + prevY1) / 2;
         double size = Math.max(draft.spineLength() + 0.6, rig.bodyHeight() + draft.maxRadius() * 2 + 0.4);
@@ -1484,6 +1638,10 @@ public class EditorScreen extends Screen {
     }
 
     private void renderHandles(GuiGraphics g, int mouseX, int mouseY) {
+        if (note != null && Util.getMillis() < noteUntil) {
+            int alpha = (int) Math.max(16, Math.min(255, (noteUntil - Util.getMillis()) * 255 / 600));
+            g.drawCenteredString(font, note, (prevX0 + prevX1) / 2, prevY0 + 36, alpha << 24 | 0xFFE0A0);
+        }
         if (view == null) return;
         g.enableScissor(prevX0, prevY0, prevX1, prevY1);
         double[][] sh = spineHandles();
@@ -1773,6 +1931,10 @@ public class EditorScreen extends Screen {
     public boolean mouseReleased(double mx, double my, int button) {
         mouseHeld = false;
         snap = null;
+        if (cueOnRelease != null) {
+            mood.react(cueOnRelease);
+            cueOnRelease = null;
+        }
         if (pressedBody && drag == Drag.ORBIT && !moved && !confirmLeave && paintSlot < 0) {
             pressedBody = false;
             if (selected >= 0 || vertebra >= 0) {
@@ -1855,6 +2017,7 @@ public class EditorScreen extends Screen {
         }
         if (pen) {
             if (key == GLFW.GLFW_KEY_ESCAPE) { togglePen(); return true; }
+            penMove(key);
             held.add(key);
             return true;
         }
@@ -1862,6 +2025,8 @@ public class EditorScreen extends Screen {
             if (key == GLFW.GLFW_KEY_Z) { if (hasShiftDown()) redo(); else undo(); return true; }
             if (key == GLFW.GLFW_KEY_Y) { redo(); return true; }
             if (key == GLFW.GLFW_KEY_D) { duplicateSelected(); return true; }
+            if (key == GLFW.GLFW_KEY_C) { copyDesign(); return true; }
+            if (key == GLFW.GLFW_KEY_V) { pasteDesign(); return true; }
         }
         if (key == GLFW.GLFW_KEY_ESCAPE && mouseHeld) {
             cancelPress();
@@ -1886,6 +2051,7 @@ public class EditorScreen extends Screen {
             history.record(draft);
             draft = GenomeEdits.removePart(draft, selected);
             ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_REMOVE.get(), 1f);
+            mood.react(dev.primordia.core.anim.EditorMood.Cue.REMOVED);
             selected = Math.min(selected, draft.parts().size() - 1);
             rebuildWidgets();
             return true;
@@ -2013,6 +2179,23 @@ public class EditorScreen extends Screen {
     private void ui(net.minecraft.sounds.SoundEvent sound, float pitch) {
         if (minecraft != null) minecraft.getSoundManager().play(
                 net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(sound, pitch, 0.5f));
+    }
+
+    /** Test pen moves: B bite, E eat, C cheer, R rest (again to get up), X shake, Q call. */
+    private void penMove(int key) {
+        switch (key) {
+            case GLFW.GLFW_KEY_B -> mood.play(dev.primordia.core.anim.EditorMood.Move.BITE);
+            case GLFW.GLFW_KEY_E -> mood.play(dev.primordia.core.anim.EditorMood.Move.EAT);
+            case GLFW.GLFW_KEY_C -> mood.play(dev.primordia.core.anim.EditorMood.Move.CHEER);
+            case GLFW.GLFW_KEY_R -> mood.play(dev.primordia.core.anim.EditorMood.Move.REST);
+            case GLFW.GLFW_KEY_X -> mood.play(dev.primordia.core.anim.EditorMood.Move.SHAKE);
+            case GLFW.GLFW_KEY_Q -> {
+                mood.wake();
+                draft.parts().stream().map(this::defOf).filter(d -> d != null && d.slot().is(PartSlot.MOUTH)).findFirst()
+                        .ifPresent(d -> callOut(d.id()));
+            }
+            default -> {}
+        }
     }
 
     /** A new mouth gives the creature a new voice: it calls out once in it, so you hear what you picked. */

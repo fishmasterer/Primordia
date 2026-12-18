@@ -91,6 +91,9 @@ public final class CoreTests {
         editorNamesAreCleaned();
         editorSnapping();
         pairEdits();
+        editorMood();
+        bodyTraits();
+        shareCodes();
         gaitSelection();
         uprightBipeds();
         trotPairsAreDiagonal();
@@ -372,6 +375,173 @@ public final class CoreTests {
         check("matching from a left half keeps the right half its mirror", matchedArms == split);
         check("every pair edit leaves a valid shape", dev.primordia.core.genome.PairEdits.matchKind(matched, 3, PARTS) == matched
                 && split.parts().stream().allMatch(p -> p.shape().valid()));
+    }
+
+    static void runMood(dev.primordia.core.anim.EditorMood mood, double seconds) {
+        for (int i = 0, n = (int) Math.round(seconds / 0.01); i < n; i++) mood.update(0.01, false);
+    }
+
+    static void editorMood() {
+        var M = dev.primordia.core.anim.EditorMood.class;
+        var mood = new dev.primordia.core.anim.EditorMood();
+        check("a fresh creature is calm", mood.life(1).busy() == 0 && mood.attack() == 0 && mood.stepping() == 0 && M != null);
+        mood.react(dev.primordia.core.anim.EditorMood.Cue.ADDED);
+        runMood(mood, 0.3);
+        check("a new part gets a cheer (" + mood.life(1).celebrate() + ")", mood.life(1).celebrate() > 0.9 && mood.life(1).happy() > 0.2);
+        mood.react(dev.primordia.core.anim.EditorMood.Cue.REMOVED);
+        runMood(mood, 0.08);
+        check("taking a part off gets a flinch and ends the cheer", mood.life(1).hurt() > 0.8 && mood.life(1).celebrate() == 0);
+        runMood(mood, 1);
+        check("the flinch passes", mood.life(1).hurt() == 0);
+        mood.react(dev.primordia.core.anim.EditorMood.Cue.NEW_LEGS);
+        runMood(mood, 0.5);
+        check("new legs get tried out on the spot", mood.stepping() > 0.9);
+        mood.react(dev.primordia.core.anim.EditorMood.Cue.NEW_MOUTH);
+        runMood(mood, 0.5);
+        check("a new mouth chomps", mood.life(1).eat() > 0.9);
+        mood.react(dev.primordia.core.anim.EditorMood.Cue.PAINTED);
+        runMood(mood, 0.6);
+        check("fresh paint gets shaken out", mood.life(1).shake() > 0.9);
+        // A bite: the coil, then the snap, then a breath, in that order and never together.
+        var biter = new dev.primordia.core.anim.EditorMood();
+        biter.play(dev.primordia.core.anim.EditorMood.Move.BITE);
+        runMood(biter, 0.3);
+        boolean coil = biter.life(1).windup() > 0.5 && biter.attack() == 0 && biter.life(1).pose() == dev.primordia.core.companion.MoveRules.Pose.REAR_BACK;
+        runMood(biter, 0.25);
+        boolean strike = biter.attack() > 0.2 && biter.attack() < 1 && biter.life(1).windup() == 0;
+        runMood(biter, 0.25);
+        boolean breath = biter.attack() == 0 && biter.life(1).spent() > 0;
+        for (int i = 0; i < 10; i++) runMood(biter, 0.1);
+        check("a bite coils, snaps, then catches its breath", coil && strike && breath && biter.life(1).busy() == 0);
+        // Rest toggles, and an edit gets the creature up.
+        var sleeper = new dev.primordia.core.anim.EditorMood();
+        sleeper.play(dev.primordia.core.anim.EditorMood.Move.REST);
+        for (int i = 0; i < 40; i++) sleeper.update(0.1, false);
+        boolean down = sleeper.resting() && sleeper.life(1).rest() > 0.95;
+        sleeper.play(dev.primordia.core.anim.EditorMood.Move.REST);
+        for (int i = 0; i < 20; i++) sleeper.update(0.1, false);
+        check("rest lies down, rest again gets up (" + sleeper.life(1).rest() + ")", down && !sleeper.resting() && sleeper.life(1).rest() < 0.01);
+        sleeper.play(dev.primordia.core.anim.EditorMood.Move.REST);
+        sleeper.react(dev.primordia.core.anim.EditorMood.Cue.ADDED);
+        check("an edit wakes it", !sleeper.resting());
+        // Left alone it fidgets; while a part is held it never does; picking something up stops a fidget.
+        var idle = new dev.primordia.core.anim.EditorMood();
+        java.util.Set<dev.primordia.core.anim.Personality.Act> seen = new java.util.HashSet<>();
+        double firstAt = -1;
+        for (int i = 0; i < 1200; i++) {
+            idle.update(0.05, false);
+            if (idle.fidget() != dev.primordia.core.anim.Personality.Act.NONE) {
+                if (firstAt < 0) firstAt = i * 0.05;
+                seen.add(idle.fidget());
+            }
+        }
+        check("left alone it starts to fidget after about five seconds (" + firstAt + "), in several ways (" + seen.size() + ")",
+                firstAt > 4.5 && firstAt < 5.5 && seen.size() >= 4 && !seen.contains(dev.primordia.core.anim.Personality.Act.SIT));
+        var heldStill = new dev.primordia.core.anim.EditorMood();
+        boolean fidgeted = false;
+        for (int i = 0; i < 600; i++) {
+            heldStill.update(0.05, true);
+            fidgeted |= heldStill.fidget() != dev.primordia.core.anim.Personality.Act.NONE;
+        }
+        check("it holds still while a part is dragged", !fidgeted && heldStill.life(1).busy() == 0);
+        var picked = new dev.primordia.core.anim.EditorMood();
+        while (picked.fidget() == dev.primordia.core.anim.Personality.Act.NONE) picked.update(0.05, false);
+        for (int i = 0; i < 20; i++) picked.update(0.05, true);
+        check("picking a part up ends a fidget", picked.fidget() == dev.primordia.core.anim.Personality.Act.NONE && picked.life(1).actBlend() == 0);
+        // Looking at the cursor. Front view: the creature's right is screen left.
+        double[] right = dev.primordia.core.anim.EditorMood.gaze(-200, 0, -30, 0, 0, -30);
+        double[] up = dev.primordia.core.anim.EditorMood.gaze(0, -45, -30, 0, 0, -30);
+        double[] sideOn = dev.primordia.core.anim.EditorMood.gaze(200, 0, 0.001, 0, 0, -30);
+        check("the cursor on its right turns the head right, all the way when far", Math.abs(right[0] - dev.primordia.core.anim.EditorMood.MAX_LOOK_YAW) < 1e-9 && right[1] == 0);
+        check("the cursor above tips the head up by half", Math.abs(up[1] + dev.primordia.core.anim.EditorMood.MAX_LOOK_PITCH / 2) < 1e-9 && up[0] == 0);
+        check("seen side on, the head doesn't swing", Math.abs(sideOn[0]) < 0.01);
+        var looker = new dev.primordia.core.anim.EditorMood();
+        for (int i = 0; i < 40; i++) looker.look(5, -5, 0.05);
+        boolean turned = Math.abs(looker.lookYaw() - dev.primordia.core.anim.EditorMood.MAX_LOOK_YAW) < 0.01
+                && Math.abs(looker.lookPitch() + dev.primordia.core.anim.EditorMood.MAX_LOOK_PITCH) < 0.01;
+        looker.play(dev.primordia.core.anim.EditorMood.Move.REST);
+        for (int i = 0; i < 40; i++) looker.look(5, -5, 0.05);
+        check("the head eases to the cursor within its limits, and faces front to rest", turned && Math.abs(looker.lookYaw()) < 0.01);
+    }
+
+    static void bodyTraits() {
+        var T = dev.primordia.core.part.BodyTraits.Trait.class;
+        Genome plain = gravelback();
+        check("a body left at its defaults earns no traits", dev.primordia.core.part.BodyTraits.of(plain, PARTS).isEmpty() && T != null);
+        Stats base = StatCalculator.profile(plain, PARTS).stats();
+        // Torso: thick is tougher and slower, thin the other way.
+        Genome bulky = GenomeEdits.reshape(plain, plain.spineLength(), 0.55);
+        Stats bs = StatCalculator.profile(bulky, PARTS).stats();
+        check("a thick torso is bulky: more health, less speed", dev.primordia.core.part.BodyTraits.of(bulky, PARTS).contains(dev.primordia.core.part.BodyTraits.Trait.BULKY)
+                && Math.abs(bs.health() - base.health() - 3) < 1e-9 && Math.abs(bs.speed() - base.speed() + 0.01) < 1e-9);
+        Genome thin = GenomeEdits.reshape(plain, plain.spineLength(), 0.2);
+        check("a thin torso is slender", dev.primordia.core.part.BodyTraits.of(thin, PARTS).equals(java.util.EnumSet.of(dev.primordia.core.part.BodyTraits.Trait.SLENDER)));
+        // Legs: sculpted long for speed, or short and thick for toughness.
+        List<PartPlacement> longLegs = new ArrayList<>(), stocky = new ArrayList<>(), shortThin = new ArrayList<>();
+        for (PartPlacement p : plain.parts()) {
+            boolean leg = p.partId().contains(":leg_");
+            longLegs.add(leg ? p.withShape(PartShape.DEFAULT.withLength(1.4)) : p);
+            stocky.add(leg ? p.withShape(PartShape.DEFAULT.withLength(0.7).withWidth(1.5)) : p);
+            shortThin.add(leg ? p.withShape(PartShape.DEFAULT.withLength(0.7)) : p);
+        }
+        Stats ls = StatCalculator.profile(plain.withParts(longLegs), PARTS).stats();
+        check("long legs are faster and a little less sturdy", Math.abs(ls.speed() - base.speed() - 0.015) < 1e-9 && Math.abs(ls.defence() - base.defence() + 1) < 1e-9);
+        check("short thick legs are stocky; short thin ones are nothing",
+                dev.primordia.core.part.BodyTraits.of(plain.withParts(stocky), PARTS).contains(dev.primordia.core.part.BodyTraits.Trait.STOCKY)
+                        && dev.primordia.core.part.BodyTraits.of(plain.withParts(shortThin), PARTS).isEmpty());
+        // Armour on the back.
+        Genome plated = genome(List.of(place("primordia:leg_stout", 0.5, 90, 1, true), place("primordia:spikes_back", 0.4, 0, 1, false),
+                place("primordia:spikes_back", 0.6, 30, 1, true)));
+        Genome sides = genome(List.of(place("primordia:leg_stout", 0.5, 90, 1, true), place("primordia:spikes_back", 0.4, 120, 1, true)));
+        check("armour along the top of the back counts, armour on the flanks doesn't",
+                dev.primordia.core.part.BodyTraits.of(plated, PARTS).contains(dev.primordia.core.part.BodyTraits.Trait.ARMOURED_BACK)
+                        && dev.primordia.core.part.BodyTraits.of(sides, PARTS).isEmpty());
+        // The breakdown adds up to the stats.
+        for (Genome g : List.of(plain, bulky, plain.withParts(longLegs), plated)) {
+            Stats sum = Stats.ZERO;
+            for (var share : StatCalculator.breakdown(g, PARTS)) sum = sum.plus(share.stats());
+            Stats want = StatCalculator.profile(g, PARTS).stats();
+            check("the breakdown adds up to the profile", Math.abs(sum.health() - want.health()) < 1e-9 && Math.abs(sum.speed() - want.speed()) < 1e-9
+                    && Math.abs(sum.defence() - want.defence()) < 1e-9 && Math.abs(sum.attack() - want.attack()) < 1e-9);
+        }
+        var shares = StatCalculator.breakdown(bulky, PARTS);
+        check("the breakdown starts with the body and ends with traits", shares.get(0).part() == -1 && shares.get(0).trait() == null
+                && shares.get(shares.size() - 1).trait() == dev.primordia.core.part.BodyTraits.Trait.BULKY
+                && shares.stream().anyMatch(sh -> sh.part() >= 0 && sh.instances() == 2));
+    }
+
+    static void shareCodes() {
+        var SC = dev.primordia.core.genome.ShareCode.class;
+        Genome made = GenomeEdits.bendVertebra(GenomeEdits.setPart(gravelback(), 0,
+                gravelback().parts().get(0).withShape(PartShape.DEFAULT.withLength(1.3333).withYaw(-12.5))), 1, 33.25)
+                .withBuild(new dev.primordia.core.genome.BodyBuild(1.2, 0.9, 1.1));
+        made = GenomeEdits.withPaint(made, new Paint(0x00FF10, 0xABCDEF, 0x000001, "stripes"));
+        String code = dev.primordia.core.genome.ShareCode.encode(made);
+        Genome mine = spent(genome(List.of(place("primordia:leg_fast", 0.5, 90, 1, true))), 120);
+        Genome pasted = dev.primordia.core.genome.ShareCode.apply("  " + code + "\n", mine).orElse(null);
+        check("a code is one short line (" + code.length() + " characters)", code.startsWith("PRIMORDIA1:") && code.length() < 400
+                && !code.contains(" ") && !code.contains("\n") && SC != null);
+        check("a pasted code brings the whole look", pasted != null && pasted.parts().equals(made.parts()) && pasted.segments().equals(made.segments())
+                && pasted.paint().equals(made.paint()) && pasted.build().equals(made.build()) && pasted.spineLength() == made.spineLength());
+        check("and leaves who you are alone", pasted != null && pasted.id().equals(mine.id()) && pasted.author().equals(mine.author())
+                && pasted.name().equals(mine.name()) && pasted.generation() == mine.generation() && pasted.dnaSpent() == 120);
+        check("a pasted design is priced like any edit", pasted != null
+                && StatCalculator.editCost(mine, pasted, PARTS) == StatCalculator.editCost(mine, mine.withParts(made.parts()), PARTS));
+        check("encoding twice gives the same code", code.equals(dev.primordia.core.genome.ShareCode.encode(made)));
+        // Anything else is refused, never thrown on.
+        String body = code.substring("PRIMORDIA1:".length());
+        for (String bad : new String[]{null, "", "hello", "PRIMORDIA1:", "PRIMORDIA1:!!!!", "PRIMORDIA2:" + body,
+                "PRIMORDIA1:" + body.substring(0, body.length() / 2), "PRIMORDIA1:" + "A".repeat(9000)}) {
+            check("a bad code is refused (" + (bad == null ? "null" : bad.substring(0, Math.min(16, bad.length()))) + ")",
+                    dev.primordia.core.genome.ShareCode.apply(bad, mine).isEmpty());
+        }
+        // A design too big to be one: 65 parts.
+        List<PartPlacement> many = new ArrayList<>();
+        for (int i = 0; i < 65; i++) many.add(place("primordia:spikes_back", i / 65.0, 0, 1, false));
+        check("a code with too many parts is refused", dev.primordia.core.genome.ShareCode.apply(
+                dev.primordia.core.genome.ShareCode.encode(genome(many)), mine).isEmpty());
+        check("what a code brings is still checked by the validator", pasted != null
+                && !GenomeValidator.validate(mine, pasted, PARTS, new PlayerContext(Set.of(), 0)).isEmpty());
     }
 
     static void editorNamesAreCleaned() {
