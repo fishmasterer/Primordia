@@ -343,7 +343,7 @@ public final class TownGameTests {
      * Town buildings follow the tribe huts' damage rule: a missing block sends the builders back, and with a quarter
      * gone the building stops counting until it is repaired.
      */
-    @GameTest(template = "floor", batch = "town_blueprint")
+    @GameTest(template = "floor", batch = "town_wrecked")
     public static void aWreckedBuildingStopsCountingUntilRepaired(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
