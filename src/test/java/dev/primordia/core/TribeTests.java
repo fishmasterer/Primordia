@@ -25,6 +25,7 @@ public final class TribeTests {
 
     public static void main(String[] args) {
         givenNames();
+        kinTalent();
         populationAndFood();
         playerTribeRivalry();
         claimSize();
@@ -224,6 +225,37 @@ public final class TribeTests {
         check("steak 10, bread 6", TribeRules.foodValue(8, 12.8f, false) == 10 && TribeRules.foodValue(5, 6f, false) == 6);
         check("rotten flesh is worth 1", TribeRules.foodValue(4, 0.8f, true) == 1);
         check("not food is 0", TribeRules.foodValue(0, 0, false) == 0);
+    }
+
+    static void kinTalent() {
+        var jobs = dev.primordia.core.tribe.RoleSkills.JOBS;
+        java.util.Map<String, Double> body = new java.util.LinkedHashMap<>();
+        for (String j : jobs) body.put(j, 1.0);
+        java.util.Set<String> gifts = new java.util.HashSet<>();
+        boolean apart = true, bounded = true;
+        for (int i = 0; i < 200; i++) {
+            java.util.UUID id = new java.util.UUID(i * 7919L, i);
+            String gift = dev.primordia.core.tribe.KinTalent.gift(id, jobs), flaw = dev.primordia.core.tribe.KinTalent.flaw(id, jobs);
+            gifts.add(gift);
+            apart &= jobs.contains(gift) && jobs.contains(flaw) && !gift.equals(flaw);
+            var own = dev.primordia.core.tribe.KinTalent.apply(body, id, jobs, java.util.Map.of());
+            bounded &= Math.abs(own.get(gift) - 1.15) < 1e-9 && Math.abs(own.get(flaw) - 0.90) < 1e-9
+                    && own.values().stream().filter(v -> v == 1.0).count() == jobs.size() - 2;
+        }
+        check("every member has a gift and a different flaw", apart);
+        check("a gift is +0.15, a flaw -0.10, the rest the body's", bounded);
+        check("gifts spread over the jobs: " + gifts, gifts.size() == jobs.size());
+        java.util.UUID one = new java.util.UUID(1, 2);
+        check("a talent never changes", dev.primordia.core.tribe.KinTalent.gift(one, jobs).equals(dev.primordia.core.tribe.KinTalent.gift(one, jobs)));
+        check("practice grows to +0.20 over five days", dev.primordia.core.tribe.KinTalent.practice(0) == 0
+                && Math.abs(dev.primordia.core.tribe.KinTalent.practice(60_000) - 0.10) < 1e-9
+                && dev.primordia.core.tribe.KinTalent.practice(10_000_000) == 0.20);
+        check("practice has ranks", dev.primordia.core.tribe.KinTalent.rank(0).isEmpty() && dev.primordia.core.tribe.KinTalent.rank(60_000).equals("practised")
+                && dev.primordia.core.tribe.KinTalent.rank(120_000).equals("veteran"));
+        java.util.Map<String, Double> strong = new java.util.LinkedHashMap<>();
+        for (String j : jobs) strong.put(j, 1.45);
+        var capped = dev.primordia.core.tribe.KinTalent.apply(strong, one, jobs, java.util.Map.of(dev.primordia.core.tribe.KinTalent.gift(one, jobs), 120_000L));
+        check("skills stay within 0.5 to 1.5", capped.values().stream().allMatch(v -> v >= 0.5 && v <= 1.5));
     }
 
     static void givenNames() {

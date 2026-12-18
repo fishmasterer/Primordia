@@ -816,4 +816,29 @@ public final class TribeWorkGameTests {
             helper.succeed();
         });
     }
+
+    /**
+     * Playtest 0.25.10: "why do every tribe kin have the same stats?". Kin with the same body differ by their
+     * talent, and time in a job raises that job's skill.
+     */
+    @GameTest(template = "floor", batch = "tribe_talent")
+    public static void kinDifferByTalentAndPractice(GameTestHelper helper) {
+        @SuppressWarnings("removal") ServerPlayer chief = TestPlayers.mock(helper);
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 6, kin);
+        java.util.Set<java.util.Map<String, Double>> seen = new java.util.HashSet<>();
+        for (CreatureEntity c : kin) seen.add(TribeRoles.skills(c));
+        helper.assertTrue(seen.size() > 1, "Kin with one body no longer share every skill");
+        CreatureEntity one = kin.get(0);
+        String gift = dev.primordia.core.tribe.KinTalent.gift(one.getUUID(), dev.primordia.core.tribe.RoleSkills.JOBS);
+        String other = dev.primordia.core.tribe.RoleSkills.JOBS.stream().filter(j -> !j.equals(gift)
+                && !j.equals(dev.primordia.core.tribe.KinTalent.flaw(one.getUUID(), dev.primordia.core.tribe.RoleSkills.JOBS))).findFirst().orElseThrow();
+        helper.assertTrue(TribeRoles.skill(one, gift) > TribeRoles.skill(one, other) - 1e-9 || TribeRoles.skill(one, gift) >= 1.5 - 1e-9, "Its gift lifts that job");
+        double before = TribeRoles.skill(one, other);
+        TribeRoles.forTestsPractice(one, other, dev.primordia.core.tribe.KinTalent.PRACTICE_FULL_TICKS);
+        double after = TribeRoles.skill(one, other);
+        helper.assertTrue(after > before || before >= 1.5 - 1e-9, "Practice raises the job's skill: " + before + " to " + after);
+        cleanUp(helper, t);
+        helper.succeed();
+    }
 }
