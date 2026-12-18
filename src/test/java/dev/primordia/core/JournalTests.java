@@ -28,6 +28,7 @@ public final class JournalTests {
         guidePagesCoverTheBasics();
         bookIsGivenOnce();
         guideMatchesLangFile();
+        itemLessonsPointAtPages();
         stageRoadsLeadOut();
         goalPlaceSaysWhere();
         youPageKeysExist();
@@ -230,6 +231,16 @@ public final class JournalTests {
             String b = band.name().toLowerCase(java.util.Locale.ROOT);
             check("lang names band " + b, lang.contains("\"primordia.ui.journal.band." + b + "\"") && lang.contains("\"primordia.ui.journal.species.band." + b + "\""));
         }
+    }
+
+    /** Every item's How-to page is a real guide page, and no item is both taught and exempt. */
+    static void itemLessonsPointAtPages() {
+        var ids = dev.primordia.core.journal.JournalGuide.PAGES.stream().map(dev.primordia.core.journal.JournalGuide.Page::id).toList();
+        for (var e : dev.primordia.core.journal.ItemLessons.PAGES.entrySet()) {
+            check("item " + e.getKey() + " points at a guide page", ids.contains(e.getValue()));
+            check("item " + e.getKey() + " is not also exempt", !dev.primordia.core.journal.ItemLessons.NO_PAGE.containsKey(e.getKey()));
+        }
+        check("pageFor finds the whistle's page", dev.primordia.core.journal.ItemLessons.pageFor("bone_whistle").orElse("").equals("pack"));
     }
 
     static void check(String name, boolean ok) {

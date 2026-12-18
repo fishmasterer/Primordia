@@ -184,4 +184,43 @@ public final class JournalGameTests {
         helper.assertTrue(p.getInventory().countItem(Primordia.JOURNAL_ITEM.get()) == 1, "Exactly one journal in the inventory");
         helper.succeed();
     }
+
+    /**
+     * Feature discovery: every registered Primordia item opens a How-to page from its tooltip, or is listed as having
+     * none on purpose. A new item must get a page (or a reason) before it ships.
+     */
+    @GameTest(template = "floor", batch = "journal")
+    public static void everyItemHasAHowToPage(GameTestHelper helper) {
+        java.util.List<String> missing = new java.util.ArrayList<>();
+        for (var id : net.minecraft.core.registries.BuiltInRegistries.ITEM.keySet()) {
+            if (!Primordia.MODID.equals(id.getNamespace())) continue;
+            String path = id.getPath();
+            if (!dev.primordia.core.journal.ItemLessons.PAGES.containsKey(path) && !dev.primordia.core.journal.ItemLessons.NO_PAGE.containsKey(path))
+                missing.add(path);
+        }
+        helper.assertTrue(missing.isEmpty(), "Items with no How-to page: " + missing + " (add them to ItemLessons)");
+        for (String path : dev.primordia.core.journal.ItemLessons.PAGES.keySet())
+            helper.assertTrue(net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Primordia.MODID, path)), "ItemLessons names an item that isn't registered: " + path);
+        helper.succeed();
+    }
+
+    /** Feature discovery: the advancement map loads, every page of it hangs off the stage tree, and code awards land. */
+    @GameTest(template = "floor", batch = "journal")
+    public static void discoveryAdvancementsLoad(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        int found = 0;
+        for (var holder : server.getAdvancements().getAllAdvancements()) {
+            var id = holder.id();
+            if (!Primordia.MODID.equals(id.getNamespace()) || !id.getPath().startsWith("discover/")) continue;
+            found++;
+            helper.assertTrue(holder.value().parent().isPresent() && server.getAdvancements().get(holder.value().parent().get()) != null,
+                    id + " hangs off a loaded parent");
+        }
+        helper.assertTrue(found >= 20, "The discovery map loaded (" + found + ")");
+        ServerPlayer p = TestPlayers.mock(helper);
+        dev.primordia.neoforge.stage.Transitions.award(p, "discover/befriend");
+        helper.assertTrue(dev.primordia.neoforge.stage.Transitions.has(p, "discover/befriend"), "A code-awarded discovery is granted");
+        helper.succeed();
+    }
 }

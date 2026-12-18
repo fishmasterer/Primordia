@@ -574,8 +574,7 @@ public final class TribeWorkGameTests {
         Tribe den = new Tribe(t.id(), t.chief(), t.name(), t.totem(), t.copy(), t.food(), t.members(), 1, 0, 1, t.freeHatched(),
                 t.nextFreeHatch(), 0, t.foundedDay(), t.joinCounter());
         TribeSavedData.get(server).put(den);
-        // Both gather, so the oldest isn't sent hunting by Auto (which job each kin gets depends on its body).
-        targets(helper, den, Roles.GATHERER, 2);
+        targets(helper, den, Roles.GATHERER, 2); // nobody hunts, so the oldest kin is the healer whichever body is better
         TribeRoles.recheck(server, den);
         helper.assertTrue(kin.get(0).tribeTool().equals(dev.primordia.core.tribe.TribeCombatRules.HEALER_TOOL),
                 "With a Den the oldest kin carries the healer staff: " + kin.get(0).tribeTool());

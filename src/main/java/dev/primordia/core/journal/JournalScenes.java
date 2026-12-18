@@ -172,6 +172,58 @@ public final class JournalScenes {
                     step("Hold the Bone Whistle.", "Your guards must be near.", you(Spot.MID), item("primordia:bone_whistle", Spot.ABOVE_MID)),
                     step("Hold [key:orders].", "Pick an order.", you(Spot.LEFT), key("orders", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
                     step("They go.", "Move and Charge go where you look.", you(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)))),
+            new Scene("travel", List.of(
+                    step("Open a trade route.", "At a rival city's market.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), kin(Spot.RIGHT)),
+                    step("Better roads, more deliveries.", "Trail 1, Road 2, Rail 3 a day.", item("minecraft:dirt_path", Spot.LEFT), item("minecraft:gravel", Spot.MID), item("minecraft:rail", Spot.RIGHT)),
+                    step("Signal Posts link your cities.", "Sneak-use and stand still 5 seconds.", item("primordia:signal_post", Spot.LEFT), you(Spot.MID), item("primordia:signal_post", Spot.RIGHT)),
+                    step("Waystations keep robbers off.", "20 materials guard the road.", you(Spot.LEFT), item("primordia:waystation", Spot.MID), kin(Spot.RIGHT)))),
+            new Scene("vehicles", List.of(
+                    step("Build a Workshop first.", "Its Blueprint is at the Town Hall.", item("primordia:town_hall", Spot.LEFT), item("primordia:town_blueprint", Spot.MID), you(Spot.RIGHT)),
+                    step("Design at the Vehicle Workshop.", "A chassis, then parts.", you(Spot.LEFT), item("primordia:vehicle_workshop", Spot.MID), item("minecraft:oak_planks", Spot.RIGHT)),
+                    step("Pay the materials in person.", "Ready in 2 minutes, or 4 if heavy.", you(Spot.LEFT), item("minecraft:iron_ingot", Spot.ABOVE_MID), item("primordia:vehicle_workshop", Spot.RIGHT)),
+                    step("Heavy needs pulling power.", "A large body or a Spring engine.", you(Spot.LEFT), item("minecraft:piston", Spot.MID), item("minecraft:redstone", Spot.RIGHT)))),
+            new Scene("charters", List.of(
+                    step("Levels 3 and 5 grant a Charter.", "Ring the Town Hall's bell to level up.", item("primordia:town_hall", Spot.LEFT), item("minecraft:bell", Spot.MID), item("primordia:charter", Spot.RIGHT)),
+                    step("Find a node far away.", "256 blocks from your Hall and any city.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), item("primordia:claim_post", Spot.RIGHT)),
+                    step("Use the Charter on the post.", "A city of your own grows there.", item("primordia:charter", Spot.LEFT), item("primordia:claim_post", Spot.MID), kin(Spot.RIGHT)))),
+            new Scene("defence", List.of(
+                    step("A Barracks gives 4 Guard Posts.", "Place them on town land.", item("primordia:guard_post", Spot.MID), kin(Spot.RIGHT)),
+                    step("Hang a tool on each post.", "Shield: Warden. Bow: Watcher. Bare: Brawler.", item("primordia:guard_post", Spot.LEFT), item("minecraft:shield", Spot.MID), item("minecraft:bow", Spot.RIGHT)),
+                    step("Plant a War Banner to besiege.", "By day, near a rival city's gate.", you(Spot.LEFT), item("primordia:war_banner", Spot.MID), wild(Spot.RIGHT)),
+                    step("The siege opens at dusk.", "Hold the banner through the night.", item("primordia:war_banner", Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("spire", List.of(
+                    step("Win the cities on your Atlas.", "Each one is a banner.", item("primordia:atlas", Spot.LEFT), item("minecraft:white_banner", Spot.MID), wild(Spot.RIGHT)),
+                    step("Build the Unity Spire.", "Its Blueprint is at the Town Hall.", item("primordia:town_blueprint", Spot.LEFT), item("primordia:spire_stone", Spot.MID), you(Spot.RIGHT)),
+                    step("Raise the last banner.", "Your leader uses the Spire Stone.", you(Spot.LEFT), item("primordia:spire_stone", Spot.MID), item("minecraft:white_banner", Spot.ABOVE_MID)),
+                    step("A star falls at nightfall.", "Take the Star Core from the crater.", you(Spot.LEFT), item("primordia:star_core", Spot.RIGHT), glyph("gem_dna", Spot.ABOVE_LEFT)))),
+            new Scene("migration", List.of(
+                    step("You catch a Migration Scent.", "At levels 2, 3 and 4.", you(Spot.LEFT), item("primordia:migration_scent", Spot.ABOVE_LEFT), glyph("icon_level", Spot.RIGHT)),
+                    step("Follow it with your pack.", "At least half of them.", you(Spot.LEFT), wild(Spot.MID), wild(Spot.RIGHT)),
+                    step("Place a Nest within 3 days.", "DNA and more room. The old Nest stays.", you(Spot.LEFT), item("primordia:nest", Spot.MID), glyph("gem_dna", Spot.ABOVE_MID)))),
+            new Scene("herd_nests", List.of(
+                    step("Every herd has a home nest.", "Out in the wild.", item("primordia:herd_nest", Spot.MID), wild(Spot.LEFT), wild(Spot.RIGHT)),
+                    step("Friendly herds heal you there.", "And may leave you a gift.", you(Spot.LEFT), item("primordia:herd_nest", Spot.MID), glyph("icon_health", Spot.ABOVE_LEFT)),
+                    step("Hostile herds defend it.", "Keep your distance.", you(Spot.LEFT), item("primordia:herd_nest", Spot.MID), wild(Spot.RIGHT), glyph("ability_roar", Spot.ABOVE_RIGHT)))),
+            new Scene("eggs", List.of(
+                    step("Crouch-feed two of a kind.", "Adults of the same species.", wild(Spot.LEFT), item("minecraft:apple", Spot.ABOVE_MID), wild(Spot.RIGHT), key("sneak", Spot.ABOVE_LEFT)),
+                    step("They lay an egg.", "Sometimes two or three.", wild(Spot.LEFT), item("primordia:creature_egg", Spot.MID)),
+                    step("Keep it warm.", "Moss, a Nest or a fire.", item("primordia:creature_egg", Spot.LEFT), item("minecraft:moss_block", Spot.MID), item("minecraft:campfire", Spot.RIGHT)),
+                    step("You raise the hatchling.", "Feed it to grow it up.", you(Spot.LEFT), wild(Spot.RIGHT), item("minecraft:apple", Spot.ABOVE_MID)))),
+            new Scene("keepsakes", List.of(
+                    step("Take a part from remains.", "Look at it and right-click.", you(Spot.LEFT), wild(Spot.RIGHT), item("primordia:keepsake", Spot.ABOVE_RIGHT)),
+                    step("Add it to your journal.", "Learn the whole body.", item("primordia:keepsake", Spot.LEFT), item("primordia:journal", Spot.RIGHT)),
+                    step("Tip a tool with it.", "Smithing table and string.", item("primordia:keepsake", Spot.LEFT), item("minecraft:smithing_table", Spot.MID), item("minecraft:iron_sword", Spot.RIGHT)),
+                    step("Hang it on a Trophy Rack.", "Beside the Totem, for your tribe.", item("primordia:trophy_rack", Spot.LEFT), item("primordia:totem", Spot.RIGHT), kin(Spot.MID)))),
+            new Scene("territory", List.of(
+                    step("Raise a Scent Post.", "Strangers know whose ground it is.", item("primordia:scent_post", Spot.MID), you(Spot.LEFT), wild(Spot.RIGHT)),
+                    step("Fly a Species Banner.", "Your colours and your name.", item("primordia:species_banner", Spot.MID), you(Spot.LEFT)),
+                    step("Fill a Feeding Trough.", "Hurt creatures eat from it.", item("primordia:feeding_trough", Spot.MID), wild(Spot.RIGHT), item("minecraft:beef", Spot.ABOVE_MID)),
+                    step("Share a Feast Cake.", "Each slice heals your creatures.", item("primordia:feast_cake", Spot.MID), you(Spot.LEFT), wild(Spot.RIGHT)))),
+            new Scene("gifts", List.of(
+                    step("Wrap a Gift Bundle.", "Click items onto it.", you(Spot.LEFT), item("primordia:gift_bundle", Spot.MID), item("minecraft:sweet_berries", Spot.ABOVE_MID)),
+                    step("Give it.", "A player, a creature or a rival Totem.", you(Spot.LEFT), item("primordia:gift_bundle", Spot.ABOVE_MID), item("primordia:totem", Spot.RIGHT)),
+                    step("Play the Hide Drum.", "A strong Dance, or a show for rivals.", you(Spot.LEFT), item("primordia:hide_drum", Spot.ABOVE_LEFT), wild(Spot.RIGHT), glyph("display_dance", Spot.ABOVE_RIGHT)),
+                    step("Trade at a Barter Stump.", "Hold the price and use it.", you(Spot.LEFT), item("primordia:barter_stump", Spot.MID), item("minecraft:emerald", Spot.ABOVE_MID)))),
             new Scene("journal", List.of(
                     step("Press [key:journal] to open this book.", "Or use the book itself.", you(Spot.MID), item("primordia:journal", Spot.ABOVE_MID)),
                     step("You: what to do next.", "The compass points to your goal.", you(Spot.MID), glyph("nest_home", Spot.ABOVE_MID)),

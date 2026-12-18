@@ -243,7 +243,10 @@ public final class Spire {
     /** The Civilization goal line once the town's first steps are done. */
     public static dev.primordia.core.progress.CreatureGoals.Goal goal(MinecraftServer server, Town t) {
         SpireRules.Count c = count(server, t);
-        if (c.full() && built(server, t)) return new dev.primordia.core.progress.CreatureGoals.Goal("Raise the last banner at the Unity Spire", 0, 0);
+        boolean built = built(server, t);
+        if (c.full() && built) return new dev.primordia.core.progress.CreatureGoals.Goal("Raise the last banner at the Unity Spire", 0, 0);
+        // Every banner is won but nowhere to hang them: say how to get a Spire (Town Hall, Temple district).
+        if (c.full()) return new dev.primordia.core.progress.CreatureGoals.Goal("Build the Unity Spire: take its Blueprint at the Town Hall", 0, 1);
         return new dev.primordia.core.progress.CreatureGoals.Goal("Unite your Atlas: banners for the Unity Spire", c.banners(), Math.max(1, c.atlas()));
     }
 
