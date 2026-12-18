@@ -173,7 +173,7 @@ public final class Waystations {
             else data.putLedger(t.get().id(), ledger.spend(Map.of(Resource.MATERIALS, (long) RobberyRules.WAYSTATION_COST)));
         }
         if (no != null) {
-            p.sendSystemMessage(Component.literal(no).withStyle(ChatFormatting.RED));
+            p.displayClientMessage(Component.literal(no).withStyle(ChatFormatting.RED), true);
             p.level().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
             if (!p.getAbilities().instabuild && !p.getInventory().add(new ItemStack(WAYSTATION_ITEM.get()))) p.drop(new ItemStack(WAYSTATION_ITEM.get()), false);
             return false;
@@ -182,7 +182,7 @@ public final class Waystations {
         d.posts.put(at(p.level(), pos), t.get().id());
         d.setDirty();
         p.serverLevel().playSound(null, pos, dev.primordia.neoforge.sound.PrimordiaSounds.WAYSTATION_LIT.get(), SoundSource.BLOCKS, 1, 1);
-        Notify.chat(p, Notify.Tone.NEWS, "civ.waystations.waystation_raised_for_materials", RobberyRules.WAYSTATION_COST, RobberyRules.REACH, RobberyRules.LANE);
+        Notify.news(p, Notify.Tone.NEWS, "civ.waystations.waystation_raised_for_materials", RobberyRules.WAYSTATION_COST, RobberyRules.REACH, RobberyRules.LANE);
         describe(p, pos);
         return true;
     }
@@ -199,7 +199,7 @@ public final class Waystations {
         UUID town = Data.get(server).posts.get(at(p.level(), pos));
         Optional<Town> t = town == null ? Optional.empty() : TownSavedData.get(server).get(town);
         if (t.isEmpty()) {
-            Notify.chat(p, Notify.Tone.NOTE, "civ.waystations.this_waystation_belongs_no");
+            Notify.bar(p, Notify.Tone.NOTE, "civ.waystations.this_waystation_belongs_no");
             return;
         }
         List<String> lines = new ArrayList<>();
@@ -212,7 +212,7 @@ public final class Waystations {
             OptionalDouble gap = gap(server, t.get(), c.get());
             lines.add(c.get().name() + (gap.isEmpty() ? " (guarded all the way)" : " (still open near " + where(point(t.get(), c.get(), gap.getAsDouble())) + ")"));
         }
-        p.sendSystemMessage(Component.literal(lines.isEmpty() ? "This Waystation is on none of your open trade routes yet."
+        dev.primordia.neoforge.util.Notify.news(p, Component.literal(lines.isEmpty() ? "This Waystation is on none of your open trade routes yet."
                 : "This Waystation guards the road to " + String.join(", ", lines) + ".").withStyle(ChatFormatting.YELLOW));
     }
 

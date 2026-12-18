@@ -41,6 +41,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.UUID;
 
@@ -110,6 +111,10 @@ public final class TradeRoutes {
         out.add("Route: " + TradeRoute.describe(g, doneToday(server, c.id(), town.id())) + ".");
         if (g != TradeRoute.Grade.RAIL)
             out.add("  Raise it: ride to the city along a road (" + TradeRoute.Grade.ROAD.perDay + " a day) or a rail (" + TradeRoute.Grade.RAIL.perDay + " a day).");
+        OptionalDouble gap = dev.primordia.neoforge.civ.travel.Waystations.gap(server, town, c);
+        out.add(gap.isEmpty() ? "  Road: guarded by Waystations all the way."
+                : "  Road: unguarded near " + dev.primordia.neoforge.civ.travel.Waystations.where(
+                        dev.primordia.neoforge.civ.travel.Waystations.point(town, c, gap.getAsDouble())) + ". Robbers can strike there; a Waystation guards it.");
         out.add("Deliver: a crate of " + TradeRoute.CRATE + " of one item to its market keeper. The third crate in a row of the same item counts half.");
         List<String> wants = new ArrayList<>();
         for (String w : c.wants()) wants.add(RivalCityWorld.itemName(w));
@@ -139,18 +144,18 @@ public final class TradeRoutes {
         Optional<TradeRoute.Refusal> no = TradeRoute.openRefusal(isOpen(server, cityId, town.id()), relation, c.get().trait(),
                 ledger.amount(Resource.WEALTH), free);
         if (no.isPresent()) {
-            p.sendSystemMessage(Component.literal(switch (no.get()) {
+            p.displayClientMessage(Component.literal(switch (no.get()) { // a refusal: the action bar
                 case ALREADY_OPEN -> "Your route to " + c.get().name() + " is already open.";
                 case RELATION -> c.get().name() + " won't trade with you: relation " + relation + ", it needs above " + c.get().trait().routeOpensAt() + ".";
                 case WEALTH -> "Opening a route costs " + TradeRoute.OPEN_COST + " wealth from your town's stockpile.";
-            }).withStyle(ChatFormatting.RED));
+            }).withStyle(ChatFormatting.RED), true);
             return false;
         }
         if (!free) towns.putLedger(town.id(), ledger.spend(Map.of(Resource.WEALTH, (long) TradeRoute.OPEN_COST)));
         put(server, cityId, town.id(), TradeRoute.OPEN, 1);
         put(server, cityId, town.id(), "opened", (int) online(server, town.id()));
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 1, 1);
-        Notify.chat(p, Notify.Tone.NEWS, "civ.trade_routes.trade_route_open_bring", c.get().name(), (free ? ", free for a Mercantile town" : ""), TradeRoute.CRATE);
+        Notify.news(p, Notify.Tone.NEWS, "civ.trade_routes.trade_route_open_bring", c.get().name(), (free ? ", free for a Mercantile town" : ""), TradeRoute.CRATE);
         return true;
     }
 
@@ -200,11 +205,11 @@ public final class TradeRoutes {
         if (t.isEmpty()) return;
         String item = BuiltInRegistries.ITEM.getKey(held.getItem()).toString();
         if (held.getCount() < TradeRoute.CRATE) {
-            Notify.chat(p, Notify.Tone.DANGER, "civ.trade_routes.delivery_crate_one_item", TradeRoute.CRATE);
+            Notify.bar(p, Notify.Tone.DANGER, "civ.trade_routes.delivery_crate_one_item", TradeRoute.CRATE);
             return;
         }
         if (TradeRoute.left(grade(p.server, c.id(), t.get()), doneToday(p.server, c.id(), t.get().id())) <= 0) {
-            Notify.chat(p, Notify.Tone.DANGER, "civ.trade_routes.has_carried_all_can", grade(p.server, c.id(), t.get()).displayName.toLowerCase(), c.name());
+            Notify.bar(p, Notify.Tone.DANGER, "civ.trade_routes.has_carried_all_can", grade(p.server, c.id(), t.get()).displayName.toLowerCase(), c.name());
             return;
         }
         Optional<Delivered> d = deliver(p.server, c.id(), t.get(), item);
@@ -220,7 +225,7 @@ public final class TradeRoutes {
         String why = d.worth().wanted() ? "it wanted that" : "not a want";
         if (d.worth().full()) why += ", but it has plenty now";
         int loyalty = RivalCityData.get(p.server).standing(c.id(), t.id(), online(p.server, t.id())).loyalty();
-        Notify.chat(p, Notify.Tone.HINT, "civ.trade_routes.took_crate_loyalty_now", c.name(), why, d.loyaltyGained(), loyalty, TradeRoute.describe(grade(p.server, c.id(), t), doneToday(p.server, c.id(), t.id())));
+        Notify.news(p, Notify.Tone.HINT, "civ.trade_routes.took_crate_loyalty_now", c.name(), why, d.loyaltyGained(), loyalty, TradeRoute.describe(grade(p.server, c.id(), t), doneToday(p.server, c.id(), t.id())));
     }
 
     // ---- crews ------------------------------------------------------------------------------------------------

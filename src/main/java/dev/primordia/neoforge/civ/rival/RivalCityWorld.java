@@ -947,12 +947,12 @@ public final class RivalCityWorld {
         }
         List<String> wants = new ArrayList<>();
         for (String w : c.wants()) wants.add(itemName(w));
-        Notify.chat(p, Notify.Tone.HINT, "civ.rival_city_world.wants_sells", c.name(), String.join(", ", wants), itemName(c.speciality()));
-        if (town.isEmpty()) return;
-        // One line on what to do now; the route's details live on the Atlas's Trade page, not in a chat dump.
-        p.sendSystemMessage(Component.literal(open
-                ? "Hand me a crate of " + dev.primordia.core.civ.rival.TradeRoute.CRATE + " of one item. Your route, contract and my prices: Atlas, Trade tab."
-                : "Sneak-use me to open a trade route (" + dev.primordia.core.civ.rival.TradeRoute.OPEN_COST + " wealth). Details: Atlas, Trade tab.").withStyle(ChatFormatting.GRAY));
+        // One line: what it trades, and what to do now. The rest lives on the Atlas's Trade page.
+        Component line = Notify.text(Notify.Tone.HINT, "civ.rival_city_world.wants_sells", c.name(), String.join(", ", wants), itemName(c.speciality()));
+        if (town.isPresent()) line = line.copy().append(Component.literal(open
+                ? " Hand me a crate of " + dev.primordia.core.civ.rival.TradeRoute.CRATE + ". More: Atlas, Trade tab."
+                : " Sneak-use me to open a route. More: Atlas, Trade tab.").withStyle(ChatFormatting.GRAY));
+        Notify.news(p, line);
     }
 
     /** The chief talks: where your town stands with the city, what the city values, what it is short of. */
