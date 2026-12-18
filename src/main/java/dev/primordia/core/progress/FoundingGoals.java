@@ -144,6 +144,20 @@ public final class FoundingGoals {
      * rival tribes, then the members a town needs.
      */
     public static Goal stageGoal(int rivalsWon, int rivalsNeeded, int peak) {
+        return stageGoal(rivalsWon, rivalsNeeded, peak, "");
+    }
+
+    /**
+     * As above, with the tribe's leaning so far ("Welcoming", "Industrious", "Aggressive": the mark it will end the
+     * stage with if nothing changes), or empty before the first win (playtest 0.25.8: the Tribe stage showed no
+     * leaning the way the Creature stage does).
+     */
+    public static Goal stageGoal(int rivalsWon, int rivalsNeeded, int peak, String leaning) {
+        Goal g = stageGoalPlain(rivalsWon, rivalsNeeded, peak);
+        return leaning.isEmpty() ? g : new Goal(g.text() + " · leaning " + leaning, g.have(), g.need());
+    }
+
+    private static Goal stageGoalPlain(int rivalsWon, int rivalsNeeded, int peak) {
         int needed = Math.max(1, rivalsNeeded);
         int won = Math.min(rivalsWon, needed), members = Math.min(peak, TribeRules.TOWN_MEMBERS);
         String text = won < needed

@@ -289,6 +289,7 @@ public final class TribeTests {
         // Step 1 of the Tribe goals plan: the town pinned with progress, and rivals as concrete steps.
         var stage = dev.primordia.core.progress.FoundingGoals.stageGoal(1, 3, 9);
         check("pinned town goal " + stage, stage.text().equals("Goal: win 3 rival tribes, by music or by force (1/3)") && stage.have() == 10 && stage.need() == 17);
+        check("the pinned goal shows the tribe's leaning", dev.primordia.core.progress.FoundingGoals.stageGoal(1, 3, 9, "Welcoming").text().endsWith("(1/3) · leaning Welcoming"));
         check("rivals won: the pinned goal turns to members", dev.primordia.core.progress.FoundingGoals.stageGoal(3, 3, 9).text().equals("Goal: grow to 14 members to found a town (9/14)"));
         check("pinned goal caps at the target", dev.primordia.core.progress.FoundingGoals.stageGoal(5, 3, 20).have() == 17);
         java.util.function.Function<dev.primordia.core.progress.FoundingGoals.RivalStep, java.util.List<dev.primordia.core.progress.CreatureGoals.Goal>> with =
