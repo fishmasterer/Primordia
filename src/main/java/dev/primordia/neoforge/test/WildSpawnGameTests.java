@@ -751,6 +751,23 @@ public final class WildSpawnGameTests {
         helper.succeed();
     }
 
+    /** A rival tribe's member is door width too once it is marked as one; plain wildlife beside it is not. */
+    @GameTest(template = "floor", batch = "doors", timeoutTicks = 100)
+    public static void rivalMembersAreDoorWidth(GameTestHelper helper) {
+        CreatureEntity rival = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), new BlockPos(2, 2, 2));
+        CreatureEntity wild = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), new BlockPos(4, 2, 4));
+        for (CreatureEntity c : List.of(rival, wild)) {
+            c.setNoAi(true);
+            c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("hexapod").apply(java.util.UUID.randomUUID()));
+        }
+        rival.getPersistentData().putUUID("PrimordiaRival", java.util.UUID.randomUUID()); // RivalCamps' member tag
+        helper.succeedWhen(() -> {
+            helper.assertTrue(rival.isDoorWidth() && rival.getBbWidth() <= (float) dev.primordia.core.anim.BodyFit.MAX_WIDTH + 1e-4f,
+                    "A rival tribe's member fits a one-block door: " + rival.getBbWidth());
+            helper.assertTrue(!wild.isDoorWidth() && wild.getBbWidth() > 1.0f, "Wildlife keeps its real width: " + wild.getBbWidth());
+        });
+    }
+
     /** A companion walks through a one-block doorway in a wall to the other side. */
     @GameTest(template = "floor", batch = "doors", timeoutTicks = 300)
     public static void companionWalksThroughADoorway(GameTestHelper helper) {
