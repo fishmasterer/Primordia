@@ -38,11 +38,13 @@ public class WindupMeleeGoal extends MeleeAttackGoal {
 
     private LivingEntity flanking;
     private int flanked;
+    private double[] flankTo;
+    private int flankRetry;
 
     /**
      * A second attacker goes round the back (rules in {@link PackTactics}): if an ally with a lower id, or the owner,
-     * is already on this target and this creature is still in front of it, it heads for the spot behind the target
-     * instead of crowding its face. Pack creatures and wild packmates both do it.
+     * is already on this target and this creature is not yet behind it, it goes round by the target's side to the
+     * spot behind instead of crowding its face. Pack creatures and wild packmates both do it.
      *
      * @return true if it is circling this tick
      */
@@ -50,14 +52,27 @@ public class WindupMeleeGoal extends MeleeAttackGoal {
         if (t != flanking) {
             flanking = t;
             flanked = 0;
+            flankTo = null;
+            flankRetry = 0;
         }
         double dx = mob.getX() - t.getX(), dz = mob.getZ() - t.getZ();
         if (!PackTactics.goesRound(othersOn(t), MoveRules.zone(t.yBodyRot, dx, dz), flanked)) return false;
         flanked++;
         mob.getLookControl().setLookAt(t, 30, 30);
-        if (flanked % 10 == 1) {
-            double[] to = PackTactics.behind(t.getX(), t.getZ(), t.yBodyRot, PackTactics.FLANK_DISTANCE + t.getBbWidth() / 2 + mob.getBbWidth() / 2);
-            if (!mob.getNavigation().moveTo(to[0], t.getY(), to[1], 1.2)) flanked = PackTactics.FLANK_TICKS; // no way round: go straight in
+        // Keep to one way round: a new path every few ticks can pick the other side each time and get nowhere. It is
+        // planned again only when the last one ran out or the spot behind the target has moved (it turned or walked).
+        double[] to = PackTactics.flankPoint(t.getX(), t.getZ(), t.yBodyRot, PackTactics.FLANK_DISTANCE + t.getBbWidth() / 2 + mob.getBbWidth() / 2,
+                dx, dz, (mob.getId() & 1) == 0);
+        boolean moved = flankTo == null || (to[0] - flankTo[0]) * (to[0] - flankTo[0]) + (to[1] - flankTo[1]) * (to[1] - flankTo[1]) > 1.5 * 1.5;
+        if (flanked < flankRetry) return false; // no way round a moment ago: straight in for now
+        if (flanked == 1 || moved || mob.getNavigation().isDone()) {
+            flankTo = to;
+            if (!mob.getNavigation().moveTo(to[0], t.getY(), to[1], 1.2)) {
+                // No path this time (in the air, or walled off): go straight in and look for a way round again shortly.
+                flankTo = null;
+                flankRetry = flanked + 10;
+                return false;
+            }
         }
         return true;
     }

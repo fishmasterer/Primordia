@@ -201,7 +201,8 @@ public final class Primordia {
     /** The Town Chest: turns vanilla items into a town's goods, up to the daily intake cap (civilization research 9.4). */
     public static final DeferredBlock<dev.primordia.neoforge.civ.TownChestBlock> TOWN_CHEST = BLOCKS.register("town_chest",
             () -> new dev.primordia.neoforge.civ.TownChestBlock(BlockBehaviour.Properties.of()
-                    .mapColor(net.minecraft.world.level.material.MapColor.WOOD).strength(2.5f).sound(SoundType.WOOD)));
+                    // Its model is a shaped strongbox, not a full cube, so the blocks beside it keep their faces.
+                    .mapColor(net.minecraft.world.level.material.MapColor.WOOD).strength(2.5f).sound(SoundType.WOOD).noOcclusion()));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> TOWN_CHEST_ITEM = ITEMS.register("town_chest",
             () -> new net.minecraft.world.item.BlockItem(TOWN_CHEST.get(), new net.minecraft.world.item.Item.Properties()));
     public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<dev.primordia.neoforge.civ.TownChestBlockEntity>> TOWN_CHEST_ENTITY =

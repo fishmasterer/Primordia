@@ -14,6 +14,20 @@ public final class JobRules {
     public static final int SUPPLY_RADIUS = 8;
     /** A builder places a block when it is this close (blocks, centre to centre). */
     public static final double REACH = 4.5;
+    /**
+     * A builder hands blocks up: height above its eyes costs nothing for this many blocks, so a tall building
+     * (a town's buildings, the tribe's Watchtower) goes up from the ground or a floor below at the same pace as a hut.
+     * Without it every block past the first few layers waited {@link #STUCK_TICKS} for a far placement
+     * (playtest, Dec 2026: "builders are way slower ... because they are taller and out of reach").
+     */
+    public static final double LIFT = 32;
+
+    /** How far a block at ({@code dx}, {@code dy}, {@code dz}) from a builder's eyes is, for {@link #REACH}. */
+    public static double reach(double dx, double dy, double dz) {
+        double up = dy > 0 ? Math.max(0, dy - LIFT) : dy;
+        return Math.sqrt(dx * dx + up * up + dz * dz);
+    }
+
     /** After this long without getting into reach, a builder places from where it stands if it is within {@link #FAR_REACH}. */
     public static final int STUCK_TICKS = 160;
     public static final double FAR_REACH = 10;

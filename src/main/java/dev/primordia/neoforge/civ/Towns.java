@@ -490,37 +490,60 @@ public final class Towns {
         return n;
     }
 
-    /** The town's size from its level, citizens, districts and landmarks (districts and landmarks come with buildings). */
-    /** One line on what the town's buildings do: districts, extra citizens, the Granary and cheer. */
+    /**
+     * What the town's buildings do, as the Hall's row of stats: districts, buildings, extra citizens, the Granary, mood,
+     * banked cheer, Renown, Claim Posts, the Spire, held cities, raids and robbers. One stat a line, as
+     * {@code icon TAB label TAB tooltip}; the tooltip's lines are split by "|", and one starting with "@" names a
+     * {@code primordia.ui.town.tip.*} lang key. It was one long line that ran off the Hall's page (playtest, Dec 2026).
+     */
     static String cityLine(MinecraftServer server, Town town, int rings) {
         var placed = TownSavedData.get(server).buildings(town.id());
         var data = TownSavedData.get(server);
         var posts = data.posts(town.id());
-        String postLine = "Claim Posts " + dev.primordia.core.civ.ClaimNodes.active(posts, data.onlineDays(town.id())) + "/"
-                + dev.primordia.core.civ.ClaimNodes.cap(TownChests.citizens(server, town.id()));
-        if (placed.isEmpty()) return "No buildings yet. Take a Blueprint to plan the first House. · " + postLine;
         List<String> parts = new ArrayList<>();
         var districts = dev.primordia.core.civ.TownEffects.districts(placed);
-        if (!districts.isEmpty()) parts.add("Districts: " + String.join(", ", districts.values().stream().map(d -> d.displayName).distinct().toList()));
-        int built = (int) placed.stream().filter(dev.primordia.core.civ.TownBuilding.Placed::done).count();
-        parts.add(built + " built, " + (placed.size() - built) + " going up");
+        if (!districts.isEmpty()) {
+            String names = String.join(", ", districts.values().stream().map(d -> d.displayName).distinct().toList());
+            parts.add(stat("parts", names, "Districts|Your town's districts: " + names + ".|Each adds 4 Renown and counts toward the next town size."));
+        }
+        if (placed.isEmpty()) {
+            parts.add(stat("role_builder", "No buildings yet", "Buildings|Take a Blueprint to plan the first House."));
+        } else {
+            int built = (int) placed.stream().filter(dev.primordia.core.civ.TownBuilding.Placed::done).count(), rising = placed.size() - built;
+            parts.add(stat("role_builder", built + "/" + placed.size() + " built",
+                    "Buildings|" + built + " finished, " + rising + " still going up.|Each finished building adds 1 Renown."));
+        }
         int extra = dev.primordia.core.civ.TownEffects.extraCitizens(placed);
-        if (extra > 0) parts.add("+" + extra + " citizens");
-        if (dev.primordia.core.civ.TownEffects.has(placed, dev.primordia.core.civ.TownBuilding.GRANARY)) parts.add("food store x2");
+        if (extra > 0) parts.add(stat("level", "+" + extra + " citizens", "Room|Your finished buildings make room for " + extra + " more citizens."));
+        if (dev.primordia.core.civ.TownEffects.has(placed, dev.primordia.core.civ.TownBuilding.GRANARY))
+            parts.add(stat("food", "Food x2", "Granary|The Granary doubles the food store."));
         int cheer = dev.primordia.core.civ.TownEffects.cheer(placed, rings);
-        if (cheer != 0) parts.add((cheer > 0 ? "+" : "") + cheer + " mood");
-        parts.add(Cheer.banked(server, town.id()) + " cheer banked");
-        parts.add("Renown " + dev.primordia.neoforge.civ.influence.Influence.of(server, town.id()));
-        parts.add(postLine);
+        if (cheer != 0) parts.add(stat("heart_social", (cheer > 0 ? "+" : "") + cheer + " mood",
+                "Mood|How well your buildings sit with each other.|Each point adds 2 Renown."));
+        parts.add(stat("role_crier", Cheer.banked(server, town.id()) + " cheer", "@cheer"));
+        parts.add(stat("senses", "Renown " + dev.primordia.neoforge.civ.influence.Influence.of(server, town.id()),
+                "Renown|Your town's pull on rival cities.|+ A Temple 10, a district 4, a town level 3|+ A finished building 1, a point of mood 2|+ The Renown of each Kindred city you hold"
+                        + "|A rival with more Renown near a city halves your pull there."));
+        int postCap = dev.primordia.core.civ.ClaimNodes.cap(TownChests.citizens(server, town.id()));
+        parts.add(stat("lock", "Posts " + dev.primordia.core.civ.ClaimNodes.active(posts, data.onlineDays(town.id())) + "/" + postCap,
+                "Claim Posts|Posts your town holds, of the " + postCap + " it may: 2, and 1 more for every 4 citizens."
+                        + "|Each costs " + dev.primordia.core.civ.ClaimNodes.UPKEEP + " wealth a day.|Sneak-use your Atlas to survey for a resource node to claim."));
+        var spire = Spire.count(server, town);
+        parts.add(stat("complexity", spire.atlas() == 0 ? "Spire" : "Spire " + spire.banners() + "/" + spire.need(), "Unity Spire|" + Spire.line(server, town)
+                + "|Every city on your Atlas that you win hangs a banner there."));
         var rivals = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
         int held = 0;
         for (UUID id : rivals.citiesOf(town.id())) if (rivals.existing(id, town.id()).map(dev.primordia.core.civ.rival.CityStanding::holds).orElse(false)) held++;
-        parts.add(Spire.line(server, town));
-        if (held > 0) parts.add("Holds " + held + " cit" + (held == 1 ? "y" : "ies") + ", each with a governor (set its focus at its Hall)");
+        if (held > 0) parts.add(stat("role_guard", "Holds " + held, "Held cities|Your town holds " + held + " cit" + (held == 1 ? "y" : "ies")
+                + ", each with a governor.|Set a governor's focus at its Hall."));
         String raid = dev.primordia.neoforge.civ.war.TownRaids.line(server, town);
-        if (!raid.endsWith("none announced")) parts.add(raid);
-        dev.primordia.neoforge.civ.rival.Robbery.line(server, town).ifPresent(parts::add);
-        return String.join(" · ", parts);
+        if (!raid.endsWith("none announced")) parts.add(stat("attack", "Raid", "Raid|" + (raid.startsWith("Raid: ") ? raid.substring(6) : raid)));
+        dev.primordia.neoforge.civ.rival.Robbery.line(server, town).ifPresent(l -> parts.add(stat("miss", "Robbers", "Robbers|" + l)));
+        return String.join("\n", parts);
+    }
+
+    private static String stat(String icon, String label, String tip) {
+        return icon + "\t" + label + "\t" + tip;
     }
 
     public static dev.primordia.core.civ.CitySize.State sizeState(MinecraftServer server, Town town) {

@@ -54,6 +54,11 @@ import java.util.function.BooleanSupplier;
 public class ShipEntity extends LivingEntity {
     private static final EntityDataAccessor<String> DATA_HULL = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<String> DATA_DESIGN = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.STRING);
+    /**
+     * The owner, sent to every client. The pilot's own client moves the ship, so it has to know whose ship this is:
+     * without it no client took the helm, the server waited for one, and the ship never left the pad.
+     */
+    private static final EntityDataAccessor<java.util.Optional<UUID>> DATA_OWNER = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.OPTIONAL_UUID);
     private static final EntityDataAccessor<Float> DATA_THRUST = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.FLOAT);
 
     /** Client: whether the local pilot holds jump. Set by the client setup; the server never asks. */
@@ -120,6 +125,7 @@ public class ShipEntity extends LivingEntity {
     /** Sets who and what this body is (server), with a full hull. */
     void setUp(ShipDesign d, UUID owner, int generation) {
         this.owner = owner;
+        entityData.set(DATA_OWNER, java.util.Optional.ofNullable(owner));
         this.generation = generation;
         setDesign(d);
         applyHull(true);
@@ -166,12 +172,14 @@ public class ShipEntity extends LivingEntity {
         super.defineSynchedData(b);
         b.define(DATA_HULL, Hull.DART.id);
         b.define(DATA_DESIGN, "");
+        b.define(DATA_OWNER, java.util.Optional.empty());
         b.define(DATA_THRUST, 0f);
     }
 
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
+        if (DATA_OWNER.equals(key) && level().isClientSide) owner = entityData.get(DATA_OWNER).orElse(null);
         if (DATA_HULL.equals(key) && level().isClientSide) {
             hull = Hull.byId(entityData.get(DATA_HULL)).orElse(Hull.DART);
             if (design.hull() != hull) design = ShipDesign.starter(hull);
@@ -214,6 +222,7 @@ public class ShipEntity extends LivingEntity {
         setDesign(ShipDesign.decode(tag.getString("Design")).orElse(ShipDesign.starter(saved)));
         applyHull(false);
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
+        entityData.set(DATA_OWNER, java.util.Optional.ofNullable(owner));
         generation = tag.getInt("Generation");
         super.readAdditionalSaveData(tag);
         NonNullList<ItemStack> items = NonNullList.withSize(bay.getContainerSize(), ItemStack.EMPTY);

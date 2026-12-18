@@ -733,6 +733,62 @@ public final class WildSpawnGameTests {
         helper.succeed();
     }
 
+    // ---- your own creatures fit through doors ---------------------------------------------------------------
+
+    /** The same body is too wide for a door while wild and slim enough once it is yours; turned wild again, wide again. */
+    @GameTest(template = "floor", batch = "doors")
+    public static void ownedCreaturesAreDoorWidth(GameTestHelper helper) {
+        var p = TestPlayers.mock(helper);
+        CreatureEntity c = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), new BlockPos(3, 2, 3));
+        c.setNoAi(true);
+        c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("hexapod").apply(java.util.UUID.randomUUID()));
+        float wild = c.getBbWidth();
+        helper.assertTrue(wild > 1.0f, "Wild, this body is wider than a block: " + wild);
+        c.tame(p);
+        helper.assertTrue(c.getBbWidth() <= (float) dev.primordia.core.anim.BodyFit.MAX_WIDTH + 1e-4f, "Yours, it fits a one-block door: " + c.getBbWidth());
+        c.setTame(false, false);
+        helper.assertTrue(c.getBbWidth() == wild, "Wild again, it has its real width back: " + c.getBbWidth());
+        helper.succeed();
+    }
+
+    /** A rival tribe's member is door width too once it is marked as one; plain wildlife beside it is not. */
+    @GameTest(template = "floor", batch = "doors", timeoutTicks = 100)
+    public static void rivalMembersAreDoorWidth(GameTestHelper helper) {
+        CreatureEntity rival = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), new BlockPos(2, 2, 2));
+        CreatureEntity wild = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), new BlockPos(4, 2, 4));
+        for (CreatureEntity c : List.of(rival, wild)) {
+            c.setNoAi(true);
+            c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("hexapod").apply(java.util.UUID.randomUUID()));
+        }
+        rival.getPersistentData().putUUID("PrimordiaRival", java.util.UUID.randomUUID()); // RivalCamps' member tag
+        helper.succeedWhen(() -> {
+            helper.assertTrue(rival.isDoorWidth() && rival.getBbWidth() <= (float) dev.primordia.core.anim.BodyFit.MAX_WIDTH + 1e-4f,
+                    "A rival tribe's member fits a one-block door: " + rival.getBbWidth());
+            helper.assertTrue(!wild.isDoorWidth() && wild.getBbWidth() > 1.0f, "Wildlife keeps its real width: " + wild.getBbWidth());
+        });
+    }
+
+    /** A companion walks through a one-block doorway in a wall to the other side. */
+    @GameTest(template = "floor", batch = "doors", timeoutTicks = 300)
+    public static void companionWalksThroughADoorway(GameTestHelper helper) {
+        for (int x = 0; x <= 6; x++)
+            for (int y = 2; y <= 3; y++)
+                if (x != 3) helper.setBlock(new BlockPos(x, y, 3), net.minecraft.world.level.block.Blocks.STONE);
+        var p = TestPlayers.mock(helper);
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        Vec3 v = helper.absoluteVec(new Vec3(3.5, 2, 5.5));
+        p.moveTo(v.x, v.y, v.z);
+        CreatureEntity pet = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), new BlockPos(3, 2, 1));
+        pet.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("hexapod").apply(java.util.UUID.randomUUID()));
+        pet.tame(p);
+        double wall = helper.absoluteVec(new Vec3(0, 0, 4)).z;
+        helper.onEachTick(() -> {
+            if (pet.getNavigation().isDone()) pet.getNavigation().moveTo(v.x, v.y, v.z, 1.0);
+        });
+        helper.succeedWhen(() -> helper.assertTrue(pet.getZ() > wall, "It should be through the doorway, at z " + (pet.getZ() - wall + 4)
+                + " of the test" + running(pet)));
+    }
+
     // ---- step 5: swimmers -----------------------------------------------------------------------------------
 
     static Niche waterNiche(int herd) {

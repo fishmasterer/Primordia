@@ -35,13 +35,13 @@ public final class PackTactics {
     public static final int FLANK_TICKS = 4 * 20;
 
     /**
-     * Whether this attacker goes round the back: someone else already has the target's attention, and it is
-     * still in front of it.
+     * Whether this attacker is still going round: someone else already has the target's attention, and it has not
+     * reached the target's rear yet.
      *
      * @param othersOnTarget how many allies (the owner included) are already on the same target, ahead of it
      */
     public static boolean goesRound(int othersOnTarget, MoveRules.Zone from, int flankedTicks) {
-        return othersOnTarget > 0 && from == MoveRules.Zone.FRONT && flankedTicks < FLANK_TICKS;
+        return othersOnTarget > 0 && from != MoveRules.Zone.REAR && flankedTicks < FLANK_TICKS;
     }
 
     /**
@@ -53,6 +53,24 @@ public final class PackTactics {
     public static double[] behind(double x, double z, double yawDeg, double distance) {
         double rad = Math.toRadians(yawDeg);
         return new double[] {x + Math.sin(rad) * distance, z - Math.cos(rad) * distance};
+    }
+
+    /**
+     * Where a flanker heads next. From the front it makes for the target's side first, the side it is already nearer
+     * (a straight line from front to rear runs through the target, and it would only push against it); from the
+     * side it goes on to the spot behind.
+     *
+     * @param dx,dz the flanker's position relative to the target
+     * @param tie   which side to take when it is dead ahead of the target
+     * @return {x, z}
+     */
+    public static double[] flankPoint(double x, double z, double yawDeg, double distance, double dx, double dz, boolean tie) {
+        if (MoveRules.zone(yawDeg, dx, dz) != MoveRules.Zone.FRONT) return behind(x, z, yawDeg, distance);
+        double rad = Math.toRadians(yawDeg);
+        double rx = Math.cos(rad), rz = Math.sin(rad); // the target's left: at right angles to its facing (-sin, cos)
+        double lateral = dx * rx + dz * rz;
+        double side = Math.abs(lateral) > 0.05 ? Math.signum(lateral) : tie ? 1 : -1;
+        return new double[] {x + rx * side * distance, z + rz * side * distance};
     }
 
     // ---- wildlife breaking away -----------------------------------------------------------------------------

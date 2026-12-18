@@ -401,8 +401,15 @@ public final class SpawnTests {
         check("told to Hunt, it fights to the end", !PackTactics.fallsBack(0.1, dev.primordia.core.companion.Order.HUNT, false));
         check("the first attacker goes straight in", !PackTactics.goesRound(0, dev.primordia.core.companion.MoveRules.Zone.FRONT, 0));
         check("the second goes round", PackTactics.goesRound(1, dev.primordia.core.companion.MoveRules.Zone.FRONT, 0));
-        check("once at the side or rear it strikes", !PackTactics.goesRound(1, dev.primordia.core.companion.MoveRules.Zone.REAR, 0)
-                && !PackTactics.goesRound(1, dev.primordia.core.companion.MoveRules.Zone.SIDE, 0));
+        check("from the side it keeps going, at the rear it strikes", !PackTactics.goesRound(1, dev.primordia.core.companion.MoveRules.Zone.REAR, 0)
+                && PackTactics.goesRound(1, dev.primordia.core.companion.MoveRules.Zone.SIDE, 0));
+        double[] side = PackTactics.flankPoint(0, 0, 0, 2, 0.5, 3, true);
+        check("from the front it makes for the side it is nearer, never through the target",
+                dev.primordia.core.companion.MoveRules.zone(0, side[0], side[1]) == dev.primordia.core.companion.MoveRules.Zone.SIDE && side[0] > 0);
+        check("dead ahead it still picks a side", Math.abs(PackTactics.flankPoint(0, 0, 0, 2, 0, 3, true)[0]) > 1.9
+                && PackTactics.flankPoint(0, 0, 0, 2, 0, 3, true)[0] == -PackTactics.flankPoint(0, 0, 0, 2, 0, 3, false)[0]);
+        double[] on = PackTactics.flankPoint(0, 0, 0, 2, 2, 0, true);
+        check("from the side it goes on to the rear", dev.primordia.core.companion.MoveRules.zone(0, on[0], on[1]) == dev.primordia.core.companion.MoveRules.Zone.REAR);
         check("it doesn't circle for ever", !PackTactics.goesRound(1, dev.primordia.core.companion.MoveRules.Zone.FRONT, PackTactics.FLANK_TICKS));
         double[] b = PackTactics.behind(0, 0, 0, 2);
         check("behind a body facing +z is -z", Math.abs(b[0]) < 1e-9 && Math.abs(b[1] + 2) < 1e-9);
