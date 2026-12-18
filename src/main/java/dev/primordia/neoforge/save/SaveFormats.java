@@ -242,6 +242,28 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    // ---- State under way, saved from foundations step 4 (each file is new, so v1 is its first version) -------------
+
+    /** World data {@code primordia_notices} (Notices): messages kept for a player's next login. */
+    public static final Migrations<CompoundTag> NOTICES = Versioned.nbt("notices")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_player_siege_fights} (PlayerSieges): sieges between player towns being fought tonight. */
+    public static final Migrations<CompoundTag> PLAYER_SIEGE_FIGHTS = Versioned.nbt("player_siege_fights")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_siege_nights} (Sieges): how far tonight has got at each besieged rival city. */
+    public static final Migrations<CompoundTag> SIEGE_NIGHTS = Versioned.nbt("siege_nights")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_tribe_rivalry} (TribeRivalry): open challenges and friendship offers between tribes. */
+    public static final Migrations<CompoundTag> TRIBE_RIVALRY = Versioned.nbt("tribe_rivalry")
+            .step(0, Versioned.introduced())
+            .build();
+
     // ---- Entities ---------------------------------------------------------------------------------------------
 
     /**

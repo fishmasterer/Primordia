@@ -518,4 +518,36 @@ public final class InfluenceGameTests {
         }
         helper.succeed();
     }
+
+    /** A festival needs its host at the stage, so closing the world breaks it up: nothing won, and the town told at next login. */
+    @GameTest(template = "floor", batch = "restart_festival", timeoutTicks = 200)
+    public static void aFestivalBreaksUpWhenTheWorldCloses(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Town town = town(helper, p, dev.primordia.core.civ.TownStyle.HEARTHBOUND);
+        var server = p.server;
+        RivalCity c = nearest(server, town);
+        meet(p, c);
+        BlockPos hall = new BlockPos(town.hall().x(), town.hall().y(), town.hall().z());
+        var plot = TownSavedData.get(server).buildings(town.id()).get(0).plot();
+        BlockPos stage = dev.primordia.neoforge.civ.TownBuildings.origin(hall, plot, town.hall().y());
+        helper.getLevel().setBlockAndUpdate(stage, Blocks.LECTERN.defaultBlockState());
+        helper.getLevel().setBlockAndUpdate(stage.below(), Blocks.STONE.defaultBlockState());
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) if (dx != 0 || dz != 0) {
+            helper.getLevel().setBlockAndUpdate(stage.offset(dx, -1, dz), Blocks.STONE.defaultBlockState());
+            helper.getLevel().setBlockAndUpdate(stage.offset(dx, 0, dz), Blocks.AIR.defaultBlockState());
+        }
+        p.moveTo(stage.getX() + 1.5, stage.getY(), stage.getZ() + 0.5);
+        InfluenceData.get(server).put(town.id(), InfluenceData.get(server).plan(town.id()).withGuests(java.util.List.of(c.id())));
+        Festivals.start(p, InfluenceRules.Kind.SONG, true).orElseThrow();
+        helper.assertTrue(Festivals.running(town.id()).isPresent(), "A festival is under way");
+        Festivals.stopping(server);
+        helper.assertTrue(Festivals.running(town.id()).isEmpty(), "It broke up");
+        helper.assertTrue(!dev.primordia.neoforge.util.Notices.waiting(server, p.getUUID()).isEmpty(), "The town hears of it at next login");
+        dev.primordia.neoforge.util.Notices.deliver(p);
+        cleanUp(helper, tribe);
+        InfluenceData.get(server).forget(town.id());
+        helper.succeed();
+    }
+
 }

@@ -217,4 +217,34 @@ public final class RivalGameTests {
         helper.assertTrue(!stack.isEmpty(), "favourite food resolves to a real item");
         helper.succeed();
     }
+
+    /** Closing the world takes the chief away, which calls a rival raid off. */
+    @GameTest(template = "floor", batch = "restart_rival_raid")
+    public static void aRivalRaidIsCalledOffWhenTheWorldCloses(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        Tribe t = tribe(helper, 1);
+        RivalTribe r = rivalAt(helper, t, new BlockPos(3, 1, 3));
+        dev.primordia.neoforge.tribe.RivalRaids.reset();
+        dev.primordia.neoforge.tribe.RivalRaids.start(server, t, r, 600);
+        helper.assertTrue(dev.primordia.neoforge.tribe.RivalRaids.raidOn(t.id()).isPresent(), "A raid is on its way");
+        dev.primordia.neoforge.tribe.RivalRaids.stopping(server);
+        helper.assertTrue(dev.primordia.neoforge.tribe.RivalRaids.raidOn(t.id()).isEmpty(), "Called off");
+        helper.succeed();
+    }
+
+    /** Closing the world takes the player away, which cancels a trial with no penalty. */
+    @GameTest(template = "floor", batch = "restart_rival_trial")
+    public static void aRivalTrialIsCancelledWhenTheWorldCloses(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        Tribe t = tribe(helper, 1);
+        RivalTribe r = rivalAt(helper, t, new BlockPos(3, 1, 3));
+        long retry = r.trials().retryAt();
+        dev.primordia.neoforge.tribe.RivalTrials.forTestsRun(server, t.chief(), r.id());
+        helper.assertTrue(dev.primordia.neoforge.tribe.RivalTrials.forTestsRunning(r.id()), "A trial is under way");
+        dev.primordia.neoforge.tribe.RivalTrials.stopping(server);
+        helper.assertTrue(!dev.primordia.neoforge.tribe.RivalTrials.forTestsRunning(r.id()), "Cancelled");
+        helper.assertTrue(RivalSavedData.get(server).get(r.id()).orElseThrow().trials().retryAt() == retry, "Not counted as failed");
+        helper.succeed();
+    }
+
 }
