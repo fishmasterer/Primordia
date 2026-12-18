@@ -129,6 +129,20 @@ public final class SaveGameTests {
         Journal storied = j.foundPart("fangs", dev.primordia.core.journal.PartFind.FOSSIL, 7);
         helper.assertTrue(JournalCodecs.JOURNAL.parse(NbtOps.INSTANCE, JournalCodecs.JOURNAL.encodeStart(NbtOps.INSTANCE, storied).getOrThrow())
                 .getOrThrow().chronicle().equals(storied.chronicle()) && storied.chronicle().size() == 2, "The chronicle round-trips");
+        // v3 (before body history): no bodies; it loads with none, and bodies round-trip.
+        CompoundTag v3Journal = ((CompoundTag) jt).copy();
+        v3Journal.putInt(Versioned.FIELD, 3);
+        v3Journal.remove("bodies");
+        helper.assertTrue(JournalCodecs.JOURNAL.parse(NbtOps.INSTANCE, v3Journal).getOrThrow().bodies().isEmpty(), "v3 journal loads with no bodies");
+        Journal worn = dev.primordia.neoforge.data.Journals.get(p);
+        helper.assertTrue(worn.bodies().size() == 1 && worn.bodies().get(0).body().equals(form.genome().orElseThrow()), "Hatching keeps the first body");
+        helper.assertTrue(JournalCodecs.JOURNAL.parse(NbtOps.INSTANCE, JournalCodecs.JOURNAL.encodeStart(NbtOps.INSTANCE, worn).getOrThrow())
+                .getOrThrow().bodies().equals(worn.bodies()), "Bodies round-trip");
+        var wbuf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC.encode(wbuf,
+                new dev.primordia.neoforge.network.SyncJournalPayload(dev.primordia.neoforge.data.Journals.snapshot(p)));
+        helper.assertTrue(dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC.decode(wbuf).snapshot().bodies().equals(worn.bodies()),
+                "Bodies reach the client");
         Journal marked = j.learn("prompt:greet");
         helper.assertTrue(JournalCodecs.JOURNAL.parse(NbtOps.INSTANCE, JournalCodecs.JOURNAL.encodeStart(NbtOps.INSTANCE, marked).getOrThrow())
                 .getOrThrow().hasLearned("prompt:greet"), "Marks round-trip");

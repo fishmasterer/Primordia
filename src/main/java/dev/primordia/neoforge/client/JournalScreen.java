@@ -345,6 +345,7 @@ public class JournalScreen extends Screen {
             case LINEAGE -> {
                 // The chronicle comes first: the story is read more often than the marks are.
                 out.add(new Row(Tidepool.tr("journal.chronicle.row"), Tidepool.tr("journal.chronicle.count", snap.chronicle().size()), T.muted(), false));
+                out.add(new Row(Tidepool.tr("journal.bodies.row"), Tidepool.tr("journal.bodies.count", snap.bodies().size()), T.muted(), false));
                 for (JournalPages.LineageRow r : snap.lineage()) out.add(new Row(r.mark(), r.stage(), dev.primordia.core.lineage.Path.ofName(r.mark()).colour, false));
                 if (!snap.lean().isEmpty()) out.add(new Row(Tidepool.tr("journal.lineage.now"), leanMark(), T.muted(), true));
             }
@@ -687,6 +688,7 @@ public class JournalScreen extends Screen {
             case PARTS -> drawPart(g);
             case LINEAGE -> {
                 if (selected == 0) drawChronicle(g);
+                else if (selected == 1) drawBodies(g);
                 else { pager(g, pageX() + pageW()); drawLineage(g); }
             }
             case PACK -> drawPack(g);
@@ -2163,7 +2165,7 @@ public class JournalScreen extends Screen {
     /** One finished stage: its mark, the body at that moment, what earned it and what it did next. */
     private void drawLineage(GuiGraphics g) {
         List<JournalPages.LineageRow> rows = snap.lineage();
-        int selected = this.selected - 1; // the first row is the chronicle
+        int selected = this.selected - 2; // the first rows are the chronicle and the bodies
         if (selected >= rows.size()) { // the "Now" row, or an empty page
             int y = pageTitle(g, Tidepool.tr("journal.lineage.now_title"), "");
             if (snap.lean().isEmpty()) {
@@ -2274,6 +2276,56 @@ public class JournalScreen extends Screen {
         if (tip != null) T.tooltip(g, font, List.of(tip), mouseX, mouseY, width, height);
     }
 
+    // ---- the bodies worn: how the creature changed ----------------------------------------------------------------
+
+    /**
+     * Every body the player has worn, one to a page, the newest first: the body on a stand, its generation and day,
+     * and the parts it gained and lost against the body before.
+     */
+    private void drawBodies(GuiGraphics g) {
+        var bodies = snap.bodies();
+        pagerCount(g, pageX() + pageW(), bodies.size());
+        if (bodies.isEmpty()) {
+            int y = pageTitle(g, Tidepool.tr("journal.bodies.title"), "");
+            drawWrapped(g, Tidepool.tr("journal.bodies.empty"), pageX(), y, pageW(), T.muted());
+            return;
+        }
+        int at = bodies.size() - 1 - page; // page 1 is the body worn now
+        var e = bodies.get(at);
+        int x = pageX(), w = pageW(), bottom = pageBottom();
+        int y = pageTitle(g, e.body().name().isEmpty() ? Tidepool.tr("journal.bodies.title") : e.body().name(),
+                Tidepool.tr(page == 0 ? "journal.bodies.now" : "journal.chronicle.day", e.day() + 1));
+        int boxH = 70;
+        T.card(g, x, y, w, boxH);
+        float yaw = dev.primordia.neoforge.client.ui.CreaturePortrait.FRONT + (net.minecraft.Util.getMillis() % 40_000L) * 360f / 40_000f;
+        dev.primordia.neoforge.client.ui.CreaturePortrait.draw(g, e.body(), x + 3, y + 3, x + w - 3, y + boxH - 3, yaw, 12, true,
+                new dev.primordia.core.look.FaceInput(0, 0, e.body().name().hashCode(), false, false));
+        y += boxH + 4;
+        y = fact(g, Tidepool.tr("journal.lineage.generation"), String.valueOf(e.body().generation()), y, T.text());
+        y = fact(g, Tidepool.tr("journal.lineage.day"), String.valueOf(e.day() + 1), y, T.text());
+        y = fact(g, Tidepool.tr("journal.bodies.parts"), String.valueOf(e.body().parts().size()), y, T.text()) + 2;
+        if (at == 0) {
+            drawClipped(g, Tidepool.tr("journal.bodies.first"), x, y, w, T.muted(), bottom);
+            return;
+        }
+        var change = dev.primordia.core.journal.BodyHistory.diff(bodies.get(at - 1).body(), e.body());
+        if (change.none()) {
+            drawClipped(g, Tidepool.tr("journal.bodies.reshaped"), x, y, w, T.muted(), bottom);
+            return;
+        }
+        if (!change.gained().isEmpty()) y = drawClipped(g, Tidepool.tr("journal.bodies.gained", partNames(change.gained())), x, y, w, GOOD_INK, bottom) + 1;
+        if (!change.lost().isEmpty()) drawClipped(g, Tidepool.tr("journal.bodies.lost", partNames(change.lost())), x, y, w, BAD_INK, bottom);
+    }
+
+    /** Part ids as names in a row: "Fangs, Big Feet x2". */
+    private static String partNames(List<String> ids) {
+        java.util.LinkedHashMap<String, Integer> n = new java.util.LinkedHashMap<>();
+        for (String id : ids) n.merge(partName(id), 1, Integer::sum);
+        List<String> out = new ArrayList<>();
+        n.forEach((name, k) -> out.add(k > 1 ? name + " x" + k : name));
+        return String.join(", ", out);
+    }
+
     // ---- Search: one box over the whole book ------------------------------------------------------------------
 
     /** What is typed in the search box; kept while the game runs, so the journal reopens on the same search. */
@@ -2350,7 +2402,7 @@ public class JournalScreen extends Screen {
         var marks = snap.lineage();
         for (int i = 0; i < marks.size(); i++) {
             var r = marks.get(i);
-            int row = i + 1; // the chronicle is the first row
+            int row = i + 2; // the chronicle and the bodies are the first rows
             add.accept(new dev.primordia.core.journal.JournalSearch.Item(dev.primordia.core.journal.JournalSearch.Kind.LINEAGE, String.valueOf(row), r.mark(),
                     r.stage() + ". " + r.detail() + ". " + r.effect()), () -> select(Tab.LINEAGE, row));
         }

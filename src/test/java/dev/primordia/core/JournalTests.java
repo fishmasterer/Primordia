@@ -44,6 +44,7 @@ public final class JournalTests {
         chronicleKeepsTheStory();
         searchFindsAcrossTheBook();
         speciesAreSightedAndFiltered();
+        bodiesAreKept();
         System.out.println("Journal tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -392,6 +393,39 @@ public final class JournalTests {
         for (var f : F.getEnumConstants()) check("lang names filter " + f.id, LANG.contains("\"primordia.ui.journal.species.filter." + f.id + "\""));
         for (var k : List.of("met", "befriended", "hunted", "allied", "dominated"))
             check("lang names history line " + k, LANG.contains("\"primordia.ui.journal.species.history." + k + "\""));
+    }
+
+    /** Body history: each body worn is kept, a day of edits is one body, the first is never dropped, and a diff names parts. */
+    static void bodiesAreKept() {
+        var H = dev.primordia.core.journal.BodyHistory.class;
+        var base = dev.primordia.core.tidepool.SwimParts.starter(java.util.UUID.randomUUID(), "Mossback");
+        java.util.function.IntFunction<dev.primordia.core.genome.Genome> with = n -> {
+            var parts = new java.util.ArrayList<>(base.parts());
+            for (int i = 0; i < n; i++) parts.add(new dev.primordia.core.genome.PartPlacement("primordia:test_" + (i % 3), 0, 0,
+                    new dev.primordia.core.anim.Vec3(i, 0, 0), 1, false));
+            return base.withParts(parts);
+        };
+        Journal j = Journal.EMPTY.wore(base, 1);
+        check("the first body is kept", j.bodies().size() == 1 && j.bodies().get(0).day() == 1);
+        check("the same body again changes nothing", j.wore(base, 2) == j);
+        Journal sameDay = j.wore(with.apply(1), 1);
+        check("the first body stays when changed on its day", sameDay.bodies().size() == 2);
+        check("a day of edits is one body", sameDay.wore(with.apply(2), 1).bodies().size() == 2
+                && sameDay.wore(with.apply(2), 1).bodies().get(1).body().equals(with.apply(2)));
+        check("the next day's body is a new one", sameDay.wore(with.apply(2), 2).bodies().size() == 3);
+        check("bodies survive other changes", sameDay.meet("grazer", "Grazer", 3).learn("prompt:greet")
+                .note(dev.primordia.core.journal.Chronicle.Kind.LEVEL, "2", "", 3).bodies().size() == 2);
+        Journal many = j;
+        for (int i = 1; i <= dev.primordia.core.journal.BodyHistory.KEEP + 10; i++) many = many.wore(with.apply(i), 1 + i);
+        check("bodies are capped", many.bodies().size() == dev.primordia.core.journal.BodyHistory.KEEP);
+        check("the first body is never dropped", many.bodies().get(0).body().equals(base));
+        check("the newest body is last", many.bodies().get(many.bodies().size() - 1).body().equals(with.apply(dev.primordia.core.journal.BodyHistory.KEEP + 10)));
+        var change = dev.primordia.core.journal.BodyHistory.diff(with.apply(1), with.apply(4));
+        check("a diff names what was gained: " + change, change.gained().equals(List.of("primordia:test_0", "primordia:test_1", "primordia:test_2")) && change.lost().isEmpty());
+        var back = dev.primordia.core.journal.BodyHistory.diff(with.apply(4), with.apply(1));
+        check("and what was lost", back.lost().size() == 3 && back.gained().isEmpty());
+        check("the same parts are no change", dev.primordia.core.journal.BodyHistory.diff(base, base).none());
+        check("history is in " + H.getSimpleName(), true);
     }
 
     static void check(String name, boolean ok) {

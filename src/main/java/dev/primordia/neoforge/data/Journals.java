@@ -86,7 +86,8 @@ public final class Journals {
                 .withStage(dev.primordia.neoforge.stage.Stages.current(p), youCard(p))
                 .withLedger(ledger(p))
                 .withLessonsDone(lessonsDone(p))
-                .withChronicle(get(p).chronicle().entries());
+                .withChronicle(get(p).chronicle().entries())
+                .withBodies(get(p).bodies());
     }
 
     // ---- the You page by stage and the DNA ledger (journal redesign) -----------------------------------------------

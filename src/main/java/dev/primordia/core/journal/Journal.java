@@ -19,10 +19,11 @@ import java.util.Set;
  * @param learned     onboarding marks: instinct prompts retired ("prompt:greet") and field-note pages met
  *                    ("page:stealth"). Kept for good, so a prompt never comes back once the player has done it.
  * @param chronicle   the player's story so far, a dated line for each first ({@link Chronicle})
+ * @param bodies      the bodies the player has worn, oldest first ({@link BodyHistory})
  */
 public record Journal(Map<String, SpeciesRecord> species, Map<String, PartFind> parts, Map<DnaSource, Integer> dnaBySource,
-                      boolean bookGiven, Set<String> seen, Set<String> learned, Chronicle chronicle) {
-    public static final Journal EMPTY = new Journal(Map.of(), Map.of(), Map.of(), false, Set.of(), Set.of(), Chronicle.EMPTY);
+                      boolean bookGiven, Set<String> seen, Set<String> learned, Chronicle chronicle, java.util.List<BodyHistory.Entry> bodies) {
+    public static final Journal EMPTY = new Journal(Map.of(), Map.of(), Map.of(), false, Set.of(), Set.of(), Chronicle.EMPTY, java.util.List.of());
 
     public Journal {
         species = Map.copyOf(species);
@@ -31,17 +32,24 @@ public record Journal(Map<String, SpeciesRecord> species, Map<String, PartFind> 
         seen = seen == null ? Set.of() : Set.copyOf(seen);
         learned = learned == null ? Set.of() : Set.copyOf(learned);
         if (chronicle == null) chronicle = Chronicle.EMPTY;
+        bodies = bodies == null ? java.util.List.of() : java.util.List.copyOf(bodies);
     }
 
     public Journal(Map<String, SpeciesRecord> species, Map<String, PartFind> parts, Map<DnaSource, Integer> dnaBySource,
                    boolean bookGiven, Set<String> seen, Set<String> learned) {
-        this(species, parts, dnaBySource, bookGiven, seen, learned, Chronicle.EMPTY);
+        this(species, parts, dnaBySource, bookGiven, seen, learned, Chronicle.EMPTY, java.util.List.of());
+    }
+
+    /** Keeps a body the player now wears ({@link BodyHistory#add}). */
+    public Journal wore(dev.primordia.core.genome.Genome body, long day) {
+        java.util.List<BodyHistory.Entry> b = BodyHistory.add(bodies, body, day);
+        return b == bodies ? this : new Journal(species, parts, dnaBySource, bookGiven, seen, learned, chronicle, b);
     }
 
     /** Writes a line in the chronicle. Returns this journal if the line was already there. */
     public Journal note(Chronicle.Kind kind, String subject, String detail, long day) {
         Chronicle c = chronicle.add(kind, subject, detail, day);
-        return c == chronicle ? this : new Journal(species, parts, dnaBySource, bookGiven, seen, learned, c);
+        return c == chronicle ? this : new Journal(species, parts, dnaBySource, bookGiven, seen, learned, c, bodies);
     }
 
     public Journal(Map<String, SpeciesRecord> species, Map<String, PartFind> parts, Map<DnaSource, Integer> dnaBySource,
@@ -59,7 +67,7 @@ public record Journal(Map<String, SpeciesRecord> species, Map<String, PartFind> 
         if (mark == null || mark.isEmpty() || learned.contains(mark)) return this;
         Set<String> l = new HashSet<>(learned);
         l.add(mark);
-        return new Journal(species, parts, dnaBySource, bookGiven, seen, l, chronicle);
+        return new Journal(species, parts, dnaBySource, bookGiven, seen, l, chronicle, bodies);
     }
 
     public Journal(Map<String, SpeciesRecord> species, Map<String, PartFind> parts, Map<DnaSource, Integer> dnaBySource,
@@ -81,12 +89,12 @@ public record Journal(Map<String, SpeciesRecord> species, Map<String, PartFind> 
         if (speciesId == null || speciesId.isEmpty() || species.containsKey(speciesId) || seen.contains(speciesId)) return this;
         Set<String> s = new HashSet<>(seen);
         s.add(speciesId);
-        return new Journal(species, parts, dnaBySource, bookGiven, s, learned, chronicle);
+        return new Journal(species, parts, dnaBySource, bookGiven, s, learned, chronicle, bodies);
     }
 
     /** Marks the book as given. Returns this journal if it already was. */
     public Journal giveBook() {
-        return bookGiven ? this : new Journal(species, parts, dnaBySource, true, seen, learned, chronicle);
+        return bookGiven ? this : new Journal(species, parts, dnaBySource, true, seen, learned, chronicle, bodies);
     }
 
     public boolean hasMet(String speciesId) {
@@ -100,7 +108,7 @@ public record Journal(Map<String, SpeciesRecord> species, Map<String, PartFind> 
         m.put(speciesId, new SpeciesRecord(name, day, 0, 0));
         Set<String> s = new HashSet<>(seen);
         s.remove(speciesId);
-        return new Journal(m, parts, dnaBySource, bookGiven, s, learned, chronicle.add(Chronicle.Kind.MET, name, speciesId, day));
+        return new Journal(m, parts, dnaBySource, bookGiven, s, learned, chronicle.add(Chronicle.Kind.MET, name, speciesId, day), bodies);
     }
 
     public Journal befriend(String speciesId, String name, long day) {
@@ -110,7 +118,7 @@ public record Journal(Map<String, SpeciesRecord> species, Map<String, PartFind> 
         Map<String, SpeciesRecord> m = new HashMap<>(j.species);
         m.put(speciesId, r.withBefriended(r.befriended() + 1));
         return new Journal(m, parts, dnaBySource, bookGiven, j.seen, learned,
-                r.befriended() == 0 ? j.chronicle.add(Chronicle.Kind.BEFRIENDED, r.name(), speciesId, day) : j.chronicle);
+                r.befriended() == 0 ? j.chronicle.add(Chronicle.Kind.BEFRIENDED, r.name(), speciesId, day) : j.chronicle, bodies);
     }
 
     public Journal hunt(String speciesId, String name, long day) {
@@ -120,7 +128,7 @@ public record Journal(Map<String, SpeciesRecord> species, Map<String, PartFind> 
         Map<String, SpeciesRecord> m = new HashMap<>(j.species);
         m.put(speciesId, r.withHunted(r.hunted() + 1));
         return new Journal(m, parts, dnaBySource, bookGiven, j.seen, learned,
-                r.hunted() == 0 ? j.chronicle.add(Chronicle.Kind.HUNTED, r.name(), speciesId, day) : j.chronicle);
+                r.hunted() == 0 ? j.chronicle.add(Chronicle.Kind.HUNTED, r.name(), speciesId, day) : j.chronicle, bodies);
     }
 
     /** Settles a species' bond (Allied or Dominated). A species met before keeps its counts. */
@@ -129,7 +137,7 @@ public record Journal(Map<String, SpeciesRecord> species, Map<String, PartFind> 
         if (r == null) return this;
         Map<String, SpeciesRecord> m = new HashMap<>(species);
         m.put(speciesId, r.withBond(bond));
-        return new Journal(m, parts, dnaBySource, bookGiven, seen, learned, chronicle);
+        return new Journal(m, parts, dnaBySource, bookGiven, seen, learned, chronicle, bodies);
     }
 
     /** Settles a species' bond and writes the day it happened in the chronicle. */
@@ -153,7 +161,7 @@ public record Journal(Map<String, SpeciesRecord> species, Map<String, PartFind> 
         if (r == null || r.studied(rung)) return this;
         Map<String, SpeciesRecord> m = new HashMap<>(species);
         m.put(speciesId, r.withStudied(rung));
-        return new Journal(m, parts, dnaBySource, bookGiven, seen, learned, chronicle);
+        return new Journal(m, parts, dnaBySource, bookGiven, seen, learned, chronicle, bodies);
     }
 
     /** One of a met species seen near the player, at a place. A species not met yet changes nothing. */
@@ -164,7 +172,7 @@ public record Journal(Map<String, SpeciesRecord> species, Map<String, PartFind> 
         if (n == r) return this;
         Map<String, SpeciesRecord> m = new HashMap<>(species);
         m.put(speciesId, n);
-        return new Journal(m, parts, dnaBySource, bookGiven, seen, learned, chronicle);
+        return new Journal(m, parts, dnaBySource, bookGiven, seen, learned, chronicle, bodies);
     }
 
     /** Records a Keepsake of a species' part (creature loot, step 2), meeting the species if needed. */
@@ -176,7 +184,7 @@ public record Journal(Map<String, SpeciesRecord> species, Map<String, PartFind> 
         if (n == r) return j;
         Map<String, SpeciesRecord> m = new HashMap<>(j.species);
         m.put(speciesId, n);
-        return new Journal(m, parts, dnaBySource, bookGiven, j.seen, learned, j.chronicle);
+        return new Journal(m, parts, dnaBySource, bookGiven, j.seen, learned, j.chronicle, bodies);
     }
 
     /** Records how a part was found. The first find is kept. */
@@ -184,7 +192,7 @@ public record Journal(Map<String, SpeciesRecord> species, Map<String, PartFind> 
         if (partId == null || partId.isEmpty() || parts.containsKey(partId) || how == PartFind.STARTER) return this;
         Map<String, PartFind> m = new HashMap<>(parts);
         m.put(partId, how);
-        return new Journal(species, m, dnaBySource, bookGiven, seen, learned, chronicle);
+        return new Journal(species, m, dnaBySource, bookGiven, seen, learned, chronicle, bodies);
     }
 
     /** Records how a part was found and writes the day in the chronicle. The first find is kept. */
@@ -198,7 +206,7 @@ public record Journal(Map<String, SpeciesRecord> species, Map<String, PartFind> 
         Map<DnaSource, Integer> m = new EnumMap<>(DnaSource.class);
         m.putAll(dnaBySource);
         m.merge(source, amount, Integer::sum);
-        return new Journal(species, parts, m, bookGiven, seen, learned, chronicle);
+        return new Journal(species, parts, m, bookGiven, seen, learned, chronicle, bodies);
     }
 
     public Journal earned(String reason, int amount) {

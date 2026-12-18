@@ -73,6 +73,11 @@ public final class JournalCodecs {
             l -> new dev.primordia.core.journal.Chronicle(l.stream().flatMap(java.util.Optional::stream).toList()),
             c -> c.entries().stream().map(java.util.Optional::of).toList());
 
+    private static final Codec<dev.primordia.core.journal.BodyHistory.Entry> BODY = RecordCodecBuilder.create(i -> i.group(
+            GenomeCodecs.GENOME.fieldOf("body").forGetter(dev.primordia.core.journal.BodyHistory.Entry::body),
+            Codec.LONG.optionalFieldOf("day", 0L).forGetter(dev.primordia.core.journal.BodyHistory.Entry::day)
+    ).apply(i, dev.primordia.core.journal.BodyHistory.Entry::new));
+
     private static final Codec<Journal> CURRENT_JOURNAL = RecordCodecBuilder.create(i -> i.group(
             Codec.unboundedMap(Codec.STRING, SPECIES).optionalFieldOf("species", Map.of()).forGetter(Journal::species),
             PARTS.optionalFieldOf("parts", Map.of()).forGetter(Journal::parts),
@@ -82,7 +87,8 @@ public final class JournalCodecs {
                     .optionalFieldOf("seen", java.util.Set.of()).forGetter(Journal::seen),
             Codec.STRING.listOf().<java.util.Set<String>>xmap(java.util.Set::copyOf, java.util.List::copyOf)
                     .optionalFieldOf("learned", java.util.Set.of()).forGetter(Journal::learned),
-            CHRONICLE.optionalFieldOf("chronicle", dev.primordia.core.journal.Chronicle.EMPTY).forGetter(Journal::chronicle)
+            CHRONICLE.optionalFieldOf("chronicle", dev.primordia.core.journal.Chronicle.EMPTY).forGetter(Journal::chronicle),
+            BODY.listOf().optionalFieldOf("bodies", java.util.List.of()).forGetter(Journal::bodies)
     ).apply(i, Journal::new));
 
     /** The saved journal, with its save version (see {@link dev.primordia.neoforge.save.SaveFormats#JOURNAL}). */
