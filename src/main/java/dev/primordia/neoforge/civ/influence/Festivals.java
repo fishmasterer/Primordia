@@ -239,10 +239,10 @@ public final class Festivals {
     static void menu(ServerPlayer p, Town t, BlockPos stage) {
         MinecraftServer server = p.server;
         InfluenceData.Plan plan = InfluenceData.get(server).plan(t.id());
-        Notify.chat(p, Notify.Tone.NEWS, "civ.festivals.festival_stage", t.name());
+        Notify.news(p, Notify.Tone.NEWS, "civ.festivals.festival_stage", t.name());
         Optional<Session> now = running(t.id());
         if (now.isPresent()) {
-            Notify.chat(p, Notify.Tone.NEWS, "civ.festivals.under_way", now.get().kind.displayName);
+            Notify.news(p, Notify.Tone.NEWS, "civ.festivals.under_way", now.get().kind.displayName);
             return;
         }
         List<String> names = new ArrayList<>();
@@ -253,7 +253,7 @@ public final class Festivals {
         p.sendSystemMessage(Component.literal(free ? "Your first festival is free (Hearthbound)."
                 : "The feast table takes " + dev.primordia.core.civ.TownGoods.FESTIVAL_FOOD + " food and " + InfluenceRules.FESTIVAL_WEALTH
                 + " wealth. Foods in a barrel or chest by the lectern add variety; music, banners and fireworks add more.").withStyle(ChatFormatting.GRAY));
-        refusal(server, t, p, false).ifPresent(r -> p.sendSystemMessage(Component.literal(r).withStyle(ChatFormatting.RED)));
+        refusal(server, t, p, false).ifPresent(r -> dev.primordia.neoforge.util.Notify.bar(p, Component.literal(r).withStyle(ChatFormatting.RED)));
         MutableComponent row = Component.empty();
         for (InfluenceRules.Kind k : InfluenceRules.Kind.values())
             row.append(Influence.button("[Hold a " + k.displayName + "] ", "/festival " + k.name().toLowerCase(), k.description));
@@ -304,7 +304,7 @@ public final class Festivals {
     }
 
     static <T> Optional<T> refuse(ServerPlayer p, String why) {
-        p.sendSystemMessage(Component.literal(why).withStyle(ChatFormatting.RED));
+        dev.primordia.neoforge.util.Notify.bar(p, Component.literal(why).withStyle(ChatFormatting.RED));
         return Optional.empty();
     }
 
@@ -356,10 +356,10 @@ public final class Festivals {
                 .withStyle(ChatFormatting.GOLD));
         if (kind == InfluenceRules.Kind.FAIR) Fair.announce(host, s);
         if (kind == InfluenceRules.Kind.GAMES)
-            Notify.chat(host, Notify.Tone.HINT, "civ.festivals.stay_by_stage_three");
+            Notify.news(host, Notify.Tone.HINT, "civ.festivals.stay_by_stage_three");
         if (kind == InfluenceRules.Kind.GAMES) RivalGames.begin(server, t, s);
         if (kind == InfluenceRules.Kind.SONG)
-            Notify.chat(host, Notify.Tone.NEWS, "civ.festivals.stay_in_social_stance");
+            Notify.news(host, Notify.Tone.NEWS, "civ.festivals.stay_in_social_stance");
         return s;
     }
 

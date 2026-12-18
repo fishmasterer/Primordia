@@ -252,7 +252,7 @@ public final class Spire {
         Town t = at.get();
         SpireRules.Count c = count(server, t);
         if (!RivalCities.members(server, t).contains(p.getUUID())) {
-            Notify.chat(p, Notify.Tone.NOTE, "civ.spire.possessive", t.name(), c.line());
+            Notify.news(p, Notify.Tone.NOTE, "civ.spire.possessive", t.name(), c.line());
             return;
         }
         boolean leader = t.leader().equals(p.getUUID());
@@ -324,7 +324,7 @@ public final class Spire {
         Skyfall.raised(server, t.id(), level.getGameTime());
         for (UUID id : RivalCities.members(server, t)) {
             ServerPlayer m = server.getPlayerList().getPlayer(id);
-            if (m != null) Notify.chat(m, Notify.Tone.NOTE, "civ.spire.watch_sky_star_will");
+            if (m != null) Notify.news(m, Notify.Tone.NOTE, "civ.spire.watch_sky_star_will");
         }
         server.getPlayerList().broadcastSystemMessage(Notify.text("civ.spire.raised_last_banner_on", leader.getName().getString(), t.name()).withStyle(ChatFormatting.GOLD), false);
         NeoForge.EVENT_BUS.post(new CityEvent.SpireRaised(server, t.id()));

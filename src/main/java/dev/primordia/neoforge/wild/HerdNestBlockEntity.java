@@ -211,7 +211,7 @@ public class HerdNestBlockEntity extends BlockEntity {
         setChanged();
         HerdNests.markMaps(p, this);
         Welcome w = HerdNests.welcome(p, species);
-        p.sendSystemMessage(Notify.text("wild.herd_nest_block_entity.found_herd_nest", speciesName()).withStyle(ChatFormatting.GOLD)
+        dev.primordia.neoforge.util.Notify.event(p, "creature", Notify.text("wild.herd_nest_block_entity.found_herd_nest", speciesName()).withStyle(ChatFormatting.GOLD)
                 .append(Component.literal(HerdNestRules.describe(w)).withStyle(ChatFormatting.GRAY)));
     }
 

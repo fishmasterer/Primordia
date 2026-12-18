@@ -152,7 +152,7 @@ public final class Atlas {
         }
         RivalCityData.get(p.server).addNode(t.get().id(), new RivalCityData.Node(level.dimension().location().toString(), at.getX(), at.getZ(), kind.get().id));
         level.playSound(null, at, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
-        Notify.chat(p, Notify.Tone.NEWS, "civ.atlas.found_marked_on_town", kind.get().displayName, ClaimNodes.dailyYield(kind.get(), Math.hypot(at.getX() - t.get().hall().x(), at.getZ() - t.get().hall().z())), kind.get().good.name().toLowerCase());
+        Notify.event(p, "town", "civ.atlas.found_marked_on_town", kind.get().displayName, ClaimNodes.dailyYield(kind.get(), Math.hypot(at.getX() - t.get().hall().x(), at.getZ() - t.get().hall().z())), kind.get().good.name().toLowerCase());
         return kind;
     }
 

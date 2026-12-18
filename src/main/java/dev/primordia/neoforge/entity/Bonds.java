@@ -86,7 +86,7 @@ public final class Bonds {
             var choices = Bond.favouriteChoices(c.diet());
             if (!choices.isEmpty()) {
                 c.bond.setFavourite(choices.get(c.getRandom().nextInt(choices.size())));
-                if (owner != null) Notify.chat(owner, Notify.Tone.NOTE, "entity.bonds.favourite_food_right_click", c.getName().getString(), itemName(c.bond.favourite()));
+                if (owner != null) Notify.news(owner, Notify.Tone.NOTE, "entity.bonds.favourite_food_right_click", c.getName().getString(), itemName(c.bond.favourite()));
             }
         }
         int before = c.bond.value();
@@ -98,7 +98,7 @@ public final class Bonds {
         if (walked > 0 && owner != null) after(c, owner, walked, c.getName().getString() + " loved the walk", wanted == Bond.Want.WALK);
         Bond.Want started = c.bond.updateWant(now, near, new java.util.Random(c.getRandom().nextLong()), c.getX(), c.getZ());
         if (started != null && owner != null) {
-            Notify.chat(owner, Notify.Tone.NEWS, "entity.bonds.answer_within_minutes_for", c.getName().getString(), started.describe(itemName(c.bond.favourite())), Bond.WANT_WINDOW_TICKS / 1200);
+            Notify.news(owner, Notify.Tone.NEWS, "entity.bonds.answer_within_minutes_for", c.getName().getString(), started.describe(itemName(c.bond.favourite())), Bond.WANT_WINDOW_TICKS / 1200);
             c.playSound(PrimordiaSounds.SCENT.get(), 1.0f, 1.2f);
         }
         if (c.bond.want() != null && c.tickCount % 60 < ticks && c.level() instanceof ServerLevel sl) {
@@ -120,7 +120,7 @@ public final class Bonds {
         c.applyBond();
         Bond.Tier now = c.bond.tier();
         if (now == before || p == null) return;
-        Notify.chat(p, Notify.Tone.NEWS, "entity.bonds.now_bond", c.getName().getString(), now.title(), c.bond.value(), perk(now));
+        Notify.event(p, "pack", "entity.bonds.now_bond", c.getName().getString(), now.title(), c.bond.value(), perk(now));
         c.playSound(PrimordiaSounds.MILESTONE.get(), 0.8f, 1.0f);
     }
 

@@ -120,7 +120,7 @@ public final class CompanionRecall {
             boolean done = p == null || found != null || now >= w.until();
             if (p != null && found instanceof CreatureEntity c && c.isAlive()) bring(c, p);
             else if (p != null && found == null && now >= w.until())
-                Notify.chat(p, Notify.Tone.NOTE, "entity.companion_recall.couldn_t_hear", w.name());
+                Notify.bar(p, Notify.Tone.NOTE, "entity.companion_recall.couldn_t_hear", w.name());
             if (!done) continue;
             it.remove();
             if (pending.get().stream().noneMatch(o -> o.level() == w.level() && o.chunk().equals(w.chunk())))

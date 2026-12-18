@@ -280,7 +280,7 @@ public final class TribeRoles {
         if (chief == null) return;
         String name = c.hasCustomName() ? c.getCustomName().getString() : "A member";
         String title = role.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + role.substring(1);
-        chief.sendSystemMessage(Notify.text("tribe.tribe_roles.now", name, title, Roles.describe(role)).withStyle(net.minecraft.ChatFormatting.GRAY));
+        dev.primordia.neoforge.util.Notify.event(chief, "tribe", Notify.text("tribe.tribe_roles.now", name, title, Roles.describe(role)).withStyle(net.minecraft.ChatFormatting.GRAY));
     }
 
     /**

@@ -260,13 +260,13 @@ public class NestBlock extends BaseEntityBlock {
         sp.setRespawnPosition(sp.serverLevel().dimension(), pos.above(), sp.getYRot(), true, false);
         hatch(sp);
         sp.serverLevel().playSound(null, pos, PrimordiaSounds.EGG_HATCH.get(), SoundSource.BLOCKS, 1.0f, 1.0f);
-        Notify.chat(sp, Notify.Tone.NEWS, "entity.nest_block.hatched_as_creature_right");
+        Notify.event(sp, "pack", "entity.nest_block.hatched_as_creature_right");
         giveJournal(sp);
     }
 
     private static void giveJournal(ServerPlayer sp) {
         if (dev.primordia.neoforge.data.Journals.giveBookOnce(sp)) {
-            Notify.chat(sp, Notify.Tone.NOTE, "entity.nest_block.found_journal_use_learn");
+            Notify.news(sp, Notify.Tone.NOTE, "entity.nest_block.found_journal_use_learn");
         }
     }
 

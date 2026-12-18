@@ -76,7 +76,7 @@ public final class CityRequests {
         Optional<Town> town = RivalCities.townOf(p.server, p.getUUID());
         Optional<Today> d = town.flatMap(t -> today(p.server, c, t)).filter(x -> x.ward().equals(ward));
         if (d.isEmpty()) {
-            Notify.chat(p, Notify.Tone.NOTE, "civ.city_requests.busy_at_work_in", c.name());
+            Notify.bar(p, Notify.Tone.NOTE, "civ.city_requests.busy_at_work_in", c.name());
             return;
         }
         fill(p, c, town.get(), d.get(), held);
@@ -87,7 +87,7 @@ public final class CityRequests {
         var ask = d.request().ask();
         Item want = BuiltInRegistries.ITEM.get(ResourceLocation.parse(ask.item()));
         if (held.getItem() != want || held.getCount() < ask.count()) {
-            Notify.chat(p, Notify.Tone.NEWS, "civ.city_requests.sentence", words(d, c));
+            Notify.news(p, Notify.Tone.NEWS, "civ.city_requests.sentence", words(d, c));
             return false;
         }
         MinecraftServer server = p.server;
@@ -102,7 +102,7 @@ public final class CityRequests {
             if (!p.getInventory().add(gift)) p.drop(gift, false);
         }
         p.level().playSound(null, p.blockPosition(), dev.primordia.neoforge.sound.PrimordiaSounds.CITY_AGREES.get(), SoundSource.NEUTRAL, 0.7f, 1.0f);
-        Notify.chat(p, Notify.Tone.HINT, "civ.city_requests.thanks", d.request().job(), c.name(), (got > 0 ? ": loyalty +" + got + "," : ","), MarketRules.lotSize(c.speciality()), RivalCityWorld.itemName(c.speciality()));
+        Notify.news(p, Notify.Tone.HINT, "civ.city_requests.thanks", d.request().job(), c.name(), (got > 0 ? ": loyalty +" + got + "," : ","), MarketRules.lotSize(c.speciality()), RivalCityWorld.itemName(c.speciality()));
         return true;
     }
 }

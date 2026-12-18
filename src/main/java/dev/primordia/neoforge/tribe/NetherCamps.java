@@ -96,7 +96,7 @@ public final class NetherCamps {
             Relations.change(server, Side.tribe(t.id()), Side.tribe(r.id()), r.startMeter());
             ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
             if (chief != null)
-                Notify.chat(chief, Notify.Tone.NEWS, "tribe.nether_camps.nether_tribe_lives_below", r.name(), distanceWords(t, r));
+                Notify.event(chief, "tribe", "tribe.nether_camps.nether_tribe_lives_below", r.name(), distanceWords(t, r));
         }
         return mine;
     }

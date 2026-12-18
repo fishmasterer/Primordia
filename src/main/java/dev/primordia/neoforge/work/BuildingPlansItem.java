@@ -107,7 +107,7 @@ public class BuildingPlansItem extends Item {
     static void report(ServerPlayer sp) {
         List<WorkOrder> open = WorkData.get(sp.server).board().open(Owner.player(sp.getUUID()));
         if (open.isEmpty()) {
-            Notify.chat(sp, Notify.Tone.NOTE, "work.building_plans_item.no_open_plans_right");
+            Notify.bar(sp, Notify.Tone.NOTE, "work.building_plans_item.no_open_plans_right");
             return;
         }
         for (WorkOrder o : open) {

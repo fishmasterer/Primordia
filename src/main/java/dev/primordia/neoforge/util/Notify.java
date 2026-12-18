@@ -114,6 +114,35 @@ public final class Notify {
         for (UUID id : members) alert(server.getPlayerList().getPlayer(id), key, args);
     }
 
+    /**
+     * Something that happened to your creature, pack, tribe or town that you'll want to notice: a toast in
+     * {@code group} ("creature", "pack", "tidepool", "tribe" or "town"), titled for the group, with the message under
+     * it. Toasts of one group that come close together merge, so a busy moment is one toast with a count.
+     */
+    public static void event(ServerPlayer p, String group, String key, Object... args) {
+        Toast.of(group).title(text("toast.group." + group)).detail(text(key, args)).send(p);
+    }
+
+    /** {@link #event} with the message already built. */
+    public static void event(ServerPlayer p, String group, Component detail) {
+        Toast.of(group).title(text("toast.group." + group)).detail(detail).send(p);
+    }
+
+    /** {@link #bar} with the message already built. */
+    public static void bar(ServerPlayer p, Component line) {
+        if (p != null) p.displayClientMessage(line, true);
+    }
+
+    /** {@link #event} to every online member of a team, tribe or town. */
+    public static void eventAll(MinecraftServer server, Iterable<UUID> members, String group, String key, Object... args) {
+        for (UUID id : members) event(server.getPlayerList().getPlayer(id), group, key, args);
+    }
+
+    /** {@link #bar} to every online member of a team, tribe or town. */
+    public static void barAll(MinecraftServer server, Iterable<UUID> members, Tone tone, String key, Object... args) {
+        for (UUID id : members) bar(server.getPlayerList().getPlayer(id), tone, key, args);
+    }
+
     /** {@link #news} to every online member of a team, tribe or town. */
     public static void newsAll(MinecraftServer server, Iterable<UUID> members, Tone tone, String key, Object... args) {
         for (UUID id : members) news(server.getPlayerList().getPlayer(id), tone, key, args);

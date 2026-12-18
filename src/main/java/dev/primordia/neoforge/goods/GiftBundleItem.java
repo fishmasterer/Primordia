@@ -119,7 +119,7 @@ public class GiftBundleItem extends BundleItem {
         if (from.level() instanceof ServerLevel sl)
             sl.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, to.getX(), to.getY() + 1.8, to.getZ(), 6, 0.3, 0.3, 0.3, 0);
         from.displayClientMessage(Notify.text("goods.gift_bundle_item.gave_gift", to.getScoreboardName()), true);
-        Notify.chat(to, Notify.Tone.NEWS, "goods.gift_bundle_item.gave_gift_use_open", from.getScoreboardName());
+        Notify.news(to, Notify.Tone.NEWS, "goods.gift_bundle_item.gave_gift_use_open", from.getScoreboardName());
     }
 
     /** A wild creature's herd eats the bundle's food: a gift to its species. */

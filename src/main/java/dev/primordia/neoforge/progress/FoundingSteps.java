@@ -68,8 +68,8 @@ public final class FoundingSteps {
         p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 70, 20));
         p.connection.send(new ClientboundSetTitleTextPacket(Notify.text("progress.founding_steps.ready_found_tribe").withStyle(ChatFormatting.GOLD)));
         p.connection.send(new ClientboundSetSubtitleTextPacket(Notify.text("progress.founding_steps.kind_ready_gather")));
-        Notify.chat(p, Notify.Tone.HINT, "progress.founding_steps.craft_totem_from_stripped", FoundingGoals.LOGS, FoundingGoals.BONE_BLOCKS, FoundingGoals.FEATHERS);
-        Notify.chat(p, Notify.Tone.NOTE, "progress.founding_steps.kin_will_hatch_with");
+        Notify.news(p, Notify.Tone.HINT, "progress.founding_steps.craft_totem_from_stripped", FoundingGoals.LOGS, FoundingGoals.BONE_BLOCKS, FoundingGoals.FEATHERS);
+        Notify.news(p, Notify.Tone.NOTE, "progress.founding_steps.kin_will_hatch_with");
     }
 
     /** Players who finished before this release, or lost the recipe, get it back when they join. */

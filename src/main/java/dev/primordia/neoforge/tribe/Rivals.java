@@ -181,7 +181,7 @@ public final class Rivals {
             Relations.change(server, Side.tribe(t.id()), Side.tribe(r.id()), r.startMeter());
             ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
             if (chief != null)
-                Notify.chat(chief, Notify.Tone.NEWS, "tribe.rivals.rival_tribe_has_settled", r.name(), distanceWords(t, r));
+                Notify.event(chief, "tribe", "tribe.rivals.rival_tribe_has_settled", r.name(), distanceWords(t, r));
         }
         return have;
     }
@@ -421,13 +421,13 @@ public final class Rivals {
             int have = TribeSavedData.get(server).get(t.id()).map(Tribe::food).orElse(0);
             if (have < RivalRules.DELIVERY_FOOD) {
                 if (chief != null && WorldClock.tryCooldown(server, "trader_food", t.id(), RivalRules.DELIVERY_GAP_TICKS))
-                    Notify.chat(chief, Notify.Tone.NOTE, "tribe.rivals.traders_need_food_in", RivalRules.DELIVERY_FOOD, r.name());
+                    Notify.bar(chief, Notify.Tone.NOTE, "tribe.rivals.traders_need_food_in", RivalRules.DELIVERY_FOOD, r.name());
                 return;
             }
             Tribes.takeFood(server, t.id(), RivalRules.DELIVERY_FOOD);
             if (deliver(server, r.id()) && chief != null) {
                 RivalTribe after = RivalSavedData.get(server).get(r.id()).orElse(r);
-                if (!after.won()) Notify.chat(chief, Notify.Tone.NOTE, "tribe.rivals.trader_brought", r.askToday(day).name().toLowerCase(), r.name(), after.trade().deliveries(), RivalRules.ALLY_DELIVERIES);
+                if (!after.won()) Notify.news(chief, Notify.Tone.NOTE, "tribe.rivals.trader_brought", r.askToday(day).name().toLowerCase(), r.name(), after.trade().deliveries(), RivalRules.ALLY_DELIVERIES);
             }
         }
     }
@@ -731,17 +731,17 @@ public final class Rivals {
         TribeUpgradeData.rivalSample(chief, before.species()); // a part from their bodies to take to the editor (0.17)
         dev.primordia.neoforge.progress.BodyGrowthEvents.rivalWon(chief, o.rival().id()); // and room on your body for it (0.26)
         if (pays) Progression.giveDna(chief, o.dna(), "won the " + before.name());
-        else Notify.chat(chief, Notify.Tone.NOTE, "tribe.rivals.already_hold_this_route");
+        else Notify.bar(chief, Notify.Tone.NOTE, "tribe.rivals.already_hold_this_route");
         if (route == RivalTribe.Route.RAID) {
             int joined = RivalCamps.survivorsJoin(server, o.rival(), chief);
-            if (joined > 0) Notify.chat(chief, Notify.Tone.NOTE, "tribe.rivals.their_survivors_joined_tribe", joined);
+            if (joined > 0) Notify.news(chief, Notify.Tone.NOTE, "tribe.rivals.their_survivors_joined_tribe", joined);
         }
-        if (!winLine.isEmpty()) chief.sendSystemMessage(Component.literal(winLine).withStyle(ChatFormatting.GOLD));
+        if (!winLine.isEmpty()) dev.primordia.neoforge.util.Notify.event(chief, "tribe", Component.literal(winLine).withStyle(ChatFormatting.GOLD));
         RivalView.Board b = board(server, tribe.get().id());
-        Notify.chat(chief, Notify.Tone.NOTE, "tribe.rivals.rival_tribes_won_needed", b.won(), b.needed(), (b.total() > b.needed() ? " (" + b.total() + " nearby)." : "."));
+        Notify.bar(chief, Notify.Tone.NOTE, "tribe.rivals.rival_tribes_won_needed", b.won(), b.needed(), (b.total() > b.needed() ? " (" + b.total() + " nearby)." : "."));
         if (b.readyForTown()) Tribes.announceTown(server, tribe.get());
         else if (b.rivalsWon())
-            Notify.chat(chief, Notify.Tone.NEWS, "tribe.rivals.enough_rivals_are_won", TribeRules.TOWN_MEMBERS);
+            Notify.event(chief, "tribe", "tribe.rivals.enough_rivals_are_won", TribeRules.TOWN_MEMBERS);
     }
 
     /**
@@ -781,7 +781,7 @@ public final class Rivals {
         for (RivalTribe r : RivalSavedData.get(server).of(t.id())) {
             if (r.won() || have.contains(r.id().toString())) continue;
             given.add(net.minecraft.nbt.StringTag.valueOf(r.id().toString()));
-            Notify.chat(chief, Notify.Tone.NEWS, "tribe.rivals.scouts_report_have_made", r.name(), distanceWords(t, r));
+            Notify.event(chief, "tribe", "tribe.rivals.scouts_report_have_made", r.name(), distanceWords(t, r));
         }
         persisted.put(COMPASSES_GIVEN, given);
         chief.getPersistentData().put(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG, persisted);

@@ -110,7 +110,7 @@ public final class LoopGoals {
         int ready = affordableParts(p, Evolution.get(p));
         if (ready == 0) nudged.get().remove(p.getUUID());
         else if (nudged.get().add(p.getUUID())) {
-            Notify.chat(p, Notify.Tone.NEWS, "progress.loop_goals.have_dna_for_visit", ready, (ready == 1 ? " new part" : " new parts"));
+            Notify.event(p, "creature", "progress.loop_goals.have_dna_for_visit", ready, (ready == 1 ? " new part" : " new parts"));
             p.playNotifySound(PrimordiaSounds.INSTINCT_CHIME.get(), SoundSource.PLAYERS, 1.0f, 1.2f);
         }
         allyGift(p);
@@ -156,7 +156,7 @@ public final class LoopGoals {
         if (after == before) return;
         Journals.update(p, j -> j.withBond(species, after));
         String name = r.name().isEmpty() ? c.getName().getString() : r.name();
-        p.sendSystemMessage(Notify.text("progress.loop_goals.are_now", name, after.displayName).withStyle(ChatFormatting.GOLD)
+        dev.primordia.neoforge.util.Notify.event(p, "creature", Notify.text("progress.loop_goals.are_now", name, after.displayName).withStyle(ChatFormatting.GOLD)
                 .append(Component.literal(after == Bond.ALLIED ? "They won't attack you and may bring gifts."
                         : "They fear you and flee.").withStyle(ChatFormatting.GRAY)));
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 0.8f, 1.0f);
@@ -169,7 +169,7 @@ public final class LoopGoals {
         giveSpeciesPart(p, c);
         int bonded = bondedCount(p);
         String perk = dev.primordia.core.progress.Instincts.collectionPerk(bonded);
-        if (!perk.isEmpty()) Notify.chat(p, Notify.Tone.NEWS, "progress.loop_goals.species_bonded_gain", bonded, perk);
+        if (!perk.isEmpty()) Notify.event(p, "creature", "progress.loop_goals.species_bonded_gain", bonded, perk);
     }
 
     /** Species this player has Allied or Dominated. */

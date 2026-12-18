@@ -94,7 +94,7 @@ public final class Charters {
             data.tookCharter(t.id());
         }
         if (owed > 0)
-            Notify.chat(p, Notify.Tone.NEWS, "civ.charters.grants_charter_use_on", t.name(), CharterRules.MIN_DISTANCE);
+            Notify.event(p, "town", "civ.charters.grants_charter_use_on", t.name(), CharterRules.MIN_DISTANCE);
         return owed;
     }
 
@@ -150,7 +150,7 @@ public final class Charters {
         RivalCities.join(server, c.id(), t.id(), HeldKind.CHARTERED, RivalCityRules.JOIN);
         RivalCities.putProgress(server, c.id(), t.id(), "trade", TradeRoute.OPEN, 1); // its road home is open from the start
         level.playSound(null, post, dev.primordia.neoforge.sound.PrimordiaSounds.TOWN_BELL.get(), SoundSource.BLOCKS, 2, 1);
-        Notify.chat(p, Notify.Tone.NEWS, "civ.charters.founded_by_charter_grows", c.name(), t.name());
+        Notify.event(p, "town", "civ.charters.founded_by_charter_grows", c.name(), t.name());
         return Optional.of(data.get(c.id()).orElse(c));
     }
 }

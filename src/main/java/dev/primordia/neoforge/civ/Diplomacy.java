@@ -145,7 +145,7 @@ public final class Diplomacy {
 
     static Optional<Town> leading(ServerPlayer p) {
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
-        if (t.isEmpty()) { Notify.chat(p, Notify.Tone.NOTE, "civ.diplomacy.found_first"); return Optional.empty(); }
+        if (t.isEmpty()) { Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.found_first"); return Optional.empty(); }
         return Roles.check(p, t.get(), TownRoles.Act.LEAD) ? t : Optional.empty();
     }
 
@@ -157,7 +157,7 @@ public final class Diplomacy {
         Data d = Data.get(server);
         Optional<String> no = TownDiplomacy.denounceRefusal(met(server, t.get().id(), target), denounced(server, t.get().id(), target),
                 relation(server, t.get().id(), target).stance(), d.inTruce(t.get().id(), target, WorldClock.day(server)));
-        if (no.isPresent()) { Notify.chat(p, Notify.Tone.NOTE, "civ.diplomacy.refused", no.get()); return false; }
+        if (no.isPresent()) { Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.refused", no.get()); return false; }
         d.rivals.computeIfAbsent(t.get().id(), k -> new LinkedHashMap<>()).put(target, WorldClock.day(server));
         d.setDirty();
         Notify.alertAll(server, RivalCities.members(server, t.get()), "civ.diplomacy.we_denounce", t.get().name(), o.get().name());
@@ -172,7 +172,7 @@ public final class Diplomacy {
         if (t.isEmpty() || o.isEmpty()) return false;
         Data d = Data.get(server);
         if (d.rivals.getOrDefault(t.get().id(), new HashMap<>()).remove(target) == null) {
-            Notify.chat(p, Notify.Tone.NOTE, "civ.diplomacy.not_your_rival", o.get().name());
+            Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.not_your_rival", o.get().name());
             return false;
         }
         d.setDirty();
@@ -190,7 +190,7 @@ public final class Diplomacy {
         UUID me = t.get().id();
         Relation r = relation(server, me, target);
         Optional<String> no = TownDiplomacy.allianceRefusal(met(server, me, target), r.stance(), r.meter(), rivalsEitherWay(server, me, target));
-        if (no.isPresent()) { Notify.chat(p, Notify.Tone.NOTE, "civ.diplomacy.refused", no.get()); return false; }
+        if (no.isPresent()) { Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.refused", no.get()); return false; }
         Data d = Data.get(server);
         if (d.offers.getOrDefault(target, Set.of()).contains(me)) {
             RelationLedger.StanceResult res = Relations.setStance(server, side(me), side(target), Stance.ALLIED);
@@ -206,7 +206,7 @@ public final class Diplomacy {
             return true;
         }
         if (!d.offers.computeIfAbsent(me, k -> new LinkedHashSet<>()).add(target)) {
-            Notify.chat(p, Notify.Tone.NOTE, "civ.diplomacy.offer_waits", o.get().name());
+            Notify.news(p, Notify.Tone.NOTE, "civ.diplomacy.offer_waits", o.get().name());
             return false;
         }
         d.setDirty();
@@ -226,7 +226,7 @@ public final class Diplomacy {
         Optional<Town> o = TownSavedData.get(server).get(target);
         if (t.isEmpty() || o.isEmpty()) return false;
         if (relation(server, t.get().id(), target).stance() != Stance.ALLIED) {
-            Notify.chat(p, Notify.Tone.NOTE, "civ.diplomacy.not_allies", o.get().name());
+            Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.not_allies", o.get().name());
             return false;
         }
         RelationLedger.StanceResult res = Relations.setStance(server, side(t.get().id()), side(target), Stance.NEUTRAL);
@@ -253,16 +253,16 @@ public final class Diplomacy {
         for (Town o : TownSavedData.get(server).all())
             if (!o.id().equals(id) && relation(server, id, o.id()).stance() == Stance.WAR) worst = Stance.WAR;
         Optional<String> no = TownDiplomacy.modeRefusal(now, pending, to, anyRival(server, id), worst);
-        if (no.isPresent()) { Notify.chat(p, Notify.Tone.NOTE, "civ.diplomacy.refused", no.get()); return false; }
+        if (no.isPresent()) { Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.refused", no.get()); return false; }
         if (to == now) {
             d.pendingMode.remove(id);
             d.setDirty();
-            Notify.chatAll(server, RivalCities.members(server, t.get()), Notify.Tone.NEWS, "civ.diplomacy.mode_stays", t.get().name(), now.displayName);
+            Notify.newsAll(server, RivalCities.members(server, t.get()), Notify.Tone.NEWS, "civ.diplomacy.mode_stays", t.get().name(), now.displayName);
             return true;
         }
         d.pendingMode.put(id, new Pending(to, TownDiplomacy.modeTakesEffect(today)));
         d.setDirty();
-        Notify.chatAll(server, RivalCities.members(server, t.get()), Notify.Tone.NEWS, "civ.diplomacy.mode_soon", t.get().name(), to.displayName,
+        Notify.newsAll(server, RivalCities.members(server, t.get()), Notify.Tone.NEWS, "civ.diplomacy.mode_soon", t.get().name(), to.displayName,
                 TownDiplomacy.MODE_DELAY_DAYS);
         return true;
     }
@@ -283,12 +283,12 @@ public final class Diplomacy {
     public static void list(ServerPlayer p) {
         MinecraftServer server = p.server;
         Optional<Town> t = RivalCities.townOf(server, p.getUUID());
-        if (t.isEmpty()) { Notify.chat(p, Notify.Tone.NOTE, "civ.diplomacy.found_first"); return; }
+        if (t.isEmpty()) { Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.found_first"); return; }
         UUID me = t.get().id();
         Data d = Data.get(server);
         TownDiplomacy.Mode mode = mode(server, me);
         Notify.chat(p, Notify.Tone.NEWS, "civ.diplomacy.list_head", t.get().name(), mode.displayName);
-        d.pending(me).ifPresent(m -> Notify.chat(p, Notify.Tone.NOTE, "civ.diplomacy.mode_pending", m.displayName));
+        d.pending(me).ifPresent(m -> Notify.news(p, Notify.Tone.NOTE, "civ.diplomacy.mode_pending", m.displayName));
         boolean leads = t.get().leader().equals(p.getUUID());
         if (leads) {
             TownDiplomacy.Mode other = mode == TownDiplomacy.Mode.PEACEFUL ? TownDiplomacy.Mode.OPEN : TownDiplomacy.Mode.PEACEFUL;
@@ -317,14 +317,14 @@ public final class Diplomacy {
             var c = oc.get();
             var s = data.standing(id, t.id(), online);
             if (!s.met()) continue;
-            if (n++ == 0) Notify.chat(p, Notify.Tone.NEWS, "civ.diplomacy.cities_head");
+            if (n++ == 0) Notify.event(p, "town", "civ.diplomacy.cities_head");
             String held = s.held().map(h -> h.kind().displayName).orElse(null);
             boolean route = dev.primordia.neoforge.civ.rival.TradeRoutes.isOpen(server, id, t.id());
             Notify.chat(p, Notify.Tone.HINT, held != null ? "civ.diplomacy.city_row_held" : "civ.diplomacy.city_row",
                     c.name(), c.size().displayName.toLowerCase(), c.trait().displayName,
                     RivalCities.relation(server, c, t), held != null ? held : route ? "trade route open" : "no route");
         }
-        if (n > 0) Notify.chat(p, Notify.Tone.NOTE, "civ.diplomacy.cities_atlas");
+        if (n > 0) Notify.news(p, Notify.Tone.NOTE, "civ.diplomacy.cities_atlas");
         return n;
     }
 
@@ -332,7 +332,7 @@ public final class Diplomacy {
     public static void visit(ServerPlayer p, Town other) {
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
         if (t.isEmpty() || t.get().id().equals(other.id())) {
-            Notify.chat(p, Notify.Tone.NOTE, "civ.towns.this_town_hall_belongs");
+            Notify.bar(p, Notify.Tone.NOTE, "civ.towns.this_town_hall_belongs");
             return;
         }
         meet(p.server, t.get().id(), other.id());
@@ -382,7 +382,7 @@ public final class Diplomacy {
             root.then(Commands.literal(a.getKey()).then(Commands.argument("town", StringArgumentType.greedyString()).executes(c -> {
                 ServerPlayer p = c.getSource().getPlayerOrException();
                 Optional<UUID> town = resolve(p.server, StringArgumentType.getString(c, "town"));
-                if (town.isEmpty()) { Notify.chat(p, Notify.Tone.NOTE, "civ.diplomacy.no_such_town"); return 0; }
+                if (town.isEmpty()) { Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.no_such_town"); return 0; }
                 boolean done = a.getValue().run(p, town.get());
                 if (done) list(p);
                 return done ? 1 : 0;

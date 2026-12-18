@@ -123,7 +123,7 @@ public final class Migrations {
         removeScent(p);
         ItemStack scent = scentFor(world.dimension(), site);
         if (!p.getInventory().add(scent)) p.drop(scent, false);
-        p.sendSystemMessage(Notify.text("nest.migrations.catch_migration_scent").withStyle(ChatFormatting.GOLD)
+        dev.primordia.neoforge.util.Notify.event(p, "creature", Notify.text("nest.migrations.catch_migration_scent").withStyle(ChatFormatting.GOLD)
                 .append(Notify.text("nest.migrations.follow_about_blocks_place", (int) Math.sqrt(origin.distSqr(site)), (required > 0 ? ", with at least " + required + " of your pack," : "")).withStyle(ChatFormatting.GRAY)));
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.SCENT.get(), SoundSource.PLAYERS, 1.0f, 0.9f);
         return site;
@@ -181,7 +181,7 @@ public final class Migrations {
     private static void fade(ServerPlayer p) {
         NestFeatures.set(p, NestFeatures.get(p).endMigration());
         removeScent(p);
-        Notify.chat(p, Notify.Tone.NOTE, "nest.migrations.migration_scent_has_faded");
+        Notify.news(p, Notify.Tone.NOTE, "nest.migrations.migration_scent_has_faded");
     }
 
     /**
@@ -202,7 +202,7 @@ public final class Migrations {
         }
         int pack = packNear(p, level, pos);
         if (pack < np.requiredPack()) {
-            Notify.chat(p, Notify.Tone.HINT, "nest.migrations.this_place_but_pack", np.requiredPack(), pack);
+            Notify.news(p, Notify.Tone.HINT, "nest.migrations.this_place_but_pack", np.requiredPack(), pack);
             return false;
         }
         if (!nest.isOwner(p)) nest.claim(p);
@@ -212,7 +212,7 @@ public final class Migrations {
         NestFeatures.set(p, np.endMigration());
         removeScent(p);
         Progression.giveDna(p, MigrationRules.rewardDna(np.scentLevel()), "migration");
-        p.sendSystemMessage(Notify.text("nest.migrations.migration_complete").withStyle(ChatFormatting.GOLD)
+        dev.primordia.neoforge.util.Notify.event(p, "creature", Notify.text("nest.migrations.migration_complete").withStyle(ChatFormatting.GOLD)
                 .append(Notify.text("nest.migrations.this_nest_new_home", nest.herdCapacity()).withStyle(ChatFormatting.GRAY)));
         level.playSound(null, pos, PrimordiaSounds.MILESTONE.get(), SoundSource.PLAYERS, 1.0f, 0.8f);
         NeoForge.EVENT_BUS.post(new dev.primordia.api.event.PlayerProgressEvent.MigrationCompleted(p, pos, np.scentLevel()));
