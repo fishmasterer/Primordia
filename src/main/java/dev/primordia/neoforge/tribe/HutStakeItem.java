@@ -100,7 +100,8 @@ public class HutStakeItem extends Item {
         kindOf(stack).ifPresent(k -> tip.summary(Component.literal(k.effect())));
         tip.summary(Notify.text("tribe.hut_stake_item.use_on_ground_inside"));
         TribeHuts.Stake s = stack.get(TribeHuts.STAKE.get());
-        if (s != null) s.kind().ifPresent(k -> tip.summary(Notify.text("tribe.hut_stake_item.costs_food_from_totem", k.food())));
+        if (s != null && s.paid()) tip.summary(Notify.text("tribe.hut_stake_item.packed_up_costs_nothing"));
+        else if (s != null) s.kind().ifPresent(k -> tip.summary(Notify.text("tribe.hut_stake_item.costs_food_from_totem", k.food())));
         tip.more(Notify.text("tribe.hut_stake_item.sneak_use_turn_use")).done();
     }
 }

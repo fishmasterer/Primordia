@@ -725,6 +725,49 @@ public final class TribeWorkGameTests {
         helper.succeed();
     }
 
+    /** The chief packs a finished hut up and stakes it again: no food, no blocks left behind, and it works again when it stands. */
+    @GameTest(template = "floor", batch = "tribe_huts_move")
+    public static void aHutIsPackedUpAndStakedAgain(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        @SuppressWarnings("removal") ServerPlayer chief = TestPlayers.mock(helper);
+        Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 0, new ArrayList<>());
+        claim(helper, t);
+        Tribes.storeFood(server, t.id(), 100);
+        BlockPos at = helper.absolutePos(new BlockPos(4, 1, 4));
+        var staked = TribeHuts.stake(chief, new TribeHuts.Stake("larder", t.id(), 0, 1), at);
+        helper.assertTrue(staked.isPresent(), "Staked");
+        var order = staked.get();
+        var bp = dev.primordia.neoforge.work.Blueprints.get(order.blueprint()).orElseThrow();
+        dev.primordia.neoforge.work.Building.placeAll(helper.getLevel(), bp, at, order.turns());
+        TribeHuts.finish(server, t, TribeRoles.work(server, t).huts().get(0));
+        t = TribeSavedData.get(server).get(t.id()).orElseThrow();
+        helper.assertTrue(t.larders() == 1, "The Larder is up");
+        int food = t.food();
+        List<BlockPos> blocks = TribeHuts.hutBlocks(order);
+        helper.assertTrue(TribeHuts.hutAt(server, t, helper.getLevel(), blocks.get(0)).isPresent(), "Its blocks are known as the Larder's");
+
+        var stake = TribeHuts.packUp(chief, t.id(), order.id());
+        helper.assertTrue(stake.isPresent(), "Packed up");
+        TribeHuts.Stake s = stake.get().get(TribeHuts.STAKE.get());
+        helper.assertTrue(s.paid() && s.hut().equals("larder") && s.style() == 1 && s.turns() == order.turns(), "The stake is the same hut, style and facing, paid: " + s);
+        helper.assertTrue(blocks.stream().allMatch(b -> helper.getLevel().getBlockState(b).isAir()), "No block is left behind");
+        t = TribeSavedData.get(server).get(t.id()).orElseThrow();
+        helper.assertTrue(t.larders() == 0 && TribeRoles.work(server, t).huts().isEmpty(), "The tribe has no Larder while it is packed");
+        helper.assertTrue(order.status() == dev.primordia.core.work.WorkOrder.Status.CANCELLED, "The old order is closed");
+
+        var again = TribeHuts.stake(chief, s, at);
+        helper.assertTrue(again.isPresent(), "Staked again");
+        helper.assertTrue(TribeSavedData.get(server).get(t.id()).orElseThrow().food() == food, "for no food");
+        var plan = TribeRoles.work(server, t).huts().get(0);
+        helper.assertTrue(!plan.done() && plan.repairing(), "It goes up as a repair, so the first-build reward is not paid twice");
+        TribeHuts.finish(server, t, plan);
+        t = TribeSavedData.get(server).get(t.id()).orElseThrow();
+        helper.assertTrue(t.larders() == 1, "and it works again when it stands");
+        again.get().retire();
+        cleanUp(helper, t);
+        helper.succeed();
+    }
+
     /**
      * Playtest 0.25.8: "the traders should ask the player for the items to send to the tribes". The chief hands a
      * Trader the load a rival asks for and it counts; the camp's fires don't burn its members; and a rival's member

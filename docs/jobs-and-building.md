@@ -26,6 +26,19 @@ blueprints block by block with their owner's materials.
 Up to 3 builders work one order, and each owner can have 8 open orders. Builders serve their owner's orders and
 those of allies (team, species, settlement), so species- and settlement-owned creatures can build too.
 
+## Damage and moving (tribe huts and town buildings)
+
+- **Damage:** every 10 seconds a finished hut or town building is checked against its real blocks. Any missing block
+  reopens its work order and the builders patch it. With a quarter or more gone (`TribeHuts.WRECKED_SHARE`) it stops
+  working or counting until it is repaired (`HutPlan.damaged`, `TownBuilding.Placed.damaged`).
+- **Moving a hut:** the chief sneak-uses an empty hand on the hut, twice. `TribeHuts.packUp` takes its blocks down,
+  drops its effect and hands back a paid Hut Stake (same hut, style and facing) that stakes for no food.
+- **Moving a town building:** the leader or a steward sneak-uses the Town Blueprint on it, twice.
+  `TownBuildings.packUp` takes it down, frees the plot and sets the blueprint's `PACKED` component: placing that kind
+  again is free. The Unity Spire can't be moved.
+- A moved building goes up as a repair, so first-build rewards (DNA, the cheer drop) aren't paid twice. A settlement's
+  finished work orders are never pruned: each is the record of where a standing building is.
+
 ## Blueprints: `data/<ns>/blueprints/<name>.json`
 
 ```json

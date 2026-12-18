@@ -176,6 +176,12 @@ public final class WorkOrder {
         if (status.open()) status = Status.CANCELLED;
     }
 
+    /** The building this order raised was packed up or removed: closed for good, whatever state it was in. */
+    public void retire() {
+        status = Status.CANCELLED;
+        waitingFor = "";
+    }
+
     /** 0 to 1, by steps passed. */
     public double progress(int totalSteps) {
         if (status == Status.DONE) return 1;
