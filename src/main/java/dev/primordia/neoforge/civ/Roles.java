@@ -156,10 +156,10 @@ public final class Roles {
         List<UUID> members = RivalCities.members(server, t.get());
         boolean leads = t.get().leader().equals(p.getUUID());
         int stewards = Data.get(server).stewards(t.get().id()).size();
-        p.sendSystemMessage(Component.literal("Citizens of " + t.get().name() + " (" + stewards + " of " + TownRoles.stewardCap(members.size())
-                + " stewards)").withStyle(ChatFormatting.GOLD));
+        dev.primordia.neoforge.util.Notify.Readout out = dev.primordia.neoforge.util.Notify.readout("hall", Component.literal("Citizens of " + t.get().name() + " (" + stewards + " of " + TownRoles.stewardCap(members.size())
+                + " stewards)"));
         if (members.size() <= TownRoles.SMALL_TEAM)
-            p.sendSystemMessage(Component.literal("With " + members.size() + (members.size() == 1 ? " member" : " members")
+            out.line(Component.literal("With " + members.size() + (members.size() == 1 ? " member" : " members")
                     + ", everyone acts as a steward.").withStyle(ChatFormatting.GRAY));
         for (UUID m : members) {
             TownRoles.Rank r = rank(server, t.get(), m);
@@ -171,8 +171,9 @@ public final class Roles {
                         .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(
                                 "Stewards build, spend the stockpile, hold festivals and plant War Banners.")))));
             }
-            p.sendSystemMessage(line);
+            out.line(line);
         }
+        out.send(p);
     }
 
     static void commands(RegisterCommandsEvent e) {

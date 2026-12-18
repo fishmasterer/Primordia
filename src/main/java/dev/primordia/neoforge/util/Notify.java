@@ -226,6 +226,48 @@ public final class Notify {
         }
     }
 
+    /**
+     * A list or status readout on its own small card instead of a wall of chat: who your citizens are, which towns
+     * you've met, a menu of festivals. Lines keep their click events, so "[Make steward]" buttons still work.
+     * <pre>{@code Notify.Readout r = Notify.readout("hall", title); r.line(...); r.send(p);}</pre>
+     * A client without the mod gets the title and lines in chat.
+     */
+    public static Readout readout(String skin, Component title) {
+        return new Readout(skin, title);
+    }
+
+    public static final class Readout {
+        private final String skin;
+        private final Component title;
+        private final java.util.List<Component> lines = new java.util.ArrayList<>();
+
+        private Readout(String skin, Component title) {
+            this.skin = skin;
+            this.title = title;
+        }
+
+        public Readout line(Component line) {
+            if (line != null) lines.add(line);
+            return this;
+        }
+
+        /** A message line from a lang key, as {@link #text(Tone, String, Object...)}. */
+        public Readout line(Tone tone, String key, Object... args) {
+            return line(text(tone, key, args));
+        }
+
+        public boolean isEmpty() {
+            return lines.isEmpty();
+        }
+
+        public void send(ServerPlayer p) {
+            if (p == null) return;
+            if (Net.send(p, new dev.primordia.neoforge.network.ReadoutPayload(skin, title, java.util.List.copyOf(lines)))) return;
+            p.sendSystemMessage(title.copy().withStyle(Tone.NEWS.colour));
+            lines.forEach(p::sendSystemMessage);
+        }
+    }
+
     /** A title across the screen. Stage changes only. */
     public static void title(ServerPlayer p, Component title, Component subtitle) {
         if (p == null) return;

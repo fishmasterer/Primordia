@@ -287,26 +287,27 @@ public final class Diplomacy {
         UUID me = t.get().id();
         Data d = Data.get(server);
         TownDiplomacy.Mode mode = mode(server, me);
-        Notify.chat(p, Notify.Tone.NEWS, "civ.diplomacy.list_head", t.get().name(), mode.displayName);
-        d.pending(me).ifPresent(m -> Notify.news(p, Notify.Tone.NOTE, "civ.diplomacy.mode_pending", m.displayName));
+        Notify.Readout out = Notify.readout("hall", Notify.text("civ.diplomacy.list_head", t.get().name(), mode.displayName));
+        d.pending(me).ifPresent(m -> out.line(Notify.Tone.NOTE, "civ.diplomacy.mode_pending", m.displayName));
         boolean leads = t.get().leader().equals(p.getUUID());
         if (leads) {
             TownDiplomacy.Mode other = mode == TownDiplomacy.Mode.PEACEFUL ? TownDiplomacy.Mode.OPEN : TownDiplomacy.Mode.PEACEFUL;
-            p.sendSystemMessage(button("ui.set_mode." + other.name().toLowerCase(), "/town mode " + other.name().toLowerCase(),
+            out.line(button("ui.set_mode." + other.name().toLowerCase(), "/town mode " + other.name().toLowerCase(),
                     "ui.set_mode_hover." + other.name().toLowerCase()));
         }
         Set<UUID> met = new LinkedHashSet<>(RivalCityData.get(server).metTowns(me));
         for (Town o : TownSavedData.get(server).all()) if (met(server, me, o.id())) met.add(o.id());
         met.remove(me);
-        for (UUID id : met) TownSavedData.get(server).get(id).ifPresent(o -> p.sendSystemMessage(row(server, t.get(), o, leads)));
+        for (UUID id : met) TownSavedData.get(server).get(id).ifPresent(o -> out.line(row(server, t.get(), o, leads)));
         // The rival cities met (0.24.6 playtest: "it says this even though I've visited at least 4 towns"): in single
         // player they are the only other towns there are, and the list said none had been met.
-        int cities = cities(p, t.get());
-        if (met.isEmpty()) Notify.chat(p, Notify.Tone.NOTE, cities > 0 ? "civ.diplomacy.no_team_towns" : "civ.diplomacy.none_met");
+        int cities = cities(p, t.get(), out);
+        if (met.isEmpty()) out.line(Notify.Tone.NOTE, cities > 0 ? "civ.diplomacy.no_team_towns" : "civ.diplomacy.none_met");
+        out.send(p);
     }
 
     /** One line for each rival city your town has met: size, trait, how you stand, and whether it is yours. */
-    static int cities(ServerPlayer p, Town t) {
+    static int cities(ServerPlayer p, Town t, Notify.Readout out) {
         MinecraftServer server = p.server;
         var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
         long online = TownSavedData.get(server).onlineDays(t.id());
@@ -317,14 +318,14 @@ public final class Diplomacy {
             var c = oc.get();
             var s = data.standing(id, t.id(), online);
             if (!s.met()) continue;
-            if (n++ == 0) Notify.event(p, "town", "civ.diplomacy.cities_head");
+            if (n++ == 0) out.line(Component.empty()).line(Notify.Tone.PLAIN, "civ.diplomacy.cities_head");
             String held = s.held().map(h -> h.kind().displayName).orElse(null);
             boolean route = dev.primordia.neoforge.civ.rival.TradeRoutes.isOpen(server, id, t.id());
-            Notify.chat(p, Notify.Tone.HINT, held != null ? "civ.diplomacy.city_row_held" : "civ.diplomacy.city_row",
+            out.line(Notify.Tone.PLAIN, held != null ? "civ.diplomacy.city_row_held" : "civ.diplomacy.city_row",
                     c.name(), c.size().displayName.toLowerCase(), c.trait().displayName,
                     RivalCities.relation(server, c, t), held != null ? held : route ? "trade route open" : "no route");
         }
-        if (n > 0) Notify.news(p, Notify.Tone.NOTE, "civ.diplomacy.cities_atlas");
+        if (n > 0) out.line(Notify.Tone.NOTE, "civ.diplomacy.cities_atlas");
         return n;
     }
 
@@ -337,7 +338,7 @@ public final class Diplomacy {
         }
         meet(p.server, t.get().id(), other.id());
         if (TownTrade.handOver(p, other)) return; // a crate in hand on an open route: a delivery
-        p.sendSystemMessage(row(p.server, t.get(), other, t.get().leader().equals(p.getUUID())));
+        Notify.readout("hall", Component.literal(other.name())).line(row(p.server, t.get(), other, t.get().leader().equals(p.getUUID()))).send(p);
     }
 
     static MutableComponent row(MinecraftServer server, Town me, Town o, boolean leads) {

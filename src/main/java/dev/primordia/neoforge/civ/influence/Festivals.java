@@ -237,27 +237,34 @@ public final class Festivals {
 
     /** The menu: what the next festival would be, what it costs, and a button for each kind. */
     static void menu(ServerPlayer p, Town t, BlockPos stage) {
+        menu(p, t, stage, List.of());
+    }
+
+    /** The festival menu on a readout card, under {@code first} (the renown lines, for /festival status). */
+    static void menu(ServerPlayer p, Town t, BlockPos stage, List<String> first) {
         MinecraftServer server = p.server;
         InfluenceData.Plan plan = InfluenceData.get(server).plan(t.id());
-        Notify.news(p, Notify.Tone.NEWS, "civ.festivals.festival_stage", t.name());
+        Notify.Readout out = Notify.readout("hall", Notify.text("civ.festivals.festival_stage", t.name()));
+        for (String line : first) out.line(Component.literal(line));
+        if (!first.isEmpty()) out.line(Component.empty());
         Optional<Session> now = running(t.id());
         if (now.isPresent()) {
-            Notify.news(p, Notify.Tone.NEWS, "civ.festivals.under_way", now.get().kind.displayName);
+            out.line(Notify.Tone.PLAIN, "civ.festivals.under_way", now.get().kind.displayName).send(p);
             return;
         }
         List<String> names = new ArrayList<>();
         for (UUID g : plan.guests()) RivalCityData.get(server).get(g).ifPresent(c -> names.add(c.name()));
-        p.sendSystemMessage(Component.literal(names.isEmpty() ? "No guests of honour yet. Invite a city at its Hall, in person."
+        out.line(Component.literal(names.isEmpty() ? "No guests of honour yet. Invite a city at its Hall, in person."
                 : "Guests of honour: " + String.join(", ", names)).withStyle(ChatFormatting.YELLOW));
         boolean free = free(t, plan);
-        p.sendSystemMessage(Component.literal(free ? "Your first festival is free (Hearthbound)."
+        out.line(Component.literal(free ? "Your first festival is free (Hearthbound)."
                 : "The feast table takes " + dev.primordia.core.civ.TownGoods.FESTIVAL_FOOD + " food and " + InfluenceRules.FESTIVAL_WEALTH
                 + " wealth. Foods in a barrel or chest by the lectern add variety; music, banners and fireworks add more.").withStyle(ChatFormatting.GRAY));
-        refusal(server, t, p, false).ifPresent(r -> dev.primordia.neoforge.util.Notify.bar(p, Component.literal(r).withStyle(ChatFormatting.RED)));
+        refusal(server, t, p, false).ifPresent(r -> out.line(Component.literal(r).withStyle(ChatFormatting.RED)));
         MutableComponent row = Component.empty();
         for (InfluenceRules.Kind k : InfluenceRules.Kind.values())
             row.append(Influence.button("[Hold a " + k.displayName + "] ", "/festival " + k.name().toLowerCase(), k.description));
-        p.sendSystemMessage(row);
+        out.line(Component.empty()).line(row).send(p);
     }
 
     static boolean free(Town t, InfluenceData.Plan plan) {
@@ -596,9 +603,8 @@ public final class Festivals {
         ServerPlayer p = c.getSource().getPlayerOrException();
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
         if (t.isEmpty()) { Notify.bar(p, Notify.Tone.DANGER, "civ.festivals.found_town_first"); return 0; }
-        for (String line : Influence.renown(p.server, t.get()).lines()) p.sendSystemMessage(Component.literal(line).withStyle(ChatFormatting.YELLOW));
         List<BlockPos> st = stages(p.server, t.get());
-        menu(p, t.get(), st.isEmpty() ? p.blockPosition() : st.get(0));
+        menu(p, t.get(), st.isEmpty() ? p.blockPosition() : st.get(0), Influence.renown(p.server, t.get()).lines());
         return 1;
     }
 }

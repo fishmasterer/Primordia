@@ -261,7 +261,7 @@ public final class Spire {
             raise(p, t, pos);
             return;
         }
-        p.sendSystemMessage(Component.literal(c.line()).withStyle(ChatFormatting.GOLD));
+        Notify.Readout out = Notify.readout("hall", Notify.text("civ.spire.title")).line(Component.literal(c.line()));
         String next = switch (no.get()) {
             case NOT_LEADER -> raised(server, t.id()) ? t.name() + " is one. " + Skyfall.fellLine(server, t.id(), pos).orElse("The last banner is raised.")
                     : c.full() ? "Every banner is in. Your leader can raise the last one here." : missing(server, t, pos);
@@ -269,7 +269,7 @@ public final class Spire {
             case RAISED -> t.name() + " is one. " + Skyfall.fellLine(server, t.id(), pos).orElse("The last banner is raised.");
             case NOT_FULL -> missing(server, t, pos);
         };
-        p.sendSystemMessage(Component.literal(next).withStyle(ChatFormatting.GRAY));
+        out.line(Component.literal(next).withStyle(ChatFormatting.GRAY)).send(p);
     }
 
     /** The nearest city still out, and which way it lies. */
