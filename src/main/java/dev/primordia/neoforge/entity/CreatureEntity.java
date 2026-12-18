@@ -881,7 +881,7 @@ public class CreatureEntity extends TamableAnimal {
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (GENOME_KEY.equals(key) && level().isClientSide) resolveClientGenome();
-        if (GROWTH.equals(key)) refreshDimensions();
+        if (GROWTH.equals(key) || DATA_FLAGS_ID.equals(key)) refreshDimensions(); // tamed or turned wild: the hitbox changes
         if (COMBAT.equals(key)) combatSince = tickCount;
     }
 
@@ -1691,6 +1691,7 @@ public class CreatureEntity extends TamableAnimal {
     public void setTame(boolean tame, boolean applyTamingSideEffects) {
         super.setTame(tame, applyTamingSideEffects);
         if (tame) wildMark = null;
+        refreshDimensions(); // owned creatures are slim enough for a door
     }
 
     /** Whether players can start an Impress encounter with this creature (Tide Pool micro-swimmers can't). */
@@ -2093,6 +2094,10 @@ public class CreatureEntity extends TamableAnimal {
     protected net.minecraft.world.entity.EntityDimensions getDefaultDimensions(net.minecraft.world.entity.Pose pose) {
         if (genome == null) return super.getDefaultDimensions(pose);
         float width = (float) Math.min(2.0, Math.max(0.5, 2 * genome.maxRadius() + 0.3));
+        // Your own creatures (companions, kin, citizens) get the slim hitbox the player has, so they fit through a
+        // one-block door or tunnel and can use the houses built for them. They still draw full size. Wildlife keeps
+        // its real width: a narrow gap stops a big beast.
+        if (isTame()) width = Math.min(width, (float) dev.primordia.core.anim.BodyFit.MAX_WIDTH);
         float height = (float) Math.min(2.0, Math.max(0.4, rig().bodyHeight()
                 + genome.maxRadius()));
         return net.minecraft.world.entity.EntityDimensions.scalable(width, height).scale(getAgeScale());
