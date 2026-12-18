@@ -186,7 +186,6 @@ public final class Influence {
 
     // ---- invitations ------------------------------------------------------------------------------------------
 
-    /** Using a rival city's Hall offers to invite it to your next festival, in person (3.3 step 2). */
     /** The met city of the player's town whose ground the player stands in. */
     static Optional<RivalCity> cityNear(ServerPlayer p) {
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());

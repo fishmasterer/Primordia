@@ -18,7 +18,8 @@ import net.minecraft.world.item.ItemStack;
 public final class TownChestMenu extends AbstractContainerMenu {
     public static final int ROWS = 3, SIZE = ROWS * 9;
     private final Container chest;
-    public final TownChestPanel panel;
+    /** What the screen shows beside the slots; replaced while open as the chest's goods change. */
+    public TownChestPanel panel;
 
     /** The client's side, from the open-menu packet. */
     public TownChestMenu(int id, Inventory inv, FriendlyByteBuf buf) {
@@ -56,6 +57,11 @@ public final class TownChestMenu extends AbstractContainerMenu {
         if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
         else slot.setChanged();
         return copy;
+    }
+
+    /** Whether this menu shows that chest (server side: the block entity it was opened on). */
+    public boolean shows(Container c) {
+        return chest == c;
     }
 
     @Override

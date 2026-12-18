@@ -144,6 +144,20 @@ public final class FoundingGoals {
      * rival tribes, then the members a town needs.
      */
     public static Goal stageGoal(int rivalsWon, int rivalsNeeded, int peak) {
+        return stageGoal(rivalsWon, rivalsNeeded, peak, "");
+    }
+
+    /**
+     * As above, with the tribe's leaning so far ("Welcoming", "Industrious", "Aggressive": the mark it will end the
+     * stage with if nothing changes), or empty before the first win (playtest 0.25.8: the Tribe stage showed no
+     * leaning the way the Creature stage does).
+     */
+    public static Goal stageGoal(int rivalsWon, int rivalsNeeded, int peak, String leaning) {
+        Goal g = stageGoalPlain(rivalsWon, rivalsNeeded, peak);
+        return leaning.isEmpty() ? g : new Goal(g.text() + " · leaning " + leaning, g.have(), g.need());
+    }
+
+    private static Goal stageGoalPlain(int rivalsWon, int rivalsNeeded, int peak) {
         int needed = Math.max(1, rivalsNeeded);
         int won = Math.min(rivalsWon, needed), members = Math.min(peak, TribeRules.TOWN_MEMBERS);
         String text = won < needed
@@ -165,7 +179,7 @@ public final class FoundingGoals {
         if (music && !r.instrument().isEmpty()) out.add(new Goal("Craft a " + r.instrument() + ": " + r.name() + " want to hear it", 0, 1));
         if (!r.hut().isEmpty()) out.add(new Goal("Build a " + r.hut() + ": " + lowerFirst(r.hutEffect()), 0, 1));
         out.add(switch (r.route()) {
-            case "trade" -> new Goal("Trade with " + r.name() + (r.ask().isEmpty() ? "" : ": carry them loads of " + r.ask()), r.have(), r.need());
+            case "trade" -> new Goal("Trade with " + r.name() + (r.ask().isEmpty() ? "" : ": bring loads of " + r.ask() + ", or hand them to your Trader"), r.have(), r.need());
             case "trials" -> new Goal("Befriend " + r.name() + ": play for them at their Totem", r.have(), r.need());
             case "raid" -> new Goal("Conquer " + r.name() + ": break their Totem, beat their chief", r.have(), r.need());
             default -> new Goal("Win " + r.words() + ": play music at their Totem, or conquer it", won, total);

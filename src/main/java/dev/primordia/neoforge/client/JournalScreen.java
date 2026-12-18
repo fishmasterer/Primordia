@@ -890,7 +890,8 @@ public class JournalScreen extends Screen {
     /** The right page's title line, with optional right-aligned text. */
     private int pageTitle(GuiGraphics g, String title, String right) {
         int y = frame().y() + 12;
-        T.heading(g, font, Tidepool.fit(font, title, pageW() - font.width(right) - 8), pageX(), y, pageW() - (right.isEmpty() ? 0 : font.width(right) + 6));
+        T.heading(g, font, Tidepool.fitTitle(font, title, pageW() - (right.isEmpty() ? 0 : font.width(right) + 8)), pageX(), y,
+                pageW() - (right.isEmpty() ? 0 : font.width(right) + 6));
         if (!right.isEmpty()) Tidepool.right(g, font, right, pageX() + pageW(), y + 2, T.muted(), false);
         return y + 16;
     }
@@ -1362,7 +1363,10 @@ public class JournalScreen extends Screen {
      * and how to learn more.
      */
     private void drawSpecies(GuiGraphics g) {
-        pager(g, pageX() + pageW());
+        // No arrows until the entry declares its pages. Not pager() with no names: that clamps the page back to 0
+        // every frame, so ">" on a met species never reached its Field notes (tribe playtest, Dec 2026).
+        pageCount = 1;
+        pagePrev = pageNext = null;
         var entries = shownSpecies();
         if (entries.isEmpty() && speciesFilter != JournalPages.SpeciesFilter.ALL) {
             int y = pageTitle(g, Tidepool.tr("journal.species.filter." + speciesFilter.id), "");
@@ -1459,7 +1463,7 @@ public class JournalScreen extends Screen {
         if (body != null) y = drawOutline(g, body, s.pieces(), x, y, w);
         int left = dev.primordia.core.progress.StudyLadder.RUNGS - dev.primordia.core.progress.StudyLadder.count(s.study());
         if (left > 0) y = drawClipped(g, Tidepool.tr("journal.species.firsts_left", left), x, y, w, T.text(), pageBottom()) + 2;
-        drawClipped(g, Tidepool.tr("journal.species.notes_next"), x, y, w, T.muted(), pageBottom());
+        if (y + 10 <= pageBottom()) link(g, Tidepool.fit(font, Tidepool.tr("journal.species.notes_next") + " >", w), x, y, false, () -> turn(1));
     }
 
     /**
@@ -2697,7 +2701,13 @@ public class JournalScreen extends Screen {
             return;
         }
         ClientNews.Entry e = all.get(Math.min(selected, all.size() - 1));
-        int y = pageTitle(g, e.title().getString(), ago(net.minecraft.Util.getMillis() - e.at()));
+        // The time on its own line under the title, and a title too long for the heading in full under that, so
+        // nothing runs into anything (tribe playtest, Dec 2026: the title ran over the time).
+        String title = e.title().getString();
+        int y = pageTitle(g, title, "");
+        if (!Tidepool.fitTitle(font, title, pageW()).equals(title)) y = drawWrapped(g, title, pageX(), y, pageW(), T.text()) + 2;
+        g.drawString(font, ago(net.minecraft.Util.getMillis() - e.at()), pageX(), y, e.alert() ? ALERT_INK : T.muted(), false);
+        y += 14;
         if (e.detail().getString().isEmpty()) return;
         for (FormattedCharSequence line : font.split(e.detail(), pageW())) {
             if (y > pageBottom() - 10) break;

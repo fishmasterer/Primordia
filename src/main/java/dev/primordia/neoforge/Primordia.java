@@ -404,6 +404,8 @@ public final class Primordia {
                 dev.primordia.neoforge.network.SetStancePayload::handle);
         r.playToClient(dev.primordia.neoforge.network.StanceSyncPayload.TYPE, dev.primordia.neoforge.network.StanceSyncPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.stance(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.TownChestPanelPayload.TYPE, dev.primordia.neoforge.network.TownChestPanelPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.townChestPanel(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.RecapPayload.TYPE, dev.primordia.neoforge.network.RecapPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.RecapCard.show(msg.mark(), msg.detail())));
         r.playToClient(dev.primordia.neoforge.network.DebugOverlayPayload.TYPE, dev.primordia.neoforge.network.DebugOverlayPayload.STREAM_CODEC,

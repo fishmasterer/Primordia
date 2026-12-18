@@ -100,6 +100,7 @@ public final class LookCard {
             style = Style.of(c, mc, known);
             lines.add(whose(c, mc, known));
             if (known != null && !known.tribe().isEmpty()) lines.add(tribeLine(known));
+            if (known != null && !known.wants().isEmpty()) lines.add(Component.translatable("primordia.look.rival_wants", known.wants()));
             StatusBoard.Entry status = c.status();
             if (!status.isNone()) lines.add(statusLine(status));
             if (Screen.hasShiftDown()) {
@@ -146,7 +147,10 @@ public final class LookCard {
     private static Component whose(CreatureEntity c, Minecraft mc,
                                    @org.jetbrains.annotations.Nullable dev.primordia.neoforge.network.LookInfoPayload known) {
         Component line;
-        if (c.isTame() && c.isOwnedBy(mc.player)) line = Component.translatable("primordia.look.yours");
+        // A tribe's kin and a rival tribe's members belong to their tribe, not to "someone" or the wild (playtest 0.25.8).
+        if (known != null && !known.rival().isEmpty()) line = Component.translatable("primordia.look.rival." + known.rival());
+        else if (known != null && !known.tribe().isEmpty() && !(c.isTame() && c.isOwnedBy(mc.player))) line = Component.translatable("primordia.look.kin");
+        else if (c.isTame() && c.isOwnedBy(mc.player)) line = Component.translatable("primordia.look.yours");
         else if (c.isTame() && known != null && !known.owner().isEmpty()) line = Component.translatable("primordia.look.owned_by", known.owner());
         else line = Component.translatable(c.isTame() ? "primordia.look.tamed" : "primordia.look.wild");
         String rank = c.rank().title;
@@ -156,7 +160,7 @@ public final class LookCard {
     /** "Tribe Ashfall · Gatherer". */
     private static Component tribeLine(dev.primordia.neoforge.network.LookInfoPayload known) {
         Component role = known.role().isEmpty() ? Component.empty()
-                : Component.literal(" · ").append(Component.translatable("primordia.ui.journal.pack.job." + known.role()));
+                : Component.literal(" · ").append(Component.translatable(known.role().equals("chief") ? "primordia.look.chief" : "primordia.ui.journal.pack.job." + known.role()));
         Component line = Component.translatable("primordia.look.tribe", known.tribe()).append(role);
         // What it is doing, or why it can't (job system redesign, look card).
         if (!known.reason().isEmpty()) return line.copy().append(Component.literal(" · ")).append(Component.literal(

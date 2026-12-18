@@ -369,6 +369,21 @@ public final class CreatureGameTests {
         helper.succeed();
     }
 
+    /** Playtest 0.25.8: dropped samples filled the inventory. A creature takes one in as it walks over it. */
+    @GameTest(template = "floor")
+    public static void geneticSampleIsTakenInOnPickup(GameTestHelper helper) {
+        ServerPlayer player = playerNear(helper);
+        dev.primordia.neoforge.form.Forms.set(player, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(player.getUUID())));
+        Evolution.set(player, EvolutionData.STARTER.withDna(0));
+        var drop = new net.minecraft.world.entity.item.ItemEntity(helper.getLevel(), player.getX(), player.getY(), player.getZ(), GeneticSampleItem.of("primordia:spikes_back"));
+        helper.getLevel().addFreshEntity(drop);
+        GeneticSampleItem.forTestsPickup(player, drop);
+        helper.assertTrue(drop.isRemoved(), "The sample is gone from the ground");
+        helper.assertTrue(Evolution.get(player).unlockedParts().contains("primordia:spikes_back"), "Its part is unlocked");
+        helper.assertTrue(!player.getInventory().contains(new net.minecraft.world.item.ItemStack(Primordia.GENETIC_SAMPLE.get())), "Nothing went into the inventory");
+        helper.succeed();
+    }
+
     @GameTest(template = "floor")
     public static void geneticSampleUnlocksThenPaysDna(GameTestHelper helper) {
         ServerPlayer player = playerNear(helper);

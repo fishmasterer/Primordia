@@ -36,8 +36,9 @@ public final class TraderWalk {
     /** Close enough to the camp's Totem to hand over. */
     static final double HAND_OVER = 5;
 
-    record Trip(UUID tribe, UUID rival, BlockPos camp, long started, boolean back) {
-        Trip home() { return new Trip(tribe, rival, camp, started, true); }
+    /** {@code hand}: the load is one the chief handed the trader (the rival's ask), which always counts. */
+    record Trip(UUID tribe, UUID rival, BlockPos camp, long started, boolean back, boolean hand) {
+        Trip home() { return new Trip(tribe, rival, camp, started, true, hand); }
     }
 
     /** trader → its trip. */
@@ -61,19 +62,27 @@ public final class TraderWalk {
 
     /** Sends the trader walking to the rival's camp, if the trader and the camp are both loaded and near. */
     static boolean send(MinecraftServer server, Tribe t, UUID trader, RivalTribe r) {
+        return send(server, t, trader, r, false);
+    }
+
+    /** As {@link #send(MinecraftServer, Tribe, UUID, RivalTribe)}; {@code hand} marks a load the chief handed over. */
+    static boolean send(MinecraftServer server, Tribe t, UUID trader, RivalTribe r, boolean hand) {
         if (!r.placed()) return false;
         ServerLevel level = Tribes.levelOf(server, t);
         if (level == null || !level.dimension().location().toString().equals(r.camp().dim())) return false;
         if (!(level.getEntity(trader) instanceof CreatureEntity c) || !c.isAlive() || c.isDowned()) return false;
         BlockPos camp = new BlockPos(r.camp().x(), r.camp().y(), r.camp().z());
         if (!level.isLoaded(camp) || !c.blockPosition().closerThan(camp, WALK_RANGE)) return false;
-        TRIPS.get().put(trader, new Trip(t.id(), r.id(), camp, level.getGameTime(), false));
+        TRIPS.get().put(trader, new Trip(t.id(), r.id(), camp, level.getGameTime(), false, hand));
         return true;
     }
 
     /** Hands a trip's load over where it stands: at the camp, or in the background. */
     static void handOver(MinecraftServer server, Trip trip) {
-        TribeSavedData.get(server).get(trip.tribe()).ifPresent(t -> Rivals.delivered(server, t, trip.rival()));
+        TribeSavedData.get(server).get(trip.tribe()).ifPresent(t -> {
+            if (trip.hand()) Rivals.deliveredByHand(server, t, trip.rival());
+            else Rivals.delivered(server, t, trip.rival());
+        });
     }
 
     /** Trips whose trader is gone, or that ran too long, finish in the background. */

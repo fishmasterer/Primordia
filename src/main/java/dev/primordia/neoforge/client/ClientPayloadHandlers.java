@@ -32,6 +32,14 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> ClientState.socialStance = msg.on());
     }
 
+    /** The open Town Chest's page changed: the screen draws the new one from the next frame. */
+    public static void townChestPanel(dev.primordia.neoforge.network.TownChestPanelPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> {
+            var player = net.minecraft.client.Minecraft.getInstance().player;
+            if (player != null && player.containerMenu instanceof dev.primordia.neoforge.civ.TownChestMenu m) m.panel = msg.panel();
+        });
+    }
+
     /** A Primordia toast (util.Notify.toast): something earned or unlocked. */
     public static void toast(dev.primordia.neoforge.network.NotifyToastPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> dev.primordia.neoforge.client.ui.Toasts.handle(msg));

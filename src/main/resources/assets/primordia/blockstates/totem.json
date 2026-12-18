@@ -85,6 +85,66 @@
       "apply": {
         "model": "primordia:block/totem_trophy_5"
       }
+    },
+    {
+      "when": {
+        "half": "upper",
+        "carved": "true",
+        "trophies": "0"
+      },
+      "apply": {
+        "model": "primordia:block/totem_crest_0"
+      }
+    },
+    {
+      "when": {
+        "half": "upper",
+        "carved": "true",
+        "trophies": "1"
+      },
+      "apply": {
+        "model": "primordia:block/totem_crest_1"
+      }
+    },
+    {
+      "when": {
+        "half": "upper",
+        "carved": "true",
+        "trophies": "2"
+      },
+      "apply": {
+        "model": "primordia:block/totem_crest_2"
+      }
+    },
+    {
+      "when": {
+        "half": "upper",
+        "carved": "true",
+        "trophies": "3"
+      },
+      "apply": {
+        "model": "primordia:block/totem_crest_3"
+      }
+    },
+    {
+      "when": {
+        "half": "upper",
+        "carved": "true",
+        "trophies": "4"
+      },
+      "apply": {
+        "model": "primordia:block/totem_crest_4"
+      }
+    },
+    {
+      "when": {
+        "half": "upper",
+        "carved": "true",
+        "trophies": "5"
+      },
+      "apply": {
+        "model": "primordia:block/totem_crest_5"
+      }
     }
   ]
 }

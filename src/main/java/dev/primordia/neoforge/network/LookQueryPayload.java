@@ -53,6 +53,9 @@ public record LookQueryPayload(int entityId) implements CustomPacketPayload {
     public static java.util.Optional<LookInfoPayload> answer(ServerPlayer p, int entityId) {
         if (!(p.serverLevel().getEntity(entityId) instanceof CreatureEntity c) || c.distanceTo(p) > RANGE)
             return java.util.Optional.empty();
+        var rival = dev.primordia.neoforge.tribe.Rivals.lookAt(p, c);
+        if (rival.isPresent()) return java.util.Optional.of(new LookInfoPayload(entityId, rival.get()[0], "",
+                dev.primordia.neoforge.tribe.RivalCamps.isChief(c) ? "chief" : "", "", "", rival.get()[1], rival.get()[2]));
         var tribe = dev.primordia.neoforge.tribe.TribeRoles.tribeOf(c);
         String owner = "";
         if (c.isTame() && c.getOwner() instanceof net.minecraft.world.entity.player.Player o) owner = o.getGameProfile().getName();

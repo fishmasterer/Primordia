@@ -297,8 +297,25 @@ def order_defend():
     return i.image()
 
 
+def role_miner():
+    i = _ui()
+    i.line(1, 8, 6, 3, WOOD, 2)                                   # haft
+    i.poly([(2, 2), (5, 0.5), (8.5, 2.5), (8, 4), (5, 2.5), (3, 3.5)], STONE)   # pick head
+    i.dot(5, 1, "D0D0D6")
+    return i.image()
+
+
+def role_crier():
+    i = _ui()
+    i.poly([(1, 3.5), (5, 1.5), (5, 7.5), (1, 5.5)], BONE)       # horn, mouth to the right
+    i.rect(0, 4, 1, 5, WOOD)
+    i.dot(7, 2, "E9C46A"); i.dot(8, 4, "E9C46A"); i.dot(7, 7, "E9C46A")   # the call going out
+    return i.image()
+
+
 UI_ICONS = {"role_gatherer": role_gatherer, "role_builder": role_builder, "role_hunter": role_hunter,
-            "role_guard": role_guard, "role_trader": role_trader, "role_idle": role_idle, "food": food}
+            "role_guard": role_guard, "role_trader": role_trader, "role_idle": role_idle, "food": food,
+            "role_miner": role_miner, "role_crier": role_crier}
 UI_GLYPHS = {"order_work": order_work, "order_rally": order_rally, "order_defend": order_defend}
 
 

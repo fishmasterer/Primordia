@@ -103,6 +103,16 @@ public class TownChestBlockEntity extends BaseContainerBlockEntity implements Wo
     public static void serverTick(Level level, BlockPos pos, BlockState state, TownChestBlockEntity chest) {
         if (level.getGameTime() % TownChests.SWEEP != 0 || !(level instanceof ServerLevel server)) return;
         if (TownChests.sweep(server, chest)) chest.setChanged();
+        // Whoever has it open sees the goods change as they go in (tribe playtest, Dec 2026: the page only showed
+        // what was true when the chest was opened).
+        for (var p : server.players())
+            if (p.containerMenu instanceof TownChestMenu m && m.shows(chest)) {
+                TownChestPanel now = TownChests.panel(p, chest);
+                if (!now.equals(m.panel)) {
+                    m.panel = now;
+                    dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.network.TownChestPanelPayload(now));
+                }
+            }
     }
 
     /** The slots, for the sweep. */

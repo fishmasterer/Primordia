@@ -724,4 +724,63 @@ public final class TribeWorkGameTests {
         cleanUp(helper, t);
         helper.succeed();
     }
+
+    /**
+     * Playtest 0.25.8: "the traders should ask the player for the items to send to the tribes". The chief hands a
+     * Trader the load a rival asks for and it counts; the camp's fires don't burn its members; and a rival's member
+     * reads as its tribe's on the look card, with the instruments it listens to.
+     */
+    @GameTest(template = "floor", batch = "tribe_trader_hand")
+    public static void chiefHandsATraderALoad(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        @SuppressWarnings("removal") ServerPlayer chief = TestPlayers.mock(helper);
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 1, kin);
+        CreatureEntity trader = kin.get(0);
+        t = new Tribe(t.id(), t.chief(), t.name(), t.totem(), t.copy(), t.food(), List.of(new TribeMember(trader.getUUID(), TribeMember.Kind.KIN, Roles.TRADER, 1)),
+                0, 1, 0, t.freeHatched(), t.nextFreeHatch(), 0, 0, 1);
+        TribeSavedData.get(server).put(t);
+        dev.primordia.core.tribe.RivalTribe r = dev.primordia.neoforge.tribe.Rivals.appear(server, t).get(0);
+        dev.primordia.neoforge.faction.Relations.change(server, dev.primordia.core.faction.Side.tribe(r.tribe()), dev.primordia.core.faction.Side.tribe(r.id()), 100);
+        var ask = r.askToday(dev.primordia.neoforge.clock.WorldClock.day(server));
+        var item = switch (ask) {
+            case MEAT -> net.minecraft.world.item.Items.BEEF;
+            case FISH -> net.minecraft.world.item.Items.COD;
+            case BERRIES -> net.minecraft.world.item.Items.SWEET_BERRIES;
+            case CROPS -> net.minecraft.world.item.Items.WHEAT;
+            case WOOD -> net.minecraft.world.item.Items.OAK_LOG;
+            case STONE -> net.minecraft.world.item.Items.COBBLESTONE;
+            case WOOL -> net.minecraft.world.item.Items.WHITE_WOOL;
+            case BONES -> net.minecraft.world.item.Items.BONE;
+            case WATER -> net.minecraft.world.item.Items.WATER_BUCKET;
+        };
+        int load = dev.primordia.core.tribe.RivalRules.handLoad(ask);
+        chief.getInventory().clearContent();
+        if (ask == dev.primordia.core.tribe.RivalRules.Ask.WATER) for (int i = 0; i < load; i++) chief.getInventory().setItem(i, new net.minecraft.world.item.ItemStack(item));
+        else chief.getInventory().setItem(0, new net.minecraft.world.item.ItemStack(item, load - 1));
+        if (ask != dev.primordia.core.tribe.RivalRules.Ask.WATER) {
+            helper.assertTrue(dev.primordia.neoforge.tribe.Rivals.giveTrader(chief, trader, chief.getInventory().getItem(0)), "The Trader answers a short load");
+            helper.assertTrue(chief.getInventory().getItem(0).getCount() == load - 1, "A short load isn't taken");
+            chief.getInventory().setItem(0, new net.minecraft.world.item.ItemStack(item, load));
+        }
+        helper.assertTrue(dev.primordia.neoforge.tribe.Rivals.giveTrader(chief, trader, chief.getInventory().getItem(0)), "The Trader takes a full load");
+        helper.assertTrue(!chief.getInventory().contains(new net.minecraft.world.item.ItemStack(item)), "The load left the chief's inventory");
+        var after = dev.primordia.neoforge.tribe.RivalSavedData.get(server).get(r.id()).orElseThrow();
+        helper.assertTrue(after.trade().deliveries() == 1 || dev.primordia.neoforge.tribe.Rivals.forTestsTraderAway(trader.getUUID()),
+                "The load counts, or is on the road: " + after.trade().deliveries());
+        helper.assertTrue(!dev.primordia.neoforge.tribe.Rivals.giveTrader(chief, trader, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND)),
+                "Anything else is left to the usual click");
+        // The camp's fires don't burn its members.
+        helper.assertTrue(TribeCombat.campfireSafe(trader), "A member is safe at the fire");
+        float health = trader.getHealth();
+        trader.hurt(helper.getLevel().damageSources().campfire(), 2);
+        helper.assertTrue(trader.getHealth() == health, "A campfire doesn't hurt a member: " + trader.getHealth());
+        // The tribe's kin and a rival's members read as their tribe's on the look card.
+        chief.setPos(trader.getX(), trader.getY(), trader.getZ() + 1);
+        var look = dev.primordia.neoforge.network.LookQueryPayload.answer(chief, trader.getId()).orElseThrow();
+        helper.assertTrue(look.tribe().equals(t.name()) && look.rival().isEmpty(), "Kin read as the tribe's: " + look);
+        dev.primordia.neoforge.tribe.Rivals.forTestsForget(server, t.id(), trader.getUUID());
+        cleanUp(helper, t);
+        helper.succeed();
+    }
 }

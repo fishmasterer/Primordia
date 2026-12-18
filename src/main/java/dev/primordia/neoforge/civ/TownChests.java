@@ -48,6 +48,16 @@ public final class TownChests {
                 .flatMap(c -> TownSavedData.get(server).get(c.id()));
     }
 
+    /**
+     * The tribe whose land this block is on, town or not. Before the town is founded a Town Chest on tribe land still
+     * feeds the tribe's food store (tribe playtest, Dec 2026: its page listed food, but nothing went in before a town).
+     */
+    public static Optional<dev.primordia.core.tribe.Tribe> tribeAt(MinecraftServer server, Level level, BlockPos pos) {
+        return Claims.ownerAt(server, level.dimension(), pos)
+                .filter(c -> Claimant.SETTLEMENT.equals(c.kind()))
+                .flatMap(c -> TribeSavedData.get(server).get(c.id()));
+    }
+
     /** A town's citizens: the members of the tribe it grew from. */
     public static int citizens(MinecraftServer server, UUID town) {
         return TribeSavedData.get(server).get(town).map(Tribe::population).orElse(0);
@@ -80,7 +90,7 @@ public final class TownChests {
     static boolean sweep(ServerLevel level, TownChestBlockEntity chest) {
         MinecraftServer server = level.getServer();
         Optional<Town> town = townAt(server, level, chest.getBlockPos());
-        if (town.isEmpty()) return false;
+        if (town.isEmpty()) return sweepFood(server, tribeAt(server, level, chest.getBlockPos()).map(dev.primordia.core.tribe.Tribe::id), chest);
         UUID id = town.get().id();
         TownSavedData data = TownSavedData.get(server);
         long today = WorldClock.day(server);
@@ -103,33 +113,67 @@ public final class TownChests {
                 changed = true;
                 continue;
             }
-            int food = Tribes.foodValue(stack);
-            if (food <= 0) continue;
-            // As on the Totem: counts toward the tribe's daily food intake and its store's cap.
-            while (!stack.isEmpty() && Tribes.foodRoom(server, id) >= food && Tribes.feedTotem(server, id, food) > 0) {
-                stack.shrink(1);
-                changed = true;
-            }
+            changed |= feed(server, id, stack);
         }
         if (ledger != before) data.putLedger(id, ledger);
         return changed;
     }
 
+    /** On tribe land with no town yet, only food goes in: to the tribe's store, as on the Totem. */
+    private static boolean sweepFood(MinecraftServer server, Optional<UUID> tribe, TownChestBlockEntity chest) {
+        if (tribe.isEmpty()) return false;
+        boolean changed = false;
+        for (ItemStack stack : chest.slots()) if (!stack.isEmpty() && TownGoodsMap.of(stack).isEmpty()) changed |= feed(server, tribe.get(), stack);
+        return changed;
+    }
+
+    /** Puts what the store and today's intake allow of a food stack into the tribe's store. */
+    private static boolean feed(MinecraftServer server, UUID tribe, ItemStack stack) {
+        int food = Tribes.foodValue(stack);
+        if (food <= 0) return false;
+        boolean changed = false;
+        // As on the Totem: counts toward the tribe's daily food intake and its store's cap.
+        while (!stack.isEmpty() && Tribes.foodRoom(server, tribe) >= food && Tribes.feedTotem(server, tribe, food) > 0) {
+            stack.shrink(1);
+            changed = true;
+        }
+        return changed;
+    }
+
+    /** Why food is still waiting in the chest, or "" if none is. */
+    static String foodNote(MinecraftServer server, UUID tribe, TownChestBlockEntity chest) {
+        int smallest = Integer.MAX_VALUE;
+        for (ItemStack stack : chest.slots())
+            if (!stack.isEmpty() && TownGoodsMap.of(stack).isEmpty() && Tribes.foodValue(stack) > 0) smallest = Math.min(smallest, Tribes.foodValue(stack));
+        if (smallest == Integer.MAX_VALUE) return "";
+        if (Tribes.foodRoom(server, tribe) < smallest) return "food_full";
+        if (Tribes.intakeRoom(server, tribe) < smallest) return "food_today";
+        return "";
+    }
+
     /** The Town Chest screen's panel: the town it feeds, today's intake, and the next level's cost. */
     public static TownChestPanel panel(ServerPlayer p, TownChestBlockEntity chest) {
         Optional<Town> town = townAt(p.server, chest.getLevel(), chest.getBlockPos());
-        if (town.isEmpty()) return TownChestPanel.EMPTY;
+        if (town.isEmpty()) {
+            var tribe = tribeAt(p.server, chest.getLevel(), chest.getBlockPos());
+            if (tribe.isEmpty()) return TownChestPanel.EMPTY;
+            var food = Towns.goods(p.server, tribe.get().id()).stream().filter(g -> g.id().equals(dev.primordia.core.sim.Resource.FOOD.id())).toList();
+            return new TownChestPanel(tribe.get().name(), food, 0, List.of(), true, foodNote(p.server, tribe.get().id(), chest));
+        }
         List<dev.primordia.neoforge.network.OpenTownHallPayload.Check> next = new ArrayList<>();
         for (var n : dev.primordia.core.civ.TownLevel.needs(town.get().level(), Towns.have(p, town.get())))
             next.add(new dev.primordia.neoforge.network.OpenTownHallPayload.Check(n.label(), n.met()));
-        return new TownChestPanel(town.get().name(), Towns.goods(p.server, town.get().id()), town.get().level(), next);
+        return new TownChestPanel(town.get().name(), Towns.goods(p.server, town.get().id()), town.get().level(), next, false,
+                foodNote(p.server, town.get().id(), chest));
     }
 
     /** On town land only those who may live in the town open its chests; off it, anyone may. */
     static boolean mayOpen(ServerPlayer p, TownChestBlockEntity chest) {
         if (chest.getLevel() == null) return false;
         Optional<Town> town = townAt(p.server, chest.getLevel(), chest.getBlockPos());
-        return town.isEmpty() || Towns.friendly(p.server, p.getUUID(), new Claimant(Claimant.SETTLEMENT, town.get().id()));
+        if (town.isPresent()) return Towns.friendly(p.server, p.getUUID(), new Claimant(Claimant.SETTLEMENT, town.get().id()));
+        var tribe = tribeAt(p.server, chest.getLevel(), chest.getBlockPos());
+        return tribe.isEmpty() || Tribes.friendly(p.server, p.getUUID(), new Claimant(Claimant.SETTLEMENT, tribe.get().id()));
     }
 
     static void refuse(ServerPlayer p) {

@@ -2137,6 +2137,12 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public void aiStep() {
         super.aiStep();
+        // A downed body in water floats up to the surface, where it can be seen and revived; it used to sink out of
+        // sight while the downed marker pointed at the water (tribe playtest, Dec 2026).
+        if (isDowned() && isInWater() && getFluidHeight(net.minecraft.tags.FluidTags.WATER) > getFluidJumpThreshold()) {
+            var v = getDeltaMovement();
+            setDeltaMovement(v.x * 0.8, Math.min(0.12, Math.max(v.y, 0) + 0.04), v.z * 0.8);
+        }
         if (!level().isClientSide && recentMeals > 0 && dev.primordia.neoforge.util.Ticks.every(this, 1200)) recentMeals--;
         if (!level().isClientSide && dev.primordia.neoforge.util.Ticks.every(this, 20)) {
             float g = (float) dev.primordia.core.breeding.BreedingRules.growth(getAge(), growTicks);

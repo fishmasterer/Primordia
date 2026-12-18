@@ -2,6 +2,7 @@ package dev.primordia.neoforge.tribe;
 
 import dev.primordia.neoforge.util.Notify;
 
+import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -84,6 +85,14 @@ public final class Rivals {
         RivalMusic.register();
         Alliances.register();
         NeoForge.EVENT_BUS.addListener((WorldClockEvent.NightFell e) -> dusk(e.getServer()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract e) -> {
+            if (e.getEntity() instanceof ServerPlayer p && e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND
+                    && e.getTarget() instanceof CreatureEntity c && c.isAlive() && !e.getItemStack().isEmpty()
+                    && giveTrader(p, c, e.getItemStack())) {
+                e.setCanceled(true);
+                e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+            }
+        });
         NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent e) -> e.addListener(new ConfigLoader()));
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p) {
@@ -526,6 +535,7 @@ public final class Rivals {
      * skipped.
      */
     public static void traderRuns(MinecraftServer server, Tribe t) {
+        traderAsks(server, t);
         List<UUID> traders = new ArrayList<>();
         for (var m : t.members()) if (m.role().equals(dev.primordia.core.sim.Roles.TRADER)) traders.add(m.id());
         if (!RivalTribe.canTrade(t.larders(), traders.size())) return;
@@ -550,6 +560,87 @@ public final class Rivals {
             delivered(server, t, r.id());
         }
     }
+
+    /**
+     * The chief hands a Trader the goods a rival asks for today (playtest 0.25.8: "the traders should ask the player
+     * for the items to send to the tribes"): the trader takes one load and walks it to that rival's camp, where it
+     * counts as the chief's own load would. True if the trader took the click.
+     */
+    public static boolean giveTrader(ServerPlayer p, CreatureEntity trader, ItemStack held) {
+        Optional<Tribe> led = Tribes.ledBy(p);
+        if (led.isEmpty() || !led.get().has(trader.getUUID()) || trader.isDowned()
+                || !TribeRoles.roleOf(led.get(), trader.getUUID()).equals(dev.primordia.core.sim.Roles.TRADER)) return false;
+        Tribe t = led.get();
+        long day = WorldClock.day(p.server);
+        RivalTribe to = null;
+        for (RivalTribe r : of(p.server, t.id())) {
+            if (r.won() || r.nether() || RivalRules.raids(meter(p.server, r)) || !isAsk(r.askToday(day), held)) continue;
+            if (to == null || r.trade().deliveries() > to.trade().deliveries()) to = r; // the route furthest along first
+        }
+        if (to == null) return false;
+        RivalRules.Ask ask = to.askToday(day);
+        String what = ask.name().toLowerCase(java.util.Locale.ROOT);
+        if (TraderWalk.away(trader.getUUID())) {
+            p.displayClientMessage(Notify.text("tribe.rivals.trader_on_road"), true);
+            return true;
+        }
+        int load = RivalRules.handLoad(ask), have = askCount(p, ask);
+        if (have < load) {
+            p.displayClientMessage(Notify.text("tribe.rivals.trader_needs_load", load, what, to.name(), have), true);
+            return true;
+        }
+        takeAsk(p, ask, held, load);
+        trader.celebrate();
+        p.serverLevel().playSound(null, trader.blockPosition(), PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 0.8f, 1.1f);
+        if (TraderWalk.send(p.server, t, trader.getUUID(), to, true))
+            p.displayClientMessage(Notify.text("tribe.rivals.trader_sets_out", load, what, to.name()), true);
+        else deliveredByHand(p.server, t, to.id()); // too far to walk in view: carried there off-screen
+        return true;
+    }
+
+    /** For game tests: whether this trader is out on a walk. */
+    public static boolean forTestsTraderAway(UUID trader) { return TraderWalk.away(trader); }
+
+    /** For game tests: drops a trader's walk and the tribe's rivals. */
+    public static void forTestsForget(MinecraftServer server, UUID tribe, UUID trader) {
+        TraderWalk.forget(trader);
+        forget(server, tribe);
+    }
+
+    /** A load the chief handed a trader, handed over at the rival's camp: always counts, and tells the chief. */
+    static void deliveredByHand(MinecraftServer server, Tribe t, UUID rival) {
+        deliver(server, rival, true);
+        ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
+        if (chief == null) return;
+        RivalSavedData.get(server).get(rival).ifPresent(after -> {
+            if (!after.won()) Notify.news(chief, Notify.Tone.NOTE, "tribe.rivals.trader_brought",
+                    after.askToday(WorldClock.day(server)).name().toLowerCase(java.util.Locale.ROOT), after.name(), after.trade().deliveries(), RivalRules.ALLY_DELIVERIES);
+        });
+    }
+
+    /**
+     * Idle traders speak up: once every few minutes the chief is told what a Trader could carry and to whom, so the
+     * trade route doesn't wait on the chief guessing (playtest 0.25.8).
+     */
+    static void traderAsks(MinecraftServer server, Tribe t) {
+        ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
+        if (chief == null) return;
+        UUID idle = null;
+        for (var m : t.members()) if (m.role().equals(dev.primordia.core.sim.Roles.TRADER) && !TraderWalk.away(m.id())) { idle = m.id(); break; }
+        if (idle == null) return;
+        long day = WorldClock.day(server);
+        RivalTribe to = null;
+        for (RivalTribe r : of(server, t.id())) {
+            if (r.won() || r.nether() || RivalRules.raids(meter(server, r))) continue;
+            if (to == null || r.trade().deliveries() > to.trade().deliveries()) to = r;
+        }
+        if (to == null || !WorldClock.tryCooldown(server, "trader_asks", t.id(), TRADER_ASK_TICKS)) return;
+        RivalRules.Ask ask = to.askToday(day);
+        Notify.bar(chief, Notify.Tone.NOTE, "tribe.rivals.trader_asks", RivalRules.handLoad(ask), ask.name().toLowerCase(java.util.Locale.ROOT), to.name());
+    }
+
+    /** How often an idle Trader asks its chief for goods to carry (4 minutes). */
+    static final int TRADER_ASK_TICKS = 4 * 60 * 20;
 
     /** A trader's load handed over at a rival's camp: counts toward the trade route and tells the chief. */
     static void delivered(MinecraftServer server, Tribe t, UUID rival) {
@@ -860,6 +951,8 @@ public final class Rivals {
         }
         if (!winLine.isEmpty()) dev.primordia.neoforge.util.Notify.event(chief, "tribe", Component.literal(winLine).withStyle(ChatFormatting.GOLD));
         RivalView.Board b = board(server, tribe.get().id());
+        // Say where the trophy went (playtest 0.25.8: the heads on the Totem went unnoticed until the fifth).
+        Notify.news(chief, Notify.Tone.NEWS, "tribe.rivals.head_on_totem", before.name());
         Notify.bar(chief, Notify.Tone.NOTE, "tribe.rivals.rival_tribes_won_needed", b.won(), b.needed(), (b.total() > b.needed() ? " (" + b.total() + " nearby)." : "."));
         // Room for one more member, and the tribes still out there take note.
         Notify.news(chief, Notify.Tone.NOTE, "tribe.rivals.room_for_more", RivalRules.ROOM_PER_WIN);
@@ -954,6 +1047,16 @@ public final class Rivals {
                 route.map(x -> x.name().toLowerCase(java.util.Locale.ROOT)).orElse(""),
                 route.map(r::progress).orElse(0), route.map(RivalTribe::target).orElse(0), ask,
                 hut == null ? "" : hut.title(), hut == null ? "" : hut.effect(), missingInstrument(server, t, r));
+    }
+
+    /**
+     * What a player looking at a rival tribe's member is told (the look card): the rival's name, its mood (friendly,
+     * wary, hostile, or won), and the instruments it listens to while it can still be won. Empty for anything else.
+     */
+    public static Optional<String[]> lookAt(ServerPlayer p, net.minecraft.world.entity.Entity e) {
+        return RivalCamps.rivalOf(e).flatMap(id -> RivalSavedData.get(p.server).get(id)).map(r -> new String[] {r.name(),
+                r.won() ? "won" : RivalRules.mood(meter(p.server, r)).name().toLowerCase(java.util.Locale.ROOT),
+                r.won() ? "" : dev.primordia.core.tribe.MusicRules.words(r.wantedInstruments())});
     }
 
     /** The first instrument this rival wants to hear that the tribe's chief doesn't carry, or empty (also when offline). */
