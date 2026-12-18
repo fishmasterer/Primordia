@@ -1,5 +1,6 @@
 package dev.primordia.core;
 
+import dev.primordia.core.companion.PackTactics;
 import dev.primordia.core.social.Approach;
 import dev.primordia.core.social.Memory;
 import dev.primordia.core.wild.FoodChain;
@@ -42,6 +43,7 @@ public final class SpawnTests {
         approach();
         herdLife();
         memory();
+        packTactics();
         System.out.println("Spawn tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -389,6 +391,29 @@ public final class SpawnTests {
         check("a stranger of a Neutral kind doesn't", !Memory.letsYouPet(dev.primordia.core.social.Reputation.Band.NEUTRAL, 0));
         check("a Friendly kind does", Memory.letsYouPet(dev.primordia.core.social.Reputation.Band.FRIENDLY, 0));
         check("unless this one fears you", !Memory.letsYouPet(dev.primordia.core.social.Reputation.Band.ALLIED, -40));
+    }
+
+    static void packTactics() {
+        check("a badly hurt follower falls back", PackTactics.fallsBack(0.2, dev.primordia.core.companion.Order.FOLLOW, false));
+        check("a hurt but able one fights on", !PackTactics.fallsBack(0.4, dev.primordia.core.companion.Order.FOLLOW, false));
+        check("once falling back it keeps on until half health", PackTactics.fallsBack(0.4, dev.primordia.core.companion.Order.FOLLOW, true)
+                && !PackTactics.fallsBack(0.5, dev.primordia.core.companion.Order.FOLLOW, true));
+        check("told to Hunt, it fights to the end", !PackTactics.fallsBack(0.1, dev.primordia.core.companion.Order.HUNT, false));
+        check("the first attacker goes straight in", !PackTactics.goesRound(0, dev.primordia.core.companion.MoveRules.Zone.FRONT, 0));
+        check("the second goes round", PackTactics.goesRound(1, dev.primordia.core.companion.MoveRules.Zone.FRONT, 0));
+        check("once at the side or rear it strikes", !PackTactics.goesRound(1, dev.primordia.core.companion.MoveRules.Zone.REAR, 0)
+                && !PackTactics.goesRound(1, dev.primordia.core.companion.MoveRules.Zone.SIDE, 0));
+        check("it doesn't circle for ever", !PackTactics.goesRound(1, dev.primordia.core.companion.MoveRules.Zone.FRONT, PackTactics.FLANK_TICKS));
+        double[] b = PackTactics.behind(0, 0, 0, 2);
+        check("behind a body facing +z is -z", Math.abs(b[0]) < 1e-9 && Math.abs(b[1] + 2) < 1e-9);
+        b = PackTactics.behind(0, 0, 90, 2);
+        check("behind a body facing -x is +x", Math.abs(b[0] - 2) < 1e-9 && Math.abs(b[1]) < 1e-9);
+        check("the spot behind is in the rear zone", dev.primordia.core.companion.MoveRules.zone(37, PackTactics.behind(0, 0, 37, 2)[0],
+                PackTactics.behind(0, 0, 37, 2)[1]) == dev.primordia.core.companion.MoveRules.Zone.REAR);
+        check("losing wildlife breaks away", PackTactics.breaksAway(0.2, false, PackTactics.ROUT_GAP_TICKS));
+        check("not while it still has its health", !PackTactics.breaksAway(0.5, false, PackTactics.ROUT_GAP_TICKS));
+        check("not one standing its ground", !PackTactics.breaksAway(0.2, true, PackTactics.ROUT_GAP_TICKS));
+        check("not twice in a minute: cornered, it fights", !PackTactics.breaksAway(0.1, false, 200));
     }
 
     static void rhythm() {

@@ -2,6 +2,7 @@ package dev.primordia.neoforge.entity;
 
 import dev.primordia.core.companion.CombatRules;
 import dev.primordia.core.companion.MoveRules;
+import dev.primordia.core.companion.PackTactics;
 import dev.primordia.core.companion.SignatureMoves;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
@@ -31,7 +32,46 @@ public class WindupMeleeGoal extends MeleeAttackGoal {
             circle(t);
             return;
         }
+        if (t != null && goRound(t)) return;
         super.tick();
+    }
+
+    private LivingEntity flanking;
+    private int flanked;
+
+    /**
+     * A second attacker goes round the back (rules in {@link PackTactics}): if an ally with a lower id, or the owner,
+     * is already on this target and this creature is still in front of it, it heads for the spot behind the target
+     * instead of crowding its face. Pack creatures and wild packmates both do it.
+     *
+     * @return true if it is circling this tick
+     */
+    private boolean goRound(LivingEntity t) {
+        if (t != flanking) {
+            flanking = t;
+            flanked = 0;
+        }
+        double dx = mob.getX() - t.getX(), dz = mob.getZ() - t.getZ();
+        if (!PackTactics.goesRound(othersOn(t), MoveRules.zone(t.yBodyRot, dx, dz), flanked)) return false;
+        flanked++;
+        mob.getLookControl().setLookAt(t, 30, 30);
+        if (flanked % 10 == 1) {
+            double[] to = PackTactics.behind(t.getX(), t.getZ(), t.yBodyRot, PackTactics.FLANK_DISTANCE + t.getBbWidth() / 2 + mob.getBbWidth() / 2);
+            if (!mob.getNavigation().moveTo(to[0], t.getY(), to[1], 1.2)) flanked = PackTactics.FLANK_TICKS; // no way round: go straight in
+        }
+        return true;
+    }
+
+    /** Allies already on {@code t} that go in first: the owner if close to it, and same-side creatures with a lower id. */
+    private int othersOn(LivingEntity t) {
+        int n = 0;
+        LivingEntity owner = creature.getOwner();
+        if (owner != null && owner.isAlive() && owner.distanceToSqr(t) < 5 * 5) n++;
+        n += mob.level().getEntitiesOfClass(CreatureEntity.class, t.getBoundingBox().inflate(8),
+                o -> o != creature && o.isAlive() && o.getId() < creature.getId() && o.getTarget() == t
+                        && (creature.isTame() ? o.isTame() && creature.isAlliedTo(o)
+                        : !o.isTame() && dev.primordia.neoforge.wild.FoodChains.sameHerd(creature, o))).size();
+        return n;
     }
 
     /** Waiting for an attack slot: keeps {@link SignatureMoves#WAIT_MIN}..{@link SignatureMoves#WAIT_MAX} blocks off, sidestepping round. */

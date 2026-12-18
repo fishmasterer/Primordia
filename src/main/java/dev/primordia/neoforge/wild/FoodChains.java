@@ -24,6 +24,8 @@ public final class FoodChains {
     /** One wild creature's part in the chain. Memory-only: a reloaded hunter is simply hungry again. */
     public static final class State {
         long satedUntil, retryAt, chaseUntil, lastCall = -1000;
+        /** Game time it last broke away from a losing fight. */
+        long routedAt = -100000;
         /** Game time at which this member takes over a herd that lost its alpha (0 = it isn't the heir). */
         long leadsFrom;
         @Nullable CreatureEntity prey;
@@ -194,6 +196,31 @@ public final class FoodChains {
         s.threat = from;
         s.fleeTo = null;
         s.panicUntil = c.level().getGameTime() + FoodChain.PANIC_TICKS / 2;
+    }
+
+    /**
+     * {@code c} has just been hurt by {@code by}: free wildlife that is losing drops the fight and runs, once (rules
+     * in {@link dev.primordia.core.companion.PackTactics}). Alphas, the young, and anything defending its nest or its
+     * young fight on.
+     *
+     * @return true if it broke away
+     */
+    public static boolean maybeBreakAway(CreatureEntity c, LivingEntity by) {
+        if (!inChain(c) || !by.isAlive()) return false;
+        State s = c.foodChain();
+        long now = c.level().getGameTime();
+        boolean stands = c.isAlpha() || c.isBaby() || c.defendsHomeAgainst(by)
+                || herd(c, dev.primordia.core.wild.HerdLife.GUARD_RANGE).stream().anyMatch(CreatureEntity::isBaby); // its young are here
+        if (!dev.primordia.core.companion.PackTactics.breaksAway(c.getHealth() / c.getMaxHealth(), stands, now - s.routedAt)) return false;
+        s.routedAt = now;
+        s.prey = null;
+        s.threat = by;
+        s.fleeTo = null;
+        s.panicUntil = now + dev.primordia.core.companion.PackTactics.ROUT_TICKS;
+        c.setTarget(null);
+        c.setLastHurtByMob(null);
+        dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.CALL);
+        return true;
     }
 
     /** Ends this creature's fright now (someone it trusts settled it). */

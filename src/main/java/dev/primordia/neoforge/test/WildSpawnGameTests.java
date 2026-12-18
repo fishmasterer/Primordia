@@ -660,6 +660,79 @@ public final class WildSpawnGameTests {
         });
     }
 
+    // ---- pack tactics ---------------------------------------------------------------------------------------
+
+    /** A badly hurt companion in a fight drops its target and comes back to its owner; told to Hunt, it fights on. */
+    @GameTest(template = "floor", batch = "pack_tactics", timeoutTicks = 300)
+    public static void hurtCompanionFallsBack(GameTestHelper helper) {
+        var p = TestPlayers.mock(helper);
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        Vec3 v = helper.absoluteVec(new Vec3(1.5, 2, 1.5));
+        p.moveTo(v.x, v.y, v.z);
+        CreatureEntity pet = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), new BlockPos(5, 2, 5));
+        pet.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("hexapod").apply(java.util.UUID.randomUUID()));
+        pet.tame(p);
+        CreatureEntity foe = wildOne(helper, "starter", 8101, new BlockPos(5, 2, 3));
+        foe.setNoAi(true);
+        pet.setTarget(foe);
+        pet.setHealth(pet.getMaxHealth() * 0.2f);
+        var retreat = goal(pet, dev.primordia.neoforge.entity.RetreatGoal.class);
+        pet.setOrder(dev.primordia.core.companion.Order.HUNT);
+        helper.assertFalse(retreat.canUse(), "Told to Hunt, it fights to the end");
+        pet.setOrder(dev.primordia.core.companion.Order.FOLLOW);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(pet.getTarget() == null, "It should drop the fight" + running(pet));
+            helper.assertTrue(pet.distanceTo(p) < 4.5, "And come back to its owner, at " + pet.distanceTo(p) + running(pet));
+        });
+    }
+
+    /** With a packmate already on the target, the second companion goes round instead of crowding its front. */
+    @GameTest(template = "floor", batch = "pack_tactics", timeoutTicks = 200)
+    public static void secondCompanionGoesRound(GameTestHelper helper) {
+        var p = TestPlayers.mock(helper);
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        // The owner stands in the test, well away from the foe: a companion whose owner is far off teleports to them.
+        Vec3 v = helper.absoluteVec(new Vec3(5.5, 2, 6.5));
+        p.moveTo(v.x, v.y, v.z);
+        CreatureEntity first = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), new BlockPos(1, 2, 4));
+        CreatureEntity second = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), new BlockPos(3, 2, 6));
+        for (CreatureEntity pet : List.of(first, second)) {
+            pet.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(java.util.UUID.randomUUID()));
+            pet.tame(p);
+        }
+        // Well clear of the wall behind it, so there is a way round.
+        CreatureEntity foe = wildOne(helper, "starter", 8301, new BlockPos(3, 2, 4));
+        foe.setNoAi(true);
+        foe.setYRot(0);
+        foe.yBodyRot = 0; // facing +z, at the second companion
+        first.setNoAi(true); // holds the foe's front without killing it
+        first.setTarget(foe);
+        second.setTarget(foe);
+        helper.assertTrue(dev.primordia.core.companion.MoveRules.zone(foe.yBodyRot, second.getX() - foe.getX(), second.getZ() - foe.getZ())
+                == dev.primordia.core.companion.MoveRules.Zone.FRONT, "The second companion starts in front of the foe");
+        helper.succeedWhen(() -> helper.assertTrue(dev.primordia.core.companion.MoveRules.zone(foe.yBodyRot, second.getX() - foe.getX(), second.getZ() - foe.getZ())
+                != dev.primordia.core.companion.MoveRules.Zone.FRONT, "It should have gone round to the side or rear, at " + second.position().subtract(foe.position()) + running(second)));
+    }
+
+    /** Losing wildlife breaks away from the fight once; hurt again straight after, it has to fight. An alpha never runs. */
+    @GameTest(template = "floor", batch = "pack_tactics")
+    public static void losingWildlifeBreaksAwayOnce(GameTestHelper helper) {
+        CreatureEntity c = wildOne(helper, "hexapod", 8201, new BlockPos(1, 2, 1));
+        CreatureEntity alpha = wildOne(helper, "hexapod", 8202, new BlockPos(1, 2, 4));
+        alpha.setRank(dev.primordia.core.progress.StageGoals.Rank.ALPHA);
+        CreatureEntity winner = wildOne(helper, "hexapod", 8203, new BlockPos(4, 2, 2));
+        for (CreatureEntity e : List.of(c, alpha, winner)) e.setNoAi(true);
+        c.setTarget(winner);
+        helper.assertFalse(dev.primordia.neoforge.wild.FoodChains.maybeBreakAway(c, winner), "At full health it fights");
+        c.setHealth(c.getMaxHealth() * 0.2f);
+        helper.assertTrue(dev.primordia.neoforge.wild.FoodChains.maybeBreakAway(c, winner), "Badly hurt, it breaks away");
+        helper.assertTrue(c.getTarget() == null && c.foodChain().threat() == winner, "It drops its target and runs from the winner");
+        helper.assertFalse(dev.primordia.neoforge.wild.FoodChains.maybeBreakAway(c, winner), "Caught again at once, it has to fight");
+        alpha.setHealth(alpha.getMaxHealth() * 0.2f);
+        helper.assertFalse(dev.primordia.neoforge.wild.FoodChains.maybeBreakAway(alpha, winner), "An alpha never runs");
+        helper.succeed();
+    }
+
     // ---- step 5: swimmers -----------------------------------------------------------------------------------
 
     static Niche waterNiche(int herd) {
