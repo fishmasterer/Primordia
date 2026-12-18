@@ -242,7 +242,7 @@ public class BoneWhistleItem extends Item {
                 .more(Notify.text("progress.bone_whistle_item.sneak_right_click_air"))
                 .more(Notify.text("progress.bone_whistle_item.work_rally_defend_rally"))
                 .more(Notify.text("progress.bone_whistle_item.right_click_tribe_member"))
-                .more(Notify.text("progress.bone_whistle_item.builder_gatherer_guard_none"))
+                .more(Notify.text("progress.bone_whistle_item.builder_hauler_guard_none"))
                 .done();
     }
 }

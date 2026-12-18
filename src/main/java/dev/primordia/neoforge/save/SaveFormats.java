@@ -273,10 +273,25 @@ public final class SaveFormats {
      * {@code Order}, {@code PrimordiaBond}, {@code Job} and the rest) are gathered into the record, grouped into
      * combat, wild, bond and work. {@code WildSpawnVersion} folds into {@code wild.pre_spawner}. Step 0's input is the
      * whole v0 entity tag.
+     * v2 (job system redesign): the creature-stage "gatherer" job is renamed "hauler", to end the clash with the tribe
+     * gatherer role.
      */
     public static final Migrations<Dynamic<?>> CREATURE = Versioned.dynamic("creature")
             .step(0, SaveFormats::creatureLooseKeys)
+            .step(1, SaveFormats::creatureHauler)
             .build();
+
+    static Dynamic<?> creatureHauler(Dynamic<?> in) {
+        return renameJob(in);
+    }
+
+    private static <T> Dynamic<T> renameJob(Dynamic<T> in) {
+        Optional<Dynamic<T>> work = in.get("work").result();
+        if (work.isEmpty()) return in;
+        String job = work.get().get("job").asString("");
+        if (!job.equals(dev.primordia.core.work.Job.LEGACY_GATHERER)) return in;
+        return in.set("work", work.get().set("job", work.get().createString(dev.primordia.core.job.JobCatalogue.HAULER)));
+    }
 
     static Dynamic<?> creatureLooseKeys(Dynamic<?> in) {
         return dev.primordia.neoforge.entity.CreatureRecord.fromLooseKeys(in);
