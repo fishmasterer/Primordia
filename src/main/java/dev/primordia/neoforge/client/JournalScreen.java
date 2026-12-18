@@ -137,6 +137,8 @@ public class JournalScreen extends Screen {
         Minecraft mc = Minecraft.getInstance();
         if (mc.screen instanceof JournalScreen s) {
             s.snap = snap;
+            s.localExtras = null;
+            s.foundList = null;
             s.applySkin();
             s.clampSelection();
         } else mc.setScreen(new JournalScreen(snap));
@@ -273,6 +275,75 @@ public class JournalScreen extends Screen {
     private static void newDot(GuiGraphics g, int x, int y) {
         g.fill(x, y, x + 5, y + 5, 0xFF5A1A10);
         g.fill(x + 1, y + 1, x + 4, y + 4, EMBER_INK);
+    }
+
+    // ---- the player's own notes and pins --------------------------------------------------------------------------
+
+    /** The extras with what the player did since these pages came, so a note or pin shows at once. */
+    private dev.primordia.core.journal.JournalExtras localExtras;
+    /** The entry whose note is being typed (null when none), and the text so far. */
+    private String noteKey, noteDraft = "";
+
+    private dev.primordia.core.journal.JournalExtras extras() {
+        return localExtras != null ? localExtras : snap.extras();
+    }
+
+    private void sendMark(int action, String key, String text) {
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.network.JournalMarkPayload(action, key, text));
+    }
+
+    private void startNote(String key) {
+        noteKey = key;
+        noteDraft = extras().note(key);
+    }
+
+    /** Keeps the note being typed (when {@code keep}) and stops typing. */
+    private void endNote(boolean keep) {
+        if (noteKey == null) return;
+        if (keep) {
+            var after = extras().withNote(noteKey, noteDraft);
+            if (after != extras()) {
+                localExtras = after;
+                foundList = null;
+                sendMark(dev.primordia.neoforge.network.JournalMarkPayload.NOTE, noteKey, noteDraft);
+            }
+        }
+        noteKey = null;
+        noteDraft = "";
+    }
+
+    private void togglePin(String key) {
+        localExtras = extras().togglePin(key);
+        foundList = null;
+        sendMark(dev.primordia.neoforge.network.JournalMarkPayload.PIN, key, "");
+    }
+
+    /**
+     * "Your note" on an entry's page: the heading with Pin or Unpin on its right, then the note. Clicking the note
+     * starts typing; Enter keeps it and Esc drops the change. Returns the y under it.
+     */
+    private int drawNote(GuiGraphics g, String key, int y) {
+        int x = pageX(), w = pageW();
+        T.heading(g, font, Tidepool.tr("journal.note.title"), x, y, w - 50);
+        boolean pinned = extras().pinned(key);
+        link(g, Tidepool.tr(pinned ? "journal.note.unpin" : "journal.note.pin"), x + w, y + 2, true, () -> togglePin(key));
+        y += 14;
+        boolean typing = key.equals(noteKey);
+        String text = typing ? noteDraft + (net.minecraft.Util.getMillis() / 500 % 2 == 0 ? "_" : " ") : extras().note(key);
+        int top = y;
+        if (!typing && text.isEmpty()) {
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.note.empty"), w), x, y, T.muted(), false);
+            y += 10;
+        } else {
+            y = drawWrapped(g, text, x, y, w, typing ? T.head() : T.text());
+        }
+        if (typing) {
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.note.typing", noteDraft.length(), dev.primordia.core.journal.JournalExtras.NOTE_MAX), w), x, y, T.muted(), false);
+            y += 10;
+        } else {
+            links.add(new Link(new Tidepool.Rect(x, top - 1, w, y - top + 1), () -> startNote(key)));
+        }
+        return y + 4;
     }
 
     // ---- pages within an entry -----------------------------------------------------------------------------------
@@ -417,6 +488,7 @@ public class JournalScreen extends Screen {
     }
 
     private void select(Tab t, int row) {
+        endNote(true);
         if (t != tab && minecraft != null) minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
                 dev.primordia.neoforge.sound.PrimordiaSounds.PAGE_TURN.get(), 1f, 0.6f));
         lastRow[tab.ordinal()] = selected;
@@ -443,6 +515,8 @@ public class JournalScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        // A click anywhere keeps the note being typed (a click on the note itself starts typing again).
+        if (noteKey != null) endNote(true);
         if (button == 0) {
             for (Tab t : tabs()) {
                 if (tabRect(t).contains(mx, my)) {
@@ -571,6 +645,7 @@ public class JournalScreen extends Screen {
     }
 
     private void moveTo(int i) {
+        endNote(true);
         pageScroll = 0;
         page = 0;
         selected = i;
@@ -581,6 +656,10 @@ public class JournalScreen extends Screen {
 
     @Override
     public boolean charTyped(char c, int mods) {
+        if (noteKey != null) {
+            if (c >= ' ' && c != 127 && noteDraft.length() < dev.primordia.core.journal.JournalExtras.NOTE_MAX) noteDraft += c;
+            return true;
+        }
         if (tab == Tab.SEARCH && c >= ' ' && c != 127) {
             if (query.length() < QUERY_MAX) setQuery(query + c);
             return true;
@@ -590,6 +669,14 @@ public class JournalScreen extends Screen {
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
+        // While a note is typed every key belongs to it: Enter keeps it, Esc drops the change.
+        if (noteKey != null) {
+            if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) endNote(true);
+            else if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) endNote(false);
+            else if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE && !noteDraft.isEmpty())
+                noteDraft = hasControlDown() ? "" : noteDraft.substring(0, noteDraft.length() - 1);
+            return true;
+        }
         // Ctrl+F (Cmd+F on a Mac) opens Search from any tab.
         if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_F && hasControlDown() && tab != Tab.SEARCH) { select(Tab.SEARCH, 0); return true; }
         if (tab == Tab.SEARCH) {
@@ -695,7 +782,7 @@ public class JournalScreen extends Screen {
             case LINEAGE -> String.valueOf(snap.lineage().size());
             case HOME -> String.valueOf(ClientJournal.home().rivals().size());
             case NEWS -> String.valueOf(ClientNews.entries().size());
-            case SEARCH -> query.isBlank() ? "" : String.valueOf(found().size());
+            case SEARCH -> query.isBlank() && found().isEmpty() ? "" : String.valueOf(found().size());
             case YOU -> "";
         };
         T.heading(g, font, Tidepool.tr(tab == Tab.HOME ? "journal.home.list." + ClientJournal.home().kind() : "journal." + tab.key + ".list"), listX(), f.y() + 12, listW() - font.width(count) - 6);
@@ -712,7 +799,7 @@ public class JournalScreen extends Screen {
             case LINEAGE -> Tidepool.tr("journal.lineage.footer");
             case PACK -> Tidepool.tr("journal.pack.footer", snap.companions().size(), snap.progress().packSlots());
             case NEWS -> Tidepool.tr("journal.news.footer");
-            case SEARCH -> Tidepool.tr("journal.search.footer");
+            case SEARCH -> Tidepool.tr(query.isBlank() && !found().isEmpty() ? "journal.search.footer_pins" : "journal.search.footer");
         };
         g.drawString(font, Tidepool.fit(font, footer, listW()), listX(), f.bottom() - 16, T.muted(), false);
 
@@ -1373,6 +1460,7 @@ public class JournalScreen extends Screen {
      */
     private void drawSpeciesHistory(GuiGraphics g, JournalPages.SpeciesRow s, int y) {
         int x = pageX(), w = pageW(), bottom = pageBottom();
+        y = drawNote(g, dev.primordia.core.journal.JournalExtras.speciesKey(s.id()), y);
         y = section(g, Tidepool.tr("journal.species.history.last_seen"), "", y);
         var seen = s.seen();
         if (!seen.known()) {
@@ -1757,6 +1845,7 @@ public class JournalScreen extends Screen {
     /** A part's second page: how to unlock it, the species you know that wear it, and how you found it. */
     private void drawPartWhere(GuiGraphics g, JournalPages.PartRow p, dev.primordia.core.part.PartDefinition def, int y) {
         int x = pageX(), w = pageW(), bottom = pageBottom();
+        y = drawNote(g, dev.primordia.core.journal.JournalExtras.partKey(p.id()), y);
         if (p.found()) {
             Tidepool.gem(g, "dna", x, y + 1);
             y = drawClipped(g, Tidepool.tr("journal.parts.found_how", p.note()), x + 10, y, w - 10, GOOD_INK, bottom) + 1;
@@ -2410,11 +2499,27 @@ public class JournalScreen extends Screen {
     private List<Found> found() {
         if (foundList != null && query.equals(foundFor)) return foundList;
         java.util.Map<dev.primordia.core.journal.JournalSearch.Item, Runnable> go = new java.util.IdentityHashMap<>();
-        var hits = dev.primordia.core.journal.JournalSearch.find(query, searchItems(go), HITS_MAX);
+        var items = searchItems(go);
         List<Found> out = new ArrayList<>();
-        for (var h : hits) out.add(new Found(h, go.get(h.item())));
+        if (query.isBlank()) {
+            // Nothing typed: the pinned pages, in the order pinned, each with the player's note.
+            for (String key : extras().pins())
+                for (var it : items)
+                    if (key.equals(entryKey(it))) out.add(new Found(new dev.primordia.core.journal.JournalSearch.Hit(it, 0, extras().note(key)), go.get(it)));
+        } else {
+            for (var h : dev.primordia.core.journal.JournalSearch.find(query, items, HITS_MAX)) out.add(new Found(h, go.get(h.item())));
+        }
         foundFor = query;
         return foundList = out;
+    }
+
+    /** A search item's entry key ("species:<id>", "part:<id>"), or null for a kind that can't be noted or pinned. */
+    private static String entryKey(dev.primordia.core.journal.JournalSearch.Item it) {
+        return switch (it.kind()) {
+            case SPECIES -> dev.primordia.core.journal.JournalExtras.speciesKey(it.id());
+            case PART -> dev.primordia.core.journal.JournalExtras.partKey(it.id());
+            default -> null;
+        };
     }
 
     /** Everything the player may find: only what the book already shows them (no unknown species, no locked secrets). */
@@ -2436,6 +2541,8 @@ public class JournalScreen extends Screen {
                 }
             });
             snap.met(e.id()).ifPresent(m -> text.append(". ").append(m.bond().isEmpty() ? bandName(m.band()) : bondName(m.bond())));
+            String speciesNote = extras().note(dev.primordia.core.journal.JournalExtras.speciesKey(e.id()));
+            if (!speciesNote.isEmpty()) text.append(". ").append(speciesNote);
             String id = e.id();
             add.accept(new dev.primordia.core.journal.JournalSearch.Item(dev.primordia.core.journal.JournalSearch.Kind.SPECIES, id, e.name(), text.toString()), () -> showSpecies(id));
         }
@@ -2446,7 +2553,7 @@ public class JournalScreen extends Screen {
                     : def == null ? "" : JournalPages.blurb(def);
             String id = p.id();
             add.accept(new dev.primordia.core.journal.JournalSearch.Item(dev.primordia.core.journal.JournalSearch.Kind.PART, id, partName(id),
-                    slotName(p.slot()) + ". " + blurb + " " + p.note()), () -> showPart(id));
+                    slotName(p.slot()) + ". " + blurb + " " + p.note() + " " + extras().note(dev.primordia.core.journal.JournalExtras.partKey(id))), () -> showPart(id));
         }
         for (var pg : JournalGuide.PAGES) {
             StringBuilder text = new StringBuilder();
