@@ -1,0 +1,73 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.primordia.aerial_beak.bite": {
+   "animation_length": 1.0,
+   "bones": {
+    "jaw": {
+     "rotation": {
+      "0.00": [
+       0,
+       0,
+       0
+      ],
+      "0.30": [
+       -36,
+       0,
+       0
+      ],
+      "0.44": [
+       -36,
+       0,
+       0
+      ],
+      "0.50": [
+       3,
+       0,
+       0
+      ],
+      "0.58": [
+       0,
+       0,
+       0
+      ],
+      "1.00": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.primordia.aerial_beak.idle": {
+   "animation_length": 2.2,
+   "bones": {
+    "jaw": {
+     "rotation": {
+      "0.00": [
+       0,
+       0,
+       0
+      ],
+      "0.30": [
+       -12,
+       0,
+       0
+      ],
+      "0.60": [
+       0,
+       0,
+       0
+      ],
+      "2.20": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  }
+ }
+}

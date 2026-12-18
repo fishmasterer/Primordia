@@ -1,0 +1,272 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.primordia.mycel_creepers",
+    "texture_width": 32,
+    "texture_height": 32,
+    "visible_bounds_width": 2,
+    "visible_bounds_height": 2,
+    "visible_bounds_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "ik_upper",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1.5,
+        -7,
+        -1.5
+       ],
+       "size": [
+        3,
+        7,
+        3
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -2.5,
+        -2,
+        -2.5
+       ],
+       "size": [
+        5,
+        2,
+        5
+       ],
+       "uv": [
+        0,
+        10
+       ]
+      }
+     ]
+    },
+    {
+     "name": "ik_lower",
+     "parent": "ik_upper",
+     "pivot": [
+      0,
+      -7,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1.0,
+        -15,
+        -1.0
+       ],
+       "size": [
+        2,
+        8,
+        2
+       ],
+       "uv": [
+        12,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -1.5,
+        -8,
+        -1.5
+       ],
+       "size": [
+        3,
+        2,
+        3
+       ],
+       "uv": [
+        20,
+        10
+       ]
+      }
+     ]
+    },
+    {
+     "name": "ik_foot",
+     "parent": "ik_lower",
+     "pivot": [
+      0,
+      -15,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1.5,
+        0,
+        -1.5
+       ],
+       "size": [
+        3,
+        1,
+        3
+       ],
+       "uv": [
+        20,
+        22
+       ]
+      },
+      {
+       "origin": [
+        -0.5,
+        0,
+        -5
+       ],
+       "size": [
+        1,
+        1,
+        4
+       ],
+       "uv": [
+        0,
+        17
+       ],
+       "pivot": [
+        0,
+        0,
+        -1
+       ],
+       "rotation": [
+        0,
+        60,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -0.5,
+        0,
+        -5
+       ],
+       "size": [
+        1,
+        1,
+        4
+       ],
+       "uv": [
+        10,
+        17
+       ],
+       "pivot": [
+        0,
+        0,
+        -1
+       ],
+       "rotation": [
+        0,
+        30,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -0.5,
+        0,
+        -5
+       ],
+       "size": [
+        1,
+        1,
+        4
+       ],
+       "uv": [
+        20,
+        17
+       ],
+       "pivot": [
+        0,
+        0,
+        -1
+       ],
+       "rotation": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -0.5,
+        0,
+        -5
+       ],
+       "size": [
+        1,
+        1,
+        4
+       ],
+       "uv": [
+        0,
+        22
+       ],
+       "pivot": [
+        0,
+        0,
+        -1
+       ],
+       "rotation": [
+        0,
+        -30,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -0.5,
+        0,
+        -5
+       ],
+       "size": [
+        1,
+        1,
+        4
+       ],
+       "uv": [
+        10,
+        22
+       ],
+       "pivot": [
+        0,
+        0,
+        -1
+       ],
+       "rotation": [
+        0,
+        -60,
+        0
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -23,5 +23,15 @@
     ]
   ],
   "edge": 1500,
-  "blurb": "A dead world of grey dirt, no air and no life. What grows here is what you bring. Needs a ring 3 drive."
+  "blurb": "A dead world of grey dirt, no air and no life. What grows here is what you bring. Needs a ring 3 drive.",
+  "life": {
+    "family": "",
+    "biome": "primordia:fallow_waste",
+    "tag": "",
+    "apex": "",
+    "waymark": [
+      140,
+      -130
+    ]
+  }
 }

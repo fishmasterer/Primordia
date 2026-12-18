@@ -54,7 +54,12 @@ public record Planet(String name, int ring, int angle, String dimension, boolean
         }
 
         public boolean hasWaymark() {
-            return !apex.isEmpty() && waymark.size() == 2;
+            return waymark.size() == 2;
+        }
+
+        /** Whether an apex guards the Waymark. A dead world's has none: it stays dark until the land round your outpost is Living. */
+        public boolean hasApex() {
+            return !apex.isEmpty();
         }
     }
 

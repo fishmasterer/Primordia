@@ -1,0 +1,22 @@
+{
+ "model": "primordia:parts/aerial_beak",
+ "slot": "mouth",
+ "family": "horn",
+ "socket": "spine_end",
+ "complexity": 5,
+ "cost": 40,
+ "reach": 0.3,
+ "stats": {
+  "attack": 2,
+  "perception": 1
+ },
+ "diet": "omnivore",
+ "unlock": {
+  "type": "none",
+  "biome_tag": "primordia:is_loft"
+ },
+ "display": {
+  "type": "primordia:call",
+  "power": 2
+ }
+}

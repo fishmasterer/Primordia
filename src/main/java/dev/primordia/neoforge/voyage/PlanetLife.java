@@ -125,12 +125,38 @@ public final class PlanetLife {
      * Brumal: Call). Its apex answers that display alone, so the part you sample on one world is a voice you carry on.
      */
     public static Optional<dev.primordia.core.social.Display> voice(Planet planet) {
-        PartDefinition best = null;
+        return voices(planet).stream().findFirst();
+    }
+
+    /**
+     * Every voice of a planet, strongest first: the displays its family's parts make at power 2 or more. The ring
+     * planets have one. The outer planets have two (Verdance: Glow and Flare, Loft: Dance and Call), so their apexes
+     * ask for both.
+     */
+    public static List<dev.primordia.core.social.Display> voices(Planet planet) {
+        List<PartDefinition> parts = new ArrayList<>();
         for (String id : family(planet)) {
             PartDefinition def = PartDataLoader.INSTANCE.all().get(id);
-            if (def != null && (best == null || def.display().power() > best.display().power())) best = def;
+            if (def != null && def.display().power() >= 2 && dev.primordia.core.social.Display.of(def.display().type()).isPresent()) parts.add(def);
         }
-        return best == null ? Optional.empty() : dev.primordia.core.social.Display.of(best.display().type());
+        parts.sort(java.util.Comparator.comparingInt((PartDefinition d) -> -d.display().power()).thenComparing(PartDefinition::id));
+        List<dev.primordia.core.social.Display> out = new ArrayList<>();
+        for (PartDefinition def : parts) {
+            var d = dev.primordia.core.social.Display.of(def.display().type()).orElseThrow();
+            if (!out.contains(d)) out.add(d);
+        }
+        return out;
+    }
+
+    /** A planet's voices as words: "Glow", or "Glow and Flare". */
+    static String voiceWords(Planet planet) {
+        return String.join(" and ", voices(planet).stream().map(v -> v.displayName).toList());
+    }
+
+    /** Whether the land round a player's town's outpost on this planet is Living (terraformed all the way). */
+    public static boolean living(ServerPlayer p, String planetId) {
+        return Voyage.town(p).map(t -> Voyage.Data.get(p.server).outposts(t.id()).get(planetId))
+                .map(o -> dev.primordia.core.voyage.TerraRules.stage(o.terra()) == dev.primordia.core.voyage.TerraRules.Stage.LIVING).orElse(false);
     }
 
     /** The planet whose apex this creature is, if it is one. */
@@ -138,7 +164,7 @@ public final class PlanetLife {
         if (!c.isApex() || c.genome().isEmpty()) return Optional.empty();
         UUID id = c.genome().get().id();
         for (var e : Planets.all().entrySet()) {
-            ResourceLocation file = e.getValue().life().hasWaymark() ? ResourceLocation.tryParse(e.getValue().life().apex()) : null;
+            ResourceLocation file = e.getValue().life().hasApex() && e.getValue().life().hasWaymark() ? ResourceLocation.tryParse(e.getValue().life().apex()) : null;
             if (file != null && ApexDesigns.idOf(file).equals(id)) return Optional.of(e);
         }
         return Optional.empty();
@@ -171,13 +197,29 @@ public final class PlanetLife {
         first(p, id, planet, SurveyRules.LANDED); // opens the planet's page; the jump pays the landing (Jumps.firstLanding)
         Planet.Life life = planet.life();
         if (!life.hasWaymark()) return;
-        int x = life.waymark().get(0), z = life.waymark().get(1);
+        Optional<BlockPos> built = Voyage.Data.get(p.server).waymark(id).map(Voyage.Site::pos);
+        int x = built.map(BlockPos::getX).orElse(life.waymark().get(0)), z = built.map(BlockPos::getZ).orElse(life.waymark().get(1));
         double dx = x + 0.5 - p.getX(), dz = z + 0.5 - p.getZ();
         if (dx * dx + dz * dz > (double) SurveyRules.WAKE_RANGE * SurveyRules.WAKE_RANGE) return;
         ServerLevel level = p.serverLevel();
-        BlockPos at = Voyage.Data.get(p.server).waymark(id).map(Voyage.Site::pos)
-                .orElseGet(() -> level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z)).above());
+        BlockPos at = built.orElseGet(() -> waymarkSpot(level, x, z));
         wake(p, level, id, planet, at);
+    }
+
+    /**
+     * Where a Waymark is built: on the ground at its spot. On a world with open sky under it (Loft's islands) the
+     * nearest ground within 64 blocks is used instead, and failing that it is built in the air at island height,
+     * where its own dais holds it up.
+     */
+    static BlockPos waymarkSpot(ServerLevel level, int x, int z) {
+        for (int r = 0; r <= 64; r += 4) {
+            for (int dx = -r; dx <= r; dx += 4) for (int dz = -r; dz <= r; dz += 4) {
+                if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x + dx, 0, z + dz));
+                if (top.getY() > level.getMinBuildHeight() + 1) return top.above();
+            }
+        }
+        return new BlockPos(x, Math.max(level.getSeaLevel(), 64) + 32, z);
     }
 
     // ---- the Survey Lens ---------------------------------------------------------------------------------------
@@ -215,7 +257,7 @@ public final class PlanetLife {
         int n = SurveyRules.surveyed(firsts(p, planetId), ids);
         recorded(p, c, "voyage.life.lens.species", name, n, ids.size());
         if (n >= ids.size() && first(p, planetId, planet, SurveyRules.ALL_SPECIES))
-            Notify.event(p, "voyage", planet.life().hasWaymark() ? "voyage.life.all_species_apex" : "voyage.life.all_species", planet.name());
+            Notify.event(p, "voyage", planet.life().hasWaymark() && planet.life().hasApex() ? "voyage.life.all_species_apex" : "voyage.life.all_species", planet.name());
     }
 
     private static void recorded(ServerPlayer p, CreatureEntity c, String key, Object... args) {
@@ -243,7 +285,9 @@ public final class PlanetLife {
             Notify.bar(p, Notify.Tone.HINT, "voyage.life.lens.count", n, ids.size());
             return;
         }
-        double dx = life.waymark().get(0) + 0.5 - p.getX(), dz = life.waymark().get(1) + 0.5 - p.getZ();
+        // Once built, the Waymark is where it stands (on Loft that can be the nearest island, not the charted spot).
+        BlockPos built = Voyage.Data.get(p.server).waymark(here.get().getKey()).map(Voyage.Site::pos).orElse(null);
+        double dx = (built != null ? built.getX() : life.waymark().get(0)) + 0.5 - p.getX(), dz = (built != null ? built.getZ() : life.waymark().get(1)) + 0.5 - p.getZ();
         Notify.bar(p, Notify.Tone.HINT, "voyage.life.lens.waymark", (int) Math.round(Math.sqrt(dx * dx + dz * dz)),
                 Notify.text("voyage.life.compass." + SurveyRules.compass(dx, dz)), n, ids.size());
     }
@@ -295,6 +339,11 @@ public final class PlanetLife {
             else build(level, at);
             d.setWaymark(planetId, new Voyage.Site(Planets.dim(level), at));
         }
+        if (!planet.life().hasApex()) { // a dead world: no apex, and the Waymark wakes when the outpost's land is Living
+            if (tools(p) && living(p, planetId) && first(p, planetId, planet, SurveyRules.LIVING))
+                Notify.event(p, "voyage", "voyage.life.living", planet.name());
+            return;
+        }
         if (!tools(p) || d.firsts(p.getUUID(), planetId).contains(SurveyRules.APEX)) return;
         boolean here = !level.getEntitiesOfClass(CreatureEntity.class, new AABB(at).inflate(SurveyRules.WAKE_RANGE, 32, SurveyRules.WAKE_RANGE),
                 c -> c.isAlive() && apexOf(c).map(e -> e.getKey().equals(planetId)).orElse(false)).isEmpty();
@@ -309,7 +358,7 @@ public final class PlanetLife {
         boolean calm = mayCalm(p, apex);
         if (kiln) Notify.alert(p, Notify.text("voyage.kiln.keeper_wakes", apex.getName().getString()));
         else Notify.alert(p, Notify.text(calm ? "voyage.life.apex_wakes_calm" : "voyage.life.apex_wakes", apex.getName().getString(), planet.name(),
-                voice(planet).map(v -> v.displayName).orElse("")));
+                voiceWords(planet)));
     }
 
     /**
@@ -408,12 +457,15 @@ public final class PlanetLife {
         String id = d.planetOfWaymark(Planets.dim(level), pos).orElse(null);
         Planet planet = id == null ? null : Planets.get(id).orElse(null);
         if (planet == null) return;
-        var refusal = SurveyRules.waymarkRefusal(tools(p), d.firsts(p.getUUID(), id));
+        if (!planet.life().hasApex() && tools(p) && living(p, id) && first(p, id, planet, SurveyRules.LIVING))
+            Notify.event(p, "voyage", "voyage.life.living", planet.name());
+        var refusal = SurveyRules.waymarkRefusal(tools(p), d.firsts(p.getUUID(), id), planet.life().hasApex());
         if (refusal.isPresent()) {
             Notify.bar(p, Notify.Tone.NOTE, switch (refusal.get()) {
                 case NO_TOOLS -> "voyage.life.no_tools";
                 case APEX_GUARDS -> "voyage.life.waymark.guarded";
                 case TAKEN -> "voyage.life.waymark.taken";
+                case LAND_DEAD -> "voyage.life.waymark.dead";
             }, planet.name(), waymarks(p), kilnNeeds());
             return;
         }

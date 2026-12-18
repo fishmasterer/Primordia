@@ -1,0 +1,102 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.primordia.aerial_sails.brace": {
+   "animation_length": 1.0,
+   "bones": {
+    "saill": {
+     "rotation": {
+      "0.00": [
+       0,
+       0,
+       0
+      ],
+      "0.20": [
+       0,
+       0,
+       -50
+      ],
+      "0.80": [
+       0,
+       0,
+       -50
+      ],
+      "1.00": [
+       0,
+       0,
+       0
+      ]
+     }
+    },
+    "sailr": {
+     "rotation": {
+      "0.00": [
+       0,
+       0,
+       0
+      ],
+      "0.20": [
+       0,
+       0,
+       50
+      ],
+      "0.80": [
+       0,
+       0,
+       50
+      ],
+      "1.00": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.primordia.aerial_sails.idle": {
+   "animation_length": 3.0,
+   "bones": {
+    "saill": {
+     "rotation": {
+      "0.00": [
+       0,
+       0,
+       0
+      ],
+      "1.50": [
+       0,
+       0,
+       -6
+      ],
+      "3.00": [
+       0,
+       0,
+       0
+      ]
+     }
+    },
+    "sailr": {
+     "rotation": {
+      "0.00": [
+       0,
+       0,
+       0
+      ],
+      "1.50": [
+       0,
+       0,
+       6
+      ],
+      "3.00": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   },
+   "loop": true
+  }
+ }
+}

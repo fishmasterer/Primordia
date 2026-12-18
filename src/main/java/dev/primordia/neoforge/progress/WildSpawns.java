@@ -196,7 +196,8 @@ public final class WildSpawns {
     /** The planets' biome tags (Voyage) with the climate their species take. */
     static final java.util.Map<TagKey<Biome>, dev.primordia.core.wild.Climate> PLANET_CLIMATES = java.util.Map.of(
             planetTag("is_hush"), dev.primordia.core.wild.Climate.HUSH, planetTag("is_selke"), dev.primordia.core.wild.Climate.SELKE,
-            planetTag("is_scald"), dev.primordia.core.wild.Climate.SCALD, planetTag("is_brumal"), dev.primordia.core.wild.Climate.BRUMAL);
+            planetTag("is_scald"), dev.primordia.core.wild.Climate.SCALD, planetTag("is_brumal"), dev.primordia.core.wild.Climate.BRUMAL,
+            planetTag("is_verdance"), dev.primordia.core.wild.Climate.VERDANCE, planetTag("is_loft"), dev.primordia.core.wild.Climate.LOFT);
 
     private static TagKey<Biome> planetTag(String path) {
         return TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath("primordia", path));

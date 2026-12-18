@@ -1,0 +1,89 @@
+{
+ "biomes": [
+  "primordia:loft_islands"
+ ],
+ "density": 0.8,
+ "ground": [
+  "minecraft:grass_block",
+  "minecraft:dirt",
+  "minecraft:stone"
+ ],
+ "niches": [
+  {
+   "id": "island_hoppers",
+   "context": "land",
+   "bucket": "common",
+   "weight": 3,
+   "herd": [
+    2,
+    4
+   ],
+   "rhythm": "restless",
+   "body": {
+    "plans": [
+     "hopper",
+     "critter"
+    ]
+   }
+  },
+  {
+   "id": "wind_runners",
+   "context": "land",
+   "bucket": "common",
+   "weight": 2,
+   "herd": [
+    2,
+    4
+   ],
+   "rhythm": "restless",
+   "body": {
+    "plans": [
+     "runner",
+     "strider"
+    ]
+   }
+  },
+  {
+   "id": "edge_gliders",
+   "context": "air",
+   "bucket": "uncommon",
+   "weight": 2,
+   "herd": [
+    1,
+    3
+   ],
+   "where": {
+    "perch": true
+   },
+   "rhythm": "restless",
+   "body": {
+    "plans": [
+     "critter",
+     "hopper",
+     "runner"
+    ]
+   }
+  },
+  {
+   "id": "lone_wings",
+   "context": "land",
+   "bucket": "rare",
+   "weight": 1,
+   "herd": [
+    1,
+    1
+   ],
+   "rhythm": "restless",
+   "body": {
+    "plans": [
+     "strider",
+     "longneck"
+    ],
+    "diet": [
+     "carnivore",
+     "omnivore"
+    ]
+   }
+  }
+ ]
+}

@@ -2825,7 +2825,7 @@
   "primordia.ui.journal.guide.planets.title": "Life on the planets",
   "primordia.ui.journal.guide.planets.0": "Craft a Survey Lens from a spyglass, an amethyst shard and copper. On a planet, look at a wild creature and use the lens to write its species into the journal's Planets tab. Each first pays DNA once.",
   "primordia.ui.journal.guide.planets.1": "Use the lens on nothing and it points to the planet's Waymark. The planet's apex guards it. Fight it, or survey every species there first: then it watches your displays and you can calm it.",
-  "primordia.ui.journal.guide.planets.2": "Each apex answers one display: Glow on Hush, Dance on Selke, Flare on Scald, Call on Brumal. It leaves Genetic Samples of the planet's parts, and one covers that planet's hazard. The Waymarks' marks open the last jump.",
+  "primordia.ui.journal.guide.planets.2": "Each apex answers its world's display: Glow on Hush, Dance on Selke, Flare on Scald, Call on Brumal. On ring 3 it asks for two. It leaves Genetic Samples of the planet's parts. The Waymarks' marks open the last jump.",
   "primordia.ui.journal.scene.planets.0.caption": "Look at a creature and use the lens.",
   "primordia.ui.journal.scene.planets.0.sub": "Each species pays DNA once.",
   "primordia.ui.journal.scene.planets.1.caption": "Use it on nothing to find the Waymark.",
@@ -2914,5 +2914,9 @@
  "primordia.ui.journal.scene.kiln.2.caption": "Answer the Keeper in all four displays.",
  "primordia.ui.journal.scene.kiln.2.sub": "Or fight it.",
  "primordia.ui.journal.scene.kiln.3.caption": "Use the hearth to rekindle the Kiln.",
- "primordia.ui.journal.scene.kiln.3.sub": "You get the Starseed and a Kiln Fire."
+ "primordia.ui.journal.scene.kiln.3.sub": "You get the Starseed and a Kiln Fire.",
+  "primordia.ui.journal.guide.planets.3": "Fallow is a dead world with no apex. Found an outpost there and place Emitters until its land is Living: then its Waymark wakes and gives you its mark.",
+  "primordia.msg.voyage.life.living": "The land round your outpost on %s is Living. Its Waymark has woken.",
+  "primordia.msg.voyage.life.waymark.dead": "The Waymark of %s is dark. It wakes when the land round your town's outpost here is Living.",
+  "primordia.ui.journal.planets.line.living": "Land made Living"
 }

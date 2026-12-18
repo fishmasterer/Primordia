@@ -23,5 +23,15 @@
     ]
   ],
   "edge": 1500,
-  "blurb": "Overgrown and always at dusk; no light under the canopy. Needs a ring 3 drive."
+  "blurb": "Overgrown and always at dusk; no light under the canopy. Needs a ring 3 drive.",
+  "life": {
+    "family": "Mycel",
+    "biome": "primordia:verdance_canopy",
+    "tag": "primordia:is_verdance",
+    "apex": "primordia:apex/verdance.json",
+    "waymark": [
+      150,
+      130
+    ]
+  }
 }
