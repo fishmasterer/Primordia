@@ -7,6 +7,7 @@ import com.mojang.math.Axis;
 import dev.primordia.core.anim.BodyMesher;
 import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.OrientedBox;
+import dev.primordia.core.anim.Life;
 import dev.primordia.core.anim.TestPen;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.genome.BodyBuild;
@@ -119,6 +120,8 @@ public class EditorScreen extends Screen {
     // Test pen: walk the draft around a small floor before saving.
     private boolean pen;
     private final TestPen penState = new TestPen();
+    /** The draft's reactions to edits, its test pen moves and where it looks. */
+    private final dev.primordia.core.anim.EditorMood mood = new dev.primordia.core.anim.EditorMood();
     private final Set<Integer> held = new HashSet<>();
     private boolean walking = true;
     private double walkPhase, animTime;
@@ -274,7 +277,10 @@ public class EditorScreen extends Screen {
     /** Done (or Esc): keep the colours, as one undo step. */
     private void closePaint() {
         rememberColour();
-        if (paintOpenedWith != null && !paintOpenedWith.paint().equals(draft.paint())) history.record(paintOpenedWith);
+        if (paintOpenedWith != null && !paintOpenedWith.paint().equals(draft.paint())) {
+            history.record(paintOpenedWith);
+            mood.react(dev.primordia.core.anim.EditorMood.Cue.PAINTED);
+        }
         paintSlot = -1;
         paintOpenedWith = null;
         rebuildWidgets();
@@ -517,6 +523,7 @@ public class EditorScreen extends Screen {
                         draft = GenomeEdits.addPart(draft, def);
                         ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PLACE.get(), 1f);
                         if (def.slot().kind() == dev.primordia.core.part.PartSlot.Kind.MOUTH) callOut(def.id());
+                        mood.react(def.slot().is(PartSlot.MOUTH) ? dev.primordia.core.anim.EditorMood.Cue.NEW_MOUTH : def.slot().is(PartSlot.LEG) ? dev.primordia.core.anim.EditorMood.Cue.NEW_LEGS : dev.primordia.core.anim.EditorMood.Cue.ADDED);
                         selected = draft.parts().size() - 1;
                         vertebra = -1;
                         rebuildWidgets();
@@ -582,6 +589,7 @@ public class EditorScreen extends Screen {
         addRenderableWidget(tb(Component.literal(Tidepool.tr("editor.remove")), b -> {
                     draft = GenomeEdits.removePart(draft, selected);
                     ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_REMOVE.get(), 1f);
+            mood.react(dev.primordia.core.anim.EditorMood.Cue.REMOVED);
                     selected = Math.min(selected, draft.parts().size() - 1);
                     rebuildWidgets();
                 }).bounds(x, y + 54, half, 16).build());
@@ -809,6 +817,7 @@ public class EditorScreen extends Screen {
         for (int i = 0; i < worn.size(); i++) if (worn.get(i).paint().equals(draft.paint())) idx = i;
         draft = GenomeEdits.withPaint(draft, worn.get((idx + 1) % worn.size()).paint());
         ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PAINT.get(), 1.2f);
+        mood.react(dev.primordia.core.anim.EditorMood.Cue.PAINTED);
     }
 
     // ---- validation and save ---------------------------------------------------------------------------
@@ -882,7 +891,8 @@ public class EditorScreen extends Screen {
         g.pose().pushPose();
         g.pose().translate(0, 0, 400);
         if (pen) {
-            g.drawString(font, Tidepool.tr("editor.pen.hint"), prevX0 + 4, prevY1 - 11, 0xAAFFFFFF, false);
+            g.drawString(font, Tidepool.tr("editor.pen.hint"), prevX0 + 4, prevY1 - 20, 0xAAFFFFFF, false);
+            g.drawString(font, Tidepool.tr("editor.pen.hint_moves"), prevX0 + 4, prevY1 - 11, 0xAAFFFFFF, false);
         } else {
             int w = prevX1 - prevX0 - 8;
             if (selected >= 0 && vertebra < 0) g.drawString(font, font.plainSubstrByWidth(Tidepool.tr("editor.hint_pairs"), w), prevX0 + 4, prevY1 - 38, T.muted(), false);
@@ -958,6 +968,24 @@ public class EditorScreen extends Screen {
         }
     }
 
+    /** The creature watches the cursor while it is over the preview and nothing is being dragged. */
+    private void watchCursor(double dt) {
+        if (minecraft == null || lastPose == null || view == null || drag != Drag.NONE || confirmLeave) {
+            mood.look(0, 0, dt);
+            return;
+        }
+        double mx = minecraft.mouseHandler.xpos() * width / Math.max(1, minecraft.getWindow().getScreenWidth());
+        double my = minecraft.mouseHandler.ypos() * height / Math.max(1, minecraft.getWindow().getScreenHeight());
+        if (!inPreview(mx, my)) {
+            mood.look(0, 0, dt);
+            return;
+        }
+        Vec3 head = new BodyMesher.Spine(lastPose.spine()).pointAt(1);
+        double[] h = toScreen(head), r = toScreen(head.add(new Vec3(1, 0, 0))), u = toScreen(head.add(Vec3.UP));
+        double[] gaze = dev.primordia.core.anim.EditorMood.gaze(mx - h[0], my - h[1], r[0] - h[0], r[1] - h[1], u[0] - h[0], u[1] - h[1]);
+        mood.look(gaze[0], gaze[1], dt);
+    }
+
     private static double[] values(Stats s) {
         return new double[]{s.health(), s.speed(), s.attack(), s.defence(), s.perception(), s.jump()};
     }
@@ -977,6 +1005,8 @@ public class EditorScreen extends Screen {
         // Hold the body still while something is being dragged, so it doesn't walk out from under the mouse.
         boolean holding = drag != Drag.NONE && drag != Drag.ORBIT;
         if (!holding) animTime += dt;
+        mood.update(dt, holding);
+        long seed = draft.id().getMostSignificantBits() ^ draft.id().getLeastSignificantBits();
         double time = animTime;
         CreatureRig.Motion motion;
         if (pen) {
@@ -987,16 +1017,23 @@ public class EditorScreen extends Screen {
                     - (held.contains(GLFW.GLFW_KEY_D) || held.contains(GLFW.GLFW_KEY_RIGHT) || padTurn < 0 ? 1 : 0);
             double v = Math.max(0.02, st.speed()) * TestPen.BLOCKS_PER_SPEED;
             penState.update(dt, fwd, turn, held.contains(GLFW.GLFW_KEY_SPACE) || padJump, st.speed(), st.jump(), rig.plan().frequency(v));
+            if (penState.moving || penState.airborne()) mood.wake();
             motion = new CreatureRig.Motion(penState.cycle, time, -0.35 * penState.turnRate, penState.moving ? 1 : 0,
                     1, penState.airborne() ? 1 : 0, 0, 0, 0, 0);
+            mood.look(0, 0, dt);
         } else {
-            if (walking && !holding) walkPhase += rig.plan().frequency(1.5) * dt;
-            motion = new CreatureRig.Motion(walkPhase, time, 0, walking ? 1 : 0);
+            // New legs get tried out: a few steps on the spot even with Walk off.
+            double stepping = walking ? 1 : mood.stepping();
+            if (stepping > 0 && !holding) walkPhase += rig.plan().frequency(1.5) * dt;
+            motion = new CreatureRig.Motion(walkPhase, time, 0, stepping);
+            watchCursor(dt);
         }
+        Life life = mood.life(seed);
+        motion = motion.withLife(life);
         CreatureRig.Pose pose = rig.pose(motion, CreatureRig.FLAT);
         var look = dev.primordia.neoforge.client.look.CreatureLooks.get(draft, rig);
-        List<OrientedBox> boxes = BodyMesher.build(draft, PartDataLoader.INSTANCE, rig, pose, motion, 0, look.look(),
-                dev.primordia.core.look.FaceInput.NONE);
+        List<OrientedBox> boxes = BodyMesher.build(draft, PartDataLoader.INSTANCE, rig, pose, motion, mood.attack(), look.look(),
+                new dev.primordia.core.look.FaceInput(mood.lookYaw(), mood.lookPitch(), seed, false, life.happy() > 0.3));
 
         int cx = (prevX0 + prevX1) / 2, cy = (prevY0 + prevY1) / 2;
         double size = Math.max(draft.spineLength() + 0.6, rig.bodyHeight() + draft.maxRadius() * 2 + 0.4);
@@ -1600,6 +1637,7 @@ public class EditorScreen extends Screen {
         }
         if (pen) {
             if (key == GLFW.GLFW_KEY_ESCAPE) { togglePen(); return true; }
+            penMove(key);
             held.add(key);
             return true;
         }
@@ -1630,6 +1668,7 @@ public class EditorScreen extends Screen {
             history.record(draft);
             draft = GenomeEdits.removePart(draft, selected);
             ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_REMOVE.get(), 1f);
+            mood.react(dev.primordia.core.anim.EditorMood.Cue.REMOVED);
             selected = Math.min(selected, draft.parts().size() - 1);
             rebuildWidgets();
             return true;
@@ -1757,6 +1796,23 @@ public class EditorScreen extends Screen {
     private void ui(net.minecraft.sounds.SoundEvent sound, float pitch) {
         if (minecraft != null) minecraft.getSoundManager().play(
                 net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(sound, pitch, 0.5f));
+    }
+
+    /** Test pen moves: B bite, E eat, C cheer, R rest (again to get up), X shake, Q call. */
+    private void penMove(int key) {
+        switch (key) {
+            case GLFW.GLFW_KEY_B -> mood.play(dev.primordia.core.anim.EditorMood.Move.BITE);
+            case GLFW.GLFW_KEY_E -> mood.play(dev.primordia.core.anim.EditorMood.Move.EAT);
+            case GLFW.GLFW_KEY_C -> mood.play(dev.primordia.core.anim.EditorMood.Move.CHEER);
+            case GLFW.GLFW_KEY_R -> mood.play(dev.primordia.core.anim.EditorMood.Move.REST);
+            case GLFW.GLFW_KEY_X -> mood.play(dev.primordia.core.anim.EditorMood.Move.SHAKE);
+            case GLFW.GLFW_KEY_Q -> {
+                mood.wake();
+                draft.parts().stream().map(this::defOf).filter(d -> d != null && d.slot().is(PartSlot.MOUTH)).findFirst()
+                        .ifPresent(d -> callOut(d.id()));
+            }
+            default -> {}
+        }
     }
 
     /** A new mouth gives the creature a new voice: it calls out once in it, so you hear what you picked. */
