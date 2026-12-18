@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " CF",
+    " C ",
+    "C  "
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:sugar_cane"
+    },
+    "F": {
+      "item": "minecraft:feather"
+    }
+  },
+  "result": {
+    "id": "primordia:reed_flute",
+    "count": 1
+  }
+}

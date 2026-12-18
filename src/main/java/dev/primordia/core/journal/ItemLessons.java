@@ -45,6 +45,8 @@ public final class ItemLessons {
             Map.entry("tribe_pennant", "huts"),
             Map.entry("gift_bundle", "gifts"),
             Map.entry("hide_drum", "gifts"),
+            Map.entry("reed_flute", "gifts"),
+            Map.entry("tusk_horn", "gifts"),
             Map.entry("barter_stump", "gifts"),
             // Role tools and the Job Board: the jobs page will take these over when it lands.
             Map.entry("hide_headdress", "outfits"),

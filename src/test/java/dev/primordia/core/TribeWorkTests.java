@@ -29,6 +29,7 @@ public final class TribeWorkTests {
         assignment();
         orders();
         numbers();
+        stuckWalks();
         huts();
         System.out.println("Tribe work tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -137,6 +138,21 @@ public final class TribeWorkTests {
         check("a new tribe works", w.order() == TribeOrder.WORK);
         check("targets change one at a time", w.withTarget(Roles.GUARD, 3).target(Roles.GUARD) == 3
                 && w.withTarget(Roles.GUARD, 3).target(Roles.GATHERER) == w.target(Roles.GATHERER));
+    }
+
+    /** Tribe playtest, Dec 2026: a gatherer too wide for a gap gives the spot up instead of walking at it forever. */
+    static void stuckWalks() {
+        var walk = new dev.primordia.core.tribe.TribeWorkRules.Progress();
+        boolean stuck = false;
+        for (int tick = 0; tick < 200 && !stuck; tick++) stuck = walk.stuck(20 - tick * 0.1);
+        check("a walk that keeps closing in is never stuck", !stuck);
+        walk.reset();
+        int gaveUpAt = -1;
+        for (int tick = 0; tick < 400 && gaveUpAt < 0; tick++) if (walk.stuck(6 + (tick % 2) * 0.2)) gaveUpAt = tick;
+        check("pacing on the spot gives up after about 5 s, was " + gaveUpAt,
+                gaveUpAt > 0 && gaveUpAt <= dev.primordia.core.tribe.TribeWorkRules.GIVE_UP_TICKS + 2);
+        check("a wide body works a spot from farther back", dev.primordia.core.tribe.TribeWorkRules.reach(2.0, 3.0) == 3.5
+                && dev.primordia.core.tribe.TribeWorkRules.reach(2.0, 0.6) < 2.5);
     }
 
     static void numbers() {

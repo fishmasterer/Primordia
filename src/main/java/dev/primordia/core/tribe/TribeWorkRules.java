@@ -31,6 +31,40 @@ public final class TribeWorkRules {
     public static final int FISH_FOOD = 3, FORAGE_FOOD = 1, FORAGE_RANGE = 24, FORAGE_SLOWDOWN = 2;
     public static final long SPOT_REST_TICKS = 1200;
 
+    /**
+     * A worker that comes no nearer its spot for {@link #GIVE_UP_TICKS} (5 s) gives it up and leaves it alone for
+     * {@link #AVOID_TICKS} (Tribe playtest, Dec 2026: "the gatherer couldn't fit into some areas": a wide body kept
+     * walking at a crop it could never reach). One stuck on its way home is brought to the Totem instead.
+     */
+    public static final int GIVE_UP_TICKS = 100;
+    public static final long AVOID_TICKS = 1200;
+
+    /** How near a worker must come to work a spot: a wide body reaches from farther back, so it need not squeeze in. */
+    public static double reach(double base, double bodyWidth) {
+        return base + Math.max(0, bodyWidth) / 2;
+    }
+
+    /** Whether a walk is getting anywhere: fed the distance left each tick, it says when the walker is stuck. */
+    public static final class Progress {
+        private double best = Double.MAX_VALUE;
+        private int stalled;
+
+        /** True once the distance hasn't shrunk by half a block for {@link #GIVE_UP_TICKS} ticks. */
+        public boolean stuck(double distance) {
+            if (distance < best - 0.5) {
+                best = distance;
+                stalled = 0;
+                return false;
+            }
+            return ++stalled > GIVE_UP_TICKS;
+        }
+
+        public void reset() {
+            best = Double.MAX_VALUE;
+            stalled = 0;
+        }
+    }
+
     /** Ticks between two actions at this skill (0.5 to 1.5): a skill of 1.5 works three times as fast as 0.5. */
     public static int ticksFor(int base, double skill) {
         return Math.max(1, (int) Math.round(base / Math.max(0.5, skill)));

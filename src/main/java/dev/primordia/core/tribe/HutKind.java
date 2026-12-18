@@ -26,7 +26,7 @@ public enum HutKind {
     LARDER("larder", "Larder", 1, 80, List.of(Roles.GATHERER, Roles.TRADER), "+300 food store, unlocks Traders"),
     WATCH_POST("watch_post", "Watch Post", 2, 60, List.of(Roles.HUNTER, Roles.GUARD), "Unlocks Guards, raids seen early"),
     MENDER("mender", "Mender's Hut", 1, 80, List.of(), "Unlocks the Healer job"),
-    DRUM_CIRCLE("drum_circle", "Drum Circle", 1, 60, List.of(), "A failed chief's trial can be tried again at once");
+    DRUM_CIRCLE("drum_circle", "Drum Circle", 1, 60, List.of(), "A failed performance for a rival can be played again at once");
 
     private final String id, title, effect;
     private final int limit, food;

@@ -38,6 +38,14 @@ public final class TribeView {
         if (p.connection.hasChannel(now)) PacketDistributor.sendToPlayer(p, now);
     }
 
+    /** The colours of the rivals this tribe has won, in the order they settled: one carving each on its Totem. */
+    static List<Integer> trophies(net.minecraft.server.MinecraftServer server, Tribe t) {
+        List<Integer> out = new ArrayList<>();
+        for (dev.primordia.core.tribe.RivalTribe r : Rivals.of(server, t.id()))
+            if (r.won() && out.size() < TribeViewPayload.MAX_TROPHIES) out.add(r.colour());
+        return out;
+    }
+
     public static TribeViewPayload build(ServerPlayer p) {
         String dim = p.level().dimension().location().toString();
         List<TribeViewPayload.Look> looks = new ArrayList<>();
@@ -46,7 +54,7 @@ public final class TribeView {
             // A tribe without a body copy (a test, or a save mid-upgrade) wears plain hide.
             Paint paint = t.copy() == null || t.copy().body() == null ? null : t.copy().body().paint();
             looks.add(new TribeViewPayload.Look(t.id(), Tribes.totemPos(t), (t.claimRadius() + 1) * 16,
-                    paint == null ? HIDE : paint.base(), paint == null ? HIDE_ACCENT : paint.accent()));
+                    paint == null ? HIDE : paint.base(), paint == null ? HIDE_ACCENT : paint.accent(), trophies(p.server, t)));
         }
         List<TribeViewPayload.Site> sites = new ArrayList<>();
         Optional<Tribe> own = Tribes.ledBy(p);
