@@ -33,6 +33,23 @@ public final class MusicRules {
     /** The chief must stay this close to the rival's Totem while performing. */
     public static final double RANGE = 16;
 
+    /**
+     * The band: kin of the chief's tribe standing within {@link #RANGE} of the rival's Totem play along (Spore's tribal
+     * stage: you bring members to a rival and they play with you). Any band forgives one more miss, and a full band of
+     * {@link #BAND_FULL} makes a good performance count for two. Lead them there with the Rally order.
+     */
+    public static final int BAND_FULL = 3;
+
+    /** Misses a performance may have with this many kin playing along. */
+    public static int missesAllowed(int band) {
+        return MISSES_ALLOWED + (band > 0 ? 1 : 0);
+    }
+
+    /** How many performances a good one counts for with this many kin playing along. */
+    public static int worth(int band) {
+        return band >= BAND_FULL ? 2 : 1;
+    }
+
     /** How many kinds of instrument a rival of this starting size wants to hear: 1 for a small tribe, 3 for a big one. */
     public static int kinds(int size) {
         return size <= 7 ? 1 : size <= 10 ? 2 : 3;
@@ -77,7 +94,12 @@ public final class MusicRules {
         public Performance miss() { return new Performance(answered + 1, misses + 1); }
 
         public Result result() {
-            if (misses > MISSES_ALLOWED) return Result.FAILED;
+            return result(0);
+        }
+
+        /** The result with {@code band} kin playing along ({@link MusicRules#missesAllowed}). */
+        public Result result(int band) {
+            if (misses > missesAllowed(band)) return Result.FAILED;
             return answered >= CALLS ? Result.PASSED : Result.GOING;
         }
     }

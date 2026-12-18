@@ -47,6 +47,8 @@ public final class RivalMusic {
         /** The instrument called for and not yet answered, or null between calls. */
         Instrument current;
         long callAt, nextAt;
+        /** Kin of the chief's tribe playing along when the performance began ({@link MusicRules#BAND_FULL}). */
+        int band;
 
         Running(UUID player, UUID rival, List<Instrument> calls, long firstCallAt) {
             this.player = player;
@@ -150,10 +152,23 @@ public final class RivalMusic {
             return true;
         }
         of(p).ifPresent(other -> cancel(other)); // one audience at a time
-        running.get().put(r.id(), new Running(p.getUUID(), r.id(), r.nextCalls(), now + MusicRules.START_TICKS));
+        Running run = new Running(p.getUUID(), r.id(), r.nextCalls(), now + MusicRules.START_TICKS);
+        run.band = band(p.server, r).size();
+        running.get().put(r.id(), run);
         phrase(p.serverLevel(), p.position(), inst, 0.9f);
         Notify.event(p, "tribe", "tribe.rival_music.they_gather_to_listen", r.name(), MusicRules.CALLS);
+        if (run.band >= MusicRules.BAND_FULL) Notify.news(p, Notify.Tone.NOTE, "tribe.rival_music.full_band", run.band);
+        else if (run.band > 0) Notify.news(p, Notify.Tone.NOTE, "tribe.rival_music.small_band", run.band, MusicRules.BAND_FULL);
+        else Notify.news(p, Notify.Tone.HINT, "tribe.rival_music.no_band", MusicRules.BAND_FULL);
         return true;
+    }
+
+    /** The chief's kin near this rival's Totem: the band that plays along. */
+    static List<CreatureEntity> band(MinecraftServer server, RivalTribe r) {
+        ServerLevel level = Rivals.levelOf(server, r.camp().dim());
+        if (level == null) return List.of();
+        return level.getEntitiesOfClass(CreatureEntity.class, new AABB(RivalCamps.campPos(r)).inflate(MusicRules.RANGE),
+                c -> c.isAlive() && TribeRoles.tribeOf(c).filter(t -> t.id().equals(r.tribe())).isPresent());
     }
 
     /**
@@ -180,7 +195,7 @@ public final class RivalMusic {
     static void next(MinecraftServer server, Running run) {
         run.current = null;
         run.nextAt = server.overworld().getGameTime() + MusicRules.GAP_TICKS;
-        switch (run.state.result()) {
+        switch (run.state.result(run.band)) {
             case PASSED -> finish(server, run, true, "");
             case FAILED -> finish(server, run, false, "tribe.rival_music.they_lose_interest");
             case GOING -> { }
@@ -227,6 +242,11 @@ public final class RivalMusic {
         if (level == null) return;
         BlockPos camp = RivalCamps.campPos(r);
         level.playSound(null, camp, (right ? PrimordiaSounds.TRIBE_AGREE : PrimordiaSounds.TRIBE_GATHER).get(), SoundSource.NEUTRAL, 0.8f, right ? 1.3f : 0.6f);
+        // The chief's own kin play along with a right answer.
+        if (right) for (CreatureEntity kin : band(server, r)) {
+            if (kin.onGround()) kin.getJumpControl().jump();
+            level.sendParticles(ParticleTypes.NOTE, kin.getX(), kin.getY() + kin.getBbHeight() + 0.4, kin.getZ(), 1, 0.2, 0.1, 0.2, 1);
+        }
         for (CreatureEntity c : level.getEntitiesOfClass(CreatureEntity.class, new AABB(camp).inflate(MusicRules.RANGE),
                 c -> RivalCamps.rivalOf(c).filter(r.id()::equals).isPresent())) {
             if (right && c.onGround()) c.getJumpControl().jump();
@@ -238,7 +258,11 @@ public final class RivalMusic {
         running.get().remove(run.rival);
         ServerPlayer p = server.getPlayerList().getPlayer(run.player);
         boolean drums = !passed && RivalSavedData.get(server).get(run.rival).map(x -> Rivals.drums(server, x)).orElse(false);
-        if (passed) Rivals.trialPassed(server, run.rival);
+        // A full band's good performance counts for two (never past the win).
+        if (passed) for (int n = 0; n < MusicRules.worth(run.band); n++) {
+            if (RivalSavedData.get(server).get(run.rival).map(RivalTribe::won).orElse(true)) break;
+            Rivals.trialPassed(server, run.rival);
+        }
         else Rivals.trialFailed(server, run.rival);
         Optional<RivalTribe> after = RivalSavedData.get(server).get(run.rival);
         if (p == null || after.isEmpty()) return;
@@ -268,6 +292,12 @@ public final class RivalMusic {
     /** For tests: a performance starts for {@code player} at a rival, with these calls, the first one due now. */
     public static void forTestsRun(MinecraftServer server, UUID player, UUID rival, List<Instrument> calls) {
         running.get().put(rival, new Running(player, rival, calls, server.overworld().getGameTime()));
+    }
+
+    /** For tests: the performance at a rival has this many kin playing along. */
+    public static void forTestsBand(UUID rival, int band) {
+        Running r = running.get().get(rival);
+        if (r != null) r.band = band;
     }
 
     /** For tests: whether a rival has a performance under way. */

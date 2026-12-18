@@ -321,6 +321,11 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         return wonBy.orElse(null) == Route.TRADE ? RivalRules.ROUTE_FOOD_PER_DAY : 0;
     }
 
+    /** Food a tribe befriended by music brings as a gift each dusk (the caller checks the alliance still holds). */
+    public int friendGiftFood() {
+        return wonBy.orElse(null) == Route.TRIALS ? RivalRules.FRIEND_GIFT_FOOD : 0;
+    }
+
     /** Progress on one route and its target, for screens. */
     public int progress(Route r) {
         return switch (r) {

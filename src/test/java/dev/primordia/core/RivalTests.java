@@ -270,6 +270,8 @@ public final class RivalTests {
         check("the wait shows how long is left", f.rival().trialWaitTicks(100) == RivalRules.TRIAL_RETRY_TICKS);
         var w = f.rival().trialPassed(back).rival().trialPassed(back);
         check("three passed trials win back to back", w.won() && w.rival().wonBy().orElseThrow() == Route.TRIALS);
+        check("friends made by music bring food, others don't", w.rival().friendGiftFood() == RivalRules.FRIEND_GIFT_FOOD && r.friendGiftFood() == 0
+                && RivalRules.FRIEND_GIFT_FOOD < RivalRules.ROUTE_FOOD_PER_DAY);
         var down = r.chiefDefeated(100).rival();
         check("no trial while the chief is down", !down.trialOpen(200));
         music();
@@ -297,6 +299,9 @@ public final class RivalTests {
         check("all right passes", p.right().right().right().right().result() == MusicRules.Result.PASSED);
         check("one miss is forgiven", p.miss().right().right().right().result() == MusicRules.Result.PASSED);
         check("two misses lose the audience at once", p.right().miss().miss().result() == MusicRules.Result.FAILED);
+        check("kin playing along forgive one more miss", p.miss().miss().right().right().result(1) == MusicRules.Result.PASSED
+                && p.miss().miss().miss().result(3) == MusicRules.Result.FAILED && MusicRules.missesAllowed(0) == MusicRules.MISSES_ALLOWED);
+        check("a full band counts double", MusicRules.worth(0) == 1 && MusicRules.worth(MusicRules.BAND_FULL - 1) == 1 && MusicRules.worth(MusicRules.BAND_FULL) == 2);
         check("instruments read as a list", MusicRules.words(MusicRules.wanted(12)).equals("the Hide Drum, the Reed Flute and the Tusk Horn")
                 && MusicRules.words(MusicRules.wanted(8)).equals("the Hide Drum and the Reed Flute"));
     }

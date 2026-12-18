@@ -235,6 +235,19 @@ public final class RivalGameTests {
         }
         helper.assertFalse(dev.primordia.neoforge.tribe.RivalMusic.forTestsRunning(r.id()), "Two wrong instruments end it");
         helper.assertTrue(RivalSavedData.get(server).get(r.id()).orElseThrow().trials().passed() == 1, "and nothing more counts");
+        // A full band: a good performance counts for two, which with the one before befriends the rival.
+        RivalTribe rested = RivalSavedData.get(server).get(r.id()).orElseThrow(); // the breather after the failure is over
+        RivalSavedData.get(server).put(new RivalTribe(rested.id(), rested.tribe(), rested.index(), rested.name(), rested.seed(), rested.species(),
+                rested.diet(), rested.colour(), rested.camp(), rested.members(), rested.size(), rested.food(), true, 0, 0, null, null,
+                new RivalTribe.Trials(1, -1), null));
+        dev.primordia.neoforge.tribe.RivalMusic.forTestsRun(server, p.getUUID(), r.id(), List.of(D, D, D, D));
+        dev.primordia.neoforge.tribe.RivalMusic.forTestsBand(r.id(), dev.primordia.core.tribe.MusicRules.BAND_FULL);
+        for (int i = 0; i < 4; i++) {
+            dev.primordia.neoforge.tribe.RivalMusic.forTestsTick(server);
+            dev.primordia.neoforge.tribe.RivalMusic.played(p, D);
+            dev.primordia.neoforge.tribe.RivalMusic.forTestsSkipPause(r.id());
+        }
+        helper.assertTrue(RivalSavedData.get(server).get(r.id()).orElseThrow().won(), "With a full band the third performance isn't needed");
         helper.succeed();
     }
 

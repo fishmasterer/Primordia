@@ -459,6 +459,12 @@ public final class Rivals {
             if (TribeSavedData.get(server).get(r.tribe()).isEmpty()) continue;
             if (r.won()) {
                 if (r.routeFoodPerDay() > 0) Tribes.storeFood(server, r.tribe(), r.routeFoodPerDay());
+                // Friends made by music walk over with a gift of food each dusk, for as long as they stay allies.
+                if (r.friendGiftFood() > 0 && Alliances.isAlly(server, r)) {
+                    int kept = Tribes.storeFood(server, r.tribe(), r.friendGiftFood());
+                    ServerPlayer chief = TribeSavedData.get(server).get(r.tribe()).map(t -> server.getPlayerList().getPlayer(t.chief())).orElse(null);
+                    if (chief != null && kept > 0) Notify.news(chief, Notify.Tone.NOTE, "tribe.rivals.friends_bring_food", r.name(), kept);
+                }
                 continue;
             }
             RivalTribe.Outcome o = r.gather(r.members() * GATHER_PER_MEMBER).dusk().tradeDayEnd(day);
