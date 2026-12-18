@@ -670,10 +670,18 @@ public final class Tribes {
         MinecraftServer server = p.server;
         var order = TribeRoles.order(server, t.id());
         List<dev.primordia.neoforge.network.TotemTabsPayload.Role> roles = new ArrayList<>();
-        for (TribeRoles.RoleRow r : TribeRoles.rows(server, t.id()))
+        List<TribeRoles.RoleRow> rows = TribeRoles.rows(server, t.id());
+        for (TribeRoles.RoleRow r : rows)
             roles.add(new dev.primordia.neoforge.network.TotemTabsPayload.Role(r.role(), r.unlocked(), r.hint(), r.target(), r.count(),
                     TribeUpgradeData.of(server, t.id()).rank(r.role()),
-                    dev.primordia.core.tribe.TribeUpgrades.shownMasteryDna(TribeUpgradeData.of(server, t.id()), r.role(), TribeUpgradeData.hasTown(server, t.id()))));
+                    dev.primordia.core.tribe.TribeUpgrades.shownMasteryDna(TribeUpgradeData.of(server, t.id()), r.role(), TribeUpgradeData.hasTown(server, t.id())),
+                    r.icon(), r.locked()));
+        List<TribeRoles.Worker> ws = TribeRoles.workers(server, t, rows.stream().map(TribeRoles.RoleRow::role).toList());
+        List<dev.primordia.neoforge.network.TotemTabsPayload.Worker> workers = new ArrayList<>();
+        for (TribeRoles.Worker w : ws)
+            workers.add(new dev.primordia.neoforge.network.TotemTabsPayload.Worker(w.id(), w.name(), w.job(), w.kin(), w.health(), w.maxHealth(),
+                    w.task(), w.reason(), w.pinned(), w.best(), w.skills(), w.here()));
+        TribeRoles.Needs n = TribeRoles.needs(server, t, ws);
         List<dev.primordia.neoforge.network.TotemTabsPayload.Hut> huts = new ArrayList<>();
         for (TribeHuts.HutCard h : TribeHuts.cards(server, t.id()))
         {
@@ -711,7 +719,9 @@ public final class Tribes {
         return new dev.primordia.neoforge.network.TotemTabsPayload(TribeRoles.mayCommand(p, t), order.id(), order.hint(),
                 TribeRoles.idle(server, t.id()), roles, huts, building, rivals, board.won(), board.needed(),
                 TribeUpgradeData.of(server, t.id()).kinTier(),
-                dev.primordia.core.tribe.TribeUpgrades.shownKinDna(TribeUpgradeData.of(server, t.id()), TribeUpgradeData.hasTown(server, t.id())));
+                dev.primordia.core.tribe.TribeUpgrades.shownKinDna(TribeUpgradeData.of(server, t.id()), TribeUpgradeData.hasTown(server, t.id())),
+                TribeRoles.work(server, t).auto(), new dev.primordia.neoforge.network.TotemTabsPayload.Needs(n.foodDays(), n.materials(), n.safety(), n.pulling(), n.hands()),
+                workers);
     }
 
     /** "4 oak planks, 2 cobblestone" from item ids and counts. */
@@ -776,6 +786,20 @@ public final class Tribes {
                 int colon = text.lastIndexOf(':'); // "role:n"
                 if (colon <= 0) return;
                 try { TribeRoles.setTarget(p, id, text.substring(0, colon), Integer.parseInt(text.substring(colon + 1))); }
+                catch (NumberFormatException ignored) {}
+            });
+            case dev.primordia.neoforge.network.TotemActionPayload.AUTO -> totem.tribe().ifPresent(id -> TribeRoles.setAuto(p, id, text.equals("on")));
+            case dev.primordia.neoforge.network.TotemActionPayload.UNLOCK_JOB -> totem.tribe().ifPresent(id -> TribeRoles.unlockTarget(p, id, text));
+            case dev.primordia.neoforge.network.TotemActionPayload.PIN -> totem.tribe().ifPresent(id -> {
+                int bar = text.indexOf('|'); // "member-uuid|job"
+                if (bar <= 0) return;
+                try { TribeRoles.pin(p, id, UUID.fromString(text.substring(0, bar)), text.substring(bar + 1)); }
+                catch (IllegalArgumentException ignored) {}
+            });
+            case dev.primordia.neoforge.network.TotemActionPayload.MOVE_JOB -> totem.tribe().ifPresent(id -> {
+                int bar = text.indexOf('|'); // "job|-1"
+                if (bar <= 0) return;
+                try { TribeRoles.moveJob(p, id, text.substring(0, bar), Integer.parseInt(text.substring(bar + 1))); }
                 catch (NumberFormatException ignored) {}
             });
             case dev.primordia.neoforge.network.TotemActionPayload.UPGRADE -> totem.tribe().flatMap(id -> TribeSavedData.get(p.server).get(id))

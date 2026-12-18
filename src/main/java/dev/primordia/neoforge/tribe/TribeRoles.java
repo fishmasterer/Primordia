@@ -124,8 +124,8 @@ public final class TribeRoles {
 
     // ---- the Totem screen's Roles tab -------------------------------------------------------------------------
 
-    /** One row of the Roles tab. */
-    public record RoleRow(String role, boolean unlocked, String hint, int target, int count) {}
+    /** One row of the Jobs tab, in job order: whether it is open (else {@code hint} says how), its count and lock. */
+    public record RoleRow(String role, boolean unlocked, String hint, int target, int count, String icon, boolean locked) {}
 
     public static List<RoleRow> rows(MinecraftServer server, UUID tribe) {
         Optional<Tribe> t = TribeSavedData.get(server).get(tribe);
@@ -134,10 +134,72 @@ public final class TribeRoles {
         RoleAssignment.Unlocks u = unlocks(server, t.get());
         Map<String, Integer> counts = new HashMap<>();
         for (TribeMember m : t.get().members()) counts.merge(m.role(), 1, Integer::sum);
+        Map<String, dev.primordia.core.job.JobDef> defs = dev.primordia.neoforge.job.Jobs.all();
         List<RoleRow> out = new ArrayList<>();
-        for (String r : RoleSkills.ROLES)
-            out.add(new RoleRow(r, u.unlocked(r), u.hint(r), w.target(r), counts.getOrDefault(r, 0)));
+        for (String r : w.jobOrder()) {
+            if (!RoleSkills.ROLES.contains(r)) continue;
+            String icon = defs.containsKey(r) ? defs.get(r).icon() : "";
+            out.add(new RoleRow(r, u.unlocked(r), u.hint(r), w.target(r), counts.getOrDefault(r, 0), icon, w.isLocked(r)));
+        }
         return out;
+    }
+
+    /**
+     * One member as the Jobs and Members tabs show it: its job and what it is doing (a task, or why it can't), whether
+     * it is pinned or the tribe's best at its job, and its skill in each job in {@code rows}' order. Away members have
+     * no skills and no activity.
+     */
+    public record Worker(UUID id, String name, String job, boolean kin, float health, float maxHealth, String task, String reason,
+                         boolean pinned, boolean best, List<Float> skills, boolean here) {}
+
+    public static List<Worker> workers(MinecraftServer server, Tribe t, List<String> order) {
+        ServerLevel level = Tribes.levelOf(server, t);
+        TribeWork w = work(server, t);
+        Map<UUID, Map<String, Double>> skills = new HashMap<>();
+        Map<String, Double> top = new HashMap<>();
+        for (TribeMember m : t.members()) {
+            if (level == null || !(level.getEntity(m.id()) instanceof CreatureEntity c)) continue;
+            Map<String, Double> s = skills(c);
+            skills.put(m.id(), s);
+            s.forEach((job, v) -> top.merge(job, v, Math::max));
+        }
+        List<Worker> out = new ArrayList<>();
+        for (TribeMember m : t.members()) {
+            var e = level == null ? null : level.getEntity(m.id());
+            String name = e != null ? e.getName().getString() : (m.kin() ? "Kin" : "Companion") + " (away)";
+            Map<String, Double> s = skills.get(m.id());
+            List<Float> row = new ArrayList<>();
+            if (s != null) for (String r : order) row.add((float) (double) s.getOrDefault(r, 1.0));
+            var a = dev.primordia.neoforge.job.Activities.of(m.id());
+            boolean doingIt = a.job().equals(m.role());
+            boolean best = s != null && !m.role().equals(Roles.IDLE) && s.getOrDefault(m.role(), 0.0) >= top.getOrDefault(m.role(), 9.0) - 1e-6;
+            float hp = e instanceof CreatureEntity c ? c.getHealth() : 0, max = e instanceof CreatureEntity c ? c.getMaxHealth() : 0;
+            out.add(new Worker(m.id(), name, m.role(), m.kin(), hp, max, doingIt ? a.task() : "", doingIt ? a.reason() : "",
+                    w.pins().containsKey(m.id()), best, row, e != null));
+        }
+        return out;
+    }
+
+    /**
+     * The Jobs tab's top strip: days of food, how the builders stand for materials (1 when none wait) and safety (low
+     * in a raid, full with a guard). {@code pulling} names the need that is short ("food", "materials", "safety"), or "".
+     */
+    public record Needs(float foodDays, float materials, float safety, String pulling, int hands) {}
+
+    public static Needs needs(MinecraftServer server, Tribe t, List<Worker> workers) {
+        TribeWork w = work(server, t);
+        float days = (float) AutoCounts.foodDays(t.food(), t.population(), dev.primordia.core.tribe.TribeRules.UPKEEP_PER_MEMBER);
+        long waiting = workers.stream().filter(x -> dev.primordia.core.job.Reason.code(x.reason()).equals(dev.primordia.core.job.Reason.NO_MATERIALS)).count();
+        long builders = workers.stream().filter(x -> x.job().equals(Roles.BUILDER)).count();
+        float materials = builders == 0 ? 1 : 1 - (float) waiting / builders;
+        boolean raid = RivalRaids.raidOn(t.id()).isPresent();
+        long guards = workers.stream().filter(x -> x.job().equals(Roles.GUARD)).count();
+        float safety = raid ? 0.2f : guards > 0 || !unlocks(server, t).unlocked(Roles.GUARD) ? 1f : 0.6f;
+        int food = (int) workers.stream().filter(x -> x.job().equals(Roles.GATHERER) || x.job().equals(Roles.HUNTER)).count();
+        if (days < 2) return new Needs(days, materials, safety, "food", food);
+        if (raid) return new Needs(days, materials, safety, "safety", (int) guards);
+        if (waiting > 0) return new Needs(days, materials, safety, "materials", (int) waiting);
+        return new Needs(days, materials, safety, "", 0);
     }
 
     /** Members without a role, for the footer. */
