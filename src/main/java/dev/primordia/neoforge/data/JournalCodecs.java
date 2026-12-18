@@ -78,6 +78,14 @@ public final class JournalCodecs {
             Codec.LONG.optionalFieldOf("day", 0L).forGetter(dev.primordia.core.journal.BodyHistory.Entry::day)
     ).apply(i, dev.primordia.core.journal.BodyHistory.Entry::new));
 
+    private static final Codec<dev.primordia.core.journal.JournalExtras> EXTRAS = RecordCodecBuilder.create(i -> i.group(
+            Codec.STRING.listOf().<java.util.Set<String>>xmap(java.util.Set::copyOf, java.util.List::copyOf)
+                    .optionalFieldOf("unread", java.util.Set.of()).forGetter(dev.primordia.core.journal.JournalExtras::unread),
+            Codec.unboundedMap(Codec.STRING, Codec.STRING).optionalFieldOf("notes", Map.of()).forGetter(dev.primordia.core.journal.JournalExtras::notes),
+            Codec.STRING.listOf().optionalFieldOf("pins", java.util.List.of()).forGetter(dev.primordia.core.journal.JournalExtras::pins),
+            Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("tallies", Map.of()).forGetter(dev.primordia.core.journal.JournalExtras::tallies)
+    ).apply(i, dev.primordia.core.journal.JournalExtras::new));
+
     private static final Codec<Journal> CURRENT_JOURNAL = RecordCodecBuilder.create(i -> i.group(
             Codec.unboundedMap(Codec.STRING, SPECIES).optionalFieldOf("species", Map.of()).forGetter(Journal::species),
             PARTS.optionalFieldOf("parts", Map.of()).forGetter(Journal::parts),
@@ -88,7 +96,8 @@ public final class JournalCodecs {
             Codec.STRING.listOf().<java.util.Set<String>>xmap(java.util.Set::copyOf, java.util.List::copyOf)
                     .optionalFieldOf("learned", java.util.Set.of()).forGetter(Journal::learned),
             CHRONICLE.optionalFieldOf("chronicle", dev.primordia.core.journal.Chronicle.EMPTY).forGetter(Journal::chronicle),
-            BODY.listOf().optionalFieldOf("bodies", java.util.List.of()).forGetter(Journal::bodies)
+            BODY.listOf().optionalFieldOf("bodies", java.util.List.of()).forGetter(Journal::bodies),
+            EXTRAS.optionalFieldOf("extras", dev.primordia.core.journal.JournalExtras.EMPTY).forGetter(Journal::extras)
     ).apply(i, Journal::new));
 
     /** The saved journal, with its save version (see {@link dev.primordia.neoforge.save.SaveFormats#JOURNAL}). */

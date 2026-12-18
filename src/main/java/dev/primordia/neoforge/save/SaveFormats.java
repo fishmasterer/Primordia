@@ -42,7 +42,7 @@ public final class SaveFormats {
      * happened before is not made up.
      * Also since v3, with no step of their own because a journal without them loads as it is: {@code bodies}
      * (the bodies the player has worn; the body worn now joins the list the next time it is set) and each
-     * species' {@code last_seen}.
+     * species' {@code last_seen}, and {@code extras} (what is new to the player, their notes, pins and counts).
      */
     public static final Migrations<Dynamic<?>> JOURNAL = Versioned.dynamic("journal")
             .step(0, Versioned.introduced())

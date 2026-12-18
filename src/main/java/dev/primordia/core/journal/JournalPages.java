@@ -82,12 +82,13 @@ public final class JournalPages {
      * @param lessonsDone guide page ids the player has already done, for the ticks in the Guide
      * @param chronicle   the player's story, oldest line first ({@link Chronicle})
      * @param bodies      the bodies the player has worn, oldest first ({@link BodyHistory})
+     * @param extras      what is new to the player, their notes, pins and counts ({@link JournalExtras})
      */
     public record Snapshot(List<SpeciesRow> species, List<PartRow> parts, List<DnaRow> dna, StageProgress progress,
                            List<LineageRow> lineage, String lean, GoalPlace goal, StageRoad road, List<NestRow> nests,
                            List<CatalogueEntry> catalogue, List<CompanionRow> companions, String stage, YouCard you,
                            Ledger ledger, Set<String> lessonsDone, List<Chronicle.Entry> chronicle,
-                           List<BodyHistory.Entry> bodies) {
+                           List<BodyHistory.Entry> bodies, JournalExtras extras) {
         public Snapshot {
             species = List.copyOf(species);
             parts = List.copyOf(parts);
@@ -104,12 +105,13 @@ public final class JournalPages {
             lessonsDone = lessonsDone == null ? Set.of() : Set.copyOf(lessonsDone);
             chronicle = chronicle == null ? List.of() : List.copyOf(chronicle);
             bodies = bodies == null ? List.of() : List.copyOf(bodies);
+            if (extras == null) extras = JournalExtras.EMPTY;
         }
 
         public Snapshot(List<SpeciesRow> species, List<PartRow> parts, List<DnaRow> dna, StageProgress progress,
                         List<LineageRow> lineage, String lean, GoalPlace goal, StageRoad road, List<NestRow> nests,
                         List<CatalogueEntry> catalogue, List<CompanionRow> companions) {
-            this(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, "", YouCard.NONE, Ledger.NONE, Set.of(), List.of(), List.of());
+            this(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, "", YouCard.NONE, Ledger.NONE, Set.of(), List.of(), List.of(), JournalExtras.EMPTY);
         }
 
         public Snapshot(List<SpeciesRow> species, List<PartRow> parts, List<DnaRow> dna, StageProgress progress) {
@@ -123,57 +125,62 @@ public final class JournalPages {
 
         /** The same pages with the Lineage rows and the current stage's lean (0.17). */
         public Snapshot withLineage(List<LineageRow> rows, String currentLean) {
-            return new Snapshot(species, parts, dna, progress, rows, currentLean, goal, road, nests, catalogue, companions, stage, you, ledger, lessonsDone, chronicle, bodies);
+            return new Snapshot(species, parts, dna, progress, rows, currentLean, goal, road, nests, catalogue, companions, stage, you, ledger, lessonsDone, chronicle, bodies, extras);
         }
 
         /** The same pages with the place of the current goal, for the You page's compass. */
         public Snapshot withGoal(GoalPlace place) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, place, road, nests, catalogue, companions, stage, you, ledger, lessonsDone, chronicle, bodies);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, place, road, nests, catalogue, companions, stage, you, ledger, lessonsDone, chronicle, bodies, extras);
         }
 
         /** The same pages with the road out of the current stage. */
         public Snapshot withRoad(StageRoad stageRoad) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, stageRoad, nests, catalogue, companions, stage, you, ledger, lessonsDone, chronicle, bodies);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, stageRoad, nests, catalogue, companions, stage, you, ledger, lessonsDone, chronicle, bodies, extras);
         }
 
         /** The same pages with the player's Nests. */
         public Snapshot withNests(List<NestRow> rows) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, rows, catalogue, companions, stage, you, ledger, lessonsDone, chronicle, bodies);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, rows, catalogue, companions, stage, you, ledger, lessonsDone, chronicle, bodies, extras);
         }
 
         /** The same pages with the species catalogue. */
         public Snapshot withCatalogue(List<CatalogueEntry> entries) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, entries, companions, stage, you, ledger, lessonsDone, chronicle, bodies);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, entries, companions, stage, you, ledger, lessonsDone, chronicle, bodies, extras);
         }
 
         /** The same pages with the player's companions. */
         public Snapshot withCompanions(List<CompanionRow> rows) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, rows, stage, you, ledger, lessonsDone, chronicle, bodies);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, rows, stage, you, ledger, lessonsDone, chronicle, bodies, extras);
         }
 
         /** The same pages for a player in this stage, with the You page's card for it. */
         public Snapshot withStage(String stageId, YouCard card) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stageId, card, ledger, lessonsDone, chronicle, bodies);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stageId, card, ledger, lessonsDone, chronicle, bodies, extras);
         }
 
         /** The same pages with the DNA ledger. */
         public Snapshot withLedger(Ledger l) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stage, you, l, lessonsDone, chronicle, bodies);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stage, you, l, lessonsDone, chronicle, bodies, extras);
         }
 
         /** The same pages with the lessons already done. */
         public Snapshot withLessonsDone(Set<String> done) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stage, you, ledger, done, chronicle, bodies);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stage, you, ledger, done, chronicle, bodies, extras);
         }
 
         /** The same pages with the chronicle, oldest line first. */
         public Snapshot withChronicle(List<Chronicle.Entry> lines) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stage, you, ledger, lessonsDone, lines, bodies);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stage, you, ledger, lessonsDone, lines, bodies, extras);
         }
 
         /** The same pages with the bodies worn, oldest first. */
         public Snapshot withBodies(List<BodyHistory.Entry> worn) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stage, you, ledger, lessonsDone, chronicle, worn);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stage, you, ledger, lessonsDone, chronicle, worn, extras);
+        }
+
+        /** The same pages with the player's unread marks, notes, pins and counts. */
+        public Snapshot withExtras(JournalExtras e) {
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stage, you, ledger, lessonsDone, chronicle, bodies, e);
         }
 
         /** The met-species row for a catalogue entry, if the player has met it. */

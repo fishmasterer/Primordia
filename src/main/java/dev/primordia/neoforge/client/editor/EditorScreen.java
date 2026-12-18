@@ -199,6 +199,7 @@ public class EditorScreen extends Screen {
         }
         if (paintSlot >= 0) {
             buildPaintPicker();
+            buildModeTabs();
             return;
         }
         buildPalette();
@@ -225,6 +226,7 @@ public class EditorScreen extends Screen {
     @Override
     public void removed() {
         super.removed();
+        hintsSeen = true;
         if (!leaving && unsaved()) stash = new Stash(target.getUUID(), original, draft);
         if (minecraft != null && target == minecraft.player) PacketDistributor.sendToServer(new dev.primordia.neoforge.network.EditorClosedPayload());
     }
@@ -409,16 +411,11 @@ public class EditorScreen extends Screen {
         toolbar.clear();
         undoButton = redoButton = null;
         int y = prevY0 + 2, x = prevX1 - 2;
-        Button penButton = tb(Component.literal(Tidepool.tr(pen ? "editor.pen.back" : "editor.pen")), b -> togglePen())
-                .bounds(x - (pen ? 86 : 52), y, pen ? 86 : 52, 14)
-                .tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.pen.tip"))))
-                .build();
-        addRenderableWidget(penButton);
-        toolbar.add(penButton);
+        buildModeTabs();
         if (pen) return;
-        Button redo = tb(Component.literal(Tidepool.tr("editor.redo")), b -> redo()).bounds(x - 52 - 34, y, 32, 14).build();
+        Button redo = tb(Component.literal(Tidepool.tr("editor.redo")), b -> redo()).bounds(x - 32, y, 32, 14).build();
         redo.active = history.canRedo();
-        Button undo = tb(Component.literal(Tidepool.tr("editor.undo")), b -> undo()).bounds(x - 52 - 68, y, 32, 14).build();
+        Button undo = tb(Component.literal(Tidepool.tr("editor.undo")), b -> undo()).bounds(x - 66, y, 32, 14).build();
         undo.active = history.canUndo();
         addRenderableWidget(undo);
         addRenderableWidget(redo);
@@ -426,10 +423,17 @@ public class EditorScreen extends Screen {
         toolbar.add(redo);
         undoButton = undo;
         redoButton = redo;
+        var helpB = tb(Component.literal("?"), b -> { showHints = !showHints; hintsSeen = true; rebuildWidgets(); })
+                .bounds(prevX0 + 4, prevY1 - 16, 14, 14)
+                .tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.hints.tip"))));
+        if (showHints) helpB.primary();
+        Button help = helpB.build();
+        addRenderableWidget(help);
+        toolbar.add(help);
         buildPairButtons();
     }
 
-    /** Along the top left of the preview: the symmetry and line-up edits that would do something to the selected part. */
+    /** Under the mode tabs, along the top left of the preview: the symmetry and line-up edits that would do something to the selected part. */
     private void buildPairButtons() {
         if (vertebra >= 0 || selected < 0 || selected >= draft.parts().size()) return;
         var parts = PartDataLoader.INSTANCE;
@@ -438,8 +442,8 @@ public class EditorScreen extends Screen {
         java.util.function.BiConsumer<String, Runnable> add = (key, run) -> {
             String label = Tidepool.tr("editor.pair." + key);
             int w = font.width(label) + 10;
-            if (x[0] + w > prevX1 - 126) return; // never under Undo, Redo and the test pen
-            Button b = tb(Component.literal(label), btn -> run.run()).bounds(x[0], prevY0 + 2, w, 14)
+            if (x[0] + w > prevX1 - 4) return;
+            Button b = tb(Component.literal(label), btn -> run.run()).bounds(x[0], prevY0 + 18, w, 14)
                     .tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.pair." + key + ".tip")))).build();
             addRenderableWidget(b);
             toolbar.add(b);
@@ -454,6 +458,43 @@ public class EditorScreen extends Screen {
         if (dev.primordia.core.genome.PairEdits.matchKind(draft, at, parts) != draft)
             add.accept("match", () -> pairEdit(g -> dev.primordia.core.genome.PairEdits.matchKind(g, selected, parts), selected));
     }
+
+    /** What the editor is doing: shaping the body, painting it, or walking it about in the test pen. */
+    private enum Mode { BUILD, PAINT, TEST }
+
+    private Mode mode() {
+        return pen ? Mode.TEST : paintSlot >= 0 ? Mode.PAINT : Mode.BUILD;
+    }
+
+    /** Build, Paint and Test, as tabs along the top-left of the preview. */
+    private void buildModeTabs() {
+        int x = prevX0 + 4, y = prevY0 + 2;
+        Mode now = mode();
+        for (Mode m : Mode.values()) {
+            String key = "editor.mode." + m.name().toLowerCase(Locale.ROOT);
+            int w = Math.max(30, font.width(Tidepool.tr(key)) + 10);
+            var b = tb(Component.literal(Tidepool.tr(key)), btn -> switchMode(m)).bounds(x, y, w, 14)
+                    .tooltip(Tooltip.create(Component.literal(Tidepool.tr(key + ".tip"))));
+            if (m == now) b.primary();
+            Button built = b.build();
+            addRenderableWidget(built);
+            if (paintSlot < 0) toolbar.add(built);
+            x += w + 2;
+        }
+    }
+
+    private void switchMode(Mode m) {
+        Mode now = mode();
+        if (m == now) return;
+        if (now == Mode.PAINT) closePaint();
+        if (now == Mode.TEST) togglePen();
+        if (m == Mode.PAINT) openPaint(0);
+        if (m == Mode.TEST) togglePen();
+    }
+
+    /** Whether the how-to lines show over the preview; they open by themselves the first time the editor does. */
+    private static boolean hintsSeen;
+    private boolean showHints = !hintsSeen;
 
     /** Development screenshots ({@code DevShots}): select a part (or a vertebra) and pick the controls tab. */
     public void devShow(int part, boolean shape, int vert) {
@@ -1090,12 +1131,8 @@ public class EditorScreen extends Screen {
             g.drawString(font, Tidepool.tr("editor.pen.hint"), prevX0 + 4, prevY1 - 20, 0xAAFFFFFF, false);
             g.drawString(font, Tidepool.tr("editor.pen.hint_moves"), prevX0 + 4, prevY1 - 11, 0xAAFFFFFF, false);
         } else {
-            int w = prevX1 - prevX0 - 8;
-            if (selected >= 0 && vertebra < 0) g.drawString(font, font.plainSubstrByWidth(Tidepool.tr("editor.hint_pairs"), w), prevX0 + 4, prevY1 - 38, T.muted(), false);
-            g.drawString(font, font.plainSubstrByWidth(Tidepool.tr("editor.hint_view"), w), prevX0 + 4, prevY1 - 29, T.muted(), false);
-            g.drawString(font, font.plainSubstrByWidth(Tidepool.tr("editor.hint1"), w), prevX0 + 4, prevY1 - 20, T.muted(), false);
-            g.drawString(font, font.plainSubstrByWidth(Tidepool.tr("editor.hint2"), w), prevX0 + 4, prevY1 - 11, T.muted(), false);
             renderHandles(g, mouseX, mouseY);
+            if (showHints) renderHints(g);
         }
         g.pose().popPose();
 
@@ -1113,6 +1150,18 @@ public class EditorScreen extends Screen {
         if (pendingTip == null && partList != null && carried == null) pendingTip = partList.hoverTip(mouseX, mouseY);
         if (pendingTip != null) g.renderTooltip(font, font.split(Component.literal(pendingTip), 180), mouseX, mouseY);
         g.pose().popPose();
+    }
+
+    private static final String[] HINTS = {"editor.hint1", "editor.hint2", "editor.hint_pairs", "editor.hint_view", "editor.hint_list", "editor.hint_keys"};
+
+    /** The how-to card, just above the "?" button, in the preview's lower-left corner. */
+    private void renderHints(GuiGraphics g) {
+        int w = Math.min(220, prevX1 - prevX0 - 12), lh = 10;
+        List<net.minecraft.util.FormattedCharSequence> lines = new ArrayList<>();
+        for (String k : HINTS) lines.addAll(font.split(Component.literal("- " + Tidepool.tr(k)), w - 12));
+        int h = lines.size() * lh + 10, x = prevX0 + 4, y = prevY1 - 20 - h;
+        T.card(g, x, y, w, h);
+        for (int i = 0; i < lines.size(); i++) g.drawString(font, lines.get(i), x + 6, y + 6 + i * lh, T.text(), false);
     }
 
     /** The title over the inspector: the part, the vertebra, or "Body". */
@@ -1591,7 +1640,7 @@ public class EditorScreen extends Screen {
     private void renderHandles(GuiGraphics g, int mouseX, int mouseY) {
         if (note != null && Util.getMillis() < noteUntil) {
             int alpha = (int) Math.max(16, Math.min(255, (noteUntil - Util.getMillis()) * 255 / 600));
-            g.drawCenteredString(font, note, (prevX0 + prevX1) / 2, prevY0 + 22, alpha << 24 | 0xFFE0A0);
+            g.drawCenteredString(font, note, (prevX0 + prevX1) / 2, prevY0 + 36, alpha << 24 | 0xFFE0A0);
         }
         if (view == null) return;
         g.enableScissor(prevX0, prevY0, prevX1, prevY1);
