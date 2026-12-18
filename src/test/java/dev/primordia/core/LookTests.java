@@ -41,6 +41,7 @@ final class LookTests {
             0x8F8066, 0x6B5E4C, 0x2A262B);
 
     static void run() {
+        paintPicker();
         ramps();
         artFollowsTheRules();
         lookBuildsAndPoses();
@@ -401,5 +402,24 @@ final class LookTests {
         double maxSniff = 0;
         for (int i = 0; i < samples; i++) maxSniff = Math.max(maxSniff, Quirks.sniff(42, i / 20.0));
         check("sniffs happen", maxSniff > 0.9);
+    }
+
+    /** The editor's paint picker: colour round trips, pattern stepping, recent colours and hex entry. */
+    static void paintPicker() {
+        for (int rgb : new int[]{0x000000, 0xFFFFFF, 0xFF0000, 0x00FF00, 0x0000FF, 0x6B5A3E, 0xC9A227, 0x7FB8A8, 0xA040C0}) {
+            double[] hsv = dev.primordia.core.genome.PaintColours.toHsv(rgb);
+            check("hsv round trip " + Integer.toHexString(rgb), dev.primordia.core.genome.PaintColours.fromHsv(hsv[0], hsv[1], hsv[2]) == rgb);
+        }
+        check("hue wraps", dev.primordia.core.genome.PaintColours.fromHsv(1.0, 1, 1) == 0xFF0000);
+        check("patterns step and wrap", dev.primordia.core.genome.PaintColours.nextPattern("banded_tail", 1).equals("solid")
+                && dev.primordia.core.genome.PaintColours.nextPattern("solid", -1).equals("banded_tail")
+                && dev.primordia.core.genome.PaintColours.nextPattern("unknown", 1).equals("stripes"));
+        List<Integer> recent = List.of();
+        for (int i = 0; i < 12; i++) recent = dev.primordia.core.genome.PaintColours.remember(recent, i);
+        recent = dev.primordia.core.genome.PaintColours.remember(recent, 9);
+        check("recent colours: newest first, no repeats, capped", recent.get(0) == 9 && recent.size() == 8
+                && recent.stream().distinct().count() == 8);
+        check("hex entry", dev.primordia.core.genome.PaintColours.parseHex("#c9a227") == 0xC9A227
+                && dev.primordia.core.genome.PaintColours.parseHex("zzzzzz") == -1 && dev.primordia.core.genome.PaintColours.parseHex("abc") == -1);
     }
 }
