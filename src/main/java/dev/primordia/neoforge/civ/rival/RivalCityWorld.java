@@ -966,10 +966,11 @@ public final class RivalCityWorld {
         Optional<Town> town = RivalCities.townOf(p.server, p.getUUID());
         Optional<CityStanding> standing = town.flatMap(t -> RivalCityData.get(p.server).existing(c.id(), t.id()));
         String want = c.wants().isEmpty() ? null : itemName(c.wants().get(p.getRandom().nextInt(c.wants().size())));
+        long salt = p.getRandom().nextInt(1 << 16); // a different variant from visit to visit
         List<String> lines = dev.primordia.core.civ.rival.ChiefTalk.lines(c.name(), c.trait(), town.map(Town::name).orElse(null),
                 standing.flatMap(CityStanding::held).map(CityStanding.Held::kind),
                 town.map(t -> RivalCities.relation(p.server, c, t)).orElse(0),
-                standing.map(CityStanding::attacked).orElse(false), want);
+                standing.map(CityStanding::attacked).orElse(false), want, salt);
         p.sendSystemMessage(Component.literal("Chief of " + c.name() + ": ").withStyle(ChatFormatting.GOLD)
                 .append(Component.literal(lines.get(0)).withStyle(ChatFormatting.WHITE)));
         for (int i = 1; i < lines.size(); i++) p.sendSystemMessage(Component.literal("  " + lines.get(i)).withStyle(ChatFormatting.GRAY));
