@@ -236,7 +236,7 @@ public final class WorkGameTests {
     public static void gathererFillsTheChest(GameTestHelper helper) {
         ServerPlayer p = owner(helper);
         ChestBlockEntity chest = chest(helper, new BlockPos(1, 1, 1));
-        worker(helper, p, Job.GATHERER, new BlockPos(3, 1, 3));
+        worker(helper, p, Job.HAULER, new BlockPos(3, 1, 3));
         ItemEntity drop = helper.spawnItem(Items.COBBLESTONE, 5.5f, 1, 5.5f);
         drop.getItem().setCount(5);
         helper.succeedWhen(() -> helper.assertTrue(chest.countItem(Items.COBBLESTONE) == 5,

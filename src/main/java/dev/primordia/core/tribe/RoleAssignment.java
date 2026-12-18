@@ -1,5 +1,7 @@
 package dev.primordia.core.tribe;
 
+import dev.primordia.core.job.JobCatalogue;
+import dev.primordia.core.job.JobDef;
 import dev.primordia.core.progress.Diet;
 import dev.primordia.core.sim.Roles;
 
@@ -16,26 +18,39 @@ import java.util.UUID;
 public final class RoleAssignment {
     private RoleAssignment() {}
 
-    /** What unlocks the roles: gatherers and builders always, hunters by diet, guards by a Watch Post, traders by a Larder. */
-    public record Unlocks(Diet diet, int watchPosts, int larders) {
+    /**
+     * What unlocks the jobs: each job's {@code unlock} ({@link JobDef}) read against the tribe's diet and finished huts.
+     * Gatherers and builders always, hunters by diet, guards by a Watch Post, traders by a Larder.
+     */
+    public record Unlocks(Diet diet, Map<String, Integer> huts) {
+        public Unlocks {
+            huts = Map.copyOf(huts);
+        }
+
+        public Unlocks(Diet diet, int watchPosts, int larders) {
+            this(diet, Map.of(HutKind.WATCH_POST.id(), watchPosts, HutKind.LARDER.id(), larders));
+        }
+
         public boolean unlocked(String role) {
-            return switch (role) {
-                case Roles.GATHERER, Roles.BUILDER -> true;
-                case Roles.HUNTER -> diet == Diet.CARNIVORE || diet == Diet.OMNIVORE;
-                case Roles.GUARD -> watchPosts > 0;
-                case Roles.TRADER -> larders > 0;
-                default -> false;
-            };
+            return JobCatalogue.builtin(role).map(this::unlocked).orElse(false);
+        }
+
+        public boolean unlocked(JobDef job) {
+            if (!job.tribe()) return false;
+            String u = job.unlock();
+            if (u.equals(JobDef.ALWAYS)) return true;
+            if (u.equals(JobDef.MEAT)) return diet == Diet.CARNIVORE || diet == Diet.OMNIVORE;
+            if (!job.unlockHut().isEmpty()) return huts.getOrDefault(job.unlockHut(), 0) > 0;
+            return false;
         }
 
         /** The line the Roles tab shows on a locked row. */
         public String hint(String role) {
-            return switch (role) {
-                case Roles.HUNTER -> "Needs a meat-eating tribe";
-                case Roles.GUARD -> "Build a Watch Post";
-                case Roles.TRADER -> "Build a Larder";
-                default -> "";
-            };
+            JobDef d = JobCatalogue.builtin(role).orElse(null);
+            if (d == null || d.unlock().equals(JobDef.ALWAYS)) return "";
+            if (d.unlock().equals(JobDef.MEAT)) return "Needs a meat-eating tribe";
+            for (HutKind k : HutKind.values()) if (k.id().equals(d.unlockHut())) return "Build a " + k.title();
+            return "";
         }
     }
 

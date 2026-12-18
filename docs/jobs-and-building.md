@@ -6,7 +6,7 @@ blueprints block by block with their owner's materials.
 ## Playing it
 
 - **Give a job:** sneak + right-click one of your creatures with the Bone Whistle. Each click moves to the next job:
-  builder, gatherer, guard, none. Gatherers and guards work around the spot where they stood when you set it.
+  builder, hauler, guard, none. Haulers and guards work around the spot where they stood when you set it.
   The whistle's Stay order pauses any job; Follow or Hunt lets it carry on.
 - **Plan a building:** craft **Building Plans** (2 paper, a bone and charcoal). Sneak + right-click the air to pick a
   blueprint, then right-click a block: the building goes there with its front (door) facing you. Green sparkles
@@ -18,7 +18,7 @@ blueprints block by block with their owner's materials.
 - Builders clear what's in the way (it drops as items), place solid blocks bottom up, and put torches, doors and
   ladders in last. They never break bedrock-like blocks or anything with a block entity (chests, furnaces).
   At the end they check the whole building once more and redo anything broken meanwhile.
-- **Gatherers** pick up dropped items within 8 to 20 blocks of their post (sharper senses see further) and empty
+- **Haulers** pick up dropped items within 8 to 20 blocks of their post (sharper senses see further) and empty
   their load into chests or barrels within 6 blocks of it. Bigger bodies carry more.
 - **Guards** stay within 12 blocks of their post and attack hostile mobs (not creepers) that come close.
 - Stronger, faster bodies build faster: from about one block a second for a starter down to 6 ticks a block.
@@ -53,7 +53,7 @@ camp), `primordia:watchtower`.
   `SaveFormats.WORK`), `Building` (placing, materials, messages; `placeAll` for camps), `WorkGoals`, `WorkState`
   (saved on the creature as `Job`, `JobPost`, `Carried`), `BuildingPlansItem`, `Work` (registration, commands).
   Game tests: `WorkGameTests`.
-- Job ids match the off-screen simulation's role strings (`idle`, `builder`, `gatherer`, `guard`).
+- Job ids: `idle`, `builder`, `hauler` (saved as `gatherer` before the job system redesign) and `guard`. Job data lives in `data/<ns>/jobs` (see `docs/jobs.md`).
 
 ## Op commands
 

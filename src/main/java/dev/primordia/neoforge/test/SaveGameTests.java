@@ -412,7 +412,7 @@ public final class SaveGameTests {
         helper.assertTrue(java.util.Arrays.equals(bd.times(), new long[] {1, 2, 3}) && bd.want().equals("minecraft:apple") && bd.favourite().equals("minecraft:glow_berries")
                 && bd.pouch().size() == 1 && bd.pouch().get(0).getCount() == 3, "bond");
         var wk = r.work().orElseThrow();
-        helper.assertTrue(wk.job().equals("gatherer") && wk.post().equals(Optional.of(new BlockPos(1, 2, 3)))
+        helper.assertTrue(wk.job().equals("hauler") && wk.post().equals(Optional.of(new BlockPos(1, 2, 3)))
                 && wk.carried().size() == 1 && wk.carried().get(0).getCount() == 12, "work");
         CompoundTag written = new CompoundTag();
         r.write(written, provider);
@@ -420,6 +420,28 @@ public final class SaveGameTests {
 
         v0.putInt("WildSpawnVersion", 1);
         helper.assertTrue(!dev.primordia.neoforge.entity.CreatureRecord.read(v0, provider).wild().preSpawner(), "Saved by the spawner era: not an old-world creature");
+        helper.succeed();
+    }
+
+    /** v1 -> v2: the creature-stage gatherer job is renamed hauler; other jobs and creatures without one are untouched. */
+    @GameTest(template = "floor", batch = "save")
+    public static void creatureGathererBecomesHauler(GameTestHelper helper) {
+        var provider = helper.getLevel().registryAccess();
+        java.util.function.Function<String, CompoundTag> v1 = job -> {
+            CompoundTag rec = new CompoundTag();
+            rec.putInt(Versioned.FIELD, 1);
+            CompoundTag work = new CompoundTag();
+            work.putString("job", job);
+            rec.put("work", work);
+            CompoundTag entity = new CompoundTag();
+            entity.put(dev.primordia.neoforge.entity.CreatureRecord.KEY, rec);
+            return entity;
+        };
+        var hauler = dev.primordia.neoforge.entity.CreatureRecord.read(v1.apply("gatherer"), provider);
+        helper.assertTrue(hauler.work().map(w -> w.job().equals("hauler")).orElse(false), "gatherer -> hauler: " + hauler.work());
+        var builder = dev.primordia.neoforge.entity.CreatureRecord.read(v1.apply("builder"), provider);
+        helper.assertTrue(builder.work().map(w -> w.job().equals("builder")).orElse(false), "builder stays: " + builder.work());
+        helper.assertTrue(dev.primordia.core.work.Job.parse("gatherer") == dev.primordia.core.work.Job.HAULER, "the old id still parses");
         helper.succeed();
     }
 
