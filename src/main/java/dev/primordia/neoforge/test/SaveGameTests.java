@@ -120,6 +120,15 @@ public final class SaveGameTests {
         v1Journal.putInt(Versioned.FIELD, 1);
         v1Journal.remove("learned");
         helper.assertTrue(JournalCodecs.JOURNAL.parse(NbtOps.INSTANCE, v1Journal).getOrThrow().learned().isEmpty(), "v1 journal loads with no marks");
+        // v2 (before the chronicle): no chronicle; it loads with an empty one, and lines round-trip.
+        CompoundTag v2Journal = ((CompoundTag) jt).copy();
+        v2Journal.putInt(Versioned.FIELD, 2);
+        v2Journal.remove("chronicle");
+        Journal fromV2 = JournalCodecs.JOURNAL.parse(NbtOps.INSTANCE, v2Journal).getOrThrow();
+        helper.assertTrue(fromV2.chronicle().size() == 0 && fromV2.hasMet("wolfish"), "v2 journal loads with an empty chronicle");
+        Journal storied = j.foundPart("fangs", dev.primordia.core.journal.PartFind.FOSSIL, 7);
+        helper.assertTrue(JournalCodecs.JOURNAL.parse(NbtOps.INSTANCE, JournalCodecs.JOURNAL.encodeStart(NbtOps.INSTANCE, storied).getOrThrow())
+                .getOrThrow().chronicle().equals(storied.chronicle()) && storied.chronicle().size() == 2, "The chronicle round-trips");
         Journal marked = j.learn("prompt:greet");
         helper.assertTrue(JournalCodecs.JOURNAL.parse(NbtOps.INSTANCE, JournalCodecs.JOURNAL.encodeStart(NbtOps.INSTANCE, marked).getOrThrow())
                 .getOrThrow().hasLearned("prompt:greet"), "Marks round-trip");

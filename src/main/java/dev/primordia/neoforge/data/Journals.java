@@ -48,7 +48,12 @@ public final class Journals {
     }
 
     public static void foundPart(ServerPlayer p, String partId, PartFind how) {
-        update(p, j -> j.foundPart(partId, how));
+        update(p, j -> j.foundPart(partId, how, day(p)));
+    }
+
+    /** Writes a line in the player's chronicle, dated today. */
+    public static void note(ServerPlayer p, dev.primordia.core.journal.Chronicle.Kind kind, String subject, String detail) {
+        update(p, j -> j.note(kind, subject, detail, day(p)));
     }
 
     public static void earned(ServerPlayer p, String reason, int amount) {
@@ -80,7 +85,8 @@ public final class Journals {
                 .withCompanions(companions(p))
                 .withStage(dev.primordia.neoforge.stage.Stages.current(p), youCard(p))
                 .withLedger(ledger(p))
-                .withLessonsDone(lessonsDone(p));
+                .withLessonsDone(lessonsDone(p))
+                .withChronicle(get(p).chronicle().entries());
     }
 
     // ---- the You page by stage and the DNA ledger (journal redesign) -----------------------------------------------

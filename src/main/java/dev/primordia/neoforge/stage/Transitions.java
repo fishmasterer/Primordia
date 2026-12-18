@@ -62,6 +62,7 @@ public final class Transitions {
     public static void register() {
         NeoForge.EVENT_BUS.addListener(Transitions::onStageCompleted);
         NeoForge.EVENT_BUS.addListener(Transitions::onTick);
+        NeoForge.EVENT_BUS.addListener(Transitions::onAdvancement);
     }
 
     // ---- the stage events ------------------------------------------------------------------------------------
@@ -156,6 +157,15 @@ public final class Transitions {
         p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 70, 20));
         p.connection.send(new ClientboundSetTitleTextPacket(title));
         p.connection.send(new ClientboundSetSubtitleTextPacket(subtitle));
+    }
+
+    /** Every Primordia advancement with a title is a line in the journal's chronicle, under its title. */
+    static void onAdvancement(net.neoforged.neoforge.event.entity.player.AdvancementEvent.AdvancementEarnEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        var id = e.getAdvancement().id();
+        if (!id.getNamespace().equals(Primordia.MODID) || id.getPath().equals(ROOT)) return;
+        e.getAdvancement().value().display().ifPresent(d -> dev.primordia.neoforge.data.Journals.note(p,
+                dev.primordia.core.journal.Chronicle.Kind.MILESTONE, d.getTitle().getString(), id.getPath()));
     }
 
     /** Grants one of the stage advancements (and the tab's root, which has no toast). */
