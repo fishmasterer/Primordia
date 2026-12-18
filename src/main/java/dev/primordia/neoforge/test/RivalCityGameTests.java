@@ -85,7 +85,8 @@ public final class RivalCityGameTests {
                 && !Claims.may(p, level.dimension(), hall.offset(6, 0, 6), ClaimAction.OPEN_CONTAINERS), "Nobody may change a rival city");
 
         RivalCityWorld.grow(level, laid);
-        helper.assertTrue(RivalCityData.get(server).shown(c.id())[0] == RivalCityLayout.PER_PASS, "A few rows a pass");
+        int first = RivalCityData.get(server).shown(c.id())[0];
+        helper.assertTrue(first == RivalCityLayout.PER_PASS || first == RivalCityLayout.UNWATCHED_PER_PASS, "A few rows a pass: " + first);
         for (int i = 0; i < 20 && RivalCityWorld.builtSize(RivalCityData.get(server).shown(c.id())).isEmpty(); i++) RivalCityWorld.grow(level, laid);
         helper.assertTrue(RivalCityWorld.builtSize(RivalCityData.get(server).shown(c.id())).orElse(null) == dev.primordia.core.civ.CitySize.VILLAGE,
                 "The whole village stands after a few passes");
@@ -293,6 +294,25 @@ public final class RivalCityGameTests {
         level.setDayTime(was);
         RivalCityWorld.forTestsHide(server, c.id());
         RivalCityWorld.forget(server, c.id());
+        helper.succeed();
+    }
+
+    /** 0.24.10 playtest: a raised city stood on a sheer dirt cliff. The ground round it now slopes down to the land. */
+    @GameTest(template = "floor", batch = "rival_city_taper")
+    public static void theGroundRoundACitySlopesIntoTheLand(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RivalCity c = city(helper, 17000);
+        int land = top(level, c.x(), c.z());
+        RivalCity raised = c.at(c.x(), land + 8, c.z()); // as if levelled 8 above the land
+        int half = 10;
+        RivalCityWorld.forTestsTaper(level, raised, half);
+        int near = top(level, c.x() + half + 1, c.z()), mid = top(level, c.x() + half + 6, c.z()), far = top(level, c.x() + half + RivalCityLayout.TAPER, c.z());
+        helper.assertTrue(near >= land + 6 && mid < near && mid > land && far <= land + 1, "a bank: " + near + " > " + mid + " > " + far + " (land " + land + ")");
+        helper.assertTrue(level.getBlockState(new BlockPos(c.x() + half + 1, near, c.z())).is(Blocks.GRASS_BLOCK), "grassed over");
+        for (int dx = -half - RivalCityLayout.TAPER; dx <= half + RivalCityLayout.TAPER; dx++)
+            for (int dz = -half - RivalCityLayout.TAPER; dz <= half + RivalCityLayout.TAPER; dz++)
+                for (int y = land + 1; y <= land + 10; y++) level.setBlock(new BlockPos(c.x() + dx, y, c.z() + dz), Blocks.AIR.defaultBlockState(), 2);
+        RivalCityWorld.forget(level.getServer(), c.id());
         helper.succeed();
     }
 }

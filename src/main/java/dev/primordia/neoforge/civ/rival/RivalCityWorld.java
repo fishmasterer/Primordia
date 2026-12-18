@@ -72,7 +72,7 @@ import java.util.UUID;
  * claim or blocks in the way), the way rival camps are built. Then its chunks are claimed for good under the
  * {@code city} kind, nobody may break or build there, and the whole city for its size (city-design spec: the square,
  * the Hall, the streets, houses, wards and wall in its trait's look) is stamped while its ground is loaded,
- * {@link RivalCityLayout#PER_PASS} rows every {@link RivalCityLayout#PASS_TICKS} ticks, and again each time it grows. Near a player
+ * {@link RivalCityLayout#rowsPerPass} rows every {@link RivalCityLayout#PASS_TICKS} ticks (faster while nobody is close enough to watch), and again each time it grows. Near a player
  * its chief, its market keeper and a few citizens are shown, using the rival-camp display approach.
  */
 public final class RivalCityWorld {
@@ -305,19 +305,75 @@ public final class RivalCityWorld {
         RivalCityData data = RivalCityData.get(level.getServer());
         int[] s = data.shown(c.id());
         CitySize size = c.size();
-        if (builtSize(s).filter(b -> b.ordinal() >= size.ordinal()).isPresent()) return;
+        boolean current = s[2] >= RivalCityLayout.PLAN_VERSION;
+        if (current && builtSize(s).filter(b -> b.ordinal() >= size.ordinal()).isPresent()) return;
         var plan = plan(level, c, size);
         int rows = 2 * plan.half + 1, done = s[0];
-        int stop = Math.min(rows, done + RivalCityLayout.PER_PASS);
+        boolean watched = false;
+        for (ServerPlayer p : level.players())
+            if (!p.isSpectator() && p.distanceToSqr(c.x() + 0.5, c.y(), c.z() + 0.5) <= (double) RivalCityLayout.WATCHED * RivalCityLayout.WATCHED) { watched = true; break; }
+        int stop = Math.min(rows, done + RivalCityLayout.rowsPerPass(watched));
         int x0 = c.x() - plan.half + done;
         if (!loaded(level, x0, c.z(), 0) || !loaded(level, c.x() - plan.half + stop - 1, c.z(), plan.half)) return;
         if (done == 0) claimRest(level, c); // a city laid on the old, smaller plan takes the rest of its ground now
         stampRows(level, c, plan, done, stop);
         if (stop >= rows) {
-            data.setShown(c.id(), 0, size.ordinal() + 1);
+            // The ground round the city slopes into the land instead of a sheer cliff (0.24.10 playtest). It waits
+            // for that ring of ground to load.
+            if (!loaded(level, c.x(), c.z(), plan.half + RivalCityLayout.TAPER)) { data.setShown(c.id(), rows, s[1]); return; }
+            taper(level, c, plan.half);
+            data.setShown(c.id(), 0, Math.max(s[1], size.ordinal() + 1), RivalCityLayout.PLAN_VERSION);
             plans.get().remove(c.id());
             planned.get().remove(c.id());
         } else data.setShown(c.id(), stop, s[1]);
+    }
+
+    /**
+     * Grades the ring of land {@link RivalCityLayout#TAPER} wide round a city from the city's ground level out to the
+     * land's own: a raised city gets a grassy bank, a city cut into a hill a slope down to it. Never on someone else's
+     * claim, and never into water.
+     */
+    static void taper(ServerLevel level, RivalCity c, int half) {
+        int y = c.y();
+        for (int dx = -half - RivalCityLayout.TAPER; dx <= half + RivalCityLayout.TAPER; dx++)
+            for (int dz = -half - RivalCityLayout.TAPER; dz <= half + RivalCityLayout.TAPER; dz++) {
+                int d = Math.max(Math.abs(dx), Math.abs(dz)) - half;
+                if (d <= 0) continue;
+                int x = c.x() + dx, z = c.z() + dz;
+                if (!ours(level, c, x, z)) continue;
+                int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+                BlockState s = level.getBlockState(new BlockPos(x, top, z));
+                for (int k = 0; k < 40 && top > level.getMinBuildHeight() && overGround(s); k++) s = level.getBlockState(new BlockPos(x, --top, z));
+                if (!s.getFluidState().isEmpty() || made(s)) continue; // no lakes filled, no one's build dug out
+                int target = RivalCityLayout.taperHeight(y, top, d);
+                if (target == top) continue;
+                BlockState surface = s.is(net.minecraft.tags.BlockTags.SAND) || s.is(Blocks.GRAVEL) || s.is(Blocks.SNOW_BLOCK) ? s : Blocks.GRASS_BLOCK.defaultBlockState();
+                BlockState fill = s.is(net.minecraft.tags.BlockTags.SAND) ? s : Blocks.DIRT.defaultBlockState();
+                if (target > top) {
+                    for (int yy = top; yy < target; yy++) level.setBlock(new BlockPos(x, yy, z), fill, Block.UPDATE_CLIENTS);
+                    clearAbove(level, x, target, z);
+                } else {
+                    for (int yy = top; yy > target; yy--) level.setBlock(new BlockPos(x, yy, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    clearAbove(level, x, target, z);
+                }
+                level.setBlock(new BlockPos(x, target, z), surface, Block.UPDATE_CLIENTS);
+            }
+    }
+
+    /** Grades the ring round a city now (tests). */
+    public static void forTestsTaper(ServerLevel level, RivalCity c, int half) {
+        taper(level, c, half);
+    }
+
+    /** Clears plants, trunks and leaves standing over a graded column, so nothing is left buried or floating. */
+    static void clearAbove(ServerLevel level, int x, int y, int z) {
+        for (int dy = 1; dy <= 24; dy++) {
+            BlockPos at = new BlockPos(x, y + dy, z);
+            BlockState st = level.getBlockState(at);
+            if (st.isAir()) { if (dy > 2) break; continue; }
+            if (!overGround(st)) break;
+            level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
     }
 
     /** Claims the unclaimed chunks of a city's full ground; someone else's stay theirs (the stamp goes round them). */
