@@ -110,6 +110,11 @@ public final class JournalGuide {
                     "When your tribe has won every rival and has 14 members, the chief crafts a Town Hall from iron, a bell and a banner.",
                     "Place it on your tribe's land and use it. Your kin become citizens and keep their roles, your huts and the Totem keep working, and your land grows to 7x7 chunks.",
                     "How your tribe won its rivals sets your town's style, which makes some buildings cheaper. A town with a bell and beds can be found by pillager raids.")),
+            new Page("civ_start", "Your first days as a town", List.of(
+                    "The goal of the Civilization stage is to win every rival city on your Atlas. The grey line at the top of your screen counts them, and the gold line under it is your next step.",
+                    "Start at home. Place a Town Chest and fill it with logs and stone: they become materials. Then carry 16 logs to the Town Hall and ring its bell for level 1.",
+                    "Next, take a House Blueprint at the Town Hall and use it on a plot between the streets. Your builders raise it from the town's stores, and a finished building makes your citizens drop Cheer.",
+                    "When the town can feed itself, use your Atlas and walk to the nearest rival city to meet it. The Winning a city page has the steps from there.")),
             new Page("goods", "Materials and wealth", List.of(
                     "A town runs on three goods: food, materials and wealth. Put items in a Town Chest on your town's land and they turn into goods.",
                     "Materials come from building stuff: logs (4 each), planks, stone, sandstone, bricks and clay (1 each), copper ingots (2) and iron ingots (8). Wealth comes from emeralds, gold ingots and diamonds. Food goes to the town's food store.",
@@ -132,6 +137,12 @@ public final class JournalGuide {
                     "Use your Atlas to see the rival cities around your town: 7 for a solo player, 2 more for each extra team member. Sneak-use it to survey for a resource node, and claim one with a Claim Post.",
                     "Win each city your own way. Trade: run routes and fill its contracts until you can buy it out (Partner). Influence: build a Temple, hold feasts and songs, and impress its visitors (Befriended). Force: lay siege (Occupied).",
                     "A city whose neighbours are all yours may join you too. Each city's card on the Atlas shows what it likes and how far along you are.")),
+            new Page("winning", "Winning a city", List.of(
+                    "A city joins you when your loyalty there is high enough. Its card on the Atlas shows your loyalty, the loyalty it needs, and how far each of the three ways has come. Each trait likes some ways and resists others, so read the card first.",
+                    "Trade: sneak-use the city's market keeper to open a route, then deliver what its market board wants. Merchant cities like trade most. Martial and Devout cities resist it.",
+                    "Festivals: build a Temple, sneak-use the city's Hall to invite it, then hold a Feast or a Song at your Temple's lectern at dusk. Devout cities like a Song. Builder and Hermit cities like a Feast.",
+                    "Force: plant a War Banner by day within 64 blocks of the city's gate. The siege opens at dusk. Martial cities respect it.",
+                    "Mind the relation too. At -50 a city turns Hostile and your loyalty there stops at 50 until gifts and deliveries mend it.")),
             new Page("tidepool_dangers", "Dangers and mates", List.of(
                     "Bigger fish hunt small Spawnlings. Slip into kelp, seagrass or sea pickles and a hunter loses you, unless it is right on top of you.",
                     "To try on new swim parts, earn 20 DNA and press [key:stance] to call a mate. Swim to it and the Swim Editor opens.",
@@ -261,7 +272,7 @@ public final class JournalGuide {
             new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "team", "growing",
                     "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "stealth", "giants", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
-            new Chapter("civilization", List.of("town", "goods", "wealth", "building", "cities", "wellsprings", "travel", "vehicles", "charters", "defence",
+            new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence",
                     "orders", "spire", "voyage", "planets", "shipyard", "colonies", "terraforming", "kiln")),
             new Chapter("journal", List.of("journal")));
 

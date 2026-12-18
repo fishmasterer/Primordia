@@ -69,10 +69,14 @@ public final class LoopGoals {
                 met, bonded, nearest, g.alphaSpecies().size(), g.apexDealt(), g.hasLair(), fromTidePool);
     }
 
-    /** The stage's own goal, pinned above the chores; for now only the Tribe stage has one (its town). */
+    /** The stage's own goal, pinned above the chores: the Tribe's town, and Civilization's rival cities. */
     public static java.util.Optional<CreatureGoals.Goal> stage(ServerPlayer p) {
         if (!dev.primordia.neoforge.form.Forms.isEvolved(p) || inCreatureStage(p)) return java.util.Optional.empty();
-        if (dev.primordia.core.stage.Stage.CIVILIZATION.equals(dev.primordia.neoforge.stage.Stages.current(p))) return java.util.Optional.empty();
+        if (dev.primordia.core.stage.Stage.CIVILIZATION.equals(dev.primordia.neoforge.stage.Stages.current(p))) {
+            // Civilization's own line: every rival city won, then the last banner. It goes once the stage is done.
+            if (dev.primordia.neoforge.stage.Stages.readyToEnter(p)) return java.util.Optional.empty();
+            return dev.primordia.neoforge.civ.Towns.ledBy(p).flatMap(t -> dev.primordia.neoforge.civ.Towns.stageGoal(p.server, t.id()));
+        }
         return FoundingSteps.stageGoal(p);
     }
 

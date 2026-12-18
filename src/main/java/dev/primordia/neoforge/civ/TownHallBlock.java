@@ -119,4 +119,10 @@ public class TownHallBlock extends BaseEntityBlock {
         if (player instanceof ServerPlayer p && level.getBlockEntity(pos) instanceof TownHallBlockEntity hall) Towns.use(p, hall);
         return InteractionResult.SUCCESS;
     }
+
+    @Override
+    public void appendHoverText(net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.Item.TooltipContext ctx,
+                                java.util.List<net.minecraft.network.chat.Component> lines, net.minecraft.world.item.TooltipFlag flag) {
+        lines.add(net.minecraft.network.chat.Component.translatable("block.primordia.town_hall.tip").withStyle(net.minecraft.ChatFormatting.GRAY));
+    }
 }
