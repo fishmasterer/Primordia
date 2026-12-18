@@ -34,7 +34,6 @@ import java.util.List;
 public final class LookCard {
     private LookCard() {}
 
-    static final int W = 156;
     private static final LookFocus focus = new LookFocus();
     /** The block whose card shows (blocks have no id to look up again once the crosshair leaves). */
     private static BlockPos block;
@@ -86,6 +85,7 @@ public final class LookCard {
         if (alpha < 0.05f || ClientState.hud.impressId() >= 0) return; // the Impress banner owns that spot
         List<Component> lines = new ArrayList<>();
         Component title;
+        Style style = Style.BLOCK;
         CreatureEntity creature = null;
         long shown = focus.shown();
         if (shown == blockKey && block != null) {
@@ -97,6 +97,7 @@ public final class LookCard {
             title = c.getName();
             ask(c, now);
             var known = infoFor(c);
+            style = Style.of(c, mc, known);
             lines.add(whose(c, mc, known));
             if (known != null && !known.tribe().isEmpty()) lines.add(tribeLine(known));
             StatusBoard.Entry status = c.status();
@@ -120,7 +121,7 @@ public final class LookCard {
             if (mc.getNarrator().isActive() && narration.shouldSay(said.toString(), now))
                 mc.getNarrator().sayNow(Component.literal(said.toString()));
         }
-        draw(g, Tidepool.font(), g.guiWidth(), title, creature, lines, alpha, now);
+        draw(g, Tidepool.font(), g.guiWidth(), title, creature, lines, style, alpha, now);
     }
 
     /** What the crosshair is on as a {@link LookFocus} key: a creature's id, or a mod block's position. */
@@ -176,28 +177,69 @@ public final class LookCard {
         return item == net.minecraft.world.item.Items.AIR ? Component.literal(id) : Component.translatable(item.getDescriptionId());
     }
 
+    /**
+     * The card's look by what it shows (playtest 0.25.5: one scroll banner for everything read as plain and cramped):
+     * your own creature in DNA teal, another player's in sand, a tribe's on laced hide, a wild one in green, and an
+     * alpha, apex or giant in ember orange as a warning. A mod block gets the plain plate.
+     */
+    enum Style {
+        YOURS("", Tidepool.DNA, "dna"), OWNED("", Tidepool.SAND, "sand"), TRIBE("camp", Tidepool.SAND, "sand"),
+        WILD("", Tidepool.GOOD, "dna"), MIGHTY("", Tidepool.ATTACK, "coral"), BLOCK("", Tidepool.MUTED, "sand");
+
+        final String skin, gem;
+        final int accent;
+
+        Style(String skin, int accent, String gem) {
+            this.skin = skin;
+            this.accent = accent;
+            this.gem = gem;
+        }
+
+        static Style of(CreatureEntity c, Minecraft mc, @org.jetbrains.annotations.Nullable dev.primordia.neoforge.network.LookInfoPayload known) {
+            if (known != null && !known.tribe().isEmpty()) return TRIBE;
+            if (c.isTame()) return c.isOwnedBy(mc.player) ? YOURS : OWNED;
+            return c.rank() == dev.primordia.core.progress.StageGoals.Rank.NORMAL ? WILD : MIGHTY;
+        }
+    }
+
+    static final int MIN_W = 120, MAX_W = 220;
+
     private static void draw(GuiGraphics g, Font font, int screenW, Component title, CreatureEntity c, List<Component> lines,
-                             float alpha, long now) {
-        int h = height.size(18 + (c != null ? 10 : 0) + lines.size() * 10 + 4, now);
-        int x = screenW / 2 - W / 2, y = Math.max(3, Hud.bossBottom() + 2);
+                             Style style, float alpha, long now) {
+        Component name = Tidepool.title(title.getString());
+        int natural = font.width(name) + 30;
+        for (Component line : lines) natural = Math.max(natural, font.width(line) + 20);
+        int w = Math.max(MIN_W, Math.min(MAX_W, natural));
+        int h = height.size(19 + (c != null ? 11 : 0) + lines.size() * 10 + 5, now);
+        int x = screenW / 2 - w / 2, y = Math.max(3, Hud.bossBottom() + 2);
         int a = Math.max(4, (int) (alpha * 255)) << 24;
+        int accent = a | (style.accent & 0xFFFFFF);
         g.pose().pushPose();
         g.pose().translate(0, 0, 200);
         g.setColor(1f, 1f, 1f, alpha);
         com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-        Tidepool.banner(g, x, y, W, h);
-        String name = Tidepool.fit(font, title.getString(), W - 16);
-        g.drawString(font, name, screenW / 2 - font.width(name) / 2, y + 5, a | (Tidepool.GILT & 0xFFFFFF), true);
-        int ly = y + 17;
+        Tidepool.hudPanel(g, style.skin, x, y, w, h);
+        g.fill(x + 3, y + 3, x + w - 3, y + 5, accent); // the accent rule along the top
+        // Name in the title face with a glow of the accent, flanked by gems.
+        String s = Tidepool.fit(font, title.getString(), w - 30);
+        int nw = font.width(Tidepool.title(s));
+        int nx = screenW / 2 - nw / 2;
+        Tidepool.glowTitle(g, font, s, nx, y + 8, a | (Tidepool.GILT & 0xFFFFFF), style.accent);
+        Tidepool.gem(g, style.gem, nx - 11, y + 8);
+        Tidepool.gem(g, style.gem, nx + nw + 4, y + 8);
+        int ly = y + 20;
         if (c != null) {
-            Tidepool.gauge(g, x + 10, ly, W - 20, HudAnim.of("look:" + c.getId(), c.getHealth() / Math.max(1f, c.getMaxHealth())), Tidepool.HEALTH, 0);
-            ly += 10;
+            Tidepool.gauge(g, x + 8, ly, w - 16, HudAnim.of("look:" + c.getId(), c.getHealth() / Math.max(1f, c.getMaxHealth())), Tidepool.HEALTH, 0);
+            ly += 11;
         }
+        boolean first = c != null;
         for (Component line : lines) {
-            String s = Tidepool.fit(font, line.getString(), W - 16);
-            int colour = line.getStyle().getColor() != null ? line.getStyle().getColor().getValue() : Tidepool.TEXT & 0xFFFFFF;
-            g.drawString(font, s, screenW / 2 - font.width(s) / 2, ly, a | colour, false);
+            String text = Tidepool.fit(font, line.getString(), w - 14);
+            int colour = line.getStyle().getColor() != null ? line.getStyle().getColor().getValue()
+                    : first ? Tidepool.lighten(style.accent) & 0xFFFFFF : Tidepool.TEXT & 0xFFFFFF;
+            g.drawString(font, text, screenW / 2 - font.width(text) / 2, ly, a | colour, false);
             ly += 10;
+            first = false;
         }
         g.setColor(1f, 1f, 1f, 1f);
         g.pose().popPose();

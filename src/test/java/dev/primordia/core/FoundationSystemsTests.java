@@ -39,6 +39,7 @@ public final class FoundationSystemsTests {
         crowdCapsNearbyCalls();
         lookFocusDwellsAndLingers();
         wrapBreaksAtSpaces();
+        toastsStayLongEnoughToRead();
         easedGlidesThroughASteadyRun();
         easedLoneGainStillEases();
         pulseRisesHoldsAndRests();
@@ -268,6 +269,17 @@ public final class FoundationSystemsTests {
         check("words kept whole", String.join(" ", l).equals("Right-click a block to place the plan where you look"));
         check("a long word gets its own line", Wrap.lines("a supercalifragilistic b", 10).size() == 3);
         check("short text is one line", Wrap.lines("Hungry", 42).equals(List.of("Hungry")));
+    }
+
+    static void toastsStayLongEnoughToRead() {
+        check("a short toast stays the minimum", dev.primordia.core.text.Notice.showMs(10, false) == dev.primordia.core.text.Notice.MIN_MS);
+        check("a long toast stays longer", dev.primordia.core.text.Notice.showMs(150, false) > dev.primordia.core.text.Notice.MIN_MS + 4000);
+        check("no toast stays forever", dev.primordia.core.text.Notice.showMs(5000, false) == dev.primordia.core.text.Notice.MAX_MS);
+        check("danger stays longer", dev.primordia.core.text.Notice.showMs(10, true) > dev.primordia.core.text.Notice.showMs(10, false));
+        check("kinds from groups", dev.primordia.core.text.Notice.kind("civ.toast.city_won", false) == dev.primordia.core.text.Notice.Kind.CIV
+                && dev.primordia.core.text.Notice.kind("part_found", false) == dev.primordia.core.text.Notice.Kind.BODY
+                && dev.primordia.core.text.Notice.kind("voyage.toast.drive", false) == dev.primordia.core.text.Notice.Kind.VOYAGE
+                && dev.primordia.core.text.Notice.kind("part_found", true) == dev.primordia.core.text.Notice.Kind.ALERT);
     }
 
     // ---- round 2: runs, pulse, settle, narration ------------------------------------------------------------
