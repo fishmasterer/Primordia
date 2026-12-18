@@ -612,6 +612,56 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /** Robbers stop caravans to other teams' towns too: beat them and the crate reaches that town's Market. */
+    @GameTest(template = "floor", batch = "town_robbery_town", timeoutTicks = 200)
+    public static void robbersHoldACaravanBoundForAnotherTeamsTown(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town a = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var towns = TownSavedData.get(server);
+        ServerPlayer q = TestPlayers.mock(helper);
+        Town b = new Town(UUID.randomUUID(), q.getUUID(), "Rivalton", new Town.Hall(a.hall().dim(), a.hall().x() + 48, a.hall().y(), a.hall().z()),
+                dev.primordia.core.civ.TownStyle.MERCANTILE, 1, 0);
+        towns.put(b);
+        var plot = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.NORTH_EAST, 1, 0);
+        towns.addBuilding(b.id(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.MARKET, plot, UUID.randomUUID(), true));
+        BlockPos origin = dev.primordia.neoforge.civ.TownBuildings.origin(new BlockPos(b.hall().x(), b.hall().y(), b.hall().z()), plot, b.hall().y());
+        helper.getLevel().setBlockAndUpdate(origin.above(), Blocks.CHEST.defaultBlockState());
+        var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) helper.getLevel().getBlockEntity(origin.above());
+        try {
+            dev.primordia.neoforge.civ.Diplomacy.meet(server, a.id(), b.id());
+            helper.assertTrue(dev.primordia.neoforge.civ.TownTrade.open(p, b.id()), "Oakmere opens a route to Rivalton");
+            var robber = dev.primordia.neoforge.civ.rival.RivalCityData.get(server)
+                    .get(dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, a).get(0)).orElseThrow();
+            var held = dev.primordia.neoforge.civ.rival.Robbery.forTestsMarkTown(server, a, b, robber, "minecraft:glass", p.blockPosition());
+            helper.assertTrue(held.toTown() && held.city().equals(b.id()), "Held on the road to a town: " + held);
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.Robbery.holds(server, a.id(), b.id()), "Its crews carry nothing there until it's settled");
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.Robbery.line(server, a).orElse("").contains("Rivalton"), "The ledger names the town: "
+                    + dev.primordia.neoforge.civ.rival.Robbery.line(server, a));
+            var saved = dev.primordia.neoforge.civ.rival.Robbery.Data.get(server).save(new net.minecraft.nbt.CompoundTag(), helper.getLevel().registryAccess());
+            var back = dev.primordia.neoforge.civ.rival.Robbery.Data.FACTORY.deserializer().apply(saved, helper.getLevel().registryAccess());
+            helper.assertTrue(back.of(a.id()).map(dev.primordia.neoforge.civ.rival.Robbery.Ambush::toTown).orElse(false), "It saves as a town route");
+
+            dev.primordia.neoforge.civ.rival.Robbery.forTestsStep(server, a);
+            var robbers = dev.primordia.neoforge.civ.rival.Robbery.forTestsRobbers(a.id());
+            helper.assertTrue(!robbers.isEmpty(), "The robbers spring");
+            for (var r : java.util.List.copyOf(robbers)) r.kill();
+            dev.primordia.neoforge.civ.rival.Robbery.forTestsStep(server, a);
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.Robbery.Data.get(server).of(a.id()).isEmpty(), "Settled");
+            int glass = 0;
+            for (int i = 0; i < chest.getContainerSize(); i++) if (chest.getItem(i).is(net.minecraft.world.item.Items.GLASS)) glass += chest.getItem(i).getCount();
+            helper.assertTrue(glass == dev.primordia.core.civ.PlayerTrade.CRATE, "The crate reached Rivalton's Market: " + glass);
+        } finally {
+            helper.getLevel().setBlockAndUpdate(origin.above(), Blocks.AIR.defaultBlockState());
+            dev.primordia.neoforge.civ.rival.Robbery.Data.get(server).forgetTown(a.id());
+            towns.remove(b.id());
+        }
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "town_robbery", timeoutTicks = 200)
     public static void robbersHoldACaravanAndWaystationsGuardTheRoad(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
@@ -2521,12 +2571,15 @@ public final class TownGameTests {
                 new Want("primordia:hush", "Lithic", "primordia:lithic_", dev.primordia.core.voyage.Hazard.NO_AIR, dev.primordia.core.social.Display.GLOW),
                 new Want("primordia:selke", "Abyssal", "primordia:abyssal_", dev.primordia.core.voyage.Hazard.PRESSURE, dev.primordia.core.social.Display.DANCE),
                 new Want("primordia:scald", "Scoria", "primordia:scoria_", dev.primordia.core.voyage.Hazard.HEAT, dev.primordia.core.social.Display.FLARE),
-                new Want("primordia:brumal", "Mammoth", "primordia:mammoth_", dev.primordia.core.voyage.Hazard.COLD, dev.primordia.core.social.Display.CALL));
+                new Want("primordia:brumal", "Mammoth", "primordia:mammoth_", dev.primordia.core.voyage.Hazard.COLD, dev.primordia.core.social.Display.CALL),
+                new Want("primordia:verdance", "Mycel", "primordia:mycel_", dev.primordia.core.voyage.Hazard.DARK, dev.primordia.core.social.Display.GLOW),
+                new Want("primordia:loft", "Aerial", "primordia:aerial_", null, dev.primordia.core.social.Display.DANCE));
         java.util.Set<java.util.UUID> apexes = new java.util.HashSet<>();
         java.util.Set<String> allSpecies = new java.util.HashSet<>();
         for (Want w : wants) {
             var planet = dev.primordia.neoforge.voyage.Planets.get(w.id()).orElseThrow();
-            helper.assertTrue(planet.life().family().equals(w.family()) && planet.hazards().contains(w.hazard().id), w.id() + " names its family and hazard");
+            helper.assertTrue(planet.life().family().equals(w.family()) && (w.hazard() == null ? planet.hazards().isEmpty() : planet.hazards().contains(w.hazard().id)),
+                    w.id() + " names its family and hazard");
             var family = dev.primordia.neoforge.voyage.PlanetLife.family(planet);
             helper.assertTrue(family.size() == 4 && family.stream().allMatch(x -> x.startsWith(w.prefix())), w.id() + "'s family is four parts: " + family);
             java.util.Set<String> abilities = new java.util.HashSet<>();
@@ -2536,13 +2589,20 @@ public final class TownGameTests {
                 slots.add(loader.all().get(part).slot());
             }
             helper.assertTrue(slots.size() == 4, w.id() + "'s family has a body, a detail, a leg and a mouth: " + slots);
-            helper.assertTrue(w.hazard().resist(abilities, java.util.Set.of()) >= 1, w.id() + "'s family covers its hazard: " + abilities);
+            helper.assertTrue(w.hazard() == null || w.hazard().resist(abilities, java.util.Set.of()) >= 1, w.id() + "'s family covers its hazard: " + abilities);
+            // The ring planets speak in one display; the outer planets' apexes ask for two.
+            helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.voices(planet).size() == (planet.ring() == 3 ? 2 : 1),
+                    w.id() + "'s voices: " + dev.primordia.neoforge.voyage.PlanetLife.voices(planet));
             helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.voice(planet).orElse(null) == w.voice(), w.id() + " speaks in " + w.voice());
 
             var species = dev.primordia.neoforge.voyage.PlanetLife.species(level, planet);
             helper.assertTrue(species.size() >= 3, w.id() + " has species: " + species.size());
             for (var g : species) {
-                helper.assertTrue(dev.primordia.core.wild.WildDesigns.valid(g, loader), w.id() + ": a species is a body the game accepts");
+                helper.assertTrue(dev.primordia.core.wild.WildDesigns.valid(g, loader), w.id() + ": a species is a body the game accepts: " + g.name() + " "
+                        + g.parts().stream().map(x -> x.partId()).toList() + " "
+                        + dev.primordia.core.part.GenomeValidator.validate(null, g, loader, new dev.primordia.core.part.GenomeValidator.PlayerContext(
+                                java.util.Set.copyOf(g.parts().stream().map(x -> x.partId()).toList()), Integer.MAX_VALUE, 999))
+                        + " moves " + dev.primordia.core.part.StatCalculator.profile(g, loader).canMove());
                 helper.assertTrue(allSpecies.add(g.id().toString()), w.id() + ": a species is its own, not another planet's");
             }
             helper.assertTrue(species.stream().anyMatch(g -> g.parts().stream().anyMatch(x -> x.partId().startsWith(w.prefix()))), w.id() + ": they wear the planet's own parts");
@@ -2574,6 +2634,145 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /**
+     * The outer planets: Verdance's and Loft's apexes ask for two displays and nothing else, and Fallow, the dead
+     * world, has no apex at all. Its Waymark stays dark until the land round the town's outpost there is Living.
+     */
+    @GameTest(template = "floor", batch = "voyage_life", timeoutTicks = 100)
+    public static void outerApexesAskForTwoDisplaysAndFallowWakesWhenItsLandLives(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Greywake").orElseThrow();
+        Stages.completeCurrent(p);
+        var level = helper.getLevel();
+        var server = level.getServer();
+        String fallow = "primordia:fallow";
+        BlockPos at = helper.absolutePos(new BlockPos(3, 2, 1));
+        try {
+            record Two(String id, dev.primordia.core.social.Display a, dev.primordia.core.social.Display b) {}
+            for (Two w : java.util.List.of(new Two("primordia:verdance", dev.primordia.core.social.Display.GLOW, dev.primordia.core.social.Display.FLARE),
+                    new Two("primordia:loft", dev.primordia.core.social.Display.DANCE, dev.primordia.core.social.Display.CALL))) {
+                var planet = dev.primordia.neoforge.voyage.Planets.get(w.id()).orElseThrow();
+                CreatureEntity apex = Primordia.CREATURE.get().create(level);
+                apex.setGenome(dev.primordia.neoforge.progress.ApexDesigns.load(level, net.minecraft.resources.ResourceLocation.parse(planet.life().apex())));
+                apex.setRank(dev.primordia.core.progress.StageGoals.Rank.APEX);
+                var taste = dev.primordia.neoforge.social.ImpressEncounter.taste(apex);
+                helper.assertTrue(taste.likes().size() == 2 && taste.likes(w.a()) && taste.likes(w.b()) && taste.strict(), w.id() + "'s apex asks for " + w.a() + " and " + w.b() + ": " + taste.likes());
+                apex.discard();
+            }
+
+            var planet = dev.primordia.neoforge.voyage.Planets.get(fallow).orElseThrow();
+            helper.assertTrue(planet.life().hasWaymark() && !planet.life().hasApex() && dev.primordia.neoforge.voyage.PlanetLife.family(planet).isEmpty()
+                    && dev.primordia.neoforge.voyage.PlanetLife.species(level, planet).isEmpty(), "Fallow has a Waymark and nothing living");
+            dev.primordia.neoforge.voyage.PlanetLife.forTestsWake(p, level, fallow, at);
+            helper.assertTrue(level.getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(at).inflate(12),
+                    dev.primordia.neoforge.voyage.PlanetLife::isApex).isEmpty(), "No apex wakes on a dead world");
+            dev.primordia.neoforge.voyage.PlanetLife.forTestsUseWaymark(p, level, at);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.PlanetLife.firsts(p, fallow).contains(dev.primordia.core.voyage.SurveyRules.WAYMARK), "Dark with no outpost");
+            // An outpost whose land is only Settled isn't enough; Living is.
+            java.util.function.IntConsumer outpost = terra -> dev.primordia.neoforge.voyage.Voyage.Data.get(server).putOutpost(new dev.primordia.core.voyage.Outpost(
+                    town.id(), fallow, "primordia:fallow", 0, 64, 0, java.util.List.of(), java.util.List.of(), 0, 0, java.util.List.of(), terra, 0));
+            outpost.accept(dev.primordia.core.voyage.TerraRules.Stage.LIVING.points - 1);
+            dev.primordia.neoforge.voyage.PlanetLife.forTestsUseWaymark(p, level, at);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.PlanetLife.firsts(p, fallow).contains(dev.primordia.core.voyage.SurveyRules.WAYMARK), "Dark until the land is Living");
+            outpost.accept(dev.primordia.core.voyage.TerraRules.Stage.LIVING.points);
+            helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.living(p, fallow), "The land is Living");
+            dev.primordia.neoforge.voyage.PlanetLife.forTestsUseWaymark(p, level, at);
+            var firsts = dev.primordia.neoforge.voyage.PlanetLife.firsts(p, fallow);
+            helper.assertTrue(firsts.contains(dev.primordia.core.voyage.SurveyRules.LIVING) && firsts.contains(dev.primordia.core.voyage.SurveyRules.WAYMARK), "Living, the Waymark gives its mark: " + firsts);
+            helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.waymarks(p) == 1, "And it counts for the Kiln");
+            helper.succeed();
+        } finally {
+            level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+            dev.primordia.neoforge.voyage.Voyage.Data.get(server).forTestsRemoveOutpost(town.id(), fallow);
+            dev.primordia.neoforge.voyage.PlanetLife.forTestsForget(server, p.getUUID(), fallow);
+        }
+    }
+
+    /**
+     * The ending, on the test world: the planets' marks open the Kiln, its Keeper wears every family and asks for
+     * every display, the hearth is guarded until the Keeper is dealt with, and rekindling pays its rewards once.
+     */
+    @GameTest(template = "floor", batch = "voyage_life", timeoutTicks = 100)
+    public static void theKilnOpensItsKeeperIsCalmedAndItIsRekindled(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        chief(helper, p);
+        Stages.completeCurrent(p);
+        Towns.found(p, hall(helper, p), "Emberwick").orElseThrow();
+        Stages.completeCurrent(p);
+        var level = helper.getLevel();
+        var server = level.getServer();
+        String kiln = "primordia:kiln";
+        var planet = dev.primordia.neoforge.voyage.Planets.get(kiln).orElseThrow();
+        var loader = dev.primordia.neoforge.data.PartDataLoader.INSTANCE;
+        BlockPos at = helper.absolutePos(new BlockPos(3, 2, 1));
+        java.util.List<String> marked = java.util.List.of("primordia:hush", "primordia:selke", "primordia:scald", "primordia:brumal", "primordia:loft");
+        try {
+            helper.assertTrue(planet.ring() == 0 && planet.reachable() && !planet.silent(), "The Kiln is built, and every voice carries there");
+            int needs = dev.primordia.neoforge.voyage.PlanetLife.kilnNeeds();
+            helper.assertTrue(needs == 5, "Seven planets have a Waymark, so the Kiln asks for five: " + needs);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.PlanetLife.kilnOpen(p), "Shut without the marks");
+            for (int i = 0; i < marked.size(); i++) {
+                helper.assertTrue(!dev.primordia.neoforge.voyage.PlanetLife.kilnOpen(p), "Shut with " + i + " marks");
+                dev.primordia.neoforge.voyage.PlanetLife.forTestsGiveMark(p, marked.get(i));
+            }
+            helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.kilnOpen(p) && dev.primordia.neoforge.voyage.PlanetLife.waymarks(p) == 5, "Open with five of the seven");
+            helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.species(level, planet).isEmpty(), "The Kiln has no species of its own");
+
+            // The Keeper wakes at the hearth.
+            dev.primordia.neoforge.voyage.PlanetLife.forTestsWake(p, level, kiln, at);
+            var keepers = level.getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(at).inflate(12),
+                    c -> dev.primordia.neoforge.voyage.PlanetLife.apexOf(c).map(e -> e.getKey().equals(kiln)).orElse(false));
+            helper.assertTrue(keepers.size() == 1, "One Keeper wakes: " + keepers.size() + " tools " + dev.primordia.neoforge.voyage.PlanetLife.tools(p)
+                    + " firsts " + dev.primordia.neoforge.voyage.PlanetLife.firsts(p, kiln) + " near " + level.getEntitiesOfClass(CreatureEntity.class,
+                    new net.minecraft.world.phys.AABB(at).inflate(12)).stream().map(c -> c.getName().getString() + "/" + c.isApex() + "/" + c.genome().map(g -> g.id()).orElse(null)).toList()
+                    + " want " + dev.primordia.neoforge.progress.ApexDesigns.idOf(net.minecraft.resources.ResourceLocation.parse(planet.life().apex())));
+            CreatureEntity keeper = keepers.get(0);
+            var body = keeper.genome().orElseThrow();
+            helper.assertTrue(dev.primordia.core.wild.WildDesigns.valid(body, loader), "The Keeper is a body the game accepts: "
+                    + dev.primordia.core.part.GenomeValidator.validate(null, body, loader, new dev.primordia.core.part.GenomeValidator.PlayerContext(
+                            java.util.Set.copyOf(body.parts().stream().map(x -> x.partId()).toList()), Integer.MAX_VALUE, 999)));
+            for (String prefix : java.util.List.of("primordia:lithic_", "primordia:abyssal_", "primordia:scoria_", "primordia:mammoth_"))
+                helper.assertTrue(body.parts().stream().anyMatch(x -> x.partId().startsWith(prefix)), "The Keeper wears a part of " + prefix);
+            var taste = dev.primordia.neoforge.social.ImpressEncounter.taste(keeper);
+            for (var d : dev.primordia.core.social.Display.values()) helper.assertTrue(taste.likes(d), "The Keeper asks for " + d);
+            helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.mayCalm(p, keeper), "It watches the displays of whoever holds the marks");
+
+            // The hearth is dark until the Keeper is dealt with.
+            dev.primordia.neoforge.voyage.PlanetLife.forTestsUseWaymark(p, level, at);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.PlanetLife.kilnLit(server), "The Keeper still guards the hearth");
+            dev.primordia.neoforge.voyage.PlanetLife.apexDealt(p, keeper, "calmed");
+            keeper.discard();
+            dev.primordia.neoforge.voyage.PlanetLife.forTestsUseWaymark(p, level, at);
+            helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.kilnLit(server), "The Kiln is rekindled");
+            helper.assertTrue(p.getInventory().countItem(dev.primordia.neoforge.voyage.Voyage.STARSEED.get()) == 1
+                    && p.getInventory().countItem(dev.primordia.neoforge.voyage.Voyage.KILN_FIRE_ITEM.get()) == 1, "A Starseed and a Kiln Fire");
+            helper.assertTrue(dev.primordia.neoforge.stage.Lineage.rows(p).stream().anyMatch(r -> r.mark() == dev.primordia.core.lineage.LineageRules.Mark.KINDLER
+                    && r.detail().contains("calmed")), "The Kindler mark is on the Lineage");
+            helper.assertTrue(Stages.progress(p).completed().contains(Stage.VOYAGE), "Voyage is finished");
+            helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.waymarks(p) == 5, "The hearth isn't a Waymark mark");
+
+            // Once only.
+            dev.primordia.neoforge.voyage.PlanetLife.forTestsUseWaymark(p, level, at);
+            helper.assertTrue(p.getInventory().countItem(dev.primordia.neoforge.voyage.Voyage.STARSEED.get()) == 1, "Rewards are paid once");
+            dev.primordia.neoforge.voyage.PlanetLife.forTestsWake(p, level, kiln, at);
+            helper.assertTrue(level.getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(at).inflate(12),
+                    c -> c.isAlive() && dev.primordia.neoforge.voyage.PlanetLife.isApex(c)).isEmpty(), "The Keeper doesn't wake again for them");
+
+            var page = dev.primordia.neoforge.voyage.PlanetLife.page(p).planets().stream().filter(e -> e.id().equals(kiln)).findFirst().orElseThrow();
+            helper.assertTrue(page.lines().stream().anyMatch(l -> l.key().equals("rekindle") && l.done())
+                    && page.lines().stream().anyMatch(l -> l.key().equals("keeper_calmed") && l.done()), "The journal page reads rekindled");
+            // The Starseed answers its Kindler, and needs water.
+            helper.assertTrue(dev.primordia.neoforge.tidepool.TidePool.starseedBlocked(p).equals(dev.primordia.core.tidepool.NewGeneration.NO_WATER),
+                    "The Starseed needs water: " + dev.primordia.neoforge.tidepool.TidePool.starseedBlocked(p));
+            helper.succeed();
+        } finally {
+            level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+            dev.primordia.neoforge.voyage.PlanetLife.forTestsForget(server, p.getUUID(), kiln);
+        }
+    }
+
     // ---- Voyage, step 1: the Launch Pad and the ship --------------------------------------------------------------
 
     /**
@@ -2600,6 +2799,11 @@ public final class TownGameTests {
             }
             var stem = net.minecraft.world.level.dimension.LevelStem.CODEC.parse(ops, json)
                     .getOrThrow(err -> new net.minecraft.gametest.framework.GameTestAssertException(dim + " doesn't read: " + err));
+            if (e.getValue().ring() == 0) { // the Kiln is a flat forge floor, not terrain
+                helper.assertTrue(stem.generator() instanceof net.minecraft.world.level.levelgen.FlatLevelSource, dim + " is flat");
+                checked++;
+                continue;
+            }
             helper.assertTrue(stem.generator() instanceof net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator, dim + " uses noise terrain");
             var gen = (net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator) stem.generator();
             var type = stem.type().value();
@@ -2613,7 +2817,7 @@ public final class TownGameTests {
             helper.assertTrue(tallest > type.minY() + 32 && tallest < type.minY() + type.height() - 16, dim + " has ground at a sensible height: " + tallest);
             checked++;
         }
-        helper.assertTrue(checked >= 4, "Checked Hush, Selke, Scald and Brumal: " + checked);
+        helper.assertTrue(checked >= 7, "Checked every planet world: " + checked);
         helper.succeed();
     }
 

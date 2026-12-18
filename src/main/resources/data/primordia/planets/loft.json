@@ -2,11 +2,34 @@
   "name": "Loft",
   "ring": 3,
   "angle": 150,
-  "dimension": "",
-  "open": false,
+  "dimension": "primordia:loft",
+  "open": true,
   "gravity": 0.6,
   "hazards": [],
-  "zones": [],
+  "zones": [
+    [
+      0,
+      0
+    ],
+    [
+      500,
+      400
+    ],
+    [
+      -600,
+      -300
+    ]
+  ],
   "edge": 1500,
-  "blurb": "Islands above a cloud sea. Needs a ring 3 drive."
+  "blurb": "Islands above an endless drop, 0.6 gravity. Fall and you fall forever. Needs a ring 3 drive.",
+  "life": {
+    "family": "Aerial",
+    "biome": "primordia:loft_islands",
+    "tag": "primordia:is_loft",
+    "apex": "primordia:apex/loft.json",
+    "waymark": [
+      -140,
+      120
+    ]
+  }
 }

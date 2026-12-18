@@ -1,0 +1,19 @@
+{
+ "name": "Highwing",
+ "length": 2.6,
+ "paint": {
+  "base": "7C94B4",
+  "accent": "F0E4D0",
+  "detail": "FF9AC0",
+  "pattern": "stripes"
+ },
+ "parts": [
+  "primordia:aerial_talons",
+  "primordia:aerial_talons",
+  "primordia:aerial_beak",
+  "primordia:eyes_glow",
+  "primordia:aerial_sails",
+  "primordia:aerial_plumes",
+  "primordia:aerial_plumes"
+ ]
+}

@@ -1,0 +1,22 @@
+{
+ "model": "primordia:parts/mycel_mantle",
+ "slot": "body",
+ "family": "plate",
+ "socket": "surface",
+ "complexity": 10,
+ "cost": 80,
+ "reach": 0.3,
+ "stats": {
+  "health": 2,
+  "defence": 2,
+  "perception": 1
+ },
+ "abilities": [
+  "primordia:night_eyes",
+  "primordia:stealth"
+ ],
+ "unlock": {
+  "type": "none",
+  "biome_tag": "primordia:is_verdance"
+ }
+}

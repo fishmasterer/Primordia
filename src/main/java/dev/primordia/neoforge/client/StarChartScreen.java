@@ -34,6 +34,9 @@ public class StarChartScreen extends Screen {
     private final int fuel, tank, drive;
     private final String here;
     private final CompoundTag cover;
+    /** The team's Waymark marks, how many the Kiln asks for, and whether anyone has rekindled it. */
+    private final int waymarks, waymarksNeeded;
+    private final boolean kilnLit;
     private String picked;
     private TidepoolButton jump;
 
@@ -44,6 +47,9 @@ public class StarChartScreen extends Screen {
         drive = chart.getInt("Drive");
         here = chart.getString("Here");
         cover = chart.getCompound("Cover");
+        waymarks = chart.getInt("Waymarks");
+        waymarksNeeded = chart.getInt("WaymarksNeeded");
+        kilnLit = chart.getBoolean("KilnLit");
         picked = PlanetRules.HOME.equals(here) ? firstOpen() : PlanetRules.HOME;
     }
 
@@ -86,7 +92,8 @@ public class StarChartScreen extends Screen {
         Planet p = Planets.get(picked).orElse(null);
         if (p == null) return "unknown";
         if (!p.reachable()) return "closed";
-        if (p.ring() == 0 || p.ring() > drive) return "ring_locked";
+        if (p.ring() == 0 && waymarks < waymarksNeeded) return "kiln_shut";
+        if (p.ring() > drive) return "ring_locked";
         if (picked.equals(here)) return "already_there";
         if (fuel < PlanetRules.fuel(picked, p)) return "no_fuel";
         return null;
@@ -171,8 +178,11 @@ public class StarChartScreen extends Screen {
         // The Kiln, a dim ember until it is rekindled.
         long t = System.currentTimeMillis() / 120;
         int glow = (int) (t % 4);
-        g.fill(cx - 4 - glow / 2, cy - 4 - glow / 2, cx + 5 + glow / 2, cy + 5 + glow / 2, 0x40FF8A3A);
-        g.fill(cx - 3, cy - 3, cx + 4, cy + 4, 0xFFC8501E);
+        boolean kilnPicked = Planets.get(picked).map(x -> x.ring() == 0).orElse(false);
+        if (kilnPicked) g.fill(cx - 6, cy - 6, cx + 7, cy + 7, 0xFFF2C14E);
+        if (kilnLit) g.fill(cx - 7 - glow, cy - 7 - glow, cx + 8 + glow, cy + 8 + glow, 0x50FFD27A);
+        g.fill(cx - 4 - glow / 2, cy - 4 - glow / 2, cx + 5 + glow / 2, cy + 5 + glow / 2, kilnLit ? 0x90FFC24A : 0x40FF8A3A);
+        g.fill(cx - 3, cy - 3, cx + 4, cy + 4, kilnLit ? 0xFFFFE9A8 : 0xFFC8501E);
         for (Dot d : entries()) {
             if (d.planet != null && d.planet.ring() == 0) continue;
             boolean sel = d.id.equals(picked), at = d.id.equals(here);
@@ -213,7 +223,12 @@ public class StarChartScreen extends Screen {
             y += 10;
         }
         y += 4;
-        if (p != null && p.ring() > 0) {
+        if (p != null && p.ring() == 0) {
+            g.drawString(font, Tidepool.tr("voyage.chart.waymarks", Math.min(waymarks, waymarksNeeded), waymarksNeeded), x, y,
+                    waymarks >= waymarksNeeded ? 0xFF8FE08A : 0xFFF2C14E, false);
+            y += 10;
+        }
+        if (p != null && (p.ring() > 0 || p.reachable())) {
             g.drawString(font, Tidepool.tr("voyage.chart.gravity", Math.round(p.gravity() * 100)), x, y, T.muted(), false);
             y += 10;
             for (Hazard h : p.hazardList()) {

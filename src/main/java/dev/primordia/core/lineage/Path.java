@@ -38,7 +38,7 @@ public enum Path {
             case GRAZER, KINDRED, FRIENDLY -> PEACEFUL;
             case FORAGER, ADAPTIVE, INDUSTRIOUS -> MIDDLE;
             case STALKER, HUNTER, AGGRESSIVE -> AGGRESSIVE;
-            case LANDBORN -> NONE;
+            case LANDBORN, KINDLER -> NONE;
         };
     }
 

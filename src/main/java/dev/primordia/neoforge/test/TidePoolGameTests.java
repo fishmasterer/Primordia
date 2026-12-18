@@ -652,6 +652,36 @@ public final class TidePoolGameTests {
         helper.succeed();
     }
 
+    /**
+     * The Starseed (Voyage's reward): only the one who rekindled the Kiln can use it, it needs no Nest, and the
+     * generation it hatches crawls ashore back into the stage it left, not the creature stage.
+     */
+    @GameTest(template = "floor", batch = "tide_pool")
+    public static void starseedHatchesAKindlerByWaterAndReturnsThemToTheirStage(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer p = landOwner(helper);
+        var parent = Forms.genome(p).orElseThrow();
+        helper.assertTrue(TidePool.starseedBlocked(p).equals(NewGeneration.NOT_KINDLER), "A borrowed Starseed does nothing: " + TidePool.starseedBlocked(p));
+        helper.assertFalse(TidePool.startStarseed(p), "So it doesn't start");
+        // They finish every stage and rekindle the Kiln.
+        for (String s : java.util.List.of(Stage.CREATURE, Stage.TRIBE, Stage.CIVILIZATION)) Stages.markCompleted(p, s);
+        p.setData(Primordia.FORM, Forms.get(p).withStage(Stage.VOYAGE));
+        dev.primordia.neoforge.stage.Lineage.voyageDone(p, true);
+        Stages.markCompleted(p, Stage.VOYAGE);
+        helper.assertTrue(TidePool.starseedBlocked(p).isEmpty(), "The Kindler may, by water: " + TidePool.starseedBlocked(p));
+        helper.assertTrue(TidePool.startStarseed(p), "Starts a new generation with no Nest asked");
+        helper.assertTrue(Stages.isSpawnling(p) && Forms.genome(p).orElseThrow().generation() == parent.generation() + 1, "A Spawnling, one generation on");
+        helper.assertTrue(TidePool.starseedBlocked(p).equals(NewGeneration.STARSEED_BODY), "Not twice at once");
+        var diet = dev.primordia.core.progress.Diet.of(parent, dev.primordia.neoforge.data.PartDataLoader.INSTANCE);
+        for (int i = 0; TidePool.data(p).step() < TidePoolRules.STEPS; i++)
+            DriftFood.eat(p, diet == dev.primordia.core.progress.Diet.CARNIVORE || (diet != dev.primordia.core.progress.Diet.HERBIVORE && i % 2 == 0));
+        helper.assertTrue(TidePool.crawlAshore(p), "Crawls ashore at full size");
+        helper.assertTrue(!Stages.isSpawnling(p) && Forms.get(p).stage().equals(Stage.VOYAGE), "Back in Voyage, not the creature stage: " + Forms.get(p).stage());
+        helper.assertTrue(Forms.genome(p).orElseThrow().id().equals(parent.id()), "In the parent's body");
+        helper.assertTrue(dev.primordia.neoforge.stage.Lineage.rows(p).stream().anyMatch(r -> r.mark() == dev.primordia.core.lineage.LineageRules.Mark.KINDLER), "Lineage carried");
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "tide_pool")
     public static void newGenerationHatchesInThePoolAndGrowsBackIntoItsBody(GameTestHelper helper) {
         pool(helper);

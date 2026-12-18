@@ -1,0 +1,20 @@
+{
+ "model": "primordia:parts/aerial_sails",
+ "slot": "body",
+ "family": "feather",
+ "socket": "surface",
+ "complexity": 8,
+ "cost": 64,
+ "reach": 0.3,
+ "stats": {
+  "speed": 0.03,
+  "health": 1
+ },
+ "abilities": [
+  "primordia:glide"
+ ],
+ "unlock": {
+  "type": "none",
+  "biome_tag": "primordia:is_loft"
+ }
+}

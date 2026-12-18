@@ -91,7 +91,8 @@ public final class PlanetLife {
      */
     public static List<Genome> species(ServerLevel level, Planet planet) {
         Planet.Life life = planet.life();
-        ResourceLocation id = life.isNone() ? null : ResourceLocation.tryParse(life.biome());
+        // A place with an apex but no family (the Kiln) has no species of its own.
+        ResourceLocation id = life.isNone() || life.tag().isEmpty() ? null : ResourceLocation.tryParse(life.biome());
         if (id == null) return List.of();
         var biome = level.registryAccess().registryOrThrow(Registries.BIOME).getHolder(ResourceKey.create(Registries.BIOME, id));
         if (biome.isEmpty()) return List.of();
@@ -124,12 +125,38 @@ public final class PlanetLife {
      * Brumal: Call). Its apex answers that display alone, so the part you sample on one world is a voice you carry on.
      */
     public static Optional<dev.primordia.core.social.Display> voice(Planet planet) {
-        PartDefinition best = null;
+        return voices(planet).stream().findFirst();
+    }
+
+    /**
+     * Every voice of a planet, strongest first: the displays its family's parts make at power 2 or more. The ring
+     * planets have one. The outer planets have two (Verdance: Glow and Flare, Loft: Dance and Call), so their apexes
+     * ask for both.
+     */
+    public static List<dev.primordia.core.social.Display> voices(Planet planet) {
+        List<PartDefinition> parts = new ArrayList<>();
         for (String id : family(planet)) {
             PartDefinition def = PartDataLoader.INSTANCE.all().get(id);
-            if (def != null && (best == null || def.display().power() > best.display().power())) best = def;
+            if (def != null && def.display().power() >= 2 && dev.primordia.core.social.Display.of(def.display().type()).isPresent()) parts.add(def);
         }
-        return best == null ? Optional.empty() : dev.primordia.core.social.Display.of(best.display().type());
+        parts.sort(java.util.Comparator.comparingInt((PartDefinition d) -> -d.display().power()).thenComparing(PartDefinition::id));
+        List<dev.primordia.core.social.Display> out = new ArrayList<>();
+        for (PartDefinition def : parts) {
+            var d = dev.primordia.core.social.Display.of(def.display().type()).orElseThrow();
+            if (!out.contains(d)) out.add(d);
+        }
+        return out;
+    }
+
+    /** A planet's voices as words: "Glow", or "Glow and Flare". */
+    static String voiceWords(Planet planet) {
+        return String.join(" and ", voices(planet).stream().map(v -> v.displayName).toList());
+    }
+
+    /** Whether the land round a player's town's outpost on this planet is Living (terraformed all the way). */
+    public static boolean living(ServerPlayer p, String planetId) {
+        return Voyage.town(p).map(t -> Voyage.Data.get(p.server).outposts(t.id()).get(planetId))
+                .map(o -> dev.primordia.core.voyage.TerraRules.stage(o.terra()) == dev.primordia.core.voyage.TerraRules.Stage.LIVING).orElse(false);
     }
 
     /** The planet whose apex this creature is, if it is one. */
@@ -137,7 +164,7 @@ public final class PlanetLife {
         if (!c.isApex() || c.genome().isEmpty()) return Optional.empty();
         UUID id = c.genome().get().id();
         for (var e : Planets.all().entrySet()) {
-            ResourceLocation file = e.getValue().life().hasWaymark() ? ResourceLocation.tryParse(e.getValue().life().apex()) : null;
+            ResourceLocation file = e.getValue().life().hasApex() && e.getValue().life().hasWaymark() ? ResourceLocation.tryParse(e.getValue().life().apex()) : null;
             if (file != null && ApexDesigns.idOf(file).equals(id)) return Optional.of(e);
         }
         return Optional.empty();
@@ -170,13 +197,29 @@ public final class PlanetLife {
         first(p, id, planet, SurveyRules.LANDED); // opens the planet's page; the jump pays the landing (Jumps.firstLanding)
         Planet.Life life = planet.life();
         if (!life.hasWaymark()) return;
-        int x = life.waymark().get(0), z = life.waymark().get(1);
+        Optional<BlockPos> built = Voyage.Data.get(p.server).waymark(id).map(Voyage.Site::pos);
+        int x = built.map(BlockPos::getX).orElse(life.waymark().get(0)), z = built.map(BlockPos::getZ).orElse(life.waymark().get(1));
         double dx = x + 0.5 - p.getX(), dz = z + 0.5 - p.getZ();
         if (dx * dx + dz * dz > (double) SurveyRules.WAKE_RANGE * SurveyRules.WAKE_RANGE) return;
         ServerLevel level = p.serverLevel();
-        BlockPos at = Voyage.Data.get(p.server).waymark(id).map(Voyage.Site::pos)
-                .orElseGet(() -> level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z)).above());
+        BlockPos at = built.orElseGet(() -> waymarkSpot(level, x, z));
         wake(p, level, id, planet, at);
+    }
+
+    /**
+     * Where a Waymark is built: on the ground at its spot. On a world with open sky under it (Loft's islands) the
+     * nearest ground within 64 blocks is used instead, and failing that it is built in the air at island height,
+     * where its own dais holds it up.
+     */
+    static BlockPos waymarkSpot(ServerLevel level, int x, int z) {
+        for (int r = 0; r <= 64; r += 4) {
+            for (int dx = -r; dx <= r; dx += 4) for (int dz = -r; dz <= r; dz += 4) {
+                if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x + dx, 0, z + dz));
+                if (top.getY() > level.getMinBuildHeight() + 1) return top.above();
+            }
+        }
+        return new BlockPos(x, Math.max(level.getSeaLevel(), 64) + 32, z);
     }
 
     // ---- the Survey Lens ---------------------------------------------------------------------------------------
@@ -214,7 +257,7 @@ public final class PlanetLife {
         int n = SurveyRules.surveyed(firsts(p, planetId), ids);
         recorded(p, c, "voyage.life.lens.species", name, n, ids.size());
         if (n >= ids.size() && first(p, planetId, planet, SurveyRules.ALL_SPECIES))
-            Notify.event(p, "voyage", planet.life().hasWaymark() ? "voyage.life.all_species_apex" : "voyage.life.all_species", planet.name());
+            Notify.event(p, "voyage", planet.life().hasWaymark() && planet.life().hasApex() ? "voyage.life.all_species_apex" : "voyage.life.all_species", planet.name());
     }
 
     private static void recorded(ServerPlayer p, CreatureEntity c, String key, Object... args) {
@@ -242,7 +285,9 @@ public final class PlanetLife {
             Notify.bar(p, Notify.Tone.HINT, "voyage.life.lens.count", n, ids.size());
             return;
         }
-        double dx = life.waymark().get(0) + 0.5 - p.getX(), dz = life.waymark().get(1) + 0.5 - p.getZ();
+        // Once built, the Waymark is where it stands (on Loft that can be the nearest island, not the charted spot).
+        BlockPos built = Voyage.Data.get(p.server).waymark(here.get().getKey()).map(Voyage.Site::pos).orElse(null);
+        double dx = (built != null ? built.getX() : life.waymark().get(0)) + 0.5 - p.getX(), dz = (built != null ? built.getZ() : life.waymark().get(1)) + 0.5 - p.getZ();
         Notify.bar(p, Notify.Tone.HINT, "voyage.life.lens.waymark", (int) Math.round(Math.sqrt(dx * dx + dz * dz)),
                 Notify.text("voyage.life.compass." + SurveyRules.compass(dx, dz)), n, ids.size());
     }
@@ -288,9 +333,16 @@ public final class PlanetLife {
      */
     static void wake(ServerPlayer p, ServerLevel level, String planetId, Planet planet, BlockPos at) {
         Voyage.Data d = Voyage.Data.get(p.server);
+        boolean kiln = planet.ring() == 0;
         if (!level.getBlockState(at).is(Voyage.WAYMARK.get())) {
-            build(level, at);
+            if (kiln) buildForge(level, at, kilnLit(p.server));
+            else build(level, at);
             d.setWaymark(planetId, new Voyage.Site(Planets.dim(level), at));
+        }
+        if (!planet.life().hasApex()) { // a dead world: no apex, and the Waymark wakes when the outpost's land is Living
+            if (tools(p) && living(p, planetId) && first(p, planetId, planet, SurveyRules.LIVING))
+                Notify.event(p, "voyage", "voyage.life.living", planet.name());
+            return;
         }
         if (!tools(p) || d.firsts(p.getUUID(), planetId).contains(SurveyRules.APEX)) return;
         boolean here = !level.getEntitiesOfClass(CreatureEntity.class, new AABB(at).inflate(SurveyRules.WAKE_RANGE, 32, SurveyRules.WAKE_RANGE),
@@ -304,8 +356,9 @@ public final class PlanetLife {
         if (planet.hazards().contains(dev.primordia.core.voyage.Hazard.HEAT.id)) apex.setHeatproof(true); // it lives by the lava
         level.addFreshEntity(apex);
         boolean calm = mayCalm(p, apex);
-        Notify.alert(p, Notify.text(calm ? "voyage.life.apex_wakes_calm" : "voyage.life.apex_wakes", apex.getName().getString(), planet.name(),
-                voice(planet).map(v -> v.displayName).orElse("")));
+        if (kiln) Notify.alert(p, Notify.text("voyage.kiln.keeper_wakes", apex.getName().getString()));
+        else Notify.alert(p, Notify.text(calm ? "voyage.life.apex_wakes_calm" : "voyage.life.apex_wakes", apex.getName().getString(), planet.name(),
+                voiceWords(planet)));
     }
 
     /**
@@ -334,6 +387,39 @@ public final class PlanetLife {
         }
     }
 
+    /**
+     * The Kiln's forge: a wide floor of dark stone, the hearth on a stepped plinth at its centre, and eight tall
+     * pillars whose caps are cold until the Kiln is rekindled. The hearth is the same block as a Waymark, so it is
+     * found, guarded and used the same way.
+     */
+    static void buildForge(ServerLevel level, BlockPos at, boolean lit) {
+        int r = 11;
+        BlockState floor = Blocks.POLISHED_BLACKSTONE.defaultBlockState(), line = Blocks.GILDED_BLACKSTONE.defaultBlockState();
+        for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
+            double dist = Math.sqrt(x * x + z * z);
+            if (dist > r + 0.5) continue;
+            BlockPos ground = at.offset(x, -2, z);
+            level.setBlock(ground, Math.abs(dist - 6) < 0.6 || (x == 0 || z == 0) && dist > 2.5 ? line : floor, 3);
+            for (int up = 1; up <= 16; up++) if (!level.getBlockState(ground.above(up)).isAir()) level.setBlock(ground.above(up), Blocks.AIR.defaultBlockState(), 3);
+        }
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) level.setBlock(at.offset(x, -1, z), Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), 3);
+        level.setBlock(at, Voyage.WAYMARK.get().defaultBlockState(), 3);
+        for (BlockPos cap : forgeCaps(at)) {
+            for (BlockPos b = cap.below(); b.getY() >= at.getY() - 1; b = b.below()) level.setBlock(b, Blocks.POLISHED_BASALT.defaultBlockState(), 3);
+            level.setBlock(cap, lit ? Voyage.KILN_FIRE.get().defaultBlockState() : Blocks.COAL_BLOCK.defaultBlockState(), 3);
+        }
+    }
+
+    /** The tops of the forge's eight pillars, where its fire burns once it is rekindled. */
+    static List<BlockPos> forgeCaps(BlockPos at) {
+        List<BlockPos> out = new ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            double a = Math.PI * 2 * i / 8;
+            out.add(at.offset((int) Math.round(Math.cos(a) * 9), i % 2 == 0 ? 9 : 6, (int) Math.round(Math.sin(a) * 9)));
+        }
+        return out;
+    }
+
     /** Whether this planet's apex will watch a player's displays: they have surveyed every species it rules. */
     public static boolean mayCalm(ServerPlayer p, CreatureEntity apex) {
         var e = apexOf(apex);
@@ -360,7 +446,8 @@ public final class PlanetLife {
         first(p, id, planet, SurveyRules.APEX);
         for (String part : family(planet)) apex.spawnAtLocation(GeneticSampleItem.of(part));
         p.serverLevel().playSound(null, apex.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 1.0f, 0.9f);
-        Notify.event(p, "voyage", how.equals("calmed") ? "voyage.life.apex_calmed" : "voyage.life.apex_defeated",
+        if (planet.ring() == 0) Notify.event(p, "voyage", how.equals("calmed") ? "voyage.kiln.keeper_calmed" : "voyage.kiln.keeper_defeated", apex.getName().getString());
+        else Notify.event(p, "voyage", how.equals("calmed") ? "voyage.life.apex_calmed" : "voyage.life.apex_defeated",
                 apex.getName().getString(), planet.life().family(), planet.name());
     }
 
@@ -370,19 +457,78 @@ public final class PlanetLife {
         String id = d.planetOfWaymark(Planets.dim(level), pos).orElse(null);
         Planet planet = id == null ? null : Planets.get(id).orElse(null);
         if (planet == null) return;
-        var refusal = SurveyRules.waymarkRefusal(tools(p), d.firsts(p.getUUID(), id));
+        if (!planet.life().hasApex() && tools(p) && living(p, id) && first(p, id, planet, SurveyRules.LIVING))
+            Notify.event(p, "voyage", "voyage.life.living", planet.name());
+        var refusal = SurveyRules.waymarkRefusal(tools(p), d.firsts(p.getUUID(), id), planet.life().hasApex());
         if (refusal.isPresent()) {
             Notify.bar(p, Notify.Tone.NOTE, switch (refusal.get()) {
                 case NO_TOOLS -> "voyage.life.no_tools";
                 case APEX_GUARDS -> "voyage.life.waymark.guarded";
                 case TAKEN -> "voyage.life.waymark.taken";
-            }, planet.name(), waymarks(p), SurveyRules.WAYMARKS_FOR_KILN);
+                case LAND_DEAD -> "voyage.life.waymark.dead";
+            }, planet.name(), waymarks(p), kilnNeeds());
+            return;
+        }
+        if (planet.ring() == 0) {
+            rekindle(p, level, pos, id, planet);
             return;
         }
         first(p, id, planet, SurveyRules.WAYMARK);
         level.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 60, 0.4, 1.5, 0.4, 0.05);
         level.playSound(null, pos, PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.BLOCKS, 1.0f, 1.2f);
-        Notify.event(p, "voyage", "voyage.life.waymark.took", planet.name(), waymarks(p), SurveyRules.WAYMARKS_FOR_KILN);
+        Notify.event(p, "voyage", "voyage.life.waymark.took", planet.name(), waymarks(p), kilnNeeds());
+        if (waymarks(p) == kilnNeeds()) Notify.event(p, "voyage", "voyage.kiln.opened");
+    }
+
+    // ---- the Kiln ----------------------------------------------------------------------------------------------
+
+    /** The Waymarks the last jump asks for ({@link SurveyRules#kilnNeeds}): five, or all there are while fewer are built. */
+    public static int kilnNeeds() {
+        int n = 0;
+        for (Planet planet : Planets.all().values()) if (planet.ring() != 0 && planet.reachable() && planet.life().hasWaymark()) n++;
+        return SurveyRules.kilnNeeds(n);
+    }
+
+    /** Whether a player's team may jump to the Kiln. */
+    public static boolean kilnOpen(ServerPlayer p) {
+        return waymarks(p) >= kilnNeeds();
+    }
+
+    /** Whether anyone on this server has rekindled the Kiln: its fire burns for everyone from then on. */
+    public static boolean kilnLit(MinecraftServer server) {
+        Voyage.Data d = Voyage.Data.get(server);
+        for (var e : Planets.all().entrySet()) {
+            if (e.getValue().ring() != 0) continue;
+            for (var byPlanet : d.firsts.values()) if (byPlanet.getOrDefault(e.getKey(), Set.of()).contains(SurveyRules.WAYMARK)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Rekindling: the Keeper dealt with, a player lays a hand on the hearth. The forge's eight fires light and stay
+     * lit, everyone on the server is told, and the player gets Voyage's rewards once: the Starseed, a Kiln Fire to
+     * carry home, and the Kindler mark on their Lineage.
+     */
+    static void rekindle(ServerPlayer p, ServerLevel level, BlockPos pos, String id, Planet planet) {
+        boolean firstEver = !kilnLit(p.server);
+        Voyage.Data d = Voyage.Data.get(p.server);
+        boolean calmed = d.firsts(p.getUUID(), id).contains(SurveyRules.APEX_CALMED);
+        first(p, id, planet, SurveyRules.WAYMARK);
+        for (BlockPos cap : forgeCaps(pos)) {
+            if (!level.getBlockState(cap).is(Blocks.COAL_BLOCK)) continue; // only where the forge stands
+            level.setBlock(cap, Voyage.KILN_FIRE.get().defaultBlockState(), 3);
+            level.sendParticles(ParticleTypes.FLAME, cap.getX() + 0.5, cap.getY() + 1.2, cap.getZ() + 0.5, 30, 0.3, 0.6, 0.3, 0.02);
+        }
+        level.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5, 200, 1.5, 4, 1.5, 0.1);
+        level.playSound(null, pos, PrimordiaSounds.STAGE_ADVANCE.get(), SoundSource.BLOCKS, 1.5f, 0.7f);
+        for (ItemStack reward : List.of(new ItemStack(Voyage.STARSEED.get()), new ItemStack(Voyage.KILN_FIRE_ITEM.get())))
+            if (!p.getInventory().add(reward)) p.drop(reward, false);
+        dev.primordia.neoforge.stage.Lineage.voyageDone(p, calmed);
+        dev.primordia.neoforge.stage.Stages.markCompleted(p, dev.primordia.core.stage.Stage.VOYAGE);
+        Notify.title(p, Notify.text("voyage.kiln.rekindled_title"), Notify.text("voyage.kiln.rekindled_sub"));
+        Notify.event(p, "voyage", "voyage.kiln.rekindled");
+        if (firstEver) for (ServerPlayer other : p.server.getPlayerList().getPlayers())
+            if (other != p) Notify.event(other, "voyage", "voyage.kiln.rekindled_by", p.getName().getString());
     }
 
     /** The Waymarks a player's team holds: their own and their town's (the ending is per team). */
@@ -393,7 +539,8 @@ public final class PlanetLife {
         Voyage.town(p).ifPresent(t -> team.addAll(dev.primordia.neoforge.civ.rival.RivalCities.members(p.server, t)));
         Set<String> marks = new LinkedHashSet<>();
         for (UUID member : team)
-            for (String planet : d.planetsOf(member)) if (d.firsts(member, planet).contains(SurveyRules.WAYMARK)) marks.add(planet);
+            for (String planet : d.planetsOf(member))
+                if (d.firsts(member, planet).contains(SurveyRules.WAYMARK) && Planets.get(planet).map(x -> x.ring() != 0).orElse(false)) marks.add(planet);
         return marks.size();
     }
 
@@ -429,6 +576,33 @@ public final class PlanetLife {
         }
     }
 
+    /**
+     * The Starseed: used on or beside water, it starts a new generation there (the Nest's new generation, without the
+     * Nest), on the home world or a planet's sea. It is never used up.
+     */
+    public static class StarseedItem extends Item {
+        public StarseedItem(Properties props) {
+            super(props);
+        }
+
+        @Override
+        public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+            ItemStack stack = player.getItemInHand(hand);
+            if (player instanceof ServerPlayer p) {
+                String blocked = dev.primordia.neoforge.tidepool.TidePool.starseedBlocked(p);
+                if (!blocked.isEmpty()) Notify.bar(p, net.minecraft.network.chat.Component.translatable("primordia.ui." + blocked));
+                else dev.primordia.neoforge.tidepool.TidePool.startStarseed(p);
+                p.getCooldowns().addCooldown(this, 40);
+            }
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        }
+
+        @Override
+        public boolean isFoil(ItemStack stack) {
+            return true;
+        }
+    }
+
     // ---- the journal's Planets tab -----------------------------------------------------------------------------
 
     /** The Planets tab for a player: every planet they have a first on. */
@@ -441,7 +615,7 @@ public final class PlanetLife {
             List<String[]> species = species(p.serverLevel(), planet).stream().map(g -> new String[]{g.id().toString(), g.name()}).toList();
             out.add(SurveyRules.page(id, planet, species, d.firsts(p.getUUID(), id), Planets.cover(p, planet)));
         }
-        return new PlanetPage(out, waymarks(p), SurveyRules.WAYMARKS_FOR_KILN);
+        return new PlanetPage(out, waymarks(p), kilnNeeds());
     }
 
     public static CompoundTag write(PlanetPage page) {
@@ -493,6 +667,13 @@ public final class PlanetLife {
         level.setBlockAndUpdate(at, Voyage.WAYMARK.get().defaultBlockState());
         Voyage.Data.get(p.server).setWaymark(planetId, new Voyage.Site(Planets.dim(level), at));
         wake(p, level, planetId, Planets.get(planetId).orElseThrow(), at);
+    }
+
+    /** Gives a player a planet's mark as if they had dealt with its apex and used its Waymark. */
+    public static void forTestsGiveMark(ServerPlayer p, String planetId) {
+        Voyage.Data d = Voyage.Data.get(p.server);
+        d.addFirst(p.getUUID(), planetId, SurveyRules.APEX);
+        d.addFirst(p.getUUID(), planetId, SurveyRules.WAYMARK);
     }
 
     public static void forTestsUseWaymark(ServerPlayer p, ServerLevel level, BlockPos pos) {

@@ -46,7 +46,7 @@ public final class CuriousGoal extends Goal {
     public static boolean interestedIn(CreatureEntity c, ServerPlayer p) {
         return !p.isSpectator() && p.isAlive() && !p.isSprinting() && !dev.primordia.neoforge.stage.Stages.isSpawnling(p)
                 && p.distanceToSqr(c) < Approach.CURIOUS_RANGE * Approach.CURIOUS_RANGE
-                && Approach.welcome(Social.band(p, c)) && !c.attacksOnSight(p) && !c.dominatedBy(p);
+                && Approach.welcome(c.bandFor(p)) && !c.attacksOnSight(p) && !c.dominatedBy(p);
     }
 
     @Override
@@ -67,7 +67,7 @@ public final class CuriousGoal extends Goal {
     @Override
     public boolean canContinueToUse() {
         return at != null && visit < Approach.VISIT_TICKS && near < Approach.LOOK_TICKS && HerdRhythmGoal.applies(c)
-                && at.isAlive() && at.level() == c.level() && c.distanceToSqr(at) < 16 * 16 && Approach.welcome(Social.band(at, c));
+                && at.isAlive() && at.level() == c.level() && c.distanceToSqr(at) < 16 * 16 && Approach.welcome(c.bandFor(at));
     }
 
     @Override
@@ -147,6 +147,7 @@ public final class CuriousGoal extends Goal {
     public static boolean sniff(CreatureEntity c, ServerPlayer p) {
         c.remember();
         dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.HAPPY);
+        Memories.note(c, p, dev.primordia.core.social.Memory.SNIFFED);
         String species = Social.species(c);
         long day = dev.primordia.neoforge.clock.WorldClock.day(p.server);
         Map<String, Long> mine = SNIFFED.get().computeIfAbsent(p.getUUID(), k -> new ConcurrentHashMap<>());

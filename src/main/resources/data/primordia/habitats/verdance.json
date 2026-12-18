@@ -1,0 +1,90 @@
+{
+ "biomes": [
+  "primordia:verdance_canopy"
+ ],
+ "density": 0.8,
+ "ground": [
+  "minecraft:grass_block",
+  "minecraft:podzol",
+  "minecraft:dirt",
+  "minecraft:coarse_dirt",
+  "minecraft:moss_block",
+  "minecraft:stone"
+ ],
+ "niches": [
+  {
+   "id": "litter_creepers",
+   "context": "land",
+   "bucket": "common",
+   "weight": 3,
+   "herd": [
+    2,
+    4
+   ],
+   "rhythm": "restless",
+   "body": {
+    "plans": [
+     "crawler",
+     "skitter"
+    ]
+   }
+  },
+  {
+   "id": "lantern_grazers",
+   "context": "land",
+   "bucket": "common",
+   "weight": 2,
+   "herd": [
+    2,
+    4
+   ],
+   "rhythm": "restless",
+   "body": {
+    "plans": [
+     "grazer",
+     "longneck"
+    ]
+   }
+  },
+  {
+   "id": "shade_stalkers",
+   "context": "land",
+   "bucket": "uncommon",
+   "weight": 2,
+   "herd": [
+    1,
+    2
+   ],
+   "rhythm": "restless",
+   "body": {
+    "plans": [
+     "stalker"
+    ],
+    "diet": [
+     "carnivore",
+     "omnivore"
+    ]
+   }
+  },
+  {
+   "id": "canopy_packs",
+   "context": "land",
+   "bucket": "rare",
+   "weight": 1,
+   "herd": [
+    2,
+    3
+   ],
+   "rhythm": "restless",
+   "body": {
+    "plans": [
+     "stalker",
+     "runner"
+    ],
+    "diet": [
+     "carnivore"
+    ]
+   }
+  }
+ ]
+}

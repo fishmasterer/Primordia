@@ -171,6 +171,8 @@ public final class Planets {
 
     /** How well this player's body and worn piece cover a planet, 0 to 1 (the worst of its hazards). */
     public static double cover(Player p, Planet planet) {
+        // A Starseed's hatchling is sheltered by its seed until it crawls ashore: a planet's sea can be a nursery.
+        if (dev.primordia.neoforge.tidepool.TidePool.data(p).newGeneration()) return 1.0;
         return PlanetRules.cover(planet.hazardList(), Forms.abilities(p), worn(p));
     }
 

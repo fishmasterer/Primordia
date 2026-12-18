@@ -1,0 +1,30 @@
+{
+  "type": "primordia:kiln",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "primordia:kiln_forge",
+      "lakes": false,
+      "features": false,
+      "layers": [
+        {
+          "block": "minecraft:bedrock",
+          "height": 1
+        },
+        {
+          "block": "minecraft:deepslate",
+          "height": 40
+        },
+        {
+          "block": "minecraft:blackstone",
+          "height": 6
+        },
+        {
+          "block": "minecraft:smooth_basalt",
+          "height": 1
+        }
+      ],
+      "structure_overrides": []
+    }
+  }
+}

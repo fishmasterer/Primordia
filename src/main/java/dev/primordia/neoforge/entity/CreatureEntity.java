@@ -569,7 +569,7 @@ public class CreatureEntity extends TamableAnimal {
         if (dev.primordia.neoforge.progress.HerdGrazing.blendsIn(p, this)) return 0; // a herbivore grazing with the herd
         if (isAsleep() && !dev.primordia.core.wild.spawn.HerdRhythm.notices(false, p.isCrouching(), distanceTo(p))) return 0;
         float flee = dominatedBy(p) ? dev.primordia.core.progress.CreatureGoals.DOMINATED_FLEE
-                : isWildHerbivore() ? dev.primordia.neoforge.social.Social.band(p, this).fleeDistance() : 0;
+                : isWildHerbivore() ? bandFor(p).fleeDistance() : 0;
         // A chestplate tipped with this species' hide: it notices you later (creature loot, step 3).
         flee *= (float) dev.primordia.neoforge.remains.KeepsakeTips.noticeFactor(p, dev.primordia.neoforge.social.Social.species(this));
         return flee * (float) dev.primordia.core.social.Approach.factor(p.isCrouching(), p.isSprinting(), offersFood(p));
@@ -579,6 +579,23 @@ public class CreatureEntity extends TamableAnimal {
     public boolean offersFood(Player p) {
         ItemStack held = p.getMainHandItem();
         return genome != null && held.has(DataComponents.FOOD) && diet().accepts(isMeat(held));
+    }
+
+    /** What this wild creature remembers of each player it has met ({@link dev.primordia.core.social.Memory}); saved. */
+    private final java.util.Map<java.util.UUID, Integer> memory = new java.util.HashMap<>();
+    /** Game time from which it can be petted again (not saved). */
+    public long petReadyAt;
+
+    public int memoryOf(Player p) { return memory.getOrDefault(p.getUUID(), 0); }
+
+    public void setMemoryOf(Player p, int value) {
+        if (value == 0) memory.remove(p.getUUID());
+        else memory.put(p.getUUID(), value);
+    }
+
+    /** How this one creature treats that player: its species' band, shifted by what it remembers of them itself. */
+    public dev.primordia.core.social.Reputation.Band bandFor(ServerPlayer p) {
+        return dev.primordia.core.social.Memory.seenAs(dev.primordia.neoforge.social.Social.band(p, this), memoryOf(p));
     }
 
     /** Players this wild creature has warned and turned on, with the game time it forgets at (not saved). */
@@ -597,7 +614,7 @@ public class CreatureEntity extends TamableAnimal {
 
     /** True if this creature would turn on that player now but owes them a warning first (see WarnGoal). */
     public boolean warnsBeforeAttacking(ServerPlayer p) {
-        return attacksOnSight(p) && dev.primordia.core.social.Approach.warns(dev.primordia.neoforge.social.Social.band(p, this), isApex() || isGiant());
+        return attacksOnSight(p) && dev.primordia.core.social.Approach.warns(bandFor(p), isApex() || isGiant());
     }
 
     /** What the hunting goal asks: a threat in range that it either never warns or has already warned. */
@@ -622,7 +639,7 @@ public class CreatureEntity extends TamableAnimal {
         if (!isApex() && dominatedBy(p)) return false;
         if (isAsleep() && !dev.primordia.core.wild.spawn.HerdRhythm.notices(false, p.isCrouching(), distanceTo(p))) return false;
         if (defendsHomeAgainst(p)) return true; // every herd member, plant-eaters too, defends its nest
-        var band = dev.primordia.neoforge.social.Social.band(p, this);
+        var band = bandFor(p);
         double range = band.attackRange();
         if (isGiant()) { // a giant goes for any stranger close by, but never notices one sneaking past
             return dev.primordia.core.progress.GiantRules.notices(band == dev.primordia.core.social.Reputation.Band.ALLIED, p.isCrouching(), distanceTo(p));
@@ -669,6 +686,7 @@ public class CreatureEntity extends TamableAnimal {
         goalSelector.addGoal(3, new AvoidEntityGoal<>(this, Monster.class, 10.0f, 1.0, 1.3, e -> isBaby()));
         // The wild food chain: a herd that hears the alarm runs together, and a hungry meat-eater stalks other herds.
         goalSelector.addGoal(3, new dev.primordia.neoforge.wild.HerdFleeGoal(this));
+        goalSelector.addGoal(3, new RetreatGoal(this)); // a badly hurt companion falls back to its owner
         goalSelector.addGoal(4, new WindupMeleeGoal(this, 1.2, true));
         goalSelector.addGoal(6, new dev.primordia.neoforge.wild.HuntGoal(this));
         // Towards players: a warning before it turns on you, and the curious ones come over to look.
@@ -676,6 +694,7 @@ public class CreatureEntity extends TamableAnimal {
         goalSelector.addGoal(6, new dev.primordia.neoforge.social.CuriousGoal(this));
         // A wild herd's young keep to a grown member and play.
         goalSelector.addGoal(6, new dev.primordia.neoforge.wild.YoungGoal(this));
+        goalSelector.addGoal(5, new dev.primordia.neoforge.social.EatOfferingGoal(this));
         goalSelector.addGoal(5, new net.minecraft.world.entity.ai.goal.BreedGoal(this, 1.0));
         // Jobs (builder, gatherer, guard) run at priority 5 and keep a working creature from following.
         dev.primordia.neoforge.work.WorkGoals.add(this, goalSelector, targetSelector);
@@ -907,7 +926,7 @@ public class CreatureEntity extends TamableAnimal {
                 Optional.of(colourVariant()),
                 new CreatureRecord.Combat(entityData.get(RANK), alphaPart, isDowned() ? downedTicks : 0, java.util.List.copyOf(guarding)),
                 new CreatureRecord.Wild(wildMark == null ? Optional.empty() : Optional.of(wildMark.save()), java.util.List.copyOf(impressedBy),
-                        Optional.ofNullable(homeNest).map(BlockPos::asLong), false),
+                        Optional.ofNullable(homeNest).map(BlockPos::asLong), false, isTame() ? java.util.Map.of() : java.util.Map.copyOf(memory)),
                 bondRec, workRec);
     }
 
@@ -951,6 +970,8 @@ public class CreatureEntity extends TamableAnimal {
         });
         impressedBy.clear();
         impressedBy.addAll(wild.impressedBy());
+        memory.clear();
+        memory.putAll(wild.memory());
         guarding.clear();
         guarding.addAll(combatRec.apexGuarding());
         if (r.colourVariant().isPresent()) setColourVariant(r.colourVariant().get());
@@ -1866,6 +1887,9 @@ public class CreatureEntity extends TamableAnimal {
                 && dev.primordia.core.companion.MoveRules.zone(yBodyRot, a.getX() - getX(), a.getZ() - getZ()) == dev.primordia.core.companion.MoveRules.Zone.REAR)
             partMoves.hitFromBehind();
         if (hurt) PartHooks.onHurt(this, abilities, source);
+        // Free wildlife that is losing breaks away from the fight, once.
+        if (hurt && !level().isClientSide && isAlive() && source.getEntity() instanceof LivingEntity winner)
+            dev.primordia.neoforge.wild.FoodChains.maybeBreakAway(this, winner);
         // A herd's young one hurt: the grown ones beside it turn on whoever did it.
         if (hurt && !level().isClientSide && isBaby() && !isTame() && source.getEntity() instanceof LivingEntity by)
             dev.primordia.neoforge.wild.HerdLives.youngHurt(this, by);
@@ -1876,6 +1900,8 @@ public class CreatureEntity extends TamableAnimal {
         if (hurt && !level().isClientSide && !isTame() && source.getEntity() instanceof ServerPlayer p
                 && !dev.primordia.neoforge.tidepool.TidePool.isMicroSwimmer(this)) { // tiny fish aren't a species you meet
             impress.end(this);
+            dev.primordia.neoforge.social.Memories.note(this, p, dev.primordia.core.social.Memory.HIT);
+            dev.primordia.neoforge.social.Memories.witnessed(this, p, isAlive() ? dev.primordia.core.social.Memory.SAW_HIT : dev.primordia.core.social.Memory.SAW_KILL);
             long now = level().getGameTime();
             if (now - lastHitBy.getOrDefault(p.getUUID(), -10000L) > 1200 && isAlive()) {
                 lastHitBy.put(p.getUUID(), now);
@@ -2135,8 +2161,12 @@ public class CreatureEntity extends TamableAnimal {
         }
         if (stack.isEmpty() && hand == InteractionHand.MAIN_HAND && !isTame() && !isDowned() && genome != null
                 && !dev.primordia.neoforge.stage.Stages.isSpawnling(player)) {
-            // Right-click greets (onboarding step 2): stance and the Impress open together.
-            if (!level().isClientSide && player instanceof ServerPlayer sp) dev.primordia.neoforge.social.Social.greet(sp, this);
+            // Right-click greets (onboarding step 2): stance and the Impress open together. Sneaking, it is a hand held
+            // out to pet it instead.
+            if (!level().isClientSide && player instanceof ServerPlayer sp) {
+                if (player.isShiftKeyDown()) dev.primordia.neoforge.social.Memories.pet(sp, this);
+                else dev.primordia.neoforge.social.Social.greet(sp, this);
+            }
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
         FoodProperties food = stack.get(DataComponents.FOOD);
@@ -2173,6 +2203,7 @@ public class CreatureEntity extends TamableAnimal {
                 if (!client && player instanceof ServerPlayer sp) dev.primordia.neoforge.civ.CityFolk.refuseBefriend(sp, this);
                 return InteractionResult.sidedSuccess(client);
             }
+            if (!client && player instanceof ServerPlayer sp) dev.primordia.neoforge.social.Memories.note(this, sp, dev.primordia.core.social.Memory.FED);
             if (!client && player instanceof ServerPlayer sp && impress.giveFood(this, sp, stack)) return InteractionResult.SUCCESS;
             if (!client && player instanceof ServerPlayer sp) befriend(sp, stack, d, meat);
             return InteractionResult.sidedSuccess(client);

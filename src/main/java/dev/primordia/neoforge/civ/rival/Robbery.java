@@ -64,8 +64,26 @@ public final class Robbery {
     public static final String TAG = "PrimordiaRobber";
     static final int SECOND = 20;
 
-    /** A held caravan: the route's city, who robbed it, the crate, where, and the day it was stopped. */
-    public record Ambush(UUID city, UUID robber, String robberName, String item, String dim, int x, int z, long day) {}
+    /**
+     * A held caravan: the route's end (a rival city, or another team's town when {@code toTown}), who robbed it, the
+     * crate, where, and the day it was stopped.
+     */
+    public record Ambush(UUID city, UUID robber, String robberName, String item, String dim, int x, int z, long day, boolean toTown) {
+        public Ambush(UUID city, UUID robber, String robberName, String item, String dim, int x, int z, long day) {
+            this(city, robber, robberName, item, dim, x, z, day, false);
+        }
+    }
+
+    /** Where a caravan was bound: a rival city or another team's town, by name and Hall or bell spot. */
+    record Dest(UUID id, boolean town, String name, String dim, int x, int z) {
+        static Dest of(RivalCity c) { return new Dest(c.id(), false, c.name(), c.dim(), c.x(), c.z()); }
+        static Dest of(Town t) { return new Dest(t.id(), true, t.name(), t.hall().dim(), t.hall().x(), t.hall().z()); }
+    }
+
+    /** The route's end, by id: a city, or (for a town route) a town. */
+    static Optional<Dest> dest(MinecraftServer server, UUID id, boolean town) {
+        return town ? TownSavedData.get(server).get(id).map(Dest::of) : RivalCityData.get(server).get(id).map(Dest::of);
+    }
 
     public static final class Data extends SavedData {
         public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
@@ -109,6 +127,7 @@ public final class Robbery {
                 e.putInt("X", a.x());
                 e.putInt("Z", a.z());
                 e.putLong("Day", a.day());
+                e.putBoolean("ToTown", a.toTown());
                 list.add(e);
             });
             tag.put("Ambushes", list);
@@ -124,7 +143,7 @@ public final class Robbery {
             for (Tag t : tag.getList("Ambushes", Tag.TAG_COMPOUND)) {
                 CompoundTag e = (CompoundTag) t;
                 d.ambushes.put(e.getUUID("Town"), new Ambush(e.getUUID("City"), e.getUUID("Robber"), e.getString("RobberName"),
-                        e.getString("Item"), e.getString("Dim"), e.getInt("X"), e.getInt("Z"), e.getLong("Day")));
+                        e.getString("Item"), e.getString("Dim"), e.getInt("X"), e.getInt("Z"), e.getLong("Day"), e.getBoolean("ToTown")));
             }
             CompoundTag r = tag.getCompound("Robbed");
             for (String k : r.getAllKeys()) d.robbed.put(k, r.getInt(k));
@@ -173,28 +192,47 @@ public final class Robbery {
         Optional<RivalCity> robber = TownRaids.raider(server, town);
         if (robber.isEmpty()) return;
         RivalCityData cities = RivalCityData.get(server);
-        List<RivalCity> routes = new ArrayList<>();
+        List<Dest> routes = new ArrayList<>();
         for (UUID id : cities.atlas(town.id())) {
             Optional<RivalCity> c = cities.get(id);
             if (c.isEmpty() || id.equals(robber.get().id()) || !c.get().placed() || !TradeRoutes.isOpen(server, id, town.id())) continue;
             if (Waystations.gap(server, town, c.get()).isEmpty()) continue;
-            routes.add(c.get());
+            routes.add(Dest.of(c.get()));
+        }
+        // Routes to other teams' towns run the same roads, and are robbed the same way.
+        for (Town other : TownSavedData.get(server).all()) {
+            if (other.id().equals(town.id()) || !dev.primordia.neoforge.civ.TownTrade.isOpen(server, town.id(), other.id())) continue;
+            Dest d = Dest.of(other);
+            if (Waystations.gap(server, town, d.dim(), d.x(), d.z()).isEmpty()) continue;
+            routes.add(d);
         }
         if (routes.isEmpty()) return;
         var rng = server.overworld().getRandom();
-        RivalCity c = routes.get(rng.nextInt(routes.size()));
+        Dest c = routes.get(rng.nextInt(routes.size()));
         double roll = forTestsForce ? 0 : rng.nextDouble();
-        if (!RobberyRules.robs(TradeRoutes.grade(server, c.id(), town), roll)) return;
-        if (TradeRoute.left(TradeRoutes.grade(server, c.id(), town), TradeRoutes.doneToday(server, c.id(), town.id())) <= 0) return;
-        Optional<String> item = TradeRoutes.pick(stores, c.wants());
+        // A town route has no road grade of its own: robbed as often as a trail.
+        TradeRoute.Grade grade = c.town() ? TradeRoute.Grade.TRAIL : TradeRoutes.grade(server, c.id(), town);
+        if (!RobberyRules.robs(grade, roll)) return;
+        Optional<String> item;
+        if (c.town()) item = dev.primordia.neoforge.civ.TownTrade.pick(stores, dev.primordia.neoforge.civ.TownTrade.wants(server, c.id()));
+        else {
+            if (TradeRoute.left(grade, TradeRoutes.doneToday(server, c.id(), town.id())) <= 0) return;
+            item = TradeRoutes.pick(stores, cities.get(c.id()).map(RivalCity::wants).orElse(List.of()));
+        }
         if (item.isEmpty()) return;
-        TradeRoutes.take(stores, item.get(), TradeRoute.CRATE);
+        if (c.town()) dev.primordia.neoforge.civ.TownTrade.take(stores, item.get(), dev.primordia.core.civ.PlayerTrade.CRATE);
+        else TradeRoutes.take(stores, item.get(), TradeRoute.CRATE);
         mark(server, town, c, robber.get(), item.get(), today, null);
     }
 
     static Ambush mark(MinecraftServer server, Town town, RivalCity c, RivalCity robber, String item, long today, BlockPos spot) {
-        BlockPos at = spot != null ? spot : Waystations.point(town, c, Waystations.gap(server, town, c).orElse(Waystations.length(town, c) / 2));
-        Ambush a = new Ambush(c.id(), robber.id(), robber.name(), item, town.hall().dim(), at.getX(), at.getZ(), today);
+        return mark(server, town, Dest.of(c), robber, item, today, spot);
+    }
+
+    static Ambush mark(MinecraftServer server, Town town, Dest c, RivalCity robber, String item, long today, BlockPos spot) {
+        BlockPos at = spot != null ? spot : Waystations.point(town, c.x(), c.z(),
+                Waystations.gap(server, town, c.dim(), c.x(), c.z()).orElse(Waystations.length(town, c.x(), c.z()) / 2));
+        Ambush a = new Ambush(c.id(), robber.id(), robber.name(), item, town.hall().dim(), at.getX(), at.getZ(), today, c.town());
         Data d = Data.get(server);
         d.ambushes.put(town.id(), a);
         d.setDirty();
@@ -212,7 +250,7 @@ public final class Robbery {
         int n = d.robbed.getOrDefault(key, 0) + 1;
         d.robbed.put(key, n);
         d.setDirty();
-        String city = RivalCityData.get(server).get(a.city()).map(RivalCity::name).orElse("the city");
+        String city = dest(server, a.city(), a.toTown()).map(Dest::name).orElse("the city");
         tell(server, town, Notify.text("civ.robbery.robbers_carried_off_crate", a.robberName(), name(a.item()), city, (RobberyRules.red(n) ? ". The road to " + city + " is red: they have robbed it " + n + " times. A Waystation near " + a.x() + ", " + a.z() + " would guard it." : ".")).withStyle(ChatFormatting.RED));
     }
 
@@ -223,8 +261,9 @@ public final class Robbery {
         boolean changed = d.robbed.keySet().removeIf(k -> {
             String[] p = k.split(" ");
             if (!p[0].equals(town.id().toString())) return false;
-            Optional<RivalCity> c = cities.get(UUID.fromString(p[1]));
-            return c.isEmpty() || Waystations.gap(server, town, c.get()).isEmpty();
+            UUID id = UUID.fromString(p[1]);
+            Optional<Dest> c = dest(server, id, false).or(() -> dest(server, id, true));
+            return c.isEmpty() || Waystations.gap(server, town, c.get().dim(), c.get().x(), c.get().z()).isEmpty();
         });
         if (changed) d.setDirty();
     }
@@ -321,12 +360,18 @@ public final class Robbery {
         despawn(town.id());
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, a.x(), a.z());
         BlockPos at = new BlockPos(a.x(), y, a.z());
-        Optional<RivalCity> c = RivalCityData.get(server).get(a.city());
-        String city = c.map(RivalCity::name).orElse("the city");
-        Optional<TradeRoutes.Delivered> got = TradeRoutes.deliver(server, a.city(), town, a.item());
-        if (got.isPresent()) {
-            tell(server, town, Notify.text("civ.robbery.robbers_are_beaten_crate", name(a.item()), city, got.get().loyaltyGained()).withStyle(ChatFormatting.GOLD));
+        String city = dest(server, a.city(), a.toTown()).map(Dest::name).orElse("the city");
+        boolean through;
+        if (a.toTown()) {
+            Optional<Town> to = TownSavedData.get(server).get(a.city());
+            through = to.isPresent() && dev.primordia.neoforge.civ.TownTrade.deliver(server, town, to.get(), a.item()).isPresent();
+            if (through) tell(server, town, Notify.text("civ.robbery.robbers_are_beaten_town", name(a.item()), city).withStyle(ChatFormatting.GOLD));
         } else {
+            Optional<TradeRoutes.Delivered> got = TradeRoutes.deliver(server, a.city(), town, a.item());
+            through = got.isPresent();
+            if (through) tell(server, town, Notify.text("civ.robbery.robbers_are_beaten_crate", name(a.item()), city, got.get().loyaltyGained()).withStyle(ChatFormatting.GOLD));
+        }
+        if (!through) {
             // The road carried all it could today (or the route closed): the crate is yours to take back.
             BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(a.item()))
                     .ifPresent(i -> Block.popResource(level, at, new ItemStack(i, TradeRoute.CRATE)));
@@ -363,14 +408,15 @@ public final class Robbery {
         RivalCityData cities = RivalCityData.get(server);
         List<String> parts = new ArrayList<>();
         d.of(town.id()).ifPresent(a -> parts.add("Robbers from " + a.robberName() + " hold a crate on the road to "
-                + cities.get(a.city()).map(RivalCity::name).orElse("a city") + " near " + a.x() + ", " + a.z()));
+                + dest(server, a.city(), a.toTown()).map(Dest::name).orElse("a city") + " near " + a.x() + ", " + a.z()));
         d.robbed.forEach((k, n) -> {
             String[] p = k.split(" ");
             if (!p[0].equals(town.id().toString()) || !RobberyRules.red(n)) return;
-            Optional<RivalCity> c = cities.get(UUID.fromString(p[1]));
-            OptionalDouble gap = c.map(x -> Waystations.gap(server, town, x)).orElse(OptionalDouble.empty());
+            UUID id = UUID.fromString(p[1]);
+            Optional<Dest> c = dest(server, id, false).or(() -> dest(server, id, true));
+            OptionalDouble gap = c.map(x -> Waystations.gap(server, town, x.dim(), x.x(), x.z())).orElse(OptionalDouble.empty());
             if (c.isEmpty() || gap.isEmpty()) return;
-            BlockPos at = Waystations.point(town, c.get(), gap.getAsDouble());
+            BlockPos at = Waystations.point(town, c.get().x(), c.get().z(), gap.getAsDouble());
             parts.add("The road to " + c.get().name() + " is red (robbed " + n + " times): a Waystation near " + at.getX() + ", " + at.getZ() + " would guard it");
         });
         return parts.isEmpty() ? Optional.empty() : Optional.of(String.join(". ", parts));
@@ -383,6 +429,11 @@ public final class Robbery {
     public static Ambush forTestsMark(MinecraftServer server, Town town, RivalCity c, RivalCity robber, String item, BlockPos at) {
         Data.get(server).ambushes.remove(town.id());
         return mark(server, town, c, robber, item, WorldClock.day(server), at);
+    }
+
+    /** Holds a crate bound for another team's town at {@code at} (tests). */
+    public static Ambush forTestsMarkTown(MinecraftServer server, Town town, Town to, RivalCity robber, String item, BlockPos at) {
+        return mark(server, town, Dest.of(to), robber, item, WorldClock.day(server), at);
     }
 
     public static void forTestsStep(MinecraftServer server, Town town) {

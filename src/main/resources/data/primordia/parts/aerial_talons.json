@@ -1,0 +1,20 @@
+{
+ "model": "primordia:parts/aerial_talons",
+ "slot": "leg",
+ "family": "feather",
+ "socket": "side",
+ "complexity": 5,
+ "cost": 40,
+ "reach": 1.0,
+ "stats": {
+  "speed": 0.04,
+  "attack": 1
+ },
+ "abilities": [
+  "primordia:hollow_bones"
+ ],
+ "unlock": {
+  "type": "none",
+  "biome_tag": "primordia:is_loft"
+ }
+}

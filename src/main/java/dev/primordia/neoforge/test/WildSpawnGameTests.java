@@ -592,6 +592,147 @@ public final class WildSpawnGameTests {
         helper.succeedWhen(() -> helper.assertTrue(grown.isAlpha() && !grown.foodChain().heir(), "Its day come, it leads the herd"));
     }
 
+    // ---- what single creatures remember of you ----------------------------------------------------------------
+
+    /** Feeding one animal wins its trust: it alone lets you closer and lets itself be petted; its herd mate doesn't. */
+    @GameTest(template = "floor", batch = "memory")
+    public static void fedAnimalTrustsYou(GameTestHelper helper) {
+        CreatureEntity fed = wildOne(helper, "starter", 7101, new BlockPos(1, 2, 1));
+        CreatureEntity other = wildOne(helper, "starter", 7101, new BlockPos(1, 2, 3));
+        fed.setNoAi(true);
+        other.setNoAi(true);
+        var p = visitor(helper, fed, new BlockPos(4, 2, 2), 0);
+        helper.assertFalse(dev.primordia.neoforge.social.Memories.pet(p, fed), "A stranger isn't let near enough to pet it");
+        helper.assertTrue(fed.foodChain().threat() == p, "It shies from the hand");
+        dev.primordia.neoforge.social.Memories.note(fed, p, dev.primordia.core.social.Memory.FED);
+        dev.primordia.neoforge.social.Memories.note(fed, p, dev.primordia.core.social.Memory.FED);
+        helper.assertTrue(dev.primordia.core.social.Memory.feeling(fed.memoryOf(p)) == dev.primordia.core.social.Memory.Feeling.TRUSTS, "Two meals: it trusts you, " + fed.memoryOf(p));
+        helper.assertTrue(fed.bandFor(p) == dev.primordia.core.social.Reputation.Band.FRIENDLY && other.bandFor(p) == dev.primordia.core.social.Reputation.Band.NEUTRAL,
+                "It treats you as Friendly, its herd mate as before: " + fed.bandFor(p) + ", " + other.bandFor(p));
+        helper.assertTrue(fed.fleeDistance(p) == 0 && (!other.isWildHerbivore() || other.fleeDistance(p) > 0), "It no longer shies away from you");
+        int before = fed.memoryOf(p);
+        helper.assertTrue(dev.primordia.neoforge.social.Memories.pet(p, fed), "Now it lets you pet it");
+        helper.assertTrue(fed.foodChain().threat() == null, "Petting settles its fright");
+        helper.assertTrue(fed.memoryOf(p) == before + dev.primordia.core.social.Memory.PETTED, "And it trusts you a little more");
+        dev.primordia.neoforge.social.Memories.pet(p, fed);
+        helper.assertTrue(fed.memoryOf(p) == before + dev.primordia.core.social.Memory.PETTED, "A second pat straight after adds nothing");
+        helper.succeed();
+    }
+
+    /** Hit one animal and it fears you, its herd saw it, and all of that is saved with each of them. */
+    @GameTest(template = "floor", batch = "memory")
+    public static void hitAnimalFearsYouAndTheHerdSaw(GameTestHelper helper) {
+        CreatureEntity hit = wildOne(helper, "hexapod", 7201, new BlockPos(1, 2, 1));
+        CreatureEntity witness = wildOne(helper, "hexapod", 7201, new BlockPos(3, 2, 1));
+        CreatureEntity stranger = wildOne(helper, "hexapod", 7202, new BlockPos(3, 2, 3));
+        for (CreatureEntity c : List.of(hit, witness, stranger)) c.setNoAi(true);
+        var p = visitor(helper, hit, new BlockPos(5, 2, 5), 0);
+        hit.hurt(helper.getLevel().damageSources().playerAttack(p), 1f);
+        helper.assertTrue(hit.memoryOf(p) == dev.primordia.core.social.Memory.HIT, "The one you hit remembers: " + hit.memoryOf(p));
+        helper.assertTrue(witness.memoryOf(p) == dev.primordia.core.social.Memory.SAW_HIT, "Its herd mate saw: " + witness.memoryOf(p));
+        helper.assertTrue(stranger.memoryOf(p) == 0, "Another herd has no stake in it");
+        helper.assertTrue(hit.bandFor(p).ordinal() < witness.bandFor(p).ordinal(), "It treats you worse than the rest of its kind does");
+        var tag = new net.minecraft.nbt.CompoundTag();
+        hit.saveWithoutId(tag);
+        CreatureEntity loaded = dev.primordia.neoforge.Primordia.CREATURE.get().create(helper.getLevel());
+        loaded.load(tag);
+        helper.assertTrue(loaded.memoryOf(p) == dev.primordia.core.social.Memory.HIT, "It still remembers after a save and load: " + loaded.memoryOf(p));
+        loaded.discard();
+        helper.succeed();
+    }
+
+    /** Food left on the ground: the animal walks over and eats it, and remembers who threw it. */
+    @GameTest(template = "floor", batch = "memory", timeoutTicks = 400)
+    public static void eatsFoodLeftForIt(GameTestHelper helper) {
+        CreatureEntity c = wildOne(helper, "hexapod", 7301, new BlockPos(1, 2, 1));
+        var p = visitor(helper, c, new BlockPos(5, 2, 1), 0);
+        dev.primordia.neoforge.wild.FoodChains.starve(c);
+        Vec3 at = helper.absoluteVec(new Vec3(4.5, 2, 4.5));
+        var item = new net.minecraft.world.entity.item.ItemEntity(helper.getLevel(), at.x, at.y, at.z,
+                new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BEEF, 2));
+        item.setThrower(p);
+        item.setDeltaMovement(Vec3.ZERO);
+        helper.getLevel().addFreshEntity(item);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(item.getItem().getCount() == 1, "It should eat one of the two, left " + item.getItem().getCount() + running(c));
+            helper.assertTrue(c.memoryOf(p) == dev.primordia.core.social.Memory.OFFERING, "It remembers who left it: " + c.memoryOf(p));
+            helper.assertFalse(dev.primordia.neoforge.wild.FoodChains.hungry(c), "Meat takes the edge off a hunter's hunger");
+        });
+    }
+
+    // ---- pack tactics ---------------------------------------------------------------------------------------
+
+    /** A badly hurt companion in a fight drops its target and comes back to its owner; told to Hunt, it fights on. */
+    @GameTest(template = "floor", batch = "pack_tactics", timeoutTicks = 300)
+    public static void hurtCompanionFallsBack(GameTestHelper helper) {
+        var p = TestPlayers.mock(helper);
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        Vec3 v = helper.absoluteVec(new Vec3(1.5, 2, 1.5));
+        p.moveTo(v.x, v.y, v.z);
+        CreatureEntity pet = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), new BlockPos(5, 2, 5));
+        pet.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("hexapod").apply(java.util.UUID.randomUUID()));
+        pet.tame(p);
+        CreatureEntity foe = wildOne(helper, "starter", 8101, new BlockPos(5, 2, 3));
+        foe.setNoAi(true);
+        pet.setTarget(foe);
+        pet.setHealth(pet.getMaxHealth() * 0.2f);
+        var retreat = goal(pet, dev.primordia.neoforge.entity.RetreatGoal.class);
+        pet.setOrder(dev.primordia.core.companion.Order.HUNT);
+        helper.assertFalse(retreat.canUse(), "Told to Hunt, it fights to the end");
+        pet.setOrder(dev.primordia.core.companion.Order.FOLLOW);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(pet.getTarget() == null, "It should drop the fight" + running(pet));
+            helper.assertTrue(pet.distanceTo(p) < 4.5, "And come back to its owner, at " + pet.distanceTo(p) + running(pet));
+        });
+    }
+
+    /** With a packmate already on the target, the second companion goes round instead of crowding its front. */
+    @GameTest(template = "floor", batch = "pack_tactics", timeoutTicks = 200)
+    public static void secondCompanionGoesRound(GameTestHelper helper) {
+        var p = TestPlayers.mock(helper);
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        // The owner stands in the test, well away from the foe: a companion whose owner is far off teleports to them.
+        Vec3 v = helper.absoluteVec(new Vec3(5.5, 2, 6.5));
+        p.moveTo(v.x, v.y, v.z);
+        CreatureEntity first = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), new BlockPos(1, 2, 4));
+        CreatureEntity second = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), new BlockPos(3, 2, 6));
+        for (CreatureEntity pet : List.of(first, second)) {
+            pet.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(java.util.UUID.randomUUID()));
+            pet.tame(p);
+        }
+        // Well clear of the wall behind it, so there is a way round.
+        CreatureEntity foe = wildOne(helper, "starter", 8301, new BlockPos(3, 2, 4));
+        foe.setNoAi(true);
+        foe.setYRot(0);
+        foe.yBodyRot = 0; // facing +z, at the second companion
+        first.setNoAi(true); // holds the foe's front without killing it
+        first.setTarget(foe);
+        second.setTarget(foe);
+        helper.assertTrue(dev.primordia.core.companion.MoveRules.zone(foe.yBodyRot, second.getX() - foe.getX(), second.getZ() - foe.getZ())
+                == dev.primordia.core.companion.MoveRules.Zone.FRONT, "The second companion starts in front of the foe");
+        helper.succeedWhen(() -> helper.assertTrue(dev.primordia.core.companion.MoveRules.zone(foe.yBodyRot, second.getX() - foe.getX(), second.getZ() - foe.getZ())
+                != dev.primordia.core.companion.MoveRules.Zone.FRONT, "It should have gone round to the side or rear, at " + second.position().subtract(foe.position()) + running(second)));
+    }
+
+    /** Losing wildlife breaks away from the fight once; hurt again straight after, it has to fight. An alpha never runs. */
+    @GameTest(template = "floor", batch = "pack_tactics")
+    public static void losingWildlifeBreaksAwayOnce(GameTestHelper helper) {
+        CreatureEntity c = wildOne(helper, "hexapod", 8201, new BlockPos(1, 2, 1));
+        CreatureEntity alpha = wildOne(helper, "hexapod", 8202, new BlockPos(1, 2, 4));
+        alpha.setRank(dev.primordia.core.progress.StageGoals.Rank.ALPHA);
+        CreatureEntity winner = wildOne(helper, "hexapod", 8203, new BlockPos(4, 2, 2));
+        for (CreatureEntity e : List.of(c, alpha, winner)) e.setNoAi(true);
+        c.setTarget(winner);
+        helper.assertFalse(dev.primordia.neoforge.wild.FoodChains.maybeBreakAway(c, winner), "At full health it fights");
+        c.setHealth(c.getMaxHealth() * 0.2f);
+        helper.assertTrue(dev.primordia.neoforge.wild.FoodChains.maybeBreakAway(c, winner), "Badly hurt, it breaks away");
+        helper.assertTrue(c.getTarget() == null && c.foodChain().threat() == winner, "It drops its target and runs from the winner");
+        helper.assertFalse(dev.primordia.neoforge.wild.FoodChains.maybeBreakAway(c, winner), "Caught again at once, it has to fight");
+        alpha.setHealth(alpha.getMaxHealth() * 0.2f);
+        helper.assertFalse(dev.primordia.neoforge.wild.FoodChains.maybeBreakAway(alpha, winner), "An alpha never runs");
+        helper.succeed();
+    }
+
     // ---- step 5: swimmers -----------------------------------------------------------------------------------
 
     static Niche waterNiche(int herd) {

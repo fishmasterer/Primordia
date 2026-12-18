@@ -1,0 +1,19 @@
+{
+ "name": "Gloamjaw",
+ "length": 2.6,
+ "paint": {
+  "base": "2E3A26",
+  "accent": "C8BE9A",
+  "detail": "B4F04A",
+  "pattern": "spots"
+ },
+ "parts": [
+  "primordia:mycel_creepers",
+  "primordia:mycel_creepers",
+  "primordia:mycel_snare",
+  "primordia:eyes_glow",
+  "primordia:mycel_mantle",
+  "primordia:mycel_lures",
+  "primordia:mycel_lures"
+ ]
+}

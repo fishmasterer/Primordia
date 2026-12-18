@@ -54,13 +54,21 @@ public record Planet(String name, int ring, int angle, String dimension, boolean
         }
 
         public boolean hasWaymark() {
-            return !apex.isEmpty() && waymark.size() == 2;
+            return waymark.size() == 2;
+        }
+
+        /** Whether an apex guards the Waymark. A dead world's has none: it stays dark until the land round your outpost is Living. */
+        public boolean hasApex() {
+            return !apex.isEmpty();
         }
     }
 
-    /** Whether sound carries here. Without air only light displays reach anyone. */
+    /**
+     * Whether sound carries here. Without air only light displays reach anyone. The Kiln (ring 0) is the exception:
+     * its makers' floor carries every voice, so the Keeper can be answered in all four.
+     */
     public boolean silent() {
-        return hazards.contains(Hazard.NO_AIR.id);
+        return ring != 0 && hazards.contains(Hazard.NO_AIR.id);
     }
 
     public List<Hazard> hazardList() {

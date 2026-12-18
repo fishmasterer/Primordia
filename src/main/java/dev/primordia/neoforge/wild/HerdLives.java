@@ -42,7 +42,10 @@ public final class HerdLives {
         int n = 0;
         for (CreatureEntity m : FoodChains.herd(young, HerdLife.GUARD_RANGE)) {
             if (m.isBaby() || m.isDowned() || !m.canAttack(by)) continue;
-            if (by instanceof ServerPlayer p) m.provoke(p);
+            if (by instanceof ServerPlayer p) {
+                m.provoke(p);
+                dev.primordia.neoforge.social.Memories.note(m, p, dev.primordia.core.social.Memory.HURT_YOUNG);
+            }
             m.setAwakeUntil(m.level().getGameTime() + dev.primordia.core.wild.spawn.HerdRhythm.CALM_TICKS);
             m.setTarget(by);
             n++;

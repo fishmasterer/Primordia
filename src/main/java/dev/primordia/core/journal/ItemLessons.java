@@ -38,6 +38,7 @@ public final class ItemLessons {
             // Tribe
             Map.entry("species_card", "tribe"),
             Map.entry("totem", "tribe"),
+            Map.entry("pen_post", "tribe"),
             Map.entry("hut_stake", "huts"),
             Map.entry("building_plans", "huts"),
             Map.entry("painted_planks", "huts"),
@@ -74,6 +75,8 @@ public final class ItemLessons {
             // Voyage
             Map.entry("launch_pad", "voyage"),
             Map.entry("survey_lens", "planets"),
+            Map.entry("starseed", "kiln"),
+            Map.entry("kiln_fire", "kiln"),
             Map.entry("outpost_kit", "colonies"),
             Map.entry("emitter", "terraforming"));
 
