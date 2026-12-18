@@ -438,6 +438,32 @@ public final class TribeGameTests {
         String role = tabs.roles().stream().filter(r -> r.unlocked()).findFirst().orElseThrow().role();
         Tribes.action(p, helper.absolutePos(TOTEM), dev.primordia.neoforge.network.TotemActionPayload.ROLE, role + ":2");
         helper.assertTrue(Tribes.tabs(p, tribe).roles().stream().anyMatch(r -> r.role().equals(role) && r.target() == 2), "The + button sets the target");
+        // Job system step 3: the Jobs tab rows come in job order with icons and the lock; members come with what they do.
+        var jobs = Tribes.tabs(p, tribe);
+        helper.assertTrue(jobs.auto() && jobs.roles().stream().anyMatch(r -> r.role().equals(role) && r.locked())
+                && jobs.roles().stream().allMatch(r -> !r.icon().isEmpty()), "The set count is locked under Auto: " + jobs.roles());
+        helper.assertTrue(jobs.roles().get(0).role().equals(dev.primordia.core.sim.Roles.GATHERER), "Gatherers head the job order");
+        helper.assertTrue(jobs.workers().size() == tribe.members().size()
+                && jobs.workers().stream().filter(w -> w.here()).allMatch(w -> w.skills().size() == jobs.roles().size()),
+                "One worker per member, with a skill per job: " + jobs.workers());
+        Tribes.action(p, helper.absolutePos(TOTEM), dev.primordia.neoforge.network.TotemActionPayload.UNLOCK_JOB, role);
+        helper.assertTrue(Tribes.tabs(p, tribe).roles().stream().noneMatch(r -> r.locked()), "The lock hands the count back");
+        Tribes.action(p, helper.absolutePos(TOTEM), dev.primordia.neoforge.network.TotemActionPayload.AUTO, "off");
+        helper.assertTrue(!Tribes.tabs(p, tribe).auto(), "Auto switches off");
+        if (!tribe.members().isEmpty()) {
+            var first = tribe.members().get(0).id();
+            Tribes.action(p, helper.absolutePos(TOTEM), dev.primordia.neoforge.network.TotemActionPayload.PIN, first + "|" + dev.primordia.core.sim.Roles.BUILDER);
+            helper.assertTrue(Tribes.tabs(p, tribe).workers().stream().anyMatch(w -> w.id().equals(first) && w.pinned()), "A member is pinned from the screen");
+            if (helper.getLevel().getEntity(first) instanceof dev.primordia.neoforge.entity.CreatureEntity c) {
+                var wheel = dev.primordia.neoforge.job.JobWheel.wheel(p, c).orElseThrow();
+                helper.assertTrue(wheel.pinned() && wheel.options().stream().anyMatch(o -> o.job().equals(dev.primordia.core.sim.Roles.GATHERER) && o.skill() > 0),
+                        "The whistle wheel lists jobs with skills: " + wheel);
+                helper.assertTrue(dev.primordia.neoforge.job.JobWheel.pick(p, c.getId(), ""), "Unpin from the wheel");
+                helper.assertTrue(Tribes.tabs(p, tribe).workers().stream().noneMatch(w -> w.pinned()), "Unpinned");
+                var look = dev.primordia.neoforge.network.LookQueryPayload.answer(p, c.getId()).orElseThrow();
+                helper.assertTrue(look.tribe().equals(tribe.name()), "The look card names the tribe");
+            }
+        }
         helper.assertTrue(dev.primordia.neoforge.tribe.TribeHud.build(p).raid().isEmpty(), "No raid banner without a raid");
         cleanUp(helper, tribe);
         helper.succeed();

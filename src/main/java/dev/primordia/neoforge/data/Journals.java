@@ -40,6 +40,7 @@ public final class Journals {
 
     public static void befriended(ServerPlayer p, String species, String name) {
         update(p, j -> j.befriend(species, name, day(p)));
+        dev.primordia.neoforge.stage.Transitions.award(p, "discover/befriend");
     }
 
     public static void hunted(ServerPlayer p, String species, String name) {

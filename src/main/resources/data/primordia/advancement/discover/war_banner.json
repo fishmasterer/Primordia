@@ -1,0 +1,31 @@
+{
+  "display": {
+    "icon": {
+      "id": "primordia:war_banner"
+    },
+    "title": "Banners Up",
+    "description": "Plant a War Banner near a rival city's gate to lay siege",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "location": [
+          {
+            "condition": "minecraft:location_check",
+            "predicate": {
+              "block": {
+                "blocks": "primordia:war_banner"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "parent": "primordia:stages/united"
+}

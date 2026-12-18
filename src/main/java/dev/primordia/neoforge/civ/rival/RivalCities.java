@@ -501,7 +501,10 @@ public final class RivalCities {
     static void joined(MinecraftServer server, RivalCity c, Town t, HeldKind kind) {
         for (UUID m : members(server, t)) {
             ServerPlayer p = server.getPlayerList().getPlayer(m);
-            if (p != null) Notify.toast(p, "civ.toast.city_won", Notify.text("civ.rival_cities.has_joined", c.name(), t.name(), kind.how));
+            if (p != null) {
+                Notify.toast(p, "civ.toast.city_won", Notify.text("civ.rival_cities.has_joined", c.name(), t.name(), kind.how));
+                dev.primordia.neoforge.stage.Transitions.award(p, "discover/city_won");
+            }
         }
         Contest.recordWin(server, t.id(), c.id());
         NeoForge.EVENT_BUS.post(new CityEvent.Joined(server, c.id(), t.id(), kind.name()));
