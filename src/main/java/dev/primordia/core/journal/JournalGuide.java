@@ -224,6 +224,11 @@ public final class JournalGuide {
                     "A Gift Bundle wraps items: click them onto it in your inventory. Use it on a player, a wild creature or a rival tribe's Totem to give it. Wild creatures only want food.",
                     "Play a Hide Drum while impressing a wild creature for a strong Dance. Played at a rival tribe's Totem once a day, it wins them over.",
                     "A Barter Stump is your trading post. Set what it sells, its price and spare stock; anyone holding the price can use it to buy.")),
+            new Page("outfits", "Outfits", List.of(
+                    "Craft a Hide outfit from leather: a Headdress, a Mantle, a Kilt and Wraps. Each piece is armour and takes any dye.",
+                    "At a Smithing Table, thread a bead on a piece with copper, gold or an emerald for grade I, II or III. A Fang Bead gives Prowess, a Feather Bead Charisma, a Seed Bead Gathering.",
+                    "Each point is worth 2.5%. Prowess: harder hits. Charisma: rival tribes warm to your deeds faster. Gathering: more from grown crops.",
+                    "Use a piece on your kin or a companion to dress it, and shears to undress it. A member's points raise the jobs they help. Wear four pieces with the same bead and the kin following you share half your points.")),
             new Page("journal", "This journal", List.of(
                     "Press [key:journal] or use this book to open it. You: what to do next, and your DNA. Pack: companions and Nests. Species: all you have met or seen. Parts: finds against what you wear. Guide: these lessons. Lineage: your past.")));
 
@@ -242,7 +247,7 @@ public final class JournalGuide {
             new Chapter("tide_pool", List.of("tidepool_grow", "tidepool_dangers", "tidepool_ashore")),
             new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "team", "growing",
                     "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "stealth", "giants", "style", "downed", "apex", "nether")),
-            new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts")),
+            new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
             new Chapter("civilization", List.of("town", "goods", "building", "cities", "travel", "vehicles", "charters", "defence",
                     "orders", "spire", "voyage", "planets", "shipyard", "colonies", "terraforming", "kiln")),
             new Chapter("journal", List.of("journal")));

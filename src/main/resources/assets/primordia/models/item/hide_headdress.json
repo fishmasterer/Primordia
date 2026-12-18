@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "primordia:item/hide_headdress",
+    "layer1": "primordia:item/hide_headdress_overlay"
+  }
+}

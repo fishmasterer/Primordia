@@ -694,7 +694,8 @@ public final class Rivals {
         if (taken == RivalRules.GiftTaken.TOO_MANY || r.won()) return taken;
         g[1]++;
         RivalTribe.Outcome o = r.gift();
-        apply(server, r, new RivalTribe.Outcome(o.rival(), RivalRules.giftMeter(meter, delta), o.dna()), "");
+        // The chief's Charisma warms a gift too, but never past what gifts alone can reach.
+        apply(server, r, new RivalTribe.Outcome(o.rival(), RivalRules.giftMeter(meter, Outfits.warmth(server, r.tribe(), delta)), o.dna()), "", true, false);
         return taken;
     }
 
@@ -808,9 +809,15 @@ public final class Rivals {
      * friends, the day's own changes (a missed trade day) do not (docs/rival-relations.md).
      */
     static void apply(MinecraftServer server, RivalTribe before, RivalTribe.Outcome o, String winLine, boolean deliberate) {
+        apply(server, before, o, winLine, deliberate, deliberate);
+    }
+
+    /** As above; {@code warm} raises a deed's warmth by the chief's Charisma ({@link Outfits#warmth}). */
+    static void apply(MinecraftServer server, RivalTribe before, RivalTribe.Outcome o, String winLine, boolean deliberate, boolean warm) {
         RivalSavedData data = RivalSavedData.get(server);
         if (o.rival() != before) data.put(o.rival());
-        if (o.meterDelta() != 0) Relations.change(server, Side.tribe(before.tribe()), Side.tribe(before.id()), o.meterDelta());
+        int delta = warm ? Outfits.warmth(server, before.tribe(), o.meterDelta()) : o.meterDelta();
+        if (delta != 0) Relations.change(server, Side.tribe(before.tribe()), Side.tribe(before.id()), delta);
         if (deliberate) Alliances.ripple(server, before, o.meterDelta());
         if (!o.won()) return;
         Alliances.onWin(server, o.rival());
