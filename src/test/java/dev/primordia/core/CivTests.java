@@ -805,7 +805,6 @@ public final class CivTests {
                 check("workers and the chief are out by day and home at midnight", own);
             }
             {
-                var R = dev.primordia.core.civ.rival.CityRoutine.class;
                 boolean ok = dev.primordia.core.civ.rival.CityRoutine.phase(18000, 0, false) == dev.primordia.core.civ.rival.CityRoutine.Phase.OUT
                         && dev.primordia.core.civ.rival.CityRoutine.phase(18000, 1, false) == dev.primordia.core.civ.rival.CityRoutine.Phase.HOME
                         && dev.primordia.core.civ.rival.CityRoutine.phase(6000, 1, true) == dev.primordia.core.civ.rival.CityRoutine.Phase.GOING_HOME
