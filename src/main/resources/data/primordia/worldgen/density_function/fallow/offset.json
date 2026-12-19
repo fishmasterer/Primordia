@@ -62,7 +62,27 @@
         "max_relief": 30,
         "wobble": 0.28,
         "field": 0.55,
-        "field_scale": 400
+        "field_scale": 400,
+        "paints": [
+          {
+            "zone": "top",
+            "block": "minecraft:terracotta",
+            "depth": 3,
+            "cover": 0.85
+          },
+          {
+            "zone": "side",
+            "block": "minecraft:brown_terracotta",
+            "depth": 30,
+            "cover": 0.6
+          },
+          {
+            "zone": "side",
+            "block": "minecraft:terracotta",
+            "depth": 30,
+            "cover": 1.0
+          }
+        ]
       },
       {
         "name": "dry rivers",
@@ -75,7 +95,15 @@
         "relief": 0.05,
         "max_relief": 9,
         "wobble": 0.35,
-        "width": 0.05
+        "width": 0.05,
+        "paints": [
+          {
+            "zone": "floor",
+            "block": "minecraft:packed_mud",
+            "depth": 2,
+            "cover": 0.85
+          }
+        ]
       },
       {
         "name": "dunes",
@@ -90,7 +118,21 @@
         "wobble": 0.15,
         "width": 0.2,
         "field": 0.5,
-        "field_scale": 350
+        "field_scale": 350,
+        "paints": [
+          {
+            "zone": "top",
+            "block": "minecraft:smooth_sandstone",
+            "depth": 2,
+            "cover": 0.85
+          },
+          {
+            "zone": "side",
+            "block": "minecraft:sandstone",
+            "depth": 2,
+            "cover": 0.6
+          }
+        ]
       },
       {
         "name": "old craters",
@@ -102,7 +144,15 @@
         "bias": 1.5,
         "relief": 0.1,
         "max_relief": 9,
-        "wobble": 0.1
+        "wobble": 0.1,
+        "paints": [
+          {
+            "zone": "floor",
+            "block": "minecraft:packed_mud",
+            "depth": 1,
+            "cover": 0.4
+          }
+        ]
       }
     ],
     "pads": [

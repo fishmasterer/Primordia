@@ -17,7 +17,9 @@
     ]
   },
   "features": [
-    [],
+    [
+      "primordia:stamp_paint"
+    ],
     [],
     [],
     [],

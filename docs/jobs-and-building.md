@@ -26,6 +26,39 @@ blueprints block by block with their owner's materials.
 Up to 3 builders work one order, and each owner can have 8 open orders. Builders serve their owner's orders and
 those of allies (team, species, settlement), so species- and settlement-owned creatures can build too.
 
+## Damage and moving (tribe huts and town buildings)
+
+- **Damage:** every 10 seconds a finished hut or town building is checked against its real blocks. Any missing block
+  reopens its work order and the builders patch it. With a quarter or more gone (`TribeHuts.WRECKED_SHARE`) it stops
+  working or counting until it is repaired (`HutPlan.damaged`, `TownBuilding.Placed.damaged`).
+- **Moving a hut:** the chief sneak-uses an empty hand on the hut, twice. `TribeHuts.packUp` takes its blocks down,
+  drops its effect and hands back a paid Hut Stake (same hut, style and facing) that stakes for no food.
+- **Moving a town building:** the leader or a steward sneak-uses the Town Blueprint on it, twice.
+  `TownBuildings.packUp` takes it down, frees the plot and sets the blueprint's `PACKED` component: placing that kind
+  again is free. The Unity Spire can't be moved.
+- A moved building goes up as a repair, so first-build rewards (DNA, the cheer drop) aren't paid twice. A settlement's
+  finished work orders are never pruned: each is the record of where a standing building is.
+
+## What standing buildings do (`neoforge/tribe/HutLife`)
+
+Only finished buildings are found (a wrecked or packed-up one does nothing). Places are read from the work board and
+the world every 10 seconds; nothing is saved.
+
+| Building | In the world |
+| --- | --- |
+| Den | 4 Straw Beds (`primordia:straw_bed`). Members sleep in them at night and mend 1 health every 5 seconds. |
+| Larder | The dawn meal is eaten there and gives 2 health back. |
+| Watch Post | Shoots an arrow every 2 seconds at the nearest raider or monster within 16 blocks it can see (3 damage). Guards hold its foot, spread over the posts. |
+| Mender's Hut | 2 Straw Beds. A member under half health with nothing to fight lies down there and mends until whole. |
+| Drum Circle | The dusk gathering moves there, and drumming gives Strength for 10 minutes. |
+| House | Its beds are slept in like a Den's, after the Dens' are taken. |
+| Granary | Takes over the dawn meal from the Larder. |
+| Watchtower | As a Watch Post: 24 blocks, 5 damage. |
+| Market, Barracks, Workshop, Temple, Unity Spire | Already worked in the world: caravans and traders, guard posts with kits, vehicles, festivals, banners. |
+
+A post's arrows are marked and pass anyone who is not a foe (`HutLife.arrowHit`). Creepers are never shot at.
+Dens and Mender's Huts built before Straw Beds get them from the builders through the damage check.
+
 ## Blueprints: `data/<ns>/blueprints/<name>.json`
 
 ```json
