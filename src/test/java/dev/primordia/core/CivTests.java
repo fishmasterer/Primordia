@@ -39,6 +39,7 @@ public final class CivTests {
         townStreets();
         claimNodes();
         wellsprings();
+        cityWays();
         tribeThanks();
         rivalCities();
         rivalCityLayout();
@@ -82,6 +83,47 @@ public final class CivTests {
                 && dev.primordia.core.tribe.TribeThanks.amount(dev.primordia.core.tribe.TribeThanks.Kind.WEALTH, 9) == 10);
         var o = dev.primordia.core.tribe.TribeThanks.offer(java.util.UUID.randomUUID(), "Reedfolk", 1, 10, 0.0);
         check("tribe thanks: an offer waits five days", !o.expired(14) && o.expired(15) && o.daysLeft(12) == 3 && o.title().contains("Reedfolk"));
+    }
+
+    static void cityWays() {
+        var pay = dev.primordia.core.civ.rival.RivalCityRules.tribute(HeldKind.JOINED, 2, 10, 0);
+        long m = pay.get(Resource.MATERIALS), w = pay.get(Resource.WEALTH);
+        var merchant = dev.primordia.core.civ.rival.CityWays.tribute(pay, RivalTrait.MERCHANT);
+        var builder = dev.primordia.core.civ.rival.CityWays.tribute(pay, RivalTrait.BUILDER);
+        check("city ways: a Merchant city sends half again the wealth", merchant.get(Resource.WEALTH) == w + w / 2 && merchant.get(Resource.MATERIALS) == m);
+        check("city ways: a Builder city sends half again the materials", builder.get(Resource.MATERIALS) == m + m / 2 && builder.get(Resource.WEALTH) == w);
+        check("city ways: a Hermit city sends only its tribute", dev.primordia.core.civ.rival.CityWays.tribute(pay, RivalTrait.HERMIT).equals(pay));
+        check("city ways: Devout peace, Martial walls", dev.primordia.core.civ.rival.CityWays.peace(RivalTrait.DEVOUT) == 2
+                && dev.primordia.core.civ.rival.CityWays.peace(RivalTrait.MARTIAL) == 0 && dev.primordia.core.civ.rival.CityWays.defends(RivalTrait.MARTIAL)
+                && !dev.primordia.core.civ.rival.CityWays.defends(RivalTrait.DEVOUT) && !dev.primordia.core.civ.rival.CityWays.defends(null));
+        java.util.function.Function<Object[], java.util.Optional<dev.primordia.core.civ.rival.CityWays.Refusal>> ask = a ->
+                dev.primordia.core.civ.rival.CityWays.refusal((java.util.Optional<HeldKind>) a[0], (boolean) a[1], (boolean) a[2], RivalTrait.BUILDER,
+                        (RivalTrait) a[3], (boolean) a[4], (boolean) a[5], (long) a[6], (int) a[7], (long) a[8], 2);
+        var joined = java.util.Optional.of(HeldKind.JOINED);
+        check("city ways: a held, governed, rested city changes for 16 wealth at level 2",
+                ask.apply(new Object[]{joined, true, true, RivalTrait.MERCHANT, true, false, 99L, 60, 16L}).isEmpty());
+        check("city ways: not a city you don't hold, nor one whose seat is another town's", ask.apply(new Object[]{java.util.Optional.<HeldKind>empty(), true, true,
+                RivalTrait.MERCHANT, true, false, 99L, 60, 16L}).get() == dev.primordia.core.civ.rival.CityWays.Refusal.NOT_HELD
+                && ask.apply(new Object[]{joined, false, true, RivalTrait.MERCHANT, true, false, 99L, 60, 16L}).get() == dev.primordia.core.civ.rival.CityWays.Refusal.SEAT);
+        check("city ways: only the leader, never to Hermit, never to the same", ask.apply(new Object[]{joined, true, false, RivalTrait.MERCHANT, true, false, 99L, 60, 16L}).get()
+                == dev.primordia.core.civ.rival.CityWays.Refusal.ROLE
+                && ask.apply(new Object[]{joined, true, true, RivalTrait.HERMIT, true, false, 99L, 60, 16L}).get() == dev.primordia.core.civ.rival.CityWays.Refusal.HERMIT
+                && ask.apply(new Object[]{joined, true, true, RivalTrait.BUILDER, true, false, 99L, 60, 16L}).get() == dev.primordia.core.civ.rival.CityWays.Refusal.SAME);
+        check("city ways: not in unrest, under siege, or within 6 days of the last change",
+                ask.apply(new Object[]{joined, true, true, RivalTrait.MERCHANT, false, false, 99L, 60, 16L}).get() == dev.primordia.core.civ.rival.CityWays.Refusal.UNREST
+                && ask.apply(new Object[]{joined, true, true, RivalTrait.MERCHANT, true, true, 99L, 60, 16L}).get() == dev.primordia.core.civ.rival.CityWays.Refusal.SIEGE
+                && ask.apply(new Object[]{joined, true, true, RivalTrait.MERCHANT, true, false, 5L, 60, 16L}).get() == dev.primordia.core.civ.rival.CityWays.Refusal.REST
+                && ask.apply(new Object[]{joined, true, true, RivalTrait.MERCHANT, true, false, 6L, 60, 16L}).isEmpty());
+        check("city ways: an Occupied city is never pushed into rebellion, and the wealth must be there",
+                ask.apply(new Object[]{java.util.Optional.of(HeldKind.OCCUPIED), true, true, RivalTrait.MERCHANT, true, false, 99L, 39, 16L}).get()
+                        == dev.primordia.core.civ.rival.CityWays.Refusal.RESTLESS
+                && ask.apply(new Object[]{java.util.Optional.of(HeldKind.OCCUPIED), true, true, RivalTrait.MERCHANT, true, false, 99L, 40, 16L}).isEmpty()
+                && ask.apply(new Object[]{joined, true, true, RivalTrait.MERCHANT, true, false, 99L, 60, 15L}).get() == dev.primordia.core.civ.rival.CityWays.Refusal.WEALTH);
+        var city = new RivalCity(java.util.UUID.randomUUID(), "Test", java.util.UUID.randomUUID(), 0, RivalTrait.DEVOUT, "minecraft:overworld", 0, 64, 0,
+                1, 2, 8, java.util.List.of(), null, 0, 0, 0, 0, java.util.List.of(), "", 0, 0, false);
+        var changed = city.withTrait(RivalTrait.MERCHANT).withLastDay(4);
+        check("city ways: a changed city keeps the look it was built in", city.founded() == RivalTrait.DEVOUT && changed.trait() == RivalTrait.MERCHANT
+                && changed.founded() == RivalTrait.DEVOUT);
     }
 
     static void wellsprings() {

@@ -2,6 +2,8 @@ package dev.primordia.neoforge.civ.rival;
 
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.CityStanding;
+import dev.primordia.core.civ.rival.CityWays;
+import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.rival.GovernorRules;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.neoforge.civ.TownSavedData;
@@ -37,7 +39,58 @@ public final class Governors {
     public static boolean defends(MinecraftServer server, UUID city, Town holder) {
         long online = TownSavedData.get(server).onlineDays(holder.id());
         return RivalCityData.get(server).existing(city, holder.id())
-                .map(s -> s.holds() && GovernorRules.defends(focus(s), governed(s, online))).orElse(false);
+                .map(s -> s.holds() && (GovernorRules.defends(focus(s), governed(s, online))
+                        || CityWays.defends(RivalCityData.get(server).get(city).map(RivalCity::trait).orElse(null)))).orElse(false);
+    }
+
+    // ---- a held city's ways ({@link CityWays}) -------------------------------------------------------------------
+
+    /** Online days since the town last changed this city's ways; a large number if it never did. */
+    public static long waysRested(CityStanding s, long online) {
+        int day = s.progress(CityWays.ROUTE, CityWays.CHANGED);
+        return day <= 0 ? Integer.MAX_VALUE : online - (day - 1);
+    }
+
+    /** Why this player can't give the city these ways now, if anything. */
+    public static java.util.Optional<CityWays.Refusal> waysRefusal(MinecraftServer server, UUID player, Town t, RivalCity c, RivalTrait to) {
+        long online = TownSavedData.get(server).onlineDays(t.id());
+        java.util.Optional<CityStanding> s = RivalCityData.get(server).existing(c.id(), t.id());
+        java.util.Optional<CityStanding.Held> h = s.flatMap(CityStanding::held);
+        return CityWays.refusal(h.map(CityStanding.Held::kind), h.map(CityStanding.Held::seat).orElse(false),
+                dev.primordia.neoforge.civ.Roles.may(server, t, player, dev.primordia.core.civ.TownRoles.Act.LEAD), c.trait(), to,
+                s.map(x -> governed(x, online)).orElse(false), dev.primordia.neoforge.civ.war.Sieges.on(server, c.id()).isPresent(),
+                s.map(x -> waysRested(x, online)).orElse(0L), s.map(CityStanding::loyalty).orElse(0),
+                TownSavedData.get(server).ledger(t.id()).amount(dev.primordia.core.sim.Resource.WEALTH), c.level());
+    }
+
+    /**
+     * The town's leader gives a held city new ways: the wealth is spent, the city loses some loyalty at once, and
+     * everyone in the town hears of it. The city's streets keep the look they were built in.
+     */
+    public static boolean changeWays(ServerPlayer p, UUID cityId, RivalTrait to) {
+        MinecraftServer server = p.server;
+        java.util.Optional<Town> town = RivalCities.townOf(server, p.getUUID());
+        java.util.Optional<RivalCity> city = RivalCityData.get(server).get(cityId);
+        if (town.isEmpty() || city.isEmpty()) return false;
+        Town t = town.get();
+        RivalCity c = city.get();
+        long online = TownSavedData.get(server).onlineDays(t.id());
+        java.util.Optional<CityWays.Refusal> no = waysRefusal(server, p.getUUID(), t, c, to);
+        if (no.isPresent()) {
+            long rested = RivalCityData.get(server).existing(cityId, t.id()).map(s -> waysRested(s, online)).orElse(0L);
+            dev.primordia.neoforge.util.Notify.bar(p, Component.literal(CityWays.words(no.get(), c.name(), rested, c.level())).withStyle(ChatFormatting.RED));
+            return false;
+        }
+        TownSavedData towns = TownSavedData.get(server);
+        towns.putLedger(t.id(), towns.ledger(t.id()).spend(java.util.Map.of(dev.primordia.core.sim.Resource.WEALTH, (long) CityWays.cost(c.level()))));
+        RivalTrait was = c.trait();
+        RivalCityData.get(server).put(c.withTrait(to));
+        CityStanding s = RivalCityData.get(server).existing(cityId, t.id()).orElseThrow();
+        RivalCities.setLoyalty(server, cityId, t.id(), Math.max(0, s.loyalty() - CityWays.LOYALTY_DIP), "its ways were changed");
+        RivalCities.putProgress(server, cityId, t.id(), CityWays.ROUTE, CityWays.CHANGED, (int) online + 1);
+        dev.primordia.neoforge.util.Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.governors.ways_changed",
+                c.name(), was.displayName, to.displayName, CityWays.gives(to));
+        return true;
     }
 
     /** One line on a held city's governor. */

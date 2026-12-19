@@ -666,8 +666,8 @@ public final class TownGameTests {
         TownSavedData.get(server).tickOnlineDay(town.id());
         dev.primordia.neoforge.civ.rival.RivalCities.newDay(server);
         long after = TownSavedData.get(server).ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS);
-        long expect = dev.primordia.core.civ.rival.RivalCityRules.tribute(dev.primordia.core.civ.rival.HeldKind.KINDRED, near.level(), 1, 0)
-                .get(dev.primordia.core.sim.Resource.MATERIALS);
+        long expect = dev.primordia.core.civ.rival.CityWays.tribute(dev.primordia.core.civ.rival.RivalCityRules.tribute(
+                dev.primordia.core.civ.rival.HeldKind.KINDRED, near.level(), 1, 0), near.trait()).get(dev.primordia.core.sim.Resource.MATERIALS);
         helper.assertTrue(after - before == expect, "Tribute paid: " + (after - before) + " of " + expect);
 
         cleanUp(helper, tribe);
@@ -1778,6 +1778,9 @@ public final class TownGameTests {
         List<UUID> atlas = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town);
         UUID joined = atlas.get(0), occupied = atlas.get(1);
         for (UUID id : atlas) data.standing(id, town.id(), 0);
+        // Hermit cities' ways add nothing, so the governor's own numbers show whatever traits the seed gave.
+        var HERMIT = dev.primordia.core.civ.rival.RivalTrait.HERMIT;
+        for (UUID id : List.of(joined, occupied)) data.put(data.get(id).orElseThrow().withTrait(HERMIT));
         dev.primordia.neoforge.civ.rival.RivalCities.join(server, joined, town.id(), dev.primordia.core.civ.rival.HeldKind.JOINED, 60);
         dev.primordia.neoforge.civ.rival.RivalCities.join(server, occupied, town.id(), dev.primordia.core.civ.rival.HeldKind.OCCUPIED, 50);
         java.util.function.Function<UUID, Integer> loyalty = id -> data.existing(id, town.id()).orElseThrow().loyalty();
@@ -1809,6 +1812,33 @@ public final class TownGameTests {
         towns.tickOnlineDay(town.id());
         dev.primordia.neoforge.civ.rival.RivalCities.newDay(server);
         helper.assertTrue(loyalty.apply(occupied) == 43, "Unrest for 2 days, then on day 3 its governor steadies it: " + loyalty.apply(occupied));
+
+        // A held city's ways: the leader pays to change them from the Other towns menu.
+        var MERCHANT = dev.primordia.core.civ.rival.RivalTrait.MERCHANT;
+        int cost = dev.primordia.core.civ.rival.CityWays.cost(data.get(joined).orElseThrow().level());
+        towns.putLedger(town.id(), towns.ledger(town.id()).receive(W, 500));
+        var menu = dev.primordia.neoforge.civ.TownsMenu.view(p, joined.toString(), true).orElseThrow();
+        var card = menu.entries().stream().filter(e -> e.id().equals(joined.toString())).findFirst().orElseThrow();
+        helper.assertTrue(card.actions().stream().anyMatch(x -> x.id().equals("ways:merchant") && x.enabled())
+                && card.actions().stream().noneMatch(x -> x.id().equals("ways:hermit")), "The chooser offers Merchant: " + card.actions());
+        ServerPlayer stranger = TestPlayers.mock(helper);
+        helper.assertFalse(dev.primordia.neoforge.civ.rival.Governors.changeWays(stranger, joined, MERCHANT), "Nobody outside the town changes it");
+        int was = loyalty.apply(joined);
+        long wealth = towns.ledger(town.id()).amount(W);
+        var built = data.get(joined).orElseThrow().founded(); // whatever the seed made it
+        helper.assertTrue(dev.primordia.neoforge.civ.TownsMenu.act(p, joined.toString(), "ways:merchant"), "The leader makes it a Merchant city");
+        var changed = data.get(joined).orElseThrow();
+        helper.assertTrue(changed.trait() == MERCHANT && changed.founded() == built, "Its ways change, its streets stay: " + changed.trait() + " " + changed.founded());
+        helper.assertTrue(loyalty.apply(joined) == was - dev.primordia.core.civ.rival.CityWays.LOYALTY_DIP
+                && towns.ledger(town.id()).amount(W) == wealth - cost, "It costs wealth and loyalty");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCityData.readCity(dev.primordia.neoforge.civ.rival.RivalCityData.write(changed)).equals(changed),
+                "A changed city saves and loads");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.Governors.waysRefusal(server, p.getUUID(), town, changed, dev.primordia.core.civ.rival.RivalTrait.BUILDER)
+                .filter(r -> r == dev.primordia.core.civ.rival.CityWays.Refusal.REST).isPresent(), "Then its ways rest");
+        // The occupied city, governed now, becomes Martial and beats off raids itself; any further would make it rebel.
+        helper.assertFalse(dev.primordia.neoforge.civ.rival.Governors.defends(server, occupied, town), "A Hermit city needs your guards");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.Governors.changeWays(p, occupied, dev.primordia.core.civ.rival.RivalTrait.MARTIAL)
+                && dev.primordia.neoforge.civ.rival.Governors.defends(server, occupied, town), "A Martial city holds on its own");
         cleanUp(helper, tribe);
         helper.succeed();
     }
