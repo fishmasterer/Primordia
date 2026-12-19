@@ -1,5 +1,7 @@
 {
- "values": [
-  "primordia:loft_islands"
- ]
+  "values": [
+    "primordia:loft_islands",
+    "primordia:loft_stone",
+    "primordia:loft_high"
+  ]
 }

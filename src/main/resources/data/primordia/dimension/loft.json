@@ -4,8 +4,72 @@
     "type": "minecraft:noise",
     "settings": "primordia:loft",
     "biome_source": {
-      "type": "minecraft:fixed",
-      "biome": "primordia:loft_islands"
+      "type": "minecraft:multi_noise",
+      "biomes": [
+        {
+          "biome": "primordia:loft_islands",
+          "parameters": {
+            "temperature": 0.0,
+            "humidity": 0.0,
+            "continentalness": [
+              -2.0,
+              0.35
+            ],
+            "erosion": [
+              -1.0,
+              0.5
+            ],
+            "weirdness": [
+              -2.0,
+              2.0
+            ],
+            "depth": 0.0,
+            "offset": 0.0
+          }
+        },
+        {
+          "biome": "primordia:loft_stone",
+          "parameters": {
+            "temperature": 0.0,
+            "humidity": 0.0,
+            "continentalness": [
+              -2.0,
+              2.0
+            ],
+            "erosion": [
+              0.5,
+              2.0
+            ],
+            "weirdness": [
+              -2.0,
+              2.0
+            ],
+            "depth": 0.0,
+            "offset": 0.0
+          }
+        },
+        {
+          "biome": "primordia:loft_high",
+          "parameters": {
+            "temperature": 0.0,
+            "humidity": 0.0,
+            "continentalness": [
+              0.35,
+              2.0
+            ],
+            "erosion": [
+              -1.0,
+              0.5
+            ],
+            "weirdness": [
+              -2.0,
+              2.0
+            ],
+            "depth": 0.0,
+            "offset": 0.0
+          }
+        }
+      ]
     }
   }
 }

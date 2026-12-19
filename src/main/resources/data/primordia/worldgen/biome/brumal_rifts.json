@@ -1,0 +1,51 @@
+{
+  "has_precipitation": true,
+  "temperature": -0.9,
+  "downfall": 0.6,
+  "effects": {
+    "sky_color": 12112616,
+    "fog_color": 8363983,
+    "water_color": 4020182,
+    "water_fog_color": 329011,
+    "particle": {
+      "options": {
+        "type": "minecraft:snowflake"
+      },
+      "probability": 0.02
+    }
+  },
+  "spawners": {},
+  "spawn_costs": {},
+  "carvers": {
+    "air": [
+      "minecraft:cave",
+      "minecraft:canyon"
+    ]
+  },
+  "features": [
+    [
+      "primordia:stamp_paint"
+    ],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "minecraft:ore_iron_upper",
+      "minecraft:ore_iron_middle",
+      "minecraft:ore_copper",
+      "minecraft:ore_coal_upper"
+    ],
+    [],
+    [],
+    [
+      "minecraft:ice_spike",
+      "minecraft:ice_patch",
+      "minecraft:spruce_on_snow"
+    ],
+    [
+      "minecraft:freeze_top_layer"
+    ]
+  ]
+}
