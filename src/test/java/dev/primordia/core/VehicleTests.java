@@ -29,12 +29,52 @@ public final class VehicleTests {
         siege();
         mesh();
         crew();
+        air();
         System.out.println("Vehicle tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
 
     static VehicleDesign d(VehiclePart chassis, VehiclePart... parts) {
         return VehicleDesign.of("Test", chassis, List.of(parts), VehicleLooks.DEFAULT);
+    }
+
+    static void air() {
+        check("air: a skycart needs no wheels, sail or oars", VehicleRules.valid(d(SKYCART)) && VehicleRules.valid(d(SKYCART, CARGO_CRATE, IRON_PLATING)));
+        check("air: land and sea parts don't fit an airship", !VehicleRules.valid(d(SKYCART, WHEELS)) && !VehicleRules.valid(d(SKYCART, SAIL))
+                && !VehicleRules.valid(d(SKYBARGE, RAM)) && !VehicleRules.valid(d(SKYBARGE, CATAPULT)));
+        check("air: the lift bag is where a mast would stand", !VehicleRules.valid(d(SKYBARGE, BANNER_MAST))
+                && VehicleRules.problems(d(SKYBARGE, BANNER_MAST)).get(0).contains("lift bag"));
+        check("air: a skybarge is heavy: 4 slots, 4 seats, needs a pull or an engine", VehicleRules.slots(SKYBARGE) == 4
+                && VehicleRules.stats(d(SKYBARGE)).seats() == 4 && VehicleRules.stats(d(SKYBARGE)).needsPull()
+                && !VehicleRules.stats(d(SKYBARGE, SPRING_ENGINE)).needsPull() && !VehicleRules.valid(d(SKYCART, SPRING_ENGINE)));
+        check("air: the same speed over any ground", VehicleRules.speedOn(d(SKYCART), VehicleRules.Ground.ROUGH) == 7
+                && VehicleRules.speedOn(d(SKYCART), VehicleRules.Ground.OPEN_SEA) == 7 && VehicleRules.speedOn(d(SKYCART), VehicleRules.Ground.AIR) == 7);
+        check("air: crates still cap it at 6", VehicleRules.speedOn(d(SKYCART, CARGO_CRATE), VehicleRules.Ground.AIR) == 6);
+        check("air: only airships fly", VehicleRules.flies(d(SKYCART)) && !VehicleRules.flies(d(CART, WHEELS)) && !VehicleRules.flies(d(SKIFF, OARS)));
+        var level = VehicleRules.flight(5, 1, 10);
+        var up = VehicleRules.flight(-90, 1, 10);
+        var down = VehicleRules.flight(30, 1, 10);
+        check("air: looking level flies level", level.forward() == 1 && level.climb() == 0);
+        check("air: looking up climbs and gives up speed for it", up.climb() > 2.9 && up.climb() <= VehicleRules.CLIMB && up.forward() < 0.2);
+        check("air: looking down sinks", Math.abs(down.climb() + 1.5) < 1e-6 && down.forward() > 0.8);
+        check("air: it hovers when not driven forward", VehicleRules.flight(-60, 0, 10).climb() == 0 && VehicleRules.flight(60, -1, 10).climb() == 0);
+        check("air: no higher than the ceiling, but always down from it", VehicleRules.flight(-60, 1, VehicleRules.CEILING).climb() == 0
+                && VehicleRules.flight(60, 1, VehicleRules.CEILING).climb() < 0);
+        check("air: a crew eases to its station", VehicleRules.climbToward(70, 64, 5) == VehicleRules.CLIMB && VehicleRules.climbToward(64.5, 64, 5) == 0.25
+                && VehicleRules.climbToward(60, 64, 5) == -2 && VehicleRules.climbToward(200, 64, VehicleRules.CEILING) == 0);
+        check("air: switching to an airship drops the wheels and adds nothing", d(CART, WHEELS, CARGO_CRATE).withChassis(SKYCART).parts().equals(List.of(CARGO_CRATE))
+                && VehicleRules.valid(d(BARGE, SAIL, OARS, BANNER_MAST, CARGO_CRATE).withChassis(SKYBARGE)));
+        check("air: switching back to land gets wheels again", d(SKYCART, CARGO_CRATE).withChassis(CART).parts().equals(List.of(WHEELS, CARGO_CRATE)));
+        VehicleDesign ship = d(SKYBARGE, CARGO_CRATE, SPRING_ENGINE);
+        check("air: an airship survives its encoding", VehicleDesign.decode(ship.encode()).map(ship::equals).orElse(false));
+        var pieces = VehicleMesh.pieces(ship, 0, false, 0);
+        double top = 0;
+        boolean cloth = false;
+        for (var pc : pieces) {
+            top = Math.max(top, pc.y() + pc.hy());
+            if (pc.role() == VehicleMesh.Role.CLOTH) cloth = true;
+        }
+        check("air: the mesh has a canvas bag well above the bed", cloth && top > 3 && pieces.size() > VehicleMesh.pieces(d(WAGON, WHEELS), 0, false, 0).size() / 2);
     }
 
     static void validation() {

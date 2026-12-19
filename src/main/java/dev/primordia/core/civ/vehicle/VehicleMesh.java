@@ -70,6 +70,8 @@ public final class VehicleMesh {
             case WAGON -> new Frame(0.82, 1.55, 0.92);
             case SKIFF -> new Frame(0.72, 1.45, 0.55);
             case BARGE -> new Frame(1.15, 1.9, 0.6);
+            case SKYCART -> new Frame(0.6, 0.95, 0.3);
+            case SKYBARGE -> new Frame(0.82, 1.55, 0.34);
             default -> new Frame(0.6, 0.95, 0.78);
         };
     }
@@ -81,7 +83,7 @@ public final class VehicleMesh {
         final List<Piece> out = new ArrayList<>();
         final VehicleDesign d;
         final double t, arm, hw, hl, deck;
-        final boolean moving, sea;
+        final boolean moving, sea, air;
 
         Build(VehicleDesign d, double t, boolean moving, double arm) {
             this.d = d;
@@ -93,6 +95,7 @@ public final class VehicleMesh {
             hl = f.hl();
             deck = f.deck();
             sea = d.chassis().domain == VehiclePart.Domain.SEA;
+            air = d.chassis().domain == VehiclePart.Domain.AIR;
         }
 
         void box(double x, double y, double z, double hx, double hy, double hz, Role r) {
@@ -206,6 +209,41 @@ public final class VehicleMesh {
             // Thwarts: a helm seat aft, and on a barge a second forward.
             box(0, deck * 0.72, -hl * 0.62, width(-0.62) - 0.06, 0.035, 0.12, Role.WOOD);
             if (d.chassis() == VehiclePart.BARGE) box(0, deck * 0.72, hl * 0.62, width(0.62) - 0.06, 0.035, 0.12, Role.WOOD);
+        }
+
+        // ---- an airship's lift bag ---------------------------------------------------------------------------------
+
+        /** Where the lift bag hangs: its middle's height and its radius. */
+        double[] bag() {
+            double r = d.chassis().heavy() ? 1.15 : 0.9;
+            return new double[]{deck + 1.75 + r, r};
+        }
+
+        /** The lift bag over an airship's bed: an eight-sided canvas bag, banded, roped to the rail, a burner under it. */
+        void envelope() {
+            double[] b = bag();
+            double r = b[1], breath = Math.sin(t * 0.05) * 0.015, y = b[0] + breath, len = hl * 1.15;
+            barZ(0, y, 0, len, r, Role.CLOTH);
+            for (int s = -1; s <= 1; s += 2) {
+                barZ(0, y, s * (len + 0.16), 0.17, r * 0.72, Role.CLOTH); // rounded ends
+                barZ(0, y, s * (len + 0.4), 0.09, r * 0.4, Role.CLOTH);
+                barZ(0, y, s * len * 0.5, 0.05, r + 0.025, Role.ACCENT); // bands
+            }
+            barZ(0, y, 0, 0.05, r + 0.025, Role.ACCENT);
+            if (d.looks().crest()) for (int sx = -1; sx <= 1; sx += 2) box(sx * (r + 0.012), y, 0, 0.004, 0.38, 0.34, Role.CREST);
+            // Four ropes from the rail's corners to the bag, and a copper burner on an iron ring under its mouth.
+            double rail = deck + 0.5, under = y - r * 0.82;
+            for (int sx = -1; sx <= 1; sx += 2)
+                for (int sz = -1; sz <= 1; sz += 2)
+                    rod(sx * (hw - 0.02), rail, sz * (hl - 0.05), sx * r * 0.55, under, sz * len * 0.7, 0.014, 0.014, Role.ROPE);
+            box(0, y - r - 0.05, 0, 0.2, 0.025, 0.2, Role.IRON);
+            box(0, y - r - 0.17, 0, 0.1, 0.1, 0.1, Role.COPPER);
+            // A fin at the tail and two skids under the bed to land on.
+            box(0, y, -len - 0.5, 0.012, r * 0.6, 0.28, Role.BANNER, Math.sin(t * 0.12) * (moving ? 0.12 : 0.04), 0);
+            for (int sx = -1; sx <= 1; sx += 2) {
+                box(sx * (hw - 0.16), 0.05, 0, 0.05, 0.05, hl + 0.12, Role.DARK_WOOD);
+                rodYZ(sx * (hw - 0.16), 0.05, hl + 0.1, 0.2, hl + 0.3, 0.045, Role.DARK_WOOD);
+            }
         }
 
         // ---- the bed of a cart or wagon ----------------------------------------------------------------------------
@@ -712,7 +750,8 @@ public final class VehicleMesh {
             else bed();
             if (d.has(VehiclePart.WHEELS)) wheels();
             if (d.has(VehiclePart.LEGS)) legs();
-            if (!sea && !d.has(VehiclePart.SPRING_ENGINE) && !d.has(VehiclePart.LEGS) && !d.has(VehiclePart.RAM)) hitch();
+            if (air) envelope();
+            if (!sea && !air && !d.has(VehiclePart.SPRING_ENGINE) && !d.has(VehiclePart.LEGS) && !d.has(VehiclePart.RAM)) hitch();
 
             // Mast: a sail on a boat, or a banner (a boat's at the mast step, a land vehicle's beside the bench).
             for (VehiclePart p : d.on(Mount.MAST)) {

@@ -39,7 +39,8 @@ public class VehicleWorkshopScreen extends Screen {
     private static final Theme T = Theme.CAMP;
     private static final int W = 560, H = 230, LEFT = 160, RIGHT = 170, MIN_PREVIEW = 96, ROW = 17;
     private static final int GOOD = 0xFF3E8E4E, BAD = 0xFFB03A3A;
-    private static final List<VehiclePart> CHASSIS = List.of(VehiclePart.CART, VehiclePart.WAGON, VehiclePart.SKIFF, VehiclePart.BARGE);
+    private static final List<VehiclePart> CHASSIS = List.of(VehiclePart.CART, VehiclePart.WAGON, VehiclePart.SKIFF, VehiclePart.BARGE,
+            VehiclePart.SKYCART, VehiclePart.SKYBARGE);
 
     private WorkshopPayloads.Open msg;
     private VehicleDesign design;
@@ -332,7 +333,8 @@ public class VehicleWorkshopScreen extends Screen {
             y += 2;
         }
         boolean sea = d.chassis().domain == VehiclePart.Domain.SEA;
-        String speed = sea ? String.format("Speed %.0f at sea, %.0f on rivers", s.seaSpeed(), s.speed())
+        String speed = VehicleRules.flies(d) ? String.format("Speed %.0f in the air, up to %d blocks above the ground", s.speed(), VehicleRules.CEILING)
+                : sea ? String.format("Speed %.0f at sea, %.0f on rivers", s.seaSpeed(), s.speed())
                 : d.has(VehiclePart.LEGS) ? String.format("Speed %.1f on any ground", s.speed())
                 : String.format("Speed %.0f on roads, %.0f off them", s.speed(), s.speed() / 2);
         y = line(g, speed, x, y, tw, T.cardText());

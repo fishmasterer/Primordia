@@ -185,8 +185,9 @@ public final class JournalGuide {
                     "Robbers prey on trade routes. A Waystation costs your town 20 materials and guards every route that passes within 64 blocks, for 128 blocks either way.")),
             new Page("vehicles", "Vehicles", List.of(
                     "Build a Workshop from its Blueprint at the Town Hall. Then craft a Vehicle Workshop and place it on your town's land.",
-                    "Use the Vehicle Workshop to design a vehicle: a chassis (Cart or Wagon on land, Skiff or Barge at sea), then parts. Pay the materials in person, and it is built in front of the Workshop in 2 minutes, or 4 for a heavy chassis.",
+                    "Use the Vehicle Workshop to design a vehicle: a chassis (Cart or Wagon on land, Skiff or Barge at sea, Skycart or Skybarge in the air), then parts. Pay in person, and it is built by the Workshop in 2 minutes, or 4 for a heavy one.",
                     "Any body can steer a light chassis. A heavy one needs a large body or a Spring engine. Add a cargo crate for a hold.",
+                    "An airship needs no wheels or sail. Drive forward and look up to climb or down to sink, up to 48 blocks above the ground. It hovers when you stop, and settles to the ground with nobody aboard.",
                     "Each vehicle costs your town 1 wealth a day. Designs you save go in your town's blueprint book.")),
             new Page("charters", "Charter cities", List.of(
                     "Your Town Hall grants a Charter at level 3 and another at level 5.",

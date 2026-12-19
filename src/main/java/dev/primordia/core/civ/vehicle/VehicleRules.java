@@ -47,12 +47,13 @@ public final class VehicleRules {
         int motion = 0;
         for (VehiclePart p : d.parts()) {
             if (p.chassis()) out.add("Only one chassis per vehicle.");
-            else if (!p.domain.fits(c.domain)) out.add(p.title + " doesn't fit a " + (c.domain == VehiclePart.Domain.SEA ? "boat." : "land chassis."));
+            else if (!p.domain.fits(c.domain)) out.add(p.title + " doesn't fit " + (c.domain == VehiclePart.Domain.SEA ? "a boat."
+                    : c.domain == VehiclePart.Domain.AIR ? "an airship." : "a land chassis."));
             if (p.kind == VehiclePart.Kind.MOTION) motion++;
         }
         if (c.domain == VehiclePart.Domain.LAND) {
             if (d.count(VehiclePart.WHEELS) + d.count(VehiclePart.LEGS) != 1) out.add("A land vehicle needs wheels or legs (one set).");
-        } else {
+        } else if (c.domain == VehiclePart.Domain.SEA) {
             if (motion == 0) out.add("A boat needs a sail or oars.");
             if (d.count(VehiclePart.SAIL) > 1 || d.count(VehiclePart.OARS) > 1) out.add("One sail and one set of oars at most.");
         }
@@ -65,7 +66,8 @@ public final class VehicleRules {
                 out.add(f.part().title + " can't go on the " + f.mount().title.toLowerCase() + ".");
         for (Mount m : Mount.values()) {
             int n = d.on(m).size(), room = m.room(c);
-            if (n > room) out.add(room == 0 ? "A " + c.title + " has nothing " + m.title.toLowerCase() + " it."
+            if (n > room) out.add(room == 0 && m == Mount.MAST ? "A " + c.title + "'s lift bag is where a mast would stand."
+                    : room == 0 ? "A " + c.title + " has nothing " + m.title.toLowerCase() + " it."
                     : "The " + m.title.toLowerCase() + " holds " + room + (room == 1 ? " part." : " parts."));
         }
         return out;
@@ -158,7 +160,7 @@ public final class VehicleRules {
      */
     public static double groundFactor(VehicleDesign d, Ground g) {
         boolean sea = d.chassis().domain == VehiclePart.Domain.SEA;
-        if (g == Ground.AIR) return 1.0;
+        if (g == Ground.AIR || flies(d)) return 1.0; // an airship hangs from its bag: the ground under it is nothing to it
         if (sea) return g == Ground.OPEN_SEA || g == Ground.RIVER ? 1.0 : 0.1;
         if (g == Ground.OPEN_SEA || g == Ground.RIVER) return 0.25;
         if (d.has(VehiclePart.LEGS)) return 1.0;
@@ -171,6 +173,42 @@ public final class VehicleRules {
         boolean sea = d.chassis().domain == VehiclePart.Domain.SEA;
         double base = sea && g == Ground.OPEN_SEA ? s.seaSpeed() : s.speed();
         return base * groundFactor(d, g);
+    }
+
+    // ---- flight ------------------------------------------------------------------------------------------------
+
+    /** An airship climbs and sinks at up to this (blocks a second), and settles at {@link #SETTLE} with nobody aboard. */
+    public static final double CLIMB = 3.0, SETTLE = 1.0;
+    /** It flies no higher than this above the ground under it: over any wall, under the clouds. */
+    public static final int CEILING = 48;
+    /** A crewed airship following its leader on foot holds this far above them. */
+    public static final int ESCORT_HEIGHT = 6;
+
+    public static boolean flies(VehicleDesign d) {
+        return d.chassis().domain == VehiclePart.Domain.AIR;
+    }
+
+    /** How an airship moves for a driver's look: the share of its speed it makes forward, and its climb (blocks a second). */
+    public record Flight(double forward, double climb) {}
+
+    /**
+     * An airship goes where its driver looks while they drive forward: {@code pitch} is the look in degrees, negative
+     * up. Within 10 degrees of level it flies level; past that it climbs or sinks with the look, giving up forward
+     * speed for it. Backing up or standing still it hovers. {@code height} is how far it is above the ground.
+     */
+    public static Flight flight(double pitch, double throttle, double height) {
+        if (throttle <= 0) return new Flight(1, 0);
+        double a = Math.max(-80, Math.min(80, pitch));
+        if (Math.abs(a) < 10) return new Flight(1, 0);
+        double climb = -Math.sin(Math.toRadians(a)) * CLIMB;
+        if (climb > 0 && height >= CEILING) climb = 0;
+        return new Flight(Math.cos(Math.toRadians(a)), climb);
+    }
+
+    /** A crewed airship's climb toward the height it should hold, eased so it doesn't bob. */
+    public static double climbToward(double want, double now, double height) {
+        double climb = Math.max(-CLIMB, Math.min(CLIMB, (want - now) * 0.5));
+        return climb > 0 && height >= CEILING ? 0 : climb;
     }
 
     /** Whether this rider can drive: light chassis anyone; heavy ones a large body unless there's an engine. */

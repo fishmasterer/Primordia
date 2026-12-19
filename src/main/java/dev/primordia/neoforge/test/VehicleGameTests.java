@@ -342,6 +342,37 @@ public final class VehicleGameTests {
         });
     }
 
+    /** A crewed airship lifts to hold station over its leader, and settles to the ground once its crew climbs down. */
+    @GameTest(template = "floor", batch = "vehicle_air", timeoutTicks = 200)
+    public static void anAirshipFliesWithItsCrewAndSettlesWithoutOne(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        var at = helper.absoluteVec(new net.minecraft.world.phys.Vec3(4.5, 1, 4.5));
+        p.moveTo(at.x, at.y, at.z, 0, 0);
+        VehicleEntity v = Vehicles.spawn(level, helper.absolutePos(new BlockPos(3, 1, 3)), design(VehiclePart.SKYCART, VehiclePart.CARGO_CRATE), null, 0);
+        helper.assertTrue(v != null && v.isNoGravity() && v.getMaxHealth() == 15, "A skycart hangs from its bag");
+        double ground = v.getY();
+        var guard = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 1));
+        guard.tame(p);
+        guard.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID()));
+        dev.primordia.neoforge.work.Work.setJob(guard, dev.primordia.core.work.Job.GUARD);
+        Vehicles.whistleCrew(p, v);
+        helper.assertTrue(v.crewMode() == dev.primordia.core.civ.vehicle.CrewOrders.Mode.FOLLOW && guard.getVehicle() == v, "The guard crews it");
+        helper.runAfterDelay(70, () -> {
+            double up = v.getY() - p.getY();
+            helper.assertTrue(Math.abs(up - VehicleRules.ESCORT_HEIGHT) < 1.0, "It holds station over its leader: " + up + " blocks up");
+            helper.assertTrue(v.ground() == VehicleRules.Ground.AIR, "It knows it is in the air: " + v.ground());
+            Vehicles.whistleCrew(p, v);
+            Vehicles.whistleCrew(p, v);
+            helper.assertTrue(guard.getVehicle() == null && guard.hasEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING), "The crew drifts down from it");
+            helper.runAfterDelay(110, () -> {
+                helper.assertTrue(v.getY() - ground < 0.6, "With nobody aboard it settles to the ground: " + (v.getY() - ground));
+                v.discard();
+                helper.succeed();
+            });
+        });
+    }
+
     @GameTest(template = "floor", batch = "vehicle_stone", timeoutTicks = 80)
     public static void aCatapultStoneFliesAndLands(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();

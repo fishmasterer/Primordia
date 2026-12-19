@@ -117,9 +117,10 @@ public record VehicleDesign(String name, VehiclePart chassis, List<Fitted> fitte
     public VehicleDesign withChassis(VehiclePart c) {
         if (!c.chassis()) throw new IllegalArgumentException(c + " is not a chassis");
         List<VehiclePart> kept = new ArrayList<>();
-        for (VehiclePart p : parts()) if (p.domain.fits(c.domain) && kept.size() < VehicleRules.slots(c)) kept.add(p);
+        for (VehiclePart p : parts())
+            if (p.domain.fits(c.domain) && kept.size() < VehicleRules.slots(c) && p.mounts().stream().anyMatch(m -> m.room(c) > 0)) kept.add(p);
         boolean motion = kept.stream().anyMatch(p -> p.kind == VehiclePart.Kind.MOTION);
-        if (!motion) {
+        if (!motion && c.domain != VehiclePart.Domain.AIR) { // an airship's lift bag is part of its chassis
             VehiclePart m = c.domain == VehiclePart.Domain.SEA ? VehiclePart.OARS : VehiclePart.WHEELS;
             if (kept.size() >= VehicleRules.slots(c)) kept.remove(kept.size() - 1);
             kept.add(0, m);

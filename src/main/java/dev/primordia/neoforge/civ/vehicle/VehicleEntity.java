@@ -172,7 +172,17 @@ public class VehicleEntity extends LivingEntity {
         var step = getAttribute(Attributes.STEP_HEIGHT);
         if (step != null) step.setBaseValue(stats.stepHeight());
         if (fresh) setHealth(stats.hull());
+        // An airship's own travel carries it; without gravity the server also knows a floating vehicle is meant to float.
+        if (!level().isClientSide) setNoGravity(VehicleRules.flies(design));
         refreshDimensions();
+    }
+
+    /** Anyone who leaves an airship in the air, or loses it there, drifts down instead of falling. */
+    @Override
+    protected void removePassenger(Entity passenger) {
+        super.removePassenger(passenger);
+        if (!level().isClientSide && design != null && VehicleRules.flies(design) && passenger instanceof LivingEntity l && heightAboveGround() > 3)
+            l.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING, 200, 0, false, false));
     }
 
     @Override
@@ -196,6 +206,8 @@ public class VehicleEntity extends LivingEntity {
             case WAGON -> EntityDimensions.scalable(2.2f, 1.3f);
             case SKIFF -> EntityDimensions.scalable(1.6f, 0.8f);
             case BARGE -> EntityDimensions.scalable(2.6f, 0.9f);
+            case SKYCART -> EntityDimensions.scalable(1.6f, 0.9f);
+            case SKYBARGE -> EntityDimensions.scalable(2.2f, 1.0f);
             default -> EntityDimensions.scalable(1.6f, 1.1f);
         };
     }
@@ -364,15 +376,23 @@ public class VehicleEntity extends LivingEntity {
     @Override
     public void travel(Vec3 input) {
         if (!isControlledByLocalInstance() || !isAlive()) return;
-        boolean sea = design.chassis().domain == VehiclePart.Domain.SEA;
+        boolean sea = design.chassis().domain == VehiclePart.Domain.SEA, air = VehicleRules.flies(design);
         double target = 0;
+        // An airship's climb this tick (blocks a tick): with nobody aboard it settles to the ground.
+        double climb = getPassengers().isEmpty() ? -VehicleRules.SETTLE / 20.0 : 0;
         if (getControllingPassenger() instanceof Player p && VehicleRules.canDrive(design, p.getBbHeight())) {
             double perTick = VehicleRules.speedOn(design, ground) / 20.0;
             if (input.z > 0) target = perTick;
             else if (input.z < 0) target = -perTick * 0.35;
+            if (air) {
+                VehicleRules.Flight f = VehicleRules.flight(p.getXRot(), input.z, heightAboveGround());
+                target *= f.forward();
+                climb = f.climb() / 20.0;
+            }
         } else if (!level().isClientSide && crewMode != dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE
                 && driver() instanceof LivingEntity d && !(d instanceof Player) && VehicleRules.canDrive(design, d.getBbHeight())) {
             target = VehicleRules.speedOn(design, ground) / 20.0 * crewThrottle();
+            if (air) climb = crewClimb() / 20.0;
         }
         float yaw = getYRot() * Mth.DEG_TO_RAD;
         Vec3 fwd = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
@@ -382,9 +402,13 @@ public class VehicleEntity extends LivingEntity {
         double next = along + Mth.clamp(target - along, -accel * 2, accel);
         if (target == 0) next *= 0.85;
         double vy = v.y;
-        if (isInWater()) {
+        if (air && !(isInWater() && climb <= 0)) {
+            // The bag carries it: it eases to the climb its driver asks for, and hovers when they ask for none.
+            vy += Mth.clamp(climb - vy, -0.02, 0.02);
+            resetFallDistance();
+        } else if (isInWater()) {
             double depth = getFluidHeight(FluidTags.WATER);
-            if (sea) vy = vy * 0.6 + (depth - 0.25) * 0.08;
+            if (sea || air) vy = vy * 0.6 + (depth - 0.25) * 0.08; // an airship set down on water floats
             else vy = vy * 0.8 - 0.01;
         } else {
             vy = (vy - 0.08) * 0.98;
@@ -392,6 +416,20 @@ public class VehicleEntity extends LivingEntity {
         setDeltaMovement(fwd.x * next, vy, fwd.z * next);
         move(MoverType.SELF, getDeltaMovement());
         if (horizontalCollision) setDeltaMovement(getDeltaMovement().multiply(0.2, 1, 0.2));
+    }
+
+    /** How far the vehicle is above the ground (or water) under it. */
+    double heightAboveGround() {
+        return getY() - level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, Mth.floor(getX()), Mth.floor(getZ()));
+    }
+
+    /** A guard crew's climb this tick (blocks a second): they hold station over a leader on foot, level with one who flies. */
+    private double crewClimb() {
+        if (crewMode != dev.primordia.core.civ.vehicle.CrewOrders.Mode.FOLLOW) return 0;
+        Player leader = crewLeader == null ? null : level().getPlayerByUUID(crewLeader);
+        if (leader == null || leader.isSpectator()) return 0;
+        double want = leader.getVehicle() instanceof VehicleEntity lv ? lv.getY() : leader.getY() + VehicleRules.ESCORT_HEIGHT;
+        return VehicleRules.climbToward(want, getY(), heightAboveGround());
     }
 
     /** A guard crew's steering this tick: turns the vehicle, and says how hard to drive (0 to 1). */
@@ -417,7 +455,7 @@ public class VehicleEntity extends LivingEntity {
         if (isInWater()) {
             return level().getBiome(blockPosition()).is(BiomeTags.IS_OCEAN) ? VehicleRules.Ground.OPEN_SEA : VehicleRules.Ground.RIVER;
         }
-        if (!onGround()) return ground;
+        if (!onGround()) return VehicleRules.flies(design) ? VehicleRules.Ground.AIR : ground;
         BlockPos below = getBlockPosBelowThatAffectsMyMovement();
         boolean road = level().getBlockState(below).is(Vehicles.ROAD) || level().getBlockState(below.above()).is(Vehicles.ROAD)
                 || level().getBlockState(blockPosition()).is(Vehicles.ROAD);

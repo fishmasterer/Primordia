@@ -25,6 +25,7 @@ public enum Mount {
     /** How many parts this mount holds on a chassis: a heavy deck holds two, every other mount one, and a boat has nothing under it. */
     public int room(VehiclePart chassis) {
         if (this == UNDER) return chassis.domain == VehiclePart.Domain.LAND ? 1 : 0;
+        if (this == MAST && chassis.domain == VehiclePart.Domain.AIR) return 0; // the lift bag is where a mast would stand
         if (this == DECK) return chassis.heavy() ? 2 : 1;
         return 1;
     }

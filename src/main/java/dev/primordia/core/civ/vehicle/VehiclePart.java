@@ -4,7 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * The first vehicle release's parts, land and sea (civilization-stage-research.md section 9.6, with the ram and
+ * The vehicle parts, land, sea and air (civilization-stage-research.md section 9.6, with the ram and
  * catapult jobs from civilization-win-routes.md 4.3). Parts set every stat; looks ({@link VehicleLooks}) set none.
  *
  * <p>Speeds are blocks a second against vanilla: sprinting 5.6, a boat 8, a horse about 9.5. Cargo vehicles stay at
@@ -22,6 +22,12 @@ public enum VehiclePart {
             "Light boat.", cost("#minecraft:planks", 20)),
     BARGE("barge", "Barge", Kind.CHASSIS, Domain.SEA, Tier.COPPER, 4, 32, 40,
             "Heavy boat. Needs a large body or a Spring engine to move it.", cost("#minecraft:planks", 24, "minecraft:copper_ingot", 12)),
+    SKYCART("skycart", "Skycart", Kind.CHASSIS, Domain.AIR, Tier.REDSTONE, 7, 6, 15,
+            "Light airship: a cart slung under a lift bag. Look up or down as you drive to climb or sink.",
+            cost("#minecraft:planks", 16, "#minecraft:wool", 12, "minecraft:redstone", 8)),
+    SKYBARGE("skybarge", "Skybarge", Kind.CHASSIS, Domain.AIR, Tier.DIAMOND, 5, 20, 30,
+            "Heavy airship. Needs a large body or a Spring engine to drive it.",
+            cost("#minecraft:planks", 24, "#minecraft:wool", 24, "minecraft:redstone", 12, "minecraft:diamond", 2)),
     // ---- motion ----
     WHEELS("wheels", "Wheels", Kind.MOTION, Domain.LAND, Tier.WOOD, 0, 0, 0,
             "Full speed on paths and roads, half on rough ground.", cost("#minecraft:planks", 4, "minecraft:stick", 4)),
@@ -54,7 +60,7 @@ public enum VehiclePart {
     public enum Kind { CHASSIS, MOTION, JOB, EXTRA }
 
     public enum Domain {
-        LAND, SEA, ANY;
+        LAND, SEA, AIR, ANY;
 
         public boolean fits(Domain chassis) {
             return this == ANY || this == chassis;
@@ -91,7 +97,7 @@ public enum VehiclePart {
     /** The mounts this part can sit on, best first (where it goes when none is chosen). */
     public java.util.List<Mount> mounts() {
         return switch (this) {
-            case CART, WAGON, SKIFF, BARGE -> java.util.List.of();
+            case CART, WAGON, SKIFF, BARGE, SKYCART, SKYBARGE -> java.util.List.of();
             case WHEELS, LEGS -> java.util.List.of(Mount.UNDER);
             case SAIL, BANNER_MAST -> java.util.List.of(Mount.MAST);
             case OARS -> java.util.List.of(Mount.SIDES);
@@ -112,7 +118,7 @@ public enum VehiclePart {
 
     /** Heavy chassis: 4 part slots, 4 seats, 4 minutes to build. */
     public boolean heavy() {
-        return this == WAGON || this == BARGE;
+        return this == WAGON || this == BARGE || this == SKYBARGE;
     }
 
     public static java.util.Optional<VehiclePart> byId(String id) {
