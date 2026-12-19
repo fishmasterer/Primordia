@@ -62,7 +62,7 @@ public class WindupMeleeGoal extends MeleeAttackGoal {
         // Keep to one way round: a new path every few ticks can pick the other side each time and get nowhere. It is
         // planned again only when the last one ran out or the spot behind the target has moved (it turned or walked).
         double[] to = PackTactics.flankPoint(t.getX(), t.getZ(), t.yBodyRot, PackTactics.FLANK_DISTANCE + t.getBbWidth() / 2 + mob.getBbWidth() / 2,
-                dx, dz, (mob.getId() & 1) == 0);
+                dx, dz, freeSide(t));
         boolean moved = flankTo == null || (to[0] - flankTo[0]) * (to[0] - flankTo[0]) + (to[1] - flankTo[1]) * (to[1] - flankTo[1]) > 1.5 * 1.5;
         if (flanked < flankRetry) return false; // no way round a moment ago: straight in for now
         if (flanked == 1 || moved || mob.getNavigation().isDone()) {
@@ -87,6 +87,26 @@ public class WindupMeleeGoal extends MeleeAttackGoal {
                         && (creature.isTame() ? o.isTame() && creature.isAlliedTo(o)
                         : !o.isTame() && dev.primordia.neoforge.wild.FoodChains.sameHerd(creature, o))).size();
         return n;
+    }
+
+    /**
+     * Which way round to go when dead ahead of {@code t}: away from the ally nearest it (the one holding its front
+     * is in the way on its own side, and a flanker that picks that side only pushes against it). With no ally
+     * about, by id, so two flankers split.
+     *
+     * @return true for the target's left ({@link PackTactics#flankPoint}'s {@code tie})
+     */
+    private boolean freeSide(LivingEntity t) {
+        LivingEntity near = null;
+        LivingEntity owner = creature.getOwner();
+        if (owner != null && owner.isAlive() && owner.distanceToSqr(t) < 5 * 5) near = owner;
+        for (CreatureEntity o : mob.level().getEntitiesOfClass(CreatureEntity.class, t.getBoundingBox().inflate(8),
+                o -> o != creature && o.isAlive() && o.getTarget() == t && o.isTame() == creature.isTame()))
+            if (near == null || o.distanceToSqr(t) < near.distanceToSqr(t)) near = o;
+        if (near == null) return (mob.getId() & 1) == 0;
+        double rad = Math.toRadians(t.yBodyRot);
+        double lateral = (near.getX() - t.getX()) * Math.cos(rad) + (near.getZ() - t.getZ()) * Math.sin(rad);
+        return lateral <= 0;
     }
 
     /** Waiting for an attack slot: keeps {@link SignatureMoves#WAIT_MIN}..{@link SignatureMoves#WAIT_MAX} blocks off, sidestepping round. */
