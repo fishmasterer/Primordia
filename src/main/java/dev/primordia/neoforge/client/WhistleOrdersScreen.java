@@ -18,9 +18,10 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * nothing. The game doesn't pause. Its wedges follow the stage ({@link OrderWheel#forStage}): the pack, then the
  * tribe, then the town's guards.
  */
-public class WhistleOrdersScreen extends Screen {
+public class WhistleOrdersScreen extends Screen implements PadWheel {
     static final int RING = 72, DEAD = 18, DISC = RING + 17;
     private int hovered = -1;
+    private final PadWheel.Aim aim = new PadWheel.Aim();
     private final List<OrderWheel.Entry> entries;
 
     public WhistleOrdersScreen() {
@@ -68,7 +69,7 @@ public class WhistleOrdersScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
         int cx = width / 2, cy = height / 2, n = entries.size();
-        hovered = WhistleRules.wedge(mouseX - cx, mouseY - cy, n, DEAD);
+        hovered = aim.wedge(mouseX, mouseY, cx, cy, n, DEAD);
         // A soft dark disc, so the ring reads over sky and grass alike.
         for (int dy = -DISC; dy <= DISC; dy++) {
             int half = (int) Math.sqrt(DISC * DISC - dy * dy);
@@ -126,6 +127,16 @@ public class WhistleOrdersScreen extends Screen {
         hovered = WhistleRules.wedge(mouseX - width / 2.0, mouseY - height / 2.0, entries.size(), DEAD);
         give();
         return true;
+    }
+
+    @Override
+    public void padAim(float x, float y) {
+        aim.stick(x, y);
+    }
+
+    @Override
+    public void padConfirm() {
+        give();
     }
 
     private void give() {

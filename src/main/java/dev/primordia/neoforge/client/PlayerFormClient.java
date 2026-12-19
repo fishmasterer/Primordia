@@ -60,6 +60,12 @@ public final class PlayerFormClient {
     public static final KeyMapping STANCE = new KeyMapping("key.primordia.stance", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, CATEGORY);
     /** The team menu: name, members and where they are, and the leader's controls. */
     public static final KeyMapping TEAM = new KeyMapping("key.primordia.team", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, CATEGORY);
+    /**
+     * Hold for the action wheel ({@link ActionWheelScreen}): the journal, stance, play-style ability, heavy move, team
+     * menu and camera on one held button. Unbound on the keyboard, which has a key for each; it is for controllers
+     * (Controlify binds it to View/Back), which run out of buttons.
+     */
+    public static final KeyMapping ACTIONS = new KeyMapping("key.primordia.actions", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), CATEGORY);
 
     /** Client-side guess of when each ability was last used, for the HUD; the server has the real cooldown. */
     static final long[] lastUsed = {-100000, -100000, -100000, -100000};
@@ -76,6 +82,7 @@ public final class PlayerFormClient {
             e.register(TEAM);
             e.register(STYLE_ABILITY);
             e.register(HEAVY);
+            e.register(ACTIONS);
             for (KeyMapping k : ABILITY) e.register(k);
         }
     }
@@ -163,25 +170,17 @@ public final class PlayerFormClient {
             ClientForms.tick();
             Minecraft mc = Minecraft.getInstance();
             if (mc.player == null || mc.screen != null) return;
-            while (STYLE_ABILITY.consumeClick()) PacketDistributor.sendToServer(dev.primordia.neoforge.network.UseStyleAbilityPayload.INSTANCE);
-            while (JOURNAL.consumeClick()) PacketDistributor.sendToServer(dev.primordia.neoforge.network.OpenJournalPayload.INSTANCE);
-            while (TEAM.consumeClick()) mc.setScreen(new TeamScreen());
+            while (STYLE_ABILITY.consumeClick()) useStyleAbility();
+            while (JOURNAL.consumeClick()) openJournal();
+            while (TEAM.consumeClick()) openTeam();
+            while (ACTIONS.consumeClick()) mc.setScreen(new ActionWheelScreen());
             while (ORDERS.consumeClick()) {
                 if (mc.player.getMainHandItem().getItem() instanceof dev.primordia.neoforge.progress.BoneWhistleItem
                         || mc.player.getOffhandItem().getItem() instanceof dev.primordia.neoforge.progress.BoneWhistleItem)
                     mc.setScreen(new WhistleOrdersScreen());
                 else mc.player.displayClientMessage(net.minecraft.network.chat.Component.translatable("primordia.ui.wheel.need_whistle"), true);
             }
-            while (STANCE.consumeClick()) {
-                // A Spawnling's call key calls a mate (it has no social stance yet).
-                if (dev.primordia.neoforge.stage.Stages.isSpawnling(mc.player)) {
-                    PacketDistributor.sendToServer(dev.primordia.neoforge.network.CallMatePayload.INSTANCE);
-                    continue;
-                }
-                if (ClientForms.self().isEmpty()) continue;
-                ClientState.socialStance = !ClientState.socialStance;
-                PacketDistributor.sendToServer(new dev.primordia.neoforge.network.SetStancePayload(ClientState.socialStance));
-            }
+            while (STANCE.consumeClick()) toggleStance();
             if (ClientForms.self().isEmpty()) ClientState.socialStance = false;
             if (ClientState.socialStance) {
                 for (int i = 0; i < ABILITY.length; i++) {
@@ -194,13 +193,7 @@ public final class PlayerFormClient {
                 }
                 return;
             }
-            while (HEAVY.consumeClick()) {
-                var self = ClientForms.self().orElse(null);
-                if (self == null || !hasHeavy(self.genome)) continue;
-                long now = mc.level.getGameTime();
-                if (now - heavyUsed >= dev.primordia.core.companion.HeavyMoves.COOLDOWN_TICKS) heavyUsed = now;
-                PacketDistributor.sendToServer(new UseAbilityPayload(dev.primordia.neoforge.form.PlayerHeavy.SLOT));
-            }
+            while (HEAVY.consumeClick()) useHeavy();
             for (int i = 0; i < ABILITY.length; i++) {
                 while (ABILITY[i].consumeClick()) {
                     if (ClientForms.self().isEmpty()) continue;
@@ -235,6 +228,43 @@ public final class PlayerFormClient {
             LookCard.render(e.getGuiGraphics(), mc);
             RecapCard.render(e.getGuiGraphics(), mc);
         }
+    }
+
+    // The actions behind the keys, shared with the action wheel (ActionWheelScreen).
+
+    static void useStyleAbility() {
+        PacketDistributor.sendToServer(dev.primordia.neoforge.network.UseStyleAbilityPayload.INSTANCE);
+    }
+
+    static void openJournal() {
+        PacketDistributor.sendToServer(dev.primordia.neoforge.network.OpenJournalPayload.INSTANCE);
+    }
+
+    static void openTeam() {
+        Minecraft.getInstance().setScreen(new TeamScreen());
+    }
+
+    static void toggleStance() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        // A Spawnling's call key calls a mate (it has no social stance yet).
+        if (dev.primordia.neoforge.stage.Stages.isSpawnling(mc.player)) {
+            PacketDistributor.sendToServer(dev.primordia.neoforge.network.CallMatePayload.INSTANCE);
+            return;
+        }
+        if (ClientForms.self().isEmpty()) return;
+        ClientState.socialStance = !ClientState.socialStance;
+        PacketDistributor.sendToServer(new dev.primordia.neoforge.network.SetStancePayload(ClientState.socialStance));
+    }
+
+    /** The heavy part move, only in combat stance and only for a body that has one (as the key). */
+    static void useHeavy() {
+        Minecraft mc = Minecraft.getInstance();
+        var self = ClientForms.self().orElse(null);
+        if (mc.level == null || self == null || ClientState.socialStance || !hasHeavy(self.genome)) return;
+        long now = mc.level.getGameTime();
+        if (now - heavyUsed >= dev.primordia.core.companion.HeavyMoves.COOLDOWN_TICKS) heavyUsed = now;
+        PacketDistributor.sendToServer(new UseAbilityPayload(dev.primordia.neoforge.form.PlayerHeavy.SLOT));
     }
 
     /** The server says how long an ability really has left (e.g. a missed lunge refunded half). */
