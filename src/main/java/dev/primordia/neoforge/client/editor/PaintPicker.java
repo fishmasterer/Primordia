@@ -17,15 +17,15 @@ import java.util.function.Supplier;
  * sixteen starter swatches and the colours used lately. The editor puts its own buttons (which colour, pattern,
  * hex, Revert, Done) over the card's free spaces; this widget only takes clicks on its own areas.
  */
-final class PaintPicker extends AbstractWidget {
-    static final int W = 232, H = 150;
+public final class PaintPicker extends AbstractWidget {
+    public static final int W = 232, H = 150;
     // Areas, relative to the card's corner.
     static final int SV_X = 8, SV_Y = 26, SV_W = 150, SV_H = 48;
     static final int HUE_X = 8, HUE_Y = 80, HUE_W = 216, HUE_H = 8;
     static final int SW_X = 8, SW_Y = 94, SW = 12, SW_GAP = 1;
     static final int RECENT_X = 50, RECENT_Y = 110;
     /** The current colour's swatch, beside the shade box. */
-    static final int NOW_X = 166, NOW_Y = 26, NOW_W = 58, NOW_H = 22;
+    public static final int NOW_X = 166, NOW_Y = 26, NOW_W = 58, NOW_H = 22;
 
     private final Theme theme;
     private final int[] palette;
@@ -36,7 +36,7 @@ final class PaintPicker extends AbstractWidget {
     private enum Grab { NONE, SV, HUE }
     private Grab grab = Grab.NONE;
 
-    PaintPicker(int x, int y, Theme theme, int[] palette, Supplier<List<Integer>> recent, int colour, IntConsumer onPick) {
+    public PaintPicker(int x, int y, Theme theme, int[] palette, Supplier<List<Integer>> recent, int colour, IntConsumer onPick) {
         super(x, y, W, H, Component.empty());
         this.theme = theme;
         this.palette = palette;
@@ -46,7 +46,7 @@ final class PaintPicker extends AbstractWidget {
     }
 
     /** Shows {@code rgb} without reporting it (when switching which colour is being painted). */
-    void show(int rgb) {
+    public void show(int rgb) {
         colour = rgb & 0xFFFFFF;
         double[] hsv = PaintColours.toHsv(colour);
         // A grey has no hue of its own: keep the strip where it was.
@@ -145,7 +145,7 @@ final class PaintPicker extends AbstractWidget {
     }
 
     /** True while the shade box or hue strip is being dragged. */
-    boolean grabbing() {
+    public boolean grabbing() {
         return grab != Grab.NONE;
     }
 

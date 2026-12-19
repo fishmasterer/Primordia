@@ -312,6 +312,7 @@ public final class Primordia {
         dev.primordia.neoforge.civ.travel.Waystations.register(modBus);
         dev.primordia.neoforge.civ.rival.Robbery.register();
         dev.primordia.neoforge.civ.rival.WellspringWorld.register();
+        dev.primordia.neoforge.tribe.TribeOffers.register();
         dev.primordia.neoforge.ownership.OwnershipCommands.register();
         dev.primordia.neoforge.sim.GroupSim.register();
         dev.primordia.neoforge.debug.DebugTools.register();
@@ -477,6 +478,8 @@ public final class Primordia {
                 dev.primordia.neoforge.network.TownBlueprintPickPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.WhistleOrderPayload.TYPE, dev.primordia.neoforge.network.WhistleOrderPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.WhistleOrderPayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.OpenOffersPayload.TYPE, dev.primordia.neoforge.network.OpenOffersPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openOffers(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.OpenTownsPayload.TYPE, dev.primordia.neoforge.network.OpenTownsPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openTowns(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.TownsActionPayload.TYPE, dev.primordia.neoforge.network.TownsActionPayload.STREAM_CODEC,

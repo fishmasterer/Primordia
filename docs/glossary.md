@@ -93,7 +93,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Atlas | The item that maps rival cities | |
 | Star Core | What the falling star leaves; each town member takes one, and it crafts the Launch Pad | |
 | Launch Pad | Your town's Voyage block: placing it starts Voyage, using it makes or calls back your ship | launchpad, spaceport |
-| Ship Editor | The screen the Launch Pad opens while your ship stands on it: pick a hull, drive, tank, bay and two tools | shipyard, ship workshop |
+| Ship Editor | The screen the Launch Pad opens while your ship stands on it: laid out as the creature editor is, with a part list, the ship in 3D with a marker on each mount, an inspector and paint for plates and trim | shipyard, ship workshop |
 | Outpost | Your town's colony on a planet, founded with an Outpost Kit; one for each planet | colony base, settlement |
 | Emitter | A block stood within 48 blocks of an outpost; each one (up to three) moves the land a point towards Living every dawn | terraformer, generator |
 | Terraforming | Changing an outpost's land through the stages Barren, Stirring, Green and Living | habitability, greening |

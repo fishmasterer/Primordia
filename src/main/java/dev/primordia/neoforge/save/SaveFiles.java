@@ -67,6 +67,7 @@ public final class SaveFiles {
         world("primordia_rival_acts", SaveFormats.RIVAL_ACTS, dev.primordia.neoforge.civ.rival.RivalActs.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.RivalCityData.NAME, SaveFormats.RIVAL_CITIES, dev.primordia.neoforge.civ.rival.RivalCityData.FACTORY);
         world("primordia_robbery", SaveFormats.ROBBERY, dev.primordia.neoforge.civ.rival.Robbery.Data.FACTORY);
+        world("primordia_tribe_offers", SaveFormats.TRIBE_OFFERS, dev.primordia.neoforge.tribe.TribeOffers.Data.FACTORY);
         world("primordia_wellsprings", SaveFormats.WELLSPRINGS, dev.primordia.neoforge.civ.rival.WellspringWorld.Data.FACTORY);
         world("primordia_signal_posts", SaveFormats.SIGNAL_POSTS, dev.primordia.neoforge.civ.travel.SignalPosts.Data.FACTORY);
         world("primordia_waystations", SaveFormats.WAYSTATIONS, dev.primordia.neoforge.civ.travel.Waystations.Data.FACTORY);

@@ -17,12 +17,15 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * server checks range, the gate and who may do it.
  */
 public record TownHallActionPayload(BlockPos pos, int action, String text) implements CustomPacketPayload {
-    public static final int FOUND = 0, RENAME = 1, RING = 2, BLUEPRINT = 3, FOCUS = 4, CITIZENS = 5, TOWNS = 6;
+    public static final int FOUND = 0, RENAME = 1, RING = 2, BLUEPRINT = 3, FOCUS = 4, CITIZENS = 5, TOWNS = 6, OFFERS = 7,
+            OFFER_ACCEPT = 8, OFFER_DECLINE = 9;
+    /** Room for a name or an id (a UUID is 36 characters, longer than a town's name may be). */
+    static final int MAX_TEXT = 64;
     public static final Type<TownHallActionPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "town_hall_action"));
     public static final StreamCodec<ByteBuf, TownHallActionPayload> STREAM_CODEC = StreamCodec.composite(
             BlockPos.STREAM_CODEC, TownHallActionPayload::pos,
             ByteBufCodecs.VAR_INT, TownHallActionPayload::action,
-            ByteBufCodecs.stringUtf8(TownRules.MAX_NAME), TownHallActionPayload::text,
+            ByteBufCodecs.stringUtf8(MAX_TEXT), TownHallActionPayload::text,
             TownHallActionPayload::new);
 
     @Override

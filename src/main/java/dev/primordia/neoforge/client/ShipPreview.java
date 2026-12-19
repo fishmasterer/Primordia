@@ -18,13 +18,19 @@ public final class ShipPreview {
      * {@code paint}. Returns the transform from ship space (blocks) to the screen, for marking spots on it.
      */
     public static org.joml.Matrix4f draw(GuiGraphics g, ShipDesign d, int x0, int y0, int x1, int y1, float yaw, float pitch, int paint) {
+        return draw(g, d, x0, y0, x1, y1, yaw, pitch, paint, 1);
+    }
+
+    /** As {@link #draw}, {@code zoom} times as large. */
+    public static org.joml.Matrix4f draw(GuiGraphics g, ShipDesign d, int x0, int y0, int x1, int y1, float yaw, float pitch, int paint, float zoom) {
         ShipMesh.Frame f = ShipMesh.frame(d.hull());
         double reach = Math.hypot(f.hl() + 0.6, f.hw() + 0.3), high = 1.7;
         double rad = Math.toRadians(pitch);
         double tall = high * Math.cos(rad) + reach * Math.sin(rad) * 2;
-        float scale = (float) Math.min((x1 - x0) * 0.92 / (2 * reach), (y1 - y0) * 0.8 / Math.max(1, tall));
+        float scale = (float) Math.min((x1 - x0) * 0.92 / (2 * reach), (y1 - y0) * 0.8 / Math.max(1, tall)) * zoom;
         int cx = (x0 + x1) / 2;
-        float groundY = (float) (y1 - (y1 - y0) * 0.1 - reach * Math.sin(rad) * scale);
+        // The ship's middle sits at the middle of the box, whatever the zoom.
+        float groundY = (float) ((y0 + y1) / 2.0 + 0.7 * scale * Math.cos(rad));
 
         g.enableScissor(x0, y0, x1, y1);
         PoseStack ps = g.pose();

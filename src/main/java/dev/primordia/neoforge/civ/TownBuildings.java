@@ -116,6 +116,7 @@ public final class TownBuildings {
             if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(TOWN_BLUEPRINT.get());
         });
         WorldClock.every(100, TownBuildings::checkFinished);
+        WorldClock.every(INTACT_PERIOD, TownBuildings::checkIntact);
         WorldClock.every(100, TownStreetLayer::lay);
         WorldClock.every(100, TownWallLayer::lay);
         WorldClock.every(100, TownGardenLayer::plant);
@@ -305,6 +306,11 @@ public final class TownBuildings {
                 if (o.isEmpty() || o.get().status() == WorkOrder.Status.CANCELLED) data.removeBuilding(t.id(), b.order());
                 else if (o.get().status() == WorkOrder.Status.DONE) {
                     data.putBuilding(t.id(), b.finished());
+                    if (b.repairing()) { // a repair gets its effect back, not a second celebration
+                        ServerPlayer leader = server.getPlayerList().getPlayer(t.leader());
+                        if (leader != null) Notify.event(leader, "town", "civ.town_buildings.repaired", t.name(), b.kind().displayName);
+                        continue;
+                    }
                     // Cheer for the members who are there to see it (cheer-design.md).
                     ServerLevel level = server.getLevel(net.minecraft.resources.ResourceKey.create(Registries.DIMENSION,
                             net.minecraft.resources.ResourceLocation.parse(o.get().dimension())));
@@ -314,6 +320,49 @@ public final class TownBuildings {
                 }
             }
         }
+    }
+
+    /** Finished buildings are checked against their real blocks every this many ticks (10 seconds, as tribe huts). */
+    static final int INTACT_PERIOD = 200;
+
+    /**
+     * The tribe huts' rule for town buildings ({@link TribeHuts#checkIntact}): a finished building that lost blocks
+     * goes back to the builders, who patch it; with {@link TribeHuts#WRECKED_SHARE} or more gone it stops counting
+     * (its effect, town size, Renown, cheer) until it is repaired. Fire on and around a building is put out.
+     */
+    public static void checkIntact(MinecraftServer server) {
+        TownSavedData data = TownSavedData.get(server);
+        var board = WorkData.get(server).board();
+        for (Town t : data.all()) {
+            for (TownBuilding.Placed b : data.buildings(t.id())) {
+                Optional<WorkOrder> found = board.get(b.order());
+                if (found.isEmpty()) continue;
+                WorkOrder o = found.get();
+                ServerLevel level = TribeHuts.levelOf(server, o);
+                if (level == null) continue;
+                if (b.done() || b.repairing()) TribeHuts.douse(level, o);
+                if (!b.done()) continue;
+                int gone = gone(level, o);
+                if (gone <= 0) continue;
+                o.reopen();
+                WorkData.get(server).setDirty();
+                if (gone < TribeHuts.hutBlocks(o).size() * TribeHuts.WRECKED_SHARE) continue;
+                data.putBuilding(t.id(), b.damaged());
+                ServerPlayer leader = server.getPlayerList().getPlayer(t.leader());
+                if (leader != null) Notify.alert(leader, "civ.town_buildings.wrecked_stops_counting_until", t.name(), b.kind().displayName);
+            }
+        }
+    }
+
+    /** How many of a building's blocks are missing or burning; -1 if any of it is not loaded (not checked now). */
+    static int gone(ServerLevel level, WorkOrder o) {
+        int gone = 0;
+        for (BlockPos p : TribeHuts.hutBlocks(o)) {
+            if (!level.isLoaded(p)) return -1;
+            net.minecraft.world.level.block.state.BlockState s = level.getBlockState(p);
+            if (s.isAir() || s.is(net.minecraft.tags.BlockTags.FIRE)) gone++;
+        }
+        return gone;
     }
 
     /** Blocks still to place, for a status line. */
