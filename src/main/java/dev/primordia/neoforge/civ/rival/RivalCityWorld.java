@@ -375,7 +375,23 @@ public final class RivalCityWorld {
                 int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
                 BlockState s = level.getBlockState(new BlockPos(x, top, z));
                 for (int k = 0; k < 40 && top > level.getMinBuildHeight() && overGround(s); k++) s = level.getBlockState(new BlockPos(x, --top, z));
-                if (!s.getFluidState().isEmpty() || made(s)) continue; // no lakes filled, no one's build dug out
+                if (made(s)) continue; // no one's build dug out
+                boolean water = !s.getFluidState().isEmpty();
+                if (water) {
+                    // A city's edge over water gets a bank down into it instead of a sheer cliff (playtest 19 Dec):
+                    // the bank is built up from the bed where it stands above the water; open water stays open.
+                    if (!s.getFluidState().is(FluidTags.WATER)) continue;
+                    int surface = top, bed = top;
+                    while (bed > level.getMinBuildHeight() && surface - bed < 24
+                            && !level.getBlockState(new BlockPos(x, bed, z)).getFluidState().isEmpty()) bed--;
+                    if (!level.getBlockState(new BlockPos(x, bed, z)).getFluidState().isEmpty()) continue; // too deep
+                    int target = RivalCityLayout.taperHeight(y, bed, d);
+                    if (target <= surface) continue; // under water: leave the lake as it is
+                    for (int yy = bed + 1; yy < target; yy++) level.setBlock(new BlockPos(x, yy, z), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    level.setBlock(new BlockPos(x, target, z), Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    clearAbove(level, x, target, z);
+                    continue;
+                }
                 int target = RivalCityLayout.taperHeight(y, top, d);
                 if (target == top) continue;
                 BlockState surface = s.is(net.minecraft.tags.BlockTags.SAND) || s.is(Blocks.GRAVEL) || s.is(Blocks.SNOW_BLOCK) ? s : Blocks.GRASS_BLOCK.defaultBlockState();
@@ -456,6 +472,14 @@ public final class RivalCityWorld {
             if (!level.getBlockState(at).is(net.minecraft.tags.BlockTags.LOGS)) break;
             level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         }
+        // A hill taller than the clearing is cut away to the sky, so no shelf of land is left hanging over the
+        // city (playtest 19 Dec). Only the land's own blocks: anything built is left alone.
+        int sky = Math.min(level.getMaxBuildHeight() - 1, Math.min(y + 10 + HILL_ABOVE, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z)));
+        for (int yy = y + 11; yy <= sky; yy++) {
+            BlockPos at = new BlockPos(x, yy, z);
+            BlockState st = level.getBlockState(at);
+            if (!st.isAir() && natural(st)) level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
         level.setBlock(new BlockPos(x, y, z), top, Block.UPDATE_CLIENTS);
         for (int dy = 1; dy <= 8; dy++) {
             BlockPos at = new BlockPos(x, y - dy, z);
@@ -532,6 +556,19 @@ public final class RivalCityWorld {
     static final int BUILT_DEPTH = 16;
     /** How far above the cleared ten blocks a trunk is still followed (giant spruce and jungle trees). */
     static final int TRUNK_ABOVE = 30;
+    /** How far above a city's clearing a hill is cut away. */
+    static final int HILL_ABOVE = 64;
+
+    /** The land's own blocks: earth, stone, sand, snow, ice, trees and plants, ores and water. */
+    static boolean natural(BlockState s) {
+        return s.is(net.minecraft.tags.BlockTags.DIRT) || s.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)
+                || s.is(net.minecraft.tags.BlockTags.SAND) || s.is(Blocks.GRAVEL) || s.is(net.minecraft.tags.BlockTags.LOGS)
+                || s.is(net.minecraft.tags.BlockTags.LEAVES) || s.is(net.minecraft.tags.BlockTags.SNOW) || s.is(net.minecraft.tags.BlockTags.ICE)
+                || s.is(net.neoforged.neoforge.common.Tags.Blocks.ORES) || s.is(net.minecraft.tags.BlockTags.TERRACOTTA)
+                || s.is(Blocks.CLAY) || s.is(Blocks.SANDSTONE) || s.is(Blocks.RED_SANDSTONE) || s.is(Blocks.MOSSY_COBBLESTONE)
+                || s.is(Blocks.CALCITE) || s.is(Blocks.MUSHROOM_STEM) || s.is(Blocks.BROWN_MUSHROOM_BLOCK) || s.is(Blocks.RED_MUSHROOM_BLOCK)
+                || !s.getFluidState().isEmpty() || s.canBeReplaced() && !made(s);
+    }
     /** This many player-made blocks on the surface and the site counts as built: a farm, a road, a bridge, a wall. */
     public static final int MADE_LIMIT = 8;
 
@@ -625,8 +662,9 @@ public final class RivalCityWorld {
     }
 
     /**
-     * The chief keeps the townsfolk's hours: by the bell by day, into the Hall at dusk, and abed there all night.
-     * A city without its Hall built yet keeps its chief out. On a siege night the chief's guard duty comes first.
+     * The chief keeps the townsfolk's hours: by the bell by day; at dusk, or when it rains, to the Hall's door, where
+     * it stands watch all night (playtest 19 Dec: the chief used to vanish into the Hall, and couldn't be found during
+     * a siege). A city without its Hall built yet keeps its chief out. On a siege night the chief's guard duty comes first.
      */
     static void chief(ServerLevel level, RivalCity c, List<UUID> list, boolean standing) {
         CreatureEntity e = shownAs(level.getServer(), list, CHIEF);
@@ -636,26 +674,28 @@ public final class RivalCityWorld {
         long time = level.getDayTime();
         var phase = standing ? dev.primordia.core.civ.rival.CityRoutine.phase(time, dev.primordia.core.civ.rival.CityRoutine.CHIEF)
                 : dev.primordia.core.civ.rival.CityRoutine.Phase.OUT;
-        switch (phase) {
-            case HOME -> { if (e != null) send(level.getServer(), c.id(), e); }
-            case GOING_HOME -> {
+        if (standing && level.isRaining() && phase == dev.primordia.core.civ.rival.CityRoutine.Phase.OUT) phase = dev.primordia.core.civ.rival.CityRoutine.Phase.GOING_HOME;
+        if (phase == dev.primordia.core.civ.rival.CityRoutine.Phase.OUT) {
+            if (e == null) {
+                boolean morning = standing && dev.primordia.core.civ.rival.CityRoutine.justLeft(time, dev.primordia.core.civ.rival.CityRoutine.CHIEF);
+                e = spawn(level, c, CHIEF, morning ? hall : bell);
                 if (e == null) return;
-                if (e.position().distanceTo(Vec3.atBottomCenterOf(hall)) <= dev.primordia.core.civ.rival.CityRoutine.AT_DOOR) {
-                    send(level.getServer(), c.id(), e); // gone up to bed in the Hall
-                    return;
-                }
-                e.restrictTo(hall, 1);
-                if (e.getNavigation().isDone()) e.getNavigation().moveTo(hall.getX() + 0.5, hall.getY(), hall.getZ() + 0.5, 0.7);
             }
-            case OUT -> {
-                if (e == null) {
-                    boolean morning = standing && dev.primordia.core.civ.rival.CityRoutine.justLeft(time, dev.primordia.core.civ.rival.CityRoutine.CHIEF);
-                    e = spawn(level, c, CHIEF, morning ? hall : bell);
-                    if (e == null) return;
-                }
-                walk(e, new BlockPos(c.x(), c.y() + 1, c.z()), CityPlan.PLAZA + 2);
-            }
+            walk(e, new BlockPos(c.x(), c.y() + 1, c.z()), CityPlan.PLAZA + 2);
+            return;
         }
+        // Evening, night or rain: at the Hall's door.
+        if (e == null) {
+            e = spawn(level, c, CHIEF, hall);
+            if (e == null) return;
+        }
+        if (phase == dev.primordia.core.civ.rival.CityRoutine.Phase.HOME && e.position().distanceTo(Vec3.atBottomCenterOf(hall)) > 6) {
+            e.getNavigation().stop();
+            e.teleportTo(hall.getX() + 0.5, hall.getY(), hall.getZ() + 0.5);
+        }
+        e.restrictTo(hall, 1);
+        if (e.position().distanceTo(Vec3.atBottomCenterOf(hall)) > 1.5 && e.getNavigation().isDone())
+            e.getNavigation().moveTo(hall.getX() + 0.5, hall.getY(), hall.getZ() + 0.5, 0.7);
     }
 
     /**
@@ -704,7 +744,7 @@ public final class RivalCityWorld {
             if (i >= want) { if (e != null) send(level.getServer(), c.id(), e); continue; }
             int home = dev.primordia.core.civ.rival.CityRoutine.home(i, doors.size());
             BlockPos door = home < 0 ? null : new BlockPos(c.x() + doors.get(home)[0], c.y() + 1, c.z() + doors.get(home)[1]);
-            var phase = door == null ? dev.primordia.core.civ.rival.CityRoutine.Phase.OUT : dev.primordia.core.civ.rival.CityRoutine.phase(time, i);
+            var phase = door == null ? dev.primordia.core.civ.rival.CityRoutine.Phase.OUT : dev.primordia.core.civ.rival.CityRoutine.phase(time, i, level.isRaining());
             switch (phase) {
                 case HOME -> { if (e != null) send(level.getServer(), c.id(), e); }
                 case GOING_HOME -> {
@@ -718,7 +758,9 @@ public final class RivalCityWorld {
                     if (e.getNavigation().isDone()) e.getNavigation().moveTo(door.getX() + 0.5, door.getY(), door.getZ() + 0.5, 0.8);
                 }
                 case OUT -> {
-                    boolean street = door != null && dev.primordia.core.civ.rival.CityRoutine.spot(time, i) == dev.primordia.core.civ.rival.CityRoutine.Spot.STREET;
+                    // The night watch keeps to the square after dark; by day it wanders like everyone else.
+                    boolean street = door != null && !dev.primordia.core.civ.rival.CityRoutine.night(time)
+                            && dev.primordia.core.civ.rival.CityRoutine.spot(time, i) == dev.primordia.core.civ.rival.CityRoutine.Spot.STREET;
                     BlockPos target = street ? door : new BlockPos(c.x(), c.y() + 1, c.z());
                     int roam = street ? dev.primordia.core.civ.rival.CityRoutine.STREET_ROAM : dev.primordia.core.civ.rival.CityRoutine.SQUARE_ROAM;
                     if (e == null) {
@@ -785,6 +827,7 @@ public final class RivalCityWorld {
             }
             CreatureEntity e = shownAs(level.getServer(), list, role);
             var phase = dev.primordia.core.civ.rival.CityRoutine.phase(time, index);
+            if (level.isRaining() && phase == dev.primordia.core.civ.rival.CityRoutine.Phase.OUT) phase = dev.primordia.core.civ.rival.CityRoutine.Phase.GOING_HOME;
             switch (phase) {
                 case HOME -> { if (e != null) send(level.getServer(), c.id(), e); }
                 case GOING_HOME -> {

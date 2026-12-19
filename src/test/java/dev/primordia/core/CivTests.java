@@ -805,6 +805,15 @@ public final class CivTests {
                 check("workers and the chief are out by day and home at midnight", own);
             }
             {
+                var R = dev.primordia.core.civ.rival.CityRoutine.class;
+                boolean ok = dev.primordia.core.civ.rival.CityRoutine.phase(18000, 0, false) == dev.primordia.core.civ.rival.CityRoutine.Phase.OUT
+                        && dev.primordia.core.civ.rival.CityRoutine.phase(18000, 1, false) == dev.primordia.core.civ.rival.CityRoutine.Phase.HOME
+                        && dev.primordia.core.civ.rival.CityRoutine.phase(6000, 1, true) == dev.primordia.core.civ.rival.CityRoutine.Phase.GOING_HOME
+                        && dev.primordia.core.civ.rival.CityRoutine.phase(6000, 3, true) == dev.primordia.core.civ.rival.CityRoutine.Phase.OUT
+                        && dev.primordia.core.civ.rival.CityRoutine.night(18000) && !dev.primordia.core.civ.rival.CityRoutine.night(6000);
+                check("the night watch stays out all night; rain sends everyone else home", ok);
+            }
+            {
                 var M = dev.primordia.core.civ.rival.RivalTrait.MERCHANT;
                 check("chief moods: hostile when attacked or far below, cold until a route would open, warm, close",
                         dev.primordia.core.civ.rival.ChiefTalk.mood(M, 90, true) == dev.primordia.core.civ.rival.ChiefTalk.Mood.HOSTILE

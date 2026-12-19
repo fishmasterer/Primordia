@@ -138,11 +138,24 @@ final class CityGuards {
 
     /** Whether a sallying guard stands by the banner, on its feet. */
     static boolean atBanner(ServerLevel level, Sieges.Night n, BlockPos banner) {
+        // A banner walled in can't be kept from the sally that way (playtest 19 Dec): they tear through from further off.
+        double reach = sealed(level, banner) ? SiegeRules.AT_BANNER + 4 : SiegeRules.AT_BANNER;
         for (CreatureEntity e : standing(level, n)) {
             Duty d = duties.get().get(e.getUUID());
-            if (d != null && d.sally && e.position().distanceTo(Vec3.atBottomCenterOf(banner)) <= SiegeRules.AT_BANNER) return true;
+            if (d != null && d.sally && e.position().distanceTo(Vec3.atBottomCenterOf(banner)) <= reach) return true;
         }
         return false;
+    }
+
+    /** Whether a War Banner is boxed in: every side of it and the block above it are solid. */
+    static boolean sealed(ServerLevel level, BlockPos banner) {
+        if (!level.isLoaded(banner)) return false;
+        for (net.minecraft.core.Direction dir : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            BlockPos side = banner.relative(dir);
+            if (!level.getBlockState(side).isCollisionShapeFullBlock(level, side)) return false;
+        }
+        BlockPos top = banner.above();
+        return level.getBlockState(top).isCollisionShapeFullBlock(level, top);
     }
 
     /** A Devout city's second bell: every downed guard gets up. Returns how many. */

@@ -359,7 +359,10 @@ public final class Claims {
 
     private static void onAttack(AttackEntityEvent e) {
         Entity target = e.getTarget();
+        // A besieged city's defenders may be fought by its besiegers on its own claim (playtest 19 Dec: players
+        // couldn't hit guards; only their companions could).
         if (e.getEntity() instanceof ServerPlayer p && target instanceof Animal
+                && !dev.primordia.neoforge.civ.war.Sieges.fightable(p.server, target, p)
                 && denied(p, target.level().dimension(), target.blockPosition(), ClaimAction.HURT_ANIMALS)) {
             e.setCanceled(true);
         }
