@@ -273,6 +273,79 @@ REGIONS = {
              {"fog_color": 0x3A2A28, "particle": {"options": {"type": "minecraft:ash"}, "probability": 0.15}}),
         ],
     },
+    "selke": {
+        "home": "selke_sea",
+        "erosion": ("reef tables", "field", 1.0),
+        "ridges": ("islands", "cover", 1.0),
+        "regions": [
+            # Open Sea.
+            ("selke_sea", (-0.35, 2.0), 0, 0, None, None, {}),
+            # The Deeps: the low dark floor far under the storm.
+            ("selke_deeps", (-2.0, -0.35), None, 0, "cobbled_deepslate", "deepslate", {"water_color": 0x1B2F6B, "water_fog_color": 0x02030A}),
+            # Reef Shallows: bright water over the reef tables.
+            ("selke_reef", (-0.35, 2.0), 1, 0, "sand", "sandstone", {"water_color": 0x3FD8D0, "water_fog_color": 0x0A3A3C}),
+            # Storm Isles: the volcano islands.
+            ("selke_isles", (-2.0, 2.0), None, 1, "andesite", "stone", {"fog_color": 0x3A4048, "sky_color": 0x2A3038}),
+        ],
+    },
+    "brumal": {
+        "home": "brumal_tundra",
+        "erosion": ("crevasses", "field", 1.0),
+        "ridges": ("glaciers", "cover", 1.0),
+        "regions": [
+            # Tundra.
+            ("brumal_tundra", (-0.3, 2.0), 0, 0, None, None, {}),
+            # Frozen Sea: the low ground the ice fills.
+            ("brumal_sea", (-2.0, -0.3), None, 0, "packed_ice", "blue_ice", {"fog_color": 0x9FB8D8}),
+            # Crevasse Fields.
+            ("brumal_rifts", (-0.3, 2.0), 1, 0, "snow_block", "blue_ice",
+             {"fog_color": 0x7F9FCF, "particle": {"options": {"type": "minecraft:snowflake"}, "probability": 0.02}}),
+            # Glacier Plateau.
+            ("brumal_glacier", (-2.0, 2.0), None, 1, "packed_ice", "blue_ice", {"fog_color": 0xDCE8F4, "sky_color": 0xB8D0EC}),
+        ],
+    },
+    "fallow": {
+        "home": "fallow_waste",
+        "erosion": ("dunes", "field", 1.0),
+        "ridges": ("mesas", "field", 1.0),
+        "regions": [
+            # Waste.
+            ("fallow_waste", (-2.0, 2.0), 0, 0, None, None, {}),
+            # Dune Sea.
+            ("fallow_dunes", (-2.0, 2.0), 1, 0, "sand", "sandstone", {"fog_color": 0xC8B078, "sky_color": 0xA89868}),
+            # Mesa Country.
+            ("fallow_mesa", (-2.0, 2.0), None, 1, "red_sandstone", "terracotta", {"fog_color": 0xB07850, "sky_color": 0x987058}),
+        ],
+    },
+    "verdance": {
+        "home": "verdance_canopy",
+        "erosion": ("sinkholes", "field", 1.0),
+        "ridges": ("root domes", "cover", 1.0),
+        "regions": [
+            # Canopy.
+            ("verdance_canopy", (-0.45, 0.45), 0, None, None, None, {}),
+            # Bog: the low wet ground.
+            ("verdance_bog", (-2.0, -0.45), None, None, "mud", "mud", {"fog_color": 0x2F3A26, "water_color": 0x617B64, "water_fog_color": 0x232317}),
+            # Fungal Hollows: sinkhole country.
+            ("verdance_hollows", (-0.45, 2.0), 1, None, "mycelium", "dirt",
+             {"fog_color": 0x3A2A44, "particle": {"options": {"type": "minecraft:mycelium"}, "probability": 0.02}}),
+            # Root Heights: the high ground.
+            ("verdance_heights", (0.45, 2.0), 0, None, "podzol", "dirt", {"fog_color": 0x2A3A30}),
+        ],
+    },
+    "loft": {
+        "home": "loft_islands",
+        "erosion": ("tors", "field", 1.0),
+        "ridges": ("terraces", "cover", 1.0),
+        "regions": [
+            # Meadow Isles.
+            ("loft_islands", (-2.0, 0.35), 0, None, None, None, {}),
+            # Stone Isles: where the tors stand.
+            ("loft_stone", (-2.0, 2.0), 1, None, "coarse_dirt", "stone", {"fog_color": 0xA8B0B8}),
+            # High Isles: the highest islands, under snow.
+            ("loft_high", (0.35, 2.0), 0, None, "snow_block", "stone", {"fog_color": 0xE0E8F4, "sky_color": 0x9FC0F0}),
+        ],
+    },
 }
 
 

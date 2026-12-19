@@ -4,8 +4,93 @@
     "type": "minecraft:noise",
     "settings": "primordia:verdance",
     "biome_source": {
-      "type": "minecraft:fixed",
-      "biome": "primordia:verdance_canopy"
+      "type": "minecraft:multi_noise",
+      "biomes": [
+        {
+          "biome": "primordia:verdance_canopy",
+          "parameters": {
+            "temperature": 0.0,
+            "humidity": 0.0,
+            "continentalness": [
+              -0.45,
+              0.45
+            ],
+            "erosion": [
+              -1.0,
+              0.5
+            ],
+            "weirdness": [
+              -2.0,
+              2.0
+            ],
+            "depth": 0.0,
+            "offset": 0.0
+          }
+        },
+        {
+          "biome": "primordia:verdance_bog",
+          "parameters": {
+            "temperature": 0.0,
+            "humidity": 0.0,
+            "continentalness": [
+              -2.0,
+              -0.45
+            ],
+            "erosion": [
+              -2.0,
+              2.0
+            ],
+            "weirdness": [
+              -2.0,
+              2.0
+            ],
+            "depth": 0.0,
+            "offset": 0.0
+          }
+        },
+        {
+          "biome": "primordia:verdance_hollows",
+          "parameters": {
+            "temperature": 0.0,
+            "humidity": 0.0,
+            "continentalness": [
+              -0.45,
+              2.0
+            ],
+            "erosion": [
+              0.5,
+              2.0
+            ],
+            "weirdness": [
+              -2.0,
+              2.0
+            ],
+            "depth": 0.0,
+            "offset": 0.0
+          }
+        },
+        {
+          "biome": "primordia:verdance_heights",
+          "parameters": {
+            "temperature": 0.0,
+            "humidity": 0.0,
+            "continentalness": [
+              0.45,
+              2.0
+            ],
+            "erosion": [
+              -1.0,
+              0.5
+            ],
+            "weirdness": [
+              -2.0,
+              2.0
+            ],
+            "depth": 0.0,
+            "offset": 0.0
+          }
+        }
+      ]
     }
   }
 }

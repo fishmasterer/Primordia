@@ -1,5 +1,8 @@
 {
- "values": [
-  "primordia:verdance_canopy"
- ]
+  "values": [
+    "primordia:verdance_canopy",
+    "primordia:verdance_bog",
+    "primordia:verdance_hollows",
+    "primordia:verdance_heights"
+  ]
 }

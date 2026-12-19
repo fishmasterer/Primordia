@@ -1,5 +1,8 @@
 {
- "values": [
-  "primordia:brumal_tundra"
- ]
+  "values": [
+    "primordia:brumal_tundra",
+    "primordia:brumal_sea",
+    "primordia:brumal_rifts",
+    "primordia:brumal_glacier"
+  ]
 }
