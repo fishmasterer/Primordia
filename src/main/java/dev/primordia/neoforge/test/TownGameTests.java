@@ -428,7 +428,7 @@ public final class TownGameTests {
     }
 
     /** Playtest 19 Dec: a planned building can be turned before placing and its plan cancelled for a full refund. */
-    @GameTest(template = "floor", batch = "town_move")
+    @GameTest(template = "floor", batch = "town_turn")
     public static void aPlanIsTurnedAndCancelled(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
@@ -444,12 +444,16 @@ public final class TownGameTests {
         var blueprint = new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.civ.TownBuildings.TOWN_BLUEPRINT.get());
         dev.primordia.neoforge.civ.TownBuildings.turnClick(p, blueprint);
         helper.assertTrue(dev.primordia.neoforge.civ.TownBuildings.turnOf(blueprint) == 1, "Sneak-use on an empty plot turns the blueprint");
-        var plain = dev.primordia.neoforge.civ.TownBuildings.place(p, level, H, ground, false, 0).orElseThrow();
+        var plainPlaced = dev.primordia.neoforge.civ.TownBuildings.place(p, level, H, ground, false, 0);
+        helper.assertTrue(plainPlaced.isPresent(), "A House is planned on the plot");
+        var plain = plainPlaced.get();
         int facing = plain.turns();
         plain.retire();
         dev.primordia.neoforge.civ.TownBuildings.checkFinished(p.server);
         data.putLedger(tribe.id(), data.ledger(tribe.id()).receive(dev.primordia.core.sim.Resource.MATERIALS, H.materials));
-        var order = dev.primordia.neoforge.civ.TownBuildings.place(p, level, H, ground, false, dev.primordia.neoforge.civ.TownBuildings.turnOf(blueprint)).orElseThrow();
+        var turnedPlaced = dev.primordia.neoforge.civ.TownBuildings.place(p, level, H, ground, false, dev.primordia.neoforge.civ.TownBuildings.turnOf(blueprint));
+        helper.assertTrue(turnedPlaced.isPresent(), "The turned House is planned on the plot");
+        var order = turnedPlaced.get();
         helper.assertTrue(order.turns() == Math.floorMod(facing + 1, 4), "It goes up a quarter turned: " + order.turns() + " vs " + facing);
         helper.assertTrue(data.ledger(tribe.id()).amount(dev.primordia.core.sim.Resource.MATERIALS) == before - H.materials, "Paid for");
         helper.assertTrue(dev.primordia.neoforge.civ.TownBuildings.cancel(p, level, ground.offset(1, 0, 1), blueprint), "Cancelled from its plot");
