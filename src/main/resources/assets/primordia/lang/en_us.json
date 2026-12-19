@@ -3208,5 +3208,19 @@
   "primordia.ui.journal.scene.outfits.2.caption": "Three beads, three strengths.",
   "primordia.ui.journal.scene.outfits.2.sub": "Fighting, rivals and gathering.",
   "primordia.ui.journal.scene.outfits.3.caption": "Dress your kin.",
-  "primordia.ui.journal.scene.outfits.3.sub": "Use a piece on one; shears take it off."
+  "primordia.ui.journal.scene.outfits.3.sub": "Use a piece on one; shears take it off.",
+  "biome.primordia.hush_plains": "Hush Dust Plains",
+  "biome.primordia.hush_highlands": "Hush Calcite Highlands",
+  "biome.primordia.hush_spires": "Hush Spire Reaches",
+  "biome.primordia.hush_basins": "Hush Basin Floors",
+  "biome.primordia.scald_ash": "Scald Ash Wastes",
+  "biome.primordia.scald_tables": "Scald Ash Tables",
+  "biome.primordia.scald_basins": "Scald Lava Basins",
+  "biome.primordia.scald_cinder": "Scald Cinder Slopes",
+  "biome.primordia.selke_sea": "Selke Storm Sea",
+  "biome.primordia.brumal_tundra": "Brumal Tundra",
+  "biome.primordia.fallow_waste": "Fallow Waste",
+  "biome.primordia.verdance_canopy": "Verdance Canopy",
+  "biome.primordia.loft_islands": "Loft Islands",
+  "biome.primordia.kiln_forge": "The Kiln"
 }

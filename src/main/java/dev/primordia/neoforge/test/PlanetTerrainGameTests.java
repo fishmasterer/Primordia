@@ -245,6 +245,55 @@ public final class PlanetTerrainGameTests {
         helper.succeed();
     }
 
+    /**
+     * Regions: a planet's dimension file reads, its biome source lays every one of its biomes somewhere, each lies on
+     * the shapes it is named for, each carries the planet's tag, and its species are keyed on the home biome in all.
+     */
+    @GameTest(template = "floor", batch = "planets", timeoutTicks = 400)
+    public static void planetsHaveRegions(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var ops = net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, level.registryAccess());
+        for (String p : new String[]{"hush", "scald"}) {
+            var file = level.getServer().getResourceManager().getResource(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "dimension/" + p + ".json")).orElseThrow();
+            com.google.gson.JsonElement json;
+            try (var reader = file.openAsReader()) {
+                json = com.google.gson.JsonParser.parseReader(reader);
+            } catch (java.io.IOException e) {
+                throw new RuntimeException(e);
+            }
+            var stem = net.minecraft.world.level.dimension.LevelStem.CODEC.parse(ops, json);
+            helper.assertTrue(stem.result().isPresent(), p + "'s dimension file reads: " + stem.error().map(Object::toString).orElse(""));
+            var generator = (NoiseBasedChunkGenerator) stem.result().get().generator();
+            var random = RandomState.create(generator.generatorSettings().value(), level.registryAccess().lookupOrThrow(Registries.NOISE), SEED);
+            var planet = Planets.get(Primordia.MODID + ":" + p).orElseThrow();
+            var tag = net.minecraft.tags.TagKey.create(Registries.BIOME, ResourceLocation.parse(planet.life().tag()));
+            var stamps = dev.primordia.neoforge.worldgen.StampPaintFeature.script(random).orElseThrow().field();
+            Map<String, Integer> seen = new LinkedHashMap<>();
+            int onShape = 0, shaped = 0;
+            for (int x = -1500; x <= 1500; x += 12) for (int z = -1500; z <= 1500; z += 12) {
+                var biome = generator.getBiomeSource().getNoiseBiome(x >> 2, 20, z >> 2, random.sampler());
+                String id = biome.unwrapKey().orElseThrow().location().getPath();
+                seen.merge(id, 1, Integer::sum);
+                helper.assertTrue(biome.is(tag), id + " carries " + planet.life().tag());
+                helper.assertTrue(dev.primordia.neoforge.wild.spawn.SpawnProbe.biomeId(biome).equals(planet.life().biome()), id + "'s species are the planet's own");
+                if (id.equals("hush_basins")) {
+                    shaped++;
+                    if (stamps.covered(stamps.layer("basins"), x & ~3, z & ~3, 1.0)) onShape++;
+                }
+                if (id.equals("scald_cinder")) {
+                    shaped++;
+                    if (stamps.covered(stamps.layer("volcanoes"), x & ~3, z & ~3, 1.05)) onShape++;
+                }
+            }
+            int biomes = generator.getBiomeSource().possibleBiomes().size();
+            helper.assertTrue(biomes == 4 && seen.size() == 4, p + " has four regions and all are found: " + seen);
+            for (var e : seen.entrySet()) helper.assertTrue(e.getValue() > 300, p + ": " + e.getKey() + " is more than a speck: " + seen);
+            helper.assertTrue(shaped > 0 && onShape > shaped * 0.95, p + ": its shape's region lies on the shape: " + onShape + " of " + shaped);
+            LOG.info("{} regions over its charted area: {}", p, seen);
+        }
+        helper.succeed();
+    }
+
     /** Every ore a planet's biome places can replace the planet's rock, and every carver can cut it. */
     @GameTest(template = "floor", batch = "planets")
     public static void planetOresAndCavesFitTheirRock(GameTestHelper helper) {

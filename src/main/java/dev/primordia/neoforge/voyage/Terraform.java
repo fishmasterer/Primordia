@@ -173,7 +173,9 @@ public final class Terraform {
     static boolean bare(BlockState s) {
         return s.is(BlockTags.DIRT) || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.BASE_STONE_NETHER) || s.is(BlockTags.SAND)
                 || s.is(BlockTags.TERRACOTTA) || s.is(Blocks.END_STONE) || s.is(Blocks.GRAVEL) || s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.SANDSTONE)
-                || s.is(Blocks.RED_SANDSTONE) || s.is(Blocks.CALCITE) || s.is(Blocks.MAGMA_BLOCK) || s.is(Blocks.PACKED_ICE);
+                || s.is(Blocks.RED_SANDSTONE) || s.is(Blocks.CALCITE) || s.is(Blocks.MAGMA_BLOCK) || s.is(Blocks.PACKED_ICE)
+                // The planets' stamps and regions lay these (docs/planet-terrain-plan.md).
+                || s.is(Blocks.SMOOTH_BASALT) || s.is(Blocks.DRIPSTONE_BLOCK) || s.is(Blocks.PACKED_MUD) || s.is(Blocks.SMOOTH_SANDSTONE) || s.is(Blocks.BLUE_ICE);
     }
 
     /** Greens one spot of ground, if it is inside the stage's reach, loaded and bare. Returns whether it changed. */
