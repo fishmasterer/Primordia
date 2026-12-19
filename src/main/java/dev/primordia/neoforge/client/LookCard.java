@@ -152,7 +152,11 @@ public final class LookCard {
                                    @org.jetbrains.annotations.Nullable dev.primordia.neoforge.network.LookInfoPayload known) {
         Component line;
         // A tribe's kin and a rival tribe's members belong to their tribe, not to "someone" or the wild (playtest 0.25.8).
-        if (known != null && !known.rival().isEmpty()) line = Component.translatable("primordia.look.rival." + known.rival());
+        if (known != null && known.rival().startsWith("city_")) {
+            // A rival city's folk: "Fenreach · Market keeper · friendly" (playtest 19 Dec: they read "Wild").
+            line = Component.translatable("primordia.look." + known.rival(), known.owner(),
+                    Component.translatable("primordia.look.city_role." + (known.role().isEmpty() ? "citizen" : known.role())));
+        } else if (known != null && !known.rival().isEmpty()) line = Component.translatable("primordia.look.rival." + known.rival());
         else if (known != null && !known.tribe().isEmpty() && !(c.isTame() && c.isOwnedBy(mc.player))) line = Component.translatable("primordia.look.kin");
         else if (c.isTame() && c.isOwnedBy(mc.player)) line = Component.translatable("primordia.look.yours");
         else if (c.isTame() && known != null && !known.owner().isEmpty()) line = Component.translatable("primordia.look.owned_by", known.owner());
@@ -214,7 +218,7 @@ public final class LookCard {
         }
 
         static Style of(CreatureEntity c, Minecraft mc, @org.jetbrains.annotations.Nullable dev.primordia.neoforge.network.LookInfoPayload known) {
-            if (known != null && !known.tribe().isEmpty()) return TRIBE;
+            if (known != null && (!known.tribe().isEmpty() || known.rival().startsWith("city_"))) return TRIBE;
             if (c.isTame()) return c.isOwnedBy(mc.player) ? YOURS : OWNED;
             return c.rank() == dev.primordia.core.progress.StageGoals.Rank.NORMAL ? WILD : MIGHTY;
         }

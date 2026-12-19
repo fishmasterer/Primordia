@@ -427,6 +427,43 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /** Playtest 19 Dec: a planned building can be turned before placing and its plan cancelled for a full refund. */
+    @GameTest(template = "floor", batch = "town_turn")
+    public static void aPlanIsTurnedAndCancelled(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        TownHallBlockEntity hall = hall(helper, p);
+        helper.assertTrue(Towns.found(p, hall, "Turnbury").isPresent(), "Founded");
+        var data = TownSavedData.get(p.server);
+        var level = helper.getLevel();
+        var H = dev.primordia.core.civ.TownBuilding.HOUSE;
+        BlockPos ground = helper.absolutePos(HALL).offset(14, 0, 7);
+        data.putLedger(tribe.id(), data.ledger(tribe.id()).takeIn(dev.primordia.core.sim.Resource.MATERIALS, 30, 0));
+        long before = data.ledger(tribe.id()).amount(dev.primordia.core.sim.Resource.MATERIALS);
+        var blueprint = new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.civ.TownBuildings.TOWN_BLUEPRINT.get());
+        dev.primordia.neoforge.civ.TownBuildings.turnClick(p, blueprint);
+        helper.assertTrue(dev.primordia.neoforge.civ.TownBuildings.turnOf(blueprint) == 1, "Sneak-use on an empty plot turns the blueprint");
+        var plainPlaced = dev.primordia.neoforge.civ.TownBuildings.place(p, level, H, ground, false, 0);
+        helper.assertTrue(plainPlaced.isPresent(), "A House is planned on the plot");
+        var plain = plainPlaced.get();
+        int facing = plain.turns();
+        plain.retire();
+        dev.primordia.neoforge.civ.TownBuildings.checkFinished(p.server);
+        data.putLedger(tribe.id(), data.ledger(tribe.id()).receive(dev.primordia.core.sim.Resource.MATERIALS, H.materials));
+        var turnedPlaced = dev.primordia.neoforge.civ.TownBuildings.place(p, level, H, ground, false, dev.primordia.neoforge.civ.TownBuildings.turnOf(blueprint));
+        helper.assertTrue(turnedPlaced.isPresent(), "The turned House is planned on the plot");
+        var order = turnedPlaced.get();
+        helper.assertTrue(order.turns() == Math.floorMod(facing + 1, 4), "It goes up a quarter turned: " + order.turns() + " vs " + facing);
+        helper.assertTrue(data.ledger(tribe.id()).amount(dev.primordia.core.sim.Resource.MATERIALS) == before - H.materials, "Paid for");
+        helper.assertTrue(dev.primordia.neoforge.civ.TownBuildings.cancel(p, level, ground.offset(1, 0, 1), blueprint), "Cancelled from its plot");
+        helper.assertTrue(data.buildings(tribe.id()).isEmpty(), "Its plot is free");
+        helper.assertTrue(order.status() == dev.primordia.core.work.WorkOrder.Status.CANCELLED, "The order is closed");
+        helper.assertTrue(data.ledger(tribe.id()).amount(dev.primordia.core.sim.Resource.MATERIALS) == before, "The stockpile is paid back");
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
     /** A town builds in timber until it holds a trait's city; its leader may then choose that trait's look for new buildings. */
     @GameTest(template = "floor", batch = "town_looks", timeoutTicks = 100)
     public static void aTownTakesATraitsLookOnceItHoldsOneOfItsCities(GameTestHelper helper) {

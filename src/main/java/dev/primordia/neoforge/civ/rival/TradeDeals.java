@@ -139,7 +139,7 @@ public final class TradeDeals {
         clear(server, cityId, town.id());
         RivalCities.addRelation(server, cityId, town.id(), 5, "a contract kept");
         String name = RivalCityData.get(server).get(cityId).map(RivalCity::name).orElse("The city");
-        tell(server, town, Notify.text("civ.trade_deals.contract_kept", name, TradeContracts.reward(c.tier()).text, (c.tier() == 3 ? " Sneak-use its market keeper to sign the buyout." : "")), ChatFormatting.GOLD);
+        tell(server, town, Notify.text("civ.trade_deals.contract_kept", name, TradeContracts.reward(c.tier()).text, (c.tier() == 3 ? " Talk to its market keeper to sign the buyout." : "")), ChatFormatting.GOLD);
     }
 
     // ---- at the keeper --------------------------------------------------------------------------------------------
@@ -201,7 +201,7 @@ public final class TradeDeals {
         if (cur.isPresent()) return Optional.of(TradeContracts.describe(cur.get(), online, RivalCityWorld::itemName));
         if (done(server, c.id(), town.id(), 3))
             return Optional.of("The buyout: " + TradeContracts.price(c.level(), get(server, c.id(), town.id(), TradeContracts.ON_TIME))
-                    + " wealth, with relation +" + TradeContracts.BUYOUT_RELATION + " and loyalty " + TradeContracts.BUYOUT_LOYALTY + ". Sneak-use me to sign.");
+                    + " wealth, with relation +" + TradeContracts.BUYOUT_RELATION + " and loyalty " + TradeContracts.BUYOUT_LOYALTY + ". Sign it with me.");
         return Optional.empty();
     }
 

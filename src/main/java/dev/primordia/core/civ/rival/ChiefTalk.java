@@ -23,7 +23,7 @@ public final class ChiefTalk {
 
     public static Mood mood(RivalTrait trait, int relation, boolean attacked) {
         if (attacked || relation <= HOSTILE) return Mood.HOSTILE;
-        if (relation <= trait.routeOpensAt()) return Mood.COLD;
+        if (relation < trait.routeOpensAt()) return Mood.COLD;
         if (relation >= CLOSE) return Mood.CLOSE;
         if (relation >= WARM) return Mood.WARM;
         return Mood.NEUTRAL;
@@ -38,7 +38,7 @@ public final class ChiefTalk {
         List<String> out = new ArrayList<>();
         if (town == null) {
             out.add(fill(pick(STRANGER[trait.ordinal()], salt), city, "", ""));
-            out.add(advice(trait, salt));
+            out.add(advice(trait, city, salt));
             return out;
         }
         if (held.isPresent()) {
@@ -48,14 +48,14 @@ public final class ChiefTalk {
         }
         Mood m = mood(trait, relation, attacked);
         out.add(fill(pick(GREET[trait.ordinal()][m.ordinal()], salt), city, town, ""));
-        out.add(advice(trait, salt + 1));
+        out.add(advice(trait, city, salt + 1));
         if (want != null && m != Mood.HOSTILE) out.add(fill(pick(WANT[trait.ordinal()], salt + 2), city, town, want));
         return out;
     }
 
     /** What this city values, in its chief's words: the way to win it. */
-    public static String advice(RivalTrait trait, long salt) {
-        return pick(ADVICE[trait.ordinal()], salt);
+    public static String advice(RivalTrait trait, String city, long salt) {
+        return fill(pick(ADVICE[trait.ordinal()], salt), city, "", "");
     }
 
     static String pick(String[] options, long salt) {

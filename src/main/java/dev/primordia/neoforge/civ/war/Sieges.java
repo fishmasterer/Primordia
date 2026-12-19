@@ -255,6 +255,8 @@ public final class Sieges {
         boolean spawned, gatesShut, rallied, yielded;
         int garrison, bellTicks, sallyTicks;
         boolean secondBell, reliefDone;
+        /** This second: whether the town has someone in the square, and whether a standing defender holds it (memory-only, for the bar). */
+        boolean inSquare, guarded;
         long payoff, reliefAt;
         UUID chief;
         final ServerBossEvent bar;
@@ -686,6 +688,8 @@ public final class Sieges {
                     if (a.getBbHeight() >= SiegeRules.LARGE_HEIGHT) large = true;
                 }
                 for (CreatureEntity d : CityGuards.standing(level, n)) if (g.inSquare(d)) defender = true;
+                n.inSquare = attacker || held && attackers.stream().anyMatch(g::inSquare);
+                n.guarded = defender;
                 double before = s.meter;
                 s.meter = SiegeRules.meterTick(s.meter, g.size(), attacker, defender, large, now < n.catapultUntil, SECOND);
                 // An Aggressive tribe's town takes the square faster (its Tribe mark).
@@ -833,6 +837,10 @@ public final class Sieges {
             case BELL -> "hold the bell rope";
             default -> {
                 StringBuilder b = new StringBuilder("square " + Math.round(s.meter * 100) + "%");
+                // Say what the meter waits on (playtest 19 Dec: "doesn't go up when I'm at the square").
+                if (s.phase == SiegeRules.Phase.DECLARED) b.append(" (fights at dusk)");
+                else if (n.inSquare && n.guarded) b.append(" (guards hold it: knock them down)");
+                else if (!n.inSquare && s.meter < 1) b.append(" (stand in the square)");
                 if (g.walled()) {
                     boolean anyOpen = false;
                     double best = 0;
