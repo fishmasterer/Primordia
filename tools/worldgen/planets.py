@@ -231,6 +231,93 @@ SCRIPTS = {
     ],
 }
 
+# The regions (layer 4): each planet's biomes and where they lie. "home" is the planet's first biome, which its
+# species and habitat are keyed on; every other region is that biome's file with "effects" changed and its own ground.
+# A region lies where the planet's own shapes are: "erosion" and "ridges" each name a layer of the terrain script and
+# a measure of it ("field": where its stamps gather; "cover": on one of its stamps, out to a share of its radius),
+# and "base" is the slow noise the plain ground is drawn from (high where the ground is high).
+# Each region: (biome, base from-to, erosion, ridges, top block, block under it, effects). erosion and ridges are
+# 0 (outside), 1 (inside) or None (either).
+REGIONS = {
+    "hush": {
+        "home": "hush_plains",
+        "erosion": ("spires", "field", 1.0),
+        "ridges": ("basins", "cover", 0.95),
+        "regions": [
+            # Dust Plains: the grey ground between.
+            ("hush_plains", (-2.0, 0.42), 0, 0, None, None, {}),
+            # Calcite Highlands: the high pale ground.
+            ("hush_highlands", (0.42, 2.0), 0, 0, "calcite", "diorite", {"fog_color": 0x23232A}),
+            # Spire Reaches: where the needle rocks stand.
+            ("hush_spires", (-2.0, 2.0), 1, 0, "dripstone_block", "tuff",
+             {"fog_color": 0x1A1512, "particle": {"options": {"type": "minecraft:white_ash"}, "probability": 0.004}}),
+            # Basin Floors: the dark seas inside the great craters.
+            ("hush_basins", (-2.0, 2.0), None, 1, "smooth_basalt", "basalt", {"fog_color": 0x08080C}),
+        ],
+    },
+    "scald": {
+        "home": "scald_ash",
+        "erosion": ("ash mesas", "field", 1.0),
+        "ridges": ("volcanoes", "cover", 1.0),
+        "regions": [
+            # Ash Wastes: the broken ground between.
+            ("scald_ash", (-0.28, 2.0), 0, 0, None, None, {}),
+            # Ash Tables: where the mesas of old ash stand.
+            ("scald_tables", (-0.28, 2.0), 1, 0, "tuff", "basalt",
+             {"fog_color": 0x6A5A4A, "particle": {"options": {"type": "minecraft:white_ash"}, "probability": 0.12}}),
+            # Lava Basins: the low ground the lava fills.
+            ("scald_basins", (-2.0, -0.28), None, 0, "blackstone", "magma_block",
+             {"fog_color": 0x7A2A10, "sky_color": 0x4A1808, "particle": {"options": {"type": "minecraft:ash"}, "probability": 0.08}}),
+            # Cinder Slopes: the flanks of the volcanoes.
+            ("scald_cinder", (-2.0, 2.0), None, 1, "cobbled_deepslate", "basalt",
+             {"fog_color": 0x3A2A28, "particle": {"options": {"type": "minecraft:ash"}, "probability": 0.15}}),
+        ],
+    },
+}
+
+
+def regions(p, settings):
+    """Writes a planet's region biomes, its biome source and tag, and the regions' own ground into its surface rule."""
+    spec = REGIONS[p]
+    data = os.path.join(ROOT, "..")
+    with open(os.path.join(ROOT, "biome", spec["home"] + ".json")) as f:
+        home = json.load(f)
+
+    def measure(m):
+        layer_name, kind, within = m
+        return {"type": "minecraft:flat_cache", "argument": {"type": "primordia:stamp_region", "script": f"primordia:{p}/offset",
+                                                             "layer": layer_name, "measure": kind, "within": within}}
+
+    settings["noise_router"]["erosion"] = measure(spec["erosion"])
+    settings["noise_router"]["ridges"] = measure(spec["ridges"])
+    span = {0: [-1.0, 0.5], 1: [0.5, 2.0], None: [-2.0, 2.0]}
+    biomes, ground = [], []
+    for biome, base, erosion, ridges, top, under, effects in spec["regions"]:
+        if biome != spec["home"]:
+            made = json.loads(json.dumps(home))
+            made["effects"].update(effects)
+            write(os.path.join(ROOT, "biome", biome + ".json"), made)
+        biomes.append({"biome": f"primordia:{biome}", "parameters": {
+            "temperature": 0.0, "humidity": 0.0, "continentalness": [base[0], base[1]], "erosion": span[erosion],
+            "weirdness": span[ridges], "depth": 0.0, "offset": 0.0}})
+        if top:
+            def floor(deep):
+                return {"type": "minecraft:stone_depth", "offset": 0, "surface_type": "floor", "add_surface_depth": deep, "secondary_depth_range": 0}
+            ground.append({"type": "minecraft:condition", "if_true": {"type": "minecraft:biome", "biome_is": [f"primordia:{biome}"]}, "then_run": {
+                "type": "minecraft:sequence", "sequence": [
+                    {"type": "minecraft:condition", "if_true": floor(False), "then_run": {"type": "minecraft:block", "result_state": {"Name": "minecraft:" + top}}},
+                    {"type": "minecraft:condition", "if_true": floor(True), "then_run": {"type": "minecraft:block", "result_state": {"Name": "minecraft:" + under}}}]}})
+    # The regions' ground goes in right after the bedrock floor, ahead of the planet's own ground. A rule already
+    # there from an earlier run is replaced.
+    rules = [r for r in settings["surface_rule"]["sequence"] if r.get("if_true", {}).get("type") != "minecraft:biome"]
+    settings["surface_rule"]["sequence"] = rules[:1] + ground + rules[1:]
+    with open(os.path.join(data, "dimension", p + ".json")) as f:
+        dimension = json.load(f)
+    dimension["generator"]["biome_source"] = {"type": "minecraft:multi_noise", "biomes": biomes}
+    write(os.path.join(data, "dimension", p + ".json"), dimension)
+    write(os.path.join(data, "tags", "worldgen", "biome", "is_" + p + ".json"), {"values": [b["biome"] for b in biomes]})
+
+
 # How quickly density grows with depth below the ground. Vanilla's is about this near its plains.
 SHARPNESS = 16.0
 
@@ -328,6 +415,8 @@ def build(p, spec):
                                    "argument1": {"type": "minecraft:squeeze", "argument": mul(0.64, {"type": "minecraft:interpolated", "argument": {
                                        "type": "minecraft:blend_density", "argument": slides(caves(p, sloped))}})},
                                    "argument2": add("minecraft:overworld/caves/noodle", f"primordia:{p}/pad_solid")}
+    if p in REGIONS:
+        regions(p, settings)
     write(path, settings)
 
 

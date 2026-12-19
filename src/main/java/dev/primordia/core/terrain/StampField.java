@@ -111,6 +111,38 @@ public final class StampField {
         return s.kind().line() ? StampShapes.line(s.kind(), l[0], l[1], s.relief()) : StampShapes.round(s.kind(), l[0], s.relief(), s.radius());
     }
 
+    /** The index of the layer with this name, or -1. */
+    public int layer(String name) {
+        var layers = script.layers();
+        for (int i = 0; i < layers.size(); i++) if (layers.get(i).name().equals(name)) return i;
+        return -1;
+    }
+
+    /**
+     * Whether x, z lies in one of a layer's fields: the patches of the planet where its stamps gather. A layer found
+     * everywhere has the whole planet for its field. Regions are drawn from this, so a spire biome is where the
+     * spires are.
+     */
+    public boolean inField(int index, double x, double z) {
+        Layer layer = script.layers().get(index);
+        return layer.field() >= 1 || fieldAt(index, x, z, layer.fieldScale()) >= 1 - layer.field();
+    }
+
+    /** Whether x, z lies on one of a layer's stamps, out to {@code within} of its radius (1 is its edge). */
+    public boolean covered(int index, double x, double z, double within) {
+        Layer layer = script.layers().get(index);
+        int cx = Math.floorDiv((int) Math.floor(x), layer.cell()), cz = Math.floorDiv((int) Math.floor(z), layer.cell());
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                Stamp s = stamp(index, cx + dx, cz + dz);
+                if (s == null) continue;
+                double[] l = local(layer, s, x, z);
+                if (l != null && l[0] < within && l[1] < 1) return true;
+            }
+        }
+        return false;
+    }
+
     /** A block a stamp lays at a spot, and how deep. */
     public record Painted(String block, int depth) {}
 

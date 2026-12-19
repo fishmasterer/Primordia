@@ -21,6 +21,7 @@ public final class PlanetWorldgen {
         FEATURES.register("stamp_paint", () -> new StampPaintFeature(net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration.CODEC));
         DENSITY_FUNCTIONS.register("terrain_script", TerrainScriptFunction.CODEC::codec);
         DENSITY_FUNCTIONS.register("open_ground", OpenGroundFunction.CODEC::codec);
+        DENSITY_FUNCTIONS.register("stamp_region", StampRegionFunction.CODEC::codec);
     }
 
     public static void register(IEventBus modBus) {

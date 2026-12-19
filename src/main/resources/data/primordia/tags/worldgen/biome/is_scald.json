@@ -1,5 +1,8 @@
 {
- "values": [
-  "primordia:scald_ash"
- ]
+  "values": [
+    "primordia:scald_ash",
+    "primordia:scald_tables",
+    "primordia:scald_basins",
+    "primordia:scald_cinder"
+  ]
 }
