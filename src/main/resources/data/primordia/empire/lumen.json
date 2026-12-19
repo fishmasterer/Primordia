@@ -7,5 +7,5 @@
   "detail": "7FE8FF",
   "pattern": "spots"
  },
- "parts": ["primordia:leg_padded", "primordia:leg_padded", "primordia:arm_grasper", "primordia:mouth_filter", "primordia:eyes_glow", "primordia:detail_frill", "primordia:antennae"]
+ "parts": ["primordia:leg_padded", "primordia:leg_padded", "primordia:arm_grasper", "primordia:mouth_filter", "primordia:eyes_glow", "primordia:chin_barbels", "primordia:ears_round"]
 }

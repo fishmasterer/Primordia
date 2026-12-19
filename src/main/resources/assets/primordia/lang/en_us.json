@@ -3263,5 +3263,17 @@
   "item.primordia.glowmace": "Glowmace",
   "item.primordia.skyanise": "Skyanise",
   "item.primordia.dustroot": "Dustroot",
-  "block.primordia.trade_post": "Trade Post"
+  "block.primordia.trade_post": "Trade Post",
+  "primordia.ui.journal.guide.empires.title": "Spice and empires",
+  "primordia.ui.journal.guide.empires.0": "Every planet grows a spice. Your outpost gathers it each dawn: use the Outpost block to collect it. Carry it to a Trade Post, the pavilion near a planet's landing zone, and sell it to the envoy by the lot of 4.",
+  "primordia.ui.journal.guide.empires.1": "A post pays little for its own planet's spice, more for spice from further rings and for the one its empire craves. Prices drift each day and drop as you sell. The first sale of each spice pays DNA.",
+  "primordia.ui.journal.guide.empires.2": "Four empires run the posts. Gifts of spice raise your standing: ally at 70, or go to war and beat three war parties. The Gloam hold the Kiln, and their cordon bars its hearth until you beat it or make peace.",
+  "primordia.ui.journal.scene.empires.0.caption": "Your outpost gathers spice.",
+  "primordia.ui.journal.scene.empires.0.sub": "Collect it at the Outpost block.",
+  "primordia.ui.journal.scene.empires.1.caption": "Sell it at a Trade Post.",
+  "primordia.ui.journal.scene.empires.1.sub": "By the lot of 4, for emeralds.",
+  "primordia.ui.journal.scene.empires.2.caption": "Far spice pays more.",
+  "primordia.ui.journal.scene.empires.2.sub": "Prices drop as you sell.",
+  "primordia.ui.journal.scene.empires.3.caption": "Befriend an empire, or fight it.",
+  "primordia.ui.journal.scene.empires.3.sub": "Gifts of spice raise your standing."
 }

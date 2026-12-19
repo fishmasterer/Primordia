@@ -114,10 +114,12 @@ public final class Empires {
     ).apply(i, Empire::new));
 
     /** One item for each spice, carried in a pocket or a ship's bay. */
-    public static final Map<Spice, DeferredItem<Item>> SPICE = new EnumMap<>(Spice.class);
+    public static final Map<Spice, DeferredItem<Item>> SPICE = spiceItems();
 
-    static {
-        for (Spice s : Spice.values()) SPICE.put(s, Voyage.ITEMS.registerSimpleItem(s.id));
+    private static Map<Spice, DeferredItem<Item>> spiceItems() {
+        Map<Spice, DeferredItem<Item>> items = new EnumMap<>(Spice.class);
+        for (Spice s : Spice.values()) items.put(s, Voyage.ITEMS.registerSimpleItem(s.id));
+        return java.util.Collections.unmodifiableMap(items);
     }
 
     /** An envoy's Trade Post: built near a planet's landing zone, never broken, never held. */
@@ -138,7 +140,8 @@ public final class Empires {
     private static final ServerScoped<List<Party>> parties = ServerScoped.of(ArrayList::new); // memory-only: a party goes when the server stops
     private static final ServerScoped<Set<UUID>> ours = ServerScoped.of(HashSet::new); // memory-only: entities spawned this session
 
-    static final class Party {
+    /** A war party in the field. */
+    public static final class Party {
         final UUID town;
         final String empire, planet, dim;
         final boolean cordon;
@@ -1119,8 +1122,8 @@ public final class Empires {
         return muster(p, level, town, empireId, e, planetId, ring(planetId), cordon, anchor);
     }
 
-    public static List<CreatureEntity> forTestsMembers(Object party) {
-        return ((Party) party).members;
+    public static List<CreatureEntity> forTestsMembers(Party party) {
+        return party.members;
     }
 
     public static void forTestsStep(MinecraftServer server) {
@@ -1146,6 +1149,21 @@ public final class Empires {
         d.firstSales.remove(player);
         Relations.forget(server, Side.town(town));
         d.setDirty();
+    }
+
+    /** Makes an outpost's spice store {@code days} dawns older, as if that long had passed. */
+    public static void forTestsAgeStore(MinecraftServer server, UUID town, String planetId, int days) {
+        long[] st = Data.get(server).stores.get(key(town, planetId));
+        if (st != null) st[1] -= days;
+    }
+
+    /** Takes a test's Trade Post away again: its block, its envoy and its place in the data. */
+    public static void forTestsRemovePost(ServerLevel level, String planetId, BlockPos at) {
+        Data d = Data.get(level.getServer());
+        Voyage.Site site = d.sites.get(planetId);
+        if (site != null && site.pos().equals(at)) d.sites.remove(planetId);
+        level.getEntitiesOfClass(CreatureEntity.class, new AABB(at).inflate(12, 8, 12), c -> c.getPersistentData().contains(TAG_ENVOY)).forEach(CreatureEntity::discard);
+        for (BlockPos b : BlockPos.betweenClosed(at.offset(-3, 0, -3), at.offset(3, 4, 3))) level.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState());
     }
 
     /** Clears the glut at a planet's post, so a test's prices don't depend on another test's sales. */
