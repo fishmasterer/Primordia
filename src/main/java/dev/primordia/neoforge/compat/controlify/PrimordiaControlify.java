@@ -9,11 +9,24 @@ import dev.isxander.controlify.api.entrypoint.PreInitContext;
 import dev.isxander.controlify.bindings.BindContext;
 import dev.isxander.controlify.screenop.ScreenProcessorProvider;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.client.ActionWheelScreen;
+import dev.primordia.neoforge.client.AtlasScreen;
+import dev.primordia.neoforge.client.EnvoyScreen;
+import dev.primordia.neoforge.client.JobWheelScreen;
 import dev.primordia.neoforge.client.JournalScreen;
+import dev.primordia.neoforge.client.ReadoutScreen;
+import dev.primordia.neoforge.client.ShipEditorScreen;
+import dev.primordia.neoforge.client.StarChartScreen;
+import dev.primordia.neoforge.client.TeamScreen;
+import dev.primordia.neoforge.client.TotemScreen;
+import dev.primordia.neoforge.client.TownsScreen;
+import dev.primordia.neoforge.client.VehicleWorkshopScreen;
+import dev.primordia.neoforge.client.WhistleOrdersScreen;
 import dev.primordia.neoforge.client.PlayerFormClient;
 import dev.primordia.neoforge.client.editor.EditorScreen;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
@@ -27,12 +40,14 @@ import net.minecraft.resources.ResourceLocation;
  *       Controlify's controls, and can be put on Controlify's radial menu. Default buttons are data-driven, in
  *       {@code assets/controlify/controllers/default_bind/default.json}.</li>
  *   <li>The body editor and the journal get screen processors: see {@link EditorScreenProcessor} and
- *       {@link JournalScreenProcessor}. The other Primordia screens use plain focusable widgets, which Controlify
- *       navigates on its own.</li>
+ *       {@link JournalScreenProcessor}. The order, job and action wheels point with a stick
+ *       ({@link WheelScreenProcessor}); screens with clickable lists or maps open with the virtual mouse on
+ *       ({@link PointerScreenProcessor}). The rest use plain focusable widgets, which Controlify navigates on its
+ *       own.</li>
  * </ul>
  */
 public final class PrimordiaControlify implements ControlifyEntrypoint {
-    static InputBindingSupplier editorZoomIn, editorZoomOut;
+    static InputBindingSupplier editorZoomIn, editorZoomOut, orders, actions;
 
     @Override
     public void onControlifyPreInit(PreInitContext context) {
@@ -54,7 +69,11 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         key(api, category, "style_ability", PlayerFormClient.STYLE_ABILITY, "ability_style");
         key(api, category, "stance", PlayerFormClient.STANCE, "stance_social");
         key(api, category, "glow", PlayerFormClient.GLOW, "display_glow");
-        key(api, category, "orders", PlayerFormClient.ORDERS, "team");
+        icon(api, "ability_heavy");
+        key(api, category, "heavy", PlayerFormClient.HEAVY, "ability_heavy");
+        key(api, category, "team_menu", PlayerFormClient.TEAM, "team");
+        orders = key(api, category, "orders", PlayerFormClient.ORDERS, "team");
+        actions = key(api, category, "actions", PlayerFormClient.ACTIONS, "ability_style");
         keyWithIcon(api, category, "journal", PlayerFormClient.JOURNAL, ResourceLocation.withDefaultNamespace("item/writable_book"));
 
         editorZoomIn = api.registerBinding(b -> b.id(Primordia.MODID, "editor_zoom_in").category(category)
@@ -66,6 +85,18 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         // move it; Controlify catches anything thrown here and carries on, and the bindings above still work.
         ScreenProcessorProvider.registerProvider(EditorScreen.class, EditorScreenProcessor::new);
         ScreenProcessorProvider.registerProvider(JournalScreen.class, JournalScreenProcessor::new);
+        ScreenProcessorProvider.registerProvider(WhistleOrdersScreen.class, s -> new WheelScreenProcessor<>(s, orders));
+        ScreenProcessorProvider.registerProvider(ActionWheelScreen.class, s -> new WheelScreenProcessor<>(s, actions));
+        ScreenProcessorProvider.registerProvider(JobWheelScreen.class, s -> new WheelScreenProcessor<>(s, null));
+        pointer(AtlasScreen.class);
+        pointer(ReadoutScreen.class);
+        pointer(StarChartScreen.class);
+        pointer(TownsScreen.class);
+        pointer(TeamScreen.class);
+        pointer(TotemScreen.class);
+        pointer(EnvoyScreen.class);
+        pointer(VehicleWorkshopScreen.class);
+        pointer(ShipEditorScreen.class);
     }
 
     @Override
@@ -73,6 +104,10 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
 
     @Override
     public void onControllersDiscovered(ControlifyApi controlify) {}
+
+    private static <T extends Screen> void pointer(Class<T> type) {
+        ScreenProcessorProvider.registerProvider(type, PointerScreenProcessor::new);
+    }
 
     private static ResourceLocation iconId(String glyph) {
         return ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "radial/" + glyph);
@@ -83,12 +118,12 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         api.registerRadialIcon(iconId(glyph), (g, x, y, tickDelta) -> Tidepool.glyph(g, glyph, x, y));
     }
 
-    private static void key(ControlifyBindApi api, Component category, String id, KeyMapping key, String glyph) {
-        keyWithIcon(api, category, id, key, iconId(glyph));
+    private static InputBindingSupplier key(ControlifyBindApi api, Component category, String id, KeyMapping key, String glyph) {
+        return keyWithIcon(api, category, id, key, iconId(glyph));
     }
 
-    private static void keyWithIcon(ControlifyBindApi api, Component category, String id, KeyMapping key, ResourceLocation icon) {
-        api.registerBinding(b -> b.id(Primordia.MODID, id)
+    private static InputBindingSupplier keyWithIcon(ControlifyBindApi api, Component category, String id, KeyMapping key, ResourceLocation icon) {
+        return api.registerBinding(b -> b.id(Primordia.MODID, id)
                 .name(Component.translatable(key.getName()))
                 .category(category)
                 .allowedContexts(BindContext.IN_GAME)

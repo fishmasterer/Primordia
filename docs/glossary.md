@@ -153,11 +153,18 @@ Name keys with `[key:<id>]` so the player's own binding shows.
 | R | `style_ability` | Play-style ability |
 | J | `journal` | The journal |
 | H | `orders` | The order wheel, held with the Bone Whistle in hand: pack orders in every stage, tribe orders in Tribe, guard orders in Civilization |
+| (none) | `actions` | The action wheel, held: journal, stance, play-style ability, heavy move, team, camera. For controllers, which have too few buttons; the keyboard has a key for each |
 
 Status and the Swim Editor open from the journal's You page, and the team sits at the end of its Pack page; they had
 keys B and K before 0.24.0.
 
 Key ids are saved in players' options files: rename labels, never ids.
+
+With Controlify, every key above has a controller binding under "Primordia" in its controls, with these defaults
+(`assets/controlify/controllers/default_bind/default.json`): X ability 1, B ability 2, d-pad down ability 3, d-pad
+left ability 4, d-pad up the order wheel (hold), View/Back the action wheel (hold), so stance, play-style ability,
+heavy move, journal, team and camera are on the action wheel. Wheels point with either stick and give on letting go,
+or A; B closes. Chat moves to Controlify's own radial menu (d-pad right), where it already is.
 
 ## Sound palette
 

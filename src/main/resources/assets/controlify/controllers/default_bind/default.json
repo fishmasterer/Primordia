@@ -1,11 +1,16 @@
 {
   "defaults": {
     "primordia:ability_1": { "button": "controlify:button/west" },
-    "primordia:ability_2": { "button": "controlify:button/dpad_left" },
+    "primordia:ability_2": { "button": "controlify:button/east" },
     "primordia:ability_3": { "button": "controlify:button/dpad_down" },
+    "primordia:glow": { "button": "controlify:button/dpad_left" },
+    "primordia:orders": { "button": "controlify:button/dpad_up" },
+    "primordia:actions": { "button": "controlify:button/back" },
     "controlify:swap_hands": { "type": "empty" },
     "controlify:pick_block": { "type": "empty" },
     "controlify:drop": { "type": "empty" },
+    "controlify:open_chat": { "type": "empty" },
+    "controlify:change_perspective": { "type": "empty" },
     "primordia:editor_zoom_in": { "axis": "controlify:axis/right_trigger" },
     "primordia:editor_zoom_out": { "axis": "controlify:axis/left_trigger" }
   }
