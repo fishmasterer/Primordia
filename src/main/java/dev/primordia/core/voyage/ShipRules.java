@@ -76,6 +76,7 @@ public final class ShipRules {
             case "ring2" -> "Found on the first ring's planets.";
             case "ring3" -> "Found on the second ring's planets.";
             case VoidRules.CORSAIR_FIND -> "Salvaged from the first Corsair you bring down.";
+            case "envoy_trader", "envoy_warlike", "envoy_devout", "envoy_builder" -> "The gift of an empire whose three favours you have done.";
             default -> "Found on the planets.";
         };
     }

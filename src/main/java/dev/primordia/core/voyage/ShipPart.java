@@ -56,7 +56,20 @@ public enum ShipPart {
             Hull.cost("minecraft:amethyst_shard", 6, "minecraft:iron_ingot", 6)),
     SURVEY_SCANNER("survey_scanner", "Survey scanner", Slot.TOOL, 0, 0, 0, 0, 0, 0, "",
             "Surveys the planet's creatures within 20 blocks for the pilot's journal, as the Survey Lens does.",
-            Hull.cost("minecraft:spyglass", 1, "minecraft:copper_ingot", 6));
+            Hull.cost("minecraft:spyglass", 1, "minecraft:copper_ingot", 6)),
+    // ---- an empire's own part: its gift for the last of its three favours (FavourRules) ----
+    FACTORS_HOLD("factors_hold", "Factor's hold", Slot.BAY, 0, 0, 18, 0, 0, 0, "envoy_trader",
+            "+18 cargo slots with no speed lost. A Trader empire's gift for its three favours.",
+            Hull.cost("minecraft:chest", 2, "minecraft:gold_ingot", 6)),
+    RAM_PROW("ram_prow", "Ram prow", Slot.TOOL, 0, 1, 0, 25, 0, 0, "envoy_warlike",
+            "+25 hull and +1 speed. A Warlike empire's gift for its three favours.",
+            Hull.cost("minecraft:iron_block", 2, "minecraft:blaze_rod", 2)),
+    PILGRIM_TANK("pilgrim_tank", "Pilgrim tank", Slot.TANK, 0, 1, 0, 0, 1, 0, "envoy_devout",
+            "+1 fuel and +1 speed. A Devout empire's gift for its three favours.",
+            Hull.cost("minecraft:amethyst_shard", 6, "minecraft:copper_ingot", 6)),
+    LATTICE_FRAME("lattice_frame", "Lattice frame", Slot.TOOL, 0, 0, 9, 15, 0, 0, "envoy_builder",
+            "+15 hull and +9 cargo slots. A Builder empire's gift for its three favours.",
+            Hull.cost("minecraft:iron_ingot", 8, "minecraft:copper_ingot", 8));
 
     public enum Slot {
         DRIVE("Drive"), TANK("Tank"), BAY("Bay"), TOOL("Tool");

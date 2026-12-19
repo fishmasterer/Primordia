@@ -239,9 +239,9 @@ public final class ShipMesh {
     static From from(ShipPart p) {
         return switch (p) {
             case SPRINT_DRIVE, FAR_DRIVE, DEEP_DRIVE -> From.TAIL;
-            case FUEL_SCOOP -> From.NOSE;
+            case FUEL_SCOOP, RAM_PROW -> From.NOSE;
             case FLOODLIGHT -> From.NOSE_TOP;
-            case LONG_TANK, CABIN, PLATING, AFTERBURNER, PULSE_CANNON -> From.SIDES;
+            case LONG_TANK, CABIN, PLATING, AFTERBURNER, PULSE_CANNON, PILGRIM_TANK, LATTICE_FRAME -> From.SIDES;
             case WARD_SHIELD -> From.NOSE_TOP;
             default -> From.BELLY;
         };
@@ -321,6 +321,24 @@ public final class ShipMesh {
             case SURVEY_SCANNER -> {
                 raw(b, -2.5f, 0.5f, -4, 2.5f, 1.5f, 1, Mat.ENGINE);
                 raw(b, -1.5f, 0, -3, 1.5f, 0.5f, 0, Mat.GLASS);
+            }
+            case FACTORS_HOLD -> {
+                raw(b, -5, 0, -9, 5, 2, 3, Mat.HULL);
+                raw(b, -5.05f, 0.5f, -7, 5.05f, 1.5f, -5, Mat.CORE);
+                raw(b, -5.05f, 0.5f, -1, 5.05f, 1.5f, 1, Mat.CORE);
+            }
+            case RAM_PROW -> {
+                raw(b, -1.5f, 3, -8, 1.5f, 6, 0, Mat.ENGINE);
+                raw(b, -0.5f, 3.5f, 0, 0.5f, 5.5f, 3, Mat.TRIM);
+            }
+            case PILGRIM_TANK -> {
+                rawPair(b, 2, 4, -4, 4, 6, 5, Mat.GLASS);
+                rawPair(b, 2.5f, 4.5f, 5, 3.5f, 5.5f, 6, Mat.GLOW);
+            }
+            case LATTICE_FRAME -> {
+                rawPair(b, 0, 3, -9, 1, 4, 6, Mat.TRIM);
+                rawPair(b, 0, 8, -9, 1, 9, 6, Mat.TRIM);
+                rawPair(b, 0, 4, -2, 1, 8, -1, Mat.ENGINE);
             }
             default -> { }
         }

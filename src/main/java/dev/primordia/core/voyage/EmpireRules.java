@@ -58,6 +58,12 @@ public final class EmpireRules {
 
     /** Whether an empire, meeting a town's player on a planet, declares war on that town itself. */
     public static boolean declares(Empire e, Stance stance, int meter) {
+        return declares(e, stance, meter, false);
+    }
+
+    /** As above. An empire never declares war first on a town that has done its three favours ({@link FavourRules}). */
+    public static boolean declares(Empire e, Stance stance, int meter, boolean friend) {
+        if (friend) return false;
         if (stance != Stance.NEUTRAL || e.core()) return false;
         return meter <= (e.traitOrTrader() == Empire.Trait.WARLIKE ? WARLIKE_DECLARES : EMPIRE_DECLARES);
     }
@@ -72,6 +78,11 @@ public final class EmpireRules {
 
     /** Why an ask is refused, or empty. The ledger checks the same things again when the stance is set. */
     public static Optional<String> refusal(Ask ask, Stance stance, int meter, boolean changedToday) {
+        return refusal(ask, stance, meter, changedToday, false);
+    }
+
+    /** As above. A town that has done an empire's three favours allies at {@link FavourRules#FRIEND_ALLY_MIN}. */
+    public static Optional<String> refusal(Ask ask, Stance stance, int meter, boolean changedToday, boolean friend) {
         boolean ok = switch (ask) {
             case ALLY -> stance == Stance.NEUTRAL;
             case END_ALLIANCE -> stance == Stance.ALLIED;
@@ -80,7 +91,7 @@ public final class EmpireRules {
         };
         if (!ok) return Optional.of("not_now");
         if (changedToday) return Optional.of("too_soon");
-        if (ask == Ask.ALLY && meter < RelationRules.ALLY_MIN) return Optional.of("not_friendly");
+        if (ask == Ask.ALLY && meter < FavourRules.allyMin(friend)) return Optional.of("not_friendly");
         if (ask == Ask.PEACE && meter < RelationRules.PEACE_MIN) return Optional.of("still_hostile");
         return Optional.empty();
     }
