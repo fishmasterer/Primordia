@@ -80,18 +80,22 @@ public final class TribeHuts {
      * What a Hut Stake is for: the hut, the tribe, how it is set ({@code turns}: quarter turns plus
      * {@link Blueprint#MIRROR} when flipped) and which of the hut's styles. Stakes from before styles read as style 0.
      */
-    public record Stake(String hut, UUID tribe, int turns, int style) {
+    public record Stake(String hut, UUID tribe, int turns, int style, boolean paid) {
         public static final com.mojang.serialization.Codec<Stake> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.create(i -> i.group(
                 com.mojang.serialization.Codec.STRING.fieldOf("hut").forGetter(Stake::hut),
                 UUIDUtil.CODEC.fieldOf("tribe").forGetter(Stake::tribe),
                 com.mojang.serialization.Codec.INT.fieldOf("turns").forGetter(Stake::turns),
-                com.mojang.serialization.Codec.INT.optionalFieldOf("style", 0).forGetter(Stake::style)
+                com.mojang.serialization.Codec.INT.optionalFieldOf("style", 0).forGetter(Stake::style),
+                com.mojang.serialization.Codec.BOOL.optionalFieldOf("paid", false).forGetter(Stake::paid)
         ).apply(i, Stake::new));
         public static final StreamCodec<io.netty.buffer.ByteBuf, Stake> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.STRING_UTF8, Stake::hut, UUIDUtil.STREAM_CODEC, Stake::tribe, ByteBufCodecs.VAR_INT, Stake::turns,
-                ByteBufCodecs.VAR_INT, Stake::style, Stake::new);
+                ByteBufCodecs.VAR_INT, Stake::style, ByteBufCodecs.BOOL, Stake::paid, Stake::new);
 
-        public Stake(String hut, UUID tribe, int turns) { this(hut, tribe, turns, 0); }
+        public Stake(String hut, UUID tribe, int turns) { this(hut, tribe, turns, 0, false); }
+
+        /** A stake from the Totem's Plan button: staking it takes the hut's food. {@code paid} is a packed-up hut's. */
+        public Stake(String hut, UUID tribe, int turns, int style) { this(hut, tribe, turns, style, false); }
 
         public Optional<HutKind> kind() { return HutKind.parse(hut); }
 
@@ -99,10 +103,10 @@ public final class TribeHuts {
         public Optional<Blueprint> blueprint() { return kind().flatMap(k -> Blueprints.get(k.style(style).blueprint())); }
 
         /** A quarter turn clockwise; a flip stays flipped. */
-        public Stake turned() { return new Stake(hut, tribe, (Blueprint.quarterTurns(turns) + 1) % 4 | turns & Blueprint.MIRROR, style); }
+        public Stake turned() { return new Stake(hut, tribe, (Blueprint.quarterTurns(turns) + 1) % 4 | turns & Blueprint.MIRROR, style, paid); }
 
         /** Flipped left to right, or back. */
-        public Stake flipped() { return new Stake(hut, tribe, turns ^ Blueprint.MIRROR, style); }
+        public Stake flipped() { return new Stake(hut, tribe, turns ^ Blueprint.MIRROR, style, paid); }
     }
 
     public static final DeferredHolder<net.minecraft.core.component.DataComponentType<?>, net.minecraft.core.component.DataComponentType<Stake>> STAKE =
@@ -143,6 +147,7 @@ public final class TribeHuts {
             TOOLS.forEach(t -> e.accept(t.get()));
         });
         WorldClock.every(40, TribeHuts::checkDone);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(TribeHuts::packUpClick);
     }
 
     // ---- reading ------------------------------------------------------------------------------------------------
@@ -447,7 +452,8 @@ public final class TribeHuts {
         ServerLevel level = p.serverLevel();
         TribeWorkData data = TribeWorkData.get(p.server);
         TribeWork w = data.of(t.get());
-        Optional<HutRules.Refusal> no = HutRules.planRefusal(w.huts(), k.get(), t.get().food());
+        // A packed-up hut was paid for when it was first staked: no food, only the limit and one hut at a time.
+        Optional<HutRules.Refusal> no = HutRules.planRefusal(w.huts(), k.get(), s.paid() ? Integer.MAX_VALUE : t.get().food());
         if (no.isEmpty()) no = siteRefusal(level, t.get(), bp.get(), origin, s.turns());
         if (no.isPresent()) {
             p.displayClientMessage(Component.literal(describe(no.get())).withStyle(ChatFormatting.RED), true);
@@ -461,11 +467,13 @@ public final class TribeHuts {
             return Optional.empty();
         }
         WorkData.get(p.server).setDirty();
-        TribeSavedData.get(p.server).put(t.get().spendFood(k.get().food()));
-        data.put(w.withHut(new HutPlan(k.get(), o.id(), false)));
+        if (!s.paid()) TribeSavedData.get(p.server).put(t.get().spendFood(k.get().food()));
+        // A moved hut goes up as a repair: it gets its effect back when it stands, with no second first-build reward.
+        data.put(w.withHut(new HutPlan(k.get(), o.id(), false, s.paid())));
         Building.clearTrees(level, bp.get(), origin, s.turns()); // the tribe fells the trees on the site first
         level.playSound(null, origin, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
-        Notify.news(p, Notify.Tone.NEWS, "tribe.tribe_huts.staked_for_food_builders", k.get().title(), k.get().food());
+        if (s.paid()) Notify.news(p, Notify.Tone.NEWS, "tribe.tribe_huts.moved_builders_raise", k.get().title());
+        else Notify.news(p, Notify.Tone.NEWS, "tribe.tribe_huts.staked_for_food_builders", k.get().title(), k.get().food());
         dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.STAKE_HUT);
         return Optional.of(o);
     }
@@ -483,6 +491,89 @@ public final class TribeHuts {
         data.put(w.withoutHut(order));
         Tribes.storeFood(p.server, tribe, plan.get().kind().food());
         return true;
+    }
+
+    // ---- moving -------------------------------------------------------------------------------------------------
+
+    /** A second sneak-use within this many ticks packs the hut up (the first only asks). */
+    static final int CONFIRM_TICKS = 100;
+
+    private record Asked(UUID order, long at) {}
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Asked>> ASKED =
+            dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new java.util.HashMap<>()); // memory-only: which hut each chief was just asked about
+
+    /** The tribe's hut (being built, standing or under repair) that has a block at {@code pos}. */
+    public static Optional<HutPlan> hutAt(MinecraftServer server, Tribe t, ServerLevel level, BlockPos pos) {
+        var board = WorkData.get(server).board();
+        String dim = level.dimension().location().toString();
+        for (HutPlan h : TribeRoles.work(server, t).huts()) {
+            Optional<WorkOrder> o = board.get(h.order());
+            if (o.isEmpty() || !o.get().dimension().equals(dim) || o.get().distanceSq(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5) > 32 * 32) continue;
+            if (hutBlocks(o.get()).contains(pos)) return Optional.of(h);
+        }
+        return Optional.empty();
+    }
+
+    /** The chief sneak-uses an empty hand on one of the tribe's huts: the first time asks, the second packs it up. */
+    static void packUpClick(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return;
+        if (!p.isShiftKeyDown() || !p.getMainHandItem().isEmpty() || !(e.getLevel() instanceof ServerLevel level)) return;
+        Optional<Tribe> t = Tribes.ledBy(p);
+        if (t.isEmpty()) return;
+        Optional<HutPlan> h = hutAt(p.server, t.get(), level, e.getPos());
+        if (h.isEmpty()) return;
+        e.setCanceled(true);
+        e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+        Asked asked = ASKED.get().get(p.getUUID());
+        long now = level.getGameTime();
+        if (asked == null || !asked.order().equals(h.get().order()) || now - asked.at() > CONFIRM_TICKS) {
+            ASKED.get().put(p.getUUID(), new Asked(h.get().order(), now));
+            Notify.bar(p, Notify.Tone.NEWS, "tribe.tribe_huts.pack_up_ask", h.get().kind().title());
+            return;
+        }
+        ASKED.get().remove(p.getUUID());
+        packUp(p, t.get().id(), h.get().order());
+    }
+
+    /**
+     * Packs a hut up so it can be staked somewhere else: its blocks come down, the tribe loses its effect, and the
+     * chief gets a Hut Stake for the same hut, style and facing that costs no food (a hut still being built for the
+     * first time gives its food back instead). Builders raise it again where it is staked. Returns the stake, or empty
+     * with the reason sent to the player.
+     */
+    public static Optional<ItemStack> packUp(ServerPlayer p, UUID tribe, UUID order) {
+        Optional<Tribe> t = TribeSavedData.get(p.server).get(tribe);
+        if (t.isEmpty()) return Optional.empty();
+        if (!mayPlan(p, t.get())) {
+            Notify.bar(p, Notify.Tone.DANGER, "tribe.tribe_huts.only_chief_plans_huts");
+            return Optional.empty();
+        }
+        TribeWorkData data = TribeWorkData.get(p.server);
+        TribeWork w = data.of(t.get());
+        Optional<HutPlan> plan = w.huts().stream().filter(h -> h.order().equals(order)).findFirst();
+        Optional<WorkOrder> o = WorkData.get(p.server).board().get(order);
+        if (plan.isEmpty() || o.isEmpty()) return Optional.empty();
+        ServerLevel level = levelOf(p.server, o.get());
+        if (level == null) return Optional.empty();
+        HutKind k = plan.get().kind();
+        int style = 0;
+        for (int i = 0; i < k.styles().size(); i++) if (k.styles().get(i).blueprint().equals(o.get().blueprint())) style = i;
+        Building.takeDown(level, o.get());
+        o.get().retire();
+        WorkData.get(p.server).setDirty();
+        Tribe now = plan.get().done() ? t.get().withHutLost(k) : t.get();
+        TribeSavedData.get(p.server).put(now);
+        data.put(data.of(now).withoutHut(order));
+        TribeRoles.recheck(p.server, now);
+        // A hut that never stood gets its food back and an ordinary stake, so it still earns its first-build reward.
+        boolean stood = plan.get().done() || plan.get().repairing();
+        if (!stood) Tribes.storeFood(p.server, tribe, k.food());
+        ItemStack stake = new ItemStack(HUT_STAKE.get());
+        stake.set(STAKE.get(), new Stake(k.id(), tribe, o.get().turns(), style, stood));
+        if (!p.getInventory().add(stake.copy())) p.drop(stake.copy(), false);
+        level.playSound(null, new BlockPos(o.get().x(), o.get().y(), o.get().z()), PrimordiaSounds.STAKE.get(), SoundSource.PLAYERS, 1, 0.8f);
+        Notify.news(p, Notify.Tone.NEWS, "tribe.tribe_huts.packed_up", k.title());
+        return Optional.of(stake);
     }
 
     // ---- finishing ----------------------------------------------------------------------------------------------
@@ -518,7 +609,7 @@ public final class TribeHuts {
         }
     }
 
-    static ServerLevel levelOf(MinecraftServer server, WorkOrder o) {
+    public static ServerLevel levelOf(MinecraftServer server, WorkOrder o) {
         for (ServerLevel l : server.getAllLevels()) if (l.dimension().location().toString().equals(o.dimension())) return l;
         return null;
     }
@@ -539,7 +630,7 @@ public final class TribeHuts {
      * Members put out fire on and around a finished hut (tribe land stops explosions, not fire, and huts are wood).
      * Like MineColonies' citizens and Banished's well, the settlement looks after its own buildings.
      */
-    static void douse(ServerLevel level, WorkOrder o) {
+    public static void douse(ServerLevel level, WorkOrder o) {
         BlockPos origin = new BlockPos(o.x(), o.y(), o.z());
         if (!level.isLoaded(origin)) return;
         for (BlockPos p : hutBlocks(o)) {

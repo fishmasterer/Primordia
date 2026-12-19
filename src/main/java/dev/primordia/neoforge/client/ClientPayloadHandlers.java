@@ -143,6 +143,10 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> TownHallScreen.open(msg));
     }
 
+    public static void openOffers(dev.primordia.neoforge.network.OpenOffersPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> OffersScreen.open(msg));
+    }
+
     public static void openTowns(dev.primordia.neoforge.network.OpenTownsPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> TownsScreen.open(msg));
     }

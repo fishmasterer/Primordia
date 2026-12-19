@@ -74,16 +74,12 @@ public final class TribeDay {
     private static final ServerScoped<Map<UUID, Beds>> BEDS = ServerScoped.of(() -> new HashMap<>()); // memory-only: where each tribe's Dens are, rebuilt from the work board
 
     /**
-     * Where member {@code index} sleeps: each finished Den has {@link TribeRules#POPULATION_PER_DEN} beds, taken in
-     * member order; the rest sleep by the fire ({@link Optional#empty}).
+     * Where member {@code index} sleeps: the settlement's beds ({@link HutLife#beds}: straw beds in Dens, beds in the
+     * town's Houses) are taken in member order; the rest sleep by the fire ({@link Optional#empty}).
      */
     static Optional<Vec3> bed(ServerLevel level, Tribe t, int index) {
-        List<BlockPos> dens = dens(level, t);
-        int den = index / TribeRules.POPULATION_PER_DEN;
-        if (den >= dens.size()) return Optional.empty();
-        BlockPos at = dens.get(den);
-        int slot = index % TribeRules.POPULATION_PER_DEN;
-        return Optional.of(new Vec3(at.getX() + 0.5 + (slot % 2 == 0 ? -0.6 : 0.6), at.getY(), at.getZ() + 0.5 + (slot < 2 ? -0.6 : 0.6)));
+        List<Vec3> beds = HutLife.beds(level, t);
+        return index >= 0 && index < beds.size() ? Optional.of(beds.get(index)) : Optional.empty();
     }
 
     /** The floor in the middle of each finished Den. Rechecked every 10 seconds. */

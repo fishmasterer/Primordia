@@ -9,7 +9,11 @@ import java.util.Optional;
  * Saved on the owner's {@link ShipRecord} and on the ship's body as one line ({@link #encode}); the same line is the
  * share code players paste to each other, as vehicle designs are.
  */
-public record ShipDesign(String name, Hull hull, ShipPart drive, ShipPart tank, ShipPart bay, List<ShipPart> tools) {
+public record ShipDesign(String name, Hull hull, ShipPart drive, ShipPart tank, ShipPart bay, List<ShipPart> tools,
+                         int hullPaint, int trimPaint) {
+    /** A paint left alone: white plates, and trim in the owner's species colour. */
+    public static final int STOCK = -1;
+
     public static final int MAX_NAME = 24;
     public static final int MAX_CODE = 200;
 
@@ -19,6 +23,26 @@ public record ShipDesign(String name, Hull hull, ShipPart drive, ShipPart tank, 
         tank = tank == null ? ShipPart.TANK : tank;
         bay = bay == null ? ShipPart.HOLD : bay;
         tools = List.copyOf(tools);
+        hullPaint = hullPaint < 0 ? STOCK : hullPaint & 0xFFFFFF;
+        trimPaint = trimPaint < 0 ? STOCK : trimPaint & 0xFFFFFF;
+    }
+
+    public ShipDesign(String name, Hull hull, ShipPart drive, ShipPart tank, ShipPart bay, List<ShipPart> tools) {
+        this(name, hull, drive, tank, bay, tools, STOCK, STOCK);
+    }
+
+    /** This design with its plates and trim painted; {@link #STOCK} leaves one as it comes. */
+    public ShipDesign withPaint(int hullRgb, int trimRgb) {
+        return new ShipDesign(name, hull, drive, tank, bay, tools, hullRgb, trimRgb);
+    }
+
+    public boolean painted() {
+        return hullPaint != STOCK || trimPaint != STOCK;
+    }
+
+    /** The same ship with nothing painted: what its parts and cost are judged by. */
+    public ShipDesign unpainted() {
+        return withPaint(STOCK, STOCK);
     }
 
     /** The hull as the pad first makes it: the standard part in every slot and nothing on the mounts. */
@@ -42,19 +66,19 @@ public record ShipDesign(String name, Hull hull, ShipPart drive, ShipPart tank, 
         return i < tools.size() ? tools.get(i) : null;
     }
 
-    public ShipDesign withName(String n) { return new ShipDesign(n, hull, drive, tank, bay, tools); }
+    public ShipDesign withName(String n) { return new ShipDesign(n, hull, drive, tank, bay, tools, hullPaint, trimPaint); }
 
     /** A new hull keeps every part; a name still the old hull's becomes the new one's. */
     public ShipDesign withHull(Hull h) {
-        return new ShipDesign(name.equals(hull.title) ? h.title : name, h, drive, tank, bay, tools);
+        return new ShipDesign(name.equals(hull.title) ? h.title : name, h, drive, tank, bay, tools, hullPaint, trimPaint);
     }
 
     /** This design with {@code p} in its own slot. Tools go on the first free mount. */
     public ShipDesign with(ShipPart p) {
         return switch (p.slot) {
-            case DRIVE -> new ShipDesign(name, hull, p, tank, bay, tools);
-            case TANK -> new ShipDesign(name, hull, drive, p, bay, tools);
-            case BAY -> new ShipDesign(name, hull, drive, tank, p, tools);
+            case DRIVE -> new ShipDesign(name, hull, p, tank, bay, tools, hullPaint, trimPaint);
+            case TANK -> new ShipDesign(name, hull, drive, p, bay, tools, hullPaint, trimPaint);
+            case BAY -> new ShipDesign(name, hull, drive, tank, p, tools, hullPaint, trimPaint);
             case TOOL -> withTool(tools.size(), p);
         };
     }
@@ -66,14 +90,15 @@ public record ShipDesign(String name, Hull hull, ShipPart drive, ShipPart tank, 
             if (p == null) next.remove(i);
             else next.set(i, p);
         } else if (p != null) next.add(p);
-        return new ShipDesign(name, hull, drive, tank, bay, next);
+        return new ShipDesign(name, hull, drive, tank, bay, next, hullPaint, trimPaint);
     }
 
-    /** One line: {@code s1|name|hull|drive|tank|bay|tool,tool}. */
+    /** One line: {@code s1|name|hull|drive|tank|bay|tool,tool}, or {@code s2|...|hull paint,trim paint} when painted. */
     public String encode() {
         StringBuilder ts = new StringBuilder();
         for (ShipPart t : tools) ts.append(ts.isEmpty() ? "" : ",").append(t.id);
-        return "s1|" + name + "|" + hull.id + "|" + drive.id + "|" + tank.id + "|" + bay.id + "|" + ts;
+        String line = name + "|" + hull.id + "|" + drive.id + "|" + tank.id + "|" + bay.id + "|" + ts;
+        return painted() ? "s2|" + line + "|" + hex(hullPaint) + "," + hex(trimPaint) : "s1|" + line;
     }
 
     /** Reads a line from {@link #encode}. A part in the wrong slot, or an unknown one, is refused. */
@@ -82,7 +107,8 @@ public record ShipDesign(String name, Hull hull, ShipPart drive, ShipPart tank, 
         s = s.strip();
         if (s.length() > MAX_CODE) return Optional.empty();
         String[] f = s.split("\\|", -1);
-        if (f.length != 7 || !f[0].equals("s1")) return Optional.empty();
+        boolean painted = f.length == 8 && f[0].equals("s2");
+        if (!painted && (f.length != 7 || !f[0].equals("s1"))) return Optional.empty();
         Optional<Hull> h = Hull.byId(f[2]);
         Optional<ShipPart> d = slot(f[3], ShipPart.Slot.DRIVE), t = slot(f[4], ShipPart.Slot.TANK), b = slot(f[5], ShipPart.Slot.BAY);
         if (h.isEmpty() || d.isEmpty() || t.isEmpty() || b.isEmpty()) return Optional.empty();
@@ -93,7 +119,40 @@ public record ShipDesign(String name, Hull hull, ShipPart drive, ShipPart tank, 
             tools.add(tool.get());
         }
         if (tools.size() > ShipPart.TOOL_MOUNTS) return Optional.empty();
-        return Optional.of(new ShipDesign(f[1], h.get(), d.get(), t.get(), b.get(), tools));
+        int hullPaint = STOCK, trimPaint = STOCK;
+        if (painted) {
+            String[] c = f[7].split(",", -1);
+            if (c.length != 2) return Optional.empty();
+            Optional<Integer> hp = unhex(c[0]), tp = unhex(c[1]);
+            if (hp.isEmpty() || tp.isEmpty()) return Optional.empty();
+            hullPaint = hp.get();
+            trimPaint = tp.get();
+        }
+        return Optional.of(new ShipDesign(f[1], h.get(), d.get(), t.get(), b.get(), tools, hullPaint, trimPaint));
+    }
+
+    private static String hex(int paint) {
+        return paint < 0 ? "-" : String.format(java.util.Locale.ROOT, "%06x", paint);
+    }
+
+    private static Optional<Integer> unhex(String s) {
+        if (s.equals("-")) return Optional.of(STOCK);
+        if (s.length() != 6) return Optional.empty();
+        try {
+            return Optional.of(Integer.parseInt(s, 16));
+        } catch (NumberFormatException bad) {
+            return Optional.empty();
+        }
+    }
+
+    /** What sits in a slot ({@code mount} picks the tool mount), or null for an empty mount. */
+    public ShipPart in(ShipPart.Slot slot, int mount) {
+        return switch (slot) {
+            case DRIVE -> drive;
+            case TANK -> tank;
+            case BAY -> bay;
+            case TOOL -> tool(mount);
+        };
     }
 
     private static Optional<ShipPart> slot(String id, ShipPart.Slot s) {

@@ -257,6 +257,30 @@ public final class Building {
     /** How far above a blueprint's top tree blocks are cleared: taller than any ordinary tree's crown. */
     public static final int CLEAR_ABOVE = 24;
 
+    /**
+     * Takes a building down: every block of the order's blueprint that still stands as planned goes, top first, with
+     * no drops (a chest's or barrel's contents spill as usual). Blocks someone swapped for their own stay. Returns how
+     * many went.
+     */
+    public static int takeDown(ServerLevel level, WorkOrder o) {
+        Optional<Blueprint> bp = Blueprints.get(o.blueprint());
+        if (bp.isEmpty()) return 0;
+        List<BlockPos> blocks = new ArrayList<>();
+        for (Blueprint.Placement p : steps(bp.get(), o.turns())) {
+            if (p.isAir()) continue;
+            BlockPos pos = posOf(o, p);
+            Optional<BlockState> want = stateOf(p.block());
+            if (want.isPresent() && level.isLoaded(pos) && level.getBlockState(pos).getBlock() == want.get().getBlock()) blocks.add(pos);
+        }
+        blocks.sort(java.util.Comparator.comparingInt((BlockPos p) -> -p.getY())); // torches and doors before what holds them
+        for (BlockPos pos : blocks) {
+            if (level.getBlockState(pos).isAir()) continue; // the other half of a door or bed went with the first
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 1, 0.2, 0.2, 0.2, 0.01);
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
+        }
+        return blocks.size();
+    }
+
     public static int placeAll(ServerLevel level, Blueprint bp, BlockPos origin, int turns) {
         WorkOrder tmp = new WorkOrder(UUID.randomUUID(), dev.primordia.core.ownership.Owner.player(new UUID(0, 0)), "",
                 level.dimension().location().toString(), origin.getX(), origin.getY(), origin.getZ(), turns, true);

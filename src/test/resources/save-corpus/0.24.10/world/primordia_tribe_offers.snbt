@@ -1,0 +1,20 @@
+{
+    DataVersion: 1,
+    LastOffer: {
+        "34095464-f8f6-44ab-bac3-e454c6636de4": 9L
+    },
+    Offers: [
+        {
+            Amount: 24,
+            Day: 9L,
+            From: [I; -1348217949, -1724299819, -1759484729, -239190201],
+            FromName: "Reedfolk",
+            Id: [I; 11, 22, 33, 44],
+            Kind: "materials",
+            Town: [I; 872984676, -118340437, -1161698220, -966365730]
+        }
+    ],
+    Saves: {
+        "afa3cf63-9939-4555-9720-4c87f1be3b87": 2
+    }
+}

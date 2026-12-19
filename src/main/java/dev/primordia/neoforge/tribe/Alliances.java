@@ -539,6 +539,7 @@ public final class Alliances {
                 attackers.get().remove(id);
                 data.put(id, a.callClosed());
                 change(server, r.get(), RivalBonds.ANSWERED_METER);
+                TribeOffers.saved(server, r.get()); // what "they will not forget it" comes to: a rare gift or champion for the town
                 Notify.event(chief, "tribe", "tribe.alliances.saved_they_will_not", r.get().name());
                 Progression.giveDna(chief, RivalBonds.ANSWERED_DNA, "helped the " + r.get().name());
                 return;

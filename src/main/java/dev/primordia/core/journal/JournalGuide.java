@@ -101,7 +101,9 @@ public final class JournalGuide {
             new Page("huts", "Huts", List.of(
                     "Plan a hut on the Totem screen to get a Hut Stake, then place it on your tribe's land. Staking a hut takes some food.",
                     "Your builders raise it block by block, paying from the Totem's stores and the chests beside it. A finished hut pays you DNA.",
-                    "A Den makes room for 4 more members (2 Dens at most). From the second hut on, each one grows your tribe's land.")),
+                    "A Den makes room for 4 more members (2 Dens at most). From the second hut on, each one grows your tribe's land.",
+                    "To move a hut, sneak and use an empty hand on it, twice. It comes down and you get its stake back, to place again for no food.",
+                    "Members sleep in a Den's straw beds and mend overnight, eat at the Larder at dawn, rest at the Mender's Hut when hurt and drum at the Drum Circle for Strength. A Watch Post shoots at raiders and monsters, with your Guards at its foot.")),
             new Page("rivals", "Rival tribes", List.of(
                     "Other tribes live nearby, all settled the day you found your tribe. Pick one and a way to win it.",
                     "Win each rival one of two ways. Befriend it: play music at its Totem. Or conquer it: break its Totem and beat its chief.",
@@ -119,7 +121,9 @@ public final class JournalGuide {
                     "A town runs on three goods: food, materials and wealth. Put items in a Town Chest on your town's land and they turn into goods.",
                     "Materials come from building stuff: logs (4 each), planks, stone, sandstone, bricks and clay (1 each), copper ingots (2) and iron ingots (8). Wealth comes from emeralds, gold ingots and diamonds. Food goes to the town's food store.",
                     "Each day the chest takes 2 materials and 1 wealth per citizen (at least 32 materials). Anything past that waits for tomorrow, so steady deliveries beat one big pile.",
-                    "Materials and wealth pay for buildings and for ringing the bell to level up.")),
+                    "Materials and wealth pay for buildings and for ringing the bell to level up.",
+                    "To move a building, sneak and use the Town Blueprint on it, twice, then place it on another plot for nothing. A building that loses a quarter of its blocks stops counting until your builders repair it.",
+                    "Buildings are used too. Citizens sleep in the Houses' beds and mend overnight, the dawn meal is eaten at the Granary, and a Watchtower shoots at raiders and monsters further than a Watch Post.")),
             new Page("wealth", "Wealth and Cheer", List.of(
                     "Wealth has four sources. A Town Chest turns 4 emeralds or 2 gold ingots into 1 wealth and a diamond into 2, up to 1 wealth per citizen a day.",
                     "Crates you deliver on a trade route pay wealth, and a city won by trade sends caravans that pay every day. A Claim Post on a river crossing or a coast pays a little each day too.",
@@ -211,7 +215,7 @@ public final class JournalGuide {
                     "The Keeper wakes at the hearth. It asks for Glow, Dance, Flare and Call in turn, so a body with a display part from every planet can calm it. Or fight it. Then use the hearth to rekindle the Kiln.",
                     "Rekindling gives you a Kiln Fire to carry home, the Kindler mark on your Lineage, and the Starseed. Use the Starseed by water on any world to hatch your next generation there. It is never used up.")),
             new Page("shipyard", "Designing your ship", List.of(
-                    "Use the Launch Pad while your ship stands on it to open the Ship Editor. Pick a hull, a drive, a tank and a bay, and up to two tools. You pay only for what is new, and the ship changes where it stands.",
+                    "Use the Launch Pad while your ship stands on it to open the Ship Editor. Pick a hull, then click a part to fit it or drag it onto the ship, where it snaps onto its mount. Paint colours the plates and the trim. You pay only for what is new.",
                     "Every part trades one thing for another. A Sprint drive is fast and thirsty. A Deep hold carries more and flies slower. A Cabin swaps cargo for two seats. The drive decides which ring of planets you can reach.",
                     "Tools do a job: Hull plating, an Afterburner, a Fuel scoop that fills the tank above the clouds, a Cargo magnet that lifts loose items into the bay, and a Floodlight. Greyed parts are found on the planets.")),
             new Page("colonies", "Outposts", List.of(

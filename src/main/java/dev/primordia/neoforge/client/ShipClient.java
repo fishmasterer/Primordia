@@ -184,19 +184,21 @@ public final class ShipClient {
         /** The parts' own texture, painted by tools/ship-preview/paint.py: one for every hull. */
         static final ResourceLocation PARTS = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "textures/entity/ship/parts.png");
 
-        /** Draws a design: its hull from the hull's texture, then what is fitted to it from the parts texture. */
+        /** Draws a design: its hull from the hull's texture, then what is fitted to it from the parts texture. The
+         * design's own paint wins over {@code paint}, the owner's species colour. */
         public static void draw(dev.primordia.core.voyage.ShipDesign d, PoseStack pose, MultiBufferSource buffers, int light, int overlay, int paint) {
-            quads(buffers.getBuffer(RenderType.entityCutoutNoCull(texture(d.hull()))), pose, faces(d.hull()), ShipMesh.atlasHeight(d.hull()), light, overlay, paint);
+            int trim = d.trimPaint() >= 0 ? d.trimPaint() : paint, plates = d.hullPaint() >= 0 ? d.hullPaint() : 0xFFFFFF;
+            quads(buffers.getBuffer(RenderType.entityCutoutNoCull(texture(d.hull()))), pose, faces(d.hull()), ShipMesh.atlasHeight(d.hull()), light, overlay, trim, plates);
             java.util.List<ShipMesh.Face> parts = ShipMesh.partFaces(d);
-            if (!parts.isEmpty()) quads(buffers.getBuffer(RenderType.entityCutoutNoCull(PARTS)), pose, parts, ShipMesh.partsHeight(), light, overlay, paint);
+            if (!parts.isEmpty()) quads(buffers.getBuffer(RenderType.entityCutoutNoCull(PARTS)), pose, parts, ShipMesh.partsHeight(), light, overlay, trim, plates);
         }
 
-        private static void quads(VertexConsumer vc, PoseStack pose, java.util.List<ShipMesh.Face> faces, float ah, int light, int overlay, int paint) {
+        static void quads(VertexConsumer vc, PoseStack pose, java.util.List<ShipMesh.Face> faces, float ah, int light, int overlay, int paint, int plates) {
             var last = pose.last();
             float aw = ShipMesh.ATLAS_W;
             for (ShipMesh.Face f : faces) {
                 ShipMesh.Mat m = f.box().mat();
-                int argb = 0xFF000000 | (m == ShipMesh.Mat.TRIM ? paint : 0xFFFFFF);
+                int argb = 0xFF000000 | (m == ShipMesh.Mat.TRIM ? paint : m == ShipMesh.Mat.HULL ? plates : 0xFFFFFF);
                 int lit = m.lit() ? LightTexture.FULL_BRIGHT : light;
                 float[] n = normal(f.side());
                 float[][] uv = {{f.u(), f.v()}, {f.u() + f.w(), f.v()}, {f.u() + f.w(), f.v() + f.h()}, {f.u(), f.v() + f.h()}};

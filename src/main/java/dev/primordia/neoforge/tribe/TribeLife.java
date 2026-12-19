@@ -53,6 +53,7 @@ public final class TribeLife {
     static final int HEARTH_RANGE = 10;
 
     public static void register() {
+        HutLife.register();
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> tick(e.getServer()));
     }
 
@@ -60,6 +61,7 @@ public final class TribeLife {
         goals.addGoal(GATHER_PRIORITY, new GatherGoal(c));
         goals.addGoal(GATHER_PRIORITY, new SleepGoal(c)); // the routine (ladder rung 5) comes before the job
         goals.addGoal(GATHER_PRIORITY, new MealGoal(c));
+        goals.addGoal(GATHER_PRIORITY, new MendGoal(c));
         goals.addGoal(FREE_PRIORITY, new ChatGoal(c));
         goals.addGoal(FREE_PRIORITY, new PlayGoal(c));
     }
@@ -142,6 +144,8 @@ public final class TribeLife {
     /** Last tick a drum beat or tune note was played, by tribe, so a ring of members plays each beat once. */
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> DRUMMED = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: the last drum beat
     static final float[] PENTATONIC = {0, 2, 4, 7, 9, 12};
+    /** An evening at the Drum Circle gives Strength for this long: through the night, when raids come. */
+    public static final int DRUM_HEART_TICKS = 10 * 60 * 20;
 
     static final class GatherGoal extends Slow {
         GatherGoal(CreatureEntity c) { super(c); }
@@ -163,9 +167,11 @@ public final class TribeLife {
             Tribe t = ot.get();
             report(c, t, DayRoutine.Doing.FIRE);
             ServerLevel level = (ServerLevel) c.level();
-            BlockPos hearth = hearth(level, t);
+            // With a Drum Circle the tribe gathers there, and its drums put heart in them for the night.
+            Optional<BlockPos> drums = HutLife.drumCircle(level, t);
+            BlockPos hearth = drums.orElseGet(() -> hearth(level, t));
             int n = t.members().size(), i = indexOf(t, c.getUUID());
-            Vec3 slot = around(hearth, i, n, TribeLifeRules.ringRadius(n));
+            Vec3 slot = around(hearth, i, n, drums.isPresent() ? Math.max(3.5, TribeLifeRules.ringRadius(n)) : TribeLifeRules.ringRadius(n));
             Vec3 fire = Vec3.atBottomCenterOf(hearth);
             if (flat(c, slot) > 1.5) {
                 moveTo(c, slot, 1.0);
@@ -180,6 +186,8 @@ public final class TribeLife {
             if (a == Activity.CELEBRATE && c.activity() != Activity.CELEBRATE && i % 3 == 0) Voices.say(c, Voice.Utterance.IDLE);
             c.setActivity(a);
             if (TribeLifeRules.eatsAt(i, now)) c.playEat();
+            if (drums.isPresent() && !c.hasEffect(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST))
+                c.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST, DRUM_HEART_TICKS, 0, true, false));
             music(level, t, hearth, now);
         }
     }
@@ -243,13 +251,56 @@ public final class TribeLife {
             report(c, t, DayRoutine.Doing.SLEEP);
             ServerLevel level = (ServerLevel) c.level();
             int n = t.members().size(), i = indexOf(t, c.getUUID());
-            Vec3 bed = TribeDay.bed(level, t, i).orElseGet(() -> around(hearth(level, t), i, n, TribeLifeRules.sleepRadius(n)));
-            if (flat(c, bed) > 1.5 && c.activity() != Activity.REST) {
+            Optional<Vec3> own = TribeDay.bed(level, t, i);
+            Vec3 bed = own.orElseGet(() -> around(hearth(level, t), i, n, TribeLifeRules.sleepRadius(n)));
+            if (flat(c, bed) > (own.isPresent() ? 0.8 : 1.5) && c.activity() != Activity.REST) {
                 moveTo(c, bed, 0.9);
                 return;
             }
             c.getNavigation().stop();
             c.setActivity(Activity.REST);
+            if (own.isPresent() && c.tickCount % 100 == 0) HutLife.mend(c, 1); // a night in a bed mends; the ground by the fire does not
+        }
+    }
+
+    // ---- the Mender's Hut -------------------------------------------------------------------------------------
+
+    /**
+     * A member hurt below {@link HutLife#HURT_SHARE} of its health, with nothing to fight, walks to the Mender's Hut,
+     * lies down on one of its straw beds and mends there until it is whole. Without a Mender's Hut the hurt carry on.
+     */
+    static final class MendGoal extends Slow {
+        MendGoal(CreatureEntity c) { super(c); }
+
+        Optional<Vec3> spot() {
+            Optional<Tribe> t = free(c);
+            if (t.isEmpty() || c.isBaby()) return Optional.empty();
+            return HutLife.mendSpot((ServerLevel) c.level(), t.get(), indexOf(t.get(), c.getUUID()));
+        }
+
+        @Override
+        public boolean canUse() {
+            return !slow() && c.getHealth() < c.getMaxHealth() * HutLife.HURT_SHARE && spot().isPresent();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return c.getHealth() < c.getMaxHealth() && c.getLastHurtByMobTimestamp() < c.tickCount - 100 && spot().isPresent();
+        }
+
+        @Override
+        public void tick() {
+            Optional<Vec3> at = spot();
+            Optional<Tribe> t = free(c);
+            if (at.isEmpty() || t.isEmpty()) return;
+            dev.primordia.neoforge.job.Activities.working(c, TribeRoles.roleOf(t.get(), c.getUUID()), dev.primordia.core.job.Ladder.Rung.ROUTINE, "mend");
+            if (flat(c, at.get()) > 1.0 && c.activity() != Activity.REST) {
+                moveTo(c, at.get(), 1.0);
+                return;
+            }
+            c.getNavigation().stop();
+            c.setActivity(Activity.REST);
+            if (c.tickCount % 40 == 0) HutLife.mend(c, 1);
         }
     }
 
@@ -285,9 +336,13 @@ public final class TribeLife {
             Tribe t = ot.get();
             DayRoutine.Doing d = now();
             report(c, t, d);
+            boolean served = false;
             if (d == DayRoutine.Doing.MEAL) {
+                // The dawn meal is eaten at the Larder (the town's Granary once it has one), else round the Totem.
+                Optional<BlockPos> store = HutLife.mealSpot((ServerLevel) c.level(), t);
+                served = store.isPresent();
                 int n = t.members().size(), i = indexOf(t, c.getUUID());
-                Vec3 at = around(Tribes.totemPos(t), i, n, TribeLifeRules.ringRadius(n));
+                Vec3 at = around(store.orElseGet(() -> Tribes.totemPos(t)), i, n, served ? Math.max(3.5, TribeLifeRules.ringRadius(n)) : TribeLifeRules.ringRadius(n));
                 if (flat(c, at) > 1.5) {
                     moveTo(c, at, 1.0);
                     return;
@@ -298,6 +353,7 @@ public final class TribeLife {
             if (!ate) {
                 c.playEat();
                 ate = true;
+                if (served) HutLife.mend(c, HutLife.MEAL_HEAL);
             }
         }
     }

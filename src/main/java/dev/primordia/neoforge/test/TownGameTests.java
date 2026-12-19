@@ -339,6 +339,94 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /**
+     * Town buildings follow the tribe huts' damage rule: a missing block sends the builders back, and with a quarter
+     * gone the building stops counting until it is repaired.
+     */
+    @GameTest(template = "floor", batch = "town_wrecked")
+    public static void aWreckedBuildingStopsCountingUntilRepaired(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        TownHallBlockEntity hall = hall(helper, p);
+        helper.assertTrue(Towns.found(p, hall, "Mendham").isPresent(), "Founded");
+        var data = TownSavedData.get(p.server);
+        var level = helper.getLevel();
+        data.putLedger(tribe.id(), data.ledger(tribe.id()).takeIn(dev.primordia.core.sim.Resource.MATERIALS, 30, 0));
+        var order = dev.primordia.neoforge.civ.TownBuildings.place(p, level, dev.primordia.core.civ.TownBuilding.HOUSE, helper.absolutePos(HALL).offset(14, 0, 7)).orElseThrow();
+        List<BlockPos> blocks = dev.primordia.neoforge.tribe.TribeHuts.hutBlocks(order);
+        var planks = Blocks.OAK_PLANKS.defaultBlockState();
+        Runnable raise = () -> {
+            for (BlockPos b : blocks) level.setBlockAndUpdate(b, planks);
+            order.next(List.of(), step -> true); // nothing left to do: the order is done
+            dev.primordia.neoforge.civ.TownBuildings.checkFinished(p.server);
+        };
+        java.util.function.Supplier<dev.primordia.core.civ.TownBuilding.Placed> house = () -> data.buildings(tribe.id()).get(0);
+        raise.run();
+        helper.assertTrue(house.get().done() && dev.primordia.core.civ.TownEffects.extraCitizens(data.buildings(tribe.id())) == 4, "The House stands and counts");
+
+        dev.primordia.neoforge.civ.TownBuildings.checkIntact(p.server);
+        helper.assertTrue(order.status() == dev.primordia.core.work.WorkOrder.Status.DONE, "An intact building is left alone");
+        level.setBlockAndUpdate(blocks.get(0), Blocks.AIR.defaultBlockState());
+        dev.primordia.neoforge.civ.TownBuildings.checkIntact(p.server);
+        helper.assertTrue(order.status().open() && house.get().done(), "One block gone: the builders patch it and it still counts");
+
+        raise.run();
+        int wreck = (int) Math.ceil(blocks.size() * dev.primordia.neoforge.tribe.TribeHuts.WRECKED_SHARE);
+        for (int i = 0; i < wreck; i++) level.setBlockAndUpdate(blocks.get(i), Blocks.AIR.defaultBlockState());
+        dev.primordia.neoforge.civ.TownBuildings.checkIntact(p.server);
+        helper.assertTrue(!house.get().done() && house.get().repairing() && order.status().open(), "A quarter gone: it is wrecked and under repair");
+        helper.assertTrue(dev.primordia.core.civ.TownEffects.extraCitizens(data.buildings(tribe.id())) == 0, "and its citizens no longer count");
+        helper.assertTrue(data.buildings(tribe.id()).size() == 1, "It keeps its plot");
+
+        raise.run();
+        helper.assertTrue(house.get().done() && !house.get().repairing(), "Repaired, it counts again");
+        helper.assertTrue(dev.primordia.core.civ.TownEffects.extraCitizens(data.buildings(tribe.id())) == 4, "with its citizens");
+        for (BlockPos b : blocks) level.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState());
+        order.reopen();
+        order.cancel();
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /** The leader packs a building up with the Town Blueprint and places it again for nothing. */
+    @GameTest(template = "floor", batch = "town_move")
+    public static void aBuildingIsPackedUpAndPlacedAgain(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        TownHallBlockEntity hall = hall(helper, p);
+        helper.assertTrue(Towns.found(p, hall, "Moveley").isPresent(), "Founded");
+        var data = TownSavedData.get(p.server);
+        var level = helper.getLevel();
+        var H = dev.primordia.core.civ.TownBuilding.HOUSE;
+        BlockPos ground = helper.absolutePos(HALL).offset(14, 0, 7);
+        data.putLedger(tribe.id(), data.ledger(tribe.id()).takeIn(dev.primordia.core.sim.Resource.MATERIALS, 30, 0));
+        var order = dev.primordia.neoforge.civ.TownBuildings.place(p, level, H, ground).orElseThrow();
+        var bp = dev.primordia.neoforge.work.Blueprints.get(order.blueprint()).orElseThrow();
+        dev.primordia.neoforge.work.Building.placeAll(level, bp, new BlockPos(order.x(), order.y(), order.z()), order.turns());
+        order.next(List.of(), step -> true);
+        dev.primordia.neoforge.civ.TownBuildings.checkFinished(p.server);
+        helper.assertTrue(data.buildings(tribe.id()).get(0).done(), "The House stands");
+        List<BlockPos> blocks = dev.primordia.neoforge.tribe.TribeHuts.hutBlocks(order);
+
+        var blueprint = new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.civ.TownBuildings.TOWN_BLUEPRINT.get());
+        helper.assertTrue(dev.primordia.neoforge.civ.TownBuildings.packUp(p, level, ground.offset(1, 0, 1), blueprint), "Packed up from anywhere on its plot");
+        helper.assertTrue(data.buildings(tribe.id()).isEmpty(), "Its plot is free");
+        helper.assertTrue(blocks.stream().allMatch(b -> level.getBlockState(b).isAir()), "No block is left behind");
+        helper.assertTrue("house".equals(blueprint.get(dev.primordia.neoforge.civ.TownBuildings.PACKED.get())), "The blueprint carries the House");
+        helper.assertTrue(order.status() == dev.primordia.core.work.WorkOrder.Status.CANCELLED, "The old order is closed");
+
+        helper.assertTrue(data.ledger(tribe.id()).amount(dev.primordia.core.sim.Resource.MATERIALS) == 0, "The stockpile is empty");
+        var again = dev.primordia.neoforge.civ.TownBuildings.place(p, level, H, ground, true);
+        helper.assertTrue(again.isPresent(), "Placed again for nothing");
+        var placed = data.buildings(tribe.id()).get(0);
+        helper.assertTrue(!placed.done() && placed.repairing(), "It goes up as a repair");
+        again.get().retire();
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
     /** A town builds in timber until it holds a trait's city; its leader may then choose that trait's look for new buildings. */
     @GameTest(template = "floor", batch = "town_looks", timeoutTicks = 100)
     public static void aTownTakesATraitsLookOnceItHoldsOneOfItsCities(GameTestHelper helper) {
@@ -644,6 +732,63 @@ public final class TownGameTests {
         helper.assertTrue(after - before == 9 + 5, "Bulk to a Builder counts 1.5 times: " + (after - before));
         helper.getLevel().setBlockAndUpdate(origin.above(), Blocks.AIR.defaultBlockState());
 
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /** A saved tribe's offers wait at the Town Hall: a gift goes to the stores, a champion joins the citizens. */
+    @GameTest(template = "floor", batch = "town_offers", timeoutTicks = 200)
+    public static void aSavedTribesOffersAreAnsweredAtTheHall(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        var hallBe = hall(helper, p);
+        Town a = Towns.found(p, hallBe, "Oakmere").orElseThrow();
+        var server = p.server;
+        var towns = TownSavedData.get(server);
+        try {
+            var rivals = dev.primordia.neoforge.tribe.RivalSavedData.get(server).all().stream().filter(r -> r.tribe().equals(a.id())).toList();
+            var from = rivals.isEmpty() ? dev.primordia.neoforge.tribe.Rivals.appearAll(server, TribeSavedData.get(server).get(a.id()).orElseThrow()).get(0) : rivals.get(0);
+            var M = dev.primordia.core.sim.Resource.MATERIALS;
+            var gift = dev.primordia.neoforge.tribe.TribeOffers.forTestsSend(server, a, from, 1, 0.0);
+            helper.assertTrue(gift.kind() == dev.primordia.core.tribe.TribeThanks.Kind.MATERIALS && gift.amount() == 24, "One save: a gift of materials: " + gift);
+            var view = dev.primordia.neoforge.tribe.TribeOffers.view(p, hallBe.getBlockPos()).orElseThrow();
+            helper.assertTrue(view.offers().size() == 1 && view.refusal().isEmpty() && view.offers().get(0).blocked().isEmpty(), "The leader can answer it");
+            var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            dev.primordia.neoforge.network.OpenOffersPayload.STREAM_CODEC.encode(buf, view);
+            helper.assertTrue(dev.primordia.neoforge.network.OpenOffersPayload.STREAM_CODEC.decode(buf).equals(view), "The offers survive the network");
+            // The Hall's action carries an id, which is longer than a town's name may be.
+            var act = new dev.primordia.neoforge.network.TownHallActionPayload(hallBe.getBlockPos(), dev.primordia.neoforge.network.TownHallActionPayload.OFFER_ACCEPT, gift.id().toString());
+            var abuf = io.netty.buffer.Unpooled.buffer();
+            dev.primordia.neoforge.network.TownHallActionPayload.STREAM_CODEC.encode(abuf, act);
+            helper.assertTrue(dev.primordia.neoforge.network.TownHallActionPayload.STREAM_CODEC.decode(abuf).equals(act), "An offer's id fits the Hall's action");
+
+            ServerPlayer stranger = TestPlayers.mock(helper);
+            helper.assertFalse(dev.primordia.neoforge.tribe.TribeOffers.accept(stranger, gift.id()), "Nobody outside the town answers it");
+            long before = towns.ledger(a.id()).amount(M);
+            p.moveTo(helper.absoluteVec(new Vec3(3, 1, 3)));
+            Towns.action(p, hallBe.getBlockPos(), act.action(), act.text());
+            helper.assertTrue(towns.ledger(a.id()).amount(M) == before + 24 && dev.primordia.neoforge.tribe.TribeOffers.waiting(server, a.id()) == 0,
+                    "Accepted: the materials are in the stores");
+
+            var sent = dev.primordia.neoforge.tribe.TribeOffers.forTestsSend(server, a, from, 2, 0.0);
+            helper.assertTrue(sent.kind() == dev.primordia.core.tribe.TribeThanks.Kind.CHAMPION, "Two saves: it may send a champion");
+            helper.assertTrue(dev.primordia.neoforge.tribe.TribeOffers.decline(p, sent.id()) && dev.primordia.neoforge.tribe.TribeOffers.waiting(server, a.id()) == 0,
+                    "Declined with thanks");
+            var champ = dev.primordia.neoforge.tribe.TribeOffers.forTestsSend(server, a, from, 2, 0.0);
+            int pop = TribeSavedData.get(server).get(a.id()).orElseThrow().population();
+            String blocked = dev.primordia.neoforge.tribe.TribeOffers.view(p, hallBe.getBlockPos()).orElseThrow().offers().get(0).blocked();
+            helper.assertTrue(blocked.isEmpty(), "The champion can come: " + blocked);
+            helper.assertTrue(dev.primordia.neoforge.tribe.TribeOffers.accept(p, champ.id()), "The champion is accepted");
+            var after = TribeSavedData.get(server).get(a.id()).orElseThrow();
+            helper.assertTrue(after.population() == pop + 1, "It joins the citizens: " + after.population());
+            var saved = dev.primordia.neoforge.tribe.TribeOffers.Data.get(server).save(new net.minecraft.nbt.CompoundTag(), helper.getLevel().registryAccess());
+            var back = dev.primordia.neoforge.tribe.TribeOffers.Data.FACTORY.deserializer().apply(saved, helper.getLevel().registryAccess());
+            helper.assertTrue(back.saves(from.id()) == 2, "What it remembers is saved");
+        } finally {
+            dev.primordia.neoforge.tribe.TribeOffers.forTestsForget(server, a);
+            dev.primordia.neoforge.tribe.RivalSavedData.get(server).forgetTribe(a.id()); // before any camp is built on the test grid
+        }
         cleanUp(helper, tribe);
         helper.succeed();
     }
@@ -1656,7 +1801,7 @@ public final class TownGameTests {
         // Through the network codec and back.
         var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
         var msg = new dev.primordia.neoforge.network.OpenTownHallPayload(hallBe.getBlockPos(), true, "Oakmere", "", "", "", 1, 0, 0, 0,
-                List.of(), 0, List.of(), 0, "", "", List.of(), "", ledger);
+                List.of(), 0, List.of(), 0, "", "", List.of(), "", ledger, 2);
         dev.primordia.neoforge.network.OpenTownHallPayload.STREAM_CODEC.encode(buf, msg);
         helper.assertTrue(dev.primordia.neoforge.network.OpenTownHallPayload.STREAM_CODEC.decode(buf).equals(msg), "The ledger survives the network");
         // Setting the focus from the Hall.
