@@ -1,0 +1,11 @@
+{
+ "name": "Tessellate",
+ "length": 1.5,
+ "paint": {
+  "base": "6A4AB8",
+  "accent": "2A2040",
+  "detail": "D8C8FF",
+  "pattern": "spots"
+ },
+ "parts": ["primordia:leg_insect", "primordia:leg_insect", "primordia:leg_insect", "primordia:arm_pincer", "primordia:mouth_mandibles", "primordia:eyes_compound", "primordia:body_shell"]
+}

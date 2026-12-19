@@ -251,6 +251,11 @@ public final class JournalScenes {
                     step("The land changes every dawn.", "Up to three Emitters count.", item("primordia:emitter", Spot.LEFT), item("minecraft:dirt", Spot.MID), item("minecraft:grass_block", Spot.RIGHT)),
                     step("A green colony makes more.", "Up to 2 more lots a day.", kin(Spot.LEFT), item("minecraft:grass_block", Spot.MID), item("minecraft:chest", Spot.ABOVE_RIGHT)),
                     step("A Living outpost is safe ground.", "Walk there with no gear.", you(Spot.LEFT), item("minecraft:oak_sapling", Spot.MID), item("minecraft:poppy", Spot.RIGHT)))),
+            new Scene("empires", List.of(
+                    step("Your outpost gathers spice.", "Collect it at the Outpost block.", kin(Spot.LEFT), item("primordia:outpost_kit", Spot.MID), item("primordia:moonsalt", Spot.ABOVE_RIGHT)),
+                    step("Sell it at a Trade Post.", "By the lot of 4, for emeralds.", you(Spot.LEFT), item("primordia:glowmace", Spot.ABOVE_MID), item("minecraft:emerald", Spot.RIGHT)),
+                    step("Far spice pays more.", "Prices drop as you sell.", item("primordia:moonsalt", Spot.LEFT), item("primordia:launch_pad", Spot.MID), item("minecraft:emerald", Spot.ABOVE_RIGHT)),
+                    step("Befriend an empire, or fight it.", "Gifts of spice raise your standing.", you(Spot.LEFT), item("primordia:frostclove", Spot.MID), wild(Spot.RIGHT)))),
             new Scene("migration", List.of(
                     step("You catch a Migration Scent.", "At levels 2, 3 and 4.", you(Spot.LEFT), item("primordia:migration_scent", Spot.ABOVE_LEFT), glyph("icon_level", Spot.RIGHT)),
                     step("Follow it with your pack.", "At least half of them.", you(Spot.LEFT), wild(Spot.MID), wild(Spot.RIGHT)),

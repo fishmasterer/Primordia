@@ -1,0 +1,10 @@
+{
+  "name": "the Korrund Ascendancy",
+  "trait": "warlike",
+  "colour": "C2402E",
+  "body": "primordia:empire/korrund.json",
+  "craves": "skyanise",
+  "posts": ["primordia:scald", "primordia:brumal"],
+  "angle": 125,
+  "blurb": "A warlike people who start wars and respect only those who win them."
+}

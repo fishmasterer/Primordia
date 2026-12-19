@@ -104,6 +104,13 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Part family | A planet's own parts (Hush: Lithic, Selke: Abyssal, Scald: Scoria, Brumal: Mammoth, Verdance: Mycel, Loft: Aerial; Fallow has none), sampled from its apex | set |
 | Apex (of a planet) | The one great creature that guards a planet's Waymark; defeated or calmed like the home world's apex | boss, alpha |
 | Waymark | The structure on each planet you take a mark from; 5 marks open the last jump, or every mark there is while fewer than 5 planets have one (name is a placeholder) | beacon, monument |
+| Spice | One of seven trade goods, one grown on each planet (Moonsalt, Brinepearl, Emberpepper, Frostclove, Glowmace, Skyanise, Dustroot); sold by the lot of 4 (names are placeholders) | resource, cargo |
+| Trade Post | The pavilion near a planet's landing zone where an empire's envoy buys and sells spice | market, shop, station |
+| Empire | One of the rival spacefaring peoples (the Vashti Exchange, the Korrund Ascendancy, the Lumen Choir, the Tessellate); each runs Trade Posts and has a standing with your town (names are placeholders) | faction, alien race |
+| Envoy | The empire's person at a Trade Post; you trade, give gifts and ask for alliance, war or peace through them | ambassador, trader, merchant |
+| War party | The group an empire you are at war with sends to meet you on a planet where it has a post | raid, squad |
+| The Gloam | The hostile half-machine empire round the Kiln, at war with everyone (name is a placeholder) | the enemy, the swarm |
+| Cordon | The Gloam's guard at the Kiln's hearth; the hearth can't be used while one of them stands | blockade, gate |
 | Kiln | The dying star forge at the centre of the Star Chart, Voyage's last place. Its hearth is used to rekindle it (name is a placeholder) | sun, core |
 | Keeper | The Kiln's apex. It asks for Glow, Dance, Flare and Call in turn (name is a placeholder) | boss, guardian |
 | Starseed | Voyage's reward: used by water on any world, it starts a new generation there. Never used up (name is a placeholder) | seed, new game |

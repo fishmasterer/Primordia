@@ -1,0 +1,10 @@
+{
+  "name": "the Lumen Choir",
+  "trait": "devout",
+  "colour": "7FE8FF",
+  "body": "primordia:empire/lumen.json",
+  "craves": "glowmace",
+  "posts": ["primordia:selke"],
+  "angle": 215,
+  "blurb": "A devout people who love a gift and turn from anyone who makes war."
+}

@@ -470,6 +470,10 @@ public final class PlanetLife {
             return;
         }
         if (planet.ring() == 0) {
+            if (Empires.cordonBars(p, id)) { // the Gloam hold the hearth until their guard is beaten or peace is made
+                Notify.bar(p, Notify.Tone.DANGER, "voyage.empire.cordon_bars");
+                return;
+            }
             rekindle(p, level, pos, id, planet);
             return;
         }

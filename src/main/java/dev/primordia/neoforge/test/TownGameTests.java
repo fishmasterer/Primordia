@@ -3520,4 +3520,204 @@ public final class TownGameTests {
             if (!handedOff) cleanUp.run();
         }
     }
+
+    /**
+     * The spice trade and an empire's envoy, on the test world: a Trade Post is built with its envoy, pays the day's
+     * price, pays less as it gluts, sells its own spice dearer than it buys it, and its empire is befriended with
+     * gifts, allied, and warred on. An outpost gathers its planet's spice while nobody is there.
+     */
+    @GameTest(template = "floor", batch = "voyage_empires", timeoutTicks = 100)
+    public static void spiceIsTradedAtAPostAndItsEmpireIsBefriendedAlliedAndFought(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Saltmere").orElseThrow();
+        Stages.completeCurrent(p);
+        var level = helper.getLevel();
+        var server = level.getServer();
+        var E = dev.primordia.neoforge.voyage.Empires.class;
+        String hush = "primordia:hush";
+        BlockPos at = helper.absolutePos(new BlockPos(3, 2, 3));
+        var moon = dev.primordia.core.voyage.Spice.MOONSALT;
+        try {
+            helper.assertTrue(E != null && dev.primordia.neoforge.voyage.Empires.all().size() == 5 && dev.primordia.neoforge.voyage.Empires.core().isPresent(), "Four empires and the power at the centre");
+            for (var e : dev.primordia.neoforge.voyage.Empires.all().entrySet()) {
+                var body = dev.primordia.neoforge.progress.ApexDesigns.load(level, net.minecraft.resources.ResourceLocation.parse(e.getValue().body()));
+                // Like an apex, an empire's people are a made design, so only the parts and the gait are checked.
+                helper.assertTrue(!body.parts().isEmpty() && dev.primordia.core.part.StatCalculator.profile(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE).canMove(),
+                        e.getKey() + "'s people are a body that walks");
+            }
+            var owners = dev.primordia.neoforge.voyage.Empires.owners(server);
+            helper.assertTrue(owners.size() == 6 && !owners.containsKey("primordia:fallow") && !owners.containsKey("primordia:kiln"), "Each living planet has a post: " + owners);
+            String empireId = owners.get(hush);
+            var empire = dev.primordia.neoforge.voyage.Empires.get(empireId).orElseThrow();
+            var craved = empire.craved().orElse(dev.primordia.core.voyage.Spice.GLOWMACE);
+            var townSide = dev.primordia.core.faction.Side.town(town.id());
+            var empireSide = dev.primordia.core.voyage.Empire.side(empireId);
+
+            // The post and its envoy.
+            dev.primordia.neoforge.voyage.Empires.wakePost(level, hush, at);
+            helper.assertTrue(level.getBlockState(at).is(dev.primordia.neoforge.voyage.Empires.TRADE_POST.get()), "The Trade Post stands");
+            var envoys = level.getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(at).inflate(6), c -> c.getPersistentData().contains("PrimordiaEnvoy"));
+            helper.assertTrue(envoys.size() == 1 && envoys.get(0).isInvulnerable(), "One envoy keeps it: " + envoys.size());
+            dev.primordia.neoforge.voyage.Empires.wakePost(level, hush, at);
+            helper.assertTrue(level.getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(at).inflate(6), c -> c.getPersistentData().contains("PrimordiaEnvoy")).size() == 1, "Waking it again adds no second envoy");
+            var first = dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), empireId);
+            helper.assertTrue(first.meter() == empire.traitOrTrader().start && first.stance() == dev.primordia.core.faction.Stance.NEUTRAL, "They meet at the trait's meter: " + first.meter());
+
+            // Selling: the day's price, emeralds in hand, a glut after, DNA once.
+            dev.primordia.neoforge.voyage.Empires.forTestsClearGlut(server, hush);
+            p.getInventory().clearContent();
+            p.getInventory().add(new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.voyage.Empires.item(craved), 14));
+            int price = dev.primordia.neoforge.voyage.Empires.pays(server, town.id(), hush, craved);
+            int dna = Evolution.get(p).dna();
+            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.act(p, hush, "sell", craved.id, false), "A lot is sold");
+            helper.assertTrue(p.getInventory().countItem(net.minecraft.world.item.Items.EMERALD) == price, "It pays the day's price: " + price);
+            helper.assertTrue(p.getInventory().countItem(dev.primordia.neoforge.voyage.Empires.item(craved)) == 10, "One lot of four left the pack");
+            helper.assertTrue(Evolution.get(p).dna() == dna + dev.primordia.core.voyage.SpiceRules.FIRST_SALE_DNA, "The first sale of a spice pays DNA");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.glut(server, hush, craved) == 1 && dev.primordia.neoforge.voyage.Empires.pays(server, town.id(), hush, craved) <= price, "The post is a little glutted");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.act(p, hush, "sellall", craved.id, false), "Every whole lot is sold");
+            helper.assertTrue(p.getInventory().countItem(dev.primordia.neoforge.voyage.Empires.item(craved)) == 2 && dev.primordia.neoforge.voyage.Empires.glut(server, hush, craved) == 3, "Two lots more, the odd two kept");
+            helper.assertTrue(Evolution.get(p).dna() == dna + dev.primordia.core.voyage.SpiceRules.FIRST_SALE_DNA, "Later sales pay no DNA");
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Empires.act(p, hush, "sell", craved.id, false), "Less than a lot can't be sold");
+
+            // Buying the planet's own spice: dearer than the post pays for it, four lots a day.
+            int ask = dev.primordia.neoforge.voyage.Empires.asks(server, town.id(), hush).orElseThrow();
+            helper.assertTrue(ask > dev.primordia.neoforge.voyage.Empires.pays(server, town.id(), hush, moon), "The post asks more for its own spice than it pays");
+            p.getInventory().clearContent();
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Empires.act(p, hush, "buy", "", false), "No emeralds, no spice");
+            p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, ask * 5));
+            for (int i = 0; i < 4; i++) helper.assertTrue(dev.primordia.neoforge.voyage.Empires.act(p, hush, "buy", "", false), "Lot " + i + " is bought");
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Empires.act(p, hush, "buy", "", false) && dev.primordia.neoforge.voyage.Empires.stockLeft(server, town.id(), hush) == 0, "Four lots a day");
+            helper.assertTrue(p.getInventory().countItem(dev.primordia.neoforge.voyage.Empires.item(moon)) == 16 && p.getInventory().countItem(net.minecraft.world.item.Items.EMERALD) == ask, "Sixteen Moonsalt for four lots' emeralds");
+
+            // Gifts, then an alliance once the meter allows it.
+            int before = dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), empireId).meter();
+            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.act(p, hush, "gift", moon.id, false), "A gift of spice is taken");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), empireId).meter() > before, "And it warms them");
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Empires.act(p, hush, "ally", "", false), "No alliance below 70");
+            dev.primordia.neoforge.faction.Relations.change(server, townSide, empireSide, 100);
+            int neutralPrice = dev.primordia.neoforge.voyage.Empires.pays(server, town.id(), hush, dev.primordia.core.voyage.Spice.DUSTROOT);
+            p.getInventory().clearContent();
+            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.act(p, hush, "ally", "", false), "At 70 they ally");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), empireId).stance() == dev.primordia.core.faction.Stance.ALLIED, "Allied");
+            helper.assertTrue(p.getInventory().items.stream().filter(st -> dev.primordia.neoforge.voyage.Empires.spiceOf(st).isPresent()).mapToInt(net.minecraft.world.item.ItemStack::getCount).sum()
+                    == dev.primordia.core.voyage.EmpireRules.ALLY_GIFT_LOTS * dev.primordia.core.voyage.SpiceRules.LOT, "A new ally's gift of spice");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.pays(server, town.id(), hush, dev.primordia.core.voyage.Spice.DUSTROOT) > neutralPrice, "An ally's post pays more");
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Empires.act(p, hush, "war", "", false), "A stance can't flip twice in a day");
+
+            // War: the post turns you away, and the devout think less of you.
+            var r = dev.primordia.neoforge.faction.Relations.get(server, townSide, empireSide);
+            dev.primordia.neoforge.faction.Relations.restore(server, townSide, empireSide, new dev.primordia.core.faction.Relation(r.meter(), dev.primordia.core.faction.Stance.NEUTRAL, 0, 0, 0));
+            String devout = dev.primordia.neoforge.voyage.Empires.all().entrySet().stream()
+                    .filter(x -> x.getValue().traitOrTrader() == dev.primordia.core.voyage.Empire.Trait.DEVOUT && !x.getKey().equals(empireId)).map(java.util.Map.Entry::getKey).findFirst().orElse(null);
+            int devoutBefore = devout == null ? 0 : dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), devout).meter();
+            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.act(p, hush, "war", "", false), "War is declared");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), empireId).stance() == dev.primordia.core.faction.Stance.WAR, "At war");
+            if (devout != null) helper.assertTrue(dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), devout).meter() < devoutBefore, "The devout empire thinks less of a war-maker");
+            p.getInventory().add(new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.voyage.Empires.item(dev.primordia.core.voyage.Spice.DUSTROOT), 4));
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Empires.act(p, hush, "sell", "dustroot", false) && !dev.primordia.neoforge.voyage.Empires.act(p, hush, "gift", "dustroot", false),
+                    "A post at war neither trades nor takes gifts");
+
+            // The Gloam: at war from the first meeting, and they alone take an enemy's gifts.
+            String gloam = dev.primordia.neoforge.voyage.Empires.core().orElseThrow().getKey();
+            var g = dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), gloam);
+            helper.assertTrue(g.stance() == dev.primordia.core.faction.Stance.WAR && g.meter() == -100, "The Gloam start at war: " + g.meter());
+            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.ask(server, town.id(), gloam, dev.primordia.core.voyage.EmpireRules.Ask.PEACE).orElse("").equals("still_hostile"), "No peace with the Gloam at -100");
+
+            // An outpost gathers its planet's spice each dawn, with nobody there.
+            dev.primordia.neoforge.voyage.Voyage.Data.get(server).putOutpost(dev.primordia.core.voyage.Outpost.found(town.id(), hush, "primordia:hush", 0, 64, 0, 0));
+            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.stored(server, town.id(), hush) == 0, "A new outpost's store is empty");
+            dev.primordia.neoforge.voyage.Empires.forTestsAgeStore(server, town.id(), hush, 3);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.stored(server, town.id(), hush) == 6, "Three dawns gather six");
+            dev.primordia.neoforge.voyage.Empires.forTestsAgeStore(server, town.id(), hush, 100);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.stored(server, town.id(), hush) == dev.primordia.core.voyage.SpiceRules.STORE, "The store fills and rests");
+            p.getInventory().clearContent();
+            dev.primordia.neoforge.voyage.Empires.forTestsCollect(p, dev.primordia.neoforge.voyage.Voyage.Data.get(server).outposts(town.id()).get(hush));
+            helper.assertTrue(p.getInventory().countItem(dev.primordia.neoforge.voyage.Empires.item(moon)) == dev.primordia.core.voyage.SpiceRules.STORE
+                    && dev.primordia.neoforge.voyage.Empires.stored(server, town.id(), hush) == 0, "A teammate collects it");
+
+            // The chart and the envoy's screen carry what the client draws.
+            var chart = dev.primordia.neoforge.voyage.Empires.chart(p);
+            helper.assertTrue(chart.getCompound("Posts").getString(hush).equals(empireId) && chart.getCompound("Empires").getCompound(empireId).getString("Stance").equals("WAR"), "The chart shows posts and stances");
+            var screen = dev.primordia.neoforge.voyage.Empires.screen(p, hush);
+            helper.assertTrue(screen.getList("Rows", 10).size() == dev.primordia.core.voyage.Spice.values().length && screen.getString("Native").equals("moonsalt") && !screen.getBoolean("Trades"), "The envoy's screen lists every spice");
+            helper.succeed();
+        } finally {
+            p.getInventory().clearContent();
+            dev.primordia.neoforge.voyage.Empires.forTestsRemovePost(level, hush, at);
+            dev.primordia.neoforge.voyage.Empires.forTestsClearGlut(server, hush);
+            dev.primordia.neoforge.voyage.Voyage.Data.get(server).forTestsRemoveOutpost(town.id(), hush);
+            dev.primordia.neoforge.voyage.Empires.forTestsForget(server, town.id(), p.getUUID());
+        }
+    }
+
+    /**
+     * War with an empire, on the test world: its war party takes the field, three beaten parties bring an offer of
+     * peace with a tribute of spice, and the Gloam's cordon stands until its guard is beaten.
+     */
+    @GameTest(template = "floor", batch = "voyage_empires", timeoutTicks = 100)
+    public static void warPartiesAreBeatenUntilPeaceAndTheGloamCordonIsBroken(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Ironwake").orElseThrow();
+        Stages.completeCurrent(p);
+        var level = helper.getLevel();
+        var server = level.getServer();
+        String hush = "primordia:hush", kiln = "primordia:kiln";
+        BlockPos anchor = helper.absolutePos(new BlockPos(3, 2, 3));
+        try {
+            String empireId = dev.primordia.neoforge.voyage.Empires.postEmpire(server, hush).orElseThrow();
+            var townSide = dev.primordia.core.faction.Side.town(town.id());
+            var empireSide = dev.primordia.core.voyage.Empire.side(empireId);
+            dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), empireId);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.ask(server, town.id(), empireId, dev.primordia.core.voyage.EmpireRules.Ask.WAR).isEmpty(), "War is declared");
+            p.getInventory().clearContent();
+            for (int round = 1; round <= dev.primordia.core.voyage.EmpireRules.PARTIES_TO_PEACE; round++) {
+                var party = dev.primordia.neoforge.voyage.Empires.forTestsMuster(p, level, empireId, hush, false, anchor).orElseThrow();
+                var members = dev.primordia.neoforge.voyage.Empires.forTestsMembers(party);
+                helper.assertTrue(members.size() == dev.primordia.core.voyage.EmpireRules.PARTY + 1, "A war party on a ring 1 world is four: " + members.size());
+                helper.assertTrue(members.stream().allMatch(c -> c.getTarget() == p), "It comes for the player");
+                dev.primordia.neoforge.voyage.Empires.forTestsStep(server);
+                helper.assertTrue(dev.primordia.neoforge.voyage.Empires.Data.get(server).beaten(town.id(), empireId) == round - 1, "A standing party isn't beaten");
+                java.util.List.copyOf(members).forEach(net.minecraft.world.entity.Entity::discard);
+                dev.primordia.neoforge.voyage.Empires.forTestsStep(server);
+                if (round < dev.primordia.core.voyage.EmpireRules.PARTIES_TO_PEACE)
+                    helper.assertTrue(dev.primordia.neoforge.voyage.Empires.Data.get(server).beaten(town.id(), empireId) == round, "Beaten parties are counted: " + round);
+            }
+            var after = dev.primordia.neoforge.faction.Relations.get(server, townSide, empireSide);
+            helper.assertTrue(after.stance() == dev.primordia.core.faction.Stance.NEUTRAL && after.meter() >= dev.primordia.core.faction.RelationRules.PEACE_MIN, "Three beaten parties and they ask for peace: " + after);
+            int tribute = p.getInventory().items.stream().filter(st -> dev.primordia.neoforge.voyage.Empires.spiceOf(st).isPresent()).mapToInt(net.minecraft.world.item.ItemStack::getCount).sum();
+            helper.assertTrue(tribute == dev.primordia.core.voyage.EmpireRules.TRIBUTE_LOTS * dev.primordia.core.voyage.SpiceRules.LOT, "And pay a tribute of spice: " + tribute);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.Data.get(server).beaten(town.id(), empireId) == 0, "The count starts again with the next war");
+
+            // The cordon: five guards at the hearth, and the hearth is barred while one stands (unless the Kiln is lit).
+            String gloam = dev.primordia.neoforge.voyage.Empires.core().orElseThrow().getKey();
+            dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), gloam);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Empires.cordonBars(p, kiln), "No cordon, no bar");
+            var cordon = dev.primordia.neoforge.voyage.Empires.forTestsMuster(p, level, gloam, kiln, true, anchor).orElseThrow();
+            var guards = dev.primordia.neoforge.voyage.Empires.forTestsMembers(cordon);
+            helper.assertTrue(guards.size() == dev.primordia.core.voyage.EmpireRules.GLOAM_PARTY, "The cordon is five: " + guards.size());
+            boolean lit = dev.primordia.neoforge.voyage.PlanetLife.kilnLit(server);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.cordonBars(p, kiln) == !lit, "The cordon bars the hearth until the Kiln is lit");
+            int dna = Evolution.get(p).dna();
+            java.util.List.copyOf(guards).forEach(net.minecraft.world.entity.Entity::discard);
+            dev.primordia.neoforge.voyage.Empires.forTestsStep(server);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Empires.cordonBars(p, kiln), "Broken, the way is open");
+            helper.assertTrue(Evolution.get(p).dna() == dna + dev.primordia.core.voyage.EmpireRules.CORDON_DNA, "Breaking the cordon pays DNA the first time");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.Data.get(server).beaten(town.id(), gloam) == 0, "The cordon is not a war party");
+
+            // An alliance with the Gloam costs you everyone else.
+            dev.primordia.neoforge.faction.Relations.restore(server, townSide, dev.primordia.core.voyage.Empire.side(gloam),
+                    new dev.primordia.core.faction.Relation(80, dev.primordia.core.faction.Stance.NEUTRAL, 0, 0, 0));
+            int was = dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), empireId).meter();
+            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.ask(server, town.id(), gloam, dev.primordia.core.voyage.EmpireRules.Ask.ALLY).isEmpty(), "The Gloam ally at 70");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), empireId).meter() == Math.max(-100, was + dev.primordia.core.voyage.EmpireRules.GLOAM_ALLY), "And every other empire turns from you");
+            helper.succeed();
+        } finally {
+            p.getInventory().clearContent();
+            dev.primordia.neoforge.voyage.Empires.forTestsForget(server, town.id(), p.getUUID());
+        }
+    }
 }
