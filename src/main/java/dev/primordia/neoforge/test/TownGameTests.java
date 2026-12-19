@@ -1788,9 +1788,10 @@ public final class TownGameTests {
         helper.assertFalse(dev.primordia.neoforge.civ.rival.Governors.changeWays(stranger, joined, MERCHANT), "Nobody outside the town changes it");
         int was = loyalty.apply(joined);
         long wealth = towns.ledger(town.id()).amount(W);
+        var built = data.get(joined).orElseThrow().founded(); // whatever the seed made it
         helper.assertTrue(dev.primordia.neoforge.civ.TownsMenu.act(p, joined.toString(), "ways:merchant"), "The leader makes it a Merchant city");
         var changed = data.get(joined).orElseThrow();
-        helper.assertTrue(changed.trait() == MERCHANT && changed.founded() == HERMIT, "Its ways change, its streets stay: " + changed.trait() + " " + changed.founded());
+        helper.assertTrue(changed.trait() == MERCHANT && changed.founded() == built, "Its ways change, its streets stay: " + changed.trait() + " " + changed.founded());
         helper.assertTrue(loyalty.apply(joined) == was - dev.primordia.core.civ.rival.CityWays.LOYALTY_DIP
                 && towns.ledger(town.id()).amount(W) == wealth - cost, "It costs wealth and loyalty");
         helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCityData.readCity(dev.primordia.neoforge.civ.rival.RivalCityData.write(changed)).equals(changed),
