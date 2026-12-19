@@ -125,6 +125,7 @@ public final class Voyage {
 
     public static void register(IEventBus modBus) {
         Voids.register(modBus);
+        Empires.register(modBus);
         ENTITIES.register(modBus);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);

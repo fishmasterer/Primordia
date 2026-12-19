@@ -1,0 +1,62 @@
+package dev.primordia.neoforge.network;
+
+import dev.primordia.neoforge.Primordia;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Server → client: a rival city's chief or market keeper talks (playtest 19 Dec: the chief's words were a hard-to-read
+ * card, the keeper's a chat line). {@code entity} is the speaker, drawn beside its words and looking at the cursor;
+ * {@code said} is its speech, {@code notes} what the player can see or do there, and {@code actions} its buttons
+ * (each press goes back as a {@link CityTalkActionPayload}).
+ */
+public record CityTalkPayload(int entity, String city, Component title, Component said, List<Component> notes,
+                              List<Action> actions) implements CustomPacketPayload {
+    public static final Type<CityTalkPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "city_talk"));
+
+    /** A button: its id, label, hover text (why it is greyed, or what it does) and whether it can be pressed. */
+    public record Action(String id, String label, String hint, boolean enabled) {}
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, CityTalkPayload> STREAM_CODEC = StreamCodec.of(CityTalkPayload::write, CityTalkPayload::read);
+
+    private static void write(RegistryFriendlyByteBuf b, CityTalkPayload m) {
+        b.writeVarInt(m.entity);
+        b.writeUtf(m.city, 64);
+        ComponentSerialization.STREAM_CODEC.encode(b, m.title);
+        ComponentSerialization.STREAM_CODEC.encode(b, m.said);
+        b.writeVarInt(Math.min(m.notes.size(), 32));
+        for (int i = 0; i < Math.min(m.notes.size(), 32); i++) ComponentSerialization.STREAM_CODEC.encode(b, m.notes.get(i));
+        b.writeVarInt(Math.min(m.actions.size(), 8));
+        for (int i = 0; i < Math.min(m.actions.size(), 8); i++) {
+            Action a = m.actions.get(i);
+            b.writeUtf(a.id, 32);
+            b.writeUtf(a.label, 128);
+            b.writeUtf(a.hint, 512);
+            b.writeBoolean(a.enabled);
+        }
+    }
+
+    private static CityTalkPayload read(RegistryFriendlyByteBuf b) {
+        int entity = b.readVarInt();
+        String city = b.readUtf(64);
+        Component title = ComponentSerialization.STREAM_CODEC.decode(b);
+        Component said = ComponentSerialization.STREAM_CODEC.decode(b);
+        int n = Math.min(b.readVarInt(), 32);
+        List<Component> notes = new ArrayList<>();
+        for (int i = 0; i < n; i++) notes.add(ComponentSerialization.STREAM_CODEC.decode(b));
+        int k = Math.min(b.readVarInt(), 8);
+        List<Action> actions = new ArrayList<>();
+        for (int i = 0; i < k; i++) actions.add(new Action(b.readUtf(32), b.readUtf(128), b.readUtf(512), b.readBoolean()));
+        return new CityTalkPayload(entity, city, title, said, List.copyOf(notes), List.copyOf(actions));
+    }
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() { return TYPE; }
+}

@@ -45,6 +45,13 @@ public final class ShipClient {
         Minecraft.getInstance().setScreen(new StarChartScreen(msg.chart()));
     }
 
+    /** The server opened (or refreshed) an envoy's screen: the player used a Trade Post or its envoy. */
+    public static void openEnvoy(dev.primordia.neoforge.voyage.VoyagePayloads.Envoy msg) {
+        if (msg.screen().isEmpty()) return;
+        if (Minecraft.getInstance().screen instanceof EnvoyScreen open) open.refresh(msg.screen());
+        else Minecraft.getInstance().setScreen(new EnvoyScreen(msg.screen()));
+    }
+
     /** The server opened the Ship Editor: the pilot used a pad with their ship parked on it. */
     public static void openEditor(dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor msg) {
         Minecraft.getInstance().setScreen(new ShipEditorScreen(msg));

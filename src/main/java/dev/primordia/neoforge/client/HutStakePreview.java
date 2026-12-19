@@ -119,7 +119,8 @@ public final class HutStakePreview {
         var plot = dev.primordia.neoforge.civ.TownBuildings.plotAt(plan.hall(), ground, dev.primordia.core.civ.CitySize.CITY.rings);
         if (plot.isEmpty()) return;
         var kind = dev.primordia.neoforge.civ.TownBuildings.kindOf(held);
-        var site = dev.primordia.neoforge.civ.TownBuildings.site(plan.hall(), plot.get(), kind, plan.wood(), plan.rings(), plan::isTaken, ground.getY());
+        var site = dev.primordia.neoforge.civ.TownBuildings.site(plan.hall(), plot.get(), kind, plan.wood(), plan.rings(), plan::isTaken, ground.getY(),
+                dev.primordia.neoforge.civ.TownBuildings.turnOf(held));
         Optional<Blueprint> bp = dev.primordia.neoforge.work.Blueprints.get(site.blueprint());
         boolean ok = plot.get().ex() < plan.rings() && plot.get().ez() < plan.rings() && !plan.isTaken(plot.get());
         PoseStack pose = e.getPoseStack();

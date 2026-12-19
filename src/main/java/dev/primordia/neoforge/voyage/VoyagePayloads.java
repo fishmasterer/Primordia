@@ -84,4 +84,23 @@ public final class VoyagePayloads {
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
+
+    /** Server → client: open (or refresh) an envoy's screen at a Trade Post ({@link Empires#screen}). */
+    public record Envoy(CompoundTag screen) implements CustomPacketPayload {
+        public static final Type<Envoy> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "envoy"));
+        public static final StreamCodec<ByteBuf, Envoy> STREAM_CODEC = ByteBufCodecs.COMPOUND_TAG.map(Envoy::new, Envoy::screen);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Client → server: do this at the envoy of this planet's post ({@link Empires#act}). The server checks everything again. */
+    public record EnvoyAct(String planet, String act, String arg) implements CustomPacketPayload {
+        public static final Type<EnvoyAct> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "envoy_act"));
+        public static final StreamCodec<ByteBuf, EnvoyAct> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.stringUtf8(128), EnvoyAct::planet, ByteBufCodecs.stringUtf8(16), EnvoyAct::act, ByteBufCodecs.stringUtf8(32), EnvoyAct::arg, EnvoyAct::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
 }

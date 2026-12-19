@@ -90,6 +90,7 @@ public final class Jumps {
         CompoundTag cover = new CompoundTag();
         for (var e : Planets.all().entrySet()) cover.putDouble(e.getKey(), Planets.cover(p, e.getValue()));
         t.put("Cover", cover);
+        t.put("Empires", Empires.chart(p));
         return t;
     }
 

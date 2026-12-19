@@ -45,6 +45,9 @@ public final class VoyageTests {
         shipParts();
         colonies();
         terraforming();
+        spice();
+        empires();
+        empirePolitics();
         shipPaint();
         System.out.println("Voyage tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -560,6 +563,145 @@ public final class VoyageTests {
         check("not within 256 blocks of another town's", ColonyRules.refusal(true, true, true, false, 255.0 * 255).orElseThrow() == ColonyRules.Refusal.TOO_CLOSE
                 && ColonyRules.refusal(true, true, true, false, 256.0 * 256).isEmpty());
         check("the first outpost on an empty planet stands", ColonyRules.refusal(true, true, true, false, -1).isEmpty());
+    }
+
+    static void spice() {
+        var S = dev.primordia.core.voyage.Spice.class;
+        var moon = dev.primordia.core.voyage.Spice.MOONSALT;
+        var glow = dev.primordia.core.voyage.Spice.GLOWMACE;
+        var dust = dev.primordia.core.voyage.Spice.DUSTROOT;
+        check("every planet with a colony product but the End grows one spice", dev.primordia.core.voyage.Spice.ofPlanet("primordia:hush").orElseThrow() == moon
+                && dev.primordia.core.voyage.Spice.ofPlanet("fallow").orElseThrow() == dust && dev.primordia.core.voyage.Spice.ofPlanet("the_end").isEmpty()
+                && dev.primordia.core.voyage.Spice.ofPlanet("kiln").isEmpty());
+        java.util.Set<String> planets = new java.util.HashSet<>();
+        for (var s : dev.primordia.core.voyage.Spice.values()) planets.add(s.planet);
+        check("no two spices share a planet", planets.size() == dev.primordia.core.voyage.Spice.values().length && S != null);
+        boolean drift = true, differs = false;
+        for (long day = 0; day < 200; day++) {
+            double d = dev.primordia.core.voyage.SpiceRules.drift(42, "hush", glow, day);
+            drift &= d >= 0.75 && d <= 1.25;
+            differs |= Math.abs(d - dev.primordia.core.voyage.SpiceRules.drift(42, "selke", glow, day)) > 0.01;
+        }
+        check("prices drift within a quarter either way, and differ between stars", drift && differs);
+        check("the same day and star give everyone the same price", dev.primordia.core.voyage.SpiceRules.drift(7, "primordia:hush", moon, 3) == dev.primordia.core.voyage.SpiceRules.drift(7, "hush", moon, 3));
+        check("a spice is cheap where it grows and dearer rings away", dev.primordia.core.voyage.SpiceRules.demand(moon, "hush", 1, Optional.empty()) == 0.5
+                && dev.primordia.core.voyage.SpiceRules.demand(moon, "selke", 1, Optional.empty()) == 1.0
+                && dev.primordia.core.voyage.SpiceRules.demand(moon, "verdance", 3, Optional.empty()) == 1.5);
+        check("the craved spice is worth half as much again, but not on its own world", dev.primordia.core.voyage.SpiceRules.demand(moon, "selke", 1, Optional.of(moon)) == 1.5
+                && dev.primordia.core.voyage.SpiceRules.demand(moon, "hush", 1, Optional.of(moon)) == 0.5);
+        boolean noCounterProfit = true, runsPay = false, glutBites = true, alliedMore = true;
+        for (long day = 0; day < 300; day++) {
+            int ask = dev.primordia.core.voyage.SpiceRules.asks(moon, "hush", 1, 9, day, false);
+            noCounterProfit &= ask > dev.primordia.core.voyage.SpiceRules.pays(moon, "hush", 1, Optional.of(moon), 9, day, 0, false);
+            noCounterProfit &= dev.primordia.core.voyage.SpiceRules.asks(moon, "hush", 1, 9, day, true) > dev.primordia.core.voyage.SpiceRules.pays(moon, "hush", 1, Optional.empty(), 9, day, 0, true);
+            int far = dev.primordia.core.voyage.SpiceRules.pays(moon, "verdance", 3, Optional.empty(), 9, day, 0, false);
+            runsPay |= far > ask;
+            glutBites &= dev.primordia.core.voyage.SpiceRules.pays(dust, "hush", 1, Optional.empty(), 9, day, 6, false) < dev.primordia.core.voyage.SpiceRules.pays(dust, "hush", 1, Optional.empty(), 9, day, 0, false);
+            alliedMore &= dev.primordia.core.voyage.SpiceRules.pays(dust, "hush", 1, Optional.empty(), 9, day, 0, true) > dev.primordia.core.voyage.SpiceRules.pays(dust, "hush", 1, Optional.empty(), 9, day, 0, false);
+        }
+        check("a post never pays more for its own spice than it asks", noCounterProfit);
+        check("carrying spice to another ring pays", runsPay);
+        check("a glut lowers the price and an ally's post pays more", glutBites && alliedMore);
+        check("the glut stops at the floor", dev.primordia.core.voyage.SpiceRules.glutFactor(99) == 0.4 && dev.primordia.core.voyage.SpiceRules.glutAfterSale(5, 9) == 6);
+        check("a glut clears in a few days", dev.primordia.core.voyage.SpiceRules.glutAfterDays(6, 1) == 4 && dev.primordia.core.voyage.SpiceRules.glutAfterDays(6, 4) == 0);
+        check("a price is never under one emerald", dev.primordia.core.voyage.SpiceRules.pays(moon, "hush", 1, Optional.empty(), 1, 1, 6, false) >= 1);
+        check("the dead world's spice is the dearest", dust.base > glow.base && glow.base > moon.base);
+        check("a post's stock refills each day", dev.primordia.core.voyage.SpiceRules.stockLeft(4, 4, 4) == 0 && dev.primordia.core.voyage.SpiceRules.stockLeft(4, 4, 5) == 4);
+        check("an outpost gathers its planet's spice, more on better land", dev.primordia.core.voyage.SpiceRules.gathers("hush", TerraRules.Stage.BARREN) == 2
+                && dev.primordia.core.voyage.SpiceRules.gathers("hush", TerraRules.Stage.LIVING) == 4 && dev.primordia.core.voyage.SpiceRules.gathers("the_end", TerraRules.Stage.LIVING) == 0);
+        check("a dead world grows spice only once it is Living", dev.primordia.core.voyage.SpiceRules.gathers("fallow", TerraRules.Stage.GREEN) == 0
+                && dev.primordia.core.voyage.SpiceRules.gathers("fallow", TerraRules.Stage.LIVING) > 0);
+        check("the spice store fills and rests", dev.primordia.core.voyage.SpiceRules.stored(10, 100, 2) == 16 && dev.primordia.core.voyage.SpiceRules.stored(0, 3, 2) == 6);
+    }
+
+    private static dev.primordia.core.voyage.Empire empire(String trait, String craves, String... posts) {
+        return new dev.primordia.core.voyage.Empire("the " + trait, trait, 0xFFFFFF, "", craves, List.of(posts), 0, "");
+    }
+
+    static void empires() {
+        var R = dev.primordia.core.voyage.EmpireRules.class;
+        dev.primordia.core.voyage.Empire trader = empire("trader", "moonsalt"), devout = empire("devout", ""), gloam = empire("hoarder", ""), warlike = empire("warlike", "");
+        var NEUTRAL = dev.primordia.core.faction.Stance.NEUTRAL;
+        var WAR = dev.primordia.core.faction.Stance.WAR;
+        var ALLIED = dev.primordia.core.faction.Stance.ALLIED;
+        check("an empire's ledger side round-trips its id", dev.primordia.core.voyage.Empire.idOf(dev.primordia.core.voyage.Empire.side("primordia:vashti")).equals("primordia:vashti") && R != null);
+        check("only the hoarder is the core power", gloam.core() && !trader.core() && gloam.traitOrTrader().start == -100);
+        check("the craved spice is the better gift, and the devout love gifts", dev.primordia.core.voyage.EmpireRules.giftWorth(dev.primordia.core.voyage.Spice.MOONSALT, 1, trader) == 4
+                && dev.primordia.core.voyage.EmpireRules.giftWorth(dev.primordia.core.voyage.Spice.GLOWMACE, 1, trader) == 2
+                && dev.primordia.core.voyage.EmpireRules.giftWorth(dev.primordia.core.voyage.Spice.GLOWMACE, 2, devout) == 6);
+        check("the Gloam take gifts at half worth", dev.primordia.core.voyage.EmpireRules.giftWorth(dev.primordia.core.voyage.Spice.GLOWMACE, 4, gloam) == 4);
+        check("only the Gloam take gifts from an enemy", dev.primordia.core.voyage.EmpireRules.takesGifts(gloam, WAR) && !dev.primordia.core.voyage.EmpireRules.takesGifts(trader, WAR)
+                && dev.primordia.core.voyage.EmpireRules.takesGifts(trader, NEUTRAL));
+        check("a post at war turns you away", !dev.primordia.core.voyage.EmpireRules.trades(WAR) && dev.primordia.core.voyage.EmpireRules.trades(ALLIED));
+        check("war parties grow with the ring; the Gloam's is fixed", dev.primordia.core.voyage.EmpireRules.partySize(trader, 1) == 4 && dev.primordia.core.voyage.EmpireRules.partySize(trader, 3) == 6
+                && dev.primordia.core.voyage.EmpireRules.partySize(gloam, 0) == 5);
+        check("a warlike empire declares war sooner", dev.primordia.core.voyage.EmpireRules.declares(warlike, NEUTRAL, -40) && !dev.primordia.core.voyage.EmpireRules.declares(trader, NEUTRAL, -40)
+                && dev.primordia.core.voyage.EmpireRules.declares(trader, NEUTRAL, -60) && !dev.primordia.core.voyage.EmpireRules.declares(warlike, ALLIED, -90));
+        check("three beaten war parties bring an offer of peace, never from the Gloam", dev.primordia.core.voyage.EmpireRules.suesForPeace(warlike, 3) && !dev.primordia.core.voyage.EmpireRules.suesForPeace(warlike, 2)
+                && !dev.primordia.core.voyage.EmpireRules.suesForPeace(gloam, 30));
+        var Ask = dev.primordia.core.voyage.EmpireRules.Ask.class;
+        check("an alliance needs the meter at 70", dev.primordia.core.voyage.EmpireRules.refusal(dev.primordia.core.voyage.EmpireRules.Ask.ALLY, NEUTRAL, 69, false).orElse("").equals("not_friendly")
+                && dev.primordia.core.voyage.EmpireRules.refusal(dev.primordia.core.voyage.EmpireRules.Ask.ALLY, NEUTRAL, 70, false).isEmpty() && Ask != null);
+        check("peace needs the meter out of the hostile band", dev.primordia.core.voyage.EmpireRules.refusal(dev.primordia.core.voyage.EmpireRules.Ask.PEACE, WAR, -10, false).orElse("").equals("still_hostile")
+                && dev.primordia.core.voyage.EmpireRules.refusal(dev.primordia.core.voyage.EmpireRules.Ask.PEACE, WAR, -9, false).isEmpty());
+        check("a stance can't flip twice in a day", dev.primordia.core.voyage.EmpireRules.refusal(dev.primordia.core.voyage.EmpireRules.Ask.WAR, NEUTRAL, 0, true).orElse("").equals("too_soon"));
+        check("no asking for what already is", dev.primordia.core.voyage.EmpireRules.refusal(dev.primordia.core.voyage.EmpireRules.Ask.WAR, WAR, 0, false).isPresent()
+                && dev.primordia.core.voyage.EmpireRules.refusal(dev.primordia.core.voyage.EmpireRules.Ask.END_ALLIANCE, NEUTRAL, 0, false).isPresent());
+        check("the Gloam come at the Kiln and on the last ring, while at war", dev.primordia.core.voyage.EmpireRules.gloamCome(WAR, 0, false, false) && dev.primordia.core.voyage.EmpireRules.gloamCome(WAR, 3, false, false)
+                && !dev.primordia.core.voyage.EmpireRules.gloamCome(WAR, 1, false, false) && !dev.primordia.core.voyage.EmpireRules.gloamCome(NEUTRAL, 0, false, false));
+        check("the Gloam never step onto Living land or into a rekindled Kiln's light", !dev.primordia.core.voyage.EmpireRules.gloamCome(WAR, 3, false, true) && !dev.primordia.core.voyage.EmpireRules.gloamCome(WAR, 0, true, false));
+        check("the cordon bars the hearth while a guard stands, and only in war", dev.primordia.core.voyage.EmpireRules.cordonBars(WAR, false, 1) && !dev.primordia.core.voyage.EmpireRules.cordonBars(WAR, false, 0)
+                && !dev.primordia.core.voyage.EmpireRules.cordonBars(NEUTRAL, false, 5) && !dev.primordia.core.voyage.EmpireRules.cordonBars(WAR, true, 5));
+    }
+
+    static void empirePolitics() {
+        java.util.Map<String, dev.primordia.core.voyage.Empire> all = new java.util.LinkedHashMap<>();
+        all.put("p:trader", empire("trader", "", "hush", "loft"));
+        all.put("p:warlike", empire("warlike", "", "scald", "brumal"));
+        all.put("p:devout", empire("devout", "", "selke"));
+        all.put("p:builder", empire("builder", "", "verdance"));
+        all.put("p:gloam", empire("hoarder", ""));
+        var ledger = new dev.primordia.core.faction.RelationLedger();
+        java.util.Map<String, String> owners = new java.util.LinkedHashMap<>();
+        all.forEach((id, e) -> e.posts().forEach(pl -> owners.put(pl, id)));
+        int wars = 0, peaces = 0, alliances = 0, taken = 0;
+        boolean oneStanceADay = true, gloamAtWar = true, nobodyWipedOut = true, warsLastSixDays = true;
+        java.util.Map<String, Long> warSince = new java.util.HashMap<>();
+        for (long day = 1; day <= 400; day++) {
+            var events = dev.primordia.core.voyage.EmpirePolitics.dawn(ledger, all, owners, day, 1234, day * 24000, 24000);
+            int stances = 0;
+            for (var ev : events) {
+                String pair = ev.a().compareTo(ev.b()) < 0 ? ev.a() + ev.b() : ev.b() + ev.a();
+                switch (ev.kind()) {
+                    case WAR -> { wars++; stances++; warSince.put(pair, day); }
+                    case ALLIANCE -> { alliances++; stances++; }
+                    case PEACE -> { peaces++; warsLastSixDays &= day - warSince.getOrDefault(pair, day) >= 6; }
+                    case POST_TAKEN -> { taken++; check("a taken post is the winner's", owners.get(ev.planet()).equals(ev.a())); }
+                }
+            }
+            oneStanceADay &= stances <= 1;
+            for (String id : all.keySet()) {
+                if (!id.equals("p:gloam")) {
+                    var r = ledger.get(dev.primordia.core.voyage.Empire.side(id), dev.primordia.core.voyage.Empire.side("p:gloam"));
+                    gloamAtWar &= r.stance() == dev.primordia.core.faction.Stance.WAR && r.meter() == -100;
+                    nobodyWipedOut &= owners.containsValue(id);
+                }
+            }
+        }
+        check("empires go to war and make peace over a long game (" + wars + " wars, " + peaces + " peaces)", wars >= 2 && peaces >= 1);
+        check("empires form alliances (" + alliances + ")", alliances >= 1);
+        check("a war's winner takes a post (" + taken + ")", taken >= 1);
+        check("at most one stance changes a dawn", oneStanceADay);
+        check("a war between empires lasts its six days", warsLastSixDays);
+        check("the Gloam are at war with every empire, always", gloamAtWar);
+        check("no empire loses its last post", nobodyWipedOut && owners.size() == 6);
+        var again = new dev.primordia.core.faction.RelationLedger();
+        java.util.Map<String, String> owners2 = new java.util.LinkedHashMap<>();
+        all.forEach((id, e) -> e.posts().forEach(pl -> owners2.put(pl, id)));
+        for (long day = 1; day <= 400; day++) dev.primordia.core.voyage.EmpirePolitics.dawn(again, all, owners2, day, 1234, day * 24000, 24000);
+        check("the same seed tells the same history", owners.equals(owners2));
+        check("devout and warlike empires drift apart, traders toward everyone", dev.primordia.core.voyage.EmpirePolitics.drift(dev.primordia.core.voyage.Empire.Trait.DEVOUT, dev.primordia.core.voyage.Empire.Trait.WARLIKE) < 0
+                && dev.primordia.core.voyage.EmpirePolitics.drift(dev.primordia.core.voyage.Empire.Trait.TRADER, dev.primordia.core.voyage.Empire.Trait.BUILDER) > 0);
     }
 
     static void check(String name, boolean ok) {

@@ -61,6 +61,7 @@ public final class SaveFiles {
         world("primordia_skyfall", SaveFormats.SKYFALL, dev.primordia.neoforge.civ.Skyfall.Data.FACTORY);
         world("primordia_spire", SaveFormats.SPIRE, dev.primordia.neoforge.civ.Spire.Data.FACTORY);
         world("primordia_voyage", SaveFormats.VOYAGE, dev.primordia.neoforge.voyage.Voyage.Data.FACTORY);
+        world(dev.primordia.neoforge.voyage.Empires.Data.NAME, SaveFormats.EMPIRES, dev.primordia.neoforge.voyage.Empires.Data.FACTORY);
         world(dev.primordia.neoforge.civ.TownSavedData.NAME, SaveFormats.TOWNS, dev.primordia.neoforge.civ.TownSavedData.FACTORY);
         world(dev.primordia.neoforge.civ.influence.InfluenceData.NAME, SaveFormats.INFLUENCE, dev.primordia.neoforge.civ.influence.InfluenceData.FACTORY);
         world("primordia_rival_acts", SaveFormats.RIVAL_ACTS, dev.primordia.neoforge.civ.rival.RivalActs.Data.FACTORY);

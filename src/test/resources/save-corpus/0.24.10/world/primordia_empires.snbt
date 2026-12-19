@@ -1,0 +1,53 @@
+{
+    DataVersion: 1,
+    Owners: {
+        "primordia:hush": "primordia:vashti",
+        "primordia:selke": "primordia:lumen"
+    },
+    Sites: {
+        "primordia:hush": {
+            Dim: "primordia:hush",
+            Pos: 9896105558080L
+        }
+    },
+    Glut: {
+        "primordia:hush|frostclove": [L; 3L, 12L]
+    },
+    Stock: {
+        "34095464-f8f6-44ab-bac3-e454c6636de4|primordia:hush": [L; 12L, 2L]
+    },
+    Stores: {
+        "34095464-f8f6-44ab-bac3-e454c6636de4|primordia:hush": [L; 6L, 11L]
+    },
+    Beaten: {
+        "34095464-f8f6-44ab-bac3-e454c6636de4|primordia:korrund": 2
+    },
+    PartyDay: {
+        "0b5e2a6e-3a52-4d0c-9d2f-7b1e7c1f6a10|primordia:scald|primordia:korrund": 12L
+    },
+    CordonDay: {
+        "34095464-f8f6-44ab-bac3-e454c6636de4": 10L
+    },
+    CordonFirsts: ["0b5e2a6e-3a52-4d0c-9d2f-7b1e7c1f6a10"],
+    FirstSales: {
+        "0b5e2a6e-3a52-4d0c-9d2f-7b1e7c1f6a10": ["frostclove", "moonsalt"]
+    },
+    AllyGifts: ["34095464-f8f6-44ab-bac3-e454c6636de4|primordia:vashti"],
+    News: [
+        {
+            Kind: "WAR",
+            A: "primordia:korrund",
+            B: "primordia:lumen",
+            Planet: "",
+            Day: 9L
+        },
+        {
+            Kind: "POST_TAKEN",
+            A: "primordia:korrund",
+            B: "primordia:vashti",
+            Planet: "primordia:loft",
+            Day: 15L
+        }
+    ],
+    LastDawn: 15L
+}

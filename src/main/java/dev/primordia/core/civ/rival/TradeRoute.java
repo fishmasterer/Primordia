@@ -48,7 +48,7 @@ public final class TradeRoute {
 
     public static Optional<Refusal> openRefusal(boolean open, int relation, RivalTrait trait, long wealth, boolean free) {
         if (open) return Optional.of(Refusal.ALREADY_OPEN);
-        if (relation <= trait.routeOpensAt()) return Optional.of(Refusal.RELATION);
+        if (relation < trait.routeOpensAt()) return Optional.of(Refusal.RELATION);
         if (!free && wealth < OPEN_COST) return Optional.of(Refusal.WEALTH);
         return Optional.empty();
     }

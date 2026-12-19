@@ -114,6 +114,20 @@ public final class TownBuildings {
             COMPONENTS.registerComponentType("town_blueprint_packed", b -> b.persistent(com.mojang.serialization.Codec.STRING)
                     .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8));
 
+    /**
+     * Quarter turns the leader has added to the building the blueprint places, 0 to 3 (playtest 19 Dec: "cannot rotate
+     * the structure before placing"). Sneak-use on an empty plot turns it; the ghost shows it.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> TURN =
+            COMPONENTS.registerComponentType("town_blueprint_turn", b -> b.persistent(com.mojang.serialization.Codec.INT)
+                    .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.VAR_INT));
+
+    /** The extra quarter turns a blueprint carries. */
+    public static int turnOf(ItemStack stack) {
+        Integer t = stack.get(TURN.get());
+        return t == null ? 0 : Math.floorMod(t, 4);
+    }
+
     public static final DeferredItem<TownBlueprintItem> TOWN_BLUEPRINT = ITEMS.registerItem("town_blueprint",
             TownBlueprintItem::new, new net.minecraft.world.item.Item.Properties().stacksTo(1));
 
@@ -192,13 +206,19 @@ public final class TownBuildings {
 
     public static Site site(BlockPos hall, CityPlan.Plot plot, TownBuilding kind, String wood, int rings,
                             java.util.function.Predicate<CityPlan.Plot> taken, int y) {
+        return site(hall, plot, kind, wood, rings, taken, y, 0);
+    }
+
+    /** As above, turned {@code extra} more quarter turns by the leader, still on the same plot or ward. */
+    public static Site site(BlockPos hall, CityPlan.Plot plot, TownBuilding kind, String wood, int rings,
+                            java.util.function.Predicate<CityPlan.Plot> taken, int y, int extra) {
         boolean ward = dev.primordia.core.civ.TownForms.wardSized(kind) && plot.ward().isPresent()
                 && plot.ward().get().stream().allMatch(p -> p.ex() < rings && p.ez() < rings && !taken.test(p));
         if (ward) {
             CityPlan.Plot anchor = plot.ward().get().get(0);
             String id = dev.primordia.core.civ.TownForms.id(kind, wood, true);
             int[] f = anchor.wardFront().orElse(anchor.front()), m = anchor.wardMin();
-            int turns = Work.turnsToFace(face(f));
+            int turns = Math.floorMod(Work.turnsToFace(face(f)) + extra, 4);
             int size = dev.primordia.core.civ.CityGrid.WARD;
             BlockPos origin = new BlockPos(hall.getX() + m[0] + size / 2, y, hall.getZ() + m[1] + size / 2);
             // Line the turned blueprint's footprint up with the ward (an even width turns a block off centre).
@@ -214,7 +234,30 @@ public final class TownBuildings {
             return new Site(anchor, true, id, origin, turns, hall.getX() + m[0], hall.getZ() + m[1], size);
         }
         String id = dev.primordia.core.civ.TownForms.plotForm(kind) ? dev.primordia.core.civ.TownForms.id(kind, wood, false) : kind.blueprint();
-        return new Site(plot, false, id, origin(hall, plot, y), turns(plot), hall.getX() + plot.minX(), hall.getZ() + plot.minZ(), CityPlan.PLOT);
+        BlockPos origin = origin(hall, plot, y);
+        int turns = turns(plot);
+        if (Math.floorMod(extra, 4) != 0) {
+            // Turned by hand: keep the footprint's middle where the unturned one's was, so it stays on its plot.
+            Optional<Blueprint> bp = Blueprints.get(id);
+            int[] before = bp.map(b -> middle(b, origin, turns)).orElse(null);
+            int turned = Math.floorMod(turns + extra, 4);
+            int[] after = bp.map(b -> middle(b, origin, turned)).orElse(null);
+            BlockPos at = before == null ? origin : origin.offset(Math.floorDiv(before[0] - after[0], 2), 0, Math.floorDiv(before[1] - after[1], 2));
+            return new Site(plot, false, id, at, turned, hall.getX() + plot.minX(), hall.getZ() + plot.minZ(), CityPlan.PLOT);
+        }
+        return new Site(plot, false, id, origin, turns, hall.getX() + plot.minX(), hall.getZ() + plot.minZ(), CityPlan.PLOT);
+    }
+
+    /** Twice the middle of a blueprint's footprint, x and z (twice, so an even width stays whole). */
+    private static int[] middle(Blueprint bp, BlockPos origin, int turns) {
+        int minX = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+        for (BlockPos c : TribeHuts.footprint(bp, origin, turns)) {
+            minX = Math.min(minX, c.getX());
+            maxX = Math.max(maxX, c.getX());
+            minZ = Math.min(minZ, c.getZ());
+            maxZ = Math.max(maxZ, c.getZ());
+        }
+        return minX == Integer.MAX_VALUE ? new int[] {0, 0} : new int[] {minX + maxX, minZ + maxZ};
     }
 
     /** Where a placed building stands: its plot's centre, or its ward's. */
@@ -261,6 +304,11 @@ public final class TownBuildings {
      * stockpile pays nothing, and it goes up as a repair, with no second celebration.
      */
     public static Optional<WorkOrder> place(ServerPlayer p, ServerLevel level, TownBuilding kind, BlockPos ground, boolean packed) {
+        return place(p, level, kind, ground, packed, 0);
+    }
+
+    /** As above, turned {@code extra} quarter turns by the leader ({@link #TURN}). */
+    public static Optional<WorkOrder> place(ServerPlayer p, ServerLevel level, TownBuilding kind, BlockPos ground, boolean packed, int extra) {
         var colony = dev.primordia.neoforge.voyage.Outposts.here(p, level);
         if (colony.isPresent()) return dev.primordia.neoforge.voyage.Outposts.place(p, level, colony.get(), kind, ground);
         Optional<Town> led = Roles.townFor(p, dev.primordia.core.civ.TownRoles.Act.BUILD);
@@ -274,7 +322,7 @@ public final class TownBuildings {
         var ledger = data.ledger(town.id());
         var built = data.buildings(town.id());
         Optional<Site> site = aimed.map(pl -> site(hall, pl, kind, palette(p.server, town, level, hall), rings,
-                q -> built.stream().anyMatch(b -> b.plots().contains(q)), ground.getY()));
+                q -> built.stream().anyMatch(b -> b.plots().contains(q)), ground.getY(), extra));
         Optional<CityPlan.Plot> plot = site.map(Site::plot);
         boolean ward = site.map(Site::ward).orElse(false);
         Optional<TownBuilding.Refusal> no = TownBuilding.refusal(kind, plot, ward, rings, built,
@@ -338,13 +386,15 @@ public final class TownBuildings {
         TownBuilding.Placed b = at.get().getValue();
         Asked asked = ASKED.get().get(p.getUUID());
         long now = level.getGameTime();
+        boolean plan = !b.done();
         if (asked == null || !asked.order().equals(b.order()) || now - asked.at() > CONFIRM_TICKS) {
             ASKED.get().put(p.getUUID(), new Asked(b.order(), now));
-            Notify.bar(p, Notify.Tone.NEWS, "civ.town_buildings.pack_up_ask", b.kind().displayName);
+            Notify.bar(p, Notify.Tone.NEWS, plan ? "civ.town_buildings.cancel_ask" : "civ.town_buildings.pack_up_ask", b.kind().displayName);
             return true;
         }
         ASKED.get().remove(p.getUUID());
-        packUp(p, level, ground, blueprint);
+        if (plan) cancel(p, level, ground, blueprint);
+        else packUp(p, level, ground, blueprint);
         return true;
     }
 
@@ -378,6 +428,51 @@ public final class TownBuildings {
         level.playSound(null, new BlockPos(o.get().x(), o.get().y(), o.get().z()), PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 0.8f);
         Notify.news(p, Notify.Tone.NEWS, "civ.town_buildings.packed_up", b.kind().displayName);
         return true;
+    }
+
+    /**
+     * Cancels a building still being built (playtest 19 Dec: "cannot cancel plan to build"): what the builders put
+     * up comes down, its plot is freed, and the stockpile gets its materials and wealth back. A packed-up building
+     * being raised again goes back onto the blueprint instead. Returns whether it was cancelled.
+     */
+    public static boolean cancel(ServerPlayer p, ServerLevel level, BlockPos ground, ItemStack blueprint) {
+        var at = buildingAt(p, level, ground);
+        if (at.isEmpty() || at.get().getValue().done()) return false;
+        Town town = at.get().getKey();
+        TownBuilding.Placed b = at.get().getValue();
+        Optional<WorkOrder> o = WorkData.get(p.server).board().get(b.order());
+        if (b.repairing() && blueprint.get(PACKED.get()) != null) {
+            String carried = blueprint.get(PACKED.get());
+            Notify.bar(p, Notify.Tone.DANGER, "civ.town_buildings.place_packed_first", TownBuilding.byId(carried).map(k -> k.displayName).orElse(carried));
+            return false;
+        }
+        if (o.isPresent()) {
+            Building.takeDown(level, o.get());
+            o.get().retire();
+            WorkData.get(p.server).setDirty();
+        }
+        TownSavedData data = TownSavedData.get(p.server);
+        data.removeBuilding(town.id(), b.order());
+        if (b.repairing()) {
+            blueprint.set(PACKED.get(), b.kind().id);
+            blueprint.set(KIND.get(), b.kind().id);
+            Notify.news(p, Notify.Tone.NEWS, "civ.town_buildings.packed_up", b.kind().displayName);
+        } else {
+            data.putLedger(town.id(), data.ledger(town.id()).receive(Resource.MATERIALS, b.kind().materials).receive(Resource.WEALTH, b.kind().wealth));
+            Notify.news(p, Notify.Tone.NEWS, "civ.town_buildings.cancelled", b.kind().displayName, b.kind().materials,
+                    b.kind().wealth > 0 ? " and " + b.kind().wealth + " wealth" : "");
+        }
+        o.ifPresent(w -> level.playSound(null, new BlockPos(w.x(), w.y(), w.z()), PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 0.7f));
+        return true;
+    }
+
+    /** Sneak-use of the blueprint on an empty plot: the next building it places is turned a quarter more. */
+    public static void turnClick(ServerPlayer p, ItemStack blueprint) {
+        int t = Math.floorMod(turnOf(blueprint) + 1, 4);
+        if (t == 0) blueprint.remove(TURN.get());
+        else blueprint.set(TURN.get(), t);
+        p.playNotifySound(PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 0.6f, 1.4f);
+        Notify.bar(p, Notify.Tone.NEWS, t == 0 ? "civ.town_buildings.turned_back" : "civ.town_buildings.turned", t * 90);
     }
 
     private static Optional<WorkOrder> refuse(ServerPlayer p, TownBuilding.Refusal r, TownBuilding kind) {

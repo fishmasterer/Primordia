@@ -107,7 +107,7 @@ public final class AtlasView {
 
     /** The Trade line: the route's grade and deliveries, or how to open one. */
     static String tradeLine(Map<String, Integer> p) {
-        if (p.getOrDefault(TradeRoute.OPEN, 0) <= 0) return "Trade: no route yet (sneak-use its market keeper to open one)";
+        if (p.getOrDefault(TradeRoute.OPEN, 0) <= 0) return "Trade: no route yet (talk to its market keeper to open one)";
         TradeRoute.Grade g = TradeRoute.Grade.of(p.getOrDefault(TradeRoute.GRADE, 0));
         int done = Integer.bitCount(p.getOrDefault(TradeContracts.DONE, 0));
         String contract = p.getOrDefault(TradeContracts.TIER, 0) > 0 ? ", a contract on offer" : "";

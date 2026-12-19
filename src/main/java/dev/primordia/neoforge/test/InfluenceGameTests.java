@@ -205,8 +205,8 @@ public final class InfluenceGameTests {
         var card = menu.entries().stream().filter(e -> e.id().equals(id)).findFirst().orElseThrow();
         helper.assertTrue(card.city() && card.name().equals(c.name()) && menu.focus().equals(id), "The met city has a card, selected");
         var invite = card.actions().stream().filter(a -> a.id().equals(dev.primordia.neoforge.civ.TownsMenu.INVITE)).findFirst().orElseThrow();
-        helper.assertTrue(invite.enabled() && card.actions().stream().anyMatch(a -> a.id().equals(dev.primordia.neoforge.civ.TownsMenu.ROUTE)),
-                "Invite can be pressed, and a route button is offered");
+        helper.assertTrue(invite.enabled() && card.actions().stream().noneMatch(a -> a.label().startsWith("Open trade route")),
+                "Invite can be pressed, and routes are left to the market keeper");
 
         // The payload survives the wire.
         var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());

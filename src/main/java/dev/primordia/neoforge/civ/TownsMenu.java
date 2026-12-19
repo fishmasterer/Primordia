@@ -48,7 +48,7 @@ public final class TownsMenu {
     private TownsMenu() {}
 
     /** Button ids, as {@link #act} takes them. */
-    public static final String INVITE = "invite", UNINVITE = "uninvite", ROUTE = "route", FOCUS = "focus", MODE = "mode",
+    public static final String INVITE = "invite", UNINVITE = "uninvite", FOCUS = "focus", MODE = "mode",
             WAYS = "ways", WAYS_BACK = "ways_back",
             TRADE = "trade", ALLY = "ally", UNALLY = "unally", DENOUNCE = "denounce", WITHDRAW = "withdraw";
 
@@ -134,6 +134,10 @@ public final class TownsMenu {
             lines.add(Governors.line(s, online) + ".");
             CityRequests.line(server, c, t).ifPresent(lines::add);
         } else if (guest) lines.add("A guest of honour at your next festival.");
+        if (!open && !s.holds()) lines.add("Its market keeper opens trade routes" + (relation < c.trait().routeOpensAt()
+                ? ", once your relation is at least " + c.trait().routeOpensAt() + "." : ": talk to it in " + c.name() + "."));
+        boolean besieged = dev.primordia.neoforge.civ.war.Sieges.on(server, c.id()).isPresent();
+        if (besieged) lines.add("Under siege: no invitations or talks until it ends.");
         lines.add("Your Atlas shows its place, its routes and how to win it.");
 
         List<Action> acts = new ArrayList<>();
@@ -151,20 +155,11 @@ public final class TownsMenu {
             return new Entry(c.id().toString(), true, c.name(), c.size().displayName + " · " + c.trait().displayName, held, relation,
                     s.loyalty(), RivalCityRules.JOIN, lines, acts);
         }
-        if (!s.holds()) {
+        if (!s.holds() && !besieged) {
             Optional<String> no = Influence.inviteRefusal(server, p.getUUID(), t, c);
             if (guest) acts.add(new Action(UNINVITE, "Withdraw invitation", no.orElse(c.name() + " will no longer be a guest of honour."), no.isEmpty()));
             else acts.add(new Action(INVITE, "Invite to next festival", no.orElse("Guests of honour get a festival's full value. Up to "
                     + InfluenceRules.MAX_GUESTS + "; a newer invitation replaces the oldest."), no.isEmpty()));
-        }
-        if (!open) {
-            Optional<TradeRoute.Refusal> no = TradeRoute.openRefusal(false, relation, c.trait(),
-                    TownSavedData.get(server).ledger(t.id()).amount(Resource.WEALTH), free);
-            String hint = no.map(r -> r == TradeRoute.Refusal.RELATION
-                    ? c.name() + " won't trade yet: relation " + relation + ", it needs above " + c.trait().routeOpensAt() + "."
-                    : "Opening a route costs " + TradeRoute.OPEN_COST + " wealth from your town's stockpile.")
-                    .orElse("Crates of " + TradeRoute.CRATE + " you bring its market keeper raise the relation and pay your town.");
-            acts.add(new Action(ROUTE, free ? "Open trade route (free)" : "Open trade route (" + TradeRoute.OPEN_COST + " wealth)", hint, no.isEmpty()));
         }
         if (s.holds() && Governors.governed(s, online)) {
             var f = Governors.focus(s);
@@ -247,9 +242,8 @@ public final class TownsMenu {
         }
         boolean metCity = city.isPresent() && RivalCityData.get(server).existing(id, mine.get().id()).filter(CityStanding::met).isPresent();
         done = switch (action) {
-            case INVITE -> metCity && Influence.invite(p, city.get());
+            case INVITE -> metCity && dev.primordia.neoforge.civ.war.Sieges.on(server, id).isEmpty() && Influence.invite(p, city.get());
             case UNINVITE -> metCity && Influence.uninvite(p, id);
-            case ROUTE -> metCity && TradeRoutes.open(p, id);
             case FOCUS -> metCity && Governors.cycleFocus(server, id, mine.get());
             case TRADE -> TownTrade.open(p, id);
             case ALLY -> Diplomacy.ally(p, id);
