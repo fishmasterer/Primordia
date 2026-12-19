@@ -83,6 +83,13 @@ public final class Relations {
         return c;
     }
 
+    /** Sets a relation outright: a first meeting that starts off neutral, or a peace the other side sued for. */
+    public static void restore(MinecraftServer server, Side a, Side b, Relation r) {
+        RelationsData d = data(server);
+        d.ledger.restore(a, b, r);
+        d.setDirty();
+    }
+
     public static boolean allied(MinecraftServer server, Side a, Side b) {
         return get(server, a, b).stance() == Stance.ALLIED;
     }

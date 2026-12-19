@@ -1,0 +1,10 @@
+{
+  "name": "the Vashti Exchange",
+  "trait": "trader",
+  "colour": "E8B93A",
+  "body": "primordia:empire/vashti.json",
+  "craves": "frostclove",
+  "posts": ["primordia:hush", "primordia:loft"],
+  "angle": 35,
+  "blurb": "Traders who count everything. Quick to befriend, and their posts pay well."
+}

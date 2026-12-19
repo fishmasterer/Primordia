@@ -86,7 +86,14 @@ public final class ItemLessons {
             Map.entry("starseed", "kiln"),
             Map.entry("kiln_fire", "kiln"),
             Map.entry("outpost_kit", "colonies"),
-            Map.entry("emitter", "terraforming"));
+            Map.entry("emitter", "terraforming"),
+            Map.entry("moonsalt", "empires"),
+            Map.entry("brinepearl", "empires"),
+            Map.entry("emberpepper", "empires"),
+            Map.entry("frostclove", "empires"),
+            Map.entry("glowmace", "empires"),
+            Map.entry("skyanise", "empires"),
+            Map.entry("dustroot", "empires"));
 
     /** Items with no page on purpose, and why. */
     public static final Map<String, String> NO_PAGE = Map.of(

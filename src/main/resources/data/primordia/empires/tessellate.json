@@ -1,0 +1,10 @@
+{
+  "name": "the Tessellate",
+  "trait": "builder",
+  "colour": "8A6AD8",
+  "body": "primordia:empire/tessellate.json",
+  "craves": "emberpepper",
+  "posts": ["primordia:verdance"],
+  "angle": 305,
+  "blurb": "Patient builders. Slow to warm to strangers, and steady friends once they have."
+}

@@ -465,6 +465,7 @@ public final class Outposts {
         Notify.chat(p, Notify.Tone.NOTE, "voyage.outpost.status_built", o.colonists().size(), o.count(TownBuilding.HOUSE),
                 yes(o.has(TownBuilding.MARKET)), yes(o.has(TownBuilding.GRANARY)), yes(o.has(TownBuilding.WORKSHOP)), building);
         Terraform.status(p, o);
+        Empires.collect(p, o);
         Notify.chat(p, Notify.Tone.NOTE, "voyage.outpost.status_how");
     }
 
