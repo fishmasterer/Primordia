@@ -290,7 +290,7 @@ public final class RivalCityWorld {
 
     /** A city's look: its trait's kit in its biome's wood and the highlight colour nearest its species paint. */
     public static dev.primordia.core.civ.CityKit kit(ServerLevel level, RivalCity c) {
-        var look = dev.primordia.core.civ.CityKit.Look.of(c.trait());
+        var look = dev.primordia.core.civ.CityKit.Look.of(c.founded());
         String biome = level.getBiome(new BlockPos(c.x(), c.y(), c.z())).unwrapKey().map(k -> k.location().toString()).orElse("minecraft:plains");
         return dev.primordia.core.civ.CityKit.of(look, dev.primordia.core.civ.CityKit.biomeWood(biome, look), dev.primordia.core.civ.CityKit.nearestColour(c.colour()));
     }
@@ -665,7 +665,7 @@ public final class RivalCityWorld {
      * the morning, spends the day at the square or on its own street, walks home at dusk and goes in.
      */
     static void townsfolk(ServerLevel level, RivalCity c, List<UUID> list) {
-        var look = dev.primordia.core.civ.CityKit.Look.of(c.trait());
+        var look = dev.primordia.core.civ.CityKit.Look.of(c.founded());
         CitySize built = builtSize(RivalCityData.get(level.getServer()).shown(c.id())).orElse(null);
         List<int[]> doors = built == null ? List.of() : dev.primordia.core.civ.CityBuilder.doors(look, built);
         long time = level.getDayTime();
@@ -741,7 +741,7 @@ public final class RivalCityWorld {
      * nearest house in the morning and over to work, back to that house at dusk and in through its door.
      */
     static void workers(ServerLevel level, RivalCity c, CitySize size) {
-        var look = dev.primordia.core.civ.CityKit.Look.of(c.trait());
+        var look = dev.primordia.core.civ.CityKit.Look.of(c.founded());
         List<int[]> doors = dev.primordia.core.civ.CityBuilder.doors(look, size);
         List<UUID> list = shown.get().computeIfAbsent(c.id(), k -> new ArrayList<>());
         long time = level.getDayTime();
@@ -794,7 +794,7 @@ public final class RivalCityWorld {
 
     /** A city's working citizens in ward order, as {@link #workers} shows them: ward id and trade. */
     public static List<Map.Entry<String, String>> jobs(RivalCity c, CitySize size) {
-        var look = dev.primordia.core.civ.CityKit.Look.of(c.trait());
+        var look = dev.primordia.core.civ.CityKit.Look.of(c.founded());
         List<Map.Entry<String, String>> out = new ArrayList<>();
         for (dev.primordia.core.civ.CityGrid.Ward w : dev.primordia.core.civ.CityGrid.WARDS) {
             if (out.size() >= WORKERS) break;

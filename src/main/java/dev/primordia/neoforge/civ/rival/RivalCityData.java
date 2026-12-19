@@ -332,13 +332,14 @@ public final class RivalCityData extends SavedData {
         return d;
     }
 
-    static CompoundTag write(RivalCity c) {
+    public static CompoundTag write(RivalCity c) {
         CompoundTag t = new CompoundTag();
         t.putUUID("Id", c.id());
         t.putString("Name", c.name());
         t.putUUID("Species", c.species());
         t.putInt("Colour", c.colour());
         t.putString("Trait", c.trait().name());
+        if (c.founded() != c.trait()) t.putString("Founded", c.founded().name()); // only a city whose ways were changed
         t.putString("Dim", c.dim());
         t.putIntArray("Pos", new int[]{c.x(), c.y(), c.z()});
         t.putInt("RingLevel", c.ringLevel());
@@ -362,12 +363,14 @@ public final class RivalCityData extends SavedData {
         return t;
     }
 
-    static RivalCity readCity(CompoundTag t) {
+    public static RivalCity readCity(CompoundTag t) {
         if (!t.hasUUID("Id") || !t.hasUUID("Species")) return null;
         int[] p = t.getIntArray("Pos");
         if (p.length != 3) return null;
         RivalTrait trait;
         try { trait = RivalTrait.valueOf(t.getString("Trait")); } catch (IllegalArgumentException e) { trait = RivalTrait.BUILDER; }
+        RivalTrait founded = trait;
+        if (t.contains("Founded")) try { founded = RivalTrait.valueOf(t.getString("Founded")); } catch (IllegalArgumentException e) { founded = trait; }
         List<TownBuilding> b = new ArrayList<>();
         for (Tag x : t.getList("Buildings", Tag.TAG_STRING)) TownBuilding.byId(x.getAsString()).ifPresent(b::add);
         Map<Resource, Long> s = new EnumMap<>(Resource.class);
@@ -377,7 +380,7 @@ public final class RivalCityData extends SavedData {
         return new RivalCity(t.getUUID("Id"), t.getString("Name"), t.getUUID("Species"), t.getInt("Colour"), trait, t.getString("Dim"),
                 p[0], p[1], p[2], t.getInt("RingLevel"), t.getInt("Level"), t.getInt("Citizens"), b, Stockpile.of(s, Stockpile.DEFAULT_CAP),
                 t.getInt("GuardBonus"), t.getLong("GuardsDownUntil"), t.getInt("GuardsDown"), t.getLong("LastDefeat"),
-                w, t.getString("Speciality"), t.getLong("WantsDay"), t.getLong("LastDay"), t.getBoolean("Met"));
+                w, t.getString("Speciality"), t.getLong("WantsDay"), t.getLong("LastDay"), t.getBoolean("Met"), founded);
     }
 
     static CompoundTag write(CityStanding s) {

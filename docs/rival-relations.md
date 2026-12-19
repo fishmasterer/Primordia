@@ -156,3 +156,17 @@ wealth (larger for up to 4 saves) or, from a tribe saved at least twice, sometim
 half again the health and attack, who joins the town's citizens if there is room. Offers wait at the Town Hall for 5
 days under the Offers button. The leader or a steward accepts or declines; every member is told when one arrives and
 how it was answered, and can read it there.
+
+## A won city's ways
+
+Each city your town holds does something for you by its trait: a Merchant city sends half again as much wealth, a
+Builder city half again as many materials, a Devout city keeps its own peace (+2 loyalty a day) and a Martial city
+beats off raids without your guards. A Hermit city sends its tribute and nothing more.
+
+The town's leader can change a held city's ways from its card in the Other towns menu ("Change its ways"). It costs
+8 wealth per city level and 15 loyalty at once, the city must have its governor and not be under siege, and its ways
+then stay for 6 online days. An Occupied city can't be changed if the loyalty cost would make it rebel. No city can
+be made a Hermit. Where several towns hold a city, only the one with its seat decides.
+
+The change is the city's own, for every town: its trait is what every player sees and what it likes from then on.
+Its streets keep the look they were built in (`RivalCity.founded`). Rules: `core/civ/rival/CityWays`.

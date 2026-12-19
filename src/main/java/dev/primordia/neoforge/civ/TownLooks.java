@@ -39,7 +39,7 @@ public final class TownLooks {
     public static Set<RivalTrait> held(MinecraftServer server, Town t) {
         Set<RivalTrait> out = new HashSet<>();
         for (RivalCity c : RivalCityData.get(server).all())
-            if (RivalActs.holder(server, c.id()).filter(h -> h.id().equals(t.id())).isPresent()) out.add(c.trait());
+            if (RivalActs.holder(server, c.id()).filter(h -> h.id().equals(t.id())).isPresent()) out.add(c.founded()); // the look it stands in, whatever its ways now
         return out;
     }
 

@@ -301,6 +301,7 @@ public final class RivalCities {
                         && dev.primordia.neoforge.civ.war.GuardPosts.manned(server, t, RivalCityWorld.claimant(id)) >= RivalCityRules.GUARDS_TO_HOLD;
                 boolean governed = Governors.governed(s, online);
                 int upkeep = dev.primordia.core.civ.rival.GovernorRules.upkeep(guarded, governed, true);
+                if (s.holds() && upkeep > 0) upkeep += dev.primordia.core.civ.rival.CityWays.peace(c.get().trait());
                 String words = governed && upkeep > (guarded ? RivalCityRules.GUARDED : 0) ? "your governor keeps order" : "your guards keep order";
                 CityStanding after = RivalCityRules.onlineDay(s, online, visited, route, upkeep, words);
                 if (after != s) {
@@ -332,6 +333,7 @@ public final class RivalCities {
         // A Charter city is the town's own: it never counts toward the cap, nor takes the over-cap cut.
         Map<Resource, Long> pay = RivalCityRules.tribute(h.kind(), c.level(), online - h.since(), h.kind() == HeldKind.CHARTERED ? 0 : over);
         CityStanding s = data.existing(c.id(), t.id()).orElseThrow();
+        pay = dev.primordia.core.civ.rival.CityWays.tribute(pay, c.trait());
         var split = dev.primordia.core.civ.rival.GovernorRules.split(pay, Governors.focus(s), Governors.governed(s, online));
         TownSavedData towns = TownSavedData.get(server);
         var ledger = towns.ledger(t.id());
