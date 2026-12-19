@@ -49,6 +49,11 @@ public record TerrainScript(List<Layer> layers, List<Pad> pads) {
             return this == RILLE || this == RIDGE;
         }
 
+        /** Whether it has a bowl that can hold lava or water. */
+        public boolean bowl() {
+            return this == CRATER || this == CONE || this == PIT;
+        }
+
         public static Kind byName(String name) {
             for (Kind k : values()) if (k.name().equalsIgnoreCase(name)) return k;
             throw new IllegalArgumentException("No stamp kind called " + name);
@@ -72,10 +77,21 @@ public record TerrainScript(List<Layer> layers, List<Pad> pads) {
      * @param width      for a rille or ridge, its half-width as a share of its half-length
      * @param field      the share of the planet where this stamp is found, 0 to 1; 1 is everywhere. Below 1 the stamps gather in fields
      * @param fieldScale how wide those fields are
+     * @param paints     the blocks its stamps are made of, zone by zone; where it has none the planet's own ground shows
+     * @param fill       what stands in its stamps' bowls (lava in a volcano, water in a sinkhole), or {@code null}
      */
     public record Layer(String name, Kind kind, int cell, double chance, double minRadius, double maxRadius, double bias,
-                        double relief, double maxRelief, double wobble, double width, double field, int fieldScale) {
+                        double relief, double maxRelief, double wobble, double width, double field, int fieldScale,
+                        List<Paint> paints, Fill fill) {
+        /** A layer that leaves the planet's own ground on its stamps. */
+        public Layer(String name, Kind kind, int cell, double chance, double minRadius, double maxRadius, double bias,
+                     double relief, double maxRelief, double wobble, double width, double field, int fieldScale) {
+            this(name, kind, cell, chance, minRadius, maxRadius, bias, relief, maxRelief, wobble, width, field, fieldScale, List.of(), null);
+        }
+
         public Layer {
+            paints = List.copyOf(paints);
+            if (fill != null && !kind.bowl()) throw new IllegalArgumentException(name + ": only a crater, a cone or a pit holds a fill");
             if (minRadius <= 0 || maxRadius < minRadius) throw new IllegalArgumentException(name + ": radius " + minRadius + " to " + maxRadius);
             if (wobble < 0 || wobble > 0.45) throw new IllegalArgumentException(name + ": wobble " + wobble);
             double reach = maxRadius * kind.reach * (kind.line() ? 1 : 1 + wobble);
@@ -100,6 +116,54 @@ public record TerrainScript(List<Layer> layers, List<Pad> pads) {
                 case CRATER, PIT, RILLE -> maxRelief;
                 default -> 0;
             };
+        }
+    }
+
+    /** A part of a stamp, as far as its blocks go. */
+    public enum Zone {
+        /** The bottom of a crater, a pit, a channel, or a cone's summit bowl. */
+        FLOOR,
+        /** The slope up out of a crater, a pit or a channel. */
+        WALL,
+        /** The crest round a crater or round a cone's bowl. */
+        RIM,
+        /** The ground just outside: a crater's thrown rock, a spire's foot, a dome's hem. It thins outward. */
+        SKIRT,
+        /** The top of a mesa, a dome or a ridge, and the body of a spire. */
+        TOP,
+        /** The flank of a mesa, a cone or a ridge. */
+        SIDE;
+
+        public static Zone byName(String name) {
+            for (Zone z : values()) if (z.name().equalsIgnoreCase(name)) return z;
+            throw new IllegalArgumentException("No stamp zone called " + name);
+        }
+    }
+
+    /**
+     * The block one zone of a stamp is made of. A zone may have several; the first whose chance comes up is used, so
+     * a floor can be mostly one rock flecked with another.
+     *
+     * @param zone  the part of the stamp
+     * @param block the block's id ("minecraft:calcite")
+     * @param depth how many blocks down from the surface it goes; a spire painted as deep as it is tall is solid rock
+     * @param cover the share of the zone it covers, 0 to 1; below 1 the ground beneath shows through in specks
+     */
+    public record Paint(Zone zone, String block, int depth, double cover) {
+        public Paint {
+            if (depth < 1 || cover <= 0 || cover > 1) throw new IllegalArgumentException("Paint " + block + ": depth " + depth + ", cover " + cover);
+        }
+    }
+
+    /**
+     * What stands in a stamp's bowl.
+     *
+     * @param block the fluid's block id ("minecraft:lava")
+     * @param share how full the bowl is, 0 to 1 of its depth; well under 1, so it never runs over the rim
+     */
+    public record Fill(String block, double share) {
+        public Fill {
+            if (share <= 0 || share > 0.8) throw new IllegalArgumentException("A fill of " + share + " would run over");
         }
     }
 
