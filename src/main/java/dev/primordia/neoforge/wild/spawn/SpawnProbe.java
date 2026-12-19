@@ -41,10 +41,13 @@ public final class SpawnProbe {
      */
     public static String biomeId(Holder<Biome> biome) {
         String id = biome.unwrapKey().map(k -> k.location().toString()).orElse("unknown");
-        for (var planet : dev.primordia.neoforge.voyage.Planets.all().values()) {
-            var life = planet.life();
-            if (life.biome().isEmpty() || life.tag().isEmpty() || life.biome().equals(id)) continue;
-            ResourceLocation tag = ResourceLocation.tryParse(life.tag());
+        for (var entry : dev.primordia.neoforge.voyage.Planets.all().entrySet()) {
+            var life = entry.getValue().life();
+            if (life.biome().isEmpty() || life.biome().equals(id)) continue;
+            // A planet with no life of its own names no tag; its regions carry is_<planet> all the same.
+            ResourceLocation planet = ResourceLocation.tryParse(entry.getKey());
+            ResourceLocation tag = !life.tag().isEmpty() ? ResourceLocation.tryParse(life.tag())
+                    : planet == null ? null : ResourceLocation.fromNamespaceAndPath(planet.getNamespace(), "is_" + planet.getPath());
             if (tag != null && biome.is(TagKey.create(Registries.BIOME, tag))) return life.biome();
         }
         return id;

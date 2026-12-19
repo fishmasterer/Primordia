@@ -3222,5 +3222,18 @@
   "biome.primordia.fallow_waste": "Fallow Waste",
   "biome.primordia.verdance_canopy": "Verdance Canopy",
   "biome.primordia.loft_islands": "Loft Islands",
-  "biome.primordia.kiln_forge": "The Kiln"
+  "biome.primordia.kiln_forge": "The Kiln",
+  "biome.primordia.selke_deeps": "Selke Deeps",
+  "biome.primordia.selke_reef": "Selke Reef Shallows",
+  "biome.primordia.selke_isles": "Selke Storm Isles",
+  "biome.primordia.brumal_sea": "Brumal Frozen Sea",
+  "biome.primordia.brumal_rifts": "Brumal Crevasse Fields",
+  "biome.primordia.brumal_glacier": "Brumal Glacier Plateau",
+  "biome.primordia.fallow_dunes": "Fallow Dune Sea",
+  "biome.primordia.fallow_mesa": "Fallow Mesa Country",
+  "biome.primordia.verdance_bog": "Verdance Bog",
+  "biome.primordia.verdance_hollows": "Verdance Fungal Hollows",
+  "biome.primordia.verdance_heights": "Verdance Root Heights",
+  "biome.primordia.loft_stone": "Loft Stone Isles",
+  "biome.primordia.loft_high": "Loft High Isles"
 }

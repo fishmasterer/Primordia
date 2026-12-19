@@ -1,5 +1,8 @@
 {
- "values": [
-  "primordia:selke_sea"
- ]
+  "values": [
+    "primordia:selke_sea",
+    "primordia:selke_deeps",
+    "primordia:selke_reef",
+    "primordia:selke_isles"
+  ]
 }

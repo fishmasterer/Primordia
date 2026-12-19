@@ -119,11 +119,11 @@ basins, the spire biome where the spires stand.
 |---|---|---|
 | Hush | Dust Plains, Calcite Highlands (high pale ground), Spire Reaches (dripstone ground under the needles), Basin Floors (dark basalt inside the great craters) | Built |
 | Scald | Ash Wastes, Ash Tables (tuff, thick white ash in the air), Lava Basins (blackstone shores, red sky), Cinder Slopes (the volcanoes' flanks) | Built |
-| Selke | Open Sea, Reef Shallows, Storm Isles, Trench | Next |
-| Brumal | Tundra, Glacier Plateau, Frozen Sea | Next |
-| Fallow | Waste, Dune Sea, Mesa | Next |
-| Verdance | Canopy, Fungal Hollows, Bog | Next |
-| Loft | Meadow Isles, Stone Isles | Next |
+| Selke | Open Sea, the Deeps (dark low floor), Reef Shallows (bright water over the reef tables), Storm Isles | Built |
+| Brumal | Tundra, Frozen Sea, Crevasse Fields, Glacier Plateau | Built |
+| Fallow | Waste, Dune Sea (sand), Mesa Country (red sandstone) | Built |
+| Verdance | Canopy, Bog (mud, murky water), Fungal Hollows (mycelium, sinkhole country), Root Heights (podzol) | Built |
+| Loft | Meadow Isles, Stone Isles (where the tors stand), High Isles (the highest islands, under snow) | Built |
 
 Later in this layer: each region's own plants and rocks, and a line for each on the Journal's planet page.
 
@@ -191,7 +191,7 @@ The real client is not needed, and the game test server has no planet dimensions
    Scald, Selke, Brumal, Fallow and Verdance. **Built.**
 2. Tune each script from play.
 4. Stamp materials. **Built.** Ages next.
-5. Layer 4 regions, two planets at a time. Hush and Scald **built**; the other five next.
+5. Layer 4 regions for all seven planets. **Built.** Each region's own plants and rocks next.
 6. Layer 5 landing sites and Waymark ruins, then finds.
 7. Layer 6 generated planets: archetypes and the roll first (plain Java, testable alone), then runtime
    dimensions and the star chart.

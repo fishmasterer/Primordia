@@ -253,7 +253,8 @@ public final class PlanetTerrainGameTests {
     public static void planetsHaveRegions(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         var ops = net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, level.registryAccess());
-        for (String p : new String[]{"hush", "scald"}) {
+        Map<String, Integer> regions = Map.of("hush", 4, "scald", 4, "selke", 4, "brumal", 4, "fallow", 3, "verdance", 4, "loft", 3);
+        for (String p : PLANETS.keySet()) {
             var file = level.getServer().getResourceManager().getResource(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "dimension/" + p + ".json")).orElseThrow();
             com.google.gson.JsonElement json;
             try (var reader = file.openAsReader()) {
@@ -266,7 +267,7 @@ public final class PlanetTerrainGameTests {
             var generator = (NoiseBasedChunkGenerator) stem.result().get().generator();
             var random = RandomState.create(generator.generatorSettings().value(), level.registryAccess().lookupOrThrow(Registries.NOISE), SEED);
             var planet = Planets.get(Primordia.MODID + ":" + p).orElseThrow();
-            var tag = net.minecraft.tags.TagKey.create(Registries.BIOME, ResourceLocation.parse(planet.life().tag()));
+            var tag = net.minecraft.tags.TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "is_" + p));
             var stamps = dev.primordia.neoforge.worldgen.StampPaintFeature.script(random).orElseThrow().field();
             Map<String, Integer> seen = new LinkedHashMap<>();
             int onShape = 0, shaped = 0;
@@ -274,7 +275,7 @@ public final class PlanetTerrainGameTests {
                 var biome = generator.getBiomeSource().getNoiseBiome(x >> 2, 20, z >> 2, random.sampler());
                 String id = biome.unwrapKey().orElseThrow().location().getPath();
                 seen.merge(id, 1, Integer::sum);
-                helper.assertTrue(biome.is(tag), id + " carries " + planet.life().tag());
+                helper.assertTrue(biome.is(tag), id + " carries the planet's tag, is_" + p);
                 helper.assertTrue(dev.primordia.neoforge.wild.spawn.SpawnProbe.biomeId(biome).equals(planet.life().biome()), id + "'s species are the planet's own");
                 if (id.equals("hush_basins")) {
                     shaped++;
@@ -286,9 +287,9 @@ public final class PlanetTerrainGameTests {
                 }
             }
             int biomes = generator.getBiomeSource().possibleBiomes().size();
-            helper.assertTrue(biomes == 4 && seen.size() == 4, p + " has four regions and all are found: " + seen);
+            helper.assertTrue(biomes == regions.get(p) && seen.size() == biomes, p + " has " + regions.get(p) + " regions and all are found: " + seen);
             for (var e : seen.entrySet()) helper.assertTrue(e.getValue() > 300, p + ": " + e.getKey() + " is more than a speck: " + seen);
-            helper.assertTrue(shaped > 0 && onShape > shaped * 0.95, p + ": its shape's region lies on the shape: " + onShape + " of " + shaped);
+            if (p.equals("hush") || p.equals("scald")) helper.assertTrue(shaped > 0 && onShape > shaped * 0.95, p + ": its shape's region lies on the shape: " + onShape + " of " + shaped);
             LOG.info("{} regions over its charted area: {}", p, seen);
         }
         helper.succeed();
