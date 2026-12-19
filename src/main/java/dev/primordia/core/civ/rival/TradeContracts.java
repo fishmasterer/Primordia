@@ -107,7 +107,7 @@ public final class TradeContracts {
         String what = switch (c.kind()) {
             case BULK, BIG_BULK -> c.got() + "/" + c.need() + " " + names.apply(c.item());
             case GRADE -> "make the route a " + TradeRoute.Grade.of(c.need()).displayName.toLowerCase();
-            case SHORTAGE -> c.need() + " " + c.item().toLowerCase() + " from your stockpile (sneak-use me to pay)";
+            case SHORTAGE -> c.need() + " " + c.item().toLowerCase() + " from your stockpile (pay it with me)";
         };
         return c.kind().displayName + ": " + what + ", " + left + " day" + (left == 1 ? "" : "s") + " left. Reward: " + reward(c.tier()).text;
     }

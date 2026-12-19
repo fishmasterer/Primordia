@@ -119,7 +119,7 @@ public final class CivGuide {
     /** One named way to start on a city, picked by what its trait likes. The other two ways are on its Atlas card. */
     public static String firstMove(RivalTrait trait, boolean temple) {
         return switch (trait) {
-            case MERCHANT -> "by trade: sneak-use its market keeper to open a route";
+            case MERCHANT -> "by trade: talk to its market keeper to open a route";
             case MARTIAL -> "by force: plant a War Banner by day near its gate";
             default -> temple ? "with a festival: sneak-use its Hall to invite it"
                     : "with festivals: first build a Temple from the Town Hall";

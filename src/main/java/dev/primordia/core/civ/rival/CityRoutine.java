@@ -9,6 +9,8 @@ package dev.primordia.core.civ.rival;
  * townkeeper not go to sleep?"): each worker walks home from its ward building to the nearest house and goes in, the
  * chief retires into the Hall, and the market keeper shuts the stall and keeps a night desk inside the Hall, so a
  * crate can still be delivered after dark.
+ * Playtest 19 Dec: a city went empty every night and stayed busy through rain. Now every third citizen keeps the
+ * night watch on the square, the chief stands at the Hall's door after dark, and rain sends everyone else home.
  */
 public final class CityRoutine {
     private CityRoutine() {}
@@ -51,6 +53,27 @@ public final class CityRoutine {
         if (t < back) return Phase.OUT;
         if (t < HEAD_HOME + STAGGER + 1_500) return Phase.GOING_HOME; // stragglers until about nightfall
         return Phase.HOME;
+    }
+
+    /** Every third citizen keeps the night watch: out on the square all night, so the city is never empty. */
+    public static boolean nightWatch(int index) {
+        return index < MAX_SHOWN && Math.floorMod(index, 3) == 0;
+    }
+
+    /**
+     * {@link #phase(long, int)} with the watch and the weather: the watch is always out (its post is the square, rain
+     * or not); anyone else out in the rain heads home.
+     */
+    public static Phase phase(long dayTime, int index, boolean raining) {
+        if (nightWatch(index)) return Phase.OUT;
+        Phase p = phase(dayTime, index);
+        return raining && p == Phase.OUT ? Phase.GOING_HOME : p;
+    }
+
+    /** Whether it is the townsfolk's night: the hours a citizen not on watch spends at home. */
+    public static boolean night(long dayTime) {
+        int t = (int) Math.floorMod(dayTime, 24_000L);
+        return t >= HEAD_HOME + STAGGER || t < LEAVE;
     }
 
     /** Whether a citizen only just left home: shown at its door rather than already out at its spot. */

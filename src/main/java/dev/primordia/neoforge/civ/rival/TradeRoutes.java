@@ -102,8 +102,8 @@ public final class TradeRoutes {
         List<String> out = new ArrayList<>();
         if (!isOpen(server, c.id(), town.id())) {
             boolean free = town.style() == TownStyle.MERCANTILE;
-            out.add("No route yet. Open one from the Towns menu or by sneak-using its market keeper: " + (free ? "free for a Mercantile town" : TradeRoute.OPEN_COST + " wealth")
-                    + ", once your relation is above " + c.trait().routeOpensAt() + ".");
+            out.add("No route yet. Open one with its market keeper: " + (free ? "free for a Mercantile town" : TradeRoute.OPEN_COST + " wealth")
+                    + ", once your relation is at least " + c.trait().routeOpensAt() + ".");
             out.add("  Its market keeper: " + KeeperMarket.offer(server, c, town).replace("Use me", "use it"));
             return out;
         }
@@ -146,7 +146,7 @@ public final class TradeRoutes {
         if (no.isPresent()) {
             p.displayClientMessage(Component.literal(switch (no.get()) { // a refusal: the action bar
                 case ALREADY_OPEN -> "Your route to " + c.get().name() + " is already open.";
-                case RELATION -> c.get().name() + " won't trade with you: relation " + relation + ", it needs above " + c.get().trait().routeOpensAt() + ".";
+                case RELATION -> c.get().name() + " won't trade with you: relation " + relation + ", it needs at least " + c.get().trait().routeOpensAt() + ".";
                 case WEALTH -> "Opening a route costs " + TradeRoute.OPEN_COST + " wealth from your town's stockpile.";
             }).withStyle(ChatFormatting.RED), true);
             return false;

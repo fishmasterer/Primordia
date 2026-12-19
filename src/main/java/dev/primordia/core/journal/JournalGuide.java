@@ -143,7 +143,7 @@ public final class JournalGuide {
                     "A city whose neighbours are all yours may join you too. Each city's card on the Atlas shows what it likes and how far along you are.")),
             new Page("winning", "Winning a city", List.of(
                     "A city joins you when your loyalty there is high enough. Its card on the Atlas shows your loyalty, the loyalty it needs, and how far each of the three ways has come. Each trait likes some ways and resists others, so read the card first.",
-                    "Trade: sneak-use the city's market keeper to open a route, then deliver what its market board wants. Merchant cities like trade most. Martial and Devout cities resist it.",
+                    "Trade: talk to the city's market keeper to open a route, then deliver what its market board wants. Merchant cities like trade most. Martial and Devout cities resist it.",
                     "Festivals: build a Temple, sneak-use the city's Hall to invite it, then hold a Feast or a Song at your Temple's lectern at dusk. Devout cities like a Song. Builder and Hermit cities like a Feast.",
                     "Force: plant a War Banner by day within 64 blocks of the city's gate. The siege opens at dusk. Martial cities respect it.",
                     "Mind the relation too. At -50 a city turns Hostile and your loyalty there stops at 50 until gifts and deliveries mend it.")),

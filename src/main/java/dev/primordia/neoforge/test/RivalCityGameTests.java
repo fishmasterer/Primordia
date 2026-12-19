@@ -289,7 +289,7 @@ public final class RivalCityGameTests {
         helper.succeed();
     }
 
-    /** 0.24.6 playtest ("the cities feel largely unpopulated"): townsfolk are out by day and home by night. */
+    /** 0.24.6 playtest ("the cities feel largely unpopulated"): townsfolk are out by day and, but for the watch, home by night. */
     @GameTest(template = "floor", batch = "rival_city_folk_day", timeoutTicks = 400)
     public static void townsfolkAreOutByDayAndHomeByNight(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -309,7 +309,8 @@ public final class RivalCityGameTests {
         level.setDayTime(18000); // midnight
         RivalCityWorld.forTestsTownsfolk(level, laid);
         long night = RivalCityWorld.folk(server, c.id()).stream().filter(e -> "citizen".equals(e.getPersistentData().getString("PrimordiaCityRole"))).count();
-        helper.assertTrue(night == 0, "at midnight they are all home, saw " + night);
+        long watch = java.util.stream.IntStream.range(0, want).filter(dev.primordia.core.civ.rival.CityRoutine::nightWatch).count();
+        helper.assertTrue(night == watch, "at midnight all but the night watch (" + watch + ") are home, saw " + night);
         // The chief and the market keeper keep hours too: the chief abed in the Hall, the keeper at its night desk.
         java.util.function.Function<String, java.util.List<net.minecraft.world.entity.Entity>> role = r -> RivalCityWorld.folk(server, c.id()).stream()
                 .filter(e -> r.equals(e.getPersistentData().getString("PrimordiaCityRole"))).toList();
@@ -321,7 +322,9 @@ public final class RivalCityGameTests {
         level.setDayTime(18000);
         RivalCityWorld.forTestsWorkingFolk(level, laid);
         var desk = net.minecraft.world.phys.Vec3.atBottomCenterOf(new BlockPos(laid.x() + RivalCityLayout.NIGHT_DESK[0], laid.y() + 1, laid.z() + RivalCityLayout.NIGHT_DESK[1]));
-        helper.assertTrue(role.apply("chief").isEmpty(), "at midnight the chief has gone to bed");
+        var hallDoor = net.minecraft.world.phys.Vec3.atBottomCenterOf(new BlockPos(laid.x() + RivalCityLayout.CHIEF_HALL[0], laid.y() + 1, laid.z() + RivalCityLayout.CHIEF_HALL[1]));
+        helper.assertTrue(role.apply("chief").size() == 1 && role.apply("chief").get(0).position().distanceTo(hallDoor) < 7,
+                "at midnight the chief stands at the Hall's door");
         helper.assertTrue(role.apply("keeper").size() == 1 && role.apply("keeper").get(0).position().distanceTo(desk) < 1.5,
                 "at midnight the keeper sits at the Hall's night desk, still there to take a crate");
         level.setDayTime(was);

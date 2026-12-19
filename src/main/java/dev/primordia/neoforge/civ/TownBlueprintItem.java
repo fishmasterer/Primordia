@@ -46,12 +46,14 @@ public class TownBlueprintItem extends Item {
         BlockPos ground = ctx.getClickedFace() == Direction.UP ? ctx.getClickedPos().above() : ctx.getClickedPos().relative(ctx.getClickedFace());
         ItemStack stack = ctx.getItemInHand();
         TownBuilding kind = TownBuildings.kindOf(stack);
-        if (sp.isShiftKeyDown() && TownBuildings.packUpClick(sp, level, ground, stack)) {
+        if (sp.isShiftKeyDown()) {
+            // On a building: pack it up to move it, or cancel it if it is still a plan. On an empty plot: turn it.
+            if (!TownBuildings.packUpClick(sp, level, ground, stack)) TownBuildings.turnClick(sp, stack);
             TownBuildings.planOf(sp).ifPresent(p -> stack.set(TownBuildings.PLAN.get(), p));
             return InteractionResult.SUCCESS;
         }
         boolean packed = kind.id.equals(stack.get(TownBuildings.PACKED.get()));
-        if (TownBuildings.place(sp, level, kind, ground, packed).isPresent() && packed) stack.remove(TownBuildings.PACKED.get());
+        if (TownBuildings.place(sp, level, kind, ground, packed, TownBuildings.turnOf(stack)).isPresent() && packed) stack.remove(TownBuildings.PACKED.get());
         TownBuildings.planOf(sp).ifPresent(p -> ctx.getItemInHand().set(TownBuildings.PLAN.get(), p));
         return InteractionResult.SUCCESS;
     }
@@ -79,6 +81,7 @@ public class TownBlueprintItem extends Item {
         lines.add(Notify.text("civ.town_blueprint_item.right_click_air_see").withStyle(ChatFormatting.DARK_GRAY));
         lines.add(Notify.text("civ.town_blueprint_item.right_click_plot_build").withStyle(ChatFormatting.DARK_GRAY));
         lines.add(Notify.text("civ.town_blueprint_item.sneak_use_building_move").withStyle(ChatFormatting.DARK_GRAY));
+        lines.add(Notify.text("civ.town_blueprint_item.sneak_use_turn_cancel").withStyle(ChatFormatting.DARK_GRAY));
         String packed = stack.get(TownBuildings.PACKED.get());
         if (packed != null) lines.add(Notify.text("civ.town_blueprint_item.carries_packed",
                 TownBuilding.byId(packed).map(b -> b.displayName).orElse(packed)).withStyle(ChatFormatting.GOLD));

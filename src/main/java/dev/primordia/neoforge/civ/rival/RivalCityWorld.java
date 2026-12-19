@@ -135,13 +135,14 @@ public final class RivalCityWorld {
             }
             if (e.getEntity() instanceof ServerPlayer p && CHIEF.equals(e.getTarget().getPersistentData().getString(TAG_ROLE))
                     && e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) {
-                cityOf(e.getTarget()).ifPresent(id -> chiefUsed(p, id));
+                cityOf(e.getTarget()).ifPresent(id -> chiefUsed(p, id, e.getTarget()));
                 e.setCanceled(true);
                 e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
                 return;
             }
             if (e.getEntity() instanceof ServerPlayer p && KEEPER.equals(e.getTarget().getPersistentData().getString(TAG_ROLE))) {
-                cityOf(e.getTarget()).ifPresent(id -> keeperUsed(p, id, p.getItemInHand(e.getHand())));
+                if (e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND)
+                    cityOf(e.getTarget()).ifPresent(id -> keeperUsed(p, id, p.getItemInHand(e.getHand()), e.getTarget()));
                 e.setCanceled(true);
                 e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
             }
@@ -153,6 +154,29 @@ public final class RivalCityWorld {
             tries.get().clear();
             firstPick.get().clear();
         });
+    }
+
+    /**
+     * What a look card says about a city's folk (playtest 19 Dec: they read "Wild"): the city's name, the folk's
+     * role (chief, keeper, guard, citizen or worker) and how the city feels about the looker's town ("held",
+     * "friendly", "wary" or "hostile").
+     */
+    public static Optional<String[]> lookAt(ServerPlayer p, Entity e) {
+        Optional<RivalCity> c = cityOf(e).flatMap(id -> RivalCityData.get(p.server).get(id));
+        if (c.isEmpty()) return Optional.empty();
+        String role = e.getPersistentData().getString(TAG_ROLE);
+        role = role.startsWith(WORKER) ? "worker" : role.equals("militia") || role.equals("honour") ? "guard" : role;
+        Optional<Town> town = RivalCities.townOf(p.server, p.getUUID());
+        String mood = "wary";
+        if (town.isPresent()) {
+            long online = TownSavedData.get(p.server).onlineDays(town.get().id());
+            int relation = RivalCities.relation(p.server, c.get(), town.get());
+            boolean held = RivalCityData.get(p.server).standing(c.get().id(), town.get().id(), online).holds();
+            mood = held ? "held" : relation <= dev.primordia.core.civ.rival.ChiefTalk.HOSTILE
+                    || dev.primordia.neoforge.civ.war.Sieges.on(p.server, c.get().id()).map(s -> s.town.equals(town.get().id())).orElse(false)
+                    ? "hostile" : relation >= 0 ? "friendly" : "wary";
+        }
+        return Optional.of(new String[] {c.get().name(), role, mood});
     }
 
     public static Optional<UUID> cityOf(Entity e) {
@@ -351,7 +375,23 @@ public final class RivalCityWorld {
                 int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
                 BlockState s = level.getBlockState(new BlockPos(x, top, z));
                 for (int k = 0; k < 40 && top > level.getMinBuildHeight() && overGround(s); k++) s = level.getBlockState(new BlockPos(x, --top, z));
-                if (!s.getFluidState().isEmpty() || made(s)) continue; // no lakes filled, no one's build dug out
+                if (made(s)) continue; // no one's build dug out
+                boolean water = !s.getFluidState().isEmpty();
+                if (water) {
+                    // A city's edge over water gets a bank down into it instead of a sheer cliff (playtest 19 Dec):
+                    // the bank is built up from the bed where it stands above the water; open water stays open.
+                    if (!s.getFluidState().is(FluidTags.WATER)) continue;
+                    int surface = top, bed = top;
+                    while (bed > level.getMinBuildHeight() && surface - bed < 24
+                            && !level.getBlockState(new BlockPos(x, bed, z)).getFluidState().isEmpty()) bed--;
+                    if (!level.getBlockState(new BlockPos(x, bed, z)).getFluidState().isEmpty()) continue; // too deep
+                    int target = RivalCityLayout.taperHeight(y, bed, d);
+                    if (target <= surface) continue; // under water: leave the lake as it is
+                    for (int yy = bed + 1; yy < target; yy++) level.setBlock(new BlockPos(x, yy, z), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    level.setBlock(new BlockPos(x, target, z), Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    clearAbove(level, x, target, z);
+                    continue;
+                }
                 int target = RivalCityLayout.taperHeight(y, top, d);
                 if (target == top) continue;
                 BlockState surface = s.is(net.minecraft.tags.BlockTags.SAND) || s.is(Blocks.GRAVEL) || s.is(Blocks.SNOW_BLOCK) ? s : Blocks.GRASS_BLOCK.defaultBlockState();
@@ -432,6 +472,14 @@ public final class RivalCityWorld {
             if (!level.getBlockState(at).is(net.minecraft.tags.BlockTags.LOGS)) break;
             level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         }
+        // A hill taller than the clearing is cut away to the sky, so no shelf of land is left hanging over the
+        // city (playtest 19 Dec). Only the land's own blocks: anything built is left alone.
+        int sky = Math.min(level.getMaxBuildHeight() - 1, Math.min(y + 10 + HILL_ABOVE, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z)));
+        for (int yy = y + 11; yy <= sky; yy++) {
+            BlockPos at = new BlockPos(x, yy, z);
+            BlockState st = level.getBlockState(at);
+            if (!st.isAir() && natural(st)) level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
         level.setBlock(new BlockPos(x, y, z), top, Block.UPDATE_CLIENTS);
         for (int dy = 1; dy <= 8; dy++) {
             BlockPos at = new BlockPos(x, y - dy, z);
@@ -508,6 +556,19 @@ public final class RivalCityWorld {
     static final int BUILT_DEPTH = 16;
     /** How far above the cleared ten blocks a trunk is still followed (giant spruce and jungle trees). */
     static final int TRUNK_ABOVE = 30;
+    /** How far above a city's clearing a hill is cut away. */
+    static final int HILL_ABOVE = 64;
+
+    /** The land's own blocks: earth, stone, sand, snow, ice, trees and plants, ores and water. */
+    static boolean natural(BlockState s) {
+        return s.is(net.minecraft.tags.BlockTags.DIRT) || s.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)
+                || s.is(net.minecraft.tags.BlockTags.SAND) || s.is(Blocks.GRAVEL) || s.is(net.minecraft.tags.BlockTags.LOGS)
+                || s.is(net.minecraft.tags.BlockTags.LEAVES) || s.is(net.minecraft.tags.BlockTags.SNOW) || s.is(net.minecraft.tags.BlockTags.ICE)
+                || s.is(net.neoforged.neoforge.common.Tags.Blocks.ORES) || s.is(net.minecraft.tags.BlockTags.TERRACOTTA)
+                || s.is(Blocks.CLAY) || s.is(Blocks.SANDSTONE) || s.is(Blocks.RED_SANDSTONE) || s.is(Blocks.MOSSY_COBBLESTONE)
+                || s.is(Blocks.CALCITE) || s.is(Blocks.MUSHROOM_STEM) || s.is(Blocks.BROWN_MUSHROOM_BLOCK) || s.is(Blocks.RED_MUSHROOM_BLOCK)
+                || !s.getFluidState().isEmpty() || s.canBeReplaced() && !made(s);
+    }
     /** This many player-made blocks on the surface and the site counts as built: a farm, a road, a bridge, a wall. */
     public static final int MADE_LIMIT = 8;
 
@@ -601,8 +662,9 @@ public final class RivalCityWorld {
     }
 
     /**
-     * The chief keeps the townsfolk's hours: by the bell by day, into the Hall at dusk, and abed there all night.
-     * A city without its Hall built yet keeps its chief out. On a siege night the chief's guard duty comes first.
+     * The chief keeps the townsfolk's hours: by the bell by day; at dusk, or when it rains, to the Hall's door, where
+     * it stands watch all night (playtest 19 Dec: the chief used to vanish into the Hall, and couldn't be found during
+     * a siege). A city without its Hall built yet keeps its chief out. On a siege night the chief's guard duty comes first.
      */
     static void chief(ServerLevel level, RivalCity c, List<UUID> list, boolean standing) {
         CreatureEntity e = shownAs(level.getServer(), list, CHIEF);
@@ -612,26 +674,28 @@ public final class RivalCityWorld {
         long time = level.getDayTime();
         var phase = standing ? dev.primordia.core.civ.rival.CityRoutine.phase(time, dev.primordia.core.civ.rival.CityRoutine.CHIEF)
                 : dev.primordia.core.civ.rival.CityRoutine.Phase.OUT;
-        switch (phase) {
-            case HOME -> { if (e != null) send(level.getServer(), c.id(), e); }
-            case GOING_HOME -> {
+        if (standing && level.isRaining() && phase == dev.primordia.core.civ.rival.CityRoutine.Phase.OUT) phase = dev.primordia.core.civ.rival.CityRoutine.Phase.GOING_HOME;
+        if (phase == dev.primordia.core.civ.rival.CityRoutine.Phase.OUT) {
+            if (e == null) {
+                boolean morning = standing && dev.primordia.core.civ.rival.CityRoutine.justLeft(time, dev.primordia.core.civ.rival.CityRoutine.CHIEF);
+                e = spawn(level, c, CHIEF, morning ? hall : bell);
                 if (e == null) return;
-                if (e.position().distanceTo(Vec3.atBottomCenterOf(hall)) <= dev.primordia.core.civ.rival.CityRoutine.AT_DOOR) {
-                    send(level.getServer(), c.id(), e); // gone up to bed in the Hall
-                    return;
-                }
-                e.restrictTo(hall, 1);
-                if (e.getNavigation().isDone()) e.getNavigation().moveTo(hall.getX() + 0.5, hall.getY(), hall.getZ() + 0.5, 0.7);
             }
-            case OUT -> {
-                if (e == null) {
-                    boolean morning = standing && dev.primordia.core.civ.rival.CityRoutine.justLeft(time, dev.primordia.core.civ.rival.CityRoutine.CHIEF);
-                    e = spawn(level, c, CHIEF, morning ? hall : bell);
-                    if (e == null) return;
-                }
-                walk(e, new BlockPos(c.x(), c.y() + 1, c.z()), CityPlan.PLAZA + 2);
-            }
+            walk(e, new BlockPos(c.x(), c.y() + 1, c.z()), CityPlan.PLAZA + 2);
+            return;
         }
+        // Evening, night or rain: at the Hall's door.
+        if (e == null) {
+            e = spawn(level, c, CHIEF, hall);
+            if (e == null) return;
+        }
+        if (phase == dev.primordia.core.civ.rival.CityRoutine.Phase.HOME && e.position().distanceTo(Vec3.atBottomCenterOf(hall)) > 6) {
+            e.getNavigation().stop();
+            e.teleportTo(hall.getX() + 0.5, hall.getY(), hall.getZ() + 0.5);
+        }
+        e.restrictTo(hall, 1);
+        if (e.position().distanceTo(Vec3.atBottomCenterOf(hall)) > 1.5 && e.getNavigation().isDone())
+            e.getNavigation().moveTo(hall.getX() + 0.5, hall.getY(), hall.getZ() + 0.5, 0.7);
     }
 
     /**
@@ -680,7 +744,7 @@ public final class RivalCityWorld {
             if (i >= want) { if (e != null) send(level.getServer(), c.id(), e); continue; }
             int home = dev.primordia.core.civ.rival.CityRoutine.home(i, doors.size());
             BlockPos door = home < 0 ? null : new BlockPos(c.x() + doors.get(home)[0], c.y() + 1, c.z() + doors.get(home)[1]);
-            var phase = door == null ? dev.primordia.core.civ.rival.CityRoutine.Phase.OUT : dev.primordia.core.civ.rival.CityRoutine.phase(time, i);
+            var phase = door == null ? dev.primordia.core.civ.rival.CityRoutine.Phase.OUT : dev.primordia.core.civ.rival.CityRoutine.phase(time, i, level.isRaining());
             switch (phase) {
                 case HOME -> { if (e != null) send(level.getServer(), c.id(), e); }
                 case GOING_HOME -> {
@@ -694,7 +758,9 @@ public final class RivalCityWorld {
                     if (e.getNavigation().isDone()) e.getNavigation().moveTo(door.getX() + 0.5, door.getY(), door.getZ() + 0.5, 0.8);
                 }
                 case OUT -> {
-                    boolean street = door != null && dev.primordia.core.civ.rival.CityRoutine.spot(time, i) == dev.primordia.core.civ.rival.CityRoutine.Spot.STREET;
+                    // The night watch keeps to the square after dark; by day it wanders like everyone else.
+                    boolean street = door != null && !dev.primordia.core.civ.rival.CityRoutine.night(time)
+                            && dev.primordia.core.civ.rival.CityRoutine.spot(time, i) == dev.primordia.core.civ.rival.CityRoutine.Spot.STREET;
                     BlockPos target = street ? door : new BlockPos(c.x(), c.y() + 1, c.z());
                     int roam = street ? dev.primordia.core.civ.rival.CityRoutine.STREET_ROAM : dev.primordia.core.civ.rival.CityRoutine.SQUARE_ROAM;
                     if (e == null) {
@@ -761,6 +827,7 @@ public final class RivalCityWorld {
             }
             CreatureEntity e = shownAs(level.getServer(), list, role);
             var phase = dev.primordia.core.civ.rival.CityRoutine.phase(time, index);
+            if (level.isRaining() && phase == dev.primordia.core.civ.rival.CityRoutine.Phase.OUT) phase = dev.primordia.core.civ.rival.CityRoutine.Phase.GOING_HOME;
             switch (phase) {
                 case HOME -> { if (e != null) send(level.getServer(), c.id(), e); }
                 case GOING_HOME -> {
@@ -910,6 +977,12 @@ public final class RivalCityWorld {
             card.line(Notify.Tone.NOTE, "civ.rival_city_world.deals_with_towns_found").send(p);
             return;
         }
+        // A besieged city's Hall is barred: no talks, invitations or routes while its walls are under attack
+        // (playtest 19 Dec).
+        if (dev.primordia.neoforge.civ.war.Sieges.on(p.server, c.id()).isPresent()) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.rival_city_world.hall_barred", c.name());
+            return;
+        }
         // A town's member gets the "Other towns" menu on this city: where the town stands, and what can be done as
         // buttons (invite it to a festival, open a route, set its governor's focus). Sneak-use still turns the focus.
         long online = TownSavedData.get(p.server).onlineDays(town.get().id());
@@ -918,47 +991,37 @@ public final class RivalCityWorld {
         else dev.primordia.neoforge.civ.TownsMenu.open(p, c.id().toString());
     }
 
-    /** The market keeper tells what the city wants this rotation and what it sells. */
     /**
-     * The market keeper: sneak-use to open a trade route; use with a crate in hand to deliver it; otherwise it tells
-     * what the city wants this rotation, what it sells, and how your route stands.
+     * The market keeper: use it holding emeralds to buy, a Keepsake to sell it, or a full crate (on an open route) to
+     * deliver it; otherwise it talks on its own screen, where trade routes open and deals are signed (playtest 19 Dec:
+     * routes open here only, not at the Town Hall).
      */
-    static void keeperUsed(ServerPlayer p, UUID city, net.minecraft.world.item.ItemStack held) {
+    static void keeperUsed(ServerPlayer p, UUID city, net.minecraft.world.item.ItemStack held, Entity keeper) {
         Optional<RivalCity> found = RivalCityData.get(p.server).get(city);
         if (found.isEmpty()) return;
         RivalCity c = found.get();
         RivalCities.meet(p);
         Optional<Town> town = RivalCities.townOf(p.server, p.getUUID());
         boolean open = town.isPresent() && TradeRoutes.isOpen(p.server, city, town.get().id());
-        if (town.isPresent() && p.isSecondaryUseActive()) {
-            if (open) TradeDeals.sign(p, c, town.get());
-            else TradeRoutes.open(p, city);
-            return;
+        if (town.isPresent() && !p.isSecondaryUseActive()) {
+            if (held.is(net.minecraft.world.item.Items.EMERALD)) {
+                KeeperMarket.buy(p, c, town.get(), held);
+                return;
+            }
+            if (held.getItem() instanceof dev.primordia.neoforge.remains.KeepsakeItem) {
+                KeeperMarket.buyKeepsake(p, c, town.get(), held);
+                return;
+            }
+            if (open && held.getCount() >= dev.primordia.core.civ.rival.TradeRoute.CRATE) {
+                TradeRoutes.handOver(p, c, held);
+                return;
+            }
         }
-        if (town.isPresent() && held.is(net.minecraft.world.item.Items.EMERALD)) {
-            KeeperMarket.buy(p, c, town.get(), held);
-            return;
-        }
-        if (town.isPresent() && held.getItem() instanceof dev.primordia.neoforge.remains.KeepsakeItem) {
-            KeeperMarket.buyKeepsake(p, c, town.get(), held);
-            return;
-        }
-        if (open && !held.isEmpty()) {
-            TradeRoutes.handOver(p, c, held);
-            return;
-        }
-        List<String> wants = new ArrayList<>();
-        for (String w : c.wants()) wants.add(itemName(w));
-        // One line: what it trades, and what to do now. The rest lives on the Atlas's Trade page.
-        Component line = Notify.text(Notify.Tone.HINT, "civ.rival_city_world.wants_sells", c.name(), String.join(", ", wants), itemName(c.speciality()));
-        if (town.isPresent()) line = line.copy().append(Component.literal(open
-                ? " Hand me a crate of " + dev.primordia.core.civ.rival.TradeRoute.CRATE + ". More: Atlas, Trade tab."
-                : " Sneak-use me to open a route. More: Atlas, Trade tab.").withStyle(ChatFormatting.GRAY));
-        Notify.news(p, line);
+        CityTalk.keeper(p, c, keeper);
     }
 
     /** The chief talks: where your town stands with the city, what the city values, what it is short of. */
-    static void chiefUsed(ServerPlayer p, UUID city) {
+    static void chiefUsed(ServerPlayer p, UUID city, Entity chief) {
         Optional<RivalCity> found = RivalCityData.get(p.server).get(city);
         if (found.isEmpty()) return;
         RivalCity c = found.get();
@@ -971,11 +1034,8 @@ public final class RivalCityWorld {
                 standing.flatMap(CityStanding::held).map(CityStanding.Held::kind),
                 town.map(t -> RivalCities.relation(p.server, c, t)).orElse(0),
                 standing.map(CityStanding::attacked).orElse(false), want, salt);
-        // The chief's words on a card of their own: the greeting, then the rest in grey.
-        Notify.Readout card = Notify.readout("hall", Component.literal("Chief of " + c.name()));
-        card.line(Component.literal("\u201C" + lines.get(0) + "\u201D"));
-        for (int i = 1; i < lines.size(); i++) card.line(Component.literal(lines.get(i)).withStyle(ChatFormatting.GRAY));
-        card.send(p);
+        // The chief's words on a screen of their own, the chief drawn beside them (playtest 19 Dec).
+        CityTalk.chief(p, c, chief, lines);
     }
 
     public static String itemName(String id) {

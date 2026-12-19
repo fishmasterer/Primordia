@@ -1,0 +1,174 @@
+package dev.primordia.neoforge.civ.rival;
+
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.TownStyle;
+import dev.primordia.core.civ.rival.CityStanding;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.TradeContracts;
+import dev.primordia.core.civ.rival.TradeRoute;
+import dev.primordia.core.sim.Resource;
+import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.network.CityTalkPayload;
+import dev.primordia.neoforge.network.Net;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalInt;
+
+/**
+ * Talking to a rival city's chief or market keeper on a screen of its own, with the speaker drawn (playtest 19 Dec:
+ * the chief's card was hard to read, the keeper only spoke in a chat line, and routes opened in two places). The
+ * keeper's screen is where a trade route opens, a deal is signed, a lot is bought and a crate handed over.
+ */
+public final class CityTalk {
+    private CityTalk() {}
+
+    public static final String ROUTE = "route", SIGN = "sign", BUY = "buy", DELIVER = "deliver";
+    /** Further than this from the speaker and a button press is ignored. */
+    static final double REACH = 8;
+
+    // ---- the chief --------------------------------------------------------------------------------------------------
+
+    static void chief(ServerPlayer p, RivalCity c, Entity speaker, List<String> lines) {
+        List<Component> notes = new ArrayList<>();
+        for (int i = 1; i < lines.size(); i++) notes.add(Component.literal(lines.get(i)));
+        send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), Component.literal("Chief of " + c.name()),
+                Component.literal(lines.isEmpty() ? "" : lines.get(0)), notes, List.of()));
+    }
+
+    // ---- the market keeper ------------------------------------------------------------------------------------------
+
+    /** The keeper's screen for this player: what the city trades, how your route stands, and what can be done. */
+    static void keeper(ServerPlayer p, RivalCity c, Entity speaker) {
+        var server = p.server;
+        Optional<Town> town = RivalCities.townOf(server, p.getUUID());
+        List<String> wants = new ArrayList<>();
+        for (String w : c.wants()) wants.add(RivalCityWorld.itemName(w));
+        String sells = RivalCityWorld.itemName(c.speciality());
+        List<Component> notes = new ArrayList<>();
+        List<CityTalkPayload.Action> acts = new ArrayList<>();
+        notes.add(Component.literal((wants.isEmpty() ? "" : "Wants " + String.join(", ", wants) + ". ") + "Sells " + sells + "."));
+        Component said;
+        if (town.isEmpty()) {
+            said = Component.literal("Welcome to " + c.name() + "'s market. I deal with towns: found one and come back, and we can talk routes.");
+        } else {
+            Town t = town.get();
+            boolean open = TradeRoutes.isOpen(server, c.id(), t.id());
+            int relation = RivalCities.relation(server, c, t);
+            if (open) {
+                said = Component.literal(pick(p, "Back again from " + t.name() + "? Bring me a crate and I'll make it worth the walk.",
+                        "The road from " + t.name() + " is well worn by now. What have you brought?"));
+                notes.add(Component.literal("Your route: " + TradeRoute.describe(TradeRoutes.grade(server, c.id(), t), TradeRoutes.doneToday(server, c.id(), t.id())) + "."));
+                notes.add(Component.literal("Deliver a crate of " + TradeRoute.CRATE + " of one item; wanted goods count double."));
+                TradeDeals.status(server, c, t).ifPresent(st -> notes.add(Component.literal(st)));
+                acts.add(deliver(p, c, t));
+                Optional<TradeContracts.Contract> cur = TradeDeals.current(server, c.id(), t.id());
+                if (cur.isPresent() && cur.get().kind() == TradeContracts.Kind.SHORTAGE)
+                    acts.add(new CityTalkPayload.Action(SIGN, "Pay the shortage", "Pays it from your town's stockpile.", true));
+                else if (TradeDeals.done(server, c.id(), t.id(), 3))
+                    acts.add(new CityTalkPayload.Action(SIGN, "Sign the buyout", "Buy " + c.name() + " at its market: it joins your town as a Partner.", true));
+            } else {
+                said = Component.literal(relation < c.trait().routeOpensAt()
+                        ? pick(p, t.name() + "? I've heard the talk about you. No route until " + c.name() + " thinks better of you.",
+                                "Trade with " + t.name() + "? Not while my people speak ill of you.")
+                        : pick(p, "A trader from " + t.name() + "! Open a route and my stalls are yours.",
+                                c.name() + " is always glad of new customers. Shall we shake on a route?"));
+                boolean free = t.style() == TownStyle.MERCANTILE;
+                Optional<TradeRoute.Refusal> no = TradeRoute.openRefusal(false, relation, c.trait(),
+                        TownSavedData.get(server).ledger(t.id()).amount(Resource.WEALTH), free);
+                String hint = no.map(r -> r == TradeRoute.Refusal.RELATION
+                                ? c.name() + " won't trade yet: relation " + relation + ", it needs at least " + c.trait().routeOpensAt() + "."
+                                : "Opening a route costs " + TradeRoute.OPEN_COST + " wealth from your town's stockpile.")
+                        .orElse("Crates of " + TradeRoute.CRATE + " you bring me raise the relation and pay your town.");
+                acts.add(new CityTalkPayload.Action(ROUTE, free ? "Open trade route (free)" : "Open trade route (" + TradeRoute.OPEN_COST + " wealth)", hint, no.isEmpty()));
+                notes.add(Component.literal("Relation " + relation + ". A route opens at " + c.trait().routeOpensAt() + " or more."));
+            }
+            acts.add(buy(p, c, t));
+            notes.add(Component.literal("Keepsakes: use me holding one and I'll pay emeralds for it.").withStyle(ChatFormatting.GRAY));
+        }
+        send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), Component.literal(c.name() + " market keeper"), said, notes, acts));
+    }
+
+    private static CityTalkPayload.Action buy(ServerPlayer p, RivalCity c, Town t) {
+        OptionalInt price = KeeperMarket.price(p.server, c, t);
+        String lot = dev.primordia.core.civ.rival.MarketRules.lotSize(c.speciality()) + " " + RivalCityWorld.itemName(c.speciality());
+        if (price.isEmpty()) return new CityTalkPayload.Action(BUY, "Buy " + lot, "It won't sell to " + t.name() + ".", false);
+        int left = KeeperMarket.left(p.server, c, t);
+        String label = "Buy " + lot + " (" + price.getAsInt() + " emeralds)";
+        if (left == 0) return new CityTalkPayload.Action(BUY, label, "Sold out for you today.", false);
+        boolean can = emeralds(p, price.getAsInt()) != null;
+        return new CityTalkPayload.Action(BUY, label, can ? left + " left today." : "Bring " + price.getAsInt() + " emeralds in one stack.", can);
+    }
+
+    private static CityTalkPayload.Action deliver(ServerPlayer p, RivalCity c, Town t) {
+        ItemStack crate = crate(p, c);
+        if (crate == null) return new CityTalkPayload.Action(DELIVER, "Hand over a crate", "Carry " + TradeRoute.CRATE + " of one item in a stack.", false);
+        if (TradeRoute.left(TradeRoutes.grade(p.server, c.id(), t), TradeRoutes.doneToday(p.server, c.id(), t.id())) <= 0)
+            return new CityTalkPayload.Action(DELIVER, "Hand over a crate", "Your route has carried all it can today.", false);
+        return new CityTalkPayload.Action(DELIVER, "Hand over " + TradeRoute.CRATE + " " + crate.getHoverName().getString(),
+                c.wants().contains(BuiltInRegistries.ITEM.getKey(crate.getItem()).toString()) ? "It wants this: counts double." : "Not one of its wants.", true);
+    }
+
+    /** The stack a crate comes from: the one in hand if it is big enough, else the first stack of a wanted good. */
+    static ItemStack crate(ServerPlayer p, RivalCity c) {
+        ItemStack hand = p.getMainHandItem();
+        if (!hand.isEmpty() && hand.getCount() >= TradeRoute.CRATE && !hand.is(Items.EMERALD)) return hand;
+        for (ItemStack s : p.getInventory().items)
+            if (s.getCount() >= TradeRoute.CRATE && c.wants().contains(BuiltInRegistries.ITEM.getKey(s.getItem()).toString())) return s;
+        return null;
+    }
+
+    static ItemStack emeralds(ServerPlayer p, int price) {
+        if (p.getMainHandItem().is(Items.EMERALD) && p.getMainHandItem().getCount() >= price) return p.getMainHandItem();
+        for (ItemStack s : p.getInventory().items) if (s.is(Items.EMERALD) && s.getCount() >= price) return s;
+        return null;
+    }
+
+    // ---- buttons ----------------------------------------------------------------------------------------------------
+
+    /** A button pressed on a talk screen: checked again here, then the screen is sent back refreshed. */
+    public static void act(ServerPlayer p, int entityId, String action) {
+        Entity e = p.serverLevel().getEntity(entityId);
+        if (e == null || e.distanceTo(p) > REACH) return;
+        Optional<RivalCity> found = RivalCityWorld.cityOf(e).flatMap(id -> RivalCityData.get(p.server).get(id));
+        if (found.isEmpty() || !RivalCityWorld.KEEPER.equals(e.getPersistentData().getString(RivalCityWorld.TAG_ROLE))) return;
+        RivalCity c = found.get();
+        Optional<Town> town = RivalCities.townOf(p.server, p.getUUID());
+        if (town.isEmpty()) return;
+        boolean open = TradeRoutes.isOpen(p.server, c.id(), town.get().id());
+        switch (action) {
+            case ROUTE -> { if (!open) TradeRoutes.open(p, c.id()); }
+            case SIGN -> { if (open) TradeDeals.sign(p, c, town.get()); }
+            case BUY -> {
+                OptionalInt price = KeeperMarket.price(p.server, c, town.get());
+                ItemStack em = price.isPresent() ? emeralds(p, price.getAsInt()) : null;
+                KeeperMarket.buy(p, c, town.get(), em == null ? ItemStack.EMPTY : em);
+            }
+            case DELIVER -> {
+                ItemStack crate = open ? crate(p, c) : null;
+                if (crate != null) TradeRoutes.handOver(p, c, crate);
+            }
+            default -> { return; }
+        }
+        keeper(p, c, e);
+    }
+
+    private static String pick(ServerPlayer p, String a, String b) {
+        return (p.getUUID().hashCode() & 1) == 0 ? a : b; // steady from press to press
+    }
+
+    private static void send(ServerPlayer p, CityTalkPayload talk) {
+        if (Net.send(p, talk)) return;
+        p.sendSystemMessage(talk.title().copy().withStyle(ChatFormatting.GOLD));
+        p.sendSystemMessage(talk.said());
+        talk.notes().forEach(p::sendSystemMessage);
+    }
+}

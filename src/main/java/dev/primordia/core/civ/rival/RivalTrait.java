@@ -52,8 +52,11 @@ public enum RivalTrait {
         };
     }
 
-    /** Hermits open no route below this relation (win-routes 6); everyone else from -25 (win-routes 2.1). */
+    /**
+     * The lowest relation at which a route opens: Hermits from 25 (win-routes 6), everyone else from 0, never while
+     * the city thinks ill of you (playtest 19 Dec: a route opened at -10).
+     */
     public int routeOpensAt() {
-        return this == HERMIT ? 25 : -25;
+        return this == HERMIT ? 25 : 0;
     }
 }

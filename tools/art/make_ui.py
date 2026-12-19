@@ -446,6 +446,62 @@ def art_icons9():
         ".........",
     ], GREY)
 
+    # Town and rival-city emblems (Other towns list, held cities, offers)
+    art9("banner", [
+        "o........",
+        "oooooooo.",
+        "o122222o.",
+        "o12ww22o.",
+        "o122223o.",
+        "o12223o..",
+        "o12223o..",
+        "oooooo...",
+        "o........",
+    ], CORAL)
+    art9("crown", [
+        ".........",
+        "o...o...o",
+        "oo.o1o.oo",
+        "o1o121o1o",
+        "o1222221o",
+        "o12w2w23o",
+        "o3333333o",
+        "ooooooooo",
+        ".........",
+    ], SANDR)
+    art9("coin", [
+        ".........",
+        "..ooooo..",
+        ".o11122o.",
+        "o112w223o",
+        "o12w2w23o",
+        "o122w223o",
+        ".o22233o.",
+        "..ooooo..",
+        ".........",
+    ], SANDR)
+    art9("blade", [
+        ".......oo",
+        "......o1o",
+        ".....o12o",
+        "....o12o.",
+        "oo.o12o..",
+        ".oo12o...",
+        "..o3o....",
+        ".o3oo....",
+        "o3o......",
+    ], STEEL)
+    art9("lantern", [
+        "...ooo...",
+        "..o...o..",
+        ".ooooooo.",
+        ".o1ww12o.",
+        ".o1ww22o.",
+        ".o12223o.",
+        ".ooooooo.",
+        "...ooo...",
+        ".........",
+    ], SANDR)
 
 def art_icons16():
     art("ability_lunge", [

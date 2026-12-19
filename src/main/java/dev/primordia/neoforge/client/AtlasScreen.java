@@ -201,7 +201,7 @@ public class AtlasScreen extends Screen {
         g.enableScissor(r.x() + 2, r.y() + 2, r.right() - 2, r.bottom() - 2);
         T.heading(g, font, "Trade routes", x, y, w);
         y += 14;
-        y = wrap(g, "Open a route at a city's market keeper (sneak-use it). Then hand that keeper crates of one item: each crate "
+        y = wrap(g, "Open a route at a city's market keeper (use it to talk). Then hand that keeper crates of one item: each crate "
                 + "raises your relation and its loyalty. A road or a rail all the way to the city lets you deliver more a day.", x, y, w, T.cardMuted());
         if (atlas.routes().isEmpty()) y = wrap(g, "You haven't met a rival city yet. Rings on the map are rumours of where they are.", x, y + 6, w, T.cardText());
         for (var route : atlas.routes()) {
