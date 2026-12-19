@@ -816,13 +816,14 @@ public final class CivTests {
                                 && dev.primordia.core.civ.rival.ChiefTalk.mood(M, 80, false) == dev.primordia.core.civ.rival.ChiefTalk.Mood.CLOSE);
                 var lines = dev.primordia.core.civ.rival.ChiefTalk.lines("Ulcrest", M, "Oakmoor", java.util.Optional.empty(), 50, false, "Iron Ingot", 0);
                 check("a chief greets your town, says what its city values and what it lacks", lines.size() == 3
-                        && lines.get(0).contains("Oakmoor") && lines.get(1).equals(dev.primordia.core.civ.rival.ChiefTalk.advice(M, 1)) && lines.get(2).contains("Iron Ingot"));
+                        && lines.get(0).contains("Oakmoor") && lines.get(1).equals(dev.primordia.core.civ.rival.ChiefTalk.advice(M, "Oakmoor", 1)) && lines.get(2).contains("Iron Ingot"));
                 var held = dev.primordia.core.civ.rival.ChiefTalk.lines("Ulcrest", dev.primordia.core.civ.rival.RivalTrait.MARTIAL, "Oakmoor", java.util.Optional.of(dev.primordia.core.civ.rival.HeldKind.OCCUPIED), -90, true, null, 0);
                 check("a won city's chief speaks as yours, not as a rival", held.size() == 1 && held.get(0).contains("Oakmoor") && held.get(0).contains("won by force"));
                 boolean every = true, own = true, varied = true;
                 java.util.Set<String> voices = new java.util.HashSet<>();
                 for (var t : dev.primordia.core.civ.rival.RivalTrait.values()) {
-                    every &= !dev.primordia.core.civ.rival.ChiefTalk.advice(t, 0).isBlank();
+                    every &= !dev.primordia.core.civ.rival.ChiefTalk.advice(t, "Oakmoor", 0).isBlank()
+                            && !dev.primordia.core.civ.rival.ChiefTalk.advice(t, "Oakmoor", 0).contains("{");
                     for (var mood : dev.primordia.core.civ.rival.ChiefTalk.Mood.values()) {
                         int rel = switch (mood) { case HOSTILE -> -90; case COLD -> -40; case NEUTRAL -> 30; case WARM -> 60; case CLOSE -> 90; };
                         if (t == dev.primordia.core.civ.rival.RivalTrait.HERMIT && mood == dev.primordia.core.civ.rival.ChiefTalk.Mood.NEUTRAL) rel = 30;
@@ -932,13 +933,13 @@ public final class CivTests {
                 && card.stream().anyMatch(l -> l.startsWith("  -10 Your claim")) && card.stream().anyMatch(l -> l.startsWith("  +7 gifts")));
         check("loyalty with its cap and the log", card.stream().anyMatch(l -> l.startsWith("Your loyalty 30/100"))
                 && card.contains("  +12 a Feast"));
-        check("a line per route", card.contains("Trade: no route yet (sneak-use its market keeper to open one)") && card.stream().anyMatch(l -> l.startsWith("Force: no siege")));
+        check("a line per route", card.contains("Trade: no route yet (talk to its market keeper to open one)") && card.stream().anyMatch(l -> l.startsWith("Force: no siege")));
     }
 
     static void tradeRoute() {
         var T = TradeRoute.Grade.TRAIL;
         check("a trail carries 1 a day, a road 2, a rail 3", T.perDay == 1 && TradeRoute.Grade.ROAD.perDay == 2 && TradeRoute.Grade.RAIL.perDay == 3);
-        check("opening needs relation above -25 and 5 wealth", TradeRoute.openRefusal(false, -30, RivalTrait.DEVOUT, 10, false).orElseThrow() == TradeRoute.Refusal.RELATION
+        check("opening needs relation of at least 0 and 5 wealth", TradeRoute.openRefusal(false, -10, RivalTrait.DEVOUT, 10, false).orElseThrow() == TradeRoute.Refusal.RELATION
                 && TradeRoute.openRefusal(false, 0, RivalTrait.DEVOUT, 4, false).orElseThrow() == TradeRoute.Refusal.WEALTH
                 && TradeRoute.openRefusal(false, 0, RivalTrait.DEVOUT, 5, false).isEmpty());
         check("a Mercantile town opens free", TradeRoute.openRefusal(false, 0, RivalTrait.DEVOUT, 0, true).isEmpty());

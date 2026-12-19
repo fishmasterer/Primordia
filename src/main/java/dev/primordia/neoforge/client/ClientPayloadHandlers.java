@@ -50,6 +50,11 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> ReadoutScreen.open(msg));
     }
 
+    /** A rival city's chief or market keeper talks, on its own screen with the speaker drawn. */
+    public static void cityTalk(dev.primordia.neoforge.network.CityTalkPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> CityTalkScreen.open(msg));
+    }
+
     /** A line for the Journal's News page (util.Notify.news), on the action bar too when asked. */
     public static void news(dev.primordia.neoforge.network.NotifyNewsPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {

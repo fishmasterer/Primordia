@@ -135,13 +135,14 @@ public final class RivalCityWorld {
             }
             if (e.getEntity() instanceof ServerPlayer p && CHIEF.equals(e.getTarget().getPersistentData().getString(TAG_ROLE))
                     && e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) {
-                cityOf(e.getTarget()).ifPresent(id -> chiefUsed(p, id));
+                cityOf(e.getTarget()).ifPresent(id -> chiefUsed(p, id, e.getTarget()));
                 e.setCanceled(true);
                 e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
                 return;
             }
             if (e.getEntity() instanceof ServerPlayer p && KEEPER.equals(e.getTarget().getPersistentData().getString(TAG_ROLE))) {
-                cityOf(e.getTarget()).ifPresent(id -> keeperUsed(p, id, p.getItemInHand(e.getHand())));
+                if (e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND)
+                    cityOf(e.getTarget()).ifPresent(id -> keeperUsed(p, id, p.getItemInHand(e.getHand()), e.getTarget()));
                 e.setCanceled(true);
                 e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
             }
@@ -153,6 +154,29 @@ public final class RivalCityWorld {
             tries.get().clear();
             firstPick.get().clear();
         });
+    }
+
+    /**
+     * What a look card says about a city's folk (playtest 19 Dec: they read "Wild"): the city's name, the folk's
+     * role (chief, keeper, guard, citizen or worker) and how the city feels about the looker's town ("held",
+     * "friendly", "wary" or "hostile").
+     */
+    public static Optional<String[]> lookAt(ServerPlayer p, Entity e) {
+        Optional<RivalCity> c = cityOf(e).flatMap(id -> RivalCityData.get(p.server).get(id));
+        if (c.isEmpty()) return Optional.empty();
+        String role = e.getPersistentData().getString(TAG_ROLE);
+        role = role.startsWith(WORKER) ? "worker" : role.equals("militia") || role.equals("honour") ? "guard" : role;
+        Optional<Town> town = RivalCities.townOf(p.server, p.getUUID());
+        String mood = "wary";
+        if (town.isPresent()) {
+            long online = TownSavedData.get(p.server).onlineDays(town.get().id());
+            int relation = RivalCities.relation(p.server, c.get(), town.get());
+            boolean held = RivalCityData.get(p.server).standing(c.get().id(), town.get().id(), online).holds();
+            mood = held ? "held" : relation <= dev.primordia.core.civ.rival.ChiefTalk.HOSTILE
+                    || dev.primordia.neoforge.civ.war.Sieges.on(p.server, c.get().id()).map(s -> s.town.equals(town.get().id())).orElse(false)
+                    ? "hostile" : relation >= 0 ? "friendly" : "wary";
+        }
+        return Optional.of(new String[] {c.get().name(), role, mood});
     }
 
     public static Optional<UUID> cityOf(Entity e) {
@@ -910,6 +934,12 @@ public final class RivalCityWorld {
             card.line(Notify.Tone.NOTE, "civ.rival_city_world.deals_with_towns_found").send(p);
             return;
         }
+        // A besieged city's Hall is barred: no talks, invitations or routes while its walls are under attack
+        // (playtest 19 Dec).
+        if (dev.primordia.neoforge.civ.war.Sieges.on(p.server, c.id()).isPresent()) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.rival_city_world.hall_barred", c.name());
+            return;
+        }
         // A town's member gets the "Other towns" menu on this city: where the town stands, and what can be done as
         // buttons (invite it to a festival, open a route, set its governor's focus). Sneak-use still turns the focus.
         long online = TownSavedData.get(p.server).onlineDays(town.get().id());
@@ -918,47 +948,37 @@ public final class RivalCityWorld {
         else dev.primordia.neoforge.civ.TownsMenu.open(p, c.id().toString());
     }
 
-    /** The market keeper tells what the city wants this rotation and what it sells. */
     /**
-     * The market keeper: sneak-use to open a trade route; use with a crate in hand to deliver it; otherwise it tells
-     * what the city wants this rotation, what it sells, and how your route stands.
+     * The market keeper: use it holding emeralds to buy, a Keepsake to sell it, or a full crate (on an open route) to
+     * deliver it; otherwise it talks on its own screen, where trade routes open and deals are signed (playtest 19 Dec:
+     * routes open here only, not at the Town Hall).
      */
-    static void keeperUsed(ServerPlayer p, UUID city, net.minecraft.world.item.ItemStack held) {
+    static void keeperUsed(ServerPlayer p, UUID city, net.minecraft.world.item.ItemStack held, Entity keeper) {
         Optional<RivalCity> found = RivalCityData.get(p.server).get(city);
         if (found.isEmpty()) return;
         RivalCity c = found.get();
         RivalCities.meet(p);
         Optional<Town> town = RivalCities.townOf(p.server, p.getUUID());
         boolean open = town.isPresent() && TradeRoutes.isOpen(p.server, city, town.get().id());
-        if (town.isPresent() && p.isSecondaryUseActive()) {
-            if (open) TradeDeals.sign(p, c, town.get());
-            else TradeRoutes.open(p, city);
-            return;
+        if (town.isPresent() && !p.isSecondaryUseActive()) {
+            if (held.is(net.minecraft.world.item.Items.EMERALD)) {
+                KeeperMarket.buy(p, c, town.get(), held);
+                return;
+            }
+            if (held.getItem() instanceof dev.primordia.neoforge.remains.KeepsakeItem) {
+                KeeperMarket.buyKeepsake(p, c, town.get(), held);
+                return;
+            }
+            if (open && held.getCount() >= dev.primordia.core.civ.rival.TradeRoute.CRATE) {
+                TradeRoutes.handOver(p, c, held);
+                return;
+            }
         }
-        if (town.isPresent() && held.is(net.minecraft.world.item.Items.EMERALD)) {
-            KeeperMarket.buy(p, c, town.get(), held);
-            return;
-        }
-        if (town.isPresent() && held.getItem() instanceof dev.primordia.neoforge.remains.KeepsakeItem) {
-            KeeperMarket.buyKeepsake(p, c, town.get(), held);
-            return;
-        }
-        if (open && !held.isEmpty()) {
-            TradeRoutes.handOver(p, c, held);
-            return;
-        }
-        List<String> wants = new ArrayList<>();
-        for (String w : c.wants()) wants.add(itemName(w));
-        // One line: what it trades, and what to do now. The rest lives on the Atlas's Trade page.
-        Component line = Notify.text(Notify.Tone.HINT, "civ.rival_city_world.wants_sells", c.name(), String.join(", ", wants), itemName(c.speciality()));
-        if (town.isPresent()) line = line.copy().append(Component.literal(open
-                ? " Hand me a crate of " + dev.primordia.core.civ.rival.TradeRoute.CRATE + ". More: Atlas, Trade tab."
-                : " Sneak-use me to open a route. More: Atlas, Trade tab.").withStyle(ChatFormatting.GRAY));
-        Notify.news(p, line);
+        CityTalk.keeper(p, c, keeper);
     }
 
     /** The chief talks: where your town stands with the city, what the city values, what it is short of. */
-    static void chiefUsed(ServerPlayer p, UUID city) {
+    static void chiefUsed(ServerPlayer p, UUID city, Entity chief) {
         Optional<RivalCity> found = RivalCityData.get(p.server).get(city);
         if (found.isEmpty()) return;
         RivalCity c = found.get();
@@ -971,11 +991,8 @@ public final class RivalCityWorld {
                 standing.flatMap(CityStanding::held).map(CityStanding.Held::kind),
                 town.map(t -> RivalCities.relation(p.server, c, t)).orElse(0),
                 standing.map(CityStanding::attacked).orElse(false), want, salt);
-        // The chief's words on a card of their own: the greeting, then the rest in grey.
-        Notify.Readout card = Notify.readout("hall", Component.literal("Chief of " + c.name()));
-        card.line(Component.literal("\u201C" + lines.get(0) + "\u201D"));
-        for (int i = 1; i < lines.size(); i++) card.line(Component.literal(lines.get(i)).withStyle(ChatFormatting.GRAY));
-        card.send(p);
+        // The chief's words on a screen of their own, the chief drawn beside them (playtest 19 Dec).
+        CityTalk.chief(p, c, chief, lines);
     }
 
     public static String itemName(String id) {
