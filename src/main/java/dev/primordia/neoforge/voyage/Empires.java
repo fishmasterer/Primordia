@@ -251,15 +251,11 @@ public final class Empires {
      */
     public static Relation relation(MinecraftServer server, UUID town, String empireId) {
         Side a = Side.town(town), b = Empire.side(empireId);
-        RelationsData d = Relations.data(server);
-        if (!d.ledger.known(a, b)) {
+        if (!Relations.ledger(server).known(a, b)) {
             Empire e = get(empireId).orElse(null);
-            if (e != null) {
-                d.ledger.restore(a, b, new Relation(e.traitOrTrader().start, e.core() ? Stance.WAR : Stance.NEUTRAL, 0, 0, 0));
-                d.setDirty();
-            }
+            if (e != null) Relations.restore(server, a, b, new Relation(e.traitOrTrader().start, e.core() ? Stance.WAR : Stance.NEUTRAL, 0, 0, 0));
         }
-        return d.ledger.get(a, b);
+        return Relations.get(server, a, b);
     }
 
     static boolean changedToday(MinecraftServer server, Relation r) {
@@ -311,7 +307,7 @@ public final class Empires {
                         Side o = Empire.side(other.getKey());
                         if (Relations.get(server, a, o).stance() == Stance.ALLIED) {
                             Relation was = Relations.get(server, a, o);
-                            Relations.data(server).ledger.restore(a, o, new Relation(was.meter(), Stance.NEUTRAL, WorldClock.now(server), was.giftDay(), was.giftsToday()));
+                            Relations.restore(server, a, o, new Relation(was.meter(), Stance.NEUTRAL, WorldClock.now(server), was.giftDay(), was.giftsToday()));
                         }
                         Relations.change(server, a, o, EmpireRules.GLOAM_ALLY);
                     } else if (between(server, empireId, other.getKey()) == Stance.WAR && !other.getValue().core()) {
@@ -692,7 +688,7 @@ public final class Empires {
         }
         if (party.members.isEmpty()) return Optional.empty();
         parties.get().add(party);
-        level.playSound(null, p.blockPosition(), dev.primordia.neoforge.PrimordiaSounds.WAR_HORN.get(), SoundSource.HOSTILE, 3, cordon ? 0.7f : 1.0f);
+        level.playSound(null, p.blockPosition(), dev.primordia.neoforge.sound.PrimordiaSounds.WAR_HORN.get(), SoundSource.HOSTILE, 3, cordon ? 0.7f : 1.0f);
         Notify.alert(p, Notify.text(cordon ? "voyage.empire.cordon" : outpost != null ? "voyage.empire.strike" : "voyage.empire.party", e.name(), party.members.size()));
         return Optional.of(party);
     }
@@ -779,8 +775,7 @@ public final class Empires {
         // It asks for peace and pays for it.
         Side a = Side.town(party.town), b = Empire.side(party.empire);
         Relation r = Relations.get(server, a, b);
-        Relations.data(server).ledger.restore(a, b, new Relation(Math.max(r.meter(), RelationRules.PEACE_MIN) + RelationRules.MAKE_PEACE, Stance.NEUTRAL, WorldClock.now(server), r.giftDay(), r.giftsToday()));
-        Relations.data(server).setDirty();
+        Relations.restore(server, a, b, new Relation(Math.max(r.meter(), RelationRules.PEACE_MIN) + RelationRules.MAKE_PEACE, Stance.NEUTRAL, WorldClock.now(server), r.giftDay(), r.giftsToday()));
         d.beaten.remove(key(party.town, party.empire));
         Spice s = tributeSpice(server, party.empire);
         if (!there.isEmpty()) give(there.get(0), item(s), EmpireRules.TRIBUTE_LOTS * SpiceRules.LOT);
@@ -837,7 +832,7 @@ public final class Empires {
     public static List<EmpirePolitics.Event> dawn(MinecraftServer server, long day) {
         Data d = Data.get(server);
         RelationsData rel = Relations.data(server);
-        List<EmpirePolitics.Event> events = EmpirePolitics.dawn(rel.ledger, all(), owners(server), day, seed(server), WorldClock.now(server), RelationRules.STANCE_COOLDOWN_TICKS);
+        List<EmpirePolitics.Event> events = EmpirePolitics.dawn(Relations.ledger(server), all(), owners(server), day, seed(server), WorldClock.now(server), RelationRules.STANCE_COOLDOWN_TICKS);
         rel.setDirty();
         for (EmpirePolitics.Event ev : events) {
             d.news.add(ev);

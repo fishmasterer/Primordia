@@ -1,0 +1,11 @@
+{
+ "name": "Gloam",
+ "length": 2.0,
+ "paint": {
+  "base": "2A2A30",
+  "accent": "5A5A66",
+  "detail": "FF3A4A",
+  "pattern": "stripes"
+ },
+ "parts": ["primordia:leg_armored", "primordia:leg_insect", "primordia:arm_pincer", "primordia:mouth_crusher", "primordia:eyes_turret", "primordia:body_plates", "primordia:slag_plates", "primordia:scoria_vents"]
+}

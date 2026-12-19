@@ -37,6 +37,10 @@ public class StarChartScreen extends Screen {
     /** The team's Waymark marks, how many the Kiln asks for, and whether anyone has rekindled it. */
     private final int waymarks, waymarksNeeded;
     private final boolean kilnLit;
+    /** What the server sent of the empires ({@link dev.primordia.neoforge.voyage.Empires#chart}): stances, posts and news. */
+    private final CompoundTag empires;
+    /** Whether the side panel lists the empires instead of the picked planet. */
+    private boolean showEmpires;
     private String picked;
     private TidepoolButton jump;
 
@@ -50,6 +54,7 @@ public class StarChartScreen extends Screen {
         waymarks = chart.getInt("Waymarks");
         waymarksNeeded = chart.getInt("WaymarksNeeded");
         kilnLit = chart.getBoolean("KilnLit");
+        empires = chart.getCompound("Empires");
         picked = PlanetRules.HOME.equals(here) ? firstOpen() : PlanetRules.HOME;
     }
 
@@ -79,10 +84,15 @@ public class StarChartScreen extends Screen {
         jump = TidepoolButton.tide(Component.literal(Tidepool.tr("voyage.chart.jump")), b -> {
             PacketDistributor.sendToServer(new VoyagePayloads.Jump(picked));
             onClose();
-        }).bounds(f.right() - 12 - 110, f.bottom() - 28, 110, Tidepool.BUTTON_H).theme(T).primary().build();
+        }).bounds(f.right() - 12 - 64, f.bottom() - 28, 64, Tidepool.BUTTON_H).theme(T).primary().build();
         addRenderableWidget(jump);
         addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("voyage.chart.stay")), b -> onClose())
                 .bounds(f.right() - 12 - 110 - 6 - 60, f.bottom() - 28, 60, Tidepool.BUTTON_H).theme(T).build());
+        if (!dev.primordia.neoforge.voyage.Empires.all().isEmpty())
+            addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr(showEmpires ? "voyage.chart.planets" : "voyage.chart.empires")), b -> {
+                showEmpires = !showEmpires;
+                rebuildWidgets();
+            }).bounds(f.x() + 206, f.bottom() - 28, 44, Tidepool.BUTTON_H).theme(T).build());
         refresh();
     }
 
@@ -112,6 +122,7 @@ public class StarChartScreen extends Screen {
             if (d < bestD) { bestD = d; best = e.id; }
         }
         if (best != null) {
+            showEmpires = false;
             picked = best;
             Tidepool.click();
             refresh();
@@ -183,6 +194,34 @@ public class StarChartScreen extends Screen {
         if (kilnLit) g.fill(cx - 7 - glow, cy - 7 - glow, cx + 8 + glow, cy + 8 + glow, 0x50FFD27A);
         g.fill(cx - 4 - glow / 2, cy - 4 - glow / 2, cx + 5 + glow / 2, cy + 5 + glow / 2, kilnLit ? 0x90FFC24A : 0x40FF8A3A);
         g.fill(cx - 3, cy - 3, cx + 4, cy + 4, kilnLit ? 0xFFFFE9A8 : 0xFFC8501E);
+        // The power at the centre: a swarm of dim stars crowding the Kiln, gone once it is rekindled.
+        var all = dev.primordia.neoforge.voyage.Empires.all();
+        for (var e : all.entrySet()) {
+            if (e.getValue().core() && !kilnLit) {
+                java.util.SplittableRandom r = new java.util.SplittableRandom(e.getKey().hashCode());
+                for (int i = 0; i < 26; i++) {
+                    double a = r.nextDouble() * Math.PI * 2, dist = 10 + r.nextDouble() * 14;
+                    int x = cx + (int) Math.round(Math.cos(a) * dist), y = cy + (int) Math.round(Math.sin(a) * dist);
+                    boolean on = (t / 3 + i) % 7 != 0;
+                    g.fill(x, y, x + 1, y + 1, on ? 0xFF000000 | e.getValue().colour() : 0x60000000 | e.getValue().colour());
+                }
+            } else if (!e.getValue().core()) {
+                // An empire's home star, beyond the last ring.
+                double a = Math.toRadians(e.getValue().angle() - 90);
+                int x = cx + (int) Math.round(Math.cos(a) * 91), y = cy + (int) Math.round(Math.sin(a) * 89);
+                g.fill(x - 1, y, x + 2, y + 1, 0xFF000000 | e.getValue().colour());
+                g.fill(x, y - 1, x + 1, y + 2, 0xFF000000 | e.getValue().colour());
+            }
+        }
+        CompoundTag posts = empires.getCompound("Posts");
+        for (Dot d : entries()) {
+            // A pip in the colour of the empire whose Trade Post is there.
+            if (d.planet != null && posts.contains(d.id) && all.containsKey(posts.getString(d.id))) {
+                int c = 0xFF000000 | all.get(posts.getString(d.id)).colour();
+                g.fill(d.x + 4, d.y - 5, d.x + 7, d.y - 2, 0xFF12263E);
+                g.fill(d.x + 5, d.y - 4, d.x + 6, d.y - 3, c);
+            }
+        }
         for (Dot d : entries()) {
             if (d.planet != null && d.planet.ring() == 0) continue;
             boolean sel = d.id.equals(picked), at = d.id.equals(here);
@@ -197,8 +236,38 @@ public class StarChartScreen extends Screen {
             if (sel || at || (d.planet != null && d.planet.reachable()) || d.planet == null)
                 Tidepool.centred(g, font, name, d.x, d.y + s + 3, sel ? 0xFFF2C14E : T.muted(), false);
         }
-        info(g, f);
+        if (showEmpires) empires(g, f);
+        else info(g, f);
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
+    }
+
+    /** The side panel as a list of the empires: how each stands with your town, its posts, and the latest news. */
+    private void empires(GuiGraphics g, Tidepool.Rect f) {
+        int x = f.x() + 210, y = f.y() + 26, w = f.right() - 12 - x;
+        CompoundTag list = empires.getCompound("Empires"), posts = empires.getCompound("Posts");
+        for (var e : new java.util.TreeMap<>(dev.primordia.neoforge.voyage.Empires.all()).entrySet()) {
+            CompoundTag st = list.getCompound(e.getKey());
+            g.fill(x, y + 1, x + 6, y + 7, 0xFF000000 | e.getValue().colour());
+            g.drawString(font, Tidepool.fit(font, e.getValue().name(), w - 9), x + 9, y, T.head(), false);
+            y += 10;
+            String stance = st.getString("Stance").isEmpty() ? "NEUTRAL" : st.getString("Stance");
+            String stands = st.getBoolean("Met") ? Tidepool.tr("voyage.stance." + stance.toLowerCase(java.util.Locale.ROOT)) + " " + st.getInt("Meter") : Tidepool.tr("voyage.chart.not_met");
+            List<String> at = new ArrayList<>();
+            for (String planet : posts.getAllKeys()) if (posts.getString(planet).equals(e.getKey())) at.add(Planets.get(planet).map(Planet::name).orElse(planet));
+            at.sort(null);
+            String where = e.getValue().core() ? Tidepool.tr("voyage.chart.holds_kiln") : String.join(", ", at);
+            g.drawString(font, Tidepool.fit(font, stands + (where.isEmpty() ? "" : " · " + where), w - 9), x + 9, y, st.getBoolean("Met") ? EnvoyScreen.stanceColour(stance) : T.muted(), false);
+            y += 13;
+        }
+        var news = empires.getList("News", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        int room = (f.bottom() - 32 - y) / 10;
+        for (int i = news.size() - 1; i >= 0 && room > 0; i--) {
+            for (var line : font.split(Component.literal("· " + EnvoyScreen.newsLine(news.getCompound(i))), w)) {
+                if (room-- <= 0) break;
+                g.drawString(font, line, x, y, T.muted(), false);
+                y += 10;
+            }
+        }
     }
 
     private void info(GuiGraphics g, Tidepool.Rect f) {
