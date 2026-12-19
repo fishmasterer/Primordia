@@ -1,0 +1,11 @@
+{
+ "name": "Korrund",
+ "length": 1.6,
+ "paint": {
+  "base": "8A2A20",
+  "accent": "2E1A16",
+  "detail": "F2C14E",
+  "pattern": "spots"
+ },
+ "parts": ["primordia:leg_armored", "primordia:leg_armored", "primordia:arm_scythe", "primordia:mouth_fangs", "primordia:eyes_slit", "primordia:body_plates", "primordia:detail_horns", "primordia:spikes_back"]
+}

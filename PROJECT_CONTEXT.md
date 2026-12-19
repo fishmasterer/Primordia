@@ -26,7 +26,7 @@ Design doc: https://claude.ai/artifact/Fw11EbYKpyBbmWn3JuDFKi
 
 ## Status
 All four earlier stages are built and on main: Tide Pool, Creature, Tribe and Civilization. Voyage is being built
-in the steps of `research/space-stage-plan.md` (project files); step 1 (Launch Pad, ship, flying at home) is 0.25.0; step 2 (star chart, jumps, Hush, hazards, Landing Beacons) is 0.25.1; Selke, Scald, Brumal and drive tuning are 0.25.2. The Ship Editor (hull, drive, tank, bay, two tools, at the Launch Pad) and outposts (Outpost Kit, built with the Town Blueprint, goods sent home each dawn) are 0.25.3. Terraforming (Emitter blocks by an outpost move its land from Barren to Living, shifting the biome and greening the ground) is 0.25.4. The version is `mod_version` in `gradle.properties`; release notes
+in the steps of `research/space-stage-plan.md` (project files); step 1 (Launch Pad, ship, flying at home) is 0.25.0; step 2 (star chart, jumps, Hush, hazards, Landing Beacons) is 0.25.1; Selke, Scald, Brumal and drive tuning are 0.25.2. The Ship Editor (hull, drive, tank, bay, two tools, at the Launch Pad) and outposts (Outpost Kit, built with the Town Blueprint, goods sent home each dawn) are 0.25.3. Terraforming (Emitter blocks by an outpost move its land from Barren to Living, shifting the biome and greening the ground) is 0.25.4. Spice, rival empires and the Gloam (Trade Posts, envoys, diplomacy through the relations ledger, war parties, the cordon at the Kiln) are in `docs/empires-and-spice.md`; envoy favours, stocking planets with life and relics are planned next (project file `research/voyage.md`). The version is `mod_version` in `gradle.properties`; release notes
 are in the merged pull requests.
 
 | Stage | Built | Played in a real client |

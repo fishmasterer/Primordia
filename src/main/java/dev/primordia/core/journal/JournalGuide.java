@@ -226,6 +226,10 @@ public final class JournalGuide {
                     "Founding an outpost teaches the Emitter. Stand one within 48 blocks of your Outpost block. Every dawn each Emitter moves the land one point towards Living. Three Emitters is the most that count.",
                     "The land goes from Barren to Stirring, Green and Living. Each stage reaches further from the outpost. Bare ground turns to soil, then grass, then flowers and young trees, and the air itself changes.",
                     "A Green outpost makes 1 more lot a day and a Living one makes 2 more. Inside a Living outpost's green the planet's hazards stop, so you can walk there with no gear. Use the Emitter to see how far along it is.")),
+            new Page("empires", "Spice and empires", List.of(
+                    "Every planet grows a spice. Your outpost gathers it each dawn: use the Outpost block to collect it. Carry it to a Trade Post, the pavilion near a planet's landing zone, and sell it to the envoy by the lot of 4.",
+                    "A post pays little for its own planet's spice, more for spice from further rings and for the one its empire craves. Prices drift each day and drop as you sell. The first sale of each spice pays DNA.",
+                    "Four empires run the posts. Gifts of spice raise your standing: ally at 70, or go to war and beat three war parties. The Gloam hold the Kiln, and their cordon bars its hearth until you beat it or make peace.")),
             new Page("migration", "Moving your Nest", List.of(
                     "At levels 2, 3 and 4 you catch a Migration Scent: a pouch that points, like a compass, to a site for a new Nest.",
                     "Follow it and place a Nest there within 3 days, with at least half your pack beside you. It pays DNA, and the new Nest has more room for waiting creatures.",
@@ -277,7 +281,7 @@ public final class JournalGuide {
                     "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "stealth", "giants", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
             new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence",
-                    "orders", "spire", "voyage", "planets", "shipyard", "colonies", "terraforming", "kiln")),
+                    "orders", "spire", "voyage", "planets", "shipyard", "colonies", "terraforming", "empires", "kiln")),
             new Chapter("journal", List.of("journal")));
 
     /**

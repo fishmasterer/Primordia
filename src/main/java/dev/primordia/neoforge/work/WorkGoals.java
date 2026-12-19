@@ -418,13 +418,21 @@ public final class WorkGoals {
             setFlags(EnumSet.of(Flag.MOVE));
         }
 
+        /** Where the guard stands now: a whistle order's spot, else its post; empty once it is no longer a posted guard. */
+        private Optional<BlockPos> anchor() {
+            if (!isWorking(c, Job.GUARD) || c.work.post().isEmpty()) return Optional.empty();
+            return dev.primordia.neoforge.civ.war.WhistleOrders.anchor(c);
+        }
+
         @Override
         public boolean canUse() {
             if (!isWorking(c, Job.GUARD) || c.work.post().isEmpty()) return false;
             // A tribe guard walks a patrol by day (job system step 6) unless a whistle order holds it.
             if (dev.primordia.neoforge.civ.war.WhistleOrders.anchor(c).isEmpty() && dev.primordia.neoforge.tribe.HelpOut.patrols(c)) return false;
             // A whistle order moves the guard's anchor off its post (whistle-orders-design.md).
-            BlockPos post = dev.primordia.neoforge.civ.war.WhistleOrders.anchor(c).orElse(c.work.post().get());
+            Optional<BlockPos> at = anchor();
+            if (at.isEmpty()) return false;
+            BlockPos post = at.get();
             // A target that has led the guard too far away is dropped.
             if (c.getTarget() != null && distTo(c, post) > dev.primordia.neoforge.civ.war.GuardPosts.leash(c) + 4) c.setTarget(null);
             return c.getTarget() == null;
@@ -437,7 +445,12 @@ public final class WorkGoals {
 
         @Override
         public void tick() {
-            BlockPos post = dev.primordia.neoforge.civ.war.WhistleOrders.anchor(c).orElse(c.work.post().get());
+            // The post can be cleared between the goal selector's checks (the guard lost its job, its tribe role
+            // changed): then do nothing and let canContinueToUse stop the goal. Never get() the post here: the old
+            // anchor(c).orElse(post().get()) ran get() even when an order held the guard, and crashed (0.25.12).
+            Optional<BlockPos> at = anchor();
+            if (at.isEmpty()) return;
+            BlockPos post = at.get();
             if (distTo(c, post) > 3) walkTo(c, post, 2);
             if (c.tickCount % dev.primordia.core.job.Ladder.THINK_TICKS == 0) report(c, dev.primordia.core.job.Tasks.GUARD_POST, "");
         }

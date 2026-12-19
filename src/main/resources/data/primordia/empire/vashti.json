@@ -1,0 +1,11 @@
+{
+ "name": "Vashti",
+ "length": 1.5,
+ "paint": {
+  "base": "E8B93A",
+  "accent": "6A4A1E",
+  "detail": "FFF2C0",
+  "pattern": "stripes"
+ },
+ "parts": ["primordia:leg_strider", "primordia:leg_strider", "primordia:arm_grasper", "primordia:mouth_beak", "primordia:eyes_stalk", "primordia:detail_crest", "primordia:ears_long"]
+}

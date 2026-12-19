@@ -1,0 +1,11 @@
+{
+ "name": "Lumen",
+ "length": 1.4,
+ "paint": {
+  "base": "DFF6FF",
+  "accent": "7FB8D8",
+  "detail": "7FE8FF",
+  "pattern": "spots"
+ },
+ "parts": ["primordia:leg_padded", "primordia:leg_padded", "primordia:arm_grasper", "primordia:mouth_filter", "primordia:eyes_glow", "primordia:chin_barbels", "primordia:ears_round"]
+}

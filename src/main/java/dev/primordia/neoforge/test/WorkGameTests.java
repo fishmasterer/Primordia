@@ -304,4 +304,28 @@ public final class WorkGameTests {
         helper.assertTrue(copy.work.post().equals(c.work.post()), "post lost");
         helper.succeed();
     }
+    /**
+     * A guard whose post is cleared while its post goal runs must not crash the server (0.25.12 crash: GuardPostGoal.tick
+     * called post().get() on an empty post). Ticks the running goal by hand after clearing the job, as the goal selector
+     * can between its stop checks.
+     */
+    @GameTest(template = "floor")
+    public static void guardPostGoalSurvivesLostPost(GameTestHelper helper) {
+        ServerPlayer p = owner(helper);
+        CreatureEntity c = worker(helper, p, Job.GUARD, new BlockPos(3, 1, 3));
+        var goal = c.goals().getAvailableGoals().stream().map(w -> w.getGoal())
+                .filter(g -> g.getClass().getSimpleName().equals("GuardPostGoal")).findFirst().orElseThrow();
+        helper.assertTrue(c.work.post().isPresent() && goal.canUse(), "a posted guard should want its post");
+        goal.start();
+        goal.tick();
+        c.work.set(c, Job.NONE, null);
+        try {
+            goal.tick();
+        } catch (RuntimeException e) {
+            helper.fail("guard post goal crashed after its post was cleared: " + e);
+            return;
+        }
+        helper.assertFalse(goal.canUse() || goal.canContinueToUse(), "a guard with no post should stop guarding");
+        helper.succeed();
+    }
 }
