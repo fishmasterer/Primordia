@@ -11,9 +11,9 @@ import java.util.Optional;
  * @param district the district a building of this kind names when it is the first in its quarter
  */
 public enum TownBuilding {
-    HOUSE("house", "House", District.HEARTH, 30, 0, "+4 citizens"),
-    GRANARY("granary", "Granary", District.HEARTH, 40, 0, "Doubles the food store"),
-    WATCHTOWER("watchtower", "Watchtower", District.WORKS, 40, 0, "Raids are seen a dusk earlier"),
+    HOUSE("house", "House", District.HEARTH, 30, 0, "+4 citizens, beds to sleep in"),
+    GRANARY("granary", "Granary", District.HEARTH, 40, 0, "Doubles the food store, dawn meals that heal"),
+    WATCHTOWER("watchtower", "Watchtower", District.WORKS, 40, 0, "Shoots at raiders, raids seen a dusk earlier"),
     MARKET("market", "Market", District.MARKET, 50, 10, "Trade routes and villager traders"),
     BARRACKS("barracks", "Barracks", District.WORKS, 60, 10, "4 guard posts"),
     WORKSHOP("workshop", "Workshop", District.WORKS, 80, 20, "Builds vehicles"),

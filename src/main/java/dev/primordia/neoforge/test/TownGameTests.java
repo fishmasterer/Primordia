@@ -389,6 +389,44 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /** The leader packs a building up with the Town Blueprint and places it again for nothing. */
+    @GameTest(template = "floor", batch = "town_move")
+    public static void aBuildingIsPackedUpAndPlacedAgain(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        TownHallBlockEntity hall = hall(helper, p);
+        helper.assertTrue(Towns.found(p, hall, "Moveley").isPresent(), "Founded");
+        var data = TownSavedData.get(p.server);
+        var level = helper.getLevel();
+        var H = dev.primordia.core.civ.TownBuilding.HOUSE;
+        BlockPos ground = helper.absolutePos(HALL).offset(14, 0, 7);
+        data.putLedger(tribe.id(), data.ledger(tribe.id()).takeIn(dev.primordia.core.sim.Resource.MATERIALS, 30, 0));
+        var order = dev.primordia.neoforge.civ.TownBuildings.place(p, level, H, ground).orElseThrow();
+        var bp = dev.primordia.neoforge.work.Blueprints.get(order.blueprint()).orElseThrow();
+        dev.primordia.neoforge.work.Building.placeAll(level, bp, new BlockPos(order.x(), order.y(), order.z()), order.turns());
+        order.next(List.of(), step -> true);
+        dev.primordia.neoforge.civ.TownBuildings.checkFinished(p.server);
+        helper.assertTrue(data.buildings(tribe.id()).get(0).done(), "The House stands");
+        List<BlockPos> blocks = dev.primordia.neoforge.tribe.TribeHuts.hutBlocks(order);
+
+        var blueprint = new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.civ.TownBuildings.TOWN_BLUEPRINT.get());
+        helper.assertTrue(dev.primordia.neoforge.civ.TownBuildings.packUp(p, level, ground.offset(1, 0, 1), blueprint), "Packed up from anywhere on its plot");
+        helper.assertTrue(data.buildings(tribe.id()).isEmpty(), "Its plot is free");
+        helper.assertTrue(blocks.stream().allMatch(b -> level.getBlockState(b).isAir()), "No block is left behind");
+        helper.assertTrue("house".equals(blueprint.get(dev.primordia.neoforge.civ.TownBuildings.PACKED.get())), "The blueprint carries the House");
+        helper.assertTrue(order.status() == dev.primordia.core.work.WorkOrder.Status.CANCELLED, "The old order is closed");
+
+        helper.assertTrue(data.ledger(tribe.id()).amount(dev.primordia.core.sim.Resource.MATERIALS) == 0, "The stockpile is empty");
+        var again = dev.primordia.neoforge.civ.TownBuildings.place(p, level, H, ground, true);
+        helper.assertTrue(again.isPresent(), "Placed again for nothing");
+        var placed = data.buildings(tribe.id()).get(0);
+        helper.assertTrue(!placed.done() && placed.repairing(), "It goes up as a repair");
+        again.get().retire();
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
     /** A town builds in timber until it holds a trait's city; its leader may then choose that trait's look for new buildings. */
     @GameTest(template = "floor", batch = "town_looks", timeoutTicks = 100)
     public static void aTownTakesATraitsLookOnceItHoldsOneOfItsCities(GameTestHelper helper) {

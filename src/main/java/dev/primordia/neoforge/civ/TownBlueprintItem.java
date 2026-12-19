@@ -44,7 +44,14 @@ public class TownBlueprintItem extends Item {
         if (!(ctx.getPlayer() instanceof ServerPlayer sp) || !(ctx.getLevel() instanceof ServerLevel level))
             return InteractionResult.sidedSuccess(ctx.getLevel().isClientSide);
         BlockPos ground = ctx.getClickedFace() == Direction.UP ? ctx.getClickedPos().above() : ctx.getClickedPos().relative(ctx.getClickedFace());
-        TownBuildings.place(sp, level, TownBuildings.kindOf(ctx.getItemInHand()), ground);
+        ItemStack stack = ctx.getItemInHand();
+        TownBuilding kind = TownBuildings.kindOf(stack);
+        if (sp.isShiftKeyDown() && TownBuildings.packUpClick(sp, level, ground, stack)) {
+            TownBuildings.planOf(sp).ifPresent(p -> stack.set(TownBuildings.PLAN.get(), p));
+            return InteractionResult.SUCCESS;
+        }
+        boolean packed = kind.id.equals(stack.get(TownBuildings.PACKED.get()));
+        if (TownBuildings.place(sp, level, kind, ground, packed).isPresent() && packed) stack.remove(TownBuildings.PACKED.get());
         TownBuildings.planOf(sp).ifPresent(p -> ctx.getItemInHand().set(TownBuildings.PLAN.get(), p));
         return InteractionResult.SUCCESS;
     }
@@ -71,5 +78,9 @@ public class TownBlueprintItem extends Item {
                 .withStyle(ChatFormatting.GRAY));
         lines.add(Notify.text("civ.town_blueprint_item.right_click_air_see").withStyle(ChatFormatting.DARK_GRAY));
         lines.add(Notify.text("civ.town_blueprint_item.right_click_plot_build").withStyle(ChatFormatting.DARK_GRAY));
+        lines.add(Notify.text("civ.town_blueprint_item.sneak_use_building_move").withStyle(ChatFormatting.DARK_GRAY));
+        String packed = stack.get(TownBuildings.PACKED.get());
+        if (packed != null) lines.add(Notify.text("civ.town_blueprint_item.carries_packed",
+                TownBuilding.byId(packed).map(b -> b.displayName).orElse(packed)).withStyle(ChatFormatting.GOLD));
     }
 }

@@ -25,6 +25,18 @@ import java.util.List;
 public final class TerrainScriptFunction implements DensityFunction {
     private static final Codec<TerrainScript.Kind> KIND = Codec.STRING.xmap(TerrainScript.Kind::byName, k -> k.name().toLowerCase(java.util.Locale.ROOT));
 
+    private static final Codec<TerrainScript.Paint> PAINT = RecordCodecBuilder.create(i -> i.group(
+            Codec.STRING.xmap(TerrainScript.Zone::byName, z -> z.name().toLowerCase(java.util.Locale.ROOT)).fieldOf("zone").forGetter(TerrainScript.Paint::zone),
+            Codec.STRING.fieldOf("block").forGetter(TerrainScript.Paint::block),
+            Codec.INT.optionalFieldOf("depth", 1).forGetter(TerrainScript.Paint::depth),
+            Codec.DOUBLE.optionalFieldOf("cover", 1.0).forGetter(TerrainScript.Paint::cover)
+    ).apply(i, TerrainScript.Paint::new));
+
+    private static final Codec<TerrainScript.Fill> FILL = RecordCodecBuilder.create(i -> i.group(
+            Codec.STRING.fieldOf("block").forGetter(TerrainScript.Fill::block),
+            Codec.DOUBLE.fieldOf("share").forGetter(TerrainScript.Fill::share)
+    ).apply(i, TerrainScript.Fill::new));
+
     private static final Codec<TerrainScript.Layer> LAYER = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("name").forGetter(TerrainScript.Layer::name),
             KIND.fieldOf("kind").forGetter(TerrainScript.Layer::kind),
@@ -38,8 +50,11 @@ public final class TerrainScriptFunction implements DensityFunction {
             Codec.DOUBLE.optionalFieldOf("wobble", 0.0).forGetter(TerrainScript.Layer::wobble),
             Codec.DOUBLE.optionalFieldOf("width", 0.0).forGetter(TerrainScript.Layer::width),
             Codec.DOUBLE.optionalFieldOf("field", 1.0).forGetter(TerrainScript.Layer::field),
-            Codec.INT.optionalFieldOf("field_scale", 0).forGetter(TerrainScript.Layer::fieldScale)
-    ).apply(i, TerrainScript.Layer::new));
+            Codec.INT.optionalFieldOf("field_scale", 0).forGetter(TerrainScript.Layer::fieldScale),
+            PAINT.listOf().optionalFieldOf("paints", List.of()).forGetter(TerrainScript.Layer::paints),
+            FILL.optionalFieldOf("fill").forGetter(l -> java.util.Optional.ofNullable(l.fill()))
+    ).apply(i, (name, kind, cell, chance, minRadius, maxRadius, bias, relief, maxRelief, wobble, width, field, fieldScale, paints, fill) ->
+            new TerrainScript.Layer(name, kind, cell, chance, minRadius, maxRadius, bias, relief, maxRelief, wobble, width, field, fieldScale, paints, fill.orElse(null))));
 
     static final Codec<TerrainScript.Pad> PAD = RecordCodecBuilder.create(i -> i.group(
             Codec.INT.fieldOf("x").forGetter(TerrainScript.Pad::x),
@@ -86,6 +101,16 @@ public final class TerrainScriptFunction implements DensityFunction {
 
     public TerrainScript script() {
         return script;
+    }
+
+    /** The stamps as this world lays them. */
+    public StampField field() {
+        return field;
+    }
+
+    /** The plain ground's height at x, z, in blocks, before stamps and pads. */
+    public double plainGround(int x, int z) {
+        return blocks(plain.compute(new SinglePointContext(x, 0, z)));
     }
 
     private static double blocks(double offset) {

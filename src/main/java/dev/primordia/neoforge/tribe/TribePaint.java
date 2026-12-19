@@ -37,9 +37,30 @@ public final class TribePaint {
     public static final DeferredBlock<Pennant> PENNANT = BLOCKS.register("tribe_pennant", () -> new Pennant(
             BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(0.8f).sound(SoundType.WOOL).noOcclusion().noCollission()));
 
+    /**
+     * A straw bed: a low mat of straw a member sleeps on. Dens and the Mender's Hut are built with them; walk-through,
+     * so it never blocks a doorway.
+     */
+    public static final DeferredBlock<StrawBed> STRAW_BED = BLOCKS.register("straw_bed", () -> new StrawBed(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).strength(0.3f).sound(SoundType.GRASS).noOcclusion().noCollission().ignitedByLava()));
+
     static {
         ITEMS.registerSimpleBlockItem(PAINTED_PLANKS);
         ITEMS.registerSimpleBlockItem(PENNANT);
+        ITEMS.registerSimpleBlockItem(STRAW_BED);
+    }
+
+    /** The straw bed: three pixels of straw on the floor. */
+    public static final class StrawBed extends Block {
+        private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 3, 16);
+
+        public StrawBed(Properties p) { super(p); }
+
+        @Override
+        protected VoxelShape getShape(net.minecraft.world.level.block.state.BlockState s, net.minecraft.world.level.BlockGetter l,
+                                      net.minecraft.core.BlockPos pos, net.minecraft.world.phys.shapes.CollisionContext c) {
+            return SHAPE;
+        }
     }
 
     public static void register(IEventBus modBus) {
@@ -49,6 +70,7 @@ public final class TribePaint {
             if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.BUILDING_BLOCKS) {
                 e.accept(PAINTED_PLANKS.get());
                 e.accept(PENNANT.get());
+                e.accept(STRAW_BED.get());
             }
         });
     }
