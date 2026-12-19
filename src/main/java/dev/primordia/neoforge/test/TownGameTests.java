@@ -666,8 +666,8 @@ public final class TownGameTests {
         TownSavedData.get(server).tickOnlineDay(town.id());
         dev.primordia.neoforge.civ.rival.RivalCities.newDay(server);
         long after = TownSavedData.get(server).ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS);
-        long expect = dev.primordia.core.civ.rival.RivalCityRules.tribute(dev.primordia.core.civ.rival.HeldKind.KINDRED, near.level(), 1, 0)
-                .get(dev.primordia.core.sim.Resource.MATERIALS);
+        long expect = dev.primordia.core.civ.rival.CityWays.tribute(dev.primordia.core.civ.rival.RivalCityRules.tribute(
+                dev.primordia.core.civ.rival.HeldKind.KINDRED, near.level(), 1, 0), near.trait()).get(dev.primordia.core.sim.Resource.MATERIALS);
         helper.assertTrue(after - before == expect, "Tribute paid: " + (after - before) + " of " + expect);
 
         cleanUp(helper, tribe);
