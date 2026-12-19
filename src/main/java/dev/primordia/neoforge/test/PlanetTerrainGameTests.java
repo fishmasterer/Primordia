@@ -184,6 +184,116 @@ public final class PlanetTerrainGameTests {
         helper.succeed();
     }
 
+    /**
+     * Stamp materials: every block a script names is a real block, every planet's biome places the painter first of
+     * its features, and the painter lays a stamp's blocks on rock (and only on rock) and stands a fluid in a bowl.
+     */
+    @GameTest(template = "floor", batch = "planets")
+    public static void stampsPaintTheirOwnBlocks(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        for (String p : PLANETS.keySet()) {
+            var script = script(level, p);
+            int paints = 0;
+            for (var layer : script.layers()) {
+                List<String> blocks = new ArrayList<>(layer.paints().stream().map(dev.primordia.core.terrain.TerrainScript.Paint::block).toList());
+                if (layer.fill() != null) blocks.add(layer.fill().block());
+                paints += layer.paints().size();
+                for (String block : blocks) {
+                    helper.assertTrue(net.minecraft.core.registries.BuiltInRegistries.BLOCK.containsKey(ResourceLocation.parse(block)), p + " " + layer.name() + ": no block called " + block);
+                }
+            }
+            helper.assertTrue(paints > 0, p + "'s stamps have blocks of their own");
+            Biome biome = level.registryAccess().registryOrThrow(Registries.BIOME)
+                    .getOrThrow(ResourceKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(Primordia.MODID, PLANETS.get(p))));
+            var first = biome.getGenerationSettings().features().get(0);
+            helper.assertTrue(first.size() > 0 && first.get(0).unwrapKey().map(k -> k.location().getPath().equals("stamp_paint")).orElse(false),
+                    p + "'s biome places the stamp painter before anything else");
+        }
+        // A mesa wide enough to cover the test's ground, and a pit beside it holding water.
+        net.minecraft.core.BlockPos at = helper.absolutePos(new net.minecraft.core.BlockPos(2, 2, 2));
+        var mesa = new dev.primordia.core.terrain.TerrainScript.Layer("mesas", dev.primordia.core.terrain.TerrainScript.Kind.MESA, 4096, 1, 3000, 3000, 1, 0.01, 30, 0, 0, 1, 0,
+                List.of(new dev.primordia.core.terrain.TerrainScript.Paint(dev.primordia.core.terrain.TerrainScript.Zone.TOP, "minecraft:calcite", 2, 1.0)), null);
+        var pit = new dev.primordia.core.terrain.TerrainScript.Layer("pits", dev.primordia.core.terrain.TerrainScript.Kind.PIT, 4096, 1, 3000, 3000, 1, 0.01, 30, 0, 0, 1, 0,
+                List.of(), new dev.primordia.core.terrain.TerrainScript.Fill("minecraft:water", 0.5));
+        long salt = 1;
+        dev.primordia.core.terrain.StampField field = null;
+        // The one stamp of each sits somewhere in a 4096 cell; find a salt that puts both over this spot.
+        for (; salt < 4000 && field == null; salt++) {
+            var f = new dev.primordia.core.terrain.StampField(new dev.primordia.core.terrain.TerrainScript(List.of(mesa, pit), List.of()), salt);
+            if (f.paint(at.getX(), at.getZ()) != null && f.fill(at.getX(), at.getZ()) != null) field = f;
+        }
+        helper.assertTrue(field != null, "A stamp covers the test's ground");
+        String before = "";
+        for (int dy = 3; dy < 8; dy++) {
+            before += level.getBlockState(at.above(dy)).getBlock() + " ";
+            level.setBlockAndUpdate(at.above(dy), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        }
+        for (int dy = 0; dy < 3; dy++) level.setBlockAndUpdate(at.above(dy), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        int groundBefore = level.getHeight(Heightmap.Types.OCEAN_FLOOR, at.getX(), at.getZ()) - 1;
+        var filled = field.fill(at.getX(), at.getZ());
+        // The plain ground is said to stand so that the water's level is two blocks over the stone.
+        double plain = at.getY() + 4 - filled.above();
+        boolean changed = dev.primordia.neoforge.worldgen.StampPaintFeature.column(level, field, (x, z) -> plain, at.getX(), at.getZ(), Heightmap.Types.OCEAN_FLOOR);
+        helper.assertTrue(changed, "The painter changed the column");
+        helper.assertTrue(level.getBlockState(at.above(2)).is(net.minecraft.world.level.block.Blocks.CALCITE) && level.getBlockState(at.above(1)).is(net.minecraft.world.level.block.Blocks.CALCITE)
+                && level.getBlockState(at).is(net.minecraft.world.level.block.Blocks.STONE), "The top two blocks are the stamp's, the rock under them is left: before, above the stone: " + before + ", ground before at y " + groundBefore + ", ground found at y " + (level.getHeight(Heightmap.Types.OCEAN_FLOOR, at.getX(), at.getZ()) - 1)
+                        + ", stone laid from y " + at.getY() + ", blocks " + level.getBlockState(at) + " " + level.getBlockState(at.above(1)) + " " + level.getBlockState(at.above(2))
+                        + ", paint " + field.paint(at.getX(), at.getZ()));
+        helper.assertTrue(level.getBlockState(at.above(3)).is(net.minecraft.world.level.block.Blocks.WATER) && level.getBlockState(at.above(4)).is(net.minecraft.world.level.block.Blocks.WATER)
+                && level.getBlockState(at.above(5)).isAir(), "Water stands in the bowl up to its level and no higher");
+        for (int dy = 0; dy < 5; dy++) level.setBlockAndUpdate(at.above(dy), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        helper.succeed();
+    }
+
+    /**
+     * Regions: a planet's dimension file reads, its biome source lays every one of its biomes somewhere, each lies on
+     * the shapes it is named for, each carries the planet's tag, and its species are keyed on the home biome in all.
+     */
+    @GameTest(template = "floor", batch = "planets", timeoutTicks = 400)
+    public static void planetsHaveRegions(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var ops = net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, level.registryAccess());
+        for (String p : new String[]{"hush", "scald"}) {
+            var file = level.getServer().getResourceManager().getResource(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "dimension/" + p + ".json")).orElseThrow();
+            com.google.gson.JsonElement json;
+            try (var reader = file.openAsReader()) {
+                json = com.google.gson.JsonParser.parseReader(reader);
+            } catch (java.io.IOException e) {
+                throw new RuntimeException(e);
+            }
+            var stem = net.minecraft.world.level.dimension.LevelStem.CODEC.parse(ops, json);
+            helper.assertTrue(stem.result().isPresent(), p + "'s dimension file reads: " + stem.error().map(Object::toString).orElse(""));
+            var generator = (NoiseBasedChunkGenerator) stem.result().get().generator();
+            var random = RandomState.create(generator.generatorSettings().value(), level.registryAccess().lookupOrThrow(Registries.NOISE), SEED);
+            var planet = Planets.get(Primordia.MODID + ":" + p).orElseThrow();
+            var tag = net.minecraft.tags.TagKey.create(Registries.BIOME, ResourceLocation.parse(planet.life().tag()));
+            var stamps = dev.primordia.neoforge.worldgen.StampPaintFeature.script(random).orElseThrow().field();
+            Map<String, Integer> seen = new LinkedHashMap<>();
+            int onShape = 0, shaped = 0;
+            for (int x = -1500; x <= 1500; x += 12) for (int z = -1500; z <= 1500; z += 12) {
+                var biome = generator.getBiomeSource().getNoiseBiome(x >> 2, 20, z >> 2, random.sampler());
+                String id = biome.unwrapKey().orElseThrow().location().getPath();
+                seen.merge(id, 1, Integer::sum);
+                helper.assertTrue(biome.is(tag), id + " carries " + planet.life().tag());
+                helper.assertTrue(dev.primordia.neoforge.wild.spawn.SpawnProbe.biomeId(biome).equals(planet.life().biome()), id + "'s species are the planet's own");
+                if (id.equals("hush_basins")) {
+                    shaped++;
+                    if (stamps.covered(stamps.layer("basins"), x & ~3, z & ~3, 1.0)) onShape++;
+                }
+                if (id.equals("scald_cinder")) {
+                    shaped++;
+                    if (stamps.covered(stamps.layer("volcanoes"), x & ~3, z & ~3, 1.05)) onShape++;
+                }
+            }
+            int biomes = generator.getBiomeSource().possibleBiomes().size();
+            helper.assertTrue(biomes == 4 && seen.size() == 4, p + " has four regions and all are found: " + seen);
+            for (var e : seen.entrySet()) helper.assertTrue(e.getValue() > 300, p + ": " + e.getKey() + " is more than a speck: " + seen);
+            helper.assertTrue(shaped > 0 && onShape > shaped * 0.95, p + ": its shape's region lies on the shape: " + onShape + " of " + shaped);
+            LOG.info("{} regions over its charted area: {}", p, seen);
+        }
+        helper.succeed();
+    }
+
     /** Every ore a planet's biome places can replace the planet's rock, and every carver can cut it. */
     @GameTest(template = "floor", batch = "planets")
     public static void planetOresAndCavesFitTheirRock(GameTestHelper helper) {
@@ -257,6 +367,7 @@ public final class PlanetTerrainGameTests {
             Ground g = planet(level, p);
             var depth = g.random().router().depth();
             int sea = g.settings().seaLevel();
+            var stamps = dev.primordia.neoforge.worldgen.StampPaintFeature.script(g.random()).orElse(null);
             for (int step : new int[]{4, 1}) {
                 double[][] h = new double[size + 1][size + 1];
                 // depth is 0 at the ground; at y 128 it is the ground's offset.
@@ -268,7 +379,18 @@ public final class PlanetTerrainGameTests {
                     all[i * size + j] = h[i][j];
                     double slope = ((h[i + 1][j] - h[i][j]) + (h[i][j + 1] - h[i][j])) / step;
                     int tone = (int) Math.max(0, Math.min(255, 40 + (h[i][j] - 30) * 1.7 - slope * 70));
-                    img.setRGB(i, j, h[i][j] < sea ? (tone / 3) << 16 | (tone / 2) << 8 | Math.min(255, tone + 70) : tone << 16 | tone << 8 | tone);
+                    int x = (i - size / 2) * step, z = (j - size / 2) * step;
+                    // A stamp's own blocks show in their map colours; the rest is the planet's plain ground, in grey.
+                    var painted = stamps == null ? null : stamps.field().paint(x, z);
+                    var filled = stamps == null ? null : stamps.field().fill(x, z);
+                    String block = filled != null ? filled.block() : painted != null ? painted.block() : null;
+                    int rgb = tone << 16 | tone << 8 | tone;
+                    if (block != null) {
+                        int c = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(ResourceLocation.parse(block)).defaultMapColor().col;
+                        double k = filled != null ? 1.0 : 0.35 + tone / 255.0 * 0.9;
+                        rgb = (int) Math.min(255, (c >> 16 & 255) * k) << 16 | (int) Math.min(255, (c >> 8 & 255) * k) << 8 | (int) Math.min(255, (c & 255) * k);
+                    }
+                    img.setRGB(i, j, h[i][j] < sea && filled == null ? (tone / 3) << 16 | (tone / 2) << 8 | Math.min(255, tone + 70) : rgb);
                 }
                 try {
                     javax.imageio.ImageIO.write(img, "png", new File(dir, p + (step == 1 ? "-close" : "-wide") + ".png"));

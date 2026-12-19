@@ -104,8 +104,13 @@ PLANETS = {
 }
 
 
-def layer(name, kind, cell, chance, radius, relief, max_relief, bias=1.0, wobble=0.0, width=0.0, field=1.0, field_scale=0):
-    """One kind of stamp scattered over a planet (TerrainScript.Layer says what each number means)."""
+def layer(name, kind, cell, chance, radius, relief, max_relief, bias=1.0, wobble=0.0, width=0.0, field=1.0, field_scale=0,
+          paint=(), fill=None):
+    """One kind of stamp scattered over a planet (TerrainScript.Layer says what each number means).
+
+    paint is the stamp's own blocks: (zone, block, depth, cover) for each, zones being floor, wall, rim, skirt, top
+    and side. fill is (block, share): what stands in its bowl and how full.
+    """
     out = {"name": name, "kind": kind, "cell": cell, "chance": chance, "min_radius": radius[0], "max_radius": radius[1],
            "bias": bias, "relief": relief, "max_relief": max_relief}
     if wobble:
@@ -115,6 +120,10 @@ def layer(name, kind, cell, chance, radius, relief, max_relief, bias=1.0, wobble
     if field < 1:
         out["field"] = field
         out["field_scale"] = field_scale
+    if paint:
+        out["paints"] = [{"zone": z, "block": "minecraft:" + b, "depth": d, "cover": c} for z, b, d, c in paint]
+    if fill:
+        out["fill"] = {"block": "minecraft:" + fill[0], "share": fill[1]}
     return out
 
 
@@ -122,75 +131,192 @@ def layer(name, kind, cell, chance, radius, relief, max_relief, bias=1.0, wobble
 SCRIPTS = {
     "hush": [
         # Old impact basins a few hundred blocks across, with a central peak.
-        layer("basins", "crater", 512, 0.5, (90, 190), 0.16, 30, bias=1.6, wobble=0.07),
+        layer("basins", "crater", 512, 0.5, (90, 190), 0.16, 30, bias=1.6, wobble=0.07,
+              paint=[("floor", "smooth_basalt", 3, 0.9), ("rim", "calcite", 2, 0.6), ("skirt", "calcite", 1, 0.3)]),
         # The craters you see from the ship.
-        layer("craters", "crater", 176, 0.6, (20, 64), 0.32, 20, bias=2.0, wobble=0.05),
+        layer("craters", "crater", 176, 0.6, (20, 64), 0.32, 20, bias=2.0, wobble=0.05,
+              paint=[("floor", "smooth_basalt", 2, 0.8), ("rim", "calcite", 2, 0.85), ("skirt", "calcite", 1, 0.45)]),
         # Pocks underfoot.
-        layer("pocks", "crater", 40, 0.6, (5, 14), 0.42, 6, bias=2.0, field=0.6, field_scale=180),
+        layer("pocks", "crater", 40, 0.6, (5, 14), 0.42, 6, bias=2.0, field=0.6, field_scale=180,
+              paint=[("rim", "calcite", 1, 0.5)]),
         # Winding channels where the ground split.
-        layer("rilles", "rille", 448, 0.45, (120, 300), 0.06, 12, bias=1.0, wobble=0.25, width=0.035),
+        layer("rilles", "rille", 448, 0.45, (120, 300), 0.06, 12, bias=1.0, wobble=0.25, width=0.035,
+              paint=[("floor", "smooth_basalt", 2, 0.9)]),
         # Needle rocks, standing together in fields.
-        layer("spires", "spire", 36, 0.7, (8, 14), 3.6, 52, bias=1.3, field=0.28, field_scale=260),
+        layer("spires", "spire", 36, 0.7, (8, 14), 3.6, 52, bias=1.3, field=0.28, field_scale=260,
+              paint=[("top", "calcite", 56, 0.92), ("top", "diorite", 56, 1.0), ("skirt", "calcite", 2, 0.5)]),
     ],
     "scald": [
         # Volcanoes, each with a bowl in its summit.
-        layer("volcanoes", "cone", 448, 0.5, (60, 140), 0.55, 70, bias=1.5, wobble=0.08),
+        layer("volcanoes", "cone", 448, 0.5, (60, 140), 0.55, 70, bias=1.5, wobble=0.08,
+              paint=[("floor", "magma_block", 3, 1.0), ("rim", "obsidian", 2, 0.7), ("side", "smooth_basalt", 2, 0.55)],
+              fill=("lava", 0.45)),
         # Channels cut down to the lava level, so they run molten.
-        layer("lava channels", "rille", 384, 0.55, (150, 320), 0.2, 30, wobble=0.3, width=0.04),
+        layer("lava channels", "rille", 384, 0.55, (150, 320), 0.2, 30, wobble=0.3, width=0.04,
+              paint=[("floor", "magma_block", 2, 0.7), ("wall", "obsidian", 2, 0.35)]),
         # Walls of basalt.
-        layer("basalt ridges", "ridge", 288, 0.5, (80, 200), 0.15, 24, wobble=0.3, width=0.08),
+        layer("basalt ridges", "ridge", 288, 0.5, (80, 200), 0.15, 24, wobble=0.3, width=0.08,
+              paint=[("top", "smooth_basalt", 8, 1.0), ("side", "smooth_basalt", 4, 0.8)]),
         # Tables of old ash, standing together.
-        layer("ash mesas", "mesa", 128, 0.6, (30, 80), 0.4, 18, bias=1.5, wobble=0.25, field=0.4, field_scale=320),
+        layer("ash mesas", "mesa", 128, 0.6, (30, 80), 0.4, 18, bias=1.5, wobble=0.25, field=0.4, field_scale=320,
+              paint=[("top", "tuff", 4, 0.9), ("side", "tuff", 18, 0.75)]),
         # Holes where a lava tube's roof fell in.
-        layer("collapse pits", "pit", 48, 0.5, (6, 14), 1.5, 16, wobble=0.15, field=0.3, field_scale=200),
+        layer("collapse pits", "pit", 48, 0.5, (6, 14), 1.5, 16, wobble=0.15, field=0.3, field_scale=200,
+              paint=[("floor", "magma_block", 2, 0.8), ("wall", "obsidian", 2, 0.4)]),
     ],
     "selke": [
         # Volcano islands, standing in arcs.
-        layer("islands", "cone", 320, 0.6, (50, 120), 0.5, 48, bias=1.4, wobble=0.12, field=0.45, field_scale=520),
+        layer("islands", "cone", 320, 0.6, (50, 120), 0.5, 48, bias=1.4, wobble=0.12, field=0.45, field_scale=520,
+              paint=[("floor", "prismarine", 2, 1.0), ("rim", "stone", 3, 0.9), ("side", "stone", 3, 0.5)],
+              fill=("water", 0.6)),
         # Reef tables that reach the surface or stop just short of it.
-        layer("reef tables", "mesa", 144, 0.45, (30, 70), 1.0, 21, bias=1.5, wobble=0.28, field=0.5, field_scale=380),
+        layer("reef tables", "mesa", 144, 0.45, (30, 70), 1.0, 21, bias=1.5, wobble=0.28, field=0.5, field_scale=380,
+              paint=[("top", "calcite", 2, 0.7), ("side", "prismarine", 21, 0.8)]),
         # Sea stacks.
-        layer("stacks", "spire", 40, 0.6, (8, 14), 3.6, 44, bias=1.3, field=0.22, field_scale=240),
+        layer("stacks", "spire", 40, 0.6, (8, 14), 3.6, 44, bias=1.3, field=0.22, field_scale=240,
+              paint=[("top", "dark_prismarine", 48, 0.85), ("top", "prismarine", 48, 1.0)]),
         # Trenches in the sea floor.
-        layer("trenches", "rille", 448, 0.5, (200, 400), 0.12, 34, wobble=0.3, width=0.07),
+        layer("trenches", "rille", 448, 0.5, (200, 400), 0.12, 34, wobble=0.3, width=0.07,
+              paint=[("floor", "magma_block", 1, 0.12), ("floor", "cobbled_deepslate", 2, 0.85)]),
     ],
     "brumal": [
         # Glacier plateaus with sheer edges.
-        layer("glaciers", "mesa", 512, 0.6, (80, 200), 0.3, 26, bias=1.3, wobble=0.3),
+        layer("glaciers", "mesa", 512, 0.6, (80, 200), 0.3, 26, bias=1.3, wobble=0.3,
+              paint=[("top", "packed_ice", 6, 0.8), ("side", "blue_ice", 26, 0.85)]),
         # Fields of crevasses.
-        layer("crevasses", "rille", 192, 0.6, (90, 160), 0.3, 22, wobble=0.2, width=0.04, field=0.4, field_scale=300),
+        layer("crevasses", "rille", 192, 0.6, (90, 160), 0.3, 22, wobble=0.2, width=0.04, field=0.4, field_scale=300,
+              paint=[("floor", "blue_ice", 3, 1.0), ("wall", "blue_ice", 8, 0.9)]),
         # Ridges where the ice was pushed together.
-        layer("pressure ridges", "ridge", 176, 0.5, (60, 140), 0.1, 10, wobble=0.3, width=0.08),
+        layer("pressure ridges", "ridge", 176, 0.5, (60, 140), 0.1, 10, wobble=0.3, width=0.08,
+              paint=[("top", "packed_ice", 6, 1.0), ("side", "packed_ice", 3, 0.6)]),
         # Ice domes.
-        layer("ice domes", "dome", 96, 0.4, (20, 50), 0.4, 14, bias=1.4, wobble=0.1),
+        layer("ice domes", "dome", 96, 0.4, (20, 50), 0.4, 14, bias=1.4, wobble=0.1,
+              paint=[("top", "blue_ice", 4, 0.8)]),
     ],
     "fallow": [
         # Mesas and buttes, worn and standing in groups.
-        layer("mesas", "mesa", 256, 0.5, (24, 110), 0.6, 30, bias=2.0, wobble=0.28, field=0.55, field_scale=400),
+        layer("mesas", "mesa", 256, 0.5, (24, 110), 0.6, 30, bias=2.0, wobble=0.28, field=0.55, field_scale=400,
+              paint=[("top", "terracotta", 3, 0.85), ("side", "brown_terracotta", 30, 0.6), ("side", "terracotta", 30, 1.0)]),
         # River beds, long dry.
-        layer("dry rivers", "rille", 512, 0.55, (200, 420), 0.05, 9, wobble=0.35, width=0.05),
+        layer("dry rivers", "rille", 512, 0.55, (200, 420), 0.05, 9, wobble=0.35, width=0.05,
+              paint=[("floor", "packed_mud", 2, 0.85)]),
         # Dune crests.
-        layer("dunes", "ridge", 112, 0.7, (40, 100), 0.12, 7, wobble=0.15, width=0.2, field=0.5, field_scale=350),
+        layer("dunes", "ridge", 112, 0.7, (40, 100), 0.12, 7, wobble=0.15, width=0.2, field=0.5, field_scale=350,
+              paint=[("top", "smooth_sandstone", 2, 0.85), ("side", "sandstone", 2, 0.6)]),
         # Craters almost worn away.
-        layer("old craters", "crater", 256, 0.3, (40, 120), 0.1, 9, bias=1.5, wobble=0.1),
+        layer("old craters", "crater", 256, 0.3, (40, 120), 0.1, 9, bias=1.5, wobble=0.1,
+              paint=[("floor", "packed_mud", 1, 0.4)]),
     ],
     "loft": [
         # Flat-topped rises on the islands.
-        layer("terraces", "mesa", 160, 0.5, (24, 70), 0.3, 12, bias=1.5, wobble=0.28),
+        layer("terraces", "mesa", 160, 0.5, (24, 70), 0.3, 12, bias=1.5, wobble=0.28,
+              paint=[("side", "stone", 12, 0.9)]),
         # Standing stones, in groups.
-        layer("tors", "spire", 40, 0.6, (8, 13), 2.6, 30, bias=1.3, field=0.25, field_scale=220),
+        layer("tors", "spire", 40, 0.6, (8, 13), 2.6, 30, bias=1.3, field=0.25, field_scale=220,
+              paint=[("top", "andesite", 34, 0.8), ("top", "stone", 34, 1.0), ("skirt", "mossy_cobblestone", 1, 0.35)]),
         # Soft hills.
-        layer("knolls", "dome", 96, 0.5, (18, 44), 0.35, 12, bias=1.3, wobble=0.15),
+        layer("knolls", "dome", 96, 0.5, (18, 44), 0.35, 12, bias=1.3, wobble=0.15,
+              paint=[("top", "moss_block", 1, 0.25)]),
     ],
     "verdance": [
         # Great rounded hills, as if over buried roots.
-        layer("root domes", "dome", 192, 0.6, (30, 80), 0.5, 30, bias=1.3, wobble=0.2),
+        layer("root domes", "dome", 192, 0.6, (30, 80), 0.5, 30, bias=1.3, wobble=0.2,
+              paint=[("top", "podzol", 1, 0.5), ("top", "rooted_dirt", 1, 0.3), ("skirt", "moss_block", 1, 0.5)]),
         # Sinkholes.
-        layer("sinkholes", "pit", 64, 0.5, (8, 22), 1.4, 24, wobble=0.15, field=0.35, field_scale=260),
+        layer("sinkholes", "pit", 64, 0.5, (8, 22), 1.4, 24, wobble=0.15, field=0.35, field_scale=260,
+              paint=[("floor", "mud", 2, 1.0), ("wall", "moss_block", 3, 0.7)], fill=("water", 0.35)),
         # Wide winding valleys where the mist gathers.
-        layer("mist valleys", "rille", 448, 0.55, (150, 350), 0.1, 20, wobble=0.35, width=0.1),
+        layer("mist valleys", "rille", 448, 0.55, (150, 350), 0.1, 20, wobble=0.35, width=0.1,
+              paint=[("floor", "moss_block", 1, 0.6), ("floor", "mud", 1, 0.4)]),
     ],
 }
+
+# The regions (layer 4): each planet's biomes and where they lie. "home" is the planet's first biome, which its
+# species and habitat are keyed on; every other region is that biome's file with "effects" changed and its own ground.
+# A region lies where the planet's own shapes are: "erosion" and "ridges" each name a layer of the terrain script and
+# a measure of it ("field": where its stamps gather; "cover": on one of its stamps, out to a share of its radius),
+# and "base" is the slow noise the plain ground is drawn from (high where the ground is high).
+# Each region: (biome, base from-to, erosion, ridges, top block, block under it, effects). erosion and ridges are
+# 0 (outside), 1 (inside) or None (either).
+REGIONS = {
+    "hush": {
+        "home": "hush_plains",
+        "erosion": ("spires", "field", 1.0),
+        "ridges": ("basins", "cover", 0.95),
+        "regions": [
+            # Dust Plains: the grey ground between.
+            ("hush_plains", (-2.0, 0.42), 0, 0, None, None, {}),
+            # Calcite Highlands: the high pale ground.
+            ("hush_highlands", (0.42, 2.0), 0, 0, "calcite", "diorite", {"fog_color": 0x23232A}),
+            # Spire Reaches: where the needle rocks stand.
+            ("hush_spires", (-2.0, 2.0), 1, 0, "dripstone_block", "tuff",
+             {"fog_color": 0x1A1512, "particle": {"options": {"type": "minecraft:white_ash"}, "probability": 0.004}}),
+            # Basin Floors: the dark seas inside the great craters.
+            ("hush_basins", (-2.0, 2.0), None, 1, "smooth_basalt", "basalt", {"fog_color": 0x08080C}),
+        ],
+    },
+    "scald": {
+        "home": "scald_ash",
+        "erosion": ("ash mesas", "field", 1.0),
+        "ridges": ("volcanoes", "cover", 1.0),
+        "regions": [
+            # Ash Wastes: the broken ground between.
+            ("scald_ash", (-0.28, 2.0), 0, 0, None, None, {}),
+            # Ash Tables: where the mesas of old ash stand.
+            ("scald_tables", (-0.28, 2.0), 1, 0, "tuff", "basalt",
+             {"fog_color": 0x6A5A4A, "particle": {"options": {"type": "minecraft:white_ash"}, "probability": 0.12}}),
+            # Lava Basins: the low ground the lava fills.
+            ("scald_basins", (-2.0, -0.28), None, 0, "blackstone", "magma_block",
+             {"fog_color": 0x7A2A10, "sky_color": 0x4A1808, "particle": {"options": {"type": "minecraft:ash"}, "probability": 0.08}}),
+            # Cinder Slopes: the flanks of the volcanoes.
+            ("scald_cinder", (-2.0, 2.0), None, 1, "cobbled_deepslate", "basalt",
+             {"fog_color": 0x3A2A28, "particle": {"options": {"type": "minecraft:ash"}, "probability": 0.15}}),
+        ],
+    },
+}
+
+
+def regions(p, settings):
+    """Writes a planet's region biomes, its biome source and tag, and the regions' own ground into its surface rule."""
+    spec = REGIONS[p]
+    data = os.path.join(ROOT, "..")
+    with open(os.path.join(ROOT, "biome", spec["home"] + ".json")) as f:
+        home = json.load(f)
+
+    def measure(m):
+        layer_name, kind, within = m
+        return {"type": "minecraft:flat_cache", "argument": {"type": "primordia:stamp_region", "script": f"primordia:{p}/offset",
+                                                             "layer": layer_name, "measure": kind, "within": within}}
+
+    settings["noise_router"]["erosion"] = measure(spec["erosion"])
+    settings["noise_router"]["ridges"] = measure(spec["ridges"])
+    span = {0: [-1.0, 0.5], 1: [0.5, 2.0], None: [-2.0, 2.0]}
+    biomes, ground = [], []
+    for biome, base, erosion, ridges, top, under, effects in spec["regions"]:
+        if biome != spec["home"]:
+            made = json.loads(json.dumps(home))
+            made["effects"].update(effects)
+            write(os.path.join(ROOT, "biome", biome + ".json"), made)
+        biomes.append({"biome": f"primordia:{biome}", "parameters": {
+            "temperature": 0.0, "humidity": 0.0, "continentalness": [base[0], base[1]], "erosion": span[erosion],
+            "weirdness": span[ridges], "depth": 0.0, "offset": 0.0}})
+        if top:
+            def floor(deep):
+                return {"type": "minecraft:stone_depth", "offset": 0, "surface_type": "floor", "add_surface_depth": deep, "secondary_depth_range": 0}
+            ground.append({"type": "minecraft:condition", "if_true": {"type": "minecraft:biome", "biome_is": [f"primordia:{biome}"]}, "then_run": {
+                "type": "minecraft:sequence", "sequence": [
+                    {"type": "minecraft:condition", "if_true": floor(False), "then_run": {"type": "minecraft:block", "result_state": {"Name": "minecraft:" + top}}},
+                    {"type": "minecraft:condition", "if_true": floor(True), "then_run": {"type": "minecraft:block", "result_state": {"Name": "minecraft:" + under}}}]}})
+    # The regions' ground goes in right after the bedrock floor, ahead of the planet's own ground. A rule already
+    # there from an earlier run is replaced.
+    rules = [r for r in settings["surface_rule"]["sequence"] if r.get("if_true", {}).get("type") != "minecraft:biome"]
+    settings["surface_rule"]["sequence"] = rules[:1] + ground + rules[1:]
+    with open(os.path.join(data, "dimension", p + ".json")) as f:
+        dimension = json.load(f)
+    dimension["generator"]["biome_source"] = {"type": "minecraft:multi_noise", "biomes": biomes}
+    write(os.path.join(data, "dimension", p + ".json"), dimension)
+    write(os.path.join(data, "tags", "worldgen", "biome", "is_" + p + ".json"), {"values": [b["biome"] for b in biomes]})
+
 
 # How quickly density grows with depth below the ground. Vanilla's is about this near its plains.
 SHARPNESS = 16.0
@@ -289,6 +415,8 @@ def build(p, spec):
                                    "argument1": {"type": "minecraft:squeeze", "argument": mul(0.64, {"type": "minecraft:interpolated", "argument": {
                                        "type": "minecraft:blend_density", "argument": slides(caves(p, sloped))}})},
                                    "argument2": add("minecraft:overworld/caves/noodle", f"primordia:{p}/pad_solid")}
+    if p in REGIONS:
+        regions(p, settings)
     write(path, settings)
 
 

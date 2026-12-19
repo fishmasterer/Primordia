@@ -25,6 +25,7 @@ public final class TerrainTests {
         fields();
         pads();
         limits();
+        materials();
         if (args.length > 0) draw(new File(args[0]));
         System.out.println("Terrain tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -152,6 +153,59 @@ public final class TerrainTests {
         }
         check("stamps stay inside the rise and drop the script promises", within);
         check("names are read whatever their case", Kind.byName("Crater") == Kind.CRATER);
+    }
+
+    private static void materials() {
+        var Z = TerrainScript.Zone.FLOOR;
+        check("a crater has a floor, a wall, a rim and thrown rock that thins out",
+                StampShapes.zone(Kind.CRATER, 0.2).zone() == TerrainScript.Zone.FLOOR && StampShapes.zone(Kind.CRATER, 0.7).zone() == TerrainScript.Zone.WALL
+                        && StampShapes.zone(Kind.CRATER, 1.0).zone() == TerrainScript.Zone.RIM && StampShapes.zone(Kind.CRATER, 1.3).zone() == TerrainScript.Zone.SKIRT
+                        && StampShapes.zone(Kind.CRATER, 1.5).strength() < StampShapes.zone(Kind.CRATER, 1.2).strength() && StampShapes.zone(Kind.CRATER, 1.7) == null);
+        check("a cone has a bowl floor, a rim and flanks", StampShapes.zone(Kind.CONE, 0.1).zone() == Z
+                && StampShapes.zone(Kind.CONE, 0.25).zone() == TerrainScript.Zone.RIM && StampShapes.zone(Kind.CONE, 0.6).zone() == TerrainScript.Zone.SIDE);
+        check("a channel has a floor and walls", StampShapes.lineZone(Kind.RILLE, 0.2, 0.1).zone() == Z && StampShapes.lineZone(Kind.RILLE, 0.8, 0.1).zone() == TerrainScript.Zone.WALL);
+        check("lava stands inside a cone's bowl, under its rim", StampShapes.fillLevel(Kind.CONE, 60, 0.45) > StampShapes.round(Kind.CONE, 0, 60, 100)
+                && StampShapes.fillLevel(Kind.CONE, 60, 0.45) < StampShapes.round(Kind.CONE, 0.2, 60, 100) - 5);
+        check("water stands in a pit below the land", StampShapes.fillLevel(Kind.PIT, 20, 0.35) < -10);
+
+        var mesa = new Layer("mesas", Kind.MESA, 256, 1, 100, 100, 1, 0.3, 30, 0, 0, 1, 0,
+                List.of(new TerrainScript.Paint(TerrainScript.Zone.TOP, "red", 3, 1.0), new TerrainScript.Paint(TerrainScript.Zone.SIDE, "brown", 30, 1.0)), null);
+        var spire = new Layer("spires", Kind.SPIRE, 64, 1, 10, 10, 1, 3, 30, 0, 0, 1, 0,
+                List.of(new TerrainScript.Paint(TerrainScript.Zone.TOP, "white", 30, 1.0)), null);
+        var field = new StampField(new TerrainScript(List.of(mesa, spire), List.of(new Pad(5000, 5000, 16, 28, 0))), 3);
+        var m = field.stamp(0, 0, 0);
+        var sp = field.stamp(1, 40, 40);
+        var top = field.paint((int) m.x() + 30, (int) m.z());
+        check("a mesa's top is its top block", top != null && (top.block().equals("red") || top.block().equals("white")));
+        var body = field.paint((int) sp.x(), (int) sp.z());
+        check("a later layer lies over an earlier one, and a spire is rock all the way down", body != null && body.block().equals("white") && body.depth() == 30);
+        check("nothing is painted on a pad", field.paint(5000, 5000) == null);
+        int specks = 0, spots = 0;
+        var thin = new StampField(new TerrainScript(List.of(new Layer("mesas", Kind.MESA, 256, 1, 100, 100, 1, 0.3, 30, 0, 0, 1, 0,
+                List.of(new TerrainScript.Paint(TerrainScript.Zone.TOP, "red", 1, 0.3)), null)), List.of()), 3);
+        var t = thin.stamp(0, 0, 0);
+        for (int dx = -40; dx <= 40; dx++) for (int dz = -40; dz <= 40; dz++) {
+            spots++;
+            if (thin.paint((int) t.x() + dx, (int) t.z() + dz) != null) specks++;
+        }
+        check("a paint that covers a share of its zone leaves the rest showing", Math.abs(specks / (double) spots - 0.3) < 0.05);
+        check("the same spot is always painted the same", java.util.Objects.equals(thin.paint((int) t.x() + 3, (int) t.z() + 7), thin.paint((int) t.x() + 3, (int) t.z() + 7)));
+
+        var volcano = new Layer("volcanoes", Kind.CONE, 448, 1, 100, 100, 1, 0.55, 70, 0, 0, 1, 0, List.of(), new TerrainScript.Fill("lava", 0.45));
+        var lava = new StampField(new TerrainScript(List.of(volcano), List.of()), 8);
+        var v = lava.stamp(0, 0, 0);
+        var in = lava.fill((int) v.x() + 5, (int) v.z());
+        check("a volcano's bowl holds lava, its flank none", in != null && in.block().equals("lava") && in.centreX() == v.x()
+                && lava.fill((int) v.x() + 60, (int) v.z()) == null);
+        var padded = new StampField(new TerrainScript(List.of(volcano), List.of(new Pad((int) v.x() + 120, (int) v.z(), 16, 28, 0))), 8);
+        check("a bowl by a pad stays dry", padded.fill((int) v.x() + 5, (int) v.z()) == null);
+        boolean refused = false;
+        try {
+            new Layer("spires", Kind.SPIRE, 64, 1, 10, 10, 1, 3, 30, 0, 0, 1, 0, List.of(), new TerrainScript.Fill("lava", 0.4));
+        } catch (IllegalArgumentException e) {
+            refused = true;
+        }
+        check("only a bowl holds a fill", refused);
     }
 
     /** Hush's stamps as tools/worldgen/planets.py has them, and one of each other kind, on flat ground. */

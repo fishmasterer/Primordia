@@ -1,1 +1,8 @@
-{ "values": [ "primordia:hush_plains" ] }
+{
+  "values": [
+    "primordia:hush_plains",
+    "primordia:hush_highlands",
+    "primordia:hush_spires",
+    "primordia:hush_basins"
+  ]
+}

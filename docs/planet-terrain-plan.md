@@ -66,9 +66,25 @@ each planet had a script saying which stamps to use, how many and how big. Ours 
 | Verdance | Its own settings and ground; root domes, sinkholes, mist valleys | Built |
 | Loft | Its own islands (no longer vanilla's preset), an island under every landing zone; terraces, tors and knolls | Built |
 
-Later in this layer: **stamp materials** (a stamp paints its own blocks: dark crater floors, bright rays of
-thrown rock, spire stone), **ages** (an old stamp is worn soft, a young one is sharp), and stamps that follow
-each other (pocks round a big crater, spires along a rille).
+**Stamp materials (built).** A stamp is made of its own blocks. Each stamp has zones (floor, wall, rim, skirt
+of thrown rock, top, side), and a layer's `paints` name a block, a depth and a cover for each zone. Cover under
+1 leaves specks of the planet's ground showing, and a skirt thins outward, so thrown rock fades into the land.
+A bowl can hold a `fill`: lava stands in Scald's volcanoes, water in Selke's island craters and Verdance's
+sinkholes. The feature `primordia:stamp_paint` lays them, first of a planet's features, reading the script out of
+the world's own generator, so the blocks always lie on the very stamps that shaped the ground.
+
+| Planet | Its stamps' blocks |
+|---|---|
+| Hush | Dark smooth-basalt basin and crater floors, pale calcite rims and thrown rock, white calcite spires, dark rille beds |
+| Scald | Magma and lava in the volcano bowls, obsidian rims, magma channel beds, smooth basalt ridges, tuff ash mesas |
+| Selke | Prismarine reefs with calcite tops, dark prismarine stacks, crater lakes on the islands, deepslate trenches flecked with magma |
+| Brumal | Packed-ice glacier tops with blue-ice cliffs, blue-ice crevasses and domes |
+| Fallow | Terracotta mesas, cracked packed-mud river beds, sandstone dune crests |
+| Verdance | Podzol and root domes with mossy hems, flooded sinkholes with mossy walls, moss and mud valley floors |
+| Loft | Stone terrace faces, andesite tors, mossy knolls |
+
+Later in this layer: **ages** (an old stamp is worn soft, a young one is sharp), and stamps that follow each
+other (pocks round a big crater, spires along a rille).
 
 ## Layer 3: under the ground
 
@@ -83,25 +99,33 @@ each other (pocks round a big crater, spires along a rille).
 
 ## Layer 4: regions
 
-Two to four biomes per planet, placed by the planet's own noises so a region matches its ground (the crater
-biome is where the craters are).
+Two to four biomes per planet, and a region lies exactly where its shapes are: the basin biome is on the
+basins, the spire biome where the spires stand.
 
-| Planet | Regions |
-|---|---|
-| Hush | Dust Plains, Crater Fields, Spire Reaches, Calcite Highlands |
-| Selke | Open Sea, Reef Shallows, Storm Isles, Trench |
-| Scald | Ash Wastes, Lava Basins, Glass Ridges |
-| Brumal | Tundra, Glacier Plateau, Frozen Sea |
-| Fallow | Waste, Salt Flats, Mesa |
-| Verdance | Canopy, Fungal Hollows, Bog |
-| Loft | Meadow Isles, Stone Isles |
+- **How.** The density function `primordia:stamp_region` answers 1 where a spot belongs to one layer of the
+  planet's terrain script (inside one of its fields, or on one of its stamps). The planet's noise router hands
+  two of these to the biome source as "erosion" and "ridges", with the plain ground's slow noise as
+  "continentalness", and a `minecraft:multi_noise` biome source picks the region from the three.
+- **Ground.** Each region has its own top block and the block under it, ahead of the planet's own in its
+  surface rule. Stamp materials still go on top.
+- **Air.** Each region has its own fog and sky colours and drifting particles.
+- **One set of species.** A planet's four species are the same in every region. `SpawnProbe.biomeId` answers
+  with the planet's home biome for any biome carrying the planet's tag, and the wild spawner, the species
+  generator and the Survey Lens all key on that. Every region biome is in the planet's tag.
+- `tools/worldgen/planets.py` holds the regions in one table and writes the biome files, the biome source,
+  the tag and the surface rule.
 
-- Biome source becomes `minecraft:multi_noise` over the planet's `continents`, `erosion` and `ridges`.
-- Surface rules branch on biome (salt flats are white, glass ridges are obsidian and tinted glass).
-- Code: a planet's species must stay the same four in every region. `PlanetLife.species` and the wild spawner
-  resolve any biome carrying the planet's tag (`primordia:is_hush`) to the planet's one `life.biome`. New
-  biomes join the tag. Terraforming's biome shift, hazards and the Journal are checked against the new ids.
-- Each region gets its own plants, rocks and ambient colour, and a line on the Journal's planet page.
+| Planet | Regions | State |
+|---|---|---|
+| Hush | Dust Plains, Calcite Highlands (high pale ground), Spire Reaches (dripstone ground under the needles), Basin Floors (dark basalt inside the great craters) | Built |
+| Scald | Ash Wastes, Ash Tables (tuff, thick white ash in the air), Lava Basins (blackstone shores, red sky), Cinder Slopes (the volcanoes' flanks) | Built |
+| Selke | Open Sea, Reef Shallows, Storm Isles, Trench | Next |
+| Brumal | Tundra, Glacier Plateau, Frozen Sea | Next |
+| Fallow | Waste, Dune Sea, Mesa | Next |
+| Verdance | Canopy, Fungal Hollows, Bog | Next |
+| Loft | Meadow Isles, Stone Isles | Next |
+
+Later in this layer: each region's own plants and rocks, and a line for each on the Journal's planet page.
 
 ## Layer 5: landmarks and landing zones
 
@@ -148,10 +172,10 @@ The real client is not needed, and the game test server has no planet dimensions
 - Game tests build each planet's generator straight from its settings and sample it:
   `planetsHaveTheirOwnGround` (heights on a fixed seed do not track the overworld's or each other's),
   `planetsFollowTheirTerrainScripts` (stamps show in the game's own generator, another seed moves them, every
-  zone has a pad), `planetOresAndCavesFitTheirRock` (the layer 3 rule) and `landingZonesAreLandable` (every
+  zone has a pad), `stampsPaintTheirOwnBlocks` (every named block exists, the painter runs first, and it paints rock and fills a bowl), `planetsHaveRegions` (the dimension files read, every region is found, lies on its shape and keeps the planet's species), `planetOresAndCavesFitTheirRock` (the layer 3 rule) and `landingZonesAreLandable` (every
   zone and Waymark spot is level and above the planet's sea).
-- `./gradlew runGameTestServer -PplanetMaps` draws each planet's real ground to `build/planet-maps/` and
-  stops. This is how a script is looked at and tuned, in about a minute.
+- `./gradlew runGameTestServer -PplanetMaps` draws each planet's real ground to `build/planet-maps/`, with each
+  stamp's blocks in their map colours, and stops. This is how a script is looked at and tuned, in about a minute.
 
 ## Risks
 
@@ -166,9 +190,8 @@ The real client is not needed, and the game test server has no planet dimensions
 1. Layer 1, the Scald fix, the stamp engine with pads, the tests and the map tool, and scripts for Hush,
    Scald, Selke, Brumal, Fallow and Verdance. **Built.**
 2. Tune each script from play.
-3. Atolls and lava-filled bowls (stamps that set their own fluid level).
-4. Stamp materials and ages.
-5. Layer 4 regions, two planets at a time, starting with Hush.
+4. Stamp materials. **Built.** Ages next.
+5. Layer 4 regions, two planets at a time. Hush and Scald **built**; the other five next.
 6. Layer 5 landing sites and Waymark ruins, then finds.
 7. Layer 6 generated planets: archetypes and the roll first (plain Java, testable alone), then runtime
    dimensions and the star chart.

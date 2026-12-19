@@ -34,8 +34,20 @@ public final class SpawnProbe {
     /** How high a perch must stand above the ground beside it to count as a cliff edge. */
     static final int PERCH_DROP = 8;
 
+    /**
+     * The biome id a biome's species are keyed on. A planet has several regions, each a biome of its own, but one
+     * set of species: every biome with the planet's tag answers with the planet's home biome, so its four species
+     * are the same in its crater fields as on its plains.
+     */
     public static String biomeId(Holder<Biome> biome) {
-        return biome.unwrapKey().map(k -> k.location().toString()).orElse("unknown");
+        String id = biome.unwrapKey().map(k -> k.location().toString()).orElse("unknown");
+        for (var planet : dev.primordia.neoforge.voyage.Planets.all().values()) {
+            var life = planet.life();
+            if (life.biome().isEmpty() || life.tag().isEmpty() || life.biome().equals(id)) continue;
+            ResourceLocation tag = ResourceLocation.tryParse(life.tag());
+            if (tag != null && biome.is(TagKey.create(Registries.BIOME, tag))) return life.biome();
+        }
+        return id;
     }
 
     /** Whether a biome has a tag, by tag id without the {@code #}. */

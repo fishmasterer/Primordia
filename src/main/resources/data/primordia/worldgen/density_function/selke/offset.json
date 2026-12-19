@@ -67,7 +67,31 @@
         "max_relief": 48,
         "wobble": 0.12,
         "field": 0.45,
-        "field_scale": 520
+        "field_scale": 520,
+        "paints": [
+          {
+            "zone": "floor",
+            "block": "minecraft:prismarine",
+            "depth": 2,
+            "cover": 1.0
+          },
+          {
+            "zone": "rim",
+            "block": "minecraft:stone",
+            "depth": 3,
+            "cover": 0.9
+          },
+          {
+            "zone": "side",
+            "block": "minecraft:stone",
+            "depth": 3,
+            "cover": 0.5
+          }
+        ],
+        "fill": {
+          "block": "minecraft:water",
+          "share": 0.6
+        }
       },
       {
         "name": "reef tables",
@@ -81,7 +105,21 @@
         "max_relief": 21,
         "wobble": 0.28,
         "field": 0.5,
-        "field_scale": 380
+        "field_scale": 380,
+        "paints": [
+          {
+            "zone": "top",
+            "block": "minecraft:calcite",
+            "depth": 2,
+            "cover": 0.7
+          },
+          {
+            "zone": "side",
+            "block": "minecraft:prismarine",
+            "depth": 21,
+            "cover": 0.8
+          }
+        ]
       },
       {
         "name": "stacks",
@@ -94,7 +132,21 @@
         "relief": 3.6,
         "max_relief": 44,
         "field": 0.22,
-        "field_scale": 240
+        "field_scale": 240,
+        "paints": [
+          {
+            "zone": "top",
+            "block": "minecraft:dark_prismarine",
+            "depth": 48,
+            "cover": 0.85
+          },
+          {
+            "zone": "top",
+            "block": "minecraft:prismarine",
+            "depth": 48,
+            "cover": 1.0
+          }
+        ]
       },
       {
         "name": "trenches",
@@ -107,7 +159,21 @@
         "relief": 0.12,
         "max_relief": 34,
         "wobble": 0.3,
-        "width": 0.07
+        "width": 0.07,
+        "paints": [
+          {
+            "zone": "floor",
+            "block": "minecraft:magma_block",
+            "depth": 1,
+            "cover": 0.12
+          },
+          {
+            "zone": "floor",
+            "block": "minecraft:cobbled_deepslate",
+            "depth": 2,
+            "cover": 0.85
+          }
+        ]
       }
     ],
     "pads": [

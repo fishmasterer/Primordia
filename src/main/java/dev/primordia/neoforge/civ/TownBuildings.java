@@ -106,6 +106,14 @@ public final class TownBuildings {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Plan>> PLAN =
             COMPONENTS.registerComponentType("town_plan", b -> b.persistent(Plan.CODEC).networkSynchronized(Plan.STREAM));
 
+    /**
+     * The building a Town Blueprint carries packed up (its kind's id): placing that kind again costs nothing. Set by
+     * {@link #packUp}, cleared when it is placed.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> PACKED =
+            COMPONENTS.registerComponentType("town_blueprint_packed", b -> b.persistent(com.mojang.serialization.Codec.STRING)
+                    .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8));
+
     public static final DeferredItem<TownBlueprintItem> TOWN_BLUEPRINT = ITEMS.registerItem("town_blueprint",
             TownBlueprintItem::new, new net.minecraft.world.item.Item.Properties().stacksTo(1));
 
@@ -245,6 +253,14 @@ public final class TownBuildings {
      * empty with the reason sent to the player.
      */
     public static Optional<WorkOrder> place(ServerPlayer p, ServerLevel level, TownBuilding kind, BlockPos ground) {
+        return place(p, level, kind, ground, false);
+    }
+
+    /**
+     * As {@link #place}; a {@code packed} building (one packed up to move) was paid for when it was first built: the
+     * stockpile pays nothing, and it goes up as a repair, with no second celebration.
+     */
+    public static Optional<WorkOrder> place(ServerPlayer p, ServerLevel level, TownBuilding kind, BlockPos ground, boolean packed) {
         var colony = dev.primordia.neoforge.voyage.Outposts.here(p, level);
         if (colony.isPresent()) return dev.primordia.neoforge.voyage.Outposts.place(p, level, colony.get(), kind, ground);
         Optional<Town> led = Roles.townFor(p, dev.primordia.core.civ.TownRoles.Act.BUILD);
@@ -262,7 +278,7 @@ public final class TownBuildings {
         Optional<CityPlan.Plot> plot = site.map(Site::plot);
         boolean ward = site.map(Site::ward).orElse(false);
         Optional<TownBuilding.Refusal> no = TownBuilding.refusal(kind, plot, ward, rings, built,
-                ledger.amount(Resource.MATERIALS), ledger.amount(Resource.WEALTH));
+                packed ? Long.MAX_VALUE : ledger.amount(Resource.MATERIALS), packed ? Long.MAX_VALUE : ledger.amount(Resource.WEALTH));
         Optional<Blueprint> bp = site.flatMap(st -> Blueprints.get(st.blueprint()));
         if (no.isEmpty() && bp.isEmpty()) return refuse(p, TownBuilding.Refusal.NO_PLOT, kind);
         BlockPos origin = site.map(Site::origin).orElse(ground);
@@ -283,11 +299,85 @@ public final class TownBuildings {
             return Optional.empty();
         }
         WorkData.get(p.server).setDirty();
-        data.putLedger(town.id(), ledger.spend(Map.of(Resource.MATERIALS, (long) kind.materials, Resource.WEALTH, (long) kind.wealth)));
-        data.addBuilding(town.id(), new TownBuilding.Placed(kind, plot.get(), o.id(), false, ward));
+        if (!packed) data.putLedger(town.id(), ledger.spend(Map.of(Resource.MATERIALS, (long) kind.materials, Resource.WEALTH, (long) kind.wealth)));
+        data.addBuilding(town.id(), new TownBuilding.Placed(kind, plot.get(), o.id(), false, ward, packed));
         level.playSound(null, origin, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
-        Notify.news(p, Notify.Tone.NEWS, "civ.town_buildings.planned_builders_raise_from", kind.displayName);
+        Notify.news(p, Notify.Tone.NEWS, packed ? "civ.town_buildings.moved_builders_raise" : "civ.town_buildings.planned_builders_raise_from", kind.displayName);
         return Optional.of(o);
+    }
+
+    // ---- moving -------------------------------------------------------------------------------------------------
+
+    /** A second sneak-use within this many ticks packs the building up (the first only asks). */
+    static final int CONFIRM_TICKS = 100;
+
+    private record Asked(UUID order, long at) {}
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Asked>> ASKED =
+            dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new java.util.HashMap<>()); // memory-only: which building each leader was just asked about
+
+    /** The building of the player's town on the plot at {@code ground}, with its town. */
+    static Optional<Map.Entry<Town, TownBuilding.Placed>> buildingAt(ServerPlayer p, ServerLevel level, BlockPos ground) {
+        Optional<Town> led = Roles.townFor(p, dev.primordia.core.civ.TownRoles.Act.BUILD);
+        if (led.isEmpty() || !level.dimension().location().toString().equals(led.get().hall().dim())) return Optional.empty();
+        Town town = led.get();
+        BlockPos hall = new BlockPos(town.hall().x(), town.hall().y(), town.hall().z());
+        Optional<CityPlan.Plot> plot = plotAt(hall, ground, CitySize.CITY.rings);
+        if (plot.isEmpty()) return Optional.empty();
+        for (TownBuilding.Placed b : TownSavedData.get(p.server).buildings(town.id()))
+            if (b.plots().contains(plot.get())) return Optional.of(Map.entry(town, b));
+        return Optional.empty();
+    }
+
+    /**
+     * Sneak-use of the Town Blueprint on a plot with a building: the first time asks, the second packs it up. Returns
+     * whether there was a building to ask about.
+     */
+    static boolean packUpClick(ServerPlayer p, ServerLevel level, BlockPos ground, ItemStack blueprint) {
+        var at = buildingAt(p, level, ground);
+        if (at.isEmpty()) return false;
+        TownBuilding.Placed b = at.get().getValue();
+        Asked asked = ASKED.get().get(p.getUUID());
+        long now = level.getGameTime();
+        if (asked == null || !asked.order().equals(b.order()) || now - asked.at() > CONFIRM_TICKS) {
+            ASKED.get().put(p.getUUID(), new Asked(b.order(), now));
+            Notify.bar(p, Notify.Tone.NEWS, "civ.town_buildings.pack_up_ask", b.kind().displayName);
+            return true;
+        }
+        ASKED.get().remove(p.getUUID());
+        packUp(p, level, ground, blueprint);
+        return true;
+    }
+
+    /**
+     * Packs a building up so it can be placed on another plot: its blocks come down, its plot is freed, it stops
+     * counting, and the blueprint carries it: placing that kind again is free and the builders raise it there. The
+     * Unity Spire stays where it is (its Stone and banners belong to the spot). Returns whether it was packed up.
+     */
+    public static boolean packUp(ServerPlayer p, ServerLevel level, BlockPos ground, ItemStack blueprint) {
+        var at = buildingAt(p, level, ground);
+        if (at.isEmpty()) return false;
+        Town town = at.get().getKey();
+        TownBuilding.Placed b = at.get().getValue();
+        Optional<WorkOrder> o = WorkData.get(p.server).board().get(b.order());
+        if (o.isEmpty()) return false;
+        if (b.kind() == TownBuilding.SPIRE) {
+            Notify.bar(p, Notify.Tone.DANGER, "civ.town_buildings.spire_stays");
+            return false;
+        }
+        String carried = blueprint.get(PACKED.get());
+        if (carried != null) {
+            Notify.bar(p, Notify.Tone.DANGER, "civ.town_buildings.place_packed_first", TownBuilding.byId(carried).map(k -> k.displayName).orElse(carried));
+            return false;
+        }
+        Building.takeDown(level, o.get());
+        o.get().retire();
+        WorkData.get(p.server).setDirty();
+        TownSavedData.get(p.server).removeBuilding(town.id(), b.order());
+        blueprint.set(PACKED.get(), b.kind().id);
+        blueprint.set(KIND.get(), b.kind().id);
+        level.playSound(null, new BlockPos(o.get().x(), o.get().y(), o.get().z()), PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 0.8f);
+        Notify.news(p, Notify.Tone.NEWS, "civ.town_buildings.packed_up", b.kind().displayName);
+        return true;
     }
 
     private static Optional<WorkOrder> refuse(ServerPlayer p, TownBuilding.Refusal r, TownBuilding kind) {

@@ -4,8 +4,93 @@
     "type": "minecraft:noise",
     "settings": "primordia:hush",
     "biome_source": {
-      "type": "minecraft:fixed",
-      "biome": "primordia:hush_plains"
+      "type": "minecraft:multi_noise",
+      "biomes": [
+        {
+          "biome": "primordia:hush_plains",
+          "parameters": {
+            "temperature": 0.0,
+            "humidity": 0.0,
+            "continentalness": [
+              -2.0,
+              0.42
+            ],
+            "erosion": [
+              -1.0,
+              0.5
+            ],
+            "weirdness": [
+              -1.0,
+              0.5
+            ],
+            "depth": 0.0,
+            "offset": 0.0
+          }
+        },
+        {
+          "biome": "primordia:hush_highlands",
+          "parameters": {
+            "temperature": 0.0,
+            "humidity": 0.0,
+            "continentalness": [
+              0.42,
+              2.0
+            ],
+            "erosion": [
+              -1.0,
+              0.5
+            ],
+            "weirdness": [
+              -1.0,
+              0.5
+            ],
+            "depth": 0.0,
+            "offset": 0.0
+          }
+        },
+        {
+          "biome": "primordia:hush_spires",
+          "parameters": {
+            "temperature": 0.0,
+            "humidity": 0.0,
+            "continentalness": [
+              -2.0,
+              2.0
+            ],
+            "erosion": [
+              0.5,
+              2.0
+            ],
+            "weirdness": [
+              -1.0,
+              0.5
+            ],
+            "depth": 0.0,
+            "offset": 0.0
+          }
+        },
+        {
+          "biome": "primordia:hush_basins",
+          "parameters": {
+            "temperature": 0.0,
+            "humidity": 0.0,
+            "continentalness": [
+              -2.0,
+              2.0
+            ],
+            "erosion": [
+              -2.0,
+              2.0
+            ],
+            "weirdness": [
+              0.5,
+              2.0
+            ],
+            "depth": 0.0,
+            "offset": 0.0
+          }
+        }
+      ]
     }
   }
 }

@@ -76,29 +76,140 @@ public final class StampField {
         return Math.round(v / 4.0) * 4.0;
     }
 
-    private static double at(Layer layer, Stamp s, double x, double z) {
+    /**
+     * Where x, z lies in a stamp's own terms: for a round stamp {@code a} is its distance out as a share of the
+     * radius; for a line {@code a} is across and {@code b} along. {@code null} beyond its reach.
+     */
+    private static double[] local(Layer layer, Stamp s, double x, double z) {
         double dx = x - s.x(), dz = z - s.z();
         double reach = s.radius() * s.kind().reach;
-        if (Math.abs(dx) >= reach * 1.5 || Math.abs(dz) >= reach * 1.5) return 0;
+        if (Math.abs(dx) >= reach * 1.5 || Math.abs(dz) >= reach * 1.5) return null;
         double p1 = unit(s.marks()) * Math.PI * 2, p2 = unit(mix(s.marks())) * Math.PI * 2;
         if (s.kind().line()) {
             double cos = Math.cos(s.turn()), sin = Math.sin(s.turn());
             double along = dx * cos + dz * sin, across = -dx * sin + dz * cos;
-            if (Math.abs(along) >= s.radius()) return 0;
+            if (Math.abs(along) >= s.radius()) return null;
             // It winds: two slow bends along its length, as wide as its wobble allows.
             double t = along / s.radius();
             double halfWidth = s.radius() * layer.width();
             across += layer.wobble() * s.radius() * 0.5 * (Math.sin(t * 4.1 + p1) * 0.65 + Math.sin(t * 9.3 + p2) * 0.35) * (1 - t * t);
-            return StampShapes.line(s.kind(), Math.abs(across) / halfWidth, Math.abs(t), s.relief());
+            return new double[]{Math.abs(across) / halfWidth, Math.abs(t)};
         }
         double d = Math.sqrt(dx * dx + dz * dz);
-        if (d >= reach * 1.5) return 0;
+        if (d >= reach * 1.5) return null;
         double r = d / s.radius();
         if (layer.wobble() > 0 && d > 0) {
             double a = Math.atan2(dz, dx);
             r /= 1 + layer.wobble() * (0.6 * Math.sin(2 * a + p1) + 0.4 * Math.sin(3 * a + p2));
         }
-        return StampShapes.round(s.kind(), r, s.relief(), s.radius());
+        return new double[]{r, 0};
+    }
+
+    private static double at(Layer layer, Stamp s, double x, double z) {
+        double[] l = local(layer, s, x, z);
+        if (l == null) return 0;
+        return s.kind().line() ? StampShapes.line(s.kind(), l[0], l[1], s.relief()) : StampShapes.round(s.kind(), l[0], s.relief(), s.radius());
+    }
+
+    /** The index of the layer with this name, or -1. */
+    public int layer(String name) {
+        var layers = script.layers();
+        for (int i = 0; i < layers.size(); i++) if (layers.get(i).name().equals(name)) return i;
+        return -1;
+    }
+
+    /**
+     * Whether x, z lies in one of a layer's fields: the patches of the planet where its stamps gather. A layer found
+     * everywhere has the whole planet for its field. Regions are drawn from this, so a spire biome is where the
+     * spires are.
+     */
+    public boolean inField(int index, double x, double z) {
+        Layer layer = script.layers().get(index);
+        return layer.field() >= 1 || fieldAt(index, x, z, layer.fieldScale()) >= 1 - layer.field();
+    }
+
+    /** Whether x, z lies on one of a layer's stamps, out to {@code within} of its radius (1 is its edge). */
+    public boolean covered(int index, double x, double z, double within) {
+        Layer layer = script.layers().get(index);
+        int cx = Math.floorDiv((int) Math.floor(x), layer.cell()), cz = Math.floorDiv((int) Math.floor(z), layer.cell());
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                Stamp s = stamp(index, cx + dx, cz + dz);
+                if (s == null) continue;
+                double[] l = local(layer, s, x, z);
+                if (l != null && l[0] < within && l[1] < 1) return true;
+            }
+        }
+        return false;
+    }
+
+    /** A block a stamp lays at a spot, and how deep. */
+    public record Painted(String block, int depth) {}
+
+    /** A fluid standing in a stamp's bowl: its block, and the height it stands to above the plain ground at x, z of the stamp's centre. */
+    public record Filled(String block, double centreX, double centreZ, double above) {}
+
+    /**
+     * The block the stamps lay at x, z, or {@code null} where the planet's own ground shows. Later layers lie over
+     * earlier ones (a spire in a crater is spire rock), and nothing is laid on a pad.
+     */
+    public Painted paint(int x, int z) {
+        if (padWeight(script.pads(), x, z) > 0) return null;
+        var layers = script.layers();
+        long speck = mix(salt ^ mix(x * 0x9E3779B97F4A7C15L) ^ mix(z * 0xC2B2AE3D27D4EB4FL + 0x632BE59BD9B4E019L));
+        for (int i = layers.size() - 1; i >= 0; i--) {
+            Layer layer = layers.get(i);
+            if (layer.paints().isEmpty()) continue;
+            int cx = Math.floorDiv(x, layer.cell()), cz = Math.floorDiv(z, layer.cell());
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    Stamp s = stamp(i, cx + dx, cz + dz);
+                    if (s == null) continue;
+                    double[] l = local(layer, s, x, z);
+                    if (l == null) continue;
+                    StampShapes.Spot spot = s.kind().line() ? StampShapes.lineZone(s.kind(), l[0], l[1]) : StampShapes.zone(s.kind(), l[0]);
+                    if (spot == null) continue;
+                    long h = speck;
+                    for (TerrainScript.Paint paint : layer.paints()) {
+                        if (paint.zone() != spot.zone()) continue;
+                        h = mix(h + i);
+                        if (unit(h) < paint.cover() * spot.strength()) return new Painted(paint.block(), paint.depth());
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    /** The fluid standing over x, z in some stamp's bowl, or {@code null}. Never on a pad or within reach of one. */
+    public Filled fill(int x, int z) {
+        var layers = script.layers();
+        for (int i = layers.size() - 1; i >= 0; i--) {
+            Layer layer = layers.get(i);
+            if (layer.fill() == null) continue;
+            int cx = Math.floorDiv(x, layer.cell()), cz = Math.floorDiv(z, layer.cell());
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    Stamp s = stamp(i, cx + dx, cz + dz);
+                    if (s == null) continue;
+                    double[] l = local(layer, s, x, z);
+                    if (l == null || l[0] >= StampShapes.fillReach(s.kind())) continue;
+                    if (nearPad(s)) continue;
+                    return new Filled(layer.fill().block(), s.x(), s.z(), StampShapes.fillLevel(s.kind(), s.relief(), layer.fill().share()));
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Whether a pad lies on or by a stamp: its bowl is then left dry, since the pad has reshaped it. */
+    private boolean nearPad(Stamp s) {
+        for (Pad pad : script.pads()) {
+            double reach = s.radius() * s.kind().reach + pad.radius() + pad.ease();
+            double dx = s.x() - pad.x(), dz = s.z() - pad.z();
+            if (dx * dx + dz * dz < reach * reach) return true;
+        }
+        return false;
     }
 
     /** Smooth 0 to 1 noise of its own for a layer's fields, so stamps gather in patches about {@code scale} wide. */
