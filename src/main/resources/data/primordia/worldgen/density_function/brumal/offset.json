@@ -60,7 +60,21 @@
         "bias": 1.3,
         "relief": 0.3,
         "max_relief": 26,
-        "wobble": 0.3
+        "wobble": 0.3,
+        "paints": [
+          {
+            "zone": "top",
+            "block": "minecraft:packed_ice",
+            "depth": 6,
+            "cover": 0.8
+          },
+          {
+            "zone": "side",
+            "block": "minecraft:blue_ice",
+            "depth": 26,
+            "cover": 0.85
+          }
+        ]
       },
       {
         "name": "crevasses",
@@ -75,7 +89,21 @@
         "wobble": 0.2,
         "width": 0.04,
         "field": 0.4,
-        "field_scale": 300
+        "field_scale": 300,
+        "paints": [
+          {
+            "zone": "floor",
+            "block": "minecraft:blue_ice",
+            "depth": 3,
+            "cover": 1.0
+          },
+          {
+            "zone": "wall",
+            "block": "minecraft:blue_ice",
+            "depth": 8,
+            "cover": 0.9
+          }
+        ]
       },
       {
         "name": "pressure ridges",
@@ -88,7 +116,21 @@
         "relief": 0.1,
         "max_relief": 10,
         "wobble": 0.3,
-        "width": 0.08
+        "width": 0.08,
+        "paints": [
+          {
+            "zone": "top",
+            "block": "minecraft:packed_ice",
+            "depth": 6,
+            "cover": 1.0
+          },
+          {
+            "zone": "side",
+            "block": "minecraft:packed_ice",
+            "depth": 3,
+            "cover": 0.6
+          }
+        ]
       },
       {
         "name": "ice domes",
@@ -100,7 +142,15 @@
         "bias": 1.4,
         "relief": 0.4,
         "max_relief": 14,
-        "wobble": 0.1
+        "wobble": 0.1,
+        "paints": [
+          {
+            "zone": "top",
+            "block": "minecraft:blue_ice",
+            "depth": 4,
+            "cover": 0.8
+          }
+        ]
       }
     ],
     "pads": [

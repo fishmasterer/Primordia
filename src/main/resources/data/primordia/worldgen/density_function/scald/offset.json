@@ -65,7 +65,31 @@
         "bias": 1.5,
         "relief": 0.55,
         "max_relief": 70,
-        "wobble": 0.08
+        "wobble": 0.08,
+        "paints": [
+          {
+            "zone": "floor",
+            "block": "minecraft:magma_block",
+            "depth": 3,
+            "cover": 1.0
+          },
+          {
+            "zone": "rim",
+            "block": "minecraft:obsidian",
+            "depth": 2,
+            "cover": 0.7
+          },
+          {
+            "zone": "side",
+            "block": "minecraft:smooth_basalt",
+            "depth": 2,
+            "cover": 0.55
+          }
+        ],
+        "fill": {
+          "block": "minecraft:lava",
+          "share": 0.45
+        }
       },
       {
         "name": "lava channels",
@@ -78,7 +102,21 @@
         "relief": 0.2,
         "max_relief": 30,
         "wobble": 0.3,
-        "width": 0.04
+        "width": 0.04,
+        "paints": [
+          {
+            "zone": "floor",
+            "block": "minecraft:magma_block",
+            "depth": 2,
+            "cover": 0.7
+          },
+          {
+            "zone": "wall",
+            "block": "minecraft:obsidian",
+            "depth": 2,
+            "cover": 0.35
+          }
+        ]
       },
       {
         "name": "basalt ridges",
@@ -91,7 +129,21 @@
         "relief": 0.15,
         "max_relief": 24,
         "wobble": 0.3,
-        "width": 0.08
+        "width": 0.08,
+        "paints": [
+          {
+            "zone": "top",
+            "block": "minecraft:smooth_basalt",
+            "depth": 8,
+            "cover": 1.0
+          },
+          {
+            "zone": "side",
+            "block": "minecraft:smooth_basalt",
+            "depth": 4,
+            "cover": 0.8
+          }
+        ]
       },
       {
         "name": "ash mesas",
@@ -105,7 +157,21 @@
         "max_relief": 18,
         "wobble": 0.25,
         "field": 0.4,
-        "field_scale": 320
+        "field_scale": 320,
+        "paints": [
+          {
+            "zone": "top",
+            "block": "minecraft:tuff",
+            "depth": 4,
+            "cover": 0.9
+          },
+          {
+            "zone": "side",
+            "block": "minecraft:tuff",
+            "depth": 18,
+            "cover": 0.75
+          }
+        ]
       },
       {
         "name": "collapse pits",
@@ -119,7 +185,21 @@
         "max_relief": 16,
         "wobble": 0.15,
         "field": 0.3,
-        "field_scale": 200
+        "field_scale": 200,
+        "paints": [
+          {
+            "zone": "floor",
+            "block": "minecraft:magma_block",
+            "depth": 2,
+            "cover": 0.8
+          },
+          {
+            "zone": "wall",
+            "block": "minecraft:obsidian",
+            "depth": 2,
+            "cover": 0.4
+          }
+        ]
       }
     ],
     "pads": [
