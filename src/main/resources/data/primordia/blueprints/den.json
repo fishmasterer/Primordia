@@ -1,6 +1,7 @@
 {
   "name": "Den",
   "palette": {
+    "M": "primordia:straw_bed",
     "L": "minecraft:spruce_log[axis=y]",
     "P": "minecraft:oak_planks",
     "R": "minecraft:hay_block[axis=y]",
@@ -17,8 +18,8 @@
   "layers": [
     [
       " D.D ",
-      "L..XL",
-      "D...D",
+      "LM.XL",
+      "DMMMD",
       "LKKBL",
       " DDD "
     ],

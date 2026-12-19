@@ -445,7 +445,9 @@ public final class TribeRoles {
             }
             CreatureEntity c = loaded.get(m.id());
             practise(c, role, level.getGameTime());
-            applyJob(c, w.order() == TribeOrder.WORK && !TribeGoals.follows(c) ? role : Roles.IDLE, Tribes.totemPos(t));
+            String job = w.order() == TribeOrder.WORK && !TribeGoals.follows(c) ? role : Roles.IDLE;
+            // Guards hold the foot of a Watch Post (spread over the posts); everyone else is based at the Totem.
+            applyJob(c, job, job.equals(Roles.GUARD) ? HutLife.guardPost(level, t, c.getUUID()) : Tribes.totemPos(t));
             c.setTribeTool(toolFor(role, m.kin(), w));
             // Hunters and guards fight with their skill, the spear and the shield (Spore's weapon huts).
             TribeCombat.apply(c, role, m.skills().getOrDefault(role, 1.0), w.hasTool(role));
@@ -481,7 +483,10 @@ public final class TribeRoles {
         return HutKind.toolOf(role);
     }
 
-    /** The creature job behind a role: builders build plans, guards hold a post at the Totem, the rest use TribeGoals. */
+    /**
+     * The creature job behind a role: builders build plans, guards hold a post ({@code totem}: the Totem, or the foot
+     * of a Watch Post, see {@link HutLife#guardPost}), the rest use TribeGoals.
+     */
     static void applyJob(CreatureEntity c, String role, BlockPos totem) {
         Job want = Job.forRole(role);
         if (c.work.job() == want && (want != Job.GUARD || c.work.post().map(totem::equals).orElse(false))) return;
