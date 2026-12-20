@@ -139,6 +139,12 @@ public class TotemScreen extends Screen {
             addRenderableWidget(TidepoolButton.of(Tidepool.tr("tribe.rename"), b -> send(TotemActionPayload.RENAME, name.getValue()),
                     renameX, f.bottom() - 30, 60).theme(T));
         }
+        if (tab == 0) {
+            // Food comes back out too: a button, as sneaking with something in the off hand never reaches the Totem.
+            int top = f.y() + 22 + TAB_H + 6;
+            addRenderableWidget(TidepoolButton.of(Tidepool.tr("tribe.take_meal"), b -> send(TotemActionPayload.TAKE_MEAL, ""),
+                    f.right() - 12 - 96, top + 100, 96).theme(T));
+        }
         addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("tribe.tab.stores")), x -> send(TotemActionPayload.STORES, ""),
                 tx, f.y() + 22, TAB_W, TAB_H).theme(T));
         // The camp's Nest lives in the Totem now (the Nest grew into its foot): its tabs open from here.
@@ -296,7 +302,7 @@ public class TotemScreen extends Screen {
         String upkeep = Tidepool.tr("tribe.upkeep", totem.population() * dev.primordia.core.tribe.TribeRules.UPKEEP_PER_MEMBER);
         g.drawString(font, Tidepool.fit(font, upkeep, half - 12), rx + 6, top + 66, T.cardMuted(), false);
         if (totem.starving()) g.drawString(font, Tidepool.fit(font, Tidepool.tr("tribe.hungry"), half - 12), rx + 6, top + 78, Tidepool.BAD, false);
-        g.drawString(font, Tidepool.fit(font, Tidepool.tr("tribe.feed_hint"), w), x, top + 104, T.muted(), false);
+        g.drawString(font, Tidepool.fit(font, Tidepool.tr("tribe.feed_hint"), w - 104), x, top + 104, T.muted(), false);
     }
 
     // ---- Members tab ------------------------------------------------------------------------------------------

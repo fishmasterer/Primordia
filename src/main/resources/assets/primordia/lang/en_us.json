@@ -166,7 +166,7 @@
   "primordia.ui.tribe.food": "Food %s / %s",
   "primordia.ui.tribe.upkeep": "Eats %s food each dusk",
   "primordia.ui.tribe.hungry": "Hungry! Kin will leave.",
-  "primordia.ui.tribe.feed_hint": "Right-click the Totem with food to fill its store.",
+  "primordia.ui.tribe.feed_hint": "Right-click the Totem with food to fill its store. Sneak with empty hands to take a meal.",
   "primordia.ui.tribe.kin": "Kin",
   "primordia.ui.tribe.companion": "Companion",
   "primordia.ui.tribe.no_members": "No members yet. Your first kin hatch soon.",
@@ -2618,7 +2618,7 @@
   "primordia.msg.tribe.totem_block.tribe_food_store_full": "The tribe's food store is full.",
   "primordia.msg.tribe.totem_block.food_for_tribe": "+%s food for the tribe",
   "primordia.msg.tribe.totem_block.took_meal": "Took %s from the tribe's store (-%s food)",
-  "primordia.msg.tribe.totem_block.no_meal_to_take": "The tribe's store has no meal to spare",
+  "primordia.msg.tribe.totem_block.no_meal_to_take": "The tribe's store has %s food: not enough for a meal",
   "primordia.msg.tribe.totem_block.only_creature_who_raised": "Only the creature who raised this Totem can found a tribe here.",
   "primordia.msg.tribe.totem_block.this_totem_belongs_another": "This Totem belongs to another tribe.",
   "primordia.msg.tribe.tribe_cards.tribe_new_ability_at": "Your tribe is %s. New ability at the Totem: %s. %s",
@@ -3423,5 +3423,7 @@
   "primordia.ui.tribe.tab.nest": "Nest",
   "primordia.ui.nest.tab.tribe": "Tribe",
   "block.primordia.sleeping_nest": "Sleeping Nest",
-  "primordia.msg.entity.nest_block.no_room_to_sleep": "No open ground round the Totem to sleep on. Clear a spot two blocks from the pole."
+  "primordia.msg.entity.nest_block.no_room_to_sleep": "No open ground round the Totem to sleep on. Clear a spot two blocks from the pole.",
+  "primordia.msg.tribe.totem_block.took_from_stores": "Took %s from the Stores",
+  "primordia.ui.tribe.take_meal": "Take a meal"
 }
