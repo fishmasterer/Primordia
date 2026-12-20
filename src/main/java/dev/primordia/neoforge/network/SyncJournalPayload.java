@@ -84,7 +84,7 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
             b.writeUtf(nr.dimension());
             for (int i : new int[]{nr.x(), nr.y(), nr.z()}) b.writeInt(i);
             b.writeBoolean(nr.home());
-            for (int i : new int[]{nr.food(), nr.foodCapacity(), nr.waiting(), nr.waitCapacity(), nr.residentCapacity()}) b.writeVarInt(i);
+            for (int i : new int[]{nr.food(), nr.foodCapacity(), nr.level(), nr.radius(), nr.residentCapacity()}) b.writeVarInt(i);
             b.writeCollection(nr.residents(), (bb, n) -> bb.writeUtf(n));
         });
         buf.writeCollection(s.catalogue(), (b, e) -> {
@@ -186,8 +186,8 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
             String dim = b.readUtf();
             int x = b.readInt(), y = b.readInt(), z = b.readInt();
             boolean home = b.readBoolean();
-            int food = b.readVarInt(), foodCap = b.readVarInt(), waiting = b.readVarInt(), waitCap = b.readVarInt(), resCap = b.readVarInt();
-            return new JournalPages.NestRow(dim, x, y, z, home, food, foodCap, waiting, waitCap, b.readList(bb -> bb.readUtf()), resCap);
+            int food = b.readVarInt(), foodCap = b.readVarInt(), level = b.readVarInt(), radius = b.readVarInt(), resCap = b.readVarInt();
+            return new JournalPages.NestRow(dim, x, y, z, home, food, foodCap, level, radius, b.readList(bb -> bb.readUtf()), resCap);
         });
         var catalogue = buf.readList(b -> new JournalPages.CatalogueEntry(b.readUtf(), b.readUtf(), b.readUtf(),
                 b.readEnum(JournalPages.Known.class), body.decode(b), b.readUtf()));

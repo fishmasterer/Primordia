@@ -2107,7 +2107,7 @@ public class JournalScreen extends Screen {
         y = fact(g, Tidepool.tr("journal.nests.food"), n.food() + " / " + n.foodCapacity(), y, T.text());
         T.bar(g, pageX(), y, pageW(), n.foodCapacity() <= 0 ? 0 : n.food() / (double) n.foodCapacity(), GOOD_INK);
         y += 8;
-        if (n.waitCapacity() > 0) y = fact(g, Tidepool.tr("journal.nests.waiting"), n.waiting() + " / " + n.waitCapacity(), y, T.text()); // old Nests only
+        y = fact(g, Tidepool.tr("journal.nests.level"), Tidepool.tr("journal.nests.level_value", n.level(), n.radius()), y, T.text());
         y = fact(g, Tidepool.tr("journal.nests.living"), n.residents().size() + " / " + n.residentCapacity(), y, T.text());
         if (!n.residents().isEmpty()) {
             y = drawClipped(g, String.join(", ", n.residents()), pageX(), y, pageW(), T.dna(), pageBottom()) + 2;

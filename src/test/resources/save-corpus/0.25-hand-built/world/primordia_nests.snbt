@@ -1,0 +1,17 @@
+{
+    Nests: [
+        {
+            Dim: "minecraft:overworld",
+            Food: 40,
+            Owner: [I; 277375706, 927484905, -1535587229, 1931939488],
+            Pos: 237252580718550981L,
+            ResidentCap: 8,
+            Residents: [
+                "Mossy",
+                "Thorn"
+            ],
+            WaitCap: 8,
+            Waiting: 1
+        }
+    ]
+}

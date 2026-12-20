@@ -21,12 +21,31 @@ public final class NestTests {
         raidersComeFromAngeredSpecies();
         rewardsFitTheDnaBudget();
         herdNestsFollowTheCatalogue();
+        nestLevelsFollowTheTable();
         System.out.println("Nest tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
 
+    /** Nest levels design, step 2: residents 2 to 6, radius 16 to 48, one Nest level per evolution level. */
+    static void nestLevelsFollowTheTable() {
+        check("level 1 holds 2 and roams 16", dev.primordia.core.nest.NestLevels.residents(1) == 2 && dev.primordia.core.nest.NestLevels.radius(1) == 16);
+        check("level 5 holds 6 and roams 48", dev.primordia.core.nest.NestLevels.residents(5) == 6 && dev.primordia.core.nest.NestLevels.radius(5) == 48);
+        check("level 1 is free", dev.primordia.core.nest.NestLevels.dna(1) == 0 && dev.primordia.core.nest.NestLevels.items(1).isEmpty());
+        check("level 2 costs 50 DNA, logs and wheat", dev.primordia.core.nest.NestLevels.dna(2) == 50 && dev.primordia.core.nest.NestLevels.items(2).size() == 2);
+        check("max can't go up", dev.primordia.core.nest.NestLevels.refusal(5, 5, true, 5, 999, true).equals("nest.level.max"));
+        check("needs the evolution level", dev.primordia.core.nest.NestLevels.refusal(1, 1, true, 1, 999, true).equals("nest.level.evolve"));
+        check("an outpost stays a level below home", dev.primordia.core.nest.NestLevels.refusal(2, 5, false, 3, 999, true).equals("nest.level.outpost")
+                && dev.primordia.core.nest.NestLevels.refusal(1, 5, false, 3, 999, true).isEmpty());
+        check("needs the DNA", dev.primordia.core.nest.NestLevels.refusal(1, 2, true, 1, 49, true).equals("nest.level.dna"));
+        check("needs the items", dev.primordia.core.nest.NestLevels.refusal(1, 2, true, 1, 50, false).equals("nest.level.items"));
+        check("home can go up", dev.primordia.core.nest.NestLevels.refusal(1, 2, true, 1, 50, true).isEmpty());
+        check("an old Nest starts at its owner's level", dev.primordia.core.nest.NestLevels.startingLevel(3, 0, 0) == 3);
+        check("never below its residents", dev.primordia.core.nest.NestLevels.startingLevel(1, 5, 0) == 4
+                && dev.primordia.core.nest.NestLevels.startingLevel(1, 5, 2) == 2 && dev.primordia.core.nest.NestLevels.startingLevel(9, 0, 0) == 5);
+    }
+
     static void scentsComeAtLevelsTwoToFour() {
-        var row = new dev.primordia.core.journal.JournalPages.NestRow("minecraft:overworld", 100, 64, -200, true, 10, 200, 1, 6, java.util.List.of("Mossy"), 6);
+        var row = new dev.primordia.core.journal.JournalPages.NestRow("minecraft:overworld", 100, 64, -200, true, 10, 200, 1, 16, java.util.List.of("Mossy"), 6);
         check("nest row: distance ignores height", row.distanceFrom(100.5, -99.5) == 100);
         check("nest row: north is -z", row.directionFrom(100.5, -100.5).equals("north"));
         check("nest row: south-west", row.directionFrom(200.5, -300.5).equals("south_west"));

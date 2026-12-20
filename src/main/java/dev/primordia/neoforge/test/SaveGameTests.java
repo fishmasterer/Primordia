@@ -465,6 +465,38 @@ public final class SaveGameTests {
         helper.succeed();
     }
 
+    /** Nest list v1 -> v2 (Nest levels): level to be set, form "nest", residents with a job, the herd's counts gone. */
+    @GameTest(template = "floor", batch = "save")
+    public static void oldNestListGainsLevelFormAndJobs(GameTestHelper helper) {
+        CompoundTag v1 = new CompoundTag();
+        v1.putInt(Versioned.TAG, 1);
+        net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+        CompoundTag n = new CompoundTag();
+        n.putString("Dim", "minecraft:overworld");
+        n.putLong("Pos", 0L);
+        n.putUUID("Owner", new UUID(1, 2));
+        n.putInt("Food", 30);
+        n.putInt("Waiting", 2);
+        n.putInt("WaitCap", 6);
+        net.minecraft.nbt.ListTag names = new net.minecraft.nbt.ListTag();
+        names.add(net.minecraft.nbt.StringTag.valueOf("Mossy"));
+        n.put("Residents", names);
+        n.putInt("ResidentCap", 6);
+        list.add(n);
+        v1.put("Nests", list);
+        CompoundTag original = v1.copy();
+        CompoundTag up = Versioned.upgrade(v1, SaveFormats.NESTS);
+        CompoundTag first = up.getList("Nests", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0);
+        CompoundTag resident = first.getList("Residents", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0);
+        helper.assertTrue(first.getInt("Level") == 0 && first.getString("Form").equals("nest") && !first.contains("Waiting")
+                && !first.contains("WaitCap") && first.getInt("Food") == 30, "Upgraded: " + first);
+        helper.assertTrue(resident.getString("Name").equals("Mossy") && resident.getString("Job").equals("guard"), "Resident kept as a guard: " + resident);
+        var ledger = dev.primordia.neoforge.nest.NestLedger.FACTORY.deserializer().apply(original, helper.getLevel().registryAccess());
+        CompoundTag again = ledger.save(new CompoundTag(), helper.getLevel().registryAccess());
+        helper.assertTrue(again.getList("Nests", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0).equals(first), "Loads and saves the same: " + again);
+        helper.succeed();
+    }
+
     /** v1 -> v2: the creature-stage gatherer job is renamed hauler; other jobs and creatures without one are untouched. */
     @GameTest(template = "floor", batch = "save")
     public static void creatureGathererBecomesHauler(GameTestHelper helper) {
