@@ -98,31 +98,21 @@ public final class SaveFormats {
     /** World data {@code primordia_nests}: every owned Nest's place and last-known state, for the journal. */
     public static final Migrations<CompoundTag> NESTS = Versioned.nbt("nests")
             .step(0, Versioned.introduced())
-            .step(1, SaveFormats::nestsLevelFormJobs)
+            .step(1, SaveFormats::nestsLevelAndForm)
             .build();
 
     /**
      * v2 (Nest levels): each Nest gains {@code Level} (0 until the Nest loads and sets it from its owner's evolution
-     * level) and {@code Form} ("nest"; a camp or hall later), and its residents become entries with a {@code Name}
-     * and a {@code Job} (all guards, as before jobs). The herd's {@code Waiting} and {@code WaitCap} go: storage
+     * level) and {@code Form} ("nest"; a camp later). The herd's {@code Waiting} and {@code WaitCap} go: storage
      * replaced the herd.
      */
-    static CompoundTag nestsLevelFormJobs(CompoundTag in) {
+    static CompoundTag nestsLevelAndForm(CompoundTag in) {
         for (net.minecraft.nbt.Tag t : in.getList("Nests", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
             if (!(t instanceof CompoundTag c)) continue;
             c.remove("Waiting");
             c.remove("WaitCap");
             if (!c.contains("Level")) c.putInt("Level", 0);
             if (!c.contains("Form")) c.putString("Form", "nest");
-            if (c.getList("Residents", net.minecraft.nbt.Tag.TAG_COMPOUND).size() > 0) continue; // already entries
-            net.minecraft.nbt.ListTag residents = new net.minecraft.nbt.ListTag();
-            for (net.minecraft.nbt.Tag r : c.getList("Residents", net.minecraft.nbt.Tag.TAG_STRING)) {
-                CompoundTag e = new CompoundTag();
-                e.putString("Name", r.getAsString());
-                e.putString("Job", "guard");
-                residents.add(e);
-            }
-            c.put("Residents", residents);
         }
         return in;
     }

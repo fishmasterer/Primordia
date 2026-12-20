@@ -39,14 +39,7 @@ public final class NestLedger extends SavedData {
      * One Nest as last seen. {@code level} is 0 for a Nest from before levels that hasn't loaded since; {@code form}
      * is "nest" (a camp or hall later).
      */
-    public record Entry(UUID owner, int food, int level, String form, List<Resident> residents, int residentCapacity) {
-        public List<String> residentNames() {
-            return residents.stream().map(Resident::name).toList();
-        }
-    }
-
-    /** A creature living at a Nest, with its job. */
-    public record Resident(String name, String job) {}
+    public record Entry(UUID owner, int food, int level, String form, List<String> residents, int residentCapacity) {}
 
     private final Map<GlobalPos, Entry> nests = new LinkedHashMap<>();
 
@@ -63,8 +56,7 @@ public final class NestLedger extends SavedData {
             if (l.nests.remove(at) != null) l.setDirty();
             return;
         }
-        List<Resident> residents = nest.residentNames().stream().map(n -> new Resident(n, "guard")).toList();
-        Entry e = new Entry(nest.owner(), nest.food(), nest.levelPending() ? 0 : nest.nestLevel(), "nest", residents, nest.residentCapacity());
+        Entry e = new Entry(nest.owner(), nest.food(), nest.levelPending() ? 0 : nest.nestLevel(), "nest", nest.residentNames(), nest.residentCapacity());
         if (!e.equals(l.nests.put(at, e))) l.setDirty();
     }
 
@@ -114,7 +106,7 @@ public final class NestLedger extends SavedData {
             Entry v = e.getValue();
             rows.add(new JournalPages.NestRow(e.getKey().dimension().location().toString(), b.getX(), b.getY(), b.getZ(),
                     e.getKey().equals(home), v.food(), NestBlockEntity.FOOD_CAPACITY, Math.max(1, v.level()),
-                    dev.primordia.core.nest.NestLevels.radius(Math.max(1, v.level())), v.residentNames(), v.residentCapacity()));
+                    dev.primordia.core.nest.NestLevels.radius(Math.max(1, v.level())), v.residents(), v.residentCapacity()));
         }
         return rows;
     }
@@ -126,11 +118,8 @@ public final class NestLedger extends SavedData {
             CompoundTag n = (CompoundTag) t;
             ResourceLocation dim = ResourceLocation.tryParse(n.getString("Dim"));
             if (dim == null || !n.hasUUID("Owner")) continue;
-            List<Resident> residents = new ArrayList<>();
-            for (Tag r : n.getList("Residents", Tag.TAG_COMPOUND)) {
-                CompoundTag rc = (CompoundTag) r;
-                residents.add(new Resident(rc.getString("Name"), rc.getString("Job")));
-            }
+            List<String> residents = new ArrayList<>();
+            for (Tag r : n.getList("Residents", Tag.TAG_STRING)) residents.add(r.getAsString());
             l.nests.put(GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dim), BlockPos.of(n.getLong("Pos"))),
                     new Entry(n.getUUID("Owner"), n.getInt("Food"), n.getInt("Level"), n.getString("Form"), List.copyOf(residents), n.getInt("ResidentCap")));
         }
@@ -150,12 +139,7 @@ public final class NestLedger extends SavedData {
             n.putInt("Level", v.level());
             n.putString("Form", v.form());
             ListTag residents = new ListTag();
-            for (Resident r : v.residents()) {
-                CompoundTag rc = new CompoundTag();
-                rc.putString("Name", r.name());
-                rc.putString("Job", r.job());
-                residents.add(rc);
-            }
+            for (String r : v.residents()) residents.add(StringTag.valueOf(r));
             n.put("Residents", residents);
             n.putInt("ResidentCap", v.residentCapacity());
             list.add(n);

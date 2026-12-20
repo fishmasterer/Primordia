@@ -465,9 +465,9 @@ public final class SaveGameTests {
         helper.succeed();
     }
 
-    /** Nest list v1 -> v2 (Nest levels): level to be set, form "nest", residents with a job, the herd's counts gone. */
+    /** Nest list v1 -> v2 (Nest levels): level to be set, form "nest", the herd's counts gone, residents kept. */
     @GameTest(template = "floor", batch = "save")
-    public static void oldNestListGainsLevelFormAndJobs(GameTestHelper helper) {
+    public static void oldNestListGainsLevelAndForm(GameTestHelper helper) {
         CompoundTag v1 = new CompoundTag();
         v1.putInt(Versioned.TAG, 1);
         net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
@@ -487,10 +487,10 @@ public final class SaveGameTests {
         CompoundTag original = v1.copy();
         CompoundTag up = Versioned.upgrade(v1, SaveFormats.NESTS);
         CompoundTag first = up.getList("Nests", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0);
-        CompoundTag resident = first.getList("Residents", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0);
+        var residents = first.getList("Residents", net.minecraft.nbt.Tag.TAG_STRING);
         helper.assertTrue(first.getInt("Level") == 0 && first.getString("Form").equals("nest") && !first.contains("Waiting")
                 && !first.contains("WaitCap") && first.getInt("Food") == 30, "Upgraded: " + first);
-        helper.assertTrue(resident.getString("Name").equals("Mossy") && resident.getString("Job").equals("guard"), "Resident kept as a guard: " + resident);
+        helper.assertTrue(residents.size() == 1 && residents.getString(0).equals("Mossy"), "Residents kept: " + residents);
         var ledger = dev.primordia.neoforge.nest.NestLedger.FACTORY.deserializer().apply(original, helper.getLevel().registryAccess());
         CompoundTag again = ledger.save(new CompoundTag(), helper.getLevel().registryAccess());
         helper.assertTrue(again.getList("Nests", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0).equals(first), "Loads and saves the same: " + again);
