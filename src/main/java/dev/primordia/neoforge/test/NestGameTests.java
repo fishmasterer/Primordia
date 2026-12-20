@@ -128,6 +128,19 @@ public final class NestGameTests {
         helper.succeed();
     }
 
+    /** Right-clicking a Nest with the Totem places the Totem instead of opening the Nest screen (0.26.3). */
+    @GameTest(template = "floor", batch = "nest")
+    public static void theTotemGoesOnTheNestWithAPlainClick(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, 0);
+        NestBlockEntity nest = nest(helper, p);
+        var totem = new net.minecraft.world.item.ItemStack(Primordia.TOTEM_ITEM.get());
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, totem);
+        var hit = new net.minecraft.world.phys.BlockHitResult(nest.getBlockPos().getCenter().add(0, 0.5, 0), net.minecraft.core.Direction.UP, nest.getBlockPos(), false);
+        var r = nest.getBlockState().useItemOn(totem, helper.getLevel(), p, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+        helper.assertTrue(r == net.minecraft.world.ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION, "The Totem item gets the click: " + r);
+        helper.succeed();
+    }
+
     /** Nest levels (step 2): buying a level, the outpost cap, "Make this my home" and an old Nest's free level. */
     @GameTest(template = "floor", batch = "nest")
     public static void nestLevelsAndTheHomeNest(GameTestHelper helper) {
