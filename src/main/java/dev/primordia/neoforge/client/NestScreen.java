@@ -137,6 +137,7 @@ public class NestScreen extends Screen {
     private Tidepool.Rect cardRect(Tidepool.Rect f, int i) {
         int cw = 104, ch = 52;
         if (i == 4) return new Tidepool.Rect(f.cx() - cw / 2, f.y() + 26 + 2 * (ch + 8), cw, ch); // under the creature
+        if (i == 6) return new Tidepool.Rect(f.x() + 12, f.y() + 26 + 2 * (ch + 8), cw, ch); // the free slot left of the centre card
         int x = i % 2 == 0 ? f.x() + 12 : f.right() - 12 - cw;
         int y = f.y() + 26 + (i / 2) * (ch + 8);
         return new Tidepool.Rect(x, y, cw, ch);
@@ -177,7 +178,7 @@ public class NestScreen extends Screen {
             if (!c.enabled) g.setColor(0.55f, 0.6f, 0.6f, 0.7f);
             Tidepool.glyphLarge(g, c.icon, r.x() + 5, r.y() + 5);
             g.setColor(1, 1, 1, 1);
-            g.drawString(font, Tidepool.title(c.title), r.x() + 41, r.y() + 8, c.enabled ? CARD_TITLE : T.cardMuted(), false);
+            g.drawString(font, Tidepool.title(Tidepool.fitTitle(font, c.title, r.w() - 46)), r.x() + 41, r.y() + 8, c.enabled ? CARD_TITLE : T.cardMuted(), false);
             g.drawString(font, Tidepool.fit(font, c.line, r.w() - 46), r.x() + 41, r.y() + 20, c.enabled ? T.cardText() : T.cardMuted(), false);
             if (i == 2) Theme.SPECIMEN.bar(g, r.x() + 41, r.y() + 34, r.w() - 48, nest.food() / (double) Math.max(1, nest.foodCapacity()), Tidepool.ATTACK);
             if (i == 1) {
