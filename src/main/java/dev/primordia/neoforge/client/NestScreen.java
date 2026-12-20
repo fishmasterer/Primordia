@@ -118,7 +118,7 @@ public class NestScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        Tidepool.scrim(g, width, height);
+        // Drawn first in render, under the panel: Screen.render would draw it again over everything drawn before it.
     }
 
     @Override
@@ -137,6 +137,7 @@ public class NestScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        Tidepool.scrim(g, width, height);
         Tidepool.Rect f = frame();
         NestFrame.draw(g, font, f, nest.owner(), NestFrame.TAB_NEST, nest.home(), mouseX, mouseY);
         makeHome.visible = nest.mine() && !nest.home();
