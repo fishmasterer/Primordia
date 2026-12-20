@@ -49,14 +49,40 @@ public class NestBlock extends BaseEntityBlock {
     public static final net.minecraft.world.level.block.state.properties.DirectionProperty FACING =
             net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING;
 
+    /**
+     * A Totem stands on this Nest: it has grown into the Totem's carved foot, so the camp reads as one pole rather
+     * than a pole stacked on a bowl (tribe playtest, Dec 2026). Kept in step with the block above.
+     */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty CAMP =
+            net.minecraft.world.level.block.state.properties.BooleanProperty.create("camp");
+
     public NestBlock(Properties props) {
         super(props);
-        registerDefaultState(stateDefinition.any().setValue(FACING, net.minecraft.core.Direction.NORTH));
+        registerDefaultState(stateDefinition.any().setValue(FACING, net.minecraft.core.Direction.NORTH).setValue(CAMP, false));
     }
 
     @Override
     protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> b) {
-        b.add(FACING);
+        b.add(FACING, CAMP);
+    }
+
+    /** True if a founded (carved) Totem stands right above {@code pos}: the Nest is its tribe's camp. */
+    public static boolean foundedTotemAbove(BlockGetter level, BlockPos pos) {
+        return totemAbove(level, pos) && level.getBlockState(pos.above()).getValue(dev.primordia.neoforge.tribe.TotemBlock.CARVED);
+    }
+
+    /** True if a Totem's lower half stands right above {@code pos}. */
+    public static boolean totemAbove(BlockGetter level, BlockPos pos) {
+        BlockState above = level.getBlockState(pos.above());
+        return above.getBlock() instanceof dev.primordia.neoforge.tribe.TotemBlock
+                && above.getValue(dev.primordia.neoforge.tribe.TotemBlock.HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER;
+    }
+
+    @Override
+    protected BlockState updateShape(BlockState state, net.minecraft.core.Direction dir, BlockState neighbour,
+                                     net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockPos neighbourPos) {
+        if (dir == net.minecraft.core.Direction.UP) state = state.setValue(CAMP, totemAbove(level, pos));
+        return super.updateShape(state, dir, neighbour, level, pos, neighbourPos);
     }
 
     @Override
@@ -71,10 +97,12 @@ public class NestBlock extends BaseEntityBlock {
 
     /** The woven bowl: a full block wide, 6 px tall, so the model and the outline you click agree. */
     private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 6, 16);
+    /** The Totem's foot: the woven ring round a carved stump, as tall as a block so the pole stands on it. */
+    private static final VoxelShape CAMP_SHAPE = net.minecraft.world.phys.shapes.Shapes.or(Block.box(0.5, 0, 0.5, 15.5, 5, 15.5), Block.box(2, 0, 2, 14, 16, 14));
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPE;
+        return state.getValue(CAMP) ? CAMP_SHAPE : SHAPE;
     }
 
     @Nullable
@@ -139,6 +167,9 @@ public class NestBlock extends BaseEntityBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
                                               InteractionHand hand, BlockHitResult hit) {
+        // The Nest is the Totem's foot now: everything it did is done from the Totem (its screen has the Nest tabs).
+        if (state.getValue(CAMP) && foundedTotemAbove(level, pos))
+            return level.getBlockState(pos.above()).useItemOn(stack, level, player, hand, hit.withPosition(pos.above()));
         // Holding the Totem: place it on the Nest (step 4) rather than opening the Nest screen.
         if (stack.getItem() instanceof net.minecraft.world.item.BlockItem bi && bi.getBlock() instanceof dev.primordia.neoforge.tribe.TotemBlock)
             return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
@@ -162,6 +193,8 @@ public class NestBlock extends BaseEntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (state.getValue(CAMP) && foundedTotemAbove(level, pos))
+            return level.getBlockState(pos.above()).useWithoutItem(level, player, hit.withPosition(pos.above()));
         if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer sp)) return InteractionResult.SUCCESS;
         if (!(level.getBlockEntity(pos) instanceof NestBlockEntity nest)) return InteractionResult.PASS;
         if (!nest.mayUse(sp)) {
@@ -190,7 +223,7 @@ public class NestBlock extends BaseEntityBlock {
                 hatchOnLand(sp, pos);
             return InteractionResult.CONSUME;
         }
-        sp.setRespawnPosition(server.dimension(), pos.above(), sp.getYRot(), true, false);
+        Nests.respawnAt(sp, pos);
         if (!openScreen(sp, nest)) {
             Primordia.openSelfEditor(sp); // clients without the screen's channel go straight to the editor
         }
@@ -228,7 +261,14 @@ public class NestBlock extends BaseEntityBlock {
                 nest.nestLevel() >= dev.primordia.core.nest.NestLevels.MAX ? 0 : dev.primordia.core.nest.NestLevels.dna(nest.nestLevel() + 1),
                 dev.primordia.neoforge.nest.NestUpgrades.costLines(sp, nest),
                 dev.primordia.neoforge.data.Evolution.get(sp).level(), dev.primordia.neoforge.data.Evolution.get(sp).dna(),
-                dev.primordia.neoforge.nest.CreatureMoves.nestRows(sp, nest)));
+                dev.primordia.neoforge.nest.CreatureMoves.nestRows(sp, nest), campTab(sp, nest)));
+    }
+
+    /** True if the Nest screen shows the Totem's style and a Tribe tab: a founded Totem stands on it and the player lives in its tribe. */
+    static boolean campTab(ServerPlayer sp, NestBlockEntity nest) {
+        return foundedTotemAbove(sp.level(), nest.getBlockPos())
+                && sp.level().getBlockEntity(nest.getBlockPos().above()) instanceof dev.primordia.neoforge.tribe.TotemBlockEntity t
+                && dev.primordia.neoforge.tribe.TotemBlock.mayLive(sp, t);
     }
 
     /** An action from the Nest screen: evolve (open the editor), the Creatures tab, call a stored creature out, or start a new generation. */
@@ -255,6 +295,10 @@ public class NestBlock extends BaseEntityBlock {
                 openScreen(sp, nest);
             }
             case dev.primordia.neoforge.network.NestActionPayload.SLEEP -> sleep(sp, pos);
+            case dev.primordia.neoforge.network.NestActionPayload.TRIBE -> {
+                if (sp.level().getBlockEntity(pos.above()) instanceof dev.primordia.neoforge.tribe.TotemBlockEntity t
+                        && dev.primordia.neoforge.tribe.TotemBlock.mayLive(sp, t)) dev.primordia.neoforge.tribe.Tribes.openScreen(sp, t);
+            }
             case dev.primordia.neoforge.network.NestActionPayload.NEW_GENERATION -> {
                 if (!dev.primordia.neoforge.tidepool.TidePool.startNewGeneration(sp, nest)) openScreen(sp, nest);
             }
@@ -268,7 +312,7 @@ public class NestBlock extends BaseEntityBlock {
      */
     public static void sleep(ServerPlayer sp, BlockPos pos) {
         if (!Forms.isEvolved(sp) || dev.primordia.neoforge.stage.Stages.isSpawnling(sp)) return;
-        sp.setRespawnPosition(sp.serverLevel().dimension(), pos.above(), sp.getYRot(), true, false);
+        Nests.respawnAt(sp, pos);
         // Vanilla's bed checks read a bed's facing, which a Nest doesn't have, so the same rules are applied here.
         ServerLevel level = sp.serverLevel();
         if (sp.isSleeping() || !sp.isAlive()) return;
@@ -282,13 +326,23 @@ public class NestBlock extends BaseEntityBlock {
             sp.displayClientMessage(Component.translatable("block.minecraft.bed.not_safe"), true);
             return;
         }
+        // At a camp the Nest is the Totem's foot: you sleep on a nest woven beside the pole (tribe playtest, Dec 2026).
+        BlockPos bed = pos;
+        if (totemAbove(level, pos)) {
+            var spot = dev.primordia.neoforge.tribe.CampSleep.chiefSpot(level, pos);
+            if (spot.isEmpty()) {
+                Notify.bar(sp, Notify.Tone.NOTE, "entity.nest_block.no_room_to_sleep");
+                return;
+            }
+            bed = spot.get();
+        }
         // One sleeper per Nest, like a bed: a second player gets vanilla's "occupied" line.
-        if (!level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(2),
-                e -> e != sp && e.isSleeping() && e.getSleepingPos().filter(pos::equals).isPresent()).isEmpty()) {
+        if (dev.primordia.neoforge.tribe.SleepingNestBlock.occupied(level, bed, sp)) {
             sp.displayClientMessage(Component.translatable("block.minecraft.bed.occupied"), true);
             return;
         }
-        sp.startSleeping(pos);
+        if (bed != pos) dev.primordia.neoforge.tribe.CampSleep.weave(level, bed, pos);
+        sp.startSleeping(bed);
         level.updateSleepingPlayerList();
     }
 

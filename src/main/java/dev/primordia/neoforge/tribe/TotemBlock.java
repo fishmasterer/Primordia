@@ -177,6 +177,9 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
         var nest = ownNestBelow(level, p, pos);
         if (nest != null) { // the Nest becomes the camp, and the camp is home
             dev.primordia.neoforge.entity.Nests.setHome(p, nest);
+            // The pole stands where you got up: come back beside it instead.
+            if (p.getRespawnPosition() != null && p.getRespawnPosition().equals(nest.getBlockPos().above()))
+                dev.primordia.neoforge.entity.Nests.respawnAt(p, nest.getBlockPos());
             dev.primordia.neoforge.nest.NestLedger.record(nest);
         }
         Tribes.ledBy(p).ifPresent(t -> {
@@ -316,7 +319,7 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
     }
 
     /** The chief and their teammates may live in a tribe (open its Totem, add food and materials). */
-    static boolean mayLive(ServerPlayer p, TotemBlockEntity t) {
+    public static boolean mayLive(ServerPlayer p, TotemBlockEntity t) {
         if (t.tribe().isEmpty() || !Stages.allows(p, StageRules.Feature.TRIBE_LIVE)) return false;
         return Tribes.friendly(p.server, p.getUUID(), new Claimant(Claimant.SETTLEMENT, t.tribe().get()));
     }

@@ -172,7 +172,7 @@ public final class DevShots {
             case 520 -> shot(mc, "after-7-hud-social-stance");
             case 525 -> mc.setScreen(new NestScreen(new dev.primordia.neoforge.network.OpenNestPayload(
                     net.minecraft.core.BlockPos.ZERO, mc.player.getGameProfile().getName(), 120, 200, 14, 2, 3, 2, 3, "", 2, 24, true, true, "nest.level.items", 100,
-                    java.util.List.of("8 minecraft:bone_block 8", "16 minecraft:hay_block 9"), 3, 140, sampleRows(1, "Bramble", "Pip"))));
+                    java.util.List.of("8 minecraft:bone_block 8", "16 minecraft:hay_block 9"), 3, 140, sampleRows(1, "Bramble", "Pip"), true)));
             case 560 -> shot(mc, "after-8-nest-screen");
             case 562 -> {
                 java.util.List<dev.primordia.neoforge.network.OpenCreaturesPayload.Row> rows = new java.util.ArrayList<>();
@@ -180,14 +180,31 @@ public final class DevShots {
                 rows.addAll(sampleRows(1, "Bramble", "Pip"));
                 rows.addAll(sampleRows(2, "Fen", "Quill", "Ash", "Burr", "Sedge", "Wisp", "Rook", "Loam", "Dusk", "Brindle", "Reed", "Cob", "Shale", "Nettle"));
                 mc.setScreen(new CreaturesScreen(new dev.primordia.neoforge.network.OpenCreaturesPayload(net.minecraft.core.BlockPos.ZERO,
-                        new dev.primordia.neoforge.network.OpenCreaturesPayload.Shell(true, mc.player.getGameProfile().getName(), true, 2, 0, java.util.List.of()), 3, 3, 300, rows)));
+                        new dev.primordia.neoforge.network.OpenCreaturesPayload.Shell(true, mc.player.getGameProfile().getName(), true, 2, 3,
+                                java.util.List.of(java.util.UUID.nameUUIDFromBytes("Bramble".getBytes()))), 3, 3, 300, rows)));
             }
             case 598 -> shot(mc, "after-8b-creatures-tab");
             case 600 -> mc.setScreen(new TeamScreen());
             case 635 -> shot(mc, "after-9-team-screen");
             case 640 -> ClientForms.self().ifPresent(f -> mc.setScreen(new dev.primordia.neoforge.client.editor.EditorScreen(mc.player, f.genome)));
             case 685 -> shot(mc, "after-10-editor");
-            case 695 -> mc.stop();
+            case 687 -> mc.setScreen(new TotemScreen(new dev.primordia.neoforge.network.OpenTotemPayload(net.minecraft.core.BlockPos.ZERO, true,
+                    "Bramble Tribe", "", "Social", "Rally", 140, 0, 0, 0, 6, 12, 80, 200, false, 0, 1L, true, 20, 0,
+                    java.util.List.of(new dev.primordia.neoforge.network.OpenTotemPayload.Member("Bramble", true, 20, 20)),
+                    dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE)));
+            case 705 -> shot(mc, "after-11-totem-tabs");
+            case 707 -> {
+                mc.setScreen(null);
+                c.sendCommand("time set 6000");
+                c.sendCommand("setblock 6 -60 6 primordia:nest[camp=true]");
+                c.sendCommand("setblock 6 -59 6 primordia:totem[half=lower,carved=true]");
+                c.sendCommand("setblock 6 -58 6 primordia:totem[half=upper,carved=true]");
+                c.sendCommand("setblock 8 -60 6 primordia:sleeping_nest[facing=east]");
+                c.sendCommand("setblock 6 -60 8 primordia:sleeping_nest[facing=south]");
+                c.sendCommand("tp @s 10.5 -58.6 11.5 facing 6.5 -58.8 6.5");
+            }
+            case 740 -> shot(mc, "after-12-camp-totem");
+            case 750 -> mc.stop();
             default -> { }
         }
     }

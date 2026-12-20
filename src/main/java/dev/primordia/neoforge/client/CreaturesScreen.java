@@ -230,9 +230,11 @@ public class CreaturesScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        if (NestFrame.tabAt(font, frame(), mx, my) == NestFrame.TAB_NEST) {
+        NestFrame.camp = view.shell().camp();
+        int t = NestFrame.tabAt(font, frame(), mx, my);
+        if (t == NestFrame.TAB_NEST || t == NestFrame.TAB_TRIBE) {
             Tidepool.click();
-            PacketDistributor.sendToServer(new NestActionPayload(view.pos(), NestActionPayload.BACK));
+            PacketDistributor.sendToServer(new NestActionPayload(view.pos(), t == NestFrame.TAB_TRIBE ? NestActionPayload.TRIBE : NestActionPayload.BACK));
             return true;
         }
         if (super.mouseClicked(mx, my, button)) return true;
@@ -341,6 +343,7 @@ public class CreaturesScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         Tidepool.scrim(g, width, height);
         Tidepool.Rect f = frame();
+        NestFrame.camp = view.shell().camp();
         NestFrame.draw(g, font, f, view.shell().ownerName(), NestFrame.TAB_CREATURES, view.shell().home(), mouseX, mouseY);
         makeHome.visible = view.owner() && !view.shell().home();
         layoutButtons();

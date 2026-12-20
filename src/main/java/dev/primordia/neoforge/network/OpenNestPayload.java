@@ -17,12 +17,13 @@ import java.util.List;
  * {@code home} describe the Nest (Nest levels); {@code upgradeRefusal} is why it can't go up a level now (a
  * {@code primordia.ui.} key) or "", and {@code upgradeDna} and {@code upgradeItems} ("count item-id") are the next
  * level's cost, with what the player holds of each ("count item-id held"). {@code evolutionLevel} and {@code dna} are the
- * player's; {@code living} is who lives here, for the picture (empty unless the player owns the Nest).
+ * player's; {@code living} is who lives here, for the picture (empty unless the player owns the Nest). {@code camp}: a founded
+ * Totem stands on it, so the screen wears the Totem's style and has a Tribe tab.
  */
 public record OpenNestPayload(BlockPos pos, String owner, int food, int foodCapacity, int stored, int residents,
                               int residentCapacity, int pack, int packLimit, String seaBlocked, int level, int radius,
                               boolean home, boolean mine, String upgradeRefusal, int upgradeDna, List<String> upgradeItems,
-                              int evolutionLevel, int dna, List<OpenCreaturesPayload.Row> living)
+                              int evolutionLevel, int dna, List<OpenCreaturesPayload.Row> living, boolean camp)
         implements CustomPacketPayload {
     public static final Type<OpenNestPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_nest"));
 
@@ -44,7 +45,7 @@ public record OpenNestPayload(BlockPos pos, String owner, int food, int foodCapa
             List<String> items = LINES.decode(b);
             int evo = ByteBufCodecs.VAR_INT.decode(b), held = ByteBufCodecs.VAR_INT.decode(b);
             return new OpenNestPayload(pos, owner, n[0], n[1], n[2], n[3], n[4], n[5], n[6], sea, level, radius, home, mine,
-                    refusal, dna, items, evo, held, ROWS.decode(b));
+                    refusal, dna, items, evo, held, ROWS.decode(b), ByteBufCodecs.BOOL.decode(b));
         }
 
         @Override
@@ -64,6 +65,7 @@ public record OpenNestPayload(BlockPos pos, String owner, int food, int foodCapa
             ByteBufCodecs.VAR_INT.encode(b, m.evolutionLevel);
             ByteBufCodecs.VAR_INT.encode(b, m.dna);
             ROWS.encode(b, m.living);
+            ByteBufCodecs.BOOL.encode(b, m.camp);
         }
     };
 

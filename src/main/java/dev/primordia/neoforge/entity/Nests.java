@@ -56,7 +56,15 @@ public final class Nests {
 
     /** Makes the Nest at {@code pos} (in the player's level) where they respawn. */
     public static void respawnAt(ServerPlayer p, net.minecraft.core.BlockPos pos) {
-        p.setRespawnPosition(p.serverLevel().dimension(), pos.above(), p.getYRot(), true, false);
+        p.setRespawnPosition(p.serverLevel().dimension(), respawnSpot(p.serverLevel(), pos), p.getYRot(), true, false);
+    }
+
+    /**
+     * Where a player comes back at the Nest at {@code pos}: on top of it, or beside the pole once a Totem stands on it
+     * (inside the pole there is no room, and the game would send them to world spawn).
+     */
+    public static net.minecraft.core.BlockPos respawnSpot(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
+        return NestBlock.totemAbove(level, pos) ? dev.primordia.neoforge.tribe.CampSleep.respawnSpot(level, pos) : pos.above();
     }
 
     /**
@@ -71,8 +79,11 @@ public final class Nests {
         GlobalPos next = homeBroken ? dev.primordia.neoforge.nest.NestLedger.nearest(p).orElse(null) : home.get(0);
         if (homeBroken) p.setData(Primordia.HOME, next == null ? List.<GlobalPos>of() : List.of(next));
         boolean respawnedHere = p.getRespawnPosition() != null && p.getRespawnDimension().equals(level.dimension())
-                && p.getRespawnPosition().equals(pos.above());
-        if (respawnedHere && next != null) p.setRespawnPosition(next.dimension(), next.pos().above(), p.getYRot(), true, false);
+                && p.getRespawnPosition().closerThan(pos, 4); // on the Nest, or beside its Totem
+        if (respawnedHere && next != null) {
+            var nextLevel = p.server.getLevel(next.dimension());
+            p.setRespawnPosition(next.dimension(), nextLevel != null ? respawnSpot(nextLevel, next.pos()) : next.pos().above(), p.getYRot(), true, false);
+        }
     }
 
     /** True if the player has a Nest (storage opens at a Nest) and their creature storage has room for one more. */

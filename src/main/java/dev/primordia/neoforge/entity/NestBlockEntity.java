@@ -207,6 +207,9 @@ public class NestBlockEntity extends BlockEntity {
 
     /** Server tick: every few seconds, feed the owner and heal their pack from the food store. */
     public static void serverTick(Level level, BlockPos pos, BlockState state, NestBlockEntity nest) {
+        // A camp from before the Nest grew into the Totem's foot catches up (and a lone Nest drops it).
+        if (level.getGameTime() % CARE_INTERVAL == 0 && state.hasProperty(NestBlock.CAMP) && state.getValue(NestBlock.CAMP) != NestBlock.totemAbove(level, pos))
+            level.setBlock(pos, state.setValue(NestBlock.CAMP, !state.getValue(NestBlock.CAMP)), net.minecraft.world.level.block.Block.UPDATE_ALL);
         if (!nest.herd.isEmpty() && nest.owner != null) nest.moveHerdToStorage();
         if (nest.nestLevel == 0 && nest.owner != null && level.getGameTime() % 20 == 0
                 && level.getServer() != null && level.getServer().getPlayerList().getPlayer(nest.owner) instanceof ServerPlayer o) {

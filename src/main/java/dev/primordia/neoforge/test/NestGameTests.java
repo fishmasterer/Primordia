@@ -141,6 +141,49 @@ public final class NestGameTests {
         helper.succeed();
     }
 
+    /**
+     * Tribe playtest (Dec 2026): a Totem on the Nest turns it into the pole's carved foot, you come back beside the pole
+     * instead of inside it, and sleeping there weaves a nest beside the Totem that unravels by day.
+     */
+    @GameTest(template = "floor", batch = "campsleep")
+    public static void theNestGrowsIntoTheTotemsFootAndYouSleepBesideIt(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, 0);
+        NestBlockEntity nest = nest(helper, p);
+        var level = helper.getLevel();
+        BlockPos at = nest.getBlockPos();
+        level.setBlock(at.above(), Primordia.TOTEM.get().defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_ALL);
+        level.setBlock(at.above(2), Primordia.TOTEM.get().defaultBlockState().setValue(dev.primordia.neoforge.tribe.TotemBlock.HALF,
+                net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), net.minecraft.world.level.block.Block.UPDATE_ALL);
+        helper.assertTrue(level.getBlockState(at).getValue(NestBlock.CAMP), "The Nest becomes the Totem's foot");
+        BlockPos respawn = Nests.respawnSpot(level, at);
+        helper.assertTrue(Math.abs(respawn.getY() - at.getY()) <= 1 && Math.abs(respawn.getX() - at.getX()) + Math.abs(respawn.getZ() - at.getZ()) == 2,
+                "Respawn beside the pole: " + respawn.subtract(at));
+
+        long time = level.getDayTime();
+        level.setDayTime(18000);
+        level.updateSkyBrightness();
+        NestBlock.sleep(p, at);
+        BlockPos bed = p.getSleepingPos().orElse(null);
+        level.setDayTime(time);
+        level.updateSkyBrightness();
+        helper.assertTrue(p.isSleeping() && bed != null && !bed.equals(at), "Sleeps beside the Totem, not in the pole: " + bed);
+        helper.assertTrue(level.getBlockState(bed).is(Primordia.SLEEPING_NEST.get()), "On a woven nest");
+        helper.assertTrue(p.getRespawnPosition() != null && p.getRespawnPosition().equals(respawn), "Respawn stays beside the pole");
+        p.stopSleeping();
+
+        level.setDayTime(1000);
+        level.updateSkyBrightness();
+        level.getBlockState(bed).tick(level, bed, level.getRandom());
+        level.setDayTime(time);
+        level.updateSkyBrightness();
+        helper.assertTrue(level.getBlockState(bed).isAir(), "The nest unravels by day");
+
+        level.removeBlock(at.above(2), false);
+        level.removeBlock(at.above(), false);
+        helper.assertFalse(level.getBlockState(at).getValue(NestBlock.CAMP), "A lone Nest again once the Totem is gone");
+        helper.succeed();
+    }
+
     /** Nest levels (step 2): buying a level, the outpost cap, "Make this my home" and an old Nest's free level. */
     @GameTest(template = "floor", batch = "nest")
     public static void nestLevelsAndTheHomeNest(GameTestHelper helper) {
