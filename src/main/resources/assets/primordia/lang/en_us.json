@@ -2217,6 +2217,8 @@
   "primordia.msg.entity.creature_entity.pack_full_creatures_have": "Your pack is full (%s creatures) and your storage is full.",
   "primordia.msg.entity.creature_entity.has_grown_up": "%s has grown up.",
   "primordia.msg.entity.nest_block.this_nest": "This is %s's Nest.",
+  "primordia.msg.entity.nest_block.too_many": "You can keep %s Nests at your evolution level. Break one, or evolve further.",
+  "primordia.msg.entity.nest_block.too_close": "Too close to your other Nest. Your Nests must stand %s blocks apart.",
   "primordia.msg.entity.nest_block.nest_food_store_full": "The Nest's food store is full.",
   "primordia.msg.entity.nest_block.nest_food": "Nest food: %s/%s",
   "primordia.msg.entity.nest_block.re_too_small_use": "You're too small to use the Nest. Grow to full size and crawl ashore first.",

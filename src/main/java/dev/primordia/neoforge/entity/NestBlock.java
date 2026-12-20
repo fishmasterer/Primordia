@@ -102,6 +102,22 @@ public class NestBlock extends BaseEntityBlock {
         super.onRemove(state, level, pos, newState, moved);
     }
 
+    /** Your own Nests stand at least 32 blocks apart, and you own one plus one per evolution level. */
+    @Nullable
+    @Override
+    public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext ctx) {
+        if (ctx.getPlayer() instanceof ServerPlayer p && ctx.getLevel() instanceof ServerLevel level && refused(p, level, ctx.getClickedPos())) return null;
+        return super.getStateForPlacement(ctx);
+    }
+
+    private static boolean refused(ServerPlayer p, ServerLevel level, BlockPos pos) {
+        String no = dev.primordia.neoforge.nest.NestLedger.placeRefusal(p, level, pos);
+        if (no.isEmpty()) return false;
+        int evo = dev.primordia.neoforge.data.Evolution.get(p).level();
+        Notify.bar(p, Notify.Tone.DANGER, no, no.equals("entity.nest_block.too_many") ? dev.primordia.core.nest.NestLevels.maxNests(evo) : dev.primordia.core.nest.NestLevels.MIN_SPACING);
+        return true;
+    }
+
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
@@ -149,7 +165,10 @@ public class NestBlock extends BaseEntityBlock {
             Notify.bar(sp, Notify.Tone.DANGER, "entity.nest_block.this_nest", nest.ownerName());
             return InteractionResult.CONSUME;
         }
-        if (nest.owner() == null) claim(sp, nest);
+        if (nest.owner() == null) {
+            if (refused(sp, server, pos)) return InteractionResult.CONSUME;
+            claim(sp, nest);
+        }
         if (dev.primordia.neoforge.stage.Stages.isSpawnling(sp)) {
             sp.displayClientMessage(Notify.text("entity.nest_block.re_too_small_use"), true);
             return InteractionResult.CONSUME;

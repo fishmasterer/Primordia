@@ -42,6 +42,11 @@ public final class NestTests {
         check("an old Nest starts at its owner's level", dev.primordia.core.nest.NestLevels.startingLevel(3, 0, 0) == 3);
         check("never below its residents", dev.primordia.core.nest.NestLevels.startingLevel(1, 5, 0) == 4
                 && dev.primordia.core.nest.NestLevels.startingLevel(1, 5, 2) == 2 && dev.primordia.core.nest.NestLevels.startingLevel(9, 0, 0) == 5);
+        check("one Nest plus one per evolution level", dev.primordia.core.nest.NestLevels.maxNests(1) == 2 && dev.primordia.core.nest.NestLevels.maxNests(5) == 6);
+        check("too many Nests", dev.primordia.core.nest.NestLevels.placeRefusal(2, 1, 500).equals("entity.nest_block.too_many"));
+        check("too close to your own Nest", dev.primordia.core.nest.NestLevels.placeRefusal(1, 1, 31.9).equals("entity.nest_block.too_close"));
+        check("far enough, or the first", dev.primordia.core.nest.NestLevels.placeRefusal(1, 1, 32).isEmpty()
+                && dev.primordia.core.nest.NestLevels.placeRefusal(0, 1, -1).isEmpty());
     }
 
     static void scentsComeAtLevelsTwoToFour() {

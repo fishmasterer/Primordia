@@ -71,6 +71,24 @@ public final class NestLedger extends SavedData {
         return e == null ? 0 : e.level();
     }
 
+    /**
+     * Why {@code p} can't own one more Nest at {@code pos}, as a {@code primordia.msg.} key, or "". A Nest already
+     * standing at {@code pos} is not counted.
+     */
+    public static String placeRefusal(ServerPlayer p, ServerLevel level, BlockPos pos) {
+        GlobalPos here = GlobalPos.of(level.dimension(), pos);
+        int owned = 0;
+        double nearest = -1;
+        for (Map.Entry<GlobalPos, Entry> e : get(p.server).nests.entrySet()) {
+            if (!e.getValue().owner().equals(p.getUUID()) || e.getKey().equals(here)) continue;
+            owned++;
+            if (!e.getKey().dimension().equals(level.dimension())) continue;
+            double d = Math.hypot(e.getKey().pos().getX() - pos.getX(), e.getKey().pos().getZ() - pos.getZ());
+            if (nearest < 0 || d < nearest) nearest = d;
+        }
+        return dev.primordia.core.nest.NestLevels.placeRefusal(owned, dev.primordia.neoforge.data.Evolution.get(p).level(), nearest);
+    }
+
     /** The Nest at {@code pos} was broken. */
     public static void forget(ServerLevel level, BlockPos pos) {
         NestLedger l = get(level.getServer());
