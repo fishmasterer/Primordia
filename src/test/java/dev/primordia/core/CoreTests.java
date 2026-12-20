@@ -2432,6 +2432,13 @@ public final class CoreTests {
         check("short legs step like a player", dev.primordia.core.companion.CompanionRules.stepHeight(0.5) == 0.6);
         check("long legs step a full block", dev.primordia.core.companion.CompanionRules.stepHeight(0.9) == 1.0);
         check("legless bodies step like a player", dev.primordia.core.companion.CompanionRules.stepHeight(0) == 0.6);
+        double vanillaPeak = dev.primordia.core.companion.CompanionRules.jumpPeak(0.42);
+        check("a player's jump climbs about 1.25 blocks (" + String.format("%.2f", vanillaPeak) + ")", Math.abs(vanillaPeak - 1.25) < 0.05);
+        check("a player's jump adds no safe fall", dev.primordia.core.companion.CompanionRules.safeFallBonus(0.42) == 0
+                && dev.primordia.core.companion.CompanionRules.safeFallBonus(0.32) == 0);
+        double topJump = dev.primordia.core.companion.CompanionRules.safeFallBonus(0.92);
+        check("the highest jump lands without damage (" + String.format("%.2f", topJump) + ")",
+                topJump >= dev.primordia.core.companion.CompanionRules.jumpPeak(0.92) - vanillaPeak - 1e-9 && topJump > 2);
 
         Genome g = decorated();
         CreatureRig rig = new CreatureRig(g, PARTS);
