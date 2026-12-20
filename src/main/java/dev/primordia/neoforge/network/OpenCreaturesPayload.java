@@ -23,6 +23,8 @@ import java.util.UUID;
 public record OpenCreaturesPayload(BlockPos pos, Shell shell, int packLimit, int nestCapacity, int storageCapacity,
                                    List<Row> rows) implements CustomPacketPayload {
     public static final int PACK = 0, NEST = 1, STORAGE = 2;
+    /** Not a place: a {@link CreatureMovePayload} "to" this lets the creature go back to the wild. */
+    public static final int WILD = 3;
 
     /** What the frame around both tabs shows: whose Nest, whether it is the player's home, and its level. */
     public record Shell(boolean owner, String ownerName, boolean home, int level) {
