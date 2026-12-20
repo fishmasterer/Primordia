@@ -311,14 +311,7 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
         }
         if (p.isShiftKeyDown() && state.getValue(CARVED)) {
             // Food goes both ways: sneak with an empty hand to take a meal back out of the store.
-            ItemStack meal = Tribes.takeMeal(p, t.tribe().get());
-            if (meal.isEmpty()) {
-                p.displayClientMessage(Notify.text("tribe.totem_block.no_meal_to_take"), true);
-                return InteractionResult.SUCCESS;
-            }
-            int cost = Tribes.foodValue(meal);
-            p.displayClientMessage(Notify.text("tribe.totem_block.took_meal", meal.getHoverName(), cost), true);
-            if (!p.getInventory().add(meal)) p.drop(meal, false);
+            Tribes.takeOut(p, t);
             return InteractionResult.SUCCESS;
         }
         Tribes.openScreen(p, t);

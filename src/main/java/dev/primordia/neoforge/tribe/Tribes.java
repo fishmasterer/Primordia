@@ -658,6 +658,31 @@ public final class Tribes {
      * exactly what the same item would add if it were put back, so food goes both ways without being made or lost.
      * Returns the item, or empty if the store can't pay for it.
      */
+    /**
+     * Takes one meal out of the Totem for {@code p}: food still waiting in the Stores comes out first, as it is, then
+     * a meal bought from the tribe's food (Take a meal on the Tribe tab, or sneak and right-click with empty hands).
+     */
+    public static void takeOut(ServerPlayer p, TotemBlockEntity t) {
+        if (t.tribe().isEmpty() || !TotemBlock.mayLive(p, t)) return;
+        for (int i = 0; i < TotemBlockEntity.SIZE; i++) {
+            net.minecraft.world.item.ItemStack s = t.getItem(i);
+            if (s.isEmpty() || s.get(net.minecraft.core.component.DataComponents.FOOD) == null) continue;
+            net.minecraft.world.item.ItemStack one = s.split(1);
+            t.setChanged();
+            p.displayClientMessage(Notify.text("tribe.totem_block.took_from_stores", one.getHoverName()), true);
+            if (!p.getInventory().add(one)) p.drop(one, false);
+            return;
+        }
+        net.minecraft.world.item.ItemStack meal = takeMeal(p, t.tribe().get());
+        if (meal.isEmpty()) {
+            int food = TribeSavedData.get(p.server).get(t.tribe().get()).map(Tribe::food).orElse(0);
+            p.displayClientMessage(Notify.text("tribe.totem_block.no_meal_to_take", food), true);
+            return;
+        }
+        p.displayClientMessage(Notify.text("tribe.totem_block.took_meal", meal.getHoverName(), foodValue(meal)), true);
+        if (!p.getInventory().add(meal)) p.drop(meal, false);
+    }
+
     public static net.minecraft.world.item.ItemStack takeMeal(net.minecraft.server.level.ServerPlayer p, UUID tribeId) {
         Diet d = Forms.diet(p);
         net.minecraft.world.item.ItemStack meal = new net.minecraft.world.item.ItemStack(d.eatsMeat() && !d.eatsPlants()
@@ -858,6 +883,10 @@ public final class Tribes {
             case dev.primordia.neoforge.network.TotemActionPayload.NEST -> {
                 if (p.level().getBlockEntity(pos.below()) instanceof NestBlockEntity camp && camp.mayUse(p)) dev.primordia.neoforge.entity.NestBlock.openScreen(p, camp);
                 else dev.primordia.neoforge.util.Notify.bar(p, dev.primordia.neoforge.util.Notify.Tone.NOTE, "tribe.totem_block.no_nest_below");
+                return;
+            }
+            case dev.primordia.neoforge.network.TotemActionPayload.TAKE_MEAL -> {
+                takeOut(p, totem);
                 return;
             }
             case dev.primordia.neoforge.network.TotemActionPayload.STORES -> {

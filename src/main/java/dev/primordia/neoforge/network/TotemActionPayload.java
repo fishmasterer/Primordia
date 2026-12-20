@@ -26,6 +26,8 @@ public record TotemActionPayload(BlockPos pos, int action, String text) implemen
     public static final int AUTO = 10, UNLOCK_JOB = 11, PIN = 12, MOVE_JOB = 13;
     /** The Nest tab: the Nest screen of the camp the Totem stands on. */
     public static final int NEST = 14;
+    /** Take a meal out of the tribe's store (the Tribe tab's button). */
+    public static final int TAKE_MEAL = 15;
     /** Tribe names are short, like a player name with room for "Tribe". */
     public static final int MAX_NAME = 32;
     /** Other text (a member's id and a job) can be longer than a name. */
