@@ -180,7 +180,7 @@ public final class DevShots {
                 rows.addAll(sampleRows(1, "Bramble", "Pip"));
                 rows.addAll(sampleRows(2, "Fen", "Quill", "Ash", "Burr", "Sedge", "Wisp", "Rook", "Loam", "Dusk", "Brindle", "Reed", "Cob", "Shale", "Nettle"));
                 mc.setScreen(new CreaturesScreen(new dev.primordia.neoforge.network.OpenCreaturesPayload(net.minecraft.core.BlockPos.ZERO,
-                        new dev.primordia.neoforge.network.OpenCreaturesPayload.Shell(true, mc.player.getGameProfile().getName(), true, 2), 3, 3, 60, rows)));
+                        new dev.primordia.neoforge.network.OpenCreaturesPayload.Shell(true, mc.player.getGameProfile().getName(), true, 2, 0, java.util.List.of()), 3, 3, 300, rows)));
             }
             case 598 -> shot(mc, "after-8b-creatures-tab");
             case 600 -> mc.setScreen(new TeamScreen());

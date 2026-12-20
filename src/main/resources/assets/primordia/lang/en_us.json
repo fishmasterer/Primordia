@@ -310,6 +310,8 @@
   "primordia.ui.nest.food.store": "Food store",
   "primordia.ui.nest.room": "room",
   "primordia.ui.creatures.free": "free",
+  "primordia.ui.creatures.kin": "Kin of your tribe: lives here for good",
+  "primordia.ui.creatures.shared_page": "%s of %s  ·  page %s/%s",
   "primordia.ui.creatures.release": "Release",
   "primordia.ui.creatures.release.sure": "Sure?",
   "primordia.ui.creatures.release.cant_undo": "for good",

@@ -45,14 +45,18 @@ public final class CreatureMoves {
         rows.addAll(nestRows(p, nest));
         CreatureStorage.get(p.server).nameUnnamed(p.getUUID());
         for (CompoundTag t : CreatureStorage.get(p.server).of(p.getUUID())) rows.add(row(t));
-        var shell = new OpenCreaturesPayload.Shell(owner, nest.ownerName(), dev.primordia.neoforge.entity.Nests.isHome(p, nest), nest.nestLevel());
+        var camp = owner ? campTribe(p, nest) : Optional.<dev.primordia.core.tribe.Tribe>empty();
+        int flags = (camp.isPresent() ? OpenCreaturesPayload.Shell.CAMP : 0)
+                | (dev.primordia.neoforge.tribe.Tribes.ledBy(p).isPresent() ? OpenCreaturesPayload.Shell.TRIBE : 0);
+        List<UUID> kin = camp.map(t -> t.members().stream().filter(m -> m.kin()).map(m -> m.id()).toList()).orElse(List.of());
+        var shell = new OpenCreaturesPayload.Shell(owner, nest.ownerName(), dev.primordia.neoforge.entity.Nests.isHome(p, nest), nest.nestLevel(), flags, kin);
         return Net.send(p, new OpenCreaturesPayload(nest.getBlockPos(), shell, CreatureEntity.packLimit(p), nestCapacity(p, nest),
                 CreatureStorage.CAPACITY, rows));
     }
 
-    /** How many live at {@code nest} for its owner: its resident places, or at a camp the tribe's places less its kin. */
+    /** How many live at {@code nest} for its owner: its resident places, or at a camp all the tribe's places (kin too). */
     public static int nestCapacity(ServerPlayer p, NestBlockEntity nest) {
-        return campTribe(p, nest).map(t -> t.cap(dev.primordia.neoforge.tribe.Tribes.maxMembers(p.server, t.id())) - t.kinCount())
+        return campTribe(p, nest).map(t -> t.cap(dev.primordia.neoforge.tribe.Tribes.maxMembers(p.server, t.id())))
                 .orElse(nest.residentCapacity());
     }
 
@@ -64,8 +68,10 @@ public final class CreatureMoves {
         var camp = campTribe(p, nest);
         if (owner && camp.isPresent()) {
             var t = camp.get();
-            for (var m : t.members()) {
-                if (m.kin()) continue;
+            // Kin first: they live at the camp too and take its places, though they can't be moved.
+            List<dev.primordia.core.tribe.TribeMember> members = new ArrayList<>(t.members());
+            members.sort(java.util.Comparator.comparing(m -> m.kin() ? 0 : 1));
+            for (var m : members) {
                 if (level.getEntity(m.id()) instanceof CreatureEntity c && c.isAlive()) rows.add(row(OpenCreaturesPayload.NEST, c));
                 else rows.add(new Row(OpenCreaturesPayload.NEST, m.id(), "?", Optional.empty(), 1, false));
             }

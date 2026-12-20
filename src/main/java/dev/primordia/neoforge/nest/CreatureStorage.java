@@ -33,7 +33,8 @@ public final class CreatureStorage extends SavedData {
     public static final Factory<CreatureStorage> FACTORY = new Factory<>(CreatureStorage::new, CreatureStorage::load, null);
 
     /** How many creatures one player can keep in storage. Herds moved in from old Nests may go past it. */
-    public static final int CAPACITY = 60;
+    /** Five pages of sixty on the Creatures tab. */
+    public static final int CAPACITY = 300;
 
     private final Map<UUID, List<CompoundTag>> stored = new LinkedHashMap<>();
 
