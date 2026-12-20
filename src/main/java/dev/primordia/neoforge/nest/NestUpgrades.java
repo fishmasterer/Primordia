@@ -63,10 +63,10 @@ public final class NestUpgrades {
     }
 
     /** The next level's materials as "count item-id" lines, for the Nest screen. */
-    public static List<String> costLines(NestBlockEntity nest) {
+    public static List<String> costLines(ServerPlayer p, NestBlockEntity nest) {
         List<String> out = new ArrayList<>();
         if (nest.nestLevel() >= NestLevels.MAX) return out;
-        for (NestLevels.Cost c : NestLevels.items(nest.nestLevel() + 1)) out.add(c.count() + " " + c.item());
+        for (NestLevels.Cost c : NestLevels.items(nest.nestLevel() + 1)) out.add(c.count() + " " + c.item() + " " + count(p, matcher(c.item())));
         return out;
     }
 

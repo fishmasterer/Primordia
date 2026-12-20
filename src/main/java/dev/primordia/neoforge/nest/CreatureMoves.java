@@ -39,15 +39,30 @@ public final class CreatureMoves {
 
     /** Sends the Creatures tab for {@code nest}. False if the client can't show it. */
     public static boolean open(ServerPlayer p, NestBlockEntity nest) {
-        ServerLevel level = p.serverLevel();
         List<Row> rows = new ArrayList<>();
         for (CreatureEntity c : pack(p)) rows.add(row(OpenCreaturesPayload.PACK, c));
         boolean owner = nest.isOwner(p);
+        rows.addAll(nestRows(p, nest));
+        for (CompoundTag t : CreatureStorage.get(p.server).of(p.getUUID())) rows.add(row(t));
+        var shell = new OpenCreaturesPayload.Shell(owner, nest.ownerName(), dev.primordia.neoforge.entity.Nests.isHome(p, nest), nest.nestLevel());
+        return Net.send(p, new OpenCreaturesPayload(nest.getBlockPos(), shell, CreatureEntity.packLimit(p), nestCapacity(p, nest),
+                CreatureStorage.CAPACITY, rows));
+    }
+
+    /** How many live at {@code nest} for its owner: its resident places, or at a camp the tribe's places less its kin. */
+    public static int nestCapacity(ServerPlayer p, NestBlockEntity nest) {
+        return campTribe(p, nest).map(t -> t.cap(dev.primordia.neoforge.tribe.Tribes.maxMembers(p.server, t.id())) - t.kinCount())
+                .orElse(nest.residentCapacity());
+    }
+
+    /** Who lives at {@code nest}, as rows of the This Nest column; empty unless {@code p} owns it. */
+    public static List<Row> nestRows(ServerPlayer p, NestBlockEntity nest) {
+        ServerLevel level = p.serverLevel();
+        List<Row> rows = new ArrayList<>();
+        boolean owner = nest.isOwner(p);
         var camp = campTribe(p, nest);
-        int nestCapacity = nest.residentCapacity();
         if (owner && camp.isPresent()) {
             var t = camp.get();
-            nestCapacity = t.cap(dev.primordia.neoforge.tribe.Tribes.maxMembers(p.server, t.id())) - t.kinCount();
             for (var m : t.members()) {
                 if (m.kin()) continue;
                 if (level.getEntity(m.id()) instanceof CreatureEntity c && c.isAlive()) rows.add(row(OpenCreaturesPayload.NEST, c));
@@ -59,9 +74,7 @@ public final class CreatureMoves {
                 else rows.add(new Row(OpenCreaturesPayload.NEST, id, name, Optional.empty(), 1, false));
             });
         }
-        for (CompoundTag t : CreatureStorage.get(p.server).of(p.getUUID())) rows.add(row(t));
-        return Net.send(p, new OpenCreaturesPayload(nest.getBlockPos(), owner, CreatureEntity.packLimit(p), nestCapacity,
-                CreatureStorage.CAPACITY, rows));
+        return rows;
     }
 
     /** The tribe {@code p} leads, if {@code nest} is its camp (its Totem stands on the Nest). */

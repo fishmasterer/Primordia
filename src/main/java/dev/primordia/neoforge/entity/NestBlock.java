@@ -217,12 +217,15 @@ public class NestBlock extends BaseEntityBlock {
     public static boolean openScreen(ServerPlayer sp, NestBlockEntity nest) {
         return dev.primordia.neoforge.network.Net.send(sp, new dev.primordia.neoforge.network.OpenNestPayload(nest.getBlockPos(),
                 nest.ownerName(), nest.food(), NestBlockEntity.FOOD_CAPACITY,
-                dev.primordia.neoforge.nest.CreatureStorage.get(sp.server).size(sp.getUUID()), nest.residentCount(), nest.residentCapacity(),
+                dev.primordia.neoforge.nest.CreatureStorage.get(sp.server).size(sp.getUUID()), nest.residentCount(),
+                dev.primordia.neoforge.nest.CreatureMoves.nestCapacity(sp, nest),
                 CreatureEntity.packSize(sp), CreatureEntity.packLimit(sp), dev.primordia.neoforge.tidepool.TidePool.newGenerationBlocked(sp, nest),
                 nest.nestLevel(), nest.radius(), Nests.isHome(sp, nest), nest.isOwner(sp),
                 dev.primordia.neoforge.nest.NestUpgrades.refusal(sp, nest),
                 nest.nestLevel() >= dev.primordia.core.nest.NestLevels.MAX ? 0 : dev.primordia.core.nest.NestLevels.dna(nest.nestLevel() + 1),
-                dev.primordia.neoforge.nest.NestUpgrades.costLines(nest)));
+                dev.primordia.neoforge.nest.NestUpgrades.costLines(sp, nest),
+                dev.primordia.neoforge.data.Evolution.get(sp).level(), dev.primordia.neoforge.data.Evolution.get(sp).dna(),
+                dev.primordia.neoforge.nest.CreatureMoves.nestRows(sp, nest)));
     }
 
     /** An action from the Nest screen: evolve (open the editor), the Creatures tab, call a stored creature out, or start a new generation. */
