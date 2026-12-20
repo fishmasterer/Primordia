@@ -138,6 +138,11 @@ public class NestBlockEntity extends BlockEntity {
         setChanged();
     }
 
+    /** True if a Totem stands on this Nest: it is its tribe's camp (Nest levels design, step 4). */
+    public boolean isCamp() {
+        return level != null && level.getBlockState(worldPosition.above()).getBlock() instanceof dev.primordia.neoforge.tribe.TotemBlock;
+    }
+
     /** True while an old Nest waits for its owner to be online to get its level. */
     public boolean levelPending() { return nestLevel == 0; }
 

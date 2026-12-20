@@ -86,7 +86,7 @@ public final class JournalGuide {
                     "From level 3, a Nether Fossil holds a map to a lair in a soul sand valley. Defeat or calm the apex inside its great ribcage for Soul Howl, which makes your roar slow everything it hits.")),
             new Page("tribe", "Founding a tribe", List.of(
                     "When the Creature stage is done, craft a Totem from 3 stripped logs, 2 bone blocks, 2 feathers and a Species Card (paper and an ink sac).",
-                    "Place the Totem near your Nest and use it to found your tribe. Founding costs 300 DNA, so save some first.",
+                    "Place the Totem on your Nest and use it to found your tribe: the Nest becomes your camp and the creatures living there become your first members. Founding costs 300 DNA, so save some first.",
                     "Make your last changes at the Nest before you found: your first 4 kin hatch with your body, for free.")),
             new Page("kin", "Kin and food", List.of(
                     "Your kin live around the Totem. Keep it stocked with food: every member eats each day, and hungry kin leave.",

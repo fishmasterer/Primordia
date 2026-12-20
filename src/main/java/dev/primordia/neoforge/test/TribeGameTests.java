@@ -111,6 +111,49 @@ public final class TribeGameTests {
         TribeSavedData.get(server).remove(t.id());
     }
 
+    /**
+     * Nest levels design, step 4: the Totem goes on the founder's Nest, the Nest's residents become the first members,
+     * and the camp's Creatures tab moves companions out of and into the tribe.
+     */
+    @GameTest(template = "floor", batch = "skip_tribe_nest")
+    public static void foundingOnTheNest(GameTestHelper helper) {
+        ServerPlayer p = player(helper, true);
+        NestBlockEntity nest = (NestBlockEntity) helper.getBlockEntity(NEST);
+        CreatureEntity resident = helper.spawn(Primordia.CREATURE.get(), new BlockPos(2, 1, 2));
+        resident.setGenome(Presets.ALL.get("starter").apply(p.getUUID()));
+        resident.tame(p);
+        helper.assertTrue(dev.primordia.neoforge.entity.NestKeeping.settle(nest, resident) == null && nest.hasResident(resident.getUUID()), "Lives at the Nest");
+        helper.assertTrue(TotemBlock.ownNestBelow(helper.getLevel(), p, helper.absolutePos(NEST.above())) == nest, "The Totem can go on your Nest");
+        helper.assertTrue(TotemBlock.ownNestBelow(helper.getLevel(), p, helper.absolutePos(TOTEM)) == null, "Not off it");
+
+        helper.setBlock(NEST.above(), Primordia.TOTEM.get().defaultBlockState());
+        helper.setBlock(NEST.above(2), Primordia.TOTEM.get().defaultBlockState().setValue(TotemBlock.HALF, DoubleBlockHalf.UPPER));
+        TotemBlockEntity t = (TotemBlockEntity) helper.getBlockEntity(NEST.above());
+        t.setPlacer(p.getUUID());
+        helper.assertTrue(nest.isCamp(), "The Nest is a camp now");
+        ownNestsAround(helper, p);
+        freeLand(helper);
+        Optional<Tribe> founded = Tribes.found(p, t, "Nest Tribe");
+        helper.assertTrue(founded.isPresent(), "Founded on the Nest: " + Tribes.foundingRefusal(p, t));
+        Tribe tribe = TribeSavedData.get(p.server).get(founded.get().id()).orElseThrow();
+        helper.assertTrue(tribe.has(resident.getUUID()) && !nest.hasResident(resident.getUUID()) && resident.groupOwner().isPresent(),
+                "The resident is the tribe's first member and lives at the camp");
+
+        int PACK = dev.primordia.neoforge.network.OpenCreaturesPayload.PACK, CAMP = dev.primordia.neoforge.network.OpenCreaturesPayload.NEST,
+                STORE = dev.primordia.neoforge.network.OpenCreaturesPayload.STORAGE;
+        helper.assertTrue(dev.primordia.neoforge.nest.CreatureMoves.tryMove(p, nest, resident.getUUID(), CAMP, STORE) == null, "Camp to storage");
+        tribe = TribeSavedData.get(p.server).get(tribe.id()).orElseThrow();
+        helper.assertTrue(!tribe.has(resident.getUUID()) && resident.isRemoved(), "Moving it out takes it out of the tribe");
+        helper.assertTrue(dev.primordia.neoforge.nest.CreatureMoves.tryMove(p, nest, resident.getUUID(), STORE, CAMP) == null, "Storage to camp");
+        tribe = TribeSavedData.get(p.server).get(tribe.id()).orElseThrow();
+        helper.assertTrue(tribe.has(resident.getUUID()), "Back in the tribe");
+        var kin = tribe.members().stream().filter(m -> m.kin()).findFirst();
+        if (kin.isPresent()) helper.assertTrue("nest.creatures.kin_stay".equals(
+                dev.primordia.neoforge.nest.CreatureMoves.tryMove(p, nest, kin.get().id(), CAMP, PACK)), "Kin stay");
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
     /** The debug skip: an unhatched player ends ready to found, with a Totem and a Nest to place. */
     @GameTest(template = "floor", batch = "skip_tribe")
     public static void skipToTribeMakesAPlayerReady(GameTestHelper helper) {

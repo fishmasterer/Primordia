@@ -77,4 +77,23 @@ public final class NestLevels {
         while (level < MAX && residents(level) + extraRoom < residents) level++;
         return level;
     }
+
+    /** How close two of one player's Nests may stand, in blocks across the ground. */
+    public static final int MIN_SPACING = 32;
+
+    /** How many Nests a player may own: one, plus one per evolution level. */
+    public static int maxNests(int evolutionLevel) {
+        return 1 + Math.max(0, evolutionLevel);
+    }
+
+    /**
+     * Why a player can't own one more Nest here, as a lang key under {@code primordia.msg.}, or "" if they can.
+     * {@code owned} is how many they own now; {@code nearestOwn} is the ground distance to their nearest Nest in this
+     * dimension, or a negative number if they have none there.
+     */
+    public static String placeRefusal(int owned, int evolutionLevel, double nearestOwn) {
+        if (owned >= maxNests(evolutionLevel)) return "entity.nest_block.too_many";
+        if (nearestOwn >= 0 && nearestOwn < MIN_SPACING) return "entity.nest_block.too_close";
+        return "";
+    }
 }

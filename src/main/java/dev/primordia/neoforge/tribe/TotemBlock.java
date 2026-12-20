@@ -119,8 +119,9 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
     // ---- placing ----------------------------------------------------------------------------------------------
 
     /**
-     * Room for both halves, and on the server the founding checks ({@link Founding#placeRefusal}). A chief may place a
-     * Totem again inside their tribe's land, which moves the tribe's Totem there.
+     * Room for both halves, and on the server the founding checks ({@link Founding#placeRefusal}). A new tribe's Totem
+     * goes on one of the founder's own Nests, which becomes its camp (Nest levels design, step 4). A chief may place a
+     * Totem again inside their tribe's land, or on another of their Nests, which moves the tribe's Totem there.
      */
     @Nullable
     @Override
@@ -138,11 +139,15 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
                 }
                 boolean nearOld = server.dimension().location().toString().equals(led.get().totem().dim())
                         && pos.distSqr(Tribes.totemPos(led.get())) <= (double) TribeRules.NEST_RANGE * TribeRules.NEST_RANGE;
-                if (!inLand(server, led.get(), pos) && !nearOld) {
+                if (!inLand(server, led.get(), pos) && !nearOld && ownNestBelow(server, p, pos) == null) {
                     Notify.bar(p, Notify.Tone.DANGER, "tribe.totem_block.tribe_totem_must_stand");
                     return null;
                 }
             } else {
+                if (ownNestBelow(server, p, pos) == null) {
+                    Notify.bar(p, Notify.Tone.DANGER, "tribe.totem_block.goes_on_your_nest");
+                    return null;
+                }
                 Optional<Founding.Refusal> r = Founding.placeRefusal(Tribes.site(p, server, pos),
                         server.dimension().location().toString(), pos.getX(), pos.getZ());
                 if (r.isPresent()) {
@@ -154,6 +159,12 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
         return defaultBlockState();
     }
 
+    /** The player's own Nest right under {@code pos} (the Totem would stand on it), or null. */
+    @Nullable
+    public static dev.primordia.neoforge.entity.NestBlockEntity ownNestBelow(Level level, ServerPlayer p, BlockPos pos) {
+        return level.getBlockEntity(pos.below()) instanceof dev.primordia.neoforge.entity.NestBlockEntity n && n.isOwner(p) ? n : null;
+    }
+
     static boolean inLand(ServerLevel level, Tribe t, BlockPos pos) {
         return Claims.ownerAt(level.getServer(), level.dimension(), pos).filter(new Claimant(Claimant.SETTLEMENT, t.id())::equals).isPresent();
     }
@@ -163,6 +174,11 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
         level.setBlock(pos.above(), state.setValue(HALF, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
         if (!(placer instanceof ServerPlayer p) || !(level.getBlockEntity(pos) instanceof TotemBlockEntity totem)) return;
         totem.setPlacer(p.getUUID());
+        var nest = ownNestBelow(level, p, pos);
+        if (nest != null) { // the Nest becomes the camp, and the camp is home
+            dev.primordia.neoforge.entity.Nests.setHome(p, nest);
+            dev.primordia.neoforge.nest.NestLedger.record(nest);
+        }
         Tribes.ledBy(p).ifPresent(t -> {
             totem.setTribe(t.id());
             carve(level, pos);

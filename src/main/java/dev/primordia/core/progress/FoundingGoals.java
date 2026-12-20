@@ -162,7 +162,7 @@ public final class FoundingGoals {
         int won = Math.min(rivalsWon, needed), members = Math.min(peak, TribeRules.TOWN_MEMBERS);
         String text = won < needed
                 ? "Goal: win " + needed + " rival tribes, by music or by force (" + won + "/" + needed + ")"
-                : "Goal: grow to " + TribeRules.TOWN_MEMBERS + " members to found a town (" + members + "/" + TribeRules.TOWN_MEMBERS + ")";
+                : "Goal: settle " + TribeRules.TOWN_MEMBERS + " members at your camp to found a town (" + members + "/" + TribeRules.TOWN_MEMBERS + ")";
         return new Goal(text, won + members, needed + TribeRules.TOWN_MEMBERS);
     }
 

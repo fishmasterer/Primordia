@@ -132,6 +132,13 @@ public final class NestGameTests {
         NestBlockEntity outpost = (NestBlockEntity) helper.getBlockEntity(at);
         outpost.claim(p);
         helper.assertTrue(Nests.isHome(p, home) && !Nests.isHome(p, outpost), "The first Nest stays home");
+        // Your Nests stand 32 blocks apart, and you keep one plus one per evolution level.
+        BlockPos near = helper.absolutePos(new BlockPos(5, 1, 12)), far = helper.absolutePos(at).offset(40, 0, 0);
+        helper.assertTrue(dev.primordia.neoforge.nest.NestLedger.placeRefusal(p, helper.getLevel(), near).equals("entity.nest_block.too_close"), "Too close");
+        String farOk = dev.primordia.neoforge.nest.NestLedger.placeRefusal(p, helper.getLevel(), far);
+        helper.assertTrue(evo == 2 ? farOk.isEmpty() : farOk.isEmpty() || farOk.equals("entity.nest_block.too_many"), "Far enough: " + farOk);
+        helper.assertTrue(dev.primordia.neoforge.nest.NestLedger.placeRefusal(p, helper.getLevel(), helper.absolutePos(at)).equals("entity.nest_block.too_close"),
+                "Its own spot isn't counted, but the home next to it is");
         helper.assertTrue(dev.primordia.neoforge.nest.NestUpgrades.refusal(p, outpost).equals("nest.level.outpost"), "Capped below home");
         helper.assertTrue(dev.primordia.neoforge.nest.NestUpgrades.makeHome(p, outpost) && Nests.isHome(p, outpost), "Make this my home");
 

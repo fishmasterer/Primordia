@@ -56,7 +56,7 @@ public final class NestLedger extends SavedData {
             if (l.nests.remove(at) != null) l.setDirty();
             return;
         }
-        Entry e = new Entry(nest.owner(), nest.food(), nest.levelPending() ? 0 : nest.nestLevel(), "nest", nest.residentNames(), nest.residentCapacity());
+        Entry e = new Entry(nest.owner(), nest.food(), nest.levelPending() ? 0 : nest.nestLevel(), nest.isCamp() ? "camp" : "nest", nest.residentNames(), nest.residentCapacity());
         if (!e.equals(l.nests.put(at, e))) l.setDirty();
     }
 
@@ -69,6 +69,24 @@ public final class NestLedger extends SavedData {
     public static int level(MinecraftServer server, GlobalPos at) {
         Entry e = get(server).nests.get(at);
         return e == null ? 0 : e.level();
+    }
+
+    /**
+     * Why {@code p} can't own one more Nest at {@code pos}, as a {@code primordia.msg.} key, or "". A Nest already
+     * standing at {@code pos} is not counted.
+     */
+    public static String placeRefusal(ServerPlayer p, ServerLevel level, BlockPos pos) {
+        GlobalPos here = GlobalPos.of(level.dimension(), pos);
+        int owned = 0;
+        double nearest = -1;
+        for (Map.Entry<GlobalPos, Entry> e : get(p.server).nests.entrySet()) {
+            if (!e.getValue().owner().equals(p.getUUID()) || e.getKey().equals(here)) continue;
+            owned++;
+            if (!e.getKey().dimension().equals(level.dimension())) continue;
+            double d = Math.hypot(e.getKey().pos().getX() - pos.getX(), e.getKey().pos().getZ() - pos.getZ());
+            if (nearest < 0 || d < nearest) nearest = d;
+        }
+        return dev.primordia.core.nest.NestLevels.placeRefusal(owned, dev.primordia.neoforge.data.Evolution.get(p).level(), nearest);
     }
 
     /** The Nest at {@code pos} was broken. */
