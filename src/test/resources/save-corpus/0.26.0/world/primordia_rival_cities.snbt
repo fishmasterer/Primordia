@@ -1,0 +1,552 @@
+{
+    DataVersion: 1,
+    Atlas: {
+        01c0e341-efc5-4e0f-9fcc-ddc076f54b83: [
+            "365b84fc-08e4-73d1-ee18-451e65f59c3e"
+        ],
+        2519b16b-bdad-41a4-bb2e-75c43aac83f7: [],
+        26e74de3-ccdb-4cd5-a0a4-50dfd5c0e50f: [],
+        27553ae6-8978-4543-a5e5-58272b461c76: [],
+        308a7abf-97ce-4a61-b1fb-a5813fe5aa0b: [],
+        350a6984-1cd1-481b-a598-17519b603829: [],
+        3ae5a41f-f1f1-45e9-a182-01e738217dc2: [],
+        53407571-06d5-47e0-8e6d-ed460a6e292a: [
+            "14ce38af-d3d3-b420-2f75-4350b69226b9"
+        ],
+        7ca4aea5-62b4-4d2e-97f1-a6c89233eb07: [],
+        994af3f1-c508-44dc-b804-b29f029c7817: [],
+        9d9b2b20-8abe-4f24-a48f-cc6f7d653ecb: [],
+        b5671420-2b21-4e17-bc8d-cfb372de5890: [],
+        ed0b8573-0abd-4531-8b95-b546e7692195: [],
+        f3bb04d7-898c-4c69-a16c-8e05dcf08a23: [
+            "83a59619-a7fd-40b7-7522-18a3cab9d31c"
+        ],
+        fa79efc9-3146-4df7-b1ce-86a3a481081b: []
+    },
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [
+        {
+            Buildings: [
+                "house",
+                "house",
+                "market",
+                "granary"
+            ],
+            Citizens: 14,
+            Colour: 4677181,
+            Dim: "minecraft:overworld",
+            GuardBonus: 0,
+            GuardsDown: 0,
+            GuardsDownUntil: 0L,
+            Id: [I; 911967484, 149189585, -300399330, 1710595134],
+            LastDay: 3L,
+            LastDefeat: -1L,
+            Level: 1,
+            Met: 1b,
+            Name: "Quarvale",
+            Pos: [I; 4850135, -2147483648, 2975833],
+            RingLevel: 1,
+            Speciality: "minecraft:leather",
+            Species: [I; -1301419166, 1270064507, -618890570, -1316867371],
+            StockFOOD: 240L,
+            StockFUEL: 0L,
+            StockMATERIALS: 28L,
+            StockWEALTH: 14L,
+            Trait: "MERCHANT",
+            Wants: [
+                "minecraft:oak_log",
+                "minecraft:spruce_log",
+                "minecraft:honeycomb"
+            ],
+            WantsDay: 3L
+        },
+        {
+            Buildings: [
+                "house",
+                "house",
+                "market",
+                "granary"
+            ],
+            Citizens: 14,
+            Colour: 8021843,
+            Dim: "minecraft:overworld",
+            GuardBonus: 0,
+            GuardsDown: 0,
+            GuardsDownUntil: 0L,
+            Id: [I; 349059247, -741100512, 796214096, -1231935815],
+            LastDay: 3L,
+            LastDefeat: -1L,
+            Level: 1,
+            Met: 1b,
+            Name: "Elwatch",
+            Pos: [I; -11862678, -2147483648, -10390298],
+            RingLevel: 1,
+            Speciality: "minecraft:leather",
+            Species: [I; 2087952405, -1501472519, 1925948170, -1532434426],
+            StockFOOD: 240L,
+            StockFUEL: 0L,
+            StockMATERIALS: 28L,
+            StockWEALTH: 14L,
+            Trait: "BUILDER",
+            Wants: [
+                "minecraft:redstone",
+                "minecraft:cobblestone",
+                "minecraft:sugar_cane"
+            ],
+            WantsDay: 3L
+        },
+        {
+            Buildings: [
+                "house",
+                "house",
+                "market",
+                "granary"
+            ],
+            Citizens: 14,
+            Colour: 9136714,
+            Dim: "minecraft:overworld",
+            GuardBonus: 0,
+            GuardsDown: 0,
+            GuardsDownUntil: 0L,
+            Id: [I; -2086300135, -1476575049, 1965168803, -893791460],
+            LastDay: 3L,
+            LastDefeat: -1L,
+            Level: 1,
+            Met: 1b,
+            Name: "Yarreach",
+            Pos: [I; -14334595, -2147483648, -1424699],
+            RingLevel: 1,
+            Speciality: "minecraft:leather",
+            Species: [I; 1660675009, 660229555, -545613999, -427227207],
+            StockFOOD: 240L,
+            StockFUEL: 0L,
+            StockMATERIALS: 28L,
+            StockWEALTH: 14L,
+            Trait: "MERCHANT",
+            Wants: [
+                "minecraft:honeycomb",
+                "minecraft:iron_ingot",
+                "minecraft:redstone"
+            ],
+            WantsDay: 3L
+        }
+    ],
+    MetTowns: {
+        00b25900-bdfa-4886-860e-9b82c9d0066a: [],
+        016a19bc-3f6a-439f-9988-9841b5e40ec7: [],
+        06bd341a-bb58-49cb-8ddb-04f0579c4a89: [],
+        0af4255a-41e8-48dd-9817-03f2f4e7e010: [],
+        0b3b9e5d-dda4-4c9a-9b8b-826b9c431263: [],
+        0bf4ab84-4d71-4f2b-8a92-ddd55afd923b: [],
+        10f68462-aaf1-4e15-8001-5e3d026ba232: [],
+        11dccded-a44b-4c24-b12e-55e7892ea6a5: [],
+        12df7b04-ccbe-48f7-b5bd-7742a3dbeeda: [],
+        134475c1-0d70-4ffc-af6d-861b21706f3d: [],
+        14524b42-8945-4aa0-b41e-29e8e2441992: [
+            "84132259-a1ae-41d9-9e86-21313a78f343",
+            "d963e5e8-72f7-4b54-878c-ac05640be00a"
+        ],
+        14ea1fd2-1978-451e-b5e5-95db416d0548: [
+            "ed7263b7-0838-45c3-87e1-21427338148b"
+        ],
+        15f03a31-113b-44fa-b3f9-4559a44b9e81: [],
+        166188bd-266c-4dc3-9988-5fedefacdc9a: [],
+        169b293d-5b1d-4198-bf05-44714b5cd717: [],
+        1b53a8a8-c3ba-4a7d-b475-649263a8815b: [],
+        1c12246c-1816-47d1-9587-3f4b98bd745d: [],
+        1d7399af-cf48-45e1-ae15-60f73ca0fcb6: [],
+        1ee5b476-33d9-49dd-be3c-26a9cece8f00: [],
+        1f074a81-612f-41e2-8044-b8026e3b9bc5: [],
+        20d5d36c-da77-400e-bc77-d8b1dc5c4bb9: [],
+        20fc5644-f776-4bf1-941e-852bce6a5978: [
+            "cf2fcdf2-0331-4660-b536-e22235b90adb"
+        ],
+        2219e02d-d14a-4d3d-8035-581fd2c21b02: [],
+        24423a12-398d-4f35-9b07-54aba9c83ac3: [
+            "c95b02c1-7fc0-4548-b977-38783ea7943d"
+        ],
+        262d85f7-f458-4385-8af6-de64b38f168b: [],
+        26a328fb-1b3e-4488-afbf-46e4e40fabfd: [
+            "e1302e26-f158-4b08-9114-1344fedd98e2"
+        ],
+        2a2fa7ca-866e-42da-8728-e0922dde0e79: [],
+        2bce7cdc-a275-442e-9edd-60977799e87a: [],
+        2cce8f6b-be57-45d3-91b7-376aebb110c0: [
+            "eae077c3-200c-4f0d-8ae0-88a0074a1e06",
+            "e46ad247-e30e-4cb3-b50b-858826940370"
+        ],
+        2d88f95e-5e12-4c70-8364-610ce51ab4e1: [],
+        30cb9bc3-2c69-480b-b26b-3b44a1167db2: [
+            "f286a363-610e-49e3-8baa-6a4ee3d52f64"
+        ],
+        36432100-3a47-454e-9ba3-5c7cefef0f4c: [
+            "0cad2b25-301e-4dc5-9e27-d7bca64e68d9",
+            "eaf59b0d-fbf7-49bf-8100-fab7385db8a1"
+        ],
+        36e71b0b-88cf-4adf-931b-b69aa852e35e: [],
+        39876d8d-6876-4d20-88fe-2743a483f2d1: [],
+        3cf7c8cd-20cc-4eaa-9f0e-34697cb33298: [],
+        3ebdbb2d-1346-49fc-ad6e-91d4febc4d92: [],
+        3ed788c2-f0d0-4314-bfa5-81c7d9619d52: [],
+        3ef5fbe3-4662-4476-993d-ad8efb94be38: [],
+        3f84d1c0-bbbf-446b-af4d-9276c03a7bd4: [],
+        3fb146dd-7ac1-4596-9911-5df5e29e5d3f: [
+            "0553d1e2-d3ad-4336-a42d-4b8ddd50923f",
+            "99be3918-7773-424e-b005-d76a702d2344"
+        ],
+        42b935b2-635d-4c27-a1ef-9eb95ee9495d: [],
+        42fbf316-9614-4b99-9d1b-305798bd3110: [],
+        443bb4e2-704a-4b70-b539-e7ae27094b64: [],
+        47e5390e-de9b-40a4-bb9e-669158b278b7: [
+            "7da5683c-3034-4db1-bef6-800385f3fafd"
+        ],
+        4888c980-39c6-452d-9ce2-7fc8c5b287ab: [
+            "f286a363-610e-49e3-8baa-6a4ee3d52f64",
+            "30cb9bc3-2c69-480b-b26b-3b44a1167db2"
+        ],
+        497b3567-2775-4e2b-b122-e24f005983a1: [],
+        4aa2154c-9e31-4f67-8805-5e36f8876ba7: [],
+        4c338199-1ec6-42f9-8c53-b10b4d12176a: [],
+        4f89f4ba-0b95-46e3-aa84-8f9dc69d7d24: [
+            "b798210d-45c1-48ba-9223-c21db9c85be7"
+        ],
+        58e5ad78-4ca8-4bff-a657-caa2baa465c8: [],
+        5b410669-2295-4352-9e50-74b43159be20: [],
+        5c86860a-e521-4634-9d06-5dce3c649bba: [
+            "ebb5dd3d-5d07-472b-8c4b-e1853a2cb7ef"
+        ],
+        5f227530-0785-4caa-bce9-2316b1b71c21: [
+            "7937e375-b931-4527-9f5f-6621d847f18b"
+        ],
+        6173527a-0fc9-428f-a80d-c4380ec6dc6a: [
+            "dca1ad94-67bc-4b84-a047-8111804195e5"
+        ],
+        61f5f589-6ce5-439d-8eb5-fce03ebc34e2: [
+            "b2c97011-4b11-42fb-89dd-e980909343ae"
+        ],
+        62053fe6-a9fe-4a92-aa2e-6356289d787d: [],
+        650f4715-9327-455e-b992-5e13dde411d0: [],
+        66e5eab2-2cc4-4794-8aa8-18bf7d366d2d: [],
+        67147a8e-4278-4805-994a-d76a6fa99df5: [],
+        6843e766-38cd-46ed-9b5b-7a3cf477e2ae: [],
+        694c8d15-d37f-42cd-97c1-816421ba1147: [],
+        6d09c622-7076-4b0b-b926-7a3384cddb53: [
+            "7da5683c-3034-4db1-bef6-800385f3fafd",
+            "47e5390e-de9b-40a4-bb9e-669158b278b7"
+        ],
+        6d152fb0-21ba-4322-8dde-d91863e76b77: [
+            "d31d487e-540a-4ee5-8f91-87b517627a83",
+            "fa9223ca-730a-4ca8-897f-90224bd912ff"
+        ],
+        6d352ced-9bb0-4f71-be7e-37d40afd3438: [
+            "1647df38-8d5b-4fb8-bc65-86b73db96426",
+            "d2abf27c-be03-42e5-82c8-72bc0a655165"
+        ],
+        6dd12e2d-df49-4104-a4a6-52bb37b375b5: [],
+        72605485-b18d-4af5-9859-7c648d61136f: [],
+        73217719-5e70-4c2e-939c-63332410815e: [],
+        774d4a6e-20a7-40d6-b4c7-8597a539b1e8: [],
+        77f10446-f5f0-412f-bb5d-cdb2f724101f: [],
+        7c3431df-d379-41bf-af9f-82138dfe1e4f: [],
+        7e8657f1-74c6-467e-a73b-e2655ba1f3b0: [],
+        7f50f674-5361-4f06-ae73-e0fc5b962b1c: [],
+        86b751be-e95c-42c4-a398-55a2855a6e7a: [],
+        88c89f52-289f-4700-8d9d-3faea934f007: [],
+        8920e733-33f3-4b54-bc99-d4352973ff10: [],
+        89c85317-2672-409b-9a44-d4feea874b00: [],
+        8c551fb7-80bf-4696-aaf4-ee56e8345e8f: [],
+        915fec49-724f-483b-a45f-4ccbc796b8e9: [],
+        9374234b-90e5-44c9-a76e-8beb48c6cf9c: [],
+        971291b5-9333-4e5c-86f0-25918b8768cd: [
+            "46b98e70-d08e-48d9-8f17-1d1646a526cc"
+        ],
+        99be3918-7773-424e-b005-d76a702d2344: [
+            "0553d1e2-d3ad-4336-a42d-4b8ddd50923f"
+        ],
+        a0dc4c42-a5d0-436d-b138-3814ee3cc940: [],
+        a2b6e4f7-4b66-45b2-bac3-098c1d93533f: [
+            "511ee308-dc2e-4cb5-805e-15295bf592e9"
+        ],
+        a506ff16-6a55-45a5-949d-ce23a9cfe08e: [
+            "b4290806-5e17-4459-af2c-f877b4f28095"
+        ],
+        a9dbf7a3-dd98-41e6-a4ee-7eaca4c3287c: [
+            "df87f6fa-c4df-4f97-bb66-7559ad3bf031"
+        ],
+        ac510100-3072-4d1d-afe3-db9b3dbfce5e: [
+            "0f80f3d9-6048-4336-96b3-8773614f421f",
+            "b9e038a6-acf7-4ec8-89d5-316ec81df4f4"
+        ],
+        ad4eea57-663c-4aa9-89c5-48658fb6b1ce: [],
+        af9116ee-4fab-4a9a-ada3-3ad18d4893a4: [],
+        afe848e8-b3f2-4532-88e9-3cebb168847d: [],
+        b058b1f3-4311-4f5d-b6ba-aaf3af79b796: [
+            "425468c3-988e-4098-a62c-a4dd0dcdf99a",
+            "b1540de1-ca0d-4c28-989f-08263bbbbd38"
+        ],
+        b1540de1-ca0d-4c28-989f-08263bbbbd38: [
+            "425468c3-988e-4098-a62c-a4dd0dcdf99a"
+        ],
+        b1d933b2-cdfc-4401-9a47-44a23c4ff229: [
+            "35452ab0-294d-4b05-a7e6-836cf15a0615"
+        ],
+        b24a1a8a-d993-4c75-929b-0c2fd9a4f608: [
+            "a53f32fd-7bf0-4a2e-85f9-e06cfbfa5880",
+            "e098ea7e-44df-47ca-91e1-e9e80001ed00"
+        ],
+        b4290806-5e17-4459-af2c-f877b4f28095: [
+            "a506ff16-6a55-45a5-949d-ce23a9cfe08e"
+        ],
+        b485992b-9294-4e8f-aafe-1a1928d45fa0: [],
+        b7797985-61e0-4670-880b-9f017d7bd964: [],
+        b9e038a6-acf7-4ec8-89d5-316ec81df4f4: [
+            "0f80f3d9-6048-4336-96b3-8773614f421f",
+            "ac510100-3072-4d1d-afe3-db9b3dbfce5e"
+        ],
+        b9e14ce6-0406-43c9-afff-82cf952970fc: [
+            "109f80e7-39a0-44e2-9a75-6d2191799264"
+        ],
+        ba231167-4d9d-4c41-9fbc-f2d6f5d96004: [
+            "e082e59b-b967-4ffd-a42f-36bcd49889c7"
+        ],
+        bc0046c9-06ba-4262-b045-2a1d8b44a5e6: [],
+        bcb4f3c8-9be6-4eca-9c08-29e38bd44ebd: [],
+        bee4a919-6e97-4336-b3a5-2365eb160a7b: [],
+        bfee6af5-9c60-4454-bcec-c76feec1aa09: [],
+        c3033311-2fd0-4ef4-983c-25c928942b7f: [
+            "602b0ac9-296b-4d47-935d-09b21261c6aa"
+        ],
+        c313dd4a-9c48-41e1-baa9-fe36a7107a12: [],
+        c3bd67fc-d82c-42e9-b48f-722e2a88c5eb: [],
+        c5383353-c715-423b-aae0-3b864b82f268: [],
+        c6e40fc8-fe8a-4651-8331-1b44bf195cb1: [],
+        c774d11b-362e-41df-b158-a6b2fb620a01: [
+            "14ea1fd2-1978-451e-b5e5-95db416d0548",
+            "ed7263b7-0838-45c3-87e1-21427338148b"
+        ],
+        c7c0e0f2-8966-4ef7-bb0c-afa6518d4ab3: [],
+        c970babf-db47-42af-99b5-609eee6c688d: [
+            "df87f6fa-c4df-4f97-bb66-7559ad3bf031",
+            "a9dbf7a3-dd98-41e6-a4ee-7eaca4c3287c"
+        ],
+        ca03add5-df3b-44b9-8c5e-1b14bb1e73fd: [],
+        cbde0f0f-e4f5-4b41-aaa9-17ea429bb14f: [],
+        cbf8d128-a43e-4638-ba3b-2f07a2d7b6a2: [],
+        cdec015e-7a11-43ba-84cb-a3d18864eabb: [],
+        d0fab912-23bd-4cb4-a449-56794abf29a8: [],
+        d223a4ac-34ff-4bba-a8d6-986f3100b91d: [],
+        d25c0eee-8cba-465c-ba63-d1e333b3a876: [],
+        d275afc9-a897-4e1c-80ad-8f3c98b45179: [],
+        d2abf27c-be03-42e5-82c8-72bc0a655165: [
+            "1647df38-8d5b-4fb8-bc65-86b73db96426"
+        ],
+        d4287d5b-6d83-4763-8ec7-f12849fc9b3d: [],
+        d8fcd629-d53e-43d3-ba5f-4be3b90bea98: [],
+        d963e5e8-72f7-4b54-878c-ac05640be00a: [
+            "84132259-a1ae-41d9-9e86-21313a78f343"
+        ],
+        d9cf72ca-226d-43c2-a114-6d1abbacb18b: [],
+        d9fc87fd-1955-4124-a030-5ce9cdce4fae: [],
+        db330716-7867-4fa0-a5ff-cd89b3b074ee: [],
+        df357083-d15c-4ac8-b198-2581e4703278: [],
+        e082e59b-b967-4ffd-a42f-36bcd49889c7: [
+            "ba231167-4d9d-4c41-9fbc-f2d6f5d96004"
+        ],
+        e098ea7e-44df-47ca-91e1-e9e80001ed00: [
+            "a53f32fd-7bf0-4a2e-85f9-e06cfbfa5880",
+            "b24a1a8a-d993-4c75-929b-0c2fd9a4f608"
+        ],
+        e269d304-1e53-4840-acaa-1dc53c199e29: [],
+        e3680766-0c17-40d7-97a8-d36c7bdbe644: [],
+        e46ad247-e30e-4cb3-b50b-858826940370: [
+            "eae077c3-200c-4f0d-8ae0-88a0074a1e06",
+            "2cce8f6b-be57-45d3-91b7-376aebb110c0"
+        ],
+        e4aeb944-ba99-41bd-ba79-0bfe51e3616c: [],
+        e5119310-d39e-4265-a4bc-a4478adfc9a9: [],
+        e5cd7a04-dc94-4851-b05b-7c8a6138d552: [],
+        e6ffb826-3757-46b3-b8c8-e1e4e1588eae: [],
+        e76f07d8-f5ea-46f2-a150-4cabfd05c559: [],
+        e973c489-ba62-42a9-91c5-4b87b2a10feb: [
+            "1e56f473-f535-4375-931e-767c39e02f55"
+        ],
+        ea46cfa1-56af-46ba-adcd-24b218bbb2e6: [],
+        eaf59b0d-fbf7-49bf-8100-fab7385db8a1: [
+            "0cad2b25-301e-4dc5-9e27-d7bca64e68d9",
+            "36432100-3a47-454e-9ba3-5c7cefef0f4c"
+        ],
+        eafcd16e-9f31-41c3-9464-5d2c3747a93a: [],
+        ebb5dd3d-5d07-472b-8c4b-e1853a2cb7ef: [
+            "5c86860a-e521-4634-9d06-5dce3c649bba"
+        ],
+        ec3030b8-34c9-470b-8ee1-aa922ab37ed3: [
+            "e1302e26-f158-4b08-9114-1344fedd98e2",
+            "26a328fb-1b3e-4488-afbf-46e4e40fabfd"
+        ],
+        ed7263b7-0838-45c3-87e1-21427338148b: [
+            "14ea1fd2-1978-451e-b5e5-95db416d0548"
+        ],
+        eec3b07d-e68d-4d5d-af88-46902173d71c: [],
+        efdde0fe-1118-4df1-b28d-ee5d79a65e2e: [],
+        f34ab08a-ef25-4ce7-8a0e-aab15d1bdb9d: [],
+        f45169e9-4307-4af5-8d69-f6324a965f99: [],
+        fa815758-9be1-4b75-86b5-95fdffac6244: [],
+        fa9223ca-730a-4ca8-897f-90224bd912ff: [
+            "d31d487e-540a-4ee5-8f91-87b517627a83",
+            "6d152fb0-21ba-4322-8dde-d91863e76b77"
+        ],
+        fb517dfb-d459-41e7-a64b-71a48ea8ed9e: [],
+        fb77a0dd-cb7e-4721-9c39-7c56ae814f0a: [
+            "b2c97011-4b11-42fb-89dd-e980909343ae",
+            "61f5f589-6ce5-439d-8eb5-fce03ebc34e2"
+        ],
+        fd937e36-5452-45c0-80d9-3b4deb279407: [],
+        feb41fd3-186b-45b2-9b47-6984d750a795: [
+            "30c0af44-5556-465a-b017-4f73a41980eb"
+        ]
+    },
+    MopUp: {},
+    Nodes: {},
+    Shown: {},
+    Standings: [
+        {
+            Attacked: 0b,
+            City: [I; 911967484, 149189585, -300399330, 1710595134],
+            CutSince: -1L,
+            Events: [],
+            LastDecay: 0L,
+            LastGain: 0L,
+            LastVisit: 0L,
+            Loyalty: 0,
+            Met: 1b,
+            NoVisitorsUntil: -1L,
+            Progress: {},
+            Town: [I; 29418305, -272282097, -1613963840, 1995787139],
+            Treaty: 0b
+        },
+        {
+            Attacked: 0b,
+            City: [I; 349059247, -741100512, 796214096, -1231935815],
+            CutSince: -1L,
+            Events: [],
+            LastDecay: 0L,
+            LastGain: 0L,
+            LastVisit: 0L,
+            Loyalty: 0,
+            Met: 1b,
+            NoVisitorsUntil: -1L,
+            Progress: {},
+            Town: [I; 1396733297, 114640864, -1905398458, 174991658],
+            Treaty: 0b
+        },
+        {
+            Attacked: 0b,
+            City: [I; -2086300135, -1476575049, 1965168803, -893791460],
+            CutSince: -1L,
+            Events: [],
+            LastDecay: 0L,
+            LastGain: 0L,
+            LastVisit: 0L,
+            Loyalty: 0,
+            Met: 1b,
+            NoVisitorsUntil: -1L,
+            Progress: {},
+            Town: [I; -205847337, -1987294103, -1586721275, -588215773],
+            Treaty: 0b
+        }
+    ],
+    Version: 1,
+    WantFilled: {
+        "02150361-7906-5837-6cd8-4391a2dac09c|minecraft:sand": 0L,
+        "02fc1d0f-76b7-fde1-fd98-2e1cb7cfaf8e|minecraft:sand": 0L,
+        "06eaa2a3-e3b4-a481-d18b-e965937edaae|minecraft:sand": 3L,
+        "06eaa2a3-e3b4-a481-d18b-e965937edaae|minecraft:wheat": 3L,
+        "0cc4f225-13e5-1a18-4d41-53cce713a411|minecraft:sand": 0L,
+        "0ff49f0b-c13a-a7a7-710a-adfa6bff84cc|minecraft:sand": 0L,
+        "10d90a6e-c172-e37b-befb-d75824df1d30|minecraft:sand": 3L,
+        "10d90a6e-c172-e37b-befb-d75824df1d30|minecraft:wheat": 3L,
+        "1184413d-779c-ef4b-8d5a-d3dd0e2ad540|minecraft:wheat": 0L,
+        "124aff72-a8ab-b443-108e-433133791d98|minecraft:honeycomb": 3L,
+        "1320fc3f-ada1-618a-51fa-65b2eb14b86b|minecraft:sand": 0L,
+        "15327ab6-3c21-a7e3-fcb3-edbe3a6799b8|minecraft:sand": 0L,
+        "170789e1-3a71-68cc-c6fd-9c9612bd48d5|minecraft:sand": 3L,
+        "170789e1-3a71-68cc-c6fd-9c9612bd48d5|minecraft:wheat": 3L,
+        "17dd13e7-d5e3-3f7b-b9b9-664bd6a6a930|minecraft:iron_ingot": 3L,
+        "1d6c854e-062b-f0ea-0427-e8515da4fb4b|minecraft:wheat": 0L,
+        "1dbea462-d34c-5b5b-4abc-3d37b8867290|minecraft:sand": 0L,
+        "1fd2e7df-196a-8750-0602-c5f4561cb9a9|minecraft:sand": 0L,
+        "2485f92d-4211-8f8e-48c3-ed3bb7ba6ebf|minecraft:sand": 0L,
+        "25f7f3de-7cab-3aa9-6791-ebf8d0048bf6|minecraft:sand": 3L,
+        "25f7f3de-7cab-3aa9-6791-ebf8d0048bf6|minecraft:wheat": 3L,
+        "28574e52-6e74-4fbd-183d-d5a20f80f69a|minecraft:sand": 0L,
+        "2a553932-5a50-7c2e-07f7-7e98f5c157df|minecraft:wheat": 0L,
+        "3000e47a-c0ec-5de8-3325-a4b167a4f421|minecraft:sand": 3L,
+        "3000e47a-c0ec-5de8-3325-a4b167a4f421|minecraft:wheat": 3L,
+        "326e3a52-1c84-8942-fc2d-d541ce241a83|minecraft:sand": 3L,
+        "326e3a52-1c84-8942-fc2d-d541ce241a83|minecraft:wheat": 3L,
+        "37b9b211-aa77-d5ca-9360-c24de37b41ab|minecraft:sand": 0L,
+        "37e0736c-d1d1-0d40-d21f-426ae6c5f659|minecraft:wheat": 0L,
+        "44e1aab4-3850-5aa1-9be4-ed3475bc4b4e|minecraft:sand": 0L,
+        "48b72599-f4fb-f909-812d-97c9729aa9d6|minecraft:wheat": 0L,
+        "495bf849-6618-6071-e652-86a1f815855e|minecraft:sand": 0L,
+        "4b69127d-f7d3-7963-8892-7ddfd077c938|minecraft:sand": 0L,
+        "52b72d7a-ca6a-7d4b-c76d-6fdd75cf7b40|minecraft:copper_ingot": 3L,
+        "532d052b-2868-f4eb-63fd-0a6361e0cb60|minecraft:sand": 0L,
+        "5d8dcdd7-a131-d0b4-301f-6f63d3ea2edd|minecraft:sand": 0L,
+        "60675b8c-6b9e-11da-5979-e3578d55eefb|minecraft:wheat": 0L,
+        "62163397-fbc8-e454-4df7-e5147c104afd|minecraft:sand": 0L,
+        "64763adb-d287-8f10-c962-415612bf5c69|minecraft:wheat": 0L,
+        "6947deb2-67ef-7dbf-eb9b-95397b78b4c4|minecraft:sand": 0L,
+        "712e83ff-ff6a-073a-6621-ca7905ab8fdb|minecraft:oak_log": 3L,
+        "74cc9b8d-41d5-6a7e-356c-7ea8ea37a46f|minecraft:wheat": 0L,
+        "81896655-9522-c7be-ff19-4250ed3b4aaf|minecraft:sand": 0L,
+        "83125145-3f94-1f4b-d38b-07a010b1c540|minecraft:sand": 0L,
+        "87ce387e-32e0-2805-c025-d9dda5ec9482|minecraft:sand": 3L,
+        "87ce387e-32e0-2805-c025-d9dda5ec9482|minecraft:wheat": 3L,
+        "88a533c6-0180-3e4d-6b72-86334ca9486a|minecraft:sand": 3L,
+        "88a533c6-0180-3e4d-6b72-86334ca9486a|minecraft:wheat": 3L,
+        "8b7ebc96-72e3-c2c7-b6cf-41df9f423e6c|minecraft:sand": 0L,
+        "8d51b0bc-ce54-401c-489d-d96e01c3b265|minecraft:sand": 3L,
+        "8d51b0bc-ce54-401c-489d-d96e01c3b265|minecraft:wheat": 3L,
+        "9238df6f-311e-b1f2-45da-7c8e3d5eb0f3|minecraft:sand": 0L,
+        "a1813055-3b5e-c8f6-2c9a-d439c2ee8447|minecraft:sand": 0L,
+        "a2073071-32e9-cf25-f706-97a482eaca22|minecraft:iron_ingot": 3L,
+        "a299e808-a833-2a58-c907-522e53d9f951|minecraft:pumpkin": 3L,
+        "aa3c80e0-56fc-a522-f17e-04aaf63ee3e3|minecraft:glass": 3L,
+        "acfacdd9-8097-95bb-9f9c-18f8dfb8bc70|minecraft:sand": 3L,
+        "acfacdd9-8097-95bb-9f9c-18f8dfb8bc70|minecraft:wheat": 3L,
+        "ae55ef19-f1cc-6223-5317-d3ea6a1fe0f8|minecraft:sand": 0L,
+        "b11a168e-1f02-96b1-d3d3-64b40412f89e|minecraft:sand": 3L,
+        "b11a168e-1f02-96b1-d3d3-64b40412f89e|minecraft:wheat": 3L,
+        "b4b53bcb-ede7-bd3b-f98e-f312956df9f0|minecraft:sugar_cane": 3L,
+        "b59f190d-401a-99d9-0b8c-d7931e229ae6|minecraft:sand": 3L,
+        "b59f190d-401a-99d9-0b8c-d7931e229ae6|minecraft:wheat": 3L,
+        "b9665be8-c1c5-d7dd-87fa-ca8b9c60a13a|minecraft:string": 3L,
+        "bba2de70-bade-b6a5-474a-3a98b523c7a2|minecraft:honeycomb": 3L,
+        "bfe7742e-56ce-0697-8855-4e6694728e7c|minecraft:wheat": 0L,
+        "c0a92fef-8fe1-000d-334f-426919f22d2a|minecraft:sand": 0L,
+        "c325f351-7734-5a69-a4f3-b5e5362526b6|minecraft:glass": 3L,
+        "c5001835-7e67-7108-96f9-1cfaf74105c1|minecraft:sand": 0L,
+        "cac01a02-9632-9fa7-b5b6-1f17b076dccc|minecraft:sand": 0L,
+        "cb2ce67e-cab1-0783-f254-fac162bbf1d8|minecraft:wheat": 0L,
+        "cd59bc3e-5e6a-fde1-443c-bbee6d7eaf8e|minecraft:wheat": 0L,
+        "d36304eb-24e8-68d4-a701-1f29ecd4297d|minecraft:spruce_log": 3L,
+        "d5bc80e5-744d-fce7-219d-ddb4de60830c|minecraft:sand": 0L,
+        "da0d1c50-a0e5-5ff7-8f45-ab906d67635c|minecraft:sand": 3L,
+        "da0d1c50-a0e5-5ff7-8f45-ab906d67635c|minecraft:wheat": 3L,
+        "dbbb95da-7e6a-49ed-bbaf-bc6ea5bdbc8a|minecraft:wheat": 0L,
+        "dc8bad7b-aad4-30dc-a7da-f80ee85f7225|minecraft:sand": 3L,
+        "dc8bad7b-aad4-30dc-a7da-f80ee85f7225|minecraft:wheat": 3L,
+        "de08413d-c83d-1a35-0893-5ba1bdbbb272|minecraft:wheat": 0L,
+        "e342213f-56e2-002c-e4f7-7519530c33b5|minecraft:wheat": 0L,
+        "e53bca80-371a-4bfa-2a2f-a7c617ee339b|minecraft:sand": 0L,
+        "e702b69c-34a2-9ef5-3166-19d56ddc9632|minecraft:cobblestone": 3L,
+        "ee121287-afc5-3d91-4ed6-d338899f28fe|minecraft:sand": 0L,
+        "ee60d222-7619-38b3-99ee-0e69f1fb3ac8|minecraft:cod": 3L,
+        "ee71175c-edcb-d780-1242-ebbee2cf8d99|minecraft:honeycomb": 3L,
+        "f231e77e-5ad4-98fe-c97f-6de082ac74ef|minecraft:sand": 3L,
+        "f231e77e-5ad4-98fe-c97f-6de082ac74ef|minecraft:wheat": 3L,
+        "f4a111c1-959a-3e75-4948-5212ee6eabb2|minecraft:wheat": 0L
+    }
+}
