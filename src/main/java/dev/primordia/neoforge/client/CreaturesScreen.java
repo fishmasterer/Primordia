@@ -295,7 +295,23 @@ public class CreaturesScreen extends Screen {
         }
         drawStrip(g);
         super.render(g, mouseX, mouseY, partialTick);
-        if (hover != null) T.tooltip(g, font, List.of(hover.name()), mouseX, mouseY, width, height);
+        if (hover == null) hover = hovered(PACK, pack, mouseX, mouseY);
+        if (hover == null && view.owner()) hover = hovered(NEST, nest, mouseX, mouseY);
+        if (hover != null) T.tooltip(g, font, tip(hover), mouseX, mouseY, width, height);
+    }
+
+    @Nullable
+    private Row hovered(int place, List<Row> rows, int mouseX, int mouseY) {
+        for (int i = 0; i < placesShown(place); i++) {
+            int k = i + offset(place);
+            if (k < rows.size() && slot(place, i).contains(mouseX, mouseY)) return rows.get(k);
+        }
+        return null;
+    }
+
+    /** A creature's hover: its name and its species. */
+    private static List<String> tip(Row r) {
+        return r.genome().map(g -> List.of(r.name(), Tidepool.tr("creatures.species", g.name()))).orElse(List.of(r.name()));
     }
 
     /** The Nest level that opens resident place {@code k} (0-based). */

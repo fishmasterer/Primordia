@@ -310,6 +310,7 @@
   "primordia.ui.nest.food.store": "Food store",
   "primordia.ui.nest.room": "room",
   "primordia.ui.creatures.free": "free",
+  "primordia.ui.creatures.species": "Species: %s",
   "primordia.ui.creatures.here": "here",
   "primordia.ui.creatures.locked": "Level %s",
   "primordia.ui.creatures.shared": "%s of %s  ·  shared by all your Nests",
