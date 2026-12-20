@@ -170,6 +170,21 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /** Nests and creature storage design, step 5: a new town's Hall goes beside the tribe's Totem. */
+    @GameTest(template = "floor", batch = "town_found")
+    public static void aNewHallGoesBesideTheTotem(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        BlockPos totem = helper.absolutePos(TOTEM);
+        helper.assertTrue(Towns.besideTotem(helper.getLevel(), tribe, helper.absolutePos(HALL)), "Two blocks off, on its ground");
+        helper.assertTrue(Towns.besideTotem(helper.getLevel(), tribe, totem.offset(1, -1, 0)), "On the ground of the Nest it stands on");
+        helper.assertTrue(!Towns.besideTotem(helper.getLevel(), tribe, totem.offset(3, 0, 0)), "Three blocks off is too far");
+        helper.assertTrue(!Towns.besideTotem(helper.getLevel(), tribe, totem.above()), "Not up on the Totem");
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "town_found")
     public static void theHallMustStandOnTribeLand(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);

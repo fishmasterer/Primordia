@@ -125,7 +125,25 @@ public final class Towns {
             return TownFounding.placeRefusal(site(p, level), ChunkRef.ofBlock(dim(level), pos.getX(), pos.getZ()))
                     .filter(r -> r != TownFounding.Refusal.HAS_TOWN);
         }
-        return TownFounding.placeRefusal(site(p, level), ChunkRef.ofBlock(dim(level), pos.getX(), pos.getZ()));
+        Optional<TownFounding.Refusal> r = TownFounding.placeRefusal(site(p, level), ChunkRef.ofBlock(dim(level), pos.getX(), pos.getZ()));
+        if (r.isPresent()) return r;
+        // Nests and creature storage design, step 5: a new town grows from the camp, so its Hall goes beside the Totem.
+        Optional<Tribe> tribe = Tribes.ledBy(p);
+        return tribe.isPresent() && besideTotem(level, tribe.get(), pos) ? Optional.empty() : Optional.of(TownFounding.Refusal.NOT_BY_TOTEM);
+    }
+
+    /** How far from its tribe's Totem a new Hall may stand, in blocks across the ground. */
+    public static final int HALL_BY_TOTEM = 2;
+
+    /**
+     * Whether {@code pos} is beside {@code tribe}'s Totem: within {@link #HALL_BY_TOTEM} blocks across, on the Totem's
+     * own ground or on the ground of the Nest it stands on (one lower).
+     */
+    public static boolean besideTotem(ServerLevel level, Tribe tribe, BlockPos pos) {
+        Tribe.Totem t = tribe.totem();
+        if (!t.dim().equals(dim(level))) return false;
+        int dy = t.y() - pos.getY();
+        return (dy == 0 || dy == 1) && Math.max(Math.abs(t.x() - pos.getX()), Math.abs(t.z() - pos.getZ())) <= HALL_BY_TOTEM;
     }
 
     /** Why the player can't found at this Hall now, if they can't (the screen shows it too). */
@@ -160,6 +178,7 @@ public final class Towns {
             case NO_TRIBE -> "A town grows from a tribe. Only a tribe's chief can found one.";
             case HAS_TOWN -> "Your tribe is a town already.";
             case OUTSIDE_LAND -> "The Town Hall must stand on your tribe's own land.";
+            case NOT_BY_TOTEM -> "Place the Town Hall right beside your tribe's Totem: the town grows from your camp.";
         };
         return Component.literal(text).withStyle(ChatFormatting.RED);
     }
