@@ -16,15 +16,18 @@ import java.util.List;
  * if it can. {@code stored} is how many creatures the player has in storage. {@code level}, {@code radius} and
  * {@code home} describe the Nest (Nest levels); {@code upgradeRefusal} is why it can't go up a level now (a
  * {@code primordia.ui.} key) or "", and {@code upgradeDna} and {@code upgradeItems} ("count item-id") are the next
- * level's cost.
+ * level's cost, with what the player holds of each ("count item-id held"). {@code evolutionLevel} and {@code dna} are the
+ * player's; {@code living} is who lives here, for the picture (empty unless the player owns the Nest).
  */
 public record OpenNestPayload(BlockPos pos, String owner, int food, int foodCapacity, int stored, int residents,
                               int residentCapacity, int pack, int packLimit, String seaBlocked, int level, int radius,
-                              boolean home, boolean mine, String upgradeRefusal, int upgradeDna, List<String> upgradeItems)
+                              boolean home, boolean mine, String upgradeRefusal, int upgradeDna, List<String> upgradeItems,
+                              int evolutionLevel, int dna, List<OpenCreaturesPayload.Row> living)
         implements CustomPacketPayload {
     public static final Type<OpenNestPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_nest"));
 
     private static final StreamCodec<ByteBuf, List<String>> LINES = ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list());
+    private static final StreamCodec<ByteBuf, List<OpenCreaturesPayload.Row>> ROWS = OpenCreaturesPayload.Row.CODEC.apply(ByteBufCodecs.list());
 
     public static final StreamCodec<ByteBuf, OpenNestPayload> STREAM_CODEC = new StreamCodec<>() {
         @Override
@@ -38,8 +41,10 @@ public record OpenNestPayload(BlockPos pos, String owner, int food, int foodCapa
             boolean home = ByteBufCodecs.BOOL.decode(b), mine = ByteBufCodecs.BOOL.decode(b);
             String refusal = ByteBufCodecs.STRING_UTF8.decode(b);
             int dna = ByteBufCodecs.VAR_INT.decode(b);
+            List<String> items = LINES.decode(b);
+            int evo = ByteBufCodecs.VAR_INT.decode(b), held = ByteBufCodecs.VAR_INT.decode(b);
             return new OpenNestPayload(pos, owner, n[0], n[1], n[2], n[3], n[4], n[5], n[6], sea, level, radius, home, mine,
-                    refusal, dna, LINES.decode(b));
+                    refusal, dna, items, evo, held, ROWS.decode(b));
         }
 
         @Override
@@ -56,6 +61,9 @@ public record OpenNestPayload(BlockPos pos, String owner, int food, int foodCapa
             ByteBufCodecs.STRING_UTF8.encode(b, m.upgradeRefusal);
             ByteBufCodecs.VAR_INT.encode(b, m.upgradeDna);
             LINES.encode(b, m.upgradeItems);
+            ByteBufCodecs.VAR_INT.encode(b, m.evolutionLevel);
+            ByteBufCodecs.VAR_INT.encode(b, m.dna);
+            ROWS.encode(b, m.living);
         }
     };
 

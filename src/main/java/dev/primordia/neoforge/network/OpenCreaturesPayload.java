@@ -20,12 +20,27 @@ import java.util.UUID;
  * {@link CreatureMovePayload} moves between. A resident that isn't loaded shows with {@code here} false and can't be
  * moved until the player is near it. {@code health} is 0 to 1, or -1 when not shown (a stored creature).
  */
-public record OpenCreaturesPayload(BlockPos pos, boolean owner, int packLimit, int nestCapacity, int storageCapacity,
+public record OpenCreaturesPayload(BlockPos pos, Shell shell, int packLimit, int nestCapacity, int storageCapacity,
                                    List<Row> rows) implements CustomPacketPayload {
     public static final int PACK = 0, NEST = 1, STORAGE = 2;
 
+    /** What the frame around both tabs shows: whose Nest, whether it is the player's home, and its level. */
+    public record Shell(boolean owner, String ownerName, boolean home, int level) {
+        static final StreamCodec<ByteBuf, Shell> CODEC = StreamCodec.composite(
+                ByteBufCodecs.BOOL, Shell::owner,
+                ByteBufCodecs.STRING_UTF8, Shell::ownerName,
+                ByteBufCodecs.BOOL, Shell::home,
+                ByteBufCodecs.VAR_INT, Shell::level,
+                Shell::new);
+    }
+
+    /** Whether the player owns this Nest. */
+    public boolean owner() {
+        return shell.owner();
+    }
+
     public record Row(int place, UUID id, String name, Optional<Genome> genome, float health, boolean here) {
-        static final StreamCodec<ByteBuf, Row> CODEC = StreamCodec.composite(
+        public static final StreamCodec<ByteBuf, Row> CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Row::place,
                 UUIDUtil.STREAM_CODEC, Row::id,
                 ByteBufCodecs.STRING_UTF8, Row::name,
@@ -43,7 +58,7 @@ public record OpenCreaturesPayload(BlockPos pos, boolean owner, int packLimit, i
 
     public static final StreamCodec<ByteBuf, OpenCreaturesPayload> STREAM_CODEC = StreamCodec.composite(
             BlockPos.STREAM_CODEC, OpenCreaturesPayload::pos,
-            ByteBufCodecs.BOOL, OpenCreaturesPayload::owner,
+            Shell.CODEC, OpenCreaturesPayload::shell,
             ByteBufCodecs.VAR_INT, OpenCreaturesPayload::packLimit,
             ByteBufCodecs.VAR_INT, OpenCreaturesPayload::nestCapacity,
             ByteBufCodecs.VAR_INT, OpenCreaturesPayload::storageCapacity,

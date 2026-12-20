@@ -92,6 +92,12 @@ public class TidepoolButton extends Button {
         return this;
     }
 
+    /** Turns the primary face on or off, for a button that is the screen's main action only some of the time. */
+    public TidepoolButton primary(boolean on) {
+        primary = on;
+        return this;
+    }
+
     public boolean isPrimary() {
         return primary;
     }

@@ -171,15 +171,35 @@ public final class DevShots {
             case 495 -> ClientState.socialStance = true;
             case 520 -> shot(mc, "after-7-hud-social-stance");
             case 525 -> mc.setScreen(new NestScreen(new dev.primordia.neoforge.network.OpenNestPayload(
-                    net.minecraft.core.BlockPos.ZERO, mc.player.getGameProfile().getName(), 120, 200, 2, 1, 2, 2, 3, "", 1, 16, true, true, "nest.level.evolve", 50, java.util.List.of("16 minecraft:oak_log", "8 minecraft:wheat"))));
+                    net.minecraft.core.BlockPos.ZERO, mc.player.getGameProfile().getName(), 120, 200, 14, 2, 3, 2, 3, "", 2, 24, true, true, "nest.level.items", 100,
+                    java.util.List.of("8 minecraft:bone_block 8", "16 minecraft:hay_block 9"), 3, 140, sampleRows(1, "Bramble", "Pip"))));
             case 560 -> shot(mc, "after-8-nest-screen");
-            case 565 -> mc.setScreen(new TeamScreen());
-            case 600 -> shot(mc, "after-9-team-screen");
-            case 605 -> ClientForms.self().ifPresent(f -> mc.setScreen(new dev.primordia.neoforge.client.editor.EditorScreen(mc.player, f.genome)));
-            case 650 -> shot(mc, "after-10-editor");
-            case 660 -> mc.stop();
+            case 562 -> {
+                java.util.List<dev.primordia.neoforge.network.OpenCreaturesPayload.Row> rows = new java.util.ArrayList<>();
+                rows.addAll(sampleRows(0, "Mossy", "Thorn"));
+                rows.addAll(sampleRows(1, "Bramble", "Pip"));
+                rows.addAll(sampleRows(2, "Fen", "Quill", "Ash", "Burr", "Sedge", "Wisp", "Rook", "Loam", "Dusk", "Brindle", "Reed", "Cob", "Shale", "Nettle"));
+                mc.setScreen(new CreaturesScreen(new dev.primordia.neoforge.network.OpenCreaturesPayload(net.minecraft.core.BlockPos.ZERO,
+                        new dev.primordia.neoforge.network.OpenCreaturesPayload.Shell(true, mc.player.getGameProfile().getName(), true, 2), 3, 3, 60, rows)));
+            }
+            case 598 -> shot(mc, "after-8b-creatures-tab");
+            case 600 -> mc.setScreen(new TeamScreen());
+            case 635 -> shot(mc, "after-9-team-screen");
+            case 640 -> ClientForms.self().ifPresent(f -> mc.setScreen(new dev.primordia.neoforge.client.editor.EditorScreen(mc.player, f.genome)));
+            case 685 -> shot(mc, "after-10-editor");
+            case 695 -> mc.stop();
             default -> { }
         }
+    }
+
+    /** Sample creatures for the Nest screens' shots, all in the player's own body. */
+    private static java.util.List<dev.primordia.neoforge.network.OpenCreaturesPayload.Row> sampleRows(int place, String... names) {
+        java.util.List<dev.primordia.neoforge.network.OpenCreaturesPayload.Row> out = new java.util.ArrayList<>();
+        var genome = ClientForms.self().map(f -> f.genome);
+        for (int i = 0; i < names.length; i++)
+            out.add(new dev.primordia.neoforge.network.OpenCreaturesPayload.Row(place, java.util.UUID.nameUUIDFromBytes(names[i].getBytes()), names[i], genome,
+                    place == 2 ? -1 : 1 - 0.3f * i, true));
+        return out;
     }
 
     /**
