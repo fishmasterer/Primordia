@@ -22,7 +22,7 @@ public class TotemScreen extends Screen {
     private static final Theme T = Theme.TOTEM;
     private static final int W = 400, H = 226, TAB_H = 16;
     private static final String[] TABS = {"tribe", "members", "roles", "huts", "rivals"};
-    private static final int TAB_W = 58, ROW_H = 18;
+    private static final int TAB_W = 50, ROW_H = 18;
     /** The Roles, Huts and Rivals data, sent just before the screen opens. */
     public static dev.primordia.neoforge.network.TotemTabsPayload tabs = dev.primordia.neoforge.network.TotemTabsPayload.EMPTY;
 
@@ -141,6 +141,9 @@ public class TotemScreen extends Screen {
         }
         addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("tribe.tab.stores")), x -> send(TotemActionPayload.STORES, ""),
                 tx, f.y() + 22, TAB_W, TAB_H).theme(T));
+        // The camp's Nest lives in the Totem now (the Nest grew into its foot): its tabs open from here.
+        addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("tribe.tab.nest")), x -> send(TotemActionPayload.NEST, ""),
+                tx + TAB_W + 4, f.y() + 22, TAB_W, TAB_H).theme(T));
         if (tab == 2) jobsWidgets(f);
         if (tab == 3 && tabs.huts().size() > HUTS_PER_PAGE) {
             int py = f.y() + 22 + TAB_H + 6 + 130, x = f.x() + 12;

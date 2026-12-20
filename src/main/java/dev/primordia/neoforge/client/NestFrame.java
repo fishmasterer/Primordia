@@ -17,7 +17,21 @@ final class NestFrame {
     static final Theme T = Theme.NEST;
     static final int W = 400, H = 230;
     static final int CARD_TITLE = 0xFF6A2410, RUST = 0xFFA4472E, GOOD = 0xFF4F7F3A, HEALTH = 0xFFC8553D, FAINT = 0xFF8A6C48;
-    static final int TAB_NEST = 0, TAB_CREATURES = 1;
+    static final int TAB_NEST = 0, TAB_CREATURES = 1, TAB_TRIBE = 2;
+    /**
+     * The open screen is a camp's: the Nest has grown into a founded Totem's foot, so the frame wears the Totem's carved
+     * wood and a third tab goes back to the Totem's own tabs. Set by the screen as it opens.
+     */
+    static boolean camp;
+
+    /** The skin for the frame, title plate and tabs: the Totem's at a camp. The cards inside keep the Nest's eggshell. */
+    static Theme frameTheme() {
+        return camp ? Theme.TOTEM : T;
+    }
+
+    private static int tabCount() {
+        return camp ? 3 : 2;
+    }
     /** The Make Home button's place, top right. */
     static final int MAKE_HOME_W = 62, MAKE_HOME_H = 17;
 
@@ -30,18 +44,18 @@ final class NestFrame {
     }
 
     private static String tabName(int tab) {
-        return Tidepool.tr(tab == TAB_NEST ? "nest.tab.nest" : "nest.tab.creatures");
+        return Tidepool.tr(tab == TAB_NEST ? "nest.tab.nest" : tab == TAB_CREATURES ? "nest.tab.creatures" : "nest.tab.tribe");
     }
 
     static Tidepool.Rect tab(Font font, Tidepool.Rect f, int tab) {
         int x = f.x() + 11;
-        if (tab == TAB_CREATURES) x += font.width(tabName(TAB_NEST)) + 16 + 2;
+        for (int t = 0; t < tab; t++) x += font.width(tabName(t)) + 16 + 2;
         return new Tidepool.Rect(x, f.y() + 9, font.width(tabName(tab)) + 16, 16);
     }
 
     /** Which tab is under the mouse, or -1. */
     static int tabAt(Font font, Tidepool.Rect f, double mx, double my) {
-        for (int t = 0; t < 2; t++) if (tab(font, f, t).contains(mx, my)) return t;
+        for (int t = 0; t < tabCount(); t++) if (tab(font, f, t).contains(mx, my)) return t;
         return -1;
     }
 
@@ -51,13 +65,14 @@ final class NestFrame {
 
     /** The panel, title plate, tabs and (on your home) the home marker. The Make Home button is a widget. */
     static void draw(GuiGraphics g, Font font, Tidepool.Rect f, String owner, int selected, boolean home, int mouseX, int mouseY) {
-        T.panel(g, f);
-        T.titlePlate(g, font, Tidepool.fit(font, title(owner), 150), f.cx(), f.y() + 4);
-        for (int t = 0; t < 2; t++) {
+        Theme F = frameTheme();
+        F.panel(g, f);
+        F.titlePlate(g, font, Tidepool.fit(font, title(owner), 150), f.cx(), f.y() + 4);
+        for (int t = 0; t < tabCount(); t++) {
             Tidepool.Rect r = tab(font, f, t);
             boolean on = t == selected;
-            T.tab(g, r.x(), r.y(), r.w(), r.h(), on || (r.contains(mouseX, mouseY)));
-            Tidepool.centred(g, font, tabName(t), r.cx(), r.y() + 5, on || r.contains(mouseX, mouseY) ? T.cardText() : T.text(), false);
+            F.tab(g, r.x(), r.y(), r.w(), r.h(), on || (r.contains(mouseX, mouseY)));
+            Tidepool.centred(g, font, tabName(t), r.cx(), r.y() + 5, on || r.contains(mouseX, mouseY) ? F.cardText() : F.text(), false);
         }
         if (home) {
             String s = Tidepool.tr("nest.is_home");

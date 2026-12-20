@@ -87,6 +87,9 @@ public final class Primordia {
     public static final DeferredBlock<NestBlock> NEST = BLOCKS.register("nest",
             () -> new NestBlock(BlockBehaviour.Properties.of().strength(0.8f, 1200.0f).sound(SoundType.GRASS).noOcclusion()));
     public static final DeferredItem<BlockItem> NEST_ITEM = ITEMS.registerSimpleBlockItem("nest", NEST);
+    /** A nest woven for one night round a Totem (no item: it unravels by day). */
+    public static final DeferredBlock<dev.primordia.neoforge.tribe.SleepingNestBlock> SLEEPING_NEST = BLOCKS.register("sleeping_nest",
+            () -> new dev.primordia.neoforge.tribe.SleepingNestBlock(BlockBehaviour.Properties.of().strength(0.2f).sound(SoundType.GRASS).noOcclusion().noLootTable()));
     static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
     static final DeferredRegister<net.minecraft.world.inventory.MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MODID);

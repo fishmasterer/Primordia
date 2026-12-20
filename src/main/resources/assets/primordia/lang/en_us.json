@@ -3418,5 +3418,10 @@
   "primordia.ui.journal.scene.empires.2.caption": "Far spice pays more.",
   "primordia.ui.journal.scene.empires.2.sub": "Prices drop as you sell.",
   "primordia.ui.journal.scene.empires.3.caption": "Befriend an empire, or fight it.",
-  "primordia.ui.journal.scene.empires.3.sub": "Gifts of spice raise your standing."
+  "primordia.ui.journal.scene.empires.3.sub": "Gifts of spice raise your standing.",
+  "primordia.msg.tribe.totem_block.no_nest_below": "This Totem doesn't stand on a Nest. Raise it on one of your Nests to keep the Nest's tabs here.",
+  "primordia.ui.tribe.tab.nest": "Nest",
+  "primordia.ui.nest.tab.tribe": "Tribe",
+  "block.primordia.sleeping_nest": "Sleeping Nest",
+  "primordia.msg.entity.nest_block.no_room_to_sleep": "No open ground round the Totem to sleep on. Clear a spot two blocks from the pole."
 }

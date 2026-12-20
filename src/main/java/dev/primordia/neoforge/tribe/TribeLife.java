@@ -229,8 +229,8 @@ public final class TribeLife {
     // ---- night ------------------------------------------------------------------------------------------------
 
     /**
-     * Night: everyone off watch sleeps, in a Den's bed while there are beds ({@link TribeDay#bed}), else round the
-     * hearth. A hit wakes a sleeper.
+     * Night: everyone off watch sleeps, in a Den's or House's bed while there are beds ({@link TribeDay#bed}), else on a
+     * nest woven in a ring round the Totem ({@link CampSleep}). A hit wakes a sleeper.
      */
     static final class SleepGoal extends Slow {
         SleepGoal(CreatureEntity c) { super(c); }
@@ -252,12 +252,18 @@ public final class TribeLife {
             ServerLevel level = (ServerLevel) c.level();
             int n = t.members().size(), i = indexOf(t, c.getUUID());
             Optional<Vec3> own = TribeDay.bed(level, t, i);
-            Vec3 bed = own.orElseGet(() -> around(hearth(level, t), i, n, TribeLifeRules.sleepRadius(n)));
+            // No bed in a Den or House: a nest woven in a ring round the Totem (tribe playtest, Dec 2026).
+            BlockPos totem = Tribes.totemPos(t);
+            Vec3 bed = own.orElseGet(() -> around(totem, i, n, TribeLifeRules.sleepRadius(n) + CampSleep.RING));
             if (flat(c, bed) > (own.isPresent() ? 0.8 : 1.5) && c.activity() != Activity.REST) {
                 moveTo(c, bed, 0.9);
                 return;
             }
             c.getNavigation().stop();
+            if (own.isEmpty() && c.activity() != Activity.REST && !level.isDay()) {
+                BlockPos spot = BlockPos.containing(bed.x, c.getY(), bed.z);
+                if (spot.distSqr(totem) > 2) CampSleep.weave(level, spot, totem);
+            }
             c.setActivity(Activity.REST);
             if (own.isPresent() && c.tickCount % 100 == 0) HutLife.mend(c, 1); // a night in a bed mends; the ground by the fire does not
         }

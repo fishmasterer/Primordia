@@ -855,6 +855,11 @@ public final class Tribes {
                 found(p, totem, name);
             }
             case dev.primordia.neoforge.network.TotemActionPayload.HATCH -> totem.tribe().ifPresent(id -> hatchPaid(p, id));
+            case dev.primordia.neoforge.network.TotemActionPayload.NEST -> {
+                if (p.level().getBlockEntity(pos.below()) instanceof NestBlockEntity camp && camp.mayUse(p)) dev.primordia.neoforge.entity.NestBlock.openScreen(p, camp);
+                else dev.primordia.neoforge.util.Notify.bar(p, dev.primordia.neoforge.util.Notify.Tone.NOTE, "tribe.totem_block.no_nest_below");
+                return;
+            }
             case dev.primordia.neoforge.network.TotemActionPayload.STORES -> {
                 if (totem.canOpen(p)) p.openMenu(totem);
                 return;

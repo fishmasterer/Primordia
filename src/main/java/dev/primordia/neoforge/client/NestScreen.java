@@ -123,9 +123,11 @@ public class NestScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        if (NestFrame.tabAt(font, frame(), mx, my) == NestFrame.TAB_CREATURES) {
+        NestFrame.camp = nest.camp();
+        int t = NestFrame.tabAt(font, frame(), mx, my);
+        if (t == NestFrame.TAB_CREATURES || t == NestFrame.TAB_TRIBE) {
             Tidepool.click();
-            send(NestActionPayload.CREATURES);
+            send(t == NestFrame.TAB_TRIBE ? NestActionPayload.TRIBE : NestActionPayload.CREATURES);
             return true;
         }
         return super.mouseClicked(mx, my, button);
@@ -139,6 +141,7 @@ public class NestScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         Tidepool.scrim(g, width, height);
         Tidepool.Rect f = frame();
+        NestFrame.camp = nest.camp();
         NestFrame.draw(g, font, f, nest.owner(), NestFrame.TAB_NEST, nest.home(), mouseX, mouseY);
         makeHome.visible = nest.mine() && !nest.home();
         sea.active = nest.seaBlocked().isEmpty();

@@ -172,7 +172,7 @@ public final class DevShots {
             case 520 -> shot(mc, "after-7-hud-social-stance");
             case 525 -> mc.setScreen(new NestScreen(new dev.primordia.neoforge.network.OpenNestPayload(
                     net.minecraft.core.BlockPos.ZERO, mc.player.getGameProfile().getName(), 120, 200, 14, 2, 3, 2, 3, "", 2, 24, true, true, "nest.level.items", 100,
-                    java.util.List.of("8 minecraft:bone_block 8", "16 minecraft:hay_block 9"), 3, 140, sampleRows(1, "Bramble", "Pip"))));
+                    java.util.List.of("8 minecraft:bone_block 8", "16 minecraft:hay_block 9"), 3, 140, sampleRows(1, "Bramble", "Pip"), true)));
             case 560 -> shot(mc, "after-8-nest-screen");
             case 562 -> {
                 java.util.List<dev.primordia.neoforge.network.OpenCreaturesPayload.Row> rows = new java.util.ArrayList<>();
@@ -180,7 +180,8 @@ public final class DevShots {
                 rows.addAll(sampleRows(1, "Bramble", "Pip"));
                 rows.addAll(sampleRows(2, "Fen", "Quill", "Ash", "Burr", "Sedge", "Wisp", "Rook", "Loam", "Dusk", "Brindle", "Reed", "Cob", "Shale", "Nettle"));
                 mc.setScreen(new CreaturesScreen(new dev.primordia.neoforge.network.OpenCreaturesPayload(net.minecraft.core.BlockPos.ZERO,
-                        new dev.primordia.neoforge.network.OpenCreaturesPayload.Shell(true, mc.player.getGameProfile().getName(), true, 2, 0, java.util.List.of()), 3, 3, 300, rows)));
+                        new dev.primordia.neoforge.network.OpenCreaturesPayload.Shell(true, mc.player.getGameProfile().getName(), true, 2, 3,
+                                java.util.List.of(java.util.UUID.nameUUIDFromBytes("Bramble".getBytes()))), 3, 3, 300, rows)));
             }
             case 598 -> shot(mc, "after-8b-creatures-tab");
             case 600 -> mc.setScreen(new TeamScreen());
