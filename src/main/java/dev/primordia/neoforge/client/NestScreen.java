@@ -241,7 +241,7 @@ public class NestScreen extends Screen {
         NestFrame.ellipse(g, sx - 17, sy - 5, sx + 17, sy + 5, 0xFF160E08, 0xFF967042);
         if (i < living.size()) {
             Row r = living.get(i);
-            r.genome().ifPresent(genome -> CreaturePortrait.draw(g, genome, sx - 16, sy - 24, sx + 16, sy + 3,
+            r.genome().ifPresent(genome -> CreaturePortrait.draw(g, genome, sx - 22, sy - 32, sx + 22, sy + 3,
                     CreaturePortrait.FRONT, 10, false, new FaceInput(0, 0, genome.name().hashCode(), false, true)));
             String name = Tidepool.fit(font, r.name(), 56);
             Tidepool.centred(g, font, name, sx, sy + 8, r.here() ? T.text() : T.muted(), true);
