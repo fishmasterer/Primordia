@@ -56,7 +56,7 @@ public final class NestLedger extends SavedData {
             if (l.nests.remove(at) != null) l.setDirty();
             return;
         }
-        Entry e = new Entry(nest.owner(), nest.food(), nest.levelPending() ? 0 : nest.nestLevel(), "nest", nest.residentNames(), nest.residentCapacity());
+        Entry e = new Entry(nest.owner(), nest.food(), nest.levelPending() ? 0 : nest.nestLevel(), nest.isCamp() ? "camp" : "nest", nest.residentNames(), nest.residentCapacity());
         if (!e.equals(l.nests.put(at, e))) l.setDirty();
     }
 

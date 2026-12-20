@@ -26,7 +26,8 @@ import java.util.UUID;
 /**
  * The Nest's Creatures tab on the server: what it lists and the moves between pack, this Nest and storage. Every
  * move is checked again here: the player must stand by the Nest, own it to touch its residents, and have room where
- * the creature goes.
+ * the creature goes. At a camp (a Totem on the Nest, step 4) "This Nest" is the tribe's companion members: moving one
+ * out takes it out of the tribe, and moving one in makes it a member while the tribe has room. Kin always stay.
  */
 public final class CreatureMoves {
     private CreatureMoves() {}
@@ -42,15 +43,32 @@ public final class CreatureMoves {
         List<Row> rows = new ArrayList<>();
         for (CreatureEntity c : pack(p)) rows.add(row(OpenCreaturesPayload.PACK, c));
         boolean owner = nest.isOwner(p);
-        if (owner) {
+        var camp = campTribe(p, nest);
+        int nestCapacity = nest.residentCapacity();
+        if (owner && camp.isPresent()) {
+            var t = camp.get();
+            nestCapacity = t.cap(dev.primordia.neoforge.tribe.Tribes.maxMembers(p.server, t.id())) - t.kinCount();
+            for (var m : t.members()) {
+                if (m.kin()) continue;
+                if (level.getEntity(m.id()) instanceof CreatureEntity c && c.isAlive()) rows.add(row(OpenCreaturesPayload.NEST, c));
+                else rows.add(new Row(OpenCreaturesPayload.NEST, m.id(), "?", Optional.empty(), 1, false));
+            }
+        } else if (owner) {
             nest.residents().forEach((id, name) -> {
                 if (level.getEntity(id) instanceof CreatureEntity c && c.isAlive()) rows.add(row(OpenCreaturesPayload.NEST, c));
                 else rows.add(new Row(OpenCreaturesPayload.NEST, id, name, Optional.empty(), 1, false));
             });
         }
         for (CompoundTag t : CreatureStorage.get(p.server).of(p.getUUID())) rows.add(row(t));
-        return Net.send(p, new OpenCreaturesPayload(nest.getBlockPos(), owner, CreatureEntity.packLimit(p), nest.residentCapacity(),
+        return Net.send(p, new OpenCreaturesPayload(nest.getBlockPos(), owner, CreatureEntity.packLimit(p), nestCapacity,
                 CreatureStorage.CAPACITY, rows));
+    }
+
+    /** The tribe {@code p} leads, if {@code nest} is its camp (its Totem stands on the Nest). */
+    static Optional<dev.primordia.core.tribe.Tribe> campTribe(ServerPlayer p, NestBlockEntity nest) {
+        if (!nest.isCamp() || !(nest.getLevel().getBlockEntity(nest.getBlockPos().above()) instanceof dev.primordia.neoforge.tribe.TotemBlockEntity totem))
+            return Optional.empty();
+        return dev.primordia.neoforge.tribe.Tribes.ledBy(p).filter(t -> totem.tribe().filter(t.id()::equals).isPresent());
     }
 
     /** {@code p}'s pack members close enough to move. */
@@ -85,6 +103,37 @@ public final class CreatureMoves {
         open(p, nest);
     }
 
+    /** A move into or out of the camp: joining or leaving the tribe. */
+    @Nullable
+    private static String campMove(ServerPlayer p, NestBlockEntity nest, UUID id, int from, int to, dev.primordia.core.tribe.Tribe t) {
+        ServerLevel level = p.serverLevel();
+        if (to == OpenCreaturesPayload.NEST) {
+            if (!dev.primordia.neoforge.tribe.Tribes.hasRoom(p)) return "nest.creatures.nest_full";
+            CreatureEntity c;
+            if (from == OpenCreaturesPayload.STORAGE) {
+                c = CreatureStorage.release(p, id, level, nest.getBlockPos());
+                if (c == null) return "nest.creatures.away";
+            } else if (level.getEntity(id) instanceof CreatureEntity e && inPack(p, e)) c = e;
+            else return "nest.creatures.away";
+            if (!dev.primordia.neoforge.tribe.Tribes.adopt(p, c)) {
+                if (from == OpenCreaturesPayload.STORAGE) CreatureStorage.store(p, c, true);
+                return "nest.creatures.nest_full";
+            }
+            return null;
+        }
+        // Out of the camp: a companion member leaves the tribe.
+        if (to == OpenCreaturesPayload.PACK && CreatureEntity.packSize(p) >= CreatureEntity.packLimit(p)) return "nest.creatures.pack_full";
+        if (to == OpenCreaturesPayload.STORAGE && !CreatureStorage.get(p.server).hasRoom(p.getUUID())) return "nest.creatures.storage_full";
+        var member = t.find(id);
+        if (member.isEmpty()) return "nest.creatures.away";
+        if (member.get().kin()) return "nest.creatures.kin_stay";
+        if (!(level.getEntity(id) instanceof CreatureEntity c) || !c.isAlive()) return "nest.creatures.away";
+        if (!dev.primordia.neoforge.tribe.Tribes.release(p, c)) return "nest.creatures.away";
+        if (to == OpenCreaturesPayload.STORAGE) CreatureStorage.store(p, c, true);
+        else c.setOrder(Order.FOLLOW);
+        return null;
+    }
+
     /** Does the move; returns null, or the lang key of why it can't be done. */
     @Nullable
     public static String tryMove(ServerPlayer p, NestBlockEntity nest, UUID id, int from, int to) {
@@ -92,6 +141,8 @@ public final class CreatureMoves {
         CreatureStorage storage = CreatureStorage.get(p.server);
         boolean toNest = to == OpenCreaturesPayload.NEST, toPack = to == OpenCreaturesPayload.PACK, toStorage = to == OpenCreaturesPayload.STORAGE;
         if ((from == OpenCreaturesPayload.NEST || toNest) && !nest.isOwner(p)) return "nest.creatures.not_yours";
+        var camp = campTribe(p, nest);
+        if (camp.isPresent() && (from == OpenCreaturesPayload.NEST || toNest)) return campMove(p, nest, id, from, to, camp.get());
         if (toPack && CreatureEntity.packSize(p) >= CreatureEntity.packLimit(p)) return "nest.creatures.pack_full";
         if (toStorage && !storage.hasRoom(p.getUUID())) return "nest.creatures.storage_full";
         if (toNest && nest.residentCount() >= nest.residentCapacity()) return "nest.creatures.nest_full";

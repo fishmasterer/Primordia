@@ -303,12 +303,24 @@ public final class Tribes {
     }
 
     /**
-     * Pack members within {@link TribeRules#COMPANION_RANGE} of the Totem, then creatures from the chief's storage, join
-     * as companions, leaving room for the free kin ({@link TribeRules#companionsAtFounding}). The rest stay as they are.
+     * The residents of the Nest the Totem stands on join first, as companions (Nest levels design, step 4). Then pack members within {@link TribeRules#COMPANION_RANGE} of
+     * the Totem, then creatures from the chief's storage, leaving room for the free kin
+     * ({@link TribeRules#companionsAtFounding}). The rest stay as they are.
      */
     static Tribe joinCompanions(ServerPlayer p, ServerLevel level, BlockPos pos, Tribe tribe, Optional<NestBlockEntity> nest) {
         int room = TribeRules.companionsAtFounding(tribe.cap(maxMembers()));
         Owner owner = Owner.settlement(tribe.id());
+        if (level.getBlockEntity(pos.below()) instanceof NestBlockEntity camp && camp.isOwner(p)) {
+            for (UUID id : List.copyOf(camp.residents().keySet())) {
+                if (room <= 0) break;
+                if (!(level.getEntity(id) instanceof CreatureEntity c) || !c.isAlive() || c.groupOwner().isPresent()) continue;
+                c.setOrder(dev.primordia.core.companion.Order.FOLLOW); // leaves the Nest's list: it lives at the camp as a member now
+                camp.removeResident(id);
+                Ownership.assign(c, owner);
+                tribe = tribe.join(c.getUUID(), TribeMember.Kind.COMPANION, maxMembers());
+                room--;
+            }
+        }
         for (CreatureEntity c : level.getEntitiesOfClass(CreatureEntity.class, new AABB(pos).inflate(TribeRules.COMPANION_RANGE),
                 c -> c.isAlive() && c.groupOwner().isEmpty() && c.isTame() && p.getUUID().equals(c.getOwnerUUID()))) {
             if (room <= 0) break;
@@ -325,6 +337,21 @@ public final class Tribes {
             room--;
         }
         return tribe;
+    }
+
+    /**
+     * A companion member leaves the tribe (moved to storage, the pack or an outpost from the camp's Creatures tab):
+     * it is the chief's own again. Kin can't leave. Returns false if it isn't a companion of a tribe {@code p} leads.
+     */
+    public static boolean release(ServerPlayer p, CreatureEntity c) {
+        Optional<Tribe> t = ledBy(p);
+        if (t.isEmpty()) return false;
+        Optional<TribeMember> m = t.get().find(c.getUUID());
+        if (m.isEmpty() || m.get().kind() != TribeMember.Kind.COMPANION) return false;
+        TribeSavedData.get(p.server).put(t.get().leave(c.getUUID()));
+        Ownership.assign(c, Owner.player(p.getUUID()));
+        c.tame(p);
+        return true;
     }
 
     /** How often companions by the Totem are checked for room to join, in ticks. */
