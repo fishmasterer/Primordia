@@ -151,13 +151,11 @@ public class NestBlock extends BaseEntityBlock {
             sp.displayClientMessage(Notify.text("entity.nest_block.re_too_small_use"), true);
             return InteractionResult.CONSUME;
         }
-        // Sneak: see the Nest and call a waiting creature out if your pack has room.
+        // Sneak: see the Nest at a glance.
         if (sp.isShiftKeyDown()) {
-            if (nest.herdSize() > 0 && canCallOut(sp)) {
-                callOut(sp, nest);
-            } else {
-                sp.displayClientMessage(Notify.text("entity.nest_block.nest_food_waiting_living", nest.ownerName(), nest.food(), NestBlockEntity.FOOD_CAPACITY, nest.herdSize(), nest.herdCapacity(), nest.residentCount(), nest.residentCapacity(), (nest.herdSize() > 0 ? " (your pack is full)" : "")), true);
-            }
+            sp.displayClientMessage(Notify.text("entity.nest_block.nest_food_waiting_living", nest.ownerName(), nest.food(), NestBlockEntity.FOOD_CAPACITY,
+                    dev.primordia.neoforge.nest.CreatureStorage.get(sp.server).size(sp.getUUID()), dev.primordia.neoforge.nest.CreatureStorage.CAPACITY,
+                    nest.residentCount(), nest.residentCapacity()), true);
             return InteractionResult.CONSUME;
         }
         if (!Forms.isEvolved(sp)) {
@@ -174,17 +172,19 @@ public class NestBlock extends BaseEntityBlock {
         return InteractionResult.CONSUME;
     }
 
-    /** A creature may leave the Nest if the pack has room, or the caller's tribe does (it joins the tribe then). */
+    /** A creature may leave storage if the pack has room, or the caller's tribe does (it joins the tribe then). */
     static boolean canCallOut(ServerPlayer sp) {
         return CreatureEntity.packSize(sp) < CreatureEntity.packLimit(sp) || dev.primordia.neoforge.tribe.Tribes.hasRoom(sp);
     }
 
     /**
-     * Calls the next waiting creature out. A chief's joins their tribe while it has room, so it shows on the Totem's
-     * members list (tribe playtest, Dec 2026); otherwise it joins the pack.
+     * Calls the newest stored creature out beside this Nest. A chief's joins their tribe while it has room, so it
+     * shows on the Totem's members list (tribe playtest, Dec 2026); otherwise it joins the pack.
      */
     static void callOut(ServerPlayer sp, NestBlockEntity nest) {
-        CreatureEntity c = nest.release(sp);
+        java.util.UUID newest = dev.primordia.neoforge.nest.CreatureStorage.get(sp.server).newest(sp.getUUID());
+        if (newest == null) return;
+        CreatureEntity c = dev.primordia.neoforge.nest.CreatureStorage.release(sp, newest, sp.serverLevel(), nest.getBlockPos());
         if (c == null) return;
         if (dev.primordia.neoforge.tribe.Tribes.adopt(sp, c))
             sp.displayClientMessage(Notify.text("entity.nest_block.leaves_nest_joins_tribe", c.getName().getString()), true);
@@ -194,20 +194,25 @@ public class NestBlock extends BaseEntityBlock {
     /** Sends the Nest screen with what this Nest holds. False if the client can't show it. */
     public static boolean openScreen(ServerPlayer sp, NestBlockEntity nest) {
         return dev.primordia.neoforge.network.Net.send(sp, new dev.primordia.neoforge.network.OpenNestPayload(nest.getBlockPos(),
-                nest.ownerName(), nest.food(), NestBlockEntity.FOOD_CAPACITY, nest.herdSize(), nest.herdCapacity(),
+                nest.ownerName(), nest.food(), NestBlockEntity.FOOD_CAPACITY,
+                dev.primordia.neoforge.nest.CreatureStorage.get(sp.server).size(sp.getUUID()), nest.residentCount(), nest.residentCapacity(),
                 CreatureEntity.packSize(sp), CreatureEntity.packLimit(sp), dev.primordia.neoforge.tidepool.TidePool.newGenerationBlocked(sp, nest)));
     }
 
-    /** An action from the Nest screen: evolve (open the editor), call a waiting creature out, or start a new generation. */
+    /** An action from the Nest screen: evolve (open the editor), the Creatures tab, call a stored creature out, or start a new generation. */
     public static void action(ServerPlayer sp, BlockPos pos, int action) {
         if (sp.distanceToSqr(pos.getCenter()) > 8 * 8) return;
         if (!(sp.level().getBlockEntity(pos) instanceof NestBlockEntity nest) || !nest.mayUse(sp)) return;
         switch (action) {
             case dev.primordia.neoforge.network.NestActionPayload.EVOLVE -> Primordia.openSelfEditor(sp);
             case dev.primordia.neoforge.network.NestActionPayload.CALL_OUT -> {
-                if (nest.herdSize() > 0 && canCallOut(sp)) callOut(sp, nest);
+                if (canCallOut(sp)) callOut(sp, nest);
                 openScreen(sp, nest);
             }
+            case dev.primordia.neoforge.network.NestActionPayload.CREATURES -> {
+                if (!dev.primordia.neoforge.nest.CreatureMoves.open(sp, nest)) openScreen(sp, nest);
+            }
+            case dev.primordia.neoforge.network.NestActionPayload.BACK -> openScreen(sp, nest);
             case dev.primordia.neoforge.network.NestActionPayload.SLEEP -> sleep(sp, pos);
             case dev.primordia.neoforge.network.NestActionPayload.NEW_GENERATION -> {
                 if (!dev.primordia.neoforge.tidepool.TidePool.startNewGeneration(sp, nest)) openScreen(sp, nest);

@@ -190,16 +190,16 @@ public final class TribeGameTests {
         helper.assertTrue(Tribes.tabs(p, data.get(tribe.id()).orElseThrow()).workers().stream().anyMatch(w -> w.id().equals(pet.getUUID()) && !w.kin()),
                 "It is on the Totem's members list as a companion");
 
-        // One called out of the chief's Nest joins the tribe too.
+        // One called out of the chief's storage joins the tribe too.
         CreatureEntity waiting = helper.spawn(Primordia.CREATURE.get(), new BlockPos(2, 1, 5));
         waiting.setGenome(Presets.ALL.get("starter").apply(p.getUUID()));
         waiting.tame(p);
-        helper.assertTrue(nest.store(waiting) && nest.herdSize() == 1, "It waits at the Nest");
+        helper.assertTrue(dev.primordia.neoforge.nest.CreatureStorage.store(p, waiting, false) && dev.primordia.neoforge.nest.CreatureStorage.get(p.server).size(p.getUUID()) == 1, "It goes to storage");
         long companions = data.get(tribe.id()).orElseThrow().members().stream().filter(m -> !m.kin()).count();
         NestBlock.action(p, helper.absolutePos(NEST), dev.primordia.neoforge.network.NestActionPayload.CALL_OUT);
-        helper.assertTrue(nest.herdSize() == 0
+        helper.assertTrue(dev.primordia.neoforge.nest.CreatureStorage.get(p.server).size(p.getUUID()) == 0
                 && data.get(tribe.id()).orElseThrow().members().stream().filter(m -> !m.kin()).count() == companions + 1,
-                "Called out of the Nest, it joins the tribe");
+                "Called out of storage, it joins the tribe");
 
         // A Town Chest on the tribe's land feeds the tribe's food store before any town.
         BlockPos at = new BlockPos(2, 1, 3);

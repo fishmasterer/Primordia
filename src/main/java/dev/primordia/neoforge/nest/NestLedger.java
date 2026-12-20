@@ -53,7 +53,7 @@ public final class NestLedger extends SavedData {
             if (l.nests.remove(at) != null) l.setDirty();
             return;
         }
-        Entry e = new Entry(nest.owner(), nest.food(), nest.herdSize(), nest.herdCapacity(), nest.residentNames(), nest.residentCapacity());
+        Entry e = new Entry(nest.owner(), nest.food(), nest.herdSize(), 0, nest.residentNames(), nest.residentCapacity()); // the herd is gone: storage replaced it
         if (!e.equals(l.nests.put(at, e))) l.setDirty();
     }
 

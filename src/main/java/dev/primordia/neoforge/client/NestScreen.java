@@ -15,8 +15,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.List;
 
 /**
- * The Nest screen: a hub of large action cards around your creature. Evolve opens the editor; Call Out brings a
- * waiting creature into your pack; Food Store and Home explain what the Nest does for you; New Generation (below your
+ * The Nest screen: a hub of large action cards around your creature. Evolve opens the editor; Creatures opens the
+ * Creatures tab (pack, this Nest's residents and storage, {@link CreaturesScreen}); Food Store and Home explain what the Nest does for you; New Generation (below your
  * creature) hatches you again as a Spawnling in the pool by the Nest, after a second click to confirm.
  */
 public class NestScreen extends Screen {
@@ -43,10 +43,10 @@ public class NestScreen extends Screen {
     private static final Theme T = Theme.NEST;
     private static final int CARD_TITLE = 0xFF6A2410;
 
-    /** Evolve and Call out as focusable cards, so the keyboard and controllers can reach them. */
+    /** Evolve and Creatures as focusable cards, so the keyboard and controllers can reach them. */
     private final dev.primordia.neoforge.client.ui.FocusCard[] actions = new dev.primordia.neoforge.client.ui.FocusCard[4];
 
-    /** Which card each focusable action is: Evolve, Call out, New generation and Sleep (the Home card). */
+    /** Which card each focusable action is: Evolve, Creatures, New generation and Sleep (the Home card). */
     private static final int[] ACTION_CARD = {0, 1, 4, 3};
 
     private static int actionOf(int card) {
@@ -59,7 +59,7 @@ public class NestScreen extends Screen {
         this.font = Tidepool.font();
         Tidepool.Rect f = Tidepool.frame(width, height, 348, 190);
         for (int i = 0; i < 2; i++) {
-            int action = i == 0 ? NestActionPayload.EVOLVE : NestActionPayload.CALL_OUT;
+            int action = i == 0 ? NestActionPayload.EVOLVE : NestActionPayload.CREATURES;
             actions[i] = addRenderableWidget(new dev.primordia.neoforge.client.ui.FocusCard(cardRect(f, i),
                     Component.literal(Tidepool.tr(i == 0 ? "nest.evolve" : "nest.call")),
                     () -> PacketDistributor.sendToServer(new NestActionPayload(nest.pos(), action))));
@@ -93,11 +93,9 @@ public class NestScreen extends Screen {
     }
 
     private Card[] cards() {
-        boolean room = nest.pack() < nest.packLimit();
         return new Card[]{
                 new Card("nest_evolve", Tidepool.tr("nest.evolve"), Tidepool.tr("nest.evolve.line"), true, true),
-                new Card("nest_call", Tidepool.tr("nest.call"), nest.herd() == 0 ? Tidepool.tr("nest.call.none") : room ? Tidepool.tr("nest.call.waiting", nest.herd()) : Tidepool.tr("nest.call.full"),
-                        true, nest.herd() > 0 && room),
+                new Card("nest_call", Tidepool.tr("nest.call"), Tidepool.tr("nest.call.line", nest.stored(), nest.residents()), true, true),
                 new Card("nest_food", Tidepool.tr("nest.food"), Tidepool.tr("of", nest.food(), nest.foodCapacity()), false, true),
                 new Card("nest_home", Tidepool.tr("nest.home"), Tidepool.tr("nest.home.line"), true, true),
                 new Card("nest_sea", Tidepool.tr("nest.sea"), !nest.seaBlocked().isEmpty() ? Tidepool.tr(nest.seaBlocked())
@@ -155,8 +153,8 @@ public class NestScreen extends Screen {
             g.drawString(font, Tidepool.fit(font, c.line, r.w() - 46), r.x() + 41, r.y() + 20, c.enabled ? T.cardText() : T.cardMuted(), false);
             if (i == 2) Theme.SPECIMEN.bar(g, r.x() + 41, r.y() + 34, r.w() - 48, nest.food() / (double) Math.max(1, nest.foodCapacity()), Tidepool.ATTACK);
             if (i == 1) {
-                for (int k = 0; k < Math.min(8, nest.herdCapacity()); k++) {
-                    Tidepool.gem(g, k < nest.herd() ? "dna" : "sand", r.x() + 40 + k * 8, r.y() + 34);
+                for (int k = 0; k < Math.min(8, nest.residentCapacity()); k++) {
+                    Tidepool.gem(g, k < nest.residents() ? "dna" : "sand", r.x() + 40 + k * 8, r.y() + 34);
                 }
             }
             if (c.action) {
@@ -167,7 +165,7 @@ public class NestScreen extends Screen {
                 if (focused) { tipX = r.right() - 8; tipY = r.y() + 8; }
                 tip = switch (i) {
                     case 0 -> List.of(c.title, Tidepool.tr("nest.evolve.tip"));
-                    case 1 -> List.of(c.title, Tidepool.tr("nest.call.tip"), Tidepool.tr("nest.call.tip2", nest.pack(), nest.packLimit(), nest.herd(), nest.herdCapacity()));
+                    case 1 -> List.of(c.title, Tidepool.tr("nest.call.tip"), Tidepool.tr("nest.call.tip2", nest.pack(), nest.packLimit(), nest.residents(), nest.residentCapacity(), nest.stored()));
                     case 2 -> List.of(c.title, Tidepool.tr("nest.food.tip"), Tidepool.tr("nest.food.tip2"));
                     case 4 -> nest.seaBlocked().isEmpty()
                             ? List.of(c.title, Tidepool.tr("nest.sea.tip"), Tidepool.tr("nest.sea.tip2"), Tidepool.tr("nest.sea.tip3"))

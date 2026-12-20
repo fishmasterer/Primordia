@@ -100,6 +100,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_creature_storage}: each player's stored creatures, shared by all their Nests. */
+    public static final Migrations<CompoundTag> CREATURE_STORAGE = Versioned.nbt("creature_storage")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_ownership}: owned creatures and settlements. v1 is the first version (0.12.0). */
     public static final Migrations<CompoundTag> OWNERSHIP = Versioned.nbt("ownership")
             .step(0, Versioned.introduced())

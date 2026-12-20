@@ -13,7 +13,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /** Client → server from the Nest screen: an action at the Nest at {@code pos}. The server checks range and owner. */
 public record NestActionPayload(BlockPos pos, int action) implements CustomPacketPayload {
-    public static final int EVOLVE = 0, CALL_OUT = 1, NEW_GENERATION = 2, SLEEP = 3;
+    public static final int EVOLVE = 0, CALL_OUT = 1, NEW_GENERATION = 2, SLEEP = 3, CREATURES = 4, BACK = 5;
     public static final Type<NestActionPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "nest_action"));
     public static final StreamCodec<ByteBuf, NestActionPayload> STREAM_CODEC = StreamCodec.composite(
             BlockPos.STREAM_CODEC, NestActionPayload::pos,

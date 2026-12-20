@@ -303,7 +303,7 @@ public final class Tribes {
     }
 
     /**
-     * Pack members within {@link TribeRules#COMPANION_RANGE} of the Totem, then the herd of the chief's own Nest, join
+     * Pack members within {@link TribeRules#COMPANION_RANGE} of the Totem, then creatures from the chief's storage, join
      * as companions, leaving room for the free kin ({@link TribeRules#companionsAtFounding}). The rest stay as they are.
      */
     static Tribe joinCompanions(ServerPlayer p, ServerLevel level, BlockPos pos, Tribe tribe, Optional<NestBlockEntity> nest) {
@@ -316,8 +316,9 @@ public final class Tribes {
             tribe = tribe.join(c.getUUID(), TribeMember.Kind.COMPANION, maxMembers());
             room--;
         }
-        while (room > 0 && nest.isPresent() && nest.get().herdSize() > 0) {
-            CreatureEntity c = nest.get().release(p);
+        var storage = dev.primordia.neoforge.nest.CreatureStorage.get(p.server);
+        while (room > 0 && nest.isPresent() && storage.newest(p.getUUID()) != null) {
+            CreatureEntity c = dev.primordia.neoforge.nest.CreatureStorage.release(p, storage.newest(p.getUUID()), level, nest.get().getBlockPos());
             if (c == null) break;
             Ownership.assign(c, owner);
             tribe = tribe.join(c.getUUID(), TribeMember.Kind.COMPANION, maxMembers());
@@ -691,7 +692,7 @@ public final class Tribes {
             int room = TribeRules.companionsAtFounding(TribeRules.populationCap(0, maxMembers()));
             int pack = level.getEntitiesOfClass(CreatureEntity.class, new AABB(totem.getBlockPos()).inflate(TribeRules.COMPANION_RANGE),
                     c -> c.isAlive() && c.groupOwner().isEmpty() && c.isTame() && p.getUUID().equals(c.getOwnerUUID())).size();
-            int joining = Math.min(room, pack + nest.map(NestBlockEntity::herdSize).orElse(0));
+            int joining = Math.min(room, pack + (nest.isPresent() ? dev.primordia.neoforge.nest.CreatureStorage.get(p.server).size(p.getUUID()) : 0));
             String refusal = foundingRefusal(p, totem).map(r -> refusal(r).getString()).orElse("");
             msg = new dev.primordia.neoforge.network.OpenTotemPayload(totem.getBlockPos(), false, body + " Tribe", refusal,
                     (style == StageGoals.Style.NONE ? StageGoals.Style.ADAPTIVE : style).displayName,

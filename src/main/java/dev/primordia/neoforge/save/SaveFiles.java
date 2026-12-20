@@ -55,6 +55,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.claim.ClaimData.NAME, SaveFormats.CLAIMS, dev.primordia.neoforge.claim.ClaimData.FACTORY);
         world(dev.primordia.neoforge.clock.ClockData.NAME, SaveFormats.CLOCK, dev.primordia.neoforge.clock.ClockData.FACTORY);
         world(dev.primordia.neoforge.nest.NestLedger.NAME, SaveFormats.NESTS, dev.primordia.neoforge.nest.NestLedger.FACTORY);
+        world(dev.primordia.neoforge.nest.CreatureStorage.NAME, SaveFormats.CREATURE_STORAGE, dev.primordia.neoforge.nest.CreatureStorage.FACTORY);
         world(dev.primordia.neoforge.ownership.OwnershipData.NAME, SaveFormats.OWNERSHIP, dev.primordia.neoforge.ownership.OwnershipData.FACTORY);
         world("primordia_cheer", SaveFormats.CHEER, dev.primordia.neoforge.civ.Cheer.Data.FACTORY);
         world("primordia_job_boards", SaveFormats.JOB_BOARDS, dev.primordia.neoforge.civ.JobBoards.Data.FACTORY);

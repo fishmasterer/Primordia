@@ -56,6 +56,59 @@ public final class NestGameTests {
         return c;
     }
 
+    /** Storage (Nest levels step 1): an old herd moves in, and the Creatures tab moves between pack, Nest and storage. */
+    @GameTest(template = "floor", batch = "nest")
+    public static void storageTakesTheHerdAndTheTabMovesCreatures(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, 0);
+        NestBlockEntity nest = nest(helper, p);
+        var storage = dev.primordia.neoforge.nest.CreatureStorage.get(p.server);
+        var reg = helper.getLevel().registryAccess();
+
+        // A Nest saved with a herd inside (before storage): its first tick moves the herd into the owner's storage.
+        CreatureEntity old = packMember(helper, p);
+        CompoundTag oldTag = new CompoundTag();
+        old.saveWithoutId(oldTag);
+        oldTag.remove("UUID"); // the old herd dropped the UUID
+        old.discard();
+        CompoundTag saved = nest.saveWithFullMetadata(reg);
+        net.minecraft.nbt.ListTag herd = new net.minecraft.nbt.ListTag();
+        herd.add(oldTag);
+        saved.put("Herd", herd);
+        nest.loadWithComponents(saved, reg);
+        helper.assertTrue(nest.herdSize() == 1, "The old herd loads");
+        NestBlockEntity.serverTick(helper.getLevel(), nest.getBlockPos(), nest.getBlockState(), nest);
+        helper.assertTrue(nest.herdSize() == 0 && storage.size(p.getUUID()) == 1, "It moves into storage");
+        java.util.UUID oldId = storage.newest(p.getUUID());
+
+        int PACK = dev.primordia.neoforge.network.OpenCreaturesPayload.PACK, NEST = dev.primordia.neoforge.network.OpenCreaturesPayload.NEST,
+                STORE = dev.primordia.neoforge.network.OpenCreaturesPayload.STORAGE;
+        // Storage to this Nest: it lives here.
+        helper.assertTrue(dev.primordia.neoforge.nest.CreatureMoves.tryMove(p, nest, oldId, STORE, NEST) == null, "Storage to Nest");
+        helper.assertTrue(nest.hasResident(oldId) && storage.size(p.getUUID()) == 0, "It lives at the Nest now");
+        CreatureEntity resident = (CreatureEntity) helper.getLevel().getEntity(oldId);
+        helper.assertTrue(resident != null && resident.order() == dev.primordia.core.companion.Order.NEST, "Kept at the Nest");
+        // Nest to pack, pack to storage, storage to pack.
+        helper.assertTrue(dev.primordia.neoforge.nest.CreatureMoves.tryMove(p, nest, oldId, NEST, PACK) == null && !nest.hasResident(oldId)
+                && resident.order().inPack(), "Nest to pack");
+        helper.assertTrue(dev.primordia.neoforge.nest.CreatureMoves.tryMove(p, nest, oldId, PACK, STORE) == null && resident.isRemoved()
+                && storage.size(p.getUUID()) == 1, "Pack to storage");
+        helper.assertTrue(dev.primordia.neoforge.nest.CreatureMoves.tryMove(p, nest, oldId, STORE, PACK) == null
+                && helper.getLevel().getEntity(oldId) instanceof CreatureEntity back && back.isOwnedBy(p), "Storage to pack, same creature");
+
+        // Full storage refuses, and a stranger can't touch the Nest's residents.
+        for (int i = 0; i < dev.primordia.neoforge.nest.CreatureStorage.CAPACITY; i++) storage.add(p.getUUID(), new CompoundTag(), true);
+        helper.assertTrue("nest.creatures.storage_full".equals(dev.primordia.neoforge.nest.CreatureMoves.tryMove(p, nest, oldId, PACK, STORE)), "Storage full");
+        ServerPlayer other = TestPlayers.mock(helper);
+        helper.assertTrue("nest.creatures.not_yours".equals(dev.primordia.neoforge.nest.CreatureMoves.tryMove(other, nest, oldId, PACK, NEST)), "Not your Nest");
+
+        // Storage saves and loads, and keeps each creature's UUID.
+        CompoundTag file = storage.save(new CompoundTag(), reg);
+        var copy = dev.primordia.neoforge.nest.CreatureStorage.FACTORY.deserializer().apply(file, reg);
+        helper.assertTrue(copy.size(p.getUUID()) == storage.size(p.getUUID())
+                && copy.of(p.getUUID()).stream().allMatch(t -> t.hasUUID("UUID")), "Storage round-trips");
+        helper.succeed();
+    }
+
     @SuppressWarnings("unchecked")
     @GameTest(template = "floor", batch = "nest")
     public static void levelTwoGivesAMigrationScent(GameTestHelper helper) {
@@ -117,14 +170,14 @@ public final class NestGameTests {
         helper.assertTrue(NestFeatures.get(p).migrating(), "It can still be finished");
         packMember(helper, p);
         helper.assertTrue(Migrations.tryArrive(p, nest), "With the pack it is");
-        helper.assertTrue(nest.herdCapacity() == NestBlockEntity.HERD_CAPACITY + MigrationRules.HERD_BONUS, "New Nest has more room");
+        helper.assertTrue(nest.residentCapacity() == NestBlockEntity.RESIDENT_CAPACITY + MigrationRules.HERD_BONUS, "New Nest has more room");
         helper.assertTrue(Evolution.get(p).dna() == dna + MigrationRules.rewardDna(2), "Migration DNA paid");
         helper.assertFalse(NestFeatures.get(p).migrating(), "Migration over");
-        // Herd room survives a save.
+        // The room survives a save.
         CompoundTag saved = nest.saveWithFullMetadata(helper.getLevel().registryAccess());
         var copy = new NestBlockEntity(at, nest.getBlockState());
         copy.loadWithComponents(saved, helper.getLevel().registryAccess());
-        helper.assertTrue(copy.herdCapacity() == nest.herdCapacity(), "Herd capacity saves");
+        helper.assertTrue(copy.residentCapacity() == nest.residentCapacity(), "Room saves");
 
         // A scent that is three days old has faded.
         NestFeatures.set(p, NestFeatures.get(p).withScent(3, dim, at.getX(), at.getZ(), now - MigrationRules.WINDOW_TICKS - 1, 0));

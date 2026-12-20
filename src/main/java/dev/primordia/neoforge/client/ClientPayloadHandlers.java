@@ -160,6 +160,10 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> AtlasScreen.open(msg));
     }
 
+    public static void openCreatures(dev.primordia.neoforge.network.OpenCreaturesPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> CreaturesScreen.open(msg));
+    }
+
     public static void openNest(dev.primordia.neoforge.network.OpenNestPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> NestScreen.open(msg));
     }

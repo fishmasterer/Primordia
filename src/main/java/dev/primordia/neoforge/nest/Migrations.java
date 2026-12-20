@@ -206,14 +206,14 @@ public final class Migrations {
             return false;
         }
         if (!nest.isOwner(p)) nest.claim(p);
-        nest.addHerdCapacity(MigrationRules.HERD_BONUS);
+        nest.addResidentRoom(MigrationRules.HERD_BONUS);
         Nests.setHome(p, nest);
         p.setRespawnPosition(level.dimension(), pos.above(), p.getYRot(), true, false);
         NestFeatures.set(p, np.endMigration());
         removeScent(p);
         Progression.giveDna(p, MigrationRules.rewardDna(np.scentLevel()), "migration");
         dev.primordia.neoforge.util.Notify.event(p, "creature", Notify.text("nest.migrations.migration_complete").withStyle(ChatFormatting.GOLD)
-                .append(Notify.text("nest.migrations.this_nest_new_home", nest.herdCapacity()).withStyle(ChatFormatting.GRAY)));
+                .append(Notify.text("nest.migrations.this_nest_new_home", nest.residentCapacity()).withStyle(ChatFormatting.GRAY)));
         level.playSound(null, pos, PrimordiaSounds.MILESTONE.get(), SoundSource.PLAYERS, 1.0f, 0.8f);
         NeoForge.EVENT_BUS.post(new dev.primordia.api.event.PlayerProgressEvent.MigrationCompleted(p, pos, np.scentLevel()));
         return true;
