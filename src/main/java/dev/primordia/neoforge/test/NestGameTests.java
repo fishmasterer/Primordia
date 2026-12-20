@@ -109,6 +109,42 @@ public final class NestGameTests {
         helper.succeed();
     }
 
+    /** Nest levels (step 2): buying a level, the outpost cap, "Make this my home" and an old Nest's free level. */
+    @GameTest(template = "floor", batch = "nest")
+    public static void nestLevelsAndTheHomeNest(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, dev.primordia.core.progress.DnaRewards.nextLevelDna(1) + 500);
+        NestBlockEntity home = nest(helper, p);
+        helper.assertTrue(home.nestLevel() == 1 && home.residentCapacity() == 2 && home.radius() == 16, "A new Nest is level 1");
+        int evo = Evolution.get(p).level();
+        helper.assertTrue(evo >= 2, "Evolution level 2 or more: " + evo);
+        helper.assertTrue(dev.primordia.neoforge.nest.NestUpgrades.refusal(p, home).equals("nest.level.items"), "Needs the materials: " + dev.primordia.neoforge.nest.NestUpgrades.refusal(p, home));
+        p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BIRCH_LOG, 16));
+        p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WHEAT, 8));
+        int dna = Evolution.get(p).dna();
+        helper.assertTrue(dev.primordia.neoforge.nest.NestUpgrades.upgrade(p, home).isEmpty(), "Any logs count");
+        helper.assertTrue(home.nestLevel() == 2 && home.residentCapacity() == 3 && home.radius() == 24, "Level 2");
+        helper.assertTrue(Evolution.get(p).dna() == dna - dev.primordia.core.nest.NestLevels.dna(2)
+                && !p.getInventory().contains(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WHEAT)), "Paid");
+
+        // A second Nest is an outpost: it doesn't take the home, and stays a level below it.
+        BlockPos at = new BlockPos(5, 1, 5);
+        helper.setBlock(at, Primordia.NEST.get());
+        NestBlockEntity outpost = (NestBlockEntity) helper.getBlockEntity(at);
+        outpost.claim(p);
+        helper.assertTrue(Nests.isHome(p, home) && !Nests.isHome(p, outpost), "The first Nest stays home");
+        helper.assertTrue(dev.primordia.neoforge.nest.NestUpgrades.refusal(p, outpost).equals("nest.level.outpost"), "Capped below home");
+        helper.assertTrue(dev.primordia.neoforge.nest.NestUpgrades.makeHome(p, outpost) && Nests.isHome(p, outpost), "Make this my home");
+
+        // A Nest saved before levels gets its owner's evolution level, for free.
+        CompoundTag saved = home.saveWithFullMetadata(helper.getLevel().registryAccess());
+        saved.remove("Level");
+        home.loadWithComponents(saved, helper.getLevel().registryAccess());
+        helper.assertTrue(home.levelPending() && home.residentCapacity() == NestBlockEntity.RESIDENT_CAPACITY, "Old Nest keeps its room until set");
+        helper.succeedWhen(() -> { // the Nest's own tick sets it, once a second
+            helper.assertTrue(!home.levelPending() && home.nestLevel() == Math.min(5, evo), "Set from the owner's level: " + home.nestLevel());
+        });
+    }
+
     @SuppressWarnings("unchecked")
     @GameTest(template = "floor", batch = "nest")
     public static void levelTwoGivesAMigrationScent(GameTestHelper helper) {
@@ -170,7 +206,7 @@ public final class NestGameTests {
         helper.assertTrue(NestFeatures.get(p).migrating(), "It can still be finished");
         packMember(helper, p);
         helper.assertTrue(Migrations.tryArrive(p, nest), "With the pack it is");
-        helper.assertTrue(nest.residentCapacity() == NestBlockEntity.RESIDENT_CAPACITY + MigrationRules.HERD_BONUS, "New Nest has more room");
+        helper.assertTrue(nest.residentCapacity() == dev.primordia.core.nest.NestLevels.residents(nest.nestLevel()) + MigrationRules.HERD_BONUS, "New Nest has more room");
         helper.assertTrue(Evolution.get(p).dna() == dna + MigrationRules.rewardDna(2), "Migration DNA paid");
         helper.assertFalse(NestFeatures.get(p).migrating(), "Migration over");
         // The room survives a save.
@@ -274,7 +310,7 @@ public final class NestGameTests {
         helper.assertTrue(c.order() == dev.primordia.core.companion.Order.NEST, "Fourth order is the Nest: " + c.order());
         helper.assertTrue(nest.getBlockPos().equals(c.keptAt()) && nest.hasResident(c.getUUID()), "Lives at the home Nest");
         helper.assertTrue(c.hasRestriction() && c.getRestrictCenter().equals(nest.getBlockPos())
-                && c.getRestrictRadius() == dev.primordia.neoforge.entity.NestKeeping.RADIUS, "Roams around the Nest");
+                && c.getRestrictRadius() == nest.radius(), "Roams around the Nest");
         helper.assertTrue(CreatureEntity.packSize(p) == 0 && !c.travelsWithOwner(),
                 "Frees its pack slot and doesn't follow");
         helper.assertFalse(c.isOrderedToSit(), "Not sitting: it wanders");

@@ -98,7 +98,24 @@ public final class SaveFormats {
     /** World data {@code primordia_nests}: every owned Nest's place and last-known state, for the journal. */
     public static final Migrations<CompoundTag> NESTS = Versioned.nbt("nests")
             .step(0, Versioned.introduced())
+            .step(1, SaveFormats::nestsLevelAndForm)
             .build();
+
+    /**
+     * v2 (Nest levels): each Nest gains {@code Level} (0 until the Nest loads and sets it from its owner's evolution
+     * level) and {@code Form} ("nest"; a camp later). The herd's {@code Waiting} and {@code WaitCap} go: storage
+     * replaced the herd.
+     */
+    static CompoundTag nestsLevelAndForm(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Nests", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            if (!(t instanceof CompoundTag c)) continue;
+            c.remove("Waiting");
+            c.remove("WaitCap");
+            if (!c.contains("Level")) c.putInt("Level", 0);
+            if (!c.contains("Form")) c.putString("Form", "nest");
+        }
+        return in;
+    }
 
     /** World data {@code primordia_creature_storage}: each player's stored creatures, shared by all their Nests. */
     public static final Migrations<CompoundTag> CREATURE_STORAGE = Versioned.nbt("creature_storage")

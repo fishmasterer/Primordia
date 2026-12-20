@@ -44,10 +44,10 @@ public class NestScreen extends Screen {
     private static final int CARD_TITLE = 0xFF6A2410;
 
     /** Evolve and Creatures as focusable cards, so the keyboard and controllers can reach them. */
-    private final dev.primordia.neoforge.client.ui.FocusCard[] actions = new dev.primordia.neoforge.client.ui.FocusCard[4];
+    private final dev.primordia.neoforge.client.ui.FocusCard[] actions = new dev.primordia.neoforge.client.ui.FocusCard[6];
 
-    /** Which card each focusable action is: Evolve, Creatures, New generation and Sleep (the Home card). */
-    private static final int[] ACTION_CARD = {0, 1, 4, 3};
+    /** Which card each focusable action is: Evolve, Creatures, New generation, Sleep (the Home card), Level and Make home. */
+    private static final int[] ACTION_CARD = {0, 1, 4, 3, 5, 6};
 
     private static int actionOf(int card) {
         for (int a = 0; a < ACTION_CARD.length; a++) if (ACTION_CARD[a] == card) return a;
@@ -57,7 +57,7 @@ public class NestScreen extends Screen {
     @Override
     protected void init() {
         this.font = Tidepool.font();
-        Tidepool.Rect f = Tidepool.frame(width, height, 348, 190);
+        Tidepool.Rect f = Tidepool.frame(width, height, W, H); // the same frame render draws, so the cards and their click areas agree
         for (int i = 0; i < 2; i++) {
             int action = i == 0 ? NestActionPayload.EVOLVE : NestActionPayload.CREATURES;
             actions[i] = addRenderableWidget(new dev.primordia.neoforge.client.ui.FocusCard(cardRect(f, i),
@@ -69,6 +69,10 @@ public class NestScreen extends Screen {
                     PacketDistributor.sendToServer(new NestActionPayload(nest.pos(), NestActionPayload.SLEEP));
                     onClose();
                 }));
+        actions[4] = addRenderableWidget(new dev.primordia.neoforge.client.ui.FocusCard(cardRect(f, 5),
+                Component.literal(Tidepool.tr("nest.level")), () -> PacketDistributor.sendToServer(new NestActionPayload(nest.pos(), NestActionPayload.UPGRADE))));
+        actions[5] = addRenderableWidget(new dev.primordia.neoforge.client.ui.FocusCard(cardRect(f, 6),
+                Component.literal(Tidepool.tr("nest.make_home")), () -> PacketDistributor.sendToServer(new NestActionPayload(nest.pos(), NestActionPayload.MAKE_HOME))));
         // A new generation can't be undone until it grows up: the first press only arms it.
         actions[2] = addRenderableWidget(new dev.primordia.neoforge.client.ui.FocusCard(cardRect(f, 4),
                 Component.literal(Tidepool.tr("nest.sea")), () -> {
@@ -99,7 +103,31 @@ public class NestScreen extends Screen {
                 new Card("nest_food", Tidepool.tr("nest.food"), Tidepool.tr("of", nest.food(), nest.foodCapacity()), false, true),
                 new Card("nest_home", Tidepool.tr("nest.home"), Tidepool.tr("nest.home.line"), true, true),
                 new Card("nest_sea", Tidepool.tr("nest.sea"), !nest.seaBlocked().isEmpty() ? Tidepool.tr(nest.seaBlocked())
-                        : armed() ? Tidepool.tr("nest.sea.confirm") : Tidepool.tr("nest.sea.line"), true, nest.seaBlocked().isEmpty())};
+                        : armed() ? Tidepool.tr("nest.sea.confirm") : Tidepool.tr("nest.sea.line"), true, nest.seaBlocked().isEmpty()),
+                new Card("nest_evolve", Tidepool.tr("nest.level.title", nest.level()),
+                        nest.upgradeRefusal().isEmpty() ? Tidepool.tr("nest.level.up", nest.level() + 1) : Tidepool.tr(nest.upgradeRefusal()),
+                        true, nest.upgradeRefusal().isEmpty()),
+                new Card("nest_home", Tidepool.tr(nest.home() ? "nest.is_home" : "nest.make_home"),
+                        Tidepool.tr(nest.home() ? "nest.is_home.line" : nest.mine() ? "nest.make_home.line" : "nest.make_home.not_yours"),
+                        true, !nest.home() && nest.mine())};
+    }
+
+    /** The level card's tip: what this level gives, and the next level's cost. */
+    private List<String> levelTip(String title) {
+        List<String> t = new java.util.ArrayList<>();
+        t.add(title);
+        t.add(Tidepool.tr("nest.level.now", nest.residentCapacity(), nest.radius()));
+        if (nest.level() < 5) {
+            StringBuilder cost = new StringBuilder(Tidepool.tr("nest.level.cost", nest.upgradeDna()));
+            for (String line : nest.upgradeItems()) {
+                String[] p = line.split(" ", 2);
+                var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(p[1]));
+                cost.append(", ").append(p[0]).append(" ").append(item.getDescription().getString());
+            }
+            t.add(cost.toString());
+        }
+        t.add(Tidepool.tr("nest.level.tip"));
+        return t;
     }
 
     private boolean armed() {
@@ -107,7 +135,7 @@ public class NestScreen extends Screen {
     }
 
     private Tidepool.Rect cardRect(Tidepool.Rect f, int i) {
-        int cw = 112, ch = 52;
+        int cw = 104, ch = 52;
         if (i == 4) return new Tidepool.Rect(f.cx() - cw / 2, f.y() + 26 + 2 * (ch + 8), cw, ch); // under the creature
         int x = i % 2 == 0 ? f.x() + 12 : f.right() - 12 - cw;
         int y = f.y() + 26 + (i / 2) * (ch + 8);
@@ -167,6 +195,8 @@ public class NestScreen extends Screen {
                     case 0 -> List.of(c.title, Tidepool.tr("nest.evolve.tip"));
                     case 1 -> List.of(c.title, Tidepool.tr("nest.call.tip"), Tidepool.tr("nest.call.tip2", nest.pack(), nest.packLimit(), nest.residents(), nest.residentCapacity(), nest.stored()));
                     case 2 -> List.of(c.title, Tidepool.tr("nest.food.tip"), Tidepool.tr("nest.food.tip2"));
+                    case 5 -> levelTip(c.title);
+                    case 6 -> List.of(c.title, Tidepool.tr("nest.make_home.tip"), Tidepool.tr("nest.make_home.tip2"));
                     case 4 -> nest.seaBlocked().isEmpty()
                             ? List.of(c.title, Tidepool.tr("nest.sea.tip"), Tidepool.tr("nest.sea.tip2"), Tidepool.tr("nest.sea.tip3"))
                             : List.of(c.title, Tidepool.tr(nest.seaBlocked()), Tidepool.tr("nest.sea.tip"));

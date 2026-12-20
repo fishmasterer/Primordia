@@ -108,10 +108,13 @@ public class NestBlock extends BaseEntityBlock {
         if (placer instanceof ServerPlayer sp && level.getBlockEntity(pos) instanceof NestBlockEntity nest) claim(sp, nest);
     }
 
-    /** Your newest Nest is your home and where you respawn, so placing a second one moves both there. */
+    /**
+     * Placing or claiming a Nest makes it where you respawn. It becomes your home only if you have none; after that
+     * you choose your home with "Make this my home" on the Nest screen (Nest levels design, step 2).
+     */
     private static void claim(ServerPlayer sp, NestBlockEntity nest) {
         nest.claim(sp);
-        Nests.setHome(sp, nest);
+        if (!Nests.hasHome(sp)) Nests.setHome(sp, nest);
         // A Spawnling comes back in its pool; its respawn is set when it hatches.
         if (!dev.primordia.neoforge.stage.Stages.isSpawnling(sp)) Nests.respawnAt(sp, nest.getBlockPos());
     }
@@ -196,7 +199,11 @@ public class NestBlock extends BaseEntityBlock {
         return dev.primordia.neoforge.network.Net.send(sp, new dev.primordia.neoforge.network.OpenNestPayload(nest.getBlockPos(),
                 nest.ownerName(), nest.food(), NestBlockEntity.FOOD_CAPACITY,
                 dev.primordia.neoforge.nest.CreatureStorage.get(sp.server).size(sp.getUUID()), nest.residentCount(), nest.residentCapacity(),
-                CreatureEntity.packSize(sp), CreatureEntity.packLimit(sp), dev.primordia.neoforge.tidepool.TidePool.newGenerationBlocked(sp, nest)));
+                CreatureEntity.packSize(sp), CreatureEntity.packLimit(sp), dev.primordia.neoforge.tidepool.TidePool.newGenerationBlocked(sp, nest),
+                nest.nestLevel(), nest.radius(), Nests.isHome(sp, nest), nest.isOwner(sp),
+                dev.primordia.neoforge.nest.NestUpgrades.refusal(sp, nest),
+                nest.nestLevel() >= dev.primordia.core.nest.NestLevels.MAX ? 0 : dev.primordia.core.nest.NestLevels.dna(nest.nestLevel() + 1),
+                dev.primordia.neoforge.nest.NestUpgrades.costLines(nest)));
     }
 
     /** An action from the Nest screen: evolve (open the editor), the Creatures tab, call a stored creature out, or start a new generation. */
@@ -213,6 +220,15 @@ public class NestBlock extends BaseEntityBlock {
                 if (!dev.primordia.neoforge.nest.CreatureMoves.open(sp, nest)) openScreen(sp, nest);
             }
             case dev.primordia.neoforge.network.NestActionPayload.BACK -> openScreen(sp, nest);
+            case dev.primordia.neoforge.network.NestActionPayload.UPGRADE -> {
+                String why = dev.primordia.neoforge.nest.NestUpgrades.upgrade(sp, nest);
+                if (!why.isEmpty()) Notify.bar(sp, Notify.Tone.DANGER, "nest.upgrades.cant", net.minecraft.network.chat.Component.translatable("primordia.ui." + why));
+                openScreen(sp, nest);
+            }
+            case dev.primordia.neoforge.network.NestActionPayload.MAKE_HOME -> {
+                dev.primordia.neoforge.nest.NestUpgrades.makeHome(sp, nest);
+                openScreen(sp, nest);
+            }
             case dev.primordia.neoforge.network.NestActionPayload.SLEEP -> sleep(sp, pos);
             case dev.primordia.neoforge.network.NestActionPayload.NEW_GENERATION -> {
                 if (!dev.primordia.neoforge.tidepool.TidePool.startNewGeneration(sp, nest)) openScreen(sp, nest);

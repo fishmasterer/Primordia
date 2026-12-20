@@ -18,7 +18,7 @@ import javax.annotation.Nullable;
 
 /**
  * The whistle's Nest order: a creature you choose lives around your home Nest instead of following you. It roams
- * within {@link #RADIUS} blocks, guards the Nest from monsters and raiders, is fed and healed by the Nest, and
+ * within its Nest's radius, guards the Nest from monsters and raiders, is fed and healed by the Nest, and
  * leaves a pack slot free. Modelled on Cobblemon's pasture (pick who stays, they roam a set radius, collect them
  * again), Palworld's base (residents guard and live there, the party stays small) and the "wander near home"
  * order in Ice and Fire and Ark. Each Nest has room for as many residents as creatures that can wait inside it.
@@ -26,8 +26,11 @@ import javax.annotation.Nullable;
 public final class NestKeeping {
     private NestKeeping() {}
 
-    /** How far from the Nest a resident roams. */
-    public static final int RADIUS = 10;
+    /**
+     * How far a resident roams until its Nest is loaded and gives its own radius (16 to 48 by level,
+     * {@link NestBlockEntity#radius()}).
+     */
+    public static final int RADIUS = 16;
     /** A resident chases intruders this far past its roaming radius, then turns back. */
     public static final int CHASE = 6;
     /** Further than this from the Nest, a creature sent home travels there at once instead of walking. */
@@ -44,7 +47,7 @@ public final class NestKeeping {
         if (!nest.addResident(c.getUUID(), c.getName().getString())) return "your Nest is full (" + nest.residentCapacity() + " live there)";
         BlockPos pos = nest.getBlockPos();
         if (c.distanceToSqr(Vec3.atCenterOf(pos)) > WALK_RANGE * WALK_RANGE) travel(c, pos);
-        c.keepAt(pos);
+        c.keepAt(pos, nest.radius());
         return null;
     }
 
@@ -58,7 +61,7 @@ public final class NestKeeping {
         if (!nest.addResident(c.getUUID(), c.getName().getString())) return "that Nest is full (" + nest.residentCapacity() + " live there)";
         BlockPos pos = nest.getBlockPos();
         if (c.distanceToSqr(Vec3.atCenterOf(pos)) > WALK_RANGE * WALK_RANGE) travel(c, pos);
-        c.keepAt(pos);
+        c.keepAt(pos, nest.radius());
         return null;
     }
 
@@ -93,8 +96,8 @@ public final class NestKeeping {
     public static void check(CreatureEntity c) {
         BlockPos nest = c.keptAt();
         if (nest == null || !(c.level() instanceof ServerLevel level) || !level.isLoaded(nest)) return;
-        boolean ours = level.getBlockEntity(nest) instanceof NestBlockEntity n && n.owner() != null
-                && n.owner().equals(c.getOwnerUUID());
+        NestBlockEntity at = level.getBlockEntity(nest) instanceof NestBlockEntity n ? n : null;
+        boolean ours = at != null && at.owner() != null && at.owner().equals(c.getOwnerUUID());
         if (!ours) {
             c.setOrder(Order.STAY);
             if (c.getOwner() instanceof ServerPlayer owner) {
@@ -102,8 +105,9 @@ public final class NestKeeping {
             }
             return;
         }
+        if (c.getRestrictRadius() != at.radius()) c.restrictTo(nest, at.radius()); // the Nest went up a level, or just loaded
         LivingEntity t = c.getTarget();
-        if (t != null && !near(nest, t, RADIUS + CHASE + 4)) c.setTarget(null);
+        if (t != null && !near(nest, t, c.getRestrictRadius() + CHASE + 4)) c.setTarget(null);
     }
 
     /** Whether a resident goes after {@code e}: monsters (not creepers) and raiders that come near its Nest. */
@@ -113,7 +117,7 @@ public final class NestKeeping {
         boolean intruder = (e instanceof Monster && !(e instanceof Creeper))
                 || (e instanceof CreatureEntity other && !other.isTame()
                         && other.getTags().contains(dev.primordia.neoforge.nest.Raids.RAIDER_TAG));
-        return intruder && near(nest, e, RADIUS + CHASE);
+        return intruder && near(nest, e, c.getRestrictRadius() + CHASE);
     }
 
     private static boolean near(BlockPos nest, LivingEntity e, double range) {
