@@ -1818,7 +1818,7 @@ public class CreatureEntity extends TamableAnimal {
         if (o == Order.NEST) {
             // Only NestKeeping.send gives a creature a Nest to live at; without one it simply stays.
             if (keptAt != null) {
-                keepAt(keptAt);
+                keepAt(keptAt, (int) Math.max(NestKeeping.RADIUS, getRestrictRadius()));
                 return;
             }
             o = Order.STAY;
@@ -1839,15 +1839,15 @@ public class CreatureEntity extends TamableAnimal {
 
     @Nullable public BlockPos keptAt() { return keptAt; }
 
-    /** Lives around the Nest at {@code nest}: roams within {@link NestKeeping#RADIUS} and guards it. See NestKeeping.send. */
-    void keepAt(BlockPos nest) {
+    /** Lives around the Nest at {@code nest}: roams within {@code radius} blocks and guards it. See NestKeeping.send. */
+    void keepAt(BlockPos nest, int radius) {
         order = Order.NEST;
         keptAt = nest.immutable();
         setOrderedToSit(false);
         setInSittingPose(false);
         getNavigation().stop();
         setTarget(null);
-        restrictTo(keptAt, NestKeeping.RADIUS);
+        restrictTo(keptAt, radius);
     }
 
     /** A creature living at its Nest doesn't teleport to its owner (see also the follow goal in registerGoals). */

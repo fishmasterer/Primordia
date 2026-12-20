@@ -8,36 +8,54 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
+import java.util.List;
+
 /**
  * Server → client: open the Nest screen for the Nest at {@code pos}, with what it holds. {@code seaBlocked} is why a
  * new generation can't start here (a lang key, see {@link dev.primordia.core.tidepool.NewGeneration#blocked}), or ""
- * if it can. {@code stored} is how many creatures the player has in storage.
+ * if it can. {@code stored} is how many creatures the player has in storage. {@code level}, {@code radius} and
+ * {@code home} describe the Nest (Nest levels); {@code upgradeRefusal} is why it can't go up a level now (a
+ * {@code primordia.ui.} key) or "", and {@code upgradeDna} and {@code upgradeItems} ("count item-id") are the next
+ * level's cost.
  */
 public record OpenNestPayload(BlockPos pos, String owner, int food, int foodCapacity, int stored, int residents,
-                              int residentCapacity, int pack, int packLimit, String seaBlocked) implements CustomPacketPayload {
+                              int residentCapacity, int pack, int packLimit, String seaBlocked, int level, int radius,
+                              boolean home, boolean mine, String upgradeRefusal, int upgradeDna, List<String> upgradeItems)
+        implements CustomPacketPayload {
     public static final Type<OpenNestPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_nest"));
+
+    private static final StreamCodec<ByteBuf, List<String>> LINES = ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list());
 
     public static final StreamCodec<ByteBuf, OpenNestPayload> STREAM_CODEC = new StreamCodec<>() {
         @Override
         public OpenNestPayload decode(ByteBuf b) {
-            return new OpenNestPayload(BlockPos.STREAM_CODEC.decode(b), ByteBufCodecs.STRING_UTF8.decode(b),
-                    ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b),
-                    ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b),
-                    ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.STRING_UTF8.decode(b));
+            BlockPos pos = BlockPos.STREAM_CODEC.decode(b);
+            String owner = ByteBufCodecs.STRING_UTF8.decode(b);
+            int[] n = new int[7];
+            for (int i = 0; i < n.length; i++) n[i] = ByteBufCodecs.VAR_INT.decode(b);
+            String sea = ByteBufCodecs.STRING_UTF8.decode(b);
+            int level = ByteBufCodecs.VAR_INT.decode(b), radius = ByteBufCodecs.VAR_INT.decode(b);
+            boolean home = ByteBufCodecs.BOOL.decode(b), mine = ByteBufCodecs.BOOL.decode(b);
+            String refusal = ByteBufCodecs.STRING_UTF8.decode(b);
+            int dna = ByteBufCodecs.VAR_INT.decode(b);
+            return new OpenNestPayload(pos, owner, n[0], n[1], n[2], n[3], n[4], n[5], n[6], sea, level, radius, home, mine,
+                    refusal, dna, LINES.decode(b));
         }
 
         @Override
         public void encode(ByteBuf b, OpenNestPayload m) {
             BlockPos.STREAM_CODEC.encode(b, m.pos);
             ByteBufCodecs.STRING_UTF8.encode(b, m.owner);
-            ByteBufCodecs.VAR_INT.encode(b, m.food);
-            ByteBufCodecs.VAR_INT.encode(b, m.foodCapacity);
-            ByteBufCodecs.VAR_INT.encode(b, m.stored);
-            ByteBufCodecs.VAR_INT.encode(b, m.residents);
-            ByteBufCodecs.VAR_INT.encode(b, m.residentCapacity);
-            ByteBufCodecs.VAR_INT.encode(b, m.pack);
-            ByteBufCodecs.VAR_INT.encode(b, m.packLimit);
+            for (int i : new int[]{m.food, m.foodCapacity, m.stored, m.residents, m.residentCapacity, m.pack, m.packLimit})
+                ByteBufCodecs.VAR_INT.encode(b, i);
             ByteBufCodecs.STRING_UTF8.encode(b, m.seaBlocked);
+            ByteBufCodecs.VAR_INT.encode(b, m.level);
+            ByteBufCodecs.VAR_INT.encode(b, m.radius);
+            ByteBufCodecs.BOOL.encode(b, m.home);
+            ByteBufCodecs.BOOL.encode(b, m.mine);
+            ByteBufCodecs.STRING_UTF8.encode(b, m.upgradeRefusal);
+            ByteBufCodecs.VAR_INT.encode(b, m.upgradeDna);
+            LINES.encode(b, m.upgradeItems);
         }
     };
 

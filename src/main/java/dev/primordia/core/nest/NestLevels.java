@@ -1,0 +1,80 @@
+package dev.primordia.core.nest;
+
+import java.util.List;
+
+/**
+ * Nest levels (Nest levels design, step 2). Each evolution level unlocks one Nest level, bought at the Nest with
+ * vanilla materials and a little DNA. A level raises how many residents live there and how far they roam. An outpost
+ * Nest (any Nest but the home) is capped one level below the home.
+ */
+public final class NestLevels {
+    private NestLevels() {}
+
+    public static final int MAX = 5;
+
+    /** One item cost: a registry id and a count. */
+    public record Cost(String item, int count) {}
+
+    private static final int[] RESIDENTS = {2, 3, 4, 5, 6};
+    private static final int[] RADIUS = {16, 24, 32, 40, 48};
+    private static final int[] DNA = {0, 50, 100, 150, 200};
+    private static final List<List<Cost>> ITEMS = List.of(
+            List.of(),
+            List.of(new Cost("minecraft:oak_log", 16), new Cost("minecraft:wheat", 8)),
+            List.of(new Cost("minecraft:bone_block", 8), new Cost("minecraft:hay_block", 16)),
+            List.of(new Cost("minecraft:leather", 16), new Cost("minecraft:bone", 8)),
+            List.of(new Cost("minecraft:gold_block", 4)));
+
+    public static int clamp(int level) {
+        return Math.max(1, Math.min(MAX, level));
+    }
+
+    /** Residents a Nest of this level holds (before any migration room). */
+    public static int residents(int level) {
+        return RESIDENTS[clamp(level) - 1];
+    }
+
+    /** How far residents of a Nest of this level roam. */
+    public static int radius(int level) {
+        return RADIUS[clamp(level) - 1];
+    }
+
+    /** The evolution level needed to buy this Nest level. */
+    public static int evolutionNeeded(int level) {
+        return clamp(level);
+    }
+
+    /** DNA to buy this level (level 1 is free). */
+    public static int dna(int level) {
+        return DNA[clamp(level) - 1];
+    }
+
+    /** Materials to buy this level. Logs of any kind count for the oak logs (see {@link #LOGS}). */
+    public static List<Cost> items(int level) {
+        return ITEMS.get(clamp(level) - 1);
+    }
+
+    /** The cost item that any log satisfies. */
+    public static final String LOGS = "minecraft:oak_log";
+
+    /** Why a Nest can't go up a level, as a lang key under {@code primordia.ui.}, or "" if it can. */
+    public static String refusal(int level, int evolutionLevel, boolean home, int homeLevel, int dna, boolean hasItems) {
+        if (level >= MAX) return "nest.level.max";
+        int next = level + 1;
+        if (evolutionLevel < evolutionNeeded(next)) return "nest.level.evolve";
+        if (!home && next > homeLevel - 1) return "nest.level.outpost";
+        if (dna < dna(next)) return "nest.level.dna";
+        if (!hasItems) return "nest.level.items";
+        return "";
+    }
+
+    /**
+     * The level an existing Nest starts at when levels arrive: its owner's evolution level, for free, and never so low
+     * that its residents don't fit ({@code extraRoom} is room a past migration added).
+     */
+    public static int startingLevel(int evolutionLevel, int residents, int extraRoom) {
+        int level = clamp(evolutionLevel);
+        while (level < MAX && residents(level) + extraRoom < residents) level++;
+        return level;
+    }
+}

@@ -11,13 +11,35 @@ import net.minecraft.server.level.ServerPlayer;
 import javax.annotation.Nullable;
 import java.util.List;
 
-/** Each player's home Nest: the one they placed or claimed last. Creatures that don't fit the pack go to storage. */
+/**
+ * Each player's home Nest: their first, or the one they chose with "Make this my home" (or reached on a migration).
+ * Their other Nests are outposts, capped one level below the home. Creatures that don't fit the pack go to storage.
+ */
 public final class Nests {
     private Nests() {}
 
     public static void setHome(ServerPlayer p, NestBlockEntity nest) {
         if (nest.getLevel() == null) return;
         p.setData(Primordia.HOME, List.of(GlobalPos.of(nest.getLevel().dimension(), nest.getBlockPos())));
+    }
+
+    /** True if {@code nest} is the player's home Nest. */
+    public static boolean isHome(ServerPlayer p, NestBlockEntity nest) {
+        List<GlobalPos> home = p.getData(Primordia.HOME);
+        return nest.getLevel() != null && !home.isEmpty() && home.get(0).equals(GlobalPos.of(nest.getLevel().dimension(), nest.getBlockPos()));
+    }
+
+    /** True if the player has a home Nest that is still standing. */
+    public static boolean hasHome(ServerPlayer p) {
+        List<GlobalPos> home = p.getData(Primordia.HOME);
+        if (home.isEmpty()) return false;
+        return dev.primordia.neoforge.nest.NestLedger.has(p.server, home.get(0)) || home(p) != null;
+    }
+
+    /** The home Nest's level as the Nest list last saw it, or 0 if it isn't known. */
+    public static int homeLevel(ServerPlayer p) {
+        List<GlobalPos> home = p.getData(Primordia.HOME);
+        return home.isEmpty() ? 0 : dev.primordia.neoforge.nest.NestLedger.level(p.server, home.get(0));
     }
 
     /** The player's home Nest, loading its chunk if needed; null if they have none or it was broken. */

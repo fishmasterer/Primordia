@@ -23,7 +23,7 @@ import java.util.UUID;
  * older version moves there the first time the Nest ticks.
  */
 public class NestBlockEntity extends BlockEntity {
-    /** Creatures that can live around a new Nest. Migration adds to it ({@link #residentCapacity()}). */
+    /** Residents a Nest from before levels held (six, plus migration room), until its level is set. */
     public static final int RESIDENT_CAPACITY = 6;
     /** Food points a Nest holds (one point per hunger point of food). */
     public static final int FOOD_CAPACITY = 200;
@@ -37,6 +37,11 @@ public class NestBlockEntity extends BlockEntity {
     @Nullable private UUID owner;
     private String ownerName = "";
     private int food;
+    /**
+     * The Nest's level, 1 to 5 ({@link dev.primordia.core.nest.NestLevels}). 0 is a Nest saved before levels: it is
+     * set to its owner's evolution level, for free, the first time it ticks with its owner online.
+     */
+    private int nestLevel = 1;
     /** Extra room earned by founding this Nest on a migration. */
     private int extraHerd;
     /**
@@ -114,8 +119,27 @@ public class NestBlockEntity extends BlockEntity {
 
     public int residentCount() { return residents.size(); }
 
-    /** How many creatures can live around this Nest. */
-    public int residentCapacity() { return RESIDENT_CAPACITY + extraHerd; }
+    /** How many creatures can live around this Nest: its level's number, plus any migration room. */
+    public int residentCapacity() {
+        return (nestLevel == 0 ? RESIDENT_CAPACITY : dev.primordia.core.nest.NestLevels.residents(nestLevel)) + extraHerd;
+    }
+
+    /** The Nest's level, 1 to 5 (an old Nest whose level isn't set yet reads as 1). */
+    public int nestLevel() { return Math.max(1, nestLevel); }
+
+    /** How far residents roam from this Nest. */
+    public int radius() {
+        return nestLevel == 0 ? dev.primordia.core.nest.NestLevels.radius(dev.primordia.core.nest.NestLevels.MAX)
+                : dev.primordia.core.nest.NestLevels.radius(nestLevel);
+    }
+
+    public void setNestLevel(int level) {
+        nestLevel = dev.primordia.core.nest.NestLevels.clamp(level);
+        setChanged();
+    }
+
+    /** True while an old Nest waits for its owner to be online to get its level. */
+    public boolean levelPending() { return nestLevel == 0; }
 
     public boolean hasResident(UUID id) { return residents.containsKey(id); }
 
@@ -179,6 +203,11 @@ public class NestBlockEntity extends BlockEntity {
     /** Server tick: every few seconds, feed the owner and heal their pack from the food store. */
     public static void serverTick(Level level, BlockPos pos, BlockState state, NestBlockEntity nest) {
         if (!nest.herd.isEmpty() && nest.owner != null) nest.moveHerdToStorage();
+        if (nest.nestLevel == 0 && nest.owner != null && level.getGameTime() % 20 == 0
+                && level.getServer() != null && level.getServer().getPlayerList().getPlayer(nest.owner) instanceof ServerPlayer o) {
+            nest.setNestLevel(dev.primordia.core.nest.NestLevels.startingLevel(dev.primordia.neoforge.data.Evolution.get(o).level(),
+                    nest.residents.size(), nest.extraHerd));
+        }
         if (level.getGameTime() % CARE_INTERVAL != 0 || nest.food <= 0 || nest.owner == null) return;
         AABB area = new AABB(pos).inflate(CARE_RANGE);
         var owner = level.getPlayerByUUID(nest.owner);
@@ -204,6 +233,7 @@ public class NestBlockEntity extends BlockEntity {
         tag.putString("OwnerName", ownerName);
         tag.putInt("Food", food);
         tag.putInt("ExtraHerd", extraHerd);
+        tag.putInt("Level", nestLevel);
         tag.put("Herd", herd.copy());
         ListTag ids = new ListTag();
         ListTag names = new ListTag();
@@ -222,6 +252,7 @@ public class NestBlockEntity extends BlockEntity {
         ownerName = tag.getString("OwnerName");
         food = tag.getInt("Food");
         extraHerd = tag.getInt("ExtraHerd");
+        nestLevel = tag.contains("Level") ? tag.getInt("Level") : 0; // no Level: saved before levels
         herd.clear();
         herd.addAll(tag.getList("Herd", Tag.TAG_COMPOUND));
         residents.clear();

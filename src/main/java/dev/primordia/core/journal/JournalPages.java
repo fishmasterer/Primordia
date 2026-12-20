@@ -677,10 +677,10 @@ public final class JournalPages {
 
     /**
      * One of your Nests on the Nests page: where it is (dimension id and block), whether it's your home Nest (where
-     * you respawn and new friends go), and what it held when last loaded.
+     * you choose it, and the others are outposts), its level and roaming radius, and what it held when last loaded.
      */
     public record NestRow(String dimension, int x, int y, int z, boolean home, int food, int foodCapacity,
-                          int waiting, int waitCapacity, List<String> residents, int residentCapacity) {
+                          int level, int radius, List<String> residents, int residentCapacity) {
         public NestRow {
             residents = List.copyOf(residents);
         }

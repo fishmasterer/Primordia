@@ -35,8 +35,11 @@ public final class NestLedger extends SavedData {
     public static final String NAME = "primordia_nests";
     public static final Factory<NestLedger> FACTORY = new Factory<>(NestLedger::new, NestLedger::load, null);
 
-    /** One Nest as last seen. */
-    public record Entry(UUID owner, int food, int waiting, int waitCapacity, List<String> residents, int residentCapacity) {}
+    /**
+     * One Nest as last seen. {@code level} is 0 for a Nest from before levels that hasn't loaded since; {@code form}
+     * is "nest" (a camp or hall later).
+     */
+    public record Entry(UUID owner, int food, int level, String form, List<String> residents, int residentCapacity) {}
 
     private final Map<GlobalPos, Entry> nests = new LinkedHashMap<>();
 
@@ -53,8 +56,19 @@ public final class NestLedger extends SavedData {
             if (l.nests.remove(at) != null) l.setDirty();
             return;
         }
-        Entry e = new Entry(nest.owner(), nest.food(), nest.herdSize(), 0, nest.residentNames(), nest.residentCapacity()); // the herd is gone: storage replaced it
+        Entry e = new Entry(nest.owner(), nest.food(), nest.levelPending() ? 0 : nest.nestLevel(), "nest", nest.residentNames(), nest.residentCapacity());
         if (!e.equals(l.nests.put(at, e))) l.setDirty();
+    }
+
+    /** True if the ledger knows a standing Nest at {@code at}. */
+    public static boolean has(MinecraftServer server, GlobalPos at) {
+        return get(server).nests.containsKey(at);
+    }
+
+    /** The level of the Nest at {@code at} as last seen, or 0 if unknown. */
+    public static int level(MinecraftServer server, GlobalPos at) {
+        Entry e = get(server).nests.get(at);
+        return e == null ? 0 : e.level();
     }
 
     /** The Nest at {@code pos} was broken. */
@@ -91,8 +105,8 @@ public final class NestLedger extends SavedData {
             BlockPos b = e.getKey().pos();
             Entry v = e.getValue();
             rows.add(new JournalPages.NestRow(e.getKey().dimension().location().toString(), b.getX(), b.getY(), b.getZ(),
-                    e.getKey().equals(home), v.food(), NestBlockEntity.FOOD_CAPACITY, v.waiting(), v.waitCapacity(),
-                    v.residents(), v.residentCapacity()));
+                    e.getKey().equals(home), v.food(), NestBlockEntity.FOOD_CAPACITY, Math.max(1, v.level()),
+                    dev.primordia.core.nest.NestLevels.radius(Math.max(1, v.level())), v.residents(), v.residentCapacity()));
         }
         return rows;
     }
@@ -104,10 +118,10 @@ public final class NestLedger extends SavedData {
             CompoundTag n = (CompoundTag) t;
             ResourceLocation dim = ResourceLocation.tryParse(n.getString("Dim"));
             if (dim == null || !n.hasUUID("Owner")) continue;
-            List<String> names = new ArrayList<>();
-            for (Tag r : n.getList("Residents", Tag.TAG_STRING)) names.add(r.getAsString());
+            List<String> residents = new ArrayList<>();
+            for (Tag r : n.getList("Residents", Tag.TAG_STRING)) residents.add(r.getAsString());
             l.nests.put(GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dim), BlockPos.of(n.getLong("Pos"))),
-                    new Entry(n.getUUID("Owner"), n.getInt("Food"), n.getInt("Waiting"), n.getInt("WaitCap"), List.copyOf(names), n.getInt("ResidentCap")));
+                    new Entry(n.getUUID("Owner"), n.getInt("Food"), n.getInt("Level"), n.getString("Form"), List.copyOf(residents), n.getInt("ResidentCap")));
         }
         return l;
     }
@@ -122,11 +136,11 @@ public final class NestLedger extends SavedData {
             Entry v = e.getValue();
             n.putUUID("Owner", v.owner());
             n.putInt("Food", v.food());
-            n.putInt("Waiting", v.waiting());
-            n.putInt("WaitCap", v.waitCapacity());
-            ListTag names = new ListTag();
-            for (String s : v.residents()) names.add(StringTag.valueOf(s));
-            n.put("Residents", names);
+            n.putInt("Level", v.level());
+            n.putString("Form", v.form());
+            ListTag residents = new ListTag();
+            for (String r : v.residents()) residents.add(StringTag.valueOf(r));
+            n.put("Residents", residents);
             n.putInt("ResidentCap", v.residentCapacity());
             list.add(n);
         }
