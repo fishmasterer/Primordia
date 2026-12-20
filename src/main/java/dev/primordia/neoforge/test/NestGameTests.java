@@ -94,6 +94,25 @@ public final class NestGameTests {
                 && storage.size(p.getUUID()) == 1, "Pack to storage");
         helper.assertTrue(dev.primordia.neoforge.nest.CreatureMoves.tryMove(p, nest, oldId, STORE, PACK) == null
                 && helper.getLevel().getEntity(oldId) instanceof CreatureEntity back && back.isOwnedBy(p), "Storage to pack, same creature");
+        // Release: back to the wild, from storage (beside the Nest) or the pack, and a stranger can't release a resident.
+        int WILD = dev.primordia.neoforge.network.OpenCreaturesPayload.WILD;
+        helper.assertTrue(dev.primordia.neoforge.nest.CreatureMoves.tryMove(p, nest, oldId, PACK, WILD) == null
+                && helper.getLevel().getEntity(oldId) instanceof CreatureEntity freed && !freed.isTame() && freed.getOwnerUUID() == null
+                && freed.isAlive(), "Released from the pack: wild, alive, no owner");
+        CreatureEntity kept = packMember(helper, p);
+        helper.assertTrue(dev.primordia.neoforge.nest.CreatureMoves.tryMove(p, nest, kept.getUUID(), PACK, STORE) == null, "Stored");
+        helper.assertTrue(dev.primordia.neoforge.nest.CreatureMoves.tryMove(p, nest, kept.getUUID(), STORE, WILD) == null
+                && storage.size(p.getUUID()) == 0 && helper.getLevel().getEntity(kept.getUUID()) instanceof CreatureEntity out && !out.isTame(),
+                "Released from storage beside the Nest");
+        // A befriended creature stored straight away is named, and an old unnamed one in storage gets a name too.
+        CreatureEntity fresh = packMember(helper, p);
+        fresh.setGivenName("");
+        dev.primordia.neoforge.nest.CreatureStorage.store(p, fresh, true);
+        helper.assertTrue(!storage.of(p.getUUID()).get(storage.size(p.getUUID()) - 1).getString(CreatureEntity.TAG_GIVEN_NAME).isEmpty(), "Named when stored");
+        storage.of(p.getUUID()).get(storage.size(p.getUUID()) - 1).remove(CreatureEntity.TAG_GIVEN_NAME);
+        helper.assertTrue(storage.nameUnnamed(p.getUUID())
+                && !storage.of(p.getUUID()).get(storage.size(p.getUUID()) - 1).getString(CreatureEntity.TAG_GIVEN_NAME).isEmpty(), "Old unnamed one named");
+        storage.take(p.getUUID(), storage.newest(p.getUUID()));
 
         // Full storage refuses, and a stranger can't touch the Nest's residents.
         for (int i = 0; i < dev.primordia.neoforge.nest.CreatureStorage.CAPACITY; i++) storage.add(p.getUUID(), new CompoundTag(), true);

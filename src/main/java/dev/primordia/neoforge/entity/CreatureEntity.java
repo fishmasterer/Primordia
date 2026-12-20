@@ -940,7 +940,7 @@ public class CreatureEntity extends TamableAnimal {
      * Gives a kept creature its own name if it has none: a companion, or a member of a tribe or town. The name is
      * made from its species' sounds and differs from every other loaded creature of the same keeper or settlement.
      */
-    private void nameIfKept() {
+    public void nameIfKept() {
         if (!givenName().isEmpty() || genome == null || !isTame() || !(level() instanceof net.minecraft.server.level.ServerLevel sl)) return;
         java.util.UUID keeper = getOwnerUUID();
         var settlement = dev.primordia.neoforge.tribe.TribeRoles.tribeOf(this).map(dev.primordia.core.tribe.Tribe::id).orElse(null);

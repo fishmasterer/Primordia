@@ -43,6 +43,7 @@ public final class CreatureMoves {
         for (CreatureEntity c : pack(p)) rows.add(row(OpenCreaturesPayload.PACK, c));
         boolean owner = nest.isOwner(p);
         rows.addAll(nestRows(p, nest));
+        CreatureStorage.get(p.server).nameUnnamed(p.getUUID());
         for (CompoundTag t : CreatureStorage.get(p.server).of(p.getUUID())) rows.add(row(t));
         var shell = new OpenCreaturesPayload.Shell(owner, nest.ownerName(), dev.primordia.neoforge.entity.Nests.isHome(p, nest), nest.nestLevel());
         return Net.send(p, new OpenCreaturesPayload(nest.getBlockPos(), shell, CreatureEntity.packLimit(p), nestCapacity(p, nest),
@@ -147,9 +148,60 @@ public final class CreatureMoves {
         return null;
     }
 
+    /**
+     * Lets a creature go back to the wild, from the pack, this Nest or storage: it is no longer anyone's, keeps its
+     * name, and walks off from where it is (a stored one from beside the Nest). Kin stay with the tribe. Returns null,
+     * or the lang key of why it can't.
+     */
+    @Nullable
+    public static String release(ServerPlayer p, NestBlockEntity nest, UUID id, int from) {
+        ServerLevel level = p.serverLevel();
+        CreatureEntity c;
+        switch (from) {
+            case OpenCreaturesPayload.STORAGE -> {
+                c = CreatureStorage.release(p, id, level, nest.getBlockPos());
+                if (c == null) return "nest.creatures.away";
+            }
+            case OpenCreaturesPayload.PACK -> {
+                if (!(level.getEntity(id) instanceof CreatureEntity e) || !e.isAlive() || !inPack(p, e)) return "nest.creatures.away";
+                c = e;
+            }
+            case OpenCreaturesPayload.NEST -> {
+                if (!nest.isOwner(p)) return "nest.creatures.not_yours";
+                if (!(level.getEntity(id) instanceof CreatureEntity e) || !e.isAlive()) return "nest.creatures.away";
+                var camp = campTribe(p, nest);
+                if (camp.isPresent()) {
+                    var member = camp.get().find(id);
+                    if (member.isEmpty()) return "nest.creatures.away";
+                    if (member.get().kin()) return "nest.creatures.kin_stay";
+                    if (!dev.primordia.neoforge.tribe.Tribes.release(p, e)) return "nest.creatures.away";
+                } else {
+                    if (!nest.hasResident(id) || !e.isOwnedBy(p)) return "nest.creatures.away";
+                    nest.removeResident(id);
+                }
+                c = e;
+            }
+            default -> {
+                return "nest.creatures.away";
+            }
+        }
+        goWild(c);
+        Notify.bar(p, Notify.Tone.NOTE, "nest.creatures.released", c.getName().getString());
+        return null;
+    }
+
+    /** The creature belongs to no one again: untamed, no group, free to roam. */
+    static void goWild(CreatureEntity c) {
+        c.setGroupOwner(null);
+        c.setOwnerUUID(null);
+        c.setTame(false, true);
+        c.clearRestriction();
+    }
+
     /** Does the move; returns null, or the lang key of why it can't be done. */
     @Nullable
     public static String tryMove(ServerPlayer p, NestBlockEntity nest, UUID id, int from, int to) {
+        if (to == OpenCreaturesPayload.WILD) return release(p, nest, id, from);
         ServerLevel level = p.serverLevel();
         CreatureStorage storage = CreatureStorage.get(p.server);
         boolean toNest = to == OpenCreaturesPayload.NEST, toPack = to == OpenCreaturesPayload.PACK, toStorage = to == OpenCreaturesPayload.STORAGE;

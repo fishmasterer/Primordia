@@ -41,7 +41,11 @@ public class CreaturesScreen extends Screen {
     /** Rows scrolled, for a camp with more than six members or storage over sixty. */
     private int nestScroll, storageScroll;
     private final TidepoolButton[] moveTo = new TidepoolButton[3];
-    private TidepoolButton makeHome;
+    private TidepoolButton makeHome, release;
+    /** When Release was first pressed, and for which creature: a second press within {@link #CONFIRM_MS} lets it go. */
+    private long releaseArmedAt;
+    @Nullable private UUID releaseArmedFor;
+    private static final int CONFIRM_MS = 4000;
 
     private static final int SW = 47, SH = 42, P = 50, CELL = 21, PITCH = 22, COLS = 10, NEST_PLACES = 6;
     private static final String[] MOVE_KEY = {"creatures.to_pack", "creatures.to_nest", "creatures.to_storage"};
@@ -147,9 +151,33 @@ public class CreaturesScreen extends Screen {
             moveTo[place] = addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr(MOVE_KEY[place])), b -> move(to),
                     s.right() - 7 - 62, s.y() + 4, 62, 16).theme(T));
         }
+        release = addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("creatures.release")), b -> pressRelease(),
+                s.x() + 54, s.y() + 26, 52, 13).theme(T));
         Tidepool.Rect mh = NestFrame.makeHome(frame());
         makeHome = addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("nest.make_home")),
                 b -> PacketDistributor.sendToServer(new NestActionPayload(view.pos(), NestActionPayload.MAKE_HOME)), mh.x(), mh.y(), mh.w(), mh.h()).theme(T));
+    }
+
+    private boolean releaseArmed() {
+        return selected != null && selected.equals(releaseArmedFor) && System.currentTimeMillis() - releaseArmedAt < CONFIRM_MS;
+    }
+
+    /** Release can't be undone: the first press only arms it, the second lets the creature go. */
+    private void pressRelease() {
+        if (selected == null) return;
+        if (!releaseArmed()) {
+            releaseArmedAt = System.currentTimeMillis();
+            releaseArmedFor = selected;
+            return;
+        }
+        releaseArmedFor = null;
+        PacketDistributor.sendToServer(new CreatureMovePayload(view.pos(), selected, selectedPlace, OpenCreaturesPayload.WILD));
+    }
+
+    private boolean canRelease() {
+        Row r = selectedRow();
+        if (r == null || !r.here()) return false;
+        return selectedPlace != NEST || view.owner();
     }
 
     private void move(int to) {
@@ -358,6 +386,9 @@ public class CreaturesScreen extends Screen {
     /** The two buttons for the places the picked creature can go, in the strip; the likeliest one gold. */
     private void layoutButtons() {
         Tidepool.Rect s = strip();
+        release.visible = selectedRow() != null;
+        release.active = canRelease();
+        release.setMessage(Component.literal(Tidepool.tr(releaseArmed() ? "creatures.release.sure" : "creatures.release")));
         int best = selected == null ? -1 : likeliest(), slotY = 0;
         for (int place = 0; place < 3; place++) {
             TidepoolButton b = moveTo[place];
@@ -381,12 +412,9 @@ public class CreaturesScreen extends Screen {
         }
         portrait(g, r, s.x() + 5, s.y() + 4, s.x() + 49, s.y() + 38);
         int tx = s.x() + 54, room = s.w() - 54 - 7 - 62 - 4;
-        g.drawString(font, Tidepool.title(Tidepool.fitTitle(font, r.name(), room)), tx, s.y() + 7, CARD_TITLE, false);
-        g.drawString(font, Tidepool.fit(font, Tidepool.tr(r.here() ? WHERE_KEY[selectedPlace] : "creatures.away"), room), tx, s.y() + 19, T.cardMuted(), false);
-        if (r.health() >= 0) {
-            Tidepool.icon(g, "health", tx, s.y() + 28);
-            NestFrame.health(g, tx + 12, s.y() + 30, Math.min(60, room - 12), r.health(), 5);
-        }
+        g.drawString(font, Tidepool.title(Tidepool.fitTitle(font, r.name(), room)), tx, s.y() + 4, CARD_TITLE, false);
+        g.drawString(font, Tidepool.fit(font, Tidepool.tr(r.here() ? WHERE_KEY[selectedPlace] : "creatures.away"), room), tx, s.y() + 15, T.cardMuted(), false);
+        if (releaseArmed()) g.drawString(font, Tidepool.tr("creatures.release.cant_undo"), tx + 56, s.y() + 29, NestFrame.RUST, false);
     }
 
     private void drawWrapped(GuiGraphics g, String s, int x, int y, int w, int colour) {

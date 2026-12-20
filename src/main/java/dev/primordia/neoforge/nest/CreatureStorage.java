@@ -96,6 +96,32 @@ public final class CreatureStorage extends SavedData {
     // ---- moving creatures in and out ---------------------------------------------------------------------
 
     /** Packs {@code c} away into {@code owner}'s storage. False if storage is full ({@code force} skips the check). */
+    /**
+     * Names every creature in {@code owner}'s storage that has no name yet (stored before 0.26.2, when one befriended
+     * straight into storage skipped its naming), from its species' sounds and unlike the others stored. True if any
+     * was named.
+     */
+    public boolean nameUnnamed(UUID owner) {
+        List<CompoundTag> list = stored.get(owner);
+        if (list == null) return false;
+        List<String> taken = new ArrayList<>();
+        for (CompoundTag t : list) if (!t.getString(CreatureEntity.TAG_GIVEN_NAME).isEmpty()) taken.add(t.getString(CreatureEntity.TAG_GIVEN_NAME));
+        boolean named = false;
+        for (CompoundTag t : list) {
+            if (!t.getString(CreatureEntity.TAG_GIVEN_NAME).isEmpty()) continue;
+            var genome = dev.primordia.neoforge.entity.CreatureRecord.summary(t).genome()
+                    .flatMap(g -> dev.primordia.neoforge.data.GenomeCodecs.GENOME.parse(net.minecraft.nbt.NbtOps.INSTANCE, g).result());
+            if (genome.isEmpty()) continue;
+            long seed = t.hasUUID("UUID") ? t.getUUID("UUID").getLeastSignificantBits() : taken.size();
+            String name = dev.primordia.core.species.GivenNames.pick(genome.get().name(), seed, taken);
+            t.putString(CreatureEntity.TAG_GIVEN_NAME, name);
+            taken.add(name);
+            named = true;
+        }
+        if (named) setDirty();
+        return named;
+    }
+
     public static boolean store(ServerPlayer owner, CreatureEntity c, boolean force) {
         return store(owner.server, owner.getUUID(), c, force);
     }
@@ -104,6 +130,7 @@ public final class CreatureStorage extends SavedData {
         CreatureStorage s = get(server);
         if (!force && !s.hasRoom(owner)) return false;
         if (c.order() == dev.primordia.core.companion.Order.NEST) c.setOrder(dev.primordia.core.companion.Order.FOLLOW); // frees its Nest place
+        c.nameIfKept(); // one befriended straight into storage never ticked as a companion, so name it now
         CompoundTag tag = new CompoundTag();
         c.saveWithoutId(tag);
         s.add(owner, tag, true);
