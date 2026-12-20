@@ -66,7 +66,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Spawnling | You in the Tide Pool | larva, fry |
 | Pack | Wild creatures you befriended that follow you (Creature stage) | followers, pets, minions |
 | Companion | One creature in your pack | pet |
-| Herd | Befriended creatures kept at a Nest beyond your pack slots | |
+| Storage | Befriended creatures packed away beyond your pack, up to 60, shared by all your Nests | herd (old word), box, bank |
+| Resident | A creature living around one of your Nests, roaming its radius | |
 | Kin | Creatures of your own species, hatched at the Totem | tribesmen, villagers |
 | Member | A creature counted in a tribe (yours or a rival's) | |
 | Citizen | A creature living in your town | villager, townsfolk |
@@ -80,7 +81,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Territory marker | One per stage: Scent Post (Creature), Species Banner (Tribe), Claim Post (Civilization); a raised banner takes over your Scent Posts nearby | flag, ward |
 | Totem | Your tribe's centre block | |
 | Pen, Pen Post | A fenced space round a Pen Post where your tribe keeps livestock | corral, paddock, farm |
-| Livestock | Farm animals and wild plant-eaters kept in your tribe's Pen; they feed the tribe's store at dawn | herd (that is the Nest's), tamed animals |
+| Livestock | Farm animals and wild plant-eaters kept in your tribe's Pen; they feed the tribe's store at dawn | herd, tamed animals |
 | Town Hall, the Hall | Your town's centre block | |
 | Village, town, city | The three sizes of a town | settlement |
 | Rival tribe, rival city | Other tribes and towns in the world | enemy, NPC |

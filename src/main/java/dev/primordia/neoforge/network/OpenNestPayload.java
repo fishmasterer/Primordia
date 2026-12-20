@@ -11,10 +11,10 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * Server → client: open the Nest screen for the Nest at {@code pos}, with what it holds. {@code seaBlocked} is why a
  * new generation can't start here (a lang key, see {@link dev.primordia.core.tidepool.NewGeneration#blocked}), or ""
- * if it can.
+ * if it can. {@code stored} is how many creatures the player has in storage.
  */
-public record OpenNestPayload(BlockPos pos, String owner, int food, int foodCapacity, int herd, int herdCapacity,
-                              int pack, int packLimit, String seaBlocked) implements CustomPacketPayload {
+public record OpenNestPayload(BlockPos pos, String owner, int food, int foodCapacity, int stored, int residents,
+                              int residentCapacity, int pack, int packLimit, String seaBlocked) implements CustomPacketPayload {
     public static final Type<OpenNestPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_nest"));
 
     public static final StreamCodec<ByteBuf, OpenNestPayload> STREAM_CODEC = new StreamCodec<>() {
@@ -23,7 +23,7 @@ public record OpenNestPayload(BlockPos pos, String owner, int food, int foodCapa
             return new OpenNestPayload(BlockPos.STREAM_CODEC.decode(b), ByteBufCodecs.STRING_UTF8.decode(b),
                     ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b),
                     ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b),
-                    ByteBufCodecs.STRING_UTF8.decode(b));
+                    ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.STRING_UTF8.decode(b));
         }
 
         @Override
@@ -32,8 +32,9 @@ public record OpenNestPayload(BlockPos pos, String owner, int food, int foodCapa
             ByteBufCodecs.STRING_UTF8.encode(b, m.owner);
             ByteBufCodecs.VAR_INT.encode(b, m.food);
             ByteBufCodecs.VAR_INT.encode(b, m.foodCapacity);
-            ByteBufCodecs.VAR_INT.encode(b, m.herd);
-            ByteBufCodecs.VAR_INT.encode(b, m.herdCapacity);
+            ByteBufCodecs.VAR_INT.encode(b, m.stored);
+            ByteBufCodecs.VAR_INT.encode(b, m.residents);
+            ByteBufCodecs.VAR_INT.encode(b, m.residentCapacity);
             ByteBufCodecs.VAR_INT.encode(b, m.pack);
             ByteBufCodecs.VAR_INT.encode(b, m.packLimit);
             ByteBufCodecs.STRING_UTF8.encode(b, m.seaBlocked);

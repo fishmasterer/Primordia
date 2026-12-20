@@ -48,6 +48,20 @@ public final class NestKeeping {
         return null;
     }
 
+    /**
+     * Lets {@code c} live at {@code nest} (the Creatures tab's move to "This Nest"). Returns null on success, or why
+     * it can't.
+     */
+    @Nullable
+    public static String settle(NestBlockEntity nest, CreatureEntity c) {
+        if (nest.getLevel() != c.level()) return "that Nest is in another dimension";
+        if (!nest.addResident(c.getUUID(), c.getName().getString())) return "that Nest is full (" + nest.residentCapacity() + " live there)";
+        BlockPos pos = nest.getBlockPos();
+        if (c.distanceToSqr(Vec3.atCenterOf(pos)) > WALK_RANGE * WALK_RANGE) travel(c, pos);
+        c.keepAt(pos);
+        return null;
+    }
+
     /** A creature sent home from far away: a puff where it was, and it appears beside the Nest. */
     private static void travel(CreatureEntity c, BlockPos nest) {
         if (!(c.level() instanceof ServerLevel level)) return;

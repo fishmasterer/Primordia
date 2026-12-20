@@ -703,7 +703,7 @@ public final class TidePoolGameTests {
         helper.assertTrue(TidePool.data(p).parent().orElseThrow().equals(parent), "The parent body is kept");
         helper.assertTrue(p.getAttributeValue(Attributes.SCALE) < TidePoolRules.scale(1), "Hatchling size");
         helper.assertTrue(helper.getLevel().getFluidState(p.blockPosition()).is(net.minecraft.tags.FluidTags.WATER), "In the pool at " + p.blockPosition());
-        helper.assertTrue(!pet.isAlive() && nest(helper).herdSize() == 1, "The pack waits in the Nest");
+        helper.assertTrue(!pet.isAlive() && dev.primordia.neoforge.nest.CreatureStorage.get(p.server).size(p.getUUID()) == 1, "The pack goes to storage");
         var record = dev.primordia.neoforge.species.SpeciesRegistry.get(helper.getLevel().getServer()).find(species).orElseThrow();
         helper.assertTrue(record.stage().equals(Stage.CREATURE) && record.body().equals(parent), "The species stays a land creature");
         helper.assertFalse(Stages.allows(p, Feature.PACK) || Stages.allows(p, Feature.LAND_EDITOR), "Land systems wait");

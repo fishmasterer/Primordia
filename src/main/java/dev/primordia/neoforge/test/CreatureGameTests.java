@@ -2271,11 +2271,13 @@ public final class CreatureGameTests {
             pack.add(c);
         }
         wild.befriendBy(p);
-        helper.assertTrue(wild.isRemoved(), "With a full pack, the new friend leaves for the Nest");
-        helper.assertTrue(nest.herdSize() == 1, "It waits at the Nest");
+        helper.assertTrue(wild.isRemoved(), "With a full pack, the new friend goes to storage");
+        var storage = dev.primordia.neoforge.nest.CreatureStorage.get(p.server);
+        helper.assertTrue(storage.size(p.getUUID()) == 1 && storage.newest(p.getUUID()).equals(wild.getUUID()), "It is stored, keeping its identity");
         pack.get(0).discard();
-        CreatureEntity out = nest.release(p);
-        helper.assertTrue(out != null && out.isOwnedBy(p) && nest.herdSize() == 0, "Calling it out puts it back in your pack");
+        CreatureEntity out = dev.primordia.neoforge.nest.CreatureStorage.release(p, wild.getUUID(), helper.getLevel(), nest.getBlockPos());
+        helper.assertTrue(out != null && out.isOwnedBy(p) && out.getUUID().equals(wild.getUUID()) && storage.size(p.getUUID()) == 0,
+                "Taking it out puts the same creature back in your pack");
         helper.succeed();
     }
 

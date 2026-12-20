@@ -301,7 +301,7 @@ public final class TidePool {
         int waiting = 0, staying = 0;
         for (CreatureEntity c : p.serverLevel().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(CreatureEntity.class),
                 c -> c.isAlive() && c.groupOwner().isEmpty() && c.isOwnedBy(p))) {
-            if (nest != null && nest.store(c)) waiting++;
+            if (nest != null && dev.primordia.neoforge.nest.CreatureStorage.store(p, c, true)) waiting++;
             else {
                 c.setOrder(dev.primordia.core.companion.Order.STAY);
                 staying++;

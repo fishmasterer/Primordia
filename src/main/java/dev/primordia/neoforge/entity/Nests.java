@@ -11,7 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import javax.annotation.Nullable;
 import java.util.List;
 
-/** Each player's home Nest: the one they placed or claimed last. Creatures that don't fit the pack wait there. */
+/** Each player's home Nest: the one they placed or claimed last. Creatures that don't fit the pack go to storage. */
 public final class Nests {
     private Nests() {}
 
@@ -53,17 +53,16 @@ public final class Nests {
         if (respawnedHere && next != null) p.setRespawnPosition(next.dimension(), next.pos().above(), p.getYRot(), true, false);
     }
 
-    /** True if the player's home Nest has room for one more waiting creature. */
+    /** True if the player has a Nest (storage opens at a Nest) and their creature storage has room for one more. */
     public static boolean hasRoom(ServerPlayer p) {
-        NestBlockEntity nest = home(p);
-        return nest != null && nest.herdSize() < nest.herdCapacity();
+        return !p.getData(Primordia.HOME).isEmpty() && dev.primordia.neoforge.nest.CreatureStorage.get(p.server).hasRoom(p.getUUID());
     }
 
-    /** Sends a creature you've befriended to wait at your home Nest. False if there is no Nest or it's full. */
+    /** Sends a creature you've befriended into your storage. False if storage is full. */
     public static boolean sendHome(ServerPlayer p, CreatureEntity c) {
-        NestBlockEntity nest = home(p);
-        if (nest == null || !nest.store(c)) return false;
-        Notify.event(p, "pack", "entity.nests.doesn_t_fit_in", c.getName().getString(), nest.herdSize(), nest.herdCapacity());
+        var storage = dev.primordia.neoforge.nest.CreatureStorage.get(p.server);
+        if (!dev.primordia.neoforge.nest.CreatureStorage.store(p, c, false)) return false;
+        Notify.event(p, "pack", "entity.nests.doesn_t_fit_in", c.getName().getString(), storage.size(p.getUUID()), dev.primordia.neoforge.nest.CreatureStorage.CAPACITY);
         return true;
     }
 }

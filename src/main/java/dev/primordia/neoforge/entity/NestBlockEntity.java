@@ -17,12 +17,14 @@ import javax.annotation.Nullable;
 import java.util.UUID;
 
 /**
- * A Nest's state: who owns it, the food stored in it, and the herd that waits there (befriended creatures that
- * didn't fit in your pack). Raids take from its food store and migration adds herd room (0.11.0).
+ * A Nest's state: who owns it, the food stored in it, and the residents who live around it. Raids take from its
+ * food store and migration adds room (0.11.0). Creatures that don't fit the pack go to the owner's
+ * {@link dev.primordia.neoforge.nest.CreatureStorage}, shared by all their Nests; a herd saved inside a Nest by an
+ * older version moves there the first time the Nest ticks.
  */
 public class NestBlockEntity extends BlockEntity {
-    /** Creatures that can wait at a new Nest. Migration adds to it ({@link #herdCapacity()}). */
-    public static final int HERD_CAPACITY = 6;
+    /** Creatures that can live around a new Nest. Migration adds to it ({@link #residentCapacity()}). */
+    public static final int RESIDENT_CAPACITY = 6;
     /** Food points a Nest holds (one point per hunger point of food). */
     public static final int FOOD_CAPACITY = 200;
     /** The Nest feeds its owner and heals their pack within this range. */
@@ -35,8 +37,12 @@ public class NestBlockEntity extends BlockEntity {
     @Nullable private UUID owner;
     private String ownerName = "";
     private int food;
-    /** Extra herd room earned by founding this Nest on a migration. */
+    /** Extra room earned by founding this Nest on a migration. */
     private int extraHerd;
+    /**
+     * Creatures waiting inside the Nest, from before storage. An owned Nest moves them into its owner's storage on its
+     * first tick; an unowned one keeps them until it is claimed, or lets them out if it is broken.
+     */
     private final ListTag herd = new ListTag();
     /** Creatures told to live around this Nest (the whistle's Nest order). They roam outside, unlike the herd. */
     private final java.util.Map<UUID, String> residents = new java.util.LinkedHashMap<>();
@@ -97,22 +103,24 @@ public class NestBlockEntity extends BlockEntity {
         return taken;
     }
 
+    /** Creatures from an old save still waiting inside this Nest (see {@link #herd}). */
     public int herdSize() { return herd.size(); }
 
-    /** How many creatures can wait here. */
-    public int herdCapacity() { return HERD_CAPACITY + extraHerd; }
-
-    public void addHerdCapacity(int extra) {
+    /** Room a migration added to this Nest. */
+    public void addResidentRoom(int extra) {
         extraHerd += Math.max(0, extra);
         setChanged();
     }
 
     public int residentCount() { return residents.size(); }
 
-    /** How many creatures can live around this Nest: as many as can wait inside it. */
-    public int residentCapacity() { return herdCapacity(); }
+    /** How many creatures can live around this Nest. */
+    public int residentCapacity() { return RESIDENT_CAPACITY + extraHerd; }
 
     public boolean hasResident(UUID id) { return residents.containsKey(id); }
+
+    /** The creatures living here and their names, in the order they came. */
+    public java.util.Map<UUID, String> residents() { return java.util.Collections.unmodifiableMap(residents); }
 
     /** Names of the creatures living here, in the order they came. */
     public java.util.List<String> residentNames() { return java.util.List.copyOf(residents.values()); }
@@ -141,33 +149,18 @@ public class NestBlockEntity extends BlockEntity {
         if (residents.remove(id) != null) setChanged();
     }
 
-    /** Sends a creature to wait here. False if the herd is full. */
-    public boolean store(CreatureEntity c) {
-        if (herd.size() >= herdCapacity()) return false;
-        CompoundTag tag = new CompoundTag();
-        c.saveWithoutId(tag);
-        tag.remove("UUID");
-        tag.remove("Pos");
-        herd.add(tag);
-        c.discard();
+    /**
+     * Moves an old herd into the owner's storage (past its limit if need be, so nothing is lost). Returns how many
+     * moved. Does nothing for an unowned Nest.
+     */
+    public int moveHerdToStorage() {
+        if (owner == null || herd.isEmpty() || !(level instanceof ServerLevel server)) return 0;
+        var storage = dev.primordia.neoforge.nest.CreatureStorage.get(server.getServer());
+        int n = herd.size();
+        for (Tag t : herd) storage.add(owner, (CompoundTag) t, true);
+        herd.clear();
         setChanged();
-        return true;
-    }
-
-    /** Lets the newest waiting creature out next to the Nest, following {@code p}. */
-    @Nullable
-    public CreatureEntity release(ServerPlayer p) {
-        if (herd.isEmpty() || !(level instanceof ServerLevel server)) return null;
-        CompoundTag tag = (CompoundTag) herd.remove(herd.size() - 1);
-        CreatureEntity c = Primordia.CREATURE.get().create(server);
-        if (c == null) return null;
-        c.load(tag);
-        c.moveTo(worldPosition.getX() + 0.5, worldPosition.getY() + 1, worldPosition.getZ() + 0.5, p.getYRot(), 0);
-        c.tame(p);
-        c.setOrder(dev.primordia.core.companion.Order.FOLLOW);
-        server.addFreshEntity(c);
-        setChanged();
-        return c;
+        return n;
     }
 
     /** The Nest was broken: everyone waiting walks out, still befriended. */
@@ -185,6 +178,7 @@ public class NestBlockEntity extends BlockEntity {
 
     /** Server tick: every few seconds, feed the owner and heal their pack from the food store. */
     public static void serverTick(Level level, BlockPos pos, BlockState state, NestBlockEntity nest) {
+        if (!nest.herd.isEmpty() && nest.owner != null) nest.moveHerdToStorage();
         if (level.getGameTime() % CARE_INTERVAL != 0 || nest.food <= 0 || nest.owner == null) return;
         AABB area = new AABB(pos).inflate(CARE_RANGE);
         var owner = level.getPlayerByUUID(nest.owner);
