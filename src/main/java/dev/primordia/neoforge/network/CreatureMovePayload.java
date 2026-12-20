@@ -15,7 +15,8 @@ import java.util.UUID;
 
 /**
  * Client → server: move one creature between the places of the Creatures tab ({@link OpenCreaturesPayload#PACK},
- * {@code NEST}, {@code STORAGE}) at the Nest at {@code pos}. The server checks owner, distance and room.
+ * {@code NEST}, {@code STORAGE}) at the Nest at {@code pos}. The server checks owner, distance and room. A "move" from
+ * the Nest to the Nest gives the resident its next job.
  */
 public record CreatureMovePayload(BlockPos pos, UUID creature, int from, int to) implements CustomPacketPayload {
     public static final Type<CreatureMovePayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "creature_move"));

@@ -23,7 +23,8 @@ import java.util.UUID;
 /**
  * The Nest's Creatures tab: three columns, Pack (your companions within 16 blocks), This Nest (its residents) and
  * Storage (shared by all your Nests), each with a small picture of the body. Pick a creature, then the button for
- * where it goes. The server checks every move and sends the tab again.
+ * where it goes. A resident's Job button gives it the next job its diet and the Nest's level allow. The server
+ * checks every move and sends the tab again.
  */
 public class CreaturesScreen extends Screen {
     private OpenCreaturesPayload view;
@@ -31,6 +32,7 @@ public class CreaturesScreen extends Screen {
     private int selectedPlace = -1;
     private final int[] scroll = new int[3];
     private final TidepoolButton[] moveTo = new TidepoolButton[3];
+    private TidepoolButton jobButton;
 
     private static final Theme T = Theme.NEST;
     private static final int W = 400, H = 230, ROW = 24, TOP = 40;
@@ -93,6 +95,10 @@ public class CreaturesScreen extends Screen {
         Tidepool.Rect f = frame();
         addRenderableWidget(TidepoolButton.of(Tidepool.tr("creatures.back"),
                 b -> PacketDistributor.sendToServer(new NestActionPayload(view.pos(), NestActionPayload.BACK)), f.x() + 12, f.bottom() - 26, 60).theme(T));
+        jobButton = addRenderableWidget(TidepoolButton.of(Tidepool.tr("creatures.job"), b -> {
+            if (selected != null && selectedPlace == OpenCreaturesPayload.NEST)
+                PacketDistributor.sendToServer(new CreatureMovePayload(view.pos(), selected, OpenCreaturesPayload.NEST, OpenCreaturesPayload.NEST));
+        }, f.x() + 76, f.bottom() - 26, 60).theme(T));
         int x = f.right() - 12;
         for (int place = 2; place >= 0; place--) {
             final int to = place;
@@ -169,6 +175,7 @@ public class CreaturesScreen extends Screen {
         T.panel(g, f);
         T.titlePlate(g, font, Tidepool.tr("creatures.title"), f.cx(), f.y() + 4);
         for (int place = 0; place < 3; place++) moveTo[place].active = canMove(place);
+        jobButton.visible = selected != null && selectedPlace == OpenCreaturesPayload.NEST && view.owner();
         super.render(g, mouseX, mouseY, partialTick);
 
         int cw = columnWidth(), vis = visibleRows();
@@ -193,6 +200,10 @@ public class CreaturesScreen extends Screen {
                         CreaturePortrait.FRONT, 10, false, new FaceInput(0, 0, genome.name().hashCode(), false, true)));
                 int tx = x + 25;
                 g.drawString(font, Tidepool.fit(font, r.name(), cw - 30), tx, y + 3, r.here() ? T.cardText() : T.cardMuted(), false);
+                if (!r.job().isEmpty()) {
+                    String job = Tidepool.tr("job." + r.job());
+                    g.drawString(font, job, x + cw - 4 - font.width(job), y + 3, T.dna(), false);
+                }
                 if (!r.here()) g.drawString(font, Tidepool.tr("creatures.away"), tx, y + 12, T.cardMuted(), false);
                 else if (r.health() >= 0) Theme.SPECIMEN.bar(g, tx, y + 13, cw - 30, r.health(), Tidepool.ATTACK);
             }
@@ -200,6 +211,8 @@ public class CreaturesScreen extends Screen {
             if (scroll[c] + vis < rows.size()) Tidepool.centred(g, font, "v", x + cw / 2, f.y() + TOP + vis * ROW - 2, T.cardMuted(), false);
         }
         if (selected == null) drawWrapped(g, Tidepool.tr("creatures.hint"), f.x() + 80, f.bottom() - 28, f.w() - 80 - 3 * 56 - 16);
+        if (jobButton.visible && jobButton.isHovered())
+            T.tooltip(g, font, List.of(Tidepool.tr("creatures.job"), Tidepool.tr("creatures.job.tip"), Tidepool.tr("creatures.job.tip2")), mouseX, mouseY, width, height);
     }
 
     private void drawWrapped(GuiGraphics g, String s, int x, int y, int w) {

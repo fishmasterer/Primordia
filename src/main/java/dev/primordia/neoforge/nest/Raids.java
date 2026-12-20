@@ -161,7 +161,9 @@ public final class Raids {
         Level level = nest.getLevel();
         if (NeoForge.EVENT_BUS.post(new RaidEvent.Start(owner, nest.getBlockPos(), species)).isCanceled()) return null;
         Raid r = new Raid(owner.getUUID(), level.dimension(), nest.getBlockPos(), species, name, genome,
-                RaidRules.raiders(Evolution.get(owner).level()), WorldClock.now(owner.server) + warningTicks);
+                dev.primordia.core.nest.NestJobs.raidersAfterGuards(RaidRules.raiders(Evolution.get(owner).level()),
+                        NestLedger.guards(owner.server, net.minecraft.core.GlobalPos.of(level.dimension(), nest.getBlockPos()))),
+                WorldClock.now(owner.server) + warningTicks);
         active.get().put(owner.getUUID(), r);
         Notify.alert(owner, Notify.text("nest.raids.raiders_are_coming_for", name, dev.primordia.neoforge.util.Where.describe(owner, level.dimension().location().toString(), nest.getBlockPos().getX(), nest.getBlockPos().getY(), nest.getBlockPos().getZ())).withStyle(ChatFormatting.RED)
                 .append(Notify.text("nest.raids.drive_them_off_or", warningTicks / 20)

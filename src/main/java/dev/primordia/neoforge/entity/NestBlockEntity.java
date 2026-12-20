@@ -51,6 +51,20 @@ public class NestBlockEntity extends BlockEntity {
     private final ListTag herd = new ListTag();
     /** Creatures told to live around this Nest (the whistle's Nest order). They roam outside, unlike the herd. */
     private final java.util.Map<UUID, String> residents = new java.util.LinkedHashMap<>();
+    /**
+     * Each resident's job and what the dawn needs to know about it (diet, species, health), kept while it is away
+     * so jobs pay out with the Nest unloaded. A resident with no entry (from before jobs) is a guard.
+     */
+    private final java.util.Map<UUID, Work> work = new java.util.HashMap<>();
+
+    /** A resident's job, and its diet, species and power as last seen ({@link dev.primordia.core.nest.NestJobs.Worker}). */
+    public record Work(String job, boolean plants, boolean meat, String species, double power) {
+        public static final Work GUARD = new Work("guard", true, true, "", 1);
+
+        public dev.primordia.core.nest.NestJobs.Worker worker() {
+            return new dev.primordia.core.nest.NestJobs.Worker(dev.primordia.core.nest.NestJobs.Job.parse(job), plants, meat, species, power);
+        }
+    }
 
     public NestBlockEntity(BlockPos pos, BlockState state) {
         super(Primordia.NEST_ENTITY.get(), pos, state);
@@ -169,7 +183,34 @@ public class NestBlockEntity extends BlockEntity {
         if (level != null && !level.isClientSide) dev.primordia.neoforge.nest.NestLedger.record(this);
     }
 
+    /** A resident's job and what the dawn knows of it. */
+    public Work work(UUID id) { return work.getOrDefault(id, Work.GUARD); }
+
+    /** Sets a resident's job, if its diet and the Nest's level allow it. */
+    public boolean setJob(UUID id, dev.primordia.core.nest.NestJobs.Job job) {
+        if (!residents.containsKey(id)) return false;
+        Work w = work(id);
+        if (!dev.primordia.core.nest.NestJobs.allowed(job, nestLevel(), w.plants(), w.meat())) return false;
+        work.put(id, new Work(job.id, w.plants(), w.meat(), w.species(), w.power()));
+        setChanged();
+        return true;
+    }
+
+    /** Notes a resident's diet, species and health for the dawn (it keeps its job). */
+    public void noteResident(CreatureEntity c) {
+        if (!residents.containsKey(c.getUUID())) return;
+        Work w = work(c.getUUID());
+        var diet = c.diet();
+        double power = dev.primordia.core.nest.NestJobs.power(c.getMaxHealth(), dev.primordia.core.part.Stats.BASE.health());
+        Work now = new Work(w.job(), diet.eatsPlants(), diet.eatsMeat(), dev.primordia.neoforge.social.Social.species(c), Math.round(power * 100) / 100.0);
+        if (!now.equals(work.get(c.getUUID()))) {
+            work.put(c.getUUID(), now);
+            setChanged();
+        }
+    }
+
     public void removeResident(UUID id) {
+        work.remove(id);
         if (residents.remove(id) != null) setChanged();
     }
 
@@ -208,6 +249,7 @@ public class NestBlockEntity extends BlockEntity {
             nest.setNestLevel(dev.primordia.core.nest.NestLevels.startingLevel(dev.primordia.neoforge.data.Evolution.get(o).level(),
                     nest.residents.size(), nest.extraHerd));
         }
+        if (level.getGameTime() % CARE_INTERVAL == 0 && nest.owner != null && level instanceof ServerLevel sl) nest.collectDawn(sl);
         if (level.getGameTime() % CARE_INTERVAL != 0 || nest.food <= 0 || nest.owner == null) return;
         AABB area = new AABB(pos).inflate(CARE_RANGE);
         var owner = level.getPlayerByUUID(nest.owner);
@@ -226,6 +268,42 @@ public class NestBlockEntity extends BlockEntity {
         }
     }
 
+    /**
+     * Takes in what the residents brought at dawn while the Nest was away (step 3): food into the store, and young
+     * from a Brood pair, born beside a parent and living here if there's room, else sent to the owner's storage.
+     */
+    void collectDawn(ServerLevel level) {
+        var p = dev.primordia.neoforge.nest.NestLedger.takeForNest(level, worldPosition);
+        if (p.food() > 0) addFood(p.food());
+        int left = p.young();
+        for (int i = 0; i < p.young(); i++) if (raiseYoung(level)) left--;
+        dev.primordia.neoforge.nest.NestLedger.returnYoung(level, worldPosition, left);
+    }
+
+    private boolean raiseYoung(ServerLevel level) {
+        CreatureEntity parent = null;
+        for (var e : work.entrySet()) {
+            if (dev.primordia.core.nest.NestJobs.Job.parse(e.getValue().job()) != dev.primordia.core.nest.NestJobs.Job.BROOD) continue;
+            if (level.getEntity(e.getKey()) instanceof CreatureEntity c && c.isAlive() && c.genome().isPresent()) { parent = c; break; }
+        }
+        if (parent == null || owner == null) return false;
+        CreatureEntity young = Primordia.CREATURE.get().create(level);
+        if (young == null) return false;
+        young.moveTo(parent.getX(), parent.getY(), parent.getZ(), level.random.nextFloat() * 360f, 0);
+        young.setGenome(parent.genome().get());
+        young.hatchYoung(dev.primordia.core.breeding.BreedingRules.GROWTH_TICKS);
+        young.setPersistenceRequired();
+        young.setTame(true, false);
+        young.setOwnerUUID(owner);
+        level.addFreshEntity(young);
+        if (dev.primordia.neoforge.entity.NestKeeping.settle(this, young) != null) {
+            dev.primordia.neoforge.nest.CreatureStorage.store(level.getServer(), owner, young, true);
+        }
+        if (level.getServer().getPlayerList().getPlayer(owner) instanceof ServerPlayer o)
+            dev.primordia.neoforge.util.Notify.event(o, "pack", "nest.jobs.young_born", parent.getName().getString());
+        return true;
+    }
+
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
@@ -242,6 +320,18 @@ public class NestBlockEntity extends BlockEntity {
             names.add(net.minecraft.nbt.StringTag.valueOf(name));
         });
         tag.put("Residents", ids);
+        ListTag works = new ListTag();
+        work.forEach((id, w) -> {
+            CompoundTag t = new CompoundTag();
+            t.putUUID("Id", id);
+            t.putString("Job", w.job());
+            t.putBoolean("Plants", w.plants());
+            t.putBoolean("Meat", w.meat());
+            t.putString("Species", w.species());
+            t.putDouble("Power", w.power());
+            works.add(t);
+        });
+        tag.put("ResidentWork", works);
         tag.put("ResidentNames", names);
     }
 
@@ -258,5 +348,11 @@ public class NestBlockEntity extends BlockEntity {
         residents.clear();
         ListTag ids = tag.getList("Residents", Tag.TAG_INT_ARRAY), names = tag.getList("ResidentNames", Tag.TAG_STRING);
         for (int i = 0; i < ids.size(); i++) residents.put(net.minecraft.nbt.NbtUtils.loadUUID(ids.get(i)), i < names.size() ? names.getString(i) : "");
+        work.clear();
+        for (Tag t : tag.getList("ResidentWork", Tag.TAG_COMPOUND)) {
+            CompoundTag w = (CompoundTag) t;
+            if (w.hasUUID("Id") && residents.containsKey(w.getUUID("Id")))
+                work.put(w.getUUID("Id"), new Work(w.getString("Job"), w.getBoolean("Plants"), w.getBoolean("Meat"), w.getString("Species"), w.getDouble("Power")));
+        }
     }
 }

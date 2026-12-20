@@ -44,8 +44,11 @@ public final class CreatureMoves {
         boolean owner = nest.isOwner(p);
         if (owner) {
             nest.residents().forEach((id, name) -> {
-                if (level.getEntity(id) instanceof CreatureEntity c && c.isAlive()) rows.add(row(OpenCreaturesPayload.NEST, c));
-                else rows.add(new Row(OpenCreaturesPayload.NEST, id, name, Optional.empty(), 1, false));
+                if (level.getEntity(id) instanceof CreatureEntity c && c.isAlive()) {
+                    Row r = row(OpenCreaturesPayload.NEST, c);
+                    rows.add(new Row(r.place(), r.id(), r.name(), r.genome(), r.health(), true, nest.work(id).job()));
+                }
+                else rows.add(new Row(OpenCreaturesPayload.NEST, id, name, Optional.empty(), 1, false, nest.work(id).job()));
             });
         }
         for (CompoundTag t : CreatureStorage.get(p.server).of(p.getUUID())) rows.add(row(t));
@@ -65,7 +68,7 @@ public final class CreatureMoves {
     }
 
     private static Row row(int place, CreatureEntity c) {
-        return new Row(place, c.getUUID(), c.getName().getString(), c.genome(), c.getHealth() / Math.max(1, c.getMaxHealth()), true);
+        return new Row(place, c.getUUID(), c.getName().getString(), c.genome(), c.getHealth() / Math.max(1, c.getMaxHealth()), true, "");
     }
 
     private static Row row(CompoundTag t) {
@@ -73,16 +76,27 @@ public final class CreatureMoves {
         var genome = summary.genome().flatMap(g -> GenomeCodecs.GENOME.parse(NbtOps.INSTANCE, g).result());
         String name = t.getString(CreatureEntity.TAG_GIVEN_NAME);
         if (name.isEmpty()) name = genome.map(dev.primordia.core.genome.Genome::name).orElse("?");
-        return new Row(OpenCreaturesPayload.STORAGE, t.getUUID("UUID"), name, genome, -1, true); // stored: health not shown
+        return new Row(OpenCreaturesPayload.STORAGE, t.getUUID("UUID"), name, genome, -1, true, ""); // stored: health not shown
     }
 
     /** A move from the Creatures tab. Refusals are told on the action bar; the tab is sent again either way. */
     public static void move(ServerPlayer p, BlockPos pos, UUID id, int from, int to) {
-        if (from == to || p.distanceToSqr(pos.getCenter()) > USE_RANGE * USE_RANGE) return;
+        if ((from == to && from != OpenCreaturesPayload.NEST) || p.distanceToSqr(pos.getCenter()) > USE_RANGE * USE_RANGE) return;
         if (!(p.level().getBlockEntity(pos) instanceof NestBlockEntity nest) || !nest.mayUse(p)) return;
-        String refusal = tryMove(p, nest, id, from, to);
+        String refusal = from == to ? nextJob(p, nest, id) : tryMove(p, nest, id, from, to);
         if (refusal != null) Notify.bar(p, Notify.Tone.DANGER, refusal);
         open(p, nest);
+    }
+
+    /** Gives a resident the next job its diet and the Nest's level allow. Returns null, or why it can't. */
+    @Nullable
+    public static String nextJob(ServerPlayer p, NestBlockEntity nest, UUID id) {
+        if (!nest.isOwner(p)) return "nest.creatures.not_yours";
+        if (!nest.hasResident(id)) return "nest.creatures.away";
+        var w = nest.work(id);
+        var next = dev.primordia.core.nest.NestJobs.next(dev.primordia.core.nest.NestJobs.Job.parse(w.job()), nest.nestLevel(), w.plants(), w.meat());
+        nest.setJob(id, next);
+        return null;
     }
 
     /** Does the move; returns null, or the lang key of why it can't be done. */

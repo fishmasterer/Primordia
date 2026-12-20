@@ -22,6 +22,7 @@ public final class NestTests {
         rewardsFitTheDnaBudget();
         herdNestsFollowTheCatalogue();
         nestLevelsFollowTheTable();
+        jobsPayAtDawn();
         System.out.println("Nest tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -42,6 +43,36 @@ public final class NestTests {
         check("an old Nest starts at its owner's level", dev.primordia.core.nest.NestLevels.startingLevel(3, 0, 0) == 3);
         check("never below its residents", dev.primordia.core.nest.NestLevels.startingLevel(1, 5, 0) == 4
                 && dev.primordia.core.nest.NestLevels.startingLevel(1, 5, 2) == 2 && dev.primordia.core.nest.NestLevels.startingLevel(9, 0, 0) == 5);
+    }
+
+    /** Nest levels design, step 3: jobs by level and diet, worked out at dawn from the saved list. */
+    static void jobsPayAtDawn() {
+        dev.primordia.core.nest.NestJobs.Job G = dev.primordia.core.nest.NestJobs.Job.GUARD, F = dev.primordia.core.nest.NestJobs.Job.FORAGE,
+                B = dev.primordia.core.nest.NestJobs.Job.BROOD, H = dev.primordia.core.nest.NestJobs.Job.HUNT, E = dev.primordia.core.nest.NestJobs.Job.ELDER;
+        check("forage needs level 2", !dev.primordia.core.nest.NestJobs.allowed(F, 1, true, false) && dev.primordia.core.nest.NestJobs.allowed(F, 2, true, false));
+        check("only plant eaters forage", !dev.primordia.core.nest.NestJobs.allowed(F, 5, false, true));
+        check("only meat eaters hunt", !dev.primordia.core.nest.NestJobs.allowed(H, 5, true, false) && dev.primordia.core.nest.NestJobs.allowed(H, 4, false, true));
+        check("next job skips what isn't allowed", dev.primordia.core.nest.NestJobs.next(G, 3, false, true) == B
+                && dev.primordia.core.nest.NestJobs.next(B, 3, false, true) == G);
+        var forager = new dev.primordia.core.nest.NestJobs.Worker(F, true, false, "a", 1);
+        var hunter = new dev.primordia.core.nest.NestJobs.Worker(H, false, true, "b", 1);
+        var lone = dev.primordia.core.nest.NestJobs.dawn(2, java.util.List.of(forager), 1);
+        check("a forager brings food", lone.food() == 5 && lone.dna() == 0);
+        check("more at a higher level", dev.primordia.core.nest.NestJobs.dawn(5, java.util.List.of(forager), 1).food() > lone.food());
+        check("a job above the Nest's level does nothing", dev.primordia.core.nest.NestJobs.dawn(3, java.util.List.of(hunter), 1).equals(dev.primordia.core.nest.NestJobs.Dawn.NONE));
+        var hunt = dev.primordia.core.nest.NestJobs.dawn(4, java.util.List.of(hunter), 1);
+        check("a hunter brings food and a little DNA", hunt.food() == 6 && hunt.dna() == 1);
+        var elder = new dev.primordia.core.nest.NestJobs.Worker(E, true, true, "c", 1);
+        check("an elder boosts the others", dev.primordia.core.nest.NestJobs.dawn(5, java.util.List.of(forager, elder), 1).food()
+                > dev.primordia.core.nest.NestJobs.dawn(5, java.util.List.of(forager), 1).food());
+        var b1 = new dev.primordia.core.nest.NestJobs.Worker(B, true, true, "s", 1);
+        var b2 = new dev.primordia.core.nest.NestJobs.Worker(B, true, true, "s", 1);
+        var other = new dev.primordia.core.nest.NestJobs.Worker(B, true, true, "t", 1);
+        check("a pair of one species raises a young every few days", dev.primordia.core.nest.NestJobs.dawn(3, java.util.List.of(b1, b2), 3).young() == 1
+                && dev.primordia.core.nest.NestJobs.dawn(3, java.util.List.of(b1, b2), 4).young() == 0);
+        check("two species aren't a pair", dev.primordia.core.nest.NestJobs.dawn(3, java.util.List.of(b1, other), 3).young() == 0);
+        check("guards thin a raid", dev.primordia.core.nest.NestJobs.raidersAfterGuards(4, 2) == 3
+                && dev.primordia.core.nest.NestJobs.raidersAfterGuards(2, 6) == 1);
     }
 
     static void scentsComeAtLevelsTwoToFour() {

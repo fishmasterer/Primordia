@@ -39,16 +39,41 @@ public final class NestLedger extends SavedData {
      * One Nest as last seen. {@code level} is 0 for a Nest from before levels that hasn't loaded since; {@code form}
      * is "nest" (a camp or hall later).
      */
-    public record Entry(UUID owner, int food, int level, String form, List<Resident> residents, int residentCapacity) {
+    public record Entry(UUID owner, int food, int level, String form, List<Resident> residents, int residentCapacity,
+                        Pending pending) {
         public List<String> residentNames() {
             return residents.stream().map(Resident::name).toList();
         }
+
+        Entry withPending(Pending p) {
+            return new Entry(owner, food, level, form, residents, residentCapacity, p);
+        }
     }
 
-    /** A creature living at a Nest, with its job. */
-    public record Resident(String name, String job) {}
+    /**
+     * A creature living at a Nest, with its job and what the dawn needs (step 3). {@code id} is null and the rest
+     * are defaults for a resident recorded before jobs.
+     */
+    public record Resident(String name, String job, @javax.annotation.Nullable UUID id, boolean plants, boolean meat, String species, double power) {
+        public Resident(String name, String job) {
+            this(name, job, null, true, true, "", 1);
+        }
+    }
+
+    /** What the residents brought in at dawn and the Nest hasn't taken yet: food and young wait for it to load, DNA for its owner. */
+    public record Pending(int food, int young, int dna) {
+        public static final Pending NONE = new Pending(0, 0, 0);
+    }
 
     private final Map<GlobalPos, Entry> nests = new LinkedHashMap<>();
+
+    /** Dawn jobs and paying hunters' DNA at login. */
+    public static void register() {
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((dev.primordia.api.event.WorldClockEvent.DayBroke e) -> dawn(e.getServer(), e.getDay()));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p) payDna(p);
+        });
+    }
 
     public static NestLedger get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -63,8 +88,14 @@ public final class NestLedger extends SavedData {
             if (l.nests.remove(at) != null) l.setDirty();
             return;
         }
-        List<Resident> residents = nest.residentNames().stream().map(n -> new Resident(n, "guard")).toList();
-        Entry e = new Entry(nest.owner(), nest.food(), nest.levelPending() ? 0 : nest.nestLevel(), "nest", residents, nest.residentCapacity());
+        List<Resident> residents = new ArrayList<>();
+        nest.residents().forEach((id, name) -> {
+            var w = nest.work(id);
+            residents.add(new Resident(name, w.job(), id, w.plants(), w.meat(), w.species(), w.power()));
+        });
+        Entry old = l.nests.get(at);
+        Entry e = new Entry(nest.owner(), nest.food(), nest.levelPending() ? 0 : nest.nestLevel(), "nest", List.copyOf(residents),
+                nest.residentCapacity(), old == null || !old.owner().equals(nest.owner()) ? Pending.NONE : old.pending());
         if (!e.equals(l.nests.put(at, e))) l.setDirty();
     }
 
@@ -77,6 +108,72 @@ public final class NestLedger extends SavedData {
     public static int level(MinecraftServer server, GlobalPos at) {
         Entry e = get(server).nests.get(at);
         return e == null ? 0 : e.level();
+    }
+
+    // ---- dawn jobs (step 3) ------------------------------------------------------------------------------
+
+    /**
+     * Dawn: every Nest's residents work from the saved list, so far-off Nests pay too and nothing is force-loaded.
+     * Food and young wait in the list until the Nest loads; DNA goes to the owner now if online, else when they log in.
+     */
+    public static void dawn(MinecraftServer server, long day) {
+        NestLedger l = get(server);
+        for (var e : l.nests.entrySet()) {
+            Entry v = e.getValue();
+            if (v.residents().isEmpty()) continue;
+            List<dev.primordia.core.nest.NestJobs.Worker> workers = new ArrayList<>();
+            for (Resident r : v.residents())
+                workers.add(new dev.primordia.core.nest.NestJobs.Worker(dev.primordia.core.nest.NestJobs.Job.parse(r.job()), r.plants(), r.meat(), r.species(), r.power()));
+            var out = dev.primordia.core.nest.NestJobs.dawn(Math.max(1, v.level()), workers, day);
+            if (out.equals(dev.primordia.core.nest.NestJobs.Dawn.NONE)) continue;
+            Pending p = v.pending();
+            e.setValue(v.withPending(new Pending(Math.min(NestBlockEntity.FOOD_CAPACITY, p.food() + out.food()),
+                    Math.min(dev.primordia.core.nest.NestJobs.MAX_YOUNG, p.young() + out.young()), p.dna() + out.dna())));
+            l.setDirty();
+        }
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) payDna(p);
+    }
+
+    /** Pays {@code p} the DNA their Nests' hunters brought in. */
+    public static void payDna(ServerPlayer p) {
+        NestLedger l = get(p.server);
+        int dna = 0;
+        for (var e : l.nests.entrySet()) {
+            Entry v = e.getValue();
+            if (!v.owner().equals(p.getUUID()) || v.pending().dna() <= 0) continue;
+            dna += v.pending().dna();
+            e.setValue(v.withPending(new Pending(v.pending().food(), v.pending().young(), 0)));
+            l.setDirty();
+        }
+        if (dna > 0) dev.primordia.neoforge.progress.Progression.giveDna(p, dna, "Nest hunters");
+    }
+
+    /** Takes the food and young waiting for the Nest at {@code pos} (it has loaded). */
+    public static Pending takeForNest(ServerLevel level, BlockPos pos) {
+        NestLedger l = get(level.getServer());
+        GlobalPos at = GlobalPos.of(level.dimension(), pos);
+        Entry v = l.nests.get(at);
+        if (v == null || (v.pending().food() == 0 && v.pending().young() == 0)) return Pending.NONE;
+        l.nests.put(at, v.withPending(new Pending(0, 0, v.pending().dna())));
+        l.setDirty();
+        return new Pending(v.pending().food(), v.pending().young(), 0);
+    }
+
+    /** Puts back young the Nest couldn't raise yet (no parent nearby, no room). */
+    public static void returnYoung(ServerLevel level, BlockPos pos, int young) {
+        if (young <= 0) return;
+        NestLedger l = get(level.getServer());
+        GlobalPos at = GlobalPos.of(level.dimension(), pos);
+        Entry v = l.nests.get(at);
+        if (v == null) return;
+        l.nests.put(at, v.withPending(new Pending(v.pending().food(), Math.min(dev.primordia.core.nest.NestJobs.MAX_YOUNG, v.pending().young() + young), v.pending().dna())));
+        l.setDirty();
+    }
+
+    /** Guards living at the Nest at {@code at}, as last seen. */
+    public static int guards(MinecraftServer server, GlobalPos at) {
+        Entry v = get(server).nests.get(at);
+        return v == null ? 0 : (int) v.residents().stream().filter(r -> dev.primordia.core.nest.NestJobs.Job.parse(r.job()) == dev.primordia.core.nest.NestJobs.Job.GUARD).count();
     }
 
     /** The Nest at {@code pos} was broken. */
@@ -129,10 +226,13 @@ public final class NestLedger extends SavedData {
             List<Resident> residents = new ArrayList<>();
             for (Tag r : n.getList("Residents", Tag.TAG_COMPOUND)) {
                 CompoundTag rc = (CompoundTag) r;
-                residents.add(new Resident(rc.getString("Name"), rc.getString("Job")));
+                residents.add(new Resident(rc.getString("Name"), rc.getString("Job"), rc.hasUUID("Id") ? rc.getUUID("Id") : null,
+                        !rc.contains("Plants") || rc.getBoolean("Plants"), !rc.contains("Meat") || rc.getBoolean("Meat"),
+                        rc.getString("Species"), rc.contains("Power") ? rc.getDouble("Power") : 1));
             }
+            Pending pending = new Pending(n.getInt("PendingFood"), n.getInt("PendingYoung"), n.getInt("PendingDna"));
             l.nests.put(GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dim), BlockPos.of(n.getLong("Pos"))),
-                    new Entry(n.getUUID("Owner"), n.getInt("Food"), n.getInt("Level"), n.getString("Form"), List.copyOf(residents), n.getInt("ResidentCap")));
+                    new Entry(n.getUUID("Owner"), n.getInt("Food"), n.getInt("Level"), n.getString("Form"), List.copyOf(residents), n.getInt("ResidentCap"), pending));
         }
         return l;
     }
@@ -154,8 +254,18 @@ public final class NestLedger extends SavedData {
                 CompoundTag rc = new CompoundTag();
                 rc.putString("Name", r.name());
                 rc.putString("Job", r.job());
+                if (r.id() != null) {
+                    rc.putUUID("Id", r.id());
+                    rc.putBoolean("Plants", r.plants());
+                    rc.putBoolean("Meat", r.meat());
+                    rc.putString("Species", r.species());
+                    rc.putDouble("Power", r.power());
+                }
                 residents.add(rc);
             }
+            if (v.pending().food() > 0) n.putInt("PendingFood", v.pending().food());
+            if (v.pending().young() > 0) n.putInt("PendingYoung", v.pending().young());
+            if (v.pending().dna() > 0) n.putInt("PendingDna", v.pending().dna());
             n.put("Residents", residents);
             n.putInt("ResidentCap", v.residentCapacity());
             list.add(n);

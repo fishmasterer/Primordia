@@ -106,6 +106,9 @@ public final class SaveFormats {
      * level) and {@code Form} ("nest"; a camp or hall later), and its residents become entries with a {@code Name}
      * and a {@code Job} (all guards, as before jobs). The herd's {@code Waiting} and {@code WaitCap} go: storage
      * replaced the herd.
+     * Also since v2, with no step of their own because a list without them loads as it is: each resident's
+     * {@code Id}, {@code Plants}, {@code Meat}, {@code Species} and {@code Power} (what the dawn's jobs need), and a
+     * Nest's {@code PendingFood}, {@code PendingYoung} and {@code PendingDna} (dawn output not yet taken).
      */
     static CompoundTag nestsLevelFormJobs(CompoundTag in) {
         for (net.minecraft.nbt.Tag t : in.getList("Nests", net.minecraft.nbt.Tag.TAG_COMPOUND)) {

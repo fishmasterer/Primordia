@@ -48,6 +48,7 @@ public final class NestKeeping {
         BlockPos pos = nest.getBlockPos();
         if (c.distanceToSqr(Vec3.atCenterOf(pos)) > WALK_RANGE * WALK_RANGE) travel(c, pos);
         c.keepAt(pos, nest.radius());
+        nest.noteResident(c);
         return null;
     }
 
@@ -62,6 +63,7 @@ public final class NestKeeping {
         BlockPos pos = nest.getBlockPos();
         if (c.distanceToSqr(Vec3.atCenterOf(pos)) > WALK_RANGE * WALK_RANGE) travel(c, pos);
         c.keepAt(pos, nest.radius());
+        nest.noteResident(c);
         return null;
     }
 
@@ -105,6 +107,7 @@ public final class NestKeeping {
             }
             return;
         }
+        at.noteResident(c);
         if (c.getRestrictRadius() != at.radius()) c.restrictTo(nest, at.radius()); // the Nest went up a level, or just loaded
         LivingEntity t = c.getTarget();
         if (t != null && !near(nest, t, c.getRestrictRadius() + CHASE + 4)) c.setTarget(null);

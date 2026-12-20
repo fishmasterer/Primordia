@@ -109,6 +109,29 @@ public final class NestGameTests {
         helper.succeed();
     }
 
+    /** Jobs (step 3): the job button, dawn pay from the saved list with the Nest unloaded in mind, and hunters' DNA. */
+    @GameTest(template = "floor", batch = "nest")
+    public static void residentsWorkAtDawn(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, 0);
+        NestBlockEntity nest = nest(helper, p);
+        nest.setNestLevel(5);
+        CreatureEntity c = packMember(helper, p);
+        helper.assertTrue(dev.primordia.neoforge.entity.NestKeeping.settle(nest, c) == null, "Lives at the Nest");
+        helper.assertTrue(nest.work(c.getUUID()).job().equals("guard"), "Starts as a guard");
+        var w = nest.work(c.getUUID());
+        var want = dev.primordia.core.nest.NestJobs.next(dev.primordia.core.nest.NestJobs.Job.GUARD, 5, w.plants(), w.meat());
+        helper.assertTrue(dev.primordia.neoforge.nest.CreatureMoves.nextJob(p, nest, c.getUUID()) == null
+                && nest.work(c.getUUID()).job().equals(want.id), "The job button gives the next job: " + nest.work(c.getUUID()));
+        // Make it a hunter whatever its diet allows, by setting the saved entry as a meat eater.
+        helper.assertTrue(nest.setJob(c.getUUID(), w.meat() ? dev.primordia.core.nest.NestJobs.Job.HUNT : dev.primordia.core.nest.NestJobs.Job.FORAGE), "Set a working job");
+        int food = nest.food(), dna = Evolution.get(p).dna();
+        dev.primordia.neoforge.nest.NestLedger.dawn(p.server, 1);
+        helper.assertTrue(nest.food() == food, "Food waits in the list until the Nest takes it");
+        if (w.meat()) helper.assertTrue(Evolution.get(p).dna() > dna, "The owner is paid the hunters' DNA at dawn");
+        NestBlockEntity.serverTick(helper.getLevel(), nest.getBlockPos(), nest.getBlockState(), nest); // may not be a care tick
+        helper.succeedWhen(() -> helper.assertTrue(nest.food() > food, "The Nest takes in the food: " + nest.food()));
+    }
+
     /** Nest levels (step 2): buying a level, the outpost cap, "Make this my home" and an old Nest's free level. */
     @GameTest(template = "floor", batch = "nest")
     public static void nestLevelsAndTheHomeNest(GameTestHelper helper) {
