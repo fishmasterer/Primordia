@@ -29,7 +29,9 @@ public final class TownFounding {
         /** The player's tribe is a town already. */
         HAS_TOWN,
         /** The Hall isn't on the tribe's own land. */
-        OUTSIDE_LAND
+        OUTSIDE_LAND,
+        /** A new Hall doesn't stand beside the tribe's Totem (placing only: the town grows from the camp). */
+        NOT_BY_TOTEM
     }
 
     /**
