@@ -139,6 +139,9 @@ public class NestBlock extends BaseEntityBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
                                               InteractionHand hand, BlockHitResult hit) {
+        // Holding the Totem: place it on the Nest (step 4) rather than opening the Nest screen.
+        if (stack.getItem() instanceof net.minecraft.world.item.BlockItem bi && bi.getBlock() instanceof dev.primordia.neoforge.tribe.TotemBlock)
+            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         var food = stack.get(DataComponents.FOOD);
         if (food == null) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (!(player instanceof ServerPlayer sp) || !(level.getBlockEntity(pos) instanceof NestBlockEntity nest)) return ItemInteractionResult.SUCCESS;
