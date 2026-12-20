@@ -1,0 +1,419 @@
+{
+    DataVersion: 1,
+    Beacons: [
+        {
+            Dim: "minecraft:the_end",
+            Player: [I; -1892439579, -1538571160, -1172865489, -970436763],
+            Pos: 10995116441680L
+        },
+        {
+            Dim: "minecraft:the_end",
+            Player: [I; -56192200, -713537411, -1941519084, 1421092540],
+            Pos: 10995116441680L
+        },
+        {
+            Dim: "minecraft:the_nether",
+            Player: [I; 1761450987, 1005603476, -2003571911, 345166664],
+            Pos: -182030478103543680L
+        },
+        {
+            Dim: "minecraft:the_nether",
+            Player: [I; -1199228258, -795062846, -1477729046, -423359160],
+            Pos: 15670509949419648L
+        },
+        {
+            Dim: "minecraft:the_nether",
+            Player: [I; 516354616, 129912796, -1687832678, -951240281],
+            Pos: -216691746732769152L
+        },
+        {
+            Dim: "minecraft:the_end",
+            Player: [I; 371980949, -5487626, -1310620926, 2086924587],
+            Pos: 10995116441680L
+        },
+        {
+            Dim: "minecraft:the_end",
+            Player: [I; -2135500467, -1492893290, -2086304539, -1549402081],
+            Pos: 10995116441680L
+        },
+        {
+            Dim: "minecraft:the_nether",
+            Player: [I; 2021729903, -2135604085, -2141383956, -822506165],
+            Pos: 214360792718508160L
+        },
+        {
+            Dim: "minecraft:the_end",
+            Player: [I; -951463516, -99792968, -1952246210, 963879008],
+            Pos: 10995116441680L
+        },
+        {
+            Dim: "minecraft:the_nether",
+            Player: [I; 1818846456, -544520850, -1851018667, -167586082],
+            Pos: 482140519521517696L
+        },
+        {
+            Dim: "minecraft:the_nether",
+            Player: [I; 158116314, -1450426257, -1827138775, -1300873660],
+            Pos: -425172082023989120L
+        },
+        {
+            Dim: "minecraft:the_end",
+            Player: [I; 958945951, 743984146, -1449376003, 1501642244],
+            Pos: 10995116441680L
+        },
+        {
+            Dim: "minecraft:the_nether",
+            Player: [I; -1147541396, -219593810, -1994775276, 1237134107],
+            Pos: -436035250438799232L
+        },
+        {
+            Dim: "minecraft:the_nether",
+            Player: [I; -623490093, 31148038, -1381351396, 1864561111],
+            Pos: -172838557812391808L
+        },
+        {
+            Dim: "minecraft:the_nether",
+            Player: [I; -352255652, 1189429268, -1651533644, -301662904],
+            Pos: -356927859416301440L
+        },
+        {
+            Dim: "minecraft:the_end",
+            Player: [I; 964834042, -1223537423, -1556800161, 409172044],
+            Pos: 10995116441680L
+        },
+        {
+            Dim: "minecraft:the_end",
+            Player: [I; 650374432, -204912783, -1362806321, 763694283],
+            Pos: 10995116441680L
+        },
+        {
+            Dim: "minecraft:the_end",
+            Player: [I; -2083634575, -2111092857, -1717892393, 1228461639],
+            Pos: 10995116441680L
+        },
+        {
+            Dim: "minecraft:the_nether",
+            Player: [I; -1082578115, 863584321, -1464608965, 1310659272],
+            Pos: 470261128189444224L
+        },
+        {
+            Dim: "minecraft:the_nether",
+            Player: [I; -1921004547, 1849180598, -1967415470, -832513183],
+            Pos: -246057501066133376L
+        },
+        {
+            Dim: "minecraft:the_end",
+            Player: [I; -1866558140, -1791475662, -1182741451, -1900455270],
+            Pos: 10995116441680L
+        },
+        {
+            Dim: "minecraft:the_end",
+            Player: [I; -1300723374, -683717994, -1820464170, -161032727],
+            Pos: 10995116441680L
+        },
+        {
+            Dim: "minecraft:the_nether",
+            Player: [I; -1940945093, 1531201514, -1718102566, -1977147559],
+            Pos: -282741342327013248L
+        },
+        {
+            Dim: "minecraft:the_nether",
+            Player: [I; 1615918955, -322025269, -1260252417, -1824579721],
+            Pos: 166650779922268288L
+        },
+        {
+            Dim: "minecraft:the_end",
+            Player: [I; 1347943010, 1870087989, -1963839084, -201096350],
+            Pos: 10995116441680L
+        },
+        {
+            Dim: "minecraft:the_end",
+            Player: [I; 1579554650, -1393475290, -1672630388, 1334319130],
+            Pos: 10995116441680L
+        },
+        {
+            Dim: "minecraft:the_end",
+            Player: [I; -519142761, 347817369, -1285130251, -1573394586],
+            Pos: 10995116441680L
+        },
+        {
+            Dim: "minecraft:the_nether",
+            Player: [I; 2093577007, 1644972972, -1277049233, 1892929952],
+            Pos: -407610681091161984L
+        },
+        {
+            Dim: "minecraft:the_nether",
+            Player: [I; 186310764, 507137575, -1444045782, 1507653004],
+            Pos: -492536954630242176L
+        },
+        {
+            Dim: "minecraft:the_end",
+            Player: [I; 1363602119, -809744257, -1503230573, -565687104],
+            Pos: 10995116441680L
+        }
+    ],
+    Depots: {},
+    Drives: {
+        096ca9da-a98c-406f-9318-1329b2763e44: [
+            "landed:primordia:hush"
+        ],
+        0b1ae06c-1e3a-4e27-a9ed-9c2a59dcf58c: [
+            "landed:primordia:hush"
+        ],
+        1ec6f238-07be-4fdc-9b65-b79ac74d39a7: [
+            "landed:primordia:hush"
+        ],
+        6050f76b-ecce-48cb-b4e2-12ff933f1f77: [
+            "landed:primordia:hush"
+        ],
+        68fd9beb-3bf0-4a94-8893-eb391492d348: [
+            "landed:primordia:hush"
+        ],
+        6c6964f8-df8b-456e-91ab-b255f602d6de: [
+            "landed:primordia:hush"
+        ],
+        7881266f-80b5-448b-805d-12eccef98d4b: [
+            "landed:primordia:hush"
+        ],
+        7cc9732f-620c-4bac-b3e1-c66f70d3d1a0: [
+            "landed:primordia:hush"
+        ],
+        8c4f873b-5b44-47ea-9997-d5da8a271f59: [
+            "landed:primordia:hush"
+        ],
+        8d7fcbfd-6e38-41b6-8abb-9f52ce60db61: [
+            "landed:primordia:hush"
+        ],
+        b8853a9e-d09c-4dc2-a7eb-a4eae6c40d48: [
+            "landed:primordia:hush"
+        ],
+        bb99e86c-f2e9-43ae-891a-251449bd2b1b: [
+            "landed:primordia:hush"
+        ],
+        bf792b3d-3379-4041-a8b3-d73b4e1f12c8: [
+            "landed:primordia:hush"
+        ],
+        dad64bd3-01db-4806-adaa-401c6f22f1d7: [
+            "landed:primordia:hush"
+        ],
+        eb01015c-46e5-4014-9d8f-98b4ee04fd48: [
+            "landed:primordia:hush"
+        ]
+    },
+    Firsts: [
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:the_end",
+            Player: [I; -1892439579, -1538571160, -1172865489, -970436763]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:the_end",
+            Player: [I; -56192200, -713537411, -1941519084, 1421092540]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:hush",
+            Player: [I; 1761450987, 1005603476, -2003571911, 345166664]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:hush",
+            Player: [I; -1199228258, -795062846, -1477729046, -423359160]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:hush",
+            Player: [I; 516354616, 129912796, -1687832678, -951240281]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:the_end",
+            Player: [I; 371980949, -5487626, -1310620926, 2086924587]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:the_end",
+            Player: [I; -2135500467, -1492893290, -2086304539, -1549402081]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:hush",
+            Player: [I; 2021729903, -2135604085, -2141383956, -822506165]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:the_end",
+            Player: [I; -951463516, -99792968, -1952246210, 963879008]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:hush",
+            Player: [I; 1818846456, -544520850, -1851018667, -167586082]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:hush",
+            Player: [I; 158116314, -1450426257, -1827138775, -1300873660]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:the_end",
+            Player: [I; 958945951, 743984146, -1449376003, 1501642244]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:hush",
+            Player: [I; -1147541396, -219593810, -1994775276, 1237134107]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:hush",
+            Player: [I; -623490093, 31148038, -1381351396, 1864561111]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:hush",
+            Player: [I; -352255652, 1189429268, -1651533644, -301662904]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:the_end",
+            Player: [I; 964834042, -1223537423, -1556800161, 409172044]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:the_end",
+            Player: [I; 650374432, -204912783, -1362806321, 763694283]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:the_end",
+            Player: [I; -2083634575, -2111092857, -1717892393, 1228461639]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:hush",
+            Player: [I; -1082578115, 863584321, -1464608965, 1310659272]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:hush",
+            Player: [I; -1921004547, 1849180598, -1967415470, -832513183]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:the_end",
+            Player: [I; -1866558140, -1791475662, -1182741451, -1900455270]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:the_end",
+            Player: [I; -1300723374, -683717994, -1820464170, -161032727]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:hush",
+            Player: [I; -1940945093, 1531201514, -1718102566, -1977147559]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:hush",
+            Player: [I; 1615918955, -322025269, -1260252417, -1824579721]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:the_end",
+            Player: [I; 1347943010, 1870087989, -1963839084, -201096350]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:the_end",
+            Player: [I; 1579554650, -1393475290, -1672630388, 1334319130]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:the_end",
+            Player: [I; -519142761, 347817369, -1285130251, -1573394586]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:hush",
+            Player: [I; 2093577007, 1644972972, -1277049233, 1892929952]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:hush",
+            Player: [I; 186310764, 507137575, -1444045782, 1507653004]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:the_end",
+            Player: [I; 1363602119, -809744257, -1503230573, -565687104]
+        }
+    ],
+    Outposts: [],
+    Pads: {},
+    Ships: [],
+    Waymarks: {}
+}

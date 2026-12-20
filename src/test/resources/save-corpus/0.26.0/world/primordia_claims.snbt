@@ -1,0 +1,261 @@
+{
+    DataVersion: 1,
+    Claims: [
+        {
+            Chunks: [L; -34836480530995L, -34836480530994L, -34836480530993L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/58b06523-6782-4472-bf7b-3beb7c593838"
+        },
+        {
+            Chunks: [L; 3717496057703344L, 3717496057703345L, 3717496057703346L, 3717496057703347L, 3717496057703348L, 3717496057703349L, 3717496057703350L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/7ca4aea5-62b4-4d2e-97f1-a6c89233eb07"
+        },
+        {
+            Chunks: [L; -2436715335618729L, -2436715335618728L, -2436715335618727L, -2436711040651433L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/2860cacb-c335-452a-b201-3629bde264f8"
+        },
+        {
+            Chunks: [L; -1494433870957584L, -1494433870957583L, -1494433870957582L, -1494429575990288L, -1494429575990287L, -1494429575990286L, -1494425281022990L, -1494420986055694L, -1494416691088398L, -1494412396121102L, -1494408101153806L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/a2b6e4f7-4b66-45b2-bac3-098c1d93533f"
+        },
+        {
+            Chunks: [L; -1494494000499734L, -1494494000499733L, -1494494000499732L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/a06734f7-4a71-44f6-9017-cffe8502e912"
+        },
+        {
+            Chunks: [L; -1494463935728660L, -1494463935728659L, -1494463935728658L, -1494463935728657L, -1494463935728656L, -1494463935728655L, -1494463935728654L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/b5671420-2b21-4e17-bc8d-cfb372de5890"
+        },
+        {
+            Chunks: [L; -34806415759922L, -34806415759921L, -34806415759920L, -34806415759919L, -34806415759918L, -34806415759917L, -34806415759916L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/308a7abf-97ce-4a61-b1fb-a5813fe5aa0b"
+        },
+        {
+            Chunks: [L; 1698053974530021L, 1698053974530022L, 1698053974530023L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/93916b2b-09ea-4ee6-be69-8479db14835d"
+        },
+        {
+            Chunks: [L; 2552851250936904L, 2552855545904200L, 2552859840871496L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/3fb146dd-7ac1-4596-9911-5df5e29e5d3f"
+        },
+        {
+            Chunks: [L; 1698084039301094L, 1698084039301095L, 1698084039301096L, 1698084039301097L, 1698084039301098L, 1698084039301099L, 1698084039301100L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/27553ae6-8978-4543-a5e5-58272b461c76"
+        },
+        {
+            Chunks: [L; 1698011024857068L, 1698015319824364L, 1698019614791660L, 1698023909758956L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/7da5683c-3034-4db1-bef6-800385f3fafd"
+        },
+        {
+            Chunks: [L; -3425833419787518L, -3425829124820222L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/95da5fd5-be24-4131-bb95-27d73a98b2e0"
+        },
+        {
+            Chunks: [L; -34939559746094L, -34935264778798L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/2d7673b4-76dc-4b8e-afe8-6b6e41f42dea"
+        },
+        {
+            Chunks: [L; 3717427338226604L, 3717431633193900L, 3717435928161196L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/6d352ced-9bb0-4f71-be7e-37d40afd3438"
+        },
+        {
+            Chunks: [L; -1624803308460276L, -1624803308460275L, -1624799013492980L, -1624799013492979L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/cf2fcdf2-0331-4660-b536-e22235b90adb"
+        },
+        {
+            Chunks: [L; -382535558081453L, -382535558081452L, -382535558081451L, -382535558081450L, -382535558081449L, -382535558081448L, -382535558081447L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/f3bb04d7-898c-4c69-a16c-8e05dcf08a23"
+        },
+        {
+            Chunks: [L; 1697955190282218L, 1697959485249514L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/86c9fd77-551f-439f-af42-7206ad3a94e3"
+        },
+        {
+            Chunks: [L; -1624833373231353L, -1624833373231352L, -1624833373231351L, -1624833373231350L, -1624833373231349L, -1624833373231348L, -1624833373231347L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/26e74de3-ccdb-4cd5-a0a4-50dfd5c0e50f"
+        },
+        {
+            Chunks: [L; 2615905667059046L, 2615909962026342L, 2615914256993638L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/fa9223ca-730a-4ca8-897f-90224bd912ff"
+        },
+        {
+            Chunks: [L; 3717465992932271L, 3717465992932272L, 3717465992932273L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/0d21228b-4382-45dc-89f0-e9b505ffdcde"
+        },
+        {
+            Chunks: [L; 3023579667362603L, 3023583962329899L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/7bf0021c-c510-489a-9e6c-2c5e61eb01d8"
+        },
+        {
+            Chunks: [L; -2789280611782717L, -2789276316815421L, -2789272021848125L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/ac510100-3072-4d1d-afe3-db9b3dbfce5e"
+        },
+        {
+            Chunks: [L; 3023708516381479L, 3023708516381480L, 3023708516381481L, 3023708516381482L, 3023708516381483L, 3023708516381484L, 3023708516381485L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/fa79efc9-3146-4df7-b1ce-86a3a481081b"
+        },
+        {
+            Chunks: [L; -1144419804945973L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/f616e825-a450-43d7-a5f7-eb361138fb21"
+        },
+        {
+            Chunks: [L; -382505493310376L, -382505493310375L, -382501198343080L, -382501198343079L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/109f80e7-39a0-44e2-9a75-6d2191799264"
+        },
+        {
+            Chunks: [L; -3425670211030269L, -3425670211030268L, -3425670211030267L, -3425665916062973L, -3425665916062972L, -3425665916062971L, -3425661621095675L, -3425657326128379L, -3425653031161083L, -3425648736193787L, -3425644441226491L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/1e56f473-f535-4375-931e-767c39e02f55"
+        },
+        {
+            Chunks: [L; -2789345036292149L, -2789340741324853L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/f42c7fc7-1770-402c-858c-96170c6ddade"
+        },
+        {
+            Chunks: [L; 3023678451610406L, 3023678451610407L, 3023678451610408L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/9511ddb9-780d-4050-9512-01f615a804b6"
+        },
+        {
+            Chunks: [L; -3110883467529563L, -3110879172562267L, -3110874877594971L, -3110870582627675L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/425468c3-988e-4098-a62c-a4dd0dcdf99a"
+        },
+        {
+            Chunks: [L; -3110883467529573L, -3110879172562277L, -3110874877594981L, -3110870582627685L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/b058b1f3-4311-4f5d-b6ba-aaf3af79b796"
+        },
+        {
+            Chunks: [L; -1624863438002426L, -1624863438002425L, -1624863438002424L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/bb1263a7-a3f4-48cc-acbb-f8ae125d2719"
+        },
+        {
+            Chunks: [L; -34879430203948L, -34875135236652L, -34870840269356L, -34866545302060L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/0cad2b25-301e-4dc5-9e27-d7bca64e68d9"
+        },
+        {
+            Chunks: [L; -1494536950172686L, -1494532655205390L, -1494528360238094L, -1494524065270798L, -1494519770303502L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/b2c97011-4b11-42fb-89dd-e980909343ae"
+        },
+        {
+            Chunks: [L; 1698015319824354L, 1698019614791650L, 1698023909758946L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/6d09c622-7076-4b0b-b926-7a3384cddb53"
+        },
+        {
+            Chunks: [L; 2552846955969619L, 2552846955969620L, 2552851250936915L, 2552851250936916L, 2552855545904211L, 2552855545904212L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/99be3918-7773-424e-b005-d76a702d2344"
+        },
+        {
+            Chunks: [L; 3023639796904739L, 3023644091872035L, 3023648386839331L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/e098ea7e-44df-47ca-91e1-e9e80001ed00"
+        },
+        {
+            Chunks: [L; 2552786826427473L, 2552791121394769L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/feccc3bf-4cb5-4be6-b421-871d8d6f322a"
+        },
+        {
+            Chunks: [L; -34875135236662L, -34870840269366L, -34866545302070L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/36432100-3a47-454e-9ba3-5c7cefef0f4c"
+        },
+        {
+            Chunks: [L; 3717423043259318L, 3717427338226614L, 3717431633193910L, 3717435928161206L, 3717440223128502L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/d2abf27c-be03-42e5-82c8-72bc0a655165"
+        },
+        {
+            Chunks: [L; -1144389740174901L, -1144389740174900L, -1144389740174899L, -1144389740174898L, -1144389740174897L, -1144389740174896L, -1144389740174895L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/350a6984-1cd1-481b-a598-17519b603829"
+        },
+        {
+            Chunks: [L; -3425773290245371L, -3425768995278075L, -3425764700310779L, -3425760405343483L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/d963e5e8-72f7-4b54-878c-ac05640be00a"
+        },
+        {
+            Chunks: [L; 3717362913717171L, 3717367208684467L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/d746c50f-8b35-4812-9441-41338dda6fa1"
+        },
+        {
+            Chunks: [L; 2616008746274158L, 2616008746274159L, 2616008746274160L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/35452ab0-294d-4b05-a7e6-836cf15a0615"
+        },
+        {
+            Chunks: [L; 3717526122474420L, 3717526122474421L, 3717526122474422L, 3717530417441716L, 3717530417441717L, 3717530417441718L, 3717534712409014L, 3717539007376310L, 3717543302343606L, 3717547597310902L, 3717551892278198L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/dca1ad94-67bc-4b84-a047-8111804195e5"
+        },
+        {
+            Chunks: [L; -1624966517217525L, -1624962222250229L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/7a6ea4bf-fb65-4eb0-b8a4-be57a4517598"
+        },
+        {
+            Chunks: [L; -3110943597071709L, -3110939302104413L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/3e3d9e79-63d2-4ff6-818c-84b83a9a2538"
+        },
+        {
+            Chunks: [L; -1494597079714833L, -1494592784747537L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/1e52fae9-e128-43ce-8287-cf2b479820ba"
+        },
+        {
+            Chunks: [L; -2436685270847655L, -2436685270847654L, -2436685270847653L, -2436685270847652L, -2436685270847651L, -2436685270847650L, -2436685270847649L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/3ae5a41f-f1f1-45e9-a182-01e738217dc2"
+        },
+        {
+            Chunks: [L; -2436650911109283L, -2436650911109282L, -2436650911109281L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/602b0ac9-296b-4d47-935d-09b21261c6aa"
+        },
+        {
+            Chunks: [L; -1144458459651640L, -1144454164684344L, -1144449869717048L, -1144445574749752L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/e1302e26-f158-4b08-9114-1344fedd98e2"
+        },
+        {
+            Chunks: [L; -1144462754618926L, -1144462754618925L, -1144458459651630L, -1144458459651629L, -1144454164684334L, -1144454164684333L],
+            Dim: "minecraft:overworld",
+            Owner: "settlement/ec3030b8-34c9-470b-8ee1-aa922ab37ed3"
+        }
+    ],
+    Policies: []
+}

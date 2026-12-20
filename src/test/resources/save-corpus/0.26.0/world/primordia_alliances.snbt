@@ -1,0 +1,320 @@
+{
+    DataVersion: 1,
+    Allies: [
+        {
+            CallDay: -1L,
+            LastCallDay: 0L,
+            PartyDay: -1L,
+            Rival: [I; -708501485, 374424063, -1453989304, -549338140],
+            Weapons: 0
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: -1L,
+            PartyDay: -1L,
+            Rival: [I; 1835801000, 427704396, -1585767768, 1369629126],
+            Weapons: 4
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: -1L,
+            PartyDay: -1L,
+            Rival: [I; -1155822658, -197442843, -1777435356, 1610660370],
+            Weapons: 4
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: 0L,
+            PartyDay: -1L,
+            Rival: [I; -1351912590, 1553353529, -1980324566, -1186439900],
+            Weapons: 0
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: -1L,
+            PartyDay: 0L,
+            Rival: [I; -561801853, 1012156843, -1478479855, 1325623371],
+            Weapons: 0
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: 0L,
+            PartyDay: -1L,
+            Rival: [I; 177794249, -1446426647, -1417044341, 433773025],
+            Weapons: 0
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: -1L,
+            PartyDay: 0L,
+            Rival: [I; -86845714, 188040866, -1569845292, 888070006],
+            Weapons: 0
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: -1L,
+            PartyDay: -1L,
+            Rival: [I; -2041407499, -2011082845, -2025912588, 1468250599],
+            Weapons: 4
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: -1L,
+            PartyDay: 0L,
+            Rival: [I; -750328558, 840122807, -1306516764, -1178610368],
+            Weapons: 0
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: -1L,
+            PartyDay: 0L,
+            Rival: [I; -232715977, -2118366542, -1142016080, -1229098192],
+            Weapons: 0
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: -1L,
+            PartyDay: -1L,
+            Rival: [I; 1559863823, -1911665350, -1666155552, -619489780],
+            Weapons: 4
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: -1L,
+            PartyDay: -1L,
+            Rival: [I; 1732798513, -1115470076, -1830559013, 1094835849],
+            Weapons: 4
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: -1L,
+            PartyDay: -1L,
+            Rival: [I; -362394850, 1862419944, -1771078413, -307307986],
+            Weapons: 4
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: -1L,
+            PartyDay: 0L,
+            Rival: [I; -1689498874, -579514392, -1745677422, -1973993995],
+            Weapons: 0
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: -1L,
+            PartyDay: -1L,
+            Rival: [I; -291786687, 906183727, -2086397393, 124213890],
+            Weapons: 4
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: 0L,
+            PartyDay: -1L,
+            Rival: [I; -1144663791, -1456649498, -1129638525, 2031565818],
+            Weapons: 0
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: -1L,
+            PartyDay: -1L,
+            Rival: [I; -69362966, -135640104, -1290184093, -516739177],
+            Weapons: 4
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: 0L,
+            PartyDay: -1L,
+            Rival: [I; 488331864, -1576122741, -1950568097, -2090033198],
+            Weapons: 0
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: -1L,
+            PartyDay: 0L,
+            Rival: [I; -2073766265, 1332170668, -1929753990, -1953878407],
+            Weapons: 0
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: -1L,
+            PartyDay: 0L,
+            Rival: [I; 1401650628, -1120055298, -1449719986, -86070123],
+            Weapons: 0
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: -1L,
+            PartyDay: 0L,
+            Rival: [I; -330245437, -218871191, -2028164742, -1532599279],
+            Weapons: 0
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: -1L,
+            PartyDay: 0L,
+            Rival: [I; -1303697140, -998292167, -1424127479, 1966517122],
+            Weapons: 0
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: 0L,
+            PartyDay: -1L,
+            Rival: [I; 2065485782, 1378896035, -1121990083, 1801398149],
+            Weapons: 0
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: 0L,
+            PartyDay: -1L,
+            Rival: [I; 1874698434, 1786924402, -1767525789, -189563233],
+            Weapons: 0
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: -1L,
+            PartyDay: 0L,
+            Rival: [I; 1061762023, -1501412093, -1823239142, -1123713083],
+            Weapons: 0
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: -1L,
+            PartyDay: 0L,
+            Rival: [I; -561678557, -1723577042, -1689670201, 1464288482],
+            Weapons: 0
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: -1L,
+            PartyDay: -1L,
+            Rival: [I; 2061884849, 1900695199, -1268248007, 2089379249],
+            Weapons: 4
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: 0L,
+            PartyDay: -1L,
+            Rival: [I; 120752387, -2064364736, -1457216098, -1799971424],
+            Weapons: 0
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: 0L,
+            PartyDay: -1L,
+            Rival: [I; 1333233039, -1470543243, -1447684031, 1939672852],
+            Weapons: 0
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: 0L,
+            PartyDay: -1L,
+            Rival: [I; 225030167, 1400524327, -2061161507, 1671850711],
+            Weapons: 0
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: -1L,
+            PartyDay: -1L,
+            Rival: [I; 777763530, -804435999, -2108690743, 854511289],
+            Weapons: 4
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: -1L,
+            PartyDay: -1L,
+            Rival: [I; -367062726, -966967273, -2040138602, -1739771076],
+            Weapons: 4
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: -1L,
+            PartyDay: -1L,
+            Rival: [I; 168829028, -1515172997, -1554234049, -902641664],
+            Weapons: 4
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: 0L,
+            PartyDay: -1L,
+            Rival: [I; -986836959, -1663612407, -1777606658, -1769692272],
+            Weapons: 0
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: -1L,
+            PartyDay: 0L,
+            Rival: [I; 1424797281, -1025881803, -1760463054, 664383144],
+            Weapons: 0
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: 0L,
+            PartyDay: -1L,
+            Rival: [I; -1645748676, -1624882604, -1568934687, -487306505],
+            Weapons: 0
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: -1L,
+            PartyDay: 0L,
+            Rival: [I; -853258857, 2139701772, -1691900661, -917970080],
+            Weapons: 0
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: -1L,
+            PartyDay: 0L,
+            Rival: [I; 1392634752, -952875152, -1896682938, 1468414788],
+            Weapons: 0
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: -1L,
+            PartyDay: -1L,
+            Rival: [I; -701516814, 1535524956, -1341326330, -7109910],
+            Weapons: 4
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: 0L,
+            PartyDay: -1L,
+            Rival: [I; 562103784, -1009365094, -2129887007, 557115465],
+            Weapons: 0
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: 0L,
+            PartyDay: -1L,
+            Rival: [I; -1364596397, 1964986136, -1946846396, 1438552267],
+            Weapons: 0
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: -1L,
+            PartyDay: -1L,
+            Rival: [I; -1829786163, -135180713, -1608363338, -768444129],
+            Weapons: 4
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: 0L,
+            PartyDay: -1L,
+            Rival: [I; -1013356730, 1711753120, -1489432883, 821846157],
+            Weapons: 0
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: -1L,
+            PartyDay: -1L,
+            Rival: [I; 1739895879, -71873178, -1793560539, -2090699325],
+            Weapons: 4
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: -1L,
+            PartyDay: 0L,
+            Rival: [I; 106324549, -1651618578, -1750786806, -780886698],
+            Weapons: 0
+        }
+    ]
+}

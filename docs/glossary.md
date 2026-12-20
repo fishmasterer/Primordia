@@ -68,6 +68,9 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Companion | One creature in your pack | pet |
 | Storage | Befriended creatures packed away beyond your pack, up to 60, shared by all your Nests | herd (old word), box, bank |
 | Resident | A creature living around one of your Nests, roaming its radius | |
+| Nest level | 1 to 5, bought at the Nest (Grow Nest) with DNA and vanilla materials; sets how many live there and how far they roam. Each evolution level unlocks one | tier, upgrade |
+| Home Nest | The one Nest you chose with Make Home (your first, until you choose); your other Nests stay a level below it | main base |
+| Camp | Your home Nest with the tribe's Totem standing on it; its residents are the tribe's members, and a new town's Hall goes beside it | village, base |
 | Kin | Creatures of your own species, hatched at the Totem | tribesmen, villagers |
 | Member | A creature counted in a tribe (yours or a rival's) | |
 | Citizen | A creature living in your town | villager, townsfolk |

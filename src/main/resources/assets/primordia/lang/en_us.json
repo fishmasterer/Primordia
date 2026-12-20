@@ -1066,7 +1066,7 @@
  "primordia.ui.journal.nests.footer": "%s Nests",
  "primordia.ui.journal.nests.empty": "You have no Nest yet. Craft one from 2 sticks and 2 seeds, and place it.",
  "primordia.ui.journal.nests.home": "Home Nest",
- "primordia.ui.journal.nests.nest": "Outpost Nest",
+ "primordia.ui.journal.nests.nest": "Other Nest",
  "primordia.ui.journal.nests.here": "right here",
  "primordia.ui.journal.nests.away": "%s blocks %s",
  "primordia.ui.journal.nests.at": "Coordinates",
