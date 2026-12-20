@@ -2276,16 +2276,22 @@ public class JournalScreen extends Screen {
         }
     }
 
-    /** Six stat chips in two columns; returns the y under them. */
-    private int statChips(GuiGraphics g, dev.primordia.core.part.Stats st, int x, int y, int w) {
+
+    /** The six stats as shown on cards: health, speed (against a plain walker), attack, armour, senses, jump. */
+    public static String[] statValues(dev.primordia.core.part.Stats st) {
         double speedPct = (st.speed() / 0.22 - 1) * 100;
-        String[] shown = {
+        return new String[]{
                 String.format(java.util.Locale.ROOT, "%.0f", Math.max(8, Math.min(60, st.health()))),
                 String.format(java.util.Locale.ROOT, "%+.0f%%", Math.max(-40, Math.min(60, speedPct))),
                 String.format(java.util.Locale.ROOT, "%.1f", Math.max(1, st.attack())),
                 String.format(java.util.Locale.ROOT, "%.0f", st.defence()),
                 String.format(java.util.Locale.ROOT, "%.0f", st.perception()),
                 String.format(java.util.Locale.ROOT, "%.2f", st.jump())};
+    }
+
+    /** Six stat chips in two columns; returns the y under them. */
+    private int statChips(GuiGraphics g, dev.primordia.core.part.Stats st, int x, int y, int w) {
+        String[] shown = statValues(st);
         List<JournalPages.Chip> chips = new ArrayList<>();
         for (int i = 0; i < 6; i++) chips.add(new JournalPages.Chip(STAT_ICON[i], STAT_ICON[i], shown[i]));
         return chips(g, chips, x, y, w, "stat.");
@@ -2772,7 +2778,7 @@ public class JournalScreen extends Screen {
 
     // ---- the You page ------------------------------------------------------------------------------------------
 
-    private static final String[] STAT_ICON = {"health", "speed", "attack", "armour", "senses", "jump"};
+    static final String[] STAT_ICON = {"health", "speed", "attack", "armour", "senses", "jump"};
 
     /**
      * The You page, a full spread on two pages. Page 1, what to do now: on the left your card (your creature, then the

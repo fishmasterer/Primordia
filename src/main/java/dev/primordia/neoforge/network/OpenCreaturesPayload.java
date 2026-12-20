@@ -27,13 +27,21 @@ public record OpenCreaturesPayload(BlockPos pos, Shell shell, int packLimit, int
     public static final int WILD = 3;
 
     /** What the frame around both tabs shows: whose Nest, whether it is the player's home, and its level. */
-    public record Shell(boolean owner, String ownerName, boolean home, int level) {
+    public record Shell(boolean owner, String ownerName, boolean home, int level, int flags, List<UUID> kin) {
+        /** The Nest is the player's tribe camp; the player leads a tribe (stats show on hover). */
+        public static final int CAMP = 1, TRIBE = 2;
         static final StreamCodec<ByteBuf, Shell> CODEC = StreamCodec.composite(
                 ByteBufCodecs.BOOL, Shell::owner,
                 ByteBufCodecs.STRING_UTF8, Shell::ownerName,
                 ByteBufCodecs.BOOL, Shell::home,
                 ByteBufCodecs.VAR_INT, Shell::level,
+                ByteBufCodecs.VAR_INT, Shell::flags,
+                UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list()), Shell::kin,
                 Shell::new);
+
+        public boolean camp() { return (flags & CAMP) != 0; }
+
+        public boolean tribe() { return (flags & TRIBE) != 0; }
     }
 
     /** Whether the player owns this Nest. */
