@@ -134,8 +134,20 @@ public class NestBlock extends BaseEntityBlock {
     @Nullable
     @Override
     public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext ctx) {
-        if (ctx.getPlayer() instanceof ServerPlayer p && ctx.getLevel() instanceof ServerLevel level && refused(p, level, ctx.getClickedPos())) return null;
+        if (ctx.getPlayer() instanceof ServerPlayer p && ctx.getLevel() instanceof ServerLevel level && refused(p, level, ctx.getClickedPos())) {
+            resyncHeld(p);
+            return null;
+        }
         return super.getStateForPlacement(ctx);
+    }
+
+    /**
+     * A placement the server refused: the client already took the item from its hand (it places first and asks after),
+     * so the stack would look empty until the slot is touched (Dec 2026 playtest). Send the inventory again.
+     */
+    public static void resyncHeld(ServerPlayer p) {
+        p.inventoryMenu.sendAllDataToRemote();
+        if (p.containerMenu != p.inventoryMenu) p.containerMenu.sendAllDataToRemote();
     }
 
     private static boolean refused(ServerPlayer p, ServerLevel level, BlockPos pos) {

@@ -126,6 +126,13 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
     @Nullable
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+        BlockState s = placement(ctx);
+        if (s == null && ctx.getPlayer() instanceof ServerPlayer p) dev.primordia.neoforge.entity.NestBlock.resyncHeld(p);
+        return s;
+    }
+
+    @Nullable
+    private BlockState placement(BlockPlaceContext ctx) {
         Level level = ctx.getLevel();
         BlockPos pos = ctx.getClickedPos();
         if (pos.getY() >= level.getMaxBuildHeight() - 1 || !level.getBlockState(pos.above()).canBeReplaced(ctx)) return null;
