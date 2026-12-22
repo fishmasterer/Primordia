@@ -584,6 +584,7 @@ public class HailScreen extends Screen {
         EmpireJob j = Jobs.read(t).orElse(null);
         if (j == null) return "";
         String name = j.kind() == EmpireJob.Kind.DELIVER ? Spice.byId(j.target()).map(HailScreen::spiceName).orElse(j.target()) : t.getString("Name");
+        if (j.kind().hunt()) return Tidepool.tr("voyage.job." + j.kind().id, j.clues().size(), name);
         return Tidepool.tr("voyage.job." + j.kind().id + (j.kind() == EmpireJob.Kind.CHART && j.target().isEmpty() ? "_any" : ""), j.need(), name);
     }
 
@@ -631,6 +632,7 @@ public class HailScreen extends Screen {
             }
         }
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
+        if (!first() && !plea() && !remote() && topic == Topic.MISSIONS) clueTip(g, mouseX, mouseY, x, w);
         // What they remember, in full, under the cursor.
         int hy = f.y() + 24 + STAGE_H + 64;
         ListTagView heard = heard();
@@ -1023,6 +1025,23 @@ public class HailScreen extends Screen {
             String pay = town() ? Tidepool.money(j.getInt("Pay")) : Tidepool.tr("voyage.hail.pay_standing", Tidepool.money(j.getInt("Pay")), j.getInt("Standing"));
             g.drawString(font, Tidepool.fit(font, pay, w - 118), x + 44, y + 18, T.cardMuted(), false);
             if (!text.isEmpty()) wrap(g, text, x + 2, y + JOB_H + 1, w - 4, T.text(), 7); // a written favour comes alone, with room under it
+        }
+    }
+
+    /** A hunt's clues under the cursor, in full: the card has room for its line only. */
+    private void clueTip(GuiGraphics g, int mouseX, int mouseY, int x, int w) {
+        List<CompoundTag> jobs = war() ? List.of() : jobs();
+        for (int i = 0; i < Math.min(3, jobs.size()); i++) {
+            int y = top() + i * JOB_H;
+            if (mouseX < x || mouseX >= x + w - 66 || mouseY < y || mouseY >= y + JOB_H - 3) continue;
+            List<String> clues = ClueLines.of(jobs.get(i));
+            if (clues.isEmpty()) return;
+            List<String> lines = new ArrayList<>();
+            lines.add(Tidepool.tr("voyage.hunt.clues"));
+            for (String c : clues) lines.add("· " + c);
+            lines.add(Tidepool.tr("voyage.hunt.map_hint"));
+            Tidepool.tooltip(g, font, lines, mouseX, mouseY, width, height);
+            return;
         }
     }
 
