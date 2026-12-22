@@ -53,7 +53,7 @@ public class WindupMeleeGoal extends MeleeAttackGoal {
 
     /** A Bruiser stays in a boss's face, between it and its owner. */
     private boolean holdsFront() {
-        return creature.packFight().boss() != null && creature.packFight().place() == dev.primordia.core.companion.PackPlaces.Place.FRONT;
+        return creature.packFight().placeBoss() != null && creature.packFight().place() == dev.primordia.core.companion.PackPlaces.Place.FRONT;
     }
 
     private LivingEntity flanking;

@@ -28,6 +28,9 @@ public final class ClientState {
     /** Teammates in this dimension, for their world labels ({@link TeammateMarkers}). */
     public static volatile dev.primordia.neoforge.network.TeammatesPayload teammates = dev.primordia.neoforge.network.TeammatesPayload.EMPTY;
 
+    /** Whether your pack is in a fight, for the order wheel ({@link WhistleOrdersScreen}). */
+    public static volatile dev.primordia.neoforge.network.PackFightPayload packFight = dev.primordia.neoforge.network.PackFightPayload.NONE;
+
     public static void set(int newDna, Set<String> newUnlocked, int newLifetime) {
         lifetimeDna = newLifetime;
         set(newDna, newUnlocked);

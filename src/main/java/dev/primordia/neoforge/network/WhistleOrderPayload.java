@@ -37,6 +37,10 @@ public record WhistleOrderPayload(int order) implements CustomPacketPayload {
 
     /** Carries out a wedge of the order wheel. */
     public static void give(ServerPlayer p, OrderWheel.Entry e) {
+        if (e != null && e.group == OrderWheel.Group.FIGHT) {
+            dev.primordia.neoforge.entity.PackPlan.give(p, e);
+            return;
+        }
         if (!OrderWheel.offered(dev.primordia.neoforge.form.Forms.get(p).stage(), e)) return;
         if (!(p.getMainHandItem().getItem() instanceof BoneWhistleItem) && !(p.getOffhandItem().getItem() instanceof BoneWhistleItem)) return;
         switch (e) {
@@ -57,6 +61,7 @@ public record WhistleOrderPayload(int order) implements CustomPacketPayload {
             case CHARGE -> WhistleOrders.give(p, WhistleRules.Order.CHARGE);
             case HOLD -> WhistleOrders.give(p, WhistleRules.Order.HOLD);
             case POSTS -> WhistleOrders.give(p, WhistleRules.Order.POSTS);
+            case FOCUS, ALL_IN, FALL_BACK -> {} // given above: they need no whistle
         }
     }
 }

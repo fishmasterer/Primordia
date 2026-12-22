@@ -28,6 +28,8 @@ final class CombatState {
     private int parried;
     private Phase phase = Phase.NONE;
     private int left;
+    /** How long the phase it is in lasts in all. */
+    private int length;
     private float lockedYaw;
     private Runnable strike = () -> {};
     /** What the running move was started on (its attack slot is on this one). */
@@ -51,6 +53,9 @@ final class CombatState {
 
     /** Spent or stunned: hits do {@link MoveRules#OPEN_MULTIPLIER}x. */
     boolean open() { return MoveRules.open(phase); }
+
+    /** Open for long enough that a whole pack goes in ({@link dev.primordia.core.companion.PackPlays#opening}). */
+    boolean opening() { return dev.primordia.core.companion.PackPlays.opening(phase, length); }
 
     /** Ticks left of the phase it is in. */
     int ticksLeft() { return left; }
@@ -257,7 +262,7 @@ final class CombatState {
     private void set(Phase p, int ticks) {
         if (p == Phase.RECOVERY) c.weakness().spent(ticks);
         phase = p;
-        left = ticks;
+        left = length = ticks;
         c.syncCombat(kind, phase, ticks);
     }
 }

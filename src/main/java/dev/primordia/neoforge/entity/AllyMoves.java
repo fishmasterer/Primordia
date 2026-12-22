@@ -1,6 +1,8 @@
 package dev.primordia.neoforge.entity;
 
 import dev.primordia.core.companion.MoveRules;
+import dev.primordia.core.companion.PackPlaces;
+import dev.primordia.core.companion.PackPlays;
 import dev.primordia.core.companion.SignatureMoves;
 import dev.primordia.core.companion.SignatureMoves.Signature;
 import dev.primordia.core.companion.StaggerRules;
@@ -22,7 +24,11 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
  */
 final class AllyMoves {
     private final CreatureEntity c;
+    private static final long NEVER = -1;
+
     private long readyAt, followUpAt;
+    /** Since when its signature has been saved for a better moment ({@link PackPlays#saves}). */
+    private long savedAt = NEVER;
 
     AllyMoves(CreatureEntity c) { this.c = c; }
 
@@ -31,21 +37,45 @@ final class AllyMoves {
     /** Charged and waiting for a target in range. */
     boolean ready() { return signature().isShot() ? c.moves().shotReady() : c.level().getGameTime() >= readyAt; }
 
+    /** Its own recharge is over, whatever its signature. */
+    boolean charged() { return c.level().getGameTime() >= readyAt; }
+
+    /** What it could add to this boss's stagger bar now, or is about to. */
+    double tips(LivingEntity boss) {
+        Signature s = signature();
+        double share = PackPlays.tips(s);
+        if (share <= 0) return 0;
+        boolean underWay = c.isCharging() || c.combat().kind() == s.kind && (c.combat().phase() == MoveRules.Phase.TELL || c.combat().phase() == MoveRules.Phase.STRIKE);
+        return underWay || charged() && !c.combat().busy() && PackPlan.reaches(c, s, boss) ? share : 0;
+    }
+
     boolean followUpReady(long now) { return now >= followUpAt; }
 
     void followedUp(long now) { followUpAt = now + dev.primordia.core.companion.BondPerks.FOLLOW_UP_COOLDOWN_TICKS; }
 
     /** Once per server tick, for tame creatures, after the combat state. */
     void tick() {
-        if (!c.isTame() || c.isDowned() || c.combat().busy() || c.isCharging() || !dev.primordia.neoforge.util.Ticks.every(c, 4) || !ready()) return;
+        if (!c.isTame() || c.isDowned() || c.combat().busy() || c.isCharging() || !dev.primordia.neoforge.util.Ticks.every(c, 4)) return;
         LivingEntity t = c.getTarget();
         if (t == null || !t.isAlive() || !c.canAttack(t)) return;
-        Signature s = signature();
-        if (s.isShot()) return; // CreatureMoves looses it, on the shot's own recharge
-        if (!SignatureMoves.inRange(s, c.distanceTo(t), c.getBbWidth() / 2, t.getBbWidth() / 2)
-                || !c.getSensing().hasLineOfSight(t)) return;
+        PackPlan plan = PackPlan.of(c);
+        boolean covers = plan != null && plan.covers(c); // a Runner's Nip for the fallen, whatever its own signature is
+        Signature s = covers ? Signature.NIP : signature();
+        if (s.isShot() || !charged()) return; // CreatureMoves looses a shot, on the shot's own recharge
+        if (!PackPlan.reaches(c, s, t)) return;
+        if (!covers && saves(plan, s)) return;
+        savedAt = NEVER;
+        if (covers) plan.covered(c);
         readyAt = c.level().getGameTime() + dev.primordia.core.companion.BondPerks.signatureCooldown(c.bond.tier());
         c.combat().allyTell(s.kind, () -> strike(s));
+    }
+
+    private boolean saves(PackPlan plan, Signature s) {
+        PackPlays.Fight fight = plan == null ? null : plan.fight(c);
+        long now = c.level().getGameTime();
+        if (fight == null || !PackPlays.saves(s, c.packFight().place() == PackPlaces.Place.CIRCLE, fight, savedAt == NEVER ? 0 : now - savedAt)) return false;
+        if (savedAt == NEVER) savedAt = now;
+        return true;
     }
 
     private void strike(Signature s) {
