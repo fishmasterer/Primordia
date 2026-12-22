@@ -33,7 +33,17 @@ public class GuardPostBlock extends Block {
     static final VoxelShape SHAPE = Block.box(5, 0, 5, 11, 16, 11);
 
     public enum Hung implements StringRepresentable {
-        NONE, SHIELD, BOW, CROSSBOW, TRIBE_SHIELD, TRIBE_BOW;
+        NONE, SHIELD, BOW, CROSSBOW, TRIBE_SHIELD, TRIBE_BOW, BALLISTA, WALL_CATAPULT, FIRE_POTS;
+
+        /** The siege engine set on the post, if one is: its guard works it. */
+        public java.util.Optional<dev.primordia.core.civ.war.EngineRules.Kind> engine() {
+            return java.util.Optional.ofNullable(switch (this) {
+                case BALLISTA -> dev.primordia.core.civ.war.EngineRules.Kind.BALLISTA;
+                case WALL_CATAPULT -> dev.primordia.core.civ.war.EngineRules.Kind.WALL_CATAPULT;
+                case FIRE_POTS -> dev.primordia.core.civ.war.EngineRules.Kind.FIRE_POTS;
+                default -> null;
+            });
+        }
 
         @Override
         public String getSerializedName() {
@@ -43,7 +53,7 @@ public class GuardPostBlock extends Block {
         public dev.primordia.core.civ.war.GuardRules.Token token() {
             return switch (this) {
                 case SHIELD, TRIBE_SHIELD -> dev.primordia.core.civ.war.GuardRules.Token.SHIELD;
-                case BOW, CROSSBOW, TRIBE_BOW -> dev.primordia.core.civ.war.GuardRules.Token.BOW;
+                case BOW, CROSSBOW, TRIBE_BOW, BALLISTA, WALL_CATAPULT, FIRE_POTS -> dev.primordia.core.civ.war.GuardRules.Token.BOW;
                 case NONE -> dev.primordia.core.civ.war.GuardRules.Token.NONE;
             };
         }
@@ -55,6 +65,9 @@ public class GuardPostBlock extends Block {
                 case CROSSBOW -> new ItemStack(Items.CROSSBOW);
                 case TRIBE_SHIELD -> new ItemStack(dev.primordia.neoforge.tribe.TribeHuts.tool("tribe_shield"));
                 case TRIBE_BOW -> new ItemStack(dev.primordia.neoforge.tribe.TribeHuts.tool("tribe_bow"));
+                case BALLISTA -> new ItemStack(TownEngines.BALLISTA.get());
+                case WALL_CATAPULT -> new ItemStack(TownEngines.WALL_CATAPULT.get());
+                case FIRE_POTS -> new ItemStack(TownEngines.FIRE_POTS.get());
                 case NONE -> ItemStack.EMPTY;
             };
         }
@@ -63,6 +76,9 @@ public class GuardPostBlock extends Block {
             if (s.is(Items.SHIELD)) return SHIELD;
             if (s.is(Items.BOW)) return BOW;
             if (s.is(Items.CROSSBOW)) return CROSSBOW;
+            if (s.is(TownEngines.BALLISTA.get())) return BALLISTA;
+            if (s.is(TownEngines.WALL_CATAPULT.get())) return WALL_CATAPULT;
+            if (s.is(TownEngines.FIRE_POTS.get())) return FIRE_POTS;
             if (dev.primordia.neoforge.tribe.TribeHuts.isTool(s, "tribe_shield")) return TRIBE_SHIELD;
             if (dev.primordia.neoforge.tribe.TribeHuts.isTool(s, "tribe_bow")) return TRIBE_BOW;
             return NONE;

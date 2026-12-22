@@ -17,6 +17,7 @@ public final class VehicleClient {
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
         e.registerEntityRenderer(Vehicles.VEHICLE.get(), VehicleRenderer::new);
+        e.registerEntityRenderer(dev.primordia.neoforge.civ.war.CityEngines.ENGINE.get(), SiegeEngineRenderer::new);
     }
 
     public static void open(WorkshopPayloads.Open msg) {

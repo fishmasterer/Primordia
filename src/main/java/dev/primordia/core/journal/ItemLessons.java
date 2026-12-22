@@ -78,6 +78,9 @@ public final class ItemLessons {
             Map.entry("charter", "charters"),
             Map.entry("guard_post", "defence"),
             Map.entry("war_banner", "defence"),
+            Map.entry("ballista", "defence"),
+            Map.entry("wall_catapult", "defence"),
+            Map.entry("fire_pots", "defence"),
             Map.entry("spire_stone", "spire"),
             Map.entry("star_core", "spire"),
             // Voyage

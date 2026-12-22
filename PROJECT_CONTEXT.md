@@ -72,6 +72,11 @@ recap card at each stage change.
   out of holes up to 12 deep, break thin walls when shut in, and after 20 seconds with no way to their target go back to
   their lair at full health (`core/companion/BossStuck`, `neoforge/entity/BossUnstick`). New boss spawns go through
   `progress/LairSites.settle`, which picks ground they fit on and saves the lair.
+- Siege engines (`core/civ/war/EngineRules`, `neoforge/civ/war/CityEngines`): a walled city's ballistae, catapults and
+  fire pots are display entities, never blocks, and each is worked by one of the city's own people. Counts follow the
+  city's size and trait only. What is hit or knocked out is saved with the siege; crews mend it by day. Towns hang the
+  same engines on Guard Posts (`TownEngines`). All shots go through `EngineShots`, which marks them before they land.
+  A town's vehicle beaten in a siege or raid is knocked out and towed home (`vehicle/KnockOuts`), elsewhere wrecked.
 - Arena lairs: a new Overworld lair is a levelled floor 14 blocks out to a ring two high with four gaps
   (`core/companion/ArenaRules`, `neoforge/progress/Arenas`), with stone pillars (badlands), trunks and tall ferns
   (jungle) or ice ridges (snow) inside. It leaves claimed land and anything people built, and two blocks round that. Rings
