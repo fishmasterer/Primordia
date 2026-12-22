@@ -334,6 +334,9 @@ public final class Talks {
             case "offer_yes", "offer_no" -> {
                 Calls.Call call = Calls.from(waiting(server, p.getUUID()), empireId).filter(c -> c.kind() == Calls.Kind.OFFER).orElse(null);
                 if (call == null) return false;
+                // Peace is the leader's to make or refuse; anyone else leaves the call waiting.
+                var t = dev.primordia.neoforge.civ.TownSavedData.get(server).get(town).orElse(null);
+                if (t == null || !dev.primordia.neoforge.civ.Roles.check(p, t, dev.primordia.core.civ.TownRoles.Act.LEAD)) return false;
                 for (ServerPlayer q : EmpireHails.online(server, town))
                     waiting(server, q.getUUID()).removeIf(c -> c.kind() == Calls.Kind.OFFER && c.empire().equals(empireId));
                 waiting(server, p.getUUID()).remove(call);

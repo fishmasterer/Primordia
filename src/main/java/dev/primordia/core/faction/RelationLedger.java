@@ -110,6 +110,8 @@ public final class RelationLedger {
     /**
      * As {@link #setStance(Side, Side, Stance, long)}; {@code agreed} means the other side has already said yes (an
      * empire's alliance roll, a peace it was paid for), so the meter's bands don't stand in the way. The cooldown does.
+     * Only an empire's deals pass {@code true}: no path between two players' towns may, since neither side's yes is
+     * rolled or paid for there.
      */
     public StanceResult setStance(Side x, Side y, Stance to, long now, boolean agreed) {
         if (x.equals(y)) return StanceResult.SAME_SIDE;

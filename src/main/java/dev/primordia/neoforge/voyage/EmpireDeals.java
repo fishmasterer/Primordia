@@ -242,14 +242,15 @@ final class EmpireDeals {
         if (index < 0 || index >= offers.length) return Optional.empty();
         if (askedToday(server, asked)) { Notify.bar(p, Notify.Tone.NOTE, "voyage.deal.asked_today", e.name()); return Optional.empty(); }
         int sum = offers[index];
-        if (Money.reach(p, town) < sum) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.no_money", Money.text(sum)); return Optional.empty(); }
-        markToday(server, asked);
+        if (Money.payer(p, town, sum).isEmpty()) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.no_money", Money.text(sum)); return Optional.empty(); }
         int price = Deals.starPrice(starWorth(server, empireId, e, s), Deals.seed(empireId, "star", s.address()));
         Deals.StarAnswer answer = Deals.starAnswer(sum, price, index == offers.length - 1);
+        // A sale is paid first: if the money can't be taken, nothing is spent, not even the bar.
+        if (answer.sold && !Money.payForTown(p, town, sum, MoneyRules.STAR)) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.no_money", Money.text(sum)); return Optional.empty(); }
+        markToday(server, asked);
         d.pacts.put(key, 0); // a sale spends the bar, and any refusal sets it back
         d.setDirty();
         if (answer.sold) {
-            if (!Money.payForTown(p, town, sum, MoneyRules.STAR)) return Optional.empty();
             EmpireHails.gain(server, town, empireId, s.address(), "bought");
             if (answer == Deals.StarAnswer.SOLD_GLADLY) Standing.feel(server, town, empireId, EmpireDeeds.GOOD_OFFER, 1, p);
         } else if (answer == Deals.StarAnswer.INSULTED) Standing.feel(server, town, empireId, EmpireDeeds.BAD_OFFER, 1, p);

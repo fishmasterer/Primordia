@@ -205,4 +205,44 @@ public final class DealGameTests {
         }
         helper.succeed();
     }
+
+    /** What speaks for the town needs the right: a citizen's ask, offer or peace changes nothing. */
+    @GameTest(template = "floor", batch = "voyage_deals", timeoutTicks = 100)
+    public static void aMemberWithoutTheRightChangesNothing(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper), b = TestPlayers.mock(helper), c = TestPlayers.mock(helper);
+        Town town = town(helper, p, "Rightwell");
+        for (ServerPlayer x : java.util.List.of(b, c)) { // three members, so the third is a plain citizen
+            dev.primordia.neoforge.team.Teams.offer(p, x);
+            dev.primordia.neoforge.team.Teams.offer(x, p);
+        }
+        var server = p.server;
+        EmpireGen.Realm realm = realm(helper, 0);
+        String id = realm.id(), home = EmpireLand.STAR + realm.home();
+        int star = EmpireRealms.forTestsBorderStar(server, id);
+        String place = EmpireLand.STAR + star;
+        try {
+            helper.assertTrue(dev.primordia.neoforge.civ.Roles.acting(server, town, c.getUUID()) == dev.primordia.core.civ.TownRoles.Rank.CITIZEN, "A citizen of the town");
+            stand(p, town, id, 50, Stance.NEUTRAL);
+            dev.primordia.neoforge.voyage.EmpireHails.forTestsDealt(server, town.id(), id);
+            Empires.forTestsAllyRoll(true);
+            helper.assertTrue(!Empires.act(c, home, "ally", "", false) && stance(p, town, id) == Stance.NEUTRAL, "A citizen can't ask for an alliance");
+            helper.assertTrue(!Empires.screen(p, home).getBoolean("AllyAsked"), "Nor use up the town's ask");
+
+            stand(p, town, id, 40, Stance.NEUTRAL);
+            helper.assertTrue(Empires.act(p, place, "pact", "", false), "The leader makes a pact");
+            Empires.forTestsPactBar(server, town.id(), id, 100);
+            purse(c, 1000);
+            helper.assertTrue(!Empires.act(c, place, "star", "0", false), "A citizen can't make an offer for a star");
+            helper.assertTrue(Empires.screen(p, place).getInt("Pact") == 100, "So the bar stays full: " + Empires.screen(p, place).getInt("Pact"));
+
+            stand(p, town, id, -60, Stance.WAR);
+            int[] offers = Empires.screen(c, home).getIntArray("PeaceOffers");
+            purse(c, offers[1]);
+            helper.assertTrue(!Empires.act(c, home, "peace", "1", false) && Money.balance(c) == offers[1] && stance(p, town, id) == Stance.WAR, "Nor offer peace for the town");
+            helper.assertTrue(!Standing.forTestsMemories(server, town.id(), id).containsKey(EmpireDeeds.BAD_OFFER), "So nothing is remembered against it");
+        } finally {
+            forget(p, town, id);
+        }
+        helper.succeed();
+    }
 }

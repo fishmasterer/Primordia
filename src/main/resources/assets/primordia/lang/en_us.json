@@ -4656,7 +4656,7 @@
   "primordia.ui.voyage.deal.chance.near_certain": "near certain",
   "primordia.ui.voyage.deal.why_asked": "asked today; ask again tomorrow",
   "primordia.ui.voyage.deal.star_line": "Make an offer for this star. It is worth about %s to you; a refusal sets the pact's bar back.",
-  "primordia.ui.voyage.deal.peace_line": "Offer peace for a sum. The sum is paid whether or not they take it.",
+  "primordia.ui.voyage.deal.peace_line": "Offer peace for a sum, worked from your own rank. It is paid whether or not they take it.",
   "primordia.ui.voyage.deal.offer_yes": "Take peace and %s",
   "primordia.ui.voyage.deal.offer_no": "Refuse",
   "primordia.ui.voyage.deal.offer": "%s sues for peace",

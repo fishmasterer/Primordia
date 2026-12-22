@@ -16,6 +16,7 @@ import dev.primordia.core.galaxy.EmpireLand;
 import dev.primordia.core.galaxy.Galaxy;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.money.MoneyRules;
+import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.voyage.ColonyRules;
 import dev.primordia.core.voyage.Deals;
 import dev.primordia.core.voyage.Empire;
@@ -560,6 +561,17 @@ public final class Empires {
             done = !act.equals("answer") && !act.equals("dismiss") && Talks.act(p, town.id(), empireId, e, act, arg);
             if (reach) Net.send(p, new VoyagePayloads.Envoy(screen(p, planetId)));
             return done;
+        }
+        // What speaks for the whole town needs the right: a stance its leader's, an offer for a star a steward's.
+        // Refused here, before anything is marked, rolled, paid or remembered.
+        TownRoles.Act needs = switch (act) {
+            case "ally", "end", "war", "peace" -> TownRoles.Act.LEAD;
+            case "star" -> TownRoles.Act.FUND;
+            default -> null;
+        };
+        if (needs != null && !dev.primordia.neoforge.civ.Roles.check(p, town, needs)) {
+            if (reach) Net.send(p, new VoyagePayloads.Envoy(screen(p, planetId)));
+            return false;
         }
         switch (act) {
             case "sell", "sellall" -> {
