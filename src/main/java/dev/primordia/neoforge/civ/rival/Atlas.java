@@ -64,6 +64,10 @@ public final class Atlas {
 
     /** Opens the map for a member of a town. */
     public static void open(ServerPlayer p) {
+        if (offWorld(p)) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.atlas.not_here");
+            return;
+        }
         Optional<OpenAtlasPayload> view = view(p);
         if (view.isEmpty()) {
             p.displayClientMessage(Component.literal(NO_TOWN).withStyle(ChatFormatting.RED), true);
@@ -156,11 +160,23 @@ public final class Atlas {
         return out;
     }
 
+    /**
+     * Whether the player is on another planet: the Atlas maps the town's home world only, and its nodes and Claim
+     * Posts belong there (a planet's ground is all ore, so a survey there would find a cave anywhere).
+     */
+    static boolean offWorld(ServerPlayer p) {
+        return dev.primordia.neoforge.voyage.Planets.at(p.level()).isPresent();
+    }
+
     /** Sneak-use: survey the ground here as a Claim Post would; a hit is marked for the whole town. */
     public static Optional<ClaimNodes.Kind> survey(ServerPlayer p) {
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
         if (t.isEmpty()) {
             p.displayClientMessage(Component.literal(NO_TOWN).withStyle(ChatFormatting.RED), true);
+            return Optional.empty();
+        }
+        if (offWorld(p)) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.atlas.no_survey_here");
             return Optional.empty();
         }
         ServerLevel level = p.serverLevel();

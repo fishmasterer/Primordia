@@ -64,6 +64,7 @@ public final class Progression {
         NeoForge.EVENT_BUS.addListener(Progression::onDeath);
         NeoForge.EVENT_BUS.addListener(Progression::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(GeneticSampleItem::pickup);
+        Samples.register();
         Giants.register();
         dev.primordia.neoforge.entity.BossRecovery.register();
         Onboarding.register();
@@ -176,7 +177,7 @@ public final class Progression {
             missing.add(id);
         }
         String part = dev.primordia.core.progress.MobParts.pick(missing, victim.getRandom().nextDouble(), victim.getRandom().nextInt(Math.max(1, missing.size())));
-        if (part != null) victim.spawnAtLocation(GeneticSampleItem.of(part));
+        if (part != null) Samples.give(player, part, victim);
     }
 
     private static void onDeath(LivingDeathEvent e) {

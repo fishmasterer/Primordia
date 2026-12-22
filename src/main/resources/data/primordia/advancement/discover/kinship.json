@@ -1,10 +1,10 @@
 {
   "display": {
     "icon": {
-      "id": "primordia:kinship_charm"
+      "id": "minecraft:bone"
     },
     "title": "Kindred Spirits",
-    "description": "Craft a Kinship Charm to team up with another player",
+    "description": "Team up with another player: sneak and right-click them with an empty hand",
     "frame": "task",
     "show_toast": true,
     "announce_to_chat": false,
@@ -12,14 +12,7 @@
   },
   "criteria": {
     "done": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [
-          {
-            "items": "primordia:kinship_charm"
-          }
-        ]
-      }
+      "trigger": "minecraft:impossible"
     }
   },
   "parent": "primordia:discover/befriend"

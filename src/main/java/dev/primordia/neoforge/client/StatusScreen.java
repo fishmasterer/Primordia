@@ -44,7 +44,7 @@ public class StatusScreen extends Screen {
     }
 
     /** The status card is a naturalist's specimen sheet. */
-    private static final Theme T = Theme.SPECIMEN;
+    private static final Theme T = Theme.CREATURE;
 
     @Override
     protected void init() {

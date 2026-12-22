@@ -27,12 +27,28 @@ public class WindupMeleeGoal extends MeleeAttackGoal {
     }
 
     @Override
+    public void start() {
+        super.start();
+        if (ashore(mob.getTarget())) mob.getNavigation().stop();
+    }
+
+    /** On dry ground in reach of a boss in the water, which it doesn't follow in. */
+    private boolean ashore(LivingEntity t) {
+        return t instanceof CreatureEntity boss && creature.packFight().placeBoss() == boss && DryFeet.keeps(creature, boss);
+    }
+
+    @Override
     public void tick() {
         // While a move runs (any move: its tell, a leap, the recovery) the move owns the body: no chasing or turning.
         if (creature.combat().busy() || creature.combat().pinned() || creature.bossUnstick().leaping()) return;
         LivingEntity t = mob.getTarget();
         if (t != null && !creature.combat().slotFree(t)) {
             circle(t);
+            return;
+        }
+        if (ashore(t)) {
+            super.tick();
+            mob.getNavigation().stop(); // it bites from where it stands
             return;
         }
         if (t != null && !holdsFront() && goRound(t)) return;

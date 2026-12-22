@@ -365,17 +365,31 @@ public final class Voyage {
     }
 
     /** The goal tracker in Voyage, and for a town member who has finished Civilization and not yet placed the pad. */
-    public static java.util.List<dev.primordia.core.progress.CreatureGoals.Goal> goals(ServerPlayer p) {
-        java.util.List<dev.primordia.core.progress.CreatureGoals.Goal> out = new java.util.ArrayList<>();
+    /** What the Voyage guide needs to know about a player and their team. */
+    public static dev.primordia.core.voyage.VoyageGuide.State guideState(ServerPlayer p) {
         boolean pad = town(p).map(t -> Data.get(p.server).pad(t.id()).isPresent()).orElse(false);
-        if (!pad) {
-            out.add(new dev.primordia.core.progress.CreatureGoals.Goal("Craft a Launch Pad from your Star Core and place it in your town", 0, 1));
-            return out;
-        }
-        Optional<ShipRecord> ship = Data.get(p.server).ship(p.getUUID());
-        if (ship.isEmpty() || ship.get().body() == null)
-            out.add(new dev.primordia.core.progress.CreatureGoals.Goal("Make your ship at the Launch Pad", 0, 1));
-        else out.add(new dev.primordia.core.progress.CreatureGoals.Goal("Take the helm and fly over the lands you won", 1, 1));
+        boolean ship = Data.get(p.server).ship(p.getUUID()).map(r -> r.body() != null).orElse(false);
+        boolean done = dev.primordia.neoforge.data.Evolution.get(p).stages().completed().contains(Stage.VOYAGE);
+        return new dev.primordia.core.voyage.VoyageGuide.State(pad, ship,
+                Deeds.teamCount(p, dev.primordia.api.event.DeedEvent.PLANET_LANDED),
+                Deeds.teamCount(p, dev.primordia.api.event.DeedEvent.SPECIES_SURVEYED),
+                Deeds.teamCount(p, dev.primordia.api.event.DeedEvent.COLONY_FOUNDED),
+                Deeds.teamCount(p, dev.primordia.api.event.DeedEvent.EMPIRE_MET),
+                Deeds.teamCount(p, dev.primordia.api.event.DeedEvent.SPICE_SOLD),
+                Deeds.teamCount(p, dev.primordia.api.event.DeedEvent.JOB_DONE),
+                Deeds.teamCount(p, dev.primordia.api.event.DeedEvent.STAR_CHARTED),
+                PlanetLife.waymarks(p), PlanetLife.kilnNeeds(), done);
+    }
+
+    /** The Voyage stage's pinned line: the Waymarks' marks, then the Kiln. */
+    public static Optional<dev.primordia.core.progress.CreatureGoals.Goal> stageGoal(ServerPlayer p) {
+        return dev.primordia.core.voyage.VoyageGuide.stageGoal(guideState(p));
+    }
+
+    public static java.util.List<dev.primordia.core.progress.CreatureGoals.Goal> goals(ServerPlayer p) {
+        // Off a planet with life: the stage's road (VoyageGuide), counted for the whole team.
+        java.util.List<dev.primordia.core.progress.CreatureGoals.Goal> out = new java.util.ArrayList<>(
+                dev.primordia.core.voyage.VoyageGuide.steps(guideState(p)));
         // On a planet with life, the tracker walks through its firsts: survey, the apex, the Waymark.
         Planets.entryAt(p.level()).filter(e -> !e.getValue().life().isNone()).ifPresent(e -> {
             out.clear();

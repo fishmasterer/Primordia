@@ -16,6 +16,7 @@ import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.progress.ApexDesigns;
 import dev.primordia.neoforge.progress.LairSites;
+import dev.primordia.neoforge.progress.PlanetArenas;
 import dev.primordia.neoforge.progress.GeneticSampleItem;
 import dev.primordia.neoforge.progress.Progression;
 import dev.primordia.neoforge.progress.WildSpawns;
@@ -436,7 +437,12 @@ public final class PlanetLife {
         if (!level.getBlockState(at).is(Voyage.WAYMARK.get())) {
             if (kiln) buildForge(level, at, kilnLit(p.server));
             // One that was found and broken goes back up no wider than it was.
-            else build(level, at, d.waymark(planetId).isPresent() ? waymarkRing(level, at) : WAYMARK_RADIUS);
+            else {
+                boolean found = d.waymark(planetId).isPresent();
+                PlanetArenas.Kind kind = PlanetArenas.Kind.of(planet.life().apex());
+                if (found && !PlanetArenas.stands(level, at, kind)) kind = PlanetArenas.Kind.PLAIN;
+                build(level, at, found ? waymarkRing(level, at) : WAYMARK_RADIUS, kind);
+            }
             d.setWaymark(planetId, new Voyage.Site(Planets.dim(level), at));
         }
         if (!planet.life().hasApex()) { // a dead world: no apex, and the Waymark wakes when the outpost's land is Living
@@ -461,7 +467,9 @@ public final class PlanetLife {
         CreatureEntity apex = Primordia.CREATURE.get().create(level);
         if (apex == null) return;
         apex.setGenome(ApexDesigns.load(level, ResourceLocation.parse(planet.life().apex())));
-        apex.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 3.5, level.getRandom().nextFloat() * 360, 0);
+        // Undertow wakes at the bottom of its pool.
+        int down = PlanetArenas.stands(level, at, PlanetArenas.Kind.POOL) ? ArenaRules.DEEPEST : 0;
+        apex.moveTo(at.getX() + 0.5, at.getY() - down, at.getZ() + 3.5, level.getRandom().nextFloat() * 360, 0);
         apex.setRank(dev.primordia.core.progress.StageGoals.Rank.APEX);
         if (planet.hazards().contains(dev.primordia.core.voyage.Hazard.HEAT.id)) apex.setHeatproof(true); // it lives by the lava
         LairSites.settle(level, apex, apex.blockPosition(), apex.blockPosition(), at, ring);
@@ -475,9 +483,10 @@ public final class PlanetLife {
     /**
      * The Waymark: a low dais of dark stone, the mark on a plinth at its centre, and a ring of standing stones tipped
      * with amethyst, tall enough to see across a crater. The floor inside the stones is where its apex is fought.
-     * Claimed land and anything people built stays, but for the middle few blocks.
+     * Claimed land and anything people built stays, but for the middle few blocks. Selke's and Loft's are then made
+     * into a pool and a shelf in the sky ({@link PlanetArenas}).
      */
-    static void build(ServerLevel level, BlockPos at, int r) {
+    static void build(ServerLevel level, BlockPos at, int r, PlanetArenas.Kind kind) {
         BlockState dais = Blocks.POLISHED_DEEPSLATE.defaultBlockState(), rim = Blocks.SMOOTH_BASALT.defaultBlockState();
         for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
             double dist = Math.sqrt(x * x + z * z);
@@ -498,6 +507,7 @@ public final class PlanetLife {
             level.setBlock(foot.above(h), Blocks.AMETHYST_BLOCK.defaultBlockState(), 3);
             level.setBlock(foot.above(h + 1), Blocks.AMETHYST_CLUSTER.defaultBlockState(), 3);
         }
+        PlanetArenas.build(level, at, kind);
     }
 
     /**
@@ -558,7 +568,7 @@ public final class PlanetLife {
         }
         if (how.equals("calmed")) d.addFirst(p.getUUID(), id, SurveyRules.APEX_CALMED);
         first(p, id, planet, SurveyRules.APEX);
-        for (String part : family(planet)) apex.spawnAtLocation(GeneticSampleItem.of(part));
+        for (String part : family(planet)) dev.primordia.neoforge.progress.Samples.give(p, part, apex);
         p.serverLevel().playSound(null, apex.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 1.0f, 0.9f);
         if (planet.ring() == 0) Notify.event(p, "voyage", how.equals("calmed") ? "voyage.kiln.keeper_calmed" : "voyage.kiln.keeper_defeated", apex.getName().getString());
         else if (!planet.life().hasWaymark()) Notify.event(p, "voyage", how.equals("calmed") ? "voyage.life.apex_calmed_lair" : "voyage.life.apex_defeated_lair",
@@ -796,13 +806,23 @@ public final class PlanetLife {
 
     /** Builds a new Waymark, and says how far out its stones are found to be. */
     public static int forTestsBuild(ServerLevel level, BlockPos at) {
-        build(level, at, WAYMARK_RADIUS);
+        return forTestsBuild(level, at, PlanetArenas.Kind.PLAIN);
+    }
+
+    public static int forTestsBuild(ServerLevel level, BlockPos at, PlanetArenas.Kind kind) {
+        build(level, at, WAYMARK_RADIUS, kind);
         return waymarkRing(level, at);
     }
 
     /** Wakes a planet's Waymark at {@code at} with the block alone standing in for the built structure. */
     public static void forTestsWake(ServerPlayer p, ServerLevel level, String planetId, BlockPos at) {
         level.setBlockAndUpdate(at, Voyage.WAYMARK.get().defaultBlockState());
+        Voyage.Data.get(p.server).setWaymark(planetId, new Voyage.Site(Planets.dim(level), at));
+        wake(p, level, planetId, Planets.get(planetId).orElseThrow(), at);
+    }
+
+    /** Comes back to a Waymark that was found at {@code at} and has gone since. */
+    public static void forTestsRepair(ServerPlayer p, ServerLevel level, String planetId, BlockPos at) {
         Voyage.Data.get(p.server).setWaymark(planetId, new Voyage.Site(Planets.dim(level), at));
         wake(p, level, planetId, Planets.get(planetId).orElseThrow(), at);
     }

@@ -1,0 +1,77 @@
+package dev.primordia.core.voyage;
+
+import dev.primordia.core.progress.CreatureGoals.Goal;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * The Voyage stage's guidance, as {@link dev.primordia.core.civ.CivGuide} is the town's: the whole stage in one pinned
+ * line (the Waymarks' marks, then the Kiln), and under it the next few things a new pilot hasn't done yet, in the
+ * order the stage teaches them. Everything counts for the team: a step one teammate has done is done for all, so a
+ * crew reads the same road. On a planet with life, the planet's own firsts take over the tracker (in {@code Voyage}).
+ * Pure.
+ *
+ * <p>Steps that wait on features still landing (sick planets, more empire jobs, wild events) get a line here when
+ * they merge; see {@code docs/guidance.md}.
+ */
+public final class VoyageGuide {
+    private VoyageGuide() {}
+
+    /** At most this many next steps at once. */
+    public static final int MAX_STEPS = 3;
+
+    /**
+     * What the guide needs to know, counted for the whole team.
+     *
+     * @param pad         the town has a Launch Pad
+     * @param ship        the player has a ship made (not only a record)
+     * @param landed      planets landed on
+     * @param surveyed    species surveyed
+     * @param outposts    colonies the town has founded
+     * @param empiresMet  empires the team has met
+     * @param spiceSold   lots of spice sold
+     * @param jobsDone    empire or town jobs finished
+     * @param charted     stars charted
+     * @param marks       Waymarks' marks the team holds, of {@code marksNeeded}
+     * @param done        the Kiln is rekindled for this player: the stage is over
+     */
+    public record State(boolean pad, boolean ship, int landed, int surveyed, int outposts, int empiresMet, int spiceSold,
+                        int jobsDone, int charted, int marks, int marksNeeded, boolean done) {}
+
+    /** The pinned line: the point of the stage. Empty before the pad, and once the Kiln is lit. */
+    public static Optional<Goal> stageGoal(State s) {
+        if (s.done() || !s.pad()) return Optional.empty();
+        int need = Math.max(1, s.marksNeeded());
+        if (s.marks() >= need) return Optional.of(new Goal("Goal: rekindle the Kiln at the heart of the galaxy", 0, 1));
+        return Optional.of(new Goal("Goal: take the Waymarks' marks, then rekindle the Kiln (" + s.marks() + "/" + need + ")",
+                s.marks(), need));
+    }
+
+    /** The next steps, first things first. */
+    public static List<Goal> steps(State s) {
+        List<Goal> out = new ArrayList<>();
+        if (!s.pad()) {
+            out.add(new Goal("Craft a Launch Pad from your Star Core and place it in your town", 0, 1));
+            return out;
+        }
+        if (!s.ship()) {
+            out.add(new Goal("Make your ship: use the Launch Pad", 0, 1));
+            return out;
+        }
+        if (s.done()) return out;
+        if (s.landed() == 0) out.add(new Goal("Land on a planet: at the helm, open the galaxy map and pick one", 0, 1));
+        if (s.surveyed() == 0) out.add(new Goal("Survey a planet's creature with a Survey Lens", 0, 1));
+        if (s.landed() > 0 && s.outposts() == 0) out.add(new Goal("Found an outpost: use the Outpost Kit on a planet", 0, 1));
+        if (s.empiresMet() == 0) out.add(new Goal("Meet an empire: hail it from the galaxy map at its star", 0, 1));
+        if (s.spiceSold() == 0) out.add(new Goal("Sell spice to an envoy at a Trade Post", 0, 1));
+        if (s.empiresMet() > 0 && s.jobsDone() == 0) out.add(new Goal("Do a job for an empire: Jobs, when you hail it", 0, 1));
+        if (s.charted() == 0) out.add(new Goal("Warp to a dim star to chart it", 0, 1));
+        int need = Math.max(1, s.marksNeeded());
+        if (s.marks() < need)
+            out.add(new Goal("Take a Waymark's mark: calm or defeat a planet's apex (" + s.marks() + "/" + need + ")", s.marks(), need));
+        else out.add(new Goal("Rekindle the Kiln: warp to the centre of the galaxy", 0, 1));
+        return out.size() > MAX_STEPS ? List.copyOf(out.subList(0, MAX_STEPS)) : out;
+    }
+}

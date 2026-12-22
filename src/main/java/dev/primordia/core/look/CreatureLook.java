@@ -352,7 +352,9 @@ public final class CreatureLook {
         double dreaming = CreatureRig.dream(life.seed(), t) * life.rest();
 
         // A sculpted body is drawn on the same frames as the boxes, once the head's pose is known.
-        record Sculpted(String group, Frame at, double longer) {}
+        // reach: how long the stretch of body it covers is, in blocks; each piece is stretched from its own length to
+        // fill it, so pieces sculpted shorter than the boxes they replace still meet their neighbours.
+        record Sculpted(String group, Frame at, double reach) {}
         List<Sculpted> sculpted = new ArrayList<>();
         Map<String, Frame> groupAt = new HashMap<>();
 
@@ -361,7 +363,7 @@ public final class CreatureLook {
             if (p.s0 < 0 || p.kind == Kind.HEAD || p.kind == Kind.NECK || p.kind == Kind.TAIL1 && tailless()) continue;
             Vec3 a = spine.pointAt(p.s0), b = spine.pointAt(p.s1);
             int dropPx = p.kind == Kind.HIPS ? 0 : 0;
-            if (kit != null) sculpted.add(new Sculpted(group(p.kind), pieceFrame(a, b), 1));
+            if (kit != null) sculpted.add(new Sculpted(group(p.kind), pieceFrame(a, b), b.sub(a).length()));
             else spineBox(out, p, a, b, dropPx);
         }
 
@@ -399,7 +401,10 @@ public final class CreatureLook {
             d = BodyMesher.rotate(d, Vec3.UP, (wag + 0.6 * bend) * follow).normalize();
             Vec3 end = joint.add(d.scale(p.d * PX));
             if (tailless()) { }
-            else if (kit != null) sculpted.add(new Sculpted(group(k), pieceFrame(end, joint), 1));
+            else if (kit != null) {
+                Vec3 from = joint.sub(dir.scale(PX)); // back over the 1 px left between it and the piece before
+                sculpted.add(new Sculpted(group(k), pieceFrame(end, from), end.sub(from).length()));
+            }
             else spineBox(out, p, end, joint, 0);
             joint = end.sub(d.scale(PX));
             dir = d;
@@ -458,8 +463,11 @@ public final class CreatureLook {
         boolean threat = attack > 0 && !face.downed();
         if (kit != null) {
             Vec3 neckFrom = neckBase.add(flatFwd.scale(-PX));
-            sculpted.add(new Sculpted("neck", pieceFrame(neckFrom, headBack), Math.max(1, headBack.sub(neckFrom).length() / (neck.d * PX))));
-            sculpted.add(new Sculpted("head", headFrame, 1));
+            // The neck runs from the chest to the back of the sculpted head (not the plain box's), and is stretched
+            // from its own length, so a short sculpted neck on a long spine still meets the head.
+            Vec3 kitHeadBack = headCentre.sub(hz.scale(Math.max(0, kit.reach("head")[1]) * kit.size() * PX));
+            sculpted.add(new Sculpted("neck", pieceFrame(neckFrom, kitHeadBack), kitHeadBack.sub(neckFrom).length()));
+            sculpted.add(new Sculpted("head", headFrame, 0));
             // The model's own motion: its jaw, its clips, and whatever sways or flicks by its name.
             Map<String, Vec3> bp = new HashMap<>();
             PartAnim.Clip biteClip = kit.art().anim().clip("bite"), idleClip = kit.art().anim().clip("idle"), flare = kit.art().anim().clip("flare");
@@ -488,7 +496,9 @@ public final class CreatureLook {
             for (Sculpted s : sculpted) {
                 groupAt.put(s.group(), s.at());
                 if (!kit.has(s.group())) continue;
-                Vec3 st = s.group().equals("head") ? ONE.scale(kit.size()) : new Vec3(girth, girth, kit.size() * s.longer());
+                double[] own = kit.reach(s.group());
+                double longer = own[1] > own[0] ? Math.max(1, s.reach() / ((own[1] - own[0]) * kit.size() * PX)) : 1;
+                Vec3 st = s.group().equals("head") ? ONE.scale(kit.size()) : new Vec3(girth, girth, kit.size() * longer);
                 pose(out, kit.art(), s.at(), bp, 0, 0, 0, b -> kit.has(b.name()) && kit.art().geo().under(b, s.group()), st);
             }
         } else {
