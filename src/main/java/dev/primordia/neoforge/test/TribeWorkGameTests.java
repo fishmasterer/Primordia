@@ -194,6 +194,42 @@ public final class TribeWorkGameTests {
         helper.succeed();
     }
 
+    /** A Hauler gives up on an item it can't reach, though it is the nearest, and carries the next one home. */
+    @GameTest(template = "floor", batch = "tribe_haul", timeoutTicks = 1600)
+    public static void haulerGivesUpOnWhatItCannotReach(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, UUID.randomUUID(), Diet.OMNIVORE, 1, kin);
+        CreatureEntity c = kin.get(0);
+        t = t.withRole(c.getUUID(), dev.primordia.core.job.JobCatalogue.HAULER).storeFood(200).tribe();
+        TribeSavedData.get(server).put(t);
+        targets(helper, t, dev.primordia.core.job.JobCatalogue.HAULER, 1);
+        TribeRoles.setOrder(server, t, TribeOrder.WORK);
+        for (int y = 1; y <= 4; y++) helper.setBlock(new BlockPos(1, y, 6), net.minecraft.world.level.block.Blocks.STONE);
+        var high = helper.spawnItem(net.minecraft.world.item.Items.BONE, 1.5f, 5.1f, 6.5f);
+        high.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        var low = helper.spawnItem(net.minecraft.world.item.Items.OAK_LOG, 6.5f, 1.1f, 1.5f);
+        low.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        // Both have lain long enough, and nothing other tests left lying distracts it. It starts under the high one.
+        var totem = helper.absolutePos(TOTEM);
+        for (var e : helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(totem).inflate(64)))
+            if (e != high && e != low) e.discard();
+        for (var e : List.of(high, low)) {
+            var tag = e.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            tag.putShort("Age", (short) 400);
+            tag.putShort("PickupDelay", (short) 0);
+            e.load(tag);
+        }
+        c.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 1, 6.5)));
+        UUID tid = t.id();
+        helper.succeedWhen(() -> {
+            helper.assertTrue(!low.isAlive(), "The one in reach is carried off: " + dev.primordia.neoforge.job.Activities.of(c.getUUID())
+                    + " at " + helper.relativePos(c.blockPosition()));
+            helper.assertTrue(high.isAlive(), "The one out of reach stays");
+            cleanUp(helper, TribeSavedData.get(server).get(tid).orElseThrow());
+        });
+    }
+
     /** Nobody idles (job system step 4): a hunter with no prey scouts, low food pulls builders in, and a stuck member shows a bubble. */
     @GameTest(template = "floor", batch = "tribe_nights", timeoutTicks = 300)
     public static void huntersWithNoPreyScout(GameTestHelper helper) {

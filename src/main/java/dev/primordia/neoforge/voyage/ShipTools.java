@@ -107,6 +107,15 @@ public final class ShipTools {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.RideClient.ride(msg)));
         r.playToClient(VoyagePayloads.Crew.TYPE, VoyagePayloads.Crew.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.RideCrew.seen(msg)));
+        r.playToServer(VoyagePayloads.SeeOut.TYPE, VoyagePayloads.SeeOut.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer p) Outlook.ask(p, msg.on());
+        }));
+        r.playToClient(VoyagePayloads.LandSeen.TYPE, VoyagePayloads.LandSeen.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.RideOutside.land(msg)));
+        r.playToClient(VoyagePayloads.HullSeen.TYPE, VoyagePayloads.HullSeen.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.RideOutside.hull(msg)));
+        r.playToClient(VoyagePayloads.ShipsSeen.TYPE, VoyagePayloads.ShipsSeen.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.RideOutside.ships(msg)));
         r.playToClient(VoyagePayloads.Airlock.TYPE, VoyagePayloads.Airlock.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.RideClient.airlock(msg.shut())));
         r.playToClient(VoyagePayloads.ToolUsed.TYPE, VoyagePayloads.ToolUsed.STREAM_CODEC,

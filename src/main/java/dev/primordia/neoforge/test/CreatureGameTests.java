@@ -2754,26 +2754,29 @@ public final class CreatureGameTests {
         var by = helper.getLevel().damageSources().mobAttack(boss);
         float[] took = new float[3];
         boss.setTarget(p);
-        for (int i = 0; i < 3; i++) { // a plain hit; in a tail slam at someone else; in one at it
-            if (i == 1) {
-                boss.setTarget(pet);
-                pet.moveTo(boss.getX(), boss.getY(), boss.getZ() - 1.5);
-                boss.hurt(helper.getLevel().damageSources().mobAttack(pet), 1);
-                helper.assertTrue(boss.isWindingUp() && dev.primordia.core.companion.MoveRules.wide(boss.combatKind()), "Setup: it winds up a slam: " + boss.combatKind());
-                boss.setTarget(p);
-            }
-            if (i == 2) boss.setTarget(pet);
+        // A plain hit; then in a tail slam at someone else; then in one at it.
+        java.util.function.IntConsumer strike = i -> {
             pet.setHealth(pet.getMaxHealth());
             pet.invulnerableTime = 0;
             pet.hurt(by, 4);
             took[i] = pet.getMaxHealth() - pet.getHealth();
-        }
-        helper.assertTrue(took[0] > 0 && Math.abs(took[1] - took[0] / 2) < 0.3 && Math.abs(took[2] - took[0]) < 0.01, "Took " + java.util.Arrays.toString(took));
-        String odds = dev.primordia.neoforge.entity.Mights.odds(p, boss);
-        helper.assertTrue(odds.endsWith("|" + pet.getName().getString()) && java.util.Set.of("outmatched", "even", "strong").contains(odds.split("\\|")[0]), "Odds: " + odds);
-        helper.assertTrue(dev.primordia.neoforge.entity.Mights.odds(p, pet).isEmpty(), "Only a boss has odds");
-        boss.discard();
-        helper.succeed();
+        };
+        strike.accept(0);
+        boss.setTarget(pet);
+        pet.moveTo(boss.getX(), boss.getY(), boss.getZ() - 1.5);
+        boss.hurt(helper.getLevel().damageSources().mobAttack(pet), 1);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(boss.isWindingUp() && dev.primordia.core.companion.MoveRules.wide(boss.combatKind()), "Setup: it winds up a slam: " + boss.combatKind());
+            boss.setTarget(p);
+            strike.accept(1);
+            boss.setTarget(pet);
+            strike.accept(2);
+            helper.assertTrue(took[0] > 0 && Math.abs(took[1] - took[0] / 2) < 0.3 && Math.abs(took[2] - took[0]) < 0.01, "Took " + java.util.Arrays.toString(took));
+            String odds = dev.primordia.neoforge.entity.Mights.odds(p, boss);
+            helper.assertTrue(odds.endsWith("|" + pet.getName().getString()) && java.util.Set.of("outmatched", "even", "strong").contains(odds.split("\\|")[0]), "Odds: " + odds);
+            helper.assertTrue(dev.primordia.neoforge.entity.Mights.odds(p, pet).isEmpty(), "Only a boss has odds");
+            boss.discard();
+        });
     }
 
     /** A companion never turns on a creature its owner is winning over, and steps out of the way of their work. */
@@ -2895,7 +2898,7 @@ public final class CreatureGameTests {
         clearArena(helper);
         ServerPlayer p = playerNear(helper);
         p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(0.5, 1, 0.5)));
-        var golem = helper.spawn(EntityType.IRON_GOLEM, new net.minecraft.world.phys.Vec3(3.5, 1, 6));
+        var golem = helper.spawn(EntityType.IRON_GOLEM, new net.minecraft.world.phys.Vec3(3.5, 0, 6)); // on the ground: a block up it hung at the edge of the bite's reach
         golem.setNoAi(true);
         golem.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);
         golem.setHealth(1000);

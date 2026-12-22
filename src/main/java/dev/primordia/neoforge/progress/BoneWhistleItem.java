@@ -123,6 +123,22 @@ public class BoneWhistleItem extends Item {
      * (and a party following you) attacks it; at the ground, both hold there. Returns false when it points at the sky.
      */
     static boolean point(ServerPlayer sp) {
+        Aim aim = aim(sp);
+        if (aim.target() != null) {
+            boolean party = !(aim.target() instanceof Player) && dev.primordia.neoforge.tribe.Party.attack(sp, aim.target());
+            boolean pack = PackCommands.attack(sp, aim.target()) > 0;
+            return party || pack;
+        }
+        if (aim.block().getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) return false;
+        boolean party = dev.primordia.neoforge.tribe.Party.command(sp, aim.block().getBlockPos());
+        boolean pack = PackCommands.hold(sp, aim.block().getBlockPos()) > 0;
+        return party || pack;
+    }
+
+    /** What a player looks at within {@link #RANGE}: a living thing that isn't their own creature (or null), and the block behind it. */
+    public record Aim(@org.jetbrains.annotations.Nullable LivingEntity target, net.minecraft.world.phys.BlockHitResult block) {}
+
+    public static Aim aim(ServerPlayer sp) {
         var eye = sp.getEyePosition();
         var look = sp.getViewVector(1).scale(RANGE);
         var end = eye.add(look);
@@ -132,15 +148,7 @@ public class BoneWhistleItem extends Item {
         var hit = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(sp, eye, eye.add(sp.getViewVector(1).scale(reach)),
                 sp.getBoundingBox().expandTowards(look).inflate(1), e -> e instanceof LivingEntity l && l.isAlive() && !e.isSpectator()
                         && !(e instanceof CreatureEntity c && c.isOwnedBy(sp)), reach * reach);
-        if (hit != null && hit.getEntity() instanceof LivingEntity target) {
-            boolean party = !(target instanceof Player) && dev.primordia.neoforge.tribe.Party.attack(sp, target);
-            boolean pack = PackCommands.attack(sp, target) > 0;
-            return party || pack;
-        }
-        if (block.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) return false;
-        boolean party = dev.primordia.neoforge.tribe.Party.command(sp, block.getBlockPos());
-        boolean pack = PackCommands.hold(sp, block.getBlockPos()) > 0;
-        return party || pack;
+        return new Aim(hit != null && hit.getEntity() instanceof LivingEntity target ? target : null, block);
     }
 
     @Override

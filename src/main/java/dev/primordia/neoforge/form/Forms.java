@@ -541,6 +541,7 @@ public final class Forms {
     }
 
     public static void revive(ServerPlayer p, net.minecraft.world.entity.LivingEntity by) {
+        dev.primordia.neoforge.entity.BossThreat.gotUp(by, p);
         downed.get().remove(p.getUUID());
         p.setHealth(p.getMaxHealth() * (float) CompanionRules.REVIVE_HEALTH);
         p.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
