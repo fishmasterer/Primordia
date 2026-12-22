@@ -39,6 +39,7 @@ import dev.primordia.core.voyage.ship.ShipLayout.Placed;
 import dev.primordia.core.voyage.ship.ShipReasons;
 import dev.primordia.core.voyage.ship.ShipStats;
 import dev.primordia.core.voyage.ship.Side;
+import dev.primordia.core.voyage.ship.SteerRules;
 import dev.primordia.core.voyage.ship.Snap;
 import dev.primordia.core.voyage.ship.Yards;
 
@@ -1054,6 +1055,63 @@ public final class ShipyardTests {
         check("the frame doesn't change", ShipMesh.model(DART).seats().length == ShipStats.of(DART).seats());
     }
 
+    /** A ship someone else flies, over a line whose messages come late and in pairs: the game's own way, and ours. */
+    static void glides() {
+        double[] rough = new double[2], even = new double[2];
+        for (int way = 0; way < 2; way++) {
+            var glide = new dev.primordia.core.voyage.ship.Glide();
+            Random rnd = new Random(9);
+            double at = 0, yaw = 350, goal = 0, turned = 350, was = 0, most = 0, least = 1e9, behind = 0;
+            int left = 0;
+            for (int i = 0; i < 400; i++) {
+                double x = 0.8 * i, h = 350 + 3 * i;
+                // One tick in three brings nothing, and the next brings where it is by then. Headings come in 256ths of a circle.
+                if (rnd.nextInt(3) > 0) {
+                    goal = x;
+                    turned = Math.floor(SteerRules.wrap(h) * 256 / 360) * 360 / 256;
+                    left = 3;
+                    glide.to(new double[]{at, 0, 0, yaw}, goal, 0, 0, turned);
+                }
+                double next = at, to = yaw;
+                if (way == 0 && left > 0) {
+                    next += (goal - at) / left;
+                    to += SteerRules.wrap(turned - yaw) / left--;
+                } else if (way == 1) {
+                    double[] g = glide.step();
+                    next = g[0];
+                    to = yaw + SteerRules.wrap(g[3] - yaw);
+                }
+                if (i > 40) {
+                    double step = next - at;
+                    rough[way] = Math.max(rough[way], Math.abs(step - was));
+                    even[way] = Math.max(even[way], Math.abs(to - yaw - 3));
+                    behind = Math.max(behind, x - next);
+                    least = Math.min(least, step);
+                }
+                was = next - at;
+                at = next;
+                yaw = to;
+            }
+            if (way == 1) check("a ship someone else flies never stops or goes back, and is not far behind: " + least + ", " + behind, least > 0.3 && behind < 0.8 * 6);
+        }
+        check("and goes far more evenly than the game's own way: " + rough[1] + " for " + rough[0], rough[1] < rough[0] * 0.4);
+        check("and turns more evenly: " + even[1] + " for " + even[0], even[1] < even[0] * 0.6);
+        var g = new dev.primordia.core.voyage.ship.Glide();
+        g.to(new double[]{0, 60, 0, 170}, 10, 60, 0, -170);
+        boolean past = false;
+        double[] end = {};
+        for (int i = 0; i < 60; i++) {
+            end = g.step();
+            past |= end[0] > 10.001 || end[3] > 190.01 || end[3] < 169.9;
+        }
+        check("it comes to rest where it was told, the short way round, and never swings past", !past && Math.abs(end[0] - 10) < 1e-3 && Math.abs(end[3] - 190) < 1e-3 && end[1] == 60);
+        g.to(end, 500, 90, 3, 20);
+        check("one that was moved far is just there", g.step()[0] == 500 && g.step()[3] == 20);
+        g.letGo();
+        g.to(new double[]{1, 2, 3, 4}, 1, 2, 3, 4);
+        check("and one let go starts again from where it is", g.step()[0] == 1);
+    }
+
     static void groups() {
         Set<Placed> all = new HashSet<>(DART.modules());
         List<int[]> ways = Snap.moves(DART, all);
@@ -1188,6 +1246,7 @@ public final class ShipyardTests {
         }
         check("a ship can't be spun by its messages: " + turned, turned <= 240 + 1e-9);
         check("an honest pilot is never held back", dev.primordia.core.voyage.ship.SteerRules.allow(cap, dev.primordia.core.voyage.ship.SteerRules.refill(0, cap)) == cap);
+        glides();
         check("the view stands clear of the hull", dev.primordia.core.voyage.ship.SteerRules.behind(14, 14, 8) > Math.sqrt(14 * 14 * 2 + 16) + 2);
         for (double body : new double[]{0.5, 1, 1.8, 2.5}) {
             double k = dev.primordia.core.voyage.ship.SteerRules.seated(body * 0.6, body, body * 1.5);
