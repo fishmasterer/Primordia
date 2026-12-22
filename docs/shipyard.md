@@ -101,6 +101,24 @@ are free. A wrecked ship is made again for half its worth, as before.
 Its record then keeps the half nobody paid (`ShipRecord.owed`), and modules that come off settle that before anything is
 given back. Without it, wrecking and stripping a ship over and over would make items.
 
+## Learning it: First ship, goals and what is new
+
+![The First ship guide step by step, and the lists for Tougher and Farther](first-ship.png)
+
+- **First ship** (`FirstShip`, pure; `ShipGuide` on the screen): nine steps, each done by doing it: pick Faster, take a
+  module, join it, take the landing gear off, mend what the flight check says, point at a number, paint, have a deck, press
+  Build. What to press is lit. The ? beside Paint puts the guide away and takes it out again where it was left. Once it is
+  over, ? or the link on the Journal's Shipyard page starts it again.
+- **What do you want?** (`ShipGoals`, pure): Faster, Tougher, More cargo, Farther, More crew or Fight. The list then has what
+  helps from every group, best first, with what each would do on this ship or what it needs first. It never changes the
+  ship. A module a ship has only one of is offered in the old one's place.
+- **The flight check** has a second line under each issue on why it matters (`ShipFixes.why`), or in its tip where there is
+  no room.
+- **New**: when a rank, a licence or a find opens modules, opening the Shipyard says so once and the list marks them until
+  they are pointed at. What a player could build already when they first get here isn't new.
+- `ShipLessons` keeps the steps and the marks with the player's ships (`Learnt` in `primordia_voyage`).
+- Your own creature sits in the cockpit while you build.
+
 ## The landing deck
 
 ![A ship on its deck, a deck with plates missing and a tree in the way, a class C deck, and the Shipyard's Lay button](landing-deck.png)
@@ -309,6 +327,9 @@ engine station.
 - A body is drawn smaller in its seat if it wouldn't fit, and tips with the ship. What it can be hit by stays as it is.
 - The pilot's own game moves and turns the ship and tells the server, as with any ridden thing. Who that is, the server decides
   and writes on the ship (`ShipEntity.able`).
+
+The pilot's own game turns the ship and tells the server, which holds it to half again its turning rate, with a second's worth
+saved up for a late message (`ShipEntity.holdTurn`, `SteerRules.allow`). Past that the heading is set back.
 
 ## Seats
 

@@ -207,6 +207,8 @@ public final class SaveFormats {
     /** Chunk attachment {@code primordia:turned_ground} (TerraChunks): the ground a chunk had before its planet's level turned it. */
     public static final Migrations<Dynamic<?>> TURNED_GROUND = Versioned.dynamic("turned_ground")
             .step(0, Versioned.introduced())
+            // v2 (sculpting): "shaped", one bit a column, for ground a ship shaped last. Older chunks have none.
+            .step(1, in -> in.get("shaped").result().isPresent() ? in : in.set("shaped", in.createLongList(java.util.stream.LongStream.of(0, 0, 0, 0))))
             .build();
 
     /**

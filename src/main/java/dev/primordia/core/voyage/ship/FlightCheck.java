@@ -101,7 +101,7 @@ public final class FlightCheck {
         boolean same = now != null && now.shipClass() == c;
         l.modules().stream().filter(p -> !c.holds(p.x(), p.y(), p.z()) && !(same && now.modules().contains(p))).findFirst().ifPresent(p ->
                 out.add(new Issue(Code.OUTSIDE, "Bigger than class " + c + " allows: " + c.wide + " wide, " + c.high + " high, " + c.length + " long.", null, p)));
-        if (s.carry() < s.mass()) out.add(new Issue(Code.GEAR, "The landing gear carries " + s.carry() + " of " + s.mass() + " mass.", ModuleKind.GEAR,
+        if (s.carry() < s.mass()) out.add(new Issue(Code.GEAR, "Gear carries " + s.carry() + " of " + s.mass() + " mass.", ModuleKind.GEAR,
                 l.of(ModuleKind.GEAR).stream().findFirst().orElse(null)));
         // Anti-grind rule: full cells always make the drive's longest hop (going home is free).
         int energy = l.modules().stream().flatMap(p -> p.variant().stream()).mapToInt(v -> v.gives().energy()).sum();
