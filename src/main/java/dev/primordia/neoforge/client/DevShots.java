@@ -602,7 +602,7 @@ public final class DevShots {
             }
             case 40 -> mc.setScreen(new ShipEditorScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(
                     net.minecraft.core.BlockPos.ZERO, dart.encode(), java.util.List.of("outpost", "ring2"), 3,
-                    new dev.primordia.neoforge.voyage.VoyagePayloads.Aboard(1, 4, 0), java.util.Map.of())));
+                    new dev.primordia.neoforge.voyage.VoyagePayloads.Aboard(1, 4, 0), devYard())));
             case 45 -> { if (mc.screen instanceof ShipEditorScreen s) s.devShow(built, "ENGINES", null, 0, 0, 0); }
             case 75 -> shot(mc, "shipyard-1-build");
             case 80 -> { if (mc.screen instanceof ShipEditorScreen s) s.devShow(built, "ENGINES", "ember_engine", 4, 1, 1); }
@@ -634,7 +634,7 @@ public final class DevShots {
                 mc.resizeDisplay();
                 mc.setScreen(new ShipEditorScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(
                         net.minecraft.core.BlockPos.ZERO, dart.encode(), java.util.List.of("outpost", "ring2", "corsair", "rank3", "rank4", "rank7"), 3,
-                        new dev.primordia.neoforge.voyage.VoyagePayloads.Aboard(1, 4, 0), java.util.Map.of())));
+                        new dev.primordia.neoforge.voyage.VoyagePayloads.Aboard(1, 4, 0), devYard())));
                 if (mc.screen instanceof ShipEditorScreen s) s.devShow(HAVEN, "POWER", null, 0, 0, 0);
             }
             case 310 -> shot(mc, "shipyard-8-class-c");
@@ -642,9 +642,87 @@ public final class DevShots {
             case 335 -> shot(mc, "shipyard-9-class-b");
             case 337 -> mc.setScreen(new FlightShot());
             case 360 -> shot(mc, "ship-power-hud");
-            case 370 -> mc.stop();
+            case 365 -> {
+                mc.setScreen(new ShipEditorScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(
+                        net.minecraft.core.BlockPos.ZERO, dart.encode(), java.util.List.of("outpost", "ring2", "corsair", "rank3", "rank4", "rank7"), 3,
+                        new dev.primordia.neoforge.voyage.VoyagePayloads.Aboard(0, 0, 0), devYard())));
+                if (mc.screen instanceof ShipEditorScreen s) s.devShow(dart, "SHIPS", null, 0, 0, 0);
+            }
+            case 385 -> shot(mc, "shipyard-10-hangar");
+            case 387 -> mc.setScreen(new ShipCrewScreen(null, new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(
+                    net.minecraft.core.BlockPos.ZERO, dart.encode(), java.util.List.of(), 3, new dev.primordia.neoforge.voyage.VoyagePayloads.Aboard(0, 0, 0), devYard())));
+            case 400 -> shot(mc, "shipyard-11-crew");
+            case 402 -> mc.setScreen(new DryDockScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.Dock(net.minecraft.core.BlockPos.ZERO, java.util.UUID.randomUUID(),
+                    GUNSHIP.encode(), 14, 31, java.util.Map.of("minecraft:iron_ingot", 12, "minecraft:copper_ingot", 4), true)));
+            case 415 -> shot(mc, "shipyard-12-dry-dock");
+            case 417 -> mc.setScreen(new BuildShot());
+            case 440 -> shot(mc, "shipyard-13-half-built");
+            case 445 -> mc.stop();
             default -> {}
         }
+    }
+
+    /** A Gunship half built under the dry dock's arm, and a Ship Plan of it, on a plain sky. No world is open here. */
+    private static final class BuildShot extends net.minecraft.client.gui.screens.Screen {
+        BuildShot() {
+            super(net.minecraft.network.chat.Component.empty());
+        }
+
+        @Override
+        public void render(net.minecraft.client.gui.GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+            g.fillGradient(0, 0, width, height, 0xFF86B4DE, 0xFFD6E6F2);
+            var job = new dev.primordia.core.voyage.ship.ShipJob(dev.primordia.core.voyage.ship.ShipJob.Kind.NEW, dev.primordia.core.voyage.ship.ShipLayout.empty("Gunship"), GUNSHIP, 14,
+                    java.util.Map.of(), java.util.UUID.randomUUID());
+            var pose = g.pose();
+            pose.pushPose();
+            pose.translate(width * 0.36f, height * 0.78f, 200);
+            pose.scale(15, -15, 15);
+            pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(18));
+            pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(35));
+            com.mojang.blaze3d.platform.Lighting.setupForEntityInInventory();
+            DryDockArm.draw(this, job, job.shown(), GUNSHIP, 1, pose, g.bufferSource(), net.minecraft.client.renderer.LightTexture.FULL_BRIGHT,
+                    net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, 0x368CA0);
+            g.flush();
+            com.mojang.blaze3d.platform.Lighting.setupFor3DItems();
+            pose.popPose();
+            var plan = new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.voyage.ShipPlans.PLAN.get());
+            plan.set(dev.primordia.neoforge.voyage.ShipPlans.ON_PAPER.get(), new dev.primordia.neoforge.voyage.ShipPlans.Plan(GUNSHIP.encode(), "Sky"));
+            int x = (int) (width * 0.7), y = height / 3;
+            g.renderItem(plan, x, y);
+            var lines = new java.util.ArrayList<net.minecraft.network.chat.Component>();
+            lines.add(plan.getHoverName());
+            plan.getItem().appendHoverText(plan, net.minecraft.world.item.Item.TooltipContext.EMPTY, lines, net.minecraft.world.item.TooltipFlag.NORMAL);
+            g.renderComponentTooltip(font, lines, x - 10, y + 34);
+        }
+    }
+
+    /** Your own ship on the pad, two more in the hangar. */
+    private static net.minecraft.nbt.CompoundTag devYard() {
+        var yard = new net.minecraft.nbt.CompoundTag();
+        yard.putUUID("Owner", java.util.UUID.randomUUID());
+        yard.putBoolean("Mine", true);
+        yard.putInt("Slots", 4);
+        var hangar = new net.minecraft.nbt.ListTag();
+        for (var l : java.util.List.of(GUNSHIP, dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.HAULER).withName("Old mule"))) {
+            var row = new net.minecraft.nbt.CompoundTag();
+            row.putString("Design", l.encode());
+            row.putInt("Stacks", l == GUNSHIP ? 0 : 12);
+            hangar.add(row);
+        }
+        yard.put("Hangar", hangar);
+        var crew = new net.minecraft.nbt.CompoundTag();
+        crew.putString("Fly", "named");
+        crew.putString("Rebuild", "me");
+        var named = new net.minecraft.nbt.ListTag();
+        for (String name : java.util.List.of("Ariel", "Rowan")) {
+            var n = new net.minecraft.nbt.CompoundTag();
+            n.putUUID("Id", java.util.UUID.randomUUID());
+            n.putString("Name", name);
+            named.add(n);
+        }
+        crew.put("Named", named);
+        yard.put("Crew", crew);
+        return yard;
     }
 
     private static final dev.primordia.core.voyage.ship.ShipLayout GUNSHIP = dev.primordia.core.voyage.ship.ShipLayout.decode("m1|Gunship|-,-|ward_shield,pulse_cannon,seeker,lift_beam|heavy_gear=201,205;"

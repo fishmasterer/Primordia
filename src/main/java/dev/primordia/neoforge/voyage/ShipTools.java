@@ -159,10 +159,10 @@ public final class ShipTools {
         return true;
     }
 
-    /** Moves someone aboard to the next free seat. The helm stays the owner's. */
+    /** Moves someone aboard to the next free seat. Whoever has the helm keeps it until they get off. */
     public static boolean nextSeat(ServerPlayer p) {
         if (!(p.getVehicle() instanceof ShipEntity ship) || !p.isAlive()) return false;
-        if (p.getUUID().equals(ship.owner())) {
+        if (ship.seatOf(p) == 0) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.seat.helm_stays");
             return false;
         }
