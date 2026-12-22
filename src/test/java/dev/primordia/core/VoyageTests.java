@@ -703,7 +703,7 @@ public final class VoyageTests {
         check("a glut lowers the price and an ally's post pays more", glutBites && alliedMore);
         check("the glut stops at the floor", dev.primordia.core.voyage.SpiceRules.glutFactor(99) == 0.4 && dev.primordia.core.voyage.SpiceRules.glutAfterSale(5, 9) == 6);
         check("a glut clears in a few days", dev.primordia.core.voyage.SpiceRules.glutAfterDays(6, 1) == 4 && dev.primordia.core.voyage.SpiceRules.glutAfterDays(6, 4) == 0);
-        check("a price is never under one emerald", dev.primordia.core.voyage.SpiceRules.pays(moon, "hush", 1, Optional.empty(), 1, 1, 6, false) >= 1);
+        check("a price is never nothing", dev.primordia.core.voyage.SpiceRules.pays(moon, "hush", 1, Optional.empty(), 1, 1, 6, false) >= 1);
         check("the dead world's spice is the dearest", dust.base > glow.base && glow.base > moon.base);
         check("a post's stock refills each day", dev.primordia.core.voyage.SpiceRules.stockLeft(4, 4, 4) == 0 && dev.primordia.core.voyage.SpiceRules.stockLeft(4, 4, 5) == 4);
         check("an outpost gathers its planet's spice, more on better land", dev.primordia.core.voyage.SpiceRules.gathers(dev.primordia.core.voyage.Spice.ofPlanet("hush"), TerraRules.Stage.BARREN) == 2

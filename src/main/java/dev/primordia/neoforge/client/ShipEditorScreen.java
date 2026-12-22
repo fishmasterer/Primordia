@@ -1309,7 +1309,11 @@ public class ShipEditorScreen extends Screen {
         }
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
         if (listOpen()) {
-            if (!narrow()) T.heading(g, font, searched.isBlank() ? group.title() : Tidepool.tr("voyage.editor.found"), 12, 12, leftW - 16);
+            if (!narrow()) {
+                String title = searched.isBlank() ? group.title() : Tidepool.tr("voyage.editor.found");
+                T.heading(g, font, title, 12, 12, 0);
+                Tidepool.right(g, font, Tidepool.fit(font, Tidepool.money(MoneyClient.balance()), leftW - font.width(title) - 24), leftW - 4, 12, T.muted(), false);
+            }
             int each = (leftW - 16) / GROUPS_ACROSS;
             for (Group gr : Group.values()) if (gr.picture() instanceof Entry e)
                 thumb(g, e, 12 + gr.ordinal() % GROUPS_ACROSS * each + each / 2, 24 + gr.ordinal() / GROUPS_ACROSS * GROUP_H + 8, 13);

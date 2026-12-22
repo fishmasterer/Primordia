@@ -250,6 +250,10 @@ public final class JournalScenes {
                     step("Wear a part from every planet.", "The Kiln is every hazard at once.", you(Spot.LEFT), item("primordia:genetic_sample", Spot.ABOVE_LEFT), item("primordia:kiln_fire", Spot.RIGHT)),
                     step("Answer the Keeper in all four displays.", "Or fight it.", you(Spot.LEFT), glyph("display_glow", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Use the hearth to rekindle the Kiln.", "You get the Starseed and a Kiln Fire.", you(Spot.LEFT), item("primordia:kiln_fire", Spot.MID), item("primordia:starseed", Spot.RIGHT)))),
+            new Scene("money", List.of(
+                    step("Sell spice, or do a job.", "It goes straight into your purse.", you(Spot.LEFT), item("primordia:glowmace", Spot.ABOVE_MID), kin(Spot.RIGHT)),
+                    step("Pay into your town's fund.", "Stewards buy stars with it.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), kin(Spot.RIGHT)),
+                    step("Change emeralds at a Trade Post.", "One for one, with a daily limit.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
             new Scene("deeds", List.of(
                     step("Your four lives settle your philosophy.", "It is fixed when Voyage begins.", you(Spot.LEFT), item("primordia:launch_pad", Spot.MID), glyph("order_defend", Spot.ABOVE_MID)),
                     step("Press [key:power] at the helm.", "Your ship power, once a day.", you(Spot.LEFT), key("power", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
@@ -265,7 +269,7 @@ public final class JournalScenes {
                     step("Keep more ships in the hangar.", "One is out at a time.", item("primordia:launch_pad", Spot.LEFT), you(Spot.MID), item("primordia:ship_plan", Spot.RIGHT)))),
             new Scene("ship_makers", List.of(
                     step("Hail an empire at its star.", "Open its Shipyard.", you(Spot.LEFT), glyph("order_defend", Spot.ABOVE_MID), kin(Spot.RIGHT)),
-                    step("Buy a licence with emeralds.", "Then build that module.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), item("primordia:launch_pad", Spot.RIGHT)),
+                    step("Buy a licence with [money].", "Then build that module.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), item("primordia:launch_pad", Spot.RIGHT)),
                     step("Claim a hulk, or strip it.", "You have five minutes.", you(Spot.LEFT), item("minecraft:iron_ingot", Spot.MID), item("primordia:ship_plan", Spot.RIGHT)))),
             new Scene("ship_inside", List.of(
                     step("Use the bay door to go in.", "Or press [key:inside] in your seat.", you(Spot.LEFT), key("inside", Spot.ABOVE_LEFT), item("primordia:launch_pad", Spot.RIGHT)),
@@ -296,7 +300,7 @@ public final class JournalScenes {
                     step("A Living planet is safe ground.", "Walk there with no gear.", you(Spot.LEFT), item("minecraft:oak_sapling", Spot.MID), item("minecraft:poppy", Spot.RIGHT)))),
             new Scene("empires", List.of(
                     step("Your outpost gathers spice.", "Collect it at the Outpost block.", kin(Spot.LEFT), item("primordia:outpost_kit", Spot.MID), item("primordia:moonsalt", Spot.ABOVE_RIGHT)),
-                    step("Sell it at a Trade Post.", "By the lot of 4, for emeralds.", you(Spot.LEFT), item("primordia:glowmace", Spot.ABOVE_MID), item("minecraft:emerald", Spot.RIGHT)),
+                    step("Sell it at a Trade Post.", "By the lot of 4, for [money].", you(Spot.LEFT), item("primordia:glowmace", Spot.ABOVE_MID), item("minecraft:emerald", Spot.RIGHT)),
                     step("Far spice pays more.", "Prices drop as you sell.", item("primordia:moonsalt", Spot.LEFT), item("primordia:launch_pad", Spot.MID), item("minecraft:emerald", Spot.ABOVE_RIGHT)),
                     step("Befriend an empire, or fight it.", "Gifts of spice raise your standing.", you(Spot.LEFT), item("primordia:frostclove", Spot.MID), wild(Spot.RIGHT)))),
             new Scene("migration", List.of(

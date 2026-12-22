@@ -21,6 +21,7 @@ import dev.primordia.neoforge.civ.war.TownWars;
 import dev.primordia.neoforge.claim.Claims;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.entity.BossWeakness;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.team.Teams;
 import dev.primordia.neoforge.util.Notify;
@@ -419,7 +420,7 @@ public final class ShipTools {
         Voids.trail((ServerLevel) ship.level(), ship.muzzle(part), a.end(), trail);
         sound(ship, sound, pitch);
         if (a.target() == null) return;
-        if (mayHurt(p, ship, a.target())) a.target().hurt(p.damageSources().playerAttack(p), t.damage());
+        if (mayHurt(p, ship, a.target())) a.target().hurt(new BossWeakness.Ranged(p.damageSources().playerAttack(p)), t.damage());
         else Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.barred");
     }
 
@@ -498,7 +499,7 @@ public final class ShipTools {
                 Vec3 to = target.getBoundingBox().getCenter().subtract(position());
                 v = v.lerp(to.normalize().scale(1.3), 0.35);
                 if (to.length() <= Math.max(1.4, target.getBbWidth())) {
-                    if (mayHurt(shooter, ship, target)) target.hurt(damageSources().playerAttack(shooter), BeltRules.tool(part).damage());
+                    if (mayHurt(shooter, ship, target)) target.hurt(new BossWeakness.Ranged(damageSources().playerAttack(shooter)), BeltRules.tool(part).damage());
                     burst(level);
                     return;
                 }
@@ -544,7 +545,7 @@ public final class ShipTools {
         double r = BeltRules.tool(ShipPart.GROUND_BOMB).range();
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(r), e -> mayHurt(shooter, ship, e))) {
             float dmg = BeltRules.bombDamage(Math.sqrt(e.getBoundingBox().distanceToSqr(at)));
-            if (dmg > 0) e.hurt(level.damageSources().playerAttack(shooter), dmg);
+            if (dmg > 0) e.hurt(new BossWeakness.Ranged(level.damageSources().playerAttack(shooter)), dmg);
         }
         boolean breaks = forTestsBreakBlocks != null ? forTestsBreakBlocks : PrimordiaConfig.get(PrimordiaConfig.SHIP_WEAPONS_BREAK_BLOCKS);
         if (!breaks) return;

@@ -5,12 +5,14 @@ import dev.primordia.core.galaxy.Charting;
 import dev.primordia.core.galaxy.DriveRange;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.genome.Genome;
+import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.voyage.Philosophy;
 import dev.primordia.core.voyage.PlanetRules;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
@@ -27,7 +29,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
@@ -217,12 +218,12 @@ public final class ShipPowers {
         return did(p, "voyage.power.warden", all.size());
     }
 
-    /** Merchant: emeralds for every Trade Post they have sold at. */
+    /** Merchant: money for every Trade Post they have sold at. */
     private static boolean draw(ServerPlayer p) {
-        int n = Philosophy.emeralds(Deeds.posts(p));
+        int n = Philosophy.merchantPays(Deeds.posts(p));
         if (n == 0) return refuse(p, "voyage.power.no_posts");
-        Empires.give(p, Items.EMERALD, n);
-        return did(p, "voyage.power.merchant", n);
+        Money.earn(p, n, MoneyRules.SHIP_POWER);
+        return did(p, "voyage.power.merchant", Money.text(n));
     }
 
     /** Scholar: charts the stars around, without the credit or the badge that going there gives. */

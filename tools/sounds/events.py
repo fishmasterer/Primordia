@@ -78,6 +78,7 @@ EVENTS = {
     "PARRY": ("combat.parry", "Blow parried", [("item.trident.hit_ground", 1.5, 1, 1)], {}),
     "WINDED": ("combat.winded", "Breath runs out", [("entity.player.breath", 0.8, 1, 1)], {}),
     "STAGGER": ("combat.stagger", "Creature staggers", [("entity.ravager.stunned", 1, 1, 1)], {}),
+    "BOSS_SPENT": ("combat.spent", "Creature catches its breath", [("entity.ravager.ambient", 0.8, 1, 1)], {}),
     "LEAP": ("move.leap", "Creature leaps", [("entity.goat.long_jump", 1, 1, 1)], {"spread": True}),
     "SPIT": ("move.spit", "Creature spits", [("entity.llama.spit", 1, 1, 1)], {"spread": True}),
     "SPIT_HIT": ("move.spit_hit", "Spit splatters", [("entity.slime.squish_small", 1, 1, 1)], {"spread": True}),
