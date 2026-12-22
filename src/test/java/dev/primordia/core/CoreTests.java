@@ -109,7 +109,7 @@ public final class CoreTests {
         check("nothing left to learn, nothing dropped", dev.primordia.core.progress.MobParts.pick(java.util.List.of(), 0.0, 0) == null);
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws java.io.IOException {
         mobPartsExist();
         statsAndAbilities();
         editCostChargesOnlyNewInstances();
@@ -124,6 +124,7 @@ public final class CoreTests {
         bodyTraits();
         shareCodes();
         spineTools();
+        bodyShapesAndHideIdeas();
         vertebraDepth();
         gaitSelection();
         uprightBipeds();
@@ -614,6 +615,59 @@ public final class CoreTests {
         for (Genome g : List.of(smooth, straight, even, thinHead, thinTail, dev.primordia.core.genome.SpineEdits.taper(lumpy, true, 3))) {
             check("a sculpted spine is still a valid one", codes(g.withParts(gravelback().parts()), 9999, ALL_UNLOCKED).stream().noneMatch(c -> c.equals("bad_spine")));
         }
+    }
+
+    static void bodyShapesAndHideIdeas() {
+        var SE = dev.primordia.core.genome.SpineEdits.class;
+        Genome plain = gravelback();
+        double top = plain.maxRadius();
+        for (var shape : dev.primordia.core.genome.SpineEdits.Shape.values()) {
+            Genome g = dev.primordia.core.genome.SpineEdits.shape(plain, shape);
+            check("the " + shape + " outline keeps the body's girth", Math.abs(g.maxRadius() - top) < 1e-9);
+            check("the " + shape + " outline is found again and a second press changes nothing",
+                    dev.primordia.core.genome.SpineEdits.shapeOf(g) == shape && dev.primordia.core.genome.SpineEdits.shape(g, shape) == g);
+            check("the " + shape + " outline keeps the vertebrae and bends", g.segments().size() == plain.segments().size()
+                    && g.segments().get(1).t() == plain.segments().get(1).t() && g.segments().get(1).pitchDeg() == plain.segments().get(1).pitchDeg());
+            check("the " + shape + " outline is a valid spine", codes(g, 9999, ALL_UNLOCKED).stream().noneMatch(c -> c.equals("bad_spine")));
+        }
+        Genome chest = dev.primordia.core.genome.SpineEdits.shape(plain, dev.primordia.core.genome.SpineEdits.Shape.CHEST);
+        var cs = chest.segments();
+        check("a heavy chest runs thick to thin toward the tail", cs.get(0).radius() < cs.get(cs.size() - 1).radius()
+                && cs.get(0).radius() < top * 0.5 && SE != null);
+        var shapes = dev.primordia.core.genome.SpineEdits.Shape.values();
+        check("the shape button steps through every outline and round again",
+                dev.primordia.core.genome.SpineEdits.nextShape(chest) == shapes[(dev.primordia.core.genome.SpineEdits.Shape.CHEST.ordinal() + 1) % shapes.length]);
+        Genome lumpy = plain.withSegments(List.of(new SpineSegment(0, 0.2, 0), new SpineSegment(0.2, 0.6, 40), new SpineSegment(1, 0.3, 10)));
+        check("a body of the player's own shape names no outline, and the button starts at the first",
+                dev.primordia.core.genome.SpineEdits.shapeOf(lumpy) == null && dev.primordia.core.genome.SpineEdits.nextShape(lumpy) == shapes[0]);
+
+        var HI = dev.primordia.core.genome.HideIdeas.class;
+        for (var idea : dev.primordia.core.genome.HideIdeas.IDEAS) {
+            var pt = idea.paint();
+            check("the " + idea.key() + " scheme has a belly paler than its body and a pattern the painter knows",
+                    dev.primordia.core.genome.HideIdeas.brightness(pt.accent()) > dev.primordia.core.genome.HideIdeas.brightness(pt.base())
+                            && dev.primordia.core.genome.PaintColours.PATTERNS.contains(pt.pattern()));
+        }
+        var random = new java.util.Random(7);
+        boolean pale = true, strong = true, patterned = true;
+        for (int i = 0; i < 500; i++) {
+            var pt = dev.primordia.core.genome.HideIdeas.surprise(random);
+            double body = dev.primordia.core.genome.HideIdeas.brightness(pt.base());
+            pale &= dev.primordia.core.genome.HideIdeas.brightness(pt.accent()) > body + 0.1;
+            strong &= dev.primordia.core.genome.HideIdeas.brightness(pt.detail()) < body * 0.6
+                    || colourDistance(pt.detail(), pt.base()) > 120;
+            patterned &= !pt.pattern().equals("solid") && dev.primordia.core.genome.PaintColours.PATTERNS.contains(pt.pattern());
+        }
+        check("Surprise me always gives a pale belly", pale && HI != null);
+        check("and a pattern colour that stands out from the body", strong);
+        check("and a pattern, never plain", patterned);
+        check("Surprise me gives the same scheme for the same roll", dev.primordia.core.genome.HideIdeas.surprise(new java.util.Random(3))
+                .equals(dev.primordia.core.genome.HideIdeas.surprise(new java.util.Random(3))));
+    }
+
+    private static double colourDistance(int a, int b) {
+        int dr = ((a >> 16) & 0xFF) - ((b >> 16) & 0xFF), dg = ((a >> 8) & 0xFF) - ((b >> 8) & 0xFF), db = (a & 0xFF) - (b & 0xFF);
+        return Math.sqrt(dr * dr + dg * dg + db * db);
     }
 
     static void vertebraDepth() {
@@ -1566,10 +1620,11 @@ public final class CoreTests {
                 && dev.primordia.core.companion.StaggerRules.staggers(dev.primordia.core.progress.StageGoals.Rank.APEX) && !dev.primordia.core.companion.StaggerRules.staggers(dev.primordia.core.progress.StageGoals.Rank.NORMAL));
         check("weak spots and openings fill it twice as fast", dev.primordia.core.companion.StaggerRules.fill(10, dev.primordia.core.companion.MoveRules.HitKind.SOFT) == 20
                 && dev.primordia.core.companion.StaggerRules.fill(10, dev.primordia.core.companion.MoveRules.HitKind.OPEN) == 20 && dev.primordia.core.companion.StaggerRules.fill(10, dev.primordia.core.companion.MoveRules.HitKind.PLAIN) == 10);
-        double cap = dev.primordia.core.companion.StaggerRules.capacity(dev.primordia.core.progress.StageGoals.APEX_HEALTH);
-        check("the apex's bar is a quarter of its health", cap == dev.primordia.core.progress.StageGoals.APEX_HEALTH / 4);
-        check("a few good rounds fill it: 8 open diamond-sword hits on the apex (" + (int) Math.ceil(cap / dev.primordia.core.companion.StaggerRules.fill(8.25 * 1.5, dev.primordia.core.companion.MoveRules.HitKind.OPEN)) + ")",
-                Math.ceil(cap / dev.primordia.core.companion.StaggerRules.fill(8.25 * 1.5, dev.primordia.core.companion.MoveRules.HitKind.OPEN)) <= 8);
+        double cap = dev.primordia.core.companion.StaggerRules.capacity(dev.primordia.core.progress.StageGoals.APEX_HEALTH, dev.primordia.core.progress.StageGoals.Rank.APEX);
+        check("the apex's bar is three quarters of its health, an alpha's a quarter", cap == dev.primordia.core.progress.StageGoals.APEX_HEALTH * 0.75
+                && dev.primordia.core.companion.StaggerRules.capacity(100, dev.primordia.core.progress.StageGoals.Rank.ALPHA) == 25);
+        check("a few good rounds fill it: 10 open diamond-sword hits on the apex (" + (int) Math.ceil(cap / dev.primordia.core.companion.StaggerRules.fill(8.25 * 1.5, dev.primordia.core.companion.MoveRules.HitKind.OPEN)) + ")",
+                Math.ceil(cap / dev.primordia.core.companion.StaggerRules.fill(8.25 * 1.5, dev.primordia.core.companion.MoveRules.HitKind.OPEN)) <= 10);
         check("it holds for a while after a hit", dev.primordia.core.companion.StaggerRules.decay(50, cap, 20) == 50);
         check("then drains", dev.primordia.core.companion.StaggerRules.decay(50, cap, 200) < 50 && dev.primordia.core.companion.StaggerRules.decay(0.01, cap, 200) == 0);
         check("a roar is a real chunk but never a knockdown on its own", dev.primordia.core.companion.StaggerRules.ROAR_SHARE > 0.1 && dev.primordia.core.companion.StaggerRules.ROAR_SHARE * 3 < 1);
@@ -2085,7 +2140,7 @@ public final class CoreTests {
             fair = false;
         }
         check("every found part costs 5-9 DNA per complexity point", fair);
-        check("all tier I parts together cost about 3,950 DNA (" + total + ")", total >= 3650 && total <= 4100); // 0.15.0: spitter, padded legs and ears; 0.18.0: nine creature-variety parts; part redesign: 22 new parts; tide pool snout barb and jet fin; Nether: five fossil parts, two chest samples and Soul Howl. Tiers II and III are optional upgrades on top (PartTiers)
+        check("all tier I parts together cost about 4,100 DNA (" + total + ")", total >= 3650 && total <= 4300); // brief O: spark gland, ink sac, sucker mouth; 0.15.0: spitter, padded legs and ears; 0.18.0: nine creature-variety parts; part redesign: 22 new parts; tide pool snout barb and jet fin; Nether: five fossil parts, two chest samples and Soul Howl. Tiers II and III are optional upgrades on top (PartTiers)
         double body = 100 * ratioSum / Math.max(1, found);
         check("a full 100-complexity body of found parts costs 500-700 DNA (" + (int) body + ")", body >= 500 && body <= 700);
         // Levels by lifetime DNA: level 2 near 45 minutes, 3 near 2 hours, 4 near 4.5 hours, 5 near 8 hours.
@@ -3446,7 +3501,8 @@ public final class CoreTests {
                 dev.primordia.core.companion.Abilities.LAVA_WALK, dev.primordia.core.companion.Abilities.SOUL_HOWL,
                 dev.primordia.core.companion.Abilities.SLAG, dev.primordia.core.companion.Abilities.THERMAL,
                 dev.primordia.core.companion.Abilities.SEALED, dev.primordia.core.companion.Abilities.DEEP_BODY,
-                dev.primordia.core.companion.Abilities.INSULATED,
+                dev.primordia.core.companion.Abilities.INSULATED, dev.primordia.core.companion.Abilities.TOUCH_SHOCK,
+                dev.primordia.core.companion.Abilities.INK_PUFF, dev.primordia.core.companion.Abilities.DRAIN_BITE,
                 dev.primordia.core.companion.Shot.QUILLS.ability, dev.primordia.core.companion.Shot.ACID.ability);
         boolean allKnown = true;
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/parts"))) {
@@ -3464,16 +3520,16 @@ public final class CoreTests {
 
     // ---- 0.10.0 creature-stage goal ------------------------------------------------------------------------
 
-    static void roamingGiants() {
+    static void roamingGiants() throws java.io.IOException {
         var R = dev.primordia.core.progress.GiantRules.class;
-        // Fight: a level-3 player in iron (sword 6, body bonus 1) with a pack of two hitting 5 a second and what the level adds.
-        double pack = 5 * (1 + dev.primordia.core.companion.Might.ownerBonus(3));
-        double iron = dev.primordia.core.progress.GiantRules.fightSeconds(6 + 1, 0.625, 2, pack);
-        check("a giant in iron with a pack takes 30 to 75 s (" + (int) iron + ")", iron >= 30 && iron <= 75 && R != null);
-        double apex = dev.primordia.core.progress.StageGoals.apexFightSeconds(6 + 1, 0.625, 2, pack);
-        check("a giant is a smaller fight than the apex (" + (int) iron + " < " + (int) apex + ")", iron < apex);
-        double hit = dev.primordia.core.progress.StageGoals.afterArmour(dev.primordia.core.progress.GiantRules.ATTACK, 15, 0);
-        check("a giant's hit takes under a third of a 40-health player in iron (" + hit + ")", hit < 40 / 3.0);
+        // Fight: a level-3 player in iron with a pack of two.
+        var places = List.of(dev.primordia.core.companion.PackPlaces.Place.FLANK, dev.primordia.core.companion.PackPlaces.Place.CIRCLE);
+        for (var giant : FightModel.giants()) for (var second : places) {
+            double t = FightModel.fight(giant, List.of(FightModel.iron(dev.primordia.core.companion.PackPlaces.Place.FRONT, second))).seconds();
+            check("a " + giant.name() + " in iron with a pack takes 30 to 75 s (" + (int) t + ")", t >= 30 && t <= 75 && R != null);
+        }
+        double stomp = dev.primordia.core.progress.StageGoals.afterArmour(dev.primordia.core.progress.GiantRules.ATTACK * dev.primordia.core.companion.MoveRules.shape(dev.primordia.core.companion.MoveRules.Kind.STOMP).damage(), 15, 0);
+        check("its stomp takes about a third of the 24 health of a level-3 body in iron (" + stomp + ")", stomp >= 6.5 && stomp <= 10);
         check("a giant is much bigger than an apex but within vanilla's scale cap",
                 dev.primordia.core.progress.GiantRules.SCALE > dev.primordia.core.progress.StageGoals.Rank.APEX.scale
                         && dev.primordia.core.progress.GiantRules.SCALE < 16);
@@ -3513,23 +3569,38 @@ public final class CoreTests {
         check("directions: -x -z is north-west", dev.primordia.core.progress.GiantRules.direction(-10, -10).equals("north-west"));
     }
 
-    static void stageGoal() {
+    static void stageGoal() throws java.io.IOException {
         var G = dev.primordia.core.progress.StageGoals.class;
-        // Apex fight: a level-4 player in diamond (sword 7, body bonus 1.25) with a pack of three hitting 5 a second,
-        // and what the player's level adds to that.
-        double pack = 5 * (1 + dev.primordia.core.companion.Might.ownerBonus(4));
-        double diamond = dev.primordia.core.progress.StageGoals.apexFightSeconds(7 + 1.25, 0.625, 3, pack);
-        check("apex fight in diamond with a pack takes 60 to 120 s (" + (int) diamond + ")", diamond >= 60 && diamond <= 120 && G != null);
-        double punished = dev.primordia.core.progress.StageGoals.apexFightSeconds(7 + 1.25, 0.625, 3, pack, 0.3);
-        check("landing a third of hits in its openings still takes 45 s or more (" + (int) punished + ")", punished >= 45);
-        check("apex health answers openings and companions that grow", dev.primordia.core.progress.StageGoals.APEX_HEALTH == 580);
-        double alone = dev.primordia.core.progress.StageGoals.apexFightSeconds(7 + 1.25, 0.625, 0, 0);
-        check("alone it is a much longer fight (" + (int) alone + " s)", alone > 1.5 * diamond);
-        double charge = dev.primordia.core.progress.StageGoals.APEX_ATTACK * dev.primordia.core.progress.StageGoals.CHARGE_DAMAGE;
-        double inIron = dev.primordia.core.progress.StageGoals.afterArmour(charge, 15, 0);
-        double inDiamond = dev.primordia.core.progress.StageGoals.afterArmour(charge, 20, 8);
-        check("the charge takes at most 40% of a 40-health player in iron (" + inIron + ")", inIron <= 16);
-        check("diamond softens the charge (" + inDiamond + ")", inDiamond < inIron);
+        // Apex fight: a level-4 player in diamond with a pack of three.
+        var front = dev.primordia.core.companion.PackPlaces.Place.FRONT;
+        var flank = dev.primordia.core.companion.PackPlaces.Place.FLANK;
+        List<String> designs = new ArrayList<>(FightModel.LAIRS);
+        designs.addAll(FightModel.OTHERS);
+        for (String d : designs) {
+            var apex = FightModel.apex(d);
+            var pack = FightModel.diamond(front, flank, flank);
+            var one = FightModel.fight(apex, List.of(pack));
+            check("the " + d + " apex takes 60 to 120 s with a pack (" + one.seconds() + ")", one.seconds() >= 60 && one.seconds() <= 120 && G != null);
+            check(d + ": it falls a few times, not all the time (" + one.falls() + ")", one.falls() >= 3 && one.falls() <= 8);
+            check(d + ": the player it hunts has the stamina to answer it (" + one.stamina() + ")", one.stamina() > 25);
+            check(d + ": no apex only snaps (" + one.heavies() + " big moves a minute)", one.heavies() >= 4);
+            double alone = FightModel.fight(apex, List.of(FightModel.diamond())).seconds();
+            check(d + ": alone it is a longer fight, but not endless (" + (int) alone + " s)", alone > 1.2 * one.seconds() && alone <= 240);
+            var two = FightModel.fight(apex, List.of(pack, pack));
+            var four = FightModel.fight(apex, List.of(pack, pack, pack, pack));
+            check(d + ": friends neither drag it out nor end it at once (" + (int) two.seconds() + ", " + (int) four.seconds() + " s)", two.seconds() <= one.seconds() * 1.1 && four.seconds() >= 50);
+            check(d + ": four bring it down as often as two (" + two.falls() + ", " + four.falls() + ")", four.falls() / four.seconds() > 0.75 * two.falls() / two.seconds());
+        }
+        double heavy = dev.primordia.core.progress.StageGoals.APEX_ATTACK * dev.primordia.core.companion.MoveRules.shape(dev.primordia.core.companion.MoveRules.Kind.STOMP).damage();
+        double inDiamond = dev.primordia.core.progress.StageGoals.afterArmour(heavy, 20, 8);
+        check("a heavy hit takes about a third of the 30 health of a level-4 body in diamond (" + inDiamond + ")", inDiamond >= 8.5 && inDiamond <= 11.5);
+        check("and leaves one in iron standing", dev.primordia.core.progress.StageGoals.afterArmour(heavy, 15, 0) < 24);
+        // Claws make two swipes for one bite: against armour and against none they are worth about the same.
+        double swipe = dev.primordia.core.companion.MoveRules.shape(dev.primordia.core.companion.MoveRules.Kind.DOUBLE_SWIPE).damage();
+        for (double[] at : new double[][] {{7.25, 20, 12}, {7.25, 0, 0}, {15, 20, 8}, {7.25, 15, 0}}) {
+            double bite = dev.primordia.core.progress.StageGoals.afterArmour(at[0], at[1], at[2]), pair = 2 * dev.primordia.core.progress.StageGoals.afterArmour(at[0] * swipe, at[1], at[2]);
+            check("a double swipe of " + at[0] + " into armour " + at[1] + " is worth a bite: " + bite + ", " + pair, pair > bite * 0.75 && pair < bite * 1.15);
+        }
         // Play style.
         var S = dev.primordia.core.progress.StageGoals.Style.class;
         check("kills only: Hunter", dev.primordia.core.progress.StageGoals.style(0, 10) == dev.primordia.core.progress.StageGoals.Style.HUNTER && S != null);

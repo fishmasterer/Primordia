@@ -79,6 +79,14 @@ public final class EngineRules {
         return k.splash > 0 ? k.warning - flight(k) : k.warning;
     }
 
+    /** No more engines than this are busy with one person on foot at a time. */
+    public static final int ON_ONE_PERSON = 2;
+
+    /** Whether one more engine may aim at someone on foot that {@code busy} others are already busy with. */
+    public static boolean mayAim(int busy) {
+        return busy < ON_ONE_PERSON;
+    }
+
     /** City engines shoot outward: only at what stands outside the wall ring (offsets from the centre). */
     public static boolean outside(double dx, double dz) {
         return Math.max(Math.abs(dx), Math.abs(dz)) >= CityGrid.WALL;

@@ -15,6 +15,7 @@ import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.war.EngineMesh;
 import dev.primordia.core.civ.war.EngineRules;
 import dev.primordia.core.civ.war.SiegeRules;
+import dev.primordia.core.civ.war.SortieRules;
 
 import java.util.List;
 
@@ -32,6 +33,8 @@ public final class VehicleTests {
         costAndWreck();
         encoding();
         siege();
+        warParty();
+        sortie();
         engines();
         mesh();
         crew();
@@ -225,6 +228,49 @@ public final class VehicleTests {
         check("relief arrives 4 minutes after the alarm, 6 at most", dev.primordia.core.civ.war.SiegeRules.RELIEF_DELAY == 4800
                 && dev.primordia.core.civ.war.SiegeRules.RELIEF_CAP == 6);
         check("a catapult 20 out is out of range", SiegeHooks.catapultTarget(CitySize.TOWN, 0, -r - 20) == null);
+    }
+
+    /** The parts of a war party's vehicles: the bolt thrower, the siege tower and what counts as built for war. */
+    static void warParty() {
+        check("a war party brings three vehicles", SiegeHooks.WAR_PARTY_VEHICLES == 3 && dev.primordia.core.civ.war.GuardRules.VEHICLES == 3);
+        check("a bolt thrower goes on a cart", VehicleRules.valid(d(CART, WHEELS, BOLT_THROWER)) && VehicleRules.stats(d(CART, WHEELS, BOLT_THROWER)).boltThrower());
+        check("a siege tower needs a wagon", VehicleRules.valid(d(WAGON, WHEELS, SIEGE_TOWER)) && !VehicleRules.valid(d(CART, WHEELS, SIEGE_TOWER))
+                && VehicleRules.stats(d(WAGON, WHEELS, SIEGE_TOWER)).siegeTower());
+        check("neither goes to sea", !VehicleRules.valid(d(BARGE, OARS, BOLT_THROWER)) && !VehicleRules.valid(d(BARGE, OARS, SIEGE_TOWER)));
+        check("one siege job per vehicle", !VehicleRules.valid(d(WAGON, WHEELS, BOLT_THROWER, SIEGE_TOWER)) && !VehicleRules.valid(d(WAGON, WHEELS, RAM, BOLT_THROWER)));
+        check("built for war: a siege job or plating", VehicleRules.warVehicle(d(CART, WHEELS, RAM)) && VehicleRules.warVehicle(d(CART, WHEELS, IRON_PLATING))
+                && VehicleRules.warVehicle(d(WAGON, WHEELS, SIEGE_TOWER)) && !VehicleRules.warVehicle(d(CART, WHEELS, CARGO_CRATE)));
+        check("the new parts survive encode and decode", VehicleDesign.decode(d(WAGON, WHEELS, SIEGE_TOWER).encode()).orElseThrow().has(SIEGE_TOWER));
+        check("a rider aims where they look, 20 degrees either way", SiegeHooks.inLook(10, 0, 3, 1, 0, 0) && !SiegeHooks.inLook(10, 0, 4, 1, 0, 0) && !SiegeHooks.inLook(-10, 0, 0, 1, 0, 0));
+        int r = RivalCityLayout.wallRing(CitySize.TOWN);
+        check("a tower docks against its side of the wall", SiegeHooks.towerDocks(CitySize.TOWN, 20, -r - 3).equals(java.util.Optional.of(SiegeRules.Gate.NORTH))
+                && SiegeHooks.towerDocks(CitySize.TOWN, r + 6, 0).equals(java.util.Optional.of(SiegeRules.Gate.EAST)));
+        check("not from farther out, inside, or at a village", SiegeHooks.towerDocks(CitySize.TOWN, 0, -r - 7).isEmpty() && SiegeHooks.towerDocks(CitySize.TOWN, 0, -r + 1).isEmpty()
+                && SiegeHooks.towerDocks(CitySize.VILLAGE, 0, -r - 3).isEmpty());
+        check("at most two engines on one person", EngineRules.mayAim(0) && EngineRules.mayAim(1) && !EngineRules.mayAim(2));
+    }
+
+    /** The city's war wagon: what brings it out, by which gate, and its way round the wall. */
+    static void sortie() {
+        int r = RivalCityLayout.wallRing(CitySize.TOWN);
+        check("a ram at the wall brings it out", SortieRules.threat(0, -r - 2, r) && SortieRules.threat(r + SortieRules.THREAT, 5, r));
+        check("not one farther off, or already inside", !SortieRules.threat(0, -r - SortieRules.THREAT - 1, r) && !SortieRules.threat(0, 5, r));
+        check("it comes from the side gate nearer the attacker", SortieRules.sideGate(10, -r - 2) == SiegeRules.Gate.EAST && SortieRules.sideGate(-10, -r - 2) == SiegeRules.Gate.WEST
+                && SortieRules.sideGate(r + 2, 10) == SiegeRules.Gate.SOUTH);
+        boolean arrives = true, outside = true;
+        for (double[] foe : new double[][]{{0, -r - 3}, {-r - 3, 4}, {6, r + 3}, {r + 3, -20}}) {
+            double x = r + SortieRules.OUT, z = 0;
+            for (int i = 0; i < 2000 && Math.hypot(foe[0] - x, foe[1] - z) > 1; i++) {
+                double[] to = SortieRules.way(x, z, foe[0], foe[1], r);
+                double len = Math.max(1e-6, Math.hypot(to[0] - x, to[1] - z)), step = Math.min(0.5, len);
+                x += (to[0] - x) / len * step;
+                z += (to[1] - z) / len * step;
+                outside &= Math.max(Math.abs(x), Math.abs(z)) > r;
+            }
+            arrives &= Math.hypot(foe[0] - x, foe[1] - z) <= 1;
+        }
+        check("it drives round the city to any side", arrives);
+        check("and never through the wall", outside);
     }
 
     static void mesh() {

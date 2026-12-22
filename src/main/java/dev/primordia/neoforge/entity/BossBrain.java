@@ -43,6 +43,8 @@ public final class BossBrain {
     @Nullable private Kind last;
     @Nullable private BossMoves.Why why;
     private int made;
+    /** Light moves it has made running. */
+    private int lights;
     private boolean moving;
     private long restUntil, answerAt;
     /** What is left of the signature it is making, and whether it is making one. */
@@ -131,7 +133,7 @@ public final class BossBrain {
     private BossMoves.Fight look(LivingEntity t, @Nullable LivingEntity shooter, @Nullable LivingEntity behind, boolean perched, boolean turtle) {
         return new BossMoves.Fight(moves(), shooter == null ? -1 : shooter.distanceTo(boss), crowd(t), inReach(t),
                 MoveRules.zone(boss.getYRot(), t.getX() - boss.getX(), t.getZ() - boss.getZ()), behind != null, boss.distanceTo(t), last,
-                boss.weakness().owesOpening(), perched, turtle);
+                boss.weakness().owesOpening() || lights >= BossMoves.LIGHTS && boss.weakness().applies(), perched, turtle);
     }
 
     private static LivingEntity aimOf(BossMoves.Choice c, LivingEntity t, @Nullable LivingEntity behind) {
@@ -230,6 +232,7 @@ public final class BossBrain {
         last = move;
         why = because;
         made++;
+        lights = move.weight == MoveRules.Weight.LIGHT ? lights + 1 : 0;
     }
 
     private boolean inReach(LivingEntity t) {

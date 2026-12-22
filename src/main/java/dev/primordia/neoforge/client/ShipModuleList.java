@@ -68,6 +68,8 @@ final class ShipModuleList extends AbstractWidget {
         /** Draws the small line under the name. */
         void line(GuiGraphics g, Entry e, int x, int y, int w);
         String tip(Entry e);
+        /** Whether it was opened to the player since they last looked. */
+        boolean isNew(Entry e);
         /** Draws an entry's picture centred on (cx, cy). */
         void thumb(GuiGraphics g, Entry e, int cx, int cy, int size);
     }
@@ -125,6 +127,12 @@ final class ShipModuleList extends AbstractWidget {
         return i >= 0 && i < rows.size() ? rows.get(i) : null;
     }
 
+    /** Where a row is on the screen, or null when it is scrolled out of sight. */
+    int[] rowAt(int i) {
+        int y = getY() + i * ROW_H - (int) scroll[0];
+        return i >= rows.size() || y < getY() || y + 10 > getY() + height ? null : new int[]{getX(), y, width, Math.min(ROW_H - 2, getY() + height - y)};
+    }
+
     /** The row under the mouse, as tooltip text, or null. */
     String hoverTip(double mx, double my) {
         Entry e = rowAt(mx, my);
@@ -147,6 +155,14 @@ final class ShipModuleList extends AbstractWidget {
             if (isFocused() && i == at) g.renderOutline(x, y, w, ROW_H - 2, 0xFFFFFFFF);
             host.thumb(g, e, x + 12, y + 11, 18);
             int have = host.aboard(e), room = w - 28;
+            if (ok && host.isNew(e)) {
+                String fresh = Tidepool.tr("voyage.editor.new");
+                g.pose().pushPose();
+                g.pose().translate(0, 0, 250); // over the picture
+                g.fill(x + 1, y + 13, x + 3 + font.width(fresh), y + ROW_H - 3, 0xFFFFD65A);
+                g.drawString(font, fresh, x + 2, y + 13, 0xFF1A2A30, false);
+                g.pose().popPose();
+            }
             if (!ok) {
                 Tidepool.icon(g, "lock", x + w - 12, y + 1);
                 room -= 12;

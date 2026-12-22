@@ -54,6 +54,8 @@ public final class CityEngines {
         final BlockPos at;
         final UUID seen, crew;
         long readyAt;
+        /** Who it last aimed at; it is still busy with them until it has loaded again. */
+        UUID aimedAt;
 
         Engine(EngineRules.Place place, BlockPos at, UUID seen, UUID crew) {
             this.place = place;
@@ -137,9 +139,40 @@ public final class CityEngines {
         };
     }
 
+    /** Besiegers' camps lie up to {@link SiegeRules#BANNER_RANGE} from a gate: someone this far off brings the crews to their engines by day. */
+    private static final int WATCHED = SiegeRules.BANNER_RANGE;
+
+    /**
+     * One second of the day before a night of siege: with besiegers about, the engines' crews are at their posts. They
+     * shoot at vehicles only, and nobody else of the city comes out. With nobody about they go home.
+     */
+    static void day(MinecraftServer server, ServerLevel level, Sieges.Siege s, RivalCity c, dev.primordia.core.civ.Town t) {
+        Sieges.Geo g = Sieges.Geo.of(server, c);
+        if (!g.walled()) return;
+        List<UUID> members = dev.primordia.neoforge.civ.rival.RivalCities.members(server, t);
+        var around = g.area().inflate(WATCHED, 0, WATCHED);
+        List<UUID> here = level.players().stream().filter(p -> members.contains(p.getUUID()) && p.isAlive() && !p.isSpectator() && around.contains(p.position()))
+                .map(net.minecraft.world.entity.Entity::getUUID).toList();
+        Sieges.Night n = Sieges.nights().get(s.city);
+        if (here.isEmpty() || !level.isLoaded(g.hall())) {
+            if (n != null) Sieges.stand(server, s);
+            return;
+        }
+        n = Sieges.night(s, c);
+        n.attackers.clear();
+        n.attackers.addAll(here);
+        if (n.engines.isEmpty()) {
+            int guards = c.guards(WorldClock.day(server));
+            raise(level, s, c, g, n, dev.primordia.neoforge.civ.rival.RivalCityWorld.kit(level, c), GuardRules.split(guards, true).wall(), guards);
+        }
+        tick(level, s, g, n, WorldClock.now(server));
+        Sieges.bar(server, level, s, c, g, n);
+    }
+
     /** One second of the engines: each that is whole, crewed and loaded takes aim at what is in range. */
     static void tick(ServerLevel level, Sieges.Siege s, Sieges.Geo g, Sieges.Night n, long now) {
         Predicate<LivingEntity> foe = foe(s, g, n);
+        boolean byDay = !s.fighting();
         for (Engine e : n.engines) {
             EngineRules.State state = s.engine(e.place.key());
             SiegeEngineEntity seen = level.getEntity(e.seen) instanceof SiegeEngineEntity x ? x : null;
@@ -149,22 +182,29 @@ public final class CityEngines {
             }
             if (now < e.readyAt || !working(level, s, e, now)) continue;
             EngineRules.Kind kind = e.place.kind();
+            Predicate<LivingEntity> aim = foe.and(x -> x instanceof VehicleEntity || !byDay && EngineRules.mayAim(busyWith(n, e, x.getUUID(), now)));
             Optional<LivingEntity> t;
             if (kind == EngineRules.Kind.FIRE_POTS) {
                 if (s.open(e.place.gate())) continue; // nobody is held at an open gate
-                t = EngineShots.target(level, g.face(e.place.gate(), 2), kind.range, foe);
-            } else t = EngineShots.target(level, Vec3.atBottomCenterOf(e.at), kind.range, foe);
+                t = EngineShots.target(level, g.face(e.place.gate(), 2), kind.range, aim);
+            } else t = EngineShots.target(level, Vec3.atBottomCenterOf(e.at), kind.range, aim);
             if (t.isEmpty()) continue;
             Vec3 from = muzzle(g, e.place, e.at);
             if (kind == EngineRules.Kind.BALLISTA && !EngineShots.clear(level, from, t.get())) continue;
             CreatureEntity crew = (CreatureEntity) level.getEntity(e.crew);
             e.readyAt = now + kind.reload;
+            e.aimedAt = t.get().getUUID();
             CityGuards.busy(crew, e.readyAt);
             if (seen != null) seen.setYRot(yaw(t.get().getX() - seen.getX(), t.get().getZ() - seen.getZ()));
             EngineShots.aim(level, kind, crew, from, t.get(), foe, () -> working(level, s, e, WorldClock.now(level.getServer())), () -> {
                 if (level.getEntity(e.seen) instanceof SiegeEngineEntity x) level.broadcastEntityEvent(x, SiegeEngineEntity.EVENT_SHOT);
             });
         }
+    }
+
+    /** How many other engines are busy with someone: aiming at them, or loading after it. */
+    private static int busyWith(Sieges.Night n, Engine but, UUID who, long now) {
+        return (int) n.engines.stream().filter(x -> x != but && who.equals(x.aimedAt) && now < x.readyAt).count();
     }
 
     /** Whether an engine is whole, not silenced, and has its crew on their feet beside it. */
@@ -232,6 +272,15 @@ public final class CityEngines {
 
     public static void forTestsLoad(UUID city) {
         for (Engine e : Sieges.nights().get(city).engines) e.readyAt = 0;
+    }
+
+    /** As if this many engines other than {@code but} had just aimed at someone. */
+    public static void forTestsAimed(UUID city, EngineRules.Place but, UUID who, int engines) {
+        for (Engine e : Sieges.nights().get(city).engines) {
+            if (e.place.equals(but) || engines-- <= 0) continue;
+            e.aimedAt = who;
+            e.readyAt = Long.MAX_VALUE;
+        }
     }
 
     /** Who works an engine tonight. */

@@ -75,6 +75,60 @@ public final class SpineEdits {
         return changed(g, out, 1e-9);
     }
 
+    /**
+     * Ready-made outlines for the back, after the creature models that read best in game (Alex's Caves and
+     * the like): one heavy mass and ends that run thin, rather than a body as thick all along. Each is a
+     * thickness from tail (0) to head (1) against the body's thickest point, so the Thickness slider still
+     * sizes the whole body.
+     */
+    public enum Shape {
+        EVEN(0, 0.8, 0.15, 1, 0.85, 1, 1, 0.85),
+        CHEST(0, 0.3, 0.35, 0.6, 0.7, 1, 0.9, 0.75, 1, 0.55),
+        HIPS(0, 0.45, 0.3, 1, 0.6, 0.75, 1, 0.5),
+        BARREL(0, 0.4, 0.5, 1, 1, 0.45);
+
+        /** Pairs of (along, thickness), along rising from 0 to 1. */
+        private final double[] knots;
+
+        Shape(double... knots) { this.knots = knots; }
+
+        /** The thickness at {@code t} against the thickest point, eased between the knots. */
+        public double at(double t) {
+            t = Math.max(0, Math.min(1, t));
+            for (int i = 2; i < knots.length; i += 2) {
+                if (t <= knots[i] || i == knots.length - 2) {
+                    double t0 = knots[i - 2], t1 = knots[i], f = t1 > t0 ? (t - t0) / (t1 - t0) : 0;
+                    f = f * f * (3 - 2 * f);
+                    return knots[i - 1] + (knots[i + 1] - knots[i - 1]) * f;
+                }
+            }
+            return knots[knots.length - 1];
+        }
+    }
+
+    /** Gives the back one of the ready-made outlines; the vertebrae keep their places, bends and depths. */
+    public static Genome shape(Genome g, Shape shape) {
+        // Against the thickest vertebra the outline gives, so the body keeps its girth and a second press changes nothing.
+        double top = g.maxRadius(), peak = 0;
+        for (SpineSegment v : g.segments()) peak = Math.max(peak, shape.at(v.t()));
+        if (peak <= 0) return g;
+        List<SpineSegment> out = new ArrayList<>();
+        for (SpineSegment v : g.segments()) out.add(v.withRadius(radius(top * shape.at(v.t()) / peak)));
+        return changed(g, out, 1e-6);
+    }
+
+    /** The ready-made outline the back has now, or null when it is the player's own. */
+    public static Shape shapeOf(Genome g) {
+        for (Shape s : Shape.values()) if (shape(g, s) == g) return s;
+        return null;
+    }
+
+    /** The outline after the one the back has now (the first when it is the player's own). */
+    public static Shape nextShape(Genome g) {
+        Shape now = shapeOf(g);
+        return Shape.values()[now == null ? 0 : (now.ordinal() + 1) % Shape.values().length];
+    }
+
     private static double radius(double r) {
         return Math.max(GenomeEdits.MIN_RADIUS, Math.min(GenomeEdits.MAX_RADIUS, r));
     }

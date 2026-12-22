@@ -308,7 +308,7 @@ public final class Evade {
             Prompts.done(p, Prompt.PARRY);
             if (direct && c instanceof CreatureEntity foe) { // a spat glob is only knocked aside: its spitter is too far off to feel it
                 foe.parried(EvadeRules.PARRY_REST_TICKS);
-                foe.addStagger(StaggerRules.capacity(foe.getMaxHealth()) * EvadeRules.PARRY_STAGGER);
+                foe.addStagger(foe.staggerCapacity() * EvadeRules.PARRY_STAGGER);
                 if (b.horned()) {
                     c.knockback(EvadeRules.PARRY_THROW, -away.x, -away.z);
                     c.hurtMarked = true;

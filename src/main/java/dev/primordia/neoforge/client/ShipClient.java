@@ -118,6 +118,11 @@ public final class ShipClient {
         Minecraft.getInstance().setScreen(next);
     }
 
+    /** Plates were laid from the Shipyard: its flight check hears of it. */
+    public static void deck(dev.primordia.neoforge.voyage.VoyagePayloads.DeckNow msg) {
+        if (Minecraft.getInstance().screen instanceof ShipEditorScreen s) s.deck(msg.deck());
+    }
+
     /** A hulk is alongside: what can be done with it. */
     public static void hulk(dev.primordia.neoforge.voyage.VoyagePayloads.Hulk msg) {
         var mc = Minecraft.getInstance();
@@ -147,6 +152,11 @@ public final class ShipClient {
     /** The journal's Planets tab, sent just before the journal's pages. */
     public static dev.primordia.core.journal.PlanetPage planets() {
         return planets;
+    }
+
+    /** The Kiln's forge speaks. */
+    public static void kilnScene(dev.primordia.neoforge.voyage.VoyagePayloads.KilnScene msg) {
+        net.minecraft.client.Minecraft.getInstance().setScreen(new KilnSceneScreen(msg.scene()));
     }
 
     public static void planetPages(dev.primordia.neoforge.voyage.VoyagePayloads.PlanetPages msg) {

@@ -33,6 +33,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue SHIP_WEAPONS_BREAK_BLOCKS;
     public static final ModConfigSpec.BooleanValue SHIP_LIFTS_VILLAGERS;
     public static final ModConfigSpec.BooleanValue RELAXED_FIGHTS;
+    public static final ModConfigSpec.BooleanValue SHIP_SCULPTING;
     public static final ModConfigSpec.BooleanValue SHIP_FAR_LAND;
     public static final ModConfigSpec.BooleanValue WILD_EVENTS;
     public static final ModConfigSpec.BooleanValue WILD_EVENT_NIGHT_LURKER;
@@ -92,6 +93,8 @@ public final class PrimordiaConfig {
                 .define("colonyFullStakes", false);
         SHIP_WEAPONS_BREAK_BLOCKS = b.comment("Let a ship's Ground bomb break blocks. Never on claimed land, whoever owns it.")
                 .define("shipWeaponsBreakBlocks", false);
+        SHIP_SCULPTING = b.comment("Let ships shape the ground of planets with the Shaper and the River line. Never another team's land, nor near its colonies.")
+                .define("shipSculpting", true);
         SHIP_FAR_LAND = b.comment("Show the land beyond the loaded chunks from inside a ship, worked out from the world's terrain function on another thread.",
                         "Turn it off if a mod or data pack's world generation can't be asked from there: then there is haze past the loaded land.")
                 .define("shipFarLand", true);
