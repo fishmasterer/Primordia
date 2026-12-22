@@ -149,13 +149,14 @@ chases anyone; the only harm it does is to whatever swims into its mouth (2 hear
 nothing, and land players can neither hurt it nor be hurt by it. A step 4 bite wakes the fight. It then cycles three
 moves, each with a boss's tell of bubbles and a roar: a **gulp** (2 seconds, pulls what is in a cone before its mouth
 and bites what reaches it: swim sideways out), a **tail sweep** (hits everything within 3.5 blocks at its own depth:
-go over or under) and a **charge** along a line (get off the line). After each move one of three weak spots on its
+go over or under) and a **charge** along a line (get off the line). Its moves touch only Spawnlings in the fight: one who
+never bit it is hurt only by swimming into its mouth, as with the shadow. After each move one of three weak spots on its
 flank glows for 3 seconds, in turn from tail to head. Only a step 4 Spawnling's bite within 1.3 blocks of the open
 spot counts; any other bite is turned by its hide. It has 90 health, plus 60% for each more Spawnling who joins, and
 gives up, heals and swims off if no fighter is near for 10 seconds. A sucker mouth can ride its flank and feed there,
 but never on a weak spot, and riding does it no harm. When it dies, everyone whose bite counted gets the same reward:
 60 DNA, a line in the journal, and a 40% roll each for the **Old One's crest**, a swim part found nowhere else. The
-pool that beat it doesn't see it again for 3 days, which is the only thing saved (world data `primordia_tide_pool`).
+pool it was sent to, and the pool of everyone paid, don't see it again for 3 days, which is the only thing saved (world data `primordia_tide_pool`).
 Server config `tidePoolBoss` (default on) turns it off. All numbers are starting values for a playtest.
 
 **Hunting** (`core/tidepool/SwimHunting`). The meat-eater's route has its own rules, so hunting is more than

@@ -193,7 +193,12 @@ public class MicroSwimmer extends CreatureEntity {
         super.aiStep();
         if (level().isClientSide) return;
         if (kind() == Kind.OLD_ONE) {
-            if (boss == null) boss = new OldOne(this, null);
+            // Only OldOne.spawn makes a real one (with its pool). Micro-swimmers are never saved, but one that lost its
+            // fight state some other way is not kept: a boss that forgot its pool could be beaten without the rest.
+            if (boss == null) {
+                discard();
+                return;
+            }
             boss.tick();
             return;
         }

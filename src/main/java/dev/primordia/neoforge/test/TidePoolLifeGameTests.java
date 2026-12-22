@@ -312,4 +312,50 @@ public final class TidePoolLifeGameTests {
         helper.getLevel().getServer().getPlayerList().remove(b);
         done(helper, a);
     }
+
+    /** Its moves touch only fighters: a Spawnling beside the fight who never chose it is not swept (design review). */
+    @GameTest(template = "floor", batch = "tide_pool_life")
+    public static void theOldOnesSweepSparesANonFighter(GameTestHelper helper) {
+        deepPool(helper);
+        ServerPlayer fighter = spawnling(helper, 4, new Vec3(2.2, 1.2, 3.5));
+        ServerPlayer bystander = spawnling(helper, 1, new Vec3(4.8, 1.2, 3.5));
+        MicroSwimmer old = dev.primordia.neoforge.tidepool.OldOne.spawn(helper.getLevel(), helper.absoluteVec(new Vec3(3.5, 1.2, 3.5)), null);
+        // Both at its own depth, inside the sweep's reach.
+        double mid = old.getY() + old.getBbHeight() / 2;
+        fighter.moveTo(old.getX() - 1.3, mid - fighter.getBbHeight() / 2, old.getZ());
+        bystander.moveTo(old.getX() + 1.3, mid - bystander.getBbHeight() / 2, old.getZ());
+        old.boss().joinForTest(fighter);
+        old.boss().actForTest(dev.primordia.core.tidepool.OldOneRules.Move.SWEEP);
+        var struck = old.boss().struckForTest();
+        helper.assertTrue(struck.contains(fighter.getUUID()), "The fighter in the sweep is struck");
+        helper.assertTrue(!struck.contains(bystander.getUUID()), "The bystander in the sweep is not");
+        helper.getLevel().getServer().getPlayerList().remove(bystander);
+        done(helper, fighter);
+    }
+
+    /** Beaten, it rests the pool of everyone paid, so friends with different pools can't farm it in turn (design review). */
+    @GameTest(template = "floor", batch = "tide_pool_life")
+    public static void beatingTheOldOneRestsEveryPaidPlayersPool(GameTestHelper helper) {
+        deepPool(helper);
+        ServerPlayer a = spawnling(helper, 4, new Vec3(1.5, 1.2, 1.5));
+        ServerPlayer b = spawnling(helper, 4, new Vec3(5.5, 1.2, 5.5));
+        var otherPool = net.minecraft.core.GlobalPos.of(helper.getLevel().dimension(), helper.absolutePos(new BlockPos(40, 1, 40)));
+        TidePool.set(b, TidePool.data(b).withPool(java.util.Optional.of(otherPool)));
+        String keyA = dev.primordia.neoforge.tidepool.OldOne.poolKey(TidePool.data(a).pool().orElseThrow());
+        String keyB = dev.primordia.neoforge.tidepool.OldOne.poolKey(otherPool);
+        helper.assertTrue(!keyA.equals(keyB), "Two different pools");
+        MicroSwimmer old = dev.primordia.neoforge.tidepool.OldOne.spawn(helper.getLevel(), helper.absoluteVec(new Vec3(3.5, 1.2, 3.5)), keyA);
+        var boss = old.boss();
+        boss.openForTest(0);
+        bite(a, old, boss.spotAt(0));
+        bite(b, old, boss.spotAt(0));
+        old.setHealth(0.5f);
+        bite(b, old, boss.spotAt(0));
+        helper.assertTrue(!old.isAlive(), "It dies");
+        var data = dev.primordia.neoforge.tidepool.OldOne.Data.get(helper.getLevel().getServer());
+        long today = dev.primordia.neoforge.clock.WorldClock.day(helper.getLevel().getServer());
+        helper.assertTrue(!data.back(keyA, today) && !data.back(keyB, today), "Both pools rest");
+        helper.getLevel().getServer().getPlayerList().remove(b);
+        done(helper, a);
+    }
 }

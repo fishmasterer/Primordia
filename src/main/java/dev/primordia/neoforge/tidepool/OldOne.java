@@ -77,6 +77,25 @@ public final class OldOne implements WaterPowers.SuckerHost {
         return fighting && phase == Phase.OPEN ? OldOneRules.spot(moves) : -1;
     }
 
+    /** For tests: a Spawnling joins the fight as if it had bitten. */
+    public void joinForTest(ServerPlayer p) {
+        fighting = true;
+        join(p);
+    }
+
+    /** For tests: who the current move has struck. */
+    public Set<UUID> struckForTest() {
+        return Set.copyOf(hitThisMove);
+    }
+
+    /** For tests: runs one move's strike now. */
+    public void actForTest(Move mv) {
+        move = mv;
+        phase = Phase.ACT;
+        phaseTicks = 1;
+        act(fighters());
+    }
+
     /** For tests: opens weak spot {@code i} at once, as if a move had just ended. */
     public void openForTest(int i) {
         fighting = true;
@@ -181,6 +200,7 @@ public final class OldOne implements WaterPowers.SuckerHost {
             return;
         }
         alone = 0;
+        mouthBite(foes);
         ServerPlayer nearest = foes.stream().min(java.util.Comparator.comparingDouble(m::distanceToSqr)).orElseThrow();
         phaseTicks++;
         switch (phase) {
@@ -200,7 +220,7 @@ public final class OldOne implements WaterPowers.SuckerHost {
                 }
             }
             case ACT -> {
-                act();
+                act(foes);
                 if (phaseTicks >= move.acts) next(Phase.OPEN);
             }
             case OPEN -> {
@@ -241,12 +261,13 @@ public final class OldOne implements WaterPowers.SuckerHost {
         m.level().playSound(null, m.blockPosition(), sound, SoundSource.HOSTILE, 1.0f, 0.7f);
     }
 
-    private void act() {
+    /** A move touches only its fighters: a Spawnling who never chose the fight is hurt only by swimming into its mouth. */
+    private void act(List<ServerPlayer> foes) {
         Vec3 fwd = forward();
         switch (move) {
             case GULP -> {
                 Vec3 mouth = mouth();
-                for (ServerPlayer p : nearSpawnlings(OldOneRules.GULP_RANGE + 2)) {
+                for (ServerPlayer p : foes) {
                     Vec3 rel = middle(p).subtract(mouth);
                     double ahead = rel.dot(fwd);
                     double aside = rel.subtract(fwd.scale(ahead)).length();
@@ -260,7 +281,7 @@ public final class OldOne implements WaterPowers.SuckerHost {
             case SWEEP -> {
                 if (phaseTicks != 1) return;
                 Vec3 c = centre();
-                for (ServerPlayer p : nearSpawnlings(OldOneRules.SWEEP_RANGE + 1)) {
+                for (ServerPlayer p : foes) {
                     Vec3 rel = middle(p).subtract(c);
                     if (OldOneRules.sweepHits(Math.sqrt(rel.x * rel.x + rel.z * rel.z), rel.y)) strike(p);
                 }
@@ -271,7 +292,7 @@ public final class OldOne implements WaterPowers.SuckerHost {
                 m.setDeltaMovement(chargeLine.scale(OldOneRules.CHARGE_SPEED));
                 m.hurtMarked = true;
                 Vec3 c = centre();
-                for (ServerPlayer p : nearSpawnlings(Kind.OLD_ONE.height)) {
+                for (ServerPlayer p : foes) {
                     Vec3 rel = middle(p).subtract(c);
                     double along = rel.dot(chargeLine);
                     if (Math.abs(along) <= Kind.OLD_ONE.height / 2 && OldOneRules.chargeHits(rel.subtract(chargeLine.scale(along)).length())) strike(p);
@@ -303,9 +324,14 @@ public final class OldOne implements WaterPowers.SuckerHost {
             m.discard();
             return;
         }
+        mouthBite(List.of());
+    }
+
+    /** Bites a Spawnling outside the fight that swims into its mouth, at most once a second each. */
+    private void mouthBite(List<ServerPlayer> foes) {
         Vec3 mouth = mouth();
         for (ServerPlayer p : nearSpawnlings(3)) {
-            if (middle(p).distanceTo(mouth) > 0.9 || !OldOneRules.hurts(false, true)) continue;
+            if (foes.contains(p) || middle(p).distanceTo(mouth) > 0.9 || !OldOneRules.hurts(false, true)) continue;
             int last = mouthed.getOrDefault(p.getUUID(), -1000);
             if (m.tickCount - last < 20) continue;
             mouthed.put(p.getUUID(), m.tickCount);
@@ -327,11 +353,15 @@ public final class OldOne implements WaterPowers.SuckerHost {
     void beaten() {
         if (!(m.level() instanceof ServerLevel level)) return;
         int n = hurtBy.size();
+        Data data = Data.get(level.getServer());
+        long today = dev.primordia.neoforge.clock.WorldClock.day(level.getServer());
+        if (pool != null) data.beaten(pool, today);
         for (UUID id : hurtBy) {
             if (!(level.getServer().getPlayerList().getPlayer(id) instanceof ServerPlayer p) || !TidePool.isSpawnling(p)) continue;
             reward(p, n);
+            // Everyone paid rests their own pool too, so friends with different pools can't have one sent to each in turn.
+            TidePool.data(p).pool().ifPresent(own -> data.beaten(poolKey(own), today));
         }
-        if (pool != null) Data.get(level.getServer()).beaten(pool, dev.primordia.neoforge.clock.WorldClock.day(level.getServer()));
         level.sendParticles(ParticleTypes.GLOW, m.getX(), m.getY() + 1, m.getZ(), 40, 1, 1, 1, 0.05);
     }
 
@@ -370,7 +400,7 @@ public final class OldOne implements WaterPowers.SuckerHost {
     // ---- sending it -------------------------------------------------------------------------------------------
 
     /** The key a pool is saved under. */
-    static String poolKey(GlobalPos pos) {
+    public static String poolKey(GlobalPos pos) {
         return pos.dimension().location() + "|" + pos.pos().asLong();
     }
 
