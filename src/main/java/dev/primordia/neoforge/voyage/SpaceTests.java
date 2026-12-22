@@ -1,0 +1,205 @@
+package dev.primordia.neoforge.voyage;
+
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.faction.Relation;
+import dev.primordia.core.faction.Side;
+import dev.primordia.core.faction.Stance;
+import dev.primordia.core.galaxy.Galaxy;
+import dev.primordia.core.galaxy.PlanetId;
+import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.galaxy.StarPlanets;
+import dev.primordia.core.voyage.Badges;
+import dev.primordia.core.voyage.Badges.Badge;
+import dev.primordia.core.voyage.Empire;
+import dev.primordia.core.voyage.Planet;
+import dev.primordia.neoforge.faction.Relations;
+import dev.primordia.neoforge.voyage.space.Deep;
+import dev.primordia.neoforge.voyage.space.Warps;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.levelgen.Heightmap;
+
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.TreeMap;
+
+/**
+ * The Space stage's half of the Test menu ({@code debug.TestTools}): going to any star or planet, badges and ranks,
+ * wars on demand, and forgetting all of it. Ops only. Every method answers with what happened, in plain English;
+ * one starting with {@link #NO} is a refusal.
+ */
+public final class SpaceTests {
+    private SpaceTests() {}
+
+    public static final String NO = "Can't: ";
+
+    public static int ready(ServerPlayer p) {
+        return Voids.ready(p);
+    }
+
+    // ---- going places -------------------------------------------------------------------------------------------
+
+    /** A star by its number or its name. */
+    public static Optional<Star> star(MinecraftServer server, String what) {
+        Galaxy g = Galaxies.galaxy(server);
+        String s = what.trim();
+        if (s.matches("\\d{1,6}")) return g.star(Integer.parseInt(s));
+        return g.stars().stream().filter(x -> x.name().equalsIgnoreCase(s)).findFirst();
+    }
+
+    /** The stars nearest a player that have generated planets, nearest first. */
+    public static List<Star> near(ServerPlayer p, int n) {
+        Star at = Galaxies.at(p);
+        return Galaxies.galaxy(p.server).stars().stream().filter(s -> !s.planets().isEmpty())
+                .sorted(Comparator.comparingDouble(s -> s.distance(at))).limit(n).toList();
+    }
+
+    /** The planets written by hand, by id. */
+    public static Map<String, String> planets() {
+        Map<String, String> out = new LinkedHashMap<>();
+        new TreeMap<>(Planets.all()).forEach((id, planet) -> { if (planet.reachable()) out.put(id, planet.name()); });
+        return out;
+    }
+
+    /** Lands on a star's planet, counting from 1: with the ship if the player pilots it, else on foot. */
+    public static String land(ServerPlayer p, Star star, int number) {
+        if (star.planets().isEmpty()) return NO + star.name() + " has no generated planets";
+        if (number < 1 || number > star.planets().size()) return NO + star.name() + " has planets 1 to " + star.planets().size();
+        int index = star.planets().get(number - 1).index();
+        PlanetId id = StarPlanets.id(star.address(), index);
+        String name = StarPlanets.name(star, index);
+        dev.primordia.neoforge.voyage.space.Grounds.Opened opened = Landings.open(p, star.address(), index);
+        if (opened.level() == null) return NO + name + " won't open (" + opened.refusal() + "). Too many planets may be open: go home and wait a minute";
+        if (Jumps.piloting(p).isPresent())
+            return Jumps.jump(p, id.dimension(), true) ? "Flew to " + name : NO + "the ship couldn't go there (see the message above)";
+        ServerLevel to = opened.level();
+        List<Integer> zone = Planets.at(to).map(Planet::zones).filter(z -> !z.isEmpty()).map(z -> z.get(0)).orElse(List.of(0, 0));
+        to.getChunk(zone.get(0) >> 4, zone.get(1) >> 4);
+        BlockPos g = to.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(zone.get(0), 0, zone.get(1)));
+        p.teleportTo(to, g.getX() + 0.5, g.getY() + 1, g.getZ() + 0.5, p.getYRot(), p.getXRot());
+        return "On " + name + ", on foot. Pilot your ship first to bring it along";
+    }
+
+    /** Takes the ship a player pilots to a star, in space. */
+    public static String orbit(ServerPlayer p, Star star) {
+        if (!Deep.on()) return NO + "space flight is turned off in the server config";
+        if (Jumps.piloting(p).isEmpty()) return NO + "pilot your ship first (Stage tab, Space, then step into it)";
+        return Warps.forTestsGo(p, star) ? "At " + star.name() : NO + "the ship couldn't go there";
+    }
+
+    /** Brings the planet a player is on to a level, 0 to 3. */
+    public static String climate(ServerPlayer p, int level) {
+        var here = Planets.entryAt(p.level());
+        if (here.isEmpty()) return NO + "you are not on a planet";
+        Climates.forTestsLevel(p.server, here.get().getKey(), level);
+        return here.get().getValue().name() + " is now " + Climates.stage(p.server, here.get().getKey()).title + " (level " + level + ")";
+    }
+
+    // ---- badges and ranks ---------------------------------------------------------------------------------------
+
+    /** Counts enough toward a badge for this tier, so it is earned and paid the normal way. {@code all} for every badge. */
+    public static String badge(ServerPlayer p, String id, int tier) {
+        List<Badge> some = id.equals("all") ? Badges.ALL : Badges.get(id).map(List::of).orElse(List.of());
+        if (some.isEmpty()) return NO + "no badge called " + id;
+        Deeds.Row r = Deeds.Data.get(p.server).of(p.getUUID());
+        for (Badge b : some) {
+            if (b.id().equals(Badges.ALL_ROUND)) continue; // counted from the others
+            int need = b.tiers().get(tier - 1);
+            if (b.distinct()) {
+                var had = r.subjects.computeIfAbsent(b.id(), k -> new LinkedHashSet<>());
+                for (int i = 0; had.size() < need; i++) had.add("test|" + i);
+            } else r.sums.merge(b.id(), need, Math::max);
+        }
+        Deeds.Data.get(p.server).setDirty();
+        Deeds.forTestsCatchUp(p);
+        Deeds.send(p);
+        return id.equals("all") ? "Every badge is at tier " + tier + " or better. Rank " + Deeds.rank(p)
+                : id.equals(Badges.ALL_ROUND) ? "The all_round badge counts your other badges: earn those" : "Badge " + id + " is at tier " + tier + " or better. Rank " + Deeds.rank(p);
+    }
+
+    /** Raises a player to a rank. */
+    public static String rank(ServerPlayer p, int rank) {
+        if (Deeds.rank(p) > rank) return NO + "you are rank " + Deeds.rank(p) + " already, and ranks only go up. Start over to lower it";
+        Deeds.forTestsRank(p, rank);
+        Deeds.Data.get(p.server).setDirty();
+        Deeds.send(p);
+        return "Rank " + Deeds.rank(p);
+    }
+
+    // ---- empires ------------------------------------------------------------------------------------------------
+
+    /** Empires that can send ships and war parties, by id. */
+    public static Map<String, String> empires(MinecraftServer server) {
+        Map<String, String> out = new LinkedHashMap<>();
+        EmpireRealms.everyone(server).forEach((id, e) -> out.put(id, e.name()));
+        return out;
+    }
+
+    /** Goes to war with an empire, and its war party attacks now. */
+    public static String war(ServerPlayer p, String id) {
+        Optional<Town> t = Voyage.town(p);
+        Optional<Empire> e = Empires.get(id);
+        if (t.isEmpty()) return NO + "you are in no town (Stage tab, Space)";
+        if (e.isEmpty()) return NO + "no empire called " + id;
+        Relation r = Empires.relation(p.server, t.get().id(), id);
+        Relations.restore(p.server, Side.town(t.get().id()), Empire.side(id), new Relation(r.meter(), Stance.WAR, 0, r.giftDay(), r.giftsToday()));
+        String planet = Planets.entryAt(p.level()).map(Map.Entry::getKey).orElse("home");
+        return Empires.forTestsMuster(p, p.serverLevel(), id, planet, false, p.blockPosition()).isPresent()
+                ? "Your town is at war with " + e.get().name() + " and its war party is here" : NO + "no war party could form here";
+    }
+
+    // ---- cleaning up --------------------------------------------------------------------------------------------
+
+    /** Sends Corsairs near a player and every war party away. How many went. */
+    public static int clear(ServerPlayer p) {
+        int n = Empires.callOff();
+        for (var c : p.serverLevel().getEntitiesOfClass(Voids.CorsairEntity.class, p.getBoundingBox().inflate(256))) {
+            c.discard();
+            n++;
+        }
+        return n;
+    }
+
+    /** Off any planet, and out of the Deep. */
+    public static void goHome(ServerPlayer p) {
+        p.stopRiding();
+        if (Deep.is(p.level()) || Planets.entryAt(p.level()).isPresent()) Planets.sendHome(p);
+    }
+
+    /** Forgets a player's Space stage: ship, badges, philosophy, finds and charted stars, and their town's too if they lead one. */
+    public static void forget(ServerPlayer p, Optional<Town> led) {
+        MinecraftServer server = p.server;
+        java.util.UUID me = p.getUUID(), town = led.map(Town::id).orElse(me); // with no town of their own, only their own things go
+        Voyage.forTestsBody(p).ifPresent(net.minecraft.world.entity.Entity::discard);
+        Outposts.forTestsForget(server, town);
+        EmpireRealms.realms(server).keySet().stream().findFirst().ifPresent(any -> EmpireRealms.forTestsForget(server, town, me, any));
+        Empires.forTestsForget(server, town, me);
+        Galaxies.forTestsForget(server, List.of(me, town), -1);
+        Deeds.forTestsForget(server, me, town);
+        Voyage.Data d = Voyage.Data.get(server);
+        BlockPos pad = d.pad(town).map(Voyage.Site::pos).orElse(null);
+        if (pad != null) {
+            ServerLevel at = Jumps.level(server, d.pad(town).get().dim());
+            if (at != null && at.getBlockState(pad).is(Voyage.LAUNCH_PAD.get())) at.setBlockAndUpdate(pad, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        }
+        Voyage.forTestsForget(server, town, List.of(me));
+        d.firsts.remove(me);
+        d.drives.remove(me);
+        d.setDirty();
+        Deeds.send(p);
+    }
+
+    /** The bosses that live on planets, by planet id. */
+    public static Map<String, ResourceLocation> bosses() {
+        Map<String, ResourceLocation> out = new LinkedHashMap<>();
+        new TreeMap<>(Planets.all()).forEach((id, planet) -> { if (planet.life().hasApex()) out.put(id, ResourceLocation.parse(planet.life().apex())); });
+        return out;
+    }
+}

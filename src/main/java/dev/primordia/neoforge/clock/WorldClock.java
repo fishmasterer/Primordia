@@ -242,6 +242,18 @@ public final class WorldClock {
         return day(server);
     }
 
+    /** Debug: moves the world on to the start of this day's night, as {@link #skipDays} does. False if it is night already. */
+    public static boolean skipToNight(MinecraftServer server) {
+        if (isNight(server)) return false;
+        long dt = dayTime(server), step = Math.floorMod(WorldCalendar.NIGHT_START - dt, (long) WorldCalendar.DAY_TICKS);
+        var data = server.getWorldData().overworldData();
+        data.setGameTime(data.getGameTime() + step);
+        for (ServerLevel level : server.getAllLevels()) level.setDayTime(level.getDayTime() + step);
+        dayAndNight(server);
+        runSavedJobs(server, now(server));
+        return true;
+    }
+
     /** Test hook: runs saved jobs that are due now, without waiting for the next tick. */
     public static void runDueJobsForTest(MinecraftServer server) {
         runSavedJobs(server, now(server));

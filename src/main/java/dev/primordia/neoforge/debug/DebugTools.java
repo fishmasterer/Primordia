@@ -76,6 +76,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -91,8 +92,8 @@ public final class DebugTools {
     private DebugTools() {}
 
     private static final Logger LOG = LogUtils.getLogger();
-    /** Players with the overlay on. Cleared when they log out. */
-    private static final dev.primordia.neoforge.util.ServerScoped<Set<UUID>> OVERLAY = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> ConcurrentHashMap.newKeySet()); // memory-only: debug overlay toggle
+    /** What each player's overlay shows ({@link TestOverlay#SECTIONS}); nobody with nothing. Cleared when they log out. */
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Set<String>>> OVERLAY = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new ConcurrentHashMap<>()); // memory-only: debug overlay toggle
     static final double LOOK_RANGE = 32, FINISH_RANGE = 64;
     static final int MAX_DAYS = 30;
     static final List<String> SUMMONS = List.of("alpha", "apex", "giant", "rival_tribe", "rival_city", "visitor");
@@ -102,6 +103,7 @@ public final class DebugTools {
         NeoForge.EVENT_BUS.addListener(DebugTools::commands);
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> OVERLAY.get().remove(e.getEntity().getUUID()));
         WorldClock.everyPlayer(10, DebugTools::overlayTick);
+        TestTools.register();
     }
 
     // ---- commands --------------------------------------------------------------------------------------------
@@ -134,6 +136,7 @@ public final class DebugTools {
     /** Every test command, one line each. Kept by hand: add a line when a command is added. */
     static final List<String[]> HELP = List.of(
             new String[]{"help", "this list"},
+            new String[]{"test", "open the Test menu (U); /primordia test help lists its commands"},
             new String[]{"debug", "toggle the live debug overlay (top right)"},
             new String[]{"inspect", "full hidden state of what you look at, in chat"},
             new String[]{"report", "write a state dump file to send with a bug report"},
@@ -186,26 +189,42 @@ public final class DebugTools {
     // ---- overlay ---------------------------------------------------------------------------------------------
 
     private static int toggleOverlay(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-        ServerPlayer p = c.getSource().getPlayerOrException();
-        boolean on = OVERLAY.get().add(p.getUUID());
-        if (!on) {
-            OVERLAY.get().remove(p.getUUID());
-            dev.primordia.neoforge.network.Net.send(p, new DebugOverlayPayload(List.of()));
-        } else overlayTick(p);
+        boolean on = show(c.getSource().getPlayerOrException(), TestOverlay.WORLD);
         c.getSource().sendSuccess(() -> Component.literal("Debug overlay " + (on ? "on" : "off")), false);
         return 1;
     }
 
+    /** Which sections a player's overlay shows. */
+    static Set<String> showing(ServerPlayer p) {
+        return OVERLAY.get().getOrDefault(p.getUUID(), Set.of());
+    }
+
+    /** Turns one section of a player's overlay on or off. Whether it is on now. */
+    static boolean show(ServerPlayer p, String section) {
+        Set<String> now = OVERLAY.get().computeIfAbsent(p.getUUID(), k -> ConcurrentHashMap.newKeySet());
+        boolean on = now.add(section);
+        if (!on) now.remove(section);
+        if (now.isEmpty()) hideOverlay(p);
+        else overlayTick(p);
+        return on;
+    }
+
+    static void hideOverlay(ServerPlayer p) {
+        OVERLAY.get().remove(p.getUUID());
+        dev.primordia.neoforge.network.Net.send(p, new DebugOverlayPayload(List.of()));
+    }
+
     static void overlayTick(ServerPlayer p) {
-        if (!OVERLAY.get().contains(p.getUUID())) return;
+        Set<String> on = showing(p);
+        if (on.isEmpty()) return;
         if (!p.hasPermissions(2)) { // lost op: hide it
-            OVERLAY.get().remove(p.getUUID());
-            dev.primordia.neoforge.network.Net.send(p, new DebugOverlayPayload(List.of()));
+            hideOverlay(p);
             return;
         }
-        List<String> lines;
+        List<String> lines = new ArrayList<>();
         try {
-            lines = overlay(p);
+            if (on.contains(TestOverlay.WORLD)) lines.addAll(overlay(p));
+            lines.addAll(TestOverlay.lines(p, on));
         } catch (RuntimeException ex) {
             lines = List.of("# Debug overlay", "error: " + ex);
         }
@@ -504,6 +523,7 @@ public final class DebugTools {
                 }
                 if (e == null) return fail(c, "Couldn't summon a " + what + " here");
                 CreatureEntity made = e;
+                made.addTag(TestTools.TAG);
                 c.getSource().sendSuccess(() -> Component.literal("Summoned " + what + " " + made.getName().getString()
                         + " at " + made.blockPosition().toShortString()), true);
                 return 1;
