@@ -16,6 +16,14 @@
                 "no_air"
             ],
             id: "primordia:galaxy/gametest-turned/0",
+            kind: "Cratered moon",
+            life: {
+                apex: 1b,
+                family: "lithic",
+                lair_x: 210,
+                lair_z: -96,
+                species: 3
+            },
             name: "Test Moon",
             palette: {
                 rock: "minecraft:andesite",

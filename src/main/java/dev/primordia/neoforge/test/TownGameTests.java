@@ -3385,13 +3385,28 @@ public final class TownGameTests {
      */
     @GameTest(template = "floor", batch = "runtime_planets_ship", timeoutTicks = 60000)
     public static void aPilotJumpsToAPlanetMadeWhileTheServerRuns(GameTestHelper helper) {
+        toAPlanetAndBack(helper, false);
+    }
+
+    /**
+     * The same from the galaxy map: the pilot hops to a star with no planet file, reads its planets from orbit, picks
+     * one and lands on it, with the ship and a passenger. Nothing about it is kept until they do.
+     */
+    @GameTest(template = "floor", batch = "runtime_planets_landing", timeoutTicks = 60000)
+    public static void aPilotLandsOnAPlanetOfAnOrdinaryStar(GameTestHelper helper) {
+        toAPlanetAndBack(helper, true);
+    }
+
+    private static void toAPlanetAndBack(GameTestHelper helper, boolean fromTheMap) {
         ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
         var server = p.server;
         var level = helper.getLevel();
-        var moon = dev.primordia.core.galaxy.TestPlanets.MOON;
+        var star = dev.primordia.neoforge.voyage.Galaxies.forTestsEmptyStar(p);
+        var planet = fromTheMap ? dev.primordia.neoforge.voyage.Landings.prepare(server, star.address()).join().stream().sorted(java.util.Comparator.comparing(r -> r.life().isNone())).findFirst().orElseThrow() : dev.primordia.core.galaxy.TestPlanets.MOON;
+        String there0 = planet.id().dimension();
         BlockPos pad = helper.absolutePos(new BlockPos(6, 1, 0));
         BlockPos h = helper.absolutePos(HALL);
         int x = h.getX() + 400, z = h.getZ();
@@ -3406,6 +3421,8 @@ public final class TownGameTests {
             for (int cx = (x - 8) >> 4; cx <= (x + 8) >> 4; cx++)
                 for (int cz = (z - 8) >> 4; cz <= (z + 8) >> 4; cz++) level.setChunkForced(cx, cz, false);
             dev.primordia.neoforge.voyage.Voyage.forTestsForget(server, town.id(), List.of(p.getUUID()));
+            dev.primordia.neoforge.voyage.PlanetLife.forTestsForget(server, p.getUUID(), there0);
+            if (fromTheMap) dev.primordia.neoforge.voyage.Galaxies.forTestsForget(server, List.of(town.id(), p.getUUID()), star.address());
             cleanUp(helper, tribe);
         };
         boolean handedOff = false;
@@ -3429,17 +3446,33 @@ public final class TownGameTests {
             ship.bay().setItem(0, new ItemStack(net.minecraft.world.item.Items.DIAMOND, 3));
 
             java.util.function.Consumer<String> run = c -> server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(2).withSuppressedOutput(), c);
-            helper.assertTrue(!dev.primordia.neoforge.worldgen.RuntimePlanets.isOpen(moon.id()), "No test planet yet");
+            helper.assertTrue(!dev.primordia.neoforge.worldgen.RuntimePlanets.isOpen(planet.id()), "No test planet yet");
+            if (fromTheMap) {
+                var V = dev.primordia.neoforge.voyage.Voyage.Data.get(server);
+                var record = V.ship(p.getUUID()).orElseThrow();
+                var deep = record.withDesign(record.design().with(dev.primordia.core.voyage.ShipPart.DEEP_DRIVE));
+                ship.teleportTo(ship.getX(), 215, ship.getZ());
+                V.putShip(deep.withFuel(3));
+                helper.assertTrue(!dev.primordia.neoforge.voyage.Jumps.jump(p, there0) && p.level() == level, "Not to a star nobody has charted");
+                helper.assertTrue(dev.primordia.neoforge.voyage.Jumps.jump(p, "#" + star.address()), "The hop to the star");
+                V.putShip(deep.withFuel(0)); // going down from orbit is free
+                var scan = dev.primordia.neoforge.voyage.Landings.forTestsScan(p);
+                helper.assertTrue(scan.getAllKeys().stream().filter(k -> k.startsWith("primordia:galaxy/" + star.address() + "/")).count() == star.planets().size()
+                        && scan.getCompound(there0).getString("Name").equals(planet.name()) && !scan.getCompound(there0).getString("Kind").isEmpty(), "Every planet here is read from orbit: " + scan);
+                helper.assertTrue(dev.primordia.neoforge.worldgen.RuntimePlanets.recipe(server, there0).isEmpty(), "And none is kept for that");
+            }
+            int dna = Evolution.get(p).dna();
             // The planet is made first, and the jump waits until its landing is loaded: a mock player doesn't hold chunks
             // the way a real one does, and test ticks run many times faster than new ground is made.
-            var there = dev.primordia.neoforge.worldgen.RuntimePlanets.make(server, moon);
+            var there = dev.primordia.neoforge.worldgen.RuntimePlanets.make(server, planet);
             helper.assertTrue(there != null, "The planet is made");
             there.setChunkForced(0, 0, true);
             for (int cx = -2; cx <= 2; cx++) for (int cz = -2; cz <= 2; cz++) there.getChunk(cx, cz); // what a ticking chunk needs round it
             handedOff = true;
             helper.startSequence().thenWaitUntil(() -> helper.assertTrue(there.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(0, 0))
                     && there.isPositionEntityTicking(BlockPos.ZERO), "Waiting for the landing to load")).thenExecute(() -> {
-                run.accept("primordia space planet test");
+                if (fromTheMap) helper.assertTrue(dev.primordia.neoforge.voyage.Jumps.jump(p, there0), "The map's Jump lands there");
+                else run.accept("primordia space planet test");
                 helper.assertTrue(p.level() == there, "The pilot is on the new planet: " + p.level().dimension().location());
                 helper.assertTrue(!ship.isAlive() && !rider.isAlive(), "The old bodies are gone from home");
             }).thenWaitUntil(() -> {
@@ -3450,20 +3483,35 @@ public final class TownGameTests {
                 helper.assertTrue(body.level() == there && body.getControllingPassenger() == p, "The pilot has the helm there");
                 helper.assertTrue(body.bay().getItem(0).is(net.minecraft.world.item.Items.DIAMOND), "The cargo came too");
                 made.addAll(body.getPassengers().stream().filter(e -> e != p).toList());
-                var beacon = dev.primordia.neoforge.voyage.Voyage.Data.get(server).beacon(p.getUUID(), moon.id().dimension());
+                var beacon = dev.primordia.neoforge.voyage.Voyage.Data.get(server).beacon(p.getUUID(), planet.id().dimension());
                 helper.assertTrue(beacon.isPresent() && there.getBlockState(beacon.get()).is(dev.primordia.neoforge.voyage.Voyage.LANDING_BEACON.get()), "A Landing Beacon under the landing");
-                helper.assertTrue(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.GRAVITY) < 0.03, "The moon's low gravity");
-                run.accept("primordia space planet prune");
-                helper.assertTrue(dev.primordia.neoforge.worldgen.RuntimePlanets.isOpen(moon.id()), "Not pruned under a visitor");
+                helper.assertTrue(Math.abs(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.GRAVITY) - 0.08 * planet.gravity()) < 0.001, "The planet's own gravity");
+                if (fromTheMap) {
+                    helper.assertTrue(dev.primordia.neoforge.voyage.Galaxies.forTestsAt(p).address() == star.address(), "Still at its star");
+                    dev.primordia.neoforge.voyage.PlanetLife.forTestsSecond(p);
+                    helper.assertTrue(Evolution.get(p).dna() == dna, "Landing on a generated planet pays nothing by itself");
+                    helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.page(p).planets().stream().anyMatch(e -> e.name().equals(planet.name())), "It has a page in the Journal");
+                    // The lens counts its creatures as it does a story planet's.
+                    var known = dev.primordia.neoforge.voyage.PlanetLife.species(there, planet.planet());
+                    helper.assertTrue(known.isEmpty() == planet.life().isNone(), "It has creatures if its recipe says so: " + planet.life());
+                    for (var g : known) {
+                        var one = dev.primordia.neoforge.Primordia.CREATURE.get().create(there);
+                        one.setGenome(g);
+                        dev.primordia.neoforge.voyage.PlanetLife.survey(p, there0, planet.planet(), one);
+                    }
+                    helper.assertTrue(known.stream().allMatch(g -> dev.primordia.neoforge.voyage.PlanetLife.firsts(p, there0).contains(g.id().toString())), "Each species is surveyed");
+                } else run.accept("primordia space planet prune");
+                helper.assertTrue(dev.primordia.neoforge.worldgen.RuntimePlanets.isOpen(planet.id()), "Open while someone is there");
                 body.teleportTo(body.getX(), 215, body.getZ());
                 helper.assertTrue(dev.primordia.neoforge.voyage.Jumps.jump(p, "home"), "The way home is the ordinary jump");
                 helper.assertTrue(p.level() == level, "Home again");
             }).thenExecuteAfter(5, () -> {
                 dev.primordia.neoforge.voyage.Voyage.forTestsBody(p).ifPresent(b -> made.addAll(b.getPassengers().stream().filter(e -> e != p).toList()));
-                run.accept("primordia space planet drop");
-            }).thenWaitUntil(() -> helper.assertTrue(!dev.primordia.neoforge.worldgen.RuntimePlanets.isOpen(moon.id())
-                    && !dev.primordia.neoforge.worldgen.RuntimePlanets.isFiling(moon.id()), "Waiting for the planet to go")).thenExecute(() -> {
-                helper.assertTrue(dev.primordia.neoforge.worldgen.RuntimePlanets.recipe(server, moon.id().dimension()).isEmpty(), "Dropped");
+                if (fromTheMap) helper.assertTrue(dev.primordia.neoforge.worldgen.RuntimePlanets.drop(server, planet.id()) == dev.primordia.neoforge.worldgen.RuntimePlanets.Answer.STARTED, "It can be dropped");
+                else run.accept("primordia space planet drop");
+            }).thenWaitUntil(() -> helper.assertTrue(!dev.primordia.neoforge.worldgen.RuntimePlanets.isOpen(planet.id())
+                    && !dev.primordia.neoforge.worldgen.RuntimePlanets.isFiling(planet.id()), "Waiting for the planet to go")).thenExecute(() -> {
+                helper.assertTrue(dev.primordia.neoforge.worldgen.RuntimePlanets.recipe(server, planet.id().dimension()).isEmpty(), "Dropped");
                 cleanUp.run();
             }).thenSucceed();
         } finally {

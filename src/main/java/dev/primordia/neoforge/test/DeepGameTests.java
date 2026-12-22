@@ -16,12 +16,15 @@ import dev.primordia.neoforge.civ.Towns;
 import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.voyage.Galaxies;
 import dev.primordia.neoforge.voyage.Jumps;
+import dev.primordia.neoforge.voyage.Landings;
+import dev.primordia.neoforge.voyage.PlanetLife;
 import dev.primordia.neoforge.voyage.Planets;
 import dev.primordia.neoforge.voyage.ShipEntity;
 import dev.primordia.neoforge.voyage.ShipTools;
 import dev.primordia.neoforge.voyage.Voyage;
 import dev.primordia.neoforge.voyage.space.Deep;
 import dev.primordia.neoforge.voyage.space.Warps;
+import dev.primordia.neoforge.worldgen.RuntimePlanets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -183,6 +186,7 @@ public final class DeepGameTests {
             c.after.add(() -> end.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(BlockPos.ZERO).inflate(64)).forEach(Entity::discard));
             check(helper, Warps.choose(p, "primordia:the_end") && Deep.courseOf(p).orElse("").equals("primordia:the_end"), "A planet of this star is a course, from the ground too");
             check(helper, p.level() == helper.getLevel(), "Which goes nowhere by itself");
+            c.fly(c.pad.getX() + 0.5, 215, c.pad.getZ() + 0.5); // clear of the test's own walls, where a passenger would choke while the way loads
         }).run();
         double[] over = l.above(ours, SystemLayout.up(0, 0, SystemLayout.HOME_HALF));
         helper.startSequence()
@@ -226,6 +230,63 @@ public final class DeepGameTests {
                 }))
                 .thenWaitUntil(() -> check(helper, c.seated(), "Waiting to be seated at home"))
                 .thenExecute(c::cleanUp).thenSucceed();
+    }
+
+    /** A planet nobody wrote: it has its own name out in the Deep, and a ship that flies into it lands on it, then flies up again. */
+    @GameTest(template = "floor", batch = "deep_ground", timeoutTicks = 60000)
+    public static void aShipFliesDownToAnOrdinaryStarsPlanet(GameTestHelper helper) {
+        Crew c = new Crew(helper);
+        ServerPlayer p = c.p;
+        ServerLevel deep = Deep.level(p.server);
+        Star star = Galaxies.forTestsEmptyStar(p);
+        var recipe = Landings.prepare(p.server, star.address()).join().get(0);
+        String id = recipe.id().dimension();
+        SystemLayout l = Deep.layout(p.server, star);
+        SystemLayout.Body ball = l.body(id).orElseThrow();
+        double beside = ball.x() + ball.air() + 30, inside = ball.x() + ball.air() - 2;
+        double[] above = l.above(ball, SystemLayout.up(0, 0, 150));
+        step(c, () -> {
+            c.after.add(() -> {
+                PlanetLife.forTestsForget(p.server, p.getUUID(), id);
+                Galaxies.forTestsForget(p.server, List.of(c.town.id(), p.getUUID()), star.address());
+                RuntimePlanets.drop(p.server, recipe.id());
+            });
+            c.hold(deep, beside, ball.z());
+            c.hold(deep, inside, ball.z());
+        }).run();
+        helper.startSequence()
+                .thenWaitUntil(() -> check(helper, Crew.ready(deep, beside, ball.z()) && Crew.ready(deep, inside, ball.z()), "Waiting for the way to load"))
+                .thenExecute(step(c, () -> check(helper, Jumps.carry(p, c.ship(), deep, new Vec3(beside, ball.y(), ball.z()), 0, 0, 0).isPresent(), "To the planet's side")))
+                .thenWaitUntil(() -> check(helper, c.seated() && Deep.systemOf(p).filter(star::equals).isPresent(), "Waiting to be seated there"))
+                .thenExecute(step(c, () -> {
+                    var told = Deep.write(l, star, Galaxies.galaxy(p.server), p.server).getList("Bodies", net.minecraft.nbt.Tag.TAG_COMPOUND).stream()
+                            .map(t -> (net.minecraft.nbt.CompoundTag) t).filter(t -> t.getString("Id").equals(id)).findFirst().orElseThrow();
+                    check(helper, told.getString("Name").equals(recipe.name()) && told.getInt("Air") == recipe.skyColor(), "Named and coloured as the map shows it: " + told);
+                    check(helper, RuntimePlanets.recipe(p.server, id).isEmpty(), "And not kept for that");
+                    c.fly(inside, ball.y(), ball.z());
+                }))
+                .thenWaitUntil(() -> check(helper, p.level().dimension().location().toString().equals(id), "Waiting for the landing"))
+                .thenExecute(step(c, () -> c.hold(p.serverLevel(), p.getX(), p.getZ())))
+                .thenWaitUntil(() -> check(helper, c.seated(), "Waiting to be seated over its land"))
+                .thenExecute(step(c, () -> {
+                    check(helper, RuntimePlanets.recipe(p.server, id).filter(recipe::equals).isPresent(), "The planet they saw is the one that is kept");
+                    var beacon = Voyage.Data.get(p.server).beacon(p.getUUID(), id);
+                    check(helper, beacon.isPresent() && p.level().getBlockState(beacon.get()).is(Voyage.LANDING_BEACON.get()), "A Landing Beacon on it");
+                    check(helper, Voyage.Data.get(p.server).drives(p.getUUID()).stream().noneMatch(d -> d.contains(id)), "It pays nothing and tunes no drive");
+                    check(helper, Galaxies.forTestsAt(p).equals(star), "Still at its star");
+                    c.hold(deep, above[0], above[2]);
+                }))
+                .thenWaitUntil(() -> check(helper, Crew.ready(deep, above[0], above[2]), "Waiting for the way up"))
+                .thenExecute(step(c, () -> c.fly(0, DeepRules.LEAVE + 1, 0)))
+                .thenWaitUntil(() -> check(helper, p.level() == deep && c.seated(), "Waiting to be up again"))
+                .thenExecute(step(c, () -> {
+                    check(helper, ball.distance(p.getX(), p.getY(), p.getZ()) < ball.air() + 60, "Beside the planet they left");
+                    check(helper, Jumps.jump(p, "home") && p.level() == helper.getLevel(), "And home");
+                }))
+                .thenWaitUntil(() -> check(helper, c.seated(), "Waiting to be seated at home"))
+                .thenExecute(c::cleanUp)
+                .thenWaitUntil(() -> check(helper, !RuntimePlanets.isOpen(recipe.id()) && !RuntimePlanets.isFiling(recipe.id()), "Waiting for the planet to go"))
+                .thenSucceed();
     }
 
     /** A warp asks for the hop's drive and fuel, takes ten seconds, and stops if the pilot gets up; a black hole asks for its key. */

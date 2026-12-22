@@ -272,6 +272,11 @@ public final class TerraChunks {
     }
 
     static void turn(ServerLevel level, LevelChunk chunk, Planned plan) {
+        // The planet's own doing: a chunk thrown away and made again turns the same, so this is nothing to keep.
+        dev.primordia.neoforge.worldgen.PlanetChanges.byItself(level, () -> turnNow(level, chunk, plan));
+    }
+
+    private static void turnNow(ServerLevel level, LevelChunk chunk, Planned plan) {
         ChunkPos at = chunk.getPos();
         int air = plan.level, ground = plan.groundAt(at);
         int[] vent = null;

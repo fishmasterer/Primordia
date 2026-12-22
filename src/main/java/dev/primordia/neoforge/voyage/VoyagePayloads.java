@@ -25,6 +25,15 @@ public final class VoyagePayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** Server → client: what the planets of the star the ship is at show from orbit ({@link Landings#scan}), once they are worked out. For a map that is open. */
+    public record Scan(CompoundTag planets) implements CustomPacketPayload {
+        public static final Type<Scan> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "planet_scan"));
+        public static final StreamCodec<ByteBuf, Scan> STREAM_CODEC = ByteBufCodecs.COMPOUND_TAG.map(Scan::new, Scan::planets);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     /** Client → server: the pilot at the ceiling asks for the chart (they climbed into the clouds). */
     public record AskChart(int unused) implements CustomPacketPayload {
         public static final Type<AskChart> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ask_star_chart"));

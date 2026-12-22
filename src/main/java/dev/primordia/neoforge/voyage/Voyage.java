@@ -143,6 +143,7 @@ public final class Voyage {
         Jumps.register();
         Galaxies.register();
         dev.primordia.neoforge.voyage.space.Deep.register(modBus);
+        Landings.register();
         PlanetLife.register();
         Deeds.register(modBus);
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(SHIP.get(), ShipEntity.createAttributes().build()));
@@ -179,6 +180,10 @@ public final class Voyage {
         var r = e.registrar("1");
         r.playToClient(VoyagePayloads.Chart.TYPE, VoyagePayloads.Chart.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.openChart(msg)));
+        r.playToClient(VoyagePayloads.Scan.TYPE, VoyagePayloads.Scan.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.scan(msg)));
+        r.playToClient(dev.primordia.neoforge.worldgen.PlanetAir.TYPE, dev.primordia.neoforge.worldgen.PlanetAir.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.PlanetSkies.arrive(msg)));
         r.playToClient(VoyagePayloads.Exposure.TYPE, VoyagePayloads.Exposure.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.exposure(msg)));
         r.playToClient(VoyagePayloads.PlanetPages.TYPE, VoyagePayloads.PlanetPages.STREAM_CODEC,

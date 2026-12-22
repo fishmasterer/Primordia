@@ -62,14 +62,17 @@ public final class PackTactics {
      *
      * @param dx,dz the flanker's position relative to the target
      * @param tie   which side to take when it is dead ahead of the target
+     * @param held  the side an ally already holds, as the sign of the target's left (1) or right (-1), 0 for none:
+     *              from the front it takes the other one even if it is a little nearer this one, or it would walk
+     *              into the ally and stall
      * @return {x, z}
      */
-    public static double[] flankPoint(double x, double z, double yawDeg, double distance, double dx, double dz, boolean tie) {
+    public static double[] flankPoint(double x, double z, double yawDeg, double distance, double dx, double dz, boolean tie, int held) {
         if (MoveRules.zone(yawDeg, dx, dz) != MoveRules.Zone.FRONT) return behind(x, z, yawDeg, distance);
         double rad = Math.toRadians(yawDeg);
         double rx = Math.cos(rad), rz = Math.sin(rad); // the target's left: at right angles to its facing (-sin, cos)
         double lateral = dx * rx + dz * rz;
-        double side = Math.abs(lateral) > 0.05 ? Math.signum(lateral) : tie ? 1 : -1;
+        double side = held != 0 ? -held : Math.abs(lateral) > 0.05 ? Math.signum(lateral) : tie ? 1 : -1;
         return new double[] {x + rx * side * distance, z + rz * side * distance};
     }
 

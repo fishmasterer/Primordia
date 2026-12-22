@@ -41,7 +41,7 @@ the clouds and ships jump. Turning it off brings home whoever is out there.
 | `Asteroids` | `core/galaxy` | One lump of rock or none for each chunk of a belt |
 | `Deep` | `neoforge/voyage/space` | The dimension, going up and coming down, who is at which star, bringing people back |
 | `Warps` | `neoforge/voyage/space` | What picking something on the map does; warps and black holes |
-| `Grounds` | `neoforge/voyage/space` | Where a generated planet's level comes from. Whatever makes the planets calls `Grounds.Hook.set` |
+| `Grounds` | `neoforge/voyage/space` | Where a generated planet's level comes from. `Landings` sets it at start-up ([runtime-planets.md](runtime-planets.md)) |
 | `DeepChunks` | `neoforge/voyage/space` | The chunk generator: nothing but asteroids |
 | `DeepSky`, `DeepClient` | `neoforge/client` | The sky, the strip, the map's key, moving about outside |
 
@@ -64,8 +64,6 @@ and one that crosses over by itself is put back.
 - The tank doesn't fill from daylight in the Deep, which has no sky light. A Fuel scoop fills it, and going home is free.
 - If the place a ship was left in doesn't load within 30 seconds, the pad says so and makes a new ship the next time it
   is used, without the old one's cargo.
-- The planets of other stars can only be landed on once something makes them; until then a ship is told there is no
-  landing yet.
 - The server refuses a ship that moves far more in one tick than it should. At these speeds a client that freezes for a
   moment may be pulled back a little when it catches up.
 - Balls are drawn behind blocks and entities, always. An asteroid in front of a planet is right; a planet in front of an

@@ -51,6 +51,11 @@ public final class ShipClient {
         else Minecraft.getInstance().setScreen(new GalaxyMapScreen(msg.chart()));
     }
 
+    /** The planets of the star the ship is at have been read: an open map shows them. */
+    public static void scan(dev.primordia.neoforge.voyage.VoyagePayloads.Scan msg) {
+        if (Minecraft.getInstance().screen instanceof GalaxyMapScreen map) map.scanned(msg.planets());
+    }
+
     /** A planet made while the server runs opened or closed: the client's list of dimensions, which commands suggest from, follows. */
     public static void planetListed(dev.primordia.neoforge.worldgen.PlanetListed msg) {
         var connection = Minecraft.getInstance().getConnection();
