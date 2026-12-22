@@ -55,14 +55,34 @@ public final class NestCare {
 
     /** For the Nest tab. Only its owner is told more than the food. */
     public static OpenNestPayload.Home home(ServerPlayer p, NestBlockEntity nest) {
-        if (!nest.isOwner(p)) return new OpenNestPayload.Home(new NestNeeds.Look(nest.residentCount(), 0, nest.food(), 0, 0, 0), false, List.of(), "");
+        if (!nest.isOwner(p)) return new OpenNestPayload.Home(new NestNeeds.Look(nest.residentCount(), 0, nest.food(), 0, 0, 0), false, List.of(), "", "");
         return new OpenNestPayload.Home(look(nest), nest.yard().thriving, NestUpgrades.goals(p, nest).stream().map(g -> g.key() + " " + g.have() + " " + g.need()).toList(),
-                nest.yard().raidMorning);
+                nest.yard().raidMorning,
+                nest.yard().lead.map(dev.primordia.core.nest.NestScouting.Sight::line).orElse(""));
     }
 
     /** How fast a creature works: a Nest's resident is quicker on a day its Nest is Thriving. */
     public static double speed(CreatureEntity c) {
         return NestJobs.nestOf(c).map(n -> NestNeeds.speed(n.owner() != null && !n.isCamp() && n.yard().thriving)).orElse(1.0);
+    }
+
+    /** A fed Scout lives at this Nest: raids are seen coming. */
+    static boolean scouted(NestBlockEntity nest) {
+        return nest.owner() != null && !nest.isCamp() && NestScouts.pips(nest.yard(), List.copyOf(nest.residents().values())) > 0;
+    }
+
+    /** A fed Healer at the egg's keeper's Nest keeps every egg in its ground warm. */
+    public static boolean healerWarms(ServerLevel level, BlockPos egg, @Nullable UUID keeper) {
+        return keeper != null && nestAt(level, egg, keeper).filter(n -> !n.isCamp() && NestDawnPay.workers(n.yard(), List.copyOf(n.residents().values())).stream()
+                .anyMatch(w -> w.role().equals(dev.primordia.core.job.JobCatalogue.HEALER))).isPresent();
+    }
+
+    /** The loaded Nest of {@code owner} whose ground holds {@code at}. */
+    private static java.util.Optional<NestBlockEntity> nestAt(ServerLevel level, BlockPos at, UUID owner) {
+        for (GlobalPos e : NestLedger.ownedBy(level.getServer(), owner))
+            if (e.dimension() == level.dimension() && level.isLoaded(e.pos()) && level.getBlockEntity(e.pos()) instanceof NestBlockEntity nest && NestJobs.inGround(nest, at, 0))
+                return java.util.Optional.of(nest);
+        return java.util.Optional.empty();
     }
 
     // ---- what counts towards the next level ----------------------------------------------------------------------
@@ -84,11 +104,6 @@ public final class NestCare {
 
     /** An egg hatched: it counts for the Nest of whoever set it down, if it lay in that Nest's ground. */
     public static void hatched(ServerLevel level, BlockPos at, @Nullable UUID keeper) {
-        if (keeper == null) return;
-        for (GlobalPos e : NestLedger.ownedBy(level.getServer(), keeper))
-            if (e.dimension() == level.dimension() && level.isLoaded(e.pos()) && level.getBlockEntity(e.pos()) instanceof NestBlockEntity nest && NestJobs.inGround(nest, at, 0)) {
-                nest.yard().hatched++;
-                return;
-            }
+        if (keeper != null) nestAt(level, at, keeper).ifPresent(n -> n.yard().hatched++);
     }
 }

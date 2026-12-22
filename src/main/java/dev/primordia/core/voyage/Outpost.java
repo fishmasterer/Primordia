@@ -7,7 +7,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * A town's colony on a planet (plan section 7): one per planet per town, founded in person with an Outpost Kit. It is
+ * A town's colony on a planet (plan section 7), founded in person with an Outpost Kit. How many a planet holds depends
+ * on its level ({@link TerraRules}). It is
  * laid out and built the way a town is (the same plots, blueprints and kin builders), and it is saved data, so it
  * goes on making its product while nobody is there. It is never lost.
  *
@@ -19,29 +20,31 @@ import java.util.UUID;
  * @param colonists the kin living there
  * @param waiting   lots made and not yet carried home
  * @param day       the last world day it worked
- * @param emitters  its Emitters, each a packed block position ({@link TerraRules})
- * @param terra     how far the land round it has been terraformed, in points
- * @param shifted   chunks whose air has been shifted to the current stage's biome
+ * @param number    which of the town's colonies on this planet it is, from 1
+ * @param founded   the world day it was founded; 0 for one from before days were kept. The oldest stay awake
+ * @param sells     the planet whose Trade Post its route sells spice to, or "" to keep the spice
+ * @param threat    the last world day something struck it
  */
 public record Outpost(UUID town, String planet, String dim, int x, int y, int z, List<TownBuilding.Placed> buildings,
-                      List<UUID> colonists, int waiting, long day,
-                      List<Long> emitters, int terra, int shifted) {
+                      List<UUID> colonists, int waiting, long day, int number, long founded, String sells, long threat) {
     public Outpost {
-        emitters = List.copyOf(emitters);
-        terra = Math.max(0, Math.min(TerraRules.Stage.LIVING.points, terra));
-        shifted = Math.max(0, shifted);
         buildings = List.copyOf(buildings);
         colonists = List.copyOf(colonists);
         waiting = Math.max(0, waiting);
-    }
-
-    public Outpost(UUID town, String planet, String dim, int x, int y, int z, List<TownBuilding.Placed> buildings,
-                   List<UUID> colonists, int waiting, long day) {
-        this(town, planet, dim, x, y, z, buildings, colonists, waiting, day, List.of(), 0, 0);
+        number = Math.max(1, number);
     }
 
     public static Outpost found(UUID town, String planet, String dim, int x, int y, int z, long day) {
-        return new Outpost(town, planet, dim, x, y, z, List.of(), List.of(), 0, day);
+        return new Outpost(town, planet, dim, x, y, z, List.of(), List.of(), 0, day, 1, day, "", 0);
+    }
+
+    /** What its town's records call it: the planet's id for the first there, then {@code <planet>#2} and on. */
+    public String key() {
+        return key(planet, number);
+    }
+
+    public static String key(String planet, int number) {
+        return number <= 1 ? planet : planet + "#" + number;
     }
 
     /** Finished buildings of a kind. */
@@ -56,7 +59,7 @@ public record Outpost(UUID town, String planet, String dim, int x, int y, int z,
     }
 
     public Outpost withBuildings(List<TownBuilding.Placed> b) {
-        return new Outpost(town, planet, dim, x, y, z, b, colonists, waiting, day, emitters, terra, shifted);
+        return new Outpost(town, planet, dim, x, y, z, b, colonists, waiting, day, number, founded, sells, threat);
     }
 
     public Outpost add(TownBuilding.Placed b) {
@@ -66,29 +69,23 @@ public record Outpost(UUID town, String planet, String dim, int x, int y, int z,
     }
 
     public Outpost withColonists(List<UUID> c) {
-        return new Outpost(town, planet, dim, x, y, z, buildings, c, waiting, day, emitters, terra, shifted);
+        return new Outpost(town, planet, dim, x, y, z, buildings, c, waiting, day, number, founded, sells, threat);
     }
 
     public Outpost worked(int waitingNow, long today) {
-        return new Outpost(town, planet, dim, x, y, z, buildings, colonists, waitingNow, today, emitters, terra, shifted);
+        return new Outpost(town, planet, dim, x, y, z, buildings, colonists, waitingNow, today, number, founded, sells, threat);
     }
 
-    public Outpost withEmitters(List<Long> e) {
-        return new Outpost(town, planet, dim, x, y, z, buildings, colonists, waiting, day, e, terra, shifted);
+    public Outpost withNumber(int n) {
+        return new Outpost(town, planet, dim, x, y, z, buildings, colonists, waiting, day, n, founded, sells, threat);
     }
 
-    /** Terraforming moved on: a new stage starts shifting the air again from the middle. */
-    public Outpost withTerra(int points) {
-        boolean rose = TerraRules.stage(points) != stage();
-        return new Outpost(town, planet, dim, x, y, z, buildings, colonists, waiting, day, emitters, points, rose ? 0 : shifted);
+    public Outpost withSells(String post) {
+        return new Outpost(town, planet, dim, x, y, z, buildings, colonists, waiting, day, number, founded, post, threat);
     }
 
-    public Outpost withShifted(int n) {
-        return new Outpost(town, planet, dim, x, y, z, buildings, colonists, waiting, day, emitters, terra, n);
-    }
-
-    public TerraRules.Stage stage() {
-        return TerraRules.stage(terra);
+    public Outpost struck(long today) {
+        return new Outpost(town, planet, dim, x, y, z, buildings, colonists, waiting, day, number, founded, sells, today);
     }
 
     public double distanceSq(double px, double pz) {

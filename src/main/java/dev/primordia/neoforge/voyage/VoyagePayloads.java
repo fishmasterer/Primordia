@@ -63,24 +63,31 @@ public final class VoyagePayloads {
     }
 
     /**
-     * Server → client: open the Ship Editor at a pad, with the pilot's design ({@code ShipDesign.encode}), what they
-     * have found (hulls and parts with an unlock) and the energy in the tank.
+     * Server → client: open the Shipyard at a pad, with the pilot's ship ({@code ShipLayout.encode}), what they have found
+     * (the unlocks of modules and tools), the energy in the tank, and who and what is aboard.
      */
-    public record ShipEditor(net.minecraft.core.BlockPos pos, String design, java.util.List<String> found, int fuel) implements CustomPacketPayload {
+    public record ShipEditor(net.minecraft.core.BlockPos pos, String design, java.util.List<String> found, int fuel, Aboard aboard) implements CustomPacketPayload {
         public static final Type<ShipEditor> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_editor"));
         public static final StreamCodec<ByteBuf, ShipEditor> STREAM_CODEC = StreamCodec.composite(
-                net.minecraft.core.BlockPos.STREAM_CODEC, ShipEditor::pos, ByteBufCodecs.stringUtf8(512), ShipEditor::design,
-                ByteBufCodecs.stringUtf8(64).apply(ByteBufCodecs.list(64)), ShipEditor::found, ByteBufCodecs.VAR_INT, ShipEditor::fuel, ShipEditor::new);
+                net.minecraft.core.BlockPos.STREAM_CODEC, ShipEditor::pos, ByteBufCodecs.stringUtf8(dev.primordia.core.voyage.ship.ShipLayout.MAX_CODE * 2), ShipEditor::design,
+                ByteBufCodecs.stringUtf8(64).apply(ByteBufCodecs.list(64)), ShipEditor::found, ByteBufCodecs.VAR_INT, ShipEditor::fuel,
+                Aboard.STREAM_CODEC, ShipEditor::aboard, ShipEditor::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Who and what is aboard a parked ship: people in its seats, slots with items in, and slots its creatures take. */
+    public record Aboard(int crew, int stacks, int creatures) {
+        public static final StreamCodec<ByteBuf, Aboard> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Aboard::crew, ByteBufCodecs.VAR_INT, Aboard::stacks, ByteBufCodecs.VAR_INT, Aboard::creatures, Aboard::new);
     }
 
     /** Client → server: change my ship, parked at this pad, to this design. The server checks everything again. */
     public record Refit(net.minecraft.core.BlockPos pos, String design) implements CustomPacketPayload {
         public static final Type<Refit> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_refit"));
         public static final StreamCodec<ByteBuf, Refit> STREAM_CODEC = StreamCodec.composite(
-                net.minecraft.core.BlockPos.STREAM_CODEC, Refit::pos, ByteBufCodecs.stringUtf8(512), Refit::design, Refit::new);
+                net.minecraft.core.BlockPos.STREAM_CODEC, Refit::pos, ByteBufCodecs.stringUtf8(dev.primordia.core.voyage.ship.ShipLayout.MAX_CODE * 2), Refit::design, Refit::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }

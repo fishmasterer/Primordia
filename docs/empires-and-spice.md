@@ -2,7 +2,8 @@
 
 Voyage's trade and diplomacy. The plan and what comes next (envoy favours, stocking planets with life, relics) is
 in the project's `research/voyage.md`, "Empires and spice". Every name here is a placeholder: empires are data
-(`data/primordia/empires/*.json`, their people `data/primordia/empire/*.json`) and spice names are in the lang file.
+(`data/primordia/empires/*.json`, their people `data/primordia/empire/*.json`, temperaments
+`data/primordia/temperaments/*.json`) and spice names are in the lang file.
 
 ## Spice
 
@@ -16,8 +17,10 @@ in the project's `research/voyage.md`, "Empires and spice". Every name here is a
 | Skyanise | Loft | 3 | 8 |
 | Dustroot | Fallow, once its land is Living | 3 | 14 |
 
-- A lot is 4 items. An outpost gathers 2 a dawn (more on better land) into a store of 16; use the Outpost block to
-  collect it. A Trade Post also sells 4 lots a day of its own planet's spice.
+- A lot is 4 items. A colony gathers 2 a dawn (more on better land), and more with a Works by a spice vent, into a
+  store of 16 (see `docs/colonies.md`). Use the Outpost block to collect it or to set its route to a post.
+- Every made planet grows one of the seven spices, rolled from the world seed and its address; dearer ones on fewer.
+- A Trade Post also sells 4 lots a day of its own planet's spice.
 - A post pays `base x demand x drift x glut` (`SpiceRules`): half on the planet where it grows, a quarter more for
   each ring between, half as much again if its empire craves it, a daily drift of a quarter either way, a tenth
   less for each lot sold there lately (floor 40%, clearing by a third each dawn), a quarter more for an ally.
@@ -25,7 +28,9 @@ in the project's `research/voyage.md`, "Empires and spice". Every name here is a
 
 ## Empires
 
-| Empire | Trait | Posts at the start | Craves |
+The four written ones, nearest to home. The rest are in "The galaxy's empires".
+
+| Empire | Temperament | Posts at the start | Craves |
 | --- | --- | --- | --- |
 | the Vashti Exchange | Trader: starts at +10 | Hush, Loft | Frostclove |
 | the Korrund Ascendancy | Warlike: starts at -10, declares war on you at -35 | Scald, Brumal | Skyanise |
@@ -36,14 +41,63 @@ in the project's `research/voyage.md`, "Empires and spice". Every name here is a
 - Use a Trade Post or its envoy. Standing is the same meter and stances towns use (`RelationLedger`, side kind
   `empire`): alliance at 70, peace at -9, one stance change a day.
 - **War:** its posts turn you away, and a war party (3 plus the planet's ring) meets you once a day where it has a
-  post. Near your outpost the party is a strike: if it holds the Outpost block for 20 seconds it takes the spice in
-  the store and nothing else. Three beaten parties and the empire asks for peace with 16 spice.
+  post. Near your outpost the party is a strike: if it holds the Outpost block for 20 seconds it takes at
+  most a quarter of the spice in the store and nothing else. Three beaten parties and the empire asks for peace with 16 spice.
 - **Alliance:** 16 spice as a gift, a quarter more at its posts, and its enemies cool toward you by 15.
 - **Each dawn** (`EmpirePolitics`) the empires' own meters drift by trait and chance; they ally at 70, go to war at
-  -60 (-35 if one is Warlike), make peace after 6 days, and the winner takes one of the loser's posts (never its
-  last). The galaxy map's Empires button lists stances, posts and the news.
+  the temperament's threshold, make peace after 6 days (2 with an Envoy empire beside them), and the winner of a war
+  between two that run posts takes one (never the last). The galaxy map's Empires button lists stances, posts and the news.
+
+## The galaxy's empires
+
+`core/galaxy/EmpireGen` makes one empire for every 12 stars from the world seed, the written four among them, so
+the same world always has the same ones: name, colour, temperament, craved spice, a people from the species
+generator, a home star outside the Home Cluster and the Gloam's seventh, and 1 to 4 stars to begin with. Nothing of
+this is saved. What is saved (`primordia_realms`) is who holds which star now and each town's dealings.
+
+| Temperament | Starts at | A gift is worth | Goes to war at | Hears of |
+| --- | --- | --- | --- | --- |
+| Trader | +10 | 1 | -60 | |
+| Warlike | -10 | 3/4 | -35 | you beat its war party +5 |
+| Devout | 0 | 1 1/2 | -60 | you declare a war -10, make peace +4 |
+| Builder | 0 | 3/4 | -60 | |
+| Scholar | 0 | 3/4 | -60 | a star charted +2, a species surveyed +2 |
+| Warden | 0 | 1 | -60 | a world raised +8, lowered -15, a herd lifted -12 |
+| Minstrel | +5 | 1 1/4 | -80 | a rare gift +4, a visit +2; cools after 5 days without one |
+| Envoy | +5 | 1 | -80 | you declare a war -8, make peace +8; ends other empires' wars early |
+
+Each kind of deed is heard once a day, and only by empires your town has met.
+
+**Territory** (`core/galaxy/EmpireLand`). Each dawn an empire may settle a free star within a level 2 drive's reach
+of its own, up to 8. In a war between two generated empires the stronger takes a border star every second day, up
+to 12. Nobody loses its home star. A town's stars are those it was sold, given or ceded, and those where it has the
+most colonies (`EmpireRealms.territory` is where colonies on stars plug in). A town's stars and colonies are never
+taken.
+
+**Hailing.** At a star an empire holds, the galaxy map has a Hail button; an envoy at a Trade Post opens the same
+screen (`HailScreen`). The first of a town to speak to an empire makes first contact, and is named there.
+
+| Ask | Needs | Does |
+| --- | --- | --- |
+| Trade, gift | not at war | as at a Trade Post |
+| Trade pact | standing 20 | pays a tenth more, and counts lots |
+| Embassy | 32 emeralds | standing +1 a day |
+| Buy star | 30 lots along a pact, at a star that isn't their home | the star is your town's, for 96 emeralds and 16 a planet |
+| Alliance | standing 70 | as below; after 10 days they give a border star, once |
+| Borrow a ship | an alliance, and room in your fleet (1 to 4 by rank) | one ship from each such ally joins you on every planet and fights Corsairs, war parties and monsters. Shot down, one is back the next day |
+| Demand | neutral, once in 7 days | two lots of spice if your stars, allies and wins outweigh theirs (-15), else -10 |
+| War, peace | as at a Trade Post | war ends the pact and embassy; three war parties beaten and they cede the star, or their nearest to it |
+
+**Jobs** (`core/voyage/EmpireJob`, `Jobs`). The written four each have three favours of their own first, one at a
+time. After that, and with everyone else from the start, three jobs are open at once: deliver spice, survey species,
+chart a star, bring down Corsairs, meet an empire. A job never expires and is replaced only when it is done. Your home
+town offers three too, from the galaxy map at your home star. Raising a world, healing its wildlife, fetching a
+creature and escorting a ship are written and off (`Kind.live`) until those are in the game.
 
 ## The Gloam
+
+- They keep their seventh of the galaxy and never settle or take a star. A pilot at war with them who orbits a star by
+  their border is met by two raiders, once a day, until the Kiln is rekindled.
 
 - Their cordon of 5 forms at the Kiln's hearth when a town at war with them comes near. While one guard stands the
   hearth can't be used. Beaten, it stays down until the next dawn; the first time pays 150 DNA.
@@ -63,5 +117,9 @@ in the project's `research/voyage.md`, "Empires and spice". Every name here is a
 | `/primordia space empire party <empire>` | That empire's war party attacks you now (it fights only while at war) |
 | `/primordia space empire cordon` | The Gloam's cordon forms round you |
 | `/primordia space empire post` | Build this planet's Trade Post beside you |
+| `/primordia space empire hail <empire\|home>` | Open an empire's hail screen from anywhere, or your town's jobs |
+| `/primordia space empire star <empire>` | Its nearest star becomes your town's |
+| `/primordia space empire job <empire\|home>` | Finish and hand in the first job there |
+| `/primordia space empire ship <empire>` | Its ship joins you now |
 | `/primordia space spice give <spice> [n]` | Give yourself spice |
 | `/primordia space spice prices` | What every post pays your town today |

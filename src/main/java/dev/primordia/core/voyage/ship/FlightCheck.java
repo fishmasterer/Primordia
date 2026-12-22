@@ -114,9 +114,8 @@ public final class FlightCheck {
         if (aboard.crew() > s.seats()) out.add(new Issue(Code.SEATS, s.seats() + " seats for a crew of " + aboard.crew() + ".", ModuleKind.CABIN, null));
         for (Placed p : l.modules()) {
             ModuleKind k = p.variant().map(ModuleVariant::kind).orElse(null);
-            if (k == ModuleKind.ENGINE || k == ModuleKind.HARDPOINT)
-                p.open().flatMap(o -> l.at(p.x() + o.x, p.y() + o.y, p.z() + o.z)).ifPresent(q ->
-                        out.add(new Issue(Code.BLOCKED, k == ModuleKind.ENGINE ? "An engine is blocked." : "A hardpoint is blocked.", k, p)));
+            if (k != null) p.open().flatMap(o -> l.at(p.x() + o.x, p.y() + o.y, p.z() + o.z)).ifPresent(q ->
+                    out.add(new Issue(Code.BLOCKED, (k == ModuleKind.ENGINE ? "An " : "A ") + k.title.toLowerCase() + " is blocked.", k, p)));
         }
         if (s.shield() == 0) out.add(new Issue(Code.SHIELD, "No shield.", ModuleKind.SHIELD, null));
         if (!aboard.fits(s)) out.add(new Issue(Code.CARGO, "What is aboard won't fit the holds.", ModuleKind.HOLD, null));

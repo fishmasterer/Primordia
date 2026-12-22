@@ -6,7 +6,6 @@ import dev.primordia.core.lineage.Path;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.voyage.Badges;
 import dev.primordia.core.voyage.Badges.Badge;
-import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.Philosophy;
 import dev.primordia.core.voyage.Ranks;
 
@@ -71,9 +70,8 @@ public final class DeedTests {
         check("ready if the day was set back", Philosophy.ready(9, 5));
         check("the Merchant is paid by the post", Philosophy.emeralds(0) == 0 && Philosophy.emeralds(3) == 3 * Philosophy.POST_EMERALDS);
         check("up to a limit", Philosophy.emeralds(1000) == Philosophy.MOST_EMERALDS);
-        // The temperaments the generated empires bring, and those of the first six.
-        Set<String> traits = new HashSet<>(Set.of("envoy", "minstrel", "scholar", "warden"));
-        for (Empire.Trait t : Empire.Trait.values()) traits.add(t.id);
+        VoyageTests.loadTemperaments();
+        Set<String> traits = dev.primordia.core.voyage.Temperament.REGISTRY.all().keySet();
         for (Philosophy p : Philosophy.values()) {
             check(p + " reads back", Philosophy.byId(p.id()).orElse(null) == p);
             check(p + " likes and dislikes real temperaments", traits.containsAll(p.likes) && traits.containsAll(p.dislikes));

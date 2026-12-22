@@ -1,0 +1,25 @@
+{
+  "name": "Envoy",
+  "common": true,
+  "start": 5,
+  "gifts": 1.0,
+  "drift": 3,
+  "war_at": -80,
+  "declares_at": -70,
+  "fights": false,
+  "brokers": true,
+  "bored_after": 0,
+  "cools": [
+    "warlike"
+  ],
+  "deeds": {
+    "declare_war": -8,
+    "make_peace": 8
+  },
+  "titles": [
+    "Accord",
+    "Embassy",
+    "Mediation"
+  ],
+  "blurb": "They end other people's wars, and think poorly of anyone who starts one."
+}

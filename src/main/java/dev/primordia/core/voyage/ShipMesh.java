@@ -116,6 +116,22 @@ public final class ShipMesh {
         return new float[]{p.x() * ShipLayout.PIXELS + half + dx, p.y() * ShipLayout.PIXELS + y, p.z() * ShipLayout.PIXELS + half + dz};
     }
 
+    /** A placed module's boxes in cells of the build space, each as its low and high corners: what a click on it hits. */
+    public static List<float[]> cells(Placed p) {
+        List<float[]> out = new ArrayList<>();
+        p.variant().ifPresent(v -> {
+            for (Box b : v.boxes()) {
+                float[] a = spot(p, b.x0(), b.y0(), b.z0()), c = spot(p, b.x1(), b.y1(), b.z1()), box = new float[6];
+                for (int k = 0; k < 3; k++) {
+                    box[k] = Math.min(a[k], c[k]) / ShipLayout.PIXELS;
+                    box[k + 3] = Math.max(a[k], c[k]) / ShipLayout.PIXELS;
+                }
+                out.add(box);
+            }
+        });
+        return out;
+    }
+
     private static final String SIDES = "nesw";
 
     private static Face placed(Face f, Placed p) {

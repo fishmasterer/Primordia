@@ -21,14 +21,15 @@ public final class NestWorkTests {
         }
     }
 
-    /** A worker with these pips for guard, hauler, gatherer, hunter and builder. */
-    private static Worker worker(int n, String role, boolean pinned, int... pips) {
+    /** A worker with these pips for guard, hauler, gatherer, hunter, builder, scout and healer; none for those left out. */
+    private static Worker worker(int who, String role, boolean pinned, int... pips) {
         Map<String, NestRoles.Rating> r = new LinkedHashMap<>();
         for (int i = 0; i < NestWork.WORKING.size(); i++) {
             String id = NestWork.WORKING.get(i);
-            r.put(id, new NestRoles.Rating(id, 0.5 + 0.2 * pips[i], pips[i]));
+            int n = i < pips.length ? pips[i] : 0;
+            r.put(id, new NestRoles.Rating(id, 0.5 + 0.2 * n, n));
         }
-        return new Worker(new UUID(1, n), r, role, pinned);
+        return new Worker(new UUID(1, who), r, role, pinned);
     }
 
     private static String role(Map<UUID, String> out, int n) {
@@ -38,7 +39,7 @@ public final class NestWorkTests {
     public static void main(String[] args) {
         check(NestWork.open(1).equals(List.of("guard", "hauler")), "Level 1 opens Guard and Hauler: " + NestWork.open(1));
         check(NestWork.open(2).size() == 4 && NestWork.open(3).contains("builder"), "Gatherer and Hunter at 2, Builder at 3");
-        check(NestWork.open(5).equals(NestWork.WORKING), "Roles still to be built stay shut");
+        check(NestWork.open(5).equals(NestWork.WORKING), "All seven at the highest");
 
         var two = NestWork.assign(List.of(worker(1, "", false, 1, 3, 3, 0, 0), worker(2, "", false, 3, 1, 1, 0, 0)), 1, true);
         check(role(two, 1).equals("hauler") && role(two, 2).equals("guard"), "Each takes what it is best at: " + two);

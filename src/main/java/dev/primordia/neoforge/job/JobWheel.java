@@ -54,7 +54,7 @@ public final class JobWheel {
         // One wheel for pack and Nest: a resident's Nest says which roles are open; a pack creature may be given any.
         Optional<NestBlockEntity> nest = NestJobs.nestOf(c);
         List<String> roles = nest.map(n -> NestWork.open(n.nestLevel())).orElse(NestWork.WORKING);
-        var ratings = c.genome().map(Jobs::rate).orElse(java.util.Map.of());
+        var ratings = NestJobs.ratings(c.genome(), c.work.days());
         if (nest.isEmpty()) out.add(new JobWheelPayload.Option(Roles.IDLE, 0));
         for (String r : roles) if (ratings.containsKey(r) && ratings.get(r).pips() > 0)
             out.add(new JobWheelPayload.Option(r, (float) ratings.get(r).skill(), ratings.get(r).pips()));

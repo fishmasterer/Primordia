@@ -71,7 +71,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Colonies (plan section 7; rules in {@link ColonyRules}). An Outpost Kit, used on a planet's ground, founds your
+ * Colonies (plan section 7; rules in {@link ColonyRules}; the planets they stand on in {@link Climates}). An Outpost Kit, used on a planet's ground, founds your
  * town's outpost there: the Outpost block, and two kin who step out of the kit. From then on the planet is a small
  * town of yours. The Town Blueprint places Houses, a Market, a Granary and a Workshop on the plots round the Outpost
  * block, paid from your town's stockpile at home, and the kin raise them as they raise a town. Every dawn the outpost
@@ -114,10 +114,11 @@ public final class Outposts {
         return Optional.empty();
     }
 
-    /** The outpost a player's town has in this dimension. */
+    /** The outpost a player's town has in this dimension; the nearest to them if it has more than one. */
     public static Optional<Outpost> here(ServerPlayer p, Level level) {
         String dim = Voyage.dim(level);
-        return Voyage.town(p).flatMap(t -> Voyage.Data.get(p.server).outposts(t.id()).values().stream().filter(o -> o.dim().equals(dim)).findFirst());
+        return Voyage.town(p).flatMap(t -> Voyage.Data.get(p.server).outposts(t.id()).values().stream().filter(o -> o.dim().equals(dim))
+                .min(java.util.Comparator.comparingDouble(o -> o.distanceSq(p.getX(), p.getZ()))));
     }
 
     /** Where a jump to this world sets a pilot down: their town's outpost, if it has one. */
@@ -144,17 +145,20 @@ public final class Outposts {
         Optional<Town> t = Voyage.town(p);
         String dim = Voyage.dim(level);
         double nearest = -1;
+        int here = 0;
         for (Outpost o : Voyage.Data.get(p.server).allOutposts()) {
-            if (!o.dim().equals(dim) || t.map(town -> town.id().equals(o.town())).orElse(false)) continue;
+            if (!o.dim().equals(dim)) continue;
+            here++;
             double d = o.distanceSq(pos.getX(), pos.getZ());
             if (nearest < 0 || d < nearest) nearest = d;
         }
         return ColonyRules.refusal(t.isPresent(), StageRules.allows(Voyage.holdings(p), StageRules.Feature.VOYAGE_TOOLS),
-                Planets.entryAt(level).isPresent(), here(p, level).isPresent(), nearest);
+                Planets.entryAt(level).isPresent(), here >= Climates.stageAt(level).colonies, nearest);
     }
 
     /**
-     * Founds the player's town's outpost with its block at {@code pos}. Returns the refusal, or empty when it stands.
+     * Founds a colony of the player's town with its block at {@code pos}. Returns the refusal, or empty when it stands.
+     * This is the one way in: when the new Nest is here, a Colony Kit used on a Nest placed on a planet calls it.
      */
     public static Optional<ColonyRules.Refusal> found(ServerPlayer p, ServerLevel level, BlockPos pos) {
         Optional<ColonyRules.Refusal> no = refusal(p, level, pos);
@@ -165,7 +169,11 @@ public final class Outposts {
         boolean first = d.outposts(t.id()).isEmpty();
         level.setBlockAndUpdate(pos, OUTPOST.get().defaultBlockState());
         Outpost o = Outpost.found(t.id(), planet.getKey(), Voyage.dim(level), pos.getX(), pos.getY(), pos.getZ(), WorldClock.day(p.server));
+        int number = 1;
+        while (d.outposts(t.id()).containsKey(Outpost.key(o.planet(), number))) number++;
+        o = o.withNumber(number);
         d.putOutpost(o);
+        Climates.settle(p.server, Climates.world(p.server, o.planet()));
         homeIn(p, level, pos);
         colonists(level, o, p);
         level.playSound(null, pos, PrimordiaSounds.STAGE_ADVANCE.get(), SoundSource.BLOCKS, 0.9f, 1.1f);
@@ -173,7 +181,12 @@ public final class Outposts {
         Notify.title(p, Notify.text("voyage.outpost.founded_title", planet.getValue().name()), Notify.text("voyage.outpost.founded_sub"));
         Notify.chatAll(p.server, RivalCities.members(p.server, t), Notify.Tone.NEWS, "voyage.outpost.founded", p.getName().getString(),
                 t.name(), planet.getValue().name(), words(ColonyRules.products(planet.getKey())));
-        p.awardRecipesByKey(List.of(Terraform.RECIPE)); // an outpost teaches the Emitter
+        p.awardRecipesByKey(Terraform.RECIPES); // a colony teaches the climate devices
+        int[] vent = dev.primordia.core.voyage.Vents.nearest(Climates.vents(p.server, o.planet()), pos.getX(), pos.getZ());
+        if (vent != null) Notify.chat(p, Notify.Tone.NOTE, "voyage.outpost.vent", vent[0], vent[1], dev.primordia.core.voyage.Vents.REACH);
+        for (UUID u : RivalCities.members(p.server, t))
+            if (p.server.getPlayerList().getPlayer(u) instanceof ServerPlayer q)
+                NeoForge.EVENT_BUS.post(new dev.primordia.api.event.DeedEvent(q, dev.primordia.api.event.DeedEvent.COLONY_FOUNDED, o.planet()));
         if (first) Notify.chatAll(p.server, RivalCities.members(p.server, t), Notify.Tone.NEWS, "voyage.outpost.hauler");
         return Optional.empty();
     }
@@ -222,7 +235,7 @@ public final class Outposts {
                 placed = level.noCollision(c) && !level.getBlockState(c.blockPosition()).liquid();
             }
             if (!placed) break;
-            c.getPersistentData().putString(TAG, o.town() + "|" + o.planet());
+            c.getPersistentData().putString(TAG, o.town() + "|" + o.key());
             level.addFreshEntity(c);
             Ownership.assign(c, Owner.settlement(o.town()));
             c.work.set(c, Job.BUILDER, at);
@@ -248,7 +261,7 @@ public final class Outposts {
 
     /** The outpost as saved now (it may have changed since a caller read it). */
     static Outpost current(MinecraftServer server, Outpost o) {
-        return Voyage.Data.get(server).outposts(o.town()).getOrDefault(o.planet(), o);
+        return Voyage.Data.get(server).outposts(o.town()).getOrDefault(o.key(), o);
     }
 
     // ---- building, with the Town Blueprint --------------------------------------------------------------------
@@ -322,6 +335,8 @@ public final class Outposts {
     static void tick(MinecraftServer server) {
         Voyage.Data d = Voyage.Data.get(server);
         long today = WorldClock.day(server);
+        Climates.tick(server); // the planets first: what a colony makes depends on them
+        ticks.get()[0]++;
         var board = WorkData.get(server).board();
         for (Outpost seen : d.allOutposts()) {
             Outpost o = seen;
@@ -349,7 +364,9 @@ public final class Outposts {
                         .findFirst().ifPresent(pl -> colonists(level, at, pl));
                 o = current(server, o);
             }
-            if (level != null && level.isLoaded(pos(o))) o = Terraform.pass(level, o);
+            // What lives there is counted every half minute, one colony at a time, while somebody is near to change it.
+            if (level != null && (ticks.get()[0] + Math.floorMod(o.x() + o.z(), 6)) % 6 == 0
+                    && level.getNearestPlayer(o.x(), o.y(), o.z(), 96, false) != null) Climates.census(level, o);
             if (today > o.day()) dawn(server, o, today);
         }
         for (UUID town : List.copyOf(d.depots.keySet())) d.pad(town).ifPresent(site -> {
@@ -358,15 +375,45 @@ public final class Outposts {
         });
     }
 
-    /** A dawn at an outpost: lots are made, and the route carries what it can to the home pad's depot. */
+    /** Counts passes of the clock, to spread the counting of life. */
+    private static final dev.primordia.neoforge.util.ServerScoped<int[]> ticks = dev.primordia.neoforge.util.ServerScoped.of(() -> new int[1]); // memory-only
+
+    /** Spice a colony makes a dawn as things stand. */
+    static int spiceADawn(MinecraftServer server, Outpost o) {
+        if (!Climates.awake(server, o)) return 0;
+        return ColonyRules.spice(o, Climates.spice(server, o.planet()), Climates.stage(server, o.planet()), Climates.vents(server, o.planet()));
+    }
+
+    /** A dawn at an outpost: lots are made, the route carries what it can to the home pad's depot, and spice is sold. */
     static void dawn(MinecraftServer server, Outpost o, long today) {
         Voyage.Data d = Voyage.Data.get(server);
+        String name = Climates.name(o.planet());
         int held = d.depot(o.town()).values().stream().mapToInt(Integer::intValue).sum();
-        ColonyRules.Day day = ColonyRules.dawn(o, today - o.day(), shipLots(server, o), Math.max(0, DEPOT_CAP - held) / ColonyRules.LOT);
+        ColonyRules.Day day = ColonyRules.dawn(o, Climates.stage(server, o.planet()), Climates.awake(server, o), today - o.day(),
+                shipLots(server, o), Math.max(0, DEPOT_CAP - held) / ColonyRules.LOT);
         for (int i = 0; i < day.sent(); i++) d.addDepot(o.town(), ColonyRules.product(o.planet(), today, i), ColonyRules.LOT);
-        d.putOutpost(Terraform.dawn(server, o, today - o.day()).worked(day.waiting(), today));
+        d.putOutpost(o.worked(day.waiting(), today));
+        // The spice of the days gone by is written down at the rate they had, before anything about the colony changes.
+        Empires.setStored(server, o, Empires.stored(server, o.town(), o.key()));
         if (day.sent() > 0) town(server, o).ifPresent(t -> Notify.chatAll(server, RivalCities.members(server, t), Notify.Tone.NEWS,
-                "voyage.outpost.sent", Planets.get(o.planet()).map(dev.primordia.core.voyage.Planet::name).orElse(o.planet()), day.sent() * ColonyRules.LOT));
+                "voyage.outpost.sent", name, day.sent() * ColonyRules.LOT));
+        if (!o.sells().isEmpty()) sell(server, o);
+        ColonyThreats.dawn(server, current(server, o), today);
+    }
+
+    /** The route sells every whole lot of spice in the store to the Trade Post chosen for it. The emeralds go to the pad. */
+    static void sell(MinecraftServer server, Outpost o) {
+        var spice = Climates.spice(server, o.planet());
+        int had = Empires.stored(server, o.town(), o.key()), lots = had / dev.primordia.core.voyage.SpiceRules.LOT;
+        if (spice.isEmpty() || lots == 0) return;
+        int paid = Empires.sellByRoute(server, o.town(), o.sells(), spice.get(), lots);
+        if (paid <= 0) return; // at war with the post's empire, or it has gone: the spice waits
+        Empires.setStored(server, o, had - lots * dev.primordia.core.voyage.SpiceRules.LOT);
+        Voyage.Data.get(server).addDepot(o.town(), "minecraft:emerald", paid);
+        NeoForge.EVENT_BUS.post(new dev.primordia.api.event.SpiceRouteEvent(server, o.town(), o.planet(), o.sells(), spice.get().id, lots, paid));
+        town(server, o).ifPresent(t -> Notify.chatAll(server, RivalCities.members(server, t), Notify.Tone.NEWS, "voyage.outpost.route_sold",
+                Climates.name(o.planet()), lots * dev.primordia.core.voyage.SpiceRules.LOT,
+                net.minecraft.network.chat.Component.translatable(Empires.item(spice.get()).getDescriptionId()), Climates.name(o.sells()), paid));
     }
 
     /**
@@ -438,7 +485,7 @@ public final class Outposts {
         }
     }
 
-    /** Using the Outpost block: sneaking goes home; else your ship parked there is refitted (with a Workshop), or the outpost reports. */
+    /** Using the Outpost block: sneaking goes home; else your ship parked there is refitted (with a Workshop), or the colony's screen opens. */
     static void use(ServerPlayer p, ServerLevel level, BlockPos pos) {
         Optional<Outpost> found = at(p.server, Voyage.dim(level), pos);
         if (found.isEmpty()) return;
@@ -459,18 +506,8 @@ public final class Outposts {
             Voyage.openEditor(p, pos);
             return;
         }
-        int building = (int) o.buildings().stream().filter(b -> !b.done()).count();
-        Notify.chat(p, Notify.Tone.NEWS, "voyage.outpost.status", Planets.get(o.planet()).map(dev.primordia.core.voyage.Planet::name).orElse(o.planet()),
-                ColonyRules.made(o), words(ColonyRules.products(o.planet())), o.waiting(), ColonyRules.store(o), ColonyRules.carries(o, shipLots(p.server, o)));
-        Notify.chat(p, Notify.Tone.NOTE, "voyage.outpost.status_built", o.colonists().size(), o.count(TownBuilding.HOUSE),
-                yes(o.has(TownBuilding.MARKET)), yes(o.has(TownBuilding.GRANARY)), yes(o.has(TownBuilding.WORKSHOP)), building);
-        Terraform.status(p, o);
-        Empires.collect(p, o);
-        Notify.chat(p, Notify.Tone.NOTE, "voyage.outpost.status_how");
-    }
-
-    private static String yes(boolean b) {
-        return b ? "yes" : "no";
+        Climates.census(level, o);
+        ColonyDesk.open(p, o);
     }
 
     // ---- the kit and the block --------------------------------------------------------------------------------
@@ -553,9 +590,10 @@ public final class Outposts {
         ListTag cl = new ListTag();
         for (UUID c : o.colonists()) cl.add(net.minecraft.nbt.NbtUtils.createUUID(c));
         t.put("Colonists", cl);
-        t.putLongArray("Emitters", o.emitters().stream().mapToLong(Long::longValue).toArray());
-        t.putInt("Terra", o.terra());
-        t.putInt("Shifted", o.shifted());
+        t.putInt("Number", o.number());
+        t.putLong("Founded", o.founded());
+        t.putString("Sells", o.sells());
+        t.putLong("Threat", o.threat());
         return t;
     }
 
@@ -579,7 +617,7 @@ public final class Outposts {
         BlockPos pos = BlockPos.of(t.getLong("Pos"));
         return Optional.of(new Outpost(t.getUUID("Town"), t.getString("Planet"), t.getString("Dim"), pos.getX(), pos.getY(), pos.getZ(),
                 buildings, colonists, t.getInt("Waiting"), t.getLong("Day"),
-                java.util.Arrays.stream(t.getLongArray("Emitters")).boxed().toList(), t.getInt("Terra"), t.getInt("Shifted")));
+                t.getInt("Number"), t.getLong("Founded"), t.getString("Sells"), t.getLong("Threat")));
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------
@@ -617,7 +655,12 @@ public final class Outposts {
                 if (level.isLoaded(pos(o))) level.setBlockAndUpdate(pos(o), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
                 for (UUID c : o.colonists()) if (level.getEntity(c) != null) level.getEntity(c).discard();
             }
-            d.removeOutpost(town, o.planet());
+            d.removeOutpost(town, o.key());
+            Climates.World w = d.climates.get(o.planet());
+            if (w != null) {
+                w.lands.remove(Climates.landKey(o));
+                w.devices.removeIf(x -> x.town().equals(town));
+            }
         }
         d.depots.remove(town);
         d.setDirty();

@@ -163,6 +163,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_realms} (EmpireRealms): who holds which star, and each town's pacts, embassies, contacts and jobs. */
+    public static final Migrations<CompoundTag> REALMS = Versioned.nbt("realms")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_galaxy} (Galaxies): the galaxy's size, the stars each team charted and who was first. */
     public static final Migrations<CompoundTag> GALAXY = Versioned.nbt("galaxy")
             .step(0, Versioned.introduced())
@@ -177,6 +182,13 @@ public final class SaveFormats {
     public static final Migrations<CompoundTag> VOYAGE = Versioned.nbt("voyage")
             .step(0, Versioned.introduced())
             .step(1, SaveFormats::voyageEnergyAndBelt)
+            .step(2, SaveFormats::voyageClimates)
+            .step(3, SaveFormats::voyageModules)
+            .build();
+
+    /** Chunk attachment {@code primordia:turned_ground} (TerraChunks): the ground a chunk had before its planet's level turned it. */
+    public static final Migrations<Dynamic<?>> TURNED_GROUND = Versioned.dynamic("turned_ground")
+            .step(0, Versioned.introduced())
             .build();
 
     /**
@@ -189,6 +201,58 @@ public final class SaveFormats {
             c.putInt("Energy", c.getInt("Fuel"));
             c.remove("Fuel");
             dev.primordia.core.voyage.ShipDesign.decode(c.getString("Design")).ifPresent(d -> c.putString("Design", d.encode()));
+        }
+        return in;
+    }
+
+    /**
+     * v3 (planet climates): the land round one outpost becomes the planet's own level, shared by all teams. Each
+     * outpost's {@code Terra} and {@code Emitters} move to a list of {@code Climates}, one for a planet, at the best
+     * level any outpost there had reached and rooted at it, so nobody's green land dies for want of a food web. The
+     * gauges are left out: they are worked out from the planet when it is first looked at.
+     */
+    static CompoundTag voyageClimates(CompoundTag in) {
+        java.util.Map<String, CompoundTag> planets = new java.util.LinkedHashMap<>();
+        for (net.minecraft.nbt.Tag t : in.getList("Outposts", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            CompoundTag o = (CompoundTag) t;
+            String planet = o.getString("Planet");
+            CompoundTag c = planets.computeIfAbsent(planet, k -> {
+                CompoundTag n = new CompoundTag();
+                n.putString("Planet", k);
+                n.putLong("Day", o.getLong("Day"));
+                n.put("Devices", new net.minecraft.nbt.ListTag());
+                return n;
+            });
+            c.putInt("Level", Math.max(c.getInt("Level"), dev.primordia.core.voyage.TerraRules.oldStage(o.getInt("Terra"))));
+            for (long pos : o.getLongArray("Emitters")) {
+                CompoundTag d = new CompoundTag();
+                d.putLong("Pos", pos);
+                d.putString("Kind", "emitter");
+                if (o.hasUUID("Town")) d.putUUID("Town", o.getUUID("Town"));
+                c.getList("Devices", net.minecraft.nbt.Tag.TAG_COMPOUND).add(d);
+            }
+            o.remove("Terra");
+            o.remove("Emitters");
+            o.remove("Shifted");
+            o.putInt("Number", 1);
+        }
+        net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+        list.addAll(planets.values());
+        in.put("Climates", list);
+        return in;
+    }
+
+    /**
+     * v4 (the Shipyard): a ship is built of modules. Its {@code Design} becomes the layout its hull and parts stand for,
+     * which has every number the old ship had, and {@code Hull} goes. A design nobody can read becomes its hull's starter ship.
+     */
+    static CompoundTag voyageModules(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Ships", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            if (!(t instanceof CompoundTag c)) continue;
+            c.putString("Design", dev.primordia.core.voyage.ship.ShipLayout.decode(c.getString("Design"))
+                    .orElseGet(() -> dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.byId(c.getString("Hull"))
+                            .orElse(dev.primordia.core.voyage.Hull.DART))).encode());
+            c.remove("Hull");
         }
         return in;
     }

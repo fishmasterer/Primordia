@@ -19,10 +19,10 @@ public enum Hull {
             cost("minecraft:iron_ingot", 16, "minecraft:copper_ingot", 12, "minecraft:glass", 8)),
     HAULER("hauler", "Hauler", 3, 27, 11, 90, 4,
             "Three seats and a big bay. Carries creatures.",
-            cost("minecraft:iron_ingot", 0)),
+            cost("minecraft:iron_ingot", 36, "minecraft:copper_ingot", 15, "minecraft:glass", 8)),
     ARK("ark", "Ark", 6, 18, 13, 120, 4,
             "Six seats. A whole team and its pack.",
-            cost("minecraft:iron_ingot", 0));
+            cost("minecraft:iron_ingot", 35, "minecraft:copper_ingot", 18, "minecraft:glass", 20, "minecraft:leather", 8));
 
     public final String id, title, description;
     public final int seats, cargo, speed, hull;

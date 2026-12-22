@@ -10,7 +10,7 @@
   "cost": {
     "minecraft:iron_ingot": 2
   },
-  "join": ["back", "front", "left", "right", "up", "down"],
+  "join": ["back", "front", "left", "up", "down"],
   "open": "right",
   "boxes": [
     [0.5, 1, 0, 15.5, 14, 16, "hull"],

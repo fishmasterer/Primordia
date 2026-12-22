@@ -183,9 +183,9 @@ public final class GalaxyTests {
             for (double d = 0; d <= DriveRange.of(p.ring); d += 0.5) paid &= DriveRange.cost(d) <= p.ring;
             check("no hop a " + p.title + " can make costs more than its level", paid);
         }
-        // ShipRules won't build a ship whose tank is smaller than its drive's level, so the two make the promise.
-        ShipDesign small = ShipDesign.starter(dev.primordia.core.voyage.Hull.DART);
-        check("a full tank makes any hop its drive can", ShipRules.stats(small).tank() >= DriveRange.cost(DriveRange.of(small.drive().ring)));
+        // The flight check won't pass a ship whose cells hold less than its drive's level, so the two make the promise.
+        var small = dev.primordia.core.voyage.ship.ShipStats.of(dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.DART));
+        check("a full tank makes any hop its drive can", small.tank() >= DriveRange.cost(DriveRange.of(small.ring())) && small.reach() == (int) DriveRange.of(small.ring()));
         check("a longer hop costs more", DriveRange.cost(20) == 2 && DriveRange.cost(40) == 3 && DriveRange.cost(80) == 5);
         check("landing where you already orbit is paid for", DriveRange.planetCost(3, 0, true) == 0);
     }

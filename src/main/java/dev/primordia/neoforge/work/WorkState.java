@@ -19,6 +19,13 @@ public final class WorkState {
     /** Its role at the Nest it lives at ({@code NestRoles}), "" for none, and the role its owner pinned it to, "" for none. */
     private String role = "", pin = "";
 
+    /** Fed days worked in each Nest role ({@code NestService}). */
+    private java.util.Map<String, Integer> days = java.util.Map.of();
+
+    public java.util.Map<String, Integer> days() { return days; }
+
+    public void setDays(java.util.Map<String, Integer> days) { this.days = java.util.Map.copyOf(days); }
+
     public Job job() { return job; }
 
     /** The Nest role it is working at now. */

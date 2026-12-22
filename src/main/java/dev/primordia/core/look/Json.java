@@ -9,13 +9,13 @@ import java.util.Map;
  * A minimal JSON reader for part geometry, so the core stays free of game libraries (its tests run on a plain
  * JVM). Objects become maps, arrays lists, numbers doubles.
  */
-final class Json {
+public final class Json {
     private final String s;
     private int i;
 
     private Json(String s) { this.s = s; }
 
-    static Object parse(String text) {
+    public static Object parse(String text) {
         Json j = new Json(text);
         Object v = j.value();
         j.ws();

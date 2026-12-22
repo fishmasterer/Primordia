@@ -25,7 +25,7 @@ neoForge {
             // ./gradlew runClient -PquickPlay=<save name> opens that single-player world straight away.
             if (project.hasProperty('quickPlay')) programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlay').toString())
             // ./gradlew runClient -Pshots takes the in-game screenshots unattended and quits (see DevShots).
-            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship', 'galaxy', 'deeds'] ? project.property('shots') : 'true')
+            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship', 'galaxy', 'colony', 'deeds'] ? project.property('shots') : 'true')
 
         }
         server {
@@ -72,7 +72,9 @@ dependencies {
 // repositories { maven { url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/' } }
 // dependencies { implementation "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}" }
 
-// The core (dev.primordia.core) has no Minecraft dependencies; its tests run without starting the game.
+// The core (dev.primordia.core) has no Minecraft dependencies; its tests run without starting the game. It reads the ship
+// module files with Gson, which the game brings along: the tests need the same version by itself.
+dependencies { testImplementation 'com.google.code.gson:gson:2.10.1' }
 tasks.register('coreTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free core tests (genome, stats, validator, gait, IK, rig).'
@@ -120,6 +122,12 @@ tasks.register('nestNeedsTests', JavaExec) {
     mainClass = 'dev.primordia.core.NestNeedsTests'
 }
 tasks.named('check') { dependsOn 'nestNeedsTests' }
+tasks.register('nestServiceTests', JavaExec) {
+    group = 'verification'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.NestServiceTests'
+}
+tasks.named('check') { dependsOn 'nestServiceTests' }
 tasks.register('foundationSystemsTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of the shared systems: tick cadence, stuck ladder, eased HUD values.'
@@ -185,6 +193,13 @@ tasks.register('voyageTests', JavaExec) {
     mainClass = 'dev.primordia.core.VoyageTests'
 }
 tasks.named('check') { dependsOn 'voyageTests' }
+tasks.register('shipyardTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free ship module, flight check and old ship tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.ShipyardTests'
+}
+tasks.named('check') { dependsOn 'shipyardTests' }
 tasks.register('galaxyTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free galaxy, drive range and charting tests.'
@@ -192,6 +207,13 @@ tasks.register('galaxyTests', JavaExec) {
     mainClass = 'dev.primordia.core.GalaxyTests'
 }
 tasks.named('check') { dependsOn 'galaxyTests' }
+tasks.register('empireTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free empire, territory and job tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.EmpireTests'
+}
+tasks.named('check') { dependsOn 'empireTests' }
 tasks.register('deedTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free philosophy, badge and rank tests.'
