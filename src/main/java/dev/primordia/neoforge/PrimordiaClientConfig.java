@@ -17,6 +17,10 @@ public final class PrimordiaClientConfig {
     public static final ModConfigSpec.BooleanValue STEER_BY_LOOKING;
     public static final ModConfigSpec.BooleanValue THROTTLE_STAYS;
     public static final ModConfigSpec.BooleanValue LOOK_AROUND_TOGGLE;
+    public static final ModConfigSpec.BooleanValue SHIP_FLAMES;
+    public static final ModConfigSpec.BooleanValue SHIP_WIND;
+    public static final ModConfigSpec.BooleanValue SHIP_LIGHT;
+    public static final ModConfigSpec.BooleanValue SHIP_SOUND;
 
     public static final ModConfigSpec.ConfigValue<Integer> TIMING_HELP;
     public static final ModConfigSpec.EnumValue<FaceAttacker> FACE_ATTACKER;
@@ -42,6 +46,13 @@ public final class PrimordiaClientConfig {
                 .define("throttleStays", true);
         LOOK_AROUND_TOGGLE = b.comment("Press the look around key once to look about from the helm without steering, and again to stop. Off: hold it.")
                 .define("lookAroundToggle", false);
+        SHIP_FLAMES = b.comment("Draw ships' engine flames, which grow with the throttle and flare on a boost.").define("shipFlames", true);
+        SHIP_WIND = b.comment("In air, draw wind past a fast ship, vapour off its wing tips, a cone at its nose, and what it blows up from the ground.",
+                "Turn it off on a slow computer.").define("shipWind", true);
+        SHIP_LIGHT = b.comment("In the Deep, bunch and tint the stars ahead of a fast ship and pull the picture ahead as a jump charges.",
+                "Always off while another mod's shaders are on.").define("shipLight", true);
+        SHIP_SOUND = b.comment("Layered engine sound for ships: a hum, a burn that follows the throttle, a roar on a boost, wind, and ships going by.")
+                .define("shipSound", true);
         KEY_NAMES_SHOWN = b.comment("How many times each ability and display slot has shown its name on a key press (it stops at 3). Clear it to see the names again.")
                 .define("keyNamesShown", "");
         TIMING_HELP = b.comment("Timing help: extra time to parry or sidestep a creature's hit, in ticks (0, 2 or 4; 20 ticks are a second).",

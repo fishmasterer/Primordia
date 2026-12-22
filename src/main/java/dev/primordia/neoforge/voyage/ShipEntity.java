@@ -6,6 +6,7 @@ import dev.primordia.core.voyage.VoyageRules;
 import dev.primordia.core.voyage.ship.FlightRules;
 import dev.primordia.core.voyage.ship.ModuleKind;
 import dev.primordia.core.voyage.ship.PowerRules;
+import dev.primordia.core.voyage.ship.ShipAnim;
 import dev.primordia.core.voyage.ship.ShipBody;
 import dev.primordia.core.voyage.ship.ShipJob;
 import dev.primordia.core.voyage.ship.ShipLayout;
@@ -89,6 +90,8 @@ public class ShipEntity extends LivingEntity {
     private static final EntityDataAccessor<Boolean> DATA_CRIPPLED = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
     /** The game time its boost ends, 0 for one that never had any. */
     private static final EntityDataAccessor<Integer> DATA_BOOST = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+    /** How far its star drive has charged for a jump, 0 to 1, in twentieths: the rings spin up and the stars pull ahead. */
+    private static final EntityDataAccessor<Float> DATA_SPOOL = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.FLOAT);
     /** What the dry dock is building on it: the kind, the steps done and the ship wanted, or "" ({@link ShipJob}). */
     private static final EntityDataAccessor<String> DATA_WORK = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.STRING);
 
@@ -455,6 +458,7 @@ public class ShipEntity extends LivingEntity {
         b.define(DATA_DOCKED, 0);
         b.define(DATA_CRIPPLED, false);
         b.define(DATA_BOOST, 0);
+        b.define(DATA_SPOOL, 0f);
     }
 
     @Override
@@ -1291,6 +1295,7 @@ public class ShipEntity extends LivingEntity {
         if (level().isClientSide) {
             moveGear();
             tip();
+            animate();
             if (crippled()) smoke();
             return;
         }
@@ -1330,6 +1335,72 @@ public class ShipEntity extends LivingEntity {
 
     private float nose, noseWas, bank, bankWas;
     private double noseMoves, bankMoves;
+
+    // ---- moving parts (client, looks only) ---------------------------------------------------------------------
+
+    /** Its moving parts' channels, eased from tick to tick: flames, vanes, rings and lamps follow them ({@link ShipAnim}). */
+    public final ShipAnim.Running anim = new ShipAnim.Running();
+    private double sideWas, upWas, alongWas;
+    private boolean down = true;
+
+    /** Sets how far the star drive has charged, 0 to 1 (server). Sent in twentieths, so only a real step is a message. */
+    public void setSpool(float share) {
+        float v = Math.round(20 * Math.max(0, Math.min(1, share))) / 20f;
+        if (entityData.get(DATA_SPOOL) != v) entityData.set(DATA_SPOOL, v);
+    }
+
+    /** How far the star drive has charged for a jump, 0 to 1. */
+    public float spool() {
+        return entityData.get(DATA_SPOOL);
+    }
+
+    /** Which way and how hard it is pushed this tick, in shares of its top speed a tick: to its right, up, and ahead. */
+    private final double[] pushed = new double[3];
+
+    /** Its way this tick against its nose, as shares of its top speed: to its right, up and ahead. */
+    public double[] going() {
+        double full = Math.max(0.01, fullSpeed(Deep.is(level())));
+        double yaw = Math.toRadians(getYRot()), fx = -Math.sin(yaw), fz = Math.cos(yaw);
+        double vx = getX() - xo, vy = getY() - yo, vz = getZ() - zo;
+        return new double[]{(vx * -fz + vz * fx) / full, vy / full, (vx * fx + vz * fz) / full};
+    }
+
+    /** How hard its jets pushed it this tick, as in {@link #going}: they fire on the side away from it. */
+    public double[] pushed() {
+        return pushed;
+    }
+
+    private void animate() {
+        double[] g = going();
+        double speed = Math.sqrt(g[0] * g[0] + g[1] * g[1] + g[2] * g[2]);
+        pushed[0] = g[0] - sideWas;
+        pushed[1] = g[1] - upWas;
+        pushed[2] = g[2] - alongWas;
+        boolean flown = getControllingPassenger() != null;
+        double push = !flown ? 0 : isControlledByLocalInstance() ? (throttle >= 0 ? 0.2 + 0.8 * throttle : -throttle) : thrust();
+        double turnCap = Math.max(0.1, stats.turn() / 20.0);
+        anim.tell(ShipAnim.On.THROTTLE, crippled() ? push * 0.4 : push);
+        anim.tell(ShipAnim.On.BOOST, boosting() ? 1 : 0);
+        anim.tell(ShipAnim.On.TURN, SteerRules.wrap(getYRot() - yRotO) / turnCap);
+        anim.tell(ShipAnim.On.CLIMB, g[1] * 2);
+        anim.tell(ShipAnim.On.DRIFT, g[0] * 2);
+        anim.tell(ShipAnim.On.BRAKE, Math.max(0, -pushed[2]) * 20);
+        anim.tell(ShipAnim.On.SPEED, Math.min(1, speed));
+        anim.tell(ShipAnim.On.GEAR, gear);
+        anim.tell(ShipAnim.On.RAMP, ramp);
+        anim.tell(ShipAnim.On.COLLAR, docked() != 0 ? 1 : 0);
+        anim.tell(ShipAnim.On.SPOOL, spool());
+        anim.tell(ShipAnim.On.LOAD, Math.min(1, stats.powerWanted() / (double) Math.max(1, stats.powerMade())) * (0.4 + 0.6 * Math.min(1, Math.abs(push))));
+        anim.tell(ShipAnim.On.SHIELD, wardUp() ? 1 : 0);
+        anim.tell(ShipAnim.On.HIT, hurtTime / 10.0);
+        anim.tell(ShipAnim.On.ENERGY, energyShown() / (100.0 * Math.max(1, stats.tank())));
+        if (onGround() && !down && tickCount > 5) anim.land((float) Math.min(1, -upWas * fullSpeed(Deep.is(level())) / 0.35));
+        down = onGround();
+        sideWas = g[0];
+        upWas = g[1];
+        alongWas = g[2];
+        anim.tick();
+    }
 
     /** Raises the nose in a climb and leans into a turn, each a little at a time. Near the ground it levels itself. */
     private void tip() {
