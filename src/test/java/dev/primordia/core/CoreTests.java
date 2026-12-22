@@ -1319,7 +1319,7 @@ public final class CoreTests {
         check("weak spots and openings fill it twice as fast", dev.primordia.core.companion.StaggerRules.fill(10, dev.primordia.core.companion.MoveRules.HitKind.SOFT) == 20
                 && dev.primordia.core.companion.StaggerRules.fill(10, dev.primordia.core.companion.MoveRules.HitKind.OPEN) == 20 && dev.primordia.core.companion.StaggerRules.fill(10, dev.primordia.core.companion.MoveRules.HitKind.PLAIN) == 10);
         double cap = dev.primordia.core.companion.StaggerRules.capacity(dev.primordia.core.progress.StageGoals.APEX_HEALTH);
-        check("the apex's bar is a quarter of its health", cap == 112.5);
+        check("the apex's bar is a quarter of its health", cap == dev.primordia.core.progress.StageGoals.APEX_HEALTH / 4);
         check("a few good rounds fill it: 8 open diamond-sword hits on the apex (" + (int) Math.ceil(cap / dev.primordia.core.companion.StaggerRules.fill(8.25 * 1.5, dev.primordia.core.companion.MoveRules.HitKind.OPEN)) + ")",
                 Math.ceil(cap / dev.primordia.core.companion.StaggerRules.fill(8.25 * 1.5, dev.primordia.core.companion.MoveRules.HitKind.OPEN)) <= 8);
         check("it holds for a while after a hit", dev.primordia.core.companion.StaggerRules.decay(50, cap, 20) == 50);
@@ -3210,10 +3210,11 @@ public final class CoreTests {
 
     static void roamingGiants() {
         var R = dev.primordia.core.progress.GiantRules.class;
-        // Fight: a level-3 player in iron (sword 6, body bonus 1) with a pack of two hitting 5 a second.
-        double iron = dev.primordia.core.progress.GiantRules.fightSeconds(6 + 1, 0.625, 2, 5);
+        // Fight: a level-3 player in iron (sword 6, body bonus 1) with a pack of two hitting 5 a second and what the level adds.
+        double pack = 5 * (1 + dev.primordia.core.companion.Might.ownerBonus(3));
+        double iron = dev.primordia.core.progress.GiantRules.fightSeconds(6 + 1, 0.625, 2, pack);
         check("a giant in iron with a pack takes 30 to 75 s (" + (int) iron + ")", iron >= 30 && iron <= 75 && R != null);
-        double apex = dev.primordia.core.progress.StageGoals.apexFightSeconds(6 + 1, 0.625, 2, 5);
+        double apex = dev.primordia.core.progress.StageGoals.apexFightSeconds(6 + 1, 0.625, 2, pack);
         check("a giant is a smaller fight than the apex (" + (int) iron + " < " + (int) apex + ")", iron < apex);
         double hit = dev.primordia.core.progress.StageGoals.afterArmour(dev.primordia.core.progress.GiantRules.ATTACK, 15, 0);
         check("a giant's hit takes under a third of a 40-health player in iron (" + hit + ")", hit < 40 / 3.0);
@@ -3258,12 +3259,14 @@ public final class CoreTests {
 
     static void stageGoal() {
         var G = dev.primordia.core.progress.StageGoals.class;
-        // Apex fight: a level-4 player in diamond (sword 7, body bonus 1.25) with a pack of three hitting 5 a second.
-        double diamond = dev.primordia.core.progress.StageGoals.apexFightSeconds(7 + 1.25, 0.625, 3, 5);
+        // Apex fight: a level-4 player in diamond (sword 7, body bonus 1.25) with a pack of three hitting 5 a second,
+        // and what the player's level adds to that.
+        double pack = 5 * (1 + dev.primordia.core.companion.Might.ownerBonus(4));
+        double diamond = dev.primordia.core.progress.StageGoals.apexFightSeconds(7 + 1.25, 0.625, 3, pack);
         check("apex fight in diamond with a pack takes 60 to 120 s (" + (int) diamond + ")", diamond >= 60 && diamond <= 120 && G != null);
-        double punished = dev.primordia.core.progress.StageGoals.apexFightSeconds(7 + 1.25, 0.625, 3, 5, 0.3);
+        double punished = dev.primordia.core.progress.StageGoals.apexFightSeconds(7 + 1.25, 0.625, 3, pack, 0.3);
         check("landing a third of hits in its openings still takes 45 s or more (" + (int) punished + ")", punished >= 45);
-        check("apex health is down to 450 now that openings exist", dev.primordia.core.progress.StageGoals.APEX_HEALTH == 450);
+        check("apex health answers openings and companions that grow", dev.primordia.core.progress.StageGoals.APEX_HEALTH == 580);
         double alone = dev.primordia.core.progress.StageGoals.apexFightSeconds(7 + 1.25, 0.625, 0, 0);
         check("alone it is a much longer fight (" + (int) alone + " s)", alone > 1.5 * diamond);
         double charge = dev.primordia.core.progress.StageGoals.APEX_ATTACK * dev.primordia.core.progress.StageGoals.CHARGE_DAMAGE;

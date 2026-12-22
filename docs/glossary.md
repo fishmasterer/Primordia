@@ -84,7 +84,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Citizen | A creature living in your town | villager, townsfolk |
 | Outfit | The four Hide pieces (Headdress, Mantle, Kilt, Wraps), worn in the armour slots by you, your kin or a companion | clothes, costume, gear |
 | Bead | Threaded on an outfit piece at a Smithing Table: Fang (Prowess), Feather (Charisma) or Seed (Gathering), grade I to III | charm, trim, gem |
-| Prowess, Charisma, Gathering | An outfit's three stats, in points; each point is 2.5% | might, luck, perk |
+| Prowess, Charisma, Gathering | An outfit's three stats, in points; each point is 2.5% | luck, perk |
+| Might | One number for how strong a creature is in a fight, from its parts, bond and owner's level; a starter body is 10 | power, level, combat score |
 | Guard | A citizen on guard duty, ordered with the whistle | soldier |
 | Team | Players joined with a Kinship Charm | party, clan, guild |
 | Bone Whistle | The one command tool: the order wheel, pointing, and calling your team | horn |

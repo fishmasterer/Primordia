@@ -14,7 +14,7 @@ https://claude.ai/artifact/BYR5hSsrvKFkVpKR7vAvM6). Built in steps; this file gr
   three. After changing a job's weights, run `./gradlew nestRoleTests -Pspread` and move the marks to match.
 - `Jobs.rate(body)` works on both sides. Draw pips only through `client/ui/WorkPips`: the Look card, the journal's
   species page (met and seen) and the editor's summary use it.
-- `NestRoles.bestAt` sorts creatures by a role, for the storage page's "Best at" row.
+- `NestRoles.bestAt` sorts creatures by a role, for the storage page's "Best at" row; its first mark sorts by Might.
 
 ## The Nest screen
 
@@ -112,6 +112,22 @@ food from real plants or water beside the way in unclaimed country, a Hauler pic
 them over when the owner stops, a Builder speeds up digging Fossils, and a Healer mends the most hurt of owner and pack
 once nobody has fought for 8 seconds (one pulse a pack). None of them earns DNA. The pack display shows the role mark,
 gold underlined when strong (`HudStatePayload.Member.skill`), and the Look card says what the skill does.
+
+## Might and companions worth bringing
+
+- `core/companion/Might` is one number for how strong a creature is: the root of what it can take times what it deals,
+  with a starter body at 10. It comes from health, attack, defence, speed and abilities, which all come from parts, and
+  gives the fighting word (Bruiser, Striker, Runner, Flier, Swimmer), the parts that give the most, and the odds
+  against a boss. `entity/Mights` works it out for loaded creatures, stored ones and players.
+- The server sends it, because attack isn't synced: in `LookInfoPayload` (with the odds and who is most at risk, for a
+  boss) and in each `OpenCreaturesPayload.Row`.
+- A player's own creature keeps the wild health multiplier and gets 15% more health and attack for each evolution level
+  of its owner above 1 (`CreatureEntity.growWithOwner`, a saved attribute modifier). A tribe's or a town's member has
+  its part stats, because raids are tuned to them.
+- A boss's wide move (`MoveRules.wide`) does half to a companion it isn't aimed at. A companion more than 6 blocks
+  behind runs until it has caught up, is walked through by its owner, moves aside while they work (`GiveRoomGoal`), and
+  never attacks a creature its owner is impressing.
+- `./gradlew mightTests -Pspread` prints the Might of the generated wild species and the bosses.
 
 ## The Scout, the Healer and long service
 

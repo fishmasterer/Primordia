@@ -103,7 +103,7 @@ final class TestOverlay {
         if (mine.isEmpty()) out.add("No companions within " + (int) RANGE + " blocks");
         for (CreatureEntity c : mine.subList(0, Math.min(6, mine.size()))) {
             var skill = PackSkills.skill(c);
-            out.add(c.getName().getString() + "  " + fight(c));
+            out.add(c.getName().getString() + "  " + fight(c) + String.format(Locale.ROOT, "  might %.0f", c.might()));
             out.add("  " + (c.isDowned() ? "DOWNED " + c.downedSecondsLeft() + "s" : c.order().name().toLowerCase(Locale.ROOT)) + ", bond " + c.bond.value() + ", skill "
                     + (skill.role().isEmpty() ? "none" : skill.role() + (skill.strong() ? " (strong)" : "")) + ", after " + DebugTools.describe(p, c.getTarget()));
         }

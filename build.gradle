@@ -128,6 +128,14 @@ tasks.register('nestServiceTests', JavaExec) {
     mainClass = 'dev.primordia.core.NestServiceTests'
 }
 tasks.named('check') { dependsOn 'nestServiceTests' }
+tasks.register('mightTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free Might tests. -Pspread also prints how Might spreads over wild species.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.MightTests'
+    if (project.hasProperty('spread')) args 'spread'
+}
+tasks.named('check') { dependsOn 'mightTests' }
 tasks.register('foundationSystemsTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of the shared systems: tick cadence, stuck ladder, eased HUD values.'

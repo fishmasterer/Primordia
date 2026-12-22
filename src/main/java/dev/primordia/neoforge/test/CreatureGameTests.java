@@ -93,7 +93,7 @@ public final class CreatureGameTests {
             Genome g = e.getValue().apply(UUID.randomUUID());
             c.setGenome(g);
             CreatureProfile p = StatCalculator.profile(g, PartDataLoader.INSTANCE);
-            double expected = p.stats().health() * (c.isTame() ? 1 : dev.primordia.core.companion.CombatRules.WILD_HEALTH_MULTIPLIER);
+            double expected = p.stats().health() * dev.primordia.core.companion.CombatRules.WILD_HEALTH_MULTIPLIER; // your own keep it too
             helper.assertTrue(Math.abs(c.getMaxHealth() - expected) < 1e-3,
                     e.getKey() + ": max health " + c.getMaxHealth() + " != " + expected);
             helper.assertTrue(c.genome().isPresent(), e.getKey() + ": genome missing after set");
@@ -2702,5 +2702,94 @@ public final class CreatureGameTests {
             helper.assertTrue(jumps[0] == 0, "Never jumped elsewhere on open ground" + first[0] + (jumps[0] == 0 ? "" : mover[0]));
             helper.succeed();
         });
+    }
+
+    // ---- companions worth bringing (Nest step 10b) ----------------------------------------------------------------
+
+    /** Yours keeps the health it had in the wild and grows with your level; a tribe's own has its part stats. */
+    @GameTest(template = "floor", batch = "companions")
+    public static void companionsKeepTheirHealthAndGrowWithYou(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 3));
+        c.setGenome(Presets.ALL.get("starter").apply(p.getUUID()));
+        float wild = c.getMaxHealth();
+        double might = c.might();
+        c.tame(p);
+        c.growWithOwner();
+        helper.assertTrue(Math.abs(c.getMaxHealth() - wild) < 1e-3, "Befriended, it keeps its health: " + wild + " -> " + c.getMaxHealth());
+        c.setHealth(c.getMaxHealth() / 2);
+        Evolution.set(p, Evolution.get(p).addDna(9_000));
+        int level = Evolution.get(p).level();
+        c.growWithOwner();
+        double grown = 1 + dev.primordia.core.companion.Might.ownerBonus(level);
+        helper.assertTrue(level == 5 && Math.abs(c.getMaxHealth() - wild * grown) < 0.01, "Level " + level + ": " + c.getMaxHealth());
+        helper.assertTrue(Math.abs(c.getHealth() - c.getMaxHealth() / 2) < 0.01, "It keeps the share of health it had: " + c.getHealth());
+        helper.assertTrue(Math.abs(c.might() / might - grown) < 0.01, "Might grows by as much: " + might + " -> " + c.might());
+        var row = dev.primordia.neoforge.entity.Mights.stored(p, c.genome(), null);
+        helper.assertTrue(Math.abs(row - c.might()) < 0.5, "Stored, it reads the same: " + row + " and " + c.might());
+        c.setGroupOwner(dev.primordia.core.ownership.Owner.settlement(UUID.randomUUID()));
+        helper.assertTrue(Math.abs(c.getMaxHealth() - wild / dev.primordia.core.companion.CombatRules.WILD_HEALTH_MULTIPLIER) < 0.01, "A tribe's member: " + c.getMaxHealth());
+        c.setGroupOwner(null);
+        helper.assertTrue(Math.abs(c.getMaxHealth() - wild * grown) < 0.01, "Back in the pack: " + c.getMaxHealth());
+        helper.succeed();
+    }
+
+    /** A boss's wide move does half to a companion it isn't aimed at, and all of it to one it is. The Look card tells the odds. */
+    @GameTest(template = "floor", batch = "companions")
+    public static void bossesSweepCompanionsLessHard(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        CreatureEntity boss = withPart(helper, "primordia:detail_tail_club", 0.0, 0, false);
+        boss.setRank(dev.primordia.core.progress.StageGoals.Rank.ALPHA);
+        CreatureEntity pet = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 1));
+        pet.setGenome(Presets.ALL.get("starter").apply(p.getUUID()));
+        pet.tame(p);
+        pet.setNoAi(true);
+        var by = helper.getLevel().damageSources().mobAttack(boss);
+        float[] took = new float[3];
+        boss.setTarget(p);
+        for (int i = 0; i < 3; i++) { // a plain hit; in a tail slam at someone else; in one at it
+            if (i == 1) {
+                boss.setTarget(pet);
+                pet.moveTo(boss.getX(), boss.getY(), boss.getZ() - 1.5);
+                boss.hurt(helper.getLevel().damageSources().mobAttack(pet), 1);
+                helper.assertTrue(boss.isWindingUp() && dev.primordia.core.companion.MoveRules.wide(boss.combatKind()), "Setup: it winds up a slam: " + boss.combatKind());
+                boss.setTarget(p);
+            }
+            if (i == 2) boss.setTarget(pet);
+            pet.setHealth(pet.getMaxHealth());
+            pet.invulnerableTime = 0;
+            pet.hurt(by, 4);
+            took[i] = pet.getMaxHealth() - pet.getHealth();
+        }
+        helper.assertTrue(took[0] > 0 && Math.abs(took[1] - took[0] / 2) < 0.3 && Math.abs(took[2] - took[0]) < 0.01, "Took " + java.util.Arrays.toString(took));
+        String odds = dev.primordia.neoforge.entity.Mights.odds(p, boss);
+        helper.assertTrue(odds.endsWith("|" + pet.getName().getString()) && java.util.Set.of("outmatched", "even", "strong").contains(odds.split("\\|")[0]), "Odds: " + odds);
+        helper.assertTrue(dev.primordia.neoforge.entity.Mights.odds(p, pet).isEmpty(), "Only a boss has odds");
+        boss.discard();
+        helper.succeed();
+    }
+
+    /** A companion never turns on a creature its owner is winning over, and steps out of the way of their work. */
+    @GameTest(template = "floor", batch = "companions", timeoutTicks = 200)
+    public static void companionsStayOutOfTheWay(GameTestHelper helper) {
+        clearArena(helper);
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        CreatureEntity wild = wildNear(helper);
+        CreatureEntity pet = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 3));
+        pet.setGenome(Presets.ALL.get("starter").apply(p.getUUID()));
+        pet.tame(p);
+        helper.assertTrue(pet.canAttack(wild), "Setup: it could attack it");
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        wild.mobInteract(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+        helper.assertTrue(wild.impress().isWith(p) && !pet.canAttack(wild), "Not one its owner is impressing");
+        // Two blocks in front of an owner who is at work.
+        p.setYRot(0);
+        pet.moveTo(p.getX(), p.getY(), p.getZ() + 2);
+        double before = p.getX();
+        pet.push(p);
+        helper.assertTrue(pet.getDeltaMovement().horizontalDistance() < 0.01 && p.getX() == before, "They don't push each other");
+        helper.succeedWhen(() -> helper.assertFalse(dev.primordia.core.companion.CompanionRules.inTheWay(p.getYRot(), pet.getX() - p.getX(), pet.getZ() - p.getZ()),
+                "It is still in the way: " + pet.position().subtract(p.position())));
     }
 }

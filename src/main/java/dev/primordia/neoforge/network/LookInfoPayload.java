@@ -15,17 +15,34 @@ import net.minecraft.resources.ResourceLocation;
  * the instruments it listens to, as words (playtest 0.25.8: rival members read as "Wild"). For a tribe's own member
  * {@code talent} is "gift|flaw|rank": the jobs it is born good and poor at, and how practised it is in its job
  * ("", practised or veteran; see {@code KinTalent}). {@code seasoned}: the Nest roles it is Seasoned in, with commas ({@code NestService}).
+ * {@code might} is its Might as it stands, 0 when not told; {@code odds} is for a boss: "outmatched|even|strong" for you and your
+ * pack against it, then the one of yours most likely to go down, as "even|Pip".
  */
 public record LookInfoPayload(int entityId, String tribe, String owner, String role, String task, String reason,
-                              String rival, String wants, String talent, String seasoned) implements CustomPacketPayload {
+                              String rival, String wants, String talent, String seasoned, int might, String odds) implements CustomPacketPayload {
     public static final Type<LookInfoPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "look_info"));
     public static final StreamCodec<ByteBuf, LookInfoPayload> STREAM_CODEC = StreamCodec.of((buf, m) -> {
         ByteBufCodecs.VAR_INT.encode(buf, m.entityId());
-        for (String v : new String[] {m.tribe(), m.owner(), m.role(), m.task(), m.reason(), m.rival(), m.wants(), m.talent(), m.seasoned()}) ByteBufCodecs.STRING_UTF8.encode(buf, v);
-    }, buf -> new LookInfoPayload(ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.STRING_UTF8.decode(buf), ByteBufCodecs.STRING_UTF8.decode(buf),
+        for (String v : new String[] {m.tribe(), m.owner(), m.role(), m.task(), m.reason(), m.rival(), m.wants(), m.talent(), m.seasoned(), m.odds()}) ByteBufCodecs.STRING_UTF8.encode(buf, v);
+        ByteBufCodecs.VAR_INT.encode(buf, m.might());
+    }, buf -> read(buf, new LookInfoPayload(ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.STRING_UTF8.decode(buf), ByteBufCodecs.STRING_UTF8.decode(buf),
             ByteBufCodecs.STRING_UTF8.decode(buf), ByteBufCodecs.STRING_UTF8.decode(buf), ByteBufCodecs.STRING_UTF8.decode(buf),
             ByteBufCodecs.STRING_UTF8.decode(buf), ByteBufCodecs.STRING_UTF8.decode(buf), ByteBufCodecs.STRING_UTF8.decode(buf),
-            ByteBufCodecs.STRING_UTF8.decode(buf)));
+            ByteBufCodecs.STRING_UTF8.decode(buf))));
+
+    /** The two fields that follow the older ones. */
+    private static LookInfoPayload read(ByteBuf buf, LookInfoPayload m) {
+        String odds = ByteBufCodecs.STRING_UTF8.decode(buf);
+        return m.might(ByteBufCodecs.VAR_INT.decode(buf), odds);
+    }
+
+    public LookInfoPayload might(int might, String odds) {
+        return new LookInfoPayload(entityId, tribe, owner, role, task, reason, rival, wants, talent, seasoned, might, odds);
+    }
+
+    public LookInfoPayload(int entityId, String tribe, String owner, String role, String task, String reason, String rival, String wants, String talent, String seasoned) {
+        this(entityId, tribe, owner, role, task, reason, rival, wants, talent, seasoned, 0, "");
+    }
 
     public LookInfoPayload(int entityId, String tribe, String owner, String role, String task, String reason, String rival, String wants, String talent) {
         this(entityId, tribe, owner, role, task, reason, rival, wants, talent, "");
