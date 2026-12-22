@@ -215,6 +215,93 @@ public final class VoyagePayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /**
+     * Server → client: what the ship round a player inside it is doing ({@link Rides}).
+     *
+     * @param dim    the world it is in
+     * @param full   its full speed now, in blocks a tick; how fast it goes is seen from one of these to the next
+     * @param flags  {@link #GROUND} and the others, added up
+     * @param warp   ticks until its warp goes, or 0
+     * @param of     how long that warp takes to charge
+     * @param hit    the share of the hull lost since the last of these
+     * @param rain   how hard it rains on it, 0 to 1
+     * @param time   the time of day there, also where the sun stands still
+     * @param look   the kind of sky that world has, as its dimension type names it
+     * @param sky    the colour of its sky by day, and {@code fog} that of its haze
+     */
+    public record Ride(ResourceLocation dim, double x, double y, double z, float yaw, float full, int flags,
+                       int warp, int of, float hit, float rain, float thunder, long time, ResourceLocation look, int sky, int fog) implements CustomPacketPayload {
+        public static final int GROUND = 1, SPACE = 2, DOCKED = 4, BOOST = 8, PILOT = 16;
+        public static final Type<Ride> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_ride"));
+        public static final StreamCodec<ByteBuf, Ride> STREAM_CODEC = StreamCodec.of((b, r) -> {
+            ResourceLocation.STREAM_CODEC.encode(b, r.dim);
+            b.writeDouble(r.x).writeDouble(r.y).writeDouble(r.z);
+            b.writeFloat(r.yaw).writeFloat(r.full);
+            b.writeByte(r.flags);
+            ByteBufCodecs.VAR_INT.encode(b, r.warp);
+            ByteBufCodecs.VAR_INT.encode(b, r.of);
+            for (float f : new float[]{r.hit, r.rain, r.thunder}) b.writeFloat(f);
+            b.writeLong(r.time);
+            ResourceLocation.STREAM_CODEC.encode(b, r.look);
+            b.writeInt(r.sky).writeInt(r.fog);
+        }, b -> new Ride(ResourceLocation.STREAM_CODEC.decode(b), b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readFloat(),
+                b.readByte(), ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), b.readFloat(), b.readFloat(), b.readFloat(),
+                b.readLong(), ResourceLocation.STREAM_CODEC.decode(b), b.readInt(), b.readInt()));
+
+        public boolean is(int flag) {
+            return (flags & flag) != 0;
+        }
+
+        /** How far a warp has charged, 0 to 1; 0 when there is none. */
+        public double warping() {
+            return warp <= 0 ? 0 : Math.max(0.001, 1 - warp / (double) Math.max(warp, of));
+        }
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /**
+     * Server → client: who is seen at work in the rooms of the ship you are inside. They sit in its seats, in the world outside.
+     */
+    public record Crew(java.util.List<Mate> mates) implements CustomPacketPayload {
+        public static final Type<Crew> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_crew_seen"));
+        public static final StreamCodec<ByteBuf, Crew> STREAM_CODEC = Mate.STREAM_CODEC.apply(ByteBufCodecs.list(8)).map(Crew::new, Crew::mates);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** One of a ship's crew: who, where they are seen, how big they are, and their creature if they have one. */
+    public record Mate(java.util.UUID id, String name, double x, double y, double z, float yaw, float scale, java.util.Optional<dev.primordia.core.genome.Genome> body) {
+        private static final StreamCodec<ByteBuf, java.util.Optional<dev.primordia.core.genome.Genome>> BODY =
+                ByteBufCodecs.optional(ByteBufCodecs.fromCodec(dev.primordia.neoforge.data.GenomeCodecs.GENOME));
+        public static final StreamCodec<ByteBuf, Mate> STREAM_CODEC = StreamCodec.of((b, m) -> {
+            net.minecraft.core.UUIDUtil.STREAM_CODEC.encode(b, m.id);
+            ByteBufCodecs.stringUtf8(64).encode(b, m.name);
+            b.writeDouble(m.x).writeDouble(m.y).writeDouble(m.z).writeFloat(m.yaw).writeFloat(m.scale);
+            BODY.encode(b, m.body);
+        }, b -> new Mate(net.minecraft.core.UUIDUtil.STREAM_CODEC.decode(b), ByteBufCodecs.stringUtf8(64).decode(b), b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readFloat(), BODY.decode(b)));
+    }
+
+    /** Server → client: you are going through a ship's door ({@code shut}: the picture goes dark), or you are through and it clears. */
+    public record Airlock(boolean shut) implements CustomPacketPayload {
+        public static final Type<Airlock> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_airlock"));
+        public static final StreamCodec<ByteBuf, Airlock> STREAM_CODEC = ByteBufCodecs.BOOL.map(Airlock::new, Airlock::shut);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Client → server: ask the ship beside mine to dock, agree to it, or undock. */
+    public record AskDock() implements CustomPacketPayload {
+        public static final Type<AskDock> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_ask_dock"));
+        public static final StreamCodec<ByteBuf, AskDock> STREAM_CODEC = StreamCodec.unit(new AskDock());
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     /** Server → client: a tool on your ship's belt was used and is ready again after this many ticks. */
     public record ToolUsed(String part, int cooldown) implements CustomPacketPayload {
         public static final Type<ToolUsed> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_tool_used"));

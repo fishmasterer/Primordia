@@ -1,0 +1,123 @@
+package dev.primordia.neoforge.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import dev.primordia.core.voyage.ship.RideRules;
+import dev.primordia.neoforge.voyage.VoyagePayloads;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.DimensionSpecialEffects;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.DimensionSpecialEffectsManager;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+/**
+ * What a ship's windows show: the sky of the place the ship is in, turned the way the ship points, so that it swings past
+ * as the pilot turns. In the Deep that is the Deep's own sky ({@link DeepSky}); over a planet it is the game's, drawn for
+ * that planet's colours, time and weather. The rooms' world on this client takes those on ({@link #dress}), as nobody in
+ * it sees any other sky.
+ */
+final class RideSky extends DimensionSpecialEffects {
+    /** Light in the rooms away from the lamps when it is dark outside, as a share of what it is by day. */
+    private static final float NIGHT = 0.55f;
+
+    /** The game's own drawing is under way, called from here. */
+    private boolean within;
+
+    RideSky() {
+        super(Float.NaN, false, SkyType.NORMAL, true, false);
+    }
+
+    private static VoyagePayloads.Ride over() {
+        VoyagePayloads.Ride r = RideClient.now();
+        return r == null || r.is(VoyagePayloads.Ride.SPACE) ? null : r;
+    }
+
+    /** How the ship's world draws its own sky. */
+    private static DimensionSpecialEffects there(VoyagePayloads.Ride r) {
+        return DimensionSpecialEffectsManager.getForType(r.look());
+    }
+
+    /** Gives the rooms' world on this client the time, weather and colours of the one the ship is in. */
+    static void dress(ClientLevel level) {
+        VoyagePayloads.Ride r = over();
+        if (r != null) level.setDayTime(r.time());
+        level.setRainLevel(r == null ? 0 : r.rain());
+        level.setThunderLevel(r == null ? 0 : r.thunder());
+        var look = level.getBiome(BlockPos.ZERO).value().getSpecialEffects();
+        look.skyColor = r == null ? 0 : r.sky();
+        look.fogColor = r == null ? 0 : r.fog();
+    }
+
+    @Override
+    public float getCloudHeight() {
+        VoyagePayloads.Ride r = over();
+        return r == null ? Float.NaN : there(r).getCloudHeight();
+    }
+
+    @Override
+    public float[] getSunriseColor(float time, float partial) {
+        VoyagePayloads.Ride r = over();
+        return r == null ? null : there(r).getSunriseColor(time, partial);
+    }
+
+    @Override
+    public Vec3 getBrightnessDependentFogColor(Vec3 colour, float brightness) {
+        VoyagePayloads.Ride r = over();
+        return r == null ? Vec3.ZERO : there(r).getBrightnessDependentFogColor(colour, brightness);
+    }
+
+    @Override
+    public boolean isFoggyAt(int x, int y) {
+        return false;
+    }
+
+    /** From the ship's own way of pointing to the world's. */
+    private static Matrix4f turned(Matrix4f view, RideRules.Place at) {
+        return new Matrix4f(view).rotateY(at.yaw() * Mth.DEG_TO_RAD);
+    }
+
+    @Override
+    public boolean renderSky(ClientLevel level, int ticks, float partial, Matrix4f view, Camera camera, Matrix4f projection, boolean foggy, Runnable setupFog) {
+        if (within) return false;
+        RideRules.Place at = RideClient.place(partial);
+        if (at == null || over() == null) {
+            DeepSky.draw(at == null ? view : turned(view, at), at == null ? 0 : at.x(), at == null ? 0 : at.y(), at == null ? 0 : at.z(), (ticks + partial) / 20.0);
+            return true;
+        }
+        dress(level);
+        within = true;
+        try {
+            Minecraft.getInstance().levelRenderer.renderSky(turned(view, at), projection, partial, camera, foggy, setupFog);
+        } finally {
+            within = false;
+        }
+        return true;
+    }
+
+    @Override
+    public boolean renderClouds(ClientLevel level, int ticks, float partial, PoseStack pose, double x, double y, double z, Matrix4f view, Matrix4f projection) {
+        if (within) return false;
+        RideRules.Place at = RideClient.place(partial);
+        if (at == null || over() == null) return true;
+        within = true;
+        try {
+            Minecraft.getInstance().levelRenderer.renderClouds(pose, turned(view, at), projection, partial, at.x(), at.y(), at.z());
+        } finally {
+            within = false;
+        }
+        return true;
+    }
+
+    /** The rooms are a little darker away from their lamps when there is no daylight outside. */
+    @Override
+    public void adjustLightmapColors(ClientLevel level, float partial, float skyDarken, float flicker, float skyLight, int block, int sky, Vector3f colours) {
+        VoyagePayloads.Ride r = over();
+        float day = r == null ? 0 : Mth.clamp((level.getSkyDarken(partial) - 0.2f) / 0.8f, 0, 1);
+        float dim = Mth.lerp(day, NIGHT, 1);
+        colours.mul(Mth.lerp(block / 15f, dim, 1));
+    }
+}

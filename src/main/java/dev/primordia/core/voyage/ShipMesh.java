@@ -216,6 +216,20 @@ public final class ShipMesh {
         return new double[]{(s[0] + o[0]) / 16.0, (s[1] + o[1]) / 16.0, (s[2] + o[2]) / 16.0};
     }
 
+    /** Where a ship's docking collar opens, in blocks from its foot: the middle of that face, and then a point a cell farther out. Empty without one. */
+    public static java.util.Optional<double[][]> collar(ShipLayout l) {
+        return opening(l, ModuleKind.COLLAR);
+    }
+
+    /** The same of the first module of a kind that opens to one side. */
+    public static java.util.Optional<double[][]> opening(ShipLayout l, ModuleKind kind) {
+        return l.of(kind).stream().filter(p -> p.open().isPresent()).findFirst().map(p -> {
+            var s = p.open().get();
+            double[] in = middle(l, p), out = middle(l, p.to(p.x() + s.x, p.y() + s.y, p.z() + s.z, p.turn(), p.flip()));
+            return new double[][]{{(in[0] + out[0]) / 2, (in[1] + out[1]) / 2, (in[2] + out[2]) / 2}, out};
+        });
+    }
+
     /** A tool's faces in its mount's cell: out of the front of a hardpoint, under a tool mount, or under a cockpit's side. */
     private static List<Face> onMount(ShipPart tool, Placed mount, int nth) {
         List<Face> own = partFaces(tool).stream().filter(f -> f.box().x0() + f.box().x1() >= 0).toList(); // one of a pair
