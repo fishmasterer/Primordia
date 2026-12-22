@@ -106,8 +106,8 @@ public final class PlanetLife {
         List<Genome> out = new ArrayList<>();
         Set<UUID> seen = new LinkedHashSet<>();
         for (var niche : dev.primordia.neoforge.wild.spawn.NicheSpecies.resolveFor(level.getServer(), made, biome.get()).niches()) {
-            Genome g = niche.slot() >= 0 ? WildSpawns.designFor(world, id.toString(), biome.get(), niche.slot())
-                    : WildSpawns.designForNiche(world, id.toString(), biome.get(), niche);
+            Genome g = niche.slot() >= 0 ? WildSpawns.designFor(world, life.biome(), biome.get(), niche.slot())
+                    : WildSpawns.designForNiche(world, life.biome(), biome.get(), niche);
             if (seen.add(g.id())) out.add(g);
         }
         return out;

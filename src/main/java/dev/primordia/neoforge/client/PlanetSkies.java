@@ -7,7 +7,6 @@ import net.minecraft.client.renderer.DimensionSpecialEffects;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeSpecialEffects;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -46,21 +45,11 @@ public final class PlanetSkies {
         if (mc.level == null || !mc.level.dimension().location().equals(msg.dimension())) return;
         Biome biome = mc.level.registryAccess().registryOrThrow(Registries.BIOME).get(msg.biome());
         if (biome == null) return;
-        biome.specialEffects = tinted(biome.specialEffects, msg);
+        var look = biome.getSpecialEffects(); // changed in place: NeoForge keeps the biome's own field to itself
+        look.skyColor = msg.sky().sky();
+        look.fogColor = msg.sky().fog();
+        look.waterColor = msg.sky().water();
+        look.waterFogColor = msg.sky().waterFog();
         mc.level.clearTintCaches(); // sent before the first chunks, so nothing is drawn in the old colours yet
-    }
-
-    /** The same effects (particles, sounds) in the planet's colours. */
-    private static BiomeSpecialEffects tinted(BiomeSpecialEffects e, PlanetAir msg) {
-        var b = new BiomeSpecialEffects.Builder().skyColor(msg.sky().sky()).fogColor(msg.sky().fog()).waterColor(msg.sky().water()).waterFogColor(msg.sky().waterFog())
-                .grassColorModifier(e.getGrassColorModifier());
-        e.getGrassColorOverride().ifPresent(b::grassColorOverride);
-        e.getFoliageColorOverride().ifPresent(b::foliageColorOverride);
-        e.getAmbientParticleSettings().ifPresent(b::ambientParticle);
-        e.getAmbientLoopSoundEvent().ifPresent(b::ambientLoopSound);
-        e.getAmbientMoodSettings().ifPresent(b::ambientMoodSound);
-        e.getAmbientAdditionsSettings().ifPresent(b::ambientAdditionsSound);
-        b.backgroundMusic(e.getBackgroundMusic().orElse(null));
-        return b.build();
     }
 }

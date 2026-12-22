@@ -46,9 +46,10 @@ public final class PlanetChanges {
     static final int CHANGED = 2;
 
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, Primordia.MODID);
+    static final Codec<Integer> CODEC = dev.primordia.neoforge.save.Versioned.codec(Codec.INT.fieldOf("mark").codec(), dev.primordia.neoforge.save.SaveFormats.PLANET_CHUNK);
     /** A chunk of a runtime planet: {@link #UNTOUCHED}, {@link #SPILL} or {@link #CHANGED}. Chunks saved before there was a mark have none. */
     private static final Supplier<AttachmentType<Integer>> MARK = ATTACHMENTS.register("planet_chunk",
-            () -> AttachmentType.builder(() -> UNTOUCHED).serialize(Codec.INT).build());
+            () -> AttachmentType.builder(() -> UNTOUCHED).serialize(PlanetChanges.CODEC).build());
 
     public static void register(IEventBus modBus) {
         ATTACHMENTS.register(modBus);
@@ -64,8 +65,7 @@ public final class PlanetChanges {
     /** What a saved chunk says about itself, or -1 for a chunk from before there were marks. */
     static int saved(CompoundTag chunk) {
         CompoundTag all = chunk.getCompound(net.neoforged.neoforge.attachment.AttachmentHolder.ATTACHMENTS_NBT_KEY);
-        String key = MARK_ID;
-        return all.contains(key, Tag.TAG_ANY_NUMERIC) ? all.getInt(key) : -1;
+        return all.contains(MARK_ID, Tag.TAG_COMPOUND) ? all.getCompound(MARK_ID).getInt("mark") : -1;
     }
 
     private static final String MARK_ID = Primordia.MODID + ":planet_chunk";
