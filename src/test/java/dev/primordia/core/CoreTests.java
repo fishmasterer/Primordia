@@ -1116,13 +1116,8 @@ public final class CoreTests {
         check("pack creatures keep their tells", light.tell(tame) == 8 && heavy.tell(tame) == 16 && signature.tell(tame) == 24);
         check("the least warning a wild creature gives", light.tell(wild) == dev.primordia.core.companion.CombatRules.WINDUP_TICKS);
         check("recoveries are the same for all", light.recovery == 8 && heavy.recovery == 24 && signature.recovery == 40);
-        var ranks = dev.primordia.core.progress.StageGoals.Rank.values();
-        boolean tempos = true;
-        for (var r : ranks) {
-            tempos &= dev.primordia.core.companion.MoveRules.Tempo.of(r, true, false) == tame && dev.primordia.core.companion.MoveRules.Tempo.of(r, false, true) == wild;
-            tempos &= dev.primordia.core.companion.MoveRules.Tempo.of(r, false, false) == (dev.primordia.core.companion.StaggerRules.staggers(r) ? boss : wild);
-        }
-        check("only wild alphas, giants and apexes wind up like bosses", tempos);
+        check("only what fights as a boss winds up like one", dev.primordia.core.companion.MoveRules.Tempo.of(false, true) == boss
+                && dev.primordia.core.companion.MoveRules.Tempo.of(false, false) == wild && dev.primordia.core.companion.MoveRules.Tempo.of(true, true) == tame);
         var snap = dev.primordia.core.companion.MoveRules.Kind.SNAP;
         var charge = dev.primordia.core.companion.MoveRules.Kind.CHARGE;
         var tell = dev.primordia.core.companion.MoveRules.Phase.TELL;

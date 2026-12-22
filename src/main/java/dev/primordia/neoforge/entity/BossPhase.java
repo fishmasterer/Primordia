@@ -3,6 +3,7 @@ package dev.primordia.neoforge.entity;
 import dev.primordia.core.companion.BossPhases;
 import dev.primordia.core.companion.BossPhases.Plan;
 import dev.primordia.core.companion.BossPhases.Signature;
+import dev.primordia.core.companion.ChampionRules;
 import dev.primordia.core.companion.EvadeRules;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
@@ -12,6 +13,7 @@ import dev.primordia.neoforge.network.CombatFeedbackPayload;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.progress.ApexDesigns;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
+import dev.primordia.neoforge.tribe.RivalCamps;
 import dev.primordia.neoforge.voice.Voices;
 import dev.primordia.neoforge.wild.HerdLives;
 import net.minecraft.core.particles.ParticleTypes;
@@ -51,6 +53,7 @@ public final class BossPhase {
     public int now() { return phase; }
 
     Plan plan() {
+        if (boss.champion().on()) return boss.champion().kind() == ChampionRules.Kind.CITY ? Plan.CITY_CHAMPION : Plan.TRIBE_CHAMPION;
         return switch (boss.rank()) {
             case ALPHA -> Plan.ALPHA;
             case GIANT -> Plan.GIANT;
@@ -63,6 +66,12 @@ public final class BossPhase {
 
     /** Whether a new phase waits for its roar, which comes before any other move. */
     boolean due() { return due; }
+
+    /** Whether it has called its herd or its guards. */
+    public boolean called() { return called; }
+
+    /** Whether it has its {@link #signature} yet: an apex in its last phase, a champion once it has rallied or changed. */
+    boolean signs() { return plan() == Plan.APEX && phase >= 3 || plan() == Plan.CITY_CHAMPION && phase >= 2 || plan() == Plan.TRIBE_CHAMPION && called; }
 
     /** Whole again. */
     void reset() {
@@ -78,6 +87,10 @@ public final class BossPhase {
         }
         double health = boss.getHealth() / Math.max(1, boss.getMaxHealth());
         due = BossPhases.phase(plan(), health) > phase;
+        if (plan() == Plan.TRIBE_CHAMPION && !called && health <= ChampionRules.RALLY_AT) {
+            called = true;
+            RivalCamps.rally(boss);
+        }
         if (called || plan() != Plan.ALPHA || health > BossPhases.ALPHA_CALLS || !(boss.getTarget() instanceof LivingEntity foe)) return;
         called = true;
         HerdLives.calledBy(boss, foe, BossPhases.CALL_RANGE);

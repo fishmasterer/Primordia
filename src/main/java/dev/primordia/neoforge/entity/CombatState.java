@@ -147,7 +147,7 @@ final class CombatState {
         kind = k;
         strike = onStrike;
         lockedYaw = c.getYRot();
-        tempo = MoveRules.Tempo.of(c.rank(), c.isTame(), c.groupOwner().isPresent());
+        tempo = MoveRules.Tempo.of(c.isTame(), c.fightsAsBoss());
         set(Phase.TELL, MoveRules.duration(k, Phase.TELL, tempo, PrimordiaConfig.get(PrimordiaConfig.RELAXED_FIGHTS)));
         c.getNavigation().stop();
         if (tempo != MoveRules.Tempo.TAME) PackFight.windUp(c);

@@ -10,6 +10,7 @@ import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.network.PackFightPayload;
 import dev.primordia.neoforge.progress.BoneWhistleItem;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
+import dev.primordia.neoforge.tribe.Party;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.server.level.ServerPlayer;
@@ -18,6 +19,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -49,13 +51,17 @@ public final class PackPlan {
     private final Set<UUID> covered = new HashSet<>();
     @Nullable private CreatureEntity cover;
     @Nullable private PackFightPayload sent;
+    /** The tribe members who fight by this plan too: those who follow the player, while a champion is being fought near them. */
+    private Set<CreatureEntity> kin = Set.of();
 
     public static void register() { WorldClock.everyPlayer(EVERY_TICKS, PackPlan::tick); }
 
     /** The plan this companion fights by, or null. */
     @Nullable
     static PackPlan of(CreatureEntity c) {
-        return c.isTame() && c.groupOwner().isEmpty() && c.getOwner() instanceof ServerPlayer p ? PLANS.get().get(p.getUUID()) : null;
+        if (!c.isTame() || !(c.packFight().leader() instanceof ServerPlayer p)) return null;
+        PackPlan plan = PLANS.get().get(p.getUUID());
+        return plan != null && (c.groupOwner().isEmpty() || plan.kin.contains(c)) ? plan : null;
     }
 
     static Command command(CreatureEntity c) {
@@ -82,16 +88,27 @@ public final class PackPlan {
                 c -> c.isAlive() && c.isOwnedBy(p) && c.groupOwner().isEmpty() && c.order().inPack());
     }
 
+    /** The tribe members who follow this player into a fight with a champion. */
+    private static Set<CreatureEntity> kin(ServerPlayer p) {
+        boolean champion = !p.serverLevel().getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(RANGE),
+                c -> c.champion().on() && c.recovery().fighting()).isEmpty();
+        return champion ? Set.copyOf(Party.of(p)) : Set.of();
+    }
+
     // ---- once a second --------------------------------------------------------------------------------------
 
     /** Also called by tests, whose mock players don't tick. */
     public static void tick(ServerPlayer p) {
-        List<CreatureEntity> pack = p.isAlive() && !p.isSpectator() ? pack(p) : List.of();
+        boolean there = p.isAlive() && !p.isSpectator();
+        Set<CreatureEntity> kin = there ? kin(p) : Set.of();
+        List<CreatureEntity> pack = new ArrayList<>(there ? pack(p) : List.of());
+        for (CreatureEntity c : kin) if (!pack.contains(c)) pack.add(c);
         PackPlan plan = PLANS.get().get(p.getUUID());
         if (plan == null) {
             if (pack.isEmpty()) return;
             PLANS.get().put(p.getUUID(), plan = new PackPlan());
         }
+        plan.kin = kin;
         plan.look(p, pack);
         var view = new PackFightPayload(plan.on(p.level().getGameTime()), plan.command.ordinal());
         if (view.equals(plan.sent)) return;
@@ -160,7 +177,7 @@ public final class PackPlan {
     @Nullable
     PackPlays.Fight fight(CreatureEntity c) {
         CreatureEntity b = c.packFight().boss();
-        if (b == null || b != boss || !(c.getOwner() instanceof ServerPlayer p)) return null;
+        if (b == null || b != boss || !(c.packFight().leader() instanceof ServerPlayer p)) return null;
         return new PackPlays.Fight(command, b.combat().opening(), !b.combat().busy(), b.staggerFill(), tips, line(c, p, b),
                 p.distanceTo(b) - (p.getBbWidth() + b.getBbWidth()) / 2 <= PackPlays.PIN_OWNER_RANGE);
     }
@@ -168,7 +185,7 @@ public final class PackPlan {
     private static boolean line(CreatureEntity guard, ServerPlayer p, CreatureEntity boss) {
         LivingEntity t = boss.getTarget();
         if (t == p) return PackPlays.ownerNeedsGuard(p.getHealth() / p.getMaxHealth());
-        return t != guard && t instanceof CreatureEntity c && c.isOwnedBy(p) && c.groupOwner().isEmpty()
+        return t != guard && t instanceof CreatureEntity c && c.packFight().leader() == p
                 && PackPlays.needsGuard(c.packFight().place(), c.packFight().fallingBack());
     }
 
@@ -218,7 +235,7 @@ public final class PackPlan {
 
     /** Told to fall back, it fights only what hunts its owner or pack and has come right up to the owner. */
     static boolean defends(CreatureEntity c, LivingEntity from) {
-        LivingEntity owner = c.getOwner();
+        LivingEntity owner = c.packFight().leader();
         return owner != null && from instanceof Mob m && m.getTarget() != null && (m.getTarget() == owner || c.isAlliedTo(m.getTarget()))
                 && from.distanceTo(owner) - (from.getBbWidth() + owner.getBbWidth()) / 2 <= PackPlays.DEFEND_RANGE;
     }

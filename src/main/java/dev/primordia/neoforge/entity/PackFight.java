@@ -17,6 +17,7 @@ import dev.primordia.core.part.StatCalculator;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.nest.PackSkills;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
+import dev.primordia.neoforge.tribe.Party;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
@@ -194,8 +195,25 @@ public final class PackFight {
     /** The boss it is fighting, if it is one the pack takes places around. */
     @Nullable
     CreatureEntity boss() {
-        return c.isTame() && c.groupOwner().isEmpty() && !c.isDowned() && c.getOwner() != null && c.getTarget() instanceof CreatureEntity t
-                && t.isAlive() && t.staggers() && t.groupOwner().isEmpty() ? t : null;
+        return c.isTame() && !c.isDowned() && c.getTarget() instanceof CreatureEntity t && t.isAlive() && t.fightsAsBoss()
+                && (c.groupOwner().isEmpty() || t.champion().on()) && leader() != null ? t : null;
+    }
+
+    /** How often a tribe member looks up whom it follows. */
+    private static final int LEADER_TICKS = 20;
+    @Nullable private LivingEntity led;
+    private long ledAt = NEVER;
+
+    /** Whose side it fights on: its owner, or for a member of a tribe the player it follows. */
+    @Nullable
+    LivingEntity leader() {
+        LivingEntity owner = c.getOwner();
+        if (owner != null || c.groupOwner().isEmpty()) return owner;
+        if (now() - ledAt >= LEADER_TICKS) {
+            ledAt = now();
+            led = Party.leader(c);
+        }
+        return led;
     }
 
     /** The same, while the pack keeps its places: not once its owner has sent it all in or called it back. */
@@ -227,5 +245,7 @@ public final class PackFight {
     /** Tests: stands here whatever its body says. */
     public void placeForTest(Place p) { forced = p; }
 
+    @Nullable public CreatureEntity bossForTest() { return boss(); }
+    /** Test hook. */
     public Answer answerForTest() { return answer; }
 }

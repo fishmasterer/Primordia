@@ -5,6 +5,9 @@ import dev.primordia.neoforge.util.Notify;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.war.SiegeRules;
+import dev.primordia.core.companion.ChampionRules;
+import dev.primordia.core.companion.MoveRules;
+import dev.primordia.core.companion.SignatureMoves;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.RivalCities;
@@ -315,12 +318,20 @@ final class CityGuards {
         if (n.chief != null && level.getEntity(n.chief) instanceof CreatureEntity chief && chief.isDowned()) chief.holdDown(Sieges.SECOND * 3);
     }
 
-    /** Watchers near a catapult hit duck until {@code until}. */
+    private static boolean honour(CreatureEntity e) { return e.getPersistentData().getString("PrimordiaCityRole").equals(Sieges.HONOUR); }
+
+    /** Watchers and honour guards near a catapult hit duck until {@code until}. */
     static void duck(ServerLevel level, Sieges.Night n, BlockPos at, long until) {
         for (CreatureEntity e : all(level, n)) {
             Duty d = duties.get().get(e.getUUID());
-            if (d != null && GuardPosts.kitOf(e).orElse(null) == GuardRules.Kit.WATCHER && e.blockPosition().closerThan(at, 3.5)) d.duckUntil = until;
+            if (d != null && (GuardPosts.kitOf(e).orElse(null) == GuardRules.Kit.WATCHER || honour(e)) && e.blockPosition().closerThan(at, 3.5)) d.duckUntil = until;
         }
+    }
+
+    /** Whether it is ducking from a catapult's stone (tests). */
+    static boolean ducks(CreatureEntity e) {
+        Duty d = duties.get().get(e.getUUID());
+        return d != null && WorldClock.now(e.getServer()) < d.duckUntil;
     }
 
     /** Whether this city folk is on tonight's siege duty (its city's own routine leaves it be). */
@@ -390,9 +401,23 @@ final class CityGuards {
             foes.add(new GuardRules.Foe(id, doing(d, a), a.distanceTo(c), false));
         }
         if (foes.isEmpty()) return Optional.empty();
+        // Beside their champion each takes one of the companions, no two the same, before anyone else.
+        if (champion(level, n) != null) {
+            Set<UUID> others = new HashSet<>();
+            taken.get().forEach((g, a) -> { if (!g.equals(c.getUUID())) others.add(a); });
+            List<UUID> free = foes.stream().map(GuardRules.Foe::id).filter(id -> !(byId.get(id) instanceof net.minecraft.world.entity.player.Player) && !others.contains(id)).toList();
+            UUID mine = ChampionRules.pair(taken.get(), List.of(c.getUUID()), free, (g, k) -> byId.get(k).distanceToSqr(c)).get(c.getUUID());
+            if (mine != null) return Optional.of(byId.get(mine));
+        }
         Map<UUID, Integer> counts = new HashMap<>();
         for (Map.Entry<UUID, UUID> e : taken.get().entrySet()) if (!e.getKey().equals(c.getUUID())) counts.merge(e.getValue(), 1, Integer::sum);
         return GuardRules.pick(foes, counts).map(f -> byId.get(f.id()));
+    }
+
+    /** The city's chief while it fights as a champion, or null. */
+    @javax.annotation.Nullable
+    private static CreatureEntity champion(ServerLevel level, Sieges.Night n) {
+        return n.chief != null && level.getEntity(n.chief) instanceof CreatureEntity chief && chief.champion().on() ? chief : null;
     }
 
     static Sieges.Night nightOf(CreatureEntity c, Duty d) {
@@ -429,7 +454,7 @@ final class CityGuards {
 
         @Override
         public boolean canUse() {
-            return c.isAlive() && !c.isDowned() && duties.get().get(c.getUUID()) == d && nightOf(c, d) != null;
+            return c.isAlive() && !c.isDowned() && !c.champion().on() && duties.get().get(c.getUUID()) == d && nightOf(c, d) != null;
         }
 
         @Override
@@ -448,12 +473,38 @@ final class CityGuards {
             c.getNavigation().stop();
         }
 
+        private long guardAt;
+
+        /** An honour guard keeps to its champion's side, and draws those of the companions who are on it to itself. */
+        private void standBy(CreatureEntity champion) {
+            if (d.post.distToCenterSqr(champion.position()) > 3 * 3) {
+                int side = (c.getId() & 1) == 0 ? 2 : -2;
+                double yaw = Math.toRadians(champion.yBodyRot);
+                d.post = BlockPos.containing(champion.getX() + Math.cos(yaw) * side, champion.getY(), champion.getZ() + Math.sin(yaw) * side);
+            }
+            long now = c.level().getGameTime();
+            if (now < guardAt || WorldClock.now(c.getServer()) < d.duckUntil) return;
+            List<CreatureEntity> on = c.level().getEntitiesOfClass(CreatureEntity.class, c.getBoundingBox().inflate(MoveRules.shape(MoveRules.Kind.GUARD).reach()),
+                    k -> k.isTame() && !k.isDowned() && k.getTarget() == champion && k.canAttack(c));
+            if (on.isEmpty()) return;
+            guardAt = now + SignatureMoves.COOLDOWN_TICKS;
+            dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.ROAR);
+            for (CreatureEntity k : on) k.setTarget(c);
+        }
+
         @Override
         public void tick() {
             if (cooldown > 0) cooldown--;
             ServerLevel level = (ServerLevel) c.level();
-            boolean yielded = c.getUUID().equals(chiefOf(d)) && Sieges.nights().get(d.city) != null && Sieges.nights().get(d.city).yielded;
-            if (yielded) { c.getNavigation().stop(); taken.get().remove(c.getUUID()); return; }
+            Sieges.Night night = Sieges.nights().get(d.city);
+            if (night != null && night.yielded) { // the battle ends with the chief: the rest break and run
+                taken.get().remove(c.getUUID());
+                if (c.getUUID().equals(night.chief)) c.getNavigation().stop();
+                else c.runFrom(level.getNearestPlayer(c, ChampionRules.RALLY_RANGE));
+                return;
+            }
+            CreatureEntity champion = night == null || !honour(c) ? null : champion(level, night);
+            if (champion != null) standBy(champion);
             if (!d.sally && !d.engine && !d.fellBack && d.line != GuardRules.Line.BELL && GuardRules.fallsBack(c.getHealth(), c.getMaxHealth())) {
                 d.fellBack = true;
                 d.line = GuardRules.fallBack(d.line);

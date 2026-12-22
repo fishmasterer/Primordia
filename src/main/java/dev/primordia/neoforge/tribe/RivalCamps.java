@@ -2,6 +2,7 @@ package dev.primordia.neoforge.tribe;
 
 import dev.primordia.neoforge.util.Notify;
 
+import dev.primordia.core.companion.ChampionRules;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.ownership.Owner;
 import dev.primordia.core.tribe.RivalRaidRules;
@@ -87,6 +88,8 @@ public final class RivalCamps {
             shown.get().clear();
             ours.get().clear();
             struckBy.get().clear();
+            routs.get().clear();
+            pairs.get().clear();
         });
     }
 
@@ -151,6 +154,12 @@ public final class RivalCamps {
         for (UUID id : shown.get().getOrDefault(rival, List.of()))
             if (find(server, id) instanceof CreatureEntity c && isChief(c) && c.isAlive()) return c;
         return null;
+    }
+
+    /** The Totem a member of a rival's camp belongs to, or null. */
+    @Nullable
+    public static BlockPos campOf(CreatureEntity c) {
+        return rivalOf(c).flatMap(id -> RivalSavedData.get(c.getServer()).get(id)).map(RivalCamps::campPos).orElse(null);
     }
 
     static void tick(MinecraftServer server) {
@@ -249,6 +258,7 @@ public final class RivalCamps {
     static void defend(MinecraftServer server, ServerLevel level, RivalTribe r, Vec3 camp) {
         boolean hostile = !r.won() && RivalRules.raids(Rivals.meter(server, r)); // a won ally never turns on the tribe by itself
         if (RivalMusic.performing(r.id())) return; // nobody starts a fight in the middle of a performance
+        if (routed(server, r.id()) || besideChampion(server, r)) return;
         Optional<Tribe> tribe = TribeSavedData.get(server).get(r.tribe());
         Set<UUID> struck = struckBy.get().getOrDefault(r.id(), Set.of());
         AABB box = new AABB(camp, camp).inflate(RivalRaidRules.AGGRO_RANGE + 4);
@@ -266,6 +276,83 @@ public final class RivalCamps {
         if (target == null) return;
         for (UUID id : shown.get().getOrDefault(r.id(), List.of()))
             if (find(server, id) instanceof CreatureEntity c && c.isAlive() && c.getTarget() == null) c.setTarget(target);
+    }
+
+    // ---- the chief as a champion --------------------------------------------------------------------------------
+
+    /** rival → the game time its guards stop running, after its champion fell. */
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> routs = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: half a minute of running
+    /** guard → the one of the player's kin it has taken. */
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Map<CreatureEntity, CreatureEntity>>> pairs = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a fight in progress
+
+    static List<CreatureEntity> guards(MinecraftServer server, UUID rival) {
+        List<CreatureEntity> out = new ArrayList<>();
+        for (UUID id : shown.get().getOrDefault(rival, List.of()))
+            if (find(server, id) instanceof CreatureEntity c && c.isAlive() && !isChief(c)) out.add(c);
+        return out;
+    }
+
+    /**
+     * While the chief fights as a champion each guard takes one of the kin who came with the players, no two the same
+     * ({@link ChampionRules#pair}). The guards left over stay out of it until the chief rallies them.
+     */
+    private static boolean besideChampion(MinecraftServer server, RivalTribe r) {
+        CreatureEntity chief = chief(server, r.id());
+        if (chief == null || !chief.recovery().fighting() || !chief.champion().on()) {
+            pairs.get().remove(r.id());
+            return false;
+        }
+        List<CreatureEntity> guards = guards(server, r.id());
+        List<CreatureEntity> kin = chief.level().getEntitiesOfClass(CreatureEntity.class, chief.getBoundingBox().inflate(RivalRaidRules.AGGRO_RANGE + 4),
+                k -> k.isTame() && k.isAlive() && !k.isDowned() && !k.isBaby() && !k.isAlliedTo(chief) && chief.canAttack(k) && comesWith(k, chief));
+        var taken = ChampionRules.pair(pairs.get().getOrDefault(r.id(), Map.of()), guards, kin, CreatureEntity::distanceToSqr);
+        pairs.get().put(r.id(), taken);
+        for (CreatureEntity g : guards) {
+            LivingEntity mine = taken.get(g);
+            if (mine == null && chief.phase().called() && g.distanceTo(chief) <= ChampionRules.RALLY_RANGE) mine = chief.getTarget();
+            boolean struck = g.getTarget() != null && g.getLastHurtByMob() == g.getTarget() && g.tickCount - g.getLastHurtByMobTimestamp() < GRUDGE_TICKS;
+            if (g.getTarget() != mine && !struck && (mine == null || g.canAttack(mine))) g.setTarget(mine);
+        }
+        return true;
+    }
+
+    /** A guard keeps after whoever hit it for this long before it goes back to its own (5 s). */
+    private static final int GRUDGE_TICKS = 100;
+
+    /** Whether one of the player's kin or pack is on the side that is fighting this chief. */
+    private static boolean comesWith(CreatureEntity kin, CreatureEntity chief) {
+        var fighters = chief.recovery().fighters().keySet();
+        if (fighters.contains(kin)) return true;
+        LivingEntity leader = kin.getOwner() != null ? kin.getOwner() : Party.leader(kin);
+        return leader != null && fighters.contains(leader);
+    }
+
+    /** At half health the champion calls its guards. */
+    public static void rally(CreatureEntity chief) {
+        dev.primordia.neoforge.voice.Voices.say(chief, dev.primordia.core.voice.Voice.Utterance.CALL);
+        for (LivingEntity f : chief.recovery().fighters().keySet())
+            if (f instanceof ServerPlayer p) Notify.bar(p, Notify.Tone.DANGER, "tribe.rival_camps.chief_rallies", chief.getName().getString());
+        rivalOf(chief).flatMap(id -> RivalSavedData.get(chief.getServer()).get(id)).ifPresent(r -> besideChampion(chief.getServer(), r));
+    }
+
+    /** The champion fell: its guards break and run. */
+    private static void rout(MinecraftServer server, UUID rival) {
+        pairs.get().remove(rival);
+        if (guards(server, rival).isEmpty()) return;
+        routs.get().put(rival, server.overworld().getGameTime() + ChampionRules.ROUT_TICKS);
+        routed(server, rival);
+    }
+
+    /** Whether this rival's guards are running from the fall of their champion; if so, sends them on. */
+    private static boolean routed(MinecraftServer server, UUID rival) {
+        Long until = routs.get().get(rival);
+        if (until == null) return false;
+        if (server.overworld().getGameTime() >= until) {
+            routs.get().remove(rival);
+            return false;
+        }
+        for (CreatureEntity g : guards(server, rival)) g.runFrom(g.level().getNearestPlayer(g, ChampionRules.RALLY_RANGE));
+        return true;
     }
 
     static void died(LivingDeathEvent e) {
@@ -287,6 +374,7 @@ public final class RivalCamps {
             if (by != null) Alliances.allyKilled(server, rec.get());
             return;
         }
+        if (isChief(c)) rout(server, rival.get());
         if (isChief(c)) Rivals.chiefDefeated(server, rival.get());
         else Rivals.guardDefeated(server, rival.get());
     }
