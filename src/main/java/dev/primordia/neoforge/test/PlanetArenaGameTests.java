@@ -277,6 +277,41 @@ public final class PlanetArenaGameTests {
         });
     }
 
+    /** A roof works once: it won't dive at someone still under one until they come out, or it has struck somebody. */
+    @GameTest(template = "floor", batch = "shelfWary", timeoutTicks = 900)
+    public static void highwingWontDiveAtTheSameRoofTwice(GameTestHelper helper) {
+        Arena a = island(helper);
+        CreatureEntity boss = apex(a, ApexDesigns.LOFT, 0, 0, -3), foe = BossBrainGameTests.ally(a, a.player(0, 0, 20), 5, 6.5);
+        boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.2);
+        BossBrainGameTests.hit(boss, foe, 5);
+        int[] dives = {0}, from = {0};
+        boolean[] was = {false};
+        double[] lay = {-9};
+        boolean[] out = {false};
+        helper.onEachTick(() -> {
+            if (helper.getTick() % 40 == 0) BossBrainGameTests.hit(boss, foe, 5); // the fight goes on
+            // It comes on foot, and is put back each time before it can strike: a blow would let it dive again.
+            if (boss.combatPhase() == Phase.NONE && boss.onGround() && y(a, boss) < 0.5 && boss.distanceTo(foe) < 9) boss.moveTo(Vec3.atBottomCenterOf(a.at(0, 0, -5)));
+            boolean dive = boss.combatKind() == Kind.CHARGE && boss.combatPhase() == Phase.TELL;
+            if (dive && !was[0]) dives[0]++;
+            was[0] = dive;
+            if (dives[0] == 1 && boss.combatKind() == Kind.CHARGE && boss.combatPhase() == Phase.RECOVERY) {
+                lay[0] = y(a, boss);
+                from[0] = (int) helper.getTick();
+            }
+            // Its prey stays there for as long as two more dives would take.
+            if (!out[0] && from[0] > 0 && helper.getTick() > from[0] + 2 * StageGoals.CHARGE_COOLDOWN_TICKS) {
+                helper.assertTrue(dives[0] == 1 && Math.abs(lay[0] - 4) < 0.2, "One dive, onto the arch: " + dives[0] + ", it lay at " + lay[0]);
+                foe.moveTo(Vec3.atBottomCenterOf(a.at(0, 0, 9)));
+                out[0] = true;
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(out[0] && dives[0] >= 2, "It dives again once its prey is in the open: " + dives[0] + ", " + a.where(boss) + ", " + boss.combatKind() + " " + boss.combatPhase() + ", after " + boss.getTarget() + ", out " + out[0]);
+            a.done(boss, foe);
+        });
+    }
+
     @GameTest(template = "floor", batch = "shelfCircle", timeoutTicks = 300)
     public static void highwingCirclesInsideItsRing(GameTestHelper helper) {
         Arena a = arena(helper, PlanetArenas.Kind.SHELF);

@@ -44,6 +44,8 @@ final class ApexRush {
     private Vec3 centre;
     /** Its spot is on top of something its prey stands under; and it came down there and hasn't hopped off yet. */
     private boolean roofed, perched;
+    /** Its last dive came down on a roof, and it has struck nobody since: it won't fall for that again. */
+    private boolean wary;
 
     ApexRush(CreatureEntity boss) { this.boss = boss; }
 
@@ -162,10 +164,10 @@ final class ApexRush {
         roofed = false;
         if (boss.bossUnstick().ring().outside(t.getX(), t.getZ())) return from;
         BlockPos p = t.blockPosition();
-        for (int up = (int) Math.ceil(t.getBbHeight()); up < WaterAndAir.RISE; up++) {
-            if (!solid(p.above(up)) || solid(p.above(up + 1))) continue;
+        int roof = roof(t);
+        if (roof > 0) {
             roofed = true;
-            return new Vec3(t.getX(), p.getY() + up + 1, t.getZ());
+            return new Vec3(t.getX(), p.getY() + roof, t.getZ());
         }
         for (int i = 0; i <= GROUND_BELOW; i++) {
             BlockPos q = p.below(i + 1);
@@ -174,6 +176,23 @@ final class ApexRush {
         }
         return from;
     }
+
+    /** How far above the feet of {@code t} the top of the roof it stands under is, or 0 in the open. */
+    private int roof(LivingEntity t) {
+        BlockPos p = t.blockPosition();
+        for (int up = (int) Math.ceil(t.getBbHeight()); up < WaterAndAir.RISE; up++) {
+            if (!solid(p.above(up))) continue;
+            do up++; while (up < 2 * WaterAndAir.RISE && solid(p.above(up)));
+            return up;
+        }
+        return 0;
+    }
+
+    /** Whether it would dive at {@code t}: not at someone under a roof right after a roof stopped it. It goes in on foot instead. */
+    boolean divesAt(LivingEntity t) { return !wary || !flies() || roof(t) == 0; }
+
+    /** It has struck someone. */
+    void struck() { wary = false; }
 
     private boolean solid(BlockPos p) { return !boss.level().getBlockState(p).getCollisionShape(boss.level(), p).isEmpty(); }
 
@@ -197,7 +216,7 @@ final class ApexRush {
 
     private void land() {
         landed = true;
-        perched = roofed;
+        perched = wary = roofed;
         double r = boss.getBbWidth() / 2 + WaterAndAir.DIVE_REACH;
         float damage = (float) (boss.getAttributeValue(Attributes.ATTACK_DAMAGE) * StageGoals.CHARGE_DAMAGE);
         boss.playSound(PrimordiaSounds.CHARGE_HIT.get(), 1.4f, 0.6f);
