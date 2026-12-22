@@ -467,7 +467,7 @@ public final class TestTools {
         Evolution.set(p, EvolutionData.forNewPlayer());
         Forms.set(p, Optional.empty());
         p.setData(Primordia.FORM, dev.primordia.neoforge.form.PlayerForm.HUMAN);
-        Forms.forceSync(p);
+        Forms.sync(p);
         p.setData(Primordia.JOURNAL, dev.primordia.core.journal.Journal.EMPTY);
         p.setHealth(p.getMaxHealth());
         return "You are a new player again. Your items and buildings stayed";

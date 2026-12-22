@@ -48,7 +48,7 @@ final class TestMenu {
         String[][] all = {
                 {"Tide Pool", "tide_pool", "A new Spawnling in the water"},
                 {"Creature", "creature", "Hatched on land, with a Nest to place"},
-                {"Nest", "nest", "Creature stage with a stocked level 3 Nest and creatures living in it"},
+                {"Nest", "nest", "A stocked level 3 Nest with creatures living in it"},
                 {"Tribe", "tribe", "A tribe founded at a Totem beside you"},
                 {"Town", "civilization", "A tribe and a town beside you"},
                 {"Space", "space", "A town, a Launch Pad and a ship with a full tank"}};
@@ -159,7 +159,7 @@ final class TestMenu {
         return new Tab("Reset", List.of(
                 new Section("Between tests", List.of(stay("Clean up", "test clear", "Removes what this menu spawned and calls off every raid"), stay("Heal all", "test heal", "You and your companions"))),
                 new Section("From the beginning", List.of(sure("Start over", "test reset",
-                        "Forgets your body, DNA, parts, companions, Nests, tribe, town, ship and ranks. Items and buildings stay")))));
+                        "Forgets all progress and companions. Items and buildings stay")))));
     }
 
     /** soul_sand to Soul Sand. */

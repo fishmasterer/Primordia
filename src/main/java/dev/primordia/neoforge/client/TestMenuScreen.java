@@ -68,7 +68,7 @@ public class TestMenuScreen extends Screen {
 
     private int top() { return frame().y() + 14 + TAB_H + 6; }
 
-    private int bottom() { return frame().bottom() - 22; }
+    private int bottom() { return frame().bottom() - 32; }
 
     /** Places the open tab's headings and buttons, from 0 at the top of the list. */
     private void lay() {
@@ -141,7 +141,7 @@ public class TestMenuScreen extends Screen {
             if (y + BUTTON_H < top() || y > bottom()) continue;
             boolean lit = b.on() || asked.equals(b.command());
             T.button(g, s.x(), y, s.w(), BUTTON_H, b == hot ? 1 : 0, lit);
-            String text = asked.equals(b.command()) ? "Sure? Click again" : b.on() ? b.label() + ": on" : b.label();
+            String text = asked.equals(b.command()) ? "Click again" : b.on() ? b.label() + ": on" : b.label();
             Tidepool.centred(g, font, Tidepool.fit(font, text, s.w() - 6), s.x() + s.w() / 2, y + 5, T.buttonText(lit, true), false);
         }
         g.disableScissor();
@@ -151,8 +151,10 @@ public class TestMenuScreen extends Screen {
             g.fill(x, top() + (h - bar) * scroll / maxScroll(), x + 2, top() + (h - bar) * scroll / maxScroll() + bar, T.head());
         }
         // What the button under the pointer does, and the command it stands for.
-        String line = hot == null ? "Every button is a command. /primordia test help lists them" : hot.tip() + (hot.tip().isEmpty() ? "" : "   ") + "/" + hot.command().strip();
-        g.drawString(font, Tidepool.fit(font, line, f.w() - PAD * 2), f.x() + PAD, f.bottom() - 15, T.muted(), false);
+        String tip = hot == null ? "Point at a button to see what it does" : hot.tip();
+        String command = hot == null ? "/primordia test help lists every command" : "/" + hot.command().strip();
+        g.drawString(font, Tidepool.fit(font, tip, f.w() - PAD * 2), f.x() + PAD, f.bottom() - 27, T.text(), false);
+        g.drawString(font, Tidepool.fit(font, command, f.w() - PAD * 2), f.x() + PAD, f.bottom() - 16, T.muted(), false);
     }
 
     @Override
