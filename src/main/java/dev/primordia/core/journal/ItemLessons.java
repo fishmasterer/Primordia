@@ -23,7 +23,6 @@ public final class ItemLessons {
             Map.entry("genetic_sample", "editor"),
             Map.entry("nether_fossil", "nether"),
             Map.entry("bone_whistle", "pack"),
-            Map.entry("kinship_charm", "team"),
             Map.entry("goal_scent", "growing"),
             Map.entry("journal", "journal"),
             Map.entry("migration_scent", "migration"),

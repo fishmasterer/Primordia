@@ -90,8 +90,8 @@ public final class JournalScenes {
                     step("A full pack waits at the Nest.", "Sneak and right-click the Nest to call one out.", item("primordia:nest", Spot.MID), wild(Spot.RIGHT), you(Spot.LEFT)),
                     step("Revive a downed packmate.", "Feed it within 30 seconds.", you(Spot.LEFT), wild(Spot.RIGHT), item("minecraft:apple", Spot.ABOVE_MID)))),
             new Scene("team", List.of(
-                    step("Craft a Kinship Charm.", "A bone, string and a gold nugget.", item("minecraft:bone", Spot.LEFT), item("minecraft:string", Spot.MID), item("primordia:kinship_charm", Spot.RIGHT)),
-                    step("Use it on another player.", "They use theirs on you to accept.", you(Spot.LEFT), item("primordia:kinship_charm", Spot.ABOVE_MID), you(Spot.RIGHT)),
+                    step("Sneak and right-click a player.", "With an empty hand, to invite them.", you(Spot.LEFT), key("sneak", Spot.ABOVE_LEFT), you(Spot.RIGHT)),
+                    step("They do the same to accept.", "Within 60 seconds.", you(Spot.LEFT), glyph("team", Spot.ABOVE_MID), you(Spot.RIGHT)),
                     step("Share a Nest and a pack.", "Your team is on the journal's Pack page.", you(Spot.LEFT), item("primordia:nest", Spot.MID), you(Spot.RIGHT), key("journal", Spot.ABOVE_MID)))),
             new Scene("growing", List.of(
                     step("Earn DNA to level up.", "Levels at 500, 1,350, 2,950 and 4,950.", you(Spot.MID), glyph("gem_dna", Spot.ABOVE_MID), bar(0.6, Spot.RIGHT)),

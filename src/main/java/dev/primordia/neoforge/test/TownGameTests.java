@@ -2293,9 +2293,8 @@ public final class TownGameTests {
         var server = p.server;
         ServerPlayer b = TestPlayers.mock(helper), c = TestPlayers.mock(helper);
         for (ServerPlayer x : List.of(b, c)) {
-            ItemStack charm = new ItemStack(Primordia.KINSHIP_CHARM.get());
-            charm.interactLivingEntity(p, x, net.minecraft.world.InteractionHand.MAIN_HAND);
-            charm.interactLivingEntity(x, p, net.minecraft.world.InteractionHand.MAIN_HAND);
+            dev.primordia.neoforge.team.Teams.offer(p, x);
+            dev.primordia.neoforge.team.Teams.offer(x, p);
         }
         var BUILD = dev.primordia.core.civ.TownRoles.Act.BUILD;
         var LEAD = dev.primordia.core.civ.TownRoles.Act.LEAD;

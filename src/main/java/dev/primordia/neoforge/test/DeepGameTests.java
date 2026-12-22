@@ -452,8 +452,8 @@ public final class DeepGameTests {
                 Voyage.forTestsForget(p.server, null, List.of(p.getUUID()));
                 Galaxies.forTestsForget(p.server, List.of(p.getUUID()), near.address());
             });
-            Teams.useCharm(owner, p);
-            Teams.useCharm(p, owner);
+            Teams.offer(owner, p);
+            Teams.offer(p, owner);
             Stages.markCompleted(p, dev.primordia.core.stage.Stage.CIVILIZATION);
             NestBlock.hatch(p);
             p.teleportTo(owner.getX(), owner.getY(), owner.getZ());
