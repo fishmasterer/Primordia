@@ -59,6 +59,13 @@ public final class Abilities {
     /** Mammoth Pelt (Voyage, Brumal): the body keeps its warmth on a frozen world. */
     public static final String INSULATED = "primordia:insulated";
 
+    /** Spark gland on land (the Tide Pool's zap): the next bite stuns, then it recharges. */
+    public static final String TOUCH_SHOCK = "primordia:touch_shock";
+    /** Ink sac on land (the Tide Pool's poison cloud): a puff behind you when hurt, and the chaser loses you. */
+    public static final String INK_PUFF = "primordia:ink_puff";
+    /** Sucker mouth on land (the Tide Pool's drain): a bite heals you for a share of it. */
+    public static final String DRAIN_BITE = "primordia:drain_bite";
+
     /** Keys Z, X, C and G. */
     public static final int KEYS = 4;
 
@@ -92,6 +99,9 @@ public final class Abilities {
             .builtin(SEALED, AbilityDef.passive(SEALED, "Sealed", "Your body keeps its own air: an airless world can't hurt you."))
             .builtin(DEEP_BODY, AbilityDef.passive(DEEP_BODY, "Deep body", "Your body takes the pressure of deep water on any world."))
             .builtin(INSULATED, AbilityDef.passive(INSULATED, "Insulated", "Your body keeps its warmth: a frozen world can't hurt you."))
+            .builtin(TOUCH_SHOCK, AbilityDef.passive(TOUCH_SHOCK, "Touch shock", "Your next bite stuns for a moment, then the gland recharges."))
+            .builtin(INK_PUFF, AbilityDef.passive(INK_PUFF, "Ink puff", "When hurt, a puff of ink behind you makes the chaser lose you for a few seconds."))
+            .builtin(DRAIN_BITE, AbilityDef.passive(DRAIN_BITE, "Drain bite", "Your bites heal you for a quarter of the damage."))
             .builtin(ActiveAbility.LUNGE.id, active(ActiveAbility.LUNGE, "Leap forward and bite the first thing you touch."))
             .builtin(ActiveAbility.ROAR.id, active(ActiveAbility.ROAR, "Push back, weaken and slow hostile mobs around you."))
             .builtin(ActiveAbility.DASH.id, active(ActiveAbility.DASH, "A quick burst forward that dodges hits for a moment."))

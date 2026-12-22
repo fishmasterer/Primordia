@@ -13,7 +13,7 @@ the Swim Editor, and at full size crawl onto land as their first creature body. 
 | Food | Plant morsel 6 growth, meat morsel 4 (kills drop meat in bunches), no DNA (steps, kills and crawling out pay). Eaten within 0.4 blocks |
 | DNA | 20 / 25 / 30 / 35 / 40 per step, 60 for crawling out (210), plus hunt DNA for kills |
 | Diet | 65% or more meat: carnivore. 35% or less: herbivore. Otherwise omnivore |
-| Swim parts | Grown: step 0 tail fin, basic mouth, basic eyes; 1 side fins, filter mouth; 2 stalk eyes; 3 dorsal fin; 4 compound eyes. Found (40% per kill, only from a swimmer that wears it): jet fin from a Glimmerfry, fangs from a Needlemaw, quills from a Stingbell, back spikes from a Shellmite, snout barb from a Lurkjaw |
+| Swim parts | Grown: step 0 tail fin, basic mouth, basic eyes; 1 side fins, filter mouth; 2 stalk eyes; 3 dorsal fin; 4 compound eyes. Found (40% per kill, only from a swimmer that wears it): jet fin from a Glimmerfry, fangs from a Needlemaw, quills from a Stingbell, back spikes from a Shellmite, snout barb from a Lurkjaw, spark gland from a Ringfin, sucker mouth from a Leechling, ink sac from a Bloatfin |
 | Drying out | 10 seconds out of water, then 1 damage a second |
 | Sea start | Needs 24 water blocks within 12 blocks of the Nest |
 
@@ -48,12 +48,36 @@ The pool fills up as a Spawnling grows, so the extra length brings something new
 | 2 | Shellmite (prey) | Armoured (10 health), creeps on the seabed. 4 meat |
 | 3 | Lurkjaw (ambush) | Lies still on the bottom, lunges at Spawnlings below full size within 3.5 blocks. 3 meat |
 | 4 | Gulper (apex) | 0.95 blocks, always bigger than you, hunts everything; everything small flees it. At most one nearby. 8 meat, 25 DNA |
+| 1 | Ringfin (orbiter) | Circles the nearest Spawnling or Glimmerfry school at 2 blocks, closing 0.4 a lap; after 3 laps it darts through for half a heart and swims off for 2 seconds. Easy to bite as it passes. Leaves you alone from step 4. 2 meat. Wears the spark gland |
+| 2 | Leechling (parasite) | Small and fast. Latches onto your back and drains 1 growth every 2 seconds, never health and never below the step you have reached. A sprint-swim dash, brushing a block or weeds at speed, a zap or a friend's bite knocks it off, stunned for 3 seconds. At most one on you; back spikes keep it off. 1 meat, and 3 growth back when eaten. Wears the sucker mouth |
+| 2 | Spitfry (shooter) | Keeps 5 to 7 blocks away and fires a slow spine every 3 seconds (half a heart). Spines fly straight, can be dodged and break on kelp, seagrass and blocks. Backs off inside 5 blocks and flees inside 3.5. 2 meat |
+| 3 | Bloatfin (puffer) | Grazes and is harmless until bitten or crowded (3 others within 1.2 blocks), then swells to twice its size for 4 seconds: it can't be hurt and shoves everything about 2 blocks back. Bite it when it shrinks. 5 seconds before it can swell again. 4 meat. Wears the ink sac |
 | 4 | Kelpcoil (apex) | 0.8 blocks, ribbon-thin. Lives in kelp and seagrass and sees you there (hiding no longer saves you at step 4), but lets go the moment you swim out of the weeds and drifts back to its bed. Only spawns in a weed bed. At most one nearby. 6 meat, 20 DNA |
 
 Hunters chase whatever is nearest, you or a fish. A kill no Spawnling made leaves one meat scrap that lasts 10
 seconds and pays nothing, and a hunter that has eaten leaves fish alone for 30 seconds.
 
-Each new kind is announced when you reach its step. 6 micro-swimmers live around a hatchling, one more per step.
+Each new kind is announced when you reach its step. 6 micro-swimmers live around a hatchling, one more per step,
+and one more again at steps 2 and 4 so the new kinds don't crowd out the old ones (`MicroSwimmers.maxNearby`).
+
+**Fears.** Each kind has a list of what it fears, as data (`MicroSwimmers.Kind.fears`: zap, poison, mouths,
+spikes). A hunter within 3 blocks of a Spawnling that shows one breaks off for 4 seconds: a spark gland for zap,
+quills or an ink sac for poison, fangs or a snout barb for mouths, back spikes for spikes. Needlemaws fear zap and
+spikes, Lurkjaws poison, the Kelpcoil zap, Ringfins poison, Leechlings spikes and Spitfry mouths. The Gulper fears
+nothing, but a zap stuns anything.
+
+**Parts with a key.** The spark gland and the ink sac are the Tide Pool's two active parts. In the water they sit on
+the first and second ability keys, and the growth meter shows a two-slot strip with their recharge when the body has
+one (`core/tidepool/TidePoolLife`, `neoforge/tidepool/WaterPowers`).
+
+| Part | In the water | On land later (`SwimPartsAshore`) |
+| --- | --- | --- |
+| Spark gland | A burst 1.5 blocks round you: 1 heart and a 2-second stun to every swimmer, and a Leechling knocked off. 8-second recharge; sparks crawl over the body as it charges | Touch shock: the next bite stuns for 1 second, 12-second recharge |
+| Ink sac | A cloud 2 blocks across for 5 seconds: half a heart a second to swimmers inside, and they lose you while you are in it. 12-second recharge | A puff when a mob hurts you, once every 20 seconds: it loses you for 3 seconds |
+| Sucker mouth (no key) | Swim into the side of a swimmer, fish or squid bigger than you: you ride it and gain 2 growth a second for up to 5 seconds, each meat's worth logged as meat; then 5 seconds' rest. It eats its host: half a heart off the host with each gain (a kill this way pays as any kill), and the host thrashes to throw you | Drain bite: a bite heals you for a quarter of its damage |
+
+Zap, ink and sucker never touch another player unless the server's `creaturePvp` is on (and never an ally); with
+it on, a sucker clings to a bigger Spawnling and drains it, but never below the start of its growth step.
 
 **Feeding spots.** Each Spawnling has one spot 10 to 20 blocks away: a glowing plankton **bloom** (plant bits) or
 a sinking **carcass** (meat), picked by what its mouth eats (omnivores get a carcass a third of the time). It keeps
@@ -167,6 +191,11 @@ The pack waiting in the Nest differs from Spore on purpose: Spawnlings have no p
 - **Small ones:** returning from the End puts a Spawnling back in its pool; dying costs 20 growth (never a step).
 
 ## Playing together (from Fable's multiplayer review)
+
+- Micro-swimmers are capped per stretch of water, not per player: two Spawnlings together share one cap plus half
+  (rounded up), and each more adds half again (`MicroSwimmers.areaCap`), so a crowded pool is not a soup.
+- A Leechling never latches onto a player in the Swim Editor or one that has held still for 30 seconds, and
+  Spitfry spines only hurt Spawnlings: a land player wading through the pool feels nothing.
 
 - **Caps per Spawnling:** drift food and micro-swimmer caps multiply by the Spawnlings in the same water, as
   Minecraft's per-player mob caps do, so friends don't split one share.
