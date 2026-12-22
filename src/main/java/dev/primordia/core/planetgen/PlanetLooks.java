@@ -390,9 +390,9 @@ final class PlanetLooks {
         });
         look(ANOMALY, "Monolith plain", any, false, List.of(BLACK, WHITE), List.of(SPACE_RED, SPACE_BLUE), d -> {
             d.land(52, 62, 100, 320).hills(3, 60).terrace(12);
-            d.stamps("monoliths", Kind.STACK, 90, 0.7).size(9, 14, 4.5, 62).wobble(0.02).paint(Zone.TOP, d.palette.dark(), 70, 1).landmark(13, 17, 64);
+            d.stamps("monoliths", Kind.STACK, 90, 0.7).size(9, 14, 4.5, 62).wobble(0.02).paint(Zone.TOP, d.other(WHITE, BLACK).under(), 70, 1).landmark(13, 17, 64);
             d.stamps("plinths", Kind.MESA, 240, 0.5).size(26, 60, 0.6, 24).wobble(0.02).paint(Zone.SIDE, Dressing.BANDS, 26, 1).lay();
-            d.patch(d.palette.light(), 0.3, 60).grove(Shape.PILLARS, d.palette.dark(), "", 0.9, 4, 16, 0.5, 120).thing(Shape.SHARD, "crying_obsidian", "purple_stained_glass", 0.3, 4, 12);
+            d.patch(d.palette.light(), 0.3, 60).grove(Shape.PILLARS, d.other(WHITE, BLACK).under(), "", 0.9, 4, 16, 0.5, 120).thing(Shape.SHARD, "crying_obsidian", "purple_stained_glass", 0.3, 4, 12);
             d.region("Opposite court", d.other(WHITE, BLACK), SPACE_BLUE, 0.7, ANY.patches(0.4, 240), r -> r.patch(r.palette.light(), 0.3, 40).thing(Shape.PILLARS, r.palette.under(), "", 1.1, 4, 18).thing(Shape.ARCH, r.palette.under(), "", 0.15, 8, 15));
             d.region("Red signal", NIGHT, SPACE_RED, 1, ANY.patches(0.34, 200), r -> r.patch("red_concrete", 0.14, 10).patch("black_concrete", 0.25, 30).thing(Shape.SHARD, "red_concrete", "red_stained_glass", 1.4, 3, 14).thing(Shape.BOULDER, "obsidian", "", 0.6, 1, 4));
         });
