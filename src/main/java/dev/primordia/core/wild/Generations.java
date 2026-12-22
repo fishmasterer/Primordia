@@ -15,7 +15,7 @@ import java.util.List;
  * Wild species grow with the player, as Spore's herds move up a generation while you progress. A species' design
  * (see {@link WildDesigns}) is its last generation, the whole animal. Earlier generations are the same animal with
  * less on it: the same body, legs, mouth, eyes and whatever it flies, swims or fights with, fewer of its other
- * extras (horns, crests, plates, plain arms) and lower tiers of its parts, so the first
+ * extras (horns, crests, plates, plain arms), lower tiers of its parts and a smaller frame, so the first
  * creatures a new player meets are plain and the world fills out as they level.
  *
  * <p>A generation is the nearest player's evolution level (1 to {@link DnaRewards#MAX_LEVEL}). The species keeps
@@ -30,6 +30,11 @@ public final class Generations {
     /** How many extras (wings, arms, horns, crests and other details) a generation wears: none at first, then one more each time. */
     public static int extras(int generation) {
         return generation >= LAST ? Integer.MAX_VALUE : Math.max(0, generation - 1);
+    }
+
+    /** How big a generation stands beside the whole design: three quarters at first, growing evenly to full size. */
+    public static double size(int generation) {
+        return generation >= LAST ? 1 : 0.75 + 0.25 * (Math.max(1, generation) - 1) / (LAST - 1);
     }
 
     /** The highest part tier a generation carries: tier I for the first two, then one more each time. */
@@ -58,6 +63,9 @@ public final class Generations {
                     : new PartPlacement(id, p.seg(), p.angleDeg(), p.offset(), p.scale(), p.mirror(), p.shape()));
         }
         Genome earlier = design.withParts(parts);
-        return WildDesigns.valid(earlier, lookup) ? earlier : design;
+        if (!WildDesigns.valid(earlier, lookup)) return design;
+        // And it is a smaller animal: where a species has few extras to gain, each generation still shows.
+        Genome smaller = WildDesigns.sized(earlier, size(gen), size(gen), 1);
+        return WildDesigns.valid(smaller, lookup) ? smaller : earlier;
     }
 }
