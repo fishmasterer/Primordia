@@ -97,10 +97,16 @@ recap card at each stage change.
   (`neoforge/entity/HealerMark`, fed by `BossThreat.healed`, `gotUp` and meals); caught, they are Shaken
   (`neoforge/form/Shaken`, an effect that cancels every `heal`). New ways of healing someone else ask `Shaken.stops`.
   Two braced hits in 6 seconds make its next move a shield breaker (`Kind.BREAK_CRUNCH` or `SHOVE`).
+- Boss phases (`core/companion/BossPhases`, `neoforge/entity/BossPhase`): a giant's second starts at half health (a second
+  stomp ring, earth thrown at shooters), an apex's at 66% and 33% (chains of two moves; its signature and shorter rests),
+  each with a roar (`Kind.FURY`). `CombatState.strikeDone` asks `BossBrain.carriesOn` whether to rest or go straight on.
+  Lair apexes have a `Signature` each; any other apex design makes its heaviest part move twice, so give its parts one.
+  Undertow and Highwing have no phases yet. Alphas call their herd at half health (`HerdLives.calledBy`). Each player after
+  the first who hurts a boss adds 60% to its health and stagger bar until that fight ends (`neoforge/entity/BossCoop`).
 - Wind-ups (`core/companion/MoveRules`): wild moves warn for 10, 20 or 30 ticks (light, heavy, signature), a boss's (wild
   alpha, giant or apex) for 14, 24 or 36, a pack creature's signature move for 8, 16 or 24. When the aim locks (4 ticks
   before a light strike, 6 before a heavier one) the head glints (`neoforge/entity/Glints`): white for a move whose
-  `Shape.blockable` is true, red for the charge, the stomp, the quake and the shield breakers. The server setting `relaxedFights` makes wild wind-ups
+  `Shape.blockable` is true, red for the charge, the stomp, the quake, the shield breakers and the roar. The server setting `relaxedFights` makes wild wind-ups
   25% longer. The length of each phase is synced with it, so the animation needs no rules of its own.
 - Evade (`core/companion/EvadeRules`, `neoforge/form/Evade`, `client/EvadeClient`): one key (Left Alt; left bumper on
   foot). Down starts a brace at once, up within 4 ticks turns it into a sidestep, and a hit within 6 ticks of the start

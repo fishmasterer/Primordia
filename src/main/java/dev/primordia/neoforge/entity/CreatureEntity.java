@@ -1195,11 +1195,17 @@ public class CreatureEntity extends TamableAnimal {
     /** Whom a wild alpha, giant or apex goes for in a fight, and which move it makes. */
     private final BossThreat threat = new BossThreat(this);
     private final BossBrain brain = new BossBrain(this);
+    private final BossPhase phase = new BossPhase(this);
+    private final BossCoop coop = new BossCoop(this);
     private final BossWeakness weakness = new BossWeakness(this);
 
     public BossThreat threat() { return threat; }
 
     public BossBrain brain() { return brain; }
+
+    public BossPhase phase() { return phase; }
+
+    BossCoop coop() { return coop; }
 
     /** A giant's or apex's hide, and when it is open (server). */
     public BossWeakness weakness() { return weakness; }
@@ -1266,6 +1272,7 @@ public class CreatureEntity extends TamableAnimal {
             leash.tick();
             closedHide.tick();
             weakness.tick();
+            phase.tick();
             brain.tick();
             if (isTame() && dev.primordia.neoforge.util.Ticks.every(this, 20)) Bonds.tick(this, 20);
             if (isTame() && dev.primordia.neoforge.util.Ticks.every(this, 40)) growWithOwner();
@@ -1493,6 +1500,7 @@ public class CreatureEntity extends TamableAnimal {
     /** Knocked down, stunned and open, with its stagger bar empty. */
     void collapse() {
         stagger = 0;
+        pounceAir = 0; // out of the air: no bite on the way down
         if (chargeLeft > 0) endCharge();
         combat.stun(dev.primordia.core.companion.StaggerRules.COLLAPSE_TICKS);
         playSound(PrimordiaSounds.STAGGER.get(), 1.4f, 0.8f);
@@ -1507,6 +1515,8 @@ public class CreatureEntity extends TamableAnimal {
     }
 
     void clearStagger() { stagger = 0; }
+
+    void scaleStagger(double by) { stagger *= by; }
 
     /** Test hook: empties the stagger bar. */
     public void clearStaggerForTest() { stagger = 0; }
@@ -1554,7 +1564,7 @@ public class CreatureEntity extends TamableAnimal {
             if (brain.runs() || combat.busy() || t == null || pounceCooldown > 0 || !onGround() || !getSensing().hasLineOfSight(t)) return;
             double d = distanceTo(t);
             if (d < CompanionRules.POUNCE_MIN || d > CompanionRules.POUNCE_MAX || !combat.slotFree(t)) return;
-            startPounce();
+            startPounce(false);
             return;
         }
         if (pounceCrouch > 0) {
@@ -1574,9 +1584,13 @@ public class CreatureEntity extends TamableAnimal {
 
     boolean pounceReady(LivingEntity t) { return pounceCooldown <= 0 && onGround() && getSensing().hasLineOfSight(t); }
 
-    void startPounce() {
+    /** @param gliding it spreads its wings on the way */
+    void startPounce(boolean gliding) {
         pounceCooldown = CompanionRules.POUNCE_COOLDOWN_TICKS;
-        combat.tell(dev.primordia.core.companion.MoveRules.Kind.POUNCE, this::pounceLeap);
+        combat.tell(dev.primordia.core.companion.MoveRules.Kind.POUNCE, () -> {
+            pounceLeap();
+            if (gliding && pounceAir > 0 && getTarget() != null) moves.glideTo(getTarget().position());
+        });
     }
 
     /** Leaps along the locked aim, as far as the target was when the aim locked. */
@@ -1857,7 +1871,7 @@ public class CreatureEntity extends TamableAnimal {
         var follow = getAttribute(Attributes.FOLLOW_RANGE);
         if (follow != null && dev.primordia.neoforge.util.Ticks.every(this, 20))
             toggle(follow, NIGHT_EYES_ID, has(Abilities.NIGHT_EYES) && level().isNight(), CompanionRules.NIGHT_EYES_RANGE - 1);
-        if (has(Abilities.POUNCE)) pounceTick();
+        if (has(Abilities.POUNCE) || pounceAir > 0) pounceTick();
         if (has(Abilities.GLIDE) && !onGround() && getDeltaMovement().y < -CompanionRules.GLIDE_MAX_FALL) {
             setDeltaMovement(getDeltaMovement().x, -CompanionRules.GLIDE_MAX_FALL, getDeltaMovement().z);
         }
@@ -2188,7 +2202,7 @@ public class CreatureEntity extends TamableAnimal {
                 amount *= (float) dev.primordia.core.companion.BossReach.FIRE_SHARE;
             double lands = packFight.braced(source);
             if (lands <= 0) return false;
-            amount *= (float) lands;
+            amount *= (float) (lands * coop.takes());
         }
         // Where the hit came from: armoured sides take less, the soft side more, and a spent or stunned creature
         // is open, guards off. Each has its own sound so you learn a body by fighting it.
@@ -2202,7 +2216,7 @@ public class CreatureEntity extends TamableAnimal {
         toughHide &= hit != null;
         double takes = hit == null ? 1 : toughHide ? weakness.takes(hit, source) : hit.multiplier;
         if (takes <= 0) {
-            weakness.bounce();
+            weakness.bounce(source);
             return false;
         }
         amount *= (float) takes;
