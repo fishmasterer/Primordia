@@ -21,7 +21,6 @@ import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -84,7 +83,7 @@ public final class Jumps {
     public static void openChart(ServerPlayer p) {
         Optional<ShipEntity> ship = piloting(p);
         if (ship.isEmpty() || !Deep.on() && ship.get().getY() < PlanetRules.CHART_ALTITUDE - 16) return;
-        PacketDistributor.sendToPlayer(p, new VoyagePayloads.Chart(chart(p, ship.get())));
+        dev.primordia.neoforge.network.Net.send(p, new VoyagePayloads.Chart(chart(p, ship.get())));
     }
 
     public static CompoundTag chart(ServerPlayer p, ShipEntity ship) {

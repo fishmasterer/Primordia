@@ -205,7 +205,7 @@ public final class DeepGameTests {
                 }))
                 .thenWaitUntil(() -> check(helper, Crew.ready(deep, other.x() + other.air() - 2, other.z()), "Waiting for the other planet's side"))
                 .thenExecute(step(c, () -> c.fly(other.x() + other.air() - 2, other.y(), other.z())))
-                .thenWaitUntil(() -> check(helper, p.level() == end && c.seated() && c.ship().getPassengers().size() == 2, "Waiting for the landing"))
+                .thenWaitUntil(() -> check(helper, p.level() == end && c.seated() && c.ship().getPassengers().size() == 2, "Waiting for the landing: refused " + Jumps.diveRefusal(p, "primordia:the_end", dev.primordia.neoforge.voyage.Planets.get("primordia:the_end").orElse(null)) + ", " + p.level().dimension().location() + " " + p.position() + " in " + p.getVehicle() + ", ship " + Voyage.forTestsBody(p).map(b -> b + " " + b.getPassengers())))
                 .thenExecute(step(c, () -> {
                     ShipEntity s = c.ship();
                     check(helper, s.getY() > DeepRules.ARRIVE - 20 && s.getY() <= DeepRules.ARRIVE + 2 && Math.hypot(s.getX(), s.getZ()) < 12, "High over the middle of its land: " + s.position());

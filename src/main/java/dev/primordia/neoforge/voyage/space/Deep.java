@@ -154,6 +154,8 @@ public final class Deep {
         server.markWorldsDirty();
         NeoForge.EVENT_BUS.post(new LevelEvent.Load(level));
         level.setSpawnSettings(false, false);
+        // The game brought back every other level's /forceload chunks before this one was open.
+        level.getForcedChunks().forEach((long c) -> level.getChunkSource().updateChunkForced(new ChunkPos(c), true));
         LOG.info("Opened the Deep: {} stars", galaxy.size());
     }
 
