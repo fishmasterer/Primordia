@@ -657,8 +657,49 @@ public final class DevShots {
             case 415 -> shot(mc, "shipyard-12-dry-dock");
             case 417 -> mc.setScreen(new BuildShot());
             case 440 -> shot(mc, "shipyard-13-half-built");
-            case 445 -> mc.stop();
+            case 442 -> mc.setScreen(new LineShot());
+            case 470 -> shot(mc, "shipyard-14-lines");
+            case 472 -> mc.setScreen(new HulkScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.Hulk(0, dev.primordia.core.voyage.ship.Yards.gloam(new java.util.Random(3)).encode(), true, "gloam_reactor")));
+            case 485 -> shot(mc, "shipyard-15-hulk");
+            case 487 -> {
+                dev.primordia.neoforge.voyage.Galaxies.devContent();
+                mc.setScreen(new HailScreen(dev.primordia.neoforge.voyage.EmpireHails.devScreen("trader"), null));
+                if (mc.screen instanceof HailScreen s) s.devTab(3);
+            }
+            case 510 -> shot(mc, "shipyard-16-empire-yard");
+            case 515 -> mc.stop();
             default -> {}
+        }
+    }
+
+    /** One ship of each maker's line side by side, on a plain sky. No world is open here. */
+    private static final class LineShot extends net.minecraft.client.gui.screens.Screen {
+        LineShot() {
+            super(net.minecraft.network.chat.Component.empty());
+        }
+
+        @Override
+        public void render(net.minecraft.client.gui.GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+            g.fillGradient(0, 0, width, height, 0xFF24344E, 0xFF6E8CAE);
+            int[] colours = {0xE0A030, 0xC2402E, 0x7FE8FF, 0x58B070};
+            var makers = dev.primordia.core.voyage.ship.Makers.BUNDLED;
+            for (int i = 0; i < makers.size(); i++) {
+                String m = makers.get(i);
+                var l = i == 4 ? dev.primordia.core.voyage.ship.Yards.gloam(new java.util.Random(3)) : dev.primordia.core.voyage.ship.Yards.offers(5, "x", m, colours[i]).get(2);
+                int x = (int) (width * (i < 3 ? 0.18 + 0.32 * i : 0.33 + 0.36 * (i - 3))), y = (int) (height * (i < 3 ? 0.38 : 0.86));
+                var pose = g.pose();
+                pose.pushPose();
+                pose.translate(x, y, 300);
+                pose.scale(7, -7, 7);
+                pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(22));
+                pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(35));
+                com.mojang.blaze3d.platform.Lighting.setupForEntityInInventory();
+                ShipClient.ShipRenderer.draw(l, pose, g.bufferSource(), net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, 0xFFFFFF);
+                g.flush();
+                com.mojang.blaze3d.platform.Lighting.setupFor3DItems();
+                pose.popPose();
+                g.drawCenteredString(font, dev.primordia.core.voyage.ship.Makers.get(m).orElseThrow().name() + ": " + l.name(), x, y + 14, 0xFFFFFFFF);
+            }
         }
     }
 

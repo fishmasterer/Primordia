@@ -85,6 +85,7 @@ screen (`HailScreen`). The first of a town to speak to an empire makes first con
 | Buy star | 30 lots along a pact, at a star that isn't their home | the star is your town's, for 96 emeralds and 16 a planet |
 | Alliance | standing 70 | as below; after 10 days they give a border star, once |
 | Borrow a ship | an alliance, and room in your fleet (1 to 4 by rank) | one ship from each such ally joins you on every planet and fights Corsairs, war parties and monsters. Shot down, one is back the next day |
+| Shipyard | at a star they hold, not at war | licences for their maker's modules (32 emeralds a class) and three ships (96 or 192), at the standing the maker asks for: `docs/shipyard.md` |
 | Demand | neutral, once in 7 days | two lots of spice if your stars, allies and wins outweigh theirs (-15), else -10 |
 | War, peace | as at a Trade Post | war ends the pact and embassy; three war parties beaten and they cede the star, or their nearest to it |
 
@@ -121,5 +122,6 @@ creature and escorting a ship are written and off (`Kind.live`) until those are 
 | `/primordia space empire star <empire>` | Its nearest star becomes your town's |
 | `/primordia space empire job <empire\|home>` | Finish and hand in the first job there |
 | `/primordia space empire ship <empire>` | Its ship joins you now |
+| `/primordia space hulk [gloam]` | A hulk is left in front of you, yours to claim or strip |
 | `/primordia space spice give <spice> [n]` | Give yourself spice |
 | `/primordia space spice prices` | What every post pays your town today |

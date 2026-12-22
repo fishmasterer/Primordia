@@ -168,6 +168,26 @@ public final class VoyagePayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** Server → client: a hulk to claim or strip. {@code claim} is whether there is room in the hangar, {@code teaches} the module stripping it teaches, or "". */
+    public record Hulk(int hulk, String design, boolean claim, String teaches) implements CustomPacketPayload {
+        public static final Type<Hulk> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_hulk"));
+        public static final StreamCodec<ByteBuf, Hulk> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Hulk::hulk,
+                ByteBufCodecs.stringUtf8(dev.primordia.core.voyage.ship.ShipLayout.MAX_CODE * 2), Hulk::design, ByteBufCodecs.BOOL, Hulk::claim,
+                ByteBufCodecs.stringUtf8(256), Hulk::teaches, Hulk::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Client → server: claim this hulk, or strip it. */
+    public record Salvage(int hulk, boolean claim) implements CustomPacketPayload {
+        public static final Type<Salvage> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_salvage"));
+        public static final StreamCodec<ByteBuf, Salvage> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Salvage::hulk, ByteBufCodecs.BOOL, Salvage::claim, Salvage::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     /** Client → server: take me aboard my ship on this pad, from the Shipyard. */
     public record Board(net.minecraft.core.BlockPos pos) implements CustomPacketPayload {
         public static final Type<Board> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_board"));

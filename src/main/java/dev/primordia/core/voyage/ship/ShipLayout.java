@@ -83,7 +83,7 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
     public ShipLayout {
         name = ShipDesign.cleanName(name, null);
         modules = modules.stream().sorted(Comparator.comparingInt(Placed::y).thenComparingInt(Placed::z).thenComparingInt(Placed::x)).toList();
-        belt = belted(belt, modules.stream().anyMatch(m -> m.id().equals(WARD)));
+        belt = belted(belt, modules.stream().anyMatch(m -> Modules.base(m.id()).equals(WARD)));
         hullPaint = hullPaint < 0 ? STOCK : hullPaint & 0xFFFFFF;
         trimPaint = trimPaint < 0 ? STOCK : trimPaint & 0xFFFFFF;
     }
@@ -131,9 +131,14 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
         return (int) modules.stream().filter(p -> p.id().equals(id)).count();
     }
 
+    /** How many there are of a module and of every maker's version of it. */
+    public int countAll(String base) {
+        return (int) modules.stream().filter(p -> Modules.base(p.id()).equals(base)).count();
+    }
+
     /** Whether a part from before modules is aboard: as a module, or as a tool on the belt. */
     public boolean has(ShipPart p) {
-        return belt.contains(p) || modules.stream().anyMatch(m -> m.id().equals(p.id));
+        return belt.contains(p) || modules.stream().anyMatch(m -> Modules.base(m.id()).equals(p.id));
     }
 
     /** The tool in belt slot {@code i}, or null. */
@@ -184,7 +189,7 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
     public ShipLayout with(ShipPart p) {
         if (p.slot == ShipPart.Slot.BELT && p != ShipPart.WARD_SHIELD) return withBelt(belt.size(), p);
         for (Placed m : modules)
-            if (p.slot != ShipPart.Slot.TOOL && ShipPart.byId(m.id()).filter(old -> old.slot == p.slot && old != ShipPart.WARD_SHIELD).isPresent())
+            if (p.slot != ShipPart.Slot.TOOL && ShipPart.byId(Modules.base(m.id())).filter(old -> old.slot == p.slot && old != ShipPart.WARD_SHIELD).isPresent())
                 return place(new Placed(p.id, m.x(), m.y(), m.z(), m.turn(), m.flip()));
         return Snap.best(this, p.id).map(this::place).orElse(this);
     }

@@ -29,7 +29,13 @@ public final class Modules {
             "reactor", "twin_reactor", "star_drive", "sprint_drive", "far_drive", "deep_drive", "wormhole_key", "ember_engine", "twin_ember",
             "gale_engine", "tank", "long_tank", "light_tank", "ward_shield", "hardpoint", "tool_mount", "landing_gear", "wing", "fin", "nose",
             "plate", "truss", "plating", "afterburner", "fuel_scoop", "cargo_magnet", "floodlight",
-            "great_reactor", "nova_engine", "heavy_gear", "great_hold", "engine_station");
+            "great_reactor", "nova_engine", "heavy_gear", "great_hold", "engine_station",
+            // the makers' lines (Makers)
+            "exchange_hold", "exchange_deep_hold", "exchange_great_hold", "exchange_ember_engine", "exchange_gale_engine",
+            "ascendancy_hardpoint", "ascendancy_plating", "ascendancy_plate", "ascendancy_cockpit", "ascendancy_heavy_gear",
+            "choir_ward_shield", "choir_tank", "choir_light_tank", "choir_long_tank", "choir_cabin",
+            "tessellate_reactor", "tessellate_twin_reactor", "tessellate_great_reactor", "tessellate_truss", "tessellate_landing_gear",
+            "gloam_hold", "gloam_ember_engine", "gloam_reactor", "gloam_ward_shield", "gloam_plating", "gloam_tank");
 
     public static final ContentRegistry<ModuleVariant> REGISTRY = new ContentRegistry<>("ship_modules");
     private static final AtomicInteger VERSION = new AtomicInteger();
@@ -56,6 +62,11 @@ public final class Modules {
     /** The module with this short or whole id, or empty for one that isn't there (its datapack is gone). */
     public static Optional<ModuleVariant> get(String id) {
         return REGISTRY.get(id.indexOf(':') < 0 ? NAMESPACE + id : id);
+    }
+
+    /** The module this is a maker's version of, or itself. What a rule says of a module it says of all of its versions. */
+    public static String base(String id) {
+        return get(id).map(ModuleVariant::base).filter(b -> !b.isEmpty()).orElse(shortId(id));
     }
 
     /** The id as layouts keep it. */

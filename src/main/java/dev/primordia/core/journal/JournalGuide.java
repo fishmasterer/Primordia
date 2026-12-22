@@ -238,6 +238,11 @@ public final class JournalGuide {
                     "Use the pad to see how far it has got, or to stop. A stopped ship goes back to how it was, and everything taken comes back. Nobody can board a ship while it is being built.",
                     "Write plan in the Shipyard puts a ship on a sheet of paper. Craft a plan with more paper to copy it. Use one on your pad, or pick it in the Ships list, to work on that ship. A plan builds nothing until you press Build.",
                     "You can own 3 ships, 4 from rank 5 and 5 from rank 8. One is out at a time, and the rest wait in the hangar with their cargo. In the Ships list, take one out, scrap an empty one or start a new one. Crew sets who else may fly your ship.")),
+            new Page("ship_makers", "Makers, licences and hulks", List.of(
+                    "At a star an empire holds, hail it from the galaxy map and open Shipyard. Each empire's makers have their own modules: better at one thing, but heavier and dearer.",
+                    "A licence lets you build one of their modules. It costs emeralds and needs a good enough standing, or an alliance with the makers called Tessellate. You can also buy a whole ship, which waits in your hangar and brings its licences.",
+                    "Some raiders you beat leave a hulk adrift for five minutes. You or your team decide. Claim it and it goes to your hangar as a wreck, to make again for half its cost. Strip it and it teaches you one of its modules.",
+                    "The Gloam sell nothing. Their modules come only from their hulks, and the first Gloam ship you beat always leaves one.")),
             new Page("ship_power", "Ship classes and power", List.of(
                     "The reactor sets a ship's class: A to start with, B from pilot rank 4 and C from rank 7. A higher class has more room to build. Keep 7 by 7 blocks clear above your pad, or a big ship is lifted. Press Board in the Shipyard to get in.",
                     "At the helm, [key:powerleft] and [key:powerright] pick a system, and [key:powermore] and [key:powerless] move a pip of the reactor's power. One short of pips runs slower but never stops. Two past full are a boost.",
@@ -315,7 +320,7 @@ public final class JournalGuide {
                     "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "stealth", "giants", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
             new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence",
-                    "orders", "spire", "voyage", "galaxy", "deep", "planets", "shipyard", "dry_dock", "ship_power", "ship_tools", "colonies", "terraforming", "empires", "deeds", "kiln")),
+                    "orders", "spire", "voyage", "galaxy", "deep", "planets", "shipyard", "dry_dock", "ship_makers", "ship_power", "ship_tools", "colonies", "terraforming", "empires", "deeds", "kiln")),
             new Chapter("journal", List.of("journal")));
 
     /**

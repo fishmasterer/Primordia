@@ -1,0 +1,28 @@
+{
+  "kind": "cockpit",
+  "name": "Ascendancy cockpit",
+  "maker": "ascendancy",
+  "base": "cockpit",
+  "description": "A cockpit with slits for windows and armour all round.",
+  "class": "A",
+  "mass": 32,
+  "gives": {
+    "seats": 2,
+    "hull": 22,
+    "belt": 2
+  },
+  "cost": {
+    "minecraft:iron_ingot": 8,
+    "minecraft:glass": 4
+  },
+  "join": ["back", "left", "right", "down"],
+  "boxes": [
+    [1.5, 1, 0, 14.5, 11, 7, "hull"],
+    [2.5, 2, 7, 13.5, 10, 12, "hull"],
+    [4.5, 3, 12, 11.5, 7.5, 15.5, "trim"],
+    [2.5, 11, 0, 13.5, 12, 7, "trim"],
+    [3.5, 12, 0.5, 12.5, 15, 6.5, "glass"],
+    [4, 10, 7, 12, 13, 10.5, "glass"]
+  ],
+  "unlock": "maker:ascendancy:cockpit"
+}

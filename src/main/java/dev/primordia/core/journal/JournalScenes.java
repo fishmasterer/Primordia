@@ -259,6 +259,10 @@ public final class JournalScenes {
                     step("Put materials in a chest by the pad.", "Then press Build.", you(Spot.LEFT), item("minecraft:chest", Spot.MID), item("primordia:launch_pad", Spot.RIGHT)),
                     step("Write a Ship Plan on paper.", "A friend can build from it.", you(Spot.LEFT), item("primordia:ship_plan", Spot.ABOVE_MID), kin(Spot.RIGHT)),
                     step("Keep more ships in the hangar.", "One is out at a time.", item("primordia:launch_pad", Spot.LEFT), you(Spot.MID), item("primordia:ship_plan", Spot.RIGHT)))),
+            new Scene("ship_makers", List.of(
+                    step("Hail an empire at its star.", "Open its Shipyard.", you(Spot.LEFT), glyph("order_defend", Spot.ABOVE_MID), kin(Spot.RIGHT)),
+                    step("Buy a licence with emeralds.", "Then build that module.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), item("primordia:launch_pad", Spot.RIGHT)),
+                    step("Claim a hulk, or strip it.", "You have five minutes.", you(Spot.LEFT), item("minecraft:iron_ingot", Spot.MID), item("primordia:ship_plan", Spot.RIGHT)))),
             new Scene("ship_power", List.of(
                     step("Fit a bigger reactor.", "It opens the next class.", item("primordia:launch_pad", Spot.LEFT), item("minecraft:iron_ingot", Spot.MID), item("minecraft:ender_eye", Spot.RIGHT)),
                     step("Pick a system, then move a pip.", "Two past full is a boost.", you(Spot.LEFT), item("minecraft:glowstone_dust", Spot.ABOVE_MID), item("primordia:launch_pad", Spot.RIGHT)),

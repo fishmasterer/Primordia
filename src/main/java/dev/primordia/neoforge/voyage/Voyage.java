@@ -128,6 +128,7 @@ public final class Voyage {
 
     public static void register(IEventBus modBus) {
         Voids.register(modBus);
+        Hulks.register(modBus);
         ShipTools.register();
         Empires.register(modBus);
         ENTITIES.register(modBus);
@@ -205,6 +206,10 @@ public final class Voyage {
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) Hangars.act(p, msg); }));
         r.playToClient(VoyagePayloads.Dock.TYPE, VoyagePayloads.Dock.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.dock(msg)));
+        r.playToClient(VoyagePayloads.Hulk.TYPE, VoyagePayloads.Hulk.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.hulk(msg)));
+        r.playToServer(VoyagePayloads.Salvage.TYPE, VoyagePayloads.Salvage.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) Hulks.decide(p, msg.hulk(), msg.claim()); }));
         r.playToServer(VoyagePayloads.Board.TYPE, VoyagePayloads.Board.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) board(p, msg.pos()); }));
         r.playToServer(VoyagePayloads.AskChart.TYPE, VoyagePayloads.AskChart.STREAM_CODEC,
@@ -247,6 +252,7 @@ public final class Voyage {
         if (Stages.isSpawnling(p)) return Optional.of("voyage.ship.spawnling");
         UUID owner = ship.owner();
         if (DryDock.busy(ship)) return Optional.of("voyage.ship.being_built");
+        if (ship instanceof Hulks.HulkEntity) return Optional.of("voyage.hulk.dead");
         boolean friend = owner == null || Hangars.named(p, ship) || owner.equals(p.getUUID()) || Teams.allied(p.server, owner, p.getUUID())
                 || town(p).map(t -> RivalCities.members(p.server, t).contains(owner)).orElse(false);
         if (!friend) return Optional.of("voyage.ship.not_yours");

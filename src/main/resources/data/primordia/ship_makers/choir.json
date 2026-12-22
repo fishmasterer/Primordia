@@ -1,0 +1,23 @@
+{
+  "name": "Choir",
+  "blurb": "Slim and glowing. Shields and energy cells.",
+  "standing": 20,
+  "temperaments": [
+    "devout",
+    "scholar"
+  ],
+  "skin": {
+    "hull": "F4F6FF",
+    "trim": "CFE8F4",
+    "engine": "6A7A92",
+    "glow": "B0F4FF"
+  },
+  "ships": [
+    "Psalm",
+    "Quiet Light",
+    "Evensong",
+    "Antiphon",
+    "High Note",
+    "Reverie"
+  ]
+}

@@ -82,7 +82,7 @@ public final class FlightCheck {
         Set<String> seen = new LinkedHashSet<>();
         for (Placed p : l.modules()) {
             ModuleVariant v = p.variant().orElse(null);
-            if (v != null && v.limit() > 0 && !v.kind().single && l.count(p.id()) > v.limit() && seen.add(p.id()))
+            if (v != null && v.limit() > 0 && !v.kind().single && l.countAll(Modules.base(p.id())) > v.limit() && seen.add(Modules.base(p.id())))
                 out.add(new Issue(Code.TOO_MANY, (v.limit() == 1 ? "One " : v.limit() + " of the ") + v.name() + " a ship.", v.kind(), p));
         }
         if (!l.of(ModuleKind.REACTOR).isEmpty()) {

@@ -26,9 +26,11 @@ import java.util.Set;
  * @param joins     the faces another module can snap onto
  * @param open      the face that must stay clear (an engine's back, a hardpoint's front, the way out of a bay door), or null
  * @param boxes     its look, in sixteenths of its own cell
+ * @param maker     whose line it belongs to ({@link Makers}), or ""
+ * @param base      the module it is that maker's version of, or ""
  */
 public record ModuleVariant(ModuleKind kind, String name, String description, ShipClass shipClass, int mass, int power, Gives gives,
-                            Map<String, Integer> cost, String unlock, int limit, Set<Side> joins, Side open, List<ShipMesh.Box> boxes) {
+                            Map<String, Integer> cost, String unlock, int limit, Set<Side> joins, Side open, List<ShipMesh.Box> boxes, String maker, String base) {
     public ModuleVariant {
         cost = Collections.unmodifiableMap(new LinkedHashMap<>(cost));
         joins = Collections.unmodifiableSet(EnumSet.copyOf(joins));
@@ -85,9 +87,11 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
             List<ShipMesh.Box> boxes = new ArrayList<>();
             for (JsonElement b : o.getAsJsonArray("boxes")) boxes.add(box(b.getAsJsonArray()));
             if (boxes.isEmpty()) throw bad("has no boxes");
+            if (o.has("maker") != o.has("base")) throw bad("a maker's module needs both \"maker\" and \"base\"");
             return new ModuleVariant(kind, text(o, "name", kind.title), text(o, "description", ""), shipClass, mass, number(o, "power", 0),
                     new Gives(n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11]), cost, text(o, "unlock", ""),
-                    number(o, "limit", 0), joins, o.has("open") ? side(o.get("open").getAsString()) : null, boxes);
+                    number(o, "limit", 0), joins, o.has("open") ? side(o.get("open").getAsString()) : null, boxes,
+                    text(o, "maker", ""), text(o, "base", ""));
         } catch (IllegalStateException | ClassCastException | NullPointerException | UnsupportedOperationException | IndexOutOfBoundsException e) {
             throw bad("a field is missing or of the wrong sort: " + e.getMessage());
         }

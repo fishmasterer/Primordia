@@ -69,7 +69,7 @@ public final class TribeGameTests {
     // Founding refuses land that would cover another player's Nest, so the tests that found run in batches of their own.
 
     /** Hands any Nest left within the 5x5-chunk land by earlier tests to {@code p}, so founding isn't refused for it. */
-    private static void ownNestsAround(GameTestHelper helper, ServerPlayer p) {
+    public static void ownNestsAround(GameTestHelper helper, ServerPlayer p) {
         BlockPos at = helper.absolutePos(TOTEM);
         var lo = new net.minecraft.world.level.ChunkPos(at.offset(-40, 0, -40));
         var hi = new net.minecraft.world.level.ChunkPos(at.offset(40, 0, 40));
@@ -81,7 +81,7 @@ public final class TribeGameTests {
     }
 
     /** Other tests' claims can land near this one's Totem as the test grid shifts; free the land first. */
-    private static void freeLand(GameTestHelper helper) {
+    public static void freeLand(GameTestHelper helper) {
         BlockPos at = helper.absolutePos(TOTEM);
         var dim = helper.getLevel().dimension();
         for (int dx = -48; dx <= 48; dx += 16) for (int dz = -48; dz <= 48; dz += 16) {

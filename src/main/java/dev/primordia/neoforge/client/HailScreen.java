@@ -38,10 +38,12 @@ import java.util.Locale;
  */
 public class HailScreen extends Screen {
     private static final Theme T = Theme.DRAFT;
-    private static final int W = 384, H = 228, LEFT = 112, OPTION_H = 23, OPTION_W = 122, TAB_W = 62, TAB_H = 16;
+    private static final int W = 384, H = 228, LEFT = 112, OPTION_H = 23, OPTION_W = 122, TAB_W = 56, TAB_H = 16;
+    /** The yard: a row for each licence, then one for each ship. */
+    private static final int LICENCE_H = 14, SHIP_H = 24, PRICE_W = 70;
     private static final int GOOD = 0xFF8FE08A, WARN = 0xFFFF9A7A;
 
-    private enum Tab { TRADE, JOBS, RELATIONS }
+    private enum Tab { TRADE, JOBS, RELATIONS, YARD }
 
     /** The galaxy map this was opened over, or null. */
     @Nullable private final GalaxyMapScreen map;
@@ -131,6 +133,27 @@ public class HailScreen extends Screen {
         return out;
     }
 
+    /** Something their Shipyard sells: a module by its id or a ship by its code, the price, and why it can't be bought. */
+    private record Good(String id, @Nullable dev.primordia.core.voyage.ship.ShipLayout ship, int price, String no) {}
+
+    private CompoundTag yard() {
+        return data.getCompound("Yard");
+    }
+
+    private List<Good> goods() {
+        List<Good> out = new ArrayList<>();
+        for (Tag t : yard().getList("Modules", Tag.TAG_COMPOUND)) out.add(new Good(((CompoundTag) t).getString("Id"), null, ((CompoundTag) t).getInt("Price"), ((CompoundTag) t).getString("No")));
+        for (Tag t : yard().getList("Ships", Tag.TAG_COMPOUND)) dev.primordia.core.voyage.ship.ShipLayout.decode(((CompoundTag) t).getString("Design"))
+                .ifPresent(l -> out.add(new Good("", l, ((CompoundTag) t).getInt("Price"), ((CompoundTag) t).getString("No"))));
+        return out;
+    }
+
+    private int goodY(List<Good> goods, int i) {
+        int y = top() + 12;
+        for (int k = 0; k < i; k++) y += goods.get(k).ship == null ? LICENCE_H : SHIP_H;
+        return goods.get(i).ship == null ? y : y + 4;
+    }
+
     private void send(String act, String arg) {
         PacketDistributor.sendToServer(new VoyagePayloads.EnvoyAct(data.getString("Planet"), act, arg));
     }
@@ -172,12 +195,26 @@ public class HailScreen extends Screen {
                     button(Tidepool.tr("voyage.hail.hand_in"), x + w - 66, top() + i * h + 5, 60, j.getInt("Have") >= j.getInt("Need"), true, () -> send("job", arg));
                 }
             }
+            case YARD -> {}
             case RELATIONS -> {
                 List<Option> options = options();
                 for (int i = 0; i < options.size(); i++) {
                     Option o = options.get(i);
                     button(o.label, x, top() - 1 + i * OPTION_H, OPTION_W, o.open, false, () -> send(o.act, ""));
                 }
+            }
+        }
+        if (tab == Tab.YARD) {
+            List<Good> goods = goods();
+            boolean open = yard().getString("Shut").isEmpty();
+            for (int i = 0, ships = 0; i < goods.size(); i++) {
+                Good q = goods.get(i);
+                String arg = q.ship == null ? q.id : String.valueOf(ships++);
+                var b = TidepoolButton.tide(Component.literal(q.no.equals("yard_had") ? Tidepool.tr("voyage.yard.had") : Tidepool.tr("voyage.yard.price", q.price)),
+                        z -> send(q.ship == null ? "licence" : "buyship", arg)).bounds(x + w - PRICE_W, goodY(goods, i) + (q.ship == null ? 0 : 4), PRICE_W, LICENCE_H - 1).theme(T)
+                        .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(tip(q)))).build();
+                b.active = open && q.no.isEmpty();
+                addRenderableWidget(b);
             }
         }
         // The local spice, bought from the row under the board.
@@ -297,6 +334,7 @@ public class HailScreen extends Screen {
         switch (tab) {
             case TRADE -> trade(g, x, w);
             case JOBS -> jobs(g, x, w);
+            case YARD -> yard(g, x, w);
             case RELATIONS -> {
                 List<Option> options = options();
                 for (int i = 0; i < options.size(); i++) {
@@ -359,6 +397,43 @@ public class HailScreen extends Screen {
             g.drawString(font, r.pays + (r.glut > 0 ? " ↓" : ""), x + 158, y + 3, col, false);
             y += boardRow();
         }
+    }
+
+    /** What a thing for sale is, and why it can't be bought now. */
+    private String tip(Good q) {
+        String about = q.ship == null ? dev.primordia.core.voyage.ship.Modules.get(q.id).map(v -> v.description()).orElse("") : Tidepool.tr("voyage.yard.ship_tip");
+        return q.no.isEmpty() || q.no.equals("yard_had") ? about : about + "\n" + I18n.get("primordia.msg.voyage.hail.no." + q.no, data.getCompound("About").getString("Name"));
+    }
+
+    private void yard(GuiGraphics g, int x, int w) {
+        var maker = dev.primordia.core.voyage.ship.Makers.get(yard().getString("Maker"));
+        String shut = yard().getString("Shut");
+        List<Good> goods = goods();
+        if (goods.isEmpty() || maker.isEmpty()) {
+            g.drawString(font, Tidepool.tr("voyage.yard.none"), x, top() + 4, T.muted(), false);
+            return;
+        }
+        g.drawString(font, Tidepool.tr("voyage.yard.licences", maker.get().name()), x, top(), T.head(), false);
+        Tidepool.right(g, font, Tidepool.tr("voyage.yard.emeralds", data.getInt("Emeralds")), x + w, top(), T.muted(), false);
+        var skin = dev.primordia.core.voyage.ship.ModuleSkin.current();
+        int trim = data.getCompound("About").getInt("Colour");
+        for (int i = 0; i < goods.size(); i++) {
+            Good q = goods.get(i);
+            int y = goodY(goods, i);
+            boolean ok = shut.isEmpty() && (q.no.isEmpty() || q.no.equals("yard_had"));
+            if (q.ship == null) {
+                var v = dev.primordia.core.voyage.ship.Modules.get(q.id).orElse(null);
+                BeltClient.thumb(g, skin.faces(q.id), ShipClient.ShipRenderer.modules(), skin.height, x + 7, y + 6, 12, trim, 0xFFFFFF);
+                g.drawString(font, Tidepool.fit(font, v == null ? q.id : v.name(), w - PRICE_W - 22), x + 17, y + 3, ok ? T.text() : T.muted(), false);
+            } else {
+                T.card(g, x, y, w - PRICE_W - 4, SHIP_H - 2);
+                BeltClient.thumb(g, dev.primordia.core.voyage.ShipMesh.model(q.ship).faces(), ShipClient.ShipRenderer.modules(), skin.height, x + 14, y + 11, 20, trim, 0xFFFFFF);
+                var st = dev.primordia.core.voyage.ship.ShipStats.of(q.ship);
+                g.drawString(font, Tidepool.fit(font, q.ship.name(), w - PRICE_W - 36), x + 28, y + 3, T.head(), false);
+                g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.yard.ship_line", q.ship.shipClass(), st.seats(), st.cargo()), w - PRICE_W - 36), x + 28, y + 12, T.muted(), false);
+            }
+        }
+        if (!shut.isEmpty()) wrap(g, I18n.get("primordia.msg.voyage.hail.no." + shut, data.getCompound("About").getString("Name")), x, frame().bottom() - 28, w, WARN, 2);
     }
 
     private void jobs(GuiGraphics g, int x, int w) {

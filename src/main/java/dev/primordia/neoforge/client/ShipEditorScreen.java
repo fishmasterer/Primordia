@@ -327,13 +327,18 @@ public class ShipEditorScreen extends Screen {
             out.add(new Entry(null, null, null));
             return out;
         }
-        for (String id : Modules.ids()) if (Modules.get(id).map(v -> group.kinds.contains(v.kind())).orElse(false)) out.add(Entry.of(id));
+        for (String id : Modules.ids()) if (Modules.get(id).map(v -> group.kinds.contains(v.kind()) && shown(id, v)).orElse(false)) out.add(Entry.of(id));
         if (group == Group.WEAPONS || group == Group.TOOLS)
             for (ShipPart t : ShipPart.of(ShipPart.Slot.BELT))
                 if (t != ShipPart.WARD_SHIELD && BeltRules.tool(t).weapon() == (group == Group.WEAPONS)) out.add(Entry.of(t));
         // What you can fit first; what you haven't found yet waits at the bottom.
         out.sort(Comparator.comparing((Entry e) -> !usable(e)));
         return out;
+    }
+
+    /** A maker's module is listed once you may build it or the ship has one, so the list isn't mostly locks. */
+    private boolean shown(String id, ModuleVariant v) {
+        return v.maker().isEmpty() || FlightCheck.available(v, found) || from.count(id) > 0;
     }
 
     /** What keeps something in the list from being yours, or "". */

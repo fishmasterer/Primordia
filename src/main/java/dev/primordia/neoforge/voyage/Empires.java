@@ -1308,6 +1308,13 @@ public final class Empires {
         collect(p, o);
     }
 
+    /** Sends every war party home at once, with nothing won or lost (the Test menu's clean up). */
+    static int callOff() {
+        List<Party> all = List.copyOf(parties.get());
+        all.forEach(Empires::dismiss);
+        return all.size();
+    }
+
     /** Drops everything a test's town and player did, and any war party still standing. */
     public static void forTestsForget(MinecraftServer server, UUID town, UUID player) {
         for (Party party : List.copyOf(parties.get())) if (party.town.equals(town)) dismiss(party);

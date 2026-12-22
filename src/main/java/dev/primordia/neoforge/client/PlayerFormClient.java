@@ -62,6 +62,8 @@ public final class PlayerFormClient {
     public static final KeyMapping SHIP_POWER = new KeyMapping("key.primordia.ship_power", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N, CATEGORY);
     /** The team menu: name, members and where they are, and the leader's controls. */
     public static final KeyMapping TEAM = new KeyMapping("key.primordia.team", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, CATEGORY);
+    /** The Test menu, for operators only: it does nothing for anyone else. */
+    public static final KeyMapping TEST_MENU = new KeyMapping("key.primordia.test_menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_U, CATEGORY);
     /**
      * Hold for the action wheel ({@link ActionWheelScreen}): the journal, stance, play-style ability, heavy move, team
      * menu and camera on one held button. Unbound on the keyboard, which has a key for each; it is for controllers
@@ -86,6 +88,7 @@ public final class PlayerFormClient {
             e.register(HEAVY);
             e.register(SHIP_POWER);
             e.register(ACTIONS);
+            e.register(TEST_MENU);
             for (KeyMapping k : ABILITY) e.register(k);
         }
     }
@@ -177,6 +180,7 @@ public final class PlayerFormClient {
             while (SHIP_POWER.consumeClick()) useShipPower();
             while (JOURNAL.consumeClick()) openJournal();
             while (TEAM.consumeClick()) openTeam();
+            while (TEST_MENU.consumeClick()) TestMenuScreen.key();
             while (ACTIONS.consumeClick()) mc.setScreen(new ActionWheelScreen());
             while (ORDERS.consumeClick()) {
                 if (mc.player.getMainHandItem().getItem() instanceof dev.primordia.neoforge.progress.BoneWhistleItem
