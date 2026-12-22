@@ -340,8 +340,60 @@ public final class ShipClient {
         /** As above, with the landing gear and the ramp part of the way up, 0 to 1. */
         /** As {@link #draw}, to be drawn see-through. */
         static void faint(ShipLayout l, PoseStack pose, MultiBufferSource buffers, int paint) {
-            int trim = l.trimPaint() >= 0 ? l.trimPaint() : paint, plates = l.hullPaint() >= 0 ? l.hullPaint() : 0xFFFFFF;
-            quads(buffers.getBuffer(RenderType.entityTranslucentCull(modules())), pose, ShipMesh.model(l).faces(), ModuleSkin.current().height, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, trim, plates);
+            quads(buffers.getBuffer(RenderType.entityTranslucentCull(modules())), pose, ShipMesh.model(l).faces(), ModuleSkin.current().height, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+                    Coats.of(l, paint), 0, 0, 0xFF);
+        }
+
+        /** How bright engine glow is drawn, 0 to 1: the Shipyard's Test button lights the engines up from dark. Render thread only. */
+        static float glowLevel = 1;
+
+        /** As {@link #draw}, see-through and in one colour: Walk mode's planned modules, blue for what is added and red for what comes off. */
+        static void ghost(ShipMesh.Model m, PoseStack pose, MultiBufferSource buffers, int rgb, int alpha) {
+            quads(buffers.getBuffer(RenderType.entityTranslucentCull(modules())), pose, m.faces(), ModuleSkin.current().height, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+                    Coats.flat(rgb), 0, 0, alpha);
+        }
+
+        /**
+         * What each face is painted: the ship's plates, trim and glow, and the sections painted their own way by cell.
+         * Trim left alone takes the owner's colour, plates white, and glow as the module file has it.
+         */
+        record Coats(int plates, int trim, int glow, java.util.Map<Integer, int[]> cells, boolean flat) {
+            static final Coats NONE = new Coats(0xFFFFFF, 0xFFFFFF, 0xFFFFFF, java.util.Map.of(), false);
+
+            static Coats of(ShipLayout l, int paint) {
+                int plates = l.hullPaint() >= 0 ? l.hullPaint() : 0xFFFFFF, trim = l.trimPaint() >= 0 ? l.trimPaint() : paint, glow = l.glowPaint() >= 0 ? l.glowPaint() : 0xFFFFFF;
+                if (l.coats().isEmpty()) return new Coats(plates, trim, glow, java.util.Map.of(), false);
+                java.util.Map<Integer, int[]> cells = new java.util.HashMap<>();
+                for (ShipLayout.Coat c : l.coats())
+                    cells.put(ShipMesh.cellKey(c.x(), c.y(), c.z()), new int[]{c.plates() >= 0 ? c.plates() : plates, c.trim() >= 0 ? c.trim() : trim, c.glow() >= 0 ? c.glow() : glow});
+                return new Coats(plates, trim, glow, cells, false);
+            }
+
+            /** Everything one colour. */
+            static Coats flat(int rgb) {
+                return new Coats(rgb, rgb, rgb, java.util.Map.of(), true);
+            }
+
+            /** The colour a face of this material in this cell is tinted. */
+            int tint(ShipMesh.Mat m, int cell) {
+                if (flat) return plates;
+                if (m == ShipMesh.Mat.GLOW && glowLevel < 1) return dim(tint0(m, cell), glowLevel);
+                return tint0(m, cell);
+            }
+
+            private static int dim(int rgb, float k) {
+                return (int) ((rgb >> 16 & 255) * k) << 16 | (int) ((rgb >> 8 & 255) * k) << 8 | (int) ((rgb & 255) * k);
+            }
+
+            private int tint0(ShipMesh.Mat m, int cell) {
+                int[] own = cell < 0 ? null : cells.get(cell);
+                return switch (m) {
+                    case HULL -> own != null ? own[0] : plates;
+                    case TRIM -> own != null ? own[1] : trim;
+                    case GLOW -> own != null ? own[2] : glow;
+                    default -> 0xFFFFFF;
+                };
+            }
         }
 
         public static void draw(ShipLayout l, PoseStack pose, MultiBufferSource buffers, int light, int overlay, int paint, float gear, float ramp) {
@@ -350,21 +402,21 @@ public final class ShipClient {
 
         /** As above, with a model that isn't all of the ship. */
         static void draw(ShipMesh.Model m, ShipLayout l, PoseStack pose, MultiBufferSource buffers, int light, int overlay, int paint, float gear, float ramp) {
-            int trim = l.trimPaint() >= 0 ? l.trimPaint() : paint, plates = l.hullPaint() >= 0 ? l.hullPaint() : 0xFFFFFF;
-            if (!m.faces().isEmpty()) quads(buffers.getBuffer(RenderType.entityCutoutNoCull(modules())), pose, m.faces(), ModuleSkin.current().height, light, overlay, trim, plates, gear, ramp);
-            if (!m.tools().isEmpty()) quads(buffers.getBuffer(RenderType.entityCutoutNoCull(PARTS)), pose, m.tools(), ShipMesh.partsHeight(), light, overlay, trim, plates);
+            Coats coats = Coats.of(l, paint);
+            if (!m.faces().isEmpty()) quads(buffers.getBuffer(RenderType.entityCutoutNoCull(modules())), pose, m.faces(), ModuleSkin.current().height, light, overlay, coats, gear, ramp, 0xFF);
+            if (!m.tools().isEmpty()) quads(buffers.getBuffer(RenderType.entityCutoutNoCull(PARTS)), pose, m.tools(), ShipMesh.partsHeight(), light, overlay, coats, 0, 0, 0xFF);
         }
 
         static void quads(VertexConsumer vc, PoseStack pose, java.util.List<ShipMesh.Face> faces, float ah, int light, int overlay, int paint, int plates) {
-            quads(vc, pose, faces, ah, light, overlay, paint, plates, 0, 0);
+            quads(vc, pose, faces, ah, light, overlay, new Coats(plates, paint, 0xFFFFFF, java.util.Map.of(), false), 0, 0, 0xFF);
         }
 
-        private static void quads(VertexConsumer vc, PoseStack pose, java.util.List<ShipMesh.Face> faces, float ah, int light, int overlay, int paint, int plates, float gear, float ramp) {
+        private static void quads(VertexConsumer vc, PoseStack pose, java.util.List<ShipMesh.Face> faces, float ah, int light, int overlay, Coats coats, float gear, float ramp, int alpha) {
             var last = pose.last();
             float aw = ShipMesh.ATLAS_W;
             for (ShipMesh.Face f : faces) {
                 ShipMesh.Mat m = f.box().mat();
-                int argb = 0xFF000000 | (m == ShipMesh.Mat.TRIM ? paint : m == ShipMesh.Mat.HULL ? plates : 0xFFFFFF);
+                int argb = alpha << 24 | coats.tint(m, f.cell());
                 ShipMesh.Moves moves = f.box().moves();
                 float up = moves == ShipMesh.Moves.STILL ? 0 : ShipMesh.folded(moves) * (moves == ShipMesh.Moves.GEAR ? gear : ramp);
                 int lit = m.lit() ? LightTexture.FULL_BRIGHT : light;
