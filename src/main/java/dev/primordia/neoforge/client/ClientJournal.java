@@ -53,6 +53,7 @@ public final class ClientJournal {
     static String keyName(String token) {
         KeyMapping k = switch (token) {
             case "journal" -> PlayerFormClient.JOURNAL;
+            case "evade" -> EvadeClient.EVADE;
             case "stance" -> PlayerFormClient.STANCE;
             case "ability1" -> PlayerFormClient.ABILITY[0];
             case "ability2" -> PlayerFormClient.ABILITY[1];

@@ -1708,6 +1708,120 @@
       }
     ]
   },
+  "combat.brace": {
+    "subtitle": "subtitles.primordia.combat.brace",
+    "sounds": [
+      {
+        "name": "minecraft:item/shield/block1",
+        "pitch": 0.846
+      },
+      {
+        "name": "minecraft:item/shield/block1",
+        "pitch": 0.9
+      },
+      {
+        "name": "minecraft:item/shield/block1",
+        "pitch": 0.954
+      },
+      {
+        "name": "minecraft:item/shield/block2",
+        "pitch": 0.846
+      },
+      {
+        "name": "minecraft:item/shield/block2",
+        "pitch": 0.9
+      },
+      {
+        "name": "minecraft:item/shield/block2",
+        "pitch": 0.954
+      },
+      {
+        "name": "minecraft:item/shield/block3",
+        "pitch": 0.846
+      },
+      {
+        "name": "minecraft:item/shield/block3",
+        "pitch": 0.9
+      },
+      {
+        "name": "minecraft:item/shield/block3",
+        "pitch": 0.954
+      },
+      {
+        "name": "minecraft:item/shield/block4",
+        "pitch": 0.846
+      },
+      {
+        "name": "minecraft:item/shield/block4",
+        "pitch": 0.9
+      },
+      {
+        "name": "minecraft:item/shield/block4",
+        "pitch": 0.954
+      },
+      {
+        "name": "minecraft:item/shield/block5",
+        "pitch": 0.846
+      },
+      {
+        "name": "minecraft:item/shield/block5",
+        "pitch": 0.9
+      },
+      {
+        "name": "minecraft:item/shield/block5",
+        "pitch": 0.954
+      }
+    ]
+  },
+  "combat.brace_break": {
+    "subtitle": "subtitles.primordia.combat.brace_break",
+    "sounds": [
+      {
+        "name": "minecraft:random/break",
+        "pitch": 0.9,
+        "weight": 12
+      }
+    ]
+  },
+  "combat.parry": {
+    "subtitle": "subtitles.primordia.combat.parry",
+    "sounds": [
+      {
+        "name": "minecraft:item/trident/ground_impact1",
+        "volume": 0.9,
+        "pitch": 1.5,
+        "weight": 3
+      },
+      {
+        "name": "minecraft:item/trident/ground_impact2",
+        "volume": 0.9,
+        "pitch": 1.5,
+        "weight": 3
+      },
+      {
+        "name": "minecraft:item/trident/ground_impact3",
+        "volume": 0.9,
+        "pitch": 1.5,
+        "weight": 3
+      },
+      {
+        "name": "minecraft:item/trident/ground_impact4",
+        "volume": 0.9,
+        "pitch": 1.5,
+        "weight": 3
+      }
+    ]
+  },
+  "combat.winded": {
+    "subtitle": "subtitles.primordia.combat.winded",
+    "sounds": [
+      {
+        "name": "minecraft:random/breath",
+        "pitch": 0.8,
+        "weight": 12
+      }
+    ]
+  },
   "combat.stagger": {
     "subtitle": "subtitles.primordia.combat.stagger",
     "sounds": [

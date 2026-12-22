@@ -117,6 +117,14 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> GLINT = register("combat.glint");
     /** Creature is about to strike hard. */
     public static final DeferredHolder<SoundEvent, SoundEvent> GLINT_RED = register("combat.glint_red");
+    /** Blow braced. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BRACE = register("combat.brace");
+    /** Brace breaks. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BRACE_BREAK = register("combat.brace_break");
+    /** Blow parried. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> PARRY = register("combat.parry");
+    /** Breath runs out. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> WINDED = register("combat.winded");
     /** Creature staggers. */
     public static final DeferredHolder<SoundEvent, SoundEvent> STAGGER = register("combat.stagger");
     /** Creature leaps. */
