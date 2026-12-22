@@ -64,6 +64,9 @@ public final class Jobs {
 
     static void register() {
         WorldClock.everyPlayer(100, Jobs::notice);
+        NeoForge.EVENT_BUS.addListener((DeedEvent e) -> {
+            if (e.getDeed().equals(DeedEvent.WORLD_RAISED)) Voyage.town(e.getServerPlayer()).ifPresent(t -> EmpireHails.deed(e.getServerPlayer().server, t.id(), EmpireDeeds.WORLD_RAISED));
+        });
         NeoForge.EVENT_BUS.addListener((LivingDeathEvent e) -> {
             if (e.getEntity() instanceof Voids.CorsairEntity && e.getSource().getEntity() instanceof ServerPlayer p) corsairDown(p, Galaxies.at(p));
         });
@@ -72,23 +75,21 @@ public final class Jobs {
     // ---- deeds the empires hear of ----------------------------------------------------------------------------
 
     /**
-     * Looks at what a player has newly done. Track D: when worlds are raised and lowered by climate, call
-     * {@link EmpireHails#deed} with {@code WORLD_RAISED} or {@code WORLD_LOWERED} and drop the outposts' part here.
-     * Track C: call it with {@code HERD_LIFTED} when a whole herd is taken.
+     * Looks at what a player has newly charted and surveyed. A world raised is heard from its {@link DeedEvent}. Nothing
+     * strips a world or lifts a whole herd yet: what does should call {@link EmpireHails#deed} with
+     * {@code WORLD_LOWERED} or {@code HERD_LIFTED}. A world slipping back on its own is no deed of anyone's.
      */
     static void notice(ServerPlayer p) {
         Town town = Voyage.town(p).orElse(null);
         if (town == null) return;
         Voyage.Data v = Voyage.Data.get(p.server);
-        int surveyed = 0, raised = 0;
+        int surveyed = 0;
         for (String planet : v.planetsOf(p.getUUID())) for (String f : v.firsts(p.getUUID(), planet)) if (f.startsWith(SurveyRules.SPECIES)) surveyed++;
-        for (var o : v.outposts(town.id()).values()) raised += o.stage().ordinal();
-        int[] now = {Galaxies.Data.get(p.server).charted(town.id()).size(), surveyed, raised};
+        int[] now = {Galaxies.Data.get(p.server).charted(town.id()).size(), surveyed};
         int[] was = seen.get().put(p.getUUID(), now);
         if (was == null) return;
         if (now[0] > was[0]) EmpireHails.deed(p.server, town.id(), EmpireDeeds.CHART_STAR);
         if (now[1] > was[1]) EmpireHails.deed(p.server, town.id(), EmpireDeeds.SURVEY_SPECIES);
-        if (now[2] > was[2]) EmpireHails.deed(p.server, town.id(), EmpireDeeds.WORLD_RAISED);
     }
 
     /** A player brought a Corsair down at a star: it counts for every job their town has open there. */

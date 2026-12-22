@@ -2955,7 +2955,7 @@ public final class TownGameTests {
 
     /**
      * The outer planets: Verdance's and Loft's apexes ask for two displays and nothing else, and Fallow, the dead
-     * world, has no apex at all. Its Waymark stays dark until the land round the town's outpost there is Living.
+     * world, has no apex at all. Its Waymark stays dark until the planet is Living and the town has a colony there.
      */
     @GameTest(template = "floor", batch = "voyage_life", timeoutTicks = 100)
     public static void outerApexesAskForTwoDisplaysAndFallowWakesWhenItsLandLives(GameTestHelper helper) {
@@ -2989,13 +2989,12 @@ public final class TownGameTests {
                     dev.primordia.neoforge.voyage.PlanetLife::isApex).isEmpty(), "No apex wakes on a dead world");
             dev.primordia.neoforge.voyage.PlanetLife.forTestsUseWaymark(p, level, at);
             helper.assertTrue(!dev.primordia.neoforge.voyage.PlanetLife.firsts(p, fallow).contains(dev.primordia.core.voyage.SurveyRules.WAYMARK), "Dark with no outpost");
-            // An outpost whose land is only Settled isn't enough; Living is.
-            java.util.function.IntConsumer outpost = terra -> dev.primordia.neoforge.voyage.Voyage.Data.get(server).putOutpost(new dev.primordia.core.voyage.Outpost(
-                    town.id(), fallow, "primordia:fallow", 0, 64, 0, java.util.List.of(), java.util.List.of(), 0, 0, java.util.List.of(), terra, 0));
-            outpost.accept(dev.primordia.core.voyage.TerraRules.Stage.LIVING.points - 1);
+            // A colony on a planet that is only Settled isn't enough; Living is.
+            dev.primordia.neoforge.voyage.Voyage.Data.get(server).putOutpost(dev.primordia.core.voyage.Outpost.found(town.id(), fallow, "primordia:fallow", 0, 64, 0, 0));
+            dev.primordia.neoforge.voyage.Climates.forTestsLevel(server, fallow, 2);
             dev.primordia.neoforge.voyage.PlanetLife.forTestsUseWaymark(p, level, at);
-            helper.assertTrue(!dev.primordia.neoforge.voyage.PlanetLife.firsts(p, fallow).contains(dev.primordia.core.voyage.SurveyRules.WAYMARK), "Dark until the land is Living");
-            outpost.accept(dev.primordia.core.voyage.TerraRules.Stage.LIVING.points);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.PlanetLife.firsts(p, fallow).contains(dev.primordia.core.voyage.SurveyRules.WAYMARK), "Dark until the planet is Living");
+            dev.primordia.neoforge.voyage.Climates.forTestsLevel(server, fallow, 3);
             helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.living(p, fallow), "The land is Living");
             dev.primordia.neoforge.voyage.PlanetLife.forTestsUseWaymark(p, level, at);
             var firsts = dev.primordia.neoforge.voyage.PlanetLife.firsts(p, fallow);
@@ -3005,6 +3004,7 @@ public final class TownGameTests {
         } finally {
             level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
             dev.primordia.neoforge.voyage.Voyage.Data.get(server).forTestsRemoveOutpost(town.id(), fallow);
+            dev.primordia.neoforge.voyage.Climates.forTestsForget(server, fallow);
             dev.primordia.neoforge.voyage.PlanetLife.forTestsForget(server, p.getUUID(), fallow);
         }
     }
@@ -3502,6 +3502,7 @@ public final class TownGameTests {
             p.teleportTo(level, pad.getX() + 0.5, pad.getY() + 1, pad.getZ() + 2.5, 0, 0);
             dev.primordia.neoforge.voyage.Voyage.forTestsBody(p).ifPresent(net.minecraft.world.entity.Entity::discard);
             dev.primordia.neoforge.voyage.Outposts.forTestsForget(server, town.id());
+            dev.primordia.neoforge.voyage.Climates.forTestsForget(server, "primordia:the_end");
             for (BlockPos b : BlockPos.betweenClosed(site.offset(-7, -1, -7), site.offset(7, 0, 7))) end.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState());
             for (int cx = -1; cx <= 1; cx++) for (int cz = -1; cz <= 1; cz++) end.setChunkForced((site.getX() >> 4) + cx, (site.getZ() >> 4) + cz, false);
             level.setBlockAndUpdate(chest, Blocks.AIR.defaultBlockState());
@@ -3586,7 +3587,7 @@ public final class TownGameTests {
                         "A colonist belongs to the town: " + dev.primordia.neoforge.ownership.Ownership.owner(kin));
             }
             helper.assertTrue(dev.primordia.neoforge.voyage.Outposts.found(p, end, site.east(40))
-                    .equals(java.util.Optional.of(dev.primordia.core.voyage.ColonyRules.Refusal.HAS_ONE)), "One outpost a planet");
+                    .equals(java.util.Optional.of(dev.primordia.core.voyage.ColonyRules.Refusal.FULL)), "A Barren planet holds one colony");
             helper.assertTrue(V.beacon(p.getUUID(), "minecraft:the_end").orElseThrow().equals(site), "You wake at the outpost");
             helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.found(p).contains(dev.primordia.core.voyage.ShipRules.OUTPOST_FIND), "The first outpost brings the Hauler");
 
@@ -3608,7 +3609,7 @@ public final class TownGameTests {
             helper.assertTrue(dev.primordia.neoforge.civ.TownBuildings.place(p, end, dev.primordia.core.civ.TownBuilding.HOUSE, plotA).isEmpty(), "A plot holds one building");
             helper.assertTrue(data.buildings(town.id()).stream().noneMatch(b -> b.order().equals(house.get().id())), "It is the outpost's building, not the town's");
             outpost = dev.primordia.neoforge.voyage.Outposts.here(p, end).orElseThrow();
-            helper.assertTrue(outpost.buildings().size() == 1 && dev.primordia.core.voyage.ColonyRules.made(outpost) == 1, "Unfinished, it adds nothing yet");
+            helper.assertTrue(outpost.buildings().size() == 1 && dev.primordia.core.voyage.ColonyRules.made(outpost, dev.primordia.core.voyage.TerraRules.Stage.BARREN) == 1, "Unfinished, it adds nothing yet");
 
             // No Workshop, no refit out here; with one, the Ship Editor opens at the outpost.
             var there = dev.primordia.neoforge.voyage.Voyage.forTestsRecall(p, end, site.offset(3, 0, 0));
@@ -3617,7 +3618,7 @@ public final class TownGameTests {
             helper.assertTrue(shop.isPresent(), "A Workshop is planned");
             dev.primordia.neoforge.voyage.Outposts.forTestsFinish(server, outpost);
             outpost = dev.primordia.neoforge.voyage.Outposts.here(p, end).orElseThrow();
-            helper.assertTrue(dev.primordia.core.voyage.ColonyRules.made(outpost) == 2 && outpost.has(dev.primordia.core.civ.TownBuilding.WORKSHOP), "Finished: two lots a day and a Workshop");
+            helper.assertTrue(dev.primordia.core.voyage.ColonyRules.made(outpost, dev.primordia.core.voyage.TerraRules.Stage.BARREN) == 2 && outpost.has(dev.primordia.core.civ.TownBuilding.WORKSHOP), "Finished: two lots a day and a Workshop");
             helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.refit(p, site, starter.withName("Bulwark").with(P).encode()), "The Workshop refits the ship parked there (a part taken off is free)");
             helper.assertTrue(there.design().tools().equals(List.of(P)) && there.stats().rows() == 1, "Refitted away from home");
             dev.primordia.neoforge.voyage.Outposts.forTestsTick(server);
@@ -3647,35 +3648,31 @@ public final class TownGameTests {
             for (int i = 0; i < box.getContainerSize(); i++) stored += box.getItem(i).getCount();
             helper.assertTrue(stored == owed, "Everything arrived: " + stored + " of " + owed);
 
-            // Terraforming: an Emitter by the outpost moves the land on every dawn, and the world follows.
-            var TF = dev.primordia.core.voyage.TerraRules.Stage.LIVING;
-            BlockPos emitter = site.offset(6, 0, 0), patch = site.offset(6, -1, 6);
-            end.setBlockAndUpdate(emitter, dev.primordia.neoforge.voyage.Terraform.EMITTER.get().defaultBlockState());
-            helper.assertTrue(dev.primordia.neoforge.voyage.Terraform.placed(p, end, emitter), "An Emitter by the outpost joins it");
-            end.setBlockAndUpdate(patch, Blocks.END_STONE.defaultBlockState());
-            end.setBlockAndUpdate(patch.above(), Blocks.AIR.defaultBlockState());
+            // A climate device by the colony joins the planet's, and leaves when it is broken.
+            BlockPos pump = site.offset(6, 0, 0);
+            var kind = dev.primordia.core.voyage.Climate.Device.AIR_PUMP;
+            end.setBlockAndUpdate(pump, dev.primordia.neoforge.voyage.Terraform.AIR_PUMP.get().defaultBlockState());
+            helper.assertTrue(dev.primordia.neoforge.voyage.Terraform.placed(p, end, pump, kind), "An Air Pump by the colony joins the planet");
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Terraform.placed(p, end, site.offset(60, 0, 0), kind), "One out of reach doesn't");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Climates.forTestsDevices(server, "primordia:the_end") == 1, "One device");
+            end.setBlockAndUpdate(pump, Blocks.AIR.defaultBlockState());
+            helper.assertTrue(dev.primordia.neoforge.voyage.Climates.forTestsDevices(server, "primordia:the_end") == 0, "A broken device leaves the planet");
+            helper.assertTrue(!dev.primordia.neoforge.voyage.ColonyDesk.act(p, site.offset(3, 0, 0), "sell", ""), "The screen acts only at an Outpost block");
+            p.teleportTo(end, site.getX() + 1.5, site.getY(), site.getZ() + 0.5, 0, 0);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.ColonyDesk.act(p, site, "sell", "primordia:nowhere"), "A route can't sell where there is no Trade Post");
+            helper.assertTrue(dev.primordia.neoforge.voyage.ColonyDesk.act(p, site, "sell", "primordia:hush"), "It can sell at a real one");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Outposts.here(p, end).orElseThrow().sells().equals("primordia:hush"), "The route remembers it");
+
+            // Raiders while a teammate is there: a fight. Beaten, they take nothing.
+            dev.primordia.neoforge.voyage.Climates.forTestsStrike(server, dev.primordia.neoforge.voyage.Outposts.here(p, end).orElseThrow(), dev.primordia.core.voyage.Threats.Kind.RAID);
             outpost = dev.primordia.neoforge.voyage.Outposts.here(p, end).orElseThrow();
-            helper.assertTrue(outpost.emitters().size() == 1 && outpost.stage() == dev.primordia.core.voyage.TerraRules.Stage.BARREN, "It starts barren");
-            helper.assertFalse(dev.primordia.neoforge.voyage.Terraform.forTestsGreen(end, outpost, patch.getX(), patch.getZ()), "Barren land does not change");
-            outpost = dev.primordia.neoforge.voyage.Terraform.forTestsGrow(server, end, outpost, 3);
-            helper.assertTrue(outpost.stage() == dev.primordia.core.voyage.TerraRules.Stage.STIRRING && outpost.shifted() > 0, "Three dawns stir the land: " + outpost.terra() + ", shifted " + outpost.shifted());
-            helper.assertTrue(end.getBiome(site).is(net.minecraft.world.level.biome.Biomes.SAVANNA), "The air at the outpost shifted");
-            // The three dawns green spots of their own choosing, and now and then one is this patch: then it is soil already.
-            boolean already = end.getBlockState(patch).is(Blocks.DIRT);
-            helper.assertTrue((already || dev.primordia.neoforge.voyage.Terraform.forTestsGreen(end, outpost, patch.getX(), patch.getZ())) && end.getBlockState(patch).is(Blocks.DIRT),
-                    "Bare ground turns to soil: " + end.getBlockState(patch) + " at " + patch + ", chunk loaded " + end.hasChunk(patch.getX() >> 4, patch.getZ() >> 4));
-            helper.assertFalse(dev.primordia.neoforge.voyage.Terraform.forTestsLiving(p), "Stirring land still needs gear");
-            int madeBefore = dev.primordia.core.voyage.ColonyRules.made(outpost);
-            outpost = dev.primordia.neoforge.voyage.Terraform.forTestsGrow(server, end, outpost, 30);
-            helper.assertTrue(outpost.stage() == TF && dev.primordia.core.voyage.ColonyRules.made(outpost) == madeBefore + TF.lots, "A month of dawns brings it alive, and it makes more");
-            helper.assertTrue(end.getBiome(site).is(net.minecraft.world.level.biome.Biomes.FLOWER_FOREST), "The air shifted again");
-            dev.primordia.neoforge.voyage.Terraform.forTestsGreen(end, outpost, patch.getX(), patch.getZ());
-            helper.assertTrue(end.getBlockState(patch).is(Blocks.GRASS_BLOCK), "Soil turns to grass");
-            helper.assertTrue(dev.primordia.neoforge.voyage.Terraform.forTestsLiving(p), "The hazards stop inside a Living outpost's green");
-            end.setBlockAndUpdate(site.offset(6, 0, 1), dev.primordia.neoforge.voyage.Terraform.EMITTER.get().defaultBlockState());
-            dev.primordia.neoforge.voyage.Terraform.placed(p, end, site.offset(6, 0, 1));
-            end.setBlockAndUpdate(site.offset(6, 0, 1), Blocks.AIR.defaultBlockState());
-            helper.assertTrue(dev.primordia.neoforge.voyage.Outposts.here(p, end).orElseThrow().emitters().size() == 1, "A broken Emitter leaves the outpost");
+            helper.assertTrue(dev.primordia.neoforge.voyage.ColonyThreats.forTestsWaiting(outpost), "A teammate in the star system gets to answer it");
+            dev.primordia.neoforge.voyage.ColonyThreats.forTestsSecond(server);
+            var raiders = dev.primordia.neoforge.voyage.ColonyThreats.forTestsParty(outpost);
+            helper.assertTrue(raiders.size() == 3, "Three raiders come: " + raiders.size());
+            raiders.forEach(net.minecraft.world.entity.Entity::discard);
+            dev.primordia.neoforge.voyage.ColonyThreats.forTestsSecond(server);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.ColonyThreats.forTestsWaiting(outpost), "Beaten, it is over");
 
             // It all survives a restart.
             var again = dev.primordia.neoforge.voyage.Voyage.forTestsReload(server);

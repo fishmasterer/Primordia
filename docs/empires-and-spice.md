@@ -17,8 +17,10 @@ in the project's `research/voyage.md`, "Empires and spice". Every name here is a
 | Skyanise | Loft | 3 | 8 |
 | Dustroot | Fallow, once its land is Living | 3 | 14 |
 
-- A lot is 4 items. An outpost gathers 2 a dawn (more on better land) into a store of 16; use the Outpost block to
-  collect it. A Trade Post also sells 4 lots a day of its own planet's spice.
+- A lot is 4 items. A colony gathers 2 a dawn (more on better land), and more with a Works by a spice vent, into a
+  store of 16 (see `docs/colonies.md`). Use the Outpost block to collect it or to set its route to a post.
+- Every made planet grows one of the seven spices, rolled from the world seed and its address; dearer ones on fewer.
+- A Trade Post also sells 4 lots a day of its own planet's spice.
 - A post pays `base x demand x drift x glut` (`SpiceRules`): half on the planet where it grows, a quarter more for
   each ring between, half as much again if its empire craves it, a daily drift of a quarter either way, a tenth
   less for each lot sold there lately (floor 40%, clearing by a third each dawn), a quarter more for an ally.
@@ -39,8 +41,8 @@ The four written ones, nearest to home. The rest are in "The galaxy's empires".
 - Use a Trade Post or its envoy. Standing is the same meter and stances towns use (`RelationLedger`, side kind
   `empire`): alliance at 70, peace at -9, one stance change a day.
 - **War:** its posts turn you away, and a war party (3 plus the planet's ring) meets you once a day where it has a
-  post. Near your outpost the party is a strike: if it holds the Outpost block for 20 seconds it takes the spice in
-  the store and nothing else. Three beaten parties and the empire asks for peace with 16 spice.
+  post. Near your outpost the party is a strike: if it holds the Outpost block for 20 seconds it takes at
+  most a quarter of the spice in the store and nothing else. Three beaten parties and the empire asks for peace with 16 spice.
 - **Alliance:** 16 spice as a gift, a quarter more at its posts, and its enemies cool toward you by 15.
 - **Each dawn** (`EmpirePolitics`) the empires' own meters drift by trait and chance; they ally at 70, go to war at
   the temperament's threshold, make peace after 6 days (2 with an Envoy empire beside them), and the winner of a war

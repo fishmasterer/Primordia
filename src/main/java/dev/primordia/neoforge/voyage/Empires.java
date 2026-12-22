@@ -15,6 +15,7 @@ import dev.primordia.core.galaxy.EmpireGen;
 import dev.primordia.core.galaxy.EmpireLand;
 import dev.primordia.core.galaxy.Galaxy;
 import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.voyage.ColonyRules;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.EmpireDeeds;
 import dev.primordia.core.voyage.EmpirePolitics;
@@ -776,12 +777,10 @@ public final class Empires {
         }
     }
 
-    /** Whether a player stands on land their own outpost has made Living. The Gloam cannot live there. */
+    /** Whether a player stands on a planet their town has a colony on and that is Living. The Gloam cannot live there. */
     static boolean onLivingLand(ServerPlayer p, Town town, String planetId) {
         Outpost o = Voyage.Data.get(p.server).outposts(town.id()).get(planetId);
-        if (o == null || o.stage() != TerraRules.Stage.LIVING) return false;
-        double reach = (o.stage().chunks + 1) * 16.0;
-        return o.distanceSq(p.getX(), p.getZ()) <= reach * reach;
+        return o != null && Climates.stage(p.server, planetId) == TerraRules.Stage.LIVING;
     }
 
     static boolean standing(UUID town, String empireId, String planetId) {
@@ -874,13 +873,14 @@ public final class Empires {
         }
     }
 
-    /** A strike that reached the outpost: the spice in its store is taken. Nothing else is touched, ever. */
+    /** A strike that reached the outpost: a quarter of the spice in its store is taken. Nothing else is touched, ever. */
     static void plunder(MinecraftServer server, Party party) {
         Data d = Data.get(server);
         int had = stored(server, party.town, party.planet);
-        d.stores.put(key(party.town, party.planet), new long[]{0, WorldClock.day(server)});
+        int took = dev.primordia.core.voyage.Threats.loss(had, 0, false); // never more than a quarter, as at any colony
+        d.stores.put(key(party.town, party.planet), new long[]{had - took, WorldClock.day(server)});
         d.setDirty();
-        tell(server, party.town, Notify.Tone.DANGER, "voyage.empire.plundered", get(party.empire).map(Empire::name).orElse("?"), had);
+        tell(server, party.town, Notify.Tone.DANGER, "voyage.empire.plundered", get(party.empire).map(Empire::name).orElse("?"), took);
         dismiss(party);
     }
 
@@ -934,7 +934,7 @@ public final class Empires {
 
     // ---- an outpost's spice -----------------------------------------------------------------------------------
 
-    /** Spice waiting in a town's outpost on a planet. It gathers every dawn whether or not anyone is there. */
+    /** Spice waiting in a town's outpost, by its key ({@link Outpost#key}: the planet's id for the first there). It gathers every dawn whether or not anyone is there. */
     public static int stored(MinecraftServer server, UUID town, String planetId) {
         Outpost o = Voyage.Data.get(server).outposts(town).get(planetId);
         if (o == null) return 0;
@@ -946,22 +946,39 @@ public final class Empires {
             Data.get(server).setDirty();
             return 0;
         }
-        return SpiceRules.stored((int) s[0], today - s[1], SpiceRules.gathers(planetId, o.stage()));
+        return SpiceRules.stored((int) s[0], today - s[1], Outposts.spiceADawn(server, o), ColonyRules.spiceRoom(o));
+    }
+
+    /** Sets what waits in a colony's store as of today. */
+    static void setStored(MinecraftServer server, Outpost o, int n) {
+        Data.get(server).stores.put(key(o.town(), o.key()), new long[]{Math.max(0, n), WorldClock.day(server)});
+        Data.get(server).setDirty();
+    }
+
+    /** A colony's route sells lots at a planet's post at {@link SpiceRules#BY_ROUTE} of the counter's price. The emeralds, or 0 if it won't trade. */
+    static int sellByRoute(MinecraftServer server, UUID town, String postPlanet, Spice s, int lots) {
+        String empireId = postEmpire(server, postPlanet).orElse(null);
+        if (empireId == null || !EmpireRules.trades(relation(server, town, empireId).stance())) return 0;
+        Data d = Data.get(server);
+        int paid = 0;
+        for (int i = 0; i < lots; i++) {
+            paid += SpiceRules.byRoute(pays(server, town, postPlanet, s));
+            d.glut.put(key(postPlanet, s.id), new long[]{SpiceRules.glutAfterSale(glut(server, postPlanet, s), 1), WorldClock.day(server)});
+        }
+        d.setDirty();
+        EmpireRealms.Data realms = EmpireRealms.Data.get(server);
+        if (realms.pacts.computeIfPresent(key(town, empireId), (k, n) -> n + lots) != null) realms.setDirty(); // a route's lots count along a pact too
+        return paid;
     }
 
     /** A teammate at the Outpost block takes the spice it has gathered. */
     static void collect(ServerPlayer p, Outpost o) {
-        Optional<Spice> s = Spice.ofPlanet(o.planet());
-        if (s.isEmpty()) return;
-        int n = stored(p.server, o.town(), o.planet());
-        Data d = Data.get(p.server);
-        d.stores.put(key(o.town(), o.planet()), new long[]{0, WorldClock.day(p.server)});
-        d.setDirty();
-        int perDawn = SpiceRules.gathers(o.planet(), o.stage());
-        if (n > 0) give(p, item(s.get()), n);
-        if (n > 0) Notify.chat(p, Notify.Tone.NEWS, "voyage.spice.collected", n, Component.translatable(item(s.get()).getDescriptionId()), perDawn, SpiceRules.STORE);
-        else if (perDawn > 0) Notify.chat(p, Notify.Tone.NOTE, "voyage.spice.none_yet", Component.translatable(item(s.get()).getDescriptionId()), perDawn, SpiceRules.STORE);
-        else Notify.chat(p, Notify.Tone.NOTE, "voyage.spice.dead_land", Component.translatable(item(s.get()).getDescriptionId()));
+        Optional<Spice> s = Climates.spice(p.server, o.planet());
+        int n = stored(p.server, o.town(), o.key());
+        if (s.isEmpty() || n <= 0) return;
+        setStored(p.server, o, 0);
+        give(p, item(s.get()), n);
+        Notify.bar(p, Notify.Tone.NEWS, "voyage.spice.collected", n, Component.translatable(item(s.get()).getDescriptionId()));
     }
 
     // ---- dawn: the empires act on each other ------------------------------------------------------------------

@@ -133,7 +133,7 @@ public final class WildSpawner {
         if (niche.slot() >= 0) {
             herd = CreatureEntity.herd(seed, niche.slot(), niche.context() == Niche.Context.LAND, at);
         } else { // a niche with a species of its own
-            var biome = level.getBiome(at);
+            var biome = dev.primordia.neoforge.voyage.TerraChunks.nativeBiome(level, at);
             var design = dev.primordia.neoforge.progress.WildSpawns.designForNiche(level, SpawnProbe.biomeId(biome), biome, niche);
             dev.primordia.neoforge.species.SpeciesRegistry.get(level.getServer()).ensureWild(design, design.name());
             herd = CreatureEntity.herd(seed, design);

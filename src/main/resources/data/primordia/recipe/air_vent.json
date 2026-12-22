@@ -3,7 +3,7 @@
   "category": "misc",
   "pattern": [
     "IGI",
-    "GBG",
+    "GXG",
     "IRI"
   ],
   "key": {
@@ -13,15 +13,15 @@
     "G": {
       "item": "minecraft:glass"
     },
-    "B": {
-      "item": "minecraft:bone_block"
+    "X": {
+      "item": "minecraft:hopper"
     },
     "R": {
-      "item": "minecraft:redstone_block"
+      "item": "minecraft:redstone"
     }
   },
   "result": {
-    "id": "primordia:emitter",
+    "id": "primordia:air_vent",
     "count": 1
   }
 }

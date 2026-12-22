@@ -42,9 +42,11 @@ public final class DevShots {
     static final boolean SHIP = "ship".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=galaxy}: the galaxy map from the title screen, with a made-up team's stars: near, far and in flight. */
     static final boolean GALAXY = "galaxy".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=colony}: Hush from the same spot at each level, then both tabs of a colony's screen there. */
+    static final boolean COLONY = "colony".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=deeds}: the journal's Deeds tab, the philosophy's recap card and the map's line, from the title screen. */
     static final boolean DEEDS = "deeds".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY || DEEDS;
+    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY || COLONY || DEEDS;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -103,6 +105,10 @@ public final class DevShots {
         }
         if (HUTS) {
             huts(mc, c);
+            return;
+        }
+        if (COLONY) {
+            colony(mc, c);
             return;
         }
         if (GOODS) {
@@ -487,6 +493,69 @@ public final class DevShots {
             case 255 -> mc.setScreen(new SpecimenScreen(devSpecimens()));
             case 280 -> shot(mc, "ship-specimens");
             case 290 -> mc.stop();
+            default -> {}
+        }
+    }
+
+    private static dev.primordia.core.voyage.FoodWeb.Count life(String name, int n) {
+        return new dev.primordia.core.voyage.FoodWeb.Count(name, name, n);
+    }
+
+    static void colony(Minecraft mc, net.minecraft.client.multiplayer.ClientPacketListener c) {
+        final String hush = "primordia:hush";
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        // A colony of a made-up town, with every building on its plots and two rows of life in its land.
+        java.util.UUID town = new java.util.UUID(7, 7);
+        for (int l = 0; l < 4; l++) {
+            int level = l;
+            if (tick == 200 + l * 160) server.execute(() -> dev.primordia.neoforge.voyage.Climates.forTestsLevel(server, hush, level));
+            if (tick == 350 + l * 160) shot(mc, "colony-t" + l);
+        }
+        switch (tick) {
+            case 20 -> {
+                mc.options.hideGui = true;
+                mc.options.renderDistance().set(8);
+                c.sendCommand("gamemode spectator");
+                c.sendCommand("execute in primordia:hush run time set 6000");
+                server.execute(() -> {
+                    var level = server.getLevel(net.minecraft.resources.ResourceKey.create(Registries.DIMENSION, net.minecraft.resources.ResourceLocation.parse(hush)));
+                    var sp = server.getPlayerList().getPlayer(mc.player.getUUID());
+                    if (level == null || sp == null) return;
+                    level.getChunk(3, 3);
+                    int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 56, 56);
+                    sp.teleportTo(level, 56, y + 14, 56, 135, 18);
+                });
+            }
+            case 860 -> server.execute(() -> {
+                var B = dev.primordia.core.civ.TownBuilding.HOUSE;
+                var plots = dev.primordia.core.civ.CityPlan.plots(dev.primordia.core.voyage.ColonyRules.RINGS);
+                var kinds = java.util.List.of(B, dev.primordia.core.civ.TownBuilding.WORKSHOP, dev.primordia.core.civ.TownBuilding.TEMPLE, B,
+                        dev.primordia.core.civ.TownBuilding.WATCHTOWER, dev.primordia.core.civ.TownBuilding.MARKET, dev.primordia.core.civ.TownBuilding.GRANARY);
+                java.util.List<dev.primordia.core.civ.TownBuilding.Placed> built = new java.util.ArrayList<>();
+                for (int i = 0; i < kinds.size(); i++) built.add(new dev.primordia.core.civ.TownBuilding.Placed(kinds.get(i), plots.get(i), new java.util.UUID(1, i), i < 6));
+                int[] vent = dev.primordia.neoforge.voyage.Climates.vents(server, hush).get(0);
+                var o = dev.primordia.core.voyage.Outpost.found(town, hush, hush, vent[0] + 14, 80, vent[1], 0).withBuildings(built).worked(5, 0).withSells("primordia:selke");
+                dev.primordia.neoforge.voyage.Voyage.Data.get(server).putOutpost(o);
+                java.util.Map<dev.primordia.core.voyage.FoodWeb.Size, java.util.List<dev.primordia.core.voyage.FoodWeb.Count>> plants = new java.util.EnumMap<>(dev.primordia.core.voyage.FoodWeb.Size.class);
+                plants.put(dev.primordia.core.voyage.FoodWeb.Size.SMALL, java.util.List.of(life("Poppy", 9), life("Cornflower", 12)));
+                plants.put(dev.primordia.core.voyage.FoodWeb.Size.BUSH, java.util.List.of(life("Azalea", 8), life("Rose Bush", 8)));
+                plants.put(dev.primordia.core.voyage.FoodWeb.Size.TREE, java.util.List.of(life("Oak", 10), life("Birch", 8)));
+                dev.primordia.neoforge.voyage.Climates.forTestsForget(server, hush);
+                dev.primordia.neoforge.voyage.Climates.forTestsCensus(server, o, new dev.primordia.core.voyage.FoodWeb.Census(plants,
+                        java.util.List.of(life("Cow", 5), life("Sheep", 4), life("Longneck", 6)), java.util.List.of(life("Wolf", 4)), 1, 0));
+                for (var d : new dev.primordia.core.voyage.Climate.Device[]{dev.primordia.core.voyage.Climate.Device.AIR_PUMP, dev.primordia.core.voyage.Climate.Device.AIR_PUMP,
+                        dev.primordia.core.voyage.Climate.Device.HEATER}) dev.primordia.neoforge.voyage.Climates.forTestsDevice(server, hush, d);
+                dev.primordia.neoforge.voyage.Climates.forTestsSet(server, hush, 34, 46, 0);
+                dev.primordia.neoforge.voyage.Empires.stored(server, town, hush);
+                dev.primordia.neoforge.voyage.Empires.forTestsAgeStore(server, town, hush, 3);
+                var tag = dev.primordia.neoforge.voyage.ColonyDesk.screen(server, o);
+                mc.execute(() -> mc.setScreen(new ColonyScreen(tag)));
+            });
+            case 900 -> shot(mc, "colony-screen-colony");
+            case 905 -> { if (mc.screen instanceof ColonyScreen s) s.show(true); }
+            case 930 -> shot(mc, "colony-screen-planet");
+            case 940 -> mc.stop();
             default -> {}
         }
     }
