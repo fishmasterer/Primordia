@@ -18,25 +18,57 @@ public final class PlanetRoller {
     /** How many times a planet is rolled before the best so far is kept. */
     static final int TRIES = 12;
 
-    /**
-     * @param seed  the planet's number, from the world's seed and its star's address
-     * @param near  the planets a pilot would compare it with (its star's others, the next stars'), already rolled
-     */
+    /** As {@link #roll(long, Climate, List, int)}, for a planet whose star has no place in an order. */
     public static RolledPlanet roll(long seed, Climate climate, List<RolledPlanet> near) {
+        return roll(seed, climate, near, (int) (StampField.mix(seed) >>> 40));
+    }
+
+    /**
+     * @param seed the planet's number, from the world's seed and its star's address
+     * @param near its star's planets that are already rolled, in order; it will not be a twin of one
+     * @param turn its star's place in some order that keeps neighbours together. Looks are dealt round like cards, so
+     *             stars a few places apart don't get the same one, and none of them needs to know the others' planets
+     */
+    public static RolledPlanet roll(long seed, Climate climate, List<RolledPlanet> near, int turn) {
+        List<Look> deck = deck(climate);
+        int step = 5;
+        while (gcd(step, deck.size()) > 1) step += 2;
+        int card = Math.floorMod((turn * 7L + near.size()) * step, deck.size());
         RolledPlanet best = null;
         double least = Double.MAX_VALUE;
         for (int i = 0; i < TRIES; i++) {
-            RolledPlanet p = once(StampField.mix(seed + i * 0x9E3779B97F4A7C15L), climate);
+            RolledPlanet p = write(new Draft(StampField.mix(seed + i * 0x9E3779B97F4A7C15L)), deck.get(card), climate);
             double alike = near.stream().mapToDouble(p::likeness).max().orElse(0);
+            boolean twin = alike >= RolledPlanet.TWIN;
             // The cheap question first: a twin is not worth judging unless nothing better turns up.
-            double wrong = alike >= RolledPlanet.TWIN ? 10 * alike : PlanetScore.of(p).faults().size();
+            double wrong = twin ? 10 * alike : PlanetScore.of(p).faults().size();
             if (wrong < least) {
                 least = wrong;
                 best = p;
             }
             if (wrong == 0) break;
+            if (twin) card = (card + 1) % deck.size();
         }
         return best;
+    }
+
+    /** The looks a climate allows, in one shuffled order. */
+    private static List<Look> deck(Climate climate) {
+        List<Look> all = new ArrayList<>(), air = new ArrayList<>();
+        for (Look look : PlanetLooks.ALL) {
+            if (!look.climates().contains(climate)) continue;
+            all.add(look);
+            // Moons suit every star, so with a card each they would crowd out worlds with air.
+            if (look.air()) air.add(look);
+        }
+        java.util.Collections.shuffle(all, new java.util.Random(climate.ordinal() + 1));
+        java.util.Collections.shuffle(air, new java.util.Random(climate.ordinal() + 11));
+        all.addAll(air);
+        return all;
+    }
+
+    private static int gcd(int a, int b) {
+        return b == 0 ? a : gcd(b, a % b);
     }
 
     /** How many looks there are. */
@@ -56,19 +88,7 @@ public final class PlanetRoller {
         return p;
     }
 
-    /** One roll, unjudged. */
-    static RolledPlanet once(long seed, Climate climate) {
-        Draft d = new Draft(seed);
-        List<Look> can = new ArrayList<>();
-        for (Look look : PlanetLooks.ALL) {
-            if (!look.climates().contains(climate)) continue;
-            can.add(look);
-            // Moons suit every star, so at an even chance they would crowd out worlds with air.
-            if (look.air()) can.add(look);
-        }
-        return write(d, d.pick(can), climate);
-    }
-
+    /** One roll of a look, unjudged. */
     static RolledPlanet write(Draft d, Look look, Climate climate) {
         d.palette = d.pick(look.palettes());
         int[] air = d.pick(look.skies());

@@ -18,7 +18,7 @@ roller judged, so a planet can be judged, and tested, with no world running.
 |---|---|
 | `PlanetLooks` | The 32 looks: eight kinds of world, four looks to a kind. Each is a short recipe with a range for every number |
 | `Draft` | What a look writes itself on. Rolls each number near the one the look gives |
-| `PlanetRoller` | `roll(seed, climate, near)`: up to 12 tries, keeping the first with no fault |
+| `PlanetRoller` | `roll(seed, climate, near, turn)`: up to 12 tries, keeping the first with no fault |
 | `PlanetScore` | Measures the ground round the landing pads and names what is wrong with it |
 | `Land` | The plain ground of a rolled planet: swells, hills, ranges, steps |
 | `Dressing`, `DressingField` | Patches, cliffs, bands of rock, and which rock or plant stands where |
@@ -41,6 +41,10 @@ planet's recipe, and a recipe or data file without them loads as it did.
 
 A twin is a planet too like one of those in `near`: the same kind and look, whatever its colours, or enough of the
 rest. Roll a star's planets in order, giving each the ones before it. The same inputs always make the same planet.
+
+`turn` is the star's place in an order that keeps neighbours together. Looks are dealt round it like cards, so a look
+comes back only some stars later, and no star needs to know another's planets. About 65 ms a planet with its re-rolls,
+so not all of a galaxy at once on the server thread.
 
 ## Landing pads
 
