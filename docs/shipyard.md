@@ -30,7 +30,7 @@ Pad opens to build it. The design is https://claude.ai/artifact/LNmsbNXS6V5q6TzS
 | --- | --- |
 | Speed | 25 + thrust - mass / 10, from 6 to 26 blocks a second |
 | Turn | 80 degrees a second plus what modules add, less 1 for each 4 mass over 130 + 100 an engine; 30 to 120 |
-| Reach | the drive's range, shorter in proportion once mass passes 480 |
+| Reach | the drive's range, shorter in proportion once mass passes 480. Hops, warps and the galaxy map all go by it; home is always open, and so is a planet the ship is beside |
 | Hull, cargo, seats, energy, belt | added up; at most 300, 54 slots, 8, 12 and 9 |
 | Power | made by the reactor against wanted by everything. Being short is a warning for now |
 

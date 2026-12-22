@@ -223,19 +223,23 @@ public final class GalaxyTests {
         Galaxy g = Galaxy.generate(42, 300);
         Star home = g.home(), near = g.role(Star.Role.NEAR), far = g.role(Star.Role.FAR);
         var seen = Charting.State.SEEN;
-        check("a hop in range", Charting.refusal(true, true, home, near, seen, 2, 2).isEmpty());
-        check("only the pilot", Charting.refusal(false, true, home, near, seen, 2, 2).equals(Optional.of(Charting.Refusal.NOT_PILOT)));
-        check("not from the ground", Charting.refusal(true, false, home, near, seen, 2, 2).equals(Optional.of(Charting.Refusal.TOO_LOW)));
-        check("not past the drive's range", Charting.refusal(true, true, home, far, seen, 2, 9).equals(Optional.of(Charting.Refusal.OUT_OF_RANGE)));
-        check("not without fuel", Charting.refusal(true, true, home, near, seen, 2, 1).equals(Optional.of(Charting.Refusal.NO_FUEL)));
-        check("not to a star nobody has seen", Charting.refusal(true, true, home, near, Charting.State.UNKNOWN, 2, 2).equals(Optional.of(Charting.Refusal.UNKNOWN)));
-        check("not to nowhere", Charting.refusal(true, true, home, null, seen, 2, 2).equals(Optional.of(Charting.Refusal.UNKNOWN)));
-        check("not to where you are", Charting.refusal(true, true, near, near, seen, 2, 2).equals(Optional.of(Charting.Refusal.ALREADY_THERE)));
+        check("a hop in range", Charting.refusal(true, true, home, near, seen, DriveRange.of(2), 2).isEmpty());
+        check("only the pilot", Charting.refusal(false, true, home, near, seen, DriveRange.of(2), 2).equals(Optional.of(Charting.Refusal.NOT_PILOT)));
+        check("not from the ground", Charting.refusal(true, false, home, near, seen, DriveRange.of(2), 2).equals(Optional.of(Charting.Refusal.TOO_LOW)));
+        check("not past the drive's range", Charting.refusal(true, true, home, far, seen, DriveRange.of(2), 9).equals(Optional.of(Charting.Refusal.OUT_OF_RANGE)));
+        check("not without fuel", Charting.refusal(true, true, home, near, seen, DriveRange.of(2), 1).equals(Optional.of(Charting.Refusal.NO_FUEL)));
+        check("not to a star nobody has seen", Charting.refusal(true, true, home, near, Charting.State.UNKNOWN, DriveRange.of(2), 2).equals(Optional.of(Charting.Refusal.UNKNOWN)));
+        check("not to nowhere", Charting.refusal(true, true, home, null, seen, DriveRange.of(2), 2).equals(Optional.of(Charting.Refusal.UNKNOWN)));
+        check("not to where you are", Charting.refusal(true, true, near, near, seen, DriveRange.of(2), 2).equals(Optional.of(Charting.Refusal.ALREADY_THERE)));
 
         // Going down to a planet with the price worked out for where the ship is.
         Planet scald = new Planet("Scald", 2, 0, "primordia:scald", true, 1, List.of(), List.of(), 0, "");
         String earth = "minecraft:overworld";
         check("in orbit with an empty tank you can still land", PlanetRules.jumpRefusal(true, 210, "scald", scald, earth, earth, 2, 0, false, 0).isEmpty());
+        check("a heavy ship falls short of a planet its drive would reach, and is let down once it is beside it",
+                PlanetRules.jumpRefusal(true, 210, "scald", scald, earth, earth, 2, 19, 9, false, 2).equals(Optional.of(PlanetRules.JumpRefusal.TOO_HEAVY))
+                        && PlanetRules.jumpRefusal(true, 210, "scald", scald, earth, earth, 2, 20, 9, false, 2).isEmpty()
+                        && PlanetRules.jumpRefusal(true, 210, "scald", scald, earth, earth, 2, 5, 9, false, 0).isEmpty());
         check("the drive still gates its planets", PlanetRules.jumpRefusal(true, 210, "scald", scald, earth, earth, 1, 9, false, 0)
                 .equals(Optional.of(PlanetRules.JumpRefusal.RING_LOCKED)));
     }

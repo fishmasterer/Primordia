@@ -173,6 +173,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_deep} (DeepShips): where each pilot's ship was last flown in the Deep. */
+    public static final Migrations<CompoundTag> DEEP = Versioned.nbt("deep")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_deeds} (Deeds): each player's philosophy, badge counts and tiers paid. */
     public static final Migrations<CompoundTag> DEEDS = Versioned.nbt("deeds")
             .step(0, Versioned.introduced())

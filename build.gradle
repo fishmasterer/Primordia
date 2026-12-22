@@ -25,7 +25,7 @@ neoForge {
             // ./gradlew runClient -PquickPlay=<save name> opens that single-player world straight away.
             if (project.hasProperty('quickPlay')) programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlay').toString())
             // ./gradlew runClient -Pshots takes the in-game screenshots unattended and quits (see DevShots).
-            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship', 'galaxy', 'colony', 'deeds', 'nest'] ? project.property('shots') : 'true')
+            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship', 'galaxy', 'colony', 'deeds', 'nest', 'deep'] ? project.property('shots') : 'true')
 
         }
         server {
@@ -207,6 +207,13 @@ tasks.register('galaxyTests', JavaExec) {
     mainClass = 'dev.primordia.core.GalaxyTests'
 }
 tasks.named('check') { dependsOn 'galaxyTests' }
+tasks.register('deepTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of the Deep: system layouts, flight and asteroids.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.DeepTests'
+}
+tasks.named('check') { dependsOn 'deepTests' }
 tasks.register('empireTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free empire, territory and job tests.'

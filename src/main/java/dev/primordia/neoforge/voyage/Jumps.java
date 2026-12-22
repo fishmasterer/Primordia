@@ -4,6 +4,7 @@ import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.PlanetRules;
 import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.voyage.space.Deep;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
@@ -20,7 +21,6 @@ import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -53,7 +53,6 @@ public final class Jumps {
         });
     }
 
-    /** The ship this player pilots, if they are at its helm. */
     /** How long a rider is waited for, in ticks. The first landing on a planet makes its ground, which can take a few seconds. */
     private static final int SEAT_WITHIN = 200;
 
@@ -61,13 +60,14 @@ public final class Jumps {
     static final net.minecraft.server.level.TicketType<net.minecraft.world.level.ChunkPos> ARRIVAL =
             net.minecraft.server.level.TicketType.create("primordia_arrival", java.util.Comparator.comparingLong(net.minecraft.world.level.ChunkPos::toLong), SEAT_WITHIN + 20);
 
-    static Optional<ShipEntity> piloting(ServerPlayer p) {
+    /** The ship this player pilots, if they are at its helm. */
+    public static Optional<ShipEntity> piloting(ServerPlayer p) {
         return p.getVehicle() instanceof ShipEntity s && s.getControllingPassenger() == p ? Optional.of(s) : Optional.empty();
     }
 
-    /** Once a second for a ship: its pilot reaching the clouds opens the chart, once a climb. */
+    /** Once a second for a ship: its pilot reaching the clouds opens the chart, once a climb. Not where ships fly on up into the Deep. */
     static void shipSecond(ShipEntity ship) {
-        if (!(ship.getControllingPassenger() instanceof ServerPlayer p)) return;
+        if (!(ship.getControllingPassenger() instanceof ServerPlayer p) || Deep.on()) return;
         if (ship.getY() >= PlanetRules.CHART_ALTITUDE) {
             if (shown.get().add(p.getUUID())) openChart(p);
         } else if (ship.getY() < PlanetRules.CHART_ALTITUDE - 20) {
@@ -76,21 +76,25 @@ public final class Jumps {
         }
     }
 
-    /** Sends the chart to a pilot: their fuel, drive, where they are, and how each planet's hazards meet their body. */
+    /**
+     * Sends the chart to a pilot, wherever they are if ships fly in space, else only above the clouds: their fuel, 
+     * drive, where they are, and how each planet's hazards meet their body.
+     */
     public static void openChart(ServerPlayer p) {
         Optional<ShipEntity> ship = piloting(p);
-        if (ship.isEmpty() || ship.get().getY() < PlanetRules.CHART_ALTITUDE - 16) return;
-        PacketDistributor.sendToPlayer(p, new VoyagePayloads.Chart(chart(p, ship.get())));
+        if (ship.isEmpty() || !Deep.on() && ship.get().getY() < PlanetRules.CHART_ALTITUDE - 16) return;
+        dev.primordia.neoforge.network.Net.send(p, new VoyagePayloads.Chart(chart(p, ship.get())));
     }
 
-    static CompoundTag chart(ServerPlayer p, ShipEntity ship) {
+    public static CompoundTag chart(ServerPlayer p, ShipEntity ship) {
         CompoundTag t = new CompoundTag();
         ShipRecord r = Voyage.Data.get(p.server).ship(p.getUUID()).orElseGet(() -> ShipRecord.fresh(p.getUUID(), ship.design()));
         t.putInt("Fuel", r.fuel());
         t.putInt("Tank", r.stats().tank());
         t.putInt("Drive", drive(p));
+        t.putInt("Reach", reach(p));
         t.putString("Design", r.design().encode()); // the map shows your own ship
-        t.putString("Here", Planets.entryAt(ship.level()).map(Map.Entry::getKey).orElse(PlanetRules.HOME));
+        t.putString("Here", Deep.is(ship.level()) ? "deep" : Planets.entryAt(ship.level()).map(Map.Entry::getKey).orElse(PlanetRules.HOME));
         t.putInt("Waymarks", PlanetLife.waymarks(p));
         t.putInt("WaymarksNeeded", PlanetLife.kilnNeeds());
         t.putBoolean("KilnLit", PlanetLife.kilnLit(p.server));
@@ -103,8 +107,13 @@ public final class Jumps {
     }
 
     /** The outermost ring this pilot's ship reaches: its fitted drive's. Far and Deep drives are found on planets, then fitted at the pad. */
-    static int drive(ServerPlayer p) {
+    public static int drive(ServerPlayer p) {
         return Voyage.Data.get(p.server).ship(p.getUUID()).map(r -> r.stats().ring()).orElse(1);
+    }
+
+    /** How far this pilot's ship hops: its drive's range, less if it is heavy. */
+    public static int reach(ServerPlayer p) {
+        return Voyage.Data.get(p.server).ship(p.getUUID()).map(r -> r.stats().reach()).orElse((int) dev.primordia.core.galaxy.DriveRange.of(1));
     }
 
     /** The jump, server side: checks everything again, then moves the ship and its riders. */
@@ -119,13 +128,15 @@ public final class Jumps {
      */
     public static boolean jump(ServerPlayer p, String target, boolean viaFold) {
         Optional<ShipEntity> found = piloting(p);
+        // From the Deep home is always open: there is no altitude there to ask for.
+        if (PlanetRules.HOME.equals(target) && found.isPresent() && Deep.is(p.level())) return Deep.homeward(p, found.get());
         Voyage.Data d = Voyage.Data.get(p.server);
         Optional<ShipRecord> rec = d.ship(p.getUUID());
         Planet planet = PlanetRules.HOME.equals(target) ? null : Planets.get(target).orElse(null);
         String homeDim = homeDim(p);
         int cost = planet == null ? 0 : Galaxies.planetCost(p, target, planet);
         Optional<PlanetRules.JumpRefusal> refusal = PlanetRules.jumpRefusal(found.isPresent() && rec.isPresent(), found.map(Entity::getY).orElse(0.0), target, planet,
-                found.map(s -> Planets.dim(s.level())).orElse(""), homeDim, drive(p), rec.map(ShipRecord::fuel).orElse(0), PlanetLife.kilnOpen(p), cost);
+                found.map(s -> Planets.dim(s.level())).orElse(""), homeDim, drive(p), reach(p), rec.map(ShipRecord::fuel).orElse(0), PlanetLife.kilnOpen(p), cost);
         if (viaFold && found.isPresent() && rec.isPresent() && planet != null && planet.reachable()) refusal = Optional.empty();
         // The sky the ship is really in, picked from orbit of another star: back down, for nothing.
         if (refusal.filter(PlanetRules.JumpRefusal.ALREADY_THERE::equals).isPresent() && Galaxies.leaveOrbit(p)) {
@@ -137,8 +148,7 @@ public final class Jumps {
             return false;
         }
         ShipEntity ship = found.get();
-        MinecraftServer server = p.server;
-        ServerLevel to = level(server, planet == null ? homeDim : planet.dimension());
+        ServerLevel to = level(p.server, planet == null ? homeDim : planet.dimension());
         if (to == null) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.jump.closed");
             return false;
@@ -165,54 +175,91 @@ public final class Jumps {
         double y = Math.min(ground.getY() + PlanetRules.ARRIVE_ABOVE, to.getMaxBuildHeight() - 16);
         Vec3 at = new Vec3(ground.getX() + 0.5, y, ground.getZ() + 0.5);
 
-        // Pay, save the record, make the new body, move everyone, and seat them again in a moment.
-        ShipRecord r = rec.get().withFuel(rec.get().fuel() - (viaFold ? 0 : cost));
         List<Entity> riders = new ArrayList<>(ship.getPassengers());
-        List<Integer> seats = new ArrayList<>();
-        for (Entity e : riders) seats.add(ship.seatOf(e));
-        ShipEntity fresh = Voyage.SHIP.get().create(to);
-        if (fresh == null) return false;
-        r = r.withBody(fresh.getUUID());
-        fresh.setUp(r.design(), p.getUUID(), r.generation());
-        fresh.setHealth(ship.getHealth());
-        for (int i = 0; i < ship.bay().getContainerSize(); i++) fresh.bay().setItem(i, ship.bay().removeItemNoUpdate(i));
-        fresh.moveTo(at.x, at.y, at.z, ship.getYRot(), 0);
-        ship.ejectPassengers();
-        ship.discard();
-        d.putShip(r);
-        // Keep the arrival loaded while everyone catches up, so the new body is there to sit in.
-        to.getChunkSource().addRegionTicket(ARRIVAL, new net.minecraft.world.level.ChunkPos(BlockPos.containing(at)), 2,
-                new net.minecraft.world.level.ChunkPos(BlockPos.containing(at)));
-        to.addFreshEntity(fresh);
-        long now = server.getTickCount();
-        for (int i = 0; i < riders.size(); i++) {
-            Entity e = riders.get(i);
-            Entity moved;
-            if (e instanceof ServerPlayer sp) {
-                sp.teleportTo(to, at.x, at.y + 0.5, at.z, ship.getYRot(), sp.getXRot());
-                sp.resetFallDistance();
-                moved = sp;
-            } else {
-                moved = e.changeDimension(new DimensionTransition(to, at.add(0, 0.5, 0), Vec3.ZERO, ship.getYRot(), 0, DimensionTransition.DO_NOTHING));
-            }
-            if (moved != null) remounts.get().add(new Remount(fresh.getUUID(), moved.getUUID(), to.dimension(), seats.get(i), now + 3));
-        }
-        if (planet != null) {
-            if (atOutpost) Outposts.homeIn(p, to, ground);
-            else Planets.setBeacon(p, to, ground);
-            p.awardRecipesByKey(List.of(Outposts.KIT_RECIPE)); // a first landing teaches the Outpost Kit
-            // Landing on a planet made while the server runs pays nothing yet: only the charted ones count toward a drive.
-            // Nor does it circle a star on the map, so there is none to chart.
-            if (Planets.all().containsKey(target)) {
-                for (Entity e : riders) if (e instanceof ServerPlayer sp) firstLanding(sp, target, planet);
-                Galaxies.chartStar(p, riders, Galaxies.galaxy(server).role(planet.starRole()));
-            }
-        }
+        if (carry(p, ship, to, at, ship.getYRot(), Float.NaN, viaFold ? 0 : cost).isEmpty()) return false;
+        if (planet != null) landed(p, riders, to, target, planet, ground, atOutpost);
         Galaxies.leaveOrbit(p);
         shown.get().remove(p.getUUID());
         arrived(p, to, at, planet);
         if (planet != null) Voids.landed(p, to, target, planet, ground);
         return true;
+    }
+
+    /**
+     * Moves a ship to another place or world with everyone and everything aboard: pays, saves the record, makes a new
+     * body there, moves the riders, and seats them again in a moment.
+     *
+     * @param pitch where the riders look when they arrive, or NaN to leave that as it is
+     * @param cost  fuel to take
+     * @return the new body, or empty if none could be made (then nothing has changed)
+     */
+    public static Optional<ShipEntity> carry(ServerPlayer pilot, ShipEntity ship, ServerLevel to, Vec3 at, float yaw, float pitch, int cost) {
+        Voyage.Data d = Voyage.Data.get(pilot.server);
+        Optional<ShipRecord> rec = d.ship(pilot.getUUID());
+        ShipEntity fresh = rec.isEmpty() ? null : Voyage.SHIP.get().create(to);
+        if (fresh == null) return Optional.empty();
+        List<Entity> riders = new ArrayList<>(ship.getPassengers());
+        List<Integer> seats = new ArrayList<>();
+        for (Entity e : riders) seats.add(ship.seatOf(e));
+        ShipRecord r = rec.get().withFuel(rec.get().fuel() - cost).withBody(fresh.getUUID());
+        fresh.setUp(r.design(), pilot.getUUID(), r.generation());
+        fresh.setHealth(ship.getHealth());
+        for (int i = 0; i < ship.bay().getContainerSize(); i++) fresh.bay().setItem(i, ship.bay().removeItemNoUpdate(i));
+        fresh.moveTo(at.x, at.y, at.z, yaw, 0);
+        ship.ejectPassengers();
+        ship.discard();
+        d.putShip(r);
+        // Keep the arrival loaded while everyone catches up, so the new body is there to sit in.
+        hold(to, BlockPos.containing(at));
+        to.addFreshEntity(fresh);
+        for (int i = 0; i < riders.size(); i++) {
+            Entity e = riders.get(i);
+            Entity moved;
+            if (e instanceof ServerPlayer sp) {
+                sp.teleportTo(to, at.x, at.y + 0.5, at.z, yaw, Float.isNaN(pitch) ? sp.getXRot() : pitch);
+                sp.resetFallDistance();
+                moved = sp;
+            } else {
+                moved = e.changeDimension(new DimensionTransition(to, at.add(0, 0.5, 0), Vec3.ZERO, yaw, 0, DimensionTransition.DO_NOTHING));
+            }
+            if (moved != null) seatSoon(moved, fresh.getUUID(), to, seats.get(i));
+        }
+        return Optional.of(fresh);
+    }
+
+    /** Keeps a place loaded long enough for a rider to be seated there. */
+    public static void hold(ServerLevel to, BlockPos at) {
+        net.minecraft.world.level.ChunkPos c = new net.minecraft.world.level.ChunkPos(at);
+        to.getChunkSource().addRegionTicket(ARRIVAL, c, 2, c);
+    }
+
+    /** Seats someone in a ship as soon as both are there. Whoever can't be seated in time in the Deep is sent home. */
+    public static void seatSoon(Entity rider, UUID ship, ServerLevel in, int seat) {
+        remounts.get().removeIf(m -> m.rider().equals(rider.getUUID()));
+        remounts.get().add(new Remount(ship, rider.getUUID(), in.dimension(), seat, in.getServer().getTickCount() + 3));
+    }
+
+    /** Whether a rider is still waiting to be seated. */
+    public static boolean seating(ServerPlayer p) {
+        return remounts.get().stream().anyMatch(m -> m.rider().equals(p.getUUID()));
+    }
+
+    /**
+     * What a landing on a planet does for everyone aboard, however the ship came down: the beacon, the recipe it
+     * teaches, the first landing's pay and the star on the map.
+     *
+     * @param id     the planet's id
+     * @param ground where the beacon goes, or the outpost if {@code atOutpost}
+     */
+    public static void landed(ServerPlayer p, List<Entity> riders, ServerLevel to, String id, Planet planet, BlockPos ground, boolean atOutpost) {
+        if (atOutpost) Outposts.homeIn(p, to, ground);
+        else Planets.setBeacon(p, to, ground);
+        p.awardRecipesByKey(List.of(Outposts.KIT_RECIPE)); // a first landing teaches the Outpost Kit
+        // Only the charted planets count toward a drive; one made while the server runs pays nothing yet, and its star isn't on the map.
+        if (Planets.all().containsKey(id)) {
+            for (Entity e : riders) if (e instanceof ServerPlayer sp) firstLanding(sp, id, planet);
+            Galaxies.chartStar(p, riders, Galaxies.galaxy(p.server).role(planet.starRole()));
+        }
     }
 
     /** A first landing pays DNA once, and two landings on a ring tune the drive for the next ring. */
@@ -228,19 +275,66 @@ public final class Jumps {
         });
     }
 
-    static void arrived(ServerPlayer p, ServerLevel to, Vec3 at, Planet planet) {
+    public static void arrived(ServerPlayer p, ServerLevel to, Vec3 at, Planet planet) {
         to.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 0.5, at.z, 60, 1.5, 1, 1.5, 0.15);
         to.playSound(null, BlockPos.containing(at), dev.primordia.neoforge.sound.PrimordiaSounds.STAGE_ADVANCE.get(), SoundSource.PLAYERS, 0.8f, 1.4f);
         if (planet == null) Notify.title(p, Notify.text("voyage.jump.home_title"), Notify.text("voyage.jump.home_sub"));
         else Notify.title(p, net.minecraft.network.chat.Component.literal(planet.name()), net.minecraft.network.chat.Component.literal(planet.blurb()));
     }
 
-    static String homeDim(ServerPlayer p) {
+    /** The Launch Pad of a player's town, if it has one. */
+    public static Optional<Voyage.Site> homePad(ServerPlayer p) {
+        return Voyage.town(p).flatMap(t -> Voyage.Data.get(p.server).pad(t.id()));
+    }
+
+    /** The outpost of a player's town on a planet. */
+    public static Optional<BlockPos> outpost(ServerPlayer p, ServerLevel on) {
+        return Outposts.padOf(p, on);
+    }
+
+    /** Why this pilot can't fly down to a planet they are beside: the rules of a jump that costs nothing. */
+    public static Optional<PlanetRules.JumpRefusal> diveRefusal(ServerPlayer p, String id, Planet planet) {
+        return PlanetRules.jumpRefusal(true, PlanetRules.CHART_ALTITUDE, id, planet, "", homeDim(p), drive(p), reach(p), 0, PlanetLife.kilnOpen(p), 0);
+    }
+
+    /** Whether this pilot can go to a planet of another star, and what it would cost: the rules of a jump, from wherever they are. */
+    public static Optional<PlanetRules.JumpRefusal> tripRefusal(ServerPlayer p, String id, Planet planet, int fuel) {
+        return PlanetRules.jumpRefusal(true, PlanetRules.CHART_ALTITUDE, id, planet, "", homeDim(p), drive(p), reach(p), fuel, PlanetLife.kilnOpen(p), Galaxies.planetCost(p, id, planet));
+    }
+
+    /** What may happen in a planet's sky when a ship comes down ({@link Voids}). */
+    public static void skyRolls(ServerPlayer p, ServerLevel to, String id, Planet planet, BlockPos ground) {
+        Voids.landed(p, to, id, planet, ground);
+    }
+
+    /** A player's own ship, if its body is loaded. */
+    public static Optional<ShipEntity> body(ServerPlayer p) {
+        return Voyage.Data.get(p.server).ship(p.getUUID()).flatMap(r -> Voyage.findBody(p.server, r));
+    }
+
+    public static boolean mayBoard(ServerPlayer p, ShipEntity ship) {
+        return Voyage.boardRefusal(p, ship).isEmpty();
+    }
+
+    /** Whether a ship is the player's own team's or an ally's. */
+    public static boolean friends(ServerPlayer p, ShipEntity ship) {
+        UUID owner = ship.owner();
+        return owner != null && (owner.equals(p.getUUID()) || dev.primordia.neoforge.team.Teams.allied(p.server, owner, p.getUUID())
+                || Voyage.town(p).map(t -> dev.primordia.neoforge.civ.rival.RivalCities.members(p.server, t).contains(owner)).orElse(false));
+    }
+
+    /** A ship's body by its id, if it is loaded in any level. */
+    public static Optional<ShipEntity> find(MinecraftServer server, UUID ship) {
+        for (ServerLevel l : server.getAllLevels()) if (l.getEntity(ship) instanceof ShipEntity s && s.isAlive()) return Optional.of(s);
+        return Optional.empty();
+    }
+
+    public static String homeDim(ServerPlayer p) {
         return Voyage.town(p).flatMap(t -> Voyage.Data.get(p.server).pad(t.id())).map(Voyage.Site::dim).orElse("minecraft:overworld");
     }
 
     /** A level by its dimension's id. A planet made while the server runs is opened if it is closed. */
-    static ServerLevel level(MinecraftServer server, String dim) {
+    public static ServerLevel level(MinecraftServer server, String dim) {
         ResourceLocation id = ResourceLocation.tryParse(dim);
         return id == null ? null : dev.primordia.neoforge.worldgen.RuntimePlanets.level(server, ResourceKey.create(Registries.DIMENSION, id));
     }
@@ -252,6 +346,7 @@ public final class Jumps {
     static void tick(MinecraftServer server) {
         if (remounts.get().isEmpty()) return;
         long now = server.getTickCount();
+        List<Entity> late = new ArrayList<>();
         remounts.get().removeIf(m -> {
             if (now < m.at()) return false;
             ServerLevel l = server.getLevel(m.dim());
@@ -261,8 +356,18 @@ public final class Jumps {
                 e.resetFallDistance();
                 return true;
             }
-            return now >= m.at() + SEAT_WITHIN;
+            if (now < m.at() + SEAT_WITHIN) return false;
+            // The ship is gone: nobody is left floating in the Deep.
+            if (Deep.is(l) && l.getEntity(m.rider()) instanceof Entity e) late.add(e);
+            return true;
         });
+        for (Entity e : late) {
+            if (e instanceof ServerPlayer sp) Planets.sendHome(sp);
+            else { // a creature aboard: to the world's spawn, where it can be found
+                ServerLevel to = server.overworld();
+                e.changeDimension(new DimensionTransition(to, Vec3.atBottomCenterOf(to.getSharedSpawnPos()), Vec3.ZERO, e.getYRot(), 0, DimensionTransition.DO_NOTHING));
+            }
+        }
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------
