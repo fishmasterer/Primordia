@@ -122,7 +122,7 @@ final class PartList extends AbstractWidget {
                 Tidepool.centred(g, font, "*", getX() + STRIP_W / 2, ty + (th - 8) / 2, theme.buttonText(on, true), false);
             } else {
                 PartDefinition d = sample.apply(c);
-                if (d != null) PartThumbs.draw(g, thumbs.get(d, b), getX() + STRIP_W / 2, ty + th / 2, th - 6);
+                if (d != null) thumbs.draw(g, d, b, getX() + STRIP_W / 2, ty + th / 2, Math.min(14, th - 1));
             }
         }
 
@@ -136,7 +136,7 @@ final class PartList extends AbstractWidget {
             PartDefinition d = parts.get(i);
             boolean ok = usable.test(d);
             theme.button(g, lx, ry, lw, ROW_H - 2, !ok ? 3 : i == hot || d == pressed ? 1 : 0, false);
-            PartThumbs.draw(g, thumbs.get(d, b), lx + 11, ry + 10, 16);
+            thumbs.draw(g, d, b, lx + 11, ry + 10, 16);
             int right = lx + lw - 4, ty = ry + (ROW_H - 2 - 7) / 2, reserved;
             if (ok) {
                 String c = String.valueOf(d.cost());
