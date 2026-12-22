@@ -249,6 +249,48 @@ public final class BossPhaseGameTests {
         signs(helper, ApexDesigns.LOFT, 8, Kind.CHARGE, Kind.DOUBLE_SWIPE);
     }
 
+    /** Both halves of a double swipe do harm, and as much as each other: the second doesn't come while the first still protects. */
+    private static void swipesTwice(GameTestHelper helper, BossStuckGameTests.Arena a, CreatureEntity boss, CreatureEntity foe) {
+        List<Float> hits = new ArrayList<>();
+        float[] health = {foe.getHealth()};
+        helper.onEachTick(() -> {
+            float now = foe.getHealth();
+            boolean swiping = boss.combatKind() == Kind.DOUBLE_SWIPE;
+            if (swiping && boss.combatPhase() == Phase.TELL) hits.clear(); // each swipe on its own
+            else if (swiping && now < health[0]) hits.add(health[0] - now);
+            health[0] = now;
+        });
+        var w = new Watch(helper, boss);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(w.over().stream().anyMatch(m -> m.kind == Kind.DOUBLE_SWIPE && m.rest > 0), "No double swipe yet: " + w.made);
+            if (hits.size() != 2 || Math.abs(hits.get(0) - hits.get(1)) > 0.1) helper.fail("The swipes took " + hits + ", " + a.where(boss));
+            a.done(boss, foe);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "swipeClaws", timeoutTicks = 400)
+    public static void bothSwipesOfClawsLand(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = BossBrainGameTests.boss(a, Rank.APEX, "primordia:arm_claw");
+        var body = boss.genome().orElseThrow();
+        boss.setGenome(body.withParts(body.parts().stream().filter(p -> p.partId().equals("primordia:arm_claw")).toList()));
+        boss.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+        boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        CreatureEntity foe = BossBrainGameTests.ally(a, a.player(0, 0, 20), 0, 2);
+        BossBrainGameTests.hit(boss, foe, 5);
+        swipesTwice(helper, a, boss, foe);
+    }
+
+    @GameTest(template = "floor", batch = "swipeRake", timeoutTicks = 600)
+    public static void bothSwipesOfHighwingsRakeLand(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = design(a, ApexDesigns.LOFT);
+        CreatureEntity foe = BossBrainGameTests.ally(a, a.player(0, 0, 20), 0, 8);
+        foe.setOnGround(true);
+        worn(boss, foe, 0.2);
+        swipesTwice(helper, a, boss, foe);
+    }
+
     @GameTest(template = "floor", batch = "pullFar", timeoutTicks = 400)
     public static void thePullDrawsIn(GameTestHelper helper) {
         var a = BossStuckGameTests.Arena.make(helper);

@@ -108,7 +108,7 @@ public final class PlayerHeavy {
     /** Hits everything hostile inside the move's shape, along the locked aim. */
     static int area(ServerPlayer p, Kind k, float yaw) {
         var shape = MoveRules.shape(k);
-        double r = p.getBbWidth() / 2, dmg = attack(p) * shape.damage();
+        double r = p.getBbWidth() / 2, dmg = attack(p) * shape.damage() * (k == Kind.DOUBLE_SWIPE ? MoveRules.SWIPES : 1); // a player makes both swipes as one
         int hits = 0;
         for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(r + shape.reach() + 1, 2, r + shape.reach() + 1),
                 e -> foe(p, e))) {
