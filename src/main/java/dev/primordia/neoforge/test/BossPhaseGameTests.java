@@ -5,7 +5,6 @@ import dev.primordia.core.companion.BossPhases;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
-import dev.primordia.core.companion.StaggerRules;
 import dev.primordia.core.progress.StageGoals.Rank;
 import dev.primordia.core.wild.spawn.Niche;
 import dev.primordia.neoforge.Primordia;
@@ -104,7 +103,7 @@ public final class BossPhaseGameTests {
         helper.runAfterDelay(2, () -> {
             helper.assertTrue(boss.phase().now() == 1 && w.made.stream().noneMatch(m -> m.kind == Kind.FURY), "Setup: not yet");
             worn(boss, foe, 0.45);
-            boss.addStagger(StaggerRules.capacity(boss.getMaxHealth()) * 0.5);
+            boss.addStagger(boss.staggerCapacity() * 0.5);
         });
         helper.onEachTick(() -> {
             if (boss.combatKind() != Kind.FURY || boss.combatPhase() != Phase.TELL) return;
@@ -438,24 +437,69 @@ public final class BossPhaseGameTests {
         ServerPlayer one = a.player(3, 0, 0), two = a.player(-3, 0, 0), three = a.player(0, 0, 3);
         BossBrainGameTests.hit(boss, one, 5);
         helper.assertTrue(boss.getMaxHealth() == 500, "One player changes nothing");
-        boss.addStagger(StaggerRules.capacity(500) * 0.4);
+        boss.addStagger(boss.staggerCapacity() * 0.4);
         double stagger = boss.staggerFill(), share = boss.getHealth() / 500;
         BossBrainGameTests.hit(boss, two, 5);
         BossBrainGameTests.hit(boss, two, 5);
-        helper.assertTrue(near(boss.getMaxHealth(), 800, 0.1), "Two make it 60% tougher: " + boss.getMaxHealth());
+        helper.assertTrue(near(boss.getMaxHealth(), 900, 0.1), "Two make it 80% tougher: " + boss.getMaxHealth());
         helper.assertTrue(near(boss.getHealth() / boss.getMaxHealth(), share, 0.05), "Its share of health stays: " + share + ", " + boss.getHealth());
         helper.assertTrue(near(boss.staggerFill(), stagger, 0.06), "And of stagger: " + stagger + ", " + boss.staggerFill());
         double took = BossBrainGameTests.hit(boss, one, 5);
         BossBrainGameTests.hit(boss, three, 5);
-        helper.assertTrue(near(boss.getMaxHealth(), 1024, 0.1), "Three would make 1100, past the game's limit: " + boss.getMaxHealth());
+        helper.assertTrue(near(boss.getMaxHealth(), 1024, 0.1), "Three would make 1300, past the game's limit: " + boss.getMaxHealth());
         double less = BossBrainGameTests.hit(boss, one, 5);
-        helper.assertTrue(less < took && less > took * 0.85, "So it takes a little less instead: " + took + ", " + less);
+        helper.assertTrue(less < took && less > took * 0.7, "So it takes less instead: " + took + ", " + less);
         double left = boss.getHealth() / boss.getMaxHealth();
         for (ServerPlayer p : List.of(one, two, three)) p.setHealth(0);
         helper.runAfterDelay(15, () -> {
             helper.assertTrue(boss.getMaxHealth() == 500, "The fight is over: " + boss.getMaxHealth());
             helper.assertTrue(boss.getHealth() / 500 > left - 0.01 && boss.getHealth() / 500 < left + 0.15, "Its share of health stays, and it starts to recover: " + left + ", " + boss.getHealth());
             a.done(boss);
+        });
+    }
+    private static double blow(CreatureEntity boss, LivingEntity by, float amount) {
+        float before = boss.getHealth();
+        boss.hurt(by instanceof ServerPlayer p ? boss.damageSources().playerAttack(p) : boss.damageSources().mobAttack(by), amount);
+        return before - boss.getHealth();
+    }
+
+    @GameTest(template = "floor", batch = "bossSides", timeoutTicks = 200)
+    public static void friendsBlowsDontCancelOnABoss(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = BossBrainGameTests.boss(a, Rank.APEX), wild = BossBrainGameTests.boss(a, Rank.NORMAL);
+        ServerPlayer one = a.player(3, 0, 0), two = a.player(3, 0, 1);
+        CreatureEntity pet = BossBrainGameTests.ally(a, two, 3, 2);
+        // Both have fought it already, so its health doesn't grow in between.
+        BossBrainGameTests.hit(boss, one, 5);
+        BossBrainGameTests.hit(boss, two, 5);
+        boss.invulnerableTime = 0;
+        double first = blow(boss, one, 10), again = blow(boss, one, 10), friend = blow(boss, two, 10);
+        helper.assertTrue(first > 0 && again == 0, "One player has to wait half a second: " + first + ", " + again);
+        helper.assertTrue(friend > first * 0.5, "A friend's blow lands at the same moment: " + friend);
+        helper.assertTrue(blow(boss, pet, 8) == 0 && blow(boss, two, 10) == 0 && blow(boss, one, 10) == 0, "But a pack shares its player's half second, and nobody's is lifted");
+        helper.assertTrue(blow(wild, one, 10) > 0 && blow(wild, two, 10) == 0, "Anything else is hurt as it always was");
+        helper.runAfterDelay(11, () -> {
+            helper.assertTrue(blow(boss, one, 10) > 0 && blow(boss, two, 10) > 0, "Both can strike again");
+            a.done(boss, wild, pet);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "bossLights", timeoutTicks = 800)
+    public static void anApexWithOnlyJawsDoesNotOnlySnap(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = design(a, ApexDesigns.SELKE);
+        CreatureEntity foe = BossBrainGameTests.ally(a, a.player(0, 0, 20), 0, 3);
+        BossBrainGameTests.hit(boss, foe, 5);
+        var w = new Watch(helper, boss);
+        helper.succeedWhen(() -> {
+            var made = w.over();
+            helper.assertTrue(made.size() >= 12, "Still fighting: " + made);
+            int lights = 0;
+            for (var m : made) {
+                lights = m.kind.weight == MoveRules.Weight.LIGHT ? lights + 1 : 0;
+                helper.assertTrue(lights <= BossMoves.LIGHTS, "Too many light moves running: " + made);
+            }
+            a.done(boss, foe);
         });
     }
 }

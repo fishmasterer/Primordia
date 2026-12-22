@@ -48,7 +48,7 @@ public final class PackPlanGameTests {
 
     private static void fill(CreatureEntity boss, double share) {
         boss.clearStaggerForTest();
-        boss.addStagger(StaggerRules.capacity(boss.getMaxHealth()) * share);
+        boss.addStagger(boss.staggerCapacity() * share);
     }
 
     @GameTest(template = "floor", batch = "packplan", timeoutTicks = 200)

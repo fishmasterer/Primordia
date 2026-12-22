@@ -103,7 +103,11 @@ recap card at each stage change.
   Lair apexes have a `Signature` each; any other apex design makes its heaviest part move twice, so give its parts one.
   Undertow and Highwing have a charge of their own (`core/companion/WaterAndAir`, `neoforge/entity/ApexRush`): a surge in water
   that beaches it on land, and a dive. Both leave it spent for 40 ticks on land, and nothing chains after them. Alphas call their herd at half health (`HerdLives.calledBy`). Each player after
-  the first who hurts a boss adds 60% to its health and stagger bar until that fight ends (`neoforge/entity/BossCoop`).
+  the first who hurts a boss adds 80% to its health and stagger bar until that fight ends (`neoforge/entity/BossCoop`), and
+  has a hurt cooldown of their own on it, shared with their pack (`neoforge/entity/BossSides`).
+- Boss numbers (`StageGoals.APEX_*`, `GiantRules`, `StaggerRules.HIDE_CAPACITY_SHARE`) come from `FightModel` in the tests,
+  which plays whole fights by the game's own rules. After changing a boss's moves, hide, phases or numbers, run its `main`
+  and keep the core tests' bands: 60 to 120 seconds for an apex, 30 to 75 for a giant.
 - Wind-ups (`core/companion/MoveRules`): wild moves warn for 10, 20 or 30 ticks (light, heavy, signature), a boss's (wild
   alpha, giant or apex) for 14, 24 or 36, a pack creature's signature move for 8, 16 or 24. When the aim locks (4 ticks
   before a light strike, 6 before a heavier one) the head glints (`neoforge/entity/Glints`): white for a move whose
