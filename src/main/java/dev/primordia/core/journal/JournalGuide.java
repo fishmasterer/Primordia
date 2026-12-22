@@ -239,7 +239,7 @@ public final class JournalGuide {
                     "[key:seat] moves you to the next free seat, and the corner of the screen names it. Whoever sits at an engine station is the engineer and shares out the power while the pilot flies. The helm is always the owner's.")),
             new Page("ship_tools", "Ship tools and weapons", List.of(
                     "Ships run on energy. The tank fills for free at your pad, your outposts and friendly Trade Posts, and slowly in daylight. Hops and tools use it.",
-                    "In your ship the hotbar shows its tool belt. Pick a tool with the number keys or by scrolling. Attack fires weapons and use works the other tools. Press [key:swaphands] to get your own hotbar back.",
+                    "In your ship the hotbar shows its tool belt. Pick a tool with the number keys, by scrolling or with the bumpers. Attack fires weapons, use works the rest. Press [key:swaphands], or D-pad left on a controller, for your own hotbar.",
                     "A teammate in the second seat is the gunner. One in the third seat works the tools once they have finished Civilization. Flying alone, you do it all. Weapons hurt another team only in a war between your towns.",
                     "Hold use with the Lift beam to lift a creature or item aboard. Creatures take bay slots. Attack sets the last one down. Parked at your pad or an outpost, use it over bare ground to swap creatures with Storage.")),
             new Page("colonies", "Outposts", List.of(
