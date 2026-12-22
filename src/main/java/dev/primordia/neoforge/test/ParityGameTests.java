@@ -183,6 +183,22 @@ public final class ParityGameTests {
             dev.primordia.neoforge.voyage.RelicHunt.forTestsFind(stranger, hush, spot);
             helper.assertTrue(relics(stranger) == 1, "Another team finds its own: nobody races for it");
 
+            // Changing teams never makes a spot fresh: one copy per player, ever.
+            var alone = new dev.primordia.core.voyage.Relics.Placed("old_seeds.1", dev.primordia.core.voyage.Relics.Where.SITE, 1, 0, 0);
+            stranger.getInventory().clearContent();
+            dev.primordia.neoforge.voyage.RelicHunt.forTestsFind(stranger, "primordia:selke", alone);
+            helper.assertTrue(relics(stranger) == 1, "Found alone");
+            dev.primordia.neoforge.team.Teams.useCharm(p, stranger);
+            dev.primordia.neoforge.team.Teams.useCharm(stranger, p);
+            helper.assertTrue(dev.primordia.neoforge.voyage.RelicHunt.found(stranger).containsKey("old_seeds.1") && dev.primordia.neoforge.voyage.RelicHunt.found(stranger).containsKey(spot.relic()),
+                    "In a town, they see the town's finds and their own");
+            dev.primordia.neoforge.voyage.RelicHunt.forTestsFind(stranger, "primordia:selke", alone);
+            helper.assertTrue(relics(stranger) == 1, "Joining a town doesn't make it fresh");
+            dev.primordia.neoforge.team.Teams.leave(stranger);
+            dev.primordia.neoforge.voyage.RelicHunt.forTestsFind(stranger, "primordia:selke", alone);
+            dev.primordia.neoforge.voyage.RelicHunt.forTestsFind(stranger, hush, spot);
+            helper.assertTrue(relics(stranger) == 1, "Nor does leaving it");
+
             // Given and sold.
             Empires.relation(server, town.id(), empireId);
             p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, dev.primordia.neoforge.voyage.RelicHunt.RelicItem.of("star_maps.2"));
@@ -209,6 +225,7 @@ public final class ParityGameTests {
             helper.succeed();
         } finally {
             dev.primordia.neoforge.team.Teams.leave(mate);
+            dev.primordia.neoforge.team.Teams.leave(stranger);
             for (ServerPlayer x : List.of(p, mate, stranger)) {
                 x.getInventory().clearContent();
                 dev.primordia.neoforge.voyage.RelicHunt.forTestsForget(server, x.getUUID());

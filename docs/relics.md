@@ -7,7 +7,9 @@ Rare things left on the planets, each one of a **set** of five, each with a few 
 
 Placement follows from the world's seed and the planet's id (`Relics.on`), so the same world always has the same relics.
 Each spot gives a **team** (a town, or a player with none) its relic once: teammates share it, and another team finds
-its own, so nobody races.
+its own, so nobody races. A player never gets a spot's relic twice, whichever team they are in: joining a town, leaving
+it or founding another doesn't make a spot fresh, and a set pays a player once. In a town you see the town's relics
+together with those you found before you joined.
 
 | Where | How it is found |
 | --- | --- |

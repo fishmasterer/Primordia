@@ -44,12 +44,16 @@ import java.util.UUID;
  * Relics on the planets ({@link Relics}): found at a generated planet's sites, at a story planet's Waymark, or dug up
  * where the Survey Lens points. Each spot gives a team its relic once. A relic is an item to keep, show in a Relic Case,
  * give to an empire as a rare gift or sell at a Trade Post; the team's collection remembers every relic it has found,
- * and a finished set pays once. A team is a town, or a player with none.
+ * and a finished set pays once. A team is a town, or a player with none. Spots and paid sets are also kept under the
+ * player's own id, so leaving a team or founding a new town never makes a spot fresh again: one copy per player, ever.
  */
 public final class RelicHunt {
     private RelicHunt() {}
 
-    /** Every team's finds, kept in {@code primordia_voyage}. */
+    /**
+     * Every team's finds, and every player's own, kept in {@code primordia_voyage}. A town that disbands keeps its
+     * records for ever: they are small, and dropping them would let its members find everything again.
+     */
     static final class Record {
         /** Each team's relics, by id, with where each was first found ("planet name"). */
         final Map<UUID, Map<String, String>> found = new LinkedHashMap<>();
@@ -86,8 +90,28 @@ public final class RelicHunt {
             for (String k : t.getAllKeys()) {
                 Set<String> s = new LinkedHashSet<>();
                 for (Tag x : t.getList(k, Tag.TAG_STRING)) s.add(x.getAsString());
-                into.put(UUID.fromString(k), s);
+                uuid(k).ifPresent(id -> into.put(id, s));
             }
+        }
+
+        /** A saved key, or nothing for a bad one: a bad key must not stop the world loading. */
+        private static Optional<UUID> uuid(String k) {
+            try {
+                return Optional.of(UUID.fromString(k));
+            } catch (IllegalArgumentException e) {
+                return Optional.empty();
+            }
+        }
+
+        /** Whether the team or the player has had this. */
+        static boolean had(Map<UUID, Set<String>> m, UUID team, UUID player, String what) {
+            return m.getOrDefault(team, Set.of()).contains(what) || m.getOrDefault(player, Set.of()).contains(what);
+        }
+
+        /** Marks this as had by the team and the player both. */
+        static void mark(Map<UUID, Set<String>> m, UUID team, UUID player, String what) {
+            m.computeIfAbsent(team, k -> new LinkedHashSet<>()).add(what);
+            m.computeIfAbsent(player, k -> new LinkedHashSet<>()).add(what);
         }
 
         void read(CompoundTag t) {
@@ -95,7 +119,7 @@ public final class RelicHunt {
             for (String k : f.getAllKeys()) {
                 Map<String, String> m = new LinkedHashMap<>();
                 for (String id : f.getCompound(k).getAllKeys()) m.put(id, f.getCompound(k).getString(id));
-                found.put(UUID.fromString(k), m);
+                uuid(k).ifPresent(id -> found.put(id, m));
             }
             sets(t.getCompound("Spots"), spots);
             sets(t.getCompound("Paid"), paid);
@@ -106,9 +130,12 @@ public final class RelicHunt {
         return RivalCities.townOf(server, player).map(Town::id).orElse(player);
     }
 
-    /** The relics a player's team has found, by id, with where. */
+    /** The relics a player's team has found, and those they found themselves before, by id, with where. */
     public static Map<String, String> found(ServerPlayer p) {
-        return Map.copyOf(Voyage.Data.get(p.server).relics.found.getOrDefault(team(p.server, p.getUUID()), Map.of()));
+        Record r = Voyage.Data.get(p.server).relics;
+        Map<String, String> out = new LinkedHashMap<>(r.found.getOrDefault(team(p.server, p.getUUID()), Map.of()));
+        r.found.getOrDefault(p.getUUID(), Map.of()).forEach(out::putIfAbsent);
+        return out;
     }
 
     /** A planet's relics on this server. */
@@ -141,9 +168,10 @@ public final class RelicHunt {
      */
     static boolean lens(ServerPlayer p, String planetId, boolean ask) {
         if (!(p.level() instanceof PlanetLevel)) return false;
-        Set<String> spots = Voyage.Data.get(p.server).relics.spots.getOrDefault(team(p.server, p.getUUID()), Set.of());
+        Record r = Voyage.Data.get(p.server).relics;
+        UUID team = team(p.server, p.getUUID());
         for (Relics.Placed x : on(p.server, planetId)) {
-            if (x.where() != Relics.Where.BURIED || spots.contains(planetId + "|" + x.key())) continue;
+            if (x.where() != Relics.Where.BURIED || Record.had(r.spots, team, p.getUUID(), planetId + "|" + x.key())) continue;
             double dx = x.x() + 0.5 - p.getX(), dz = x.z() + 0.5 - p.getZ(), d = Math.hypot(dx, dz);
             if (d <= Relics.DIG_RANGE) {
                 find(p, planetId, x);
@@ -156,13 +184,16 @@ public final class RelicHunt {
         return false;
     }
 
-    /** Gives a team its relic from a spot, once. */
+    /** Gives a team its relic from a spot, once, and never twice to one player, whichever team they are in. */
     static void find(ServerPlayer p, String planetId, Relics.Placed x) {
         Record r = Voyage.Data.get(p.server).relics;
-        UUID team = team(p.server, p.getUUID());
-        if (!r.spots.computeIfAbsent(team, k -> new LinkedHashSet<>()).add(planetId + "|" + x.key())) return;
+        UUID team = team(p.server, p.getUUID()), me = p.getUUID();
+        String spot = planetId + "|" + x.key();
+        if (Record.had(r.spots, team, me, spot)) return;
+        Record.mark(r.spots, team, me, spot);
         String where = Planets.get(planetId).map(Planet::name).orElse(planetId);
         boolean fresh = r.found.computeIfAbsent(team, k -> new LinkedHashMap<>()).putIfAbsent(x.relic(), where) == null;
+        fresh |= r.found.computeIfAbsent(me, k -> new LinkedHashMap<>()).putIfAbsent(x.relic(), where) == null;
         Voyage.Data.get(p.server).setDirty();
         ItemStack item = RelicItem.of(x.relic());
         if (!p.getInventory().add(item)) p.drop(item, false);
@@ -172,11 +203,12 @@ public final class RelicHunt {
         if (fresh) settle(p, team);
     }
 
-    /** Pays any set the team has just finished, once. */
+    /** Pays any set the team and the player have finished between them, once: not again to the team, nor to the player. */
     static void settle(ServerPlayer p, UUID team) {
         Record r = Voyage.Data.get(p.server).relics;
-        for (Relics.Set s : Relics.finished(r.found.getOrDefault(team, Map.of()).keySet())) {
-            if (!r.paid.computeIfAbsent(team, k -> new LinkedHashSet<>()).add(s.id())) continue;
+        for (Relics.Set s : Relics.finished(found(p).keySet())) {
+            if (Record.had(r.paid, team, p.getUUID(), s.id())) continue;
+            Record.mark(r.paid, team, p.getUUID(), s.id());
             Voyage.Data.get(p.server).setDirty();
             Progression.giveDna(p, Relics.SET_DNA, "a finished set of relics");
             NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.RELIC_SET, s.id()));
@@ -293,10 +325,11 @@ public final class RelicHunt {
 
     public static void forTestsForget(MinecraftServer server, UUID player) {
         Record r = Voyage.Data.get(server).relics;
-        UUID team = team(server, player);
-        r.found.remove(team);
-        r.spots.remove(team);
-        r.paid.remove(team);
+        for (UUID id : List.of(team(server, player), player)) {
+            r.found.remove(id);
+            r.spots.remove(id);
+            r.paid.remove(id);
+        }
         Voyage.Data.get(server).setDirty();
     }
 }
