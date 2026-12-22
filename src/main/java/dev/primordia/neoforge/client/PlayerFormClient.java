@@ -226,6 +226,7 @@ public final class PlayerFormClient {
             dev.primordia.neoforge.client.ui.HudAnim.clear();
             dev.primordia.neoforge.client.ui.Toasts.clear();
             ClientNews.clear();
+            MoneyClient.clear();
         }
 
         @SubscribeEvent

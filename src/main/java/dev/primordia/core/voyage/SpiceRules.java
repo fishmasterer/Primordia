@@ -11,7 +11,7 @@ import java.util.Optional;
 public final class SpiceRules {
     private SpiceRules() {}
 
-    /** Spice items in one lot. Prices are emeralds a lot. */
+    /** Spice items in one lot. Prices are money a lot. */
     public static final int LOT = 4;
     /** A post's own planet's spice is worth this share there. */
     public static final double NATIVE = 0.5;
@@ -33,7 +33,7 @@ public final class SpiceRules {
     public static final int GATHERED = 2, STORE = 16;
     /** What a post pays for spice a colony's route brings, as a share of the day's price. */
     public static final double BY_ROUTE = 0.7;
-    /** DNA for the first sale of each spice. Later sales pay emeralds only. */
+    /** DNA for the first sale of each spice. Later sales pay money only. */
     public static final int FIRST_SALE_DNA = 40;
 
     /** Today's drift for one spice at one post: the same for everyone, different tomorrow. */
@@ -62,7 +62,7 @@ public final class SpiceRules {
     }
 
     /**
-     * Emeralds a post pays for one lot.
+     * What a post pays for one lot.
      *
      * @param glut   lots of this spice sold here lately ({@link #glutAfterSale}, {@link #glutNextDay})
      * @param allied whether the seller's town is allied with the post's empire
@@ -73,7 +73,7 @@ public final class SpiceRules {
     }
 
     /**
-     * Emeralds a post asks for one lot of its own planet's spice: always more than it would pay for it back, so
+     * What a post asks for one lot of its own planet's spice: always more than it would pay for it back, so
      * nothing is made by standing at one counter.
      */
     public static int asks(Spice s, String postPlanet, int postRing, long seed, long day, boolean allied) {
@@ -136,7 +136,7 @@ public final class SpiceRules {
         return (int) Math.max(had, Math.min(room, had + Math.max(0, days) * Math.max(0, perDawn)));
     }
 
-    /** Emeralds a post pays for a lot a route brings, when it pays {@code price} at the counter. */
+    /** What a post pays for a lot a route brings, when it pays {@code price} at the counter. */
     public static int byRoute(int price) {
         return Math.max(1, (int) Math.floor(price * BY_ROUTE));
     }

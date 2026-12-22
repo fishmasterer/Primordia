@@ -1180,8 +1180,12 @@ public final class DevShots {
             case 530 -> shot(mc, "empires-5-hail-relations");
             case 532 -> mc.setScreen(new HailScreen(dev.primordia.neoforge.voyage.EmpireHails.devScreen("warlike"), null));
             case 545 -> shot(mc, "empires-6-hail-warlike");
-            case 550 -> mc.setScreen(new TitleScreen());
-            case 565 -> mc.stop();
+            case 550 -> mc.setScreen(new MoneyScreen(MoneyScreen.devScreen(), null, false));
+            case 560 -> shot(mc, "money-1-purse");
+            case 562 -> mc.setScreen(new MoneyScreen(MoneyScreen.devScreen(), null, true));
+            case 572 -> shot(mc, "money-2-town-fund");
+            case 575 -> mc.setScreen(new TitleScreen());
+            case 590 -> mc.stop();
             default -> {}
         }
     }

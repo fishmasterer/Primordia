@@ -13,7 +13,7 @@ import java.util.SplittableRandom;
  * @param need     how many
  * @param base     what the count stood at when the job was offered, for kinds that count on from there
  * @param done     how many so far, for kinds nothing else keeps count of
- * @param pay      emeralds
+ * @param pay      money
  * @param standing what it adds to the meter with the empire that offered it
  * @param text     what the envoy says of it, or "" for the kind's own line
  */

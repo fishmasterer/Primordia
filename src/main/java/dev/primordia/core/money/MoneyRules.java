@@ -1,0 +1,20 @@
+package dev.primordia.core.money;
+
+/** The numbers of the money, and what each move of it is for. */
+public final class MoneyRules {
+    private MoneyRules() {}
+
+    /** How near another player must be to be paid, in blocks. */
+    public static final int PAY_RANGE = 16;
+    /** Emeralds a player may change in a day unless the server says otherwise, so farms don't flood the stage. */
+    public static final int EMERALDS_A_DAY = 64;
+
+    // What money was earned or spent on. An add-on may use ids of its own.
+    public static final String SPICE_SOLD = "spice_sold", SPICE_BOUGHT = "spice_bought", ROUTE = "route", JOB = "job", SHIP_POWER = "ship_power",
+            LICENCE = "licence", SHIP = "ship", EMBASSY = "embassy", STAR = "star", EMERALDS = "emeralds", PAID = "paid", FUND = "fund", DEBUG = "debug";
+
+    /** Emeralds a player may still change today. */
+    public static int left(int limit, long lastDay, int changedThatDay, long today) {
+        return Math.max(0, lastDay == today ? limit - changedThatDay : limit);
+    }
+}

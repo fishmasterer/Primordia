@@ -7,7 +7,7 @@ in the project's `research/voyage.md`, "Empires and spice". Every name here is a
 
 ## Spice
 
-| Spice | Grows on | Ring | Base, emeralds a lot |
+| Spice | Grows on | Ring | Base, credits a lot |
 | --- | --- | --- | --- |
 | Moonsalt | Hush | 1 | 4 |
 | Brinepearl | Selke | 1 | 4 |
@@ -24,7 +24,26 @@ in the project's `research/voyage.md`, "Empires and spice". Every name here is a
 - A post pays `base x demand x drift x glut` (`SpiceRules`): half on the planet where it grows, a quarter more for
   each ring between, half as much again if its empire craves it, a daily drift of a quarter either way, a tenth
   less for each lot sold there lately (floor 40%, clearing by a third each dawn), a quarter more for an ally.
-- The first sale of each spice pays 40 DNA. Later sales pay emeralds only.
+- The first sale of each spice pays 40 DNA. Later sales pay credits only.
+
+## Credits
+
+Every Voyage price and payout is in credits: a number, never an item. "Credits" is a placeholder: the word stands in the
+lang file once, as `primordia.ui.money.name`, and `MoneyTests` keeps it that way.
+
+- **Purse.** Each player has one, from 0 to 1,000,000,000, saved by player in `primordia_money`, so death and a new stage
+  don't touch it. It shows on the HUD for a moment when it changes, and on the galaxy map, the hail screen and the
+  Shipyard. The purse screen opens from an envoy, the Town Hall or the Journal's You page.
+- **Paying a player** works from the purse screen, within 16 blocks, and asks twice. There is no command for it.
+- **Town fund.** Anyone in the town pays in; the leader and stewards spend it (`TownRoles.Act.FUND`; in a town of one or
+  two, everyone), and only on what belongs to the town: stars and embassies. Spice routes pay into it. Its last 100 moves are
+  listed with who made them. When someone who may spend it buys for the town, the fund pays if it holds the whole price,
+  else their own purse does; a price is never split. Licences, ships and spice always come from the buyer's purse.
+- **Emeralds** change into credits at a Trade Post, one for one and never back, up to `emeraldsADay` (64) for each player
+  each day. No price or payout in Voyage is an emerald. Emeralds a route had already sent to a pad before this still
+  unload there.
+- **In code** every move goes through `neoforge/money/Money`, over the rules in `core/money`, and posts a `MoneyEvent`
+  with a reason. Nothing else keeps a balance or takes an item as money. `/primordia money give <n>` is for ops.
 
 ## Empires
 
@@ -81,11 +100,11 @@ screen (`HailScreen`). The first of a town to speak to an empire makes first con
 | --- | --- | --- |
 | Trade, gift | not at war | as at a Trade Post |
 | Trade pact | standing 20 | pays a tenth more, and counts lots |
-| Embassy | 32 emeralds | standing +1 a day |
-| Buy star | 30 lots along a pact, at a star that isn't their home | the star is your town's, for 96 emeralds and 16 a planet |
+| Embassy | 32 credits, from the town fund or your purse | standing +1 a day |
+| Buy star | 30 lots along a pact, at a star that isn't their home | the star is your town's, for 96 credits and 16 a planet, from the town fund or your purse |
 | Alliance | standing 70 | as below; after 10 days they give a border star, once |
 | Borrow a ship | an alliance, and room in your fleet (1 to 4 by rank) | one ship from each such ally joins you on every planet and fights Corsairs, war parties and monsters. Shot down, one is back the next day |
-| Shipyard | at a star they hold, not at war | licences for their maker's modules (32 emeralds a class) and three ships (96 or 192), at the standing the maker asks for: `docs/shipyard.md` |
+| Shipyard | at a star they hold, not at war | licences for their maker's modules (32 credits a class) and three ships (96 or 192), at the standing the maker asks for: `docs/shipyard.md` |
 | Demand | neutral, once in 7 days | two lots of spice if your stars, allies and wins outweigh theirs (-15), else -10 |
 | War, peace | as at a Trade Post | war ends the pact and embassy; three war parties beaten and they cede the star, or their nearest to it |
 

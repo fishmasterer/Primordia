@@ -17,7 +17,7 @@ public final class Yards {
 
     /** Ships a yard has for sale. */
     public static final int OFFERS = 3;
-    /** What a licence and a ship cost, in emeralds, for class A. Class B is twice that and class C three times. */
+    /** What a licence and a ship cost, in money, for class A. Class B is twice that and class C three times. */
     public static final int LICENCE = dev.primordia.core.voyage.EmpireRules.EMBASSY_PRICE, SHIP = dev.primordia.core.voyage.EmpireRules.STAR_PRICE;
 
     private static final int CORSAIR_HULL = 0x4A3A3A, CORSAIR_TRIM = 0xB02A22, GLOAM_TRIM = 0x9A3A4A;

@@ -27,6 +27,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.IntValue GALAXY_SIZE;
     public static final ModConfigSpec.IntValue OPEN_PLANETS;
     public static final ModConfigSpec.IntValue DRY_DOCK_SECONDS;
+    public static final ModConfigSpec.IntValue EMERALDS_A_DAY;
     public static final ModConfigSpec.BooleanValue SPACE_FLIGHT;
     public static final ModConfigSpec.BooleanValue COLONY_FULL_STAKES;
     public static final ModConfigSpec.BooleanValue SHIP_WEAPONS_BREAK_BLOCKS;
@@ -76,6 +77,8 @@ public final class PrimordiaConfig {
                 .defineInRange("openPlanets", 6, 1, 64);
         DRY_DOCK_SECONDS = b.comment("Seconds the dry dock takes to put one module on a ship or take one off. 0 builds a ship at once.")
                 .defineInRange("dryDockSeconds", 2, 0, 60);
+        EMERALDS_A_DAY = b.comment("Emeralds each player may change into money at a Trade Post in one game day. 0 turns it off.")
+                .defineInRange("emeraldsADay", dev.primordia.core.money.MoneyRules.EMERALDS_A_DAY, 0, 100000);
         SPACE_FLIGHT = b.comment("Ships fly in space: climb out of a planet's sky into the Deep, fly between its star's planets and warp to other stars.",
                 "Off: the galaxy map opens above the clouds and ships jump straight to a planet.").define("spaceFlight", true);
         COLONY_FULL_STAKES = b.comment("Colonies on planets play for full stakes: raids and blights come even while the whole team is offline,",
