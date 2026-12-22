@@ -188,7 +188,10 @@ public final class CreatureLook {
             // A tier id can wear a lower tier's art (tier IV wears tier III's); key it by the placement's own id so
             // the sheet and the art always agree on the name (Sky's crash: a tier IV mouth had no sheet).
             String id = p.partId();
-            art.get(id).map(a -> id.equals(a.partId()) ? a : new PartArt(id, a.geo(), a.texture(), a.mask(), a.glow(), a.anim()))
+            // On a sculpted body a leg is drawn as the leg sculpted for that body, whatever leg it is: the part and
+            // its stats are the species' own, and only the drawing changes, as the body's own mouth stands in for a mouth's.
+            String drawn = def.slot().is(PartSlot.LEG) ? BodyKit.legOn(g, id) : id;
+            art.get(drawn).or(() -> art.get(id)).map(a -> id.equals(a.partId()) ? a : new PartArt(id, a.geo(), a.texture(), a.mask(), a.glow(), a.anim()))
                     .ifPresent(a -> used.putIfAbsent(id, a));
         }
 

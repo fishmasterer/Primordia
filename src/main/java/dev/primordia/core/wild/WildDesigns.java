@@ -1,5 +1,6 @@
 package dev.primordia.core.wild;
 
+import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.GenomeEdits;
 import dev.primordia.core.genome.Paint;
@@ -164,7 +165,45 @@ public final class WildDesigns {
         // Too big for the limits: shrink the body and parts a few times before dropping extras.
         for (int i = 0; i < 4 && !valid(g, lookup); i++) g = shrunk(g);
         while (!valid(g, lookup) && g.parts().size() > 1) g = g.withParts(g.parts().subList(0, g.parts().size() - 1));
-        return g;
+        return sculpted(g, body, climate, lookup);
+    }
+
+    /** The id of the sculpted body drawn for a plan's species (tools/art/redesign/home_bodies.py). */
+    public static String kitOf(BodyPlan body) {
+        return "primordia:" + dev.primordia.core.look.BodyKit.PREFIX + "home_" + body.name();
+    }
+
+    /**
+     * The species in its plan's sculpted body, where one is drawn and it still fits: the body is only a look (it has
+     * no stats and costs nothing), added last and without a draw, so a species keeps everything else it had.
+     * It is drawn for the plan's middle length and girth, and sized to this species from there.
+     */
+    static Genome sculpted(Genome g, BodyPlan body, Climate climate, PartLookup lookup) {
+        PartDefinition kit = lookup.get(kitOf(body)).orElse(null);
+        if (kit == null) return g;
+        double length = (body.minLength() + body.maxLength()) / 2, radius = 0;
+        for (double r : body.radii()) radius = Math.max(radius, r);
+        double size = Math.max(0.5, Math.min(1.5, g.spineLength() / length));
+        double wide = Math.max(PartShape.MIN_WIDTH, Math.min(PartShape.MAX_WIDTH, g.maxRadius() / radius / size));
+        // A sculpted body is a whole animal already: it keeps what it moves, eats and sees with, and one showy piece.
+        // Shapes for a box head or torso and ears have nothing to sit on, and a heap of extras is what hides a body.
+        List<PartPlacement> parts = new ArrayList<>();
+        boolean showy = false;
+        for (PartPlacement p : g.parts()) {
+            PartDefinition d = lookup.get(p.partId()).orElse(null);
+            if (d == null) continue;
+            boolean needed = d.slot().isLocomotion() || d.slot().is(PartSlot.MOUTH) || d.slot().is(PartSlot.EYES);
+            boolean extra = !needed && !d.slot().is(PartSlot.BODY) && !d.id().contains(":ears_");
+            if (needed || (extra && !showy)) parts.add(p);
+            showy |= extra;
+        }
+        parts.add(new PartPlacement(kit.id(), 0.5, 0, Vec3.ZERO, size, false, PartShape.DEFAULT.withWidth(wide)));
+        Genome worn = g.withParts(parts);
+        if (!valid(worn, lookup)) return g;
+        // And a coat picked for a sculpted hide, the species' own for good, which its climate then pales or sands.
+        Paint coat = climate.coat(Coats.ALL.get(Math.floorMod(g.id().hashCode(), Coats.ALL.size())));
+        return new Genome(worn.format(), worn.id(), worn.name(), worn.author(), worn.segments(), worn.spineLength(), worn.parts(), coat,
+                worn.generation(), worn.dnaSpent(), worn.build());
     }
 
     private static Genome shrunk(Genome g) {
