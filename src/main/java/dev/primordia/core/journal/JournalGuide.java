@@ -66,7 +66,7 @@ public final class JournalGuide {
                     "Craft a Bone Whistle from a bone, a stick and string to give orders: follow, stay, hunt or gather.",
                     "When your pack is full, new friends wait at your Nest. Sneak and right-click the Nest to call one out when your pack has room.",
                     "Whistle at one creature until it says \"live at your Nest\" to keep it home. It roams near the Nest, guards it, gets fed and healed there, and frees a pack slot. Whistle at it again to bring it back.",
-                    "A downed packmate can be revived: feed it within 30 seconds.")),
+                    "A downed packmate can be revived: feed it within a minute. If it goes down fighting an alpha, giant or apex, it gets back up on its own.")),
             new Page("team", "Your team", List.of(
                     "Craft a Kinship Charm from a bone, string and a gold nugget. Use it on another player to invite them, and they use theirs on you to accept.",
                     "Teammates can share your Nest, and your pack defends them. A downed teammate is revived if you feed them within 30 seconds.",

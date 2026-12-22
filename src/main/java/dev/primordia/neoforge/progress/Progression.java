@@ -65,6 +65,7 @@ public final class Progression {
         NeoForge.EVENT_BUS.addListener(Progression::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(GeneticSampleItem::pickup);
         Giants.register();
+        dev.primordia.neoforge.entity.BossRecovery.register();
         Onboarding.register();
     }
 

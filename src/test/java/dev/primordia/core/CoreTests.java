@@ -133,6 +133,7 @@ public final class CoreTests {
         moveRules();
         partMovesAndSides();
         stagger();
+        recovery();
         signatureMoves();
         bondAndStanding();
         heavyAndRaids();
@@ -1295,6 +1296,19 @@ public final class CoreTests {
         check("near the leader raiders take 20% less", dev.primordia.core.nest.RaidRoles.damageTaken(10, true) == 8 && dev.primordia.core.nest.RaidRoles.damageTaken(10, false) == 10);
         check("spitters hold at 8 to 12 blocks", dev.primordia.core.nest.RaidRoles.spitterStep(5) < 0 && dev.primordia.core.nest.RaidRoles.spitterStep(10) == 0
                 && dev.primordia.core.nest.RaidRoles.spitterStep(15) > 0);
+    }
+
+    // ---- big creatures recover between fights ---------------------------------------------------------------
+
+    static void recovery() {
+        int quiet = dev.primordia.core.companion.RecoveryRules.FIGHT_OVER_TICKS;
+        check("a big creature recovers when the last one fighting it dies", dev.primordia.core.companion.RecoveryRules.starts(0, true, 1));
+        check("not while a teammate or pack creature fights on", !dev.primordia.core.companion.RecoveryRules.starts(1, true, 1));
+        check("not in a lull", !dev.primordia.core.companion.RecoveryRules.starts(0, false, quiet - 1));
+        check("but once the fight has been quiet for 15 seconds", dev.primordia.core.companion.RecoveryRules.starts(0, false, quiet) && quiet == 300);
+        check("a whole recovery gives all its health back", Math.abs(dev.primordia.core.companion.RecoveryRules.heal(450, dev.primordia.core.companion.RecoveryRules.RECOVER_TICKS) - 450) < 1e-9);
+        check("ordinary creatures don't", !dev.primordia.core.companion.RecoveryRules.recovers(dev.primordia.core.progress.StageGoals.Rank.NORMAL)
+                && dev.primordia.core.companion.RecoveryRules.recovers(dev.primordia.core.progress.StageGoals.Rank.ALPHA));
     }
 
     // ---- deeper combat, step 3: stagger -------------------------------------------------------------------
