@@ -405,6 +405,34 @@ public class EditorScreen extends Screen {
         revert.active = paintOpenedWith != null && !paintOpenedWith.paint().equals(draft.paint());
         addRenderableWidget(revert);
         addRenderableWidget(tb(Component.literal(Tidepool.tr("editor.paint.done")), b -> closePaint()).bounds(x + 174, by, 50, 16).primary().build());
+        buildHideIdeas(x, y - 20);
+    }
+
+    /** Ready colour schemes in a strip over the picker card, and Surprise me: a good-looking creature in one click. */
+    private void buildHideIdeas(int x, int y) {
+        var ideas = dev.primordia.core.genome.HideIdeas.IDEAS;
+        int cw = 20, cx = x + 8;
+        for (var idea : ideas) {
+            String name = Tidepool.tr("editor.hide." + idea.key());
+            var chip = new HideChip(cx, y + 2, cw, 13, Component.literal(name), idea.paint(), idea.paint().equals(draft.paint()),
+                    () -> wearScheme(idea.paint()));
+            chip.setTooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.hide.tip", name))));
+            addRenderableWidget(chip);
+            cx += cw + 3;
+        }
+        addRenderableWidget(tb(Component.literal(Tidepool.tr("editor.hide.surprise")),
+                b -> wearScheme(dev.primordia.core.genome.HideIdeas.surprise(new java.util.Random())))
+                .bounds(cx + 2, y, x + PaintPicker.W - 8 - cx - 2, 16)
+                .tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.hide.surprise.tip")))).build());
+    }
+
+    /** Puts on a whole colour scheme inside the open paint card, so Revert and Done treat it like any colour. */
+    private void wearScheme(Paint paint) {
+        if (paint.equals(draft.paint())) return;
+        rememberColour();
+        draft = GenomeEdits.withPaint(draft, paint);
+        ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PAINT.get(), 1.2f);
+        rebuildWidgets();
     }
 
     /** Undo, redo and the test pen, along the top edge of the preview. */
@@ -657,6 +685,17 @@ public class EditorScreen extends Screen {
     public void forTestsList(dev.primordia.core.part.PartCategories.Category c) {
         category = c;
         listScroll[0] = 0;
+        rebuildWidgets();
+    }
+
+    /** Development screenshots: the body with a ready outline and nothing selected, or the paint card wearing a scheme. */
+    public void forTestsLook(dev.primordia.core.genome.SpineEdits.Shape shape, Paint paint) {
+        selectBody();
+        if (shape != null) draft = dev.primordia.core.genome.SpineEdits.shape(draft, shape);
+        if (paint != null) {
+            if (paintSlot < 0) openPaint(0);
+            draft = GenomeEdits.withPaint(draft, paint);
+        } else if (paintSlot >= 0) closePaint();
         rebuildWidgets();
     }
 
@@ -1095,6 +1134,22 @@ public class EditorScreen extends Screen {
         addRenderableWidget(new ValueSlider(x, r + ROW, w, 14, Tidepool.tr("editor.thickness"), GenomeEdits.MIN_RADIUS, GenomeEdits.MAX_RADIUS,
                 draft.maxRadius(), v -> String.format(Locale.ROOT, "%.2f", v),
                 v -> draft = GenomeEdits.reshape(draft, draft.spineLength(), v)));
+        // Ready outlines for the back: one heavy mass and thin ends read best (see SpineEdits.Shape).
+        var shapeNow = dev.primordia.core.genome.SpineEdits.shapeOf(draft);
+        var shapeNext = dev.primordia.core.genome.SpineEdits.nextShape(draft);
+        String shapeName = Tidepool.tr("editor.shape." + (shapeNow == null ? "own" : shapeNow.name().toLowerCase(Locale.ROOT)));
+        addRenderableWidget(tb(Component.literal(Tidepool.tr("editor.shape", shapeName)), b -> {
+                    Genome g = dev.primordia.core.genome.SpineEdits.shape(draft, shapeNext);
+                    if (g == draft) return;
+                    history.record(draft);
+                    pressSnapshot = null; // recorded here, so the click doesn't record it again
+                    draft = g;
+                    ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_TICK.get(), 1.1f);
+                    rebuildWidgets();
+                }).bounds(x, r + 2 * ROW, w, 14)
+                .tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.shape.tip",
+                        Tidepool.tr("editor.shape." + shapeNext.name().toLowerCase(Locale.ROOT)))))).build());
+        r += ROW;
         // The body build: how deep the torso is against its width, and the head's own width and height.
         BodyBuild build = draft.build();
         addRenderableWidget(new ValueSlider(x, r + 2 * ROW, w, 14, Tidepool.tr("editor.depth"), BodyBuild.MIN_DEPTH, BodyBuild.MAX_DEPTH,
