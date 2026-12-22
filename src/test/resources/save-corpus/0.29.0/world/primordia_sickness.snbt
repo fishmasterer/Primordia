@@ -1,0 +1,14 @@
+{
+    Cases: [
+        {
+            Planet: "primordia:galaxy/112/2",
+            Species: "64d38918-b9d7-5d6c-f3df-28541d2fc301",
+            Start: 41L,
+            Treated: 2
+        }
+    ],
+    DataVersion: 1,
+    LastStart: {
+        "1d2b8f0e-6a3c-4f51-9a7e-0c4b2d6e8f10": 41L
+    }
+}

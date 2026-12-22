@@ -290,10 +290,15 @@ public final class JournalGuide {
                     "A planet goes from Barren to Sheltered, Settled and Living, for every team there. Each level needs a row of life by a colony: 8 each of a small plant, a bush and a tree, and 4 each of two grazers and a hunter. Each row needs new kinds.",
                     "A better planet holds more colonies, up to 3, and they make more. Its ground greens, its hazards slow, and on a Living planet they are gone. Leave a row empty for 3 dawns and the planet slips back, but nothing you built is lost.",
                     "From rank 3 a ship can carry climate tools. The Cloud seeder and Vaporiser move air up and down, the Ember strike and Frost comet move heat, by 4 a use. Your team can push each gauge once a day. Life still has to hold what you push.")),
+            new Page("sickness", "Sick planets", List.of(
+                    "Now and then a planet you have charted falls sick: one of its species turns ill. You hear of it, and the galaxy map marks its star. It never costs you anything. Left alone it passes in 4 days, and the sick ones die.",
+                    "To cure it, fly there and find its 5 sick creatures, named Sick and coughing green. Use a ship's Tonic ray over one to treat it, or lift it away with the Lift beam.",
+                    "Treat the last one for DNA and [money], and the empire that holds the star thinks better of your town. An empire may offer a job to cure it, too.")),
             new Page("empires", "Spice and empires", List.of(
                     "Every planet grows a spice. Your colony gathers it each dawn: use the Outpost block to collect it. Carry it to a Trade Post, the pavilion near a planet's landing zone, and sell it to the envoy by the lot of 4.",
                     "A post pays little for its own planet's spice, more for spice from further stars and for the one its empire craves. Prices drift each day and drop as you sell. The first sale of each spice pays DNA.",
-                    "Four empires run the posts. Gifts of spice raise your standing: ally at 70, or go to war and beat three war parties. The Gloam hold the Kiln, and their cordon bars its hearth until you beat it or make peace.")),
+                    "Four empires run the posts. Gifts of spice raise your standing: ally at 70, or go to war and beat three war parties. The Gloam hold the Kiln, and their cordon bars its hearth until you beat it or make peace.",
+                    "Empires offer jobs: raise one of their planets a level, cure a sick one, bring them a creature, or escort their ship from their home star to another. Lose the ship and you can try again the next day.")),
             new Page("money", "Your purse", List.of(
                     "Everything in space is priced in [money]. They are a number in your purse, not an item: they take no room, and you can't drop them or lose them when you die. Open your purse from the journal's You page or at any envoy.",
                     "You earn them by selling spice, doing jobs and from some ship powers. You spend them on spice, licences, ships, embassies and stars.",
@@ -354,7 +359,7 @@ public final class JournalGuide {
                     "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "evade", "stealth", "giants", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
             new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence",
-                    "orders", "spire", "voyage", "galaxy", "deep", "planets", "shipyard", "dry_dock", "ship_makers", "ship_inside", "docking", "ship_power", "ship_tools", "colonies", "terraforming", "empires", "money", "deeds", "kiln")),
+                    "orders", "spire", "voyage", "galaxy", "deep", "planets", "shipyard", "dry_dock", "ship_makers", "ship_inside", "docking", "ship_power", "ship_tools", "colonies", "terraforming", "sickness", "empires", "money", "deeds", "kiln")),
             new Chapter("journal", List.of("journal")));
 
     /**

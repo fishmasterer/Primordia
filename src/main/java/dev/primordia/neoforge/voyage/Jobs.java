@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.api.event.DeedEvent;
+import dev.primordia.api.event.SpecimenEvent;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.faction.Side;
 import dev.primordia.core.galaxy.Charting;
@@ -71,6 +72,9 @@ public final class Jobs {
         NeoForge.EVENT_BUS.addListener((LivingDeathEvent e) -> {
             if (e.getEntity() instanceof Voids.CorsairEntity && e.getSource().getEntity() instanceof ServerPlayer p) corsairDown(p, Galaxies.at(p));
         });
+        NeoForge.EVENT_BUS.addListener((SpecimenEvent.Released e) -> {
+            if (e.getPlayer().isPresent() && !e.isWreck() && e.getPlanet().isPresent()) fetched(e.getPlayer().get(), Specimens.species(e.getCreature()), e.getPlanet().get());
+        });
     }
 
     // ---- deeds the empires hear of ----------------------------------------------------------------------------
@@ -105,6 +109,62 @@ public final class Jobs {
         });
     }
 
+    /** A player set a creature down on a planet: it counts for every Fetch job their town has open for that species and planet. */
+    static void fetched(ServerPlayer p, String species, String planet) {
+        Town town = Voyage.town(p).orElse(null);
+        if (town != null) count(p.server, town.id(), j -> j.kind() == EmpireJob.Kind.FETCH && fetchSpecies(j).equals(species) && fetchTo(j).equals(planet));
+    }
+
+    /** A town cured a planet: it counts for every Cure job it has open there. */
+    static void cured(MinecraftServer server, UUID town, String planet) {
+        count(server, town, j -> j.kind() == EmpireJob.Kind.CURE && j.target().equals(planet));
+    }
+
+    /** An escort reached its star. */
+    static void escorted(MinecraftServer server, UUID town, String giver, String star) {
+        change(server, town, giver, j -> j.kind() == EmpireJob.Kind.ESCORT && j.target().equals(star), j -> j.counted(1));
+    }
+
+    /** An escort was lost: it can start again tomorrow. */
+    static void escortLost(MinecraftServer server, UUID town, String giver, String star) {
+        long tomorrow = WorldClock.day(server) + 1;
+        change(server, town, giver, j -> j.kind() == EmpireJob.Kind.ESCORT && j.target().equals(star), j -> j.withBase((int) Math.min(Integer.MAX_VALUE, tomorrow)));
+    }
+
+    private static void count(MinecraftServer server, UUID town, java.util.function.Predicate<EmpireJob> which) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        d.boards.forEach((k, b) -> {
+            if (!k.startsWith(town.toString())) return;
+            if (b.open.stream().anyMatch(which)) d.setDirty();
+            b.open.replaceAll(j -> which.test(j) ? j.counted(1) : j);
+        });
+    }
+
+    private static void change(MinecraftServer server, UUID town, String giver, java.util.function.Predicate<EmpireJob> which, java.util.function.UnaryOperator<EmpireJob> how) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        EmpireRealms.Board b = d.boards.get(Empires.key(town, giver));
+        if (b == null) return;
+        b.open.replaceAll(j -> which.test(j) ? how.apply(j) : j);
+        d.setDirty();
+    }
+
+    static String fetchFrom(EmpireJob j) {
+        return part(j.target(), 0);
+    }
+
+    static String fetchSpecies(EmpireJob j) {
+        return part(j.target(), 1);
+    }
+
+    static String fetchTo(EmpireJob j) {
+        return part(j.target(), 2);
+    }
+
+    private static String part(String target, int i) {
+        String[] parts = target.split("\\|", -1);
+        return i < parts.length ? parts[i] : "";
+    }
+
     /** The star a job names: by its part in the story, or its address. */
     private static Optional<Star> star(Galaxy g, String target) {
         for (Star.Role r : Star.Role.values()) if (r != Star.Role.NONE && r.id.equals(target)) return Optional.of(g.role(r));
@@ -121,6 +181,8 @@ public final class Jobs {
     static List<EmpireJob> open(MinecraftServer server, UUID town, String giver) {
         EmpireRealms.Data d = EmpireRealms.Data.get(server);
         EmpireRealms.Board b = d.boards.computeIfAbsent(Empires.key(town, giver), k -> new EmpireRealms.Board());
+        // A sickness that passed by itself takes its Cure job with it.
+        if (b.open.removeIf(j -> j.kind() == EmpireJob.Kind.CURE && j.done() < j.need() && Sicknesses.at(server, j.target()).isEmpty())) d.setDirty();
         List<EmpireJob> favours = Empires.get(giver).map(Empire::favours).orElse(List.of());
         if (b.done < favours.size()) { // the written ones first, one at a time
             if (b.open.isEmpty()) {
@@ -144,6 +206,7 @@ public final class Jobs {
     }
 
     private static EmpireJob started(MinecraftServer server, UUID town, EmpireJob j) {
+        if (j.kind() == EmpireJob.Kind.TERRAFORM) return j.withBase(Climates.stage(server, j.target()).ordinal());
         return j.kind() == EmpireJob.Kind.CHART && j.target().isEmpty() ? j.withBase(Galaxies.Data.get(server).charted(town).size()) : j;
     }
 
@@ -172,6 +235,63 @@ public final class Jobs {
         EmpireRealms.realms(server).values().stream().filter(r -> !r.id().equals(giver) && EmpireRealms.Data.get(server).contact(town, r.id()).isEmpty())
                 .sorted(Comparator.comparingDouble(r -> from.distance(g.star(r.home()).orElseThrow()))).limit(3)
                 .forEach(r -> out.add(new EmpireJob(EmpireJob.Kind.CONTACT, r.id(), 1, 20, 6)));
+        if (realm != null) theirs(server, town, giver, realm, charted, out);
+        return out;
+    }
+
+    /** What only an empire asks: to raise or cure one of its planets, to bring it a creature, or to see one of its ships safe. */
+    private static void theirs(MinecraftServer server, UUID town, String giver, EmpireGen.Realm realm, Set<Integer> charted, List<EmpireJob> out) {
+        Galaxy g = Galaxies.galaxy(server);
+        Star home = g.star(realm.home()).orElseThrow();
+        List<String> planets = planetsOf(server, giver);
+        for (String id : planets)
+            if (Climates.stage(server, id) != dev.primordia.core.voyage.TerraRules.Stage.LIVING) out.add(new EmpireJob(EmpireJob.Kind.TERRAFORM, id, 1, 40, 8));
+        Set<String> reach = Sicknesses.reach(server, town);
+        for (String id : reach)
+            if (Sicknesses.at(server, id).isPresent() && Sicknesses.holder(server, id).map(giver::equals).orElse(true)) out.add(new EmpireJob(EmpireJob.Kind.CURE, id, 1, 24, 7));
+        // A species the town has surveyed, to one of their planets where it doesn't live.
+        Town t = dev.primordia.neoforge.civ.TownSavedData.get(server).get(town).orElse(null);
+        if (t != null && !planets.isEmpty()) {
+            List<UUID> members = RivalCities.members(server, t);
+            int offered = 0;
+            for (String from : Sicknesses.living(server)) {
+                if (offered >= 3) break;
+                Planet source = Planets.get(from).orElse(null);
+                if (source == null || planets.contains(from)) continue;
+                Set<String> seen = new java.util.HashSet<>();
+                for (UUID m : members) for (String f : Voyage.Data.get(server).firsts(m, from)) if (f.startsWith(SurveyRules.SPECIES)) seen.add(f.substring(SurveyRules.SPECIES.length()));
+                if (seen.isEmpty()) continue;
+                for (String species : PlanetLife.speciesIds(server.overworld(), source)) {
+                    if (!seen.contains(species)) continue;
+                    String to = planets.get(Math.floorMod(species.hashCode(), planets.size()));
+                    if (Planets.get(to).map(p -> PlanetLife.speciesIds(server.overworld(), p).contains(species)).orElse(true)) continue;
+                    out.add(new EmpireJob(EmpireJob.Kind.FETCH, from + "|" + species + "|" + to, 1, 20 + 4 * Math.max(0, source.ring()), 6));
+                    offered++;
+                    break;
+                }
+            }
+        }
+        // To one of their other stars the town knows, else the nearest star it has charted.
+        Map<Integer, Charting.State> known = Charting.known(g, charted, Charting.sight(2));
+        List<Star> to = known.keySet().stream().filter(a -> a != home.address() && EmpireRealms.empireAt(server, a).map(giver::equals).orElse(false))
+                .map(a -> g.star(a).orElseThrow()).sorted(Comparator.comparingDouble(home::distance)).limit(2).toList();
+        if (to.isEmpty()) to = charted.stream().filter(a -> a != home.address()).map(a -> g.star(a).orElseThrow())
+                .filter(s -> s.role() != Star.Role.CENTRE).sorted(Comparator.comparingDouble(home::distance)).limit(1).toList();
+        for (Star s : to) out.add(new EmpireJob(EmpireJob.Kind.ESCORT, String.valueOf(s.address()), 1, 24, 6));
+    }
+
+    /** The planets an empire holds: those whose star is theirs, written or made. */
+    static List<String> planetsOf(MinecraftServer server, String giver) {
+        List<String> out = new ArrayList<>();
+        for (String id : allPlanets(server))
+            if (Sicknesses.star(server, id).flatMap(s -> EmpireRealms.empireAt(server, s.address())).map(giver::equals).orElse(false)) out.add(id);
+        return out;
+    }
+
+    private static List<String> allPlanets(MinecraftServer server) {
+        List<String> out = new ArrayList<>();
+        Planets.all().forEach((id, p) -> { if (p.reachable()) out.add(id); });
+        for (var r : dev.primordia.neoforge.worldgen.RuntimePlanets.all(server)) if (!out.contains(r.id().dimension())) out.add(r.id().dimension());
         return out;
     }
 
@@ -194,6 +314,7 @@ public final class Jobs {
                 yield j.target().isEmpty() ? charted.size() - j.base() : star(Galaxies.galaxy(server), j.target()).filter(s -> charted.contains(s.address())).isPresent() ? 1 : 0;
             }
             case CONTACT -> EmpireRealms.Data.get(server).contact(town, j.target()).isPresent() ? 1 : 0;
+            case TERRAFORM -> Climates.stage(server, j.target()).ordinal() - j.base();
             default -> j.done();
         };
         return Math.max(0, Math.min(j.need(), n));
@@ -237,13 +358,24 @@ public final class Jobs {
         ListTag out = new ListTag();
         for (EmpireJob j : open(p.server, town, giver)) {
             String name = switch (j.kind()) {
-                case SURVEY -> Planets.get(j.target()).map(Planet::name).orElse(j.target());
+                case SURVEY, TERRAFORM, CURE -> planetName(j.target());
                 case CONTACT -> Empires.get(j.target()).map(Empire::name).orElse(j.target());
+                case FETCH -> Planets.get(fetchFrom(j)).flatMap(planet -> PlanetLife.species(p.serverLevel(), planet).stream().filter(g -> g.id().toString().equals(fetchSpecies(j))).findFirst())
+                        .map(dev.primordia.core.genome.Genome::name).orElse("?");
                 default -> star(Galaxies.galaxy(p.server), j.target()).map(Star::name).orElse(j.target());
             };
-            out.add(row(j, name, progress(p, town, j)));
+            CompoundTag row = row(j, name, progress(p, town, j));
+            // Where it starts or ends, for the line that tells it.
+            if (j.kind() == EmpireJob.Kind.FETCH) row.putString("Where", planetName(fetchTo(j)));
+            if (j.kind() == EmpireJob.Kind.ESCORT) row.putString("Where", Optional.ofNullable(EmpireRealms.realms(p.server).get(giver))
+                    .flatMap(r -> Galaxies.galaxy(p.server).star(r.home())).map(Star::name).orElse(""));
+            out.add(row);
         }
         return out;
+    }
+
+    private static String planetName(String id) {
+        return Planets.get(id).map(Planet::name).orElse(id);
     }
 
     static CompoundTag row(EmpireJob j, String name, int have) {
@@ -277,6 +409,16 @@ public final class Jobs {
 
     public static List<EmpireJob> forTestsOpen(MinecraftServer server, UUID town, String giver) {
         return List.copyOf(open(server, town, giver));
+    }
+
+    /** Puts a job on a giver's board for a town, in place of whatever is open there. */
+    public static void forTestsPut(MinecraftServer server, UUID town, String giver, EmpireJob j) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        EmpireRealms.Board b = d.boards.computeIfAbsent(Empires.key(town, giver), k -> new EmpireRealms.Board());
+        b.done = Math.max(b.done, Empires.get(giver).map(Empire::favours).map(List::size).orElse(0));
+        b.open.clear();
+        b.open.add(started(server, town, j));
+        d.setDirty();
     }
 
     public static void forTestsCorsairDown(ServerPlayer p, String star) {

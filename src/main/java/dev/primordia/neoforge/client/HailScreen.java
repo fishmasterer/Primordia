@@ -584,7 +584,7 @@ public class HailScreen extends Screen {
         EmpireJob j = Jobs.read(t).orElse(null);
         if (j == null) return "";
         String name = j.kind() == EmpireJob.Kind.DELIVER ? Spice.byId(j.target()).map(HailScreen::spiceName).orElse(j.target()) : t.getString("Name");
-        return Tidepool.tr("voyage.job." + j.kind().id + (j.kind() == EmpireJob.Kind.CHART && j.target().isEmpty() ? "_any" : ""), j.need(), name);
+        return Tidepool.tr("voyage.job." + j.kind().id + (j.kind() == EmpireJob.Kind.CHART && j.target().isEmpty() ? "_any" : ""), j.need(), name, t.getString("Where"));
     }
 
     @Override

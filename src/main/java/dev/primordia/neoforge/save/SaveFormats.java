@@ -475,6 +475,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_sickness} (Sicknesses): the sick planets, and when each town's reach last fell sick. */
+    public static final Migrations<CompoundTag> SICKNESS = Versioned.nbt("sickness")
+            .step(0, Versioned.introduced())
+            .build();
+
     // ---- Entities ---------------------------------------------------------------------------------------------
 
     /**

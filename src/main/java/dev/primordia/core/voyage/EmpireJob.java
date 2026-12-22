@@ -32,10 +32,20 @@ public record EmpireJob(Kind kind, String target, int need, int base, int done, 
         CORSAIRS("corsairs", true),
         /** Meet an empire. */
         CONTACT("contact", true),
-        // Written, and never offered until what they ask for is in the game.
-        TERRAFORM("terraform", false), CURE("cure", false), FETCH("fetch", false), ESCORT("escort", false);
+        /** Raise a planet of theirs a level: {@code base} is its level when offered. */
+        TERRAFORM("terraform", true),
+        /** End the sickness on a planet ({@link Sickness}). */
+        CURE("cure", true),
+        /** Lift a species from one planet and set it down on one of theirs: the target is "from|species|to". */
+        FETCH("fetch", true),
+        /**
+         * Fly beside one of their ships from their home star to the target star. {@code base} is the first day it may
+         * start, after one was lost.
+         */
+        ESCORT("escort", true);
 
         public final String id;
+        /** Whether it is offered: a kind can be written before what it asks for is in the game. */
         public final boolean live;
 
         Kind(String id, boolean live) {

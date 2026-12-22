@@ -298,6 +298,11 @@ public final class JournalScenes {
                     step("Air and heat move every dawn.", "Bring both close to 50.", item("primordia:heater", Spot.LEFT), item("minecraft:dirt", Spot.MID), item("minecraft:grass_block", Spot.RIGHT)),
                     step("Fill a row of life for each level.", "Three plants and three herds.", item("minecraft:sweet_berries", Spot.LEFT), item("minecraft:oak_sapling", Spot.MID), wild(Spot.RIGHT)),
                     step("A Living planet is safe ground.", "Walk there with no gear.", you(Spot.LEFT), item("minecraft:oak_sapling", Spot.MID), item("minecraft:poppy", Spot.RIGHT)))),
+            new Scene("sickness", List.of(
+                    step("A planet falls sick.", "The map marks its star.", wild(Spot.LEFT), item("minecraft:slime_ball", Spot.ABOVE_LEFT), item("minecraft:compass", Spot.RIGHT)),
+                    step("Find its 5 sick creatures.", "They cough green.", you(Spot.LEFT), wild(Spot.MID), item("minecraft:slime_ball", Spot.ABOVE_MID)),
+                    step("Treat them with the Tonic ray.", "Or lift them away.", item("primordia:launch_pad", Spot.LEFT), item("minecraft:glistering_melon_slice", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Cured, it pays.", "Left alone, it passes.", you(Spot.LEFT), item("minecraft:emerald", Spot.MID), item("minecraft:poppy", Spot.RIGHT)))),
             new Scene("empires", List.of(
                     step("Your outpost gathers spice.", "Collect it at the Outpost block.", kin(Spot.LEFT), item("primordia:outpost_kit", Spot.MID), item("primordia:moonsalt", Spot.ABOVE_RIGHT)),
                     step("Sell it at a Trade Post.", "By the lot of 4, for [money].", you(Spot.LEFT), item("primordia:glowmace", Spot.ABOVE_MID), item("minecraft:emerald", Spot.RIGHT)),

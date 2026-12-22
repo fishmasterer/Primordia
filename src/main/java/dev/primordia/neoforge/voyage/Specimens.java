@@ -249,7 +249,7 @@ public final class Specimens {
     }
 
     /** What a badge knows a creature by: its species' id, or for Minecraft's animals their kind's. */
-    private static String species(Entity e) {
+    static String species(Entity e) {
         return e instanceof CreatureEntity c && c.genome().isPresent() ? c.genome().get().id().toString() : EntityType.getKey(e.getType()).toString();
     }
 

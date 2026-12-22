@@ -112,8 +112,27 @@ screen (`HailScreen`). The first of a town to speak to an empire makes first con
 **Jobs** (`core/voyage/EmpireJob`, `Jobs`). The written four each have three favours of their own first, one at a
 time. After that, and with everyone else from the start, three jobs are open at once: deliver spice, survey species,
 chart a star, bring down Corsairs, meet an empire. A job never expires and is replaced only when it is done. Your home
-town offers three too, from the galaxy map at your home star. Raising a world, healing its wildlife, fetching a
-creature and escorting a ship are written and off (`Kind.live`) until those are in the game.
+town offers three too, from the galaxy map at your home star. Empires (not your town) also ask for four more:
+
+| Job | Offered when | Done when | Pays |
+| --- | --- | --- | --- |
+| Raise a world | the empire holds a planet's star (written or made) and it isn't Living | the planet is a level above where it was when offered (`base`), by climate tools or devices | 40, +8 |
+| Cure a planet | a planet in your town's reach is sick, at a star this empire holds or nobody does | your town treats its last sick creature (`Sicknesses`); the job goes if the sickness passes first | 24, +7 |
+| Fetch a creature | your town surveyed a species elsewhere and the empire holds a planet it doesn't live on; target `from\|species\|to` | a pilot of the town sets that species down there with the Lift beam (`SpecimenEvent.Released`); a Minecraft animal counts by its kind | 20 + 4 a ring, +6 |
+| Escort | always, to one of their other stars you know, else the nearest you charted | their ship (`EmpireShips.convoy`) joins a pilot flying at their home star and keeps by them through every hop. Two Corsairs come for it once, at the first hop away or on arrival, and go for it before you. At the star with them gone, it is done (`Escorts`) | 24, +6 |
+
+Losing the escorted ship fails the job for the day: -3 standing, and `base` holds the day it may start again. Nothing
+of a run is saved; a restart or leaving the ship calls it off and the job waits as it was.
+
+**Sick planets** (`core/voyage/Sickness`, `Sicknesses`, world data `primordia_sickness`). Spore's eco-disasters,
+without the nagging. At each dawn a town with someone online may find one planet with life in its reach (the planets
+of the stars it charted, and the home star's) fallen sick: one in three dawns, never while one is sick there already,
+never within 3 days of the last, and never a planet with a colony on it (colonies keep their blights, `docs/colonies.md`).
+One species is ill. While anyone is on that planet its 5 sick creatures are out a short walk away, named Sick, slowed and
+coughing green; the galaxy map marks the star. The Tonic ray (a belt tool for everyone, `ShipPart.TONIC_RAY`) treats the
+nearest one under the ship; lifting one away counts too. The fifth pays whoever treats it 40 DNA and 24 credits, +6
+standing with the empire that holds the star, and does the town's Cure jobs there. Ignored, it passes after 4 days and
+the sick ones die off: it costs nobody anything. The game test server never rolls a sickness by itself.
 
 ## Talking with empires
 

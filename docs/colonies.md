@@ -70,6 +70,8 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   is called off, on purpose: a crash or a bedtime must never cost spice.
   Otherwise turrets settle it: at most a quarter of the stored spice is lost, half that with one Turret, none with
   two. The server option `colonyFullStakes` puts the whole store at risk and lets threats come while a team is away.
+- A planet with a colony never falls sick the other way, the one any planet with life can (`docs/empires-and-spice.md`,
+  "Sick planets"): its colonies have their blights instead.
 
 ## Debug commands (operators)
 

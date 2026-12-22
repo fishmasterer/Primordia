@@ -345,6 +345,7 @@ public final class ShipTools {
             }
             case CLOUD_SEEDER, VAPORISER, EMBER_STRIKE, FROST_COMET -> ClimateTools.use(p, ship, dev.primordia.core.voyage.Climate.Push.of(part).orElseThrow());
             case SURVEY_SCANNER -> Voids.scan((ServerLevel) ship.level(), ship, p);
+            case TONIC_RAY -> Sicknesses.tonic(p, ship);
             default -> false;
         };
         if (used) spend(ship, part);

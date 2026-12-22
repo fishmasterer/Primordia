@@ -559,6 +559,11 @@ public final class ShipMesh {
                 raw(b, -1.5f, -0.5f, -2, 1.5f, 2, 2, Mat.GLASS);
                 raw(b, -1, 0, 2, 1, 1.5f, 3.5f, Mat.GLOW);
             }
+            case TONIC_RAY -> {
+                raw(b, -2, 1.5f, -3, 2, 3, 3, Mat.HULL);
+                raw(b, -1.5f, 0, -1.5f, 1.5f, 1.5f, 1.5f, Mat.GLASS);
+                raw(b, -0.5f, -0.5f, -0.5f, 0.5f, 0, 0.5f, Mat.GLOW);
+            }
             default -> { }
         }
         return b;
