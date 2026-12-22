@@ -236,7 +236,8 @@ With Controlify, every key above has a controller binding under "Primordia" in i
 (`assets/controlify/controllers/default_bind/default.json`): X ability 1, B ability 2, d-pad down ability 3, d-pad
 left ability 4, d-pad up the order wheel (hold), View/Back the action wheel (hold), so stance, play-style ability,
 heavy move, journal, team and camera are on the action wheel. Wheels point with either stick and give on letting go,
-or A; B closes. Chat moves to Controlify's own radial menu (d-pad right), where it already is.
+or A; B closes. In a ship's crew seat d-pad left swaps the tool belt and your own hotbar instead (`swap_belt`), and the
+bumpers pick a tool; either bumper goes round the whole belt. Chat moves to Controlify's own radial menu (d-pad right), where it already is.
 
 ## Sound palette
 

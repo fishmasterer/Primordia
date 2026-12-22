@@ -18,8 +18,10 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -32,11 +34,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /**
  * The ship's tool belt in the hands of its crew. While you sit in a crew seat the hotbar shows the belt: number keys and
- * the scroll wheel pick a tool, attack fires a weapon, use works any other tool, and the swap-hands key puts the belt
+ * the scroll wheel (on a controller, the bumpers) pick a tool, attack fires a weapon, use works any other tool, and the swap-hands key puts the belt
  * away so your own hotbar comes back. This only sends which slot and which button; the server decides
  * ({@link ShipTools}).
  */
@@ -50,11 +54,21 @@ public final class BeltClient {
     private static int selected;
     /** Put away: the player's own hotbar shows and their own hands work. Back out on the next ship. */
     private static boolean away;
+    /** The slot of the player's own hotbar while the belt is out, which it goes back to when something moves it; -1 when the belt isn't out. */
+    private static int own = -1;
     private static ShipEntity ship;
     /** The button held on a tool, or null, and the slot it was pressed with. */
     private static KeyMapping held;
     /** When each tool on this ship's belt was last used, and for how long it cools. */
     private static final Map<ShipPart, long[]> COOLING = new HashMap<>();
+
+    /** What to call the button that swaps the belt and the hotbar: the Controlify bridge names a controller's while one is in use. */
+    public static Supplier<Optional<Component>> padSwap = Optional::empty;
+
+    /** Whether you sit where the hotbar shows a ship's belt, out or put away. */
+    public static boolean crewing() {
+        return belt(Minecraft.getInstance()) != null;
+    }
 
     /** The ship whose belt the hotbar shows now, or null. */
     private static ShipEntity belt(Minecraft mc) {
@@ -77,8 +91,11 @@ public final class BeltClient {
 
     // ---- input ------------------------------------------------------------------------------------------------
 
-    /** Before Minecraft reads its keys this tick, so what the belt takes never reaches the hotbar or your hands. */
-    @SubscribeEvent
+    /**
+     * Before Minecraft reads its keys this tick, so what the belt takes never reaches the hotbar or your hands, and after
+     * Controlify has pressed them.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void tick(ClientTickEvent.Pre e) {
         Minecraft mc = Minecraft.getInstance();
         ShipEntity now = belt(mc);
@@ -87,6 +104,7 @@ public final class BeltClient {
             selected = 0;
             away = false;
             held = null;
+            own = -1;
             COOLING.clear();
         }
         if (now == null) return;
@@ -96,8 +114,18 @@ public final class BeltClient {
             release();
             away = !away;
         }
-        if (away) return;
+        if (away) {
+            own = -1;
+            return;
+        }
         int size = now.design().belt().size();
+        var inventory = mc.player.getInventory();
+        int step = own < 0 ? 0 : BeltRules.hotbarStep(own, inventory.selected);
+        if (step != 0) {
+            select(Math.floorMod(selected + step, size));
+            inventory.selected = own;
+        }
+        own = inventory.selected;
         for (int i = 0; i < mc.options.keyHotbarSlots.length; i++)
             while (mc.options.keyHotbarSlots[i].consumeClick()) if (i < size) select(i);
         selected = Math.min(selected, size - 1);
@@ -158,7 +186,7 @@ public final class BeltClient {
         if (s == null || mc.options.hideGui) return;
         GuiGraphics g = e.getGuiGraphics();
         if (away) {
-            String back = Tidepool.tr("voyage.belt.back", mc.options.keySwapOffhand.getTranslatedKeyMessage().getString());
+            Component back = Component.translatable("primordia.ui.voyage.belt.back", padSwap.get().orElseGet(mc.options.keySwapOffhand::getTranslatedKeyMessage));
             g.drawString(mc.font, back, g.guiWidth() / 2 + 96, g.guiHeight() - 14, 0xFFB8D8DC, true);
             return;
         }

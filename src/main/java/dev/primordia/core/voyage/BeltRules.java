@@ -44,6 +44,20 @@ public final class BeltRules {
         };
     }
 
+    // ---- picking a tool ---------------------------------------------------------------------------------------
+
+    /**
+     * How many slots along the belt a move on the player's own hotbar means. Controlify's bumpers move the hotbar itself,
+     * one slot at a time and round its ends, with no key or scroll to listen for. A longer jump is something else choosing
+     * a slot (the server, or picking a block), so it means none.
+     *
+     * @return 1 for the next tool, -1 for the one before, or 0
+     */
+    public static int hotbarStep(int before, int after) {
+        int d = Math.floorMod(after - before, 9);
+        return d == 1 ? 1 : d == 8 ? -1 : 0;
+    }
+
     // ---- who may use what -------------------------------------------------------------------------------------
 
     public static final int PILOT = 0, GUNNER = 1, OPERATOR = 2;
