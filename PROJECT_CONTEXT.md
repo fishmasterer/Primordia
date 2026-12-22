@@ -24,6 +24,9 @@ Design doc: https://claude.ai/artifact/Fw11EbYKpyBbmWn3JuDFKi
   ticking, and gives the arenas and entities a fixed seed, so a slow machine gives the same result as a fast one. A test that
   needs far ground calls `setChunkForced` and can count on it from the next tick. To repeat a CI run, delete `run/world` first.
   To look for flaky tests: `-PgameTests=<regex> -PgameTestRepeat=20`, and `-PgameTestSeed=<n>` for another layout.
+- Each release looks at the real client once: `xvfb-run -a -s "-screen 0 854x480x24" ./gradlew runClient -Pshots=release` goes
+  through the Test menu, travel between Nests, ranged parts and a ship's rooms and windows. Put last release's `primordia-client.toml`
+  in `run/config` first, to see that old settings still start the game.
 - The owner prefers being handed a finished .jar; they don't want to run build scripts or give screen control.
   Chat can't deliver .jar files, so copy jars into ~/Projects (the desktop app's folder access).
 - Playtesters (the owner's brother) get builds automatically: after each release, run
@@ -104,6 +107,7 @@ recap card at each stage change.
   earlier runs swells the species file), run `./gradlew runGameTestServer -PwriteSaveCorpus`
   (it keeps the fullest copy of each file the game tests write) and commit the new folder. A format the tests
   leave empty gets a hand-filled file in a `<release>-filled` folder; older shapes go in `*-hand-built` folders.
+  The writer doesn't make `chunks/`: copy that folder from the last release (edit it if a chunk format changed).
   A new saved format must be added to `SaveFiles` and to the corpus.
 - Server state in memory: a server-side static map, set, list or queue goes in a `neoforge/util/ServerScoped`
   (`ServerScoped.of(...)`, or `perPlayer(...)` when entries are keyed by player and should go when they log out).
