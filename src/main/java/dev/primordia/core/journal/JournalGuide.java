@@ -155,7 +155,7 @@ public final class JournalGuide {
                     "To try on new swim parts, earn 20 DNA and press [key:stance] to call a mate. Swim to it and the Swim Editor opens.",
                     "Out of the water you dry out. Before full size, a Spawnling that dries out washes back to its pool.")),
             new Page("fighting", "Fighting", List.of(
-                    "Wild creatures wind up before they strike. When one does, step aside: a lunge leaps where it aimed, so a late sidestep makes it miss.",
+                    "Wild creatures wind up before they strike. When one does, step aside: a lunge leaps where it aimed, so a late sidestep makes it miss. Just before it strikes its head glints. White can be stopped with a shield. Red can't, so get out of its way.",
                     "Alphas, giants and the apex have a stagger bar. Fill it with hits and the creature falls, stunned and open. Strike then.",
                     "Where you hit matters. Armoured sides take less and soft sides more, and a creature that has just struck is open for a moment.")),
             new Page("stealth", "Stealth", List.of(

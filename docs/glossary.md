@@ -82,6 +82,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Kin | Creatures of your own species, hatched at the Totem | tribesmen, villagers |
 | Member | A creature counted in a tribe (yours or a rival's) | |
 | Citizen | A creature living in your town | villager, townsfolk |
+| Wind-up | The warning a creature gives before a strike: a pose and a sound | tell, telegraph, cast |
+| Glint | The flash on a creature's head just before it strikes: white can be stopped, red can't | flash, alert |
 | Outfit | The four Hide pieces (Headdress, Mantle, Kilt, Wraps), worn in the armour slots by you, your kin or a companion | clothes, costume, gear |
 | Bead | Threaded on an outfit piece at a Smithing Table: Fang (Prowess), Feather (Charisma) or Seed (Gathering), grade I to III | charm, trim, gem |
 | Prowess, Charisma, Gathering | An outfit's three stats, in points; each point is 2.5% | might, luck, perk |

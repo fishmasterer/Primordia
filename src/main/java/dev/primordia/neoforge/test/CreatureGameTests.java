@@ -1376,7 +1376,7 @@ public final class CreatureGameTests {
             if (c.isWindingUp() && toldAt[0] < 0) toldAt[0] = (int) now;
             if (toldAt[0] >= 0) { c.teleportTo(hold.x, hold.y, hold.z); c.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO); }
             // A step to the side once its aim has locked: still within reach, but out of the bite's cone.
-            if (toldAt[0] >= 0 && now == toldAt[0] + 5) {
+            if (toldAt[0] >= 0 && now == toldAt[0] + dev.primordia.core.companion.CombatRules.WINDUP_TICKS - 3) {
                 target.teleportTo(target.getX() + 1.6, target.getY(), target.getZ());
                 helper.assertTrue(c.inStrikeReach(target, dev.primordia.core.companion.CombatRules.WINDUP_REACH_GRACE),
                         "The sidestep should stay in reach, so only the cone makes it miss");
@@ -1385,7 +1385,7 @@ public final class CreatureGameTests {
         });
         helper.succeedWhen(() -> {
             helper.assertTrue(toldAt[0] >= 0, "Never wound up");
-            helper.assertTrue(helper.getTick() >= toldAt[0] + 12, "Waiting for the strike");
+            helper.assertTrue(helper.getTick() >= toldAt[0] + dev.primordia.core.companion.CombatRules.WINDUP_TICKS + 4, "Waiting for the strike");
             helper.assertTrue(target.getHealth() == full, "The snap turned to follow a sidestep after its aim locked");
             helper.assertTrue(spent[0], "No recovery after the strike");
         });
@@ -1443,7 +1443,7 @@ public final class CreatureGameTests {
                 apex.setNoAi(false); // a mob without AI can't move at all; from here on the charge owns its body
             }
             // After the aim locks the pig steps well aside and a wall goes up where it stood.
-            if (toldAt[0] >= 0 && now == toldAt[0] + dev.primordia.core.companion.MoveRules.Weight.SIGNATURE.tell - 2) {
+            if (toldAt[0] >= 0 && now == toldAt[0] + dev.primordia.core.companion.MoveRules.Weight.SIGNATURE.tell(dev.primordia.core.companion.MoveRules.Tempo.BOSS) - 2) {
                 // Somewhere to stand outside the arena: floor under it, air around it.
                 helper.setBlock(new BlockPos(-5, 0, 6), net.minecraft.world.level.block.Blocks.STONE);
                 for (int y = 1; y <= 2; y++) helper.setBlock(new BlockPos(-5, y, 6), net.minecraft.world.level.block.Blocks.AIR);
@@ -1599,7 +1599,7 @@ public final class CreatureGameTests {
         long told = helper.getTick();
         helper.succeedWhen(() -> {
             helper.assertTrue(back.getHealth() < before, "The slam never landed");
-            helper.assertTrue(helper.getTick() - told >= dev.primordia.core.companion.MoveRules.Weight.HEAVY.tell - 1, "Slammed before the tell ended");
+            helper.assertTrue(helper.getTick() - told >= dev.primordia.core.companion.MoveRules.Weight.HEAVY.tell(dev.primordia.core.companion.MoveRules.Tempo.WILD) - 1, "Slammed before the tell ended");
             helper.assertTrue(c.rearExposed(), "Its rear isn't soft after the slam");
         });
     }

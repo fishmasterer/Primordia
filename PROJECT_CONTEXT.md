@@ -62,6 +62,11 @@ recap card at each stage change.
   out of holes up to 12 deep, break thin walls when shut in, and after 20 seconds with no way to their target go back to
   their lair at full health (`core/companion/BossStuck`, `neoforge/entity/BossUnstick`). New boss spawns go through
   `progress/LairSites.settle`, which picks ground they fit on and saves the lair.
+- Wind-ups (`core/companion/MoveRules`): wild moves warn for 10, 20 or 30 ticks (light, heavy, signature), a boss's (wild
+  alpha, giant or apex) for 14, 24 or 36, a pack creature's signature move for 8, 16 or 24. When the aim locks (4 ticks
+  before a light strike, 6 before a heavier one) the head glints (`neoforge/entity/Glints`): white for a move whose
+  `Shape.blockable` is true, red for the charge and the stomp. The server setting `relaxedFights` makes wild wind-ups
+  25% longer. The length of each phase is synced with it, so the animation needs no rules of its own.
 - Rig space: +z forward, +y up, +x the creature's right; the renderer mirrors x.
 - Save versioning (stage foundation): every player attachment (form, evolution, journal, nest progress) carries
   `data_version`, world files carry `DataVersion`. All upgrade chains are in `neoforge/save/SaveFormats.java`;

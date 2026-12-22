@@ -71,6 +71,8 @@ EVENTS = {
     "CHARGE_HIT": ("combat.charge_hit", "Charge hits", [("entity.ravager.attack", 1, 1, 1)], {"spread": True}),
     "CHARGE_CRASH": ("combat.charge_crash", "Creature crashes", [("entity.zombie.attack_wooden_door", 1, 1, 1)], {}),
     "CLANG": ("combat.clang", "Something clangs", [("block.anvil.land", 1, 1, 1)], {}),
+    "GLINT": ("combat.glint", "Creature is about to strike", [("block.amethyst_block.chime", 1.4, 1, 1)], {}),
+    "GLINT_RED": ("combat.glint_red", "Creature is about to strike hard", [("block.respawn_anchor.deplete", 1.3, 1, 1)], {}),
     "STAGGER": ("combat.stagger", "Creature staggers", [("entity.ravager.stunned", 1, 1, 1)], {}),
     "LEAP": ("move.leap", "Creature leaps", [("entity.goat.long_jump", 1, 1, 1)], {"spread": True}),
     "SPIT": ("move.spit", "Creature spits", [("entity.llama.spit", 1, 1, 1)], {"spread": True}),
