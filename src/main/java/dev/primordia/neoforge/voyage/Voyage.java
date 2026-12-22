@@ -135,6 +135,7 @@ public final class Voyage {
         modBus.addListener(Voyage::payloads);
         Jumps.register();
         Galaxies.register();
+        dev.primordia.neoforge.voyage.space.Deep.register(modBus);
         PlanetLife.register();
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(SHIP.get(), ShipEntity.createAttributes().build()));
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
@@ -179,7 +180,7 @@ public final class Voyage {
         r.playToServer(VoyagePayloads.AskChart.TYPE, VoyagePayloads.AskChart.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) Jumps.openChart(p); }));
         r.playToServer(VoyagePayloads.Jump.TYPE, VoyagePayloads.Jump.STREAM_CODEC,
-                (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) Jumps.jump(p, msg.target()); }));
+                (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) dev.primordia.neoforge.voyage.space.Warps.choose(p, msg.target()); }));
     }
 
     // ---- who may do what --------------------------------------------------------------------------------------
@@ -536,7 +537,7 @@ public final class Voyage {
                 if (left.isEmpty()) it.discard();
                 else it.setItem(left);
             }
-        if (d.has(ShipPart.FUEL_SCOOP) && ship.owner() != null && ship.getControllingPassenger() != null && ship.getY() >= ShipRules.SCOOP_ALTITUDE) {
+        if (d.has(ShipPart.FUEL_SCOOP) && ship.owner() != null && ship.getControllingPassenger() != null && (ship.getY() >= ShipRules.SCOOP_ALTITUDE || dev.primordia.neoforge.voyage.space.Deep.is(level))) {
             Data data = Data.get(level.getServer());
             Optional<ShipRecord> r = data.ship(ship.owner());
             // An ion storm charges the scoop: it fills twice as fast.
@@ -739,7 +740,7 @@ public final class Voyage {
             return Optional.ofNullable(pads.get(town));
         }
 
-        void setPad(UUID town, Site s) {
+        public void setPad(UUID town, Site s) {
             pads.put(town, s);
             setDirty();
         }

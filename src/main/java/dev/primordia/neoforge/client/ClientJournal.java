@@ -59,6 +59,7 @@ public final class ClientJournal {
             case "ability3" -> PlayerFormClient.ABILITY[2];
             case "ability4", "display4" -> PlayerFormClient.GLOW;
             case "style" -> PlayerFormClient.STYLE_ABILITY;
+            case "map" -> DeepClient.MAP;
             case "orders" -> PlayerFormClient.ORDERS;
             default -> null;
         };

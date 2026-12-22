@@ -1,0 +1,279 @@
+package dev.primordia.neoforge.client;
+
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.galaxy.SystemLayout;
+import dev.primordia.core.voyage.Planet;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.voyage.Planets;
+import net.minecraft.client.Camera;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.DimensionSpecialEffects;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+
+import java.awt.Color;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.SplittableRandom;
+
+/**
+ * The sky of the Deep: black, with the galaxy's other stars where the map has them, and this system's sun and planets
+ * as real balls. They are far past where the game draws blocks, so each is drawn at a fixed distance, as much smaller
+ * as it is brought nearer, from the furthest forward.
+ */
+final class DeepSky extends DimensionSpecialEffects {
+    private static final ResourceLocation GLOW = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "textures/gui/galaxy/glow.png");
+    /** How far off balls and stars are drawn: inside the shortest view distance. */
+    private static final double SHELL = 60;
+    private static final int ROUND = 48, TALL = 24;
+
+    DeepSky() {
+        super(Float.NaN, false, SkyType.NONE, false, true);
+    }
+
+    @Override
+    public Vec3 getBrightnessDependentFogColor(Vec3 colour, float brightness) {
+        return Vec3.ZERO;
+    }
+
+    @Override
+    public boolean isFoggyAt(int x, int y) {
+        return false;
+    }
+
+    @Override
+    public boolean renderSky(ClientLevel level, int ticks, float partial, Matrix4f view, Camera camera, Matrix4f projection, boolean foggy, Runnable setupFog) {
+        Vec3 at = camera.getPosition();
+        draw(view, at.x, at.y, at.z, (ticks + partial) / 20.0);
+        return true;
+    }
+
+    /** Draws the whole sky from a place in the Deep. {@code view} turns the world the camera's way; the projection is set already. */
+    static void draw(Matrix4f view, double x, double y, double z, double seconds) {
+        RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
+        RenderSystem.enableBlend();
+        RenderSystem.setShaderColor(1, 1, 1, 1);
+        double warp = DeepClient.warping();
+        glows(b -> {
+            dust(b, view);
+            stars(b, view);
+        });
+        SystemLayout s = DeepClient.layout();
+        if (s != null) {
+            List<SystemLayout.Body> far = new ArrayList<>(s.bodies());
+            far.sort(Comparator.comparingDouble((SystemLayout.Body b) -> b.distance(x, y, z)).reversed());
+            for (SystemLayout.Body b : far) body(view, s, b, x, y, z, seconds);
+        }
+        if (warp > 0) glows(b -> streaks(b, view, warp, seconds));
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.enableCull();
+        RenderSystem.depthMask(true);
+        RenderSystem.enableDepthTest();
+    }
+
+    // ---- light ------------------------------------------------------------------------------------------------
+
+    private interface Glows {
+        void draw(BufferBuilder b);
+    }
+
+    /** Draws soft round lights, which add to what is behind them. */
+    private static void glows(Glows g) {
+        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        g.draw(b);
+        MeshData m = b.build();
+        if (m == null) return;
+        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        RenderSystem.setShaderTexture(0, GLOW);
+        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE);
+        BufferUploader.drawWithShader(m);
+        RenderSystem.defaultBlendFunc();
+    }
+
+    /** One light, facing the eye, {@code r} across the half where it is. */
+    private static void glow(BufferBuilder b, Matrix4f view, double x, double y, double z, double r, int rgb, double k) {
+        k = Math.max(0, Math.min(1, k));
+        int c = 0xFF000000 | (int) ((rgb >> 16 & 255) * k) << 16 | (int) ((rgb >> 8 & 255) * k) << 8 | (int) ((rgb & 255) * k);
+        if ((c & 0xFFFFFF) == 0) return;
+        double len = Math.max(1e-6, Math.sqrt(x * x + y * y + z * z)), flat = Math.max(1e-6, Math.hypot(x, z));
+        double rx = -z / flat * r, rz = x / flat * r; // to its side
+        double ux = -x * y / (flat * len) * r, uy = flat / len * r, uz = -z * y / (flat * len) * r; // and up
+        b.addVertex(view, (float) (x - rx - ux), (float) (y - uy), (float) (z - rz - uz)).setUv(0, 0).setColor(c);
+        b.addVertex(view, (float) (x - rx + ux), (float) (y + uy), (float) (z - rz + uz)).setUv(0, 1).setColor(c);
+        b.addVertex(view, (float) (x + rx + ux), (float) (y + uy), (float) (z + rz + uz)).setUv(1, 1).setColor(c);
+        b.addVertex(view, (float) (x + rx - ux), (float) (y - uy), (float) (z + rz - uz)).setUv(1, 0).setColor(c);
+    }
+
+    /** Stars too far off to visit, thicker along the galaxy's plane: way, size, colour and brightness. */
+    private record Speck(double x, double y, double z, double r, int rgb, double k) {}
+
+    private static Speck[] specks;
+
+    private static void dust(BufferBuilder b, Matrix4f view) {
+        if (specks == null) {
+            SplittableRandom r = new SplittableRandom(23);
+            specks = new Speck[1100];
+            for (int i = 0; i < specks.length; i++) {
+                boolean haze = i < 90;
+                double a = r.nextDouble() * 2 * Math.PI, band = (r.nextDouble() + r.nextDouble() + r.nextDouble() - 1.5) / 1.5;
+                double up = haze ? band * 0.16 : i % 3 == 0 ? Math.asin(r.nextDouble() * 2 - 1) : band * 0.5;
+                int rgb = haze ? (i % 3 == 0 ? 0x5A4A90 : i % 3 == 1 ? 0x2E4C86 : 0x6A4468) : r.nextInt(4) == 0 ? 0xFFE2C0 : 0xC8D6FF;
+                specks[i] = new Speck(Math.cos(a) * Math.cos(up) * SHELL, Math.sin(up) * SHELL, Math.sin(a) * Math.cos(up) * SHELL,
+                        haze ? 9 + r.nextDouble() * 9 : 0.09 + r.nextDouble() * 0.12, rgb, haze ? 0.16 + r.nextDouble() * 0.1 : 0.25 + 0.5 * r.nextDouble());
+            }
+        }
+        for (Speck s : specks) glow(b, view, s.x, s.y, s.z, s.r, s.rgb, s.k);
+    }
+
+    /** The stars of the map, each where it is from here. */
+    private static void stars(BufferBuilder b, Matrix4f view) {
+        int[] sky = DeepClient.sky();
+        for (int i = 0; i + 1 < sky.length; i += 2) {
+            double a = (sky[i] >>> 16) / 65536.0 * 2 * Math.PI, up = (short) (sky[i] & 0xFFFF) / 65535.0 * Math.PI, k = (sky[i + 1] >> 8 & 255) / 255.0;
+            Star.Kind kind = Star.Kind.values()[Math.min(Star.Kind.values().length - 1, sky[i + 1] & 255)];
+            if (kind == Star.Kind.BLACK_HOLE) continue; // nothing to see from afar
+            double x = Math.cos(a) * Math.cos(up) * SHELL, y = Math.sin(up) * SHELL, z = Math.sin(a) * Math.cos(up) * SHELL;
+            int c = GalaxyMapScreen.colour(kind) & 0xFFFFFF;
+            glow(b, view, x, y, z, 0.5 + 0.9 * k, c, 0.75 * k + 0.15);
+            glow(b, view, x, y, z, 0.18 + 0.3 * k, 0xFFFFFF, 0.6 + 0.4 * k);
+        }
+    }
+
+    // ---- the system -------------------------------------------------------------------------------------------
+
+    /** What a body is painted with: its land, its sea and the air round it. */
+    record Paint(int land, int sea, int air) {}
+
+    static Paint paint(SystemLayout.Body b) {
+        return switch (b.kind()) {
+            case SUN, BLACK_HOLE -> {
+                int c = GalaxyMapScreen.colour(DeepClient.kind()) & 0xFFFFFF;
+                yield new Paint(c, c, c);
+            }
+            case HOME -> new Paint(0x6FC06A, 0x3E86D0, 0x9CD0FF);
+            case STORY -> {
+                Planet p = Planets.all().get(b.id());
+                int c = GalaxyMapScreen.colour(p) & 0xFFFFFF;
+                yield new Paint(c, SpaceDraw.shade(c, 0.62) & 0xFFFFFF, c);
+            }
+            case GENERATED -> {
+                long m = SpaceDraw.mix(b.seed() + 3);
+                float hue = (m >>> 12 & 1023) / 1023f, rich = 0.25f + 0.35f * (m >>> 24 & 255) / 255f;
+                int air = DeepClient.air(b.id()), land = air >= 0 ? air : Color.HSBtoRGB(hue, rich, 0.82f) & 0xFFFFFF;
+                yield new Paint(land, SpaceDraw.shade(land, 0.6) & 0xFFFFFF, land);
+            }
+        };
+    }
+
+    private static void body(Matrix4f view, SystemLayout s, SystemLayout.Body b, double cx, double cy, double cz, double seconds) {
+        double dx = b.x() - cx, dy = b.y() - cy, dz = b.z() - cz, d = Math.max(b.radius() * 1.001, Math.sqrt(dx * dx + dy * dy + dz * dz));
+        double k = SHELL / d, x = dx * k, y = dy * k, z = dz * k, r = b.radius() * k;
+        Paint p = paint(b);
+        switch (b.kind()) {
+            case SUN -> {
+                double beat = 1 + 0.015 * Math.sin(seconds * 1.3) + 0.01 * Math.sin(seconds * 3.1);
+                glows(g -> {
+                    glow(g, view, x, y, z, r * 4.5 * beat, p.land, 0.5);
+                    glow(g, view, x, y, z, r * 2.4 * beat, p.land, 0.9);
+                });
+                ball(view, x, y, z, r, SpaceDraw.shade(p.land, 1) & 0xFFFFFF, mixed(p.land, 0xFFFFFF, 0.6), null, b.seed(), seconds / 60);
+                glows(g -> glow(g, view, x, y, z, r * 1.5, 0xFFFFFF, 0.55));
+            }
+            case BLACK_HOLE -> {
+                glows(g -> {
+                    glow(g, view, x, y, z, r * 4, p.land, 0.45);
+                    // What is falling in: a tilted ring of light, brighter on the side that comes toward you.
+                    for (int i = 0; i < 160; i++) {
+                        double a = i * 2.39996 + seconds * (0.5 + 0.3 * (i % 5) / 5), out = r * (1.45 + 0.9 * (i % 32) / 32);
+                        glow(g, view, x + Math.cos(a) * out, y + Math.sin(a) * out * 0.22, z + Math.sin(a) * out, r * 0.32, i % 4 == 0 ? 0xFFE6C8 : p.land,
+                                0.22 + 0.16 * Math.sin(a));
+                    }
+                    glow(g, view, x, y, z, r * 1.6, 0xE8D8FF, 0.9);
+                });
+                ball(view, x, y, z, r, 0, 0, null, 0, 0);
+            }
+            default -> {
+                SystemLayout.Body sun = s.sun();
+                double[] light = {sun.x() - b.x(), sun.y() - b.y(), sun.z() - b.z()};
+                glows(g -> glow(g, view, x, y, z, r * 1.62, p.air, 0.55)); // its air
+                ball(view, x, y, z, r, p.land, p.sea, sun.kind() == SystemLayout.Kind.SUN ? light : null, b.seed(), 0);
+            }
+        }
+    }
+
+    private static int mixed(int a, int b, double k) {
+        int out = 0;
+        for (int s = 0; s <= 16; s += 8) out |= (int) ((a >> s & 255) * (1 - k) + (b >> s & 255) * k) << s;
+        return out;
+    }
+
+    /** A ball of flat patches in two colours, lit from {@code light} (null for one that shines by itself). */
+    private static void ball(Matrix4f view, double x, double y, double z, double r, int land, int sea, double[] light, long seed, double spin) {
+        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        double len = light == null ? 1 : Math.max(1e-6, Math.sqrt(light[0] * light[0] + light[1] * light[1] + light[2] * light[2]));
+        for (int j = 0; j < TALL; j++) for (int i = 0; i < ROUND; i++) {
+            double[] n = spot(i + 0.5, j + 0.5, spin);
+            // Away from the eye. The margin keeps whole patches at the rim.
+            if ((x + n[0] * r) * n[0] + (y + n[1] * r) * n[1] + (z + n[2] * r) * n[2] > r * 0.15) continue;
+            double k = 1;
+            if (light != null) {
+                double lit = Math.max(0, (n[0] * light[0] + n[1] * light[1] + n[2] * light[2]) / len);
+                k = 0.2 + 0.8 * Math.round(Math.sqrt(lit) * 6) / 6.0;
+            }
+            int argb = SpaceDraw.shade(SpaceDraw.patch(seed, i, j) ? land : sea, k);
+            for (int[] c : new int[][]{{i, j}, {i, j + 1}, {i + 1, j + 1}, {i + 1, j}}) {
+                double[] v = spot(c[0], c[1], spin);
+                b.addVertex(view, (float) (x + v[0] * r), (float) (y + v[1] * r), (float) (z + v[2] * r)).setColor(argb);
+            }
+        }
+        MeshData m = b.build();
+        if (m == null) return;
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        RenderSystem.defaultBlendFunc();
+        BufferUploader.drawWithShader(m);
+    }
+
+    private static double[] spot(double i, double j, double spin) {
+        double down = Math.PI * j / TALL, round = 2 * Math.PI * i / ROUND + spin;
+        return new double[]{Math.sin(down) * Math.cos(round), Math.cos(down), Math.sin(down) * Math.sin(round)};
+    }
+
+    // ---- warp -------------------------------------------------------------------------------------------------
+
+    /** Stars drawn out into lines past the ship, longer and faster as the warp goes on ({@code k}, 0 to 1). */
+    private static void streaks(BufferBuilder b, Matrix4f view, double k, double seconds) {
+        double[] f = DeepClient.forward();
+        double sx = -f[2], sz = f[0]; // the ship's side; it warps level
+        double fast = 25 + 130 * k, length = 1.5 + 26 * k * k;
+        for (int i = 0; i < 260; i++) {
+            long m = SpaceDraw.mix(i * 7919L + 5);
+            double a = (m & 1023) / 1023.0 * 2 * Math.PI, out = 3.5 + 22 * (m >>> 10 & 1023) / 1023.0;
+            double along = 110 * ((m >>> 20 & 1023) / 1023.0) - (seconds * fast) % 110;
+            if (along < -40) along += 110;
+            double side = Math.cos(a) * out, up = Math.sin(a) * out;
+            int c = i % 5 == 0 ? 0xB48AF0 : i % 3 == 0 ? 0x7FE3D4 : 0xDCE8FF;
+            double bright = 0.85 * Math.min(1, k * 3) * Math.min(1, (70 - along) / 30);
+            if (bright <= 0) continue;
+            int rgb = 0xFF000000 | SpaceDraw.shade(c, bright);
+            double w = 0.09; // thin, and turned to face the middle of the view
+            double wx = -Math.sin(a) * w, wy = Math.cos(a) * w;
+            for (int[] v : new int[][]{{-1, 0}, {1, 0}, {1, 1}, {-1, 1}}) {
+                double q = along + v[1] * length, h = side + wx * v[0], u = up + wy * v[0];
+                b.addVertex(view, (float) (f[0] * q + sx * h), (float) u, (float) (f[2] * q + sz * h)).setUv(v[0] < 0 ? 0.3f : 0.7f, 0.5f).setColor(rgb);
+            }
+        }
+    }
+}

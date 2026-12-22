@@ -23,7 +23,7 @@ public final class JournalGuide {
 
     /** Key tokens the pages may use; each matches a Primordia key mapping. */
     public static final Set<String> KEYS = Set.of("journal", "stance", "ability1", "ability2", "ability3", "ability4", "display4",
-            "sneak", "style", "orders");
+            "sneak", "style", "orders", "map");
 
     private static final Pattern TOKEN = Pattern.compile("\\[key:([a-z0-9]+)]");
 
@@ -206,10 +206,15 @@ public final class JournalGuide {
                     "Use the pad with the materials to build a Dart, a small ship in your species' colours. Step in to fly: W goes where you look, jump climbs, sneak gets out. Sneak and use it to open its cargo bay.",
                     "Use the pad again to call your ship back from anywhere. If it is wrecked, its cargo falls where it went down and the pad builds it again for half the cost.")),
             new Page("galaxy", "The galaxy map", List.of(
-                    "Climb above the clouds in your ship to open the galaxy map. It opens on your star and its planets. Pick one and Jump. Scroll out, or press Galaxy, to see the stars: drag to move, right-drag to turn, scroll to zoom.",
-                    "The circle round your ship is how far your drive hops. A longer hop costs more fuel, but a full tank always makes any hop your drive can, and going home is free. Land on two planets that need your drive to learn the next one.",
-                    "A dim star is one you have only seen. Hop there to chart it: you learn its name and its planets, and see the stars around it. The first pilot to chart a star is remembered on every map, and your first 10 pay DNA.",
-                    "After a hop you are in orbit, and further hops count from there. Only the planets of the Home Cluster can be landed on so far. To come back, fly down below the clouds.")),
+                    "Press [key:map] in the pilot's seat to open the galaxy map. It opens on your star and its planets. Pick one to set a course to it. Scroll out, or press Galaxy, to see the stars: drag to move, right-drag to turn, scroll to zoom.",
+                    "Pick another star to warp there. The circle round your ship is how far your drive goes. A longer warp costs more fuel, but a full tank always makes any your drive can. Land on two planets that need your drive to learn the next one.",
+                    "A dim star is one you have only seen. Warp there to chart it: you learn its name and its planets, and see the stars around it. The first pilot to chart a star is remembered on every map, and your first 10 pay DNA.",
+                    "Warp from above the clouds or from space. It takes ten seconds: stay at the helm. Going home is free from anywhere.")),
+            new Page("deep", "Flying in space", List.of(
+                    "Climb far above the clouds and you leave the sky for the Deep, the space between planets. The strip at the top shows which way each planet is and how far. Your course is the gold one.",
+                    "Fly into a planet's air to come down over the land below you. Keep away from the sun: its heat gets through the hull.",
+                    "Sneak to leave your ship and float. Jump goes up, sneak goes down. There is no air, so go back before the meter fills. If you are lost or left behind, you are brought back to a ship or home.",
+                    "Some stars have a belt of asteroids made of stone, ores and ice. Park beside one and mine it from outside. A black hole throws a ship with a Wormhole Key to its pair, far across the galaxy.")),
             new Page("planets", "Life on the planets", List.of(
                     "Craft a Survey Lens from a spyglass, an amethyst shard and copper. On a planet, look at a wild creature and use the lens to write its species into the journal's Planets tab. Each first pays DNA once.",
                     "Use the lens on nothing and it points to the planet's Waymark. The planet's apex guards it. Fight it, or survey every species there first: then it watches your displays and you can calm it.",
@@ -286,7 +291,7 @@ public final class JournalGuide {
                     "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "stealth", "giants", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
             new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence",
-                    "orders", "spire", "voyage", "galaxy", "planets", "shipyard", "colonies", "terraforming", "empires", "kiln")),
+                    "orders", "spire", "voyage", "galaxy", "deep", "planets", "shipyard", "colonies", "terraforming", "empires", "kiln")),
             new Chapter("journal", List.of("journal")));
 
     /**

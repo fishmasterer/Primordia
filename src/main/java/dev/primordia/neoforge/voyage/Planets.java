@@ -13,6 +13,7 @@ import dev.primordia.neoforge.content.ContentPipeline;
 import dev.primordia.neoforge.content.ContentType;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.voyage.space.Deep;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
@@ -154,7 +155,7 @@ public final class Planets {
 
     /** Sets or clears the planet's gravity on something that just arrived in a level. Falls hurt in step with it. */
     static void applyGravity(LivingEntity e, Level level) {
-        double g = at(level).map(Planet::gravity).orElse(1.0);
+        double g = Deep.is(level) ? 0 : at(level).map(Planet::gravity).orElse(1.0);
         var grav = e.getAttribute(Attributes.GRAVITY);
         var fall = e.getAttribute(Attributes.FALL_DAMAGE_MULTIPLIER);
         if (grav == null) return;
@@ -184,7 +185,7 @@ public final class Planets {
     }
 
     /** Whether a player is out of the hazards: aboard or beside a ship, by a Landing Beacon, or in a Living outpost's green. */
-    static boolean sheltered(ServerPlayer p) {
+    public static boolean sheltered(ServerPlayer p) {
         if (p.getVehicle() instanceof ShipEntity) return true;
         if (Terraform.living(p)) return true;
         if (!p.level().getEntitiesOfClass(ShipEntity.class, p.getBoundingBox().inflate(SHELTER)).isEmpty()) return true;
@@ -199,7 +200,7 @@ public final class Planets {
     }
 
     static void second(ServerPlayer p) {
-        Optional<Map.Entry<String, Planet>> here = entryAt(p.level());
+        Optional<Map.Entry<String, Planet>> here = Deep.is(p.level()) ? Optional.of(Map.entry(Deep.ID, Deep.around(p))) : entryAt(p.level());
         double before = meter(p);
         if (here.isEmpty() || p.isCreative() || p.isSpectator()) {
             if (before > 0) {
@@ -211,7 +212,7 @@ public final class Planets {
         Planet planet = here.get().getValue();
         List<Hazard> hz = planet.hazardList();
         double cover = cover(p, planet);
-        double after = hz.isEmpty() ? 0 : PlanetRules.expose(before, cover, sheltered(p));
+        double after = hz.isEmpty() ? 0 : PlanetRules.expose(before, cover, sheltered(p) && !Deep.scorched(p));
         meters.get().put(p.getUUID(), after);
         String worst = "";
         double low = 2;
@@ -221,7 +222,10 @@ public final class Planets {
         }
         if (after > 0 || before > 0) PacketDistributor.sendToPlayer(p, new VoyagePayloads.Exposure((float) after, worst));
         if (PlanetRules.hurts(after, p.server.getTickCount() / 20)) p.hurt(p.damageSources().drown(), PlanetRules.HURT);
-        if (before < 0.5 && after >= 0.5) Notify.bar(p, Notify.Tone.DANGER, "voyage.hazard.half", planet.name());
+        if (before < 0.5 && after >= 0.5) {
+            if (Deep.is(p.level())) Notify.bar(p, Notify.Tone.DANGER, Deep.scorched(p) ? "voyage.deep.hot" : "voyage.deep.no_air");
+            else Notify.bar(p, Notify.Tone.DANGER, "voyage.hazard.half", planet.name());
+        }
         if (PlanetRules.pastEdge(planet, p.getX(), p.getZ()) && p.server.getTickCount() % 100 < 20)
             Notify.bar(p, Notify.Tone.NOTE, "voyage.planet.past_edge", planet.name());
     }

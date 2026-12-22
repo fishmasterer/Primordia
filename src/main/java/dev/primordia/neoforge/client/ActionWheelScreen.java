@@ -20,7 +20,7 @@ import java.util.List;
 public class ActionWheelScreen extends Screen implements PadWheel {
     static final int RING = 72, DEAD = 18, DISC = RING + 17;
 
-    enum Action { JOURNAL, STANCE, STYLE, HEAVY, TEAM, CAMERA }
+    enum Action { JOURNAL, STANCE, STYLE, HEAVY, TEAM, CAMERA, MAP }
 
     private final List<Action> entries = new ArrayList<>();
     private final PadWheel.Aim aim = new PadWheel.Aim();
@@ -36,6 +36,7 @@ public class ActionWheelScreen extends Screen implements PadWheel {
         if (formed && !ClientState.socialStance && PlayerFormClient.hasHeavy(ClientForms.self().get().genome)) entries.add(Action.HEAVY);
         entries.add(Action.TEAM);
         entries.add(Action.CAMERA);
+        if (DeepClient.atHelm()) entries.add(Action.MAP);
     }
 
     @Override
@@ -67,6 +68,7 @@ public class ActionWheelScreen extends Screen implements PadWheel {
         switch (a) {
             case JOURNAL -> g.renderItem(new ItemStack(Items.WRITABLE_BOOK), x, y);
             case CAMERA -> g.renderItem(new ItemStack(Items.SPYGLASS), x, y);
+            case MAP -> g.renderItem(new ItemStack(Items.FILLED_MAP), x, y);
             case STANCE -> Tidepool.glyph(g, ClientState.socialStance ? "stance_combat" : "stance_social", x, y);
             case STYLE -> Tidepool.glyph(g, "ability_style", x, y);
             case HEAVY -> Tidepool.glyph(g, "ability_heavy", x, y);
@@ -145,6 +147,7 @@ public class ActionWheelScreen extends Screen implements PadWheel {
             case HEAVY -> PlayerFormClient.useHeavy();
             case TEAM -> PlayerFormClient.openTeam();
             case CAMERA -> cycleCamera();
+            case MAP -> DeepClient.openMap();
         }
     }
 

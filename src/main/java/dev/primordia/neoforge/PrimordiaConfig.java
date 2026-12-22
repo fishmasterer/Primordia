@@ -25,6 +25,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue LAND_CLAIMS;
     public static final ModConfigSpec.BooleanValue TOWN_WAR;
     public static final ModConfigSpec.IntValue GALAXY_SIZE;
+    public static final ModConfigSpec.BooleanValue SPACE_FLIGHT;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -64,6 +65,8 @@ public final class PrimordiaConfig {
                 "Off by default: towns then compete by trade, festivals, the Games and loyalty only.").define("townWar", false);
         GALAXY_SIZE = b.comment("How many stars the galaxy of a new world has. A world keeps the size it was first opened with.")
                 .defineInRange("galaxySize", dev.primordia.core.galaxy.Galaxy.DEFAULT_SIZE, dev.primordia.core.galaxy.Galaxy.MIN_SIZE, dev.primordia.core.galaxy.Galaxy.MAX_SIZE);
+        SPACE_FLIGHT = b.comment("Ships fly in space: climb out of a planet's sky into the Deep, fly between its star's planets and warp to other stars.",
+                "Off: the galaxy map opens above the clouds and ships jump straight to a planet.").define("spaceFlight", true);
         SPEC = b.build();
     }
 

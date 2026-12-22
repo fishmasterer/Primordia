@@ -16,6 +16,7 @@ import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.Versioned;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
+import dev.primordia.neoforge.voyage.space.Deep;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
@@ -81,7 +82,8 @@ public final class Galaxies {
     // ---- where the ship is ------------------------------------------------------------------------------------
 
     /** The star this pilot orbits after a hop, while they stay in that ship. */
-    static Optional<Star> orbiting(ServerPlayer p) {
+    public static Optional<Star> orbiting(ServerPlayer p) {
+        if (Deep.is(p.level())) return Deep.systemOf(p); // among its planets, all of them a flight away
         Orbit o = orbits.get().get(p.getUUID());
         if (o == null) return Optional.empty();
         if (Jumps.piloting(p).filter(s -> s.getUUID().equals(o.ship())).isEmpty()) {
@@ -92,17 +94,17 @@ public final class Galaxies {
     }
 
     /** Ends an orbit. Whether there was one. */
-    static boolean leaveOrbit(ServerPlayer p) {
+    public static boolean leaveOrbit(ServerPlayer p) {
         return orbits.get().remove(p.getUUID()) != null;
     }
 
     /** The star a player is at: the one they orbit, else the one whose planet they are on, else home. */
-    static Star at(ServerPlayer p) {
+    public static Star at(ServerPlayer p) {
         return orbiting(p).orElseGet(() -> galaxy(p.server).role(Planets.at(p.level()).map(Planet::starRole).orElse(Star.Role.HOME)));
     }
 
     /** What going down to a planet costs from where the ship is. */
-    static int planetCost(ServerPlayer p, String id, Planet planet) {
+    public static int planetCost(ServerPlayer p, String id, Planet planet) {
         Star to = galaxy(p.server).role(planet.starRole());
         return DriveRange.planetCost(PlanetRules.fuel(id, planet), at(p).distance(to), orbiting(p).filter(to::equals).isPresent());
     }
@@ -110,7 +112,7 @@ public final class Galaxies {
     // ---- hopping and charting ---------------------------------------------------------------------------------
 
     /** The star a jump target names, if it names one. */
-    static Optional<Integer> starTarget(String target) {
+    public static Optional<Integer> starTarget(String target) {
         if (!target.startsWith(STAR)) return Optional.empty();
         try {
             return Optional.of(Integer.parseInt(target.substring(STAR.length())));
@@ -119,7 +121,7 @@ public final class Galaxies {
         }
     }
 
-    static Map<Integer, Charting.State> known(ServerPlayer p) {
+    public static Map<Integer, Charting.State> known(ServerPlayer p) {
         return Charting.known(galaxy(p.server), Data.get(p.server).charted(team(p)), Charting.sight(Jumps.drive(p)));
     }
 
@@ -146,7 +148,7 @@ public final class Galaxies {
     }
 
     /** Charts a star for the team of everyone aboard, and pays each of them if it is one of their first ten. */
-    static void chartStar(ServerPlayer pilot, Collection<? extends Entity> aboard, Star star) {
+    public static void chartStar(ServerPlayer pilot, Collection<? extends Entity> aboard, Star star) {
         Data d = Data.get(pilot.server);
         Set<ServerPlayer> crew = new java.util.LinkedHashSet<>(List.of(pilot));
         for (Entity e : aboard) if (e instanceof ServerPlayer sp) crew.add(sp);

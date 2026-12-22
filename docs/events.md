@@ -24,6 +24,8 @@ are the stable surface; the services below are the supported entry points into t
 | `VehicleEvent.Arrived` | a vehicle entered a rival city's land (once per entry) | no |
 | `VehicleEvent.RamAtGate` | once a second while a crewed ram touches a city gate, with the gate-meter fill rate | no |
 | `VehicleEvent.CatapultHit` | a parked, crewed catapult hit a wall post (the guard there ducks for the given ticks) | no |
+| `SystemEvent.Arrived` / `Left` | a player came to, or left, the space round a star in the Deep: by flying up, landing, a warp or a black hole ([the-deep.md](the-deep.md)) | no |
+| `DeedEvent` (`BLACK_HOLE`) | everyone aboard a ship that went through a black hole, with the star it came out at | no |
 
 ## Land claims (`dev.primordia.neoforge.claim.Claims`)
 

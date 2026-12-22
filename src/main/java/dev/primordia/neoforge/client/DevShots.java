@@ -42,7 +42,9 @@ public final class DevShots {
     static final boolean SHIP = "ship".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=galaxy}: the galaxy map from the title screen, with a made-up team's stars: near, far and in flight. */
     static final boolean GALAXY = "galaxy".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY;
+    /** {@code -Pshots=deep}: flying in the Deep, drawn from the title screen: beside home, coming to a planet, a warp and a black hole. */
+    static final boolean DEEP = "deep".equals(System.getProperty("primordia.shots"));
+    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY || DEEP;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -64,6 +66,10 @@ public final class DevShots {
         }
         if (GALAXY) {
             galaxy(mc);
+            return;
+        }
+        if (DEEP) {
+            deep(mc);
             return;
         }
         if (!worldRequested && mc.screen instanceof TitleScreen) {
@@ -492,6 +498,30 @@ public final class DevShots {
             case 381 -> shot(mc, "galaxy-8-dive");
             case 383 -> mc.setScreen(new TitleScreen());
             case 395 -> mc.stop();
+            default -> {}
+        }
+    }
+
+    static void deep(Minecraft mc) {
+        if (mc.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen) {
+            mc.setScreen(new TitleScreen());
+            return;
+        }
+        if (tick < 0 && !(mc.screen instanceof TitleScreen)) return;
+        ++tick;
+        if (tick == 40) dev.primordia.neoforge.voyage.Galaxies.devContent();
+        if (tick < 60) return;
+        int n = (tick - 60) / 30;
+        if (n < DeepShot.NAMES.size()) {
+            if (tick % 30 == 0) mc.setScreen(new DeepShot(n));
+            if (tick % 30 == 20) shot(mc, "deep-" + (n + 1) + "-" + DeepShot.NAMES.get(n));
+            return;
+        }
+        switch (tick - 60 - 30 * n + 1000 * (n - DeepShot.NAMES.size())) {
+            case 0 -> mc.setScreen(new GalaxyMapScreen(dev.primordia.neoforge.voyage.Galaxies.devChart(false)));
+            case 1020 -> shot(mc, "deep-" + (n) + "-map");
+            case 1025 -> mc.setScreen(new TitleScreen());
+            case 2010 -> mc.stop();
             default -> {}
         }
     }
