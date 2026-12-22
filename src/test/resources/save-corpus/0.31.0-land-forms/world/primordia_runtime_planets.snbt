@@ -31,7 +31,6 @@
                         kind: "rift"
                     },
                     high: 98.0d,
-                    hill_scale: 48,
                     hills: 5.0d,
                     low: 50.0d,
                     mid: 64.0d,

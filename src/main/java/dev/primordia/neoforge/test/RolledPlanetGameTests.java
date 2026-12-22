@@ -203,6 +203,7 @@ public final class RolledPlanetGameTests {
                 for (int dx = -120; dx <= 120; dx += 40) for (int dz = -120; dz <= 120; dz += 40)
                     helper.assertTrue(Math.abs(script.height(at[0] + dx, at[1] + dz) - judged.height(at[0] + dx, at[1] + dz)) < 1e-9, kind + ": the world's ground is the judged ground");
                 for (var pad : planet.script().pads()) {
+                    level.getChunk(pad.x() >> 4, pad.z() >> 4); // a height map only answers for a chunk that is made
                     int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, pad.x(), pad.z());
                     BlockState under = level.getBlockState(new BlockPos(pad.x(), ground - 1, pad.z()));
                     helper.assertTrue(Math.abs(ground - 1 - judged.height(pad.x(), pad.z())) < 3, kind + ": the pad at " + pad.x() + ", " + pad.z() + " is where it was judged: " + ground);
