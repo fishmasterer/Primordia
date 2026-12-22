@@ -3,6 +3,7 @@ package dev.primordia.neoforge.entity;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.RecoveryRules;
 import dev.primordia.core.companion.ThreatRules;
+import dev.primordia.neoforge.form.Shaken;
 import dev.primordia.neoforge.form.Stealth;
 import dev.primordia.neoforge.nether.NetherParts;
 import dev.primordia.neoforge.util.Ticks;
@@ -81,7 +82,10 @@ public final class BossThreat {
             UseAnim use = e.getItem().getUseAnimation();
             if (use != UseAnim.EAT && use != UseAnim.DRINK) return;
             for (CreatureEntity b : bossesFighting(p, ThreatRules.MEAL_RANGE))
-                if (b.hasLineOfSight(p) && b.threat().fighters.get(p).score.meal(b.getMaxHealth(), b.threat().now())) b.threat().see(p);
+                if (b.hasLineOfSight(p)) {
+                    b.healerMark().healed(p);
+                    if (b.threat().fighters.get(p).score.meal(b.getMaxHealth(), b.threat().now())) b.threat().see(p);
+                }
         });
         NeoForge.EVENT_BUS.addListener((ProjectileImpactEvent e) -> {
             if (e.getProjectile() instanceof ThrownPotion t && !t.level().isClientSide && t.getOwner() instanceof LivingEntity by)
@@ -92,7 +96,10 @@ public final class BossThreat {
             Splash s = splash;
             if (s == null || who.level().isClientSide) return;
             if (s.tick != who.level().getGameTime() || s.thrower.level() != who.level()) splash = null;
-            else if (who.position().distanceToSqr(s.at) <= SPLASH * SPLASH) healed(s.thrower, who, e.getAmount());
+            else if (who.position().distanceToSqr(s.at) <= SPLASH * SPLASH) {
+                if (Shaken.stops(s.thrower)) e.setCanceled(true);
+                else healed(s.thrower, who, e.getAmount());
+            }
         });
         // Regeneration someone else gives counts at once, for all it will heal.
         NeoForge.EVENT_BUS.addListener((MobEffectEvent.Added e) -> {
@@ -106,15 +113,21 @@ public final class BossThreat {
     /** {@code healer} is about to give {@code patient} this much health back. */
     public static void healed(LivingEntity healer, LivingEntity patient, float amount) {
         double real = Math.min(amount, patient.getMaxHealth() - patient.getHealth());
-        if (real <= 0 || !BossRecovery.playersSide(healer)) return;
+        if (real <= 0 || Shaken.is(patient) || !BossRecovery.playersSide(healer)) return;
         for (CreatureEntity b : bossesFighting(patient, HELP_RANGE))
-            if (b.hasLineOfSight(healer)) b.threat().did(healer, real * ThreatRules.PER_HEALED);
+            if (b.hasLineOfSight(healer)) {
+                b.threat().did(healer, real * ThreatRules.PER_HEALED);
+                b.healerMark().healed(healer);
+            }
     }
 
     /** {@code by} got {@code patient} up. */
     public static void gotUp(LivingEntity by, LivingEntity patient) {
         if (by == patient || !BossRecovery.playersSide(by)) return;
-        for (CreatureEntity b : bossesFighting(patient, HELP_RANGE)) b.threat().did(by, b.getMaxHealth() * ThreatRules.REVIVE_SHARE);
+        for (CreatureEntity b : bossesFighting(patient, HELP_RANGE)) {
+            b.threat().did(by, b.getMaxHealth() * ThreatRules.REVIVE_SHARE);
+            if (b.hasLineOfSight(by)) b.healerMark().healed(by);
+        }
     }
 
     private static List<CreatureEntity> bossesFighting(LivingEntity who, double range) {
@@ -178,7 +191,10 @@ public final class BossThreat {
         lead(fighters.keySet().stream().anyMatch(this::canFight));
         if (!leading) return;
         LivingEntity taunter = boss.taunter();
-        if (taunter != null && canFight(taunter) && boss.bossUnstick().canReach(taunter)) chosen = taunter;
+        if (taunter != null && canFight(taunter) && boss.bossUnstick().canReach(taunter)) {
+            chosen = taunter;
+            boss.healerMark().clear();
+        } else if (!boss.combat().busy() && boss.healerMark().marked() != null && canFight(boss.healerMark().marked())) chosen = boss.healerMark().marked();
         else if (!boss.combat().busy() && (chosen == null || !canFight(chosen) || Ticks.every(boss, LOOK_TICKS))) choose();
         if (chosen != null && boss.getTarget() != chosen) boss.setTarget(chosen);
     }
@@ -250,5 +266,6 @@ public final class BossThreat {
         fighters.clear();
         heavyOn = sharing = null;
         heavies = 0;
+        boss.healerMark().clear();
     }
 }

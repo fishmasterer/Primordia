@@ -534,6 +534,11 @@ public final class Forms {
         if (!isDowned(target) || !dev.primordia.neoforge.team.Teams.allied(helper, target)) return;
         ItemStack stack = e.getItemStack();
         if (stack.get(DataComponents.FOOD) == null || !diet(target).accepts(CreatureEntity.isMeat(stack))) return;
+        if (Shaken.stops(helper)) {
+            e.setCanceled(true);
+            e.setCancellationResult(net.minecraft.world.InteractionResult.FAIL);
+            return;
+        }
         stack.consume(1, helper);
         revive(target, helper);
         e.setCanceled(true);

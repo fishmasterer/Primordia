@@ -168,7 +168,8 @@ public final class JournalGuide {
                     "Where you hit matters. Armoured sides take less and soft sides more, and a creature that has just struck is open for a moment.",
                     "Alphas, giants and the apex go for whoever hurts them most. Healing, eating in their sight and getting someone up draw them too. One snorts when it turns on someone new, and it charges or spits at whoever keeps shooting from afar.",
                     "Giants and the apex have a tough hide. Their armour stops most of a bite and turns shots away. Dodge a big move, then strike while they pant, pale and with their head down.",
-                    "A boss can't be hurt from where it can't get at you, such as a high pillar. Your hits clang, and it recovers. Fly close above it and they count. Some stomp hard enough to shake you off a narrow column.")),
+                    "A boss can't be hurt from where it can't get at you, such as a high pillar. Your hits clang, and it recovers. Fly close above it and they count. Some stomp hard enough to shake you off a narrow column.",
+                    "Heal twice in front of one and it comes for you. If it lands you are Shaken, and can't heal for 6 seconds. Eat out of its sight, or have a Guard taunt it. Brace too often and it breaks your guard: that move glints red.")),
             new Page("evade", "Evade", List.of(
                     "Tap [key:evade] to sidestep the way you are moving, or backwards if you stand still. Hits pass through you for a moment.",
                     "Hold [key:evade] to brace. It stops light hits from the front and halves heavy ones; with a shell, plates or armoured legs it stops both. A creature over twice your size hits harder, and its heavy hits can't be held.",

@@ -15,6 +15,7 @@ import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -47,9 +48,14 @@ public final class BossRecovery {
             if (by instanceof CreatureEntity c) {
                 c.recovery().blow(e.getEntity(), 0, null);
                 c.recovery().lastLanded = c.level().getGameTime();
+                c.healerMark().landed(e.getEntity());
             }
         });
         BossThreat.register();
+        // A shield held up is a brace too.
+        NeoForge.EVENT_BUS.addListener((LivingShieldBlockEvent e) -> {
+            if (e.getBlocked() && e.getEntity() instanceof ServerPlayer p && e.getDamageSource().getEntity() instanceof CreatureEntity c) c.brain().braced(p);
+        });
     }
 
     public boolean recovering() { return recovering; }
