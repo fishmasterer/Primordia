@@ -10,9 +10,9 @@
             Living: [
                 {
                     Body: {
-                        author: "0a84f423-ca22-40e6-a544-fc90f0225045",
+                        author: "2655da31-14f9-4b14-a7ec-f474d7911786",
                         format: 1,
-                        id: "eaa2b8a6-4ebb-4996-9d58-650e873c120f",
+                        id: "ec87de0d-07fe-4974-9f4a-cb083b9ff343",
                         name: "Starter",
                         parts: [
                             {
@@ -67,14 +67,14 @@
                     Days: {
                         hauler: 1
                     },
-                    Id: [I; -518627576, 1446465416, -1558798389, 1800364858],
-                    Name: "Driabriam",
+                    Id: [I; 1608198570, 1013859304, -1077698178, -719255230],
+                    Name: "Loubam",
                     Pinned: 1b,
                     Role: "hauler",
                     Working: "hauler"
                 }
             ],
-            Owner: [I; 629220720, -2046475106, -1765238379, 1359764754],
+            Owner: [I; -1142685615, 2089044291, -1781093501, 460811173],
             Pos: -2115864410584555579L,
             ResidentCap: 2,
             Yard: {
@@ -92,12 +92,15 @@
                         "minecraft:cobblestone": 36
                     }
                 },
-                MealDay: -1L,
+                MealDay: 9L,
                 Served: {
-                    e1165f08-5637-4f88-a316-9fcb6b4f633a: {
+                    5fdb29aa-3c6e-43e8-bfc3-a17ed5210942: {
                         hauler: 1
                     }
-                }
+                },
+                Unfed: [
+                    [I; 1608198570, 1013859304, -1077698178, -719255230]
+                ]
             }
         },
         {
@@ -107,8 +110,8 @@
             Form: "nest",
             Level: 1,
             Living: [],
-            Owner: [I; 629220720, -2046475106, -1765238379, 1359764754],
-            Pos: -2115858363270500411L,
+            Owner: [I; -1142685615, 2089044291, -1781093501, 460811173],
+            Pos: -2115855064735563835L,
             ResidentCap: 2,
             Yard: {
                 Deeds: {
@@ -120,7 +123,38 @@
                     RaidsHeld: 0,
                     Thrived: 0
                 },
-                MealDay: -1L
+                MealDay: 9L
+            }
+        },
+        {
+            Biome: "minecraft:plains",
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 5,
+            Living: [],
+            Owner: [I; -1376061271, 1217675461, -1111373633, -1371703865],
+            Pos: -2115877604723662907L,
+            ResidentCap: 6,
+            Yard: {
+                Deeds: {
+                    Beds: 0,
+                    Built: 0,
+                    GuardNights: 0,
+                    Hatched: 0,
+                    Leads: 0,
+                    RaidsHeld: 0,
+                    Thrived: 0
+                },
+                Land: {
+                    builder: {
+                        "minecraft:cobblestone": 12
+                    },
+                    gatherer: {
+                        "minecraft:carrot": 1
+                    }
+                },
+                MealDay: 9L
             }
         },
         {
@@ -130,8 +164,8 @@
             Form: "camp",
             Level: 1,
             Living: [],
-            Owner: [I; 1722708185, 891175192, -2091227461, 8610870],
-            Pos: -2115864960339894331L,
+            Owner: [I; -1376061271, 1217675461, -1111373633, -1371703865],
+            Pos: -2115878154479321147L,
             ResidentCap: 2,
             Yard: {
                 Deeds: {
@@ -144,13 +178,13 @@
                     Thrived: 0
                 },
                 Followed: 1b,
-                Lead: "FOSSIL|-7697472|-59|7758830|",
-                MealDay: -1L,
+                Lead: "FOSSIL|-7697520|-59|7758856|",
+                MealDay: 9L,
                 Seen: [
-                    "FOSSIL|-7697472|-59|7758830|"
+                    "FOSSIL|-7697520|-59|7758856|"
                 ],
                 Told: [
-                    "FOSSIL|-7697472|-59|7758830|"
+                    "FOSSIL|-7697520|-59|7758856|"
                 ]
             }
         },
@@ -163,9 +197,9 @@
             Living: [
                 {
                     Body: {
-                        author: "1bf5d250-c33d-4fcf-b0f0-f8655783183c",
+                        author: "4294114e-9599-4c71-8729-da17c39394e5",
                         format: 1,
-                        id: "bd0b8533-daa3-4742-b511-14b8a12d3acd",
+                        id: "71cf6cff-44f3-475f-97d1-a6387bf4573a",
                         name: "Starter",
                         parts: [
                             {
@@ -220,15 +254,15 @@
                     Days: {
                         builder: 10
                     },
-                    Id: [I; -1488677220, 1445023372, -1303734103, 2063077052],
+                    Id: [I; 35425551, 454052282, -1601572499, 1784982703],
                     Name: "Starter",
                     Pinned: 1b,
                     Role: "builder",
                     Working: "builder"
                 }
             ],
-            Owner: [I; 1722708185, 891175192, -2091227461, 8610870],
-            Pos: -2115854514979426363L,
+            Owner: [I; 1117000014, -1785115535, -2027300329, -1013738267],
+            Pos: -2115867709118853179L,
             ResidentCap: 4,
             Yard: {
                 Deeds: {
@@ -240,55 +274,31 @@
                     RaidsHeld: 0,
                     Thrived: 0
                 },
-                MealDay: -1L,
-                Watched: 720
-            }
-        },
-        {
-            Biome: "minecraft:plains",
-            Dim: "minecraft:overworld",
-            Food: 0,
-            Form: "nest",
-            Level: 1,
-            Living: [],
-            Owner: [I; 1722708185, 891175192, -2091227461, 8610870],
-            Pos: -2115874855944384571L,
-            ResidentCap: 2,
-            Yard: {
-                Deeds: {
-                    Beds: 0,
-                    Built: 0,
-                    GuardNights: 0,
-                    Hatched: 0,
-                    Leads: 0,
-                    RaidsHeld: 0,
-                    Thrived: 0
+                Land: {
+                    builder: {
+                        "minecraft:cobblestone": 88
+                    }
                 },
-                MealDay: -1L,
-                Watched: 40
-            }
-        },
-        {
-            Biome: "minecraft:plains",
-            Dim: "minecraft:overworld",
-            Food: 0,
-            Form: "nest",
-            Level: 1,
-            Living: [],
-            Owner: [I; 1722708185, 891175192, -2091227461, 8610870],
-            Pos: -2115871557409501243L,
-            ResidentCap: 2,
-            Yard: {
-                Deeds: {
-                    Beds: 0,
-                    Built: 0,
-                    GuardNights: 0,
-                    Hatched: 0,
-                    Leads: 0,
-                    RaidsHeld: 0,
-                    Thrived: 0
+                MealDay: 9L,
+                Morning: {
+                    "minecraft:cobblestone": 12
                 },
-                MealDay: -1L,
+                Store: [
+                    {
+                        Item: {
+                            count: 64,
+                            id: "minecraft:cobblestone"
+                        },
+                        Slot: 0b
+                    },
+                    {
+                        Item: {
+                            count: 44,
+                            id: "minecraft:cobblestone"
+                        },
+                        Slot: 1b
+                    }
+                ],
                 Watched: 40
             }
         }

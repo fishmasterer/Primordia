@@ -12,81 +12,172 @@
     LastDawn: 3L,
     News: [
         {
-            A: "primordia:vashti",
+            A: "primordia:korrund",
             B: "",
-            Day: 1L,
+            Day: 0L,
             Kind: "STAR_SETTLED",
-            Planet: "#222"
+            Planet: "#72"
+        },
+        {
+            A: "primordia:korrund",
+            B: "",
+            Day: 0L,
+            Kind: "DEVELOPED",
+            Planet: "#72"
         },
         {
             A: "primordia:vashti",
-            B: "town:9f7c54e5-7890-4f7a-9055-fd6a02a45098",
+            B: "",
+            Day: 0L,
+            Kind: "STAR_SETTLED",
+            Planet: "#62"
+        },
+        {
+            A: "primordia:korrund",
+            B: "",
+            Day: 0L,
+            Kind: "STAR_SETTLED",
+            Planet: "#209"
+        },
+        {
+            A: "primordia:vashti",
+            B: "",
+            Day: 0L,
+            Kind: "DEVELOPED",
+            Planet: "#62"
+        },
+        {
+            A: "primordia:vashti",
+            B: "",
+            Day: 0L,
+            Kind: "STAR_SETTLED",
+            Planet: "#277"
+        },
+        {
+            A: "primordia:vashti",
+            B: "",
+            Day: 0L,
+            Kind: "DEVELOPED",
+            Planet: "#277"
+        },
+        {
+            A: "primordia:korrund",
+            B: "",
+            Day: 0L,
+            Kind: "DEVELOPED",
+            Planet: "#209"
+        },
+        {
+            A: "primordia:vashti",
+            B: "",
+            Day: 0L,
+            Kind: "STAR_SETTLED",
+            Planet: "#227"
+        },
+        {
+            A: "primordia:lumen",
+            B: "",
+            Day: 0L,
+            Kind: "STAR_SETTLED",
+            Planet: "#296"
+        },
+        {
+            A: "primordia:lumen",
+            B: "",
+            Day: 0L,
+            Kind: "DEVELOPED",
+            Planet: "#296"
+        },
+        {
+            A: "primordia:korrund",
+            B: "",
+            Day: 0L,
+            Kind: "STAR_SETTLED",
+            Planet: "#148"
+        },
+        {
+            A: "primordia:vashti",
+            B: "",
+            Day: 0L,
+            Kind: "DEVELOPED",
+            Planet: "#227"
+        },
+        {
+            A: "primordia:lumen",
+            B: "",
+            Day: 0L,
+            Kind: "STAR_SETTLED",
+            Planet: "#50"
+        },
+        {
+            A: "primordia:lumen",
+            B: "",
+            Day: 0L,
+            Kind: "DEVELOPED",
+            Planet: "#50"
+        },
+        {
+            A: "primordia:korrund",
+            B: "",
+            Day: 0L,
+            Kind: "DEVELOPED",
+            Planet: "#148"
+        },
+        {
+            A: "primordia:vashti",
+            B: "",
+            Day: 0L,
+            Kind: "STAR_SETTLED",
+            Planet: "#202"
+        },
+        {
+            A: "primordia:vashti",
+            B: "",
+            Day: 0L,
+            Kind: "DEVELOPED",
+            Planet: "#202"
+        },
+        {
+            A: "primordia:vashti",
+            B: "primordia:tessellate",
+            Day: 1L,
+            Kind: "RAID_WON",
+            Planet: "#98"
+        },
+        {
+            A: "primordia:korrund",
+            B: "",
+            Day: 0L,
+            Kind: "STAR_SETTLED",
+            Planet: "#233"
+        },
+        {
+            A: "primordia:vashti",
+            B: "town:77046517-9fe3-4170-89f3-cd70a2f39bf0",
             Day: 0L,
             Kind: "STAR_GIVEN",
             Planet: "#17"
         },
         {
             A: "primordia:realm_1",
-            B: "town:a9e50f59-1334-409d-ad45-bfc4e505033b",
+            B: "town:d897f676-cbbf-4f6b-a65f-d502ceea12ee",
             Day: 0L,
             Kind: "STAR_GIVEN",
             Planet: "#264"
         },
         {
             A: "primordia:realm_2",
-            B: "town:fb636f28-458f-451b-844a-5f037e602740",
+            B: "town:9c5bf433-0414-4846-b3a4-07a96827348a",
             Day: 0L,
             Kind: "STAR_GIVEN",
             Planet: "#35"
         },
         {
-            A: "primordia:realm_1",
+            A: "primordia:korrund",
             B: "",
-            Day: 2L,
-            Kind: "STAR_SETTLED",
-            Planet: "#97"
-        },
-        {
-            A: "primordia:realm_12",
-            B: "",
-            Day: 2L,
-            Kind: "STAR_SETTLED",
-            Planet: "#214"
-        },
-        {
-            A: "primordia:realm_6",
-            B: "",
-            Day: 2L,
-            Kind: "STAR_SETTLED",
-            Planet: "#118"
-        },
-        {
-            A: "primordia:tessellate",
-            B: "",
-            Day: 2L,
-            Kind: "STAR_SETTLED",
-            Planet: "#176"
-        },
-        {
-            A: "primordia:realm_11",
-            B: "",
-            Day: 3L,
-            Kind: "STAR_SETTLED",
-            Planet: "#278"
-        },
-        {
-            A: "primordia:realm_16",
-            B: "",
-            Day: 3L,
-            Kind: "STAR_SETTLED",
-            Planet: "#177"
-        },
-        {
-            A: "primordia:realm_4",
-            B: "",
-            Day: 3L,
-            Kind: "STAR_SETTLED",
-            Planet: "#7"
+            Day: 0L,
+            Kind: "DEVELOPED",
+            Planet: "#233"
         }
     ],
     Owners: {
@@ -101,12 +192,12 @@
     Sites: {},
     Stock: {},
     Stores: {
-        "1207d39c-242e-45fd-998b-6f95f4bb5636|primordia:galaxy/gametest-shared/0": [L; 0L, 0L],
-        "6b897de0-7091-4a10-b932-61fc52462429|primordia:galaxy/gametest-tint95231/0": [L; 0L, 3L],
-        "86789164-27a7-4f0b-8315-63d6e353b99b|primordia:galaxy/gametest-away/0": [L; 12L, 0L],
-        "a4c255dc-0910-4579-a188-3347f2a92813|primordia:galaxy/gametest-shared/0": [L; 0L, 0L],
-        "a4c255dc-0910-4579-a188-3347f2a92813|primordia:galaxy/gametest-shared/0#2": [L; 0L, 0L],
-        "a5a19539-2267-4c55-ab91-174a960c8d70|primordia:galaxy/gametest-climate/0": [L; 0L, 0L],
-        "c095647e-9928-4de8-bb6c-85eb52c04f30|primordia:the_end": [L; 0L, 0L]
+        "532298a3-a4a0-4af4-84b9-c5582623bd80|primordia:galaxy/gametest-shared/0": [L; 0L, 0L],
+        "8bf48d1a-d681-4618-8562-cff082544e08|primordia:galaxy/gametest-away/0": [L; 12L, 0L],
+        "b27e3b29-2a21-4db3-8f91-66d6597a8433|primordia:galaxy/gametest-climate/0": [L; 0L, 0L],
+        "b9eb10ef-7fe9-4326-9142-715f078bc163|primordia:the_end": [L; 0L, 0L],
+        "faf68d31-99af-461f-a54c-74570873760d|primordia:galaxy/gametest-tint95689/0": [L; 0L, 3L],
+        "fd693168-7c2c-4fd5-b8d4-a28345f68771|primordia:galaxy/gametest-shared/0": [L; 0L, 0L],
+        "fd693168-7c2c-4fd5-b8d4-a28345f68771|primordia:galaxy/gametest-shared/0#2": [L; 0L, 0L]
     }
 }

@@ -2,7 +2,7 @@
     DataVersion: 1,
     Leaned: [],
     Players: {
-        03c1b3af-53ba-4934-a3d0-dac4b0df1d8e: {
+        183d624c-63b0-464b-b35c-3e42b962e028: {
             Paid: {},
             Paths: [],
             Philosophy: "",
@@ -14,7 +14,19 @@
             },
             Sums: {}
         },
-        0bb3207d-41e5-403f-9601-2f455eadd1d2: {
+        3dbc1e61-28e0-4def-a346-7d9142e8967c: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                planet_landed: [
+                    "primordia:galaxy/gametest-find-ring/0"
+                ]
+            },
+            Sums: {}
+        },
+        468f94e0-1ab8-4875-b960-9cbd8d5372f8: {
             Paid: {},
             Paths: [],
             Philosophy: "",
@@ -26,7 +38,7 @@
             },
             Sums: {}
         },
-        453dc151-df1d-4ea0-8265-bd515c4a4213: {
+        4825f117-a299-4ffb-9279-a54c5df432e5: {
             Paid: {},
             Paths: [
                 "NONE",
@@ -39,73 +51,19 @@
             Subjects: {},
             Sums: {}
         },
-        5b3d2b08-33d0-46c1-86a4-790b4eeb213f: {
-            Paid: {},
-            Paths: [],
-            Philosophy: "",
-            PowerDay: -1L,
-            Subjects: {
-                first_chart: [
-                    "2"
-                ],
-                star_charted: [
-                    "2"
-                ]
-            },
-            Sums: {}
-        },
-        5f0809f9-bb8b-4bdd-82b2-949c520a5bdf: {
-            Paid: {},
-            Paths: [
-                "NONE",
-                "MIDDLE",
-                "NONE",
-                "NONE"
-            ],
-            Philosophy: "wanderer",
-            PowerDay: -1L,
-            Subjects: {},
-            Sums: {}
-        },
-        69eec728-d3c7-4891-8fc4-3a1a9fd597fd: {
-            Paid: {},
-            Paths: [
-                "NONE",
-                "MIDDLE",
-                "NONE",
-                "NONE"
-            ],
-            Philosophy: "wanderer",
-            PowerDay: -1L,
-            Subjects: {},
-            Sums: {}
-        },
-        85f18f01-2822-4e9c-bf0c-d0fc4dd9f482: {
-            Paid: {},
-            Paths: [
-                "NONE",
-                "MIDDLE",
-                "NONE",
-                "NONE"
-            ],
-            Philosophy: "wanderer",
-            PowerDay: -1L,
-            Subjects: {},
-            Sums: {}
-        },
-        9eb728fb-aae9-42bc-8d17-0c8cb884b41a: {
+        4cb2535a-7ba3-42f4-bbcd-889e7223dcd4: {
             Paid: {},
             Paths: [],
             Philosophy: "",
             PowerDay: -1L,
             Subjects: {
                 empire_met: [
-                    "primordia:realm_1"
+                    "primordia:lumen"
                 ]
             },
             Sums: {}
         },
-        d6d6eb87-734f-4eff-95ce-c46d2d94dcec: {
+        567b2486-3f38-4056-ad21-bb0311ce814c: {
             Paid: {},
             Paths: [
                 "NONE",
@@ -115,17 +73,10 @@
             ],
             Philosophy: "wanderer",
             PowerDay: -1L,
-            Subjects: {
-                first_chart: [
-                    "2"
-                ],
-                star_charted: [
-                    "2"
-                ]
-            },
+            Subjects: {},
             Sums: {}
         },
-        f1b250c1-5a43-418c-9d47-810e65dd3627: {
+        5916125c-4e1c-48d0-bbd9-a66115e69e02: {
             Paid: {
                 black_hole: 1
             },
@@ -148,6 +99,79 @@
                 star_charted: [
                     "2",
                     "153"
+                ]
+            },
+            Sums: {}
+        },
+        5fb2ed9b-7f76-410f-8b85-7deccea3a59b: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "wanderer",
+            PowerDay: -1L,
+            Subjects: {
+                first_chart: [
+                    "2"
+                ],
+                star_charted: [
+                    "2"
+                ]
+            },
+            Sums: {}
+        },
+        96cd7252-21de-4e51-ab03-b448af100c77: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "wanderer",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        },
+        c539958d-1a8e-4d8a-9f5d-f1c7c62debd3: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "wanderer",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        },
+        d1295cf6-2c3f-4aba-9ca1-c4199042afe4: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                empire_met: [
+                    "primordia:realm_1"
+                ]
+            },
+            Sums: {}
+        },
+        e6010492-906b-48b3-a872-fc23ca1ad7d6: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                first_chart: [
+                    "2"
+                ],
+                star_charted: [
+                    "2"
                 ]
             },
             Sums: {}

@@ -3,9 +3,9 @@
     Species: [
         {
             body: {
-                author: "e64f2ff7-8885-436d-930a-80837da2043e",
+                author: "663dc906-17c2-48b6-8b8e-adbda8931374",
                 format: 1,
-                id: "3f262bf9-3ac4-4fc4-9066-3ddd705d4c9b",
+                id: "1f34e4a5-46e6-42db-a390-2a6cee18e563",
                 name: "test-mock-player",
                 parts: [
                     {
@@ -51,11 +51,11 @@
                     ]
                 }
             },
-            founder: "e64f2ff7-8885-436d-930a-80837da2043e",
+            founder: "663dc906-17c2-48b6-8b8e-adbda8931374",
             founder_body: {
-                author: "e64f2ff7-8885-436d-930a-80837da2043e",
+                author: "663dc906-17c2-48b6-8b8e-adbda8931374",
                 format: 1,
-                id: "3f262bf9-3ac4-4fc4-9066-3ddd705d4c9b",
+                id: "1f34e4a5-46e6-42db-a390-2a6cee18e563",
                 name: "test-mock-player",
                 parts: [
                     {
@@ -101,10 +101,10 @@
                     ]
                 }
             },
-            id: "3f262bf9-3ac4-4fc4-9066-3ddd705d4c9b",
+            id: "1f34e4a5-46e6-42db-a390-2a6cee18e563",
             name: "test-mock-player",
             owners: [
-                "e64f2ff7-8885-436d-930a-80837da2043e"
+                "663dc906-17c2-48b6-8b8e-adbda8931374"
             ],
             stage: "civilization"
         }

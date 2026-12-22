@@ -18,7 +18,7 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Lajiath"',
+    CustomName: '"Starter"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
@@ -39,31 +39,31 @@
     Invulnerable: 0b,
     LeftHanded: 0b,
     Motion: [
-        5.677876553921824E-4d,
+        0.0d,
         -0.0784000015258789d,
-        -0.05798312753340215d
+        -0.04972957982582258d
     ],
     NeoForgeData: {},
     OnGround: 1b,
-    Owner: [I; -1257114903, 1284785631, -2013081816, 1593314645],
+    Owner: [I; 468633069, -1357364901, -1211048277, 417720177],
     PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697458.62673838d,
-        -59.0625d,
-        7759076.6048432505d
+        -7697432.5d,
+        -60.0d,
+        7759609.734384358d
     ],
     PrimordiaCreature: {
         bond: {
-            favourite: "minecraft:beetroot",
-            times: [L; 0L, -4611686018427387904L, 100L, 0L, 39391L, 0L, 0L, -9223372036854775808L, 0L]
+            favourite: "minecraft:apple",
+            times: [L; 0L, -4611686018427387904L, 40L, 0L, 42486L, 0L, 0L, -9223372036854775808L, 0L]
         },
         colour_variant: -1,
         data_version: 2,
         genome: {
-            author: "b511f2e9-4c94-45df-8802-cf285ef80d55",
+            author: "1beec5ed-af18-415b-b7d0-deab18e5e771",
             format: 1,
-            id: "a24b9391-5a29-48d3-be1a-a5a522b77949",
+            id: "b79bd39e-3cbe-447b-91fc-cc10512232ce",
             name: "Starter",
             parts: [
                 {
@@ -115,66 +115,52 @@
                 ]
             }
         },
-        kept_at: -2115861112048181307L,
-        moult_day: 0L,
+        kept_at: -2115854514976231483L,
         nest: {
-            pin: "gatherer",
-            role: "gatherer"
+            pin: "hunter",
+            role: "hunter"
         },
         order: "nest",
         work: {
             carried: [
                 {
-                    count: 3,
-                    id: "minecraft:wheat"
+                    count: 1,
+                    id: "minecraft:leather"
                 },
                 {
-                    count: 5,
-                    id: "minecraft:wheat_seeds"
+                    count: 2,
+                    id: "minecraft:beef"
+                },
+                {
+                    count: 1,
+                    id: "minecraft:bone"
                 }
             ],
             job: "idle"
         }
     },
-    PrimordiaGivenName: "Lajiath",
     Rotation: [
-        186.0231f,
+        0.0f,
         0.0f
     ],
     Sitting: 0b,
-    UUID: [I; -1379908984, 945310911, -1846784794, 1708235953],
+    UUID: [I; 1151590264, -590985330, -1127641049, 354988569],
     attributes: [
         {
             base: 0.0d,
             id: "minecraft:generic.oxygen_bonus"
         },
         {
-            base: 4.0d,
-            id: "minecraft:generic.armor"
-        },
-        {
-            base: 0.0d,
-            id: "primordia:gathering"
-        },
-        {
-            base: 0.49999999999999994d,
-            id: "minecraft:generic.jump_strength"
+            base: 12.0d,
+            id: "minecraft:generic.follow_range"
         },
         {
             base: 39.6d,
             id: "minecraft:generic.max_health"
         },
         {
-            base: 12.0d,
-            id: "minecraft:generic.follow_range"
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
-        },
-        {
-            base: 0.24d,
-            id: "minecraft:generic.movement_speed"
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
         },
         {
             base: 0.08d,
@@ -186,7 +172,23 @@
         },
         {
             base: 4.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 4.0d,
             id: "minecraft:generic.attack_damage"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 0.24d,
+            id: "minecraft:generic.movement_speed"
+        },
+        {
+            base: 0.0d,
+            id: "primordia:prowess"
         }
     ],
     id: "primordia:creature"

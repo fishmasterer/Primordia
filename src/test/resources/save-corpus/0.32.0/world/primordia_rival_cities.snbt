@@ -5,8 +5,8 @@
     ChartersTaken: {},
     Cities: [],
     MetTowns: {
-        1aecb3df-00f2-4ded-a906-a6736736d5c3: [],
-        24898e59-7f64-410d-862f-5388965832fa: []
+        45b9303c-720b-4415-85e8-cf55b67921a9: [],
+        4ca825f3-7dbe-4f7f-9571-52fb019ca6f8: []
     },
     MopUp: {},
     Nodes: {},
@@ -14,7 +14,7 @@
     Standings: [],
     Version: 1,
     WantFilled: {
-        "0e455051-9540-dc5a-39bf-19b2dac68b7b|minecraft:sand": 0L,
-        "296d4c66-a444-48b5-0be7-553435d882f2|minecraft:sand": 0L
+        "c90fad63-9e34-1cc0-a638-7b7ca1683bd9|minecraft:sand": 0L,
+        "ccd9432a-5f95-dac5-5b37-1c983ee93e42|minecraft:copper_ingot": 0L
     }
 }

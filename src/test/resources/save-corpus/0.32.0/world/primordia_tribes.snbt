@@ -1,14 +1,14 @@
 {
     DataVersion: 1,
     Intake: {
-        1fef5f5c-7a46-4395-aa4e-43cfb9fadf8a: [L; 0L, 24L],
-        8de3049e-115a-4540-9d3a-e6fc1c48f896: [L; 0L, 12L],
-        d75a8e1f-7904-4fa3-be03-907edc816edf: [L; 0L, 12L]
+        95da28ed-94aa-4251-8c19-fc5c9a13d319: [L; 0L, 24L],
+        a66705c4-86cb-4332-b73b-9bba9a4c283d: [L; 0L, 12L],
+        c28c855e-cb9a-4c1d-ba6c-ca2e1083da27: [L; 0L, 12L]
     },
     MilestonesPaid: {},
     Tribes: [
         {
-            Chief: [I; 1828539698, -628928598, -1796332541, -1307757703],
+            Chief: [I; 1577754878, 910051418, -2118053395, -590731550],
             Copy: {
                 Abilities: [],
                 Diet: "OMNIVORE",
@@ -20,7 +20,7 @@
             Food: 0,
             FoundedDay: 0L,
             FreeHatched: 0,
-            Id: [I; -1801377442, 1684882468, -1702146594, -2077778869],
+            Id: [I; 531467867, 2118076854, -1397012040, -517773658],
             JoinCounter: 0L,
             Larders: 0,
             Members: [],
@@ -28,10 +28,10 @@
             NextFreeHatch: 2000L,
             Peak: 0,
             StarvingDays: 0,
-            Totem: [I; -7697517, -59, 7759582]
+            Totem: [I; -7697445, -59, 7759595]
         },
         {
-            Chief: [I; -186117809, -362659051, -2015223881, 1752309496],
+            Chief: [I; 1258865256, 1498105002, -1909809939, -1303377659],
             Copy: {
                 Abilities: [],
                 Diet: "OMNIVORE",
@@ -43,7 +43,7 @@
             Food: 0,
             FoundedDay: 0L,
             FreeHatched: 0,
-            Id: [I; -212581679, 997016018, -1828266272, 794862539],
+            Id: [I; 1797832245, -1416148694, -1499710156, -464138298],
             JoinCounter: 0L,
             Larders: 0,
             Members: [],
@@ -51,10 +51,10 @@
             NextFreeHatch: 2000L,
             Peak: 0,
             StarvingDays: 0,
-            Totem: [I; -7697505, -59, 7759582]
+            Totem: [I; -7697433, -59, 7759595]
         },
         {
-            Chief: [I; -1489979191, 412436294, -2020470025, 564114522],
+            Chief: [I; -259787950, -1434173097, -1840353647, -418256266],
             Copy: {
                 Abilities: [],
                 Diet: "OMNIVORE",
@@ -66,12 +66,12 @@
             Food: 0,
             FoundedDay: 0L,
             FreeHatched: 0,
-            Id: [I; 1510011629, -2144582981, -1276274687, -1501829670],
+            Id: [I; -1081475549, 1956595780, -1990571364, 272216275],
             JoinCounter: 1L,
             Larders: 0,
             Members: [
                 {
-                    Id: [I; 226428286, -788248472, -2123347432, 457355176],
+                    Id: [I; -676476708, 62736973, -1915139830, 1910983912],
                     Joined: 0L,
                     Kind: "KIN",
                     Role: "idle"
@@ -81,10 +81,10 @@
             NextFreeHatch: 2000L,
             Peak: 1,
             StarvingDays: 0,
-            Totem: [I; -7697448, -59, 7759904]
+            Totem: [I; -7697472, -59, 7759930]
         },
         {
-            Chief: [I; 1078549532, 2131706713, -1788270521, 1864905384],
+            Chief: [I; -1275453054, -87604305, -1676818809, -1216454874],
             Copy: {
                 Abilities: [],
                 Diet: "OMNIVORE",
@@ -96,7 +96,7 @@
             Food: 0,
             FoundedDay: 0L,
             FreeHatched: 0,
-            Id: [I; -312012972, 4998059, -1531671202, -1699092410],
+            Id: [I; -1741576534, 351224031, -1458671302, -52510779],
             JoinCounter: 0L,
             Larders: 0,
             Members: [],
@@ -104,10 +104,10 @@
             NextFreeHatch: 2000L,
             Peak: 0,
             StarvingDays: 0,
-            Totem: [I; -7697469, -59, 7759920]
+            Totem: [I; -7697493, -59, 7759946]
         },
         {
-            Chief: [I; -779963451, 634211572, -1312992770, 385002444],
+            Chief: [I; 484546997, -1815064926, -2020085855, -800964757],
             Copy: {
                 Abilities: [],
                 Diet: "OMNIVORE",
@@ -119,7 +119,7 @@
             Food: 0,
             FoundedDay: 0L,
             FreeHatched: 0,
-            Id: [I; -630485170, 1321747492, -2027471733, -334185075],
+            Id: [I; 240501415, 550587143, -1168919524, 1308619167],
             JoinCounter: 0L,
             Larders: 0,
             Members: [],
@@ -127,10 +127,10 @@
             NextFreeHatch: 2000L,
             Peak: 0,
             StarvingDays: 0,
-            Totem: [I; -7697457, -59, 7759920]
+            Totem: [I; -7697481, -59, 7759946]
         },
         {
-            Chief: [I; -1250482630, -1233566046, -1469997492, -3885404],
+            Chief: [I; -1667661492, 1116553906, -1647165521, -43361426],
             Copy: {
                 Abilities: [],
                 Diet: "OMNIVORE",
@@ -142,7 +142,7 @@
             Food: 0,
             FoundedDay: 0L,
             FreeHatched: 0,
-            Id: [I; -1914985292, 1165182989, -1412969357, 134103337],
+            Id: [I; 1120512998, -1756085958, -1351876506, -1755755329],
             JoinCounter: 0L,
             Larders: 0,
             Members: [],
@@ -150,10 +150,10 @@
             NextFreeHatch: 2000L,
             Peak: 0,
             StarvingDays: 0,
-            Totem: [I; -7697433, -59, 7759920]
+            Totem: [I; -7697457, -59, 7759946]
         },
         {
-            Chief: [I; 838216281, -1467266581, -1708121231, -1109595376],
+            Chief: [I; 1760563232, -1285338186, -1693870093, 747548562],
             Copy: {
                 Abilities: [],
                 Diet: "OMNIVORE",
@@ -165,7 +165,7 @@
             Food: 0,
             FoundedDay: 0L,
             FreeHatched: 0,
-            Id: [I; 245272284, 811092441, -1168661516, -1259583826],
+            Id: [I; 1629846863, 2093433776, -1854439608, -1919768029],
             JoinCounter: 0L,
             Larders: 0,
             Members: [],
@@ -173,10 +173,10 @@
             NextFreeHatch: 2000L,
             Peak: 0,
             StarvingDays: 0,
-            Totem: [I; -7697445, -59, 7760024]
+            Totem: [I; -7697469, -59, 7760050]
         },
         {
-            Chief: [I; -1955676320, 1410876249, -2005021305, 673395796],
+            Chief: [I; 1588990282, -775207025, -1886552101, -1723564911],
             Copy: {
                 Abilities: [],
                 Diet: "OMNIVORE",
@@ -188,7 +188,7 @@
             Food: 0,
             FoundedDay: 0L,
             FreeHatched: 0,
-            Id: [I; 1583537963, 404964908, -1626568437, 315058169],
+            Id: [I; -1664938737, -542619256, -1513270618, 1193634683],
             JoinCounter: 0L,
             Larders: 0,
             Members: [],
@@ -196,10 +196,10 @@
             NextFreeHatch: 2000L,
             Peak: 0,
             StarvingDays: 0,
-            Totem: [I; -7697445, -59, 7760050]
+            Totem: [I; -7697469, -59, 7760076]
         },
         {
-            Chief: [I; 1086810886, 1785941311, -1457893062, 1030503288],
+            Chief: [I; -1898577349, 613108845, -2001465237, -268203289],
             Copy: {
                 Abilities: [],
                 Diet: "OMNIVORE",
@@ -211,7 +211,7 @@
             Food: 0,
             FoundedDay: 0L,
             FreeHatched: 0,
-            Id: [I; 1830275700, 982271311, -1956318230, -2046593973],
+            Id: [I; 362843247, -886552314, -2045507266, -2089814060],
             JoinCounter: 0L,
             Larders: 0,
             Members: [],
@@ -219,7 +219,7 @@
             NextFreeHatch: 2000L,
             Peak: 0,
             StarvingDays: 0,
-            Totem: [I; -7697445, -59, 7760050]
+            Totem: [I; -7697469, -59, 7760076]
         }
     ],
     Version: 1

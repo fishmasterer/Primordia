@@ -5,9 +5,9 @@
         lifetime_dna: 5300,
         stages: {
             completed: [
-                "civilization",
-                "voyage",
                 "creature",
+                "voyage",
+                "civilization",
                 "tribe"
             ],
             creature: {
@@ -24,9 +24,9 @@
                 },
                 {
                     body: {
-                        author: "b577263a-b679-46a2-a861-9e4cffc4b6a4",
+                        author: "9c99814c-428d-42b2-9dd2-3faffd6a5b6e",
                         format: 1,
-                        id: "0cbec7ed-aef1-4dcd-b6b3-c0e348f3f03b",
+                        id: "701649b8-9208-4f78-b006-5f6127243bf0",
                         name: "test-mock-player",
                         parts: [
                             {
@@ -79,9 +79,9 @@
                 },
                 {
                     body: {
-                        author: "b577263a-b679-46a2-a861-9e4cffc4b6a4",
+                        author: "9c99814c-428d-42b2-9dd2-3faffd6a5b6e",
                         format: 1,
-                        id: "0cbec7ed-aef1-4dcd-b6b3-c0e348f3f03b",
+                        id: "701649b8-9208-4f78-b006-5f6127243bf0",
                         name: "test-mock-player",
                         parts: [
                             {
@@ -135,20 +135,20 @@
             ]
         },
         unlocked: [
-            "primordia:ears_round",
-            "primordia:ears_long",
-            "primordia:eyes_basic",
-            "primordia:ears_pointed",
             "primordia:mouth_basic",
+            "primordia:ears_pointed",
+            "primordia:eyes_basic",
+            "primordia:ears_long",
+            "primordia:ears_round",
             "primordia:leg_stout"
         ]
     },
     "primordia:form": {
         data_version: 1,
         founder: {
-            author: "a028b706-fca0-4d57-b67b-99c73bf68d20",
+            author: "2a608dc6-eb89-4ec1-b170-0c535abceb95",
             format: 1,
-            id: "b68e430b-88dd-440e-a629-6af54ecb1bfa",
+            id: "e4430530-6504-4e32-878a-b5144a9f98bd",
             name: "Skitter",
             paint: {
                 accent: "#A040C0",
@@ -233,9 +233,9 @@
             }
         },
         genome: {
-            author: "a028b706-fca0-4d57-b67b-99c73bf68d20",
+            author: "2a608dc6-eb89-4ec1-b170-0c535abceb95",
             format: 1,
-            id: "b68e430b-88dd-440e-a629-6af54ecb1bfa",
+            id: "e4430530-6504-4e32-878a-b5144a9f98bd",
             name: "Skitter",
             paint: {
                 accent: "#A040C0",
@@ -319,7 +319,7 @@
                 ]
             }
         },
-        species: "b68e430b-88dd-440e-a629-6af54ecb1bfa",
+        species: "e4430530-6504-4e32-878a-b5144a9f98bd",
         stage: "creature"
     },
     "primordia:home": [
@@ -332,9 +332,9 @@
         bodies: [
             {
                 body: {
-                    author: "d182b3c5-25cd-4cf4-b1bd-51fe16f2abcc",
+                    author: "1ce199b5-93d0-4ea2-8797-efa1d0423f6b",
                     format: 1,
-                    id: "fde7eaa9-c67d-4246-9f37-6e9931d6cbc7",
+                    id: "bc8c4fb8-a26f-4a98-b587-639df12c1e3a",
                     name: "test-mock-player",
                     parts: [
                         {
@@ -476,14 +476,14 @@
         },
         extras: {
             unread: [
-                "species:44182094-cd4b-5d76-24dc-da73b2627326",
-                "part:primordia:lithic_shell",
-                "species:201a1a89-58f9-cc09-9455-d8179cf3b172",
-                "chronicle",
-                "species:d617239b-8774-262c-ed20-5ba13d19d401",
-                "part:primordia:lithic_stilts",
-                "part:primordia:lithic_lantern",
                 "part:primordia:lithic_maw",
+                "part:primordia:lithic_lantern",
+                "part:primordia:lithic_stilts",
+                "species:d617239b-8774-262c-ed20-5ba13d19d401",
+                "chronicle",
+                "species:201a1a89-58f9-cc09-9455-d8179cf3b172",
+                "part:primordia:lithic_shell",
+                "species:44182094-cd4b-5d76-24dc-da73b2627326",
                 "species:6a1d1176-2a7f-71e6-3b8b-548efccd8ee2"
             ]
         },
@@ -518,20 +518,20 @@
     },
     "primordia:nest_progress": {
         data_version: 1,
-        issued_at: 19455L,
+        issued_at: 19777L,
         required_pack: 1,
         scent_level: 2,
         scents_up_to: 2,
         site_dim: "minecraft:overworld",
-        site_x: -7697768,
-        site_z: 7759748
+        site_x: -7697206,
+        site_z: 7758950
     },
     "primordia:tide_pool": {
         data_version: 1,
         parent: {
-            author: "3c6a4aae-0fd2-4f85-ae17-0c9a752efdf9",
+            author: "2b99d060-af05-44be-86dd-2233d8ad37db",
             format: 1,
-            id: "91b143ec-9895-4b14-ba14-cfaaff5da166",
+            id: "e3eacbd7-f9cb-480f-bf62-664e28ef9520",
             name: "test-mock-player",
             parts: [
                 {
@@ -579,7 +579,7 @@
         },
         pool: {
             dimension: "minecraft:overworld",
-            pos: [I; -7697507, -59, 7759800]
+            pos: [I; -7697435, -59, 7759813]
         }
     }
 }

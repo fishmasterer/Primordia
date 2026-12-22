@@ -32,14 +32,14 @@
         {},
         {}
     ],
-    Health: 38.5f,
+    Health: 33.0f,
     HurtByTimestamp: 0,
     HurtTime: 0s,
     InLove: 0,
     Invulnerable: 0b,
     LeftHanded: 0b,
     Motion: [
-        0.0d,
+        0.03849579582969131d,
         0.0d,
         0.0d
     ],
@@ -48,14 +48,14 @@
     PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697434.5d,
+        -7697458.346082137d,
         -58.0d,
-        7759709.5d
+        7759735.420282006d
     ],
     PrimordiaCreature: {
-        colour_variant: 1482,
+        colour_variant: 1453,
         combat: {
-            alpha_part: "primordia:arm_grasper",
+            alpha_part: "primordia:detail_crest",
             rank: 1
         },
         data_version: 2,
@@ -80,7 +80,7 @@
                     angle: 90.0d,
                     mirror: 1b,
                     part: "primordia:leg_stout",
-                    scale: 0.931490385800071d,
+                    scale: 0.6986177893500533d,
                     seg: 0.75d,
                     shape: {
                         length: 1.068859484792723d
@@ -88,34 +88,22 @@
                 },
                 {
                     part: "primordia:mouth_basic",
-                    scale: 1.0573625855026803d,
+                    scale: 0.7930219391270101d,
                     seg: 1.0d
                 },
                 {
                     angle: 355.40131068878264d,
                     mirror: 1b,
                     part: "primordia:eyes_basic",
-                    scale: 0.9031194311151218d,
+                    scale: 0.6773395733363414d,
                     seg: 0.92d,
                     shape: {
                         width: 0.7d
                     }
                 },
                 {
-                    angle: 100.0d,
-                    mirror: 1b,
-                    part: "primordia:arm_grasper",
-                    scale: 1.0704455796476537d,
-                    seg: 0.75d
-                },
-                {
-                    part: "primordia:brow_ridges",
-                    scale: 0.9332817407322371d,
-                    seg: 0.97d
-                },
-                {
                     part: "primordia:kit_home_otter",
-                    scale: 0.8475665971570593d,
+                    scale: 0.6356749478677944d,
                     seg: 0.5d,
                     shape: {
                         width: 1.220655333838476d
@@ -123,46 +111,45 @@
                 },
                 {
                     part: "primordia:fin_tail",
+                    scale: 0.75d,
                     seg: 0.0d
                 },
                 {
-                    angle: 100.0d,
-                    mirror: 1b,
-                    part: "primordia:arm_grasper",
-                    seg: 0.75d
+                    part: "primordia:detail_crest",
+                    seg: 0.92d
                 }
             ],
             spine: {
-                length: 1.7375115241719714d,
+                length: 1.3031336431289786d,
                 segments: [
                     {
                         pitch: 0.5127414654130051d,
-                        radius: 0.0793133864110399d,
+                        radius: 0.05948503980827992d,
                         t: 0.0d
                     },
                     {
                         pitch: 2.7091405234628487d,
-                        radius: 0.17999429345148388d,
+                        radius: 0.1349957200886129d,
                         t: 0.25d
                     },
                     {
                         pitch: -0.026532841454185885d,
-                        radius: 0.24830080502474192d,
+                        radius: 0.18622560376855643d,
                         t: 0.5d
                     },
                     {
                         pitch: 1.4827479105112342d,
-                        radius: 0.24210467778520334d,
+                        radius: 0.1815785083389025d,
                         t: 0.75d
                     },
                     {
                         pitch: -0.44285918241088584d,
-                        radius: 0.17257042953966573d,
+                        radius: 0.1294278221547493d,
                         t: 0.9d
                     },
                     {
                         pitch: -0.44285918241088584d,
-                        radius: 0.15801434362210265d,
+                        radius: 0.11851075771657699d,
                         t: 1.0d
                     }
                 ]
@@ -176,67 +163,67 @@
                 Herd: 9191L,
                 Niche: "test_school",
                 Rhythm: "diurnal",
-                SpawnedAt: 22632L
+                SpawnedAt: 23133L
             }
         }
     },
     Rotation: [
-        203.78926f,
+        273.78925f,
         0.0f
     ],
     Sitting: 0b,
-    UUID: [I; -1334965070, 1229670923, -1426749096, 947741763],
+    UUID: [I; 1926238425, 1265584668, -1848756268, -1793632834],
     attributes: [
         {
             base: 0.0d,
             id: "minecraft:generic.oxygen_bonus"
         },
         {
-            base: 3.0d,
-            id: "minecraft:generic.armor"
-        },
-        {
-            base: 0.45999999999999996d,
-            id: "minecraft:generic.jump_strength"
-        },
-        {
-            base: 38.50000000000001d,
-            id: "minecraft:generic.max_health"
-        },
-        {
-            base: 12.0d,
+            base: 14.0d,
             id: "minecraft:generic.follow_range",
             modifiers: [
                 {
-                    amount: -0.005012902911841308d,
+                    amount: -0.014908788348720184d,
                     id: "minecraft:random_spawn_bonus",
                     operation: "add_multiplied_base"
                 }
             ]
         },
         {
-            base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
+            base: 33.0d,
+            id: "minecraft:generic.max_health"
         },
         {
-            base: 0.24d,
-            id: "minecraft:generic.movement_speed"
-        },
-        {
-            base: 0.08d,
-            id: "minecraft:generic.gravity"
+            base: 0.45999999999999996d,
+            id: "minecraft:generic.jump_strength"
         },
         {
             base: 0.3d,
             id: "minecraft:generic.knockback_resistance"
         },
         {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
             base: 1.25d,
             id: "minecraft:generic.scale"
         },
         {
-            base: 6.0d,
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 2.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 2.0d,
             id: "minecraft:generic.attack_damage"
+        },
+        {
+            base: 0.25d,
+            id: "minecraft:generic.movement_speed"
         }
     ],
     id: "primordia:creature",

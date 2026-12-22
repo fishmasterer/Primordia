@@ -18,7 +18,7 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Louth"',
+    CustomName: '"Boup"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
@@ -44,28 +44,31 @@
         0.0d
     ],
     NeoForgeData: {
-        PrimordiaPracticeAt: 11051L,
+        PrimordiaPractice: {
+            builder: 130L
+        },
+        PrimordiaPracticeAt: 11400L,
         PrimordiaServedDay: 0L
     },
     OnGround: 1b,
     PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697444.39509049d,
+        -7697492.39509049d,
         -60.0d,
-        7759075.604901075d
+        7759101.604901075d
     ],
     PrimordiaCreature: {
         bond: {
-            favourite: "minecraft:porkchop",
-            times: [L; 0L, -4611686018427387904L, 0L, 0L, 35990L, 0L, 0L, -9223372036854775808L, 0L]
+            favourite: "minecraft:carrot",
+            times: [L; 0L, -4611686018427387904L, 0L, 0L, 32341L, 0L, 0L, -9223372036854775808L, 0L]
         },
         colour_variant: -1,
         data_version: 2,
         genome: {
-            author: "84a16208-fc2e-4ad9-808f-9f28674b4387",
+            author: "6d49d331-0d57-46d6-96ec-52ea05108be2",
             format: 1,
-            id: "e19ddff3-c45c-4135-9f45-fde0d4d24af8",
+            id: "a8d1349a-e599-4ef0-9bdf-f60d35f49dc6",
             name: "Starter",
             parts: [
                 {
@@ -111,60 +114,40 @@
                 ]
             }
         },
-        group_owner: "settlement:cdb4f9be-e2c9-4902-be0a-06b58457a6bd",
+        group_owner: "settlement:fff65f47-82c2-45b4-9cb0-a1d253c0fefe",
         order: "follow",
         work: {
             job: "builder",
-            post: [I; -7697448, -59, 7759072]
+            post: [I; -7697496, -59, 7759098]
         }
     },
-    PrimordiaGivenName: "Louth",
+    PrimordiaGivenName: "Boup",
     Rotation: [
         315.0002f,
         -10.72527f
     ],
     Sitting: 0b,
-    UUID: [I; -1597022221, 920405419, -1425219294, 1817206115],
+    UUID: [I; -688427840, 866011294, -1327351481, -977448260],
     attributes: [
         {
             base: 0.0d,
             id: "minecraft:generic.oxygen_bonus"
         },
         {
-            base: 4.0d,
-            id: "minecraft:generic.armor"
-        },
-        {
-            base: 0.0d,
-            id: "primordia:gathering"
-        },
-        {
-            base: 0.0d,
-            id: "primordia:prowess"
-        },
-        {
-            base: 0.49999999999999994d,
-            id: "minecraft:generic.jump_strength"
+            base: 12.0d,
+            id: "minecraft:generic.follow_range"
         },
         {
             base: 18.0d,
             id: "minecraft:generic.max_health"
         },
         {
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
             base: 0.0d,
             id: "primordia:charisma"
-        },
-        {
-            base: 12.0d,
-            id: "minecraft:generic.follow_range"
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
-        },
-        {
-            base: 0.24d,
-            id: "minecraft:generic.movement_speed"
         },
         {
             base: 0.08d,
@@ -175,8 +158,28 @@
             id: "minecraft:generic.scale"
         },
         {
+            base: 4.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
             base: 2.0d,
             id: "minecraft:generic.attack_damage"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 0.0d,
+            id: "primordia:gathering"
+        },
+        {
+            base: 0.24d,
+            id: "minecraft:generic.movement_speed"
+        },
+        {
+            base: 0.0d,
+            id: "primordia:prowess"
         }
     ],
     id: "primordia:creature"

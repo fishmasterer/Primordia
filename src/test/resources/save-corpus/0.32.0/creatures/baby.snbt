@@ -1,6 +1,6 @@
 {
     AbsorptionAmount: 0.0f,
-    Age: -1180,
+    Age: -24000,
     Air: 300s,
     ArmorDropChances: [
         0.085f,
@@ -18,7 +18,7 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Sez"',
+    CustomName: '"Skitter"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
@@ -32,7 +32,7 @@
         {},
         {}
     ],
-    Health: 6.75f,
+    Health: 8.25f,
     HurtByTimestamp: 0,
     HurtTime: 0s,
     InLove: 0,
@@ -40,56 +40,65 @@
     LeftHanded: 0b,
     Motion: [
         0.0d,
-        -0.0784000015258789d,
+        0.0d,
         0.0d
     ],
     NeoForgeData: {},
-    OnGround: 1b,
+    OnGround: 0b,
     PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697492.5d,
-        -60.0d,
-        7758790.5d
+        -7697445.5d,
+        -59.0d,
+        7758879.5d
     ],
     PrimordiaCreature: {
         bond: {
-            favourite: "minecraft:melon_slice",
-            times: [L; 0L, -4611686018427387904L, 0L, 0L, 30005L, 0L, 0L, -9223372036854775808L, 0L]
+            times: [L; 0L, -4611686018427387904L, 0L, 0L, -1L, 0L, 0L, -9223372036854775808L, 0L]
         },
         colour_variant: -1,
         data_version: 2,
         genome: {
-            author: "54e66cb9-29dc-44cb-9881-945044228578",
+            author: "9ec87bcb-55b1-4677-bb59-d1280dbc9296",
             format: 1,
-            id: "e8fb0862-24e8-4a87-b271-4a440f211b26",
-            name: "test-mock-player",
+            id: "e82ba6cb-fbb3-4ad5-ac9c-a9ad9826d39b",
+            name: "Skitter",
+            paint: {
+                accent: "#A040C0",
+                base: "#2E2A44",
+                detail: "#101018",
+                pattern: "spots"
+            },
             parts: [
                 {
                     angle: 90.0d,
                     mirror: 1b,
                     part: "primordia:leg_stout",
-                    seg: 0.25d
+                    scale: 0.8d,
+                    seg: 0.15d
                 },
                 {
                     angle: 90.0d,
                     mirror: 1b,
                     part: "primordia:leg_stout",
-                    seg: 0.75d
+                    scale: 0.8d,
+                    seg: 0.5d
                 },
                 {
-                    part: "primordia:mouth_basic",
-                    seg: 1.0d
-                },
-                {
-                    angle: 30.0d,
+                    angle: 90.0d,
                     mirror: 1b,
-                    part: "primordia:eyes_basic",
-                    seg: 0.95d
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.85d
+                },
+                {
+                    part: "primordia:mouth_crusher",
+                    scale: 0.9d,
+                    seg: 1.0d
                 }
             ],
             spine: {
-                length: 1.2d,
+                length: 1.8d,
                 segments: [
                     {
                         radius: 0.25d,
@@ -108,45 +117,27 @@
                 ]
             }
         },
-        group_owner: "settlement:1fef5f5c-7a46-4395-aa4e-43cfb9fadf8a",
-        grow_ticks: 1200,
+        group_owner: "settlement:89dcf08e-c289-43ff-9def-f356f834dd9d",
         order: "follow"
     },
-    PrimordiaGivenName: "Sez",
     Rotation: [
-        115.16996f,
+        1.1764169f,
         0.0f
     ],
     Sitting: 0b,
-    UUID: [I; 583371324, 777011304, -1563054674, 745896645],
+    UUID: [I; 441437354, -508541222, -1594237835, -708022603],
     attributes: [
         {
-            base: 0.0d,
-            id: "minecraft:generic.oxygen_bonus"
-        },
-        {
-            base: 4.0d,
-            id: "minecraft:generic.armor"
-        },
-        {
-            base: 0.49999999999999994d,
-            id: "minecraft:generic.jump_strength"
-        },
-        {
             base: 9.0d,
-            id: "minecraft:generic.max_health"
-        },
-        {
-            base: 12.0d,
             id: "minecraft:generic.follow_range"
         },
         {
-            base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
+            base: 11.0d,
+            id: "minecraft:generic.max_health"
         },
         {
-            base: 0.24d,
-            id: "minecraft:generic.movement_speed"
+            base: 0.5399999999999999d,
+            id: "minecraft:generic.jump_strength"
         },
         {
             base: 0.08d,
@@ -157,8 +148,20 @@
             id: "minecraft:generic.scale"
         },
         {
-            base: 2.0d,
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 6.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 5.0d,
             id: "minecraft:generic.attack_damage"
+        },
+        {
+            base: 0.26d,
+            id: "minecraft:generic.movement_speed"
         }
     ],
     id: "primordia:creature"

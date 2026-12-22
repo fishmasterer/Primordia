@@ -1070,7 +1070,9 @@ public class CreatureEntity extends TamableAnimal {
                 Optional.of(colourVariant()),
                 new CreatureRecord.Combat(entityData.get(RANK), alphaPart, isDowned() ? downedTicks : 0, java.util.List.copyOf(guarding)),
                 new CreatureRecord.Wild(wildMark == null ? Optional.empty() : Optional.of(wildMark.save()), java.util.List.copyOf(impressedBy),
-                        Optional.ofNullable(homeNest).map(BlockPos::asLong), false, isTame() ? java.util.Map.of() : java.util.Map.copyOf(memory)),
+                        Optional.ofNullable(homeNest).map(BlockPos::asLong), false,
+                        // A group's creature (a rival camp's) keeps what it remembers: it may be saved untamed and is tamed on load.
+                        isTame() && groupOwner == null ? java.util.Map.of() : java.util.Map.copyOf(memory)),
                 bondRec, workRec, new CreatureRecord.NestLife(work.role(), work.pin(), work.days()));
     }
 
