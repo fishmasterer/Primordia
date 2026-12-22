@@ -228,14 +228,6 @@ public final class GalaxyTests {
         check("seen stars don't show more themselves", more.size() < 60);
         check("a better drive sees further", Charting.known(g, Set.of(near.address()), Charting.sight(3)).size() > more.size());
         check("an address that isn't there does nothing", Charting.known(g, Set.of(9999, -4), Charting.sight(1)).equals(fresh));
-
-        Set<Integer> paid = new HashSet<>();
-        int times = 0;
-        for (int star = 0; star < 30; star++) for (int visit = 0; visit < 2; visit++) if (Charting.pays(paid, star)) {
-            paid.add(star);
-            times++;
-        }
-        check("ten stars pay, once each", times == 10);
     }
 
     static void hops() {

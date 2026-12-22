@@ -489,6 +489,7 @@ public final class Journals {
         dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.network.SyncHomePayload(home(p)));
         dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.voyage.VoyagePayloads.PlanetPages(
                 dev.primordia.neoforge.voyage.PlanetLife.write(dev.primordia.neoforge.voyage.PlanetLife.page(p))));
+        dev.primordia.neoforge.voyage.Deeds.send(p);
         dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.network.SyncJournalPayload(snapshot(p)));
     }
 

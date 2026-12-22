@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.voyage;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import dev.primordia.api.event.DeedEvent;
 import dev.primordia.core.galaxy.Charting;
 import dev.primordia.core.galaxy.DriveRange;
 import dev.primordia.core.galaxy.Galaxy;
@@ -11,7 +12,6 @@ import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.network.Net;
-import dev.primordia.neoforge.progress.Progression;
 import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.Versioned;
 import dev.primordia.neoforge.util.Notify;
@@ -153,7 +153,7 @@ public final class Galaxies {
         return true;
     }
 
-    /** Charts a star for the team of everyone aboard, and pays each of them if it is one of their first ten. */
+    /** Charts a star for the team of everyone aboard. Each of them did it, for the badges ({@link Deeds}). */
     static void chartStar(ServerPlayer pilot, Collection<? extends Entity> aboard, Star star) {
         Data d = Data.get(pilot.server);
         Set<ServerPlayer> crew = new java.util.LinkedHashSet<>(List.of(pilot));
@@ -166,11 +166,12 @@ public final class Galaxies {
         // Stars given to old worlds have no first charter: whoever goes there next is written down.
         if (first == null) {
             d.setFirst(star.address(), new First(pilot.getGameProfile().getName(), WorldClock.day(pilot.server)));
+            for (ServerPlayer sp : crew) NeoForge.EVENT_BUS.post(new DeedEvent(sp, DeedEvent.FIRST_CHART, String.valueOf(star.address())));
             for (ServerPlayer sp : crew) Notify.toast(sp, "voyage.toast.charted", Notify.text("voyage.hop.first", star.name()));
         } else if (fresh) {
             for (ServerPlayer sp : crew) Notify.news(sp, Notify.Tone.NOTE, "voyage.hop.charted", star.name(), first.player(), first.day());
         }
-        for (ServerPlayer sp : crew) if (d.pay(sp.getUUID(), star.address())) Progression.giveDna(sp, Charting.DNA, "charting a star");
+        for (ServerPlayer sp : crew) NeoForge.EVENT_BUS.post(new DeedEvent(sp, DeedEvent.STAR_CHARTED, String.valueOf(star.address())));
     }
 
     // ---- the map ----------------------------------------------------------------------------------------------
@@ -350,7 +351,7 @@ public final class Galaxies {
         /** The stars each team charted, by town id (or player id for one with no town). */
         private final Map<UUID, Set<Integer>> charted = new LinkedHashMap<>();
         private final Map<Integer, First> first = new TreeMap<>();
-        /** The stars each player has been paid for ({@link Charting#pays}). */
+        /** The stars each player was paid for in 0.27.0, before badges. Only read now ({@link Deeds#catchUp}). */
         private final Map<UUID, Set<Integer>> paid = new LinkedHashMap<>();
 
         public static Data get(MinecraftServer server) {
@@ -388,13 +389,9 @@ public final class Galaxies {
             setDirty();
         }
 
-        /** Marks a star as paid to a player. False if it doesn't pay. */
-        boolean pay(UUID player, int star) {
-            Set<Integer> had = paid.computeIfAbsent(player, k -> new TreeSet<>());
-            if (!Charting.pays(had, star)) return false;
-            had.add(star);
-            setDirty();
-            return true;
+        /** The stars a player charted before badges counted them. */
+        Set<Integer> paidBefore(UUID player) {
+            return paid.getOrDefault(player, Set.of());
         }
 
         private static CompoundTag write(Map<UUID, Set<Integer>> m) {

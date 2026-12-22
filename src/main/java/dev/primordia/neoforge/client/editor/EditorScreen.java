@@ -1367,8 +1367,8 @@ public class EditorScreen extends Screen {
     private static final String[] STAT_NAMES = {"health", "speed", "attack", "armour", "senses", "jump"};
     private static final double[] STAT_MAX = {60, 0.5, 20, 15, 24, 1.2};
     private static final String[] STAT_FORMAT = {"%.0f", "%.2f", "%.0f", "%.0f", "%.0f", "%.2f"};
-    /** Six stat rows and the diet line. */
-    private static final int STAT_ROW = 9, SUMMARY_H = 6 * STAT_ROW + 11;
+    /** Six stat rows, the diet line and the work pips. */
+    private static final int STAT_ROW = 9, SUMMARY_H = 6 * STAT_ROW + 22;
 
     /** The creature at a glance, above Save: a bar per stat (the live change in green or red) and its diet. */
     private void renderSummary(GuiGraphics g, int mouseX, int mouseY) {
@@ -1402,6 +1402,23 @@ public class EditorScreen extends Screen {
             List<String> lines = new ArrayList<>();
             if (ab > 0) lines.add(String.join(", ", cachedProfile.abilities().stream().map(EditorScreen::prettyName).sorted().toList()));
             for (var t : traits) lines.add(Tidepool.tr("trait." + t.id()) + ": " + Tidepool.tr("trait." + t.id() + ".tip"));
+            tip = String.join("\n", lines);
+        }
+        // What this body would be good at: your kin take your body, so it decides what your tribe is good at later.
+        var rated = dev.primordia.neoforge.client.ui.WorkPips.of(draft);
+        int px = x, py = dy + 11;
+        for (var r : dev.primordia.core.nest.NestRoles.best(rated, Math.max(1, (w + 6) / (11 + dev.primordia.neoforge.client.ui.WorkPips.W + 6)))) {
+            Tidepool.icon(g, "role_" + r.role(), px, py - 1);
+            dev.primordia.neoforge.client.ui.WorkPips.draw(g, r.pips(), px + 11, py + 1, dev.primordia.neoforge.client.ui.WorkPips.ON,
+                    dev.primordia.neoforge.client.ui.WorkPips.OFF);
+            px += 11 + dev.primordia.neoforge.client.ui.WorkPips.W + 6;
+        }
+        if (mouseX >= x && mouseX < x + w && mouseY >= py - 1 && mouseY < py + 9) {
+            List<String> lines = new ArrayList<>();
+            lines.add(Tidepool.tr("work.good_at"));
+            for (var r : rated.values()) lines.add(dev.primordia.neoforge.client.ui.WorkPips.name(r.role()) + ": "
+                    + (r.pips() == 0 ? Tidepool.tr("work.cant." + r.role()) : Tidepool.tr("of", r.pips(), dev.primordia.core.nest.NestRoles.MAX_PIPS)));
+            lines.add(Tidepool.tr("work.tip.kin"));
             tip = String.join("\n", lines);
         }
         pendingTip = tip;
