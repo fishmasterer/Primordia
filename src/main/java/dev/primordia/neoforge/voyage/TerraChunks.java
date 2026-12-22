@@ -102,6 +102,7 @@ public final class TerraChunks {
                 Codec.INT.optionalFieldOf("ground", 0).forGetter(t -> t.ground),
                 Codec.BOOL.optionalFieldOf("vent", false).forGetter(t -> t.vent),
                 Codec.LONG.listOf().optionalFieldOf("used", List.of()).forGetter(t -> Arrays.stream(t.used).boxed().toList()),
+                Codec.LONG.listOf().optionalFieldOf("shaped", List.of()).forGetter(t -> Arrays.stream(t.shaped).boxed().toList()),
                 Codec.INT.listOf().optionalFieldOf("y", List.of()).forGetter(t -> t.y == null ? List.of() : Arrays.stream(t.y).boxed().toList()),
                 Codec.INT.listOf().optionalFieldOf("was", List.of()).forGetter(t -> t.y == null ? List.of() : Arrays.stream(t.was).boxed().toList()),
                 BlockState.CODEC.listOf().optionalFieldOf("palette", List.of()).forGetter(t -> List.copyOf(t.palette))
@@ -112,17 +113,20 @@ public final class TerraChunks {
         boolean vent;
         /** One bit a column: somebody placed or broke a block there. */
         final long[] used = new long[4];
+        /** Of those, the columns a ship shaped and nobody has touched since: a ship may shape them again ({@link Sculpting}). */
+        final long[] shaped = new long[4];
         /** Where each column was turned, and what was there (an index into the palette). Null until one is. */
         int[] y, was;
         final List<BlockState> palette = new ArrayList<>();
 
         Turned() {}
 
-        private Turned(int air, int ground, boolean vent, List<Long> used, List<Integer> y, List<Integer> was, List<BlockState> palette) {
+        private Turned(int air, int ground, boolean vent, List<Long> used, List<Long> shaped, List<Integer> y, List<Integer> was, List<BlockState> palette) {
             this.air = air;
             this.ground = ground;
             this.vent = vent;
             for (int i = 0; i < 4 && i < used.size(); i++) this.used[i] = used.get(i);
+            for (int i = 0; i < 4 && i < shaped.size(); i++) this.shaped[i] = shaped.get(i);
             if (y.size() == 256 && was.size() == 256) {
                 this.y = y.stream().mapToInt(Integer::intValue).toArray();
                 this.was = was.stream().mapToInt(Integer::intValue).toArray();
@@ -136,6 +140,16 @@ public final class TerraChunks {
 
         void use(int i) {
             used[i >> 6] |= 1L << (i & 63);
+            shaped[i >> 6] &= ~(1L << (i & 63));
+        }
+
+        void shape(int i) {
+            use(i);
+            shaped[i >> 6] |= 1L << (i & 63);
+        }
+
+        boolean isShaped(int i) {
+            return (shaped[i >> 6] & 1L << (i & 63)) != 0;
         }
 
         void remember(int i, int at, BlockState s) {
@@ -207,6 +221,18 @@ public final class TerraChunks {
         chunk.setUnsaved(true);
     }
 
+    /** Whether somebody placed or broke a block on this column. Ground a ship shaped last is nobody's. */
+    static boolean touched(LevelChunk chunk, int x, int z) {
+        Turned t = chunk.getExistingData(TURNED.get()).orElse(null);
+        return t != null && t.isUsed(column(x, z)) && !t.isShaped(column(x, z));
+    }
+
+    /** A ship shaped this column of a planet: from now on it stays as it is when the planet's level turns the rest. */
+    static void shaped(LevelChunk chunk, int x, int z) {
+        chunk.getData(TURNED.get()).shape(column(x, z));
+        chunk.setUnsaved(true);
+    }
+
     static int column(int x, int z) {
         return (z & 15) << 4 | x & 15;
     }
@@ -261,14 +287,7 @@ public final class TerraChunks {
 
         /** Whether a colony's building stands, or is going up, on this column. */
         boolean built(int x, int z) {
-            for (Outpost o : colonies) {
-                if (Math.abs(x - o.x()) > CLEAR || Math.abs(z - o.z()) > CLEAR) continue;
-                for (TownBuilding.Placed b : o.buildings())
-                    for (CityPlan.Plot p : b.plots()) {
-                        int px = o.x() + p.minX(), pz = o.z() + p.minZ();
-                        if (x >= px && x < px + CityPlan.PLOT && z >= pz && z < pz + CityPlan.PLOT) return true;
-                    }
-            }
+            for (Outpost o : colonies) if (plot(o, x, z)) return true;
             return false;
         }
 
@@ -276,6 +295,17 @@ public final class TerraChunks {
             for (Outpost o : colonies) if (Math.abs(x - o.x()) <= CLEAR && Math.abs(z - o.z()) <= CLEAR) return true;
             return false;
         }
+    }
+
+    /** Whether a building of this colony stands, or is going up, on this column. */
+    static boolean plot(Outpost o, int x, int z) {
+        if (Math.abs(x - o.x()) > CLEAR || Math.abs(z - o.z()) > CLEAR) return false;
+        for (TownBuilding.Placed b : o.buildings())
+            for (CityPlan.Plot p : b.plots()) {
+                int px = o.x() + p.minX(), pz = o.z() + p.minZ();
+                if (x >= px && x < px + CityPlan.PLOT && z >= pz && z < pz + CityPlan.PLOT) return true;
+            }
+        return false;
     }
 
     static void turn(ServerLevel level, LevelChunk chunk, Planned plan) {

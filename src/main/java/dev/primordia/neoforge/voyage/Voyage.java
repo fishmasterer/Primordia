@@ -495,6 +495,16 @@ public final class Voyage {
     }
 
     /** Opens the Shipyard for the player's own ship at a pad. */
+    /** What {@link ShipLessons} holds for a player, as the Shipyard is told it. */
+    public static net.minecraft.nbt.CompoundTag forTestsLearnt(ServerPlayer p) {
+        ShipLessons.announce(p);
+        return ShipLessons.write(p);
+    }
+
+    public static void forTestsLearn(ServerPlayer p, String what) {
+        ShipLessons.act(p, what);
+    }
+
     static void openEditor(ServerPlayer p, BlockPos pos) {
         openEditor(p, pos, p.getUUID(), "");
     }
@@ -520,6 +530,8 @@ public final class Voyage {
         yard.putString("Plan", plan);
         yard.put("Deck", Decks.write(p, pos));
         if (mine) {
+            ShipLessons.announce(p);
+            yard.put("Learn", ShipLessons.write(p));
             yard.put("Hangar", Hangars.list(d, owner));
             yard.putInt("Slots", Hangars.slots(p));
             rec.ifPresent(r -> yard.put("Crew", Hangars.write(r.crew())));
@@ -1054,6 +1066,18 @@ public final class Voyage {
             return java.util.Set.copyOf(drives.getOrDefault(player, java.util.Set.of()));
         }
 
+        /** What each player has learnt of the Shipyard ({@link ShipLessons}). */
+        final Map<UUID, java.util.Set<String>> learnt = new HashMap<>();
+
+        java.util.Set<String> learnt(UUID player) {
+            return java.util.Set.copyOf(learnt.getOrDefault(player, java.util.Set.of()));
+        }
+
+        void learnt(UUID player, java.util.Set<String> now) {
+            if (now.equals(learnt.put(player, java.util.Set.copyOf(now)))) return;
+            setDirty();
+        }
+
         public void forTestsForgetDrives(UUID player) {
             if (drives.remove(player) != null) setDirty();
         }
@@ -1139,6 +1163,13 @@ public final class Voyage {
                 dr.put(player.toString(), l);
             });
             tag.put("Drives", dr);
+            CompoundTag known = new CompoundTag();
+            learnt.forEach((player, set) -> {
+                ListTag l = new ListTag();
+                set.stream().sorted().forEach(x -> l.add(net.minecraft.nbt.StringTag.valueOf(x)));
+                known.put(player.toString(), l);
+            });
+            tag.put("Learnt", known);
             CompoundTag p = new CompoundTag();
             pads.forEach((town, s) -> {
                 CompoundTag e = new CompoundTag();
@@ -1221,6 +1252,16 @@ public final class Voyage {
             for (String k : free.getAllKeys()) d.plates.put(UUID.fromString(k), free.getInt(k));
             for (Tag t : tag.getList("Plots", Tag.TAG_COMPOUND)) d.plots.put(((CompoundTag) t).getInt("Plot"), Interiors.Plot.read((CompoundTag) t));
             d.lastPlot = Math.max(tag.getInt("LastPlot"), d.plots.isEmpty() ? 0 : ((java.util.TreeMap<Integer, Interiors.Plot>) d.plots).lastKey());
+            CompoundTag known = tag.getCompound("Learnt");
+            for (String k : known.getAllKeys()) {
+                java.util.Set<String> all = new java.util.HashSet<>();
+                for (Tag x : known.getList(k, Tag.TAG_STRING)) all.add(x.getAsString());
+                try {
+                    d.learnt.put(UUID.fromString(k), java.util.Set.copyOf(all));
+                } catch (IllegalArgumentException e) {
+                    // Not a player's id: a lesson isn't worth losing the rest of the save over.
+                }
+            }
             CompoundTag dr = tag.getCompound("Drives");
             for (String k : dr.getAllKeys())
                 for (Tag x : dr.getList(k, Tag.TAG_STRING)) d.drives.computeIfAbsent(UUID.fromString(k), q -> new java.util.HashSet<>()).add(x.getAsString());

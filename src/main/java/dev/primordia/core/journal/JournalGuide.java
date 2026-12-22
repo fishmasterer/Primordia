@@ -220,8 +220,12 @@ public final class JournalGuide {
                     "A Barracks gives your town 4 Guard Posts. Place them on town land and hang a Guard's Shield (or any shield) for a Warden, a Tribe Bow (or any bow) for a Watcher, or nothing for a Brawler.",
                     "A Watchtower sees raids coming a dusk earlier. With a Bone Whistle in hand, hold [key:orders] to order your guards.",
                     "To take a rival city by force, plant a War Banner by day within 64 blocks of its gate. The siege opens at dusk, and while the banner stands, a failed night keeps half the siege meter.",
+                    "By day, use your War Banner to open the siege camp. Your crews assemble vehicles there from your town's blueprints, at a Workshop's cost and time. A war party has three places for vehicles with a siege part or plating.",
+                    "A ram breaks a gate and a catapult hits engines. A bolt thrower shoots where its rider looks. Bring a siege tower to a shut gate's side of the wall and use it: it takes you over to the winch, and 10 seconds there open the gate.",
                     "A walled city has siege engines: ballistae on its gatehouses and corners, and in a full city catapults behind the wall and fire pots over the gates. Each needs its crew, and falls silent if they go down.",
                     "An engine warns you first: a line for a bolt, a ring on the ground for a stone or fire. Bring a crewed catapult: one hit silences an engine for 8 seconds, and three knock it out until day.",
+                    "Engines pick vehicles before people, even an empty one: park a spare in range as a decoy. By day the crews shoot at vehicles only, so bring catapults and knock out what you can. An engine still standing at dusk is in the fight.",
+                    "A ram or tower at the wall brings out the city's war wagon, once a night, from a side gate. Knock it out or bring down its crew. A crewed war vehicle in the square stops guards from winning the siege meter back.",
                     "A vehicle beaten in a siege or raid is only knocked out. It is towed home when the fighting is over. Use it by a Vehicle Workshop to mend it for a quarter of its cost.",
                     "Your town can have the same engines. Craft a Ballista, Wall Catapult or Fire Pots and set it on a bare Guard Post. The ballista and pots need a high post; the catapult works anywhere. The post's guard works it when raiders come.")),
             new Page("spire", "The Unity Spire", List.of(
@@ -257,7 +261,7 @@ public final class JournalGuide {
                     "Use the Launch Pad while your ship stands on it to open the Shipyard. Ships are built from modules, one to a cell. Press one in the list, then click a gold face to join it there. R turns it, F flips it, and Mirror builds both sides at once.",
                     "The flight check says what is wrong. Nothing is built with a red line. Fix, Add or Go beside a line helps with it. You need a cockpit, bay door, reactor, star drive, engine and energy cell, with landing gear to carry the mass.",
                     "Mass takes away speed, turning and reach; engines push back. Point at a number to see why. Every module runs on the reactor's power. You pay for what you add, and what you take off comes back in full.",
-                    "Start from a Dart, a Hauler or an Ark, or from an empty space. Hardpoints and tool mounts make the tool belt longer. Locked modules say how to get them. Copy makes a share code for a friend.")),
+                    "Start from a Dart, a Hauler or an Ark, or from an empty space. Press What do you want? to list what helps. Locked modules say how to get them. Copy makes a share code for a friend.")),
             new Page("dry_dock", "The dry dock and your hangar", List.of(
                     "Press Build and the dry dock puts the ship together, one module every 2 seconds. It takes what it needs from chests within 9 blocks of the pad, then from you. Short of something, it waits, and the pad says what is missing.",
                     "Use the pad to see how far it has got, or to stop. A stopped ship goes back to how it was, and everything taken comes back. Nobody can board a ship while it is being built.",
@@ -295,7 +299,8 @@ public final class JournalGuide {
                     "Every planet has two gauges, air and heat, and is best at 50 of each. Founding a colony teaches the Air Pump, Air Vent, Heater and Cooler. Stand them within 48 blocks of it: each moves its gauge 2 every dawn, and 5 count on one planet.",
                     "A planet goes from Barren to Sheltered, Settled and Living, for every team there. Each level needs a row of life by a colony: 8 each of a small plant, a bush and a tree, and 4 each of two grazers and a hunter. Each row needs new kinds.",
                     "A better planet holds more colonies, up to 3, and they make more. Its ground greens, its hazards slow, and on a Living planet they are gone. Leave a row empty for 3 dawns and the planet slips back, but nothing you built is lost.",
-                    "From rank 3 a ship can carry climate tools. The Cloud seeder and Vaporiser move air up and down, the Ember strike and Frost comet move heat, by 4 a use. Your team can push each gauge once a day. Life still has to hold what you push.")),
+                    "From rank 3 a ship can carry climate tools. The Cloud seeder and Vaporiser move air up and down, the Ember strike and Frost comet move heat, by 4 a use. Your team can push each gauge once a day. Life still has to hold what you push.",
+                    "The Shaper raises, lowers, levels or smooths the ground under your ship: scroll through the four. The River line digs a channel from where you use it first to where you use it next. Neither touches what anyone built or claimed.")),
             new Page("empires", "Spice and empires", List.of(
                     "Every planet grows a spice. Your colony gathers it each dawn: use the Outpost block to collect it. Carry it to a Trade Post, the pavilion near a planet's landing zone, and sell it to the envoy by the lot of 4.",
                     "A post pays little for its own planet's spice, more for spice from further stars and for the one its empire craves. Prices drift each day and drop as you sell. The first sale of each spice pays DNA.",

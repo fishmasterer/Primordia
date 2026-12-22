@@ -5,6 +5,13 @@
     Drives: {},
     Firsts: [],
     LastPlot: 0,
+    Learnt: {
+        34cd6d6b-40a9-4d67-863d-fed3d39fa9df: [
+            "new:far_drive",
+            "seen:cockpit",
+            "step:goal"
+        ]
+    },
     Pads: {
         34cd6d6b-40a9-4d67-863d-fed3d39fa9df: {
             Dim: "minecraft:overworld",

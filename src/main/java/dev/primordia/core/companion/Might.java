@@ -74,6 +74,12 @@ public final class Might {
         return STARTER * Math.sqrt(staying(health, armour, toughness, abilities) * striking(attack, hitsPerSecond, speed, abilities) / POWER);
     }
 
+    /** A giant or apex stays up as if it had this many times the health: its hide is closed for more than half the fight, and it fights harder as it wears down. */
+    private static final double HIDE_STAYS = 2;
+
+    /** The Might of a wild giant or apex whose numbers alone come to {@code might}. */
+    public static double hidden(double might) { return might * Math.sqrt(HIDE_STAYS); }
+
     /** A body's Might, as a wild creature or a companion; {@code bonus} is what bond and the owner's level add to health and attack. */
     public static double of(CreatureProfile body, double bonus) {
         Stats s = body.stats();

@@ -58,6 +58,36 @@ public final class ShipFixes {
         };
     }
 
+    /** The second line under an issue: why it matters, and what puts it right. */
+    public static String why(Issue i) {
+        return switch (i.code()) {
+            case MISSING -> switch (i.kind()) {
+                case COCKPIT -> "Nobody can steer without one. Join one to the hull.";
+                case BAY_DOOR -> "It is the way in and out. Join one low on the hull.";
+                case REACTOR -> "It powers everything aboard and sets the ship's class.";
+                case DRIVE -> "It takes you to other planets and stars.";
+                case ENGINE -> "Nothing moves without one. Put it at the back.";
+                case CELL -> "It holds the energy that hops and tools use.";
+                default -> "The ship doesn't fly without one.";
+            };
+            case TOO_MANY -> "Only one works at a time. Take the extra off.";
+            case CLASS -> "The reactor sets how big a module the ship can run.";
+            case LOOSE -> "It would fall off. Everything has to join up with the cockpit.";
+            case OUTSIDE -> "A bigger class of reactor allows a bigger ship.";
+            case GEAR -> "Too heavy to stand on its legs. Add gear, or take mass off.";
+            case ENERGY -> "You could be stranded out there. Add an energy cell.";
+            case LOCKED -> "You can fit it once you have found it.";
+            case UNKNOWN -> "It comes from a pack this world doesn't have. Take it off.";
+            case BELT -> "Each tool needs a slot of its own.";
+            case DECK -> "Ships are built over it, with room to lift off.";
+            case POWER -> "It flies, but everything runs slower. A bigger reactor helps.";
+            case SEATS -> "Somebody would have to stay behind. Cabins have seats.";
+            case BLOCKED -> "It needs open space in front to work.";
+            case SHIELD -> "It flies, but every hit lands on the hull.";
+            case CARGO -> "Empty it first, or add a hold.";
+        };
+    }
+
     private static Optional<Fix> go(Issue i, String says) {
         return i.where() == null ? Optional.empty() : Optional.of(new Fix(How.GO, null, i.where(), null, says));
     }

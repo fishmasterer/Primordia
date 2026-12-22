@@ -46,10 +46,10 @@ public final class GiantRules {
     /** Size against a normal member of its species. Kept below 3 so its bulk can still find paths through the world. */
     public static final double SCALE = 2.5;
     /**
-     * Fixed numbers (not part-based): a 30 to 75 second fight for a level-3 player in iron with a pack of two. The
-     * original's epics have four times a loner's health; this is about that against Primordia's wild creatures.
+     * Fixed numbers (not part-based): a 30 to 75 second fight for a level-3 player in iron with a pack of two, by
+     * {@code FightModel} in the tests. A stomp takes about a third of that player's health.
      */
-    public static final double HEALTH = 450, ARMOUR = 12, TOUGHNESS = 6, ATTACK = 15;
+    public static final double HEALTH = 300, ARMOUR = 12, TOUGHNESS = 6, ATTACK = 9;
     /** Strangers this close are trampled; players Allied with its species may walk alongside it. */
     public static final double TERRITORY = 12;
 
@@ -63,13 +63,6 @@ public final class GiantRules {
     public static final double TREMOR_RANGE = 24, STEP_SHAKE = 0.3;
     /** Wild creatures run from a giant this close. */
     public static final float FLEE_RANGE = 16;
-
-    /** Seconds to fell a giant, by the same model as the apex. */
-    public static double fightSeconds(double playerHit, double playerInterval, int packSize, double packHit) {
-        double dps = StageGoals.afterArmour(playerHit, ARMOUR, TOUGHNESS) / playerInterval
-                + packSize * StageGoals.afterArmour(packHit, ARMOUR, TOUGHNESS);
-        return HEALTH / dps;
-    }
 
     /** Screen shake from a giant's step or stomp: full strength at its feet, nothing at {@code range}. */
     public static double shake(double strength, double distance, double range) {

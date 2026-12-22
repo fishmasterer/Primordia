@@ -28,6 +28,8 @@ public final class BossMoves {
     public static final double CROWD_RANGE = 5;
     /** Projectiles from one shooter this close together (a fan of quills) are one shot. */
     public static final int SAME_SHOT_TICKS = 5;
+    /** After this many light moves running a giant or apex makes one with a long rest, so one with little but its jaws doesn't only snap. */
+    public static final int LIGHTS = 3;
     /** Its breather between two moves (1 s). */
     public static final int REST_TICKS = 20;
     /** Slow wears off it this many times faster. */
@@ -57,7 +59,7 @@ public final class BossMoves {
      * @param behind   any foe stands where a tail slam would catch it
      * @param distance to its target, blocks
      * @param last     the move it made last, or null
-     * @param owes     it has given no opening for a while ({@link BossHide#owesOpening}), so a move with a long rest comes first
+     * @param owes     it has given no opening for a while ({@link BossHide#owesOpening}) or made {@link #LIGHTS} light moves running, so a move with a long rest comes first
      * @param perched  its target is out of reach on a column its quake can throw them off
      * @param turtle   its target is in reach and has braced too many of its hits
      */

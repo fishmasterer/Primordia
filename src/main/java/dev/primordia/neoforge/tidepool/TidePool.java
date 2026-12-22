@@ -763,7 +763,7 @@ public final class TidePool {
             e.setCanceled(true);
             return;
         }
-        if (attacker instanceof ServerPlayer sp && isSpawnling(sp)) {
+        if (attacker instanceof ServerPlayer sp && isSpawnling(sp) && !WaterPowers.powerHit()) {
             // A Spawnling only bites in its own world: micro-swimmers, fish, squid and sea monsters. Land creatures
             // (the apex included) can't be farmed by something that small.
             LivingEntity target = e.getEntity();

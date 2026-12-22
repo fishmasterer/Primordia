@@ -69,6 +69,11 @@ public final class Primordia {
             () -> EntityType.Builder.<dev.primordia.neoforge.tidepool.MicroSwimmer>of(dev.primordia.neoforge.tidepool.MicroSwimmer::new, MobCategory.MISC)
                     .sized(1.0f, 1.0f).clientTrackingRange(6).build("micro_swimmer"));
 
+    /** A Spitfry's spine (see tidepool.SwimSpine): slow, straight, and stopped by kelp. */
+    public static final DeferredHolder<EntityType<?>, EntityType<dev.primordia.neoforge.tidepool.SwimSpine>> SWIM_SPINE = ENTITIES.register("swim_spine",
+            () -> EntityType.Builder.<dev.primordia.neoforge.tidepool.SwimSpine>of(dev.primordia.neoforge.tidepool.SwimSpine::new, MobCategory.MISC)
+                    .sized(0.08f, 0.08f).clientTrackingRange(4).updateInterval(2).build("swim_spine"));
+
     /** Drift Food for Spawnlings (see tidepool.DriftMorsel). Tiny, so it reads as a crumb at Spawnling size. */
     public static final DeferredHolder<EntityType<?>, EntityType<dev.primordia.neoforge.tidepool.DriftMorsel>> DRIFT_MORSEL = ENTITIES.register("drift_morsel",
             () -> EntityType.Builder.<dev.primordia.neoforge.tidepool.DriftMorsel>of(dev.primordia.neoforge.tidepool.DriftMorsel::new, MobCategory.MISC)

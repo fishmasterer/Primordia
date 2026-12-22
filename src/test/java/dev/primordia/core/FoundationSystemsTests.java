@@ -238,8 +238,8 @@ public final class FoundationSystemsTests {
         check("Highwing is never up for more than 4 seconds, relaxed or not", MoveRules.duration(Kind.CHARGE, MoveRules.Phase.TELL, MoveRules.Tempo.BOSS, true)
                 + dev.primordia.core.companion.WaterAndAir.DIVE_MAX_TICKS <= dev.primordia.core.companion.WaterAndAir.AIR_MAX_TICKS);
         check("the pull is red, harmless, and stepped out of by the pack", BossPhases.red(Kind.PULL) && MoveRules.shape(Kind.PULL).damage() == 0 && MoveRules.wide(Kind.PULL));
-        check("each player after the first makes it 60% tougher", BossPhases.toughness(0) == 0 && BossPhases.toughness(1) == 0
-                && Math.abs(BossPhases.toughness(3) - 1.2) < 1e-9);
+        check("each player after the first makes it 80% tougher", BossPhases.toughness(0) == 0 && BossPhases.toughness(1) == 0
+                && Math.abs(BossPhases.toughness(3) - 1.6) < 1e-9);
     }
 
     private static boolean solid(String[] rows, int x, int z) {
