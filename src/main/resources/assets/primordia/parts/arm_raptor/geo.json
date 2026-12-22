@@ -1,0 +1,274 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.primordia.arm_raptor",
+    "texture_width": 32,
+    "texture_height": 16,
+    "visible_bounds_width": 2,
+    "visible_bounds_height": 2,
+    "visible_bounds_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "ik_upper",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1.0,
+        -5,
+        -1.0
+       ],
+       "size": [
+        2,
+        5,
+        2
+       ],
+       "uv": [
+        10,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "ik_lower",
+     "parent": "ik_upper",
+     "pivot": [
+      0,
+      -5,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1.0,
+        -10,
+        -1.0
+       ],
+       "size": [
+        2,
+        5,
+        2
+       ],
+       "uv": [
+        18,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "hand",
+     "parent": "ik_lower",
+     "pivot": [
+      0,
+      -10,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1.0,
+        -12,
+        -1.0
+       ],
+       "size": [
+        2,
+        2,
+        2
+       ],
+       "uv": [
+        0,
+        12
+       ]
+      }
+     ]
+    },
+    {
+     "name": "ik_upper_plus",
+     "parent": "ik_upper",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "ik_lower_plus",
+     "parent": "ik_lower",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        0,
+        -11,
+        1
+       ],
+       "size": [
+        0,
+        7,
+        5
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "grip_0_0",
+     "parent": "hand",
+     "pivot": [
+      -0.5,
+      -12,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1.0,
+        -13.0,
+        -0.5
+       ],
+       "size": [
+        1,
+        1,
+        1
+       ],
+       "uv": [
+        8,
+        12
+       ]
+      }
+     ]
+    },
+    {
+     "name": "grip_0_1",
+     "parent": "grip_0_0",
+     "pivot": [
+      -0.5,
+      -13.0,
+      0
+     ],
+     "rotation": [
+      -12,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1.0,
+        -14,
+        -0.5
+       ],
+       "size": [
+        1,
+        1,
+        1
+       ],
+       "uv": [
+        12,
+        12
+       ]
+      }
+     ]
+    },
+    {
+     "name": "grip_1_0",
+     "parent": "hand",
+     "pivot": [
+      0.5,
+      -12,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        0.0,
+        -13.0,
+        -0.5
+       ],
+       "size": [
+        1,
+        1,
+        1
+       ],
+       "uv": [
+        16,
+        12
+       ]
+      }
+     ]
+    },
+    {
+     "name": "grip_1_1",
+     "parent": "grip_1_0",
+     "pivot": [
+      0.5,
+      -13.0,
+      0
+     ],
+     "rotation": [
+      -12,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        0.0,
+        -14,
+        -0.5
+       ],
+       "size": [
+        1,
+        1,
+        1
+       ],
+       "uv": [
+        20,
+        12
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

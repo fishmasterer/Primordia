@@ -1,0 +1,15 @@
+{
+  "model": "primordia:parts/leg_hopper",
+  "slot": "leg",
+  "socket": "side",
+  "complexity": 9,
+  "cost": 70,
+  "reach": 1.0,
+  "stats": {
+    "speed": 0.04,
+    "jump": 0.06
+  },
+  "unlock": {
+    "type": "alien"
+  }
+}
