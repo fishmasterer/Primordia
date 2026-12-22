@@ -20,6 +20,8 @@ public final class ModuleSkin {
     private static volatile ModuleSkin current;
 
     public final int version, height;
+    /** The faces that what joins two modules is cut from: no module's id has a space in it. */
+    private static final String NECK = " neck";
     private final Map<String, List<Face>> faces = new LinkedHashMap<>();
 
     private ModuleSkin(int version) {
@@ -30,7 +32,10 @@ public final class ModuleSkin {
             starts.put(Modules.shortId(id), all.size());
             for (Box b : v.boxes()) all.add(b.scaled());
         });
+        int neck = all.size();
+        all.add(new Box(0, 0, 0, 16, 16, 16, Mat.ENGINE).scaled());
         List<Face> laid = ShipMesh.layout(all);
+        faces.put(NECK, List.copyOf(laid.subList(neck * 6, neck * 6 + 6)));
         starts.forEach((id, at) -> faces.put(id, List.copyOf(laid.subList(at * 6, (at + Modules.get(id).orElseThrow().boxes().size()) * 6))));
         height = ShipMesh.atlasHeight(laid);
     }
@@ -45,6 +50,11 @@ public final class ModuleSkin {
     /** A module's faces in its own cell, or none for one nobody knows. */
     public List<Face> faces(String id) {
         return faces.getOrDefault(id, List.of());
+    }
+
+    /** The six faces a neck between two modules takes its texture from, a cell on a side. */
+    public List<Face> neck() {
+        return faces.get(NECK);
     }
 
     // ---- paint ------------------------------------------------------------------------------------------------

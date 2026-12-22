@@ -168,7 +168,7 @@ public final class DeepClient {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = mc.player;
         if (p == null) return;
-        while (MAP.consumeClick()) if (atHelm()) openMap();
+        while (MAP.consumeClick()) if (p.getVehicle() instanceof ShipEntity) openMap(); // away from the helm, the server says why not
         if (!Deep.is(p.level()) || p.isPassenger() || p.isSpectator() || p.getAbilities().flying || mc.isPaused()) return;
         // Outside the ship: the walking keys push you about as in any fall, jump and sneak push you up and down.
         Vec3 v = p.getDeltaMovement();

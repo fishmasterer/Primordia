@@ -256,7 +256,8 @@ public final class DryDock {
             if (id.equals(owner)) for (ShipPart tool : job.to().belt())
                 if (!job.from().belt().contains(tool)) dev.primordia.neoforge.stage.Transitions.award(p, "voyage/" + tool.id);
             if (job.kind() == ShipJob.Kind.REFIT) Notify.toast(p, "voyage.toast.refit", Notify.text("voyage.editor.refitted", job.to().name()));
-            else Notify.toast(p, "voyage.toast.ship_ready", Notify.text("voyage.pad.ship_ready", job.to().name()));
+            else Notify.toast(p, "voyage.toast.ship_ready", Notify.text(dev.primordia.neoforge.voyage.space.Deep.on() ? "voyage.pad.ship_ready_space" : "voyage.pad.ship_ready", job.to().name(),
+                    dev.primordia.core.galaxy.DeepRules.LEAVE, net.minecraft.network.chat.Component.keybind("key.primordia.galaxy_map")));
         }
         close(server, owner, job);
         return true;

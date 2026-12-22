@@ -113,6 +113,7 @@ public final class Stages {
         if (far.equals(current(p))) return;
         p.setData(Primordia.FORM, Forms.get(p).withStage(far));
         recordSpecies(p);
+        Forms.sync(p);
     }
 
     /** Whether the player is a Spawnling in the Tide Pool. */
@@ -159,6 +160,7 @@ public final class Stages {
         if (!r.current().equals(form.stage())) {
             p.setData(Primordia.FORM, form.withStage(r.current()));
             recordSpecies(p);
+            Forms.sync(p); // the player's own game goes by the stage it was told
         }
     }
 

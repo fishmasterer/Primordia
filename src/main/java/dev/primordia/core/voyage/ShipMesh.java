@@ -6,6 +6,7 @@ import dev.primordia.core.voyage.ship.ModuleVariant;
 import dev.primordia.core.voyage.ship.Modules;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.core.voyage.ship.ShipLayout.Placed;
+import dev.primordia.core.voyage.ship.Side;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -110,6 +111,7 @@ public final class ShipMesh {
         ModuleSkin skin = ModuleSkin.current();
         List<Face> faces = new ArrayList<>(), tools = new ArrayList<>();
         for (Placed p : l.modules()) for (Face f : skin.faces(p.id())) faces.add(placed(f, p));
+        for (Box b : necks(l)) faces.addAll(neck(b, skin.neck()));
         mounted(l).forEach((p, on) -> {
             for (int i = 0; i < on.size(); i++) for (Face f : onMount(on.get(i), p, i)) tools.add(placed(f, p));
         });
@@ -125,6 +127,110 @@ public final class ShipMesh {
         float[] origin = {-(lo[0] + hi[0]) / 2, -lo[1], -(lo[2] + hi[2]) / 2};
         return new Model(moved(faces, origin), moved(tools, origin),
                 new Frame((hi[2] - lo[2]) / 32.0, (hi[0] - lo[0]) / 32.0, (hi[1] - lo[1]) / 16.0), seats(l, origin), origin);
+    }
+
+    /** Two modules nearer than this, in pixels, touch. */
+    private static final float TOUCH = 0.5f;
+
+    /**
+     * What closes the gaps between modules that are joined: a module seldom fills its cell, so its neighbour would hang in the
+     * air. Each is a dark box from one to the other, as wide as both are where they face each other. In pixels from the
+     * grid's corner. Looks only: nothing else counts them.
+     */
+    static List<Box> necks(ShipLayout l) {
+        List<Box> out = new ArrayList<>();
+        for (Placed p : l.modules()) for (Side s : new Side[]{Side.RIGHT, Side.UP, Side.FRONT}) {
+            Placed q = l.at(p.x() + s.x, p.y() + s.y, p.z() + s.z).orElse(null);
+            if (q == null || !p.joins(s) || !q.joins(s.opposite())) continue;
+            int along = s.x != 0 ? 0 : s.y != 0 ? 1 : 2, a = (along + 1) % 3, b = (along + 2) % 3;
+            List<float[]> from = solid(p), to = solid(q);
+            if (from.isEmpty() || to.isEmpty()) continue;
+            float[] best = null;
+            double most = 0;
+            boolean touch = false;
+            for (float[] f : from) for (float[] t : to) {
+                float a0 = Math.max(f[a], t[a]), a1 = Math.min(f[a + 3], t[a + 3]), b0 = Math.max(f[b], t[b]), b1 = Math.min(f[b + 3], t[b + 3]), gap = t[along] - f[along + 3];
+                if (a1 - a0 < 2 || b1 - b0 < 2) continue;
+                touch |= gap <= TOUCH;
+                // Between the nearest large faces, not between two far walls that something else stands in front of.
+                double worth = (a1 - a0) * (b1 - b0) / (1 + Math.max(0, gap) * gap);
+                if (gap <= TOUCH || worth <= most) continue;
+                most = worth;
+                best = new float[6];
+                best[along] = f[along + 3];
+                best[along + 3] = t[along];
+                best[a] = a0;
+                best[a + 3] = a1;
+                best[b] = b0;
+                best[b + 3] = b1;
+            }
+            if (touch) continue;
+            if (best == null) best = slanted(from, to, along, a, b);
+            // A little into both, and a little in from their edges, so no two faces lie in one plane.
+            best[along] -= 1;
+            best[along + 3] += 1;
+            for (int k : new int[]{a, b}) {
+                float in = Math.min(1, (best[k + 3] - best[k]) / 4);
+                best[k] += in;
+                best[k + 3] -= in;
+            }
+            out.add(new Box(best[0], best[1], best[2], best[3], best[4], best[5], Mat.ENGINE));
+        }
+        return out;
+    }
+
+    /** Whether two placed modules touch, on their own or by a neck between them. */
+    public static boolean meet(ShipLayout l, Placed p, Placed q) {
+        List<float[]> of = new ArrayList<>(solid(q));
+        List<float[]> all = new ArrayList<>(solid(p));
+        for (float[] f : all) for (float[] t : of) if (touches(f, t)) return true;
+        for (Box b : necks(l)) {
+            float[] n = {b.x0(), b.y0(), b.z0(), b.x1(), b.y1(), b.z1()};
+            if (all.stream().anyMatch(f -> touches(f, n)) && of.stream().anyMatch(t -> touches(t, n))) return true;
+        }
+        return false;
+    }
+
+    private static boolean touches(float[] f, float[] t) {
+        for (int k = 0; k < 3; k++) if (f[k] > t[k + 3] + TOUCH || t[k] > f[k + 3] + TOUCH) return false;
+        return true;
+    }
+
+    /** For two that don't face each other anywhere: a bar from the outermost of one to the outermost of the other, wide enough to meet both. */
+    private static float[] slanted(List<float[]> from, List<float[]> to, int along, int a, int b) {
+        float[] f = from.stream().max(Comparator.comparingDouble(x -> x[along + 3])).orElseThrow(), t = to.stream().min(Comparator.comparingDouble(x -> x[along])).orElseThrow();
+        float[] out = new float[6];
+        out[along] = Math.min(f[along + 3], t[along] - 1);
+        out[along + 3] = Math.max(t[along], f[along + 3] + 1);
+        for (int k : new int[]{a, b}) {
+            out[k] = Math.min(Math.max(f[k], t[k]), Math.min(f[k + 3], t[k + 3])) - 2;
+            out[k + 3] = Math.max(Math.max(f[k], t[k]), Math.min(f[k + 3], t[k + 3])) + 2;
+        }
+        return out;
+    }
+
+    /** A placed module's boxes that stay where they are, low and high corners, in pixels from the grid's corner. */
+    private static List<float[]> solid(Placed p) {
+        List<float[]> out = new ArrayList<>();
+        var boxes = p.variant().map(ModuleVariant::boxes).orElse(List.of());
+        List<float[]> cells = cells(p);
+        for (int i = 0; i < boxes.size(); i++) {
+            if (boxes.get(i).moves() == Moves.RAMP) continue;
+            float[] c = cells.get(i).clone();
+            for (int k = 0; k < 6; k++) c[k] *= ShipLayout.PIXELS;
+            out.add(c);
+        }
+        return out;
+    }
+
+    /** A neck's faces, each cut from the patch for its side. */
+    private static List<Face> neck(Box box, List<Face> patch) {
+        List<Face> out = new ArrayList<>(6), laid = layout(List.of(box));
+        for (int i = 0; i < 6; i++) {
+            Face f = laid.get(i), from = patch.get(i);
+            out.add(new Face(f.box(), f.side(), f.corners(), Math.min(f.w(), from.w()), Math.min(f.h(), from.h()), from.u(), from.v()));
+        }
+        return out;
     }
 
     /** A spot in a module's cell, once the module is flipped, turned and put in its place, in pixels from the grid's corner. */
