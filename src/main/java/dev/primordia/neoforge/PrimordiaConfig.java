@@ -31,6 +31,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue COLONY_FULL_STAKES;
     public static final ModConfigSpec.BooleanValue SHIP_WEAPONS_BREAK_BLOCKS;
     public static final ModConfigSpec.BooleanValue SHIP_LIFTS_VILLAGERS;
+    public static final ModConfigSpec.BooleanValue RELAXED_FIGHTS;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -83,6 +84,8 @@ public final class PrimordiaConfig {
         SHIP_WEAPONS_BREAK_BLOCKS = b.comment("Let a ship's Ground bomb break blocks. Never on claimed land, whoever owns it.")
                 .define("shipWeaponsBreakBlocks", false);
         SHIP_LIFTS_VILLAGERS = b.comment("Let a ship's Lift beam pick up villagers.").define("shipLiftsVillagers", false);
+        RELAXED_FIGHTS = b.comment("Relaxed fights: wild creatures wind up 25% longer before they strike, and Evade costs 30% less stamina.")
+                .define("relaxedFights", false);
         SPEC = b.build();
     }
 

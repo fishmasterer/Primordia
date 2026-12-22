@@ -1125,14 +1125,15 @@ public class CreatureEntity extends TamableAnimal {
 
     /** The move this creature is making, synced to clients (meaningless when {@link #combatPhase} is NONE). */
     public dev.primordia.core.companion.MoveRules.Kind combatKind() {
-        return dev.primordia.core.companion.MoveRules.Kind.of(entityData.get(COMBAT) >> 4);
+        return dev.primordia.core.companion.MoveRules.Kind.of(entityData.get(COMBAT) >> 4 & 255);
     }
 
     /** Spent after a move or stunned: hits on it do more (server). */
     public boolean isOpen() { return combat.open(); }
 
-    void syncCombat(dev.primordia.core.companion.MoveRules.Kind kind, dev.primordia.core.companion.MoveRules.Phase phase) {
-        entityData.set(COMBAT, kind.ordinal() * 16 + phase.ordinal());
+    /** The length goes along, so the animation keeps time with the server whatever its rank and the world's settings. */
+    void syncCombat(dev.primordia.core.companion.MoveRules.Kind kind, dev.primordia.core.companion.MoveRules.Phase phase, int ticks) {
+        entityData.set(COMBAT, phase.ordinal() | kind.ordinal() << 4 | ticks << 12);
     }
 
     /** Server: the tell, strike and recovery of its current move. */
@@ -2295,8 +2296,8 @@ public class CreatureEntity extends TamableAnimal {
         var phase = combatPhase();
         if (phase == dev.primordia.core.companion.MoveRules.Phase.NONE) return dev.primordia.core.anim.RigAnimator.Combat.NONE;
         var kind = combatKind();
-        int length = dev.primordia.core.companion.MoveRules.duration(kind, phase);
-        double progress = length <= 0 ? 1 : Math.min(1, (tickCount - combatSince) / (double) length);
+        int length = entityData.get(COMBAT) >> 12;
+        double progress = length <= 0 || phase == dev.primordia.core.companion.MoveRules.Phase.STRIKE ? 1 : Math.min(1, (tickCount - combatSince) / (double) length);
         return new dev.primordia.core.anim.RigAnimator.Combat(kind, phase, progress);
     }
 
