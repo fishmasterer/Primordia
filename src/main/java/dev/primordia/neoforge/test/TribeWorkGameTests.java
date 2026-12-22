@@ -481,6 +481,8 @@ public final class TribeWorkGameTests {
     public static void hunterSkipsTheLastTwo(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         clear(helper);
+        // Prey an earlier test left nearby would draw the hunter, and the test is only about these two.
+        for (var e : helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, new net.minecraft.world.phys.AABB(helper.absolutePos(new BlockPos(4, 1, 4))).inflate(64))) e.discard();
         Cow a = helper.spawn(EntityType.COW, new BlockPos(5, 1, 5));
         Cow b = helper.spawn(EntityType.COW, new BlockPos(6, 1, 5));
         List<CreatureEntity> kin = new ArrayList<>();
@@ -490,7 +492,9 @@ public final class TribeWorkGameTests {
         helper.assertTrue(role(helper, t, kin.get(0)).equals(Roles.HUNTER), "A meat-eating tribe hunts");
         helper.runAfterDelay(120, () -> {
             helper.assertTrue(a.isAlive() && b.isAlive(), "The last two cows are left to breed: " + a.getLastDamageSource() + " / " + b.getLastDamageSource() + " " + a.getLastHurtByMob() + " " + b.getLastHurtByMob());
-            helper.assertTrue(kin.get(0).getTarget() == null, "The hunter isn't after them");
+            var target = kin.get(0).getTarget();
+            helper.assertTrue(target != a && target != b, "The hunter isn't after them");
+            helper.assertTrue(target == null, "Nor after anything else: " + target + (target == null ? "" : " at " + helper.relativeVec(target.position())));
             cleanUp(helper, t);
             helper.succeed();
         });
