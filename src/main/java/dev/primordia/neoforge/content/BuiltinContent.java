@@ -70,10 +70,22 @@ public final class BuiltinContent {
         throw new UnsupportedOperationException("Ship modules are not written");
     });
 
+    /** A maker of modules. The core reads the file, as with modules. */
+    public static final Codec<dev.primordia.core.voyage.ship.Maker> MAKER = net.minecraft.util.ExtraCodecs.JSON.comapFlatMap(json -> {
+        try {
+            return DataResult.success(dev.primordia.core.voyage.ship.Maker.read(json));
+        } catch (IllegalArgumentException e) {
+            return DataResult.error(e::getMessage);
+        }
+    }, m -> {
+        throw new UnsupportedOperationException("Ship makers are not written");
+    });
+
     public static void register() {
         ContentPipeline.register(new ContentType<>("slots", SLOT, BuiltinContent::acceptSlots));
         ContentPipeline.register(new ContentType<>("abilities", ABILITY, BuiltinContent::acceptAbilities));
         ContentPipeline.register(new ContentType<>("parts", GenomeCodecs.PART_JSON, PartDataLoader.INSTANCE::accept));
+        ContentPipeline.register(ContentType.of("ship_makers", MAKER, dev.primordia.core.voyage.ship.Makers.REGISTRY));
         ContentPipeline.register(ContentType.of("ship_modules", MODULE, dev.primordia.core.voyage.ship.Modules.REGISTRY));
     }
 

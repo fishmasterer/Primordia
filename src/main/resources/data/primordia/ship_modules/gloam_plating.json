@@ -1,0 +1,25 @@
+{
+  "kind": "fitting",
+  "name": "Gloam hull plating",
+  "maker": "gloam",
+  "base": "plating",
+  "description": "+44 hull. It mends its own scratches, for 1 power.",
+  "class": "A",
+  "mass": 20,
+  "power": 1,
+  "gives": {
+    "hull": 44
+  },
+  "cost": {
+    "minecraft:iron_ingot": 8,
+    "minecraft:obsidian": 6
+  },
+  "limit": 1,
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "boxes": [
+    [1, 1, 1, 15, 15, 15, "engine"],
+    [0.5, 3, 2.5, 15.5, 6, 13.5, "hull"],
+    [0.5, 10, 2.5, 15.5, 13, 13.5, "hull"]
+  ],
+  "unlock": "maker:gloam:plating"
+}

@@ -112,6 +112,10 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Dry dock | What builds a ship at the Launch Pad, one module at a time, from the chests beside it | builder, assembler, queue |
 | Ship Plan | The item that holds a ship's design, to keep, give away or build from | blueprint, schematic |
 | Hangar | The ships you own that aren't out in the world | garage, fleet |
+| Maker; Line | Who builds a kind of ship module (Exchange, Ascendancy, Choir, Tessellate, Gloam), and the modules they build | brand, manufacturer, faction parts |
+| Licence | Bought from an empire: the right to build one of its maker's modules | permit, blueprint |
+| Hulk | A beaten ship left adrift, to claim or strip | derelict (that is the event), wreck (that is your own) |
+| Salvage; Claim, Strip | What you do with a hulk: keep it as a wreck, or take it apart to learn a module | loot, dismantle |
 | Crew (of a ship) | Who else may fly or rebuild your ship, and the screen that sets it | permissions, access list |
 | Flight check | The Shipyard's list of what stops a ship from flying and what it could do better | validation, problems |
 | Reactor; Power | The module that makes power, and what modules want to run. Not energy, which hops and tools spend | generator |

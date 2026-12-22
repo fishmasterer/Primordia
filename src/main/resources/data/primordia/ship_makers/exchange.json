@@ -1,0 +1,24 @@
+{
+  "name": "Exchange",
+  "blurb": "Round-shouldered traders' work with brass trim. Holds and thrifty engines.",
+  "standing": -100,
+  "temperaments": [
+    "trader",
+    "envoy",
+    "minstrel"
+  ],
+  "skin": {
+    "hull": "F0E2C4",
+    "trim": "E2B45A",
+    "engine": "5A4A38",
+    "glow": "FFD890"
+  },
+  "ships": [
+    "Ledger",
+    "Tally",
+    "Long Credit",
+    "Fair Weight",
+    "Open Hand",
+    "Good Bargain"
+  ]
+}

@@ -1,7 +1,7 @@
 # The Shipyard: ships built from modules
 
 A ship is a grid of modules: cockpit, reactor, drive, engines, holds and so on. The Shipyard is the screen the Launch
-Pad opens to build it. The design is https://claude.ai/artifact/LNmsbNXS6V5q6TzSxsTiEG; these are its steps 1 to 3.
+Pad opens to build it. The design is https://claude.ai/artifact/LNmsbNXS6V5q6TzSxsTiEG; these are its steps 1 to 4.
 
 ![A class C ship in the Shipyard](shipyard-class-c.png)
 
@@ -19,6 +19,8 @@ Pad opens to build it. The design is https://claude.ai/artifact/LNmsbNXS6V5q6TzS
 | Asking for a ship on the server | `Voyage.build` |
 | The dry dock | `ShipJob` (pure), `voyage/DryDock`, `client/DryDockScreen`, `DryDockArm` |
 | Ship Plans | `voyage/ShipPlans` |
+| Makers, licences, the ships on offer | `Maker`, `Makers`, `Yards` (pure); files in `data/<ns>/ship_makers/`; `voyage/EmpireYards`, `HailScreen` |
+| Hulks | `voyage/Hulks`, `client/HulkScreen` |
 | The hangar, crew rights | `HangarRules`, `CrewRights` (pure), `voyage/Hangars`, `client/ShipCrewScreen` |
 
 ## The grid
@@ -124,6 +126,49 @@ back in flight, the helm goes to the owner, or to the next one aboard who may fl
 under a friend who has the helm, or from another world with anyone aboard. A friend who leaves the server gets off first,
 so the ship stays in the world and doesn't go with them.
 
+## Makers and licences
+
+Five makers build variants of the modules everyone has. Each beats the plain one at something and pays for it in something
+else (`ShipyardTests.makers` checks that none is better in everything). An empire's temperament picks its maker.
+
+| Maker | Empires' temperaments | Makes | Better at | Licences from standing |
+| --- | --- | --- | --- | --- |
+| Exchange | trader, envoy, minstrel | holds, engines | cargo, thrust | any, unless at war |
+| Choir | devout, scholar | cells, cabin, Ward shield | energy, seats, shield | 20 |
+| Ascendancy | warlike | cockpit, plates, hardpoint, heavy gear | hull | 45 |
+| Tessellate | builder, warden, any other | reactors, truss, landing gear | power, hull, lift | 70, and an alliance |
+| Gloam | hoarder | one of each kind | the most of any | never sold: only from their hulks |
+
+Every variant is heavier and dearer than its plain module, and many want more power too.
+
+- The yard is a tab of the hail screen, and only at a star the empire holds.
+- A licence is a find, `maker:<line>:<base>`. It costs 32 emeralds times the module's class, once, and the module is then
+  built for its items like any other.
+- Every empire has three ships of its own on offer (`Yards.offers`, from the seed and the empire's id): two of class A at
+  96 emeralds and one of class B at 192. A bought ship comes to the hangar with its Ship Plan and its licences. It owes all
+  it is worth (`ShipRecord.owed`), so taking it apart gives nothing.
+- Neither goes round a pilot rank.
+- A variant has the boxes of its plain module in the maker's colours. The game asks what a ship has by `base`, so an
+  Ascendancy cannon is still a cannon.
+
+![An empire's Shipyard](shipyard-empire-yard.png)
+![A ship of each maker](shipyard-makers.png)
+
+## Hulks
+
+One Corsair or Gloam raider in four that a player beats is left as a hulk, and each player's first Gloam ship always is.
+Corsairs fly a Dart with stolen parts of one of the four sold lines. A hulk hangs still in the Deep and sinks slowly over
+a planet. Nothing harms it. It lasts 5 minutes and is never saved, so it is gone when its chunk unloads or the server stops.
+
+Whoever beat it, or one of their team, decides once, from within 12 blocks of its hull:
+
+- **Claim**: it joins the hangar as a wreck, if there is room. Making it again costs half, and it owes the other half.
+- **Strip**: it teaches one of its modules they can't build yet, or gives Corsair loot when there is nothing left to learn.
+
+A pilot who comes alongside is asked by itself; on foot, use the hulk. Each choice fires a `DeedEvent`.
+
+![A hulk](shipyard-hulk.png)
+
 ## Adding a module
 
 A datapack or mod file, `data/<ns>/ship_modules/<name>.json`:
@@ -134,6 +179,12 @@ A datapack or mod file, `data/<ns>/ship_modules/<name>.json`:
  "join": ["front", "left", "right", "up", "down"], "open": "back",
  "boxes": [[2, 2, 0, 14, 14, 16, "ENGINE"]]}
 ```
+
+A maker's variant also has `"maker": "choir", "base": "tank"` and `"unlock": "maker:choir:tank"`.
+
+A maker is `data/<ns>/ship_makers/<name>.json`: `name`, `blurb`, `standing` (what a licence needs), `allies` (needs an
+alliance), `sold` (false: never), `temperaments`, `rest` (takes the temperaments nobody lists), `skin` (four tints) and
+`ships` (names for the ones on offer).
 
 `gives` takes `thrust turn seats cargo pens hull energy make ring belt carry shield`. `unlock` is a find, such as
 `ring2`, `corsair` or `rank4`. `boxes` are sixteenths of the cell, then a `ShipMesh.Mat`, then `gear` or `ramp` for one that moves. A file that is wrong is
@@ -198,5 +249,4 @@ third the operator, and the last is the engineer's on a ship with an engine stat
 
 ## Later
 
-Empire lines and salvage are step 4, rooms and docking
-step 5. Sky approved all of them on 22 December 2026.
+Rooms and docking are step 5. Sky approved it on 22 December 2026.

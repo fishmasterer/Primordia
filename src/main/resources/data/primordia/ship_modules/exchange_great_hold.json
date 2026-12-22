@@ -1,0 +1,29 @@
+{
+  "kind": "hold",
+  "name": "Exchange great hold",
+  "maker": "exchange",
+  "base": "great_hold",
+  "description": "Five rows of cargo, loaded by machines that want 2 power.",
+  "class": "B",
+  "mass": 68,
+  "power": 2,
+  "gives": {
+    "hull": 8,
+    "cargo": 45
+  },
+  "cost": {
+    "minecraft:chest": 4,
+    "minecraft:iron_ingot": 12
+  },
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "boxes": [
+    [0, 0, 0, 16, 15, 16, "hull"],
+    [16, 1.5, 1.5, 16.5, 13.5, 7, "engine"],
+    [-0.5, 1.5, 1.5, 0, 13.5, 7, "engine"],
+    [16, 1.5, 9, 16.5, 13.5, 14.5, "engine"],
+    [-0.5, 1.5, 9, 0, 13.5, 14.5, "engine"],
+    [1.5, 15, 1, 14.5, 16, 15, "trim"],
+    [-0.4, 7, 0.5, 16.4, 8.5, 15.5, "trim"]
+  ],
+  "unlock": "maker:exchange:great_hold"
+}

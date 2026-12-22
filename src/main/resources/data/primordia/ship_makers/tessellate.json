@@ -1,0 +1,25 @@
+{
+  "name": "Tessellate",
+  "blurb": "Blocks that fit. Reactors and the frame to carry them.",
+  "standing": 70,
+  "allies": true,
+  "temperaments": [
+    "builder",
+    "warden"
+  ],
+  "rest": true,
+  "skin": {
+    "hull": "D8E0D0",
+    "trim": "B8D0B0",
+    "engine": "4C5A50",
+    "glow": "9CFFB0"
+  },
+  "ships": [
+    "Keystone",
+    "Right Angle",
+    "Lattice",
+    "Cornerstone",
+    "Plumb Line",
+    "Tessera"
+  ]
+}
