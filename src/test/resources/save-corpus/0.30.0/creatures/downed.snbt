@@ -18,7 +18,7 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Paleep"',
+    CustomName: '"Broudrian"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
@@ -39,25 +39,25 @@
     Invulnerable: 0b,
     LeftHanded: 0b,
     Motion: [
-        0.16613451683802796d,
         0.0d,
-        0.08349378443557295d
+        0.0d,
+        0.0d
     ],
     NeoForgeData: {},
     NoAI: 1b,
     OnGround: 0b,
-    Owner: [I; 1932092207, -784183633, -2132085105, 2079936206],
+    Owner: [I; -1840421817, -737130805, -1842304812, -1578933082],
     PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697492.5d,
+        -7697444.5d,
         -59.0d,
         7759374.5d
     ],
     PrimordiaCreature: {
         bond: {
-            favourite: "minecraft:sweet_berries",
-            times: [L; 0L, -4611686018427387904L, 100L, 0L, 31464L, 0L, 0L, -9223372036854775808L, 0L]
+            favourite: "minecraft:glow_berries",
+            times: [L; 0L, -4611686018427387904L, 100L, 0L, 31225L, 0L, 0L, -9223372036854775808L, 0L]
         },
         colour_variant: -1,
         combat: {
@@ -65,9 +65,9 @@
         },
         data_version: 2,
         genome: {
-            author: "7329632f-d142-4eaf-80ea-f68f7bf94ece",
+            author: "924d6447-d410-46cb-9230-a8d4a1e364a6",
             format: 1,
-            id: "0f441e1d-f69a-415d-9054-69e08d561113",
+            id: "7bf95f86-9e89-43a6-b485-4fa4f772b0db",
             name: "Starter",
             parts: [
                 {
@@ -121,29 +121,21 @@
         },
         order: "follow"
     },
-    PrimordiaGivenName: "Paleep",
+    PrimordiaGivenName: "Broudrian",
     Rotation: [
-        0.05824992f,
+        6.107284f,
         0.0f
     ],
     Sitting: 0b,
-    UUID: [I; 299290967, 370887837, -1910027825, 1893910334],
+    UUID: [I; -1471599087, 1955613167, -1139958274, 1827175270],
     attributes: [
         {
-            base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
-        },
-        {
             base: 4.0d,
-            id: "minecraft:generic.attack_damage"
+            id: "minecraft:generic.armor"
         },
         {
-            base: 1.0d,
-            id: "minecraft:generic.scale"
-        },
-        {
-            base: 39.6d,
-            id: "minecraft:generic.max_health"
+            base: 12.0d,
+            id: "minecraft:generic.follow_range"
         },
         {
             base: 0.0d,
@@ -154,20 +146,28 @@
             id: "minecraft:generic.jump_strength"
         },
         {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
             base: 4.0d,
-            id: "minecraft:generic.armor"
+            id: "minecraft:generic.attack_damage"
         },
         {
-            base: 0.08d,
-            id: "minecraft:generic.gravity"
-        },
-        {
-            base: 12.0d,
-            id: "minecraft:generic.follow_range"
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
         },
         {
             base: 0.24d,
             id: "minecraft:generic.movement_speed"
+        },
+        {
+            base: 39.6d,
+            id: "minecraft:generic.max_health"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
         }
     ],
     id: "primordia:creature"

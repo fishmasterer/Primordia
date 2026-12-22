@@ -528,6 +528,7 @@ public final class DevShots {
     private static void releaseTalks(Minecraft mc, net.minecraft.client.multiplayer.ClientPacketListener c) {
         var server = mc.getSingleplayerServer();
         if (server == null) return;
+        mc.getToasts().clear(); // they lie over the speech
         String[][] moods = {{"envoy", "pleased", "62"}, {"warden", "cold", "-12"}, {"warlike", "hostile", "-70"}, {"minstrel", "afraid", "-20"}};
         // Long enough for the speech to be written out.
         int at = tick - 200, n = Math.floorDiv(at, 60);
@@ -546,7 +547,7 @@ public final class DevShots {
         switch (tick) {
             case 10 -> c.sendCommand("primordia space ready");
             case 80 -> server.execute(() -> {
-                var id = dev.primordia.neoforge.voyage.SpaceTests.empires(server).keySet().iterator().next();
+                var id = dev.primordia.neoforge.voyage.SpaceTests.empires(server).keySet().stream().filter(e -> !e.endsWith("gloam")).findFirst().orElseThrow(); // the Gloam has no home to hail
                 mc.execute(() -> c.sendCommand("primordia space empire hail \"" + id + "\""));
             });
             case 110 -> shot(mc, "release-hail");
@@ -579,6 +580,7 @@ public final class DevShots {
         // Two meadows in the sky, far enough apart for a Nest each.
         String[] meadow = {"fill -20 150 -20 20 150 20 minecraft:grass_block", "fill 180 150 -20 220 150 20 minecraft:grass_block"};
         // The Test menu's eight pages: the top of each, then its end if it scrolls.
+        if (tick == 1) mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
         if (tick >= 100 && tick < 260) {
             if (mc.screen instanceof TestMenuScreen s) switch ((tick - 100) % 20) {
                 case 8 -> shot(mc, "test-menu-" + ((tick - 100) / 20 + 1));
@@ -658,10 +660,12 @@ public final class DevShots {
                 var level = server.overworld();
                 var seen = new java.util.HashSet<String>();
                 level.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, new net.minecraft.world.phys.AABB(-20, 150, -20, 0, 160, 0)).forEach(net.minecraft.world.entity.Entity::discard);
+                search:
                 for (var star : dev.primordia.neoforge.voyage.Galaxies.galaxy(server).stars())
                     for (var planet : dev.primordia.core.galaxy.StarPlanets.roll(star))
                         for (var who : dev.primordia.core.wild.PlanetNatives.of(planet)) {
-                            if (seen.size() >= 8 || !seen.add(who.plan())) continue;
+                            if (seen.size() >= 8) break search; // rolling every star's planets takes many seconds
+                            if (!seen.add(who.plan())) continue;
                             int i = seen.size() - 1;
                             var k = dev.primordia.neoforge.Primordia.CREATURE.get().create(level);
                             k.setGenome(dev.primordia.neoforge.progress.WildSpawns.designForNative(planet, who));

@@ -1,6 +1,6 @@
 {
     AbsorptionAmount: 0.0f,
-    Age: -1180,
+    Age: -1190,
     Air: 300s,
     ArmorDropChances: [
         0.085f,
@@ -18,7 +18,7 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Peth"',
+    CustomName: '"Sheeshian"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
@@ -48,21 +48,21 @@
     PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697479.5d,
+        -7697443.5d,
         -60.0d,
-        7758829.5d
+        7758827.5d
     ],
     PrimordiaCreature: {
         bond: {
-            favourite: "minecraft:salmon",
-            times: [L; 0L, -4611686018427387904L, 0L, 0L, 30854L, 0L, 0L, -9223372036854775808L, 0L]
+            favourite: "minecraft:chicken",
+            times: [L; 0L, -4611686018427387904L, 0L, 0L, 33816L, 0L, 0L, -9223372036854775808L, 0L]
         },
         colour_variant: -1,
         data_version: 2,
         genome: {
-            author: "d568e5ed-ccd8-4e58-adaa-abb8d8d25535",
+            author: "f0f3369d-836e-4761-a12e-9229313dfe30",
             format: 1,
-            id: "bc5e427d-7230-4bce-9489-822b9b5f43e4",
+            id: "b88eba8a-340f-44c3-8095-8759a56b7fbb",
             name: "test-mock-player",
             parts: [
                 {
@@ -108,21 +108,37 @@
                 ]
             }
         },
-        group_owner: "settlement:a6af11ea-11c4-4ec7-8007-bd6c57cf1587",
+        group_owner: "settlement:1a939af8-8d5c-4ed2-a8c5-d912bde6da88",
         grow_ticks: 1200,
         order: "follow"
     },
-    PrimordiaGivenName: "Peth",
+    PrimordiaGivenName: "Sheeshian",
     Rotation: [
-        52.774178f,
+        205.05228f,
         0.0f
     ],
     Sitting: 0b,
-    UUID: [I; 763785769, -292270106, -1543559056, 1029789510],
+    UUID: [I; 548143971, -368425309, -1497901722, -1117160235],
     attributes: [
         {
+            base: 4.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 12.0d,
+            id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
             base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
+            id: "minecraft:generic.scale"
         },
         {
             base: 2.0d,
@@ -130,35 +146,19 @@
         },
         {
             base: 1.0d,
-            id: "minecraft:generic.scale"
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 0.24d,
+            id: "minecraft:generic.movement_speed"
         },
         {
             base: 9.0d,
             id: "minecraft:generic.max_health"
         },
         {
-            base: 0.0d,
-            id: "minecraft:generic.oxygen_bonus"
-        },
-        {
             base: 0.08d,
             id: "minecraft:generic.gravity"
-        },
-        {
-            base: 4.0d,
-            id: "minecraft:generic.armor"
-        },
-        {
-            base: 0.49999999999999994d,
-            id: "minecraft:generic.jump_strength"
-        },
-        {
-            base: 12.0d,
-            id: "minecraft:generic.follow_range"
-        },
-        {
-            base: 0.24d,
-            id: "minecraft:generic.movement_speed"
         }
     ],
     id: "primordia:creature"

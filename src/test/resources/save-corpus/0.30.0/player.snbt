@@ -5,10 +5,10 @@
         lifetime_dna: 5300,
         stages: {
             completed: [
-                "voyage",
                 "creature",
-                "tribe",
-                "civilization"
+                "voyage",
+                "civilization",
+                "tribe"
             ],
             creature: {
                 goals: {
@@ -23,9 +23,9 @@
                 },
                 {
                     body: {
-                        author: "c64af712-1ee6-4310-9064-500399ac6b38",
+                        author: "927ea015-c578-440b-b080-bd7a1e6cbedc",
                         format: 1,
-                        id: "1acc3c42-4b64-4bd2-a0a6-9669580e4122",
+                        id: "374b8ef9-776e-4f4f-9334-ee3c1e287f60",
                         name: "test-mock-player",
                         parts: [
                             {
@@ -77,9 +77,9 @@
                 },
                 {
                     body: {
-                        author: "c64af712-1ee6-4310-9064-500399ac6b38",
+                        author: "927ea015-c578-440b-b080-bd7a1e6cbedc",
                         format: 1,
-                        id: "1acc3c42-4b64-4bd2-a0a6-9669580e4122",
+                        id: "374b8ef9-776e-4f4f-9334-ee3c1e287f60",
                         name: "test-mock-player",
                         parts: [
                             {
@@ -132,20 +132,20 @@
             ]
         },
         unlocked: [
-            "primordia:leg_stout",
-            "primordia:ears_round",
-            "primordia:ears_long",
-            "primordia:eyes_basic",
+            "primordia:mouth_basic",
             "primordia:ears_pointed",
-            "primordia:mouth_basic"
+            "primordia:eyes_basic",
+            "primordia:ears_long",
+            "primordia:ears_round",
+            "primordia:leg_stout"
         ]
     },
     "primordia:form": {
         data_version: 1,
         founder: {
-            author: "eef2f55f-11b9-45a6-8864-8a5aa53ea0b7",
+            author: "fb217c0b-60c6-4c08-a642-01d2526a6326",
             format: 1,
-            id: "7fd9fc95-cd0a-49ab-9579-1bbcdce31a0a",
+            id: "57251457-aa04-4352-9986-fe1547c85e9e",
             name: "Skitter",
             paint: {
                 accent: "#A040C0",
@@ -230,9 +230,9 @@
             }
         },
         genome: {
-            author: "eef2f55f-11b9-45a6-8864-8a5aa53ea0b7",
+            author: "fb217c0b-60c6-4c08-a642-01d2526a6326",
             format: 1,
-            id: "7fd9fc95-cd0a-49ab-9579-1bbcdce31a0a",
+            id: "57251457-aa04-4352-9986-fe1547c85e9e",
             name: "Skitter",
             paint: {
                 accent: "#A040C0",
@@ -316,7 +316,7 @@
                 ]
             }
         },
-        species: "7fd9fc95-cd0a-49ab-9579-1bbcdce31a0a",
+        species: "57251457-aa04-4352-9986-fe1547c85e9e",
         stage: "creature"
     },
     "primordia:home": [
@@ -329,9 +329,9 @@
         bodies: [
             {
                 body: {
-                    author: "d93cc194-9d93-4db2-8285-250e58550560",
+                    author: "21ddacaa-8660-432d-a50f-7507e1617229",
                     format: 1,
-                    id: "bd226768-36bc-431d-82e7-2ce6503b686d",
+                    id: "d66cb1a4-ef7c-4164-ad1c-d85d6d3fde1e",
                     name: "test-mock-player",
                     parts: [
                         {
@@ -414,7 +414,7 @@
             {
                 detail: "won by trade",
                 kind: "city",
-                subject: "Fencrest"
+                subject: "Silholm"
             },
             {
                 detail: "city",
@@ -424,7 +424,7 @@
             {
                 detail: "won by influence",
                 kind: "city",
-                subject: "Venbarrow"
+                subject: "Irford"
             },
             {
                 detail: "city",
@@ -434,12 +434,17 @@
             {
                 detail: "won by force",
                 kind: "city",
-                subject: "Brammere"
+                subject: "Zanthorpe"
+            },
+            {
+                detail: "city",
+                kind: "part",
+                subject: "primordia:tail_fins_4"
             },
             {
                 detail: "won by trade",
                 kind: "city",
-                subject: "Kelbarrow"
+                subject: "Pelford"
             },
             {
                 detail: "city",
@@ -449,32 +454,22 @@
             {
                 detail: "won by influence",
                 kind: "city",
-                subject: "Ashgate"
-            },
-            {
-                detail: "city",
-                kind: "part",
-                subject: "primordia:brow_ridges_4"
-            },
-            {
-                detail: "won by force",
-                kind: "city",
-                subject: "Ashcrest"
-            },
-            {
-                detail: "city",
-                kind: "part",
-                subject: "primordia:detail_tail_club_4"
-            },
-            {
-                detail: "joined when its neighbours did",
-                kind: "city",
-                subject: "Quarbarrow"
+                subject: "Fenvale"
             },
             {
                 detail: "city",
                 kind: "part",
                 subject: "primordia:detail_crest_4"
+            },
+            {
+                detail: "won by force",
+                kind: "city",
+                subject: "Orwick"
+            },
+            {
+                detail: "joined when its neighbours did",
+                kind: "city",
+                subject: "Elford"
             },
             {
                 detail: "stages/spire",
@@ -488,40 +483,38 @@
         },
         extras: {
             unread: [
-                "part:primordia:mouth_basic_4",
-                "part:primordia:detail_crest_4",
-                "part:primordia:arm_grasper_4",
+                "part:primordia:tail_fins_4",
                 "chronicle",
-                "part:primordia:brow_ridges_4",
-                "part:primordia:detail_tail_club_4",
-                "part:primordia:leg_stout_4"
+                "part:primordia:arm_grasper_4",
+                "part:primordia:mouth_basic_4",
+                "part:primordia:leg_stout_4",
+                "part:primordia:detail_crest_4"
             ]
         },
         parts: {
             "primordia:arm_grasper_4": "city",
-            "primordia:brow_ridges_4": "city",
             "primordia:detail_crest_4": "city",
-            "primordia:detail_tail_club_4": "city",
             "primordia:leg_stout_4": "city",
-            "primordia:mouth_basic_4": "city"
+            "primordia:mouth_basic_4": "city",
+            "primordia:tail_fins_4": "city"
         }
     },
     "primordia:nest_progress": {
         data_version: 1,
-        issued_at: 4850L,
+        issued_at: 5475L,
         required_pack: 1,
         scent_level: 2,
         scents_up_to: 2,
         site_dim: "minecraft:overworld",
-        site_x: -7697564,
-        site_z: 7759192
+        site_x: -7697508,
+        site_z: 7758410
     },
     "primordia:tide_pool": {
         data_version: 1,
         parent: {
-            author: "c0f0e8e8-1c26-47f4-91d7-e5a592587b6c",
+            author: "f5d7b923-8d72-488f-8e69-253d88a6dc42",
             format: 1,
-            id: "ead8d9aa-1eb1-451c-a04c-8a8d4cdf14d8",
+            id: "1d61d6a1-c7ff-40d8-8c9c-c5bc21979cff",
             name: "test-mock-player",
             parts: [
                 {
@@ -569,7 +562,7 @@
         },
         pool: {
             dimension: "minecraft:overworld",
-            pos: [I; -7697507, -59, 7759423]
+            pos: [I; -7697459, -59, 7759423]
         }
     }
 }

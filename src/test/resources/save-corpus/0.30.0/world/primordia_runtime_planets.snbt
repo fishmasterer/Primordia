@@ -15,7 +15,7 @@
             hazards: [
                 "no_air"
             ],
-            id: "primordia:galaxy/test/0",
+            id: "primordia:galaxy/gametest-neighbours4710/0",
             name: "Test Moon",
             palette: {
                 rock: "minecraft:andesite",
@@ -113,7 +113,7 @@
                 ]
             },
             sea_level: -64,
-            seed: 20261222L,
+            seed: 52L,
             sky_color: 0
         }
     ]

@@ -3,53 +3,53 @@
     Groups: [
         {
             dimension: "minecraft:overworld",
-            id: "4c76dec8-8a7c-454b-9c63-2a66af929c81",
+            id: "0105d4a0-4dfa-478f-b585-e2af8ac59228",
             last_day: 3L,
             members: [
                 {
-                    id: "00038181-75ac-5d7b-1e71-cae51528796f",
+                    id: "a54cdf3a-f517-bccc-4ef7-f31d2d53143d",
                     role: "gatherer",
-                    species: "856d307f-09a8-4509-aa75-26fed652ef0d"
+                    species: "63806cfe-d075-4d60-a7c2-d6b0996eb248"
                 },
                 {
-                    id: "35dc723f-f24f-01b2-5fbc-891ad5a0613d",
+                    id: "ad2f0e09-106f-a625-8844-37873c762e75",
                     role: "builder",
-                    species: "856d307f-09a8-4509-aa75-26fed652ef0d"
+                    species: "63806cfe-d075-4d60-a7c2-d6b0996eb248"
                 },
                 {
-                    id: "46c6cb00-59c3-bd76-0d88-322f50604ee4",
+                    id: "7e743ed4-277e-d2cb-3282-75128eb465c4",
                     role: "gatherer",
-                    species: "856d307f-09a8-4509-aa75-26fed652ef0d"
+                    species: "63806cfe-d075-4d60-a7c2-d6b0996eb248"
                 },
                 {
-                    id: "899a1dfd-b275-fb2a-be91-a7ddecd43ca9",
+                    id: "ea5a0658-4b18-0f43-da91-a05a29004285",
                     role: "hunter",
-                    species: "856d307f-09a8-4509-aa75-26fed652ef0d"
+                    species: "63806cfe-d075-4d60-a7c2-d6b0996eb248"
                 },
                 {
-                    id: "f167df5c-1767-7e73-de5e-529a71675779",
+                    id: "6b2a3419-dd54-4bfa-4cf8-87c49bf0243c",
                     role: "builder",
-                    species: "856d307f-09a8-4509-aa75-26fed652ef0d"
+                    species: "63806cfe-d075-4d60-a7c2-d6b0996eb248"
                 },
                 {
-                    id: "81bbd810-afd8-8e1a-8ba8-cf9d2ea01576",
+                    id: "40a1108b-061f-6a9a-d7c2-b8536103c10e",
                     role: "trader",
-                    species: "856d307f-09a8-4509-aa75-26fed652ef0d"
+                    species: "63806cfe-d075-4d60-a7c2-d6b0996eb248"
                 },
                 {
-                    id: "1f7c541f-b82e-5836-e9a1-ec3f8308b0b2",
+                    id: "adf6d968-0734-0c9e-10c0-6a97aa7da872",
                     role: "gatherer",
-                    species: "856d307f-09a8-4509-aa75-26fed652ef0d"
+                    species: "63806cfe-d075-4d60-a7c2-d6b0996eb248"
                 },
                 {
-                    id: "bde2800b-8a98-f48a-e0f5-828c18de0a39",
+                    id: "7ada205e-8eed-3728-5169-bc080b45bd29",
                     role: "builder",
-                    species: "856d307f-09a8-4509-aa75-26fed652ef0d"
+                    species: "63806cfe-d075-4d60-a7c2-d6b0996eb248"
                 }
             ],
             name: "Test tribe",
-            owner: "species:856d307f-09a8-4509-aa75-26fed652ef0d",
-            species: "856d307f-09a8-4509-aa75-26fed652ef0d",
+            owner: "species:63806cfe-d075-4d60-a7c2-d6b0996eb248",
+            species: "63806cfe-d075-4d60-a7c2-d6b0996eb248",
             stock: {
                 amounts: {
                     food: 80L
@@ -57,7 +57,7 @@
             },
             x: -7697447,
             y: -59,
-            z: 7759905
+            z: 7759918
         }
     ]
 }

@@ -18,7 +18,7 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '{"text":"Velelvin Tribe fighter","color":"aqua"}',
+    CustomName: '"Hawir"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
@@ -47,20 +47,20 @@
         PrimordiaAllyHelper: 1b
     },
     OnGround: 1b,
-    Owner: [I; -915491523, 1199325485, -1902643151, -1154481726],
+    Owner: [I; -376806280, -54046974, -1458792008, -1577493043],
     PersistenceRequired: 0b,
     PortalCooldown: 0,
     Pos: [
-        -7697492.5d,
+        -7697496.5d,
         -54.0d,
-        7759896.5d
+        7759909.5d
     ],
     PrimordiaCreature: {
         bond: {
-            favourite: "minecraft:melon_slice",
-            times: [L; 0L, -4611686018427387904L, 0L, 0L, 111273L, 0L, 0L, -9223372036854775808L, 0L]
+            favourite: "minecraft:mutton",
+            times: [L; 0L, -4611686018427387904L, 0L, 0L, 116357L, 0L, 0L, -9223372036854775808L, 0L]
         },
-        colour_variant: 873,
+        colour_variant: 1155,
         data_version: 2,
         genome: {
             author: "00000000-0000-0000-0000-000000000000",
@@ -190,16 +190,40 @@
         },
         order: "follow"
     },
+    PrimordiaGivenName: "Hawir",
     Rotation: [
-        302.68155f,
+        75.67325f,
         0.0f
     ],
     Sitting: 0b,
-    UUID: [I; 282208837, 499993410, -1821674936, 2026679234],
+    UUID: [I; -108389639, -707571983, -1289040108, -75099392],
     attributes: [
         {
+            base: 6.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 20.0d,
+            id: "minecraft:generic.follow_range",
+            modifiers: [
+                {
+                    amount: -0.0519262839408116d,
+                    id: "minecraft:random_spawn_bonus",
+                    operation: "add_multiplied_base"
+                }
+            ]
+        },
+        {
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 0.5399999999999999d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
             base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
+            id: "minecraft:generic.scale"
         },
         {
             base: 6.0d,
@@ -207,42 +231,19 @@
         },
         {
             base: 1.0d,
-            id: "minecraft:generic.scale"
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 0.27d,
+            id: "minecraft:generic.movement_speed"
         },
         {
             base: 48.400000000000006d,
             id: "minecraft:generic.max_health"
         },
         {
-            base: 0.0d,
-            id: "minecraft:generic.oxygen_bonus"
-        },
-        {
             base: 0.08d,
             id: "minecraft:generic.gravity"
-        },
-        {
-            base: 6.0d,
-            id: "minecraft:generic.armor"
-        },
-        {
-            base: 0.5399999999999999d,
-            id: "minecraft:generic.jump_strength"
-        },
-        {
-            base: 20.0d,
-            id: "minecraft:generic.follow_range",
-            modifiers: [
-                {
-                    amount: -0.05537252247681874d,
-                    id: "minecraft:random_spawn_bonus",
-                    operation: "add_multiplied_base"
-                }
-            ]
-        },
-        {
-            base: 0.27d,
-            id: "minecraft:generic.movement_speed"
         }
     ],
     id: "primordia:creature",

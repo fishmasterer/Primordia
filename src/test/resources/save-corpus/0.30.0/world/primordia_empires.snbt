@@ -20,21 +20,21 @@
         },
         {
             A: "primordia:vashti",
-            B: "town:f632c0b3-10e1-44fb-bff7-ad29fff591d9",
+            B: "town:fd50cbf3-8f87-4e56-86b2-e209e10dc7c4",
             Day: 0L,
             Kind: "STAR_GIVEN",
             Planet: "#17"
         },
         {
             A: "primordia:realm_1",
-            B: "town:fddd3765-cbe8-4372-84b3-4bc428853e79",
+            B: "town:70d1ad08-dc95-4b2f-9009-ed1226cc9ab9",
             Day: 0L,
             Kind: "STAR_GIVEN",
             Planet: "#264"
         },
         {
             A: "primordia:realm_2",
-            B: "town:61013461-b586-462b-babb-18b95ae2d7bb",
+            B: "town:c71f0314-2c7c-4ba5-8384-4a7da2f7522d",
             Day: 0L,
             Kind: "STAR_GIVEN",
             Planet: "#35"
@@ -101,16 +101,16 @@
     Sites: {
         "primordia:hush": {
             Dim: "minecraft:the_nether",
-            Pos: -264475423460507519L
+            Pos: -264475423460441983L
         }
     },
     Stock: {},
     Stores: {
-        "02690a34-72fa-4347-9cbf-9422c363bc8b|primordia:galaxy/gametest-away/0": [L; 12L, 0L],
-        "0baed5f4-683d-4845-94de-461baf2c4891|primordia:the_end": [L; 0L, 0L],
-        "23e41b81-c27c-4d59-bffa-6b7f021cecbb|primordia:galaxy/gametest-shared/0": [L; 0L, 0L],
-        "23e41b81-c27c-4d59-bffa-6b7f021cecbb|primordia:galaxy/gametest-shared/0#2": [L; 0L, 0L],
-        "44c781d6-0812-4f09-98fc-b07f91b895e1|primordia:galaxy/gametest-shared/0": [L; 0L, 0L],
-        "c8e5e584-6cc7-4a61-b82c-99bc60efece9|primordia:galaxy/gametest-climate/0": [L; 0L, 0L]
+        "15d58009-e67f-432d-bfc2-2eec90d95469|primordia:galaxy/gametest-climate/0": [L; 0L, 0L],
+        "221f1e92-3832-4088-aa1c-4c4ac6658967|primordia:galaxy/gametest-away/0": [L; 12L, 0L],
+        "465e25a9-d3dd-40ff-a09f-4bc75f90235d|primordia:galaxy/gametest-shared/0": [L; 0L, 0L],
+        "465e25a9-d3dd-40ff-a09f-4bc75f90235d|primordia:galaxy/gametest-shared/0#2": [L; 0L, 0L],
+        "aa8beed9-3e60-4855-8e17-ae22297d67a8|primordia:galaxy/gametest-shared/0": [L; 0L, 0L],
+        "b7ab756a-d9f7-46f2-8fcc-1864e923c01d|primordia:the_end": [L; 0L, 0L]
     }
 }

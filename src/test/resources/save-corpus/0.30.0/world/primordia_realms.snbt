@@ -1,7 +1,7 @@
 {
     DataVersion: 1,
     Boards: {
-        "6d2f16fe-0d3f-4aee-bb90-dab86e7afe22|primordia:vashti": {
+        "c4ff4f78-91f0-40ab-aae9-dc125e33fc99|primordia:vashti": {
             Done: 0,
             Open: [
                 {
@@ -18,8 +18,19 @@
             Serial: 1
         }
     },
+    Calls: {
+        03649766-9701-4b00-a56f-4460eb3061cd: [
+            {
+                Arg: "world_lowered",
+                Day: 0L,
+                Delta: -15,
+                Empire: "primordia:realm_8",
+                Kind: "anger"
+            }
+        ]
+    },
     Contacts: {
-        "6d2f16fe-0d3f-4aee-bb90-dab86e7afe22|primordia:vashti": {
+        "c4ff4f78-91f0-40ab-aae9-dc125e33fc99|primordia:vashti": {
             Day: 0L,
             Player: "test-mock-player"
         },
@@ -49,13 +60,22 @@
         }
     },
     Dealt: {
-        "6d2f16fe-0d3f-4aee-bb90-dab86e7afe22|primordia:vashti": 0L
+        "c4ff4f78-91f0-40ab-aae9-dc125e33fc99|primordia:vashti": 0L
     },
-    Deeds: {},
+    Deeds: {
+        "2869fe3d-268e-43e1-a89e-df26b51e47fd|world_lowered": 0L
+    },
     Demands: {},
     Embassies: [],
     Heard: {
-        "6d2f16fe-0d3f-4aee-bb90-dab86e7afe22|primordia:vashti": [
+        "2869fe3d-268e-43e1-a89e-df26b51e47fd|primordia:realm_8": [
+            {
+                Day: 0L,
+                Delta: -15,
+                What: "world_lowered"
+            }
+        ],
+        "c4ff4f78-91f0-40ab-aae9-dc125e33fc99|primordia:vashti": [
             {
                 Day: 0L,
                 Delta: 2,
