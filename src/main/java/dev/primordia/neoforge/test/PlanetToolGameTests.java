@@ -362,6 +362,12 @@ public final class PlanetToolGameTests {
             refused(helper, level, r.p, X, Z, Sculpt.Refusal.CLAIMED, "Another team's claim");
             Claims.releaseAll(server, theirs);
             BlockPos home = helper.absolutePos(new BlockPos(2, 1, 2));
+            // The arenas lie close enough for a Nest that another test left in the next one to rule this out.
+            for (BlockPos b : BlockPos.betweenClosed(home.offset(-16, -8, -16), home.offset(16, 16, 16))) {
+                var left = r.level.getBlockEntity(b);
+                if (left instanceof dev.primordia.neoforge.entity.NestBlockEntity || left instanceof dev.primordia.neoforge.wild.HerdNestBlockEntity)
+                    r.level.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState());
+            }
             for (int d = 0; d < 4; d++) r.level.setBlockAndUpdate(home.above(d), Blocks.DIRT.defaultBlockState());
             refused(helper, r.level, r.p, home.getX(), home.getZ(), null, "Your own claim at home");
             Claims.releaseAll(server, new Claimant(Claimant.SETTLEMENT, r.tribe.id()));
