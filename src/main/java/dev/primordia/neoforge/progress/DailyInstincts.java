@@ -76,7 +76,7 @@ public final class DailyInstincts {
             t.put("kinds", kinds);
             t.putIntArray("have", new int[kinds.size()]);
             root(p).put(TAG, t);
-            if (active(p)) announce(p, t);
+            if (active(p)) Notify.news(p, morningLine(t));
         }
         List<Today> out = new ArrayList<>();
         ListTag kinds = t.getList("kinds", Tag.TAG_STRING);
@@ -90,27 +90,34 @@ public final class DailyInstincts {
         return out;
     }
 
-    /** Today's list in chat, with a button to reroll each unfinished one while a reroll is left. */
-    static void announce(ServerPlayer p, CompoundTag t) {
+    /** A new day's instincts in one line above the hotbar: the tracker and the Journal hold the list itself. */
+    static net.minecraft.network.chat.MutableComponent morningLine(CompoundTag t) {
+        return Notify.text("progress.daily_instincts.new_today", t.getList("kinds", Tag.TAG_STRING).size(), Instincts.INSTINCT_DNA)
+                .withStyle(ChatFormatting.GOLD);
+    }
+
+    /** Today's list, one line each, with a button to reroll each unfinished one while a reroll is left. */
+    static List<Component> listLines(CompoundTag t) {
         ListTag kinds = t.getList("kinds", Tag.TAG_STRING);
         int[] have = t.getIntArray("have");
         boolean canReroll = t.getInt("rerolls") < Instincts.REROLLS_PER_DAY;
-        net.minecraft.network.chat.MutableComponent msg = Notify.text("progress.daily_instincts.today_instincts_dna_each", Instincts.INSTINCT_DNA)
-                .withStyle(ChatFormatting.GOLD);
+        List<Component> out = new ArrayList<>();
         for (int i = 0; i < kinds.size(); i++) {
             Kind k = Kind.parse(kinds.getString(i));
             if (k == null) continue;
             boolean done = i < have.length && have[i] >= k.target;
-            msg.append(Notify.text("progress.daily_instincts.msg", (done ? "\u2714 " : "\u2022 "), k.text()).withStyle(done ? ChatFormatting.GREEN : ChatFormatting.WHITE));
+            var line = Notify.text("progress.daily_instincts.msg", (done ? "\u2714 " : "\u2022 "), k.text())
+                    .withStyle(done ? ChatFormatting.GREEN : ChatFormatting.WHITE);
             if (canReroll && !done) {
                 int n = i + 1;
-                msg.append(Notify.text("progress.daily_instincts.reroll").withStyle(st -> st.withColor(ChatFormatting.AQUA)
+                line.append(Notify.text("progress.daily_instincts.reroll").withStyle(st -> st.withColor(ChatFormatting.AQUA)
                         .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND, "/instinct reroll " + n))
                         .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT,
                                 Notify.text("progress.daily_instincts.swap_this_one_for")))));
             }
+            out.add(line);
         }
-        dev.primordia.neoforge.util.Notify.news(p, msg);
+        return out;
     }
 
     /** Why a reroll was refused, or empty if it went through. {@code index} counts from 0. */
@@ -149,7 +156,9 @@ public final class DailyInstincts {
                         return 0;
                     }
                     today(p);
-                    announce(p, root(p).getCompound(TAG));
+                    Notify.Readout card = Notify.readout("journal", Notify.text("progress.daily_instincts.today_instincts_dna_each", Instincts.INSTINCT_DNA));
+                    listLines(root(p).getCompound(TAG)).forEach(card::line);
+                    card.send(p);
                     return 1;
                 })
                 .then(net.minecraft.commands.Commands.literal("reroll")
