@@ -72,7 +72,7 @@ import java.util.Set;
  * is new and gives back what came off.
  */
 public class ShipEditorScreen extends Screen {
-    private static final Theme T = Theme.DRAFT;
+    private static final Theme T = Theme.VOYAGE;
     private static final int[] PALETTE = {
             0xF2F4F6, 0xC8CED6, 0x8A929E, 0x3A4048, 0x1E2228, 0xE8D9A8, 0xD8A23A, 0xC8553A,
             0x9A2E2A, 0x7A3E8A, 0x3A5AA8, 0x2E8CA0, 0x3E9A6A, 0x8AB84A, 0xE87A9A, 0x5A3A26};

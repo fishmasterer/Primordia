@@ -99,6 +99,15 @@ public final class NestLevels {
      * dimension, or a negative number if they have none there.
      */
     public static String placeRefusal(int owned, int evolutionLevel, double nearestOwn) {
+        return placeRefusal(owned, evolutionLevel, nearestOwn, false);
+    }
+
+    /**
+     * As above; {@code onRivalLand} is true inside a rival tribe's camp land ({@code RivalRules.onCampLand}), which is
+     * never a place for a Nest (playtest, 22 Dec 2026: "can place nest within rival tribes").
+     */
+    public static String placeRefusal(int owned, int evolutionLevel, double nearestOwn, boolean onRivalLand) {
+        if (onRivalLand) return "entity.nest_block.rival_land";
         if (owned >= maxNests(evolutionLevel)) return "entity.nest_block.too_many";
         if (nearestOwn >= 0 && nearestOwn < MIN_SPACING) return "entity.nest_block.too_close";
         return "";

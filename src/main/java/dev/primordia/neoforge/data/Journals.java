@@ -234,6 +234,18 @@ public final class Journals {
             }
         }
         if (dev.primordia.core.stage.Stage.CIVILIZATION.equals(stage) && dev.primordia.neoforge.civ.Towns.teamTown(p).isPresent()) done.add("town");
+        if (dev.primordia.core.stage.Stage.VOYAGE.equals(stage)) {
+            // Space lessons tick off as the team does what they teach (the same counts as the stage's road).
+            var v = dev.primordia.neoforge.voyage.Voyage.guideState(p);
+            if (v.ship()) done.add("voyage");
+            if (v.landed() > 0) done.add("flight");
+            if (v.charted() > 0) done.add("galaxy");
+            if (v.surveyed() > 0) done.add("planets");
+            if (v.outposts() > 0) done.add("colonies");
+            if (v.spiceSold() > 0) done.add("empires");
+            if (v.empiresMet() > 0) done.add("hailing");
+            if (v.jobsDone() > 0) done.add("empire_jobs");
+        }
         return done;
     }
 

@@ -30,7 +30,7 @@ import java.util.List;
  * that hold its level. A Living planet has a third, for the colours of its sky and water. Every button sends one act; the server checks it and sends the screen again.
  */
 public class ColonyScreen extends Screen {
-    private static final Theme T = Theme.DRAFT;
+    private static final Theme T = Theme.VOYAGE;
     private static final int W = 360, H = 226, TAB_W = 74, TAB_H = 18, CELL = 21, CELL_W = 29;
     private static final int GOOD = 0xFF8FE08A, WARN = 0xFFF2C14E, BAD = 0xFFFF8A6A;
 

@@ -130,7 +130,8 @@ public final class NestLedger extends SavedData {
             double d = Math.hypot(e.getKey().pos().getX() - pos.getX(), e.getKey().pos().getZ() - pos.getZ());
             if (nearest < 0 || d < nearest) nearest = d;
         }
-        return dev.primordia.core.nest.NestLevels.placeRefusal(owned, dev.primordia.neoforge.data.Evolution.get(p).level(), nearest);
+        boolean rivalLand = dev.primordia.neoforge.tribe.Rivals.landAt(p.server, level.dimension().location().toString(), pos.getX(), pos.getZ()).isPresent();
+        return dev.primordia.core.nest.NestLevels.placeRefusal(owned, dev.primordia.neoforge.data.Evolution.get(p).level(), nearest, rivalLand);
     }
 
     /** The Nest at {@code pos} was broken. */

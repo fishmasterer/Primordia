@@ -62,7 +62,7 @@ public final class TownChestScreen extends AbstractContainerScreen<TownChestMenu
     /** Sandstone in a town, carved wood on tribe land, sea-stone anywhere else. */
     private Theme theme() {
         TownChestPanel p = menu.panel;
-        return p.town().isEmpty() ? Theme.STONE : p.tribe() ? Theme.TOTEM : Theme.HALL;
+        return p.town().isEmpty() ? Theme.STONE : p.tribe() ? Theme.TRIBE : Theme.CIV;
     }
 
     @Override

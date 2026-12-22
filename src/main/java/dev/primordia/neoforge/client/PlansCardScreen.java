@@ -19,7 +19,7 @@ import java.util.Map;
  * then right-click a block to plan it there.
  */
 public class PlansCardScreen extends Screen {
-    private static final Theme T = Theme.DRAFT;
+    private static final Theme T = Theme.VOYAGE;
     private static final int W = 300, H = 200;
 
     private final List<String> ids = Blueprints.ids();

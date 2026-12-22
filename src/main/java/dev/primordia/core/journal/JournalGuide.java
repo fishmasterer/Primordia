@@ -31,7 +31,8 @@ public final class JournalGuide {
             new Page("tidepool_grow", "Eat and grow", List.of(
                     "In the Tide Pool you start as a tiny Spawnling. Eat kelp, seagrass and sea pickles for plants, or catch fish and micro-swimmers for meat.",
                     "Every bite grows you. Five growth steps take you to full size, and each step pays DNA and opens new swim parts. To wear them, press [key:stance] to call a mate and swim to it: the Swim Editor opens.",
-                    "What you eat most sets your first mouth on land: mostly plants makes a plant eater, mostly meat a meat eater, and a mix an omnivore.")),
+                    "A swimmer may drop the part it wears when caught. A Ringfin's spark gland zaps all near you with [key:ability1]. A Bloatfin's ink sac hides you in a stinging cloud with [key:ability2]. A Leechling's sucker mouth rides bigger swimmers.",
+                    "What you eat most sets your first mouth on land: mostly plants makes a plant eater, mostly meat a meat eater, and a mix an omnivore. Your swim parts come ashore with you and change: the spark makes your next bite stun.")),
             new Page("tidepool_ashore", "Crawl ashore", List.of(
                     "At full size, swim to the shore and climb out onto dry ground. Hold [key:sneak] there and you crawl ashore as a creature, with legs and the mouth your meals chose.",
                     "Crawling ashore pays 60 DNA and ends the Tide Pool. Before full size, a Spawnling out of water dries out and washes back to its pool.")),
@@ -43,9 +44,11 @@ public final class JournalGuide {
                     "Work grows on a creature: after ten fed days in one role it is Seasoned, one more work pip there for good. A Scout tells you of a place worth a visit each dawn. A Healer mends the hurt with the Nest's food and warms eggs.",
                     "On the Nests tab you can travel to another of your Nests in the same world: curl up for three seconds and wake there with your pack. It is free. A hit, an enemy near, a raid, a boss fight or a migration stops it.")),
             new Page("editor", "Evolving", List.of(
-                    "Right-click your Nest to open the editor. Add, move, resize and paint parts, then save.",
-                    "Saving costs DNA for each new part. Every body needs a mouth, and complexity can't go past 100.",
-                    "Earn DNA by hunting, eating the right food, exploring new biomes, digging up fossils and befriending creatures.",
+                    "Right-click your Nest to open the editor. Build shapes the body and places parts, Paint picks colours and a pattern, and Test lets you walk the new body and try its moves before you spend DNA.",
+                    "Click a part in the list to add it, or drag it onto the body. Hold the mouse over it first and the stat bars show what it would change. Drag a part to move it and scroll to resize it. The ? button lists every key.",
+                    "Shape, with nothing selected, steps through ready outlines for the body. Press O, or Outline, to see your creature as one dark shape: a heavy middle and thin ends read best from far away.",
+                    "On the Paint card, hold the mouse over a colour scheme to see it on your creature, and click to wear it. Surprise me rolls a new one with a pale belly and a bold pattern.",
+                    "Saving costs DNA for each new part. Every body needs a mouth, and complexity can't go past 100. Earn DNA by hunting, eating the right food, exploring new biomes, digging up fossils and befriending creatures.",
                     "Locked parts come from fossils in certain biomes, or Genetic Samples found in chests and on wild creatures. The Parts page says where to look.")),
             new Page("diet", "Diet", List.of(
                     "Your mouth sets what you eat. Herbivores eat plants, carnivores eat meat, and omnivores eat both for a little less.",
@@ -69,16 +72,17 @@ public final class JournalGuide {
                     "When your pack is full, new friends wait at your Nest. Sneak and right-click the Nest to call one out when your pack has room.",
                     "Whistle at one creature until it says \"live at your Nest\" to keep it home. It roams near the Nest, guards it, gets fed and healed there, and frees a pack slot. Whistle at it again to bring it back.",
                     "A downed packmate can be revived: feed it within a minute, or get it out of danger. If nobody comes, it faints: it wakes at your Nest after a day there and 20 food from the store. A Healer halves the time.",
-                    "A creature good at one kind of work helps on the road too: a Guard draws attackers off you, a Hauler picks up drops, a Healer mends those who fall back. Look at a companion to see its field skill.",
+                    "A creature good at one kind of work helps on the road too: a Guard draws attackers off you, a Hauler picks up drops, a Healer mends those who fall back. Look at a companion to see its field skill.")),
+            new Page("pack_fight", "Your pack in a fight", List.of(
                     "Look at a creature to see its Might: one number for how strong it is, from its parts, your bond and your level. Your creatures gain health and attack each time you evolve. Look at a boss to see how you and your pack compare.",
                     "Companions read wind-ups too. They walk out of a sweep or a stomp. One it is aimed at sidesteps with fast legs or braces with armour, but not every time: a closer bond answers sooner.",
                     "Around a boss each has a place, from the word on its card. A Bruiser stands between it and you, a Striker goes for its side, a Runner circles until it is open, a Shooter keeps behind the Bruiser and a Healer stays far out.",
                     "Against a boss they save their best moves. Stand guard waits until it turns on someone weak, Maul for a long opening, Pin until you are close, and Roars and Charges to fill the stagger bar together.",
                     "In a fight, hold [key:orders] to tell your pack what to do, no whistle needed. Focus sends everyone at what you look at or last hit, and a quick tap does the same. All in holds nothing back. Fall back brings them to you.")),
             new Page("team", "Your team", List.of(
-                    "Craft a Kinship Charm from a bone, string and a gold nugget. Use it on another player to invite them, and they use theirs on you to accept.",
+                    "Sneak and right-click another player with an empty hand to invite them. They do the same to you to accept.",
                     "Teammates can share your Nest, and your pack defends them. A downed teammate is revived if you feed them within 30 seconds. A team builds one tribe and one town together.",
-                    "Press K for the team menu: see where everyone is, and turn teammate markers on or off. Whoever first offered the charm leads: they can name the team, pass the lead and remove members. Your team is also at the end of the journal's Pack page.")),
+                    "Press K for the team menu: see where everyone is, and turn teammate markers on or off. Whoever sent the first invite leads: they can name the team, pass the lead and remove members. Your team is also at the end of the journal's Pack page.")),
             new Page("growing", "Growing stronger", List.of(
                     "All the DNA you earn counts toward your level, even after you spend it. Levels come at 500, 1,350, 2,950 and 4,950 DNA, and they give you more pack slots.",
                     "Most DNA comes from firsts. Each species has five: meet one, impress one, defeat one, bond with them, and beat their alpha. The same hunt or meal again pays little.",
@@ -160,19 +164,23 @@ public final class JournalGuide {
                     "Force: plant a War Banner by day within 64 blocks of the city's gate. The siege opens at dusk. Martial cities respect it.",
                     "Mind the relation too. At -50 a city turns Hostile and your loyalty there stops at 50 until gifts and deliveries mend it.")),
             new Page("tidepool_dangers", "Dangers and mates", List.of(
-                    "Bigger fish hunt small Spawnlings. Slip into kelp, seagrass or sea pickles and a hunter loses you, unless it is right on top of you.",
-                    "To try on new swim parts, earn 20 DNA and press [key:stance] to call a mate. Swim to it and the Swim Editor opens.",
-                    "Out of the water you dry out. Before full size, a Spawnling that dries out washes back to its pool.")),
+                    "Bigger fish hunt small Spawnlings. Slip into kelp, seagrass or sea pickles and a hunter loses you, unless it is right on top of you. A hunter also breaks off from a Spawnling that wears what it fears, such as a spark gland or spikes.",
+                    "New swimmers come as you grow. A Ringfin circles three times, then darts in: bite it as it passes. A Leechling rides your back and drinks growth, never health. Dash, scrape past weeds or zap to throw it off, then eat it.",
+                    "A Spitfry keeps its distance and shoots slow spines: they break on kelp and blocks, so put weeds between you. A Bloatfin is harmless until bitten or crowded, then swells and shoves you away. Wait until it shrinks.",
+                    "To try on new swim parts, earn 20 DNA and press [key:stance] to call a mate. Swim to it and the Swim Editor opens. Out of the water you dry out. Before full size, a Spawnling that dries out washes back to its pool.")),
             new Page("fighting", "Fighting", List.of(
                     "Wild creatures wind up before they strike. When one does, step aside: a lunge leaps where it aimed, so a late sidestep makes it miss.",
                     "Just before a creature strikes at you, its head glints. White can be braced or parried. Red can't, so get out of its way. The bigger the creature and the hit, the longer it winds up.",
                     "Alphas, giants and the apex have a stagger bar. Fill it with hits and the creature falls, stunned and open. Strike then.",
                     "Where you hit matters. Armoured sides take less and soft sides more, and a creature that has just struck is open for a moment.",
-                    "Alphas, giants and the apex go for whoever hurts them most. Healing, eating in their sight and getting someone up draw them too. One snorts when it turns on someone new, and it charges or spits at whoever keeps shooting from afar.",
-                    "Giants and the apex have a tough hide. Their armour stops most of a bite and turns shots away. Dodge a big move, then strike while they pant, pale and with their head down.",
-                    "A boss can't be hurt from where it can't get at you, such as a high pillar. Your hits clang, and it recovers. Fly close above it and they count. Some stomp hard enough to shake you off a narrow column.",
-                    "Heal twice in front of one and it comes for you. If it lands you are Shaken, and can't heal for 6 seconds. Eat out of its sight, or have a Guard taunt it. Brace too often and it breaks your guard: that move glints red.",
-                    "Worn down, giants and apexes roar to throw you back, then fight harder. An apex links two moves, then rests longer. An alpha calls its herd at half health. Each extra player who hurts a boss makes it tougher for that fight.")),
+                    "Alphas, giants and apexes are bosses: the Boss fights page says how they fight. An alpha calls its herd at half health.")),
+            new Page("bosses", "Boss fights", List.of(
+                    "Giants and apexes have a tough hide. Their armour stops most of a bite and turns shots away. Dodge a big move, then strike while they pant, pale and with their head down. One opens about every 12 seconds.",
+                    "A boss goes for whoever hurts it most. Healing, eating in its sight and getting someone up draw it too. It snorts when it turns on someone new, and charges or spits at whoever keeps shooting from afar.",
+                    "It can't be hurt from where it can't reach you, such as a high pillar: your hits clang. Heal twice in its sight and it comes for you, and a hit leaves you Shaken, unable to heal for 6 seconds. Brace too often and it breaks your guard.",
+                    "Bosses fight in phases. Each new one starts with a roar that throws everyone back and empties the stagger bar. A giant has two: from half health its stomp lands twice, and it throws earth at shooters.",
+                    "An apex has three. In the second it links two moves, then rests longer. In the third it rests less and uses its signature move. The Undertow surges through water and pulls you in. The Highwing dives where its shadow falls.",
+                    "Every extra player who hurts a boss makes it tougher for that fight, so a crowd doesn't make it easy. Give each of you a job: one takes its eye, one fills the stagger bar, one keeps the others standing.")),
             new Page("evade", "Evade", List.of(
                     "Tap [key:evade] to sidestep the way you are moving, or backwards if you stand still. Hits pass through you for a moment.",
                     "Hold [key:evade] to brace. It stops light hits from the front and halves heavy ones; with a shell, plates or armoured legs it stops both. A creature over twice your size hits harder, and its heavy hits can't be held.",
@@ -220,28 +228,35 @@ public final class JournalGuide {
                     "A Barracks gives your town 4 Guard Posts. Place them on town land and hang a Guard's Shield (or any shield) for a Warden, a Tribe Bow (or any bow) for a Watcher, or nothing for a Brawler.",
                     "A Watchtower sees raids coming a dusk earlier. With a Bone Whistle in hand, hold [key:orders] to order your guards.",
                     "To take a rival city by force, plant a War Banner by day within 64 blocks of its gate. The siege opens at dusk, and while the banner stands, a failed night keeps half the siege meter.",
+                    "A walled city has siege engines: ballistae on its gatehouses and corners, and in a full city catapults behind the wall and fire pots over the gates. Each falls silent if its crew goes down. Siege vehicles says how to break them.",
+                    "Your town can have the same engines. Craft a Ballista, Wall Catapult or Fire Pots and set it on a bare Guard Post. The ballista and pots need a high post; the catapult works anywhere. The post's guard works it when raiders come.")),
+            new Page("siege_vehicles", "Siege vehicles", List.of(
                     "By day, use your War Banner to open the siege camp. Your crews assemble vehicles there from your town's blueprints, at a Workshop's cost and time. A war party has three places for vehicles with a siege part or plating.",
                     "A ram breaks a gate and a catapult hits engines. A bolt thrower shoots where its rider looks. Bring a siege tower to a shut gate's side of the wall and use it: it takes you over to the winch, and 10 seconds there open the gate.",
-                    "A walled city has siege engines: ballistae on its gatehouses and corners, and in a full city catapults behind the wall and fire pots over the gates. Each needs its crew, and falls silent if they go down.",
                     "An engine warns you first: a line for a bolt, a ring on the ground for a stone or fire. Bring a crewed catapult: one hit silences an engine for 8 seconds, and three knock it out until day.",
                     "Engines pick vehicles before people, even an empty one: park a spare in range as a decoy. By day the crews shoot at vehicles only, so bring catapults and knock out what you can. An engine still standing at dusk is in the fight.",
                     "A ram or tower at the wall brings out the city's war wagon, once a night, from a side gate. Knock it out or bring down its crew. A crewed war vehicle in the square stops guards from winning the siege meter back.",
-                    "A vehicle beaten in a siege or raid is only knocked out. It is towed home when the fighting is over. Use it by a Vehicle Workshop to mend it for a quarter of its cost.",
-                    "Your town can have the same engines. Craft a Ballista, Wall Catapult or Fire Pots and set it on a bare Guard Post. The ballista and pots need a high post; the catapult works anywhere. The post's guard works it when raiders come.")),
+                    "A vehicle beaten in a siege or raid is only knocked out. It is towed home when the fighting is over. Use it by a Vehicle Workshop to mend it for a quarter of its cost.")),
             new Page("spire", "The Unity Spire", List.of(
                     "The Civilization stage ends at the Unity Spire. Every city on your Atlas that you win hangs a banner there. Cities your allies hold count too, up to the number of your own.",
                     "Build the Spire from its Blueprint at the Town Hall: 160 materials and 60 wealth, in the Temple district. Use the Spire Stone at its foot to count the banners.",
                     "When every banner is in, your leader uses the Spire Stone to raise the last one. That ends the stage and pays 500 DNA.",
                     "At the next nightfall, with one of you near, a star falls close to the Spire. Take the Star Core from its crater and keep it safe: it powers what comes next.")),
-            new Page("voyage", "Launch Pad and ships", List.of(
+            new Page("voyage", "Launch Pad and your ship", List.of(
                     "Craft a Launch Pad from the Star Core with iron, obsidian and an Eye of Ender, and place it on your town's land. That starts the Voyage stage. Each town has one pad, with a landing deck round it.",
-                    "Use the pad and it builds a Dart, a small ship, from what is in the chests beside it or on you. Step in to fly: the ship turns to where you look, W goes, jump climbs, sneak gets out. Sneak and use it for its cargo.",
-                    "Use the pad again to call your ship back from anywhere. If it is wrecked, its cargo falls where it went down and the pad builds it again for half the cost. Hold [key:look] to look round without turning the ship. On foot the same key evades.")),
-            new Page("galaxy", "The galaxy map", List.of(
+                    "Use the pad and it builds a Dart, a small ship, from what is in the chests beside it or on you. Step in to fly, and sneak to get out. Sneak and use the ship for its cargo.",
+                    "Use the pad again to call your ship back from anywhere. If it is wrecked, its cargo falls where it went down and the pad builds it again for half the cost.",
+                    "The gold line at the top of your screen is the stage's goal: take the Waymarks' marks, then rekindle the Kiln. Under it are your next steps. They count for your whole team, so a crew reads the same road.")),
+            new Page("flight", "Flying your ship", List.of(
+                    "The ship comes round to where you look, as fast as it can turn. W goes, S backs off, A and D swing the view and jump climbs. Hold [key:look] to look about without steering: let go and the view swings back. On foot the same key evades.",
+                    "In first person you sit in a real cockpit, with live screens and open glass. In third person you watch from behind the ship. A heavy ship turns slower: more engines, or more power to them, turn it faster.",
+                    "Only the pilot steers: the owner, or a friend Crew lets fly who sits down first. Everyone else takes the next free seat. [key:seat] moves you along, and [key:inside] gets you up to walk about the ship, even in flight.",
+                    "Climb past the clouds to y 320 and you leave the sky for the Deep. Fly into a planet's air to come down over its land.")),
+            new Page("galaxy", "The galaxy map and warps", List.of(
                     "Press [key:map] in the pilot's seat to open the galaxy map. It opens on your star and its planets. Pick one to set a course to it. Scroll out, or press Galaxy, to see the stars: drag to move, right-drag to turn, scroll to zoom.",
                     "Pick another star to warp there. The circle round your ship is how far your drive goes. A longer warp costs more energy, but a full tank always makes any your drive can. Land on two planets that need your drive to learn the next one.",
                     "A dim star is one you have only seen. Warp there to chart it: you learn its name and its planets, and see the stars around it. The first pilot to chart a star is remembered on every map.",
-                    "Warp from above the clouds or from space. It takes ten seconds: stay at the helm. Going home is free from anywhere.")),
+                    "Warp from above the clouds or from space. It takes ten seconds: stay at the helm, or it stops and costs nothing. Going home is free from anywhere. A star an empire holds has a Hail button: see Talking with empires.")),
             new Page("deep", "Flying in space", List.of(
                     "Climb to y 320 and you leave the sky for the Deep, the space between planets. The strip at the top shows which way each planet is and how far. Your course is the gold one.",
                     "Fly into a planet's air to come down over the land below you. Keep away from the sun: its heat gets through the hull.",
@@ -258,7 +273,7 @@ public final class JournalGuide {
                     "Rekindling gives you a Kiln Fire to carry home, the Kindler mark on your Lineage, and the Starseed. Use the Starseed by water on any world to hatch your next generation there. It is never used up.",
                     "The forge's voice, the Forgeheart, speaks to your town and gives it the Kindling. Fit it to a ship's belt and use it over a planet to make it Living at once. Your town has 42 uses, for good. Use the hearth again to hear the Forgeheart.")),
             new Page("shipyard", "The Shipyard", List.of(
-                    "Use the Launch Pad while your ship stands on it to open the Shipyard. Ships are built from modules, one to a cell. Press one in the list, then click a gold face to join it there. R turns it, F flips it, and Mirror builds both sides at once.",
+                    "Use the Launch Pad while your ship stands on it to open the Shipyard. The First ship guide lights what to do next. Press a module in the list, then click a gold face to join it there. R turns it, F flips it, and Mirror builds both sides.",
                     "The flight check says what is wrong. Nothing is built with a red line. Fix, Add or Go beside a line helps with it. You need a cockpit, bay door, reactor, star drive, engine and energy cell, with landing gear to carry the mass.",
                     "Mass takes away speed, turning and reach; engines push back. Point at a number to see why. Every module runs on the reactor's power. You pay for what you add, and what you take off comes back in full.",
                     "Start from a Dart, a Hauler or an Ark, or from an empty space. Press What do you want? to list what helps. Locked modules say how to get them. Copy makes a share code for a friend.")),
@@ -299,13 +314,37 @@ public final class JournalGuide {
                     "Every planet has two gauges, air and heat, and is best at 50 of each. Founding a colony teaches the Air Pump, Air Vent, Heater and Cooler. Stand them within 48 blocks of it: each moves its gauge 2 every dawn, and 5 count on one planet.",
                     "A planet goes from Barren to Sheltered, Settled and Living, for every team there. Each level needs a row of life by a colony: 8 each of a small plant, a bush and a tree, and 4 each of two grazers and a hunter. Each row needs new kinds.",
                     "A better planet holds more colonies, up to 3, and they make more. Its ground greens, its hazards slow, and on a Living planet they are gone. Leave a row empty for 3 dawns and the planet slips back, but nothing you built is lost.",
-                    "From rank 3 a ship can carry climate tools. The Cloud seeder and Vaporiser move air up and down, the Ember strike and Frost comet move heat, by 4 a use. Your team can push each gauge once a day. Life still has to hold what you push.",
-                    "The Shaper raises, lowers, levels or smooths the ground under your ship: scroll through the four. The River line digs a channel from where you use it first to where you use it next. Neither touches what anyone built or claimed.",
-                    "The Tinter paints the land under your ship with another biome, from those the planet's level allows. Wild creatures follow it. Once a planet is Living and only your team lives there, its Outpost block can also colour the whole sky and sea.")),
-            new Page("empires", "Spice and empires", List.of(
+                    "Your ship can push a planet faster from above: see Planet tools. Bring creatures for the rows with the Lift beam.")),
+            new Page("planet_tools", "Planet tools", List.of(
+                    "From rank 3 a ship can carry tools that change a planet from above. Fit them on its belt in the Shipyard, fly over the planet and use them. None of them touches what anyone built or claimed.",
+                    "The Cloud seeder and Vaporiser push a planet's air up or down by 4, and the Ember strike and Frost comet its heat. Your team can push each gauge once a day, and life still has to hold what you push.",
+                    "The Shaper raises, lowers, levels or smooths the ground under your ship: scroll through the four. The River line digs a channel from where you use it first to where you use it next, up to 64 blocks, and fills it from the sea or a spring.",
+                    "The Tinter paints the land under your ship with another biome, from those the planet's level allows. Wild creatures follow it. Once a planet is Living and only your team lives there, its Outpost block can also colour the whole sky and sea.",
+                    "The Kindling, the Kiln's gift, makes a planet Living at once. Your town shares 42 uses for good, so spend them where your team will live.")),
+            new Page("empires", "Spice and Trade Posts", List.of(
                     "Every planet grows a spice. Your colony gathers it each dawn: use the Outpost block to collect it. Carry it to a Trade Post, the pavilion near a planet's landing zone, and sell it to the envoy by the lot of 4.",
                     "A post pays little for its own planet's spice, more for spice from further stars and for the one its empire craves. Prices drift each day and drop as you sell. The first sale of each spice pays DNA.",
-                    "Four empires run the posts. Gifts of spice raise your standing: ally at 70, or go to war and beat three war parties. The Gloam hold the Kiln, and their cordon bars its hearth until you beat it or make peace.")),
+                    "Many empires share the galaxy, each with its own temper and stars. Gifts of spice raise your standing with one. Talk to its envoy, or hail it from the galaxy map, for trade, jobs and treaties.")),
+            new Page("hailing", "Talking with empires", List.of(
+                    "At a star an empire holds, press Hail on the galaxy map. Its envoy at a Trade Post opens the same talk. The first of your town to speak to an empire makes first contact, and is named there.",
+                    "The first time, choose how to greet them: friendly, proud or plain. Each kind of empire takes it its own way. The speaker's mood shows in its eyes, how it stands and what it says.",
+                    "Pick a topic: Trade, Jobs, Diplomacy, Shipyard or Ask. Ask about their people to learn what they honour and won't forgive, or about their stars to put them on your town's map.",
+                    "Under the speaker, the meter shows your standing, where a pact, an alliance, peace and war lie, and what they last heard of your town. They hear of your deeds: a Scholar likes stars charted, a Warden worlds raised.",
+                    "They hail you too: a line waits on your screen until you answer with [key:map], for up to three days. An empire always warns you before it declares war. From afar it is talk only: trade and treaties need their star or post.")),
+            new Page("empire_jobs", "Jobs", List.of(
+                    "Empires have work: deliver spice, survey a planet's species, chart a star, bring down Corsairs or meet another empire. Hail one and open Jobs. Your home town has jobs too, on the galaxy map at your home star.",
+                    "Three jobs are open at once, and a job never runs out: it waits until it is done. The four empires that run the Trade Posts each ask three favours of their own first, one at a time.",
+                    "Jobs belong to your town, so the whole team works on them. When one is done, go back to whoever gave it and hand it in for [money] and their good will.")),
+            new Page("diplomacy", "Pacts, alliances and war", List.of(
+                    "At standing 20 an empire signs a trade pact: its posts pay a tenth more. An embassy costs 32 [money], from your town fund or your purse, and raises your standing by 1 a day.",
+                    "At 70 you can ally. After 10 days an ally gives you a border star, once, and it can lend you a ship that flies beside you on every planet. Your rank sets how many: 1, up to 4.",
+                    "Sell 30 lots of spice along a pact and you can buy one of their stars that isn't their home. A star where your town has the most colonies is yours too, and your stars and colonies are never taken.",
+                    "War ends the pact and the embassy. Beat three of their war parties and they cede the star, or their nearest one. Make peace under Diplomacy. Your weapons hurt another team's ship only while your towns are at war.")),
+            new Page("raiders", "Corsairs, raids and the Gloam", List.of(
+                    "Corsairs are raiders in the sky, more often round far stars. They circle and shoot. Bring them down with your weapons, or fly off until they give up. Your first one leaves its Ward shield for your Shipyard.",
+                    "A colony may be raided, or a blight may drive its wild creatures mad, at most once a day and never while your whole team is offline. Get there within 5 minutes and keep them off the Outpost block. Two Watchtowers settle it without you.",
+                    "The Gloam hold the Kiln. At war with them, their raiders meet you by their border and on the outer planets, once a day, and their cordon bars the Kiln's hearth until you beat it or make peace. They never come onto Living land.",
+                    "Some raiders you beat leave a hulk adrift: see Makers, licences and hulks.")),
             new Page("money", "Your purse", List.of(
                     "Cities and empires price things in [money]. They are a number in your purse, not an item: they take no room, and you can't drop them or lose them when you die. Open your purse from the journal's You page, your Town Hall or any envoy.",
                     "You earn them by selling spice, by selling Keepsakes to market keepers, by doing jobs and from some ship powers. You spend them on market goods, spice, licences, ships, embassies and stars.",
@@ -315,6 +354,11 @@ public final class JournalGuide {
                     "Entering Voyage settles your philosophy, from the paths you took in the four stages before it. Civilization's path is how your town won most of its cities. It never changes, and it's in the journal's Deeds tab.",
                     "Each philosophy has one ship power. Press [key:power] at the helm to use it, once a day, for no energy. Empires whose ways match yours start out liking you a little more, and opposite ones a little less.",
                     "Badges count what you do in Voyage. Each has three tiers, and each tier pays DNA once. Tiers add up to your rank, from 1 to 10, which opens better ship tools and a bigger fleet.")),
+            new Page("ranks", "Ranks", List.of(
+                    "Every badge tier adds points, and points add up to your rank, from Fledgling at 1 to Luminary at 10. Ranks only go up. The Deeds tab shows your rank and what the next one needs.",
+                    "Rank 3 opens the Beam, the Seeker, the climate tools, the Shaper and the River line. Rank 4 opens class B ships and a second allied ship. Rank 5 gives a fourth ship in your hangar.",
+                    "Rank 6 opens the Ground bomb. Rank 7 opens class C ships and a third allied ship. Rank 8 gives a fifth ship, and rank 9 a fourth allied ship.",
+                    "Badges come from all you do out there: charting, surveying, trading, jobs, peace and war. Many lives counts how many different badges you hold, so try a bit of everything.")),
             new Page("migration", "Moving your Nest", List.of(
                     "At levels 2, 3 and 4 you catch a Migration Scent: a pouch that points, like a compass, to a site for a new Nest.",
                     "Follow it and place a Nest there within 3 days, with at least half your pack beside you. It pays DNA, and the new Nest has more room for waiting creatures.",
@@ -362,11 +406,12 @@ public final class JournalGuide {
 
     public static final List<Chapter> CHAPTERS = List.of(
             new Chapter("tide_pool", List.of("tidepool_grow", "tidepool_dangers", "tidepool_ashore")),
-            new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "team", "growing",
-                    "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "evade", "stealth", "giants", "style", "downed", "apex", "nether")),
+            new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "pack_fight", "team", "growing",
+                    "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "bosses", "evade", "stealth", "giants", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
-            new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence",
-                    "orders", "spire", "voyage", "galaxy", "deep", "planets", "shipyard", "dry_dock", "ship_makers", "ship_inside", "docking", "ship_power", "ship_tools", "colonies", "terraforming", "empires", "money", "deeds", "kiln")),
+            new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence", "siege_vehicles", "orders", "spire")),
+            new Chapter("voyage", List.of("voyage", "flight", "ship_tools", "deep", "galaxy", "planets", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
+                    "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "planet_tools", "diplomacy", "raiders", "ship_makers", "deeds", "ranks", "kiln")),
             new Chapter("journal", List.of("journal")));
 
     /**

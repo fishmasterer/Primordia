@@ -13,6 +13,14 @@ import java.util.random.RandomGenerator;
 public final class RivalRules {
     private RivalRules() {}
 
+    /** How many chunks round a rival's camp chunk are its land: no one founds a tribe or places a Nest there. */
+    public static final int CAMP_LAND_CHUNKS = 1;
+
+    /** Whether block {@code x, z} is on the land of a camp at block {@code campX, campZ} (same dimension). */
+    public static boolean onCampLand(int campX, int campZ, int x, int z) {
+        return Math.abs((campX >> 4) - (x >> 4)) <= CAMP_LAND_CHUNKS && Math.abs((campZ >> 4) - (z >> 4)) <= CAMP_LAND_CHUNKS;
+    }
+
     /** DNA for winning a rival, the same on every route so peaceful play is never the weaker choice. */
     public static final int WIN_DNA = 150;
 
