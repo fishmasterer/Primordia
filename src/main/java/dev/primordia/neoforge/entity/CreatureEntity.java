@@ -1656,8 +1656,9 @@ public class CreatureEntity extends TamableAnimal {
             if (getOwner() == null && getOwnerUUID() != null) return; // owner offline: wait for them
             // Forgiving downs (0.25): a companion's clock stops while an ally stands with it, and if it runs out with
             // nothing hunting it, it gets up on its own. Town and siege guards keep their own rules.
-            // Near a boss fight the clock never waits and never kills (see RecoveryRules.PACK_SPARED_RANGE).
-            if (isTame() && !bossDown && dev.primordia.neoforge.util.Ticks.every(this, 20)) bossDown = BossRecovery.fightNear(this);
+            // Where death is for good, near a boss fight the clock never waits and never kills (see RecoveryRules.PACK_SPARED_RANGE).
+            // Where it faints instead, a boss fight is no different: it would only come back into it for ever.
+            if (isTame() && !bossDown && dev.primordia.neoforge.util.Ticks.every(this, 20)) bossDown = spared();
             if (isTame() && !bossDown && dev.primordia.neoforge.form.Forms.allyHolding(this)) return;
             if (--downedTicks <= 0 && isTame() && (bossDown || !dev.primordia.neoforge.form.Forms.threatened(this))) {
                 getUp((float) CompanionRules.SELF_RECOVER_HEALTH);
@@ -1936,10 +1937,15 @@ public class CreatureEntity extends TamableAnimal {
             downedTicks = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.DOWNED_SECONDS) * 20;
             setTarget(null);
             getNavigation().stop();
-            bossDown = isTame() && BossRecovery.fightNear(this);
+            bossDown = isTame() && spared();
             if (getOwner() instanceof ServerPlayer owner) {
                 Notify.alert(owner, Notify.text(bossDown ? "entity.creature_entity.down_gets_up_in_seconds" : "entity.creature_entity.down_feed_within_seconds", getName().getString(), downedTicks / 20).withStyle(net.minecraft.ChatFormatting.RED));
             }
+            return;
+        }
+        // Falling out of the world leaves nobody to feed, so there it faints at once.
+        if (!level().isClientSide && source.is(net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD) && dev.primordia.neoforge.nest.Fainting.faints(this)) {
+            dev.primordia.neoforge.nest.Fainting.faint(this);
             return;
         }
         if (!level().isClientSide) {
@@ -2100,10 +2106,31 @@ public class CreatureEntity extends TamableAnimal {
         if (getOwner() != null) teleportNear(getOwner().blockPosition(), 2);
     }
 
-    /** The downed clock ran out with no rescue. The one place that decides what becomes of it: it dies for real. */
+    /**
+     * The downed clock ran out with no rescue. The one place that decides what becomes of it: a player's own creature
+     * faints and recovers at the Nest, anything else (or with permanent death on) dies for real.
+     */
     private void downedUnrescued() {
+        if (dev.primordia.neoforge.nest.Fainting.faints(this)) {
+            dev.primordia.neoforge.nest.Fainting.faint(this);
+            return;
+        }
         entityData.set(DOWNED, false);
         hurt(damageSources().genericKill(), Float.MAX_VALUE);
+    }
+
+    /** Whether the boss fight near it gets it up again by itself: only where it would otherwise die for good. */
+    private boolean spared() { return !dev.primordia.neoforge.nest.Fainting.faints(this) && BossRecovery.fightNear(this); }
+
+    /** Before it is saved to recover: no longer down, burning or poisoned, and at the health it wakes with. */
+    public void wakeForRecord() {
+        entityData.set(DOWNED, false);
+        downedTicks = 0;
+        ejectPassengers();
+        stopRiding();
+        removeAllEffects();
+        clearFire();
+        setHealth(getMaxHealth() * dev.primordia.core.nest.Recovery.WAKES_AT);
     }
 
     /** A town guard gets up after being downed, at {@code healthShare} of its health (civilization guards: once a night). */

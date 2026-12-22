@@ -10,11 +10,15 @@ import dev.primordia.core.galaxy.SystemLayout;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.ShipPart;
+import dev.primordia.core.voyage.ship.CrewRights;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.Skyfall;
 import dev.primordia.neoforge.civ.Towns;
+import dev.primordia.neoforge.entity.NestBlock;
 import dev.primordia.neoforge.stage.Stages;
+import dev.primordia.neoforge.team.Teams;
 import dev.primordia.neoforge.voyage.Galaxies;
+import dev.primordia.neoforge.voyage.Hangars;
 import dev.primordia.neoforge.voyage.Jumps;
 import dev.primordia.neoforge.voyage.Landings;
 import dev.primordia.neoforge.voyage.PlanetLife;
@@ -351,6 +355,67 @@ public final class DeepGameTests {
                     Warps.forTestsHurry(p);
                     check(helper, Deep.systemOf(p).orElseThrow().equals(home), "At the home star");
                 }))
+                .thenExecute(c::cleanUp).thenSucceed();
+    }
+
+    /** A friend with the right flies the owner's ship, the owner aboard: down onto a planet, up again, and by a warp to another star. */
+    @GameTest(template = "floor", batch = "deep_friend", timeoutTicks = 60000)
+    public static void aFriendLandsAndWarpsTheOwnersShip(GameTestHelper helper) {
+        Crew c = new Crew(helper);
+        ServerPlayer owner = c.p, p = TestPlayers.mock(helper);
+        ServerLevel deep = Deep.level(p.server), end = p.server.getLevel(Level.END);
+        var galaxy = Galaxies.galaxy(p.server);
+        Star home = galaxy.home(), near = galaxy.role(Star.Role.NEAR);
+        SystemLayout l = Deep.layout(p.server, home);
+        SystemLayout.Body other = l.body("primordia:the_end").orElseThrow();
+        double beside = other.x() + other.air() + 30, inside = other.x() + other.air() - 2;
+        double[] above = l.above(other, SystemLayout.up(0, 0, 150)), out = Deep.layout(p.server, near).arrival(home.x() - near.x(), home.y() - near.y());
+        var d = Voyage.Data.get(p.server);
+        java.util.function.BooleanSupplier flying = () -> p.getVehicle() instanceof ShipEntity s && s == c.ship() && s.getControllingPassenger() == p && owner.getVehicle() == s;
+        step(c, () -> {
+            c.after.add(() -> {
+                p.stopRiding();
+                Teams.leave(p);
+                Voyage.forTestsForget(p.server, null, List.of(p.getUUID()));
+                Galaxies.forTestsForget(p.server, List.of(p.getUUID()), near.address());
+            });
+            Teams.useCharm(owner, p);
+            Teams.useCharm(p, owner);
+            Stages.markCompleted(p, dev.primordia.core.stage.Stage.CIVILIZATION);
+            NestBlock.hatch(p);
+            p.teleportTo(owner.getX(), owner.getY(), owner.getZ());
+            Hangars.setCrew(owner, CrewRights.MINE.withFly(CrewRights.Access.TEAM));
+            c.refit(ShipPart.DEEP_DRIVE, 3);
+            owner.stopRiding();
+            check(helper, p.startRiding(c.ship(), true) && owner.startRiding(c.ship(), true) && flying.getAsBoolean(), "The friend at the helm, the owner behind");
+            for (double[] at : new double[][]{{beside, other.z()}, {inside, other.z()}, {above[0], above[2]}, {out[0], out[2]}}) c.hold(deep, at[0], at[1]);
+            c.hold(end, 0, 0);
+        }).run();
+        helper.startSequence()
+                .thenWaitUntil(() -> check(helper, Crew.ready(deep, beside, other.z()) && Crew.ready(deep, inside, other.z()) && Crew.ready(deep, above[0], above[2])
+                        && Crew.ready(deep, out[0], out[2]) && Crew.ready(end, 0, 0), "Waiting for the way to load"))
+                .thenExecute(step(c, () -> check(helper, Jumps.carry(p, c.ship(), deep, new Vec3(beside, other.y(), other.z()), 0, 0, 0).isPresent(), "To the planet's side")))
+                .thenWaitUntil(() -> check(helper, p.level() == deep && flying.getAsBoolean(), "Waiting to be seated there"))
+                .thenExecute(step(c, () -> c.fly(inside, other.y(), other.z())))
+                .thenWaitUntil(() -> check(helper, p.level() == end && flying.getAsBoolean(), "Waiting for the landing"))
+                .thenExecute(step(c, () -> {
+                    d.beacon(owner.getUUID(), "minecraft:the_end").ifPresent(b -> c.after.add(() -> end.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState())));
+                    d.beacon(p.getUUID(), "minecraft:the_end").ifPresent(b -> c.after.add(() -> end.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState())));
+                    c.fly(0, DeepRules.LEAVE + 1, 0);
+                }))
+                .thenWaitUntil(() -> check(helper, p.level() == deep && flying.getAsBoolean(), "Waiting to be up again"))
+                .thenExecute(step(c, () -> {
+                    check(helper, Warps.choose(p, "#" + near.address()), "On the owner's drive and energy");
+                    Warps.forTestsHurry(p);
+                }))
+                .thenWaitUntil(() -> check(helper, Deep.systemOf(p).filter(near::equals).isPresent() && flying.getAsBoolean(), "Waiting for the warp"))
+                .thenExecute(step(c, () -> {
+                    check(helper, d.ship(owner.getUUID()).orElseThrow().fuel() == 1 && d.ship(p.getUUID()).isEmpty(), "Paid by the owner's ship, and the friend still has none");
+                    check(helper, Galaxies.known(p).get(near.address()) == dev.primordia.core.galaxy.Charting.State.CHARTED
+                            && Galaxies.known(owner).get(near.address()) == dev.primordia.core.galaxy.Charting.State.CHARTED, "Charted for both");
+                    check(helper, Jumps.jump(p, "home") && p.level() == helper.getLevel(), "And home, to the owner's pad");
+                }))
+                .thenWaitUntil(() -> check(helper, flying.getAsBoolean(), "Waiting to be seated at home"))
                 .thenExecute(c::cleanUp).thenSucceed();
     }
 

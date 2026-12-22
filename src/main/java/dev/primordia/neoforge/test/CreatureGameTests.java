@@ -2439,9 +2439,9 @@ public final class CreatureGameTests {
         });
     }
 
-    /** A pack creature downed in a boss fight gets back up when its clock runs out, with the boss and its owner beside it. */
+    /** A pack creature nobody gets up in a boss fight faints like anywhere else; it doesn't get up again by itself. */
     @GameTest(template = "floor", batch = "goal", timeoutTicks = 200)
-    public static void downedPackCreatureGetsUpInABossFight(GameTestHelper helper) {
+    public static void downedPackCreatureFaintsInABossFight(GameTestHelper helper) {
         ServerPlayer p = playerNear(helper);
         CreatureEntity pet = starterFor(helper, p);
         CreatureEntity apex = hurtBoss(helper, dev.primordia.core.progress.StageGoals.Rank.APEX, new BlockPos(3, 1, 6));
@@ -2449,11 +2449,12 @@ public final class CreatureGameTests {
         pet.hurt(helper.getLevel().damageSources().mobAttack(apex), 1000);
         if (!pet.isDowned()) pet.hurt(helper.getLevel().damageSources().generic(), 1000); // Peaceful, or it held on
         helper.assertTrue(pet.isDowned(), "Setup: the pack creature should be downed");
-        apex.setTarget(p); // still hunting its owner: without the boss rule the creature would die here
+        p.teleportTo(p.getX() + 9, p.getY(), p.getZ()); // nobody stands by it, so its clock runs
+        apex.setTarget(p); // still hunting its owner
         pet.setDownedTicksForTest(20);
         helper.runAfterDelay(40, () -> {
-            helper.assertTrue(pet.isAlive() && !pet.isDowned(), "It gets up mid-fight: alive " + pet.isAlive() + ", downed " + pet.isDowned());
-            helper.assertTrue(Math.abs(pet.getHealth() - pet.getMaxHealth() * 0.25) < 0.01, "Weaker than a revive: " + pet.getHealth());
+            helper.assertTrue(pet.isRemoved(), "It has gone home");
+            helper.assertTrue(dev.primordia.neoforge.nest.Fainting.recovers(p.server, p.getUUID(), pet.getUUID()), "And recovers");
             apex.discard();
             helper.succeed();
         });

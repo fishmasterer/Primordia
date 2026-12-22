@@ -66,7 +66,7 @@ public final class JournalGuide {
                     "Craft a Bone Whistle from a bone, a stick and string to give orders: follow, stay, hunt or gather.",
                     "When your pack is full, new friends wait at your Nest. Sneak and right-click the Nest to call one out when your pack has room.",
                     "Whistle at one creature until it says \"live at your Nest\" to keep it home. It roams near the Nest, guards it, gets fed and healed there, and frees a pack slot. Whistle at it again to bring it back.",
-                    "A downed packmate can be revived: feed it within a minute. If it goes down fighting an alpha, giant or apex, it gets back up on its own.",
+                    "A downed packmate can be revived: feed it within a minute, or get it out of danger. If nobody comes, it faints: it wakes at your Nest after a day there and 20 food from the store. A Healer halves the time.",
                     "A creature good at one kind of work helps on the road too: a Guard draws attackers off you, a Hauler picks up drops, a Healer mends the pack between fights. Look at a companion to see its field skill.")),
             new Page("team", "Your team", List.of(
                     "Craft a Kinship Charm from a bone, string and a gold nugget. Use it on another player to invite them, and they use theirs on you to accept.",
@@ -206,7 +206,7 @@ public final class JournalGuide {
                     "At the next nightfall, with one of you near, a star falls close to the Spire. Take the Star Core from its crater and keep it safe: it powers what comes next.")),
             new Page("voyage", "Launch Pad and ships", List.of(
                     "Craft a Launch Pad from the Star Core with iron, obsidian and an Eye of Ender, and place it on your town's land. That starts the Voyage stage. Each town has one pad.",
-                    "Use the pad with the materials to build a Dart, a small ship in your species' colours. Step in to fly: W goes where you look, jump climbs, sneak gets out. Sneak and use it to open its cargo bay.",
+                    "Use the pad and it builds a Dart, a small ship, from what is in the chests beside it or on you. Step in to fly: W goes where you look, jump climbs, sneak gets out. Sneak and use it to open its cargo bay.",
                     "Use the pad again to call your ship back from anywhere. If it is wrecked, its cargo falls where it went down and the pad builds it again for half the cost.")),
             new Page("galaxy", "The galaxy map", List.of(
                     "Press [key:map] in the pilot's seat to open the galaxy map. It opens on your star and its planets. Pick one to set a course to it. Scroll out, or press Galaxy, to see the stars: drag to move, right-drag to turn, scroll to zoom.",
@@ -229,14 +229,19 @@ public final class JournalGuide {
                     "Rekindling gives you a Kiln Fire to carry home, the Kindler mark on your Lineage, and the Starseed. Use the Starseed by water on any world to hatch your next generation there. It is never used up.")),
             new Page("shipyard", "The Shipyard", List.of(
                     "Use the Launch Pad while your ship stands on it to open the Shipyard. Ships are built from modules, one to a cell. Press one in the list, then click a gold point to place it. R turns it, F flips it, and Mirror builds both sides at once.",
-                    "The flight check says what is wrong. Red lines stop a refit, and Fix it turns the ship to the first one. You need a cockpit, bay door, reactor, star drive, engine and energy cell, with landing gear to carry the mass.",
+                    "The flight check says what is wrong. Nothing is built with a red line, and Fix it turns the ship to the first one. You need a cockpit, bay door, reactor, star drive, engine and energy cell, with landing gear to carry the mass.",
                     "Mass takes away speed, turning and reach; engines push back. Every module runs on the reactor's power. You pay for what you add, and what you take off comes back in full.",
                     "Start from a Dart, a Hauler or an Ark, or from an empty space. Hardpoints and tool mounts make the tool belt longer. Locked modules say how to get them. Copy makes a share code for a friend.")),
+            new Page("dry_dock", "The dry dock and your hangar", List.of(
+                    "Press Build and the dry dock puts the ship together, one module every 2 seconds. It takes what it needs from chests within 4 blocks of the pad, then from you. Short of something, it waits, and the pad says what is missing.",
+                    "Use the pad to see how far it has got, or to stop. A stopped ship goes back to how it was, and everything taken comes back. Nobody can board a ship while it is being built.",
+                    "Write plan in the Shipyard puts a ship on a sheet of paper. Craft a plan with more paper to copy it. Use one on your pad, or pick it in the Ships list, to work on that ship. A plan builds nothing until you press Build.",
+                    "You can own 3 ships, 4 from rank 5 and 5 from rank 8. One is out at a time, and the rest wait in the hangar with their cargo. In the Ships list, take one out, scrap an empty one or start a new one. Crew sets who else may fly your ship.")),
             new Page("ship_power", "Ship classes and power", List.of(
                     "The reactor sets a ship's class: A to start with, B from pilot rank 4 and C from rank 7. A higher class has more room to build. Keep 7 by 7 blocks clear above your pad, or a big ship is lifted. Press Board in the Shipyard to get in.",
                     "At the helm, [key:powerleft] and [key:powerright] pick a system, and [key:powermore] and [key:powerless] move a pip of the reactor's power. One short of pips runs slower but never stops. Two past full are a boost.",
                     "More to the engines flies and turns faster. More to the drive shortens the wait before a warp. The shield mends faster, weapons fire more often, and the Lift beam and scanner reach further.",
-                    "[key:seat] moves you to the next free seat, and the corner of the screen names it. Whoever sits at an engine station is the engineer and shares out the power while the pilot flies. The helm is always the owner's.")),
+                    "[key:seat] moves you to the next free seat, and the corner of the screen names it. Whoever sits at an engine station is the engineer and shares out the power while the pilot flies. The owner sets who may fly, and can take the helm back so.")),
             new Page("ship_tools", "Ship tools and weapons", List.of(
                     "Ships run on energy. The tank fills for free at your pad, your outposts and friendly Trade Posts, and slowly in daylight. Hops and tools use it.",
                     "In your ship the hotbar shows its tool belt. Pick a tool with the number keys or by scrolling. Attack fires weapons and use works the other tools. Press [key:swaphands] to get your own hotbar back.",
@@ -309,7 +314,7 @@ public final class JournalGuide {
                     "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "stealth", "giants", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
             new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence",
-                    "orders", "spire", "voyage", "galaxy", "deep", "planets", "shipyard", "ship_power", "ship_tools", "colonies", "terraforming", "empires", "deeds", "kiln")),
+                    "orders", "spire", "voyage", "galaxy", "deep", "planets", "shipyard", "dry_dock", "ship_power", "ship_tools", "colonies", "terraforming", "empires", "deeds", "kiln")),
             new Chapter("journal", List.of("journal")));
 
     /**

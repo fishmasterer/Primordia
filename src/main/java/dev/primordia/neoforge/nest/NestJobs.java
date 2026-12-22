@@ -54,6 +54,8 @@ public final class NestJobs {
     public static final String NO_CHEST = "no_chest";
     /** The planet is Barren and the resident isn't from there: it rests until the planet is Sheltered. */
     public static final String BARREN = "barren";
+    /** It fainted and is getting well. */
+    public static final String RECOVERING = "recovering";
     /** A Healer won't get a downed creature up with an enemy this close. */
     public static final String ENEMY_NEAR = "enemy_near";
 
@@ -129,9 +131,14 @@ public final class NestJobs {
             for (Resident r : all) if (level.getEntity(r.id()) instanceof CreatureEntity c && lives(c)) sync(nest, c);
     }
 
-    /** Whether a resident can't work where this Nest stands ({@code PlanetNests}). Its pin is kept for when it can. */
+    /** Whether a resident fainted and is getting well. */
+    static boolean recovers(NestBlockEntity nest, UUID id) {
+        return nest.getLevel() instanceof ServerLevel level && Fainting.recovers(level.getServer(), nest.owner(), id);
+    }
+
+    /** Whether a resident can't work: this planet is Barren to it ({@code PlanetNests}), or it is recovering. Its pin is kept for when it can. */
     static boolean barred(NestBlockEntity nest, Resident r) {
-        return nest.getLevel() instanceof ServerLevel level && dev.primordia.neoforge.voyage.PlanetNests.barred(level, r);
+        return nest.getLevel() instanceof ServerLevel level && (dev.primordia.neoforge.voyage.PlanetNests.barred(level, r) || recovers(nest, r.id()));
     }
 
     /** Puts the Nest's word on a loaded resident: its role, and the building or guarding job that runs it. */
