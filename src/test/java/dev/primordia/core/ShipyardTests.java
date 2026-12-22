@@ -36,6 +36,7 @@ import dev.primordia.core.voyage.ship.ShipCost;
 import dev.primordia.core.voyage.ship.ShipFixes;
 import dev.primordia.core.voyage.ship.ShipFixes.How;
 import dev.primordia.core.voyage.ship.ShipJob;
+import dev.primordia.core.voyage.ship.ShipAnim;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.core.voyage.ship.ShipLayout.Placed;
 import dev.primordia.core.voyage.ship.ShipReasons;
@@ -79,6 +80,7 @@ public final class ShipyardTests {
         snapping();
         models();
         walking();
+        moving();
         records();
         rooms();
         ride();
@@ -387,7 +389,7 @@ public final class ShipyardTests {
             var seats = ShipMesh.model(l).seats();
             check("everyone aboard the " + l.name() + " has a seat", seats.length == ShipStats.of(l).seats());
             boolean covered = true;
-            for (ShipMesh.Face f : ShipMesh.model(l).faces()) for (float[] at : f.corners()) covered &= body.parts().stream().anyMatch(p -> Math.abs(at[0] / 16 - p.x()) <= p.width() / 2 + 0.3
+            for (ShipMesh.Face f : ShipMesh.model(l).faces()) if (f.box().mat() != ShipMesh.Mat.FLAME) for (float[] at : f.corners()) covered &= body.parts().stream().anyMatch(p -> Math.abs(at[0] / 16 - p.x()) <= p.width() / 2 + 0.3
                     && Math.abs(at[2] / 16 - p.z()) <= p.width() / 2 + 0.3 && at[1] / 16 >= p.y() - 0.3 && at[1] / 16 <= p.y() + p.high() + 0.3);
             check("a click on any of its modules lands", covered);
         }
@@ -756,6 +758,75 @@ public final class ShipyardTests {
         }
     }
 
+    /** What moves on a ship, and that a still one looks as it always did. */
+    static void moving() {
+        for (Hull h : Hull.values()) {
+            ShipLayout l = ShipLayout.starter(h).with(ShipPart.PULSE_CANNON);
+            ShipMesh.Model m = ShipMesh.model(l);
+            boolean same = true, flames = false;
+            for (var f : m.faces()) {
+                if (f.box().mat() == ShipMesh.Mat.FLAME) flames |= !ShipAnim.Moment.STILL.gone(f.motions());
+                else for (float[] c : f.corners()) {
+                    float[] at = c.clone();
+                    ShipAnim.Moment.STILL.place(f.motions(), at);
+                    same &= java.util.Arrays.equals(at, c) && ShipAnim.Moment.STILL.bright(f.motions()) == 1;
+                }
+            }
+            check(h.id + " standing still looks as it is built", same && !flames);
+            ShipAnim.Running r = new ShipAnim.Running();
+            r.tell(ShipAnim.On.THROTTLE, 1);
+            r.tell(ShipAnim.On.TURN, 1);
+            r.tell(ShipAnim.On.ENERGY, 1);
+            for (int i = 0; i < 30; i++) r.tick();
+            ShipAnim.Moment now = r.at(1);
+            double tail = m.faces().stream().filter(f -> f.box().mat() != ShipMesh.Mat.FLAME).flatMap(f -> java.util.Arrays.stream(f.corners())).mapToDouble(c -> c[2]).min().orElseThrow();
+            double back = 1e9, sides = 0;
+            for (var f : m.faces()) for (float[] c : f.corners()) {
+                float[] at = c.clone();
+                now.place(f.motions(), at);
+                if (f.box().mat() == ShipMesh.Mat.FLAME && !now.gone(f.motions())) back = Math.min(back, at[2]);
+                if (f.motions().stream().anyMatch(x -> x.on() == ShipAnim.On.TURN)) sides += at[0] - c[0];
+            }
+            check(h.id + "'s flames reach out behind it: " + back + ", " + tail, back < tail - 5);
+            check(h.id + "'s vanes all swing one way: " + sides, Math.abs(sides) > 5);
+            check(h.id + " has jets on both sides, below and at its nose", m.jets().size() == 8 && m.jets().get(0).at()[0] > 0 && m.jets().get(0).at()[2] > m.jets().get(1).at()[2]
+                    && m.jets().get(2).at()[0] < 0 && m.jets().get(4).way()[1] < 0 && m.jets().get(6).way()[2] > 0);
+            r.fire(ShipPart.PULSE_CANNON);
+            float[] c = m.tools().get(0).corners()[0], at = c.clone();
+            r.at(0).place(m.tools().get(0).motions(), at);
+            r.tick();
+            float[] kick = c.clone();
+            r.at(0).place(m.tools().get(0).motions(), kick);
+            check("a gun jumps back as it fires: " + (kick[2] - c[2]), java.util.Arrays.equals(at, c) && kick[2] < c[2] - 1);
+            for (int i = 0; i < 20; i++) r.tick();
+            float[] rest = c.clone();
+            r.at(1).place(m.tools().get(0).motions(), rest);
+            check("and comes back", java.util.Arrays.equals(rest, c));
+        }
+        ShipAnim.Running r = new ShipAnim.Running();
+        r.tick();
+        check("a ship that lands gives on its legs and stands up again", r.at(1).dip == 0);
+        r.land(1);
+        float most = 0;
+        for (int i = 0; i < ShipAnim.Running.SETTLE + 2; i++) {
+            r.tick();
+            most = Math.max(most, r.at(0.5f).dip);
+        }
+        check("it sinks a little: " + most, most > 0.1 && most < 0.25 && r.at(1).dip == 0);
+        check("a box that does nothing sensible is turned away", throwsBad("[1, 1, 1, 2, 2, 2, \"glow\", {\"do\": \"dance\", \"on\": \"boost\", \"to\": 1}]")
+                && throwsBad("[1, 1, 1, 2, 2, 2, \"glow\", {\"do\": \"glow\", \"on\": \"tuesday\", \"to\": 1}]") && throwsBad("[1, 1, 1, 2, 2, 2, \"glow\", {\"do\": \"glow\", \"on\": \"boost\"}]")
+                && !throwsBad("[1, 1, 1, 2, 2, 2, \"glow\", {\"do\": \"glow\", \"on\": \"boost\", \"to\": 1}]"));
+    }
+
+    private static boolean throwsBad(String box) {
+        try {
+            ModuleVariant.read(com.google.gson.JsonParser.parseString("{\"kind\": \"cell\", \"mass\": 1, \"join\": [\"up\"], \"boxes\": [" + box + "]}"));
+            return false;
+        } catch (IllegalArgumentException e) {
+            return true;
+        }
+    }
+
     static void models() {
         for (Hull h : Hull.values()) {
             ShipLayout l = ShipLayout.starter(h).with(ShipPart.PULSE_CANNON).with(ShipPart.LIFT_BEAM).with(ShipPart.WARD_SHIELD);
@@ -1098,7 +1169,7 @@ public final class ShipyardTests {
         for (String id : Modules.ids()) for (ModuleVariant.Joint j : Modules.joints(id)) {
             int n = Modules.get(id).orElseThrow().boxes().size();
             check(id + "'s joints hide what it has", j.hide().stream().allMatch(i -> i >= 0 && i < n));
-            for (ShipMesh.Box b : j.boxes()) check(id + "'s joints stay by its cell", Math.min(b.x0(), Math.min(b.y0(), b.z0())) >= -1.5 && Math.max(b.x1(), Math.max(b.y1(), b.z1())) <= 17.5);
+            for (ShipMesh.Box b : j.boxes()) if (b.mat() != ShipMesh.Mat.FLAME) check(id + "'s joints stay by its cell", Math.min(b.x0(), Math.min(b.y0(), b.z0())) >= -1.5 && Math.max(b.x1(), Math.max(b.y1(), b.z1())) <= 17.5);
         }
         check("the frame doesn't change", ShipMesh.model(DART).seats().length == ShipStats.of(DART).seats());
     }

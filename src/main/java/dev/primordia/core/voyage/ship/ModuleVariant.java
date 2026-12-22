@@ -151,12 +151,38 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
         float[] c = new float[6];
         for (int i = 0; i < 6; i++) c[i] = b.get(i).getAsFloat();
         if (c[0] >= c[3] || c[1] >= c[4] || c[2] >= c[5]) throw bad("a box is inside out");
-        String m = b.get(6).getAsString(), how = b.size() > 7 ? b.get(7).getAsString() : "";
-        ShipMesh.Moves moves = java.util.Arrays.stream(ShipMesh.Moves.values()).filter(v -> how.isEmpty() ? v == ShipMesh.Moves.STILL
-                : v != ShipMesh.Moves.STILL && v.name().toLowerCase(Locale.ROOT).equals(how)).findFirst().orElseThrow(() -> bad("a box moves as \"gear\" or \"ramp\", not \"" + how + "\""));
+        String m = b.get(6).getAsString(), how = "";
+        List<ShipAnim.Anim> anims = new ArrayList<>();
+        for (int i = 7; i < b.size(); i++) {
+            if (b.get(i).isJsonObject()) anims.add(anim(b.get(i).getAsJsonObject(), c));
+            else how = b.get(i).getAsString();
+        }
+        String fold = how;
+        ShipMesh.Moves moves = java.util.Arrays.stream(ShipMesh.Moves.values()).filter(v -> fold.isEmpty() ? v == ShipMesh.Moves.STILL
+                : v != ShipMesh.Moves.STILL && v.name().toLowerCase(Locale.ROOT).equals(fold)).findFirst().orElseThrow(() -> bad("a box moves as \"gear\" or \"ramp\", not \"" + fold + "\""));
         for (ShipMesh.Mat mat : ShipMesh.Mat.values())
-            if (mat.name().toLowerCase(Locale.ROOT).equals(m)) return new ShipMesh.Box(c[0], c[1], c[2], c[3], c[4], c[5], mat, moves);
+            if (mat.name().toLowerCase(Locale.ROOT).equals(m)) return new ShipMesh.Box(c[0], c[1], c[2], c[3], c[4], c[5], mat, moves, List.copyOf(anims));
         throw bad("unknown material \"" + m + "\"");
+    }
+
+    /** What a box does: {@code {"do": "swing", "on": "turn", "axis": "y", "at": [8, 8, 0], "to": 25}}. */
+    private static ShipAnim.Anim anim(JsonObject o, float[] c) {
+        ShipAnim.Does does = named(ShipAnim.Does.values(), text(o, "do", ""), "a box can't");
+        ShipAnim.On on = named(ShipAnim.On.values(), text(o, "on", ""), "a box moves on no");
+        String axis = text(o, "axis", "z");
+        boolean back = axis.startsWith("-");
+        int k = "xyz".indexOf(back ? axis.substring(1) : axis);
+        if (k < 0 || axis.length() != (back ? 2 : 1)) throw bad("an axis is x, y or z, not \"" + axis + "\"");
+        if (!o.has("to")) throw bad("what a box does needs a \"to\"");
+        float[] at = {(c[0] + c[3]) / 2, (c[1] + c[4]) / 2, (c[2] + c[5]) / 2}, way = new float[3];
+        way[k] = back ? -1 : 1;
+        if (does == ShipAnim.Does.STRETCH) at[k] = back ? c[k + 3] : c[k];
+        if (o.has("at")) for (int i = 0; i < 3; i++) at[i] = o.getAsJsonArray("at").get(i).getAsFloat();
+        return new ShipAnim.Anim(does, on, o.has("from") ? o.get("from").getAsFloat() : 0, o.get("to").getAsFloat(), at, way);
+    }
+
+    private static <T extends Enum<T>> T named(T[] all, String name, String why) {
+        return java.util.Arrays.stream(all).filter(v -> v.name().toLowerCase(Locale.ROOT).equals(name)).findFirst().orElseThrow(() -> bad(why + " \"" + name + "\""));
     }
 
     private static Side side(String id) {
