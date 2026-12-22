@@ -123,6 +123,10 @@ public final class TribeGameTests {
         resident.setGenome(Presets.ALL.get("starter").apply(p.getUUID()));
         resident.tame(p);
         helper.assertTrue(dev.primordia.neoforge.entity.NestKeeping.settle(nest, resident) == null && nest.hasResident(resident.getUUID()), "Lives at the Nest");
+        // It guards, by its owner's pick, and has long done so.
+        helper.assertTrue(dev.primordia.neoforge.nest.NestJobs.pin(nest, resident.getUUID(), dev.primordia.core.sim.Roles.GUARD), "Pinned to Guard");
+        nest.serve(resident.getUUID(), java.util.Map.of(dev.primordia.core.sim.Roles.GUARD, dev.primordia.core.nest.NestService.DAYS));
+        dev.primordia.neoforge.nest.NestJobs.assign(nest);
         helper.assertTrue(TotemBlock.ownNestBelow(helper.getLevel(), p, helper.absolutePos(NEST.above())) == nest, "The Totem can go on your Nest");
         helper.assertTrue(TotemBlock.ownNestBelow(helper.getLevel(), p, helper.absolutePos(TOTEM)) == null, "Not off it");
 
@@ -138,6 +142,16 @@ public final class TribeGameTests {
         Tribe tribe = TribeSavedData.get(p.server).get(founded.get().id()).orElseThrow();
         helper.assertTrue(tribe.has(resident.getUUID()) && !nest.hasResident(resident.getUUID()) && resident.groupOwner().isPresent(),
                 "The resident is the tribe's first member and lives at the camp");
+        String guard = dev.primordia.core.sim.Roles.GUARD;
+        dev.primordia.neoforge.tribe.TribeRoles.recheck(p.server, tribe);
+        tribe = TribeSavedData.get(p.server).get(tribe.id()).orElseThrow();
+        helper.assertTrue(dev.primordia.neoforge.tribe.TribeRoles.roleOf(tribe, resident.getUUID()).equals(guard)
+                && guard.equals(dev.primordia.neoforge.tribe.TribeRoles.work(p.server, tribe).pins().get(resident.getUUID())), "It still guards, pinned, with no Watch Post yet: "
+                + dev.primordia.neoforge.tribe.TribeRoles.roleOf(tribe, resident.getUUID()));
+        helper.assertFalse(dev.primordia.neoforge.tribe.TribeRoles.pin(p, tribe.id(), resident.getUUID(), dev.primordia.core.job.JobCatalogue.HEALER), "A role nobody brought still needs its hut");
+        double seasoned = dev.primordia.neoforge.tribe.TribeRoles.skill(resident, guard);
+        resident.work.setDays(java.util.Map.of());
+        helper.assertTrue(seasoned > dev.primordia.neoforge.tribe.TribeRoles.skill(resident, guard), "Its long service counts in the tribe");
 
         int PACK = dev.primordia.neoforge.network.OpenCreaturesPayload.PACK, CAMP = dev.primordia.neoforge.network.OpenCreaturesPayload.NEST,
                 STORE = dev.primordia.neoforge.network.OpenCreaturesPayload.STORAGE;
@@ -152,6 +166,61 @@ public final class TribeGameTests {
                 dev.primordia.neoforge.nest.CreatureMoves.tryMove(p, nest, kin.get().id(), CAMP, PACK)), "Kin stay");
         cleanUp(helper, tribe);
         helper.succeed();
+    }
+
+    /** At a camp: a Hauler clears the ground, a Scout finds a lead at dawn, and outposts send their goods to the Totem. */
+    @GameTest(template = "floor", batch = "camp_nest_roles", timeoutTicks = 900)
+    public static void campKeepsTheNestsRoles(GameTestHelper helper) {
+        ServerPlayer p = player(helper, true);
+        var level = helper.getLevel();
+        NestBlockEntity nest = (NestBlockEntity) helper.getBlockEntity(NEST);
+        CreatureEntity[] two = new CreatureEntity[2];
+        String[] roles = {dev.primordia.core.job.JobCatalogue.HAULER, dev.primordia.core.job.JobCatalogue.SCOUT};
+        for (int i = 0; i < 2; i++) {
+            two[i] = helper.spawn(Primordia.CREATURE.get(), new BlockPos(2 + 2 * i, 1, 2));
+            two[i].setGenome(Presets.ALL.get("starter").apply(p.getUUID()));
+            two[i].tame(p);
+            two[i].work.setPin(roles[i]);
+        }
+        helper.setBlock(NEST.above(), Primordia.TOTEM.get().defaultBlockState());
+        helper.setBlock(NEST.above(2), Primordia.TOTEM.get().defaultBlockState().setValue(TotemBlock.HALF, DoubleBlockHalf.UPPER));
+        TotemBlockEntity totem = (TotemBlockEntity) helper.getBlockEntity(NEST.above());
+        totem.setPlacer(p.getUUID());
+        ownNestsAround(helper, p);
+        freeLand(helper);
+        Tribe founded = Tribes.found(p, totem, "Role Tribe").orElseThrow();
+        dev.primordia.neoforge.tribe.TribeRoles.recheck(p.server, founded);
+        Tribe tribe = TribeSavedData.get(p.server).get(founded.id()).orElseThrow();
+        for (int i = 0; i < 2; i++) helper.assertTrue(dev.primordia.neoforge.tribe.TribeRoles.roleOf(tribe, two[i].getUUID()).equals(roles[i]), "Pack pins come along: " + roles[i]);
+
+        // An outpost with a Hauler sends what it holds to the camp, not to another home.
+        var camp = net.minecraft.core.GlobalPos.of(level.dimension(), nest.getBlockPos());
+        var far = net.minecraft.core.GlobalPos.of(level.dimension(), nest.getBlockPos().offset(0, 0, 100_000));
+        dev.primordia.neoforge.nest.NestLedger.record(nest);
+        dev.primordia.neoforge.nest.NestLedger.enter(p.server, far, new dev.primordia.neoforge.nest.NestLedger.Entry(p.getUUID(), 90, 1, "nest",
+                java.util.List.of(new dev.primordia.neoforge.nest.Resident(java.util.UUID.randomUUID(), "Far", two[0].genome(), roles[0], true, roles[0])), 2, ""));
+        dev.primordia.neoforge.nest.NestLedger.yard(p.server, far).store().setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_LOG, 4));
+        helper.setBlock(new BlockPos(1, 1, 6), Primordia.FOSSIL.get());
+        dev.primordia.neoforge.nest.NestDawnPay.pass(p.server);
+        level.setDayTime(level.getDayTime() + 24000);
+        dev.primordia.neoforge.nest.NestDawnPay.pass(p.server);
+        helper.assertTrue(dev.primordia.neoforge.nest.NestLedger.yard(p.server, camp).lead().isPresent(), "The tribe's Scout found a lead");
+        helper.assertTrue(dev.primordia.neoforge.nest.NestLedger.yard(p.server, far).store().isEmpty(), "The outpost's goods left");
+        dev.primordia.neoforge.nest.NestJobs.tick(level, nest);
+        helper.assertTrue(totem.countItem(net.minecraft.world.item.Items.OAK_LOG) == 4, "And are in the Totem's stores");
+        dev.primordia.neoforge.nest.NestLedger.forget(level, far.pos());
+
+        two[1].setNoAi(true);
+        level.setDayTime(level.getDayTime() / 24000 * 24000 + 2000);
+        var drop = new net.minecraft.world.entity.item.ItemEntity(level, helper.absoluteVec(new Vec3(5, 1, 2)).x, helper.absoluteVec(new Vec3(5, 1, 2)).y, helper.absoluteVec(new Vec3(5, 1, 2)).z,
+                new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CLAY_BALL, 3));
+        drop.setDeltaMovement(Vec3.ZERO);
+        level.addFreshEntity(drop);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(totem.countItem(net.minecraft.world.item.Items.CLAY_BALL) == 3, "The Hauler brings what lies about to the Totem: "
+                    + dev.primordia.neoforge.job.Activities.of(two[0].getUUID()));
+            cleanUp(helper, TribeSavedData.get(p.server).get(tribe.id()).orElseThrow());
+        });
     }
 
     /** The debug skip: an unhatched player ends ready to found, with a Totem and a Nest to place. */

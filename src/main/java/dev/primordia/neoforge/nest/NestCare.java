@@ -73,7 +73,8 @@ public final class NestCare {
 
     /** A fed Healer at the egg's keeper's Nest keeps every egg in its ground warm. */
     public static boolean healerWarms(ServerLevel level, BlockPos egg, @Nullable UUID keeper) {
-        return keeper != null && nestAt(level, egg, keeper).filter(n -> !n.isCamp() && NestDawnPay.workers(n.yard(), List.copyOf(n.residents().values())).stream()
+        return keeper != null && nestAt(level, egg, keeper).filter(n -> n.isCamp() ? dev.primordia.neoforge.tribe.Tribes.campAt(level.getServer(), GlobalPos.of(level.dimension(), n.getBlockPos()))
+                .filter(t -> !t.starving() && t.members().stream().anyMatch(m -> m.role().equals(dev.primordia.core.job.JobCatalogue.HEALER))).isPresent() : NestDawnPay.workers(n.yard(), List.copyOf(n.residents().values())).stream()
                 .anyMatch(w -> w.role().equals(dev.primordia.core.job.JobCatalogue.HEALER))).isPresent();
     }
 

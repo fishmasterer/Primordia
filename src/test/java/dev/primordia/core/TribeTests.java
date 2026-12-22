@@ -228,7 +228,7 @@ public final class TribeTests {
     }
 
     static void kinTalent() {
-        var jobs = dev.primordia.core.tribe.RoleSkills.JOBS;
+        var jobs = dev.primordia.core.tribe.RoleSkills.TALENTS;
         java.util.Map<String, Double> body = new java.util.LinkedHashMap<>();
         for (String j : jobs) body.put(j, 1.0);
         java.util.Set<String> gifts = new java.util.HashSet<>();

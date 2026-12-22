@@ -19,11 +19,17 @@ public final class RoleAssignment {
 
     /**
      * What unlocks the jobs: each job's {@code unlock} ({@link JobDef}) read against the tribe's diet and finished huts.
-     * Gatherers and builders always, hunters by diet, guards by a Watch Post, traders by a Larder.
+     * Gatherers and builders always, hunters by diet, guards by a Watch Post, traders by a Larder. {@code held} jobs are
+     * open whatever the huts: a member is pinned to one, having brought the role with it from a Nest.
      */
-    public record Unlocks(Diet diet, Map<String, Integer> huts) {
+    public record Unlocks(Diet diet, Map<String, Integer> huts, java.util.Set<String> held) {
         public Unlocks {
             huts = Map.copyOf(huts);
+            held = java.util.Set.copyOf(held);
+        }
+
+        public Unlocks(Diet diet, Map<String, Integer> huts) {
+            this(diet, huts, java.util.Set.of());
         }
 
         public Unlocks(Diet diet, int watchPosts, int larders) {
@@ -36,6 +42,7 @@ public final class RoleAssignment {
 
         public boolean unlocked(JobDef job) {
             if (!job.tribe()) return false;
+            if (held.contains(job.id())) return true;
             String u = job.unlock();
             if (u.equals(JobDef.ALWAYS)) return true;
             if (u.equals(JobDef.MEAT)) return diet == Diet.CARNIVORE || diet == Diet.OMNIVORE;
