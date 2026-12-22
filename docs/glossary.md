@@ -142,8 +142,15 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Drive level | 1 to 5: how far a drive hops. It was called a ring before 0.27.0, and still is in saved ids | ring, tier |
 | Spice | One of seven trade goods, one grown on each planet (Moonsalt, Brinepearl, Emberpepper, Frostclove, Glowmace, Skyanise, Dustroot); sold by the lot of 4 (names are placeholders) | resource, cargo |
 | Trade Post | The pavilion near a planet's landing zone where an empire's envoy buys and sells spice | market, shop, station |
-| Empire | One of the rival spacefaring peoples (the Vashti Exchange, the Korrund Ascendancy, the Lumen Choir, the Tessellate); each runs Trade Posts and has a standing with your town (names are placeholders) | faction, alien race |
+| Empire | One of about 25 rival spacefaring peoples. The nearest four (the Vashti Exchange, the Korrund Ascendancy, the Lumen Choir, the Tessellate) run Trade Posts; each holds stars and has a standing with your town (names are placeholders) | faction, alien race |
 | Envoy | The empire's person at a Trade Post; you trade, give gifts and ask for alliance, war or peace through them | ambassador, trader, merchant |
+| Temperament | What an empire is like (Trader, Warlike, Devout, Builder, Scholar, Warden, Minstrel, Envoy): what warms it, what offends it and how soon it fights | trait, personality |
+| Hail | To speak to an empire from your ship at a star it holds; also the screen that opens, there and at an envoy | call, contact |
+| First contact | The first time anyone of your town speaks to an empire; it is written down with who did | discovery |
+| Territory | The stars an empire or a town holds, tinted and bordered on the galaxy map | borders, space |
+| Job | Work an empire or your home town offers a pilot, for emeralds and standing. It waits until it is done | quest, mission, favour |
+| Trade pact | An agreement that an empire pays a tenth more, and after 30 lots sells a star | treaty |
+| Embassy | Bought with emeralds; raises your standing with an empire by one a day | consulate |
 | War party | The group an empire you are at war with sends to meet you on a planet where it has a post | raid, squad |
 | The Gloam | The hostile half-machine empire round the Kiln, at war with everyone (name is a placeholder) | the enemy, the swarm |
 | Cordon | The Gloam's guard at the Kiln's hearth; the hearth can't be used while one of them stands | blockade, gate |

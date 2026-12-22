@@ -31,6 +31,11 @@ are the stable surface; the services below are the supported entry points into t
 | `SpecimenEvent.Lifted` | a ship's Lift beam took a creature aboard; it is about to leave the world | no |
 | `SpecimenEvent.Released` | a creature was let out of a ship onto the ground: `getPlanet()` is where (empty at home), `isWreck()` whether the ship was lost rather than someone setting it down | no |
 
+`DeedEvent` carries a deed, its subject and an amount. The empires (`docs/empires-and-spice.md`) post these, once for each online player who had
+a part: `SPICE_SOLD` (spice id, lots), `TRADE_POST` and `GIFT_GIVEN` by the one who dealt; `EMPIRE_MET`, `ALLIANCE`
+and `PEACE_MADE` (empire id) for everyone of the town online; `WAR_PARTY_BEATEN` and `GLOAM_BEATEN` (empire id) for
+those near the fight; `JOB_DONE` (the kind of job) by the one who handed it in.
+
 ## Land claims (`dev.primordia.neoforge.claim.Claims`)
 
 One chunk-to-owner map for the whole server, saved in `data/primordia_claims.dat` (overworld), so it answers

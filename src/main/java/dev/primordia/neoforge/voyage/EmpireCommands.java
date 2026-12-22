@@ -7,6 +7,7 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.faction.Relation;
 import dev.primordia.core.faction.Side;
 import dev.primordia.core.faction.Stance;
+import dev.primordia.core.galaxy.EmpireLand;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.Spice;
 import dev.primordia.core.voyage.SpiceRules;
@@ -25,7 +26,7 @@ import java.util.Optional;
 
 /**
  * Debug commands for empires and spice, beside the Space stage's own under {@code /primordia space}
- * ({@link Voids}): {@code empire list|meter|stance|dawn|party|cordon|post} and {@code spice give|prices}.
+ * ({@link Voids}): {@code empire list|meter|stance|dawn|party|cordon|post|hail|star|job|ship} and {@code spice give|prices}.
  */
 final class EmpireCommands {
     private EmpireCommands() {}
@@ -39,10 +40,14 @@ final class EmpireCommands {
             new String[]{"space empire party <empire>", "that empire's war party attacks you now"},
             new String[]{"space empire cordon", "the Gloam's cordon forms round you now"},
             new String[]{"space empire post", "build this planet's Trade Post where you stand"},
+            new String[]{"space empire hail <empire|home>", "hail an empire from anywhere, or see your own town's jobs"},
+            new String[]{"space empire star <empire>", "that empire's nearest star to yours becomes your town's"},
+            new String[]{"space empire job <empire|home>", "finish and hand in the first job there"},
+            new String[]{"space empire ship <empire>", "a ship of that empire joins you now"},
             new String[]{"space spice give <spice> [n]", "give yourself spice (default 16)"},
             new String[]{"space spice prices", "what each post pays your town for each spice today"});
 
-    private static final SuggestionProvider<CommandSourceStack> EMPIRES = (c, b) -> SharedSuggestionProvider.suggest(Empires.all().keySet(), b);
+    private static final SuggestionProvider<CommandSourceStack> EMPIRES = (c, b) -> SharedSuggestionProvider.suggest(EmpireRealms.everyone(c.getSource().getServer()).keySet().stream().map(id -> "\"" + id + "\""), b);
     private static final SuggestionProvider<CommandSourceStack> SPICES = (c, b) -> SharedSuggestionProvider.suggest(Arrays.stream(Spice.values()).map(s -> s.id), b);
 
     static int ok(CommandSourceStack s, String msg) {
@@ -69,10 +74,10 @@ final class EmpireCommands {
                                     ServerPlayer p = c.getSource().getPlayerOrException();
                                     Optional<Town> t = Voyage.town(p);
                                     var owners = Empires.owners(p.server);
-                                    for (var en : Empires.all().entrySet()) {
+                                    for (var en : EmpireRealms.everyone(p.server).entrySet()) {
                                         List<String> posts = owners.entrySet().stream().filter(o -> o.getValue().equals(en.getKey())).map(java.util.Map.Entry::getKey).toList();
                                         String stands = t.map(x -> Empires.relation(p.server, x.id(), en.getKey())).map(r -> r.stance().displayName + " " + r.meter()).orElse("no town");
-                                        ok(c.getSource(), en.getKey() + "  " + en.getValue().name() + "  [" + en.getValue().trait() + "]  posts " + posts + "  you: " + stands);
+                                        ok(c.getSource(), en.getKey() + "  " + en.getValue().name() + "  [" + en.getValue().trait() + "]  stars " + EmpireLand.of(EmpireRealms.land(p.server), en.getKey()).size() + "  posts " + posts + "  you: " + stands);
                                     }
                                     return 1;
                                 }))
@@ -109,6 +114,30 @@ final class EmpireCommands {
                                             ? ok(c.getSource(), "A war party of " + Empires.get(id).get().name() + " comes. It only fights while you are at war with it.")
                                             : fail(c.getSource(), "No war party could form here.");
                                 })))
+                                .then(Commands.literal("hail").then(Commands.argument("empire", StringArgumentType.string()).suggests(EMPIRES).executes(c -> {
+                                    String place = place(c.getSource(), StringArgumentType.getString(c, "empire"));
+                                    if (place.isEmpty()) return 0;
+                                    Empires.open(c.getSource().getPlayerOrException(), place);
+                                    return ok(c.getSource(), "You hail them. Their buttons work only at their star or post.");
+                                })))
+                                .then(Commands.literal("star").then(Commands.argument("empire", StringArgumentType.string()).suggests(EMPIRES).executes(c -> {
+                                    Optional<Town> t = town(c.getSource());
+                                    String id = StringArgumentType.getString(c, "empire");
+                                    return t.isPresent() && EmpireHails.cede(c.getSource().getServer(), t.get().id(), id, "primordia:hush")
+                                            ? ok(c.getSource(), "A star is yours.") : fail(c.getSource(), "It has no star to give but its home, or there is no such empire: " + id);
+                                })))
+                                .then(Commands.literal("job").then(Commands.argument("empire", StringArgumentType.string()).suggests(EMPIRES).executes(c -> {
+                                    ServerPlayer p = c.getSource().getPlayerOrException();
+                                    Optional<Town> t = town(c.getSource());
+                                    String id = StringArgumentType.getString(c, "empire");
+                                    if (t.isEmpty() || !id.equals(Jobs.TOWN) && Empires.get(id).isEmpty()) return fail(c.getSource(), "No such empire: " + id);
+                                    return Jobs.finish(p, t.get().id(), id) ? ok(c.getSource(), "The job is done.") : fail(c.getSource(), "It has no job open.");
+                                })))
+                                .then(Commands.literal("ship").then(Commands.argument("empire", StringArgumentType.string()).suggests(EMPIRES).executes(c -> {
+                                    String id = StringArgumentType.getString(c, "empire");
+                                    return Empires.get(id).flatMap(e2 -> join(c.getSource(), id, e2)).isPresent()
+                                            ? ok(c.getSource(), "It comes down beside you.") : fail(c.getSource(), "No such empire: " + id);
+                                })))
                                 .then(Commands.literal("cordon").executes(c -> {
                                     ServerPlayer p = c.getSource().getPlayerOrException();
                                     var gloam = Empires.core();
@@ -141,6 +170,19 @@ final class EmpireCommands {
                                     }
                                     return ok(c.getSource(), "Emeralds for a lot of " + SpiceRules.LOT + ", day " + WorldClock.day(p.server) + ".");
                                 })))));
+    }
+
+    private static Optional<EmpireShips.AllyShip> join(CommandSourceStack s, String id, Empire e) {
+        return s.getPlayer() == null ? Optional.empty() : EmpireShips.join(s.getPlayer(), id, e);
+    }
+
+    /** Where an empire can be hailed: its home star, the first post it runs, or your own town. */
+    private static String place(CommandSourceStack s, String id) {
+        if (id.equals(Jobs.TOWN)) return Jobs.TOWN;
+        var realm = EmpireRealms.realms(s.getServer()).get(id);
+        if (realm != null) return EmpireLand.STAR + realm.home();
+        fail(s, "No such empire, or it has no home to hail: " + id);
+        return "";
     }
 
     private static int dawns(CommandSourceStack s, int n) {

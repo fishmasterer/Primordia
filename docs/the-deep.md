@@ -27,7 +27,7 @@ warp were seen in screenshots drawn from the title screen (`-Pshots=deep`).
 
 **Nobody is lost.** Falling out of the Deep, dying in it, or being out of reach of a ship for a minute puts you back in
 your own ship, else a ship of your team's that is flying there, else home. A ship left alone in the Deep stays where it
-is, and the pad calls it back as always.
+is. The pad calls it back with its cargo, a moment later than usual if nobody was near it.
 
 **The switch.** `spaceFlight` in the server config, on by default. Off, everything is as in 0.27.0: the map opens above
 the clouds and ships jump. Turning it off brings home whoever is out there.
@@ -49,9 +49,12 @@ The dimension is opened in code as the server starts, so worlds from before it h
 the data pack (`dimension_type/deep.json`, `worldgen/biome/deep.json`). A planet in the Deep is no block and no entity:
 the server sends each arrival the layout, the client draws it, and both sides measure distances to the same balls.
 
-Nothing new is saved except the dimension's own chunks (`dimensions/primordia/deep`), which only hold what players
-changed or passed through. Courses, warps under way and where ships were left are kept in memory. After a restart
-someone who can't be put back in their ship goes home instead.
+Two things are saved: the dimension's own chunks (`dimensions/primordia/deep`), which only hold what players changed or
+passed through, and where each pilot's ship was last flown (`primordia_deep`), so the pad can find it. Courses and warps
+under way are kept in memory.
+
+A pilot's own game moves their ship, so the server checks it: only a warp or a black hole takes a ship to another star,
+and one that crosses over by itself is put back.
 
 **For other features:** `Deep.systemOf(player)`, `Deep.systemOf(level, pos)`, `Deep.bodies(server, star)`, and
 `SystemEvent.Arrived` / `Left` ([events.md](events.md)).

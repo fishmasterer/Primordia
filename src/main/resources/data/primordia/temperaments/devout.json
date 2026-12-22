@@ -1,0 +1,25 @@
+{
+  "name": "Devout",
+  "common": true,
+  "start": 0,
+  "gifts": 1.5,
+  "drift": 1,
+  "war_at": -60,
+  "declares_at": -60,
+  "fights": false,
+  "brokers": false,
+  "bored_after": 0,
+  "cools": [
+    "warlike"
+  ],
+  "deeds": {
+    "declare_war": -10,
+    "make_peace": 4
+  },
+  "titles": [
+    "Choir",
+    "Vigil",
+    "Communion"
+  ],
+  "blurb": "They keep the old songs. Gifts move them, and war-makers appal them."
+}

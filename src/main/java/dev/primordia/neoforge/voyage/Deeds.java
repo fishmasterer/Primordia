@@ -126,13 +126,13 @@ public final class Deeds {
      */
     private static void lean(ServerPlayer p, Philosophy f, UUID town) {
         Data d = Data.get(p.server);
-        for (var e : Empires.all().entrySet()) {
+        for (var e : EmpireRealms.everyone(p.server).entrySet()) {
             Side a = Side.town(town), b = Empire.side(e.getKey());
             if (!Relations.ledger(p.server).known(a, b) || !d.leaned.add(town + "|" + e.getKey())) continue;
             d.setDirty();
             var r = Relations.get(p.server, a, b);
             int by = f.standing(e.getValue().trait());
-            if (by != 0 && r.stance() == Stance.NEUTRAL && r.meter() == e.getValue().traitOrTrader().start) Relations.change(p.server, a, b, by);
+            if (by != 0 && r.stance() == Stance.NEUTRAL && r.meter() == e.getValue().temperament().start()) Relations.change(p.server, a, b, by);
         }
     }
 
@@ -220,7 +220,7 @@ public final class Deeds {
                 for (int level = 1; level <= stage.ordinal(); level++) any |= add(p, DeedEvent.WORLD_RAISED, o.planet() + "|" + level, 1);
                 if (stage == dev.primordia.core.voyage.TerraRules.Stage.LIVING) any |= add(p, DeedEvent.WORLD_LIVING, o.planet(), 1);
             }
-            for (String empire : Empires.all().keySet())
+            for (String empire : EmpireRealms.everyone(p.server).keySet())
                 if (Relations.ledger(p.server).stance(Side.town(town), Empire.side(empire)) == Stance.ALLIED) any |= add(p, DeedEvent.ALLIANCE, empire, 1);
             philosophy(p).ifPresent(f -> lean(p, f, town));
         }

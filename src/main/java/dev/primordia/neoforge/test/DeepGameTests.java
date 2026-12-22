@@ -315,7 +315,29 @@ public final class DeepGameTests {
                 }))
                 .thenWaitUntil(() -> check(helper, c.seated(), "Waiting to be seated again"))
                 .thenExecuteAfter(2, step(c, () -> {
+                    // A pilot whose game doesn't hold them back can't fly to the next star.
+                    c.fly(at[0] + SystemLayout.CELL, at[1], at[2]);
+                }))
+                .thenExecuteAfter(1, step(c, () -> {
+                    check(helper, Math.abs(c.ship().getX() - at[0]) < 100 && c.seated(), "Put back at the star they were at: " + c.ship().position());
+                    c.ship().bay().setItem(0, new ItemStack(Items.DIAMOND, 3));
                     p.stopRiding();
+                    Planets.sendHome(p);
+                    // As when its chunk was put away: the pad asks the Deep, not the loaded ships.
+                    check(helper, Deep.fetch(p, helper.getLevel(), c.pad), "The Deep remembers where the ship is");
+                }))
+                .thenWaitUntil(() -> check(helper, c.ship().level() == helper.getLevel(), "Waiting for the ship at the pad"))
+                .thenExecute(step(c, () -> {
+                    check(helper, c.ship().bay().getItem(0).is(Items.DIAMOND), "With its cargo");
+                    check(helper, !Deep.fetch(p, helper.getLevel(), c.pad), "And it isn't in the Deep any more");
+                    check(helper, Jumps.carry(p, c.ship(), deep, new Vec3(at[0], at[1], at[2]), 0, 0, 0).isPresent(), "Out again");
+                    p.teleportTo(deep, at[0], at[1], at[2], 0, 0);
+                    Jumps.seatSoon(p, c.ship().getUUID(), deep, 0);
+                }))
+                .thenWaitUntil(() -> check(helper, c.seated(), "Waiting to be seated once more"))
+                .thenExecuteAfter(2, step(c, () -> {
+                    p.stopRiding();
+                    c.ship().bay().clearContent();
                     c.ship().kill();
                     check(helper, Voyage.Data.get(p.server).ship(p.getUUID()).orElseThrow().wrecked(), "The ship is wrecked");
                     p.teleportTo(at[0], at[1], at[2]);

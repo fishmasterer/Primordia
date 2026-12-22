@@ -340,7 +340,7 @@ public final class Jumps {
     static void tick(MinecraftServer server) {
         if (remounts.get().isEmpty()) return;
         long now = server.getTickCount();
-        List<ServerPlayer> late = new ArrayList<>();
+        List<Entity> late = new ArrayList<>();
         remounts.get().removeIf(m -> {
             if (now < m.at()) return false;
             ServerLevel l = server.getLevel(m.dim());
@@ -352,10 +352,16 @@ public final class Jumps {
             }
             if (now < m.at() + SEAT_WITHIN) return false;
             // The ship is gone: nobody is left floating in the Deep.
-            if (Deep.is(l) && l.getEntity(m.rider()) instanceof ServerPlayer sp) late.add(sp);
+            if (Deep.is(l) && l.getEntity(m.rider()) instanceof Entity e) late.add(e);
             return true;
         });
-        late.forEach(Planets::sendHome);
+        for (Entity e : late) {
+            if (e instanceof ServerPlayer sp) Planets.sendHome(sp);
+            else { // a creature aboard: to the world's spawn, where it can be found
+                ServerLevel to = server.overworld();
+                e.changeDimension(new DimensionTransition(to, Vec3.atBottomCenterOf(to.getSharedSpawnPos()), Vec3.ZERO, e.getYRot(), 0, DimensionTransition.DO_NOTHING));
+            }
+        }
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------

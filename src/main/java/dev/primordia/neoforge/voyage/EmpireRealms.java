@@ -1,0 +1,473 @@
+package dev.primordia.neoforge.voyage;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.faction.Side;
+import dev.primordia.core.galaxy.Charting;
+import dev.primordia.core.galaxy.EmpireGen;
+import dev.primordia.core.galaxy.EmpireLand;
+import dev.primordia.core.galaxy.Galaxy;
+import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.genome.Paint;
+import dev.primordia.core.part.PartDefinition;
+import dev.primordia.core.part.StatCalculator;
+import dev.primordia.core.progress.UnlockRule;
+import dev.primordia.core.voyage.Empire;
+import dev.primordia.core.voyage.EmpireDeeds;
+import dev.primordia.core.voyage.EmpireJob;
+import dev.primordia.core.voyage.Planet;
+import dev.primordia.core.voyage.Temperament;
+import dev.primordia.core.wild.WildDesigns;
+import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.content.ContentPipeline;
+import dev.primordia.neoforge.content.ContentType;
+import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.faction.Relations;
+import dev.primordia.neoforge.progress.ApexDesigns;
+import dev.primordia.neoforge.save.SaveFormats;
+import dev.primordia.neoforge.save.Versioned;
+import dev.primordia.neoforge.util.ServerScoped;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Random;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.UUID;
+import java.util.function.BiConsumer;
+
+/**
+ * The galaxy's empires in the world: the written ones and those made from the seed ({@link EmpireGen}), who holds
+ * which star ({@link EmpireLand}), and what each town has with each empire. Trade Posts, war parties and stances are
+ * in {@link Empires}; what is done at a hail is in {@link EmpireHails}.
+ */
+public final class EmpireRealms {
+    private EmpireRealms() {}
+
+    static final Codec<Temperament> TEMPERAMENT = RecordCodecBuilder.create(i -> i.group(
+            Codec.STRING.fieldOf("name").forGetter(Temperament::name),
+            Codec.BOOL.optionalFieldOf("common", true).forGetter(Temperament::common),
+            Codec.intRange(-100, 100).optionalFieldOf("start", 0).forGetter(Temperament::start),
+            Codec.DOUBLE.optionalFieldOf("gifts", 1.0).forGetter(Temperament::gifts),
+            Codec.INT.optionalFieldOf("drift", 0).forGetter(Temperament::drift),
+            Codec.INT.optionalFieldOf("war_at", -60).forGetter(Temperament::warAt),
+            Codec.INT.optionalFieldOf("declares_at", -60).forGetter(Temperament::declaresAt),
+            Codec.BOOL.optionalFieldOf("fights", false).forGetter(Temperament::fights),
+            Codec.BOOL.optionalFieldOf("brokers", false).forGetter(Temperament::brokers),
+            Codec.INT.optionalFieldOf("bored_after", 0).forGetter(Temperament::boredAfter),
+            Codec.STRING.listOf().optionalFieldOf("cools", List.of()).forGetter(Temperament::cools),
+            Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("deeds", Map.of()).forGetter(Temperament::deeds),
+            Codec.STRING.listOf().optionalFieldOf("titles", List.of()).forGetter(Temperament::titles),
+            Codec.STRING.optionalFieldOf("blurb", "").forGetter(Temperament::blurb)
+    ).apply(i, Temperament::new));
+
+    /** Everything worked out from the seed and the data, and the data it came from (a reload makes it again). */
+    private record Made(Map<String, Empire> empires, Map<String, Temperament> temperaments, Map<String, EmpireGen.Realm> realms, Map<String, Empire> all) {}
+
+    private static final ServerScoped<Map<String, Made>> made = ServerScoped.of(HashMap::new); // memory-only: worked out from the seed (one entry)
+    private static final ServerScoped<Map<String, Genome>> people = ServerScoped.of(HashMap::new); // memory-only: worked out from the seed
+
+    static void register() {
+        Temperament.REGISTRY.validator((id, t, all, problem) -> t.deeds().keySet().forEach(d -> { if (!EmpireDeeds.ALL.contains(d)) problem.accept("unknown deed " + d); }));
+        // The mod's own go by their bare names, as an empire's "trait" has always written them.
+        ContentPipeline.register(new ContentType<>("temperaments", TEMPERAMENT, (all, problems) -> {
+            Map<String, Temperament> bare = new LinkedHashMap<>();
+            all.forEach((id, t) -> bare.put(id.startsWith("primordia:") ? id.substring(10) : id, t));
+            return Temperament.REGISTRY.load(bare, problems);
+        }));
+    }
+
+    private static Made made(MinecraftServer server) {
+        Map<String, Empire> written = Empires.REGISTRY.all();
+        Map<String, Temperament> temperaments = Temperament.REGISTRY.all();
+        Made m = made.get().get("");
+        if (m == null || m.empires != written || m.temperaments != temperaments) {
+            Map<String, EmpireGen.Realm> realms = EmpireGen.generate(Galaxies.galaxy(server), Empires.seed(server), written);
+            Map<String, Empire> all = new LinkedHashMap<>(written);
+            realms.forEach((id, r) -> all.put(id, r.empire()));
+            m = new Made(written, temperaments, realms, java.util.Collections.unmodifiableMap(all));
+            made.get().put("", m);
+            people.get().clear();
+        }
+        return m;
+    }
+
+    /** Every empire but the Gloam, with its home star and the stars it began with. */
+    public static Map<String, EmpireGen.Realm> realms(MinecraftServer server) {
+        return made(server).realms;
+    }
+
+    /** Every empire in this world, by id: the written ones, the Gloam's included, and the ones made from the seed. */
+    public static Map<String, Empire> everyone(MinecraftServer server) {
+        return made(server).all;
+    }
+
+    /** An empire made from the seed, on a running server. */
+    static Optional<Empire> made(String id) {
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        return server == null || !id.startsWith(EmpireGen.ID) ? Optional.empty() : Optional.ofNullable(everyone(server).get(id));
+    }
+
+    /** The body an empire's people have: the written ones' own design, or one from the species generator in its colour. */
+    public static Genome body(ServerLevel level, String id) {
+        Empire e = everyone(level.getServer()).get(id);
+        if (!e.body().isEmpty()) return ApexDesigns.load(level, ResourceLocation.parse(e.body()));
+        return people.get().computeIfAbsent(id, k -> people(e, realms(level.getServer()).get(id).people()));
+    }
+
+    private static Genome people(Empire e, long seed) {
+        List<PartDefinition> common = new ArrayList<>(), found = new ArrayList<>();
+        for (PartDefinition def : new TreeMap<>(PartDataLoader.INSTANCE.all()).values()) (def.unlock().type() == UnlockRule.Type.STARTER ? common : found).add(def);
+        Genome g = null;
+        for (int tries = 0; tries < 24; tries++) { // most first tries walk; the rest are drawn again
+            Random r = new Random(seed + tries * 0x9E3779B97F4A7C15L);
+            // Its own handful of parts, as a biome's species share the ones native to it.
+            List<PartDefinition> theirs = new ArrayList<>(found);
+            java.util.Collections.shuffle(theirs, r);
+            g = WildDesigns.generate(r, -1, common, theirs.subList(0, Math.min(12, theirs.size())), PartDataLoader.INSTANCE);
+            if (WildDesigns.valid(g, PartDataLoader.INSTANCE) && StatCalculator.profile(g, PartDataLoader.INSTANCE).canMove()) break;
+        }
+        int c = e.colour();
+        Paint paint = new Paint(c, shade(c, 0.45), shade(c, 1.35), g.paint().pattern());
+        return new Genome(g.format(), g.id(), g.name(), g.author(), g.segments(), g.spineLength(), g.parts(), paint, g.generation(), g.dnaSpent(), g.build());
+    }
+
+    private static int shade(int c, double k) {
+        int r = (int) Math.min(255, (c >> 16 & 255) * k), g = (int) Math.min(255, (c >> 8 & 255) * k), b = (int) Math.min(255, (c & 255) * k);
+        return r << 16 | g << 8 | b;
+    }
+
+    // ---- who holds which star ---------------------------------------------------------------------------------
+
+    /** Who holds each star, by address: an empire's id, or {@link EmpireLand#TOWN} and a town's. The Gloam's aren't here. */
+    static Map<Integer, String> land(MinecraftServer server) {
+        Data d = Data.get(server);
+        Map<String, EmpireGen.Realm> realms = realms(server);
+        if (d.land.isEmpty()) {
+            d.land.putAll(EmpireLand.start(realms));
+            d.setDirty();
+        } else if (d.mended != realms) EmpireLand.mend(realms, d.land);
+        d.mended = realms;
+        return d.land;
+    }
+
+    /** Names the stars a town holds through what it has built. A star goes to whichever town names it most. */
+    @FunctionalInterface
+    public interface Territory {
+        /** Calls {@code colony} once for each colony, with its star's address and its town. */
+        void colonies(MinecraftServer server, BiConsumer<Integer, UUID> colony);
+    }
+
+    /** Where colonies are read from. Track D (colonies on made planets): set this, or call it from your own founding. */
+    private static volatile Territory territory = EmpireRealms::outposts;
+
+    public static void territory(Territory t) {
+        territory = t;
+    }
+
+    private static void outposts(MinecraftServer server, BiConsumer<Integer, UUID> colony) {
+        for (Town t : TownSavedData.get(server).all())
+            for (String planet : Voyage.Data.get(server).outposts(t.id()).keySet())
+                Planets.get(planet).ifPresent(p -> colony.accept(Galaxies.galaxy(server).role(p.starRole()).address(), t.id()));
+    }
+
+    /** The stars towns hold: bought, given or ceded ones, and those no empire holds where a town has the most colonies. */
+    public static Map<Integer, UUID> townStars(MinecraftServer server) {
+        Map<Integer, Map<UUID, Integer>> count = new TreeMap<>();
+        territory.colonies(server, (star, town) -> count.computeIfAbsent(star, k -> new HashMap<>()).merge(town, 1, Integer::sum));
+        Map<Integer, UUID> out = new TreeMap<>();
+        count.forEach((star, by) -> {
+            int most = by.values().stream().mapToInt(n -> n).max().orElse(0);
+            List<UUID> first = by.entrySet().stream().filter(e -> e.getValue() == most).map(Map.Entry::getKey).toList();
+            if (first.size() == 1) out.put(star, first.get(0)); // level: nobody's
+        });
+        land(server).forEach((star, holder) -> {
+            if (holder.startsWith(EmpireLand.TOWN)) out.put(star, UUID.fromString(holder.substring(EmpireLand.TOWN.length())));
+            else out.remove(star);
+        });
+        return out;
+    }
+
+    /** Every held star's holder for the map: {@link #land} and {@link #townStars} together. */
+    static Map<Integer, String> holders(MinecraftServer server) {
+        Map<Integer, String> out = new TreeMap<>(land(server));
+        townStars(server).forEach((star, town) -> out.put(star, EmpireLand.TOWN + town));
+        return out;
+    }
+
+    /** The empire that holds a star: the Gloam round the centre until the Kiln is lit. */
+    static Optional<String> empireAt(MinecraftServer server, int address) {
+        Galaxy g = Galaxies.galaxy(server);
+        Star s = g.star(address).orElse(null);
+        if (s == null) return Optional.empty();
+        if (g.gloam(s)) return PlanetLife.kilnLit(server) ? Optional.empty() : Empires.core().map(Map.Entry::getKey);
+        return Optional.ofNullable(land(server).get(address)).filter(h -> !h.startsWith(EmpireLand.TOWN));
+    }
+
+    /** Gives a star to a town, out of whoever's hands it was in. */
+    static void give(MinecraftServer server, int address, UUID town) {
+        land(server).put(address, EmpireLand.TOWN + town);
+        Data.get(server).setDirty();
+    }
+
+    /** The star a place on the hail screen is at: "#" and an address, or a planet's. */
+    static Optional<Star> starOf(MinecraftServer server, String place) {
+        Galaxy g = Galaxies.galaxy(server);
+        if (place.startsWith(EmpireLand.STAR)) return Galaxies.starTarget(place).flatMap(g::star);
+        return Planets.get(place).map(Planet::starRole).map(g::role);
+    }
+
+    // ---- what a player's map shows ----------------------------------------------------------------------------
+
+    /** The empires a player's town knows of: the written ones, those it has met, and those whose stars are on its map. */
+    static Set<String> knownTo(ServerPlayer p) {
+        Set<String> out = new LinkedHashSet<>(Empires.all().keySet());
+        UUID town = Voyage.town(p).map(Town::id).orElse(null);
+        Map<Integer, Charting.State> known = Galaxies.known(p);
+        Map<Integer, String> land = land(p.server);
+        known.keySet().forEach(a -> { if (land.containsKey(a) && !land.get(a).startsWith(EmpireLand.TOWN)) out.add(land.get(a)); });
+        if (town != null) for (String id : realms(p.server).keySet()) if (Relations.ledger(p.server).known(Side.town(town), Empire.side(id))) out.add(id);
+        return out;
+    }
+
+    static CompoundTag describe(Empire e, int stars) {
+        CompoundTag t = new CompoundTag();
+        t.putString("Name", e.name());
+        t.putInt("Colour", e.colour());
+        t.putString("Trait", e.temperament().name());
+        t.putString("Blurb", e.blurb());
+        t.putBoolean("Core", e.core());
+        t.putInt("Stars", stars);
+        return t;
+    }
+
+    /** The towns that hold stars, by {@link EmpireLand#TOWN} and id: name, colour and how many. */
+    static CompoundTag teams(MinecraftServer server) {
+        Map<UUID, Integer> n = new LinkedHashMap<>();
+        townStars(server).values().forEach(t -> n.merge(t, 1, Integer::sum));
+        CompoundTag out = new CompoundTag();
+        n.forEach((id, stars) -> TownSavedData.get(server).get(id).ifPresent(t -> out.put(EmpireLand.TOWN + id, team(t.name(), id, stars))));
+        return out;
+    }
+
+    static CompoundTag team(String name, UUID id, int stars) {
+        CompoundTag t = new CompoundTag();
+        t.putString("Name", name);
+        t.putInt("Colour", Mth.hsvToRgb(Math.floorMod(id.hashCode(), 360) / 360f, 0.35f, 1f) & 0xFFFFFF);
+        t.putInt("Stars", stars);
+        return t;
+    }
+
+    // ---- saved state ------------------------------------------------------------------------------------------
+
+    /** Who met an empire first, by the name they had then, and the day of the world. */
+    public record Contact(String player, long day) {}
+
+    /** The jobs one giver has open for one town, how many it ever opened, and how many were done. */
+    static final class Board {
+        int serial, done;
+        final List<EmpireJob> open = new ArrayList<>();
+    }
+
+    /** World data {@code primordia_realms}. Keys of two parts are {@link Empires#key}: town, then empire unless said. */
+    public static final class Data extends SavedData {
+        public static final String NAME = "primordia_realms";
+        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
+
+        /** Star address to its holder ({@link EmpireRealms#land}); empty until first asked for. */
+        final Map<Integer, String> land = new TreeMap<>();
+        /** The realms {@link #land} was last checked against. Not saved. */
+        private Map<String, EmpireGen.Realm> mended;
+        /** The first player of a town to meet each empire, and the first of anyone (keyed by the empire alone). */
+        final Map<String, Contact> contacts = new TreeMap<>();
+        /** Lots sold along each trade pact; a pact is there while its key is. */
+        final Map<String, Integer> pacts = new TreeMap<>();
+        final Set<String> embassies = new java.util.TreeSet<>();
+        /** The allies whose gift of a star has been given. */
+        final Set<String> starGifts = new java.util.TreeSet<>();
+        /** The day of the last demand, and of the last dealing. */
+        final Map<String, Long> demands = new TreeMap<>(), dealt = new TreeMap<>();
+        /** town|deed to the day the empires last heard of it. */
+        final Map<String, Long> deeds = new TreeMap<>();
+        /** Town id to every war party it ever beat. */
+        final Map<String, Integer> wins = new TreeMap<>();
+        /** player|empire for each ally whose ship flies with a player; the day they last lost that ship, by the same key; and the day the Gloam last raided a player. */
+        final Set<String> lent = new java.util.TreeSet<>();
+        final Map<String, Long> shipLost = new TreeMap<>(), raided = new TreeMap<>();
+        final Map<String, Board> boards = new TreeMap<>();
+
+        public static Data get(MinecraftServer server) {
+            return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+        }
+
+        public Optional<Contact> contact(UUID town, String empire) {
+            return Optional.ofNullable(contacts.get(Empires.key(town, empire)));
+        }
+
+        public Optional<Contact> firstContact(String empire) {
+            return Optional.ofNullable(contacts.get(empire));
+        }
+
+        private static CompoundTag longs(Map<String, Long> m) {
+            CompoundTag t = new CompoundTag();
+            m.forEach(t::putLong);
+            return t;
+        }
+
+        private static CompoundTag ints(Map<String, Integer> m) {
+            CompoundTag t = new CompoundTag();
+            m.forEach(t::putInt);
+            return t;
+        }
+
+        private static ListTag strings(Set<String> s) {
+            ListTag l = new ListTag();
+            s.forEach(x -> l.add(StringTag.valueOf(x)));
+            return l;
+        }
+
+        @Override
+        public CompoundTag save(CompoundTag tag, HolderLookup.Provider reg) {
+            CompoundTag l = new CompoundTag(), c = new CompoundTag(), b = new CompoundTag();
+            land.forEach((star, holder) -> l.putString(String.valueOf(star), holder));
+            contacts.forEach((k, v) -> {
+                CompoundTag e = new CompoundTag();
+                e.putString("Player", v.player());
+                e.putLong("Day", v.day());
+                c.put(k, e);
+            });
+            boards.forEach((k, v) -> {
+                CompoundTag e = new CompoundTag();
+                e.putInt("Serial", v.serial);
+                e.putInt("Done", v.done);
+                ListTag open = new ListTag();
+                v.open.forEach(j -> open.add(Jobs.write(j)));
+                e.put("Open", open);
+                b.put(k, e);
+            });
+            tag.put("Land", l);
+            tag.put("Contacts", c);
+            tag.put("Pacts", ints(pacts));
+            tag.put("Embassies", strings(embassies));
+            tag.put("StarGifts", strings(starGifts));
+            tag.put("Demands", longs(demands));
+            tag.put("Dealt", longs(dealt));
+            tag.put("Deeds", longs(deeds));
+            tag.put("Wins", ints(wins));
+            tag.put("Lent", strings(lent));
+            tag.put("ShipLost", longs(shipLost));
+            tag.put("Raided", longs(raided));
+            tag.put("Boards", b);
+            return Versioned.stamp(tag, SaveFormats.REALMS);
+        }
+
+        private static void longs(CompoundTag t, Map<String, Long> into) {
+            for (String k : t.getAllKeys()) into.put(k, t.getLong(k));
+        }
+
+        private static void ints(CompoundTag t, Map<String, Integer> into) {
+            for (String k : t.getAllKeys()) into.put(k, t.getInt(k));
+        }
+
+        static Data load(CompoundTag saved, HolderLookup.Provider reg) {
+            CompoundTag tag = Versioned.upgrade(saved, SaveFormats.REALMS);
+            Data d = new Data();
+            CompoundTag l = tag.getCompound("Land"), c = tag.getCompound("Contacts"), b = tag.getCompound("Boards");
+            for (String k : l.getAllKeys()) d.land.put(Integer.parseInt(k), l.getString(k));
+            for (String k : c.getAllKeys()) d.contacts.put(k, new Contact(c.getCompound(k).getString("Player"), c.getCompound(k).getLong("Day")));
+            for (Tag t : tag.getList("Lent", Tag.TAG_STRING)) d.lent.add(t.getAsString());
+            for (String k : b.getAllKeys()) {
+                Board board = new Board();
+                board.serial = b.getCompound(k).getInt("Serial");
+                board.done = b.getCompound(k).getInt("Done");
+                for (Tag t : b.getCompound(k).getList("Open", Tag.TAG_COMPOUND)) Jobs.read((CompoundTag) t).ifPresent(board.open::add);
+                d.boards.put(k, board);
+            }
+            ints(tag.getCompound("Pacts"), d.pacts);
+            for (Tag t : tag.getList("Embassies", Tag.TAG_STRING)) d.embassies.add(t.getAsString());
+            for (Tag t : tag.getList("StarGifts", Tag.TAG_STRING)) d.starGifts.add(t.getAsString());
+            longs(tag.getCompound("Demands"), d.demands);
+            longs(tag.getCompound("Dealt"), d.dealt);
+            longs(tag.getCompound("Deeds"), d.deeds);
+            ints(tag.getCompound("Wins"), d.wins);
+            longs(tag.getCompound("ShipLost"), d.shipLost);
+            longs(tag.getCompound("Raided"), d.raided);
+            return d;
+        }
+
+        /** Written out and read back, as a server restart would. */
+        public static Data forTestsReload(MinecraftServer server) {
+            return load(get(server).save(new CompoundTag(), server.registryAccess()), server.registryAccess());
+        }
+    }
+
+    // ---- for tests and pictures -------------------------------------------------------------------------------
+
+    /** The land of a galaxy with no world open, as it begins. */
+    static Map<Integer, String> devLand(Galaxy g, long seed, Map<String, Empire> into) {
+        Map<String, EmpireGen.Realm> realms = EmpireGen.generate(g, seed, Empires.all());
+        realms.forEach((id, r) -> into.put(id, r.empire()));
+        return EmpireLand.start(realms);
+    }
+
+    /** A generated empire's people, with no world open. */
+    static Genome devBody(Empire e, long seed) {
+        return people(e, seed);
+    }
+
+    /** The nearest star an empire holds that isn't its home, given one if it has none. */
+    public static int forTestsBorderStar(MinecraftServer server, String empire) {
+        EmpireGen.Realm r = realms(server).get(empire);
+        return EmpireLand.of(land(server), empire).stream().filter(a -> a != r.home()).findFirst().orElseGet(() -> {
+            Galaxy g = Galaxies.galaxy(server);
+            int a = g.stars().stream().filter(s -> EmpireGen.holdable(g, s) && !land(server).containsKey(s.address()))
+                    .min(Comparator.comparingDouble(s -> s.distance(g.star(r.home()).orElseThrow()))).orElseThrow().address();
+            land(server).put(a, empire);
+            return a;
+        });
+    }
+
+    public static Map<Integer, String> forTestsLand(MinecraftServer server) {
+        return land(server);
+    }
+
+    /** Drops everything a test's town and player had with the empires, and gives its stars back to {@code holder}. */
+    public static void forTestsForget(MinecraftServer server, UUID town, UUID player, String holder) {
+        Data d = Data.get(server);
+        String t = town.toString();
+        List<Map<String, ?>> maps = List.of(d.contacts, d.pacts, d.demands, d.dealt, d.deeds, d.wins, d.boards);
+        maps.forEach(m -> m.keySet().removeIf(k -> k.startsWith(t)));
+        d.embassies.removeIf(k -> k.startsWith(t));
+        d.starGifts.removeIf(k -> k.startsWith(t));
+        d.lent.removeIf(k -> k.startsWith(player.toString()));
+        d.shipLost.keySet().removeIf(k -> k.startsWith(player.toString()));
+        d.raided.remove(player.toString());
+        land(server).replaceAll((star, h) -> h.equals(EmpireLand.TOWN + town) ? holder : h);
+        d.setDirty();
+    }
+
+    static long today(MinecraftServer server) {
+        return WorldClock.day(server);
+    }
+}

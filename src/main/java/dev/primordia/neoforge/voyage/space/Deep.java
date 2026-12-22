@@ -20,6 +20,7 @@ import dev.primordia.neoforge.voyage.Galaxies;
 import dev.primordia.neoforge.voyage.Jumps;
 import dev.primordia.neoforge.voyage.Planets;
 import dev.primordia.neoforge.voyage.ShipEntity;
+import dev.primordia.neoforge.voyage.Voyage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -27,6 +28,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.game.ClientboundInitializeBorderPacket;
+import net.minecraft.network.protocol.game.ClientboundMoveVehiclePacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -91,6 +93,8 @@ public final class Deep {
 
     /** A refused dive is tried again this often while the ship stays in the planet's air, in ticks. */
     private static final int AGAIN = 40;
+    /** How long a pad waits for a ship's surroundings to load, in ticks. */
+    private static final int FETCH = 600;
     /** Someone with no ship they can reach is taken back to one, or home, after this many seconds. */
     private static final int ALONE = 60;
     /** How near a ship counts as in reach of someone outside, in blocks. */
@@ -108,8 +112,8 @@ public final class Deep {
     private static final ServerScoped<Map<UUID, Integer>> again = ServerScoped.perPlayer(HashMap::new); // memory-only: the tick a refused dive may be tried again
     private static final ServerScoped<Map<UUID, Integer>> alone = ServerScoped.perPlayer(HashMap::new); // memory-only: seconds each player has been out of reach of a ship
     private static final ServerScoped<Set<UUID>> died = ServerScoped.of(HashSet::new); // memory-only: who died in the Deep, until they respawn
-    /** Where each ship was last flown in the Deep, by owner. After a restart its owner is sent home instead, which is as safe. */
-    private static final ServerScoped<Map<UUID, BlockPos>> left = ServerScoped.of(HashMap::new); // memory-only
+    /** Ships a pad is waiting for, by owner, while the place they were left in loads. */
+    private static final ServerScoped<Map<UUID, Fetch>> fetches = ServerScoped.of(HashMap::new); // memory-only: seconds long; use the pad again
     private static final ServerScoped<Map<UUID, String>> courses = ServerScoped.perPlayer(HashMap::new); // memory-only: the body each pilot picked on the map
 
     public static void register(IEventBus modBus) {
@@ -302,13 +306,74 @@ public final class Deep {
             if (p.isRemoved()) continue;
             if (on() && !p.isDeadOrDying()) Jumps.piloting(p).filter(s -> !Warps.warping(p)).ifPresent(ship -> {
                 if (is(ship.level())) {
-                    left.get().put(p.getUUID(), ship.blockPosition());
-                    dive(p, ship, now);
+                    if (!strayed(p, ship)) dive(p, ship, now);
                 } else if (ship.getY() >= DeepRules.LEAVE) rise(p, ship);
             });
             moved(p, systemOf(p).map(Star::address).orElse(-1));
         }
+        fetches(server);
         if (now % 10 == 0) blips(server);
+    }
+
+    /**
+     * Only a warp or a black hole takes a ship to another star. The pilot's own game moves the ship and keeps it inside
+     * its system; one that has been changed not to is put back where it was. Otherwise writes down where the ship is.
+     */
+    private static boolean strayed(ServerPlayer p, ShipEntity ship) {
+        DeepShips ships = DeepShips.get(p.server);
+        Optional<BlockPos> was = ships.at(p.getUUID(), ship.getUUID()); // a warp makes a new body, so it has no place yet
+        if (was.isPresent() && !systemOf(ship.level(), Vec3.atCenterOf(was.get())).equals(systemOf(ship.level(), ship.position()))) {
+            ship.setDeltaMovement(Vec3.ZERO);
+            ship.teleportTo(was.get().getX() + 0.5, was.get().getY(), was.get().getZ() + 0.5);
+            p.connection.send(new ClientboundMoveVehiclePacket(ship));
+            return true;
+        }
+        ships.put(p.getUUID(), ship.getUUID(), ship.blockPosition());
+        return false;
+    }
+
+    // ---- ships left out here ----------------------------------------------------------------------------------
+
+    /** A pad waiting for a ship: the pad, the body, where it was left, and the tick to give up. */
+    private record Fetch(ResourceKey<Level> dim, BlockPos pad, UUID body, BlockPos at, int until) {}
+
+    /** Where a player's ship was left in the Deep, if that is where its body is. */
+    private static Optional<BlockPos> leftAt(ServerPlayer p) {
+        return Voyage.Data.get(p.server).ship(p.getUUID()).filter(r -> r.body() != null).flatMap(r -> DeepShips.get(p.server).at(p.getUUID(), r.body()));
+    }
+
+    /**
+     * Calls a ship back to a pad from where it was left in the Deep, with its cargo. Nobody may be near it, so the place
+     * is loaded first and the ship comes a moment later. Whether there is one to wait for.
+     */
+    public static boolean fetch(ServerPlayer p, ServerLevel level, BlockPos pad) {
+        Optional<BlockPos> at = leftAt(p);
+        if (at.isEmpty()) return false;
+        Jumps.hold(level(p.server), at.get());
+        fetches.get().put(p.getUUID(), new Fetch(level.dimension(), pad.immutable(),
+                Voyage.Data.get(p.server).ship(p.getUUID()).orElseThrow().body(), at.get(), p.server.getTickCount() + FETCH));
+        Notify.bar(p, Notify.Tone.NOTE, "voyage.pad.fetching");
+        return true;
+    }
+
+    private static void fetches(MinecraftServer server) {
+        if (fetches.get().isEmpty()) return;
+        ServerLevel deep = level(server);
+        fetches.get().entrySet().removeIf(e -> {
+            Fetch f = e.getValue();
+            ServerPlayer p = server.getPlayerList().getPlayer(e.getKey());
+            ServerLevel to = server.getLevel(f.dim());
+            if (to == null) return true;
+            if (deep.getEntity(f.body()) instanceof ShipEntity s && s.isAlive()) {
+                Voyage.recall(s, to, f.pad());
+                if (p != null) Voyage.recalled(p);
+                return true;
+            }
+            if (server.getTickCount() < f.until()) return false;
+            DeepShips.get(server).forget(e.getKey()); // the next use of the pad makes a new one
+            if (p != null) Notify.bar(p, Notify.Tone.NOTE, "voyage.pad.not_found");
+            return true;
+        });
     }
 
     /** A ship climbing out of a planet's sky comes out beside its ball, facing away from it. */
@@ -482,9 +547,9 @@ public final class Deep {
     public static void comeBack(ServerPlayer p) {
         ServerLevel deep = level(p.server);
         Optional<ShipEntity> own = Jumps.body(p);
-        if (own.isPresent() ? is(own.get().level()) : left.get().containsKey(p.getUUID())) {
-            BlockPos at = own.map(Entity::blockPosition).orElseGet(() -> left.get().get(p.getUUID()));
-            Optional<UUID> body = own.map(Entity::getUUID).or(() -> dev.primordia.neoforge.voyage.Voyage.Data.get(p.server).ship(p.getUUID())
+        if (own.isPresent() ? is(own.get().level()) : leftAt(p).isPresent()) {
+            BlockPos at = own.map(Entity::blockPosition).orElseGet(() -> leftAt(p).orElseThrow());
+            Optional<UUID> body = own.map(Entity::getUUID).or(() -> Voyage.Data.get(p.server).ship(p.getUUID())
                     .flatMap(r -> Optional.ofNullable(r.body())));
             // Not back into the fire that killed them.
             if (body.isPresent() && !scorched(deep, Vec3.atCenterOf(at)) && own.map(s -> s.getPassengers().size() < s.stats().seats()).orElse(true)) {

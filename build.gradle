@@ -205,6 +205,13 @@ tasks.register('deepTests', JavaExec) {
     mainClass = 'dev.primordia.core.DeepTests'
 }
 tasks.named('check') { dependsOn 'deepTests' }
+tasks.register('empireTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free empire, territory and job tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.EmpireTests'
+}
+tasks.named('check') { dependsOn 'empireTests' }
 tasks.register('deedTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free philosophy, badge and rank tests.'

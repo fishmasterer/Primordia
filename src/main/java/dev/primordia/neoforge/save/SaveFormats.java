@@ -163,8 +163,18 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_realms} (EmpireRealms): who holds which star, and each town's pacts, embassies, contacts and jobs. */
+    public static final Migrations<CompoundTag> REALMS = Versioned.nbt("realms")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_galaxy} (Galaxies): the galaxy's size, the stars each team charted and who was first. */
     public static final Migrations<CompoundTag> GALAXY = Versioned.nbt("galaxy")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_deep} (DeepShips): where each pilot's ship was last flown in the Deep. */
+    public static final Migrations<CompoundTag> DEEP = Versioned.nbt("deep")
             .step(0, Versioned.introduced())
             .build();
 

@@ -12,7 +12,7 @@ import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.client.DeepClient;
 import dev.primordia.neoforge.client.ActionWheelScreen;
 import dev.primordia.neoforge.client.AtlasScreen;
-import dev.primordia.neoforge.client.EnvoyScreen;
+import dev.primordia.neoforge.client.HailScreen;
 import dev.primordia.neoforge.client.JobWheelScreen;
 import dev.primordia.neoforge.client.JournalScreen;
 import dev.primordia.neoforge.client.ReadoutScreen;
@@ -97,7 +97,7 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         pointer(TownsScreen.class);
         pointer(TeamScreen.class);
         pointer(TotemScreen.class);
-        pointer(EnvoyScreen.class);
+        pointer(HailScreen.class);
         pointer(dev.primordia.neoforge.client.ColonyScreen.class);
         pointer(VehicleWorkshopScreen.class);
         pointer(ShipEditorScreen.class);
