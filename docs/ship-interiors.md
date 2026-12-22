@@ -63,6 +63,8 @@ Not inside: a Town Hall, portals, and a place to wake up (beds and anchors work 
 
 ## How it feels to be aboard
 
+![The Deep through the cockpit windscreen](ship-window-deep.png)
+
 The rooms are a world apart, but it should not show (step 5b; how a ship's flight reaches its rooms is `Rides` on the server,
 `RideClient` on the client and `RideRules`, pure, for the numbers). All of it is what a client draws and plays: no rule on this
 page depends on it, and nothing of it is saved.
