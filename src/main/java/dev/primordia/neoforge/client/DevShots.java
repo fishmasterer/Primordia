@@ -1307,7 +1307,10 @@ public final class DevShots {
         if (t == 320) shot(mc, "parts-6-hide-ideas");
         if (t == 322) s.forTestsLook(dev.primordia.core.genome.SpineEdits.Shape.HIPS, dev.primordia.core.genome.HideIdeas.surprise(new java.util.Random(5)));
         if (t == 350) shot(mc, "parts-7-surprise");
-        if (t == 360) mc.stop();
+        if (t == 352) { s.forTestsLook(dev.primordia.core.genome.SpineEdits.Shape.CHEST, null); s.forTestsSilhouette(true); }
+        if (t == 380) shot(mc, "parts-8-outline");
+        if (t == 382) s.forTestsSilhouette(false);
+        if (t == 390) mc.stop();
     }
 
     static void fly(Minecraft mc) {
