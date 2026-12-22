@@ -12,7 +12,7 @@ section of the art style guide (https://claude.ai/artifact/CGWmU4X4CBh652VyS1fwk
 | Buttons (normal, primary, part palette rows with a DNA cost) | `client/ui/TidepoolButton.java` |
 | Live creature portrait in a GUI rectangle | `client/ui/CreaturePortrait.java` |
 | Sprites (GUI atlas, `primordia:tidepool/<name>`) | `assets/primordia/textures/gui/sprites/tidepool/` |
-| Sprite generators (run from the repo root) | `tools/art/make_ui.py` (calls `make_ui_ornate.py`, `make_ui_themes.py`) |
+| Sprite generators (run from the repo root) | `tools/art/make_ui.py` (calls `make_ui_ornate.py`, `make_ui_themes.py`, `make_ui_nest.py`) |
 | Fonts | `assets/primordia/font/{title,body}.json`, made by `tools/art/make_title_font.py` and `make_body_font.py` |
 
 Regenerate sprites with `python3 tools/art/make_ui.py`. Never edit the PNGs by hand: change the script and run it.
@@ -78,7 +78,7 @@ render them yourself: `for (var r : renderables) r.render(g, mx, my, pt);` (see 
 | --- | --- | --- |
 | `STONE` | HUD, fallback | sea-stone, gilded trim, rivets |
 | `SPECIMEN` | status card (B) | cream paper, sepia rules, rust title plate, "Fig. 1" sketch frame |
-| `NEST` | Nest hub | woven twigs, down lining, plain eggshell cards, straw selection |
+| `NEST`, `NEST_EMBER`, `NEST_NIGHT` | the Nest's tabs; button faces for Evolve, and for quiet buttons on the dark panel | woven straw rim round a night-blue hollow, eggshell cards, straw gold selection |
 | `CAMP` | team screen (K) | tanned hide, lacing, painted band |
 | `POOL` | body editor | basalt rim, teal water, glassy cards |
 | `JOURNAL` | creature journal | stitched leather, ruled pages |

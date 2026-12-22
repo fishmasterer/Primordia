@@ -87,6 +87,7 @@ public final class LookCard {
         Component title;
         Style style = Style.BLOCK;
         CreatureEntity creature = null;
+        List<dev.primordia.core.nest.NestRoles.Rating> good = List.of();
         long shown = focus.shown();
         if (shown == blockKey && block != null) {
             BlockState state = mc.level.getBlockState(block);
@@ -103,8 +104,11 @@ public final class LookCard {
             // Until the server answers, a kept creature that isn't yours says nothing rather than guess whose it is.
             if (known != null || !c.isTame() || c.isOwnedBy(mc.player)) lines.add(whose(c, mc, known));
             if (known != null && !known.tribe().isEmpty()) lines.add(tribeLine(known));
+            else if (known != null && known.rival().isEmpty() && !known.role().isEmpty()) lines.add(doing(roleName(known.role()), known));
             if (known != null && !known.talent().isEmpty()) talentLine(known.talent()).ifPresent(lines::add);
             if (known != null && !known.wants().isEmpty()) lines.add(Component.translatable("primordia.look.rival_wants", known.wants()));
+            // What it would be good at, wild ones too: the reason to befriend one creature over another (Nest system design).
+            if (known == null || known.rival().isEmpty()) good = c.genome().map(dev.primordia.neoforge.client.ui.WorkPips::best).orElse(List.of());
             StatusBoard.Entry status = c.status();
             if (!status.isNone()) lines.add(statusLine(status));
             if (Screen.hasShiftDown()) {
@@ -123,10 +127,11 @@ public final class LookCard {
             for (Component line : lines) // everything but the "Shift: more" hint
                 if (!(line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t && t.getKey().equals("primordia.look.more")))
                     said.append(". ").append(line.getString());
+            if (!good.isEmpty()) said.append(". ").append(Tidepool.tr("work.good_at")).append(": ").append(dev.primordia.neoforge.client.ui.WorkPips.words(good));
             if (mc.getNarrator().isActive() && narration.shouldSay(said.toString(), now))
                 mc.getNarrator().sayNow(Component.literal(said.toString()));
         }
-        draw(g, Tidepool.font(), g.guiWidth(), title, creature, lines, style, alpha, now);
+        draw(g, Tidepool.font(), g.guiWidth(), title, creature, lines, good, style, alpha, now);
     }
 
     /** What the crosshair is on as a {@link LookFocus} key: a creature's id, or a mod block's position. */
@@ -167,9 +172,16 @@ public final class LookCard {
 
     /** "Tribe Ashfall · Gatherer". */
     private static Component tribeLine(dev.primordia.neoforge.network.LookInfoPayload known) {
-        Component role = known.role().isEmpty() ? Component.empty()
-                : Component.literal(" · ").append(Component.translatable(known.role().equals("chief") ? "primordia.look.chief" : "primordia.ui.journal.pack.job." + known.role()));
-        Component line = Component.translatable("primordia.look.tribe", known.tribe()).append(role);
+        Component role = known.role().isEmpty() ? Component.empty() : Component.literal(" · ").append(roleName(known.role()));
+        return doing(Component.translatable("primordia.look.tribe", known.tribe()).append(role), known);
+    }
+
+    private static Component roleName(String role) {
+        return Component.translatable(role.equals("chief") ? "primordia.look.chief" : "primordia.ui.journal.pack.job." + role);
+    }
+
+    /** {@code line} with what the creature is doing now, or why it waits. */
+    private static Component doing(Component line, dev.primordia.neoforge.network.LookInfoPayload known) {
         // What it is doing, or why it can't (job system redesign, look card).
         if (!known.reason().isEmpty()) return line.copy().append(Component.literal(" · ")).append(Component.literal(
                 Tidepool.tr("jobs.waiting", TotemScreen.reasonText(known.reason()))).withStyle(s -> s.withColor(Tidepool.BAD_LIGHT & 0xFFFFFF)));
@@ -227,12 +239,13 @@ public final class LookCard {
     static final int MIN_W = 120, MAX_W = 220;
 
     private static void draw(GuiGraphics g, Font font, int screenW, Component title, CreatureEntity c, List<Component> lines,
-                             Style style, float alpha, long now) {
+                             List<dev.primordia.core.nest.NestRoles.Rating> good, Style style, float alpha, long now) {
         Component name = Tidepool.title(title.getString());
         int natural = font.width(name) + 30;
         for (Component line : lines) natural = Math.max(natural, font.width(line) + 20);
+        if (!good.isEmpty()) natural = Math.max(natural, dev.primordia.neoforge.client.ui.WorkPips.rowWidth(font, good) + 20);
         int w = Math.max(MIN_W, Math.min(MAX_W, natural));
-        int h = height.size(19 + (c != null ? 11 : 0) + lines.size() * 10 + 5, now);
+        int h = height.size(19 + (c != null ? 11 : 0) + lines.size() * 10 + (good.isEmpty() ? 0 : 11) + 5, now);
         int x = screenW / 2 - w / 2, y = Math.max(3, Hud.bossBottom() + 2);
         int a = Math.max(4, (int) (alpha * 255)) << 24;
         int accent = a | (style.accent & 0xFFFFFF);
@@ -252,6 +265,11 @@ public final class LookCard {
         int ly = y + 20;
         if (c != null) {
             Tidepool.gauge(g, x + 8, ly, w - 16, HudAnim.of("look:" + c.getId(), c.getHealth() / Math.max(1f, c.getMaxHealth())), Tidepool.HEALTH, 0);
+            ly += 11;
+        }
+        if (!good.isEmpty()) {
+            dev.primordia.neoforge.client.ui.WorkPips.row(g, font, good, screenW / 2 - dev.primordia.neoforge.client.ui.WorkPips.rowWidth(font, good) / 2, ly,
+                    a | (Tidepool.TEXT & 0xFFFFFF), dev.primordia.neoforge.client.ui.WorkPips.ON, dev.primordia.neoforge.client.ui.WorkPips.OFF);
             ly += 11;
         }
         boolean first = c != null;

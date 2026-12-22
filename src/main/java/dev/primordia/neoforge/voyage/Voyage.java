@@ -137,6 +137,7 @@ public final class Voyage {
         Galaxies.register();
         dev.primordia.neoforge.voyage.space.Deep.register(modBus);
         PlanetLife.register();
+        Deeds.register(modBus);
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(SHIP.get(), ShipEntity.createAttributes().build()));
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
@@ -280,6 +281,7 @@ public final class Voyage {
                 .withStyle(net.minecraft.ChatFormatting.GOLD), false);
         p.serverLevel().sendParticles(ParticleTypes.FIREWORK, p.getX(), p.getY() + 2, p.getZ(), 60, 1.5, 2, 1.5, 0.1);
         dev.primordia.neoforge.stage.Transitions.award(p, LAUNCHED);
+        Deeds.settle(p);
     }
 
     /** The goal tracker in Voyage, and for a town member who has finished Civilization and not yet placed the pad. */

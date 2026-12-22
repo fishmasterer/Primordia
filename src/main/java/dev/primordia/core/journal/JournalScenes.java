@@ -229,7 +229,7 @@ public final class JournalScenes {
             new Scene("galaxy", List.of(
                     step("Open the galaxy map from the helm.", "Press [key:map].", you(Spot.LEFT), key("map", Spot.ABOVE_LEFT), item("minecraft:spyglass", Spot.RIGHT)),
                     step("Pick a planet to set a course.", "Scroll out to see the stars.", you(Spot.LEFT), item("minecraft:spyglass", Spot.MID), item("minecraft:compass", Spot.RIGHT)),
-                    step("Warp to a dim star to chart it.", "Your first 10 pay DNA.", you(Spot.LEFT), item("minecraft:nether_star", Spot.MID), glyph("gem_dna", Spot.ABOVE_MID)),
+                    step("Warp to a dim star to chart it.", "It counts toward a badge.", you(Spot.LEFT), item("minecraft:nether_star", Spot.MID), glyph("gem_dna", Spot.ABOVE_MID)),
                     step("Warp home from anywhere.", "Going home is free.", item("minecraft:nether_star", Spot.LEFT), you(Spot.MID), item("primordia:launch_pad", Spot.RIGHT)))),
             new Scene("deep", List.of(
                     step("Climb far above the clouds.", "You come out beside your planet.", you(Spot.LEFT), item("primordia:launch_pad", Spot.RIGHT), item("minecraft:elytra", Spot.ABOVE_LEFT)),
@@ -246,6 +246,10 @@ public final class JournalScenes {
                     step("Wear a part from every planet.", "The Kiln is every hazard at once.", you(Spot.LEFT), item("primordia:genetic_sample", Spot.ABOVE_LEFT), item("primordia:kiln_fire", Spot.RIGHT)),
                     step("Answer the Keeper in all four displays.", "Or fight it.", you(Spot.LEFT), glyph("display_glow", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Use the hearth to rekindle the Kiln.", "You get the Starseed and a Kiln Fire.", you(Spot.LEFT), item("primordia:kiln_fire", Spot.MID), item("primordia:starseed", Spot.RIGHT)))),
+            new Scene("deeds", List.of(
+                    step("Your four lives settle your philosophy.", "It is fixed when Voyage begins.", you(Spot.LEFT), item("primordia:launch_pad", Spot.MID), glyph("order_defend", Spot.ABOVE_MID)),
+                    step("Press [key:power] at the helm.", "Your ship power, once a day.", you(Spot.LEFT), key("power", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
+                    step("Earn badges for your deeds.", "Each tier pays DNA once.", you(Spot.LEFT), item("primordia:survey_lens", Spot.MID), glyph("gem_dna", Spot.ABOVE_MID)))),
             new Scene("shipyard", List.of(
                     step("Use the pad with your ship on it.", "The Ship Editor opens.", you(Spot.LEFT), item("primordia:launch_pad", Spot.MID), kin(Spot.RIGHT)),
                     step("Pick a hull and its parts.", "Drive, tank, bay, two tools.", item("primordia:launch_pad", Spot.LEFT), item("minecraft:blaze_rod", Spot.MID), item("minecraft:chest", Spot.RIGHT)),

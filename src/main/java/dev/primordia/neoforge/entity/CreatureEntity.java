@@ -984,7 +984,7 @@ public class CreatureEntity extends TamableAnimal {
         java.util.List<net.minecraft.world.item.ItemStack> pouchItems = new java.util.ArrayList<>();
         for (int i = 0; i < pouch.getContainerSize(); i++) if (!pouch.getItem(i).isEmpty()) pouchItems.add(pouch.getItem(i).copy());
         var bondRec = isTame() ? Optional.of(new CreatureRecord.Bond(bond.saveTimes(), bond.wantId(), bond.favourite(), pouchItems)) : Optional.<CreatureRecord.Bond>empty();
-        var workRec = work.job() == dev.primordia.core.work.Job.NONE ? Optional.<CreatureRecord.Work>empty()
+        var workRec = work.job() == dev.primordia.core.work.Job.NONE && work.carriedCount() == 0 ? Optional.<CreatureRecord.Work>empty()
                 : Optional.of(new CreatureRecord.Work(work.job().id(), work.post(), work.carriedCopy()));
         return new CreatureRecord(
                 genomeTag.isEmpty() ? Optional.empty() : Optional.of(genomeTag.copy()),
@@ -1000,7 +1000,7 @@ public class CreatureEntity extends TamableAnimal {
                 new CreatureRecord.Combat(entityData.get(RANK), alphaPart, isDowned() ? downedTicks : 0, java.util.List.copyOf(guarding)),
                 new CreatureRecord.Wild(wildMark == null ? Optional.empty() : Optional.of(wildMark.save()), java.util.List.copyOf(impressedBy),
                         Optional.ofNullable(homeNest).map(BlockPos::asLong), false, isTame() ? java.util.Map.of() : java.util.Map.copyOf(memory)),
-                bondRec, workRec);
+                bondRec, workRec, new CreatureRecord.NestLife(work.role(), work.pin()));
     }
 
     /** Loads a saved record into this creature, in the order the fields depend on each other. Synced data is set from it. */
@@ -1031,6 +1031,8 @@ public class CreatureEntity extends TamableAnimal {
         var w = r.work();
         work.load(w.map(CreatureRecord.Work::job).orElse(""), w.flatMap(CreatureRecord.Work::post).orElse(null),
                 w.map(CreatureRecord.Work::carried).orElse(java.util.List.of()));
+        work.setRole(r.nest().role());
+        work.setPin(r.nest().pin());
         if (combatRec.downedTicks() > 0) {
             downedTicks = combatRec.downedTicks();
             entityData.set(DOWNED, true);
@@ -1814,6 +1816,10 @@ public class CreatureEntity extends TamableAnimal {
             NestKeeping.leave(this, keptAt);
             keptAt = null;
             clearRestriction();
+            if (groupOwner == null) { // its Nest's work stays at the Nest; its role goes with it
+                work.dropCarried(this);
+                work.set(this, dev.primordia.core.work.Job.NONE, null);
+            }
         }
         if (o == Order.NEST) {
             // Only NestKeeping.send gives a creature a Nest to live at; without one it simply stays.

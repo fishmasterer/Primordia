@@ -13,6 +13,7 @@ public final class PrimordiaClient {
     @SubscribeEvent
     public static void menuScreens(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) {
         event.register(Primordia.TOTEM_STORES_MENU.get(), TotemStoresScreen::new);
+        event.register(Primordia.NEST_STORES_MENU.get(), NestStoresScreen::new);
         event.register(Primordia.TOWN_CHEST_MENU.get(), TownChestScreen::new);
     }
 

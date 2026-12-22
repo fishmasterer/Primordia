@@ -4,8 +4,11 @@
   "unlock": "always",
   "sim_role": "gatherer",
   "order": 100,
-  "bias": 0.0,
-  "weights": {},
+  "bias": 0.1,
+  "weights": {
+    "size": 0.45,
+    "arms": 0.3
+  },
   "tasks": [
     "haul"
   ]

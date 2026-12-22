@@ -42,9 +42,11 @@ public final class DevShots {
     static final boolean SHIP = "ship".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=galaxy}: the galaxy map from the title screen, with a made-up team's stars: near, far and in flight. */
     static final boolean GALAXY = "galaxy".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=deeds}: the journal's Deeds tab, the philosophy's recap card and the map's line, from the title screen. */
+    static final boolean DEEDS = "deeds".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=deep}: flying in the Deep, drawn from the title screen: beside home, coming to a planet, a warp and a black hole. */
     static final boolean DEEP = "deep".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY || DEEP;
+    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY || DEEDS || DEEP;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -70,6 +72,10 @@ public final class DevShots {
         }
         if (DEEP) {
             deep(mc);
+            return;
+        }
+        if (DEEDS) {
+            deeds(mc);
             return;
         }
         if (!worldRequested && mc.screen instanceof TitleScreen) {
@@ -184,7 +190,9 @@ public final class DevShots {
             case 520 -> shot(mc, "after-7-hud-social-stance");
             case 525 -> mc.setScreen(new NestScreen(new dev.primordia.neoforge.network.OpenNestPayload(
                     net.minecraft.core.BlockPos.ZERO, mc.player.getGameProfile().getName(), 120, 200, 14, 2, 3, 2, 3, "", 2, 24, true, true, "nest.level.items", 100,
-                    java.util.List.of("8 minecraft:bone_block 8", "16 minecraft:hay_block 9"), 3, 140, sampleRows(1, "Bramble", "Pip"), true)));
+                    java.util.List.of("8 minecraft:bone_block 8", "16 minecraft:hay_block 9"), 3, 140, sampleRows(1, "Bramble", "Pip"), false, java.util.List.of("14 food", "12 minecraft:oak_log", "3 minecraft:leather"),
+                    new dev.primordia.neoforge.network.OpenNestPayload.Home(new dev.primordia.core.nest.NestNeeds.Look(2, 2, 120, 1, 3, 3), false,
+                            java.util.List.of("settle 2 3", "food_days 10 2", "beds 1 3"), dev.primordia.neoforge.nest.NestYard.HELD))));
             case 560 -> shot(mc, "after-8-nest-screen");
             case 562 -> {
                 java.util.List<dev.primordia.neoforge.network.OpenCreaturesPayload.Row> rows = new java.util.ArrayList<>();
@@ -196,7 +204,21 @@ public final class DevShots {
                                 java.util.List.of(java.util.UUID.nameUUIDFromBytes("Bramble".getBytes()))), 3, 3, 300, rows)));
             }
             case 598 -> shot(mc, "after-8b-creatures-tab");
-            case 600 -> mc.setScreen(new TeamScreen());
+            case 599 -> {
+                java.util.List<dev.primordia.neoforge.network.OpenCreaturesPayload.Row> rows = new java.util.ArrayList<>();
+                rows.add(sampleRows(1, "Bramble").get(0).role("gatherer"));
+                rows.add(sampleRows(1, "Pip").get(0).role("guard"));
+                rows.addAll(sampleRows(2, "Loam", "Fen", "Quill"));
+                var workers = java.util.List.of(
+                        new dev.primordia.neoforge.network.OpenWorkPayload.Worker(rows.get(0).id(), "gatherer", true, "harvest", ""),
+                        new dev.primordia.neoforge.network.OpenWorkPayload.Worker(rows.get(1).id(), "guard", false, "patrol", ""));
+                mc.setScreen(new NestWorkScreen(new dev.primordia.neoforge.network.OpenWorkPayload(net.minecraft.core.BlockPos.ZERO,
+                        new dev.primordia.neoforge.network.OpenCreaturesPayload.Shell(true, mc.player.getGameProfile().getName(), true, 2, 0, java.util.List.of()),
+                        new dev.primordia.neoforge.network.OpenWorkPayload.Ground(true, 24, java.util.Map.of("guard", java.util.List.of(),
+                                "gatherer", java.util.List.of("minecraft:wheat", "minecraft:sweet_berries"))), workers, rows)));
+            }
+            case 612 -> shot(mc, "after-8c-work-tab");
+            case 614 -> mc.setScreen(new TeamScreen());
             case 635 -> shot(mc, "after-9-team-screen");
             case 640 -> ClientForms.self().ifPresent(f -> mc.setScreen(new dev.primordia.neoforge.client.editor.EditorScreen(mc.player, f.genome)));
             case 685 -> shot(mc, "after-10-editor");
@@ -498,6 +520,36 @@ public final class DevShots {
             case 381 -> shot(mc, "galaxy-8-dive");
             case 383 -> mc.setScreen(new TitleScreen());
             case 395 -> mc.stop();
+            default -> {}
+        }
+    }
+
+    static void deeds(Minecraft mc) {
+        if (mc.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen) {
+            mc.setScreen(new TitleScreen());
+            return;
+        }
+        if (tick < 0 && !(mc.screen instanceof TitleScreen)) return;
+        switch (++tick) {
+            case 40 -> {
+                dev.primordia.neoforge.voyage.Galaxies.devContent();
+                var path = dev.primordia.core.lineage.Path.MIDDLE;
+                var counts = new java.util.ArrayList<>(java.util.Collections.nCopies(dev.primordia.core.voyage.Badges.ALL.size(), 0));
+                int[] some = {31, 4, 6, 1, 12, 1, 2, 1, 0, 0, 2, 3, 0, 44, 3, 0, 5, 0, 1, 0, 2, 0, 7, 13};
+                for (int i = 0; i < some.length; i++) counts.set(i, some[i]);
+                ShipClient.deedPage(new dev.primordia.core.journal.DeedPage("scholar",
+                        java.util.List.of(path, dev.primordia.core.lineage.Path.PEACEFUL, path, path), true, 24, counts));
+                var snap = dev.primordia.core.journal.JournalPages.snapshot(dev.primordia.core.journal.Journal.EMPTY, 900, java.util.Map.of(), java.util.List.of(), java.util.Set.of())
+                        .withStage(dev.primordia.core.stage.Stage.VOYAGE, dev.primordia.core.journal.JournalPages.YouCard.NONE);
+                mc.setScreen(new JournalScreen(snap));
+                if (mc.screen instanceof JournalScreen s) s.devShow(0);
+            }
+            case 70 -> shot(mc, "deeds-1-philosophy");
+            case 75 -> { if (mc.screen instanceof JournalScreen s) s.devShow(1); }
+            case 95 -> shot(mc, "deeds-2-badge");
+            case 100 -> mc.setScreen(new GalaxyMapScreen(dev.primordia.neoforge.voyage.Galaxies.devChart(false)));
+            case 160 -> shot(mc, "deeds-3-map");
+            case 170 -> mc.stop();
             default -> {}
         }
     }

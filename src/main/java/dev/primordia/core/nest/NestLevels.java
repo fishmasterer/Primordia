@@ -39,6 +39,12 @@ public final class NestLevels {
         return RADIUS[clamp(level) - 1];
     }
 
+    /** Slots in the Nest's item store at this level: one row, two from level 3, three at the highest. */
+    public static int storeSlots(int level) {
+        int l = clamp(level);
+        return l >= MAX ? 27 : l >= 3 ? 18 : 9;
+    }
+
     /** The evolution level needed to buy this Nest level. */
     public static int evolutionNeeded(int level) {
         return clamp(level);
@@ -58,11 +64,12 @@ public final class NestLevels {
     public static final String LOGS = "minecraft:oak_log";
 
     /** Why a Nest can't go up a level, as a lang key under {@code primordia.ui.}, or "" if it can. */
-    public static String refusal(int level, int evolutionLevel, boolean home, int homeLevel, int dna, boolean hasItems) {
+    public static String refusal(int level, int evolutionLevel, boolean home, int homeLevel, boolean goals, int dna, boolean hasItems) {
         if (level >= MAX) return "nest.level.max";
         int next = level + 1;
         if (evolutionLevel < evolutionNeeded(next)) return "nest.level.evolve";
         if (!home && next > homeLevel - 1) return "nest.level.outpost";
+        if (!goals) return "nest.level.goals";
         if (dna < dna(next)) return "nest.level.dna";
         if (!hasItems) return "nest.level.items";
         return "";

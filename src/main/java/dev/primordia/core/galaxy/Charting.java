@@ -21,9 +21,6 @@ public final class Charting {
     /** Why a hop can't happen. */
     public enum Refusal { NOT_PILOT, TOO_LOW, UNKNOWN, OUT_OF_RANGE, NO_FUEL, ALREADY_THERE }
 
-    /** DNA for charting a star, and how many stars pay it to one player: firsts pay, travelling doesn't. */
-    public static final int DNA = 50, PAID_STARS = 10;
-
     /** Every pilot sees at least this far round a charted star, so the map always shows the next step. */
     public static double sight(int drive) {
         return Math.max(DriveRange.of(2), DriveRange.of(drive));
@@ -68,10 +65,5 @@ public final class Charting {
         if (!DriveRange.reaches(drive, d)) return Optional.of(Refusal.OUT_OF_RANGE);
         if (fuel < DriveRange.cost(d)) return Optional.of(Refusal.NO_FUEL);
         return Optional.empty();
-    }
-
-    /** Whether charting a star pays this player: a star they were never paid for, within their first ten. */
-    public static boolean pays(Set<Integer> paid, int star) {
-        return paid.size() < PAID_STARS && !paid.contains(star);
     }
 }

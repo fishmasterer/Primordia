@@ -23,6 +23,7 @@ are the stable surface; the services below are the supported entry points into t
 | `VehicleEvent.Built` / `Wrecked` | a Workshop finished a vehicle / a vehicle was wrecked | no |
 | `VehicleEvent.Arrived` | a vehicle entered a rival city's land (once per entry) | no |
 | `VehicleEvent.RamAtGate` | once a second while a crewed ram touches a city gate, with the gate-meter fill rate | no |
+| `DeedEvent` | a player did something in Voyage that a badge counts; post one yourself to add to a badge | no |
 | `VehicleEvent.CatapultHit` | a parked, crewed catapult hit a wall post (the guard there ducks for the given ticks) | no |
 | `SystemEvent.Arrived` / `Left` | a player came to, or left, the space round a star in the Deep: by flying up, landing, a warp or a black hole ([the-deep.md](the-deep.md)) | no |
 | `DeedEvent` (`BLACK_HOLE`) | everyone aboard a ship that went through a black hole, with the star it came out at | no |

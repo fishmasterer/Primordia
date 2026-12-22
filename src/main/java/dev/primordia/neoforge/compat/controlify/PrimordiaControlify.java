@@ -9,6 +9,7 @@ import dev.isxander.controlify.api.entrypoint.PreInitContext;
 import dev.isxander.controlify.bindings.BindContext;
 import dev.isxander.controlify.screenop.ScreenProcessorProvider;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.client.DeepClient;
 import dev.primordia.neoforge.client.ActionWheelScreen;
 import dev.primordia.neoforge.client.AtlasScreen;
 import dev.primordia.neoforge.client.EnvoyScreen;
@@ -72,9 +73,11 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         icon(api, "ability_heavy");
         key(api, category, "heavy", PlayerFormClient.HEAVY, "ability_heavy");
         key(api, category, "team_menu", PlayerFormClient.TEAM, "team");
+        key(api, category, "ship_power", PlayerFormClient.SHIP_POWER, "display_glow");
         orders = key(api, category, "orders", PlayerFormClient.ORDERS, "team");
         actions = key(api, category, "actions", PlayerFormClient.ACTIONS, "ability_style");
         keyWithIcon(api, category, "journal", PlayerFormClient.JOURNAL, ResourceLocation.withDefaultNamespace("item/writable_book"));
+        keyWithIcon(api, category, "galaxy_map", DeepClient.MAP, ResourceLocation.withDefaultNamespace("item/filled_map"));
 
         editorZoomIn = api.registerBinding(b -> b.id(Primordia.MODID, "editor_zoom_in").category(category)
                 .allowedContexts(BindContext.REGULAR_SCREEN));

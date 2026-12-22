@@ -1,0 +1,70 @@
+package dev.primordia.core;
+
+import dev.primordia.core.nest.NestRoles;
+import dev.primordia.core.nest.NestWork;
+import dev.primordia.core.nest.NestWork.Worker;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** Who does what at a Nest: pins, Auto, the levels that open roles, and the dawn meal. */
+public final class NestWorkTests {
+    private static int passed, failed;
+
+    private static void check(boolean ok, String what) {
+        if (ok) passed++;
+        else {
+            failed++;
+            System.out.println("FAIL: " + what);
+        }
+    }
+
+    /** A worker with these pips for guard, hauler, gatherer, hunter and builder. */
+    private static Worker worker(int n, String role, boolean pinned, int... pips) {
+        Map<String, NestRoles.Rating> r = new LinkedHashMap<>();
+        for (int i = 0; i < NestWork.WORKING.size(); i++) {
+            String id = NestWork.WORKING.get(i);
+            r.put(id, new NestRoles.Rating(id, 0.5 + 0.2 * pips[i], pips[i]));
+        }
+        return new Worker(new UUID(1, n), r, role, pinned);
+    }
+
+    private static String role(Map<UUID, String> out, int n) {
+        return out.get(new UUID(1, n));
+    }
+
+    public static void main(String[] args) {
+        check(NestWork.open(1).equals(List.of("guard", "hauler")), "Level 1 opens Guard and Hauler: " + NestWork.open(1));
+        check(NestWork.open(2).size() == 4 && NestWork.open(3).contains("builder"), "Gatherer and Hunter at 2, Builder at 3");
+        check(NestWork.open(5).equals(NestWork.WORKING), "Roles still to be built stay shut");
+
+        var two = NestWork.assign(List.of(worker(1, "", false, 1, 3, 3, 0, 0), worker(2, "", false, 3, 1, 1, 0, 0)), 1, true);
+        check(role(two, 1).equals("hauler") && role(two, 2).equals("guard"), "Each takes what it is best at: " + two);
+
+        var food = NestWork.assign(List.of(worker(1, "", false, 3, 1, 1, 0, 0)), 2, true);
+        check(role(food, 1).equals("gatherer"), "The first of a level 2 Nest brings food, even a born guard: " + food);
+
+        var spread = NestWork.assign(List.of(worker(1, "", false, 1, 1, 3, 0, 0), worker(2, "", false, 1, 1, 3, 0, 0), worker(3, "", false, 1, 2, 3, 0, 0)), 2, true);
+        check(spread.values().stream().distinct().count() == 3, "Three gatherers born still cover three roles: " + spread);
+
+        var pin = NestWork.assign(List.of(worker(1, "guard", true, 1, 3, 3, 0, 0), worker(2, "", false, 3, 1, 1, 0, 0)), 2, true);
+        check(role(pin, 1).equals("guard") && !role(pin, 2).equals("guard"), "A pin holds and Auto fills round it: " + pin);
+        var shut = NestWork.assign(List.of(worker(1, "builder", true, 1, 3, 1, 0, 3)), 1, true);
+        check(role(shut, 1).equals("hauler"), "A pin to a role that isn't open waits, and it works meanwhile: " + shut);
+        var cannot = NestWork.assign(List.of(worker(1, "hunter", true, 0, 0, 0, 0, 0)), 5, true);
+        check(role(cannot, 1).isEmpty(), "A body that can do nothing has no role");
+
+        var kept = NestWork.assign(List.of(worker(1, "hauler", false, 2, 2, 0, 0, 0), worker(2, "", false, 2, 2, 0, 0, 0)), 1, true);
+        check(role(kept, 1).equals("hauler") && role(kept, 2).equals("guard"), "Even skill keeps the role it has: " + kept);
+        var off = NestWork.assign(List.of(worker(1, "hauler", false, 3, 1, 0, 0, 0), worker(2, "", false, 3, 1, 0, 0, 0)), 1, false);
+        check(role(off, 1).equals("hauler") && role(off, 2).isEmpty(), "Without Auto roles stay as they are: " + off);
+
+        check(NestWork.mealDay(23_199) + 1 == NestWork.mealDay(23_200) && NestWork.mealDay(23_200) == NestWork.mealDay(24_000 + 23_199), "One meal a day, at dawn");
+        check(NestWork.fed(NestWork.MEAL * 2 + 1, 3) == 2 && NestWork.fed(0, 3) == 0 && NestWork.fed(999, 3) == 3, "The food feeds as many as it can");
+
+        System.out.println("Nest work tests: " + passed + " passed, " + failed + " failed");
+        if (failed > 0) System.exit(1);
+    }
+}

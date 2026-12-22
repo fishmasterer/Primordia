@@ -46,7 +46,7 @@ Code: `core/job` (tests: `./gradlew jobTests`), `neoforge/job`. Tribe roles stil
   as a bar with the best marked, why it has its job, and job buttons that pin it.
 - **Look card:** a tribe member's line adds what it is doing, or "Waiting: <reason>".
 - **Whistle wheel:** sneak-use the Bone Whistle on a tribe member (or your own creature) for a wheel of the jobs it
-  may take, with its skill in each; picking one pins it (pack creatures just take it). `JobWheel`, `JobWheelScreen`.
+  may take, with its skill in each; picking one pins it. Your own creatures show the Nest roles with work pips (docs/nest.md). `JobWheel`, `JobWheelScreen`.
 - Payloads: `TotemTabsPayload` carries `auto`, `needs` and `workers`; `LookInfoPayload` carries task and reason;
   `JobWheelPayload` / `JobPickPayload`; `TotemActionPayload` adds AUTO, UNLOCK_JOB, PIN and MOVE_JOB.
 

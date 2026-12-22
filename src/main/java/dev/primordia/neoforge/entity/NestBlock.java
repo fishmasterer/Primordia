@@ -56,14 +56,18 @@ public class NestBlock extends BaseEntityBlock {
     public static final net.minecraft.world.level.block.state.properties.BooleanProperty CAMP =
             net.minecraft.world.level.block.state.properties.BooleanProperty.create("camp");
 
+    /** The Nest's level, for its looks and the size of its ground: kept in step by the Nest itself. */
+    public static final net.minecraft.world.level.block.state.properties.IntegerProperty LEVEL =
+            net.minecraft.world.level.block.state.properties.IntegerProperty.create("level", 1, dev.primordia.core.nest.NestLevels.MAX);
+
     public NestBlock(Properties props) {
         super(props);
-        registerDefaultState(stateDefinition.any().setValue(FACING, net.minecraft.core.Direction.NORTH).setValue(CAMP, false));
+        registerDefaultState(stateDefinition.any().setValue(FACING, net.minecraft.core.Direction.NORTH).setValue(CAMP, false).setValue(LEVEL, 1));
     }
 
     @Override
     protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> b) {
-        b.add(FACING, CAMP);
+        b.add(FACING, CAMP, LEVEL);
     }
 
     /** True if a founded (carved) Totem stands right above {@code pos}: the Nest is its tribe's camp. */
@@ -273,7 +277,9 @@ public class NestBlock extends BaseEntityBlock {
                 nest.nestLevel() >= dev.primordia.core.nest.NestLevels.MAX ? 0 : dev.primordia.core.nest.NestLevels.dna(nest.nestLevel() + 1),
                 dev.primordia.neoforge.nest.NestUpgrades.costLines(sp, nest),
                 dev.primordia.neoforge.data.Evolution.get(sp).level(), dev.primordia.neoforge.data.Evolution.get(sp).dna(),
-                dev.primordia.neoforge.nest.CreatureMoves.nestRows(sp, nest), campTab(sp, nest)));
+                dev.primordia.neoforge.nest.CreatureMoves.nestRows(sp, nest), campTab(sp, nest),
+                nest.isOwner(sp) ? nest.yard().morningLines() : java.util.List.of(),
+                dev.primordia.neoforge.nest.NestCare.home(sp, nest)));
     }
 
     /** True if the Nest screen shows the Totem's style and a Tribe tab: a founded Totem stands on it and the player lives in its tribe. */
@@ -287,6 +293,8 @@ public class NestBlock extends BaseEntityBlock {
     public static void action(ServerPlayer sp, BlockPos pos, int action) {
         if (sp.distanceToSqr(pos.getCenter()) > 8 * 8) return;
         if (!(sp.level().getBlockEntity(pos) instanceof NestBlockEntity nest) || !nest.mayUse(sp)) return;
+        // Going from Stores to another tab: that one is a container, and is closed first.
+        if (sp.containerMenu instanceof dev.primordia.neoforge.nest.NestStoresMenu) sp.closeContainer();
         switch (action) {
             case dev.primordia.neoforge.network.NestActionPayload.EVOLVE -> Primordia.openSelfEditor(sp);
             case dev.primordia.neoforge.network.NestActionPayload.CALL_OUT -> {
@@ -295,6 +303,15 @@ public class NestBlock extends BaseEntityBlock {
             }
             case dev.primordia.neoforge.network.NestActionPayload.CREATURES -> {
                 if (!dev.primordia.neoforge.nest.CreatureMoves.open(sp, nest)) openScreen(sp, nest);
+            }
+            case dev.primordia.neoforge.network.NestActionPayload.NESTS -> {
+                if (!dev.primordia.neoforge.nest.NestList.open(sp, nest)) openScreen(sp, nest);
+            }
+            case dev.primordia.neoforge.network.NestActionPayload.WORK -> {
+                if (!dev.primordia.neoforge.nest.NestWorkTab.open(sp, nest)) openScreen(sp, nest);
+            }
+            case dev.primordia.neoforge.network.NestActionPayload.STORES -> {
+                if (!dev.primordia.neoforge.nest.NestStoresMenu.open(sp, nest)) openScreen(sp, nest);
             }
             case dev.primordia.neoforge.network.NestActionPayload.BACK -> openScreen(sp, nest);
             case dev.primordia.neoforge.network.NestActionPayload.UPGRADE -> {

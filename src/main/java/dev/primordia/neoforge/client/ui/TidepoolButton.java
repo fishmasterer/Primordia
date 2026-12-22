@@ -14,6 +14,9 @@ public class TidepoolButton extends Button {
     private Theme theme = Theme.STONE;
     /** A DNA cost shown right-aligned with the DNA icon (or a lock when inactive); -1 for none. */
     private int cost = -1;
+    /** A sprite drawn before the label, and its size; "" for none. */
+    private String icon = "";
+    private int iconSize;
 
     protected TidepoolButton(int x, int y, int w, int h, Component message, OnPress onPress) {
         super(x, y, w, h, message, onPress, DEFAULT_NARRATION);
@@ -92,6 +95,13 @@ public class TidepoolButton extends Button {
         return this;
     }
 
+    /** Draws a square kit sprite ({@code "nest_evolve"}, {@code "icon_role_idle"}) before the label. */
+    public TidepoolButton icon(String sprite, int size) {
+        icon = sprite;
+        iconSize = size;
+        return this;
+    }
+
     /** Turns the primary face on or off, for a button that is the screen's main action only some of the time. */
     public TidepoolButton primary(boolean on) {
         primary = on;
@@ -129,8 +139,12 @@ public class TidepoolButton extends Button {
             g.drawString(font, Tidepool.fit(font, getMessage().getString(), getWidth() - 10 - reserved), getX() + 5, ty, colour, shadow);
             return;
         }
-        String text = Tidepool.fit(font, getMessage().getString(), getWidth() - 8);
+        String text = Tidepool.fit(font, getMessage().getString(), getWidth() - 8 - (icon.isEmpty() ? 0 : iconSize + 3));
         int tx = getX() + (getWidth() - font.width(text)) / 2;
+        if (!icon.isEmpty()) {
+            tx += (iconSize + 3) / 2;
+            g.blitSprite(Tidepool.sprite(icon), tx - iconSize - 3, getY() + (getHeight() - iconSize) / 2, iconSize, iconSize);
+        }
         g.drawString(font, text, tx, ty, colour, shadow);
     }
 }
