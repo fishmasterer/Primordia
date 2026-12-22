@@ -56,6 +56,12 @@ import java.util.UUID;
  * that costs standing tells the town. With nobody of a town on, its good memories don't fade.
  */
 public final class Standing {
+    private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
+    /** News lines sent today, by player|empire|kind: a costly deed tells the town once a day. */
+    private static final Map<String, Long> told = new HashMap<>();
+    /** Set while the debug command takes in the meter, so that one decree isn't warned about. */
+    private static boolean decreeing;
+
     private Standing() {}
 
     /** Town|empire pairs whose last deed would have moved them and moved nothing: the screen says so. */
@@ -71,8 +77,9 @@ public final class Standing {
 
     static void register() {
         // A block of one of their posts broken by a pilot of a town they know.
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.BlockEvent.BreakEvent e) -> {
-            if (!(e.getPlayer() instanceof ServerPlayer p) || !(e.getLevel() instanceof ServerLevel level) || p.isCreative()) return;
+        // Last, and only for a break nothing refused (a claim that stops it is not remembered as a break).
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, false, (net.neoforged.neoforge.event.level.BlockEvent.BreakEvent e) -> {
+            if (e.isCanceled() || !(e.getPlayer() instanceof ServerPlayer p) || !(e.getLevel() instanceof ServerLevel level) || p.isCreative()) return;
             UUID town = Voyage.town(p).map(Town::id).orElse(null);
             if (town == null) return;
             postNear(level, e.getPos(), POST_REACH).filter(id -> Relations.ledger(p.server).known(Side.town(town), Empire.side(id)))
@@ -106,6 +113,8 @@ public final class Standing {
             d.bonds.put(key, b);
             d.setDirty();
         } else if (b.synced != null && b.synced != r.meter()) {
+            // Only the debug command should get here: anything else that moves an empire's meter should feel a kind.
+            if (!decreeing) LOGGER.warn("Empire meter {} moved outside Standing by {}; kept as a decree", key, r.meter() - b.synced);
             double was = b.memories.containsKey(EmpireDeeds.DECREE) ? b.memories.get(EmpireDeeds.DECREE).value() : 0;
             b.memories.put(EmpireDeeds.DECREE, new Memory(EmpireDeeds.DECREE, was + r.meter() - b.synced, WorldClock.day(server)));
             if (b.memories.get(EmpireDeeds.DECREE).value() == 0) b.memories.remove(EmpireDeeds.DECREE);
@@ -166,10 +175,17 @@ public final class Standing {
         if (added.noEffect()) noEffect.get().add(key);
         else if (added.added() != 0) noEffect.get().remove(key);
         int delta = sync(server, town, empireId, b);
-        if (delta < 0 && by != null)
+        if (delta < 0 && by != null && toldToday(server, by, empireId, kind))
             Empires.tell(server, town, Notify.Tone.NOTE, "voyage.standing.cost", by.getGameProfile().getName(), Component.translatable("primordia.ui.voyage.heard." + kind), e.name(), delta);
         Talks.felt(server, town, empireId, kind, delta);
         return new Felt(delta, added);
+    }
+
+    /** Whether a costly deed may send its news line: once a day for each player, empire and kind. */
+    private static boolean toldToday(MinecraftServer server, ServerPlayer by, String empireId, String kind) {
+        long today = WorldClock.day(server);
+        told.values().removeIf(day -> day != today);
+        return told.put(by.getUUID() + "|" + empireId + "|" + kind, today) == null;
     }
 
     /** Whether the last deed toward this empire would have moved it and moved nothing. Asked once. */
@@ -202,7 +218,9 @@ public final class Standing {
     static void setMeter(MinecraftServer server, UUID town, String empireId, int meter) {
         Empire e = Empires.get(empireId).orElse(null);
         if (e == null) return;
-        Memories.Bond b = bond(server, town, empireId);
+        Memories.Bond b;
+        decreeing = true;
+        try { b = bond(server, town, empireId); } finally { decreeing = false; }
         double was = b.memories.containsKey(EmpireDeeds.DECREE) ? b.memories.get(EmpireDeeds.DECREE).value() : 0;
         double to = was + meter - total(e, b);
         if (to == 0) b.memories.remove(EmpireDeeds.DECREE);
@@ -257,6 +275,7 @@ public final class Standing {
             if (e == null || TownSavedData.get(server).get(town).isEmpty()) continue;
             Memories.Bond b = bond(server, town, empireId);
             boolean embassy = d.embassies.contains(key) && Relations.get(server, Side.town(town), Empire.side(empireId)).stance() != Stance.WAR;
+            // "Anyone on" is read at the moment of dawn only: a town whose members play at other hours still counts as away.
             boolean anyoneOn = on.computeIfAbsent(town, t -> !EmpireHails.online(server, t).isEmpty());
             Memories.fade(b.memories, kind -> row(kind, e), anyoneOn, embassy ? Set.of(EmpireDeeds.EMBASSY) : Set.of());
             if (embassy) Memories.add(b.memories, EmpireDeeds.EMBASSY, row(EmpireDeeds.EMBASSY, e), 1, WorldClock.day(server), "");

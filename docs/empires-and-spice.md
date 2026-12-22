@@ -111,15 +111,19 @@ Spore's empires keep it (`core/faction/Memories`, game side `voyage/Standing`):
   forgotten. **For a town with nobody on, good memories do not fade** (grudges still do): a town never loses a pact
   or an alliance it did nothing to lose.
 - **Peace wipes the slate**, as the decomp shows: every memory goes, even one that never decays, and the war is left
-  as one `was_at_war` grudge. That holds for peace asked at a hail and peace an empire sues for.
+  as one `was_at_war` grudge. That holds for peace asked at a hail and peace an empire sues for. Unlike Spore, the
+  grudge is softened so standing never ends below the peace floor (-9): otherwise a warlike empire would go straight
+  back to war over the last one. A star ceded when an empire sues for peace is part of the treaty, so it is wiped too.
+- **Fit** is taken from the town's first member with a philosophy, the first time it is known, and never changes.
 - **Who did it.** Each row names the member who did its latest deed, and a deed that costs standing tells every
-  member of the town who is on, by name.
+  member of the town who is on, by name (once a day for each player, empire and kind).
 - **Bands.** The meter is read in five bands from four thresholds in `data/<ns>/empire_bands/standing.json`. They carry
   the glossary's names (Hostile to Allied) and only label the standing bar; stances read the meter itself.
 - **Old worlds.** The first time a town and empire from before memories are looked at, their whole meter (less nature
   and fit) becomes one memory, `old_standing` (fading a quarter a day) or `old_grudge` (half a day), so nothing
   changes on the day a world updates. A meter set from outside (the debug command) is kept as a `decree`, which
-  never decays but goes at peace.
+  fades slowly (a tenth a day) and goes at peace. Any other code that moves an empire's meter directly is logged as
+  a warning: it should feel a kind through `Standing.feel` instead.
 
 Where each kind is fired today:
 

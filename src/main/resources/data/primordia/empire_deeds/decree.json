@@ -4,7 +4,7 @@
     "repeat": 1,
     "min": -200,
     "max": 200,
-    "decay": 0,
+    "decay": 0.1,
     "size": 1
   }
 }
