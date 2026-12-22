@@ -42,7 +42,7 @@ import java.util.stream.LongStream;
 public record CreatureRecord(Optional<CompoundTag> genome, String order, Optional<Long> keptAt, long moultDay,
                              boolean fedSinceMoult, Optional<Integer> growTicks, boolean heatproof, String groupOwner,
                              String tribeTool, Optional<Integer> colourVariant, Combat combat, Wild wild,
-                             Optional<Bond> bond, Optional<Work> work) {
+                             Optional<Bond> bond, Optional<Work> work, NestLife nest) {
 
     private static final Logger LOG = LogUtils.getLogger();
 
@@ -69,6 +69,11 @@ public record CreatureRecord(Optional<CompoundTag> genome, String order, Optiona
 
     /** A job, its work spot and what a gatherer is carrying. Absent when the creature has no job. */
     public record Work(String job, Optional<BlockPos> post, List<ItemStack> carried) {}
+
+    /** Its working life at a Nest: the role it has there and the one its owner pinned it to ("" for none). */
+    public record NestLife(String role, String pin) {
+        public static final NestLife NONE = new NestLife("", "");
+    }
 
     // The sub-records' codecs live here, not in the nested records, so the classes initialise in one order: a nested
     // record's static codec that called back into this class could otherwise see this class's codecs still null.
@@ -97,6 +102,11 @@ public record CreatureRecord(Optional<CompoundTag> genome, String order, Optiona
             lenientList(ItemStack.CODEC).lenientOptionalFieldOf("carried", List.of()).forGetter(Work::carried)
     ).apply(i, Work::new));
 
+    private static final Codec<NestLife> NEST_CODEC = RecordCodecBuilder.create(i -> i.group(
+            Codec.STRING.lenientOptionalFieldOf("role", "").forGetter(NestLife::role),
+            Codec.STRING.lenientOptionalFieldOf("pin", "").forGetter(NestLife::pin)
+    ).apply(i, NestLife::new));
+
     private static final Codec<CreatureRecord> BASE = RecordCodecBuilder.create(i -> i.group(
             CompoundTag.CODEC.lenientOptionalFieldOf("genome").forGetter(CreatureRecord::genome),
             Codec.STRING.lenientOptionalFieldOf("order", "").forGetter(CreatureRecord::order),
@@ -111,7 +121,8 @@ public record CreatureRecord(Optional<CompoundTag> genome, String order, Optiona
             COMBAT_CODEC.lenientOptionalFieldOf("combat", Combat.NONE).forGetter(CreatureRecord::combat),
             WILD_CODEC.lenientOptionalFieldOf("wild", Wild.NONE).forGetter(CreatureRecord::wild),
             BOND_CODEC.lenientOptionalFieldOf("bond").forGetter(CreatureRecord::bond),
-            WORK_CODEC.lenientOptionalFieldOf("work").forGetter(CreatureRecord::work)
+            WORK_CODEC.lenientOptionalFieldOf("work").forGetter(CreatureRecord::work),
+            NEST_CODEC.lenientOptionalFieldOf("nest", NestLife.NONE).forGetter(CreatureRecord::nest)
     ).apply(i, CreatureRecord::new));
 
     /** The record's codec: writes {@code data_version} and upgrades older records before reading. */
@@ -157,7 +168,7 @@ public record CreatureRecord(Optional<CompoundTag> genome, String order, Optiona
     /** What a creature with nothing saved reads as (the defaults every field falls back to). */
     public static CreatureRecord empty() {
         return new CreatureRecord(Optional.empty(), "", Optional.empty(), -1, false, Optional.empty(), false, "", "",
-                Optional.empty(), Combat.NONE, Wild.NONE, Optional.empty(), Optional.empty());
+                Optional.empty(), Combat.NONE, Wild.NONE, Optional.empty(), Optional.empty(), NestLife.NONE);
     }
 
     /**

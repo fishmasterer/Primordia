@@ -16,6 +16,8 @@ public record NestActionPayload(BlockPos pos, int action) implements CustomPacke
     public static final int EVOLVE = 0, CALL_OUT = 1, NEW_GENERATION = 2, SLEEP = 3, CREATURES = 4, BACK = 5, UPGRADE = 6, MAKE_HOME = 7;
     /** From a camp's Nest screen: back to the Totem's own tabs. */
     public static final int TRIBE = 8;
+    /** The Nest screen's other tabs. */
+    public static final int WORK = 9, STORES = 10, NESTS = 11;
     public static final Type<NestActionPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "nest_action"));
     public static final StreamCodec<ByteBuf, NestActionPayload> STREAM_CODEC = StreamCodec.composite(
             BlockPos.STREAM_CODEC, NestActionPayload::pos,

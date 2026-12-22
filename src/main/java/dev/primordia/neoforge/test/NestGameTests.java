@@ -499,6 +499,68 @@ public final class NestGameTests {
         helper.succeed();
     }
 
+    /** A resident's body stays with the Nest: saved, loaded again, copied to the ledger, and refreshed when it changes. */
+    @GameTest(template = "floor", batch = "nest")
+    public static void residentsKeepTheirBodies(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, 0);
+        NestBlockEntity nest = nest(helper, p);
+        CreatureEntity c = packMember(helper, p);
+        whistle(c, p, 3);
+        var provider = helper.getLevel().registryAccess();
+        var kept = nest.residents().get(c.getUUID());
+        helper.assertTrue(kept != null && kept.body().equals(c.genome()) && kept.body().isPresent(), "The Nest knows its body");
+        var tag = nest.saveWithoutMetadata(provider);
+        NestBlockEntity again = new NestBlockEntity(nest.getBlockPos(), nest.getBlockState());
+        again.loadWithComponents(tag, provider);
+        helper.assertTrue(again.residents().equals(nest.residents()), "Saved and loaded: " + again.residents().keySet());
+        // One saved before bodies were kept: ids and names only.
+        tag.remove("Living");
+        var ids = new net.minecraft.nbt.ListTag();
+        ids.add(net.minecraft.nbt.NbtUtils.createUUID(c.getUUID()));
+        var names = new net.minecraft.nbt.ListTag();
+        names.add(net.minecraft.nbt.StringTag.valueOf("Mossy"));
+        tag.put("Residents", ids);
+        tag.put("ResidentNames", names);
+        NestBlockEntity old = new NestBlockEntity(nest.getBlockPos(), nest.getBlockState());
+        old.loadWithComponents(tag, provider);
+        helper.assertTrue(old.residentNames().equals(java.util.List.of("Mossy")) && old.residents().get(c.getUUID()).body().isEmpty(), "An older save keeps who lives there");
+        old.refresh(c);
+        helper.assertTrue(old.residents().get(c.getUUID()).equals(kept), "Its body is filled in once it is loaded near the Nest");
+        helper.succeed();
+    }
+
+    /** The Nests tab lists your Nests with who lives there, reaches the client whole, and Make Home there works on a Nest you own and no other. */
+    @GameTest(template = "floor", batch = "nest")
+    public static void nestsTabListsAndChoosesHome(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, 0), other = creature(helper, 0);
+        helper.setBlock(new BlockPos(1, 1, 5), Primordia.NEST.get());
+        NestBlockEntity first = (NestBlockEntity) helper.getBlockEntity(new BlockPos(1, 1, 5));
+        first.claim(p);
+        NestBlockEntity home = nest(helper, p);
+        CreatureEntity c = packMember(helper, p);
+        whistle(c, p, 3);
+        var cards = dev.primordia.neoforge.nest.NestList.cards(p);
+        var top = cards.get(0);
+        helper.assertTrue(cards.size() == 2 && top.home() && top.at().pos().equals(home.getBlockPos()), "Home first: " + cards);
+        helper.assertTrue(top.bodies().equals(java.util.List.of(c.genome())) && !top.biome().isEmpty(), "Who lives there and where it stands: " + top.biome());
+        var msg = new dev.primordia.neoforge.network.OpenNestsPayload(home.getBlockPos(), dev.primordia.neoforge.nest.CreatureMoves.shell(p, home), 4, 3, cards);
+        var buf = io.netty.buffer.Unpooled.buffer();
+        dev.primordia.neoforge.network.OpenNestsPayload.STREAM_CODEC.encode(buf, msg);
+        helper.assertTrue(dev.primordia.neoforge.network.OpenNestsPayload.STREAM_CODEC.decode(buf).equals(msg) && !buf.isReadable(), "The tab reaches the client whole");
+
+        p.moveTo(home.getBlockPos().getCenter());
+        var target = net.minecraft.core.GlobalPos.of(helper.getLevel().dimension(), first.getBlockPos());
+        helper.assertTrue(dev.primordia.neoforge.nest.NestList.chooseHome(p, home.getBlockPos(), target)
+                && dev.primordia.neoforge.entity.Nests.isHome(p, first) && !dev.primordia.neoforge.entity.Nests.isHome(p, home), "The other Nest is home now");
+        helper.assertTrue(!dev.primordia.neoforge.nest.NestList.chooseHome(p, home.getBlockPos(), target), "It already is");
+        var nowhere = net.minecraft.core.GlobalPos.of(helper.getLevel().dimension(), first.getBlockPos().above(5));
+        helper.assertTrue(!dev.primordia.neoforge.nest.NestList.chooseHome(p, home.getBlockPos(), nowhere), "Not where no Nest stands");
+        other.moveTo(home.getBlockPos().getCenter());
+        dev.primordia.neoforge.nest.NestList.chooseHome(other, home.getBlockPos(), target);
+        helper.assertTrue(!dev.primordia.neoforge.entity.Nests.isHome(other, first), "Not another player's Nest");
+        helper.succeed();
+    }
+
     /** Places a Nest as {@code p} would, through the block's own placement hook. */
     private static BlockPos place(GameTestHelper helper, ServerPlayer p, BlockPos rel) {
         helper.setBlock(rel, Primordia.NEST.get());

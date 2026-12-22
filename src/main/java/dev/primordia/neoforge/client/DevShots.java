@@ -178,7 +178,7 @@ public final class DevShots {
             case 520 -> shot(mc, "after-7-hud-social-stance");
             case 525 -> mc.setScreen(new NestScreen(new dev.primordia.neoforge.network.OpenNestPayload(
                     net.minecraft.core.BlockPos.ZERO, mc.player.getGameProfile().getName(), 120, 200, 14, 2, 3, 2, 3, "", 2, 24, true, true, "nest.level.items", 100,
-                    java.util.List.of("8 minecraft:bone_block 8", "16 minecraft:hay_block 9"), 3, 140, sampleRows(1, "Bramble", "Pip"), true)));
+                    java.util.List.of("8 minecraft:bone_block 8", "16 minecraft:hay_block 9"), 3, 140, sampleRows(1, "Bramble", "Pip"), false, java.util.List.of("14 food", "12 minecraft:oak_log", "3 minecraft:leather"))));
             case 560 -> shot(mc, "after-8-nest-screen");
             case 562 -> {
                 java.util.List<dev.primordia.neoforge.network.OpenCreaturesPayload.Row> rows = new java.util.ArrayList<>();
@@ -190,7 +190,21 @@ public final class DevShots {
                                 java.util.List.of(java.util.UUID.nameUUIDFromBytes("Bramble".getBytes()))), 3, 3, 300, rows)));
             }
             case 598 -> shot(mc, "after-8b-creatures-tab");
-            case 600 -> mc.setScreen(new TeamScreen());
+            case 599 -> {
+                java.util.List<dev.primordia.neoforge.network.OpenCreaturesPayload.Row> rows = new java.util.ArrayList<>();
+                rows.add(sampleRows(1, "Bramble").get(0).role("gatherer"));
+                rows.add(sampleRows(1, "Pip").get(0).role("guard"));
+                rows.addAll(sampleRows(2, "Loam", "Fen", "Quill"));
+                var workers = java.util.List.of(
+                        new dev.primordia.neoforge.network.OpenWorkPayload.Worker(rows.get(0).id(), "gatherer", true, "harvest", ""),
+                        new dev.primordia.neoforge.network.OpenWorkPayload.Worker(rows.get(1).id(), "guard", false, "patrol", ""));
+                mc.setScreen(new NestWorkScreen(new dev.primordia.neoforge.network.OpenWorkPayload(net.minecraft.core.BlockPos.ZERO,
+                        new dev.primordia.neoforge.network.OpenCreaturesPayload.Shell(true, mc.player.getGameProfile().getName(), true, 2, 0, java.util.List.of()),
+                        new dev.primordia.neoforge.network.OpenWorkPayload.Ground(true, 24, java.util.Map.of("guard", java.util.List.of(),
+                                "gatherer", java.util.List.of("minecraft:wheat", "minecraft:sweet_berries"))), workers, rows)));
+            }
+            case 612 -> shot(mc, "after-8c-work-tab");
+            case 614 -> mc.setScreen(new TeamScreen());
             case 635 -> shot(mc, "after-9-team-screen");
             case 640 -> ClientForms.self().ifPresent(f -> mc.setScreen(new dev.primordia.neoforge.client.editor.EditorScreen(mc.player, f.genome)));
             case 685 -> shot(mc, "after-10-editor");
