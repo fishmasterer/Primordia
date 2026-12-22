@@ -20,6 +20,7 @@ import dev.primordia.core.voyage.ship.Makers;
 import dev.primordia.core.voyage.ship.ModuleKind;
 import dev.primordia.core.voyage.ship.ModuleSkin;
 import dev.primordia.core.voyage.ship.ModuleVariant;
+import dev.primordia.core.voyage.ship.Land;
 import dev.primordia.core.voyage.ship.Modules;
 import dev.primordia.core.voyage.ship.PowerRules;
 import dev.primordia.core.voyage.ship.PowerSystem;
@@ -38,6 +39,7 @@ import dev.primordia.core.voyage.ship.Yards;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -70,6 +72,7 @@ public final class ShipyardTests {
         records();
         rooms();
         ride();
+        land();
         System.out.println("Shipyard tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -782,6 +785,86 @@ public final class ShipyardTests {
         check("lamps blink and come back", most > 0.3 && most <= 0.5 && RideRules.dark(RideRules.FLICKER, 1) == 0 && RideRules.dark(3, 0) == 0);
         check("a door goes dark and clears", RideRules.shade(0, -1) == 0 && RideRules.shade(RideRules.FADE, -1) == 1 && RideRules.shade(100, -1) == 1
                 && RideRules.shade(100, 0) == 1 && RideRules.shade(100, RideRules.FADE) == 0 && RideRules.shade(3, -1) == 0.5);
+    }
+
+    /** The land seen from a ship: tiles all round it, sent whole and small, within what it may cost. */
+    static void land() {
+        for (double[] at : new double[][]{{0, 0}, {-1031.5, 77}, {29_000_000, -29_000_000}}) {
+            List<Land.Spot> round = Land.round(at[0], at[1]);
+            check("every tile once", round.size() == Land.RINGS * Land.ACROSS * Land.ACROSS && new HashSet<>(round).size() == round.size());
+            for (int ring = 0; ring < Land.RINGS; ring++) {
+                int r = ring, reach = Land.wide(ring) * 5 / 2;
+                check("ring " + ring + " reaches as far each way", round.stream().filter(s -> s.ring() == r).allMatch(s -> s.near(at[0], at[1], 0))
+                        && covers(round, r, at[0] - reach, at[1] - reach) && covers(round, r, at[0] + reach, at[1] + reach));
+            }
+            check("the nearest first", round.get(0).ring() == 0 && Math.abs(round.get(0).x0() + Land.wide(0) / 2.0 - at[0]) <= Land.wide(0) && round.get(round.size() - 1).ring() == Land.RINGS - 1);
+        }
+        check("the haze hides where it ends", Land.END <= Land.wide(Land.RINGS - 1) * 5 / 2f && Land.HAZE < Land.END);
+
+        Random rnd = new Random(5);
+        int[] high = new int[Land.ALL], rgb = new int[Land.ALL];
+        for (int i = 0; i < Land.ALL; i++) {
+            high[i] = rnd.nextInt(5) == 0 ? Land.NOTHING : rnd.nextInt(384) - 64;
+            rgb[i] = rnd.nextInt(0x1000000);
+        }
+        byte[] worst = new Land.Tile(high, rgb).encode();
+        Land.Tile back = Land.Tile.decode(worst);
+        check("a tile comes back whole", Arrays.equals(back.high(), high) && Arrays.equals(back.rgb(), rgb));
+        check("and the worst of them fits in a message and in a second's share: " + worst.length, worst.length <= 4096 && worst.length < Land.BYTES);
+        Arrays.fill(high, 63);
+        Arrays.fill(rgb, 0x3060C0);
+        check("open sea is next to nothing", new Land.Tile(high, rgb).encode().length < 320);
+        int refused = 0;
+        for (int i = 0; i < 300; i++) {
+            byte[] bad = i < 100 ? Arrays.copyOf(worst, rnd.nextInt(worst.length)) : new byte[rnd.nextInt(600)];
+            if (i >= 100) rnd.nextBytes(bad);
+            try {
+                Land.Tile.decode(bad);
+            } catch (IllegalArgumentException e) {
+                refused++;
+            }
+        }
+        check("half a tile or noise is refused, and nothing worse: " + refused, refused >= 295);
+
+        // What it may cost: bytes for each player, and the server's time.
+        Land.Purse purse = new Land.Purse(Land.BYTES);
+        int[] sent = new int[400];
+        for (int tick = 0; tick < sent.length; tick++) {
+            purse.tick();
+            while (purse.spend(300 + rnd.nextInt(2000))) sent[tick] += 300;
+        }
+        for (int i = 0; i + 20 <= sent.length; i++) {
+            int second = 0;
+            for (int k = i; k < i + 20; k++) second += sent[k];
+            check("a second's worth at most, but for what was saved up", second <= Land.BYTES * 2);
+        }
+        Land.Purse slow = new Land.Purse(Land.BYTES);
+        int all = 0;
+        for (int tick = 0; tick < 2000; tick++) {
+            slow.tick();
+            while (slow.spend(700)) all += 700;
+        }
+        check("and no more than its share in the long run: " + all, all <= Land.BYTES * 101 && all > Land.BYTES * 95);
+        long[] now = {0};
+        Land.Turn turn = new Land.Turn(Land.NANOS, () -> now[0]);
+        for (int tick = 0; tick < 5; tick++) {
+            now[0] += 50_000_000;
+            turn.begin();
+            long began = now[0];
+            while (turn.more()) now[0] += 90_000;
+            check("the server's time runs out, give or take one tile", now[0] - began >= Land.NANOS && now[0] - began < Land.NANOS + 90_000);
+        }
+
+        // An eye in the rooms looks out from the same place on the hull.
+        ShipLayout ship = ShipLayout.starter(Hull.DART);
+        for (Placed p : ship.modules()) for (Placed q : ship.modules()) {
+            double[] at = Land.Frame.of(p, ShipMesh.middle(ship, p)).at((q.x() - ShipClass.C.x0) * Rooms.ACROSS + 3, q.y() * Rooms.UP + 2.5, (q.z() - ShipClass.C.z0) * Rooms.ACROSS + 3), is = ShipMesh.middle(ship, q);
+            check("the middle of a room is the middle of its module", Math.abs(at[0] - is[0]) + Math.abs(at[1] - is[1]) + Math.abs(at[2] - is[2]) < 1e-4);
+        }
+    }
+
+    private static boolean covers(List<Land.Spot> round, int ring, double x, double z) {
+        return round.stream().anyMatch(s -> s.ring() == ring && x >= s.x0() && x <= s.x0() + Land.wide(ring) && z >= s.z0() && z <= s.z0() + Land.wide(ring));
     }
 
     /** Plots are numbered one way and far apart, and the rooms of every ship are whole: nothing leaks and all can be walked to. */

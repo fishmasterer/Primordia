@@ -91,6 +91,8 @@ public final class RideClient {
     public static void left(ClientPlayerNetworkEvent.LoggingOut e) {
         forget();
         RideCrew.clear();
+        RideOutside.forget();
+        RideSky.undress();
         out = in = 0;
     }
 
@@ -106,10 +108,13 @@ public final class RideClient {
         if (mc.level == null || mc.player == null || !Interiors.is(mc.level)) {
             if (now != null) forget();
             RideCrew.clear();
+            RideOutside.forget();
+            RideSky.undress();
             return;
         }
         if (mc.isPaused()) return;
         RideSky.dress(mc.level);
+        RideOutside.tick();
         hitAge++;
         if (now != null && ++age > RideRules.STALE) forget();
         warp = now == null ? 0 : now.warping();
