@@ -243,26 +243,26 @@ public final class WildDesigns {
         for (double r : body.radii()) radius = Math.max(radius, r);
         double size = Math.max(0.5, Math.min(1.5, g.spineLength() / length));
         double wide = Math.max(PartShape.MIN_WIDTH, Math.min(PartShape.MAX_WIDTH, g.maxRadius() / radius / size));
-        // A sculpted body is a whole animal already: it keeps what it moves, eats and sees with, and one showy piece.
-        // Shapes for a box head or torso and ears have nothing to sit on, and a heap of extras is what hides a body.
+        // A sculpted body keeps what it moves, eats and sees with, and up to three extras: one of each kind (wings,
+        // arms, a detail), since two crests or two pairs of wings on one back is the heap that hides a body.
+        // Shapes for a box head or torso and ears have nothing to sit on.
         List<PartPlacement> parts = new ArrayList<>();
-        boolean showy = false;
+        java.util.Set<PartSlot> worn = new java.util.HashSet<>();
         for (PartPlacement p : g.parts()) {
             PartDefinition d = lookup.get(p.partId()).orElse(null);
             if (d == null) continue;
             boolean needed = d.slot().isLocomotion() || d.slot().is(PartSlot.MOUTH) || d.slot().is(PartSlot.EYES);
             boolean extra = !needed && !d.slot().is(PartSlot.BODY) && !d.id().contains(":ears_");
-            if (needed || (extra && !showy)) parts.add(p);
-            showy |= extra;
+            if (needed || (extra && worn.size() < 3 && worn.add(d.slot()))) parts.add(p);
         }
         parts.add(new PartPlacement(kit.id(), 0.5, 0, Vec3.ZERO, size, false, PartShape.DEFAULT.withWidth(wide)));
-        Genome worn = g.withParts(parts);
-        if (!valid(worn, lookup)) return g;
+        Genome dressed = g.withParts(parts);
+        if (!valid(dressed, lookup)) return g;
         // And a coat picked for a sculpted hide, the species' own for good, which its climate then pales or sands.
         List<Paint> coats = Coats.HOME.get(kindOf(kit.id()));
         Paint coat = climate.coat(coats.get(Math.floorMod(g.id().hashCode(), coats.size())));
-        return new Genome(worn.format(), worn.id(), worn.name(), worn.author(), worn.segments(), worn.spineLength(), worn.parts(), coat,
-                worn.generation(), worn.dnaSpent(), worn.build());
+        return new Genome(dressed.format(), dressed.id(), dressed.name(), dressed.author(), dressed.segments(), dressed.spineLength(), dressed.parts(), coat,
+                dressed.generation(), dressed.dnaSpent(), dressed.build());
     }
 
     private static Genome shrunk(Genome g) {
