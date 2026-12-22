@@ -37,7 +37,8 @@ public final class SaveFiles {
     public static final Map<String, EntityFile> ENTITY = new LinkedHashMap<>();
     public static final Map<String, PlayerFile> PLAYER = new LinkedHashMap<>();
     /** Chunk attachments, listed as a player's are. The corpus keeps each as {@code <set>/chunks/<name>.snbt}. */
-    public static final Map<String, PlayerFile> CHUNK = new LinkedHashMap<>();
+    public static final Map<String, PlayerFile> CHUNK = Map.of("turned_ground",
+            new PlayerFile("turned_ground", SaveFormats.TURNED_GROUND, dev.primordia.neoforge.voyage.TerraChunks.savedAs()));
 
     private static void world(String name, Migrations<CompoundTag> m, SavedData.Factory<? extends SavedData> f) {
         if (WORLD.put(name, new WorldFile(name, m, f)) != null) throw new IllegalStateException("Listed twice: " + name);
@@ -98,8 +99,6 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.civ.war.PlayerSieges.Fights.NAME, SaveFormats.PLAYER_SIEGE_FIGHTS, dev.primordia.neoforge.civ.war.PlayerSieges.Fights.FACTORY);
         world(dev.primordia.neoforge.civ.war.Sieges.Nights.NAME, SaveFormats.SIEGE_NIGHTS, dev.primordia.neoforge.civ.war.Sieges.Nights.FACTORY);
         world(dev.primordia.neoforge.tribe.TribeRivalry.Open.NAME, SaveFormats.TRIBE_RIVALRY, dev.primordia.neoforge.tribe.TribeRivalry.Open.FACTORY);
-
-        CHUNK.put("turned_ground", new PlayerFile("turned_ground", SaveFormats.TURNED_GROUND, dev.primordia.neoforge.voyage.TerraChunks.savedAs()));
 
         player("form", SaveFormats.FORM, dev.primordia.neoforge.form.PlayerForm.CODEC);
         player("evolution", SaveFormats.EVOLUTION, dev.primordia.neoforge.data.EvolutionData.CODEC);

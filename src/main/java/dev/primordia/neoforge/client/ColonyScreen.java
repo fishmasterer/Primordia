@@ -29,7 +29,7 @@ import java.util.List;
  */
 public class ColonyScreen extends Screen {
     private static final Theme T = Theme.DRAFT;
-    private static final int W = 360, H = 226, TAB_W = 74, TAB_H = 18, CELL = 21;
+    private static final int W = 360, H = 226, TAB_W = 74, TAB_H = 18, CELL = 21, CELL_W = 29;
     private static final int GOOD = 0xFF8FE08A, WARN = 0xFFF2C14E, BAD = 0xFFFF8A6A;
 
     private CompoundTag data;
@@ -163,21 +163,21 @@ public class ColonyScreen extends Screen {
         List<String> tip = List.of();
         int x = f.x() + 12, y = f.y() + 46, side = CELL * 5 + 8;
         T.card(g, x, y, 156, side + 34);
-        int gx = x + (156 - side) / 2 + 4, gy = y + 4;
+        int gx = x + (156 - CELL_W * 5) / 2 + 1, gy = y + 4;
         for (CityPlan.Plot p : CityPlan.plots(ColonyRules.RINGS)) {
-            int cx = gx + cell(p.minX()) * CELL, cy = gy + cell(p.minZ()) * CELL;
+            int cx = gx + cell(p.minX()) * CELL_W, cy = gy + cell(p.minZ()) * CELL;
             CompoundTag b = built(p);
             boolean done = b != null && b.getBoolean("Done");
-            g.fill(cx, cy, cx + CELL - 2, cy + CELL - 2, 0x50101C2C);
+            g.fill(cx, cy, cx + CELL_W - 2, cy + CELL - 2, 0x50101C2C);
             if (b != null) {
-                g.fill(cx + 1, cy + 1, cx + CELL - 3, cy + CELL - 3, (done ? 0xFF000000 : 0x60000000) | colour(b.getString("Kind")));
-                Tidepool.centred(g, font, Tidepool.tr("voyage.colony.short." + b.getString("Kind")), cx + CELL / 2 - 1, cy + 6, 0xFF12263E, false);
+                g.fill(cx + 1, cy + 1, cx + CELL_W - 3, cy + CELL - 3, (done ? 0xFF000000 : 0x60000000) | colour(b.getString("Kind")));
+                Tidepool.centred(g, font, Tidepool.tr("voyage.colony.short." + b.getString("Kind")), cx + CELL_W / 2 - 1, cy + 6, 0xFF12263E, false);
             }
-            if (over(mx, my, cx, cy, CELL - 2, CELL - 2))
+            if (over(mx, my, cx, cy, CELL_W - 2, CELL - 2))
                 tip = b == null ? List.of(Tidepool.tr("voyage.colony.empty_plot")) : List.of(Tidepool.tr("voyage.colony.kind." + b.getString("Kind")),
                         Tidepool.tr(done ? "voyage.colony.does." + b.getString("Kind") : "voyage.colony.building"));
         }
-        g.fill(gx + 2 * CELL + 5, gy + 2 * CELL + 5, gx + 3 * CELL - 7, gy + 3 * CELL - 7, 0xFFF2C14E);
+        g.fill(gx + 2 * CELL_W + 9, gy + 2 * CELL + 5, gx + 3 * CELL_W - 11, gy + 3 * CELL - 7, 0xFFF2C14E);
         int cheer = data.getInt("Cheer"), ty = y + side + 2;
         g.drawString(font, Tidepool.tr("voyage.colony.cheer", (cheer > 0 ? "+" : "") + cheer), x + 8, ty, cheer < 0 ? BAD : cheer > 0 ? GOOD : T.text(), false);
         Tidepool.right(g, font, Tidepool.tr("voyage.colony.kin", data.getInt("Kin")), x + 148, ty, T.muted(), false);

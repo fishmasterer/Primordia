@@ -65,7 +65,7 @@ public final class TerraChunks {
 
     static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, Primordia.MODID);
     static final DeferredHolder<AttachmentType<?>, AttachmentType<Turned>> TURNED = ATTACHMENTS.register("turned_ground",
-            () -> AttachmentType.builder(() -> new Turned()).serialize(Turned.CODEC).build());
+            () -> AttachmentType.builder(() -> new Turned()).serialize(TerraChunks.TURNED_CODEC).build());
 
     /** A spice vent. It is part of the planet: it can't be dug up or moved. */
     public static final DeferredBlock<Block> VENT = Voyage.BLOCKS.register("spice_vent",
@@ -86,9 +86,12 @@ public final class TerraChunks {
     /** Change the block and tell the clients; no neighbour needs to react to ground turning. */
     private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
-    /** How a chunk's memory is saved, for {@code SaveFiles}. */
+    /** How a chunk's memory is saved. */
+    static final Codec<Turned> TURNED_CODEC = dev.primordia.neoforge.save.Versioned.codec(Turned.CURRENT_CODEC, dev.primordia.neoforge.save.SaveFormats.TURNED_GROUND);
+
+    /** The same, for {@code SaveFiles}. */
     public static Codec<?> savedAs() {
-        return Turned.CODEC;
+        return TURNED_CODEC;
     }
 
     /** What a chunk remembers. */
@@ -102,7 +105,6 @@ public final class TerraChunks {
                 Codec.INT.listOf().optionalFieldOf("was", List.of()).forGetter(t -> t.y == null ? List.of() : Arrays.stream(t.was).boxed().toList()),
                 BlockState.CODEC.listOf().optionalFieldOf("palette", List.of()).forGetter(t -> List.copyOf(t.palette))
         ).apply(i, Turned::new));
-        static final Codec<Turned> CODEC = dev.primordia.neoforge.save.Versioned.codec(CURRENT_CODEC, dev.primordia.neoforge.save.SaveFormats.TURNED_GROUND);
 
         /** The level its air and its ground have been turned to. */
         int air, ground;
