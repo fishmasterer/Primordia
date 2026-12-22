@@ -49,10 +49,13 @@ public final class LoopGameTests {
         return c;
     }
 
-    private static boolean hasSample(ServerPlayer p) {
-        for (int i = 0; i < p.getInventory().getContainerSize(); i++)
-            if (p.getInventory().getItem(i).getItem() instanceof GeneticSampleItem) return true;
-        return false;
+    /** Whether the player found a part since {@code had} was taken: finds go straight to the part list now. */
+    private static boolean foundPart(ServerPlayer p, java.util.Set<String> had) {
+        return !had.containsAll(Evolution.get(p).unlockedParts());
+    }
+
+    private static java.util.Set<String> parts(ServerPlayer p) {
+        return java.util.Set.copyOf(Evolution.get(p).unlockedParts());
     }
 
     /** 0.15.7: a human gets no parts, and a stranger can't hurt another player's pack (creature PvP is off). */
@@ -271,11 +274,12 @@ public final class LoopGameTests {
         for (int i = 0; i < CreatureGoals.ALLY_AT - 1; i++) Social.impressed(p, wild(helper, g, 3 + i));
         helper.assertTrue(LoopGoals.bond(p, c) == CreatureGoals.Bond.NONE, "Not allied before the third befriend");
         int before = Evolution.get(p).lifetimeDna();
+        var had = parts(p);
         Social.impressed(p, c);
         helper.assertTrue(LoopGoals.bond(p, c) == CreatureGoals.Bond.ALLIED, "The third befriend should ally the species");
         helper.assertTrue(Evolution.get(p).lifetimeDna() - before >= CreatureGoals.BOND_DNA, "Allying pays the milestone DNA");
         helper.assertTrue(Relations.standing(p, Social.species(c)) >= 70, "An allied species sees you as Allied");
-        helper.assertTrue(hasSample(p), "Allying gives one of the species' parts you lack");
+        helper.assertTrue(foundPart(p, had), "Allying gives one of the species' parts you lack");
         // Further hunting never flips an Allied species.
         for (int i = 0; i < CreatureGoals.DOMINATE_AT; i++) Social.killed(p, c, 0);
         helper.assertTrue(LoopGoals.bond(p, c) == CreatureGoals.Bond.ALLIED, "A milestone sticks");
@@ -292,11 +296,12 @@ public final class LoopGameTests {
         alpha.setRank(dev.primordia.core.progress.StageGoals.Rank.ALPHA);
         for (int i = 0; i < CreatureGoals.DOMINATE_AT - 1; i++) Social.killed(p, c, 0);
         helper.assertFalse(c.dominatedBy(p), "Not dominated before the fifth hunt");
+        var had = parts(p);
         Social.killed(p, c, 0);
         helper.assertTrue(LoopGoals.bond(p, c) == CreatureGoals.Bond.DOMINATED, "The fifth hunt should dominate the species");
         helper.assertTrue(c.dominatedBy(p), "Ordinary members fear you");
         helper.assertFalse(alpha.dominatedBy(p), "Alphas stand their ground");
-        helper.assertTrue(hasSample(p), "Dominating gives one of the species' parts you lack");
+        helper.assertTrue(foundPart(p, had), "Dominating gives one of the species' parts you lack");
         helper.succeed();
     }
 
@@ -364,10 +369,11 @@ public final class LoopGameTests {
         for (int i = 0; i < first.target; i++) dev.primordia.neoforge.progress.DailyInstincts.record(p, first);
         helper.assertTrue(dev.primordia.neoforge.progress.DailyInstincts.today(p).get(0).done(), "The first instinct is done");
         helper.assertTrue(Evolution.get(p).lifetimeDna() - before >= dev.primordia.core.progress.Instincts.INSTINCT_DNA, "An instinct pays DNA");
-        helper.assertFalse(hasSample(p), "No sample before all three");
+        var had = parts(p);
+        helper.assertFalse(foundPart(p, had), "No sample before all three");
         for (var t : today.subList(1, today.size()))
             for (int i = 0; i < t.kind().target; i++) dev.primordia.neoforge.progress.DailyInstincts.record(p, t.kind());
-        helper.assertTrue(hasSample(p), "All three give a Genetic Sample");
+        helper.assertTrue(foundPart(p, had), "All three give a part, straight into the part list");
         int after = Evolution.get(p).lifetimeDna();
         dev.primordia.neoforge.progress.DailyInstincts.record(p, first);
         helper.assertTrue(Evolution.get(p).lifetimeDna() == after, "A done instinct pays once");

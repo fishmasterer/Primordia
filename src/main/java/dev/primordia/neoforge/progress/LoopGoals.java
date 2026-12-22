@@ -203,8 +203,7 @@ public final class LoopGoals {
             if (!have.contains(pl.partId()) && !missing.contains(pl.partId())) missing.add(pl.partId());
         });
         if (missing.isEmpty()) return false;
-        ItemStack sample = GeneticSampleItem.of(missing.get(p.getRandom().nextInt(missing.size())));
-        if (!p.getInventory().add(sample)) p.drop(sample, false);
+        Samples.give(p, missing.get(p.getRandom().nextInt(missing.size())), null);
         return true;
     }
 
