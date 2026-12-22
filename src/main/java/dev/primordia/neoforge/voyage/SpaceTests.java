@@ -183,6 +183,7 @@ public final class SpaceTests {
         Empires.forTestsForget(server, town, me);
         Galaxies.forTestsForget(server, List.of(me, town), -1);
         Deeds.forTestsForget(server, me, town);
+        dev.primordia.neoforge.money.Money.forget(server, me, town);
         Voyage.Data d = Voyage.Data.get(server);
         BlockPos pad = d.pad(town).map(Voyage.Site::pos).orElse(null);
         if (pad != null) {

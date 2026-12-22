@@ -24,7 +24,8 @@ are the stable surface; the services below are the supported entry points into t
 | `VehicleEvent.Arrived` | a vehicle entered a rival city's land (once per entry) | no |
 | `VehicleEvent.RamAtGate` | once a second while a crewed ram touches a city gate, with the gate-meter fill rate | no |
 | `DeedEvent` | a player did something in Voyage that a badge counts; post one yourself to add to a badge. Colonies post `COLONY_FOUNDED` (planet id), `WORLD_RAISED` (planet id, `\|`, level 1 to 3) and `WORLD_LIVING` (planet id), once for each member of the team who is online | no |
-| `SpiceRouteEvent` | a colony's route sold spice to a Trade Post at dawn, once for each sale | no |
+| `SpiceRouteEvent` | a colony's route sold spice to a Trade Post at dawn, once for each sale. `getPaid()` is what the town fund got; `getEmeralds()` is its old name | no |
+| `MoneyEvent` | credits came into or went out of a player's purse or a town's fund, after it happened, with a reason such as `spice_sold` or `licence`; a payment from one to another posts one for each side | no |
 | `VehicleEvent.CatapultHit` | a parked, crewed catapult hit a wall post (the guard there ducks for the given ticks) | no |
 | `SystemEvent.Arrived` / `Left` | a player came to, or left, the space round a star in the Deep: by flying up, landing, a warp or a black hole ([the-deep.md](the-deep.md)) | no |
 | `DeedEvent` (`BLACK_HOLE`) | everyone aboard a ship that went through a black hole, with the star it came out at | no |

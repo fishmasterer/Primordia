@@ -58,7 +58,8 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
 - A Works (Workshop) within 48 blocks of a vent makes 1 spice a dawn, 1 more a level and 1 more for each House beside
   it. A Hall (Temple) has +1 cheer for a House beside it and -1 for a Works. Below 0 cheer everything halves.
 - A planet has 6 to 10 vents at spots fixed by its seed, the first two a short walk from the landing zone.
-- A route can sell whole lots to one Trade Post each dawn at 70% of the day's price. It posts `SpiceRouteEvent`.
+- A route can sell whole lots to one Trade Post each dawn at 70% of the day's price, paid into the town
+  fund (`docs/empires-and-spice.md`, "Credits"). It posts `SpiceRouteEvent`.
 - Any member of the town may collect the spice or set the route, whether or not they have finished Civilization. Only
   founding needs that, and only the leader or a steward places buildings.
 - About one dawn in 8 a raid or a blight comes, never in a colony's first 3 days, never twice a day, and never while

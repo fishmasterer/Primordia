@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.ownership.Owner;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.stage.StageRules;
@@ -23,6 +24,7 @@ import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.ownership.Ownership;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.util.Notify;
@@ -406,7 +408,7 @@ public final class Outposts {
         ColonyThreats.dawn(server, current(server, o), today);
     }
 
-    /** The route sells every whole lot of spice in the store to the Trade Post chosen for it. The emeralds go to the pad. */
+    /** The route sells every whole lot of spice in the store to the Trade Post chosen for it. The money goes to the town's fund. */
     static void sell(MinecraftServer server, Outpost o) {
         var spice = Climates.spice(server, o.planet());
         int had = Empires.stored(server, o.town(), o.key()), lots = had / dev.primordia.core.voyage.SpiceRules.LOT;
@@ -414,11 +416,11 @@ public final class Outposts {
         int paid = Empires.sellByRoute(server, o.town(), o.sells(), spice.get(), lots);
         if (paid <= 0) return; // at war with the post's empire, or it has gone: the spice waits
         Empires.setStored(server, o, had - lots * dev.primordia.core.voyage.SpiceRules.LOT);
-        Voyage.Data.get(server).addDepot(o.town(), "minecraft:emerald", paid);
+        Money.earnFund(server, o.town(), paid, MoneyRules.ROUTE);
         NeoForge.EVENT_BUS.post(new dev.primordia.api.event.SpiceRouteEvent(server, o.town(), o.planet(), o.sells(), spice.get().id, lots, paid));
         town(server, o).ifPresent(t -> Notify.chatAll(server, RivalCities.members(server, t), Notify.Tone.NEWS, "voyage.outpost.route_sold",
                 Climates.name(o.planet()), lots * dev.primordia.core.voyage.SpiceRules.LOT,
-                net.minecraft.network.chat.Component.translatable(Empires.item(spice.get()).getDescriptionId()), Climates.name(o.sells()), paid));
+                net.minecraft.network.chat.Component.translatable(Empires.item(spice.get()).getDescriptionId()), Climates.name(o.sells()), Money.text(paid)));
     }
 
     /**
