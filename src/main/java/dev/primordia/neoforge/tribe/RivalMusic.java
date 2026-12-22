@@ -258,10 +258,9 @@ public final class RivalMusic {
         running.get().remove(run.rival);
         ServerPlayer p = server.getPlayerList().getPlayer(run.player);
         boolean drums = !passed && RivalSavedData.get(server).get(run.rival).map(x -> Rivals.drums(server, x)).orElse(false);
-        // A full band's good performance counts for two (never past the win), if the tribe's Show can carry it (brief T6).
-        int worth = Math.min(MusicRules.worth(run.band), TribeSavedData.get(server).get(RivalSavedData.get(server).get(run.rival)
-                .map(RivalTribe::tribe).orElse(null)).map(t -> dev.primordia.core.tribe.TribeRules.performanceCap(TribeTools.show(server, t))).orElse(1));
-        if (passed) for (int n = 0; n < worth; n++) {
+        // A full band's good performance counts for two (never past the win). Show's cap on it (TribeRules.performanceCap)
+        // waits for brief T-b's instrument stands, so no tribe of today gets weaker.
+        if (passed) for (int n = 0; n < MusicRules.worth(run.band); n++) {
             if (RivalSavedData.get(server).get(run.rival).map(RivalTribe::won).orElse(true)) break;
             Rivals.trialPassed(server, run.rival);
         }

@@ -154,6 +154,10 @@ public final class TribeToolsGameTests {
                     new Tribe.Totem(t.totem().dim(), abs.getX(), abs.getY(), abs.getZ()), 6);
             RivalSavedData.get(server).put(r);
             dev.primordia.neoforge.tribe.RivalTotemBlock.place(level, abs);
+            for (int k = 0; k < 30; k++) TribeTools.blow(level, r, Optional.of(Weapon.AXE));
+            helper.assertTrue(TribeTools.blows(r.id()) == 0 && !level.getBlockState(abs).isAir(),
+                    "armed members beside a rival the tribe has no quarrel with leave its Totem alone");
+            TribeTools.forTestsStruck(server, r.id()); // the chief strikes one of theirs: now the tribe means it
             helper.assertFalse(TribeTools.blow(level, r, Optional.empty()), "bare jaws");
             helper.assertTrue(TribeTools.blows(r.id()) == 0, "do no harm");
             while (!TribeTools.blow(level, RivalSavedData.get(server).get(r.id()).orElseThrow(), Optional.of(tried[i]))) {

@@ -99,6 +99,7 @@ public final class TribeTools {
         });
         NeoForge.EVENT_BUS.addListener(TribeTools::onUse);
         NeoForge.EVENT_BUS.addListener(TribeTools::onHurt);
+        NeoForge.EVENT_BUS.addListener(TribeTools::onStrike);
         WorldClock.every(TICK, TribeTools::tick);
     }
 
@@ -343,7 +344,7 @@ public final class TribeTools {
      */
     public static boolean blow(ServerLevel level, RivalTribe r, Optional<Weapon> weapon) {
         int chop = TribeCombatRules.chop(weapon);
-        if (chop == 0 || r.won() || !r.totemStanding()) return false;
+        if (chop == 0 || r.won() || !r.totemStanding() || !attacking(level.getServer(), r)) return false;
         int now = BLOWS.get().merge(r.id(), chop, Integer::sum);
         BlockPos at = new BlockPos(r.camp().x(), r.camp().y(), r.camp().z());
         level.playSound(null, at, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.HOSTILE, 0.7f, 1.2f);
@@ -353,6 +354,32 @@ public final class TribeTools {
         BLOWS.get().remove(r.id());
         level.destroyBlock(at, false);
         return true;
+    }
+
+    /**
+     * Whether the rival's own tribe means to attack it now ({@link TribeCombatRules#meansToAttack}), and its chief or a
+     * teammate is the one who may conquer it ({@link Rivals#mayConquer} by hand asks the same of a player).
+     */
+    public static boolean attacking(MinecraftServer server, RivalTribe r) {
+        boolean hostile = dev.primordia.core.tribe.RivalRules.mood(Rivals.meter(server, r)) == dev.primordia.core.tribe.RivalRules.Mood.HOSTILE;
+        Long struck = STRUCK.get().get(r.id());
+        boolean lately = struck != null && server.overworld().getGameTime() - struck <= TribeCombatRules.STRUCK_TICKS;
+        return TribeCombatRules.meansToAttack(hostile, r.raid().guardsDefeated() > 0, lately);
+    }
+
+    /** Rival → game time its own tribe's chief (or a teammate) last struck one of its members. Memory only. */
+    static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> STRUCK = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a fight's intent lasts half a minute
+
+    /** A player hurt a rival's member: if they may conquer that rival, its tribe now means to attack it. */
+    static void onStrike(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post e) {
+        if (!(e.getSource().getEntity() instanceof ServerPlayer p) || !(e.getEntity() instanceof CreatureEntity c)) return;
+        RivalCamps.rivalOf(c).flatMap(id -> RivalSavedData.get(p.server).get(id))
+                .filter(r -> Rivals.mayConquer(p, r)).ifPresent(r -> STRUCK.get().put(r.id(), p.server.overworld().getGameTime()));
+    }
+
+    /** For tests: the tribe struck this rival just now. */
+    public static void forTestsStruck(MinecraftServer server, UUID rival) {
+        STRUCK.get().put(rival, server.overworld().getGameTime());
     }
 
     /** For tests: blows a rival Totem has taken. */
@@ -384,7 +411,7 @@ public final class TribeTools {
             ServerPlayer chief = level.getServer().getPlayerList().getPlayer(t.get().chief());
             if (chief == null || chief.distanceToSqr(c) > 16 * 16) return false;
             target = Rivals.campAround(level.getServer(), level.dimension().location().toString(), c.blockPosition())
-                    .filter(r -> r.tribe().equals(t.get().id()) && !r.won() && r.totemStanding()
+                    .filter(r -> r.tribe().equals(t.get().id()) && !r.won() && r.totemStanding() && attacking(level.getServer(), r)
                             && c.distanceToSqr(r.camp().x() + 0.5, r.camp().y(), r.camp().z() + 0.5) <= 3.5 * 3.5)
                     .orElse(null);
             return target != null;

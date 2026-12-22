@@ -91,6 +91,18 @@ public final class TribeCombatRules {
         return c == 0 ? 0 : (CHOP_HP + c - 1) / c;
     }
 
+    /** Ticks after the chief strikes one of a rival's members during which the tribe counts as attacking it. */
+    public static final int STRUCK_TICKS = 600;
+
+    /**
+     * Whether members may hack at a rival's Totem: only when the tribe means to attack it. The rival is hostile, a raid
+     * on it is under way (one of its guards already fell), or the chief struck one of its members lately. A friendly
+     * or wary camp visited with a gift is never touched.
+     */
+    public static boolean meansToAttack(boolean hostile, boolean guardsDown, boolean chiefStruckLately) {
+        return hostile || guardsDown || chiefStruckLately;
+    }
+
     /** Whether a member with this weapon throws it at a target this far off. */
     public static boolean throwsAt(Optional<Weapon> weapon, double distance) {
         return weapon.filter(w -> w.reach > 0).map(w -> distance >= THROW_MIN && distance <= w.reach).orElse(false);

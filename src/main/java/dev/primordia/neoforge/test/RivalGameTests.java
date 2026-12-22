@@ -235,14 +235,7 @@ public final class RivalGameTests {
         }
         helper.assertFalse(dev.primordia.neoforge.tribe.RivalMusic.forTestsRunning(r.id()), "Two wrong instruments end it");
         helper.assertTrue(RivalSavedData.get(server).get(r.id()).orElseThrow().trials().passed() == 1, "and nothing more counts");
-        // A full band: a good performance counts for two, which with the one before befriends the rival. Counting for
-        // two takes a tribe with Show (brief T6): twelve members and a raised staff are 8.
-        List<TribeMember> twelve = new java.util.ArrayList<>();
-        for (int i = 0; i < 12; i++) twelve.add(new TribeMember(UUID.randomUUID(), TribeMember.Kind.KIN, "idle", i));
-        TribeSavedData.get(server).put(new Tribe(t.id(), t.chief(), t.name(), t.totem(), t.copy(), t.food(), twelve, 2, 0, 0,
-                t.freeHatched(), t.nextFreeHatch(), 0, t.foundedDay(), 12));
-        var work = dev.primordia.neoforge.tribe.TribeWorkData.get(server);
-        work.put(work.of(t).withGear(work.of(t).gear().withStaff(true)));
+        // A full band: a good performance counts for two, which with the one before befriends the rival.
         RivalTribe rested = RivalSavedData.get(server).get(r.id()).orElseThrow(); // the breather after the failure is over
         RivalSavedData.get(server).put(new RivalTribe(rested.id(), rested.tribe(), rested.index(), rested.name(), rested.seed(), rested.species(),
                 rested.diet(), rested.colour(), rested.camp(), rested.members(), rested.size(), rested.food(), true, 0, 0, null, null,

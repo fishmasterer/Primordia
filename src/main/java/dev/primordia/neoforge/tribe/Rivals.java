@@ -780,6 +780,11 @@ public final class Rivals {
         long today = WorldClock.day(p.server);
         TribeWorkData data = TribeWorkData.get(p.server);
         dev.primordia.core.tribe.TribeWork w = data.of(t.get());
+        // Only someone who may command the tribe, with its staff raised at the Totem, speaks for it.
+        if (!TribeRoles.mayCommand(p, t.get()) || !w.gear().staff()) {
+            p.displayClientMessage(Notify.text("tribe.tools.demand_no_staff", t.get().name()), true);
+            return;
+        }
         if (!w.gear().mayDemand(r.id(), today)) {
             p.displayClientMessage(Notify.text("tribe.tools.demanded_today", r.name()), true);
             return;
