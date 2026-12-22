@@ -1193,10 +1193,14 @@ public class CreatureEntity extends TamableAnimal {
     /** Whom a wild alpha, giant or apex goes for in a fight, and which move it makes. */
     private final BossThreat threat = new BossThreat(this);
     private final BossBrain brain = new BossBrain(this);
+    private final BossWeakness weakness = new BossWeakness(this);
 
     public BossThreat threat() { return threat; }
 
     public BossBrain brain() { return brain; }
+
+    /** A giant's or apex's hide, and when it is open (server). */
+    public BossWeakness weakness() { return weakness; }
 
     /** Slow wears off a boss sooner, and never takes hold while it charges or leaps. */
     @Override
@@ -1241,6 +1245,7 @@ public class CreatureEntity extends TamableAnimal {
             recovery.tick();
             bossUnstick.tick();
             threat.tick();
+            weakness.tick();
             brain.tick();
             if (isTame() && dev.primordia.neoforge.util.Ticks.every(this, 20)) Bonds.tick(this, 20);
             if (isTame() && dev.primordia.neoforge.util.Ticks.every(this, 40)) growWithOwner();
@@ -1462,7 +1467,11 @@ public class CreatureEntity extends TamableAnimal {
         if (level().isClientSide || !staggers() || amount <= 0 || combat.phase() == dev.primordia.core.companion.MoveRules.Phase.STUNNED) return;
         lastStaggerHit = level().getGameTime();
         stagger += amount;
-        if (stagger < dev.primordia.core.companion.StaggerRules.capacity(getMaxHealth())) return;
+        if (stagger >= dev.primordia.core.companion.StaggerRules.capacity(getMaxHealth())) collapse();
+    }
+
+    /** Knocked down, stunned and open, with its stagger bar empty. */
+    void collapse() {
         stagger = 0;
         if (chargeLeft > 0) endCharge();
         combat.stun(dev.primordia.core.companion.StaggerRules.COLLAPSE_TICKS);
@@ -1883,9 +1892,11 @@ public class CreatureEntity extends TamableAnimal {
 
     /**
      * The share of a shot from {@code from} that reaches it: damage, poison, slow and acid pool alike
-     * ({@code SpitGlob.share} asks for all of them). All of it for every creature today; a boss's hide may answer less.
+     * ({@code SpitGlob.share} asks for all of them). All of it, except for a boss whose hide turns some of it away.
      */
-    public double shotShare(dev.primordia.core.companion.Shot shot, net.minecraft.world.phys.Vec3 from) { return 1; }
+    public double shotShare(dev.primordia.core.companion.Shot shot, net.minecraft.world.phys.Vec3 from) {
+        return weakness.applies() ? weakness.shotShare(from) : 1;
+    }
 
     /** Its owner is impressing this one right now (server). */
     private boolean ownerIsWooing(LivingEntity target) {
@@ -2149,7 +2160,16 @@ public class CreatureEntity extends TamableAnimal {
                 && combat.phase() == dev.primordia.core.companion.MoveRules.Phase.STUNNED)
             dev.primordia.neoforge.progress.Prompts.done(striker, dev.primordia.core.journal.InstinctPrompts.Prompt.STAGGER);
         var hit = level().isClientSide ? null : HitSides.of(this, source);
-        if (hit != null) amount *= (float) hit.multiplier;
+        // A giant's or apex's hide is tougher, and turns shots away wherever they came from (a dispenser too).
+        boolean toughHide = !level().isClientSide && weakness.applies();
+        if (toughHide && hit == null && BossWeakness.isShot(source) && source.getSourcePosition() != null) hit = HitSides.of(this, source.getSourcePosition());
+        toughHide &= hit != null;
+        double takes = hit == null ? 1 : toughHide ? weakness.takes(hit, source) : hit.multiplier;
+        if (takes <= 0) {
+            weakness.bounce();
+            return false;
+        }
+        amount *= (float) takes;
         // A boss's wide move catches a pack creature that isn't its target less hard.
         if (!level().isClientSide && ownCompanion() && source.getEntity() instanceof CreatureEntity boss && boss != this && source.getDirectEntity() == boss
                 && boss.rank() != dev.primordia.core.progress.StageGoals.Rank.NORMAL && !boss.isTame() && boss.combat.aim() != this && boss.strikesWide())
@@ -2161,7 +2181,10 @@ public class CreatureEntity extends TamableAnimal {
         boolean hurt = super.hurt(source, amount);
         if (hurt) HitSides.feedback(this, hit, source);
         if (hurt && !level().isClientSide) combat.hurt(amount);
-        if (hurt && hit != null && isAlive()) addStagger(dev.primordia.core.companion.StaggerRules.fill(amount, hit));
+        if (hurt && hit != null && isAlive()) {
+            addStagger(toughHide ? weakness.stagger(amount, hit, source) : dev.primordia.core.companion.StaggerRules.fill(amount, hit));
+            if (toughHide) weakness.struck();
+        }
         if (hurt && !level().isClientSide && source.getEntity() instanceof LivingEntity a && source.getDirectEntity() == a
                 && dev.primordia.core.companion.MoveRules.zone(yBodyRot, a.getX() - getX(), a.getZ() - getZ()) == dev.primordia.core.companion.MoveRules.Zone.REAR)
             partMoves.hitFromBehind();
@@ -2316,6 +2339,9 @@ public class CreatureEntity extends TamableAnimal {
 
     public void strikeDoneForTest() { combat.strikeDone(); }
 
+    /** Tests: winds up {@code k}, which does nothing when it strikes. */
+    public void tellForTest(dev.primordia.core.companion.MoveRules.Kind k) { combat.tell(k, combat::strikeDone); }
+
     public boolean isParriedForTest() { return combat.parried(); }
 
     public int downedTicksForTest() { return downedTicks; }
@@ -2339,6 +2365,9 @@ public class CreatureEntity extends TamableAnimal {
             dev.primordia.neoforge.util.Notify.event(owner, "pack", Notify.text("entity.creature_entity.was_revived", getName().getString(), (by == owner ? "" : " by " + by.getName().getString())).withStyle(net.minecraft.ChatFormatting.GREEN));
         }
     }
+
+    /** How far towards white a spent boss goes. */
+    private static final double SPENT_PALE = 0.35;
 
     private void clientAnimationTick() {
         // A readable tell before a strike: the body takes the move's pose (see RigAnimator), with angry puffs over
@@ -2372,6 +2401,11 @@ public class CreatureEntity extends TamableAnimal {
         int length = entityData.get(COMBAT) >> 12;
         double progress = length <= 0 || phase == dev.primordia.core.companion.MoveRules.Phase.STRIKE ? 1 : Math.min(1, (tickCount - combatSince) / (double) length);
         return new dev.primordia.core.anim.RigAnimator.Combat(kind, phase, progress);
+    }
+
+    /** Client only: how pale a boss is while it is spent or stunned, 0 for its own colours. */
+    public float paleness(float partialTick) {
+        return staggers() ? (float) (SPENT_PALE * animator.life(partialTick).spent()) : 0;
     }
 
     /** Client only: nose-up pitch while swimming, radians. */

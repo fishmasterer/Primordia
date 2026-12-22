@@ -344,11 +344,15 @@ final class CreatureMoves {
         }
     }
 
+    void stopGlide() {
+        glideTo = null;
+        c.setGliding(false);
+    }
+
     private void glideTick() {
         if (glideTo == null) return;
         if ((c.onGround() && c.getDeltaMovement().y <= 0) || c.isInWater() || !c.isAlive()) {
-            glideTo = null;
-            c.setGliding(false);
+            stopGlide();
             return;
         }
         // Steer like a player gliding: push toward the destination up to glide speed (the fall is capped elsewhere).
