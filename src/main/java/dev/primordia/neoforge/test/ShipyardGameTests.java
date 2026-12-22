@@ -432,6 +432,48 @@ public final class ShipyardGameTests {
                 .thenSucceed();
     }
 
+    /** Messages that come together after a pause may carry a ship as far as it could have flown, and no farther. */
+    @GameTest(template = "floor", batch = "shipyard_reach", timeoutTicks = 200, skyAccess = true)
+    public static void aShipIsNotThrownBackByAPause(GameTestHelper helper) {
+        Yard y = new Yard(helper);
+        Voyage.board(y.p, y.pad);
+        double[] from = new double[1];
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(y.ship.getControllingPassenger() == y.p, "At the helm"))
+                .thenExecute(() -> y.ship.setPos(y.ship.position().add(0, 30, 0)))
+                .thenIdle(45)
+                .thenExecute(() -> {
+                    try {
+                        double full = y.ship.fullSpeed(false), reach = y.ship.reach();
+                        helper.assertTrue(reach > 10 && reach <= full * 1.5 * 1.5 * 20 + 1e-6, "A second's flight saved up: " + reach + " at " + full);
+                        // Nobody's game answered the teleports that brought them here, and until then nothing they send counts.
+                        for (int i = 0; i < 200; i++) y.p.connection.handleAcceptTeleportPacket(new net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket(i));
+                        y.p.connection.resetPosition();
+                        y.p.connection.tick();
+                        from[0] = y.ship.getZ();
+                        fly(y, reach - 1);
+                        helper.assertTrue(Math.abs(y.ship.getZ() - from[0] - reach + 1) < 0.01, "Let through: " + (y.ship.getZ() - from[0]) + " of " + (reach - 1));
+                        y.ship.setPos(y.ship.getX(), y.ship.getY(), from[0]);
+                        y.p.connection.tick();
+                        fly(y, reach + 8);
+                        helper.assertTrue(Math.abs(y.ship.getZ() - from[0]) < 0.01, "Not that far: " + (y.ship.getZ() - from[0]));
+                    } finally {
+                        y.p.stopRiding();
+                        y.cleanUp();
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /** What the pilot's game would send for a ship this much farther along. */
+    private static void fly(Yard y, double along) {
+        double z = y.ship.getZ();
+        y.ship.setPos(y.ship.getX(), y.ship.getY(), z + along);
+        var msg = new net.minecraft.network.protocol.game.ServerboundMoveVehiclePacket(y.ship);
+        y.ship.setPos(y.ship.getX(), y.ship.getY(), z);
+        y.p.connection.handleMoveVehicle(msg);
+    }
+
     /** The deck round a real pad: the first one free, then what stops a build on it, the button that lays it, and a ship with no room. */
     @GameTest(template = "floor", batch = "shipyard_deck", timeoutTicks = 100, skyAccess = true)
     public static void aShipIsBuiltOnAClearDeck(GameTestHelper helper) {

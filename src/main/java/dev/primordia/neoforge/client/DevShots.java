@@ -56,7 +56,7 @@ public final class DevShots {
     static final boolean PARTS = "parts".equals(System.getProperty("primordia.shots"));
     static final boolean FIRST = "first".equals(System.getProperty("primordia.shots"));
     static final boolean DECK = "deck".equals(System.getProperty("primordia.shots"));
-    static final boolean FLY = "fly".equals(System.getProperty("primordia.shots"));
+    static final boolean FLY = java.util.Set.of("fly", "smooth").contains(System.getProperty("primordia.shots", ""));
     /** {@code -Pshots=release}: each release's one look at the real client: the Test menu's pages, travel between Nests, ranged parts, planet creatures, talks with empires, then all of {@code fly} and {@code rooms}. */
     static final boolean RELEASE = "release".equals(System.getProperty("primordia.shots"));
     static final boolean ENABLED = RELEASE || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY || COLONY || DEEDS || NEST || DEEP || ROOMS || FLY || PARTS || DECK || FIRST;
@@ -1463,6 +1463,60 @@ public final class DevShots {
         }
     }
 
+    /** Every picture of a flight as time, partial tick, how far the view is from where the hand has turned it, the ship's heading, and where it is: {@code -Pshots=smooth} writes them down. */
+    private static final java.util.List<double[]> FRAMES = new java.util.ArrayList<>();
+    private static double lastFrame, hand;
+
+    @SubscribeEvent
+    public static void smooth(net.neoforged.neoforge.client.event.ViewportEvent.ComputeCameraAngles e) {
+        if (!"smooth".equals(System.getProperty("primordia.shots"))) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        // The game's own clock, so that a slow computer's late pictures don't count as uneven ones.
+        double now = (mc.player.tickCount + e.getPartialTick()) / 20, dt = Math.max(0, Math.min(0.2, now - lastFrame));
+        lastFrame = now;
+        if (mc.player == null || !(mc.player.getVehicle() instanceof dev.primordia.neoforge.voyage.ShipEntity s) || !mc.options.keyUp.isDown()) return;
+        float partial = (float) e.getPartialTick();
+        var at = s.getPosition(partial);
+        FRAMES.add(new double[]{now, partial, e.getYaw() - hand, s.yRotO + (s.getYRot() - s.yRotO) * partial, at.x, at.y, at.z});
+        // The hand moves on at an even 40 degrees a second; it counts from the next picture.
+        mc.player.turn(40 * dt / 0.15, 0);
+        hand += 40 * dt;
+    }
+
+    /** How even the pictures of {@link #smooth} were: the share by which the turn and the way between two of them stray from an even one. */
+    private static void told() {
+        double[] yaw = new double[3], ship = new double[3], way = new double[3];
+        for (int i = 40; i + 1 < FRAMES.size(); i++) {
+            double[] a = FRAMES.get(i), b = FRAMES.get(i + 1);
+            double dt = b[0] - a[0];
+            if (dt < 1e-3) continue;
+            for (Object[] x : new Object[][]{{yaw, 40 * dt + b[2] - a[2]}, {ship, b[3] - a[3]}, {way, Math.sqrt(Math.pow(b[4] - a[4], 2) + Math.pow(b[5] - a[5], 2) + Math.pow(b[6] - a[6], 2))}}) {
+                double rate = (Double) x[1] / dt;
+                ((double[]) x[0])[0]++;
+                ((double[]) x[0])[1] += rate;
+                ((double[]) x[0])[2] += rate * rate;
+            }
+        }
+        StringBuilder out = new StringBuilder();
+        String[] names = {"view turn", "ship turn", "ship way"};
+        double[][] all = {yaw, ship, way};
+        for (int i = 0; i < 3; i++) {
+            double mean = all[i][1] / all[i][0], off = Math.sqrt(Math.max(0, all[i][2] / all[i][0] - mean * mean));
+            out.append(String.format(java.util.Locale.ROOT, "; %s %.2f a second, uneven by %.0f%%", names[i], mean, 100 * off / Math.abs(mean)));
+        }
+        com.mojang.logging.LogUtils.getLogger().info("Smooth: {} pictures in {} s{}", FRAMES.size(), String.format("%.1f", FRAMES.isEmpty() ? 0 : FRAMES.getLast()[0] - FRAMES.getFirst()[0]), out);
+        try {
+            java.nio.file.Files.write(mc().gameDirectory.toPath().resolve("smooth.csv"), FRAMES.stream().map(f -> java.util.Arrays.stream(f).mapToObj(Double::toString).collect(java.util.stream.Collectors.joining(","))).toList());
+        } catch (java.io.IOException ex) {
+            throw new java.io.UncheckedIOException(ex);
+        }
+    }
+
+    private static Minecraft mc() {
+        return Minecraft.getInstance();
+    }
+
     static void fly(Minecraft mc) {
         var server = mc.getSingleplayerServer();
         if (server == null) return;
@@ -1492,6 +1546,13 @@ public final class DevShots {
             com.mojang.logging.LogUtils.getLogger().info("Shots: aboard {} helm {}", aboard, aboard && ((dev.primordia.neoforge.voyage.ShipEntity) mc.player.getVehicle()).getControllingPassenger() == mc.player);
             mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
             mc.player.setXRot(8);
+        }
+        if ("smooth".equals(System.getProperty("primordia.shots"))) {
+            if (t == 200) {
+                told();
+                mc.stop();
+            }
+            return;
         }
         boolean turns = t > 70 && t < 101 || t > 150 && t < 181;
         if (turns) mc.player.turn(4 / 0.15, 0);
