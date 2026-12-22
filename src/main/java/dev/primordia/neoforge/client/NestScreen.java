@@ -335,7 +335,7 @@ public class NestScreen extends Screen {
             ox += 17;
         }
         if (!roles.isEmpty()) ox += 1;
-        String opens = !roles.isEmpty() ? String.join(", ", roles.stream().map(r -> Tidepool.tr("nest.role." + r)).toList())
+        String opens = !roles.isEmpty() ? String.join(", ", roles.stream().map(r -> Tidepool.tr("journal.pack.job." + r)).toList())
                 : Tidepool.tr(NestLevels.storeSlots(level + 1) > NestLevels.storeSlots(level) ? "nest.level.opens_store" : "nest.level.opens_room");
         g.drawString(font, Tidepool.fit(font, roles.isEmpty() ? opens : Tidepool.tr("nest.level.opens", opens), right - ox), ox, y + 19, T.cardText(), false);
         g.drawString(font, Tidepool.fit(font, Tidepool.tr("nest.level.next", NestLevels.residents(level + 1), NestLevels.radius(level + 1)), right - ox), ox, y + 29, T.cardMuted(), false);

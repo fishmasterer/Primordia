@@ -46,7 +46,9 @@ public final class DevShots {
     static final boolean COLONY = "colony".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=deeds}: the journal's Deeds tab, the philosophy's recap card and the map's line, from the title screen. */
     static final boolean DEEDS = "deeds".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY || COLONY || DEEDS;
+    /** {@code -Pshots=nest}: a Nest's five looks, a working Nest and its ground's edge, and its tabs as the server sends them. */
+    static final boolean NEST = "nest".equals(System.getProperty("primordia.shots"));
+    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY || COLONY || DEEDS || NEST;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -101,6 +103,10 @@ public final class DevShots {
         }
         if (CRAWL) {
             crawl(mc, c);
+            return;
+        }
+        if (NEST) {
+            nest(mc, c);
             return;
         }
         if (HUTS) {
@@ -336,6 +342,114 @@ public final class DevShots {
             case 310 -> c.sendCommand("primordia skip ready_tribe");
             case 360 -> shot(mc, "crawl-3-after-skip-tribe");
             case 370 -> mc.stop();
+            default -> { }
+        }
+    }
+
+    private static final net.minecraft.core.BlockPos SHOT_NEST = new net.minecraft.core.BlockPos(200, -60, 0);
+
+    static void nest(Minecraft mc, net.minecraft.client.multiplayer.ClientPacketListener c) {
+        var server = mc.getSingleplayerServer();
+        var uuid = mc.player.getUUID();
+        java.util.function.Consumer<java.util.function.Consumer<net.minecraft.server.level.ServerPlayer>> onServer = job -> {
+            if (server != null) server.execute(() -> {
+                var sp = server.getPlayerList().getPlayer(uuid);
+                if (sp != null) job.accept(sp);
+            });
+        };
+        java.util.function.IntConsumer tab = action -> onServer.accept(sp -> dev.primordia.neoforge.entity.NestBlock.action(sp, SHOT_NEST, action));
+        java.util.function.LongConsumer dawn = day -> onServer.accept(sp -> {
+            sp.serverLevel().setDayTime(day * 24000 + 1000);
+            dev.primordia.neoforge.nest.NestDawnPay.pass(server);
+        });
+        switch (tick) {
+            case 40 -> {
+                mc.options.hideGui = true;
+                c.sendCommand("time set 1000");
+                c.sendCommand("kill @e[type=!player]");
+                c.sendCommand("tp @s 0.5 -56.5 7 180 30");
+            }
+            case 50 -> onServer.accept(sp -> {
+                for (int l = 1; l <= 5; l++)
+                    sp.serverLevel().setBlock(new net.minecraft.core.BlockPos(-9 + 3 * l, -60, 0), dev.primordia.neoforge.Primordia.NEST.get().defaultBlockState()
+                            .setValue(dev.primordia.neoforge.entity.NestBlock.LEVEL, l), 3);
+                for (int l = 1; l <= 5; l++)
+                    if (sp.serverLevel().getBlockEntity(new net.minecraft.core.BlockPos(-9 + 3 * l, -60, 0)) instanceof dev.primordia.neoforge.entity.NestBlockEntity n) n.setNestLevel(l);
+            });
+            case 120 -> shot(mc, "nest-1-five-looks");
+            case 125 -> c.sendCommand("tp @s 200.5 -60 5.5 180 15");
+            case 160 -> onServer.accept(sp -> {
+                var level = sp.serverLevel();
+                dev.primordia.neoforge.entity.NestBlock.hatch(sp);
+                level.setBlock(SHOT_NEST, dev.primordia.neoforge.Primordia.NEST.get().defaultBlockState(), 3);
+                if (!(level.getBlockEntity(SHOT_NEST) instanceof dev.primordia.neoforge.entity.NestBlockEntity nest)) return;
+                nest.claim(sp);
+                dev.primordia.neoforge.entity.Nests.setHome(sp, nest);
+                nest.setNestLevel(3);
+                nest.setFood(60);
+                for (int x = 0; x < 6; x++) for (int z = 0; z < 5; z++) {
+                    var at = SHOT_NEST.offset(6 + x, 0, -6 + z);
+                    level.setBlock(at.below(), net.minecraft.world.level.block.Blocks.FARMLAND.defaultBlockState(), 3);
+                    level.setBlock(at, net.minecraft.world.level.block.Blocks.WHEAT.defaultBlockState().setValue(net.minecraft.world.level.block.CropBlock.AGE, 7), 3);
+                }
+                for (int i = 0; i < 2; i++) level.setBlock(SHOT_NEST.offset(-3 - 2 * i, 0, -3), dev.primordia.neoforge.tribe.TribePaint.STRAW_BED.get().defaultBlockState(), 3);
+                level.setBlock(SHOT_NEST.offset(3, 0, 2), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+                level.setBlock(SHOT_NEST.offset(-4, 0, 1), net.minecraft.world.level.block.Blocks.CAMPFIRE.defaultBlockState(), 3);
+                for (int y = 0; y < 5; y++) level.setBlock(SHOT_NEST.offset(-9, y, -8), net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState(), 3);
+                var bodies = java.util.List.copyOf(dev.primordia.neoforge.entity.Presets.ALL.values());
+                String[] names = {"Bramble", "Pip", "Gnarl", "Fen", "Quill", "Ash", "Burr", "Moss"};
+                for (int i = 0; i < names.length; i++) {
+                    var k = dev.primordia.neoforge.Primordia.CREATURE.get().create(level);
+                    k.setGenome(bodies.get(i % bodies.size()).apply(java.util.UUID.randomUUID()));
+                    k.moveTo(SHOT_NEST.getX() - 3 + i, -60, 3, 180, 0);
+                    k.tame(sp);
+                    k.setGivenName(names[i]);
+                    level.addFreshEntity(k);
+                    if (i < 3) dev.primordia.neoforge.entity.NestKeeping.settle(nest, k);
+                    else if (i > 4) dev.primordia.neoforge.nest.CreatureStorage.store(sp, k, true);
+                }
+                dev.primordia.neoforge.nest.NestJobs.tick(level, nest);
+            });
+            case 200, 260 -> dawn.accept(tick == 200 ? 1 : 2);
+            case 265 -> tab.accept(dev.primordia.neoforge.network.NestActionPayload.BACK);
+            case 300 -> shot(mc, "nest-2-nest-tab");
+            case 302 -> tab.accept(dev.primordia.neoforge.network.NestActionPayload.WORK);
+            case 330 -> shot(mc, "nest-3-work-tab");
+            case 332 -> tab.accept(dev.primordia.neoforge.network.NestActionPayload.CREATURES);
+            case 360 -> shot(mc, "nest-4-creatures-tab");
+            case 362 -> tab.accept(dev.primordia.neoforge.network.NestActionPayload.STORES);
+            case 390 -> shot(mc, "nest-5-stores-tab");
+            case 392 -> tab.accept(dev.primordia.neoforge.network.NestActionPayload.NESTS);
+            case 420 -> shot(mc, "nest-6-nests-tab");
+            case 422 -> {
+                mc.setScreen(null);
+                mc.options.hideGui = false;
+                c.sendCommand("item replace entity @s weapon.mainhand with primordia:bone_whistle");
+                mc.player.getAbilities().flying = true;
+                mc.player.onUpdateAbilities();
+                c.sendCommand("tp @s 200.5 -48 26 180 35");
+            }
+            case 440 -> shot(mc, "nest-7-at-work-and-the-edge");
+            // Level 5, one short of beds, a Scout with a fossil to tell of and a Seasoned creature.
+            case 522 -> onServer.accept(sp -> {
+                sp.teleportTo(sp.serverLevel(), 200.5, -60, 5.5, java.util.Set.of(), 180, 15);
+                sp.serverLevel().setBlock(SHOT_NEST.offset(40, 0, 20), dev.primordia.neoforge.Primordia.FOSSIL.get().defaultBlockState(), 3);
+                if (!(sp.serverLevel().getBlockEntity(SHOT_NEST) instanceof dev.primordia.neoforge.entity.NestBlockEntity nest)) return;
+                nest.setNestLevel(4);
+                nest.setFood(150);
+                var first = java.util.List.copyOf(nest.residents().keySet());
+                dev.primordia.neoforge.nest.NestJobs.pin(nest, first.get(0), dev.primordia.core.job.JobCatalogue.SCOUT);
+                nest.serve(first.get(1), java.util.Map.of(nest.residents().get(first.get(1)).working(), dev.primordia.core.nest.NestService.DAYS));
+                for (int i = 2; i < 4; i++) sp.serverLevel().setBlock(SHOT_NEST.offset(-3 - 2 * i, 0, -3), dev.primordia.neoforge.tribe.TribePaint.STRAW_BED.get().defaultBlockState(), 3);
+                dev.primordia.neoforge.nest.NestJobs.tick(sp.serverLevel(), nest);
+            });
+            case 540 -> dawn.accept(3);
+            case 548 -> shot(mc, "nest-8-dawn-line");
+            case 550 -> tab.accept(dev.primordia.neoforge.network.NestActionPayload.BACK);
+            case 580 -> shot(mc, "nest-9-nest-tab-with-a-lead");
+            case 582 -> tab.accept(dev.primordia.neoforge.network.NestActionPayload.WORK);
+            case 610 -> shot(mc, "nest-10-work-tab-level-4");
+            case 620 -> mc.stop();
             default -> { }
         }
     }
