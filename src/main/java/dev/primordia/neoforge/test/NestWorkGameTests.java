@@ -19,6 +19,7 @@ import dev.primordia.neoforge.entity.Nests;
 import dev.primordia.neoforge.job.JobWheel;
 import dev.primordia.neoforge.nest.CreatureMoves;
 import dev.primordia.neoforge.nest.NestDawnPay;
+import dev.primordia.neoforge.nest.Fainting;
 import dev.primordia.neoforge.nest.NestJobs;
 import dev.primordia.neoforge.nest.PackSkills;
 import dev.primordia.neoforge.nest.NestLedger;
@@ -810,6 +811,83 @@ public final class NestWorkGameTests {
         PackSkills.readyForTest(p, java.util.List.of(scout), 1000);
         PackSkills.tick(p);
         helper.assertFalse(level.getEntitiesOfClass(net.minecraft.world.entity.Display.BlockDisplay.class, new AABB(fossil).inflate(1)).isEmpty(), "Marks the Fossil");
+        helper.succeed();
+    }
+
+    /** A pack creature nobody gets up faints: it recovers at the home Nest on its food, can't be moved, and stands there again as it was. */
+    @GameTest(template = "floor", batch = "nestfaint", timeoutTicks = 200)
+    public static void faintsAndRecoversAtTheNest(GameTestHelper helper) {
+        NestBlockEntity nest = nest(helper, 3);
+        ServerPlayer p = owner;
+        nest.setFood(100);
+        CreatureEntity c = pack(helper, p, Roles.GUARD);
+        c.setGivenName("Pip");
+        java.util.UUID id = c.getUUID();
+        Fainting.faint(c);
+        helper.assertTrue(c.isRemoved(), "It has left");
+        helper.assertTrue(helper.getLevel().getEntitiesOfClass(dev.primordia.neoforge.remains.RemainsEntity.class, new AABB(nest.getBlockPos()).inflate(12)).isEmpty(), "No Remains");
+        var row = dev.primordia.neoforge.nest.CreatureMoves.nestRows(p, nest).stream().filter(r -> r.id().equals(id)).findFirst().orElseThrow();
+        helper.assertTrue(row.recovers() && row.clock() > 0 && row.name().equals("Pip"), "Shown at the Nest with a clock: " + row.clock());
+        helper.assertTrue("nest.creatures.recovering".equals(dev.primordia.neoforge.nest.CreatureMoves.tryMove(p, nest, id,
+                dev.primordia.neoforge.network.OpenCreaturesPayload.NEST, dev.primordia.neoforge.network.OpenCreaturesPayload.PACK)), "Can't be moved yet");
+        Fainting.pass(p.server, dev.primordia.core.nest.Recovery.TICKS / 2);
+        helper.assertTrue(nest.food() == 90, "Half the food for half the day: " + nest.food());
+        nest.setFood(0);
+        Fainting.pass(p.server, dev.primordia.core.nest.Recovery.TICKS);
+        row = dev.primordia.neoforge.nest.CreatureMoves.nestRows(p, nest).stream().filter(r -> r.id().equals(id)).findFirst().orElseThrow();
+        helper.assertTrue(row.clock() < 0, "Waits with no food: " + row.clock());
+        nest.setFood(100);
+        Fainting.pass(p.server, dev.primordia.core.nest.Recovery.TICKS / 2);
+        helper.assertTrue(nest.food() == 90, "20 food in all: " + nest.food());
+        helper.succeedWhen(() -> {
+            helper.assertTrue(helper.getLevel().getEntity(id) instanceof CreatureEntity, "Stands at the Nest");
+            CreatureEntity back = (CreatureEntity) helper.getLevel().getEntity(id);
+            helper.assertTrue(back.isOwnedBy(p) && back.order().inPack() && back.givenName().equals("Pip") && !back.isDowned(), "In the pack as it was");
+            helper.assertTrue(Math.abs(back.getHealth() - back.getMaxHealth() / 2) < 0.6, "At half health: " + back.getHealth());
+            helper.assertFalse(Fainting.recovers(p.server, p.getUUID(), id), "No longer recovering");
+            back.discard();
+        });
+    }
+
+    /** A resident keeps its place and its pinned role while it recovers, and doesn't work; a fed Healer halves the time. */
+    @GameTest(template = "floor", batch = "nestfaint_resident", timeoutTicks = 200)
+    public static void residentRecoversInItsPlace(GameTestHelper helper) {
+        NestBlockEntity nest = nest(helper, 5);
+        ServerPlayer p = owner;
+        nest.setFood(100);
+        CreatureEntity c = resident(helper, nest, p, Roles.GUARD);
+        resident(helper, nest, p, JobCatalogue.HEALER);
+        java.util.UUID id = c.getUUID();
+        Fainting.faint(c);
+        helper.assertTrue(nest.hasResident(id) && nest.residents().get(id).working().isEmpty() && nest.residents().get(id).pinned(), "Keeps its place, not its work");
+        Fainting.pass(p.server, dev.primordia.core.nest.Recovery.TICKS / 2);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(helper.getLevel().getEntity(id) instanceof CreatureEntity, "Up after half a day with a Healer");
+            CreatureEntity back = (CreatureEntity) helper.getLevel().getEntity(id);
+            helper.assertTrue(back.order() == Order.NEST && nest.hasResident(id), "Lives there again: " + back.order());
+            NestJobs.assign(nest);
+            helper.assertTrue(back.work.role().equals(Roles.GUARD), "At its own work: " + back.work.role());
+            back.discard();
+        });
+    }
+
+    /** With no Nest it recovers in Storage for nothing, and a save keeps it on the way. */
+    @GameTest(template = "floor", batch = "nestfaint_storage")
+    public static void faintsToStorageWithoutANest(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.moveTo(helper.absoluteVec(new Vec3(3, 1, 3)));
+        CreatureEntity c = pack(helper, p, Roles.GUARD);
+        java.util.UUID id = c.getUUID();
+        Fainting.faint(c);
+        var storage = dev.primordia.neoforge.nest.CreatureStorage.get(p.server);
+        helper.assertTrue(storage.recovering(p.getUUID()).size() == 1 && storage.size(p.getUUID()) == 0, "Recovers, not to be called out");
+        var saved = storage.save(new net.minecraft.nbt.CompoundTag(), helper.getLevel().registryAccess());
+        var again = dev.primordia.neoforge.nest.CreatureStorage.FACTORY.deserializer().apply(saved, helper.getLevel().registryAccess());
+        helper.assertTrue(again.recovering(p.getUUID()).size() == 1 && again.recovering(p.getUUID()).get(0).id().equals(id)
+                && again.recovering(p.getUUID()).get(0).left() == storage.recovering(p.getUUID()).get(0).left(), "Kept by a save");
+        Fainting.pass(p.server, dev.primordia.core.nest.Recovery.STORAGE_TICKS);
+        helper.assertTrue(storage.recovering(p.getUUID()).isEmpty() && storage.size(p.getUUID()) == 1, "Well, in Storage");
+        storage.take(p.getUUID(), id);
         helper.succeed();
     }
 

@@ -37,6 +37,28 @@ public final class CreatureStorage extends SavedData {
     public static final int CAPACITY = 300;
 
     private final Map<UUID, List<CompoundTag>> stored = new LinkedHashMap<>();
+    /** Fainted creatures getting well, by owner. They are no one's to move until they wake ({@link Fainting}). */
+    private final Map<UUID, List<Fainting.Recovering>> recovering = new LinkedHashMap<>();
+
+    List<UUID> recoveringOwners() { return List.copyOf(recovering.keySet()); }
+
+    /** {@code owner}'s recovering creatures (a copy of the list). */
+    public List<Fainting.Recovering> recovering(UUID owner) { return List.copyOf(recovering.getOrDefault(owner, List.of())); }
+
+    void recover(UUID owner, Fainting.Recovering r) {
+        if (!r.creature.hasUUID("UUID")) r.creature.putUUID("UUID", UUID.randomUUID());
+        recovering.computeIfAbsent(owner, k -> new ArrayList<>()).add(r);
+        setDirty();
+    }
+
+    /** It is well: no longer on the list of recovering ones. */
+    void well(UUID owner, Fainting.Recovering r) {
+        List<Fainting.Recovering> list = recovering.get(owner);
+        if (list == null) return;
+        list.remove(r);
+        if (list.isEmpty()) recovering.remove(owner);
+        setDirty();
+    }
 
     public static CreatureStorage get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -174,6 +196,11 @@ public final class CreatureStorage extends SavedData {
             for (Tag c : p.getList("Creatures", Tag.TAG_COMPOUND)) list.add((CompoundTag) c);
             if (!list.isEmpty()) s.stored.put(p.getUUID("Owner"), list);
         }
+        for (Tag t : tag.getList("Recovering", Tag.TAG_COMPOUND)) {
+            CompoundTag r = (CompoundTag) t;
+            if (r.hasUUID("Owner") && r.getCompound("Creature").hasUUID("UUID"))
+                s.recovering.computeIfAbsent(r.getUUID("Owner"), k -> new ArrayList<>()).add(Fainting.Recovering.load(r));
+        }
         return s;
     }
 
@@ -190,6 +217,13 @@ public final class CreatureStorage extends SavedData {
             players.add(p);
         });
         tag.put("Players", players);
+        ListTag faint = new ListTag();
+        recovering.forEach((owner, list) -> list.forEach(r -> {
+            CompoundTag t = r.save();
+            t.putUUID("Owner", owner);
+            faint.add(t);
+        }));
+        if (!faint.isEmpty()) tag.put("Recovering", faint);
         return Versioned.stamp(tag, SaveFormats.CREATURE_STORAGE);
     }
 }
