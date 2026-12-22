@@ -1,0 +1,67 @@
+{
+    DataVersion: 3,
+    Version: 1,
+    Work: [
+        {
+            Auto: 1b,
+            Gear: {
+                Before: "WORK",
+                Arms: {
+                    axe: "guards",
+                    club: "hunters"
+                },
+                Demanded: {
+                    "4c5d0a2e-8b1f-4e2a-9a7b-2f3c1d0e5b6a": 12L
+                },
+                Drums: [
+                    {
+                        Dim: "minecraft:overworld",
+                        Pos: [I; 12, 64, -7]
+                    }
+                ],
+                FreeSpear: 1b,
+                Staff: 1b,
+                ToArms: 1b
+            },
+            Huts: [
+                {
+                    Done: 1b,
+                    Kind: "watch_post",
+                    Order: [I; -490176333, 1645429792, -1085739988, -946383478]
+                },
+                {
+                    Done: 1b,
+                    Kind: "rack_club",
+                    Order: [I; 211821005, 1106136525, -1664994902, -755608013]
+                },
+                {
+                    Done: 0b,
+                    Kind: "rack_axe",
+                    Order: [I; 211821006, 1106136525, -1664994902, -755608013]
+                }
+            ],
+            JobOrder: [
+                "gatherer",
+                "hunter",
+                "builder",
+                "guard",
+                "trader",
+                "healer",
+                "miner",
+                "crier"
+            ],
+            Locked: [],
+            Order: "DEFEND",
+            Pins: [],
+            StartTool: "hunter",
+            Targets: {
+                builder: 1,
+                gatherer: 2,
+                guard: 1,
+                hunter: 2,
+                trader: 0
+            },
+            Tribe: [I; 211821004, 1106136525, -1664994902, -755608013]
+        }
+    ]
+}

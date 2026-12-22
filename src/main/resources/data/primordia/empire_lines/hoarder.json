@@ -1,5 +1,6 @@
 {
   "sets": [
+    {"say": "no_effect", "temperament": ["hoarder"], "lines": ["It is ours, and it changes nothing.", "Take what you think it buys. It buys nothing more.", "We keep it. We give nothing back."]},
     {"say": "greet_first", "temperament": ["hoarder"], "lines": ["You come near the Kiln. Its last warmth is ours. Turn back, {town}.", "Another moth to the dying fire. We are {empire}. There is nothing for you here.", "We keep the dusk. You are not wanted in it."]},
     {"say": "greet", "temperament": ["hoarder"], "lines": ["The warmth is ours.", "You are still here, {player}.", "{town}. The dusk remembers you.", "Speak into the dark, then."]},
     {"say": "greet", "temperament": ["hoarder"], "stance": ["war"], "lines": ["Leave. The Kiln is ours, and what is ours we keep.", "Every ship you send, we take. Every one.", "You cannot have it. You cannot have any of it.", "Come closer, {town}. We are always hungry."]},

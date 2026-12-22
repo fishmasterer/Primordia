@@ -382,7 +382,7 @@ public final class PlanetLife {
         PlanetRecipe recipe = level.recipe();
         if (recipe.life().homes().isEmpty()) return Optional.empty();
         Set<String> firsts = firsts(p, planetId);
-        int here = dev.primordia.neoforge.worldgen.RegionBiomes.regionOf(TerraChunks.nativeBiome(level, p.blockPosition()));
+        int here = dev.primordia.neoforge.worldgen.RegionBiomes.regionOf(TerraChunks.firstBiome(level, p.blockPosition()));
         return dev.primordia.core.wild.PlanetNatives.of(recipe).stream()
                 .filter(n -> !firsts.contains(SurveyRules.SPECIES + WildSpawns.designForNative(recipe, n).id()))
                 .min(java.util.Comparator.comparing(n -> n.home() != here))

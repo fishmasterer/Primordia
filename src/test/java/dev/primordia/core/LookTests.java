@@ -15,6 +15,8 @@ import dev.primordia.core.look.PartArt;
 import dev.primordia.core.look.PartAnim;
 import dev.primordia.core.look.Quirks;
 import dev.primordia.core.look.Ramp;
+import dev.primordia.core.part.PartDefinition;
+import dev.primordia.core.part.PartLookup;
 import dev.primordia.core.part.PartSlot;
 
 import java.util.List;
@@ -54,6 +56,81 @@ final class LookTests {
         mouthsAndEyesResize();
         extremeBends();
         tierFourWearsTierThree();
+        alienHeadsMeetTheirNecks();
+    }
+
+    /**
+     * Sky's playtest: a plate train's head floated in front of its body. A sculpted neck was stretched as if it were
+     * as long as the plain neck box, and ended at the plain head's back, so a short sculpted neck on a long spine
+     * left a gap on both sides. Every sculpted alien body must hang together: each piece of its kit touches the rest.
+     */
+    static void alienHeadsMeetTheirNecks() {
+        Map<String, PartDefinition> defs = new java.util.HashMap<>();
+        Map<String, PartArt> arts = new java.util.HashMap<>();
+        for (dev.primordia.core.wild.AlienBody b : dev.primordia.core.wild.AlienBody.ALL) {
+            String id = "primordia:" + dev.primordia.core.look.BodyKit.PREFIX + b.name();
+            try (java.io.InputStream geo = LookTests.class.getResourceAsStream("/assets/primordia/parts/" + dev.primordia.core.look.BodyKit.PREFIX + b.name() + "/geo.json")) {
+                if (geo == null) continue;
+                GeoModel model = GeoModel.parse(new String(geo.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+                defs.put(id, new PartDefinition(id, PartSlot.BODY, 0, 0, new dev.primordia.core.part.Stats(0, 0, 0, 0, 0, 0), Set.of(), 0.5));
+                arts.put(id, new PartArt(id, model, new Img(model.textureWidth(), model.textureHeight()), null, null, PartAnim.NONE));
+            } catch (java.io.IOException e) {
+                throw new RuntimeException(e);
+            }
+        }
+        check("the sculpted alien bodies are found (" + defs.size() + ")", defs.size() >= 10);
+        PartLookup parts = PartLookup.of(defs);
+        ArtLookup art = ArtLookup.of(arts);
+        for (dev.primordia.core.wild.AlienBody b : dev.primordia.core.wild.AlienBody.ALL) {
+            if (!defs.containsKey("primordia:" + dev.primordia.core.look.BodyKit.PREFIX + b.name())) continue;
+            for (int seed = 0; seed < 4; seed++) {
+                Genome g = dev.primordia.core.wild.PlanetNatives.built(b, seed % 2 == 0, 0.6 + 0.3 * seed, new java.util.Random(seed), new java.util.Random(seed * 7L), parts);
+                CreatureRig rig = new CreatureRig(g, parts);
+                CreatureLook look = CreatureLook.build(g, parts, rig, art);
+                var motion = new CreatureRig.Motion(0, 0, 0, 0);
+                List<OrientedBox> kit = look.mesh(parts, rig, rig.pose(motion, CreatureRig.FLAT), motion, 0, FaceInput.NONE).boxes().subList(0, look.bodyBoxes());
+                int[] apart = apart(kit);
+                check(b.name() + " #" + seed + ": every piece of the sculpted body touches the rest" + (apart == null ? "" : " (piece " + apart[0] + " of " + kit.size() + " floats)"),
+                        apart == null);
+            }
+        }
+    }
+
+    /** A piece not joined to the first through pieces that touch (within a pixel), or null if all are. */
+    static int[] apart(List<OrientedBox> boxes) {
+        boolean[] seen = new boolean[boxes.size()];
+        java.util.ArrayDeque<Integer> todo = new java.util.ArrayDeque<>();
+        if (boxes.isEmpty()) return null;
+        seen[0] = true;
+        todo.add(0);
+        while (!todo.isEmpty()) {
+            int i = todo.poll();
+            for (int j = 0; j < boxes.size(); j++)
+                if (!seen[j] && touch(boxes.get(i), boxes.get(j), 0.5 / 16)) {
+                    seen[j] = true;
+                    todo.add(j);
+                }
+        }
+        for (int i = 0; i < seen.length; i++) if (!seen[i]) return new int[]{i};
+        return null;
+    }
+
+    /** Whether two boxes, each grown by {@code slack}, overlap (separating axes). */
+    static boolean touch(OrientedBox a, OrientedBox b, double slack) {
+        Vec3[] as = {a.ax(), a.ay(), a.az()}, bs = {b.ax(), b.ay(), b.az()};
+        List<Vec3> axes = new java.util.ArrayList<>(List.of(as));
+        axes.addAll(List.of(bs));
+        for (Vec3 u : as) for (Vec3 v : bs) {
+            Vec3 c = u.cross(v);
+            if (c.dot(c) > 1e-9) axes.add(c.scale(1 / Math.sqrt(c.dot(c))));
+        }
+        Vec3 d = b.center().sub(a.center());
+        for (Vec3 n : axes) {
+            double ra = Math.abs(a.ax().dot(n)) * a.hx() + Math.abs(a.ay().dot(n)) * a.hy() + Math.abs(a.az().dot(n)) * a.hz() + slack;
+            double rb = Math.abs(b.ax().dot(n)) * b.hx() + Math.abs(b.ay().dot(n)) * b.hy() + Math.abs(b.az().dot(n)) * b.hz() + slack;
+            if (Math.abs(d.dot(n)) > ra + rb) return false;
+        }
+        return true;
     }
 
     /**

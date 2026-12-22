@@ -138,6 +138,16 @@ public final class Empires {
     /** Where a planet's Trade Post stands from its first landing zone. */
     static final int POST_DX = 36, POST_DZ = 28;
     static final String TAG_ENVOY = "PrimordiaEnvoy", TAG_PARTY = "PrimordiaWarParty";
+
+    /** Whether this is an empire's envoy at its Trade Post. */
+    public static boolean envoy(net.minecraft.world.entity.Entity e) {
+        return e.getPersistentData().contains(TAG_ENVOY);
+    }
+
+    /** Whether this fights in an empire's war party. */
+    public static boolean warParty(net.minecraft.world.entity.Entity e) {
+        return e.getPersistentData().contains(TAG_PARTY);
+    }
     /** Seconds a war party waits with no one to fight before it goes, and that a strike needs at the outpost. */
     static final int IDLE = 30, STRIKE = 20;
     /** How far a war party looks for the town's people. */
@@ -326,21 +336,31 @@ public final class Empires {
 
     /** A town asks something of an empire. Returns the refusal, or empty if it was done. */
     public static Optional<String> ask(MinecraftServer server, UUID town, String empireId, EmpireRules.Ask ask) {
+        return ask(server, town, empireId, ask, null);
+    }
+
+    /**
+     * A town asks something of an empire, by one of its members (or null). What a stance does to standing is
+     * remembered: an alliance made or broken, a war declared, and peace, which wipes the slate.
+     */
+    public static Optional<String> ask(MinecraftServer server, UUID town, String empireId, EmpireRules.Ask ask, @javax.annotation.Nullable ServerPlayer by) {
         Empire e = get(empireId).orElse(null);
         if (e == null) return Optional.of("not_now");
         Relation r = relation(server, town, empireId);
         Optional<String> refusal = EmpireRules.refusal(ask, r.stance(), r.meter(), changedToday(server, r));
         if (refusal.isPresent()) return refusal;
-        Side a = Side.town(town), b = Empire.side(empireId);
+        Side a = Side.town(town);
         Stance to = switch (ask) {
             case ALLY -> Stance.ALLIED;
             case WAR -> Stance.WAR;
             case PEACE, END_ALLIANCE -> Stance.NEUTRAL;
         };
-        if (Relations.setStance(server, a, b, to) != RelationLedger.StanceResult.CHANGED) return Optional.of("not_now");
+        boolean wasAllied = r.stance() == Stance.ALLIED;
+        if (Standing.setStance(server, town, empireId, to) != RelationLedger.StanceResult.CHANGED) return Optional.of("not_now");
         Data d = Data.get(server);
         switch (ask) {
             case ALLY -> {
+                Standing.feel(server, town, empireId, EmpireDeeds.ALLIED, 1, by);
                 tell(server, town, Notify.Tone.NEWS, "voyage.empire.allied", e.name());
                 EmpireHails.post(EmpireHails.online(server, town), DeedEvent.ALLIANCE, empireId);
                 for (var other : known(server, town).entrySet()) {
@@ -353,10 +373,10 @@ public final class Empires {
                             Relation was = Relations.get(server, a, o);
                             Relations.restore(server, a, o, new Relation(was.meter(), Stance.NEUTRAL, WorldClock.now(server), was.giftDay(), was.giftsToday()));
                         }
-                        Relations.change(server, a, o, EmpireRules.GLOAM_ALLY);
+                        Standing.feel(server, town, other.getKey(), EmpireDeeds.GLOAM_ALLY, 1, by);
                     } else if (between(server, empireId, other.getKey()) == Stance.WAR && !other.getValue().core()) {
                         relation(server, town, other.getKey());
-                        Relations.change(server, a, Empire.side(other.getKey()), EmpireRules.ALLY_OF_ENEMY);
+                        Standing.feel(server, town, other.getKey(), EmpireDeeds.ALLY_OF_ENEMY, 1, by);
                     }
                 }
                 if (e.core()) tell(server, town, Notify.Tone.DANGER, "voyage.empire.gloam_ally_cost");
@@ -364,23 +384,27 @@ public final class Empires {
             case WAR -> {
                 d.beaten.remove(key(town, empireId));
                 d.setDirty();
+                if (wasAllied) Standing.feel(server, town, empireId, EmpireDeeds.ALLIANCE_BROKEN, 1, by);
+                Standing.feel(server, town, empireId, EmpireDeeds.DECLARED_WAR, 1, by);
                 tell(server, town, Notify.Tone.DANGER, "voyage.empire.war_declared", e.name());
                 EmpireHails.war(server, town, empireId);
                 if (!e.core()) for (var other : known(server, town).entrySet()) {
-                    if (other.getKey().equals(empireId) || other.getValue().core()) continue;
+                    if (other.getKey().equals(empireId) || other.getValue().core() || !Relations.ledger(server).known(a, Empire.side(other.getKey()))) continue;
                     boolean friendOfTheirs = between(server, empireId, other.getKey()) == Stance.ALLIED;
-                    int feels = friendOfTheirs ? EmpireRules.ALLY_OF_ENEMY : other.getValue().temperament().feels(EmpireDeeds.DECLARE_WAR);
-                    if (feels == 0) continue;
-                    relation(server, town, other.getKey());
-                    Relations.change(server, a, Empire.side(other.getKey()), feels);
+                    Standing.feel(server, town, other.getKey(), friendOfTheirs ? EmpireDeeds.ALLY_OF_ENEMY : EmpireDeeds.DECLARE_WAR, 1, by);
                 }
             }
             case PEACE -> {
+                Standing.peace(server, town, empireId);
                 tell(server, town, Notify.Tone.NEWS, "voyage.empire.peace", e.name());
-                EmpireHails.deed(server, town, EmpireDeeds.MAKE_PEACE);
+                for (String id : EmpireRealms.realms(server).keySet())
+                    if (!id.equals(empireId) && Relations.ledger(server).known(a, Empire.side(id))) Standing.feel(server, town, id, EmpireDeeds.MAKE_PEACE, 1, by);
                 EmpireHails.post(EmpireHails.online(server, town), DeedEvent.PEACE_MADE, empireId);
             }
-            case END_ALLIANCE -> tell(server, town, Notify.Tone.NOTE, "voyage.empire.alliance_ended", e.name());
+            case END_ALLIANCE -> {
+                Standing.feel(server, town, empireId, EmpireDeeds.ALLIANCE_BROKEN, 1, by);
+                tell(server, town, Notify.Tone.NOTE, "voyage.empire.alliance_ended", e.name());
+            }
         }
         return Optional.empty();
     }
@@ -402,20 +426,25 @@ public final class Empires {
         return g == null ? 0 : SpiceRules.glutAfterDays((int) g[0], WorldClock.day(server) - g[1]);
     }
 
-    /** What a planet's post pays a town for a lot today. */
+    /** What a planet's post pays a town for a lot today, or 0 if it doesn't buy that spice. */
     public static int pays(MinecraftServer server, UUID town, String planetId, Spice s) {
         String empireId = postEmpire(server, planetId).orElse("");
-        Optional<Spice> craved = get(empireId).flatMap(Empire::craved);
         boolean allied = !empireId.isEmpty() && relation(server, town, empireId).stance() == Stance.ALLIED;
-        return pays(server, town, empireId, planetId, s, craved, glut(server, planetId, s), allied);
+        return pays(server, town, empireId, planetId, s, glut(server, planetId, s), allied);
     }
 
-    /** The day's price: {@link SpiceRules#pays}, with a pact's share on top. A star's own spice is cheap there, as a planet's is. */
-    private static int pays(MinecraftServer server, UUID town, String empireId, String place, Spice s, Optional<Spice> craved, int glut, boolean allied) {
-        long day = WorldClock.day(server);
-        double p = SpiceRules.pays(s, place, ring(place), craved, seed(server), day, glut, allied);
-        if (star(place) && nativeSpice(server, place).filter(n -> n == s).isPresent())
-            p = s.base * SpiceRules.NATIVE * SpiceRules.drift(seed(server), place, s, day) * SpiceRules.glutFactor(glut) * (allied ? SpiceRules.ALLIED : 1);
+    /** The spices a place's post buys, as {@link SpiceRules#wants} draws them. */
+    public static java.util.Set<Spice> wants(MinecraftServer server, String place) {
+        Optional<Spice> craved = postEmpire(server, place).flatMap(Empires::get).flatMap(Empire::craved);
+        return SpiceRules.wants(seed(server), place, nativeSpice(server, place), craved).keySet();
+    }
+
+    /** The day's price: {@link SpiceRules#pays}, with a pact's share on top. */
+    private static int pays(MinecraftServer server, UUID town, String empireId, String place, Spice s, int glut, boolean allied) {
+        Optional<Spice> craved = get(empireId).flatMap(Empire::craved);
+        int base = SpiceRules.pays(s, place, nativeSpice(server, place), craved, seed(server), WorldClock.day(server), glut, allied);
+        if (base == 0) return 0;
+        double p = base;
         if (EmpireHails.pact(server, town, empireId)) p *= EmpireRules.PACT_PAYS;
         return Math.max(1, (int) Math.round(p));
     }
@@ -424,8 +453,7 @@ public final class Empires {
     public static Optional<Integer> asks(MinecraftServer server, UUID town, String planetId) {
         String empireId = postEmpire(server, planetId).orElse("");
         boolean allied = !empireId.isEmpty() && relation(server, town, empireId).stance() == Stance.ALLIED;
-        // Always more than it would pay for it back.
-        return nativeSpice(server, planetId).map(s -> pays(server, town, empireId, planetId, s, Optional.empty(), 0, allied) + 1);
+        return nativeSpice(server, planetId).map(s -> SpiceRules.asks(s, planetId, seed(server), WorldClock.day(server), allied));
     }
 
     public static int stockLeft(MinecraftServer server, UUID town, String planetId) {
@@ -489,7 +517,7 @@ public final class Empires {
         if (reach && star(planetId)) {
             if (!hails(p, planetId)) return false;
         } else if (reach && !byPost(p, planetId)) return false;
-        EmpireHails.meet(p, town.id(), empireId, e);
+        EmpireHails.meet(p, town.id(), empireId, e, star(planetId) ? EmpireDeeds.SPOKE : EmpireDeeds.VISIT);
         Relation r = relation(server, town.id(), empireId);
         boolean done = false;
         if (Talks.talks(act)) {
@@ -502,6 +530,7 @@ public final class Empires {
                 Spice s = Spice.byId(arg).orElse(null);
                 if (s == null) break;
                 if (!EmpireRules.trades(r.stance())) { Notify.bar(p, Notify.Tone.DANGER, "voyage.empire.no_trade", e.name()); break; }
+                if (pays(server, town.id(), planetId, s) == 0) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.not_wanted", Component.translatable(item(s).getDescriptionId())); break; }
                 int lots = Math.min(count(p, item(s)) / SpiceRules.LOT, act.equals("sell") ? 1 : 64), paid = 0, sold = 0;
                 for (int i = 0; i < lots; i++) {
                     paid += pays(server, town.id(), planetId, s);
@@ -516,6 +545,7 @@ public final class Empires {
                 Notify.bar(p, Notify.Tone.NEWS, "voyage.empire.sold", sold * SpiceRules.LOT, Component.translatable(item(s).getDescriptionId()), Money.text(paid));
                 EmpireRealms.Data.get(server).pacts.computeIfPresent(key(town.id(), empireId), (k, n) -> n + lots);
                 EmpireRealms.Data.get(server).setDirty();
+                Standing.feel(server, town.id(), empireId, EmpireDeeds.TRADE_DONE, 1, p);
                 NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.SPICE_SOLD, s.id, sold));
                 NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.TRADE_POST, planetId));
                 if (d.firstSales.computeIfAbsent(p.getUUID(), k -> new LinkedHashSet<>()).add(s.id))
@@ -533,6 +563,7 @@ public final class Empires {
                 d.stock.put(key(town.id(), planetId), new long[]{WorldClock.day(server), SpiceRules.STOCK_PER_DAY - left + 1});
                 d.setDirty();
                 Notify.bar(p, Notify.Tone.NEWS, "voyage.empire.bought", SpiceRules.LOT, Component.translatable(item(s).getDescriptionId()), Money.text(price));
+                Standing.feel(server, town.id(), empireId, EmpireDeeds.TRADE_DONE, 1, p);
                 done = true;
             }
             case "gift" -> {
@@ -541,10 +572,12 @@ public final class Empires {
                 if (!EmpireRules.takesGifts(e, r.stance())) { Notify.bar(p, Notify.Tone.DANGER, "voyage.empire.no_gifts", e.name()); break; }
                 if (count(p, item(s)) < SpiceRules.LOT) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.no_lot", SpiceRules.LOT); break; }
                 take(p, item(s), SpiceRules.LOT);
-                var change = Relations.gift(server, Side.town(town.id()), Empire.side(empireId), EmpireRules.giftWorth(s, 1, e));
-                Notify.bar(p, Notify.Tone.NEWS, "voyage.empire.gift", e.name(), change.delta(), change.after().meter());
-                if (change.delta() != 0) Talks.remember(server, town.id(), empireId, "gift", change.delta());
-                if (s.base >= EmpireDeeds.RARE_BASE && change.delta() > 0) EmpireHails.feel(server, town.id(), empireId, EmpireDeeds.RARE_GIFT);
+                // A gift is worth its spice; each further one today is worth less, and gifts can only move them so far.
+                var felt = Standing.feel(server, town.id(), empireId, EmpireDeeds.GIFT, EmpireRules.giftWorth(s, 1, e), p);
+                if (s.base >= EmpireDeeds.RARE_BASE && felt.delta() > 0) Standing.feel(server, town.id(), empireId, EmpireDeeds.RARE_GIFT, 1, p);
+                int moved = relation(server, town.id(), empireId).meter() - r.meter();
+                if (moved == 0) Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.gift_shrug", e.name());
+                else Notify.bar(p, Notify.Tone.NEWS, "voyage.empire.gift", e.name(), moved, relation(server, town.id(), empireId).meter());
                 NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.GIFT_GIVEN, empireId));
                 done = true;
             }
@@ -555,7 +588,7 @@ public final class Empires {
                     case "war" -> EmpireRules.Ask.WAR;
                     default -> EmpireRules.Ask.PEACE;
                 };
-                Optional<String> refusal = ask(server, town.id(), empireId, ask);
+                Optional<String> refusal = ask(server, town.id(), empireId, ask, p);
                 if (refusal.isPresent()) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.ask." + refusal.get(), e.name(), r.meter()); break; }
                 if (ask == EmpireRules.Ask.ALLY && !e.core() && d.allyGifts.add(key(town.id(), empireId))) {
                     Spice s = tributeSpice(server, empireId);
@@ -569,7 +602,6 @@ public final class Empires {
         }
         if (!act.equals("open")) {
             int delta = relation(server, town.id(), empireId).meter() - r.meter();
-            if (done) Talks.rememberAct(server, town.id(), empireId, act, delta == EmpireRules.DEMAND_MET, delta);
             Talks.replied(p, empireId, e, act, arg, done, delta);
         }
         if (reach) Net.send(p, new VoyagePayloads.Envoy(screen(p, planetId)));
@@ -614,7 +646,7 @@ public final class Empires {
         if (!PlanetLife.tools(p)) { Notify.bar(p, Notify.Tone.NOTE, "voyage.life.no_tools"); return; }
         String empireId = postEmpire(p.server, planetId).orElse(null);
         if (empireId == null) return;
-        EmpireHails.meet(p, Voyage.town(p).get().id(), empireId, get(empireId).orElseThrow());
+        EmpireHails.meet(p, Voyage.town(p).get().id(), empireId, get(empireId).orElseThrow(), star(planetId) ? EmpireDeeds.SPOKE : EmpireDeeds.VISIT);
         Net.send(p, new VoyagePayloads.Envoy(screen(p, planetId)));
     }
 
@@ -796,11 +828,10 @@ public final class Empires {
         Relation r = relation(server, town.id(), here);
         // No war without a warning: it calls first, and declares no sooner than the day after (Talks.declares).
         if (Talks.declares(server, town.id(), here, e, r) && !changedToday(server, r)
-                && Relations.setStance(server, Side.town(town.id()), Empire.side(here), Stance.WAR) == RelationLedger.StanceResult.CHANGED) {
+                && Standing.setStance(server, town.id(), here, Stance.WAR) == RelationLedger.StanceResult.CHANGED) {
             d.beaten.remove(key(town.id(), here));
             tell(server, town.id(), Notify.Tone.DANGER, "voyage.empire.they_declared", e.name());
             EmpireHails.war(server, town.id(), here);
-            Talks.remember(server, town.id(), here, "they_declared", relation(server, town.id(), here).meter() - r.meter());
             Talks.callTown(server, town.id(), here, dev.primordia.core.voyage.talk.Calls.Kind.WAR, "", -1);
             r = relation(server, town.id(), here);
         }
@@ -949,23 +980,28 @@ public final class Empires {
         }
         int n = d.beaten.merge(key(party.town, party.empire), 1, Integer::sum);
         d.setDirty();
-        EmpireHails.feel(server, party.town, party.empire, EmpireDeeds.BEAT_THEM);
+        Standing.feel(server, party.town, party.empire, EmpireDeeds.BEAT_THEM);
+        // Their enemies are glad of it.
+        for (String other : EmpireRealms.realms(server).keySet())
+            if (!other.equals(party.empire) && between(server, other, party.empire) == Stance.WAR
+                    && Relations.ledger(server).known(Side.town(party.town), Empire.side(other))) Standing.feel(server, party.town, other, EmpireDeeds.SHARED_ENEMY);
         if (!EmpireRules.suesForPeace(e, n)) {
             tell(server, party.town, Notify.Tone.NEWS, e.core() ? "voyage.empire.party_beaten_gloam" : "voyage.empire.party_beaten", e.name(), n, EmpireRules.PARTIES_TO_PEACE);
             return;
         }
-        // It asks for peace and pays for it.
+        // It asks for peace and pays for it. The star it cedes is part of the treaty, so peace wipes that grudge too.
+        EmpireHails.cede(server, party.town, party.empire, party.planet);
         Side a = Side.town(party.town), b = Empire.side(party.empire);
+        Standing.bond(server, party.town, party.empire); // anything changed from outside is taken in before the slate is wiped
         Relation r = Relations.get(server, a, b);
-        Relations.restore(server, a, b, new Relation(Math.max(r.meter(), RelationRules.PEACE_MIN) + RelationRules.MAKE_PEACE, Stance.NEUTRAL, WorldClock.now(server), r.giftDay(), r.giftsToday()));
+        Relations.restore(server, a, b, new Relation(r.meter(), Stance.NEUTRAL, WorldClock.now(server), r.giftDay(), r.giftsToday()));
+        Standing.peace(server, party.town, party.empire);
         d.beaten.remove(key(party.town, party.empire));
         Spice s = tributeSpice(server, party.empire);
         if (!there.isEmpty()) give(there.get(0), item(s), EmpireRules.TRIBUTE_LOTS * SpiceRules.LOT);
         tell(server, party.town, Notify.Tone.NEWS, "voyage.empire.sued_for_peace", e.name(), EmpireRules.TRIBUTE_LOTS * SpiceRules.LOT, Component.translatable(item(s).getDescriptionId()));
         EmpireHails.post(EmpireHails.online(server, party.town), DeedEvent.PEACE_MADE, party.empire);
-        Talks.remember(server, party.town, party.empire, "peace", Relations.get(server, a, b).meter() - r.meter());
         Talks.callTown(server, party.town, party.empire, dev.primordia.core.voyage.talk.Calls.Kind.PEACE, "", 1);
-        EmpireHails.cede(server, party.town, party.empire, party.planet);
     }
 
     // ---- an outpost's spice -----------------------------------------------------------------------------------
@@ -995,11 +1031,12 @@ public final class Empires {
         Data.get(server).setDirty();
     }
 
-    /** A colony's route sells lots at a planet's post at {@link SpiceRules#BY_ROUTE} of the counter's price. The money, or 0 if it won't trade. */
+    /** A colony's route sells lots at a planet's post at {@link SpiceRules#BY_ROUTE} of the counter's price. The money, or 0 if it won't trade or doesn't buy that spice. */
     static int sellByRoute(MinecraftServer server, UUID town, String postPlanet, Spice s, int lots) {
         String empireId = postEmpire(server, postPlanet).orElse(null);
         if (empireId == null || !EmpireRules.trades(relation(server, town, empireId).stance())) return 0;
         Data d = Data.get(server);
+        if (pays(server, town, postPlanet, s) == 0) return 0; // this post doesn't buy it: the spice waits
         int paid = 0;
         for (int i = 0; i < lots; i++) {
             paid += SpiceRules.byRoute(pays(server, town, postPlanet, s));
@@ -1046,6 +1083,7 @@ public final class Empires {
                 EmpireLand.neighbours(galaxy, realms, land), day, seed(server), WorldClock.now(server), RelationRules.STANCE_COOLDOWN_TICKS));
         events.addAll(EmpireLand.dawn(galaxy, realms, land, EmpireRealms.townStars(server).keySet(), Relations.ledger(server), day, seed(server), WorldClock.now(server), RelationRules.STANCE_COOLDOWN_TICKS));
         EmpireRealms.Data.get(server).setDirty();
+        Standing.dawn(server);
         EmpireHails.dawn(server, day);
         Talks.dawn(server, events);
         rel.setDirty();
@@ -1055,8 +1093,8 @@ public final class Empires {
             switch (ev.kind()) {
                 case WAR -> {
                     // Your ally's enemy cools toward you.
-                    for (UUID town : alliesOf(server, ev.a())) { relation(server, town, ev.b()); Relations.change(server, Side.town(town), Empire.side(ev.b()), EmpireRules.ALLY_OF_ENEMY); tell(server, town, Notify.Tone.DANGER, "voyage.empire.news.ally_at_war", a, b); }
-                    for (UUID town : alliesOf(server, ev.b())) { relation(server, town, ev.a()); Relations.change(server, Side.town(town), Empire.side(ev.a()), EmpireRules.ALLY_OF_ENEMY); tell(server, town, Notify.Tone.DANGER, "voyage.empire.news.ally_at_war", b, a); }
+                    for (UUID town : alliesOf(server, ev.a())) { Standing.feel(server, town, ev.b(), EmpireDeeds.ALLY_OF_ENEMY); tell(server, town, Notify.Tone.DANGER, "voyage.empire.news.ally_at_war", a, b); }
+                    for (UUID town : alliesOf(server, ev.b())) { Standing.feel(server, town, ev.a(), EmpireDeeds.ALLY_OF_ENEMY); tell(server, town, Notify.Tone.DANGER, "voyage.empire.news.ally_at_war", b, a); }
                 }
                 case POST_TAKEN -> {
                     // The post changes hands: its envoy goes, and the new one steps out when someone next comes by.

@@ -13,7 +13,7 @@ the Swim Editor, and at full size crawl onto land as their first creature body. 
 | Food | Plant morsel 6 growth, meat morsel 4 (kills drop meat in bunches), no DNA (steps, kills and crawling out pay). Eaten within 0.4 blocks |
 | DNA | 20 / 25 / 30 / 35 / 40 per step, 60 for crawling out (210), plus hunt DNA for kills |
 | Diet | 65% or more meat: carnivore. 35% or less: herbivore. Otherwise omnivore |
-| Swim parts | Grown: step 0 tail fin, basic mouth, basic eyes; 1 side fins, filter mouth; 2 stalk eyes; 3 dorsal fin; 4 compound eyes. Found (40% per kill, only from a swimmer that wears it): jet fin from a Glimmerfry, fangs from a Needlemaw, quills from a Stingbell, back spikes from a Shellmite, snout barb from a Lurkjaw, spark gland from a Ringfin, sucker mouth from a Leechling, ink sac from a Bloatfin |
+| Swim parts | Grown: step 0 tail fin, basic mouth, basic eyes; 1 side fins, filter mouth; 2 stalk eyes; 3 dorsal fin; 4 compound eyes. Found (40% per kill, only from a swimmer that wears it): jet fin from a Glimmerfry, fangs from a Needlemaw, quills from a Stingbell, back spikes from a Shellmite, snout barb from a Lurkjaw, spark gland from a Ringfin, sucker mouth from a Leechling, ink sac from a Bloatfin, cilia from a Nipper; the Old One's crest from beating the Old One (a 40% roll for each fighter) |
 | Drying out | 10 seconds out of water, then 1 damage a second |
 | Sea start | Needs 24 water blocks within 12 blocks of the Nest |
 
@@ -52,6 +52,12 @@ The pool fills up as a Spawnling grows, so the extra length brings something new
 | 2 | Leechling (parasite) | Small and fast. Latches onto your back and drains 1 growth every 2 seconds, never health and never below the step you have reached. A sprint-swim dash, brushing a block or weeds at speed, a zap or a friend's bite knocks it off, stunned for 3 seconds. At most one on you; back spikes keep it off. 1 meat, and 3 growth back when eaten. Wears the sucker mouth |
 | 2 | Spitfry (shooter) | Keeps 5 to 7 blocks away and fires a slow spine every 3 seconds (half a heart). Spines fly straight, can be dodged and break on kelp, seagrass and blocks. Backs off inside 5 blocks and flees inside 3.5. 2 meat |
 | 3 | Bloatfin (puffer) | Grazes and is harmless until bitten or crowded (3 others within 1.2 blocks), then swells to twice its size for 4 seconds: it can't be hurt and shoves everything about 2 blocks back. Bite it when it shrinks. 5 seconds before it can swell again. 4 meat. Wears the ink sac |
+| 0 | Driftjaw (slow seeker) | Slow and never gives up (it follows from 32 blocks), but anything outswims it; it teaches fleeing. Chases Spawnlings below step 3. 2 meat |
+| 0 | Pebbleshell (pool ball) | Can't be eaten or hurt. Swim into it or bite it and it flies 1 second the way it was pushed, hitting each swimmer in its path for half a heart (credited to you, so a kill pays). Rests on the bottom. A toy and a weapon |
+| 1 | Popbladder (water balloon) | A drifting sac. Bite it and it bursts: a shove about 2 blocks out, 3 plant bits, and a noise that wakes sleepers. Harmless food with a kick |
+| 1 | Seepling (leak) | Grazes and flees you. A Spawnling's bite never kills it: it leaks a meat bit every half second for 4 seconds as it flees, so you can follow it and feed without killing |
+| 2 | Nipper (mosquito) | Darts in, bites once for half a heart, flees for 6 seconds, comes back. One bite kills it. Wears cilia |
+| 3 | Linkworm (caterpillar) | A head and a chain of 4 to 6 segments. Only the last piece can be bitten: each segment bitten off is 2 meat and makes it 15% faster; the head is last. Its head bites (1 heart) |
 | 4 | Kelpcoil (apex) | 0.8 blocks, ribbon-thin. Lives in kelp and seagrass and sees you there (hiding no longer saves you at step 4), but lets go the moment you swim out of the weeds and drifts back to its bed. Only spawns in a weed bed. At most one nearby. 6 meat, 20 DNA |
 
 Hunters chase whatever is nearest, you or a fish. A kill no Spawnling made leaves one meat scrap that lasts 10
@@ -59,6 +65,29 @@ seconds and pays nothing, and a hunter that has eaten leaves fish alone for 30 s
 
 Each new kind is announced when you reach its step. 6 micro-swimmers live around a hatchling, one more per step,
 and one more again at steps 2 and 4 so the new kinds don't crowd out the old ones (`MicroSwimmers.maxNearby`).
+
+**Every Spore cell mind has a swimmer** (decomp `eCellAI.h`): straight swimmer and eater (Glimmerfry), slow seeker
+(Driftjaw), chomper (Needlemaw), orbiter (Ringfin), cannon (Spitfry), parasite (Leechling), caterpillar (Linkworm),
+huff and puff (Bloatfin), sleeper (Lurkjaw), water balloon (Popbladder), mosquito (Nipper), pool ball (Pebbleshell),
+leak (Seepling), and the dragon (the Old One, in its own pull request). The rest of each mind is data on the kind
+(`Kind.mind()`): whether it schools (flocking: Glimmerfry), whether it ever attacks a Spawnling, whether it spares
+Spawnlings below its own step (Spore's "won't attack the player while small"), and a sleep cycle.
+
+**The sleeper.** A Lurkjaw is awake 30 seconds and asleep 20, from a random point in its cycle. Asleep, it lies on
+the bottom trailing bubbles and ignores everything; a zap or a bursting Popbladder within 8 blocks, or a bite, wakes
+it for a whole awake stretch.
+
+**Parts-based minds.** Every swimmer acts by the parts it wears, so a datapack that gives one a part changes how it
+plays: a spark gland zaps a Spawnling it is on (half a heart and a 1-second slow, 8-second recharge), an ink sac puffs
+ink when bitten (Spawnlings close by are blinded 2 seconds), back spikes prick a Spawnling that bites it from above
+(half a heart; a bite from below or the front is clean, so a Shellmite is still cheap for anyone who comes at its
+belly), jet fins and cilia change its speed, and cilia sharpen its turns. Each kind's mind (flocking, the won't-attack
+flags, its sleep cycle) is data on the kind, but kinds are still a fixed list: datapacks can change a swimmer's parts,
+not add new kinds yet.
+
+At most two pure hazards (Pebbleshells, Popbladders) live around one Spawnling, a Linkworm's chain is cut short to fit
+the room left under the cap, and the nearby cap rises by one more
+at step 3.
 
 **Fears.** Each kind has a list of what it fears, as data (`MicroSwimmers.Kind.fears`: zap, poison, mouths,
 spikes). A hunter within 3 blocks of a Spawnling that shows one breaks off for 4 seconds: a spark gland for zap,
@@ -74,6 +103,7 @@ one (`core/tidepool/TidePoolLife`, `neoforge/tidepool/WaterPowers`).
 | --- | --- | --- |
 | Spark gland | A burst 1.5 blocks round you: 1 heart and a 2-second stun to every swimmer, and a Leechling knocked off. 8-second recharge; sparks crawl over the body as it charges | Touch shock: the next bite stuns for 1 second, 12-second recharge |
 | Ink sac | A cloud 2 blocks across for 5 seconds: half a heart a second to swimmers inside, and they lose you while you are in it. 12-second recharge | A puff when a mob hurts you, once every 20 seconds: it loses you for 3 seconds |
+| Cilia (no key, found on Nippers) | Much sharper turns: bites miss 10% more often; 15% slower | Senses and swimming, like other fins |
 | Sucker mouth (no key) | Swim into the side of a swimmer, fish or squid bigger than you: you ride it and gain 2 growth a second for up to 5 seconds, each meat's worth logged as meat; then 5 seconds' rest. It eats its host: half a heart off the host with each gain (a kill this way pays as any kill), and the host thrashes to throw you | Drain bite: a bite heals you for a quarter of its damage |
 
 Zap, ink and sucker never touch another player unless the server's `creaturePvp` is on (and never an ally); with
@@ -111,6 +141,23 @@ Code: `core/tidepool/SwimParts`, `SwimDefence`; `neoforge/tidepool/SeaDefence`, 
 **The Gulper's weak point.** Like Spore's epic cells, the apex has a weak point tied to a part: a Gulper that
 bites a Spawnling with back spikes or quills chokes. For 3 seconds it hangs still coughing bubbles, can't bite, and
 takes double damage, a window to bite back or swim off. Only the Gulper chokes.
+
+**The Old One** (`core/tidepool/OldOneRules`, `neoforge/tidepool/OldOne`). The Tide Pool's optional boss, after
+Spore's dragon cell. It is never rolled with the rest: now and then the server sends one past a Spawnling at step 3
+or more, one per pool, out in deeper water. Until a step 4 Spawnling bites it, it is a shadow passing by that never
+chases anyone; the only harm it does is to whatever swims into its mouth (2 hearts). A step 3 Spawnling's bite does
+nothing, and land players can neither hurt it nor be hurt by it. A step 4 bite wakes the fight. It then cycles three
+moves, each with a boss's tell of bubbles and a roar: a **gulp** (2 seconds, pulls what is in a cone before its mouth
+and bites what reaches it: swim sideways out), a **tail sweep** (hits everything within 3.5 blocks at its own depth:
+go over or under) and a **charge** along a line (get off the line). Its moves touch only Spawnlings in the fight: one who
+never bit it is hurt only by swimming into its mouth, as with the shadow. After each move one of three weak spots on its
+flank glows for 3 seconds, in turn from tail to head. Only a step 4 Spawnling's bite within 1.3 blocks of the open
+spot counts; any other bite is turned by its hide. It has 90 health, plus 60% for each more Spawnling who joins, and
+gives up, heals and swims off if no fighter is near for 10 seconds. A sucker mouth can ride its flank and feed there,
+but never on a weak spot, and riding does it no harm. When it dies, everyone whose bite counted gets the same reward:
+60 DNA, a line in the journal, and a 40% roll each for the **Old One's crest**, a swim part found nowhere else. The
+pool it was sent to, and the pool of everyone paid, don't see it again for 3 days, which is the only thing saved (world data `primordia_tide_pool`).
+Server config `tidePoolBoss` (default on) turns it off. All numbers are starting values for a playtest.
 
 **Hunting** (`core/tidepool/SwimHunting`). The meat-eater's route has its own rules, so hunting is more than
 swimming into things. A bite while sprint-swimming is a **strike** and lands 1.5 times as hard (the jet fin pays off

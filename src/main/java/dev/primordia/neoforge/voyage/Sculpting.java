@@ -390,21 +390,24 @@ public final class Sculpting {
         return t;
     }
 
-    /** Works through columns while this player and this tick have any left. Each {@code one} says whether it changed a column. */
-    private static int run(ServerLevel level, UUID who, ShipEntity ship, int done, java.util.function.BooleanSupplier more, java.util.function.BooleanSupplier one) {
+    /**
+     * Works through the ground while this player and this tick have any left. Each {@code one} says how many columns it
+     * changed: none, or {@code each}.
+     */
+    static int run(ServerLevel level, UUID who, ShipEntity ship, int done, int each, java.util.function.BooleanSupplier more, java.util.function.IntSupplier one) {
         Tick t = now(level);
         Sculpt.Allowance mine = t.players.computeIfAbsent(who, k -> new Sculpt.Allowance());
         int left = mine.left(t.at), changed = 0;
         long start = System.nanoTime();
         int energy = ShipTools.energy(ship);
-        while (more.getAsBoolean() && changed < left && Sculpt.energy(done, changed + 1) <= energy && (forTestsNoClock || t.nanos + System.nanoTime() - start < BUDGET)) if (one.getAsBoolean()) changed++;
+        while (more.getAsBoolean() && changed < left && Sculpt.energy(done, changed + each) <= energy && (forTestsNoClock || t.nanos + System.nanoTime() - start < BUDGET)) changed += one.getAsInt();
         t.nanos += System.nanoTime() - start;
         mine.spend(changed);
         if (changed > 0) ShipTools.setEnergy(ship, energy - Sculpt.energy(done, changed));
         return changed;
     }
 
-    private static void say(ServerPlayer p, Refusal why) {
+    static void say(ServerPlayer p, Refusal why) {
         String key = switch (why) {
             case OFF -> "voyage.sculpt.off";
             case HOME -> "voyage.sculpt.home";
@@ -419,7 +422,7 @@ public final class Sculpting {
         Notify.bar(p, Notify.Tone.NOTE, key);
     }
 
-    @Nullable private static Refusal worse(@Nullable Refusal a, @Nullable Refusal b) {
+    @Nullable static Refusal worse(@Nullable Refusal a, @Nullable Refusal b) {
         return a == null ? b : b == null || a.ordinal() <= b.ordinal() ? a : b;
     }
 
@@ -440,22 +443,22 @@ public final class Sculpting {
             begin(level, ship, p, s);
             t.nanos += System.nanoTime() - start;
         }
-        s.done += run(level, p.getUUID(), ship, s.done, () -> !s.left.isEmpty(), () -> {
+        s.done += run(level, p.getUUID(), ship, s.done, 1, () -> !s.left.isEmpty(), () -> {
             int[] at = s.left.removeFirst();
             LevelChunk chunk = level.getChunkSource().getChunkNow(at[0] >> 4, at[1] >> 4);
             int y = chunk == null ? Sculpt.NONE : ground(level, at[0], at[1]);
-            if (y == Sculpt.NONE) return false;
+            if (y == Sculpt.NONE) return 0;
             int to = y + at[2];
             // Ground that goes under the sea's height lets the sea in, and ground that rises pushes it out.
             int water = s.scene.seaTop != Sculpt.NONE && to < s.scene.seaTop && to < y ? s.scene.seaTop : Sculpt.NONE;
             Refusal no = refusal(s.scene, chunk, at[0], at[1], y, to, water);
             if (no != null) {
                 s.no = worse(s.no, no);
-                return false;
+                return 0;
             }
             set(s.scene, chunk, at[0], at[1], y, to, water, s.scene.sea);
             s.moved++;
-            return true;
+            return 1;
         });
         if (!s.left.isEmpty()) return true;
         if (s.moved > 0) level.playSound(null, new BlockPos(s.x, ground(level, s.x, s.z), s.z), s.scene.stone.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 1.2f, 0.6f);
@@ -563,15 +566,15 @@ public final class Sculpting {
             return;
         }
         BlockState fluid = d.scene.fluid();
-        d.done += run(level, d.by, ship, d.done, () -> d.next < d.cuts.size(), () -> {
+        d.done += run(level, d.by, ship, d.done, 1, () -> d.next < d.cuts.size(), () -> {
             Sculpt.Cut c = d.cuts.get(d.next++);
             LevelChunk chunk = level.getChunkSource().getChunkNow(c.x() >> 4, c.z() >> 4);
             int y = chunk == null ? Sculpt.NONE : ground(level, c.x(), c.z());
-            if (y == Sculpt.NONE) return false;
+            if (y == Sculpt.NONE) return 0;
             int bed = Math.min(y, c.bed());
-            if (refusal(d.scene, chunk, c.x(), c.z(), y, bed, c.water()) != null) return false;
+            if (refusal(d.scene, chunk, c.x(), c.z(), y, bed, c.water()) != null) return 0;
             set(d.scene, chunk, c.x(), c.z(), y, bed, c.water(), fluid);
-            return true;
+            return 1;
         });
         if (d.next >= d.cuts.size()) {
             ship.belt.ground.dig = null;

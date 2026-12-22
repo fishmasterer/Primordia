@@ -309,6 +309,12 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         return with(members, food + points, totemStanding, chiefDownUntil, goodwill, raid, trade, trials, wonBy);
     }
 
+    /** The rival after handing over up to {@code points} food as tribute to a tribe that outclasses it (brief T6). */
+    public RivalTribe paid(int points) {
+        if (won() || points <= 0) return this;
+        return with(members, Math.max(0, food - points), totemStanding, chiefDownUntil, goodwill, raid, trade, trials, wonBy);
+    }
+
     // ---- results ----------------------------------------------------------------------------------------------
 
     /** Companions that join the player after a raid win: the survivors, up to the room the tribe has. */

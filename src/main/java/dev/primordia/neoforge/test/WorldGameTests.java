@@ -98,6 +98,48 @@ public final class WorldGameTests {
         helper.succeed();
     }
 
+    /**
+     * A teammate builds in a teammate's civilization (playtest 22 Dec): on the leader's own land and their city's,
+     * they may break, place and use items; strangers still may not, and the teammate can't unclaim the land.
+     */
+    @GameTest(template = "floor", batch = "world")
+    public static void teammatesBuildInTheirTeamsCities(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        ServerPlayer leader = player(helper), mate = player(helper), stranger = player(helper);
+        BlockPos stone = helper.absolutePos(new BlockPos(2, 1, 2));
+        helper.setBlock(new BlockPos(2, 1, 2), Blocks.STONE);
+        ChunkRef here = Claims.chunk(Level.OVERWORLD, stone);
+        UUID team = UUID.randomUUID();
+        Teams.roster(server).restore(team, List.of(leader.getUUID(), mate.getUUID()));
+        var city = new dev.primordia.core.ownership.Settlement(UUID.randomUUID(), "Teamtown", UUID.randomUUID(),
+                java.util.Optional.of(leader.getUUID()), "minecraft:overworld", stone.getX(), stone.getY(), stone.getZ());
+        dev.primordia.neoforge.ownership.OwnershipData.get(server).putSettlement(city);
+        Claimant[] lands = {Claimant.player(leader.getUUID()), new Claimant(Claimant.SETTLEMENT, city.id())};
+        try {
+            for (Claimant land : lands) {
+                Claims.map(server).forceUnclaim(here);
+                Claims.claim(server, here, land, 0, leader.getUUID());
+                String k = land.kind();
+                helper.assertTrue(Claims.relation(server, mate.getUUID(), land) == Relation.ALLY, "A teammate stays an ally (" + k + ")");
+                for (ClaimAction a : List.of(ClaimAction.BREAK, ClaimAction.PLACE, ClaimAction.USE, ClaimAction.OPEN_CONTAINERS)) {
+                    helper.assertTrue(Claims.may(mate, Level.OVERWORLD, stone, a), "A teammate may " + a + " (" + k + ")");
+                    helper.assertFalse(Claims.may(stranger, Level.OVERWORLD, stone, a), "A stranger may not " + a + " (" + k + ")");
+                }
+            }
+            // The real break path goes through for the teammate.
+            helper.assertFalse(stranger.gameMode.destroyBlock(stone), "Stranger's break is cancelled");
+            helper.assertTrue(mate.gameMode.destroyBlock(stone), "Teammate's break goes through");
+            // Leaving the team ends it.
+            Teams.roster(server).leave(mate.getUUID());
+            helper.assertFalse(Claims.may(mate, Level.OVERWORLD, stone, ClaimAction.PLACE), "An ex-teammate may not build");
+        } finally {
+            Claims.map(server).forceUnclaim(here);
+            Teams.roster(server).leave(leader.getUUID());
+            Teams.roster(server).leave(mate.getUUID());
+        }
+        helper.succeed();
+    }
+
     /** The relations ledger feeds claims: war shuts even open land, an alliance makes an ally. */
     @GameTest(template = "floor", batch = "world")
     public static void warAndAlliancesReachClaims(GameTestHelper helper) {

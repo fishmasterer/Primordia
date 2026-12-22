@@ -739,7 +739,7 @@ public final class TribeGameTests {
         helper.assertTrue(tabs.command() && tabs.order().equals("work"), "The chief commands; the order is work");
         helper.assertTrue(tabs.roles().size() == dev.primordia.core.job.JobCatalogue.tribe(dev.primordia.core.job.JobCatalogue.BUILTIN.values()).stream()
                 .filter(d -> !d.unlock().equals("town")).count(), "One row per job, town jobs hidden: " + tabs.roles());
-        helper.assertTrue(tabs.huts().size() == 5 && tabs.huts().stream().anyMatch(h -> h.hut().equals("den")) && tabs.huts().stream().anyMatch(h -> h.hut().equals("drum_circle")), "Den, Larder, Watch Post, Mender's Hut, Drum Circle: " + tabs.huts());
+        helper.assertTrue(tabs.huts().size() == dev.primordia.core.tribe.HutKind.values().length && tabs.huts().stream().anyMatch(h -> h.hut().equals("rack_spear")) && tabs.huts().stream().anyMatch(h -> h.hut().equals("den")) && tabs.huts().stream().anyMatch(h -> h.hut().equals("drum_circle")), "Den, Larder, Watch Post, Mender's Hut, Drum Circle and the racks: " + tabs.huts().size());
         String role = tabs.roles().stream().filter(r -> r.unlocked()).findFirst().orElseThrow().role();
         Tribes.action(p, helper.absolutePos(TOTEM), dev.primordia.neoforge.network.TotemActionPayload.ROLE, role + ":2");
         helper.assertTrue(Tribes.tabs(p, tribe).roles().stream().anyMatch(r -> r.role().equals(role) && r.target() == 2), "The + button sets the target");

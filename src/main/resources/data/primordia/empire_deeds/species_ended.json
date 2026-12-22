@@ -1,0 +1,36 @@
+{
+  "default": {
+    "base": -10,
+    "repeat": 1,
+    "min": -40,
+    "max": 0,
+    "decay": 0.1,
+    "size": 1
+  },
+  "by_temperament": {
+    "devout": {
+      "base": -15,
+      "repeat": 1,
+      "min": -60,
+      "max": 0,
+      "decay": 0.1,
+      "size": 1
+    },
+    "scholar": {
+      "base": -20,
+      "repeat": 1,
+      "min": -80,
+      "max": 0,
+      "decay": 0.1,
+      "size": 1
+    },
+    "warden": {
+      "base": -20,
+      "repeat": 1,
+      "min": -80,
+      "max": 0,
+      "decay": 0.1,
+      "size": 1
+    }
+  }
+}

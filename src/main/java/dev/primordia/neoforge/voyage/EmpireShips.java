@@ -205,6 +205,9 @@ public final class EmpireShips {
                 EmpireRealms.Data d = EmpireRealms.Data.get(pilot().server);
                 d.shipLost.put(pilot + "|" + lender, WorldClock.day(pilot().server));
                 d.setDirty();
+                // A lent ship lost is a deal broken: the lender remembers it.
+                ServerPlayer by = pilot();
+                Voyage.town(by).ifPresent(t -> Standing.feel(by.server, t.id(), lender, dev.primordia.core.voyage.EmpireDeeds.DEAL_BROKEN, 1, by));
                 Notify.chat(pilot(), Notify.Tone.DANGER, "voyage.hail.ship_lost");
             }
             super.die(source);

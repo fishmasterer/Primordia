@@ -158,4 +158,204 @@ public final class TidePoolLifeGameTests {
             done(helper, keep);
         });
     }
+
+    // ---- part 2: Spore's full roster ---------------------------------------------------------------------------
+
+    @GameTest(template = "floor", batch = "tide_pool_life")
+    public static void aPopbladderBurstsIntoPlantBits(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper, 1, new Vec3(1.5, 1.2, 1.5));
+        MicroSwimmer pop = micro(helper, Kind.POPBLADDER, new Vec3(4.5, 1.5, 4.5));
+        var box = new net.minecraft.world.phys.AABB(helper.absolutePos(new BlockPos(3, 0, 3))).inflate(3);
+        int before = helper.getLevel().getEntitiesOfClass(dev.primordia.neoforge.tidepool.DriftMorsel.class, box, m -> !m.isMeat()).size();
+        pop.hurt(p.damageSources().playerAttack(p), 5);
+        helper.assertTrue(pop.isDeadOrDying(), "One bite bursts it");
+        int after = helper.getLevel().getEntitiesOfClass(dev.primordia.neoforge.tidepool.DriftMorsel.class, box, m -> !m.isMeat()).size();
+        helper.assertTrue(after - before >= TidePoolLife.POP_MORSELS, "It bursts into plant bits (" + (after - before) + ")");
+        done(helper, p);
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool_life")
+    public static void aPebbleshellCantBeHurtButFlies(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper, 0, new Vec3(1.5, 1.2, 3.5));
+        MicroSwimmer pebble = micro(helper, Kind.PEBBLESHELL, new Vec3(2.2, 1.2, 3.5));
+        float hp = pebble.getHealth();
+        helper.assertFalse(pebble.hurt(p.damageSources().playerAttack(p), 10), "It can't be hurt");
+        helper.assertTrue(pebble.getHealth() == hp && pebble.isFlying(), "A bite knocks it flying instead");
+        helper.assertTrue(pebble.getDeltaMovement().x > 0, "Away from the Spawnling");
+        done(helper, p);
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool_life")
+    public static void onlyALinkwormsLastSegmentCanBeBitten(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper, 3, new Vec3(1.5, 1.2, 1.5));
+        var chain = MicroSwimmer.spawnLinkworm(helper.getLevel(), helper.absoluteVec(new Vec3(3.5, 1.5, 4.5)), 4);
+        helper.runAfterDelay(2, () -> {
+            MicroSwimmer head = chain.get(0), mid = chain.get(2), tail = chain.get(4);
+            helper.assertFalse(head.hurt(p.damageSources().playerAttack(p), 2), "The head is guarded by its chain");
+            helper.assertFalse(mid.hurt(p.damageSources().playerAttack(p), 2), "A middle segment can't be bitten");
+            helper.assertTrue(tail.hurt(p.damageSources().playerAttack(p), 2), "The last segment can");
+            done(helper, p);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool_life")
+    public static void aZapWakesASleepingLurkjaw(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper, 3, new Vec3(2.5, 1.2, 2.5));
+        wear(p, "primordia:spark_gland");
+        MicroSwimmer lurk = micro(helper, Kind.LURKJAW, new Vec3(5.5, 1.2, 5.5));
+        lurk.sleepNow();
+        helper.assertTrue(lurk.isAsleep(), "It dozes on its cycle");
+        WaterPowers.recharge(p);
+        WaterPowers.use(p, TidePoolLife.Power.SPARK.key);
+        helper.assertFalse(lurk.isAsleep(), "The zap woke it");
+        done(helper, p);
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool_life")
+    public static void aSeeplingSurvivesABiteAndLeaks(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper, 1, new Vec3(1.5, 1.2, 1.5));
+        MicroSwimmer seep = micro(helper, Kind.SEEPLING, new Vec3(4.5, 1.5, 4.5));
+        seep.hurt(p.damageSources().playerAttack(p), 50);
+        helper.assertTrue(seep.isAlive() && seep.getHealth() >= 1, "It lives through any bite");
+        helper.runAfterDelay(25, () -> {
+            var box = seep.getBoundingBox().inflate(4);
+            helper.assertTrue(!helper.getLevel().getEntitiesOfClass(dev.primordia.neoforge.tidepool.DriftMorsel.class, box, dev.primordia.neoforge.tidepool.DriftMorsel::isMeat).isEmpty(),
+                    "It leaks meat as it goes");
+            done(helper, p);
+        });
+    }
+    /** Back spikes prick a Spawnling that bites a Shellmite from above (design review of PR 519). */
+    @GameTest(template = "floor", batch = "tide_pool_life")
+    public static void aShellmitesSpikesPrickABiteFromAbove(GameTestHelper helper) {
+        pool(helper, 5);
+        MicroSwimmer mite = micro(helper, Kind.SHELLMITE, new Vec3(3.5, 1.0, 3.5));
+        mite.setNoAi(true);
+        ServerPlayer p = spawnling(helper, 2, new Vec3(3.5, 2.6, 3.5));
+        // (A fresh mock player is spawn-protected, so what follows a bite is tested, not the damage itself.)
+        helper.assertTrue(mite.prick(p), "A bite from above is pricked");
+        done(helper, p);
+    }
+
+    /** A bite from below a Shellmite is clean: it keeps its old price for anyone who learns it. */
+    @GameTest(template = "floor", batch = "tide_pool_life")
+    public static void aBiteFromBelowAShellmiteIsClean(GameTestHelper helper) {
+        pool(helper, 5);
+        MicroSwimmer mite = micro(helper, Kind.SHELLMITE, new Vec3(3.5, 2.2, 3.5));
+        mite.setNoAi(true);
+        ServerPlayer p = spawnling(helper, 2, new Vec3(3.5, 1.0, 3.5));
+        helper.assertTrue(!mite.prick(p), "A bite from below is clean");
+        done(helper, p);
+    }
+
+    // ---- brief O part 3: the Old One ---------------------------------------------------------------------------
+
+    /** Water deep enough for the Old One's body. */
+    private static void deepPool(GameTestHelper helper) {
+        pool(helper, 5);
+        for (int x = 1; x <= 5; x++) for (int z = 1; z <= 5; z++) helper.setBlock(new BlockPos(x, 3, z), Blocks.WATER);
+    }
+
+    private static void bite(ServerPlayer p, MicroSwimmer m, net.minecraft.world.phys.Vec3 at) {
+        p.moveTo(at.x, at.y - p.getBbHeight() / 2, at.z);
+        m.invulnerableTime = 0;
+        m.hurt(p.damageSources().playerAttack(p), 3);
+    }
+
+    /** It ignores a step 3 Spawnling's bite and a land player's blow: only step 4 can pick the fight. */
+    @GameTest(template = "floor", batch = "tide_pool_life")
+    public static void theOldOneIgnoresAStep3SpawnlingAndALandPlayer(GameTestHelper helper) {
+        deepPool(helper);
+        ServerPlayer small = spawnling(helper, 3, new Vec3(1.5, 1.2, 1.5));
+        ServerPlayer land = TestPlayers.mock(helper);
+        land.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        land.moveTo(helper.absoluteVec(new Vec3(5.5, 1.2, 5.5)));
+        MicroSwimmer old = dev.primordia.neoforge.tidepool.OldOne.spawn(helper.getLevel(), helper.absoluteVec(new Vec3(3.5, 1.2, 3.5)), null);
+        float full = old.getHealth();
+        old.boss().openForTest(0);
+        bite(small, old, old.boss().spotAt(0));
+        old.invulnerableTime = 0;
+        old.hurt(land.damageSources().playerAttack(land), 6);
+        helper.assertTrue(old.getHealth() == full, "Neither hurt it: " + old.getHealth());
+        helper.assertTrue(old.boss().hurtBy().isEmpty(), "Neither counts as a fighter");
+        helper.getLevel().getServer().getPlayerList().remove(land);
+        done(helper, small);
+    }
+
+    /** Two step 4 Spawnlings who both bite its open spot are both paid when it dies. */
+    @GameTest(template = "floor", batch = "tide_pool_life")
+    public static void twoSpawnlingsWhoBeatTheOldOneAreBothPaid(GameTestHelper helper) {
+        deepPool(helper);
+        ServerPlayer a = spawnling(helper, 4, new Vec3(1.5, 1.2, 1.5));
+        ServerPlayer b = spawnling(helper, 4, new Vec3(5.5, 1.2, 5.5));
+        MicroSwimmer old = dev.primordia.neoforge.tidepool.OldOne.spawn(helper.getLevel(), helper.absoluteVec(new Vec3(3.5, 1.2, 3.5)), null);
+        var boss = old.boss();
+        // A bite on closed hide starts the fight but does no harm.
+        float full = old.getHealth();
+        bite(a, old, boss.spotAt(1).add(0, 3, 0));
+        helper.assertTrue(boss.fighting() && old.getHealth() == full, "The first bite wakes it without harm");
+        boss.openForTest(0);
+        bite(a, old, boss.spotAt(0));
+        bite(b, old, boss.spotAt(0));
+        helper.assertTrue(boss.hurtBy().size() == 2, "Both bites on the open spot count: " + boss.hurtBy().size());
+        helper.assertTrue(old.getMaxHealth() > dev.primordia.core.tidepool.OldOneRules.BASE_HEALTH, "Two fighters make it tougher");
+        int dnaA = dev.primordia.neoforge.data.Evolution.get(a).dna(), dnaB = dev.primordia.neoforge.data.Evolution.get(b).dna();
+        old.setHealth(0.5f);
+        bite(b, old, boss.spotAt(0));
+        helper.assertTrue(!old.isAlive(), "It dies");
+        helper.assertTrue(dev.primordia.neoforge.data.Evolution.get(a).dna() >= dnaA + dev.primordia.core.tidepool.OldOneRules.DNA
+                && dev.primordia.neoforge.data.Evolution.get(b).dna() >= dnaB + dev.primordia.core.tidepool.OldOneRules.DNA, "Both are paid alike");
+        helper.getLevel().getServer().getPlayerList().remove(b);
+        done(helper, a);
+    }
+
+    /** Its moves touch only fighters: a Spawnling beside the fight who never chose it is not swept (design review). */
+    @GameTest(template = "floor", batch = "tide_pool_life")
+    public static void theOldOnesSweepSparesANonFighter(GameTestHelper helper) {
+        deepPool(helper);
+        ServerPlayer fighter = spawnling(helper, 4, new Vec3(2.2, 1.2, 3.5));
+        ServerPlayer bystander = spawnling(helper, 1, new Vec3(4.8, 1.2, 3.5));
+        MicroSwimmer old = dev.primordia.neoforge.tidepool.OldOne.spawn(helper.getLevel(), helper.absoluteVec(new Vec3(3.5, 1.2, 3.5)), null);
+        // Both at its own depth, inside the sweep's reach.
+        double mid = old.getY() + old.getBbHeight() / 2;
+        fighter.moveTo(old.getX() - 1.3, mid - fighter.getBbHeight() / 2, old.getZ());
+        bystander.moveTo(old.getX() + 1.3, mid - bystander.getBbHeight() / 2, old.getZ());
+        old.boss().joinForTest(fighter);
+        old.boss().actForTest(dev.primordia.core.tidepool.OldOneRules.Move.SWEEP);
+        var struck = old.boss().struckForTest();
+        helper.assertTrue(struck.contains(fighter.getUUID()), "The fighter in the sweep is struck");
+        helper.assertTrue(!struck.contains(bystander.getUUID()), "The bystander in the sweep is not");
+        helper.getLevel().getServer().getPlayerList().remove(bystander);
+        done(helper, fighter);
+    }
+
+    /** Beaten, it rests the pool of everyone paid, so friends with different pools can't farm it in turn (design review). */
+    @GameTest(template = "floor", batch = "tide_pool_life")
+    public static void beatingTheOldOneRestsEveryPaidPlayersPool(GameTestHelper helper) {
+        deepPool(helper);
+        ServerPlayer a = spawnling(helper, 4, new Vec3(1.5, 1.2, 1.5));
+        ServerPlayer b = spawnling(helper, 4, new Vec3(5.5, 1.2, 5.5));
+        var otherPool = net.minecraft.core.GlobalPos.of(helper.getLevel().dimension(), helper.absolutePos(new BlockPos(40, 1, 40)));
+        TidePool.set(b, TidePool.data(b).withPool(java.util.Optional.of(otherPool)));
+        String keyA = dev.primordia.neoforge.tidepool.OldOne.poolKey(TidePool.data(a).pool().orElseThrow());
+        String keyB = dev.primordia.neoforge.tidepool.OldOne.poolKey(otherPool);
+        helper.assertTrue(!keyA.equals(keyB), "Two different pools");
+        MicroSwimmer old = dev.primordia.neoforge.tidepool.OldOne.spawn(helper.getLevel(), helper.absoluteVec(new Vec3(3.5, 1.2, 3.5)), keyA);
+        var boss = old.boss();
+        boss.openForTest(0);
+        bite(a, old, boss.spotAt(0));
+        bite(b, old, boss.spotAt(0));
+        old.setHealth(0.5f);
+        bite(b, old, boss.spotAt(0));
+        helper.assertTrue(!old.isAlive(), "It dies");
+        var data = dev.primordia.neoforge.tidepool.OldOne.Data.get(helper.getLevel().getServer());
+        long today = dev.primordia.neoforge.clock.WorldClock.day(helper.getLevel().getServer());
+        helper.assertTrue(!data.back(keyA, today) && !data.back(keyB, today), "Both pools rest");
+        helper.getLevel().getServer().getPlayerList().remove(b);
+        done(helper, a);
+    }
 }

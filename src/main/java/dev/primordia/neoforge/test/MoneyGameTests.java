@@ -174,7 +174,10 @@ public final class MoneyGameTests {
     public static void aSpiceRoutePaysTheFund(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         UUID town = UUID.randomUUID();
-        Outpost o = Outpost.found(town, "primordia:selke", "primordia:selke", 0, 100, 0, WorldClock.day(server)).withSells("primordia:hush");
+        // Each post buys three spices: the colony stands on a planet whose spice Hush's post buys.
+        String from = "primordia:" + Empires.wants(server, "primordia:hush").stream().filter(sp -> sp != dev.primordia.core.voyage.Spice.DUSTROOT)
+                .findFirst().orElseThrow().planet;
+        Outpost o = Outpost.found(town, from, from, 0, 100, 0, WorldClock.day(server)).withSells("primordia:hush");
         try {
             Voyage.Data.get(server).putOutpost(o);
             Empires.forTestsClearGlut(server, "primordia:hush");

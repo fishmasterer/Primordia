@@ -1,0 +1,44 @@
+{
+  "default": {
+    "base": -4,
+    "repeat": 0.5,
+    "min": -20,
+    "max": 0,
+    "decay": 0.25,
+    "size": 1
+  },
+  "by_temperament": {
+    "devout": {
+      "base": -10,
+      "repeat": 0.5,
+      "min": -50,
+      "max": 0,
+      "decay": 0.25,
+      "size": 1
+    },
+    "envoy": {
+      "base": -8,
+      "repeat": 0.5,
+      "min": -40,
+      "max": 0,
+      "decay": 0.25,
+      "size": 1
+    },
+    "hoarder": {
+      "base": 0,
+      "repeat": 0.5,
+      "min": 0,
+      "max": 0,
+      "decay": 0.25,
+      "size": 1
+    },
+    "warlike": {
+      "base": 0,
+      "repeat": 0.5,
+      "min": 0,
+      "max": 0,
+      "decay": 0.25,
+      "size": 1
+    }
+  }
+}

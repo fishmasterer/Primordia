@@ -202,15 +202,24 @@ public final class TerraChunks {
             var type = e.getEntity().getType();
             if (!(e.getLevel() instanceof ServerLevel level) || !BuiltInRegistries.ENTITY_TYPE.getKey(type).getNamespace().equals("minecraft")) return;
             if (Climates.stageAt(level) == TerraRules.Stage.BARREN) return;
-            boolean native_ = nativeBiome(level, e.getEntity().blockPosition()).value().getMobSettings().getMobs(type.getCategory()).unwrap()
+            // Nor may paint: it is the planet's own species that follow it.
+            boolean native_ = firstBiome(level, e.getEntity().blockPosition()).value().getMobSettings().getMobs(type.getCategory()).unwrap()
                     .stream().anyMatch(s -> s.type == type);
             if (!native_) e.setSpawnCancelled(true);
         });
     }
 
-    /** The biome a spot had before its planet was changed: what its own species still go by. Anywhere else, its biome. */
+    /**
+     * The biome wild creatures go by: what a ship painted here ({@link Tinting}), or else the one the spot had before its
+     * planet was changed. Anywhere else, its biome.
+     */
     public static Holder<Biome> nativeBiome(ServerLevel level, BlockPos pos) {
-        if (Climates.stageAt(level) == TerraRules.Stage.BARREN) return level.getBiome(pos);
+        return Tinting.painted(level, pos.getX(), pos.getZ()).orElseGet(() -> firstBiome(level, pos));
+    }
+
+    /** The biome a spot had before its planet was changed or painted. */
+    public static Holder<Biome> firstBiome(ServerLevel level, BlockPos pos) {
+        if (Planets.entryAt(level).isEmpty()) return level.getBiome(pos);
         return level.getUncachedNoiseBiome(QuartPos.fromBlock(pos.getX()), QuartPos.fromBlock(pos.getY()), QuartPos.fromBlock(pos.getZ()));
     }
 
@@ -330,10 +339,20 @@ public final class TerraChunks {
         chunk.setUnsaved(true);
     }
 
+    /** Lays a chunk's air again as it is turned now, with what is painted on it. */
+    static void air(ServerLevel level, LevelChunk chunk) {
+        int now = chunk.getExistingData(TURNED.get()).map(t -> t.air).orElse(0);
+        turnAir(level, chunk, Planned.of(level, Planets.entryAt(level).orElseThrow().getKey()), now);
+    }
+
     private static void turnAir(ServerLevel level, LevelChunk chunk, Planned plan, int to) {
         var source = level.getChunkSource().getGenerator().getBiomeSource();
         var sampler = level.getChunkSource().randomState().sampler();
-        if (to == 0) chunk.fillBiomesFromNoise(source, sampler);
+        List<Holder<Biome>> paint = Tinting.over(level, chunk);
+        if (to == 0) chunk.fillBiomesFromNoise(paint == null ? source : (x, y, z, s) -> {
+            Holder<Biome> on = Tinting.at(paint, x, z);
+            return on != null ? on : source.getNoiseBiome(x, y, z, s);
+        }, sampler);
         else {
             var biomes = level.registryAccess().registryOrThrow(Registries.BIOME);
             List<Holder<Biome>> airs = new ArrayList<>();
@@ -342,7 +361,10 @@ public final class TerraChunks {
                 if (biome.isEmpty()) return;
                 airs.add(biome.get());
             }
-            chunk.fillBiomesFromNoise((x, y, z, s) -> airs.get(PlanetLevel.region(source, x, z)), sampler);
+            chunk.fillBiomesFromNoise((x, y, z, s) -> {
+                Holder<Biome> on = Tinting.at(paint, x, z);
+                return on != null ? on : airs.get(PlanetLevel.region(source, x, z));
+            }, sampler);
         }
         level.getChunkSource().chunkMap.resendBiomesForChunks(List.of(chunk));
     }
