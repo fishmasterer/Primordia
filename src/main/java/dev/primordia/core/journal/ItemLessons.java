@@ -86,6 +86,7 @@ public final class ItemLessons {
             // Voyage
             Map.entry("launch_pad", "voyage"),
             Map.entry("deck_plate", "voyage"),
+            Map.entry("dock_panel", "voyage"),
             Map.entry("survey_lens", "planets"),
             Map.entry("ship_plan", "dry_dock"),
             Map.entry("starseed", "kiln"),

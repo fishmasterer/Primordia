@@ -3719,6 +3719,7 @@ public final class TownGameTests {
 
             // No Workshop, no refit out here; with one, the Shipyard opens at the outpost.
             var there = dev.primordia.neoforge.voyage.Voyage.forTestsRecall(p, end, site.offset(3, 0, 0));
+            helper.assertTrue(!dev.primordia.neoforge.voyage.ColonyDesk.act(p, site, "home", "") && p.level() == end, "With their ship on the planet they fly home in it");
             helper.assertTrue(!dev.primordia.neoforge.voyage.Voyage.refit(p, site, starter.encode()), "No refit at an outpost without a Workshop");
             var shop = dev.primordia.neoforge.civ.TownBuildings.place(p, end, dev.primordia.core.civ.TownBuilding.WORKSHOP, plotB);
             helper.assertTrue(shop.isPresent(), "A Workshop is planned");

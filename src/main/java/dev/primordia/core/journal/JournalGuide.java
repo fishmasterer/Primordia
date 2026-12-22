@@ -235,7 +235,7 @@ public final class JournalGuide {
                     "At the next nightfall, with one of you near, a star falls close to the Spire. Take the Star Core from its crater and keep it safe: it powers what comes next.")),
             new Page("voyage", "Launch Pad and ships", List.of(
                     "Craft a Launch Pad from the Star Core with iron, obsidian and an Eye of Ender, and place it on your town's land. That starts the Voyage stage. Each town has one pad, with a landing deck round it.",
-                    "Use the pad and it builds a Dart, a small ship, from what is in the chests beside it or on you. Step in to fly: the ship turns to where you look, W goes, jump climbs, sneak gets out. Sneak and use it for its cargo.",
+                    "Use the pad and it builds a small ship, a Dart, from what is in the chests beside it or on you. Step in to fly: the ship turns to where you look, W goes, jump climbs. Sneak gets out, or inside when high up. Sneak and use it for its cargo.",
                     "Use the pad again to call your ship back from anywhere. If it is wrecked, its cargo falls where it went down and the pad builds it again for half the cost. Hold [key:look] to look round without turning the ship. On foot the same key evades.")),
             new Page("galaxy", "The galaxy map", List.of(
                     "Press [key:map] in the pilot's seat to open the galaxy map. It opens on your star and its planets. Pick one to set a course to it. Scroll out, or press Galaxy, to see the stars: drag to move, right-drag to turn, scroll to zoom.",
@@ -258,7 +258,7 @@ public final class JournalGuide {
                     "Rekindling gives you a Kiln Fire to carry home, the Kindler mark on your Lineage, and the Starseed. Use the Starseed by water on any world to hatch your next generation there. It is never used up.",
                     "The forge's voice, the Forgeheart, speaks to your town and gives it the Kindling. Fit it to a ship's belt and use it over a planet to make it Living at once. Your town has 42 uses, for good. Use the hearth again to hear the Forgeheart.")),
             new Page("shipyard", "The Shipyard", List.of(
-                    "Use the Launch Pad while your ship stands on it to open the Shipyard. Ships are built from modules, one to a cell. Press one in the list, then click a gold face to join it there. R turns it, F flips it, and Mirror builds both sides at once.",
+                    "Use the Launch Pad, or a Dock Panel beside it, with your ship there to open the Shipyard. Ships are built from modules. Press one in the list, then click a gold face to join it. R turns it, F flips it, and Mirror builds both sides at once.",
                     "The flight check says what is wrong. Nothing is built with a red line. Fix, Add or Go beside a line helps with it. You need a cockpit, bay door, reactor, star drive, engine and energy cell, with landing gear to carry the mass.",
                     "Mass takes away speed, turning and reach; engines push back. Point at a number to see why. Every module runs on the reactor's power. You pay for what you add, and what you take off comes back in full.",
                     "Start from a Dart, a Hauler or an Ark, or from an empty space. Press What do you want? to list what helps. Locked modules say how to get them. Copy makes a share code for a friend.")),
@@ -287,7 +287,7 @@ public final class JournalGuide {
                     "More to the engines flies and turns faster. More to the drive shortens the wait before a warp. The shield mends faster, weapons fire more often, and the Lift beam and scanner reach further.",
                     "[key:seat] moves you to the next free seat, and the corner of the screen names it. Whoever sits at an engine station is the engineer and shares out the power while the pilot flies. The owner sets who may fly, and can take the helm back so.")),
             new Page("ship_tools", "Ship tools and weapons", List.of(
-                    "Ships run on energy. The tank fills for free at your pad, your outposts and friendly Trade Posts, and slowly in daylight. Hops and tools use it.",
+                    "Ships run on energy. At your pad, your outposts and friendly Trade Posts the tank fills for free and the hull mends. The tank fills slowly in daylight too. Hops and tools use it.",
                     "In your ship the hotbar shows its tool belt. Pick a tool with the number keys, by scrolling or with the bumpers. Attack fires weapons, use works the rest. Press [key:swaphands], or D-pad left on a controller, for your own hotbar.",
                     "A teammate in the second seat is the gunner. One in the third seat works the tools once they have finished Civilization. Flying alone, you do it all. Weapons hurt another team only in a war between your towns.",
                     "Hold use with the Lift beam to lift a creature or item aboard. Creatures take bay slots. Attack sets the last one down. Parked at your pad or an outpost, use it over bare ground to swap creatures with Storage.")),

@@ -70,9 +70,7 @@ public final class ColonyDesk {
                 Voyage.Data.get(p.server).putOutpost(o.withSells(arg));
             }
             case "home" -> {
-                if (p.isPassenger()) p.stopRiding();
-                Planets.sendHome(p);
-                return true;
+                return Outposts.home(p);
             }
             default -> {
                 return false;
