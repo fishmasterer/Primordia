@@ -58,7 +58,7 @@ import java.util.UUID;
 public final class Standing {
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
     /** News lines sent today, by player|empire|kind: a costly deed tells the town once a day. */
-    private static final Map<String, Long> told = new HashMap<>();
+    private static final ServerScoped<Map<String, Long>> told = ServerScoped.of(HashMap::new); // memory-only: a restart may tell once more
     /** Set while the debug command takes in the meter, so that one decree isn't warned about. */
     private static boolean decreeing;
 
@@ -184,8 +184,9 @@ public final class Standing {
     /** Whether a costly deed may send its news line: once a day for each player, empire and kind. */
     private static boolean toldToday(MinecraftServer server, ServerPlayer by, String empireId, String kind) {
         long today = WorldClock.day(server);
-        told.values().removeIf(day -> day != today);
-        return told.put(by.getUUID() + "|" + empireId + "|" + kind, today) == null;
+        Map<String, Long> t = told.get();
+        t.values().removeIf(day -> day != today);
+        return t.put(by.getUUID() + "|" + empireId + "|" + kind, today) == null;
     }
 
     /** Whether the last deed toward this empire would have moved it and moved nothing. Asked once. */
