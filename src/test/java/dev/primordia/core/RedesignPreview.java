@@ -167,18 +167,20 @@ public final class RedesignPreview {
         return switch (view) {
             case "mouth" -> LookPreview.Cam.orbit(new Vec3(0, 1.25, 1.2), 135, 10, 3.4, ox, oy, cw, ch);
             case "head" -> LookPreview.Cam.orbit(new Vec3(0, 1.55, 0.95), 135, 10, 3.9, ox, oy, cw, ch);
-            case "nmouth" -> LookPreview.Cam.orbit(new Vec3(0, 0.62, 1.4), 140, 12, 3.9, ox, oy, cw, ch);
+            case "nmouth" -> LookPreview.Cam.orbit(new Vec3(0, 0.66, 1.3), 135, 10, 3.2, ox, oy, cw, ch);
             case "nthroat" -> LookPreview.Cam.orbit(new Vec3(0, 0.62, 1.05), 104, 1, 2.7, ox, oy, cw, ch);
+            case "display" -> LookPreview.Cam.orbit(new Vec3(0, 1.35, 0.1), 118, 14, 5.6, ox, oy, cw, ch);
             case "nleg" -> LookPreview.Cam.orbit(new Vec3(0, 0.4, 0.15), 122, 9, 3.5, ox, oy, cw, ch);
             case "side" -> LookPreview.Cam.orbit(new Vec3(0, 0.75, 0.0), 108, 8, 6.0, ox, oy, cw, ch);
             case "rear" -> LookPreview.Cam.orbit(new Vec3(0, 1.35, -1.5), 48, 26, 4.6, ox, oy, cw, ch);
             case "top" -> LookPreview.Cam.orbit(new Vec3(0, 1.1, 0.0), 150, 42, 8.2, ox, oy, cw, ch);
-            default -> LookPreview.Cam.orbit(new Vec3(0, 1.3, -0.05), 122, 22, 4.6, ox, oy, cw, ch);
+            default -> LookPreview.Cam.orbit(new Vec3(0, 1.0, -0.05), 122, 24, 4.6, ox, oy, cw, ch);
         };
     }
 
     static void sheet(String category, String title, File out) throws IOException {
         List<Entry> list = ENTRIES.values().stream().filter(e -> e.category.equals(category)).toList();
+        if (list.isEmpty()) return; // the manifest covers only the generators run since it was last written
         int cw = 360, ch = 300, cols = Math.min(Integer.getInteger("primordia.cols", 4), list.size()), rows = (list.size() + cols - 1) / cols, top = 46;
         LookPreview r = new LookPreview(cw * cols, ch * rows);
         for (int i = 0; i < list.size(); i++) {
@@ -338,7 +340,8 @@ public final class RedesignPreview {
         String[][] sheets = {{"legs", "Legs"}, {"arms", "Arms and wings"}, {"mouths", "Mouths"}, {"head", "Head: horns, ears, crests"},
                 {"back", "Back and body"}, {"tail", "Tails and fins"}, {"eyes", "Eyes"}, {"forms", "Head and body forms"},
                 {"nether1", "Nether parts: Cinder Hide, Hollow Bones, Slag Plates, Magma Treads (tiers I, II, III)"},
-                {"nether2", "Nether parts: Fungal Maw, Warp Gland, Soul Howl, Thermal Sails (tiers I, II, III)"}};
+                {"nether2", "Nether parts: Fungal Maw, Warp Gland, Soul Howl, Thermal Sails (tiers I, II, III)"},
+                {"hush", "Hush parts"}, {"ring", "Planet parts: Verdance, Loft, Selke, Scald, Brumal"}};
         int n = 1;
         for (String[] s : sheets) {
             if (only.isEmpty() || only.contains(s[0])) sheet(s[0], s[1], new File(out, "parts-" + n + "-" + s[0] + ".png"));

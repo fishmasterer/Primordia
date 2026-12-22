@@ -278,6 +278,7 @@ public final class Primordia {
         dev.primordia.neoforge.wild.FirstNeighbours.register();
         dev.primordia.neoforge.voice.Voices.register();
         dev.primordia.neoforge.form.Forms.register();
+        dev.primordia.neoforge.entity.Handling.register();
         dev.primordia.neoforge.stage.Stages.register();
         dev.primordia.neoforge.tidepool.TidePool.register();
         dev.primordia.neoforge.form.ActiveAbilities.register();

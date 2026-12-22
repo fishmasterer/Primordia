@@ -775,8 +775,24 @@ public final class TribeWorkGameTests {
     }
 
     /** A Watch Post shoots at monsters in range and not at anything else, and the tribe's guards hold its foot. */
-    @GameTest(template = "floor", batch = "tribe_hut_watch")
+    @GameTest(template = "floor", batch = "tribe_hut_watch", timeoutTicks = 200)
     public static void aWatchPostShootsAndGuardsHoldIt(GameTestHelper helper) {
+        // The zombie stands past the test's own floor, often in the next chunk: until that chunk's entities have loaded,
+        // nothing added there can be found, and the post had nothing to shoot at.
+        var level = helper.getLevel();
+        var chunk = new net.minecraft.world.level.ChunkPos(helper.absolutePos(new BlockPos(4, 1, 4)).offset(7, 0, 0));
+        boolean held = level.setChunkForced(chunk.x, chunk.z, true);
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(level.areEntitiesLoaded(chunk.toLong())
+                && level.isPositionEntityTicking(chunk.getWorldPosition()), "Waiting for the ground to load")).thenExecute(() -> {
+            try {
+                watchPostShoots(helper);
+            } finally {
+                if (held) level.setChunkForced(chunk.x, chunk.z, false);
+            }
+        }).thenSucceed();
+    }
+
+    private static void watchPostShoots(GameTestHelper helper) {
         var level = helper.getLevel();
         @SuppressWarnings("removal") ServerPlayer chief = TestPlayers.mock(helper);
         List<CreatureEntity> kin = new ArrayList<>();
@@ -818,7 +834,6 @@ public final class TribeWorkGameTests {
         level.setBlockAndUpdate(out.below(), Blocks.AIR.defaultBlockState());
         takeDown(helper, post);
         cleanUp(helper, t);
-        helper.succeed();
     }
 
     /** The chief packs a finished hut up and stakes it again: no food, no blocks left behind, and it works again when it stands. */
