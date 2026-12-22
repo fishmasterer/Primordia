@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Function;
 
@@ -18,13 +19,18 @@ public final class PartCategories {
         ALL("All parts"),
         MOUTHS("Mouths"),
         EYES("Eyes"),
+        EARS("Ears and feelers"),
+        HEAD("Head shapes"),
+        BODY("Body shapes"),
+        KITS("Whole bodies"),
         LEGS("Legs"),
         ARMS("Arms"),
-        WINGS_FINS("Wings and fins"),
+        WINGS("Wings"),
+        FINS("Fins"),
+        TAILS("Tails"),
         WEAPONS("Horns and weapons"),
-        ARMOUR("Armour"),
-        BODY("Body and head"),
-        SENSES("Senses and looks");
+        ARMOUR("Hides and armour"),
+        CRESTS("Crests and glows");
 
         public final String title;
 
@@ -34,7 +40,7 @@ public final class PartCategories {
         public String key() { return "editor.cat." + name().toLowerCase(Locale.ROOT); }
     }
 
-    /** Where a part goes: by slot first, then a detail part by what it does (attack, defence, or senses). */
+    /** Where a part goes: by slot first, then a detail part by where it sits, then by what it does (attack, defence, or looks). */
     public static Category of(PartDefinition d) {
         String path = d.id().substring(d.id().indexOf(':') + 1);
         switch (d.slot().kind()) {
@@ -42,16 +48,26 @@ public final class PartCategories {
             case EYES: return Category.EYES;
             case LEG: return Category.LEGS;
             case ARM: return Category.ARMS;
-            case WING: case FIN: return Category.WINGS_FINS;
-            case BODY: return path.startsWith("body_") ? Category.ARMOUR : Category.BODY;
+            case WING: return Category.WINGS;
+            case FIN: return Category.FINS;
+            case BODY: return path.startsWith("kit_") ? Category.KITS : path.startsWith("torso_") || path.startsWith("hollow_") ? Category.BODY : Category.ARMOUR;
             default: break;
         }
-        if (path.startsWith("head_")) return Category.BODY;
-        if (path.startsWith("tail_fins")) return Category.WINGS_FINS;
+        if (path.startsWith("head_")) return Category.HEAD;
+        if (path.startsWith("tail_") || path.startsWith("detail_tail_")) return Category.TAILS;
+        if (path.startsWith("ear_") || path.startsWith("ears_") || path.endsWith("antennae") || path.endsWith("barbels")) return Category.EARS;
         Stats s = d.stats();
         if (s.attack() > 0 || !d.moves().isEmpty()) return Category.WEAPONS;
         if (s.defence() > s.perception()) return Category.ARMOUR;
-        return Category.SENSES;
+        return Category.CRESTS;
+    }
+
+    /** The climates only planets have ({@code dev.primordia.core.wild.Climate}). */
+    private static final Set<String> PLANETS = Set.of("primordia:is_hush", "primordia:is_selke", "primordia:is_scald", "primordia:is_brumal", "primordia:is_verdance", "primordia:is_loft");
+
+    /** Whether a part can only be found on other planets, so it isn't listed until the player is in the Space stage or has it. */
+    public static boolean fromSpace(PartDefinition d) {
+        return d.unlock().type().id().equals("alien") || PLANETS.contains(d.unlock().where());
     }
 
     /**

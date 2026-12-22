@@ -189,6 +189,17 @@ public final class TownRaids {
         return Optional.ofNullable(active.get().get(town));
     }
 
+    /** Whether a raid on this town is being fought round here. */
+    public static boolean around(MinecraftServer server, UUID town, net.minecraft.world.level.Level level, Vec3 at) {
+        if (raidOn(town).isEmpty()) return false;
+        return TownSavedData.get(server).get(town).filter(t -> near(t, level, at)).isPresent();
+    }
+
+    /** Within a town's defended ground: as near the Hall as its members must be to be home. */
+    static boolean near(Town t, net.minecraft.world.level.Level level, Vec3 at) {
+        return t.hall().dim().equals(level.dimension().location().toString()) && at.distanceTo(Vec3.atCenterOf(hall(t))) <= TownRaidRules.PRESENT;
+    }
+
     public static boolean enabled(MinecraftServer server) {
         return PrimordiaConfig.get(PrimordiaConfig.RAIDS) && PrimordiaConfig.get(PrimordiaConfig.RIVALS) && PrimordiaConfig.hostileAllowed(server);
     }

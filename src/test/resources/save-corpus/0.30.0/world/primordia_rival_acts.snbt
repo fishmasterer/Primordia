@@ -1,0 +1,13 @@
+{
+    DataVersion: 1,
+    AbsorbedBy: {},
+    LastAct: {
+        5bdc0a69-9479-5a46-24d8-55a2a19f2fd7: 0L,
+        5bdc0a69-9488-9c89-fc9d-795d6b561356: 0L,
+        984afddc-930e-5270-e360-afe83e2fe349: 0L
+    },
+    Partner: {
+        984afddc-930e-5270-e360-afe83e2fe349: [I; 1541147241, -1802986359, -56788643, 1800803158]
+    },
+    Pending: {}
+}

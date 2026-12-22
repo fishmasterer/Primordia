@@ -193,18 +193,19 @@ public final class MoneyGameTests {
         helper.succeed();
     }
 
-    /** Someone already in Voyage hears once that its prices changed; anyone else never needs to. */
+    /** Someone already in Civilization or Voyage hears once that prices changed; anyone earlier never needs to. */
     @GameTest(template = "floor", batch = "money_notice", timeoutTicks = 100)
     public static void theChangeIsToldOnce(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper), q = TestPlayers.mock(helper);
         Town town = town(helper, p, "Newsworth");
-        helper.assertTrue(Stages.enter(p, Stage.VOYAGE), "In Voyage");
         var saved = MoneyData.KIND.get(p.server).get();
         try {
             // Joining as mocks may have told them already.
             MoneyData.KIND.get(p.server).update(b -> new dev.primordia.core.money.Bank(b.purses(), b.funds(), b.changed(), java.util.Set.of()));
-            helper.assertTrue(Money.loggedIn(p) && !Money.loggedIn(p), "In Voyage: once");
-            helper.assertTrue(!Money.loggedIn(q), "Not in Voyage: never");
+            helper.assertTrue(Money.loggedIn(p) && !Money.loggedIn(p), "In Civilization: once");
+            MoneyData.KIND.get(p.server).update(b -> new dev.primordia.core.money.Bank(b.purses(), b.funds(), b.changed(), java.util.Set.of()));
+            helper.assertTrue(Stages.enter(p, Stage.VOYAGE) && Money.loggedIn(p) && !Money.loggedIn(p), "In Voyage: once");
+            helper.assertTrue(!Money.loggedIn(q), "Before both: never");
         } finally {
             MoneyData.KIND.get(p.server).update(b -> saved);
             raze(helper, town);

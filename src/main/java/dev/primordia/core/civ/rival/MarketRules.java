@@ -6,14 +6,14 @@ import java.util.Set;
 
 /**
  * The market keeper sells its city's speciality (living-won-cities-design.md, part 1; after Mount & Blade's town
- * markets): a few lots a day for emeralds, cheapest in the cities you hold and cheapest of all in a Partner city.
+ * markets): a few lots a day, cheapest in the cities you hold and cheapest of all in a Partner city.
  */
 public final class MarketRules {
     private MarketRules() {}
 
     /** Lots the keeper sells a town each day, refilled on the town's next online day. */
     public static final int LOTS_PER_DAY = 4;
-    /** Emeralds a lot costs: a free city, a city you hold, a Partner city. */
+    /** What a lot costs, in money: a free city, a city you hold, a Partner city. */
     public static final int FREE_PRICE = 4, HELD_PRICE = 3, PARTNER_PRICE = 2;
 
     private static final Set<String> PRECIOUS = Set.of("minecraft:iron_ingot", "minecraft:copper_ingot", "minecraft:redstone",
@@ -25,7 +25,7 @@ public final class MarketRules {
         return PRECIOUS.contains(item) ? 8 : 16;
     }
 
-    /** A lot's price in emeralds, or empty if the city won't sell to you (relation at or below hostile). */
+    /** A lot's price in money, or empty if the city won't sell to you (relation at or below hostile). */
     public static OptionalInt price(int relation, Optional<HeldKind> held) {
         if (relation <= RivalCityRules.HOSTILE) return OptionalInt.empty();
         if (held.isEmpty()) return OptionalInt.of(FREE_PRICE);

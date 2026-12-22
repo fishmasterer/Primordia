@@ -6,7 +6,9 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.MarketRules;
 import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.money.MoneyRules;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.money.Money;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -21,7 +23,7 @@ import net.minecraft.world.item.Items;
 import java.util.OptionalInt;
 
 /**
- * The market keeper sells its city's speciality for emeralds (living-won-cities-design.md part 1): a few lots a day
+ * The market keeper sells its city's speciality for money (living-won-cities-design.md part 1): a few lots a day
  * to each town, at a price set by how the town stands with the city. Kept in the town's standing under "market".
  */
 public final class KeeperMarket {
@@ -43,7 +45,7 @@ public final class KeeperMarket {
         int left = left(server, c, t);
         String lot = MarketRules.lotSize(c.speciality()) + " " + RivalCityWorld.itemName(c.speciality());
         return left == 0 ? "Sold out of " + RivalCityWorld.itemName(c.speciality()) + " for you today."
-                : "Use me with emeralds to buy " + lot + " for " + price.getAsInt() + " (" + left + " left today).";
+                : lot + " for " + Money.text(price.getAsInt()).getString() + " (" + left + " left today).";
     }
 
     static OptionalInt price(MinecraftServer server, RivalCity c, Town t) {
@@ -52,8 +54,8 @@ public final class KeeperMarket {
         return MarketRules.price(RivalCities.relation(server, c, t), s.held().map(CityStanding.Held::kind));
     }
 
-    /** Buys one lot with the emeralds in hand, if the keeper sells and has a lot left. */
-    public static boolean buy(ServerPlayer p, RivalCity c, Town t, ItemStack emeralds) {
+    /** Buys one lot from the player's purse, if the keeper sells and has a lot left. */
+    public static boolean buy(ServerPlayer p, RivalCity c, Town t) {
         MinecraftServer server = p.server;
         OptionalInt price = price(server, c, t);
         if (price.isEmpty()) {
@@ -64,13 +66,12 @@ public final class KeeperMarket {
             p.displayClientMessage(Component.literal(offer(server, c, t)).withStyle(ChatFormatting.GRAY), true);
             return false;
         }
-        if (!emeralds.is(Items.EMERALD) || emeralds.getCount() < price.getAsInt()) {
-            Notify.bar(p, Notify.Tone.NOTE, "civ.keeper_market.lot_costs_emeralds", price.getAsInt());
-            return false;
-        }
         Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(c.speciality()));
         if (item == Items.AIR) return false;
-        emeralds.shrink(price.getAsInt());
+        if (!Money.pay(p, price.getAsInt(), MoneyRules.MARKET)) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.no_money", Money.text(price.getAsInt()));
+            return false;
+        }
         ItemStack goods = new ItemStack(item, MarketRules.lotSize(c.speciality()));
         if (!p.getInventory().add(goods)) p.drop(goods, false);
         long online = TownSavedData.get(server).onlineDays(t.id());
@@ -79,12 +80,12 @@ public final class KeeperMarket {
         int sold = s.progress(ROUTE, DAY) == online ? s.progress(ROUTE, SOLD) : 0;
         data.put(s.withProgress(ROUTE, DAY, (int) online).withProgress(ROUTE, SOLD, sold + 1));
         p.level().playSound(null, p.blockPosition(), dev.primordia.neoforge.sound.PrimordiaSounds.CITY_AGREES.get(), SoundSource.NEUTRAL, 0.6f, 1.2f);
-        Notify.news(p, Notify.Tone.HINT, "civ.keeper_market.bought_for_emeralds_left", MarketRules.lotSize(c.speciality()), RivalCityWorld.itemName(c.speciality()), price.getAsInt(), left(server, c, t));
+        Notify.news(p, Notify.Tone.HINT, "civ.keeper_market.bought_left", MarketRules.lotSize(c.speciality()), RivalCityWorld.itemName(c.speciality()), Money.text(price.getAsInt()), left(server, c, t));
         return true;
     }
 
     /**
-     * The keeper buys a Keepsake for emeralds (creature loot, step 4). A city your town holds pays by how it joined:
+     * The keeper buys a Keepsake (creature loot, step 4). A city your town holds pays by how it joined:
      * Coin cities take anything at a fair rate, Blade cities want Taken fangs, claws and horns, Lantern cities Given
      * feathers and glands. Rarer creatures' pieces are worth more everywhere.
      */
@@ -93,10 +94,9 @@ public final class KeeperMarket {
         if (d == null) return 0;
         int price = dev.primordia.core.remains.KeepsakeUses.cityPrice(mark(p.server, c, t), d.family(), d.parsedStamp(), d.parsedRank());
         held.shrink(1);
-        ItemStack pay = new ItemStack(Items.EMERALD, price);
-        if (!p.getInventory().add(pay)) p.drop(pay, false);
+        Money.earn(p, price, MoneyRules.KEEPSAKE);
         Notify.news(p, Notify.Tone.NEWS, "remains.keeper.bought", c.name(),
-                dev.primordia.core.remains.Keepsakes.title(dev.primordia.neoforge.progress.Progression.prettyPart(d.part()), d.speciesName()), price);
+                dev.primordia.core.remains.Keepsakes.title(dev.primordia.neoforge.progress.Progression.prettyPart(d.part()), d.speciesName()), Money.text(price));
         return price;
     }
 

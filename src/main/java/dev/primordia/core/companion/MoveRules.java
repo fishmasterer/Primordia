@@ -124,7 +124,13 @@ public final class MoveRules {
         QUAKE(Weight.HEAVY, Pose.REAR_UP),
         /** A boss's shield breakers, for someone who won't stop bracing: a crunch that glints red, or a shove without the jaws for it. */
         BREAK_CRUNCH(Weight.HEAVY, Pose.REAR_BACK),
-        SHOVE(Weight.HEAVY, Pose.HEAD_LOW);
+        SHOVE(Weight.HEAVY, Pose.HEAD_LOW),
+        /** A giant or apex starting a new phase ({@link BossPhases}): a roar that harms nobody and throws everyone back. */
+        FURY(Weight.LIGHT, Pose.REAR_UP),
+        /** A worn-down giant's answer to a shooter: a clod of earth in a high arc. Walk out from under it. */
+        EARTH(Weight.HEAVY, Pose.REAR_UP),
+        /** Undertow's signature ({@link WaterAndAir}): draws in everyone near, ready to be bitten. Be out of its reach. */
+        PULL(Weight.SIGNATURE, Pose.REAR_BACK);
 
         public final Weight weight;
         public final Pose pose;
@@ -184,6 +190,9 @@ public final class MoveRules {
             case BREAK_CRUNCH -> new Shape(Area.CONE, 60, 1.5, 1.75, 0.4, 0, true, false);
             case SHOVE -> new Shape(Area.CONE, 90, 1.7, 1.0, 1.8, 0.2, true, false);
             case QUAKE -> new Shape(Area.RING, 360, BossReach.QUAKE_RANGE, 0.5, 1.2, 0.4, true, false);
+            case FURY -> new Shape(Area.RING, 360, BossPhases.ROAR_REACH, 0, 0, BossPhases.ROAR_LIFT, false, false);
+            case PULL -> new Shape(Area.RING, 360, WaterAndAir.PULL_REACH, 0, 0, 0, false, false);
+            case EARTH -> new Shape(Area.CONE, SNAP_CONE, 1.0, 0.8, 0.5, 0.1, false);
             case CHARGE -> new Shape(Area.LINE, 0, 1.5, 1.4, 2.0, 0, true, false);
             case PIN -> new Shape(Area.CONE, 90, 1.2, 0.5, 0, 0, false);
             case GUARD -> new Shape(Area.CONE, 360, 6.0, 0, 0, 0, false);
@@ -196,7 +205,7 @@ public final class MoveRules {
     /** Whether a move sweeps up whoever stands near, not only the one it is aimed at. */
     public static boolean wide(Kind k) {
         return switch (k) {
-            case GORE_SWEEP, DOUBLE_SWIPE, TAIL_SLAM, STOMP, QUAKE, CHARGE -> true;
+            case GORE_SWEEP, DOUBLE_SWIPE, TAIL_SLAM, STOMP, QUAKE, CHARGE, FURY, PULL -> true;
             default -> false;
         };
     }
@@ -315,7 +324,7 @@ public final class MoveRules {
     public static int duration(Kind k, Phase p, Tempo tempo, boolean relaxed) {
         return switch (p) {
             case TELL -> {
-                int ticks = k.weight.tell(tempo);
+                int ticks = k == Kind.FURY ? BossPhases.ROAR_TELL_TICKS : k.weight.tell(tempo);
                 yield relaxed && tempo != Tempo.TAME ? (int) Math.ceil(ticks * RELAXED_TELL) : ticks;
             }
             case RECOVERY -> k.weight.recovery;

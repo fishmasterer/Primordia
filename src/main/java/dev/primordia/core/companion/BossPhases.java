@@ -1,0 +1,135 @@
+package dev.primordia.core.companion;
+
+import dev.primordia.core.companion.MoveRules.Kind;
+import dev.primordia.core.companion.MoveRules.Weight;
+import dev.primordia.core.progress.StageGoals;
+
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+
+/**
+ * How a boss fights harder as it is worn down. Giants have two phases and apexes three; each new one starts with a
+ * roar that throws everyone back. An alpha has one, and calls its herd at half health. From its second phase an apex
+ * chains two moves with one longer rest after them, and in its third it has a {@link Signature}. No wind-up ever gets
+ * shorter. Pure rules; {@code neoforge.entity.BossPhase} and {@code BossBrain} run them.
+ */
+public final class BossPhases {
+    private BossPhases() {}
+
+    /** How a boss's fight is divided. */
+    public enum Plan {
+        /** The same from start to end. */
+        PLAIN,
+        /** One phase, and a call to the herd. */
+        ALPHA, GIANT, APEX
+    }
+
+    /** Health at which a giant's second phase starts, and an apex's second and third. */
+    public static final double GIANT_SECOND = 0.5, APEX_SECOND = 0.66, APEX_THIRD = 0.33;
+    /** Health at which an alpha calls its herd, and how far off it is heard. */
+    public static final double ALPHA_CALLS = 0.5, CALL_RANGE = 16;
+
+    /** The phase a boss with this share of its health is in, from 1. */
+    public static int phase(Plan plan, double health) {
+        return switch (plan) {
+            case GIANT -> health <= GIANT_SECOND ? 2 : 1;
+            case APEX -> health <= APEX_THIRD ? 3 : health <= APEX_SECOND ? 2 : 1;
+            default -> 1;
+        };
+    }
+
+    // ---- the roar between phases ----------------------------------------------------------------------------
+
+    /** Its wind-up (1.5 s), how far it carries past the body, and how far it throws whoever hears it, blocks. */
+    public static final int ROAR_TELL_TICKS = 30;
+    public static final double ROAR_REACH = 8, ROAR_PUSH = 6;
+    /** The upward part of that throw, blocks per tick. */
+    public static final double ROAR_LIFT = 0.3;
+
+    // ---- a giant's second phase -----------------------------------------------------------------------------
+
+    /** Its stomp lands a second ring this long after the first. */
+    public static final int SECOND_RING_TICKS = 10;
+    /** The earth it throws hits everyone this close to where it lands, blocks. */
+    public static final double EARTH_RADIUS = 1.5;
+
+    // ---- chains ---------------------------------------------------------------------------------------------
+
+    /** A chain ends in the longer of its two rests, longer by half. */
+    public static final double CHAIN_REST = 1.5;
+    /** In its last phase an apex rests this share of the usual. */
+    public static final double LAST_REST = 0.75;
+    /** The shortest rest a heavy move can end in, which still counts as an opening. */
+    public static final int SHORTEST_OPENING_TICKS = (int) Math.round(Weight.HEAVY.recovery * LAST_REST);
+
+    public static boolean chains(Plan plan, int phase) { return plan == Plan.APEX && phase >= 2; }
+
+    /** Whether {@code second} may follow {@code first} in a chain: another move, and no second red one. */
+    public static boolean follows(Kind first, Kind second) { return first != second && !(red(first) && red(second)); }
+
+    /** Whether a move glints red: it can't be braced or parried. */
+    public static boolean red(Kind k) { return !MoveRules.shape(k).blockable(); }
+
+    /** Ticks an apex rests after a move, or after a chain whose longer rest is {@code rest}. */
+    public static int rest(Plan plan, int phase, int rest, boolean chain) {
+        return (int) Math.round(rest * (chain ? CHAIN_REST : 1) * (plan == Plan.APEX && phase >= 3 ? LAST_REST : 1));
+    }
+
+    // ---- signatures -----------------------------------------------------------------------------------------
+
+    /** The least time between the starts of two signatures (15 s). */
+    public static final int SIGNATURE_EVERY_TICKS = 300;
+    /** The rest after one (2 s): always the same, however few of its moves it got to make. */
+    public static final int SIGNATURE_REST_TICKS = 40;
+    /** With its target further off than this it breaks off its signature, blocks. */
+    public static final double SIGNATURE_RANGE = 24;
+
+    /** An apex's own string of moves for its last phase. Each has its full wind-up and is aimed anew. */
+    public enum Signature {
+        /** Redcrag Ravager: up to three charges. A wall stuns it whichever it is making. */
+        CHARGES(StageGoals.CHARGE_MAX, Kind.CHARGE, Kind.CHARGE, Kind.CHARGE),
+        /** Vinefang Stalker: a fan of quills, then a pounce. */
+        QUILLS_POUNCE(Shot.QUILLS.range, Kind.QUILL_FAN, Kind.POUNCE),
+        /** Frostmane Colossus: a stomp that lands two rings, then its tusks. */
+        RINGS_SWEEP(0, Kind.STOMP, Kind.GORE_SWEEP),
+        /** Ashen Ribwalker: a howl that slows, then a gliding leap. A hit in the air still brings it down. */
+        HOWL_LEAP(CreatureTactics.ROAR_RANGE, Kind.ROAR, Kind.POUNCE),
+        /** Undertow: a pull that draws everyone in, then a bite. */
+        PULL_BITE(WaterAndAir.PULL_REACH, Kind.PULL, Kind.SNAP),
+        /** Highwing: a dive, then its talons. */
+        DIVE_RAKE(StageGoals.CHARGE_MAX, Kind.CHARGE, Kind.DOUBLE_SWIPE),
+        /** Any other apex: the heaviest move its parts give it, twice. */
+        HEAVIEST(0);
+
+        /** How far off it may start, blocks; 0 for within reach. */
+        private final double from;
+        private final List<Kind> moves;
+
+        Signature(double from, Kind... moves) {
+            this.from = from;
+            this.moves = List.of(moves);
+        }
+
+        /** Its moves, for a body with these. */
+        public List<Kind> moves(List<Kind> body) { return this == HEAVIEST ? Collections.nCopies(2, heaviest(body)) : moves; }
+
+        public boolean starts(List<Kind> body, boolean inReach, double distance) {
+            double far = this == HEAVIEST && heaviest(body) == Kind.CHARGE ? StageGoals.CHARGE_MAX : from;
+            return far == 0 ? inReach : distance <= far;
+        }
+    }
+
+    /** The hardest close move a body's parts give it, or the charge every apex has. */
+    public static Kind heaviest(List<Kind> body) {
+        return body.stream().filter(k -> MoveRules.MELEE_PART_MOVES.contains(k) && k.weight != Weight.LIGHT)
+                .max(Comparator.comparingDouble(k -> MoveRules.shape(k).damage())).orElse(Kind.CHARGE);
+    }
+
+    // ---- more players ---------------------------------------------------------------------------------------
+
+    /** Each player after the first who hurts it makes it this much tougher for that fight: max health, and with it the stagger bar. */
+    public static final double PLAYER_ADDS = 0.6;
+
+    public static double toughness(int players) { return PLAYER_ADDS * Math.max(0, players - 1); }
+}

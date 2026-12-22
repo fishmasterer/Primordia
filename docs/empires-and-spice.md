@@ -28,7 +28,7 @@ in the project's `research/voyage.md`, "Empires and spice". Every name here is a
 
 ## Credits
 
-Every Voyage price and payout is in credits: a number, never an item. "Credits" is a placeholder: the word stands in the
+Every price and payout in Civilization and Voyage is in credits: a number, never an item. "Credits" is a placeholder: the word stands in the
 lang file once, as `primordia.ui.money.name`, and `MoneyTests` keeps it that way.
 
 - **Purse.** Each player has one, from 0 to 1,000,000,000, saved by player in `primordia_money`, so death and a new stage
@@ -40,9 +40,12 @@ lang file once, as `primordia.ui.money.name`, and `MoneyTests` keeps it that way
   listed with who made them. The leader alone (`Act.LEAD`) may pay some out to a
   member who is online, themselves included, so route income can buy ships and licences too. When someone who may spend it buys for the town, the fund pays if it holds the whole price,
   else their own purse does; a price is never split. Licences, ships and spice always come from the buyer's purse.
-- **Emeralds** change into credits at a Trade Post, one for one and never back, up to `emeraldsADay` (64) for each player
-  each day. No price or payout in Voyage is an emerald. Emeralds a route had already sent to a pad before this still
-  unload there.
+- **In Civilization** a market keeper sells its goods for credits and pays credits for Keepsakes, and the Fair's buyers pay
+  the town fund.
+- **Emeralds** change into credits at a Trade Post or a rival city's market keeper, one for one and never back, up to
+  `emeraldsADay` (64) for each player each day. No price or payout is an emerald. It is still a gem: the third grade of
+  bead, a treasure for the Town Chest beside gold and diamonds, the trader's mark on a Job Board, and a find in old sites.
+  Emeralds a route had already sent to a pad before this still unload there.
 - **In code** every move goes through `neoforge/money/Money`, over the rules in `core/money`, and posts a `MoneyEvent`
   with a reason. Nothing else keeps a balance or takes an item as money. `/primordia money give <n>` is for ops.
 

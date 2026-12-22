@@ -992,8 +992,8 @@ public final class RivalCityWorld {
     }
 
     /**
-     * The market keeper: use it holding emeralds to buy, a Keepsake to sell it, or a full crate (on an open route) to
-     * deliver it; otherwise it talks on its own screen, where trade routes open and deals are signed (playtest 19 Dec:
+     * The market keeper: use it holding a Keepsake to sell it, or a full crate (on an open route) to
+     * deliver it; otherwise it talks on its own screen, where its goods are bought, emeralds are changed, trade routes open and deals are signed (playtest 19 Dec:
      * routes open here only, not at the Town Hall).
      */
     static void keeperUsed(ServerPlayer p, UUID city, net.minecraft.world.item.ItemStack held, Entity keeper) {
@@ -1005,7 +1005,7 @@ public final class RivalCityWorld {
         boolean open = town.isPresent() && TradeRoutes.isOpen(p.server, city, town.get().id());
         if (town.isPresent() && !p.isSecondaryUseActive()) {
             if (held.is(net.minecraft.world.item.Items.EMERALD)) {
-                KeeperMarket.buy(p, c, town.get(), held);
+                CityTalk.keeper(p, c, keeper); // to change them, never to hand them over as a crate
                 return;
             }
             if (held.getItem() instanceof dev.primordia.neoforge.remains.KeepsakeItem) {

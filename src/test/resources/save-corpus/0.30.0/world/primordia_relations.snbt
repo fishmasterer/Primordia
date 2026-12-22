@@ -1,0 +1,114 @@
+{
+    DataVersion: 1,
+    Loyalty: [],
+    Relations: [
+        {
+            A: "city:0287f1a1-7379-0aab-df91-e1a3de3b9420",
+            B: "town:c12be2d5-ef1a-46aa-bfd9-411b6cf09d2b",
+            Meter: -10,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "city:0287f1a1-7388-4cee-b757-055ea7f2779f",
+            B: "town:c12be2d5-ef1a-46aa-bfd9-411b6cf09d2b",
+            Meter: -10,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "city:0287f1a1-7397-8f31-8f1c-291971a95b1e",
+            B: "town:c12be2d5-ef1a-46aa-bfd9-411b6cf09d2b",
+            Meter: -10,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "city:465cffdc-b506-0960-97c1-432af57e24f9",
+            B: "town:d0b8ad6a-3763-4aa0-999a-a3bf6d47e25e",
+            Meter: -60,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "city:5bdc0a69-9479-5a46-24d8-55a2a19f2fd7",
+            B: "town:9fddcec9-996f-44fa-9ae4-1374d0a2319b",
+            Meter: -30,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "city:645077e7-f42e-8e96-004d-b4810ff33a67",
+            B: "town:c12be2d5-ef1a-46aa-bfd9-411b6cf09d2b",
+            Meter: -40,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "city:645077e7-f43d-d0d9-d812-d83bd9aa1de6",
+            B: "town:c12be2d5-ef1a-46aa-bfd9-411b6cf09d2b",
+            Meter: -10,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "city:645077e7-f44d-131c-afd7-fbf6a3610165",
+            B: "town:c12be2d5-ef1a-46aa-bfd9-411b6cf09d2b",
+            Meter: -10,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "city:a0bf6b5a-f2c3-86c0-bed6-0ec6ac83edd9",
+            B: "town:c12be2d5-ef1a-46aa-bfd9-411b6cf09d2b",
+            Meter: -10,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "player:1593a2a1-c25d-4fbb-aa91-e988eddf20c7",
+            B: "species:b57c402d-1195-559d-feaf-aed6728ebee9",
+            Meter: -15,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "player:1b4f9664-6496-4d41-894e-b50da255be77",
+            B: "species:a71d8e97-f94d-46e0-90d6-c9e19196c356",
+            Meter: -3,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "player:2fbb30c9-8a98-480b-8224-dd35b76810bb",
+            B: "species:b57c402d-1195-559d-feaf-aed6728ebee9",
+            Meter: 20,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "player:6f6fc025-6e7e-4ec0-805f-e9b32a1d9f96",
+            B: "species:237d3d27-576c-8ce7-366c-2da8e7d75e0f",
+            Meter: -15,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "player:79f87376-d827-4c44-9d23-f43b7bc13ca1",
+            B: "species:82e56664-128d-f853-831d-9210a82e938d",
+            Meter: -12,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "player:8f92d976-0a34-4a5e-8342-f4adb237c0df",
+            B: "species:4f96ee85-6f48-2a62-df91-0f02d13787e1",
+            Meter: 20,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "player:99b1bc73-ba19-4eb9-9ff1-0e413d1eb071",
+            B: "species:120b2d55-ebc3-3714-abfb-451e864f7225",
+            Meter: -3,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "player:cdca43d5-ebe9-437a-a281-7207637ed238",
+            B: "species:b57c402d-1195-559d-feaf-aed6728ebee9",
+            Meter: 20,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "player:de26f2f9-ca5b-4eae-9c6b-30e5fe1d573f",
+            B: "species:a71d8e97-f94d-46e0-90d6-c9e19196c356",
+            Meter: -3,
+            Stance: "NEUTRAL"
+        }
+    ]
+}

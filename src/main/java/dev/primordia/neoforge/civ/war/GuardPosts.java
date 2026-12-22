@@ -106,8 +106,13 @@ public final class GuardPosts {
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
+        TownEngines.register();
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) e.accept(GUARD_POST_ITEM.get());
+            if (e.getTabKey() != CreativeModeTabs.FUNCTIONAL_BLOCKS) return;
+            e.accept(GUARD_POST_ITEM.get());
+            e.accept(TownEngines.BALLISTA.get());
+            e.accept(TownEngines.WALL_CATAPULT.get());
+            e.accept(TownEngines.FIRE_POTS.get());
         });
         WorldClock.every(PERIOD, GuardPosts::tick);
         NeoForge.EVENT_BUS.addListener((dev.primordia.api.event.WorldClockEvent.NewDay e) -> { recovered.get().clear(); fellBack.get().clear(); });
@@ -249,6 +254,13 @@ public final class GuardPosts {
             Notify.bar(p, Notify.Tone.NOTE, "civ.guard_posts.this_post_holds_no_2");
             return;
         }
+        var engine = p.serverLevel().getBlockState(pos).getOptionalValue(GuardPostBlock.HUNG).flatMap(GuardPostBlock.Hung::engine);
+        if (engine.isPresent()) {
+            boolean works = TownEngines.placed(engine.get(), high(p.serverLevel(), pos, town.get()));
+            Notify.bar(p, works ? Notify.Tone.HINT : Notify.Tone.NOTE, works ? "civ.guard_posts.engine" : "civ.guard_posts.engine_needs_height",
+                    net.minecraft.network.chat.Component.translatable("primordia.engine." + engine.get().id), HIGH);
+            return;
+        }
         GuardRules.Kit kit = kitAt(p.serverLevel(), pos, town.get());
         Notify.bar(p, Notify.Tone.HINT, "civ.guard_posts.post", kit.displayName, (high(p.serverLevel(), pos, town.get()) ? " (high)" : ""));
     }
@@ -260,6 +272,8 @@ public final class GuardPosts {
     public static GuardRules.Kit kitAt(ServerLevel level, BlockPos pos, UUID town) {
         var state = level.getBlockState(pos);
         GuardPostBlock.Hung hung = state.is(GUARD_POST.get()) ? state.getValue(GuardPostBlock.HUNG) : GuardPostBlock.Hung.NONE;
+        // An engine's crew stays with it, on the wall or behind it.
+        if (hung.engine().isPresent()) return GuardRules.Kit.WATCHER;
         return GuardRules.kit(hung.token(), high(level, pos, town));
     }
 
@@ -331,6 +345,7 @@ public final class GuardPosts {
                 gettingUp.get().put(c.getUUID(), level.getServer().overworld().getGameTime() + GuardRules.RECOVER_TICKS);
             }
             if (gettingUp.get().containsKey(c.getUUID())) c.holdDown(PERIOD * 2);
+            if (i < here.size()) TownEngines.work(level, t, here.get(i), c);
         }
     }
 
@@ -493,7 +508,7 @@ public final class GuardPosts {
             if (c.position().distanceTo(Vec3.atBottomCenterOf(post.above())) > 1.5 && (c.getNavigation().isDone() || dev.primordia.neoforge.util.Ticks.every(c, 20)))
                 c.getNavigation().moveTo(post.getX() + 0.5, post.getY() + 1, post.getZ() + 0.5, 1.0);
             if (kit == GuardRules.Kit.WATCHER) {
-                if (cooldown == 0 && c.distanceTo(t) <= GuardRules.WATCHER_RANGE && c.hasLineOfSight(t)) {
+                if (cooldown == 0 && !TownEngines.busy(c) && c.distanceTo(t) <= GuardRules.WATCHER_RANGE && c.hasLineOfSight(t)) {
                     shoot(c, t);
                     cooldown = 30;
                 }
