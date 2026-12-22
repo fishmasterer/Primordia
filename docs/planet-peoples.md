@@ -47,7 +47,13 @@ The camp's circle, 16 blocks round its fire, is the people's ground, not a team'
 - No player breaks or places a block there, or uses a bucket, fire or bone meal, outside creative.
 - Building marks every chunk under it as somebody's (`PlanetChanges`), so a prune keeps them, and every column as used
   (`TerraChunks.used`), so a colony's turning ground and a ship's Shaper leave it as it is.
-- No colony is founded within 64 blocks (`ColonyRules.Refusal.PEOPLE`). Claim Posts aren't placed on planets at all.
+- No colony is founded within 64 blocks (`ColonyRules.Refusal.PEOPLE`).
+- Explosions (TNT, creepers, ship weapons) take none of its blocks (`ExplosionEvent.Detonate`).
+- A piston move that would push, pull or break a block across the ring's edge is refused.
+- Fluids don't spread in from outside (`HeldGroundFluidMixin` on `FlowingFluid.canSpreadTo`).
+- No chunk within 64 blocks of a camp's place, built or not, is claimed (`ClaimEvent.Claim`), and a Claim Post
+  there is refused. If land is claimed before the camp is built, the camp is skipped and the server log says so.
+- Ships with no owner (empire, Corsair, hulk) are no team's, so a camp doesn't meet them.
 
 ## Daily life
 

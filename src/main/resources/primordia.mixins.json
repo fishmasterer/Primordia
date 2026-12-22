@@ -4,7 +4,8 @@
   "package": "dev.primordia.neoforge.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "VehicleSpeedMixin"
+    "VehicleSpeedMixin",
+    "HeldGroundFluidMixin"
   ],
   "client": [
     "AbstractButtonMixin",

@@ -71,15 +71,24 @@ public final class PlanetPeoples {
 
     /** Ships standing on the ground near a camp now, so a landing is noticed once: ship id. */
     private static final ServerScoped<Set<UUID>> landed = ServerScoped.of(HashSet::new); // memory-only: what stands where now
+    /** Camps not built because claimed land lies under them, so each is logged once: planet#camp. */
+    private static final ServerScoped<Set<String>> skipped = ServerScoped.of(HashSet::new); // memory-only: a log line each
+    private static final org.slf4j.Logger LOG = com.mojang.logging.LogUtils.getLogger();
 
     public static void register() {
         WorldClock.every(PERIOD, PlanetPeoples::tick);
         NeoForge.EVENT_BUS.addListener(PlanetPeoples::onBreak);
         NeoForge.EVENT_BUS.addListener(PlanetPeoples::onPlace);
         NeoForge.EVENT_BUS.addListener(PlanetPeoples::onUse);
+        NeoForge.EVENT_BUS.addListener(PlanetPeoples::onExplode);
+        NeoForge.EVENT_BUS.addListener(PlanetPeoples::onPiston);
+        NeoForge.EVENT_BUS.addListener(PlanetPeoples::onClaim);
         NeoForge.EVENT_BUS.addListener((SpecimenEvent.Lifted e) -> lifted(e));
         NeoForge.EVENT_BUS.addListener((SpecimenEvent.Released e) -> released(e));
-        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> landed.get().clear());
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> {
+            landed.get().clear();
+            skipped.get().clear();
+        });
         PeopleMembers.register();
     }
 
@@ -193,6 +202,15 @@ public final class PlanetPeoples {
      */
     static void build(PlanetLevel level, PlanetPeople p, Camp c) {
         PlanetRecipe recipe = level.recipe();
+        // Never over claimed land: a claim made before camps were held (or by a command) keeps its blocks.
+        int reach = PeopleRules.GROUND + 8;
+        for (int cx = (c.x() - reach) >> 4; cx <= (c.x() + reach) >> 4; cx++)
+            for (int cz = (c.z() - reach) >> 4; cz <= (c.z() + reach) >> 4; cz++)
+                if (dev.primordia.neoforge.claim.Claims.map(level.getServer()).ownerAt(new dev.primordia.core.claim.ChunkRef(p.planet(), cx, cz)).isPresent()) {
+                    if (skipped.get().add(p.planet() + "#" + c.index()))
+                        LOG.warn("Primordia: camp {} of {} is not built: claimed land lies under it (chunk {}, {})", c.index(), p.planet(), cx, cz);
+                    return;
+                }
         BlockPos fire = new BlockPos(c.x(), Rivals.padY(level, c.x(), c.z()) - 1, c.z());
         BlockState ground = Building.stateOf(withNamespace(CampKit.ground(recipe, c.x(), c.z()))).orElse(null);
         BlockState under = Building.stateOf(withNamespace(recipe.palette().under())).orElse(net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState());
@@ -231,6 +249,70 @@ public final class PlanetPeoples {
         if (!(level instanceof PlanetLevel) || level.getServer() == null) return false;
         return of(level.getServer(), level.dimension().location().toString())
                 .map(p -> p.camps().stream().anyMatch(c -> horizontal(pos.getX() + 0.5, pos.getZ() + 0.5, c) <= range)).orElse(false);
+    }
+
+    /** Whether a spot is in any camp's held ground; lean, as fluids ask it each time they spread on a planet. */
+    public static boolean held(Level level, BlockPos pos) {
+        if (!(level instanceof PlanetLevel) || level.getServer() == null) return false;
+        PlanetPeople p = PlanetPeoplesData.get(level.getServer()).get().get(level.dimension().location().toString());
+        if (p == null) return false;
+        for (Camp c : p.camps()) if (PeopleRules.held(c, pos.getX() + 0.5, pos.getZ() + 0.5)) return true;
+        return false;
+    }
+
+    /** Fluid never flows into held ground from outside it: lava or water poured by the ring stays out. */
+    public static boolean fluidRefused(Level level, BlockPos from, BlockPos to) {
+        return held(level, to) && !held(level, from);
+    }
+
+    /** An explosion (TNT, a creeper, a ship's cannon) leaves held ground standing. */
+    private static void onExplode(net.neoforged.neoforge.event.level.ExplosionEvent.Detonate e) {
+        if (e.getLevel() instanceof PlanetLevel) e.getAffectedBlocks().removeIf(pos -> held(e.getLevel(), pos));
+    }
+
+    /** A piston never moves a block across the edge of held ground, either way. */
+    private static void onPiston(net.neoforged.neoforge.event.level.PistonEvent.Pre e) {
+        if (!(e.getLevel() instanceof Level level) || !(level instanceof PlanetLevel)) return;
+        boolean inside = held(level, e.getPos());
+        if (held(level, e.getFaceOffsetPos()) != inside) {
+            e.setCanceled(true);
+            return;
+        }
+        var helper = e.getStructureHelper();
+        if (helper == null || !helper.resolve()) return;
+        net.minecraft.core.Direction push = helper.getPushDirection();
+        for (BlockPos at : helper.getToPush())
+            if (held(level, at) != inside || held(level, at.relative(push)) != inside) {
+                e.setCanceled(true);
+                return;
+            }
+        for (BlockPos at : helper.getToDestroy())
+            if (held(level, at) != inside) {
+                e.setCanceled(true);
+                return;
+            }
+    }
+
+    /** No chunk within {@link PeopleRules#NO_COLONY} blocks of a camp's place, built or not, is claimed: a Claim Post, a totem or a command alike. */
+    private static void onClaim(dev.primordia.api.event.ClaimEvent.Claim e) {
+        if (nearClaim(e.getServer(), e.getChunk())) e.setCanceled(true);
+    }
+
+    static boolean nearClaim(MinecraftServer server, dev.primordia.core.claim.ChunkRef ch) {
+        if (PlanetId.ofDimension(ch.dim()).isEmpty()) return false;
+        Optional<PlanetPeople> p = of(server, ch.dim());
+        if (p.isEmpty()) {
+            // A planet open but not yet looked at this second: its people from its recipe.
+            var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, net.minecraft.resources.ResourceLocation.parse(ch.dim()));
+            if (server.getLevel(key) instanceof PlanetLevel level) p = ensure(level);
+        }
+        if (p.isEmpty()) return false;
+        int minX = ch.x() << 4, minZ = ch.z() << 4;
+        for (Camp c : p.get().camps()) {
+            int dx = Math.max(0, Math.max(minX - c.x(), c.x() - (minX + 15))), dz = Math.max(0, Math.max(minZ - c.z(), c.z() - (minZ + 15)));
+            if (dx * dx + dz * dz <= PeopleRules.NO_COLONY * PeopleRules.NO_COLONY) return true;
+        }
+        return false;
     }
 
     private static boolean refused(Entity who, Level level, BlockPos pos) {
@@ -272,26 +354,34 @@ public final class PlanetPeoples {
                 continue;
             }
             if (!landed.get().add(ship.getUUID())) continue;
-            String team = team(server, ship.owner());
-            Camp.Meeting how = c.met().get(team);
-            if (how == null) {
-                how = PeopleRules.meeting(c.trait(), p.seed(), c.index(), team);
-                Camp.Meeting first = how;
-                long day = WorldClock.day(server);
-                edit(server, p.planet(), c.index(), x -> {
-                    Camp y = x.meeting(team, first);
-                    return PeopleRules.memoryOf(first, day).map(m -> y.remember(team, m)).orElse(y);
-                });
-            }
-            for (ServerPlayer pl : level.players())
-                if (pl.distanceTo(ship) < 48 && team(server, pl.getUUID()).equals(team))
-                    Notify.bar(pl, how == Camp.Meeting.SPEARS ? Notify.Tone.DANGER : Notify.Tone.NEWS, switch (how) {
-                        case AWE -> "voyage.people.meet_awe";
-                        case FEAR -> "voyage.people.meet_fear";
-                        case SPEARS -> "voyage.people.meet_spears";
-                    }, c.name());
-            PeopleMembers.landed(level, c, ship, how);
+            land(level, p, c, ship);
         }
+    }
+
+    /** A ship has come down by a camp. Only a team's ship is met: one with no owner (an empire's, a Corsair, a hulk) is not. Whether it was. */
+    static boolean land(PlanetLevel level, PlanetPeople p, Camp c, ShipEntity ship) {
+        MinecraftServer server = level.getServer();
+        if (ship.owner() == null) return false;
+        String team = team(server, ship.owner());
+        Camp.Meeting how = c.met().get(team);
+        if (how == null) {
+            how = PeopleRules.meeting(c.trait(), p.seed(), c.index(), team);
+            Camp.Meeting first = how;
+            long day = WorldClock.day(server);
+            edit(server, p.planet(), c.index(), x -> {
+                Camp y = x.meeting(team, first);
+                return PeopleRules.memoryOf(first, day).map(m -> y.remember(team, m)).orElse(y);
+            });
+        }
+        for (ServerPlayer pl : level.players())
+            if (pl.distanceTo(ship) < 48 && team(server, pl.getUUID()).equals(team))
+                Notify.bar(pl, how == Camp.Meeting.SPEARS ? Notify.Tone.DANGER : Notify.Tone.NEWS, switch (how) {
+                    case AWE -> "voyage.people.meet_awe";
+                    case FEAR -> "voyage.people.meet_fear";
+                    case SPEARS -> "voyage.people.meet_spears";
+                }, c.name());
+        PeopleMembers.landed(level, c, ship, how);
+        return true;
     }
 
     // ---- the beam ---------------------------------------------------------------------------------------------
@@ -370,6 +460,11 @@ public final class PlanetPeoples {
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------
+
+    public static boolean forTestsLand(PlanetLevel level, int camp, ShipEntity ship) {
+        PlanetPeople p = ensure(level).orElseThrow();
+        return land(level, p, p.camps().get(camp), ship);
+    }
 
     public static void forTestsTick(MinecraftServer server) {
         tick(server);

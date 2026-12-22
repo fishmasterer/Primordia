@@ -137,13 +137,35 @@ public final class PlanetPeopleGameTests {
         helper.assertTrue(p.gameMode.destroyBlock(mark) && !level.getBlockState(mark).is(Blocks.GOLD_BLOCK), "In creative it can be");
         p.setGameMode(GameType.SURVIVAL);
         level.setBlockAndUpdate(mark, Blocks.GOLD_BLOCK.defaultBlockState());
+        // TNT by the fire leaves the held ground as it was.
+        java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> unblown = new java.util.HashMap<>();
+        for (BlockPos at : BlockPos.betweenClosed(fire.offset(-7, -2, -7), fire.offset(7, 6, 7))) unblown.put(at.immutable(), level.getBlockState(at));
+        level.explode(null, fire.getX() + 4.5, fire.getY() + 1.5, fire.getZ() + 0.5, 4f, net.minecraft.world.level.Level.ExplosionInteraction.TNT);
+        long blown = unblown.entrySet().stream().filter(e -> level.getBlockState(e.getKey()) != e.getValue()).count();
+        helper.assertTrue(blown == 0, "An explosion breaks nothing of the camp's ground: " + blown + " blocks changed");
+        // Lava poured just outside the ring doesn't flow in.
+        int lx = first.x() + PeopleRules.GROUND + 2, ly = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, lx, first.z());
+        for (int cx = (first.x() + 6) >> 4; cx <= (lx + 6) >> 4; cx++) for (int cz = (first.z() - 6) >> 4; cz <= (first.z() + 6) >> 4; cz++) level.setChunkForced(cx, cz, true);
+        BlockPos lava = new BlockPos(lx, ly, first.z());
+        level.setBlockAndUpdate(lava, Blocks.LAVA.defaultBlockState());
         // A restart reads it back as it was.
         PlanetPeople before = PlanetPeoples.of(server, id.dimension()).orElseThrow();
         var back = WorldStoreGameTests.reload(server, PlanetPeoplesData.KIND);
         helper.assertTrue(back.of(id.dimension()).orElseThrow().equals(before), "After a restart the people are as they were");
         helper.assertTrue(second.equals(PeopleRules.found(recipe).orElseThrow().camps().get(1)), "Founded the same every time");
         home(helper, p);
-        helper.startSequence().thenIdle(2).thenExecute(() -> helper.assertTrue(RuntimePlanets.prune(server, id) == RuntimePlanets.Answer.STARTED, "The prune starts"))
+        helper.startSequence().thenIdle(160).thenExecute(() -> {
+                    int in = 0, out = 0;
+                    for (BlockPos at : BlockPos.betweenClosed(lava.offset(-8, -4, -4), lava.offset(4, 3, 4))) {
+                        if (!level.getFluidState(at).is(net.minecraft.tags.FluidTags.LAVA) || at.equals(lava)) continue;
+                        if (PlanetPeoples.held(level, at)) in++;
+                        else out++;
+                    }
+                    helper.assertTrue(out > 0, "The lava spreads outside the ring");
+                    helper.assertTrue(in == 0, "But none of it into the camp's ground: " + in);
+                    for (int cx = (first.x() + 6) >> 4; cx <= (lx + 6) >> 4; cx++) for (int cz = (first.z() - 6) >> 4; cz <= (first.z() + 6) >> 4; cz++) level.setChunkForced(cx, cz, false);
+                })
+                .thenIdle(2).thenExecute(() -> helper.assertTrue(RuntimePlanets.prune(server, id) == RuntimePlanets.Answer.STARTED, "The prune starts"))
                 .thenWaitUntil(() -> assertClosed(helper, id)).thenExecute(() -> {
                     int[] did = RuntimePlanets.lastPrune(id).orElseThrow();
                     helper.assertTrue(did[0] >= 4, "The camp's chunks are kept: " + did[0]);
@@ -206,6 +228,21 @@ public final class PlanetPeopleGameTests {
             helper.assertTrue(home.population() == pop && home.lifted().isEmpty(), "Home again, one more: " + home.population());
             helper.assertTrue(home.regard(team) == PeopleRules.STOLE_ONE + PeopleRules.RETURNED, "Half the grudge taken back: " + home.regard(team));
             helper.assertTrue(level.getEntity(one.getUUID()) == null, "It walks in among the rest, shown as one of them");
+            // A ship with no owner (an empire's, a Corsair's) is no team's, and is not met; a team's ship is.
+            ShipEntity nobodys = dev.primordia.neoforge.voyage.Voyage.SHIP.get().create(level);
+            helper.assertTrue(nobodys != null && nobodys.owner() == null && !PlanetPeoples.forTestsLand(level, 0, nobodys) && camp(server, recipe, 0).met().isEmpty(),
+                    "An ownerless ship down by the camp is not met");
+            helper.assertTrue(PlanetPeoples.forTestsLand(level, 0, ship) && camp(server, recipe, 0).met().containsKey(team), "The team's ship is");
+            // No claim within 64 blocks of a camp's place, built or not.
+            var near = new dev.primordia.core.claim.ChunkRef(id.dimension(), (c.x() + 40) >> 4, c.z() >> 4);
+            var unbuilt = PeopleRules.found(recipe).orElseThrow().camps().get(1);
+            var byUnbuilt = new dev.primordia.core.claim.ChunkRef(id.dimension(), unbuilt.x() >> 4, (unbuilt.z() + 50) >> 4);
+            var far = new dev.primordia.core.claim.ChunkRef(id.dimension(), (c.x() - 150) >> 4, c.z() >> 4);
+            var me = dev.primordia.core.claim.Claimant.player(p.getUUID());
+            helper.assertTrue(dev.primordia.neoforge.claim.Claims.claim(server, near, me, 0, p.getUUID()) == dev.primordia.core.claim.ClaimMap.Result.TAKEN
+                    && dev.primordia.neoforge.claim.Claims.claim(server, byUnbuilt, me, 0, p.getUUID()) == dev.primordia.core.claim.ClaimMap.Result.TAKEN, "No claim by a camp");
+            helper.assertTrue(dev.primordia.neoforge.claim.Claims.claim(server, far, me, 0, p.getUUID()) == dev.primordia.core.claim.ClaimMap.Result.CLAIMED, "Far off, a claim stands");
+            dev.primordia.neoforge.claim.Claims.unclaim(server, far, me);
         } finally {
             ship.discard();
         }
