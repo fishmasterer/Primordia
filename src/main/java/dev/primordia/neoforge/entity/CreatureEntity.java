@@ -2322,7 +2322,7 @@ public class CreatureEntity extends TamableAnimal {
     /** Test hook: ticks left on a downed creature's revive clock. */
     public void strikeForTest(dev.primordia.core.companion.MoveRules.Kind k) { combat.strikeForTest(k); }
 
-    public void startMoveForTest(dev.primordia.core.companion.MoveRules.Kind k) { partMoves.start(k); }
+    public void startMoveForTest(dev.primordia.core.companion.MoveRules.Kind k) { partMoves.start(k, getTarget()); }
 
     public void resetCombatForTest() { combat.cancel(); }
 
