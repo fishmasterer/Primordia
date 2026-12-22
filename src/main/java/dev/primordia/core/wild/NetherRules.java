@@ -101,6 +101,17 @@ public final class NetherRules {
         return (int) Math.round(tall * Math.sqrt(1 - t * t));
     }
 
+    /** Clear height under the broken ribs: more than the tallest apex stands. */
+    public static final int LAIR_DOOR = 5;
+
+    /**
+     * Whether a rib's block {@code up} blocks high is there: along the lair's open side ({@code side}, 1 or -1) the ribs
+     * are snapped off up by the spine, because whole ones stood too close together for the apex to pass.
+     */
+    public static boolean ribStands(int across, int up, int side) {
+        return across * side <= 0 || up >= LAIR_DOOR;
+    }
+
     // ---- Nether parts by tier (design: "Nether parts: tiers, look and mechanics") ---------------------------
     // Tier I survives the hazard, tier II turns it into an advantage, tier III shares it with the pack or marks
     // the world. Drawbacks are the same at every tier. Arrays are indexed by tier (0 unused).

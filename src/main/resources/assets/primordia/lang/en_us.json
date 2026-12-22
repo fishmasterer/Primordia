@@ -2297,6 +2297,7 @@
   "primordia.msg.breeding.egg_block_entity.pack_full_so_waits": "Your pack is full, so it waits by its shell.",
   "primordia.msg.claim.claims.this_land_belongs": "This land belongs to %s.",
   "primordia.msg.entity.boss_recovery.recovers": "The fight is over. %s recovers its health.",
+  "primordia.msg.entity.boss_recovery.went_home": "%s can't reach you. It goes back to its lair and recovers its health.",
   "primordia.msg.entity.bond_fights.stands_over_gets_up": "%s stands over you. It gets you up in %s seconds if it's still standing.",
   "primordia.msg.entity.bonds.was_groomed_recently_again": "%s was groomed recently (again in %s).",
   "primordia.msg.entity.bonds.pouch": "%s's pouch",
