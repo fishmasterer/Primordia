@@ -87,7 +87,14 @@ public enum ShipPart {
             Hull.cost("minecraft:magma_block", 8, "minecraft:iron_ingot", 6, "primordia:emberpepper", 4)),
     FROST_COMET("frost_comet", "Frost comet", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
             "Use over a planet to break an ice comet up into snow: its heat goes down by 4. Your team can push a planet's heat once a day.",
-            Hull.cost("minecraft:blue_ice", 2, "minecraft:iron_ingot", 6, "primordia:frostclove", 4));
+            Hull.cost("minecraft:blue_ice", 2, "minecraft:iron_ingot", 6, "primordia:frostclove", 4)),
+    // ---- ground tools: these move the planet's own blocks ----
+    SHAPER("shaper", "Shaper", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
+            "Hold use to shape the ground under the ship. The scroll wheel goes through raise, lower, level and smooth. It reaches further as you rank up.",
+            Hull.cost("minecraft:piston", 2, "minecraft:iron_ingot", 6, "primordia:moonsalt", 4)),
+    RIVER_LINE("river_line", "River line", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
+            "Use at one end of a river, then at the other, up to 64 blocks away. The channel fills from the sea, or from a spring at its higher end.",
+            Hull.cost("minecraft:water_bucket", 1, "minecraft:iron_ingot", 6, "primordia:brinepearl", 4));
 
     public enum Slot {
         DRIVE("Drive"), TANK("Tank"), BAY("Bay"), TOOL("Fitting"), BELT("Belt");

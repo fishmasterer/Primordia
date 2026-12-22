@@ -146,13 +146,26 @@ public final class VoyagePayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
-    /** Client → server: a crew member's button on a belt slot. The server checks seat, energy, cooldown and all else. */
-    public record UseTool(int slot, int button) implements CustomPacketPayload {
+    /** Client → server: a crew member's button on a belt slot. The server checks seat, energy, cooldown and all else. {@code mode}: the Shaper's, else 0. */
+    public record UseTool(int slot, int button, int mode) implements CustomPacketPayload {
         /** The attack button went down, the use button went down, or whichever was down came up. */
         public static final int ATTACK = 0, USE = 1, RELEASE = 2;
         public static final Type<UseTool> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_use_tool"));
         public static final StreamCodec<ByteBuf, UseTool> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_INT, UseTool::slot, ByteBufCodecs.VAR_INT, UseTool::button, UseTool::new);
+                ByteBufCodecs.VAR_INT, UseTool::slot, ByteBufCodecs.VAR_INT, UseTool::button, ByteBufCodecs.VAR_INT, UseTool::mode, UseTool::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /**
+     * Server → client: where the River line's first point is, or that there is none any more. {@code sea}: the y of this
+     * world's sea, or {@code Sculpt.NONE}, which only the server knows.
+     */
+    public record RiverFrom(boolean set, int x, int z, int sea) implements CustomPacketPayload {
+        public static final Type<RiverFrom> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_river_from"));
+        public static final StreamCodec<ByteBuf, RiverFrom> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.BOOL, RiverFrom::set, ByteBufCodecs.INT, RiverFrom::x, ByteBufCodecs.INT, RiverFrom::z, ByteBufCodecs.INT, RiverFrom::sea, RiverFrom::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }

@@ -1,0 +1,565 @@
+package dev.primordia.neoforge.voyage;
+
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.claim.ClaimAction;
+import dev.primordia.core.claim.Claimant;
+import dev.primordia.core.claim.Relation;
+import dev.primordia.core.voyage.Outpost;
+import dev.primordia.core.voyage.Sculpt;
+import dev.primordia.core.voyage.Sculpt.Mode;
+import dev.primordia.core.voyage.Sculpt.Refusal;
+import dev.primordia.neoforge.PrimordiaConfig;
+import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.claim.Claims;
+import dev.primordia.neoforge.entity.NestBlockEntity;
+import dev.primordia.neoforge.network.Net;
+import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.util.ServerScoped;
+import dev.primordia.neoforge.wild.HerdNestBlockEntity;
+import dev.primordia.neoforge.worldgen.PlanetLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BushBlock;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.SaplingBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.AABB;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * The Shaper and the River line at work ({@link Sculpt}): they move a planet's own blocks under the ship, a column at a
+ * time, and every column is checked again just before it changes. What anybody built, claimed or settled stays, and so does what the
+ * planet was made with.
+ *
+ * <p>These are changes a player made, so {@code PlanetChanges} keeps their chunks through a prune, and each column is
+ * marked in {@link TerraChunks} so the planet's level doesn't turn it afterwards.
+ */
+public final class Sculpting {
+    private Sculpting() {}
+
+    /** Time all sculpting together may take in one server tick. */
+    private static final long BUDGET = 3_000_000;
+    /** Change the block and wake the water beside it. No plant or fence needs to react: what grew here is moved by hand. */
+    private static final int FLAGS = Block.UPDATE_ALL | Block.UPDATE_KNOWN_SHAPE;
+    /** Blocks kept clear round a nest, a Trade Post, and a Waymark past its standing stones. */
+    private static final int NEST_CLEAR = 12, POST_CLEAR = 16, WAYMARK_CLEAR = 6;
+    /** Solid ground there must be under a column's top block before it may go down. */
+    private static final int FLOOR = 8;
+
+    /** Tests turn the server's option off without touching its config. */
+    @Nullable public static Boolean forTestsOn;
+    /** Tests that count columns go by the count alone, not by how fast the machine is. */
+    private static boolean forTestsNoClock;
+
+    /** What everyone's sculpting has used of this server tick, and what each player may still change in it. */
+    private static final class Tick {
+        int at = -1;
+        long nanos;
+        final Map<UUID, Sculpt.Allowance> players = new HashMap<>();
+    }
+
+    private static final ServerScoped<Tick> TICK = ServerScoped.of(Tick::new); // memory-only: it is about this tick alone
+
+    // ---- what a ship remembers --------------------------------------------------------------------------------
+
+    /** A ship's river, and how many times each kind of stroke has been over the ground, so taps make a hill as holding does. */
+    static final class Site {
+        int pass;
+        /** The river's first point. */
+        @Nullable BlockPos from;
+        @Nullable Dig dig;
+    }
+
+    /** A channel being dug. */
+    static final class Dig {
+        final UUID by;
+        final Scene scene;
+        final List<Sculpt.Cut> cuts;
+        final boolean spring;
+        int next, done;
+
+        Dig(UUID by, Scene scene, List<Sculpt.Cut> cuts, boolean spring) {
+            this.by = by;
+            this.scene = scene;
+            this.cuts = cuts;
+            this.spring = spring;
+        }
+    }
+
+    /** One hold of the Shaper. */
+    static final class Stroke {
+        final Mode mode;
+        final int radius, level;
+        /** Columns changed since use went down, which is what is paid for. */
+        int done;
+        /** This pass: its middle, what is left of it, and how it has gone. */
+        final List<int[]> left = new ArrayList<>();
+        Scene scene;
+        int x, z, moved;
+        @Nullable Refusal no;
+        long saidAt = Long.MIN_VALUE / 2;
+
+        Stroke(Mode mode, int radius, int level) {
+            this.mode = mode;
+            this.radius = radius;
+            this.level = level;
+        }
+    }
+
+    // ---- the ground, on either side ---------------------------------------------------------------------------
+
+    /** The y of a column's top block of ground: under water, leaves and plants. {@link Sculpt#NONE} where nothing is loaded. */
+    public static int ground(Level level, int x, int z) {
+        if (!level.hasChunk(x >> 4, z >> 4)) return Sculpt.NONE;
+        var chunk = level.getChunk(x >> 4, z >> 4);
+        var pos = new BlockPos.MutableBlockPos();
+        for (int y = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15); y >= level.getMinBuildHeight(); y--) {
+            BlockState s = chunk.getBlockState(pos.set(x, y, z));
+            if (s.blocksMotion() && !(s.getBlock() instanceof LeavesBlock)) return y;
+        }
+        return Sculpt.NONE;
+    }
+
+    /** What the sea is made of here: a block of its fluid, or air where there is none. */
+    private static BlockState seaOf(ServerLevel level) {
+        return level.getChunkSource().getGenerator() instanceof NoiseBasedChunkGenerator noise ? noise.generatorSettings().value().defaultFluid() : Blocks.AIR.defaultBlockState();
+    }
+
+    /** The y of the sea's top block, or {@link Sculpt#NONE} on a world without a sea. */
+    static int seaTop(ServerLevel level) {
+        return seaOf(level).isAir() ? Sculpt.NONE : level.getChunkSource().getGenerator().getSeaLevel() - 1; // Level.getSeaLevel is 63 on every world
+    }
+
+    private static BlockState stoneOf(ServerLevel level) {
+        return level.getChunkSource().getGenerator() instanceof NoiseBasedChunkGenerator noise ? noise.generatorSettings().value().defaultBlock() : Blocks.STONE.defaultBlockState();
+    }
+
+    // ---- where it may be done ---------------------------------------------------------------------------------
+
+    /** Whether the server lets ships shape the ground at all. */
+    static boolean on() {
+        return forTestsOn != null ? forTestsOn : PrimordiaConfig.get(PrimordiaConfig.SHIP_SCULPTING);
+    }
+
+    /** A circle nobody may shape, and why. */
+    private record Off(int x, int z, int radius, Refusal why) {
+        boolean has(int px, int pz) {
+            long dx = px - x, dz = pz - z;
+            return dx * dx + dz * dz <= (long) radius * radius;
+        }
+    }
+
+    /** What must be left alone in one world for one player, gathered once for each pass over the ground. */
+    static final class Scene {
+        final ServerLevel level;
+        final ServerPlayer p;
+        final boolean planet;
+        final Set<Block> own;
+        final BlockState stone, sea;
+        final int seaTop;
+        private final List<Off> off = new ArrayList<>();
+        private final List<Outpost> ownColonies = new ArrayList<>();
+        /** Whose land each chunk is, and what the world built there. */
+        private final Map<Long, Optional<Refusal>> land = new HashMap<>();
+        private final Map<Long, List<BoundingBox>> structures = new HashMap<>();
+
+        /** @param reach blocks from (x, z) this will be asked about */
+        Scene(ServerLevel level, ServerPlayer p, int x, int z, int reach) {
+            this.level = level;
+            this.p = p;
+            MinecraftServer server = level.getServer();
+            var here = Planets.entryAt(level);
+            planet = here.isPresent();
+            own = level instanceof PlanetLevel made ? made.ownGround() : Set.of();
+            stone = stoneOf(level);
+            sea = seaOf(level);
+            seaTop = Sculpting.seaTop(level);
+            String dim = Planets.dim(level);
+            if (planet) {
+                String id = here.get().getKey();
+                Optional<UUID> town = RivalCities.townOf(server, p.getUUID()).map(Town::id);
+                for (Outpost o : Climates.colonies(server, id)) {
+                    if (!o.dim().equals(dim)) continue;
+                    if (town.filter(o.town()::equals).isPresent()) {
+                        ownColonies.add(o);
+                        off.add(new Off(o.x(), o.z(), 3, Refusal.BUILT));
+                    } else off.add(new Off(o.x(), o.z(), Sculpt.COLONY_CLEAR, Refusal.COLONY));
+                }
+                Voyage.Data.get(server).waymark(id).filter(s -> s.dim().equals(dim))
+                        .ifPresent(s -> off.add(new Off(s.pos().getX(), s.pos().getZ(), PlanetLife.waymarkRing(level, s.pos()) + WAYMARK_CLEAR, Refusal.STRUCTURE)));
+            }
+            for (Voyage.Site s : Empires.Data.get(server).sites.values())
+                if (s.dim().equals(dim)) off.add(new Off(s.pos().getX(), s.pos().getZ(), POST_CLEAR, Refusal.STRUCTURE));
+            int far = reach + NEST_CLEAR;
+            for (int cx = x - far >> 4; cx <= x + far >> 4; cx++) for (int cz = z - far >> 4; cz <= z + far >> 4; cz++) {
+                LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null) continue;
+                for (BlockEntity b : chunk.getBlockEntities().values())
+                    if (b instanceof NestBlockEntity || b instanceof HerdNestBlockEntity)
+                        off.add(new Off(b.getBlockPos().getX(), b.getBlockPos().getZ(), NEST_CLEAR, Refusal.STRUCTURE));
+            }
+        }
+
+        /** Why this column's place rules it out, whatever its blocks are. */
+        @Nullable Refusal place(int x, int z, int y) {
+            if (!on()) return Refusal.OFF;
+            long at = ChunkPos.asLong(x >> 4, z >> 4);
+            Optional<Refusal> theirs = land.computeIfAbsent(at, k -> Optional.ofNullable(claim(new BlockPos(x, y, z))));
+            if (theirs.isPresent()) return theirs.get();
+            for (Off o : off) if (o.has(x, z)) return o.why();
+            for (BoundingBox b : structures.computeIfAbsent(at, k -> boxes(new BlockPos(x, y, z))))
+                // What lies deep underneath, such as a mine, is in nobody's way.
+                if (x >= b.minX() && x <= b.maxX() && z >= b.minZ() && z <= b.maxZ() && b.maxY() >= y - FLOOR) return Refusal.STRUCTURE;
+            for (Outpost o : ownColonies) if (TerraChunks.plot(o, x, z)) return Refusal.BUILT;
+            return level.mayInteract(p, new BlockPos(x, y, z)) ? null : Refusal.CLAIMED;
+        }
+
+        @Nullable private Refusal claim(BlockPos pos) {
+            MinecraftServer server = level.getServer();
+            Optional<Claimant> owner = Claims.ownerAt(server, level.dimension(), pos);
+            if (owner.isEmpty()) return planet ? null : Refusal.HOME;
+            boolean ours = Claims.relation(server, p.getUUID(), owner.get()) == Relation.MEMBER
+                    && Claims.may(p, level.dimension(), pos, ClaimAction.BREAK) && Claims.may(p, level.dimension(), pos, ClaimAction.PLACE);
+            return ours ? null : planet ? Refusal.CLAIMED : Refusal.HOME;
+        }
+
+        private List<BoundingBox> boxes(BlockPos pos) {
+            List<BoundingBox> out = new ArrayList<>();
+            var all = level.structureManager();
+            all.getAllStructuresAt(pos).forEach((structure, refs) -> all.fillStartsForStructure(structure, refs, start -> start.getPieces().forEach(piece -> out.add(piece.getBoundingBox()))));
+            return out;
+        }
+
+        /** Ground this world is made of. */
+        boolean natural(BlockState s) {
+            return TerraChunks.natural(s) || own.contains(s.getBlock()) || s.is(stone.getBlock());
+        }
+    }
+
+    /** What grows or lies by itself on the ground, and gives way. */
+    private static boolean wild(BlockState s) {
+        if (s.isAir() || s.getBlock() instanceof LiquidBlock) return true;
+        if (s.hasBlockEntity() || s.getBlock() instanceof CropBlock || s.getBlock() instanceof SaplingBlock || !BuiltInRegistries.BLOCK.getKey(s.getBlock()).getNamespace().equals("minecraft")) return false;
+        return s.canBeReplaced() || s.getBlock() instanceof BushBlock || s.is(BlockTags.FLOWERS) || s.getFluidState().isSource() && !s.blocksMotion();
+    }
+
+    /**
+     * Why one column can't become {@code to} high with {@code water} standing on it, or null if it can.
+     *
+     * @param y  its ground now
+     * @param to its ground after
+     */
+    @Nullable private static Refusal refusal(Scene s, LevelChunk chunk, int x, int z, int y, int to, int water) {
+        Refusal place = s.place(x, z, y);
+        if (place != null) return place;
+        if (s.planet && TerraChunks.touched(chunk, x, z)) return Refusal.BUILT;
+        for (BlockPos at : chunk.getBlockEntitiesPos()) if (at.getX() == x && at.getZ() == z) return Refusal.BUILT;
+        var pos = new BlockPos.MutableBlockPos();
+        // Everything that goes must be the planet's own, and what the new top rests on must be solid.
+        for (int d = Math.min(y, to); d <= y; d++) if (!s.natural(chunk.getBlockState(pos.set(x, d, z)))) return Refusal.BUILT;
+        if (to < y) {
+            if (to - FLOOR <= s.level.getMinBuildHeight()) return Refusal.HOLLOW;
+            for (int d = 1; d <= 2; d++) if (!chunk.getBlockState(pos.set(x, to - d, z)).blocksMotion()) return Refusal.HOLLOW;
+        }
+        int top = Math.max(Math.max(y, to), water);
+        if (top + 2 >= s.level.getMaxBuildHeight()) return Refusal.HOLLOW;
+        // One above the new top as well: a torch, a rail or a carpet stands on the ground it was put on.
+        for (int u = y + 1; u <= top + 1; u++) {
+            BlockState up = chunk.getBlockState(pos.set(x, u, z));
+            if (!wild(up) && !(u > y + 1 && up.getBlock() instanceof LeavesBlock)) return Refusal.BUILT;
+            if (u <= to && !wild(up)) return Refusal.BUILT;
+        }
+        // Nobody is buried, and nobody is left standing in a new lake.
+        int from = Math.min(y, to) + 1, until = Math.max(to, water);
+        if (until >= from && !s.level.getEntities((net.minecraft.world.entity.Entity) null, new AABB(x, from, z, x + 1, until + 1, z + 1)).isEmpty()) return Refusal.OCCUPIED;
+        return null;
+    }
+
+    /** Makes one column {@code to} high, with fluid standing on it up to {@code water}. It has been checked. */
+    private static void set(Scene s, LevelChunk chunk, int x, int z, int y, int to, int water, BlockState fluid) {
+        ServerLevel level = s.level;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        BlockState top = chunk.getBlockState(pos.set(x, y, z)), cover = chunk.getBlockState(pos.set(x, y + 1, z));
+        for (int u = y + 1; u <= Math.max(y, to) + 2; u++) {
+            BlockState up = chunk.getBlockState(pos.set(x, u, z));
+            if (!up.isAir() && !(up.getBlock() instanceof LeavesBlock) && !(up.getBlock() instanceof LiquidBlock) && wild(up)) level.setBlock(pos.immutable(), up.getFluidState().createLegacyBlock(), FLAGS);
+        }
+        for (int d = y; d > to; d--) level.setBlock(new BlockPos(x, d, z), d <= water ? fluid : Blocks.AIR.defaultBlockState(), FLAGS);
+        for (int d = y; d < to; d++) level.setBlock(new BlockPos(x, d, z), s.stone, FLAGS);
+        // An ore just laid bare is left to be mined.
+        if (s.natural(chunk.getBlockState(pos.set(x, to, z))) || to > y) level.setBlock(new BlockPos(x, to, z), top, FLAGS);
+        for (int u = to + 1; u <= water; u++) if (u > y) level.setBlock(new BlockPos(x, u, z), fluid, FLAGS);
+        BlockPos on = new BlockPos(x, to + 1, z);
+        if (water <= to && !cover.isAir() && cover.getFluidState().isEmpty() && !(cover.getBlock() instanceof DoublePlantBlock) && level.getBlockState(on).isAir() && cover.canSurvive(level, on))
+            level.setBlock(on, cover, FLAGS);
+        if (s.planet) TerraChunks.shaped(chunk, x, z);
+    }
+
+    // ---- time and energy --------------------------------------------------------------------------------------
+
+    private static Tick now(ServerLevel level) {
+        Tick t = TICK.get();
+        int tick = level.getServer().getTickCount();
+        if (t.at != tick) {
+            t.at = tick;
+            t.nanos = 0;
+        }
+        return t;
+    }
+
+    /** Works through columns while this player and this tick have any left. Each {@code one} says whether it changed a column. */
+    private static int run(ServerLevel level, UUID who, ShipEntity ship, int done, java.util.function.BooleanSupplier more, java.util.function.BooleanSupplier one) {
+        Tick t = now(level);
+        Sculpt.Allowance mine = t.players.computeIfAbsent(who, k -> new Sculpt.Allowance());
+        int left = mine.left(t.at), changed = 0;
+        long start = System.nanoTime();
+        int energy = ShipTools.energy(ship);
+        while (more.getAsBoolean() && changed < left && Sculpt.energy(done, changed + 1) <= energy && (forTestsNoClock || t.nanos + System.nanoTime() - start < BUDGET)) if (one.getAsBoolean()) changed++;
+        t.nanos += System.nanoTime() - start;
+        mine.spend(changed);
+        if (changed > 0) ShipTools.setEnergy(ship, energy - Sculpt.energy(done, changed));
+        return changed;
+    }
+
+    private static void say(ServerPlayer p, Refusal why) {
+        String key = switch (why) {
+            case OFF -> "voyage.sculpt.off";
+            case HOME -> "voyage.sculpt.home";
+            case CLAIMED -> "voyage.sculpt.claimed";
+            case COLONY -> "voyage.sculpt.colony";
+            case STRUCTURE -> "voyage.sculpt.structure";
+            case BUILT -> "voyage.sculpt.built";
+            case OCCUPIED -> "voyage.sculpt.occupied";
+            case HOLLOW -> "voyage.sculpt.hollow";
+        };
+        Notify.bar(p, Notify.Tone.NOTE, key);
+    }
+
+    @Nullable private static Refusal worse(@Nullable Refusal a, @Nullable Refusal b) {
+        return a == null ? b : b == null || a.ordinal() <= b.ordinal() ? a : b;
+    }
+
+    // ---- the Shaper -------------------------------------------------------------------------------------------
+
+    static Stroke stroke(ServerPlayer p, ShipEntity ship, Mode mode) {
+        BlockPos under = ship.blockPosition();
+        return new Stroke(mode, Sculpt.radius(Deeds.rank(p)), ground(ship.level(), under.getX(), under.getZ()));
+    }
+
+    /** One tick of holding the Shaper. False ends it. */
+    static boolean work(ServerLevel level, ShipEntity ship, ServerPlayer p, Stroke s) {
+        if (s.left.isEmpty()) {
+            // Reading the ground is part of the work, so it waits for a tick with time left too.
+            Tick t = now(level);
+            if (!forTestsNoClock && t.nanos >= BUDGET) return true;
+            long start = System.nanoTime();
+            begin(level, ship, p, s);
+            t.nanos += System.nanoTime() - start;
+        }
+        s.done += run(level, p.getUUID(), ship, s.done, () -> !s.left.isEmpty(), () -> {
+            int[] at = s.left.removeFirst();
+            LevelChunk chunk = level.getChunkSource().getChunkNow(at[0] >> 4, at[1] >> 4);
+            int y = chunk == null ? Sculpt.NONE : ground(level, at[0], at[1]);
+            if (y == Sculpt.NONE) return false;
+            int to = y + at[2];
+            // Ground that goes under the sea's height lets the sea in, and ground that rises pushes it out.
+            int water = s.scene.seaTop != Sculpt.NONE && to < s.scene.seaTop && to < y ? s.scene.seaTop : Sculpt.NONE;
+            Refusal no = refusal(s.scene, chunk, at[0], at[1], y, to, water);
+            if (no != null) {
+                s.no = worse(s.no, no);
+                return false;
+            }
+            set(s.scene, chunk, at[0], at[1], y, to, water, s.scene.sea);
+            s.moved++;
+            return true;
+        });
+        if (!s.left.isEmpty()) return true;
+        if (s.moved > 0) level.playSound(null, new BlockPos(s.x, ground(level, s.x, s.z), s.z), s.scene.stone.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 1.2f, 0.6f);
+        else if (level.getGameTime() - s.saidAt >= 40) {
+            s.saidAt = level.getGameTime();
+            if (s.no != null) say(p, s.no);
+            else if (s.mode == Mode.LEVEL || s.mode == Mode.SMOOTH) Notify.bar(p, Notify.Tone.NOTE, "voyage.sculpt.done");
+        }
+        return s.no != Refusal.OFF;
+    }
+
+    /** Reads the ground under the ship and works out what this pass changes. */
+    private static void begin(ServerLevel level, ShipEntity ship, ServerPlayer p, Stroke s) {
+        BlockPos under = ship.blockPosition();
+        s.x = under.getX();
+        s.z = under.getZ();
+        s.moved = 0;
+        s.no = null;
+        s.scene = new Scene(level, p, s.x, s.z, s.radius);
+        Map<Long, Integer> seen = new HashMap<>();
+        Sculpt.Ground ground = (dx, dz) -> seen.computeIfAbsent(ChunkPos.asLong(dx, dz), k -> ground(level, s.x + dx, s.z + dz));
+        // The first pass that changes anything: one with nothing but the rim to do can be empty.
+        for (int[] c : Sculpt.disc(s.radius)) {
+            int by = Sculpt.change(s.mode, c[0], c[1], s.radius, ship.belt.ground.pass, s.level, ground);
+            if (by != 0) s.left.add(new int[]{s.x + c[0], s.z + c[1], by});
+        }
+        ship.belt.ground.pass++;
+    }
+
+    // ---- the River line ---------------------------------------------------------------------------------------
+
+    /** Use with the River line in hand: the first point, then the second. */
+    static boolean point(ServerPlayer p, ShipEntity ship) {
+        ServerLevel level = (ServerLevel) ship.level();
+        Site site = ship.belt.ground;
+        BlockPos here = ship.blockPosition();
+        if (site.dig != null) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.river.digging");
+            return false;
+        }
+        if (site.from == null) {
+            int y = ground(level, here.getX(), here.getZ());
+            Refusal no = y == Sculpt.NONE ? Refusal.HOLLOW : new Scene(level, p, here.getX(), here.getZ(), 0).place(here.getX(), here.getZ(), y);
+            if (no != null) {
+                say(p, no);
+                return false;
+            }
+            from(ship, here);
+            Notify.bar(p, Notify.Tone.NEWS, "voyage.river.from", Sculpt.RIVER_MAX);
+            return true;
+        }
+        BlockPos a = site.from;
+        from(ship, null);
+        BlockState fluid = seaOf(level);
+        if (fluid.isAir()) fluid = Blocks.WATER.defaultBlockState();
+        if (level.dimensionType().ultraWarm() && fluid.is(Blocks.WATER)) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.river.dry");
+            return false;
+        }
+        Sculpt.River river = Sculpt.river(a.getX(), a.getZ(), here.getX(), here.getZ(), Sculpt.riverHalf(Deeds.rank(p)), seaTop(level), (x, z) -> ground(level, x, z));
+        if (river.no().isPresent()) {
+            String key = switch (river.no().get()) {
+                case SHORT -> "voyage.river.short";
+                case LONG -> "voyage.river.long";
+                case HILL -> "voyage.river.hill";
+                case NO_GROUND -> "voyage.river.no_ground";
+            };
+            Notify.bar(p, Notify.Tone.NOTE, key, Sculpt.RIVER_MAX);
+            // Too far only means coming nearer: the first point stays.
+            if (river.no().get() == Sculpt.NoRiver.LONG) from(ship, a);
+            return false;
+        }
+        // All of it or none: half a river would only be a ditch.
+        Scene scene = new Scene(level, p, (a.getX() + here.getX()) / 2, (a.getZ() + here.getZ()) / 2, Sculpt.RIVER_MAX / 2 + 3);
+        Refusal no = null;
+        for (Sculpt.Cut c : river.cuts()) {
+            LevelChunk chunk = level.getChunkSource().getChunkNow(c.x() >> 4, c.z() >> 4);
+            int y = chunk == null ? Sculpt.NONE : ground(level, c.x(), c.z());
+            Refusal why = y == Sculpt.NONE ? Refusal.HOLLOW : refusal(scene, chunk, c.x(), c.z(), y, Math.min(y, c.bed()), c.water());
+            if (why != Refusal.OCCUPIED) no = worse(no, why);
+        }
+        if (no != null) {
+            say(p, no);
+            return false;
+        }
+        site.dig = new Dig(p.getUUID(), scene, river.cuts(), river.spring());
+        Notify.bar(p, Notify.Tone.NEWS, river.spring() ? "voyage.river.spring" : "voyage.river.sea");
+        return true;
+    }
+
+    /** Sets or clears the first point, and shows it to the crew. */
+    private static void from(ShipEntity ship, @Nullable BlockPos at) {
+        ship.belt.ground.from = at;
+        for (var e : ship.getPassengers())
+            if (e instanceof ServerPlayer sp) Net.send(sp, new VoyagePayloads.RiverFrom(at != null, at == null ? 0 : at.getX(), at == null ? 0 : at.getZ(), seaTop((ServerLevel) ship.level())));
+    }
+
+    /** Every tick of a ship: the river it is digging goes on, whichever tool is in hand. */
+    static void tick(ServerLevel level, ShipEntity ship) {
+        Dig d = ship.belt.ground.dig;
+        if (d == null) return;
+        if (!(level.getPlayerByUUID(d.by) instanceof ServerPlayer p) || p.getVehicle() != ship || !p.isAlive()) {
+            ship.belt.ground.dig = null;
+            return;
+        }
+        BlockState fluid = d.scene.sea.isAir() ? Blocks.WATER.defaultBlockState() : d.scene.sea;
+        d.done += run(level, d.by, ship, d.done, () -> d.next < d.cuts.size(), () -> {
+            Sculpt.Cut c = d.cuts.get(d.next++);
+            LevelChunk chunk = level.getChunkSource().getChunkNow(c.x() >> 4, c.z() >> 4);
+            int y = chunk == null ? Sculpt.NONE : ground(level, c.x(), c.z());
+            if (y == Sculpt.NONE) return false;
+            int bed = Math.min(y, c.bed());
+            if (refusal(d.scene, chunk, c.x(), c.z(), y, bed, c.water()) != null) return false;
+            set(d.scene, chunk, c.x(), c.z(), y, bed, c.water(), fluid);
+            return true;
+        });
+        if (d.next >= d.cuts.size()) {
+            ship.belt.ground.dig = null;
+            Notify.bar(p, Notify.Tone.NEWS, "voyage.river.done");
+            level.playSound(null, ship.blockPosition(), net.minecraft.sounds.SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 1.5f, 0.7f);
+        } else if (ShipTools.energy(ship) <= 0) {
+            ship.belt.ground.dig = null;
+            Notify.bar(p, Notify.Tone.DANGER, "voyage.river.no_energy");
+        }
+    }
+
+    // ---- for tests --------------------------------------------------------------------------------------------
+
+    /** Works a ship's tools for this many ticks at once, each with a budget of its own as in the game. */
+    public static void forTestsTicks(ShipEntity ship, int ticks) {
+        for (int i = 0; i < ticks; i++) {
+            TICK.get().players.clear();
+            TICK.get().nanos = 0;
+            forTestsNoClock = true;
+            try {
+                ShipTools.tick((ServerLevel) ship.level(), ship);
+            } finally {
+                forTestsNoClock = false;
+            }
+        }
+    }
+
+    /** Stands a planet's Waymark or its Trade Post somewhere, by name only, or takes it away again with null. */
+    public static void forTestsStands(MinecraftServer server, String planet, boolean post, @Nullable Voyage.Site at) {
+        var where = post ? Empires.Data.get(server).sites : Voyage.Data.get(server).waymarks;
+        if (at == null) where.remove(planet);
+        else where.put(planet, at);
+    }
+
+    /** Whether a column is one a ship shaped last. */
+    public static boolean forTestsShaped(ServerLevel level, int x, int z) {
+        LevelChunk chunk = level.getChunk(x >> 4, z >> 4);
+        return !TerraChunks.touched(chunk, x, z) && chunk.getExistingData(TerraChunks.TURNED.get()).map(t -> t.isShaped(TerraChunks.column(x, z))).orElse(false);
+    }
+
+    /** Whether a ship is still digging. */
+    public static boolean forTestsDigging(ShipEntity ship) {
+        return ship.belt.ground.dig != null;
+    }
+
+    /** Why one column under a test's ship can't be raised, or empty. */
+    public static Optional<Refusal> forTestsRefusal(ServerLevel level, ServerPlayer p, int x, int z) {
+        int y = ground(level, x, z);
+        return Optional.ofNullable(refusal(new Scene(level, p, x, z, 1), level.getChunk(x >> 4, z >> 4), x, z, y, y + 1, Sculpt.NONE));
+    }
+}
