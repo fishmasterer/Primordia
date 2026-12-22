@@ -1,0 +1,24 @@
+{
+ "model": "primordia:parts/chin_barbels",
+ "slot": "detail",
+ "socket": "surface",
+ "complexity": 8,
+ "cost": 50,
+ "tiers": 3,
+ "reach": 0.3,
+ "stats": {
+  "attack": 0.5,
+  "perception": 1
+ },
+ "abilities": [
+  "primordia:touch_shock"
+ ],
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "minecraft:is_ocean"
+ },
+ "display": {
+  "type": "primordia:glow",
+  "power": 2
+ }
+}

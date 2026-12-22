@@ -113,6 +113,7 @@ public final class Sieges {
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) e.accept(WAR_BANNER_ITEM.get());
         });
         CityEngines.register(modBus);
+        SiegeCamp.register(modBus);
         WorldClock.every(SECOND, Sieges::tick);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Sieges::chiefYields);
         // The vehicles: a crewed ram at a gate, a catapult stone on a wall post.
@@ -140,6 +141,11 @@ public final class Sieges {
         int nights;
         /** The city's engines that have been hit, by place ({@link EngineRules.Place#key}); the rest are whole. */
         final Map<String, EngineRules.State> engines = new LinkedHashMap<>();
+
+        /** The vehicles that came first, up to {@link dev.primordia.core.civ.vehicle.SiegeHooks#WAR_PARTY_VEHICLES}; memory-only, they join again as they work. */
+        final java.util.Set<UUID> party = new java.util.LinkedHashSet<>();
+        /** What the camp's crews are assembling. */
+        final List<SiegeCamp.Build> builds = new ArrayList<>();
 
         EngineRules.State engine(String key) {
             return engines.getOrDefault(key, EngineRules.State.FRESH);
@@ -233,6 +239,7 @@ public final class Sieges {
                     engines.add(e);
                 });
                 t.put("Engines", engines);
+                t.put("Builds", SiegeCamp.save(s.builds));
                 l.add(t);
             }
             tag.put("Sieges", l);
@@ -262,6 +269,7 @@ public final class Sieges {
                     CompoundTag e = (CompoundTag) y;
                     s.setEngine(e.getString("At"), new EngineRules.State(e.getInt("Hits"), e.getLong("SilentUntil"), e.getInt("Mended")));
                 }
+                s.builds.addAll(SiegeCamp.load(t.getList("Builds", Tag.TAG_COMPOUND)));
                 d.sieges.put(s.city, s);
             }
             return d;
@@ -280,6 +288,12 @@ public final class Sieges {
         final boolean[] innerOpen = new boolean[4];
         final long[] ramUntil = new long[4];
         long catapultUntil;
+        /** The city's war wagon (memory-only: the world closing takes it back in), when it may strike again, and whether it has been out tonight. */
+        UUID sortie;
+        long strikeAt;
+        boolean sortieDone;
+        /** This second: a crewed war vehicle stands in the square (memory-only). */
+        boolean strongPoint;
         boolean spawned, gatesShut, rallied, yielded;
         int garrison, bellTicks, sallyTicks;
         boolean secondBell, reliefDone;
@@ -299,7 +313,7 @@ public final class Sieges {
     /** What a night has done so far, as saved: the inner gates, winches and rams, the bell, the sally, the relief, the payoff. */
     public record NightSave(List<Integer> winch, List<Double> inner, List<Integer> innerWinch, List<Boolean> innerOpen, List<Long> ramUntil,
                             long catapultUntil, boolean rallied, boolean yielded, int garrison, int bellTicks, int sallyTicks,
-                            boolean secondBell, boolean reliefDone, long payoff, long reliefAt) {
+                            boolean secondBell, boolean reliefDone, long payoff, long reliefAt, boolean sortieDone) {
         static NightSave of(Night n) {
             List<Integer> winch = new ArrayList<>(), innerWinch = new ArrayList<>();
             List<Double> inner = new ArrayList<>();
@@ -313,7 +327,7 @@ public final class Sieges {
                 ram.add(n.ramUntil[i]);
             }
             return new NightSave(List.copyOf(winch), List.copyOf(inner), List.copyOf(innerWinch), List.copyOf(open), List.copyOf(ram),
-                    n.catapultUntil, n.rallied, n.yielded, n.garrison, n.bellTicks, n.sallyTicks, n.secondBell, n.reliefDone, n.payoff, n.reliefAt);
+                    n.catapultUntil, n.rallied, n.yielded, n.garrison, n.bellTicks, n.sallyTicks, n.secondBell, n.reliefDone, n.payoff, n.reliefAt, n.sortieDone);
         }
 
         void into(Night n) {
@@ -334,6 +348,7 @@ public final class Sieges {
             n.reliefDone = reliefDone;
             n.payoff = payoff;
             n.reliefAt = reliefAt;
+            n.sortieDone = sortieDone;
         }
 
         private static <A> A at(List<A> l, int i, A fallback) {
@@ -363,7 +378,8 @@ public final class Sieges {
                 f(com.mojang.serialization.Codec.BOOL, "SecondBell", false).forGetter(NightSave::secondBell),
                 f(com.mojang.serialization.Codec.BOOL, "ReliefDone", false).forGetter(NightSave::reliefDone),
                 f(com.mojang.serialization.Codec.LONG, "Payoff", 0L).forGetter(NightSave::payoff),
-                f(com.mojang.serialization.Codec.LONG, "ReliefAt", 0L).forGetter(NightSave::reliefAt)
+                f(com.mojang.serialization.Codec.LONG, "ReliefAt", 0L).forGetter(NightSave::reliefAt),
+                dev.primordia.neoforge.save.WorldCodecs.flag("SortieDone").forGetter(NightSave::sortieDone)
         ).apply(i, NightSave::new));
         static final com.mojang.serialization.Codec<Map<UUID, NightSave>> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.<Map<UUID, NightSave>>create(i -> i.group(
                 f(dev.primordia.neoforge.save.WorldCodecs.map(dev.primordia.neoforge.save.WorldCodecs.UUID_TEXT, NIGHT), "Nights", Map.of()).forGetter(m -> m)
@@ -596,9 +612,13 @@ public final class Sieges {
             return;
         }
         RivalCity c = city.get();
+        SiegeCamp.tick(level, s);
         if (s.phase == SiegeRules.Phase.DECLARED) {
             if (night) open(server, level, s, c, town.get());
-            else CityEngines.mend(server, s, c, true);
+            else {
+                CityEngines.mend(server, s, c, true);
+                CityEngines.day(server, level, s, c, town.get());
+            }
             return;
         }
         if (!night) {
@@ -609,6 +629,12 @@ public final class Sieges {
     }
 
     static void open(MinecraftServer server, ServerLevel level, Siege s, RivalCity c, Town t) {
+        // The day's crews go in; the garrison takes its places with the first besiegers in sight.
+        Night day = nights.get().remove(s.city);
+        if (day != null) {
+            day.bar.removeAllPlayers();
+            CityGuards.dismiss(level, day);
+        }
         s.phase = SiegeRules.Phase.OPEN;
         s.nights++;
         Geo g = Geo.of(server, c);
@@ -633,6 +659,7 @@ public final class Sieges {
         Data.get(server).setDirty();
         after(server, s);
         stand(server, s);
+        s.party.clear();
     }
 
     // ---- the night -----------------------------------------------------------------------------------------------------
@@ -658,8 +685,10 @@ public final class Sieges {
         }
         CityGuards.recover(level, n, now);
         CityEngines.tick(level, s, g, n, now);
+        if (n.spawned) Sortie.tick(level, s, c, t, g, n, now);
         if (n.spawned) Relief.tick(server, level, s, c, t, g, n, now);
-        if (catapultSeesSquare(level, g, t)) n.catapultUntil = now + 2 * SECOND;
+        n.strongPoint = strongPoint(level, g, t);
+        if (n.strongPoint || catapultSeesSquare(level, g, t)) n.catapultUntil = now + 2 * SECOND;
         // A Martial city's sally: guards standing by the War Banner knock it down.
         if (CityGuards.atBanner(level, n, s.banner)) {
             n.sallyTicks += SECOND;
@@ -773,11 +802,18 @@ public final class Sieges {
         }
     }
 
+    /** Whether a crewed war vehicle of the town's stands in the square: while it does, the guards can't win the meter back. */
+    static boolean strongPoint(ServerLevel level, Geo g, Town t) {
+        return !level.getEntities(dev.primordia.neoforge.civ.vehicle.Vehicles.VEHICLE.get(), g.area(),
+                v -> t.id().equals(v.town()) && !v.knockedOut() && !v.getPassengers().isEmpty() && g.inSquare(v)
+                        && dev.primordia.core.civ.vehicle.VehicleRules.warVehicle(v.design()) && inParty(level, v)).isEmpty();
+    }
+
     /** Whether one of the town's catapults, crewed, has a clear line to the square (4.4: it stops the drain). */
     static boolean catapultSeesSquare(ServerLevel level, Geo g, Town t) {
         Vec3 square = new Vec3(g.x() + 0.5, g.y() + 2.5, g.z() + 0.5);
         for (var v : level.getEntities(dev.primordia.neoforge.civ.vehicle.Vehicles.VEHICLE.get(), g.area().inflate(32),
-                v -> v.stats().catapult() && !v.getPassengers().isEmpty() && t.id().equals(v.town()))) {
+                v -> v.stats().catapult() && !v.knockedOut() && !v.getPassengers().isEmpty() && t.id().equals(v.town()) && inParty(level, v))) {
             Vec3 eye = v.position().add(0, v.getBbHeight() + 0.5, 0);
             if (eye.distanceTo(square) > CATAPULT_SIGHT) continue;
             var hit = level.clip(new net.minecraft.world.level.ClipContext(eye, square, net.minecraft.world.level.ClipContext.Block.COLLIDER,
@@ -872,6 +908,7 @@ public final class Sieges {
                 // Say what the meter waits on (playtest 19 Dec: "doesn't go up when I'm at the square").
                 if (s.phase == SiegeRules.Phase.DECLARED) b.append(" (fights at dusk)");
                 else if (n.inSquare && n.guarded) b.append(" (guards hold it: knock them down)");
+                else if (!n.inSquare && n.strongPoint) b.append(" (your vehicle holds it)");
                 else if (!n.inSquare && s.meter < 1) b.append(" (stand in the square)");
                 if (g.walled()) {
                     boolean anyOpen = false;
@@ -951,6 +988,7 @@ public final class Sieges {
 
     static void end(MinecraftServer server, Siege s) {
         stand(server, s);
+        SiegeCamp.abandon(server, s);
         if (RivalCityData.get(server).get(s.city).isPresent() && TownSavedData.get(server).get(s.town).isPresent()) {
             RivalCities.putProgress(server, s.city, s.town, AtlasView.FORCE, AtlasView.SIEGE, 0);
             RivalCities.putProgress(server, s.city, s.town, AtlasView.FORCE, AtlasView.KEPT, 0);
@@ -1041,7 +1079,7 @@ public final class Sieges {
     public static Optional<int[]> catapultAim(MinecraftServer server, UUID city, double dx, double dz) {
         Optional<Siege> s = Data.get(server).on(city);
         Optional<RivalCity> c = RivalCityData.get(server).get(city);
-        if (s.isEmpty() || c.isEmpty() || !s.get().fighting()) return Optional.empty();
+        if (s.isEmpty() || c.isEmpty()) return Optional.empty();
         return CityEngines.nearest(s.get(), c.get(), Geo.of(server, c.get()), dx, dz, dev.primordia.core.civ.vehicle.SiegeHooks.CATAPULT_RANGE)
                 .map(p -> new int[]{p.dx(), p.dz()});
     }
@@ -1056,6 +1094,93 @@ public final class Sieges {
             if (c.isPresent() && Geo.of(server, c.get()).area().inflate(SiegeRules.BANNER_RANGE, 64, SiegeRules.BANNER_RANGE).contains(at)) return true;
         }
         return false;
+    }
+
+    /** Whether a point is on the ground a siege is fought over: the city, and as far out as a banner may stand. */
+    static boolean ground(MinecraftServer server, Siege s, Entity e) {
+        return s.dim.equals(e.level().dimension().location().toString()) && RivalCityData.get(server).get(s.city)
+                .map(c -> Geo.of(server, c).area().inflate(SiegeRules.BANNER_RANGE, 64, SiegeRules.BANNER_RANGE).contains(e.position())).orElse(false);
+    }
+
+    /** The places of the war party that are taken: vehicles that left are out of it, knocked-out ones keep theirs until dawn. */
+    static int party(ServerLevel level, Siege s) {
+        s.party.removeIf(id -> !(level.getEntity(id) instanceof dev.primordia.neoforge.civ.vehicle.VehicleEntity v) || v.isRemoved()
+                || !v.knockedOut() && !ground(level.getServer(), s, v));
+        return s.party.size() + s.builds.size();
+    }
+
+    /**
+     * Whether a town's war vehicle counts in the siege it stands in: the first three do, and a fourth does nothing
+     * until one of them leaves. Outside a siege of its town's, always.
+     */
+    public static boolean inParty(ServerLevel level, dev.primordia.neoforge.civ.vehicle.VehicleEntity v) {
+        for (Siege s : Data.get(level.getServer()).all()) {
+            if (!s.town.equals(v.town()) || !ground(level.getServer(), s, v)) continue;
+            if (s.party.contains(v.getUUID())) return true;
+            if (party(level, s) < dev.primordia.core.civ.vehicle.SiegeHooks.WAR_PARTY_VEHICLES) return s.party.add(v.getUUID());
+            for (Entity p : v.getPassengers()) if (p instanceof ServerPlayer sp)
+                Notify.bar(sp, Notify.Tone.HINT, "civ.sieges.party_full", dev.primordia.core.civ.vehicle.SiegeHooks.WAR_PARTY_VEHICLES);
+            return false;
+        }
+        return true;
+    }
+
+    /** Whether a war wagon belongs to a night of siege going on now. */
+    public static boolean isSortie(dev.primordia.neoforge.civ.vehicle.VehicleEntity v) {
+        Night n = v.sortie() == null ? null : nights.get().get(v.sortie());
+        return n != null && v.getUUID().equals(n.sortie);
+    }
+
+    /** Whether a town's bolt thrower, worked by {@code by}, may shoot at {@code e}: who it fights here and now. */
+    public static boolean boltFoe(ServerLevel level, UUID town, LivingEntity by, LivingEntity e) {
+        MinecraftServer server = level.getServer();
+        if (town == null || !e.isAlive()) return false;
+        if (e instanceof dev.primordia.neoforge.civ.vehicle.VehicleEntity v)
+            return !v.knockedOut() && (v.sortie() != null ? isSortie(v) && Data.get(server).on(v.sortie()).filter(s -> s.town.equals(town)).isPresent()
+                    : v.town() != null && PlayerSieges.opposed(server, town, v.town()));
+        if (e instanceof CreatureEntity c && c.isDowned() || e.getVehicle() instanceof dev.primordia.neoforge.civ.vehicle.VehicleEntity) return false;
+        if (TownRaids.isRaider(e) || dev.primordia.neoforge.tribe.RivalRaids.isRaider(e))
+            return TownSavedData.get(server).get(town).filter(t -> TownRaids.near(t, level, e.position())).isPresent();
+        return RivalCityWorld.cityOf(e).flatMap(c -> Data.get(server).on(c)).filter(s -> s.town.equals(town)).isPresent() && fightable(server, e, by);
+    }
+
+    /**
+     * Someone uses a siege tower. Docked at a gate's side of the wall, while that gate is shut, it takes them and their
+     * companions beside them over to the gate's winch. Returns false when it is only a wagon to climb aboard.
+     */
+    public static boolean climb(ServerPlayer p, dev.primordia.neoforge.civ.vehicle.VehicleEntity v) {
+        ServerLevel level = p.serverLevel();
+        for (Siege s : Data.get(p.server).all()) {
+            if (!s.town.equals(v.town()) || !s.fighting() || !ground(p.server, s, v)) continue;
+            RivalCity c = RivalCityData.get(p.server).get(s.city).orElseThrow();
+            Geo g = Geo.of(p.server, c);
+            var gate = g.walled() ? dev.primordia.core.civ.vehicle.SiegeHooks.towerDocks(g.size(), v.getX() - g.x() - 0.5, v.getZ() - g.z() - 0.5) : Optional.<SiegeRules.Gate>empty();
+            if (gate.isEmpty() || s.open(gate.get()) || !inParty(level, v)) return false;
+            Vec3 at = overTheWall(level, p, g, gate.get());
+            List<TamableAnimal> with = level.getEntitiesOfClass(TamableAnimal.class, v.getBoundingBox().inflate(8),
+                    a -> a.isAlive() && p.getUUID().equals(a.getOwnerUUID()) && !a.isPassenger() && !(a instanceof CreatureEntity x && x.isDowned()));
+            p.teleportTo(at.x, at.y, at.z);
+            for (TamableAnimal a : with) {
+                a.getNavigation().stop();
+                a.teleportTo(at.x, at.y, at.z);
+            }
+            level.playSound(null, v.blockPosition(), PrimordiaSounds.VEHICLE_CREAK.get(), SoundSource.NEUTRAL, 1.2f, 0.7f);
+            Notify.bar(p, Notify.Tone.NEWS, "civ.sieges.over_the_wall", gate.get().name().toLowerCase(), SiegeRules.WINCH / SECOND);
+            return true;
+        }
+        return false;
+    }
+
+    /** A free spot inside a gate, in reach of its winch. */
+    private static Vec3 overTheWall(ServerLevel level, ServerPlayer p, Geo g, SiegeRules.Gate gate) {
+        Vec3 w = g.winch(gate, g.ring());
+        for (int in = 1; in <= 3; in++) for (int side = 0; side <= 2; side++) {
+            Vec3 mid = g.face(gate, 0);
+            double sx = Math.signum(mid.x - w.x) * side, sz = Math.signum(mid.z - w.z) * side;
+            Vec3 at = gate.dx == 0 ? new Vec3(w.x + sx, w.y, w.z - gate.dz * in) : new Vec3(w.x - gate.dx * in, w.y, w.z + sz);
+            if (flat(at, w) <= SiegeRules.AT_WINCH && level.noCollision(p, p.getDimensions(p.getPose()).makeBoundingBox(at))) return at;
+        }
+        return g.face(gate, -1);
     }
 
     // ---- telling ---------------------------------------------------------------------------------------------------------
@@ -1135,6 +1260,17 @@ public final class Sieges {
 
     public static void forTestsSetMeter(MinecraftServer server, UUID city, double meter) {
         Data.get(server).on(city).ifPresent(s -> { s.meter = meter; Data.get(server).setDirty(); });
+    }
+
+    public static boolean forTestsOpen(MinecraftServer server, UUID city, SiegeRules.Gate gate) {
+        return Data.get(server).on(city).filter(s -> s.open(gate)).isPresent();
+    }
+
+    /** The city's war wagon, while it is out. */
+    public static Optional<dev.primordia.neoforge.civ.vehicle.VehicleEntity> forTestsSortie(ServerLevel level, UUID city) {
+        Night n = nights.get().get(city);
+        return n == null || n.sortie == null ? Optional.empty()
+                : Optional.ofNullable(level.getEntity(n.sortie) instanceof dev.primordia.neoforge.civ.vehicle.VehicleEntity v ? v : null);
     }
 
     public static List<CreatureEntity> forTestsDefenders(ServerLevel level, UUID city) {

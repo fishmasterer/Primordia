@@ -90,7 +90,7 @@ public final class ShipTools {
         r.playToServer(VoyagePayloads.UseTool.TYPE, VoyagePayloads.UseTool.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer p)) return;
             if (msg.button() == VoyagePayloads.UseTool.RELEASE) release(p);
-            else press(p, msg.slot(), msg.button() == VoyagePayloads.UseTool.ATTACK);
+            else press(p, msg.slot(), msg.button() == VoyagePayloads.UseTool.ATTACK, dev.primordia.core.voyage.Sculpt.Mode.of(msg.mode()));
         }));
         r.playToServer(VoyagePayloads.ShiftPower.TYPE, VoyagePayloads.ShiftPower.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer p) shiftPower(p, msg.system(), msg.up());
@@ -123,6 +123,8 @@ public final class ShipTools {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.BeltClient.used(msg)));
         r.playToClient(VoyagePayloads.SpecimenList.TYPE, VoyagePayloads.SpecimenList.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.BeltClient.openSpecimens(msg)));
+        r.playToClient(VoyagePayloads.RiverFrom.TYPE, VoyagePayloads.RiverFrom.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.SculptGhost.from(msg)));
         r.playToServer(VoyagePayloads.MoveSpecimen.TYPE, VoyagePayloads.MoveSpecimen.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer p) Specimens.move(p, msg.creature(), msg.aboard());
         }));
@@ -134,6 +136,8 @@ public final class ShipTools {
     static final class Held {
         final ShipPart part;
         @Nullable Entity target;
+        /** The Shaper's work while use is held. */
+        @Nullable Sculpting.Stroke stroke;
 
         Held(ShipPart part) {
             this.part = part;
@@ -144,6 +148,7 @@ public final class ShipTools {
     static final class State {
         final Map<ShipPart, Long> readyAt = new EnumMap<>(ShipPart.class);
         final Map<UUID, Held> held = new HashMap<>();
+        final Sculpting.Site ground = new Sculpting.Site();
     }
 
     // ---- the crew ---------------------------------------------------------------------------------------------
@@ -283,6 +288,7 @@ public final class ShipTools {
 
     /** Every tick: held tools keep working while their holder still sits there. */
     static void tick(ServerLevel level, ShipEntity ship) {
+        Sculpting.tick(level, ship);
         if (ship.belt.held.isEmpty()) return;
         for (Iterator<Map.Entry<UUID, Held>> it = ship.belt.held.entrySet().iterator(); it.hasNext(); ) {
             var e = it.next();
@@ -304,6 +310,11 @@ public final class ShipTools {
 
     /** A crew member pressed a button with this belt slot in hand. */
     public static void press(ServerPlayer p, int slot, boolean attack) {
+        press(p, slot, attack, dev.primordia.core.voyage.Sculpt.Mode.RAISE);
+    }
+
+    /** @param mode what the Shaper is to do; no other tool has modes */
+    public static void press(ServerPlayer p, int slot, boolean attack, dev.primordia.core.voyage.Sculpt.Mode mode) {
         if (!(p.getVehicle() instanceof ShipEntity ship) || ship instanceof Voids.CorsairEntity || !ship.isAlive() || !p.isAlive()) return;
         release(p);
         ShipPart part = ship.design().onBelt(slot);
@@ -330,6 +341,7 @@ public final class ShipTools {
                     return;
                 }
             }
+            if (part == ShipPart.SHAPER) h.stroke = Sculpting.stroke(p, ship, mode);
             if (work((ServerLevel) ship.level(), ship, p, h)) ship.belt.held.put(p.getUUID(), h);
             else letGo(h);
             return;
@@ -343,7 +355,9 @@ public final class ShipTools {
                 sound(ship, SoundEvents.BEACON_POWER_SELECT, ship.wardUp() ? 1.4f : 0.8f);
                 yield ship.wardUp(); // lowering it is free
             }
+            case KINDLING -> Kiln.use(p, ship);
             case CLOUD_SEEDER, VAPORISER, EMBER_STRIKE, FROST_COMET -> ClimateTools.use(p, ship, dev.primordia.core.voyage.Climate.Push.of(part).orElseThrow());
+            case RIVER_LINE -> Sculpting.point(p, ship);
             case SURVEY_SCANNER -> Voids.scan((ServerLevel) ship.level(), ship, p);
             default -> false;
         };
@@ -381,6 +395,8 @@ public final class ShipTools {
             refuse(p, no.get(), h.part);
             return false;
         }
+        // Paid for by the column, and it works every tick, so its cooldown is nothing to tell anyone.
+        if (h.part == ShipPart.SHAPER) return Sculpting.work(level, ship, p, h.stroke);
         switch (h.part) {
             case PULSE_CANNON -> fire(p, ship, h.part, ParticleTypes.END_ROD, SoundEvents.BLAZE_SHOOT, 1.6f);
             case BEAM -> fire(p, ship, h.part, BEAM_TRAIL, SoundEvents.BEACON_AMBIENT, 1.8f);

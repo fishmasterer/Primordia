@@ -14,6 +14,8 @@ public final class StaggerRules {
 
     /** The bar holds this share of the creature's max health, in damage dealt (before armour). */
     public static final double CAPACITY_SHARE = 0.25;
+    /** The same for a giant or an apex: its armour lets so little through that a quarter filled every few seconds. */
+    public static final double HIDE_CAPACITY_SHARE = 0.75;
     /** Soft and open hits fill it this many times faster. */
     public static final double WEAK_SPOT_FACTOR = 2;
     /** A Roar in range fills this share of the bar. */
@@ -30,8 +32,8 @@ public final class StaggerRules {
         return rank == StageGoals.Rank.ALPHA || rank == StageGoals.Rank.GIANT || rank == StageGoals.Rank.APEX;
     }
 
-    public static double capacity(double maxHealth) {
-        return Math.max(1, maxHealth * CAPACITY_SHARE);
+    public static double capacity(double maxHealth, StageGoals.Rank rank) {
+        return Math.max(1, maxHealth * (rank == StageGoals.Rank.GIANT || rank == StageGoals.Rank.APEX ? HIDE_CAPACITY_SHARE : CAPACITY_SHARE));
     }
 
     /** How much a hit of {@code damage} fills the bar. */

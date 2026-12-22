@@ -41,6 +41,12 @@ public enum VehiclePart {
     CATAPULT("catapult", "Catapult", Kind.JOB, Domain.LAND, Tier.REDSTONE, 0, 0, 0,
             "Parked and crewed, it lobs at wall posts within 16 blocks: each hit makes the guard there duck for 8 seconds.",
             cost("#minecraft:logs", 4, "minecraft:redstone", 8, "minecraft:string", 6)),
+    BOLT_THROWER("bolt_thrower", "Bolt thrower", Kind.JOB, Domain.LAND, Tier.IRON, 0, 0, 0,
+            "Crewed, it shoots a bolt every 3 seconds at guards and enemy vehicles within 20 blocks. Ride along and it shoots where you look.",
+            cost("#minecraft:logs", 2, "minecraft:iron_ingot", 6, "minecraft:string", 6)),
+    SIEGE_TOWER("siege_tower", "Siege tower", Kind.JOB, Domain.LAND, Tier.IRON, 0, 0, 10,
+            "Needs a wagon. Parked against a city's wall at night, use it to climb over with your party to that side's gate winch.",
+            cost("#minecraft:logs", 12, "minecraft:iron_ingot", 4, "minecraft:ladder", 8)),
     // ---- extras ----
     SPRING_ENGINE("spring_engine", "Spring engine", Kind.EXTRA, Domain.ANY, Tier.REDSTONE, 0, 0, 0,
             "Lets any body drive a heavy chassis.", cost("minecraft:redstone", 12, "minecraft:iron_ingot", 4, "minecraft:piston", 1)),
@@ -96,14 +102,19 @@ public enum VehiclePart {
             case SAIL, BANNER_MAST -> java.util.List.of(Mount.MAST);
             case OARS -> java.util.List.of(Mount.SIDES);
             case CARGO_CRATE, SPRING_ENGINE -> java.util.List.of(Mount.DECK, Mount.REAR);
-            case RAM -> java.util.List.of(Mount.FRONT);
-            case CATAPULT -> java.util.List.of(Mount.DECK);
+            case RAM, SIEGE_TOWER -> java.util.List.of(Mount.FRONT);
+            case CATAPULT, BOLT_THROWER -> java.util.List.of(Mount.DECK);
             case IRON_PLATING, DIAMOND_PLATING -> java.util.List.of(Mount.SIDES, Mount.FRONT);
         };
     }
 
     public boolean plating() {
         return this == IRON_PLATING || this == DIAMOND_PLATING;
+    }
+
+    /** The jobs a vehicle does in a siege; it has one of them at most. */
+    public boolean siegeJob() {
+        return this == RAM || this == CATAPULT || this == BOLT_THROWER || this == SIEGE_TOWER;
     }
 
     public boolean chassis() {

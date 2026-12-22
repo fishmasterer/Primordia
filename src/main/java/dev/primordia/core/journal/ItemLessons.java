@@ -85,6 +85,7 @@ public final class ItemLessons {
             Map.entry("star_core", "spire"),
             // Voyage
             Map.entry("launch_pad", "voyage"),
+            Map.entry("deck_plate", "voyage"),
             Map.entry("survey_lens", "planets"),
             Map.entry("ship_plan", "dry_dock"),
             Map.entry("starseed", "kiln"),

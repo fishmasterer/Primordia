@@ -184,7 +184,7 @@ public final class MoveRules {
         return switch (k) {
             case CRUNCH -> new Shape(Area.CONE, 60, 1.5, 1.75, 0.4, 0, true);
             case GORE_SWEEP -> new Shape(Area.CONE, 150, 2.2, 1.5, 1.2, 0.45, false);
-            case DOUBLE_SWIPE -> new Shape(Area.CONE, 120, 1.7, 1.0, 0.3, 0, false);
+            case DOUBLE_SWIPE -> new Shape(Area.CONE, 120, 1.7, 0.55, 0.3, 0, false); // each of two swipes: armour takes more from two small hits than from one
             case TAIL_SLAM -> new Shape(Area.REAR_ARC, 180, 2.2, 1.5, 1.4, 0.2, false);
             case STOMP -> new Shape(Area.RING, 360, 3.0, 1.5, 0.8, 0.35, true, false);
             case BREAK_CRUNCH -> new Shape(Area.CONE, 60, 1.5, 1.75, 0.4, 0, true, false);
@@ -213,7 +213,7 @@ public final class MoveRules {
     /** Whether a move is meant for a raised guard: it goes through a brace and leaves whoever holds it Winded. */
     public static boolean breaksGuard(Kind k) { return k == Kind.BREAK_CRUNCH || k == Kind.SHOVE; }
 
-    /** Ticks between the two swipes of a double swipe. */
+    /** Ticks between the two swipes of a double swipe: no fewer, or the second lands while the first still protects whoever it hit. */
     public static final int SWIPE_GAP_TICKS = 10;
     /** How long a part move waits before it can be used again, ticks (the charge has its own). */
     public static final int PART_MOVE_COOLDOWN = 80;

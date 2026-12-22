@@ -201,11 +201,14 @@ public final class SaveFormats {
             .step(3, SaveFormats::voyageModules)
             .step(4, SaveFormats::voyageHangars)
             .step(5, SaveFormats::voyagePushes)
+            .step(6, SaveFormats::voyageKiln)
             .build();
 
     /** Chunk attachment {@code primordia:turned_ground} (TerraChunks): the ground a chunk had before its planet's level turned it. */
     public static final Migrations<Dynamic<?>> TURNED_GROUND = Versioned.dynamic("turned_ground")
             .step(0, Versioned.introduced())
+            // v2 (sculpting): "shaped", one bit a column, for ground a ship shaped last. Older chunks have none.
+            .step(1, in -> in.get("shaped").result().isPresent() ? in : in.set("shaped", in.createLongList(java.util.stream.LongStream.of(0, 0, 0, 0))))
             .build();
 
     /**
@@ -299,6 +302,23 @@ public final class SaveFormats {
     static CompoundTag voyagePushes(CompoundTag in) {
         for (net.minecraft.nbt.Tag t : in.getList("Climates", net.minecraft.nbt.Tag.TAG_COMPOUND))
             if (!((CompoundTag) t).contains("Pushes")) ((CompoundTag) t).put("Pushes", new net.minecraft.nbt.ListTag());
+        return in;
+    }
+
+    /**
+     * v7 (Spore parity C1): the {@code Kiln}: who first lit it and when, and the Kindling's pools of charges: the pool
+     * each player and each town draws on, and what each pool has used. Nobody had one before.
+     */
+    static CompoundTag voyageKiln(CompoundTag in) {
+        if (!in.contains("Kiln")) {
+            CompoundTag k = new CompoundTag();
+            k.putString("LitBy", "");
+            k.putLong("LitDay", -1);
+            k.put("Players", new CompoundTag());
+            k.put("Towns", new CompoundTag());
+            k.put("Used", new CompoundTag());
+            in.put("Kiln", k);
+        }
         return in;
     }
 

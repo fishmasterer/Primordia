@@ -68,8 +68,10 @@ public final class ShipPreview {
      * Draws ships at {@code scale} pixels a block with the point {@code focus} of their build space, in cells, at (cx, cy),
      * inside the box. A ship stays where it is on the grid whatever is added to it. Solid layers come first. Returns the transform from the build
      * space, in cells, to the screen; a larger z is nearer.
+     *
+     * @param pilot draws whoever sits in it, with the pose at the build space's corner, a cell a unit; or null
      */
-    static org.joml.Matrix4f build(GuiGraphics g, java.util.List<Layer> layers, java.util.List<Plate> plates, int cx, int cy, int x0, int y0, int x1, int y1, float yaw, float pitch, float scale, float[] focus, int paint) {
+    static org.joml.Matrix4f build(GuiGraphics g, java.util.List<Layer> layers, java.util.List<Plate> plates, int cx, int cy, int x0, int y0, int x1, int y1, float yaw, float pitch, float scale, float[] focus, int paint, java.util.function.Consumer<PoseStack> pilot) {
         g.enableScissor(x0, y0, x1, y1);
         PoseStack ps = g.pose();
         ps.pushPose();
@@ -84,6 +86,13 @@ public final class ShipPreview {
         ps.translate(-focus[0], -focus[1], -focus[2]);
         org.joml.Matrix4f grid = new org.joml.Matrix4f(ps.last().pose());
         Lighting.setupForEntityInInventory();
+        if (pilot != null) { // before the glass
+            ps.pushPose();
+            pilot.accept(ps);
+            ps.popPose();
+            g.flush();
+            Lighting.setupForEntityInInventory();
+        }
         for (Layer l : layers) if (l.alpha >= 1) layer(g, l, cell, paint);
         var sheet = g.bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.textBackground());
         for (Plate p : plates) for (int way = 0; way < 2; way++) for (int k = 0; k < 4; k++) {

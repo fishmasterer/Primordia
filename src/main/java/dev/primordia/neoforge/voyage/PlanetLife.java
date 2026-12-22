@@ -576,6 +576,10 @@ public final class PlanetLife {
         if (!planet.life().hasApex() && tools(p) && living(p, id) && first(p, id, planet, SurveyRules.LIVING))
             Notify.event(p, "voyage", "voyage.life.living", planet.name());
         var refusal = SurveyRules.waymarkRefusal(tools(p), d.firsts(p.getUUID(), id), planet.life().hasApex());
+        if (refusal.isPresent() && refusal.get() == SurveyRules.WaymarkRefusal.TAKEN && planet.ring() == 0) {
+            Kiln.speak(p); // the forge speaks again to anyone who lit it
+            return;
+        }
         if (refusal.isPresent()) {
             Notify.bar(p, Notify.Tone.NOTE, switch (refusal.get()) {
                 case NO_TOOLS -> "voyage.life.no_tools";
@@ -649,6 +653,7 @@ public final class PlanetLife {
         Notify.event(p, "voyage", "voyage.kiln.rekindled");
         if (firstEver) for (ServerPlayer other : p.server.getPlayerList().getPlayers())
             if (other != p) Notify.event(other, "voyage", "voyage.kiln.rekindled_by", p.getName().getString());
+        Kiln.rekindled(p);
     }
 
     /** The Waymarks a player's team holds: their own and their town's (the ending is per team). */

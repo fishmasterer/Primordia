@@ -22,6 +22,7 @@ import dev.primordia.core.voyage.ShipMesh;
 import dev.primordia.core.voyage.ShipPart;
 import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.ShipRules;
+import dev.primordia.core.voyage.Sculpt;
 import dev.primordia.core.voyage.VoyageRules;
 import dev.primordia.core.voyage.VoidRules;
 
@@ -52,6 +53,7 @@ public final class VoyageTests {
         shipParts();
         colonies();
         climate();
+        sculpting();
         foodWeb();
         colonyPlots();
         vents();
@@ -957,6 +959,90 @@ public final class VoyageTests {
         check("a bomb fades with distance", BeltRules.bombDamage(0) == BeltRules.tool(ShipPart.GROUND_BOMB).damage() && BeltRules.bombDamage(4) == 9f && BeltRules.bombDamage(4.1) == 0);
         check("weapons hurt another team only in a war with PvP on", BeltRules.mayHurtOwned(false, true, true) && !BeltRules.mayHurtOwned(false, true, false)
                 && !BeltRules.mayHurtOwned(false, false, true) && !BeltRules.mayHurtOwned(true, true, true));
+    }
+
+    /** The Shaper's brush, the River line's channel, and what both may do in a second. */
+    static void sculpting() {
+        check("the brush grows with rank from 3 to 9", Sculpt.radius(1) == 3 && Sculpt.radius(3) == 3 && Sculpt.radius(6) == 6 && Sculpt.radius(10) == 9);
+        for (int radius = Sculpt.SMALLEST; radius <= Sculpt.LARGEST; radius++) {
+            int r = radius;
+            var disc = Sculpt.disc(r);
+            Set<String> seen = new HashSet<>();
+            disc.forEach(c -> seen.add(c[0] + "," + c[1]));
+            check("disc " + r + " is round, whole and starts in the middle", seen.size() == disc.size() && disc.get(0)[0] == 0 && disc.get(0)[1] == 0 && seen.contains(r + ",0") && seen.contains("0," + -r)
+                    && !seen.contains(r + "," + r) && disc.stream().allMatch(c -> seen.contains(-c[0] + "," + c[1]) && seen.contains(c[1] + "," + c[0])));
+        }
+        // Six passes over flat ground: a hill with a rim no more than a step lower each time, and a bowl like it.
+        for (Sculpt.Mode mode : List.of(Sculpt.Mode.RAISE, Sculpt.Mode.LOWER)) {
+            int[] at = heights(mode, 6, 6, (x, z) -> 60);
+            int by = mode == Sculpt.Mode.RAISE ? 1 : -1;
+            check(mode + " works the middle most and the rim least", at[0] == 60 + 6 * by && at[4] == 60 + 3 * by && at[6] == 60 + 2 * by);
+        }
+        check("level brings all to the middle's height", java.util.Arrays.stream(heights(Sculpt.Mode.LEVEL, 6, 12, (x, z) -> 60 + x)).allMatch(y -> y == 60));
+        check("level leaves level ground", Sculpt.change(Sculpt.Mode.LEVEL, 2, 1, 5, 0, 60, (x, z) -> 60) == 0);
+        check("smooth takes down a spike and fills a hole", Sculpt.change(Sculpt.Mode.SMOOTH, 0, 0, 3, 0, 0, (x, z) -> x == 0 && z == 0 ? 70 : 60) == -1
+                && Sculpt.change(Sculpt.Mode.SMOOTH, 0, 0, 3, 0, 0, (x, z) -> x == 0 && z == 0 ? 50 : 60) == 1);
+        check("smooth leaves a slope alone", Sculpt.change(Sculpt.Mode.SMOOTH, 0, 0, 3, 0, 0, (x, z) -> 60 + x) == 0);
+        check("smooth looks past the edge of the land", Sculpt.change(Sculpt.Mode.SMOOTH, 0, 0, 3, 0, 0, (x, z) -> x < 0 ? Sculpt.NONE : 60) == 0);
+        for (Sculpt.Mode mode : Sculpt.Mode.values()) {
+            check(mode + " does nothing where there is no ground", Sculpt.change(mode, 0, 0, 3, 0, 60, (x, z) -> Sculpt.NONE) == 0);
+            check(mode + " is known by its number", Sculpt.Mode.of(mode.ordinal()) == mode);
+        }
+        check("a number that is no mode raises", Sculpt.Mode.of(-1) == Sculpt.Mode.RAISE && Sculpt.Mode.of(99) == Sculpt.Mode.RAISE);
+
+        Sculpt.Allowance mine = new Sculpt.Allowance();
+        int second = 0;
+        for (long t = 100; t < 120; t++) {
+            // Two tools in one tick share it.
+            int first = Math.min(7, mine.left(t));
+            mine.spend(first);
+            int rest = Math.min(7, mine.left(t));
+            mine.spend(rest);
+            second += first + rest;
+        }
+        check("200 columns a second at most, whatever is asked", second == 200 && Sculpt.COLUMNS_A_SECOND == 200 && mine.left(119) == 0 && mine.left(120) == 10);
+        int paid = 0;
+        for (int n = 0; n < 95; n++) paid += Sculpt.energy(n, 1);
+        check("every ten columns cost a hundredth, begun or done", paid == 10 && Sculpt.energy(0, 1) == 1 && Sculpt.energy(1, 9) == 0 && Sculpt.energy(0, 95) == 10);
+
+        // Rivers.
+        Sculpt.River dry = Sculpt.river(0, 0, 40, 0, 1, Sculpt.NONE, (x, z) -> 90 - Math.floorDiv(x, 8));
+        check("a spring fills a river that never meets the sea", dry.no().isEmpty() && dry.spring());
+        int last = Integer.MIN_VALUE;
+        boolean down = true, inBanks = true;
+        for (Sculpt.Cut c : dry.cuts()) if (c.z() == 0) {
+            down &= c.water() >= last;
+            last = c.water();
+        }
+        for (Sculpt.Cut c : dry.cuts()) inBanks &= c.water() <= 90 - Math.floorDiv(c.x(), 8) && c.water() - c.bed() == Sculpt.RIVER_DEPTH;
+        check("its water runs down from the head and stays in its banks", down && inBanks);
+        check("either end may come first", Sculpt.river(40, 0, 0, 0, 1, Sculpt.NONE, (x, z) -> 90 - Math.floorDiv(x, 8)).cuts().stream().anyMatch(c -> c.x() == 0 && c.water() == 90));
+        Sculpt.River over = Sculpt.river(0, 0, 40, 0, 1, Sculpt.NONE, (x, z) -> x >= 18 && x <= 22 ? 78 : 70);
+        check("it cuts through a hill and never climbs it", over.no().isEmpty() && over.cuts().stream().allMatch(c -> c.water() == 70));
+        check("but not one too high", Sculpt.river(0, 0, 40, 0, 1, Sculpt.NONE, (x, z) -> x >= 18 && x <= 22 ? 90 : 70).no().equals(Optional.of(Sculpt.NoRiver.HILL)));
+        Sculpt.River sea = Sculpt.river(0, 0, 30, 0, 2, 62, (x, z) -> x < 10 ? 55 : 66);
+        check("the sea fills one that reaches it, at its own height", sea.no().isEmpty() && !sea.spring() && sea.cuts().stream().allMatch(c -> c.water() == 62)
+                && sea.cuts().stream().anyMatch(c -> c.x() == 5 && c.bed() == 55) && sea.cuts().stream().anyMatch(c -> c.x() == 25 && c.bed() == 60));
+        check("each column is cut once", sea.cuts().stream().map(c -> c.x() + "," + c.z()).distinct().count() == sea.cuts().size());
+        check("a river has a shortest and a longest", Sculpt.river(0, 0, 3, 0, 1, Sculpt.NONE, (x, z) -> 70).no().equals(Optional.of(Sculpt.NoRiver.SHORT))
+                && Sculpt.river(0, 0, 65, 0, 1, Sculpt.NONE, (x, z) -> 70).no().equals(Optional.of(Sculpt.NoRiver.LONG))
+                && Sculpt.river(0, 0, 64, 0, 1, Sculpt.NONE, (x, z) -> 70).no().isEmpty());
+        check("and needs ground all the way", Sculpt.river(0, 0, 30, 0, 1, Sculpt.NONE, (x, z) -> x == 12 ? Sculpt.NONE : 70).no().equals(Optional.of(Sculpt.NoRiver.NO_GROUND)));
+        check("both tools open at rank 3", ShipPart.SHAPER.unlock.equals("rank3") && ShipPart.RIVER_LINE.unlock.equals("rank3"));
+    }
+
+    /** Heights along the disc's radius after some passes of the brush. */
+    private static int[] heights(Sculpt.Mode mode, int radius, int passes, Sculpt.Ground start) {
+        java.util.Map<String, Integer> now = new java.util.HashMap<>();
+        Sculpt.Ground ground = (x, z) -> now.getOrDefault(x + "," + z, start.at(x, z));
+        for (int pass = 0; pass < passes; pass++) {
+            java.util.Map<String, Integer> next = new java.util.HashMap<>(now);
+            for (int[] c : Sculpt.disc(radius)) next.put(c[0] + "," + c[1], ground.at(c[0], c[1]) + Sculpt.change(mode, c[0], c[1], radius, pass, 60, ground));
+            now.putAll(next);
+        }
+        int[] out = new int[radius + 1];
+        for (int i = 0; i <= radius; i++) out[i] = ground.at(i, 0);
+        return out;
     }
 
     /** The bay slots creatures take. */
