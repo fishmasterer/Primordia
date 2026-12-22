@@ -343,6 +343,17 @@ public final class ShipyardGameTests {
         try {
             unlockFinds(y.p);
             Deeds.forTestsRank(y.p, 4);
+            // A tree beside the pad is cut and the ship stands on the pad; a wall of logs someone built is left.
+            BlockPos tree = y.pad.offset(2, 1, 0);
+            y.level.setBlockAndUpdate(y.pad, Voyage.LAUNCH_PAD.get().defaultBlockState());
+            for (int i = 0; i < 5; i++) y.level.setBlockAndUpdate(tree.above(i), Blocks.OAK_LOG.defaultBlockState());
+            for (BlockPos b : BlockPos.betweenClosed(tree.offset(-1, 5, -1), tree.offset(1, 5, 1))) y.level.setBlockAndUpdate(b, Blocks.OAK_LEAVES.defaultBlockState());
+            y.ship.teleportTo(y.pad.getX() + 0.5, y.pad.getY() + 1, y.pad.getZ() + 0.5);
+            helper.assertTrue(!y.ship.settle() && y.ship.getY() == y.pad.getY() + 1 && y.level.getBlockState(tree).isAir() && y.level.getBlockState(tree.above(4)).isAir(), "The tree makes way: " + (y.ship.getY() - y.pad.getY()));
+            y.level.setBlockAndUpdate(tree, Blocks.OAK_LOG.defaultBlockState());
+            helper.assertTrue(y.ship.settle() && y.level.getBlockState(tree).is(Blocks.OAK_LOG), "What was built stays");
+            y.level.setBlockAndUpdate(tree, Blocks.AIR.defaultBlockState());
+            for (BlockPos b : BlockPos.betweenClosed(tree.offset(-1, 5, -1), tree.offset(1, 5, 1))) y.level.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState());
             // High enough that nothing of the town is in the way, with a roof four blocks over it: room for a low ship, and for nothing higher.
             BlockPos over = y.pad.above(14);
             ShipLayout low = new ShipLayout("Low", y.ship.design().modules().stream().filter(m -> m.y() < 2).toList(), List.of(), ShipLayout.STOCK, ShipLayout.STOCK);
