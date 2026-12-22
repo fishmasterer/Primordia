@@ -275,7 +275,7 @@ public final class ChampionGameTests {
 
     // ---- a war party ------------------------------------------------------------------------------------------
 
-    @GameTest(template = "floor", batch = "champion_party", timeoutTicks = 500)
+    @GameTest(template = "floor", batch = "champion_party", timeoutTicks = 700)
     public static void aWarPartyFightsTheGuardsAndThreeTakeTheChampion(GameTestHelper helper) {
         Camp c = Camp.of(helper);
         c.whenShown(chief -> {
@@ -302,10 +302,10 @@ public final class ChampionGameTests {
                 var on = new HashSet<LivingEntity>();
                 long busy = c.guards().stream().map(CreatureEntity::getTarget).filter(t -> t != null && t != c.p).peek(on::add).count();
                 if (busy >= 5 && on.size() >= busy - 1) paired[0]++; // one may be off after whoever just hit it
-                if (at[0] < 300) return;
-                helper.assertTrue(most[0] == ChampionRules.KIN_PLACES && close[0] <= ChampionRules.KIN_PLACES, "Three of the ten at a time: " + most[0] + ", striking " + close[0]);
-                helper.assertTrue(paired[0] > 60, "Each guard mostly has one of the kin to itself: " + paired[0]);
-                helper.assertTrue(party.stream().anyMatch(k -> chief.groupOwner().equals(k.getTarget() instanceof CreatureEntity g && g != chief ? g.groupOwner() : null)), "The others go for the guards");
+                helper.assertTrue(most[0] <= ChampionRules.KIN_PLACES && close[0] <= ChampionRules.KIN_PLACES, "Never more than three of the ten: " + most[0] + ", striking " + close[0]);
+                boolean helps = party.stream().anyMatch(k -> k.getTarget() instanceof CreatureEntity g && g != chief && g.groupOwner().equals(chief.groupOwner()));
+                if (at[0] == 580) helper.fail("Places taken " + most[0] + ", ticks with every guard on one of its own " + paired[0] + ", the others help " + helps);
+                if (at[0] < 300 || most[0] < ChampionRules.KIN_PLACES || paired[0] <= 60 || !helps) return;
                 c.done(party.toArray(CreatureEntity[]::new));
             });
         });

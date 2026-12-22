@@ -264,6 +264,10 @@ public final class JournalScenes {
                     step("A ram breaks the gate.", "A catapult silences engines.", kin(Spot.LEFT), item("minecraft:piston", Spot.MID), item("minecraft:stone", Spot.RIGHT)),
                     step("A siege tower takes you over.", "Hold the winch for 10 seconds.", you(Spot.LEFT), item("minecraft:ladder", Spot.MID), item("minecraft:iron_door", Spot.RIGHT)),
                     step("Knocked out vehicles come home.", "Mend them at the Workshop.", item("primordia:vehicle_workshop", Spot.LEFT), you(Spot.MID), item("minecraft:iron_ingot", Spot.ABOVE_MID)))),
+            new Scene("last_stand", List.of(
+                    step("Take the square.", "The chief steps up to the bell.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
+                    step("Fill its stagger bar.", "Stones and rams shake it too.", you(Spot.LEFT), item("minecraft:stone", Spot.ABOVE_RIGHT), wild(Spot.RIGHT)),
+                    step("At a quarter health it yields.", "Then hold the bell rope.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)))),
             new Scene("flight", List.of(
                     step("Look where you want to go.", "W goes, jump climbs.", you(Spot.LEFT), item("primordia:launch_pad", Spot.RIGHT), item("minecraft:compass", Spot.ABOVE_LEFT)),
                     step("Hold [key:look] to look about.", "The ship keeps its heading.", you(Spot.LEFT), key("look", Spot.ABOVE_LEFT), item("minecraft:spyglass", Spot.RIGHT)),

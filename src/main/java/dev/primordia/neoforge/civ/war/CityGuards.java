@@ -279,6 +279,17 @@ final class CityGuards {
         return came;
     }
 
+    private static final net.minecraft.resources.ResourceLocation CHAMPION = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("primordia", "city_champion");
+
+    /** Raises one of the chief's own numbers to at least {@code least} for its last stand; the city sends out a new body afterwards. */
+    private static void floor(CreatureEntity chief, net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> what, double least) {
+        var a = chief.getAttribute(what);
+        if (a == null) return;
+        a.removeModifier(CHAMPION);
+        if (a.getValue() < least) a.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(CHAMPION, least - a.getValue(),
+                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE));
+    }
+
     /** Full meter: the chief stands by the bell with two honour guards (Wardens). */
     static void captain(MinecraftServer server, ServerLevel level, Sieges.Siege s, RivalCity c, Sieges.Geo g, Sieges.Night n) {
         CreatureEntity chief = null;
@@ -288,6 +299,8 @@ final class CityGuards {
         if (chief != null) {
             chief.clearRestriction();
             if (chief.isDowned()) chief.getUp(1);
+            floor(chief, Attributes.MAX_HEALTH, ChampionRules.CITY_HEALTH);
+            floor(chief, Attributes.ARMOR, ChampionRules.CITY_ARMOUR);
             chief.setHealth(chief.getMaxHealth());
             Duty d = new Duty(c.id(), g, SiegeRules.Gate.NORTH, GuardRules.Line.BELL, bellSpot(g, 0));
             duties.get().put(chief.getUUID(), d);

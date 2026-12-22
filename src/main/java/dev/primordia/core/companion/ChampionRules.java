@@ -32,6 +32,12 @@ public final class ChampionRules {
     public static final double RALLY_AT = 0.5, RALLY_RANGE = 16;
     /** Health at which a city's chief starts its second phase, in which it chains two moves. */
     public static final double CITY_SECOND = 0.6;
+    /**
+     * A city's chief has at least this much health and armour while it makes its last stand: 45 to 75 seconds until it
+     * yields for a level-4 player in diamond with three companions, by {@code FightModel}. A tribe's chief always has
+     * its own floor ({@code RivalRules}).
+     */
+    public static final double CITY_HEALTH = 680, CITY_ARMOUR = 14;
     /** The camp it fights in, blocks round its Totem. The city's is the square round its bell. Both reach {@link ArenaRules#PAST_RING} further. */
     public static final int CAMP_RING = 10;
     /** Once a champion has fallen or yielded, its guards run for this long (30 s) and start no fight. */

@@ -5,6 +5,8 @@ import dev.primordia.core.companion.BossMoves;
 import dev.primordia.core.companion.BossPhases;
 import dev.primordia.core.companion.BossPhases.Plan;
 import dev.primordia.core.companion.BossPhases.Signature;
+import dev.primordia.core.civ.war.SiegeRules;
+import dev.primordia.core.companion.ChampionRules;
 import dev.primordia.core.companion.CombatRules;
 import dev.primordia.core.companion.CompanionRules;
 import dev.primordia.core.companion.CreatureTactics;
@@ -19,8 +21,10 @@ import dev.primordia.core.companion.MoveRules.Zone;
 import dev.primordia.core.companion.PackPlaces.Place;
 import dev.primordia.core.companion.SignatureMoves;
 import dev.primordia.core.companion.StaggerRules;
+import dev.primordia.core.nest.RaidRoles;
 import dev.primordia.core.progress.GiantRules;
 import dev.primordia.core.progress.StageGoals;
+import dev.primordia.core.tribe.RivalRules;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -67,11 +71,25 @@ public final class FightModel {
 
     /** A boss as the game sets it up. */
     record Boss(String name, Plan plan, BossHide.Body hide, Sides sides, List<Kind> moves, Signature signature, double health, double armour, double toughness, double attack) {
+        /** The chief of a rival tribe or city: no tough hide, and a smaller stagger bar. */
+        boolean champion() { return plan == Plan.TRIBE_CHAMPION || plan == Plan.CITY_CHAMPION; }
+
         Boss health(double h) { return new Boss(name, plan, hide, sides, moves, signature, h, armour, toughness, attack); }
     }
 
     /** One companion. {@code taunts}: it can Stand guard. {@code jaws}: it bites harder where the boss is soft or open. */
     record Ally(Place place, double bite, boolean taunts, boolean jaws) {}
+
+    /**
+     * A war party's kin and the guards they meet. Each guard keeps one of the kin to itself while it stands, and at most
+     * {@link ChampionRules#KIN_PLACES} of the others are on the champion; the rest help with the guards.
+     *
+     * @param guard a guard's health
+     */
+    record War(int kin, int guards, double guard) {}
+
+    /** Share of a kin's bites at a guard that count: they step out, chase and are thrown back. */
+    private static final double KIN_LANDS = 0.6;
 
     /** One player and their pack; {@code hit} every {@code interval} seconds. */
     record Side(double hit, double interval, List<Ally> pack) {}
@@ -89,11 +107,14 @@ public final class FightModel {
      */
     record Result(double seconds, double open, double falls, double guarded, double byPack, double byWaiters, double heavies, double stamina, Map<Kind, Integer> made) {}
 
-    static Result fight(Boss b, List<Side> sides) {
+    static Result fight(Boss b, List<Side> sides) { return fight(b, sides, null); }
+
+    /** With a war party, whose kin on the champion are the sides' companions, as many as are free. */
+    static Result fight(Boss b, List<Side> sides, War war) {
         double s = 0, o = 0, f = 0, g = 0, p = 0, w = 0, h = 0, st = 0;
         Map<Kind, Integer> made = new EnumMap<>(Kind.class);
         for (int i = 0; i < RUNS; i++) {
-            Result r = new Run(b, sides, new Random(i)).play();
+            Result r = new Run(b, sides, war, new Random(i)).play();
             s += r.seconds / RUNS;
             o += r.open / RUNS;
             f += r.falls / RUNS;
@@ -117,6 +138,8 @@ public final class FightModel {
         /** Not in reach until then. */
         int away;
         int hurtUntil;
+        /** With a guard, not the champion. */
+        boolean busy;
         double lastHurt;
 
         Fighter(boolean player, Ally ally, double hit, double every, int side, Random r) {
@@ -154,7 +177,13 @@ public final class FightModel {
         double openTicks, falls, blows, met, pack, waiters, heavies, least = EvadeRules.STAMINA;
         int rearSoft, weakUntil, lights;
 
-        Run(Boss b, List<Side> sides, Random r) {
+        final War war;
+        /** Health left to the guards together. */
+        double guards;
+
+        Run(Boss b, List<Side> sides, War war, Random r) {
+            this.war = war;
+            guards = war == null ? 0 : war.guards * war.guard;
             this.b = b;
             this.r = r;
             for (int i = 0; i < sides.size(); i++) {
@@ -171,10 +200,12 @@ public final class FightModel {
         }
 
         Result play() {
-            for (t = 0; health > 0 && t < GIVES_UP; t++) {
+            double ends = b.plan == Plan.CITY_CHAMPION ? max * SiegeRules.CHIEF_YIELDS : 0;
+            for (t = 0; health > ends && t < GIVES_UP; t++) {
+                muster();
                 boss();
                 for (Fighter f : all) strike(f);
-                stagger = StaggerRules.decay(stagger, StaggerRules.capacity(max, b.plan == Plan.GIANT ? StageGoals.Rank.GIANT : StageGoals.Rank.APEX), t - lastStruck);
+                stagger = StaggerRules.decay(stagger, capacity(), t - lastStruck);
                 stamina.tick(t, EvadeRules.STAMINA, EvadeRules.REFILL / 20);
                 if (open()) {
                     openTicks++;
@@ -184,11 +215,30 @@ public final class FightModel {
             return new Result(t / 20.0, openTicks / t, falls, met / Math.max(1, blows), pack / max, waiters / max, heavies * 1200 / t, least, made);
         }
 
+        double capacity() {
+            return b.champion() ? StaggerRules.championCapacity(max) : StaggerRules.capacity(max, b.plan == Plan.GIANT ? StageGoals.Rank.GIANT : StageGoals.Rank.APEX);
+        }
+
+        /** Who of a war party is free of the guards. */
+        void muster() {
+            if (war == null) return;
+            int standing = (int) Math.ceil(guards / war.guard), free = Math.max(0, war.kin - standing), on = Math.min(ChampionRules.KIN_PLACES, free);
+            int n = 0;
+            for (Fighter f : all) if (f.ally != null) f.busy = n++ >= on;
+            double bite = all.stream().filter(f -> f.ally != null).mapToDouble(f -> f.hit).findFirst().orElse(0);
+            guards = Math.max(0, guards - (war.kin - on) * bite * RaidRoles.AURA_DAMAGE_TAKEN * KIN_LANDS / BITE_TICKS);
+        }
+
+        /** Whether it has its signature yet. */
+        boolean signs() {
+            return b.plan == Plan.APEX && phase >= 3 || b.plan == Plan.CITY_CHAMPION && phase >= 2 || b.plan == Plan.TRIBE_CHAMPION && health <= max * ChampionRules.RALLY_AT;
+        }
+
         boolean open() { return state == State.REST || state == State.DOWN; }
 
         void boss() {
             // A companion that can bellows for the boss's attention whenever it may.
-            if (t >= tauntReady && !target.player | all.size() > 1) for (Fighter f : all) if (f.ally != null && f.ally.taunts && t >= tauntReady) {
+            if (t >= tauntReady && !target.player | all.size() > 1) for (Fighter f : all) if (f.ally != null && f.ally.taunts && !f.busy && t >= tauntReady) {
                 target = f;
                 tauntUntil = t + SignatureMoves.GUARD_TAUNT_TICKS;
                 tauntReady = t + SignatureMoves.COOLDOWN_TICKS + r.nextInt(40);
@@ -252,7 +302,7 @@ public final class FightModel {
                 make(Kind.FURY);
                 return;
             }
-            if (b.plan == Plan.APEX && phase >= 3 && t >= signatureAt) {
+            if (signs() && t >= signatureAt) {
                 signatureAt = t + BossPhases.SIGNATURE_EVERY_TICKS;
                 left.addAll(b.signature.moves(b.moves));
                 make(left.remove(0));
@@ -266,8 +316,8 @@ public final class FightModel {
 
         BossMoves.Fight look() {
             boolean reach = t >= target.away;
-            int near = (int) all.stream().filter(f -> t >= f.away && !(f.waits() && !open())).count();
-            boolean behind = all.stream().anyMatch(f -> zone(f) == Zone.REAR && t >= f.away);
+            int near = (int) all.stream().filter(f -> t >= f.away && !f.busy && !(f.waits() && !open())).count();
+            boolean behind = all.stream().anyMatch(f -> zone(f) == Zone.REAR && t >= f.away && !f.busy);
             return new BossMoves.Fight(b.moves, -1, near, reach, Zone.FRONT, behind, reach ? 2 : 6, last, BossHide.owesOpening(t - lastOpen) || lights >= BossMoves.LIGHTS, false, false);
         }
 
@@ -313,7 +363,7 @@ public final class FightModel {
 
         /** Whether it can strike now: not while it is out of reach, answering a move or making room for one. */
         boolean free(Fighter f) {
-            if (t < f.away) return false;
+            if (t < f.away || f.busy) return false;
             if (state == State.DOWN) return true;
             if (state == State.REST) return !f.waits() || t - (until - rest) >= DART;
             if (f.waits()) return false;
@@ -334,7 +384,7 @@ public final class FightModel {
                 if (h == HitKind.GUARDED) met++;
             }
             double hit = f.ally != null && t < weakUntil ? Math.max(0, f.hit - ROAR_WEAKENS) : f.hit;
-            double raw = hit * takes * BossHide.blow(h) * (f.ally != null ? MoveRules.biteMultiplier(f.ally.jaws, h) : 1);
+            double raw = hit * takes * (b.champion() ? h.multiplier : BossHide.blow(h)) * (f.ally != null ? MoveRules.biteMultiplier(f.ally.jaws, h) : 1);
             // For half a second after a blow only a harder one from the same player or their pack gets through, and only by the difference.
             Fighter hurts = all.stream().filter(x -> x.side == f.side).findFirst().orElseThrow();
             double through = t < hurts.hurtUntil ? raw - hurts.lastHurt : raw;
@@ -347,8 +397,8 @@ public final class FightModel {
             if (f.waits()) waiters += did;
             lastStruck = t;
             if (state == State.DOWN) return;
-            stagger += BossHide.stagger(raw, h, false);
-            if (stagger < StaggerRules.capacity(max, b.plan == Plan.GIANT ? StageGoals.Rank.GIANT : StageGoals.Rank.APEX)) return;
+            stagger += b.champion() ? StaggerRules.fill(raw, h) : BossHide.stagger(raw, h, false);
+            if (stagger < capacity()) return;
             stagger = 0;
             falls++;
             state = State.DOWN;
@@ -424,6 +474,29 @@ public final class FightModel {
         return List.of(giant("plain giant", "leg_fast", "mouth_basic"), giant("armed giant", "leg_stout", "mouth_tusks", "arm_claw", "detail_frill"));
     }
 
+    /** Bodies a rival species might have, from plain to well armed. */
+    private static final Map<String, List<String>> CHIEFS = new java.util.LinkedHashMap<>();
+    static {
+        CHIEFS.put("plain", List.of("leg_fast", "mouth_basic"));
+        CHIEFS.put("clawed", List.of("leg_fast", "mouth_basic", "arm_claw"));
+        CHIEFS.put("armed", List.of("leg_stout", "mouth_tusks", "arm_claw", "detail_frill"));
+    }
+
+    static List<Boss> chiefs() throws IOException {
+        List<Boss> out = new ArrayList<>();
+        for (Plan plan : List.of(Plan.TRIBE_CHAMPION, Plan.CITY_CHAMPION)) for (var c : CHIEFS.entrySet()) {
+            var body = body(c.getValue());
+            double health = plan == Plan.CITY_CHAMPION ? ChampionRules.CITY_HEALTH : RivalRules.CHIEF_MIN_HEALTH, armour = plan == Plan.CITY_CHAMPION ? ChampionRules.CITY_ARMOUR : RivalRules.CHIEF_MIN_ARMOUR;
+            out.add(new Boss(c.getKey() + (plan == Plan.CITY_CHAMPION ? " city" : " tribe"), plan, BossHide.Body.PARTS, body.sides(), with(body.moves(), Kind.CHARGE), Signature.HEAVIEST, health, armour, 0, 0));
+        }
+        return out;
+    }
+
+    /** A guard of theirs, in health. */
+    static final double GUARD_HEALTH = 40;
+    static final int TRIBE_GUARDS = 6, HONOUR_GUARDS = 2;
+    static final int[] PARTIES = {4, 10, 16};
+
     // ---- the players ----------------------------------------------------------------------------------------
 
     /** A middling companion's bite before its owner's level counts. */
@@ -439,13 +512,35 @@ public final class FightModel {
 
     static Side iron(Place... pack) { return new Side(6 + 1, 0.625, pack(3, pack)); }
 
-    private static void row(String who, Boss b, List<Side> sides) {
-        Result r = fight(b, sides);
+    /** A player of the stage {@code chief} belongs to: level 3 in iron against a tribe, level 4 in diamond against a city. */
+    static Side stage(Boss chief) { return chief.plan == Plan.CITY_CHAMPION ? diamond() : iron(); }
+
+    /** The same with companions of their own. */
+    static Side pack(Boss chief) {
+        return chief.plan == Plan.CITY_CHAMPION ? diamond(Place.FRONT, Place.FLANK, Place.FLANK) : iron(Place.FRONT, Place.FLANK, Place.FLANK);
+    }
+
+    static War war(Boss chief, int kin) { return new War(kin, chief.plan == Plan.CITY_CHAMPION ? HONOUR_GUARDS : TRIBE_GUARDS, GUARD_HEALTH); }
+
+    private static void row(String who, Boss b, List<Side> sides) { row(who, b, sides, null); }
+
+    private static void row(String who, Boss b, List<Side> sides, War war) {
+        Result r = fight(b, sides, war);
         System.out.printf("%-12s %-22s %4.0f s  open %2.0f%%  falls %.1f  closed %2.0f%%  pack %2.0f%% (waiters %2.0f%%)  heavies/min %4.1f  stamina %3.0f  %s%n", b.name, who, r.seconds, 100 * r.open, r.falls, 100 * r.guarded,
                 100 * r.byPack, 100 * r.byWaiters, r.heavies, r.stamina, r.made);
     }
 
+    /** The kin a champion has round it at most. */
+    static Side kin(Side player) { return new Side(player.hit, player.interval, pack(3, Place.FLANK, Place.FLANK, Place.FLANK)); }
+
     public static void main(String[] args) throws IOException {
+        for (Boss b : chiefs()) {
+            Side p = stage(b);
+            row("alone", b, List.of(p));
+            row("pack of three", b, List.of(pack(b)));
+            for (int n : PARTIES) row("war party of " + n, b, List.of(kin(p)), war(b, n));
+            row("two and a party of 10", b, List.of(kin(p), p), war(b, 10));
+        }
         Side pack = diamond(Place.FRONT, Place.FLANK, Place.FLANK), darts = diamond(Place.FRONT, Place.CIRCLE, Place.BEHIND);
         List<String> all = new ArrayList<>(LAIRS);
         all.addAll(OTHERS);

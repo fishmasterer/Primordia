@@ -1219,9 +1219,14 @@ public class CreatureEntity extends TamableAnimal {
     /** Whether it is a champion in a fight now, on either side. */
     public boolean isChampion() { return entityData.get(CHAMPION); }
 
+    /** Told to run, it attacks nobody for this long, whoever strikes it: whoever tells it does so again every second. */
+    private static final int RUN_HOLDS_TICKS = 40;
+    private long runsUntil = Long.MIN_VALUE;
+
     /** A beaten side's fighter: lets go of its target and makes off from {@code who}, or stands down with nobody near. */
     public void runFrom(@Nullable LivingEntity who) {
         setTarget(null);
+        runsUntil = level().getGameTime() + RUN_HOLDS_TICKS;
         if (isDowned() || who == null) return;
         var away = net.minecraft.world.entity.ai.util.DefaultRandomPos.getPosAway(this, 16, 7, who.position());
         if (away != null && getNavigation().isDone()) getNavigation().moveTo(away.x, away.y, away.z, 1.4);
@@ -1591,7 +1596,10 @@ public class CreatureEntity extends TamableAnimal {
     void scaleStagger(double by) { stagger *= by; }
 
     /** What its stagger bar holds. */
-    public double staggerCapacity() { return dev.primordia.core.companion.StaggerRules.capacity(getMaxHealth(), rank()); }
+    public double staggerCapacity() {
+        return champion.on() ? dev.primordia.core.companion.StaggerRules.championCapacity(getMaxHealth())
+                : dev.primordia.core.companion.StaggerRules.capacity(getMaxHealth(), rank());
+    }
 
     /** Test hook: empties the stagger bar. */
     public void clearStaggerForTest() { stagger = 0; }
@@ -2025,6 +2033,7 @@ public class CreatureEntity extends TamableAnimal {
     /** Without creature PvP (the default), pack creatures never fight players or other players' creatures. */
     @Override
     public boolean canAttack(LivingEntity target) {
+        if (!level().isClientSide && level().getGameTime() < runsUntil) return false;
         // Tribe guards, hunters and raiders leave the Tide Pool's small life alone (Spawnlings and micro-swimmers).
         if (!level().isClientSide && dev.primordia.neoforge.tidepool.TidePool.protectedFromGroups(this, target)) return false;
         if (ownerIsWooing(target) || leash.returning()) return false;
