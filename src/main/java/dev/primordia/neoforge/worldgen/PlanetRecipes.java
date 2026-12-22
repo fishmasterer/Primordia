@@ -6,6 +6,8 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.Decoder;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.mojang.serialization.MapCodec;
+import dev.primordia.core.galaxy.PlanetCharacter;
 import dev.primordia.core.galaxy.PlanetId;
 import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.galaxy.Site;
@@ -50,8 +52,76 @@ public final class PlanetRecipes {
             Codec.LONG.fieldOf("seed").forGetter(Site::seed)
     ).apply(i, Site::new));
 
-    // Sixteen fields is the most a group takes: whatever comes next goes inside one of these.
-    private static final Codec<PlanetRecipe> FIELDS = RecordCodecBuilder.create(i -> i.group(
+    private static <E extends Enum<E>> Codec<E> named(Class<E> of) {
+        return Codec.STRING.comapFlatMap(s -> PlanetCharacter.byId(of, s).map(DataResult::success)
+                .orElseGet(() -> DataResult.error(() -> "No " + of.getSimpleName() + " called " + s)), e -> e.name().toLowerCase(java.util.Locale.ROOT));
+    }
+
+    private static final Codec<PlanetCharacter.Place> PLACE = RecordCodecBuilder.create(i -> i.group(
+            Codec.INT.fieldOf("x").forGetter(PlanetCharacter.Place::x),
+            Codec.INT.fieldOf("z").forGetter(PlanetCharacter.Place::z),
+            Codec.INT.optionalFieldOf("turn", 0).forGetter(PlanetCharacter.Place::turn),
+            Codec.INT.fieldOf("size").forGetter(PlanetCharacter.Place::size),
+            Codec.INT.optionalFieldOf("nation", 0).forGetter(PlanetCharacter.Place::nation)
+    ).apply(i, PlanetCharacter.Place::new));
+
+    private static final Codec<PlanetCharacter.People> PEOPLE = RecordCodecBuilder.create(i -> i.group(
+            Codec.LONG.fieldOf("seed").forGetter(PlanetCharacter.People::seed),
+            Codec.STRING.fieldOf("body").forGetter(PlanetCharacter.People::body),
+            Codec.INT.fieldOf("coat").forGetter(PlanetCharacter.People::coat),
+            PLACE.listOf().fieldOf("places").forGetter(PlanetCharacter.People::places)
+    ).apply(i, PlanetCharacter.People::new));
+
+    private static final Codec<PlanetCharacter.Day> DAY = RecordCodecBuilder.create(i -> i.group(
+            Codec.INT.fieldOf("length").forGetter(PlanetCharacter.Day::length),
+            named(PlanetCharacter.Spin.class).optionalFieldOf("spin", PlanetCharacter.Spin.TURNING).forGetter(PlanetCharacter.Day::spin)
+    ).apply(i, PlanetCharacter.Day::new));
+
+    private static final Codec<PlanetCharacter.Moon> MOON = RecordCodecBuilder.create(i -> i.group(
+            Codec.DOUBLE.fieldOf("size").forGetter(PlanetCharacter.Moon::size),
+            Codec.INT.fieldOf("colour").forGetter(PlanetCharacter.Moon::colour),
+            Codec.INT.fieldOf("days").forGetter(PlanetCharacter.Moon::days)
+    ).apply(i, PlanetCharacter.Moon::new));
+
+    private static final Codec<PlanetCharacter.Ring> RING = RecordCodecBuilder.create(i -> i.group(
+            named(PlanetCharacter.RingKind.class).fieldOf("kind").forGetter(PlanetCharacter.Ring::kind),
+            Codec.INT.optionalFieldOf("colour", 0).forGetter(PlanetCharacter.Ring::colour),
+            Codec.INT.optionalFieldOf("tilt", 0).forGetter(PlanetCharacter.Ring::tilt)
+    ).apply(i, PlanetCharacter.Ring::new));
+
+    private static final Codec<PlanetCharacter.Giant> GIANT = RecordCodecBuilder.create(i -> i.group(
+            Codec.INT.fieldOf("colour").forGetter(PlanetCharacter.Giant::colour),
+            Codec.INT.fieldOf("bands").forGetter(PlanetCharacter.Giant::bands),
+            Codec.DOUBLE.fieldOf("size").forGetter(PlanetCharacter.Giant::size)
+    ).apply(i, PlanetCharacter.Giant::new));
+
+    private static final Codec<PlanetCharacter.Sky> SKY = RecordCodecBuilder.create(i -> i.group(
+            MOON.listOf().optionalFieldOf("moons", java.util.List.of()).forGetter(PlanetCharacter.Sky::moons),
+            RING.optionalFieldOf("ring", PlanetCharacter.Ring.NONE).forGetter(PlanetCharacter.Sky::ring),
+            Codec.BOOL.optionalFieldOf("second_sun", false).forGetter(PlanetCharacter.Sky::secondSun),
+            GIANT.optionalFieldOf("giant").forGetter(PlanetCharacter.Sky::giant)
+    ).apply(i, PlanetCharacter.Sky::new));
+
+    private static final Codec<PlanetCharacter.Weather> WEATHER = RecordCodecBuilder.create(i -> i.group(
+            named(PlanetCharacter.WeatherKind.class).fieldOf("kind").forGetter(PlanetCharacter.Weather::kind),
+            Codec.DOUBLE.optionalFieldOf("share", 0.0).forGetter(PlanetCharacter.Weather::share),
+            Codec.BOOL.optionalFieldOf("aurora", false).forGetter(PlanetCharacter.Weather::aurora)
+    ).apply(i, PlanetCharacter.Weather::new));
+
+    /** A planet's character (since runtime_planets v2). Every part but its tech is optional, so a later part can be added the same way. */
+    static final Codec<PlanetCharacter> CHARACTER = RecordCodecBuilder.create(i -> i.group(
+            named(PlanetCharacter.Tech.class).fieldOf("tech").forGetter(PlanetCharacter::tech),
+            PEOPLE.optionalFieldOf("people").forGetter(PlanetCharacter::people),
+            DAY.optionalFieldOf("day", PlanetCharacter.Day.HOME_DAY).forGetter(PlanetCharacter::day),
+            SKY.optionalFieldOf("sky", PlanetCharacter.Sky.EMPTY).forGetter(PlanetCharacter::sky),
+            WEATHER.optionalFieldOf("weather", PlanetCharacter.Weather.CLEAR).forGetter(PlanetCharacter::weather),
+            named(PlanetCharacter.Grade.class).optionalFieldOf("grade", PlanetCharacter.Grade.FAIR).forGetter(PlanetCharacter::grade),
+            Codec.BOOL.optionalFieldOf("giant", false).forGetter(PlanetCharacter::giant),
+            named(PlanetCharacter.Ecology.class).optionalFieldOf("ecology", PlanetCharacter.Ecology.PLAIN).forGetter(PlanetCharacter::ecology)
+    ).apply(i, PlanetCharacter::new));
+
+    // Sixteen fields is the most a group takes: whatever comes next goes in OUTER, beside this one.
+    private static final MapCodec<PlanetRecipe> FIRST = RecordCodecBuilder.mapCodec(i -> i.group(
             ID.fieldOf("id").forGetter(PlanetRecipe::id),
             Codec.STRING.fieldOf("name").forGetter(PlanetRecipe::name),
             Codec.LONG.fieldOf("seed").forGetter(PlanetRecipe::seed),
@@ -69,6 +139,11 @@ public final class PlanetRecipes {
             Codec.STRING.optionalFieldOf("kind", "").forGetter(PlanetRecipe::kind),
             SITE.listOf().optionalFieldOf("sites", java.util.List.of()).forGetter(PlanetRecipe::sites) // none in recipes from before there were any
     ).apply(i, PlanetRecipe::new));
+
+    private static final Codec<PlanetRecipe> FIELDS = RecordCodecBuilder.create(i -> i.group(
+            FIRST.forGetter(r -> r),
+            CHARACTER.optionalFieldOf("character").forGetter(PlanetRecipe::dealt) // none in recipes from before planets had one
+    ).apply(i, (r, c) -> c.map(r::withCharacter).orElse(r)));
 
     /** Reads a recipe; one whose numbers make no planet is an error to skip, not a crash. */
     public static final Codec<PlanetRecipe> CODEC = Codec.of(FIELDS, new Decoder<>() {
