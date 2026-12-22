@@ -109,6 +109,10 @@ public final class Voyage {
     public static final DeferredBlock<PlanetLife.WaymarkBlock> WAYMARK = BLOCKS.register("waymark",
             () -> new PlanetLife.WaymarkBlock(BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).strength(-1f, 3600000f)
                     .sound(SoundType.AMETHYST).lightLevel(s -> 12).noOcclusion().noLootTable()));
+    /** The block a find that does something is worked by ({@link Finds}): never broken in survival, never held. */
+    public static final DeferredBlock<Finds.FindBlock> FIND = BLOCKS.register("find",
+            () -> new Finds.FindBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(-1f, 3600000f)
+                    .sound(SoundType.STONE).lightLevel(s -> 6).noLootTable()));
     /** The Kiln's fire: it burns on the forge's pillars once the Kiln is rekindled, and the one who lit it carries one home. */
     public static final DeferredBlock<Block> KILN_FIRE = BLOCKS.register("kiln_fire",
             () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(1.5f, 1200f)
@@ -166,6 +170,7 @@ public final class Voyage {
         dev.primordia.neoforge.voyage.space.Deep.register(modBus);
         Landings.register();
         PlanetLife.register();
+        Finds.register();
         Deeds.register(modBus);
         dev.primordia.neoforge.money.Money.register(modBus);
         // Whoever is in a seat has the ship's air, wherever it is.
@@ -1172,6 +1177,34 @@ public final class Voyage {
             return added;
         }
 
+        /**
+         * What each team has done with each planet's finds ({@link dev.primordia.core.voyage.FindRules}), by team id
+         * (a town's, or a player's with none) and planet id. A save from before there were any has none.
+         */
+        final Map<UUID, Map<String, java.util.Set<String>>> teamFinds = new HashMap<>();
+        /** Until when each team's beacon on each planet is lit, in game ticks. */
+        final Map<UUID, Map<String, Long>> findsLit = new HashMap<>();
+
+        public java.util.Set<String> teamFinds(UUID team, String planet) {
+            return java.util.Set.copyOf(teamFinds.getOrDefault(team, Map.of()).getOrDefault(planet, java.util.Set.of()));
+        }
+
+        /** Records what a team did with a find. True if it is new. */
+        boolean addTeamFind(UUID team, String planet, String what) {
+            boolean added = teamFinds.computeIfAbsent(team, k -> new LinkedHashMap<>()).computeIfAbsent(planet, k -> new java.util.LinkedHashSet<>()).add(what);
+            if (added) setDirty();
+            return added;
+        }
+
+        public long litUntil(UUID team, String planet) {
+            return findsLit.getOrDefault(team, Map.of()).getOrDefault(planet, 0L);
+        }
+
+        void light(UUID team, String planet, long until) {
+            findsLit.computeIfAbsent(team, k -> new HashMap<>()).put(planet, until);
+            setDirty();
+        }
+
         public Optional<Site> waymark(String planet) {
             return Optional.ofNullable(waymarks.get(planet));
         }
@@ -1213,6 +1246,26 @@ public final class Voyage {
                 fl.add(e);
             }));
             tag.put("Firsts", fl);
+            ListTag tf = new ListTag();
+            teamFinds.forEach((team, m) -> m.forEach((planet, set) -> {
+                CompoundTag e = new CompoundTag();
+                e.putUUID("Team", team);
+                e.putString("Planet", planet);
+                ListTag l = new ListTag();
+                for (String x : set) l.add(net.minecraft.nbt.StringTag.valueOf(x));
+                e.put("Done", l);
+                tf.add(e);
+            }));
+            tag.put("TeamFinds", tf);
+            ListTag lit = new ListTag();
+            findsLit.forEach((team, m) -> m.forEach((planet, until) -> {
+                CompoundTag e = new CompoundTag();
+                e.putUUID("Team", team);
+                e.putString("Planet", planet);
+                e.putLong("Until", until);
+                lit.add(e);
+            }));
+            tag.put("FindsLit", lit);
             CompoundTag wm = new CompoundTag();
             waymarks.forEach((planet, site) -> {
                 CompoundTag e = new CompoundTag();
@@ -1336,6 +1389,16 @@ public final class Voyage {
                 var set = d.firsts.computeIfAbsent(e.getUUID("Player"), k -> new LinkedHashMap<>())
                         .computeIfAbsent(e.getString("Planet"), k -> new java.util.LinkedHashSet<>());
                 for (Tag x : e.getList("Firsts", Tag.TAG_STRING)) set.add(x.getAsString());
+            }
+            for (Tag t : tag.getList("TeamFinds", Tag.TAG_COMPOUND)) { // none in saves from before finds did anything
+                CompoundTag e = (CompoundTag) t;
+                var set = d.teamFinds.computeIfAbsent(e.getUUID("Team"), k -> new LinkedHashMap<>())
+                        .computeIfAbsent(e.getString("Planet"), k -> new java.util.LinkedHashSet<>());
+                for (Tag x : e.getList("Done", Tag.TAG_STRING)) set.add(x.getAsString());
+            }
+            for (Tag t : tag.getList("FindsLit", Tag.TAG_COMPOUND)) {
+                CompoundTag e = (CompoundTag) t;
+                d.findsLit.computeIfAbsent(e.getUUID("Team"), k -> new HashMap<>()).put(e.getString("Planet"), e.getLong("Until"));
             }
             CompoundTag wm = tag.getCompound("Waymarks");
             for (String k : wm.getAllKeys()) d.waymarks.put(k, new Site(wm.getCompound(k).getString("Dim"), BlockPos.of(wm.getCompound(k).getLong("Pos"))));

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "works=observatory": {
+      "model": "primordia:block/find_observatory"
+    },
+    "works=garden": {
+      "model": "primordia:block/find_garden"
+    },
+    "works=beacon": {
+      "model": "primordia:block/find_beacon"
+    },
+    "works=archive": {
+      "model": "primordia:block/find_archive"
+    }
+  }
+}
