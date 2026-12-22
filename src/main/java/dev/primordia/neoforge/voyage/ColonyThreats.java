@@ -122,8 +122,9 @@ public final class ColonyThreats {
         return here.equals(there);
     }
 
-    static int turrets(Outpost o) {
-        return o.count(TownBuilding.WATCHTOWER);
+    /** The colony's turrets. A fed Guard at a Nest of the town's in its land holds off as much as one more. */
+    static int turrets(MinecraftServer server, Outpost o) {
+        return o.count(TownBuilding.WATCHTOWER) + (PlanetNests.guarded(server, o) ? 1 : 0);
     }
 
     /** Nobody answered: the turrets hold it off, or some spice is lost. */
@@ -135,7 +136,7 @@ public final class ColonyThreats {
     }
 
     private static int take(MinecraftServer server, Outpost o) {
-        int had = Empires.stored(server, o.town(), o.key()), lost = Threats.loss(had, turrets(o), PrimordiaConfig.COLONY_FULL_STAKES.get());
+        int had = Empires.stored(server, o.town(), o.key()), lost = Threats.loss(had, turrets(server, o), PrimordiaConfig.COLONY_FULL_STAKES.get());
         if (lost > 0) Empires.setStored(server, o, had - lost);
         return lost;
     }
@@ -183,6 +184,9 @@ public final class ColonyThreats {
         }
         if (!near.isEmpty()) s.idle = 0;
         if (s.seconds % 2 == 0) shoot(level, o, alive);
+        for (CreatureEntity g : level.getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(core).inflate(TURRET_REACH),
+                g -> dev.primordia.neoforge.nest.NestJobs.lives(g) && members.contains(g.getOwnerUUID()) && dev.primordia.neoforge.nest.NestJobs.defends(g)))
+            if (g.getTarget() == null || !g.getTarget().isAlive()) g.setTarget(alive.stream().min(java.util.Comparator.comparingDouble(g::distanceToSqr)).orElseThrow());
         boolean there = false;
         for (CreatureEntity c : alive) {
             if (c.distanceToSqr(core.getCenter()) <= 36) there = true;

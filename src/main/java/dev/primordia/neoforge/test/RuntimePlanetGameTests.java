@@ -330,7 +330,7 @@ public final class RuntimePlanetGameTests {
                 helper.assertTrue(!Files.exists(folder(server, id)), "Dropped, folder and all")).thenSucceed();
     }
 
-    private static PlanetRecipe look(String name, String star, long seed, PlanetRecipe.Life life) {
+    static PlanetRecipe look(String name, String star, long seed, PlanetRecipe.Life life) {
         for (int i = 0; i < PlanetRoller.looks(); i++) {
             RolledPlanet p = PlanetRoller.ofLook(i, seed);
             if (p.look().equals(name)) return p.recipe(new PlanetId("gametest-" + star, 0), name, PlanetFamily.BARREN).withLife(life);

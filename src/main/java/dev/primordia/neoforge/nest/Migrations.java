@@ -212,6 +212,7 @@ public final class Migrations {
         NestFeatures.set(p, np.endMigration());
         removeScent(p);
         Progression.giveDna(p, MigrationRules.rewardDna(np.scentLevel()), "migration");
+        dev.primordia.neoforge.data.Journals.tally(p, dev.primordia.core.journal.JournalExtras.MIGRATIONS);
         dev.primordia.neoforge.util.Notify.event(p, "creature", Notify.text("nest.migrations.migration_complete").withStyle(ChatFormatting.GOLD)
                 .append(Notify.text("nest.migrations.this_nest_new_home", nest.residentCapacity()).withStyle(ChatFormatting.GRAY)));
         level.playSound(null, pos, PrimordiaSounds.MILESTONE.get(), SoundSource.PLAYERS, 1.0f, 0.8f);

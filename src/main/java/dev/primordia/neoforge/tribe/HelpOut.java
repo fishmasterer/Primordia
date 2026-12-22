@@ -36,6 +36,8 @@ public final class HelpOut {
 
     /** Dropped items lie this long (30 s) before a helper takes them, so a chief's own drops aren't snatched. */
     static final int ITEM_AGE = 600;
+    /** A Hauler takes them sooner, as it does at a Nest (10 s). */
+    static final int HAULER_ITEM_AGE = 200;
     /** Stacks a helper carries before it walks to the Totem. */
     static final int CARRY_STACKS = 4;
     /** A spotted raid is told to the chief at most this often. */
@@ -54,11 +56,11 @@ public final class HelpOut {
         return !c.isBaby() && TribeGoals.order(c, t) == TribeOrder.WORK && !TribeGoals.follows(c);
     }
 
-    static Optional<ItemEntity> nearestDrop(CreatureEntity c, Tribe t) {
+    static Optional<ItemEntity> nearestDrop(CreatureEntity c, Tribe t, int age) {
         BlockPos totem = Tribes.totemPos(t);
         List<ItemEntity> drops = c.level().getEntitiesOfClass(ItemEntity.class,
                 new AABB(totem).inflate(TribeWorkRules.WORK_RANGE, 8, TribeWorkRules.WORK_RANGE),
-                e -> e.isAlive() && e.getAge() >= ITEM_AGE && !e.hasPickUpDelay());
+                e -> e.isAlive() && e.getAge() >= age && !e.hasPickUpDelay());
         return drops.stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(c)));
     }
 
@@ -82,16 +84,21 @@ public final class HelpOut {
         return fitAll;
     }
 
-    /** Help out: carry dropped items to the stores, else forage. Below every job's own tasks. */
+    /**
+     * Help out: carry dropped items to the stores, else forage. Below every job's own tasks. For a Hauler ({@code job})
+     * carrying is its own work: it runs with the other jobs' goals, and with nothing lying about it helps out like the rest.
+     */
     static final class HelpGoal extends Goal {
+        private final boolean job;
         private final CreatureEntity c;
         private final List<ItemStack> load = new ArrayList<>();
         private ItemEntity drop;
         private BlockPos forage;
         private int work, cooldown;
 
-        HelpGoal(CreatureEntity c) {
+        HelpGoal(CreatureEntity c, boolean job) {
             this.c = c;
+            this.job = job;
             setFlags(EnumSet.of(Flag.MOVE));
         }
 
@@ -99,12 +106,16 @@ public final class HelpOut {
         public boolean canUse() {
             if ((c.tickCount + c.getId()) % 20 != 0) return false;
             Optional<Tribe> t = TribeGoals.tribe(c);
-            if (t.isEmpty() || !working(c, t.get()) || !free(c, t.get())) return false;
-            if (!load.isEmpty() || TribeGoals.carried(c) > 0) return true;
+            if (t.isEmpty() || !working(c, t.get()) || !mine(t.get())) return false;
+            if (!load.isEmpty() || !job && TribeGoals.carried(c) > 0) return true;
             if (--cooldown > 0) return false;
             cooldown = 3;
-            drop = nearestDrop(c, t.get()).orElse(null);
+            drop = nearestDrop(c, t.get(), age()).orElse(null);
             if (drop != null) return true;
+            if (job) {
+                Activities.blocked(c, dev.primordia.core.job.JobCatalogue.HAULER, Tasks.HAUL, Reason.NOTHING_TO_CARRY);
+                return false;
+            }
             long now = c.level().getGameTime();
             BlockPos totem = Tribes.totemPos(t.get());
             ServerLevel level = (ServerLevel) c.level();
@@ -116,10 +127,19 @@ public final class HelpOut {
             return forage != null;
         }
 
+        /** A Hauler's own goal runs for Haulers; helping out is for whoever has nothing else to do. */
+        private boolean mine(Tribe t) {
+            return job ? TribeRoles.roleOf(t, c.getUUID()).equals(dev.primordia.core.job.JobCatalogue.HAULER) : free(c, t);
+        }
+
+        private int age() {
+            return job ? HAULER_ITEM_AGE : ITEM_AGE;
+        }
+
         @Override
         public boolean canContinueToUse() {
             Optional<Tribe> t = TribeGoals.tribe(c);
-            return t.isPresent() && working(c, t.get())
+            return t.isPresent() && working(c, t.get()) && (!job || mine(t.get()))
                     && (!load.isEmpty() || TribeGoals.carried(c) > 0 || (drop != null && drop.isAlive()) || forage != null);
         }
 
@@ -139,7 +159,7 @@ public final class HelpOut {
         public boolean requiresUpdateEveryTick() { return true; }
 
         private void report(Tribe t, String task) {
-            Activities.working(c, TribeRoles.roleOf(t, c.getUUID()), Ladder.Rung.HELP_OUT, task);
+            Activities.working(c, TribeRoles.roleOf(t, c.getUUID()), job ? Ladder.Rung.JOB : Ladder.Rung.HELP_OUT, task);
         }
 
         @Override
@@ -169,7 +189,7 @@ public final class HelpOut {
                 load.add(drop.getItem().copy());
                 drop.discard();
                 c.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
-                drop = load.size() < CARRY_STACKS ? nearestDrop(c, t.get()).filter(e -> e.distanceTo(c) < 16).orElse(null) : null;
+                drop = load.size() < CARRY_STACKS ? nearestDrop(c, t.get(), age()).filter(e -> e.distanceTo(c) < 16).orElse(null) : null;
                 return;
             }
             if (forage == null) return;
@@ -197,8 +217,9 @@ public final class HelpOut {
         }
     }
 
-    /** True while a hunter found no prey lately: it scouts the edge of the claim instead of standing by the Totem. */
+    /** True for a Scout, and while a hunter found no prey lately: it walks the edge of the claim instead of standing by the Totem. */
     public static boolean scouts(CreatureEntity c) {
+        if (TribeGoals.doing(c, dev.primordia.core.job.JobCatalogue.SCOUT)) return true;
         if (!TribeGoals.doing(c, Roles.HUNTER) || TribeGoals.carried(c) > 0) return false;
         return c.level().getGameTime() - c.getPersistentData().getLong(TribeGoals.NO_PREY) < TribeGoals.NO_PREY_TICKS;
     }
@@ -219,7 +240,7 @@ public final class HelpOut {
         return Math.min(TribeWorkRules.WORK_RANGE, t.claimRadius() * 16 + 8);
     }
 
-    /** The hunter's fallback, and the guard's patrol by day: walk the edge of the claim, and warn the chief of raiders seen there. */
+    /** The Scout's work, the hunter's fallback, and the guard's patrol by day: walk the edge of the claim, and warn the chief of raiders seen there. */
     static final class ScoutGoal extends Goal {
         private final CreatureEntity c;
         private BlockPos to;
@@ -256,7 +277,7 @@ public final class HelpOut {
             if (t.isEmpty()) return;
             if (c.tickCount % dev.primordia.core.job.Ladder.THINK_TICKS == 0)
                 if (patrols(c)) Activities.working(c, Roles.GUARD, Ladder.Rung.JOB, Tasks.PATROL);
-                else Activities.working(c, Roles.HUNTER, Ladder.Rung.JOB, Tasks.SCOUT);
+                else Activities.working(c, TribeRoles.roleOf(t.get(), c.getUUID()), Ladder.Rung.JOB, Tasks.SCOUT);
             if (to == null || TribeGoals.dist(c, to) < 3 || ++leg > 600) {
                 BlockPos totem = Tribes.totemPos(t.get());
                 double a = c.getRandom().nextDouble() * Math.PI * 2;

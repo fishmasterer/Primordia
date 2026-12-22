@@ -40,8 +40,8 @@ Voyage's planets, once somebody lives on them. Rules without Minecraft are in `c
 
 8 each of a small plant, a bush and a tree, and herds of 4 of two grazers and a hunter, growing or living within 48
 blocks of a colony. No kind counts twice on a planet. The land is counted every half minute while someone is near and
-when the Outpost block is used, and remembered after. Grass doesn't count. Residents with the Gatherer or Hunter role
-can stand in for one grazer or one hunter, one place in a row at most.
+when the Outpost block is used, and remembered after. Grass doesn't count. Residents with the Gatherer or Hunter role (a
+tribe's, or fed ones of a Nest there) can stand in for one grazer or one hunter, one place in a row at most.
 
 ## Ground
 
@@ -54,7 +54,7 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
 
 ## Colonies
 
-- Founding goes through one method, `Outposts.found`. The Outpost Kit calls it today.
+- Founding goes through one method, `Outposts.found`. The Outpost Kit calls it, used on the ground or on a Nest.
 - A Works (Workshop) within 48 blocks of a vent makes 1 spice a dawn, 1 more a level and 1 more for each House beside
   it. A Hall (Temple) has +1 cheer for a House beside it and -1 for a Works. Below 0 cheer everything halves.
 - A planet has 6 to 10 vents at spots fixed by its seed, the first two a short walk from the landing zone.
@@ -77,3 +77,17 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
 | `/primordia space climate rows <0-3>` | Count this many rows as filled |
 | `/primordia space climate dawn [n]` | Run n dawns here now |
 | `/primordia space climate threat <raid\|blight>` | Send trouble to your nearest colony here |
+
+## Nests on a planet
+
+`core/nest/NestOnPlanet` and `PlanetNests`. A Nest can be placed on a planet like anywhere else.
+
+- On a Barren planet only its own species work; the others rest (their pins are kept) until it is Sheltered. The End is
+  left out, as Nests stood there before planets had levels.
+- Its Builders put a little of the planet's spice in the Nest's store each dawn, one a work pip and at most what a
+  colony's kin find by hand, until their owner's town has a colony there.
+- Its Scout also tells of the planet's Waymark, however far off, until its owner has the mark.
+- The Outpost Kit used on a Nest founds the colony with its block on top, under the usual rules. Loaded Builders of the
+  Nest are the first colonists; kin fill what is left. They stay residents and stay their owner's. One that leaves the
+  Nest or its role is replaced by kin.
+- A fed Guard at a Nest of the town's within 48 blocks counts as one Turret, and joins the fight when you are there.

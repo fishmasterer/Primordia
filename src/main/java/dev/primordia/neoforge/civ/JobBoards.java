@@ -167,6 +167,8 @@ public final class JobBoards {
         if (s.is(ItemTags.AXES)) return Optional.of(JobBoardRules.Tool.AXE);
         if (s.is(Items.EMERALD)) return Optional.of(JobBoardRules.Tool.EMERALD);
         if (s.is(Items.NOTE_BLOCK)) return Optional.of(JobBoardRules.Tool.NOTE_BLOCK);
+        if (s.is(Items.CHEST)) return Optional.of(JobBoardRules.Tool.CHEST);
+        if (s.is(Items.SPYGLASS)) return Optional.of(JobBoardRules.Tool.SPYGLASS);
         return Optional.empty();
     }
 

@@ -1,0 +1,126 @@
+package dev.primordia.neoforge.entity;
+
+import dev.primordia.core.companion.RecoveryRules;
+import dev.primordia.core.progress.StageGoals;
+import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.util.Ticks;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * One wild alpha's, giant's or apex's memory of who is fighting it, and its recovery once they are gone (see
+ * {@link RecoveryRules}). Not saved: a hurt one that is loaded again gets the usual quiet spell, then recovers.
+ */
+public final class BossRecovery {
+    private static final int STEP_TICKS = 10;
+
+    private final CreatureEntity boss;
+    /** The player's side of the fight, with the game time of the last blow each of them gave or took. */
+    private final Map<LivingEntity, Long> fighters = new HashMap<>();
+    /** Game time of the last blow, or -1 before the first look at it. */
+    private long lastBlow = -1;
+    private boolean recovering, playerFought;
+
+    BossRecovery(CreatureEntity boss) {
+        this.boss = boss;
+    }
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> {
+            if (e.getEntity().level().isClientSide) return;
+            Entity by = e.getSource().getEntity();
+            if (e.getEntity() instanceof CreatureEntity c) c.recovery().blow(by);
+            if (by instanceof CreatureEntity c) c.recovery().blow(e.getEntity());
+        });
+    }
+
+    public boolean recovering() { return recovering; }
+
+    /** Whether a player's side is in a fight with it now. */
+    public boolean fighting() {
+        return applies() && !fighters.isEmpty();
+    }
+
+    /** True if {@code c} lies near a fight with an alpha, giant or apex, so going down there can't cost its life. */
+    public static boolean fightNear(CreatureEntity c) {
+        return !c.level().getEntitiesOfClass(CreatureEntity.class, c.getBoundingBox().inflate(RecoveryRules.PACK_SPARED_RANGE),
+                b -> b != c && b.recovery().fighting()).isEmpty();
+    }
+
+    /** How many of the player's side are still up. A downed one can't hold the fight by itself. */
+    private int standing() {
+        int n = 0;
+        for (LivingEntity f : fighters.keySet())
+            if (!(f instanceof CreatureEntity c && c.isDowned()) && !(f instanceof Player p && Forms.isDowned(p))) n++;
+        return n;
+    }
+
+    private boolean applies() {
+        return RecoveryRules.recovers(boss.rank()) && !boss.isTame() && boss.groupOwner().isEmpty() && boss.isAlive();
+    }
+
+    /** A blow passed between the creature and {@code other}. Only a player's side keeps a fight going. */
+    private void blow(Entity other) {
+        if (!applies()) return;
+        // A ship or vehicle fights for whoever is driving it.
+        LivingEntity fighter = other != null && other.getControllingPassenger() instanceof Player driver ? driver
+                : other instanceof LivingEntity le ? le : null;
+        if (fighter == null || !playersSide(fighter)) return;
+        lastBlow = boss.level().getGameTime();
+        fighters.put(fighter, lastBlow);
+        if (fighter instanceof Player) playerFought = true;
+    }
+
+    private static boolean playersSide(LivingEntity e) {
+        return e instanceof Player || (e instanceof OwnableEntity o && o.getOwnerUUID() != null)
+                || (e instanceof CreatureEntity c && c.groupOwner().isPresent());
+    }
+
+    /** Every server tick. */
+    void tick() {
+        if (!Ticks.every(boss, STEP_TICKS)) return;
+        if (!applies()) {
+            end();
+            return;
+        }
+        long now = boss.level().getGameTime();
+        if (lastBlow < 0) lastBlow = now;
+        // A player who respawns is a new entity, so the one who died stays dead here.
+        boolean died = fighters.keySet().removeIf(LivingEntity::isDeadOrDying);
+        fighters.values().removeIf(at -> now - at >= RecoveryRules.FIGHT_OVER_TICKS);
+        if (boss.getHealth() >= boss.getMaxHealth()) {
+            end();
+            return;
+        }
+        if (!recovering && RecoveryRules.starts(standing(), died, now - lastBlow)) {
+            recovering = true;
+            if (playerFought) tell();
+        }
+        if (!recovering) return;
+        boss.heal((float) RecoveryRules.heal(boss.getMaxHealth(), STEP_TICKS));
+        if (boss.level() instanceof ServerLevel level)
+            level.sendParticles(ParticleTypes.HEART, boss.getX(), boss.getY(0.8), boss.getZ(), 2, boss.getBbWidth() * 0.4, 0.3, boss.getBbWidth() * 0.4, 0);
+    }
+
+    private void end() {
+        recovering = false;
+        if (fighters.isEmpty()) playerFought = false;
+    }
+
+    private void tell() {
+        double r = StageGoals.APEX_BAR_RANGE;
+        for (ServerPlayer p : ((ServerLevel) boss.level()).getPlayers(p -> p.distanceToSqr(boss) <= r * r))
+            Notify.bar(p, Notify.Tone.NOTE, "entity.boss_recovery.recovers", boss.getName().getString());
+    }
+}

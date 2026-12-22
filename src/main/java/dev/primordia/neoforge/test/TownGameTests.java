@@ -3629,12 +3629,31 @@ public final class TownGameTests {
             // An outpost goes on a planet, not at home.
             for (BlockPos b : BlockPos.betweenClosed(site.offset(-7, -1, -7), site.offset(7, -1, 7))) end.setBlockAndUpdate(b, Blocks.END_STONE.defaultBlockState());
             for (BlockPos b : BlockPos.betweenClosed(site.offset(-3, 0, -3), site.offset(3, 3, 3))) end.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState());
-            helper.assertTrue(dev.primordia.neoforge.voyage.Outposts.found(p, end, site).isEmpty(), "The outpost is founded");
+            // The kit is used on a Nest there: its Builder is the first colonist, and stays the player's own resident.
+            end.setBlockAndUpdate(site.below(), Primordia.NEST.get().defaultBlockState());
+            var nest = (dev.primordia.neoforge.entity.NestBlockEntity) end.getBlockEntity(site.below());
+            nest.claim(p);
+            nest.setNestLevel(3);
+            var settler = Primordia.CREATURE.get().create(end);
+            settler.setGenome(NestWorkGameTests.worker(p.getUUID()));
+            settler.moveTo(site.getX() + 2.5, site.getY(), site.getZ() + 0.5);
+            settler.tame(p);
+            helper.assertTrue(end.addFreshEntity(settler), "The settler is in the world");
+            helper.assertTrue(dev.primordia.neoforge.entity.NestKeeping.settle(nest, settler) == null
+                    && dev.primordia.neoforge.nest.NestJobs.pin(nest, settler.getUUID(), dev.primordia.core.sim.Roles.BUILDER), "A Builder lives at the Nest");
+            var kit = new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.voyage.Outposts.KIT.get());
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, kit);
+            p.gameMode.useItemOn(p, end, kit, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(site.getBottomCenter(), net.minecraft.core.Direction.UP, site.below(), false));
+            helper.assertTrue(kit.isEmpty(), "The kit is used up");
+            p.getInventory().clearContent();
             helper.assertTrue(end.getBlockState(site).is(dev.primordia.neoforge.voyage.Outposts.OUTPOST.get()), "Its block stands");
             var outpost = dev.primordia.neoforge.voyage.Outposts.here(p, end).orElseThrow();
             helper.assertTrue(outpost.town().equals(town.id()) && outpost.planet().equals("primordia:the_end"), "It is the town's, on this planet: " + outpost.planet());
             helper.assertTrue(outpost.colonists().size() == 2, "Two kin step out of the kit: " + outpost.colonists().size());
-            for (UUID c : outpost.colonists()) {
+            helper.assertTrue(outpost.colonists().get(0).equals(settler.getUUID()) && nest.hasResident(settler.getUUID()) && p.getUUID().equals(settler.getOwnerUUID()),
+                    "The Nest's Builder is the first colonist, still a resident and still theirs");
+            helper.assertTrue(dev.primordia.neoforge.nest.NestJobs.builds(settler, site.offset(13, 0, 7)) || end.getDayTime() % 24000 > 11000, "It builds on the colony's plots");
+            for (UUID c : outpost.colonists().subList(1, 2)) {
                 var kin = (dev.primordia.neoforge.entity.CreatureEntity) end.getEntity(c);
                 helper.assertTrue(kin != null, "The colonist is in the world");
                 helper.assertTrue(kin.work.job() == dev.primordia.core.work.Job.BUILDER, "A colonist is a builder: " + kin.work.job());
@@ -3679,6 +3698,11 @@ public final class TownGameTests {
             dev.primordia.neoforge.voyage.Outposts.forTestsTick(server);
             outpost = dev.primordia.neoforge.voyage.Outposts.here(p, end).orElseThrow();
             helper.assertTrue(outpost.colonists().size() == 4, "A House brings two more colonists while you are there: " + outpost.colonists().size());
+            settler.setOrder(dev.primordia.core.companion.Order.FOLLOW);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Outposts.here(p, end).orElseThrow().colonists().contains(settler.getUUID()), "Back in the pack, it is no colonist");
+            settler.discard();
+            dev.primordia.neoforge.voyage.Outposts.forTestsTick(server);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Outposts.here(p, end).orElseThrow().colonists().size() == 4, "And another steps out in its place");
 
             // Set down at the outpost, the tank fills for free.
             V.putShip(V.ship(p.getUUID()).orElseThrow().withFuel(0));

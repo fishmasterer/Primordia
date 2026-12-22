@@ -1,5 +1,6 @@
 package dev.primordia.core;
 
+import dev.primordia.core.nest.NestOnPlanet;
 import dev.primordia.core.nest.NestRoles;
 import dev.primordia.core.nest.NestWork;
 import dev.primordia.core.nest.NestWork.Worker;
@@ -64,6 +65,12 @@ public final class NestWorkTests {
 
         check(NestWork.mealDay(23_199) + 1 == NestWork.mealDay(23_200) && NestWork.mealDay(23_200) == NestWork.mealDay(24_000 + 23_199), "One meal a day, at dawn");
         check(NestWork.fed(NestWork.MEAL * 2 + 1, 3) == 2 && NestWork.fed(0, 3) == 0 && NestWork.fed(999, 3) == 3, "The food feeds as many as it can");
+
+        var stages = dev.primordia.core.voyage.TerraRules.Stage.values();
+        var salt = java.util.Optional.of(dev.primordia.core.voyage.Spice.MOONSALT);
+        check(!NestOnPlanet.works(stages[0], false) && NestOnPlanet.works(stages[0], true) && NestOnPlanet.works(stages[1], false), "On a Barren planet only its own creatures work");
+        check(NestOnPlanet.spice(salt, stages[0], 1, false) == 1 && NestOnPlanet.spice(salt, stages[0], 9, false) == dev.primordia.core.voyage.SpiceRules.GATHERED, "Builders find a spice a pip, up to what a colony finds by hand");
+        check(NestOnPlanet.spice(salt, stages[3], 9, true) == 0 && NestOnPlanet.spice(java.util.Optional.empty(), stages[3], 9, false) == 0, "None once a colony stands, or where none grows");
 
         System.out.println("Nest work tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);

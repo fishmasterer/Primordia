@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.core.nest.NestRoles;
+import dev.primordia.core.nest.NestService;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
@@ -84,7 +86,48 @@ public final class TribeRoles {
 
     /** A member's own skills: its body's, with its talent and its practice ({@link dev.primordia.core.tribe.KinTalent}). */
     static Map<String, Double> own(CreatureEntity c, Map<String, Double> body) {
-        return new java.util.LinkedHashMap<>(dev.primordia.core.tribe.KinTalent.apply(body, c.getUUID(), RoleSkills.JOBS, practice(c)));
+        return new java.util.LinkedHashMap<>(dev.primordia.core.tribe.KinTalent.apply(served(c, body), c.getUUID(), RoleSkills.TALENTS, practice(c)));
+    }
+
+    /** The body's skills with what long service in a role added ({@link NestService}): it comes along from the Nest. */
+    private static Map<String, Double> served(CreatureEntity c, Map<String, Double> body) {
+        List<String> seasoned = NestService.seasoned(c.work.days());
+        if (seasoned.isEmpty()) return body;
+        Map<String, Double> out = new LinkedHashMap<>(body);
+        for (String role : seasoned) out.computeIfPresent(role, (k, v) -> v + NestService.SKILL);
+        return out;
+    }
+
+    /** The last day of tribe work counted toward {@link NestService}. */
+    static final String TAG_SERVED_DAY = "PrimordiaServedDay";
+
+    /** One more day at a role the Nest knows, for a fed member met on a new day. The chief hears when it makes it Seasoned. */
+    static void serve(MinecraftServer server, Tribe t, CreatureEntity c, String role, long day) {
+        var data = c.getPersistentData();
+        if (data.contains(TAG_SERVED_DAY) && data.getLong(TAG_SERVED_DAY) == day) return;
+        boolean first = !data.contains(TAG_SERVED_DAY);
+        data.putLong(TAG_SERVED_DAY, day);
+        if (first || t.starving() || !NestRoles.ALL.contains(role)) return;
+        List<String> before = NestService.seasoned(c.work.days());
+        c.work.setDays(NestService.plus(c.work.days(), Map.of(role, 1)));
+        ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
+        if (chief != null && !before.contains(role) && NestService.seasoned(c.work.days()).contains(role))
+            Notify.event(chief, "tribe", "nest.work.seasoned", c.getName(), net.minecraft.network.chat.Component.translatable("primordia.ui.journal.pack.job." + role));
+    }
+
+    /**
+     * A creature joining the tribe keeps the role it had at its Nest or in the pack: it starts in it, and a role its
+     * owner picked stays pinned. A role the tribe has no hut for yet is pinned too, which holds it open ({@link #unlocks}).
+     */
+    static Tribe arrive(MinecraftServer server, Tribe t, CreatureEntity c, String was) {
+        String role = c.work.pin().isEmpty() ? was : c.work.pin();
+        c.work.setRole("");
+        if (!RoleSkills.JOBS.contains(role)) return t;
+        if (!c.work.pin().isEmpty() || !unlocks(server, t).unlocked(role)) {
+            TribeWorkData data = TribeWorkData.get(server);
+            data.put(data.of(t).withPin(c.getUUID(), role));
+        }
+        return t.withRole(c.getUUID(), role);
     }
 
     /** Ticks this creature has held each job. */
@@ -159,7 +202,7 @@ public final class TribeRoles {
         for (HutKind k : HutKind.values()) huts.put(k.id(), w.built(k));
         huts.put(HutKind.LARDER.id(), t.larders()); // larders are counted on the tribe
         if (dev.primordia.neoforge.civ.TownSavedData.get(server).get(t.id()).isPresent()) huts.put(dev.primordia.core.job.JobDef.TOWN, 1);
-        return new RoleAssignment.Unlocks(t.copy().diet(), huts);
+        return new RoleAssignment.Unlocks(t.copy().diet(), huts, java.util.Set.copyOf(w.pins().values()));
     }
 
     /**
@@ -297,9 +340,11 @@ public final class TribeRoles {
     public static boolean pin(ServerPlayer p, UUID tribe, UUID member, String job) {
         Optional<Tribe> t = TribeSavedData.get(p.server).get(tribe);
         if (t.isEmpty() || !t.get().has(member) || !mayCommand(p, t.get())) return false;
-        if (!job.isEmpty() && !RoleSkills.JOBS.contains(job)) return false;
+        if (!job.isEmpty() && (!RoleSkills.JOBS.contains(job) || !unlocks(p.server, t.get()).unlocked(job))) return false;
         TribeWorkData data = TribeWorkData.get(p.server);
         data.put(data.of(t.get()).withPin(member, job));
+        // The pin goes along if it moves to the pack or another Nest.
+        if (p.serverLevel().getEntity(member) instanceof CreatureEntity c && (job.isEmpty() || NestRoles.ALL.contains(job))) c.work.setPin(job);
         applyNow(p, t.get());
         return true;
     }
@@ -445,6 +490,7 @@ public final class TribeRoles {
             }
             CreatureEntity c = loaded.get(m.id());
             practise(c, role, level.getGameTime());
+            serve(server, t, c, role, WorldClock.day(server));
             String job = w.order() == TribeOrder.WORK && !TribeGoals.follows(c) ? role : Roles.IDLE;
             // Guards hold the foot of a Watch Post (spread over the posts); everyone else is based at the Totem.
             applyJob(c, job, job.equals(Roles.GUARD) ? HutLife.guardPost(level, t, c.getUUID()) : Tribes.totemPos(t));

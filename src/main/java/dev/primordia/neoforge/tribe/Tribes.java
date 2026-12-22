@@ -314,10 +314,11 @@ public final class Tribes {
             for (UUID id : List.copyOf(camp.residents().keySet())) {
                 if (room <= 0) break;
                 if (!(level.getEntity(id) instanceof CreatureEntity c) || !c.isAlive() || c.groupOwner().isPresent()) continue;
+                String was = camp.residents().get(id).working();
                 c.setOrder(dev.primordia.core.companion.Order.FOLLOW); // leaves the Nest's list: it lives at the camp as a member now
                 camp.removeResident(id);
                 Ownership.assign(c, owner);
-                tribe = tribe.join(c.getUUID(), TribeMember.Kind.COMPANION, maxMembers());
+                tribe = TribeRoles.arrive(p.server, tribe.join(c.getUUID(), TribeMember.Kind.COMPANION, maxMembers()), c, was);
                 room--;
             }
         }
@@ -325,7 +326,7 @@ public final class Tribes {
                 c -> c.isAlive() && c.groupOwner().isEmpty() && c.isTame() && p.getUUID().equals(c.getOwnerUUID()))) {
             if (room <= 0) break;
             Ownership.assign(c, owner);
-            tribe = tribe.join(c.getUUID(), TribeMember.Kind.COMPANION, maxMembers());
+            tribe = TribeRoles.arrive(p.server, tribe.join(c.getUUID(), TribeMember.Kind.COMPANION, maxMembers()), c, "");
             room--;
         }
         var storage = dev.primordia.neoforge.nest.CreatureStorage.get(p.server);
@@ -333,7 +334,7 @@ public final class Tribes {
             CreatureEntity c = dev.primordia.neoforge.nest.CreatureStorage.release(p, storage.newest(p.getUUID()), level, nest.get().getBlockPos());
             if (c == null) break;
             Ownership.assign(c, owner);
-            tribe = tribe.join(c.getUUID(), TribeMember.Kind.COMPANION, maxMembers());
+            tribe = TribeRoles.arrive(p.server, tribe.join(c.getUUID(), TribeMember.Kind.COMPANION, maxMembers()), c, "");
             room--;
         }
         return tribe;
@@ -354,6 +355,14 @@ public final class Tribes {
         return true;
     }
 
+    /** The tribe whose Totem stands on the Nest at {@code nest}, loaded or not. */
+    public static Optional<Tribe> campAt(MinecraftServer server, net.minecraft.core.GlobalPos nest) {
+        String dim = nest.dimension().location().toString();
+        for (Tribe t : TribeSavedData.get(server).all())
+            if (t.totem().dim().equals(dim) && totemPos(t).equals(nest.pos().above())) return Optional.of(t);
+        return Optional.empty();
+    }
+
     /** How often companions by the Totem are checked for room to join, in ticks. */
     static final int LATE_JOIN_CHECK = 100;
 
@@ -370,7 +379,7 @@ public final class Tribes {
         Tribe after = t.get().join(c.getUUID(), TribeMember.Kind.COMPANION, maxMembers(chief.server, t.get().id()));
         if (after == t.get()) return false;
         Ownership.assign(c, Owner.settlement(t.get().id()));
-        data.put(after);
+        data.put(TribeRoles.arrive(chief.server, after, c, ""));
         return true;
     }
 
@@ -883,6 +892,13 @@ public final class Tribes {
             case dev.primordia.neoforge.network.TotemActionPayload.NEST -> {
                 if (p.level().getBlockEntity(pos.below()) instanceof NestBlockEntity camp && camp.mayUse(p)) dev.primordia.neoforge.entity.NestBlock.openScreen(p, camp);
                 else dev.primordia.neoforge.util.Notify.bar(p, dev.primordia.neoforge.util.Notify.Tone.NOTE, "tribe.totem_block.no_nest_below");
+                return;
+            }
+            case dev.primordia.neoforge.network.TotemActionPayload.CREATURES, dev.primordia.neoforge.network.TotemActionPayload.NESTS -> {
+                if (!(p.level().getBlockEntity(pos.below()) instanceof NestBlockEntity camp) || !camp.mayUse(p))
+                    dev.primordia.neoforge.util.Notify.bar(p, dev.primordia.neoforge.util.Notify.Tone.NOTE, "tribe.totem_block.no_nest_below");
+                else if (action == dev.primordia.neoforge.network.TotemActionPayload.CREATURES) dev.primordia.neoforge.nest.CreatureMoves.open(p, camp);
+                else dev.primordia.neoforge.nest.NestList.open(p, camp);
                 return;
             }
             case dev.primordia.neoforge.network.TotemActionPayload.TAKE_MEAL -> {

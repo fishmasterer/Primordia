@@ -10,7 +10,7 @@ stage, the tribe and the town. Built in seven steps; this file grows with each.
   `unlock` (`always`, `diet:meat` or `hut:<hut kind id>`), `sim_role` (the off-screen simulation role it counts as),
   `order` (default job order, lower fills first), `bias` and `weights` (skill weights, see `RoleSkills`) and `tasks`
   (task ids, tried in order). These replace the old `tribe/roles` weight files. Shipped: gatherer, hunter, builder,
-  guard, trader (tribe, the five ids saves and the off-screen Economy use) and hauler (creature).
+  guard, trader (tribe, the five ids saves and the off-screen Economy use), hauler and scout (tribe since the Nest's step 7).
 - **Tasks answer "can I run, and if not, why not"** with a reason code (`core/job/Reason`): `nothing_ripe`,
   `no_prey`, `no_plans`, `no_materials:<item>`, `store_full`, `cant_reach` and more. Codes name lang keys
   `job.reason.<code>`.
@@ -99,3 +99,12 @@ Code: `core/job` (tests: `./gradlew jobTests`), `neoforge/job`. Tribe roles stil
 - **Off-screen role mapping**: `SimGroup.count` maps every job through `JobCatalogue.simRole`, so new jobs fold into the five sim roles.
 - The Jobs tab scrolls when a tribe has more jobs than fit. Town jobs are hidden until the tribe has a town. Mastery stays with the five original roles.
 - A new journal page, Jobs, covers seats, boards and the day.
+
+## Hauler and Scout in the tribe
+
+- Both are tribe jobs without a hut, last in the default job order. Auto spares a hauler from 7 grown members and a scout from 9, once the stores hold two days of food. On a job board a chest is a hauler and a spyglass a scout.
+- **Hauler:** `HelpOut.HelpGoal` with `job` set, among the jobs' own goals: takes what has lain about for 10 seconds (30 for others helping out). With nothing about it helps out like everyone.
+- **Scout:** walks the claim's edge (`ScoutGoal`), finds a lead each dawn at the camp, and raids are announced three times earlier with their side named.
+- **Talents** are drawn from `RoleSkills.TALENTS`, a fixed list of the first eight jobs. Never add to it: every living member's talent would change.
+- **Roles that come along** (`TribeRoles.arrive`): a creature joining starts in the role it had. One its owner picked stays pinned. A role whose hut isn't built is pinned too, and a pinned job is open (`Unlocks.held`). Nobody else can be pinned to a job without its hut.
+- Service at a Nest counts in the tribe (`NestService`), and each fed day at one of the seven roles adds to it.

@@ -158,7 +158,7 @@ public final class Outposts {
 
     /**
      * Founds a colony of the player's town with its block at {@code pos}. Returns the refusal, or empty when it stands.
-     * This is the one way in: when the new Nest is here, a Colony Kit used on a Nest placed on a planet calls it.
+     * This is the one way in: the Outpost Kit calls it, used on the ground or on a Nest ({@link PlanetNests}).
      */
     public static Optional<ColonyRules.Refusal> found(ServerPlayer p, ServerLevel level, BlockPos pos) {
         Optional<ColonyRules.Refusal> no = refusal(p, level, pos);
@@ -175,6 +175,7 @@ public final class Outposts {
         d.putOutpost(o);
         Climates.settle(p.server, Climates.world(p.server, o.planet()));
         homeIn(p, level, pos);
+        o = PlanetNests.firstColonists(level, o);
         colonists(level, o, p);
         level.playSound(null, pos, PrimordiaSounds.STAGE_ADVANCE.get(), SoundSource.BLOCKS, 0.9f, 1.1f);
         level.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 50, 2, 1, 2, 0.05);
@@ -358,6 +359,10 @@ public final class Outposts {
                 d.putOutpost(o);
             }
             ServerLevel level = level(server, o.dim());
+            if (level != null && level.isLoaded(pos(o))) {
+                PlanetNests.prune(level, o);
+                o = current(server, o);
+            }
             if (level != null && level.isLoaded(pos(o)) && o.colonists().size() < ColonyRules.colonists(o)) {
                 Outpost at = o;
                 level.players().stream().filter(pl -> friend(pl, at) && pl.distanceToSqr(pos(at).getCenter()) <= ColonyRules.NEAR * ColonyRules.NEAR)
@@ -523,6 +528,13 @@ public final class Outposts {
             if (!(ctx.getPlayer() instanceof ServerPlayer p) || !(ctx.getLevel() instanceof ServerLevel level))
                 return InteractionResult.sidedSuccess(ctx.getLevel().isClientSide);
             BlockPos pos = ctx.getClickedPos().relative(ctx.getClickedFace());
+            if (level.getBlockEntity(ctx.getClickedPos()) instanceof dev.primordia.neoforge.entity.NestBlockEntity nest) { // the colony's block stands on the Nest
+                pos = ctx.getClickedPos().above();
+                if (!PlanetNests.mayFound(p, nest)) {
+                    Notify.bar(p, Notify.Tone.DANGER, "voyage.outpost.no.nest");
+                    return InteractionResult.FAIL;
+                }
+            }
             if (!level.getBlockState(pos).canBeReplaced()) return InteractionResult.FAIL;
             Optional<ColonyRules.Refusal> no = found(p, level, pos);
             if (no.isPresent()) {

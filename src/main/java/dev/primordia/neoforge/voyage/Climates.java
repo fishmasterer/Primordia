@@ -261,7 +261,7 @@ public final class Climates {
                 if (c.genome().isEmpty() || c.isApex() || ColonyThreats.isRaider(c)) continue;
                 if (c.isTame()) {
                     // A companion on the move isn't settled here. One at work is a resident, not a herd.
-                    String role = TribeRoles.tribeOf(c).map(t -> TribeRoles.roleOf(t, c.getUUID())).orElse(Roles.IDLE);
+                    String role = TribeRoles.tribeOf(c).map(t -> TribeRoles.roleOf(t, c.getUUID())).orElseGet(() -> PlanetNests.stands(c));
                     if (role.equals(Roles.GATHERER)) { gatherers++; continue; }
                     if (role.equals(Roles.HUNTER)) { stalkers++; continue; }
                     if (c.order() == dev.primordia.core.companion.Order.FOLLOW || c.order() == dev.primordia.core.companion.Order.HUNT) continue;

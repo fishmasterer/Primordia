@@ -20,6 +20,9 @@ public final class Roles {
             case BUILDER -> "raises the huts you stake, using blocks from the Totem's stores";
             case TRADER -> "carries gifts and trade to friendly tribes";
             case GUARD -> "stands guard at the Totem and fights raiders";
+            case "healer" -> "mends the hurt and tends the fire";
+            case "hauler" -> "carries what lies about to the stores";
+            case "scout" -> "walks the edge of your land, finds places to visit and sees raids sooner";
             default -> "rests by the Totem";
         };
     }

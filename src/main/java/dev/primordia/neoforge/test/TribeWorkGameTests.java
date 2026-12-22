@@ -337,8 +337,8 @@ public final class TribeWorkGameTests {
         helper.assertTrue(role(helper, t, kin.get(0)).equals(Roles.IDLE), "A herbivore tribe can't hunt");
 
         var rows = TribeRoles.rows(server, t.id());
-        helper.assertTrue(rows.size() == 6 && rows.stream().anyMatch(r -> r.role().equals(Roles.GUARD) && !r.unlocked() && !r.hint().isEmpty()),
-                "The Roles tab shows six rows (the Healer too, town jobs hidden) with lock hints");
+        helper.assertTrue(rows.size() == 8 && rows.stream().anyMatch(r -> r.role().equals(Roles.GUARD) && !r.unlocked() && !r.hint().isEmpty()),
+                "The Roles tab shows eight rows (Healer, Hauler and Scout too, town jobs hidden) with lock hints");
         cleanUp(helper, t);
         helper.succeed();
     }
@@ -969,9 +969,9 @@ public final class TribeWorkGameTests {
         for (CreatureEntity c : kin) seen.add(TribeRoles.skills(c));
         helper.assertTrue(seen.size() > 1, "Kin with one body no longer share every skill");
         CreatureEntity one = kin.get(0);
-        String gift = dev.primordia.core.tribe.KinTalent.gift(one.getUUID(), dev.primordia.core.tribe.RoleSkills.JOBS);
+        String gift = dev.primordia.core.tribe.KinTalent.gift(one.getUUID(), dev.primordia.core.tribe.RoleSkills.TALENTS);
         String other = dev.primordia.core.tribe.RoleSkills.JOBS.stream().filter(j -> !j.equals(gift)
-                && !j.equals(dev.primordia.core.tribe.KinTalent.flaw(one.getUUID(), dev.primordia.core.tribe.RoleSkills.JOBS))).findFirst().orElseThrow();
+                && !j.equals(dev.primordia.core.tribe.KinTalent.flaw(one.getUUID(), dev.primordia.core.tribe.RoleSkills.TALENTS))).findFirst().orElseThrow();
         helper.assertTrue(TribeRoles.skill(one, gift) > TribeRoles.skill(one, other) - 1e-9 || TribeRoles.skill(one, gift) >= 1.5 - 1e-9, "Its gift lifts that job");
         double before = TribeRoles.skill(one, other);
         TribeRoles.forTestsPractice(one, other, dev.primordia.core.tribe.KinTalent.PRACTICE_FULL_TICKS);

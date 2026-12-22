@@ -245,7 +245,9 @@ public class NestBlockEntity extends BlockEntity {
     }
 
     public void removeResident(UUID id) {
-        if (residents.remove(id) != null) setChanged();
+        if (residents.remove(id) == null) return;
+        if (level instanceof ServerLevel here) dev.primordia.neoforge.voyage.PlanetNests.left(here, id);
+        setChanged();
     }
 
     /**

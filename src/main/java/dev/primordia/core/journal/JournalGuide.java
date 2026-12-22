@@ -39,7 +39,7 @@ public final class JournalGuide {
                     "Craft a Nest from 2 sticks and 2 seeds (break grass for seeds), and place it. Right-click it to hatch as your creature.",
                     "Your Nest is your home and respawn point. If you die, you come back here as your species.",
                     "Right-click with food to fill its store. Creatures that live here work for you: pick their roles on the Work tab, or leave it on Auto. Each worker eats once a day.",
-                    "To grow the Nest, finish the goals on its first tab. Keep a day of food, a Straw Bed for each creature (3 wheat over 3 sticks) and good enough Guards, and the Nest is Thriving: work goes faster that day.",
+                    "Your deeds as a creature grow the Nest: see the goals on its first tab. With a day of food, a Straw Bed for each creature (3 wheat over 3 sticks) and good enough Guards it is Thriving: work goes faster that day.",
                     "Work grows on a creature: after ten fed days in one role it is Seasoned, one more work pip there for good. A Scout tells you of a place worth a visit each dawn. A Healer tends the hurt and keeps eggs warm.")),
             new Page("editor", "Evolving", List.of(
                     "Right-click your Nest to open the editor. Add, move, resize and paint parts, then save.",
@@ -66,7 +66,7 @@ public final class JournalGuide {
                     "Craft a Bone Whistle from a bone, a stick and string to give orders: follow, stay, hunt or gather.",
                     "When your pack is full, new friends wait at your Nest. Sneak and right-click the Nest to call one out when your pack has room.",
                     "Whistle at one creature until it says \"live at your Nest\" to keep it home. It roams near the Nest, guards it, gets fed and healed there, and frees a pack slot. Whistle at it again to bring it back.",
-                    "A downed packmate can be revived: feed it within 30 seconds.")),
+                    "A downed packmate can be revived: feed it within a minute. If it goes down fighting an alpha, giant or apex, it gets back up on its own.")),
             new Page("team", "Your team", List.of(
                     "Craft a Kinship Charm from a bone, string and a gold nugget. Use it on another player to invite them, and they use theirs on you to accept.",
                     "Teammates can share your Nest, and your pack defends them. A downed teammate is revived if you feed them within 30 seconds.",
@@ -96,7 +96,7 @@ public final class JournalGuide {
                     "Give the tribe an order: Work (they do their roles), Rally (they follow you and fight beside you) or Defend (they hold the Totem).")),
             new Page("jobs", "Jobs", List.of(
                     "Each job is a list of tasks. Gatherers farm and forage. Hunters hunt, then scout. Builders build, then fetch wood (replanting the trees) and stone. Guards patrol by day and keep watch at night.",
-                    "Traders walk loads to friendly camps. A Mender's Hut opens the Healer, who heals the hurt and tends the fire.",
+                    "Traders walk loads to friendly camps. Haulers carry what lies about. Scouts find places to visit and see raids sooner. A Mender's Hut opens the Healer. A creature from your Nest keeps its role.",
                     "The Jobs tab shows who does what, or why they wait. With Auto on the tribe sets its own counts; press - or + to fix one, the lock to hand it back. Pin a member, or sneak-use the Bone Whistle on it.",
                     "The tribe keeps a day: a meal at dawn, a break at midday, the fire at dusk, and sleep at night, in a Den's beds if there are some. Work late on the order wheel keeps them at work until midnight, once.",
                     "In a town, job boards set the counts: up to six tools on each, one seat per tool. A pickaxe makes a Miner, who fills the Town Chests with stone. A note block makes a Crier, who raises Cheer in the square.")),
@@ -247,7 +247,7 @@ public final class JournalGuide {
                     "A teammate in the second seat is the gunner. One in the third seat works the tools once they have finished Civilization. Flying alone, you do it all. Weapons hurt another team only in a war between your towns.",
                     "Hold use with the Lift beam to lift a creature or item aboard. Creatures take bay slots. Attack sets the last one down. Parked at your pad or an outpost, use it over bare ground to swap creatures with Storage.")),
             new Page("colonies", "Outposts", List.of(
-                    "Your first landing on a planet teaches the Outpost Kit. Use it on a planet's ground to found your town's colony there. A new planet holds one, and a Living one holds 3. Two kin step out, and your ship charges there for free.",
+                    "Your first landing on a planet teaches the Outpost Kit. Use it on the ground there, or on a Nest there, to found your town's colony. A new planet holds one, a Living one 3. Nest Builders are the first colonists. Ships charge there free.",
                     "Place buildings on its plots with your Town Blueprint. A Workshop within 48 blocks of a spice vent makes spice, more beside a House. A Temple cheers beside Houses and sulks beside a Workshop: below 0 cheer the colony makes half.",
                     "Every dawn it sends goods to the chests by your Launch Pad. Use the Outpost block to see it all, collect spice, or pick a Trade Post for its route to sell to. Raiders only come while one of you is online, and two Watchtowers stop them.")),
             new Page("terraforming", "Terraforming", List.of(

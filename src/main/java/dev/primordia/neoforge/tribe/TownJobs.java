@@ -55,6 +55,13 @@ public final class TownJobs {
         return BlockPos.findClosestMatch(from, 32, 8, p -> level.getBlockEntity(p) instanceof TownChestBlockEntity).map(BlockPos::immutable);
     }
 
+    /** The Town Chest nearest a camp, if its tribe has a town and one stands near enough. */
+    public static Optional<net.minecraft.world.Container> chestOf(ServerLevel level, BlockPos camp) {
+        return Tribes.campAt(level.getServer(), net.minecraft.core.GlobalPos.of(level.dimension(), camp))
+                .filter(t -> dev.primordia.neoforge.civ.TownSavedData.get(level.getServer()).get(t.id()).isPresent())
+                .flatMap(t -> chest(level, camp)).map(p -> (net.minecraft.world.Container) level.getBlockEntity(p));
+    }
+
     // ---- the Miner ----------------------------------------------------------------------------------------------
 
     public static final class MineGoal extends Goal {

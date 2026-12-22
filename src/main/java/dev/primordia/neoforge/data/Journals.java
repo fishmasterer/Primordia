@@ -75,6 +75,11 @@ public final class Journals {
                 .withExtras(j.extras().markUnread(dev.primordia.core.journal.JournalExtras.CHRONICLE).count(dev.primordia.core.journal.JournalExtras.COMPANIONS_LOST, 1)));
     }
 
+    /** One more of something the journal keeps a running count of ({@link dev.primordia.core.journal.JournalExtras}). */
+    public static void tally(ServerPlayer p, String what) {
+        update(p, j -> j.withExtras(j.extras().count(what, 1)));
+    }
+
     public static void earned(ServerPlayer p, String reason, int amount) {
         update(p, j -> j.earned(reason, amount));
     }

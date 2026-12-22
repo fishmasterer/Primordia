@@ -51,7 +51,8 @@ https://claude.ai/artifact/BYR5hSsrvKFkVpKR7vAvM6). Built in steps; this file gr
   comes; nobody starves or leaves.
 - The Bone Whistle's wheel is the same in the pack and at a Nest. In the pack a Hauler, Guard or Builder works round
   its post as before; Gatherer and Hunter wait until the creature lives at a Nest.
-- A camp's residents are its tribe's members: none of this runs for them.
+- A camp's residents are its tribe's members: none of this runs for them. They keep their roles as tribe jobs
+  (`docs/jobs.md`, last section), and only the Scout's lead and the Healer's eggs are still the Nest's.
 
 ## Dawn pay, the land and the store
 
@@ -66,7 +67,8 @@ https://claude.ai/artifact/BYR5hSsrvKFkVpKR7vAvM6). Built in steps; this file gr
 - `NestLand.look` counts what the ground holds every two minutes while loaded: plants by what they yield, animals above
   the breeding floor, trees and rock faces, and grass or water to forage. The dawn pay and "This land gives" read it.
 - Food changed while a Nest was unloaded stands in the ledger (`NestLedger.owe`) until the block loads and takes it over.
-- A fed Hauler at an outpost carries its store to the home Nest in the same world (`HAUL_PER_PIP`); without one the
+- A fed Hauler at an outpost carries its store to the owner's camp in the same world, else the home Nest
+  (`HAUL_PER_PIP`). At a camp it goes on to the nearest Town Chest once the tribe has a town, else the Totem; without one the
   goods wait, and the Nests tab says so.
 - The owner gets one line at dawn naming what came in, and the Nest tab keeps it as "This morning".
 
@@ -79,8 +81,10 @@ https://claude.ai/artifact/BYR5hSsrvKFkVpKR7vAvM6). Built in steps; this file gr
 - All met at dawn, before the meal: the Nest is Thriving that day and work goes a quarter faster, both the real work
   (`NestCare.speed`) and the dawn pay. Falling short costs only that. Beds of an unloaded Nest are those last seen.
 - `core/nest/NestGrowth` holds the goals before each level; the cost stays in `NestLevels`. A Nest keeps its level.
-  Deeds are counted in `NestYard` whatever the level, so what was done early counts. A camp has no goals.
-- `NestCare` counts a plan finished by the Nest's Builder, a raid that got nothing, and an egg that hatched in the
+  Most goals are the owner's own deeds as a creature, read from the journal (`NestUpgrades.deeds`): friends, species
+  met, alphas in the Chronicle, and the tallies `fossils`, `migrations` and `born_friends`. At most one goal a level is
+  the home's, counted in `NestYard`. What was done early counts. A camp has no goals.
+- `NestCare` counts a raid that got nothing, and an egg that hatched in the
   ground. `NestYard.raid` becomes `raidMorning` at dawn, for the Nest tab.
 - The Nest block has a `level` state, kept in step by its block entity, for its five looks
   (`tools/art/make_nest_looks.py`, which also draws them side by side). `client/NestRing` reads the ground's size from it

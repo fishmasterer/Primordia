@@ -29,7 +29,7 @@ public final class NestWorkTab {
         if (owner) {
             NestJobs.assign(nest);
             for (Resident r : nest.residents().values()) {
-                String task = "", reason = nest.isUnfed(r.id()) ? NestJobs.UNFED : "";
+                String task = "", reason = NestJobs.barred(nest, r) ? NestJobs.BARREN : nest.isUnfed(r.id()) ? NestJobs.UNFED : "";
                 if (p.serverLevel().getEntity(r.id()) instanceof CreatureEntity c) {
                     var a = Activities.of(c.getUUID());
                     if (a.job().equals(r.working())) {
@@ -75,6 +75,10 @@ public final class NestWorkTab {
             if (!fits) return "nest.work.cant";
             String why = CreatureMoves.tryMove(p, nest, msg.id(), msg.from(), OpenCreaturesPayload.NEST);
             if (why != null) return why;
+        }
+        if (!msg.role().isEmpty() && nest.residents().containsKey(msg.id()) && NestJobs.barred(nest, nest.residents().get(msg.id()))) {
+            NestJobs.pin(nest, msg.id(), msg.role()); // kept for when it can
+            return "nest.work.barren";
         }
         return NestJobs.pin(nest, msg.id(), msg.role()) ? null : "nest.work.cant";
     }
