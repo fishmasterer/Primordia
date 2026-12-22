@@ -118,6 +118,15 @@ public final class Voyage {
     /** The Starseed, Voyage's reward: used on water, it hatches the next generation there, on any world. Never used up. */
     public static final DeferredItem<PlanetLife.StarseedItem> STARSEED = ITEMS.register("starseed",
             () -> new PlanetLife.StarseedItem(new Item.Properties().stacksTo(1).fireResistant()));
+    /** A relic from the planets ({@link RelicHunt}): which one is on the stack. */
+    public static final DeferredItem<RelicHunt.RelicItem> RELIC = ITEMS.register("relic",
+            () -> new RelicHunt.RelicItem(new Item.Properties().stacksTo(16).fireResistant().rarity(net.minecraft.world.item.Rarity.RARE)));
+    /** A Relic Case: shows one relic, in a town or a ship's room. */
+    public static final DeferredBlock<RelicCaseBlock> RELIC_CASE = BLOCKS.register("relic_case",
+            () -> new RelicCaseBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(1.5f, 6f).sound(SoundType.GLASS).noOcclusion().lightLevel(s -> 4)));
+    public static final DeferredItem<BlockItem> RELIC_CASE_ITEM = ITEMS.register("relic_case", () -> new BlockItem(RELIC_CASE.get(), new Item.Properties()));
+    public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<RelicCaseBlock.Entity>> RELIC_CASE_ENTITY =
+            BLOCK_ENTITIES.register("relic_case", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(RelicCaseBlock.Entity::new, RELIC_CASE.get()).build(null));
     static final ResourceLocation LENS_RECIPE = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "survey_lens");
 
     /** The recipe a player learns when they take the Star Core. */
@@ -167,7 +176,10 @@ public final class Voyage {
                 e.accept(STARSEED.get());
                 e.accept(ShipPlans.PLAN.get());
             }
-            if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) e.accept(KILN_FIRE_ITEM.get());
+            if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
+                e.accept(KILN_FIRE_ITEM.get());
+                e.accept(RELIC_CASE_ITEM.get());
+            }
         });
         // A ship body from an older generation (remade since) is a stale copy: it leaves its cargo and goes.
         // The crew of a long ship sit well ahead of the box it moves as: its nose in a hill doesn't smother them.
@@ -928,6 +940,8 @@ public final class Voyage {
         int lastPlot;
         /** The Kiln once it is lit, and each team's Kindling (Spore parity C1). */
         final Kiln.Record kiln = new Kiln.Record();
+        /** Each team's relics (Spore parity C2). */
+        final RelicHunt.Record relics = new RelicHunt.Record();
 
         public static Data get(MinecraftServer server) {
             return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "primordia_voyage");
@@ -1161,6 +1175,7 @@ public final class Voyage {
             plots.forEach((n, x) -> pl.add(x.write(n)));
             tag.put("Plots", pl);
             tag.put("Kiln", kiln.write());
+            tag.put("Relics", relics.write());
             return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.VOYAGE);
         }
 
@@ -1214,6 +1229,7 @@ public final class Voyage {
                 d.beacons.computeIfAbsent(e.getUUID("Player"), k -> new HashMap<>()).put(e.getString("Dim"), BlockPos.of(e.getLong("Pos")));
             }
             d.kiln.read(tag.getCompound("Kiln"));
+            d.relics.read(tag.getCompound("Relics"));
             return d;
         }
     }

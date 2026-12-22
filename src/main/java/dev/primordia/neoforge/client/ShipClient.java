@@ -153,8 +153,19 @@ public final class ShipClient {
         net.minecraft.client.Minecraft.getInstance().setScreen(new KilnSceneScreen(msg.scene()));
     }
 
+    private static java.util.Map<String, String> relics = java.util.Map.of();
+
+    /** The team's relics, by id, with where each was found: for the journal's Relics tab. */
+    public static java.util.Map<String, String> relics() {
+        return relics;
+    }
+
     public static void planetPages(dev.primordia.neoforge.voyage.VoyagePayloads.PlanetPages msg) {
         planets = dev.primordia.neoforge.voyage.PlanetLife.read(msg.pages());
+        java.util.Map<String, String> r = new java.util.LinkedHashMap<>();
+        var t = msg.pages().getCompound("Relics");
+        for (String k : t.getAllKeys()) r.put(k, t.getString(k));
+        relics = r;
     }
 
     private static dev.primordia.core.journal.DeedPage deeds = dev.primordia.core.journal.DeedPage.NONE;

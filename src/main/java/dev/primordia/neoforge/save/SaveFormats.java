@@ -202,6 +202,7 @@ public final class SaveFormats {
             .step(4, SaveFormats::voyageHangars)
             .step(5, SaveFormats::voyagePushes)
             .step(6, SaveFormats::voyageKiln)
+            .step(7, SaveFormats::voyageRelics)
             .build();
 
     /** Chunk attachment {@code primordia:turned_ground} (TerraChunks): the ground a chunk had before its planet's level turned it. */
@@ -316,6 +317,18 @@ public final class SaveFormats {
             k.put("Towns", new CompoundTag());
             k.put("Used", new CompoundTag());
             in.put("Kiln", k);
+        }
+        return in;
+    }
+
+    /** v8 (Spore parity C2): {@code Relics}: each team's relics found with where, the spots it has given up, and the sets that paid. */
+    static CompoundTag voyageRelics(CompoundTag in) {
+        if (!in.contains("Relics")) {
+            CompoundTag r = new CompoundTag();
+            r.put("Found", new CompoundTag());
+            r.put("Spots", new CompoundTag());
+            r.put("Paid", new CompoundTag());
+            in.put("Relics", r);
         }
         return in;
     }

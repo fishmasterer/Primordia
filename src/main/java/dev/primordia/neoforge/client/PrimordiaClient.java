@@ -50,6 +50,7 @@ public final class PrimordiaClient {
         event.registerBlockEntityRenderer(dev.primordia.neoforge.voyage.Interiors.PANEL.get(), PanelRenderer::new);
         event.registerBlockEntityRenderer(dev.primordia.neoforge.goods.Goods.BARTER_STUMP_ENTITY.get(), BarterStumpRenderer::new);
         event.registerBlockEntityRenderer(dev.primordia.neoforge.remains.Remains.TROPHY_RACK_ENTITY.get(), TrophyRackRenderer::new);
+        event.registerBlockEntityRenderer(dev.primordia.neoforge.voyage.Voyage.RELIC_CASE_ENTITY.get(), RelicCaseRenderer::new);
     }
 
     /** Micro-swimmers are creatures, so the creature renderer draws them. */

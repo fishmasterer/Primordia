@@ -1,0 +1,129 @@
+{
+    DataVersion: 8,
+    Beacons: [],
+    Depots: {},
+    Drives: {
+        34cd6d6b-40a9-4d67-863d-fed3d39fa9df: [
+            "tool:cloud_seeder"
+        ]
+    },
+    Firsts: [],
+    Kiln: {
+        LitBy: "Emberfall",
+        LitDay: 41L,
+        Players: {
+            "34cd6d6b-40a9-4d67-863d-fed3d39fa9df": "5b1e3c2a-7d44-4e0f-9a61-2f7c8d9e0a11"
+        },
+        Towns: {
+            "34cd6d6b-40a9-4d67-863d-fed3d39fa9df": "5b1e3c2a-7d44-4e0f-9a61-2f7c8d9e0a11"
+        },
+        Used: {
+            "5b1e3c2a-7d44-4e0f-9a61-2f7c8d9e0a11": 3
+        }
+    },
+    LastPlot: 0,
+    Relics: {
+        Found: {
+            "34cd6d6b-40a9-4d67-863d-fed3d39fa9df": {
+                "star_maps.1": "Hush",
+                "gloam_parts.3": "Brumal"
+            }
+        },
+        Spots: {
+            "34cd6d6b-40a9-4d67-863d-fed3d39fa9df": [
+                "primordia:hush|waymark:0",
+                "primordia:brumal|waymark:0"
+            ]
+        },
+        Paid: {}
+    },
+    Pads: {},
+    Plots: [],
+    Ships: [],
+    Waymarks: {},
+    Outposts: [
+        {
+            Town: [I; 885880171, 1084836263, -2042765869, -744507105],
+            Planet: "primordia:hush",
+            Dim: "primordia:hush",
+            Pos: 2199023255616L,
+            Waiting: 3,
+            Day: 40L,
+            Buildings: [
+                {
+                    Kind: "house",
+                    Quarter: "SOUTH_EAST",
+                    Ex: 0,
+                    Ez: 0,
+                    Order: [I; 1, 2, 3, 4],
+                    Done: 1b
+                }
+            ],
+            Colonists: [
+                [I; 5, 6, 7, 8]
+            ],
+            Number: 1,
+            Founded: 12L,
+            Sells: "primordia:selke",
+            Threat: 38L
+        },
+        {
+            Town: [I; 885880171, 1084836263, -2042765869, -744507105],
+            Planet: "primordia:hush",
+            Dim: "primordia:hush",
+            Pos: 274877906944000L,
+            Waiting: 3,
+            Day: 40L,
+            Buildings: [
+                {
+                    Kind: "house",
+                    Quarter: "SOUTH_EAST",
+                    Ex: 0,
+                    Ez: 0,
+                    Order: [I; 1, 2, 3, 4],
+                    Done: 1b
+                }
+            ],
+            Colonists: [
+                [I; 5, 6, 7, 8]
+            ],
+            Number: 2,
+            Founded: 12L,
+            Sells: "primordia:selke",
+            Threat: 38L
+        }
+    ],
+    Climates: [
+        {
+            Planet: "primordia:hush",
+            Level: 2,
+            Day: 40L,
+            Granted: 0,
+            Gauges: [I; 34, 50, 4, 32],
+            Unfilled: 1,
+            Rooted: 1,
+            Resting: 0,
+            Devices: [
+                { Pos: 549755813954L, Kind: "air_pump", Town: [I; 885880171, 1084836263, -2042765869, -744507105] },
+                { Pos: 824633720898L, Kind: "heater", Town: [I; 1009357959, 401689706, -1154886747, -26795535] },
+                { Pos: 824633720899L, Kind: "emitter", Town: [I; 885880171, 1084836263, -2042765869, -744507105] }
+            ],
+            Pushes: [
+                { Team: [I; 885880171, 1084836263, -2042765869, -744507105], Gauge: "air", Day: 40L },
+                { Team: [I; 1009357959, 401689706, -1154886747, -26795535], Gauge: "heat", Day: 40L }
+            ],
+            Lands: [
+                {
+                    Colony: "34cd6d6b-40a9-4d67-863d-fed3d39fa9df|primordia:hush",
+                    SMALL: [ { Species: "minecraft:poppy", Name: "Poppy", N: 9 } ],
+                    BUSH: [ { Species: "minecraft:azalea", Name: "Azalea", N: 8 } ],
+                    TREE: [ { Species: "minecraft:oak", Name: "Oak", N: 12 } ],
+                    Grazers: [ { Species: "minecraft:cow", Name: "Cow", N: 4 }, { Species: "minecraft:sheep", Name: "Sheep", N: 5 } ],
+                    Hunters: [],
+                    GathererKin: 0,
+                    HunterKin: 1
+                }
+            ]
+        }
+    ]
+}
