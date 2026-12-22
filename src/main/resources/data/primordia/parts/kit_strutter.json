@@ -1,0 +1,14 @@
+{
+  "model": "primordia:parts/kit_strutter",
+  "slot": "body",
+  "socket": "surface",
+  "complexity": 5,
+  "cost": 30,
+  "reach": 0.3,
+  "stats": {
+    "health": 1
+  },
+  "unlock": {
+    "type": "alien"
+  }
+}

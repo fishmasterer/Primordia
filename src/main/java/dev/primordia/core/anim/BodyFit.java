@@ -42,7 +42,7 @@ public record BodyFit(double height, double width, double eyeHeight, double scal
         int legs = rig.plan().legs().size();
         for (GaitPlanner.LegPhase lp : rig.plan().legs()) {
             GaitPlanner.Leg leg = lp.leg();
-            span = Math.max(span, 2 * (rig.radiusAt(leg.seg()) * 0.8 + 0.3 * leg.reach()));
+            span = Math.max(span, 2 * (rig.radiusAt(leg.seg()) * 0.8 + rig.splay() * leg.reach()));
             reachSum += leg.reach();
         }
         double meanReach = legs == 0 ? 0 : reachSum / legs;

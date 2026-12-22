@@ -1,0 +1,48 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.primordia.kit_serpent.flare": {
+   "animation_length": 1.0,
+   "bones": {
+    "frill1": {
+     "rotation": {
+      "0.00": [
+       0,
+       0,
+       0
+      ],
+      "0.30": [
+       0,
+       30,
+       0
+      ],
+      "1.00": [
+       0,
+       0,
+       0
+      ]
+     }
+    },
+    "frill-1": {
+     "rotation": {
+      "0.00": [
+       0,
+       0,
+       0
+      ],
+      "0.30": [
+       0,
+       -30,
+       0
+      ],
+      "1.00": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  }
+ }
+}

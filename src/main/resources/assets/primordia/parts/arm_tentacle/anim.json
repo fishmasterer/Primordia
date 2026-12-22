@@ -1,0 +1,52 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.primordia.arm_tentacle.grip": {
+   "animation_length": 1.0,
+   "bones": {
+    "grip_0_1": {
+     "rotation": {
+      "0.00": [
+       0,
+       0,
+       0
+      ],
+      "1.00": [
+       -34,
+       0,
+       0
+      ]
+     }
+    },
+    "grip_0_2": {
+     "rotation": {
+      "0.00": [
+       0,
+       0,
+       0
+      ],
+      "1.00": [
+       -34,
+       0,
+       0
+      ]
+     }
+    },
+    "grip_0_3": {
+     "rotation": {
+      "0.00": [
+       0,
+       0,
+       0
+      ],
+      "1.00": [
+       -34,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  }
+ }
+}

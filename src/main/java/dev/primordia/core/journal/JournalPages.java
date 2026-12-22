@@ -728,14 +728,14 @@ public final class JournalPages {
     }
 
     /**
-     * Every part that can be found, found ones first, each group by slot then id. Parts with no survival route
-     * ({@link UnlockRule.Type#NONE}) are left out unless the player has them.
+     * Every part that can be found, found ones first, each group by slot then id. Secret parts
+     * ({@link UnlockRule#secret}) are left out unless the player has them.
      */
     public static List<PartRow> parts(Journal journal, Collection<PartDefinition> all, Set<String> unlocked) {
         List<PartRow> out = new ArrayList<>();
         for (PartDefinition def : all) {
             boolean found = unlocked.contains(def.id());
-            if (!found && def.unlock().type() == UnlockRule.Type.NONE) continue;
+            if (!found && def.unlock().secret()) continue;
             String note;
             if (found) {
                 PartFind how = journal.parts().get(def.id());
@@ -772,7 +772,7 @@ public final class JournalPages {
         int total = 0, found = 0;
         for (PartDefinition def : all) {
             boolean has = unlocked.contains(def.id());
-            if (def.unlock().type() == UnlockRule.Type.NONE && !has) continue;
+            if (def.unlock().secret() && !has) continue;
             total++;
             if (has) found++;
         }

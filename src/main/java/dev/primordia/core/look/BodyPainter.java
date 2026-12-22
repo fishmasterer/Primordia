@@ -13,6 +13,12 @@ package dev.primordia.core.look;
 final class BodyPainter {
     private BodyPainter() {}
 
+    /**
+     * Whether a pattern is a calm one: "calm" alone or before another's name ("calm_gradient"). It has soft shading, no
+     * hide texture and a clean belly line, so the creature reads by its shape.
+     */
+    static boolean calm(String pattern) { return pattern != null && pattern.startsWith("calm"); }
+
     private static final int BASE = 0, ACCENT = 1, DETAIL = 2;
 
     /**
@@ -24,7 +30,8 @@ final class BodyPainter {
                          boolean coat, java.util.List<int[]> eyes) {
         int w = p.w(), h = p.h(), d = p.d();
         int u = coat ? p.coatU() : p.u(), v = coat ? p.coatV() : p.v();
-        boolean lit = false;
+        boolean lit = false, calm = calm(pattern);
+        if (calm) pattern = pattern.equals("calm") ? "solid" : pattern.substring(5);
         // face index, x0, y0, width, height (same block layout as Skin.box)
         int[][] faces = {
                 {0, u + d + w, v + d, d, h}, {1, u, v + d, d, h}, {2, u + d + w, v, w, d},
@@ -42,10 +49,10 @@ final class BodyPainter {
                     }
                     double tone = light(p, face, x, y, f[3], f[4]);
                     int marking = faceMarking(p, face, x, y, f[3], f[4]);
-                    boolean belly = marking < 0 && softBelly(p, face, x, y, f[4], t, pattern, seed);
+                    boolean belly = marking < 0 && (calm ? cleanBelly(p, face, y, f[4]) : softBelly(p, face, x, y, f[4], t, pattern, seed));
                     int channel = marking >= 0 ? marking : belly ? ACCENT : BASE;
                     if (channel == BASE) channel = pattern(pattern, t, p, seed, total, channel);
-                    if (marking < 0) tone += texture(hide, p, face, x, y, f[3], f[4], t, belly, seed);
+                    if (marking < 0 && !calm) tone += texture(hide, p, face, x, y, f[3], f[4], t, belly, seed);
                     if (face == 3 && t.around() < 1 && channel == BASE) tone += 0.5; // a darker line down the spine
                     if (channel == BASE && pattern.equals("gradient")) tone += cape(face, y, f[4]);
                     int rgb = Ramp.tone(ramps[channel], tone);
@@ -56,7 +63,7 @@ final class BodyPainter {
 
                     atlas.set(px, py, 0xFF000000 | rgb);
                     if (pattern.equals("glow_spots")) {
-                        int a = glowSpot(t, p, face, seed, total);
+                        int a = calm && p.kind() == CreatureLook.Kind.HEAD ? 0 : glowSpot(t, p, face, seed, total);
                         if (a > 0) {
                             int c = Ramp.glow(rgbOf(ramps, DETAIL));
                             int r = ((c >> 16) & 255) * a / 255, g = ((c >> 8) & 255) * a / 255, b = (c & 255) * a / 255;
@@ -87,6 +94,12 @@ final class BodyPainter {
         if (k == CreatureLook.Kind.CHEST && face == 5) g += 0.5;
         if (k == CreatureLook.Kind.HEAD && face == 2) g = Ramp.DEEP;
         return g;
+    }
+
+    /** The belly colour with a level edge, for calm patterns. The head has none, so its face stays one colour. */
+    static boolean cleanBelly(CreatureLook.Piece p, int face, int y, int fh) {
+        if (p.kind() == CreatureLook.Kind.HEAD) return false;
+        return face == 2 || face != 3 && y >= fh - Math.max(1, Math.round(fh * 0.3f));
     }
 
     /**
@@ -129,7 +142,7 @@ final class BodyPainter {
         if (belly) {
             return switch (hide) {
                 case FUR -> 0;
-                case SCALES, PLATES -> Math.floorMod(a, 3) == 0 ? 0.5 : 0; // cross scutes
+                case SCALES, PLATES, FACETS -> Math.floorMod(a, 3) == 0 ? 0.5 : 0; // cross scutes
                 case SMOOTH -> Math.floorMod(a, 5) == 0 && Quirks.hash(seed, 32, a, 0) < 0.6 ? 0.5 : 0; // skin folds
             };
         }
@@ -156,6 +169,13 @@ final class BodyPainter {
                 if (h < 0.3 && dr == 1 && da >= 1 && da <= 3) return 0.5; // a short wrinkle
                 if (h > 0.8 && dr == 0 && da == 4) return -0.5; // a pale fleck
                 return 0;
+            }
+            case FACETS -> {
+                // Leaning panes, each lit or in shade as one, with a bright edge where two meet.
+                int lean = a + r, cell = Math.floorDiv(lean, 5), row = Math.floorDiv(a - r, 6);
+                if (Math.floorMod(lean, 5) == 0) return -1;
+                double h = Quirks.hash(seed, 36, cell, row);
+                return h < 0.35 ? -0.5 : h > 0.65 ? 0.5 : 0;
             }
             default -> { // plates on the back and upper flanks, scales below
                 boolean upper = face == 3 || (side && y < fh * 0.4);

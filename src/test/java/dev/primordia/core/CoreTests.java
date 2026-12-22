@@ -2342,8 +2342,12 @@ public final class CoreTests {
                 dev.primordia.core.social.Reputation.Band.ALLIED.displayName));
     }
 
-    /** Whether a part file belongs to a planet's family: its unlock names a tag some {@code planets/*.json} lists as its life's. */
+    /**
+     * Whether a part file belongs to other planets: worn only by their creatures ("alien"), or of a planet's family, whose
+     * unlock names a tag some {@code planets/*.json} lists as its life's.
+     */
     static boolean planetPart(String partJson) {
+        if (partJson.matches("(?s).*\"type\"\\s*:\\s*\"alien\".*")) return true;
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/planets"))) {
             for (var f : files.toList()) {
                 var m = java.util.regex.Pattern.compile("\"tag\"\\s*:\\s*\"([a-z_:]+)\"").matcher(java.nio.file.Files.readString(f));

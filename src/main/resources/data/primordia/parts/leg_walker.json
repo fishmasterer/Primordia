@@ -1,0 +1,15 @@
+{
+  "model": "primordia:parts/leg_walker",
+  "slot": "leg",
+  "socket": "side",
+  "complexity": 9,
+  "cost": 65,
+  "reach": 1.15,
+  "stats": {
+    "speed": 0.03,
+    "jump": 0.03
+  },
+  "unlock": {
+    "type": "alien"
+  }
+}

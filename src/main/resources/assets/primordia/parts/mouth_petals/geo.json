@@ -1,0 +1,295 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.primordia.mouth_petals",
+    "texture_width": 64,
+    "texture_height": 16,
+    "visible_bounds_width": 2,
+    "visible_bounds_height": 2,
+    "visible_bounds_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2,
+        -1,
+        -0.5
+       ],
+       "size": [
+        4,
+        4,
+        1
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "turn0",
+     "parent": "socket",
+     "pivot": [
+      0,
+      1,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "petal0",
+     "parent": "turn0",
+     "pivot": [
+      0,
+      3,
+      0
+     ],
+     "rotation": [
+      -126,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2,
+        3,
+        -0.5
+       ],
+       "size": [
+        4,
+        3,
+        1
+       ],
+       "uv": [
+        10,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -1,
+        6,
+        -0.5
+       ],
+       "size": [
+        2,
+        1,
+        1
+       ],
+       "uv": [
+        50,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "turn1",
+     "parent": "socket",
+     "pivot": [
+      0,
+      1,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      90
+     ]
+    },
+    {
+     "name": "petal1",
+     "parent": "turn1",
+     "pivot": [
+      0,
+      3,
+      0
+     ],
+     "rotation": [
+      -126,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2,
+        3,
+        -0.5
+       ],
+       "size": [
+        4,
+        3,
+        1
+       ],
+       "uv": [
+        20,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -1,
+        6,
+        -0.5
+       ],
+       "size": [
+        2,
+        1,
+        1
+       ],
+       "uv": [
+        56,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "turn2",
+     "parent": "socket",
+     "pivot": [
+      0,
+      1,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      180
+     ]
+    },
+    {
+     "name": "petal2",
+     "parent": "turn2",
+     "pivot": [
+      0,
+      3,
+      0
+     ],
+     "rotation": [
+      -126,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2,
+        3,
+        -0.5
+       ],
+       "size": [
+        4,
+        3,
+        1
+       ],
+       "uv": [
+        30,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -1,
+        6,
+        -0.5
+       ],
+       "size": [
+        2,
+        1,
+        1
+       ],
+       "uv": [
+        0,
+        5
+       ]
+      }
+     ]
+    },
+    {
+     "name": "turn3",
+     "parent": "socket",
+     "pivot": [
+      0,
+      1,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      270
+     ]
+    },
+    {
+     "name": "petal3",
+     "parent": "turn3",
+     "pivot": [
+      0,
+      3,
+      0
+     ],
+     "rotation": [
+      -126,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2,
+        3,
+        -0.5
+       ],
+       "size": [
+        4,
+        3,
+        1
+       ],
+       "uv": [
+        40,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -1,
+        6,
+        -0.5
+       ],
+       "size": [
+        2,
+        1,
+        1
+       ],
+       "uv": [
+        6,
+        5
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
