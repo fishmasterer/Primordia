@@ -536,6 +536,12 @@ public class GalaxyMapScreen extends Screen {
             addRenderableWidget(TidepoolButton.tide(Component.literal(label), b ->
                     PacketDistributor.sendToServer(new VoyagePayloads.EnvoyAct(held == null ? Jobs.TOWN : EmpireLand.STAR + at, "open", ""))).bounds(x, y - 48, w, Tidepool.BUTTON_H).theme(T).build());
         }
+        // An empire that is calling is answered from here.
+        if (!showEmpires && !ShipClient.callers().isEmpty()) {
+            var c = ShipClient.callers().get(0);
+            addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.fit(font, Tidepool.tr("voyage.talk.answer", c.name()), 208)), b -> ShipClient.answerCall())
+                    .bounds(width / 2 - 110, 6, 220, Tidepool.BUTTON_H).theme(T).primary().build());
+        }
         go.active = !busy() && (landing() ? refusal(world) : hopRefusal()) == null;
     }
 

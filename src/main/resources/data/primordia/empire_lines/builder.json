@@ -1,0 +1,16 @@
+{
+  "sets": [
+    {"say": "greet_first", "temperament": ["builder"], "lines": ["Hm. A new ship. Not badly made. We are {empire}; we build. What does {town} build?", "Welcome to {star}. Mind the scaffolding. We are {empire}.", "New neighbours. Good. Neighbours mean roads, and we like roads. {empire} greets you."]},
+    {"say": "greet", "temperament": ["builder"], "mood": ["warm", "pleased"], "lines": ["{player}! Come and see what we have finished since last time.", "{town}. Solid people. Always glad to talk.", "Good, you are here. We wanted your opinion on something."]},
+    {"say": "greet", "temperament": ["builder"], "mood": ["wary"], "lines": ["{town}. We judge people by what they build. Yours we have not seen.", "Speak, {player}. We are busy, but not too busy.", "A new foundation takes time to set. So does trust."]},
+    {"say": "greet", "temperament": ["builder"], "mood": ["cold", "hostile"], "lines": ["{town}. You break more than you make.", "We have work to do, {player}, and you are not helping.", "Say it and go. The mortar is drying."]},
+    {"say": "greet", "temperament": ["builder"], "mood": ["afraid"], "lines": ["{player}. It takes years to build and a day to knock down. Please do not.", "We would rather keep our walls, {town}. What do you want?", "Whatever you need built, we will build. Leave the rest standing."]},
+    {"say": "greet", "temperament": ["builder"], "regard": "liked", "lines": ["Someone who thinks before building. {town} and we will get on.", "{player}, you plan like one of us. Good."]},
+    {"say": "farewell", "temperament": ["builder"], "lines": ["Back to work, then.", "Build well, {player}.", "May your walls stand."]},
+    {"say": "gift", "temperament": ["builder"], "lines": ["Useful. Thank you. We do not say it often: {town} has gone up in our estimation.", "A gift. We will put it to good use, and remember who sent it."]},
+    {"say": "war", "temperament": ["builder"], "lines": ["War. Do you know how long these took to build? You will pay for every stone.", "You would rather break than make. We will hold our walls."]},
+    {"say": "refused", "temperament": ["builder"], "lines": ["Not yet. The groundwork is not there.", "No. Things must be built in order."]},
+    {"say": "ask_self", "temperament": ["builder"], "lines": ["We build: yards, stations, cities. We are steady neighbours, slow to anger and slow to change our minds.", "Give us time and stone and we need little else. Leave us in peace and we return it."]},
+    {"say": "topic_yard", "temperament": ["builder"], "lines": ["Now this we are proud of. Every hull here is built to last.", "Our yard. Look closely at the joins: nobody else does them like that."]}
+  ]
+}

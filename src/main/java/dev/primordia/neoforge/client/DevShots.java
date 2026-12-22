@@ -1180,8 +1180,22 @@ public final class DevShots {
             case 530 -> shot(mc, "empires-5-hail-relations");
             case 532 -> mc.setScreen(new HailScreen(dev.primordia.neoforge.voyage.EmpireHails.devScreen("warlike"), null));
             case 545 -> shot(mc, "empires-6-hail-warlike");
-            case 550 -> mc.setScreen(new TitleScreen());
-            case 565 -> mc.stop();
+            // The speaker in each mood, and a question answered.
+            case 546 -> mc.setScreen(new HailScreen(dev.primordia.neoforge.voyage.EmpireHails.devScreen("envoy", "pleased", 62), null));
+            case 552 -> shot(mc, "empires-7-talk-pleased");
+            case 553 -> mc.setScreen(new HailScreen(dev.primordia.neoforge.voyage.EmpireHails.devScreen("warden", "cold", -12), null));
+            case 559 -> shot(mc, "empires-8-talk-cold");
+            case 560 -> mc.setScreen(new HailScreen(dev.primordia.neoforge.voyage.EmpireHails.devScreen("warlike", "hostile", -70), null));
+            case 566 -> shot(mc, "empires-9-talk-hostile");
+            case 567 -> mc.setScreen(new HailScreen(dev.primordia.neoforge.voyage.EmpireHails.devScreen("minstrel", "afraid", -20), null));
+            case 573 -> shot(mc, "empires-10-talk-afraid");
+            case 574 -> {
+                mc.setScreen(new HailScreen(dev.primordia.neoforge.voyage.EmpireHails.devScreen("scholar", "warm", 40), null));
+                if (mc.screen instanceof HailScreen s) s.devTab(4);
+            }
+            case 580 -> shot(mc, "empires-11-talk-ask");
+            case 585 -> mc.setScreen(new TitleScreen());
+            case 600 -> mc.stop();
             default -> {}
         }
     }

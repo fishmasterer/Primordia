@@ -496,6 +496,7 @@ public final class CreatureLook {
                         : scratch > 0.3 || stretch > 0.5 ? Quirks.Eye.HALF
                         : life.rest() > 0.3 || life.eat() > 0.5 ? Quirks.Eye.HALF
                         : Quirks.blinking(seed + i, t) ? Quirks.Eye.CLOSED
+                        : face.eyes() != null ? face.eyes()
                         : face.happy() ? Quirks.Eye.HAPPY
                         : sniff > 0.5 ? Quirks.Eye.HALF
                         : Quirks.Eye.OPEN;

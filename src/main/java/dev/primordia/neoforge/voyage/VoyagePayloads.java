@@ -387,6 +387,15 @@ public final class VoyagePayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** Server → client: the calls from empires that wait for this pilot ({@link Talks}). */
+    public record Calls(CompoundTag calls) implements CustomPacketPayload {
+        public static final Type<Calls> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "empire_calls"));
+        public static final StreamCodec<ByteBuf, Calls> STREAM_CODEC = ByteBufCodecs.COMPOUND_TAG.map(Calls::new, Calls::calls);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     /** Client → server: do this at the envoy of this planet's post ({@link Empires#act}). The server checks everything again. */
     public record EnvoyAct(String planet, String act, String arg) implements CustomPacketPayload {
         public static final Type<EnvoyAct> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "envoy_act"));
