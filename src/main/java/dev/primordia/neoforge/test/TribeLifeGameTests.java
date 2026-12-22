@@ -61,6 +61,9 @@ public final class TribeLifeGameTests {
         TribeSavedData.get(level.getServer()).put(t);
         long was = level.getDayTime();
         level.setDayTime(was - Math.floorMod(was, 24_000L) + 12_000); // sunset
+        // Tonight's logs are in the firepit (brief T4), so it may be lit.
+        var work = dev.primordia.neoforge.tribe.TribeWorkData.get(level.getServer());
+        work.put(work.of(t).withGear(work.of(t).gear().withFueled(dev.primordia.neoforge.clock.WorldClock.day(level.getServer()))));
         Vec3 centre = Vec3.atBottomCenterOf(helper.absolutePos(fire));
         double r = TribeLifeRules.ringRadius(start.length);
         helper.succeedWhen(() -> {

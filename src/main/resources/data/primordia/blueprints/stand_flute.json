@@ -3,7 +3,7 @@
   "palette": {
     "L": "minecraft:bamboo_block[axis=y]",
     "F": "minecraft:bamboo_fence",
-    "S": "minecraft:bamboo_slab[type=bottom]",
+    "S": "minecraft:bamboo_planks",
     "N": "primordia:tribe_pennant",
     ".": "minecraft:air"
   },
