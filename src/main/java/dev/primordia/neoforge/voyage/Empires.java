@@ -746,6 +746,7 @@ public final class Empires {
             e.putBoolean("Met", met || get(id).map(Empire::core).orElse(false));
             e.putInt("Meter", get(id).filter(Empire::core).isPresent() && !met ? RelationRules.MIN : r.meter());
             e.putString("Stance", (get(id).filter(Empire::core).isPresent() && !met ? Stance.WAR : r.stance()).name());
+            if (met) e.putString("Quirk", EmpireMinds.means(server, id).quirk().id);
             list.put(id, e);
         }
         t.put("Empires", list);
@@ -1072,21 +1073,30 @@ public final class Empires {
         d.setDirty();
     }
 
-    /** One dawn of empire politics, and what it means for the towns that have chosen sides. */
+    /** One dawn of empire politics, and what it means for the towns that have chosen sides. The awake empires' turns follow, one a tick ({@link EmpireMinds}). */
     public static List<EmpirePolitics.Event> dawn(MinecraftServer server, long day) {
         Data d = Data.get(server);
         RelationsData rel = Relations.data(server);
-        Galaxy galaxy = Galaxies.galaxy(server);
-        Map<String, EmpireGen.Realm> realms = EmpireRealms.realms(server);
-        Map<Integer, String> land = EmpireRealms.land(server);
-        List<EmpirePolitics.Event> events = new ArrayList<>(EmpirePolitics.dawn(Relations.ledger(server), EmpireRealms.everyone(server), owners(server),
-                EmpireLand.neighbours(galaxy, realms, land), day, seed(server), WorldClock.now(server), RelationRules.STANCE_COOLDOWN_TICKS));
-        events.addAll(EmpireLand.dawn(galaxy, realms, land, EmpireRealms.townStars(server).keySet(), Relations.ledger(server), day, seed(server), WorldClock.now(server), RelationRules.STANCE_COOLDOWN_TICKS));
+        List<EmpirePolitics.Event> events = new ArrayList<>(EmpireMinds.dawn(server, day));
         EmpireRealms.Data.get(server).setDirty();
         Standing.dawn(server);
         EmpireHails.dawn(server, day);
         Talks.dawn(server, events);
         rel.setDirty();
+        happened(server, events, false);
+        d.setDirty();
+        return events;
+    }
+
+    /** What the empires did, told: the news, and what it means for towns that have chosen sides. Pleas go out here unless a dawn sends them. */
+    static void happened(MinecraftServer server, List<EmpirePolitics.Event> events) {
+        happened(server, events, true);
+    }
+
+    private static void happened(MinecraftServer server, List<EmpirePolitics.Event> events, boolean pleas) {
+        if (events.isEmpty()) return;
+        Data d = Data.get(server);
+        if (pleas) Talks.pleas(server, events);
         for (EmpirePolitics.Event ev : events) {
             addNews(server, ev);
             String a = get(ev.a()).map(Empire::name).orElse(ev.a()), b = get(ev.b()).map(Empire::name).orElse(ev.b());
@@ -1106,7 +1116,6 @@ public final class Empires {
             }
         }
         d.setDirty();
-        return events;
     }
 
     // ---- building a post --------------------------------------------------------------------------------------

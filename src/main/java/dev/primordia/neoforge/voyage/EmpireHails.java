@@ -272,7 +272,8 @@ public final class EmpireHails {
                 // An embassy's day and fading memories are Standing.dawn's.
                 if (!on) continue;
                 if (r.stance() == Stance.ALLIED && r.stanceSince() > 0 && !d.starGifts.contains(key)
-                        && WorldClock.now(server) - r.stanceSince() >= EmpireRules.GIFT_STAR_DAYS * dev.primordia.core.faction.RelationRules.STANCE_COOLDOWN_TICKS) {
+                        && WorldClock.now(server) - r.stanceSince() >= EmpireRules.GIFT_STAR_DAYS / EmpireMinds.means(server, x.getKey()).quirk().allyGifts
+                        * dev.primordia.core.faction.RelationRules.STANCE_COOLDOWN_TICKS) { // a generous ally gives twice as soon
                     List<Integer> near = new ArrayList<>(List.of(g.home().address()));
                     EmpireRealms.townStars(server).forEach((star, town) -> { if (town.equals(t.id())) near.add(star); });
                     // An ally keeps at least one star beside its home.

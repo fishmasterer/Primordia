@@ -957,6 +957,13 @@ public class HailScreen extends Screen {
         List<CompoundTag> rows = told.getList("Rows", Tag.TAG_COMPOUND).stream().map(CompoundTag.class::cast).toList();
         switch (told.getString("Kind")) {
             case "self" -> {
+                CompoundTag mind = told.getCompound("Mind");
+                if (mind.contains("Arms")) {
+                    y = wrap(g, Tidepool.tr("voyage.talk.self_means", mind.getInt("Arms"), mind.getInt("Strength"), Tidepool.tr("voyage.wealth." + mind.getString("Wealth"))), x, y, w, T.text(), 2) + 2;
+                    String q = mind.getString("Quirk");
+                    if (!q.equals("none") && !q.isEmpty())
+                        y = wrap(g, Tidepool.tr("voyage.talk.self_quirk", Tidepool.tr("voyage.quirk." + q), Tidepool.tr("voyage.quirk_about." + q)), x, y, w, T.muted(), 2) + 2;
+                }
                 for (CompoundTag r : rows) {
                     if (y > foot() + 8) break;
                     int by = r.getInt("By");
