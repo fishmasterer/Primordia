@@ -581,7 +581,7 @@ public final class CreatureLook {
                 double sin = Math.sin(Math.toRadians(p.angleDeg()));
                 if (kit != null && !kit.eyes().isEmpty()) {
                     // A sculpted head says where its eyes go.
-                    Vec3 es = ONE.scale(LocomotionLook.size(p.scale()));
+                    Vec3 es = ONE.scale(kit.art().partId().contains(":kit_home_") ? 0.75 * kit.size() : LocomotionLook.size(p.scale()));
                     for (GeoModel.Bone at : kit.eyes()) {
                         Vec3 o = at.pivot().scale(kit.size()), r = at.rotation();
                         Vec3 ex = turn(new Vec3(1, 0, 0), r), ey = turn(new Vec3(0, 1, 0), r), ez = turn(new Vec3(0, 0, -1), r);
