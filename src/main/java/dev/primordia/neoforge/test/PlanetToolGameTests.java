@@ -57,7 +57,7 @@ public final class PlanetToolGameTests {
 
         Over(GameTestHelper helper, String star, long seed, ShipPart... belt) {
             server = helper.getLevel().getServer();
-            recipe = TestPlanets.moon(new PlanetId("gametest-" + star, 0), seed);
+            recipe = TestPlanets.moon(new PlanetId("gametest-" + star + helper.getLevel().getGameTime(), 0), seed);
             id = recipe.id().dimension();
             level = RuntimePlanets.make(server, recipe);
             rig = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart(belt));

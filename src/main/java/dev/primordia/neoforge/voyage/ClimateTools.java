@@ -102,11 +102,11 @@ public final class ClimateTools {
         Optional<Climate.PushRefusal> no = w.climate.refusal(push, w.lastPush(team, push.gauge()), today, others(server, id, team));
         if (no.isPresent()) {
             String key = switch (no.get()) {
-                case TODAY -> "voyage.climate_tool.today_";
-                case END -> "voyage.climate_tool.end_";
-                case THEIRS -> "voyage.climate_tool.theirs_";
+                case TODAY -> push.air ? "voyage.climate_tool.today_air" : "voyage.climate_tool.today_heat";
+                case END -> push.air ? "voyage.climate_tool.end_air" : "voyage.climate_tool.end_heat";
+                case THEIRS -> push.air ? "voyage.climate_tool.theirs_air" : "voyage.climate_tool.theirs_heat";
             };
-            Notify.bar(p, Notify.Tone.NOTE, key + push.gauge(), Climates.name(id));
+            Notify.bar(p, Notify.Tone.NOTE, key, Climates.name(id));
             return false;
         }
         TerraRules.Stage was = w.stage;
@@ -116,7 +116,7 @@ public final class ClimateTools {
         Climates.settle(server, w);
         if (w.stage.ordinal() < was.ordinal()) town.ifPresent(t -> EmpireHails.deed(server, t, EmpireDeeds.WORLD_LOWERED));
         for (Entity e : ship.getPassengers())
-            if (e instanceof ServerPlayer sp) Notify.bar(sp, Notify.Tone.NEWS, "voyage.climate_tool.moved_" + push.gauge(), Climates.name(id), push.air ? w.climate.air() : w.climate.heat(), Climate.BEST);
+            if (e instanceof ServerPlayer sp) Notify.bar(sp, Notify.Tone.NEWS, push.air ? "voyage.climate_tool.moved_air" : "voyage.climate_tool.moved_heat", Climates.name(id), push.air ? w.climate.air() : w.climate.heat(), Climate.BEST);
         BlockPos under = BlockPos.containing(ship.position());
         shows.get().add(new Show(level, new Vec3(ship.getX(), Math.min(ship.getY(), ground(level, under.getX(), under.getZ())), ship.getZ()), push));
         return true;
