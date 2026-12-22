@@ -196,7 +196,7 @@ public class ColonyScreen extends Screen {
         }
         g.fill(rx, ry, rx + 8, ry + 8, 0xFF12263E);
         g.fill(rx + 1, ry + 1, rx + 7, ry + 7, 0xFF000000 | spice.colour);
-        g.drawString(font, EnvoyScreen.spiceName(spice), rx + 12, ry, T.head(), false);
+        g.drawString(font, HailScreen.spiceName(spice), rx + 12, ry, T.head(), false);
         Tidepool.right(g, font, data.getInt("Stored") + " / " + data.getInt("Room"), rx + rw, ry, T.text(), false);
         ry += 12;
         T.bar(g, rx, ry, rw, data.getInt("Stored") / (double) Math.max(1, data.getInt("Room")), 0xFF000000 | spice.colour);

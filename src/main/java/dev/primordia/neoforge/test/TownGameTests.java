@@ -3735,7 +3735,7 @@ public final class TownGameTests {
             dev.primordia.neoforge.voyage.Empires.wakePost(level, hush, at);
             helper.assertTrue(level.getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(at).inflate(6), c -> c.getPersistentData().contains("PrimordiaEnvoy")).size() == 1, "Waking it again adds no second envoy");
             var first = dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), empireId);
-            helper.assertTrue(first.meter() == empire.traitOrTrader().start && first.stance() == dev.primordia.core.faction.Stance.NEUTRAL, "They meet at the trait's meter: " + first.meter());
+            helper.assertTrue(first.meter() == empire.temperament().start() && first.stance() == dev.primordia.core.faction.Stance.NEUTRAL, "They meet at the trait's meter: " + first.meter());
 
             // Selling: the day's price, emeralds in hand, a glut after, DNA once.
             dev.primordia.neoforge.voyage.Empires.forTestsClearGlut(server, hush);
@@ -3782,7 +3782,7 @@ public final class TownGameTests {
             var r = dev.primordia.neoforge.faction.Relations.get(server, townSide, empireSide);
             dev.primordia.neoforge.faction.Relations.restore(server, townSide, empireSide, new dev.primordia.core.faction.Relation(r.meter(), dev.primordia.core.faction.Stance.NEUTRAL, 0, 0, 0));
             String devout = dev.primordia.neoforge.voyage.Empires.all().entrySet().stream()
-                    .filter(x -> x.getValue().traitOrTrader() == dev.primordia.core.voyage.Empire.Trait.DEVOUT && !x.getKey().equals(empireId)).map(java.util.Map.Entry::getKey).findFirst().orElse(null);
+                    .filter(x -> x.getValue().trait().equals("devout") && !x.getKey().equals(empireId)).map(java.util.Map.Entry::getKey).findFirst().orElse(null);
             int devoutBefore = devout == null ? 0 : dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), devout).meter();
             helper.assertTrue(dev.primordia.neoforge.voyage.Empires.act(p, hush, "war", "", false), "War is declared");
             helper.assertTrue(dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), empireId).stance() == dev.primordia.core.faction.Stance.WAR, "At war");
@@ -3877,7 +3877,7 @@ public final class TownGameTests {
             java.util.List.copyOf(guards).forEach(net.minecraft.world.entity.Entity::discard);
             dev.primordia.neoforge.voyage.Empires.forTestsStep(server);
             helper.assertTrue(!dev.primordia.neoforge.voyage.Empires.cordonBars(p, kiln), "Broken, the way is open");
-            helper.assertTrue(Evolution.get(p).dna() == dna + dev.primordia.core.voyage.EmpireRules.CORDON_DNA, "Breaking the cordon pays DNA the first time");
+            helper.assertTrue(Evolution.get(p).dna() == dna + dev.primordia.core.voyage.EmpireRules.CORDON_DNA + dev.primordia.core.voyage.Badges.dna(1), "Breaking the cordon pays DNA the first time, and the badge for beating the Gloam");
             helper.assertTrue(dev.primordia.neoforge.voyage.Empires.Data.get(server).beaten(town.id(), gloam) == 0, "The cordon is not a war party");
 
             // An alliance with the Gloam costs you everyone else.
@@ -3889,6 +3889,7 @@ public final class TownGameTests {
             helper.succeed();
         } finally {
             p.getInventory().clearContent();
+            dev.primordia.neoforge.voyage.EmpireRealms.forTestsForget(server, town.id(), p.getUUID(), dev.primordia.neoforge.voyage.Empires.postEmpire(server, hush).orElseThrow());
             dev.primordia.neoforge.voyage.Empires.forTestsForget(server, town.id(), p.getUUID());
         }
     }
