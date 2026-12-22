@@ -246,7 +246,8 @@ public final class JournalGuide {
             new Page("kiln", "The Kiln", List.of(
                     "When your team holds the Waymarks' marks, the Kiln at the centre of the galaxy map opens. It is airless, hot, cold and dark at once, so wear the parts the planets gave you: your body's cover is on the map.",
                     "The Keeper wakes at the hearth. It asks for Glow, Dance, Flare and Call in turn, so a body with a display part from every planet can calm it. Or fight it. Then use the hearth to rekindle the Kiln.",
-                    "Rekindling gives you a Kiln Fire to carry home, the Kindler mark on your Lineage, and the Starseed. Use the Starseed by water on any world to hatch your next generation there. It is never used up.")),
+                    "Rekindling gives you a Kiln Fire to carry home, the Kindler mark on your Lineage, and the Starseed. Use the Starseed by water on any world to hatch your next generation there. It is never used up.",
+                    "The forge's voice, the Forgeheart, speaks to your town and gives it the Kindling. Fit it to a ship's belt and use it over a planet to make it Living at once. Your town has 42 uses, for good. Use the hearth again to hear the Forgeheart.")),
             new Page("shipyard", "The Shipyard", List.of(
                     "Use the Launch Pad while your ship stands on it to open the Shipyard. Ships are built from modules, one to a cell. Press one in the list, then click a gold face to join it there. R turns it, F flips it, and Mirror builds both sides at once.",
                     "The flight check says what is wrong. Nothing is built with a red line. Fix, Add or Go beside a line helps with it. You need a cockpit, bay door, reactor, star drive, engine and energy cell, with landing gear to carry the mass.",

@@ -201,6 +201,7 @@ public final class SaveFormats {
             .step(3, SaveFormats::voyageModules)
             .step(4, SaveFormats::voyageHangars)
             .step(5, SaveFormats::voyagePushes)
+            .step(6, SaveFormats::voyageKiln)
             .build();
 
     /** Chunk attachment {@code primordia:turned_ground} (TerraChunks): the ground a chunk had before its planet's level turned it. */
@@ -299,6 +300,19 @@ public final class SaveFormats {
     static CompoundTag voyagePushes(CompoundTag in) {
         for (net.minecraft.nbt.Tag t : in.getList("Climates", net.minecraft.nbt.Tag.TAG_COMPOUND))
             if (!((CompoundTag) t).contains("Pushes")) ((CompoundTag) t).put("Pushes", new net.minecraft.nbt.ListTag());
+        return in;
+    }
+
+    /** v7 (Spore parity C1): the {@code Kiln}: who first lit it and when, and each team's Kindling. Nobody had one before. */
+    static CompoundTag voyageKiln(CompoundTag in) {
+        if (!in.contains("Kiln")) {
+            CompoundTag k = new CompoundTag();
+            k.putString("LitBy", "");
+            k.putLong("LitDay", -1);
+            k.put("Used", new CompoundTag());
+            k.put("Given", new net.minecraft.nbt.ListTag());
+            in.put("Kiln", k);
+        }
         return in;
     }
 

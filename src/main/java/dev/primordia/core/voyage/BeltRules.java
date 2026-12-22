@@ -41,6 +41,7 @@ public final class BeltRules {
             case LIFT_BEAM -> new Tool(false, true, 3, 10, SpecimenRules.REACH, 0);
             case SURVEY_SCANNER -> new Tool(false, false, 5, 20, VoidRules.SCANNER_RANGE, 0);
             case CLOUD_SEEDER, VAPORISER, EMBER_STRIKE, FROST_COMET -> new Tool(false, false, 80, 100, 0, 0);
+            case KINDLING -> new Tool(false, false, 90, 200, 0, 0);
             default -> throw new IllegalArgumentException(p.id + " is not a belt tool");
         };
     }
