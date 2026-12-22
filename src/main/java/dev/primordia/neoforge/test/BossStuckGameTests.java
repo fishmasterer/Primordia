@@ -33,12 +33,14 @@ public final class BossStuckGameTests {
 
     /** Half the slab's width, how thick it is, and the air kept over it. */
     private static final int R = 24, THICK = 14, AIR = 12;
+    private static final int TICKING_WAIT_SECONDS = 30;
 
     /** A stone slab; positions are from the middle of its top (y 0 is the first air). */
     record Arena(GameTestHelper helper, ServerLevel level, BlockPos mid) {
         static Arena make(GameTestHelper helper) {
             Arena a = new Arena(helper, helper.getLevel(), helper.absolutePos(BlockPos.ZERO).above(80));
             a.chunks(true);
+            a.awaitTicking();
             a.fill(-R, -THICK, -R, R, -1, R, Blocks.STONE);
             return a;
         }
@@ -46,6 +48,22 @@ public final class BossStuckGameTests {
         void chunks(boolean on) {
             for (int x = (mid.getX() - R - 16) >> 4; x <= (mid.getX() + R + 16) >> 4; x++)
                 for (int z = (mid.getZ() - R - 16) >> 4; z <= (mid.getZ() + R + 16) >> 4; z++) level.setChunkForced(x, z, on);
+        }
+
+        /**
+         * Waits until creatures tick all over the slab. A forced chunk loads at once but starts ticking when its neighbours
+         * have loaded too, which a slow machine may not manage within the test: whatever walks into it then stands frozen.
+         */
+        private void awaitTicking() {
+            long until = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(TICKING_WAIT_SECONDS);
+            for (int x = (mid.getX() - R) >> 4; x <= (mid.getX() + R) >> 4; x++)
+                for (int z = (mid.getZ() - R) >> 4; z <= (mid.getZ() + R) >> 4; z++) {
+                    BlockPos p = new BlockPos(x << 4, mid.getY(), z << 4);
+                    while (!level.isPositionEntityTicking(p)) {
+                        helper.assertTrue(System.nanoTime() < until, "The ground never started ticking");
+                        if (!level.getChunkSource().pollTask()) Thread.onSpinWait();
+                    }
+                }
         }
 
         BlockPos at(int x, int y, int z) { return mid.offset(x, y, z); }
