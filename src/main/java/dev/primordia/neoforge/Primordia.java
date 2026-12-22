@@ -510,6 +510,10 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openNests(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.OpenNestTabPayload.TYPE, dev.primordia.neoforge.network.OpenNestTabPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openNestTab(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.OpenWorkPayload.TYPE, dev.primordia.neoforge.network.OpenWorkPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openWork(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.network.NestWorkPayload.TYPE, dev.primordia.neoforge.network.NestWorkPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.NestWorkPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.ChooseHomePayload.TYPE, dev.primordia.neoforge.network.ChooseHomePayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.ChooseHomePayload::handle);
         r.playToClient(dev.primordia.neoforge.network.OpenNestPayload.TYPE, dev.primordia.neoforge.network.OpenNestPayload.STREAM_CODEC,

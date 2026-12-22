@@ -113,12 +113,6 @@ public class CreaturesScreen extends Screen {
         return rated.computeIfAbsent(r.id(), id -> r.genome().map(Jobs::rate).orElse(Map.of()));
     }
 
-    /** The mark a creature wears on its card: what it does best, or "". */
-    private String bestMark(Row r) {
-        List<NestRoles.Rating> best = NestRoles.best(ratings(r), 1);
-        return best.isEmpty() ? "" : best.get(0).role();
-    }
-
     /** Pips under a stored creature: at the role sorted by, or else at what it does best. */
     private int cellPips(Row r) {
         if (bestRole != null) return ratings(r).containsKey(bestRole) ? ratings(r).get(bestRole).pips() : 0;
@@ -531,7 +525,7 @@ public class CreaturesScreen extends Screen {
         if (s.w() >= 30) Tidepool.centred(g, font, Tidepool.fit(font, r.name(), s.w() - 6), s.cx(), s.y() + 28, r.here() ? T.cardText() : T.cardMuted(), false);
         if (!r.here()) Tidepool.centred(g, font, Tidepool.tr("creatures.away"), s.cx(), s.y() + 35, T.cardMuted(), false);
         else if (r.health() >= 0) NestFrame.thinBar(g, s.x() + 6, s.y() + 38, s.w() - 12, r.health(), NestFrame.HEALTH, 0xFFD9CAA8);
-        if (place == NEST && !bestMark(r).isEmpty()) NestFrame.medal(g, bestMark(r), s.right() - 13, s.y() - 3, !r.here());
+        if (!r.role().isEmpty()) NestFrame.medal(g, r.role(), s.right() - 13, s.y() - 3, !r.here());
     }
 
     private void portrait(GuiGraphics g, Row r, int x0, int y0, int x1, int y1) {

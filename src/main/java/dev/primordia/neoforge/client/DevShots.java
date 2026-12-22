@@ -190,7 +190,20 @@ public final class DevShots {
                                 java.util.List.of(java.util.UUID.nameUUIDFromBytes("Bramble".getBytes()))), 3, 3, 300, rows)));
             }
             case 598 -> shot(mc, "after-8b-creatures-tab");
-            case 600 -> mc.setScreen(new TeamScreen());
+            case 599 -> {
+                java.util.List<dev.primordia.neoforge.network.OpenCreaturesPayload.Row> rows = new java.util.ArrayList<>();
+                rows.add(sampleRows(1, "Bramble").get(0).role("gatherer"));
+                rows.add(sampleRows(1, "Pip").get(0).role("guard"));
+                rows.addAll(sampleRows(2, "Loam", "Fen", "Quill"));
+                var workers = java.util.List.of(
+                        new dev.primordia.neoforge.network.OpenWorkPayload.Worker(rows.get(0).id(), "gatherer", true, "harvest", ""),
+                        new dev.primordia.neoforge.network.OpenWorkPayload.Worker(rows.get(1).id(), "guard", false, "patrol", ""));
+                mc.setScreen(new NestWorkScreen(new dev.primordia.neoforge.network.OpenWorkPayload(net.minecraft.core.BlockPos.ZERO,
+                        new dev.primordia.neoforge.network.OpenCreaturesPayload.Shell(true, mc.player.getGameProfile().getName(), true, 2, 0, java.util.List.of()),
+                        true, 24, workers, rows)));
+            }
+            case 612 -> shot(mc, "after-8c-work-tab");
+            case 614 -> mc.setScreen(new TeamScreen());
             case 635 -> shot(mc, "after-9-team-screen");
             case 640 -> ClientForms.self().ifPresent(f -> mc.setScreen(new dev.primordia.neoforge.client.editor.EditorScreen(mc.player, f.genome)));
             case 685 -> shot(mc, "after-10-editor");

@@ -168,6 +168,10 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> NestsScreen.open(msg));
     }
 
+    public static void openWork(dev.primordia.neoforge.network.OpenWorkPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> NestWorkScreen.open(msg));
+    }
+
     public static void openNestTab(dev.primordia.neoforge.network.OpenNestTabPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> NestSoonScreen.open(msg));
     }

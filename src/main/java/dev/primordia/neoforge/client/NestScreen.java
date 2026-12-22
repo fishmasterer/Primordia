@@ -200,10 +200,10 @@ public class NestScreen extends Screen {
                 CreaturePortrait.FRONT, 10, false, new FaceInput(0, 0, genome.name().hashCode(), false, true)));
     }
 
-    /** A resident's name on a dark tag with the mark of its best work. The two at the back show the mark alone. */
+    /** A resident's name on a dark tag with the mark of its role. The two at the back show the mark alone. */
     private void tag(GuiGraphics g, int x, int y, int i, Row r) {
         int sx = x + SPOTS[i][0], sy = y + SPOTS[i][1];
-        String role = r.genome().map(b -> WorkPips.best(b)).filter(b -> !b.isEmpty()).map(b -> b.get(0).role()).orElse("");
+        String role = r.role();
         if (i >= 4) {
             if (!role.isEmpty()) NestFrame.medal(g, role, sx - 7, sy - 38, !r.here());
             return;
@@ -256,8 +256,12 @@ public class NestScreen extends Screen {
         need(g, x, y, "icon_food", 9, "nest.need.food", Tidepool.tr("nest.goal.count", nest.food(), nest.foodCapacity()),
                 nest.food() / (double) Math.max(1, nest.foodCapacity()), nest.food() <= 0);
         need(g, x + 67, y, "nest_bed", 12, "nest.need.beds", Tidepool.tr("nest.soon"), 0, false);
-        need(g, x + 134, y, "icon_role_guard", 9, "nest.need.safety", Tidepool.tr("nest.need.guards", living()), living() > 0 ? 1 : 0, false);
+        need(g, x + 134, y, "icon_role_guard", 9, "nest.need.safety", Tidepool.tr("nest.need.guards", guards()), guards() > 0 ? 1 : 0, false);
         g.drawString(font, Tidepool.fit(font, Tidepool.tr("nest.food.tip"), SCENE_W - 4), x + 2, y + 38, T.muted(), false);
+    }
+
+    private long guards() {
+        return nest.living().stream().filter(r -> r.role().equals(dev.primordia.core.sim.Roles.GUARD)).count();
     }
 
     private void need(GuiGraphics g, int x, int y, String icon, int size, String key, String value, double frac, boolean bad) {

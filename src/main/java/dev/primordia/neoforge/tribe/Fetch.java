@@ -44,13 +44,13 @@ public final class Fetch {
     /** How far from the builder it looks for a tree or a rock face. */
     static final int SEARCH = 24;
 
-    /** What this builder should fetch now, if anything. */
-    static Optional<Fetching.Want> want(CreatureEntity c, Tribe t) {
+    /** What this builder should fetch now, if anything. {@code stored} counts what the home's stores hold. */
+    public static Optional<Fetching.Want> want(CreatureEntity c, java.util.function.ToIntFunction<java.util.function.Predicate<ItemStack>> stored) {
         var a = Activities.of(c.getUUID());
         if (!a.blocked()) return Optional.empty();
         if (Reason.code(a.reason()).equals(Reason.NO_MATERIALS)) return Fetching.want(Reason.detail(a.reason()));
         if (Reason.code(a.reason()).equals(Reason.NO_PLANS))
-            return Fetching.stock(count(c, t, s -> s.is(net.minecraft.tags.ItemTags.LOGS)), count(c, t, s -> s.is(net.minecraft.world.item.Items.COBBLESTONE)));
+            return Fetching.stock(stored.applyAsInt(s -> s.is(net.minecraft.tags.ItemTags.LOGS)), stored.applyAsInt(s -> s.is(net.minecraft.world.item.Items.COBBLESTONE)));
         return Optional.empty();
     }
 
@@ -95,9 +95,9 @@ public final class Fetch {
         return false;
     }
 
-    static Optional<BlockPos> find(CreatureEntity c, Tribe t, Fetching.Want w) {
+    static Optional<BlockPos> find(CreatureEntity c, java.util.function.Predicate<BlockPos> inGround, Fetching.Want w) {
         ServerLevel level = (ServerLevel) c.level();
-        return BlockPos.findClosestMatch(c.blockPosition(), SEARCH, 10, p -> inClaim(t, p)
+        return BlockPos.findClosestMatch(c.blockPosition(), SEARCH, 10, p -> inGround.test(p)
                 && (w.kind() == Fetching.Kind.WOOD ? treeLog(level, p, w.source()) : rockFace(level, p))).map(BlockPos::immutable);
     }
 
@@ -138,19 +138,37 @@ public final class Fetch {
         return BuiltInRegistries.ITEM.get(ResourceLocation.parse(id));
     }
 
-    static final class FetchGoal extends Goal {
-        private final CreatureEntity c;
+    /** One trip for wood or stone. A tribe's builder makes it here; a Nest's Builder says what differs ({@code NestGoals}). */
+    public static class FetchGoal extends Goal {
+        protected final CreatureEntity c;
         private final List<ItemStack> load = new ArrayList<>();
         private Fetching.Want want;
         private BlockPos at;
         private int work, cooldown, stuck;
 
-        FetchGoal(CreatureEntity c) {
+        protected FetchGoal(CreatureEntity c) {
             this.c = c;
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
-        boolean ready() {
+        private Optional<Tribe> tribe() { return TribeGoals.tribe(c); }
+
+        /** What to fetch now, if anything. */
+        protected Optional<Fetching.Want> want() { return tribe().flatMap(t -> Fetch.want(c, which -> count(c, t, which))); }
+
+        /** Whether trees and rock here are the builder's to use. */
+        protected boolean inGround(BlockPos p) { return tribe().map(t -> inClaim(t, p)).orElse(false); }
+
+        /** Where the load goes. */
+        protected Optional<BlockPos> home() { return tribe().map(Tribes::totemPos); }
+
+        /** Puts the load away and empties it. */
+        protected void store(List<ItemStack> load) { tribe().ifPresent(t -> HelpOut.store(c, t, load)); }
+
+        protected double skill() { return TribeRoles.skill(c, Roles.BUILDER); }
+
+        /** May the builder be on a trip now? */
+        protected boolean ready() {
             return c.getTarget() == null && TribeGoals.doing(c, Roles.BUILDER) && !TribeGoals.gathers(c)
                     && TribeLife.routine(c) == DayRoutine.Doing.WORK;
         }
@@ -158,11 +176,9 @@ public final class Fetch {
         @Override
         public boolean canUse() {
             if ((c.tickCount + c.getId()) % 40 != 0 || --cooldown > 0 || !ready()) return false;
-            Optional<Tribe> t = TribeGoals.tribe(c);
-            if (t.isEmpty()) return false;
-            Optional<Fetching.Want> w = want(c, t.get());
+            Optional<Fetching.Want> w = want();
             if (w.isEmpty()) return false;
-            Optional<BlockPos> p = find(c, t.get(), w.get());
+            Optional<BlockPos> p = find(c, this::inGround, w.get());
             if (p.isEmpty()) {
                 cooldown = 5; // about ten seconds before looking again
                 return false;
@@ -200,16 +216,16 @@ public final class Fetch {
 
         @Override
         public void tick() {
-            Optional<Tribe> t = TribeGoals.tribe(c);
-            if (t.isEmpty()) return;
+            Optional<BlockPos> home = home();
+            if (home.isEmpty()) return;
             if (c.tickCount % Ladder.THINK_TICKS == 0) Activities.working(c, Roles.BUILDER, Ladder.Rung.JOB, Tasks.FETCH);
             ServerLevel level = (ServerLevel) c.level();
             if (!load.isEmpty()) { // carrying home
-                if (TribeGoals.dist(c, Tribes.totemPos(t.get())) > TribeWorkRules.HAND_IN_RANGE + 1) {
-                    TribeGoals.walkTo(c, Tribes.totemPos(t.get()), 1.0);
+                if (TribeGoals.dist(c, home.get()) > TribeWorkRules.HAND_IN_RANGE + 1) {
+                    TribeGoals.walkTo(c, home.get(), 1.0);
                     return;
                 }
-                HelpOut.store(c, t.get(), load);
+                store(load);
                 want = null;
                 return;
             }
@@ -223,7 +239,7 @@ public final class Fetch {
             c.getNavigation().stop();
             c.getLookControl().setLookAt(at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5);
             c.setActivity(Activity.WORK);
-            int need = DayRoutine.faster(TribeWorkRules.ticksFor(Fetching.WORK_TICKS, TribeRoles.skill(c, Roles.BUILDER)));
+            int need = DayRoutine.faster(TribeWorkRules.ticksFor(Fetching.WORK_TICKS, skill()));
             if (++work < need) return;
             work = 0;
             c.setActivity(Activity.NONE);

@@ -9,8 +9,8 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Server → client: open the Work or Stores tab ({@link NestActionPayload#WORK} or {@link NestActionPayload#STORES}) of the
- * Nest at {@code pos}. Their contents come with the Nest's roles and item store; until then the tab says so.
+ * Server → client: open the Stores tab ({@link NestActionPayload#STORES}) of the
+ * Nest at {@code pos}. Its contents come with the Nest's item store; until then the tab says so.
  */
 public record OpenNestTabPayload(BlockPos pos, OpenCreaturesPayload.Shell shell, int tab, int food, int foodCapacity)
         implements CustomPacketPayload {

@@ -22,10 +22,32 @@ https://claude.ai/artifact/BYR5hSsrvKFkVpKR7vAvM6). Built in steps; this file gr
   the Totem's style, Work and Stores are left to the Totem's own tabs, and Tribe goes there. `client/NestFrame` holds
   the frame, the tabs and the shared pieces; each tab is its own screen, and the server sends each one's payload.
 - `NestScreen` (`OpenNestPayload`), `CreaturesScreen` (`OpenCreaturesPayload`), `NestsScreen` (`OpenNestsPayload`).
-  Work and Stores open `NestSoonScreen` until their steps are built.
+  Work is `NestWorkScreen` (`OpenWorkPayload`, built by `nest/NestWorkTab`, buttons sent as `NestWorkPayload`). Stores
+  opens `NestSoonScreen` until its step is built.
 - The skin comes from `tools/art/make_ui_nest.py`: panel, cards, wells, slates, role medals, the dusk scene in a back
   and a front layer (creatures are drawn live between them), and one small picture for each kind of country.
 - `nest/Resident` is what a Nest remembers of each creature living there: id, name and body. `NestKeeping.check`
   refreshes it while the creature is loaded, the Nest block saves it, and `NestLedger` keeps a copy, so the Nests tab
   can show a far Nest without loading it.
 - `nest/NestList` builds the Nests tab and answers its Make Home (`ChooseHomePayload`), which works at any distance.
+
+## Roles
+
+- `core/nest/NestWork` decides who does what from the Nest's saved list, loaded or not: a pin holds while its role is
+  open and the body can do it; with Auto the others take food first, then whatever the Nest lacks, best body first. A
+  creature pinned to a role that isn't open yet helps with an open one until it is.
+- The Nest is the authority while a creature lives there (`Resident.role`, `pinned`, `working`). `NestJobs.sync` puts
+  its word on the loaded creature (`WorkState.role` and `pin`, saved in `CreatureRecord.NestLife`), and the pin goes
+  with the creature to the pack, storage or another Nest. A job from before roles becomes a pin.
+- `NestGoals` holds the work when you are near: Gatherers pick and replant (and forage when nothing is ripe), Hunters
+  hunt to 16 blocks past the ground and never below the tribe's breeding floor, Haulers take what has lain about for
+  ten seconds, Guards patrol by day and keep the tribe's two watches from dusk, and Builders build plans in the
+  Nest's ground from the chests near the Nest and fetch wood and stone. Food goes into the Nest, the rest into chests or
+  barrels within 12 blocks; without one a Hauler leaves goods lying and says `no_chest`.
+- Only Guards fight for the whole ground. The others defend themselves (`NestWork.SELF_DEFENCE`).
+- The day is the tribe's (`DayRoutine`): dawn meal, midday break, dusk at a campfire in the ground or the Nest, night
+  on Straw Beds, which mend. Each working resident eats `NestWork.MEAL` at dawn. One that misses out rests until food
+  comes; nobody starves or leaves. Dawns nobody was near for are charged by the dawn pay, not here.
+- The Bone Whistle's wheel is the same in the pack and at a Nest. In the pack a Hauler, Guard or Builder works round
+  its post as before; Gatherer and Hunter wait until the creature lives at a Nest.
+- A camp's residents are its tribe's members: none of this runs for them.

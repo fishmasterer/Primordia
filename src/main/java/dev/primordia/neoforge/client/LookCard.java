@@ -104,6 +104,7 @@ public final class LookCard {
             // Until the server answers, a kept creature that isn't yours says nothing rather than guess whose it is.
             if (known != null || !c.isTame() || c.isOwnedBy(mc.player)) lines.add(whose(c, mc, known));
             if (known != null && !known.tribe().isEmpty()) lines.add(tribeLine(known));
+            else if (known != null && known.rival().isEmpty() && !known.role().isEmpty()) lines.add(doing(roleName(known.role()), known));
             if (known != null && !known.talent().isEmpty()) talentLine(known.talent()).ifPresent(lines::add);
             if (known != null && !known.wants().isEmpty()) lines.add(Component.translatable("primordia.look.rival_wants", known.wants()));
             // What it would be good at, wild ones too: the reason to befriend one creature over another (Nest system design).
@@ -171,9 +172,16 @@ public final class LookCard {
 
     /** "Tribe Ashfall · Gatherer". */
     private static Component tribeLine(dev.primordia.neoforge.network.LookInfoPayload known) {
-        Component role = known.role().isEmpty() ? Component.empty()
-                : Component.literal(" · ").append(Component.translatable(known.role().equals("chief") ? "primordia.look.chief" : "primordia.ui.journal.pack.job." + known.role()));
-        Component line = Component.translatable("primordia.look.tribe", known.tribe()).append(role);
+        Component role = known.role().isEmpty() ? Component.empty() : Component.literal(" · ").append(roleName(known.role()));
+        return doing(Component.translatable("primordia.look.tribe", known.tribe()).append(role), known);
+    }
+
+    private static Component roleName(String role) {
+        return Component.translatable(role.equals("chief") ? "primordia.look.chief" : "primordia.ui.journal.pack.job." + role);
+    }
+
+    /** {@code line} with what the creature is doing now, or why it waits. */
+    private static Component doing(Component line, dev.primordia.neoforge.network.LookInfoPayload known) {
         // What it is doing, or why it can't (job system redesign, look card).
         if (!known.reason().isEmpty()) return line.copy().append(Component.literal(" · ")).append(Component.literal(
                 Tidepool.tr("jobs.waiting", TotemScreen.reasonText(known.reason()))).withStyle(s -> s.withColor(Tidepool.BAD_LIGHT & 0xFFFFFF)));

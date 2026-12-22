@@ -40,6 +40,8 @@ neoForge {
             systemProperty 'primordia.saveCorpus', file('src/test/resources/save-corpus').absolutePath
             // ./gradlew runGameTestServer -PwriteSaveCorpus adds this release's files to the corpus (SaveCorpusWriter).
             // ./gradlew runGameTestServer -PplanetMaps draws each planet's ground to build/planet-maps/ and stops there (PlanetTerrainGameTests).
+            // ./gradlew runGameTestServer -PgameTests=<regex> runs only the tests whose name matches, to re-run failures.
+            if (project.hasProperty('gameTests')) systemProperty 'primordia.gameTests', project.property('gameTests')
             if (project.hasProperty('planetMaps')) systemProperty 'primordia.planetMaps', file('build/planet-maps').absolutePath
             // ./gradlew runGameTestServer -PplanetProbe measures a runtime planet's memory, and run again checks it survived the restart (PlanetProbe).
             if (project.hasProperty('planetProbe')) systemProperty 'primordia.planetProbe', 'true'
@@ -95,6 +97,12 @@ tasks.register('nestRoleTests', JavaExec) {
     if (project.hasProperty('spread')) args 'spread'
 }
 tasks.named('check') { dependsOn 'nestRoleTests' }
+tasks.register('nestWorkTests', JavaExec) {
+    group = 'verification'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.NestWorkTests'
+}
+tasks.named('check') { dependsOn 'nestWorkTests' }
 tasks.register('foundationSystemsTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of the shared systems: tick cadence, stuck ladder, eased HUD values.'

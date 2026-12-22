@@ -38,7 +38,7 @@ public final class JournalGuide {
             new Page("nest", "The Nest", List.of(
                     "Craft a Nest from 2 sticks and 2 seeds (break grass for seeds), and place it. Right-click it to hatch as your creature.",
                     "Your Nest is your home and respawn point. If you die, you come back here as your species.",
-                    "Right-click with food to fill its store. Sneak and right-click to check on it, or to call a waiting creature out to join your pack.")),
+                    "Right-click with food to fill its store. Creatures that live here work for you: pick their roles on the Work tab, or leave it on Auto. Each worker eats once a day.")),
             new Page("editor", "Evolving", List.of(
                     "Right-click your Nest to open the editor. Add, move, resize and paint parts, then save.",
                     "Saving costs DNA for each new part. Every body needs a mouth, and complexity can't go past 100.",
