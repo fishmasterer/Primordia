@@ -389,11 +389,16 @@ public class ShipEntity extends LivingEntity {
             else Notify.bar(sp, Notify.Tone.NOTE, "voyage.ship.only_owner_bay");
             return InteractionResult.CONSUME;
         }
-        Voyage.boardRefusal(sp, this).ifPresentOrElse(key -> Notify.bar(sp, Notify.Tone.DANGER, key), () -> {
-            sp.startRiding(this);
-            if (mine && !Voyage.mayPilot(sp)) Notify.bar(sp, Notify.Tone.NEWS, "voyage.ship.cannot_pilot_yet");
-        });
+        board(sp);
         return InteractionResult.CONSUME;
+    }
+
+    /** Takes a player aboard, or tells them why not. */
+    void board(ServerPlayer p) {
+        Voyage.boardRefusal(p, this).ifPresentOrElse(key -> Notify.bar(p, Notify.Tone.DANGER, key), () -> {
+            p.startRiding(this);
+            if (p.getUUID().equals(owner) && !Voyage.mayPilot(p)) Notify.bar(p, Notify.Tone.NEWS, "voyage.ship.cannot_pilot_yet");
+        });
     }
 
     void openBay(ServerPlayer p) {
@@ -612,6 +617,7 @@ public class ShipEntity extends LivingEntity {
         unsettled = false;
         AABB box = getBoundingBox();
         if (level().noBlockCollision(this, box.deflate(1e-3))) return false;
+        box = box.move(0, Math.floor(getY()) - getY(), 0); // it is set down on a whole block, so that is where room is looked for
         for (int up = 1; up <= LIFT; up++) {
             if (!level().noBlockCollision(this, box.move(0, up, 0))) continue;
             teleportTo(getX(), Math.floor(getY()) + up, getZ());

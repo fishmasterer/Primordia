@@ -195,6 +195,8 @@ public final class Voyage {
         ShipTools.payloads(r);
         r.playToServer(VoyagePayloads.Refit.TYPE, VoyagePayloads.Refit.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) refit(p, msg.pos(), msg.design()); }));
+        r.playToServer(VoyagePayloads.Board.TYPE, VoyagePayloads.Board.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) board(p, msg.pos()); }));
         r.playToServer(VoyagePayloads.AskChart.TYPE, VoyagePayloads.AskChart.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) Jumps.openChart(p); }));
         r.playToServer(VoyagePayloads.Jump.TYPE, VoyagePayloads.Jump.STREAM_CODEC,
@@ -349,6 +351,7 @@ public final class Voyage {
 
     /**
      * Using the pad: makes the player's ship if they have none (or it was wrecked), or calls the one they have back.
+     * With the ship on the pad it opens the Shipyard.
      * A recall is free; a first ship, a Dart, costs its modules ({@link ShipCost#of}), a wrecked one half of them.
      */
     static void usePad(ServerPlayer p, ServerLevel level, BlockPos pos) {
@@ -457,6 +460,18 @@ public final class Voyage {
                 .filter(o -> o.town().equals(t.get().id()) && o.has(dev.primordia.core.civ.TownBuilding.WORKSHOP)).isPresent();
     }
 
+    /** Whether a player stands near enough to a pad of theirs to use its Shipyard. */
+    private static boolean atPad(ServerPlayer p, BlockPos pos) {
+        return refitSpot(p, pos) && p.distanceToSqr(pos.getCenter()) <= (PARK + REACH) * (PARK + REACH);
+    }
+
+    /** The Shipyard's Board: takes the pilot up to their ship on this pad, however high it was lifted ({@link ShipEntity#settle}). */
+    public static void board(ServerPlayer p, BlockPos pos) {
+        if (!atPad(p, pos) || p.isPassenger() || p.isDeadOrDying()) return;
+        Data.get(p.server).ship(p.getUUID()).flatMap(r -> findBody(p.server, r)).filter(s -> parkedAt(s, p.level(), pos))
+                .ifPresentOrElse(s -> s.board(p), () -> Notify.bar(p, Notify.Tone.NOTE, "voyage.editor.not_parked"));
+    }
+
     /**
      * The Shipyard's Refit, checked again here: the ship must be on the pad, the layout must pass the flight check with
      * what the pilot has found, and everyone and everything aboard must still fit. What it costs or gives back is worked
@@ -467,7 +482,7 @@ public final class Voyage {
         Optional<ShipRecord> rec = d.ship(p.getUUID());
         Optional<ShipEntity> body = rec.flatMap(r -> findBody(p.server, r));
         Optional<ShipLayout> wanted = ShipLayout.decode(code);
-        if (rec.isEmpty() || wanted.isEmpty() || !refitSpot(p, pos) || p.distanceToSqr(pos.getCenter()) > (PARK + REACH) * (PARK + REACH)) return false;
+        if (rec.isEmpty() || wanted.isEmpty() || !atPad(p, pos)) return false;
         if (body.isEmpty() || !parkedAt(body.get(), p.level(), pos)) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.editor.not_parked");
             return false;

@@ -106,7 +106,7 @@ gives the same ship every time, so a body in an unloaded chunk and its record ag
 
 The biggest ship covers 14 by 18 blocks. A body that has come to stand in blocks (called to a roofed pad, refitted into
 something bigger, loaded from an older save) goes straight up to the first free place, at most 24 blocks, and the owner is
-told how much room to clear (`ShipEntity.settle`). It still counts as on the pad there. Nothing aboard is lost.
+told how much room to clear (`ShipEntity.settle`). It still counts as on the pad there, and the owner gets in with the Shipyard's Board button (`Voyage.board`). Nothing aboard is lost.
 
 Boxes marked `gear` fold into the cell above once the ship is 6 blocks up, and those marked `ramp` lie down only when it
 stands on the ground. Each client works that out for itself; it changes nothing but looks.
@@ -126,6 +126,10 @@ stands on the ground. Each client works that out for itself; it changes nothing 
 Power fills engines, drive, shield, tools and weapons in that order until someone changes it. No ship from before modules
 wants more than its reactor makes, so by itself each flies exactly as it did; a test goes through every one. To keep that
 true the fittings and tool mounts draw nothing, so the tools column only ever shows a boost.
+
+Many old ships now have power to spare (a Dart makes 10 and wants about 5), and it is theirs for free: two pips past full on
+the engines puts one 16% over the speed its numbers show, and past `ShipStats.MAX_SPEED` if it was near it. The numbers in
+the Shipyard are the ship with every system just full, not a hard limit.
 
 The sharing is one packed number on the body, synced and saved, and `Jumps.carry` and a recall copy it to the new body. The
 arrow keys move it (`ShipPowerClient`, all rebindable). The server checks that whoever asks sits at the helm or at the

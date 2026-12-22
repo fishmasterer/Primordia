@@ -348,9 +348,9 @@ public class ShipEditorScreen extends Screen {
         return String.join(", ", items);
     }
 
-    /** The right column's widgets: the ship's name, Fix it beside the flight check, and Refit and Cancel. */
+    /** The right column's widgets: the ship's name, Fix it beside the flight check, and Refit, Board and Cancel. */
     private void buildInspector() {
-        int x = rightX, w = rightW, half = (w - 4) / 2;
+        int x = rightX, w = rightW, third = (w - 8) / 3;
         EditBox name = new EditBox(font, x, 6, w, 14, Component.literal(Tidepool.tr("voyage.editor.name")));
         name.setMaxLength(ShipDesign.MAX_NAME);
         name.setValue(nameValue);
@@ -365,10 +365,14 @@ public class ShipEditorScreen extends Screen {
                 if (!issues().isEmpty()) fix(issues().get(0));
             }).bounds(x + w - fw, checkY - 3, fw, 13).tooltip(tip("voyage.editor.fix.tip")).build());
         }
-        refitButton = tb(Tidepool.tr("voyage.editor.refit"), b -> refit()).bounds(x, height - 26, half, 18).primary().build();
+        refitButton = tb(Tidepool.tr("voyage.editor.refit"), b -> refit()).bounds(x, height - 26, third, 18).primary().build();
         refitButton.active = canRefit();
         addRenderableWidget(refitButton);
-        addRenderableWidget(tb(Tidepool.tr("voyage.editor.cancel"), b -> onClose()).bounds(x + half + 4, height - 26, half, 18).build());
+        addRenderableWidget(tb(Tidepool.tr("voyage.editor.board"), b -> {
+            PacketDistributor.sendToServer(new VoyagePayloads.Board(msg.pos()));
+            onClose();
+        }).bounds(x + third + 4, height - 26, third, 18).tooltip(tip("voyage.editor.board.tip")).build());
+        addRenderableWidget(tb(Tidepool.tr("voyage.editor.cancel"), b -> onClose()).bounds(x + w - third, height - 26, third, 18).build());
     }
 
     /** Build and Paint, as tabs along the top-left of the preview. */

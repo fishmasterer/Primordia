@@ -367,6 +367,12 @@ public final class ShipyardGameTests {
             helper.assertTrue(!y.ship.settle(), "And there it stays");
             y.pay(GUNSHIP.withName("Again"));
             helper.assertTrue(Voyage.refit(y.p, over.below(), GUNSHIP.withName("Again").encode()), "It still counts as on the pad");
+            y.p.teleportTo(over.getX() + 0.5, over.getY(), over.getZ() + 40.5);
+            Voyage.board(y.p, over.below());
+            helper.assertTrue(!y.p.isPassenger(), "Nobody boards from far away");
+            y.p.teleportTo(over.getX() + 0.5, over.getY(), over.getZ() + 2.5);
+            Voyage.board(y.p, over.below());
+            helper.assertTrue(y.p.getVehicle() == y.ship, "From the pad under the roof, Board takes its pilot up to it");
         } finally {
             roof.forEach(b -> y.level.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState()));
             Deeds.forTestsForget(y.p.server, y.p.getUUID(), y.town.id());
