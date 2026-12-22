@@ -216,7 +216,10 @@ public final class NestWorkGameTests {
         helper.assertTrue(dev.primordia.neoforge.work.WorkData.get(helper.getLevel().getServer()).board().add(order, 1).isEmpty(), "Order taken");
         helper.assertTrue(NestJobs.builds(c, o) && !NestJobs.builds(c, o.offset(200, 0, 0)), "Builds in the Nest's ground only");
         helper.succeedWhen(() -> {
-            for (int x = 1; x < 4; x++) helper.assertBlockPresent(Blocks.OAK_PLANKS, new BlockPos(x, 1, 6));
+            // A wild creature wandering in would keep it fighting instead of building.
+            if (c.getTarget() != null) c.getTarget().discard();
+            for (int x = 1; x < 4; x++) helper.assertTrue(helper.getBlockState(new BlockPos(x, 1, 6)).is(Blocks.OAK_PLANKS),
+                    "The wall isn't up: " + c.position() + ", " + c.order() + ", role " + c.work.role() + ", downed " + c.isDowned() + ", time " + helper.getLevel().getDayTime());
         });
     }
 

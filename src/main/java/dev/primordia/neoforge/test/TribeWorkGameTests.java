@@ -481,6 +481,8 @@ public final class TribeWorkGameTests {
     public static void hunterSkipsTheLastTwo(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         clear(helper);
+        // Animals other tests left in the arenas near by are prey too.
+        for (var e : helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, new net.minecraft.world.phys.AABB(helper.absolutePos(new BlockPos(3, 1, 3))).inflate(64))) e.discard();
         Cow a = helper.spawn(EntityType.COW, new BlockPos(5, 1, 5));
         Cow b = helper.spawn(EntityType.COW, new BlockPos(6, 1, 5));
         List<CreatureEntity> kin = new ArrayList<>();
@@ -490,7 +492,7 @@ public final class TribeWorkGameTests {
         helper.assertTrue(role(helper, t, kin.get(0)).equals(Roles.HUNTER), "A meat-eating tribe hunts");
         helper.runAfterDelay(120, () -> {
             helper.assertTrue(a.isAlive() && b.isAlive(), "The last two cows are left to breed: " + a.getLastDamageSource() + " / " + b.getLastDamageSource() + " " + a.getLastHurtByMob() + " " + b.getLastHurtByMob());
-            helper.assertTrue(kin.get(0).getTarget() == null, "The hunter isn't after them");
+            helper.assertTrue(kin.get(0).getTarget() == null, "The hunter isn't after them: " + kin.get(0).getTarget());
             cleanUp(helper, t);
             helper.succeed();
         });
