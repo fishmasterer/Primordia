@@ -227,6 +227,10 @@ public class ShipEditorScreen extends Screen {
             design = l;
             nameValue = l.name();
         });
+        bodyId = yard.contains("Body") ? yard.getInt("Body") : -1;
+        planRev = yard.getInt("PlanRev");
+        synced = design;
+        shared = WalkClient.builders(bodyId) > 0;
         if (!yard.getList("Hangar", Tag.TAG_COMPOUND).isEmpty()) group = Group.SHIPS;
         // With no ship to look at, what to begin with comes first.
         if (fresh) open = 1;
@@ -1080,6 +1084,55 @@ public class ShipEditorScreen extends Screen {
             act("lay", design.shipClass().name(), lay ? 1 : 0);
             if (!lay) onClose();
         }).bounds(x, y, adviceW(), 14).tooltip(tip(key + ".tip")).build();
+    }
+
+    // ---- one plan with those who build in first person (Walks) ------------------------------------------------
+
+    /** The ship on the pad's body, or -1; the number of the plan this layout was made from; and the plan as the server has it. */
+    private int bodyId = -1, planRev;
+    private ShipLayout synced;
+    /** Whether anyone is building this ship in first person now: then this screen's layout is the plan they see, and theirs is this one. */
+    private boolean shared;
+
+    /** Whether the ship on the pad is what is being changed here: not a new ship, nor one in the hangar. */
+    private boolean onThePad() {
+        return !fresh && hangarRow < 0 && bodyId >= 0 && !yard.getBoolean("None");
+    }
+
+    /**
+     * The server's plan for a ship, as it tells everyone who sees it. While nobody builds in first person this screen keeps
+     * its own layout, as ever. While somebody does, a plan that isn't this layout is theirs and takes its place: Undo starts
+     * again from there, so that it never takes off what another builder put on.
+     *
+     * @param reset the server left out what this screen sent, and this is the plan to go on from
+     */
+    void planned(int ship, @org.jetbrains.annotations.Nullable ShipLayout plan, int walkers, int rev, boolean reset) {
+        if (ship != bodyId || !onThePad()) return;
+        if (!reset && rev < planRev) return; // the answer to an older layout of ours; the answer to the last one follows
+        planRev = rev;
+        shared = walkers > 0;
+        ShipLayout server = plan == null ? from : plan;
+        boolean news = !server.equals(synced);
+        synced = server;
+        if (!shared || !news || server.withName(design.name()).equals(design)) return;
+        drop();
+        design = server.withName(design.name());
+        synced = design;
+        undo.clear();
+        redo.clear();
+        settle();
+        say(Tidepool.tr("voyage.walk.plan_moved"));
+    }
+
+    /** While others build in first person, whatever changed here goes to the plan, with the number of the plan it came from. */
+    @Override
+    public void tick() {
+        super.tick();
+        if (!shared || !onThePad() || design.equals(synced)) return;
+        PacketDistributor.sendToServer(new dev.primordia.neoforge.voyage.Walks.Act(msg.pos(), yard.getUUID("Owner"), "set",
+                design.withName(from.name()).equals(from) ? "" : design.encode(), planRev, 0, 0, 0));
+        synced = design;
+        planRev++; // what the plan's number will be when the server has taken it
     }
 
     /** Every change goes through here, so each is one undo step. */

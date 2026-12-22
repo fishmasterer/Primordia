@@ -69,6 +69,12 @@ public final class WalkListScreen extends Screen {
             WalkClient.send("leave", "drop", 0, 0, 0, 0);
             onClose();
         }).bounds(x, y, 70, 18).tooltip(Tooltip.create(Component.literal(Tidepool.tr("voyage.walk.leave_drop.tip")))).build());
+        x += 74;
+        if (WalkClient.built().of(ModuleKind.BAY_DOOR).isEmpty()) x -= 74;
+        else addRenderableWidget(Button.builder(Component.literal(Tidepool.tr("voyage.walk.inside")), b -> {
+            WalkClient.send("inside", "", 0, 0, 0, 0);
+            onClose();
+        }).bounds(x, y, 70, 18).tooltip(Tooltip.create(Component.literal(Tidepool.tr("voyage.walk.inside.tip")))).build());
 
         // The modules, in columns by kind.
         listTop = 40;

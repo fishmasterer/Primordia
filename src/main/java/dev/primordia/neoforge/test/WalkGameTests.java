@@ -120,6 +120,13 @@ public final class WalkGameTests {
             Walks.leave(p, false, "");
             helper.assertTrue(Walks.forTestsPlan(p.server, p.getUUID()).isEmpty(), "Dropped");
 
+            // Flight a builder had already is not Walk mode's to take back.
+            p.getAbilities().mayfly = true;
+            helper.assertTrue(Walks.enter(p, y.pad, p.getUUID(), ""), "In, able to fly already");
+            Walks.leave(p, false, "");
+            helper.assertTrue(p.getAbilities().mayfly, "Their own flight is left alone");
+            p.getAbilities().mayfly = false;
+
             // The Overview's layout to start from; Build hands it to the dry dock, paid for, and ends Walk mode.
             ShipLayout start = built.place(Snap.points(built, "plate", 0, false).get(0));
             helper.assertTrue(Walks.enter(p, y.pad, p.getUUID(), start.encode()) && Walks.forTestsPlan(p.server, p.getUUID()).orElseThrow().equals(start), "Starts on the Overview's plan");
@@ -145,6 +152,9 @@ public final class WalkGameTests {
             for (ServerPlayer f : List.of(friend, other)) f.teleportTo(y.pad.getX() + 0.5, y.pad.getY() + 1, y.pad.getZ() + 3.5);
             Hangars.setCrew(p, CrewRights.MINE.withRebuild(CrewRights.Access.NAMED).with(friend.getUUID(), "Friend"));
             helper.assertTrue(!Walks.enter(other, y.pad, p.getUUID(), ""), "Not without the right");
+            p.setLastHurtByMob(friend);
+            helper.assertTrue(!Walks.enter(p, y.pad, p.getUUID(), ""), "Not while something is after you");
+            p.setLastHurtByMob(null);
             helper.assertTrue(Walks.enter(friend, y.pad, p.getUUID(), "") && Walks.enter(p, y.pad, p.getUUID(), ""), "Both on the ship");
             ShipLayout built = y.ship.design();
             Placed a = near(y, built, p);
@@ -155,6 +165,19 @@ public final class WalkGameTests {
             plan = Walks.forTestsPlan(p.server, p.getUUID()).orElseThrow();
             helper.assertTrue(plan.at(a.x(), a.y(), a.z()).isPresent() && plan.at(b.x(), b.y(), b.z()).isPresent(), "One plan with both");
             helper.assertTrue(Voyage.Data.get(p.server).ship(friend.getUUID()).isEmpty(), "The friend has no ship of their own from it");
+
+            // The Overview's whole layout becomes the plan only if it was made from the plan as it is now.
+            p.teleportTo(y.pad.getX() + 0.5, y.pad.getY() + 1, y.pad.getZ() + 2.5);
+            int rev = Walks.forTestsRev(p.getUUID());
+            ShipLayout mine = plan.remove(plan.at(a.x(), a.y(), a.z()).orElseThrow());
+            helper.assertTrue(Walks.forTestsSet(p, y.pad, p.getUUID(), mine.encode(), rev) && Walks.forTestsPlan(p.server, p.getUUID()).orElseThrow().equals(mine)
+                    && Walks.forTestsRev(p.getUUID()) == rev + 1, "The Overview's layout, made from this plan, is the plan now");
+            helper.assertTrue(!Walks.forTestsSet(p, y.pad, p.getUUID(), plan.encode(), rev) && Walks.forTestsPlan(p.server, p.getUUID()).orElseThrow().equals(mine),
+                    "One made from an older plan is left out");
+            helper.assertTrue(Walks.forTestsSet(p, y.pad, p.getUUID(), mine.encode(), rev + 1) && Walks.forTestsRev(p.getUUID()) == rev + 2, "Taken, the number goes up, also with nothing changed");
+            helper.assertTrue(!Walks.forTestsSet(other, y.pad, p.getUUID(), plan.encode(), rev + 2) && Walks.forTestsPlan(p.server, p.getUUID()).orElseThrow().equals(mine),
+                    "Nor one from someone without the right");
+            helper.assertTrue(!Voyage.refit(p, y.pad, plan.encode()) && !Voyage.forTestsJob(p.server, p.getUUID()), "Build from an Overview behind the plan is held back while others build");
             Walks.leave(friend, false, "");
             helper.assertTrue(Walks.forTestsPlan(p.server, p.getUUID()).isPresent(), "Dropping it leaves it for the one still on it");
             Hangars.setCrew(p, CrewRights.MINE);

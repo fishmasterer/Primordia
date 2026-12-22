@@ -1495,7 +1495,7 @@ public final class DevShots {
                 var plan = s.design().place(new dev.primordia.core.voyage.ship.ShipLayout.Placed("cabin", 2, 2, 2)).place(new dev.primordia.core.voyage.ship.ShipLayout.Placed("ember_engine", 2, 2, 1));
                 var gear = plan.of(dev.primordia.core.voyage.ship.ModuleKind.GEAR);
                 if (!gear.isEmpty()) plan = plan.remove(gear.get(0));
-                WalkClient.plan(new dev.primordia.neoforge.voyage.Walks.Plan(s.getId(), plan.encode(), 2));
+                WalkClient.plan(new dev.primordia.neoforge.voyage.Walks.Plan(s.getId(), plan.encode(), 2, 0, false));
             }
             case 100 -> shot(mc, "walk-1-dark-yard");
             case 102 -> look.accept(new double[]{4.5, 5.5, 5.5}, new float[]{150, 40});

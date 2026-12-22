@@ -114,14 +114,28 @@ public final class WalkClient {
     }
 
     public static void plan(Walks.Plan msg) {
-        if (msg.plan().isEmpty()) {
-            PLANS.remove(msg.ship());
-            BUILDERS.remove(msg.ship());
-        } else ShipLayout.decode(msg.plan()).ifPresent(l -> {
-            PLANS.put(msg.ship(), l);
-            BUILDERS.put(msg.ship(), msg.walkers());
-        });
+        Optional<ShipLayout> plan = msg.plan().isEmpty() ? Optional.empty() : ShipLayout.decode(msg.plan());
+        if (plan.isPresent()) PLANS.put(msg.ship(), plan.get());
+        else PLANS.remove(msg.ship());
+        if (msg.walkers() > 0) BUILDERS.put(msg.ship(), msg.walkers());
+        else BUILDERS.remove(msg.ship());
         GHOSTS.remove(msg.ship());
+        // The Shipyard's Overview, open on the same ship, keeps to the same plan.
+        if (Minecraft.getInstance().screen instanceof ShipEditorScreen yard) yard.planned(msg.ship(), plan.orElse(null), msg.walkers(), msg.rev(), msg.reset());
+    }
+
+    /** How many are building a ship in first person now, by its entity id. */
+    static int builders(int ship) {
+        return BUILDERS.getOrDefault(ship, 0);
+    }
+
+    /** A ship that goes out of sight takes its plan with it: the next body with that number may be another ship. */
+    @SubscribeEvent
+    public static void gone(net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent e) {
+        if (!e.getLevel().isClientSide() || !(e.getEntity() instanceof ShipEntity s)) return;
+        PLANS.remove(s.getId());
+        BUILDERS.remove(s.getId());
+        GHOSTS.remove(s.getId());
     }
 
     @SubscribeEvent
@@ -325,8 +339,13 @@ public final class WalkClient {
             if (fade > 0) shade(e.getModelViewMatrix(), e.getCamera().getPosition(), fade, true);
             return;
         }
+        // Over the land once it is drawn and before anything that stands on it: the ground, hills and trees go dark whatever
+        // their height, and the ship, the builders and the plan are drawn after, in full light.
+        if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) {
+            if (fade > 0) shade(e.getModelViewMatrix(), e.getCamera().getPosition(), fade, false);
+            return;
+        }
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
-        if (fade > 0) shade(e.getModelViewMatrix(), e.getCamera().getPosition(), fade, false);
         ShipEntity s = ship();
         if (s == null && fade <= 0) return;
         PoseStack pose = e.getPoseStack();
@@ -363,28 +382,22 @@ public final class WalkClient {
     private static final int YARD = 0x050B0F;
 
     /**
-     * The dark yard drawn over the world: a box round the eye that hides the sky, sun and stars (drawn right after the sky,
-     * so the land and the ship come in front of it), or a dark floor at the pad's foot that hides the ground round it.
+     * The dark yard drawn over the world: a box round the eye, through everything drawn so far. Right after the sky it hides
+     * the sky, sun and stars; right after the land it darkens the land, all but a hint of its shape.
      */
     private static void shade(org.joml.Matrix4f view, Vec3 cam, float fade, boolean sky) {
         var tess = com.mojang.blaze3d.vertex.Tesselator.getInstance();
         var b = tess.begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
-        int argb = (int) (fade * (sky ? 255 : 235)) << 24 | YARD;
-        if (sky) {
-            float r = 60;
-            float[][] c = {{-r, -r, -r}, {r, -r, -r}, {r, r, -r}, {-r, r, -r}, {-r, -r, r}, {r, -r, r}, {r, r, r}, {-r, r, r}};
-            int[][] faces = {{0, 1, 2, 3}, {5, 4, 7, 6}, {4, 0, 3, 7}, {1, 5, 6, 2}, {3, 2, 6, 7}, {4, 5, 1, 0}};
-            for (int[] f : faces) for (int i : f) b.addVertex(view, c[i][0], c[i][1], c[i][2]).setColor(argb);
-        } else {
-            // Just over the top of the ground the pad stands on, under the deck's plates.
-            float y = (float) (pad.getY() + 0.02 - cam.y), x = (float) (pad.getX() + 0.5 - cam.x), z = (float) (pad.getZ() + 0.5 - cam.z), r = 64;
-            for (float[] v : new float[][]{{x - r, z - r}, {x - r, z + r}, {x + r, z + r}, {x + r, z - r}}) b.addVertex(view, v[0], y, v[1]).setColor(argb);
-        }
+        int argb = (int) (fade * (sky ? 255 : 228)) << 24 | YARD;
+        float r = 60;
+        float[][] c = {{-r, -r, -r}, {r, -r, -r}, {r, r, -r}, {-r, r, -r}, {-r, -r, r}, {r, -r, r}, {r, r, r}, {-r, r, r}};
+        int[][] faces = {{0, 1, 2, 3}, {5, 4, 7, 6}, {4, 0, 3, 7}, {1, 5, 6, 2}, {3, 2, 6, 7}, {4, 5, 1, 0}};
+        for (int[] f : faces) for (int i : f) b.addVertex(view, c[i][0], c[i][1], c[i][2]).setColor(argb);
         com.mojang.blaze3d.systems.RenderSystem.enableBlend();
         com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
         com.mojang.blaze3d.systems.RenderSystem.disableCull();
         com.mojang.blaze3d.systems.RenderSystem.depthMask(false);
-        if (sky) com.mojang.blaze3d.systems.RenderSystem.disableDepthTest();
+        com.mojang.blaze3d.systems.RenderSystem.disableDepthTest();
         com.mojang.blaze3d.systems.RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionColorShader);
         com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(b.buildOrThrow());
         com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();
@@ -448,7 +461,8 @@ public final class WalkClient {
 
     @SubscribeEvent
     public static void hideHotbar(RenderGuiLayerEvent.Pre e) {
-        if (on && (e.getName().equals(VanillaGuiLayers.HOTBAR) || e.getName().equals(VanillaGuiLayers.SELECTED_ITEM_NAME))) e.setCanceled(true);
+        if (on && (e.getName().equals(VanillaGuiLayers.HOTBAR) || e.getName().equals(VanillaGuiLayers.SELECTED_ITEM_NAME)
+                || e.getName().equals(VanillaGuiLayers.EXPERIENCE_BAR) || e.getName().equals(VanillaGuiLayers.EXPERIENCE_LEVEL))) e.setCanceled(true);
     }
 
     @SubscribeEvent
@@ -466,67 +480,151 @@ public final class WalkClient {
         }
     }
 
-    private static final int SLOT = 20;
+    private static final int SLOT_W = 30, SLOT_H = 22, GOLD = 0xFFFFD65A, INK = 0xFFE0ECEF, QUIET = 0xFFB8CCD2, GOOD = 0xFF7DE08A, BAD = 0xFFFF7A6A, WARN = 0xFFFFC24A;
 
-    /** The nine module slots where the hotbar is, the card of what the plan changes, and what the keys do. */
+    /** A plate of the HUD with lines of text on it, each in its colour. {@code right}: its right edge is at x. */
+    private static void plate(GuiGraphics g, net.minecraft.client.gui.Font font, int x, int y, boolean right, boolean up, int max, List<String> lines, List<Integer> colours) {
+        if (lines.isEmpty()) return;
+        int w = 0;
+        for (String l : lines) w = Math.max(w, font.width(l));
+        w = Math.min(w, max) + 10;
+        int h = lines.size() * 10 + 7, left = right ? x - w : x, top = up ? y - h : y;
+        Tidepool.hudPanel(g, left, top, w, h);
+        for (int i = 0; i < lines.size(); i++) g.drawString(font, Tidepool.fit(font, lines.get(i), w - 10), left + 5, top + 4 + i * 10, colours.get(i), false);
+    }
+
+    /** A key's cap and what it does, as the Shipyard's strip draws them. @return its width */
+    private static int hint(GuiGraphics g, net.minecraft.client.gui.Font font, int x, int y, String cap, String says, boolean on) {
+        int cw = font.width(cap) + 4;
+        g.fill(x, y - 1, x + cw, y + 9, 0xFFDCE8F0);
+        g.drawString(font, cap, x + 2, y, 0xFF0A1A22, false);
+        g.drawString(font, says, x + cw + 3, y, on ? GOLD : INK, true);
+        return cw + 3 + font.width(says);
+    }
+
+    private static String key(net.minecraft.client.KeyMapping k) {
+        String s = k.getTranslatedKeyMessage().getString();
+        return switch (s) {
+            case "Right Button" -> "RMB";
+            case "Left Button" -> "LMB";
+            case "Middle Button" -> "MMB";
+            default -> s.length() > 6 ? s.substring(0, 6) : s;
+        };
+    }
+
+    /**
+     * The builder's HUD, laid out as the Shipyard's Overview is so the two read alike: what is planned top left, the flight
+     * check top right, the numbers that moved bottom left, the keys bottom right, and the nine module slots where the hotbar
+     * is, with the module in hand and how it is turned over them.
+     */
     static void hud(GuiGraphics g, DeltaTracker dt) {
         Minecraft mc = Minecraft.getInstance();
         if (!on || mc.player == null || mc.options.hideGui) return;
-        var font = mc.font;
-        int w = g.guiWidth(), h = g.guiHeight(), x0 = w / 2 - SLOT * WalkRules.SLOTS / 2, y0 = h - SLOT - 2, sel = selected();
-        g.fill(x0 - 2, y0 - 2, x0 + SLOT * WalkRules.SLOTS + 2, y0 + SLOT + 1, 0xB0081218);
-        for (int i = 0; i < WalkRules.SLOTS; i++) {
-            int x = x0 + i * SLOT;
-            String id = slot(i);
-            Optional<ModuleVariant> v = Modules.get(id);
-            g.fill(x + 1, y0 + 1, x + SLOT - 1, y0 + SLOT - 1, i == sel ? 0xFF2A4A55 : 0xFF132229);
-            if (v.isPresent()) {
-                int c = kindColour(v.get().kind());
-                g.fill(x + 4, y0 + 4, x + SLOT - 4, y0 + SLOT - 4, 0xFF000000 | c);
-                String tag = v.get().name().substring(0, Math.min(2, v.get().name().length()));
-                g.drawCenteredString(font, tag, x + SLOT / 2, y0 + 6, 0xFFFFFFFF);
-            }
-            if (i == sel) g.renderOutline(x, y0, SLOT, SLOT, 0xFFFFD65A);
-            g.drawString(font, String.valueOf(i + 1), x + 2, y0 + 1, 0x80FFFFFF, false);
-        }
-        // Over the slots: the module in hand, and how it is turned.
-        String id = slot(sel);
-        String held = Modules.get(id).map(ModuleVariant::name).orElse(Tidepool.tr("voyage.walk.empty_slot"));
-        String way = Tidepool.tr("voyage.walk.way", turn * 90, Tidepool.tr(flip ? "voyage.walk.flipped" : "voyage.walk.not_flipped"),
-                Tidepool.tr(mirror ? "voyage.walk.mirror_on" : "voyage.walk.mirror_off"));
-        g.drawCenteredString(font, held, w / 2, y0 - 22, ghost != null && !ghostOk ? 0xFFFF7A6A : 0xFFFFE9B0);
-        g.drawCenteredString(font, way, w / 2, y0 - 12, 0xFFB8CCD2);
+        var font = Tidepool.font();
+        int w = g.guiWidth(), h = g.guiHeight(), sel = selected();
+        boolean narrow = w < 400;
+        int sw = narrow ? 22 : SLOT_W, x0 = w / 2 - sw * WalkRules.SLOTS / 2, y0 = h - SLOT_H - 3;
 
-        // Top left: Walk mode, what the plan changes, and the flight check.
+        // The slots.
+        Tidepool.hudPanel(g, x0 - 3, y0 - 3, sw * WalkRules.SLOTS + 6, SLOT_H + 6);
+        for (int i = 0; i < WalkRules.SLOTS; i++) {
+            int x = x0 + i * sw;
+            Optional<ModuleVariant> v = Modules.get(slot(i));
+            g.fill(x + 1, y0 + 1, x + sw - 1, y0 + SLOT_H - 1, i == sel ? 0xFF2A4A55 : 0xC0101C22);
+            if (v.isPresent()) {
+                g.fill(x + 1, y0 + 1, x + sw - 1, y0 + 4, 0xFF000000 | kindColour(v.get().kind()));
+                String name = v.get().name();
+                // The first word that fits says most: "Ember engine" is an "Ember", and its colour says engine.
+                String tag = font.width(name) <= sw - 4 ? name : font.plainSubstrByWidth(name.split(" ")[0], sw - 4);
+                g.drawCenteredString(font, tag, x + sw / 2, y0 + 9, i == sel ? 0xFFFFFFFF : INK);
+            } else g.drawCenteredString(font, String.valueOf(i + 1), x + sw / 2, y0 + 9, 0x60FFFFFF);
+            if (i == sel) g.renderOutline(x, y0, sw, SLOT_H, GOLD);
+        }
+
+        // Over the slots: the module in hand and what it would do, then how it is turned.
+        String id = slot(sel);
+        Optional<ModuleVariant> held = Modules.get(id);
+        boolean refused = ghost != null && !ghostOk;
+        String name = held.map(ModuleVariant::name).orElse(Tidepool.tr("voyage.walk.empty_slot", key(mc.options.keyInventory)));
+        if (held.isPresent() && refused) name = Tidepool.tr("voyage.walk.cant_go", name);
+        g.drawCenteredString(font, name, w / 2, y0 - 26, refused ? BAD : 0xFFFFE9B0);
+        if (held.isPresent()) {
+            String[][] ways = {{key(PlayerFormClient.STYLE_ABILITY), Tidepool.tr("voyage.walk.turned", turn * 90)}, {key(mc.options.keySwapOffhand), Tidepool.tr("voyage.walk.flip")},
+                    {key(DeepClient.MAP), Tidepool.tr("voyage.walk.mirror")}, {key(mc.options.keyDrop), Tidepool.tr("voyage.walk.next", held.get().kind().title)}};
+            boolean[] lit = {turn != 0, flip, mirror, false};
+            int total = 0;
+            for (String[] s : ways) total += font.width(s[0]) + 7 + font.width(s[1]) + 8;
+            int x = w / 2 - (total - 8) / 2;
+            if (total < w - 8) for (int i = 0; i < ways.length; i++) x += hint(g, font, x, y0 - 15, ways[i][0], ways[i][1], lit[i]) + 8;
+        }
+
+        // Top left: what this is, and what is planned.
         ShipLayout plan = plan();
         WalkRules.Changes c = WalkRules.changes(built, plan);
         List<String> lines = new ArrayList<>();
+        List<Integer> colours = new ArrayList<>();
         lines.add(Tidepool.tr("voyage.walk.title"));
+        colours.add(GOLD);
         lines.add(c.count() == 0 ? Tidepool.tr("voyage.walk.no_changes") : Tidepool.tr("voyage.walk.changes", c.added().size(), c.removed().size()));
+        colours.add(INK);
         int others = BUILDERS.getOrDefault(shipId, 1) - 1;
-        if (others > 0) lines.add(Tidepool.tr("voyage.walk.others", others));
+        if (others > 0) {
+            lines.add(Tidepool.tr("voyage.walk.others", others));
+            colours.add(0xFF8AC8FF);
+        }
+        plate(g, font, 4, 4, false, false, w / 2 - 12, lines, colours);
+
+        // Top right: the flight check, worst first, as the Shipyard words it.
+        lines = new ArrayList<>();
+        colours = new ArrayList<>();
+        lines.add(Tidepool.tr("voyage.walk.check"));
+        colours.add(GOLD);
+        List<FlightCheck.Issue> issues = new ArrayList<>(FlightCheck.of(plan, found, built, FlightCheck.Aboard.NOTHING));
+        issues.sort(java.util.Comparator.comparing(i -> !i.error()));
+        boolean errors = issues.stream().anyMatch(FlightCheck.Issue::error);
+        for (int i = 0; i < Math.min(3, issues.size()); i++) {
+            lines.add((issues.get(i).error() ? "! " : "· ") + issues.get(i).text());
+            colours.add(issues.get(i).error() ? BAD : WARN);
+        }
+        if (issues.size() > 3) {
+            lines.add(Tidepool.tr("voyage.walk.more", issues.size() - 3));
+            colours.add(QUIET);
+        }
+        if (!errors) {
+            lines.add(Tidepool.tr(c.count() > 0 ? "voyage.walk.ready" : "voyage.walk.fit"));
+            colours.add(GOOD);
+        }
+        if (!errors && c.count() > 0) {
+            lines.add(Tidepool.tr("voyage.walk.build_how", key(mc.options.keyInventory)));
+            colours.add(INK);
+        }
+        plate(g, font, w - 4, 4, true, false, w / 2 - 12, lines, colours);
+
+        // Bottom left: the numbers the plan moves.
+        lines = new ArrayList<>();
+        colours = new ArrayList<>();
         for (Map.Entry<String, double[]> e : WalkRules.moved(built, plan).entrySet()) {
             double[] v = e.getValue();
             boolean better = e.getKey().equals("mass") ? v[1] < v[0] : v[1] > v[0];
-            lines.add((better ? "§a" : "§c") + Tidepool.tr("voyage.walk.number." + e.getKey(), (int) Math.round(v[0]), (int) Math.round(v[1])));
+            lines.add(Tidepool.tr("voyage.walk.number." + e.getKey(), (int) Math.round(v[0]), (int) Math.round(v[1])));
+            colours.add(better ? GOOD : BAD);
         }
-        List<FlightCheck.Issue> issues = FlightCheck.of(plan, found, built, FlightCheck.Aboard.NOTHING);
-        Optional<FlightCheck.Issue> error = FlightCheck.error(issues);
-        if (error.isPresent()) lines.add("§c" + error.get().text());
-        else if (c.count() > 0) lines.add("§a" + Tidepool.tr("voyage.walk.ready"));
-        int cw = 0;
-        for (String l : lines) cw = Math.max(cw, font.width(l));
-        cw = Math.min(cw, w / 2 - 12);
-        g.fill(4, 4, 12 + cw, 8 + lines.size() * 10, 0xB0081218);
-        for (int i = 0; i < lines.size(); i++) g.drawString(font, font.plainSubstrByWidth(lines.get(i), cw), 8, 7 + i * 10, i == 0 ? 0xFFFFD65A : 0xFFE0ECEF, false);
+        plate(g, font, 4, h - 4, false, true, x0 - 12, lines, colours);
 
-        // The keys, small, over the right of the slots.
-        String keys = Tidepool.tr("voyage.walk.keys", mc.options.keyUse.getTranslatedKeyMessage().getString(), mc.options.keyAttack.getTranslatedKeyMessage().getString(),
-                PlayerFormClient.STYLE_ABILITY.getTranslatedKeyMessage().getString(), mc.options.keySwapOffhand.getTranslatedKeyMessage().getString(),
-                mc.options.keyDrop.getTranslatedKeyMessage().getString(), mc.options.keyInventory.getTranslatedKeyMessage().getString(),
-                DeepClient.MAP.getTranslatedKeyMessage().getString(), ShipPowerClient.SEAT.getTranslatedKeyMessage().getString());
-        List<net.minecraft.util.FormattedCharSequence> split = font.split(net.minecraft.network.chat.Component.literal(keys), Math.max(100, w - 16));
-        for (int i = 0; i < split.size(); i++) g.drawCenteredString(font, split.get(i), w / 2, y0 - 34 - (split.size() - 1 - i) * 10, 0xA0FFFFFF);
+        // Bottom right: the keys. Left out where there is no room beside the slots.
+        if (!narrow) {
+            String[][] keys = {{key(mc.options.keyUse), Tidepool.tr("voyage.walk.key.place")}, {key(mc.options.keyAttack), Tidepool.tr("voyage.walk.key.take")},
+                    {key(mc.options.keyPickItem), Tidepool.tr("voyage.walk.key.pick")}, {key(mc.options.keyInventory), Tidepool.tr("voyage.walk.key.list")},
+                    {key(ShipPowerClient.SEAT), Tidepool.tr("voyage.walk.key.dark")}};
+            int kw = 0;
+            for (String[] k : keys) kw = Math.max(kw, font.width(k[0]) + 7 + font.width(k[1]));
+            int room = w - (x0 + sw * WalkRules.SLOTS + 3) - 8;
+            if (kw + 10 <= room) {
+                int kx = w - 4 - kw - 10, ky = h - 4 - keys.length * 11 - 6;
+                Tidepool.hudPanel(g, kx, ky, kw + 10, keys.length * 11 + 6);
+                for (int i = 0; i < keys.length; i++) hint(g, font, kx + 5, ky + 5 + i * 11, keys[i][0], keys[i][1], i == 4 && PrimordiaClientConfig.WALK_DARK.get());
+            }
+        }
     }
 
     /** A colour for each kind of module in the slots, so a glance says what is where. */

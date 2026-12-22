@@ -568,6 +568,9 @@ public final class Voyage {
         yard.putBoolean("Crippled", rec.map(ShipRecord::crippled).orElse(false));
         // A plan kept from Walk mode is what the Overview opens on.
         yard.putString("Plan", plan.isEmpty() && rec.isPresent() ? d.plan(owner).map(ShipLayout::encode).orElse("") : plan);
+        // For the Overview to keep up with others who build the ship in first person meanwhile (Walks).
+        yard.putInt("Body", rec.flatMap(r -> findBody(p.server, r)).map(ShipEntity::getId).orElse(-1));
+        yard.putInt("PlanRev", Walks.rev(owner));
         yard.put("Deck", Decks.write(p, pos));
         if (mine) {
             ShipLessons.announce(p);
@@ -650,7 +653,7 @@ public final class Voyage {
             return false;
         }
         ShipLayout from = rec.get().design();
-        if (to.equals(from)) return false;
+        if (to.equals(from) || Walks.behind(p, owner, to)) return false;
         if (body.get().docked() != 0) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.dock.undock_first");
             return false;
@@ -1148,20 +1151,40 @@ public final class Voyage {
 
         /**
          * The plans being built in Walk mode, or kept from it, by the owner of the ship (the one that is out), as share codes
-         * ({@link Walks}). Kept over a restart: an older save has none.
+         * ({@link Walks}), and for each the ship as built that it was planned on ({@link #planFor}). A plan belongs to that ship
+         * as it stands: once another ship is out, or this one was rebuilt some other way, the plan is gone. Kept over a restart:
+         * an older save has none.
          */
         final Map<UUID, String> plans = new HashMap<>();
+        final Map<UUID, String> planFor = new HashMap<>();
 
         Optional<ShipLayout> plan(UUID owner) {
-            return Optional.ofNullable(plans.get(owner)).flatMap(ShipLayout::decode);
+            String code = plans.get(owner);
+            if (code == null) return Optional.empty();
+            String built = ship(owner).map(r -> r.design().encode()).orElse(null);
+            Optional<ShipLayout> plan = built != null && built.equals(planFor.get(owner)) ? ShipLayout.decode(code) : Optional.empty();
+            if (plan.isEmpty()) { // planned on a ship that is no longer the one out, or no longer as it was
+                plans.remove(owner);
+                planFor.remove(owner);
+                setDirty();
+            }
+            return plan;
         }
 
-        void plan(UUID owner, Optional<ShipLayout> plan) {
-            String now = plan.map(ShipLayout::encode).orElse(null);
-            if (java.util.Objects.equals(now, plans.get(owner))) return;
-            if (now == null) plans.remove(owner);
-            else plans.put(owner, now);
+        /** @return whether the plan changed */
+        boolean plan(UUID owner, Optional<ShipLayout> plan) {
+            String built = ship(owner).map(r -> r.design().encode()).orElse(null);
+            String now = built == null ? null : plan.map(ShipLayout::encode).orElse(null);
+            if (java.util.Objects.equals(now, plans.get(owner)) && (now == null || built.equals(planFor.get(owner)))) return false;
+            if (now == null) {
+                plans.remove(owner);
+                planFor.remove(owner);
+            } else {
+                plans.put(owner, now);
+                planFor.put(owner, built);
+            }
             setDirty();
+            return true;
         }
 
         /** What each player has learnt of the Shipyard ({@link ShipLessons}). */
@@ -1355,7 +1378,12 @@ public final class Voyage {
             plates.forEach((town, n) -> free.putInt(town.toString(), n));
             tag.put("Plates", free);
             CompoundTag walkPlans = new CompoundTag();
-            plans.forEach((owner, code) -> walkPlans.putString(owner.toString(), code));
+            plans.forEach((owner, code) -> {
+                CompoundTag one = new CompoundTag();
+                one.putString("Plan", code);
+                one.putString("For", planFor.getOrDefault(owner, ""));
+                walkPlans.put(owner.toString(), one);
+            });
             tag.put("WalkPlans", walkPlans);
             tag.putInt("LastPlot", lastPlot);
             ListTag pl = new ListTag();
@@ -1401,7 +1429,12 @@ public final class Voyage {
             CompoundTag walkPlans = tag.getCompound("WalkPlans");
             for (String k : walkPlans.getAllKeys()) {
                 try {
-                    ShipLayout.decode(walkPlans.getString(k)).ifPresent(l -> d.plans.put(UUID.fromString(k), l.encode()));
+                    UUID who = UUID.fromString(k);
+                    CompoundTag one = walkPlans.getCompound(k);
+                    ShipLayout.decode(one.getString("Plan")).filter(l -> !one.getString("For").isEmpty()).ifPresent(l -> {
+                        d.plans.put(who, l.encode());
+                        d.planFor.put(who, one.getString("For"));
+                    });
                 } catch (IllegalArgumentException e) {
                     // Not a player's id: a plan isn't worth losing the rest of the save over.
                 }
