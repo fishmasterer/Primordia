@@ -44,6 +44,23 @@ with `Draft.region`, giving it a palette, an air to lean towards, where it lies,
   one set of species lives in all of them. A client is told each one's colours on arrival.
 - **A planet saved before there were regions has none**, and stays one biome all over.
 
+## Creatures
+
+A living planet's species are its own (`PlanetNatives`). Each region with enough dry land has a plant eater that comes in
+herds and a hunter that comes in twos and threes and lives off it; a sea has a swimmer. A planet with one kind of ground has
+two plant eaters. The recipe's life keeps the regions that have creatures as `homes`, and the biome a creature spawns in says
+which region it is, so nothing turns up outside its home. A region under 4% of the planet shares the first home's creatures.
+
+- **Parts.** Legs and mouths are dealt from the parts any wild creature may have, so neighbours don't share them. Each
+  species also wears something of the planet's family: its leg, mouth, detail or body piece.
+- **Colour.** A plant eater takes the colour of its region's ground, a shade off. A hunter is dark, in the hue of the rock,
+  the ground or the haze, and marked in the planet's signal colour, the opposite of its sky. `GroundTints` holds the blocks'
+  colours: add a block there when you add it to a look (a test fails if you forget).
+- **Gravity.** Below 0.55 the plans are tall ones and legs grow long and thin; above 1.05 they are low and broad.
+- **The Survey Lens**, used on nothing, names a region with a species you haven't surveyed.
+
+A recipe with no `homes` is from before this. Its two to four species are the habitat's and live all over it, as they did.
+
 ## Anomalies
 
 One planet in 24, and at most one round a star, is an anomaly: Candy hills, Monolith plain, Lantern dark or Hive world.

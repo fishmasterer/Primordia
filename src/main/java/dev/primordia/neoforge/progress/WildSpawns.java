@@ -76,6 +76,10 @@ public final class WildSpawns {
 
     /** Species number {@code index} (0 to SPECIES_PER_BIOME - 1) of a biome: the same design every time. */
     public static Genome designFor(ServerLevel level, String biomeId, net.minecraft.core.Holder<Biome> biome, int index) {
+        if (level instanceof dev.primordia.neoforge.worldgen.PlanetLevel planet && !planet.recipe().life().homes().isEmpty()) {
+            var here = dev.primordia.core.wild.PlanetNatives.on(planet.recipe(), dev.primordia.neoforge.worldgen.RegionBiomes.regionOf(biome));
+            return designForNative(planet.recipe(), here.get(Math.floorMod(index, here.size())));
+        }
         return designFor(level.getSeed(), biomeId, biome, index);
     }
 
@@ -113,7 +117,16 @@ public final class WildSpawns {
      */
     public static Genome designForNiche(ServerLevel level, String biomeId, net.minecraft.core.Holder<Biome> biome,
                                         dev.primordia.core.wild.spawn.Niche niche) {
+        if (level instanceof dev.primordia.neoforge.worldgen.PlanetLevel planet && !planet.recipe().life().homes().isEmpty()) {
+            var who = dev.primordia.core.wild.PlanetNatives.byNiche(planet.recipe(), niche.id());
+            if (who.isPresent()) return designForNative(planet.recipe(), who.get());
+        }
         return designForNiche(level.getSeed(), biomeId, biome, niche);
+    }
+
+    /** A species of a generated planet whose regions have creatures of their own. */
+    public static Genome designForNative(dev.primordia.core.galaxy.PlanetRecipe planet, dev.primordia.core.wild.PlanetNatives.Native who) {
+        return dev.primordia.core.wild.PlanetNatives.design(planet, who, PartDataLoader.INSTANCE.all().values(), PartDataLoader.INSTANCE);
     }
 
     public static Genome designForNiche(long world, String biomeId, net.minecraft.core.Holder<Biome> biome,

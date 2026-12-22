@@ -41,9 +41,14 @@ public final class NicheSpecies {
         return level instanceof dev.primordia.neoforge.worldgen.PlanetLevel planet ? resolve(planet.recipe(), biome) : resolve(level.getSeed(), biome);
     }
 
-    /** What lives on a generated planet, open or closed: its own few of the habitat's niches. */
+    /**
+     * What lives in a region of a generated planet, open or closed: that region's own creatures, or on a planet from
+     * before regions had any, its own few of the habitat's niches.
+     */
     public static Habitats.Resolved resolve(dev.primordia.core.galaxy.PlanetRecipe planet, Holder<Biome> biome) {
         if (planet.life().isNone()) return Habitats.Resolved.EMPTY;
+        if (!planet.life().homes().isEmpty()) return Habitats.resolve(SpawnProbe.biomeId(biome), SpawnProbe.biomeTags(biome))
+                .withNiches(dev.primordia.core.wild.PlanetNatives.niches(planet, dev.primordia.neoforge.worldgen.RegionBiomes.regionOf(biome)));
         var all = resolve(planet.seed(), biome);
         return all.withNiches(dev.primordia.core.galaxy.PlanetLives.niches(all.niches(), planet));
     }

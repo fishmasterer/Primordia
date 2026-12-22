@@ -432,6 +432,84 @@ public final class RuntimePlanetGameTests {
         }).thenSucceed();
     }
 
+    /**
+     * On a planet whose creatures have homes, each region spawns its own and no other's, the sea's swimmer aside, and
+     * the lens counts all of them. The recipe keeps its homes when it is saved.
+     */
+    @GameTest(template = "floor", batch = "runtime_planet_life", timeoutTicks = PATIENCE)
+    public static void creaturesKeepToTheirHomeRegions(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        PlanetRecipe bare = look("Glow woods", "homes", 5, new PlanetRecipe.Life(PlanetFamily.MYCEL.id, 3, false, 0, 0));
+        PlanetRecipe recipe = bare.withLife(bare.life().at(dev.primordia.core.wild.PlanetNatives.homes(bare)));
+        var saved = dev.primordia.neoforge.worldgen.PlanetRecipes.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, recipe).getOrThrow();
+        helper.assertTrue(dev.primordia.neoforge.worldgen.PlanetRecipes.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, saved).getOrThrow().equals(recipe), "A recipe keeps its homes: " + recipe.life());
+        PlanetLevel level = make(helper, recipe);
+        var source = level.getChunkSource().getGenerator().getBiomeSource();
+        var sampler = level.getChunkSource().randomState().sampler();
+        Map<Integer, Set<String>> living = new java.util.HashMap<>();
+        for (int x = -800; x <= 800; x += 100) for (int z = -800; z <= 800; z += 100) {
+            var biome = source.getNoiseBiome(x >> 2, 20, z >> 2, sampler);
+            int region = dev.primordia.neoforge.worldgen.RegionBiomes.regionOf(biome);
+            helper.assertTrue(region == PlanetLevel.region(source, x >> 2, z >> 2), "The biome at " + x + ", " + z + " says which region it is: " + biome);
+            if (living.containsKey(region)) continue;
+            Set<String> ids = new java.util.HashSet<>();
+            for (Niche n : dev.primordia.neoforge.wild.spawn.NicheSpecies.resolve(level, biome).niches()) if (n.context() == Niche.Context.LAND)
+                ids.add(WildSpawns.designForNiche(level, SpawnProbe.biomeId(biome), biome, n).id().toString());
+            for (int slot = 0; slot < WildSpawns.SPECIES_PER_BIOME; slot++) // a nest or a giant is one of the same
+                helper.assertTrue(ids.contains(WildSpawns.designFor(level, SpawnProbe.biomeId(biome), biome, slot).id().toString()), "Slot " + slot + " is a creature of region " + region);
+            living.put(region, ids);
+        }
+        Set<String> every = new java.util.HashSet<>();
+        for (var e : living.entrySet()) {
+            helper.assertTrue(e.getValue().size() >= 2, "Region " + e.getKey() + " has prey and a hunter: " + e.getValue());
+            for (String id : e.getValue()) helper.assertTrue(every.add(id), id + " lives in one region");
+        }
+        List<String> known = species(level);
+        helper.assertTrue(living.size() == 3 && known.size() == recipe.life().species() && known.containsAll(every), "The lens counts them all: " + living + " of " + known);
+        Set<String> found = spawned(level);
+        helper.assertTrue(!found.isEmpty() && known.containsAll(found), "What spawns is what the lens counts: " + found + " of " + known);
+        RuntimePlanets.drop(server, recipe.id());
+        helper.startSequence().thenWaitUntil(() -> assertClosed(helper, recipe.id())).thenSucceed();
+    }
+
+    /** Creatures made for planets are sound: hunters eat meat and take on their prey, grazers don't, all can move, and swimmers swim. */
+    @GameTest(template = "floor", batch = "runtime_planet_natives")
+    public static void nativesFitTheirPlaces(GameTestHelper helper) {
+        var parts = dev.primordia.neoforge.data.PartDataLoader.INSTANCE;
+        Set<String> ids = new java.util.HashSet<>(), worn = new java.util.HashSet<>();
+        int hunts = 0, takes = 0;
+        for (var star : dev.primordia.core.galaxy.Galaxy.generate(42, 100).stars().subList(1, 13)) for (PlanetRecipe r : dev.primordia.core.galaxy.StarPlanets.roll(star)) {
+            if (r.life().isNone()) continue;
+            Map<Integer, Double> prey = new java.util.HashMap<>();
+            for (var n : dev.primordia.core.wild.PlanetNatives.of(r)) {
+                var g = WildSpawns.designForNative(r, n);
+                String who = r.kind() + ", " + n + ", " + g.name();
+                var body = dev.primordia.core.part.StatCalculator.profile(g, parts);
+                helper.assertTrue(g.equals(WildSpawns.designForNative(r, n)) && ids.add(g.id().toString()), "One of a kind, and always the same: " + who);
+                helper.assertTrue(dev.primordia.core.wild.WildDesigns.valid(g, parts), "Sound: " + who);
+                g.parts().forEach(p -> worn.add(p.partId()));
+                var diet = dev.primordia.core.progress.Diet.of(g, parts);
+                switch (n.role()) {
+                    case PREY -> {
+                        helper.assertTrue(diet != dev.primordia.core.progress.Diet.CARNIVORE && diet != dev.primordia.core.progress.Diet.NONE, "Eats plants: " + who + ", " + diet);
+                        prey.merge(n.home(), body.stats().health(), Math::min);
+                    }
+                    case HUNTER -> {
+                        helper.assertTrue(diet == dev.primordia.core.progress.Diet.CARNIVORE, "Eats meat: " + who + ", " + diet);
+                        hunts++;
+                        if (dev.primordia.core.wild.FoodChain.takesOn(body.stats().health(), 2, prey.get(n.home()))) takes++;
+                    }
+                    case SWIMMER -> helper.assertTrue(body.abilities().contains(dev.primordia.core.companion.Abilities.SWIM), "Swims: " + who);
+                }
+            }
+        }
+        helper.assertTrue(hunts > 20 && takes >= hunts * 0.95, "Two hunters take on what grazes in their region: " + takes + " of " + hunts);
+        for (PlanetFamily f : PlanetFamily.values()) if (f == PlanetFamily.MYCEL || f == PlanetFamily.MAMMOTH)
+            helper.assertTrue(worn.stream().anyMatch(p -> p.startsWith("primordia:" + f.id)), "The " + f.id + " family is worn");
+        helper.assertTrue(worn.size() > 60, "They wear many parts: " + worn.size());
+        helper.succeed();
+    }
+
     private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> biome(String name) {
         return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(dev.primordia.neoforge.Primordia.MODID, name));
     }

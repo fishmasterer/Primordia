@@ -20,6 +20,8 @@ import dev.primordia.core.voyage.ShipDesign;
 import dev.primordia.core.voyage.ShipPart;
 import dev.primordia.core.voyage.ShipRules;
 
+import dev.primordia.core.wild.GroundTints;
+import dev.primordia.core.wild.PlanetNatives;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
@@ -47,6 +49,7 @@ public final class GalaxyTests {
         camera();
         starPlanets();
         lives();
+        natives();
         System.out.println("Galaxy tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -374,6 +377,35 @@ public final class GalaxyTests {
         for (Climate c : Climate.values()) check("something can live where it is " + c, !PlanetLives.families(c, List.of(), false).isEmpty());
         check("sea life needs a sea", !PlanetLives.families(Climate.MILD, List.of(), false).contains(PlanetFamily.ABYSSAL)
                 && PlanetLives.families(Climate.MILD, List.of(), true).contains(PlanetFamily.ABYSSAL));
+    }
+
+    /** Every region of a living planet has a plant eater and a hunter, a sea has a swimmer, and gravity picks their bodies. */
+    private static void natives() {
+        boolean fed = true, told = true, apart = true, tinted = true, bodies = true;
+        int several = 0, alive = 0;
+        List<Star> some = Galaxy.generate(42, 300).stars().stream().filter(s -> s.role() == Star.Role.NONE).limit(25).toList();
+        for (Star s : some) for (PlanetRecipe r : StarPlanets.roll(s)) {
+            for (String b : r.script().groundBlocks()) tinted &= GroundTints.known(b);
+            tinted &= GroundTints.known(r.palette().rock()) && GroundTints.known(r.palette().surface());
+            if (r.life().isNone()) { told &= r.life().homes().isEmpty(); continue; }
+            alive++;
+            var all = PlanetNatives.of(r);
+            told &= all.size() == r.life().species() && all.equals(PlanetNatives.of(r)) && r.life().homes().contains(PlanetNatives.SEA) == r.sea();
+            if (r.life().homes().stream().filter(h -> h >= 0).count() > 1) several++;
+            for (int region = 0; region <= r.script().regions().size(); region++) {
+                var here = PlanetNatives.on(r, region);
+                fed &= here.stream().anyMatch(n -> n.role() == PlanetNatives.Role.PREY) && here.stream().anyMatch(n -> n.role() == PlanetNatives.Role.HUNTER);
+            }
+            var prey = all.stream().filter(n -> n.role() == PlanetNatives.Role.PREY).map(PlanetNatives.Native::plan).toList();
+            apart &= new HashSet<>(prey).size() == prey.size();
+            for (var n : all) bodies &= !(r.gravity() < 0.5 && Set.of("tank", "brute").contains(n.plan())) && !(r.gravity() > 1.1 && Set.of("hopper", "strider").contains(n.plan()));
+        }
+        check("every region has something to eat plants and something to eat it", fed);
+        check("a recipe says how many species it has, and has a swimmer where there is a sea", told);
+        check("no two plant eaters of a planet have one body plan", apart);
+        check("light worlds have no heavyweights and heavy ones no stilts", bodies);
+        check("most planets have several homes: " + several + " of " + alive, several > alive * 0.8);
+        check("the colour of every block a planet's ground is made of is known", tinted);
     }
 
     private static void check(String what, boolean ok) {

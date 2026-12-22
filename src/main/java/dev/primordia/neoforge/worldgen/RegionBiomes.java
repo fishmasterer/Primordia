@@ -20,7 +20,7 @@ import java.util.stream.Stream;
  * to its sky. They differ only in the colours a client is told to give them ({@link PlanetAir}), so the planet's
  * creatures, ores and caves are the same in all of them.
  */
-final class RegionBiomes extends BiomeSource {
+public final class RegionBiomes extends BiomeSource {
     static final MapCodec<RegionBiomes> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Biome.CODEC.listOf().fieldOf("biomes").forGetter(s -> s.biomes),
             TerrainScriptFunction.SCRIPT.codec().fieldOf("script").forGetter(s -> s.script)
@@ -57,6 +57,13 @@ final class RegionBiomes extends BiomeSource {
     @Override
     public Holder<Biome> getNoiseBiome(int x, int y, int z, Climate.Sampler sampler) {
         return biomes.get(region(x, z));
+    }
+
+    /** Which region a {@code rolled_*} biome is for: 0 for the planet's own ground, and for any other biome. */
+    public static int regionOf(Holder<Biome> biome) {
+        String name = biome.unwrapKey().map(k -> k.location().getPath()).orElse("");
+        for (int i = 1; i <= dev.primordia.core.terrain.Region.MOST; i++) if (name.startsWith("rolled_") && name.endsWith("_" + (i + 1))) return i;
+        return 0;
     }
 
     /** Which region a column is in, by its place in four-block steps: 0 for the planet's own ground. */

@@ -34,7 +34,8 @@ public final class PlanetRecipes {
             Codec.INT.fieldOf("species").forGetter(PlanetRecipe.Life::species),
             Codec.BOOL.optionalFieldOf("apex", false).forGetter(PlanetRecipe.Life::apex),
             Codec.INT.optionalFieldOf("lair_x", 0).forGetter(PlanetRecipe.Life::lairX),
-            Codec.INT.optionalFieldOf("lair_z", 0).forGetter(PlanetRecipe.Life::lairZ)
+            Codec.INT.optionalFieldOf("lair_z", 0).forGetter(PlanetRecipe.Life::lairZ),
+            Codec.INT.listOf().optionalFieldOf("homes", java.util.List.of()).forGetter(PlanetRecipe.Life::homes) // none in recipes from before creatures had home regions
     ).apply(i, PlanetRecipe.Life::new));
 
     private static final Codec<PlanetRecipe> FIELDS = RecordCodecBuilder.create(i -> i.group(
