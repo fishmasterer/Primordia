@@ -1,7 +1,7 @@
 {
   "kind": "shield",
   "name": "Ward shield",
-  "description": "Puts the Ward shield on your belt. While up it takes half off every hit, mends the hull out of a fight, and drains energy. Salvaged from a downed Corsair.",
+  "description": "Puts the Ward shield on your belt. While up its pool, half the hull, takes hits first and refills after 6 quiet seconds; it mends the hull out of a fight, and drains energy. Salvaged from a downed Corsair.",
   "class": "A",
   "mass": 2,
   "power": 1,

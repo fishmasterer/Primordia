@@ -98,7 +98,7 @@ public final class Warps {
     /** Ticks this ship's drive takes to spool now, by the power the DRIVE system has; twice that when crippled. */
     static int spool(ShipEntity ship) {
         var wants = ship.powerWanted();
-        var now = ship.power();
+        var now = ship.running(); // a pip knocked out of the drive slows the spool
         int t = StarTravel.spoolTicks(PowerRules.share(now, wants, PowerSystem.DRIVE), PowerRules.boost(now, wants, PowerSystem.DRIVE));
         return t * (ship.crippled() ? dev.primordia.core.voyage.ShipRules.CRIPPLED_SPOOL : 1);
     }

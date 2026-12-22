@@ -3,7 +3,9 @@ package dev.primordia.neoforge.voyage;
 import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.ShipMesh;
 import dev.primordia.core.voyage.VoyageRules;
+import dev.primordia.core.voyage.ship.Combat;
 import dev.primordia.core.voyage.ship.ModuleKind;
+import dev.primordia.core.voyage.ship.PowerSystem;
 import dev.primordia.core.voyage.ship.PowerRules;
 import dev.primordia.core.voyage.ship.ShipBody;
 import dev.primordia.core.voyage.ship.ShipJob;
@@ -87,6 +89,10 @@ public class ShipEntity extends LivingEntity {
     /** What the dry dock is building on it: the kind, the steps done and the ship wanted, or "" ({@link ShipJob}). */
     private static final EntityDataAccessor<Boolean> DATA_CRIPPLED = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<String> DATA_WORK = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.STRING);
+    /** What the Ward shield's pool holds ({@link Combat}), or -1 for full: the crew's HUD shows it. Not saved: it starts full. */
+    private static final EntityDataAccessor<Float> DATA_SHIELD = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.FLOAT);
+    /** Pips knocked out of each system, three bits each in {@link PowerSystem} order: the pilot's own game flies by them too. */
+    private static final EntityDataAccessor<Integer> DATA_KNOCKED = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
 
     /** The belt's cooldowns and who holds what (server). */
     final ShipTools.State belt = new ShipTools.State();
@@ -355,9 +361,87 @@ public class ShipEntity extends LivingEntity {
         return PowerRules.Sharing.unpack(entityData.get(DATA_POWER)).orElseGet(() -> PowerRules.standard(wants, stats.powerMade()));
     }
 
-    /** What the sharing does to the ship. */
+    /** What the sharing does to the ship, with any pips a hit has knocked out taken away. */
     public PowerRules.Effect powered() {
-        return PowerRules.effect(power(), wants);
+        return PowerRules.effect(running(), wants);
+    }
+
+    /** The pips each system runs on now: its share, less any knocked out. */
+    public PowerRules.Sharing running() {
+        PowerRules.Sharing s = power();
+        for (PowerSystem sys : PowerSystem.values()) s = s.with(sys, Combat.running(s.of(sys), knocked(sys)));
+        return s;
+    }
+
+    // ---- the shield pool and knocked-out systems ---------------------------------------------------------------
+
+    /** What the Ward shield's pool holds when full. */
+    public float shieldMax() {
+        return Combat.capacity(stats.shield(), getMaxHealth());
+    }
+
+    /** What it holds now. */
+    public float shieldPool() {
+        float v = entityData.get(DATA_SHIELD);
+        return v < 0 ? shieldMax() : Math.min(v, shieldMax());
+    }
+
+    void setShieldPool(float v) {
+        entityData.set(DATA_SHIELD, Math.max(0, Math.min(shieldMax(), v)));
+    }
+
+    /** Pips knocked out of a system now. */
+    public int knocked(PowerSystem sys) {
+        return entityData.get(DATA_KNOCKED) >>> 3 * sys.ordinal() & 7;
+    }
+
+    /** When each knocked-out pip comes back, by system, in ticks of this body's life (server). */
+    private final java.util.Map<PowerSystem, java.util.List<Integer>> knocks = new java.util.EnumMap<>(PowerSystem.class);
+
+    /** Knocks a pip out of a system for {@link Combat#KNOCK_TICKS}, if it has any left to lose (server). */
+    public boolean knock(PowerSystem sys) {
+        var list = knocks.computeIfAbsent(sys, k -> new java.util.ArrayList<>());
+        if (list.size() >= Combat.MOST_KNOCKED || power().of(sys) - list.size() <= 0) return false;
+        list.add(tickCount + Combat.KNOCK_TICKS);
+        syncKnocks();
+        return true;
+    }
+
+    /** Once a second: knocked-out pips come back in time, faster with crew at the engine station (server). */
+    void mendKnocks(boolean station) {
+        if (knocks.isEmpty()) return;
+        int step = station ? Combat.STATION_MENDS * 20 - 20 : 0; // a second passes; the station makes it four
+        boolean changed = false;
+        for (var list : knocks.values()) {
+            if (step > 0) list.replaceAll(t -> t - step);
+            changed |= list.removeIf(t -> t <= tickCount);
+        }
+        knocks.values().removeIf(java.util.List::isEmpty);
+        if (changed) syncKnocks();
+    }
+
+    private void syncKnocks() {
+        int packed = 0;
+        for (var e : knocks.entrySet()) packed |= Math.min(7, e.getValue().size()) << 3 * e.getKey().ordinal();
+        entityData.set(DATA_KNOCKED, packed);
+    }
+
+    /** The system whose module is nearest a point in the world, of those that draw power; empty for a ship with none. */
+    public java.util.Optional<PowerSystem> nearestSystem(Vec3 at) {
+        PowerSystem best = null;
+        double bestD = Double.MAX_VALUE;
+        for (var placed : design.modules()) {
+            var sys = placed.variant().flatMap(PowerSystem::of);
+            if (sys.isEmpty()) continue;
+            double[] m = ShipMesh.middle(design, placed);
+            Vec3 w = position().add(new Vec3(m[0], m[1], m[2]).yRot(-getYRot() * net.minecraft.util.Mth.DEG_TO_RAD));
+            double d = w.distanceToSqr(at);
+            if (d < bestD) {
+                bestD = d;
+                best = sys.get();
+            }
+        }
+        return java.util.Optional.ofNullable(best);
     }
 
     /** Shares the power out (server). A sharing this ship can't have changes nothing. */
@@ -434,6 +518,8 @@ public class ShipEntity extends LivingEntity {
         b.define(DATA_WORK, "");
         b.define(DATA_DOCKED, 0);
         b.define(DATA_CRIPPLED, false);
+        b.define(DATA_SHIELD, -1f);
+        b.define(DATA_KNOCKED, 0);
     }
 
     @Override
@@ -1256,6 +1342,17 @@ public class ShipEntity extends LivingEntity {
     /** The tick energy was last spent, and the tank as it was last second, in hundredths (-1 at first): the reactor refills only after a quiet spell. Not saved. */
     int spentAt = 0, energyWas = -1;
 
+    /** As if the last hit were long ago, so the shield refills from the next second. */
+    public void forTestsCalm() {
+        lastHit = tickCount - 10000;
+    }
+
+    /** Every knocked-out pip comes back now. */
+    public void forTestsMendKnocks() {
+        knocks.clear();
+        syncKnocks();
+    }
+
     /** As if nothing had been spent for the whole quiet spell, so the reactor refills from the next second. */
     public void forTestsQuiet() {
         spentAt = tickCount - dev.primordia.core.voyage.ship.StarTravel.QUIET_SECONDS * 20;
@@ -1328,9 +1425,23 @@ public class ShipEntity extends LivingEntity {
                 || source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) return false;
         if (source.getEntity() != null && hasPassenger(source.getEntity()) || crippled()) return false;
         if (level() instanceof ServerLevel sl && ShipTools.spared(sl.getServer(), this, source.getEntity())) return false;
-        // The Ward shield takes half off every hit, and the hull only mends once the fight has been quiet a while.
-        amount = dev.primordia.core.voyage.VoidRules.afterWard(amount, wardUp() ? stats.shield() : 0);
+        // A raised Ward shield's pool takes the hit first, at the weapon's rate against shields; what it can't hold
+        // reaches the hull at the rate against hulls. The pool and the hull only mend once the fight has been quiet a while.
+        Combat.Kind kind = source instanceof ShipShot shot ? Combat.kind(shot.weapon) : Combat.Kind.PLAIN;
+        Combat.Hit hit = Combat.hit(amount, kind, wardUp() ? shieldPool() : 0);
         lastHit = tickCount;
+        if (hit.shield() > 0 && level() instanceof ServerLevel) {
+            setShieldPool(shieldPool() - hit.shield());
+            if (hit.broke()) ShipTools.shieldBroke(this);
+        }
+        amount = hit.hull();
+        if (level() instanceof ServerLevel sl && random.nextDouble() < Combat.knockChance(kind, amount, getMaxHealth())) {
+            Vec3 from = source.getSourcePosition() != null ? source.getSourcePosition() : position();
+            // EM is made to stop a ship: it goes for the engines first. Anything else knocks out the system nearest the shot.
+            if (kind != Combat.Kind.EM || !knock(PowerSystem.ENGINES)) nearestSystem(from).ifPresent(this::knock);
+            if (kind == Combat.Kind.EM) ShipTools.lanced(sl, this, source);
+        }
+        if (amount <= 0) return hit.shield() > 0 || kind == Combat.Kind.EM;
         if (!super.hurt(source, amount)) return false;
         Rides.hit(this, amount / getMaxHealth());
         if (amount > 0 && level() instanceof ServerLevel sl) dev.primordia.neoforge.voyage.space.Warps.knocked(sl.getServer(), getUUID());

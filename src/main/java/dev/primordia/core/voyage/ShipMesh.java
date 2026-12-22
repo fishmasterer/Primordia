@@ -634,6 +634,11 @@ public final class ShipMesh {
                 raw(b, -1, 0.5f, -1, 1, 2, 1, Mat.HULL);
                 raw(b, -3.5f, -0.5f, -3, 3.5f, 0.5f, 3, Mat.TRIM);
             }
+            case STATIC_LANCE -> {
+                raw(b, -1, 1, -7, 1, 3, 1, Mat.TRIM);
+                raw(b, -0.5f, 1.5f, 1, 0.5f, 2.5f, 3, Mat.GLOW);
+                rawPair(b, 1, 1.5f, -6, 2, 2.5f, -4, Mat.CORE);
+            }
             case REPAIR_PACK -> {
                 raw(b, -2, 0, -2.5f, 2, 3, 2.5f, Mat.HULL);
                 raw(b, -2.2f, 1.2f, -0.5f, 2.2f, 1.9f, 0.5f, Mat.TRIM);

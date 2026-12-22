@@ -1,0 +1,129 @@
+package dev.primordia.core.voyage.ship;
+
+import dev.primordia.core.voyage.ShipPart;
+
+/**
+ * How ships fight (parts-and-flight.md section 3): the Ward shield as a pool that takes hits and refills after a quiet
+ * spell, weapons of kinds that are strong on shields or on hulls, missiles that must hold a lock, and hits that knock
+ * pips out of the system nearest where they land until they mend. Pure; the game side is {@code ShipEntity.hurt} and
+ * {@code ShipTools}.
+ */
+public final class Combat {
+    private Combat() {}
+
+    // ---- weapon kinds -----------------------------------------------------------------------------------------
+
+    /**
+     * What a weapon does to a shield and to a hull, as times its damage.
+     *
+     * @param vsShield times its damage against a raised shield's pool
+     * @param vsHull   times its damage against the hull
+     */
+    public enum Kind {
+        /** Light: strong on shields. */
+        LASER(1.5, 0.7),
+        /** Slugs and pulses: strong on hulls. */
+        BALLISTIC(0.6, 1.3),
+        /** Locks on, then chases. */
+        MISSILE(1.0, 1.1),
+        /** Hurts no hull and no shield: it knocks pips out of a system, to stop a ship. */
+        EM(0, 0),
+        /** Anything that isn't a ship's weapon: a creature's bite, a fall of rocks. */
+        PLAIN(1, 1);
+
+        public final double vsShield, vsHull;
+
+        Kind(double vsShield, double vsHull) {
+            this.vsShield = vsShield;
+            this.vsHull = vsHull;
+        }
+    }
+
+    /** The kind of a belt weapon: Spore's laser line is light, its pulse line and the bomb slugs, the Seeker a missile. */
+    public static Kind kind(ShipPart weapon) {
+        return switch (weapon) {
+            case BEAM -> Kind.LASER;
+            case PULSE_CANNON, GROUND_BOMB -> Kind.BALLISTIC;
+            case SEEKER -> Kind.MISSILE;
+            case STATIC_LANCE -> Kind.EM;
+            default -> Kind.PLAIN;
+        };
+    }
+
+    // ---- the shield pool --------------------------------------------------------------------------------------
+
+    /** Seconds without a hit before a raised shield starts to refill. */
+    public static final int SHIELD_CALM_SECONDS = 6;
+    /** A raised shield at full power refills this share of its pool a second. */
+    public static final double SHIELD_REFILL = 0.08;
+
+    /**
+     * How much a shield's pool holds: the module's {@code shield} as hundredths of the hull. A Ward shield of 50 on a ship
+     * of 80 hull holds 40.
+     */
+    public static float capacity(int shield, float maxHull) {
+        return Math.max(0, shield) / 100f * Math.max(0, maxHull);
+    }
+
+    /** What a raised shield puts back in one second once it has been quiet, by the power the SHIELD system has. */
+    public static float refill(float capacity, double share, int boost) {
+        double s = Math.max(0, Math.min(1, share));
+        return (float) (capacity * SHIELD_REFILL * (0.5 + 0.5 * s) * (1 + 0.25 * Math.max(0, Math.min(PowerRules.BOOST, boost))));
+    }
+
+    /**
+     * What one hit does.
+     *
+     * @param shield what it took off the pool
+     * @param hull   what gets through to the hull
+     * @param broke  it emptied the pool
+     */
+    public record Hit(float shield, float hull, boolean broke) {}
+
+    /**
+     * A hit on a ship: a raised pool takes it first, at the weapon's rate against shields, and only what the pool can't
+     * hold gets through, at the rate against hulls. With the pool empty or down the hull takes it all.
+     *
+     * @param pool what the raised shield holds now, 0 when it is down
+     */
+    public static Hit hit(float amount, Kind k, float pool) {
+        if (amount <= 0) return new Hit(0, 0, false);
+        if (pool <= 0 || k.vsShield <= 0) return new Hit(0, (float) (amount * k.vsHull), false);
+        float onShield = (float) (amount * k.vsShield);
+        if (onShield <= pool) return new Hit(onShield, 0, false);
+        float through = (onShield - pool) / onShield; // the share of the hit the pool couldn't hold
+        return new Hit(pool, (float) (amount * through * k.vsHull), true);
+    }
+
+    // ---- missiles ---------------------------------------------------------------------------------------------
+
+    /** Ticks a target must stay near the crosshair before a missile locks and goes. */
+    public static final int LOCK_TICKS = 40;
+
+    // ---- system damage ----------------------------------------------------------------------------------------
+
+    /** Ticks a knocked-out pip stays out, and how much faster crew at the engine station mend it. */
+    public static final int KNOCK_TICKS = 400, STATION_MENDS = 4;
+    /** Pips one system can lose at a time. */
+    public static final int MOST_KNOCKED = 3;
+
+    /**
+     * The chance a hit that got through the shield knocks a pip out of the system nearest where it struck: a tenth, and
+     * more for a big hit, never over half. An EM weapon always does.
+     */
+    public static double knockChance(Kind k, float hull, float maxHull) {
+        if (k == Kind.EM) return 1;
+        if (hull <= 0 || maxHull <= 0) return 0;
+        return Math.min(0.5, 0.1 + 2.0 * hull / maxHull);
+    }
+
+    /** The pips a system runs on while some are knocked out: never under nothing. */
+    public static int running(int pips, int knocked) {
+        return Math.max(0, pips - Math.max(0, knocked));
+    }
+
+    /** Whether a ship whose ENGINES lost this many pips is stopped dead: all it wants, and at least one. */
+    public static boolean stopped(int enginesWanted, int knocked) {
+        return knocked >= Math.max(1, enginesWanted);
+    }
+}

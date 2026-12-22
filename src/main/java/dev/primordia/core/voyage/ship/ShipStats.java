@@ -9,7 +9,7 @@ import dev.primordia.core.voyage.ship.ShipLayout.Placed;
  * The scale is set so that every ship from before modules keeps exactly the numbers it had.
  *
  * @param mass        everything aboard that has weight
- * @param shield      the share of a hit the Ward shield takes off while it is up, in hundredths
+ * @param shield      what the Ward shield's pool holds while it is up, in hundredths of the hull ({@code Combat#capacity})
  * @param cargo       item slots, in rows of nine
  * @param pens        slots only creatures use
  * @param tank        whole units of energy held
