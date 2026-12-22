@@ -1,0 +1,14 @@
+{
+  "model": "primordia:parts/eyes_lantern",
+  "slot": "eyes",
+  "socket": "surface",
+  "complexity": 3,
+  "cost": 24,
+  "reach": 0.1,
+  "stats": {
+    "perception": 3
+  },
+  "unlock": {
+    "type": "alien"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "model": "primordia:parts/leg_stilt",
+  "slot": "leg",
+  "socket": "side",
+  "complexity": 8,
+  "cost": 55,
+  "reach": 1.2,
+  "stats": {
+    "speed": 0.03,
+    "jump": 0.03
+  },
+  "unlock": {
+    "type": "alien"
+  }
+}

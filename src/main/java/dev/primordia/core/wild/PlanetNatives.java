@@ -8,6 +8,7 @@ import dev.primordia.core.genome.Paint;
 import dev.primordia.core.genome.PartPlacement;
 import dev.primordia.core.genome.PartShape;
 import dev.primordia.core.genome.SpineSegment;
+import dev.primordia.core.look.BodyKit;
 import dev.primordia.core.look.CreatureLook;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.part.PartLookup;
@@ -206,9 +207,12 @@ public final class PlanetNatives {
         double leggy = body.legLong() * around(r, 1, 0.08) * (1 + 0.25 * light - 0.35 * heavy), thick = body.legWide() * (1 - 0.15 * light + 0.35 * heavy);
         List<SpineSegment> spine = new ArrayList<>();
         for (double[] s : body.spine()) spine.add(new SpineSegment(s[0], s[1] < CreatureLook.NO_TAIL ? s[1] : Math.min(0.7, s[1] * (s[0] >= 0.9 ? size : girth)), s[2]));
-        PartShape legs = PartShape.DEFAULT.withLength(leggy).withWidth(thick);
+        PartShape legs = PartShape.DEFAULT.withLength(leggy).withWidth(thick).withBend(body.legBend());
         PartShape arms = PartShape.DEFAULT.withLength(body.armLong() * around(r, 1, 0.08)).withBend(-1);
         List<PartPlacement> worn = new ArrayList<>();
+        // Its sculpted body, if it has one, in place of the plain boxes: as big as the species, and as broad.
+        PartDefinition kit = part(lookup, BodyKit.PREFIX + body.name());
+        if (kit != null) worn.add(new PartPlacement(kit.id(), 0.5, 0, Vec3.ZERO, Math.max(0.5, Math.min(1.5, size)), false, PartShape.DEFAULT.withWidth(girth / size)));
         String leg = one(r, looks.legs()), arm = one(r, looks.arms()), mouth = one(r, hunts ? looks.meat() : looks.plants()), eyes = one(r, looks.eyes());
         for (double at : body.legs()) put(worn, lookup, leg, at, 90, size, legs);
         for (double at : body.arms()) put(worn, lookup, arm, at, 95, size, arms);

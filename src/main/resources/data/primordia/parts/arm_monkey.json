@@ -1,0 +1,15 @@
+{
+  "model": "primordia:parts/arm_monkey",
+  "slot": "arm",
+  "socket": "side",
+  "complexity": 6,
+  "cost": 45,
+  "reach": 0.75,
+  "stats": {
+    "attack": 1,
+    "perception": 1
+  },
+  "unlock": {
+    "type": "alien"
+  }
+}

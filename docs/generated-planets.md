@@ -51,10 +51,13 @@ herds and a hunter that comes in twos and threes and lives off it; a sea has a s
 two plant eaters. The recipe's life keeps the regions that have creatures as `homes`, and the biome a creature spawns in says
 which region it is, so nothing turns up outside its home. A region under 4% of the planet shares the first home's creatures.
 
-- **Bodies.** On land every species is an `AlienBody`: upright walkers and ganglers, apes and monkeys, centaurs,
-  harvesters, rearers, waders, haulers and prowlers, none of which live on the home planet. They are sound but may be
-  larger than a player's creature (`WildDesigns.sound`). Never add one to `BodyPlan.ALL`: that list deals out the home
-  planet's species.
+- **Bodies.** On land every species is an `AlienBody`: a crested strider (walker), an ape, a monkey, a mask stag
+  (centaur), a lantern pod on six stilts (harvester), a hooded rearer, a shell hauler and a sabre prowler, none of which
+  live on the home planet. Each wears a sculpted body (`BodyKit`, a body part named `kit_<body>` drawn by
+  `tools/art/redesign/alien_bodies.py`) in place of the seven plain boxes: its own head, torso, neck and tail, painted as
+  one skin, riding the same rig. Bones named `altA0_`, `altA1_` are crests and horns of which a species has one, and
+  `meat_` or `plant_` bones follow its diet, so two species on one body differ. They are sound but may be larger than a
+  player's creature (`WildDesigns.sound`). Never add one to `BodyPlan.ALL`: that list deals out the home planet's species.
 - **Parts.** A creature is composed whole, not dealt from everything there is. Each body lists the legs, arms, mouths and
   eyes that look right on it (`AlienBody.Looks`), at the size that fits its face, and wears one standout piece at most:
   one from its list, or about one time in three its planet family's. Look at a body with every part you add to its list.

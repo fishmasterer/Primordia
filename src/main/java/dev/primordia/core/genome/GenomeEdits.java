@@ -56,14 +56,11 @@ public final class GenomeEdits {
             Map.entry("torso_segments", new double[]{0.3, 0, 0, 0}),
             Map.entry("torso_ruff", new double[]{0.74, 0, 0, 0}),
             Map.entry("torso_belly", new double[]{0.45, 180, 0, 0}),
-            Map.entry("head_mane", new double[]{0.93, 0, 0, 0}),
-            Map.entry("ears_side", new double[]{0.9, 88, 1, 0}),
             Map.entry("eyes_almond", new double[]{0.95, 50, 1, 0}),
             Map.entry("eyes_dot", new double[]{0.95, 50, 1, 0}),
             Map.entry("eyes_beads", new double[]{0.95, 50, 1, 0}),
-            Map.entry("back_crystals", new double[]{0.55, 0, 0, 0}),
-            Map.entry("back_sacs", new double[]{0.5, 0, 0, 0}),
-            Map.entry("back_fronds", new double[]{0.5, 0, 0, 0}));
+            Map.entry("eyes_lantern", new double[]{0.95, 50, 1, 0}),
+            Map.entry("eyes_orb", new double[]{0.95, 50, 1, 0}));
 
     /** Whether part {@code i} is ranged but another ranged part before it is the body's shot ({@code Shot.live}). */
     public static boolean shotWaits(Genome g, int i, dev.primordia.core.part.PartLookup parts) {

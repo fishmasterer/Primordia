@@ -241,7 +241,10 @@ public final class CreatureLook {
         }
         Img atlas = new Img(width, height), glow = new Img(width, height);
         int[][] ramps = {Ramp.of(g.paint().base()), Ramp.of(g.paint().accent()), Ramp.of(g.paint().detail())};
-        if (BodyPainter.calm(g.paint().pattern())) for (int i = 0; i < ramps.length; i++) ramps[i] = Ramp.soft(ramps[i]);
+        // A sculpted body is shaded by hand in all nine tones, so it keeps the whole ramp; the plain boxes of a calm
+        // skin get a softer one.
+        boolean sculptedBody = used.keySet().stream().anyMatch(BodyKit::is);
+        if (BodyPainter.calm(g.paint().pattern()) && !sculptedBody) for (int i = 0; i < ramps.length; i++) ramps[i] = Ramp.soft(ramps[i]);
 
         List<Piece> pieces = new ArrayList<>();
         int along = 0;
@@ -274,6 +277,7 @@ public final class CreatureLook {
             look.sheetAt.put(e.getKey(), pos);
             look.arts.put(e.getKey(), e.getValue());
         }
+        look.kit = BodyKit.of(g, parts, look.arts, seed);
         return look;
     }
 
@@ -299,6 +303,10 @@ public final class CreatureLook {
     }
 
     private boolean anyGlowParts;
+    private BodyKit kit;
+
+    /** The sculpted body this creature wears in place of the plain kit, or null ({@link BodyKit}). */
+    public BodyKit kit() { return kit; }
 
     /** The seed for this body's idle quirk timers (blinks, sniffs, grazing). */
     public long seed() { return seed; }
@@ -343,12 +351,18 @@ public final class CreatureLook {
         int sleepSide = life.sleepSide();
         double dreaming = CreatureRig.dream(life.seed(), t) * life.rest();
 
+        // A sculpted body is drawn on the same frames as the boxes, once the head's pose is known.
+        record Sculpted(String group, Frame at, double longer) {}
+        List<Sculpted> sculpted = new ArrayList<>();
+        Map<String, Frame> groupAt = new HashMap<>();
+
         // Spine pieces follow the posed spine.
         for (Piece p : pieces) {
             if (p.s0 < 0 || p.kind == Kind.HEAD || p.kind == Kind.NECK || p.kind == Kind.TAIL1 && tailless()) continue;
             Vec3 a = spine.pointAt(p.s0), b = spine.pointAt(p.s1);
             int dropPx = p.kind == Kind.HIPS ? 0 : 0;
-            spineBox(out, p, a, b, dropPx);
+            if (kit != null) sculpted.add(new Sculpted(group(p.kind), pieceFrame(a, b), 1));
+            else spineBox(out, p, a, b, dropPx);
         }
 
         // Tail past the spine's end: rises, sways, and the tip lags (follow-through).
@@ -384,7 +398,9 @@ public final class CreatureLook {
             Vec3 d = BodyMesher.rotate(dir, side, -tilt * follow);   // tip up
             d = BodyMesher.rotate(d, Vec3.UP, (wag + 0.6 * bend) * follow).normalize();
             Vec3 end = joint.add(d.scale(p.d * PX));
-            if (!tailless()) spineBox(out, p, end, joint, 0);
+            if (tailless()) { }
+            else if (kit != null) sculpted.add(new Sculpted(group(k), pieceFrame(end, joint), 1));
+            else spineBox(out, p, end, joint, 0);
             joint = end.sub(d.scale(PX));
             dir = d;
             tailEnd = end;
@@ -438,12 +454,50 @@ public final class CreatureLook {
         Vec3 neckTop = spine.pointAt(neck.s1).add(Vec3.UP.scale(headRaisePx * PX * 0.6 + breathe - reachDown));
         Vec3 headCentre = neckTop.add(hz.scale((head.d / 2.0 - 1) * PX)).add(hy.scale(headRaisePx * PX * 0.4));
         Frame headFrame = new Frame(headCentre, hRight, hy, hz);
-        out.add(OrientedBox.skinned(headCentre, hRight, hy, hz, head.w * PX / 2, head.h * PX / 2, head.d * PX / 2,
-                Skin.box(head.u, head.v, head.w, head.h, head.d, head.glow)));
-        if (head.coat) out.add(coat(head, headCentre, hRight, hy, hz));
-        // Neck bridges the chest and the back of the head.
         Vec3 headBack = headCentre.sub(hz.scale((head.d / 2.0 - 1) * PX));
-        spineBox(out, neck, neckBase.add(flatFwd.scale(-PX)), headBack, 0);
+        boolean threat = attack > 0 && !face.downed();
+        if (kit != null) {
+            Vec3 neckFrom = neckBase.add(flatFwd.scale(-PX));
+            sculpted.add(new Sculpted("neck", pieceFrame(neckFrom, headBack), Math.max(1, headBack.sub(neckFrom).length() / (neck.d * PX))));
+            sculpted.add(new Sculpted("head", headFrame, 1));
+            // The model's own motion: its jaw, its clips, and whatever sways or flicks by its name.
+            Map<String, Vec3> bp = new HashMap<>();
+            PartAnim.Clip biteClip = kit.art().anim().clip("bite"), idleClip = kit.art().anim().clip("idle"), flare = kit.art().anim().clip("flare");
+            double jaw = (face.downed() ? 0.25 : 0) + 0.06 * sniff + 0.25 * eatDip * (0.5 - 0.5 * Math.cos(2 * Math.PI * 2.5 * t)) + 0.3 * cheer
+                    + 0.35 * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_BACK)
+                    + 0.2 * life.spent() * (0.5 + 0.5 * Math.sin(2 * Math.PI * 2.5 * t)) + 0.95 * yawn;
+            if (biteClip != null) {
+                if (threat) add(bp, biteClip.sampleFraction(attack), 1);
+            } else {
+                jaw = Math.max(0.7 * biteCurve(attack), jaw);
+            }
+            if (grazer && attack <= 0) jaw += 0.12 * Quirks.chew(seed, t) * (1 - moving);
+            add(bp, Map.of("jaw", new Vec3(-Math.toDegrees(jaw), 0, 0)), 1);
+            if (idleClip != null && !face.downed()) add(bp, idleClip.sample(t), 1);
+            if (flare != null && threat) add(bp, flare.sampleFraction(Math.min(1, attack * 1.6)), 1);
+            if (!face.downed()) {
+                double bristle = Math.max(threat ? Math.min(1, attack * 2) : 0, Math.max(life.windup(), 0.8 * life.hurt()));
+                DetailMotion.add(bp, kit.art().geo().bones(), new DetailMotion.Drive(t, moving, bristle,
+                        life.windup(dev.primordia.core.companion.MoveRules.Pose.HEAD_LOW), life.celebrate(),
+                        motion == null ? 0 : rig.flight(motion), life.rest(), seed ^ 0x51C7));
+                double flick = Quirks.earFlick(seed, t) * (1 - life.rest());
+                Vec3 ear = new Vec3(30 * life.hurt() + 20 * life.rest() - 10 * life.celebrate() + 8 * moving, 0, 18 * flick);
+                for (GeoModel.Bone b : kit.art().geo().bones()) if (b.name().startsWith("ear")) bp.merge(b.name(), ear, Vec3::add);
+            }
+            double girth = kit.size() * kit.wide();
+            for (Sculpted s : sculpted) {
+                groupAt.put(s.group(), s.at());
+                if (!kit.has(s.group())) continue;
+                Vec3 st = s.group().equals("head") ? ONE.scale(kit.size()) : new Vec3(girth, girth, kit.size() * s.longer());
+                pose(out, kit.art(), s.at(), bp, 0, 0, 0, b -> kit.has(b.name()) && kit.art().geo().under(b, s.group()), st);
+            }
+        } else {
+            out.add(OrientedBox.skinned(headCentre, hRight, hy, hz, head.w * PX / 2, head.h * PX / 2, head.d * PX / 2,
+                    Skin.box(head.u, head.v, head.w, head.h, head.d, head.glow)));
+            if (head.coat) out.add(coat(head, headCentre, hRight, hy, hz));
+            // Neck bridges the chest and the back of the head.
+            spineBox(out, neck, neckBase.add(flatFwd.scale(-PX)), headBack, 0);
+        }
         bodyBoxes = out.size();
 
         Set<Integer> drawn = new java.util.HashSet<>();
@@ -452,13 +506,21 @@ public final class CreatureLook {
         // Hand-built parts.
         boolean mouthModel = false;
         List<PartPlacement> placements = genome.parts();
-        boolean threat = attack > 0 && !face.downed();
+        if (kit != null) {
+            // A sculpted head has its own mouth; the mouth part's art stays off it.
+            drawn.add(kit.index());
+            mouthModel = true;
+            for (int i = 0; i < placements.size(); i++) {
+                PartDefinition def = parts.get(placements.get(i).partId()).orElse(null);
+                if (def != null && def.slot().is(PartSlot.MOUTH) && placements.get(i).seg() >= 0.8) drawn.add(i);
+            }
+        }
         for (int i = 0; i < placements.size(); i++) {
             PartPlacement p = placements.get(i);
             PartArt art = arts.get(p.partId());
             PartDefinition def = parts.get(p.partId()).orElse(null);
             if (art == null || def == null) continue;
-            if (def.slot().is(PartSlot.MOUTH) && p.seg() >= 0.8 && !mouthModel) {
+            if (kit == null && def.slot().is(PartSlot.MOUTH) && p.seg() >= 0.8 && !mouthModel) {
                 mouthModel = true;
                 // The jaw hangs just under the head like a chin, leaving room for low, friendly eyes.
                 Frame socket = new Frame(headFrame.at(0, -head.h / 2.0, -head.d / 2.0), hRight, hy, hz);
@@ -513,6 +575,21 @@ public final class CreatureLook {
                 if (rows >= 6 && rows % 3 == 0) row += Math.min(eyeStyle(p.shape()), rows / 3 - 1) * 3;
                 double du = expr.ordinal() * stride[0], dv = row * stride[1];
                 double sin = Math.sin(Math.toRadians(p.angleDeg()));
+                if (kit != null && !kit.eyes().isEmpty()) {
+                    // A sculpted head says where its eyes go.
+                    Vec3 es = ONE.scale(LocomotionLook.size(p.scale()));
+                    for (GeoModel.Bone at : kit.eyes()) {
+                        Vec3 o = at.pivot().scale(kit.size()), r = at.rotation();
+                        Vec3 ex = turn(new Vec3(1, 0, 0), r), ey = turn(new Vec3(0, 1, 0), r), ez = turn(new Vec3(0, 0, -1), r);
+                        for (int side = 1; side >= (Math.abs(o.x()) < 0.01 ? 1 : -1); side -= 2) {
+                            Vec3 m = new Vec3(side, 1, 1);
+                            Frame socket = new Frame(headFrame.at(o.x() * side, o.y(), o.z()), dir(headFrame, mul(ex, m)), dir(headFrame, mul(ey, m)), dir(headFrame, mul(ez, m)));
+                            pose(out, art, socket, Map.of(), du, dv, 0, b -> true, es);
+                        }
+                    }
+                    drawn.add(i);
+                    continue;
+                }
                 if (stalked(art)) {
                     // Stalks stand on top of the head and sway on springs: they lean back as the creature runs,
                     // drift while it stands, and trail a turn of the head.
@@ -556,6 +633,7 @@ public final class CreatureLook {
             PartArt art = arts.get(p.partId());
             PartDefinition def = parts.get(p.partId()).orElse(null);
             if (art == null || def == null || (!def.slot().is(PartSlot.DETAIL) && !def.slot().is(PartSlot.BODY)) || LocomotionLook.tailEnd(art)) continue;
+            if (kit != null && i == kit.index()) continue;
             int handle = (int) Math.round((p.scale() - 1) * 4);
             Map<String, Vec3> bp = new HashMap<>();
             PartAnim.Clip flare = art.anim().clip("flare"), idle = art.anim().clip("idle");
@@ -595,6 +673,7 @@ public final class CreatureLook {
             drawn.add(i);
         }
 
+        int armPairs = 0;
         // Arms with art: upper and lower arm stretch between the swung joints; the hand keeps its pixels and its
         // fingers follow the grip (open as the arm reaches, snapping shut at the end of a strike).
         for (int i = 0; i < placements.size(); i++) {
@@ -602,8 +681,13 @@ public final class CreatureLook {
             PartArt art = arts.get(p.partId());
             PartDefinition def = parts.get(p.partId()).orElse(null);
             if (art == null || def == null || !def.slot().is(PartSlot.ARM)) continue;
-            arm(out, art, spine, rig, p, def, p.angleDeg(), 0, motion, attack);
-            if (p.mirror()) arm(out, art, spine, rig, p, def, 360 - p.angleDeg(), 1, motion, attack);
+            // A sculpted body says where its shoulders are: at_arm for the first pair of arms, at_arm1 for the next.
+            GeoModel.Bone at = kit == null ? null : kit.art().geo().bone(armPairs == 0 ? "at_arm" : "at_arm" + armPairs).orElse(null);
+            Frame on = at == null ? null : groupAt.get(kit.groupOf(at));
+            armPairs++;
+            double right = Math.sin(Math.toRadians(p.angleDeg())) >= 0 ? 1 : -1;
+            arm(out, art, spine, rig, p, def, p.angleDeg(), 0, motion, attack, on == null ? null : kit.on(on, at, right));
+            if (p.mirror()) arm(out, art, spine, rig, p, def, 360 - p.angleDeg(), 1, motion, attack, on == null ? null : kit.on(on, at, -right));
             drawn.add(i);
         }
 
@@ -706,17 +790,18 @@ public final class CreatureLook {
     /**
      * One arm from its art: ik_upper and ik_lower stretch between the shoulder, elbow and wrist that
      * {@link BodyMesher#armJoints} swings; the hand bone (with any grip_* fingers) is placed at the wrist, its -Y
-     * along the forearm and its front (-Z) toward the palm. The grip clip runs from open (0) to closed (1).
+     * along the forearm and its front (-Z) toward the palm. The grip clip runs from open (0) to closed (1). A sculpted body
+     * gives its own shoulder ({@code sculptedShoulder}); otherwise the arm joins the side of the chest box.
      */
     private void arm(List<OrientedBox> out, PartArt art, BodyMesher.Spine spine, CreatureRig rig, PartPlacement p, PartDefinition def,
-                     double angleDeg, int side, CreatureRig.Motion motion, double attack) {
+                     double angleDeg, int side, CreatureRig.Motion motion, double attack, Vec3 sculptedShoulder) {
         double seg = clamp(p.seg(), 0, 1);
         Vec3 fwd = spine.tangentAt(seg);
         Vec3 radial = BodyMesher.radialDir(fwd, angleDeg);
         Frame shoulderAt = surface(spine, seg, angleDeg);
         double reach = def.reach() * p.reachScale();
         // Start 1.5 px inside the body so the shoulder never shows a gap.
-        Vec3 shoulder = shoulderAt.o().sub(radial.scale(1.5 * PX)).add(p.offset());
+        Vec3 shoulder = sculptedShoulder != null ? sculptedShoulder : shoulderAt.o().sub(radial.scale(1.5 * PX)).add(p.offset());
         BodyMesher.ArmJoints j = BodyMesher.armJoints(shoulder, fwd, radial, reach, motion, attack, side, p.shape().bend());
         int[] at = sheetOrWarn(this, art.partId());
         if (at == null) return;
@@ -724,8 +809,8 @@ public final class CreatureLook {
         GeoModel.Cube lower = art.geo().bone("ik_lower").filter(b -> !b.cubes().isEmpty()).map(b -> b.cubes().get(0)).orElse(null);
         Vec3 lateral = j.lateral();
         double thick = p.shape().width();
-        if (upper != null) armLimb(out, at, upper, j.shoulder(), j.elbow(), lateral, radial, thick);
-        if (lower != null) armLimb(out, at, lower, j.elbow(), j.wrist(), lateral, radial, thick);
+        if (upper != null) armLimb(out, at, upper, art.geo().bone("ik_upper_plus").orElse(null), j.shoulder(), j.elbow(), lateral, radial, thick);
+        if (lower != null) armLimb(out, at, lower, art.geo().bone("ik_lower_plus").orElse(null), j.elbow(), j.wrist(), lateral, radial, thick);
         GeoModel.Bone hand = art.geo().bone("hand").orElse(null);
         if (hand == null) return;
         Vec3 y = j.foreDir().scale(-1);
@@ -742,8 +827,12 @@ public final class CreatureLook {
         posePart(out, art, new Frame(o, x, y, z), pose, b -> art.geo().under(b, "hand"));
     }
 
-    /** An arm bone's cube stretched between two joints; it keeps its pixel width and depth. */
-    private void armLimb(List<OrientedBox> out, int[] at, GeoModel.Cube c, Vec3 top, Vec3 bottom, Vec3 lateral, Vec3 radial, double thick) {
+    /**
+     * An arm bone's cube stretched between two joints; it keeps its pixel width and depth. The cubes of {@code plus}
+     * (the bone named ik_upper_plus or ik_lower_plus, if the arm has one) ride along it at their own size, placed by
+     * how far down the stretched cube they were drawn: muscle, an elbow, fur, a bracer.
+     */
+    private void armLimb(List<OrientedBox> out, int[] at, GeoModel.Cube c, GeoModel.Bone plus, Vec3 top, Vec3 bottom, Vec3 lateral, Vec3 radial, double thick) {
         Vec3 d = top.sub(bottom);
         double len = d.length();
         if (len < 1e-6) return;
@@ -754,6 +843,28 @@ public final class CreatureLook {
         if (ax.dot(radial) < 0) ax = ax.scale(-1);
         out.add(OrientedBox.skinned(top.add(bottom).scale(0.5), ax, ay, az, c.size().x() * PX / 2 * thick, len / 2 + 0.5 * PX, c.size().z() * PX / 2 * thick,
                 Skin.box(at[0] + c.u(), at[1] + c.v(), c.size().x(), c.size().y(), c.size().z(), false)));
+        if (plus == null) return;
+        double topY = c.origin().y() + c.size().y(), nominal = Math.max(1, c.size().y());
+        for (GeoModel.Cube r : plus.cubes()) {
+            Vec3 ex = new Vec3(1, 0, 0), ey = new Vec3(0, 1, 0), en = new Vec3(0, 0, -1);
+            Vec3 mc = r.centre();
+            if (r.rotation().length() > 1e-9) {
+                mc = r.pivot().add(turn(mc.sub(r.pivot()), r.rotation()));
+                ex = turn(ex, r.rotation());
+                ey = turn(ey, r.rotation());
+                en = turn(en, r.rotation());
+            }
+            double f = (topY - mc.y()) / nominal; // 0 at the joint above, 1 at the joint below
+            Vec3 centre = top.add(bottom.sub(top).scale(f)).add(ax.scale(mc.x() * PX * thick)).add(az.scale(-mc.z() * PX * thick));
+            out.add(OrientedBox.skinned(centre, limbDir(ex, ax, ay, az), limbDir(ey, ax, ay, az), limbDir(en, ax, ay, az),
+                    Math.max(r.size().x() * PX / 2 * thick, PLANE), Math.max(r.size().y() * PX / 2, PLANE), Math.max(r.size().z() * PX / 2 * thick, PLANE),
+                    Skin.box(at[0] + r.u(), at[1] + r.v(), r.size().x(), r.size().y(), r.size().z(), false)));
+        }
+    }
+
+    /** A model direction on an arm bone's axes (the bone's z is forward, the model's -Z). */
+    private static Vec3 limbDir(Vec3 v, Vec3 ax, Vec3 ay, Vec3 az) {
+        return ax.scale(v.x()).add(ay.scale(v.y())).add(az.scale(-v.z()));
     }
 
     /**
@@ -790,6 +901,24 @@ public final class CreatureLook {
                 && art.geo().bone("socket").filter(b -> !b.cubes().isEmpty()).isEmpty() ? LocomotionLook.size(scale) - 0.25 : 0;
         Frame socket = new Frame(head.at(ex, ey, -headD / 2.0 + sunk), x, y, z);
         pose(out, art, socket, Map.of(), du, dv, 0, b -> true, ONE.scale(LocomotionLook.size(scale)));
+    }
+
+    /** The body kit bone a piece stands for in a sculpted body. */
+    private static String group(Kind k) {
+        return k.name().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    private static Vec3 mul(Vec3 a, Vec3 b) {
+        return new Vec3(a.x() * b.x(), a.y() * b.y(), a.z() * b.z());
+    }
+
+    /** The frame a spine piece is drawn on: at its middle, its forward along the spine and its up square to that. */
+    private static Frame pieceFrame(Vec3 from, Vec3 to) {
+        Vec3 dz = to.sub(from);
+        double len = dz.length();
+        Vec3 az = len < 1e-9 ? new Vec3(0, 0, 1) : dz.scale(1 / len);
+        Vec3 ay = az.upAcross();
+        return new Frame(from.add(to).scale(0.5), ay.cross(az).normalize(), ay, az);
     }
 
     private void spineBox(List<OrientedBox> out, Piece p, Vec3 from, Vec3 to, int dropPx) {

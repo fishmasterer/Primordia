@@ -40,60 +40,53 @@ public record AlienBody(String name, double[][] spine, double length, BodyBuild 
     private static final double UP = 120;
 
     public static final List<AlienBody> ALL = List.of(
-            // Upright on two legs, arms at its sides: a true biped.
-            new AlienBody("walker", new double[][]{{0, 0.01, UP}, {0.1, 0.2, UP}, {0.35, 0.18, UP}, {0.62, 0.23, UP}, {0.8, 0.11, 110}, {0.9, 0.19, 20}, {1, 0.19, 0}},
-                    1.25, new BodyBuild(0.72, 0.9, 1.1), new double[]{0.12}, 1.25, 0.8, new double[]{0.66}, 1.1, false, new Kin(true, true, true, false),
-                    new Looks(List.of("leg_flatfoot", "leg_hoof"), List.of("arm_hand"), List.of("mouth_small", "mouth_muzzle"), List.of("mouth_grin", "mouth_tendrils"),
-                            List.of("eyes_dot", "eyes_almond"), List.of("detail_horns", "ears_side", ""), 0.85, 0.8)),
-            // Very tall and thin, small-headed, long in every limb.
-            new AlienBody("gangler", new double[][]{{0, 0.01, UP}, {0.1, 0.13, UP}, {0.35, 0.11, UP}, {0.62, 0.16, 114}, {0.8, 0.07, UP}, {0.9, 0.14, 25}, {1, 0.12, 0}},
-                    1.5, new BodyBuild(0.8, 0.95, 1.2), new double[]{0.1}, 1.6, 0.6, new double[]{0.68}, 1.5, false, new Kin(true, true, true, false),
-                    new Looks(List.of("leg_flatfoot", "leg_shard"), List.of("arm_hand", "arm_tentacle"), List.of("mouth_small"), List.of("mouth_ring", "mouth_petals"),
-                            List.of("eyes_almond"), List.of("", "back_crystals"), 0.7, 0.9)),
-            // Leaning on its knuckles: a huge chest, long thick arms, short legs and no tail.
-            new AlienBody("ape", new double[][]{{0, 0.01, 80}, {0.12, 0.26, 80}, {0.35, 0.3, 84}, {0.62, 0.4, 78}, {0.8, 0.24, 40}, {0.9, 0.24, 0}, {1, 0.23, -8}},
-                    1.3, new BodyBuild(0.85, 0.85, 1.05), new double[]{0.14}, 0.8, 1.2, new double[]{0.68}, 1.1, false, new Kin(true, true, false, true),
-                    new Looks(List.of("leg_flatfoot"), List.of("arm_knuckle"), List.of("mouth_muzzle"), List.of("mouth_grin"),
-                            List.of("eyes_dot"), List.of("", "torso_hump", "back_crystals"), 0.9, 0.8)),
-            // Light and long-tailed, sitting up on its haunches with its hands free.
+            // A crested strider: tall and upright on two long legs whose knees point back, arms at its sides.
+            new AlienBody("walker", new double[][]{{0, 0.01, UP}, {0.1, 0.2, UP}, {0.35, 0.17, UP}, {0.62, 0.25, UP}, {0.8, 0.1, 110}, {0.9, 0.2, 20}, {1, 0.2, 0}},
+                    1.55, new BodyBuild(0.72, 0.9, 1.1), new double[]{0.12}, 1.2, 1, new double[]{0.66}, 1.15, false, new Kin(true, true, true, false),
+                    new Looks(List.of("leg_walker"), List.of("arm_walker"), List.of("mouth_small"), List.of("mouth_grin"),
+                            List.of("eyes_lantern"), List.of(""), 0.85, 1)),
+            // A great ape leaning on its knuckles: a huge chest, long thick arms, short legs and no tail.
+            new AlienBody("ape", new double[][]{{0, 0.01, 80}, {0.12, 0.3, 80}, {0.35, 0.34, 84}, {0.62, 0.46, 78}, {0.8, 0.28, 40}, {0.9, 0.28, 0}, {1, 0.27, -8}},
+                    1.7, new BodyBuild(0.85, 0.85, 1.05), new double[]{0.14}, 0.8, 1, new double[]{0.68}, 1.1, false, new Kin(true, true, false, true),
+                    new Looks(List.of("leg_ape"), List.of("arm_ape"), List.of("mouth_muzzle"), List.of("mouth_grin"),
+                            List.of("eyes_dot"), List.of(""), 0.9, 1)),
+            // A monkey: light and long-tailed, sitting up on its haunches with its hands free.
             new AlienBody("monkey", new double[][]{{0, 0.06, 60}, {0.12, 0.13, 86}, {0.35, 0.14, 94}, {0.62, 0.17, 94}, {0.8, 0.09, 80}, {0.9, 0.19, 10}, {1, 0.18, 0}},
-                    1.0, new BodyBuild(0.95, 1.1, 1.1), new double[]{0.16}, 0.95, 0.75, new double[]{0.66}, 1.05, true, new Kin(true, false, true, true),
-                    new Looks(List.of("leg_flatfoot"), List.of("arm_hand"), List.of("mouth_muzzle"), List.of("mouth_grin"),
-                            List.of("eyes_dot"), List.of("ears_side"), 0.75, 0.9)),
+                    1.15, new BodyBuild(0.95, 1.1, 1.1), new double[]{0.16}, 0.95, 1, new double[]{0.66}, 1.05, true, new Kin(true, false, true, true),
+                    new Looks(List.of("leg_monkey"), List.of("arm_monkey"), List.of("mouth_muzzle", "mouth_small"), List.of("mouth_grin"),
+                            List.of("eyes_orb"), List.of(""), 0.75, 1)),
             // Four legs under a level body, and a second body standing up at the front of it.
             new AlienBody("centaur", new double[][]{{0, 0.08, 0}, {0.1, 0.22, 0}, {0.3, 0.24, 0}, {0.48, 0.23, 95}, {0.62, 0.2, UP}, {0.8, 0.1, 112}, {0.9, 0.17, 15}, {1, 0.17, 0}},
-                    2.1, new BodyBuild(0.95, 0.9, 1.1), new double[]{0.12, 0.42}, 1.15, 0.8, new double[]{0.7}, 1.0, true, new Kin(true, true, true, true),
-                    new Looks(List.of("leg_hoof"), List.of("arm_hand"), List.of("mouth_small", "mouth_muzzle"), List.of("mouth_grin", "mouth_petals"),
-                            List.of("eyes_dot", "eyes_almond"), List.of("detail_antlers", "detail_horns"), 0.8, 0.8)),
-            // A small body slung high between long thin legs.
+                    2.1, new BodyBuild(0.95, 0.9, 1.1), new double[]{0.12, 0.42}, 1.15, 1, new double[]{0.7}, 1.0, true, new Kin(true, true, true, true),
+                    new Looks(List.of("leg_centaur"), List.of("arm_walker", "arm_centaur"), List.of("mouth_small", "mouth_muzzle"), List.of("mouth_petals", "mouth_grin"),
+                            List.of("eyes_orb", "eyes_almond"), List.of(""), 0.8, 1)),
+            // A lantern pod slung high between six thin legs.
             new AlienBody("harvester", new double[][]{{0, 0.01, 0}, {0.15, 0.2, 10}, {0.45, 0.24, 0}, {0.7, 0.18, 0}, {0.85, 0.08, 40}, {0.92, 0.1, 0}, {1, 0.1, 0}},
-                    0.9, new BodyBuild(0.8, 0.8, 0.8), new double[]{0.2, 0.45, 0.68}, 1.7, 0.45, NONE, 1, false, new Kin(true, false, true, false),
-                    new Looks(List.of("leg_shard", "leg_insect"), List.of(), List.of("mouth_siphon", "mouth_small"), List.of("mouth_ring"),
-                            List.of("eyes_beads", "eyes_almond"), List.of("back_sacs", "back_crystals"), 0.8, 0.8)),
-            // Rearing up like a cobra from a heavy coil of a tail.
+                    1.1, new BodyBuild(0.8, 0.8, 0.8), new double[]{0.2, 0.45, 0.68}, 1.5, 1, NONE, 1, false, new Kin(true, false, true, false),
+                    new Looks(List.of("leg_stilt"), List.of(), List.of("mouth_siphon"), List.of("mouth_ring"),
+                            List.of("eyes_beads"), List.of(""), 0.8, 1)),
+            // Rearing up like a cobra from a heavy coil of a tail, with a hood that opens.
             new AlienBody("rearer", new double[][]{{0, 0.1, 0}, {0.2, 0.18, 0}, {0.36, 0.23, 70}, {0.6, 0.21, UP}, {0.8, 0.14, 105}, {0.9, 0.18, 0}, {1, 0.17, -10}},
-                    2.2, new BodyBuild(0.8, 1.1, 0.9), new double[]{0.3}, 0.8, 0.9, new double[]{0.7}, 1.0, true, new Kin(false, true, true, true),
-                    new Looks(List.of("leg_tentacle"), List.of("arm_tentacle", "arm_scythe"), List.of("mouth_small"), List.of("mouth_ring", "mouth_tendrils", "mouth_petals"),
-                            List.of("eyes_almond", "eyes_beads"), List.of("", "back_fronds"), 0.85, 0.9)),
-            // Two long legs under a level body, and a neck that stands straight up out of it.
-            new AlienBody("wader", new double[][]{{0, 0.05, 20}, {0.12, 0.2, 5}, {0.3, 0.26, 0}, {0.42, 0.18, 60}, {0.5, 0.12, UP}, {0.84, 0.09, UP}, {0.92, 0.12, 0}, {1, 0.1, 0}},
-                    2.0, new BodyBuild(1.05, 0.9, 0.95), new double[]{0.28}, 1.7, 0.6, NONE, 1, true, new Kin(true, false, true, false),
-                    new Looks(List.of("leg_talon", "leg_tentacle", "leg_hoof"), List.of(), List.of("mouth_siphon", "mouth_small"), List.of("mouth_ring"),
-                            List.of("eyes_almond", "eyes_dot"), List.of("back_fronds", "back_sacs", ""), 0.7, 0.8)),
-            // Four thick legs, a high back and a trunk.
+                    2.2, new BodyBuild(0.8, 1.1, 0.9), new double[]{0.3}, 0.8, 1, new double[]{0.7}, 1.0, true, new Kin(false, true, true, true),
+                    new Looks(List.of("leg_tentacle"), List.of("arm_tentacle"), List.of("mouth_small"), List.of("mouth_ring", "mouth_tendrils", "mouth_petals"),
+                            List.of("eyes_almond", "eyes_slit"), List.of(""), 0.85, 1)),
+            // A shell hauler: four pillars of legs under a high plated dome of a back.
             new AlienBody("hauler", new double[][]{{0, 0.05, -20}, {0.12, 0.34, 0}, {0.35, 0.42, 8}, {0.6, 0.42, 0}, {0.8, 0.26, -8}, {0.9, 0.24, 0}, {1, 0.22, 0}},
-                    1.7, new BodyBuild(1.15, 0.9, 1.1), new double[]{0.18, 0.66}, 1.05, 1.0, NONE, 1, true, new Kin(true, false, false, true),
-                    new Looks(List.of("leg_flatfoot", "leg_stout"), List.of(), List.of("mouth_siphon", "mouth_muzzle"), List.of("mouth_grin"),
-                            List.of("eyes_dot"), List.of("back_crystals", "back_fronds", "back_sacs", "horn_single"), 1.0, 0.8)),
-            // Long, lean and low-headed, made for running things down.
+                    2.1, new BodyBuild(1.15, 0.9, 1.1), new double[]{0.18, 0.66}, 1.0, 1, NONE, 1, true, new Kin(true, false, false, true),
+                    new Looks(List.of("leg_pillar"), List.of(), List.of("mouth_siphon", "mouth_muzzle"), List.of("mouth_grin"),
+                            List.of("eyes_dot"), List.of(""), 1.0, 1)),
+            // A sabre prowler: long, lean and low-headed, made for running things down.
             new AlienBody("prowler", new double[][]{{0, 0.06, 10}, {0.12, 0.2, 0}, {0.35, 0.18, 6}, {0.6, 0.26, 4}, {0.8, 0.16, 10}, {0.9, 0.19, -6}, {1, 0.17, -8}},
-                    1.8, new BodyBuild(1.15, 0.95, 0.85), new double[]{0.18, 0.66}, 1.3, 0.75, NONE, 1, true, new Kin(false, true, true, true),
-                    new Looks(List.of("leg_padded", "leg_hoof", "leg_shard"), List.of(), List.of("mouth_small"), List.of("mouth_petals", "mouth_grin", "mouth_tendrils"),
-                            List.of("eyes_almond", "eyes_slit"), List.of("head_mane", "back_crystals", ""), 0.85, 0.85)));
+                    2.0, new BodyBuild(1.15, 0.95, 0.85), new double[]{0.18, 0.66}, 1.2, 1, NONE, 1, true, new Kin(false, true, true, true),
+                    new Looks(List.of("leg_prowler"), List.of(), List.of("mouth_small"), List.of("mouth_petals", "mouth_grin", "mouth_tendrils"),
+                            List.of("eyes_slit", "eyes_lantern"), List.of(""), 0.85, 1)));
 
     public static java.util.Optional<AlienBody> of(String name) {
         return ALL.stream().filter(b -> b.name().equals(name)).findFirst();
     }
+
+    /** How its knees bend: below zero they point back, as a bird's do. */
+    public double legBend() { return name.equals("walker") ? -0.05 : 0; }
 
     /** Where along its spine a piece for its back goes: on the body, which on some is well behind the neck or the chest. */
     public double back() { return name.equals("wader") || name.equals("centaur") ? 0.24 : 0.5; }
