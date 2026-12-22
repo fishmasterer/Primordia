@@ -488,6 +488,7 @@ public class ShipEntity extends LivingEntity {
         tag.putInt("Power", power().pack());
         tag.putBoolean("Crippled", crippled());
         tag.putBoolean("MendPaid", paid);
+        tag.putInt("BoostEnds", entityData.get(DATA_BOOST));
         if (beside != null) tag.putLong("Beside", beside.asLong());
         NonNullList<ItemStack> items = NonNullList.withSize(bay.getContainerSize(), ItemStack.EMPTY);
         for (int i = 0; i < items.size(); i++) items.set(i, bay.getItem(i));
@@ -509,6 +510,7 @@ public class ShipEntity extends LivingEntity {
         unsettled = true;
         entityData.set(DATA_CRIPPLED, tag.getBoolean("Crippled"));
         paid = tag.getBoolean("MendPaid");
+        entityData.set(DATA_BOOST, tag.getInt("BoostEnds"));
         super.readAdditionalSaveData(tag);
         applyHull(false); // the saved maximum goes with the ship as it was: its modules decide
         NonNullList<ItemStack> items = NonNullList.withSize(bay.getContainerSize(), ItemStack.EMPTY);
@@ -1035,6 +1037,7 @@ public class ShipEntity extends LivingEntity {
         super.moveTo(x, y, z, yaw, pitch);
         heading = Double.NaN;
         lastAt = null;
+        fell = 0;
     }
 
     /** How far the pilot's messages may take it between two ticks: a little more than it can fly, saved up for up to two seconds. */
@@ -1044,11 +1047,26 @@ public class ShipEntity extends LivingEntity {
 
     /** Measures how fast it goes (server). A flown ship is moved by its pilot's messages and has no speed of its own here. */
     private void measure() {
-        double full = fullSpeed(Deep.is(level())), went = lastAt == null ? 0 : position().distanceTo(lastAt);
+        double full = fullSpeed(Deep.is(level())), top = level().getGameTime() < entityData.get(DATA_BOOST) + 20 ? full * FlightRules.BOOST_TOP : full;
+        if (lastAt == null) {
+            // Just placed, carried or moved by the game: it starts with the whole of what it may save up.
+            lastAt = position();
+            mayGo = FlightRules.refill(top * 1000, top);
+            return;
+        }
+        double went = position().distanceTo(lastAt);
+        if (getControllingPassenger() instanceof ServerPlayer p && docked() == 0 && went > mayGo + 0.05) {
+            // Further than it can fly, even with what it saved: back to where it was, and the pilot's game is told.
+            setPos(lastAt.x, lastAt.y, lastAt.z);
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundMoveVehiclePacket(this));
+            mayGo = FlightRules.refill(mayGo, top);
+            pace *= 0.7;
+            return;
+        }
         lastAt = position();
         pace += (went - pace) * 0.3;
         // It is a moment before the last of a boost has worn off.
-        mayGo = FlightRules.refill(mayGo - went, level().getGameTime() < entityData.get(DATA_BOOST) + 20 ? full * FlightRules.BOOST_TOP : full);
+        mayGo = FlightRules.refill(mayGo - went, top);
     }
 
     // ---- on the screens of those who don't fly it --------------------------------------------------------------
@@ -1276,6 +1294,9 @@ public class ShipEntity extends LivingEntity {
     /** A pilot who comes down too hard pays a little of the hull for it, and never the last tenth. */
     private void touchDown() {
         double down = lastAt == null ? 0 : lastAt.y - getY();
+        // Messages that came late and all at once move it further in one tick than it flew: no landing is judged from them.
+        boolean bunched = lastAt != null && position().distanceTo(lastAt) > fullSpeed(Deep.is(level())) * FlightRules.BOOST_TOP * 1.1 + 0.05;
+        if (bunched) down = Math.min(down, fell);
         double cost = onGround() && !stood && getControllingPassenger() instanceof ServerPlayer ? FlightRules.rough(Math.max(fell, down)) : 0;
         stood = onGround();
         fell = down;
@@ -1454,6 +1475,7 @@ public class ShipEntity extends LivingEntity {
     /** Leaves it crippled, with this much hull (server). */
     void cripple(float hull) {
         entityData.set(DATA_CRIPPLED, true);
+        if (boosting()) entityData.set(DATA_BOOST, (int) level().getGameTime()); // its boost dies with it
         setWard(false);
         setHealth(Math.max(1, hull));
         clearFire();

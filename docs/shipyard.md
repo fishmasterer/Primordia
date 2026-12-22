@@ -396,7 +396,10 @@ the pad again the next time its owner uses it.
   `FlightRules.sink`. A touch-down over 7 blocks a second costs up to a twentieth of the hull, never the last tenth.
 - **What the server allows.** 1.2 times what the ship can do now (with its boost if it has one), saved up for two seconds
   (`FlightRules.refill`). A message past that is refused and the ship set back.
-- **No boost while crippled.** The server refuses it and says why.
+- **No boost while crippled.** The server refuses it and says why. A ship crippled mid-boost loses it at once, and the wait for the next boost is saved with the ship.
+- **Set back.** A pilot's message that takes the ship further than that allowance puts it back where it was. A ship the game
+  moves itself (a tow, a dock, a world change) starts with a full allowance. Messages that come late and all at once
+  are never judged a hard landing.
 
 ## Moving parts
 
