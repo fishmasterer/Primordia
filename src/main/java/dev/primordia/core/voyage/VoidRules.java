@@ -75,7 +75,12 @@ public final class VoidRules {
 
     /** A hit on a ship after its Ward shield, if one is up. */
     public static float afterWard(float amount, boolean ward) {
-        return ward ? amount * (1 - WARD_BLOCKS) : amount;
+        return afterWard(amount, ward ? Math.round(WARD_BLOCKS * 100) : 0);
+    }
+
+    /** As above for a shield that takes this many hundredths off, 0 for none. */
+    public static float afterWard(float amount, int shield) {
+        return amount * (1 - shield / 100f);
     }
 
     // ---- one-off events -------------------------------------------------------------------------------------

@@ -1,0 +1,21 @@
+{
+  "kind": "structure",
+  "name": "Ascendancy roof plate",
+  "maker": "ascendancy",
+  "base": "plate",
+  "description": "A thick plate for the outside of a ship.",
+  "class": "A",
+  "mass": 10,
+  "gives": {
+    "hull": 5
+  },
+  "cost": {
+    "minecraft:iron_ingot": 3
+  },
+  "join": ["down"],
+  "boxes": [
+    [0.5, 0, 0, 15.5, 2.5, 16, "hull"],
+    [2.5, 2.5, 2, 13.5, 3.5, 14, "trim"]
+  ],
+  "unlock": "maker:ascendancy:plate"
+}

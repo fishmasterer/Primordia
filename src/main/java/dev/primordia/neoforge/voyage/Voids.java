@@ -243,6 +243,11 @@ public final class Voids {
 
     /** Corsairs come out of the sky behind a player. */
     public static int spawnCorsairs(ServerPlayer p, int n) {
+        return spawnCorsairs(p, n, false);
+    }
+
+    /** As above, or the Gloam's own ships, which fight the same. */
+    static int spawnCorsairs(ServerPlayer p, int n, boolean gloam) {
         ServerLevel level = p.serverLevel();
         Random r = random(level);
         int made = 0;
@@ -252,6 +257,7 @@ public final class Voids {
             double a = r.nextDouble() * Math.PI * 2;
             c.moveTo(p.getX() + Math.cos(a) * 36, Math.min(p.getY() + 12, level.getMaxBuildHeight() - 12), p.getZ() + Math.sin(a) * 36, 0, 0);
             c.prey = p.getUUID();
+            c.fly(gloam, r);
             level.addFreshEntity(c);
             made++;
         }
@@ -291,6 +297,15 @@ public final class Voids {
         private int energy = 2 * BeltRules.UNIT;
         private long readyAt;
         private double orbit;
+
+        private boolean gloam;
+
+        /** Picks the ship it flies. */
+        void fly(boolean gloam, Random r) {
+            this.gloam = gloam;
+            dress(gloam ? dev.primordia.core.voyage.ship.Yards.gloam(r) : dev.primordia.core.voyage.ship.Yards.corsair(r));
+            if (gloam) setCustomName(Notify.text("voyage.corsair.gloam"));
+        }
 
         public CorsairEntity(EntityType<? extends ShipEntity> type, Level level) {
             super(type, level);
@@ -395,7 +410,10 @@ public final class Voids {
                 sl.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.5, getZ(), 3, 0.8, 0.4, 0.8, 0);
                 for (var e : VoidRules.corsairLoot(Voids.random(sl)).entrySet()) spawnAtLocation(stack(e.getKey(), e.getValue()), 0.5f);
                 ServerPlayer by = source.getEntity() instanceof ServerPlayer sp ? sp : null;
-                if (by != null) downed(by);
+                if (by != null) {
+                    downed(by);
+                    Hulks.beaten(sl, this, gloam, by);
+                }
             }
             super.die(source);
         }
@@ -513,6 +531,7 @@ public final class Voids {
             new String[]{"space waymarks", "give your town every planet's Waymark mark (opens the Kiln)"},
             new String[]{"space tp <planet|home>", "fly there now (your ship comes too if you pilot it)"},
             new String[]{"space corsairs [n]", "Corsairs attack you now"},
+            new String[]{"space hulk [gloam]", "a Corsair's or a Gloam ship's hulk is left beside you"},
             new String[]{"space event <derelict|meteor_shower|ion_storm|fold>", "start an event where you are"},
             new String[]{"space chart", "open the galaxy map (pilot your ship first)"},
             new String[]{"space galaxy info", "the galaxy's size, where you are in it and what your team has charted"},
@@ -571,6 +590,7 @@ public final class Voids {
                                     return SharedSuggestionProvider.suggest(ids, b);
                                 })
                                 .executes(c -> tp(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "planet")))))
+                        .then(Commands.literal("hulk").executes(c -> hulk(c.getSource(), false)).then(Commands.literal("gloam").executes(c -> hulk(c.getSource(), true))))
                         .then(Commands.literal("corsairs").executes(c -> ok(c.getSource(), spawnCorsairs(c.getSource().getPlayerOrException(), 2) + " Corsairs inbound"))
                                 .then(Commands.argument("n", IntegerArgumentType.integer(1, 8)).executes(c ->
                                         ok(c.getSource(), spawnCorsairs(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "n")) + " Corsairs inbound"))))
@@ -596,6 +616,14 @@ public final class Voids {
                             net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, new VoyagePayloads.Chart(Jumps.chart(p, s.get())));
                             return 1;
                         }))));
+    }
+
+    private static int hulk(CommandSourceStack s, boolean gloam) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = s.getPlayerOrException();
+        Random r = random(p.serverLevel());
+        var design = gloam ? dev.primordia.core.voyage.ship.Yards.gloam(r) : dev.primordia.core.voyage.ship.Yards.corsair(r);
+        Hulks.leave(p.serverLevel(), p.position().add(6, 4, 0), p.getYRot(), design, p);
+        return ok(s, "Left a hulk beside you.");
     }
 
     static int ok(CommandSourceStack s, String msg) {
@@ -699,8 +727,13 @@ public final class Voids {
         return s;
     }
 
+    public static int forTestsGloam(ServerPlayer p, int n) {
+        return spawnCorsairs(p, n, true);
+    }
+
     public static CorsairEntity forTestsCorsair(ServerLevel level, BlockPos at) {
         CorsairEntity c = CORSAIR.get().create(level);
+        c.fly(false, random(level));
         c.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
         level.addFreshEntity(c);
         return c;

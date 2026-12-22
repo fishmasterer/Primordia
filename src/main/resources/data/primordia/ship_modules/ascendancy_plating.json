@@ -1,0 +1,23 @@
+{
+  "kind": "fitting",
+  "name": "Ascendancy hull plating",
+  "maker": "ascendancy",
+  "base": "plating",
+  "description": "+36 hull in one very heavy block.",
+  "class": "A",
+  "mass": 18,
+  "gives": {
+    "hull": 36
+  },
+  "cost": {
+    "minecraft:iron_ingot": 14
+  },
+  "limit": 1,
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "boxes": [
+    [1, 1, 1, 15, 15, 15, "engine"],
+    [0.5, 3, 2.5, 15.5, 6, 13.5, "hull"],
+    [0.5, 10, 2.5, 15.5, 13, 13.5, "hull"]
+  ],
+  "unlock": "maker:ascendancy:plating"
+}

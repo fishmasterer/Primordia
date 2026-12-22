@@ -1,0 +1,22 @@
+{
+  "name": "Ascendancy",
+  "blurb": "Heavy, dark and hard to kill. Armour and the mounts for weapons.",
+  "standing": 45,
+  "temperaments": [
+    "warlike"
+  ],
+  "skin": {
+    "hull": "8A8C94",
+    "trim": "A8A0A0",
+    "engine": "2C2E36",
+    "glow": "FF7A50"
+  },
+  "ships": [
+    "Iron Oath",
+    "Hammer",
+    "Last Word",
+    "Bold Claim",
+    "Standard",
+    "Vanguard"
+  ]
+}

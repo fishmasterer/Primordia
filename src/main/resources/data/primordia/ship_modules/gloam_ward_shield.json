@@ -1,0 +1,25 @@
+{
+  "kind": "shield",
+  "name": "Gloam ward shield",
+  "maker": "gloam",
+  "base": "ward_shield",
+  "description": "A Ward shield that takes 64 in 100 off every hit, and wants 4 power.",
+  "class": "A",
+  "mass": 6,
+  "power": 4,
+  "gives": {
+    "shield": 64
+  },
+  "cost": {
+    "minecraft:amethyst_shard": 8,
+    "minecraft:obsidian": 6
+  },
+  "unlock": "maker:gloam:ward_shield",
+  "limit": 1,
+  "join": ["back", "front", "left", "right", "down"],
+  "boxes": [
+    [2, 0, 2, 14, 3, 14, "trim"],
+    [4, 3, 4, 12, 8, 12, "glow"],
+    [6, 8, 6, 10, 11, 10, "glow"]
+  ]
+}

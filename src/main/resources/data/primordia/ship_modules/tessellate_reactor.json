@@ -1,0 +1,27 @@
+{
+  "kind": "reactor",
+  "name": "Tessellate reactor",
+  "maker": "tessellate",
+  "base": "reactor",
+  "description": "Makes 12 power and holds 1 energy.",
+  "class": "A",
+  "mass": 32,
+  "gives": {
+    "hull": 8,
+    "energy": 1,
+    "make": 12
+  },
+  "cost": {
+    "minecraft:iron_ingot": 4,
+    "minecraft:copper_ingot": 6
+  },
+  "limit": 1,
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "boxes": [
+    [2, 2, 1, 14, 14, 15, "engine"],
+    [1, 5.5, 4.5, 15, 10.5, 11.5, "core"],
+    [1.5, 1.5, 0, 14.5, 14.5, 1.5, "trim"],
+    [1.5, 1.5, 14.5, 14.5, 14.5, 16, "trim"]
+  ],
+  "unlock": "maker:tessellate:reactor"
+}
