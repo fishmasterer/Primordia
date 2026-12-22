@@ -1,0 +1,16 @@
+{
+    DataVersion: 1,
+    MeterGained: {
+        "367b0bb9-cbcb-436b-a74d-4a3b48ca6295>3d45c764-1f7d-4da6-b465-f683d528933e": [L; 0L, 1L]
+    },
+    Received: {
+        367b0bb9-cbcb-436b-a74d-4a3b48ca6295: [L; 0L, 1L]
+    },
+    RouteDone: {
+        "3d45c764-1f7d-4da6-b465-f683d528933e>367b0bb9-cbcb-436b-a74d-4a3b48ca6295": [L; 0L, 1L]
+    },
+    Routes: [
+        "3d45c764-1f7d-4da6-b465-f683d528933e>367b0bb9-cbcb-436b-a74d-4a3b48ca6295"
+    ],
+    Wants: {}
+}

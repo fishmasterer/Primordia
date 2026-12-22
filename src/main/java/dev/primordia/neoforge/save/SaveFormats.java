@@ -193,6 +193,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_runtime_planets} (RuntimePlanetData): the recipe of every planet made while the server ran. */
+    public static final Migrations<CompoundTag> RUNTIME_PLANETS = Versioned.nbt("runtime_planets")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_robbery} (Robbery). */
     public static final Migrations<CompoundTag> ROBBERY = Versioned.nbt("robbery")
             .step(0, Versioned.introduced())

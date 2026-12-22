@@ -1,0 +1,35 @@
+package dev.primordia.neoforge.worldgen;
+
+import com.mojang.serialization.Codec;
+import dev.primordia.core.galaxy.PlanetId;
+import dev.primordia.core.galaxy.PlanetRecipe;
+import dev.primordia.neoforge.save.SaveFormats;
+import dev.primordia.neoforge.save.WorldCodecs;
+import dev.primordia.neoforge.save.WorldStore;
+
+import java.util.List;
+import java.util.Optional;
+
+/** World data {@code primordia_runtime_planets}: the recipe of every planet made in this world. Its chunks are in its own dimension folder. */
+public final class RuntimePlanetData extends WorldStore<List<PlanetRecipe>> {
+    public static final String NAME = "primordia_runtime_planets";
+    static final Codec<List<PlanetRecipe>> CODEC = WorldCodecs.list(PlanetRecipes.CODEC).fieldOf("planets").codec();
+    public static final Kind<List<PlanetRecipe>, RuntimePlanetData> KIND = WorldStore.kind(NAME, SaveFormats.RUNTIME_PLANETS, CODEC, List::of, RuntimePlanetData::new);
+    public static final Factory<RuntimePlanetData> FACTORY = KIND.factory();
+
+    private RuntimePlanetData(List<PlanetRecipe> planets) {
+        super(KIND, planets);
+    }
+
+    Optional<PlanetRecipe> find(PlanetId id) {
+        return get().stream().filter(r -> r.id().equals(id)).findFirst();
+    }
+
+    void add(PlanetRecipe recipe) {
+        update(list -> WorldCodecs.plus(list, recipe));
+    }
+
+    void remove(PlanetId id) {
+        if (find(id).isPresent()) update(list -> list.stream().filter(r -> !r.id().equals(id)).toList());
+    }
+}

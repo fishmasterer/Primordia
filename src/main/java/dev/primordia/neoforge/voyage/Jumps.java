@@ -54,9 +54,12 @@ public final class Jumps {
     }
 
     /** The ship this player pilots, if they are at its helm. */
-    /** Holds an arrival loaded for five seconds, until the riders have caught up with their ship. */
+    /** How long a rider is waited for, in ticks. The first landing on a planet makes its ground, which can take a few seconds. */
+    private static final int SEAT_WITHIN = 200;
+
+    /** Holds an arrival loaded until the riders have caught up with their ship. */
     static final net.minecraft.server.level.TicketType<net.minecraft.world.level.ChunkPos> ARRIVAL =
-            net.minecraft.server.level.TicketType.create("primordia_arrival", java.util.Comparator.comparingLong(net.minecraft.world.level.ChunkPos::toLong), 100);
+            net.minecraft.server.level.TicketType.create("primordia_arrival", java.util.Comparator.comparingLong(net.minecraft.world.level.ChunkPos::toLong), SEAT_WITHIN + 20);
 
     static Optional<ShipEntity> piloting(ServerPlayer p) {
         return p.getVehicle() instanceof ShipEntity s && s.getControllingPassenger() == p ? Optional.of(s) : Optional.empty();
@@ -186,7 +189,8 @@ public final class Jumps {
             if (atOutpost) Outposts.homeIn(p, to, ground);
             else Planets.setBeacon(p, to, ground);
             p.awardRecipesByKey(List.of(Outposts.KIT_RECIPE)); // a first landing teaches the Outpost Kit
-            for (Entity e : riders) if (e instanceof ServerPlayer sp) firstLanding(sp, target, planet);
+            // Landing on a planet made while the server runs pays nothing yet: only the charted ones count toward a drive.
+            if (Planets.all().containsKey(target)) for (Entity e : riders) if (e instanceof ServerPlayer sp) firstLanding(sp, target, planet);
         }
         shown.get().remove(p.getUUID());
         arrived(p, to, at, planet);
@@ -218,12 +222,16 @@ public final class Jumps {
         return Voyage.town(p).flatMap(t -> Voyage.Data.get(p.server).pad(t.id())).map(Voyage.Site::dim).orElse("minecraft:overworld");
     }
 
+    /** A level by its dimension's id. A planet made while the server runs is opened if it is closed. */
     static ServerLevel level(MinecraftServer server, String dim) {
         ResourceLocation id = ResourceLocation.tryParse(dim);
-        return id == null ? null : server.getLevel(ResourceKey.create(Registries.DIMENSION, id));
+        return id == null ? null : dev.primordia.neoforge.worldgen.RuntimePlanets.level(server, ResourceKey.create(Registries.DIMENSION, id));
     }
 
-    /** Seats riders again once they and the new body have arrived. Riders whose ship is gone stay where they are. */
+    /**
+     * Seats riders again once they and the new body have arrived, trying each tick until then. Riders whose ship is
+     * gone stay where they are.
+     */
     static void tick(MinecraftServer server) {
         if (remounts.get().isEmpty()) return;
         long now = server.getTickCount();
@@ -234,8 +242,9 @@ public final class Jumps {
             if (l.getEntity(m.ship()) instanceof ShipEntity s && l.getEntity(m.rider()) instanceof Entity e && e.level() == l) {
                 e.startRiding(s, true);
                 e.resetFallDistance();
+                return true;
             }
-            return true;
+            return now >= m.at() + SEAT_WITHIN;
         });
     }
 

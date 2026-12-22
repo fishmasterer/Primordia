@@ -1,0 +1,81 @@
+{
+    DataVersion: 1,
+    Beacons: [
+        {
+            Dim: "minecraft:the_nether",
+            Player: [I; 187829821, -1303229029, -1550147709, -1531970656],
+            Pos: 334089075859849344L
+        },
+        {
+            Dim: "primordia:galaxy/test/0",
+            Player: [I; -690809995, 1649298587, -1975787227, 977048562],
+            Pos: 78L
+        },
+        {
+            Dim: "minecraft:the_end",
+            Player: [I; -1684145400, -621263711, -2132986528, 94354343],
+            Pos: 10995116441680L
+        }
+    ],
+    Depots: {},
+    Drives: {
+        0b320e3d-b252-4d9b-a39a-9f83a4affba0: [
+            "landed:primordia:hush"
+        ]
+    },
+    Firsts: [
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:hush",
+            Player: [I; 187829821, -1303229029, -1550147709, -1531970656]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/test/0",
+            Player: [I; -690809995, 1649298587, -1975787227, 977048562]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:the_end",
+            Player: [I; -1684145400, -621263711, -2132986528, 94354343]
+        }
+    ],
+    Outposts: [],
+    Pads: {
+        47ac5dd0-4e0e-4579-87ca-43e76b2ffc4f: {
+            Dim: "minecraft:overworld",
+            Pos: 2672733772475736005L
+        },
+        a976cdce-0887-4ade-8b95-9a6bb4fca297: {
+            Dim: "minecraft:overworld",
+            Pos: 2672740369547739077L
+        }
+    },
+    Ships: [
+        {
+            Body: [I; 960300427, -150845766, -1650470634, -2020131643],
+            Design: "s1|Dart|dart|star_drive|tank|hold|",
+            Fuel: 2,
+            Generation: 3,
+            Hull: "dart",
+            Owner: [I; 187829821, -1303229029, -1550147709, -1531970656],
+            Wrecked: 0b
+        },
+        {
+            Body: [I; -1357157521, -1566619919, -1643941710, 1817035123],
+            Design: "s1|Dart|dart|star_drive|tank|hold|",
+            Fuel: 3,
+            Generation: 2,
+            Hull: "dart",
+            Owner: [I; -690809995, 1649298587, -1975787227, 977048562],
+            Wrecked: 0b
+        }
+    ],
+    Waymarks: {}
+}
