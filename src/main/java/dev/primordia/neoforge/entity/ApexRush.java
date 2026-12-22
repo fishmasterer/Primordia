@@ -32,7 +32,7 @@ final class ApexRush {
     private static final int GROUND_BELOW = 8;
 
     private final CreatureEntity boss;
-    /** Its charge began in water. */
+    /** Its charge has been through water. */
     private boolean surging;
     /** Its last charge left it lying on land. */
     private boolean landed;
@@ -72,6 +72,7 @@ final class ApexRush {
 
     /** Its climb as it runs: a surge keeps to the surface. */
     double climb(double usual) {
+        surging |= boss.isInWater() && swims(); // off the shore into the water
         if (!surging || !boss.isInWater()) return usual;
         return boss.isUnderWater() ? 0.15 : 0;
     }

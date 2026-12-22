@@ -318,9 +318,12 @@ public final class BossPhaseGameTests {
         a.fill(-4, -3, -4, 4, -1, pool, net.minecraft.world.level.block.Blocks.WATER);
         CreatureEntity boss = design(a, ApexDesigns.SELKE);
         boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
-        boss.moveTo(boss.getX(), a.mid().getY() - 1.5, boss.getZ());
         CreatureEntity foe = BossBrainGameTests.ally(a, a.player(0, 0, 21), 0, foeAt);
-        helper.runAfterDelay(165, () -> BossBrainGameTests.hit(boss, foe, 5)); // once it could charge
+        Vec3 middle = boss.position().add(0, -1.5, 0);
+        helper.runAfterDelay(165, () -> { // once it could charge; it may have climbed out meanwhile
+            boss.moveTo(middle);
+            BossBrainGameTests.hit(boss, foe, 5);
+        });
         var w = new Watch(helper, boss);
         helper.onEachTick(() -> {
             if (boss.combatKind() == Kind.CHARGE && boss.combatPhase() == Phase.STRIKE) foe.moveTo(foe.getX() + 0.7, foe.getY(), foe.getZ()); // aside, so it misses
