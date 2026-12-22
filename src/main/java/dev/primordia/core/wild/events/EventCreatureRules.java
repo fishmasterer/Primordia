@@ -116,6 +116,22 @@ public final class EventCreatureRules {
         return depth >= MIN_DEPTH && width >= MIN_WIDTH;
     }
 
+    /**
+     * Out at sea (its Spore job): a swimmer this many blocks or more from any shore, over water deep enough to hold it,
+     * gets its shadow and then its lunge, wherever the area is.
+     */
+    public static final int OFFSHORE = 24;
+    /** How much likelier a check is for a swimmer that far out than for someone on a shore ({@code deep_factor}). */
+    public static final double DEEP_FACTOR = 3;
+
+    /**
+     * Whether a swimmer is out at sea: no land within {@link #OFFSHORE} blocks ({@code nearestLand} is -1 when none
+     * was found that close) and the water under them deep enough.
+     */
+    public static boolean offshore(int nearestLand, int depthBelow) {
+        return (nearestLand < 0 || nearestLand >= OFFSHORE) && depthBelow >= MIN_DEPTH;
+    }
+
     /** What a hit of {@code amount} does to it. */
     public static float takes(boolean headUnder, float amount) {
         return headUnder ? (float) (amount * UNDER_SHARE) : amount;
@@ -150,5 +166,69 @@ public final class EventCreatureRules {
     /** Extra health and stagger for each player after the first who hurts it, as for a boss. */
     public static double toughness(int players) {
         return BossPhases.toughness(players);
+    }
+
+    /** One creature the Visitors could come for: how far off, and whether a player's pack holds its kin. */
+    public record Candidate<T>(T who, double distance, boolean packKin) {}
+
+    /**
+     * Who the Visitors come for: the nearest whose kin walks in a player's pack (they take what you care about, as in
+     * Spore), or else the nearest of all. Null when there is no one.
+     */
+    public static <T> T visitorsPick(java.util.List<Candidate<T>> candidates) {
+        Candidate<T> best = null;
+        for (Candidate<T> c : candidates) {
+            if (best == null || c.packKin() && !best.packKin() || c.packKin() == best.packKin() && c.distance() < best.distance()) best = c;
+        }
+        return best == null ? null : best.who();
+    }
+
+    // ---- the creature attack --------------------------------------------------------------------------------------
+
+    /** The pack comes in from this far off, half from each side. */
+    public static final int ATTACK_MIN = 20, ATTACK_MAX = 26;
+    /** Each hunter's Might against the median of the players it may hunt: two to four of them make a real fight. */
+    public static final double ATTACK_MIGHT_SHARE = 0.6;
+    /** They give up on a target this far off, or once it reaches claimed land. */
+    public static final int ATTACK_GIVE_UP = 48;
+    /** DNA for each player who took part when the whole pack is down. */
+    public static final int ATTACK_DNA = 20;
+
+    /**
+     * How many come: two, one more on half the rolls, one more again when more than one player may be hunted; never
+     * more than four. Until brief M's grades for the place replace this.
+     */
+    public static int attackPack(int huntable, double roll) {
+        int n = 2 + (roll >= 0.5 ? 1 : 0) + (huntable > 1 ? 1 : 0);
+        return Math.max(2, Math.min(4, n));
+    }
+
+    /** How many of a pack of {@code n} come from the first side; the rest come from the other. */
+    public static int firstSide(int n) {
+        return (n + 1) / 2;
+    }
+
+    // ---- summoned help --------------------------------------------------------------------------------------------
+
+    /** A player is in trouble below this share of their health, with a foe on them. */
+    public static final double SUMMON_HEALTH_SHARE = 1.0 / 3;
+    /** Allied creatures come from this far. */
+    public static final double SUMMON_RANGE = 64;
+    /** At most this many come. */
+    public static final int SUMMON_HELPERS = 3;
+    /** They fight beside the player this long. */
+    public static final int SUMMON_TICKS = 60 * 20;
+
+    public static boolean inTrouble(float health, float max, boolean foeNear) {
+        return foeNear && max > 0 && health > 0 && health < max * SUMMON_HEALTH_SHARE;
+    }
+
+    /** Which Allied species comes: the one with most grown members within reach, ties to the lower id. Null for none. */
+    public static String summonSpecies(java.util.Map<String, Integer> alliedNear) {
+        String best = null;
+        int most = 0;
+        for (var e : new java.util.TreeMap<>(alliedNear).entrySet())
+            if (e.getValue() > most) { most = e.getValue(); best = e.getKey(); }
+        return best;
     }
 }

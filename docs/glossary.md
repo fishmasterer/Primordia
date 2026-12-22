@@ -205,12 +205,14 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Signature (of an apex) | The string of moves only that apex makes, below a third of its health. Code and docs only; a pack creature's signature move is something else | ultimate, special |
 | Threat | How much a wild alpha, giant, apex or champion wants each fighter; it goes for the highest. Code and docs only, never shown | aggro, hate |
 | Apex (of a planet) | The one great creature that guards a planet's Waymark; defeated or calmed like the home world's apex | boss, alpha |
-| Wild event | Something the world does near players now and then in the Creature stage: a Night Lurker, a Tidemaw, a Starfall or the Visitors. Code and docs only; on screen each has its own name | random event, encounter |
+| Wild event | Something the world does near players now and then: a Night Lurker, a Tidemaw, a Starfall, the Visitors, a rain storm, hungry hunters, summoned help, or a tribe's raid or prowlers. Code and docs only; on screen each has its own name | random event, encounter |
 | Night Lurker | A hunter grown strong for the night that circles players out in the dark; light or a fire keeps it off | stalker (a Tide Pool mark), shadow |
 | Tidemaw | A great swimmer that rises off a shore and lunges at whoever stands at the water's edge; it never leaves the water | sea monster, kraken |
 | Starfall | A shower of falling stars over the land; where they land they leave Starfall Shards. Not Skyfall, which is a different thing | meteor shower, skyfall |
 | Starfall Shard | The glowing block a Starfall leaves; break it for DNA, and now and then a fossil part | meteorite, crystal |
 | The Visitors | A ship from the stars that comes to lift a grown wild creature away; strike it and they let go | aliens, UFO, abductors |
+| Hungry hunters | A creature attack: two to four of the area's meat-eaters that come for one player from two sides. Never "pack", which is yours | raid (that is a Nest's), ambush, pack |
+| Summoned help | An Allied herd coming, unasked, to a player losing a fight, once a day | reinforcements, backup |
 | Waymark | The structure on each planet you take a mark from; 5 marks open the last jump, or every mark there is while fewer than 5 planets have one (name is a placeholder) | beacon, monument |
 | Galaxy map | The screen the pilot opens with M: the galaxy in 3D, from one star's planets out to the whole spiral, with your ship on it. Picking a planet of your star sets a **course**; picking another star is a **warp** | star chart (old word), starmap |
 | Star | One light on the galaxy map, with 0 to 4 planets; worked out from the world seed | system, sun |

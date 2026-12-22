@@ -90,7 +90,9 @@ public final class WildEventDirector {
             WildEventKind.NIGHT_LURKER, NightLurkerScene::new,
             WildEventKind.TIDEMAW, TidemawScene::new,
             WildEventKind.STARFALL, StarfallScene::new,
-            WildEventKind.VISITORS, VisitorsScene::new);
+            WildEventKind.VISITORS, VisitorsScene::new,
+            WildEventKind.RAIN_STORM, RainStormScene::new,
+            WildEventKind.CREATURE_ATTACK, CreatureAttackScene::new);
 
     /** One event running now. */
     public static final class Live {
@@ -182,6 +184,19 @@ public final class WildEventDirector {
             if (live != null) live.scene.died(live, e.getEntity(), e.getSource());
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> stopAll(e.getServer()));
+        // A tribe's prowlers roll at nightfall, on this switch and file (behaviour as before).
+        NeoForge.EVENT_BUS.addListener((dev.primordia.api.event.WorldClockEvent.NightFell e) -> {
+            if (enabled(WildEventKind.NIGHT_PROWLERS))
+                dev.primordia.neoforge.tribe.NightProwlers.nightfall(e.getServer(), (int) Math.round(event(WildEventKind.NIGHT_PROWLERS).chance() * 100));
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post e) -> {
+            if (e.getEntity() instanceof ServerPlayer p) SummonHelp.hurt(p, e.getSource());
+        });
+    }
+
+    /** The creatures the Visitors lifted, newest last: brief F's zoo catalogue shows them as "taken by Visitors". */
+    public static List<EventLedger.Taken> takenByVisitors(MinecraftServer server) {
+        return WildEventData.get(server).get().taken();
     }
 
     // ---- settings -------------------------------------------------------------------------------------------------
@@ -193,12 +208,17 @@ public final class WildEventDirector {
             case TIDEMAW -> PrimordiaConfig.WILD_EVENT_TIDEMAW;
             case STARFALL -> PrimordiaConfig.WILD_EVENT_STARFALL;
             case VISITORS -> PrimordiaConfig.WILD_EVENT_VISITORS;
+            case RAIN_STORM -> PrimordiaConfig.WILD_EVENT_RAIN_STORM;
+            case CREATURE_ATTACK -> PrimordiaConfig.WILD_EVENT_CREATURE_ATTACK;
+            case SUMMON_HELP -> PrimordiaConfig.WILD_EVENT_SUMMON_HELP;
+            case TRIBE_RAID -> PrimordiaConfig.WILD_EVENT_TRIBE_RAID;
+            case NIGHT_PROWLERS -> PrimordiaConfig.WILD_EVENT_NIGHT_PROWLERS;
         });
     }
 
     /** Kinds that fight: off on Peaceful or with mob spawning off, as raids are. */
     static boolean hostile(WildEventKind kind) {
-        return kind == WildEventKind.NIGHT_LURKER || kind == WildEventKind.TIDEMAW;
+        return kind == WildEventKind.NIGHT_LURKER || kind == WildEventKind.TIDEMAW || kind == WildEventKind.CREATURE_ATTACK;
     }
 
     static boolean relaxed() {
@@ -212,13 +232,25 @@ public final class WildEventDirector {
     }
 
     private static final Niche.Where SKY = new Niche.Where(true, null, null, null, null, List.of(), List.of(), null, 0, false);
-    static final Map<WildEventKind, WildEvent> DEFAULTS = Map.of(
-            WildEventKind.NIGHT_LURKER, new WildEvent(WildEventKind.NIGHT_LURKER, 1, 0.15, 240, 1, Set.of(TimeOfDay.NIGHT), Set.of(), SKY, Set.of(Stage.CREATURE), Map.of()),
-            WildEventKind.TIDEMAW, new WildEvent(WildEventKind.TIDEMAW, 1, 0.1, 75, 1, Set.of(), Set.of(), Niche.Where.ANY, Set.of(Stage.CREATURE), Map.of("dusk_factor", 2.0)),
-            WildEventKind.STARFALL, new WildEvent(WildEventKind.STARFALL, 1, 0.06, 90, 1, Set.of(TimeOfDay.NIGHT), Set.of(Weather.CLEAR), SKY,
-                    Set.of(Stage.CREATURE, Stage.TRIBE, Stage.CIVILIZATION, Stage.VOYAGE), Map.of()),
-            WildEventKind.VISITORS, new WildEvent(WildEventKind.VISITORS, 1, 0.04, 30, 3, Set.of(), Set.of(), SKY,
-                    Set.of(Stage.CREATURE, Stage.TRIBE), Map.of()));
+    static final Map<WildEventKind, WildEvent> DEFAULTS = Map.ofEntries(
+            Map.entry(WildEventKind.NIGHT_LURKER, new WildEvent(WildEventKind.NIGHT_LURKER, 1, 0.15, 240, 1, Set.of(TimeOfDay.NIGHT), Set.of(), SKY,
+                    Set.of(Stage.CREATURE), Map.of())),
+            Map.entry(WildEventKind.TIDEMAW, new WildEvent(WildEventKind.TIDEMAW, 1, 0.1, 75, 1, Set.of(), Set.of(), Niche.Where.ANY,
+                    Set.of(Stage.CREATURE), Map.of("dusk_factor", 2.0, "deep_factor", EventCreatureRules.DEEP_FACTOR, "site_distance", 16.0))),
+            Map.entry(WildEventKind.STARFALL, new WildEvent(WildEventKind.STARFALL, 1, 0.06, 90, 1, Set.of(TimeOfDay.NIGHT), Set.of(Weather.CLEAR), SKY,
+                    Set.of(Stage.CREATURE, Stage.TRIBE, Stage.CIVILIZATION, Stage.VOYAGE), Map.of())),
+            Map.entry(WildEventKind.VISITORS, new WildEvent(WildEventKind.VISITORS, 1, 0.04, 30, 3, Set.of(), Set.of(), SKY,
+                    Set.of(Stage.CREATURE, Stage.TRIBE), Map.of())),
+            Map.entry(WildEventKind.RAIN_STORM, new WildEvent(WildEventKind.RAIN_STORM, 1, 0.04, 150, 1, Set.of(), Set.of(), Niche.Where.ANY,
+                    Set.of(Stage.CREATURE), Map.of())),
+            Map.entry(WildEventKind.CREATURE_ATTACK, new WildEvent(WildEventKind.CREATURE_ATTACK, 1, 0.06, 120, 1, Set.of(), Set.of(), SKY,
+                    Set.of(Stage.CREATURE), Map.of("site_distance", 48.0))),
+            Map.entry(WildEventKind.SUMMON_HELP, new WildEvent(WildEventKind.SUMMON_HELP, 1, 1.0, 60, 1, Set.of(), Set.of(), Niche.Where.ANY,
+                    Set.of(Stage.CREATURE), Map.of("range", EventCreatureRules.SUMMON_RANGE, "helpers", (double) EventCreatureRules.SUMMON_HELPERS))),
+            Map.entry(WildEventKind.TRIBE_RAID, new WildEvent(WildEventKind.TRIBE_RAID, 1, dev.primordia.core.tribe.RivalRaidRules.NIGHTLY_CHANCE, 180, 2,
+                    Set.of(TimeOfDay.NIGHT), Set.of(), Niche.Where.ANY, Set.of(Stage.TRIBE), Map.of())),
+            Map.entry(WildEventKind.NIGHT_PROWLERS, new WildEvent(WildEventKind.NIGHT_PROWLERS, 1, dev.primordia.core.tribe.NightRules.CHANCE / 100.0, 600, 1,
+                    Set.of(TimeOfDay.NIGHT), Set.of(), Niche.Where.ANY, Set.of(Stage.TRIBE), Map.of())));
 
     // ---- what is running ------------------------------------------------------------------------------------------
 
@@ -279,6 +311,8 @@ public final class WildEventDirector {
             if (m == null || ((Vec3) m[0]).distanceToSqr(p.position()) > 0.25 || (float) m[2] != p.getYRot())
                 MOVED.get().put(p.getUUID(), new Object[]{p.position(), now, p.getYRot()});
         }
+        // A tribe's rival raid rolls on this clock and switch, as it did on its own (it was never kept from the test world).
+        if (enabled(WildEventKind.TRIBE_RAID)) dev.primordia.neoforge.tribe.RivalRaids.nightlyRoll(server, event(WildEventKind.TRIBE_RAID).chance());
         if (!PrimordiaConfig.get(PrimordiaConfig.WILD_EVENTS) || dev.primordia.neoforge.util.SharedTestWorld.is(server)) return;
         ServerLevel level = server.overworld();
         Map<Long, List<ServerPlayer>> byArea = new LinkedHashMap<>();
@@ -286,7 +320,7 @@ public final class WildEventDirector {
             if (!p.isSpectator()) byArea.computeIfAbsent(WildEvents.area(p.getBlockX(), p.getBlockZ()), k -> new ArrayList<>()).add(p);
         // Every kind asks, from its file or, with none (a data pack that ships only some files), from its default.
         List<WildEvent> events = new ArrayList<>();
-        for (WildEventKind k : WildEventKind.values()) events.add(event(k));
+        for (WildEventKind k : WildEventKind.values()) if (k.driver() == WildEventKind.Driver.AREA) events.add(event(k));
         for (var a : byArea.entrySet()) {
             if (LIVE.get().containsKey(a.getKey())) continue;
             for (WildEvent e : events) {
@@ -356,7 +390,8 @@ public final class WildEventDirector {
             // The cheap tests first; the scene's own look at the land only once they pass.
             var quick = new WildEvents.Situation(time, weather, whereBlocked, true, fight, claimed, siteDistance(level, at.blockPosition()), null);
             if (WildEvents.blocked(e, quick) != null) return null;
-            if (!WildEvents.rolls(level.getSeed(), area, e.kind(), checkIndex, WildEvents.chanceNow(e, time))) return null;
+            double chance = Math.min(1, WildEvents.chanceNow(e, time) * scene.chanceFactor(level, at, e));
+            if (!WildEvents.rolls(level.getSeed(), area, e.kind(), checkIndex, chance)) return null;
         }
         List<ServerPlayer> audience = only != null ? players : audience(level, area);
         if (scene.prepare(level, at, audience) != null) return null;
@@ -373,7 +408,7 @@ public final class WildEventDirector {
         LIVE.get().put(area, live);
         WildEventData.get(server).update(l -> l.started(new EventLedger.Running(area, e.kind(), level.dimension().location().toString(),
                 at.getBlockX(), at.getBlockY(), at.getBlockZ(), now, live.endsAt, List.of()), WorldClock.day(server)));
-        for (ServerPlayer p : audience) Notify.news(p, hostile(e.kind()) ? Notify.Tone.DANGER : Notify.Tone.NEWS, "wild_events." + e.kind().id() + ".warning");
+        for (ServerPlayer p : audience) Notify.news(p, hostile(e.kind()) ? Notify.Tone.DANGER : Notify.Tone.NEWS, "wild_events." + e.kind().id() + "." + scene.warning());
         return live;
     }
 
@@ -430,6 +465,45 @@ public final class WildEventDirector {
             Live l = launch(anchor.serverLevel(), area(), anchor, event(WildEventKind.TIDEMAW), scene, List.of(anchor), new HashSet<>(Set.of(anchor.getUUID())));
             l.beginsAt = WorldClock.now(anchor.server) + 1;
             return l;
+        }
+
+        /** A Tidemaw out at sea after {@code swimmer}, rising from {@code top}, the water surface over them. */
+        public static Live tidemawDeep(ServerPlayer swimmer, BlockPos top) {
+            TidemawScene scene = new TidemawScene();
+            scene.presetDeep(swimmer.serverLevel(), swimmer, top);
+            Live l = launch(swimmer.serverLevel(), area(), swimmer, event(WildEventKind.TIDEMAW), scene, List.of(swimmer), new HashSet<>(Set.of(swimmer.getUUID())));
+            l.beginsAt = WorldClock.now(swimmer.server) + 1;
+            return l;
+        }
+
+        /** A hungry pack for {@code prey} alone, coming from {@code one} and {@code two}. */
+        public static Live creatureAttack(ServerPlayer prey, BlockPos one, BlockPos two) {
+            CreatureAttackScene scene = new CreatureAttackScene();
+            scene.preset(one, two);
+            if (scene.prepare(prey.serverLevel(), prey, List.of(prey)) != null) return null;
+            Live l = launch(prey.serverLevel(), area(), prey, event(WildEventKind.CREATURE_ATTACK), scene, List.of(prey), new HashSet<>(Set.of(prey.getUUID())));
+            l.beginsAt = WorldClock.now(prey.server) + 1;
+            return l;
+        }
+
+        public static List<CreatureEntity> attackPack(Live l) {
+            return l.scene instanceof CreatureAttackScene a ? a.pack() : List.of();
+        }
+
+        public static boolean attackBeaten(Live l) {
+            return l.scene instanceof CreatureAttackScene a && a.beaten();
+        }
+
+        /** Who the Visitors would come for round {@code anchor}, the players {@code around} counting for pack kin. */
+        @Nullable
+        public static CreatureEntity visitorsWouldTake(ServerPlayer anchor, List<ServerPlayer> around) {
+            VisitorsScene scene = new VisitorsScene();
+            return scene.prepare(anchor.serverLevel(), anchor, around) == null ? scene.target() : null;
+        }
+
+        /** Summoned help for {@code p}, as when they drop under a third of their health in a fight. */
+        public static void hurtInFight(ServerPlayer p, net.minecraft.world.damagesource.DamageSource source) {
+            SummonHelp.hurt(p, source);
         }
 
         /** Whether a live Tidemaw is in water. */

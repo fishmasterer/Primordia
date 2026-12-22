@@ -43,6 +43,9 @@ import java.util.UUID;
  * from the water at whatever is nearest the edge, three times, each with a heavy telegraph, and sinks. It never leaves
  * the water, reaches five blocks inland, and takes a tenth of any hit while its head is under: a hazard and a sight,
  * not a fight to win. A lunge braced or dodged pays a little DNA, once a day.
+ * <p>
+ * Out at sea it does its Spore job: a Creature-stage player swimming 24 blocks or more from any shore over deep water
+ * gets its shadow under them, then the lunge from below, and it follows them while they swim on.
  */
 final class TidemawScene implements Scene {
     static final ResourceLocation BIGGER = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "tidemaw");
@@ -60,9 +63,21 @@ final class TidemawScene implements Scene {
     private int lunges, idle;
     @Nullable private BlockPos edge;
     @Nullable private Vec3 aim;
+    /** Out at sea, after a swimmer, rather than at a shore. */
+    private boolean deep;
+    @Nullable private UUID swimmer;
 
     @Override
     public String prepare(ServerLevel level, ServerPlayer anchor, List<ServerPlayer> around) {
+        if (offshore(level, anchor)) {
+            BlockPos top = waterTop(level, anchor.blockPosition());
+            if (top == null) return "no open water over the swimmer";
+            deep = true;
+            swimmer = anchor.getUUID();
+            rest = top;
+            surface = top.getY();
+            return null;
+        }
         BlockPos best = null;
         double bestD = Double.MAX_VALUE;
         int r = EventCreatureRules.SHORE_RANGE;
@@ -88,6 +103,44 @@ final class TidemawScene implements Scene {
         return "no deep water by the shore";
     }
 
+    @Override
+    public double chanceFactor(ServerLevel level, ServerPlayer anchor, dev.primordia.core.wild.events.WildEvent def) {
+        return offshore(level, anchor) ? def.number("deep_factor", EventCreatureRules.DEEP_FACTOR) : 1;
+    }
+
+    /** Whether {@code p} swims out at sea: no shore within 24 blocks on sixteen bearings, and deep water under them. */
+    static boolean offshore(ServerLevel level, ServerPlayer p) {
+        BlockPos top = waterTop(level, p.blockPosition());
+        if (top == null) return false;
+        int nearest = -1;
+        for (int i = 0; i < 16 && nearest < 0; i++) {
+            double a = i * Math.PI / 8;
+            for (int step = 2; step < EventCreatureRules.OFFSHORE; step += 2) {
+                int x = p.getBlockX() + (int) Math.round(Math.cos(a) * step), z = p.getBlockZ() + (int) Math.round(Math.sin(a) * step);
+                if (!level.isLoaded(new BlockPos(x, 0, z))) continue;
+                if (surfaceAt(level, x, z) == null) { nearest = step; break; }
+            }
+        }
+        return EventCreatureRules.offshore(nearest, depth(level, top));
+    }
+
+    /** For the game test: after {@code swimmer} out at sea, from the water over them, without the look for a shore. */
+    void presetDeep(ServerLevel level, ServerPlayer swimmer, BlockPos top) {
+        deep = true;
+        this.swimmer = swimmer.getUUID();
+        rest = top;
+        surface = top.getY();
+    }
+
+    boolean deep() {
+        return deep;
+    }
+
+    @Override
+    public String warning() {
+        return deep ? "warning_deep" : "warning";
+    }
+
     /** For the game test: lie at {@code rest} without looking for deep water. */
     void preset(ServerLevel level, BlockPos rest) {
         this.rest = rest;
@@ -100,6 +153,16 @@ final class TidemawScene implements Scene {
         if (!level.isLoaded(new BlockPos(x, 0, z))) return null;
         BlockPos top = new BlockPos(x, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1, z);
         return level.getFluidState(top).is(FluidTags.WATER) ? top : null;
+    }
+
+    /** The top water block of the water {@code at} is in (a swimmer's feet or head), or null when it isn't water. */
+    @Nullable
+    static BlockPos waterTop(ServerLevel level, BlockPos at) {
+        BlockPos.MutableBlockPos p = at.mutable();
+        if (!level.getFluidState(p).is(FluidTags.WATER)) p.move(0, -1, 0); // swimming at the top, feet just above
+        if (!level.getFluidState(p).is(FluidTags.WATER)) return null;
+        while (p.getY() < level.getMaxBuildHeight() && level.getFluidState(p.above()).is(FluidTags.WATER)) p.move(0, 1, 0);
+        return p.immutable();
     }
 
     static int depth(ServerLevel level, BlockPos top) {
@@ -129,6 +192,15 @@ final class TidemawScene implements Scene {
     public void leadIn(WildEventDirector.Live live, int left) {
         ServerLevel level = live.level;
         if (live.level.getGameTime() % 3 != 0) return;
+        if (deep) {
+            // Its shadow, under the swimmer, keeping with them.
+            ServerPlayer p = swimmer == null ? null : level.getServer().getPlayerList().getPlayer(swimmer);
+            if (p == null || p.level() != level) return;
+            level.sendParticles(ParticleTypes.SQUID_INK, p.getX(), p.getY() - 4, p.getZ(), 10, 2.0, 0.3, 2.0, 0.0);
+            level.sendParticles(ParticleTypes.BUBBLE, p.getX(), p.getY() - 2, p.getZ(), 6, 1.5, 0.5, 1.5, 0.05);
+            if (left % 40 == 0) level.playSound(null, p.blockPosition(), SoundEvents.GUARDIAN_AMBIENT, SoundSource.HOSTILE, 2.0f, 0.3f);
+            return;
+        }
         double t = left * 0.05;
         double x = rest.getX() + 0.5 + Math.cos(t) * 3, z = rest.getZ() + 0.5 + Math.sin(t) * 3;
         level.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, x, surface - 1.5, z, 6, 0.8, 0.5, 0.8, 0.05);
@@ -237,6 +309,7 @@ final class TidemawScene implements Scene {
             case OPEN -> {
                 level.sendParticles(ParticleTypes.SPLASH, c.getX(), surface + 1, c.getZ(), 30, 1.5, 0.2, 1.5, 0.3);
                 level.playSound(null, c.blockPosition(), SoundEvents.GENERIC_SPLASH, SoundSource.HOSTILE, 2.0f, 0.5f);
+                if (deep && edge != null) rest = edge; // out at sea it keeps with the swimmer
                 edge = null;
                 place(c, rest, under(c));
                 rest(level, 50);
@@ -248,6 +321,7 @@ final class TidemawScene implements Scene {
     /** The nearest player, pack creature or wild herd member within its reach of the water's edge, and that edge. */
     @Nullable
     private LivingEntity target(ServerLevel level, WildEventDirector.Live live) {
+        if (deep) return swimmerTarget(level, live);
         List<LivingEntity> near = new ArrayList<>();
         for (ServerPlayer p : live.audience()) if (live.mayHunt(p)) near.add(p);
         near.addAll(level.getEntitiesOfClass(CreatureEntity.class, new AABB(rest).inflate(24),
@@ -261,6 +335,24 @@ final class TidemawScene implements Scene {
             if (w == null) continue;
             double d = e.distanceToSqr(Vec3.atCenterOf(rest));
             if (d < bestD) { bestD = d; best = e; edge = w; }
+        }
+        return best;
+    }
+
+    /** Out at sea: the nearest player it may hunt who swims within 32 blocks, and the water right over them. */
+    @Nullable
+    private LivingEntity swimmerTarget(ServerLevel level, WildEventDirector.Live live) {
+        LivingEntity best = null;
+        double bestD = 32 * 32;
+        for (ServerPlayer p : live.audience()) {
+            if (!live.mayHunt(p)) continue;
+            double d = p.distanceToSqr(Vec3.atCenterOf(rest));
+            if (d > bestD) continue;
+            BlockPos top = waterTop(level, p.blockPosition());
+            if (top == null || top.getY() != surface || depth(level, top) < 3) continue;
+            bestD = d;
+            best = p;
+            edge = top;
         }
         return best;
     }

@@ -207,5 +207,88 @@ final class WildEventTests {
         // ---- Downpour -------------------------------------------------------------------------------------------
         check("downpour: herds under the sky seek cover in rain or under falling stars", HerdWeatherRules.wantsCover(true, true, false)
                 && HerdWeatherRules.wantsCover(false, true, true) && !HerdWeatherRules.wantsCover(true, false, false) && !HerdWeatherRules.wantsCover(false, true, false));
+
+        spore();
+    }
+
+    /** The 13:10 section: all nine of Spore's kinds under the director. */
+    static void spore() {
+        // ---- every kind has a driver ------------------------------------------------------------------------------
+        check("kinds: the tribe's two run on their own nights", WildEventKind.TRIBE_RAID.driver() == WildEventKind.Driver.TRIBE
+                && WildEventKind.NIGHT_PROWLERS.driver() == WildEventKind.Driver.TRIBE);
+        check("kinds: summoned help is a player's moment", WildEventKind.SUMMON_HELP.driver() == WildEventKind.Driver.PLAYER);
+        check("kinds: storm and attack are rolled per area", WildEventKind.RAIN_STORM.driver() == WildEventKind.Driver.AREA
+                && WildEventKind.CREATURE_ATTACK.driver() == WildEventKind.Driver.AREA);
+        for (WildEventKind k : WildEventKind.values()) check("kinds: " + k.id() + " reads back", WildEventKind.byId(k.id()).orElse(null) == k);
+
+        // ---- a player's own key ------------------------------------------------------------------------------------
+        UUID a = UUID.randomUUID();
+        long me = WildEvents.personal(a);
+        check("personal: never a real area", WildEvents.isPersonal(me) && !WildEvents.isPersonal(WildEvents.area(29_999_999, -29_999_999))
+                && !WildEvents.isPersonal(WildEvents.area(-29_999_999, 29_999_999)));
+        check("personal: one key per player", me == WildEvents.personal(a));
+        WildEvent summon = new WildEvent(WildEventKind.SUMMON_HELP, 1, 1.0, 60, 1, Set.of(), Set.of(), Niche.Where.ANY, Set.of("creature"), Map.of());
+        EventLedger l = EventLedger.EMPTY.happened(me, WildEventKind.SUMMON_HELP, 5);
+        check("summon: once a day", l.refusal(me, summon, 5) != null && l.refusal(me, summon, 6) == null && !l.busy(me));
+        check("summon: one player's help leaves another's", l.refusal(WildEvents.personal(UUID.randomUUID()), summon, 5) == null);
+
+        // ---- the Visitors' catch -----------------------------------------------------------------------------------
+        EventLedger t = EventLedger.EMPTY;
+        for (int i = 0; i < EventLedger.TAKEN_KEPT + 5; i++) t = t.withTaken(new EventLedger.Taken("sp" + i, "Kin " + i, null, i, "minecraft:overworld", 0, 0));
+        check("taken: kept to the last 64, oldest gone first", t.taken().size() == EventLedger.TAKEN_KEPT && t.taken().get(0).species().equals("sp5")
+                && t.taken().get(EventLedger.TAKEN_KEPT - 1).species().equals("sp" + (EventLedger.TAKEN_KEPT + 4)));
+        check("taken: survives the other changes", t.happened(me, WildEventKind.SUMMON_HELP, 1).restarted().taken().size() == EventLedger.TAKEN_KEPT);
+        var near = new EventCreatureRules.Candidate<>("near", 5.0, false);
+        var kin = new EventCreatureRules.Candidate<>("kin", 30.0, true);
+        var kin2 = new EventCreatureRules.Candidate<>("kin2", 20.0, true);
+        check("visitors: a pack mate's wild kin first, however far", "kin2".equals(EventCreatureRules.visitorsPick(List.of(near, kin, kin2))));
+        check("visitors: with no kin about, the nearest", "near".equals(EventCreatureRules.visitorsPick(List.of(near,
+                new EventCreatureRules.Candidate<>("far", 9.0, false)))));
+        check("visitors: no one, no visit", EventCreatureRules.visitorsPick(List.<EventCreatureRules.Candidate<String>>of()) == null);
+
+        // ---- the creature attack -----------------------------------------------------------------------------------
+        boolean inRange = true;
+        for (int players = 1; players <= 6; players++) for (double roll = 0; roll < 1; roll += 0.1) {
+            int n = EventCreatureRules.attackPack(players, roll);
+            inRange &= n >= 2 && n <= 4;
+        }
+        check("attack: two to four hunters", inRange);
+        check("attack: a lone player on a low roll meets two", EventCreatureRules.attackPack(1, 0.1) == 2);
+        check("attack: a group on a high roll meets four", EventCreatureRules.attackPack(3, 0.9) == 4);
+        check("attack: a pincer, half from each side", EventCreatureRules.firstSide(2) == 1 && EventCreatureRules.firstSide(3) == 2 && EventCreatureRules.firstSide(4) == 2);
+
+        // ---- summoned help -------------------------------------------------------------------------------------------
+        check("summon: under a third of health with a foe on you", EventCreatureRules.inTrouble(6, 20, true));
+        check("summon: not without a foe, nor at a third or more", !EventCreatureRules.inTrouble(6, 20, false) && !EventCreatureRules.inTrouble(7, 20, true));
+        check("summon: the species with most near comes", "b".equals(EventCreatureRules.summonSpecies(Map.of("a", 1, "b", 3, "c", 2))));
+        check("summon: a tie goes to the lower id", "a".equals(EventCreatureRules.summonSpecies(Map.of("b", 2, "a", 2))));
+        check("summon: no Allied herd, no help", EventCreatureRules.summonSpecies(Map.of()) == null);
+
+        // ---- the sea monster out at sea -------------------------------------------------------------------------------
+        check("deep: far from any shore over deep water", EventCreatureRules.offshore(-1, 20) && EventCreatureRules.offshore(24, 12));
+        check("deep: not near a shore, nor over shallows", !EventCreatureRules.offshore(10, 30) && !EventCreatureRules.offshore(-1, 8));
+
+        // ---- the rain storm --------------------------------------------------------------------------------------------
+        check("storm: auto brings rain in single player only", dev.primordia.core.wild.events.RainStormRules.controlsWeather(
+                dev.primordia.core.wild.events.RainStormRules.Setting.AUTO, false)
+                && !dev.primordia.core.wild.events.RainStormRules.controlsWeather(dev.primordia.core.wild.events.RainStormRules.Setting.AUTO, true));
+        check("storm: on and off are what they say", dev.primordia.core.wild.events.RainStormRules.controlsWeather(dev.primordia.core.wild.events.RainStormRules.Setting.ON, true)
+                && !dev.primordia.core.wild.events.RainStormRules.controlsWeather(dev.primordia.core.wild.events.RainStormRules.Setting.OFF, false));
+        check("storm: without the weather it waits for real rain", !dev.primordia.core.wild.events.RainStormRules.mayStart(false, false)
+                && dev.primordia.core.wild.events.RainStormRules.mayStart(false, true) && dev.primordia.core.wild.events.RainStormRules.mayStart(true, false));
+        check("storm: clears only rain it brought", dev.primordia.core.wild.events.RainStormRules.clearsAtEnd(true, true)
+                && !dev.primordia.core.wild.events.RainStormRules.clearsAtEnd(false, true) && !dev.primordia.core.wild.events.RainStormRules.clearsAtEnd(true, false));
+
+        // ---- the tribe's nights, unchanged under the director ----------------------------------------------------------
+        boolean same = true;
+        for (int pop = 0; pop < 25; pop++) for (int fires = 0; fires < 6; fires++) for (int roll = 0; roll < 100; roll++) {
+            same &= dev.primordia.core.tribe.NightRules.prowlers(pop, fires, roll) == dev.primordia.core.tribe.NightRules.prowlers(pop, fires, roll, dev.primordia.core.tribe.NightRules.CHANCE);
+            same &= dev.primordia.core.tribe.NightRules.firesHeld(pop, fires, roll) == dev.primordia.core.tribe.NightRules.firesHeld(pop, fires, roll, dev.primordia.core.tribe.NightRules.CHANCE);
+        }
+        check("prowlers: the file's 0.6 rolls as before", same && (int) Math.round(0.6 * 100) == dev.primordia.core.tribe.NightRules.CHANCE);
+        boolean raids = true;
+        for (double r = 0; r < 1; r += 0.01) for (double scale : new double[]{0.5, 1, 2})
+            raids &= dev.primordia.core.tribe.RivalRaidRules.rolls(r, scale) == dev.primordia.core.tribe.RivalRaidRules.rolls(r, scale, 0.1);
+        check("tribe raid: the file's 0.1 rolls as before", raids && dev.primordia.core.tribe.RivalRaidRules.NIGHTLY_CHANCE == 0.1);
     }
 }

@@ -40,7 +40,12 @@ public final class RivalRaidRules {
 
     /** With a rival's personality scale (a Warlike rival raids twice as often). */
     public static boolean rolls(double random, double scale) {
-        return random < NIGHTLY_CHANCE * scale;
+        return rolls(random, scale, NIGHTLY_CHANCE);
+    }
+
+    /** As above, from a nightly chance the wild events director's {@code tribe_raid} file sets. */
+    public static boolean rolls(double random, double scale, double nightly) {
+        return random < nightly * scale;
     }
 
     public static int foodTaken(int food) {

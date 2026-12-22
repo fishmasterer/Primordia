@@ -206,9 +206,10 @@ public final class JournalGuide {
             new Page("wild_events", "Things that happen", List.of(
                     "Now and then the wild puts on a show. Each one warns you first: a sound, a sight and a line above your hotbar, ten seconds before it starts. Everyone near sees the same one.",
                     "At night, away from any Nest, a Night Lurker may come out of the dark: glowing eyes, a growl, then a big hunter. Torchlight and fire hold it off. Beat it with friends for DNA and a fang.",
-                    "By deep water, a Tidemaw may lunge at the shore three times, then sink. It can't be beaten from land: brace or step aside, which pays a little DNA.",
+                    "By deep water, a Tidemaw may lunge at the shore three times, then sink. It can't be beaten from land: brace or step aside, which pays a little DNA. Swim far out to sea and it may come up under you.",
                     "On a clear night, stars may fall. Rings on the ground show where they land. Each leaves a Starfall Shard to break for DNA, gone in ten minutes.",
-                    "And sometimes a ship with nobody at the helm comes for one creature of a herd. Hit it and it lets go.")),
+                    "And sometimes a ship with nobody at the helm comes for one creature of a herd, often kin of your pack. Hit it and it lets go.",
+                    "Hungry hunters may track you in the open: howls from two sides, then hunters from both. A storm sends herds to cover. And when you are losing a fight, an Allied herd close by may come to help, once a day.")),
             new Page("style", "Play style", List.of(
                     "The Status screen counts your friendly acts and your hunts. Late in the Creature stage, the way you lean gives you a play-style ability.",
                     "Press [key:style] to use it. It follows your lean until the stage ends, then stays.")),

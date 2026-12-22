@@ -1,7 +1,10 @@
 # Wild events
 
-Set pieces the world plays near players now and then: the Night Lurker, the Tidemaw, the Starfall and the Visitors.
-Brief L of the Spore parity work. Rules: `core/wild/events/` (pure, tested in `WildEventTests`). In the world:
+Set pieces the world plays near players now and then. All nine of Spore's drama kinds are here, each with a
+`wild_events` file, listed, timed and switched in one place: the Night Lurker, the Tidemaw (the sea monster), the
+Starfall (meteor strike), the Visitors (UFO abduction), the rain storm, the creature attack, summoned help, and a
+tribe's two nights (the rival food raid and the prowlers). Spore's baby game waits for brief P. Brief L of the Spore
+parity work. Rules: `core/wild/events/` (pure, tested in `WildEventTests`). In the world:
 `neoforge/wild/events/` (`WildEventDirector` and one scene class each). Data: `data/primordia/wild_events/*.json`.
 Save: `primordia_wild_events` (`WildEventData`, format `WILD_EVENTS`).
 
@@ -38,17 +41,33 @@ Save: `primordia_wild_events` (`WildEventData`, format `WILD_EVENTS`).
 | Starfall | Clear nights, all stages up to Voyage | 12 to 20 streaks across the sky; 3 to 6 land within 24 to 48 blocks, each shown by a ring two seconds before. A landing hurts (6) and throws anyone within 2.5 blocks, and leaves a Starfall Shard. Never on claimed land, sites or near placed blocks | A shard pays 8 DNA, and one in ten a fossil part; it fades after ten minutes |
 | The Visitors | Any time, under the sky, Creature and Tribe | A ship comes for the nearest grown wild creature (never a pack, Nest, tribe or player creature, an alpha or a boss), beams it for five seconds and lifts it. Strike the ship and they let go | +5 standing with the species, once a day, for driving them off |
 
+| Rain storm | Any time, Creature stage | Wind and far thunder first. Where the server lets it (`wildEventsWeather`) it brings the rain for its length and clears only that rain after; otherwise it waits for real rain and runs on top of it. Herds under the sky in the area make for cover, the young huddle to a grown one, and thunder rolls now and then | None: a sight |
+| Creature attack (hungry hunters) | Under the sky, at least 48 blocks from any Nest, Creature stage | Howls from two sides; then two to four hunters of the area's own meat-eater (two, a third on half the rolls, a fourth when more than one player may be hunted) come in a pincer, half from each side, for that player. Each has 0.6 of the median Might of the players it may hunt. They give up once the player is 48 blocks off or in claimed land. Not a Nest raid: it comes to the player | 20 DNA to everyone who fought, once all of them are down |
+| Summoned help | A Creature-stage player brought under a third of their health by a foe | Up to three of the Allied species with most grown members within 64 blocks come and fight beside them for a minute, as when Called. Once a game day for each player; with no Allied herd near, nothing happens and the day's help is kept | |
+| Tribe food raid | Night, a tribe's chief at home | `RivalRaids`' nightly roll, now on the director's clock and switch; the file's `chance` is its nightly chance (0.1, scaled by the rival's personality). Behaviour unchanged | as before |
+| Night prowlers | Nightfall, at a camp | `NightProwlers`' nightfall roll, on the director's switch; the file's `chance` is its 60 in 100. Behaviour unchanged | as before |
+
+Out at sea the Tidemaw also does its Spore job: a Creature-stage player swimming 24 blocks or more from any shore over
+water at least 12 deep gets its shadow under them, then the lunge from below, and it keeps with them while they swim.
+Such a swimmer's checks are three times likelier (`deep_factor`).
+
+The Visitors take the wild kin of a creature in a player's pack first, as in Spore, and come back now and then all
+game, never sooner than three days apart in an area. What they lift is kept (`EventLedger.taken`, the last 64, with
+its body) for brief F's zoo catalogue, which will show it as "taken by Visitors"; read it with
+`WildEventDirector.takenByVisitors(server)`.
+
 Herds also react to the weather (`HerdWeatherGoal`): they bolt from lightning within 32 blocks, and in rain or a
 Starfall they look for cover within 12 blocks, the young huddling up to a grown one.
 
 ## Settings
 
-`wildEvents` in the server config turns them all off; `nightLurker`, `tidemaw`, `starfall` and `visitors` turn
-one off each. Data packs can override any event file (chance, duration, cooldown, time, weather, stages, numbers).
+`wildEvents` in the server config turns them all off, the tribe's two nights included; `nightLurker`, `tidemaw`,
+`starfall`, `visitors`, `rainStorm`, `creatureAttack`, `summonHelp`, `tribeRaid` and `nightProwlers` turn one off each.
+`wildEventsWeather` (`AUTO`, `ON`, `OFF`) says whether a rain storm may start the rain itself; weather is the whole
+world's, so `AUTO` allows it in single player and not on a dedicated server. Data packs can override any event file
+(chance, duration, cooldown, time, weather, stages, numbers); a kind with no file keeps its built-in default.
 
 ## Still to come
 
-The second half of the brief (its 13:10 section) comes in a second pull request: the rain storm as an event, the
-creature attack and summoned help, the tribe food raid and prowlers under the director, the Tidemaw guarding deep
-water, and the Visitors taking a pack mate's wild kin. The baby game waits for brief P, and "taken by Visitors" in
-the zoo catalogue waits for brief F.
+Spore's baby game: brief P's lesson scene is to be started by the director when a young one and a teacher are idle
+together; it waits for brief P. The zoo catalogue's "taken by Visitors" waits for brief F (the data is kept now).

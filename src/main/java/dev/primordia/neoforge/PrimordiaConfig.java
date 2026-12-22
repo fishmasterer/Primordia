@@ -47,6 +47,12 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue TIDE_POOL_BOSS;
     public static final ModConfigSpec.BooleanValue CLUE_HUNTS;
     public static final ModConfigSpec.BooleanValue CLUE_HELP;
+    public static final ModConfigSpec.BooleanValue WILD_EVENT_RAIN_STORM;
+    public static final ModConfigSpec.BooleanValue WILD_EVENT_CREATURE_ATTACK;
+    public static final ModConfigSpec.BooleanValue WILD_EVENT_SUMMON_HELP;
+    public static final ModConfigSpec.BooleanValue WILD_EVENT_TRIBE_RAID;
+    public static final ModConfigSpec.BooleanValue WILD_EVENT_NIGHT_PROWLERS;
+    public static final ModConfigSpec.EnumValue<dev.primordia.core.wild.events.RainStormRules.Setting> WILD_EVENTS_WEATHER;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -131,6 +137,19 @@ public final class PrimordiaConfig {
                 .define("starfall", true);
         WILD_EVENT_VISITORS = b.comment("The Visitors: a ship with nobody at the helm lifts one grown wild creature from a herd. Hit it to drive it off.")
                 .define("visitors", true);
+        WILD_EVENT_RAIN_STORM = b.comment("Rain storms: herds take cover and their young huddle; with wildEventsWeather it brings its own rain.")
+                .define("rainStorm", true);
+        WILD_EVENT_CREATURE_ATTACK = b.comment("Creature attacks: hungry hunters of the area's meat-eaters closes on one player in the open from two sides.")
+                .define("creatureAttack", true);
+        WILD_EVENT_SUMMON_HELP = b.comment("Summoned help: an Allied species' herd close by comes, unasked, to a player losing a fight, once a day.")
+                .define("summonHelp", true);
+        WILD_EVENT_TRIBE_RAID = b.comment("Tribe food raids: a rival tribe may raid a camp at night (also needs raids on).")
+                .define("tribeRaid", true);
+        WILD_EVENT_NIGHT_PROWLERS = b.comment("Night prowlers: wild creatures come for a camp's food at nightfall; campfires keep them off.")
+                .define("nightProwlers", true);
+        WILD_EVENTS_WEATHER = b.comment("Whether a rain storm may start the rain itself. Weather is the whole world's, so AUTO lets it in single player",
+                "and not on a dedicated server, where a storm then waits for real rain. ON or OFF to choose.")
+                .defineEnum("wildEventsWeather", dev.primordia.core.wild.events.RainStormRules.Setting.AUTO);
         b.pop();
         CLUE_HUNTS = b.comment("Empires offer hunts found by clues: something they lost on a planet, or a ship adrift at a star.",
                 "Off: no new hunts are offered; hunts already open stay until they are handed in.").define("clueHunts", true);
