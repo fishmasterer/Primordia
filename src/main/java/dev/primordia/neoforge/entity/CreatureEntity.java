@@ -138,6 +138,8 @@ public class CreatureEntity extends TamableAnimal {
         }
     };
     private int downedTicks;
+    /** Downed near a fight with an alpha, giant or apex: it gets up when the clock runs out instead of dying (not saved). */
+    private boolean bossDown;
     /** Its part in the wild food chain: what it hunts or runs from ({@link dev.primordia.neoforge.wild.FoodChains}). */
     private final dev.primordia.neoforge.wild.FoodChains.State foodChain = new dev.primordia.neoforge.wild.FoodChains.State();
 
@@ -1119,6 +1121,11 @@ public class CreatureEntity extends TamableAnimal {
     /** Climbs out of pits an owned creature can't walk out of. */
     private final Unstick unstick = new Unstick();
 
+    /** Who is fighting this alpha, giant or apex, and its recovery once they are gone. */
+    private final BossRecovery recovery = new BossRecovery(this);
+
+    public BossRecovery recovery() { return recovery; }
+
     @Override
     public void tick() {
         super.tick();
@@ -1137,6 +1144,7 @@ public class CreatureEntity extends TamableAnimal {
                 moultTick();
                 dev.primordia.neoforge.remains.TrophyRackBlockEntity.expire(this);
             }
+            recovery.tick();
             if (isTame() && dev.primordia.neoforge.util.Ticks.every(this, 20)) Bonds.tick(this, 20);
             if (noRoomFor > 0) noRoomFor--;
             // A settlement's members are marked after they spawn, so this is looked at on the first tick and now and then.
@@ -1640,14 +1648,15 @@ public class CreatureEntity extends TamableAnimal {
             if (getOwner() == null && getOwnerUUID() != null) return; // owner offline: wait for them
             // Forgiving downs (0.25): a companion's clock stops while an ally stands with it, and if it runs out with
             // nothing hunting it, it gets up on its own. Town and siege guards keep their own rules.
-            if (isTame() && dev.primordia.neoforge.form.Forms.allyHolding(this)) return;
-            if (--downedTicks <= 0 && isTame() && !dev.primordia.neoforge.form.Forms.threatened(this)) {
+            // Near a boss fight the clock never waits and never kills (see RecoveryRules.PACK_SPARED_RANGE).
+            if (isTame() && !bossDown && dev.primordia.neoforge.util.Ticks.every(this, 20)) bossDown = BossRecovery.fightNear(this);
+            if (isTame() && !bossDown && dev.primordia.neoforge.form.Forms.allyHolding(this)) return;
+            if (--downedTicks <= 0 && isTame() && (bossDown || !dev.primordia.neoforge.form.Forms.threatened(this))) {
                 getUp((float) CompanionRules.SELF_RECOVER_HEALTH);
                 if (getOwner() instanceof ServerPlayer owner)
                     Notify.event(owner, "pack", "entity.creature_entity.got_up_alone", getName().getString());
             } else if (downedTicks <= 0) {
-                entityData.set(DOWNED, false);
-                hurt(damageSources().genericKill(), Float.MAX_VALUE); // nobody came: it dies for real
+                downedUnrescued();
             } else if (downedTicks % 20 == 0 && level() instanceof ServerLevel sl) {
                 sl.sendParticles(ParticleTypes.DAMAGE_INDICATOR, getX(), getY() + getBbHeight(), getZ(), 2, 0.2, 0.1, 0.2, 0);
             }
@@ -1919,8 +1928,9 @@ public class CreatureEntity extends TamableAnimal {
             downedTicks = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.DOWNED_SECONDS) * 20;
             setTarget(null);
             getNavigation().stop();
+            bossDown = isTame() && BossRecovery.fightNear(this);
             if (getOwner() instanceof ServerPlayer owner) {
-                Notify.alert(owner, Notify.text("entity.creature_entity.down_feed_within_seconds", getName().getString(), downedTicks / 20).withStyle(net.minecraft.ChatFormatting.RED));
+                Notify.alert(owner, Notify.text(bossDown ? "entity.creature_entity.down_gets_up_in_seconds" : "entity.creature_entity.down_feed_within_seconds", getName().getString(), downedTicks / 20).withStyle(net.minecraft.ChatFormatting.RED));
             }
             return;
         }
@@ -2080,6 +2090,12 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public void tryToTeleportToOwner() {
         if (getOwner() != null) teleportNear(getOwner().blockPosition(), 2);
+    }
+
+    /** The downed clock ran out with no rescue. The one place that decides what becomes of it: it dies for real. */
+    private void downedUnrescued() {
+        entityData.set(DOWNED, false);
+        hurt(damageSources().genericKill(), Float.MAX_VALUE);
     }
 
     /** A town guard gets up after being downed, at {@code healthShare} of its health (civilization guards: once a night). */

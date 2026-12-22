@@ -2404,6 +2404,83 @@ public final class CreatureGameTests {
         });
     }
 
+    /** A wild boss of this rank, standing still, at a third of its health. */
+    private static CreatureEntity hurtBoss(GameTestHelper helper, dev.primordia.core.progress.StageGoals.Rank rank, BlockPos at) {
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), at);
+        c.setNoAi(true);
+        c.setGenome(dev.primordia.neoforge.progress.ApexDesigns.badlands(helper.getLevel()));
+        c.setRank(rank);
+        c.setHealth(c.getMaxHealth() / 3);
+        return c;
+    }
+
+    /** Dying to an apex, giant or alpha and respawning doesn't keep the damage you did: it recovers to full. */
+    @GameTest(template = "floor", batch = "goal", timeoutTicks = 400)
+    public static void bossesRecoverWhenTheirFighterDies(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        var bosses = java.util.List.of(
+                hurtBoss(helper, dev.primordia.core.progress.StageGoals.Rank.APEX, new BlockPos(1, 1, 5)),
+                hurtBoss(helper, dev.primordia.core.progress.StageGoals.Rank.GIANT, new BlockPos(3, 1, 5)),
+                hurtBoss(helper, dev.primordia.core.progress.StageGoals.Rank.ALPHA, new BlockPos(5, 1, 5)));
+        for (var c : bosses) helper.assertTrue(c.hurt(helper.getLevel().damageSources().playerAttack(p), 4), "The hit lands");
+        helper.runAfterDelay(40, () -> {
+            for (var c : bosses) helper.assertTrue(!c.recovery().recovering() && c.getHealth() < c.getMaxHealth() / 2, "No recovery mid-fight: " + c.getName().getString());
+            p.setHealth(0);
+            helper.runAfterDelay(20, () -> {
+                for (var c : bosses) helper.assertTrue(c.recovery().recovering(), "It recovers once its fighter dies: " + c.getName().getString());
+            });
+            helper.runAfterDelay(200, () -> {
+                for (var c : bosses) {
+                    helper.assertTrue(c.getHealth() == c.getMaxHealth(), c.getName().getString() + " is back to full: " + c.getHealth());
+                    c.discard();
+                }
+                helper.succeed();
+            });
+        });
+    }
+
+    /** A pack creature downed in a boss fight gets back up when its clock runs out, with the boss and its owner beside it. */
+    @GameTest(template = "floor", batch = "goal", timeoutTicks = 200)
+    public static void downedPackCreatureGetsUpInABossFight(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        CreatureEntity pet = starterFor(helper, p);
+        CreatureEntity apex = hurtBoss(helper, dev.primordia.core.progress.StageGoals.Rank.APEX, new BlockPos(3, 1, 6));
+        helper.assertTrue(apex.hurt(helper.getLevel().damageSources().playerAttack(p), 4), "The hit lands");
+        pet.hurt(helper.getLevel().damageSources().mobAttack(apex), 1000);
+        if (!pet.isDowned()) pet.hurt(helper.getLevel().damageSources().generic(), 1000); // Peaceful, or it held on
+        helper.assertTrue(pet.isDowned(), "Setup: the pack creature should be downed");
+        apex.setTarget(p); // still hunting its owner: without the boss rule the creature would die here
+        pet.setDownedTicksForTest(20);
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(pet.isAlive() && !pet.isDowned(), "It gets up mid-fight: alive " + pet.isAlive() + ", downed " + pet.isDowned());
+            helper.assertTrue(Math.abs(pet.getHealth() - pet.getMaxHealth() * 0.25) < 0.01, "Weaker than a revive: " + pet.getHealth());
+            apex.discard();
+            helper.succeed();
+        });
+    }
+
+    /** With a second player still in the fight, one death gives the boss nothing; once it goes quiet, it recovers. */
+    @GameTest(template = "floor", batch = "goal", timeoutTicks = 600)
+    public static void bossKeepsItsWoundsWhileATeammateFights(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        ServerPlayer mate = TestPlayers.mock(helper);
+        mate.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        mate.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(5, 1, 4)));
+        CreatureEntity apex = hurtBoss(helper, dev.primordia.core.progress.StageGoals.Rank.APEX, new BlockPos(3, 1, 5));
+        apex.hurt(helper.getLevel().damageSources().playerAttack(p), 4);
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(apex.hurt(helper.getLevel().damageSources().playerAttack(mate), 4), "The teammate's hit lands");
+            p.setHealth(0);
+        });
+        helper.runAfterDelay(100, () -> helper.assertTrue(!apex.recovery().recovering() && apex.getHealth() < apex.getMaxHealth() / 2,
+                "A teammate still fighting holds the recovery"));
+        helper.runAfterDelay(360, () -> {
+            helper.assertTrue(apex.recovery().recovering(), "15 quiet seconds end the fight");
+            apex.discard();
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "floor", batch = "goal")
     public static void everyApexDesignLoads(GameTestHelper helper) {
         for (var lair : dev.primordia.neoforge.progress.ApexDesigns.Lair.values()) {
