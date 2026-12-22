@@ -57,6 +57,30 @@ public final class BossReachGameTests {
         });
     }
 
+    /** Out of its reach but with open ground between them, however long it lasts. */
+    @GameTest(template = "floor", batch = "reachKite", timeoutTicks = 400)
+    public static void someoneRunningAheadOfABossStillHurtsIt(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = a.boss(Rank.ALPHA, 6, 0, 0);
+        boss.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+        boss.setHealth(1000);
+        CreatureEntity runner = BossBrainGameTests.ally(a, a.player(0, 0, 20), 16, 0);
+        double[] angle = {0};
+        helper.onEachTick(() -> {
+            // Round the slab, always 10 blocks ahead of it.
+            while (runner.distanceTo(boss) < 10) {
+                angle[0] += 0.02;
+                runner.moveTo(a.mid().getX() + 0.5 + 16 * Math.cos(angle[0]), a.mid().getY(), a.mid().getZ() + 0.5 + 16 * Math.sin(angle[0]));
+            }
+            runner.setOnGround(true);
+            if (helper.getTick() % 20 == 5) helper.assertTrue(BossBrainGameTests.hit(boss, runner, HIT) > 0, "Shut out after " + helper.getTick() + " ticks, " + a.where(boss));
+        });
+        helper.runAfterDelay(310, () -> {
+            helper.assertTrue(angle[0] > 1, "Setup: it gives chase, " + a.where(boss));
+            a.done(boss, runner);
+        });
+    }
+
     /** All its attackers out of reach: the fight is over, and it recovers under their shots. */
     @GameTest(template = "floor", batch = "reachRecover", timeoutTicks = 700)
     public static void aBossRecoversFromAnAttackerItCantReach(GameTestHelper helper) {

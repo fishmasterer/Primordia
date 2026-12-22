@@ -284,6 +284,7 @@ public final class EvadeRules {
      * @param stamina what the player has left
      */
     public static Outcome meet(Kind k, boolean big, boolean parry, Build b, double stamina, boolean relaxed) {
+        if (MoveRules.breaksGuard(k)) return new Outcome(Result.BROKEN, stamina);
         if (!MoveRules.shape(k).blockable()) return new Outcome(Result.THROUGH, 0);
         if (parry) return new Outcome(Result.PARRIED, -PARRY_STAMINA);
         boolean heavy = k.weight != Weight.LIGHT;
