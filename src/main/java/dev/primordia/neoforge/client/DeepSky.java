@@ -195,22 +195,28 @@ final class DeepSky extends DimensionSpecialEffects {
             case BLACK_HOLE -> {
                 glows(g -> {
                     glow(g, view, x, y, z, r * 4, p.land, 0.45);
-                    // What is falling in: a tilted ring of light, brighter on the side that comes toward you.
-                    for (int i = 0; i < 160; i++) {
-                        double a = i * 2.39996 + seconds * (0.5 + 0.3 * (i % 5) / 5), out = r * (1.45 + 0.9 * (i % 32) / 32);
-                        glow(g, view, x + Math.cos(a) * out, y + Math.sin(a) * out * 0.22, z + Math.sin(a) * out, r * 0.32, i % 4 == 0 ? 0xFFE6C8 : p.land,
-                                0.22 + 0.16 * Math.sin(a));
-                    }
+                    falling(g, view, x, y, z, r, p.land, seconds, false);
                     glow(g, view, x, y, z, r * 1.6, 0xE8D8FF, 0.9);
                 });
                 ball(view, x, y, z, r, 0, 0, null, 0, 0);
+                glows(g -> falling(g, view, x, y, z, r, p.land, seconds, true));
             }
             default -> {
                 SystemLayout.Body sun = s.sun();
                 double[] light = {sun.x() - b.x(), sun.y() - b.y(), sun.z() - b.z()};
-                glows(g -> glow(g, view, x, y, z, r * 1.62, p.air, 0.55)); // its air
+                glows(g -> glow(g, view, x, y, z, r * 2, p.air, 0.75)); // its air
                 ball(view, x, y, z, r, p.land, p.sea, sun.kind() == SystemLayout.Kind.SUN ? light : null, b.seed(), 0);
             }
+        }
+    }
+
+    /** What is falling into a black hole: a tilted ring of light, the far side of it or the near. */
+    private static void falling(BufferBuilder g, Matrix4f view, double x, double y, double z, double r, int rgb, double seconds, boolean near) {
+        for (int i = 0; i < 240; i++) {
+            double share = (SpaceDraw.mix(i * 6151L + 11) >>> 20 & 1023) / 1023.0, a = i * 2.39996 + seconds * (0.8 - 0.45 * share), out = r * (1.4 + 0.95 * share);
+            double dx = Math.cos(a) * out, dy = Math.sin(a) * out * 0.22, dz = Math.sin(a) * out;
+            if ((dx * x + dy * y + dz * z < 0) != near) continue;
+            glow(g, view, x + dx, y + dy, z + dz, r * 0.26, i % 4 == 0 ? 0xFFE6C8 : rgb, 0.3 - 0.16 * share);
         }
     }
 

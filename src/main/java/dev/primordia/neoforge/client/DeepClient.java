@@ -269,7 +269,7 @@ public final class DeepClient {
         long now = Util.getMillis();
         double k = warping();
         if (k > 0) {
-            int w = g.guiWidth(), y = g.guiHeight() / 2 + 34, left = (int) Math.max(0, Math.ceil((warpEnds - now) / 1000.0));
+            int w = g.guiWidth(), y = g.guiHeight() / 4, left = (int) Math.max(0, Math.ceil((warpEnds - now) / 1000.0));
             Tidepool.centred(g, font, warpTo.isEmpty() ? Tidepool.tr("voyage.deep.warp", left) : Tidepool.tr("voyage.deep.warp_to", warpTo, left), w / 2, y, TEAL, true);
             g.fill(w / 2 - 50, y + 12, w / 2 + 50, y + 15, INK);
             g.fill(w / 2 - 49, y + 13, w / 2 - 49 + (int) (98 * k), y + 14, TEAL);

@@ -371,8 +371,7 @@ public final class Deep {
                 Grounds.Opened o = Grounds.Hook.current.open(p, star.address(), b.index());
                 to = o.level();
                 if (to == null) {
-                    if (o.refusal() == null) Notify.bar(p, Notify.Tone.NOTE, "voyage.deep.no_landing");
-                    else p.displayClientMessage(net.minecraft.network.chat.Component.translatable(o.refusal()), true);
+                    Notify.bar(p, Notify.Tone.NOTE, o.refusal().isEmpty() ? "voyage.deep.no_landing" : o.refusal());
                     return false;
                 }
                 planet = Planets.at(to).orElse(null);

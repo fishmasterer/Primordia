@@ -16,9 +16,9 @@ import javax.annotation.Nullable;
 public interface Grounds {
     /**
      * @param level   the planet's level, open; null if this landing is refused
-     * @param refusal why, as a whole translation key, or null for {@code voyage.deep.no_landing}
+     * @param refusal why, as a {@link dev.primordia.neoforge.util.Notify} key, or "" for {@code voyage.deep.no_landing}
      */
-    record Opened(@Nullable ServerLevel level, @Nullable String refusal) {}
+    record Opened(@Nullable ServerLevel level, String refusal) {}
 
     /** A pilot is diving at this planet: open its level, making it if need be. */
     Opened open(ServerPlayer pilot, int star, int index);
@@ -27,7 +27,7 @@ public interface Grounds {
     default void prepare(MinecraftServer server, int star) {}
 
     /** Only planets that were made already ({@code /primordia space planet}). */
-    Grounds KEPT = (pilot, star, index) -> new Opened(RuntimePlanets.open(pilot.server, new PlanetId(Integer.toString(star), index)), null);
+    Grounds KEPT = (pilot, star, index) -> new Opened(RuntimePlanets.open(pilot.server, new PlanetId(Integer.toString(star), index)), "");
 
     /** The one in use. Set once, while the mod loads. */
     final class Hook {
