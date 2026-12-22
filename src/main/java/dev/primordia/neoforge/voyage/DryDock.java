@@ -415,6 +415,14 @@ public final class DryDock {
         return n;
     }
 
+    public static int forTestsCount(ServerPlayer p, BlockPos pos, String id) {
+        return count(p.serverLevel(), pos, p, id);
+    }
+
+    public static Map<String, Integer> forTestsTake(ServerPlayer p, BlockPos pos, Map<String, Integer> want) {
+        return take(p.serverLevel(), pos, p, want);
+    }
+
     /** Gives items back: into the chests, then to the builder if they are there, and the rest falls on the pad. */
     static void give(ServerLevel level, BlockPos pos, @Nullable ServerPlayer builder, Map<String, Integer> items) {
         if (items.isEmpty()) return;

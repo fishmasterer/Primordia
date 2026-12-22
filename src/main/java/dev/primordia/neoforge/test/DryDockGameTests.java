@@ -160,18 +160,15 @@ public class DryDockGameTests {
         var was = t.y.level.getBlockState(theirs);
         try {
             t.y.level.removeBlock(t.chest, false);
-            before.ifPresent(o -> dev.primordia.neoforge.claim.Claims.unclaim(server, chunk, o));
-            dev.primordia.neoforge.claim.Claims.claim(server, chunk, someone, 0, null);
             t.y.level.setBlockAndUpdate(theirs, Blocks.BARREL.defaultBlockState());
             var barrel = (BarrelBlockEntity) t.y.level.getBlockEntity(theirs);
             barrel.setItem(0, new ItemStack(Items.IRON_INGOT, 64));
-            barrel.setItem(1, new ItemStack(Items.COPPER_INGOT, 64));
             t.y.p.getInventory().clearContent();
-            t.y.refit(DART.with(ShipPart.PLATING));
-            t.step();
-            t.step();
-            helper.assertTrue(t.job().isPresent() && t.job().get().taken().isEmpty(), "It waits for iron of its own: " + t.job());
-            helper.assertTrue(barrel.countItem(Items.IRON_INGOT) == 64 && barrel.countItem(Items.COPPER_INGOT) == 64, "Theirs is untouched");
+            helper.assertTrue(DryDock.forTestsCount(t.y.p, t.y.pad, "minecraft:iron_ingot") == 64, "On the town's land it is used");
+            before.ifPresent(o -> dev.primordia.neoforge.claim.Claims.unclaim(server, chunk, o));
+            dev.primordia.neoforge.claim.Claims.claim(server, chunk, someone, 0, null);
+            helper.assertTrue(DryDock.forTestsCount(t.y.p, t.y.pad, "minecraft:iron_ingot") == 0, "On a neighbour's it isn't seen");
+            helper.assertTrue(DryDock.forTestsTake(t.y.p, t.y.pad, Map.of("minecraft:iron_ingot", 10)).isEmpty() && barrel.countItem(Items.IRON_INGOT) == 64, "Or touched");
         } finally {
             t.y.level.setBlockAndUpdate(theirs, was);
             dev.primordia.neoforge.claim.Claims.unclaim(server, chunk, someone);
