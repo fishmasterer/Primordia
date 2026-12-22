@@ -86,6 +86,7 @@ public final class Jumps {
         t.putInt("Fuel", r.fuel());
         t.putInt("Tank", r.stats().tank());
         t.putInt("Drive", drive(p));
+        t.putString("Design", r.design().encode()); // the map shows your own ship
         t.putString("Here", Planets.entryAt(ship.level()).map(Map.Entry::getKey).orElse(PlanetRules.HOME));
         t.putInt("Waymarks", PlanetLife.waymarks(p));
         t.putInt("WaymarksNeeded", PlanetLife.kilnNeeds());

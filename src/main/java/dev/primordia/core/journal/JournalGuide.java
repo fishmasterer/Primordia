@@ -206,7 +206,7 @@ public final class JournalGuide {
                     "Use the pad with the materials to build a Dart, a small ship in your species' colours. Step in to fly: W goes where you look, jump climbs, sneak gets out. Sneak and use it to open its cargo bay.",
                     "Use the pad again to call your ship back from anywhere. If it is wrecked, its cargo falls where it went down and the pad builds it again for half the cost.")),
             new Page("galaxy", "The galaxy map", List.of(
-                    "Climb above the clouds in your ship to open the galaxy map. It opens on your star and its planets. Pick one and Jump. Scroll out, or press Galaxy, to see the stars: drag to look around and scroll to zoom.",
+                    "Climb above the clouds in your ship to open the galaxy map. It opens on your star and its planets. Pick one and Jump. Scroll out, or press Galaxy, to see the stars: drag to move, right-drag to turn, scroll to zoom.",
                     "The circle round your ship is how far your drive hops. A longer hop costs more fuel, but a full tank always makes any hop your drive can, and going home is free. Land on two planets that need your drive to learn the next one.",
                     "A dim star is one you have only seen. Hop there to chart it: you learn its name and its planets, and see the stars around it. The first pilot to chart a star is remembered on every map, and your first 10 pay DNA.",
                     "After a hop you are in orbit, and further hops count from there. Only the planets of the Home Cluster can be landed on so far. To come back, fly down below the clouds.")),

@@ -42,7 +42,9 @@ public final class ShipClient {
 
     /** The server opened the galaxy map: the pilot reached the clouds. */
     public static void openChart(dev.primordia.neoforge.voyage.VoyagePayloads.Chart msg) {
-        Minecraft.getInstance().setScreen(new GalaxyMapScreen(msg.chart()));
+        // An open map keeps its view and flies the ship to where it is now.
+        if (Minecraft.getInstance().screen instanceof GalaxyMapScreen open) open.refresh(msg.chart());
+        else Minecraft.getInstance().setScreen(new GalaxyMapScreen(msg.chart()));
     }
 
     /** The server opened (or refreshed) an envoy's screen: the player used a Trade Post or its envoy. */

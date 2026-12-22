@@ -275,6 +275,7 @@ public final class Galaxies {
         t.putInt("Fuel", 2);
         t.putInt("Tank", 3);
         t.putInt("Drive", 3);
+        t.putString("Design", dev.primordia.core.voyage.ShipDesign.starter(dev.primordia.core.voyage.Hull.DART).encode());
         t.putString("Here", PlanetRules.HOME);
         t.putInt("Waymarks", 3);
         t.putInt("WaymarksNeeded", 5);

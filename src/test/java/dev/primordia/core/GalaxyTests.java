@@ -3,6 +3,7 @@ package dev.primordia.core;
 import dev.primordia.core.galaxy.Charting;
 import dev.primordia.core.galaxy.DriveRange;
 import dev.primordia.core.galaxy.Galaxy;
+import dev.primordia.core.galaxy.MapCamera;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.PlanetRules;
@@ -34,6 +35,7 @@ public final class GalaxyTests {
         empires();
         charting();
         hops();
+        camera();
         System.out.println("Galaxy tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -244,6 +246,67 @@ public final class GalaxyTests {
         check("in orbit with an empty tank you can still land", PlanetRules.jumpRefusal(true, 210, "scald", scald, earth, earth, 2, 0, false, 0).isEmpty());
         check("the drive still gates its planets", PlanetRules.jumpRefusal(true, 210, "scald", scald, earth, earth, 1, 9, false, 0)
                 .equals(Optional.of(PlanetRules.JumpRefusal.RING_LOCKED)));
+    }
+
+    static void camera() {
+        MapCamera c = new MapCamera(5, 500, 200);
+        c.lens(280);
+        c.fly(40, -30, 1, 8);
+        c.settle();
+        MapCamera.Spot mid = c.spot(40, -30, 1);
+        check("what it looks at is in the middle, as far off as it stands", Math.hypot(mid.x(), mid.y()) < 1e-9 && Math.abs(mid.depth() - 8) < 1e-9);
+        check("x runs right and y towards the viewer", c.spot(41, -30, 1).x() > 0 && c.spot(40, -29, 1).y() > 0 && c.spot(40, -29, 1).depth() < 8);
+        check("higher is further up the screen", c.spot(40, -30, 2).y() < 0);
+        check("headings: right is a quarter turn, away from the viewer none", Math.abs(c.bearing(1, 0) - 90) < 1e-9 && Math.abs(c.bearing(0, -1)) < 1e-9);
+        check("behind the eye isn't shown", !c.spot(40, 0, 1).shown());
+
+        boolean back = true, level = true;
+        for (double d : new double[]{6, 30, 120, 450}) for (double turn : new double[]{0, 0.7, -2}) {
+            c.turn(turn, 0.1);
+            c.fly(20, 10, 0, d);
+            c.settle();
+            double lastTip = c.tipDegrees();
+            level &= lastTip > 10 && lastTip < 88;
+            for (double[] p : new double[][]{{20, 10}, {20 + d / 5, 10 - d / 6}, {20 - d / 4, 10 + d / 7}}) {
+                MapCamera.Spot s = c.spot(p[0], p[1], 0);
+                double[] on = c.onDisc(s.x(), s.y());
+                back &= on != null && Math.hypot(on[0] - p[0], on[1] - p[1]) < 1e-6 * d;
+            }
+        }
+        check("a screen place leads back to the same spot on the disc", back);
+        check("it never tips past level or straight down", level);
+
+        c = new MapCamera(5, 500, 200);
+        c.lens(280);
+        c.fly(0, 0, 0, 100);
+        c.settle();
+        MapCamera.Spot was = c.spot(15, 5, 0);
+        c.drag(was.x(), was.y(), 30, -12);
+        c.step(0);
+        MapCamera.Spot now = c.spot(15, 5, 0);
+        check("a drag carries the disc with the hand", Math.hypot(now.x() - was.x() - 30, now.y() - was.y() + 12) < 1e-6);
+        c.look(900, 0, 0);
+        c.settle();
+        check("it can't be dragged off the galaxy", c.goalX() == 200);
+
+        c.fly(0, 0, 0, 100);
+        c.settle();
+        c.zoom(0.5, 20, 0);
+        check("zooming in goes towards the spot under the pointer", c.goal() == 50 && c.goalX() == 10);
+        double last = c.distance();
+        boolean smooth = true;
+        for (int i = 0; i < 120; i++) {
+            c.step(1 / 60.0);
+            smooth &= c.distance() < last && c.distance() > 50 && last / c.distance() < 1.1;
+            last = c.distance();
+        }
+        check("it eases there, never past it and never in a jump", smooth && last < 50.01);
+        for (int i = 0; i < 40; i++) c.zoom(0.5, 0, 0);
+        check("no closer than its closest", c.goal() == 5);
+        for (int i = 0; i < 40; i++) c.zoom(2, 0, 0);
+        check("and no further than its furthest", c.goal() == 500);
+        double[] f = c.facing(0, 0, 1);
+        check("directions keep their length", Math.abs(f[0] * f[0] + f[1] * f[1] + f[2] * f[2] - 1) < 1e-9 && f[1] > 0 && f[2] > 0);
     }
 
     private static void check(String what, boolean ok) {

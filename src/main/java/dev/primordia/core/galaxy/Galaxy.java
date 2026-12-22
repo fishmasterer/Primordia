@@ -27,7 +27,7 @@ public final class Galaxy {
     /** How far from the home star the four empires' stars are looked for: past the Home Cluster. */
     static final double EMPIRES = 52;
 
-    private static final int ARMS = 4;
+    public static final int ARMS = 4;
     /** How far round an arm winds from the centre to the edge. */
     private static final double TWIST = Math.PI * 1.25;
     /** The home star's place, as a share of the way out along the first arm. */
@@ -160,7 +160,7 @@ public final class Galaxy {
     }
 
     /** The angle of an arm this share of the way out. */
-    private static double arm(int arm, double out) {
+    public static double arm(int arm, double out) {
         return arm * 2 * Math.PI / ARMS + out * TWIST;
     }
 
