@@ -8,6 +8,7 @@ import dev.primordia.neoforge.util.Ticks;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
@@ -42,12 +43,13 @@ public final class BossRecovery {
         NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> {
             if (e.getEntity().level().isClientSide) return;
             Entity by = e.getSource().getEntity();
-            if (e.getEntity() instanceof CreatureEntity c) c.recovery().blow(by);
+            if (e.getEntity() instanceof CreatureEntity c) c.recovery().blow(by, e.getNewDamage(), e.getSource());
             if (by instanceof CreatureEntity c) {
-                c.recovery().blow(e.getEntity());
+                c.recovery().blow(e.getEntity(), 0, null);
                 c.recovery().lastLanded = c.level().getGameTime();
             }
         });
+        BossThreat.register();
     }
 
     public boolean recovering() { return recovering; }
@@ -76,16 +78,27 @@ public final class BossRecovery {
     private int standing() {
         int n = 0;
         for (LivingEntity f : fighters.keySet())
-            if (!(f instanceof CreatureEntity c && c.isDowned()) && !(f instanceof Player p && Forms.isDowned(p))) n++;
+            if (!down(f)) n++;
         return n;
     }
 
-    private boolean applies() {
+    /** Down and waiting to be got up: out of the fight for now. */
+    static boolean down(LivingEntity e) {
+        return e instanceof CreatureEntity c && c.isDowned() || e instanceof Player p && Forms.isDowned(p);
+    }
+
+    /** Whether it is a boss on its own: wild, untamed and in no group. */
+    boolean applies() {
         return RecoveryRules.recovers(boss.rank()) && !boss.isTame() && boss.groupOwner().isEmpty() && boss.isAlive();
     }
 
-    /** A blow passed between the creature and {@code other}. Only a player's side keeps a fight going. */
-    private void blow(Entity other) {
+    /**
+     * A blow passed between the creature and {@code other}. Only a player's side keeps a fight going.
+     *
+     * @param dealt  the health {@code other} took from it, or 0 if the creature struck the blow
+     * @param source how, or null if the creature struck the blow
+     */
+    private void blow(Entity other, float dealt, @javax.annotation.Nullable DamageSource source) {
         if (!applies()) return;
         // A ship or vehicle fights for whoever is driving it.
         LivingEntity fighter = other != null && other.getControllingPassenger() instanceof Player driver ? driver
@@ -94,6 +107,9 @@ public final class BossRecovery {
         lastBlow = boss.level().getGameTime();
         fighters.put(fighter, lastBlow);
         if (fighter instanceof Player) playerFought = true;
+        if (boss.isCalm()) return;
+        boss.threat().blow(fighter, dealt);
+        if (source != null) boss.brain().struck(source, fighter);
     }
 
     /** Whether it hit something in the last few seconds: whatever it is fighting, it can reach. */
@@ -108,6 +124,7 @@ public final class BossRecovery {
         boss.clearStagger();
         if (hurt && playerFought) tell("entity.boss_recovery.went_home");
         fighters.clear();
+        boss.threat().clear();
         end();
     }
 

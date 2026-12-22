@@ -1,0 +1,99 @@
+package dev.primordia.core.companion;
+
+import dev.primordia.core.companion.MoveRules.Kind;
+import dev.primordia.core.companion.MoveRules.Zone;
+
+import java.util.List;
+import java.util.function.Predicate;
+
+/**
+ * Which move a wild alpha, giant or apex makes when it is free to act. It looks at the fight in a fixed order and takes
+ * the first that applies: a target out of reach (left to {@link BossStuck}, before this is asked), someone shooting it, a
+ * crowd round it, and otherwise its target. Pure rules; {@code neoforge.entity.BossBrain} looks and carries it out.
+ */
+public final class BossMoves {
+    private BossMoves() {}
+
+    /** This many shots landed within this long (6 s), from further off than this, and it answers the shooter... */
+    public static final int SHOTS = 2, SHOTS_WITHIN_TICKS = 120;
+    public static final double SHOT_FROM = 8;
+    /** ...but not again for this long (8 s). */
+    public static final int ANSWER_EVERY_TICKS = 160;
+    /** The furthest it answers with a shot; past that a shot falls short, so it charges. */
+    public static final double ANSWER_SHOT_MAX = 20;
+    /** A charge at a shooter runs on until it gets there, for at most this long: about 20 blocks. */
+    public static final int ANSWER_RUN_MAX_TICKS = 36;
+    /** This many foes this close are a crowd. */
+    public static final int CROWD = 3;
+    public static final double CROWD_RANGE = 5;
+    /** Projectiles from one shooter this close together (a fan of quills) are one shot. */
+    public static final int SAME_SHOT_TICKS = 5;
+    /** Its breather between two moves (1 s). */
+    public static final int REST_TICKS = 20;
+    /** Slow wears off it this many times faster. */
+    public static final int SLOW_DIVISOR = 2;
+
+    /** What it answers a crowd with, best first. */
+    private static final List<Kind> AREA = List.of(Kind.STOMP, Kind.ROAR, Kind.GORE_SWEEP, Kind.TAIL_SLAM);
+    /** What it closes in with or throws from a distance, best first. */
+    private static final List<Kind> FROM_AFAR = List.of(Kind.CHARGE, Kind.POUNCE, Kind.SPIT, Kind.QUILL_FAN, Kind.ACID_LOB, Kind.LUNGE);
+
+    /** Which of its checks led to a move. */
+    public enum Why { SHOOTER, CROWD, TARGET }
+
+    public record Choice(Why why, Kind move) {}
+
+    /**
+     * One look at the fight.
+     *
+     * @param moves    what the body has, with the charge for an apex
+     * @param shooter  how far off a shooter is who is due an answer, or negative for none
+     * @param crowd    how many foes are within {@link #CROWD_RANGE}
+     * @param inReach  its target is in melee reach
+     * @param zone     where its target stands relative to its facing
+     * @param behind   any foe stands where a tail slam would catch it
+     * @param distance to its target, blocks
+     * @param last     the move it made last, or null
+     */
+    public record Fight(List<Kind> moves, double shooter, int crowd, boolean inReach, Zone zone, boolean behind, double distance, Kind last) {}
+
+    /** The move to make now, or null to wait. {@code ready} says whether a move is recharged and could be made here. */
+    public static Choice next(Fight f, Predicate<Kind> ready) {
+        if (f.shooter() >= 0) return new Choice(Why.SHOOTER, answer(f.moves(), f.shooter(), ready));
+        // Never the same move twice running.
+        Predicate<Kind> can = k -> k != f.last() && f.moves().contains(k) && ready.test(k);
+        if (f.crowd() >= CROWD) for (Kind k : AREA) if (can.test(k)) return new Choice(Why.CROWD, k);
+        Kind k = onTarget(f, can, ready);
+        return k == null ? null : new Choice(Why.TARGET, k);
+    }
+
+    /** Its shot if it has one that is ready and carries that far, else a charge: every boss is heavy enough for that, horns or not. */
+    public static Kind answer(List<Kind> moves, double distance, Predicate<Kind> ready) {
+        return moves.stream().filter(k -> Shot.isShot(k) && distance <= ANSWER_SHOT_MAX && ready.test(k)).findFirst().orElse(Kind.CHARGE);
+    }
+
+    private static Kind onTarget(Fight f, Predicate<Kind> can, Predicate<Kind> ready) {
+        if (f.behind() && can.test(Kind.TAIL_SLAM)) return Kind.TAIL_SLAM;
+        if (f.inReach()) {
+            if (can.test(Kind.ROAR)) return Kind.ROAR;
+            // A plain snap fills the gaps while everything else recharges, so only that can come twice.
+            return MoveRules.chooseMelee(f.moves(), f.zone(), f.last() == null ? Kind.SNAP : f.last(), can);
+        }
+        List<Kind> fit = FROM_AFAR.stream().filter(k -> f.moves().contains(k) && fits(k, f.distance())).toList();
+        for (Kind k : fit) if (can.test(k)) return k;
+        // A body with just one thing to do from here may do it again.
+        return fit.size() == 1 && ready.test(fit.get(0)) ? fit.get(0) : null;
+    }
+
+    private static boolean fits(Kind k, double d) {
+        return switch (k) {
+            case CHARGE -> d >= dev.primordia.core.progress.StageGoals.CHARGE_MIN && d <= dev.primordia.core.progress.StageGoals.CHARGE_MAX;
+            case POUNCE -> d >= CompanionRules.POUNCE_MIN && d <= CompanionRules.POUNCE_MAX;
+            case SPIT -> d >= CreatureTactics.SPIT_MIN && d <= Shot.SPIT.range;
+            case QUILL_FAN -> d >= CreatureTactics.SPIT_MIN && d <= Shot.QUILLS.range;
+            case ACID_LOB -> d >= CreatureTactics.SPIT_MIN && d <= Shot.ACID.range;
+            case LUNGE -> d >= CreatureTactics.LUNGE_MIN && d <= CreatureTactics.LUNGE_MAX;
+            default -> false;
+        };
+    }
+}
