@@ -217,6 +217,7 @@ public final class Hangars {
         ship.moveTo(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, yaw, 0);
         d.putShip(now); // before the body joins, or it would look stale
         level.addFreshEntity(ship);
+        ship.settleAt(pos);
         return ship;
     }
 
@@ -413,6 +414,14 @@ public final class Hangars {
             case "scrap" -> scrap(p, msg.pos(), msg.n(), msg.text());
             case "plan" -> {
                 ShipPlans.write(p, msg.text());
+                return; // the screen keeps what is being built in it
+            }
+            case "lay" -> {
+                dev.primordia.core.voyage.ship.ShipClass size = dev.primordia.core.voyage.ship.ShipClass.byLetter(msg.text().isEmpty() ? ' ' : msg.text().charAt(0)).orElse(null);
+                if (size == null) return;
+                if (msg.n() > 0) Decks.lay(p, msg.pos(), size);
+                else Decks.show(p, msg.pos(), size);
+                if (msg.n() > 0) dev.primordia.neoforge.network.Net.send(p, new VoyagePayloads.DeckNow(Decks.write(p, msg.pos())));
                 return; // the screen keeps what is being built in it
             }
             case "fly" -> CrewRights.Access.byId(msg.text()).ifPresent(a -> setCrew(p, c.withFly(a)));

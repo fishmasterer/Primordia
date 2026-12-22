@@ -71,7 +71,7 @@ public final class DeedGameTests {
             tribe = TownGameTests.chief(helper, p);
             Stages.completeCurrent(p);
             town = Towns.found(p, TownGameTests.hall(helper, p), "Oakmere").orElseThrow();
-            pad = helper.absolutePos(new BlockPos(6, 1, 0));
+            pad = helper.absolutePos(new BlockPos(6, 21, 0)); // clear of the hall and the plots around: its deck hangs in the air
             x = pad.getX() + 400;
             z = pad.getZ();
             force(true);

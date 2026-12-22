@@ -60,7 +60,8 @@ public class DryDockGameTests {
             y = new ShipyardGameTests.Yard(helper);
             y.level.setBlockAndUpdate(y.pad, Voyage.LAUNCH_PAD.get().defaultBlockState());
             Voyage.forTestsSetPad(y.level, y.town.id(), y.pad);
-            chest = y.pad.offset(3, 1, 0);
+            dev.primordia.neoforge.voyage.Decks.forTestsLay(y.level, y.pad, dev.primordia.core.voyage.ship.ShipClass.A);
+            chest = y.pad.offset(4, 1, 0); // beside the deck
             y.level.setBlockAndUpdate(chest, Blocks.BARREL.defaultBlockState());
             DryDock.forTestsSeconds = 3600; // it moves when the test says so
         }

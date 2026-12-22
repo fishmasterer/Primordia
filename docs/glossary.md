@@ -117,6 +117,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Atlas | The item that maps rival cities | |
 | Star Core | What the falling star leaves; each town member takes one, and it crafts the Launch Pad | |
 | Launch Pad | Your town's Voyage block: placing it starts Voyage, using it makes or calls back your ship | launchpad, spaceport |
+| Landing deck | The square of deck plates round the Launch Pad that ships are built over | landing pad, dock, platform |
+| Deck Plate | The block a landing deck is made of | pad tile |
 | Shipyard | The screen the Launch Pad opens while your ship stands on it, where a ship is built from modules, given its tool belt and painted | Ship Editor (its name before modules), ship workshop |
 | Module | One piece of a ship, filling one cell: a cockpit, reactor, drive, engine, hold and so on. `docs/shipyard.md` | part (for ships), component |
 | Cell (of a ship's grid) | One place in the Shipyard's build space, two blocks on a side | slot, tile |

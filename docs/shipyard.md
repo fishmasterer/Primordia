@@ -101,13 +101,31 @@ are free. A wrecked ship is made again for half its worth, as before.
 Its record then keeps the half nobody paid (`ShipRecord.owed`), and modules that come off settle that before anything is
 given back. Without it, wrecking and stripping a ship over and over would make items.
 
+## The landing deck
+
+![A ship on its deck, a deck with plates missing and a tree in the way, a class C deck, and the Shipyard's Lay button](landing-deck.png)
+
+Ships are built and refitted over a deck: a square of deck plates with the Launch Pad in its middle, at the pad's height.
+`DeckRules` (pure) has the sizes and what is painted where, and `Decks` looks at the world.
+
+- 7 by 7 blocks for class A, 11 by 11 for B, 15 by 15 for C. A bigger deck serves smaller classes.
+- Every place on it is a plate on the town's own land, with nothing solid over it for the height of the class's tallest hull
+  and 16 blocks more. Open sky isn't needed. Plates may hang in the air.
+- The first 48 plates of a town are free. They are laid as the pad is placed, or when a pad from before decks is next used,
+  wherever there is room. More are made from 8 stone and an iron ingot, 16 at a time.
+- The flight check says what is wanted for the class being built. Lay puts down the plates in chests by the pad and in the
+  player's pockets. Show closes the Shipyard and draws ghosts for missing plates and red outlines round what is in the way,
+  for a minute. The game never breaks a block for the player.
+- Only building and refitting need the deck. Calling a ship back, mending a wreck and landing never do, and neither does an
+  outpost's Workshop. A plate broken under a ship changes nothing until the next build.
+
 ## The dry dock
 
 Build starts a job at the pad (`ShipJob`: the ship as it was, the ship wanted, steps done, items taken, who pressed Build).
 
 - One module every 2 seconds (`dryDockSeconds` in the config, 0 to 60; 0 builds at once and only with everything at hand).
   What comes off goes first, then the rest goes on from the bottom, the back and the middle outwards, then the belt.
-- Items come from containers within 4 blocks of the pad, nearest first, then from the builder within reach. Any block with
+- Items come from containers within 9 blocks of the pad (so beside the biggest landing deck), nearest first, then from the builder within reach. Any block with
   NeoForge's item handler and more than 9 slots counts, so furnaces, hoppers and crafters are left alone, and so is every
   item with a name, an enchantment or other data of its own.
 - Short of something, the job waits, tells the builder once, and looks again every second.
@@ -238,9 +256,11 @@ gives the same ship every time, so a body in an unloaded chunk and its record ag
 - **Up to 16 boxes to be hit and clicked by** (`ShipHitBox`, a NeoForge `PartEntity`), each round the modules in 2 by 2 by
   2 cells. They follow the ship round every tick. A hit or a click on one is one on the ship.
 
-The biggest ship covers 14 by 18 blocks. A body that has come to stand in blocks (called to a roofed pad, refitted into
-something bigger, loaded from an older save) goes straight up to the first free place, at most 24 blocks, and the owner is
-told how much room to clear (`ShipEntity.settle`). It still counts as on the pad there, and the owner gets in with the Shipyard's Board button (`Voyage.board`). Nothing aboard is lost.
+The biggest ship covers 14 by 18 blocks. A ship called to a pad with no room over it comes down on the nearest open ground
+instead, within the town's reach, and the owner is told how far and which way (`ShipEntity.settleAt`). With no such ground,
+or when an older save loads it inside blocks, it goes straight up to the first free place, at most 24 blocks
+(`ShipEntity.settle`). Either way it still counts as on the pad, the owner gets in with the Shipyard's Board button
+(`Voyage.board`), and nothing aboard is lost. No block is ever broken to make room.
 
 Boxes marked `gear` fold into the cell above once the ship is 6 blocks up, and those marked `ramp` lie down only when it
 stands on the ground. Each client works that out for itself; it changes nothing but looks.

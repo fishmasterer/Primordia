@@ -1,5 +1,6 @@
 package dev.primordia.core;
 
+import dev.primordia.core.voyage.ship.DeckRules;
 import com.google.gson.JsonParser;
 import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.ShipDesign;
@@ -772,6 +773,7 @@ public final class ShipyardTests {
     /** What is heard, felt and seen inside of the ship's flight. */
     static void ride() {
         steering();
+        decks();
         RideRules.Place a = new RideRules.Place(0, 100, 0, 350), b = new RideRules.Place(4, 100, 8, 10), mid = RideRules.between(a, b, 0.5);
         check("half way is half way", mid.x() == 2 && mid.y() == 100 && mid.z() == 4);
         check("and turns the short way round", Math.abs(mid.yaw() - 360) < 1e-3);
@@ -1088,6 +1090,25 @@ public final class ShipyardTests {
             failed++;
             System.out.println("FAILED: " + name);
         }
+    }
+
+    /** The landing deck: its sizes, what is painted where, and what the Shipyard says of it. */
+    private static void decks() {
+        check("deck: plates round the pad", DeckRules.FREE == 48 && DeckRules.plates(ShipClass.B) == 120 && DeckRules.plates(ShipClass.C) == 224);
+        check("deck: which one a place is on", DeckRules.around(3, -3) == ShipClass.A && DeckRules.around(-4, 0) == ShipClass.B && DeckRules.around(2, 7) == ShipClass.C && DeckRules.around(8, 0) == null);
+        for (ShipClass c : ShipClass.values()) {
+            int r = DeckRules.reach(c), ramps = 0, corners = 0;
+            for (int ramp = 0; ramp < 4; ramp++) for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
+                DeckRules.Paint p = DeckRules.paint(c, x, z, ramp), q = DeckRules.paint(c, -z, x, ramp + 1);
+                check("deck: turned, it is painted the same", q.look() == p.look() && (p.look() == DeckRules.Look.PLAIN || q.turn() == (p.turn() + 1) % 4));
+                if (p.look() == DeckRules.Look.RAMP) ramps++;
+                if (p.look() == DeckRules.Look.CORNER) corners++;
+            }
+            check("deck: one way on, four corners", ramps == 12 && corners == 16);
+        }
+        check("deck: nothing to say when it is ready", DeckRules.says(ShipClass.A, DeckRules.State.READY).isEmpty());
+        check("deck: what is missing", DeckRules.says(ShipClass.B, new DeckRules.State(72, 0, 0)).equals("Class B needs a landing deck, 11 by 11. 72 plates are missing."));
+        check("deck: what is in the way comes first", DeckRules.says(ShipClass.A, new DeckRules.State(3, 1, 0)).endsWith("1 block is in its way."));
     }
 
     /** A ship comes round to where its pilot looks: the short way, never faster than it can, and without swinging past. */

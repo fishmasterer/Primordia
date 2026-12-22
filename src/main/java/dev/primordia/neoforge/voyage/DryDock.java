@@ -49,8 +49,8 @@ import java.util.UUID;
 public final class DryDock {
     private DryDock() {}
 
-    /** Chests this far from the pad are used. */
-    static final int CHESTS = 4;
+    /** Chests this far from the pad are used: any beside the biggest landing deck, or under it. */
+    static final int CHESTS = dev.primordia.core.voyage.ship.DeckRules.reach(dev.primordia.core.voyage.ship.ShipClass.C) + 2;
     /** A container has to hold more slots than this: furnaces, hoppers and crafters are left alone. */
     private static final int STORAGE = 9;
     /** How often a job that is short of something looks again, in ticks. */
@@ -376,7 +376,7 @@ public final class DryDock {
     }
 
     /** Takes as much of this as there is, from the chests and then from the builder if they are there. What it got. */
-    private static Map<String, Integer> take(ServerLevel level, BlockPos pos, @Nullable ServerPlayer builder, Map<String, Integer> want) {
+    static Map<String, Integer> take(ServerLevel level, BlockPos pos, @Nullable ServerPlayer builder, Map<String, Integer> want) {
         Map<String, Integer> got = new LinkedHashMap<>();
         if (want.isEmpty()) return got;
         List<IItemHandler> chests = chests(level, pos);
@@ -401,6 +401,15 @@ public final class DryDock {
             if (left < n) got.put(id, n - left);
         });
         return got;
+    }
+
+    /** How many of an item {@link #take} would find. */
+    static int count(ServerLevel level, BlockPos pos, ServerPlayer builder, String id) {
+        Item item = item(id);
+        int n = 0;
+        for (IItemHandler h : chests(level, pos)) for (int i = 0; i < h.getSlots(); i++) if (plain(h.getStackInSlot(i), item)) n += h.getStackInSlot(i).getCount();
+        for (ItemStack s : builder.getInventory().items) if (plain(s, item)) n += s.getCount();
+        return n;
     }
 
     /** Gives items back: into the chests, then to the builder if they are there, and the rest falls on the pad. */

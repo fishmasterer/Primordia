@@ -22,6 +22,7 @@ import dev.primordia.core.voyage.ship.PowerRules;
 import dev.primordia.core.voyage.ship.PowerSystem;
 import dev.primordia.core.voyage.ship.ShipClass;
 import dev.primordia.neoforge.entity.NestBlock;
+import dev.primordia.neoforge.voyage.Decks;
 import dev.primordia.neoforge.voyage.Deeds;
 import dev.primordia.neoforge.voyage.ShipEntity;
 import dev.primordia.neoforge.voyage.ShipHitBox;
@@ -336,6 +337,70 @@ public final class ShipyardGameTests {
         helper.succeed();
     }
 
+    /** The deck round a real pad: the first one free, then what stops a build on it, the button that lays it, and a ship with no room. */
+    @GameTest(template = "floor", batch = "shipyard_deck", timeoutTicks = 100, skyAccess = true)
+    public static void aShipIsBuiltOnAClearDeck(GameTestHelper helper) {
+        Yard y = new Yard(helper);
+        // High over the town, on its land: plates hang in the air.
+        BlockPos pad = y.pad.above(20), tree = pad.offset(2, 1, 0);
+        var town = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, y.town.id());
+        ShipClass a = ShipClass.A, b = ShipClass.B;
+        try {
+            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
+                var chunk = new net.minecraft.world.level.ChunkPos((pad.getX() >> 4) + x, (pad.getZ() >> 4) + z);
+                if (dev.primordia.neoforge.claim.Claims.ownerAt(y.p.server, y.level.dimension(), chunk.getMiddleBlockPosition(0)).isEmpty())
+                    dev.primordia.neoforge.claim.Claims.claim(y.p.server, dev.primordia.neoforge.claim.Claims.chunk(y.level.dimension(), chunk.getMiddleBlockPosition(0)), town, 0, null);
+            }
+            y.level.setBlockAndUpdate(pad, Voyage.LAUNCH_PAD.get().defaultBlockState());
+            Voyage.forTestsSetPad(y.level, y.town.id(), pad);
+            y.p.teleportTo(pad.getX() + 0.5, pad.getY() + 1, pad.getZ() + 2.5);
+            helper.assertTrue(Decks.forTestsState(y.p, pad, a).missing() == 48 && Decks.forTestsState(y.p, pad, b).missing() == 120, "All of it is missing: " + Decks.forTestsState(y.p, pad, a));
+            // A pad from before there were decks gets its first one when it is used. The ship is called to it.
+            Voyage.forTestsUsePad(y.p, y.level, pad);
+            helper.assertTrue(Decks.forTestsState(y.p, pad, a).ready(), "The first deck is laid for nothing: " + Decks.forTestsState(y.p, pad, a));
+            helper.assertTrue(y.ship.distanceToSqr(pad.getX() + 0.5, pad.getY() + 1, pad.getZ() + 0.5) < 1 && y.ship.beside() == null, "The ship is on it");
+            helper.assertTrue(y.level.getBlockState(pad.offset(3, 0, 3)).getValue(Decks.PlateBlock.PAINT) == Decks.PlateBlock.Paint.CORNER
+                    && y.level.getBlockState(pad.offset(0, 0, 3)).getValue(Decks.PlateBlock.PAINT) == Decks.PlateBlock.Paint.RAMP, "Painted, with its way on where the player stood");
+
+            // One plate gone: nothing happens to the ship, but nothing is built until it is back. It isn't free twice.
+            y.level.removeBlock(pad.offset(1, 0, 1), false);
+            y.pay(wayfarer());
+            helper.assertTrue(!Voyage.refit(y.p, pad, wayfarer().encode()) && y.ship.design().equals(ShipLayout.starter(Hull.DART)), "Not on a deck with a hole");
+            Voyage.forTestsUsePad(y.p, y.level, pad);
+            Decks.forTestsPress(y.p, pad, a);
+            helper.assertTrue(Decks.forTestsState(y.p, pad, a).missing() == 1, "The free ones are used up");
+            y.p.getInventory().add(new ItemStack(Decks.PLATE_ITEM.get(), 30));
+            Decks.forTestsPress(y.p, pad, a);
+            helper.assertTrue(Decks.forTestsState(y.p, pad, a).ready() && y.p.getInventory().countItem(Decks.PLATE_ITEM.get()) == 29, "One plate laid from the pocket");
+            Decks.forTestsPress(y.p, pad, b);
+            helper.assertTrue(Decks.forTestsState(y.p, pad, b).missing() == 72 - 29 && y.p.getInventory().countItem(Decks.PLATE_ITEM.get()) == 0, "As many as there are toward a bigger one: " + Decks.forTestsState(y.p, pad, b));
+
+            // A tree on it is in the way, and nobody cuts it but the player.
+            for (int i = 0; i < 5; i++) y.level.setBlockAndUpdate(tree.above(i), Blocks.OAK_LOG.defaultBlockState());
+            helper.assertTrue(Decks.forTestsState(y.p, pad, a).blocked() == 5 && !Voyage.refit(y.p, pad, wayfarer().encode()), "Not under a tree");
+            // Called back all the same, the ship stands beside it, on ground, and still counts as here.
+            y.ship.teleportTo(pad.getX() + 300, pad.getY(), pad.getZ());
+            Voyage.recall(y.ship, y.level, pad);
+            helper.assertTrue(y.level.getBlockState(tree).is(Blocks.OAK_LOG) && y.level.noBlockCollision(y.ship, y.ship.getBoundingBox()), "The tree stays, and the ship isn't in it");
+            boolean found = pad.equals(y.ship.beside());
+            if (found) {
+                helper.assertTrue(!y.level.noBlockCollision(y.ship, y.ship.getBoundingBox().move(0, -0.2, 0)), "On the ground: " + y.ship.position().subtract(net.minecraft.world.phys.Vec3.atLowerCornerOf(pad)));
+                Voyage.board(y.p, pad);
+                helper.assertTrue(y.p.getVehicle() == y.ship, "Board still leads to it");
+                y.p.stopRiding();
+                y.p.teleportTo(pad.getX() + 0.5, pad.getY() + 1, pad.getZ() + 2.5);
+            }
+            // The tree gone, it is built, on the deck.
+            for (int i = 0; i < 5; i++) y.level.removeBlock(tree.above(i), false);
+            helper.assertTrue(found && Voyage.refit(y.p, pad, wayfarer().encode()) && y.ship.design().equals(wayfarer()), "Cleared, it is built: " + found);
+            helper.assertTrue(y.ship.beside() == null && y.ship.distanceToSqr(pad.getX() + 0.5, pad.getY() + 1, pad.getZ() + 0.5) < 1, "Back on the pad");
+        } finally {
+            for (BlockPos q : BlockPos.betweenClosed(pad.offset(-7, 0, -7), pad.offset(7, 6, 7))) y.level.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "shipyard_roof", timeoutTicks = 100, skyAccess = true)
     public static void aShipWithNoRoomIsLiftedAndLosesNothing(GameTestHelper helper) {
         Yard y = new Yard(helper);
@@ -343,30 +408,7 @@ public final class ShipyardGameTests {
         try {
             unlockFinds(y.p);
             Deeds.forTestsRank(y.p, 4);
-            // A tree beside the pad is cut and the ship stands on the pad; a wall of logs someone built is left.
-            BlockPos tree = y.pad.offset(2, 1, 0);
-            y.level.setBlockAndUpdate(y.pad, Voyage.LAUNCH_PAD.get().defaultBlockState());
-            for (int i = 0; i < 5; i++) y.level.setBlockAndUpdate(tree.above(i), Blocks.OAK_LOG.defaultBlockState());
-            for (BlockPos b : BlockPos.betweenClosed(tree.offset(-1, 5, -1), tree.offset(1, 5, 1))) y.level.setBlockAndUpdate(b, Blocks.OAK_LEAVES.defaultBlockState());
-            // A cabin's wall touches it: of another wood right beside it, and of the same wood farther along.
-            BlockPos beam = tree.offset(1, 0, 0), wall = tree.offset(3, 0, 0);
-            y.level.setBlockAndUpdate(beam, Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState());
-            for (int i = 1; i <= 3; i++) y.level.setBlockAndUpdate(tree.offset(i, 1, 1), Blocks.OAK_LOG.defaultBlockState());
-            y.level.setBlockAndUpdate(wall, Blocks.OAK_LOG.defaultBlockState());
-            y.ship.teleportTo(y.pad.getX() + 0.5, y.pad.getY() + 1, y.pad.getZ() + 0.5);
-            y.ship.settle();
-            helper.assertTrue(y.level.getBlockState(tree).isAir() && y.level.getBlockState(beam).is(Blocks.STRIPPED_SPRUCE_LOG) && y.level.getBlockState(wall).is(Blocks.OAK_LOG)
-                    && y.level.getBlockState(tree.offset(3, 1, 1)).is(Blocks.OAK_LOG), "The tree goes and the cabin stays");
-            for (BlockPos b : BlockPos.betweenClosed(tree, tree.offset(3, 1, 1))) y.level.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState());
-            for (int i = 0; i < 5; i++) y.level.setBlockAndUpdate(tree.above(i), Blocks.OAK_LOG.defaultBlockState());
-            for (BlockPos b : BlockPos.betweenClosed(tree.offset(-1, 5, -1), tree.offset(1, 5, 1))) y.level.setBlockAndUpdate(b, Blocks.OAK_LEAVES.defaultBlockState());
-            y.ship.teleportTo(y.pad.getX() + 0.5, y.pad.getY() + 1, y.pad.getZ() + 0.5);
-            helper.assertTrue(!y.ship.settle() && y.ship.getY() == y.pad.getY() + 1 && y.level.getBlockState(tree).isAir() && y.level.getBlockState(tree.above(4)).isAir(), "The tree makes way: " + (y.ship.getY() - y.pad.getY()));
-            y.level.setBlockAndUpdate(tree, Blocks.OAK_LOG.defaultBlockState());
-            helper.assertTrue(y.ship.settle() && y.level.getBlockState(tree).is(Blocks.OAK_LOG), "What was built stays");
-            y.level.setBlockAndUpdate(tree, Blocks.AIR.defaultBlockState());
-            for (BlockPos b : BlockPos.betweenClosed(tree.offset(-1, 5, -1), tree.offset(1, 5, 1))) y.level.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState());
-            // High enough that nothing of the town is in the way, with a roof four blocks over it: room for a low ship, and for nothing higher.
+            // High enough that nothing of the town is in the way, with no pad under it and a roof four blocks over it: room for a low ship, and for nothing higher.
             BlockPos over = y.pad.above(14);
             ShipLayout low = new ShipLayout("Low", y.ship.design().modules().stream().filter(m -> m.y() < 2).toList(), List.of(), ShipLayout.STOCK, ShipLayout.STOCK);
             low = low.place(dev.primordia.core.voyage.ship.Snap.points(low, "light_tank", 0, false).stream().filter(m -> m.y() == 1).findFirst().orElseThrow());
