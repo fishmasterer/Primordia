@@ -49,7 +49,7 @@ raid ends the tribe goes back to the order it had, and the weapons go back on th
 
 1. A rival that settles near the tribe starts up to 15 meter points warmer (1 per 2 Show).
 2. A full band's good performance counts for two only with Show 8 or more (switched on with T-b's instrument
-   stands, which add to Show).
+   stands, which add to Show). When it counts once for want of Show, the chief is told the Show it has and needs.
 3. The staff's demand: whether a rival yields (a wild rival's Show is its members, its instruments and its chief).
 
 It never changes a fight number. Worked out on the server and sent with the Totem screen.
@@ -75,11 +75,12 @@ A tribe job opened by the Larder, which stocks its Fishing Spear. Code: `core/tr
 `neoforge/tribe/Fishers`, `data/primordia/jobs/fisher.json`.
 
 - A fishing spot is found, not built: water at least 3 by 3 and 2 deep, open above, within 32 blocks of the Totem.
-  The fisher stands at the bank, catches 3 food per catch at skill 1 (every 8 s), carries up to 24 and brings it to
-  the store.
+  The fisher stands at the bank, catches 3 food per catch at skill 1 (every 4 s, the pace of a gatherer fishing while
+  it forages), carries up to 24 and brings it to the store. With no water in reach it looks again after a minute.
 - Skill comes from speed, arms, paddle legs, side fins and grasping hands.
 - Each spot (an 8 by 8 square of water) holds 24 food a day and refills at dawn, so a big tribe needs more water or
-  other food. The day's catch is one number on the server: two tribes fishing one pond share it, first come.
+  other food. The day's catch is one number on the server: two tribes fishing one pond share it, first come. It is
+  kept in memory only, so a server restart refills every spot early.
 - A fisher keeps fishing when food runs short (it brings food already), like a hunter.
 - Auto job counts leave the Fisher at 0; the chief sets it on the Jobs tab.
 
@@ -87,16 +88,19 @@ A tribe job opened by the Larder, which stocks its Fishing Spear. Code: `core/tr
 
 The camp's hearth campfire near the Totem is the Firepit. Code: `neoforge/tribe/Firepit`, `TribeGear.fueled`.
 
-- At dusk (with the dusk meal, while the chief is on) it takes 2 logs from the Totem's stores and burns through the
-  night and the next dawn. Without them it goes out, the chief hears so, and nobody can light it until a dusk with
-  logs. A camp with no campfire near the Totem gets one beside it at the first dusk with logs.
-- Dawn meals at a lit firepit heal a quarter more.
+- At dusk (with the dusk meal, while the chief is on) it takes 2 logs from the Totem's stores and is stoked through
+  the night: dawn meals cooked on it heal a quarter more. A camp with no campfire near the Totem gets one beside it at
+  the first dusk with logs.
+- Without logs it still burns as the hearth always has: members and healers light it, the dusk ring gathers round it,
+  and lit fires keep night prowlers off. Only the meal bonus needs logs, so a tribe from before the firepit loses
+  nothing. The chief hears once when a stoked fire first goes without, not every night.
 
 ## Food pile
 
 The Larder shows the store as stacked bales, barrels and crops: one block per tenth of the food cap (at least one
 while any food is kept). Code: `neoforge/tribe/FoodPile`. Display entities only, rebuilt every 5 seconds and at once
-when raiders carry food off, so a raid visibly shrinks it. Nobody can pick it up.
+when raiders carry food off, so a raid visibly shrinks it. Nobody can pick it up. It moves with a rebuilt Larder,
+goes when the tribe is disbanded, and blocks left by a tribe that is gone are swept from loaded worlds each minute.
 
 ## What Spore does and what we do (T-b)
 

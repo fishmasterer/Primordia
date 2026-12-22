@@ -86,7 +86,7 @@ public final class Healers {
             ServerLevel level = (ServerLevel) c.level();
             BlockPos hearth = TribeLife.hearth(level, t.get());
             if (TribeGoals.dist(c, hearth) > 3) TribeGoals.walkTo(c, hearth, 0.9);
-            else if (Firepit.lit(level.getServer(), t.get())) TribeLife.light(level, hearth); // only with the night's logs (brief T4)
+            else TribeLife.light(level, hearth);
         }
     }
 }

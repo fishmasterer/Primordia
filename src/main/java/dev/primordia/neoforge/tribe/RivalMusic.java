@@ -286,9 +286,10 @@ public final class RivalMusic {
         boolean drums = !passed && RivalSavedData.get(server).get(run.rival).map(x -> Rivals.drums(server, x)).orElse(false);
         // A full band's good performance counts for two (never past the win), if the tribe has the Show for it
         // (TribeRules.performanceCap; instrument stands add to Show).
-        int worth = Math.min(MusicRules.worth(run.band), RivalSavedData.get(server).get(run.rival)
-                .flatMap(x -> TribeSavedData.get(server).get(x.tribe()))
-                .map(t -> dev.primordia.core.tribe.TribeRules.performanceCap(TribeTools.show(server, t))).orElse(1));
+        double show = RivalSavedData.get(server).get(run.rival).flatMap(x -> TribeSavedData.get(server).get(x.tribe()))
+                .map(t -> TribeTools.show(server, t)).orElse(0.0);
+        int worth = Math.min(MusicRules.worth(run.band), dev.primordia.core.tribe.TribeRules.performanceCap(show));
+        boolean capped = passed && worth < MusicRules.worth(run.band);
         if (passed) for (int n = 0; n < worth; n++) {
             if (RivalSavedData.get(server).get(run.rival).map(RivalTribe::won).orElse(true)) break;
             Rivals.trialPassed(server, run.rival);
@@ -303,6 +304,9 @@ public final class RivalMusic {
             if (level != null) level.sendParticles(ParticleTypes.HEART, camp.getX() + 0.5, camp.getY() + 2.5, camp.getZ() + 0.5, 8, 1.5, 0.5, 1.5, 0);
             // A win has its own line (Rivals.trialPassed).
             if (!r.won()) Notify.event(p, "tribe", "tribe.rival_music.they_loved_it", r.name(), r.trials().passed(), RivalRules.TRIALS_TO_WIN);
+            // A full band that counted once for want of Show says so, and what Show it needs.
+            if (capped && !r.won()) Notify.news(p, Notify.Tone.HINT, "tribe.rival_music.show_too_low",
+                    String.format(java.util.Locale.ROOT, "%.1f", show), (int) dev.primordia.core.tribe.TribeRules.SHOW_FOR_DOUBLE);
             return;
         }
         Notify.event(p, "tribe", reason, r.name());

@@ -619,6 +619,7 @@ public final class Tribes {
         TribeSavedData.get(server).remove(t.id());
         ServerLevel level = levelOf(server, t);
         if (level != null) {
+            FoodPile.clear(level, t); // the Larder's pile goes with the tribe (brief T4)
             for (TribeMember m : t.members()) {
                 if (!(level.getEntity(m.id()) instanceof CreatureEntity c)) continue;
                 if (m.kin()) turnWild(c);

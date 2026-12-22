@@ -10,28 +10,25 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 import java.util.List;
 
 /**
  * The camp's Firepit (brief T4, Spore's firepit): the tribe's hearth campfire beside the Totem. At dusk it takes
- * {@link TribeRules#FIRE_LOGS} logs from the stores and burns through the night; without them it goes out and nobody
- * can light it until the next dusk with logs. While it burns, dawn meals heal {@link TribeRules#FIRE_MEAL} times as
- * much. A camp with no campfire near its Totem gets one beside it at the first dusk with logs.
+ * {@link TribeRules#FIRE_LOGS} logs from the stores and is stoked through the night: dawn meals cooked on it heal
+ * {@link TribeRules#FIRE_MEAL} times as much. Without logs it still burns as the hearth always has (members light it,
+ * and lit fires keep night prowlers off), only the meal bonus is lost; so a tribe from before the firepit loses nothing.
+ * A camp with no campfire near its Totem gets one beside it at the first dusk with logs.
  */
 public final class Firepit {
     private Firepit() {}
 
-    /** Whether the tribe's firepit burns now (fed at this dusk or the one before). */
+    /** Whether the tribe's firepit is stoked now (fed at this dusk or the one before). */
     public static boolean lit(MinecraftServer server, Tribe t) {
         return TribeRoles.work(server, t).gear().lit(WorldClock.day(server));
     }
@@ -44,17 +41,13 @@ public final class Firepit {
         data.put(w.withGear(w.gear().withFueled(fed ? WorldClock.day(server) : -1)));
         BlockPos hearth = TribeLife.hearth(level, t);
         if (fed && !(level.getBlockState(hearth).getBlock() instanceof CampfireBlock)) hearth = build(level, t);
-        ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
         if (fed) {
             TribeLife.light(level, hearth);
             return;
         }
-        BlockState s = level.getBlockState(hearth);
-        if (s.getBlock() instanceof CampfireBlock && s.getValue(CampfireBlock.LIT)) {
-            level.setBlock(hearth, s.setValue(BlockStateProperties.LIT, false), 11);
-            level.playSound(null, hearth, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.6f, 1.0f);
-        }
-        if (chief != null) Notify.news(chief, Notify.Tone.HINT, "tribe.firepit.out", t.name(), TribeRules.FIRE_LOGS);
+        // Said once, when a stoked fire first goes without, so a tribe that never stocks logs hears nothing nightly.
+        ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
+        if (chief != null && w.gear().fueled() >= 0) Notify.news(chief, Notify.Tone.HINT, "tribe.firepit.out", t.name(), TribeRules.FIRE_LOGS);
     }
 
     /** For tests: dusk comes for this tribe's firepit. */

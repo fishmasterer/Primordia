@@ -118,7 +118,7 @@ public final class TribeCampGameTests {
         });
     }
 
-    /** The firepit takes two logs from the stores at dusk and burns; without them it goes out. A camp without one gets one. */
+    /** The firepit takes two logs at dusk and is stoked for the dawn meal; without them it is only a hearth. A camp without one gets one. */
     @GameTest(template = "floor", batch = "tribe_camp")
     public static void firepitBurnsLogs(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
@@ -142,8 +142,8 @@ public final class TribeCampGameTests {
         helper.assertTrue(fire != null, "A camp with no campfire gets a firepit beside the Totem");
         helper.assertTrue(helper.getLevel().getBlockState(fire).getValue(CampfireBlock.LIT), "and it is lit");
         Firepit.forTestsDusk(server, helper.getLevel(), t);
-        helper.assertFalse(Firepit.lit(server, t), "Out of logs the next dusk, it goes out");
-        helper.assertFalse(helper.getLevel().getBlockState(fire).getValue(CampfireBlock.LIT), "and the flames die");
+        helper.assertFalse(Firepit.lit(server, t), "Out of logs the next dusk, it is no longer stoked");
+        helper.assertTrue(helper.getLevel().getBlockState(fire).getValue(CampfireBlock.LIT), "but it still burns as a hearth (prowlers, the dusk ring)");
         helper.assertTrue(TribeRules.mealHeal(2, true) > TribeRules.mealHeal(2, false), "A lit firepit's dawn meal heals more");
         TribeSavedData.get(server).remove(t.id());
         helper.succeed();
@@ -162,8 +162,16 @@ public final class TribeCampGameTests {
         FoodPile.showAt(helper.getLevel(), now(helper, t), floor, 300);
         int half = FoodPile.blocks(helper.getLevel(), t).size();
         helper.assertTrue(half == TribeRules.PILE_BLOCKS / 2, "Raided down to half, the pile is half: " + half);
+        BlockPos moved = helper.absolutePos(new BlockPos(2, 1, 5));
+        FoodPile.showAt(helper.getLevel(), now(helper, t), moved, 300);
+        helper.assertTrue(FoodPile.blocks(helper.getLevel(), t).stream().allMatch(d -> d.position().distanceTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(moved)) < 1.5),
+                "A Larder rebuilt elsewhere takes its pile along");
         FoodPile.showAt(helper.getLevel(), now(helper, t), null, 300);
         helper.assertTrue(FoodPile.blocks(helper.getLevel(), t).isEmpty(), "No Larder, no pile");
+        FoodPile.showAt(helper.getLevel(), now(helper, t), floor, 300);
+        TribeSavedData.get(server).remove(t.id());
+        FoodPile.forTestsOrphans(server);
+        helper.assertTrue(FoodPile.blocks(helper.getLevel(), t).isEmpty(), "A tribe that is gone leaves no pile behind");
         TribeSavedData.get(server).remove(t.id());
         helper.succeed();
     }

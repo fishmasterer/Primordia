@@ -185,7 +185,7 @@ public final class TribeLife {
             }
             c.getNavigation().stop();
             c.getLookControl().setLookAt(fire.x, fire.y + 0.5, fire.z);
-            if (Firepit.lit(level.getServer(), t)) light(level, hearth); // only with the night's logs (brief T4)
+            light(level, hearth);
             long now = level.getGameTime();
             Activity a = TribeLifeRules.atHearth(i, now);
             if (a == Activity.CELEBRATE && c.activity() != Activity.CELEBRATE && i % 3 == 0) Voices.say(c, Voice.Utterance.IDLE);

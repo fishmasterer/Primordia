@@ -48,6 +48,35 @@ public final class FoodPile {
             ServerLevel level = Tribes.levelOf(server, t);
             if (level != null && level.isLoaded(Tribes.totemPos(t))) show(server, level, t);
         }
+        if (server.getTickCount() % ORPHAN_TICKS < TICK) orphans(server);
+    }
+
+    /** How often loaded worlds are swept for pile blocks whose tribe is gone. */
+    static final int ORPHAN_TICKS = 1200;
+
+    /**
+     * Takes away pile blocks whose tribe no longer exists (disbanded, conquered, or gone while its chunk was unloaded):
+     * the blocks are saved with their chunk, so this sweeps every loaded world now and then.
+     */
+    static void orphans(MinecraftServer server) {
+        java.util.Set<String> live = new java.util.HashSet<>();
+        for (Tribe t : TribeSavedData.get(server).all()) live.add(tagOf(t));
+        for (ServerLevel level : server.getAllLevels()) {
+            List<Display.BlockDisplay> gone = new java.util.ArrayList<>();
+            for (var e : level.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(Display.BlockDisplay.class),
+                    d -> d.getTags().contains(TAG) && d.getTags().stream().noneMatch(live::contains))) gone.add(e);
+            gone.forEach(Display.BlockDisplay::discard);
+        }
+    }
+
+    /** Takes the tribe's pile away at once (the tribe is disbanded). */
+    public static void clear(ServerLevel level, Tribe t) {
+        blocks(level, t).forEach(Display.BlockDisplay::discard);
+    }
+
+    /** For tests: sweeps for pile blocks of tribes that are gone. */
+    public static void forTestsOrphans(MinecraftServer server) {
+        orphans(server);
     }
 
     /** The pile's blocks now standing for this tribe. */
@@ -68,7 +97,8 @@ public final class FoodPile {
     public static void showAt(ServerLevel level, Tribe t, BlockPos floor, int cap) {
         int want = floor == null ? 0 : TribeRules.pileBlocks(t.food(), cap);
         List<Display.BlockDisplay> have = blocks(level, t);
-        if (have.size() == want) return;
+        // Rebuilt when the count changes or the Larder's floor moved (a Larder rebuilt elsewhere).
+        if (have.size() == want && (want == 0 || have.stream().anyMatch(d -> d.position().distanceToSqr(slot(floor, 0)) < 0.01))) return;
         have.forEach(Display.BlockDisplay::discard);
         for (int i = 0; i < want; i++) spawn(level, t, floor, i);
     }

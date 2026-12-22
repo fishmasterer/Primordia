@@ -19,8 +19,8 @@ public final class FishingRules {
     public static final int CELL = 8;
     /** Food points one spot gives in a day, and per catch before skill. */
     public static final int DAY_CATCH = 24, PER_CATCH = 3;
-    /** Ticks between catches at skill 1 (a little slower than a gatherer's harvest). */
-    public static final int CATCH_TICKS = 160;
+    /** Ticks between catches at skill 1: the same pace as a gatherer fishing while it forages, so a fisher never beats one by much. */
+    public static final int CATCH_TICKS = 80;
 
     /** The spot a block of water belongs to: its {@link #CELL} square, in its world. */
     public record Spot(String dim, int cx, int cz) {

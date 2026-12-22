@@ -99,6 +99,8 @@ public final class Fishers {
         private final CreatureEntity c;
         private BlockPos target;
         private int work, searchCooldown, wait;
+        /** canUse checks about every 10 ticks, so this many checks is about a minute. */
+        private static final int NO_WATER_CHECKS = 120;
         private final dev.primordia.core.tribe.TribeWorkRules.Progress walk = new dev.primordia.core.tribe.TribeWorkRules.Progress();
 
         FishGoal(CreatureEntity c) {
@@ -119,7 +121,10 @@ public final class Fishers {
             if (--searchCooldown > 0) return false;
             searchCooldown = 10;
             target = TribeGoals.tribe(c).flatMap(t -> find(c, t)).orElse(null);
-            if (target == null) TribeGoals.report(c, Tasks.FISH, Reason.NOTHING_RIPE);
+            if (target == null) {
+                TribeGoals.report(c, Tasks.FISH, Reason.NOTHING_RIPE);
+                searchCooldown = NO_WATER_CHECKS; // no water in reach: look again in about a minute, not every few seconds
+            }
             return target != null;
         }
 
