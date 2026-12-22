@@ -1,0 +1,18 @@
+{
+  "kind": "structure",
+  "name": "Roof plate",
+  "description": "Armour laid over the module under it.",
+  "class": "A",
+  "mass": 5,
+  "gives": {
+    "hull": 3
+  },
+  "cost": {
+    "minecraft:iron_ingot": 2
+  },
+  "join": ["down"],
+  "boxes": [
+    [0.5, 0, 0, 15.5, 2.5, 16, "hull"],
+    [2.5, 2.5, 2, 13.5, 3.5, 14, "trim"]
+  ]
+}

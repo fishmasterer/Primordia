@@ -1,0 +1,23 @@
+{
+  "kind": "cabin",
+  "name": "Cabin",
+  "description": "Two more seats under a canopy.",
+  "class": "A",
+  "mass": 15,
+  "gives": {
+    "seats": 2,
+    "hull": 4
+  },
+  "cost": {
+    "minecraft:glass": 6,
+    "minecraft:leather": 4
+  },
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "boxes": [
+    [0.5, 1, 0, 15.5, 10, 16, "hull"],
+    [0, 4.5, 2, 0.5, 7.5, 14, "trim"],
+    [15.5, 4.5, 2, 16, 7.5, 14, "trim"],
+    [2, 10, 1.5, 14, 11, 14.5, "trim"],
+    [3, 11, 2.5, 13, 14.5, 13.5, "glass"]
+  ]
+}

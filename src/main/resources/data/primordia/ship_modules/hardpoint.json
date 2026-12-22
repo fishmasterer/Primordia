@@ -1,0 +1,22 @@
+{
+  "kind": "hardpoint",
+  "name": "Hardpoint",
+  "description": "One more slot on the tool belt. A weapon on the belt shows here.",
+  "class": "A",
+  "mass": 4,
+  "power": 1,
+  "gives": {
+    "hull": 1,
+    "belt": 1
+  },
+  "cost": {
+    "minecraft:iron_ingot": 1
+  },
+  "join": ["back", "left", "right", "up", "down"],
+  "open": "front",
+  "boxes": [
+    [3.5, 3, 1, 12.5, 11, 11, "engine"],
+    [2.5, 5, 3, 13.5, 9, 8, "trim"],
+    [6, 1, 4, 10, 14, 8, "engine"]
+  ]
+}

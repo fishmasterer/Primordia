@@ -1,0 +1,19 @@
+{
+  "kind": "tool_mount",
+  "name": "Tool mount",
+  "description": "One more slot on the tool belt. A tool on the belt shows here.",
+  "class": "A",
+  "mass": 4,
+  "gives": {
+    "hull": 1,
+    "belt": 1
+  },
+  "cost": {
+    "minecraft:iron_ingot": 1
+  },
+  "join": ["back", "front", "left", "right", "up"],
+  "boxes": [
+    [3, 12, 3, 13, 16, 13, "trim"],
+    [4.5, 9, 4.5, 11.5, 12, 11.5, "engine"]
+  ]
+}

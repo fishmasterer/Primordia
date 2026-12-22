@@ -8,7 +8,7 @@ import com.mojang.math.Axis;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.SystemLayout;
 import dev.primordia.core.voyage.Hull;
-import dev.primordia.core.voyage.ShipDesign;
+import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.voyage.space.Deep;
 import net.minecraft.client.Minecraft;
@@ -113,7 +113,7 @@ final class DeepShot extends Screen {
         pose.mulPose(Axis.XP.rotationDegrees(8));
         pose.mulPose(Axis.YP.rotationDegrees(180 + (shot == 3 ? 0 : 12)));
         Lighting.setupLevel();
-        ShipClient.ShipRenderer.draw(ShipDesign.starter(Hull.DART), pose, g.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0x368CA0);
+        ShipClient.ShipRenderer.draw(ShipLayout.starter(Hull.DART), pose, g.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0x368CA0);
         g.flush();
         stack.popMatrix();
         RenderSystem.applyModelViewMatrix();

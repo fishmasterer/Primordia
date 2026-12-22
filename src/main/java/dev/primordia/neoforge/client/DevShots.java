@@ -38,7 +38,7 @@ public final class DevShots {
     static final boolean TITLE = "title".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=menus}: Options and Video outside a world, the pause menu and Options in one, then Select World. */
     static final boolean MENUS = "menus".equals(System.getProperty("primordia.shots"));
-    /** {@code -Pshots=ship}: the Ship Editor from the title screen: the hull, a tool mount, the tools list and paint. */
+    /** {@code -Pshots=ship}: the Shipyard from the title screen: a ship being built, the mirror, a failing flight check, Fix it, a starter and paint. */
     static final boolean SHIP = "ship".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=galaxy}: the galaxy map from the title screen, with a made-up team's stars: near, far and in flight. */
     static final boolean GALAXY = "galaxy".equals(System.getProperty("primordia.shots"));
@@ -586,28 +586,45 @@ public final class DevShots {
             return;
         }
         if (tick < 0 && !(mc.screen instanceof TitleScreen)) return;
-        var design = dev.primordia.core.voyage.ShipDesign.starter(dev.primordia.core.voyage.Hull.DART)
-                .with(dev.primordia.core.voyage.ShipPart.SPRINT_DRIVE).with(dev.primordia.core.voyage.ShipPart.LONG_TANK)
-                .withTool(0, dev.primordia.core.voyage.ShipPart.PLATING)
-                .with(dev.primordia.core.voyage.ShipPart.PULSE_CANNON).with(dev.primordia.core.voyage.ShipPart.LIFT_BEAM);
+        // A Dart grown into a ship of its own: a second storey, longer wings and a tool on each mount.
+        var dart = dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.DART).withName("Wayfarer");
+        var built = dart.with(dev.primordia.core.voyage.ShipPart.PULSE_CANNON).with(dev.primordia.core.voyage.ShipPart.LIFT_BEAM).with(dev.primordia.core.voyage.ShipPart.SURVEY_SCANNER);
+        for (String[] m : new String[][]{{"ember_engine", "2", "2", "1"}, {"cabin", "2", "2", "2"}, {"tank", "2", "2", "3"}, {"landing_gear", "1", "0", "1"}, {"landing_gear", "3", "0", "1"}})
+            built = built.place(new dev.primordia.core.voyage.ship.ShipLayout.Placed(m[0], Integer.parseInt(m[1]), Integer.parseInt(m[2]), Integer.parseInt(m[3])));
+        // One that won't fly: its reactor is off, and a wing hangs by nothing.
+        var broken = built.remove(built.at(2, 1, 2).orElseThrow()).place(new dev.primordia.core.voyage.ship.ShipLayout.Placed("plate", 4, 2, 5));
+        var ark = dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.ARK).withName("Long walk");
         switch (++tick) {
+            case 20 -> {
+                mc.getWindow().setWindowed(1280, 720);
+                mc.options.guiScale().set(3); // 427 by 240, the smallest a screen has to fit
+                mc.resizeDisplay();
+            }
             case 40 -> mc.setScreen(new ShipEditorScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(
-                    net.minecraft.core.BlockPos.ZERO, design.encode(), java.util.List.of("outpost"), 3)));
-            case 70 -> shot(mc, "ship-editor-hull");
-            case 75 -> { if (mc.screen instanceof ShipEditorScreen s) s.devShow(4, -1); }
-            case 100 -> shot(mc, "ship-editor-tool");
-            case 105 -> { if (mc.screen instanceof ShipEditorScreen s) s.devShow(1, -1); }
-            case 130 -> shot(mc, "ship-editor-drive");
-            case 135 -> { if (mc.screen instanceof ShipEditorScreen s) s.devShow(0, 1); }
-            case 160 -> shot(mc, "ship-editor-paint");
-            case 165 -> {
+                    net.minecraft.core.BlockPos.ZERO, dart.encode(), java.util.List.of("outpost", "ring2"), 3,
+                    new dev.primordia.neoforge.voyage.VoyagePayloads.Aboard(1, 4, 0), java.util.Map.of())));
+            case 45 -> { if (mc.screen instanceof ShipEditorScreen s) s.devShow(built, "ENGINES", null, 0, 0, 0); }
+            case 75 -> shot(mc, "shipyard-1-build");
+            case 80 -> { if (mc.screen instanceof ShipEditorScreen s) s.devShow(built, "ENGINES", "ember_engine", 4, 1, 1); }
+            case 110 -> shot(mc, "shipyard-2-mirror");
+            case 115 -> { if (mc.screen instanceof ShipEditorScreen s) s.devShow(broken, "POWER", null, 0, 0, 0); }
+            case 140 -> shot(mc, "shipyard-3-flight-check");
+            case 142 -> { if (mc.screen instanceof ShipEditorScreen s) s.devShow(built.place(new dev.primordia.core.voyage.ship.ShipLayout.Placed("plate", 4, 2, 5)), "STRUCTURE", null, 0, 0, 0); }
+            case 144 -> { if (mc.screen instanceof ShipEditorScreen s) s.devPress(true, -1); }
+            case 170 -> shot(mc, "shipyard-4-fix-it");
+            case 172 -> { if (mc.screen instanceof ShipEditorScreen s) s.devShow(ark, "SHIPS", null, 0, 0, 0); }
+            case 195 -> shot(mc, "shipyard-5-ark");
+            case 197 -> { if (mc.screen instanceof ShipEditorScreen s) s.devPress(false, 1); }
+            case 210 -> shot(mc, "shipyard-6-paint");
+            case 212 -> {
                 mc.options.guiScale().set(2);
                 mc.resizeDisplay();
-                if (mc.screen instanceof ShipEditorScreen s) s.devShow(5, -1);
+                if (mc.screen instanceof ShipEditorScreen s) {
+                    s.devPress(false, -1);
+                    s.devShow(built, "TOOLS", null, 0, 0, 0);
+                }
             }
-            case 190 -> shot(mc, "ship-editor-scale-2");
-            case 195 -> { if (mc.screen instanceof ShipEditorScreen s) s.devShow(6, -1); }
-            case 220 -> shot(mc, "ship-editor-belt");
+            case 224 -> shot(mc, "shipyard-7-scale-2");
             case 225 -> mc.setScreen(new BeltShot());
             case 250 -> shot(mc, "ship-belt-hud");
             case 255 -> mc.setScreen(new SpecimenScreen(devSpecimens()));
@@ -692,8 +709,9 @@ public final class DevShots {
             var P = dev.primordia.core.voyage.ShipPart.of(dev.primordia.core.voyage.ShipPart.Slot.BELT);
             var hulls = dev.primordia.core.voyage.Hull.values();
             for (int i = 0; i < hulls.length; i++) {
-                var d = dev.primordia.core.voyage.ShipDesign.starter(hulls[i]);
-                for (int k = 0; k < Math.min(P.size(), dev.primordia.core.voyage.BeltRules.slots(hulls[i])); k++) d = d.with(P.get(k));
+                var d = dev.primordia.core.voyage.ship.ShipLayout.starter(hulls[i]);
+                int slots = dev.primordia.core.voyage.ship.ShipStats.of(d).belt();
+                for (int k = 0; k < P.size() && d.belt().size() < slots; k++) d = d.with(P.get(k));
                 g.pose().pushPose();
                 g.pose().translate(0, -i * 40, 0);
                 BeltClient.draw(g, d, i, java.util.Map.of(d.belt().get(2), 0.6f), i == 2 ? 80 : 245, 300, i != 1, i * 6, 27, 0x368CA0);

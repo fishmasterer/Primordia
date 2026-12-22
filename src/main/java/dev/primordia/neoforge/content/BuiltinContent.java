@@ -18,7 +18,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
-/** The content kinds Primordia ships with, registered in load order: slots, then abilities, then parts. */
+/** The content kinds Primordia ships with, registered in load order: slots, then abilities, then parts, then ship modules. */
 public final class BuiltinContent {
     private BuiltinContent() {}
 
@@ -59,10 +59,22 @@ public final class BuiltinContent {
             ACTIVE.optionalFieldOf("active").forGetter(AbilityJson::active)
     ).apply(i, AbilityJson::new));
 
+    /** A ship module file, read by the core's own reader so the game and its tests agree. Modules are only ever read. */
+    public static final Codec<dev.primordia.core.voyage.ship.ModuleVariant> MODULE = net.minecraft.util.ExtraCodecs.JSON.comapFlatMap(json -> {
+        try {
+            return DataResult.success(dev.primordia.core.voyage.ship.ModuleVariant.read(json));
+        } catch (IllegalArgumentException e) {
+            return DataResult.error(e::getMessage);
+        }
+    }, m -> {
+        throw new UnsupportedOperationException("Ship modules are not written");
+    });
+
     public static void register() {
         ContentPipeline.register(new ContentType<>("slots", SLOT, BuiltinContent::acceptSlots));
         ContentPipeline.register(new ContentType<>("abilities", ABILITY, BuiltinContent::acceptAbilities));
         ContentPipeline.register(new ContentType<>("parts", GenomeCodecs.PART_JSON, PartDataLoader.INSTANCE::accept));
+        ContentPipeline.register(ContentType.of("ship_modules", MODULE, dev.primordia.core.voyage.ship.Modules.REGISTRY));
     }
 
     static LoadReport acceptSlots(Map<String, SlotJson> loaded, List<String> problems) {

@@ -22,7 +22,7 @@ public final class ColonyRules {
     public static final int SPACING = 256;
     /** A teammate this close to the Outpost block is "there": colonists step out, ships refuel. */
     public static final int NEAR = 48;
-    /** Ships refuel, park for the route and open the Ship Editor this close to the Outpost block. */
+    /** Ships refuel, park for the route and open the Shipyard this close to the Outpost block. */
     public static final int PAD = 10;
     /** Items in one lot. */
     public static final int LOT = 4;
@@ -45,7 +45,7 @@ public final class ColonyRules {
             case HOUSE -> "+1 lot a day and 2 more colonists";
             case MARKET -> "The route home carries 2 more lots a day";
             case GRANARY -> "Stores 32 lots instead of 8 while the route catches up";
-            case WORKSHOP -> "The colony's Works: makes spice within 48 blocks of a spice vent, more on better land and beside a House. Opens the Ship Editor here";
+            case WORKSHOP -> "The colony's Works: makes spice within 48 blocks of a spice vent, more on better land and beside a House. Opens the Shipyard here";
             case TEMPLE -> "The colony's Hall: +1 cheer for each House beside it, -1 for each Works beside it";
             case WATCHTOWER -> "The colony's Turret: shoots at raiders. One halves what a raid can take, two stop it";
             default -> null;

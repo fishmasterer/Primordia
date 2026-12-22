@@ -88,10 +88,11 @@ public final class Jumps {
 
     public static CompoundTag chart(ServerPlayer p, ShipEntity ship) {
         CompoundTag t = new CompoundTag();
-        ShipRecord r = Voyage.Data.get(p.server).ship(p.getUUID()).orElse(ShipRecord.fresh(p.getUUID(), ship.hull()));
+        ShipRecord r = Voyage.Data.get(p.server).ship(p.getUUID()).orElseGet(() -> ShipRecord.fresh(p.getUUID(), ship.design()));
         t.putInt("Fuel", r.fuel());
         t.putInt("Tank", r.stats().tank());
         t.putInt("Drive", drive(p));
+        t.putInt("Reach", reach(p));
         t.putString("Design", r.design().encode()); // the map shows your own ship
         t.putString("Here", Deep.is(ship.level()) ? "deep" : Planets.entryAt(ship.level()).map(Map.Entry::getKey).orElse(PlanetRules.HOME));
         t.putInt("Waymarks", PlanetLife.waymarks(p));
@@ -108,6 +109,11 @@ public final class Jumps {
     /** The outermost ring this pilot's ship reaches: its fitted drive's. Far and Deep drives are found on planets, then fitted at the pad. */
     public static int drive(ServerPlayer p) {
         return Voyage.Data.get(p.server).ship(p.getUUID()).map(r -> r.stats().ring()).orElse(1);
+    }
+
+    /** How far this pilot's ship hops: its drive's range, less if it is heavy. */
+    public static int reach(ServerPlayer p) {
+        return Voyage.Data.get(p.server).ship(p.getUUID()).map(r -> r.stats().reach()).orElse((int) dev.primordia.core.galaxy.DriveRange.of(1));
     }
 
     /** The jump, server side: checks everything again, then moves the ship and its riders. */
@@ -130,7 +136,7 @@ public final class Jumps {
         String homeDim = homeDim(p);
         int cost = planet == null ? 0 : Galaxies.planetCost(p, target, planet);
         Optional<PlanetRules.JumpRefusal> refusal = PlanetRules.jumpRefusal(found.isPresent() && rec.isPresent(), found.map(Entity::getY).orElse(0.0), target, planet,
-                found.map(s -> Planets.dim(s.level())).orElse(""), homeDim, drive(p), rec.map(ShipRecord::fuel).orElse(0), PlanetLife.kilnOpen(p), cost);
+                found.map(s -> Planets.dim(s.level())).orElse(""), homeDim, drive(p), reach(p), rec.map(ShipRecord::fuel).orElse(0), PlanetLife.kilnOpen(p), cost);
         if (viaFold && found.isPresent() && rec.isPresent() && planet != null && planet.reachable()) refusal = Optional.empty();
         // The sky the ship is really in, picked from orbit of another star: back down, for nothing.
         if (refusal.filter(PlanetRules.JumpRefusal.ALREADY_THERE::equals).isPresent() && Galaxies.leaveOrbit(p)) {
@@ -288,12 +294,12 @@ public final class Jumps {
 
     /** Why this pilot can't fly down to a planet they are beside: the rules of a jump that costs nothing. */
     public static Optional<PlanetRules.JumpRefusal> diveRefusal(ServerPlayer p, String id, Planet planet) {
-        return PlanetRules.jumpRefusal(true, PlanetRules.CHART_ALTITUDE, id, planet, "", homeDim(p), drive(p), 0, PlanetLife.kilnOpen(p), 0);
+        return PlanetRules.jumpRefusal(true, PlanetRules.CHART_ALTITUDE, id, planet, "", homeDim(p), drive(p), reach(p), 0, PlanetLife.kilnOpen(p), 0);
     }
 
     /** Whether this pilot can go to a planet of another star, and what it would cost: the rules of a jump, from wherever they are. */
     public static Optional<PlanetRules.JumpRefusal> tripRefusal(ServerPlayer p, String id, Planet planet, int fuel) {
-        return PlanetRules.jumpRefusal(true, PlanetRules.CHART_ALTITUDE, id, planet, "", homeDim(p), drive(p), fuel, PlanetLife.kilnOpen(p), Galaxies.planetCost(p, id, planet));
+        return PlanetRules.jumpRefusal(true, PlanetRules.CHART_ALTITUDE, id, planet, "", homeDim(p), drive(p), reach(p), fuel, PlanetLife.kilnOpen(p), Galaxies.planetCost(p, id, planet));
     }
 
     /** What may happen in a planet's sky when a ship comes down ({@link Voids}). */

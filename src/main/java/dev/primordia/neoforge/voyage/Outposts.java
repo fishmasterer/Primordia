@@ -433,7 +433,7 @@ public final class Outposts {
             ShipEntity s = body.get();
             boolean here = Voyage.dim(s.level()).equals(o.dim()) && Voyage.parkedAt(s, s.level(), pos(o));
             boolean home = pad.map(site -> Voyage.dim(s.level()).equals(site.dim()) && Voyage.parkedAt(s, s.level(), site.pos())).orElse(false);
-            if (here || home) best = Math.max(best, ShipRules.routeLots(r.get().design()));
+            if (here || home) best = Math.max(best, ShipRules.routeLots(r.get().stats()));
         }
         return best;
     }

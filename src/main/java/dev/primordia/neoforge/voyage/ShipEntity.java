@@ -1,10 +1,10 @@
 package dev.primordia.neoforge.voyage;
 
 import dev.primordia.core.voyage.Hull;
-import dev.primordia.core.voyage.ShipDesign;
 import dev.primordia.core.voyage.ShipMesh;
-import dev.primordia.core.voyage.ShipRules;
 import dev.primordia.core.voyage.VoyageRules;
+import dev.primordia.core.voyage.ship.ShipLayout;
+import dev.primordia.core.voyage.ship.ShipStats;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.voyage.space.Deep;
 import net.minecraft.core.NonNullList;
@@ -55,7 +55,6 @@ import java.util.function.BooleanSupplier;
  * record remembers the wreck, so the pad can make it again for half the cost.
  */
 public class ShipEntity extends LivingEntity {
-    private static final EntityDataAccessor<String> DATA_HULL = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<String> DATA_DESIGN = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.STRING);
     /**
      * The owner, sent to every client. The pilot's own client moves the ship, so it has to know whose ship this is:
@@ -79,9 +78,9 @@ public class ShipEntity extends LivingEntity {
     /** Client side: the tick after which holding climb at the clouds may ask for the chart again. */
     private int askAgain;
 
-    private Hull hull = Hull.DART;
-    private ShipDesign design = ShipDesign.starter(Hull.DART);
-    private ShipRules.Stats stats = ShipRules.stats(design);
+    private ShipLayout design = ShipLayout.starter(Hull.DART);
+    private ShipStats stats = ShipStats.of(design);
+    private ShipMesh.Model model = ShipMesh.model(design);
     /** Seconds flown above the clouds with a Star scoop, toward its next unit (not saved: a minute at most). */
     int scooped;
     @Nullable private UUID owner;
@@ -102,17 +101,18 @@ public class ShipEntity extends LivingEntity {
 
     // ---- the record -------------------------------------------------------------------------------------------
 
-    public Hull hull() {
-        return hull;
-    }
-
-    /** What the owner built at the Ship Editor: the hull and what is in its slots. */
-    public ShipDesign design() {
+    /** What the owner built in the Shipyard. */
+    public ShipLayout design() {
         return design;
     }
 
-    public ShipRules.Stats stats() {
+    public ShipStats stats() {
         return stats;
+    }
+
+    /** What the ship looks like, and where its seats are. */
+    public ShipMesh.Model model() {
+        return model;
     }
 
     @Nullable
@@ -129,12 +129,7 @@ public class ShipEntity extends LivingEntity {
     }
 
     /** Sets who and what this body is (server), with a full hull. */
-    void setUp(Hull h, UUID owner, int generation) {
-        setUp(ShipDesign.starter(h), owner, generation);
-    }
-
-    /** Sets who and what this body is (server), with a full hull. */
-    void setUp(ShipDesign d, UUID owner, int generation) {
+    void setUp(ShipLayout d, UUID owner, int generation) {
         this.owner = owner;
         entityData.set(DATA_OWNER, java.util.Optional.ofNullable(owner));
         this.generation = generation;
@@ -143,27 +138,26 @@ public class ShipEntity extends LivingEntity {
     }
 
     /**
-     * A refit in place (server): the body takes the new design, keeps the share of hull it had, and anything the new
-     * bay has no room for falls beside it.
+     * A refit in place (server): the body takes the new design and keeps the share of hull it had. The stacks aboard move
+     * up into the new holds; {@link Voyage#refit} has checked that they, the creatures and the riders fit.
      */
-    void refit(ShipDesign d) {
+    void refit(ShipLayout d) {
         float share = getMaxHealth() <= 0 ? 1 : getHealth() / getMaxHealth();
         setDesign(d);
         applyHull(false);
         setHealth(Math.max(1, share * getMaxHealth()));
-        for (int i = itemSlots(); i < bay.getContainerSize(); i++) {
-            ItemStack s = bay.removeItemNoUpdate(i);
-            if (!s.isEmpty()) spawnAtLocation(s, 0.5f);
-        }
-        while (getPassengers().size() > stats.seats()) getPassengers().get(getPassengers().size() - 1).stopRiding();
+        packBay(0);
     }
 
-    private void setDesign(ShipDesign d) {
-        design = d;
-        hull = d.hull();
-        stats = ShipRules.stats(d);
-        entityData.set(DATA_HULL, hull.id);
+    private void setDesign(ShipLayout d) {
+        show(d);
         entityData.set(DATA_DESIGN, d.encode());
+    }
+
+    private void show(ShipLayout d) {
+        design = d;
+        stats = ShipStats.of(d);
+        model = ShipMesh.model(d);
     }
 
     private void applyHull(boolean fresh) {
@@ -206,12 +200,12 @@ public class ShipEntity extends LivingEntity {
 
     /** The bay slots left for items: the design's, less what the creatures aboard take. */
     int itemSlots() {
-        return dev.primordia.core.voyage.SpecimenRules.itemSlots(stats.rows() * 9, Specimens.used(this));
+        return dev.primordia.core.voyage.SpecimenRules.itemSlots(stats.rows() * 9, stats.pens(), Specimens.used(this));
     }
 
     /** Moves the stacks aboard to the front, so the last slots are free for {@code slots} more of creature. */
     void packBay(int slots) {
-        int keep = itemSlots() - slots, free = 0;
+        int keep = dev.primordia.core.voyage.SpecimenRules.itemSlots(stats.rows() * 9, stats.pens(), Specimens.used(this) + slots), free = 0;
         for (int i = Math.max(0, keep); i < bay.getContainerSize(); i++) {
             if (bay.getItem(i).isEmpty()) continue;
             while (free < keep && !bay.getItem(free).isEmpty()) free++;
@@ -223,7 +217,6 @@ public class ShipEntity extends LivingEntity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
-        b.define(DATA_HULL, Hull.DART.id);
         b.define(DATA_DESIGN, "");
         b.define(DATA_OWNER, java.util.Optional.empty());
         b.define(DATA_THRUST, 0f);
@@ -236,17 +229,9 @@ public class ShipEntity extends LivingEntity {
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (DATA_OWNER.equals(key) && level().isClientSide) owner = entityData.get(DATA_OWNER).orElse(null);
-        if (DATA_HULL.equals(key) && level().isClientSide) {
-            hull = Hull.byId(entityData.get(DATA_HULL)).orElse(Hull.DART);
-            if (design.hull() != hull) design = ShipDesign.starter(hull);
-            stats = ShipRules.stats(design);
-            applyHull(false);
-        }
         if (DATA_DESIGN.equals(key) && level().isClientSide) {
-            ShipDesign.decode(entityData.get(DATA_DESIGN)).ifPresent(d -> {
-                design = d;
-                hull = d.hull();
-                stats = ShipRules.stats(d);
+            ShipLayout.decode(entityData.get(DATA_DESIGN)).ifPresent(d -> {
+                show(d);
                 applyHull(false);
             });
         }
@@ -254,14 +239,14 @@ public class ShipEntity extends LivingEntity {
 
     @Override
     protected EntityDimensions getDefaultDimensions(Pose pose) {
-        var f = ShipMesh.frame(hull == null ? Hull.DART : hull);
-        return EntityDimensions.scalable((float) (f.hw() * 2 + 0.6), 1.2f);
+        // Wider ships are a little wider to bump into, but every one still lands where a Dart, a Hauler or an Ark did.
+        double wide = model == null ? 3 : model.frame().hw() * 2;
+        return EntityDimensions.scalable((float) net.minecraft.util.Mth.clamp(2.5 + wide * 0.2, 3.1, 3.7), 1.2f);
     }
 
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.putString("Hull", hull.id);
         tag.putString("Design", design.encode());
         if (owner != null) tag.putUUID("Owner", owner);
         tag.putInt("Generation", generation);
@@ -274,13 +259,14 @@ public class ShipEntity extends LivingEntity {
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
-        Hull saved = Hull.byId(tag.getString("Hull")).orElse(Hull.DART);
-        setDesign(ShipDesign.decode(tag.getString("Design")).orElse(ShipDesign.starter(saved)));
+        // A body from before modules has its hull's name too, and one from before the Ship Editor only that.
+        setDesign(ShipLayout.decode(tag.getString("Design")).orElseGet(() -> ShipLayout.starter(Hull.byId(tag.getString("Hull")).orElse(Hull.DART))));
         applyHull(false);
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         entityData.set(DATA_OWNER, java.util.Optional.ofNullable(owner));
         generation = tag.getInt("Generation");
         super.readAdditionalSaveData(tag);
+        applyHull(false); // the saved maximum goes with the ship as it was: its modules decide
         NonNullList<ItemStack> items = NonNullList.withSize(bay.getContainerSize(), ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag.getCompound("Bay"), items, registryAccess());
         for (int i = 0; i < items.size(); i++) bay.setItem(i, items.get(i));
@@ -377,7 +363,8 @@ public class ShipEntity extends LivingEntity {
 
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dims, float scale) {
-        double[] s = ShipMesh.seat(hull, seatOf(passenger));
+        double[][] seats = model.seats();
+        double[] s = seats[Math.min(seatOf(passenger), seats.length - 1)];
         return new Vec3(s[0], s[1], s[2]).yRot(-getYRot() * net.minecraft.util.Mth.DEG_TO_RAD);
     }
 
@@ -402,7 +389,7 @@ public class ShipEntity extends LivingEntity {
 
     @Override
     protected void tickRidden(Player p, Vec3 in) {
-        float yaw = getYRot() - (float) in.x * 4f;
+        float yaw = getYRot() - (float) in.x * stats.turn() / 20f;
         setYRot(yaw);
         yBodyRot = yaw;
         yHeadRot = yaw;
@@ -428,7 +415,7 @@ public class ShipEntity extends LivingEntity {
         boolean deep = Deep.is(level());
         if (getControllingPassenger() instanceof Player p) {
             boolean climb = level().isClientSide && climbKey.getAsBoolean();
-            double[] want = VoyageRules.wanted(input.z, climb, getYRot(), p.getXRot(), deep ? dev.primordia.core.galaxy.DeepRules.perTick(design) : stats.perTick());
+            double[] want = VoyageRules.wanted(input.z, climb, getYRot(), p.getXRot(), deep ? dev.primordia.core.galaxy.DeepRules.perTick(stats.speed()) : stats.perTick());
             next = VoyageRules.ease(now, want);
             // Holding climb above the clouds asks for the chart again (it opens by itself once a climb). Ships that fly in space have a key for it.
             if (climb && !Deep.on() && getY() >= dev.primordia.core.voyage.PlanetRules.CHART_ALTITUDE && tickCount >= askAgain
@@ -464,7 +451,7 @@ public class ShipEntity extends LivingEntity {
         super.tick();
         if (level().isClientSide) return;
         float speed = (float) getDeltaMovement().length();
-        entityData.set(DATA_THRUST, getControllingPassenger() == null ? 0f : Math.min(1f, 0.25f + speed / (float) (Deep.is(level()) ? dev.primordia.core.galaxy.DeepRules.perTick(design) : stats.perTick())));
+        entityData.set(DATA_THRUST, getControllingPassenger() == null ? 0f : Math.min(1f, 0.25f + speed / (float) (Deep.is(level()) ? dev.primordia.core.galaxy.DeepRules.perTick(stats.speed()) : stats.perTick())));
         ShipTools.tick((ServerLevel) level(), this);
         if ((tickCount + getId()) % 20 == 0) onSecond((ServerLevel) level());
     }

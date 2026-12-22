@@ -1,0 +1,24 @@
+{
+  "kind": "hold",
+  "name": "Deep hold",
+  "description": "Twenty-seven cargo slots. A ship with one runs two lots a day on a colony route.",
+  "class": "A",
+  "mass": 35,
+  "gives": {
+    "hull": 4,
+    "cargo": 27
+  },
+  "cost": {
+    "minecraft:chest": 2,
+    "minecraft:iron_ingot": 6
+  },
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "boxes": [
+    [0, 0, 0, 16, 15, 16, "hull"],
+    [16, 1.5, 1.5, 16.5, 13.5, 7, "engine"],
+    [-0.5, 1.5, 1.5, 0, 13.5, 7, "engine"],
+    [16, 1.5, 9, 16.5, 13.5, 14.5, "engine"],
+    [-0.5, 1.5, 9, 0, 13.5, 14.5, "engine"],
+    [1.5, 15, 1, 14.5, 16, 15, "trim"]
+  ]
+}

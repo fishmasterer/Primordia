@@ -55,14 +55,15 @@ public final class Charting {
      * @param high  the ship is up where the map opens
      * @param to    the star, or null for one that isn't there
      * @param state what the pilot's team knows of it
+     * @param reach how far the ship hops ({@code ShipStats.reach}: its drive's range, less for a heavy ship)
      */
-    public static Optional<Refusal> refusal(boolean pilot, boolean high, Star from, Star to, State state, int drive, int fuel) {
+    public static Optional<Refusal> refusal(boolean pilot, boolean high, Star from, Star to, State state, double reach, int fuel) {
         if (!pilot) return Optional.of(Refusal.NOT_PILOT);
         if (!high) return Optional.of(Refusal.TOO_LOW);
         if (to == null || state == State.UNKNOWN) return Optional.of(Refusal.UNKNOWN);
         if (from.address() == to.address()) return Optional.of(Refusal.ALREADY_THERE);
         double d = from.distance(to);
-        if (!DriveRange.reaches(drive, d)) return Optional.of(Refusal.OUT_OF_RANGE);
+        if (d > reach) return Optional.of(Refusal.OUT_OF_RANGE);
         if (fuel < DriveRange.cost(d)) return Optional.of(Refusal.NO_FUEL);
         return Optional.empty();
     }

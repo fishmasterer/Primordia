@@ -10,8 +10,8 @@ import dev.primordia.core.faction.Side;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.voyage.BeltRules;
 import dev.primordia.core.voyage.Hull;
-import dev.primordia.core.voyage.ShipDesign;
 import dev.primordia.core.voyage.ShipPart;
+import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.Diplomacy;
 import dev.primordia.neoforge.civ.TownSavedData;
@@ -66,7 +66,7 @@ public final class ShipToolsGameTests {
         final ShipEntity ship;
         final List<Entity> made = new ArrayList<>();
 
-        Rig(GameTestHelper helper, ShipDesign design) {
+        Rig(GameTestHelper helper, ShipLayout design) {
             this.helper = helper;
             level = helper.getLevel();
             p = TestPlayers.mock(helper);
@@ -122,8 +122,8 @@ public final class ShipToolsGameTests {
         }
     }
 
-    private static ShipDesign dart(ShipPart... belt) {
-        ShipDesign d = ShipDesign.starter(Hull.DART);
+    private static ShipLayout dart(ShipPart... belt) {
+        ShipLayout d = ShipLayout.starter(Hull.DART);
         for (ShipPart p : belt) d = d.with(p);
         return d;
     }

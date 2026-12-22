@@ -84,14 +84,14 @@ public final class Specimens {
         return SpecimenRules.used(aboard(ship).stream().map(Specimen::slots).toList());
     }
 
-    private static int stacks(ShipEntity ship) {
+    static int stacks(ShipEntity ship) {
         int n = 0;
         for (int i = 0; i < ship.bay().getContainerSize(); i++) if (!ship.bay().getItem(i).isEmpty()) n++;
         return n;
     }
 
     static boolean fits(ShipEntity ship, int slots) {
-        return SpecimenRules.fits(ship.stats().rows() * 9, used(ship), stacks(ship), slots);
+        return SpecimenRules.fits(ship.stats().rows() * 9, ship.stats().pens(), used(ship), stacks(ship), slots);
     }
 
     @Nullable
@@ -202,7 +202,7 @@ public final class Specimens {
         e.discard();
         ship.syncLoad(used(ship));
         level.playSound(null, ship.blockPosition(), SoundEvents.BUNDLE_INSERT, SoundSource.PLAYERS, 1f, 0.7f);
-        Notify.bar(p, Notify.Tone.NEWS, "voyage.tool.lift.aboard", s.name(), used(ship), ship.stats().rows() * 9);
+        Notify.bar(p, Notify.Tone.NEWS, "voyage.tool.lift.aboard", s.name(), used(ship), ship.stats().room());
         return true;
     }
 
@@ -326,7 +326,7 @@ public final class Specimens {
         t.put("Aboard", aboard);
         t.put("Stored", stored);
         t.putInt("Used", used(ship) + stacks(ship));
-        t.putInt("Slots", ship.stats().rows() * 9);
+        t.putInt("Slots", ship.stats().room());
         Net.send(p, new VoyagePayloads.SpecimenList(t));
         return true;
     }

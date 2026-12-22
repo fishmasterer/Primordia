@@ -7,8 +7,9 @@ import dev.primordia.core.galaxy.PlanetId;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.SystemLayout;
 import dev.primordia.core.voyage.Hull;
-import dev.primordia.core.voyage.ShipDesign;
 import dev.primordia.core.voyage.ShipPart;
+import dev.primordia.core.voyage.ship.ShipLayout;
+import dev.primordia.core.voyage.ship.ShipStats;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -165,9 +166,14 @@ public final class DeepTests {
     }
 
     static void speeds() {
-        ShipDesign dart = ShipDesign.starter(Hull.DART);
-        check("a plain ship cruises at 60 blocks a second", DeepRules.perTick(dart) == 3 && DeepRules.perTick(ShipDesign.starter(Hull.ARK)) == 3);
-        check("an afterburner adds to it", DeepRules.perTick(dart.with(ShipPart.AFTERBURNER)) == 3.75);
+        ShipLayout dart = ShipLayout.starter(Hull.DART);
+        check("a Dart cruises at 60 blocks a second", speed(dart) == 60);
+        check("an afterburner adds to it", speed(dart.with(ShipPart.AFTERBURNER)) == 69);
+        check("a slower ship is slower there too, never under 40", speed(ShipLayout.starter(Hull.ARK)) < 60 && DeepRules.perTick(1) == 2);
+    }
+
+    static double speed(ShipLayout l) {
+        return DeepRules.perTick(ShipStats.of(l).speed()) * 20;
     }
 
     static void asteroids() {

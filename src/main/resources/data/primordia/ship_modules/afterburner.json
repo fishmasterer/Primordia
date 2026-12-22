@@ -1,0 +1,25 @@
+{
+  "kind": "fitting",
+  "name": "Afterburner",
+  "description": "+3 speed, -10 hull. One a ship.",
+  "class": "A",
+  "mass": 10,
+  "power": 1,
+  "gives": {
+    "thrust": 4,
+    "hull": -10
+  },
+  "cost": {
+    "minecraft:blaze_powder": 6,
+    "minecraft:iron_ingot": 4
+  },
+  "limit": 1,
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "boxes": [
+    [8.5, 4.5, 4, 13.5, 10.5, 15, "engine"],
+    [2.5, 4.5, 4, 7.5, 10.5, 15, "engine"],
+    [9.5, 5.5, 2, 12.5, 9.5, 4, "glow"],
+    [3.5, 5.5, 2, 6.5, 9.5, 4, "glow"],
+    [3, 6, 7, 13, 9, 12, "trim"]
+  ]
+}

@@ -41,7 +41,7 @@ import java.util.UUID;
 public final class Warps {
     private Warps() {}
 
-    /** The drive-slot part that lets a ship through a black hole, by its id. */
+    /** The drive module that lets a ship through a black hole, by its id. */
     static final String KEY = "wormhole_key";
 
     /** A ship on its way: which, to where, what to mark on arrival, and when. */
@@ -115,7 +115,7 @@ public final class Warps {
         if (PlanetRules.HOME.equals(target)) return Optional.empty();
         Planet file = Planets.all().get(target);
         if (file != null) return Jumps.tripRefusal(p, target, file, fuel).map(r -> "voyage.jump." + r.name().toLowerCase(Locale.ROOT));
-        return Charting.refusal(true, true, from, to, Galaxies.known(p).getOrDefault(to.address(), Charting.State.UNKNOWN), Jumps.drive(p), fuel)
+        return Charting.refusal(true, true, from, to, Galaxies.known(p).getOrDefault(to.address(), Charting.State.UNKNOWN), Jumps.reach(p), fuel)
                 .map(r -> "voyage.hop." + r.name().toLowerCase(Locale.ROOT));
     }
 
@@ -182,7 +182,7 @@ public final class Warps {
     /** Whether a pilot's ship has the Wormhole Key fitted. */
     static boolean hasKey(ServerPlayer p) {
         return testKeys.get().contains(p.getUUID())
-                || Voyage.Data.get(p.server).ship(p.getUUID()).map(r -> r.design().drive() != null && r.design().drive().id.equals(KEY)).orElse(false);
+                || Voyage.Data.get(p.server).ship(p.getUUID()).map(r -> r.design().count(KEY) > 0).orElse(false);
     }
 
     /** A ship at a black hole's rim: with a key it comes out over the hole's pair. */

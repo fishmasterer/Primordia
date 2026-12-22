@@ -1,0 +1,27 @@
+{
+  "kind": "reactor",
+  "name": "Twin reactor",
+  "description": "Two hearts in one cell. Makes 16 power and holds 1 energy.",
+  "class": "B",
+  "mass": 35,
+  "gives": {
+    "hull": 8,
+    "energy": 1,
+    "make": 16
+  },
+  "cost": {
+    "minecraft:iron_ingot": 8,
+    "minecraft:copper_ingot": 8,
+    "minecraft:diamond": 2
+  },
+  "unlock": "rank4",
+  "limit": 1,
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "boxes": [
+    [1.5, 1.5, 1, 14.5, 14.5, 15, "engine"],
+    [0.5, 3.5, 3, 15.5, 6.5, 13, "core"],
+    [0.5, 9.5, 3, 15.5, 12.5, 13, "core"],
+    [1, 1, 0, 15, 15, 1.5, "trim"],
+    [1, 1, 14.5, 15, 15, 16, "trim"]
+  ]
+}

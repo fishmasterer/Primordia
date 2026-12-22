@@ -10,7 +10,7 @@ import dev.primordia.core.voyage.Hazard;
 import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.PlanetRules;
-import dev.primordia.core.voyage.ShipDesign;
+import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.client.ui.TidepoolButton;
@@ -93,7 +93,7 @@ public class GalaxyMapScreen extends Screen {
     /** Something solid beside a star, drawn furthest first. */
     private record Thing(double depth, Runnable draw) {}
 
-    private int fuel, tank, drive;
+    private int fuel, tank, drive, reach;
     private String here;
     private CompoundTag cover;
     /** The team's Waymark marks, how many the Kiln asks for, and whether anyone has rekindled it. */
@@ -105,7 +105,7 @@ public class GalaxyMapScreen extends Screen {
     private final List<Edge> borders = new ArrayList<>();
     /** How far down the list of empires is scrolled, in rows, and how many rows it has beyond what fits. */
     private int listed, more;
-    private ShipDesign design;
+    private ShipLayout design;
     private double radius;
     private final Map<Integer, Dot> stars = new TreeMap<>();
     private int at;
@@ -150,13 +150,14 @@ public class GalaxyMapScreen extends Screen {
         fuel = chart.getInt("Fuel");
         tank = chart.getInt("Tank");
         drive = chart.getInt("Drive");
+        reach = chart.getInt("Reach");
         here = chart.getString("Here");
         cover = chart.getCompound("Cover");
         waymarks = chart.getInt("Waymarks");
         waymarksNeeded = chart.getInt("WaymarksNeeded");
         kilnLit = chart.getBoolean("KilnLit");
         empires = chart.getCompound("Empires");
-        design = ShipDesign.decode(chart.getString("Design")).orElseGet(() -> ShipDesign.starter(Hull.DART));
+        design = ShipLayout.decode(chart.getString("Design")).orElseGet(() -> ShipLayout.starter(Hull.DART));
         CompoundTag galaxy = chart.getCompound("Galaxy");
         radius = galaxy.getDouble("Radius");
         at = galaxy.getInt("At");
@@ -349,6 +350,7 @@ public class GalaxyMapScreen extends Screen {
         if (!p.reachable()) return "closed";
         if (p.ring() == 0 && waymarks < waymarksNeeded) return "kiln_shut";
         if (p.ring() > drive) return "ring_locked";
+        if (PlanetRules.tooHeavy(p, reach, cost(w))) return "too_heavy";
         if (fuel < cost(w)) return "no_fuel";
         return null;
     }
@@ -358,7 +360,7 @@ public class GalaxyMapScreen extends Screen {
         Dot from = stars.get(at), to = stars.get(star);
         Star a = new Star(from.address, from.x, from.y, "", from.kind, Star.Role.NONE, -1, List.of());
         Star b = new Star(to.address, to.x, to.y, "", to.kind, Star.Role.NONE, -1, List.of());
-        Optional<Charting.Refusal> no = Charting.refusal(true, true, a, b, to.charted() ? Charting.State.CHARTED : Charting.State.SEEN, drive, fuel);
+        Optional<Charting.Refusal> no = Charting.refusal(true, true, a, b, to.charted() ? Charting.State.CHARTED : Charting.State.SEEN, reach, fuel);
         return no.map(r -> r.name().toLowerCase(Locale.ROOT)).orElse(null);
     }
 
@@ -712,7 +714,6 @@ public class GalaxyMapScreen extends Screen {
         if (out > 0.05) for (Edge b : borders) space.line(b.from, b.to, 0.8, alpha(b.colour, (int) (150 * out)));
         // How far the drive reaches, from where the ship is.
         Dot from = stars.get(at);
-        double reach = DriveRange.of(drive);
         if (out > 0.02 && flight == null) space.ring(new double[]{from.x, from.y, 0}, reach, 240, true, 0.9, alpha(TEAL, (int) (190 * out)));
         for (Dot d : stars.values()) { // black holes that lead to one another
             Dot other = stars.get(d.link);
@@ -989,7 +990,7 @@ public class GalaxyMapScreen extends Screen {
             if (i < fuel) g.fill(px + 1, y + 1, px + 6, y + 6, GOLD);
         }
         y += 11;
-        g.drawString(font, Tidepool.tr("voyage.chart.drive", drive, Math.round(DriveRange.of(drive))), x, y, T.muted(), false);
+        g.drawString(font, Tidepool.tr("voyage.chart.drive", drive, reach), x, y, T.muted(), false);
         // Who is flying: their philosophy and rank.
         var deeds = ShipClient.deeds();
         if (!deeds.philosophy().isEmpty()) {
@@ -1023,7 +1024,7 @@ public class GalaxyMapScreen extends Screen {
         if (star != at) {
             double far = stars.get(at).distance(d);
             y = wrap(g, Tidepool.tr("voyage.chart.away", Math.round(far)), x, y, w, T.muted());
-            if (DriveRange.reaches(drive, far)) y = wrap(g, Tidepool.tr(flies() ? "voyage.chart.warp_cost" : "voyage.chart.hop_cost", DriveRange.cost(far)), x, y, w, T.muted());
+            if (far <= reach) y = wrap(g, Tidepool.tr(flies() ? "voyage.chart.warp_cost" : "voyage.chart.hop_cost", DriveRange.cost(far)), x, y, w, T.muted());
         }
         String why = hopRefusal();
         if (why != null) wrap(g, Tidepool.tr("voyage.chart.why_hop." + why), x, y + 3, w, why.equals("already_there") ? 0xFF7FE3D4 : WARN);

@@ -12,8 +12,8 @@ warp were seen in screenshots drawn from the title screen (`-Pshots=deep`).
 ## How it plays
 
 - Climb past y 320 on any planet or at home and you come out beside that planet, facing away from it.
-- A ship cruises at 60 blocks a second in the Deep; each point of speed its parts give or take is worth 5 more or less
-  (an Afterburner is 15). There is no gravity and the pilot's look steers it.
+- A Dart cruises at 60 blocks a second in the Deep. Each point of speed a ship has over or under a Dart's 16 is worth 3,
+  and none goes slower than 40. There is no gravity and the pilot's look steers it.
 - The strip along the top shows which way each planet, the sun and any other ship is. Your course is the gold one.
 - Fly into a planet's air and you are over its land at y 300. Where you come in decides where you come down: round the
   ball is east and west, up it is north. At home that is the 4,096 blocks round your Launch Pad.

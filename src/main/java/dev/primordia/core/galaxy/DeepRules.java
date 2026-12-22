@@ -1,8 +1,5 @@
 package dev.primordia.core.galaxy;
 
-import dev.primordia.core.voyage.ShipDesign;
-import dev.primordia.core.voyage.ShipRules;
-
 /** How ships and walkers move in the Deep, and what the sun does to them. Pure; the game side is {@code neoforge.voyage.space}. */
 public final class DeepRules {
     private DeepRules() {}
@@ -11,8 +8,10 @@ public final class DeepRules {
     public static final int LEAVE = 320;
     /** Diving into a planet's air brings you out at this height over its land. */
     public static final int ARRIVE = 300;
-    /** Every ship cruises at this in the Deep, blocks a second, and each point of speed its parts give or take is worth more. */
-    public static final double CRUISE = 60, PART = 5, SLOWEST = 40;
+    /** A starter Dart cruises at this in the Deep, blocks a second, and each point of speed over or under its own is worth this much. */
+    public static final double CRUISE = 60, POINT = 3, SLOWEST = 40;
+    /** A starter Dart's speed near the ground. */
+    private static final int DART = 16;
     /** A warp to another star, in ticks. */
     public static final int WARP = 200;
     /** Within this many times the sun's radius its heat gets through any hull. */
@@ -22,10 +21,9 @@ public final class DeepRules {
     /** Out of the ship: the push of each tick's thrust, and what is left of your speed after it. */
     public static final double THRUST = 0.012, DRIFT = 0.96;
 
-    /** A design's full speed in the Deep, in blocks a tick. */
-    public static double perTick(ShipDesign d) {
-        int parts = ShipRules.stats(d).speed() - d.hull().speed;
-        return Math.max(SLOWEST, CRUISE + PART * parts) / 20;
+    /** A ship's full speed in the Deep, in blocks a tick, from its speed ({@code ShipStats.speed}). */
+    public static double perTick(int speed) {
+        return Math.max(SLOWEST, CRUISE + POINT * (speed - DART)) / 20;
     }
 
     /** Whether the sun's heat reaches a place. A black hole has none. */

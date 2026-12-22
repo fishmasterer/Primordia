@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.primordia.core.voyage.BeltRules;
-import dev.primordia.core.voyage.ShipDesign;
 import dev.primordia.core.voyage.ShipMesh;
 import dev.primordia.core.voyage.ShipPart;
 import dev.primordia.neoforge.Primordia;
@@ -171,7 +170,7 @@ public final class BeltClient {
             if (left > 0) cooling.put(p, Math.min(1, left));
         });
         draw(g, s.design(), Math.min(selected, s.design().belt().size() - 1), cooling, s.energyShown(), s.stats().tank() * BeltRules.UNIT,
-                s.wardUp(), s.loadShown(), s.stats().rows() * 9, ShipClient.speciesPaint(mc.player));
+                s.wardUp(), s.loadShown(), s.stats().room(), ShipClient.speciesPaint(mc.player));
         e.setCanceled(true);
     }
 
@@ -182,7 +181,7 @@ public final class BeltClient {
      * @param cooling how much of each tool's cooldown is left, 0 to 1
      * @param energy  hundredths of a unit in the tank, of {@code full}
      */
-    static void draw(GuiGraphics g, ShipDesign d, int inHand, Map<ShipPart, Float> cooling, int energy, int full,
+    static void draw(GuiGraphics g, dev.primordia.core.voyage.ship.ShipLayout d, int inHand, Map<ShipPart, Float> cooling, int energy, int full,
                      boolean ward, int load, int bay, int paint) {
         Font font = Minecraft.getInstance().font;
         int n = d.belt().size(), w = n * SLOT + 2, x = (g.guiWidth() - w) / 2, y = g.guiHeight() - 22;

@@ -1,0 +1,59 @@
+{
+    DataVersion: 3,
+    Beacons: [],
+    Climates: [],
+    Depots: {},
+    Drives: {
+        3c29a617-17f1-5e7a-bb29-f505fe672165: ["ring2", "corsair"]
+    },
+    Firsts: [],
+    Outposts: [],
+    Pads: {
+        3a4258d4-93ce-41cc-96ab-4557a4ec7be6: {
+            Dim: "minecraft:overworld",
+            Pos: 2178921170661666757L
+        }
+    },
+    Ships: [
+        {
+            Body: [I; 528048161, -1424732601, -1753931944, 1527145607],
+            Charge: 45,
+            Design: "s3|Long walk|ark|far_drive|long_tank|deep_hold|plating,fuel_scoop|seeker,ward_shield,lift_beam|2e3440,d8a23a",
+            Energy: 5,
+            Generation: 7,
+            Hull: "ark",
+            Owner: [I; 1009357959, 401689706, -1154886747, -26795535],
+            Specimens: [
+                {
+                    Entity: {
+                        Health: 10.0f,
+                        UUID: [I; 11, 12, 13, 14],
+                        id: "minecraft:pig"
+                    },
+                    From: "primordia:hush",
+                    Id: [I; 11, 12, 13, 14],
+                    Name: "Pig",
+                    Slots: 3
+                }
+            ],
+            Wrecked: 0b
+        },
+        {
+            Design: "s1|Scout|dart|sprint_drive|light_tank|cabin|afterburner,floodlight",
+            Energy: 1,
+            Generation: 2,
+            Hull: "dart",
+            Owner: [I; 21, 22, 23, 24],
+            Wrecked: 1b
+        },
+        {
+            Design: "",
+            Energy: 4,
+            Generation: 1,
+            Hull: "hauler",
+            Owner: [I; 31, 32, 33, 34],
+            Wrecked: 1b
+        }
+    ],
+    Waymarks: {}
+}
