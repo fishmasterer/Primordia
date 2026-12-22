@@ -168,8 +168,12 @@ public final class Forms {
         return new SyncFormPayload(p.getId(), genome(p), isDowned(p), get(p).stage(), dev.primordia.neoforge.tidepool.TidePool.data(p).step());
     }
 
+    /** Hears each body and stage told to clients; for tests, whose players have no client. */
+    public static java.util.function.Consumer<SyncFormPayload> forTestsSent = m -> { };
+
     public static void sync(ServerPlayer player) {
         SyncFormPayload msg = payload(player);
+        forTestsSent.accept(msg);
         Net.send(player, msg);
         for (ServerPlayer other : player.serverLevel().getChunkSource().chunkMap.getPlayers(player.chunkPosition(), false)) {
             if (other != player) Net.send(other, msg);

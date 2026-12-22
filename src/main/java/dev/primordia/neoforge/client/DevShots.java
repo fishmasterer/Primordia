@@ -754,6 +754,54 @@ public final class DevShots {
                 }
             }
             case 224 -> shot(mc, "shipyard-7-scale-2");
+            case 516 -> {
+                mc.options.guiScale().set(3);
+                mc.resizeDisplay();
+                mc.setScreen(new ShipEditorScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(
+                        net.minecraft.core.BlockPos.ZERO, dart.encode(), java.util.List.of("outpost", "ring2", "corsair", "rank3", "rank4", "rank7"), 3,
+                        new dev.primordia.neoforge.voyage.VoyagePayloads.Aboard(1, 4, 0), devYard())));
+                if (mc.screen instanceof ShipEditorScreen s) {
+                    s.devShow(GUNSHIP, "POWER", null, 0, 0, 0);
+                    s.devLook("TOP", -1, java.util.List.of(), 0);
+                }
+            }
+            case 540 -> shot(mc, "shipyard-17-top");
+            case 541 -> { if (mc.screen instanceof ShipEditorScreen s) s.devLook("SIDE", -1, java.util.List.of(), 0); }
+            case 565 -> shot(mc, "shipyard-18-side");
+            case 566 -> { if (mc.screen instanceof ShipEditorScreen s) s.devLook("FRONT", -1, java.util.List.of(), 0); }
+            case 590 -> shot(mc, "shipyard-19-front");
+            case 591 -> { if (mc.screen instanceof ShipEditorScreen s) s.devLook("FREE", 1, java.util.List.of(), 0); }
+            case 615 -> shot(mc, "shipyard-20-deck");
+            case 616 -> {
+                if (mc.screen instanceof ShipEditorScreen s) {
+                    s.devShow(built, "CABINS", null, 0, 0, 0);
+                    s.devLook("FREE", -1, built.modules().stream().filter(p -> p.y() == 2).toList(), 1);
+                }
+            }
+            case 640 -> shot(mc, "shipyard-21-group");
+            case 641 -> {
+                mc.getWindow().setWindowed(960, 720); // 320 wide: the sides fold away
+                mc.resizeDisplay();
+                if (mc.screen instanceof ShipEditorScreen s) s.devShow(broken, "POWER", null, 0, 0, 0);
+            }
+            case 665 -> shot(mc, "shipyard-22-narrow");
+            case 666 -> { if (mc.screen instanceof ShipEditorScreen s) s.devOpen(1, "eng"); }
+            case 680 -> shot(mc, "shipyard-23-narrow-list");
+            case 681 -> { if (mc.screen instanceof ShipEditorScreen s) s.devOpen(2, ""); }
+            case 695 -> shot(mc, "shipyard-24-narrow-check");
+            case 696 -> {
+                mc.getWindow().setWindowed(1280, 720);
+                mc.resizeDisplay();
+                if (mc.screen instanceof ShipEditorScreen s) {
+                    s.devShow(built, "ENGINES", null, 0, 0, 0);
+                    s.devLook("SIDE", -1, java.util.List.of(), 0);
+                }
+            }
+            case 720 -> point(mc, 0.62, 0.86); // a tip over the belt and the numbers
+            case 730 -> shot(mc, "shipyard-25-tip");
+            case 731 -> point(mc, 0.88, 0.85);
+            case 750 -> shot(mc, "shipyard-26-build-tip");
+            case 755 -> mc.stop();
             case 225 -> mc.setScreen(new BeltShot());
             case 250 -> shot(mc, "ship-belt-hud");
             case 255 -> mc.setScreen(new SpecimenScreen(devSpecimens()));
@@ -796,7 +844,7 @@ public final class DevShots {
                 if (mc.screen instanceof HailScreen s) s.devTab(3);
             }
             case 510 -> shot(mc, "shipyard-16-empire-yard");
-            case 515 -> mc.stop();
+
             default -> {}
         }
     }
@@ -1274,7 +1322,7 @@ public final class DevShots {
             case 490 -> shot(mc, "empires-2-list");
             case 495 -> mc.setScreen(new HailScreen(dev.primordia.neoforge.voyage.EmpireHails.devScreen("scholar"), null));
             case 510 -> shot(mc, "empires-3-hail-trade");
-            case 512 -> { if (mc.screen instanceof HailScreen s) s.devTab(1); }
+
             case 520 -> shot(mc, "empires-4-hail-jobs");
             case 522 -> { if (mc.screen instanceof HailScreen s) s.devTab(2); }
             case 530 -> shot(mc, "empires-5-hail-relations");
@@ -1421,6 +1469,12 @@ public final class DevShots {
             case 1130 -> mc.stop();
             default -> {}
         }
+    }
+
+    /** Puts the mouse at a spot of the window, as shares of its width and height, without a real one. */
+    private static void point(Minecraft mc, double x, double y) {
+        net.neoforged.fml.util.ObfuscationReflectionHelper.setPrivateValue(net.minecraft.client.MouseHandler.class, mc.mouseHandler, x * mc.getWindow().getScreenWidth(), "xpos");
+        net.neoforged.fml.util.ObfuscationReflectionHelper.setPrivateValue(net.minecraft.client.MouseHandler.class, mc.mouseHandler, y * mc.getWindow().getScreenHeight(), "ypos");
     }
 
     static void shot(Minecraft mc, String name) {

@@ -335,6 +335,12 @@ public final class ShipClient {
         }
 
         /** As above, with the landing gear and the ramp part of the way up, 0 to 1. */
+        /** As {@link #draw}, to be drawn see-through. */
+        static void faint(ShipLayout l, PoseStack pose, MultiBufferSource buffers, int paint) {
+            int trim = l.trimPaint() >= 0 ? l.trimPaint() : paint, plates = l.hullPaint() >= 0 ? l.hullPaint() : 0xFFFFFF;
+            quads(buffers.getBuffer(RenderType.entityTranslucentCull(modules())), pose, ShipMesh.model(l).faces(), ModuleSkin.current().height, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, trim, plates);
+        }
+
         public static void draw(ShipLayout l, PoseStack pose, MultiBufferSource buffers, int light, int overlay, int paint, float gear, float ramp) {
             int trim = l.trimPaint() >= 0 ? l.trimPaint() : paint, plates = l.hullPaint() >= 0 ? l.hullPaint() : 0xFFFFFF;
             ShipMesh.Model m = ShipMesh.model(l);

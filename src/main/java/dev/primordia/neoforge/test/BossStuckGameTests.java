@@ -3,11 +3,12 @@ package dev.primordia.neoforge.test;
 import dev.primordia.core.progress.StageGoals.Rank;
 import dev.primordia.core.wild.NetherRules;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.claim.Claims;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.Presets;
 import dev.primordia.neoforge.nether.NetherApex;
 import dev.primordia.neoforge.progress.ApexDesigns;
-import dev.primordia.neoforge.progress.Goals;
+import dev.primordia.neoforge.progress.Arenas;
 import dev.primordia.neoforge.progress.LairSites;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -39,13 +40,17 @@ public final class BossStuckGameTests {
         static Arena make(GameTestHelper helper) {
             Arena a = new Arena(helper, helper.getLevel(), helper.absolutePos(BlockPos.ZERO).above(80));
             a.chunks(true);
+            a.fill(-R, 0, -R, R, AIR, R, Blocks.AIR); // whatever a failed test left
             a.fill(-R, -THICK, -R, R, -1, R, Blocks.STONE);
             return a;
         }
 
         void chunks(boolean on) {
             for (int x = (mid.getX() - R - 16) >> 4; x <= (mid.getX() + R + 16) >> 4; x++)
-                for (int z = (mid.getZ() - R - 16) >> 4; z <= (mid.getZ() + R + 16) >> 4; z++) level.setChunkForced(x, z, on);
+                for (int z = (mid.getZ() - R - 16) >> 4; z <= (mid.getZ() + R + 16) >> 4; z++) {
+                    level.setChunkForced(x, z, on);
+                    Claims.map(level.getServer()).forceUnclaim(Claims.chunk(level.dimension(), new BlockPos(x << 4, 0, z << 4))); // another test's
+                }
         }
 
         BlockPos at(int x, int y, int z) { return mid.offset(x, y, z); }
@@ -141,7 +146,7 @@ public final class BossStuckGameTests {
         BlockPos site = LairSites.near(a.level, a.mid.getX(), a.mid.getZ(), 24, 7);
         helper.assertTrue(site.getX() < a.mid.getX() && LairSites.score(a.level, site, 7) > LairSites.score(a.level, a.mid, 7),
                 "The lair moves off the ravine's edge: " + site.subtract(a.mid));
-        Goals.buildLair(a.level, site);
+        site = Arenas.build(a.level, site.atY(a.mid.getY()));
         CreatureEntity apex = a.boss(Rank.APEX, 0, 0, 0);
         LairSites.settle(a.level, apex, site, site);
         helper.assertTrue(apex.bossUnstick().canWalkAwayFrom(apex.blockPosition()), "It can walk out of its ring");

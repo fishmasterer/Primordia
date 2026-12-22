@@ -168,8 +168,11 @@ public final class DeepClient {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = mc.player;
         if (p == null) return;
-        // Away from a helm there is no map to open, so the key answers an empire that is calling.
-        while (MAP.consumeClick()) if (atHelm()) openMap(); else ShipClient.answerCall();
+        // Away from a helm the key answers an empire that is calling; with nobody calling, the server says why there is no map.
+        while (MAP.consumeClick()) {
+            if (atHelm() || ShipClient.callers().isEmpty() && p.getVehicle() instanceof ShipEntity) openMap();
+            else ShipClient.answerCall();
+        }
         if (!Deep.is(p.level()) || p.isPassenger() || p.isSpectator() || p.getAbilities().flying || mc.isPaused()) return;
         // Outside the ship: the walking keys push you about as in any fall, jump and sneak push you up and down.
         Vec3 v = p.getDeltaMovement();

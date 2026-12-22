@@ -295,6 +295,41 @@ public final class DeepGameTests {
     }
 
     /** A pilot who goes inside between the stars leaves the ship hanging where it is, whole, and comes back to its helm. */
+    /** Sky built a ship and couldn't steer it, then flew one the server gave no pilot, and saw nothing at y 200. */
+    @GameTest(template = "floor", batch = "deep_helm", timeoutTicks = 2000)
+    public static void aNewPilotHasTheHelmAndIsToldTheWayUp(GameTestHelper helper) {
+        List<dev.primordia.neoforge.network.SyncFormPayload> told = new ArrayList<>();
+        var before = dev.primordia.neoforge.form.Forms.forTestsSent;
+        dev.primordia.neoforge.form.Forms.forTestsSent = told::add;
+        Crew c;
+        try {
+            c = new Crew(helper);
+        } finally {
+            dev.primordia.neoforge.form.Forms.forTestsSent = before;
+        }
+        ServerPlayer p = c.p;
+        ServerPlayer friend = TestPlayers.mock(helper);
+        step(c, () -> {
+            check(helper, told.stream().anyMatch(m -> m.entityId() == p.getId() && m.stage().equals(dev.primordia.core.stage.Stage.VOYAGE)),
+                    "The pilot's own game hears that Voyage began: " + told.stream().map(m -> m.stage()).toList());
+            check(helper, c.ship().getControllingPassenger() == p && c.ship().toldAble(p), "The pilot steers, on the server and in their own game");
+            check(helper, dev.primordia.neoforge.progress.LoopGoals.stage(p).isEmpty(), "No goal of the Tribe's is left on the screen");
+            check(helper, !Voyage.mayPilot(friend) && !c.ship().able(friend) && !c.ship().toldAble(friend), "Someone who hasn't finished Civilization may not");
+            helper.getLevel().setBlockAndUpdate(c.pad, Blocks.AIR.defaultBlockState());
+            check(helper, Voyage.Data.get(p.server).pad(c.town.id()).isEmpty(), "The pad is gone");
+            c.fly(c.pad.getX() + 0.5, 150, c.pad.getZ() + 0.5);
+        }).run();
+        helper.startSequence()
+                .thenExecuteAfter(25, step(c, () -> {
+                    check(helper, Jumps.piloting(p).isPresent() && c.ship().toldAble(p), "Without a pad the pilot still has the helm");
+                    check(helper, !Jumps.forTestsShown(p), "Nothing to say this low");
+                    c.fly(c.pad.getX() + 0.5, 215, c.pad.getZ() + 0.5);
+                }))
+                .thenExecuteAfter(25, step(c, () -> check(helper, Jumps.forTestsShown(p), "Above the clouds the pilot is told to keep climbing")))
+                .thenExecute(c::cleanUp)
+                .thenSucceed();
+    }
+
     @GameTest(template = "floor", batch = "deep_inside", timeoutTicks = 60000)
     public static void aShipHangsStillWhileItsPilotIsInside(GameTestHelper helper) {
         Crew c = new Crew(helper);

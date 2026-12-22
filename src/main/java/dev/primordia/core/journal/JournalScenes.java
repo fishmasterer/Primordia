@@ -236,7 +236,7 @@ public final class JournalScenes {
                     step("Warp to a dim star to chart it.", "It counts toward a badge.", you(Spot.LEFT), item("minecraft:nether_star", Spot.MID), glyph("gem_dna", Spot.ABOVE_MID)),
                     step("Warp home from anywhere.", "Going home is free.", item("minecraft:nether_star", Spot.LEFT), you(Spot.MID), item("primordia:launch_pad", Spot.RIGHT)))),
             new Scene("deep", List.of(
-                    step("Climb far above the clouds.", "You come out beside your planet.", you(Spot.LEFT), item("primordia:launch_pad", Spot.RIGHT), item("minecraft:elytra", Spot.ABOVE_LEFT)),
+                    step("Climb to y 320.", "You come out beside your planet.", you(Spot.LEFT), item("primordia:launch_pad", Spot.RIGHT), item("minecraft:elytra", Spot.ABOVE_LEFT)),
                     step("Follow the gold mark on the strip.", "It is your course.", you(Spot.LEFT), item("minecraft:compass", Spot.MID), item("minecraft:ender_pearl", Spot.RIGHT)),
                     step("Fly into the planet's air to land.", "You come down over that side of it.", you(Spot.LEFT), item("minecraft:ender_pearl", Spot.MID), item("minecraft:grass_block", Spot.RIGHT)),
                     step("Leave the ship to mine an asteroid.", "There is no air. Be quick.", you(Spot.LEFT), item("minecraft:iron_pickaxe", Spot.ABOVE_LEFT), item("minecraft:iron_ore", Spot.RIGHT)))),

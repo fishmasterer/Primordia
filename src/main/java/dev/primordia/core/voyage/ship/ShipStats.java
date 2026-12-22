@@ -34,11 +34,11 @@ public record ShipStats(int mass, int hull, int shield, int cargo, int pens, int
     public static final int MAX_BELT = 9;
 
     /** Speed with no thrust and no mass; each {@link #MASS_A_SPEED} of mass takes one block a second off it. */
-    private static final int COAST = 25, MASS_A_SPEED = 10;
+    static final int COAST = 25, MASS_A_SPEED = 10;
     /** How fast a ship turns while its engines can swing its mass: this much with no engine, and more for each. */
-    private static final int TURN = 80, SWING = 130, SWING_AN_ENGINE = 100, MASS_A_DEGREE = 4;
+    static final int TURN = 80, SWING = 130, SWING_AN_ENGINE = 100, MASS_A_DEGREE = 4;
     /** A drive throws this much mass its whole range, and more mass a shorter way. */
-    private static final int THROW = 480;
+    static final int THROW = 480;
 
     public static ShipStats of(ShipLayout l) {
         int mass = 0, thrust = 0, turn = 0, seats = 0, cargo = 0, pens = 0, hull = 0, energy = 0, made = 0, wanted = 0, ring = 0, belt = 0, carry = 0,
@@ -65,11 +65,15 @@ public record ShipStats(int mass, int hull, int shield, int cargo, int pens, int
         }
         for (ShipPart tool : l.belt()) mass -= tool.speed * MASS_A_SPEED; // a Pulse cannon is heavy
         int speed = COAST + thrust - mass / MASS_A_SPEED;
-        int over = Math.max(0, mass - SWING - SWING_AN_ENGINE * engines);
         double range = DriveRange.of(ring);
         return new ShipStats(mass, clamp(hull, MIN_HULL, MAX_HULL), shield, clamp(cargo, 0, MAX_CARGO), Math.max(0, pens), clamp(seats, 1, MAX_SEATS),
                 clamp(energy, 1, MAX_ENERGY), ring, (int) (mass <= THROW ? range : range * THROW / mass), clamp(speed, MIN_SPEED, MAX_SPEED),
-                clamp(TURN + turn - (over + MASS_A_DEGREE - 1) / MASS_A_DEGREE, MIN_TURN, MAX_TURN), made, wanted, clamp(belt, 0, MAX_BELT), carry);
+                clamp(TURN + turn - stiffness(mass, engines), MIN_TURN, MAX_TURN), made, wanted, clamp(belt, 0, MAX_BELT), carry);
+    }
+
+    /** The degrees a second lost to mass the engines can't swing. */
+    static int stiffness(int mass, int engines) {
+        return (Math.max(0, mass - SWING - SWING_AN_ENGINE * engines) + MASS_A_DEGREE - 1) / MASS_A_DEGREE;
     }
 
     private static int clamp(int v, int lo, int hi) {

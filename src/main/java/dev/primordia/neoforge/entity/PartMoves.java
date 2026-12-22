@@ -25,6 +25,9 @@ import java.util.Map;
  * avoids it. Which moves a body has comes from its parts' JSON, never from their models.
  */
 final class PartMoves {
+    /** Blocks above its feet a stomp's ring clears: it runs over a single step and stops at anything taller. */
+    private static final double STOMP_OVER = 1.5;
+
     private final CreatureEntity c;
     private final Map<Kind, Long> lastUsed = new EnumMap<>(Kind.class);
     private Kind last = Kind.SNAP;
@@ -134,6 +137,7 @@ final class PartMoves {
         for (LivingEntity e : c.level().getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(r + shape.reach() + 1, 2, r + shape.reach() + 1), this::isFoe)) {
             double dx = e.getX() - c.getX(), dz = e.getZ() - c.getZ();
             if (!MoveRules.hits(k, yaw, dx, dz, e.getY() - c.getY(), r, e.getBbWidth() / 2, e.onGround())) continue;
+            if (k == Kind.STOMP && ringTo(dx, dz) < 1) continue; // behind a ridge or a pillar
             if (shape.breaksShield() && e instanceof Player p && p.isBlocking()) p.disableShield();
             if (!e.hurt(c.damageSources().mobAttack(c), (float) attack)) continue;
             any = true;
@@ -176,13 +180,25 @@ final class PartMoves {
         }
     }
 
+    /**
+     * How much of the way to ({@code dx}, {@code dz}) from its feet a stomp's ring runs, up to 1: anything two blocks high
+     * stops it.
+     */
+    private double ringTo(double dx, double dz) {
+        Vec3 from = c.position().add(0, STOMP_OVER, 0), to = from.add(dx, 0, dz);
+        var hit = c.level().clip(new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, c));
+        return hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? 1 : hit.getLocation().distanceTo(from) / Math.max(1e-4, to.distanceTo(from));
+    }
+
     /** Ground marks while a stomp winds up: a ring of dust where it will land. */
     private void tellMarks() {
         if (c.combat().kind() != Kind.STOMP || c.tickCount % 3 != 0 || !(c.level() instanceof ServerLevel sl)) return;
         double r = c.getBbWidth() / 2 + MoveRules.shape(Kind.STOMP).reach();
         for (int i = 0; i < 20; i++) {
             double a = i * Math.PI * 2 / 20;
-            sl.sendParticles(ParticleTypes.CLOUD, c.getX() + Math.cos(a) * r, c.getY() + 0.1, c.getZ() + Math.sin(a) * r, 1, 0.05, 0, 0.05, 0);
+            double far = r * ringTo(Math.cos(a) * r, Math.sin(a) * r);
+            sl.sendParticles(ParticleTypes.CLOUD, c.getX() + Math.cos(a) * far, c.getY() + 0.1, c.getZ() + Math.sin(a) * far, 1, 0.05, 0, 0.05, 0);
         }
     }
 
@@ -193,7 +209,8 @@ final class PartMoves {
         double r = c.getBbWidth() / 2 + MoveRules.shape(Kind.STOMP).reach();
         for (int i = 0; i < 24; i++) {
             double a = i * Math.PI * 2 / 24;
-            sl.sendParticles(dust, c.getX() + Math.cos(a) * r * 0.7, c.getY() + 0.1, c.getZ() + Math.sin(a) * r * 0.7, 3, 0.2, 0.05, 0.2, 0.1);
+            double far = r * 0.7 * ringTo(Math.cos(a) * r * 0.7, Math.sin(a) * r * 0.7);
+            sl.sendParticles(dust, c.getX() + Math.cos(a) * far, c.getY() + 0.1, c.getZ() + Math.sin(a) * far, 3, 0.2, 0.05, 0.2, 0.1);
         }
     }
 }

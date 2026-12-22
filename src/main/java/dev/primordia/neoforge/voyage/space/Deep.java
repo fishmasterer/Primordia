@@ -289,11 +289,15 @@ public final class Deep {
         return systemOf(level, at).map(s -> DeepRules.hot(layout(level.getServer(), s), at.x, at.y, at.z)).orElse(false);
     }
 
+    /** Whether ships climb out of this level's sky into the Deep. Either side. */
+    public static boolean leaves(Level level) {
+        return on() && (level.dimension() == Level.OVERWORLD || Planets.at(level).isPresent()
+                || PlanetId.ofDimension(level.dimension().location().toString()).isPresent());
+    }
+
     /** The highest a ship climbs in a level: out of the sky where there is somewhere to climb to. Either side. */
     public static double ceiling(Level level) {
-        boolean out = on() && (level.dimension() == Level.OVERWORLD || Planets.at(level).isPresent()
-                || PlanetId.ofDimension(level.dimension().location().toString()).isPresent());
-        return out ? DeepRules.LEAVE + 10 : VoyageRules.ceiling(level.getMaxBuildHeight());
+        return leaves(level) ? DeepRules.LEAVE + 10 : VoyageRules.ceiling(level.getMaxBuildHeight());
     }
 
     /** A move in the Deep, kept out of the balls and inside the system. Either side; a client that hasn't been told of the system yet moves freely. */
