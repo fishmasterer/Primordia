@@ -13,6 +13,7 @@ import dev.primordia.core.voyage.ship.ModuleKind;
 import dev.primordia.core.voyage.ship.ModuleSkin;
 import dev.primordia.core.voyage.ship.ModuleVariant;
 import dev.primordia.core.voyage.ship.Modules;
+import dev.primordia.core.voyage.ship.ShipClass;
 import dev.primordia.core.voyage.ship.ShipCost;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.core.voyage.ship.ShipLayout.Placed;
@@ -520,8 +521,8 @@ public class ShipEditorScreen extends Screen {
 
     /** The module on the other side of {@code p}, when the mirror is on and there is one just like it. */
     private Placed twin(Placed p) {
-        if (!mirror || 2 * p.x() == ShipLayout.WIDE - 1) return null;
-        return design.at(ShipLayout.WIDE - 1 - p.x(), p.y(), p.z()).filter(q -> q.id().equals(p.id())).orElse(null);
+        if (!mirror || p.x() == ShipLayout.MIDDLE) return null;
+        return design.at(2 * ShipLayout.MIDDLE - p.x(), p.y(), p.z()).filter(q -> q.id().equals(p.id())).orElse(null);
     }
 
     /** The ship without what is being carried off it. */
@@ -827,7 +828,7 @@ public class ShipEditorScreen extends Screen {
 
     /** The middle of a ship in its build space, in cells: what the view turns about. */
     private static float[] middle(ShipLayout l) {
-        if (l.modules().isEmpty()) return new float[]{ShipLayout.WIDE / 2f, ShipLayout.HIGH / 2f, ShipLayout.LONG / 2f};
+        if (l.modules().isEmpty()) return new float[]{ShipLayout.MIDDLE + 0.5f, 1.5f, 3.5f};
         ShipMesh.Model m = ShipMesh.model(l);
         float[] o = m.origin();
         return new float[]{-o[0] / ShipLayout.PIXELS, (float) (-o[1] / ShipLayout.PIXELS + m.frame().high() * 8 / ShipLayout.PIXELS), -o[2] / ShipLayout.PIXELS};
@@ -936,7 +937,8 @@ public class ShipEditorScreen extends Screen {
     private void renderMarks(GuiGraphics g, int mouseX, int mouseY) {
         g.enableScissor(pvX0, pvTop, pvX1, pvBottom);
         if (carried != null && carried.module() != null) {
-            frame(g, 0, 0, 0, ShipLayout.WIDE, ShipLayout.HIGH, ShipLayout.LONG, 0x509CC0E4, 6);
+            ShipClass c = design.shipClass();
+            frame(g, c.x0, 0, c.z0, c.x0 + c.wide, c.high, c.z0 + c.length, 0x509CC0E4, 6);
             double pulse = 0.5 + 0.5 * Math.sin(net.minecraft.Util.getMillis() / 160.0);
             for (Placed p : points()) {
                 if (snap != null && p.at(snap.x(), snap.y(), snap.z())) continue;
@@ -1178,7 +1180,7 @@ public class ShipEditorScreen extends Screen {
             if (all.isEmpty() || !k.needed && k != ModuleKind.GEAR || issues().stream().anyMatch(i -> i.error() && i.kind() == k)) continue;
             String line = k == ModuleKind.GEAR ? Tidepool.tr("voyage.editor.check.gear", s.carry())
                     : all.size() > 1 ? k.title + " x" + all.size()
-                    : k == ModuleKind.REACTOR ? Tidepool.tr("voyage.editor.check.reactor", String.valueOf(all.get(0).variant().map(ModuleVariant::shipClass).orElse('A'))) : k.title;
+                    : k == ModuleKind.REACTOR ? Tidepool.tr("voyage.editor.check.reactor", String.valueOf(all.get(0).variant().map(ModuleVariant::shipClass).orElse(ShipClass.A))) : k.title;
             if (y + 9 > bottom) return;
             g.drawString(font, "+", rightX, y, Tidepool.GOOD, false);
             g.drawString(font, Tidepool.fit(font, line, rightW - 9), rightX + 9, y, T.text(), false);

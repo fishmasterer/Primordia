@@ -4,6 +4,7 @@ import dev.primordia.api.event.DeedEvent;
 import dev.primordia.api.event.SpecimenEvent;
 import dev.primordia.core.claim.ClaimAction;
 import dev.primordia.core.companion.Order;
+import dev.primordia.core.voyage.ShipPart;
 import dev.primordia.core.voyage.SpecimenRules;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.PrimordiaConfig;
@@ -121,15 +122,21 @@ public final class Specimens {
         return Claims.may(p, mob.level().dimension(), mob.blockPosition(), ClaimAction.HURT_ANIMALS);
     }
 
-    /** The nearest thing straight under the ship that the beam may take and can see, or null. */
+    /** How far down the beam works, with the power the tools have now. */
+    private static double reach(ShipEntity ship) {
+        return SpecimenRules.REACH * ship.powered().range();
+    }
+
+    /** The nearest thing straight under the beam that the beam may take and can see, or null. */
     @Nullable
     static Entity under(ServerPlayer p, ShipEntity ship) {
         double r = SpecimenRules.COLUMN;
-        AABB column = new AABB(ship.getX() - r, ship.getY() - SpecimenRules.REACH, ship.getZ() - r, ship.getX() + r, ship.getY() + 0.5, ship.getZ() + r);
+        Vec3 from = ship.muzzle(ShipPart.LIFT_BEAM);
+        AABB column = new AABB(from.x - r, ship.getY() - reach(ship), from.z - r, from.x + r, ship.getY() + 0.5, from.z + r);
         Entity best = null;
         double near = Double.MAX_VALUE;
         for (Entity e : ship.level().getEntities(ship, column, e -> !ship.hasPassenger(e) && mayLift(p, ship, e))) {
-            double d = e.distanceToSqr(ship);
+            double d = e.distanceToSqr(from);
             if (d < near && clear(ship, e)) {
                 near = d;
                 best = e;
@@ -139,7 +146,7 @@ public final class Specimens {
     }
 
     private static boolean clear(ShipEntity ship, Entity e) {
-        return ship.level().clip(new ClipContext(ship.position().add(0, 0.3, 0), e.getBoundingBox().getCenter(),
+        return ship.level().clip(new ClipContext(ship.muzzle(ShipPart.LIFT_BEAM), e.getBoundingBox().getCenter(),
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, ship)).getType() == HitResult.Type.MISS;
     }
 
@@ -148,9 +155,9 @@ public final class Specimens {
         Entity t = h.target;
         ServerLevel level = (ServerLevel) ship.level();
         if (t == null || t.level() != level || !mayLift(p, ship, t)) return false;
-        Vec3 to = ship.position().subtract(t.position());
-        if (to.length() > SpecimenRules.REACH + 8) return false;
-        if (level.getGameTime() % 2 == 0) Voids.trail(level, ship.position(), t.getBoundingBox().getCenter(), ShipTools.LIFT_TRAIL);
+        Vec3 from = ship.muzzle(ShipPart.LIFT_BEAM), to = from.subtract(t.position());
+        if (to.length() > reach(ship) + 8) return false;
+        if (level.getGameTime() % 2 == 0) Voids.trail(level, from, t.getBoundingBox().getCenter(), ShipTools.LIFT_TRAIL);
         if (to.horizontalDistance() < 2 && to.y < t.getBbHeight() + 1.2) {
             h.target = null;
             take(p, ship, t);
@@ -216,8 +223,8 @@ public final class Specimens {
             return false;
         }
         ServerLevel level = (ServerLevel) ship.level();
-        Vec3 from = ship.position();
-        var ground = level.clip(new ClipContext(from, from.add(0, -SpecimenRules.REACH, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, ship));
+        Vec3 from = ship.muzzle(ShipPart.LIFT_BEAM);
+        var ground = level.clip(new ClipContext(from, from.add(0, -reach(ship), 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, ship));
         if (ground.getType() == HitResult.Type.MISS) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.lift.too_high");
             return false;
@@ -298,7 +305,7 @@ public final class Specimens {
 
     /** Whether this player's own ship stands where creatures may pass between its bay and Storage: their pad or a colony. */
     static boolean mayTrade(ServerPlayer p, ShipEntity ship) {
-        return p.getUUID().equals(ship.owner()) && ship.level() == p.level() && p.distanceToSqr(ship) < 64
+        return p.getUUID().equals(ship.owner()) && ship.level() == p.level() && ship.distanceToHull(p.position()) < 64
                 && RivalCities.townOf(p.server, p.getUUID()).map(t -> ShipTools.parkedHome(p.serverLevel(), ship, t)).orElse(false);
     }
 

@@ -4,7 +4,6 @@
   "description": "Hover low and it lifts loose items within 6 blocks into the bay.",
   "class": "A",
   "mass": 2,
-  "power": 1,
   "cost": {
     "minecraft:iron_ingot": 6,
     "minecraft:redstone": 6

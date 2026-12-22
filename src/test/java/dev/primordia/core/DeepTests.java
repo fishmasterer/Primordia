@@ -147,10 +147,10 @@ public final class DeepTests {
         double[] p = {b.x() + b.air() + 60, b.y() + 5, b.z()};
         boolean landed = false, never = true;
         for (int i = 0; i < 400; i++) {
-            double[] v = DeepRules.steer(l, p[0], p[1], p[2], new double[]{-3.75, 0, 0}, DeepRules.HULL);
+            double[] v = DeepRules.steer(l, p[0], p[1], p[2], new double[]{-3.75, 0, 0}, DeepRules.gap(7));
             for (int k = 0; k < 3; k++) p[k] += v[k];
             landed |= b.holds(p[0], p[1], p[2]);
-            never &= b.distance(p[0], p[1], p[2]) >= b.radius() + DeepRules.HULL - 0.01;
+            never &= b.distance(p[0], p[1], p[2]) >= b.radius() + DeepRules.gap(7) - 0.01;
         }
         check("flying at a planet passes through its air", landed);
         check("but never into the rock", never);

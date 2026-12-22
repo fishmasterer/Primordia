@@ -28,7 +28,7 @@ public final class ModuleSkin {
         Map<String, Integer> starts = new LinkedHashMap<>();
         Modules.all().forEach((id, v) -> {
             starts.put(Modules.shortId(id), all.size());
-            all.addAll(v.boxes());
+            for (Box b : v.boxes()) all.add(b.scaled());
         });
         List<Face> laid = ShipMesh.layout(all);
         starts.forEach((id, at) -> faces.put(id, List.copyOf(laid.subList(at * 6, (at + Modules.get(id).orElseThrow().boxes().size()) * 6))));

@@ -92,9 +92,10 @@ public final class Warps {
         }
         Optional<String> no = refusal(p, target, ship.get(), from, to.get(), rec.get().fuel());
         if (no.isPresent()) return refuse(p, no.get());
-        warps.get().put(p.getUUID(), new Warp(ship.get().getUUID(), to.get().address(), toStar ? "" : target, p.server.getTickCount() + DeepRules.WARP));
+        int wait = (int) Math.round(DeepRules.WARP * ship.get().powered().warp());
+        warps.get().put(p.getUUID(), new Warp(ship.get().getUUID(), to.get().address(), toStar ? "" : target, p.server.getTickCount() + wait));
         Grounds.Hook.current.prepare(p.server, to.get().address());
-        tell(ship.get(), DeepRules.WARP, known(p, to.get()));
+        tell(ship.get(), wait, known(p, to.get()));
         p.serverLevel().playSound(null, ship.get().blockPosition(), PrimordiaSounds.STAGE_ADVANCE.get(), SoundSource.PLAYERS, 0.6f, 0.7f);
         return true;
     }

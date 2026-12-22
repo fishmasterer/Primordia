@@ -12,18 +12,23 @@ public final class DeepRules {
     public static final double CRUISE = 60, POINT = 3, SLOWEST = 40;
     /** A starter Dart's speed near the ground. */
     private static final int DART = 16;
-    /** A warp to another star, in ticks. */
+    /** The wait before a warp to another star with the drive at full power, in ticks. */
     public static final int WARP = 200;
     /** Within this many times the sun's radius its heat gets through any hull. */
     public static final double HOT = 1.35;
-    /** A ship keeps this far off a ball's surface: it can't be flown into the rock. */
-    public static final double HULL = 4;
+    /** The space between a ship's side and a ball's surface: it can't be flown into the rock. */
+    public static final double HULL = 2;
     /** Out of the ship: the push of each tick's thrust, and what is left of your speed after it. */
     public static final double THRUST = 0.012, DRIFT = 0.96;
 
     /** A ship's full speed in the Deep, in blocks a tick, from its speed ({@code ShipStats.speed}). */
     public static double perTick(int speed) {
         return Math.max(SLOWEST, CRUISE + POINT * (speed - DART)) / 20;
+    }
+
+    /** How far off a ball's surface the middle of a ship stays, by how wide it is. */
+    public static double gap(double wide) {
+        return wide / 2 + HULL;
     }
 
     /** Whether the sun's heat reaches a place. A black hole has none. */

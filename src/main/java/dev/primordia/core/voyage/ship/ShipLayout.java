@@ -22,12 +22,14 @@ import java.util.Set;
  * modules in the same cells are equal whatever order they were placed in.
  */
 public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt, int hullPaint, int trimPaint) {
-    /** The build box, in cells. Cells count from its left, bottom, back corner. */
-    public static final int WIDE = 5, HIGH = 3, LONG = 7;
-    /** A cell's side in pixels, 16 to a block: one block for now. Everything that measures a ship asks this. */
-    public static final int PIXELS = 16;
+    /** The column down the middle of every ship, which the mirror turns about. */
+    public static final int MIDDLE = 2;
+    /** A cell's side in pixels, 16 to a block: two blocks. Everything that measures a ship asks this. */
+    public static final int PIXELS = 32;
+    /** Pixels to a sixteenth of a cell, which module files count in. */
+    public static final int SCALE = PIXELS / 16;
     /** The most characters a share code may have. */
-    public static final int MAX_CODE = 1600;
+    public static final int MAX_CODE = 3000;
 
     /** A paint left alone: white plates, and trim in the owner's species colour. */
     public static final int STOCK = ShipDesign.STOCK;
@@ -68,13 +70,9 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
             return x == cx && y == cy && z == cz;
         }
 
-        public boolean inBox() {
-            return x >= 0 && x < WIDE && y >= 0 && y < HIGH && z >= 0 && z < LONG;
-        }
-
         /** The same module on the other side of the ship. */
         public Placed mirrored() {
-            return new Placed(id, WIDE - 1 - x, y, z, -turn, !flip);
+            return new Placed(id, 2 * MIDDLE - x, y, z, -turn, !flip);
         }
 
         public Placed to(int nx, int ny, int nz, int nTurn, boolean nFlip) {
@@ -117,6 +115,11 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
     public Optional<Placed> at(int x, int y, int z) {
         for (Placed p : modules) if (p.at(x, y, z)) return Optional.of(p);
         return Optional.empty();
+    }
+
+    /** The class its reactor makes it, or the smallest with none. */
+    public ShipClass shipClass() {
+        return of(ModuleKind.REACTOR).stream().map(p -> p.variant().orElseThrow().shipClass()).max(Comparator.naturalOrder()).orElse(ShipClass.A);
     }
 
     /** Every module of a kind, from the bottom, the back and the left. */
@@ -190,7 +193,7 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
 
     /**
      * One line: {@code m1|name|hull paint,trim paint|tool,tool|module=cells;module=cells}. A cell is three digits, across,
-     * up and along, with a fourth when the module is turned or flipped (the turns, plus 4 if flipped).
+     * up and along (9 is the cell before 0, which the bigger classes have), with a fourth when the module is turned or flipped (the turns, plus 4 if flipped).
      */
     public String encode() {
         StringBuilder b = new StringBuilder("m1|").append(name).append('|').append(hex(hullPaint)).append(',').append(hex(trimPaint)).append('|')
@@ -203,7 +206,7 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
             String comma = "";
             for (Placed p : modules) {
                 if (!p.id().equals(id)) continue;
-                b.append(comma).append(p.x()).append(p.y()).append(p.z());
+                b.append(comma).append(digit(p.x())).append(digit(p.y())).append(digit(p.z()));
                 int way = p.turn() + (p.flip() ? 4 : 0);
                 if (way > 0) b.append(way);
                 comma = ",";
@@ -243,10 +246,18 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
             for (String cell : group.substring(eq + 1).split(",", -1)) {
                 if (!cell.matches("[0-9]{3}[1-7]?") || !taken.add(cell.substring(0, 3))) return Optional.empty();
                 int way = cell.length() > 3 ? cell.charAt(3) - '0' : 0;
-                modules.add(new Placed(group.substring(0, eq), cell.charAt(0) - '0', cell.charAt(1) - '0', cell.charAt(2) - '0', way & 3, way >= 4));
+                modules.add(new Placed(group.substring(0, eq), number(cell.charAt(0)), number(cell.charAt(1)), number(cell.charAt(2)), way & 3, way >= 4));
             }
         }
         return Optional.of(new ShipLayout(f[1], modules, belt, hp.get(), tp.get()));
+    }
+
+    private static int digit(int at) {
+        return Math.floorMod(at, 10);
+    }
+
+    private static int number(char c) {
+        return c == '9' ? -1 : c - '0';
     }
 
     private static String hex(int paint) {

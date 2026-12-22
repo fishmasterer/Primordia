@@ -4,7 +4,7 @@
   "description": "Puts the Ward shield on your belt. While up it takes half off every hit, mends the hull out of a fight, and drains energy. Salvaged from a downed Corsair.",
   "class": "A",
   "mass": 2,
-  "power": 2,
+  "power": 1,
   "gives": {
     "shield": 50
   },

@@ -4,7 +4,6 @@
   "description": "Everyone aboard sees in the dark.",
   "class": "A",
   "mass": 2,
-  "power": 1,
   "cost": {
     "minecraft:glowstone": 2,
     "minecraft:glass": 2

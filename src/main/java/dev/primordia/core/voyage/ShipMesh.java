@@ -37,8 +37,30 @@ public final class ShipMesh {
         public boolean lit() { return this == GLOW || this == CORE; }
     }
 
-    /** A box, in pixels. */
-    public record Box(float x0, float y0, float z0, float x1, float y1, float z1, Mat mat) {}
+    /** What a box does when the ship leaves the ground or comes down: nothing, folds up as landing gear, or closes as a ramp. */
+    public enum Moves { STILL, GEAR, RAMP }
+
+    /** How far up a folded box is drawn, in pixels: gear goes into the cell above, a ramp up against its door. */
+    public static float folded(Moves m) {
+        return switch (m) {
+            case STILL -> 0;
+            case GEAR -> ShipLayout.PIXELS * 0.75f;
+            case RAMP -> ShipLayout.PIXELS * 0.3f;
+        };
+    }
+
+    /** A box, in pixels (a module's file has it in sixteenths of its cell). */
+    public record Box(float x0, float y0, float z0, float x1, float y1, float z1, Mat mat, Moves moves) {
+        public Box(float x0, float y0, float z0, float x1, float y1, float z1, Mat mat) {
+            this(x0, y0, z0, x1, y1, z1, mat, Moves.STILL);
+        }
+
+        /** This box at the size it is drawn on a ship. */
+        public Box scaled() {
+            float k = ShipLayout.SCALE;
+            return new Box(x0 * k, y0 * k, z0 * k, x1 * k, y1 * k, z1 * k, mat, moves);
+        }
+    }
 
     /**
      * One face of a box: its four corners in pixels, in texture order (top-left, top-right, bottom-right,
@@ -47,7 +69,7 @@ public final class ShipMesh {
     public record Face(Box box, char side, float[][] corners, int w, int h, int u, int v) {}
 
     /** The textures are this wide. */
-    public static final int ATLAS_W = 256;
+    public static final int ATLAS_W = 512;
 
     // ---- a ship from its modules -------------------------------------------------------------------------------
 
@@ -98,7 +120,7 @@ public final class ShipMesh {
         }
         if (faces.isEmpty()) {
             lo = new float[]{0, 0, 0};
-            hi = new float[]{ShipLayout.WIDE * ShipLayout.PIXELS, ShipLayout.PIXELS, ShipLayout.LONG * ShipLayout.PIXELS};
+            hi = new float[]{5 * ShipLayout.PIXELS, ShipLayout.PIXELS, 7 * ShipLayout.PIXELS};
         }
         float[] origin = {-(lo[0] + hi[0]) / 2, -lo[1], -(lo[2] + hi[2]) / 2};
         return new Model(moved(faces, origin), moved(tools, origin),
@@ -120,7 +142,8 @@ public final class ShipMesh {
     public static List<float[]> cells(Placed p) {
         List<float[]> out = new ArrayList<>();
         p.variant().ifPresent(v -> {
-            for (Box b : v.boxes()) {
+            for (Box small : v.boxes()) {
+                Box b = small.scaled();
                 float[] a = spot(p, b.x0(), b.y0(), b.z0()), c = spot(p, b.x1(), b.y1(), b.z1()), box = new float[6];
                 for (int k = 0; k < 3; k++) {
                     box[k] = Math.min(a[k], c[k]) / ShipLayout.PIXELS;
@@ -174,6 +197,19 @@ public final class ShipMesh {
         return out;
     }
 
+    /** Where a tool works from, in blocks of rig space: the front of its hardpoint, or under its mount. */
+    public static double[] muzzle(ShipLayout l, ShipPart tool) {
+        float[] o = model(l).origin();
+        for (Map.Entry<Placed, List<ShipPart>> e : mounted(l).entrySet()) {
+            if (!e.getValue().contains(tool)) continue;
+            float k = ShipLayout.SCALE;
+            boolean gun = e.getKey().variant().map(v -> v.kind() == ModuleKind.HARDPOINT).orElse(false);
+            float[] s = spot(e.getKey(), 8 * k, (gun ? 7 : 2) * k, (gun ? 15 : 8) * k);
+            return new double[]{(s[0] + o[0]) / 16.0, (s[1] + o[1]) / 16.0, (s[2] + o[2]) / 16.0};
+        }
+        return new double[]{0, 0.6, 0};
+    }
+
     /** A tool's faces in its mount's cell: out of the front of a hardpoint, under a tool mount, or under a cockpit's side. */
     private static List<Face> onMount(ShipPart tool, Placed mount, int nth) {
         List<Face> own = partFaces(tool).stream().filter(f -> f.box().x0() + f.box().x1() >= 0).toList(); // one of a pair
@@ -183,18 +219,19 @@ public final class ShipMesh {
             hi[k] = Math.max(hi[k], c[k]);
         }
         ModuleKind kind = mount.variant().map(ModuleVariant::kind).orElse(ModuleKind.STRUCTURE);
-        float mx = -(lo[0] + hi[0]) / 2, mz = -(lo[2] + hi[2]) / 2;
+        float k = ShipLayout.SCALE, mx = -(lo[0] + hi[0]) / 2, mz = -(lo[2] + hi[2]) / 2;
         return moved(own, switch (kind) {
-            case HARDPOINT -> new float[]{mx + 8, 7 - (lo[1] + hi[1]) / 2, 6 - lo[2]};
-            case TOOL_MOUNT -> new float[]{mx + 8, 9 - hi[1], mz + 8};
-            default -> new float[]{mx + (nth == 0 ? 3.5f : 12.5f), 2 - hi[1], mz + 8};
+            case HARDPOINT -> new float[]{mx + 8 * k, 7 * k - (lo[1] + hi[1]) / 2, 6 * k - lo[2]};
+            case TOOL_MOUNT -> new float[]{mx + 8 * k, 9 * k - hi[1], mz + 8 * k};
+            default -> new float[]{mx + (nth == 0 ? 3.5f : 12.5f) * k, 2 * k - hi[1], mz + 8 * k};
         });
     }
 
-    /** Where people sit: the cockpit's seats, the pilot's in front, then the cabins' from the front of the ship back. */
+    /** Where people sit: the cockpit's seats, the pilot's in front, then the cabins' from the front of the ship back, and the engine station's last. */
     private static double[][] seats(ShipLayout l, float[] origin) {
         List<Placed> rooms = new ArrayList<>(l.modules().stream().filter(p -> p.variant().map(v -> v.gives().seats() > 0).orElse(false)).toList());
-        rooms.sort(Comparator.comparing((Placed p) -> p.variant().orElseThrow().kind() != ModuleKind.COCKPIT)
+        rooms.sort(Comparator.comparing((Placed p) -> p.variant().orElseThrow().kind() == ModuleKind.STATION)
+                .thenComparing(p -> p.variant().orElseThrow().kind() != ModuleKind.COCKPIT)
                 .thenComparing(p -> -p.z()).thenComparing(Placed::y).thenComparing(Placed::x));
         List<double[]> out = new ArrayList<>();
         for (Placed p : rooms) {
@@ -204,11 +241,14 @@ public final class ShipMesh {
                 // One in front in a cockpit; then side by side in pairs, the last of an odd number in the middle.
                 int k = i - first, row = k < 0 ? 0 : k / 2;
                 boolean alone = k < 0 || k % 2 == 0 && i == n - 1;
-                float[] s = spot(p, alone ? 8 : k % 2 == 0 ? 4 : 12, 5, k < 0 ? 10.5f : (first == 1 ? 3.5f : 8) - row * 6);
+                float c = ShipLayout.SCALE;
+                float[] s = spot(p, (alone ? 8 : k % 2 == 0 ? 4 : 12) * c, 5 * c, (k < 0 ? 10.5f : (first == 1 ? 3.5f : 8) - row * 6) * c);
                 out.add(new double[]{(s[0] + origin[0]) / 16.0, (s[1] + origin[1]) / 16.0, (s[2] + origin[2]) / 16.0});
             }
         }
         if (out.isEmpty()) out.add(new double[]{0, 0.85, 0});
+        // Past the most a ship seats, the passengers' go and the station's stays.
+        while (out.size() > dev.primordia.core.voyage.ship.ShipStats.MAX_SEATS) out.remove(out.size() - (l.of(ModuleKind.STATION).isEmpty() ? 1 : 2));
         return out.toArray(new double[0][]);
     }
 
@@ -367,7 +407,7 @@ public final class ShipMesh {
         for (ShipPart p : ShipPart.values()) {
             List<Box> shape = partShape(p);
             span.put(p, new int[]{all.size() * 6, (all.size() + shape.size()) * 6});
-            all.addAll(shape);
+            for (Box x : shape) all.add(x.scaled());
         }
         List<Face> faces = layout(all);
         PARTS_H = atlasHeight(faces);

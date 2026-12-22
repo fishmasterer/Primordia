@@ -159,6 +159,10 @@ public final class Voyage {
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) e.accept(KILN_FIRE_ITEM.get());
         });
         // A ship body from an older generation (remade since) is a stale copy: it leaves its cargo and goes.
+        // The crew of a long ship sit well ahead of the box it moves as: its nose in a hill doesn't smother them.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) -> {
+            if (e.getSource().is(net.minecraft.world.damagesource.DamageTypes.IN_WALL) && e.getEntity().getVehicle() instanceof ShipEntity) e.setCanceled(true);
+        });
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
             if (!e.getLevel().isClientSide() && e.getEntity() instanceof ShipEntity s && e.getLevel() instanceof ServerLevel sl && stale(sl.getServer(), s)) {
                 s.spillBay();
@@ -404,7 +408,11 @@ public final class Voyage {
     static final double PARK = dev.primordia.core.voyage.ColonyRules.PAD;
 
     static boolean parkedAt(ShipEntity ship, Level level, BlockPos pos) {
-        return ship.level() == level && ship.distanceToSqr(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5) <= PARK * PARK;
+        if (ship.level() != level) return false;
+        double dx = ship.getX() - pos.getX() - 0.5, dy = ship.getY() - pos.getY() - 1, dz = ship.getZ() - pos.getZ() - 0.5;
+        // One that had no room on the pad stands on the roof over it, and still counts.
+        if (dy > 0 && dy <= ShipEntity.LIFT + 1 && ship.getControllingPassenger() == null) dy = 0;
+        return dx * dx + dy * dy + dz * dz <= PARK * PARK;
     }
 
     /**
@@ -521,6 +529,7 @@ public final class Voyage {
         if (ship.level() == level) {
             ship.teleportTo(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
             ship.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            ship.settle();
             return;
         }
         Data d = Data.get(level.getServer());
@@ -529,6 +538,7 @@ public final class Voyage {
         ShipRecord r = d.ship(ship.owner()).orElseThrow().withBody(fresh.getUUID());
         fresh.setUp(r.design(), ship.owner(), r.generation());
         fresh.setHealth(Math.min(ship.getHealth(), fresh.getMaxHealth()));
+        fresh.sharePower(ship.power());
         for (int i = 0; i < ship.bay().getContainerSize(); i++) fresh.bay().setItem(i, ship.bay().removeItemNoUpdate(i));
         fresh.moveTo(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, ship.getYRot(), 0);
         ship.discard();

@@ -4,7 +4,7 @@
   "description": "Level 1: reaches your home star's planets. Comes with the Star Core.",
   "class": "A",
   "mass": 20,
-  "power": 1,
+  "power": 2,
   "gives": {
     "hull": 4,
     "ring": 1

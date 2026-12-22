@@ -492,7 +492,7 @@ public final class Voids {
         }
         var firsts = PlanetLife.firsts(pilot, here.get().getKey());
         for (var c : level.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class,
-                ship.getBoundingBox().inflate(VoidRules.SCANNER_RANGE), c -> c.isAlive() && !c.isTame() && c.genome().isPresent())) {
+                ship.getBoundingBox().inflate(VoidRules.SCANNER_RANGE * ship.powered().range()), c -> c.isAlive() && !c.isTame() && c.genome().isPresent())) {
             String species = c.genome().get().id().toString();
             if (firsts.contains(SurveyRules.SPECIES + species) || PlanetLife.isApex(c)) continue;
             if (!PlanetLife.species(level, here.get().getValue()).stream().anyMatch(g -> g.id().toString().equals(species))) continue;
