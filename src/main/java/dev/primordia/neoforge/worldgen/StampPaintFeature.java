@@ -24,7 +24,8 @@ import java.util.Optional;
  * biome places it once a chunk, first of all its features, so plants and ores come after and sit on the new blocks.
  *
  * <p>It reads the planet's terrain script out of the world's own generator, so the blocks always lie on the very
- * stamps that shaped the ground. In a world with no terrain script it does nothing.
+ * stamps that shaped the ground. In a world with no terrain script it does nothing. A script with a dressing, as rolled
+ * planets have, is laid by {@link PlanetDresser} instead.
  */
 public class StampPaintFeature extends Feature<NoneFeatureConfiguration> {
     public StampPaintFeature(Codec<NoneFeatureConfiguration> codec) {
@@ -58,6 +59,10 @@ public class StampPaintFeature extends Feature<NoneFeatureConfiguration> {
         Optional<TerrainScriptFunction> script = script(server.getChunkSource().randomState());
         if (script.isEmpty()) return false;
         int x0 = context.origin().getX() & ~15, z0 = context.origin().getZ() & ~15;
+        if (script.get().dress().isPresent()) {
+            new PlanetDresser(level, context.chunkGenerator(), server.getChunkSource().randomState(), script.get(), x0 >> 4, z0 >> 4).dress();
+            return true;
+        }
         boolean any = false;
         for (int dx = 0; dx < 16; dx++) for (int dz = 0; dz < 16; dz++) {
             any |= column(level, script.get().field(), script.get()::plainGround, x0 + dx, z0 + dz, Heightmap.Types.OCEAN_FLOOR_WG);
@@ -99,16 +104,22 @@ public class StampPaintFeature extends Feature<NoneFeatureConfiguration> {
                 changed = true;
             }
         }
-        if (fill != null) {
-            BlockState fluid = block(fill.block());
-            int surface = (int) Math.floor(plain.at((int) fill.centreX(), (int) fill.centreZ()) + fill.above());
-            // Down from the fluid's level to the ground: only open air is filled, and ground above the level stays dry.
-            for (int y = Math.min(surface, level.getMaxBuildHeight() - 1); y > level.getMinBuildHeight() && y > surface - 96; y--) {
-                pos.setY(y);
-                if (!level.getBlockState(pos).isAir()) break;
-                level.setBlock(pos, fluid, Block.UPDATE_CLIENTS);
-                changed = true;
-            }
+        return changed | fill(level, fill, plain, x, z);
+    }
+
+    /** Stands a bowl's lava or water in one column. */
+    static boolean fill(WorldGenLevel level, StampField.Filled fill, Plain plain, int x, int z) {
+        if (fill == null) return false;
+        BlockState fluid = block(fill.block());
+        int surface = (int) Math.floor(plain.at((int) fill.centreX(), (int) fill.centreZ()) + fill.above());
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, surface, z);
+        boolean changed = false;
+        // Down from the fluid's level to the ground: only open air is filled, and ground above the level stays dry.
+        for (int y = Math.min(surface, level.getMaxBuildHeight() - 1); y > level.getMinBuildHeight() && y > surface - 96; y--) {
+            pos.setY(y);
+            if (!level.getBlockState(pos).isAir()) break;
+            level.setBlock(pos, fluid, Block.UPDATE_CLIENTS);
+            changed = true;
         }
         return changed;
     }

@@ -6,7 +6,6 @@ import dev.primordia.core.nest.NestNeeds;
 import dev.primordia.core.nest.NestWork;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.entity.NestBlockEntity;
-import dev.primordia.neoforge.job.Jobs;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -70,6 +69,13 @@ public final class NestDawnPay {
         boolean raidable = NestCare.raidable(server, at, entry.owner());
         for (int d = 0; d < days; d++) {
             Map<String, Integer> made = NestDawn.made(workers(yard, living), yard.land, d == 0 ? NestDawn.share(yard.watched) : 1, NestNeeds.speed(yard.thriving));
+            int scout = NestScouts.pips(yard, living);
+            for (Resident r : living) if (!r.working().isEmpty() && !yard.unfed.contains(r.id()) && r.body().isPresent())
+                yard.served.computeIfAbsent(r.id(), k -> new java.util.HashMap<>()).merge(r.working(), 1, Integer::sum);
+            if (scout > 0 && d == days - 1) {
+                if (here != null) NestScouts.lookRound(level, here);
+                NestScouts.dawn(yard, at);
+            }
             for (var g : made.entrySet()) food = putAway(yard, food, g.getKey(), g.getValue());
             NestNeeds.Look look = NestCare.look(server, yard, living, food, entry.owner(), raidable);
             if (look.guards() > 0) yard.guardNights++;
@@ -97,7 +103,7 @@ public final class NestDawnPay {
         List<NestDawn.Worker> out = new ArrayList<>();
         for (Resident r : living) {
             if (r.working().isEmpty() || yard.unfed.contains(r.id()) || r.body().isEmpty()) continue;
-            var rating = Jobs.rate(r.body().get()).get(r.working());
+            var rating = NestJobs.ratings(r.body(), yard.days(r)).get(r.working());
             if (rating != null && rating.pips() > 0) out.add(new NestDawn.Worker(r.working(), rating.pips()));
         }
         return out;
@@ -145,6 +151,8 @@ public final class NestDawnPay {
             yard.raidMorning = yard.raid;
             yard.raid = "";
             if (!yard.morning.isEmpty()) parts.add(line(server, at, at.equals(home), yard.morning));
+            if (yard.newLead && yard.lead.isPresent()) parts.add(NestScouts.line(at, yard.lead.get()));
+            yard.newLead = false;
         }
         if (p == null || parts.isEmpty()) return;
         MutableComponent all = Component.empty();

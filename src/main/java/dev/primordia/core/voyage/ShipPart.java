@@ -5,8 +5,9 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * What goes in a ship's slots besides its hull (plan section 6): a drive, a tank, a bay and two tool mounts, the way
- * a vehicle is built from parts at the Vehicle Workshop. Every part trades one thing for another, so no design is
+ * What goes in a ship's slots besides its hull (plan section 6): a drive, a tank, a bay, two fittings that work by
+ * themselves and a belt of tools the crew uses in flight ({@link BeltRules}), the way a vehicle is built from parts at
+ * the Vehicle Workshop. Every part trades one thing for another, so no design is
  * simply the best. Parts with an {@link #unlock} are found on the planets; the rest come with the Launch Pad.
  *
  * <p>Costs are vanilla items, by id, carried to the pad. Names are placeholders.
@@ -16,19 +17,23 @@ public enum ShipPart {
     STAR_DRIVE("star_drive", "Star drive", Slot.DRIVE, 1, 0, 0, 0, 0, 0, "",
             "Level 1: reaches your home star's planets. Comes with the Star Core.", Hull.cost()),
     SPRINT_DRIVE("sprint_drive", "Sprint drive", Slot.DRIVE, 1, 5, 0, 0, -1, 0, "",
-            "Level 1: reaches your home star's planets. +5 speed, but it drinks: 1 less fuel in the tank.",
+            "Level 1: reaches your home star's planets. +5 speed, but it drinks: 1 less energy in the tank.",
             Hull.cost("minecraft:blaze_rod", 4, "minecraft:redstone", 8)),
     FAR_DRIVE("far_drive", "Far drive", Slot.DRIVE, 2, 0, 0, 0, 0, 0, "ring2",
             "Level 2: hops to the nearest stars.", Hull.cost("minecraft:ender_pearl", 4, "minecraft:diamond", 2)),
     DEEP_DRIVE("deep_drive", "Deep drive", Slot.DRIVE, 3, -1, 0, 0, 0, 0, "ring3",
             "Level 3: hops further. -1 speed.", Hull.cost("minecraft:ender_eye", 4, "minecraft:diamond", 4)),
-    // ---- tanks: how many jumps before you refuel ----
+    /** Track B's black holes look for this part by its id. */
+    WORMHOLE_KEY("wormhole_key", "Wormhole key", Slot.DRIVE, 3, -3, 0, 0, 0, 0, "ring3",
+            "Level 3, and a black hole throws your ship out of its pair instead of holding it. -3 speed.",
+            Hull.cost("minecraft:ender_eye", 6, "minecraft:amethyst_shard", 8, "primordia:skyanise", 4)),
+    // ---- tanks: how many jumps before you recharge ----
     TANK("tank", "Tank", Slot.TANK, 0, 0, 0, 0, 0, 0, "",
             "The hull's own tank.", Hull.cost()),
     LONG_TANK("long_tank", "Long tank", Slot.TANK, 0, -2, 0, 0, 2, 0, "",
-            "+2 fuel in two pods under the wings, -2 speed.", Hull.cost("minecraft:copper_ingot", 12, "minecraft:bucket", 2)),
+            "+2 energy in two pods under the wings, -2 speed.", Hull.cost("minecraft:copper_ingot", 12, "minecraft:bucket", 2)),
     LIGHT_TANK("light_tank", "Light tank", Slot.TANK, 0, 2, 0, 0, -1, 0, "",
-            "+2 speed, 1 less fuel. Fine round your home star.", Hull.cost("minecraft:iron_ingot", 4)),
+            "+2 speed, 1 less energy. Fine round your home star.", Hull.cost("minecraft:iron_ingot", 4)),
     // ---- bays: what the ship carries ----
     HOLD("hold", "Hold", Slot.BAY, 0, 0, 0, 0, 0, 0, "",
             "The hull's own cargo bay.", Hull.cost()),
@@ -37,29 +42,42 @@ public enum ShipPart {
             Hull.cost("minecraft:chest", 2, "minecraft:iron_ingot", 6)),
     CABIN("cabin", "Cabin", Slot.BAY, 0, 0, -9, 0, 0, 2, "",
             "+2 seats under a second canopy, 9 fewer cargo slots.", Hull.cost("minecraft:glass", 6, "minecraft:leather", 4)),
-    // ---- tools: two mounts ----
+    // ---- fittings: two mounts, always working ----
     PLATING("plating", "Hull plating", Slot.TOOL, 0, -1, 0, 30, 0, 0, "",
             "+30 hull, -1 speed.", Hull.cost("minecraft:iron_ingot", 10)),
     AFTERBURNER("afterburner", "Afterburner", Slot.TOOL, 0, 3, 0, -10, 0, 0, "",
             "+3 speed, -10 hull.", Hull.cost("minecraft:blaze_powder", 6, "minecraft:iron_ingot", 4)),
-    FUEL_SCOOP("fuel_scoop", "Fuel scoop", Slot.TOOL, 0, 0, 0, 0, 0, 0, "",
-            "Fly above the clouds and it gathers fuel: 1 unit a minute.", Hull.cost("minecraft:copper_ingot", 8, "minecraft:hopper", 1)),
+    FUEL_SCOOP("fuel_scoop", "Star scoop", Slot.TOOL, 0, 0, 0, 0, 0, 0, "",
+            "Fly above the clouds and it gathers energy: 1 unit a minute.", Hull.cost("minecraft:copper_ingot", 8, "minecraft:hopper", 1)),
     CARGO_MAGNET("cargo_magnet", "Cargo magnet", Slot.TOOL, 0, 0, 0, 0, 0, 0, "",
             "Hover low and it lifts loose items within 6 blocks into the bay.", Hull.cost("minecraft:iron_ingot", 6, "minecraft:redstone", 6)),
     FLOODLIGHT("floodlight", "Floodlight", Slot.TOOL, 0, 0, 0, 0, 0, 0, "",
             "Everyone aboard sees in the dark.", Hull.cost("minecraft:glowstone", 2, "minecraft:glass", 2)),
-    PULSE_CANNON("pulse_cannon", "Pulse cannon", Slot.TOOL, 0, -1, 0, 0, 0, 0, "",
-            "With a pilot aboard, fires at the nearest Corsair or hostile creature within 24 blocks. -1 speed.",
+    // ---- the belt: tools and weapons the crew uses ----
+    PULSE_CANNON("pulse_cannon", "Pulse cannon", Slot.BELT, 0, -1, 0, 0, 0, 0, "",
+            "Weapon. Hold attack to fire pulses where you aim, up to 40 blocks. -1 speed.",
             Hull.cost("minecraft:blaze_rod", 4, "minecraft:iron_ingot", 8, "minecraft:redstone", 4)),
-    WARD_SHIELD("ward_shield", "Ward shield", Slot.TOOL, 0, 0, 0, 0, 0, 0, VoidRules.CORSAIR_FIND,
-            "Takes half off every hit, and mends the hull out of a fight. Salvaged from a downed Corsair.",
+    WARD_SHIELD("ward_shield", "Ward shield", Slot.BELT, 0, 0, 0, 0, 0, 0, VoidRules.CORSAIR_FIND,
+            "Use to raise or lower it. While up it takes half off every hit, mends the hull out of a fight, and drains energy. Salvaged from a downed Corsair.",
             Hull.cost("minecraft:amethyst_shard", 6, "minecraft:iron_ingot", 6)),
-    SURVEY_SCANNER("survey_scanner", "Survey scanner", Slot.TOOL, 0, 0, 0, 0, 0, 0, "",
-            "Surveys the planet's creatures within 20 blocks for the pilot's journal, as the Survey Lens does.",
-            Hull.cost("minecraft:spyglass", 1, "minecraft:copper_ingot", 6));
+    SURVEY_SCANNER("survey_scanner", "Survey scanner", Slot.BELT, 0, 0, 0, 0, 0, 0, "",
+            "Use to survey one of the planet's creatures within 20 blocks for your journal, as the Survey Lens does.",
+            Hull.cost("minecraft:spyglass", 1, "minecraft:copper_ingot", 6)),
+    BEAM("beam", "Beam", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
+            "Weapon. Hold attack to burn what you aim at within 14 blocks. Strong, short and thirsty.",
+            Hull.cost("minecraft:amethyst_shard", 8, "minecraft:redstone", 8, "primordia:emberpepper", 4)),
+    SEEKER("seeker", "Seeker", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
+            "Weapon. Locks what you aim at within 48 blocks and chases it. Slow to reload.",
+            Hull.cost("minecraft:gunpowder", 8, "minecraft:ender_pearl", 1, "primordia:moonsalt", 4)),
+    GROUND_BOMB("ground_bomb", "Ground bomb", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank6",
+            "Weapon. Drops straight down and hurts creatures and ships within 4 blocks. It leaves the ground whole.",
+            Hull.cost("minecraft:tnt", 2, "minecraft:iron_ingot", 6, "primordia:brinepearl", 2)),
+    LIFT_BEAM("lift_beam", "Lift beam", Slot.BELT, 0, 0, 0, 0, 0, 0, "",
+            "Hold use to lift a creature or loose items from under the ship into the bay. Attack sets the last creature down again.",
+            Hull.cost("minecraft:lead", 2, "minecraft:amethyst_shard", 4, "primordia:moonsalt", 4));
 
     public enum Slot {
-        DRIVE("Drive"), TANK("Tank"), BAY("Bay"), TOOL("Tool");
+        DRIVE("Drive"), TANK("Tank"), BAY("Bay"), TOOL("Fitting"), BELT("Belt");
 
         public final String title;
 
@@ -68,7 +86,7 @@ public enum ShipPart {
         }
     }
 
-    /** A design has this many tool mounts. */
+    /** A design has this many mounts for fittings. */
     public static final int TOOL_MOUNTS = 2;
 
     public final String id, title, description;
@@ -103,7 +121,7 @@ public enum ShipPart {
             case DRIVE -> STAR_DRIVE;
             case TANK -> TANK;
             case BAY -> HOLD;
-            case TOOL -> throw new IllegalArgumentException("a tool mount starts empty");
+            case TOOL, BELT -> throw new IllegalArgumentException("a mount and a belt start empty");
         };
     }
 

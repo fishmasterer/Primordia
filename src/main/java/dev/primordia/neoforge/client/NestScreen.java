@@ -4,6 +4,7 @@ import dev.primordia.core.look.FaceInput;
 import dev.primordia.core.nest.NestLevels;
 import dev.primordia.core.nest.NestNeeds;
 import dev.primordia.core.nest.NestRoles;
+import dev.primordia.core.nest.NestScouting;
 import dev.primordia.core.nest.NestWork;
 import dev.primordia.neoforge.client.ui.CreaturePortrait;
 import dev.primordia.neoforge.client.ui.FocusCard;
@@ -14,6 +15,7 @@ import dev.primordia.neoforge.client.ui.WorkPips;
 import dev.primordia.neoforge.network.NestActionPayload;
 import dev.primordia.neoforge.network.OpenCreaturesPayload.Row;
 import dev.primordia.neoforge.network.OpenNestPayload;
+import dev.primordia.neoforge.util.Where;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -159,6 +161,10 @@ public class NestScreen extends Screen {
             T.tooltip(g, font, tip, mouseX, mouseY, width, height);
         } else if (grow.visible && new Tidepool.Rect(rx + 4, top + 79, RIGHT_W - 8, 24).contains(mouseX, mouseY)) {
             T.tooltip(g, font, growTip(), mouseX, mouseY, width, height);
+        } else if (lead().isPresent() && new Tidepool.Rect(rx, top + GROW_H + 3, RIGHT_W, 42).contains(mouseX, mouseY)) {
+            NestScouting.Sight s = lead().get();
+            T.tooltip(g, font, List.of(Tidepool.tr("nest.lead." + s.kind().name().toLowerCase(java.util.Locale.ROOT), s.what()),
+                    Where.describe(minecraft.player, minecraft.level.dimension().location().toString(), s.x(), s.y(), s.z())), mouseX, mouseY, width, height);
         } else if (makeHome.visible && makeHome.isMouseOver(mouseX, mouseY)) {
             T.tooltip(g, font, List.of(Tidepool.tr("nest.make_home"), Tidepool.tr("nest.make_home.tip"), Tidepool.tr("nest.make_home.tip2")), mouseX, mouseY, width, height);
         }
@@ -382,6 +388,15 @@ public class NestScreen extends Screen {
 
     private static final int[][] TICK = {{2, 4}, {3, 5}, {4, 4}, {5, 3}, {5, 2}};
 
+    /** The Scout's lead, if it has told of one. */
+    private java.util.Optional<NestScouting.Sight> lead() {
+        return NestScouting.Sight.parse(nest.how().lead());
+    }
+
+    private String way(NestScouting.Sight s) {
+        return Where.compass(s.x() - nest.pos().getX(), s.z() - nest.pos().getZ());
+    }
+
     private void drawMorning(GuiGraphics g, int x, int y) {
         NestFrame.card(g, x, y, RIGHT_W, 42, false);
         g.drawString(font, Tidepool.title(Tidepool.tr("nest.morning")), x + 8, y + 7, CARD_TITLE, false);
@@ -389,15 +404,23 @@ public class NestScreen extends Screen {
         if (nest.mine() && !nest.camp()) Tidepool.right(g, font, Tidepool.fit(font, raid.isEmpty() ? Tidepool.tr("nest.raid.none")
                 : raid.equals(dev.primordia.neoforge.nest.NestYard.HELD) ? Tidepool.tr("nest.raid.held") : Tidepool.tr("nest.raid.took", raid), 84),
                 x + RIGHT_W - 8, y + 8, raid.isEmpty() ? T.cardMuted() : raid.equals(dev.primordia.neoforge.nest.NestYard.HELD) ? GOOD : RUST, false);
+        int end = x + RIGHT_W - 4;
+        var lead = lead();
+        if (lead.isPresent()) {
+            String way = way(lead.get());
+            end -= 24 + font.width(way);
+            NestFrame.medal(g, dev.primordia.core.job.JobCatalogue.SCOUT, end + 3, y + 20, false);
+            g.drawString(font, way, end + 21, y + 24, T.cardText(), false);
+        }
         if (nest.morning().isEmpty()) {
-            NestFrame.wrapped(g, font, Tidepool.tr("nest.morning.none"), x + 8, y + 19, RIGHT_W - 16, T.cardMuted());
+            if (lead.isEmpty()) NestFrame.wrapped(g, font, Tidepool.tr("nest.morning.none"), x + 8, y + 19, RIGHT_W - 16, T.cardMuted());
             return;
         }
         int gx = x + 8;
         for (String line : nest.morning()) {
             String[] p = line.split(" ", 2);
             int w = 18 + font.width(p[0]) + 7;
-            if (gx + w > x + RIGHT_W - 4) break;
+            if (gx + w > end) break;
             if (p[1].equals("food")) Tidepool.icon(g, "food", gx + 4, y + 23);
             else NestFrame.smallItem(g, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(p[1]))), gx + 1, y + 20, 14);
             g.drawString(font, p[0], gx + 18, y + 24, T.cardText(), false);

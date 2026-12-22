@@ -4,6 +4,7 @@ import dev.primordia.core.companion.Order;
 import dev.primordia.core.job.DayRoutine;
 import dev.primordia.core.job.Needs;
 import dev.primordia.core.job.Reason;
+import dev.primordia.core.nest.NestService;
 import dev.primordia.core.nest.NestWork;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.core.tribe.TribeWorkRules;
@@ -99,10 +100,15 @@ public final class NestJobs {
         return n;
     }
 
+    /** A body's ratings with what long service adds ({@link NestService}). */
+    public static Map<String, dev.primordia.core.nest.NestRoles.Rating> ratings(Optional<dev.primordia.core.genome.Genome> body, Map<String, Integer> days) {
+        return body.map(b -> NestService.with(Jobs.rate(b), NestService.seasoned(days))).orElse(Map.of());
+    }
+
     // ---- handing out roles ---------------------------------------------------------------------------------------
 
     private static NestWork.Worker worker(Resident r) {
-        return new NestWork.Worker(r.id(), r.body().map(Jobs::rate).orElse(Map.of()), r.pinned() ? r.role() : r.working(), r.pinned());
+        return new NestWork.Worker(r.id(), ratings(r.body(), r.days()), r.pinned() ? r.role() : r.working(), r.pinned());
     }
 
     /** Works out every resident's role from the Nest's own list and keeps it there. */
@@ -135,6 +141,7 @@ public final class NestJobs {
             Activities.clear(c.getUUID());
         }
         c.work.setRole(r.working());
+        c.work.setDays(r.days());
         c.work.setPin(r.pinned() ? r.role() : "");
         Job job = Job.forNest(r.working());
         if (c.work.job() != job || (job.hasPost() && !c.work.post().equals(Optional.of(nest.getBlockPos())))) c.work.set(c, job, nest.getBlockPos());
@@ -167,6 +174,7 @@ public final class NestJobs {
             if (!yard.store().isEmpty() && level.getBlockEntity(nest.getBlockPos().above()) instanceof Container totem) empty(yard.store(), List.of(totem));
             return;
         }
+        credit(level, nest, yard);
         assign(nest);
         for (UUID id : yard.unfed()) {
             if (!nest.hasResident(id)) yard.unfed.remove(id);
@@ -178,6 +186,21 @@ public final class NestJobs {
         NestDawnPay.watched(level, yard, 40);
         if (level.getGameTime() % 200 < 40) yard.beds = ground(level, nest).beds().size();
         if (yard.land == dev.primordia.core.nest.NestDawn.Land.UNSEEN || level.getGameTime() % LOOK_TICKS < 40) yard.land = NestLand.look(level, nest);
+        if (level.getGameTime() % LOOK_TICKS < 40) NestScouts.lookRound(level, nest);
+    }
+
+    /** Hands residents the working days the dawn counted, and tells their owner of one that became Seasoned. */
+    static void credit(ServerLevel level, NestBlockEntity nest, NestYard yard) {
+        for (var e : List.copyOf(yard.served.entrySet())) {
+            Resident r = nest.residents().get(e.getKey());
+            if (r == null) continue;
+            List<String> before = NestService.seasoned(r.days());
+            nest.serve(r.id(), e.getValue());
+            for (String role : NestService.seasoned(NestService.plus(r.days(), e.getValue())))
+                if (!before.contains(role) && level.getServer().getPlayerList().getPlayer(nest.owner()) instanceof net.minecraft.server.level.ServerPlayer p)
+                    dev.primordia.neoforge.util.Notify.event(p, "pack", "nest.work.seasoned", r.name(), net.minecraft.network.chat.Component.translatable("primordia.ui.journal.pack.job." + role));
+        }
+        yard.served.clear();
     }
 
     /** Moves what fits from one store into others. */
@@ -206,8 +229,8 @@ public final class NestJobs {
 
     // ---- the ground ----------------------------------------------------------------------------------------------
 
-    /** What stands in a Nest's ground: Straw Beds and the campfire nearest the Nest. Looked up again every ten seconds. */
-    record Ground(long found, List<BlockPos> beds, Optional<BlockPos> fire) {}
+    /** What stands in a Nest's ground: Straw Beds, eggs and the campfire nearest the Nest. Looked up again every ten seconds. */
+    record Ground(long found, List<BlockPos> beds, Optional<BlockPos> fire, List<BlockPos> eggs) {}
 
     private static final ServerScoped<Map<GlobalPos, Ground>> GROUND = ServerScoped.of(() -> new HashMap<>()); // memory-only: rebuilt from the world
 
@@ -216,10 +239,11 @@ public final class NestJobs {
         long now = level.getGameTime();
         Ground g = GROUND.get().get(key);
         if (g != null && now >= g.found() && now - g.found() < 200) return g;
-        List<BlockPos> found = find(level, nest.getBlockPos(), nest.radius(), 12, s -> s.is(TribePaint.STRAW_BED.get()) || s.getBlock() instanceof CampfireBlock, 128);
+        List<BlockPos> found = find(level, nest.getBlockPos(), nest.radius(), 12, s -> s.is(TribePaint.STRAW_BED.get()) || s.getBlock() instanceof CampfireBlock || s.is(dev.primordia.neoforge.Primordia.CREATURE_EGG.get()), 128);
         found.sort(Comparator.comparingDouble(p -> p.distSqr(nest.getBlockPos())));
         g = new Ground(now, found.stream().filter(p -> level.getBlockState(p).is(TribePaint.STRAW_BED.get())).toList(),
-                found.stream().filter(p -> level.getBlockState(p).getBlock() instanceof CampfireBlock).findFirst());
+                found.stream().filter(p -> level.getBlockState(p).getBlock() instanceof CampfireBlock).findFirst(),
+                found.stream().filter(p -> level.getBlockState(p).is(dev.primordia.neoforge.Primordia.CREATURE_EGG.get())).toList());
         GROUND.get().put(key, g);
         return g;
     }

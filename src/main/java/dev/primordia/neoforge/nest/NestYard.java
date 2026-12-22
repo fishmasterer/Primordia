@@ -2,6 +2,8 @@ package dev.primordia.neoforge.nest;
 
 import dev.primordia.core.nest.NestDawn;
 import dev.primordia.core.nest.NestLevels;
+import dev.primordia.core.nest.NestScouting.Sight;
+import dev.primordia.core.nest.NestService;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -11,9 +13,12 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -75,9 +80,16 @@ public final class NestYard {
     /** All needs were met at the last dawn: residents work faster today ({@code NestNeeds}). */
     boolean thriving;
     /** What the Nest has done, for its level goals ({@code NestGrowth}): these only go up. */
-    int built, thrived, raidsHeld, guardNights, hatched;
+    int built, thrived, raidsHeld, guardNights, hatched, leadsFollowed;
     /** How the last raid ended ({@link #HELD}, or the food it took), and what the last dawn's tally says of it; "" for none. */
     String raid = "", raidMorning = "";
+    /** What the Scout saw at the last look, the leads it told of last (oldest first), and the one that stands now. */
+    List<Sight> seen = new ArrayList<>();
+    final List<Sight> told = new ArrayList<>();
+    Optional<Sight> lead = Optional.empty();
+    boolean followed, newLead;
+    /** Fed working days at each role since residents were last loaded here: theirs to keep once they are ({@code NestJobs}). */
+    final Map<UUID, Map<String, Integer>> served = new LinkedHashMap<>();
     /** The dawn pay changed the food while the Nest wasn't loaded: the ledger's number holds until it is. */
     boolean owed;
 
@@ -96,7 +108,7 @@ public final class NestYard {
     public Set<UUID> unfed() { return Set.copyOf(unfed); }
 
     /** "count item-id" for each thing the last dawn's tally holds, food first and then most first. */
-    public java.util.List<String> morningLines() {
+    public List<String> morningLines() {
         return morning.entrySet().stream().sorted(java.util.Comparator.<Map.Entry<String, Integer>>comparingInt(e -> e.getKey().equals(FOOD) ? 0 : 1)
                 .thenComparingInt(e -> -e.getValue())).map(e -> e.getValue() + " " + e.getKey()).toList();
     }
@@ -104,6 +116,13 @@ public final class NestYard {
     public boolean thriving() { return thriving; }
 
     public String raidMorning() { return raidMorning; }
+
+    public Optional<Sight> lead() { return lead; }
+
+    /** The days a resident has worked in each role, with those not yet handed to it. */
+    Map<String, Integer> days(Resident r) {
+        return NestService.plus(r.days(), served.getOrDefault(r.id(), Map.of()));
+    }
 
     void bring(String what, int n) {
         if (n > 0) brought.merge(what, n, Integer::sum);
@@ -146,8 +165,16 @@ public final class NestYard {
         deeds.putInt("RaidsHeld", raidsHeld);
         deeds.putInt("GuardNights", guardNights);
         deeds.putInt("Hatched", hatched);
+        deeds.putInt("Leads", leadsFollowed);
         t.put("Deeds", deeds);
         if (!raid.isEmpty()) t.putString("Raid", raid);
+        if (!seen.isEmpty()) t.put("Seen", sights(seen));
+        if (!told.isEmpty()) t.put("Told", sights(told));
+        lead.ifPresent(s -> t.putString("Lead", s.line()));
+        if (followed) t.putBoolean("Followed", true);
+        CompoundTag days = new CompoundTag();
+        served.forEach((id, m) -> days.put(id.toString(), counts(m)));
+        if (!days.isEmpty()) t.put("Served", days);
         if (!raidMorning.isEmpty()) t.putString("RaidMorning", raidMorning);
         return t;
     }
@@ -177,18 +204,37 @@ public final class NestYard {
         y.raidsHeld = deeds.getInt("RaidsHeld");
         y.guardNights = deeds.getInt("GuardNights");
         y.hatched = deeds.getInt("Hatched");
+        y.leadsFollowed = deeds.getInt("Leads");
         y.raid = t.getString("Raid");
+        y.seen = sights(t.getList("Seen", Tag.TAG_STRING));
+        y.told.addAll(sights(t.getList("Told", Tag.TAG_STRING)));
+        y.lead = Sight.parse(t.getString("Lead"));
+        y.followed = t.getBoolean("Followed");
+        CompoundTag days = t.getCompound("Served");
+        for (String id : days.getAllKeys()) y.served.put(UUID.fromString(id), counts(days.getCompound(id)));
         y.raidMorning = t.getString("RaidMorning");
         return y;
     }
 
-    private static CompoundTag counts(Map<String, Integer> m) {
+    private static ListTag sights(List<Sight> l) {
+        ListTag out = new ListTag();
+        for (Sight s : l) out.add(net.minecraft.nbt.StringTag.valueOf(s.line()));
+        return out;
+    }
+
+    private static List<Sight> sights(ListTag l) {
+        List<Sight> out = new ArrayList<>();
+        for (Tag s : l) Sight.parse(s.getAsString()).ifPresent(out::add);
+        return out;
+    }
+
+    static CompoundTag counts(Map<String, Integer> m) {
         CompoundTag t = new CompoundTag();
         m.forEach(t::putInt);
         return t;
     }
 
-    private static Map<String, Integer> counts(CompoundTag t) {
+    static Map<String, Integer> counts(CompoundTag t) {
         Map<String, Integer> m = new LinkedHashMap<>();
         for (String k : t.getAllKeys()) m.put(k, t.getInt(k));
         return m;

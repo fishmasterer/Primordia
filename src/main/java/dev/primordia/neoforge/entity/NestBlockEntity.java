@@ -195,6 +195,11 @@ public class NestBlockEntity extends BlockEntity {
         if (residents.containsKey(id)) remember(residents.get(id).working(role));
     }
 
+    /** Adds fed working days to a resident's service. */
+    public void serve(UUID id, java.util.Map<String, Integer> days) {
+        if (residents.containsKey(id)) remember(residents.get(id).served(days));
+    }
+
     /** Its owner's pick for a resident; "" for none. */
     public void setPin(UUID id, String role) {
         if (residents.containsKey(id)) remember(residents.get(id).pin(role));

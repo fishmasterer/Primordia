@@ -39,7 +39,7 @@ public final class WildSpawns {
     public static Genome designFor(ServerLevel level, BlockPos pos, long seed) {
         var player = playerDesign(level, pos, seed);
         if (player.isPresent()) return player.get();
-        var biome = level.getBiome(pos);
+        var biome = dev.primordia.neoforge.voyage.TerraChunks.nativeBiome(level, pos);
         String biomeId = dev.primordia.neoforge.wild.spawn.SpawnProbe.biomeId(biome);
         return designFor(level, biomeId, biome, Math.floorMod(seed, SPECIES_PER_BIOME));
     }
@@ -50,7 +50,7 @@ public final class WildSpawns {
             var player = playerDesign(level, pos, seed);
             if (player.isPresent()) return player.get();
         }
-        var biome = level.getBiome(pos);
+        var biome = dev.primordia.neoforge.voyage.TerraChunks.nativeBiome(level, pos);
         String biomeId = dev.primordia.neoforge.wild.spawn.SpawnProbe.biomeId(biome);
         return designFor(level, biomeId, biome, Math.floorMod(slot, SPECIES_PER_BIOME));
     }

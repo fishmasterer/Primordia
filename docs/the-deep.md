@@ -6,6 +6,9 @@ another planet of the same star, or by warp to another star.
 No real game client has flown in it yet. The rules are tested by core and game tests, and the sky, the strip and the
 warp were seen in screenshots drawn from the title screen (`-Pshots=deep`).
 
+![A ship beside its home planet](deep-1-orbit.png)
+![A black hole](deep-5-black-hole.png)
+
 ## How it plays
 
 - Climb past y 320 on any planet or at home and you come out beside that planet, facing away from it.
@@ -55,6 +58,7 @@ someone who can't be put back in their ship goes home instead.
 
 ## Known limits
 
+- The tank doesn't fill from daylight in the Deep, which has no sky light. A Fuel scoop fills it, and going home is free.
 - The planets of other stars can only be landed on once something makes them; until then a ship is told there is no
   landing yet.
 - The server refuses a ship that moves far more in one tick than it should. At these speeds a client that freezes for a

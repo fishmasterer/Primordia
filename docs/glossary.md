@@ -72,6 +72,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Nest store | The Nest's own item slots on its Stores tab; the food store beside it is a gauge | inventory, warehouse |
 | Needs | A Nest's Food, Beds and Safety | mood, happiness |
 | Thriving | A Nest whose three needs were all met at dawn: its residents work a quarter faster that day | bonus, buff |
+| Lead | A place a Nest's Scout tells you of at dawn; go there to follow it | quest, mission |
+| Seasoned | A creature with ten fed days in one Nest role: one more work pip there, for good | veteran (a tribe's word), mastery |
 | Work pips | One to three marks for how good a body is at a role | stars, skill level |
 | Auto | Nest residents without a pinned role share out what the Nest lacks | |
 | Nest level | 1 to 5, bought at the Nest (Grow Nest) with DNA and vanilla materials; sets how many live there and how far they roam. Each evolution level unlocks one | tier, upgrade |
@@ -103,12 +105,26 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Atlas | The item that maps rival cities | |
 | Star Core | What the falling star leaves; each town member takes one, and it crafts the Launch Pad | |
 | Launch Pad | Your town's Voyage block: placing it starts Voyage, using it makes or calls back your ship | launchpad, spaceport |
-| Ship Editor | The screen the Launch Pad opens while your ship stands on it: laid out as the creature editor is, with a part list, the ship in 3D with a marker on each mount, an inspector and paint for plates and trim | shipyard, ship workshop |
-| Outpost | Your town's colony on a planet, founded with an Outpost Kit; one for each planet | colony base, settlement |
-| Emitter | A block stood within 48 blocks of an outpost; each one (up to three) moves the land a point towards Living every dawn | terraformer, generator |
-| Terraforming | Changing an outpost's land through the stages Barren, Stirring, Green and Living | habitability, greening |
+| Ship Editor | The screen the Launch Pad opens while your ship stands on it: laid out as the creature editor is, with a part list, the ship in 3D with a marker on each mount, the tool belt as a row under it, an inspector and paint for plates and trim | shipyard, ship workshop |
+| Outpost, colony | Your town's colony on a planet, founded with an Outpost Kit. A planet holds 1 to 3 colonies in all, by its level | colony base, settlement |
+| Climate; air, heat | A planet's two gauges, 0 to 100 and best at 50; one climate for the whole planet, shared by every team | atmosphere, T-score |
+| Climate device; Air Pump, Air Vent, Heater, Cooler | A block stood within 48 blocks of a colony that moves air or heat by 2 every dawn; 5 count on one planet. The old Emitter still works and helps whichever gauge is further out | terraformer, generator |
+| Food web, row | The life that holds a planet's level: each row is a small plant, a bush, a tree, two grazers and a hunter, all of kinds no other row uses | ecosystem |
+| Spice vent | Where a planet's spice comes out of the ground; a Works within 48 blocks makes spice | geyser |
+| Works, Hall, Turret | What a Workshop, a Temple and a Watchtower are called at a colony | factory, entertainment |
+| Cheer (of a colony) | How its Halls feel about their neighbours; below 0 the colony makes half | happiness, morale |
+| Raid, blight | The two threats to a colony: raiders, or wild creatures gone mad | eco-disaster, invasion |
+| Terraforming | Raising a planet through the levels Barren, Sheltered, Settled and Living (T0 to T3) | habitability, greening |
 | Outpost Kit | The item that founds an outpost where you use it on a planet | colony kit |
 | Ship; Dart, Hauler, Ark | The craft you fly in Voyage, one per player; the three hulls (names are placeholders) | rocket, spaceship |
+| Energy | What a ship's tank holds and hops and tools use. It fills for free at your pad, your outposts and friendly Trade Posts, and slowly in daylight. It was called fuel before the tool belt, and still is in some code | fuel, power, charge (as a noun) |
+| Tool belt; Tool | The row of tools a ship carries (Dart 4, Hauler 6, Ark 8), which the hotbar shows to its crew. A **weapon** fires with attack; any other tool works with use | weapon slots, hardpoints |
+| Fitting | A ship part that always works and sits on one of the hull's two fitting mounts: Hull plating, Afterburner, Star scoop, Cargo magnet, Floodlight | module, tool mount |
+| Star scoop | The fitting that fills the tank above the clouds. It was called the Fuel scoop, and its saved id still is | fuel scoop |
+| Pulse cannon, Beam, Seeker, Ground bomb | The ship's weapons (names are placeholders) | laser, missile, torpedo |
+| Lift beam | The ship tool that lifts creatures and items aboard and sets creatures down | tractor beam, abductor |
+| Specimen | A creature aboard a ship, taking 3, 6 or 9 bay slots; it is **lifted** and **set down** | cargo, captive |
+| Pilot, gunner, operator | The first three seats of a ship: the owner, who may do everything; a teammate who fires the weapons; a teammate with Voyage's tools who works the rest | captain, co-pilot |
 | Survey Lens | The Voyage tool that writes a planet's species into the Journal's Planets tab, and points to its Waymark | scanner |
 | First | One of a planet's fixed rewards, paid once: landing, each species surveyed, the apex, the Waymark | mission, quest |
 | Part family | A planet's own parts (Hush: Lithic, Selke: Abyssal, Scald: Scoria, Brumal: Mammoth, Verdance: Mycel, Loft: Aerial; Fallow has none), sampled from its apex | set |

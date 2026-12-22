@@ -184,7 +184,7 @@ public final class Planets {
         return PlanetRules.cover(planet.hazardList(), Forms.abilities(p), worn(p));
     }
 
-    /** Whether a player is out of the hazards: aboard or beside a ship, by a Landing Beacon, or in a Living outpost's green. */
+    /** Whether a player is out of the hazards: aboard or beside a ship, by a Landing Beacon, or on a Living planet. */
     public static boolean sheltered(ServerPlayer p) {
         if (p.getVehicle() instanceof ShipEntity) return true;
         if (Terraform.living(p)) return true;
@@ -212,7 +212,7 @@ public final class Planets {
         Planet planet = here.get().getValue();
         List<Hazard> hz = planet.hazardList();
         double cover = cover(p, planet);
-        double after = hz.isEmpty() ? 0 : PlanetRules.expose(before, cover, sheltered(p) && !Deep.scorched(p));
+        double after = hz.isEmpty() ? 0 : PlanetRules.expose(before, cover, sheltered(p) && !Deep.scorched(p), Climates.stageAt(p.serverLevel()).exposure);
         meters.get().put(p.getUUID(), after);
         String worst = "";
         double low = 2;

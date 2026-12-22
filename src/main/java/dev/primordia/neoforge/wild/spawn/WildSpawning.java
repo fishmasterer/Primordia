@@ -41,7 +41,7 @@ public final class WildSpawning {
 
     /** What lives in the biome at a position. */
     public static Habitats.Resolved habitat(ServerLevel level, net.minecraft.core.BlockPos pos) {
-        return NicheSpecies.resolve(level, level.getBiome(pos));
+        return NicheSpecies.resolve(level, dev.primordia.neoforge.voyage.TerraChunks.nativeBiome(level, pos));
     }
 
     private static void commands(RegisterCommandsEvent e) {
@@ -54,7 +54,7 @@ public final class WildSpawning {
         ServerPlayer p = c.getSource().getPlayerOrException();
         ServerLevel level = p.serverLevel();
         var pos = p.blockPosition();
-        var biome = level.getBiome(pos);
+        var biome = dev.primordia.neoforge.voyage.TerraChunks.nativeBiome(level, pos);
         String biomeId = SpawnProbe.biomeId(biome);
         var habitat = habitat(level, pos);
         SpawnConditions cond = SpawnProbe.conditions(level, pos.getX(), pos.getZ(), pos.getY() - 16, pos.getY() + 8);

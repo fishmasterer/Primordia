@@ -65,6 +65,7 @@ public final class ClientJournal {
             default -> null;
         };
         if (token.equals("sneak")) k = net.minecraft.client.Minecraft.getInstance().options.keyShift;
+        if (token.equals("swaphands")) k = net.minecraft.client.Minecraft.getInstance().options.keySwapOffhand;
         return k == null ? token : k.getTranslatedKeyMessage().getString();
     }
 }

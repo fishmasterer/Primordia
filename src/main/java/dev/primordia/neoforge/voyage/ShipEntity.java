@@ -49,7 +49,9 @@ import java.util.function.BooleanSupplier;
  * any land stage ride along. W flies where the pilot looks, S backs off, A and D turn, jump climbs, and with no input
  * it hovers. With nobody at the helm it settles gently to the ground. Sneak-use by the owner opens the bay.
  *
- * <p>No weapons (plan decision 5). It never breaks a block. If it is destroyed, its cargo drops where it fell and the
+ * <p>The crew works the tools on its belt ({@link ShipTools}): the owner at the helm uses them all, the first passenger
+ * is the gunner and the second the operator. If it is destroyed, its cargo drops where it fell, the creatures
+ * aboard get out, and the
  * record remembers the wreck, so the pad can make it again for half the cost.
  */
 public class ShipEntity extends LivingEntity {
@@ -62,6 +64,14 @@ public class ShipEntity extends LivingEntity {
     private static final EntityDataAccessor<java.util.Optional<UUID>> DATA_OWNER = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.OPTIONAL_UUID);
     private static final EntityDataAccessor<Float> DATA_THRUST = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.FLOAT);
 
+    /** Hundredths of a unit in the tank, whether the Ward shield is up, and the bay slots creatures take: for the crew's belts. */
+    private static final EntityDataAccessor<Integer> DATA_ENERGY = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_WARD = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> DATA_LOAD = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+
+    /** The belt's cooldowns and who holds what (server). */
+    final ShipTools.State belt = new ShipTools.State();
+
     /** Client: whether the local pilot holds jump. Set by the client setup; the server never asks. */
     public static BooleanSupplier climbKey = () -> false;
     /** Set by the client: whether no screen is open (so the chart isn't asked for over itself). */
@@ -72,7 +82,7 @@ public class ShipEntity extends LivingEntity {
     private Hull hull = Hull.DART;
     private ShipDesign design = ShipDesign.starter(Hull.DART);
     private ShipRules.Stats stats = ShipRules.stats(design);
-    /** Seconds flown above the clouds with a Fuel scoop, toward its next unit (not saved: a minute at most). */
+    /** Seconds flown above the clouds with a Star scoop, toward its next unit (not saved: a minute at most). */
     int scooped;
     @Nullable private UUID owner;
     private int generation;
@@ -141,7 +151,7 @@ public class ShipEntity extends LivingEntity {
         setDesign(d);
         applyHull(false);
         setHealth(Math.max(1, share * getMaxHealth()));
-        for (int i = stats.rows() * 9; i < bay.getContainerSize(); i++) {
+        for (int i = itemSlots(); i < bay.getContainerSize(); i++) {
             ItemStack s = bay.removeItemNoUpdate(i);
             if (!s.isEmpty()) spawnAtLocation(s, 0.5f);
         }
@@ -168,6 +178,48 @@ public class ShipEntity extends LivingEntity {
         return entityData.get(DATA_THRUST);
     }
 
+    /** Hundredths of a unit in the tank, as the crew sees it. */
+    public int energyShown() {
+        return entityData.get(DATA_ENERGY);
+    }
+
+    void syncEnergy(int hundredths) {
+        entityData.set(DATA_ENERGY, hundredths);
+    }
+
+    public boolean wardUp() {
+        return entityData.get(DATA_WARD);
+    }
+
+    public void setWard(boolean up) {
+        entityData.set(DATA_WARD, up);
+    }
+
+    /** The bay slots the creatures aboard take, as the crew sees it. */
+    public int loadShown() {
+        return entityData.get(DATA_LOAD);
+    }
+
+    void syncLoad(int slots) {
+        entityData.set(DATA_LOAD, slots);
+    }
+
+    /** The bay slots left for items: the design's, less what the creatures aboard take. */
+    int itemSlots() {
+        return dev.primordia.core.voyage.SpecimenRules.itemSlots(stats.rows() * 9, Specimens.used(this));
+    }
+
+    /** Moves the stacks aboard to the front, so the last slots are free for {@code slots} more of creature. */
+    void packBay(int slots) {
+        int keep = itemSlots() - slots, free = 0;
+        for (int i = Math.max(0, keep); i < bay.getContainerSize(); i++) {
+            if (bay.getItem(i).isEmpty()) continue;
+            while (free < keep && !bay.getItem(free).isEmpty()) free++;
+            if (free >= keep) return; // the caller checked the room, so this doesn't happen
+            bay.setItem(free, bay.removeItemNoUpdate(i));
+        }
+    }
+
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
@@ -175,6 +227,9 @@ public class ShipEntity extends LivingEntity {
         b.define(DATA_DESIGN, "");
         b.define(DATA_OWNER, java.util.Optional.empty());
         b.define(DATA_THRUST, 0f);
+        b.define(DATA_ENERGY, 0);
+        b.define(DATA_WARD, false);
+        b.define(DATA_LOAD, 0);
     }
 
     @Override
@@ -265,10 +320,32 @@ public class ShipEntity extends LivingEntity {
             case 5 -> MenuType.GENERIC_9x5;
             default -> MenuType.GENERIC_9x6;
         };
+        int open = itemSlots();
         p.openMenu(new SimpleMenuProvider((id, inv, pl) -> new ChestMenu(type, id, inv, bay, rows) {
+            {
+                // The creatures aboard stand in the last slots: shown there, never taken or covered.
+                for (int i = open; i < rows * 9; i++) {
+                    var was = slots.get(i);
+                    ItemStack pane = Specimens.marker(ShipEntity.this, rows * 9 - 1 - i);
+                    var held = new net.minecraft.world.inventory.Slot(new SimpleContainer(pane), 0, was.x, was.y) {
+                        @Override
+                        public boolean mayPlace(ItemStack s) {
+                            return false;
+                        }
+
+                        @Override
+                        public boolean mayPickup(Player who) {
+                            return false;
+                        }
+                    };
+                    held.index = i;
+                    slots.set(i, held);
+                }
+            }
+
             @Override
             public boolean stillValid(Player who) {
-                return isAlive() && who.distanceToSqr(ShipEntity.this) < 64;
+                return isAlive() && who.distanceToSqr(ShipEntity.this) < 64 && itemSlots() == open;
             }
         }, Notify.text("voyage.ship.bay", design.name())));
     }
@@ -388,6 +465,7 @@ public class ShipEntity extends LivingEntity {
         if (level().isClientSide) return;
         float speed = (float) getDeltaMovement().length();
         entityData.set(DATA_THRUST, getControllingPassenger() == null ? 0f : Math.min(1f, 0.25f + speed / (float) (Deep.is(level()) ? dev.primordia.core.galaxy.DeepRules.perTick(design) : stats.perTick())));
+        ShipTools.tick((ServerLevel) level(), this);
         if ((tickCount + getId()) % 20 == 0) onSecond((ServerLevel) level());
     }
 
@@ -407,7 +485,7 @@ public class ShipEntity extends LivingEntity {
                 || source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) return false;
         if (source.getEntity() != null && hasPassenger(source.getEntity())) return false;
         // The Ward shield takes half off every hit, and the hull only mends once the fight has been quiet a while.
-        amount = dev.primordia.core.voyage.VoidRules.afterWard(amount, design.has(dev.primordia.core.voyage.ShipPart.WARD_SHIELD));
+        amount = dev.primordia.core.voyage.VoidRules.afterWard(amount, wardUp());
         lastHit = tickCount;
         return super.hurt(source, amount);
     }
@@ -434,9 +512,9 @@ public class ShipEntity extends LivingEntity {
     }
 
     /** Puts a stack in the hold's free room (the slots this design's bay has) and returns what didn't fit. */
-    ItemStack stow(ItemStack in) {
+    public ItemStack stow(ItemStack in) {
         ItemStack left = in.copy();
-        int slots = stats.rows() * 9;
+        int slots = itemSlots();
         for (int pass = 0; pass < 2 && !left.isEmpty(); pass++) {
             for (int i = 0; i < slots && !left.isEmpty(); i++) {
                 ItemStack s = bay.getItem(i);

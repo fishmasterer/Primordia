@@ -42,11 +42,13 @@ public final class DevShots {
     static final boolean SHIP = "ship".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=galaxy}: the galaxy map from the title screen, with a made-up team's stars: near, far and in flight. */
     static final boolean GALAXY = "galaxy".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=colony}: Hush from the same spot at each level, then both tabs of a colony's screen there. */
+    static final boolean COLONY = "colony".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=deeds}: the journal's Deeds tab, the philosophy's recap card and the map's line, from the title screen. */
     static final boolean DEEDS = "deeds".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=deep}: flying in the Deep, drawn from the title screen: beside home, coming to a planet, a warp and a black hole. */
     static final boolean DEEP = "deep".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY || DEEDS || DEEP;
+    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY || COLONY || DEEDS || DEEP;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -109,6 +111,10 @@ public final class DevShots {
         }
         if (HUTS) {
             huts(mc, c);
+            return;
+        }
+        if (COLONY) {
+            colony(mc, c);
             return;
         }
         if (GOODS) {
@@ -192,7 +198,7 @@ public final class DevShots {
                     net.minecraft.core.BlockPos.ZERO, mc.player.getGameProfile().getName(), 120, 200, 14, 2, 3, 2, 3, "", 2, 24, true, true, "nest.level.items", 100,
                     java.util.List.of("8 minecraft:bone_block 8", "16 minecraft:hay_block 9"), 3, 140, sampleRows(1, "Bramble", "Pip"), false, java.util.List.of("14 food", "12 minecraft:oak_log", "3 minecraft:leather"),
                     new dev.primordia.neoforge.network.OpenNestPayload.Home(new dev.primordia.core.nest.NestNeeds.Look(2, 2, 120, 1, 3, 3), false,
-                            java.util.List.of("settle 2 3", "food_days 10 2", "beds 1 3"), dev.primordia.neoforge.nest.NestYard.HELD))));
+                            java.util.List.of("settle 2 3", "food_days 10 2", "beds 1 3"), dev.primordia.neoforge.nest.NestYard.HELD, "FOSSIL|90|50|12|"))));
             case 560 -> shot(mc, "after-8-nest-screen");
             case 562 -> {
                 java.util.List<dev.primordia.neoforge.network.OpenCreaturesPayload.Row> rows = new java.util.ArrayList<>();
@@ -468,7 +474,8 @@ public final class DevShots {
         if (tick < 0 && !(mc.screen instanceof TitleScreen)) return;
         var design = dev.primordia.core.voyage.ShipDesign.starter(dev.primordia.core.voyage.Hull.DART)
                 .with(dev.primordia.core.voyage.ShipPart.SPRINT_DRIVE).with(dev.primordia.core.voyage.ShipPart.LONG_TANK)
-                .withTool(0, dev.primordia.core.voyage.ShipPart.PLATING);
+                .withTool(0, dev.primordia.core.voyage.ShipPart.PLATING)
+                .with(dev.primordia.core.voyage.ShipPart.PULSE_CANNON).with(dev.primordia.core.voyage.ShipPart.LIFT_BEAM);
         switch (++tick) {
             case 40 -> mc.setScreen(new ShipEditorScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(
                     net.minecraft.core.BlockPos.ZERO, design.encode(), java.util.List.of("outpost"), 3)));
@@ -485,9 +492,125 @@ public final class DevShots {
                 if (mc.screen instanceof ShipEditorScreen s) s.devShow(5, -1);
             }
             case 190 -> shot(mc, "ship-editor-scale-2");
-            case 200 -> mc.stop();
+            case 195 -> { if (mc.screen instanceof ShipEditorScreen s) s.devShow(6, -1); }
+            case 220 -> shot(mc, "ship-editor-belt");
+            case 225 -> mc.setScreen(new BeltShot());
+            case 250 -> shot(mc, "ship-belt-hud");
+            case 255 -> mc.setScreen(new SpecimenScreen(devSpecimens()));
+            case 280 -> shot(mc, "ship-specimens");
+            case 290 -> mc.stop();
             default -> {}
         }
+    }
+
+    private static dev.primordia.core.voyage.FoodWeb.Count life(String name, int n) {
+        return new dev.primordia.core.voyage.FoodWeb.Count(name, name, n);
+    }
+
+    static void colony(Minecraft mc, net.minecraft.client.multiplayer.ClientPacketListener c) {
+        final String hush = "primordia:hush";
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        // A colony of a made-up town, with every building on its plots and two rows of life in its land.
+        java.util.UUID town = new java.util.UUID(7, 7);
+        for (int l = 0; l < 4; l++) {
+            int level = l;
+            if (tick == 200 + l * 160) server.execute(() -> dev.primordia.neoforge.voyage.Climates.forTestsLevel(server, hush, level));
+            if (tick == 350 + l * 160) shot(mc, "colony-t" + l);
+        }
+        switch (tick) {
+            case 20 -> {
+                mc.options.hideGui = true;
+                mc.options.renderDistance().set(8);
+                c.sendCommand("gamemode spectator");
+                c.sendCommand("execute in primordia:hush run time set 6000");
+                server.execute(() -> {
+                    var level = server.getLevel(net.minecraft.resources.ResourceKey.create(Registries.DIMENSION, net.minecraft.resources.ResourceLocation.parse(hush)));
+                    var sp = server.getPlayerList().getPlayer(mc.player.getUUID());
+                    if (level == null || sp == null) return;
+                    level.getChunk(3, 3);
+                    int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 56, 56);
+                    sp.teleportTo(level, 56, y + 14, 56, 135, 18);
+                });
+            }
+            case 860 -> server.execute(() -> {
+                var B = dev.primordia.core.civ.TownBuilding.HOUSE;
+                var plots = dev.primordia.core.civ.CityPlan.plots(dev.primordia.core.voyage.ColonyRules.RINGS);
+                var kinds = java.util.List.of(B, dev.primordia.core.civ.TownBuilding.WORKSHOP, dev.primordia.core.civ.TownBuilding.TEMPLE, B,
+                        dev.primordia.core.civ.TownBuilding.WATCHTOWER, dev.primordia.core.civ.TownBuilding.MARKET, dev.primordia.core.civ.TownBuilding.GRANARY);
+                java.util.List<dev.primordia.core.civ.TownBuilding.Placed> built = new java.util.ArrayList<>();
+                for (int i = 0; i < kinds.size(); i++) built.add(new dev.primordia.core.civ.TownBuilding.Placed(kinds.get(i), plots.get(i), new java.util.UUID(1, i), i < 6));
+                int[] vent = dev.primordia.neoforge.voyage.Climates.vents(server, hush).get(0);
+                var o = dev.primordia.core.voyage.Outpost.found(town, hush, hush, vent[0] + 14, 80, vent[1], 0).withBuildings(built).worked(5, 0).withSells("primordia:selke");
+                dev.primordia.neoforge.voyage.Voyage.Data.get(server).putOutpost(o);
+                java.util.Map<dev.primordia.core.voyage.FoodWeb.Size, java.util.List<dev.primordia.core.voyage.FoodWeb.Count>> plants = new java.util.EnumMap<>(dev.primordia.core.voyage.FoodWeb.Size.class);
+                plants.put(dev.primordia.core.voyage.FoodWeb.Size.SMALL, java.util.List.of(life("Poppy", 9), life("Cornflower", 12)));
+                plants.put(dev.primordia.core.voyage.FoodWeb.Size.BUSH, java.util.List.of(life("Azalea", 8), life("Rose Bush", 8)));
+                plants.put(dev.primordia.core.voyage.FoodWeb.Size.TREE, java.util.List.of(life("Oak", 10), life("Birch", 8)));
+                dev.primordia.neoforge.voyage.Climates.forTestsForget(server, hush);
+                dev.primordia.neoforge.voyage.Climates.forTestsCensus(server, o, new dev.primordia.core.voyage.FoodWeb.Census(plants,
+                        java.util.List.of(life("Cow", 5), life("Sheep", 4), life("Longneck", 6)), java.util.List.of(life("Wolf", 4)), 1, 0));
+                for (var d : new dev.primordia.core.voyage.Climate.Device[]{dev.primordia.core.voyage.Climate.Device.AIR_PUMP, dev.primordia.core.voyage.Climate.Device.AIR_PUMP,
+                        dev.primordia.core.voyage.Climate.Device.HEATER}) dev.primordia.neoforge.voyage.Climates.forTestsDevice(server, hush, d);
+                dev.primordia.neoforge.voyage.Climates.forTestsSet(server, hush, 34, 46, 0);
+                dev.primordia.neoforge.voyage.Empires.stored(server, town, hush);
+                dev.primordia.neoforge.voyage.Empires.forTestsAgeStore(server, town, hush, 3);
+                var tag = dev.primordia.neoforge.voyage.ColonyDesk.screen(server, o);
+                mc.execute(() -> mc.setScreen(new ColonyScreen(tag)));
+            });
+            case 900 -> shot(mc, "colony-screen-colony");
+            case 905 -> { if (mc.screen instanceof ColonyScreen s) s.show(true); }
+            case 930 -> shot(mc, "colony-screen-planet");
+            case 940 -> mc.stop();
+            default -> {}
+        }
+    }
+
+    /** The belt as a Dart's, a Hauler's and an Ark's crew see it, one above the other on a plain sky: no world is open here. */
+    private static final class BeltShot extends net.minecraft.client.gui.screens.Screen {
+        BeltShot() {
+            super(net.minecraft.network.chat.Component.empty());
+        }
+
+        @Override
+        public void render(net.minecraft.client.gui.GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+            g.fillGradient(0, 0, width, height, 0xFF20304C, 0xFF6A88A0);
+            var P = dev.primordia.core.voyage.ShipPart.of(dev.primordia.core.voyage.ShipPart.Slot.BELT);
+            var hulls = dev.primordia.core.voyage.Hull.values();
+            for (int i = 0; i < hulls.length; i++) {
+                var d = dev.primordia.core.voyage.ShipDesign.starter(hulls[i]);
+                for (int k = 0; k < Math.min(P.size(), dev.primordia.core.voyage.BeltRules.slots(hulls[i])); k++) d = d.with(P.get(k));
+                g.pose().pushPose();
+                g.pose().translate(0, -i * 40, 0);
+                BeltClient.draw(g, d, i, java.util.Map.of(d.belt().get(2), 0.6f), i == 2 ? 80 : 245, 300, i != 1, i * 6, 27, 0x368CA0);
+                g.pose().popPose();
+            }
+        }
+    }
+
+    private static net.minecraft.nbt.CompoundTag devSpecimens() {
+        var t = new net.minecraft.nbt.CompoundTag();
+        var aboard = new net.minecraft.nbt.ListTag();
+        var stored = new net.minecraft.nbt.ListTag();
+        for (String[] s : new String[][]{{"Pig", "3", ""}, {"Mossback", "6", "mine"}}) {
+            var c = new net.minecraft.nbt.CompoundTag();
+            c.putUUID("Id", java.util.UUID.randomUUID());
+            c.putString("Name", s[0]);
+            c.putInt("Slots", Integer.parseInt(s[1]));
+            c.putBoolean("Mine", !s[2].isEmpty());
+            aboard.add(c);
+        }
+        for (String n : new String[]{"Thistle", "Burr", "Old Long-tooth"}) {
+            var c = new net.minecraft.nbt.CompoundTag();
+            c.putUUID("Id", java.util.UUID.randomUUID());
+            c.putString("Name", n);
+            stored.add(c);
+        }
+        t.put("Aboard", aboard);
+        t.put("Stored", stored);
+        t.putInt("Used", 12);
+        t.putInt("Slots", 27);
+        return t;
     }
 
     static void galaxy(Minecraft mc) {

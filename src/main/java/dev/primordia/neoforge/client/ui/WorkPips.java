@@ -43,6 +43,9 @@ public final class WorkPips {
         return Tidepool.tr("journal.pack.job." + role);
     }
 
+    /** A fourth pip, which only long service gives, crowns all three with light. */
+    private static final int CROWN = 0xFFFFF3C4;
+
     /** Three round pips, {@code n} of them lit. */
     public static void draw(GuiGraphics g, int n, int x, int y, int on, int off) {
         for (int k = 0; k < NestRoles.MAX_PIPS; k++) {
@@ -50,6 +53,7 @@ public final class WorkPips {
             g.fill(px + 1, y, px + 4, y + 1, c);
             g.fill(px, y + 1, px + 5, y + 4, c);
             g.fill(px + 1, y + 4, px + 4, y + 5, c);
+            if (n > NestRoles.MAX_PIPS) g.fill(px + 1, y + 1, px + 3, y + 3, CROWN);
         }
     }
 
@@ -75,6 +79,6 @@ public final class WorkPips {
 
     /** "Gatherer 3 of 3, Hauler 2 of 3": for the narrator and tooltips. */
     public static String words(List<NestRoles.Rating> ratings) {
-        return String.join(", ", ratings.stream().map(r -> name(r.role()) + " " + Tidepool.tr("of", r.pips(), NestRoles.MAX_PIPS)).toList());
+        return String.join(", ", ratings.stream().map(r -> name(r.role()) + " " + Tidepool.tr("of", r.pips(), Math.max(r.pips(), NestRoles.MAX_PIPS))).toList());
     }
 }
