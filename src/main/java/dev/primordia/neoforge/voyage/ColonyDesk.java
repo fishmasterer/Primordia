@@ -58,7 +58,7 @@ public final class ColonyDesk {
         Net.send(p, new Show(screen(p.server, Outposts.current(p.server, o))));
     }
 
-    /** {@code collect} takes the spice, {@code sell} sets the post the route sells to (none for ""), {@code home} goes home. */
+    /** {@code collect} takes the spice, {@code sell} sets the post the route sells to (none for ""), {@code home} goes home, {@code tint} colours the sky and water. */
     public static boolean act(ServerPlayer p, BlockPos pos, String act, String arg) {
         Optional<Outpost> found = Outposts.at(p.server, Voyage.dim(p.level()), pos);
         if (found.isEmpty() || !Outposts.friend(p, found.get()) || p.distanceToSqr(pos.getCenter()) > Voyage.REACH * Voyage.REACH * 2) return false;
@@ -68,6 +68,9 @@ public final class ColonyDesk {
             case "sell" -> {
                 if (!arg.isEmpty() && Empires.postEmpire(p.server, arg).isEmpty()) return false;
                 Voyage.Data.get(p.server).putOutpost(o.withSells(arg));
+            }
+            case "tint" -> {
+                if (!Tinting.choose(p, o, arg)) return false;
             }
             case "home" -> {
                 if (p.isPassenger()) p.stopRiding();
@@ -142,6 +145,8 @@ public final class ColonyDesk {
             t.put("Posts", posts);
         });
         t.putString("Sells", o.sells());
+        // Only offered where it may be used.
+        if (Tinting.refusal(server, o).isEmpty()) t.putIntArray("Tint", new int[]{w.tint.sky(), w.tint.water(), w.tint.strength()});
         ListTag plots = new ListTag();
         for (var b : o.buildings()) {
             CompoundTag e = new CompoundTag();

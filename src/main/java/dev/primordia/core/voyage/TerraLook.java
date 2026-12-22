@@ -92,6 +92,13 @@ public enum TerraLook {
         return levels.get(Math.max(0, Math.min(2, region)) * 3 + Math.max(1, Math.min(3, level)) - 1);
     }
 
+    /** Every air this look has at a level and below, each once, the lowest level's first: a new level adds to the end. */
+    public List<String> allowed(int level) {
+        java.util.Set<String> out = new java.util.LinkedHashSet<>();
+        for (int l = 1; l <= Math.min(3, level); l++) for (int region = 0; region <= 2; region++) out.add(at(l, region).biome());
+        return List.copyOf(out);
+    }
+
     /** What a generated planet turns into, by what kind of world it is; empty for a kind that has no say. */
     public static java.util.Optional<TerraLook> ofKind(String kind) {
         return java.util.Optional.ofNullable(switch (kind) {
