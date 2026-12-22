@@ -49,7 +49,9 @@ public final class CreatureMoves {
         for (CreatureEntity c : pack(p)) rows.add(row(OpenCreaturesPayload.PACK, c));
         rows.addAll(nestRows(p, nest));
         CreatureStorage.get(p.server).nameUnnamed(p.getUUID());
-        for (CompoundTag t : CreatureStorage.get(p.server).of(p.getUUID())) rows.add(row(t));
+        for (CompoundTag t : CreatureStorage.get(p.server).of(p.getUUID())) rows.add(row(OpenCreaturesPayload.STORAGE, t));
+        for (var r : CreatureStorage.get(p.server).recovering(p.getUUID()))
+            if (r.nest() == null) rows.add(row(OpenCreaturesPayload.STORAGE, r.creature).recovering(r.clock()));
         return rows;
     }
 
@@ -90,6 +92,11 @@ public final class CreatureMoves {
                 else rows.add(new Row(OpenCreaturesPayload.NEST, id, kept.name(), kept.body(), 1, false, kept.working()).service(kept.days()));
             });
         }
+        // Fainted ones getting well here: a resident in its own place, one from the pack after them.
+        if (owner) for (var r : Fainting.at(p.server, p.getUUID(), net.minecraft.core.GlobalPos.of(level.dimension(), nest.getBlockPos()))) {
+            rows.removeIf(w -> w.id().equals(r.id()));
+            rows.add(row(OpenCreaturesPayload.NEST, r.creature).recovering(r.clock()));
+        }
         return rows;
     }
 
@@ -115,12 +122,17 @@ public final class CreatureMoves {
         return new Row(place, c.getUUID(), c.getName().getString(), c.genome(), c.getHealth() / Math.max(1, c.getMaxHealth()), true).service(c.work.days());
     }
 
-    private static Row row(CompoundTag t) {
+    /** A saved creature's name: its own, or else its species'. */
+    static String nameOf(CompoundTag t) {
+        return row(OpenCreaturesPayload.STORAGE, t).name();
+    }
+
+    private static Row row(int place, CompoundTag t) {
         var summary = CreatureRecord.summary(t);
         var genome = summary.genome().flatMap(g -> GenomeCodecs.GENOME.parse(NbtOps.INSTANCE, g).result());
         String name = t.getString(CreatureEntity.TAG_GIVEN_NAME);
         if (name.isEmpty()) name = genome.map(dev.primordia.core.genome.Genome::name).orElse("?");
-        return new Row(OpenCreaturesPayload.STORAGE, t.getUUID("UUID"), name, genome, -1, true).service(summary.nestDays()); // stored: health not shown
+        return new Row(place, t.getUUID("UUID"), name, genome, -1, true).service(summary.nestDays()); // stored: health not shown
     }
 
     /** A move from the Creatures tab. Refusals are told on the action bar; the tab is sent again either way. */
@@ -216,7 +228,8 @@ public final class CreatureMoves {
     /** Does the move; returns null, or the lang key of why it can't be done. */
     @Nullable
     public static String tryMove(ServerPlayer p, NestBlockEntity nest, UUID id, int from, int to) {
-        if (to == OpenCreaturesPayload.WILD) return release(p, nest, id, from);
+        if (to == OpenCreaturesPayload.WILD) return Fainting.recovers(p.server, p.getUUID(), id) ? "nest.creatures.recovering" : release(p, nest, id, from);
+        if (Fainting.recovers(p.server, p.getUUID(), id)) return "nest.creatures.recovering";
         ServerLevel level = p.serverLevel();
         CreatureStorage storage = CreatureStorage.get(p.server);
         boolean toNest = to == OpenCreaturesPayload.NEST, toPack = to == OpenCreaturesPayload.PACK, toStorage = to == OpenCreaturesPayload.STORAGE;

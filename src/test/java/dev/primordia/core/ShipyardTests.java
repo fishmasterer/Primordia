@@ -8,10 +8,12 @@ import dev.primordia.core.voyage.ShipPart;
 import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.ShipRules;
 import dev.primordia.core.voyage.VoidRules;
+import dev.primordia.core.voyage.ship.CrewRights;
 import dev.primordia.core.voyage.ship.FlightCheck;
 import dev.primordia.core.voyage.ship.FlightCheck.Aboard;
 import dev.primordia.core.voyage.ship.FlightCheck.Code;
 import dev.primordia.core.voyage.ship.FlightCheck.Issue;
+import dev.primordia.core.voyage.ship.HangarRules;
 import dev.primordia.core.voyage.ship.ModuleKind;
 import dev.primordia.core.voyage.ship.ModuleSkin;
 import dev.primordia.core.voyage.ship.ModuleVariant;
@@ -21,6 +23,7 @@ import dev.primordia.core.voyage.ship.PowerSystem;
 import dev.primordia.core.voyage.ship.ShipBody;
 import dev.primordia.core.voyage.ship.ShipClass;
 import dev.primordia.core.voyage.ship.ShipCost;
+import dev.primordia.core.voyage.ship.ShipJob;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.core.voyage.ship.ShipLayout.Placed;
 import dev.primordia.core.voyage.ship.ShipStats;
@@ -55,6 +58,7 @@ public final class ShipyardTests {
         power();
         numbersMove();
         costs();
+        dryDock();
         snapping();
         models();
         records();
@@ -493,6 +497,120 @@ public final class ShipyardTests {
         check("a rebuilt ship gives back only what was paid for it", ShipCost.refit(plated, ShipLayout.empty("x"), again.owed()).back().equals(ShipCost.rebuild(plated)));
         check("what is added after that comes back in full", ShipCost.refit(plated.with(ShipPart.SURVEY_SCANNER), ShipLayout.empty("x"), again.owed()).back().entrySet().stream()
                 .allMatch(e -> e.getValue() == ShipCost.rebuild(plated).getOrDefault(e.getKey(), 0) + ShipPart.SURVEY_SCANNER.cost.getOrDefault(e.getKey(), 0)));
+    }
+
+    // ---- the dry dock and the hangar --------------------------------------------------------------------------
+
+    /** Any ship: a starter with modules put on at random, and tools. */
+    private static ShipLayout anyShip(Random rnd) {
+        ShipLayout l = rnd.nextInt(8) == 0 ? ShipLayout.empty("Bare") : ShipLayout.starter(Hull.values()[rnd.nextInt(3)]);
+        for (int k = rnd.nextInt(8); k > 0; k--) {
+            List<Placed> at = Snap.points(l, Modules.BUNDLED.get(rnd.nextInt(Modules.BUNDLED.size())), rnd.nextInt(4), rnd.nextBoolean());
+            if (!at.isEmpty()) l = l.place(at.get(rnd.nextInt(at.size())));
+        }
+        for (ShipPart tool : ShipPart.of(ShipPart.Slot.BELT)) if (tool != ShipPart.WARD_SHIELD && rnd.nextInt(5) == 0) l = l.withBelt(l.belt().size(), tool);
+        return l;
+    }
+
+    static void dryDock() {
+        UUID me = new UUID(1, 1);
+        ShipLayout plated = DART.with(ShipPart.PLATING);
+        ShipJob job = ShipJob.refit(DART, plated, me);
+        check("one module more is one step", job.steps().size() == 1 && job.steps().get(0).on() && job.missing().equals(Map.of("minecraft:iron_ingot", 10)));
+        check("half of what it needs leaves the rest missing", job.with(Map.of("minecraft:iron_ingot", 4)).missing().equals(Map.of("minecraft:iron_ingot", 6)));
+        check("a name or paint is nothing to build", ShipJob.refit(DART, DART.withName("Other").withPaint(1, 2), me).finished());
+        ShipJob back = ShipJob.refit(plated, DART, me);
+        check("taking off needs nothing", back.missing().isEmpty() && back.next().end(Map.of()).back().equals(Map.of("minecraft:iron_ingot", 10)));
+
+        Random rnd = new Random(21);
+        boolean order = true, shows = true;
+        for (int n = 0; n < 200; n++) {
+            ShipJob j = ShipJob.refit(anyShip(rnd), anyShip(rnd), me);
+            boolean on = false;
+            Placed last = null;
+            for (ShipJob.Step s : j.steps()) {
+                order &= !on || s.on();
+                if (s.on() && s.module() != null) {
+                    if (last != null) order &= s.module().y() > last.y() || s.module().y() == last.y() && (s.module().z() > last.z()
+                            || s.module().z() == last.z() && Math.abs(s.module().x() - 2) >= Math.abs(last.x() - 2));
+                    last = s.module();
+                }
+                on |= s.on();
+            }
+            shows &= j.shown().modules().equals(j.from().modules());
+            for (int k = j.steps().size(); k > 0; k--) {
+                int was = j.shown().modules().size() + j.shown().belt().size();
+                ShipJob.Step s = j.steps().get(j.done());
+                j = j.next();
+                int now = j.shown().modules().size() + j.shown().belt().size();
+                // The Ward shield's module brings its tool with it.
+                shows &= s.on() ? now > was : now < was;
+            }
+            shows &= j.finished() && j.shown().modules().equals(j.to().modules()) && ShipCost.of(j.shown()).equals(ShipCost.of(j.to()));
+        }
+        check("what comes off comes off first, then it goes up from the bottom, the back and the middle", order);
+        check("the ship shown goes one step at a time from the old one to the new", shows);
+
+        // Jobs of every kind, finished, stopped halfway, short of items and wrecked: the purse always agrees with ShipCost.
+        boolean exact = true, stopped = true, never = true;
+        Map<String, Integer> purse = new HashMap<>();
+        ShipRecord r = null;
+        for (int i = 0; i < 1500; i++) {
+            Map<String, Integer> before = new HashMap<>(purse), want = new HashMap<>();
+            ShipLayout to = r != null && r.wrecked() ? r.design() : anyShip(rnd);
+            ShipJob j = r == null ? ShipJob.fresh(to, me) : r.wrecked() ? ShipJob.wreck(to, me) : ShipJob.refit(r.design(), to, me);
+            Map<String, Integer> owed = r == null ? Map.of() : r.owed();
+            boolean stop = rnd.nextInt(4) == 0;
+            int until = stop ? rnd.nextInt(j.steps().size() + 1) : Integer.MAX_VALUE;
+            while (!j.finished() && j.done() < until) {
+                Map<String, Integer> found = new HashMap<>();
+                j.missing().forEach((k, n) -> found.put(k, rnd.nextInt(3) == 0 ? rnd.nextInt(n + 1) : n)); // a chest that doesn't always have it all
+                found.forEach((k, n) -> purse.merge(k, -n, Integer::sum));
+                j = j.with(found);
+                if (j.missing().isEmpty()) j = j.next();
+                else if (rnd.nextInt(50) == 0) until = j.done(); // given up on while it waits
+            }
+            if (j.finished() && !stop) {
+                ShipJob.End e = j.end(owed);
+                e.back().forEach((k, n) -> purse.merge(k, n, Integer::sum));
+                ShipCost.Change c = r == null ? new ShipCost.Change(ShipCost.of(to), Map.of(), Map.of())
+                        : r.wrecked() ? new ShipCost.Change(ShipCost.rebuild(to), Map.of(), ShipCost.owed(to)) : ShipCost.refit(r.design(), to, owed);
+                c.pay().forEach((k, n) -> want.merge(k, -n, Integer::sum));
+                c.back().forEach((k, n) -> want.merge(k, n, Integer::sum));
+                exact &= e.owed().equals(c.owed());
+                r = (r == null ? ShipRecord.fresh(me, to) : r).withBody(new UUID(2, i)).withDesign(to).withOwed(e.owed());
+            } else {
+                j.taken().forEach((k, n) -> purse.merge(k, n, Integer::sum));
+                stopped &= sameItems(before, purse);
+            }
+            before.forEach((k, n) -> want.merge(k, n, Integer::sum));
+            exact &= sameItems(want, purse);
+            if (r != null && rnd.nextInt(6) == 0) r = r.wreck();
+            else if (r != null && rnd.nextInt(10) == 0) {
+                HangarRules.scrap(r).forEach((k, n) -> purse.merge(k, n, Integer::sum));
+                r = null;
+            }
+            never &= purse.values().stream().allMatch(n -> n <= 0);
+        }
+        check("a finished job takes and gives what the refit costs, to the item", exact);
+        check("a stopped one gives back everything it took", stopped);
+        check("jobs, wrecks and scrapping never make items", never);
+        check("a wreck scraps for nothing", HangarRules.scrap(ShipRecord.fresh(me, plated).wreck()).isEmpty());
+        check("a ship scraps for what it cost", HangarRules.scrap(ShipRecord.fresh(me, plated)).equals(ShipCost.of(plated)));
+        check("three ships, four at rank 5, five at rank 8", HangarRules.slots(1) == 3 && HangarRules.slots(4) == 3 && HangarRules.slots(5) == 4 && HangarRules.slots(8) == 5 && HangarRules.slots(12) == 5);
+
+        UUID friend = new UUID(1, 2), other = new UUID(1, 3);
+        CrewRights c = CrewRights.MINE;
+        check("a ship is only its owner's at first", c.mayFly(me, me, true) && c.mayRebuild(me, me, true) && !c.mayFly(friend, me, true) && !c.mayRebuild(friend, me, true));
+        c = c.withFly(CrewRights.Access.TEAM).withRebuild(CrewRights.Access.NAMED).with(other, "Other");
+        check("the team may fly, and the named may rebuild", c.mayFly(friend, me, true) && !c.mayFly(friend, me, false) && !c.mayRebuild(friend, me, true) && c.mayRebuild(other, me, false));
+        check("a name taken off is gone", !c.without(other).mayRebuild(other, me, true));
+    }
+
+    private static boolean sameItems(Map<String, Integer> a, Map<String, Integer> b) {
+        java.util.Set<String> all = new java.util.HashSet<>(a.keySet());
+        all.addAll(b.keySet());
+        return all.stream().allMatch(k -> a.getOrDefault(k, 0).equals(b.getOrDefault(k, 0)));
     }
 
     // ---- building ---------------------------------------------------------------------------------------------

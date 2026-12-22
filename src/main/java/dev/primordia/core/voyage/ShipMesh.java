@@ -210,6 +210,12 @@ public final class ShipMesh {
         return new double[]{0, 0.6, 0};
     }
 
+    /** The middle of a module's cell on a ship, in blocks from its foot, whether the ship has the module or not. */
+    public static double[] middle(ShipLayout l, Placed p) {
+        float[] o = model(l).origin(), s = spot(p, 8 * ShipLayout.SCALE, 8 * ShipLayout.SCALE, 8 * ShipLayout.SCALE);
+        return new double[]{(s[0] + o[0]) / 16.0, (s[1] + o[1]) / 16.0, (s[2] + o[2]) / 16.0};
+    }
+
     /** A tool's faces in its mount's cell: out of the front of a hardpoint, under a tool mount, or under a cockpit's side. */
     private static List<Face> onMount(ShipPart tool, Placed mount, int nth) {
         List<Face> own = partFaces(tool).stream().filter(f -> f.box().x0() + f.box().x1() >= 0).toList(); // one of a pair

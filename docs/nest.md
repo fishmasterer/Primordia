@@ -91,6 +91,17 @@ https://claude.ai/artifact/BYR5hSsrvKFkVpKR7vAvM6). Built in steps; this file gr
   and draws motes along the edge while you hold the Bone Whistle or have a Nest screen open.
 - A Straw Bed is crafted from three wheat over three sticks.
 
+## Fainting
+
+A player's own creature that nobody gets up in time faints (`CreatureEntity.downedUnrescued`, `nest/Fainting`), also when
+it falls out of the world. The whole saved creature is kept in `CreatureStorage`'s own `Recovering` list with the Nest it
+recovers at: a resident's own, else the home Nest, else none (Storage). `core/nest/Recovery` has the numbers: a day and
+20 food at a Nest, half the time with a fed Healer, two days for nothing in Storage. It works from the `NestLedger`, so
+no chunk is loaded for it; the creature is put back once its Nest is loaded and its owner is in the world. A resident
+keeps its place and its pin (`NestJobs.barred` keeps it from work). The hours slept through at that Nest count. A camp
+pays from the tribe's food. `permanentDeath` in `primordia-nest-server.toml`, or a Hardcore world, brings back dying for
+good, with the boss-fight mercy of `CreatureEntity.spared`. Tribe members, wild creatures and rivals never faint.
+
 ## Field skills in the pack
 
 `core/companion/FieldSkills` (rules and numbers) and `nest/PackSkills` (the world side, once a second per player). A

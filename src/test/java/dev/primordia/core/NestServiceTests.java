@@ -7,6 +7,7 @@ import dev.primordia.core.nest.NestScouting;
 import dev.primordia.core.nest.NestScouting.Kind;
 import dev.primordia.core.nest.NestScouting.Sight;
 import dev.primordia.core.nest.NestService;
+import dev.primordia.core.nest.Recovery;
 import dev.primordia.core.sim.Roles;
 
 import java.util.List;
@@ -22,6 +23,26 @@ public final class NestServiceTests {
             failed++;
             System.out.println("FAIL: " + what);
         }
+    }
+
+    private static void recovery() {
+        var one = Recovery.atNest(Recovery.TICKS, 0, 20, 100);
+        check("the first food at once", one.took() == 1 && one.left() == Recovery.TICKS - 20 && !one.waits());
+        check("nothing without food", Recovery.atNest(Recovery.TICKS, 0, 20, 0).equals(new Recovery.State(Recovery.TICKS, 0, 0, true)));
+        var all = Recovery.atNest(Recovery.TICKS, 0, Recovery.TICKS * 2, 100);
+        check("a day and 20 food: " + all, all.done() && all.took() == Recovery.FOOD);
+        int left = Recovery.TICKS, eaten = 0, took = 0, steps = 0;
+        while (left > 0) {
+            var s = Recovery.atNest(left, eaten, 20, 100);
+            left = s.left();
+            eaten = s.eaten();
+            took += s.took();
+            steps++;
+        }
+        check("the same in small steps: " + took + " " + steps, took == Recovery.FOOD && steps == Recovery.TICKS / 20);
+        var some = Recovery.atNest(Recovery.TICKS, 0, Recovery.TICKS, 5);
+        check("stops where the food ends: " + some, some.waits() && some.took() == 5 && some.left() == Recovery.TICKS * 3 / 4);
+        check("twice as long in Storage", Recovery.intoStorage(Recovery.TICKS) == Recovery.STORAGE_TICKS && Recovery.intoStorage(10) == 20);
     }
 
     private static void fieldSkills() {
@@ -72,6 +93,7 @@ public final class NestServiceTests {
         check("junk is no lead", Sight.parse("").isEmpty() && Sight.parse("CAKE|1|2|3|").isEmpty() && Sight.parse("FOSSIL|a|2|3|").isEmpty());
         check("a better Scout sees farther", NestScouting.range(1) == 64 && NestScouting.range(3) == 128 && NestScouting.range(4) > NestScouting.range(3));
         fieldSkills();
+        recovery();
         System.out.println("Nest service tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }

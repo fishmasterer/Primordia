@@ -1,7 +1,7 @@
 # The Shipyard: ships built from modules
 
 A ship is a grid of modules: cockpit, reactor, drive, engines, holds and so on. The Shipyard is the screen the Launch
-Pad opens to build it. The design is https://claude.ai/artifact/LNmsbNXS6V5q6TzSxsTiEG; these are its steps 1 and 2.
+Pad opens to build it. The design is https://claude.ai/artifact/LNmsbNXS6V5q6TzSxsTiEG; these are its steps 1 to 3.
 
 ![A class C ship in the Shipyard](shipyard-class-c.png)
 
@@ -16,7 +16,10 @@ Pad opens to build it. The design is https://claude.ai/artifact/LNmsbNXS6V5q6TzS
 | Drawing | `ShipMesh.of(layout)`, `ModuleSkin`, `client/ShipClient` |
 | Classes, the body, power | `ShipClass`, `ShipBody`, `PowerRules` |
 | The screen | `client/ShipEditorScreen`, `ShipModuleList`, `ShipPreview` |
-| Refit on the server | `Voyage.refit` |
+| Asking for a ship on the server | `Voyage.build` |
+| The dry dock | `ShipJob` (pure), `voyage/DryDock`, `client/DryDockScreen`, `DryDockArm` |
+| Ship Plans | `voyage/ShipPlans` |
+| The hangar, crew rights | `HangarRules`, `CrewRights` (pure), `voyage/Hangars`, `client/ShipCrewScreen` |
 
 ## The grid
 
@@ -52,7 +55,7 @@ of the old parts, has exactly the hull, speed, cargo, seats and energy it had be
 
 `FlightCheck.of(layout, found, now, aboard)` runs live in the screen and again on the server.
 
-- **Errors stop a refit**: no cockpit, reactor, drive, cell, engine, bay door or gear; two of something a ship has one
+- **Errors stop a build**: no cockpit, reactor, drive, cell, engine, bay door or gear; two of something a ship has one
   of; a loose module; a module outside the class's box, or of a higher class than the reactor; gear that can't carry the mass; too little energy for the drive's
   longest hop; a module or tool you haven't found; more tools than belt slots.
 - **Warnings don't**: short of power, too few seats, a blocked engine, hardpoint or door, no shield, cargo that won't fit.
@@ -69,6 +72,57 @@ taken off. The server works it out from the layout it saved, never from the clie
 are free. A wrecked ship is made again for half its worth, as before.
 Its record then keeps the half nobody paid (`ShipRecord.owed`), and modules that come off settle that before anything is
 given back. Without it, wrecking and stripping a ship over and over would make items.
+
+## The dry dock
+
+Build starts a job at the pad (`ShipJob`: the ship as it was, the ship wanted, steps done, items taken, who pressed Build).
+
+- One module every 2 seconds (`dryDockSeconds` in the config, 0 to 60; 0 builds at once and only with everything at hand).
+  What comes off goes first, then the rest goes on from the bottom, the back and the middle outwards, then the belt.
+- Items come from containers within 4 blocks of the pad, nearest first, then from the builder within reach. Any block with
+  NeoForge's item handler and more than 9 slots counts, so furnaces, hoppers and crafters are left alone, and so is every
+  item with a name, an enchantment or other data of its own.
+- Short of something, the job waits, tells the builder once, and looks again every second.
+- Until it is done the record keeps the old design; the body only shows how far it is. Nobody can board, fly, recall or
+  harm it. The pad opens a screen with the progress and Stop.
+- Stop, or a broken pad, puts the ship back as it was and gives back everything taken: chests, then the builder, then on
+  the pad. A new ship that is stopped is gone, and the one it replaced comes out again. A wreck is a wreck again.
+- What comes off a ship is counted against what goes on, and the rest is given back when the job ends, not on the way.
+- Jobs are saved. A job whose pad isn't loaded waits.
+
+Items are never made or lost: `ShipyardTests.dryDock` runs 1500 random jobs, some stopped, short or of a wreck, and checks
+the balance against `ShipCost` each time. The arm is drawn with the ship (`DryDockArm`), so the pad needs no renderer.
+
+![A ship half built](shipyard-half-built.png)
+
+## Ship Plans
+
+A `ship_plan` holds a share code and its author (component `primordia:ship_plan`). Write plan in the Shipyard takes one paper;
+crafting a plan with paper copies it. Used on a pad, or picked in the Ships list, it becomes the design being worked on.
+The code in an item is never trusted: `ShipPlans.read` decodes it like a pasted one, and Build checks it like any other.
+
+## The hangar
+
+A player owns up to 3 ships, 4 from rank 5 and 5 from rank 8, wrecks included. One is out.
+
+- `Voyage.Data.ship(player)` is the ship that is out, so the rest of the game knows nothing of hangars. The others are
+  `Hangars.Stowed`: the record, the cargo, the specimens, the hull and the power sharing.
+- Swapping needs the ship that is out on your own pad with nobody aboard, or a wreck. A new ship is a job, and the one that
+  is out goes to the hangar when it starts.
+- Scrapping gives back what the ship is worth less what it owes, nothing for a wreck, and is refused while anything is aboard.
+- The screen names a ship by its place and its code, and the server refuses when they no longer agree.
+
+![The Ships list](shipyard-hangar.png)
+
+## Who may fly and rebuild it
+
+The owner sets both for each ship: only me, my team, or named players (up to 16, by name, who have to be online to be
+added). Whoever has the helm flies on the owner's ship: its energy, drive, unlocks and pad. The Deep keeps ships by owner
+too. Charting and first landings still go to the people aboard. A friend who may rebuild sneaks and uses the ship on its pad;
+they pay, and what comes off goes to the chests or to them. They can't start, swap or scrap ships. When a right is taken
+back in flight, the helm goes to the owner, or to the next one aboard who may fly. The pad doesn't call a ship back from
+under a friend who has the helm, or from another world with anyone aboard. A friend who leaves the server gets off first,
+so the ship stays in the world and doesn't go with them.
 
 ## Adding a module
 
@@ -92,7 +146,7 @@ still asks for a `ShipPart`.
 
 `ShipLayout.encode()` is one line, on the ship's record, on its body and in Copy:
 `m1|name|hull paint,trim paint|tool,tool|module=cells;module=cells`. `decode` also reads every design from before modules.
-`primordia_voyage` is at version 4: the step from 3 turns each record's hull and design into a layout. The conversion
+`primordia_voyage` is at version 5: the step from 4 puts each owner's one ship in a hangar, and the one from 3 turns each record's hull and design into a layout. The conversion
 gives the same ship every time, so a body in an unloaded chunk and its record agree.
 
 ## The body in the world
@@ -139,10 +193,10 @@ engine station.
 
 ## Seats
 
-The owner has the helm. Everyone else gets the first free seat and can move on with B: the second seat is the gunner, the
+The owner has the helm, or a friend who may fly the ship if they sit down first. Everyone else gets the first free seat and can move on with B: the second seat is the gunner, the
 third the operator, and the last is the engineer's on a ship with an engine station. The engineer has no tools.
 
 ## Later
 
-Building from nearby chests, Ship Plans and several ships are step 3. Empire lines and salvage are step 4, rooms and docking
+Empire lines and salvage are step 4, rooms and docking
 step 5. Sky approved all of them on 22 December 2026.
