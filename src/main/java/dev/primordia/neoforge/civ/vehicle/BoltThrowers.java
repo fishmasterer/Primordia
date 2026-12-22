@@ -1,7 +1,10 @@
 package dev.primordia.neoforge.civ.vehicle;
 
 import dev.primordia.core.civ.vehicle.SiegeHooks;
+import dev.primordia.core.companion.ChampionRules;
 import dev.primordia.neoforge.civ.war.Sieges;
+import dev.primordia.neoforge.entity.Champion;
+import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.core.registries.Registries;
@@ -93,7 +96,9 @@ public final class BoltThrowers {
             Vec3 at = b.from.lerp(b.at.getBoundingBox().getCenter(), Math.min(1.0, (double) b.age / FLIGHT));
             if (b.seen != null && !b.seen.isRemoved()) b.seen.teleportTo(at.x, at.y, at.z);
             if (b.age < FLIGHT) continue;
-            if (b.at.isAlive()) b.at.hurt(new DamageSource(b.level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DamageTypes.ARROW),
+            // A champion takes no harm from a vehicle, only notice of who shot.
+            if (b.at instanceof CreatureEntity c && Champion.could(c) != ChampionRules.Kind.NONE) c.champion().shotByVehicle(b.by);
+            else if (b.at.isAlive()) b.at.hurt(new DamageSource(b.level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DamageTypes.ARROW),
                     b.seen, b.by, b.from), (float) SiegeHooks.BOLT_DAMAGE);
             b.level.playSound(null, b.at.blockPosition(), PrimordiaSounds.LAUNCHER_HIT.get(), SoundSource.NEUTRAL, 0.7f, 1.3f);
             if (b.seen != null) b.seen.discard();

@@ -1,8 +1,10 @@
 package dev.primordia.neoforge.entity;
 
+import dev.primordia.core.companion.ChampionRules;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.PackTactics;
 import dev.primordia.core.companion.SignatureMoves;
+import dev.primordia.neoforge.util.Ticks;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 
@@ -44,6 +46,10 @@ public class WindupMeleeGoal extends MeleeAttackGoal {
         LivingEntity t = mob.getTarget();
         if (t != null && !creature.combat().slotFree(t)) {
             circle(t);
+            return;
+        }
+        if (Champion.waits(creature, t)) {
+            waitForPlace((CreatureEntity) t);
             return;
         }
         if (ashore(t)) {
@@ -136,16 +142,27 @@ public class WindupMeleeGoal extends MeleeAttackGoal {
         return n;
     }
 
+    private static final int GUARD_LOOK_TICKS = 10;
+
+    /** Enough of the kin are on a champion already: it goes for one of the guards, or keeps its distance until a place is free. */
+    private void waitForPlace(CreatureEntity champion) {
+        LivingEntity guard = Ticks.every(mob, GUARD_LOOK_TICKS) ? champion.champion().guardFor(creature) : null;
+        if (guard != null) creature.setTarget(guard);
+        else circle(champion, ChampionRules.WAIT_MIN, ChampionRules.WAIT_MAX);
+    }
+
     /** Waiting for an attack slot: keeps {@link SignatureMoves#WAIT_MIN}..{@link SignatureMoves#WAIT_MAX} blocks off, sidestepping round. */
-    private void circle(LivingEntity t) {
+    private void circle(LivingEntity t) { circle(t, SignatureMoves.WAIT_MIN, SignatureMoves.WAIT_MAX); }
+
+    private void circle(LivingEntity t, double least, double most) {
         mob.getLookControl().setLookAt(t, 30, 30);
         double d = mob.distanceTo(t) - t.getBbWidth() / 2 - mob.getBbWidth() / 2;
-        if (d > SignatureMoves.WAIT_MAX) {
+        if (d > most) {
             mob.getNavigation().moveTo(t, 1.0);
             return;
         }
         mob.getNavigation().stop();
-        float back = d < SignatureMoves.WAIT_MIN ? -0.6f : 0f;
+        float back = d < least ? -0.6f : 0f;
         mob.getMoveControl().strafe(back, (mob.getId() & 1) == 0 ? 0.5f : -0.5f);
     }
 

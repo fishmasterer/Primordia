@@ -98,7 +98,7 @@ public final class Warps {
         }
         Optional<String> no = refusal(p, target, ship.get(), from, to.get(), rec.get().fuel());
         if (no.isPresent()) return refuse(p, no.get());
-        int wait = (int) Math.round(DeepRules.WARP * ship.get().powered().warp());
+        int wait = (int) Math.round(DeepRules.WARP * ship.get().powered().warp()) * (ship.get().crippled() ? dev.primordia.core.voyage.ShipRules.CRIPPLED_SPOOL : 1);
         warps.get().put(p.getUUID(), new Warp(ship.get().getUUID(), to.get().address(), toStar ? "" : target, p.server.getTickCount() + wait, wait));
         Grounds.Hook.current.prepare(p.server, to.get().address());
         tell(ship.get(), wait, known(p, to.get()));

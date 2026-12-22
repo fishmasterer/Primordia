@@ -234,6 +234,7 @@ public final class PlanetLife {
     private static void reach(ServerPlayer p, PlanetLevel level, String id, Planet planet) {
         List<Site> sites = level.recipe().sites();
         int at = SurveyRules.siteAt(sites, p.getX(), p.getZ());
+        if (at >= 0) RelicHunt.site(p, id, at); // a relic there is the team's, found once
         if (at < 0 || !first(p, id, planet, SurveyRules.SITE + at)) return;
         Site site = sites.get(at);
         Notify.Toast.of("planet_firsts").title("voyage.life.site." + site.kind().id())
@@ -335,6 +336,7 @@ public final class PlanetLife {
         Planet planet = here.get().getValue();
         Planet.Life life = planet.life();
         if (Finds.readTomb(p)) return; // the lens at an ice tomb reads the creature in it
+        if (RelicHunt.lens(p, here.get().getKey(), false)) return; // standing on a buried relic brings it up
         // Crouching looks for sites; so does a lens with nothing left to say about what lives here.
         if (p.level() instanceof PlanetLevel made) {
             Set<String> firsts = firsts(p, here.get().getKey());
@@ -346,6 +348,7 @@ public final class PlanetLife {
                 Notify.bar(p, Notify.Tone.HINT, "voyage.life.lens.site", (int) Math.round(Math.hypot(dx, dz)), Notify.text("voyage.life.compass." + SurveyRules.compass(dx, dz)));
                 return;
             }
+            if ((read || p.isShiftKeyDown()) && RelicHunt.lens(p, here.get().getKey(), true)) return; // then a buried relic
             if (p.isShiftKeyDown()) {
                 Notify.bar(p, Notify.Tone.NOTE, made.recipe().sites().isEmpty() ? "voyage.life.lens.no_sites" : "voyage.life.lens.sites_done", planet.name());
                 return;
@@ -609,6 +612,7 @@ public final class PlanetLife {
             return;
         }
         first(p, id, planet, SurveyRules.WAYMARK);
+        RelicHunt.waymark(p, id);
         level.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 60, 0.4, 1.5, 0.4, 0.05);
         level.playSound(null, pos, PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.BLOCKS, 1.0f, 1.2f);
         Notify.event(p, "voyage", "voyage.life.waymark.took", planet.name(), waymarks(p), kilnNeeds());
@@ -757,6 +761,13 @@ public final class PlanetLife {
                     .withTraits(recipe.map(dev.primordia.core.galaxy.PlanetTraits::lines).orElse(List.of())));
         }
         return new PlanetPage(out, waymarks(p), kilnNeeds());
+    }
+
+    /** The Planets tab with the team's relics under {@code Relics}, for the Relics tab. */
+    public static CompoundTag writeWithRelics(ServerPlayer p) {
+        CompoundTag t = write(page(p));
+        t.put("Relics", RelicHunt.page(p));
+        return t;
     }
 
     public static CompoundTag write(PlanetPage page) {

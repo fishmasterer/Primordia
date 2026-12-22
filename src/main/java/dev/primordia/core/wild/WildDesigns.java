@@ -1,5 +1,6 @@
 package dev.primordia.core.wild;
 
+import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.GenomeEdits;
 import dev.primordia.core.genome.Paint;
@@ -164,7 +165,104 @@ public final class WildDesigns {
         // Too big for the limits: shrink the body and parts a few times before dropping extras.
         for (int i = 0; i < 4 && !valid(g, lookup); i++) g = shrunk(g);
         while (!valid(g, lookup) && g.parts().size() > 1) g = g.withParts(g.parts().subList(0, g.parts().size() - 1));
-        return g;
+        return sculpted(g, body, climate, lookup);
+    }
+
+    /** The second body of each plan: a mammal, bird, amphibian or insect beside the plan's first, so one plan is two kinds of animal. */
+    private static final java.util.Map<String, String> SECOND_BODY = java.util.Map.ofEntries(
+            java.util.Map.entry("grazer", "woolly"), java.util.Map.entry("stalker", "sabrecat"), java.util.Map.entry("brute", "ape"),
+            java.util.Map.entry("tank", "glypto"), java.util.Map.entry("crawler", "newt"), java.util.Map.entry("runner", "walker"),
+            java.util.Map.entry("hopper", "bounder"), java.util.Map.entry("longneck", "tallneck"), java.util.Map.entry("swimmer", "otter"),
+            java.util.Map.entry("critter", "beetle"), java.util.Map.entry("skitter", "ant"), java.util.Map.entry("strider", "moa"));
+
+    /** The ids of the sculpted bodies drawn for a plan's species (tools/art/redesign/home_bodies.py): the plan's own, then its second. */
+    public static List<String> kitsOf(BodyPlan body) {
+        String prefix = "primordia:" + dev.primordia.core.look.BodyKit.PREFIX + "home_";
+        String second = SECOND_BODY.get(body.name());
+        return second == null ? List.of(prefix + body.name()) : List.of(prefix + body.name(), prefix + second);
+    }
+
+    /** What kind of animal each home body is: it sets which coats suit it and which parts it suits. */
+    private static final java.util.Map<String, String> KIND = java.util.Map.ofEntries(
+            java.util.Map.entry("grazer", "reptile"), java.util.Map.entry("stalker", "reptile"), java.util.Map.entry("brute", "reptile"),
+            java.util.Map.entry("tank", "reptile"), java.util.Map.entry("crawler", "reptile"), java.util.Map.entry("longneck", "reptile"),
+            java.util.Map.entry("runner", "bird"), java.util.Map.entry("hopper", "amphibian"), java.util.Map.entry("swimmer", "amphibian"),
+            java.util.Map.entry("critter", "mammal"), java.util.Map.entry("skitter", "insect"), java.util.Map.entry("strider", "mammal"),
+            java.util.Map.entry("woolly", "mammal"), java.util.Map.entry("sabrecat", "mammal"), java.util.Map.entry("ape", "mammal"),
+            java.util.Map.entry("glypto", "mammal"), java.util.Map.entry("newt", "amphibian"), java.util.Map.entry("walker", "mammal"),
+            java.util.Map.entry("bounder", "mammal"), java.util.Map.entry("tallneck", "mammal"), java.util.Map.entry("otter", "mammal"),
+            java.util.Map.entry("beetle", "insect"), java.util.Map.entry("ant", "insect"), java.util.Map.entry("moa", "bird"));
+
+    /** The mouths and legs that belong on each kind of animal: a beak on a bird, mandibles on an insect, a muzzle on a mammal. */
+    private static final java.util.Map<String, java.util.Set<String>> SUITS = java.util.Map.of(
+            "mammal", java.util.Set.of("mouth_basic", "mouth_grazer", "mouth_tusks", "mammoth_tusks", "mouth_fangs", "mouth_crusher",
+                    "leg_padded", "leg_fast", "leg_stout", "leg_jumper", "leg_strider", "mammoth_pillars"),
+            "reptile", java.util.Set.of("abyssal_jaws", "lithic_maw", "mouth_fangs", "mouth_crusher", "mouth_spitter", "scoria_grinder",
+                    "leg_armored", "leg_talon", "lithic_stilts", "magma_treads", "scoria_striders", "leg_stout"),
+            "bird", java.util.Set.of("mouth_beak", "aerial_beak", "leg_talon", "aerial_talons", "leg_strider", "leg_fast"),
+            "amphibian", java.util.Set.of("mouth_filter", "mouth_spitter", "mouth_sucker", "mouth_basic", "leg_paddle", "abyssal_paddles",
+                    "leg_jumper", "leg_padded"),
+            "insect", java.util.Set.of("mouth_mandibles", "mouth_proboscis", "mouth_sucker", "mycel_snare", "fungal_maw", "leg_insect",
+                    "mycel_creepers", "lithic_stilts"));
+
+    /** The kind of animal (mammal, reptile, bird, amphibian, insect) a home body's id names. */
+    public static String kindOf(String kitId) {
+        return KIND.getOrDefault(kitId.substring(kitId.indexOf("home_") + 5), "reptile");
+    }
+
+    /** How well a species' own mouth and legs suit a body: its mouth counts double, for a face is what says what an animal is. */
+    private static int suits(String kitId, Genome g, PartLookup lookup) {
+        java.util.Set<String> fit = SUITS.get(kindOf(kitId));
+        int score = 0;
+        for (PartPlacement p : g.parts()) {
+            PartDefinition d = lookup.get(p.partId()).orElse(null);
+            if (d == null) continue;
+            String name = p.partId().substring(p.partId().indexOf(':') + 1).replaceAll("_(ii|iii|iv|2|3|4)$", "");
+            if (fit.contains(name)) score += d.slot().is(PartSlot.MOUTH) ? 2 : 1;
+        }
+        return score;
+    }
+
+    /** The sculpted body one species of a plan wears, its own for good: the one its mouth and legs suit best, and by its id when they suit both alike. */
+    public static String kitOf(BodyPlan body, Genome g, PartLookup lookup) {
+        List<String> kits = kitsOf(body);
+        String best = kits.get(Math.floorMod(g.id().hashCode() >> 7, kits.size()));
+        for (String kit : kits) if (suits(kit, g, lookup) > suits(best, g, lookup)) best = kit;
+        return best;
+    }
+
+    /**
+     * The species in its plan's sculpted body, where one is drawn and it still fits: the body is only a look (it has
+     * no stats and costs nothing), added last and without a draw, so a species keeps everything else it had.
+     * It is drawn for the plan's middle length and girth, and sized to this species from there.
+     */
+    static Genome sculpted(Genome g, BodyPlan body, Climate climate, PartLookup lookup) {
+        PartDefinition kit = lookup.get(kitOf(body, g, lookup)).orElse(null);
+        if (kit == null) return g;
+        double length = (body.minLength() + body.maxLength()) / 2, radius = 0;
+        for (double r : body.radii()) radius = Math.max(radius, r);
+        double size = Math.max(0.5, Math.min(1.5, g.spineLength() / length));
+        double wide = Math.max(PartShape.MIN_WIDTH, Math.min(PartShape.MAX_WIDTH, g.maxRadius() / radius / size));
+        // A sculpted body keeps what it moves, eats and sees with, and up to three extras: one of each kind (wings,
+        // arms, a detail), since two crests or two pairs of wings on one back is the heap that hides a body.
+        // Shapes for a box head or torso and ears have nothing to sit on.
+        List<PartPlacement> parts = new ArrayList<>();
+        java.util.Set<PartSlot> worn = new java.util.HashSet<>();
+        for (PartPlacement p : g.parts()) {
+            PartDefinition d = lookup.get(p.partId()).orElse(null);
+            if (d == null) continue;
+            boolean needed = d.slot().isLocomotion() || d.slot().is(PartSlot.MOUTH) || d.slot().is(PartSlot.EYES);
+            boolean extra = !needed && !d.slot().is(PartSlot.BODY) && !d.id().contains(":ears_");
+            if (needed || (extra && worn.size() < 3 && worn.add(d.slot()))) parts.add(p);
+        }
+        parts.add(new PartPlacement(kit.id(), 0.5, 0, Vec3.ZERO, size, false, PartShape.DEFAULT.withWidth(wide)));
+        Genome dressed = g.withParts(parts);
+        if (!valid(dressed, lookup)) return g;
+        // And a coat picked for a sculpted hide, the species' own for good, which its climate then pales or sands.
+        List<Paint> coats = Coats.HOME.get(kindOf(kit.id()));
+        Paint coat = climate.coat(coats.get(Math.floorMod(g.id().hashCode(), coats.size())));
+        return new Genome(dressed.format(), dressed.id(), dressed.name(), dressed.author(), dressed.segments(), dressed.spineLength(), dressed.parts(), coat,
+                dressed.generation(), dressed.dnaSpent(), dressed.build());
     }
 
     private static Genome shrunk(Genome g) {

@@ -581,6 +581,7 @@ public final class Empires {
                 NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.GIFT_GIVEN, empireId));
                 done = true;
             }
+            case "relic_sell", "relic_gift" -> done = RelicHunt.trade(p, town.id(), empireId, e, act.equals("relic_gift"));
             case "ally", "end", "war", "peace" -> {
                 EmpireRules.Ask ask = switch (act) {
                     case "ally" -> EmpireRules.Ask.ALLY;
@@ -671,6 +672,7 @@ public final class Empires {
         t.putString("Stance", r.stance().name());
         t.putBoolean("Trades", EmpireRules.trades(r.stance()) && !Talks.remote(planetId));
         t.putBoolean("Gifts", EmpireRules.takesGifts(e, r.stance()) && !Talks.remote(planetId));
+        t.putString("Trait", e.trait());
         t.putInt("Balance", Money.balance(p));
         t.putInt("Fund", Money.fund(server, town));
         t.putBoolean("Spends", Money.spends(p, town));
@@ -1411,6 +1413,11 @@ public final class Empires {
     public static void forTestsAgeStore(MinecraftServer server, UUID town, String planetId, int days) {
         long[] st = Data.get(server).stores.get(key(town, planetId));
         if (st != null) st[1] -= days;
+    }
+
+    /** A post's place in the data, with no pavilion. */
+    public static void forTestsPost(ServerLevel level, String planetId, BlockPos at) {
+        Data.get(level.getServer()).sites.put(planetId, new Voyage.Site(Planets.dim(level), at));
     }
 
     /** Takes a test's Trade Post away again: its block, its envoy and its place in the data. */

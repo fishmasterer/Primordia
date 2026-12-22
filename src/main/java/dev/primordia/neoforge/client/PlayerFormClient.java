@@ -98,6 +98,10 @@ public final class PlayerFormClient {
         @SubscribeEvent
         public static void renderPlayer(RenderPlayerEvent.Pre e) {
             var player = e.getEntity();
+            if (HelmClient.hides(player)) {
+                e.setCanceled(true);
+                return;
+            }
             var form = ClientForms.get(player).orElse(null);
             if (form == null || player.isSpectator()) return;
             e.setCanceled(true);

@@ -24,6 +24,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -147,5 +148,125 @@ public final class ParityGameTests {
             RuntimePlanets.drop(server, recipe.id());
             RuntimePlanets.drop(server, other.id());
         }
+    }
+
+    // ---- C2: relics ------------------------------------------------------------------------------------------------
+
+    /**
+     * A story planet's Waymark holds a relic: taking it gives the relic once to the team, a teammate finds nothing more
+     * there, another team finds its own; a relic is given to an empire as a rare gift or sold, and shown in a Relic Case.
+     */
+    @GameTest(template = "floor", batch = "parity_relics", timeoutTicks = 100)
+    public static void aRelicIsFoundOnceForEachTeamAndGivenSoldOrShown(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper), mate = TestPlayers.mock(helper), stranger = TestPlayers.mock(helper);
+        TownGameTests.chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, TownGameTests.hall(helper, p), "Shardmoor").orElseThrow();
+        Stages.completeCurrent(p);
+        MinecraftServer server = helper.getLevel().getServer();
+        String hush = "primordia:hush";
+        String empireId = Empires.postEmpire(server, hush).orElseThrow();
+        try {
+            dev.primordia.neoforge.team.Teams.handshake(p, mate);
+            dev.primordia.neoforge.team.Teams.handshake(mate, p);
+            var spot = dev.primordia.neoforge.voyage.RelicHunt.forTestsOn(server, hush).stream()
+                    .filter(x -> x.where() == dev.primordia.core.voyage.Relics.Where.WAYMARK).findFirst().orElseThrow();
+            helper.assertTrue(spot.equals(dev.primordia.neoforge.voyage.RelicHunt.forTestsOn(server, hush).stream()
+                    .filter(x -> x.where() == dev.primordia.core.voyage.Relics.Where.WAYMARK).findFirst().orElseThrow()), "The same spot each time");
+            p.getInventory().clearContent();
+            dev.primordia.neoforge.voyage.RelicHunt.forTestsFind(p, hush, spot);
+            helper.assertTrue(relics(p) == 1 && dev.primordia.neoforge.voyage.RelicHunt.found(p).containsKey(spot.relic()), "Found, and in the collection");
+            dev.primordia.neoforge.voyage.RelicHunt.forTestsFind(p, hush, spot);
+            dev.primordia.neoforge.voyage.RelicHunt.forTestsFind(mate, hush, spot);
+            helper.assertTrue(relics(p) == 1 && relics(mate) == 0, "Once for the team: nothing more for them or a teammate");
+            helper.assertTrue(dev.primordia.neoforge.voyage.RelicHunt.found(mate).containsKey(spot.relic()), "The teammate shares the collection");
+            dev.primordia.neoforge.voyage.RelicHunt.forTestsFind(stranger, hush, spot);
+            helper.assertTrue(relics(stranger) == 1, "Another team finds its own: nobody races for it");
+
+            // Changing teams never makes a spot fresh: one copy per player, ever.
+            var alone = new dev.primordia.core.voyage.Relics.Placed("old_seeds.1", dev.primordia.core.voyage.Relics.Where.SITE, 1, 0, 0);
+            stranger.getInventory().clearContent();
+            dev.primordia.neoforge.voyage.RelicHunt.forTestsFind(stranger, "primordia:selke", alone);
+            helper.assertTrue(relics(stranger) == 1, "Found alone");
+            dev.primordia.neoforge.team.Teams.handshake(p, stranger);
+            dev.primordia.neoforge.team.Teams.handshake(stranger, p);
+            helper.assertTrue(dev.primordia.neoforge.voyage.RelicHunt.found(stranger).containsKey("old_seeds.1") && dev.primordia.neoforge.voyage.RelicHunt.found(stranger).containsKey(spot.relic()),
+                    "In a town, they see the town's finds and their own");
+            dev.primordia.neoforge.voyage.RelicHunt.forTestsFind(stranger, "primordia:selke", alone);
+            helper.assertTrue(relics(stranger) == 1, "Joining a town doesn't make it fresh");
+            dev.primordia.neoforge.team.Teams.leave(stranger);
+            dev.primordia.neoforge.voyage.RelicHunt.forTestsFind(stranger, "primordia:selke", alone);
+            dev.primordia.neoforge.voyage.RelicHunt.forTestsFind(stranger, hush, spot);
+            helper.assertTrue(relics(stranger) == 1, "Nor does leaving it");
+
+            // Given and sold.
+            Empires.relation(server, town.id(), empireId);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, dev.primordia.neoforge.voyage.RelicHunt.RelicItem.of("star_maps.2"));
+            int before = Empires.relation(server, town.id(), empireId).meter();
+            helper.assertTrue(dev.primordia.neoforge.voyage.RelicHunt.forTestsTrade(p, empireId, true), "Given as a rare gift");
+            helper.assertTrue(Empires.relation(server, town.id(), empireId).meter() > before && p.getMainHandItem().isEmpty(), "Standing rises, and the relic is theirs");
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, dev.primordia.neoforge.voyage.RelicHunt.RelicItem.of("star_maps.3"));
+            int money = dev.primordia.neoforge.money.Money.balance(p);
+            helper.assertTrue(dev.primordia.neoforge.voyage.RelicHunt.forTestsTrade(p, empireId, false), "Sold");
+            helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) > money && p.getMainHandItem().isEmpty(), "For credits");
+            helper.assertTrue(!dev.primordia.neoforge.voyage.RelicHunt.forTestsTrade(p, empireId, false), "Nothing in hand, nothing sold");
+
+            // Shown in a case.
+            BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
+            helper.getLevel().setBlockAndUpdate(at, Voyage.RELIC_CASE.get().defaultBlockState());
+            ItemStack relic = dev.primordia.neoforge.voyage.RelicHunt.RelicItem.of(spot.relic());
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, relic);
+            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), net.minecraft.core.Direction.UP, at, false);
+            helper.getLevel().getBlockState(at).useItemOn(p.getMainHandItem(), helper.getLevel(), p, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+            var be = (dev.primordia.neoforge.voyage.RelicCaseBlock.Entity) helper.getLevel().getBlockEntity(at);
+            helper.assertTrue(be != null && dev.primordia.neoforge.voyage.RelicHunt.RelicItem.id(be.shown()).equals(java.util.Optional.of(spot.relic())), "The case shows it");
+            helper.assertTrue(Voyage.forTestsReload(server) != null, "It saves");
+            helper.getLevel().setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+            helper.succeed();
+        } finally {
+            dev.primordia.neoforge.team.Teams.leave(mate);
+            dev.primordia.neoforge.team.Teams.leave(stranger);
+            for (ServerPlayer x : List.of(p, mate, stranger)) {
+                x.getInventory().clearContent();
+                dev.primordia.neoforge.voyage.RelicHunt.forTestsForget(server, x.getUUID());
+            }
+            Empires.forTestsForget(server, town.id(), p.getUUID());
+        }
+    }
+
+    /** Five of a set finish it: it pays its DNA and its reward once, and a Forgeheart line comes with a speech set. */
+    @GameTest(template = "floor", batch = "parity_relics", timeoutTicks = 100)
+    public static void aFinishedSetPaysOnce(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        TownGameTests.chief(helper, p); // DNA is a creature's: someone who has hatched
+        MinecraftServer server = helper.getLevel().getServer();
+        try {
+            int dna = dev.primordia.neoforge.data.Evolution.get(p).dna();
+            for (int i = 1; i <= 5; i++) {
+                var x = new dev.primordia.core.voyage.Relics.Placed("star_maps." + i, dev.primordia.core.voyage.Relics.Where.SITE, i, 0, 0);
+                dev.primordia.neoforge.voyage.RelicHunt.forTestsFind(p, "primordia:selke", x);
+                if (i < 5) helper.assertTrue(dev.primordia.neoforge.data.Evolution.get(p).dna() == dna, "No pay before the set is whole");
+            }
+            int after = dev.primordia.neoforge.data.Evolution.get(p).dna();
+            helper.assertTrue(after >= dna + dev.primordia.core.voyage.Relics.SET_DNA, "The set pays: " + (after - dna));
+            dev.primordia.neoforge.voyage.RelicHunt.forTestsFind(p, "primordia:brumal", new dev.primordia.core.voyage.Relics.Placed("star_maps.1", dev.primordia.core.voyage.Relics.Where.WAYMARK, 0, 0, 0));
+            helper.assertTrue(dev.primordia.neoforge.data.Evolution.get(p).dna() == after, "Once only");
+            helper.assertTrue(Kiln.forTestsSpeech(p).stream().anyMatch(l -> l.key().equals("relic.star_maps")), "The Forgeheart has a line for it");
+            // A licence set: every module of the maker.
+            for (int i = 1; i <= 5; i++)
+                dev.primordia.neoforge.voyage.RelicHunt.forTestsFind(p, "primordia:loft", new dev.primordia.core.voyage.Relics.Placed("gloam_parts." + i, dev.primordia.core.voyage.Relics.Where.SITE, i, 0, 0));
+            var line = dev.primordia.core.voyage.ship.Makers.line("gloam");
+            helper.assertTrue(!line.isEmpty() && line.stream().allMatch(m -> dev.primordia.core.voyage.ship.Modules.get(m).map(v -> Voyage.found(p).contains(v.unlock())).orElse(false)),
+                    "The Gloam's modules are licensed");
+            helper.succeed();
+        } finally {
+            p.getInventory().clearContent();
+            dev.primordia.neoforge.voyage.RelicHunt.forTestsForget(server, p.getUUID());
+            Voyage.Data.get(server).forTestsForgetDrives(p.getUUID());
+        }
+    }
+
+    private static int relics(ServerPlayer p) {
+        return p.getInventory().countItem(Voyage.RELIC.get());
     }
 }

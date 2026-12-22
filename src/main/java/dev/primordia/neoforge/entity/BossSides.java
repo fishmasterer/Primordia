@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.entity;
 
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 
 import javax.annotation.Nullable;
@@ -24,7 +25,10 @@ final class BossSides {
     @Nullable
     UUID of(DamageSource source) {
         if (boss.level().isClientSide || !boss.recovery().applies()) return null;
-        return source.getEntity() instanceof Player p ? p.getUUID() : source.getEntity() instanceof CreatureEntity c && c.isTame() ? c.getOwnerUUID() : null;
+        if (source.getEntity() instanceof Player p) return p.getUUID();
+        if (!(source.getEntity() instanceof CreatureEntity c) || !c.isTame()) return null;
+        if (c.getOwnerUUID() != null) return c.getOwnerUUID();
+        return c.packFight().leader() instanceof LivingEntity leader ? leader.getUUID() : null; // a tribe's kin strike for whom they follow
     }
 
     /** What is left of {@code side}'s half second, and the blow that began it, in place of everyone's. */

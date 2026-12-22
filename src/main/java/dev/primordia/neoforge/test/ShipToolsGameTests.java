@@ -322,15 +322,15 @@ public final class ShipToolsGameTests {
                 helper.assertTrue(heard.contains("released false") && heard.contains("creature_lifted minecraft:pig"), "Others hear of it: " + heard);
                 helper.assertTrue(heard.stream().noneMatch(s -> s.startsWith("creature_settled")), "Home is no new planet");
 
-                // The ship is lost with a creature aboard: it gets out where the ship fell.
+                // The ship is beaten with a creature aboard: it stays in its pen.
                 r.ship.bay().clearContent();
                 helper.assertTrue(Specimens.forTestsTake(r.p, r.ship, back), "Aboard again");
-                r.p.stopRiding();
                 r.ship.hurt(r.level.damageSources().generic(), 1000f);
+                helper.assertTrue(r.ship.crippled() && Specimens.aboard(r.ship).size() == 1, "A crippled ship keeps it");
+                r.press(r.p, ShipPart.LIFT_BEAM, true);
                 var out = r.level.getEntity(id);
-                helper.assertTrue(out != null && out.isAlive() && d.specimens(r.p.getUUID()).isEmpty(), "A wreck lets it out");
+                helper.assertTrue(out != null && out.isAlive() && d.specimens(r.p.getUUID()).isEmpty(), "And can still set it down");
                 r.made.add(out);
-                helper.assertTrue(heard.contains("released true"), "And says it was a wreck");
             } finally {
                 NeoForge.EVENT_BUS.unregister(listen);
                 NeoForge.EVENT_BUS.unregister(deeds);
