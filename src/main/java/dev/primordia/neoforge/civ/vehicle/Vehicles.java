@@ -477,17 +477,18 @@ public final class Vehicles {
     public static boolean ram(ServerLevel level, VehicleEntity v) {
         if (!v.stats().ram() || v.knockedOut() || v.getPassengers().isEmpty()) return false;
         AABB box = v.getBoundingBox();
-        for (RivalCity c : citiesNear(level, v.getX(), v.getZ(), 4, v.town())) {
+        for (RivalCity c : citiesNear(level, v.getX(), v.getZ(), dev.primordia.core.civ.war.HarbourRules.REACH + dev.primordia.core.civ.war.HarbourRules.CHAIN_OUT + 4, v.town())) {
             CitySize size = c.size();
             int[] gate = SiegeHooks.gateTouched(size, box.minX - c.x(), box.minZ - c.z(), box.maxX - c.x(), box.maxZ - c.z());
-            if (gate == null) continue;
+            Optional<BlockPos> chain = gate != null ? Optional.empty() : dev.primordia.neoforge.civ.war.Harbours.chainTouched(level, c, box);
+            if (gate == null && chain.isEmpty()) continue;
             RivalCityLayout.Wall wall = RivalCityLayout.Wall.of(size);
             if (!dev.primordia.neoforge.civ.war.Sieges.inParty(level, v)) return false;
-            BlockPos at = new BlockPos(c.x() + gate[0], (int) Math.floor(v.getY()), c.z() + gate[1]);
+            BlockPos at = chain.isPresent() ? v.blockPosition().relative(v.getDirection()) : new BlockPos(c.x() + gate[0], (int) Math.floor(v.getY()), c.z() + gate[1]);
             level.playSound(null, at, PrimordiaSounds.RAM_HIT.get(), SoundSource.NEUTRAL, 1f, 0.8f);
             level.broadcastEntityEvent(v, VehicleEntity.EVENT_RAM);
             level.sendParticles(ParticleTypes.CRIT, at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, 8, 0.4, 0.5, 0.4, 0.1);
-            NeoForge.EVENT_BUS.post(new VehicleEvent.RamAtGate(v, v.town(), c.id(), at, wall.name(),
+            NeoForge.EVENT_BUS.post(new VehicleEvent.RamAtGate(v, v.town(), c.id(), chain.orElse(at), wall.name(),
                     SiegeHooks.gateFillPerSecond(wall, true)));
             return true;
         }

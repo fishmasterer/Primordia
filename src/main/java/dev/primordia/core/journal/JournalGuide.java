@@ -226,6 +226,7 @@ public final class JournalGuide {
                     "An engine warns you first: a line for a bolt, a ring on the ground for a stone or fire. Bring a crewed catapult: one hit silences an engine for 8 seconds, and three knock it out until day.",
                     "Engines pick vehicles before people, even an empty one: park a spare in range as a decoy. By day the crews shoot at vehicles only, so bring catapults and knock out what you can. An engine still standing at dusk is in the fight.",
                     "A ram or tower at the wall brings out the city's war wagon, once a night, from a side gate. Knock it out or bring down its crew. A crewed war vehicle in the square stops guards from winning the siege meter back.",
+                    "A city with open water by a gate has a harbour there: a chain, two ballistae and patrol skiffs. A boat with a ram on the chain opens the gate. Get off a barge at the quay and your party steps onto the docks.",
                     "A vehicle beaten in a siege or raid is only knocked out. It is towed home when the fighting is over. Use it by a Vehicle Workshop to mend it for a quarter of its cost.",
                     "Your town can have the same engines. Craft a Ballista, Wall Catapult or Fire Pots and set it on a bare Guard Post. The ballista and pots need a high post; the catapult works anywhere. The post's guard works it when raiders come.")),
             new Page("spire", "The Unity Spire", List.of(

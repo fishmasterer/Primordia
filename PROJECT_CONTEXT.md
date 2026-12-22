@@ -81,6 +81,9 @@ recap card at each stage change.
   come. The camp at the War Banner assembles them by day (saved with the siege); by day the engines' crews shoot at
   vehicles only. Anything new that a vehicle does in a siege asks `Sieges.inParty` first. The city's war wagon is a
   townless `VehicleEntity` with a `sortie` city, and is discarded when its night is over or the world closed on it.
+- Harbours (`core/civ/war/HarbourRules`, `neoforge/civ/war/Harbours`): nothing is dug or built. When a siege starts, a walled
+  city with open water within 20 blocks of a gate has its harbour there, and that is saved with the siege. The chain is a
+  row of entities that boats collide with; a boat's ram on it fills that gate's meter.
 - Arena lairs: a new Overworld lair is a levelled floor 14 blocks out to a ring two high with four gaps
   (`core/companion/ArenaRules`, `neoforge/progress/Arenas`), with stone pillars (badlands), trunks and tall ferns
   (jungle) or ice ridges (snow) inside. It leaves claimed land and anything people built, and two blocks round that. Rings
