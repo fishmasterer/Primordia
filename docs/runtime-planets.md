@@ -82,7 +82,18 @@ its habitat's niches. The creatures are designed from the planet's own seed, so 
 One in four planets with life has an apex at a lair 160 to 320 blocks from the first pad. There is no Waymark on a
 generated planet; the Survey Lens points to the lair instead.
 
-Only the `no_air` hazard is rolled so far, so the other families are chosen by climate.
+Heat, cold, pressure and dark are dealt too ([Generated planets](generated-planets.md#character)), before life, so
+a planet with one of them takes the family that keeps it off. A planet somebody has landed on keeps the hazards it had.
+
+## Character on planets kept from before
+
+The recipe keeps its character (`runtime_planets` v2). A recipe saved before there were characters has none, and with
+`upgradeSavedPlanets` on (the default) it is given one the first time it opens, once, on the server thread while its
+files are still closed (`RuntimePlanets.upgraded`, `Landings.upgrade`): the people, day, sky and weather its star would
+deal it today, fitted to the ground it has. Its hazards, grade, giant and ecology stay `PlanetCharacter.none`'s, and its
+ground, sites and life never change. A people's place within 64 blocks of a claim, a colony or a chunk `PlanetChanges`
+marked (read from the closed planet's files) is left out; with none left the planet is wild. If its star's planets are
+still being rolled the planet opens as it was and is given its character the next time it opens.
 
 ## Sky, fog and water
 

@@ -71,6 +71,23 @@ final class PlanetFiles {
         return new Pruned(0, removed, true);
     }
 
+    /**
+     * Which of these chunks people have changed, read from a closed planet's files: those changed, those that can't be
+     * read, and those from before chunks were marked that anyone spent time in. A chunk never made is not among them.
+     */
+    static Set<ChunkPos> changed(RegionStorageInfo info, Path folder, java.util.Collection<ChunkPos> chunks) throws IOException {
+        Set<ChunkPos> out = new HashSet<>();
+        java.util.Map<Path, List<ChunkPos>> byFile = new java.util.TreeMap<>();
+        for (ChunkPos pos : chunks) byFile.computeIfAbsent(folder.resolve("region").resolve("r." + pos.getRegionX() + "." + pos.getRegionZ() + ".mca"), k -> new ArrayList<>()).add(pos);
+        for (var e : byFile.entrySet()) {
+            try (RegionFile file = openIfThere(info, e.getKey())) {
+                if (file == null) continue;
+                for (ChunkPos pos : e.getValue()) if (file.hasChunk(pos) && touched(file, pos)) out.add(pos);
+            }
+        }
+        return out;
+    }
+
     private static boolean touched(RegionFile file, ChunkPos pos) {
         CompoundTag tag;
         try {

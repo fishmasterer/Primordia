@@ -666,4 +666,67 @@ public final class RuntimePlanetGameTests {
             for (PlanetId id : made) RuntimePlanets.drop(server, id);
         }).thenWaitUntil(() -> made.forEach(id -> assertClosed(helper, id))).thenSucceed();
     }
+
+    // ---- planet character ----------------------------------------------------------------------------------------
+
+    /** A star out from home with a tribe world, and that world's place round it: the nearest after skipping {@code skip}. */
+    private static int[] tribeWorld(MinecraftServer server, int skip) {
+        List<Star> out = Galaxies.galaxy(server).stars().stream().filter(s -> s.turn() >= 0).sorted(java.util.Comparator.comparingInt(Star::turn)).toList();
+        for (Star s : out) {
+            List<PlanetRecipe> planets = Landings.prepare(server, s.address()).join();
+            for (int i = 0; i < planets.size(); i++)
+                if (planets.get(i).character().tech() == dev.primordia.core.galaxy.PlanetCharacter.Tech.TRIBE && skip-- == 0) return new int[]{s.address(), i};
+        }
+        throw new AssertionError("No tribe world in the galaxy");
+    }
+
+    /** Landing on a tribe world keeps its character, people and all, and it reads back the same after a restart. */
+    @GameTest(template = "floor", batch = "runtime_planet_character", timeoutTicks = PATIENCE)
+    public static void aTribeWorldKeepsItsCharacter(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        int[] at = tribeWorld(server, 0);
+        PlanetId id = StarPlanets.id(at[0], at[1]);
+        PlanetRecipe rolled = Landings.prepare(server, at[0]).join().get(at[1]);
+        ServerPlayer p = TestPlayers.mock(helper);
+        var opened = Landings.open(p, at[0], at[1]);
+        helper.assertTrue(opened.level() != null, "The tribe world opens: " + opened);
+        PlanetRecipe kept = RuntimePlanets.recipe(server, id.dimension()).orElseThrow();
+        helper.assertTrue(kept.dealt().isPresent() && kept.character().equals(rolled.character()), "It is kept with the character it was read with");
+        var people = kept.character().people().orElseThrow();
+        helper.assertTrue(!people.places().isEmpty() && dev.primordia.core.wild.PlanetNatives.HANDS.contains(people.body()), "Its people have camps and hands: " + people);
+        helper.assertTrue(dev.primordia.core.galaxy.PlanetTraits.lines(kept).contains("tech.tribe"), "From orbit: camp fires");
+        RuntimePlanets.drop(server, id);
+        helper.startSequence().thenWaitUntil(() -> assertClosed(helper, id)).thenExecute(() -> {
+            RuntimePlanets.make(server, kept);
+            var back = WorldStoreGameTests.reload(server, RuntimePlanetData.KIND);
+            PlanetRecipe again = back.get().stream().filter(r -> r.id().equals(id)).findFirst().orElseThrow();
+            helper.assertTrue(again.equals(kept) && again.character().tech() == dev.primordia.core.galaxy.PlanetCharacter.Tech.TRIBE,
+                    "After a restart it reads back exactly as it was: " + again.character());
+            RuntimePlanets.drop(server, id);
+        }).thenWaitUntil(() -> assertClosed(helper, id)).thenSucceed();
+    }
+
+    /**
+     * A planet kept from before characters is given one the first time it opens, once: people, day, sky and weather,
+     * on the ground it has, with no place near anything built; its hazards stay as they were.
+     */
+    @GameTest(template = "floor", batch = "runtime_planet_character", timeoutTicks = PATIENCE)
+    public static void anOldPlanetGainsPeopleOnce(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        int[] at = tribeWorld(server, 1); // not the one the test beside it lands on
+        PlanetId id = StarPlanets.id(at[0], at[1]);
+        PlanetRecipe rolled = Landings.prepare(server, at[0]).join().get(at[1]);
+        PlanetRecipe old = new PlanetRecipe(rolled.id(), rolled.name(), rolled.seed(), rolled.archetype(), rolled.gravity(), List.of(), rolled.seaLevel(), rolled.fluid(),
+                rolled.palette(), rolled.skyColor(), rolled.fogColor(), rolled.ground(), rolled.script(), rolled.life(), rolled.kind(), rolled.sites());
+        helper.assertTrue(old.dealt().isEmpty() && old.character().tech() == dev.primordia.core.galaxy.PlanetCharacter.Tech.WILD, "Saved before characters, it reads as wild");
+        PlanetLevel level = make(helper, old);
+        PlanetRecipe now = RuntimePlanets.recipe(server, id.dimension()).orElseThrow();
+        helper.assertTrue(now.dealt().isPresent() && level.recipe().equals(now), "It was given a character as it opened, and saved");
+        helper.assertTrue(now.character().tech().peopled() && now.character().day().equals(rolled.character().day()) && now.character().sky().equals(rolled.character().sky()),
+                "People, day and sky as its star deals them: " + now.character());
+        helper.assertTrue(now.hazards().isEmpty() && now.script().equals(old.script()) && now.sites().equals(old.sites()), "Its hazards, ground and finds are as they were");
+        helper.assertTrue(now.character().grade() == dev.primordia.core.galaxy.PlanetCharacter.Grade.FAIR && !now.character().giant(), "No grade or giant is added");
+        RuntimePlanets.drop(server, id);
+        helper.startSequence().thenWaitUntil(() -> assertClosed(helper, id)).thenSucceed();
+    }
 }

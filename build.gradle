@@ -285,6 +285,20 @@ tasks.register('planetTests', JavaExec) {
     mainClass = 'dev.primordia.core.PlanetRollTests'
 }
 tasks.named('check') { dependsOn 'planetTests' }
+tasks.register('characterTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free planet character tests: decks, peoples\' places, old recipes and the upgrade.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.galaxy.PlanetCharacterTests'
+}
+tasks.named('check') { dependsOn 'characterTests' }
+tasks.register('planetVarietyTest', JavaExec) {
+    group = 'verification'
+    description = 'Walks the stars nearest home and checks that near planets differ (planets/README.md, the measure).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.PlanetVarietyTest'
+}
+tasks.named('check') { dependsOn 'planetVarietyTest' }
 tasks.register('foundationTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free save migration, species and stage tests.'
