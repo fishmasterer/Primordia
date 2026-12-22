@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.nest;
 
+import dev.primordia.core.nest.NestGrowth;
 import dev.primordia.core.nest.NestLevels;
 import dev.primordia.neoforge.data.Evolution;
 import dev.primordia.neoforge.data.EvolutionData;
@@ -35,7 +36,15 @@ public final class NestUpgrades {
         int homeLevel = home ? NestLevels.MAX + 1 : Math.max(1, Nests.homeLevel(p));
         EvolutionData evo = Evolution.get(p);
         boolean items = level < NestLevels.MAX && hasItems(p, NestLevels.items(level + 1));
-        return NestLevels.refusal(level, evo.level(), home, homeLevel, evo.dna(), items);
+        return NestLevels.refusal(level, evo.level(), home, homeLevel, goals(p, nest).stream().allMatch(NestGrowth.Goal::met), evo.dna(), items);
+    }
+
+    /** What the Nest must have done before its next level. A camp has none: its creatures are the tribe's. */
+    public static List<NestGrowth.Goal> goals(ServerPlayer p, NestBlockEntity nest) {
+        if (nest.isCamp() || nest.owner() == null) return List.of();
+        NestYard y = nest.yard();
+        return NestGrowth.goals(nest.nestLevel() + 1, new NestGrowth.So(NestCare.look(nest), y.built, y.thrived, y.raidsHeld, y.guardNights,
+                NestLedger.ownedBy(p.server, nest.owner()).size(), y.hatched));
     }
 
     /** Buys the next level if it can. Returns the refusal key, or "" when it went up. */

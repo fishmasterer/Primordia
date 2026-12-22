@@ -321,6 +321,7 @@ public final class Raids {
     static void end(MinecraftServer server, Raid r, Outcome outcome, @Nullable NestBlockEntity nest) {
         r.outcome = outcome;
         active.get().remove(r.owner);
+        if (nest != null && outcome != Outcome.CALLED_OFF && outcome != Outcome.FOOD_TAKEN) NestCare.raidHeld(nest);
         NeoForge.EVENT_BUS.post(new RaidEvent.End(r.owner, r.nest, r.species, outcome.name()));
         ServerPlayer owner = server.getPlayerList().getPlayer(r.owner);
         switch (outcome) {
@@ -344,6 +345,7 @@ public final class Raids {
             }
             case FOOD_TAKEN -> {
                 int taken = nest == null ? 0 : nest.takeFood(RaidRules.foodTaken(nest.food()));
+                if (nest != null) NestCare.raidTook(nest, taken);
                 if (owner != null) dev.primordia.neoforge.util.Notify.event(owner, "pack", Component.literal(taken > 0
                         ? "The " + r.name + " raiders reached your Nest and carried off " + taken + " food."
                         : "The " + r.name + " raiders reached your Nest, found no food and left.").withStyle(ChatFormatting.RED));
