@@ -13,8 +13,8 @@ import java.util.function.Consumer;
  * clears one after its test, so a creature, an item or a work order one test leaves behind sits beside whichever test
  * lands next to it. Which test that is depends on the order of the batches, which shifts whenever a test is added, so a
  * test could pass for weeks and then fail on every pull request. Before each test runs, this takes away what earlier
- * tests left within {@link #REACH} blocks of its arena: entities other than players, and open work orders, if they
- * are older than the test's batch.
+ * tests left within {@link #REACH} blocks of its arena, if they are older than the test's batch: entities other than
+ * players, open work orders and land claims.
  */
 final class ArenaIsolation {
     private ArenaIsolation() {}
@@ -33,6 +33,8 @@ final class ArenaIsolation {
     private static final java.util.Set<java.util.UUID> OLD_ORDERS = new java.util.HashSet<>();
     /** The entities there were when the batch began: only these can be an earlier test's leftovers. */
     private static final java.util.Set<java.util.UUID> OLD_ENTITIES = new java.util.HashSet<>();
+    /** The land claims there were when the batch began, by dimension and packed chunk. */
+    private static java.util.Map<String, java.util.Map<Long, dev.primordia.core.claim.Claimant>> oldClaims = java.util.Map.of();
 
     /** The test, cleaned up after earlier tests first. */
     static Consumer<GameTestHelper> wrap(Consumer<GameTestHelper> test, String batchName) {
@@ -53,11 +55,20 @@ final class ArenaIsolation {
             for (var order : board.all()) if (order.status().open()) OLD_ORDERS.add(order.id());
             OLD_ENTITIES.clear();
             for (Entity e : level.getAllEntities()) OLD_ENTITIES.add(e.getUUID());
+            oldClaims = dev.primordia.neoforge.claim.Claims.map(level.getServer()).snapshot();
         }
         AABB near = helper.getBounds().inflate(REACH);
         for (Entity e : level.getEntitiesOfClass(Entity.class, near, e -> !(e instanceof Player) && !e.isPassenger() && OLD_ENTITIES.contains(e.getUUID())))
             e.discard();
         String dim = level.dimension().location().toString();
+        // A claim an earlier test made refuses this test's building and digging in the chunks it covers.
+        var claimed = oldClaims.getOrDefault(dim, java.util.Map.of());
+        for (int cx = (int) Math.floor(near.minX) >> 4; cx <= (int) Math.floor(near.maxX) >> 4; cx++)
+            for (int cz = (int) Math.floor(near.minZ) >> 4; cz <= (int) Math.floor(near.maxZ) >> 4; cz++) {
+                var ref = new dev.primordia.core.claim.ChunkRef(dim, cx, cz);
+                var was = claimed.get(ref.packed());
+                if (was != null) dev.primordia.neoforge.claim.Claims.unclaim(level.getServer(), ref, was);
+            }
         boolean changed = false;
         for (var order : board.all()) {
             if (!OLD_ORDERS.contains(order.id()) || !order.status().open() || !order.dimension().equals(dim)) continue;
