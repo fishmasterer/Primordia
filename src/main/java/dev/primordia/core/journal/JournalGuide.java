@@ -235,13 +235,13 @@ public final class JournalGuide {
                     "A dim star is one you have only seen. Warp there to chart it: you learn its name and its planets, and see the stars around it. The first pilot to chart a star is remembered on every map.",
                     "Warp from above the clouds or from space. It takes ten seconds: stay at the helm. Going home is free from anywhere.")),
             new Page("deep", "Flying in space", List.of(
-                    "Climb far above the clouds and you leave the sky for the Deep, the space between planets. The strip at the top shows which way each planet is and how far. Your course is the gold one.",
+                    "Climb to y 320 and you leave the sky for the Deep, the space between planets. The strip at the top shows which way each planet is and how far. Your course is the gold one.",
                     "Fly into a planet's air to come down over the land below you. Keep away from the sun: its heat gets through the hull.",
                     "Sneak to leave your ship and float. Jump goes up, sneak goes down. There is no air, so go back before the meter fills. If you are lost or left behind, you are brought back to a ship or home.",
                     "Some stars have a belt of asteroids made of stone, ores and ice. Park beside one and mine it from outside. A black hole throws a ship with a Wormhole Key to its pair, far across the galaxy.")),
             new Page("planets", "Life on the planets", List.of(
                     "Craft a Survey Lens from a spyglass, an amethyst shard and copper. On a planet, look at a wild creature and use the lens to write its species into the journal's Planets tab. Each first pays DNA once.",
-                    "Use the lens on nothing and it points to the planet's Waymark. The planet's apex guards it. Fight it, or survey every species there first: then it watches your displays and you can calm it.",
+                    "Use the lens on nothing and it points to the planet's Waymark. The planet's apex guards it. Fight it, or survey every species there first: then it watches your displays and you can calm it. Crouch and use it to find ruins.",
                     "Each apex answers its world's display: Glow on Hush, Dance on Selke, Flare on Scald, Call on Brumal. At the third star it asks for two. It leaves Genetic Samples of the planet's parts. The Waymarks' marks open the last jump.",
                     "Fallow is a dead world with no apex. Found a colony there and raise the planet to Living: then its Waymark wakes and gives you its mark.")),
             new Page("kiln", "The Kiln", List.of(
@@ -249,9 +249,9 @@ public final class JournalGuide {
                     "The Keeper wakes at the hearth. It asks for Glow, Dance, Flare and Call in turn, so a body with a display part from every planet can calm it. Or fight it. Then use the hearth to rekindle the Kiln.",
                     "Rekindling gives you a Kiln Fire to carry home, the Kindler mark on your Lineage, and the Starseed. Use the Starseed by water on any world to hatch your next generation there. It is never used up.")),
             new Page("shipyard", "The Shipyard", List.of(
-                    "Use the Launch Pad while your ship stands on it to open the Shipyard. Ships are built from modules, one to a cell. Press one in the list, then click a gold point to place it. R turns it, F flips it, and Mirror builds both sides at once.",
-                    "The flight check says what is wrong. Nothing is built with a red line, and Fix it turns the ship to the first one. You need a cockpit, bay door, reactor, star drive, engine and energy cell, with landing gear to carry the mass.",
-                    "Mass takes away speed, turning and reach; engines push back. Every module runs on the reactor's power. You pay for what you add, and what you take off comes back in full.",
+                    "Use the Launch Pad while your ship stands on it to open the Shipyard. Ships are built from modules, one to a cell. Press one in the list, then click a gold face to join it there. R turns it, F flips it, and Mirror builds both sides at once.",
+                    "The flight check says what is wrong. Nothing is built with a red line. Fix, Add or Go beside a line helps with it. You need a cockpit, bay door, reactor, star drive, engine and energy cell, with landing gear to carry the mass.",
+                    "Mass takes away speed, turning and reach; engines push back. Point at a number to see why. Every module runs on the reactor's power. You pay for what you add, and what you take off comes back in full.",
                     "Start from a Dart, a Hauler or an Ark, or from an empty space. Hardpoints and tool mounts make the tool belt longer. Locked modules say how to get them. Copy makes a share code for a friend.")),
             new Page("dry_dock", "The dry dock and your hangar", List.of(
                     "Press Build and the dry dock puts the ship together, one module every 2 seconds. It takes what it needs from chests within 4 blocks of the pad, then from you. Short of something, it waits, and the pad says what is missing.",

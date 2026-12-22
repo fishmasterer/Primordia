@@ -51,6 +51,11 @@ final class Draft {
     private List<Patch> patches = new ArrayList<>();
     private List<Thing> things = new ArrayList<>();
     private final List<Region> regions = new ArrayList<>();
+    /** What each region was made with, for a planet of another look to make it again in its own air. */
+    private final List<Made> made = new ArrayList<>();
+
+    private record Made(Palette colours, int[] air, double lean) {}
+
     private String steep = Dressing.BANDS, bed = "";
     private double slope = 1.1;
     private int mark = -1;
@@ -181,12 +186,8 @@ final class Draft {
         things = new ArrayList<>();
         if (where.share() < 1) where = where.patches(Math.min(0.9, about(where.share(), 0.15)), (int) (WIDE * about(where.scale(), 0.2)));
         dress.accept(this);
-        Map<String, String> swaps = new HashMap<>();
-        swap(swaps, own.light(), colours.light());
-        swap(swaps, own.dark(), colours.dark());
-        swap(swaps, own.under(), colours.under());
-        swap(swaps, own.top(), colours.top());
-        regions.add(new Region(name, where, dressing(), swaps, PlanetSky.mix(sky, air[0], lean), PlanetSky.mix(fog, air[1], lean)));
+        made.add(new Made(colours, air, lean));
+        regions.add(new Region(name, where, dressing(), swaps(own, colours), PlanetSky.mix(sky, air[0], lean), PlanetSky.mix(fog, air[1], lean)));
         palette = own;
         patches = ownPatches;
         things = ownThings;
@@ -195,6 +196,42 @@ final class Draft {
         slope = ownSlope;
         h = rolls;
         return this;
+    }
+
+    private static Map<String, String> swaps(Palette own, Palette colours) {
+        Map<String, String> swaps = new HashMap<>();
+        swap(swaps, own.light(), colours.light());
+        swap(swaps, own.dark(), colours.dark());
+        swap(swaps, own.under(), colours.under());
+        swap(swaps, own.top(), colours.top());
+        return swaps;
+    }
+
+    /** The regions that would do as well on another look's planet, by their place: those that lie in patches anywhere, not by a height or a layer. */
+    List<Integer> loose() {
+        List<Integer> out = new ArrayList<>();
+        for (int i = 0; i < regions.size(); i++) {
+            Region.Where w = regions.get(i).where();
+            if (w.layer().isEmpty() && w.share() < 1 && w.above() == Region.Where.NO_FLOOR && w.below() == Region.Where.NO_ROOF
+                    && regions.get(i).dressing().patches().stream().allMatch(p -> p.layer().isEmpty())) out.add(i);
+        }
+        return out;
+    }
+
+    /**
+     * Puts another look's region in place of one of this planet's, in this planet's air and with its sea and cliffs.
+     * False, with nothing changed, if it would not show beside what is here or its plants need a sea there isn't.
+     */
+    boolean borrow(int slot, Draft from, int theirs) {
+        Region r = from.regions.get(theirs);
+        Made m = from.made.get(theirs);
+        Dressing d = r.dressing();
+        if (d.top().equals(id(palette.top())) || sea == Dressing.NO_SEA && d.things().stream().anyMatch(Thing::wet)) return false;
+        for (int i = 0; i < regions.size(); i++) if (regions.get(i).name().equals(r.name()) || i != slot && regions.get(i).dressing().top().equals(d.top())) return false;
+        made.set(slot, m);
+        regions.set(slot, new Region(r.name(), r.where(), new Dressing(d.top(), d.under(), bed, sea, d.patches(), steep, slope, d.bands(), d.things()),
+                swaps(palette, m.colours()), PlanetSky.mix(sky, m.air()[0], m.lean()), PlanetSky.mix(fog, m.air()[1], m.lean())));
+        return true;
     }
 
     private static void swap(Map<String, String> swaps, String from, String to) {

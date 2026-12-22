@@ -103,7 +103,7 @@ public final class ShipPlans {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.plan.unreadable");
             return false;
         }
-        if (!Voyage.atPad(p, pos) || !Voyage.mayPilot(p)) {
+        if (!Voyage.atPad(p, pos) || !Voyage.mayBuild(p)) {
             Notify.bar(p, Notify.Tone.NOTE, Voyage.atPad(p, pos) ? "voyage.pad.finish_civilization" : "voyage.pad.not_your_town");
             return false;
         }

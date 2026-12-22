@@ -330,6 +330,73 @@ public final class RuntimePlanetGameTests {
                 helper.assertTrue(!Files.exists(folder(server, id)), "Dropped, folder and all")).thenSucceed();
     }
 
+    /**
+     * What was left on a planet stands where its recipe says, with something in its chest. Coming near finds it, once,
+     * and a chunk nobody touched comes back with it, while an opened chest stays opened.
+     */
+    @GameTest(template = "floor", batch = "runtime_planets", timeoutTicks = PATIENCE)
+    public static void sitesAreBuiltFoundAndKept(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        PlanetRecipe bare = look("Glow woods", "sites", 5, PlanetRecipe.Life.NONE), recipe = bare.withSites(dev.primordia.core.galaxy.PlanetSites.roll(bare));
+        PlanetId id = recipe.id();
+        String planet = id.dimension();
+        var sites = recipe.sites();
+        helper.assertTrue(sites.size() >= dev.primordia.core.galaxy.PlanetSites.FEWEST, "It has sites: " + sites);
+        var saved = dev.primordia.neoforge.worldgen.PlanetRecipes.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, recipe).getOrThrow();
+        helper.assertTrue(dev.primordia.neoforge.worldgen.PlanetRecipes.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, saved).getOrThrow().equals(recipe), "A recipe keeps its sites");
+        ((net.minecraft.nbt.CompoundTag) saved).remove("sites");
+        helper.assertTrue(dev.primordia.neoforge.worldgen.PlanetRecipes.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, saved).getOrThrow().equals(bare), "One saved before there were sites has none");
+        for (var kind : dev.primordia.core.galaxy.Site.Kind.values()) {
+            var table = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "chests/site_" + kind.id()));
+            var loot = server.reloadableRegistries().getLootTable(table).getRandomItems(new net.minecraft.world.level.storage.loot.LootParams.Builder(helper.getLevel())
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.ZERO).create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST));
+            helper.assertTrue(!loot.isEmpty(), "There is something in " + table.location());
+        }
+
+        PlanetLevel level = make(helper, recipe);
+        List<BlockPos> chests = new java.util.ArrayList<>();
+        for (var site : sites) chests.add(chest(helper, level, site));
+        ServerPlayer p = TestPlayers.mock(helper);
+        PlanetLife.forTestsForget(server, p.getUUID(), planet);
+        for (int i = 0; i < sites.size(); i++) {
+            p.teleportTo(level, sites.get(i).x() + 0.5, 300, sites.get(i).z() + 0.5, 0, 0);
+            for (int again = 0; again < 2; again++) PlanetLife.forTestsSecond(p);
+            Set<String> found = PlanetLife.firsts(p, planet);
+            int at = i;
+            helper.assertTrue(found.stream().filter(f -> f.startsWith(dev.primordia.core.voyage.SurveyRules.SITE)).count() == i + 1 && found.contains(dev.primordia.core.voyage.SurveyRules.SITE + at), "Found " + sites.get(i) + ": " + found);
+            helper.assertTrue(found.contains(dev.primordia.core.voyage.SurveyRules.ALL_SITES) == (i == sites.size() - 1), "The whole set counts once all are found: " + found);
+        }
+        // Somebody opens the first chest and takes what's in it.
+        var opened = (net.minecraft.world.level.block.entity.ChestBlockEntity) level.getBlockEntity(chests.get(0));
+        opened.unpackLootTable(p);
+        helper.assertTrue(!opened.isEmpty(), "There is something in it");
+        opened.clearContent();
+        opened.setChanged();
+        p.teleportTo(helper.getLevel(), helper.absolutePos(BlockPos.ZERO).getX(), helper.absolutePos(BlockPos.ZERO).getY() + 2, helper.absolutePos(BlockPos.ZERO).getZ(), 0, 0);
+        PlanetLife.forTestsForget(server, p.getUUID(), planet);
+        helper.startSequence().thenIdle(2).thenExecute(() -> helper.assertTrue(RuntimePlanets.prune(server, id) == RuntimePlanets.Answer.STARTED, "The prune starts"))
+                .thenWaitUntil(() -> assertClosed(helper, id)).thenExecute(() -> {
+                    int[] did = RuntimePlanets.lastPrune(id).orElseThrow();
+                    helper.assertTrue(did[0] == 1, "Only the opened chest's chunk is kept: " + did[0]);
+                    PlanetLevel again = (PlanetLevel) RuntimePlanets.open(server, id);
+                    var first = (net.minecraft.world.level.block.entity.ChestBlockEntity) again.getBlockEntity(chests.get(0));
+                    helper.assertTrue(first != null && first.getLootTable() == null && first.isEmpty(), "The opened one is still empty");
+                    for (int i = 1; i < sites.size(); i++) helper.assertTrue(chest(helper, again, sites.get(i)).equals(chests.get(i)), "The rest are made again as they were");
+                    RuntimePlanets.drop(server, id);
+                }).thenWaitUntil(() -> assertClosed(helper, id)).thenSucceed();
+    }
+
+    /** Where a site's unopened chest is. */
+    private static BlockPos chest(GameTestHelper helper, ServerLevel level, dev.primordia.core.galaxy.Site site) {
+        List<BlockPos> found = new java.util.ArrayList<>();
+        int reach = site.kind().radius + 2;
+        for (int cx = site.x() - reach >> 4; cx <= site.x() + reach >> 4; cx++) for (int cz = site.z() - reach >> 4; cz <= site.z() + reach >> 4; cz++)
+            for (var e : level.getChunk(cx, cz).getBlockEntities().entrySet())
+                if (e.getValue() instanceof net.minecraft.world.level.block.entity.ChestBlockEntity c && c.getLootTable() != null && c.getLootTable().location().getPath().equals("chests/site_" + site.kind().id())) found.add(e.getKey());
+        helper.assertTrue(found.size() == 1, site + " has one chest: " + found);
+        return found.get(0);
+    }
+
     static PlanetRecipe look(String name, String star, long seed, PlanetRecipe.Life life) {
         for (int i = 0; i < PlanetRoller.looks(); i++) {
             RolledPlanet p = PlanetRoller.ofLook(i, seed);

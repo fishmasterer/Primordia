@@ -612,7 +612,8 @@ public final class Voids {
                         .then(Commands.literal("chart").executes(c -> {
                             ServerPlayer p = c.getSource().getPlayerOrException();
                             Optional<ShipEntity> s = Jumps.piloting(p);
-                            if (s.isEmpty()) return fail(c.getSource(), "Pilot your ship first");
+                            if (s.isEmpty()) return fail(c.getSource(), p.getVehicle() instanceof ShipEntity
+                                    ? "You are aboard, but not at the helm: only the ship's pilot opens the chart" : "Get into your ship first, then try again");
                             net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, new VoyagePayloads.Chart(Jumps.chart(p, s.get())));
                             return 1;
                         }))));
@@ -667,7 +668,9 @@ public final class Voids {
         d.ship(p.getUUID()).ifPresent(r -> d.putShip(r.withEnergy(r.stats().tank())));
         BlockPos at = pad;
         return ok(src, "Ready for space: your Launch Pad is at " + at.getX() + " " + at.getY() + " " + at.getZ()
-                + " with a Dart on it and a full tank. Step in, climb above y " + PlanetRules.CHART_ALTITUDE + " for the galaxy map.");
+                + " with a Dart on it and a full tank. Step in and hold jump to climb. " + (dev.primordia.neoforge.voyage.space.Deep.on()
+                ? "Space starts at y " + dev.primordia.core.galaxy.DeepRules.LEAVE + "; the galaxy map key opens the map at any height."
+                : "The galaxy map opens above y " + PlanetRules.CHART_ALTITUDE + "."));
     }
 
     /** Makes the test planet, if this world hasn't one, and goes there. From the console it only makes and opens it. */
