@@ -18,7 +18,7 @@ import java.util.List;
  */
 public class HatchChoiceScreen extends Screen {
     private final OpenHatchChoicePayload msg;
-    private static final Theme T = Theme.POOL;
+    private static final Theme T = Theme.CREATURE;
     /** A card's width, and how far down it its text starts (under the picture and heading). */
     private static final int CARD_W = 128, TEXT_TOP = 56;
 

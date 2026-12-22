@@ -11,10 +11,10 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Primordia's own teams, kept without scoreboard commands. A player forms or joins a team by using a Kinship
- * Charm on another player (an invite), who answers by using a charm back on them within {@link #INVITE_TICKS}.
+ * Primordia's own teams, kept without scoreboard commands. A player forms or joins a team with a handshake on
+ * another player (an invite: sneak and right-click them with an empty hand), who answers with one back within {@link #INVITE_TICKS}.
  * A team needs at least two members: one left alone is dissolved. Invites are not saved, teams are.
- * <p>Each team has a name and a leader. The leader is whoever first offered the charm; they can rename the team,
+ * <p>Each team has a name and a leader. The leader is whoever first offered the handshake; they can rename the team,
  * pass the lead to someone else and remove members. When the leader leaves, the longest-standing member leads.
  */
 public final class TeamRoster {

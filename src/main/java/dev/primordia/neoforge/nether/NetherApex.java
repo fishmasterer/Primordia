@@ -254,7 +254,7 @@ public final class NetherApex {
         }
         Evolution.set(player, d.withGoals(d.goals().withNether(lair.withDealt())));
         Progression.giveDna(player, NetherRules.APEX_DNA, how + " " + apex.getName().getString());
-        apex.spawnAtLocation(GeneticSampleItem.of(SOUL_HOWL)); // already owned, it refines to the next tier
+        dev.primordia.neoforge.progress.Samples.give(player, SOUL_HOWL, apex); // already owned, it refines to the next tier
         player.serverLevel().playSound(null, apex.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 1.0f, 0.8f);
         Notify.event(player, "creature", "nether.nether_apex.nether_apex_leaves_howl", how);
     }

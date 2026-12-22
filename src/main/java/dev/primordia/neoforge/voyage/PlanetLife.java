@@ -568,7 +568,7 @@ public final class PlanetLife {
         }
         if (how.equals("calmed")) d.addFirst(p.getUUID(), id, SurveyRules.APEX_CALMED);
         first(p, id, planet, SurveyRules.APEX);
-        for (String part : family(planet)) apex.spawnAtLocation(GeneticSampleItem.of(part));
+        for (String part : family(planet)) dev.primordia.neoforge.progress.Samples.give(p, part, apex);
         p.serverLevel().playSound(null, apex.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 1.0f, 0.9f);
         if (planet.ring() == 0) Notify.event(p, "voyage", how.equals("calmed") ? "voyage.kiln.keeper_calmed" : "voyage.kiln.keeper_defeated", apex.getName().getString());
         else if (!planet.life().hasWaymark()) Notify.event(p, "voyage", how.equals("calmed") ? "voyage.life.apex_calmed_lair" : "voyage.life.apex_defeated_lair",

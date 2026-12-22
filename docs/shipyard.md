@@ -284,6 +284,18 @@ or when an older save loads it inside blocks, it goes straight up to the first f
 Boxes marked `gear` fold into the cell above once the ship is 6 blocks up, and those marked `ramp` lie down only when it
 stands on the ground. Each client works that out for itself; it changes nothing but looks.
 
+## Flying smoothly
+
+- **The view.** The game takes a rider's view from their head, which follows the mouse once a tick. `LocalPlayerMixin` takes it
+  from the mouse itself for anyone aboard a ship. The chase view comes in at once when something is behind it and goes back out slowly.
+- **Someone else's ship.** `Glide` (pure) is a spring that follows the server's messages, for place and heading, about four ticks
+  behind. The game's own way lurches when a message is late, and shows headings in steps of 1.4 degrees.
+- **The pilot's messages.** `VehicleSpeedMixin` lets a ship go as far between two ticks as it could have flown in up to a second
+  (`ShipEntity.reach`), instead of ten blocks, so a pause on the line doesn't throw it back. A hit no longer stops it in the air.
+- **Weight.** A ship takes 14 ticks to come to its full turning rate and as long to stop, and starts to stop in time
+  (`SteerRules.turn`). Its bank and nose are drawn on a spring (`SteerRules.roll`), up to 32 degrees.
+- **To measure it:** `./gradlew runClient -Pshots=smooth` flies a Dart in an even turn and logs how uneven the pictures were.
+
 ## Power in flight
 
 `PowerRules` (pure) shares the reactor's pips between five systems. Each wants as many as its modules draw.

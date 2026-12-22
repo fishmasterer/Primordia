@@ -104,7 +104,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Siege camp | The ground round a War Banner by day, where your crews assemble war vehicles before the siege opens | base, outpost |
 | War wagon | The one vehicle a walled city sends out of a side gate, once a night, against a ram or siege tower | tank, sortie |
 | Knocked out | A vehicle or engine beaten in a siege or raid: out of the fight, not lost, and mended for a quarter of its cost (a vehicle) or by its crew by day (a city's engine) | destroyed, dead |
-| Team | Players joined with a Kinship Charm | party, clan, guild |
+| Team | Players joined with a handshake (sneak and right-click with an empty hand) | party, clan, guild |
 | Bone Whistle | The one command tool: the order wheel, pointing, and calling your team | horn |
 | Building Plans, Town Blueprint | The blueprint tools of Tribe and Civilization; both open the same card and show a ghost | schematic |
 | Territory marker | One per stage: Scent Post (Creature), Species Banner (Tribe), Claim Post (Civilization); a raised banner takes over your Scent Posts nearby | flag, ward |

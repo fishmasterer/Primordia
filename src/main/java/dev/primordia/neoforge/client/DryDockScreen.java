@@ -19,7 +19,7 @@ import java.util.Map;
 
 /** The dry dock at work: the ship being built, how far it has got, what it is short of, and Stop. */
 public class DryDockScreen extends Screen {
-    private static final Theme T = Theme.DRAFT;
+    private static final Theme T = Theme.VOYAGE;
     private static final int W = 220, H = 176, ROWS = 3;
     private VoyagePayloads.Dock msg;
     private ShipLayout ship;

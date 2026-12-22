@@ -17,7 +17,7 @@ import java.util.List;
 
 /** Who besides you may fly your ship, and who may rebuild it: only you, your team, or the players you name. Opened from the Shipyard. */
 public class ShipCrewScreen extends Screen {
-    private static final Theme T = Theme.DRAFT;
+    private static final Theme T = Theme.VOYAGE;
     private static final int W = 240, H = 190, ROWS = 4;
     private final ShipEditorScreen shipyard;
     private VoyagePayloads.ShipEditor msg;
