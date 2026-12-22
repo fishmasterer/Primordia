@@ -13,6 +13,7 @@ import dev.primordia.neoforge.content.ContentPipeline;
 import dev.primordia.neoforge.content.ContentType;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.voyage.space.Deep;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
@@ -78,7 +79,9 @@ public final class Planets {
             Codec.INT.listOf().listOf().optionalFieldOf("zones", List.of()).forGetter(Planet::zones),
             Codec.INT.optionalFieldOf("edge", 0).forGetter(Planet::edge),
             Codec.STRING.optionalFieldOf("blurb", "").forGetter(Planet::blurb),
-            LIFE.optionalFieldOf("life", Planet.Life.NONE).forGetter(Planet::life)
+            LIFE.optionalFieldOf("life", Planet.Life.NONE).forGetter(Planet::life),
+            Codec.STRING.optionalFieldOf("star", "").forGetter(Planet::star),
+            Codec.INT.optionalFieldOf("orbit", 0).forGetter(Planet::orbit)
     ).apply(i, Planet::new));
 
     static final ResourceLocation GRAVITY = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "planet_gravity");
@@ -93,6 +96,8 @@ public final class Planets {
     static void register() {
         REGISTRY.validator((id, p, all, problem) -> {
             if (p.ring() < 0 || p.ring() > 3) problem.accept("ring must be 0 to 3");
+            if (!p.star().isEmpty() && !p.starRole().id.equals(p.star())) problem.accept("star is home, near, far or centre, not " + p.star());
+            if (p.orbit() < 0 || p.orbit() > 8) problem.accept("orbit must be 0 to 8");
             if (p.gravity() <= 0 || p.gravity() > 3) problem.accept("gravity must be above 0 and at most 3");
             for (String h : p.hazards()) if (Hazard.byId(h).isEmpty()) problem.accept("unknown hazard " + h);
             for (List<Integer> z : p.zones()) if (z.size() != 2) problem.accept("a zone is an [x, z] pair");
@@ -124,12 +129,15 @@ public final class Planets {
         return REGISTRY.all();
     }
 
+    /** A planet by id: one in the catalogue, or one made while this server runs. */
     public static Optional<Planet> get(String id) {
-        return Optional.ofNullable(REGISTRY.all().get(id));
+        Planet planet = REGISTRY.all().get(id);
+        return planet != null ? Optional.of(planet) : dev.primordia.neoforge.worldgen.RuntimePlanets.planet(id);
     }
 
     /** The planet whose dimension this is, with its id. */
     public static Optional<Map.Entry<String, Planet>> entryAt(Level level) {
+        if (level instanceof dev.primordia.neoforge.worldgen.PlanetLevel made) return Optional.of(Map.entry(dim(level), made.planet()));
         String d = dim(level);
         for (var e : REGISTRY.all().entrySet()) if (e.getValue().dimension().equals(d)) return Optional.of(e);
         return Optional.empty();
@@ -147,7 +155,7 @@ public final class Planets {
 
     /** Sets or clears the planet's gravity on something that just arrived in a level. Falls hurt in step with it. */
     static void applyGravity(LivingEntity e, Level level) {
-        double g = at(level).map(Planet::gravity).orElse(1.0);
+        double g = Deep.is(level) ? 0 : at(level).map(Planet::gravity).orElse(1.0);
         var grav = e.getAttribute(Attributes.GRAVITY);
         var fall = e.getAttribute(Attributes.FALL_DAMAGE_MULTIPLIER);
         if (grav == null) return;
@@ -176,8 +184,8 @@ public final class Planets {
         return PlanetRules.cover(planet.hazardList(), Forms.abilities(p), worn(p));
     }
 
-    /** Whether a player is out of the hazards: aboard or beside a ship, by a Landing Beacon, or in a Living outpost's green. */
-    static boolean sheltered(ServerPlayer p) {
+    /** Whether a player is out of the hazards: aboard or beside a ship, by a Landing Beacon, or on a Living planet. */
+    public static boolean sheltered(ServerPlayer p) {
         if (p.getVehicle() instanceof ShipEntity) return true;
         if (Terraform.living(p)) return true;
         if (!p.level().getEntitiesOfClass(ShipEntity.class, p.getBoundingBox().inflate(SHELTER)).isEmpty()) return true;
@@ -192,7 +200,7 @@ public final class Planets {
     }
 
     static void second(ServerPlayer p) {
-        Optional<Map.Entry<String, Planet>> here = entryAt(p.level());
+        Optional<Map.Entry<String, Planet>> here = Deep.is(p.level()) ? Optional.of(Map.entry(Deep.ID, Deep.around(p))) : entryAt(p.level());
         double before = meter(p);
         if (here.isEmpty() || p.isCreative() || p.isSpectator()) {
             if (before > 0) {
@@ -204,7 +212,7 @@ public final class Planets {
         Planet planet = here.get().getValue();
         List<Hazard> hz = planet.hazardList();
         double cover = cover(p, planet);
-        double after = hz.isEmpty() ? 0 : PlanetRules.expose(before, cover, sheltered(p));
+        double after = hz.isEmpty() ? 0 : PlanetRules.expose(before, cover, sheltered(p) && !Deep.scorched(p), Climates.stageAt(p.serverLevel()).exposure);
         meters.get().put(p.getUUID(), after);
         String worst = "";
         double low = 2;
@@ -214,7 +222,10 @@ public final class Planets {
         }
         if (after > 0 || before > 0) PacketDistributor.sendToPlayer(p, new VoyagePayloads.Exposure((float) after, worst));
         if (PlanetRules.hurts(after, p.server.getTickCount() / 20)) p.hurt(p.damageSources().drown(), PlanetRules.HURT);
-        if (before < 0.5 && after >= 0.5) Notify.bar(p, Notify.Tone.DANGER, "voyage.hazard.half", planet.name());
+        if (before < 0.5 && after >= 0.5) {
+            if (Deep.is(p.level())) Notify.bar(p, Notify.Tone.DANGER, Deep.scorched(p) ? "voyage.deep.hot" : "voyage.deep.no_air");
+            else Notify.bar(p, Notify.Tone.DANGER, "voyage.hazard.half", planet.name());
+        }
         if (PlanetRules.pastEdge(planet, p.getX(), p.getZ()) && p.server.getTickCount() % 100 < 20)
             Notify.bar(p, Notify.Tone.NOTE, "voyage.planet.past_edge", planet.name());
     }
@@ -239,8 +250,7 @@ public final class Planets {
         String dim = diedOn.get().remove(p.getUUID());
         if (dim == null) return;
         Optional<BlockPos> b = Voyage.Data.get(p.server).beacon(p.getUUID(), dim);
-        ServerLevel level = p.server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
-                ResourceLocation.parse(dim)));
+        ServerLevel level = Jumps.level(p.server, dim);
         if (b.isEmpty() || level == null) return;
         p.teleportTo(level, b.get().getX() + 0.5, b.get().getY() + 1, b.get().getZ() + 1.5, p.getYRot(), 0);
         Notify.bar(p, Notify.Tone.NOTE, "voyage.beacon.respawned");
@@ -263,7 +273,7 @@ public final class Planets {
     }
 
     /** Home: above your town's Launch Pad if it has one, else your own respawn point. */
-    static void sendHome(ServerPlayer p) {
+    public static void sendHome(ServerPlayer p) {
         MinecraftServer server = p.server;
         Optional<Voyage.Site> pad = Voyage.town(p).flatMap(t -> Voyage.Data.get(server).pad(t.id()));
         if (pad.isPresent()) {

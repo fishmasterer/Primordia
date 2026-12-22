@@ -28,6 +28,8 @@ public record TotemActionPayload(BlockPos pos, int action, String text) implemen
     public static final int NEST = 14;
     /** Take a meal out of the tribe's store (the Tribe tab's button). */
     public static final int TAKE_MEAL = 15;
+    /** The Creatures and Nests tabs of the camp the Totem stands on. */
+    public static final int CREATURES = 16, NESTS = 17;
     /** Tribe names are short, like a player name with room for "Tribe". */
     public static final int MAX_NAME = 32;
     /** Other text (a member's id and a job) can be longer than a name. */

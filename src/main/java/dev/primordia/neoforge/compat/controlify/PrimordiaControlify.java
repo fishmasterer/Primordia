@@ -9,14 +9,16 @@ import dev.isxander.controlify.api.entrypoint.PreInitContext;
 import dev.isxander.controlify.bindings.BindContext;
 import dev.isxander.controlify.screenop.ScreenProcessorProvider;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.client.DeepClient;
+import dev.primordia.neoforge.client.ShipPowerClient;
 import dev.primordia.neoforge.client.ActionWheelScreen;
 import dev.primordia.neoforge.client.AtlasScreen;
-import dev.primordia.neoforge.client.EnvoyScreen;
+import dev.primordia.neoforge.client.HailScreen;
 import dev.primordia.neoforge.client.JobWheelScreen;
 import dev.primordia.neoforge.client.JournalScreen;
 import dev.primordia.neoforge.client.ReadoutScreen;
 import dev.primordia.neoforge.client.ShipEditorScreen;
-import dev.primordia.neoforge.client.StarChartScreen;
+import dev.primordia.neoforge.client.GalaxyMapScreen;
 import dev.primordia.neoforge.client.TeamScreen;
 import dev.primordia.neoforge.client.TotemScreen;
 import dev.primordia.neoforge.client.TownsScreen;
@@ -72,9 +74,17 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         icon(api, "ability_heavy");
         key(api, category, "heavy", PlayerFormClient.HEAVY, "ability_heavy");
         key(api, category, "team_menu", PlayerFormClient.TEAM, "team");
+        key(api, category, "ship_power", PlayerFormClient.SHIP_POWER, "display_glow");
         orders = key(api, category, "orders", PlayerFormClient.ORDERS, "team");
         actions = key(api, category, "actions", PlayerFormClient.ACTIONS, "ability_style");
         keyWithIcon(api, category, "journal", PlayerFormClient.JOURNAL, ResourceLocation.withDefaultNamespace("item/writable_book"));
+        keyWithIcon(api, category, "galaxy_map", DeepClient.MAP, ResourceLocation.withDefaultNamespace("item/filled_map"));
+        ResourceLocation pip = ResourceLocation.withDefaultNamespace("item/glowstone_dust");
+        keyWithIcon(api, category, "power_left", ShipPowerClient.LEFT, pip);
+        keyWithIcon(api, category, "power_right", ShipPowerClient.RIGHT, pip);
+        keyWithIcon(api, category, "power_more", ShipPowerClient.MORE, pip);
+        keyWithIcon(api, category, "power_less", ShipPowerClient.LESS, pip);
+        keyWithIcon(api, category, "next_seat", ShipPowerClient.SEAT, ResourceLocation.withDefaultNamespace("item/saddle"));
 
         editorZoomIn = api.registerBinding(b -> b.id(Primordia.MODID, "editor_zoom_in").category(category)
                 .allowedContexts(BindContext.REGULAR_SCREEN));
@@ -90,11 +100,12 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         ScreenProcessorProvider.registerProvider(JobWheelScreen.class, s -> new WheelScreenProcessor<>(s, null));
         pointer(AtlasScreen.class);
         pointer(ReadoutScreen.class);
-        pointer(StarChartScreen.class);
+        pointer(GalaxyMapScreen.class);
         pointer(TownsScreen.class);
         pointer(TeamScreen.class);
         pointer(TotemScreen.class);
-        pointer(EnvoyScreen.class);
+        pointer(HailScreen.class);
+        pointer(dev.primordia.neoforge.client.ColonyScreen.class);
         pointer(VehicleWorkshopScreen.class);
         pointer(ShipEditorScreen.class);
     }

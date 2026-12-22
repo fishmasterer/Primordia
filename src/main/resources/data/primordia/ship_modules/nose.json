@@ -1,0 +1,19 @@
+{
+  "kind": "structure",
+  "name": "Nose",
+  "description": "A pointed end for a plain wall.",
+  "class": "A",
+  "mass": 4,
+  "gives": {
+    "hull": 4
+  },
+  "cost": {
+    "minecraft:iron_ingot": 2
+  },
+  "join": ["back"],
+  "boxes": [
+    [2, 2, 0, 14, 13, 6, "hull"],
+    [4, 3, 6, 12, 11, 11, "trim"],
+    [6, 4.5, 11, 10, 8.5, 15, "engine"]
+  ]
+}

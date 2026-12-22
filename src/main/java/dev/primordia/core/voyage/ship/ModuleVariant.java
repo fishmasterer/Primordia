@@ -1,0 +1,123 @@
+package dev.primordia.core.voyage.ship;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import dev.primordia.core.voyage.ShipMesh;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * One module a ship can be built from, read from a data file. A variant that was a ship part before modules keeps that
+ * part's id, so the game's other rules find it by the {@code ShipPart} they always asked for.
+ *
+ * @param shipClass the least class of ship that takes it; for a reactor, the class it makes its ship
+ * @param power     what it wants when it runs at full
+ * @param cost      items by id, carried to the pad
+ * @param unlock    the find that makes it available, or "" for one every pad has
+ * @param limit     the most of it a ship may have, 0 for any number
+ * @param joins     the faces another module can snap onto
+ * @param open      the face that must stay clear (an engine's back, a hardpoint's front, the way out of a bay door), or null
+ * @param boxes     its look, in sixteenths of its own cell
+ */
+public record ModuleVariant(ModuleKind kind, String name, String description, ShipClass shipClass, int mass, int power, Gives gives,
+                            Map<String, Integer> cost, String unlock, int limit, Set<Side> joins, Side open, List<ShipMesh.Box> boxes) {
+    public ModuleVariant {
+        cost = Collections.unmodifiableMap(new LinkedHashMap<>(cost));
+        joins = Collections.unmodifiableSet(EnumSet.copyOf(joins));
+        boxes = List.copyOf(boxes);
+    }
+
+    /**
+     * What a module adds to its ship ({@link ShipStats#of} says how each is used).
+     *
+     * @param thrust speed pushed, before mass is taken off
+     * @param turn   degrees a second on top of what mass allows
+     * @param cargo  item slots
+     * @param pens   slots only creatures use
+     * @param energy whole units held
+     * @param make   power made
+     * @param ring   a drive's level
+     * @param belt   tool belt slots
+     * @param carry  mass this gear holds up
+     * @param shield the share of a hit it takes off while up, in hundredths
+     */
+    public record Gives(int thrust, int turn, int seats, int cargo, int pens, int hull, int energy, int make, int ring, int belt,
+                        int carry, int shield) {
+        public static final List<String> KEYS = List.of("thrust", "turn", "seats", "cargo", "pens", "hull", "energy", "make", "ring", "belt", "carry", "shield");
+
+        /** The numbers in {@link #KEYS} order. */
+        public int[] values() {
+            return new int[]{thrust, turn, seats, cargo, pens, hull, energy, make, ring, belt, carry, shield};
+        }
+    }
+
+    // ---- reading a file ---------------------------------------------------------------------------------------
+
+    /** Reads a module file. Anything wrong throws {@link IllegalArgumentException} with what and where. */
+    public static ModuleVariant read(JsonElement json) {
+        try {
+            JsonObject o = json.getAsJsonObject();
+            ModuleKind kind = ModuleKind.byId(text(o, "kind", "")).orElseThrow(() -> bad("unknown kind \"" + text(o, "kind", "") + "\""));
+            String cls = text(o, "class", "A");
+            ShipClass shipClass = (cls.length() == 1 ? ShipClass.byLetter(cls.charAt(0)) : java.util.Optional.<ShipClass>empty())
+                    .orElseThrow(() -> bad("class must be A, B or C"));
+            int mass = number(o, "mass", -1);
+            if (mass < 0) throw bad("needs a mass of 0 or more");
+            JsonObject g = o.has("gives") ? o.getAsJsonObject("gives") : new JsonObject();
+            for (String k : g.keySet()) if (!Gives.KEYS.contains(k)) throw bad("\"gives\" has no \"" + k + "\"");
+            int[] n = Gives.KEYS.stream().mapToInt(k -> number(g, k, 0)).toArray();
+            Map<String, Integer> cost = new LinkedHashMap<>();
+            if (o.has("cost")) for (var e : o.getAsJsonObject("cost").entrySet()) {
+                if (e.getValue().getAsInt() <= 0) throw bad("cost of " + e.getKey() + " must be over 0");
+                cost.put(e.getKey(), e.getValue().getAsInt());
+            }
+            Set<Side> joins = EnumSet.noneOf(Side.class);
+            for (JsonElement s : o.getAsJsonArray("join")) joins.add(side(s.getAsString()));
+            if (joins.isEmpty()) throw bad("joins on no side");
+            List<ShipMesh.Box> boxes = new ArrayList<>();
+            for (JsonElement b : o.getAsJsonArray("boxes")) boxes.add(box(b.getAsJsonArray()));
+            if (boxes.isEmpty()) throw bad("has no boxes");
+            return new ModuleVariant(kind, text(o, "name", kind.title), text(o, "description", ""), shipClass, mass, number(o, "power", 0),
+                    new Gives(n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11]), cost, text(o, "unlock", ""),
+                    number(o, "limit", 0), joins, o.has("open") ? side(o.get("open").getAsString()) : null, boxes);
+        } catch (IllegalStateException | ClassCastException | NullPointerException | UnsupportedOperationException | IndexOutOfBoundsException e) {
+            throw bad("a field is missing or of the wrong sort: " + e.getMessage());
+        }
+    }
+
+    private static ShipMesh.Box box(JsonArray b) {
+        float[] c = new float[6];
+        for (int i = 0; i < 6; i++) c[i] = b.get(i).getAsFloat();
+        if (c[0] >= c[3] || c[1] >= c[4] || c[2] >= c[5]) throw bad("a box is inside out");
+        String m = b.get(6).getAsString(), how = b.size() > 7 ? b.get(7).getAsString() : "";
+        ShipMesh.Moves moves = java.util.Arrays.stream(ShipMesh.Moves.values()).filter(v -> how.isEmpty() ? v == ShipMesh.Moves.STILL
+                : v != ShipMesh.Moves.STILL && v.name().toLowerCase(Locale.ROOT).equals(how)).findFirst().orElseThrow(() -> bad("a box moves as \"gear\" or \"ramp\", not \"" + how + "\""));
+        for (ShipMesh.Mat mat : ShipMesh.Mat.values())
+            if (mat.name().toLowerCase(Locale.ROOT).equals(m)) return new ShipMesh.Box(c[0], c[1], c[2], c[3], c[4], c[5], mat, moves);
+        throw bad("unknown material \"" + m + "\"");
+    }
+
+    private static Side side(String id) {
+        return Side.byId(id).orElseThrow(() -> bad("unknown side \"" + id + "\""));
+    }
+
+    private static String text(JsonObject o, String key, String or) {
+        return o.has(key) ? o.get(key).getAsString() : or;
+    }
+
+    private static int number(JsonObject o, String key, int or) {
+        return o.has(key) ? o.get(key).getAsInt() : or;
+    }
+
+    private static IllegalArgumentException bad(String why) {
+        return new IllegalArgumentException(why);
+    }
+}

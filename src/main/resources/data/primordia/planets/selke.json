@@ -2,6 +2,8 @@
   "name": "Selke",
   "ring": 1,
   "angle": 160,
+  "star": "home",
+  "orbit": 3,
   "dimension": "primordia:selke",
   "open": true,
   "gravity": 1.0,

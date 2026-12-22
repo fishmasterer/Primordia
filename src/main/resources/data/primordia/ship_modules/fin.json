@@ -1,0 +1,18 @@
+{
+  "kind": "structure",
+  "name": "Fin",
+  "description": "A tail for the top of the ship.",
+  "class": "A",
+  "mass": 2,
+  "gives": {
+    "hull": 2
+  },
+  "cost": {
+    "minecraft:iron_ingot": 1
+  },
+  "join": ["down"],
+  "boxes": [
+    [7, 0, 1, 9, 12, 12, "trim"],
+    [7, 12, 1, 9, 15.5, 7, "trim"]
+  ]
+}

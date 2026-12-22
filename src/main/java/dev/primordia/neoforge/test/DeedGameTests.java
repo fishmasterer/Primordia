@@ -1,0 +1,450 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.api.event.DeedEvent;
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.lineage.Path;
+import dev.primordia.core.stage.Stage;
+import dev.primordia.core.voyage.Badges;
+import dev.primordia.core.voyage.Hull;
+import dev.primordia.core.voyage.Philosophy;
+import dev.primordia.core.voyage.Ranks;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.Skyfall;
+import dev.primordia.neoforge.civ.Towns;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.data.Evolution;
+import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.stage.Stages;
+import dev.primordia.neoforge.voyage.Deeds;
+import dev.primordia.neoforge.voyage.Empires;
+import dev.primordia.neoforge.voyage.Galaxies;
+import dev.primordia.neoforge.voyage.Jumps;
+import dev.primordia.neoforge.voyage.ShipEntity;
+import dev.primordia.neoforge.voyage.ShipPowers;
+import dev.primordia.neoforge.voyage.Voids;
+import dev.primordia.neoforge.voyage.Voyage;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+
+/** Philosophies and their ship powers, badges and ranks (Galaxy phase 8), on the test world. */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class DeedGameTests {
+    private DeedGameTests() {}
+
+    private static final Path P = Path.PEACEFUL, M = Path.MIDDLE, A = Path.AGGRESSIVE;
+
+    /** A town leader at the helm of their ship over their own pad, just into Voyage. {@link #close} tidies it away. */
+    private static final class Pilot {
+        final GameTestHelper helper;
+        final ServerPlayer p;
+        final ServerLevel level;
+        final dev.primordia.core.tribe.Tribe tribe;
+        final Town town;
+        final BlockPos pad, core;
+        final int x, z;
+        final List<Entity> made = new ArrayList<>();
+
+        Pilot(GameTestHelper helper, Path... paths) {
+            this.helper = helper;
+            p = TestPlayers.mock(helper);
+            level = helper.getLevel();
+            tribe = TownGameTests.chief(helper, p);
+            Stages.completeCurrent(p);
+            town = Towns.found(p, TownGameTests.hall(helper, p), "Oakmere").orElseThrow();
+            pad = helper.absolutePos(new BlockPos(6, 1, 0));
+            x = pad.getX() + 400;
+            z = pad.getZ();
+            force(true);
+            BlockPos ground = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z)).below();
+            core = Skyfall.forTestsLand(level, town.id(), ground);
+            Skyfall.forTestsUse(p, core);
+            helper.assertTrue(Deeds.philosophy(p).isEmpty(), "No philosophy before Voyage");
+            helper.assertTrue(Voyage.forTestsPlacePad(p, level, pad).isEmpty(), "The pad goes down in town");
+            helper.assertTrue(Stages.current(p).equals(Stage.VOYAGE) && Deeds.philosophy(p).isPresent(), "Entering Voyage settles a philosophy");
+            p.getInventory().clearContent();
+            TownGameTests.give(p, Hull.DART.cost);
+            Voyage.forTestsUsePad(p, level, pad);
+            p.startRiding(ship(), true);
+            helper.assertTrue(ship().getControllingPassenger() == p, "At the helm");
+            if (paths.length > 0) Deeds.forTestsSettle(p, List.of(paths));
+        }
+
+        private void force(boolean on) {
+            for (int cx = (x - 8) >> 4; cx <= (x + 8) >> 4; cx++)
+                for (int cz = (z - 8) >> 4; cz <= (z + 8) >> 4; cz++) {
+                    level.setChunkForced(cx, cz, on);
+                    if (on) level.getChunk(cx, cz);
+                }
+        }
+
+        ShipEntity ship() {
+            return Voyage.forTestsBody(p).orElseThrow();
+        }
+
+        /** Uses the power, which must work, cost no fuel and be spent for the day. */
+        void use() {
+            int fuel = Voyage.Data.get(p.server).ship(p.getUUID()).orElseThrow().fuel();
+            helper.assertTrue(Deeds.page(p).ready() && ShipPowers.use(p), "The power works");
+            helper.assertTrue(!Deeds.page(p).ready() && !ShipPowers.use(p), "Once a day");
+            helper.assertTrue(Voyage.Data.get(p.server).ship(p.getUUID()).orElseThrow().fuel() == fuel, "It costs no fuel");
+        }
+
+        /** A power with nothing to act on is kept for later. */
+        void keeps(String why) {
+            helper.assertTrue(!ShipPowers.use(p) && Deeds.page(p).ready(), why);
+        }
+
+        <T extends Entity> T add(T e) {
+            made.add(e);
+            return e;
+        }
+
+        CreatureEntity creature(int dx) {
+            CreatureEntity c = Primordia.CREATURE.get().create(level);
+            c.setGenome(Forms.genome(p).orElseThrow());
+            c.moveTo(pad.getX() + 0.5 + dx, pad.getY() + 1, pad.getZ() + 3.5);
+            level.addFreshEntity(c);
+            return add(c);
+        }
+
+        Mob zombie() {
+            Mob m = EntityType.ZOMBIE.create(level);
+            m.moveTo(pad.getX() - 2.5, pad.getY() + 1, pad.getZ() + 4.5);
+            m.setPersistenceRequired();
+            level.addFreshEntity(m);
+            return add(m);
+        }
+
+        void close() {
+            SaveCorpusWriter.snapshot(p.server); // no-op unless writing the save corpus
+            ShipPowers.forTestsForget(p);
+            made.forEach(Entity::discard);
+            p.getInventory().clearContent();
+            p.stopRiding();
+            Voyage.forTestsBody(p).ifPresent(Entity::discard);
+            Galaxies.forTestsForget(p.server, List.of(town.id(), p.getUUID()), -1);
+            Deeds.forTestsForget(p.server, p.getUUID(), town.id());
+            Empires.forTestsForget(p.server, town.id(), p.getUUID());
+            level.setBlockAndUpdate(pad, Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(core, Blocks.AIR.defaultBlockState());
+            force(false);
+            Voyage.forTestsForget(p.server, town.id(), List.of(p.getUUID()));
+            TownGameTests.cleanUp(helper, tribe);
+        }
+    }
+
+    /** One pilot, one test in one tick, always tidied. */
+    private static void with(GameTestHelper helper, Consumer<Pilot> test, Path... paths) {
+        Pilot t = new Pilot(helper, paths);
+        try {
+            test.accept(t);
+            helper.succeed();
+        } finally {
+            t.close();
+        }
+    }
+
+    // ---- ship powers -------------------------------------------------------------------------------------------
+
+    @GameTest(template = "floor", batch = "voyage_deeds_1")
+    public static void aShepherdCalmsEveryoneNear(GameTestHelper helper) {
+        with(helper, t -> {
+            helper.assertTrue(Deeds.philosophy(t.p).orElseThrow() == Philosophy.SHEPHERD, "All peaceful");
+            Mob zombie = t.zombie();
+            zombie.setTarget(t.p);
+            helper.assertTrue(zombie.getTarget() == t.p, "It hunts them first");
+            var corsair = t.add(Voids.forTestsCorsair(t.level, t.pad.above(12)));
+            t.use();
+            helper.assertTrue(zombie.getTarget() == null && ShipPowers.calm(zombie) && ShipPowers.calm(corsair), "Calm, Corsair and all");
+            zombie.setTarget(t.p);
+            helper.assertTrue(zombie.getTarget() == null, "It can't be made to hunt");
+            var bystander = t.creature(-1);
+            helper.assertTrue(!bystander.hurt(t.level.damageSources().mobAttack(zombie), 2), "Nor to hurt anyone");
+            ShipPowers.forTestsEnd(t.p);
+            zombie.setTarget(t.p);
+            helper.assertTrue(zombie.getTarget() == t.p && bystander.hurt(t.level.damageSources().mobAttack(zombie), 2), "Until it wears off");
+        }, P, P, P, P);
+    }
+
+    @GameTest(template = "floor", batch = "voyage_deeds_2")
+    public static void aWardenBefriendsWildCreatures(GameTestHelper helper) {
+        with(helper, t -> {
+            CreatureEntity wild = t.creature(-1);
+            Mob zombie = t.zombie();
+            t.use();
+            wild.setTarget(t.p);
+            zombie.setTarget(t.p);
+            helper.assertTrue(wild.getTarget() == null, "The wild creature leaves players alone");
+            helper.assertTrue(zombie.getTarget() == t.p, "Monsters aren't befriended");
+        }, P, P, P, M);
+    }
+
+    @GameTest(template = "floor", batch = "voyage_deeds_3")
+    public static void aMerchantIsPaidByTheirTradePosts(GameTestHelper helper) {
+        with(helper, t -> {
+            t.keeps("No posts, nothing to collect");
+            for (String post : List.of("a", "b", "b", "c")) NeoForge.EVENT_BUS.post(new DeedEvent(t.p, DeedEvent.TRADE_POST, post));
+            t.p.getInventory().clearContent();
+            t.use();
+            helper.assertTrue(t.p.getInventory().countItem(Items.EMERALD) == Philosophy.emeralds(3), "Paid for three posts: " + t.p.getInventory().countItem(Items.EMERALD));
+        }, M, M, M, M);
+    }
+
+    @GameTest(template = "floor", batch = "voyage_deeds_4")
+    public static void aScholarChartsTheStarsAround(GameTestHelper helper) {
+        with(helper, t -> {
+            int near = Star.Role.NEAR.ring;
+            helper.assertTrue(!charted(t.p).contains(near), "The neighbour isn't charted yet");
+            t.use();
+            helper.assertTrue(charted(t.p).contains(near), "Now it is");
+            helper.assertTrue(count(t.p, DeedEvent.STAR_CHARTED) == 0, "Only going there counts toward the badge");
+            ShipPowers.forTestsRested(t.p);
+            t.keeps("Nothing more in reach");
+        }, M, M, M, A);
+    }
+
+    @GameTest(template = "floor", batch = "voyage_deeds_5")
+    public static void aConquerorCallsRaiders(GameTestHelper helper) {
+        with(helper, t -> {
+            Mob zombie = t.zombie();
+            double y = t.ship().getY();
+            t.ship().setPos(t.ship().getX(), y + 150, t.ship().getZ());
+            t.keeps("Too high to call anyone");
+            t.ship().setPos(t.ship().getX(), y, t.ship().getZ());
+            t.use();
+            var raiders = ShipPowers.forTestsRaiders(t.p);
+            helper.assertTrue(raiders.size() == Philosophy.RAIDERS, "Three come: " + raiders.size());
+            ShipPowers.forTestsStep(t.p.server);
+            helper.assertTrue(raiders.stream().allMatch(r -> r.getTarget() == zombie), "They fight the monster");
+            raiders.get(0).setTarget(t.p);
+            helper.assertTrue(raiders.get(0).getTarget() != t.p, "Never the pilot");
+            ShipPowers.forTestsEnd(t.p);
+            helper.assertTrue(raiders.stream().noneMatch(Entity::isAlive), "And leave when the minute is up");
+        }, A, A, A, A);
+    }
+
+    @GameTest(template = "floor", batch = "voyage_deeds_6")
+    public static void aZealotTurnsAWarParty(GameTestHelper helper) {
+        with(helper, t -> {
+            t.keeps("No party, no use");
+            CreatureEntity one = t.creature(-1), two = t.creature(-3), far = t.creature(-12);
+            ShipPowers.forTestsEnlist(one, "first");
+            ShipPowers.forTestsEnlist(two, "first");
+            ShipPowers.forTestsEnlist(far, "second");
+            one.setTarget(t.p);
+            far.setTarget(t.p);
+            t.use();
+            ShipPowers.forTestsStep(t.p.server);
+            helper.assertTrue(one.getTarget() == far && two.getTarget() == far, "The nearest party fights the other one");
+            helper.assertTrue(far.getTarget() == t.p, "Which hasn't changed sides");
+            ShipPowers.forTestsEnd(t.p);
+            one.setTarget(t.p);
+            helper.assertTrue(one.getTarget() == t.p, "Then they remember whose side they were on");
+        }, A, A, A, P);
+    }
+
+    /** Home from far off in the same world, and from another planet, with the pilot still at the helm. */
+    @GameTest(template = "floor", batch = "voyage_deeds_7", timeoutTicks = 200)
+    public static void aWandererGoesHomeFromAnywhere(GameTestHelper helper) {
+        Pilot t = new Pilot(helper);
+        Runnable[] steps = {
+                () -> {
+                    helper.assertTrue(Deeds.philosophy(t.p).orElseThrow() == Philosophy.WANDERER, "No marks make a Wanderer");
+                    t.keeps("Home already");
+                    t.ship().teleportTo(t.x, 120, t.z);
+                    t.use();
+                    helper.assertTrue(atPad(t), "Over the pad: " + t.ship().position());
+                },
+                () -> {
+                    helper.assertTrue(t.p.getVehicle() == t.ship(), "Still at the helm");
+                    // The test server has no planets of its own, so another world stands in: from there it is the free jump home,
+                    // at a height an ordinary jump refuses.
+                    ServerLevel nether = t.p.server.getLevel(net.minecraft.world.level.Level.NETHER);
+                    BlockPos at = new BlockPos(t.pad.getX() / 8, 100, t.pad.getZ() / 8);
+                    nether.setChunkForced(at.getX() >> 4, at.getZ() >> 4, true);
+                    try {
+                        t.p.stopRiding();
+                        t.p.teleportTo(nether, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+                        t.ship().discard();
+                        ShipEntity there = Voyage.forTestsBodyOrRemake(t.p, nether, at);
+                        t.p.startRiding(there, true);
+                        helper.assertTrue(there.level() == nether && there.getControllingPassenger() == t.p, "At the helm on another world");
+                        ShipPowers.forTestsRested(t.p);
+                        t.use();
+                        helper.assertTrue(t.p.level() == t.level, "Home again");
+                    } finally {
+                        nether.setChunkForced(at.getX() >> 4, at.getZ() >> 4, false);
+                    }
+                },
+                () -> {
+                    Jumps.forTestsRemountNow(t.p.server);
+                    helper.assertTrue(atPad(t) && t.p.getVehicle() == t.ship(), "Over the pad, at the helm");
+                }
+        };
+        step(helper, t, steps, 0);
+    }
+
+    private static boolean atPad(Pilot t) {
+        return t.ship().position().subtract(t.pad.getX(), 0, t.pad.getZ()).horizontalDistance() < 3;
+    }
+
+    /** Runs each step ten ticks after the last, and tidies up at the end or at the first that fails. */
+    private static void step(GameTestHelper helper, Pilot t, Runnable[] steps, int i) {
+        boolean more = false;
+        try {
+            steps[i].run();
+            more = i + 1 < steps.length;
+        } finally {
+            if (!more) t.close();
+        }
+        if (more) helper.runAfterDelay(10, () -> step(helper, t, steps, i + 1));
+        else helper.succeed();
+    }
+
+    private static List<Integer> charted(ServerPlayer p) {
+        List<Integer> out = new ArrayList<>();
+        for (Tag s : Galaxies.forTestsChart(p).getList("Stars", Tag.TAG_COMPOUND)) {
+            var c = (net.minecraft.nbt.CompoundTag) s;
+            if (c.contains("Name")) out.add(c.getInt("Address"));
+        }
+        return out;
+    }
+
+    private static int count(ServerPlayer p, String badge) {
+        return Deeds.page(p).counts().get(Badges.ALL.indexOf(Badges.get(badge).orElseThrow()));
+    }
+
+    // ---- badges and ranks --------------------------------------------------------------------------------------
+
+    /** A tier pays its DNA once, however often the deed is done again, and the points behind it raise the rank. */
+    @GameTest(template = "floor", batch = "voyage_deeds_8")
+    public static void aBadgeTierPaysOnce(GameTestHelper helper) {
+        with(helper, t -> {
+            ServerPlayer p = t.p;
+            int dna = Evolution.get(p).dna(), first = Badges.get(DeedEvent.STAR_CHARTED).orElseThrow().tiers().get(0);
+            helper.assertTrue(Deeds.rank(p) == 1 && Deeds.fleet(p) == 1, "Everyone starts at rank 1");
+            for (int i = 1; i < first; i++) NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.STAR_CHARTED, "s" + i));
+            NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.STAR_CHARTED, "s1"));
+            helper.assertTrue(count(p, DeedEvent.STAR_CHARTED) == first - 1 && Evolution.get(p).dna() == dna, "The same star counts once, and nothing is paid yet");
+            NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.STAR_CHARTED, "last"));
+            helper.assertTrue(Evolution.get(p).dna() == dna + Badges.dna(1), "Tier 1 pays");
+            NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.STAR_CHARTED, "one more"));
+            Deeds.forTestsCatchUp(p);
+            helper.assertTrue(Evolution.get(p).dna() == dna + Badges.dna(1), "And only once");
+
+            // A deed that adds up, over two tiers in one go.
+            var spice = Badges.get(DeedEvent.SPICE_SOLD).orElseThrow();
+            NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.SPICE_SOLD, "", spice.tiers().get(1)));
+            helper.assertTrue(Evolution.get(p).dna() == dna + 2 * Badges.dna(1) + Badges.dna(2), "Both tiers pay");
+            helper.assertTrue(Deeds.page(p).points() == 4 && Deeds.rank(p) == Ranks.rank(4) && Deeds.rank(p) == 2, "Four points: rank 2");
+
+            // A Corsair brought down counts for its killer.
+            var corsair = t.add(Voids.forTestsCorsair(t.level, t.pad.above(12)));
+            corsair.hurt(t.level.damageSources().playerAttack(p), 10000);
+            helper.assertTrue(count(p, DeedEvent.CORSAIR_BEATEN) == 1, "The Corsair counts");
+
+            var saved = Deeds.forTestsSave(p.server);
+            helper.assertTrue(Deeds.forTestsReload(p.server).equals(saved), "It survives a restart");
+        }, P, P, M, M);
+    }
+
+    /** What the world already kept counts too, and an empire whose ways match starts out friendlier, once. */
+    @GameTest(template = "floor", batch = "voyage_deeds_9")
+    public static void keptDeedsCountAndEmpiresLean(GameTestHelper helper) {
+        with(helper, t -> {
+            var server = t.p.server;
+            String hush = "primordia:hush";
+            Voyage.Data.get(server).putOutpost(dev.primordia.core.voyage.Outpost.found(t.town.id(), hush, hush, 0, 64, 0, 0));
+            try {
+                Deeds.forTestsCatchUp(t.p);
+                helper.assertTrue(count(t.p, DeedEvent.COLONY_FOUNDED) == 1, "An outpost from before counts");
+            } finally {
+                Voyage.Data.get(server).forTestsRemoveOutpost(t.town.id(), hush);
+            }
+            int moved = 0;
+            for (var e : Empires.all().entrySet()) {
+                int start = Empires.relation(server, t.town.id(), e.getKey()).meter(), by = Philosophy.MERCHANT.standing(e.getValue().trait());
+                boolean neutral = Empires.relation(server, t.town.id(), e.getKey()).stance() == dev.primordia.core.faction.Stance.NEUTRAL;
+                Deeds.forTestsCatchUp(t.p);
+                Deeds.forTestsCatchUp(t.p);
+                int now = Empires.relation(server, t.town.id(), e.getKey()).meter();
+                helper.assertTrue(now == start + (neutral ? by : 0), e.getKey() + " went from " + start + " to " + now);
+                if (now != start) moved++;
+            }
+            helper.assertTrue(moved > 0, "Some empire takes to a Merchant");
+        }, M, M, M, M);
+    }
+
+    /** A Nest on a planet: natives first, a little spice until the town has a colony there, and its Guard stands by the colony. */
+    @GameTest(template = "floor", batch = "voyage_deeds_10")
+    public static void aNestOnAPlanet(GameTestHelper helper) {
+        with(helper, t -> {
+            var server = t.p.server;
+            // A made planet with life and a spice that grows on Barren ground.
+            var recipe = RuntimePlanetGameTests.look("Fungal hollows", "nest", 5, new dev.primordia.core.galaxy.PlanetRecipe.Life(dev.primordia.core.galaxy.PlanetFamily.MYCEL.id, 3, false, 0, 0));
+            for (int i = 1; dev.primordia.neoforge.voyage.Climates.spice(server, recipe.id().dimension()).orElseThrow() == dev.primordia.core.voyage.Spice.DUSTROOT; i++)
+                recipe = RuntimePlanetGameTests.look("Fungal hollows", "nest" + i, 5, recipe.life());
+            var made = recipe.id();
+            var level = dev.primordia.neoforge.worldgen.RuntimePlanets.make(server, recipe);
+            String id = made.dimension();
+            var planet = dev.primordia.neoforge.voyage.Planets.at(level).orElseThrow();
+            var at = net.minecraft.core.GlobalPos.of(level.dimension(), new BlockPos(10, 64, 0));
+            var town = new java.util.ArrayList<dev.primordia.neoforge.nest.Resident>();
+            for (String role : List.of(dev.primordia.core.sim.Roles.BUILDER, dev.primordia.core.sim.Roles.BUILDER, dev.primordia.core.sim.Roles.BUILDER, dev.primordia.core.sim.Roles.GUARD))
+                town.add(new dev.primordia.neoforge.nest.Resident(java.util.UUID.randomUUID(), role, java.util.Optional.of(NestWorkGameTests.worker(t.p.getUUID())), role, true, role));
+            var own = new dev.primordia.neoforge.nest.Resident(java.util.UUID.randomUUID(), "Native",
+                    java.util.Optional.of(dev.primordia.neoforge.voyage.PlanetLife.species(level, planet).get(0)), "", false, "");
+            dev.primordia.neoforge.nest.NestLedger.enter(server, at, new dev.primordia.neoforge.nest.NestLedger.Entry(t.p.getUUID(), 100, 3, "nest", town, 4, ""));
+            var yard = dev.primordia.neoforge.nest.NestLedger.yard(server, at);
+            var spice = Empires.item(dev.primordia.neoforge.voyage.Climates.spice(server, id).orElseThrow());
+            Runnable dawn = () -> {
+                yard.set(dev.primordia.core.nest.NestDawn.Land.UNSEEN, dev.primordia.core.nest.NestWork.mealDay(level.getDayTime()) - 1);
+                dev.primordia.neoforge.nest.NestDawnPay.pass(server);
+            };
+            try {
+                dev.primordia.neoforge.voyage.Climates.forTestsForget(server, id);
+                helper.assertTrue(dev.primordia.neoforge.voyage.PlanetNests.barred(level, town.get(0)), "Imported, it can't work on a Barren planet");
+                helper.assertFalse(dev.primordia.neoforge.voyage.PlanetNests.barred(level, own), "One of the planet's own can");
+                helper.assertFalse(dev.primordia.neoforge.voyage.PlanetNests.barred(t.level, town.get(0)), "And at home anyone can");
+                dev.primordia.neoforge.voyage.Climates.forTestsLevel(server, id, 1);
+                helper.assertFalse(dev.primordia.neoforge.voyage.PlanetNests.barred(level, town.get(0)), "Sheltered, anyone can");
+
+                dawn.run();
+                int found = yard.store().countItem(spice);
+                helper.assertTrue(found == dev.primordia.core.voyage.SpiceRules.GATHERED, "Its Builders find as much as a colony's kin by hand: " + found);
+                var o = dev.primordia.core.voyage.Outpost.found(t.town.id(), id, planet.dimension(), 0, 64, 0, 0);
+                Voyage.Data.get(server).putOutpost(o);
+                dawn.run();
+                helper.assertTrue(yard.store().countItem(spice) == found, "With a colony there, the colony gathers it");
+
+                Empires.forTestsStored(server, o, 16);
+                dev.primordia.neoforge.voyage.Climates.forTestsStrike(server, o, dev.primordia.core.voyage.Threats.Kind.RAID);
+                helper.assertTrue(Empires.stored(server, t.town.id(), o.key()) == 14, "A fed Guard there halves what a raid takes: " + Empires.stored(server, t.town.id(), o.key()));
+            } finally {
+                dev.primordia.neoforge.nest.NestLedger.forget(level, at.pos());
+                Voyage.Data.get(server).forTestsRemoveOutpost(t.town.id(), id);
+                dev.primordia.neoforge.voyage.Climates.forTestsForget(server, id);
+                dev.primordia.neoforge.worldgen.RuntimePlanets.drop(server, made);
+            }
+        }, M, M, M, M);
+    }
+}

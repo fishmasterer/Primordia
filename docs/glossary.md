@@ -17,7 +17,7 @@ Source: the cohesion design, https://claude.ai/artifact/KTAyCU5TWdoUDxrmPphxdT.
 | `creature` | Creature | On crawling ashore, or on hatching at a Nest. |
 | `tribe` | Tribe | When the player places a Totem after finishing Creature. |
 | `civilization` | Civilization | When the chief places a Town Hall after finishing Tribe. |
-| `voyage` | Voyage | Starts when a town member places the Launch Pad, crafted from the Star Core. First release: your ship flies over your own world; the star chart and planets come next. |
+| `voyage` | Voyage | Starts when a town member places the Launch Pad, crafted from the Star Core. Your ship flies over your own world, and the galaxy map takes it to the planets and stars. |
 
 Write a stage name with a capital letter when it means the stage ("the Tribe stage"), and in lower case when it
 means the thing ("your tribe").
@@ -68,6 +68,14 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Companion | One creature in your pack | pet |
 | Storage | Befriended creatures packed away beyond your pack, up to 60, shared by all your Nests | herd (old word), box, bank |
 | Resident | A creature living around one of your Nests, roaming its radius | |
+| Role | What a resident works at: Guard, Hauler, Gatherer, Hunter, Builder, Scout or Healer; the Nest's level opens them (a tribe's are jobs) | profession, task |
+| Nest store | The Nest's own item slots on its Stores tab; the food store beside it is a gauge | inventory, warehouse |
+| Needs | A Nest's Food, Beds and Safety | mood, happiness |
+| Thriving | A Nest whose three needs were all met at dawn: its residents work a quarter faster that day | bonus, buff |
+| Lead | A place a Nest's Scout tells you of at dawn; go there to follow it | quest, mission |
+| Seasoned | A creature with ten fed days in one Nest role: one more work pip there, for good | veteran (a tribe's word), mastery |
+| Work pips | One to three marks for how good a body is at a role | stars, skill level |
+| Auto | Nest residents without a pinned role share out what the Nest lacks | |
 | Nest level | 1 to 5, bought at the Nest (Grow Nest) with DNA and vanilla materials; sets how many live there and how far they roam. Each evolution level unlocks one | tier, upgrade |
 | Home Nest | The one Nest you chose with Make Home (your first, until you choose); your other Nests stay a level below it | main base |
 | Camp | Your home Nest with the tribe's Totem standing on it; its residents are the tribe's members, and a new town's Hall goes beside it | village, base |
@@ -97,29 +105,77 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Atlas | The item that maps rival cities | |
 | Star Core | What the falling star leaves; each town member takes one, and it crafts the Launch Pad | |
 | Launch Pad | Your town's Voyage block: placing it starts Voyage, using it makes or calls back your ship | launchpad, spaceport |
-| Ship Editor | The screen the Launch Pad opens while your ship stands on it: laid out as the creature editor is, with a part list, the ship in 3D with a marker on each mount, an inspector and paint for plates and trim | shipyard, ship workshop |
-| Outpost | Your town's colony on a planet, founded with an Outpost Kit; one for each planet | colony base, settlement |
-| Emitter | A block stood within 48 blocks of an outpost; each one (up to three) moves the land a point towards Living every dawn | terraformer, generator |
-| Terraforming | Changing an outpost's land through the stages Barren, Stirring, Green and Living | habitability, greening |
+| Shipyard | The screen the Launch Pad opens while your ship stands on it, where a ship is built from modules, given its tool belt and painted | Ship Editor (its name before modules), ship workshop |
+| Module | One piece of a ship, filling one cell: a cockpit, reactor, drive, engine, hold and so on. `docs/shipyard.md` | part (for ships), component |
+| Cell (of a ship's grid) | One place in the Shipyard's build space, two blocks on a side | slot, tile |
+| Energy cell, Light cell, Long cell | The modules that hold energy. Never just "cell" where the grid is meant too | tank, battery |
+| Flight check | The Shipyard's list of what stops a ship from flying and what it could do better | validation, problems |
+| Reactor; Power | The module that makes power, and what modules want to run. Not energy, which hops and tools spend | generator |
+| Class (of a ship) | A, B or C, set by its reactor: how big it may be and which modules it takes | tier, size |
+| Pip; Boost | One point of power given to a system in flight (engines, shield, weapons, tools, drive); a boost is one of the two past what it wants. Not a **ship power**, which a philosophy gives | bar, energy |
+| Engine station; Engineer | The module with a seat from which the power is shared out, and whoever sits there | engineering |
+| Helm, Gunner, Operator, Passenger | The other seats aboard, by what they do | captain, co-pilot |
+| Hardpoint, Tool mount | Modules that each add a tool belt slot | |
+| Outpost, colony | Your town's colony on a planet, founded with an Outpost Kit. A planet holds 1 to 3 colonies in all, by its level | colony base, settlement |
+| Climate; air, heat | A planet's two gauges, 0 to 100 and best at 50; one climate for the whole planet, shared by every team | atmosphere, T-score |
+| Climate device; Air Pump, Air Vent, Heater, Cooler | A block stood within 48 blocks of a colony that moves air or heat by 2 every dawn; 5 count on one planet. The old Emitter still works and helps whichever gauge is further out | terraformer, generator |
+| Food web, row | The life that holds a planet's level: each row is a small plant, a bush, a tree, two grazers and a hunter, all of kinds no other row uses | ecosystem |
+| Spice vent | Where a planet's spice comes out of the ground; a Works within 48 blocks makes spice | geyser |
+| Works, Hall, Turret | What a Workshop, a Temple and a Watchtower are called at a colony | factory, entertainment |
+| Cheer (of a colony) | How its Halls feel about their neighbours; below 0 the colony makes half | happiness, morale |
+| Raid, blight | The two threats to a colony: raiders, or wild creatures gone mad | eco-disaster, invasion |
+| Terraforming | Raising a planet through the levels Barren, Sheltered, Settled and Living (T0 to T3) | habitability, greening |
 | Outpost Kit | The item that founds an outpost where you use it on a planet | colony kit |
-| Ship; Dart, Hauler, Ark | The craft you fly in Voyage, one per player; the three hulls (names are placeholders) | rocket, spaceship |
+| Ship; Dart, Hauler, Ark | The craft you fly in Voyage, one per player; the three ships the Shipyard starts from (names are placeholders) | rocket, spaceship |
+| Energy | What a ship's tank holds and hops and tools use. It fills for free at your pad, your outposts and friendly Trade Posts, and slowly in daylight. It was called fuel before the tool belt, and still is in some code | fuel, power, charge (as a noun) |
+| Tool belt; Tool | The row of tools a ship carries (two from the cockpit and one for each hardpoint or tool mount; 9 at most), which the hotbar shows to its crew. A **weapon** fires with attack; any other tool works with use | weapon slots |
+| Fitting | A module that always works, with no belt slot: Hull plating, Afterburner, Star scoop, Cargo magnet, Floodlight | tool mount |
+| Star scoop | The fitting that fills the tank above the clouds. It was called the Fuel scoop, and its saved id still is | fuel scoop |
+| Pulse cannon, Beam, Seeker, Ground bomb | The ship's weapons (names are placeholders) | laser, missile, torpedo |
+| Lift beam | The ship tool that lifts creatures and items aboard and sets creatures down | tractor beam, abductor |
+| Specimen | A creature aboard a ship, taking 3, 6 or 9 bay slots; it is **lifted** and **set down** | cargo, captive |
+| Pilot, gunner, operator | The first three seats of a ship: the owner, who may do everything; a teammate who fires the weapons; a teammate with Voyage's tools who works the rest | captain, co-pilot |
 | Survey Lens | The Voyage tool that writes a planet's species into the Journal's Planets tab, and points to its Waymark | scanner |
 | First | One of a planet's fixed rewards, paid once: landing, each species surveyed, the apex, the Waymark | mission, quest |
 | Part family | A planet's own parts (Hush: Lithic, Selke: Abyssal, Scald: Scoria, Brumal: Mammoth, Verdance: Mycel, Loft: Aerial; Fallow has none), sampled from its apex | set |
 | Apex (of a planet) | The one great creature that guards a planet's Waymark; defeated or calmed like the home world's apex | boss, alpha |
 | Waymark | The structure on each planet you take a mark from; 5 marks open the last jump, or every mark there is while fewer than 5 planets have one (name is a placeholder) | beacon, monument |
+| Galaxy map | The screen the pilot opens with M: the galaxy in 3D, from one star's planets out to the whole spiral, with your ship on it. Picking a planet of your star sets a **course**; picking another star is a **warp** | star chart (old word), starmap |
+| Star | One light on the galaxy map, with 0 to 4 planets; worked out from the world seed | system, sun |
+| Home Cluster | Your home star and its two nearest neighbours, where the story planets are | home system, sector |
+| Generated planet | A planet of an ordinary star, made from the star's number when someone first lands. Read from orbit before that. Has no Waymark | random planet, procedural planet |
+| Lair | Where a generated planet's apex lives; the Survey Lens points to it | den, boss arena |
+| Seen, charted | A seen star is in range of one your team has been to: dim, with no name. A charted one your team has hopped to; the first pilot there is credited to everyone | discovered, explored, scanned |
+| The Deep | The space ships fly in, between the planets and round every star | space dimension, void, outer space |
+| Course | The planet the pilot picked on the galaxy map; gold on the strip | waypoint, target, marker |
+| Warp | Ten seconds that take a ship to another star. With `spaceFlight` off it is a **hop**, at once | hyperspace, fast travel |
+| Belt, asteroid | A ring of rocks round some stars, and one rock of it: real blocks to mine | debris, meteor |
+| In orbit | Only with `spaceFlight` off: where a hop leaves you until you jump down or fly back below the clouds | docked, parked |
+| Drive level | 1 to 5: how far a drive hops. It was called a ring before 0.27.0, and still is in saved ids | ring, tier |
 | Spice | One of seven trade goods, one grown on each planet (Moonsalt, Brinepearl, Emberpepper, Frostclove, Glowmace, Skyanise, Dustroot); sold by the lot of 4 (names are placeholders) | resource, cargo |
 | Trade Post | The pavilion near a planet's landing zone where an empire's envoy buys and sells spice | market, shop, station |
-| Empire | One of the rival spacefaring peoples (the Vashti Exchange, the Korrund Ascendancy, the Lumen Choir, the Tessellate); each runs Trade Posts and has a standing with your town (names are placeholders) | faction, alien race |
+| Empire | One of about 25 rival spacefaring peoples. The nearest four (the Vashti Exchange, the Korrund Ascendancy, the Lumen Choir, the Tessellate) run Trade Posts; each holds stars and has a standing with your town (names are placeholders) | faction, alien race |
 | Envoy | The empire's person at a Trade Post; you trade, give gifts and ask for alliance, war or peace through them | ambassador, trader, merchant |
+| Temperament | What an empire is like (Trader, Warlike, Devout, Builder, Scholar, Warden, Minstrel, Envoy): what warms it, what offends it and how soon it fights | trait, personality |
+| Hail | To speak to an empire from your ship at a star it holds; also the screen that opens, there and at an envoy | call, contact |
+| First contact | The first time anyone of your town speaks to an empire; it is written down with who did | discovery |
+| Territory | The stars an empire or a town holds, tinted and bordered on the galaxy map | borders, space |
+| Job | Work an empire or your home town offers a pilot, for emeralds and standing. It waits until it is done | quest, mission, favour |
+| Trade pact | An agreement that an empire pays a tenth more, and after 30 lots sells a star | treaty |
+| Embassy | Bought with emeralds; raises your standing with an empire by one a day | consulate |
 | War party | The group an empire you are at war with sends to meet you on a planet where it has a post | raid, squad |
 | The Gloam | The hostile half-machine empire round the Kiln, at war with everyone (name is a placeholder) | the enemy, the swarm |
 | Cordon | The Gloam's guard at the Kiln's hearth; the hearth can't be used while one of them stands | blockade, gate |
-| Kiln | The dying star forge at the centre of the Star Chart, Voyage's last place. Its hearth is used to rekindle it (name is a placeholder) | sun, core |
+| Kiln | The dying star forge at the centre of the galaxy map, Voyage's last place. Its hearth is used to rekindle it (name is a placeholder) | sun, core |
 | Keeper | The Kiln's apex. It asks for Glow, Dance, Flare and Call in turn (name is a placeholder) | boss, guardian |
 | Starseed | Voyage's reward: used by water on any world, it starts a new generation there. Never used up (name is a placeholder) | seed, new game |
 | Kiln Fire | A block of the Kiln's fire, given for rekindling; it burns on the forge's pillars | sun block |
 | Kindler | Voyage's Lineage mark, for rekindling the Kiln | |
+| Philosophy | Who your four earlier stages made you, settled once on entering Voyage: Shepherd, Warden, Merchant, Scholar, Conqueror, Zealot or Wanderer (names are placeholders). Civilization's path is how most of the town's cities were won | class, alignment |
+| Ship power | What a philosophy lets you do from the helm, once a day, for no fuel. Key N, or the action wheel | ability, ultimate |
+| Deed | One thing done in Voyage that counts toward a badge. Also the Journal's tab for philosophy, rank and badges | |
+| Badge; tier | A count of one kind of deed, with three tiers; each tier pays DNA once and is worth its number in points | achievement, medal |
+| Rank | 1 to 10, from badge points; opens better ship tools and a bigger fleet (names are placeholders) | level, reputation |
 
 ## Messages
 

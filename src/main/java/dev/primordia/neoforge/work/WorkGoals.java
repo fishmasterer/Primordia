@@ -44,6 +44,7 @@ public final class WorkGoals {
         goals.addGoal(PRIORITY, new BuildGoal(c));
         goals.addGoal(PRIORITY, new GatherGoal(c));
         goals.addGoal(PRIORITY, new GuardPostGoal(c));
+        dev.primordia.neoforge.nest.NestGoals.add(c, goals);
         goals.addGoal(3, new dev.primordia.neoforge.civ.war.GuardPosts.KitGoal(c)); // above plain melee: watchers hold, wardens block
         targets.addGoal(4, new NearestAttackableTargetGoal<>(c, Monster.class, 10, true, false,
                 e -> isWorking(c, Job.GUARD) && !(e instanceof Creeper)
@@ -125,6 +126,8 @@ public final class WorkGoals {
 
     /** May this creature build for the order's owner? Same owner, or allied (team, species, settlement). */
     static boolean mayServe(CreatureEntity c, WorkOrder o) {
+        // A Nest's Builder builds what is planned in the Nest's ground, while the day says work and it was fed.
+        if (dev.primordia.neoforge.nest.NestJobs.lives(c) && !dev.primordia.neoforge.nest.NestJobs.builds(c, new BlockPos(o.x(), o.y(), o.z()))) return false;
         if (!o.dimension().equals(c.level().dimension().location().toString())) return false;
         Optional<Owner> mine = Ownership.owner(c);
         if (mine.isEmpty()) return false;
@@ -181,9 +184,10 @@ public final class WorkGoals {
         public void start() {
             ticksPerBlock = JobRules.ticksPerBlock(stats(c));
             // Tribe builders keep the day (they sleep at night), so they build faster in the hours they work.
-            if (dev.primordia.neoforge.tribe.TribeRoles.tribeOf(c).isPresent()) ticksPerBlock = dev.primordia.core.job.DayRoutine.faster(ticksPerBlock);
+            if (dev.primordia.neoforge.nest.NestJobs.lives(c) || dev.primordia.neoforge.tribe.TribeRoles.tribeOf(c).isPresent()) ticksPerBlock = dev.primordia.core.job.DayRoutine.faster(ticksPerBlock);
             index = -1;
             target = null;
+            ticksPerBlock = (int) Math.round(ticksPerBlock / dev.primordia.neoforge.nest.NestCare.speed(c));
             cooldown = ticksPerBlock;
             stuck = 0;
         }
@@ -237,7 +241,10 @@ public final class WorkGoals {
                 Optional<Integer> next = order.next(steps, p -> Building.settled(level, order, p), i -> others.containsValue(i));
                 WorkData.get(c.getServer()).setDirty();
                 if (next.isEmpty()) {
-                    if (order.status() == WorkOrder.Status.DONE) Building.finished(level, order, blueprint.name());
+                    if (order.status() == WorkOrder.Status.DONE) {
+                        Building.finished(level, order, blueprint.name());
+                        dev.primordia.neoforge.nest.NestCare.built(c);
+                    }
                     return;
                 }
                 index = next.get();
@@ -292,11 +299,14 @@ public final class WorkGoals {
 
         @Override
         public boolean canUse() {
-            return isWorking(c, Job.HAULER) && (c.tickCount + c.getId()) % 10 == 0;
+            return hauls() && (c.tickCount + c.getId()) % 10 == 0;
         }
 
         @Override
-        public boolean canContinueToUse() { return isWorking(c, Job.HAULER); }
+        public boolean canContinueToUse() { return hauls(); }
+
+        /** A pack creature hauling round its post; one that lives at a Nest hauls for the Nest ({@code NestGoals}). */
+        private boolean hauls() { return isWorking(c, Job.HAULER) && !dev.primordia.neoforge.nest.NestJobs.lives(c); }
 
         @Override
         public void start() {
@@ -358,21 +368,9 @@ public final class WorkGoals {
             ItemStack taken = st.split(n);
             if (st.isEmpty()) item.discard();
             else item.setItem(st);
-            merge(taken);
+            c.work.carry(taken);
             c.take(item, n);
             item = null;
-        }
-
-        private void merge(ItemStack add) {
-            for (ItemStack s : c.work.carried) {
-                if (ItemStack.isSameItemSameComponents(s, add) && s.getCount() < s.getMaxStackSize()) {
-                    int m = Math.min(add.getCount(), s.getMaxStackSize() - s.getCount());
-                    s.grow(m);
-                    add.shrink(m);
-                    if (add.isEmpty()) return;
-                }
-            }
-            if (!add.isEmpty()) c.work.carried.add(add);
         }
 
         private void deposit(ServerLevel level, BlockPos post) {
@@ -426,7 +424,7 @@ public final class WorkGoals {
 
         @Override
         public boolean canUse() {
-            if (!isWorking(c, Job.GUARD) || c.work.post().isEmpty()) return false;
+            if (!isWorking(c, Job.GUARD) || c.work.post().isEmpty() || dev.primordia.neoforge.nest.NestGoals.patrols(c)) return false;
             // A tribe guard walks a patrol by day (job system step 6) unless a whistle order holds it.
             if (dev.primordia.neoforge.civ.war.WhistleOrders.anchor(c).isEmpty() && dev.primordia.neoforge.tribe.HelpOut.patrols(c)) return false;
             // A whistle order moves the guard's anchor off its post (whistle-orders-design.md).

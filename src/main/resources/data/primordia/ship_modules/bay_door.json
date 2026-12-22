@@ -1,0 +1,22 @@
+{
+  "kind": "bay_door",
+  "name": "Bay door",
+  "description": "The way in and out of the ship.",
+  "class": "A",
+  "mass": 10,
+  "gives": {
+    "hull": 10
+  },
+  "cost": {
+    "minecraft:iron_ingot": 2
+  },
+  "join": ["back", "front", "left", "up", "down"],
+  "open": "right",
+  "boxes": [
+    [0.5, 1, 0, 15.5, 14, 16, "hull"],
+    [15.5, 2, 3.5, 16, 12, 12.5, "engine"],
+    [0, 6, 2, 0.5, 9, 14, "trim"],
+    [2.5, 14, 2, 13.5, 15, 14, "trim"],
+    [16, 0.5, 4, 17, 2, 12, "engine", "ramp"]
+  ]
+}

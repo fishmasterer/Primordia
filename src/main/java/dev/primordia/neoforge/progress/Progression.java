@@ -65,6 +65,7 @@ public final class Progression {
         NeoForge.EVENT_BUS.addListener(Progression::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(GeneticSampleItem::pickup);
         Giants.register();
+        dev.primordia.neoforge.entity.BossRecovery.register();
         Onboarding.register();
     }
 
@@ -304,5 +305,6 @@ public final class Progression {
         }
         Goals.maybeLairMap(player, level, pos);
         DailyInstincts.record(player, dev.primordia.core.progress.Instincts.Kind.FOSSIL);
+        dev.primordia.neoforge.data.Journals.tally(player, dev.primordia.core.journal.JournalExtras.FOSSILS);
     }
 }

@@ -1,0 +1,20 @@
+{
+  "kind": "fitting",
+  "name": "Cargo magnet",
+  "description": "Hover low and it lifts loose items within 6 blocks into the bay.",
+  "class": "A",
+  "mass": 2,
+  "cost": {
+    "minecraft:iron_ingot": 6,
+    "minecraft:redstone": 6
+  },
+  "limit": 1,
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "boxes": [
+    [4, 9, 4, 12, 16, 12, "engine"],
+    [10, 5, 5, 12.5, 9, 11, "trim"],
+    [3.5, 5, 5, 6, 9, 11, "trim"],
+    [10, 4, 5, 12.5, 5, 11, "glow"],
+    [3.5, 4, 5, 6, 5, 11, "glow"]
+  ]
+}

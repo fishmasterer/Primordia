@@ -1,0 +1,18 @@
+{
+  "kind": "fitting",
+  "name": "Star scoop",
+  "description": "Fly above the clouds and it gathers energy: 1 unit a minute.",
+  "class": "A",
+  "mass": 2,
+  "cost": {
+    "minecraft:copper_ingot": 8,
+    "minecraft:hopper": 1
+  },
+  "limit": 1,
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "boxes": [
+    [4, 3, 1, 12, 13, 9, "engine"],
+    [2.5, 2, 9, 13.5, 14, 12, "trim"],
+    [4, 3.5, 12, 12, 12.5, 12.5, "glow"]
+  ]
+}

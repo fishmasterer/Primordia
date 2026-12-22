@@ -1,0 +1,93 @@
+package dev.primordia.core.voyage.ship;
+
+import dev.primordia.core.galaxy.DriveRange;
+import dev.primordia.core.voyage.ShipPart;
+import dev.primordia.core.voyage.ship.ShipLayout.Placed;
+
+/**
+ * A ship's numbers, worked out from its modules. More mass never makes a ship faster, quicker to turn or longer in reach.
+ * The scale is set so that every ship from before modules keeps exactly the numbers it had.
+ *
+ * @param mass        everything aboard that has weight
+ * @param shield      the share of a hit the Ward shield takes off while it is up, in hundredths
+ * @param cargo       item slots, in rows of nine
+ * @param pens        slots only creatures use
+ * @param tank        whole units of energy held
+ * @param ring        the drive's level, 0 with no drive
+ * @param reach       how far it hops, in the galaxy map's distance
+ * @param speed       blocks a second
+ * @param turn        degrees a second
+ * @param powerMade   what the reactor makes
+ * @param powerWanted what everything aboard wants at full
+ * @param belt        tool belt slots
+ * @param carry       the mass its landing gear holds up
+ */
+public record ShipStats(int mass, int hull, int shield, int cargo, int pens, int seats, int tank, int ring, int reach, int speed, int turn,
+                        int powerMade, int powerWanted, int belt, int carry) {
+    /** No ship is slower than the first or faster than the second: the slowest and fastest there were before modules. */
+    public static final int MIN_SPEED = 6, MAX_SPEED = 26;
+    public static final int MIN_TURN = 30, MAX_TURN = 120;
+    /** The most item slots (a double chest), seats and units of energy a ship can have. */
+    public static final int MAX_CARGO = 54, MAX_SEATS = 12, MAX_ENERGY = 12;
+    public static final int MIN_HULL = 10, MAX_HULL = 600;
+    /** The two slots a cockpit gives and seven mounts: one for each number key. */
+    public static final int MAX_BELT = 9;
+
+    /** Speed with no thrust and no mass; each {@link #MASS_A_SPEED} of mass takes one block a second off it. */
+    private static final int COAST = 25, MASS_A_SPEED = 10;
+    /** How fast a ship turns while its engines can swing its mass: this much with no engine, and more for each. */
+    private static final int TURN = 80, SWING = 130, SWING_AN_ENGINE = 100, MASS_A_DEGREE = 4;
+    /** A drive throws this much mass its whole range, and more mass a shorter way. */
+    private static final int THROW = 480;
+
+    public static ShipStats of(ShipLayout l) {
+        int mass = 0, thrust = 0, turn = 0, seats = 0, cargo = 0, pens = 0, hull = 0, energy = 0, made = 0, wanted = 0, ring = 0, belt = 0, carry = 0,
+                shield = 0, engines = 0;
+        for (Placed p : l.modules()) {
+            ModuleVariant v = p.variant().orElse(null);
+            if (v == null) continue;
+            ModuleVariant.Gives g = v.gives();
+            mass += v.mass();
+            wanted += v.power();
+            thrust += g.thrust();
+            turn += g.turn();
+            seats += g.seats();
+            cargo += g.cargo();
+            pens += g.pens();
+            hull += g.hull();
+            energy += g.energy();
+            made += g.make();
+            ring = Math.max(ring, g.ring());
+            belt += g.belt();
+            carry += g.carry();
+            shield = Math.max(shield, g.shield());
+            if (v.kind() == ModuleKind.ENGINE) engines++;
+        }
+        for (ShipPart tool : l.belt()) mass -= tool.speed * MASS_A_SPEED; // a Pulse cannon is heavy
+        int speed = COAST + thrust - mass / MASS_A_SPEED;
+        int over = Math.max(0, mass - SWING - SWING_AN_ENGINE * engines);
+        double range = DriveRange.of(ring);
+        return new ShipStats(mass, clamp(hull, MIN_HULL, MAX_HULL), shield, clamp(cargo, 0, MAX_CARGO), Math.max(0, pens), clamp(seats, 1, MAX_SEATS),
+                clamp(energy, 1, MAX_ENERGY), ring, (int) (mass <= THROW ? range : range * THROW / mass), clamp(speed, MIN_SPEED, MAX_SPEED),
+                clamp(TURN + turn - (over + MASS_A_DEGREE - 1) / MASS_A_DEGREE, MIN_TURN, MAX_TURN), made, wanted, clamp(belt, 0, MAX_BELT), carry);
+    }
+
+    private static int clamp(int v, int lo, int hi) {
+        return Math.max(lo, Math.min(hi, v));
+    }
+
+    /** Full speed in blocks a tick. */
+    public double perTick() {
+        return speed / 20.0;
+    }
+
+    /** Chest rows the bay opens with, 0 when the ship has no hold. */
+    public int rows() {
+        return Math.min(6, cargo / 9);
+    }
+
+    /** Slots for creatures and items together: the holds and the pens. */
+    public int room() {
+        return rows() * 9 + pens;
+    }
+}

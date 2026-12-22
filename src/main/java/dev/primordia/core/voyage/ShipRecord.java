@@ -1,5 +1,10 @@
 package dev.primordia.core.voyage;
 
+import dev.primordia.core.voyage.ship.ShipCost;
+import dev.primordia.core.voyage.ship.ShipLayout;
+import dev.primordia.core.voyage.ship.ShipStats;
+
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -7,54 +12,83 @@ import java.util.UUID;
  * One record per player. Its home is the team's Launch Pad.
  *
  * @param owner      the player who flies it
- * @param hull       which prefab hull
  * @param generation bumped every time a new body is made; a body from an older generation is a stale copy and
  *                   removes itself when its chunk loads, so there is never more than one
  * @param body       the entity's id, or null while there is none
- * @param wrecked    whether the last body was destroyed (the next one costs {@link Hull#rebuildCost()})
- * @param fuel       units in the tank
- * @param design     what the player built at the Ship Editor; its hull is {@code hull}
+ * @param wrecked    whether the last body was destroyed (the next one costs {@link ShipCost#rebuild})
+ * @param energy     whole units in the tank: what hops cost (called fuel until the tool belt)
+ * @param design     what the player built in the Shipyard
+ * @param charge     hundredths of a unit on top of {@code energy}, 0 to 99: tools cost less than a unit each
+ * @param owed       items held back from refunds since the ship was made again at half price ({@link ShipCost#owed})
  */
-public record ShipRecord(UUID owner, Hull hull, int generation, UUID body, boolean wrecked, int fuel, ShipDesign design) {
+public record ShipRecord(UUID owner, int generation, UUID body, boolean wrecked, int energy, ShipLayout design, int charge, Map<String, Integer> owed) {
     public ShipRecord {
-        design = design == null ? ShipDesign.starter(hull) : design;
-        hull = design.hull();
+        charge = Math.max(0, Math.min(BeltRules.UNIT - 1, charge));
+        owed = Map.copyOf(owed);
     }
 
-    /** A record from before the Ship Editor: the hull as the pad makes it. */
-    public ShipRecord(UUID owner, Hull hull, int generation, UUID body, boolean wrecked, int fuel) {
-        this(owner, hull, generation, body, wrecked, fuel, null);
-    }
-
+    /** A first ship: one of the three starters. */
     public static ShipRecord fresh(UUID owner, Hull hull) {
-        return new ShipRecord(owner, hull, 0, null, false, 0);
+        return fresh(owner, ShipLayout.starter(hull));
     }
 
-    /** A new body was made: the next generation, not wrecked. */
+    public static ShipRecord fresh(UUID owner, ShipLayout design) {
+        return new ShipRecord(owner, 0, null, false, 0, design, 0, Map.of());
+    }
+
+    /** A new body was made: the next generation, not wrecked. One made from a wreck cost half, and owes the rest. */
     public ShipRecord withBody(UUID id) {
-        return new ShipRecord(owner, hull, generation + 1, id, false, fuel, design);
+        return new ShipRecord(owner, generation + 1, id, false, energy, design, charge, wrecked ? ShipCost.owed(design) : owed);
     }
 
     /** The body was destroyed. */
     public ShipRecord wreck() {
-        return new ShipRecord(owner, hull, generation, null, true, fuel, design);
+        return new ShipRecord(owner, generation, null, true, energy, design, charge, owed);
     }
 
-    public ShipRecord withHull(Hull h) {
-        return new ShipRecord(owner, h, generation, body, wrecked, fuel, design.withHull(h));
+    /** This record with {@code units} whole units; a part unit stays unless the tank is then full. */
+    public ShipRecord withEnergy(int units) {
+        int e = Math.max(0, units);
+        return new ShipRecord(owner, generation, body, wrecked, e, design, e >= stats().tank() ? 0 : charge, owed);
     }
 
-    public ShipRecord withFuel(int f) {
-        return new ShipRecord(owner, hull, generation, body, wrecked, Math.max(0, f), design);
+    /** The old names of {@link #energy} and {@link #withEnergy}, kept while the other Galaxy tracks still call them. */
+    public int fuel() {
+        return energy;
     }
 
-    /** A new design; fuel past what its tank holds is let go. */
-    public ShipRecord withDesign(ShipDesign d) {
-        return new ShipRecord(owner, d.hull(), generation, body, wrecked, Math.min(fuel, ShipRules.stats(d).tank()), d);
+    public ShipRecord withFuel(int units) {
+        return withEnergy(units);
     }
 
-    public ShipRules.Stats stats() {
-        return ShipRules.stats(design);
+    /** Everything in the tank, in hundredths of a unit. */
+    public int hundredths() {
+        return energy * BeltRules.UNIT + charge;
+    }
+
+    /** What a full tank holds, in hundredths of a unit. */
+    public int full() {
+        return stats().tank() * BeltRules.UNIT;
+    }
+
+    /** This record with this much in the tank, in hundredths: never under nothing, never over a full tank. */
+    public ShipRecord withHundredths(int h) {
+        int c = Math.max(0, Math.min(full(), h));
+        return new ShipRecord(owner, generation, body, wrecked, c / BeltRules.UNIT, design, c % BeltRules.UNIT, owed);
+    }
+
+    /** A new design; energy past what its tank holds is let go. */
+    public ShipRecord withDesign(ShipLayout d) {
+        return new ShipRecord(owner, generation, body, wrecked, energy, d, charge, owed).withHundredths(hundredths());
+    }
+
+    /** This record owing this much. */
+    public ShipRecord withOwed(Map<String, Integer> items) {
+        return new ShipRecord(owner, generation, body, wrecked, energy, design, charge, items);
+    }
+
+    public ShipStats stats() {
+        return ShipStats.of(design);
     }
 
     /** Whether a body of this generation is the current one. */

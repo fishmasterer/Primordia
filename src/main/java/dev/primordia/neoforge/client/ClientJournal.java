@@ -59,10 +59,18 @@ public final class ClientJournal {
             case "ability3" -> PlayerFormClient.ABILITY[2];
             case "ability4", "display4" -> PlayerFormClient.GLOW;
             case "style" -> PlayerFormClient.STYLE_ABILITY;
+            case "map" -> DeepClient.MAP;
             case "orders" -> PlayerFormClient.ORDERS;
+            case "power" -> PlayerFormClient.SHIP_POWER;
+            case "powerleft" -> ShipPowerClient.LEFT;
+            case "powerright" -> ShipPowerClient.RIGHT;
+            case "powermore" -> ShipPowerClient.MORE;
+            case "powerless" -> ShipPowerClient.LESS;
+            case "seat" -> ShipPowerClient.SEAT;
             default -> null;
         };
         if (token.equals("sneak")) k = net.minecraft.client.Minecraft.getInstance().options.keyShift;
+        if (token.equals("swaphands")) k = net.minecraft.client.Minecraft.getInstance().options.keySwapOffhand;
         return k == null ? token : k.getTranslatedKeyMessage().getString();
     }
 }

@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.function.IntConsumer;
 
 /**
- * What the Vehicle Workshop and the Ship Editor share: buttons that step through choices (left click forward, right
+ * What the Vehicle Workshop and other editors share: buttons that step through choices (left click forward, right
  * click back), the lettered markers you click on the turning model, and wrapped lines on the cards.
  */
 public final class EditorKit {

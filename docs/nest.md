@@ -1,0 +1,122 @@
+# The Nest
+
+How the Nest works as a home that creatures live and work in. Design: "The Nest: a home that lives" (22 Dec 2026,
+https://claude.ai/artifact/BYR5hSsrvKFkVpKR7vAvM6). Built in steps; this file grows with each.
+
+## Work pips
+
+- `core/nest/NestRoles`: the seven Nest roles in the order the Nest's levels open them (Guard and Hauler 1, Gatherer
+  and Hunter 2, Builder 3, Scout 4, Healer 5), and `rate(body, parts, weights)`, which gives any body a skill and one
+  to three pips in each. The skill is the tribe's own sum (`RoleSkills`, weights in `data/primordia/jobs`), so a
+  creature reads the same wild, in the pack, at a Nest and in a tribe.
+- No pips means the body can't do it: a Hunter needs a mouth that eats meat, a Builder needs arms.
+- Each role has its own marks for two and three pips, set over the generated wild species so about one in eight has
+  three. After changing a job's weights, run `./gradlew nestRoleTests -Pspread` and move the marks to match.
+- `Jobs.rate(body)` works on both sides. Draw pips only through `client/ui/WorkPips`: the Look card, the journal's
+  species page (met and seen) and the editor's summary use it.
+- `NestRoles.bestAt` sorts creatures by a role, for the storage page's "Best at" row.
+
+## The Nest screen
+
+- Five tabs: Nest, Work, Creatures, Stores and Nests. At a camp (a founded Totem stands on the Nest) the frame wears
+  the Totem's style, Work and Stores are left to the Totem's own tabs, and Tribe goes there. `client/NestFrame` holds
+  the frame, the tabs and the shared pieces; each tab is its own screen, and the server sends each one's payload.
+- `NestScreen` (`OpenNestPayload`), `CreaturesScreen` (`OpenCreaturesPayload`), `NestsScreen` (`OpenNestsPayload`).
+  Work is `NestWorkScreen` (`OpenWorkPayload`, built by `nest/NestWorkTab`, buttons sent as `NestWorkPayload`). Stores
+  is a container, `NestStoresMenu` and `NestStoresScreen`; `NestBlock.action` closes it when another tab opens.
+- The skin comes from `tools/art/make_ui_nest.py`: panel, cards, wells, slates, role medals, the dusk scene in a back
+  and a front layer (creatures are drawn live between them), and one small picture for each kind of country.
+- `nest/Resident` is what a Nest remembers of each creature living there: id, name and body. `NestKeeping.check`
+  refreshes it while the creature is loaded, the Nest block saves it, and `NestLedger` keeps a copy, so the Nests tab
+  can show a far Nest without loading it.
+- `nest/NestList` builds the Nests tab and answers its Make Home (`ChooseHomePayload`), which works at any distance.
+
+## Roles
+
+- `core/nest/NestWork` decides who does what from the Nest's saved list, loaded or not: a pin holds while its role is
+  open and the body can do it; with Auto the others take food first, then whatever the Nest lacks, best body first. A
+  creature pinned to a role that isn't open yet helps with an open one until it is.
+- The Nest is the authority while a creature lives there (`Resident.role`, `pinned`, `working`). `NestJobs.sync` puts
+  its word on the loaded creature (`WorkState.role` and `pin`, saved in `CreatureRecord.NestLife`), and the pin goes
+  with the creature to the pack, storage or another Nest. A job from before roles becomes a pin.
+- `NestGoals` holds the work when you are near: Gatherers pick and replant (and forage when nothing is ripe), Hunters
+  hunt to 16 blocks past the ground and never below the tribe's breeding floor, Haulers take what has lain about for
+  ten seconds, Guards patrol by day and keep the tribe's two watches from dusk, and Builders build plans in the
+  Nest's ground from the chests near the Nest and fetch wood and stone. Food goes into the Nest, the rest into its item
+  store, and chests or barrels within 12 blocks take what a Hauler brings and the store's overflow. With no room
+  anywhere goods stay where they are and the Hauler says `no_chest` or `store_full`.
+- Only Guards fight for the whole ground. The others defend themselves (`NestWork.SELF_DEFENCE`).
+- The day is the tribe's (`DayRoutine`): dawn meal, midday break, dusk at a campfire in the ground or the Nest, night
+  on Straw Beds, which mend. Each working resident eats `NestWork.MEAL` at dawn. One that misses out rests until food
+  comes; nobody starves or leaves.
+- The Bone Whistle's wheel is the same in the pack and at a Nest. In the pack a Hauler, Guard or Builder works round
+  its post as before; Gatherer and Hunter wait until the creature lives at a Nest.
+- A camp's residents are its tribe's members: none of this runs for them. They keep their roles as tribe jobs
+  (`docs/jobs.md`, last section), and only the Scout's lead and the Healer's eggs are still the Nest's.
+
+## Dawn pay, the land and the store
+
+- `nest/NestYard` is what an owned Nest keeps loaded or not: the item store (9, 18 or 27 slots, `NestLevels.storeSlots`),
+  the last look at its land, its meals and what came in. `NestLedger` holds and saves it, so nothing here loads a chunk.
+  Breaking the Nest spills the store. A camp's store empties into the Totem's.
+- `NestDawnPay.pass` pays every owned Nest once each dawn, up to three dawns after a jump in time: first what the fed
+  workers brought in (`core/nest/NestDawn`), then the new day's meals. Working hours in which the Nest was loaded are
+  taken off (`watched`), because the residents did that work themselves.
+- A Nest is not a `SimGroup`. Those groups hatch and lose members on their own and keep four abstract amounts; a Nest's
+  residents are the player's creatures, never leave, and bring real items. Founding still turns residents into members.
+- `NestLand.look` counts what the ground holds every two minutes while loaded: plants by what they yield, animals above
+  the breeding floor, trees and rock faces, and grass or water to forage. The dawn pay and "This land gives" read it.
+- Food changed while a Nest was unloaded stands in the ledger (`NestLedger.owe`) until the block loads and takes it over.
+- A fed Hauler at an outpost carries its store to the owner's camp in the same world, else the home Nest
+  (`HAUL_PER_PIP`). At a camp it goes on to the nearest Town Chest once the tribe has a town, else the Totem; without one the
+  goods wait, and the Nests tab says so.
+- The owner gets one line at dawn naming what came in, and the Nest tab keeps it as "This morning".
+
+## Needs, goals and looks
+
+- `core/nest/NestNeeds`: Food (a day of meals for everyone with work), Beds (a Straw Bed in the ground for each
+  resident) and Safety (the Guards' work pips together match the raiders the Nest can draw). Raids come only to the home
+  Nest of an online owner from evolution level 2; anywhere else Safety is met. Pips rather than heads, because three
+  places can't hold three Guards and still have anyone working.
+- All met at dawn, before the meal: the Nest is Thriving that day and work goes a quarter faster, both the real work
+  (`NestCare.speed`) and the dawn pay. Falling short costs only that. Beds of an unloaded Nest are those last seen.
+- `core/nest/NestGrowth` holds the goals before each level; the cost stays in `NestLevels`. A Nest keeps its level.
+  Most goals are the owner's own deeds as a creature, read from the journal (`NestUpgrades.deeds`): friends, species
+  met, alphas in the Chronicle, and the tallies `fossils`, `migrations` and `born_friends`. At most one goal a level is
+  the home's, counted in `NestYard`. What was done early counts. A camp has no goals.
+- `NestCare` counts a raid that got nothing, and an egg that hatched in the
+  ground. `NestYard.raid` becomes `raidMorning` at dawn, for the Nest tab.
+- The Nest block has a `level` state, kept in step by its block entity, for its five looks
+  (`tools/art/make_nest_looks.py`, which also draws them side by side). `client/NestRing` reads the ground's size from it
+  and draws motes along the edge while you hold the Bone Whistle or have a Nest screen open.
+- A Straw Bed is crafted from three wheat over three sticks.
+
+## Field skills in the pack
+
+`core/companion/FieldSkills` (rules and numbers) and `nest/PackSkills` (the world side, once a second per player). A
+creature that walks with its owner has the skill of the one role its body is best at, from two pips; three pips or
+Seasoned make it strong. A Guard turns the owner's attackers on itself for a few seconds (bosses half as long), a Hunter
+hits the creature the owner struck first harder, a Scout marks an alpha, a Fossil or prey with a glow, a Gatherer finds
+food from real plants or water beside the way in unclaimed country, a Hauler picks up drops nobody threw down and hands
+them over when the owner stops, a Builder speeds up digging Fossils, and a Healer mends the most hurt of owner and pack
+once nobody has fought for 8 seconds (one pulse a pack). None of them earns DNA. The pack display shows the role mark,
+gold underlined when strong (`HudStatePayload.Member.skill`), and the Look card says what the skill does.
+
+## The Scout, the Healer and long service
+
+- `core/nest/NestScouting` and `nest/NestScouts`: a fed Scout brings at most one lead each dawn, chosen from what was
+  seen round the Nest while it was loaded (a wild herd nest or creature of a species you haven't met, a Fossil, an
+  alpha, a herd). It prefers another kind than last time and never repeats one of its last eight places. Coming within
+  24 blocks follows it, which counts for level 5 and pays nothing. The lead stays on the Nest tab until followed or
+  replaced.
+- With a Scout at the home Nest a raid is announced three times earlier and comes from one side, which it names.
+- A Healer (`NestGoals.HealGoal`, numbers in `core/nest/NestHealing`) goes to the owner's downed and then hurt creatures
+  in the ground, one Healer to each. It mends less on one hurt in the last five seconds, pays a food point of the Nest
+  per 4 health and waits without food. Getting a downed one up is free but needs every enemy 8 blocks off. While a fed one
+  lives there every egg its owner set down in the ground is warm (`NestCare.healerWarms`), and with nobody hurt it sits
+  by one.
+- `core/nest/NestService`: ten fed days in a role make a creature Seasoned there, one more pip and a little skill for
+  good; a creature with three pips gets a fourth, drawn as three with a light in them. The days are saved on the creature
+  (`CreatureRecord.NestLife.days`). The dawn pay counts them in `NestYard.served`, also for a Nest nobody is near, and
+  `NestJobs.credit` hands them over when it is loaded. Rate a creature with `NestJobs.ratings` or `Row.ratings`, never
+  the bare body, where its service should count.

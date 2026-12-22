@@ -225,6 +225,10 @@ public final class JournalTests {
             check("lang file readable: " + e, false);
             return;
         }
+        // Most messages go on one line above the hotbar, where a line break shows as a stray symbol.
+        for (String line : lang.split("\n")) {
+            if (line.contains("\"primordia.msg.")) check("message has no line break: " + line.strip(), !line.contains("\\n"));
+        }
         for (var page : dev.primordia.core.journal.JournalGuide.PAGES) {
             check("lang has title for " + page.id(), lang.contains("\"primordia.ui.journal.guide." + page.id() + ".title\": \"" + page.title() + "\""));
             for (int i = 0; i < page.paragraphs().size(); i++) {

@@ -81,7 +81,7 @@ public class EggBlockEntity extends BlockEntity {
     public static void serverTick(Level level, BlockPos pos, BlockState state, EggBlockEntity egg) {
         if (egg.data == null || !(level instanceof ServerLevel server)) return;
         if (level.getGameTime() % 40 == 0) {
-            egg.warm = isWarm(level, pos);
+            egg.warm = isWarm(level, pos) || dev.primordia.neoforge.nest.NestCare.healerWarms(server, pos, egg.keeper);
             if (egg.warm) server.sendParticles(ParticleTypes.SMALL_FLAME, pos.getX() + 0.5, pos.getY() + 0.7, pos.getZ() + 0.5, 1, 0.15, 0.1, 0.15, 0);
         }
         egg.progress += BreedingRules.incubationStep(egg.warm);
@@ -131,6 +131,7 @@ public class EggBlockEntity extends BlockEntity {
         }
         c.setOrder(Order.FOLLOW);
         level.addFreshEntity(c);
+        dev.primordia.neoforge.nest.NestCare.hatched(level, pos, keeper);
 
         if (owner != null) {
             for (PartPlacement p : d.genome().parts())

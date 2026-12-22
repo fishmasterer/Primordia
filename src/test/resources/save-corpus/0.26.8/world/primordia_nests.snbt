@@ -1,0 +1,255 @@
+{
+    DataVersion: 2,
+    Nests: [
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 1,
+            Owner: [I; -828660267, 303514347, -1366481298, 1272230026],
+            Pos: 2672723052237107141L,
+            ResidentCap: 2,
+            Residents: []
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 1,
+            Owner: [I; -1658978656, 1738820149, -1962527152, -1002992420],
+            Pos: 2672722227603431365L,
+            ResidentCap: 2,
+            Residents: []
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 1,
+            Owner: [I; -1725436764, 1162235563, -1398821785, 1816741358],
+            Pos: 2672725526138314693L,
+            ResidentCap: 2,
+            Residents: []
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 1,
+            Owner: [I; 722248405, -959364916, -2140325608, 147237295],
+            Pos: 2672738720277794757L,
+            ResidentCap: 2,
+            Residents: []
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 1,
+            Owner: [I; -777731671, 1337607168, -1700578245, -452766294],
+            Pos: 2672715630533717957L,
+            ResidentCap: 2,
+            Residents: []
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "camp",
+            Level: 1,
+            Owner: [I; 1278772631, 454314120, -1533010351, -1855132347],
+            Pos: 2672722502481555397L,
+            ResidentCap: 2,
+            Residents: []
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 1,
+            Owner: [I; 738741287, 627261513, -1890390875, -1340290012],
+            Pos: 2672718929068654533L,
+            ResidentCap: 2,
+            Residents: []
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 1,
+            Owner: [I; 738741287, 627261513, -1890390875, -1340290012],
+            Pos: 2672715630533771205L,
+            ResidentCap: 2,
+            Residents: []
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 1,
+            Owner: [I; 1278772631, 454314120, -1533010351, -1855132347],
+            Pos: 2672722227603537861L,
+            ResidentCap: 2,
+            Residents: []
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 1,
+            Owner: [I; 1278772631, 454314120, -1533010351, -1855132347],
+            Pos: 2672725526138421189L,
+            ResidentCap: 2,
+            Residents: []
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 1,
+            Owner: [I; 1278772631, 454314120, -1533010351, -1855132347],
+            Pos: 2672728824673304517L,
+            ResidentCap: 2,
+            Residents: []
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 1,
+            Owner: [I; 1278772631, 454314120, -1533010351, -1855132347],
+            Pos: 2672732123208187845L,
+            ResidentCap: 2,
+            Residents: []
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 1,
+            Owner: [I; 1278772631, 454314120, -1533010351, -1855132347],
+            Pos: 2672735421743071173L,
+            ResidentCap: 2,
+            Residents: []
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 1,
+            Owner: [I; 1278772631, 454314120, -1533010351, -1855132347],
+            Pos: 2672729099551322053L,
+            ResidentCap: 2,
+            Residents: []
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 1,
+            Owner: [I; 1278772631, 454314120, -1533010351, -1855132347],
+            Pos: 2672738720277954501L,
+            ResidentCap: 2,
+            Residents: []
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 1,
+            Owner: [I; 272883204, -28358281, -1292314217, 1824124156],
+            Pos: 2672732398086418373L,
+            ResidentCap: 2,
+            Residents: []
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 1,
+            Owner: [I; 744402977, 1574257939, -1254778387, -1445519085],
+            Pos: 2672722227603750853L,
+            ResidentCap: 2,
+            Residents: []
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 1,
+            Owner: [I; 744402977, 1574257939, -1254778387, -1445519085],
+            Pos: 2672722227603804101L,
+            ResidentCap: 2,
+            Residents: []
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 1,
+            Owner: [I; 272883204, -28358281, -1292314217, 1824124156],
+            Pos: 2672725526138634181L,
+            ResidentCap: 2,
+            Residents: []
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 1,
+            Owner: [I; 272883204, -28358281, -1292314217, 1824124156],
+            Pos: 2672725526138740677L,
+            ResidentCap: 2,
+            Residents: []
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 1,
+            Owner: [I; 272883204, -28358281, -1292314217, 1824124156],
+            Pos: 2672735421743284165L,
+            ResidentCap: 2,
+            Residents: []
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 1,
+            Owner: [I; 272883204, -28358281, -1292314217, 1824124156],
+            Pos: 2672738720278167493L,
+            ResidentCap: 2,
+            Residents: []
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 1,
+            Owner: [I; 272883204, -28358281, -1292314217, 1824124156],
+            Pos: 2672735696621301701L,
+            ResidentCap: 2,
+            Residents: []
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 1,
+            Owner: [I; 1909617776, -962048776, -1355195379, -284693876],
+            Pos: 2672719203947204549L,
+            ResidentCap: 2,
+            Residents: []
+        },
+        {
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 1,
+            Owner: [I; -1929366876, 30884157, -1895981081, 482677296],
+            Pos: 2672732123209306053L,
+            ResidentCap: 2,
+            Residents: []
+        }
+    ]
+}

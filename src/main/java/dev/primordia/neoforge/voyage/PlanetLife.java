@@ -2,6 +2,7 @@ package dev.primordia.neoforge.voyage;
 
 import com.mojang.serialization.MapCodec;
 import dev.primordia.core.genome.Genome;
+import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.journal.PlanetPage;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.stage.StageRules;
@@ -17,6 +18,8 @@ import dev.primordia.neoforge.progress.Progression;
 import dev.primordia.neoforge.progress.WildSpawns;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.worldgen.PlanetLevel;
+import dev.primordia.neoforge.worldgen.RuntimePlanets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
@@ -94,13 +97,17 @@ public final class PlanetLife {
         // A place with an apex but no family (the Kiln) has no species of its own.
         ResourceLocation id = life.isNone() || life.tag().isEmpty() ? null : ResourceLocation.tryParse(life.biome());
         if (id == null) return List.of();
+        // A generated planet has its own seed and biome, whatever world this is asked in.
+        var made = RuntimePlanets.recipe(level.getServer(), planet.dimension());
+        long world = made.map(PlanetRecipe::seed).orElseGet(() -> level.getServer().overworld().getSeed());
+        if (made.isPresent()) id = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, made.get().archetype());
         var biome = level.registryAccess().registryOrThrow(Registries.BIOME).getHolder(ResourceKey.create(Registries.BIOME, id));
         if (biome.isEmpty()) return List.of();
         List<Genome> out = new ArrayList<>();
         Set<UUID> seen = new LinkedHashSet<>();
-        for (var niche : dev.primordia.neoforge.wild.spawn.NicheSpecies.resolve(level, biome.get()).niches()) {
-            Genome g = niche.slot() >= 0 ? WildSpawns.designFor(level, life.biome(), biome.get(), niche.slot())
-                    : WildSpawns.designForNiche(level, life.biome(), biome.get(), niche);
+        for (var niche : dev.primordia.neoforge.wild.spawn.NicheSpecies.resolveFor(level.getServer(), made, biome.get()).niches()) {
+            Genome g = niche.slot() >= 0 ? WildSpawns.designFor(world, life.biome(), biome.get(), niche.slot())
+                    : WildSpawns.designForNiche(world, life.biome(), biome.get(), niche);
             if (seen.add(g.id())) out.add(g);
         }
         return out;
@@ -153,16 +160,20 @@ public final class PlanetLife {
         return String.join(" and ", voices(planet).stream().map(v -> v.displayName).toList());
     }
 
-    /** Whether the land round a player's town's outpost on this planet is Living (terraformed all the way). */
+    /** Whether a player's town has a colony on this planet and the planet is Living. */
     public static boolean living(ServerPlayer p, String planetId) {
         return Voyage.town(p).map(t -> Voyage.Data.get(p.server).outposts(t.id()).get(planetId))
-                .map(o -> dev.primordia.core.voyage.TerraRules.stage(o.terra()) == dev.primordia.core.voyage.TerraRules.Stage.LIVING).orElse(false);
+                .map(o -> Climates.stage(p.server, planetId) == dev.primordia.core.voyage.TerraRules.Stage.LIVING).orElse(false);
     }
 
     /** The planet whose apex this creature is, if it is one. */
     public static Optional<Map.Entry<String, Planet>> apexOf(CreatureEntity c) {
         if (!c.isApex() || c.genome().isEmpty()) return Optional.empty();
         UUID id = c.genome().get().id();
+        if (c.level() instanceof PlanetLevel made) { // the same families' apexes live on many planets: this one's is the one here
+            ResourceLocation file = made.planet().life().hasApex() ? ResourceLocation.tryParse(made.planet().life().apex()) : null;
+            return file != null && ApexDesigns.idOf(file).equals(id) ? Planets.entryAt(made) : Optional.empty();
+        }
         for (var e : Planets.all().entrySet()) {
             ResourceLocation file = e.getValue().life().hasApex() && e.getValue().life().hasWaymark() ? ResourceLocation.tryParse(e.getValue().life().apex()) : null;
             if (file != null && ApexDesigns.idOf(file).equals(id)) return Optional.of(e);
@@ -196,6 +207,12 @@ public final class PlanetLife {
         Planet planet = here.get().getValue();
         first(p, id, planet, SurveyRules.LANDED); // opens the planet's page; the jump pays the landing (Jumps.firstLanding)
         Planet.Life life = planet.life();
+        if (p.level() instanceof PlanetLevel made && life.hasApex()) {
+            PlanetRecipe.Life own = made.recipe().life();
+            if (Math.hypot(own.lairX() + 0.5 - p.getX(), own.lairZ() + 0.5 - p.getZ()) <= SurveyRules.WAKE_RANGE)
+                apexComes(p, made, id, planet, waymarkSpot(made, own.lairX(), own.lairZ()));
+            return;
+        }
         if (!life.hasWaymark()) return;
         Optional<BlockPos> built = Voyage.Data.get(p.server).waymark(id).map(Voyage.Site::pos);
         int x = built.map(BlockPos::getX).orElse(life.waymark().get(0)), z = built.map(BlockPos::getZ).orElse(life.waymark().get(1));
@@ -257,7 +274,7 @@ public final class PlanetLife {
         int n = SurveyRules.surveyed(firsts(p, planetId), ids);
         recorded(p, c, "voyage.life.lens.species", name, n, ids.size());
         if (n >= ids.size() && first(p, planetId, planet, SurveyRules.ALL_SPECIES))
-            Notify.event(p, "voyage", planet.life().hasWaymark() && planet.life().hasApex() ? "voyage.life.all_species_apex" : "voyage.life.all_species", planet.name());
+            Notify.event(p, "voyage", planet.life().hasApex() ? "voyage.life.all_species_apex" : "voyage.life.all_species", planet.name());
     }
 
     private static void recorded(ServerPlayer p, CreatureEntity c, String key, Object... args) {
@@ -281,6 +298,12 @@ public final class PlanetLife {
         }
         List<String> ids = speciesIds(p.serverLevel(), planet);
         int n = SurveyRules.surveyed(firsts(p, here.get().getKey()), ids);
+        if (p.level() instanceof PlanetLevel made && life.hasApex() && !firsts(p, here.get().getKey()).contains(SurveyRules.APEX)) {
+            double dx = made.recipe().life().lairX() + 0.5 - p.getX(), dz = made.recipe().life().lairZ() + 0.5 - p.getZ();
+            Notify.bar(p, Notify.Tone.HINT, "voyage.life.lens.lair", (int) Math.round(Math.hypot(dx, dz)),
+                    Notify.text("voyage.life.compass." + SurveyRules.compass(dx, dz)), n, ids.size());
+            return;
+        }
         if (!life.hasWaymark()) {
             Notify.bar(p, Notify.Tone.HINT, "voyage.life.lens.count", n, ids.size());
             return;
@@ -344,7 +367,13 @@ public final class PlanetLife {
                 Notify.event(p, "voyage", "voyage.life.living", planet.name());
             return;
         }
-        if (!tools(p) || d.firsts(p.getUUID(), planetId).contains(SurveyRules.APEX)) return;
+        apexComes(p, level, planetId, planet, at);
+    }
+
+    /** The planet's apex is at its place, for a player near it who still has to deal with it. */
+    private static void apexComes(ServerPlayer p, ServerLevel level, String planetId, Planet planet, BlockPos at) {
+        boolean kiln = planet.ring() == 0;
+        if (!tools(p) || firsts(p, planetId).contains(SurveyRules.APEX)) return;
         boolean here = !level.getEntitiesOfClass(CreatureEntity.class, new AABB(at).inflate(SurveyRules.WAKE_RANGE, 32, SurveyRules.WAKE_RANGE),
                 c -> c.isAlive() && apexOf(c).map(e -> e.getKey().equals(planetId)).orElse(false)).isEmpty();
         if (here) return;
@@ -357,7 +386,7 @@ public final class PlanetLife {
         level.addFreshEntity(apex);
         boolean calm = mayCalm(p, apex);
         if (kiln) Notify.alert(p, Notify.text("voyage.kiln.keeper_wakes", apex.getName().getString()));
-        else Notify.alert(p, Notify.text(calm ? "voyage.life.apex_wakes_calm" : "voyage.life.apex_wakes", apex.getName().getString(), planet.name(),
+        else Notify.alert(p, Notify.text(calm ? "voyage.life.apex_wakes_calm" : planet.life().hasWaymark() ? "voyage.life.apex_wakes" : "voyage.life.apex_wakes_lair", apex.getName().getString(), planet.name(),
                 voiceWords(planet)));
     }
 
@@ -447,6 +476,8 @@ public final class PlanetLife {
         for (String part : family(planet)) apex.spawnAtLocation(GeneticSampleItem.of(part));
         p.serverLevel().playSound(null, apex.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 1.0f, 0.9f);
         if (planet.ring() == 0) Notify.event(p, "voyage", how.equals("calmed") ? "voyage.kiln.keeper_calmed" : "voyage.kiln.keeper_defeated", apex.getName().getString());
+        else if (!planet.life().hasWaymark()) Notify.event(p, "voyage", how.equals("calmed") ? "voyage.life.apex_calmed_lair" : "voyage.life.apex_defeated_lair",
+                apex.getName().getString(), planet.life().family());
         else Notify.event(p, "voyage", how.equals("calmed") ? "voyage.life.apex_calmed" : "voyage.life.apex_defeated",
                 apex.getName().getString(), planet.life().family(), planet.name());
     }
@@ -613,7 +644,10 @@ public final class PlanetLife {
     public static PlanetPage page(ServerPlayer p) {
         Voyage.Data d = Voyage.Data.get(p.server);
         List<PlanetPage.Entry> out = new ArrayList<>();
-        for (String id : d.planetsOf(p.getUUID())) {
+        // The old chart's planets first, then the generated ones, those of one star together.
+        List<String> ids = new ArrayList<>(d.planetsOf(p.getUUID()));
+        ids.sort(java.util.Comparator.comparing((String id) -> Landings.star(p.server, id).map(dev.primordia.core.galaxy.Star::name).orElse("")).thenComparing(id -> id));
+        for (String id : ids) {
             Planet planet = Planets.get(id).orElse(null);
             if (planet == null) continue;
             List<String[]> species = species(p.serverLevel(), planet).stream().map(g -> new String[]{g.id().toString(), g.name()}).toList();
@@ -665,6 +699,10 @@ public final class PlanetLife {
     }
 
     // ---- for tests ---------------------------------------------------------------------------------------------
+
+    public static void forTestsSecond(ServerPlayer p) {
+        second(p);
+    }
 
     /** Wakes a planet's Waymark at {@code at} with the block alone standing in for the built structure. */
     public static void forTestsWake(ServerPlayer p, ServerLevel level, String planetId, BlockPos at) {

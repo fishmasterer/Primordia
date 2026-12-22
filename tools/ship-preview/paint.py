@@ -1,11 +1,11 @@
-"""Paints the ship textures and draws previews from ShipMesh's faces (Sky's pick: option B, a white hull with trim in
+"""Paints the texture of the ship's belt tools from ShipMesh's faces, in the materials ModuleSkin paints modules with (Sky's pick: option B, a white hull with trim in
 the species colour, pixel art at 16 texels a block like a Cobblemon model).
 
   java -cp build/classes/java/main:build/classes/java/test dev.primordia.core.ShipMeshExport > faces.txt
   python3 tools/ship-preview/paint.py faces.txt TEXTURE_DIR [PREVIEW_DIR]
 
-TEXTURE_DIR gets <hull>.png. Trim is painted grey: the game tints it with the owner's species colour, and the
-preview tints it teal. PREVIEW_DIR, if given, gets ships.png.
+TEXTURE_DIR gets parts.png. Trim is painted grey: the game tints it with the owner's species colour, and the
+preview tints it teal. PREVIEW_DIR, if given, gets ships.png, a look at the whole sheet.
 """
 import math, random, sys
 from PIL import Image, ImageDraw

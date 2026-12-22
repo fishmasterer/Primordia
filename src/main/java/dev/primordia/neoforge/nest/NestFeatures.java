@@ -29,6 +29,9 @@ public final class NestFeatures {
         container.registerConfig(ModConfig.Type.SERVER, NestConfig.SPEC, "primordia-nest-server.toml");
         Migrations.register();
         Raids.register();
+        NestDawnPay.register();
+        NestScouts.register();
+        PackSkills.register();
     }
 
     public static NestProgress get(ServerPlayer p) {

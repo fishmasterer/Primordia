@@ -25,7 +25,7 @@ neoForge {
             // ./gradlew runClient -PquickPlay=<save name> opens that single-player world straight away.
             if (project.hasProperty('quickPlay')) programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlay').toString())
             // ./gradlew runClient -Pshots takes the in-game screenshots unattended and quits (see DevShots).
-            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship'] ? project.property('shots') : 'true')
+            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship', 'galaxy', 'colony', 'deeds', 'nest', 'deep'] ? project.property('shots') : 'true')
 
         }
         server {
@@ -40,7 +40,16 @@ neoForge {
             systemProperty 'primordia.saveCorpus', file('src/test/resources/save-corpus').absolutePath
             // ./gradlew runGameTestServer -PwriteSaveCorpus adds this release's files to the corpus (SaveCorpusWriter).
             // ./gradlew runGameTestServer -PplanetMaps draws each planet's ground to build/planet-maps/ and stops there (PlanetTerrainGameTests).
+            // ./gradlew runGameTestServer -PgameTests=<regex> runs only the tests whose name matches, to re-run failures.
+            if (project.hasProperty('gameTests')) systemProperty 'primordia.gameTests', project.property('gameTests')
             if (project.hasProperty('planetMaps')) systemProperty 'primordia.planetMaps', file('build/planet-maps').absolutePath
+            // ./gradlew runGameTestServer -PplanetProbe measures a runtime planet's memory, and run again checks it survived the restart (PlanetProbe).
+            // ./gradlew runGameTestServer -PplanetSamples=50 rolls that many planets and saves the ground round each landing pad to build/planet-samples/ (PlanetSampler).
+            if (project.hasProperty('planetSamples')) {
+                systemProperty 'primordia.planetSamples', project.property('planetSamples')
+                systemProperty 'primordia.planetSamples.to', file('build/planet-samples').absolutePath
+            }
+            if (project.hasProperty('planetProbe')) systemProperty 'primordia.planetProbe', 'true'
             if (project.hasProperty('writeSaveCorpus')) systemProperty 'primordia.saveCorpus.write', file('src/test/resources/save-corpus').absolutePath
         }
     }
@@ -63,7 +72,9 @@ dependencies {
 // repositories { maven { url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/' } }
 // dependencies { implementation "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}" }
 
-// The core (dev.primordia.core) has no Minecraft dependencies; its tests run without starting the game.
+// The core (dev.primordia.core) has no Minecraft dependencies; its tests run without starting the game. It reads the ship
+// module files with Gson, which the game brings along: the tests need the same version by itself.
+dependencies { testImplementation 'com.google.code.gson:gson:2.10.1' }
 tasks.register('coreTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free core tests (genome, stats, validator, gait, IK, rig).'
@@ -85,6 +96,38 @@ tasks.register('nestTests', JavaExec) {
     mainClass = 'dev.primordia.core.NestTests'
 }
 tasks.named('check') { dependsOn 'nestTests' }
+tasks.register('nestRoleTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free Nest role and work pip tests. -Pspread also prints how pips spread over wild species.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.NestRoleTests'
+    if (project.hasProperty('spread')) args 'spread'
+}
+tasks.named('check') { dependsOn 'nestRoleTests' }
+tasks.register('nestWorkTests', JavaExec) {
+    group = 'verification'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.NestWorkTests'
+}
+tasks.named('check') { dependsOn 'nestWorkTests' }
+tasks.register('nestDawnTests', JavaExec) {
+    group = 'verification'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.NestDawnTests'
+}
+tasks.named('check') { dependsOn 'nestDawnTests' }
+tasks.register('nestNeedsTests', JavaExec) {
+    group = 'verification'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.NestNeedsTests'
+}
+tasks.named('check') { dependsOn 'nestNeedsTests' }
+tasks.register('nestServiceTests', JavaExec) {
+    group = 'verification'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.NestServiceTests'
+}
+tasks.named('check') { dependsOn 'nestServiceTests' }
 tasks.register('foundationSystemsTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of the shared systems: tick cadence, stuck ladder, eased HUD values.'
@@ -150,6 +193,41 @@ tasks.register('voyageTests', JavaExec) {
     mainClass = 'dev.primordia.core.VoyageTests'
 }
 tasks.named('check') { dependsOn 'voyageTests' }
+tasks.register('shipyardTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free ship module, flight check and old ship tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.ShipyardTests'
+}
+tasks.named('check') { dependsOn 'shipyardTests' }
+tasks.register('galaxyTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free galaxy, drive range and charting tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.GalaxyTests'
+}
+tasks.named('check') { dependsOn 'galaxyTests' }
+tasks.register('deepTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of the Deep: system layouts, flight and asteroids.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.DeepTests'
+}
+tasks.named('check') { dependsOn 'deepTests' }
+tasks.register('empireTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free empire, territory and job tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.EmpireTests'
+}
+tasks.named('check') { dependsOn 'empireTests' }
+tasks.register('deedTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free philosophy, badge and rank tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.DeedTests'
+}
+tasks.named('check') { dependsOn 'deedTests' }
 tasks.register('terrainTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free planet terrain stamp tests. -PterrainPictures also draws the stamps to build/planet-maps/.'
@@ -158,6 +236,13 @@ tasks.register('terrainTests', JavaExec) {
     if (project.hasProperty('terrainPictures')) args file('build/planet-maps').absolutePath
 }
 tasks.named('check') { dependsOn 'terrainTests' }
+tasks.register('planetTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free rolled planet tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.PlanetRollTests'
+}
+tasks.named('check') { dependsOn 'planetTests' }
 tasks.register('foundationTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free save migration, species and stage tests.'

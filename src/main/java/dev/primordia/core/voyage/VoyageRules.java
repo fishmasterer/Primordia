@@ -47,7 +47,7 @@ public final class VoyageRules {
     public static final double CLIMB = 0.5;
     /** With nobody at the helm a ship sinks to the ground this fast (blocks a tick), and never falls hard. */
     public static final double SETTLE = 0.12;
-    /** The ship stops climbing this far below the top of the world. In the next release the star chart opens here. */
+    /** The ship stops climbing this far below the top of the world. The galaxy map opens on the way there. */
     public static final int CEILING_MARGIN = 8;
 
     /**
@@ -84,15 +84,5 @@ public final class VoyageRules {
     /** The highest a ship climbs, given the top of the world. */
     public static int ceiling(int maxBuildHeight) {
         return maxBuildHeight - CEILING_MARGIN;
-    }
-
-    /** Blocks a tick from blocks a second. */
-    public static double perTick(Hull h) {
-        return h.speed / 20.0;
-    }
-
-    /** A design's full speed in blocks a tick, with its parts. */
-    public static double perTick(ShipDesign d) {
-        return ShipRules.stats(d).perTick();
     }
 }

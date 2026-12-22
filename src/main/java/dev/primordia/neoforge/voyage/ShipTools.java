@@ -1,0 +1,626 @@
+package dev.primordia.neoforge.voyage;
+
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.claim.ClaimAction;
+import dev.primordia.core.faction.Relation;
+import dev.primordia.core.faction.Stance;
+import dev.primordia.core.social.Reputation;
+import dev.primordia.core.stage.StageRules;
+import dev.primordia.core.voyage.BeltRules;
+import dev.primordia.core.voyage.Outpost;
+import dev.primordia.core.voyage.ShipPart;
+import dev.primordia.core.voyage.ShipRecord;
+import dev.primordia.core.voyage.VoidRules;
+import dev.primordia.core.voyage.ship.PowerRules;
+import dev.primordia.core.voyage.ship.PowerSystem;
+import dev.primordia.neoforge.PrimordiaConfig;
+import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
+import dev.primordia.neoforge.civ.war.Sieges;
+import dev.primordia.neoforge.civ.war.TownWars;
+import dev.primordia.neoforge.claim.Claims;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.network.Net;
+import dev.primordia.neoforge.team.Teams;
+import dev.primordia.neoforge.util.Notify;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.ExplosionDamageCalculator;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import org.joml.Vector3f;
+
+import javax.annotation.Nullable;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * The ship's belt at work ({@link BeltRules}): the crew's button presses, each tool's effect, what weapons may hurt,
+ * and the energy that pays for it all. The client only says which slot and which button; everything is checked here,
+ * at the press and again at every pulse of a held tool.
+ */
+public final class ShipTools {
+    private ShipTools() {}
+
+    public static final DeferredHolder<EntityType<?>, EntityType<ShotEntity>> SHOT = Voyage.ENTITIES.register("ship_shot",
+            () -> EntityType.Builder.<ShotEntity>of(ShotEntity::new, MobCategory.MISC)
+                    .sized(0.4f, 0.4f).clientTrackingRange(8).updateInterval(2).fireImmune().noSave().build("ship_shot"));
+
+    static final DustParticleOptions BEAM_TRAIL = new DustParticleOptions(new Vector3f(1f, 0.55f, 0.2f), 0.9f);
+    static final DustParticleOptions LIFT_TRAIL = new DustParticleOptions(new Vector3f(0.55f, 0.95f, 1f), 1.1f);
+
+    /** Tests turn the PvP option on without touching the server's config. */
+    @Nullable public static Boolean forTestsPvp;
+    @Nullable public static Boolean forTestsBreakBlocks;
+
+    static void register() {}
+
+    static void payloads(net.neoforged.neoforge.network.registration.PayloadRegistrar r) {
+        r.playToServer(VoyagePayloads.UseTool.TYPE, VoyagePayloads.UseTool.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
+            if (!(ctx.player() instanceof ServerPlayer p)) return;
+            if (msg.button() == VoyagePayloads.UseTool.RELEASE) release(p);
+            else press(p, msg.slot(), msg.button() == VoyagePayloads.UseTool.ATTACK);
+        }));
+        r.playToServer(VoyagePayloads.ShiftPower.TYPE, VoyagePayloads.ShiftPower.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer p) shiftPower(p, msg.system(), msg.up());
+        }));
+        r.playToServer(VoyagePayloads.NextSeat.TYPE, VoyagePayloads.NextSeat.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer p) nextSeat(p);
+        }));
+        r.playToClient(VoyagePayloads.ToolUsed.TYPE, VoyagePayloads.ToolUsed.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.BeltClient.used(msg)));
+        r.playToClient(VoyagePayloads.SpecimenList.TYPE, VoyagePayloads.SpecimenList.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.BeltClient.openSpecimens(msg)));
+        r.playToServer(VoyagePayloads.MoveSpecimen.TYPE, VoyagePayloads.MoveSpecimen.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer p) Specimens.move(p, msg.creature(), msg.aboard());
+        }));
+    }
+
+    // ---- what a ship's body remembers -------------------------------------------------------------------------
+
+    /** A tool someone aboard is holding down, and what the Lift beam has hold of. */
+    static final class Held {
+        final ShipPart part;
+        @Nullable Entity target;
+
+        Held(ShipPart part) {
+            this.part = part;
+        }
+    }
+
+    /** A body's tools: when each is ready, and who is holding what. A new body starts fresh; nothing here is saved. */
+    static final class State {
+        final Map<ShipPart, Long> readyAt = new EnumMap<>(ShipPart.class);
+        final Map<UUID, Held> held = new HashMap<>();
+    }
+
+    // ---- the crew ---------------------------------------------------------------------------------------------
+
+    /** Whether a player has Voyage's tools. The client goes by the stage it shows; the server has the full answer. */
+    static boolean voyageTools(Player p) {
+        return p instanceof ServerPlayer sp ? StageRules.allows(Voyage.holdings(sp), StageRules.Feature.VOYAGE_TOOLS)
+                : dev.primordia.core.stage.Stage.VOYAGE.equals(Forms.get(p).stage());
+    }
+
+    /** The seat the belt's rules go by. The engineer has the power to look after and no tools. */
+    private static int crewSeat(ShipEntity ship, Player p) {
+        int seat = ship.seatOf(p);
+        return seat == ship.stationSeat() ? -1 : seat;
+    }
+
+    /** Whether this passenger may use this tool from where they sit. */
+    public static boolean mayUse(Player p, ShipEntity ship, ShipPart part) {
+        return p.getVehicle() == ship && BeltRules.mayUse(part, ship.getControllingPassenger() == p, crewSeat(ship, p), voyageTools(p));
+    }
+
+    /** The ship whose belt this player works, on either side: aboard, in a crew seat, with something on the belt. */
+    public static Optional<ShipEntity> crewed(Player p) {
+        if (!(p.getVehicle() instanceof ShipEntity s) || s instanceof Voids.CorsairEntity || s.design().belt().isEmpty()) return Optional.empty();
+        return BeltRules.crew(s.getControllingPassenger() == p, crewSeat(s, p), voyageTools(p)) ? Optional.of(s) : Optional.empty();
+    }
+
+    /** Moves a pip into a system or out of it, for the pilot or the engineer of the ship they sit in. Whether anything changed. */
+    public static boolean shiftPower(ServerPlayer p, int system, boolean up) {
+        if (!(p.getVehicle() instanceof ShipEntity ship) || !p.isAlive() || !ship.isAlive() || !ship.engineer(p)
+                || system < 0 || system >= PowerSystem.values().length) return false;
+        PowerRules.Sharing now = ship.power(), next = PowerRules.move(now, ship.powerWanted(), ship.stats().powerMade(), PowerSystem.values()[system], up);
+        if (next.equals(now)) return false;
+        ship.sharePower(next);
+        return true;
+    }
+
+    /** Moves someone aboard to the next free seat. The helm stays the owner's. */
+    public static boolean nextSeat(ServerPlayer p) {
+        if (!(p.getVehicle() instanceof ShipEntity ship) || !p.isAlive()) return false;
+        if (p.getUUID().equals(ship.owner())) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.seat.helm_stays");
+            return false;
+        }
+        release(p);
+        if (ship.nextSeat(p)) return true;
+        Notify.bar(p, Notify.Tone.NOTE, "voyage.seat.none_free");
+        return false;
+    }
+
+    // ---- energy -----------------------------------------------------------------------------------------------
+
+    /** The record of this very body, or empty for a Corsair or a stale copy. */
+    static Optional<ShipRecord> record(ShipEntity ship) {
+        if (ship.owner() == null || !(ship.level() instanceof ServerLevel level)) return Optional.empty();
+        return Voyage.Data.get(level.getServer()).ship(ship.owner()).filter(r -> r.current(ship.generation(), ship.getUUID()));
+    }
+
+    /** Hundredths of a unit in the tank. */
+    public static int energy(ShipEntity ship) {
+        return record(ship).map(ShipRecord::hundredths).orElse(0);
+    }
+
+    static void setEnergy(ShipEntity ship, int hundredths) {
+        record(ship).ifPresent(r -> {
+            ShipRecord next = r.withHundredths(hundredths);
+            if (next.hundredths() != r.hundredths()) Voyage.Data.get(ship.level().getServer()).putShip(next);
+            ship.syncEnergy(next.hundredths());
+        });
+    }
+
+    /** One use is paid for and the tool cools down; the whole crew's belts show it. */
+    private static void spend(ShipEntity ship, ShipPart part) {
+        var t = BeltRules.tool(part);
+        int cooldown = t.weapon() ? Math.max(1, (int) Math.round(t.cooldown() * ship.powered().cooldown())) : t.cooldown();
+        setEnergy(ship, energy(ship) - t.energy());
+        ship.belt.readyAt.put(part, ship.level().getGameTime() + cooldown);
+        for (Entity e : ship.getPassengers())
+            if (e instanceof ServerPlayer sp) Net.send(sp, new VoyagePayloads.ToolUsed(part.id, cooldown));
+    }
+
+    /**
+     * Somewhere that charges ships for free: the owner's town's Launch Pad, one of its outposts, or the Trade Post of an
+     * empire that likes the town.
+     */
+    static boolean atPort(ServerLevel level, ShipEntity ship) {
+        if (ship.owner() == null) return false;
+        MinecraftServer server = level.getServer();
+        Optional<Town> town = RivalCities.townOf(server, ship.owner());
+        if (town.isEmpty()) return false;
+        if (parkedHome(level, ship, town.get())) return true;
+        for (Voyage.Site site : Empires.Data.get(server).sites.values()) {
+            if (!site.dim().equals(Voyage.dim(level)) || !Voyage.parkedAt(ship, level, site.pos())) continue;
+            Optional<String> empire = Empires.Data.get(server).planetOfPost(site.dim(), site.pos()).flatMap(p -> Empires.postEmpire(server, p));
+            if (empire.isEmpty()) continue;
+            Relation r = Empires.relation(server, town.get().id(), empire.get());
+            if (r.stance() == Stance.ALLIED || r.stance() != Stance.WAR && r.band().ordinal() >= Reputation.Band.FRIENDLY.ordinal()) return true;
+        }
+        return false;
+    }
+
+    /** On the town's own pad or at one of its outposts. */
+    static boolean parkedHome(ServerLevel level, ShipEntity ship, Town town) {
+        Voyage.Data d = Voyage.Data.get(level.getServer());
+        String dim = Voyage.dim(level);
+        if (d.pad(town.id()).filter(s -> s.dim().equals(dim) && Voyage.parkedAt(ship, level, s.pos())).isPresent()) return true;
+        for (Outpost o : d.outposts(town.id()).values())
+            if (o.dim().equals(dim) && Voyage.parkedAt(ship, level, Outposts.pos(o))) return true;
+        return false;
+    }
+
+    // ---- once a second and once a tick ------------------------------------------------------------------------
+
+    /** Once a second: the tank fills where it can, and the Ward shield drains it while it is up. */
+    static void second(ServerLevel level, ShipEntity ship) {
+        Optional<ShipRecord> rec = record(ship);
+        if (rec.isEmpty()) return;
+        int had = rec.get().hundredths(), full = rec.get().full();
+        boolean port = had < full && atPort(level, ship);
+        boolean day = had < full && level.dimensionType().hasSkyLight() && level.isDay() && level.canSeeSky(BlockPos.containing(ship.position()).above(2));
+        int now = BeltRules.recharge(had, full, port, day, ship.tickCount / 20);
+        if (port && now - had >= BeltRules.UNIT && ship.getControllingPassenger() instanceof ServerPlayer p)
+            Notify.bar(p, Notify.Tone.NEWS, "voyage.ship.charged", rec.get().stats().tank());
+        if (ship.wardUp()) {
+            double mending = ship.powered().mending();
+            int cost = (int) Math.ceil(BeltRules.tool(ShipPart.WARD_SHIELD).energy() / mending);
+            if (ship.getPassengers().isEmpty() || !ship.design().has(ShipPart.WARD_SHIELD)) ship.setWard(false);
+            else if (now < cost) {
+                ship.setWard(false);
+                for (Entity e : ship.getPassengers()) if (e instanceof ServerPlayer sp) Notify.bar(sp, Notify.Tone.DANGER, "voyage.tool.ward_out");
+            } else {
+                now -= cost;
+                if (ship.getHealth() < ship.getMaxHealth() && ship.tickCount - ship.lastHit > VoidRules.WARD_CALM_SECONDS * 20) ship.heal((float) mending);
+            }
+        }
+        setEnergy(ship, now);
+    }
+
+    /** Every tick: held tools keep working while their holder still sits there. */
+    static void tick(ServerLevel level, ShipEntity ship) {
+        if (ship.belt.held.isEmpty()) return;
+        for (Iterator<Map.Entry<UUID, Held>> it = ship.belt.held.entrySet().iterator(); it.hasNext(); ) {
+            var e = it.next();
+            Held h = e.getValue();
+            if (!(level.getPlayerByUUID(e.getKey()) instanceof ServerPlayer p) || !p.isAlive() || p.getVehicle() != ship
+                    || !ship.design().belt().contains(h.part) || !work(level, ship, p, h)) {
+                letGo(h);
+                it.remove();
+            }
+        }
+    }
+
+    private static void letGo(Held h) {
+        if (h.target != null) Specimens.drop(h.target);
+        h.target = null;
+    }
+
+    // ---- presses ----------------------------------------------------------------------------------------------
+
+    /** A crew member pressed a button with this belt slot in hand. */
+    public static void press(ServerPlayer p, int slot, boolean attack) {
+        if (!(p.getVehicle() instanceof ShipEntity ship) || ship instanceof Voids.CorsairEntity || !ship.isAlive() || !p.isAlive()) return;
+        release(p);
+        ShipPart part = ship.design().onBelt(slot);
+        if (part == null) return;
+        var t = BeltRules.tool(part);
+        boolean setDown = part == ShipPart.LIFT_BEAM && attack;
+        if (t.weapon() != attack && !setDown) return;
+        Optional<BeltRules.Refusal> no = refusal(p, ship, part);
+        // A held tool that is still cooling starts by itself when it is ready.
+        if (no.isPresent() && !(no.get() == BeltRules.Refusal.COOLING && t.held() && !setDown)) {
+            refuse(p, no.get(), part);
+            return;
+        }
+        if (setDown) {
+            if (Specimens.setDown(p, ship)) spend(ship, part);
+            return;
+        }
+        if (t.held()) {
+            Held h = new Held(part);
+            if (part == ShipPart.LIFT_BEAM) {
+                h.target = Specimens.under(p, ship);
+                if (h.target == null) {
+                    if (!Specimens.open(p, ship)) Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.lift.nothing");
+                    return;
+                }
+            }
+            if (work((ServerLevel) ship.level(), ship, p, h)) ship.belt.held.put(p.getUUID(), h);
+            else letGo(h);
+            return;
+        }
+        boolean used = switch (part) {
+            case SEEKER -> seek(p, ship);
+            case GROUND_BOMB -> bomb(p, ship);
+            case WARD_SHIELD -> {
+                ship.setWard(!ship.wardUp());
+                Notify.bar(p, Notify.Tone.NEWS, ship.wardUp() ? "voyage.tool.ward_up" : "voyage.tool.ward_down");
+                sound(ship, SoundEvents.BEACON_POWER_SELECT, ship.wardUp() ? 1.4f : 0.8f);
+                yield ship.wardUp(); // lowering it is free
+            }
+            case SURVEY_SCANNER -> Voids.scan((ServerLevel) ship.level(), ship, p);
+            default -> false;
+        };
+        if (used) spend(ship, part);
+    }
+
+    /** The button came up. */
+    public static void release(ServerPlayer p) {
+        if (!(p.getVehicle() instanceof ShipEntity ship)) return;
+        Held h = ship.belt.held.remove(p.getUUID());
+        if (h != null) letGo(h);
+    }
+
+    static Optional<BeltRules.Refusal> refusal(ServerPlayer p, ShipEntity ship, ShipPart part) {
+        // The Ward shield can always be lowered, on an empty tank or a cooling switch.
+        boolean lowering = part == ShipPart.WARD_SHIELD && ship.wardUp();
+        return BeltRules.refusal(part, mayUse(p, ship, part), lowering ? BeltRules.UNIT : energy(ship),
+                ship.level().getGameTime(), lowering ? 0 : ship.belt.readyAt.getOrDefault(part, 0L));
+    }
+
+    private static void refuse(ServerPlayer p, BeltRules.Refusal why, ShipPart part) {
+        switch (why) {
+            case WRONG_SEAT -> Notify.bar(p, Notify.Tone.NOTE, BeltRules.tool(part).weapon() ? "voyage.tool.seat.weapon" : "voyage.tool.seat.tool");
+            case NO_ENERGY -> Notify.bar(p, Notify.Tone.DANGER, "voyage.tool.no_energy", part.title);
+            default -> { } // the belt shows the cooldown
+        }
+    }
+
+    /** One tick of a held tool. False ends it. */
+    private static boolean work(ServerLevel level, ShipEntity ship, ServerPlayer p, Held h) {
+        if (h.part == ShipPart.LIFT_BEAM && !Specimens.pull(p, ship, h)) return false;
+        Optional<BeltRules.Refusal> no = refusal(p, ship, h.part);
+        if (no.isPresent()) {
+            if (no.get() == BeltRules.Refusal.COOLING) return true;
+            refuse(p, no.get(), h.part);
+            return false;
+        }
+        switch (h.part) {
+            case PULSE_CANNON -> fire(p, ship, h.part, ParticleTypes.END_ROD, SoundEvents.BLAZE_SHOOT, 1.6f);
+            case BEAM -> fire(p, ship, h.part, BEAM_TRAIL, SoundEvents.BEACON_AMBIENT, 1.8f);
+            default -> { }
+        }
+        spend(ship, h.part);
+        return true;
+    }
+
+    private static void sound(ShipEntity ship, SoundEvent s, float pitch) {
+        ship.level().playSound(null, ship.blockPosition(), s, SoundSource.PLAYERS, 0.6f, pitch);
+    }
+
+    // ---- weapons ----------------------------------------------------------------------------------------------
+
+    /** Where a shot ends, and what it hits: null for nothing, or something it may not hurt. */
+    record Aim(Vec3 end, @Nullable LivingEntity target) {}
+
+    /** The first thing on the line of a crew member's own look. */
+    static Aim aim(ServerPlayer p, ShipEntity ship, double range) {
+        Vec3 eye = p.getEyePosition(), look = p.getViewVector(1f), far = eye.add(look.scale(range));
+        HitResult wall = p.level().clip(new ClipContext(eye, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+        Vec3 end = wall.getType() == HitResult.Type.MISS ? far : wall.getLocation();
+        var hit = ProjectileUtil.getEntityHitResult(p.level(), p, eye, end, new AABB(eye, end).inflate(1),
+                e -> {
+                    // A ship is hit where it has modules.
+                    if (e instanceof ShipHitBox b) return b.isPickable() && b.getParent() != ship;
+                    return e instanceof LivingEntity && e.isAlive() && !e.isSpectator() && e != ship && !ship.hasPassenger(e) && !(e instanceof ShipEntity s && !s.isPickable());
+                }, 0.4f);
+        if (hit == null) return new Aim(end, null);
+        return new Aim(hit.getLocation(), hit.getEntity() instanceof ShipHitBox b ? b.getParent() : (LivingEntity) hit.getEntity());
+    }
+
+    /** A pulse or a tick of the Beam: a line of light from the ship to where it is aimed, and the hit. */
+    private static void fire(ServerPlayer p, ShipEntity ship, ShipPart part, ParticleOptions trail, SoundEvent sound, float pitch) {
+        var t = BeltRules.tool(part);
+        Aim a = aim(p, ship, t.range());
+        Voids.trail((ServerLevel) ship.level(), ship.muzzle(part), a.end(), trail);
+        sound(ship, sound, pitch);
+        if (a.target() == null) return;
+        if (mayHurt(p, ship, a.target())) a.target().hurt(p.damageSources().playerAttack(p), t.damage());
+        else Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.barred");
+    }
+
+    /** Locks what is nearest the middle of the crosshair and sends a Seeker after it. */
+    private static boolean seek(ServerPlayer p, ShipEntity ship) {
+        double range = BeltRules.tool(ShipPart.SEEKER).range();
+        Vec3 eye = p.getEyePosition(), look = p.getViewVector(1f);
+        LivingEntity best = null;
+        double bestDot = 0.94; // about 20 degrees off the crosshair
+        for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, new AABB(eye, eye).inflate(range),
+                e -> e != ship && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand) && mayHurt(p, ship, e))) {
+            Vec3 to = e.getBoundingBox().getCenter().subtract(eye);
+            double dot = to.normalize().dot(look);
+            if (to.length() <= range && dot > bestDot && p.hasLineOfSight(e)) {
+                bestDot = dot;
+                best = e;
+            }
+        }
+        if (best == null) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.no_lock");
+            return false;
+        }
+        Notify.bar(p, Notify.Tone.NEWS, "voyage.tool.locked_on", best.getDisplayName());
+        return launch(p, ship, ShipPart.SEEKER, best, look.scale(0.8));
+    }
+
+    private static boolean bomb(ServerPlayer p, ShipEntity ship) {
+        return launch(p, ship, ShipPart.GROUND_BOMB, null, new Vec3(ship.getDeltaMovement().x * 0.3, -0.2, ship.getDeltaMovement().z * 0.3));
+    }
+
+    private static boolean launch(ServerPlayer p, ShipEntity ship, ShipPart part, @Nullable LivingEntity target, Vec3 speed) {
+        ShotEntity s = SHOT.get().create(ship.level());
+        if (s == null) return false;
+        s.arm(part, p, ship, target);
+        Vec3 from = ship.muzzle(part);
+        s.moveTo(from.x, Math.min(from.y, ship.getY() + 1) - 0.4, from.z);
+        s.setDeltaMovement(speed);
+        sound(ship, part == ShipPart.SEEKER ? SoundEvents.FIREWORK_ROCKET_LAUNCH : SoundEvents.DISPENSER_LAUNCH, 0.8f);
+        return ship.level().addFreshEntity(s);
+    }
+
+    /** A Seeker on its way to what it locked, or a Ground bomb falling. Never saved. */
+    public static class ShotEntity extends Entity {
+        private ShipPart part = ShipPart.GROUND_BOMB;
+        @Nullable private ServerPlayer shooter;
+        @Nullable private ShipEntity ship;
+        @Nullable private LivingEntity target;
+        private int life = 200;
+
+        public ShotEntity(EntityType<?> type, Level level) {
+            super(type, level);
+            noPhysics = true;
+        }
+
+        void arm(ShipPart part, ServerPlayer shooter, ShipEntity ship, @Nullable LivingEntity target) {
+            this.part = part;
+            this.shooter = shooter;
+            this.ship = ship;
+            this.target = target;
+        }
+
+        @Override
+        protected void defineSynchedData(SynchedEntityData.Builder b) {}
+
+        @Override
+        public void tick() {
+            super.tick();
+            if (!(level() instanceof ServerLevel level)) return;
+            if (--life <= 0 || shooter == null || shooter.isRemoved() || ship == null || part == ShipPart.SEEKER && (target == null || !target.isAlive() || target.level() != level)) {
+                level.sendParticles(ParticleTypes.SMOKE, getX(), getY(), getZ(), 6, 0.1, 0.1, 0.1, 0.02);
+                discard();
+                return;
+            }
+            Vec3 v = getDeltaMovement();
+            if (part == ShipPart.SEEKER) {
+                Vec3 to = target.getBoundingBox().getCenter().subtract(position());
+                v = v.lerp(to.normalize().scale(1.3), 0.35);
+                if (to.length() <= Math.max(1.4, target.getBbWidth())) {
+                    if (mayHurt(shooter, ship, target)) target.hurt(damageSources().playerAttack(shooter), BeltRules.tool(part).damage());
+                    burst(level);
+                    return;
+                }
+            } else v = v.add(0, -0.06, 0);
+            Vec3 next = position().add(v);
+            HitResult wall = level.clip(new ClipContext(position(), next, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this));
+            boolean struck = part == ShipPart.GROUND_BOMB && !level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().expandTowards(v),
+                    e -> e.isAlive() && e != ship && !ship.hasPassenger(e)).isEmpty();
+            if (wall.getType() != HitResult.Type.MISS || struck) {
+                if (wall.getType() != HitResult.Type.MISS) setPos(wall.getLocation());
+                if (part == ShipPart.GROUND_BOMB) detonate(level, position(), shooter, ship);
+                burst(level);
+                return;
+            }
+            setPos(next);
+            setDeltaMovement(v);
+            level.sendParticles(part == ShipPart.SEEKER ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.SMOKE, getX(), getY(), getZ(), 3, 0.05, 0.05, 0.05, 0.01);
+        }
+
+        private void burst(ServerLevel level) {
+            level.sendParticles(ParticleTypes.EXPLOSION, getX(), getY(), getZ(), part == ShipPart.SEEKER ? 1 : 4, 0.6, 0.3, 0.6, 0);
+            level.playSound(null, blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1f, 1.1f);
+            discard();
+        }
+
+        @Override
+        public boolean shouldBeSaved() {
+            return false;
+        }
+
+        @Override
+        protected void readAdditionalSaveData(CompoundTag tag) {}
+
+        @Override
+        protected void addAdditionalSaveData(CompoundTag tag) {}
+    }
+
+    /**
+     * A Ground bomb goes off: it hurts the creatures and ships in reach that its shooter may hurt. Blocks break only with
+     * the server's {@code shipWeaponsBreakBlocks}, and never on claimed land, whoever owns it.
+     */
+    static void detonate(ServerLevel level, Vec3 at, ServerPlayer shooter, ShipEntity ship) {
+        double r = BeltRules.tool(ShipPart.GROUND_BOMB).range();
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(r), e -> mayHurt(shooter, ship, e))) {
+            float dmg = BeltRules.bombDamage(Math.sqrt(e.getBoundingBox().distanceToSqr(at)));
+            if (dmg > 0) e.hurt(level.damageSources().playerAttack(shooter), dmg);
+        }
+        boolean breaks = forTestsBreakBlocks != null ? forTestsBreakBlocks : PrimordiaConfig.get(PrimordiaConfig.SHIP_WEAPONS_BREAK_BLOCKS);
+        if (!breaks) return;
+        level.explode(shooter, null, new ExplosionDamageCalculator() {
+            @Override
+            public boolean shouldBlockExplode(Explosion ex, BlockGetter g, BlockPos pos, BlockState state, float power) {
+                return Claims.ownerAt(level.getServer(), level.dimension(), pos).isEmpty();
+            }
+
+            @Override
+            public boolean shouldDamageEntity(Explosion ex, Entity e) {
+                return false; // done above, by our own rules
+            }
+
+            @Override
+            public float getKnockbackMultiplier(Entity e) {
+                return 0;
+            }
+        }, at.x, at.y, at.z, 2.5f, false, Level.ExplosionInteraction.TNT);
+    }
+
+    // ---- what a weapon may hurt -------------------------------------------------------------------------------
+
+    /**
+     * Whether a crew member's ship weapon may hurt this. Corsairs and monsters always. What belongs to a player only in a
+     * war between the two towns with PvP on, never your own side's. A tribe's or a city's own people only in a siege.
+     * Anything else unless it stands on land that protects its animals from you.
+     */
+    public static boolean mayHurt(ServerPlayer p, ShipEntity ship, LivingEntity e) {
+        if (!e.isAlive() || e.isSpectator() || e == ship || ship.hasPassenger(e)) return false;
+        if (e instanceof Voids.CorsairEntity) return true;
+        MinecraftServer server = p.server;
+        Optional<UUID> owner = playerBehind(server, e);
+        if (owner.isPresent()) {
+            boolean own = ownSide(server, p.getUUID(), owner.get()) || ship.owner() != null && ownSide(server, ship.owner(), owner.get());
+            return BeltRules.mayHurtOwned(own, atWar(server, p.getUUID(), owner.get()), pvp(server));
+        }
+        if (e instanceof CreatureEntity c && c.groupOwner().isPresent()) return Sieges.fightable(server, e, p);
+        if (e instanceof Enemy) return true;
+        return Claims.may(p, e.level().dimension(), e.blockPosition(), ClaimAction.HURT_ANIMALS);
+    }
+
+    /** The player something belongs to: themselves, a ship's or creature's owner, or the leader of a town's vehicle or folk. */
+    static Optional<UUID> playerBehind(MinecraftServer server, Entity e) {
+        if (e instanceof Player pl) return Optional.of(pl.getUUID());
+        if (e instanceof ShipEntity s) return Optional.ofNullable(s.owner());
+        if (e instanceof VehicleEntity v) return leader(server, v.town());
+        if (e instanceof CreatureEntity c && c.groupOwner().isPresent()) return leader(server, c.groupOwner().get().id());
+        return e instanceof OwnableEntity o ? Optional.ofNullable(o.getOwnerUUID()) : Optional.empty();
+    }
+
+    private static Optional<UUID> leader(MinecraftServer server, @Nullable UUID town) {
+        if (town == null) return Optional.empty();
+        Optional<UUID> t = dev.primordia.neoforge.civ.TownSavedData.get(server).all().stream().filter(x -> x.id().equals(town)).map(Town::leader).findFirst();
+        return t.isPresent() ? t : dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(town).map(dev.primordia.core.tribe.Tribe::chief);
+    }
+
+    static boolean ownSide(MinecraftServer server, UUID a, UUID b) {
+        if (Teams.allied(server, a, b)) return true;
+        Optional<Town> t = RivalCities.townOf(server, a);
+        return t.isPresent() && RivalCities.members(server, t.get()).contains(b);
+    }
+
+    private static boolean atWar(MinecraftServer server, UUID a, UUID b) {
+        Optional<Town> x = RivalCities.townOf(server, a), y = RivalCities.townOf(server, b);
+        return x.isPresent() && y.isPresent() && TownWars.switchOn() && TownWars.war(server, x.get().id(), y.get().id()).isPresent();
+    }
+
+    private static boolean pvp(MinecraftServer server) {
+        return forTestsPvp != null ? forTestsPvp : PrimordiaConfig.get(PrimordiaConfig.CREATURE_PVP) && server.isPvpAllowed();
+    }
+
+    // ---- for tests --------------------------------------------------------------------------------------------
+
+    public static void forTestsSecond(ShipEntity ship) {
+        second((ServerLevel) ship.level(), ship);
+    }
+
+    /** A tool is ready again at once, as if its cooldown had passed. */
+    public static void forTestsReady(ShipEntity ship) {
+        ship.belt.readyAt.clear();
+    }
+
+    public static void forTestsDetonate(ServerPlayer p, ShipEntity ship, Vec3 at) {
+        detonate((ServerLevel) ship.level(), at, p, ship);
+    }
+
+    /** A ship with a record and energy for a player, as the pad would make it, wherever a test wants it. */
+    public static ShipEntity forTestsShip(ServerPlayer p, ServerLevel level, BlockPos at, dev.primordia.core.voyage.ship.ShipLayout d) {
+        ShipEntity s = Voyage.SHIP.get().create(level);
+        ShipRecord r = ShipRecord.fresh(p.getUUID(), d).withBody(s.getUUID());
+        r = r.withEnergy(r.stats().tank());
+        s.setUp(d, p.getUUID(), r.generation());
+        s.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+        Voyage.Data.get(level.getServer()).putShip(r);
+        level.addFreshEntity(s);
+        return s;
+    }
+}

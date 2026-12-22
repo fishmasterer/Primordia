@@ -6,5 +6,10 @@
   "craves": "glowmace",
   "posts": ["primordia:selke"],
   "angle": 215,
-  "blurb": "A devout people who love a gift and turn from anyone who makes war."
+  "blurb": "A devout people who love a gift and turn from anyone who makes war.",
+  "favours": [
+    {"kind": "survey", "target": "primordia:selke", "need": 2, "pay": 16, "standing": 8, "text": "Every creature is a verse. Survey two of the ones that live on Selke."},
+    {"kind": "survey", "target": "primordia:hush", "need": 2, "pay": 20, "standing": 8, "text": "Hush is silent, and still something lives there. Survey two species for us."},
+    {"kind": "survey", "target": "primordia:verdance", "need": 3, "pay": 40, "standing": 12, "text": "Verdance sings loudest of all. Bring us three of its voices."}
+  ]
 }

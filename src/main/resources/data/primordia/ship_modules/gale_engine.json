@@ -1,0 +1,27 @@
+{
+  "kind": "engine",
+  "name": "Gale engine",
+  "description": "A big engine: +5 speed once it has pushed its own mass.",
+  "class": "B",
+  "mass": 50,
+  "power": 3,
+  "gives": {
+    "hull": 6,
+    "thrust": 10
+  },
+  "cost": {
+    "minecraft:iron_ingot": 12,
+    "minecraft:blaze_rod": 4,
+    "minecraft:copper_ingot": 8
+  },
+  "unlock": "rank4",
+  "join": ["front", "left", "right", "up", "down"],
+  "open": "back",
+  "boxes": [
+    [1, 1, 3, 15, 15, 16, "engine"],
+    [2, 2, 1, 14, 14, 3, "engine"],
+    [3, 3, 0, 13, 13, 1, "glow"],
+    [0.5, 4, 6, 15.5, 6, 15, "trim"],
+    [0.5, 10, 6, 15.5, 12, 15, "trim"]
+  ]
+}

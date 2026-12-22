@@ -24,6 +24,12 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue RIVAL_CITY_BUILDS;
     public static final ModConfigSpec.BooleanValue LAND_CLAIMS;
     public static final ModConfigSpec.BooleanValue TOWN_WAR;
+    public static final ModConfigSpec.IntValue GALAXY_SIZE;
+    public static final ModConfigSpec.IntValue OPEN_PLANETS;
+    public static final ModConfigSpec.BooleanValue SPACE_FLIGHT;
+    public static final ModConfigSpec.BooleanValue COLONY_FULL_STAKES;
+    public static final ModConfigSpec.BooleanValue SHIP_WEAPONS_BREAK_BLOCKS;
+    public static final ModConfigSpec.BooleanValue SHIP_LIFTS_VILLAGERS;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -61,6 +67,19 @@ public final class PrimordiaConfig {
                 .define("landClaims", true);
         TOWN_WAR = b.comment("Let player towns declare war on each other and besiege each other (both towns must be Open, and rivals for a day).",
                 "Off by default: towns then compete by trade, festivals, the Games and loyalty only.").define("townWar", false);
+        GALAXY_SIZE = b.comment("How many stars the galaxy of a new world has. A world keeps the size it was first opened with.")
+                .defineInRange("galaxySize", dev.primordia.core.galaxy.Galaxy.DEFAULT_SIZE, dev.primordia.core.galaxy.Galaxy.MIN_SIZE, dev.primordia.core.galaxy.Galaxy.MAX_SIZE);
+        OPEN_PLANETS = b.comment("How many generated planets may be open at once. Each one with players on it costs memory, about 100 MB or more.",
+                "A landing on one more is refused, and the pilot stays on the map. Planets close by themselves soon after everyone leaves.")
+                .defineInRange("openPlanets", 6, 1, 64);
+        SPACE_FLIGHT = b.comment("Ships fly in space: climb out of a planet's sky into the Deep, fly between its star's planets and warp to other stars.",
+                "Off: the galaxy map opens above the clouds and ships jump straight to a planet.").define("spaceFlight", true);
+        COLONY_FULL_STAKES = b.comment("Colonies on planets play for full stakes: raids and blights come even while the whole team is offline,",
+                "and can take all the spice in the store. Off: they never come while you are all away, and take a quarter at most.")
+                .define("colonyFullStakes", false);
+        SHIP_WEAPONS_BREAK_BLOCKS = b.comment("Let a ship's Ground bomb break blocks. Never on claimed land, whoever owns it.")
+                .define("shipWeaponsBreakBlocks", false);
+        SHIP_LIFTS_VILLAGERS = b.comment("Let a ship's Lift beam pick up villagers.").define("shipLiftsVillagers", false);
         SPEC = b.build();
     }
 

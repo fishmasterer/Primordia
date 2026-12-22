@@ -48,6 +48,11 @@ public enum Job {
         };
     }
 
+    /** The creature job a Nest role runs ("gatherer" is a Nest role of its own here, never the hauler's old name). */
+    public static Job forNest(String role) {
+        return HAULER.id.equals(role) ? HAULER : forRole(role);
+    }
+
     public static Job parse(String s) {
         if (s == null) return NONE;
         if (s.equals(LEGACY_GATHERER)) return HAULER;

@@ -1,0 +1,93 @@
+# Colonies, climate and food webs
+
+Voyage's planets, once somebody lives on them. Rules without Minecraft are in `core/voyage`; the world side is in
+`neoforge/voyage`. Everything is decided on the server.
+
+| Part | Rules | World |
+| --- | --- | --- |
+| Air, heat, devices, slipping back | `Climate` | `Climates`, `Terraform` (the blocks) |
+| Rows of plants and animals | `FoodWeb` | `Climates.census` |
+| Levels T0 to T3 and what they give | `TerraRules` | `Climates.settle` |
+| Ground and air at each level | `TerraLook` | `TerraChunks` |
+| Colonies, plots, cheer, lots | `ColonyRules`, `Outpost` | `Outposts` |
+| Spice, vents, routes | `SpiceRules`, `Vents` | `Outposts.sell`, `Empires` |
+| Raids and blights | `Threats` | `ColonyThreats` |
+| The Outpost block's screen | | `ColonyDesk`, `client/ColonyScreen` |
+
+## Levels
+
+| Level | Gauges within | Rows | Colonies | Lots | Hazards |
+| --- | --- | --- | --- | --- | --- |
+| T0 Barren | | 0 | 1 | | full speed |
+| T1 Sheltered | 30 of 50 | 1 | 1 | | half |
+| T2 Settled | 20 | 2 | 2 | +1 | a quarter |
+| T3 Living | 10 | 3 | 3 | +2 | none |
+
+- One climate and one level for a planet, shared by every team, saved in `primordia_voyage` under `Climates`.
+- Story planets start at fixed gauges (`Climate.STORY`); a made planet's follow from its hazards.
+- The Air Pump, Air Vent, Heater and Cooler each move a gauge 2 a dawn, loaded or not. The first 5 that have
+  something to do count. A device rests at 50.
+- A planet rises to the lower of what its climate and its rows allow. When the climate has stood higher than its rows
+  for 3 dawns, the gauges slip back 2 a dawn until the rows hold them. This never happens while every team with a
+  colony there is offline. Nothing built is lost; colonies over the limit sleep, the newest first. Once it has
+  slipped to what its rows hold, the devices rest until another row is filled. The colony's soil stays.
+- A planet never slips below the climate it began with. One that began mild enough for T1 keeps T1 once it is reached.
+- The climate is shared, so it can slip for a team that is offline while another team there is on. The offline
+  team's colonies only sleep.
+- Land greened by Emitters before this is "rooted": the planet keeps that level with no rows. Emitters still work.
+
+## Rows
+
+8 each of a small plant, a bush and a tree, and herds of 4 of two grazers and a hunter, growing or living within 48
+blocks of a colony. No kind counts twice on a planet. The land is counted every half minute while someone is near and
+when the Outpost block is used, and remembered after. Grass doesn't count. Residents with the Gatherer or Hunter role (a
+tribe's, or fed ones of a Nest there) can stand in for one grazer or one hunter, one place in a row at most.
+
+## Ground
+
+`TerraChunks` turns a chunk when it loads or when its planet's level changes, at most 3 ms a tick. What each column
+becomes follows from the planet's seed, so a chunk thrown away by a prune turns the same again. A turned chunk
+remembers the ground it had (chunk attachment `turned_ground`) and turns back if the planet does. It leaves alone
+claimed land, buildings, and any column somebody placed or broke a block in. It writes only inside its own chunk, and
+does not make a chunk look used to a prune. Wild creatures still go by the planet's first biomes
+(`TerraChunks.nativeBiome`), and the game's own natural spawns are kept off raised planets.
+
+## Colonies
+
+- Founding goes through one method, `Outposts.found`. The Outpost Kit calls it, used on the ground or on a Nest.
+- A Works (Workshop) within 48 blocks of a vent makes 1 spice a dawn, 1 more a level and 1 more for each House beside
+  it. A Hall (Temple) has +1 cheer for a House beside it and -1 for a Works. Below 0 cheer everything halves.
+- A planet has 6 to 10 vents at spots fixed by its seed, the first two a short walk from the landing zone.
+- A route can sell whole lots to one Trade Post each dawn at 70% of the day's price. It posts `SpiceRouteEvent`.
+- Any member of the town may collect the spice or set the route, whether or not they have finished Civilization. Only
+  founding needs that, and only the leader or a steward places buildings.
+- About one dawn in 8 a raid or a blight comes, never in a colony's first 3 days, never twice a day, and never while
+  its whole team is offline. If one of the team is in that star system they have 5 minutes to get there and fight it,
+  or 10 if they are at home. Only blights come to a Living planet. If the whole team leaves while one is under way it
+  is called off, on purpose: a crash or a bedtime must never cost spice.
+  Otherwise turrets settle it: at most a quarter of the stored spice is lost, half that with one Turret, none with
+  two. The server option `colonyFullStakes` puts the whole store at risk and lets threats come while a team is away.
+
+## Debug commands (operators)
+
+| Command | Does |
+| --- | --- |
+| `/primordia space climate show` | This planet's gauges, rows and level |
+| `/primordia space climate set <air> <heat>` | Set the gauges |
+| `/primordia space climate rows <0-3>` | Count this many rows as filled |
+| `/primordia space climate dawn [n]` | Run n dawns here now |
+| `/primordia space climate threat <raid\|blight>` | Send trouble to your nearest colony here |
+
+## Nests on a planet
+
+`core/nest/NestOnPlanet` and `PlanetNests`. A Nest can be placed on a planet like anywhere else.
+
+- On a Barren planet only its own species work; the others rest (their pins are kept) until it is Sheltered. The End is
+  left out, as Nests stood there before planets had levels.
+- Its Builders put a little of the planet's spice in the Nest's store each dawn, one a work pip and at most what a
+  colony's kin find by hand, until their owner's town has a colony there.
+- Its Scout also tells of the planet's Waymark, however far off, until its owner has the mark.
+- The Outpost Kit used on a Nest founds the colony with its block on top, under the usual rules. Loaded Builders of the
+  Nest are the first colonists; kin fill what is left. They stay residents and stay their owner's. One that leaves the
+  Nest or its role is replaced by kin.
+- A fed Guard at a Nest of the town's within 48 blocks counts as one Turret, and joins the fight when you are there.

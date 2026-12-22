@@ -38,20 +38,36 @@ public final class NicheSpecies {
 
     /** The biome's habitat with slots filled in. */
     public static Habitats.Resolved resolve(ServerLevel level, Holder<Biome> biome) {
+        return level instanceof dev.primordia.neoforge.worldgen.PlanetLevel planet ? resolve(planet.recipe(), biome) : resolve(level.getSeed(), biome);
+    }
+
+    /** What lives on a generated planet, open or closed: its own few of the habitat's niches. */
+    public static Habitats.Resolved resolve(dev.primordia.core.galaxy.PlanetRecipe planet, Holder<Biome> biome) {
+        if (planet.life().isNone()) return Habitats.Resolved.EMPTY;
+        var all = resolve(planet.seed(), biome);
+        return all.withNiches(dev.primordia.core.galaxy.PlanetLives.niches(all.niches(), planet));
+    }
+
+    /** What lives in a biome of a generated planet, or of any other world on this server, without its level. */
+    public static Habitats.Resolved resolveFor(net.minecraft.server.MinecraftServer server, java.util.Optional<dev.primordia.core.galaxy.PlanetRecipe> planet, Holder<Biome> biome) {
+        return planet.map(r -> resolve(r, biome)).orElseGet(() -> resolve(server.overworld().getSeed(), biome));
+    }
+
+    private static Habitats.Resolved resolve(long world, Holder<Biome> biome) {
         String biomeId = SpawnProbe.biomeId(biome);
-        return CACHE.computeIfAbsent(level.getSeed() + "/" + biomeId, k -> {
+        return CACHE.computeIfAbsent(world + "/" + biomeId, k -> {
             var r = Habitats.resolve(biomeId, SpawnProbe.biomeTags(biome));
-            return r.withNiches(NativeSlots.assign(r.niches(), r.baseIds(), traits(level, biomeId, biome)));
+            return r.withNiches(NativeSlots.assign(r.niches(), r.baseIds(), traits(world, biomeId, biome)));
         });
     }
 
     /** Body plan and diet of each of the biome's original species, slot 0 first. */
-    static List<NativeSlots.Traits> traits(ServerLevel level, String biomeId, Holder<Biome> biome) {
+    static List<NativeSlots.Traits> traits(long world, String biomeId, Holder<Biome> biome) {
         var climate = WildSpawns.climate(biome);
         List<NativeSlots.Traits> out = new ArrayList<>();
         for (int i = 0; i < WildSpawns.SPECIES_PER_BIOME; i++) {
-            var g = WildSpawns.designFor(level, biomeId, biome, i);
-            String plan = BodyPlan.ALL.get(BodyPlan.forSpecies(level.getSeed(), biomeId, i, climate) % BodyPlan.ALL.size()).name();
+            var g = WildSpawns.designFor(world, biomeId, biome, i);
+            String plan = BodyPlan.ALL.get(BodyPlan.forSpecies(world, biomeId, i, climate) % BodyPlan.ALL.size()).name();
             out.add(new NativeSlots.Traits(plan, Diet.of(g, PartDataLoader.INSTANCE).name().toLowerCase(Locale.ROOT)));
         }
         return out;

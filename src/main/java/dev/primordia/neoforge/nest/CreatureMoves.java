@@ -39,19 +39,28 @@ public final class CreatureMoves {
 
     /** Sends the Creatures tab for {@code nest}. False if the client can't show it. */
     public static boolean open(ServerPlayer p, NestBlockEntity nest) {
+        return Net.send(p, new OpenCreaturesPayload(nest.getBlockPos(), shell(p, nest), CreatureEntity.packLimit(p), nestCapacity(p, nest),
+                CreatureStorage.CAPACITY, rows(p, nest)));
+    }
+
+    /** {@code p}'s pack nearby, who lives at {@code nest}, and {@code p}'s storage. */
+    static List<Row> rows(ServerPlayer p, NestBlockEntity nest) {
         List<Row> rows = new ArrayList<>();
         for (CreatureEntity c : pack(p)) rows.add(row(OpenCreaturesPayload.PACK, c));
-        boolean owner = nest.isOwner(p);
         rows.addAll(nestRows(p, nest));
         CreatureStorage.get(p.server).nameUnnamed(p.getUUID());
         for (CompoundTag t : CreatureStorage.get(p.server).of(p.getUUID())) rows.add(row(t));
+        return rows;
+    }
+
+    /** What the frame round every Nest tab shows of {@code nest} for {@code p}. */
+    public static OpenCreaturesPayload.Shell shell(ServerPlayer p, NestBlockEntity nest) {
+        boolean owner = nest.isOwner(p);
         var camp = owner ? campTribe(p, nest) : Optional.<dev.primordia.core.tribe.Tribe>empty();
         int flags = (camp.isPresent() ? OpenCreaturesPayload.Shell.CAMP : 0)
                 | (dev.primordia.neoforge.tribe.Tribes.ledBy(p).isPresent() ? OpenCreaturesPayload.Shell.TRIBE : 0);
         List<UUID> kin = camp.map(t -> t.members().stream().filter(m -> m.kin()).map(m -> m.id()).toList()).orElse(List.of());
-        var shell = new OpenCreaturesPayload.Shell(owner, nest.ownerName(), dev.primordia.neoforge.entity.Nests.isHome(p, nest), nest.nestLevel(), flags, kin);
-        return Net.send(p, new OpenCreaturesPayload(nest.getBlockPos(), shell, CreatureEntity.packLimit(p), nestCapacity(p, nest),
-                CreatureStorage.CAPACITY, rows));
+        return new OpenCreaturesPayload.Shell(owner, nest.ownerName(), dev.primordia.neoforge.entity.Nests.isHome(p, nest), nest.nestLevel(), flags, kin);
     }
 
     /** How many live at {@code nest} for its owner: its resident places, or at a camp all the tribe's places (kin too). */
@@ -76,9 +85,9 @@ public final class CreatureMoves {
                 else rows.add(new Row(OpenCreaturesPayload.NEST, m.id(), "?", Optional.empty(), 1, false));
             }
         } else if (owner) {
-            nest.residents().forEach((id, name) -> {
-                if (level.getEntity(id) instanceof CreatureEntity c && c.isAlive()) rows.add(row(OpenCreaturesPayload.NEST, c));
-                else rows.add(new Row(OpenCreaturesPayload.NEST, id, name, Optional.empty(), 1, false));
+            nest.residents().forEach((id, kept) -> {
+                if (level.getEntity(id) instanceof CreatureEntity c && c.isAlive()) rows.add(row(OpenCreaturesPayload.NEST, c).role(kept.working()));
+                else rows.add(new Row(OpenCreaturesPayload.NEST, id, kept.name(), kept.body(), 1, false, kept.working()).service(kept.days()));
             });
         }
         return rows;
@@ -103,7 +112,7 @@ public final class CreatureMoves {
     }
 
     private static Row row(int place, CreatureEntity c) {
-        return new Row(place, c.getUUID(), c.getName().getString(), c.genome(), c.getHealth() / Math.max(1, c.getMaxHealth()), true);
+        return new Row(place, c.getUUID(), c.getName().getString(), c.genome(), c.getHealth() / Math.max(1, c.getMaxHealth()), true).service(c.work.days());
     }
 
     private static Row row(CompoundTag t) {
@@ -111,7 +120,7 @@ public final class CreatureMoves {
         var genome = summary.genome().flatMap(g -> GenomeCodecs.GENOME.parse(NbtOps.INSTANCE, g).result());
         String name = t.getString(CreatureEntity.TAG_GIVEN_NAME);
         if (name.isEmpty()) name = genome.map(dev.primordia.core.genome.Genome::name).orElse("?");
-        return new Row(OpenCreaturesPayload.STORAGE, t.getUUID("UUID"), name, genome, -1, true); // stored: health not shown
+        return new Row(OpenCreaturesPayload.STORAGE, t.getUUID("UUID"), name, genome, -1, true).service(summary.nestDays()); // stored: health not shown
     }
 
     /** A move from the Creatures tab. Refusals are told on the action bar; the tab is sent again either way. */

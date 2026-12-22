@@ -23,7 +23,7 @@ public final class JournalGuide {
 
     /** Key tokens the pages may use; each matches a Primordia key mapping. */
     public static final Set<String> KEYS = Set.of("journal", "stance", "ability1", "ability2", "ability3", "ability4", "display4",
-            "sneak", "style", "orders");
+            "sneak", "swaphands", "style", "orders", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat");
 
     private static final Pattern TOKEN = Pattern.compile("\\[key:([a-z0-9]+)]");
 
@@ -38,7 +38,9 @@ public final class JournalGuide {
             new Page("nest", "The Nest", List.of(
                     "Craft a Nest from 2 sticks and 2 seeds (break grass for seeds), and place it. Right-click it to hatch as your creature.",
                     "Your Nest is your home and respawn point. If you die, you come back here as your species.",
-                    "Right-click with food to fill its store. Sneak and right-click to check on it, or to call a waiting creature out to join your pack.")),
+                    "Right-click with food to fill its store. Creatures that live here work for you: pick their roles on the Work tab, or leave it on Auto. Each worker eats once a day.",
+                    "Your deeds as a creature grow the Nest: see the goals on its first tab. With a day of food, a Straw Bed for each creature (3 wheat over 3 sticks) and good enough Guards it is Thriving: work goes faster that day.",
+                    "Work grows on a creature: after ten fed days in one role it is Seasoned, one more work pip there for good. A Scout tells you of a place worth a visit each dawn. A Healer mends the hurt with the Nest's food and warms eggs.")),
             new Page("editor", "Evolving", List.of(
                     "Right-click your Nest to open the editor. Add, move, resize and paint parts, then save.",
                     "Saving costs DNA for each new part. Every body needs a mouth, and complexity can't go past 100.",
@@ -64,7 +66,8 @@ public final class JournalGuide {
                     "Craft a Bone Whistle from a bone, a stick and string to give orders: follow, stay, hunt or gather.",
                     "When your pack is full, new friends wait at your Nest. Sneak and right-click the Nest to call one out when your pack has room.",
                     "Whistle at one creature until it says \"live at your Nest\" to keep it home. It roams near the Nest, guards it, gets fed and healed there, and frees a pack slot. Whistle at it again to bring it back.",
-                    "A downed packmate can be revived: feed it within 30 seconds.")),
+                    "A downed packmate can be revived: feed it within a minute. If it goes down fighting an alpha, giant or apex, it gets back up on its own.",
+                    "A creature good at one kind of work helps on the road too: a Guard draws attackers off you, a Hauler picks up drops, a Healer mends the pack between fights. Look at a companion to see its field skill.")),
             new Page("team", "Your team", List.of(
                     "Craft a Kinship Charm from a bone, string and a gold nugget. Use it on another player to invite them, and they use theirs on you to accept.",
                     "Teammates can share your Nest, and your pack defends them. A downed teammate is revived if you feed them within 30 seconds.",
@@ -94,7 +97,7 @@ public final class JournalGuide {
                     "Give the tribe an order: Work (they do their roles), Rally (they follow you and fight beside you) or Defend (they hold the Totem).")),
             new Page("jobs", "Jobs", List.of(
                     "Each job is a list of tasks. Gatherers farm and forage. Hunters hunt, then scout. Builders build, then fetch wood (replanting the trees) and stone. Guards patrol by day and keep watch at night.",
-                    "Traders walk loads to friendly camps. A Mender's Hut opens the Healer, who heals the hurt and tends the fire.",
+                    "Traders walk loads to friendly camps. Haulers carry what lies about. Scouts find places to visit and see raids sooner. A Mender's Hut opens the Healer. A creature from your Nest keeps its role.",
                     "The Jobs tab shows who does what, or why they wait. With Auto on the tribe sets its own counts; press - or + to fix one, the lock to hand it back. Pin a member, or sneak-use the Bone Whistle on it.",
                     "The tribe keeps a day: a meal at dawn, a break at midday, the fire at dusk, and sleep at night, in a Den's beds if there are some. Work late on the order wheel keeps them at work until midnight, once.",
                     "In a town, job boards set the counts: up to six tools on each, one seat per tool. A pickaxe makes a Miner, who fills the Town Chests with stone. A note block makes a Crier, who raises Cheer in the square.")),
@@ -205,31 +208,56 @@ public final class JournalGuide {
                     "Craft a Launch Pad from the Star Core with iron, obsidian and an Eye of Ender, and place it on your town's land. That starts the Voyage stage. Each town has one pad.",
                     "Use the pad with the materials to build a Dart, a small ship in your species' colours. Step in to fly: W goes where you look, jump climbs, sneak gets out. Sneak and use it to open its cargo bay.",
                     "Use the pad again to call your ship back from anywhere. If it is wrecked, its cargo falls where it went down and the pad builds it again for half the cost.")),
+            new Page("galaxy", "The galaxy map", List.of(
+                    "Press [key:map] in the pilot's seat to open the galaxy map. It opens on your star and its planets. Pick one to set a course to it. Scroll out, or press Galaxy, to see the stars: drag to move, right-drag to turn, scroll to zoom.",
+                    "Pick another star to warp there. The circle round your ship is how far your drive goes. A longer warp costs more energy, but a full tank always makes any your drive can. Land on two planets that need your drive to learn the next one.",
+                    "A dim star is one you have only seen. Warp there to chart it: you learn its name and its planets, and see the stars around it. The first pilot to chart a star is remembered on every map.",
+                    "Warp from above the clouds or from space. It takes ten seconds: stay at the helm. Going home is free from anywhere.")),
+            new Page("deep", "Flying in space", List.of(
+                    "Climb far above the clouds and you leave the sky for the Deep, the space between planets. The strip at the top shows which way each planet is and how far. Your course is the gold one.",
+                    "Fly into a planet's air to come down over the land below you. Keep away from the sun: its heat gets through the hull.",
+                    "Sneak to leave your ship and float. Jump goes up, sneak goes down. There is no air, so go back before the meter fills. If you are lost or left behind, you are brought back to a ship or home.",
+                    "Some stars have a belt of asteroids made of stone, ores and ice. Park beside one and mine it from outside. A black hole throws a ship with a Wormhole Key to its pair, far across the galaxy.")),
             new Page("planets", "Life on the planets", List.of(
                     "Craft a Survey Lens from a spyglass, an amethyst shard and copper. On a planet, look at a wild creature and use the lens to write its species into the journal's Planets tab. Each first pays DNA once.",
                     "Use the lens on nothing and it points to the planet's Waymark. The planet's apex guards it. Fight it, or survey every species there first: then it watches your displays and you can calm it.",
-                    "Each apex answers its world's display: Glow on Hush, Dance on Selke, Flare on Scald, Call on Brumal. On ring 3 it asks for two. It leaves Genetic Samples of the planet's parts. The Waymarks' marks open the last jump.",
-                    "Fallow is a dead world with no apex. Found an outpost there and place Emitters until its land is Living: then its Waymark wakes and gives you its mark.")),
+                    "Each apex answers its world's display: Glow on Hush, Dance on Selke, Flare on Scald, Call on Brumal. At the third star it asks for two. It leaves Genetic Samples of the planet's parts. The Waymarks' marks open the last jump.",
+                    "Fallow is a dead world with no apex. Found a colony there and raise the planet to Living: then its Waymark wakes and gives you its mark.")),
             new Page("kiln", "The Kiln", List.of(
-                    "When your team holds the Waymarks' marks, the Kiln at the centre of the Star Chart opens. It is airless, hot, cold and dark at once, so wear the parts the planets gave you: your body's cover is on the chart.",
+                    "When your team holds the Waymarks' marks, the Kiln at the centre of the galaxy map opens. It is airless, hot, cold and dark at once, so wear the parts the planets gave you: your body's cover is on the map.",
                     "The Keeper wakes at the hearth. It asks for Glow, Dance, Flare and Call in turn, so a body with a display part from every planet can calm it. Or fight it. Then use the hearth to rekindle the Kiln.",
                     "Rekindling gives you a Kiln Fire to carry home, the Kindler mark on your Lineage, and the Starseed. Use the Starseed by water on any world to hatch your next generation there. It is never used up.")),
-            new Page("shipyard", "Designing your ship", List.of(
-                    "Use the Launch Pad while your ship stands on it to open the Ship Editor. Pick a hull, then click a part to fit it or drag it onto the ship, where it snaps onto its mount. Paint colours the plates and the trim. You pay only for what is new.",
-                    "Every part trades one thing for another. A Sprint drive is fast and thirsty. A Deep hold carries more and flies slower. A Cabin swaps cargo for two seats. The drive decides which ring of planets you can reach.",
-                    "Tools do a job: Hull plating, an Afterburner, a Fuel scoop that fills the tank above the clouds, a Cargo magnet that lifts loose items into the bay, and a Floodlight. Greyed parts are found on the planets.")),
+            new Page("shipyard", "The Shipyard", List.of(
+                    "Use the Launch Pad while your ship stands on it to open the Shipyard. Ships are built from modules, one to a cell. Press one in the list, then click a gold point to place it. R turns it, F flips it, and Mirror builds both sides at once.",
+                    "The flight check says what is wrong. Red lines stop a refit, and Fix it turns the ship to the first one. You need a cockpit, bay door, reactor, star drive, engine and energy cell, with landing gear to carry the mass.",
+                    "Mass takes away speed, turning and reach; engines push back. Every module runs on the reactor's power. You pay for what you add, and what you take off comes back in full.",
+                    "Start from a Dart, a Hauler or an Ark, or from an empty space. Hardpoints and tool mounts make the tool belt longer. Locked modules say how to get them. Copy makes a share code for a friend.")),
+            new Page("ship_power", "Ship classes and power", List.of(
+                    "The reactor sets a ship's class: A to start with, B from pilot rank 4 and C from rank 7. A higher class has more room to build. Keep 7 by 7 blocks clear above your pad, or a big ship is lifted. Press Board in the Shipyard to get in.",
+                    "At the helm, [key:powerleft] and [key:powerright] pick a system, and [key:powermore] and [key:powerless] move a pip of the reactor's power. One short of pips runs slower but never stops. Two past full are a boost.",
+                    "More to the engines flies and turns faster. More to the drive shortens the wait before a warp. The shield mends faster, weapons fire more often, and the Lift beam and scanner reach further.",
+                    "[key:seat] moves you to the next free seat, and the corner of the screen names it. Whoever sits at an engine station is the engineer and shares out the power while the pilot flies. The helm is always the owner's.")),
+            new Page("ship_tools", "Ship tools and weapons", List.of(
+                    "Ships run on energy. The tank fills for free at your pad, your outposts and friendly Trade Posts, and slowly in daylight. Hops and tools use it.",
+                    "In your ship the hotbar shows its tool belt. Pick a tool with the number keys or by scrolling. Attack fires weapons and use works the other tools. Press [key:swaphands] to get your own hotbar back.",
+                    "A teammate in the second seat is the gunner. One in the third seat works the tools once they have finished Civilization. Flying alone, you do it all. Weapons hurt another team only in a war between your towns.",
+                    "Hold use with the Lift beam to lift a creature or item aboard. Creatures take bay slots. Attack sets the last one down. Parked at your pad or an outpost, use it over bare ground to swap creatures with Storage.")),
             new Page("colonies", "Outposts", List.of(
-                    "Your first landing on a planet teaches the Outpost Kit. Use it on a planet's ground to found your town's outpost there: one for each planet. Two kin step out, and your ship refuels there for free.",
-                    "Hold your Town Blueprint there and place Houses, a Market, a Granary and a Workshop on the plots round the Outpost block. They are paid from your town's stockpile at home and your kin build them.",
-                    "Every dawn the outpost sends its planet's goods to the chests by your Launch Pad. Park your ship at either end and it carries more. Jumps to that planet land at the outpost, and it can never be lost.")),
+                    "Your first landing on a planet teaches the Outpost Kit. Use it on the ground there, or on a Nest there, to found your town's colony. A new planet holds one, a Living one 3. Nest Builders are the first colonists. Ships charge there free.",
+                    "Place buildings on its plots with your Town Blueprint. A Workshop within 48 blocks of a spice vent makes spice, more beside a House. A Temple cheers beside Houses and sulks beside a Workshop: below 0 cheer the colony makes half.",
+                    "Every dawn it sends goods to the chests by your Launch Pad. Use the Outpost block to see it all, collect spice, or pick a Trade Post for its route to sell to. Raiders only come while one of you is online, and two Watchtowers stop them.")),
             new Page("terraforming", "Terraforming", List.of(
-                    "Founding an outpost teaches the Emitter. Stand one within 48 blocks of your Outpost block. Every dawn each Emitter moves the land one point towards Living. Three Emitters is the most that count.",
-                    "The land goes from Barren to Stirring, Green and Living. Each stage reaches further from the outpost. Bare ground turns to soil, then grass, then flowers and young trees, and the air itself changes.",
-                    "A Green outpost makes 1 more lot a day and a Living one makes 2 more. Inside a Living outpost's green the planet's hazards stop, so you can walk there with no gear. Use the Emitter to see how far along it is.")),
+                    "Every planet has two gauges, air and heat, and is best at 50 of each. Founding a colony teaches the Air Pump, Air Vent, Heater and Cooler. Stand them within 48 blocks of it: each moves its gauge 2 every dawn, and 5 count on one planet.",
+                    "A planet goes from Barren to Sheltered, Settled and Living, for every team there. Each level needs a row of life by a colony: 8 each of a small plant, a bush and a tree, and 4 each of two grazers and a hunter. Each row needs new kinds.",
+                    "A better planet holds more colonies, up to 3, and they make more. Its ground greens, its hazards slow, and on a Living planet they are gone. Leave a row empty for 3 dawns and the planet slips back, but nothing you built is lost.")),
             new Page("empires", "Spice and empires", List.of(
-                    "Every planet grows a spice. Your outpost gathers it each dawn: use the Outpost block to collect it. Carry it to a Trade Post, the pavilion near a planet's landing zone, and sell it to the envoy by the lot of 4.",
-                    "A post pays little for its own planet's spice, more for spice from further rings and for the one its empire craves. Prices drift each day and drop as you sell. The first sale of each spice pays DNA.",
+                    "Every planet grows a spice. Your colony gathers it each dawn: use the Outpost block to collect it. Carry it to a Trade Post, the pavilion near a planet's landing zone, and sell it to the envoy by the lot of 4.",
+                    "A post pays little for its own planet's spice, more for spice from further stars and for the one its empire craves. Prices drift each day and drop as you sell. The first sale of each spice pays DNA.",
                     "Four empires run the posts. Gifts of spice raise your standing: ally at 70, or go to war and beat three war parties. The Gloam hold the Kiln, and their cordon bars its hearth until you beat it or make peace.")),
+            new Page("deeds", "Philosophy, badges and ranks", List.of(
+                    "Entering Voyage settles your philosophy, from the paths you took in the four stages before it. Civilization's path is how your town won most of its cities. It never changes, and it's in the journal's Deeds tab.",
+                    "Each philosophy has one ship power. Press [key:power] at the helm to use it, once a day, for no energy. Empires whose ways match yours start out liking you a little more, and opposite ones a little less.",
+                    "Badges count what you do in Voyage. Each has three tiers, and each tier pays DNA once. Tiers add up to your rank, from 1 to 10, which opens better ship tools and a bigger fleet.")),
             new Page("migration", "Moving your Nest", List.of(
                     "At levels 2, 3 and 4 you catch a Migration Scent: a pouch that points, like a compass, to a site for a new Nest.",
                     "Follow it and place a Nest there within 3 days, with at least half your pack beside you. It pays DNA, and the new Nest has more room for waiting creatures.",
@@ -281,7 +309,7 @@ public final class JournalGuide {
                     "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "stealth", "giants", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
             new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence",
-                    "orders", "spire", "voyage", "planets", "shipyard", "colonies", "terraforming", "empires", "kiln")),
+                    "orders", "spire", "voyage", "galaxy", "deep", "planets", "shipyard", "ship_power", "ship_tools", "colonies", "terraforming", "empires", "deeds", "kiln")),
             new Chapter("journal", List.of("journal")));
 
     /**

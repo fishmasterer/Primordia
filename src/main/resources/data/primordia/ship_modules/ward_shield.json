@@ -1,0 +1,23 @@
+{
+  "kind": "shield",
+  "name": "Ward shield",
+  "description": "Puts the Ward shield on your belt. While up it takes half off every hit, mends the hull out of a fight, and drains energy. Salvaged from a downed Corsair.",
+  "class": "A",
+  "mass": 2,
+  "power": 1,
+  "gives": {
+    "shield": 50
+  },
+  "cost": {
+    "minecraft:amethyst_shard": 6,
+    "minecraft:iron_ingot": 6
+  },
+  "unlock": "corsair",
+  "limit": 1,
+  "join": ["back", "front", "left", "right", "down"],
+  "boxes": [
+    [2, 0, 2, 14, 3, 14, "trim"],
+    [4, 3, 4, 12, 8, 12, "glow"],
+    [6, 8, 6, 10, 11, 10, "glow"]
+  ]
+}

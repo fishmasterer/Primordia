@@ -1,0 +1,120 @@
+package dev.primordia.neoforge.worldgen;
+
+import dev.primordia.core.galaxy.PlanetRecipe;
+import dev.primordia.core.voyage.Planet;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ChunkMap;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.progress.ChunkProgressListener;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.BiomeManager;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.dimension.LevelStem;
+import net.minecraft.world.level.storage.DerivedLevelData;
+
+import javax.annotation.Nullable;
+import java.util.List;
+
+/** The level of a planet made while the game runs ({@link RuntimePlanets}). It differs from any other in its seed: the recipe's, not the world's. */
+public final class PlanetLevel extends ServerLevel {
+    /** Nobody watches a planet load. */
+    private static final ChunkProgressListener QUIET = new ChunkProgressListener() {
+        @Override
+        public void updateSpawnPos(ChunkPos pos) {}
+
+        @Override
+        public void onStatusChange(ChunkPos pos, @Nullable ChunkStatus status) {}
+
+        @Override
+        public void start() {}
+
+        @Override
+        public void stop() {}
+    };
+
+    // Not final and given no value here on purpose: ServerLevel's constructor asks for the seed before this class's
+    // fields are set, so the first ask looks the recipe up and keeps it.
+    private PlanetRecipe recipe;
+    private Planet planet;
+    /** Null while ServerLevel's constructor runs. */
+    private final PlanetChanges.Watch watch;
+
+    PlanetLevel(MinecraftServer server, ResourceKey<Level> key, LevelStem stem, PlanetRecipe recipe) {
+        super(server, server.executor, server.storageSource, new DerivedLevelData(server.getWorldData(), server.getWorldData().overworldData()), key, stem,
+                QUIET, false, BiomeManager.obfuscateSeed(recipe.seed()), List.of(), false, server.overworld().getRandomSequences());
+        watch = new PlanetChanges.Watch(this);
+        // No chunk is loaded yet, so nothing is in the lists these replace. Same rule for when a chunk's ticks may run.
+        java.util.function.LongPredicate ready = c -> areEntitiesLoaded(c) && getChunkSource().isPositionTicking(c);
+        blockTicks = watch.ticks(ready);
+        fluidTicks = watch.ticks(ready);
+    }
+
+    public PlanetRecipe recipe() {
+        if (recipe == null) recipe = RuntimePlanets.recipe(getServer(), dimension().location().toString()).orElseThrow();
+        return recipe;
+    }
+
+    /** This world as the Space stage's rules see it. */
+    public Planet planet() {
+        if (planet == null) planet = recipe().planet();
+        return planet;
+    }
+
+    @Override
+    public long getSeed() {
+        return recipe().seed();
+    }
+
+    /** Whether chunks are still loading, saving or held here. */
+    boolean busy() {
+        ChunkMap chunks = getChunkSource().chunkMap;
+        return chunks.hasWork();
+    }
+
+    // ---- which chunks people change (PlanetChanges) -----------------------------------------------------------
+
+    PlanetChanges.Watch watch() {
+        return watch;
+    }
+
+    @Override
+    public boolean setBlock(BlockPos pos, BlockState state, int flags, int depth) {
+        if (!PlanetChanges.Watch.settling(state, flags)) return super.setBlock(pos, state, flags, depth);
+        boolean[] did = {false};
+        watch.settle(() -> did[0] = super.setBlock(pos, state, flags, depth));
+        return did[0];
+    }
+
+    @Override
+    public void onBlockStateChange(BlockPos pos, BlockState was, BlockState now) {
+        super.onBlockStateChange(pos, was, now);
+        watch.changed(pos, was, now);
+    }
+
+    @Override
+    public void blockEntityChanged(BlockPos pos) {
+        super.blockEntityChanged(pos);
+        watch.contents(pos);
+    }
+
+    @Override
+    public void tickChunk(LevelChunk chunk, int randomTicks) {
+        watch.growing(chunk, () -> super.tickChunk(chunk, randomTicks));
+    }
+
+    @Override
+    public void tickNonPassenger(Entity entity) {
+        watch.moving(entity, () -> super.tickNonPassenger(entity));
+    }
+
+    @Override
+    protected void tickBlockEntities() {
+        watch.machines(super::tickBlockEntities);
+    }
+}

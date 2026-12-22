@@ -1,0 +1,16 @@
+{
+  "scope": "tribe",
+  "icon": "minecraft:spyglass",
+  "unlock": "always",
+  "sim_role": "idle",
+  "order": 9,
+  "bias": 0.1,
+  "weights": {
+    "perception": 0.35,
+    "speed": 0.3,
+    "wings": 0.25
+  },
+  "tasks": [
+    "scout"
+  ]
+}

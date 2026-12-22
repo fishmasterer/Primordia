@@ -3,6 +3,8 @@ package dev.primordia.neoforge.client;
 import dev.primordia.core.lineage.LineageRules;
 import dev.primordia.core.lineage.Path;
 import dev.primordia.core.stage.Stage;
+import dev.primordia.core.voyage.Philosophy;
+import dev.primordia.neoforge.network.RecapPayload;
 import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import net.minecraft.client.Minecraft;
@@ -21,10 +23,19 @@ public final class RecapCard {
     private static final Theme T = Theme.JOURNAL;
 
     private static LineageRules.Mark mark;
+    /** On entering Voyage the card shows the philosophy the four earlier stages made instead of a mark. */
+    private static Philosophy philosophy;
     private static String detail = "";
     private static long shownAt;
 
     public static void show(String markName, String how) {
+        philosophy = null;
+        mark = null;
+        if (markName.startsWith(RecapPayload.PHILOSOPHY)) {
+            philosophy = Philosophy.byId(markName.substring(RecapPayload.PHILOSOPHY.length())).orElse(null);
+            shownAt = net.minecraft.Util.getMillis();
+            return;
+        }
         try {
             mark = LineageRules.Mark.valueOf(markName);
         } catch (IllegalArgumentException e) {
@@ -35,10 +46,11 @@ public final class RecapCard {
     }
 
     public static void render(GuiGraphics g, Minecraft mc) {
-        if (mark == null) return;
+        if (mark == null && philosophy == null) return;
         long age = net.minecraft.Util.getMillis() - shownAt;
         if (age > SHOW_MS) {
             mark = null;
+            philosophy = null;
             return;
         }
         var font = Tidepool.font();
@@ -47,17 +59,21 @@ public final class RecapCard {
         if (age < FADE_MS) y -= (int) ((FADE_MS - age) * (H + 34) / FADE_MS);
         else if (age > SHOW_MS - FADE_MS) y -= (int) ((age - (SHOW_MS - FADE_MS)) * (H + 34) / FADE_MS);
         T.card(g, x, y, W, H);
-        String stage = Stage.byId(mark.stage).map(Stage::title).orElse(mark.stage);
-        Tidepool.centred(g, font, Tidepool.tr("recap.title", stage), x + W / 2, y + 5, T.cardMuted(), false);
-        Path path = Path.of(mark);
-        int nameW = font.width(mark.displayName) + (path.hasIcon() ? 12 : 0);
+        String title = philosophy != null ? Tidepool.tr("recap.philosophy")
+                : Tidepool.tr("recap.title", Stage.byId(mark.stage).map(Stage::title).orElse(mark.stage));
+        String name = philosophy != null ? Tidepool.tr("philosophy." + philosophy.id()) : mark.displayName;
+        String line = philosophy != null ? Tidepool.tr("philosophy." + philosophy.id() + ".why") : detail;
+        String next = philosophy != null ? Tidepool.tr("recap.power", Tidepool.tr("philosophy." + philosophy.id() + ".short")) : Tidepool.tr("recap.next", mark.effect);
+        Tidepool.centred(g, font, title, x + W / 2, y + 5, T.cardMuted(), false);
+        Path path = philosophy != null ? philosophy.path : Path.of(mark);
+        int nameW = font.width(name) + (path.hasIcon() ? 12 : 0);
         int nx = x + (W - nameW) / 2;
         if (path.hasIcon()) {
             Tidepool.icon(g, path.icon, nx, y + 17);
             nx += 12;
         }
-        g.drawString(font, mark.displayName, nx, y + 18, path.colour, false);
-        Tidepool.centred(g, font, Tidepool.fit(font, detail, W - 12), x + W / 2, y + 30, T.cardText(), false);
-        Tidepool.centred(g, font, Tidepool.fit(font, Tidepool.tr("recap.next", mark.effect), W - 12), x + W / 2, y + 43, T.cardMuted(), false);
+        g.drawString(font, name, nx, y + 18, path.colour, false);
+        Tidepool.centred(g, font, Tidepool.fit(font, line, W - 12), x + W / 2, y + 30, T.cardText(), false);
+        Tidepool.centred(g, font, Tidepool.fit(font, next, W - 12), x + W / 2, y + 43, T.cardMuted(), false);
     }
 }

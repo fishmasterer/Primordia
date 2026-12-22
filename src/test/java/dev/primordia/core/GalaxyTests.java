@@ -1,0 +1,386 @@
+package dev.primordia.core;
+
+import dev.primordia.core.galaxy.Charting;
+import dev.primordia.core.galaxy.DriveRange;
+import dev.primordia.core.galaxy.Galaxy;
+import dev.primordia.core.galaxy.MapCamera;
+import dev.primordia.core.galaxy.PlanetFamily;
+import dev.primordia.core.galaxy.PlanetId;
+import dev.primordia.core.galaxy.PlanetLives;
+import dev.primordia.core.galaxy.PlanetOres;
+import dev.primordia.core.galaxy.PlanetRecipe;
+import dev.primordia.core.galaxy.PlanetSky;
+import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.galaxy.StarPlanets;
+import dev.primordia.core.galaxy.TestPlanets;
+import dev.primordia.core.planetgen.RolledPlanet.Climate;
+import dev.primordia.core.voyage.Planet;
+import dev.primordia.core.voyage.PlanetRules;
+import dev.primordia.core.voyage.ShipDesign;
+import dev.primordia.core.voyage.ShipPart;
+import dev.primordia.core.voyage.ShipRules;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+/** Dependency-free checks for the galaxy, drive range and charting. Run with {@code ./gradlew galaxyTests}. */
+public final class GalaxyTests {
+    private static int passed, failed;
+    private static final int[] SIZES = {100, 300, 1000};
+
+    public static void main(String[] args) throws Exception {
+        sameSeedSameGalaxy();
+        spacingAndCounts();
+        blackHoles();
+        homeCluster();
+        clusterPlanetsAreAsReachableAsEver();
+        rangeAndCost();
+        empires();
+        charting();
+        hops();
+        camera();
+        starPlanets();
+        lives();
+        System.out.println("Galaxy tests: " + passed + " passed, " + failed + " failed");
+        if (failed > 0) System.exit(1);
+    }
+
+    static void sameSeedSameGalaxy() {
+        check("the same seed gives the same galaxy", Galaxy.generate(42, 300).stars().equals(Galaxy.generate(42, 300).stars()));
+        check("another seed gives another", !Galaxy.generate(42, 300).stars().equals(Galaxy.generate(43, 300).stars()));
+        // Charted stars are saved by address, so an update that moves this breaks every world's map. See Galaxy.
+        long print = fingerprint(Galaxy.generate(42, 300));
+        check("seed 42's galaxy hasn't moved since it shipped: " + print, print == FINGERPRINT);
+        check("a size outside the limits is brought inside", Galaxy.generate(1, 5).size() == 100 && Galaxy.generate(1, 5000).size() == 1000);
+    }
+
+    private static final long FINGERPRINT = -2757988480539226109L;
+
+    private static long fingerprint(Galaxy g) {
+        long h = 17;
+        for (Star s : g.stars()) {
+            h = h * 31 + Math.round(s.x() * 1000);
+            h = h * 31 + Math.round(s.y() * 1000);
+            h = h * 31 + s.name().hashCode();
+            h = h * 31 + s.kind().id.hashCode();
+            h = h * 31 + s.link();
+            for (Star.Stub p : s.planets()) h = h * 31 + p.seed() + p.orbit();
+        }
+        return h;
+    }
+
+    static void spacingAndCounts() {
+        for (int size : SIZES) {
+            for (long seed = 1; seed <= 5; seed++) {
+                Galaxy g = Galaxy.generate(seed, size);
+                String at = " (" + size + " stars, seed " + seed + ")";
+                double closest = 1e9;
+                boolean addresses = true, planets = true;
+                Set<String> names = new HashSet<>();
+                int inner = 0;
+                for (int i = 0; i < g.stars().size(); i++) {
+                    Star s = g.stars().get(i);
+                    addresses &= s.address() == i;
+                    names.add(s.name());
+                    if (s.distance(g.centre()) < g.radius() / 2) inner++;
+                    planets &= s.planets().size() <= 4;
+                    for (int p = 1; p < s.planets().size(); p++) planets &= s.planets().get(p).orbit() > s.planets().get(p - 1).orbit();
+                    if (s.kind() == Star.Kind.YOUNG || s.kind() == Star.Kind.BLACK_HOLE) planets &= s.planets().isEmpty();
+                    for (int j = i + 1; j < g.stars().size(); j++) closest = Math.min(closest, s.distance(g.stars().get(j)));
+                }
+                check("as many stars as asked for" + at, g.stars().size() == size);
+                check("an address is a star's place in the list" + at, addresses);
+                check("no two share a name" + at, names.size() == size);
+                check("none too close: " + closest + at, closest >= Galaxy.SPACING);
+                check("0 to 4 planets, each further out than the last, none at young stars or black holes" + at, planets);
+                // The inner half of the way out is a quarter of the disc.
+                check("denser toward the centre: " + inner + at, inner > size * 0.3);
+            }
+        }
+    }
+
+    static void blackHoles() {
+        for (int size : SIZES) {
+            Galaxy g = Galaxy.generate(7, size);
+            int holes = 0;
+            boolean pairs = true;
+            for (Star s : g.stars()) {
+                if (s.kind() != Star.Kind.BLACK_HOLE) {
+                    pairs &= s.link() == -1;
+                    continue;
+                }
+                holes++;
+                Star other = g.star(s.link()).orElse(s);
+                pairs &= other != s && other.kind() == Star.Kind.BLACK_HOLE && other.link() == s.address();
+            }
+            check("black holes come in pairs that lead to each other (" + holes + " of " + size + ")", holes >= 4 && holes % 2 == 0 && pairs);
+        }
+    }
+
+    static void homeCluster() {
+        for (int size : SIZES) for (long seed = 1; seed <= 20; seed++) {
+            Galaxy g = Galaxy.generate(seed, size);
+            Star home = g.home(), near = g.role(Star.Role.NEAR), far = g.role(Star.Role.FAR);
+            String at = " (" + size + " stars, seed " + seed + ")";
+            check("home is two thirds of the way out" + at, Math.abs(home.distance(g.centre()) / g.radius() - 2 / 3.0) < 1e-6);
+            List<Star> byDistance = g.stars().stream().sorted(java.util.Comparator.comparingDouble(home::distance)).toList();
+            check("the cluster is home and its two nearest neighbours" + at, byDistance.get(1) == near && byDistance.get(2) == far);
+            check("the centre is the centre" + at, g.centre().kind() == Star.Kind.CENTRE && g.centre().x() == 0 && g.centre().y() == 0);
+            check("the Gloam hold stars round it, and not home" + at, g.stars().stream().filter(g::gloam).count() >= 3 && !g.gloam(home));
+            // Past the cluster there is somewhere to go: from the first neighbour with drive two, and nearly everywhere with drive three.
+            check("drive two reaches past the cluster" + at, g.stars().stream().anyMatch(s -> !s.role().cluster() && DriveRange.reaches(2, near.distance(s))));
+            check("drive three reaches nearly every star, hop by hop: " + spread(g, 3) + at, spread(g, 3) >= size * 0.95);
+            check("and drive five all of them" + at, spread(g, 5) == size);
+        }
+    }
+
+    /** How many stars hops of this drive reach from home, given fuel enough. */
+    private static int spread(Galaxy g, int drive) {
+        Set<Integer> seen = new HashSet<>(Set.of(g.home().address()));
+        List<Star> todo = new java.util.ArrayList<>(List.of(g.home()));
+        while (!todo.isEmpty()) {
+            Star s = todo.removeLast();
+            for (Star o : g.stars()) if (DriveRange.reaches(drive, s.distance(o)) && seen.add(o.address())) todo.add(o);
+        }
+        return seen.size();
+    }
+
+    /** Reads the shipped planet files, so moving a planet to a star its drive can't reach fails here. */
+    static void clusterPlanetsAreAsReachableAsEver() throws Exception {
+        Galaxy g = Galaxy.generate(42, 300);
+        int n = 0;
+        try (var files = Files.list(Path.of("src/main/resources/data/primordia/planets"))) {
+            for (Path f : files.sorted().toList()) {
+                String json = Files.readString(f), name = f.getFileName().toString();
+                int ring = Integer.parseInt(field(json, "ring", "\\d+"));
+                Star.Role role = Star.Role.of(field(json, "star", "\"\\w*\"").replace("\"", ""), ring);
+                check(name + " is at its old ring's star", role.ring == ring && role != Star.Role.NONE);
+                check(name + " has an orbit", Integer.parseInt(field(json, "orbit", "\\d+")) > 0);
+                n++;
+                if (ring == 0) continue; // the Kiln needs marks and no drive
+                double d = g.home().distance(g.role(role));
+                check(name + ": drive " + ring + " reaches it and the one before doesn't",
+                        DriveRange.reaches(ring, d) && (ring == 1 || !DriveRange.reaches(ring - 1, d)));
+                check(name + " costs from home what it always did", DriveRange.planetCost(ring, d, false) == ring);
+                for (Star.Role from : Star.Role.values()) if (from != Star.Role.NONE) {
+                    int cost = DriveRange.planetCost(ring, g.role(from).distance(g.role(role)), false);
+                    check(name + " never costs more than it did, from " + from, cost >= 1 && cost <= ring);
+                }
+            }
+        }
+        check("all nine stops: " + n, n == 9);
+        check("a planet file that names no star goes by its ring", Star.Role.of("", 2) == Star.Role.NEAR && Star.Role.of("", 0) == Star.Role.CENTRE);
+        check("a file can name another", Star.Role.of("far", 1) == Star.Role.FAR);
+    }
+
+    private static String field(String json, String key, String value) {
+        var m = Pattern.compile("\"" + key + "\"\\s*:\\s*(" + value + ")").matcher(json);
+        return m.find() ? m.group(1) : "0";
+    }
+
+    static void rangeAndCost() {
+        for (int i = 2; i <= DriveRange.MAX_LEVEL; i++) check("each drive reaches further: " + i, DriveRange.of(i) > DriveRange.of(i - 1));
+        check("drive one stays at its star", DriveRange.of(1) < Galaxy.SPACING);
+        check("drives four and five have ranges for later", DriveRange.MAX_LEVEL == 5);
+        for (ShipPart p : ShipPart.values()) {
+            if (p.slot != ShipPart.Slot.DRIVE) continue;
+            boolean paid = true;
+            for (double d = 0; d <= DriveRange.of(p.ring); d += 0.5) paid &= DriveRange.cost(d) <= p.ring;
+            check("no hop a " + p.title + " can make costs more than its level", paid);
+        }
+        // The flight check won't pass a ship whose cells hold less than its drive's level, so the two make the promise.
+        var small = dev.primordia.core.voyage.ship.ShipStats.of(dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.DART));
+        check("a full tank makes any hop its drive can", small.tank() >= DriveRange.cost(DriveRange.of(small.ring())) && small.reach() == (int) DriveRange.of(small.ring()));
+        check("a longer hop costs more", DriveRange.cost(20) == 2 && DriveRange.cost(40) == 3 && DriveRange.cost(80) == 5);
+        check("landing where you already orbit is paid for", DriveRange.planetCost(3, 0, true) == 0);
+    }
+
+    static void empires() {
+        Map<String, Integer> bearings = Map.of("korrund", 125, "lumen", 215, "tessellate", 305, "vashti", 35);
+        for (int size : SIZES) for (long seed = 1; seed <= 10; seed++) {
+            Galaxy g = Galaxy.generate(seed, size);
+            var at = g.empireStars(bearings);
+            check("four empires, four stars", at.size() == 4 && new HashSet<>(at.values()).size() == 4);
+            check("past the cluster, near it, and out of the Gloam's reach", at.keySet().stream().map(a -> g.star(a).orElseThrow())
+                    .allMatch(s -> s.role() == Star.Role.NONE && !g.gloam(s) && g.home().distance(s) > DriveRange.FAR && g.home().distance(s) < 110));
+            check("the same each time", at.equals(g.empireStars(bearings)));
+        }
+    }
+
+    static void charting() {
+        Galaxy g = Galaxy.generate(42, 300);
+        Star home = g.home(), near = g.role(Star.Role.NEAR);
+        var fresh = Charting.known(g, Set.of(), Charting.sight(1));
+        check("home is charted from the start", fresh.get(home.address()) == Charting.State.CHARTED);
+        check("the neighbours and the centre are seen, as they were on the old chart", fresh.get(near.address()) == Charting.State.SEEN
+                && fresh.get(g.role(Star.Role.FAR).address()) == Charting.State.SEEN && fresh.get(g.centre().address()) == Charting.State.SEEN);
+        check("the rest of the galaxy is dark", fresh.size() == 4);
+        var more = Charting.known(g, Set.of(near.address()), Charting.sight(1));
+        check("charting a star shows what is in range of it", more.get(near.address()) == Charting.State.CHARTED && more.size() > fresh.size()
+                && more.entrySet().stream().filter(e -> !fresh.containsKey(e.getKey())).allMatch(e -> e.getValue() == Charting.State.SEEN
+                && g.star(e.getKey()).orElseThrow().distance(near) <= Charting.sight(1)));
+        check("seen stars don't show more themselves", more.size() < 60);
+        check("a better drive sees further", Charting.known(g, Set.of(near.address()), Charting.sight(3)).size() > more.size());
+        check("an address that isn't there does nothing", Charting.known(g, Set.of(9999, -4), Charting.sight(1)).equals(fresh));
+    }
+
+    static void hops() {
+        Galaxy g = Galaxy.generate(42, 300);
+        Star home = g.home(), near = g.role(Star.Role.NEAR), far = g.role(Star.Role.FAR);
+        var seen = Charting.State.SEEN;
+        check("a hop in range", Charting.refusal(true, true, home, near, seen, DriveRange.of(2), 2).isEmpty());
+        check("only the pilot", Charting.refusal(false, true, home, near, seen, DriveRange.of(2), 2).equals(Optional.of(Charting.Refusal.NOT_PILOT)));
+        check("not from the ground", Charting.refusal(true, false, home, near, seen, DriveRange.of(2), 2).equals(Optional.of(Charting.Refusal.TOO_LOW)));
+        check("not past the drive's range", Charting.refusal(true, true, home, far, seen, DriveRange.of(2), 9).equals(Optional.of(Charting.Refusal.OUT_OF_RANGE)));
+        check("not without fuel", Charting.refusal(true, true, home, near, seen, DriveRange.of(2), 1).equals(Optional.of(Charting.Refusal.NO_FUEL)));
+        check("not to a star nobody has seen", Charting.refusal(true, true, home, near, Charting.State.UNKNOWN, DriveRange.of(2), 2).equals(Optional.of(Charting.Refusal.UNKNOWN)));
+        check("not to nowhere", Charting.refusal(true, true, home, null, seen, DriveRange.of(2), 2).equals(Optional.of(Charting.Refusal.UNKNOWN)));
+        check("not to where you are", Charting.refusal(true, true, near, near, seen, DriveRange.of(2), 2).equals(Optional.of(Charting.Refusal.ALREADY_THERE)));
+
+        // Going down to a planet with the price worked out for where the ship is.
+        Planet scald = new Planet("Scald", 2, 0, "primordia:scald", true, 1, List.of(), List.of(), 0, "");
+        String earth = "minecraft:overworld";
+        check("in orbit with an empty tank you can still land", PlanetRules.jumpRefusal(true, 210, "scald", scald, earth, earth, 2, 0, false, 0).isEmpty());
+        check("a heavy ship falls short of a planet its drive would reach, and is let down once it is beside it",
+                PlanetRules.jumpRefusal(true, 210, "scald", scald, earth, earth, 2, 19, 9, false, 2).equals(Optional.of(PlanetRules.JumpRefusal.TOO_HEAVY))
+                        && PlanetRules.jumpRefusal(true, 210, "scald", scald, earth, earth, 2, 20, 9, false, 2).isEmpty()
+                        && PlanetRules.jumpRefusal(true, 210, "scald", scald, earth, earth, 2, 5, 9, false, 0).isEmpty());
+        check("the drive still gates its planets", PlanetRules.jumpRefusal(true, 210, "scald", scald, earth, earth, 1, 9, false, 0)
+                .equals(Optional.of(PlanetRules.JumpRefusal.RING_LOCKED)));
+    }
+
+    static void camera() {
+        MapCamera c = new MapCamera(5, 500, 200);
+        c.lens(280);
+        c.fly(40, -30, 1, 8);
+        c.settle();
+        MapCamera.Spot mid = c.spot(40, -30, 1);
+        check("what it looks at is in the middle, as far off as it stands", Math.hypot(mid.x(), mid.y()) < 1e-9 && Math.abs(mid.depth() - 8) < 1e-9);
+        check("x runs right and y towards the viewer", c.spot(41, -30, 1).x() > 0 && c.spot(40, -29, 1).y() > 0 && c.spot(40, -29, 1).depth() < 8);
+        check("higher is further up the screen", c.spot(40, -30, 2).y() < 0);
+        check("headings: right is a quarter turn, away from the viewer none", Math.abs(c.bearing(1, 0) - 90) < 1e-9 && Math.abs(c.bearing(0, -1)) < 1e-9);
+        check("behind the eye isn't shown", !c.spot(40, 0, 1).shown());
+
+        boolean back = true, level = true;
+        for (double d : new double[]{6, 30, 120, 450}) for (double turn : new double[]{0, 0.7, -2}) {
+            c.turn(turn, 0.1);
+            c.fly(20, 10, 0, d);
+            c.settle();
+            double lastTip = c.tipDegrees();
+            level &= lastTip > 10 && lastTip < 88;
+            for (double[] p : new double[][]{{20, 10}, {20 + d / 5, 10 - d / 6}, {20 - d / 4, 10 + d / 7}}) {
+                MapCamera.Spot s = c.spot(p[0], p[1], 0);
+                double[] on = c.onDisc(s.x(), s.y());
+                back &= on != null && Math.hypot(on[0] - p[0], on[1] - p[1]) < 1e-6 * d;
+            }
+        }
+        check("a screen place leads back to the same spot on the disc", back);
+        check("it never tips past level or straight down", level);
+
+        c = new MapCamera(5, 500, 200);
+        c.lens(280);
+        c.fly(0, 0, 0, 100);
+        c.settle();
+        MapCamera.Spot was = c.spot(15, 5, 0);
+        c.drag(was.x(), was.y(), 30, -12);
+        c.step(0);
+        MapCamera.Spot now = c.spot(15, 5, 0);
+        check("a drag carries the disc with the hand", Math.hypot(now.x() - was.x() - 30, now.y() - was.y() + 12) < 1e-6);
+        c.look(900, 0, 0);
+        c.settle();
+        check("it can't be dragged off the galaxy", c.goalX() == 200);
+
+        c.fly(0, 0, 0, 100);
+        c.settle();
+        c.zoom(0.5, 20, 0);
+        check("zooming in goes towards the spot under the pointer", c.goal() == 50 && c.goalX() == 10);
+        double last = c.distance();
+        boolean smooth = true;
+        for (int i = 0; i < 120; i++) {
+            c.step(1 / 60.0);
+            smooth &= c.distance() < last && c.distance() > 50 && last / c.distance() < 1.1;
+            last = c.distance();
+        }
+        check("it eases there, never past it and never in a jump", smooth && last < 50.01);
+        for (int i = 0; i < 40; i++) c.zoom(0.5, 0, 0);
+        check("no closer than its closest", c.goal() == 5);
+        for (int i = 0; i < 40; i++) c.zoom(2, 0, 0);
+        check("and no further than its furthest", c.goal() == 500);
+        double[] f = c.facing(0, 0, 1);
+        check("directions keep their length", Math.abs(f[0] * f[0] + f[1] * f[1] + f[2] * f[2] - 1) < 1e-9 && f[1] > 0 && f[2] > 0);
+    }
+
+    // ---- the planets of ordinary stars ------------------------------------------------------------------------
+
+    private static void starPlanets() {
+        Galaxy g = Galaxy.generate(42, 300);
+        List<Star> some = g.stars().stream().filter(s -> s.role() == Star.Role.NONE && !s.planets().isEmpty()).limit(8).toList();
+        boolean same = true, named = true, fits = true;
+        for (Star s : some) {
+            List<PlanetRecipe> a = StarPlanets.roll(s);
+            same &= a.equals(StarPlanets.roll(s)) && a.size() == s.planets().size();
+            for (int i = 0; i < a.size(); i++) {
+                PlanetRecipe r = a.get(i);
+                named &= r.id().equals(StarPlanets.id(s.address(), i)) && StarPlanets.star(r.id()).orElse(-1) == s.address()
+                        && r.name().startsWith(s.name() + " ") && !r.kind().isEmpty();
+                fits &= r.archetype().equals(r.life().isNone() ? PlanetFamily.BARREN : PlanetFamily.byId(r.life().family()).orElseThrow().archetype())
+                        && r.planet().life().isNone() == r.life().isNone() && !r.planet().life().hasWaymark()
+                        && r.planet().life().hasApex() == r.life().apex();
+                var ores = PlanetOres.of(r);
+                fits &= ores.equals(PlanetOres.of(r)) && ores.size() >= 4 && ores.size() <= 5 && ores.stream().map(PlanetOres.Ore::block).distinct().count() == ores.size();
+            }
+        }
+        check("a star's planets are the same every time, one to a stub", same);
+        check("each has its star's name, its own id and a kind", named);
+        check("each is made of the biome its life goes with, and has no Waymark", fits);
+        check("the test planet circles no star", StarPlanets.star(TestPlanets.MOON.id()).isEmpty() && StarPlanets.star(new PlanetId("057", 1)).isEmpty());
+        for (Star.Kind k : Star.Kind.values()) {
+            int last = 0;
+            boolean cools = true;
+            for (int orbit = 0; orbit < 8; orbit++) {
+                int c = StarPlanets.climate(k, new Star.Stub(0, orbit, 1)).ordinal();
+                cools &= c >= last;
+                last = c;
+            }
+            check("planets of a " + k + " star get colder further out", cools);
+        }
+        PlanetRecipe moon = TestPlanets.MOON;
+        check("water on a planet with no air is plain", PlanetSky.of(moon).water() == 0x3F76E4 && PlanetSky.of(moon).sky() == moon.skyColor());
+    }
+
+    private static void lives() {
+        int dead = 0, apex = 0, alive = 0, n = 4000;
+        boolean few = true, inside = true;
+        for (long seed = 0; seed < n; seed++) {
+            var life = PlanetLives.roll(seed * 7919, Climate.MILD, List.of(), false);
+            if (life.isNone()) { dead++; continue; }
+            alive++;
+            if (life.apex()) apex++;
+            few &= life.species() >= 2 && life.species() <= 4;
+            inside &= Math.hypot(life.lairX(), life.lairZ()) < PlanetRecipe.EDGE / 2.0;
+        }
+        check("about four planets in ten are dead: " + dead + " of " + n, Math.abs(dead / (double) n - 0.4) < 0.03);
+        check("one in four with life has an apex: " + apex + " of " + alive, Math.abs(apex / (double) alive - 0.25) < 0.03);
+        check("two to four species, and a lair well inside the edge", few && inside);
+        for (PlanetFamily f : PlanetFamily.values()) if (f.covers != null)
+            for (Climate c : Climate.values())
+                check(f + " lives where its parts cover the hazard, " + c, PlanetLives.families(c, List.of(f.covers.id), true).equals(List.of(f)));
+        for (Climate c : Climate.values()) check("something can live where it is " + c, !PlanetLives.families(c, List.of(), false).isEmpty());
+        check("sea life needs a sea", !PlanetLives.families(Climate.MILD, List.of(), false).contains(PlanetFamily.ABYSSAL)
+                && PlanetLives.families(Climate.MILD, List.of(), true).contains(PlanetFamily.ABYSSAL));
+    }
+
+    private static void check(String what, boolean ok) {
+        if (ok) passed++;
+        else {
+            failed++;
+            System.out.println("FAILED: " + what);
+        }
+    }
+}

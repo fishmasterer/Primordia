@@ -22,7 +22,14 @@ public class TotemScreen extends Screen {
     private static final Theme T = Theme.TOTEM;
     private static final int W = 400, H = 226, TAB_H = 16;
     private static final String[] TABS = {"tribe", "members", "roles", "huts", "rivals"};
-    private static final int TAB_W = 50, ROW_H = 18;
+    private static final int ROW_H = 18;
+    /** The tabs after the Totem's own: its stores, and those of the Nest it stands on, in the Nest's order. */
+    private static final String[] DOORS = {"nest", "creatures", "stores", "nests"};
+    private static final int[] DOOR_ACTION = {TotemActionPayload.NEST, TotemActionPayload.CREATURES, TotemActionPayload.STORES, TotemActionPayload.NESTS};
+
+    private int tabName(String key) {
+        return font.width(Tidepool.tr("tribe.tab." + key));
+    }
     /** The Roles, Huts and Rivals data, sent just before the screen opens. */
     public static dev.primordia.neoforge.network.TotemTabsPayload tabs = dev.primordia.neoforge.network.TotemTabsPayload.EMPTY;
 
@@ -106,15 +113,20 @@ public class TotemScreen extends Screen {
             found.active = totem.refusal().isEmpty();
             return;
         }
+        // Nine tabs: each as wide as its name, sharing what is left of the row.
+        int names = 0, count = TABS.length + DOORS.length;
+        for (String key : TABS) names += tabName(key);
+        for (String key : DOORS) names += tabName(key);
+        int pad = Math.max(2, Math.min(14, (f.w() - 24 - names - (count - 1) * 2) / count));
         int tx = f.x() + 12;
         for (int i = 0; i < TABS.length; i++) {
             int idx = i;
             var b = addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("tribe.tab." + TABS[i])), x -> {
                 tab = idx;
                 rebuildWidgets();
-            }, tx, f.y() + 22, TAB_W, TAB_H).theme(T));
+            }, tx, f.y() + 22, tabName(TABS[i]) + pad, TAB_H).theme(T));
             b.active = tab != i;
-            tx += TAB_W + 4;
+            tx += tabName(TABS[i]) + pad + 2;
         }
         if (tab == 0 && totem.chief()) {
             int bx = f.x() + 12;
@@ -145,11 +157,13 @@ public class TotemScreen extends Screen {
             addRenderableWidget(TidepoolButton.of(Tidepool.tr("tribe.take_meal"), b -> send(TotemActionPayload.TAKE_MEAL, ""),
                     f.right() - 12 - 96, top + 100, 96).theme(T));
         }
-        addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("tribe.tab.stores")), x -> send(TotemActionPayload.STORES, ""),
-                tx, f.y() + 22, TAB_W, TAB_H).theme(T));
         // The camp's Nest lives in the Totem now (the Nest grew into its foot): its tabs open from here.
-        addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("tribe.tab.nest")), x -> send(TotemActionPayload.NEST, ""),
-                tx + TAB_W + 4, f.y() + 22, TAB_W, TAB_H).theme(T));
+        for (int i = 0; i < DOORS.length; i++) {
+            int action = DOOR_ACTION[i];
+            addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("tribe.tab." + DOORS[i])), x -> send(action, ""),
+                    tx, f.y() + 22, tabName(DOORS[i]) + pad, TAB_H).theme(T));
+            tx += tabName(DOORS[i]) + pad + 2;
+        }
         if (tab == 2) jobsWidgets(f);
         if (tab == 3 && tabs.huts().size() > HUTS_PER_PAGE) {
             int py = f.y() + 22 + TAB_H + 6 + 130, x = f.x() + 12;

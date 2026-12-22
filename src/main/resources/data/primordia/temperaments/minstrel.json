@@ -1,0 +1,23 @@
+{
+  "name": "Minstrel",
+  "common": true,
+  "start": 5,
+  "gifts": 1.25,
+  "drift": 1,
+  "war_at": -80,
+  "declares_at": -100,
+  "fights": false,
+  "brokers": false,
+  "bored_after": 5,
+  "cools": [],
+  "deeds": {
+    "rare_gift": 4,
+    "visit": 2
+  },
+  "titles": [
+    "Revel",
+    "Troupe",
+    "Carnival"
+  ],
+  "blurb": "Performers who love rare spice and company. Stay away too long and they forget you."
+}

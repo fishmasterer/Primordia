@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import dev.primordia.core.voyage.ShipMesh;
+import dev.primordia.core.voyage.ship.ModuleSkin;
+import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.voyage.ShipEntity;
 import dev.primordia.neoforge.voyage.Voyage;
@@ -31,6 +33,8 @@ public final class ShipClient {
     public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
         e.registerEntityRenderer(Voyage.SHIP.get(), ShipRenderer::new);
         e.registerEntityRenderer(dev.primordia.neoforge.voyage.Voids.CORSAIR.get(), ShipRenderer::new);
+        e.registerEntityRenderer(dev.primordia.neoforge.voyage.EmpireShips.ALLY_SHIP.get(), ShipRenderer::new);
+        e.registerEntityRenderer(dev.primordia.neoforge.voyage.ShipTools.SHOT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         e.registerEntityRenderer(dev.primordia.neoforge.voyage.Voids.FOLD.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
     }
 
@@ -40,19 +44,35 @@ public final class ShipClient {
         ShipEntity.noScreen = () -> Minecraft.getInstance().screen == null;
     }
 
-    /** The server opened the star chart: the pilot reached the clouds. */
+    /** The server opened the galaxy map: the pilot reached the clouds. */
     public static void openChart(dev.primordia.neoforge.voyage.VoyagePayloads.Chart msg) {
-        Minecraft.getInstance().setScreen(new StarChartScreen(msg.chart()));
+        // An open map keeps its view and flies the ship to where it is now.
+        if (Minecraft.getInstance().screen instanceof GalaxyMapScreen open) open.refresh(msg.chart());
+        else Minecraft.getInstance().setScreen(new GalaxyMapScreen(msg.chart()));
     }
 
-    /** The server opened (or refreshed) an envoy's screen: the player used a Trade Post or its envoy. */
+    /** The planets of the star the ship is at have been read: an open map shows them. */
+    public static void scan(dev.primordia.neoforge.voyage.VoyagePayloads.Scan msg) {
+        if (Minecraft.getInstance().screen instanceof GalaxyMapScreen map) map.scanned(msg.planets());
+    }
+
+    /** A planet made while the server runs opened or closed: the client's list of dimensions, which commands suggest from, follows. */
+    public static void planetListed(dev.primordia.neoforge.worldgen.PlanetListed msg) {
+        var connection = Minecraft.getInstance().getConnection();
+        if (connection == null) return;
+        var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, msg.dimension());
+        if (msg.there()) connection.levels().add(key);
+        else connection.levels().remove(key);
+    }
+
+    /** The server opened (or refreshed) the hail screen: the player used a Trade Post or its envoy, or hailed from the galaxy map. */
     public static void openEnvoy(dev.primordia.neoforge.voyage.VoyagePayloads.Envoy msg) {
         if (msg.screen().isEmpty()) return;
-        if (Minecraft.getInstance().screen instanceof EnvoyScreen open) open.refresh(msg.screen());
-        else Minecraft.getInstance().setScreen(new EnvoyScreen(msg.screen()));
+        if (Minecraft.getInstance().screen instanceof HailScreen open) open.refresh(msg.screen());
+        else Minecraft.getInstance().setScreen(new HailScreen(msg.screen(), Minecraft.getInstance().screen instanceof GalaxyMapScreen map ? map : null));
     }
 
-    /** The server opened the Ship Editor: the pilot used a pad with their ship parked on it. */
+    /** The server opened the Shipyard: the pilot used a pad with their ship parked on it. */
     public static void openEditor(dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor msg) {
         Minecraft.getInstance().setScreen(new ShipEditorScreen(msg));
     }
@@ -78,6 +98,17 @@ public final class ShipClient {
 
     public static void planetPages(dev.primordia.neoforge.voyage.VoyagePayloads.PlanetPages msg) {
         planets = dev.primordia.neoforge.voyage.PlanetLife.read(msg.pages());
+    }
+
+    private static dev.primordia.core.journal.DeedPage deeds = dev.primordia.core.journal.DeedPage.NONE;
+
+    /** The player's philosophy, rank and badges, for the journal's Deeds tab and the galaxy map. */
+    public static dev.primordia.core.journal.DeedPage deeds() {
+        return deeds;
+    }
+
+    public static void deedPage(dev.primordia.core.journal.DeedPage page) {
+        deeds = page;
     }
 
     /** The server's exposure meter for this player, 0 to 1, and the hazard filling it. */
@@ -129,7 +160,7 @@ public final class ShipClient {
     }
 
     /**
-     * Draws a ship from {@link ShipMesh}'s model and its own texture, the trim in the owner's species colour. It
+     * Draws a ship from {@link ShipMesh}'s model of its modules, the trim in the owner's species colour. It
      * banks into turns and noses up or down with its climb, like a plane, and flashes red when hit.
      */
     public static class ShipRenderer extends EntityRenderer<ShipEntity> {
@@ -138,16 +169,27 @@ public final class ShipClient {
             shadowRadius = 1.0f;
         }
 
-        private static final java.util.Map<dev.primordia.core.voyage.Hull, java.util.List<ShipMesh.Face>> FACES =
-                new java.util.EnumMap<>(dev.primordia.core.voyage.Hull.class);
-
-        static java.util.List<ShipMesh.Face> faces(dev.primordia.core.voyage.Hull h) {
-            return FACES.computeIfAbsent(h, ShipMesh::faces);
+        @Override
+        protected float getShadowRadius(ShipEntity s) {
+            return s.getBbWidth() / 2;
         }
 
-        /** Each hull's own texture, painted by tools/ship-preview/paint.py. */
-        static ResourceLocation texture(dev.primordia.core.voyage.Hull h) {
-            return ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "textures/entity/ship/" + h.id + ".png");
+        private static final ResourceLocation MODULES = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_modules");
+        /** The {@link ModuleSkin} on the graphics card, or none yet. */
+        private static int painted = -1;
+
+        /** The modules' texture, painted when it is first needed and again when the modules are loaded again. Render thread only. */
+        static ResourceLocation modules() {
+            ModuleSkin skin = ModuleSkin.current();
+            if (painted != skin.version) {
+                var image = new com.mojang.blaze3d.platform.NativeImage(ShipMesh.ATLAS_W, skin.height, false);
+                int[] argb = skin.paint();
+                for (int y = 0; y < skin.height; y++) for (int x = 0; x < ShipMesh.ATLAS_W; x++)
+                    image.setPixelRGBA(x, y, net.minecraft.util.FastColor.ABGR32.fromArgb32(argb[y * ShipMesh.ATLAS_W + x]));
+                Minecraft.getInstance().getTextureManager().register(MODULES, new net.minecraft.client.renderer.texture.DynamicTexture(image));
+                painted = skin.version;
+            }
+            return MODULES;
         }
 
         static float[] normal(char side) {
@@ -163,7 +205,7 @@ public final class ShipClient {
 
         @Override
         public ResourceLocation getTextureLocation(ShipEntity s) {
-            return texture(s.hull());
+            return modules();
         }
 
         @Override
@@ -175,43 +217,55 @@ public final class ShipClient {
             double speed = Math.max(0.05, v.horizontalDistance());
             float pitch = (float) Math.toDegrees(Math.atan2(v.y, speed)) * 0.5f;
             float bank = Mth.clamp((s.getYRot() - s.yRotO) * 3f, -20f, 20f);
-            pose.translate(0, 0.5, 0);
+            double middle = s.model().frame().high() / 2;
+            pose.translate(0, middle, 0);
             pose.mulPose(Axis.XP.rotationDegrees(-pitch));
             pose.mulPose(Axis.ZP.rotationDegrees(bank));
-            pose.translate(0, -0.5, 0);
+            pose.translate(0, -middle, 0);
             // Corsairs fly in raider red.
             int paint = s instanceof dev.primordia.neoforge.voyage.Voids.CorsairEntity ? 0xB02A22
                     : speciesPaint(s.owner() == null ? null : s.level().getPlayerByUUID(s.owner()));
             int overlay = OverlayTexture.pack(0, OverlayTexture.v(s.hurtTime > 0));
-            draw(s.design(), pose, buffers, light, overlay, paint);
+            draw(s.design(), pose, buffers, light, overlay, paint, s.gear(partial), s.ramp(partial));
             pose.popPose();
             super.render(s, yaw, partial, pose, buffers, light);
         }
 
-        /** The parts' own texture, painted by tools/ship-preview/paint.py: one for every hull. */
+        /** The belt tools' own texture, painted by tools/ship-preview/paint.py. */
         static final ResourceLocation PARTS = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "textures/entity/ship/parts.png");
 
-        /** Draws a design: its hull from the hull's texture, then what is fitted to it from the parts texture. The
-         * design's own paint wins over {@code paint}, the owner's species colour. */
-        public static void draw(dev.primordia.core.voyage.ShipDesign d, PoseStack pose, MultiBufferSource buffers, int light, int overlay, int paint) {
-            int trim = d.trimPaint() >= 0 ? d.trimPaint() : paint, plates = d.hullPaint() >= 0 ? d.hullPaint() : 0xFFFFFF;
-            quads(buffers.getBuffer(RenderType.entityCutoutNoCull(texture(d.hull()))), pose, faces(d.hull()), ShipMesh.atlasHeight(d.hull()), light, overlay, trim, plates);
-            java.util.List<ShipMesh.Face> parts = ShipMesh.partFaces(d);
-            if (!parts.isEmpty()) quads(buffers.getBuffer(RenderType.entityCutoutNoCull(PARTS)), pose, parts, ShipMesh.partsHeight(), light, overlay, trim, plates);
+        /** Draws a ship: its modules, then the tools on its mounts. The ship's own paint wins over {@code paint}, the
+         * owner's species colour. */
+        public static void draw(ShipLayout l, PoseStack pose, MultiBufferSource buffers, int light, int overlay, int paint) {
+            draw(l, pose, buffers, light, overlay, paint, 0, 0);
+        }
+
+        /** As above, with the landing gear and the ramp part of the way up, 0 to 1. */
+        public static void draw(ShipLayout l, PoseStack pose, MultiBufferSource buffers, int light, int overlay, int paint, float gear, float ramp) {
+            int trim = l.trimPaint() >= 0 ? l.trimPaint() : paint, plates = l.hullPaint() >= 0 ? l.hullPaint() : 0xFFFFFF;
+            ShipMesh.Model m = ShipMesh.model(l);
+            if (!m.faces().isEmpty()) quads(buffers.getBuffer(RenderType.entityCutoutNoCull(modules())), pose, m.faces(), ModuleSkin.current().height, light, overlay, trim, plates, gear, ramp);
+            if (!m.tools().isEmpty()) quads(buffers.getBuffer(RenderType.entityCutoutNoCull(PARTS)), pose, m.tools(), ShipMesh.partsHeight(), light, overlay, trim, plates);
         }
 
         static void quads(VertexConsumer vc, PoseStack pose, java.util.List<ShipMesh.Face> faces, float ah, int light, int overlay, int paint, int plates) {
+            quads(vc, pose, faces, ah, light, overlay, paint, plates, 0, 0);
+        }
+
+        private static void quads(VertexConsumer vc, PoseStack pose, java.util.List<ShipMesh.Face> faces, float ah, int light, int overlay, int paint, int plates, float gear, float ramp) {
             var last = pose.last();
             float aw = ShipMesh.ATLAS_W;
             for (ShipMesh.Face f : faces) {
                 ShipMesh.Mat m = f.box().mat();
                 int argb = 0xFF000000 | (m == ShipMesh.Mat.TRIM ? paint : m == ShipMesh.Mat.HULL ? plates : 0xFFFFFF);
+                ShipMesh.Moves moves = f.box().moves();
+                float up = moves == ShipMesh.Moves.STILL ? 0 : ShipMesh.folded(moves) * (moves == ShipMesh.Moves.GEAR ? gear : ramp);
                 int lit = m.lit() ? LightTexture.FULL_BRIGHT : light;
                 float[] n = normal(f.side());
                 float[][] uv = {{f.u(), f.v()}, {f.u() + f.w(), f.v()}, {f.u() + f.w(), f.v() + f.h()}, {f.u(), f.v() + f.h()}};
                 for (int k = 0; k < 4; k++) {
                     float[] c = f.corners()[k];
-                    vc.addVertex(last, c[0] / 16f, c[1] / 16f, c[2] / 16f).setColor(argb).setUv(uv[k][0] / aw, uv[k][1] / ah)
+                    vc.addVertex(last, c[0] / 16f, (c[1] + up) / 16f, c[2] / 16f).setColor(argb).setUv(uv[k][0] / aw, uv[k][1] / ah)
                             .setOverlay(overlay).setLight(lit).setNormal(last, n[0], n[1], n[2]);
                 }
             }

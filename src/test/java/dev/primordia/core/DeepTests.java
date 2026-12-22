@@ -1,0 +1,218 @@
+package dev.primordia.core;
+
+import dev.primordia.core.galaxy.Asteroids;
+import dev.primordia.core.galaxy.DeepRules;
+import dev.primordia.core.galaxy.Galaxy;
+import dev.primordia.core.galaxy.PlanetId;
+import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.galaxy.SystemLayout;
+import dev.primordia.core.voyage.Hull;
+import dev.primordia.core.voyage.ShipPart;
+import dev.primordia.core.voyage.ship.ShipLayout;
+import dev.primordia.core.voyage.ship.ShipStats;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Dependency-free checks for the Deep: where each star's sun, planets and belt are, and how ships move among them. Run with {@code ./gradlew deepTests}. */
+public final class DeepTests {
+    private static int passed, failed;
+    /** The story planets as their files place them round the home star. */
+    private static final List<SystemLayout.Place> HOME = List.of(
+            new SystemLayout.Place("primordia:hush", "Hush", 2, 40, 0.4), new SystemLayout.Place("primordia:selke", "Selke", 3, 160, 1),
+            new SystemLayout.Place("primordia:the_end", "The End", 4, 280, 1));
+
+    public static void main(String[] args) {
+        grid();
+        everySystemFits();
+        homeSystem();
+        orbitsAreShared();
+        groundAndBack();
+        upAndArrivals();
+        steering();
+        speeds();
+        asteroids();
+        System.out.println("Deep tests: " + passed + " passed, " + failed + " failed");
+        if (failed > 0) System.exit(1);
+    }
+
+    static void grid() {
+        boolean ok = true;
+        for (int star = 0; star < Galaxy.MAX_SIZE; star++) {
+            double x = SystemLayout.middleX(star), z = SystemLayout.middleZ(star), r = SystemLayout.CELL / 2.0 - 1;
+            ok &= SystemLayout.starAt(x, z) == star && SystemLayout.starAt(x - r, z + r) == star && SystemLayout.starAt(x + r, z - r) == star;
+        }
+        check("every star has a cell of its own", ok);
+        check("off the grid is no star's", SystemLayout.starAt(-1, 5) == -1 && SystemLayout.starAt(5, -1) == -1 && SystemLayout.starAt(SystemLayout.CELL * 40.0 + 1, 5) == -1);
+    }
+
+    static void everySystemFits() {
+        for (long seed = 1; seed <= 3; seed++) {
+            Galaxy g = Galaxy.generate(seed, 1000);
+            boolean same = true, inside = true, apart = true, clear = true, counts = true;
+            int belts = 0;
+            for (Star s : g.stars()) {
+                SystemLayout l = SystemLayout.of(s, List.of());
+                same &= l.equals(SystemLayout.of(s, List.of()));
+                counts &= l.bodies().size() == 1 + s.planets().size() + (s.role() == Star.Role.HOME ? 1 : 0);
+                counts &= (l.sun().kind() == SystemLayout.Kind.BLACK_HOLE) == (s.kind() == Star.Kind.BLACK_HOLE);
+                for (SystemLayout.Body a : l.bodies()) {
+                    double out = Math.hypot(a.x() - l.sun().x(), a.z() - l.sun().z());
+                    inside &= out + a.air() < SystemLayout.EDGE && Math.abs(a.y()) + a.air() < SystemLayout.HEIGHT || a == l.sun();
+                    for (SystemLayout.Body b : l.bodies()) if (a != b) apart &= a.distance(b.x(), b.y(), b.z()) > a.radius() + b.air();
+                    if (a.planet() && l.belt().isPresent()) clear &= Math.abs(out - l.belt().get().radius()) > a.air() + l.belt().get().half();
+                }
+                for (Star.Stub p : s.planets()) {
+                    var b = l.body(new PlanetId(Integer.toString(s.address()), p.index()).dimension());
+                    counts &= b.isPresent() && b.get().index() == p.index();
+                }
+                if (l.belt().isPresent()) belts++;
+            }
+            check("the same star gives the same layout, seed " + seed, same);
+            check("each planet of a star is there, and its sun or black hole, seed " + seed, counts);
+            check("planets and their air are inside the cell, seed " + seed, inside);
+            check("no two bodies touch, seed " + seed, apart);
+            check("belts are clear of every planet's air, seed " + seed, clear);
+            check("some stars have a belt and some don't: " + belts, belts > 250 && belts < 650);
+        }
+    }
+
+    static void homeSystem() {
+        Star home = Galaxy.generate(42, 300).home();
+        SystemLayout l = SystemLayout.of(home, HOME);
+        check("the home world and its three neighbours", l.bodies().size() == 5 && l.body("home").isPresent() && l.body("primordia:hush").orElseThrow().name().equals("Hush"));
+        SystemLayout.Body hush = l.body("primordia:hush").orElseThrow();
+        check("Hush is on the second orbit", Math.abs(Math.hypot(hush.x() - l.sun().x(), hush.z() - l.sun().z()) - SystemLayout.orbit(2)) < 1e-6);
+        // Bearing 40 on the map is up and to the right; the Deep has east to the right and south down.
+        check("at the bearing the map shows", hush.x() > l.sun().x() && hush.z() < l.sun().z());
+        check("a light world is a small ball", hush.radius() < l.body("primordia:selke").orElseThrow().radius());
+        check("no body has an empty id but the sun", l.body("").isEmpty());
+    }
+
+    static void orbitsAreShared() {
+        List<SystemLayout.Place> many = new ArrayList<>();
+        for (int i = 0; i < 7; i++) many.add(new SystemLayout.Place("a:p" + i, "P" + i, i < 4 ? 2 : 0, i * 50, 1));
+        SystemLayout l = SystemLayout.of(Galaxy.generate(42, 300).home(), many);
+        long orbits = l.bodies().stream().filter(SystemLayout.Body::planet).map(b -> Math.round(Math.hypot(b.x() - l.sun().x(), b.z() - l.sun().z()))).distinct().count();
+        check("planets asking for one orbit are given one each: " + orbits, orbits == 8);
+    }
+
+    static void groundAndBack() {
+        SystemLayout.Body b = SystemLayout.of(Galaxy.generate(42, 300).home(), HOME).body("primordia:selke").orElseThrow();
+        boolean ok = true, within = true;
+        for (int x = -1400; x <= 1400; x += 100) for (int z = -1400; z <= 1400; z += 100) {
+            double[] up = SystemLayout.up(x, z, 1500);
+            double[] at = SystemLayout.ground(b, b.x() + up[0] * 200, b.y() + up[1] * 200, b.z() + up[2] * 200, 1500);
+            ok &= Math.abs(at[0] - x) < 1e-6 && Math.abs(at[1] - z) < 1e-6;
+        }
+        for (int i = 0; i < 500; i++) {
+            double[] at = SystemLayout.ground(b, b.x() + Math.sin(i) * 9, b.y() + Math.cos(i * 1.7) * 9, b.z() + Math.sin(i * 2.3) * 9, 1500);
+            within &= Math.abs(at[0]) <= 1500 && Math.abs(at[1]) <= 1500;
+        }
+        check("going up and straight back down is the same spot", ok);
+        check("every side of a ball is on its land", within);
+        check("the north of a ball is north on its land", SystemLayout.ground(b, b.x(), b.y() + 50, b.z() + 1, 1500)[1] < -1300);
+        check("a spot off the land is taken from its edge", SystemLayout.up(99999, 0, 1500)[0] <= -0.999);
+    }
+
+    static void upAndArrivals() {
+        Galaxy g = Galaxy.generate(7, 300);
+        boolean clear = true, outward = true, edge = true, faces = true;
+        for (Star s : g.stars()) {
+            SystemLayout l = SystemLayout.of(s, s.role() == Star.Role.HOME ? HOME : List.of());
+            for (SystemLayout.Body b : l.bodies()) if (b.kind() != SystemLayout.Kind.SUN) for (int i = 0; i < 24; i++) {
+                double[] at = l.above(b, SystemLayout.up(Math.sin(i) * 1500, Math.cos(i * 3) * 1500, 1500));
+                clear &= l.holding(at[0], at[1], at[2]).isEmpty() && !DeepRules.hot(l, at[0], at[1], at[2]) && !DeepRules.out(at[1]);
+                double lx = -Math.sin(Math.toRadians(at[3])), lz = Math.cos(Math.toRadians(at[3]));
+                outward &= lx * (at[0] - b.x()) + lz * (at[2] - b.z()) >= -1e-6;
+            }
+            for (int i = 0; i < 12; i++) {
+                double[] at = l.arrival(Math.cos(i), Math.sin(i));
+                edge &= l.holding(at[0], at[1], at[2]).isEmpty() && Math.hypot(at[0] - l.sun().x(), at[2] - l.sun().z()) < SystemLayout.EDGE;
+                double lx = -Math.sin(Math.toRadians(at[3])), lz = Math.cos(Math.toRadians(at[3]));
+                faces &= lx * (l.sun().x() - at[0]) + lz * (l.sun().z() - at[2]) > 0;
+            }
+        }
+        check("leaving a planet, a ship comes out in clear, cool space", clear);
+        check("and looks away from it", outward);
+        check("a warp comes out at the edge, clear of every body", edge);
+        check("and looks at the star", faces);
+        double[] here = SystemLayout.of(g.home(), HOME).arrival(0, 0);
+        check("an arrival from nowhere is still a place", Double.isFinite(here[0]) && Double.isFinite(here[3]));
+    }
+
+    static void steering() {
+        SystemLayout l = SystemLayout.of(Galaxy.generate(42, 300).home(), HOME);
+        SystemLayout.Body b = l.body("primordia:hush").orElseThrow();
+        double[] p = {b.x() + b.air() + 60, b.y() + 5, b.z()};
+        boolean landed = false, never = true;
+        for (int i = 0; i < 400; i++) {
+            double[] v = DeepRules.steer(l, p[0], p[1], p[2], new double[]{-3.75, 0, 0}, DeepRules.gap(7));
+            for (int k = 0; k < 3; k++) p[k] += v[k];
+            landed |= b.holds(p[0], p[1], p[2]);
+            never &= b.distance(p[0], p[1], p[2]) >= b.radius() + DeepRules.gap(7) - 0.01;
+        }
+        check("flying at a planet passes through its air", landed);
+        check("but never into the rock", never);
+        double mx = l.sun().x(), mz = l.sun().z();
+        double[] q = {mx + 3900, 0, mz};
+        for (int i = 0; i < 400; i++) q[0] += DeepRules.steer(l, q[0], q[1], q[2], new double[]{3, 0, 0}, 4)[0];
+        check("a ship can fly up to its cell's edge and not out of it: " + (q[0] - mx), q[0] - mx > 3950 && q[0] - mx < SystemLayout.CELL / 2.0);
+        check("nor up out of the plane", DeepRules.steer(l, mx + 3000, SystemLayout.HEIGHT + 1, mz, new double[]{0, 3, 0}, 4)[1] == 0
+                && DeepRules.steer(l, mx + 3000, SystemLayout.HEIGHT + 1, mz, new double[]{0, -3, 0}, 4)[1] == -3);
+        check("the sun is hot near and not far", DeepRules.hot(l, mx + 320, 0, mz) && !DeepRules.hot(l, mx + 480, 0, mz));
+        SystemLayout hole = SystemLayout.of(Galaxy.generate(42, 300).stars().stream().filter(s -> s.kind() == Star.Kind.BLACK_HOLE).findFirst().orElseThrow(), List.of());
+        check("a black hole isn't", !DeepRules.hot(hole, hole.sun().x() + 121, 0, hole.sun().z()));
+    }
+
+    static void speeds() {
+        ShipLayout dart = ShipLayout.starter(Hull.DART);
+        check("a Dart cruises at 60 blocks a second", speed(dart) == 60);
+        check("an afterburner adds to it", speed(dart.with(ShipPart.AFTERBURNER)) == 69);
+        check("a slower ship is slower there too, never under 40", speed(ShipLayout.starter(Hull.ARK)) < 60 && DeepRules.perTick(1) == 2);
+    }
+
+    static double speed(ShipLayout l) {
+        return DeepRules.perTick(ShipStats.of(l).speed()) * 20;
+    }
+
+    static void asteroids() {
+        Galaxy g = Galaxy.generate(42, 300);
+        SystemLayout l = g.stars().stream().map(s -> SystemLayout.of(s, List.of())).filter(s -> s.belt().isPresent()).findFirst().orElseThrow();
+        int cx = (int) Math.floor(l.sun().x() / 16), cz = (int) Math.floor(l.sun().z() / 16), lumps = 0, blocks = 0;
+        boolean inChunk = true, inBelt = true, same = true, sized = true;
+        for (int x = cx - 250; x <= cx + 250; x++) for (int z = cz - 250; z <= cz + 250; z++) {
+            var in = Asteroids.in(l, x, z);
+            same &= in.equals(Asteroids.in(l, x, z));
+            if (in.isEmpty()) continue;
+            lumps++;
+            var a = in.get();
+            int n = 0, r = (int) Math.ceil(a.radius()) + 2;
+            int[] lo = {99999999, 99999999, 99999999}, hi = {-99999999, -99999999, -99999999};
+            for (int bx = a.x() - r; bx <= a.x() + r; bx++) for (int by = a.y() - r; by <= a.y() + r; by++) for (int bz = a.z() - r; bz <= a.z() + r; bz++)
+                if (a.fills(bx, by, bz)) {
+                    n++;
+                    inChunk &= bx >> 4 == x && bz >> 4 == z;
+                    int[] at = {bx, by, bz};
+                    for (int k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], at[k]); hi[k] = Math.max(hi[k], at[k]); }
+                }
+            blocks += n;
+            for (int k = 0; k < 3; k++) sized &= n > 0 && hi[k] - lo[k] < 13;
+            double out = Math.hypot(a.x() - l.sun().x(), a.z() - l.sun().z());
+            inBelt &= Math.abs(out - l.belt().get().radius()) < l.belt().get().half() + 12 && Math.abs(a.y()) <= l.belt().get().tall();
+        }
+        check("a belt has a good many lumps: " + lumps + " of " + blocks + " blocks", lumps > 60 && blocks > lumps * 10);
+        check("each is whole in its own chunk", inChunk);
+        check("each is in the belt", inBelt);
+        check("none is wider than 12 blocks, and none is empty", sized);
+        check("and always the same", same);
+    }
+
+    private static void check(String what, boolean ok) {
+        if (ok) passed++;
+        else {
+            failed++;
+            System.out.println("FAILED: " + what);
+        }
+    }
+}

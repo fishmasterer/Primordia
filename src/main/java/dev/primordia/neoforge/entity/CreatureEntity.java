@@ -138,6 +138,8 @@ public class CreatureEntity extends TamableAnimal {
         }
     };
     private int downedTicks;
+    /** Downed near a fight with an alpha, giant or apex: it gets up when the clock runs out instead of dying (not saved). */
+    private boolean bossDown;
     /** Its part in the wild food chain: what it hunts or runs from ({@link dev.primordia.neoforge.wild.FoodChains}). */
     private final dev.primordia.neoforge.wild.FoodChains.State foodChain = new dev.primordia.neoforge.wild.FoodChains.State();
 
@@ -986,7 +988,7 @@ public class CreatureEntity extends TamableAnimal {
         java.util.List<net.minecraft.world.item.ItemStack> pouchItems = new java.util.ArrayList<>();
         for (int i = 0; i < pouch.getContainerSize(); i++) if (!pouch.getItem(i).isEmpty()) pouchItems.add(pouch.getItem(i).copy());
         var bondRec = isTame() ? Optional.of(new CreatureRecord.Bond(bond.saveTimes(), bond.wantId(), bond.favourite(), pouchItems)) : Optional.<CreatureRecord.Bond>empty();
-        var workRec = work.job() == dev.primordia.core.work.Job.NONE ? Optional.<CreatureRecord.Work>empty()
+        var workRec = work.job() == dev.primordia.core.work.Job.NONE && work.carriedCount() == 0 ? Optional.<CreatureRecord.Work>empty()
                 : Optional.of(new CreatureRecord.Work(work.job().id(), work.post(), work.carriedCopy()));
         return new CreatureRecord(
                 genomeTag.isEmpty() ? Optional.empty() : Optional.of(genomeTag.copy()),
@@ -1002,7 +1004,7 @@ public class CreatureEntity extends TamableAnimal {
                 new CreatureRecord.Combat(entityData.get(RANK), alphaPart, isDowned() ? downedTicks : 0, java.util.List.copyOf(guarding)),
                 new CreatureRecord.Wild(wildMark == null ? Optional.empty() : Optional.of(wildMark.save()), java.util.List.copyOf(impressedBy),
                         Optional.ofNullable(homeNest).map(BlockPos::asLong), false, isTame() ? java.util.Map.of() : java.util.Map.copyOf(memory)),
-                bondRec, workRec);
+                bondRec, workRec, new CreatureRecord.NestLife(work.role(), work.pin(), work.days()));
     }
 
     /** Loads a saved record into this creature, in the order the fields depend on each other. Synced data is set from it. */
@@ -1033,6 +1035,9 @@ public class CreatureEntity extends TamableAnimal {
         var w = r.work();
         work.load(w.map(CreatureRecord.Work::job).orElse(""), w.flatMap(CreatureRecord.Work::post).orElse(null),
                 w.map(CreatureRecord.Work::carried).orElse(java.util.List.of()));
+        work.setRole(r.nest().role());
+        work.setPin(r.nest().pin());
+        work.setDays(r.nest().days());
         if (combatRec.downedTicks() > 0) {
             downedTicks = combatRec.downedTicks();
             entityData.set(DOWNED, true);
@@ -1118,6 +1123,11 @@ public class CreatureEntity extends TamableAnimal {
     /** Climbs out of pits an owned creature can't walk out of. */
     private final Unstick unstick = new Unstick();
 
+    /** Who is fighting this alpha, giant or apex, and its recovery once they are gone. */
+    private final BossRecovery recovery = new BossRecovery(this);
+
+    public BossRecovery recovery() { return recovery; }
+
     @Override
     public void tick() {
         super.tick();
@@ -1136,6 +1146,7 @@ public class CreatureEntity extends TamableAnimal {
                 moultTick();
                 dev.primordia.neoforge.remains.TrophyRackBlockEntity.expire(this);
             }
+            recovery.tick();
             if (isTame() && dev.primordia.neoforge.util.Ticks.every(this, 20)) Bonds.tick(this, 20);
             if (noRoomFor > 0) noRoomFor--;
             // A settlement's members are marked after they spawn, so this is looked at on the first tick and now and then.
@@ -1587,6 +1598,12 @@ public class CreatureEntity extends TamableAnimal {
         if (blockPosition().distSqr(holdAt) > 4) getNavigation().moveTo(holdAt.getX() + 0.5, holdAt.getY(), holdAt.getZ() + 0.5, 1.1);
     }
 
+    /** What it keeps for its field skill in the pack and for its care at the Nest (server, not saved). */
+    public final dev.primordia.neoforge.nest.PackSkills.Field field = new dev.primordia.neoforge.nest.PackSkills.Field();
+
+    /** Turns {@code m} on this creature for {@code ticks}: a Guard's field skill. */
+    public void drawAttention(net.minecraft.world.entity.Mob m, int ticks) { AllyMoves.taunt(m, this, ticks); }
+
     /** Makes it attack {@code by} for {@code ticks}, whatever else it was after. */
     void taunt(LivingEntity by, int ticks) {
         tauntedBy = by;
@@ -1639,14 +1656,15 @@ public class CreatureEntity extends TamableAnimal {
             if (getOwner() == null && getOwnerUUID() != null) return; // owner offline: wait for them
             // Forgiving downs (0.25): a companion's clock stops while an ally stands with it, and if it runs out with
             // nothing hunting it, it gets up on its own. Town and siege guards keep their own rules.
-            if (isTame() && dev.primordia.neoforge.form.Forms.allyHolding(this)) return;
-            if (--downedTicks <= 0 && isTame() && !dev.primordia.neoforge.form.Forms.threatened(this)) {
+            // Near a boss fight the clock never waits and never kills (see RecoveryRules.PACK_SPARED_RANGE).
+            if (isTame() && !bossDown && dev.primordia.neoforge.util.Ticks.every(this, 20)) bossDown = BossRecovery.fightNear(this);
+            if (isTame() && !bossDown && dev.primordia.neoforge.form.Forms.allyHolding(this)) return;
+            if (--downedTicks <= 0 && isTame() && (bossDown || !dev.primordia.neoforge.form.Forms.threatened(this))) {
                 getUp((float) CompanionRules.SELF_RECOVER_HEALTH);
                 if (getOwner() instanceof ServerPlayer owner)
                     Notify.event(owner, "pack", "entity.creature_entity.got_up_alone", getName().getString());
             } else if (downedTicks <= 0) {
-                entityData.set(DOWNED, false);
-                hurt(damageSources().genericKill(), Float.MAX_VALUE); // nobody came: it dies for real
+                downedUnrescued();
             } else if (downedTicks % 20 == 0 && level() instanceof ServerLevel sl) {
                 sl.sendParticles(ParticleTypes.DAMAGE_INDICATOR, getX(), getY() + getBbHeight(), getZ(), 2, 0.2, 0.1, 0.2, 0);
             }
@@ -1816,6 +1834,10 @@ public class CreatureEntity extends TamableAnimal {
             NestKeeping.leave(this, keptAt);
             keptAt = null;
             clearRestriction();
+            if (groupOwner == null) { // its Nest's work stays at the Nest; its role goes with it
+                work.dropCarried(this);
+                work.set(this, dev.primordia.core.work.Job.NONE, null);
+            }
         }
         if (o == Order.NEST) {
             // Only NestKeeping.send gives a creature a Nest to live at; without one it simply stays.
@@ -1914,8 +1936,9 @@ public class CreatureEntity extends TamableAnimal {
             downedTicks = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.DOWNED_SECONDS) * 20;
             setTarget(null);
             getNavigation().stop();
+            bossDown = isTame() && BossRecovery.fightNear(this);
             if (getOwner() instanceof ServerPlayer owner) {
-                Notify.alert(owner, Notify.text("entity.creature_entity.down_feed_within_seconds", getName().getString(), downedTicks / 20).withStyle(net.minecraft.ChatFormatting.RED));
+                Notify.alert(owner, Notify.text(bossDown ? "entity.creature_entity.down_gets_up_in_seconds" : "entity.creature_entity.down_feed_within_seconds", getName().getString(), downedTicks / 20).withStyle(net.minecraft.ChatFormatting.RED));
             }
             return;
         }
@@ -2075,6 +2098,12 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public void tryToTeleportToOwner() {
         if (getOwner() != null) teleportNear(getOwner().blockPosition(), 2);
+    }
+
+    /** The downed clock ran out with no rescue. The one place that decides what becomes of it: it dies for real. */
+    private void downedUnrescued() {
+        entityData.set(DOWNED, false);
+        hurt(damageSources().genericKill(), Float.MAX_VALUE);
     }
 
     /** A town guard gets up after being downed, at {@code healthShare} of its health (civilization guards: once a night). */
@@ -2426,7 +2455,8 @@ public class CreatureEntity extends TamableAnimal {
                     : WildSpawns.designFor(level.getLevel(), from, herd.seed));
             if ((reason == MobSpawnType.NATURAL || reason == MobSpawnType.CHUNK_GENERATION)
                     && herd.members == dev.primordia.core.progress.StageGoals.ALPHA_HERD_SIZE) {
-                makeAlpha(WildSpawns.nativeParts(level.getBiome(blockPosition())));
+                makeAlpha(WildSpawns.nativeParts(level instanceof net.minecraft.server.level.ServerLevel sl
+                        ? dev.primordia.neoforge.voyage.TerraChunks.nativeBiome(sl, blockPosition()) : level.getBiome(blockPosition())));
             } else if (reason == MobSpawnType.NATURAL && wildMark != null && !wildMark.aquatic()
                     && dev.primordia.core.wild.HerdLife.young(herd.seed, herd.members)) {
                 // Some of a land herd's later members are its young, part-grown.

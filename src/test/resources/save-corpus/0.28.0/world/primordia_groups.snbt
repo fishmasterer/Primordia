@@ -1,0 +1,63 @@
+{
+    DataVersion: 1,
+    Groups: [
+        {
+            dimension: "minecraft:overworld",
+            id: "784261a7-def4-4599-a8d2-f1213820adf2",
+            last_day: 3L,
+            members: [
+                {
+                    id: "210b4502-5180-86af-3df6-8a75e13a07e3",
+                    role: "gatherer",
+                    species: "ca6df414-52ff-49ca-82ff-d799febcd9b4"
+                },
+                {
+                    id: "062eb9b0-5564-0f90-48c0-a0090bff4ad7",
+                    role: "builder",
+                    species: "ca6df414-52ff-49ca-82ff-d799febcd9b4"
+                },
+                {
+                    id: "a0b6ddda-b390-4b1a-efd7-2e48472222da",
+                    role: "gatherer",
+                    species: "ca6df414-52ff-49ca-82ff-d799febcd9b4"
+                },
+                {
+                    id: "f9ae8f86-75e5-b2f6-db1c-dd6330d89cc2",
+                    role: "hunter",
+                    species: "ca6df414-52ff-49ca-82ff-d799febcd9b4"
+                },
+                {
+                    id: "32fc2bd8-54df-74bf-a20a-e5e7c28beb08",
+                    role: "builder",
+                    species: "ca6df414-52ff-49ca-82ff-d799febcd9b4"
+                },
+                {
+                    id: "fd42f51e-ede3-79b1-04a0-10682b78969b",
+                    role: "trader",
+                    species: "ca6df414-52ff-49ca-82ff-d799febcd9b4"
+                },
+                {
+                    id: "75665518-105e-b59f-904d-8b5ab7e068f2",
+                    role: "gatherer",
+                    species: "ca6df414-52ff-49ca-82ff-d799febcd9b4"
+                },
+                {
+                    id: "8f887f6d-5be2-f12a-3640-bb4038a86360",
+                    role: "builder",
+                    species: "ca6df414-52ff-49ca-82ff-d799febcd9b4"
+                }
+            ],
+            name: "Test tribe",
+            owner: "species:ca6df414-52ff-49ca-82ff-d799febcd9b4",
+            species: "ca6df414-52ff-49ca-82ff-d799febcd9b4",
+            stock: {
+                amounts: {
+                    food: 80L
+                }
+            },
+            x: 13887631,
+            y: -59,
+            z: -7040485
+        }
+    ]
+}

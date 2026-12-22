@@ -1,0 +1,494 @@
+package dev.primordia.neoforge.voyage;
+
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import dev.primordia.api.event.DeedEvent;
+import dev.primordia.core.galaxy.Charting;
+import dev.primordia.core.galaxy.DriveRange;
+import dev.primordia.core.galaxy.Galaxy;
+import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.voyage.Planet;
+import dev.primordia.core.voyage.PlanetRules;
+import dev.primordia.core.voyage.ShipRecord;
+import dev.primordia.neoforge.PrimordiaConfig;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.network.Net;
+import dev.primordia.neoforge.save.SaveFormats;
+import dev.primordia.neoforge.save.Versioned;
+import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.util.ServerScoped;
+import dev.primordia.neoforge.voyage.space.Deep;
+import net.minecraft.commands.Commands;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntArrayTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.UUID;
+
+/**
+ * The galaxy in the world: which stars each team has charted, who charted each first, and the hop to a star. The
+ * stars come from the world seed ({@link Galaxy}) and only addresses are saved. The rules are in {@code core.galaxy}.
+ *
+ * <p>Until ships fly in space, hopping to a star keeps the ship's body where it is and puts its pilot "in orbit": the
+ * map stays open on that star, further hops and landings count from it, and flying back below the clouds ends it.
+ */
+public final class Galaxies {
+    private Galaxies() {}
+
+    /** A jump target that is a star: this and its address. Planet ids can't hold the character. */
+    public static final String STAR = "#";
+
+    /** The star a pilot orbits, and the ship body they did it in. */
+    private record Orbit(UUID ship, int star) {}
+
+    private static final ServerScoped<Map<UUID, Orbit>> orbits = ServerScoped.perPlayer(HashMap::new); // memory-only: the sky you log in under is the one your ship is really in
+    /** The galaxy once worked out, by its size (one entry). */
+    private static final ServerScoped<Map<Integer, Galaxy>> made = ServerScoped.of(HashMap::new); // memory-only: worked out from the seed
+
+    static void register() {
+        // Before anyone builds a pad, so only teams from before the galaxy are given the Home Cluster.
+        NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> Data.get(e.getServer()));
+        NeoForge.EVENT_BUS.addListener(Galaxies::commands);
+    }
+
+    public static Galaxy galaxy(MinecraftServer server) {
+        return made.get().computeIfAbsent(Data.get(server).size, n -> Galaxy.generate(server.overworld().getSeed(), n));
+    }
+
+    /** Whose map a player uses: their town's, or their own while they have none. */
+    static UUID team(ServerPlayer p) {
+        return Voyage.town(p).map(dev.primordia.core.civ.Town::id).orElse(p.getUUID());
+    }
+
+    // ---- where the ship is ------------------------------------------------------------------------------------
+
+    /** The star this pilot orbits after a hop, while they stay in that ship. */
+    public static Optional<Star> orbiting(ServerPlayer p) {
+        if (Deep.is(p.level())) return Deep.systemOf(p); // among its planets, all of them a flight away
+        Orbit o = orbits.get().get(p.getUUID());
+        if (o == null) return Optional.empty();
+        if (Jumps.piloting(p).filter(s -> s.getUUID().equals(o.ship())).isEmpty()) {
+            orbits.get().remove(p.getUUID());
+            return Optional.empty();
+        }
+        return galaxy(p.server).star(o.star());
+    }
+
+    /** Ends an orbit. Whether there was one. */
+    public static boolean leaveOrbit(ServerPlayer p) {
+        return orbits.get().remove(p.getUUID()) != null;
+    }
+
+    /** The star a player is at: the one they orbit, else the one whose planet they are on, else home. */
+    public static Star at(ServerPlayer p) {
+        return orbiting(p).or(() -> Landings.star(p.server, Planets.dim(p.level()))).orElseGet(() -> galaxy(p.server).role(Planets.at(p.level()).map(Planet::starRole).orElse(Star.Role.HOME)));
+    }
+
+    /** What going down to a planet costs from where the ship is. */
+    public static int planetCost(ServerPlayer p, String id, Planet planet) {
+        Optional<Star> own = Landings.star(p.server, id);
+        if (own.isPresent()) return orbiting(p).filter(own.get()::equals).isPresent() ? 0 : DriveRange.cost(at(p).distance(own.get()));
+        Star to = galaxy(p.server).role(planet.starRole());
+        return DriveRange.planetCost(PlanetRules.fuel(id, planet), at(p).distance(to), orbiting(p).filter(to::equals).isPresent());
+    }
+
+    // ---- hopping and charting ---------------------------------------------------------------------------------
+
+    /** The star a jump target names, if it names one. */
+    public static Optional<Integer> starTarget(String target) {
+        if (!target.startsWith(STAR)) return Optional.empty();
+        try {
+            return Optional.of(Integer.parseInt(target.substring(STAR.length())));
+        } catch (NumberFormatException e) {
+            return Optional.of(-1); // a star that isn't there: refused
+        }
+    }
+
+    public static Map<Integer, Charting.State> known(ServerPlayer p) {
+        return Charting.known(galaxy(p.server), Data.get(p.server).charted(team(p)), Charting.sight(Jumps.drive(p)));
+    }
+
+    /** The hop, server side: checks it, takes the fuel, charts the star and opens the map on it. */
+    static boolean hop(ServerPlayer p, int address) {
+        Optional<ShipEntity> ship = Jumps.piloting(p);
+        Voyage.Data v = Voyage.Data.get(p.server);
+        Optional<ShipRecord> rec = v.ship(p.getUUID());
+        Star from = at(p), to = galaxy(p.server).star(address).orElse(null);
+        Optional<Charting.Refusal> no = Charting.refusal(ship.isPresent() && rec.isPresent(),
+                ship.map(s -> s.getY() >= PlanetRules.CHART_ALTITUDE - 16).orElse(false), from, to,
+                known(p).getOrDefault(address, Charting.State.UNKNOWN), Jumps.reach(p), rec.map(ShipRecord::fuel).orElse(0));
+        if (no.isPresent()) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.hop." + no.get().name().toLowerCase(java.util.Locale.ROOT));
+            return false;
+        }
+        v.putShip(rec.get().withFuel(rec.get().fuel() - DriveRange.cost(from.distance(to))));
+        orbits.get().put(p.getUUID(), new Orbit(ship.get().getUUID(), address));
+        p.serverLevel().sendParticles(ParticleTypes.END_ROD, ship.get().getX(), ship.get().getY() + 0.5, ship.get().getZ(), 60, 1.5, 1, 1.5, 0.15);
+        p.serverLevel().playSound(null, ship.get().blockPosition(), dev.primordia.neoforge.sound.PrimordiaSounds.STAGE_ADVANCE.get(), SoundSource.PLAYERS, 0.6f, 1.6f);
+        chartStar(p, ship.get().getPassengers(), to);
+        Net.send(p, new VoyagePayloads.Chart(Jumps.chart(p, ship.get())));
+        Landings.scanFor(p);
+        return true;
+    }
+
+    /** Charts a star for the team of everyone aboard. Each of them did it, for the badges ({@link Deeds}). */
+    public static void chartStar(ServerPlayer pilot, Collection<? extends Entity> aboard, Star star) {
+        Data d = Data.get(pilot.server);
+        Set<ServerPlayer> crew = new java.util.LinkedHashSet<>(List.of(pilot));
+        for (Entity e : aboard) if (e instanceof ServerPlayer sp) crew.add(sp);
+        boolean fresh = false;
+        for (ServerPlayer sp : crew) fresh |= d.chart(team(sp), star.address());
+        boolean home = star.role() == Star.Role.HOME; // everyone starts there: no credit and no pay
+        if (home) return;
+        First first = d.first.get(star.address());
+        // Stars given to old worlds have no first charter: whoever goes there next is written down.
+        if (first == null) {
+            d.setFirst(star.address(), new First(pilot.getGameProfile().getName(), WorldClock.day(pilot.server)));
+            for (ServerPlayer sp : crew) NeoForge.EVENT_BUS.post(new DeedEvent(sp, DeedEvent.FIRST_CHART, String.valueOf(star.address())));
+            for (ServerPlayer sp : crew) Notify.toast(sp, "voyage.toast.charted", Notify.text("voyage.hop.first", star.name()));
+        } else if (fresh) {
+            for (ServerPlayer sp : crew) Notify.news(sp, Notify.Tone.NOTE, "voyage.hop.charted", star.name(), first.player(), first.day());
+        }
+        for (ServerPlayer sp : crew) NeoForge.EVENT_BUS.post(new DeedEvent(sp, DeedEvent.STAR_CHARTED, String.valueOf(star.address())));
+    }
+
+    // ---- the map ----------------------------------------------------------------------------------------------
+
+    /** The stars this pilot's team knows, for {@link Jumps#chart}. The rest of the galaxy is never sent. */
+    static CompoundTag chart(ServerPlayer p) {
+        return chart(galaxy(p.server), at(p), orbiting(p).isPresent(), known(p), Data.get(p.server).first, EmpireRealms.holders(p.server));
+    }
+
+    private static CompoundTag chart(Galaxy g, Star at, boolean orbit, Map<Integer, Charting.State> known, Map<Integer, First> firsts, Map<Integer, String> owners) {
+        CompoundTag t = new CompoundTag();
+        t.putDouble("Radius", g.radius());
+        t.putInt("At", at.address());
+        t.putBoolean("Orbit", orbit);
+        String gloam = Empires.core().map(Map.Entry::getKey).orElse("");
+        ListTag list = new ListTag();
+        new TreeMap<>(known).forEach((address, state) -> {
+            Star s = g.star(address).orElseThrow();
+            CompoundTag e = new CompoundTag();
+            e.putInt("Address", address);
+            e.putDouble("X", s.x());
+            e.putDouble("Y", s.y());
+            e.putString("Kind", s.kind().id);
+            e.putString("Role", s.role().id);
+            String owner = owners.getOrDefault(address, g.gloam(s) ? gloam : "");
+            if (!owner.isEmpty()) e.putString("Empire", owner);
+            if (state == Charting.State.CHARTED) { // a star only seen keeps its name and its planets to itself
+                e.putString("Name", s.name());
+                if (s.link() >= 0) e.putInt("Link", s.link());
+                e.put("Orbits", new IntArrayTag(s.planets().stream().mapToInt(Star.Stub::orbit).toArray()));
+                First f = firsts.get(address);
+                if (f != null) {
+                    e.putString("By", f.player());
+                    e.putLong("Day", f.day());
+                }
+            }
+            list.add(e);
+        });
+        t.put("Stars", list);
+        return t;
+    }
+
+    // ---- /primordia space galaxy ------------------------------------------------------------------------------
+
+    private static void commands(RegisterCommandsEvent e) {
+        e.getDispatcher().register(Commands.literal("primordia").requires(s -> s.hasPermission(2))
+                .then(Commands.literal("space").then(Commands.literal("galaxy")
+                        .then(Commands.literal("info").executes(c -> {
+                            ServerPlayer p = c.getSource().getPlayerOrException();
+                            Galaxy g = galaxy(p.server);
+                            Star at = at(p);
+                            int drive = Jumps.drive(p);
+                            long seen = known(p).values().stream().filter(s -> s == Charting.State.SEEN).count();
+                            return Voids.ok(c.getSource(), g.size() + " stars, " + Math.round(g.radius()) + " out to the edge. You are at " + at.name() + " (star "
+                                    + at.address() + (orbiting(p).isPresent() ? ", in orbit" : "") + "). Your team has charted " + Data.get(p.server).charted(team(p)).size()
+                                    + " and sees " + seen + " more. Drive level " + drive + " hops " + Jumps.reach(p) + ".");
+                        }))
+                        .then(Commands.literal("reveal").executes(c -> reveal(c.getSource().getPlayerOrException(), 60))
+                                .then(Commands.argument("radius", IntegerArgumentType.integer(1, 1000))
+                                        .executes(c -> reveal(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "radius"))))))));
+    }
+
+    private static int reveal(ServerPlayer p, int radius) {
+        Star at = at(p);
+        int n = 0;
+        for (Star s : galaxy(p.server).stars()) if (s.distance(at) <= radius && Data.get(p.server).chart(team(p), s.address())) n++;
+        return Voids.ok(p.createCommandSourceStack(), "Charted " + n + " more stars within " + radius + " of " + at.name());
+    }
+
+    // ---- for development screenshots (DevShots), with no world open ---------------------------------------------
+
+    /** Loads the mod's own planets and empires, which a world would have brought. */
+    public static void devContent() {
+        Planets.REGISTRY.load(devRead("planets", Planets.CODEC, "hush", "selke", "the_end", "scald", "brumal", "verdance", "loft", "fallow", "kiln"));
+        dev.primordia.core.voyage.Temperament.REGISTRY.load(devRead("temperaments", EmpireRealms.TEMPERAMENT, "builder", "devout", "envoy", "hoarder", "minstrel", "scholar", "trader", "warden", "warlike")
+                .entrySet().stream().collect(java.util.stream.Collectors.toMap(e -> e.getKey().substring(10), Map.Entry::getValue)));
+        Empires.REGISTRY.load(devRead("empires", Empires.CODEC, "gloam", "korrund", "lumen", "tessellate", "vashti"));
+        // Every part too, so a generated empire's people can be made.
+        try (var files = java.nio.file.Files.list(net.neoforged.fml.ModList.get().getModFileById(dev.primordia.neoforge.Primordia.MODID).getFile().findResource("data", "primordia", "parts"))) {
+            String[] names = files.map(f -> f.getFileName().toString()).filter(f -> f.endsWith(".json")).map(f -> f.substring(0, f.length() - 5)).toArray(String[]::new);
+            dev.primordia.neoforge.data.PartDataLoader.INSTANCE.accept(devRead("parts", dev.primordia.neoforge.data.GenomeCodecs.PART_JSON, names), java.util.List.of());
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    private static <T> Map<String, T> devRead(String folder, com.mojang.serialization.Codec<T> codec, String... names) {
+        Map<String, T> out = new LinkedHashMap<>();
+        for (String n : names) {
+            try (var in = new java.io.InputStreamReader(java.util.Objects.requireNonNull(
+                    Galaxies.class.getResourceAsStream("/data/primordia/" + folder + "/" + n + ".json")), java.nio.charset.StandardCharsets.UTF_8)) {
+                out.put("primordia:" + n, codec.parse(com.mojang.serialization.JsonOps.INSTANCE, com.google.gson.JsonParser.parseReader(in)).getOrThrow());
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        }
+        return out;
+    }
+
+    static Galaxy devGalaxy() {
+        return Galaxy.generate(42, Galaxy.DEFAULT_SIZE);
+    }
+
+    /** The star {@link #devChart} has its ship in orbit of. */
+    public static int devLast() {
+        return devChart(true).getCompound("Galaxy").getInt("At");
+    }
+
+    /** A made-up team's map: a level 3 drive and a dozen stars charted, on the ground at home or in orbit further out. */
+    public static CompoundTag devChart(boolean orbit) {
+        Galaxy g = devGalaxy();
+        Set<Integer> charted = new TreeSet<>(Set.of(2, 3));
+        Star last = g.role(Star.Role.NEAR);
+        Map<Integer, First> firsts = new TreeMap<>(Map.of(2, new First("Alex", 41), 3, new First("Steve", 44)));
+        for (int i = 0; i < 12; i++) {
+            Star from = last;
+            Optional<Star> next = g.stars().stream().filter(s -> s.role() == Star.Role.NONE && !charted.contains(s.address()) && from.distance(s) <= DriveRange.of(3)
+                    && (!s.planets().isEmpty() || s.kind() == Star.Kind.BLACK_HOLE)).min(java.util.Comparator.comparingDouble(s -> from.distance(s) + s.distance(g.centre()) * 0.3));
+            if (next.isEmpty()) break;
+            last = next.get();
+            charted.add(last.address());
+            firsts.put(last.address(), new First(i % 3 == 0 ? "Alex" : "Steve", 45 + i));
+        }
+        CompoundTag t = new CompoundTag();
+        t.putInt("Fuel", 2);
+        t.putInt("Tank", 3);
+        t.putInt("Drive", 3);
+        t.putInt("Reach", (int) DriveRange.of(3));
+        t.putString("Design", dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.DART).encode());
+        t.putString("Here", PlanetRules.HOME);
+        t.putInt("Waymarks", 3);
+        t.putInt("WaymarksNeeded", 5);
+        CompoundTag cover = new CompoundTag();
+        for (var e : Planets.all().entrySet()) cover.putDouble(e.getKey(), e.getValue().hazards().size() > 1 ? 0.5 : 1);
+        t.put("Cover", cover);
+        CompoundTag posts = new CompoundTag(), empires = new CompoundTag();
+        Empires.all().forEach((id, e) -> e.posts().forEach(planet -> posts.putString(planet, id)));
+        empires.put("Posts", posts);
+        Map<String, dev.primordia.core.voyage.Empire> all = new LinkedHashMap<>(Empires.all());
+        Map<Integer, String> land = EmpireRealms.devLand(g, 42, all);
+        if (orbit) land.putIfAbsent(last.address(), all.keySet().stream().filter(id -> id.startsWith(dev.primordia.core.galaxy.EmpireGen.ID)).findFirst().orElseThrow()); // someone to hail
+        java.util.UUID town = new java.util.UUID(3, 9);
+        for (int a : charted) if (g.role(Star.Role.NEAR).distance(g.star(a).orElseThrow()) < 30 && !land.containsKey(a)) land.put(a, dev.primordia.core.galaxy.EmpireLand.TOWN + town);
+        Map<Integer, Charting.State> known = Charting.known(g, charted, Charting.sight(3));
+        CompoundTag met = new CompoundTag(), teams = new CompoundTag();
+        all.forEach((id, e) -> {
+            if (!Empires.all().containsKey(id) && land.entrySet().stream().noneMatch(x -> x.getValue().equals(id) && known.containsKey(x.getKey()))) return;
+            CompoundTag one = EmpireRealms.describe(e, dev.primordia.core.galaxy.EmpireLand.of(land, id).size());
+            one.putBoolean("Met", e.angle() != 0 || e.core());
+            one.putInt("Meter", e.core() ? -100 : e.temperament().start() * 3);
+            one.putString("Stance", e.core() ? "WAR" : e.trait().equals("trader") ? "ALLIED" : "NEUTRAL");
+            met.put(id, one);
+        });
+        teams.put(dev.primordia.core.galaxy.EmpireLand.TOWN + town, EmpireRealms.team("Saltmere", town, dev.primordia.core.galaxy.EmpireLand.of(land, dev.primordia.core.galaxy.EmpireLand.TOWN + town).size()));
+        empires.put("Empires", met);
+        empires.put("Teams", teams);
+        net.minecraft.nbt.ListTag news = new net.minecraft.nbt.ListTag();
+        String[][] told = {{"WAR", "the Korrund Ascendancy", "the Vashti Exchange", ""}, {"STAR_SETTLED", "the Lumen Choir", "", last.name()}, {"STAR_TAKEN", "the Quoolan Dominion", "the Zemere Carnival", ""}};
+        for (String[] n : told) {
+            CompoundTag one = Empires.writeEvent(new dev.primordia.core.voyage.EmpirePolitics.Event(dev.primordia.core.voyage.EmpirePolitics.Kind.valueOf(n[0]), "primordia:korrund", "primordia:vashti", "", 12));
+            one.putString("NameA", n[1]);
+            one.putString("NameB", n[2]);
+            one.putString("Where", n[3]);
+            news.add(one);
+        }
+        empires.put("News", news);
+        t.put("Empires", empires);
+        CompoundTag scan = new CompoundTag();
+        for (var r : dev.primordia.core.galaxy.StarPlanets.roll(last)) scan.put(r.id().dimension(), Landings.read(r, 0.4));
+        t.put("Scan", scan);
+        t.put("Galaxy", chart(g, orbit ? last : g.home(), orbit, known, firsts, land));
+        return t;
+    }
+
+    // ---- for tests --------------------------------------------------------------------------------------------
+
+    /** The nearest star to where this player is that isn't in the Home Cluster and has planets nobody can land on yet. */
+    public static Star forTestsEmptyStar(ServerPlayer p) {
+        Star at = at(p);
+        return galaxy(p.server).stars().stream().filter(s -> s.role() == Star.Role.NONE && !s.planets().isEmpty())
+                .min(java.util.Comparator.comparingDouble(at::distance)).orElseThrow();
+    }
+
+    public static Star forTestsAt(ServerPlayer p) {
+        return at(p);
+    }
+
+    public static CompoundTag forTestsChart(ServerPlayer p) {
+        return chart(p);
+    }
+
+    /** Charts a star for a player's team, with no credit or pay, as {@code galaxy reveal} does. */
+    public static void forTestsReveal(ServerPlayer p, int star) {
+        Data.get(p.server).chart(team(p), star);
+    }
+
+    /** Drops what tests charted for these teams and players, and the credit for a star. */
+    public static void forTestsForget(MinecraftServer server, Collection<UUID> ids, int star) {
+        Data d = Data.get(server);
+        for (UUID id : ids) {
+            d.charted.remove(id);
+            d.paid.remove(id);
+            orbits.get().remove(id);
+        }
+        d.first.remove(star);
+        d.setDirty();
+    }
+
+    // ---- saved state ------------------------------------------------------------------------------------------
+
+    /** Who charted a star first, by the name they had then, and the day of the world. */
+    public record First(String player, long day) {}
+
+    /** World data {@code primordia_galaxy}. */
+    public static final class Data extends SavedData {
+        public static final String NAME = "primordia_galaxy";
+        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
+
+        /** How many stars this world's galaxy has; 0 until it is first opened. Kept, so addresses never move. */
+        private int size;
+        /** The stars each team charted, by town id (or player id for one with no town). */
+        private final Map<UUID, Set<Integer>> charted = new LinkedHashMap<>();
+        private final Map<Integer, First> first = new TreeMap<>();
+        /** The stars each player was paid for in 0.27.0, before badges. Only read now ({@link Deeds#catchUp}). */
+        private final Map<UUID, Set<Integer>> paid = new LinkedHashMap<>();
+
+        public static Data get(MinecraftServer server) {
+            Data d = server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+            if (d.size == 0) d.open(PrimordiaConfig.get(PrimordiaConfig.GALAXY_SIZE), Voyage.Data.get(server).pads.keySet());
+            return d;
+        }
+
+        /** The first time a world has a galaxy: teams already flying know the Home Cluster from the old chart. */
+        void open(int stars, Collection<UUID> flying) {
+            size = Math.max(Galaxy.MIN_SIZE, Math.min(Galaxy.MAX_SIZE, stars));
+            for (UUID team : flying) for (Star.Role r : Star.Role.values()) if (r.cluster()) chart(team, r.ring);
+            setDirty();
+        }
+
+        public int size() { return size; }
+
+        public Set<Integer> charted(UUID team) {
+            return Set.copyOf(charted.getOrDefault(team, Set.of()));
+        }
+
+        public Optional<First> first(int star) {
+            return Optional.ofNullable(first.get(star));
+        }
+
+        /** Charts a star for a team. Whether it is new to them. */
+        boolean chart(UUID team, int star) {
+            boolean added = charted.computeIfAbsent(team, k -> new TreeSet<>()).add(star);
+            if (added) setDirty();
+            return added;
+        }
+
+        void setFirst(int star, First f) {
+            first.put(star, f);
+            setDirty();
+        }
+
+        /** The stars a player charted before badges counted them. */
+        Set<Integer> paidBefore(UUID player) {
+            return paid.getOrDefault(player, Set.of());
+        }
+
+        private static CompoundTag write(Map<UUID, Set<Integer>> m) {
+            CompoundTag t = new CompoundTag();
+            m.forEach((id, stars) -> t.put(id.toString(), new IntArrayTag(List.copyOf(stars))));
+            return t;
+        }
+
+        private static void read(CompoundTag t, Map<UUID, Set<Integer>> into) {
+            for (String k : t.getAllKeys()) {
+                Set<Integer> stars = new TreeSet<>();
+                for (int a : t.getIntArray(k)) stars.add(a);
+                into.put(UUID.fromString(k), stars);
+            }
+        }
+
+        @Override
+        public CompoundTag save(CompoundTag tag, HolderLookup.Provider reg) {
+            tag.putInt("Size", size);
+            tag.put("Charted", write(charted));
+            tag.put("Paid", write(paid));
+            ListTag l = new ListTag();
+            first.forEach((star, f) -> {
+                CompoundTag e = new CompoundTag();
+                e.putInt("Star", star);
+                e.putString("Player", f.player());
+                e.putLong("Day", f.day());
+                l.add(e);
+            });
+            tag.put("First", l);
+            return Versioned.stamp(tag, SaveFormats.GALAXY);
+        }
+
+        static Data load(CompoundTag saved, HolderLookup.Provider reg) {
+            CompoundTag tag = Versioned.upgrade(saved, SaveFormats.GALAXY);
+            Data d = new Data();
+            d.size = tag.getInt("Size");
+            read(tag.getCompound("Charted"), d.charted);
+            read(tag.getCompound("Paid"), d.paid);
+            for (Tag t : tag.getList("First", Tag.TAG_COMPOUND)) {
+                CompoundTag e = (CompoundTag) t;
+                d.first.put(e.getInt("Star"), new First(e.getString("Player"), e.getLong("Day")));
+            }
+            return d;
+        }
+
+        /** Written out and read back, as a server restart would. */
+        public static Data forTestsReload(MinecraftServer server) {
+            return load(get(server).save(new CompoundTag(), server.registryAccess()), server.registryAccess());
+        }
+
+        /** A world from before the galaxy, opened with this team flying already. */
+        public static Data forTestsOldWorld(UUID flying) {
+            Data d = new Data();
+            d.open(Galaxy.DEFAULT_SIZE, List.of(flying));
+            return d;
+        }
+    }
+}

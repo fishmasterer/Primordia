@@ -26,6 +26,8 @@ public record JournalExtras(Set<String> unread, Map<String, String> notes, List<
     /** The Chronicle page's unread key. */
     public static final String CHRONICLE = "chronicle";
     public static final String DEATHS = "deaths", COMPANIONS_LOST = "companions_lost";
+    /** Deeds a Nest's level goals ask for ({@code NestGrowth}). */
+    public static final String FOSSILS = "fossils", MIGRATIONS = "migrations", BORN_FRIENDS = "born_friends";
 
     /** The longest note, in characters, and how many notes and pins are kept. */
     public static final int NOTE_MAX = 160, NOTES_MAX = 200, PINS_MAX = 6;

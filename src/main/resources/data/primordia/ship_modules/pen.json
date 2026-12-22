@@ -1,0 +1,25 @@
+{
+  "kind": "pen",
+  "name": "Specimen pen",
+  "description": "Room for one large creature or three small ones, so the Lift beam leaves your cargo alone.",
+  "class": "A",
+  "mass": 20,
+  "gives": {
+    "hull": 2,
+    "pens": 9
+  },
+  "cost": {
+    "minecraft:glass": 8,
+    "minecraft:iron_ingot": 4
+  },
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "boxes": [
+    [0.5, 1, 0, 15.5, 4, 16, "hull"],
+    [1, 4, 0.5, 15, 12.5, 15.5, "glass"],
+    [0.5, 12.5, 0, 15.5, 14.5, 16, "hull"],
+    [14, 4, 0, 15.5, 12.5, 1.5, "trim"],
+    [0.5, 4, 0, 2, 12.5, 1.5, "trim"],
+    [14, 4, 14.5, 15.5, 12.5, 16, "trim"],
+    [0.5, 4, 14.5, 2, 12.5, 16, "trim"]
+  ]
+}

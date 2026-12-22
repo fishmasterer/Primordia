@@ -71,7 +71,7 @@ public final class HerdLives {
         if (!inHerd(heir) || heir.isBaby() || heir.isAlpha()) return;
         if (FoodChains.herd(heir, 24).stream().anyMatch(CreatureEntity::isAlpha)) return;
         if (!(heir.level() instanceof net.minecraft.server.level.ServerLevel level)) return;
-        heir.makeAlpha(dev.primordia.neoforge.progress.WildSpawns.nativeParts(level.getBiome(heir.blockPosition())));
+        heir.makeAlpha(dev.primordia.neoforge.progress.WildSpawns.nativeParts(dev.primordia.neoforge.voyage.TerraChunks.nativeBiome(level, heir.blockPosition())));
         dev.primordia.neoforge.voice.Voices.say(heir, dev.primordia.core.voice.Voice.Utterance.ROAR);
     }
 }

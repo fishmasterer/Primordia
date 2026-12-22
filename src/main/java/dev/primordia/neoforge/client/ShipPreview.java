@@ -3,13 +3,13 @@ package dev.primordia.neoforge.client;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import dev.primordia.core.voyage.ShipDesign;
 import dev.primordia.core.voyage.ShipMesh;
+import dev.primordia.core.voyage.ship.ShipLayout;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
-/** A ship design drawn in a GUI box, the same faces and textures as the ship in the world, for the Ship Editor. */
+/** A ship drawn on a screen, the same faces and textures as the ship in the world: the Shipyard's and the galaxy map's. */
 public final class ShipPreview {
     private ShipPreview() {}
 
@@ -17,20 +17,20 @@ public final class ShipPreview {
      * Draws {@code d} framed in the box, turned {@code yaw} degrees and tipped {@code pitch} degrees down, its trim in
      * {@code paint}. Returns the transform from ship space (blocks) to the screen, for marking spots on it.
      */
-    public static org.joml.Matrix4f draw(GuiGraphics g, ShipDesign d, int x0, int y0, int x1, int y1, float yaw, float pitch, int paint) {
+    public static org.joml.Matrix4f draw(GuiGraphics g, ShipLayout d, int x0, int y0, int x1, int y1, float yaw, float pitch, int paint) {
         return draw(g, d, x0, y0, x1, y1, yaw, pitch, paint, 1);
     }
 
     /** As {@link #draw}, {@code zoom} times as large. */
-    public static org.joml.Matrix4f draw(GuiGraphics g, ShipDesign d, int x0, int y0, int x1, int y1, float yaw, float pitch, int paint, float zoom) {
-        ShipMesh.Frame f = ShipMesh.frame(d.hull());
-        double reach = Math.hypot(f.hl() + 0.6, f.hw() + 0.3), high = 1.7;
+    public static org.joml.Matrix4f draw(GuiGraphics g, ShipLayout d, int x0, int y0, int x1, int y1, float yaw, float pitch, int paint, float zoom) {
+        ShipMesh.Frame f = ShipMesh.model(d).frame();
+        double reach = Math.hypot(f.hl() + 0.2, f.hw() + 0.2), high = f.high();
         double rad = Math.toRadians(pitch);
         double tall = high * Math.cos(rad) + reach * Math.sin(rad) * 2;
         float scale = (float) Math.min((x1 - x0) * 0.92 / (2 * reach), (y1 - y0) * 0.8 / Math.max(1, tall)) * zoom;
         int cx = (x0 + x1) / 2;
         // The ship's middle sits at the middle of the box, whatever the zoom.
-        float groundY = (float) ((y0 + y1) / 2.0 + 0.7 * scale * Math.cos(rad));
+        float groundY = (float) ((y0 + y1) / 2.0 + high / 2 * scale * Math.cos(rad));
 
         g.enableScissor(x0, y0, x1, y1);
         PoseStack ps = g.pose();
@@ -49,5 +49,66 @@ public final class ShipPreview {
         ps.popPose();
         g.disableScissor();
         return m;
+    }
+
+    /** How near the viewer a step across, up and along the ship comes, seen from these angles as {@link #build} draws it. */
+    static float nearness(float yaw, float pitch, float x, float y, float z) {
+        var m = new org.joml.Matrix4f().scale(1, 1, -1).rotate(Axis.ZP.rotationDegrees(180)).rotate(Axis.XP.rotationDegrees(-pitch))
+                .rotate(Axis.YP.rotationDegrees(yaw)).scale(-1, 1, 1);
+        return m.transformDirection(new org.joml.Vector3f(x, y, z)).z();
+    }
+
+    /**
+     * Draws {@code d} at {@code scale} pixels a block with the point {@code focus} of its build space, in cells, at the middle
+     * of the box. The ship stays where it is on the grid whatever is added to it. Returns the transform from the build
+     * space, in cells, to the screen; a larger z is nearer.
+     */
+    static org.joml.Matrix4f build(GuiGraphics g, ShipLayout d, int x0, int y0, int x1, int y1, float yaw, float pitch, float scale, float[] focus, int paint) {
+        g.enableScissor(x0, y0, x1, y1);
+        PoseStack ps = g.pose();
+        ps.pushPose();
+        ps.translate((x0 + x1) / 2f, (y0 + y1) / 2f, 200);
+        ps.scale(scale, scale, -scale);
+        ps.mulPose(Axis.ZP.rotationDegrees(180));
+        ps.mulPose(Axis.XP.rotationDegrees(-pitch));
+        ps.mulPose(Axis.YP.rotationDegrees(yaw));
+        ps.scale(-1, 1, 1);
+        float cell = ShipLayout.PIXELS / 16f;
+        ps.scale(cell, cell, cell);
+        ps.translate(-focus[0], -focus[1], -focus[2]);
+        org.joml.Matrix4f grid = new org.joml.Matrix4f(ps.last().pose());
+        ps.scale(1 / cell, 1 / cell, 1 / cell);
+        float[] o = ShipMesh.model(d).origin();
+        ps.translate(-o[0] / 16f, -o[1] / 16f, -o[2] / 16f);
+        Lighting.setupForEntityInInventory();
+        ShipClient.ShipRenderer.draw(d, ps, g.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, paint);
+        g.flush();
+        Lighting.setupFor3DItems();
+        ps.popPose();
+        g.disableScissor();
+        return grid;
+    }
+
+    /**
+     * Draws {@code d} about {@code length} pixels long with its middle at a spot, seen from {@code pitch} degrees above,
+     * its nose {@code bearing} degrees round to the right from straight away and rolled {@code bank} degrees.
+     */
+    static void fly(GuiGraphics g, ShipLayout d, double x, double y, float length, float bearing, float pitch, float bank, int paint) {
+        float scale = (float) (length / (2 * ShipMesh.model(d).frame().hl()));
+        PoseStack ps = g.pose();
+        ps.pushPose();
+        ps.translate(x, y, 200);
+        ps.scale(scale, scale, -scale);
+        ps.mulPose(Axis.ZP.rotationDegrees(180));
+        ps.mulPose(Axis.XP.rotationDegrees(-pitch));
+        ps.mulPose(Axis.YP.rotationDegrees(-bearing));
+        ps.mulPose(Axis.ZP.rotationDegrees(bank));
+        ps.scale(-1, 1, 1);
+        ps.translate(0, -0.7, 0);
+        Lighting.setupForEntityInInventory();
+        ShipClient.ShipRenderer.draw(d, ps, g.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, paint);
+        g.flush();
+        Lighting.setupFor3DItems();
+        ps.popPose();
     }
 }

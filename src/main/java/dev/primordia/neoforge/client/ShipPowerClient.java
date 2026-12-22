@@ -1,0 +1,161 @@
+package dev.primordia.neoforge.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.primordia.core.voyage.BeltRules;
+import dev.primordia.core.voyage.ship.PowerRules;
+import dev.primordia.core.voyage.ship.PowerSystem;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.client.ui.Tidepool;
+import dev.primordia.neoforge.voyage.ShipEntity;
+import dev.primordia.neoforge.voyage.VoyagePayloads;
+import net.minecraft.Util;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.event.RenderBlockScreenEffectEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.lwjgl.glfw.GLFW;
+
+/**
+ * Sharing out a ship's power, and your seat aboard: the keys, and the corner of the screen that shows both. The pilot and
+ * the engineer see a column of pips for each system. This only asks; the server checks who sits where and what the reactor
+ * makes ({@link dev.primordia.neoforge.voyage.ShipTools#shiftPower}).
+ */
+@EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
+public final class ShipPowerClient {
+    private ShipPowerClient() {}
+
+    private static KeyMapping key(String name, int code) {
+        return new KeyMapping("key.primordia." + name, InputConstants.Type.KEYSYM, code, "key.categories.primordia");
+    }
+
+    public static final KeyMapping LEFT = key("power_left", GLFW.GLFW_KEY_LEFT), RIGHT = key("power_right", GLFW.GLFW_KEY_RIGHT),
+            MORE = key("power_more", GLFW.GLFW_KEY_UP), LESS = key("power_less", GLFW.GLFW_KEY_DOWN), SEAT = key("next_seat", GLFW.GLFW_KEY_B);
+
+    private static final int INK = 0xB0081420, LINE = 0xFF2A4666, GOLD = 0xFFF2C14E, TEAL = 0xFF7FE3D4, TEXT = 0xFFE4EEF8, DIM = 0xFF8AA4BC, EMPTY = 0xFF24435A;
+    private static final int COLUMN = 21, WIDE = PowerSystem.values().length * COLUMN + 7;
+    /** The keys are named for this long after you sit down, in milliseconds. */
+    private static final long HINT = 12000;
+
+    private static int picked;
+    private static ShipEntity ship;
+    private static int seat = -1;
+    private static long satAt;
+
+    @SubscribeEvent
+    public static void keys(RegisterKeyMappingsEvent e) {
+        for (KeyMapping k : new KeyMapping[]{LEFT, RIGHT, MORE, LESS, SEAT}) e.register(k);
+    }
+
+    @SubscribeEvent
+    public static void layers(RegisterGuiLayersEvent e) {
+        e.registerAbove(VanillaGuiLayers.HOTBAR, ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_power"), ShipPowerClient::hud);
+    }
+
+    @SubscribeEvent
+    public static void tick(ClientTickEvent.Post e) {
+        Player p = Minecraft.getInstance().player;
+        ShipEntity now = p != null && p.getVehicle() instanceof ShipEntity s ? s : null;
+        int at = now == null ? -1 : now.seatOf(p);
+        if (now != ship || at != seat) satAt = Util.getMillis();
+        ship = now;
+        seat = at;
+        int side = 0, pips = 0;
+        while (LEFT.consumeClick()) side--;
+        while (RIGHT.consumeClick()) side++;
+        while (MORE.consumeClick()) pips++;
+        while (LESS.consumeClick()) pips--;
+        boolean move = false;
+        while (SEAT.consumeClick()) move = true;
+        if (now == null) return;
+        if (move) PacketDistributor.sendToServer(new VoyagePayloads.NextSeat());
+        if (!now.engineer(p)) return;
+        picked = Math.floorMod(picked + side, PowerSystem.values().length);
+        for (int i = 0; i < Math.abs(pips); i++) PacketDistributor.sendToServer(new VoyagePayloads.ShiftPower(picked, pips > 0));
+    }
+
+    /** From behind, the view stands far enough back to see the whole ship. */
+    @SubscribeEvent
+    public static void camera(CalculateDetachedCameraDistanceEvent e) {
+        if (e.getCamera().getEntity() != null && e.getCamera().getEntity().getVehicle() instanceof ShipEntity s)
+            e.setDistance((float) Math.max(e.getDistance(), 2 + s.model().frame().hl() * 1.8));
+    }
+
+    /** A long ship's nose can stand in a hill while its body doesn't: the view stays clear. */
+    @SubscribeEvent
+    public static void inWall(RenderBlockScreenEffectEvent e) {
+        if (e.getOverlayType() == RenderBlockScreenEffectEvent.OverlayType.BLOCK && e.getPlayer().getVehicle() instanceof ShipEntity) e.setCanceled(true);
+    }
+
+    // ---- drawing ----------------------------------------------------------------------------------------------
+
+    private static void hud(GuiGraphics g, DeltaTracker dt) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.options.hideGui || mc.player.isSpectator() || !(mc.player.getVehicle() instanceof ShipEntity s)) return;
+        boolean hint = Util.getMillis() - satAt < HINT, power = s.engineer(mc.player);
+        String name = Tidepool.tr("voyage.seat." + seatName(s, mc.player));
+        // The owner has the helm and stays there.
+        String keys = hint && !mc.player.getUUID().equals(s.owner()) ? Tidepool.tr("voyage.seat.next", SEAT.getTranslatedKeyMessage().getString()) : "";
+        if (power) draw(g, name, s.power(), s.powerWanted(), s.stats().powerMade(), picked,
+                hint ? Tidepool.tr("voyage.power.keys", LEFT.getTranslatedKeyMessage().getString(), RIGHT.getTranslatedKeyMessage().getString(),
+                        MORE.getTranslatedKeyMessage().getString(), LESS.getTranslatedKeyMessage().getString()) : "");
+        if (power) return;
+        Font font = Tidepool.font();
+        int y = g.guiHeight() - 38;
+        g.drawString(font, name, g.guiWidth() - 6 - font.width(name), y, TEXT, true);
+        if (!keys.isEmpty()) g.drawString(font, keys, g.guiWidth() - 6 - font.width(keys), y - 11, DIM, true);
+    }
+
+    static String seatName(ShipEntity s, Player p) {
+        if (s.getControllingPassenger() == p) return "helm";
+        int at = s.seatOf(p);
+        return at == s.stationSeat() ? "engineer" : at == BeltRules.GUNNER ? "gunner" : at == BeltRules.OPERATOR ? "operator" : "passenger";
+    }
+
+    /**
+     * The power panel in the bottom right corner: a column for each system, its pips from the bottom. Gold is power it has,
+     * dark is power it wants, and teal is a boost past that.
+     *
+     * @param hint which keys to use, or "" when they have been shown long enough
+     */
+    static void draw(GuiGraphics g, String seat, PowerRules.Sharing now, PowerRules.Sharing wants, int made, int picked, String hint) {
+        Font font = Tidepool.font();
+        int most = 1;
+        for (PowerSystem s : PowerSystem.values()) most = Math.max(most, wants.of(s) + PowerRules.BOOST);
+        int pip = Mth.clamp(44 / most, 3, 6), high = 14 + most * pip + 13, x = g.guiWidth() - WIDE - 4, y = g.guiHeight() - 28 - high;
+        g.fill(x, y, x + WIDE, y + high, INK);
+        g.renderOutline(x, y, WIDE, high, LINE);
+        g.drawString(font, seat, x + 4, y + 3, TEXT, true);
+        String spare = Tidepool.tr("voyage.power.spare", made - now.sum(), made);
+        g.drawString(font, spare, x + WIDE - 4 - font.width(spare), y + 3, made > now.sum() ? GOLD : DIM, true);
+        int floor = y + 14 + most * pip;
+        for (PowerSystem s : PowerSystem.values()) {
+            int cx = x + 4 + s.ordinal() * COLUMN;
+            for (int i = 0; i < wants.of(s) + PowerRules.BOOST; i++) {
+                int top = floor - (i + 1) * pip + 1, bottom = floor - i * pip;
+                boolean has = i < now.of(s), boost = i >= wants.of(s);
+                if (has) g.fill(cx + 2, top, cx + COLUMN - 3, bottom, boost ? TEAL : GOLD);
+                else if (!boost) g.fill(cx + 2, top, cx + COLUMN - 3, bottom, EMPTY);
+                else g.fill(cx + 8, bottom - 1, cx + COLUMN - 9, bottom, EMPTY);
+            }
+            boolean on = s.ordinal() == picked;
+            String label = Tidepool.tr("voyage.power." + s.id());
+            g.drawString(font, label, cx + (COLUMN - 1 - font.width(label)) / 2, floor + 2, on ? TEAL : TEXT, true);
+            if (on) g.fill(cx + 1, floor + 11, cx + COLUMN - 2, floor + 12, TEAL);
+        }
+        if (!hint.isEmpty()) g.drawString(font, hint, g.guiWidth() - 6 - font.width(hint), y - 11, DIM, true);
+    }
+}
