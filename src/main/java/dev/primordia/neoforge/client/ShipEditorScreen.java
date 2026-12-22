@@ -20,6 +20,7 @@ import dev.primordia.core.voyage.ship.ShipFixes;
 import dev.primordia.core.voyage.ship.ShipGoals;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.core.voyage.ship.ShipLayout.Placed;
+import dev.primordia.core.voyage.ship.ShipPalettes;
 import dev.primordia.core.voyage.ship.ShipReasons;
 import dev.primordia.core.voyage.ship.ShipStats;
 import dev.primordia.core.voyage.ship.Snap;
@@ -182,8 +183,13 @@ public class ShipEditorScreen extends Screen {
     private ShipLayout checked;
     private List<Issue> issues = List.of();
 
-    // Paint: which colour the picker is on (0 plates, 1 trim), or -1 when it is closed.
+    // Paint: which colour the picker is on (0 plates, 1 trim, 2 glow), or -1 when it is closed.
     private int paintSlot = -1;
+    /** The sections being painted, or none for the whole ship. */
+    private final Set<Placed> painting = new java.util.LinkedHashSet<>();
+    /** When Test was pressed, while it plays the gear, the ramp and the engines in the view; else 0. */
+    private long testing;
+    private boolean paintPress;
     private ShipLayout paintOpenedWith;
     private static List<Integer> recentColours = List.of();
     private PaintPicker picker;
@@ -400,6 +406,25 @@ public class ShipEditorScreen extends Screen {
         }
         paintSlot = paint;
         rebuildWidgets();
+    }
+
+    /** Development screenshots: the paint card open on a slot, these sections picked, and Test this many milliseconds in (0: off). */
+    public void devPaint(ShipLayout look, int slot, List<Placed> sections, long testedFor) {
+        design = look;
+        paintSlot = -1;
+        chosen.clear();
+        chosen.addAll(sections);
+        selected = null;
+        openPaint(slot);
+        paintOpenedWith = dart();
+        testing = testedFor > 0 ? net.minecraft.Util.getMillis() - testedFor : 0;
+        yaw = 205;
+        pitch = 22;
+        rebuildWidgets();
+    }
+
+    private ShipLayout dart() {
+        return ShipLayout.starter(Hull.DART);
     }
 
     /** Holds what {@link #devShow} carries in place, with no mouse to follow. */
@@ -912,6 +937,9 @@ public class ShipEditorScreen extends Screen {
                 }, false, "voyage.editor.board.tip");
                 board.active = mine() && !yard.getBoolean("None");
                 row.add(board);
+                Button walk = hint("Tab", Tidepool.tr("voyage.editor.walk"), b -> walk(), false, "voyage.editor.walk.tip");
+                walk.active = canWalk();
+                row.add(walk);
             }
             row.add(hint("Esc", Tidepool.tr(open == 0 ? "voyage.editor.close" : "voyage.editor.back"), b -> {
                 if (open != 0) toggle(open);
@@ -1127,7 +1155,7 @@ public class ShipEditorScreen extends Screen {
             selected = null;
             focus = null;
             play(net.minecraft.sounds.SoundEvents.ANVIL_PLACE, 1.4f, 0.25f);
-            change(new ShipLayout(nameValue, s.modules(), design.belt(), design.hullPaint(), design.trimPaint()));
+            change(design.withModules(s.modules()).withoutCoats().withName(nameValue));
             return;
         }
         ShipLayout swapped = goal == null || e.module() == null ? null : ShipGoals.swap(design, e.module()).orElse(null);
@@ -1230,6 +1258,11 @@ public class ShipEditorScreen extends Screen {
         return t == null ? l : l.remove(t);
     }
 
+    /** {@code l} with the paint the section of {@code was} had on the design moved to where {@code now} stands. */
+    private ShipLayout recoat(ShipLayout l, Placed was, Placed now) {
+        return design.coat(was.x(), was.y(), was.z()).map(c -> l.withCoats(List.of(c.to(now.x(), now.y(), now.z())))).orElse(l);
+    }
+
     private static ShipLayout with(ShipLayout l, List<Placed> all) {
         for (Placed p : all) l = l.place(p);
         return l;
@@ -1246,6 +1279,8 @@ public class ShipEditorScreen extends Screen {
 
     private void place(Placed at) {
         ShipLayout next = with(base(), Snap.placed(base(), at, mirror));
+        // A module carried off the ship takes its section's paint with it.
+        if (lifted != null) next = recoat(next, lifted, at);
         boolean more = hasShiftDown() && lifted == null;
         Entry again = carried;
         drop();
@@ -1324,8 +1359,8 @@ public class ShipEditorScreen extends Screen {
         if (selected == null) return;
         Placed p = selected, next = p.to(p.x(), p.y(), p.z(), p.turn() + quarter, p.flip() ^ over);
         boolean pair = twin(p) != null;
-        ShipLayout l = without(p).place(next);
-        if (pair) l = l.place(next.mirrored());
+        ShipLayout l = recoat(without(p).place(next), p, next);
+        if (pair) l = recoat(l.place(next.mirrored()), p.mirrored(), next.mirrored());
         selected = next;
         Tidepool.click();
         change(l);
@@ -1401,21 +1436,77 @@ public class ShipEditorScreen extends Screen {
         onClose();
     }
 
+    // ---- Walk mode --------------------------------------------------------------------------------------------
+
+    /** Whether the ship on the pad can be built in first person from here: there is one, and this isn't a new ship. */
+    private boolean canWalk() {
+        return !fresh && !yard.getBoolean("None") && !yard.getBoolean("Crippled");
+    }
+
+    /** Tab: out of the Overview and onto the ship in first person, on the same plan (this design as it stands). */
+    private void walk() {
+        String start = design.equals(from) ? "" : design.encode();
+        PacketDistributor.sendToServer(new dev.primordia.neoforge.voyage.Walks.Act(msg.pos(), yard.getUUID("Owner"), "enter", start, 0, 0, 0, 0));
+        onClose();
+    }
+
     // ---- paint ------------------------------------------------------------------------------------------------
 
     private int speciesPaint() {
         return ShipClient.speciesPaint(Minecraft.getInstance().player);
     }
 
-    /** The colour a paint slot shows: the design's own, or what it comes with. */
+    /** The three colours a paint slot can be: plates, trim and glow. */
+    private static final String[] PAINT_KEYS = {"voyage.editor.paint.plates", "voyage.editor.paint.trim", "voyage.editor.paint.glow"};
+
+    /** What comes with a slot: white plates, trim in your species colour, glow as each module has it. */
+    private int stockColour(int slot) {
+        return slot == 1 ? speciesPaint() : 0xFFFFFF;
+    }
+
+    private static int own(ShipLayout d, int slot) {
+        return slot == 0 ? d.hullPaint() : slot == 1 ? d.trimPaint() : d.glowPaint();
+    }
+
+    private static int own(ShipLayout.Coat c, int slot) {
+        return slot == 0 ? c.plates() : slot == 1 ? c.trim() : c.glow();
+    }
+
+    /** The colour a paint slot shows: of the first section being painted, else the design's own, or what it comes with. */
     private int slotColour(ShipLayout d, int slot) {
-        int own = slot == 0 ? d.hullPaint() : d.trimPaint();
-        return own >= 0 ? own : slot == 0 ? 0xFFFFFF : speciesPaint();
+        if (!painting.isEmpty()) {
+            Placed p = painting.iterator().next();
+            ShipLayout.Colours c = d.colours(p);
+            int v = slot == 0 ? c.plates() : slot == 1 ? c.trim() : c.glow();
+            return v >= 0 ? v : stockColour(slot);
+        }
+        int v = own(d, slot);
+        return v >= 0 ? v : stockColour(slot);
+    }
+
+    /** The design with a slot painted {@code rgb}: on the sections being painted, or the whole ship. */
+    private ShipLayout painted(ShipLayout d, int slot, int rgb) {
+        if (painting.isEmpty())
+            return d.withPaint(slot == 0 ? rgb : d.hullPaint(), slot == 1 ? rgb : d.trimPaint(), slot == 2 ? rgb : d.glowPaint());
+        List<ShipLayout.Coat> coats = new ArrayList<>();
+        for (Placed p : painting) {
+            ShipLayout.Coat c = d.coat(p.x(), p.y(), p.z()).orElse(new ShipLayout.Coat(p.x(), p.y(), p.z(), ShipLayout.STOCK, ShipLayout.STOCK, ShipLayout.STOCK));
+            coats.add(new ShipLayout.Coat(p.x(), p.y(), p.z(), slot == 0 ? rgb : c.plates(), slot == 1 ? rgb : c.trim(), slot == 2 ? rgb : c.glow()));
+        }
+        ShipLayout out = d.withCoats(coats);
+        if (out == d && !coats.isEmpty() && coats.stream().anyMatch(c -> d.coat(c.x(), c.y(), c.z()).filter(c::equals).isEmpty()))
+            say(Tidepool.tr("voyage.editor.paint.too_many"));
+        return out;
     }
 
     private void openPaint(int slot) {
-        if (paintSlot < 0) paintOpenedWith = design;
-        else rememberColour();
+        if (paintSlot < 0) {
+            paintOpenedWith = design;
+            // What is picked is what gets painted; nothing picked paints the whole ship.
+            painting.clear();
+            if (!chosen.isEmpty()) painting.addAll(chosen);
+            else if (selected != null) painting.add(selected);
+        } else rememberColour();
         paintSlot = slot;
         deck = -1;
         play(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PAINT.get(), 0.9f + slot * 0.1f, 0.6f);
@@ -1431,6 +1522,7 @@ public class ShipEditorScreen extends Screen {
         }
         paintSlot = -1;
         paintOpenedWith = null;
+        testing = 0;
         rebuildWidgets();
     }
 
@@ -1441,22 +1533,79 @@ public class ShipEditorScreen extends Screen {
     }
 
     private void setColour(int rgb) {
-        design = paintSlot == 0 ? design.withPaint(rgb, design.trimPaint()) : design.withPaint(design.hullPaint(), rgb);
+        design = painted(design, paintSlot, rgb);
         String hex = String.format(Locale.ROOT, "#%06X", rgb & 0xFFFFFF);
         if (hexBox != null && !hexBox.getValue().equalsIgnoreCase(hex)) hexBox.setValue(hex);
     }
 
-    /** The creature editor's picker card, low on the right so the ship stays in view. */
+    /** A click on the ship while painting: that module's section is what gets painted (Shift adds or takes it away), off the ship the whole ship. */
+    private void paintPick(double mx, double my) {
+        rememberColour();
+        Placed p = moduleAt(mx, my);
+        if (p == null) painting.clear();
+        else if (hasShiftDown()) {
+            if (!painting.remove(p)) painting.add(p);
+        } else if (painting.size() == 1 && painting.contains(p)) painting.clear();
+        else {
+            painting.clear();
+            painting.add(p);
+            // With the mirror on, its twin is painted too.
+            Placed t = twin(p);
+            if (t != null) painting.add(t);
+        }
+        Tidepool.click();
+        rebuildWidgets();
+    }
+
+    /** The paints kept to use again, from the server: a slot's three colours, or empty. */
+    private List<java.util.Optional<ShipPalettes.Palette>> palettes() {
+        List<String> lines = new ArrayList<>();
+        var list = yard.getCompound("Learn").getList("Palettes", Tag.TAG_STRING);
+        for (int i = 0; i < list.size(); i++) if (!list.getString(i).isEmpty()) lines.add(ShipPalettes.line(i, ShipPalettes.Palette.decode(list.getString(i)).orElse(new ShipPalettes.Palette(-1, -1, -1))));
+        return ShipPalettes.read(lines);
+    }
+
+    /** Keeps the colours now on the ship (or the section) in a slot, here and on the server. */
+    private void keepPalette(int slot) {
+        ShipPalettes.Palette pal = new ShipPalettes.Palette(slotColour(design, 0), slotColour(design, 1), slotColour(design, 2));
+        // What comes with it is kept as that, so a palette follows whoever uses it.
+        if (painting.isEmpty()) pal = ShipPalettes.Palette.of(design);
+        act("learn", "palette:" + slot + "=" + pal.encode(), 0);
+        CompoundTag learn = yard.getCompound("Learn");
+        var list = learn.getList("Palettes", Tag.TAG_STRING);
+        while (list.size() < ShipPalettes.SLOTS) list.add(net.minecraft.nbt.StringTag.valueOf(""));
+        list.set(slot, net.minecraft.nbt.StringTag.valueOf(pal.encode()));
+        learn.put("Palettes", list);
+        yard.put("Learn", learn);
+        say(Tidepool.tr("voyage.editor.paint.kept", slot + 1));
+        rebuildWidgets();
+    }
+
+    private void usePalette(ShipPalettes.Palette pal) {
+        rememberColour();
+        if (painting.isEmpty()) design = pal.on(design);
+        else for (int slot = 0; slot < 3; slot++) {
+            int v = slot == 0 ? pal.plates() : slot == 1 ? pal.trim() : pal.glow();
+            design = painted(design, slot, v);
+        }
+        Tidepool.click();
+        rebuildWidgets();
+    }
+
+    /** Where the strip over the picker starts: the palettes, what is being painted, and Test. */
+    private static final int PAINT_STRIP = 40;
+
+    /** The creature editor's picker card, low on the right so the ship stays in view, with the palettes over it. */
     private void buildPaintPicker() {
-        int x = Math.max(4, width - PaintPicker.W - 6), y = Math.max(4, height - PaintPicker.H - 6);
+        int x = Math.max(4, width - PaintPicker.W - 6), y = Math.max(4 + PAINT_STRIP, height - PaintPicker.H - 6);
         int colour = slotColour(design, paintSlot);
         picker = new PaintPicker(x, y, T, PALETTE, () -> recentColours, colour, this::setColour);
         addRenderableWidget(picker);
-        String[] keys = {"voyage.editor.paint.plates", "voyage.editor.paint.trim"};
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < 3; i++) {
             final int slot = i;
-            var b = tb(Tidepool.tr(keys[i]), btn -> { if (slot != paintSlot) openPaint(slot); }).bounds(x + 8 + i * 54, y + 6, 50, 14);
+            var b = tb(Tidepool.tr(PAINT_KEYS[i]), btn -> { if (slot != paintSlot) openPaint(slot); }).bounds(x + 8 + i * 52, y + 6, 48, 14);
             if (i == paintSlot) b.primary();
+            if (i == 2) b.tooltip(Tooltip.create(Component.literal(Tidepool.tr("voyage.editor.paint.glow.tip"))));
             addRenderableWidget(b.build());
         }
         EditBox hex = new EditBox(font, x + PaintPicker.NOW_X, y + PaintPicker.NOW_Y + PaintPicker.NOW_H + 4, PaintPicker.NOW_W, 14,
@@ -1473,10 +1622,11 @@ public class ShipEditorScreen extends Screen {
         addRenderableWidget(hex);
 
         int by = y + PaintPicker.H - 22;
-        addRenderableWidget(tb(Tidepool.tr("voyage.editor.paint.stock"), b -> {
-            design = paintSlot == 0 ? design.withPaint(ShipLayout.STOCK, design.trimPaint()) : design.withPaint(design.hullPaint(), ShipLayout.STOCK);
+        boolean section = !painting.isEmpty();
+        addRenderableWidget(tb(Tidepool.tr(section ? "voyage.editor.paint.like_ship" : "voyage.editor.paint.stock"), b -> {
+            design = painted(design, paintSlot, ShipLayout.STOCK);
             rebuildWidgets();
-        }).bounds(x + 8, by, 102, 16).tooltip(Tooltip.create(Component.literal(Tidepool.tr("voyage.editor.paint.stock.tip")))).build());
+        }).bounds(x + 8, by, 102, 16).tooltip(Tooltip.create(Component.literal(Tidepool.tr(section ? "voyage.editor.paint.like_ship.tip" : "voyage.editor.paint.stock.tip")))).build());
         Button revert = tb(Tidepool.tr("voyage.editor.paint.revert"), b -> {
             design = paintOpenedWith;
             rebuildWidgets();
@@ -1484,7 +1634,79 @@ public class ShipEditorScreen extends Screen {
         revert.active = paintOpenedWith != null && !paintOpenedWith.equals(design);
         addRenderableWidget(revert);
         paintButton = addRenderableWidget(tb(Tidepool.tr("voyage.editor.paint.done"), b -> closePaint()).bounds(x + 174, by, 50, 16).primary().build());
+
+        // Over the card: the kept palettes, then what is being painted and the Test button.
+        int sy = y - PAINT_STRIP;
+        var pals = palettes();
+        for (int i = 0; i < ShipPalettes.SLOTS; i++) {
+            final int slot = i;
+            final var pal = pals.get(i);
+            addRenderableWidget(new PaletteChip(x + 8 + i * 22, sy + 2, pal.orElse(null), slot, () -> pal.ifPresent(this::usePalette), () -> keepPalette(slot)));
+        }
+        Button test = tb(Tidepool.tr(testing > 0 ? "voyage.editor.paint.testing" : "voyage.editor.paint.test"), b -> {
+            testing = testing > 0 ? 0 : net.minecraft.Util.getMillis();
+            rebuildWidgets();
+        }).bounds(x + PaintPicker.W - 52, sy + 2, 44, 16).tooltip(Tooltip.create(Component.literal(Tidepool.tr("voyage.editor.paint.test.tip")))).build();
+        addRenderableWidget(test);
+        if (section) addRenderableWidget(tb(Tidepool.tr("voyage.editor.paint.whole"), b -> {
+            rememberColour();
+            painting.clear();
+            rebuildWidgets();
+        }).bounds(x + PaintPicker.W - 62, sy + 21, 54, 14).build());
     }
+
+    /** The line over the picker that says what is being painted. */
+    private void renderPaintScope(GuiGraphics g) {
+        if (picker == null) return;
+        int x = picker.getX(), sy = picker.getY() - PAINT_STRIP;
+        glass(g, x, sy, PaintPicker.W, PAINT_STRIP - 2);
+        String what = painting.isEmpty() ? Tidepool.tr("voyage.editor.paint.scope.ship")
+                : Tidepool.tr("voyage.editor.paint.scope.sections", painting.size());
+        g.drawString(font, font.plainSubstrByWidth(what, PaintPicker.W - (painting.isEmpty() ? 16 : 76)), x + 8, sy + 24, T.text(), false);
+    }
+
+    /** One kept palette: a click puts it on, a right click (or Shift) keeps what is on the ship there. */
+    private final class PaletteChip extends net.minecraft.client.gui.components.AbstractWidget {
+        private final ShipPalettes.Palette pal;
+        private final Runnable use, keep;
+
+        PaletteChip(int x, int y, ShipPalettes.Palette pal, int slot, Runnable use, Runnable keep) {
+            super(x, y, 20, 16, Component.literal(Tidepool.tr("voyage.editor.paint.palette", slot + 1)));
+            this.pal = pal;
+            this.use = use;
+            this.keep = keep;
+            setTooltip(Tooltip.create(Component.literal(Tidepool.tr(pal == null ? "voyage.editor.paint.palette.empty" : "voyage.editor.paint.palette.tip", slot + 1))));
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partial) {
+            int x = getX(), y = getY();
+            g.fill(x, y, x + width, y + height, isHovered() ? 0xFFFFFFFF : 0xFF2A3A40);
+            if (pal == null) {
+                g.fill(x + 1, y + 1, x + width - 1, y + height - 1, 0xFF0C1418);
+                g.drawCenteredString(font, "+", x + width / 2, y + 4, 0xFF6A8088);
+                return;
+            }
+            int[] c = {pal.plates() >= 0 ? pal.plates() : 0xFFFFFF, pal.trim() >= 0 ? pal.trim() : speciesPaint(), pal.glow() >= 0 ? pal.glow() : 0xFFD070};
+            int h = (height - 2) / 3;
+            for (int i = 0; i < 3; i++) g.fill(x + 1, y + 1 + i * h, x + width - 1, i == 2 ? y + height - 1 : y + 1 + (i + 1) * h, 0xFF000000 | c[i]);
+        }
+
+        @Override
+        public boolean mouseClicked(double mx, double my, int button) {
+            if (!active || !visible || !isMouseOver(mx, my)) return false;
+            if (button == 1 || hasShiftDown()) keep.run();
+            else if (button == 0) use.run();
+            else return false;
+            return true;
+        }
+
+        @Override
+        protected void updateWidgetNarration(net.minecraft.client.gui.narration.NarrationElementOutput out) {
+            defaultButtonNarrationText(out);
+        }
+    }
+
     // ---- drawing ----------------------------------------------------------------------------------------------
 
     @Override
@@ -1514,6 +1736,8 @@ public class ShipEditorScreen extends Screen {
         // The panels are over the ship, however near it comes.
         com.mojang.blaze3d.systems.RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
         if (paintSlot >= 0) {
+            for (Placed p : painting) cell(g, p, GOLD);
+            renderPaintScope(g);
             for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
             guide.draw(g, font, T, 8, 8, Math.min(width - 16, 190));
             light(g, mouseX, mouseY);
@@ -1558,7 +1782,8 @@ public class ShipEditorScreen extends Screen {
         if (!guide.on()) return;
         boolean broken = issues().stream().anyMatch(i -> i.error() && i.code() != FlightCheck.Code.DECK);
         boolean number = paintSlot < 0 && carried == null && mouseX >= 6 && mouseX < 6 + numbersW() && mouseY >= barY;
-        boolean painted = paintSlot < 0 && (design.hullPaint() != from.hullPaint() || design.trimPaint() != from.trimPaint());
+        boolean painted = paintSlot < 0 && (design.hullPaint() != from.hullPaint() || design.trimPaint() != from.trimPaint()
+                || design.glowPaint() != from.glowPaint() || !design.coats().equals(from.coats()));
         if (guide.see(design.modules().size(), new FirstShip.Sight(goal != null, carried != null && carried.module() != null, false, broken, number, painted, deckState().ready(), false)))
             rebuildWidgets();
     }
@@ -1631,7 +1856,7 @@ public class ShipEditorScreen extends Screen {
 
     /** Some of a ship's modules as a ship of their own, in its colours. */
     private static ShipLayout only(ShipLayout l, java.util.function.Predicate<Placed> which, boolean tools) {
-        return new ShipLayout(l.name(), l.modules().stream().filter(which).toList(), tools ? l.belt() : List.of(), l.hullPaint(), l.trimPaint());
+        return new ShipLayout(l.name(), l.modules().stream().filter(which).toList(), tools ? l.belt() : List.of(), l.hullPaint(), l.trimPaint(), l.glowPaint(), l.coats());
     }
 
     private void renderPreview(GuiGraphics g, float partialTick) {
@@ -1653,7 +1878,7 @@ public class ShipEditorScreen extends Screen {
         pvTop = 2;
         pvBottom = rowY - 2;
         if (paintSlot >= 0) {
-            int pickerX = Math.max(4, width - PaintPicker.W - 6), pickerY = Math.max(4, height - PaintPicker.H - 6);
+            int pickerX = Math.max(4, width - PaintPicker.W - 6), pickerY = Math.max(4 + PAINT_STRIP, height - PaintPicker.H - 6) - PAINT_STRIP;
             pvTop = 4;
             pvBottom = height - 10;
             // Beside the picker when there is room, else above it.
@@ -1691,7 +1916,30 @@ public class ShipEditorScreen extends Screen {
         // It moves over for a panel, and doesn't jump.
         float mid = (pvX0 + pvX1) / 2f;
         middle = Float.isNaN(middle) || Math.abs(mid - middle) < 0.5f || devHeld ? mid : middle + (mid - middle) * 0.25f;
+        float[] motion = testMotion();
+        ShipPreview.gear = motion[0];
+        ShipPreview.ramp = motion[1];
+        ShipClient.ShipRenderer.glowLevel = motion[2];
         view = ShipPreview.build(g, layers, plates, Math.round(middle), (pvTop + pvBottom) / 2 + 4, 0, 0, width, height, yaw, pitch, fitted * zoom, focus, speciesPaint(), pilot(partialTick));
+        ShipPreview.gear = ShipPreview.ramp = 0;
+        ShipClient.ShipRenderer.glowLevel = 1;
+    }
+
+    /**
+     * What Test plays, over and over until it is pressed again: the ramp closes, the engines light, the gear folds as if it
+     * took off, then it all comes back down. The gear, the ramp (0 down, 1 up) and how bright the engines are.
+     */
+    private float[] testMotion() {
+        if (testing <= 0) return new float[]{0, 0, 1};
+        double t = (net.minecraft.Util.getMillis() - testing) / 1000.0 % 6.0;
+        float ramp = (float) clamp01(t / 0.8) * (float) (1 - clamp01((t - 4.6) / 0.8));
+        float lit = 0.35f + 0.65f * (float) (clamp01((t - 0.6) / 0.6) * (1 - clamp01((t - 4.2) / 0.6)));
+        float gear = (float) (clamp01((t - 1.4) / 1.0) * (1 - clamp01((t - 3.4) / 1.0)));
+        return new float[]{gear, ramp, lit};
+    }
+
+    private static double clamp01(double v) {
+        return v < 0 ? 0 : v > 1 ? 1 : v;
     }
 
     /** The player's own creature in the cockpit, or null when there is none to see it in. */
@@ -2217,7 +2465,13 @@ public class ShipEditorScreen extends Screen {
         padAt = null;
         if (paintSlot >= 0) {
             if (super.mouseClicked(mx, my, button)) return true;
-            if (button == 0 && inPreview(mx, my) && picker != null && !picker.isMouseOver(mx, my)) orbiting = true;
+            if (button == 0 && inPreview(mx, my) && picker != null && !picker.isMouseOver(mx, my)) {
+                orbiting = true;
+                // A click that doesn't drag picks what to paint.
+                paintPress = true;
+                pressX = mx;
+                pressY = my;
+            }
             return orbiting;
         }
         // Offered by the flight check: a click on the ship takes it, one anywhere else does not.
@@ -2353,6 +2607,12 @@ public class ShipEditorScreen extends Screen {
     @Override
     public boolean mouseReleased(double mx, double my, int button) {
         orbiting = false;
+        if (paintSlot >= 0 && paintPress && button == 0) {
+            paintPress = false;
+            if (Math.abs(mx - pressX) < 3 && Math.abs(my - pressY) < 3) paintPick(mx, my);
+            return true;
+        }
+        paintPress = false;
         if (button >= 1 && rightDown) {
             boolean click = !moved && button == 1;
             rightDown = false;
@@ -2466,6 +2726,7 @@ public class ShipEditorScreen extends Screen {
                 case GLFW.GLFW_KEY_G -> { if (!copyModule()) toggle(1); return true; }
                 case GLFW.GLFW_KEY_C -> { toggle(2); return true; }
                 case GLFW.GLFW_KEY_J -> { openPaint(0); return true; }
+                case GLFW.GLFW_KEY_TAB -> { if (canWalk()) walk(); return true; }
                 case GLFW.GLFW_KEY_V -> { view(Angle.values()[(angle.ordinal() + 1) % Angle.values().length]); return true; }
                 case GLFW.GLFW_KEY_M -> { toggleMirror(); return true; }
                 case GLFW.GLFW_KEY_PAGE_UP -> { deck(1); return true; }

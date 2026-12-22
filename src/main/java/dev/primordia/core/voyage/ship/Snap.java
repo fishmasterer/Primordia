@@ -52,10 +52,10 @@ public final class Snap {
         if (some.isEmpty() || !l.modules().containsAll(some)) return Optional.empty();
         List<Placed> next = new ArrayList<>(l.modules());
         next.removeAll(some);
-        List<Placed> to = some.stream().map(p -> p.to(p.x() + dx, p.y() + dy, p.z() + dz, p.turn(), p.flip())).toList();
+        List<Placed> from = List.copyOf(some);
+        List<Placed> to = from.stream().map(p -> p.to(p.x() + dx, p.y() + dy, p.z() + dz, p.turn(), p.flip())).toList();
         for (Placed p : to) if (!l.shipClass().holds(p.x(), p.y(), p.z()) || next.stream().anyMatch(q -> q.at(p.x(), p.y(), p.z()))) return Optional.empty();
-        next.addAll(to);
-        ShipLayout out = new ShipLayout(l.name(), next, l.belt(), l.hullPaint(), l.trimPaint());
+        ShipLayout out = l.moved(from, to);
         return FlightCheck.loose(out).size() > FlightCheck.loose(l).size() ? Optional.empty() : Optional.of(out);
     }
 
