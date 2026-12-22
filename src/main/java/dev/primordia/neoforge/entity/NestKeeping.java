@@ -44,7 +44,7 @@ public final class NestKeeping {
         NestBlockEntity nest = Nests.home(owner);
         if (nest == null) return "you have no Nest";
         if (nest.getLevel() != c.level()) return "your Nest is in another dimension";
-        if (!nest.addResident(c.getUUID(), c.getName().getString())) return "your Nest is full (" + nest.residentCapacity() + " live there)";
+        if (!nest.addResident(c)) return "your Nest is full (" + nest.residentCapacity() + " live there)";
         BlockPos pos = nest.getBlockPos();
         if (c.distanceToSqr(Vec3.atCenterOf(pos)) > WALK_RANGE * WALK_RANGE) travel(c, pos);
         c.keepAt(pos, nest.radius());
@@ -58,7 +58,7 @@ public final class NestKeeping {
     @Nullable
     public static String settle(NestBlockEntity nest, CreatureEntity c) {
         if (nest.getLevel() != c.level()) return "that Nest is in another dimension";
-        if (!nest.addResident(c.getUUID(), c.getName().getString())) return "that Nest is full (" + nest.residentCapacity() + " live there)";
+        if (!nest.addResident(c)) return "that Nest is full (" + nest.residentCapacity() + " live there)";
         BlockPos pos = nest.getBlockPos();
         if (c.distanceToSqr(Vec3.atCenterOf(pos)) > WALK_RANGE * WALK_RANGE) travel(c, pos);
         c.keepAt(pos, nest.radius());
@@ -105,6 +105,7 @@ public final class NestKeeping {
             }
             return;
         }
+        at.refresh(c);
         if (c.getRestrictRadius() != at.radius()) c.restrictTo(nest, at.radius()); // the Nest went up a level, or just loaded
         LivingEntity t = c.getTarget();
         if (t != null && !near(nest, t, c.getRestrictRadius() + CHASE + 4)) c.setTarget(null);

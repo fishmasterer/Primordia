@@ -1,14 +1,13 @@
 """Per-menu skins for the Tidepool UI kit, so each menu fits its context instead of sharing one frame:
 
   specimen  the status screen: a naturalist's specimen card (cream paper, sepia ink rules, corner leaves)
-  nest      the Nest: woven twig border, soft down lining, speckled eggshell cards
   journal   the journal: tooled leather cover with cream stitching, ruled paper pages
   pool      the editor: a rock pool (wet basalt rim, barnacles, deep water with caustic light)
   camp      the team screen: tanned hide with a painted zigzag band and laced edges
 
 Each skin writes <skin>_panel, _card, _card_selected, _plate, _button, _button_hover, _button_primary,
 _button_disabled, _tab and _tab_selected into textures/gui/sprites/tidepool/. Palettes for the text that goes on
-them live in Tidepool.Theme. Run by make_ui.py.
+them live in Tidepool.Theme. The Nest's skin is in make_ui_nest.py. Run by make_ui.py.
 """
 import math
 
@@ -90,68 +89,6 @@ def specimen_card(w=24, h=24, selected=False):
             return mix(RUST, PAPER, 0.55)
         return None
     return build(w, h, 1, border, lambda x, y: paper(x, y, hexc("F6EDD6"), 5))
-
-
-# ---- nest ----------------------------------------------------------------------------------------------------
-TWIG_LT = hexc("A57C4E")
-TWIG = hexc("7C5A36")
-TWIG_DK = hexc("4E351F")
-DOWN = hexc("3A2B1E")
-EGG = hexc("ECE1C9")
-STRAW = hexc("E2B85A")
-
-
-def weave(x, y, d):
-    """Interlaced strands: diagonal bands that alternate over and under every 4 px."""
-    band = ((x + y) // 3) % 2
-    over = ((x - y) // 4) % 2
-    if band == over:
-        c = TWIG_LT if (x + y) % 3 == 0 else TWIG
-    else:
-        c = TWIG_DK if (x + y) % 3 != 1 else TWIG
-    if noise(x, y, 21) > 0.9:
-        c = shade(c, 1.15)
-    return c
-
-
-def down(x, y):
-    n = noise(x % 16, y % 16, 23)
-    c = shade(DOWN, 0.95 + n * 0.08)
-    if noise(x % 16, y % 16, 29) > 0.985:
-        c = shade(DOWN, 1.25)  # a soft feather fleck
-    return c
-
-
-def nest_panel(w=32, h=32):
-    def border(x, y, d, cx, cy, w, h):
-        if d == 0 or cx + cy <= 3:
-            return hexc("24180E")
-        if d <= 5:
-            return weave(x, y, d)
-        if d == 6:
-            return hexc("24180E")
-        if d == 7:
-            return shade(down(x, y), 0.75)
-        return None
-    img = build(w, h, 2, border, down)
-    # twig ends poking out of the weave at the corners
-    for (x, y) in ((1, 6), (2, 6), (6, 1), (6, 2), (w - 2, h - 7), (w - 3, h - 7), (w - 7, h - 2), (w - 7, h - 3)):
-        img.putpixel((x, y), TWIG_LT)
-    return img
-
-
-def egg(x, y, base=EGG, seed=31):
-    return base  # flat: text sits on these cards, so no texture at all
-
-
-def nest_card(w=24, h=24, selected=False):
-    def border(x, y, d, cx, cy, w, h):
-        if d == 0 or cx + cy <= 3:
-            return STRAW if selected else hexc("24180E")
-        if d == 1:
-            return STRAW if selected else (hexc("FFF7E6") if edge_lit(x, y, w, h, cx, cy) else hexc("C9B593"))
-        return None
-    return build(w, h, 2, border, egg)
 
 
 # ---- journal -------------------------------------------------------------------------------------------------
@@ -308,7 +245,6 @@ def camp_card(w=24, h=24, selected=False):
 SKINS = {
     # face, light edge, dark edge, outline, hover outline, primary face, primary light, primary dark, disabled face
     "specimen": (hexc("F6EDD6"), hexc("FFFFFF"), PAPER_DK, SEPIA, RUST, RUST, hexc("C8694E"), hexc("6E2C1C"), hexc("E2D6BB")),
-    "nest": (EGG, hexc("FFF7E6"), hexc("C9B593"), hexc("24180E"), STRAW, STRAW, hexc("F3D58A"), TWIG, hexc("6B5640")),
     "journal": (hexc("F7EFDC"), hexc("FFFFFF"), RULE, LEATHER_DK, MARGIN, LEATHER, hexc("7A5233"), LEATHER_DK, hexc("E4D8BC")),
     "pool": (hexc("13505A"), hexc("5FA9A6"), hexc("07262C"), hexc("0A1112"), FOAM, hexc("2FB3A2"), hexc("8FE6D9"), hexc("1B7F73"), hexc("1A3438")),
     "camp": (hexc("C99A68"), hexc("E2BB86"), HIDE_DK, LACE, OCHRE, PAINT_RED, hexc("A24A33"), hexc("4E1A10"), hexc("9C7A56")),
@@ -328,8 +264,8 @@ def flat_button(w, h, face, lt, dk, outline, ring=None, tex=None):
 
 
 def run():
-    panels = {"specimen": specimen_panel, "nest": nest_panel, "journal": journal_panel, "pool": pool_panel, "camp": camp_panel}
-    cards = {"specimen": specimen_card, "nest": nest_card, "journal": journal_card, "pool": pool_card, "camp": camp_card}
+    panels = {"specimen": specimen_panel, "journal": journal_panel, "pool": pool_panel, "camp": camp_panel}
+    cards = {"specimen": specimen_card, "journal": journal_card, "pool": pool_card, "camp": camp_card}
     for skin in SKINS:
         save(panels[skin](), skin + "_panel", 8)
         save(cards[skin](), skin + "_card", 4)

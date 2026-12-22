@@ -31,9 +31,14 @@ public record Theme(String prefix, int text, int muted, int head, int dna, int t
     /** Status card: cream paper, sepia ink, rust plate. */
     public static final Theme SPECIMEN = new Theme("specimen", 0xFF3B2A1A, 0xFF7A6448, 0xFFA4472E, 0xFF1F8A7C,
             0xFF3B2A1A, 0xFFE2D2AE, 0xFFFBEFD8, 0xFF3B2A1A, 0xFF7A6448, 0xFFB79E78);
-    /** Nest hub: woven twigs, down lining, eggshell cards. */
-    public static final Theme NEST = new Theme("nest", 0xFFF3E6CC, 0xFFBFA888, 0xFFE2B85A, 0xFF7FE3D4,
-            0xFF24180E, 0xFF2A1E14, 0xFF3A2B1E, 0xFF2A1E12, 0xFF6E5034, 0xFF7C5A36);
+    /** Nest: a woven straw rim round a night hollow, eggshell cards, straw gold for what is picked (tools/art/make_ui_nest.py). */
+    public static final Theme NEST = new Theme("nest", 0xFFF4EBD6, 0xFF8FA6AB, 0xFFF2C14E, 0xFF7FE3D4,
+            0xFF091216, 0xFF24404B, 0xFF3A2606, 0xFF2B2118, 0xFF7B6A55, 0xFFD3C4A0);
+    /** Button faces on the Nest's night panel: the one ember button (Evolve) and the quiet dark ones. No panel or card of their own. */
+    public static final Theme NEST_EMBER = new Theme("nest_ember", 0xFFF4EBD6, 0xFF8FA6AB, 0xFFF2C14E, 0xFF7FE3D4,
+            0xFF091216, 0xFF24404B, 0xFF2B1206, 0xFF2B1206, 0xFF9A7F70, 0xFFD3C4A0);
+    public static final Theme NEST_NIGHT = new Theme("nest_night", 0xFFF4EBD6, 0xFF8FA6AB, 0xFFF2C14E, 0xFF7FE3D4,
+            0xFF091216, 0xFF24404B, 0xFFF4EBD6, 0xFFF4EBD6, 0xFF6F878C, 0xFF2E4C58);
     /** Journal: stitched leather and ruled pages. */
     public static final Theme JOURNAL = new Theme("journal", 0xFF2E2A3A, 0xFF7B6E5C, 0xFF7A3B2A, 0xFF1F8A7C,
             0xFF5A3A22, 0xFFE6D9B8, 0xFFF2E8D0, 0xFF2E2A3A, 0xFF7B6E5C, 0xFFC98C7C);
@@ -92,6 +97,11 @@ public record Theme(String prefix, int text, int muted, int head, int dna, int t
             default -> primary ? "button_primary" : "button";
         };
         blit(g, s, x, y, w, h);
+    }
+
+    /** Headings on a card: this skin's heading colour, or a dark one where that is too pale for its cards. */
+    public int cardHead() {
+        return this == NEST ? 0xFF4A2616 : head;
     }
 
     /** Text colour for a button label. */
@@ -168,7 +178,7 @@ public record Theme(String prefix, int text, int muted, int head, int dna, int t
         blit(g, "card", x, y, w, h);
         for (int i = 0; i < lines.size(); i++) {
             String l = lines.get(i);
-            int c = i == 0 ? head : l.startsWith("+") ? 0xFF4FA25E : l.startsWith("-") ? 0xFFC24F35 : cardText;
+            int c = i == 0 ? cardHead() : l.startsWith("+") ? 0xFF4FA25E : l.startsWith("-") ? 0xFFC24F35 : cardText;
             g.drawString(font, l, x + 6, y + 5 + i * 10, c, false);
         }
         g.pose().popPose();

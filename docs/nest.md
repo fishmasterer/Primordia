@@ -15,3 +15,17 @@ https://claude.ai/artifact/BYR5hSsrvKFkVpKR7vAvM6). Built in steps; this file gr
 - `Jobs.rate(body)` works on both sides. Draw pips only through `client/ui/WorkPips`: the Look card, the journal's
   species page (met and seen) and the editor's summary use it.
 - `NestRoles.bestAt` sorts creatures by a role, for the storage page's "Best at" row.
+
+## The Nest screen
+
+- Five tabs: Nest, Work, Creatures, Stores and Nests. At a camp (a founded Totem stands on the Nest) the frame wears
+  the Totem's style, Work and Stores are left to the Totem's own tabs, and Tribe goes there. `client/NestFrame` holds
+  the frame, the tabs and the shared pieces; each tab is its own screen, and the server sends each one's payload.
+- `NestScreen` (`OpenNestPayload`), `CreaturesScreen` (`OpenCreaturesPayload`), `NestsScreen` (`OpenNestsPayload`).
+  Work and Stores open `NestSoonScreen` until their steps are built.
+- The skin comes from `tools/art/make_ui_nest.py`: panel, cards, wells, slates, role medals, the dusk scene in a back
+  and a front layer (creatures are drawn live between them), and one small picture for each kind of country.
+- `nest/Resident` is what a Nest remembers of each creature living there: id, name and body. `NestKeeping.check`
+  refreshes it while the creature is loaded, the Nest block saves it, and `NestLedger` keeps a copy, so the Nests tab
+  can show a far Nest without loading it.
+- `nest/NestList` builds the Nests tab and answers its Make Home (`ChooseHomePayload`), which works at any distance.

@@ -1937,7 +1937,7 @@ public class JournalScreen extends Screen {
         return whereFromHere(n.dimension(), n.x(), n.z());
     }
 
-    private String whereFromHere(String dimension, int x, int z) {
+    static String whereFromHere(String dimension, int x, int z) {
         var p = Minecraft.getInstance().player;
         if (p == null) return "";
         if (!p.level().dimension().location().toString().equals(dimension)) return dimensionName(dimension);
@@ -2112,14 +2112,11 @@ public class JournalScreen extends Screen {
         drawWrapped(g, Tidepool.tr(snap.companions().isEmpty() ? "journal.pack.empty" : "journal.pack.with_you_text"), pageX(), y, pageW(), T.text());
     }
 
-    /** One of your Nests: where it is, which way and how far, its food store and who waits or lives there. */
+    /** One of your Nests: where it is, which way and how far, and who lives there. The rest is on the Nest's own Nests tab. */
     private void drawNest(GuiGraphics g, JournalPages.NestRow n) {
         int y = pageTitle(g, Tidepool.tr(n.home() ? "journal.nests.home" : "journal.nests.nest"), dimensionName(n.dimension()));
         y = fact(g, Tidepool.tr("journal.nests.at"), n.x() + ", " + n.y() + ", " + n.z(), y, T.text());
         y = fact(g, Tidepool.tr("journal.nests.from_here"), whereFromHere(n), y, T.text());
-        y = fact(g, Tidepool.tr("journal.nests.food"), n.food() + " / " + n.foodCapacity(), y, T.text());
-        T.bar(g, pageX(), y, pageW(), n.foodCapacity() <= 0 ? 0 : n.food() / (double) n.foodCapacity(), GOOD_INK);
-        y += 8;
         y = fact(g, Tidepool.tr("journal.nests.level"), Tidepool.tr("journal.nests.level_value", n.level(), n.radius()), y, T.text());
         y = fact(g, Tidepool.tr("journal.nests.living"), n.residents().size() + " / " + n.residentCapacity(), y, T.text());
         if (!n.residents().isEmpty()) {
