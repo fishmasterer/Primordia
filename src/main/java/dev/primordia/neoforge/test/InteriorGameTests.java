@@ -126,6 +126,10 @@ public class InteriorGameTests {
 
             s.setOnGround(false);
             helper.assertTrue(p.startRiding(s, true) && Interiors.enter(p, s) && inside(p, plot) && !p.isPassenger() && s.isAlive(), "In again from the seat, in flight");
+            Rooms.Corner corner = Rooms.corner(plot);
+            Rooms.Entry helm = Rooms.of(s.design()).posts().helm();
+            double off = p.position().distanceTo(new Vec3(corner.x() + helm.x(), corner.y() + Math.floor(helm.y()), corner.z() + helm.z()));
+            helper.assertTrue(off < 1.1 && rooms(p).noCollision(p), "They stand up behind the pilot's seat: " + off);
             helper.assertTrue(((ChestBlockEntity) in.getBlockEntity(spot(p, plot))).getItem(0).getCount() == 5, "To what was left there");
             helper.assertTrue(Interiors.leave(p, false), "And out");
             Jumps.forTestsRemountNow(p.server);

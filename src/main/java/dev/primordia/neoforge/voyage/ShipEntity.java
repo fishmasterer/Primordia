@@ -9,6 +9,7 @@ import dev.primordia.core.voyage.ship.ShipBody;
 import dev.primordia.core.voyage.ship.ShipJob;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.core.voyage.ship.ShipStats;
+import dev.primordia.core.voyage.ship.SteerRules;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.voyage.space.Deep;
 import net.minecraft.core.NonNullList;
@@ -93,6 +94,39 @@ public class ShipEntity extends LivingEntity {
     public static BooleanSupplier climbKey = () -> false;
     /** Set by the client: whether no screen is open (so the chart isn't asked for over itself). */
     public static BooleanSupplier noScreen = () -> false;
+
+    /** What a ship asks of the pilot at this computer. */
+    public interface Helm {
+        /** Whether the ship comes round to where they look; else the side keys turn it and their view goes with it. */
+        boolean byView();
+
+        /** Whether they look about now, without steering. */
+        boolean looking();
+
+        /** How far down they mean to fly, in degrees. */
+        float pitch(Player p);
+    }
+
+    /** Set by the client; the server never asks. */
+    public static Helm helm = new Helm() {
+        @Override
+        public boolean byView() {
+            return false;
+        }
+
+        @Override
+        public boolean looking() {
+            return false;
+        }
+
+        @Override
+        public float pitch(Player p) {
+            return p.getXRot();
+        }
+    };
+    /** Client side: how far the ship turned last tick, and how far the side keys swing the pilot's view in this one. */
+    private double turning, swing;
+
     /** Client side: the tick after which holding climb at the clouds may ask for the chart again. */
     private int askAgain;
 
@@ -719,7 +753,14 @@ public class ShipEntity extends LivingEntity {
     protected void positionRider(Entity passenger, MoveFunction move) {
         super.positionRider(passenger, move);
         float turned = getYRot() - lastYaw;
-        if (turned != 0 && passenger != getControllingPassenger()) {
+        if (passenger instanceof LivingEntity body) body.setYBodyRot(getYRot());
+        if (passenger instanceof Player) {
+            // The pilot's own view goes with the nose, or ahead of it. Everyone else's is theirs: a turn never drags it.
+            if (!level().isClientSide || !isControlledByLocalInstance() || passenger != getControllingPassenger()) return;
+            turned = helm.byView() && !helm.looking() ? (float) swing : turned;
+            swing = 0;
+        }
+        if (turned != 0) {
             passenger.setYRot(passenger.getYRot() + turned);
             passenger.setYHeadRot(passenger.getYHeadRot() + turned);
         }
@@ -734,8 +775,21 @@ public class ShipEntity extends LivingEntity {
 
     @Override
     protected void tickRidden(Player p, Vec3 in) {
-        if (docked() != 0) return;
-        float yaw = getYRot() - (float) (in.x * stats.turn() * powered().speed() / 20);
+        swing = 0;
+        // The pilot's own game turns the ship and tells the server, as it does where the ship goes.
+        if (docked() != 0 || !level().isClientSide) {
+            turning = 0;
+            return;
+        }
+        double cap = stats.turn() * powered().speed() / 20;
+        if (!helm.byView() || helm.looking()) turning = SteerRules.keys(turning, -in.x, cap);
+        else {
+            swing = -in.x * cap;
+            // On the ground they look round freely until they take off.
+            boolean stands = onGround() && in.z <= 0 && !climbKey.getAsBoolean();
+            turning = stands ? SteerRules.keys(turning, -in.x, cap) : SteerRules.turn(turning, p.getYRot() + swing - getYRot(), cap);
+        }
+        float yaw = getYRot() + (float) turning;
         setYRot(yaw);
         yBodyRot = yaw;
         yHeadRot = yaw;
@@ -858,7 +912,7 @@ public class ShipEntity extends LivingEntity {
         boolean deep = Deep.is(level());
         if (getControllingPassenger() instanceof Player p) {
             boolean climb = level().isClientSide && climbKey.getAsBoolean();
-            double[] want = VoyageRules.wanted(input.z, climb, getYRot(), p.getXRot(), fullSpeed(deep));
+            double[] want = VoyageRules.wanted(input.z, climb, getYRot(), level().isClientSide ? helm.pitch(p) : p.getXRot(), fullSpeed(deep));
             next = VoyageRules.ease(now, want);
             // Holding climb above the clouds asks for the chart again (it opens by itself once a climb). Ships that fly in space have a key for it.
             if (climb && !Deep.on() && getY() >= dev.primordia.core.voyage.PlanetRules.CHART_ALTITUDE && tickCount >= askAgain
@@ -895,6 +949,7 @@ public class ShipEntity extends LivingEntity {
         for (ShipHitBox b : boxes) b.follow();
         if (level().isClientSide) {
             moveGear();
+            tip();
             return;
         }
         if (unsettled) settle();
@@ -921,6 +976,28 @@ public class ShipEntity extends LivingEntity {
         rampWas = ramp;
         gear = net.minecraft.util.Mth.approach(gear, high ? 1 : 0, first ? 1 : GEAR_SPEED);
         ramp = net.minecraft.util.Mth.approach(ramp, onGround() ? 0 : 1, first ? 1 : GEAR_SPEED);
+    }
+
+    private float nose, noseWas, bank, bankWas;
+
+    /** Raises the nose in a climb and leans into a turn, each a little at a time. */
+    private void tip() {
+        double up = getY() - yo, along = Math.hypot(getX() - xo, getZ() - zo);
+        boolean flies = !onGround() && docked() == 0;
+        noseWas = nose;
+        bankWas = bank;
+        nose += ((flies ? (float) Math.toDegrees(Math.atan2(up, Math.max(0.15, along))) * 0.4f : 0) - nose) * 0.15f;
+        bank += ((flies ? net.minecraft.util.Mth.clamp(net.minecraft.util.Mth.wrapDegrees(getYRot() - yRotO) * 5, -24, 24) : 0) - bank) * 0.15f;
+    }
+
+    /** How far its nose is up, in degrees. */
+    public float nose(float partial) {
+        return net.minecraft.util.Mth.lerp(partial, noseWas, nose);
+    }
+
+    /** How far it leans to its right, in degrees. */
+    public float bank(float partial) {
+        return net.minecraft.util.Mth.lerp(partial, bankWas, bank);
     }
 
     /** How far the gear is folded up, 0 to 1. */

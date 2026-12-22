@@ -25,10 +25,13 @@ go from round someone has a line in the table below and a check in `InteriorGame
 
 `Rooms.of` (pure) turns a design into its rooms.
 
-- Cockpits, cabins, bay doors, holds, pens, reactors, engine stations and docking collars are rooms. Every other module is solid.
+- Cockpits, cabins, bay doors, holds, pens, reactors, engine stations and docking collars are rooms. Every other module is
+  solid, unless it is the only way between two of them.
 - A cell is 5 by 4 by 5 blocks and shares its walls with its neighbours, so 4 by 3 by 4 are free. Neighbours of one kind are
   one open room. Others have a doorway two wide and three high, and a ladder leads to a room above. Players
   are creatures of 0.5 to 2.5 blocks, so every way through has to fit the tallest: a game test walks both.
+- A room joined to the rest only by a truss, a tank, an engine or the like has a passage through that, two wide, by the shortest
+  way (`Rooms.walked`); one that goes up is a shaft with a ladder. So nobody is shut out of their cockpit.
 - Only rooms that can be walked to from a bay door are there. `ShipyardTests.rooms` walks through every starter and every
   ship an empire sells.
 
@@ -84,7 +87,7 @@ page depends on it, and nothing of it is saved.
   sound of a door. The game's loading screen never shows on the way in or out (`RideClient.Dark` stands in its place, and is
   black for as long as the rooms take to arrive). A door that is shut says so and stays light.
 - You go on looking the way you did: into the ship as you came to its door, and away from it as you step out before it. From a
-  seat you come in by the door.
+  seat you stand up a step behind it, turned to the rest of the ship, or come in by the door where there is no room for you.
 - **It leans**: the whole view outside tips as the ship turns (up to 14 degrees), climbs and dives (up to 12), and comes back level bit by
   bit (`RideRules.lean`). The client works it out from how the ship moves. `shipLeans = false` in `primordia-client.toml` turns it off.
 - **The screens** (`PanelRenderer`) are drawn by each client from what it is told of the flight and, for the map, from the land below.
