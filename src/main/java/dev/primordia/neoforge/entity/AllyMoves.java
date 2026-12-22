@@ -105,7 +105,7 @@ final class AllyMoves {
             case ROAR -> {
                 c.moves().roar();
                 if (live && t instanceof CreatureEntity big)
-                    big.addStagger(StaggerRules.capacity(big.getMaxHealth()) * StaggerRules.ROAR_SHARE);
+                    big.addStagger(big.staggerCapacity() * StaggerRules.ROAR_SHARE);
             }
             case MAUL -> {
                 if (live && inCone(t, s.kind)) {
@@ -126,7 +126,7 @@ final class AllyMoves {
     /** A charge ran into its target: knocks an ordinary body down, or fills a quarter of a big one's stagger bar. */
     void chargeHit(LivingEntity t) {
         if (t instanceof CreatureEntity ce && ce.staggers()) {
-            ce.addStagger(StaggerRules.capacity(ce.getMaxHealth()) * SignatureMoves.CHARGE_STAGGER_SHARE);
+            ce.addStagger(ce.staggerCapacity() * SignatureMoves.CHARGE_STAGGER_SHARE);
         } else if (t instanceof CreatureEntity ce) {
             ce.combat().stun(SignatureMoves.CHARGE_KNOCKDOWN_TICKS);
         } else {
