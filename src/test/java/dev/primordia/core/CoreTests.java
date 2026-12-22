@@ -2126,7 +2126,7 @@ public final class CoreTests {
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/parts"))) {
             for (var f : files.toList()) {
                 String json = java.nio.file.Files.readString(f);
-                if (planetPart(json)) continue; // a planet's family is Voyage's reward, outside the home world's DNA budget
+                if (planetPart(json) || json.contains("parts/kit_home_")) continue; // so is a home body: a form, free and not found, // a planet's family is Voyage's reward, outside the home world's DNA budget
                 int c = jsonInt(json, "complexity"), cost = jsonInt(json, "cost");
                 total += cost;
                 if (json.contains("\"starter\"")) continue;
@@ -3226,7 +3226,7 @@ public final class CoreTests {
         // Every stat part has three tiers; ears, antennae, barbels, eyes and head and torso forms have none (tiers spec).
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/parts"))) {
             var all = files.filter(f -> f.toString().endsWith(".json")).toList();
-            var looks = java.util.regex.Pattern.compile("(antennae|detail_antennae|chin_barbels|ear_plates|ears_.*|eyes_.*|head_.*|torso_.*)\\.json");
+            var looks = java.util.regex.Pattern.compile("(antennae|detail_antennae|chin_barbels|ear_plates|ears_.*|eyes_.*|head_.*|torso_.*|kit_home_.*)\\.json");
             boolean right = true;
             int tiered = 0;
             for (var f : all) {
