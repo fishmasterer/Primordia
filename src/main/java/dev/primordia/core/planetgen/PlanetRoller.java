@@ -41,7 +41,7 @@ public final class PlanetRoller {
             Draft draft = new Draft(StampField.mix(seed + i * 0x9E3779B97F4A7C15L));
             // Turned by the star too, so a look that comes round again a few stars on wears other colours.
             draft.palette = look.palettes().get(Math.floorMod(turn, look.palettes().size()));
-            RolledPlanet p = write(draft, look, climate);
+            RolledPlanet p = write(draft, look, climate, true);
             double alike = near.stream().mapToDouble(p::likeness).max().orElse(0);
             boolean twin = alike >= RolledPlanet.TWIN;
             // The cheap question first: a twin is not worth judging unless nothing better turns up.
@@ -100,13 +100,45 @@ public final class PlanetRoller {
         return p;
     }
 
-    /** One roll of a look, unjudged. */
+    /** One roll of a look, unjudged, with the regions it was written with. */
     static RolledPlanet write(Draft d, Look look, Climate climate) {
+        return write(d, look, climate, false);
+    }
+
+    /** @param mix whether some of its regions may be another look's */
+    private static RolledPlanet write(Draft d, Look look, Climate climate, boolean mix) {
+        compose(d, look);
+        if (mix && !look.kind().equals(PlanetLooks.ANOMALY)) mix(d, look, climate);
+        return d.done(look.kind(), look.name(), climate, look.air());
+    }
+
+    /** How often a region that could be another look's is. */
+    private static final double MIXED = 0.65;
+
+    /**
+     * Two planets of one look would have the same three kinds of ground. So a region that isn't tied to its look's own
+     * shapes is often one from another look that suits the climate instead. Its rolls are its own: the rest of the
+     * planet is the same either way.
+     */
+    private static void mix(Draft d, Look look, Climate climate) {
+        Draft rolls = new Draft(StampField.mix(d.seed ^ 0x1F83D9ABFB41BD6BL));
+        List<Look> others = PlanetLooks.ALL.stream().filter(l -> l != look && l.air() == look.air() && l.climates().contains(climate) && !l.kind().equals(PlanetLooks.ANOMALY)).toList();
+        for (int slot : d.loose()) {
+            if (rolls.roll() >= MIXED) continue;
+            for (int i = 0; i < 8 && !others.isEmpty(); i++) {
+                Look other = rolls.pick(others);
+                Draft from = new Draft(StampField.mix(d.seed ^ slot * 31 + i + 1));
+                compose(from, other);
+                if (!from.loose().isEmpty() && d.borrow(slot, from, rolls.pick(from.loose()))) break;
+            }
+        }
+    }
+
+    private static void compose(Draft d, Look look) {
         if (d.palette == null) d.palette = d.pick(look.palettes());
         int[] air = d.pick(look.skies());
         d.sky = air[0];
         d.fog = air[1];
         look.write().accept(d);
-        return d.done(look.kind(), look.name(), climate, look.air());
     }
 }

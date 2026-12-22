@@ -37,6 +37,9 @@ with `Draft.region`, giving it a palette, an air to lean towards, where it lies,
 
 - **Where.** Any mix of: in patches a few minutes' walk wide, above or below a height, round a layer's stamps, or over
   the whole field a layer stands in. The first region that holds a spot wins, and the look's own ground is the rest.
+- **Shared.** A region that lies in patches anywhere, tied to no height or layer, is in a pool. When a planet is rolled,
+  each such region of its look is, two times in three, one from another look with the same air that suits the climate
+  (`PlanetRoller.mix`, `Draft.borrow`). It takes the planet's sea, cliffs and air. Anomalies keep their own.
 - **What changes.** The ground's blocks, the cliffs' bands, rocks, plants, sky, fog and water. Stamps swap the planet's
   own colours for the region's (`Region.swaps`). The shape of the land and the creatures do not change.
 - **Adding or changing one moves nothing else.** A region's rolls are its own, so the ground outside it stays the same.
