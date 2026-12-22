@@ -125,6 +125,19 @@ public final class Climates {
             w.climate = from.raisedTo(old).withRooted(old);
             d.setDirty();
         }
+        // Saves from before levels were measured as one distance: a corner that counted then keeps its level, and a
+        // planet that began at T1 still begins there.
+        if (Climate.start(w.climate.airStart(), w.climate.heatStart()).level() == 0) {
+            Climate fresh = begin(server, planetId);
+            if (fresh.level() > 0) {
+                w.climate = w.climate.withStarts(fresh.airStart(), fresh.heatStart());
+                d.setDirty();
+            }
+        }
+        if (w.climate.level() < w.stage.ordinal()) {
+            w.climate = w.climate.raisedTo(w.stage.ordinal());
+            d.setDirty();
+        }
         if (w.day < 0) w.day = WorldClock.day(server);
         return w;
     }

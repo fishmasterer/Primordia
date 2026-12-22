@@ -21,9 +21,12 @@ in the project's `research/voyage.md`, "Empires and spice". Every name here is a
   store of 16 (see `docs/colonies.md`). Use the Outpost block to collect it or to set its route to a post.
 - Every made planet grows one of the seven spices, rolled from the world seed and its address; dearer ones on fewer.
 - A Trade Post also sells 4 lots a day of its own planet's spice.
-- A post pays `base x demand x drift x glut` (`SpiceRules`): half on the planet where it grows, a quarter more for
-  each ring between, half as much again if its empire craves it, a daily drift of a quarter either way, a tenth
-  less for each lot sold there lately (floor 40%, clearing by a third each dawn), a quarter more for an ally.
+- As in Spore, each post buys only three spices, never its own, each at one of ten steps from 0.6 to 3 times its
+  worth, drawn from the world seed and fixed for the world (`SpiceRules.wants`). Shop around for the post that pays
+  three times. On top of Spore: the craved spice is always one of the three, at half as much again; a daily drift of
+  a tenth either way; a tenth less for each lot sold there lately (floor 40%, clearing by a third each dawn); a
+  quarter more for an ally. A post asks half its spice's worth (with the drift) for its own spice.
+- A colony's route can only be set to a post that buys its spice.
 - The first sale of each spice pays 40 DNA. Later sales pay credits only.
 
 ## Credits

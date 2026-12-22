@@ -33,6 +33,8 @@ public final class ImpressEncounter {
     private Taste.Wish wish;
     private long wishEnds;
     private boolean answered, foodGiven;
+    /** Who has answered the wish shown now: as Spore's charm adds up from everyone on a side, each teammate may answer it once. */
+    private final java.util.Set<UUID> answeredBy = new java.util.HashSet<>();
     private int misses, foodGifts;
     private final Map<UUID, Long> snubbedUntil = new HashMap<>();
 
@@ -112,26 +114,32 @@ public final class ImpressEncounter {
             }
             return;
         }
-        ServerPlayer p = level.getEntitiesOfClass(ServerPlayer.class, c.getBoundingBox().inflate(SocialRules.RANGE * 2),
-                o -> o.getUUID().equals(player)).stream().findFirst().orElse(null);
-        if (p == null || !Social.inStance(p) || p.distanceTo(c) > SocialRules.RANGE * 1.5) { end(c); return; }
+        // Everyone of the starter's side who is in stance close by takes part, as Spore's charm adds up from a whole side.
+        // It goes on while any of them stays; it watches the starter while they are there.
+        java.util.List<ServerPlayer> side = level.getEntitiesOfClass(ServerPlayer.class, c.getBoundingBox().inflate(SocialRules.RANGE * 2),
+                o -> includes(o) && Social.inStance(o) && !o.isSpectator() && o.distanceTo(c) <= SocialRules.RANGE * 1.5);
+        if (side.isEmpty()) { end(c); return; }
+        ServerPlayer p = side.stream().filter(this::isWith).findFirst().orElse(side.get(0));
         c.getNavigation().stop();
         c.getLookControl().setLookAt(p);
         if (c.tickCount % 20 == 0) {
-            if (p.isSprinting()) { // rushing at it spooks it
-                rapport += SocialRules.SPRINT_SPOOK;
-                misses++;
-                if (failed(c, p, now)) return;
-                sync(c, taste(c));
-            } else if (p.isShiftKeyDown()) { // the calm way: it warms to you while you keep still
-                rapport += (int) Math.max(1, Math.round(SocialRules.CALM_PER_SECOND * c.rank().impressGain));
-                if (c.tickCount % 60 == 0) level.sendParticles(ParticleTypes.HAPPY_VILLAGER, c.getX(), c.getY() + c.getBbHeight() + 0.3, c.getZ(), 2, 0.2, 0.1, 0.2, 0);
-                if (rapport >= SocialRules.RAPPORT_GOAL) { succeed(c, p); return; }
-                sync(c, taste(c));
+            boolean calm = false;
+            for (ServerPlayer o : side) {
+                if (o.isSprinting()) { // rushing at it spooks it
+                    rapport += SocialRules.SPRINT_SPOOK;
+                    misses++;
+                    if (failed(c, o, now)) return;
+                } else if (o.isShiftKeyDown()) { // the calm way: it warms to each of you while you keep still
+                    rapport += (int) Math.max(1, Math.round(SocialRules.CALM_PER_SECOND * c.rank().impressGain));
+                    calm = true;
+                }
             }
+            if (calm && c.tickCount % 60 == 0) level.sendParticles(ParticleTypes.HAPPY_VILLAGER, c.getX(), c.getY() + c.getBbHeight() + 0.3, c.getZ(), 2, 0.2, 0.1, 0.2, 0);
+            if (rapport >= SocialRules.RAPPORT_GOAL) { succeed(c, starter(p)); return; }
+            sync(c, taste(c));
         }
         if (now >= wishEnds) {
-            if (!answered && !p.isShiftKeyDown()) {
+            if (!answered && side.stream().noneMatch(ServerPlayer::isShiftKeyDown)) {
                 rapport += SocialRules.NO_ANSWER;
                 misses++;
                 if (failed(c, p, now)) return;
@@ -197,6 +205,10 @@ public final class ImpressEncounter {
         if (!(c.level() instanceof ServerLevel level) || c.isTame() || c.genome().isEmpty()
                 || dev.primordia.neoforge.civ.influence.Visitors.isVisitor(c)) return Opening.REFUSED;
         if (isWith(p)) return Opening.STARTED;
+        if (active() && includes(p)) {
+            say(p, "You join in with " + c.getName().getString() + ". Answer its wishes too: your displays add up.");
+            return Opening.STARTED;
+        }
         if (active()) {
             say(p, c.getName().getString() + " is busy with someone else.");
             return Opening.REFUSED;
@@ -223,6 +235,7 @@ public final class ImpressEncounter {
         wish = taste.nextWish(new java.util.Random(c.getRandom().nextLong()), foodGiven);
         wishEnds = now + SocialRules.WISH_TICKS;
         answered = false;
+        answeredBy.clear();
         if (player != null) dev.primordia.neoforge.voice.Voices.ask(c, wish.display());
         sync(c, taste);
     }
@@ -233,18 +246,20 @@ public final class ImpressEncounter {
 
     /** A display key pressed by the player this creature is watching. */
     public void answer(CreatureEntity c, ServerPlayer p, Display d, int power) {
-        if (!includes(p) || wish == null || answered) return;
+        if (!includes(p) || wish == null || !answeredBy.add(p.getUUID())) return;
         Taste taste = taste(c);
         ServerLevel level = (ServerLevel) c.level();
         if (wish.display().isPresent() && wish.display().get() == d) {
             rapport += SocialRules.match(SocialRules.quality(power, taste.power()), taste.likes(d), c.rank().impressGain);
             misses = 0;
+            boolean first = !answered;
             answered = true;
             level.playSound(null, c.blockPosition(), PrimordiaSounds.IMPRESSED.get(), c.getSoundSource(), 0.6f, 1.0f + rapport / 200f);
             dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.HAPPY);
             level.sendParticles(ParticleTypes.HEART, c.getX(), c.getY() + c.getBbHeight() + 0.3, c.getZ(), 2, 0.2, 0.1, 0.2, 0);
             if (rapport >= SocialRules.RAPPORT_GOAL) { succeed(c, starter(p)); return; }
-            wishEnds = Math.min(wishEnds, level.getGameTime() + 20); // a short pause, then the next wish
+            // A short pause, then the next wish: long enough for a teammate to answer the same one.
+            if (first) wishEnds = Math.min(wishEnds, level.getGameTime() + SocialRules.TEAM_PAUSE_TICKS);
         } else {
             rapport += SocialRules.wrong(taste.dislike() == d);
             misses++;

@@ -16,12 +16,17 @@ Voyage's planets, once somebody lives on them. Rules without Minecraft are in `c
 
 ## Levels
 
-| Level | Gauges within | Rows | Colonies | Lots | Hazards |
-| --- | --- | --- | --- | --- | --- |
-| T0 Barren | | 0 | 1 | | full speed |
-| T1 Sheltered | 30 of 50 | 1 | 1 | | half |
-| T2 Settled | 20 | 2 | 2 | +1 | a quarter |
-| T3 Living | 10 | 3 | 3 | +2 | none |
+| Level | Distance under | Rows | Colonies | Buildings each | Lots | Hazards |
+| --- | --- | --- | --- | --- | --- | --- |
+| T0 Barren | | 0 | 1 | 4 | | full speed |
+| T1 Sheltered | 30 | 1 | 1 | 6 | | half |
+| T2 Settled | 20 | 2 | 2 | 8 | +1 | a quarter |
+| T3 Living | 10 | 3 | 3 | 10 | +2 | none |
+
+- As in Spore, the level counts one distance: the straight line from (air 50, heat 50) to the two gauges, so the
+  levels are circles. A save from before this keeps the level it had: its gauges are moved in just far enough.
+- As Spore caps a colony's buildings by its planet's level, a colony may have 4, 6, 8 or all 10 of its plots built.
+  Buildings raised before a planet fell stay; only new plans wait.
 
 - One climate and one level for a planet, shared by every team, saved in `primordia_voyage` under `Climates`.
 - Story planets start at fixed gauges (`Climate.STORY`); a made planet's follow from its hazards.

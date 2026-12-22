@@ -120,8 +120,8 @@ public final class EmpireGameTests {
             helper.assertTrue(EmpireRealms.Data.get(server).firstContact(id).isPresent(), "And the first of anyone's");
 
             // A pact, and a tenth more for every lot.
-            Spice sold = Spice.EMBERPEPPER;
             stand(p, town, id, 40, Stance.NEUTRAL);
+            Spice sold = Empires.wants(server, place).iterator().next(); // each post buys three spices
             int before = Empires.pays(server, town.id(), place, sold);
             helper.assertTrue(Empires.act(p, place, "pact", "", false) && !Empires.act(p, place, "pact", "", false), "One trade pact at 40");
             helper.assertTrue(Empires.pays(server, town.id(), place, sold) >= before, "A pact pays no less: " + before);
