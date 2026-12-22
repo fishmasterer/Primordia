@@ -135,7 +135,7 @@ final class EmpireCommands {
                                 })))
                                 .then(Commands.literal("ship").then(Commands.argument("empire", StringArgumentType.string()).suggests(EMPIRES).executes(c -> {
                                     String id = StringArgumentType.getString(c, "empire");
-                                    return Empires.get(id).flatMap(e2 -> join(c.getSource(), e2)).isPresent()
+                                    return Empires.get(id).flatMap(e2 -> join(c.getSource(), id, e2)).isPresent()
                                             ? ok(c.getSource(), "It comes down beside you.") : fail(c.getSource(), "No such empire: " + id);
                                 })))
                                 .then(Commands.literal("cordon").executes(c -> {
@@ -172,8 +172,8 @@ final class EmpireCommands {
                                 })))));
     }
 
-    private static Optional<EmpireShips.AllyShip> join(CommandSourceStack s, Empire e) {
-        return s.getPlayer() == null ? Optional.empty() : EmpireShips.join(s.getPlayer(), e);
+    private static Optional<EmpireShips.AllyShip> join(CommandSourceStack s, String id, Empire e) {
+        return s.getPlayer() == null ? Optional.empty() : EmpireShips.join(s.getPlayer(), id, e);
     }
 
     /** Where an empire can be hailed: its home star, the first post it runs, or your own town. */

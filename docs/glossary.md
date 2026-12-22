@@ -68,6 +68,10 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Companion | One creature in your pack | pet |
 | Storage | Befriended creatures packed away beyond your pack, up to 60, shared by all your Nests | herd (old word), box, bank |
 | Resident | A creature living around one of your Nests, roaming its radius | |
+| Role | What a resident works at: Guard, Hauler, Gatherer, Hunter, Builder, Scout or Healer; the Nest's level opens them (a tribe's are jobs) | profession, task |
+| Nest store | The Nest's own item slots on its Stores tab; the food store beside it is a gauge | inventory, warehouse |
+| Work pips | One to three marks for how good a body is at a role | stars, skill level |
+| Auto | Nest residents without a pinned role share out what the Nest lacks | |
 | Nest level | 1 to 5, bought at the Nest (Grow Nest) with DNA and vanilla materials; sets how many live there and how far they roam. Each evolution level unlocks one | tier, upgrade |
 | Home Nest | The one Nest you chose with Make Home (your first, until you choose); your other Nests stay a level below it | main base |
 | Camp | Your home Nest with the tribe's Totem standing on it; its residents are the tribe's members, and a new town's Hall goes beside it | village, base |
@@ -133,6 +137,11 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Starseed | Voyage's reward: used by water on any world, it starts a new generation there. Never used up (name is a placeholder) | seed, new game |
 | Kiln Fire | A block of the Kiln's fire, given for rekindling; it burns on the forge's pillars | sun block |
 | Kindler | Voyage's Lineage mark, for rekindling the Kiln | |
+| Philosophy | Who your four earlier stages made you, settled once on entering Voyage: Shepherd, Warden, Merchant, Scholar, Conqueror, Zealot or Wanderer (names are placeholders). Civilization's path is how most of the town's cities were won | class, alignment |
+| Ship power | What a philosophy lets you do from the helm, once a day, for no fuel. Key N, or the action wheel | ability, ultimate |
+| Deed | One thing done in Voyage that counts toward a badge. Also the Journal's tab for philosophy, rank and badges | |
+| Badge; tier | A count of one kind of deed, with three tiers; each tier pays DNA once and is worth its number in points | achievement, medal |
+| Rank | 1 to 10, from badge points; opens better ship tools and a bigger fleet (names are placeholders) | level, reputation |
 
 ## Messages
 

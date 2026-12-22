@@ -118,9 +118,9 @@ public final class EmpireHails {
         return EmpireRealms.starOf(server, place).filter(s -> empireId.equals(EmpireRealms.land(server).get(s.address())));
     }
 
-    /** Ships an ally lends this pilot. Track F: return {@code Deeds.fleet(p)} here. */
-    static int fleet(ServerPlayer p) {
-        return EmpireRules.FLEET;
+    /** The ships flying with a pilot now, as player|empire. */
+    private static long lent(ServerPlayer p) {
+        return EmpireRealms.Data.get(p.server).lent.stream().filter(k -> k.startsWith(p.getUUID() + "|")).count();
     }
 
     /** Why each option is refused now, by the act that asks for it; "" for one that isn't. */
@@ -138,7 +138,7 @@ public final class EmpireHails {
                 "demand", EmpireRules.demandRefusal(e, r.stance(), asked == null ? -1 : WorldClock.day(server) - asked).orElse(""),
                 "star", sale.isEmpty() || r.stance() == Stance.WAR ? "not_offered" : EmpireRules.buyRefusal(d.pacts.containsKey(key), d.pacts.getOrDefault(key, 0),
                         home(server, empireId, sale.get()), emeralds, EmpireRules.starPrice(sale.get().planets().size())).orElse(""),
-                "ship", r.stance() != Stance.ALLIED || fleet(p) < 1 ? "no_ally" : "");
+                "ship", r.stance() != Stance.ALLIED ? "no_ally" : !d.lent.contains(p.getUUID() + "|" + empireId) && lent(p) >= Deeds.fleet(p) ? "fleet_full" : "");
     }
 
     /** Does one of the acts above, or hands in a job ({@code arg} is its place in the list). */
@@ -185,12 +185,11 @@ public final class EmpireHails {
                 gain(server, town, empireId, s.address(), "bought");
             }
             default -> {
-                if (d.lent.remove(p.getUUID().toString(), empireId)) {
-                    EmpireShips.sendHome(p);
+                if (d.lent.remove(p.getUUID() + "|" + empireId)) {
+                    EmpireShips.sendHome(p, empireId);
                     Notify.chat(p, Notify.Tone.NOTE, "voyage.hail.ship_home", e.name());
                 } else {
-                    EmpireShips.sendHome(p);
-                    d.lent.put(p.getUUID().toString(), empireId);
+                    d.lent.add(p.getUUID() + "|" + empireId);
                     Notify.chat(p, Notify.Tone.NEWS, "voyage.hail.ship", e.name());
                 }
             }
@@ -305,7 +304,7 @@ public final class EmpireHails {
         t.put("No", no);
         if (d.pacts.containsKey(key)) t.putInt("Pact", d.pacts.get(key));
         t.putBoolean("Embassy", d.embassies.contains(key));
-        t.putBoolean("Ship", empireId.equals(d.lent.get(p.getUUID().toString())));
+        t.putBoolean("Ship", d.lent.contains(p.getUUID() + "|" + empireId));
         forSale(server, place, empireId).filter(s -> !home(server, empireId, s)).ifPresent(s -> t.putInt("StarPrice", EmpireRules.starPrice(s.planets().size())));
         if (!e.core()) t.put("Jobs", Jobs.rows(p, town, empireId));
     }

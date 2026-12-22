@@ -408,6 +408,11 @@ public final class Building {
     public static MaterialStore storeFor(ServerLevel level, WorkOrder o) {
         if (o.free()) return MaterialStore.FREE;
         MaterialStore chests = storeOf(containers(level, new BlockPos(o.x(), o.y(), o.z()), JobRules.SUPPLY_RADIUS));
+        // A plan in the ground of its owner's Nest is paid from the chests near that Nest too.
+        BlockPos at = new BlockPos(o.x(), o.y(), o.z());
+        if (o.owner().kind() == dev.primordia.core.ownership.Owner.Kind.PLAYER)
+            chests = MaterialStore.chain(List.of(chests, storeOf(dev.primordia.neoforge.nest.NestJobs.chestsFor(level, o.owner().id(), at).stream()
+                    .filter(c -> !(c instanceof BlockEntity be) || be.getBlockPos().distSqr(at) > (double) JobRules.SUPPLY_RADIUS * JobRules.SUPPLY_RADIUS).toList())));
         // A tribe's hut is paid from its Totem's stores too.
         return MaterialStore.chain(List.of(chests, dev.primordia.neoforge.tribe.TribeHuts.storeFor(level, o), groupStore(level, o)));
     }

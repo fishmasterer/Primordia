@@ -1,0 +1,514 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.job.JobCatalogue;
+import dev.primordia.core.nest.NestRoles;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.entity.Presets;
+import dev.primordia.neoforge.job.Jobs;
+import dev.primordia.core.companion.Order;
+import dev.primordia.core.job.DayRoutine;
+import dev.primordia.core.nest.NestDawn;
+import dev.primordia.core.nest.NestWork;
+import dev.primordia.core.sim.Roles;
+import dev.primordia.core.work.Job;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.NestBlock;
+import dev.primordia.neoforge.entity.NestBlockEntity;
+import dev.primordia.neoforge.entity.NestKeeping;
+import dev.primordia.neoforge.entity.Nests;
+import dev.primordia.neoforge.job.JobWheel;
+import dev.primordia.neoforge.nest.CreatureMoves;
+import dev.primordia.neoforge.nest.NestDawnPay;
+import dev.primordia.neoforge.nest.NestJobs;
+import dev.primordia.neoforge.nest.NestLedger;
+import dev.primordia.neoforge.nest.NestStoresMenu;
+import dev.primordia.neoforge.nest.Resident;
+import dev.primordia.neoforge.nest.NestWorkTab;
+import dev.primordia.neoforge.network.LookQueryPayload;
+import dev.primordia.neoforge.network.NestWorkPayload;
+import dev.primordia.neoforge.network.OpenCreaturesPayload;
+import dev.primordia.neoforge.network.OpenWorkPayload;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.FarmBlock;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** In-game checks for the Nest as a working home (Nest system design, 22 Dec 2026). */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class NestWorkGameTests {
+    private NestWorkGameTests() {}
+
+    /** Every Nest role's job file loads and says what the shipped catalogue says, and any body can be rated by it. */
+    @GameTest(template = "floor", batch = "nestwork")
+    public static void rolesLoadAndRateABody(GameTestHelper helper) {
+        for (String role : NestRoles.ALL) {
+            helper.assertTrue(Jobs.REGISTRY.all().containsKey(Primordia.MODID + ":" + role), "Job file for " + role);
+            helper.assertTrue(Jobs.get(role).orElseThrow().equals(JobCatalogue.BUILTIN.get(role)), role + "'s file matches the shipped job");
+        }
+        var rated = Jobs.rate(Presets.ALL.get("starter").apply(java.util.UUID.randomUUID()));
+        helper.assertTrue(rated.keySet().stream().toList().equals(NestRoles.ALL), "Rated in every role");
+        helper.assertTrue(rated.values().stream().allMatch(r -> r.pips() >= 0 && r.pips() <= NestRoles.MAX_PIPS), "Pips 0 to 3");
+        helper.succeed();
+    }
+
+    // ---- roles at work (step 3). Each has its own batch: a Nest's ground reaches past one test's floor. -----------------
+
+    private static final BlockPos NEST = new BlockPos(3, 1, 2), CHEST = new BlockPos(5, 1, 2);
+    private static final long MORNING = 1000;
+
+    /** An owned Nest of this level on a cleared floor in the morning, with nothing loose or wild near it. */
+    private static NestBlockEntity nest(GameTestHelper helper, int level) {
+        for (int x = 0; x < 7; x++) for (int y = 1; y < 5; y++) for (int z = 0; z < 7; z++) helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+        for (Entity e : helper.getLevel().getEntitiesOfClass(Entity.class, new AABB(helper.absolutePos(NEST)).inflate(64),
+                e -> e instanceof ItemEntity || e instanceof Animal || e instanceof CreatureEntity)) e.discard();
+        helper.getLevel().setDayTime(MORNING);
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        p.moveTo(helper.absoluteVec(new Vec3(3, 1, 5)));
+        NestBlock.hatch(p);
+        p.getFoodData().setFoodLevel(20);
+        helper.setBlock(NEST, Primordia.NEST.get());
+        NestBlockEntity nest = (NestBlockEntity) helper.getBlockEntity(NEST);
+        nest.claim(p);
+        Nests.setHome(p, nest);
+        nest.setNestLevel(level);
+        owner = p;
+        return nest;
+    }
+
+    /** The player of the last {@link #nest}; read at once, since tests run on one thread. */
+    private static ServerPlayer owner;
+
+    /** A creature of {@code p}'s in the pack whose body can do {@code role}. */
+    private static CreatureEntity pack(GameTestHelper helper, ServerPlayer p, String role) {
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(4, 1, 4));
+        // The starter body with a grasping arm, so it can do every role: it eats anything, and Builders need arms.
+        var g = Presets.ALL.get("starter").apply(p.getUUID());
+        var parts = new java.util.ArrayList<>(g.parts());
+        parts.add(new dev.primordia.core.genome.PartPlacement("primordia:arm_grasper", 0.8, 90, dev.primordia.core.anim.Vec3.ZERO, 1.0, true));
+        c.setGenome(new dev.primordia.core.genome.Genome(g.format(), g.id(), g.name(), g.author(), g.segments(), g.spineLength(), parts, g.paint(), 1, 0));
+        helper.assertTrue(c.genome().map(b -> Jobs.rate(b).get(role).pips()).orElse(0) > 0, "The sample body can be a " + role);
+        c.tame(p);
+        c.setHealth(c.getMaxHealth()); // a hurt creature or a hungry player would eat from the Nest
+        return c;
+    }
+
+    /** One that lives at the Nest, pinned to the role. */
+    private static CreatureEntity resident(GameTestHelper helper, NestBlockEntity nest, ServerPlayer p, String role) {
+        CreatureEntity c = pack(helper, p, role);
+        helper.assertTrue(NestKeeping.settle(nest, c) == null, "Settles");
+        helper.assertTrue(NestJobs.pin(nest, c.getUUID(), role), "Pinned as " + role);
+        helper.assertTrue(c.work.role().equals(role) && c.order() == Order.NEST, "Has the role: " + c.work.role());
+        return c;
+    }
+
+    private static ChestBlockEntity chest(GameTestHelper helper, ItemStack... items) {
+        helper.setBlock(CHEST, Blocks.CHEST);
+        ChestBlockEntity chest = (ChestBlockEntity) helper.getBlockEntity(CHEST);
+        for (int i = 0; i < items.length; i++) chest.setItem(i, items[i]);
+        return chest;
+    }
+
+    private static int count(ChestBlockEntity chest, Item item) {
+        return chest.countItem(item);
+    }
+
+    /** A Gatherer picks ripe wheat, plants it again, feeds the Nest and puts the seeds in the chest. */
+    @GameTest(template = "floor", batch = "nestwork_gather", timeoutTicks = 1200)
+    public static void gathererFeedsTheNest(GameTestHelper helper) {
+        NestBlockEntity nest = nest(helper, 2);
+        for (int x = 0; x < 3; x++) {
+            helper.setBlock(new BlockPos(x, 0, 6), Blocks.FARMLAND.defaultBlockState().setValue(FarmBlock.MOISTURE, 7));
+            helper.setBlock(new BlockPos(x, 1, 6), Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 7));
+        }
+        ChestBlockEntity chest = chest(helper);
+        resident(helper, nest, owner, Roles.GATHERER);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(nest.food() >= 2, "Wheat feeds the Nest: " + nest.food());
+            helper.assertTrue(count(chest, Items.WHEAT) == 0, "Food goes to the Nest first");
+            for (int x = 0; x < 3; x++) helper.assertTrue(helper.getBlockState(new BlockPos(x, 1, 6)).is(Blocks.WHEAT)
+                    && helper.getBlockState(new BlockPos(x, 1, 6)).getValue(CropBlock.AGE) < 7, "Picked and planted again: " + helper.getBlockState(new BlockPos(x, 1, 6)));
+        });
+    }
+
+    /** A Hunter takes one of a herd, brings the meat and the bone to the Nest, and leaves enough to breed. */
+    @GameTest(template = "floor", batch = "nestwork_hunt", timeoutTicks = 1200)
+    public static void hunterBringsMeatAndBone(GameTestHelper helper) {
+        NestBlockEntity nest = nest(helper, 2);
+        ChestBlockEntity chest = chest(helper);
+        for (int i = 0; i < 5; i++) helper.spawn(EntityType.COW, new BlockPos(1 + i, 1, 6)).setNoAi(true);
+        CreatureEntity c = resident(helper, nest, owner, Roles.HUNTER);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(nest.food() > 0, "Meat feeds the Nest; after " + c.getTarget() + " carrying " + c.work.carriedCopy()
+                    + " at " + helper.relativePos(c.blockPosition()) + " " + dev.primordia.neoforge.job.Activities.of(c.getUUID()));
+            helper.assertTrue(nest.yard().store().countItem(Items.BONE) > 0 && count(chest, Items.BONE) == 0, "The bone goes to the Nest's store");
+        });
+    }
+
+    /** A Hauler takes loose food to the Nest and the rest to the chest, and leaves what was only just dropped. */
+    @GameTest(template = "floor", batch = "nestwork_haul", timeoutTicks = 1200)
+    public static void haulerSortsWhatLiesAbout(GameTestHelper helper) {
+        NestBlockEntity nest = nest(helper, 1);
+        ChestBlockEntity chest = chest(helper);
+        CreatureEntity c = resident(helper, nest, owner, JobCatalogue.HAULER);
+        helper.assertTrue(c.work.job() == Job.HAULER, "The hauling job runs under the role");
+        ItemEntity log = helper.spawnItem(Items.OAK_LOG, 1, 1, 5), apple = helper.spawnItem(Items.APPLE, 1, 1, 6);
+        helper.runAfterDelay(100, () -> helper.assertTrue(log.isAlive() && apple.isAlive(), "Fresh drops are left alone"));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(count(chest, Items.OAK_LOG) == 1, "The log is in the chest");
+            helper.assertTrue(nest.food() == 4, "The apple feeds the Nest: " + nest.food());
+        });
+    }
+
+    /** With the Nest's store full and no chest near it a Hauler leaves goods lying, and says why. */
+    @GameTest(template = "floor", batch = "nestwork_nochest", timeoutTicks = 800)
+    public static void haulerSaysItNeedsAChest(GameTestHelper helper) {
+        NestBlockEntity nest = nest(helper, 1);
+        CreatureEntity c = resident(helper, nest, owner, JobCatalogue.HAULER);
+        ServerPlayer p = owner;
+        for (int i = 0; i < nest.yard().store().open(); i++) nest.yard().store().setItem(i, new ItemStack(Items.COBBLESTONE, 64));
+        ItemEntity log = helper.spawnItem(Items.OAK_LOG, 1, 1, 5);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(log.isAlive(), "The log stays where it is");
+            var look = LookQueryPayload.answer(p, c.getId()).orElseThrow();
+            helper.assertTrue(look.role().equals(JobCatalogue.HAULER) && look.reason().equals(NestJobs.NO_CHEST), "The Look card says why: " + look);
+        });
+    }
+
+    /** A Builder raises a plan in the Nest's ground from the chests near the Nest. */
+    @GameTest(template = "floor", batch = "nestwork_build", timeoutTicks = 1600)
+    public static void builderBuildsNearTheNest(GameTestHelper helper) {
+        NestBlockEntity nest = nest(helper, 3);
+        chest(helper, new ItemStack(Items.OAK_PLANKS, 8), new ItemStack(Items.TORCH, 4));
+        CreatureEntity c = resident(helper, nest, owner, Roles.BUILDER);
+        WorkGameTests.ensureWall();
+        BlockPos o = helper.absolutePos(new BlockPos(1, 1, 6));
+        var order = new dev.primordia.core.work.WorkOrder(java.util.UUID.randomUUID(), dev.primordia.core.ownership.Owner.player(owner.getUUID()), WorkGameTests.WALL,
+                helper.getLevel().dimension().location().toString(), o.getX(), o.getY(), o.getZ(), 0, false);
+        helper.assertTrue(dev.primordia.neoforge.work.WorkData.get(helper.getLevel().getServer()).board().add(order, 1).isEmpty(), "Order taken");
+        helper.assertTrue(NestJobs.builds(c, o) && !NestJobs.builds(c, o.offset(200, 0, 0)), "Builds in the Nest's ground only");
+        helper.succeedWhen(() -> {
+            for (int x = 1; x < 4; x++) helper.assertBlockPresent(Blocks.OAK_PLANKS, new BlockPos(x, 1, 6));
+        });
+    }
+
+    /** Guards answer for the whole ground, the others only for themselves; a Guard walks by day and stands watch at dusk. */
+    @GameTest(template = "floor", batch = "nestwork_guard")
+    public static void guardsHoldTheGround(GameTestHelper helper) {
+        NestBlockEntity nest = nest(helper, 1);
+        CreatureEntity guard = resident(helper, nest, owner, Roles.GUARD), hauler = resident(helper, nest, owner, JobCatalogue.HAULER);
+        guard.setNoAi(true);
+        hauler.setNoAi(true);
+        var zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(5, 1, 5));
+        zombie.setNoAi(true);
+        zombie.moveTo(Vec3.atCenterOf(nest.getBlockPos()).add(12, 0, 0));
+        helper.assertTrue(NestKeeping.guards(guard, zombie), "The Guard goes for it");
+        helper.assertFalse(NestKeeping.guards(hauler, zombie), "The Hauler keeps working");
+        zombie.moveTo(hauler.position().add(3, 0, 0));
+        helper.assertTrue(NestKeeping.guards(hauler, zombie), "A Hauler defends itself");
+        zombie.discard();
+        helper.assertTrue(dev.primordia.neoforge.nest.NestGoals.patrols(guard), "On patrol by day");
+        helper.getLevel().setDayTime(DayRoutine.DUSK_FROM + 100);
+        helper.assertFalse(dev.primordia.neoforge.nest.NestGoals.patrols(guard), "At its post from dusk");
+        helper.getLevel().setDayTime(MORNING);
+        helper.succeed();
+    }
+
+    /** Dawn brings one meal each; who misses out rests until there is food, and nobody is charged for days before roles. */
+    @GameTest(template = "floor", batch = "nestwork_meals")
+    public static void dawnMealsAndGoingWithout(GameTestHelper helper) {
+        NestBlockEntity nest = nest(helper, 1);
+        CreatureEntity a = resident(helper, nest, owner, Roles.GUARD), b = resident(helper, nest, owner, JobCatalogue.HAULER);
+        a.setNoAi(true);
+        b.setNoAi(true);
+        var level = helper.getLevel();
+        nest.addFood(NestWork.MEAL);
+        NestDawnPay.pass(level.getServer());
+        helper.assertTrue(nest.food() == NestWork.MEAL, "The first day is free");
+        level.setDayTime(MORNING + DayRoutine.DAY);
+        NestDawnPay.pass(level.getServer());
+        helper.assertTrue(nest.food() == 0 && nest.unfed().size() == 1, "One meal, one goes without: " + nest.unfed());
+        CreatureEntity hungry = nest.isUnfed(a.getUUID()) ? a : b, full = hungry == a ? b : a;
+        helper.assertFalse(NestJobs.does(hungry, hungry.work.role()), "The unfed one rests");
+        helper.assertTrue(NestJobs.does(full, full.work.role()), "The fed one works");
+        var saved = nest.saveWithFullMetadata(level.registryAccess());
+        nest.loadWithComponents(saved, level.registryAccess());
+        helper.assertTrue(nest.isUnfed(hungry.getUUID()) && nest.residents().get(a.getUUID()).pinned()
+                && nest.residents().get(a.getUUID()).working().equals(Roles.GUARD), "Meals, pins and roles are saved");
+        nest.addFood(NestWork.MEAL + 1);
+        NestJobs.tick(level, nest);
+        helper.assertTrue(nest.unfed().isEmpty() && nest.food() == 1, "Fed as soon as food comes");
+        level.setDayTime(MORNING);
+        helper.succeed();
+    }
+
+    /** At night residents lie down on the Straw Beds in the ground, and a bed mends them. */
+    @GameTest(template = "floor", batch = "nestwork_night", timeoutTicks = 800)
+    public static void residentsSleepOnStrawBeds(GameTestHelper helper) {
+        NestBlockEntity nest = nest(helper, 1);
+        BlockPos bed = new BlockPos(1, 1, 5);
+        helper.setBlock(bed, dev.primordia.neoforge.tribe.TribePaint.STRAW_BED.get());
+        CreatureEntity c = resident(helper, nest, owner, JobCatalogue.HAULER);
+        c.setHealth(c.getMaxHealth() / 2);
+        float hurt = c.getHealth();
+        helper.getLevel().setDayTime(16_000);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(c.position().distanceTo(Vec3.atBottomCenterOf(helper.absolutePos(bed))) < 2.5, "On its bed");
+            helper.assertTrue(c.getHealth() > hurt, "Mends asleep");
+            helper.getLevel().setDayTime(MORNING);
+        });
+    }
+
+    /** A role stays with a creature between Nest, pack and storage; its Nest's goods don't. */
+    @GameTest(template = "floor", batch = "nestwork_role")
+    public static void aRoleGoesWithTheCreature(GameTestHelper helper) {
+        NestBlockEntity nest = nest(helper, 2);
+        ServerPlayer p = owner;
+        CreatureEntity c = resident(helper, nest, p, Roles.GATHERER);
+        c.setNoAi(true);
+        java.util.UUID id = c.getUUID();
+        int pack = OpenCreaturesPayload.PACK, here = OpenCreaturesPayload.NEST, store = OpenCreaturesPayload.STORAGE;
+        c.work.carry(new ItemStack(Items.WHEAT, 3));
+        c.work.carry(new ItemStack(Items.WHEAT, 2));
+        helper.assertTrue(c.work.carriedCount() == 5, "Carries five");
+        helper.assertTrue(CreatureMoves.tryMove(p, nest, id, here, pack) == null && c.work.carriedCount() == 0 && c.work.pin().equals(Roles.GATHERER),
+                "To the pack: role kept, load left");
+        helper.assertTrue(CreatureMoves.tryMove(p, nest, id, pack, store) == null && CreatureMoves.tryMove(p, nest, id, store, here) == null, "Stored and back");
+        CreatureEntity back = (CreatureEntity) helper.getLevel().getEntity(id);
+        NestJobs.assign(nest);
+        helper.assertTrue(back.work.role().equals(Roles.GATHERER) && nest.residents().get(id).pinned(), "Still a pinned Gatherer");
+        helper.succeed();
+    }
+
+    /** The whistle's wheel is the same for pack and Nest: roles the body can do, with pips; a pick pins a resident. */
+    @GameTest(template = "floor", batch = "nestwork_wheel")
+    public static void oneWheelForPackAndNest(GameTestHelper helper) {
+        NestBlockEntity nest = nest(helper, 1);
+        ServerPlayer p = owner;
+        CreatureEntity c = pack(helper, p, Roles.GATHERER);
+        c.setNoAi(true);
+        var wheel = JobWheel.wheel(p, c).orElseThrow();
+        helper.assertTrue(wheel.options().get(0).job().equals(Roles.IDLE) && wheel.options().stream().anyMatch(o -> o.job().equals(Roles.GATHERER) && o.pips() > 0),
+                "The pack wheel: " + wheel);
+        helper.assertTrue(JobWheel.pick(p, c.getId(), JobCatalogue.HAULER) && c.work.job() == Job.HAULER, "A pack Hauler hauls round its post, as before");
+        helper.assertTrue(JobWheel.pick(p, c.getId(), Roles.GATHERER) && c.work.job() == Job.NONE && c.work.pin().equals(Roles.GATHERER), "A Gatherer waits for a Nest");
+        helper.assertTrue(NestKeeping.settle(nest, c) == null, "Settles");
+        NestJobs.assign(nest);
+        helper.assertTrue(NestRoles.opensAt(c.work.role()) == 1 && nest.residents().get(c.getUUID()).pinned(),
+                "Gathering opens at level 2: until then it helps with something open");
+        var home = JobWheel.wheel(p, c).orElseThrow();
+        helper.assertTrue(home.options().stream().allMatch(o -> NestRoles.opensAt(o.job()) == 1), "Only open roles at the Nest: " + home);
+        nest.setNestLevel(2);
+        NestJobs.assign(nest);
+        helper.assertTrue(c.work.role().equals(Roles.GATHERER), "It starts when the role opens");
+        helper.assertTrue(JobWheel.pick(p, c.getId(), Roles.GUARD) && c.work.role().equals(Roles.GUARD) && c.work.job() == Job.GUARD, "Pinned as Guard from the wheel");
+        helper.assertTrue(JobWheel.pick(p, c.getId(), "") && !nest.residents().get(c.getUUID()).pinned(), "Handed back to Auto");
+        helper.succeed();
+    }
+
+    /** The Work tab: brings a pack creature into a role, pins, unpins, turns Auto off, refuses locked roles, and reaches the client. */
+    @GameTest(template = "floor", batch = "nestwork_tab")
+    public static void workTabGivesRoles(GameTestHelper helper) {
+        NestBlockEntity nest = nest(helper, 2);
+        ServerPlayer p = owner;
+        CreatureEntity c = pack(helper, p, Roles.GATHERER);
+        c.setNoAi(true);
+        BlockPos at = nest.getBlockPos();
+        p.moveTo(Vec3.atCenterOf(at).add(1, 0, 1));
+        NestWorkTab.act(p, new NestWorkPayload(at, c.getUUID(), OpenCreaturesPayload.PACK, JobCatalogue.SCOUT));
+        helper.assertFalse(nest.hasResident(c.getUUID()), "A locked role moves nobody");
+        NestWorkTab.act(p, new NestWorkPayload(at, c.getUUID(), OpenCreaturesPayload.PACK, Roles.GATHERER));
+        helper.assertTrue(nest.hasResident(c.getUUID()) && c.work.role().equals(Roles.GATHERER), "Brought in as a Gatherer");
+        OpenWorkPayload view = NestWorkTab.view(p, nest);
+        helper.assertTrue(view.worker(c.getUUID()).orElseThrow().pinned() && view.rows().stream().anyMatch(r -> r.id().equals(c.getUUID())
+                && r.role().equals(Roles.GATHERER) && r.place() == OpenCreaturesPayload.NEST), "The tab shows it: " + view.workers());
+        var buf = io.netty.buffer.Unpooled.buffer();
+        OpenWorkPayload.STREAM_CODEC.encode(buf, view);
+        OpenWorkPayload got = OpenWorkPayload.STREAM_CODEC.decode(buf);
+        helper.assertTrue(got.workers().equals(view.workers()) && got.rows().size() == view.rows().size() && got.rows().get(0).role().equals(view.rows().get(0).role())
+                && got.auto() && buf.readableBytes() == 0, "Reaches the client whole");
+        NestWorkTab.act(p, NestWorkPayload.auto(at, false));
+        NestWorkTab.act(p, new NestWorkPayload(at, c.getUUID(), OpenCreaturesPayload.NEST, ""));
+        helper.assertTrue(!nest.auto() && !nest.residents().get(c.getUUID()).pinned() && c.work.role().equals(Roles.GATHERER), "Auto off: it keeps what it had");
+        var stranger = TestPlayers.mock(helper);
+        stranger.moveTo(Vec3.atCenterOf(at).add(1, 0, 1));
+        NestWorkTab.act(stranger, NestWorkPayload.auto(at, true));
+        helper.assertFalse(nest.auto(), "Only the owner decides");
+        helper.succeed();
+    }
+
+    /** A resident given a job before Nests had roles keeps it, as its owner's pick. */
+    @GameTest(template = "floor", batch = "nestwork_old")
+    public static void oldJobsBecomePins(GameTestHelper helper) {
+        NestBlockEntity nest = nest(helper, 1);
+        CreatureEntity c = pack(helper, owner, JobCatalogue.HAULER);
+        c.setNoAi(true);
+        helper.assertTrue(NestKeeping.settle(nest, c) == null, "Settles");
+        nest.setPin(c.getUUID(), "");
+        nest.setWorking(c.getUUID(), "");
+        c.work.setRole("");
+        c.work.setPin("");
+        c.work.set(c, Job.HAULER, nest.getBlockPos());
+        NestJobs.sync(nest, c);
+        NestJobs.assign(nest);
+        helper.assertTrue(c.work.role().equals(JobCatalogue.HAULER) && nest.residents().get(c.getUUID()).pinned(), "Still a Hauler, pinned");
+        helper.succeed();
+    }
+
+    // ---- dawn pay, the land and the store (step 4) ---------------------------------------------------------------------
+
+    /** A Nest nobody is near, known to the ledger only, with one resident for each role. */
+    private static net.minecraft.core.GlobalPos farNest(GameTestHelper helper, ServerPlayer p, int dx, int food, String... roles) {
+        var at = net.minecraft.core.GlobalPos.of(helper.getLevel().dimension(), helper.absolutePos(NEST).offset(dx, 0, 100_000));
+        var living = new java.util.ArrayList<Resident>();
+        for (String role : roles) {
+            CreatureEntity c = pack(helper, p, role);
+            living.add(new Resident(c.getUUID(), "Worker " + role, c.genome(), role, true, role));
+            c.discard();
+        }
+        NestLedger.enter(p.server, at, new NestLedger.Entry(p.getUUID(), food, 2, "nest", living, 3, "minecraft:forest"));
+        NestLedger.yard(p.server, at).set(new NestDawn.Land(java.util.Map.of(Roles.GATHERER, java.util.Map.of("minecraft:wheat", 40),
+                Roles.BUILDER, java.util.Map.of("minecraft:oak_log", 9)), ""), NestWork.mealDay(helper.getLevel().getDayTime()));
+        return at;
+    }
+
+    private static void forget(GameTestHelper helper, net.minecraft.core.GlobalPos... far) {
+        for (var at : far) NestLedger.forget(helper.getLevel(), at.pos());
+        helper.getLevel().setDayTime(MORNING);
+    }
+
+    /** A far Nest pays at dawn without its chunk loading: food and goods in, meals out, and a tally for the morning. */
+    @GameTest(template = "floor", batch = "nestdawn_far")
+    public static void farNestPaysAtDawn(GameTestHelper helper) {
+        nest(helper, 1);
+        ServerPlayer p = owner;
+        var level = helper.getLevel();
+        var at = farNest(helper, p, 0, 0, Roles.GATHERER, Roles.BUILDER);
+        level.setDayTime(MORNING + DayRoutine.DAY);
+        NestDawnPay.pass(p.server);
+        var yard = NestLedger.yard(p.server, at);
+        int logs = yard.store().countItem(Items.OAK_LOG), food = NestLedger.owned(p).get(at).food(), in = yard.morning().getOrDefault("food", 0);
+        helper.assertTrue(logs > 0 && yard.morning().get("minecraft:oak_log") == logs, "The Builder's logs are in the store: " + yard.morning());
+        helper.assertTrue(in > 0 && food == in - NestWork.MEAL * (2 - yard.unfed().size()), "Wheat in, meals out: " + in + " in, " + food + " left, unfed " + yard.unfed());
+        helper.assertFalse(level.isLoaded(at.pos()), "No chunk was loaded for it");
+        NestDawnPay.pass(p.server);
+        helper.assertTrue(yard.store().countItem(Items.OAK_LOG) == logs, "Once a dawn");
+        var reg = level.registryAccess();
+        var tag = NestLedger.get(p.server).save(new net.minecraft.nbt.CompoundTag(), reg);
+        helper.assertTrue(tag.toString().contains("oak_log"), "The store is saved with the ledger");
+        var again = NestLedger.FACTORY.deserializer().apply(tag, reg);
+        helper.assertTrue(again.save(new net.minecraft.nbt.CompoundTag(), reg).equals(tag), "Saved, loaded and saved the same");
+        forget(helper, at);
+        helper.succeed();
+    }
+
+    /** An outpost's Hauler takes its goods to the home Nest each dawn; without one they wait there. */
+    @GameTest(template = "floor", batch = "nestdawn_outpost")
+    public static void haulersBringOutpostGoodsHome(GameTestHelper helper) {
+        NestBlockEntity home = nest(helper, 3);
+        ServerPlayer p = owner;
+        var with = farNest(helper, p, 0, 60, Roles.BUILDER, JobCatalogue.HAULER);
+        var without = farNest(helper, p, 1000, 60, Roles.BUILDER);
+        // The home's own dawn comes too: it has nobody, so whatever it gets was carried there.
+        NestDawnPay.pass(p.server);
+        helper.getLevel().setDayTime(MORNING + DayRoutine.DAY);
+        NestDawnPay.pass(p.server);
+        int here = home.yard().store().countItem(Items.OAK_LOG);
+        helper.assertTrue(here > 0 && NestLedger.yard(p.server, with).store().isEmpty(), "Carried home: " + here);
+        helper.assertTrue(NestLedger.yard(p.server, without).store().countItem(Items.OAK_LOG) == here, "No Hauler: they wait");
+        helper.assertTrue(home.yard().morning().getOrDefault("minecraft:oak_log", 0) == here && NestLedger.yard(p.server, with).morning().get("minecraft:oak_log") == null,
+                "Told once, where they ended up");
+        var cards = dev.primordia.neoforge.nest.NestList.cards(p);
+        helper.assertTrue(cards.stream().anyMatch(c -> c.at().equals(without) && !c.hauler() && c.waiting() == here)
+                && cards.stream().anyMatch(c -> c.at().equals(with) && c.hauler()), "The Nests tab says so");
+        forget(helper, with, without);
+        helper.succeed();
+    }
+
+    /** A Nest you stayed near all day isn't paid twice; food changed while it was away is taken over when it loads. */
+    @GameTest(template = "floor", batch = "nestdawn_near")
+    public static void watchedDaysAreNotPaidTwice(GameTestHelper helper) {
+        NestBlockEntity nest = nest(helper, 3);
+        ServerPlayer p = owner;
+        var level = helper.getLevel();
+        CreatureEntity c = resident(helper, nest, p, Roles.BUILDER);
+        c.setNoAi(true);
+        nest.addFood(100);
+        var land = new NestDawn.Land(java.util.Map.of(Roles.BUILDER, java.util.Map.of("minecraft:oak_log", 9)), "");
+        nest.yard().set(land, NestWork.mealDay(MORNING));
+        NestDawnPay.watched(level, nest.yard(), NestDawn.WORK_TICKS);
+        level.setDayTime(MORNING + DayRoutine.DAY);
+        NestDawnPay.pass(p.server);
+        helper.assertTrue(nest.yard().store().isEmpty() && nest.food() == 100 - NestWork.MEAL, "Watched all day: only the meal");
+        level.setDayTime(MORNING + 2 * DayRoutine.DAY);
+        NestDawnPay.pass(p.server);
+        helper.assertTrue(nest.yard().store().countItem(Items.OAK_LOG) > 0, "Away all day: paid");
+        NestLedger.owe(p.server, net.minecraft.core.GlobalPos.of(level.dimension(), nest.getBlockPos()), 33);
+        nest.onLoad();
+        helper.assertTrue(nest.food() == 33, "Takes over the ledger's food when it loads: " + nest.food());
+        level.setDayTime(MORNING);
+        helper.succeed();
+    }
+
+    /** The Work tab says what the land gives; the store opens by level, shows as a tab, and spills when the Nest breaks. */
+    @GameTest(template = "floor", batch = "nestdawn_store")
+    public static void landAndStore(GameTestHelper helper) {
+        NestBlockEntity nest = nest(helper, 2);
+        ServerPlayer p = owner;
+        helper.setBlock(new BlockPos(1, 0, 6), Blocks.FARMLAND);
+        helper.setBlock(new BlockPos(1, 1, 6), Blocks.WHEAT);
+        for (int i = 0; i < 4; i++) helper.spawn(EntityType.COW, new BlockPos(1 + i, 1, 5)).setNoAi(true);
+        nest.yard().set(NestDawn.Land.UNSEEN, NestWork.mealDay(MORNING));
+        NestJobs.tick(helper.getLevel(), nest);
+        var gives = NestWorkTab.view(p, nest).ground().gives();
+        helper.assertTrue(gives.get(Roles.GATHERER).contains("minecraft:wheat") && gives.get(Roles.HUNTER).contains("minecraft:beef")
+                && gives.get(Roles.HUNTER).contains("minecraft:leather"), "What this land gives: " + gives);
+        helper.assertTrue(nest.yard().store().open() == 9, "One row at level 2");
+        nest.setNestLevel(3);
+        helper.assertTrue(nest.yard().store().open() == 18, "Two rows at level 3");
+        nest.yard().store().setItem(0, new ItemStack(Items.OAK_LOG, 5));
+        p.moveTo(Vec3.atCenterOf(nest.getBlockPos()).add(1, 0, 1));
+        NestStoresMenu menu = NestStoresMenu.of(1, p.getInventory(), nest, NestStoresMenu.view(p, nest)); // a mock player has no screen to open
+        p.containerMenu = menu;
+        helper.assertTrue(menu.open == 18 && menu.stillValid(p), "The Stores tab shows two rows");
+        p.containerMenu.quickMoveStack(p, 0);
+        helper.assertTrue(p.getInventory().countItem(Items.OAK_LOG) == 5 && nest.yard().store().isEmpty(), "Takes goods out");
+        NestBlock.action(p, nest.getBlockPos(), dev.primordia.neoforge.network.NestActionPayload.BACK);
+        helper.assertFalse(p.containerMenu instanceof NestStoresMenu, "Another tab closes it");
+        nest.yard().store().setItem(0, new ItemStack(Items.OAK_LOG, 7));
+        helper.setBlock(NEST, Blocks.AIR);
+        helper.assertItemEntityCountIs(Items.OAK_LOG, NEST, 3, 7);
+        helper.setBlock(new BlockPos(1, 1, 6), Blocks.AIR);
+        helper.succeed();
+    }
+
+    /** With its store over half full, a Hauler moves goods on into the chest. */
+    @GameTest(template = "floor", batch = "nestdawn_overflow", timeoutTicks = 800)
+    public static void haulerMovesTheOverflow(GameTestHelper helper) {
+        NestBlockEntity nest = nest(helper, 1);
+        ChestBlockEntity chest = chest(helper);
+        var store = nest.yard().store();
+        for (int i = 0; i < 7; i++) store.setItem(i, new ItemStack(Items.COBBLESTONE, 64));
+        resident(helper, nest, owner, JobCatalogue.HAULER);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(store.used() * 2 <= store.open(), "Room in the store again: " + store.used());
+            helper.assertTrue(count(chest, Items.COBBLESTONE) + store.items() >= 7 * 64 - 64 && count(chest, Items.COBBLESTONE) > 0, "Nothing lost");
+        });
+    }
+}

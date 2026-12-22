@@ -23,10 +23,10 @@ are the stable surface; the services below are the supported entry points into t
 | `VehicleEvent.Built` / `Wrecked` | a Workshop finished a vehicle / a vehicle was wrecked | no |
 | `VehicleEvent.Arrived` | a vehicle entered a rival city's land (once per entry) | no |
 | `VehicleEvent.RamAtGate` | once a second while a crewed ram touches a city gate, with the gate-meter fill rate | no |
+| `DeedEvent` | a player did something in Voyage that a badge counts; post one yourself to add to a badge | no |
 | `VehicleEvent.CatapultHit` | a parked, crewed catapult hit a wall post (the guard there ducks for the given ticks) | no |
-| `DeedEvent` | a player did something the badges count, or was part of it (below) | no |
 
-`DeedEvent` carries a deed, its subject and an amount. The empires post these, once for each online player who had
+`DeedEvent` carries a deed, its subject and an amount. The empires (`docs/empires-and-spice.md`) post these, once for each online player who had
 a part: `SPICE_SOLD` (spice id, lots), `TRADE_POST` and `GIFT_GIVEN` by the one who dealt; `EMPIRE_MET`, `ALLIANCE`
 and `PEACE_MADE` (empire id) for everyone of the town online; `WAR_PARTY_BEATEN` and `GLOAM_BEATEN` (empire id) for
 those near the fight; `JOB_DONE` (the kind of job) by the one who handed it in.

@@ -32,6 +32,7 @@ import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -43,7 +44,7 @@ public final class EmpireShips {
     public static final DeferredHolder<EntityType<?>, EntityType<AllyShip>> ALLY_SHIP = Voyage.ENTITIES.register("ally_ship",
             () -> EntityType.Builder.<AllyShip>of(AllyShip::new, MobCategory.MISC).sized(1.7f, 1.2f).clientTrackingRange(16).updateInterval(1).build("ally_ship"));
 
-    private static final ServerScoped<Map<UUID, AllyShip>> flying = ServerScoped.perPlayer(HashMap::new); // memory-only: the ship comes back when its pilot next lands
+    private static final ServerScoped<Map<UUID, Map<String, AllyShip>>> flying = ServerScoped.perPlayer(HashMap::new); // memory-only: the ship comes back when its pilot next lands
 
     static void register(IEventBus modBus) {
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(ALLY_SHIP.get(), ShipEntity.createAttributes().add(Attributes.FOLLOW_RANGE, 64).build()));
@@ -52,40 +53,48 @@ public final class EmpireShips {
     /** Once a second for each player: their ally's ship joins them on a planet, and leaves when the alliance is over. */
     static void second(ServerPlayer p) {
         EmpireRealms.Data d = EmpireRealms.Data.get(p.server);
-        String empireId = d.lent.get(p.getUUID().toString());
-        if (empireId == null) return;
+        String mine = p.getUUID() + "|";
+        for (String key : List.copyOf(d.lent)) if (key.startsWith(mine)) second(p, d, key, key.substring(mine.length()));
+    }
+
+    private static void second(ServerPlayer p, EmpireRealms.Data d, String key, String empireId) {
         Town town = Voyage.town(p).orElse(null);
         Empire e = Empires.get(empireId).orElse(null);
         if (town == null || e == null || Empires.relation(p.server, town.id(), empireId).stance() != Stance.ALLIED) {
-            d.lent.remove(p.getUUID().toString());
+            d.lent.remove(key);
             d.setDirty();
-            sendHome(p);
+            sendHome(p, empireId);
             if (e != null) Notify.chat(p, Notify.Tone.NOTE, "voyage.hail.ship_home", e.name());
             return;
         }
-        AllyShip s = flying.get().get(p.getUUID());
+        AllyShip s = flying(p).get(empireId);
         if (s != null && s.isAlive() && !s.isRemoved() && s.level() == p.level() && s.distanceTo(p) < 96) return;
-        if (Planets.entryAt(p.level()).isEmpty() || p.isSpectator() || !p.isAlive() || d.shipLost.getOrDefault(p.getUUID().toString(), -1L) == WorldClock.day(p.server)) return;
-        join(p, e);
+        if (Planets.entryAt(p.level()).isEmpty() || p.isSpectator() || !p.isAlive() || d.shipLost.getOrDefault(key, -1L) == WorldClock.day(p.server)) return;
+        join(p, empireId, e);
     }
 
     /** The ship comes down out of the sky beside its pilot, in place of the one it had. */
-    static Optional<AllyShip> join(ServerPlayer p, Empire e) {
-        sendHome(p);
+    static Optional<AllyShip> join(ServerPlayer p, String empireId, Empire e) {
+        sendHome(p, empireId);
         ServerLevel level = p.serverLevel();
         AllyShip s = ALLY_SHIP.get().create(level);
         if (s == null) return Optional.empty();
         s.pilot = p.getUUID();
+        s.lender = empireId;
         s.setCustomName(Notify.text("voyage.hail.ship_name", e.name()));
         s.colour = new DustParticleOptions(new Vector3f((e.colour() >> 16 & 255) / 255f, (e.colour() >> 8 & 255) / 255f, (e.colour() & 255) / 255f), 1.2f);
         s.moveTo(p.getX() + 10, Math.min(p.getY() + 14, level.getMaxBuildHeight() - 12), p.getZ() + 10, 0, 0);
         level.addFreshEntity(s);
-        flying.get().put(p.getUUID(), s);
+        flying(p).put(empireId, s);
         return Optional.of(s);
     }
 
-    static void sendHome(ServerPlayer p) {
-        AllyShip s = flying.get().remove(p.getUUID());
+    private static Map<String, AllyShip> flying(ServerPlayer p) {
+        return flying.get().computeIfAbsent(p.getUUID(), k -> new HashMap<>());
+    }
+
+    static void sendHome(ServerPlayer p, String empireId) {
+        AllyShip s = flying(p).remove(empireId);
         if (s != null && !s.isRemoved()) s.discard();
     }
 
@@ -95,6 +104,7 @@ public final class EmpireShips {
      */
     public static class AllyShip extends ShipEntity {
         @Nullable UUID pilot;
+        private String lender = "";
         private DustParticleOptions colour = new DustParticleOptions(new Vector3f(0.5f, 0.9f, 0.8f), 1.2f);
         @Nullable private LivingEntity foe;
         private double orbit;
@@ -192,7 +202,7 @@ public final class EmpireShips {
         public void die(DamageSource source) {
             if (!level().isClientSide && !isRemoved() && !dead && pilot() != null) {
                 EmpireRealms.Data d = EmpireRealms.Data.get(pilot().server);
-                d.shipLost.put(pilot.toString(), WorldClock.day(pilot().server));
+                d.shipLost.put(pilot + "|" + lender, WorldClock.day(pilot().server));
                 d.setDirty();
                 Notify.chat(pilot(), Notify.Tone.DANGER, "voyage.hail.ship_lost");
             }
@@ -209,11 +219,11 @@ public final class EmpireShips {
     // ---- for tests --------------------------------------------------------------------------------------------
 
     public static Optional<AllyShip> forTestsJoin(ServerPlayer p, String empireId) {
-        return join(p, Empires.get(empireId).orElseThrow());
+        return join(p, empireId, Empires.get(empireId).orElseThrow());
     }
 
-    public static Optional<AllyShip> forTestsFlying(ServerPlayer p) {
-        return Optional.ofNullable(flying.get().get(p.getUUID())).filter(s -> !s.isRemoved());
+    public static Optional<AllyShip> forTestsFlying(ServerPlayer p, String empireId) {
+        return Optional.ofNullable(flying(p).get(empireId)).filter(s -> !s.isRemoved());
     }
 
     /** Whether it has found this to fight. */

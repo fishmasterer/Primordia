@@ -82,7 +82,7 @@ screen (`HailScreen`). The first of a town to speak to an empire makes first con
 | Embassy | 32 emeralds | standing +1 a day |
 | Buy star | 30 lots along a pact, at a star that isn't their home | the star is your town's, for 96 emeralds and 16 a planet |
 | Alliance | standing 70 | as below; after 10 days they give a border star, once |
-| Borrow a ship | an alliance | one ship joins you on every planet and fights Corsairs, war parties and monsters. Shot down, it is back the next day |
+| Borrow a ship | an alliance, and room in your fleet (1 to 4 by rank) | one ship from each such ally joins you on every planet and fights Corsairs, war parties and monsters. Shot down, one is back the next day |
 | Demand | neutral, once in 7 days | two lots of spice if your stars, allies and wins outweigh theirs (-15), else -10 |
 | War, peace | as at a Trade Post | war ends the pact and embassy; three war parties beaten and they cede the star, or their nearest to it |
 

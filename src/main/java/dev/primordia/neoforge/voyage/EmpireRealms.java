@@ -312,8 +312,8 @@ public final class EmpireRealms {
         final Map<String, Long> deeds = new TreeMap<>();
         /** Town id to every war party it ever beat. */
         final Map<String, Integer> wins = new TreeMap<>();
-        /** Player id to the empire whose ship flies with them, the day they last lost it, and the day the Gloam last raided them. */
-        final Map<String, String> lent = new TreeMap<>();
+        /** player|empire for each ally whose ship flies with a player; the day they last lost that ship, by the same key; and the day the Gloam last raided a player. */
+        final Set<String> lent = new java.util.TreeSet<>();
         final Map<String, Long> shipLost = new TreeMap<>(), raided = new TreeMap<>();
         final Map<String, Board> boards = new TreeMap<>();
 
@@ -349,7 +349,7 @@ public final class EmpireRealms {
 
         @Override
         public CompoundTag save(CompoundTag tag, HolderLookup.Provider reg) {
-            CompoundTag l = new CompoundTag(), c = new CompoundTag(), s = new CompoundTag(), b = new CompoundTag();
+            CompoundTag l = new CompoundTag(), c = new CompoundTag(), b = new CompoundTag();
             land.forEach((star, holder) -> l.putString(String.valueOf(star), holder));
             contacts.forEach((k, v) -> {
                 CompoundTag e = new CompoundTag();
@@ -357,7 +357,6 @@ public final class EmpireRealms {
                 e.putLong("Day", v.day());
                 c.put(k, e);
             });
-            lent.forEach(s::putString);
             boards.forEach((k, v) -> {
                 CompoundTag e = new CompoundTag();
                 e.putInt("Serial", v.serial);
@@ -376,7 +375,7 @@ public final class EmpireRealms {
             tag.put("Dealt", longs(dealt));
             tag.put("Deeds", longs(deeds));
             tag.put("Wins", ints(wins));
-            tag.put("Lent", s);
+            tag.put("Lent", strings(lent));
             tag.put("ShipLost", longs(shipLost));
             tag.put("Raided", longs(raided));
             tag.put("Boards", b);
@@ -394,10 +393,10 @@ public final class EmpireRealms {
         static Data load(CompoundTag saved, HolderLookup.Provider reg) {
             CompoundTag tag = Versioned.upgrade(saved, SaveFormats.REALMS);
             Data d = new Data();
-            CompoundTag l = tag.getCompound("Land"), c = tag.getCompound("Contacts"), s = tag.getCompound("Lent"), b = tag.getCompound("Boards");
+            CompoundTag l = tag.getCompound("Land"), c = tag.getCompound("Contacts"), b = tag.getCompound("Boards");
             for (String k : l.getAllKeys()) d.land.put(Integer.parseInt(k), l.getString(k));
             for (String k : c.getAllKeys()) d.contacts.put(k, new Contact(c.getCompound(k).getString("Player"), c.getCompound(k).getLong("Day")));
-            for (String k : s.getAllKeys()) d.lent.put(k, s.getString(k));
+            for (Tag t : tag.getList("Lent", Tag.TAG_STRING)) d.lent.add(t.getAsString());
             for (String k : b.getAllKeys()) {
                 Board board = new Board();
                 board.serial = b.getCompound(k).getInt("Serial");
@@ -461,8 +460,8 @@ public final class EmpireRealms {
         maps.forEach(m -> m.keySet().removeIf(k -> k.startsWith(t)));
         d.embassies.removeIf(k -> k.startsWith(t));
         d.starGifts.removeIf(k -> k.startsWith(t));
-        d.lent.remove(player.toString());
-        d.shipLost.remove(player.toString());
+        d.lent.removeIf(k -> k.startsWith(player.toString()));
+        d.shipLost.keySet().removeIf(k -> k.startsWith(player.toString()));
         d.raided.remove(player.toString());
         land(server).replaceAll((star, h) -> h.equals(EmpireLand.TOWN + town) ? holder : h);
         d.setDirty();

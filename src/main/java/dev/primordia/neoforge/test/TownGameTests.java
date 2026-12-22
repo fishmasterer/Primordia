@@ -89,7 +89,7 @@ public final class TownGameTests {
         return h;
     }
 
-    private static void cleanUp(GameTestHelper helper, Tribe t) {
+    static void cleanUp(GameTestHelper helper, Tribe t) {
         SaveCorpusWriter.snapshot(helper.getLevel().getServer()); // no-op unless writing the save corpus
         var server = helper.getLevel().getServer();
         Claims.releaseAll(server, new Claimant(Claimant.SETTLEMENT, t.id()));
@@ -3471,7 +3471,7 @@ public final class TownGameTests {
 
     // ---- Voyage: the Ship Editor and outposts ----------------------------------------------------------------------
 
-    private static void give(ServerPlayer p, Map<String, Integer> cost) {
+    static void give(ServerPlayer p, Map<String, Integer> cost) {
         for (var e : cost.entrySet())
             p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
                     net.minecraft.resources.ResourceLocation.parse(e.getKey())), e.getValue()));
@@ -3879,7 +3879,7 @@ public final class TownGameTests {
             java.util.List.copyOf(guards).forEach(net.minecraft.world.entity.Entity::discard);
             dev.primordia.neoforge.voyage.Empires.forTestsStep(server);
             helper.assertTrue(!dev.primordia.neoforge.voyage.Empires.cordonBars(p, kiln), "Broken, the way is open");
-            helper.assertTrue(Evolution.get(p).dna() == dna + dev.primordia.core.voyage.EmpireRules.CORDON_DNA, "Breaking the cordon pays DNA the first time");
+            helper.assertTrue(Evolution.get(p).dna() == dna + dev.primordia.core.voyage.EmpireRules.CORDON_DNA + dev.primordia.core.voyage.Badges.dna(1), "Breaking the cordon pays DNA the first time, and the badge for beating the Gloam");
             helper.assertTrue(dev.primordia.neoforge.voyage.Empires.Data.get(server).beaten(town.id(), gloam) == 0, "The cordon is not a war party");
 
             // An alliance with the Gloam costs you everyone else.
@@ -3955,7 +3955,7 @@ public final class TownGameTests {
             V.putShip(deep.withFuel(3));
             int dna = Evolution.get(p).dna();
             helper.assertTrue(dev.primordia.neoforge.voyage.Jumps.jump(p, "#" + credited), "The hop to " + empty);
-            helper.assertTrue(Evolution.get(p).dna() == dna + dev.primordia.core.galaxy.Charting.DNA, "Charting pays");
+            helper.assertTrue(Evolution.get(p).dna() == dna, "A star pays through its badge");
             helper.assertTrue(p.level() == level && p.getVehicle() == ship && ship.isAlive(), "The ship hasn't gone anywhere yet");
             var tag = stars(p).get(credited);
             String name = p.getGameProfile().getName();
@@ -3968,7 +3968,7 @@ public final class TownGameTests {
             helper.assertTrue(dev.primordia.neoforge.voyage.Jumps.jump(p, "#" + near), "Back to the neighbour");
             V.putShip(deep.withFuel(3));
             helper.assertTrue(dev.primordia.neoforge.voyage.Jumps.jump(p, "#" + credited), "And there again");
-            helper.assertTrue(Evolution.get(p).dna() == dna + dev.primordia.core.galaxy.Charting.DNA, "A star pays once");
+            helper.assertTrue(Evolution.get(p).dna() == dna, "And nothing for the way back");
 
             // Home is free with an empty tank, and here it only means going back down.
             V.putShip(deep.withFuel(0));

@@ -2,6 +2,7 @@ package dev.primordia.neoforge.client;
 
 import dev.primordia.core.civ.war.WhistleRules;
 import dev.primordia.neoforge.client.ui.Tidepool;
+import dev.primordia.neoforge.client.ui.WorkPips;
 import dev.primordia.neoforge.network.JobPickPayload;
 import dev.primordia.neoforge.network.JobWheelPayload;
 import net.minecraft.client.Minecraft;
@@ -51,7 +52,7 @@ public class JobWheelScreen extends Screen implements PadWheel {
     private String label(JobWheelPayload.Option o) {
         if (o.job().isEmpty()) return Tidepool.tr("jobs.unpin");
         String name = o.job().equals("idle") ? Tidepool.tr("jobs.wheel_none") : Tidepool.tr("journal.pack.job." + o.job());
-        return o.skill() > 0 ? name + " " + String.format(Locale.ROOT, "%.1f", o.skill()) : name;
+        return o.skill() > 0 && o.pips() == 0 ? name + " " + String.format(Locale.ROOT, "%.1f", o.skill()) : name;
     }
 
     @Override
@@ -65,11 +66,12 @@ public class JobWheelScreen extends Screen implements PadWheel {
             double a = Math.toRadians(i * 360.0 / wedges.size());
             int x = cx + (int) Math.round(Math.sin(a) * RING), y = cy - (int) Math.round(Math.cos(a) * RING);
             String text = label(o);
-            int w = font.width(text);
+            int tw = font.width(text), w = tw + (o.pips() > 0 ? WorkPips.W + 5 : 0);
             boolean on = i == hovered, current = o.job().equals(wheel.current());
             g.fill(x - w / 2 - 4, y - 7, x + w / 2 + 4, y + 7, on ? 0xC0B08020 : current ? 0xA0305030 : 0x90000000);
             int colour = on ? 0xFFFFFFFF : best > 0 && o.skill() >= best ? Tidepool.SAND : 0xFFD8D0B0;
-            g.drawCenteredString(font, text, x, y - 4, colour);
+            g.drawString(font, text, x - w / 2, y - 4, colour);
+            if (o.pips() > 0) WorkPips.draw(g, o.pips(), x - w / 2 + tw + 5, y - 3, WorkPips.ON, WorkPips.OFF);
         }
         g.drawCenteredString(font, getTitle(), cx, cy - RING - 24, 0xFFFFFFFF);
     }

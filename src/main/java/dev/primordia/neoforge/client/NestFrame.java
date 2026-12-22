@@ -1,26 +1,40 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.core.nest.NestLevels;
 import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
+import dev.primordia.neoforge.network.NestActionPayload;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.List;
 
 /**
- * The frame both Nest tabs share (Nest and Creatures design v2): the twig panel, the title plate, the two tabs and the
- * home marker, plus the small drawing pieces both use: hollows pressed into the down lining, dashed straw outlines,
- * filled ellipses and the level eggs. The tabs and the marker stay put when the tab changes.
+ * The frame every Nest tab shares (Nest system design, mockups v4): the straw-rimmed night panel, the title plate, the
+ * tabs and the home marker, plus the small pieces the tabs draw with: eggshell cards, dark wells, dashed straw
+ * outlines, role medals and the level eggs. The tabs and the marker stay put when the tab changes.
  */
 final class NestFrame {
     private NestFrame() {}
 
     static final Theme T = Theme.NEST;
     static final int W = 400, H = 230;
-    static final int CARD_TITLE = 0xFF6A2410, RUST = 0xFFA4472E, GOOD = 0xFF4F7F3A, HEALTH = 0xFFC8553D, FAINT = 0xFF8A6C48;
-    static final int TAB_NEST = 0, TAB_CREATURES = 1, TAB_TRIBE = 2;
+    /** Where a tab's content starts, below the frame's top. */
+    static final int TOP = 38;
+    static final int CARD_TITLE = 0xFF4A2616, RUST = 0xFFB83248, GOOD = 0xFF3E7A34, HEALTH = 0xFFD0553F, FAINT = 0xFF56707A,
+            MOSS = 0xFF7BB661, BERRY = 0xFFE0566E, ALERT_TEXT = 0xFFF4B6C0, SOFT = 0xFFB9CBCD;
+    static final int TAB_NEST = 0, TAB_WORK = 1, TAB_CREATURES = 2, TAB_STORES = 3, TAB_NESTS = 4, TAB_TRIBE = 5;
+    private static final String[] TAB_KEY = {"nest", "work", "creatures", "stores", "nests", "tribe"};
+    private static final int[] TAB_ACTION = {NestActionPayload.BACK, NestActionPayload.WORK, NestActionPayload.CREATURES,
+            NestActionPayload.STORES, NestActionPayload.NESTS, NestActionPayload.TRIBE};
+    /** A camp's work and stores are the Totem's own tabs, one click away on Tribe. */
+    private static final int[] TABS = {TAB_NEST, TAB_WORK, TAB_CREATURES, TAB_STORES, TAB_NESTS}, CAMP_TABS = {TAB_NEST, TAB_CREATURES, TAB_NESTS, TAB_TRIBE};
     /**
      * The open screen is a camp's: the Nest has grown into a founded Totem's foot, so the frame wears the Totem's carved
-     * wood and a third tab goes back to the Totem's own tabs. Set by the screen as it opens.
+     * wood and a Tribe tab goes back to the Totem's own tabs. Set by the screen as it opens.
      */
     static boolean camp;
 
@@ -29,11 +43,12 @@ final class NestFrame {
         return camp ? Theme.TOTEM : T;
     }
 
-    private static int tabCount() {
-        return camp ? 3 : 2;
+    private static int[] tabs() {
+        return camp ? CAMP_TABS : TABS;
     }
+
     /** The Make Home button's place, top right. */
-    static final int MAKE_HOME_W = 62, MAKE_HOME_H = 17;
+    static final int MAKE_HOME_W = 60, MAKE_HOME_H = 16;
 
     static Tidepool.Rect frame(int screenW, int screenH) {
         return Tidepool.frame(screenW, screenH, W, H);
@@ -43,65 +58,112 @@ final class NestFrame {
         return owner.isEmpty() ? Tidepool.tr("nest.title_none") : Tidepool.tr("nest.title", owner);
     }
 
-    private static String tabName(int tab) {
-        return Tidepool.tr(tab == TAB_NEST ? "nest.tab.nest" : tab == TAB_CREATURES ? "nest.tab.creatures" : "nest.tab.tribe");
+    static String tabName(int tab) {
+        return Tidepool.tr("nest.tab." + TAB_KEY[tab]);
     }
 
-    static Tidepool.Rect tab(Font font, Tidepool.Rect f, int tab) {
-        int x = f.x() + 11;
-        for (int t = 0; t < tab; t++) x += font.width(tabName(t)) + 16 + 2;
-        return new Tidepool.Rect(x, f.y() + 9, font.width(tabName(tab)) + 16, 16);
+    private static Tidepool.Rect tab(Font font, Tidepool.Rect f, int tab) {
+        int x = f.x() + 10;
+        for (int t : tabs()) {
+            if (t == tab) break;
+            x += font.width(tabName(t)) + 14 + 2;
+        }
+        return new Tidepool.Rect(x, f.y() + 18, font.width(tabName(tab)) + 14, 15);
     }
 
-    /** Which tab is under the mouse, or -1. */
-    static int tabAt(Font font, Tidepool.Rect f, double mx, double my) {
-        for (int t = 0; t < tabCount(); t++) if (tab(font, f, t).contains(mx, my)) return t;
-        return -1;
+    /** Opens the tab under the mouse, if there is one other than {@code selected}. True if a tab was clicked. */
+    static boolean clickTab(Font font, Tidepool.Rect f, double mx, double my, int selected, BlockPos nest) {
+        for (int t : tabs()) {
+            if (t == selected || !tab(font, f, t).contains(mx, my)) continue;
+            Tidepool.click();
+            PacketDistributor.sendToServer(new NestActionPayload(nest, TAB_ACTION[t]));
+            return true;
+        }
+        return false;
     }
 
     static Tidepool.Rect makeHome(Tidepool.Rect f) {
-        return new Tidepool.Rect(f.right() - 11 - MAKE_HOME_W, f.y() + 8, MAKE_HOME_W, MAKE_HOME_H);
+        return new Tidepool.Rect(f.right() - 10 - MAKE_HOME_W, f.y() + 17, MAKE_HOME_W, MAKE_HOME_H);
     }
 
     /** The panel, title plate, tabs and (on your home) the home marker. The Make Home button is a widget. */
     static void draw(GuiGraphics g, Font font, Tidepool.Rect f, String owner, int selected, boolean home, int mouseX, int mouseY) {
         Theme F = frameTheme();
+        shadow(g, f.x() + 1, f.y() + 1, f.w(), f.h());
         F.panel(g, f);
-        F.titlePlate(g, font, Tidepool.fit(font, title(owner), 150), f.cx(), f.y() + 4);
-        for (int t = 0; t < tabCount(); t++) {
+        F.titlePlate(g, font, Tidepool.fitTitle(font, title(owner), 150), f.cx(), f.y() + 3);
+        for (int t : tabs()) {
             Tidepool.Rect r = tab(font, f, t);
-            boolean on = t == selected;
-            F.tab(g, r.x(), r.y(), r.w(), r.h(), on || (r.contains(mouseX, mouseY)));
-            Tidepool.centred(g, font, tabName(t), r.cx(), r.y() + 5, on || r.contains(mouseX, mouseY) ? F.cardText() : F.text(), false);
+            boolean on = t == selected, lit = on || r.contains(mouseX, mouseY);
+            F.tab(g, r.x(), r.y(), r.w(), r.h(), lit);
+            Tidepool.centred(g, font, tabName(t), r.cx(), r.y() + 4, lit ? F.cardText() : camp ? F.text() : SOFT, false);
         }
         if (home) {
             String s = Tidepool.tr("nest.is_home");
             int x = f.right() - 12 - font.width(s);
-            Tidepool.glyph(g, "nest_home", x - 19, f.y() + 8);
-            g.drawString(font, s, x, f.y() + 13, T.head(), false);
+            Tidepool.glyph(g, "nest_home", x - 19, f.y() + 17);
+            g.drawString(font, s, x, f.y() + 22, T.head(), false);
         }
     }
 
-    /** A heading in the title face, a hairline, and a note at the right end. */
+    // ---- pieces --------------------------------------------------------------------------------------------------
+
+    private static void sprite(GuiGraphics g, String part, int x, int y, int w, int h) {
+        g.blitSprite(Tidepool.sprite("nest_" + part), x, y, w, h);
+    }
+
+    /** The soft shadow under a card or button, down and to the right. */
+    static void shadow(GuiGraphics g, int x, int y, int w, int h) {
+        g.fill(x + w, y + 3, x + w + 1, y + h + 1, 0x5A000000);
+        g.fill(x + 3, y + h, x + w, y + h + 2, 0x5A000000);
+    }
+
+    static void shadow(GuiGraphics g, net.minecraft.client.gui.components.AbstractWidget b) {
+        if (b.visible) shadow(g, b.getX(), b.getY(), b.getWidth(), b.getHeight());
+    }
+
+    /** An eggshell card. */
+    static void card(GuiGraphics g, int x, int y, int w, int h, boolean selected) {
+        shadow(g, x, y, w, h);
+        if (selected) T.cardSelected(g, x, y, w, h);
+        else T.card(g, x, y, w, h);
+    }
+
+    /** A dark hollow: an empty place, or a reading on the night panel. */
+    static void well(GuiGraphics g, int x, int y, int w, int h, boolean alert) {
+        sprite(g, alert ? "well_alert" : "well", x, y, w, h);
+    }
+
+    /** A raised slate on the night panel: a list row or a small cell. */
+    static void slate(GuiGraphics g, int x, int y, int w, int h, boolean selected, boolean dim) {
+        sprite(g, selected ? "slate_selected" : dim ? "slate_dim" : "slate", x, y, w, h);
+    }
+
+    /** A role's mark on a round badge of its colour, 15x15. */
+    static void medal(GuiGraphics g, String role, int x, int y, boolean dim) {
+        sprite(g, "medal_" + role + (dim ? "_dim" : ""), x, y, 15, 15);
+    }
+
+    /** The small sunken frame a portrait sits in on a card. */
+    static void portraitWell(GuiGraphics g, int x, int y, int w, int h) {
+        g.fill(x + 1, y, x + w - 1, y + h, 0xFFBFA982);
+        g.fill(x, y + 1, x + w, y + h - 1, 0xFFBFA982);
+        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xFFE3D5B6);
+    }
+
+    /** A dotted hairline. */
+    static void rule(GuiGraphics g, int x, int y, int w, boolean onCard) {
+        for (int i = x; i < x + w; i += 3) g.fill(i, y, Math.min(i + 2, x + w), y + 1, onCard ? T.rule() : 0xFF2E4C58);
+    }
+
+    /** A heading in the title face, a dotted hairline, and a note at the right end. */
     static void heading(GuiGraphics g, Font font, String s, String note, int x, int y, int w) {
         Component c = Tidepool.title(s);
         g.drawString(font, c, x, y, T.head(), false);
         int nx = x + w - font.width(note);
         if (!note.isEmpty()) g.drawString(font, note, nx, y, T.muted(), false);
         int from = x + font.width(c) + 5, to = note.isEmpty() ? x + w : nx - 5;
-        if (to > from) g.fill(from, y + 4, to, y + 5, T.rule());
-    }
-
-    /** A soft cup pressed into the down lining: where a creature sits, or could. */
-    static void hollow(GuiGraphics g, int x, int y, int w, int h, int tone) {
-        g.fill(x + 1, y, x + w - 1, y + h, tone);
-        g.fill(x, y + 1, x + w, y + h - 1, tone);
-        g.fill(x + 1, y, x + w - 1, y + 1, 0xFF170E08);
-        g.fill(x + 1, y + h - 1, x + w - 1, y + h, 0xFF4A3524);
-    }
-
-    static void hollow(GuiGraphics g, int x, int y, int w, int h) {
-        hollow(g, x, y, w, h, 0xFF22160D);
+        if (to > from) rule(g, from, y + 4, to - from, false);
     }
 
     /** A dashed straw outline: a place the picked creature can go. */
@@ -118,39 +180,87 @@ final class NestFrame {
 
     /** A filled ellipse in the box x0..x1, y0..y1 (inclusive), drawn a row at a time. */
     static void ellipse(GuiGraphics g, int x0, int y0, int x1, int y1, int col) {
-        double cx = (x0 + x1) / 2.0, cy = (y0 + y1) / 2.0, rx = (x1 - x0) / 2.0 + 0.5, ry = (y1 - y0) / 2.0 + 0.5;
+        double cx = (x0 + x1 + 1) / 2.0, cy = (y0 + y1 + 1) / 2.0, rx = (x1 - x0 + 1) / 2.0, ry = (y1 - y0 + 1) / 2.0;
         for (int y = y0; y <= y1; y++) {
             double t = (y + 0.5 - cy) / ry;
-            if (Math.abs(t) > 1) continue;
-            int half = (int) Math.round(rx * Math.sqrt(1 - t * t));
+            int half = (int) Math.round(rx * Math.sqrt(Math.max(0, 1 - t * t)));
             g.fill((int) Math.round(cx - half), y, (int) Math.round(cx + half), y + 1, col);
         }
     }
 
-    /** A filled ellipse with a one-pixel rim. */
-    static void ellipse(GuiGraphics g, int x0, int y0, int x1, int y1, int fill, int rim) {
-        ellipse(g, x0, y0, x1, y1, rim);
-        ellipse(g, x0 + 1, y0 + 1, x1 - 1, y1 - 1, fill);
+    /** The five level eggs on a card, 7x9 each and 9 apart: gold when the level is reached, pale when not. 43 wide. */
+    static void eggs(GuiGraphics g, int level, int x, int y) {
+        for (int k = 0; k < NestLevels.MAX; k++) {
+            int ex = x + k * 9;
+            boolean on = k < level;
+            ellipse(g, ex, y, ex + 6, y + 8, on ? 0xFF7A5527 : 0xFFBFA982);
+            ellipse(g, ex + 1, y + 1, ex + 5, y + 7, on ? 0xFFF2C14E : 0xFFE3D5B6);
+            if (on) g.fill(ex + 2, y + 2, ex + 3, y + 3, 0xFFFFF2C0);
+        }
     }
 
-    /** One level egg, 7x9: gold when the level is reached, pale when not. */
-    static void egg(GuiGraphics g, int x, int y, boolean reached) {
-        ellipse(g, x, y, x + 6, y + 8, reached ? 0xFFE2B85A : 0xFFE2D4B4, reached ? 0xFF6A2410 : 0xFFB09870);
+    static final int EGGS_W = 43;
+
+    /** A two-pixel bar: health on a card, a need in a well. */
+    static void thinBar(GuiGraphics g, int x, int y, int w, double frac, int colour, int trough) {
+        g.fill(x, y, x + w, y + 2, trough);
+        int fw = (int) Math.round(w * Math.max(0, Math.min(1, frac)));
+        if (fw > 0) g.fill(x, y, x + fw, y + 2, colour);
     }
 
-    /** A thin health bar on a dark trough. */
-    static void health(GuiGraphics g, int x, int y, int w, double frac, int h) {
-        g.fill(x, y, x + w, y + h, 0xFF3B2A1A);
-        int fw = (int) Math.round((w - 2) * Math.max(0, Math.min(1, frac)));
-        if (fw > 0) g.fill(x + 1, y + 1, x + 1 + fw, y + h - 1, HEALTH);
-    }
-
-    /** An item's icon drawn at 9x9, for cost lines. */
-    static void smallItem(GuiGraphics g, net.minecraft.world.item.ItemStack stack, int x, int y) {
+    /** An item's icon drawn small, {@code size} pixels square. */
+    static void smallItem(GuiGraphics g, net.minecraft.world.item.ItemStack stack, int x, int y, int size) {
         g.pose().pushPose();
         g.pose().translate(x, y, 0);
-        g.pose().scale(9 / 16f, 9 / 16f, 1);
+        g.pose().scale(size / 16f, size / 16f, 1);
         g.renderFakeItem(stack, 0, 0);
         g.pose().popPose();
+    }
+
+    /** Text broken over lines 10 apart; returns the y after the last. */
+    static int wrapped(GuiGraphics g, Font font, String s, int x, int y, int w, int colour) {
+        for (var line : font.split(Component.literal(s), w)) {
+            g.drawString(font, line, x, y, colour, false);
+            y += 10;
+        }
+        return y;
+    }
+
+    // ---- the country a Nest stands in ------------------------------------------------------------------------------
+
+    /** Which {@code nest_land_*} picture suits a biome id in a dimension; plains when nothing fits better. */
+    static String land(String dimension, String biome) {
+        if (dimension.equals("minecraft:the_nether")) return "nether";
+        if (dimension.equals("minecraft:the_end")) return "end";
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        var id = net.minecraft.resources.ResourceLocation.tryParse(biome);
+        if (level == null || id == null || biome.isEmpty()) return "plains";
+        var holder = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getHolder(id).orElse(null);
+        if (holder == null) return "plains";
+        for (var e : LANDS) if (holder.is(e.tag())) return e.land();
+        return "plains";
+    }
+
+    private record Land(net.minecraft.tags.TagKey<net.minecraft.world.level.biome.Biome> tag, String land) {}
+
+    /** Checked in order: the most telling thing about a country first. */
+    private static final List<Land> LANDS = List.of(
+            new Land(net.neoforged.neoforge.common.Tags.Biomes.IS_CAVE, "caves"),
+            new Land(net.minecraft.tags.BiomeTags.IS_BADLANDS, "badlands"),
+            new Land(net.neoforged.neoforge.common.Tags.Biomes.IS_DESERT, "desert"),
+            new Land(net.neoforged.neoforge.common.Tags.Biomes.IS_SWAMP, "swamp"),
+            new Land(net.minecraft.tags.BiomeTags.IS_JUNGLE, "jungle"),
+            new Land(net.minecraft.tags.BiomeTags.IS_SAVANNA, "savanna"),
+            new Land(net.minecraft.tags.BiomeTags.IS_OCEAN, "sea"),
+            new Land(net.minecraft.tags.BiomeTags.IS_BEACH, "sea"),
+            new Land(net.neoforged.neoforge.common.Tags.Biomes.IS_SNOWY, "snow"),
+            new Land(net.minecraft.tags.BiomeTags.IS_MOUNTAIN, "peaks"),
+            new Land(net.minecraft.tags.BiomeTags.IS_TAIGA, "forest"),
+            new Land(net.minecraft.tags.BiomeTags.IS_FOREST, "forest"));
+
+    /** A biome's name in the player's language, "" for no biome. */
+    static String biomeName(String biome) {
+        var id = net.minecraft.resources.ResourceLocation.tryParse(biome);
+        return biome.isEmpty() || id == null ? "" : Component.translatable(id.toLanguageKey("biome")).getString();
     }
 }

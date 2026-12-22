@@ -115,9 +115,9 @@
         93: "primordia:realm_20",
         98: "primordia:tessellate"
     },
-    Lent: {
-        "aca29e9e-7a58-4e1e-a2e3-57db2c0e04e5": "primordia:vashti"
-    },
+    Lent: [
+        "aca29e9e-7a58-4e1e-a2e3-57db2c0e04e5|primordia:vashti"
+    ],
     Pacts: {
         "ff82ba62-fdee-4944-b374-16cdac4414b1|primordia:vashti": 12
     },
@@ -125,7 +125,7 @@
         "aca29e9e-7a58-4e1e-a2e3-57db2c0e04e5": 2L
     },
     ShipLost: {
-        "aca29e9e-7a58-4e1e-a2e3-57db2c0e04e5": 1L
+        "aca29e9e-7a58-4e1e-a2e3-57db2c0e04e5|primordia:vashti": 1L
     },
     StarGifts: [
         "ff82ba62-fdee-4944-b374-16cdac4414b1|primordia:vashti"

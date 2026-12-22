@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.core.voyage.Badges;
 import dev.primordia.core.journal.JournalGuide;
 import dev.primordia.core.journal.JournalPages;
 import dev.primordia.core.social.Reputation;
@@ -38,7 +39,7 @@ public class JournalScreen extends Screen {
 
     public enum Tab {
         YOU("you", "nest_home"), HOME("home", "team"), PACK("pack", "order_rally"), SPECIES("species", "rapport"), PARTS("parts", "nest_evolve"),
-        GUIDE("guide", "ability_style"), LINEAGE("lineage", "pack"), PLANETS("planets", "display_glow"), NEWS("news", "nest_call"), SEARCH("search", "search");
+        GUIDE("guide", "ability_style"), LINEAGE("lineage", "pack"), PLANETS("planets", "display_glow"), DEEDS("deeds", "order_defend"), NEWS("news", "nest_call"), SEARCH("search", "search");
 
         final String key, glyph;
 
@@ -50,6 +51,7 @@ public class JournalScreen extends Screen {
         List<Tab> out = new java.util.ArrayList<>(List.of(Tab.values()));
         if (ClientJournal.home().isEmpty()) out.remove(Tab.HOME);
         if (ShipClient.planets().isEmpty()) out.remove(Tab.PLANETS); // shown from your first landing
+        if (ShipClient.deeds().isEmpty()) out.remove(Tab.DEEDS); // shown from Voyage, or a passenger's first deed
         return out;
     }
 
@@ -466,6 +468,18 @@ public class JournalScreen extends Screen {
                 for (var e : ShipClient.planets().planets())
                     out.add(new Row(e.name(), Tidepool.tr("journal.count", e.done(), e.lines().size()), e.done() == e.lines().size() ? GOOD_INK : T.muted(), false));
             }
+            case DEEDS -> {
+                var d = ShipClient.deeds();
+                int rank = dev.primordia.core.voyage.Ranks.rank(d.points());
+                out.add(new Row(d.philosophy().isEmpty() ? Tidepool.tr("journal.deeds.rank", rank) : Tidepool.tr("philosophy." + d.philosophy()),
+                        d.philosophy().isEmpty() ? Tidepool.tr("rank." + rank) : Tidepool.tr("journal.deeds.rank_name", rank, Tidepool.tr("rank." + rank)), T.dna(), false));
+                for (int i = 0; i < d.counts().size() && i < Badges.ALL.size(); i++) {
+                    var b = Badges.ALL.get(i);
+                    int n = d.counts().get(i), tier = b.tier(n);
+                    out.add(new Row(Tidepool.tr("badge." + b.id()), Tidepool.tr(tier == 0 ? "journal.count" : "journal.deeds.tier_count", n, b.next(n), tier),
+                            tier == Badges.TIERS ? GOOD_INK : T.muted(), false));
+                }
+            }
             case NEWS -> {
                 long now = net.minecraft.Util.getMillis();
                 for (ClientNews.Entry e : ClientNews.entries())
@@ -789,6 +803,7 @@ public class JournalScreen extends Screen {
             case NEWS -> String.valueOf(ClientNews.entries().size());
             case SEARCH -> query.isBlank() && found().isEmpty() ? "" : String.valueOf(found().size());
             case PLANETS -> String.valueOf(ShipClient.planets().planets().size());
+            case DEEDS -> Tidepool.tr("journal.count", badgesHeld(), Badges.ALL.size());
             case YOU -> "";
         };
         T.heading(g, font, Tidepool.tr(tab == Tab.HOME ? "journal.home.list." + ClientJournal.home().kind() : "journal." + tab.key + ".list"), listX(), f.y() + 12, listW() - font.width(count) - 6);
@@ -807,6 +822,7 @@ public class JournalScreen extends Screen {
             case NEWS -> Tidepool.tr("journal.news.footer");
             case SEARCH -> Tidepool.tr(query.isBlank() && !found().isEmpty() ? "journal.search.footer_pins" : "journal.search.footer");
             case PLANETS -> Tidepool.tr("journal.planets.footer", ShipClient.planets().waymarks(), ShipClient.planets().waymarksNeeded());
+            case DEEDS -> Tidepool.tr("journal.deeds.footer", ShipClient.deeds().points());
         };
         g.drawString(font, Tidepool.fit(font, footer, listW()), listX(), f.bottom() - 16, T.muted(), false);
 
@@ -825,6 +841,7 @@ public class JournalScreen extends Screen {
             case NEWS -> drawNews(g);
             case SEARCH -> drawSearch(g);
             case PLANETS -> drawPlanet(g);
+            case DEEDS -> drawDeeds(g);
             case YOU -> { }
         }
         if ((tab == Tab.SPECIES || tab == Tab.PARTS) && tileTip != null) T.tooltip(g, font, List.of(tileTip), mx, my, width, height);
@@ -1395,6 +1412,7 @@ public class JournalScreen extends Screen {
             }
             drawWrapped(g, Tidepool.tr(e.biome().isEmpty() ? "journal.species.seen_text_nowhere" : "journal.species.seen_text", e.biome()),
                     x + (body != null ? 94 : 0), y, w - (body != null ? 94 : 0), T.text());
+            if (body != null) drawGoodAt(g, body, x, y + 72, w);
             return;
         }
         JournalPages.SpeciesRow s = met.get();
@@ -1460,6 +1478,7 @@ public class JournalScreen extends Screen {
         drawStudy(g, s.study(), ix, iy, iw);
         // Under the card: what each first still pays, and a pointer to the notes.
         y = Math.max(y + ph + 6, iy + 14);
+        if (body != null) y = drawGoodAt(g, body, x, y, w);
         if (body != null) y = drawOutline(g, body, s.pieces(), x, y, w);
         int left = dev.primordia.core.progress.StudyLadder.RUNGS - dev.primordia.core.progress.StudyLadder.count(s.study());
         if (left > 0) y = drawClipped(g, Tidepool.tr("journal.species.firsts_left", left), x, y, w, T.text(), pageBottom()) + 2;
@@ -1588,6 +1607,17 @@ public class JournalScreen extends Screen {
         if (studied < dev.primordia.core.progress.StudyLadder.RUNGS)
             tip.add(Tidepool.tr("journal.species.study.complete", dev.primordia.core.progress.StudyLadder.COMPLETE_DNA));
         studyTip = tip;
+    }
+
+    /** What this species' body would be good at, in work pips (Nest system design). */
+    private int drawGoodAt(GuiGraphics g, dev.primordia.core.genome.Genome body, int x, int y, int w) {
+        var good = dev.primordia.neoforge.client.ui.WorkPips.best(body);
+        if (good.isEmpty() || y + 9 > pageBottom()) return y;
+        if (dev.primordia.neoforge.client.ui.WorkPips.rowWidth(font, good) > w) good = good.subList(0, 1);
+        dev.primordia.neoforge.client.ui.WorkPips.row(g, font, good, x, y, T.text(), dev.primordia.neoforge.client.ui.WorkPips.CARD_ON,
+                dev.primordia.neoforge.client.ui.WorkPips.CARD_OFF);
+        if (mouseX >= x && mouseX < x + w && mouseY >= y - 1 && mouseY < y + 9) studyTip = List.of(Tidepool.tr("work.good_at"), Tidepool.tr("work.tip"));
+        return y + 12;
     }
 
     /**
@@ -1924,7 +1954,7 @@ public class JournalScreen extends Screen {
         return whereFromHere(n.dimension(), n.x(), n.z());
     }
 
-    private String whereFromHere(String dimension, int x, int z) {
+    static String whereFromHere(String dimension, int x, int z) {
         var p = Minecraft.getInstance().player;
         if (p == null) return "";
         if (!p.level().dimension().location().toString().equals(dimension)) return dimensionName(dimension);
@@ -2099,14 +2129,11 @@ public class JournalScreen extends Screen {
         drawWrapped(g, Tidepool.tr(snap.companions().isEmpty() ? "journal.pack.empty" : "journal.pack.with_you_text"), pageX(), y, pageW(), T.text());
     }
 
-    /** One of your Nests: where it is, which way and how far, its food store and who waits or lives there. */
+    /** One of your Nests: where it is, which way and how far, and who lives there. The rest is on the Nest's own Nests tab. */
     private void drawNest(GuiGraphics g, JournalPages.NestRow n) {
         int y = pageTitle(g, Tidepool.tr(n.home() ? "journal.nests.home" : "journal.nests.nest"), dimensionName(n.dimension()));
         y = fact(g, Tidepool.tr("journal.nests.at"), n.x() + ", " + n.y() + ", " + n.z(), y, T.text());
         y = fact(g, Tidepool.tr("journal.nests.from_here"), whereFromHere(n), y, T.text());
-        y = fact(g, Tidepool.tr("journal.nests.food"), n.food() + " / " + n.foodCapacity(), y, T.text());
-        T.bar(g, pageX(), y, pageW(), n.foodCapacity() <= 0 ? 0 : n.food() / (double) n.foodCapacity(), GOOD_INK);
-        y += 8;
         y = fact(g, Tidepool.tr("journal.nests.level"), Tidepool.tr("journal.nests.level_value", n.level(), n.radius()), y, T.text());
         y = fact(g, Tidepool.tr("journal.nests.living"), n.residents().size() + " / " + n.residentCapacity(), y, T.text());
         if (!n.residents().isEmpty()) {
@@ -2753,6 +2780,71 @@ public class JournalScreen extends Screen {
                     pageX() + 11, y, l.done() ? T.text() : T.muted(), false);
             Tidepool.right(g, font, dna, pageX() + pageW(), y, l.done() ? T.muted() : T.dna(), false);
             y += 11;
+        }
+    }
+
+    /** For {@link DevShots}: the Deeds tab on this row. */
+    void devShow(int row) {
+        select(Tab.DEEDS, row);
+    }
+
+    private static int badgesHeld() {
+        int n = 0;
+        var counts = ShipClient.deeds().counts();
+        for (int i = 0; i < counts.size() && i < Badges.ALL.size(); i++) if (Badges.ALL.get(i).tier(counts.get(i)) > 0) n++;
+        return n;
+    }
+
+    /** The first row is who you are in space (philosophy, power and rank); the rest are the badges. */
+    private void drawDeeds(GuiGraphics g) {
+        var d = ShipClient.deeds();
+        if (selected == 0) drawPhilosophy(g, d);
+        else if (selected <= d.counts().size() && selected <= Badges.ALL.size()) drawBadge(g, Badges.ALL.get(selected - 1), d.counts().get(selected - 1));
+    }
+
+    private void drawPhilosophy(GuiGraphics g, dev.primordia.core.journal.DeedPage d) {
+        var f = dev.primordia.core.voyage.Philosophy.byId(d.philosophy()).orElse(null);
+        int rank = dev.primordia.core.voyage.Ranks.rank(d.points());
+        int y;
+        if (f == null) y = drawWrapped(g, Tidepool.tr("journal.deeds.no_philosophy"), pageX(), pageTitle(g, Tidepool.tr("rank." + rank), ""), pageW(), T.muted()) + 4;
+        else {
+            y = pageTitle(g, Tidepool.tr("philosophy." + f.id()), "");
+            y = drawWrapped(g, Tidepool.tr("philosophy." + f.id() + ".why"), pageX(), y, pageW(), T.muted()) + 2;
+            // The four earlier stages, each with its path's icon.
+            int cell = pageW() / 4;
+            for (int i = 0; i < d.paths().size() && i < 4; i++) {
+                var path = d.paths().get(i);
+                int x = pageX() + i * cell;
+                if (path.hasIcon()) Tidepool.icon(g, path.icon, x, y);
+                else g.fill(x + 1, y + 4, x + 8, y + 5, T.muted());
+                g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.deeds.stage." + dev.primordia.core.voyage.Philosophy.STAGES.get(i)), cell - 14), x + 11, y + 1, path.hasIcon() ? T.text() : T.muted(), false);
+            }
+            y = section(g, Tidepool.tr("journal.deeds.power"), Tidepool.tr(d.ready() ? "journal.deeds.ready" : "journal.deeds.used"), y + 15);
+            y = drawWrapped(g, Tidepool.tr("philosophy." + f.id() + ".power"), pageX(), y, pageW(), T.text());
+            y = drawWrapped(g, Tidepool.tr("journal.deeds.power_key", ClientJournal.keyName("power")), pageX(), y, pageW(), T.muted()) + 4;
+        }
+        y = section(g, Tidepool.tr("journal.deeds.rank_name", rank, Tidepool.tr("rank." + rank)), Tidepool.tr("journal.deeds.points", d.points()), y);
+        if (rank < dev.primordia.core.voyage.Ranks.MAX) {
+            int from = dev.primordia.core.voyage.Ranks.needs(rank), to = dev.primordia.core.voyage.Ranks.needs(rank + 1);
+            Tidepool.bar(g, pageX(), y, pageW(), (d.points() - from) / (double) (to - from), T.dna());
+            drawWrapped(g, Tidepool.tr("journal.deeds.next_rank", to - d.points(), Tidepool.tr("rank." + (rank + 1))), pageX(), y + 9, pageW(), T.muted());
+        } else drawWrapped(g, Tidepool.tr("journal.deeds.top_rank"), pageX(), y, pageW(), T.muted());
+    }
+
+    private void drawBadge(GuiGraphics g, Badges.Badge b, int count) {
+        int tier = b.tier(count);
+        int y = pageTitle(g, Tidepool.tr("badge." + b.id()), tier == 0 ? "" : Tidepool.tr("journal.deeds.tier", tier));
+        y = drawWrapped(g, Tidepool.tr("badge." + b.id() + ".how"), pageX(), y, pageW(), T.text()) + 5;
+        Tidepool.bar(g, pageX(), y, pageW(), Math.min(1, count / (double) b.next(count)), T.dna());
+        y += 12;
+        for (int t = 1; t <= Badges.TIERS; t++) {
+            boolean done = t <= tier;
+            int need = b.tiers().get(t - 1);
+            if (done) tick(g, pageX(), y, GOOD_INK);
+            else Tidepool.gem(g, "sand", pageX() + 1, y + 1);
+            g.drawString(font, Tidepool.tr("journal.deeds.need", t, Math.min(count, need), need), pageX() + 11, y, done ? T.text() : T.muted(), false);
+            Tidepool.right(g, font, Tidepool.tr(done ? "journal.planets.paid" : "journal.planets.pays", Badges.dna(t)), pageX() + pageW(), y, done ? T.muted() : T.dna(), false);
+            y += 12;
         }
     }
 

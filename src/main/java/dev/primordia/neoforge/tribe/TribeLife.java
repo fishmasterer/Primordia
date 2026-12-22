@@ -99,16 +99,16 @@ public final class TribeLife {
         return pos;
     }
 
-    static Vec3 around(BlockPos centre, int index, int count, double radius) {
+    public static Vec3 around(BlockPos centre, int index, int count, double radius) {
         double[] o = TribeLifeRules.ringSlot(index, count, radius);
         return new Vec3(centre.getX() + 0.5 + o[0], centre.getY(), centre.getZ() + 0.5 + o[1]);
     }
 
-    static void moveTo(CreatureEntity c, Vec3 at, double speed) {
+    public static void moveTo(CreatureEntity c, Vec3 at, double speed) {
         if (c.getNavigation().isDone() || dev.primordia.neoforge.util.Ticks.every(c, 20)) c.getNavigation().moveTo(at.x, at.y, at.z, speed);
     }
 
-    static double flat(CreatureEntity c, Vec3 at) {
+    public static double flat(CreatureEntity c, Vec3 at) {
         double dx = c.getX() - at.x, dz = c.getZ() - at.z;
         return Math.sqrt(dx * dx + dz * dz);
     }
@@ -203,7 +203,7 @@ public final class TribeLife {
     }
 
     /** The first member to reach an unlit campfire hearth lights it. */
-    static void light(ServerLevel level, BlockPos hearth) {
+    public static void light(ServerLevel level, BlockPos hearth) {
         BlockState s = level.getBlockState(hearth);
         if (s.getBlock() instanceof CampfireBlock && !s.getValue(CampfireBlock.LIT) && CampfireBlock.canLight(s)) {
             level.setBlock(hearth, s.setValue(BlockStateProperties.LIT, true), 11);

@@ -169,8 +169,17 @@ public final class EmpireGameTests {
             boolean fights = EmpireShips.forTestsFights(ship, foe);
             foe.discard();
             helper.assertTrue(fights, "It fights what comes for its pilot");
-            helper.assertTrue(EmpireShips.forTestsFlying(p).isPresent() && !ship.hurt(p.damageSources().playerAttack(p), 5), "Its pilot can't harm it");
-            helper.assertTrue(Empires.act(p, home, "ship", "", false) && EmpireShips.forTestsFlying(p).isEmpty() && ship.isRemoved(), "Sent home, it goes");
+            helper.assertTrue(EmpireShips.forTestsFlying(p, id).isPresent() && !ship.hurt(p.damageSources().playerAttack(p), 5), "Its pilot can't harm it");
+            helper.assertTrue(Empires.act(p, home, "ship", "", false) && EmpireShips.forTestsFlying(p, id).isEmpty() && ship.isRemoved(), "Sent home, it goes");
+
+            // A new pilot's fleet has room for one: a second ally's ship waits until the first goes home.
+            EmpireGen.Realm second = realm(helper, 2);
+            String there = EmpireLand.STAR + second.home();
+            stand(p, town, id, 80, Stance.ALLIED);
+            stand(p, town, second.id(), 80, Stance.ALLIED);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Deeds.fleet(p) == 1 && Empires.act(p, home, "ship", "", false), "One ship at rank 1");
+            helper.assertTrue(!Empires.act(p, there, "ship", "", false), "And no second");
+            helper.assertTrue(Empires.act(p, home, "ship", "", false) && Empires.act(p, there, "ship", "", false) && Empires.act(p, there, "ship", "", false), "Until the first goes home");
 
             // War ends what was agreed, and peace doesn't bring it back.
             stand(p, town, id, 40, Stance.NEUTRAL);
