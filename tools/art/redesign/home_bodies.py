@@ -543,5 +543,85 @@ def kit_home_strider():
     k.finish(glow=True)
 
 
+# ================================================================================================ crownback
+# A new creature, drawn whole: a tall grazer of another world that carries a lit sail down its back like a crown,
+# four eyes on a long drooping face, swept horns with burning tips, a frilled throat and a lantern fan for a tail.
+
+def sail(heights, tall):
+    """Rows for a sail: a bone ray every third pixel, lit at its tip, with a banded web between the rays."""
+    rows = []
+    for r in range(tall):
+        up = tall - r
+        row = ""
+        for i, h in enumerate(heights):
+            ray = i % 4 == 0
+            if up > h + (1 if ray else 0):
+                row += "."
+            elif ray:
+                row += "g" if up >= h else "j"
+            elif up == h:
+                row += "g" if h > 6 and i % 4 == 2 else "d"
+            else:
+                row += "a" if (up + i // 4) % 5 == 0 else ("l" if up > h * 0.6 else "m")
+        rows.append(row)
+    return rows
+
+
+def kit_crownback():
+    m = hide("saddle", rows=4, belly_at=0.15)
+
+    def lamps(c):                                                        # a row of lit rings down each flank
+        if c.tag == "skin" and abs(c.n[0]) > 0.5 and c.group in ("chest", "hips", "neck"):
+            u, v = int(math.floor(c.z)) % 5, c.fy - c.fh // 2
+            if u == 2 and v == 0:
+                return ("glow", 0.5, D, 240)
+            if u in (1, 2, 3) and v in (-1, 0, 1):
+                return (3.5, B)
+        return None
+
+    m = over(m, lamps)
+    k = Kit("crownback", m)
+    g = k.group("tail3", (0, 16, 26))
+    k.box(g, (-0.5, -0.5, -2), (1, 1, 8))
+    k.plane(g, (0, -6, 1), (0, 13, 11), ["....aaa....", "...aacaa...", "..aacgcaa..", ".aacgggcaa.", "aacgg.ggcaa", "hhhhg.ghhhh", "aacgg.ggcaa", ".aacgggcaa.", "..aacgcaa..", "...aacaa...", "....aaa...."][1:] + ["....aaa....", "....aa....."], PL)   # a lantern fan
+    g = k.group("tail2", (0, 17, 21))
+    k.box(g, (-1, -1, -2.5), (2, 2, 5))
+    g = k.group("tail1", (0, 18, 16))
+    k.box(g, (-1.5, -1.5, -2.5), (3, 3, 5))
+    k.plane(g, (0, 1.5, -2.5), (0, 4, 5), sail([3, 2, 2, 2, 1], 4), PL)
+    g = k.group("hips", (0, 18, 8))
+    bean(k, g, (-4, -4, -6), (8, 8, 12))
+    mirror(k, g, (5, -4, -1), (1, 6, 6))                                 # haunches
+    k.plane(g, (0, 5, -6.5), (0, 12, 13), sail([11, 11, 10, 10, 9, 8, 8, 7, 6, 5, 5, 4, 3], 12), PL)
+    g = k.group("chest", (0, 21, -3))
+    bean(k, g, (-4, -4.5, -6), (8, 9, 12))
+    mirror(k, g, (5, -3, -5), (1, 6, 6))                                 # shoulders
+    k.plane(g, (0, 5.5, -6.5), (0, 14, 13), sail([5, 7, 8, 10, 11, 12, 12, 13, 13, 13, 12, 12, 11], 14), PL)   # the crown: a sail that peaks over the shoulders
+    g = k.group("neck", (0, 31, -9))
+    k.box(g, (-1.5, -2, -5), (3, 4, 14))
+    k.plane(g, (0, 2, -4), (0, 3, 12), sail([2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2], 3), PL)
+    fr = k.bone("whip0throat", g, pivot=(0, -2, 2))
+    k.plane(fr, (0, -7, -4), (0, 5, 12), ["aacaaacaaaca", "aaaaaaaaaaaa", ".acaaacaaac.", "..aaaaaaaa..", "...gg.gg.g.."], PL)   # a throat frill with a lit hem
+    g = k.group("head", (0, 38, -12))
+    bean(k, g, (-2.5, -2, -3), (5, 5, 6))                                # a round skull
+    k.box(g, (-1.5, -3, -9), (3, 4, 5))                                  # a long face that droops
+    k.box(g, (-2, -4, -10.5), (4, 2, 3), "mark")                         # to a soft cropping lip
+    jaw = k.bone("jaw", g, pivot=(0, -2, 0))
+    k.box(jaw, (-1, -4, -8), (2, 1, 7), "belly", mat=lip(m))
+    k.eye((3.55, 1, 0), rot=(0, -90, 0))
+    k.eye((1.55, -0.5, -6.5), rot=(0, -90, 0), name="at_eye2")           # four eyes: a second pair down the face
+    for s in (1, -1):
+        side = "r" if s > 0 else "l"
+        h0 = k.bone(f"horn0{side}", g, pivot=(s * 1.5, 3, 1), rot=(-55, 0, -s * 16))   # horns swept back in two sweeps
+        k.box(h0, (s * 1.5 - 0.5, 3, 0.5), (1, 6, 1), "horn")
+        h1 = k.bone(f"horn1{side}", h0, pivot=(s * 1.5, 9, 1), rot=(35, 0, -s * 10))
+        k.box(h1, (s * 1.5 - 0.5, 9, 0.5), (1, 4, 1), "horn")
+        k.box(h1, (s * 1.5 - 1, 13, 0), (2, 2, 2), "glow")
+        e = k.bone(f"ear_{side}", g, pivot=(s * 3.5, 0, 2), rot=(0, s * 40, 0))        # cheek frills that flick
+        k.plane(e, (s * 3.5, -5, 2), (0, 9, 7), ["a......", "aaa....", "acaag..", "aaaaaag", "hhhhhhg", "aaaaaag", "acaag..", "aaa....", "a......"], PL)
+        tendril(k, g, side, (s * 1.5, -4, -9), (3, 3, 1), ("mark", "mark", "glow"), rot=(0, 0, s * 15))   # lit barbels at its lip
+    k.finish(glow=True)
+
+
 KITS = [kit_home_grazer, kit_home_tank, kit_home_stalker, kit_home_crawler, kit_home_runner, kit_home_swimmer, kit_home_hopper,
-        kit_home_critter, kit_home_longneck, kit_home_brute, kit_home_skitter, kit_home_strider]
+        kit_home_critter, kit_home_longneck, kit_home_brute, kit_home_skitter, kit_home_strider, kit_crownback]
