@@ -151,10 +151,10 @@ public final class EmpireMinds {
     // ---- dawn and turns ---------------------------------------------------------------------------------------
 
     /** A dawn: the awake empires' upkeep, and their turns queued, one to be taken each tick from now. */
-    static List<EmpirePolitics.Event> dawn(MinecraftServer server, long day) {
+    static List<EmpirePolitics.Event> dawn(MinecraftServer server, long day, boolean upkeep) {
         EmpireTurns.World w = world(server);
         Set<String> awake = awake(server, w);
-        List<EmpirePolitics.Event> events = EmpireTurns.dawn(w, awake, Empires.owners(server), day);
+        List<EmpirePolitics.Event> events = EmpireTurns.dawn(w, awake, Empires.owners(server), day, upkeep);
         for (String id : EmpireTurns.queue(w, awake, day)) if (!queue.get().contains(id)) queue.get().add(id);
         EmpireRealms.Data.get(server).setDirty();
         Relations.data(server).setDirty();

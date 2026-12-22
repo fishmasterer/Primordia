@@ -237,7 +237,12 @@ public final class EmpireTurns {
                 w.raw.remove(c.star());
                 out.add(new EmpirePolitics.Event(EmpirePolitics.Kind.DEVELOPED, id, "", EmpireLand.STAR + c.star(), day));
             }
-            case RAID -> out.addAll(raid(w, id, c.target(), c.star(), day));
+            case RAID -> {
+                // A raid that would start a war keeps the one-change-a-day rule, as any declaration does.
+                Relation r = w.ledger.get(Empire.side(id), Empire.side(c.target()));
+                if (r.stance() != Stance.WAR && r.stanceSince() > 0 && w.now - r.stanceSince() < w.dayTicks) break;
+                out.addAll(raid(w, id, c.target(), c.star(), day));
+            }
             case ALLY -> out.addAll(toward(w, id, c.target(), true, day));
             case WAR -> out.addAll(toward(w, id, c.target(), false, day));
         }
@@ -247,7 +252,10 @@ public final class EmpireTurns {
     /** A raid is made: war is declared if it wasn't, the victim remembers it, and it is settled at the next dawn. */
     public static List<EmpirePolitics.Event> raid(World w, String raider, String victim, int star, long day) {
         List<EmpirePolitics.Event> out = new ArrayList<>();
-        if (declare(w, raider, victim)) out.add(new EmpirePolitics.Event(EmpirePolitics.Kind.WAR, raider, victim, "", day));
+        if (declare(w, raider, victim)) {
+            feel(w, victim, raider, EmpireDeeds.DECLARED_WAR, day);
+            out.add(new EmpirePolitics.Event(EmpirePolitics.Kind.WAR, raider, victim, "", day));
+        }
         feel(w, victim, raider, EmpireDeeds.RAIDED, day);
         sync(w, raider, victim);
         w.raids.add(new Raid(raider, victim, star, day));
@@ -345,8 +353,13 @@ public final class EmpireTurns {
     /** Two empires' opinion of each other: each one's fixed part and memories, the two averaged. */
     public static int opinion(World w, String a, String b) {
         int f = fixed(w, a, b);
-        int x = Memories.total(f, bond(w, a, b).memories.values()), y = Memories.total(f, bond(w, b, a).memories.values());
-        return (int) Math.round((x + y) / 2.0);
+        Memories.Bond ab = bond(w, a, b), ba = bond(w, b, a);
+        int x = Memories.total(f, ab.memories.values()), y = Memories.total(f, ba.memories.values());
+        int o = (int) Math.round((x + y) / 2.0);
+        // A truce: while either remembers the last war, the pair stays no lower than where peace left it, so a low
+        // fixed part (a shared enemy) can't put them straight back under a war line.
+        if (ab.memories.containsKey(EmpireDeeds.WAS_AT_WAR) || ba.memories.containsKey(EmpireDeeds.WAS_AT_WAR)) o = Math.max(o, EmpirePolitics.AFTER_WAR);
+        return o;
     }
 
     /** Writes a pair's opinion to the ledger. An alliance that falls far enough ends there. */
@@ -395,11 +408,16 @@ public final class EmpireTurns {
      * @param owners planet id to the empire that runs its post
      */
     public static List<EmpirePolitics.Event> dawn(World w, Set<String> awake, Map<String, String> owners, long day) {
+        return dawn(w, awake, owners, day, true);
+    }
+
+    /** As above; {@code upkeep} false for a missed dawn made up at once, which settles raids and wars but adds no income and fades nothing. */
+    public static List<EmpirePolitics.Event> dawn(World w, Set<String> awake, Map<String, String> owners, long day, boolean upkeep) {
         List<EmpirePolitics.Event> out = new ArrayList<>();
         Map<String, Empire> all = new TreeMap<>();
         w.realms.forEach((id, r) -> all.put(id, r.empire()));
         all.putAll(w.core);
-        for (String id : awake) {
+        if (upkeep) for (String id : awake) {
             if (!w.realms.containsKey(id)) continue;
             w.treasury.put(id, Means.grown(w.treasury(id), w.starsOf(id).size(), w.pacts.getOrDefault(id, 0)));
         }
@@ -407,7 +425,7 @@ public final class EmpireTurns {
         for (Raid r : List.copyOf(w.raids)) {
             if (r.day() >= day || EmpireMind.town(r.victim())) continue;
             if (!w.realms.containsKey(r.raider()) || !w.realms.containsKey(r.victim())) { w.raids.remove(r); continue; }
-            boolean won = wins(strength(w, r.raider()), strength(w, r.victim()), w.seed * 31 + r.hashCode() * 1_000_003L + day);
+            boolean won = wins(strength(w, r.raider()), strength(w, r.victim()), w.seed * 31 + (r.raider().hashCode() * 31L + r.victim().hashCode()) * 1_000_003L + r.star() * 7919L + r.day() * 131L + day);
             out.add(settleRaid(w, r, won, day));
         }
         // What awake empires remember of each other fades, and opinions follow.
@@ -418,7 +436,7 @@ public final class EmpireTurns {
             if (!awake.contains(who) && !awake.contains(of)) continue;
             Empire e = w.empire(who);
             if (e == null || w.empire(of) == null) { w.minds.remove(key); continue; }
-            Memories.fade(w.minds.get(key).memories, k -> DeedKind.row(k, e.trait()), true, Set.of());
+            if (upkeep) Memories.fade(w.minds.get(key).memories, k -> DeedKind.row(k, e.trait()), true, Set.of());
             pairs.add(EmpirePolitics.pair(who, of));
         }
         // Spore's shared enemies come and go with the towns' bands, for every awake pair that has met.

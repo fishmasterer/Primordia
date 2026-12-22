@@ -258,6 +258,9 @@ public final class EmpireMindTests {
         int plain = EmpireTurns.fixed(y, a, b);
         y.townMeters = Map.of("town:t", Map.of(a, 90, b, -80));
         check("allies share enemies: a flat -50 while it holds", EmpireTurns.fixed(y, a, b) == plain + EmpireTurns.SHARED_ENEMY && EmpireTurns.sharesEnemy(y, b, a));
+        EmpireTurns.bond(y, a, b).memories.put(dev.primordia.core.voyage.EmpireDeeds.WAS_AT_WAR, new dev.primordia.core.faction.Memory(dev.primordia.core.voyage.EmpireDeeds.WAS_AT_WAR, -5, 1));
+        check("a truce: while the last war is remembered, a shared enemy can't put them back under a war line (" + EmpireTurns.opinion(y, a, b) + ")",
+                EmpireTurns.opinion(y, a, b) >= EmpirePolitics.AFTER_WAR);
         y.townMeters = Map.of("town:t", Map.of(a, 90, b, 10));
         check("and gone when it doesn't", EmpireTurns.fixed(y, a, b) == plain);
         // An old pair's meter comes in as memories, so nothing changes the day a world updates.
