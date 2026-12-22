@@ -204,6 +204,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | People (of a planet) | The one species that lives in camps or cities on a generated planet, read from orbit as camp fires or city lights (names are placeholders) | natives, aliens, NPCs |
 | Locked world | A generated planet whose sun stands still over it: always dusk, always night or never dark | tidally locked |
 | Giant's moon | A generated planet that circles a giant, which fills part of its sky | gas giant moon |
+| Ring (of a planet) | A band round a generated planet: an arch across its sky, edge-on at the map's middle. Not the old name of a drive level | rings, halo |
+| Double star | A star with two suns; its planets see a second, smaller sun trail the first | binary |
 | Lair | Where an apex lives and is fought: a wide ring in the Overworld, a ribcage in the Nether, a spot the Survey Lens points to on a generated planet | den, boss arena |
 | Seen, charted | A seen star is in range of one your team has been to: dim, with no name. A charted one your team has hopped to; the first pilot there is credited to everyone | discovered, explored, scanned |
 | The Deep | The space ships fly in, between the planets and round every star | space dimension, void, outer space |

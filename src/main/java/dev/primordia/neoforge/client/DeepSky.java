@@ -9,6 +9,8 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.galaxy.PlanetCharacter;
+import dev.primordia.core.galaxy.PlanetHeavens;
 import dev.primordia.core.galaxy.SystemLayout;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.neoforge.Primordia;
@@ -205,9 +207,47 @@ final class DeepSky extends DimensionSpecialEffects {
                 SystemLayout.Body sun = s.sun();
                 double[] light = {sun.x() - b.x(), sun.y() - b.y(), sun.z() - b.z()};
                 glows(g -> glow(g, view, x, y, z, r * 2, p.air, 0.75)); // its air
-                ball(view, x, y, z, r, p.land, p.sea, sun.kind() == SystemLayout.Kind.SUN ? light : null, b.seed(), 0);
+                double[] lit = sun.kind() == SystemLayout.Kind.SUN ? light : null;
+                PlanetCharacter.Sky heavens = b.kind() == SystemLayout.Kind.GENERATED ? DeepClient.heavens(b.id()) : null;
+                if (heavens != null) around(view, x, y, z, r, heavens, lit, b.seed(), seconds, false);
+                ball(view, x, y, z, r, p.land, p.sea, lit, b.seed(), 0);
+                if (heavens != null) around(view, x, y, z, r, heavens, lit, b.seed(), seconds, true);
             }
         }
+    }
+
+    /**
+     * A made planet's moons and ring round its ball, as its sky shows them from the ground (docs/planet-sky.md): the
+     * half behind the ball first, the half in front after it.
+     */
+    private static void around(Matrix4f view, double x, double y, double z, double r, PlanetCharacter.Sky heavens, double[] light, long seed, double seconds, boolean near) {
+        for (int i = 0; i < heavens.moons().size(); i++) {
+            PlanetCharacter.Moon m = heavens.moons().get(i);
+            double a = PlanetHeavens.orbit(i, m, seconds / 40) * 2 * Math.PI, out = r * (2.6 + 1.3 * i), tilt = Math.toRadians(PlanetHeavens.tilt(i, m));
+            double mx = Math.cos(a) * out, my = Math.sin(a) * Math.sin(tilt) * out, mz = Math.sin(a) * Math.cos(tilt) * out;
+            if ((mx * x + my * y + mz * z < 0) != near) continue;
+            ball(view, x + mx, y + my, z + mz, r * 0.16 * m.size(), m.colour(), SpaceDraw.shade(m.colour(), 0.75) & 0xFFFFFF, light, seed + i, 0);
+        }
+        PlanetCharacter.Ring ring = heavens.ring();
+        if (ring.kind() == PlanetCharacter.RingKind.NONE) return;
+        double[] edges = PlanetHeavens.ringEdges(ring.kind());
+        double lean = Math.toRadians(12 + ring.tilt());
+        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        int steps = 96, argb = (ring.kind() == PlanetCharacter.RingKind.BROAD ? 0xA0 : 0xC8) << 24 | ring.colour() & 0xFFFFFF;
+        for (int i = 0; i < steps; i++) {
+            double a0 = 2 * Math.PI * i / steps, a1 = 2 * Math.PI * (i + 1) / steps, am = (a0 + a1) / 2;
+            double fx = Math.cos(am), fy = Math.sin(am) * Math.sin(lean), fz = Math.sin(am) * Math.cos(lean);
+            if ((fx * x + fy * y + fz * z < 0) != near) continue;
+            for (double[] c : new double[][]{{a0, edges[0]}, {a0, edges[1]}, {a1, edges[1]}, {a1, edges[0]}}) {
+                double cr = c[1] * r;
+                b.addVertex(view, (float) (x + Math.cos(c[0]) * cr), (float) (y + Math.sin(c[0]) * Math.sin(lean) * cr), (float) (z + Math.sin(c[0]) * Math.cos(lean) * cr)).setColor(argb);
+            }
+        }
+        MeshData mesh = b.build();
+        if (mesh == null) return;
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        RenderSystem.defaultBlendFunc();
+        BufferUploader.drawWithShader(mesh);
     }
 
     /** What is falling into a black hole: a tilted ring of light, the far side of it or the near. */

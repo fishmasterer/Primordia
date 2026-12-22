@@ -140,6 +140,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_planet_days} (PlanetDays.Data): game ticks slept through on each planet. */
+    public static final Migrations<CompoundTag> PLANET_DAYS = Versioned.nbt("planet_days")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_cheer} (Cheer). */
     public static final Migrations<CompoundTag> CHEER = Versioned.nbt("cheer")
             .step(0, Versioned.introduced())
