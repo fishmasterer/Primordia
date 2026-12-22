@@ -1,0 +1,18 @@
+{
+  "sets": [
+    {"say": "greet_first", "temperament": ["envoy"], "lines": ["Welcome, welcome! {empire} has waited a long time to meet {town}. Shall we be friends?", "A new people! How wonderful. We are {empire}; we know everyone, and now we know you.", "Greetings from {empire}. Whatever the others have told you about this galaxy, let us tell you better."]},
+    {"say": "greet", "temperament": ["envoy"], "mood": ["warm", "pleased"], "lines": ["{player}, dear friend! Tell us everything.", "{town}! We were just speaking of you, and kindly.", "Always a pleasure. What can we arrange for you?"]},
+    {"say": "greet", "temperament": ["envoy"], "mood": ["wary"], "lines": ["{town}. We would like to know you better. Shall we try?", "Every friendship starts with one call, {player}. Perhaps this one.", "We keep an open mind, and an open channel."]},
+    {"say": "greet", "temperament": ["envoy"], "mood": ["cold", "hostile"], "lines": ["{town}. We find you... difficult.", "Even our patience has an end, {player}, and you are near it.", "We talk to everyone. Today that includes you."]},
+    {"say": "greet", "temperament": ["envoy"], "mood": ["afraid"], "lines": ["{player}! There is nothing here we cannot settle with words. Please.", "Let us be reasonable, {town}. We always are.", "Whatever you want, there is a treaty for it. No need for ships."]},
+    {"say": "greet", "temperament": ["envoy"], "regard": "liked", "lines": ["A fellow dealer in agreements! We shall get on famously.", "{player}, you know the worth of a fair bargain. So do we."]},
+    {"say": "greet", "temperament": ["envoy"], "regard": "disliked", "lines": ["{town} is so very certain of itself. Certain people make poor neighbours.", "Zeal makes us nervous, {player}. You have rather a lot of it."]},
+    {"say": "farewell", "temperament": ["envoy"], "lines": ["Until we speak again, friend.", "Our door is always open, {player}.", "Go well, and call often."]},
+    {"say": "gift", "temperament": ["envoy"], "lines": ["How thoughtful! This is how friendships are made. We are fonder of {town} already.", "A gift! We shall tell everyone how generous {town} is, and we mean it."]},
+    {"say": "war", "temperament": ["envoy"], "lines": ["War? Oh, {player}. We had such hopes for you. This saddens everyone.", "You have broken something that took years to build. We will defend ourselves, and mourn."]},
+    {"say": "refused", "temperament": ["envoy"], "lines": ["Not yet, {player}. These things take time and trust.", "We would love to say yes. Ask us when we know each other better."]},
+    {"say": "ask_self", "temperament": ["envoy"], "lines": ["We talk. Wars between our neighbours end sooner when we are in the room. We love a peace and hate a war.", "Friends with everyone, if they let us. Declare a war anywhere and we think less of you; make a peace and we cheer."]},
+    {"say": "opening_warm", "temperament": ["envoy"], "lines": ["Oh, well said! We are going to be great friends, {town}.", "What a lovely way to begin. We feel the same."]},
+    {"say": "opening_proud", "temperament": ["envoy"], "lines": ["Goodness. Such a tone, and we have only just met.", "We will pretend we did not hear the edge in that."]}
+  ]
+}

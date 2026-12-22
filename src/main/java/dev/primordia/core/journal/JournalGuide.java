@@ -169,7 +169,8 @@ public final class JournalGuide {
                     "Alphas, giants and the apex have a stagger bar. Fill it with hits and the creature falls, stunned and open. Strike then.",
                     "Where you hit matters. Armoured sides take less and soft sides more, and a creature that has just struck is open for a moment.",
                     "Alphas, giants and the apex go for whoever hurts them most. Healing, eating in their sight and getting someone up draw them too. One snorts when it turns on someone new, and it charges or spits at whoever keeps shooting from afar.",
-                    "Giants and the apex have a tough hide. Their armour stops most of a bite and turns shots away. Dodge a big move, then strike while they pant, pale and with their head down.")),
+                    "Giants and the apex have a tough hide. Their armour stops most of a bite and turns shots away. Dodge a big move, then strike while they pant, pale and with their head down.",
+                    "A boss can't be hurt from where it can't get at you, such as a high pillar. Your hits clang, and it recovers. Fly close above it and they count. Some stomp hard enough to shake you off a narrow column.")),
             new Page("evade", "Evade", List.of(
                     "Tap [key:evade] to sidestep the way you are moving, or backwards if you stand still. Hits pass through you for a moment.",
                     "Hold [key:evade] to brace. It stops light hits from the front and halves heavy ones; with a shell, plates or armoured legs it stops both. A creature over twice your size hits harder, and its heavy hits can't be held.",
@@ -238,7 +239,7 @@ public final class JournalGuide {
                     "Some stars have a belt of asteroids made of stone, ores and ice. Park beside one and mine it from outside. A black hole throws a ship with a Wormhole Key to its pair, far across the galaxy.")),
             new Page("planets", "Life on the planets", List.of(
                     "Craft a Survey Lens from a spyglass, an amethyst shard and copper. On a planet, look at a wild creature and use the lens to write its species into the journal's Planets tab. Each first pays DNA once.",
-                    "Use the lens on nothing and it points to the planet's Waymark. The planet's apex guards it. Fight it, or survey every species there first: then it watches your displays and you can calm it.",
+                    "Use the lens on nothing and it points to the planet's Waymark. The planet's apex guards it. Fight it, or survey every species there first: then it watches your displays and you can calm it. Crouch and use it to find ruins.",
                     "Each apex answers its world's display: Glow on Hush, Dance on Selke, Flare on Scald, Call on Brumal. At the third star it asks for two. It leaves Genetic Samples of the planet's parts. The Waymarks' marks open the last jump.",
                     "Fallow is a dead world with no apex. Found a colony there and raise the planet to Living: then its Waymark wakes and gives you its mark.")),
             new Page("kiln", "The Kiln", List.of(

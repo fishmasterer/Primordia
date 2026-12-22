@@ -8,6 +8,7 @@ import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.galaxy.PlanetId;
 import dev.primordia.core.galaxy.PlanetRecipe;
+import dev.primordia.core.galaxy.Site;
 
 /** How a {@link PlanetRecipe} is saved. The whole recipe is kept, so changing how planets are rolled never changes one already visited. */
 public final class PlanetRecipes {
@@ -38,6 +39,18 @@ public final class PlanetRecipes {
             Codec.INT.listOf().optionalFieldOf("homes", java.util.List.of()).forGetter(PlanetRecipe.Life::homes) // none in recipes from before creatures had home regions
     ).apply(i, PlanetRecipe.Life::new));
 
+    private static final Codec<Site.Kind> SITE_KIND = Codec.STRING.comapFlatMap(
+            s -> Site.Kind.byId(s).map(DataResult::success).orElseGet(() -> DataResult.error(() -> "No kind of site called " + s)), Site.Kind::id);
+
+    private static final Codec<Site> SITE = RecordCodecBuilder.create(i -> i.group(
+            SITE_KIND.fieldOf("kind").forGetter(Site::kind),
+            Codec.INT.fieldOf("x").forGetter(Site::x),
+            Codec.INT.fieldOf("z").forGetter(Site::z),
+            Codec.INT.optionalFieldOf("turn", 0).forGetter(Site::turn),
+            Codec.LONG.fieldOf("seed").forGetter(Site::seed)
+    ).apply(i, Site::new));
+
+    // Sixteen fields is the most a group takes: whatever comes next goes inside one of these.
     private static final Codec<PlanetRecipe> FIELDS = RecordCodecBuilder.create(i -> i.group(
             ID.fieldOf("id").forGetter(PlanetRecipe::id),
             Codec.STRING.fieldOf("name").forGetter(PlanetRecipe::name),
@@ -53,7 +66,8 @@ public final class PlanetRecipes {
             GROUND.fieldOf("ground").forGetter(PlanetRecipe::ground),
             TerrainScriptFunction.SCRIPT.codec().fieldOf("script").forGetter(PlanetRecipe::script),
             LIFE.optionalFieldOf("life", PlanetRecipe.Life.NONE).forGetter(PlanetRecipe::life), // none in recipes from before planets had life
-            Codec.STRING.optionalFieldOf("kind", "").forGetter(PlanetRecipe::kind)
+            Codec.STRING.optionalFieldOf("kind", "").forGetter(PlanetRecipe::kind),
+            SITE.listOf().optionalFieldOf("sites", java.util.List.of()).forGetter(PlanetRecipe::sites) // none in recipes from before there were any
     ).apply(i, PlanetRecipe::new));
 
     /** Reads a recipe; one whose numbers make no planet is an error to skip, not a crash. */

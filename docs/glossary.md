@@ -165,6 +165,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | First | One of a planet's fixed rewards, paid once: landing, each species surveyed, the apex, the Waymark | mission, quest |
 | Part family | A planet's own parts (Hush: Lithic, Selke: Abyssal, Scald: Scoria, Brumal: Mammoth, Verdance: Mycel, Loft: Aerial; Fallow has none), sampled from its apex | set |
 | Spent, open | A creature resting after a big move, or stunned: its guards are off and hits do half as much again. On screen a boss is "spent" | vulnerable, weak phase |
+| Closed hide | A boss's hide against a fighter it has no way to: their hits do nothing. On screen: "It can't be hurt from there" | immune, invulnerable |
+| Quake | A giant's or stout-legged apex's stomp that shakes anyone off a narrow column | earthquake, shockwave |
 | Threat | How much a wild alpha, giant or apex wants each fighter; it goes for the highest. Code and docs only, never shown | aggro, hate |
 | Apex (of a planet) | The one great creature that guards a planet's Waymark; defeated or calmed like the home world's apex | boss, alpha |
 | Waymark | The structure on each planet you take a mark from; 5 marks open the last jump, or every mark there is while fewer than 5 planets have one (name is a placeholder) | beacon, monument |
@@ -186,7 +188,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Empire | One of about 25 rival spacefaring peoples. The nearest four (the Vashti Exchange, the Korrund Ascendancy, the Lumen Choir, the Tessellate) run Trade Posts; each holds stars and has a standing with your town (names are placeholders) | faction, alien race |
 | Envoy | The empire's person at a Trade Post; you trade, give gifts and ask for alliance, war or peace through them | ambassador, trader, merchant |
 | Temperament | What an empire is like (Trader, Warlike, Devout, Builder, Scholar, Warden, Minstrel, Envoy): what warms it, what offends it and how soon it fights | trait, personality |
-| Hail | To speak to an empire from your ship at a star it holds; also the screen that opens, there and at an envoy | call, contact |
+| Hail | To speak to an empire from your ship at a star it holds; also the screen that opens, there and at an envoy. An empire can hail you too: it waits on the HUD until you answer | call, contact |
+| First words | What your town says the first time it speaks to an empire: friendly, proud or plain. Chosen once for each empire | greeting, tone |
 | First contact | The first time anyone of your town speaks to an empire; it is written down with who did | discovery |
 | Territory | The stars an empire or a town holds, tinted and bordered on the galaxy map | borders, space |
 | Credits | Voyage's money: a number, never an item. Screens and messages take the word from `primordia.ui.money.name`, never write it (name is a placeholder) | coins, gold, emeralds |

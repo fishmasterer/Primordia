@@ -1204,9 +1204,20 @@ public class CreatureEntity extends TamableAnimal {
     /** A giant's or apex's hide, and when it is open (server). */
     public BossWeakness weakness() { return weakness; }
 
+    private final ClosedHide closedHide = new ClosedHide(this);
+
+    /** Whom it can't be hurt by, as it has no way to them. */
+    public ClosedHide closedHide() { return closedHide; }
+
+    private final AlphaLeash leash = new AlphaLeash(this);
+
+    /** What brings an alpha back to its herd. */
+    public AlphaLeash leash() { return leash; }
+
     /** Slow wears off a boss sooner, and never takes hold while it charges or leaps. */
     @Override
     public boolean addEffect(MobEffectInstance e, @Nullable Entity source) {
+        if (!level().isClientSide && !e.getEffect().value().isBeneficial() && closedHide.closedTo(source)) return false;
         if (!level().isClientSide && e.is(MobEffects.MOVEMENT_SLOWDOWN) && brain.runs()) {
             if (isCharging() || pounceAir > 0 || moves.isLunging() || bossUnstick.leaping()) return false;
             e = new MobEffectInstance(e.getEffect(), e.mapDuration(d -> Math.max(1, d / dev.primordia.core.companion.BossMoves.SLOW_DIVISOR)),
@@ -1247,6 +1258,8 @@ public class CreatureEntity extends TamableAnimal {
             recovery.tick();
             bossUnstick.tick();
             threat.tick();
+            leash.tick();
+            closedHide.tick();
             weakness.tick();
             brain.tick();
             if (isTame() && dev.primordia.neoforge.util.Ticks.every(this, 20)) Bonds.tick(this, 20);
@@ -1917,7 +1930,7 @@ public class CreatureEntity extends TamableAnimal {
     public boolean canAttack(LivingEntity target) {
         // Tribe guards, hunters and raiders leave the Tide Pool's small life alone (Spawnlings and micro-swimmers).
         if (!level().isClientSide && dev.primordia.neoforge.tidepool.TidePool.protectedFromGroups(this, target)) return false;
-        if (ownerIsWooing(target)) return false;
+        if (ownerIsWooing(target) || leash.returning()) return false;
         if (!dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.CREATURE_PVP) && isTame()) {
             if (target instanceof Player) return false;
             if (target instanceof CreatureEntity other && other.isTame() && !isFriendlyWith(other)) return false;
@@ -2150,13 +2163,13 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
         if ((isApex() || isGiant()) && source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) return true;
+        if (recovery.applies() && BossWeakness.shrugsOff(source)) return true;
         return super.isInvulnerableTo(source);
     }
 
     @Override
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
         if (isDowned() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
-        if (isApex() && bossUnstick.ring().turns(source)) return false;
         // Stuck in a wall (a teleport, a block placed on it, growing up in a tunnel): step out to the nearest clear
         // spot instead of suffocating. Only if there is one; otherwise it takes the damage as before.
         if (!level().isClientSide && source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)
@@ -2165,6 +2178,9 @@ public class CreatureEntity extends TamableAnimal {
         if (!level().isClientSide && source.getEntity() != null && moves.isDodging()
                 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         if (!level().isClientSide) {
+            if (closedHide.turns(source)) return false;
+            if (recovery.applies() && source.getEntity() == null && source.is(net.minecraft.tags.DamageTypeTags.IS_FIRE))
+                amount *= (float) dev.primordia.core.companion.BossReach.FIRE_SHARE;
             double lands = packFight.braced(source);
             if (lands <= 0) return false;
             amount *= (float) lands;

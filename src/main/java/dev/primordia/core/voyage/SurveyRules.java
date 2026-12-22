@@ -1,5 +1,6 @@
 package dev.primordia.core.voyage;
 
+import dev.primordia.core.galaxy.Site;
 import dev.primordia.core.journal.PlanetPage;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.progress.UnlockRule;
@@ -17,12 +18,16 @@ import java.util.Set;
 public final class SurveyRules {
     private SurveyRules() {}
 
-    /** The firsts, as saved. A surveyed species is {@link #SPECIES} followed by its id. */
+    /** The firsts, as saved. A surveyed species is {@link #SPECIES} followed by its id, a found site {@link #SITE} by its number. */
     public static final String LANDED = "landed", SPECIES = "species:", ALL_SPECIES = "all_species", APEX_SEEN = "apex_seen",
-            APEX = "apex", APEX_CALMED = "apex_calmed", WAYMARK = "waymark", LIVING = "living";
+            APEX = "apex", APEX_CALMED = "apex_calmed", WAYMARK = "waymark", LIVING = "living",
+            SITE = "site:", ALL_SITES = "all_sites";
 
     /** The landing itself is paid by the jump ({@link PlanetRules#firstLandingDna}); here it only opens the planet's page. */
-    public static final int SPECIES_DNA = 25, ALL_SPECIES_DNA = 50, APEX_SEEN_DNA = 30, APEX_DNA = 200, WAYMARK_DNA = 150;
+    public static final int SPECIES_DNA = 25, ALL_SPECIES_DNA = 50, APEX_SEEN_DNA = 30, APEX_DNA = 200, WAYMARK_DNA = 150,
+            SITE_DNA = 30, ALL_SITES_DNA = 60;
+    /** You have found a site once you stand this close to its edge. */
+    public static final int SITE_RANGE = 6;
     /** How far a Survey Lens reads a creature. */
     public static final double LENS_RANGE = 24;
     /** A planet's apex wakes when a player who still has to deal with it comes this close to the Waymark. */
@@ -33,7 +38,9 @@ public final class SurveyRules {
     /** What a first pays, once. */
     public static int dna(String first) {
         if (first.startsWith(SPECIES)) return SPECIES_DNA;
+        if (first.startsWith(SITE)) return SITE_DNA;
         return switch (first) {
+            case ALL_SITES -> ALL_SITES_DNA;
             case ALL_SPECIES -> ALL_SPECIES_DNA;
             case APEX_SEEN -> APEX_SEEN_DNA;
             case APEX, LIVING -> APEX_DNA; // a dead world made Living is that world's apex
@@ -112,6 +119,26 @@ public final class SurveyRules {
         return def.unlock().type() == UnlockRule.Type.NONE && !def.unlock().where().isEmpty();
     }
 
+    /** Which of a planet's sites a player stands at, or -1. */
+    public static int siteAt(List<Site> sites, double x, double z) {
+        for (int i = 0; i < sites.size(); i++) if (Math.hypot(sites.get(i).x() + 0.5 - x, sites.get(i).z() + 0.5 - z) <= sites.get(i).kind().radius + SITE_RANGE) return i;
+        return -1;
+    }
+
+    /** The nearest site a player hasn't found, or -1. */
+    public static int nextSite(List<Site> sites, Set<String> firsts, double x, double z) {
+        int best = -1;
+        double near = Double.MAX_VALUE;
+        for (int i = 0; i < sites.size(); i++) {
+            double d = Math.hypot(sites.get(i).x() + 0.5 - x, sites.get(i).z() + 0.5 - z);
+            if (d < near && !firsts.contains(SITE + i)) {
+                near = d;
+                best = i;
+            }
+        }
+        return best;
+    }
+
     /** The eight compass points, for the lens pointing at a Waymark. North is -z, east is +x. */
     public static String compass(double dx, double dz) {
         double deg = Math.toDegrees(Math.atan2(dx, -dz));
@@ -126,6 +153,11 @@ public final class SurveyRules {
      * @param cover   how well the reader's body covers the planet, 0 to 1
      */
     public static PlanetPage.Entry page(String id, Planet planet, List<String[]> species, Set<String> firsts, double cover) {
+        return page(id, planet, species, List.of(), firsts, cover);
+    }
+
+    /** @param sites the planet's sites, in the order its recipe has them */
+    public static PlanetPage.Entry page(String id, Planet planet, List<String[]> species, List<Site> sites, Set<String> firsts, double cover) {
         List<PlanetPage.Line> lines = new ArrayList<>();
         boolean made = dev.primordia.core.galaxy.PlanetId.ofDimension(id).isPresent(); // a generated planet: landing is counted, not paid
         lines.add(new PlanetPage.Line("landed", "", firsts.contains(LANDED), made ? 0 : PlanetRules.firstLandingDna(planet)));
@@ -148,6 +180,11 @@ public final class SurveyRules {
                 if (life.hasWaymark()) lines.add(new PlanetPage.Line(planet.ring() == 0 ? "rekindle" : "waymark", "", firsts.contains(WAYMARK), WAYMARK_DNA));
             }
         }
+        for (int i = 0; i < sites.size(); i++) {
+            boolean done = firsts.contains(SITE + i);
+            lines.add(new PlanetPage.Line(done ? "site_" + sites.get(i).kind().id() : "site_unknown", "", done, SITE_DNA));
+        }
+        if (!sites.isEmpty()) lines.add(new PlanetPage.Line("all_sites", "", firsts.contains(ALL_SITES), ALL_SITES_DNA));
         return new PlanetPage.Entry(id, planet.name(), planet.blurb(), life.family(), (int) Math.round(cover * 100), lines);
     }
 }

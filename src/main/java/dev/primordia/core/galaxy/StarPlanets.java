@@ -54,7 +54,8 @@ public final class StarPlanets {
             near.add(rolled);
             PlanetRecipe ground = rolled.recipe(id(star.address(), stub.index()), name(star, stub.index()), PlanetFamily.BARREN).ofKind(rolled.kind());
             PlanetRecipe.Life life = PlanetLives.roll(stub.seed(), climate, ground.hazards(), ground.sea());
-            out.add(ground.withLife(life.isNone() ? life : life.at(dev.primordia.core.wild.PlanetNatives.homes(ground))));
+            PlanetRecipe planet = ground.withLife(life.isNone() ? life : life.at(dev.primordia.core.wild.PlanetNatives.homes(ground)));
+            out.add(planet.withSites(PlanetSites.roll(planet)));
         }
         return out;
     }

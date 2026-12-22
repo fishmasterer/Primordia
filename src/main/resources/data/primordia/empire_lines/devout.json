@@ -1,0 +1,17 @@
+{
+  "sets": [
+    {"say": "greet_first", "temperament": ["devout"], "lines": ["The Kiln's light fall on you, strangers. We are {empire}. Do you walk in the light, {town}?", "A new soul among the stars. {empire} greets you and asks what you believe.", "It was foretold that someone would come from {star}'s dark. Speak, and let us see who."]},
+    {"say": "greet", "temperament": ["devout"], "mood": ["warm", "pleased"], "lines": ["Light on you, {player}. {town} is in our prayers.", "The faithful friend returns. Be welcome.", "Blessings, {town}. What does the light ask of us today?"]},
+    {"say": "greet", "temperament": ["devout"], "mood": ["wary"], "lines": ["{town}. We do not yet know what you hold sacred.", "Speak, {player}. We are listening for what is in your heart.", "The light shows all things in time. We are still looking at you."]},
+    {"say": "greet", "temperament": ["devout"], "mood": ["cold", "hostile"], "lines": ["{town}. You walk in shadow.", "We pray for you, {player}. It has not helped.", "Speak, though we doubt your words are clean."]},
+    {"say": "greet", "temperament": ["devout"], "mood": ["afraid"], "lines": ["{player}. If this is a trial sent to us, we will bear it. What do you ask?", "Mercy is a holy thing, {town}. Remember it.", "We are in your hands and the light's."]},
+    {"say": "greet", "temperament": ["devout"], "regard": "liked", "lines": ["A shepherd's heart! {town} tends what it finds. The light loves you for it.", "{player}, you believe as we do that life is to be cherished. Welcome, welcome."]},
+    {"say": "greet", "temperament": ["devout"], "regard": "disliked", "lines": ["{town} counts coins where it should count blessings.", "You weigh everything and worship nothing, {player}. It troubles us."]},
+    {"say": "farewell", "temperament": ["devout"], "lines": ["Go in the light, {player}.", "The Kiln keep you.", "Walk gently among the stars."]},
+    {"say": "gift", "temperament": ["devout"], "lines": ["An offering, freely made. The light sees it, and so do we: {town} is dearer to us.", "Generosity is a prayer. Yours is heard, and counts."]},
+    {"say": "war", "temperament": ["devout"], "lines": ["Then you choose the dark. We will pray for you as we fight you.", "War is a wound in the world, and you have opened it. We grieve, and we arm."]},
+    {"say": "refused", "temperament": ["devout"], "lines": ["It is not yet time.", "The light does not permit it, {player}."]},
+    {"say": "ask_self", "temperament": ["devout"], "lines": ["We keep the old faith of the Kiln. We grieve at every war declared and rejoice at every peace.", "Believe, be gentle, make peace: that is all we ask. War-makers lose our love quickly."]},
+    {"say": "peace", "temperament": ["devout"], "lines": ["Peace! The light returns. You are dearer to us for laying down the blade.", "This is a holy day. Bless {town} for ending it."]}
+  ]
+}

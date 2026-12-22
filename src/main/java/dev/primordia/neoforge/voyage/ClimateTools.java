@@ -110,13 +110,17 @@ public final class ClimateTools {
             return false;
         }
         TerraRules.Stage was = w.stage;
+        int from = push.air ? w.climate.air() : w.climate.heat();
         w.climate = w.climate.pushed(push);
+        int to = push.air ? w.climate.air() : w.climate.heat();
+        boolean away = Math.abs(to - Climate.BEST) > Math.abs(from - Climate.BEST);
+        String key = away ? push.air ? "voyage.climate_tool.away_air" : "voyage.climate_tool.away_heat" : push.air ? "voyage.climate_tool.moved_air" : "voyage.climate_tool.moved_heat";
         w.pushes.removeIf(x -> x.day() != today);
         w.pushes.add(new Climates.Pushed(team, push.gauge(), today));
         Climates.settle(server, w);
         if (w.stage.ordinal() < was.ordinal()) town.ifPresent(t -> EmpireHails.deed(server, t, EmpireDeeds.WORLD_LOWERED));
         for (Entity e : ship.getPassengers())
-            if (e instanceof ServerPlayer sp) Notify.bar(sp, Notify.Tone.NEWS, push.air ? "voyage.climate_tool.moved_air" : "voyage.climate_tool.moved_heat", Climates.name(id), push.air ? w.climate.air() : w.climate.heat(), Climate.BEST);
+            if (e instanceof ServerPlayer sp) Notify.bar(sp, Notify.Tone.NEWS, key, Climates.name(id), to, Climate.BEST);
         BlockPos under = BlockPos.containing(ship.position());
         shows.get().add(new Show(level, new Vec3(ship.getX(), Math.min(ship.getY(), ground(level, under.getX(), under.getZ())), ship.getZ()), push));
         return true;

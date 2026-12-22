@@ -1,26 +1,14 @@
 package dev.primordia.neoforge.entity;
 
 import dev.primordia.core.companion.ArenaRules;
-import dev.primordia.neoforge.sound.PrimordiaSounds;
-import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.Ticks;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.DamageTypeTags;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
-
-import javax.annotation.Nullable;
 
 /**
  * Keeps an apex's fight in its lair ({@link ArenaRules}): it goes no further than {@link ArenaRules#PAST_RING} blocks
- * past its ring, and nobody further out than that can hurt it or count as fighting it, so walking out ends the fight
+ * past its ring, and nobody further out than that can hurt it ({@link ClosedHide}) or count as fighting it, so walking out ends the fight
  * through its recovery. An apex from before lairs were arenas has no ring saved and is left as it was.
  */
 public final class LairRing {
@@ -30,12 +18,8 @@ public final class LairRing {
     private static final int BACK_TICKS = 20;
     /** How fast it walks back, of its own speed. */
     private static final double BACK_SPEED = 1.0;
-    /** A turned hit is heard and seen no more often than this. */
-    private static final int CLANG_TICKS = 8;
-    private static final DustParticleOptions GREY = new DustParticleOptions(new Vector3f(0.55f, 0.55f, 0.55f), 1.2f);
 
     private final CreatureEntity boss;
-    private long lastClang;
 
     LairRing(CreatureEntity boss) {
         this.boss = boss;
@@ -84,27 +68,5 @@ public final class LairRing {
         Vec3 m = middle();
         double dx = boss.getX() - m.x, dz = boss.getZ() - m.z;
         if (dx * dx + dz * dz > ring() * ring()) boss.getNavigation().moveTo(m.x, m.y, m.z, BACK_SPEED);
-    }
-
-    /** Whether this hit comes from too far outside to count. It clangs off, and whoever sent it is told why. */
-    boolean turns(DamageSource source) {
-        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !holds()) return false;
-        LivingEntity by = BossRecovery.fighter(source.getEntity());
-        if (by == null || !outside(by)) return false;
-        long now = boss.level().getGameTime();
-        if (now - lastClang >= CLANG_TICKS && boss.level() instanceof ServerLevel level) {
-            lastClang = now;
-            level.playSound(null, boss.getX(), boss.getY(0.6), boss.getZ(), PrimordiaSounds.CLANG.get(), SoundSource.HOSTILE, 0.5f, 0.6f);
-            double w = boss.getBbWidth() * 0.4;
-            level.sendParticles(GREY, boss.getX(), boss.getY(0.6), boss.getZ(), 12, w, 0.4, w, 0);
-            ServerPlayer p = whoseBlow(by);
-            if (p != null) Notify.bar(p, Notify.Tone.NOTE, "entity.lair_ring.too_far");
-        }
-        return true;
-    }
-
-    @Nullable
-    private static ServerPlayer whoseBlow(LivingEntity by) {
-        return by instanceof ServerPlayer p ? p : by instanceof OwnableEntity o && o.getOwner() instanceof ServerPlayer p ? p : null;
     }
 }

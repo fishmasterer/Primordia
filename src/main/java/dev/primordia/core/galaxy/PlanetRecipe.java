@@ -25,14 +25,17 @@ import java.util.List;
  * @param script    its stamps and landing pads; the first pad is where ships arrive
  * @param life      what lives there
  * @param kind      what kind of world it is, for a pilot reading it from orbit ("Mesa badlands"); may be empty
+ * @param sites     what was left there to be found ({@link PlanetSites}); none on a planet from before there were any
  */
 public record PlanetRecipe(PlanetId id, String name, long seed, String archetype, double gravity, List<String> hazards,
-                           int seaLevel, String fluid, Palette palette, int skyColor, int fogColor, Ground ground, TerrainScript script, Life life, String kind) {
+                           int seaLevel, String fluid, Palette palette, int skyColor, int fogColor, Ground ground, TerrainScript script, Life life, String kind,
+                           List<Site> sites) {
     /** Half the width of the charted area. A story planet's is 1,500. */
     public static final int EDGE = 1000;
 
     public PlanetRecipe {
         hazards = List.copyOf(hazards);
+        sites = List.copyOf(sites);
         if (gravity <= 0 || gravity > 3) throw new IllegalArgumentException(name + ": gravity " + gravity);
         for (String h : hazards) if (Hazard.byId(h).isEmpty()) throw new IllegalArgumentException(name + ": no hazard called " + h);
         if (script.pads().isEmpty()) throw new IllegalArgumentException(name + ": a planet needs a pad to land on");
@@ -41,21 +44,25 @@ public record PlanetRecipe(PlanetId id, String name, long seed, String archetype
     /** A planet nothing is known to live on. */
     public PlanetRecipe(PlanetId id, String name, long seed, String archetype, double gravity, List<String> hazards,
                         int seaLevel, String fluid, Palette palette, int skyColor, int fogColor, Ground ground, TerrainScript script) {
-        this(id, name, seed, archetype, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, script, Life.NONE, "");
+        this(id, name, seed, archetype, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, script, Life.NONE, "", List.of());
     }
 
     /** The same ground with this life on it, and made of the biome that goes with it. */
     public PlanetRecipe withLife(Life l) {
         String biome = PlanetFamily.byId(l.family()).map(PlanetFamily::archetype).orElse(PlanetFamily.BARREN);
-        return new PlanetRecipe(id, name, seed, biome, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, script, l, kind);
+        return new PlanetRecipe(id, name, seed, biome, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, script, l, kind, sites);
     }
 
     public PlanetRecipe named(String n) {
-        return new PlanetRecipe(id, n, seed, archetype, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, script, life, kind);
+        return new PlanetRecipe(id, n, seed, archetype, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, script, life, kind, sites);
     }
 
     public PlanetRecipe ofKind(String k) {
-        return new PlanetRecipe(id, name, seed, archetype, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, script, life, k);
+        return new PlanetRecipe(id, name, seed, archetype, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, script, life, k, sites);
+    }
+
+    public PlanetRecipe withSites(List<Site> found) {
+        return new PlanetRecipe(id, name, seed, archetype, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, script, life, kind, found);
     }
 
     /** Whether it has a sea of water. */

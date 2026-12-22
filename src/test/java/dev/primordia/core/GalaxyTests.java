@@ -9,16 +9,22 @@ import dev.primordia.core.galaxy.PlanetId;
 import dev.primordia.core.galaxy.PlanetLives;
 import dev.primordia.core.galaxy.PlanetOres;
 import dev.primordia.core.galaxy.PlanetRecipe;
+import dev.primordia.core.galaxy.PlanetSites;
 import dev.primordia.core.galaxy.PlanetSky;
+import dev.primordia.core.galaxy.Site;
+import dev.primordia.core.galaxy.SiteShapes;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.StarPlanets;
 import dev.primordia.core.galaxy.TestPlanets;
 import dev.primordia.core.planetgen.RolledPlanet.Climate;
+import dev.primordia.core.terrain.DressingField;
+import dev.primordia.core.terrain.Ground;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.PlanetRules;
 import dev.primordia.core.voyage.ShipDesign;
 import dev.primordia.core.voyage.ShipPart;
 import dev.primordia.core.voyage.ShipRules;
+import dev.primordia.core.voyage.SurveyRules;
 
 import dev.primordia.core.wild.GroundTints;
 import dev.primordia.core.wild.PlanetNatives;
@@ -50,8 +56,72 @@ public final class GalaxyTests {
         starPlanets();
         lives();
         natives();
+        sites();
         System.out.println("Galaxy tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** What is left on planets to be found: where it lies, and that each kind can be built and walked into. */
+    static void sites() {
+        int planets = 0, few = 0, several = 0, dead = 0;
+        boolean same = true, dry = true, clear = true, apart = true, inside = true, own = true;
+        Set<Site.Kind> kinds = new HashSet<>();
+        for (int i = 0; i < 12; i++) {
+            Star star = Galaxy.generate(99, 100).stars().get(i * 7 + 3);
+            for (PlanetRecipe r : StarPlanets.roll(star)) {
+                planets++;
+                var sites = r.sites();
+                same &= sites.equals(PlanetSites.roll(r));
+                if (sites.size() < PlanetSites.FEWEST) few++;
+                if (r.life().isNone() && !sites.isEmpty()) dead++;
+                var ground = new Ground(r.script());
+                var dress = new DressingField(ground.field());
+                Set<Integer> regions = new HashSet<>();
+                for (Site s : sites) {
+                    kinds.add(s.kind());
+                    regions.add(dress.region(s.x(), s.z(), ground.height(s.x(), s.z())));
+                    dry &= r.fluid().equals("minecraft:air") || ground.height(s.x(), s.z()) > r.seaLevel();
+                    inside &= Math.max(Math.abs(s.x()), Math.abs(s.z())) + s.kind().radius < PlanetRecipe.EDGE;
+                    for (var pad : r.script().pads()) clear &= Math.hypot(pad.x() - s.x(), pad.z() - s.z()) > pad.radius() + s.kind().radius + 20;
+                    for (Site t : sites) apart &= s == t || s.kind() != t.kind() && Math.hypot(s.x() - t.x(), s.z() - t.z()) > 100;
+                }
+                if (regions.size() > 1) several++;
+                own &= !r.script().groundBlocks().contains(PlanetSites.builders(r).wall());
+            }
+        }
+        check("a planet's sites are the same every time", same);
+        check("nearly every planet has " + PlanetSites.FEWEST + " or more: " + few + " of " + planets + " have fewer", few * 10 <= planets);
+        check("they lie in more than one region: " + several + " of " + planets, several * 10 >= planets * 8);
+        check("a dead world has them too", dead > 0);
+        check("they stand on dry ground", dry);
+        check("they keep clear of the landing pads", clear);
+        check("they are inside the edge", inside);
+        check("they are apart, and no two on a planet are of a kind", apart);
+        check("they are not built of the ground's own blocks", own);
+        check("every kind turns up: " + kinds, kinds.size() == Site.Kind.values().length);
+
+        for (Site.Kind kind : Site.Kind.values()) for (int turn = 0; turn < 4; turn++) for (long seed = 0; seed < 8; seed++) {
+            java.util.Map<List<Integer>, SiteShapes.Role> built = new java.util.HashMap<>();
+            double[] far = {0};
+            SiteShapes.build(new Site(kind, 0, 0, turn, seed), (x, y, z, role) -> {
+                built.put(List.of(x, y, z), role);
+                far[0] = Math.max(far[0], Math.max(Math.abs(x), Math.abs(z)));
+            });
+            var chests = built.entrySet().stream().filter(e -> e.getValue() == SiteShapes.Role.CHEST).map(java.util.Map.Entry::getKey).toList();
+            String what = kind + " turned " + turn + ", seed " + seed;
+            check(what + " keeps to its reach: " + far[0], far[0] <= kind.radius + 2);
+            check(what + " has one chest", chests.size() == 1);
+            if (chests.size() != 1) continue;
+            var c = chests.get(0);
+            var lid = built.get(List.of(c.get(0), c.get(1) + 1, c.get(2)));
+            check(what + "'s chest opens: " + lid, lid == null || lid == SiteShapes.Role.AIR);
+        }
+
+        List<Site> two = List.of(new Site(Site.Kind.HALL, 100, 0, 0, 1), new Site(Site.Kind.TOWER, -300, 0, 0, 1));
+        check("you find a site by standing at it", SurveyRules.siteAt(two, 112, 3) == 0 && SurveyRules.siteAt(two, 0, 0) == -1);
+        check("the lens points to the nearest you haven't found", SurveyRules.nextSite(two, Set.of(), 0, 0) == 0
+                && SurveyRules.nextSite(two, Set.of(SurveyRules.SITE + 0), 0, 0) == 1 && SurveyRules.nextSite(two, Set.of(SurveyRules.SITE + 0, SurveyRules.SITE + 1), 0, 0) == -1);
+        check("each pays once found", SurveyRules.dna(SurveyRules.SITE + 1) == SurveyRules.SITE_DNA && SurveyRules.dna(SurveyRules.ALL_SITES) == SurveyRules.ALL_SITES_DNA);
     }
 
     static void sameSeedSameGalaxy() {

@@ -24,6 +24,7 @@ roller judged, so a planet can be judged, and tested, with no world running.
 | `Dressing`, `DressingField` | Patches, cliffs, bands of rock, and which rock or plant stands where |
 | `Region` | A part of a planet with its own ground, rocks, plants, sky and fog, and where it lies |
 | `ThingShapes` | The thirteen shapes of rocks and plants, block by block |
+| `PlanetSites`, `Site`, `SiteShapes` (`core/galaxy`) | What was left there to be found: where, which kind, and its blocks |
 | `PlanetDresser` (`neoforge/worldgen`) | Lays all of it in a chunk, from the `stamp_paint` feature |
 
 `land`, `set` (stamps at chosen spots), `dressing` and `regions` are optional parts of a terrain script, so they are saved with a
@@ -36,6 +37,9 @@ with `Draft.region`, giving it a palette, an air to lean towards, where it lies,
 
 - **Where.** Any mix of: in patches a few minutes' walk wide, above or below a height, round a layer's stamps, or over
   the whole field a layer stands in. The first region that holds a spot wins, and the look's own ground is the rest.
+- **Shared.** A region that lies in patches anywhere, tied to no height or layer, is in a pool. When a planet is rolled,
+  each such region of its look is, two times in three, one from another look with the same air that suits the climate
+  (`PlanetRoller.mix`, `Draft.borrow`). It takes the planet's sea, cliffs and air. Anomalies keep their own.
 - **What changes.** The ground's blocks, the cliffs' bands, rocks, plants, sky, fog and water. Stamps swap the planet's
   own colours for the region's (`Region.swaps`). The shape of the land and the creatures do not change.
 - **Adding or changing one moves nothing else.** A region's rolls are its own, so the ground outside it stays the same.
@@ -60,6 +64,25 @@ which region it is, so nothing turns up outside its home. A region under 4% of t
 - **The Survey Lens**, used on nothing, names a region with a species you haven't surveyed.
 
 A recipe with no `homes` is from before this. Its two to four species are the habitat's and live all over it, as they did.
+
+## Sites
+
+Three to five things were left on most planets, dead ones too: standing stones, a ruined hall, a crashed ship, a buried
+vault, giant bones or a broken tower. No planet has two of a kind.
+
+- **Rolled once and kept.** `PlanetSites.roll` runs after the rest of the planet, on numbers of its own, so it moves
+  nothing else. The recipe keeps its `sites`, and a planet from before there were any has none.
+- **Where.** On level, dry ground 110 blocks or more from a landing pad and up to 760 from the middle, 200 apart, away
+  from the apex, and in different regions where it can be. A planet with little such ground may have fewer.
+- **What of.** One people built all of a planet's ruins, in blocks its ground has none of (`PlanetSites.builders`).
+- **Finding one** writes it in the journal's Planets tab, tells one of three lines, and pays DNA once to each player.
+  Finding all of them pays again (`SurveyRules.SITE_DNA`, `ALL_SITES_DNA`).
+- **The Survey Lens** points to the nearest you haven't found: used while crouching, or on a planet with no life, or one
+  whose species and apex you are done with.
+- **The chest** is an ordinary loot table, `primordia:chests/site_<kind>`, for a data pack to change. Keep it small: it is
+  a find, not a mine. An opened chest counts as a change, so its chunk is kept and never fills again.
+- **A new kind** is a constant in `Site.Kind`, a shape in `SiteShapes`, a loot table, and its lang lines
+  (`primordia.msg.voyage.life.site.<kind>` with `.1` to `.3`, and the journal's `site_<kind>`).
 
 ## Anomalies
 
@@ -126,6 +149,7 @@ all 21 `rolled_*` biomes.
 ./gradlew planetTests                              # the rules above, in seconds
 ./gradlew runGameTestServer -PplanetSamples=50     # real chunks of 50 fresh planets, about 45 seconds each
 ./gradlew runGameTestServer -PplanetSamples=looks  # one planet of every look
+./gradlew runGameTestServer -PplanetSamples=sites  # one of every kind of site
 java tools/planet-samples/Render.java build/planet-samples <textures> build/planet-samples/pictures
 ```
 

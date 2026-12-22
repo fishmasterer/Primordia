@@ -153,6 +153,7 @@ public final class PlanetRollTests {
         }
         check("no weak planet in 60: " + weak, weak == 0);
         check("no twins round one star: " + twins, twins == 0);
+        mixed();
         check("every kind turns up: " + kinds, kinds.stream().filter(k -> !k.equals("Anomaly")).count() == 8);
         int rare = 0, crowded = 0, many = 1200;
         for (int s = 0; s < many / 5; s++) {
@@ -163,6 +164,45 @@ public final class PlanetRollTests {
         check("an anomaly is rare, and alone round its star: " + rare + " in " + many, rare > many / PlanetRoller.RARE / 2 && rare < many * 2 / PlanetRoller.RARE && crowded == 0);
         RolledPlanet p = PlanetRoller.roll(7, Climate.MILD, List.of());
         check("a planet is its own twin, so rolling next to it gives another", p.likeness(p) >= RolledPlanet.TWIN && !PlanetRoller.roll(7, Climate.MILD, List.of(p)).equals(p));
+    }
+
+    /** Regions come from a pool the looks share, so planets of one look differ in what lies on them. */
+    private static void mixed() {
+        java.util.Map<String, Set<String>> looks = new java.util.HashMap<>(), pairs = new java.util.HashMap<>();
+        for (int i = 0; i < PlanetRoller.looks(); i++) {
+            RolledPlanet p = PlanetRoller.ofLook(i, 3);
+            looks.put(p.look(), new HashSet<>(p.script().regions().stream().map(Region::name).toList()));
+        }
+        int planets = 0, borrowed = 0;
+        boolean right = true, apart = true, own = true;
+        java.util.Map<String, Integer> times = new java.util.HashMap<>();
+        for (int s = 0; s < 60; s++) for (RolledPlanet p : star(300 + s)) {
+            planets++;
+            times.merge(p.look(), 1, Integer::sum);
+            var regions = p.script().regions();
+            pairs.computeIfAbsent(p.look(), k -> new HashSet<>()).add(regions.stream().map(Region::name).toList().toString());
+            boolean any = false;
+            for (Region r : regions) {
+                any |= !looks.get(p.look()).contains(r.name());
+                right &= r.dressing().sea() == p.script().dressing().sea() && (p.air() || looks.get(p.look()).contains(r.name()) || r.dressing().things().stream().allMatch(t -> t.shape().lifeless()));
+                right &= p.sea() != dev.primordia.core.terrain.Dressing.NO_SEA || r.dressing().things().stream().noneMatch(dev.primordia.core.terrain.Dressing.Thing::wet);
+                apart &= !r.dressing().top().equals(p.script().dressing().top());
+            }
+            apart &= !regions.get(0).dressing().top().equals(regions.get(1).dressing().top());
+            if (any) borrowed++;
+            if (p.kind().equals("Anomaly")) own &= !any;
+        }
+        check("many planets have a region from another look: " + borrowed + " of " + planets, borrowed > planets * 0.45);
+        check("a borrowed region suits the planet's air and sea", right);
+        check("each region's ground shows beside the others", apart);
+        check("an anomaly keeps its own", own);
+        int same = 0, often = 0;
+        for (var e : times.entrySet()) if (e.getValue() >= 6) {
+            often++;
+            if (pairs.get(e.getKey()).size() < 3) same++;
+        }
+        check("planets of one look differ in their regions: " + same + " of " + often + " looks hardly do", same * 5 <= often);
+        System.out.println("Regions mixed: " + borrowed + " of " + planets + ", " + pairs.values().stream().mapToInt(Set::size).sum() + " sets");
     }
 
     private static List<RolledPlanet> star(int star) {
