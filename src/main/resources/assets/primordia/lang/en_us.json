@@ -3266,6 +3266,7 @@
   "primordia.ui.voyage.colony.route": "Spice route",
   "primordia.ui.voyage.colony.keep": "Keep it here",
   "primordia.ui.voyage.colony.sells": "%s: %s a lot",
+  "primordia.ui.voyage.colony.sells_none": "%s doesn't buy this spice",
   "primordia.ui.voyage.colony.sell_tip": "Every dawn the route sells whole lots of 4 at this Trade Post.",
   "primordia.ui.voyage.colony.sell_tip2": "It pays 70% of the day's price, into your town's fund.",
   "primordia.ui.voyage.colony.air": "Air",
