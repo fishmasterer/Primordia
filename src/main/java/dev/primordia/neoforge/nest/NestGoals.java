@@ -89,7 +89,7 @@ public final class NestGoals {
     }
 
     static double skill(CreatureEntity c, String role) {
-        return c.genome().map(g -> Jobs.rate(g).get(role)).map(r -> r.skill()).orElse(1.0);
+        return c.genome().map(g -> Jobs.rate(g).get(role)).map(r -> r.skill()).orElse(1.0) * NestCare.speed(c);
     }
 
     /** Ticks one piece of work takes: by skill, in the day's shorter hours. */

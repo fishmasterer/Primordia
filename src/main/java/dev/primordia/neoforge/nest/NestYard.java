@@ -57,6 +57,9 @@ public final class NestYard {
         }
     }
 
+    /** A raid that got nothing. */
+    public static final String HELD = "held";
+
     private final Store store = new Store();
     NestDawn.Land land = NestDawn.Land.UNSEEN;
     /** The day of the last dawn meal ({@code NestWork.mealDay}). */
@@ -67,6 +70,14 @@ public final class NestYard {
     final Set<UUID> unfed = new HashSet<>();
     /** What came in since the last dawn, and what the last dawn's tally was: item id (or {@link #FOOD}) to count. */
     final Map<String, Integer> brought = new LinkedHashMap<>(), morning = new LinkedHashMap<>();
+    /** Straw Beds in the ground when it was last loaded. */
+    int beds;
+    /** All needs were met at the last dawn: residents work faster today ({@code NestNeeds}). */
+    boolean thriving;
+    /** What the Nest has done, for its level goals ({@code NestGrowth}): these only go up. */
+    int built, thrived, raidsHeld, guardNights, hatched;
+    /** How the last raid ended ({@link #HELD}, or the food it took), and what the last dawn's tally says of it; "" for none. */
+    String raid = "", raidMorning = "";
     /** The dawn pay changed the food while the Nest wasn't loaded: the ledger's number holds until it is. */
     boolean owed;
 
@@ -89,6 +100,10 @@ public final class NestYard {
         return morning.entrySet().stream().sorted(java.util.Comparator.<Map.Entry<String, Integer>>comparingInt(e -> e.getKey().equals(FOOD) ? 0 : 1)
                 .thenComparingInt(e -> -e.getValue())).map(e -> e.getValue() + " " + e.getKey()).toList();
     }
+
+    public boolean thriving() { return thriving; }
+
+    public String raidMorning() { return raidMorning; }
 
     void bring(String what, int n) {
         if (n > 0) brought.merge(what, n, Integer::sum);
@@ -123,6 +138,17 @@ public final class NestYard {
         if (!brought.isEmpty()) t.put("Brought", counts(brought));
         if (!morning.isEmpty()) t.put("Morning", counts(morning));
         if (owed) t.putBoolean("Owed", true);
+        if (thriving) t.putBoolean("Thriving", true);
+        CompoundTag deeds = new CompoundTag();
+        deeds.putInt("Beds", beds);
+        deeds.putInt("Built", built);
+        deeds.putInt("Thrived", thrived);
+        deeds.putInt("RaidsHeld", raidsHeld);
+        deeds.putInt("GuardNights", guardNights);
+        deeds.putInt("Hatched", hatched);
+        t.put("Deeds", deeds);
+        if (!raid.isEmpty()) t.putString("Raid", raid);
+        if (!raidMorning.isEmpty()) t.putString("RaidMorning", raidMorning);
         return t;
     }
 
@@ -143,6 +169,16 @@ public final class NestYard {
         y.brought.putAll(counts(t.getCompound("Brought")));
         y.morning.putAll(counts(t.getCompound("Morning")));
         y.owed = t.getBoolean("Owed");
+        y.thriving = t.getBoolean("Thriving");
+        CompoundTag deeds = t.getCompound("Deeds");
+        y.beds = deeds.getInt("Beds");
+        y.built = deeds.getInt("Built");
+        y.thrived = deeds.getInt("Thrived");
+        y.raidsHeld = deeds.getInt("RaidsHeld");
+        y.guardNights = deeds.getInt("GuardNights");
+        y.hatched = deeds.getInt("Hatched");
+        y.raid = t.getString("Raid");
+        y.raidMorning = t.getString("RaidMorning");
         return y;
     }
 

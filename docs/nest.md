@@ -69,3 +69,20 @@ https://claude.ai/artifact/BYR5hSsrvKFkVpKR7vAvM6). Built in steps; this file gr
 - A fed Hauler at an outpost carries its store to the home Nest in the same world (`HAUL_PER_PIP`); without one the
   goods wait, and the Nests tab says so.
 - The owner gets one line at dawn naming what came in, and the Nest tab keeps it as "This morning".
+
+## Needs, goals and looks
+
+- `core/nest/NestNeeds`: Food (a day of meals for everyone with work), Beds (a Straw Bed in the ground for each
+  resident) and Safety (the Guards' work pips together match the raiders the Nest can draw). Raids come only to the home
+  Nest of an online owner from evolution level 2; anywhere else Safety is met. Pips rather than heads, because three
+  places can't hold three Guards and still have anyone working.
+- All met at dawn, before the meal: the Nest is Thriving that day and work goes a quarter faster, both the real work
+  (`NestCare.speed`) and the dawn pay. Falling short costs only that. Beds of an unloaded Nest are those last seen.
+- `core/nest/NestGrowth` holds the goals before each level; the cost stays in `NestLevels`. A Nest keeps its level.
+  Deeds are counted in `NestYard` whatever the level, so what was done early counts. A camp has no goals.
+- `NestCare` counts a plan finished by the Nest's Builder, a raid that got nothing, and an egg that hatched in the
+  ground. `NestYard.raid` becomes `raidMorning` at dawn, for the Nest tab.
+- The Nest block has a `level` state, kept in step by its block entity, for its five looks
+  (`tools/art/make_nest_looks.py`, which also draws them side by side). `client/NestRing` reads the ground's size from it
+  and draws motes along the edge while you hold the Bone Whistle or have a Nest screen open.
+- A Straw Bed is crafted from three wheat over three sticks.
