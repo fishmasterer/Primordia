@@ -138,6 +138,11 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Starseed | Voyage's reward: used by water on any world, it starts a new generation there. Never used up (name is a placeholder) | seed, new game |
 | Kiln Fire | A block of the Kiln's fire, given for rekindling; it burns on the forge's pillars | sun block |
 | Kindler | Voyage's Lineage mark, for rekindling the Kiln | |
+| Philosophy | Who your four earlier stages made you, settled once on entering Voyage: Shepherd, Warden, Merchant, Scholar, Conqueror, Zealot or Wanderer (names are placeholders). Civilization's path is how most of the town's cities were won | class, alignment |
+| Ship power | What a philosophy lets you do from the helm, once a day, for no fuel. Key N, or the action wheel | ability, ultimate |
+| Deed | One thing done in Voyage that counts toward a badge. Also the Journal's tab for philosophy, rank and badges | |
+| Badge; tier | A count of one kind of deed, with three tiers; each tier pays DNA once and is worth its number in points | achievement, medal |
+| Rank | 1 to 10, from badge points; opens better ship tools and a bigger fleet (names are placeholders) | level, reputation |
 
 ## Messages
 

@@ -76,22 +76,20 @@ public final class BeltRules {
     }
 
     /** Why a tool doesn't work right now. */
-    public enum Refusal { NO_TOOL, WRONG_SEAT, LOCKED, NO_ENERGY, COOLING }
+    public enum Refusal { NO_TOOL, WRONG_SEAT, NO_ENERGY, COOLING }
 
     /**
      * The check before every use.
      *
      * @param p       what is in the belt slot, or null
      * @param seated  {@link #mayUse}
-     * @param allowed the rank gate
      * @param energy  hundredths in the tank
      * @param now     the game tick
      * @param readyAt the tick the tool may be used again
      */
-    public static Optional<Refusal> refusal(ShipPart p, boolean seated, boolean allowed, int energy, long now, long readyAt) {
+    public static Optional<Refusal> refusal(ShipPart p, boolean seated, int energy, long now, long readyAt) {
         if (p == null || p.slot != ShipPart.Slot.BELT) return Optional.of(Refusal.NO_TOOL);
         if (!seated) return Optional.of(Refusal.WRONG_SEAT);
-        if (!allowed) return Optional.of(Refusal.LOCKED);
         if (energy < tool(p).energy()) return Optional.of(Refusal.NO_ENERGY);
         if (now < readyAt) return Optional.of(Refusal.COOLING);
         return Optional.empty();

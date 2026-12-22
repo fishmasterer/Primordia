@@ -299,14 +299,13 @@ public final class ShipTools {
     static Optional<BeltRules.Refusal> refusal(ServerPlayer p, ShipEntity ship, ShipPart part) {
         // The Ward shield can always be lowered, on an empty tank or a cooling switch.
         boolean lowering = part == ShipPart.WARD_SHIELD && ship.wardUp();
-        return BeltRules.refusal(part, mayUse(p, ship, part), ToolTiers.allowed(p, part.id), lowering ? BeltRules.UNIT : energy(ship),
+        return BeltRules.refusal(part, mayUse(p, ship, part), lowering ? BeltRules.UNIT : energy(ship),
                 ship.level().getGameTime(), lowering ? 0 : ship.belt.readyAt.getOrDefault(part, 0L));
     }
 
     private static void refuse(ServerPlayer p, BeltRules.Refusal why, ShipPart part) {
         switch (why) {
             case WRONG_SEAT -> Notify.bar(p, Notify.Tone.NOTE, BeltRules.tool(part).weapon() ? "voyage.tool.seat.weapon" : "voyage.tool.seat.tool");
-            case LOCKED -> Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.locked", part.title);
             case NO_ENERGY -> Notify.bar(p, Notify.Tone.DANGER, "voyage.tool.no_energy", part.title);
             default -> { } // the belt shows the cooldown
         }

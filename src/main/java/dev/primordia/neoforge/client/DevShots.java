@@ -42,7 +42,9 @@ public final class DevShots {
     static final boolean SHIP = "ship".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=galaxy}: the galaxy map from the title screen, with a made-up team's stars: near, far and in flight. */
     static final boolean GALAXY = "galaxy".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY;
+    /** {@code -Pshots=deeds}: the journal's Deeds tab, the philosophy's recap card and the map's line, from the title screen. */
+    static final boolean DEEDS = "deeds".equals(System.getProperty("primordia.shots"));
+    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY || DEEDS;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -64,6 +66,10 @@ public final class DevShots {
         }
         if (GALAXY) {
             galaxy(mc);
+            return;
+        }
+        if (DEEDS) {
+            deeds(mc);
             return;
         }
         if (!worldRequested && mc.screen instanceof TitleScreen) {
@@ -560,6 +566,36 @@ public final class DevShots {
             case 381 -> shot(mc, "galaxy-8-dive");
             case 383 -> mc.setScreen(new TitleScreen());
             case 395 -> mc.stop();
+            default -> {}
+        }
+    }
+
+    static void deeds(Minecraft mc) {
+        if (mc.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen) {
+            mc.setScreen(new TitleScreen());
+            return;
+        }
+        if (tick < 0 && !(mc.screen instanceof TitleScreen)) return;
+        switch (++tick) {
+            case 40 -> {
+                dev.primordia.neoforge.voyage.Galaxies.devContent();
+                var path = dev.primordia.core.lineage.Path.MIDDLE;
+                var counts = new java.util.ArrayList<>(java.util.Collections.nCopies(dev.primordia.core.voyage.Badges.ALL.size(), 0));
+                int[] some = {31, 4, 6, 1, 12, 1, 2, 1, 0, 0, 2, 3, 0, 44, 3, 0, 5, 0, 1, 0, 2, 0, 7, 13};
+                for (int i = 0; i < some.length; i++) counts.set(i, some[i]);
+                ShipClient.deedPage(new dev.primordia.core.journal.DeedPage("scholar",
+                        java.util.List.of(path, dev.primordia.core.lineage.Path.PEACEFUL, path, path), true, 24, counts));
+                var snap = dev.primordia.core.journal.JournalPages.snapshot(dev.primordia.core.journal.Journal.EMPTY, 900, java.util.Map.of(), java.util.List.of(), java.util.Set.of())
+                        .withStage(dev.primordia.core.stage.Stage.VOYAGE, dev.primordia.core.journal.JournalPages.YouCard.NONE);
+                mc.setScreen(new JournalScreen(snap));
+                if (mc.screen instanceof JournalScreen s) s.devShow(0);
+            }
+            case 70 -> shot(mc, "deeds-1-philosophy");
+            case 75 -> { if (mc.screen instanceof JournalScreen s) s.devShow(1); }
+            case 95 -> shot(mc, "deeds-2-badge");
+            case 100 -> mc.setScreen(new GalaxyMapScreen(dev.primordia.neoforge.voyage.Galaxies.devChart(false)));
+            case 160 -> shot(mc, "deeds-3-map");
+            case 170 -> mc.stop();
             default -> {}
         }
     }

@@ -331,7 +331,7 @@ public final class Voids {
         /** What it hunts: its prey's ship if they fly, else its prey, else any pilot near. */
         @Nullable
         LivingEntity target() {
-            if (!(level() instanceof ServerLevel sl)) return null;
+            if (!(level() instanceof ServerLevel sl) || ShipPowers.calm(this)) return null;
             Entity p = prey == null ? null : sl.getEntity(prey);
             if (p == null || !p.isAlive() || p.level() != level() || distanceTo(p) > VoidRules.CORSAIR_LEASH) {
                 p = null;
@@ -373,7 +373,7 @@ public final class Voids {
             if (level().isClientSide || !(level() instanceof ServerLevel sl)) return;
             LivingEntity t = target();
             if (t != null && distanceTo(t) <= VoidRules.CORSAIR_RANGE && hasLineOfSight(t)
-                    && BeltRules.refusal(ShipPart.PULSE_CANNON, true, true, energy, sl.getGameTime(), readyAt).isEmpty()) {
+                    && BeltRules.refusal(ShipPart.PULSE_CANNON, true, energy, sl.getGameTime(), readyAt).isEmpty()) {
                 energy -= BeltRules.tool(ShipPart.PULSE_CANNON).energy();
                 readyAt = sl.getGameTime() + VoidRules.CORSAIR_FIRE_TICKS;
                 if (random.nextDouble() < VoidRules.CORSAIR_ACCURACY)

@@ -3472,7 +3472,7 @@ public final class TownGameTests {
 
     // ---- Voyage: the Ship Editor and outposts ----------------------------------------------------------------------
 
-    private static void give(ServerPlayer p, Map<String, Integer> cost) {
+    static void give(ServerPlayer p, Map<String, Integer> cost) {
         for (var e : cost.entrySet())
             p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
                     net.minecraft.resources.ResourceLocation.parse(e.getKey())), e.getValue()));
@@ -3955,7 +3955,7 @@ public final class TownGameTests {
             V.putShip(deep.withFuel(3));
             int dna = Evolution.get(p).dna();
             helper.assertTrue(dev.primordia.neoforge.voyage.Jumps.jump(p, "#" + credited), "The hop to " + empty);
-            helper.assertTrue(Evolution.get(p).dna() == dna + dev.primordia.core.galaxy.Charting.DNA, "Charting pays");
+            helper.assertTrue(Evolution.get(p).dna() == dna, "A star pays through its badge");
             helper.assertTrue(p.level() == level && p.getVehicle() == ship && ship.isAlive(), "The ship hasn't gone anywhere yet");
             var tag = stars(p).get(credited);
             String name = p.getGameProfile().getName();
@@ -3968,7 +3968,7 @@ public final class TownGameTests {
             helper.assertTrue(dev.primordia.neoforge.voyage.Jumps.jump(p, "#" + near), "Back to the neighbour");
             V.putShip(deep.withFuel(3));
             helper.assertTrue(dev.primordia.neoforge.voyage.Jumps.jump(p, "#" + credited), "And there again");
-            helper.assertTrue(Evolution.get(p).dna() == dna + dev.primordia.core.galaxy.Charting.DNA, "A star pays once");
+            helper.assertTrue(Evolution.get(p).dna() == dna, "And nothing for the way back");
 
             // Home is free with an empty tank, and here it only means going back down.
             V.putShip(deep.withFuel(0));
