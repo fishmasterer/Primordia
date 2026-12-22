@@ -291,7 +291,7 @@ public final class JournalGuide {
             new Page("money", "Your purse", List.of(
                     "Everything in space is priced in [money]. They are a number in your purse, not an item: they take no room, and you can't drop them or lose them when you die. Open your purse from the journal's You page or at any envoy.",
                     "You earn them by selling spice, doing jobs and from some ship powers. You spend them on spice, licences, ships, embassies and stars.",
-                    "Your town has a fund of its own. Anyone in town can pay in, and spice routes pay into it. Its leader and stewards spend it on stars and embassies, and it lists every move with who made it. You can also pay a player who stands near you.",
+                    "Your town has a fund that lists every move. Anyone in town pays in, and spice routes pay into it. Its leader and stewards spend it on stars and embassies, and its leader can pay some out to a member. You can also pay a player near you.",
                     "Space used to be paid for in emeralds. Nothing you own was changed: carry your emeralds to a Trade Post and change them there, one for one, up to a limit each day. They never change back.")),
             new Page("deeds", "Philosophy, badges and ranks", List.of(
                     "Entering Voyage settles your philosophy, from the paths you took in the four stages before it. Civilization's path is how your town won most of its cities. It never changes, and it's in the journal's Deeds tab.",

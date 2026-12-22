@@ -53,6 +53,12 @@ public record Bank(Map<UUID, Purse> purses, Map<UUID, TownFund> funds, Map<UUID,
         return pay(player, n).map(b -> b.earnFund(town, day, name, n, MoneyRules.FUND));
     }
 
+    /** A town's leader pays from its fund into a member's purse, their own included. Refused if it wouldn't all fit. */
+    public Optional<Bank> payOut(UUID town, TownRoles.Rank acting, String who, UUID member, String to, long day, int n) {
+        if (purse(member).room() < n) return Optional.empty();
+        return fund(town).payOut(acting, day, who, to, n).map(f -> withFund(town, f).earn(member, n));
+    }
+
     public Bank earnFund(UUID town, long day, String who, int n, String reason) {
         return withFund(town, fund(town).earn(day, who, n, reason));
     }

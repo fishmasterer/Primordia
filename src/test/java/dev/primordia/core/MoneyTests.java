@@ -66,6 +66,12 @@ public final class MoneyTests {
         check("not more than it holds, nor less than nothing", f.spend(Rank.LEADER, 8, "Ann", 31, MoneyRules.STAR).isEmpty() && f.spend(Rank.LEADER, 8, "Ann", -1, MoneyRules.STAR).isEmpty());
         TownFund spent = f.spend(Rank.LEADER, 8, "Ann", 12, MoneyRules.EMBASSY).orElseThrow();
         check("every move is written down with who made it", spent.log().equals(List.of(new TownFund.Move(7, "Cy", 30, MoneyRules.FUND), new TownFund.Move(8, "Ann", -12, MoneyRules.EMBASSY))));
+        Bank out = b.payOut(TOWN, Rank.LEADER, "Ann", BO, "Bo", 9, 12).orElseThrow();
+        check("the leader pays a member out of it, and it makes no money", out.purse(BO).balance() == 12 && out.fund(TOWN).balance() == 18 && total(out) == total(b));
+        check("written down with who and to whom", out.fund(TOWN).log().get(1).equals(new TownFund.Move(9, "Ann", -12, MoneyRules.PAID_OUT, "Bo")));
+        check("nobody else may, nor more than it holds, nor nothing, nor into a purse it won't fit in", b.payOut(TOWN, Rank.STEWARD, "Bo", BO, "Bo", 9, 1).isEmpty()
+                && b.payOut(TOWN, Rank.LEADER, "Ann", ANN, "Ann", 9, 31).isEmpty() && b.payOut(TOWN, Rank.LEADER, "Ann", ANN, "Ann", 9, 0).isEmpty()
+                && b.payOut(TOWN, Rank.LEADER, "Ann", ANN, "Ann", 9, -5).isEmpty() && b.earn(ANN, Purse.MAX).payOut(TOWN, Rank.LEADER, "Ann", ANN, "Ann", 9, 1).isEmpty());
         TownFund full = TownFund.EMPTY;
         for (int i = 1; i <= TownFund.KEPT + 20; i++) full = full.earn(i, "", 1, MoneyRules.ROUTE);
         check("the newest moves are kept", full.log().size() == TownFund.KEPT && full.log().get(TownFund.KEPT - 1).day() == TownFund.KEPT + 20 && full.balance() == TownFund.KEPT + 20);
@@ -115,7 +121,7 @@ public final class MoneyTests {
             int n = rnd.nextInt(260) - 20;
             Optional<Bank> next;
             long in = 0, out = 0;
-            switch (rnd.nextInt(9)) {
+            switch (rnd.nextInt(10)) {
                 case 0 -> { in = Math.max(0, n); next = Optional.of(b.earn(p, (int) in)); }
                 case 1 -> next = b.give(p, q, n);
                 case 2 -> next = b.payIn(p, "p", t, i, n);
@@ -130,6 +136,7 @@ public final class MoneyTests {
                     scrap &= HangarRules.scrap(ShipRecord.fresh(p, l).withOwed(ShipCost.of(l))).isEmpty();
                 }
                 case 7 -> { out = Yards.LICENCE; next = b.pay(p, Yards.LICENCE); }
+                case 8 -> next = b.payOut(t, r, "p", q, "q", i, n);
                 default -> { out = n; next = b.pay(p, n); }
             }
             if (next.isPresent()) {

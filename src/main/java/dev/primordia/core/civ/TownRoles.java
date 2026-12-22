@@ -34,7 +34,7 @@ public final class TownRoles {
         FUND(Rank.STEWARD),
         /** Plant a War Banner. */
         WAR_BANNER(Rank.STEWARD),
-        /** Rename the town, name stewards, and (later) declare alliance, rivalry, war or peace. */
+        /** Rename the town, name stewards, pay a member from the town's fund, and (later) declare alliance, rivalry, war or peace. */
         LEAD(Rank.LEADER);
 
         /** The lowest rank allowed. */

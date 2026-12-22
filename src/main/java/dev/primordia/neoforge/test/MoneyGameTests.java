@@ -153,6 +153,9 @@ public final class MoneyGameTests {
             helper.assertTrue(Empires.act(b, place, "embassy", "", false) && Money.fund(server, town.id()) == 0 && Money.balance(b) == 0, "The fund pays for the embassy");
             helper.assertTrue(Money.fundLog(server, town.id()).equals(List.of(new TownFund.Move(WorldClock.day(server), c.getGameProfile().getName(), price, MoneyRules.FUND),
                     new TownFund.Move(WorldClock.day(server), b.getGameProfile().getName(), -price, MoneyRules.EMBASSY))), "Both are written down: " + Money.fundLog(server, town.id()));
+            Money.earnFund(server, town.id(), 40, MoneyRules.ROUTE);
+            helper.assertTrue(!Money.payOut(b, b, 5) && !Money.payOut(c, c, 5) && !Money.payOut(p, TestPlayers.mock(helper), 5) && !Money.payOut(p, c, 41) && Money.fund(server, town.id()) == 40, "Only the leader pays out, only to a member, and only what there is");
+            helper.assertTrue(Money.payOut(p, p, 30) && Money.payOut(p, c, 10) && Money.balance(p) == 30 && Money.balance(c) == 10 && Money.fund(server, town.id()) == 0, "To themselves and to a citizen");
             var saved = MoneyData.KIND.get(server).get();
             helper.assertTrue(WorldStoreGameTests.reload(server, MoneyData.KIND).get().equals(saved), "And saved");
         } finally {

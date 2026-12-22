@@ -22,7 +22,7 @@ import java.util.UUID;
 /**
  * Your purse, and your town's fund. On the first tab: what you have, the players near enough to pay (a second press
  * confirms), and emeralds to change at a Trade Post. On the second: the town's fund, paying into it, and every move in
- * or out of it with who made it. The server sends every number and checks every move.
+ * or out of it with who made it; its leader can pay some out to a member there. The server sends every number and checks every move.
  */
 public class MoneyScreen extends Screen {
     private static final Theme T = Theme.DRAFT;
@@ -39,6 +39,8 @@ public class MoneyScreen extends Screen {
     private boolean fund;
     private EditBox amount;
     private int scroll, ticks;
+    /** The member the fund would pay, by their place in the list. */
+    private int member;
     /** The player whose Pay button was pressed once, for the amount that is typed. */
     @Nullable private UUID armed;
 
@@ -72,7 +74,8 @@ public class MoneyScreen extends Screen {
 
     void refresh(CompoundTag next) {
         if (next.equals(data)) return;
-        if (next.getInt("Balance") != data.getInt("Balance")) armed = null;
+        // The members and what there is to pay may have changed under a pressed button.
+        if (next.getInt("Balance") != data.getInt("Balance") || next.getInt("Fund") != data.getInt("Fund") || !next.getList("Members", Tag.TAG_COMPOUND).equals(data.getList("Members", Tag.TAG_COMPOUND))) armed = null;
         data = next;
         remake();
     }
@@ -147,6 +150,23 @@ public class MoneyScreen extends Screen {
         scroll = Math.max(0, Math.min(scroll, list(fund ? "Log" : "Near").size() - rows()));
         if (fund) {
             live.add(new Live(button("", x + BOX_W + 8, y, 90, true, true, () -> send("fund", MoneyPayloads.Act.NOBODY, typed())), () -> Tidepool.tr("money.pay_in"), this::canPay, () -> true));
+            if (data.getBoolean("PaysOut")) {
+                List<CompoundTag> members = list("Members");
+                member = Math.floorMod(member, members.size());
+                UUID id = members.get(member).getUUID("Id");
+                String name = members.get(member).getString("Name");
+                button(Tidepool.fit(font, Tidepool.tr("money.pay_out_to", name), 118), x, top() + 38, 130, members.size() > 1, false, () -> {
+                    member++;
+                    armed = null;
+                    remake();
+                });
+                live.add(new Live(button("", x + 134, top() + 38, w - 134, true, false, () -> {
+                    boolean sure = id.equals(armed);
+                    armed = sure ? null : id;
+                    if (sure) send("payout", id, typed());
+                    update();
+                }), () -> id.equals(armed) ? Tidepool.tr("money.pay_out_sure") : Tidepool.tr("money.pay_out"), () -> typed() > 0 && typed() <= data.getInt("Fund"), () -> id.equals(armed)));
+            }
             update();
             return;
         }
@@ -266,7 +286,7 @@ public class MoneyScreen extends Screen {
     private void fund(GuiGraphics g, int x, int w) {
         g.drawString(font, Tidepool.fit(font, Tidepool.tr("money.fund_has", data.getString("Town"), Tidepool.money(data.getInt("Fund"))), w), x, top() + 2, T.head(), false);
         Tidepool.right(g, font, Tidepool.fit(font, Tidepool.tr("money.have", Tidepool.money(data.getInt("Balance"))), w - BOX_W - 106), x + w, top() + 22, T.muted(), false);
-        g.drawString(font, Tidepool.fit(font, Tidepool.tr(data.getBoolean("Spends") ? "money.fund_yours" : "money.fund_theirs"), w), x, top() + 42, T.muted(), false);
+        if (!data.getBoolean("PaysOut")) g.drawString(font, Tidepool.fit(font, Tidepool.tr(data.getBoolean("Spends") ? "money.fund_yours" : "money.fund_theirs"), w), x, top() + 42, T.muted(), false);
         List<CompoundTag> log = list("Log");
         if (log.isEmpty()) g.drawString(font, Tidepool.tr("money.fund_empty"), x, listTop(), T.muted(), false);
         for (int i = scroll; i < Math.min(log.size(), scroll + rows()); i++) {
@@ -274,7 +294,7 @@ public class MoneyScreen extends Screen {
             int y = listTop() + (i - scroll) * LINE, n = m.getInt("Amount");
             g.drawString(font, Tidepool.tr("money.day", m.getLong("Day") + 1), x, y, T.muted(), false);
             Tidepool.right(g, font, (n > 0 ? "+" : "") + Tidepool.number(n), x + 92, y, n > 0 ? Tidepool.GOOD : Tidepool.BAD_LIGHT, false);
-            String who = m.getString("Who"), why = reason(m.getString("Reason"));
+            String to = m.getString("To"), who = to.isEmpty() ? m.getString("Who") : Tidepool.tr("money.who_to", m.getString("Who"), to), why = reason(m.getString("Reason"));
             g.drawString(font, Tidepool.fit(font, who.isEmpty() ? why : why + " · " + who, w - 100), x + 100, y, T.text(), false);
         }
         if (log.size() > rows()) Tidepool.right(g, font, Tidepool.tr("money.scroll", scroll + 1, Math.min(log.size(), scroll + rows()), log.size()), x + w, bottom() + 6, T.muted(), false);
@@ -302,6 +322,8 @@ public class MoneyScreen extends Screen {
             near.add(c);
         }
         t.put("Near", near);
+        t.put("Members", near.copy());
+        t.putBoolean("PaysOut", true);
         t.putString("Town", "Saltmere");
         t.putInt("Fund", 210);
         t.putBoolean("Spends", true);

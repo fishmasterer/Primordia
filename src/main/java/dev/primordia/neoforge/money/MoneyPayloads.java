@@ -35,7 +35,7 @@ public final class MoneyPayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
-    /** Client → server: {@code open} the purse screen, {@code pay} a player, pay into the town {@code fund}, or change {@code emeralds}. */
+    /** Client → server: {@code open} the purse screen, {@code pay} a player, pay into the town {@code fund}, {@code payout} from it to a member, or change {@code emeralds}. */
     public record Act(String act, UUID to, int n) implements CustomPacketPayload {
         public static final UUID NOBODY = new UUID(0, 0);
         public static final Type<Act> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "money_act"));

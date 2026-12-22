@@ -37,7 +37,8 @@ lang file once, as `primordia.ui.money.name`, and `MoneyTests` keeps it that way
 - **Paying a player** works from the purse screen, within 16 blocks, and asks twice. There is no command for it.
 - **Town fund.** Anyone in the town pays in; the leader and stewards spend it (`TownRoles.Act.FUND`; in a town of one or
   two, everyone), and only on what belongs to the town: stars and embassies. Spice routes pay into it. Its last 100 moves are
-  listed with who made them. When someone who may spend it buys for the town, the fund pays if it holds the whole price,
+  listed with who made them. The leader alone (`Act.LEAD`) may pay some out to a
+  member who is online, themselves included, so route income can buy ships and licences too. When someone who may spend it buys for the town, the fund pays if it holds the whole price,
   else their own purse does; a price is never split. Licences, ships and spice always come from the buyer's purse.
 - **Emeralds** change into credits at a Trade Post, one for one and never back, up to `emeraldsADay` (64) for each player
   each day. No price or payout in Voyage is an emerald. Emeralds a route had already sent to a pad before this still

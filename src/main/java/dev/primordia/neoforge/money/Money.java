@@ -128,8 +128,11 @@ public final class Money {
 
     /** A member buys something for their town, from its fund if they may and it can, else from their purse. False if neither can pay. */
     public static boolean payForTown(ServerPlayer p, UUID town, int price, String reason) {
-        return settle(p.server, bank(p.server).payForTown(p.getUUID(), p.getGameProfile().getName(), rank(p, town), town, WorldClock.day(p.server), price, reason),
-                reason, p.getUUID(), town);
+        boolean byFund = payer(p, town, price).equals(Optional.of(Bank.Payer.FUND));
+        if (!settle(p.server, bank(p.server).payForTown(p.getUUID(), p.getGameProfile().getName(), rank(p, town), town, WorldClock.day(p.server), price, reason),
+                reason, p.getUUID(), town)) return false;
+        Notify.bar(p, Notify.Tone.NEWS, byFund ? "money.by_fund" : "money.by_purse", text(price));
+        return true;
     }
 
     // ---- moves a player makes on the purse screen --------------------------------------------------------------
@@ -139,6 +142,7 @@ public final class Money {
         switch (act) {
             case "pay" -> give(p, p.server.getPlayerList().getPlayer(to), n);
             case "fund" -> payIn(p, n);
+            case "payout" -> payOut(p, p.server.getPlayerList().getPlayer(to), n);
             case "emeralds" -> change(p, n, true);
             default -> {}
         }
@@ -173,6 +177,24 @@ public final class Money {
         return true;
     }
 
+    /** Whether a player may pay money out of a town's fund. */
+    public static boolean paysOut(ServerPlayer p, UUID town) {
+        return TownRoles.may(rank(p, town), TownRoles.Act.LEAD);
+    }
+
+    /** A town's leader pays a member who is online from its fund, themselves included. */
+    public static boolean payOut(ServerPlayer p, ServerPlayer to, int n) {
+        Town t = Voyage.town(p).orElse(null);
+        if (t == null || to == null || n <= 0 || !paysOut(p, t.id()) || !RivalCities.members(p.server, t).contains(to.getUUID())) return false;
+        String who = p.getGameProfile().getName(), whom = to.getGameProfile().getName();
+        if (fund(p.server, t.id()) < n) return refuse(p, "money.fund_short", t.name(), text(fund(p.server, t.id())));
+        if (!settle(p.server, bank(p.server).payOut(t.id(), rank(p, t.id()), who, to.getUUID(), whom, WorldClock.day(p.server), n), MoneyRules.PAID_OUT, to.getUUID(), t.id()))
+            return refuse(p, "money.full", whom);
+        Notify.news(p, Notify.Tone.NEWS, "money.fund_out", text(n), t.name(), whom);
+        if (to != p) Notify.news(to, Notify.Tone.NEWS, "money.received", t.name(), text(n));
+        return true;
+    }
+
     /**
      * A player at a Trade Post changes emeralds they carry, one for one, up to the day's limit. There is no way back.
      *
@@ -183,10 +205,11 @@ public final class Money {
         int left = changeable(p), held = p.getInventory().countItem(Items.EMERALD);
         if (left <= 0) return refuse(p, "money.day_done");
         int k = Math.min(n, Math.min(left, held));
-        if (k <= 0 || !settle(p.server, bank(p.server).change(p.getUUID(), WorldClock.day(p.server), limit(), k), MoneyRules.EMERALDS, p.getUUID(), null))
-            return refuse(p, "money.no_emeralds");
-        p.getInventory().clearOrCountMatchingItems(s -> s.is(Items.EMERALD), k, p.inventoryMenu.getCraftSlots());
-        Notify.bar(p, Notify.Tone.NEWS, "money.changed", k, text(k));
+        // What is credited is what was really taken, so the two can never differ.
+        int taken = k <= 0 ? 0 : p.getInventory().clearOrCountMatchingItems(s -> s.is(Items.EMERALD), k, p.inventoryMenu.getCraftSlots());
+        if (taken <= 0) return refuse(p, "money.no_emeralds");
+        settle(p.server, bank(p.server).change(p.getUUID(), WorldClock.day(p.server), limit(), taken), MoneyRules.EMERALDS, p.getUUID(), null);
+        Notify.bar(p, Notify.Tone.NEWS, "money.changed", taken, text(taken));
         return true;
     }
 
@@ -213,16 +236,21 @@ public final class Money {
         ListTag near = new ListTag();
         for (ServerPlayer o : p.serverLevel().players()) {
             if (!near(p, o)) continue;
-            CompoundTag c = new CompoundTag();
-            c.putUUID("Id", o.getUUID());
-            c.putString("Name", o.getGameProfile().getName());
-            near.add(c);
+            near.add(named(o));
         }
         t.put("Near", near);
         Voyage.town(p).ifPresent(town -> {
             t.putString("Town", town.name());
             t.putInt("Fund", fund(p.server, town.id()));
             t.putBoolean("Spends", spends(p, town.id()));
+            t.putBoolean("PaysOut", paysOut(p, town.id()));
+            ListTag members = new ListTag();
+            members.add(named(p));
+            for (UUID id : RivalCities.members(p.server, town)) {
+                ServerPlayer o = p.server.getPlayerList().getPlayer(id);
+                if (o != null && o != p) members.add(named(o));
+            }
+            t.put("Members", members);
             ListTag log = new ListTag();
             List<TownFund.Move> moves = fundLog(p.server, town.id());
             for (int i = moves.size() - 1; i >= 0; i--) {
@@ -231,11 +259,19 @@ public final class Money {
                 c.putString("Who", moves.get(i).who());
                 c.putInt("Amount", moves.get(i).amount());
                 c.putString("Reason", moves.get(i).reason());
+                c.putString("To", moves.get(i).to());
                 log.add(c);
             }
             t.put("Log", log);
         });
         return t;
+    }
+
+    private static CompoundTag named(ServerPlayer p) {
+        CompoundTag c = new CompoundTag();
+        c.putUUID("Id", p.getUUID());
+        c.putString("Name", p.getGameProfile().getName());
+        return c;
     }
 
     // ---- one move ----------------------------------------------------------------------------------------------

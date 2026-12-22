@@ -24,7 +24,8 @@ public final class MoneyData extends WorldStore<Bank> {
             WorldCodecs.field(Codec.LONG, "Day", 0L).forGetter(TownFund.Move::day),
             WorldCodecs.field(Codec.STRING, "Who", "").forGetter(TownFund.Move::who),
             WorldCodecs.field(Codec.INT, "Amount", 0).forGetter(TownFund.Move::amount),
-            WorldCodecs.field(Codec.STRING, "Reason", "").forGetter(TownFund.Move::reason)
+            WorldCodecs.field(Codec.STRING, "Reason", "").forGetter(TownFund.Move::reason),
+            WorldCodecs.field(Codec.STRING, "To", "").forGetter(TownFund.Move::to)
     ).apply(i, TownFund.Move::new));
 
     private static final Codec<TownFund> FUND = RecordCodecBuilder.create(i -> i.group(
