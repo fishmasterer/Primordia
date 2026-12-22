@@ -180,8 +180,31 @@ public final class Claims {
         if (bypass.get().contains(player) || !enabled(server)) return true;
         ClaimMap map = map(server);
         if (map.ownerAt(where).isEmpty()) return true;
-        ClaimRules.Decision d = ClaimRules.check(map, where, player, action, (p, o) -> relation(server, p, o));
+        ClaimRules.Decision d = ClaimRules.check(map, where, player, action, (p, o) -> buildRelation(server, p, o));
         return NeoForge.EVENT_BUS.post(new ClaimEvent.Check(server, where, player, action, d)).isAllowed();
+    }
+
+    /**
+     * How {@code player} stands with {@code owner} when it comes to building there. Teammates of whoever leads the
+     * land (its player, its species' players, its settlement's leader) build like members: a team shares its
+     * cities and claims (playtest 22 Dec: teammates couldn't place blocks or use items in a teammate's
+     * civilization). Allies through the relations ledger and everyone else keep the owner's policy, and teammates
+     * stay allies everywhere else (they can't unclaim, say).
+     */
+    static Relation buildRelation(MinecraftServer server, UUID player, Claimant owner) {
+        Relation r = relation(server, player, owner);
+        return r == Relation.ALLY && teammateOfLeader(server, player, owner) ? Relation.MEMBER : r;
+    }
+
+    /** Whether the player is on the same team as a player who leads this owner's land. */
+    static boolean teammateOfLeader(MinecraftServer server, UUID player, Claimant owner) {
+        return switch (owner.kind()) {
+            case Claimant.PLAYER, Claimant.SPECIES, Claimant.SETTLEMENT -> {
+                Owner o = new Owner(Owner.Kind.valueOf(owner.kind().toUpperCase(java.util.Locale.ROOT)), owner.id());
+                yield OwnershipRules.friendlyToPlayer(o, player, Ownership.world(server));
+            }
+            default -> false;
+        };
     }
 
     public static boolean may(ServerPlayer player, ResourceKey<Level> dim, BlockPos pos, ClaimAction action) {
