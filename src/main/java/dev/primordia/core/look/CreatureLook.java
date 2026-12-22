@@ -190,7 +190,7 @@ public final class CreatureLook {
             String id = p.partId();
             // On a sculpted body a leg is drawn as the leg sculpted for that body, whatever leg it is: the part and
             // its stats are the species' own, and only the drawing changes, as the body's own mouth stands in for a mouth's.
-            String drawn = def.slot().is(PartSlot.LEG) ? BodyKit.legOn(g, id) : id;
+            String drawn = def.slot().is(PartSlot.LEG) ? BodyKit.legOn(g, id) : def.slot().is(PartSlot.EYES) ? BodyKit.eyesOn(g, id) : id;
             art.get(drawn).or(() -> art.get(id)).map(a -> id.equals(a.partId()) ? a : new PartArt(id, a.geo(), a.texture(), a.mask(), a.glow(), a.anim()))
                     .ifPresent(a -> used.putIfAbsent(id, a));
         }

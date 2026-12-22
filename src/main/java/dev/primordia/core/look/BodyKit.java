@@ -65,6 +65,17 @@ public record BodyKit(int index, PartArt art, double size, double wide, Set<Stri
         return legId;
     }
 
+    /** The id of the eyes whose drawing a pair of eyes takes on this genome's body: its own, unless the body is one of the home planet's, whose faces are sculpted for flat eyes. */
+    static String eyesOn(Genome g, String eyesId) {
+        for (PartPlacement p : g.parts()) {
+            if (!is(p.partId())) continue;
+            int colon = p.partId().indexOf(':');
+            if (!HOME_LEGS.containsKey(p.partId().substring(colon + 1)) && !p.partId().substring(colon + 1).equals("kit_home_swimmer")) return eyesId;
+            return p.partId().substring(0, colon + 1) + (Math.floorMod(g.id().hashCode(), 2) == 0 ? "eyes_orb" : "eyes_dot");
+        }
+        return eyesId;
+    }
+
     /** The sculpted body a genome wears, or null. Only the first counts, and only if its art is there. */
     static BodyKit of(Genome g, PartLookup parts, Map<String, PartArt> arts, long seed) {
         Diet diet = Diet.NONE;
