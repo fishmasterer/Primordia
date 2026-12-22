@@ -4,7 +4,9 @@ import dev.primordia.core.tribe.HutKind;
 import dev.primordia.core.tribe.HutPlan;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeOrder;
+import dev.primordia.core.tribe.TribeGear;
 import dev.primordia.core.tribe.TribeWork;
+import dev.primordia.core.tribe.Weapon;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -86,6 +88,7 @@ public final class TribeWorkData extends SavedData {
             ListTag jobOrder = new ListTag();
             for (String j : w.savedJobOrder()) jobOrder.add(net.minecraft.nbt.StringTag.valueOf(j));
             c.put("JobOrder", jobOrder);
+            if (!w.gear().equals(dev.primordia.core.tribe.TribeGear.NONE)) c.put("Gear", writeGear(w.gear()));
             list.add(c);
         }
         tag.put("Work", list);
@@ -118,9 +121,61 @@ public final class TribeWorkData extends SavedData {
             List<String> jobOrder = new ArrayList<>();
             for (Tag j : c.getList("JobOrder", Tag.TAG_STRING)) jobOrder.add(j.getAsString());
             d.work.put(c.getUUID("Tribe"), new TribeWork(c.getUUID("Tribe"), targets, TribeOrder.parse(c.getString("Order")), huts,
-                    c.getString("StartTool"), c.getBoolean("Auto"), locked, pins, jobOrder));
+                    c.getString("StartTool"), c.getBoolean("Auto"), locked, pins, jobOrder, readGear(c.getCompound("Gear"))));
             if (!c.contains("StartTool")) d.noStartTool.add(c.getUUID("Tribe"));
         }
         return d;
+    }
+
+    static CompoundTag writeGear(TribeGear g) {
+        CompoundTag c = new CompoundTag();
+        CompoundTag arms = new CompoundTag();
+        g.arms().forEach((w, a) -> arms.putString(w.id(), a.id()));
+        if (!arms.isEmpty()) c.put("Arms", arms);
+        if (g.staff()) c.putBoolean("Staff", true);
+        if (g.freeSpear()) c.putBoolean("FreeSpear", true);
+        if (!g.drums().isEmpty()) {
+            ListTag drums = new ListTag();
+            for (TribeGear.Spot s : g.drums()) {
+                CompoundTag d = new CompoundTag();
+                d.putString("Dim", s.dim());
+                d.putIntArray("Pos", new int[]{s.x(), s.y(), s.z()});
+                drums.add(d);
+            }
+            c.put("Drums", drums);
+        }
+        if (g.toArms()) {
+            c.putBoolean("ToArms", true);
+            c.putString("Before", g.before().name());
+        }
+        if (!g.demanded().isEmpty()) {
+            CompoundTag d = new CompoundTag();
+            g.demanded().forEach((r, day) -> d.putLong(r.toString(), day));
+            c.put("Demanded", d);
+        }
+        return c;
+    }
+
+    public static TribeGear readGear(CompoundTag c) {
+        java.util.Map<Weapon, TribeGear.Arms> arms = new java.util.EnumMap<>(Weapon.class);
+        CompoundTag at = c.getCompound("Arms");
+        for (String k : at.getAllKeys()) Weapon.parse(k).ifPresent(w -> arms.put(w, TribeGear.Arms.parse(at.getString(k))));
+        List<TribeGear.Spot> drums = new ArrayList<>();
+        for (Tag t : c.getList("Drums", Tag.TAG_COMPOUND)) {
+            CompoundTag d = (CompoundTag) t;
+            int[] p = d.getIntArray("Pos");
+            if (p.length == 3) drums.add(new TribeGear.Spot(d.getString("Dim"), p[0], p[1], p[2]));
+        }
+        Map<UUID, Long> demanded = new HashMap<>();
+        CompoundTag dt = c.getCompound("Demanded");
+        for (String k : dt.getAllKeys()) {
+            try {
+                demanded.put(UUID.fromString(k), dt.getLong(k));
+            } catch (IllegalArgumentException ignored) {
+                // a hand-edited key: skip it
+            }
+        }
+        return new TribeGear(arms, c.getBoolean("Staff"), c.getBoolean("FreeSpear"), drums, c.getBoolean("ToArms"),
+                TribeOrder.parse(c.getString("Before")), demanded);
     }
 }

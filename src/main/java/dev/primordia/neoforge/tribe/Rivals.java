@@ -236,7 +236,9 @@ public final class Rivals {
             data.put(r);
             have.add(r);
             here++;
-            Relations.change(server, Side.tribe(t.id()), Side.tribe(r.id()), r.startMeter());
+            // First impressions (brief T6): a tribe with more Show is met a little warmer, never colder.
+            Relations.change(server, Side.tribe(t.id()), Side.tribe(r.id()), r.startMeter()
+                    + dev.primordia.core.tribe.TribeRules.firstImpression(TribeTools.show(server, t)));
             ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
             if (chief != null)
                 Notify.event(chief, "tribe", "tribe.rivals.rival_tribe_has_settled", r.name(), distanceWords(t, r));
@@ -787,6 +789,44 @@ public final class Rivals {
         return Tribes.storeFood(server, r.tribe(), t.taken());
     }
 
+    /**
+     * The chief holds the Chief's Staff out at a rival's Totem and demands tribute (brief T6): a rival the tribe's Show
+     * outclasses by {@link dev.primordia.core.tribe.TribeRules#YIELD_RATIO} hands over food without a fight, and takes it
+     * a little badly; one that doesn't refuses and takes it worse. Once a day per rival.
+     */
+    static void demand(ServerPlayer p, RivalTribe r) {
+        Optional<Tribe> t = TribeSavedData.get(p.server).get(r.tribe());
+        if (t.isEmpty()) return;
+        long today = WorldClock.day(p.server);
+        TribeWorkData data = TribeWorkData.get(p.server);
+        dev.primordia.core.tribe.TribeWork w = data.of(t.get());
+        // Only someone who may command the tribe, with its staff raised at the Totem, speaks for it.
+        if (!TribeRoles.mayCommand(p, t.get()) || !w.gear().staff()) {
+            p.displayClientMessage(Notify.text("tribe.tools.demand_no_staff", t.get().name()), true);
+            return;
+        }
+        if (!w.gear().mayDemand(r.id(), today)) {
+            p.displayClientMessage(Notify.text("tribe.tools.demanded_today", r.name()), true);
+            return;
+        }
+        data.put(w.withGear(w.gear().withDemand(r.id(), today)));
+        double ours = TribeTools.show(p.server, t.get()), theirs = dev.primordia.core.tribe.TribeRules.rivalShow(r.members(), r.size());
+        ServerLevel level = p.serverLevel();
+        BlockPos at = RivalCamps.campPos(r);
+        if (!dev.primordia.core.tribe.TribeRules.yieldsToDemand(ours, theirs)) {
+            Relations.change(p.server, Side.tribe(r.tribe()), Side.tribe(r.id()), dev.primordia.core.tribe.TribeRules.REFUSED_METER);
+            level.playSound(null, at, net.minecraft.sounds.SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 1f, 0.6f);
+            p.displayClientMessage(Notify.text("tribe.tools.demand_refused", r.name(), Math.round(ours), Math.round(theirs)), true);
+            return;
+        }
+        int give = Math.min(r.food(), dev.primordia.core.tribe.TribeRules.TRIBUTE_FOOD);
+        if (give > 0) RivalSavedData.get(p.server).put(r.paid(give));
+        Relations.change(p.server, Side.tribe(r.tribe()), Side.tribe(r.id()), dev.primordia.core.tribe.TribeRules.TRIBUTE_METER);
+        int kept = give > 0 ? Tribes.storeFood(p.server, r.tribe(), give) : 0;
+        level.playSound(null, at, PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 0.8f, 0.7f);
+        p.displayClientMessage(Notify.text("tribe.tools.demand_yielded", r.name(), kept), true);
+    }
+
     /** The rival whose camp holds {@code pos}, if any: within its camp's square. */
     static Optional<RivalTribe> campAround(MinecraftServer server, String dim, BlockPos pos) {
         for (RivalTribe r : RivalSavedData.get(server).all())
@@ -858,6 +898,10 @@ public final class Rivals {
         if (r.won()) {
             if (Alliances.use(p, r, held)) return true;
             p.displayClientMessage(Notify.text("tribe.rivals.already_follows", r.name(), routeWords(r)), true);
+            return true;
+        }
+        if (held.is(TribeTools.CHIEF_STAFF.get())) {
+            demand(p, r);
             return true;
         }
         if (RivalMusic.offer(p, r, held)) return true;
