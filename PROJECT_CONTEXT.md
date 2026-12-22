@@ -89,6 +89,10 @@ recap card at each stage change.
   creature within 16 blocks, and each picks an answer (`core/companion/PackAnswers`, run by `AnswerGoal`): out of a wide
   move's shape, a sidestep, a brace (by the player's own `EvadeRules.meet`, stamina aside), or backing away. The one aimed at answers once every 8 s, 6 or 4 by bond. Around
   alphas, giants and apexes only, `PlaceGoal` holds the places of `core/companion/PackPlaces`, by `Might.word`.
+- Pack plays (`neoforge/entity/PackPlan`, one per player with a pack, looked at once a second; rules in `core/companion/PackPlays`):
+  against a boss `AllyMoves` asks before each signature whether it is saved for a better moment, 20 s at most. The fight
+  commands (Focus, All in, Fall back) are the wheel's `FIGHT` group: they need a fight (`PackPlan.fighting`, sent to the
+  client by `PackFightPayload`), not a whistle. All in turns places and falling back off; both end 5 s after the fight.
 - Rig space: +z forward, +y up, +x the creature's right; the renderer mirrors x.
 - Save versioning (stage foundation): every player attachment (form, evolution, journal, nest progress) carries
   `data_version`, world files carry `DataVersion`. All upgrade chains are in `neoforge/save/SaveFormats.java`;

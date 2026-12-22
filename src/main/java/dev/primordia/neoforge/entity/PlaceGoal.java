@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.entity;
 
 import dev.primordia.core.companion.CompanionRules;
+import dev.primordia.core.companion.FieldSkills;
 import dev.primordia.core.companion.MoveRules.Phase;
 import dev.primordia.core.companion.PackPlaces;
 import dev.primordia.core.companion.PackPlaces.Place;
@@ -31,7 +32,7 @@ final class PlaceGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        CreatureEntity boss = c.packFight().boss();
+        CreatureEntity boss = c.packFight().placeBoss();
         if (boss == null) {
             placed = false;
             goneIn = 0;
@@ -45,7 +46,7 @@ final class PlaceGoal extends Goal {
             case FRONT -> {
                 double off = PackPlaces.apart(c.getX() - boss.getX(), c.getZ() - boss.getZ(), owner.getX() - boss.getX(), owner.getZ() - boss.getZ());
                 placed = off <= (placed ? PackPlaces.FRONT_OFF : PackPlaces.FRONT_IN);
-                yield !placed;
+                yield !placed && !boss.combat().opening(); // all together on a boss that lies open
             }
             case CIRCLE, BEHIND -> !goesIn(boss, place);
         };
@@ -53,6 +54,8 @@ final class PlaceGoal extends Goal {
 
     /** Darts in at an open boss, and out again when it winds up or after a moment. Checked once a tick. */
     private boolean goesIn(CreatureEntity boss, Place place) {
+        PackPlan plan = PackPlan.of(c);
+        if (plan != null && plan.covers(c)) return true; // to nip it away from a fallen packmate
         if (boss.combat().open()) {
             if (goneIn <= c.tickCount && place == Place.BEHIND && c.onGround() && c.distanceTo(boss) > 4) c.glideTo(boss.position());
             goneIn = c.tickCount + PackPlaces.DART_TICKS;
@@ -74,7 +77,7 @@ final class PlaceGoal extends Goal {
 
     @Override
     public void tick() {
-        CreatureEntity boss = c.packFight().boss();
+        CreatureEntity boss = c.packFight().placeBoss();
         if (boss == null || c.combat().busy() || c.combat().pinned()) return;
         c.getLookControl().setLookAt(boss, 30, 30);
         if (--repath > 0 && !(c.getNavigation().isDone() && c.packFight().place() == Place.CIRCLE)) return;
@@ -100,8 +103,25 @@ final class PlaceGoal extends Goal {
         return at == null ? null : boss.position().add(at[0], 0, at[1]);
     }
 
+    /** The most hurt of its owner and the packmates falling back, if any is hurt. */
+    private LivingEntity hurt() {
+        LivingEntity owner = c.getOwner();
+        return c.level().getEntitiesOfClass(LivingEntity.class, owner.getBoundingBox().inflate(FieldSkills.REACH),
+                        e -> e.isAlive() && e.getHealth() < e.getMaxHealth() && (e == owner
+                                || e != c && e instanceof CreatureEntity m && !m.isDowned() && m.packFight().fallingBack() && m.getOwner() == owner))
+                .stream().min(java.util.Comparator.comparingDouble(e -> e.getHealth() / e.getMaxHealth())).orElse(null);
+    }
+
     /** Out of the boss's sight if somewhere {@link PackPlaces#FAR} out is, else straight away from it; never far from the owner. */
     private double[] far(CreatureEntity boss, LivingEntity owner, double dx, double dz) {
+        LivingEntity hurt = hurt();
+        if (hurt != null && hurt.distanceTo(boss) >= PackPlaces.PATIENT_FROM) {
+            // To someone who has fallen back, on the far side of them from the boss.
+            if (c.distanceTo(hurt) <= PackPlaces.PATIENT_NEAR) return null;
+            Vec3 at = hurt.position().subtract(boss.position()).multiply(1, 0, 1);
+            Vec3 by = at.add(at.normalize().scale(PackPlaces.PATIENT_NEAR - 1));
+            return new double[] {by.x, by.z};
+        }
         double now = Math.hypot(dx, dz);
         if (now > PackPlaces.FAR - 2 && now < PackPlaces.FAR + 3 && !boss.hasLineOfSight(c)) return null;
         double[] best = null;

@@ -1836,6 +1836,7 @@ public class CreatureEntity extends TamableAnimal {
         }
         combat.tick();
         partMoves.tick();
+        if (isTame()) packFight.tick();
         allyMoves.tick();
         tauntTick();
         holdTick();
