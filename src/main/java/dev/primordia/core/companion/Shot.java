@@ -98,7 +98,7 @@ public enum Shot {
         return 1 - 0.5 * Math.max(0, Math.min(1, (blocks - FULL) / (FAR - FULL)));
     }
 
-    /** Ticks of warning for a player, the same as a pack creature gives. */
+    /** Ticks of warning from a player, the same as a pack creature's. */
     public int tell() { return kind.weight.tell(MoveRules.Tempo.TAME); }
 
     /** A hit taken in a heavy tell spoils the shot. */

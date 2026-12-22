@@ -451,16 +451,15 @@ public final class NetherParts {
      * while wet. Tier II lets shots pass through you a moment after; tier III leaves an after-image that whatever was
      * chasing you follows instead.
      */
-    public static void blink(ServerPlayer p) {
+    public static boolean blink(ServerPlayer p, Vec3 dir) {
         if (wet(p)) {
             p.displayClientMessage(Notify.text("nether.nether_parts.too_wet_blink"), true);
-            return;
+            return false;
         }
         int gland = Math.max(1, tier(p, Abilities.BLINK));
         ServerLevel level = p.serverLevel();
         Vec3 from = p.position().add(0, 0.1, 0);
-        Vec3 dir = p.getLookAngle();
-        if (dir.lengthSqr() < 1.0e-6) return;
+        if (dir.lengthSqr() < 1.0e-6) return false;
         dir = dir.normalize();
         Vec3 far = from.add(dir.scale(NetherRules.blinkRange(gland) + 0.5));
         double clear = Math.min(clearance(level, p, from, far), clearance(level, p, from.add(0, p.getBbHeight() * 0.9, 0),
@@ -477,7 +476,7 @@ public final class NetherParts {
         }
         if (d < 1 || !level.noCollision(p, p.getBoundingBox().move(to.subtract(p.position())))) {
             p.displayClientMessage(Notify.text("nether.nether_parts.no_room_blink_there"), true);
-            return;
+            return false;
         }
         Vec3 left = p.position();
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, p.getX(), p.getY(0.5), p.getZ(), 20, 0.3, 0.5, 0.3, 0.05);
@@ -497,6 +496,7 @@ public final class NetherParts {
                 m.getPersistentData().putLong("primordia:lost_until", level.getGameTime() + NetherRules.BLINK_LOSE_TICKS);
             }
         }
+        return true;
     }
 
     private static double clearance(ServerLevel level, ServerPlayer p, Vec3 from, Vec3 to) {
