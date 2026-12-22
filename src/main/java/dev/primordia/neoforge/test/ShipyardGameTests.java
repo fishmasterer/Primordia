@@ -239,6 +239,29 @@ public final class ShipyardGameTests {
         helper.assertTrue(r.towed() >= 0 && Voyage.forTestsReload(p.server).ship(p.getUUID()).orElseThrow().equals(r), "All of it is saved: " + r);
     }
 
+    /** The consoles know a player's own places, and the scanner adds the camps round the ship. */
+    @GameTest(template = "floor", batch = "shipyard_places", timeoutTicks = 100, skyAccess = true)
+    public static void theScannerPutsPlacesOnTheConsoles(GameTestHelper helper) {
+        Yard y = new Yard(helper);
+        try {
+            var kinds = new java.util.ArrayList<dev.primordia.core.voyage.ship.Places.Kind>();
+            dev.primordia.neoforge.voyage.Charted.seen(y.p, y.ship).forEach(x -> kinds.add(x.kind()));
+            helper.assertTrue(kinds.contains(dev.primordia.core.voyage.ship.Places.Kind.PAD) && kinds.contains(dev.primordia.core.voyage.ship.Places.Kind.TOWN)
+                    && !kinds.contains(dev.primordia.core.voyage.ship.Places.Kind.CAMP), "Its own places, and no camp nobody has found: " + kinds);
+            BlockPos at = y.pad.offset(200, 0, 0);
+            dev.primordia.neoforge.tribe.RivalSavedData.get(y.p.server).put(new dev.primordia.core.tribe.RivalTribe(UUID.randomUUID(), y.tribe.id(), 0, "Rookers", 5, UUID.randomUUID(),
+                    dev.primordia.core.progress.Diet.HERBIVORE, 0xFFFFFF, new Tribe.Totem(y.level.dimension().location().toString(), at.getX(), at.getY(), at.getZ()), 3, 3, 10, true, 0, 0, null, null, null, null));
+            helper.assertTrue(dev.primordia.neoforge.voyage.Charted.seen(y.p, y.ship).stream().noneMatch(x -> x.name().equals("Rookers")), "Not before a scan");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Charted.scan(y.p, y.ship) > 0, "The scanner finds it");
+            var all = dev.primordia.neoforge.voyage.Charted.seen(y.p, y.ship);
+            helper.assertTrue(all.stream().anyMatch(x -> x.name().equals("Rookers")) && dev.primordia.neoforge.voyage.Charted.scan(y.p, y.ship) == 0, "And it stays, found once: " + all);
+        } finally {
+            dev.primordia.neoforge.tribe.Rivals.forget(y.p.server, y.tribe.id());
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
     /** A parked ship can't be hurt by another player while nobody of its owner's town is online, and can once somebody is. */
     @GameTest(template = "floor", batch = "shipyard_crippled_away", timeoutTicks = 100, skyAccess = true)
     public static void anEmptyShipIsSafeWhileItsTownIsAway(GameTestHelper helper) {

@@ -61,7 +61,7 @@ public enum ShipPart {
             "Use to raise or lower it. While up its pool, half the hull, takes hits first and refills after 6 quiet seconds. Light weapons drain it fast, slugs and pulses slowly. It mends the hull out of a fight and drains energy. Salvaged from a downed Corsair.",
             Hull.cost("minecraft:amethyst_shard", 6, "minecraft:iron_ingot", 6)),
     SURVEY_SCANNER("survey_scanner", "Survey scanner", Slot.BELT, 0, 0, 0, 0, 0, 0, "",
-            "Use to survey one of the planet's creatures within 20 blocks for your journal, as the Survey Lens does.",
+            "Use to put the camps, cities and marks within 1024 blocks on your consoles, or to survey a creature within 20 blocks as the Survey Lens does.",
             Hull.cost("minecraft:spyglass", 1, "minecraft:copper_ingot", 6)),
     BEAM("beam", "Beam", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
             "Weapon. Hold attack to burn what you aim at within 14 blocks. Strong, short and thirsty.",

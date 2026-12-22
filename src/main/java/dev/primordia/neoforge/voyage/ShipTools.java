@@ -110,6 +110,8 @@ public final class ShipTools {
         }));
         r.playToClient(VoyagePayloads.Ride.TYPE, VoyagePayloads.Ride.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.RideClient.ride(msg)));
+        r.playToClient(VoyagePayloads.Charted.TYPE, VoyagePayloads.Charted.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.RideClient.charted(msg)));
         r.playToClient(VoyagePayloads.Crew.TYPE, VoyagePayloads.Crew.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.RideCrew.seen(msg)));
         r.playToServer(VoyagePayloads.SeeOut.TYPE, VoyagePayloads.SeeOut.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
@@ -492,10 +494,10 @@ public final class ShipTools {
     // ---- weapons ----------------------------------------------------------------------------------------------
 
     /** Where a shot ends, and what it hits: null for nothing, or something it may not hurt. */
-    record Aim(Vec3 end, @Nullable LivingEntity target) {}
+    public record Aim(Vec3 end, @Nullable LivingEntity target) {}
 
-    /** The first thing on the line of a crew member's own look. */
-    static Aim aim(ServerPlayer p, ShipEntity ship, double range) {
+    /** The first thing on the line of a crew member's own look. Their client asks too, to mark it. */
+    public static Aim aim(Player p, ShipEntity ship, double range) {
         Vec3 eye = p.getEyePosition(), look = p.getViewVector(1f), far = eye.add(look.scale(range));
         HitResult wall = p.level().clip(new ClipContext(eye, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
         Vec3 end = wall.getType() == HitResult.Type.MISS ? far : wall.getLocation();

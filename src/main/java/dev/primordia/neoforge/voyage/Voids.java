@@ -517,8 +517,16 @@ public final class Voids {
 
     // ---- the Survey scanner ------------------------------------------------------------------------------------
 
-    /** The scanner reads one creature near the ship that isn't in the crew member's journal yet. False if there is none. */
+    /**
+     * The scanner puts the places round the ship on its consoles, and reads one creature near it that isn't in the crew member's
+     * journal yet. False if there is neither.
+     */
     static boolean scan(ServerLevel level, ShipEntity ship, ServerPlayer pilot) {
+        int places = Charted.scan(pilot, ship);
+        if (places > 0) {
+            Notify.bar(pilot, Notify.Tone.NEWS, "voyage.tool.scan.places", places);
+            return true;
+        }
         var here = Planets.entryAt(level);
         if (here.isEmpty()) {
             Notify.bar(pilot, Notify.Tone.NOTE, "voyage.life.lens.home");

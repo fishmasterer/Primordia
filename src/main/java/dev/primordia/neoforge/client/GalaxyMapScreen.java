@@ -1085,7 +1085,8 @@ public class GalaxyMapScreen extends Screen {
             String stance = st.getString("Stance").isEmpty() ? "NEUTRAL" : st.getString("Stance");
             String line = teams.contains(h.id()) ? Tidepool.tr("voyage.chart.your_kind") + " · " + starCount(teams.getCompound(h.id()).getInt("Stars"))
                     : (met ? Tidepool.tr("voyage.stance." + stance.toLowerCase(Locale.ROOT)) + " " + st.getInt("Meter") : Tidepool.tr("voyage.chart.not_met"))
-                    + " · " + (h.core() ? Tidepool.tr("voyage.chart.holds_kiln") : st.getString("Trait"));
+                    + " · " + (h.core() ? Tidepool.tr("voyage.chart.holds_kiln") : st.getString("Trait")
+                    + (st.getString("Quirk").isEmpty() || st.getString("Quirk").equals("none") ? "" : ", " + Tidepool.tr("voyage.quirk." + st.getString("Quirk"))));
             g.drawString(font, Tidepool.fit(font, line, w - 9), x + 9, y, met ? HailScreen.stanceColour(stance) : T.muted(), false);
             y += 11;
         }
