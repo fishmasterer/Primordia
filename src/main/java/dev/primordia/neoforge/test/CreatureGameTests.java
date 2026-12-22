@@ -174,7 +174,7 @@ public final class CreatureGameTests {
      * The test world is solid stone above the template's floor (only the floor layer is placed), so anything
      * standing at y=1 is inside stone: low-eyed bodies suffocate and lose line of sight. Clear the arena first.
      */
-    private static void clearArena(GameTestHelper helper) {
+    static void clearArena(GameTestHelper helper) {
         for (int x = 0; x < 7; x++) for (int y = 1; y < 4; y++) for (int z = 0; z < 7; z++)
             if (!helper.getBlockState(new BlockPos(x, y, z)).isAir()) helper.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.AIR);
     }
@@ -1151,12 +1151,14 @@ public final class CreatureGameTests {
         p.setOnGround(true);
         helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 2), "Fast legs allow dash");
         helper.assertTrue(p.getDeltaMovement().z > 0.5, "Dash throws you forward, got " + p.getDeltaMovement());
-        helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.isDodging(p), "Dash starts a dodge");
+        helper.assertTrue(dev.primordia.neoforge.form.Evade.isDodging(p), "Dash starts a dodge");
         Zombie z = helper.spawn(EntityType.ZOMBIE, new BlockPos(3, 1, 3));
         float hp = p.getHealth();
         p.hurt(p.damageSources().mobAttack(z), 4);
         helper.assertTrue(p.getHealth() == hp, "Hits during the dodge are ignored");
-        helper.assertFalse(dev.primordia.neoforge.form.ActiveAbilities.use(p, 2), "Dash is on cooldown");
+        helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 2), "Dash doesn't recharge");
+        dev.primordia.neoforge.form.Evade.drainForTest(p, 5);
+        helper.assertFalse(dev.primordia.neoforge.form.ActiveAbilities.use(p, 2), "Dash with no stamina left");
         helper.succeed();
     }
 

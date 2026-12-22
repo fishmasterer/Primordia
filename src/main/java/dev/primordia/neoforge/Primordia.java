@@ -291,6 +291,7 @@ public final class Primordia {
         dev.primordia.neoforge.tidepool.TidePool.register();
         dev.primordia.neoforge.form.ActiveAbilities.register();
         dev.primordia.neoforge.form.PlayerHeavy.register();
+        dev.primordia.neoforge.form.Evade.register();
         dev.primordia.neoforge.form.PlayerShots.register();
         dev.primordia.neoforge.form.AcidPools.register();
         dev.primordia.neoforge.entity.CompanionRecall.register();
@@ -554,6 +555,10 @@ public final class Primordia {
                 dev.primordia.neoforge.network.HatchChoicePayload::handle);
         r.playToClient(dev.primordia.neoforge.network.OpenHatchChoicePayload.TYPE, dev.primordia.neoforge.network.OpenHatchChoicePayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openHatchChoice(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.network.EvadePayload.TYPE, dev.primordia.neoforge.network.EvadePayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.EvadePayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.EvadeStatePayload.TYPE, dev.primordia.neoforge.network.EvadeStatePayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.evadeState(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.CombatFeedbackPayload.TYPE, dev.primordia.neoforge.network.CombatFeedbackPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.combatFeedback(msg, ctx));
     }

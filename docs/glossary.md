@@ -84,6 +84,12 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Citizen | A creature living in your town | villager, townsfolk |
 | Wind-up | The warning a creature gives before a strike: a pose and a sound | tell, telegraph, cast |
 | Glint | The flash on a creature's head just before it strikes: white can be stopped, red can't | flash, alert |
+| Evade | The player's own defence, on one key: tap it to sidestep, hold it to brace, hold it just in time to parry | dodge, guard, block |
+| Sidestep | A tap of Evade: a short hop the way you move, and hits pass through you. Sprinting legs make it a Dash, a Warp Gland a Blink | dodge, roll |
+| Brace | Holding Evade: stops or softens white hits from the front | guard, block |
+| Parry | A brace begun just as a white hit lands: no damage, and the creature is left open | counter, perfect block |
+| Stamina | What Evade runs on; shown as a bar during a fight | energy, endurance |
+| Winded | Out of stamina: no Evade for a second and a half | exhausted, tired |
 | Outfit | The four Hide pieces (Headdress, Mantle, Kilt, Wraps), worn in the armour slots by you, your kin or a companion | clothes, costume, gear |
 | Bead | Threaded on an outfit piece at a Smithing Table: Fang (Prowess), Feather (Charisma) or Seed (Gathering), grade I to III | charm, trim, gem |
 | Prowess, Charisma, Gathering | An outfit's three stats, in points; each point is 2.5% | luck, perk |
@@ -225,6 +231,7 @@ Name keys with `[key:<id>]` so the player's own binding shows.
 | V | `stance` | Switch stance |
 | Y | `heavy` | Heavy move |
 | R | `style_ability` | Play-style ability |
+| Left Alt | `evade` | Evade: tap to sidestep, hold to brace, hold just in time to parry |
 | J | `journal` | The journal |
 | H | `orders` | The order wheel, held with the Bone Whistle in hand: pack orders in every stage, tribe orders in Tribe, guard orders in Civilization |
 | (none) | `actions` | The action wheel, held: journal, stance, play-style ability, heavy move, team, camera. For controllers, which have too few buttons; the keyboard has a key for each |
@@ -236,10 +243,11 @@ Key ids are saved in players' options files: rename labels, never ids.
 
 With Controlify, every key above has a controller binding under "Primordia" in its controls, with these defaults
 (`assets/controlify/controllers/default_bind/default.json`): X ability 1, B ability 2, d-pad down ability 3, d-pad
-left ability 4, d-pad up the order wheel (hold), View/Back the action wheel (hold), so stance, play-style ability,
+left ability 4, d-pad up the order wheel (hold), left bumper Evade, View/Back the action wheel (hold), so stance, play-style ability,
 heavy move, journal, team and camera are on the action wheel. Wheels point with either stick and give on letting go,
 or A; B closes. In a ship's crew seat d-pad left swaps the tool belt and your own hotbar instead (`swap_belt`), and the
-bumpers pick a tool; either bumper goes round the whole belt. Chat moves to Controlify's own radial menu (d-pad right), where it already is.
+bumpers pick a tool (`belt_back` is the left one there); either bumper goes round the whole belt. Evade takes the left bumper from
+Controlify's "previous slot", so on foot the right bumper goes round the hotbar. Chat moves to Controlify's own radial menu (d-pad right), where it already is.
 
 ## Sound palette
 

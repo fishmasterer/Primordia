@@ -12,6 +12,7 @@ public final class Keys {
     public static Component stance() { return Component.keybind("key.primordia.stance"); }
     public static Component style() { return Component.keybind("key.primordia.style_ability"); }
     public static Component orders() { return Component.keybind("key.primordia.orders"); }
+    public static Component evade() { return Component.keybind("key.primordia.evade"); }
     public static Component sneak() { return Component.keybind("key.sneak"); }
     public static Component use() { return Component.keybind("key.use"); }
     /** Ability or display key {@code i} (0 to 3): Z, X, C and G by default. */
