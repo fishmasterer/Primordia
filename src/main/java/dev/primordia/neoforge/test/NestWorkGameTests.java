@@ -647,8 +647,9 @@ public final class NestWorkGameTests {
         ServerPlayer p = owner;
         CreatureEntity c = resident(helper, nest, p, JobCatalogue.SCOUT);
         BlockPos fossil = nest.getBlockPos().offset(40, 0, 0);
-        // A creature a failed test left nearby would be the better lead.
-        helper.getLevel().getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(nest.getBlockPos()).inflate(96, 128, 96), e -> e != c).forEach(net.minecraft.world.entity.Entity::discard);
+        // A boss a failed arena test left in the air above would be the better lead; nothing on the ground is touched.
+        helper.getLevel().getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(nest.getBlockPos()).inflate(96, 128, 96), e -> e != c && e.getY() > nest.getBlockPos().getY() + 60)
+                .forEach(net.minecraft.world.entity.Entity::discard);
         helper.getLevel().getChunkAt(fossil);
         helper.getLevel().setBlock(fossil, Primordia.FOSSIL.get().defaultBlockState(), 3);
         nest.setFood(100);
