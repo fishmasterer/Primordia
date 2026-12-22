@@ -1,0 +1,23 @@
+{
+  "kind": "hold",
+  "name": "Hold",
+  "description": "Nine cargo slots.",
+  "class": "A",
+  "mass": 15,
+  "gives": {
+    "hull": 4,
+    "cargo": 9
+  },
+  "cost": {
+    "minecraft:iron_ingot": 1
+  },
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "boxes": [
+    [0.5, 1, 0, 15.5, 14, 16, "hull"],
+    [15.5, 2.5, 1.5, 16, 12.5, 7, "engine"],
+    [0, 2.5, 1.5, 0.5, 12.5, 7, "engine"],
+    [15.5, 2.5, 9, 16, 12.5, 14.5, "engine"],
+    [0, 2.5, 9, 0.5, 12.5, 14.5, "engine"],
+    [2, 14, 1.5, 14, 15, 14.5, "trim"]
+  ]
+}

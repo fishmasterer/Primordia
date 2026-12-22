@@ -135,7 +135,7 @@ public final class Galaxies {
         Star from = at(p), to = galaxy(p.server).star(address).orElse(null);
         Optional<Charting.Refusal> no = Charting.refusal(ship.isPresent() && rec.isPresent(),
                 ship.map(s -> s.getY() >= PlanetRules.CHART_ALTITUDE - 16).orElse(false), from, to,
-                known(p).getOrDefault(address, Charting.State.UNKNOWN), Jumps.drive(p), rec.map(ShipRecord::fuel).orElse(0));
+                known(p).getOrDefault(address, Charting.State.UNKNOWN), Jumps.reach(p), rec.map(ShipRecord::fuel).orElse(0));
         if (no.isPresent()) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.hop." + no.get().name().toLowerCase(java.util.Locale.ROOT));
             return false;
@@ -224,7 +224,7 @@ public final class Galaxies {
                             long seen = known(p).values().stream().filter(s -> s == Charting.State.SEEN).count();
                             return Voids.ok(c.getSource(), g.size() + " stars, " + Math.round(g.radius()) + " out to the edge. You are at " + at.name() + " (star "
                                     + at.address() + (orbiting(p).isPresent() ? ", in orbit" : "") + "). Your team has charted " + Data.get(p.server).charted(team(p)).size()
-                                    + " and sees " + seen + " more. Drive level " + drive + " hops " + Math.round(DriveRange.of(drive)) + ".");
+                                    + " and sees " + seen + " more. Drive level " + drive + " hops " + Jumps.reach(p) + ".");
                         }))
                         .then(Commands.literal("reveal").executes(c -> reveal(c.getSource().getPlayerOrException(), 60))
                                 .then(Commands.argument("radius", IntegerArgumentType.integer(1, 1000))
@@ -296,7 +296,8 @@ public final class Galaxies {
         t.putInt("Fuel", 2);
         t.putInt("Tank", 3);
         t.putInt("Drive", 3);
-        t.putString("Design", dev.primordia.core.voyage.ShipDesign.starter(dev.primordia.core.voyage.Hull.DART).encode());
+        t.putInt("Reach", (int) DriveRange.of(3));
+        t.putString("Design", dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.DART).encode());
         t.putString("Here", PlanetRules.HOME);
         t.putInt("Waymarks", 3);
         t.putInt("WaymarksNeeded", 5);

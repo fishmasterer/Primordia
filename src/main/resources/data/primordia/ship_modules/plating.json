@@ -1,0 +1,20 @@
+{
+  "kind": "fitting",
+  "name": "Hull plating",
+  "description": "+30 hull in one heavy block.",
+  "class": "A",
+  "mass": 10,
+  "gives": {
+    "hull": 30
+  },
+  "cost": {
+    "minecraft:iron_ingot": 10
+  },
+  "limit": 1,
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "boxes": [
+    [1, 1, 1, 15, 15, 15, "engine"],
+    [0.5, 3, 2.5, 15.5, 6, 13.5, "hull"],
+    [0.5, 10, 2.5, 15.5, 13, 13.5, "hull"]
+  ]
+}

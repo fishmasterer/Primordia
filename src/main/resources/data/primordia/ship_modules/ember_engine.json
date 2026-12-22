@@ -1,0 +1,24 @@
+{
+  "kind": "engine",
+  "name": "Ember engine",
+  "description": "The plain engine: +3 speed once it has pushed its own mass.",
+  "class": "A",
+  "mass": 30,
+  "power": 1,
+  "gives": {
+    "hull": 4,
+    "thrust": 6
+  },
+  "cost": {
+    "minecraft:iron_ingot": 1,
+    "minecraft:copper_ingot": 3
+  },
+  "join": ["front", "left", "right", "up", "down"],
+  "open": "back",
+  "boxes": [
+    [2, 2, 4, 14, 14, 16, "engine"],
+    [3, 3, 1, 13, 13, 4, "engine"],
+    [4, 4, 0, 12, 12, 1, "glow"],
+    [1.5, 6, 7, 14.5, 10, 14, "trim"]
+  ]
+}

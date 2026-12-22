@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import dev.primordia.core.voyage.ShipMesh;
+import dev.primordia.core.voyage.ship.ModuleSkin;
+import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.voyage.ShipEntity;
 import dev.primordia.neoforge.voyage.Voyage;
@@ -70,7 +72,7 @@ public final class ShipClient {
         else Minecraft.getInstance().setScreen(new HailScreen(msg.screen(), Minecraft.getInstance().screen instanceof GalaxyMapScreen map ? map : null));
     }
 
-    /** The server opened the Ship Editor: the pilot used a pad with their ship parked on it. */
+    /** The server opened the Shipyard: the pilot used a pad with their ship parked on it. */
     public static void openEditor(dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor msg) {
         Minecraft.getInstance().setScreen(new ShipEditorScreen(msg));
     }
@@ -158,7 +160,7 @@ public final class ShipClient {
     }
 
     /**
-     * Draws a ship from {@link ShipMesh}'s model and its own texture, the trim in the owner's species colour. It
+     * Draws a ship from {@link ShipMesh}'s model of its modules, the trim in the owner's species colour. It
      * banks into turns and noses up or down with its climb, like a plane, and flashes red when hit.
      */
     public static class ShipRenderer extends EntityRenderer<ShipEntity> {
@@ -167,16 +169,22 @@ public final class ShipClient {
             shadowRadius = 1.0f;
         }
 
-        private static final java.util.Map<dev.primordia.core.voyage.Hull, java.util.List<ShipMesh.Face>> FACES =
-                new java.util.EnumMap<>(dev.primordia.core.voyage.Hull.class);
+        private static final ResourceLocation MODULES = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_modules");
+        /** The {@link ModuleSkin} on the graphics card, or none yet. */
+        private static int painted = -1;
 
-        static java.util.List<ShipMesh.Face> faces(dev.primordia.core.voyage.Hull h) {
-            return FACES.computeIfAbsent(h, ShipMesh::faces);
-        }
-
-        /** Each hull's own texture, painted by tools/ship-preview/paint.py. */
-        static ResourceLocation texture(dev.primordia.core.voyage.Hull h) {
-            return ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "textures/entity/ship/" + h.id + ".png");
+        /** The modules' texture, painted when it is first needed and again when the modules are loaded again. Render thread only. */
+        static ResourceLocation modules() {
+            ModuleSkin skin = ModuleSkin.current();
+            if (painted != skin.version) {
+                var image = new com.mojang.blaze3d.platform.NativeImage(ShipMesh.ATLAS_W, skin.height, false);
+                int[] argb = skin.paint();
+                for (int y = 0; y < skin.height; y++) for (int x = 0; x < ShipMesh.ATLAS_W; x++)
+                    image.setPixelRGBA(x, y, net.minecraft.util.FastColor.ABGR32.fromArgb32(argb[y * ShipMesh.ATLAS_W + x]));
+                Minecraft.getInstance().getTextureManager().register(MODULES, new net.minecraft.client.renderer.texture.DynamicTexture(image));
+                painted = skin.version;
+            }
+            return MODULES;
         }
 
         static float[] normal(char side) {
@@ -192,7 +200,7 @@ public final class ShipClient {
 
         @Override
         public ResourceLocation getTextureLocation(ShipEntity s) {
-            return texture(s.hull());
+            return modules();
         }
 
         @Override
@@ -217,16 +225,16 @@ public final class ShipClient {
             super.render(s, yaw, partial, pose, buffers, light);
         }
 
-        /** The parts' own texture, painted by tools/ship-preview/paint.py: one for every hull. */
+        /** The belt tools' own texture, painted by tools/ship-preview/paint.py. */
         static final ResourceLocation PARTS = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "textures/entity/ship/parts.png");
 
-        /** Draws a design: its hull from the hull's texture, then what is fitted to it from the parts texture. The
-         * design's own paint wins over {@code paint}, the owner's species colour. */
-        public static void draw(dev.primordia.core.voyage.ShipDesign d, PoseStack pose, MultiBufferSource buffers, int light, int overlay, int paint) {
-            int trim = d.trimPaint() >= 0 ? d.trimPaint() : paint, plates = d.hullPaint() >= 0 ? d.hullPaint() : 0xFFFFFF;
-            quads(buffers.getBuffer(RenderType.entityCutoutNoCull(texture(d.hull()))), pose, faces(d.hull()), ShipMesh.atlasHeight(d.hull()), light, overlay, trim, plates);
-            java.util.List<ShipMesh.Face> parts = ShipMesh.partFaces(d);
-            if (!parts.isEmpty()) quads(buffers.getBuffer(RenderType.entityCutoutNoCull(PARTS)), pose, parts, ShipMesh.partsHeight(), light, overlay, trim, plates);
+        /** Draws a ship: its modules, then the tools on its mounts. The ship's own paint wins over {@code paint}, the
+         * owner's species colour. */
+        public static void draw(ShipLayout l, PoseStack pose, MultiBufferSource buffers, int light, int overlay, int paint) {
+            int trim = l.trimPaint() >= 0 ? l.trimPaint() : paint, plates = l.hullPaint() >= 0 ? l.hullPaint() : 0xFFFFFF;
+            ShipMesh.Model m = ShipMesh.model(l);
+            if (!m.faces().isEmpty()) quads(buffers.getBuffer(RenderType.entityCutoutNoCull(modules())), pose, m.faces(), ModuleSkin.current().height, light, overlay, trim, plates);
+            if (!m.tools().isEmpty()) quads(buffers.getBuffer(RenderType.entityCutoutNoCull(PARTS)), pose, m.tools(), ShipMesh.partsHeight(), light, overlay, trim, plates);
         }
 
         static void quads(VertexConsumer vc, PoseStack pose, java.util.List<ShipMesh.Face> faces, float ah, int light, int overlay, int paint, int plates) {

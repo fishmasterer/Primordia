@@ -568,9 +568,9 @@ public final class ShipTools {
     }
 
     /** A ship with a record and energy for a player, as the pad would make it, wherever a test wants it. */
-    public static ShipEntity forTestsShip(ServerPlayer p, ServerLevel level, BlockPos at, dev.primordia.core.voyage.ShipDesign d) {
+    public static ShipEntity forTestsShip(ServerPlayer p, ServerLevel level, BlockPos at, dev.primordia.core.voyage.ship.ShipLayout d) {
         ShipEntity s = Voyage.SHIP.get().create(level);
-        ShipRecord r = ShipRecord.fresh(p.getUUID(), d.hull()).withDesign(d).withBody(s.getUUID());
+        ShipRecord r = ShipRecord.fresh(p.getUUID(), d).withBody(s.getUUID());
         r = r.withEnergy(r.stats().tank());
         s.setUp(d, p.getUUID(), r.generation());
         s.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);

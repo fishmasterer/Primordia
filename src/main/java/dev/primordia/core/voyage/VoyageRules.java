@@ -85,14 +85,4 @@ public final class VoyageRules {
     public static int ceiling(int maxBuildHeight) {
         return maxBuildHeight - CEILING_MARGIN;
     }
-
-    /** Blocks a tick from blocks a second. */
-    public static double perTick(Hull h) {
-        return h.speed / 20.0;
-    }
-
-    /** A design's full speed in blocks a tick, with its parts. */
-    public static double perTick(ShipDesign d) {
-        return ShipRules.stats(d).perTick();
-    }
 }

@@ -3149,7 +3149,7 @@ public final class TownGameTests {
         var level = helper.getLevel();
         BlockPos at = helper.absolutePos(new BlockPos(2, 4, 2));
         var ship = dev.primordia.neoforge.voyage.Voids.forTestsShip(level, at,
-                dev.primordia.core.voyage.ShipDesign.starter(dev.primordia.core.voyage.Hull.DART));
+                dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.DART));
         java.util.UUID owner = ship.owner();
         helper.assertTrue(owner != null, "The ship has an owner");
         var sent = ship.getEntityData().getNonDefaultValues();
@@ -3185,9 +3185,9 @@ public final class TownGameTests {
         helper.assertTrue(V.drives(p.getUUID()).contains(dev.primordia.core.voyage.VoidRules.CORSAIR_FIND), "The first one gives up its Ward shield");
         drops.forEach(net.minecraft.world.entity.Entity::discard);
         // A Ward shield takes half off a hit.
-        var plain = dev.primordia.neoforge.voyage.Voids.forTestsShip(level, at.east(4), dev.primordia.core.voyage.ShipDesign.starter(dev.primordia.core.voyage.Hull.DART));
+        var plain = dev.primordia.neoforge.voyage.Voids.forTestsShip(level, at.east(4), dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.DART));
         var warded = dev.primordia.neoforge.voyage.Voids.forTestsShip(level, at.west(4),
-                dev.primordia.core.voyage.ShipDesign.starter(dev.primordia.core.voyage.Hull.DART).with(dev.primordia.core.voyage.ShipPart.WARD_SHIELD));
+                dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.DART).with(dev.primordia.core.voyage.ShipPart.WARD_SHIELD));
         warded.setWard(true);
         float before = plain.getHealth();
         plain.hurt(level.damageSources().generic(), 10f);
@@ -3253,7 +3253,7 @@ public final class TownGameTests {
                         net.minecraft.resources.ResourceLocation.parse(e.getKey())), e.getValue()));
             dev.primordia.neoforge.voyage.Voyage.forTestsUsePad(p, level, pad);
             var ship = dev.primordia.neoforge.voyage.Voyage.forTestsBody(p).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("A ship is made"));
-            helper.assertTrue(ship.hull() == dev.primordia.core.voyage.Hull.DART && p.getUUID().equals(ship.owner()), "A Dart, the leader's");
+            helper.assertTrue(ship.design().equals(dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.DART)) && p.getUUID().equals(ship.owner()), "A Dart, the leader's");
             helper.assertTrue(p.getInventory().isEmpty(), "Paid in full");
             helper.assertTrue(ship.blockPosition().getY() > pad.getY(), "On the pad");
 
@@ -3277,7 +3277,8 @@ public final class TownGameTests {
             helper.assertTrue(!ship.isAlive(), "Wrecked");
             dev.primordia.neoforge.voyage.Voyage.forTestsUsePad(p, level, pad);
             helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.forTestsBody(p).isEmpty(), "A rebuild still costs something");
-            for (var e : dev.primordia.core.voyage.Hull.DART.rebuildCost().entrySet())
+            var dart = dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.DART);
+            for (var e : dev.primordia.core.voyage.ship.ShipCost.rebuild(dart).entrySet())
                 p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
                         net.minecraft.resources.ResourceLocation.parse(e.getKey())), e.getValue()));
             dev.primordia.neoforge.voyage.Voyage.forTestsUsePad(p, level, pad);
@@ -3518,7 +3519,7 @@ public final class TownGameTests {
         }
     }
 
-    // ---- Voyage: the Ship Editor and outposts ----------------------------------------------------------------------
+    // ---- Voyage: the Shipyard and outposts ----------------------------------------------------------------------
 
     static void give(ServerPlayer p, Map<String, Integer> cost) {
         for (var e : cost.entrySet())
@@ -3578,38 +3579,43 @@ public final class TownGameTests {
             give(p, dev.primordia.core.voyage.Hull.DART.cost);
             dev.primordia.neoforge.voyage.Voyage.forTestsUsePad(p, level, pad);
             var ship = dev.primordia.neoforge.voyage.Voyage.forTestsBody(p).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("A ship is made"));
-            var starter = dev.primordia.core.voyage.ShipDesign.starter(dev.primordia.core.voyage.Hull.DART);
+            var starter = dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.DART);
             helper.assertTrue(ship.design().equals(starter) && V.ship(p.getUUID()).orElseThrow().design().equals(starter), "The Dart is the starter design");
 
-            // The Ship Editor's refit: a part not found yet is refused, a new part is paid for, and the body changes in place.
+            // The Shipyard's refit: a module not found yet and a ship that fails its flight check are refused, a new module is
+            // paid for, and the body changes in place.
             var P = dev.primordia.core.voyage.ShipPart.PLATING;
             var locked = starter.with(dev.primordia.core.voyage.ShipPart.FAR_DRIVE);
             helper.assertTrue(!dev.primordia.neoforge.voyage.Voyage.refit(p, pad, locked.encode()), "A drive not found yet is refused");
             helper.assertTrue(!dev.primordia.neoforge.voyage.Voyage.refit(p, pad, "s1|x|dart|plating|tank|hold|"), "A bad code is refused");
             var armoured = starter.withName("Bulwark").with(P).with(dev.primordia.core.voyage.ShipPart.DEEP_HOLD);
             p.getInventory().clearContent();
-            helper.assertTrue(!dev.primordia.neoforge.voyage.Voyage.refit(p, pad, armoured.encode()), "A refit costs its new parts");
-            give(p, dev.primordia.core.voyage.ShipRules.refitCost(starter, armoured));
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Voyage.refit(p, pad, armoured.encode()), "A refit costs its new modules");
+            give(p, dev.primordia.core.voyage.ship.ShipCost.refit(starter, armoured).pay());
             helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.refit(p, pad, armoured.encode()), "Paid, the refit goes through");
-            helper.assertTrue(p.getInventory().isEmpty(), "Only the new parts were paid for");
-            helper.assertTrue(ship.isAlive() && ship.design().equals(armoured), "The same body, the new design");
+            helper.assertTrue(p.getInventory().isEmpty(), "Only the new modules were paid for");
+            helper.assertTrue(ship.isAlive() && ship.design().equals(armoured), "The same body, the new layout");
             helper.assertTrue(ship.getMaxHealth() == dev.primordia.core.voyage.Hull.DART.hull + P.hull, "Plating adds hull: " + ship.getMaxHealth());
             helper.assertTrue(ship.stats().rows() == 3 && V.ship(p.getUUID()).orElseThrow().design().equals(armoured), "A deep hold, saved on the record");
-            helper.assertTrue(!dev.primordia.neoforge.voyage.Voyage.refit(p, pad, armoured.encode()), "The same design again changes nothing");
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Voyage.refit(p, pad, armoured.encode()), "The same layout again changes nothing");
 
-            // A cabin takes the hold away: what was in it falls beside the ship, and four can ride.
+            // A cabin in place of the hold: refused while there is cargo aboard, and then four can ride.
             ship.bay().setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 3));
-            var bus = armoured.with(dev.primordia.core.voyage.ShipPart.CABIN).withTool(0, null);
-            give(p, dev.primordia.core.voyage.ShipRules.refitCost(armoured, bus));
+            var plating = armoured.modules().stream().filter(m -> m.id().equals(P.id)).findFirst().orElseThrow();
+            var bus = armoured.with(dev.primordia.core.voyage.ShipPart.CABIN).remove(plating);
+            var change = dev.primordia.core.voyage.ship.ShipCost.refit(armoured, bus);
+            give(p, change.pay());
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Voyage.refit(p, pad, bus.encode()), "The diamonds would have nowhere to go");
+            helper.assertTrue(ship.design().equals(armoured) && ship.bay().getItem(0).getCount() == 3, "So nothing changed and nothing fell out");
+            ship.bay().removeItemNoUpdate(0);
             helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.refit(p, pad, bus.encode()), "Refit to a cabin");
-            helper.assertTrue(ship.stats().seats() == 4 && ship.bay().getItem(0).isEmpty(), "Four seats and no hold");
-            helper.assertTrue(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, ship.getBoundingBox().inflate(4),
-                    e -> e.getItem().is(net.minecraft.world.item.Items.DIAMOND)).stream().mapToInt(e -> e.getItem().getCount()).sum() == 3, "The cargo fell beside the ship");
-            level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, ship.getBoundingBox().inflate(6)).forEach(net.minecraft.world.entity.Entity::discard);
-            give(p, dev.primordia.core.voyage.ShipRules.refitCost(bus, armoured));
+            helper.assertTrue(ship.stats().seats() == 4 && ship.stats().rows() == 0, "Four seats and no hold");
+            for (var e : change.back().entrySet()) helper.assertTrue(e.getValue() == p.getInventory().countItem(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                    net.minecraft.resources.ResourceLocation.parse(e.getKey()))), "What came off comes back in full: " + e);
+            give(p, dev.primordia.core.voyage.ship.ShipCost.refit(bus, armoured).pay());
             helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.refit(p, pad, armoured.encode()), "And back again");
             p.getInventory().clearContent();
-            helper.assertTrue(ship.design().equals(armoured), "Back to the armoured design");
+            helper.assertTrue(ship.design().equals(armoured), "Back to the armoured layout");
 
             var O = dev.primordia.core.voyage.ColonyRules.Refusal.NOT_A_PLANET;
             helper.assertTrue(dev.primordia.neoforge.voyage.Outposts.found(p, level, pad.east(4)).equals(java.util.Optional.of(O)), "Home is not a planet");
@@ -3659,7 +3665,7 @@ public final class TownGameTests {
             outpost = dev.primordia.neoforge.voyage.Outposts.here(p, end).orElseThrow();
             helper.assertTrue(outpost.buildings().size() == 1 && dev.primordia.core.voyage.ColonyRules.made(outpost, dev.primordia.core.voyage.TerraRules.Stage.BARREN) == 1, "Unfinished, it adds nothing yet");
 
-            // No Workshop, no refit out here; with one, the Ship Editor opens at the outpost.
+            // No Workshop, no refit out here; with one, the Shipyard opens at the outpost.
             var there = dev.primordia.neoforge.voyage.Voyage.forTestsRecall(p, end, site.offset(3, 0, 0));
             helper.assertTrue(!dev.primordia.neoforge.voyage.Voyage.refit(p, site, starter.encode()), "No refit at an outpost without a Workshop");
             var shop = dev.primordia.neoforge.civ.TownBuildings.place(p, end, dev.primordia.core.civ.TownBuilding.WORKSHOP, plotB);
@@ -3667,8 +3673,8 @@ public final class TownGameTests {
             dev.primordia.neoforge.voyage.Outposts.forTestsFinish(server, outpost);
             outpost = dev.primordia.neoforge.voyage.Outposts.here(p, end).orElseThrow();
             helper.assertTrue(dev.primordia.core.voyage.ColonyRules.made(outpost, dev.primordia.core.voyage.TerraRules.Stage.BARREN) == 2 && outpost.has(dev.primordia.core.civ.TownBuilding.WORKSHOP), "Finished: two lots a day and a Workshop");
-            helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.refit(p, site, starter.withName("Bulwark").with(P).encode()), "The Workshop refits the ship parked there (a part taken off is free)");
-            helper.assertTrue(there.design().tools().equals(List.of(P)) && there.stats().rows() == 1, "Refitted away from home");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.refit(p, site, starter.withName("Bulwark").with(P).encode()), "The Workshop refits the ship parked there (a module taken off comes back)");
+            helper.assertTrue(there.design().has(P) && there.stats().rows() == 1, "Refitted away from home");
             dev.primordia.neoforge.voyage.Outposts.forTestsTick(server);
             outpost = dev.primordia.neoforge.voyage.Outposts.here(p, end).orElseThrow();
             helper.assertTrue(outpost.colonists().size() == 4, "A House brings two more colonists while you are there: " + outpost.colonists().size());

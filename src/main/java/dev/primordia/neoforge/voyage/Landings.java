@@ -1,7 +1,6 @@
 package dev.primordia.neoforge.voyage;
 
 import com.mojang.logging.LogUtils;
-import dev.primordia.core.galaxy.DriveRange;
 import dev.primordia.core.galaxy.PlanetId;
 import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.galaxy.Star;
@@ -121,7 +120,7 @@ public final class Landings {
         if (star.isEmpty()) return Optional.empty();
         if (Galaxies.at(p).address() == star.get().address()) return Optional.empty();
         if (!Galaxies.Data.get(p.server).charted(Galaxies.team(p)).contains(star.get().address())) return Optional.of("voyage.jump.unknown");
-        return DriveRange.reaches(Jumps.drive(p), Galaxies.at(p).distance(star.get())) ? Optional.empty() : Optional.of("voyage.jump.star_far");
+        return Galaxies.at(p).distance(star.get()) <= Jumps.reach(p) ? Optional.empty() : Optional.of("voyage.jump.star_far");
     }
 
     // ---- reading a planet from orbit --------------------------------------------------------------------------

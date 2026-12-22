@@ -1,0 +1,151 @@
+package dev.primordia.neoforge.client;
+
+import dev.primordia.core.voyage.Hull;
+import dev.primordia.core.voyage.ShipPart;
+import dev.primordia.core.voyage.ship.ModuleVariant;
+import dev.primordia.core.voyage.ship.Modules;
+import dev.primordia.neoforge.client.ui.Theme;
+import dev.primordia.neoforge.client.ui.Tidepool;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.narration.NarratedElementType;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.network.chat.Component;
+
+import java.util.List;
+
+/**
+ * The Shipyard's list: what can be put on the ship from the group picked above it, each with a small 3D picture, its name
+ * and its class. What isn't yours yet is shown too, with a lock and how to get it. A press on a row hands it to the Shipyard.
+ */
+final class ShipModuleList extends AbstractWidget {
+    static final int ROW_H = 24;
+
+    /** A row: a module, a belt tool, or a whole ship to start from (its hull, or null for an empty build space). */
+    record Entry(String module, ShipPart tool, Hull ship) {
+        static Entry of(String module) {
+            return new Entry(module, null, null);
+        }
+
+        static Entry of(ShipPart tool) {
+            return new Entry(null, tool, null);
+        }
+
+        static Entry of(Hull ship) {
+            return new Entry(null, null, ship);
+        }
+
+        ModuleVariant variant() {
+            return module == null ? null : Modules.get(module).orElse(null);
+        }
+
+        String title() {
+            return module != null ? variant() == null ? module : variant().name() : tool != null ? tool.title
+                    : ship != null ? ship.title : Tidepool.tr("voyage.editor.empty_ship");
+        }
+    }
+
+    /** What the Shipyard hears from the list. */
+    interface Host {
+        void press(Entry e, double mx, double my);
+        boolean usable(Entry e);
+        /** How many of it are on the ship. */
+        int aboard(Entry e);
+        /** The small line under the name. */
+        String line(Entry e);
+        String tip(Entry e);
+        /** Draws an entry's picture centred on (cx, cy). */
+        void thumb(GuiGraphics g, Entry e, int cx, int cy, int size);
+    }
+
+    private final Theme theme;
+    private final List<Entry> rows;
+    private final Host host;
+    private final double[] scroll;
+
+    ShipModuleList(int x, int y, int w, int h, Theme theme, List<Entry> rows, double[] scroll, Host host) {
+        super(x, y, w, h, Component.literal(Tidepool.tr("voyage.editor.parts")));
+        this.theme = theme;
+        this.rows = rows;
+        this.scroll = scroll;
+        this.host = host;
+        clampScroll();
+    }
+
+    private int maxScroll() {
+        return Math.max(0, rows.size() * ROW_H - height);
+    }
+
+    private void clampScroll() {
+        scroll[0] = Math.max(0, Math.min(maxScroll(), scroll[0]));
+    }
+
+    private Entry rowAt(double mx, double my) {
+        if (mx < getX() || mx >= getX() + width || my < getY() || my >= getY() + height) return null;
+        int i = (int) ((my - getY() + scroll[0]) / ROW_H);
+        return i >= 0 && i < rows.size() ? rows.get(i) : null;
+    }
+
+    /** The row under the mouse, as tooltip text, or null. */
+    String hoverTip(double mx, double my) {
+        Entry e = rowAt(mx, my);
+        return e == null ? null : host.tip(e);
+    }
+
+    @Override
+    protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        var font = Tidepool.font();
+        boolean scrolls = maxScroll() > 0;
+        int x = getX(), w = width - (scrolls ? 4 : 0);
+        Entry hot = rowAt(mouseX, mouseY);
+        g.enableScissor(x, getY(), x + width, getY() + height);
+        for (int i = (int) (scroll[0] / ROW_H); i < rows.size(); i++) {
+            int y = getY() + i * ROW_H - (int) scroll[0];
+            if (y >= getY() + height) break;
+            Entry e = rows.get(i);
+            boolean ok = host.usable(e);
+            theme.button(g, x, y, w, ROW_H - 2, !ok ? 3 : e == hot ? 1 : 0, false);
+            host.thumb(g, e, x + 12, y + 11, 18);
+            int have = host.aboard(e), room = w - 28;
+            if (!ok) {
+                Tidepool.icon(g, "lock", x + w - 13, y + 6);
+                room -= 12;
+            } else if (have > 0) {
+                String n = "x" + have;
+                g.drawString(font, n, x + w - 4 - font.width(n), y + 7, theme.head(), false);
+                room -= font.width(n) + 3;
+            }
+            g.drawString(font, Tidepool.fit(font, e.title(), room), x + 24, y + 3, theme.buttonText(false, ok), false);
+            g.drawString(font, Tidepool.fit(font, host.line(e), room), x + 24, y + 12, ok ? theme.head() : theme.muted(), false);
+        }
+        g.disableScissor();
+        if (scrolls) {
+            int knob = Math.max(10, height * height / (rows.size() * ROW_H));
+            int ky = getY() + (int) ((height - knob) * scroll[0] / maxScroll());
+            g.fill(x + width - 2, getY(), x + width, getY() + height, 0x30000000);
+            g.fill(x + width - 2, ky, x + width, ky + knob, theme.muted());
+        }
+    }
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        if (!active || !visible || button != 0) return false;
+        Entry e = rowAt(mx, my);
+        if (e == null) return false;
+        if (host.usable(e)) host.press(e, mx, my);
+        return true;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+        if (!isMouseOver(mx, my) || maxScroll() == 0) return false;
+        scroll[0] -= sy * ROW_H;
+        clampScroll();
+        return true;
+    }
+
+    @Override
+    protected void updateWidgetNarration(NarrationElementOutput out) {
+        out.add(NarratedElementType.TITLE, getMessage());
+    }
+}

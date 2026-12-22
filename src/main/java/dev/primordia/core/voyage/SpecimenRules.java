@@ -28,19 +28,24 @@ public final class SpecimenRules {
         return specimens.stream().mapToInt(Integer::intValue).sum();
     }
 
-    /** The bay slots left for items once the specimens have theirs. */
-    public static int itemSlots(int cargo, int used) {
-        return Math.max(0, cargo - used);
+    /**
+     * The bay slots left for items once the specimens have theirs.
+     *
+     * @param pens slots of specimen pens, which fill first and hold no items
+     */
+    public static int itemSlots(int cargo, int pens, int used) {
+        return Math.max(0, cargo - Math.max(0, used - pens));
     }
 
     /**
-     * Whether a creature fits: the bay needs room for it next to the specimens and the stacks already aboard.
+     * Whether a creature fits: it needs room next to the specimens and the stacks already aboard.
      *
      * @param cargo  the bay's slots
+     * @param pens   slots of specimen pens
      * @param used   slots the specimens take
      * @param stacks slots that hold items
      */
-    public static boolean fits(int cargo, int used, int stacks, int slots) {
-        return used + stacks + slots <= cargo;
+    public static boolean fits(int cargo, int pens, int used, int stacks, int slots) {
+        return used + slots <= cargo + pens && Math.max(0, used + slots - pens) + stacks <= cargo;
     }
 }

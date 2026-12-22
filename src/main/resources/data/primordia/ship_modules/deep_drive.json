@@ -1,0 +1,28 @@
+{
+  "kind": "drive",
+  "name": "Deep drive",
+  "description": "Level 3: hops further, for a little more mass.",
+  "class": "A",
+  "mass": 30,
+  "power": 2,
+  "gives": {
+    "hull": 4,
+    "ring": 3
+  },
+  "cost": {
+    "minecraft:ender_eye": 4,
+    "minecraft:diamond": 4
+  },
+  "unlock": "ring3",
+  "limit": 1,
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "boxes": [
+    [3, 3, 0, 13, 13, 16, "engine"],
+    [1.5, 1.5, 6, 14.5, 14.5, 10, "glow"],
+    [2.5, 2.5, 0, 13.5, 13.5, 1.5, "trim"],
+    [2.5, 2.5, 14.5, 13.5, 13.5, 16, "trim"],
+    [1, 4, 2.5, 15, 12, 4.5, "trim"],
+    [1, 4, 11.5, 15, 12, 13.5, "trim"],
+    [6.5, 14.5, 6.5, 9.5, 16, 9.5, "core"]
+  ]
+}

@@ -40,7 +40,6 @@ public final class VoyageTests {
         hulls();
         shipRecords();
         flight();
-        meshes();
         jumps();
         hazards();
         drives();
@@ -103,14 +102,10 @@ public final class VoyageTests {
     }
 
     static void hulls() {
-        check("the Dart is the first ship", Hull.DART.buildable && Hull.DART.seats == 2);
+        check("the Dart seats two", Hull.DART.seats == 2);
         check("the Ark seats a team", Hull.ARK.seats == 6);
         check("the Hauler carries most", Hull.HAULER.cargo > Hull.ARK.cargo && Hull.ARK.cargo > Hull.DART.cargo);
         check("the Dart is fastest", Hull.DART.speed > Hull.HAULER.speed && Hull.DART.speed > Hull.ARK.speed);
-        boolean half = true;
-        for (Hull h : Hull.values())
-            for (var e : h.cost.entrySet()) if (h.rebuildCost().get(e.getKey()) != (e.getValue() + 1) / 2) half = false;
-        check("a rebuild costs half, rounded up", half);
         boolean rows = true;
         for (Hull h : Hull.values()) if (h.cargo % 9 != 0 || h.cargo > 54) rows = false;
         check("cargo is whole chest rows", rows);
@@ -132,7 +127,7 @@ public final class VoyageTests {
     }
 
     static void flight() {
-        double v = VoyageRules.perTick(Hull.DART);
+        double v = Hull.DART.speed / 20.0;
         double[] fwd = VoyageRules.wanted(1, false, 0, 0, v);
         check("forward on the level goes south at yaw 0", near(fwd[2], v) && near(fwd[0], 0) && near(fwd[1], 0));
         double[] dive = VoyageRules.wanted(1, false, 0, 90, v);
@@ -154,39 +149,6 @@ public final class VoyageTests {
         check("full speed in about five seconds", now[2] > fwd[2] * 0.99);
         check("the ceiling sits under the top of the world", VoyageRules.ceiling(320) == 312);
         check("the Dart outruns a sprint", Hull.DART.speed > 5.6);
-    }
-
-    static void meshes() {
-        for (Hull h : Hull.values()) {
-            var boxes = ShipMesh.boxes(h);
-            check(h.id + " has hull, trim, glass, a Star Core and engine ports",
-                    java.util.Arrays.stream(ShipMesh.Mat.values()).allMatch(m -> boxes.stream().anyMatch(b -> b.mat() == m)));
-            boolean sane = true;
-            for (var b : boxes) if (b.x1() <= b.x0() || b.y1() <= b.y0() || b.z1() <= b.z0() || b.y0() < 0) sane = false;
-            check(h.id + "'s boxes have size and stand on the ground", sane);
-            boolean symmetric = true;
-            for (var b : boxes) if (boxes.stream().noneMatch(o -> o.mat() == b.mat() && o.x0() == -b.x1() && o.x1() == -b.x0()
-                    && o.y0() == b.y0() && o.z0() == b.z0())) symmetric = false;
-            check(h.id + " is symmetric", symmetric);
-            var faces = ShipMesh.faces(h);
-            check(h.id + " has six faces a box", faces.size() == boxes.size() * 6);
-            boolean inside = true, apart = true;
-            int ah = ShipMesh.atlasHeight(h);
-            for (var f : faces) if (f.u() < 0 || f.u() + f.w() > ShipMesh.ATLAS_W || f.v() + f.h() > ah) inside = false;
-            for (int i = 0; i < faces.size() && apart; i++)
-                for (int j = i + 1; j < faces.size(); j++) {
-                    var a = faces.get(i);
-                    var b = faces.get(j);
-                    if (a.u() < b.u() + b.w() && b.u() < a.u() + a.w() && a.v() < b.v() + b.h() && b.v() < a.v() + a.h()) { apart = false; break; }
-                }
-            check(h.id + "'s faces fit the texture", inside && Integer.bitCount(ah) == 1);
-            check(h.id + "'s faces don't overlap on the texture", apart);
-            check(h.id + " fits a 256 by 256 texture at most", ah <= 256);
-            for (int s = 0; s < h.seats; s++) {
-                double[] seat = ShipMesh.seat(h, s);
-                check(h.id + " seat " + s + " is on the ship", Math.abs(seat[2]) <= ShipMesh.frame(h).hl() && Math.abs(seat[0]) < ShipMesh.frame(h).hw());
-            }
-        }
     }
 
     static Planet planet(int ring, boolean open, String dim, String... hazards) {
@@ -395,19 +357,8 @@ public final class VoyageTests {
     }
 
     static void shipDesigns() {
-        Set<String> none = Set.of();
         ShipDesign dart = ShipDesign.starter(Hull.DART);
-        ShipRules.Stats base = ShipRules.stats(dart);
-        check("the starter Dart flies as the hull does", base.speed() == Hull.DART.speed && base.seats() == 2 && base.cargo() == 9
-                && base.hull() == Hull.DART.hull && base.tank() == Hull.DART.tank && base.ring() == 1);
-        check("the starter is buildable with nothing found", ShipRules.valid(dart, none));
-        check("a record without a design is its hull's starter", ShipRecord.fresh(UUID.randomUUID(), Hull.DART).design().equals(dart));
-
         ShipDesign scout = dart.withName("Scout").with(ShipPart.SPRINT_DRIVE).with(ShipPart.LIGHT_TANK).with(ShipPart.AFTERBURNER).with(ShipPart.FLOODLIGHT);
-        ShipRules.Stats fast = ShipRules.stats(scout);
-        check("speed parts add up", fast.speed() == Hull.DART.speed + 5 + 2 + 3);
-        check("and are paid for in fuel and hull", fast.tank() == 1 && fast.hull() == Hull.DART.hull - 10);
-        check("a tank of 1 still reaches the first ring", ShipRules.valid(scout, none));
         check("the code round-trips", ShipDesign.decode(scout.encode()).orElseThrow().equals(scout));
         check("a design's code names every slot", scout.encode().equals("s1|Scout|dart|sprint_drive|light_tank|hold|afterburner,floodlight"));
 
@@ -421,42 +372,7 @@ public final class VoyageTests {
         check("a new hull renames a ship still named for the old one", dart.withHull(Hull.HAULER).name().equals("Hauler")
                 && scout.withHull(Hull.HAULER).name().equals("Scout"));
 
-        check("the same tool twice is refused", !ShipRules.valid(dart.withTool(0, ShipPart.PLATING).withTool(1, ShipPart.PLATING), none));
         check("a mount can be emptied", dart.with(ShipPart.PLATING).withTool(0, null).tools().isEmpty());
-        check("a far drive must be found", !ShipRules.valid(dart.with(ShipPart.FAR_DRIVE), none) && ShipRules.valid(dart.with(ShipPart.FAR_DRIVE), Set.of("ring2")));
-        check("the Hauler comes with your first outpost", !ShipRules.valid(ShipDesign.starter(Hull.HAULER), none)
-                && ShipRules.valid(ShipDesign.starter(Hull.HAULER), Set.of(ShipRules.OUTPOST_FIND)));
-        // Anti-grind rule 2: a full tank reaches any ring the drive does.
-        ShipDesign thirsty = dart.with(ShipPart.DEEP_DRIVE).with(ShipPart.LIGHT_TANK);
-        check("a tank too small for the drive's ring is refused", ShipRules.problems(thirsty, Set.of("ring3")).stream().anyMatch(x -> x.contains("tank")));
-        check("the standard tank reaches every ring", ShipRules.valid(dart.with(ShipPart.DEEP_DRIVE), Set.of("ring3")));
-        for (Hull h : Hull.values()) for (ShipPart d : ShipPart.of(ShipPart.Slot.DRIVE))
-            check(h.id + " with a " + d.id + " and its own tank can always come home and go again",
-                    ShipRules.stats(ShipDesign.starter(h).with(d).with(ShipPart.LONG_TANK)).tank() >= d.ring);
-
-        ShipDesign bus = dart.with(ShipPart.CABIN);
-        check("a cabin swaps the Dart's hold for seats", ShipRules.stats(bus).seats() == 4 && ShipRules.stats(bus).cargo() == 0 && ShipRules.stats(bus).rows() == 0);
-        check("a deep hold is three rows on a Dart", ShipRules.stats(dart.with(ShipPart.DEEP_HOLD)).rows() == 3);
-        check("no bay is bigger than a double chest", ShipRules.stats(ShipDesign.starter(Hull.HAULER).with(ShipPart.DEEP_HOLD)).cargo() <= ShipRules.MAX_CARGO);
-        ShipDesign slow = ShipDesign.starter(Hull.HAULER).with(ShipPart.DEEP_DRIVE).with(ShipPart.LONG_TANK).with(ShipPart.DEEP_HOLD).with(ShipPart.PLATING);
-        check("no design is slower than the floor", ShipRules.stats(slow).speed() >= ShipRules.MIN_SPEED);
-
-        check("a new ship costs its hull and parts", ShipRules.cost(dart).equals(Hull.DART.cost)
-                && ShipRules.cost(dart.with(ShipPart.PLATING)).get("minecraft:iron_ingot") == 16 + 10);
-        check("a refit costs only what is new", ShipRules.refitCost(dart, dart.with(ShipPart.PLATING)).equals(ShipPart.PLATING.cost));
-        check("taking a part off is free", ShipRules.refitCost(dart.with(ShipPart.PLATING), dart).isEmpty());
-        check("a new name is free", ShipRules.refitCost(dart, dart.withName("Comet")).isEmpty());
-        check("a new hull costs the hull", ShipRules.refitCost(dart, dart.withHull(Hull.HAULER)).equals(Hull.HAULER.cost));
-        check("a wreck is remade for half of everything", ShipRules.rebuildCost(dart.with(ShipPart.PLATING)).get("minecraft:iron_ingot") == 13);
-
-        ShipRecord r = ShipRecord.fresh(UUID.randomUUID(), Hull.DART).withFuel(3).withDesign(scout);
-        check("a refit to a smaller tank lets the extra fuel go", r.fuel() == 1 && r.design().equals(scout) && r.hull() == Hull.DART);
-        check("the design rides through a new body and a wreck", r.withBody(UUID.randomUUID()).wreck().design().equals(scout));
-        check("a hull change on the record changes the design", r.withHull(Hull.ARK).design().hull() == Hull.ARK);
-
-        check("a ship with a hold works a colony route", ShipRules.routeLots(dart) == 1);
-        check("a deep hold works it twice over", ShipRules.routeLots(dart.with(ShipPart.DEEP_HOLD)) == 2);
-        check("a cabin Dart carries none", ShipRules.routeLots(bus) == 0);
     }
 
     static void shipParts() {
@@ -482,19 +398,6 @@ public final class VoyageTests {
         }
         check("part faces don't share texels", !clash);
         check("part faces fit the parts texture", inside);
-        for (Hull h : Hull.values()) {
-            ShipDesign full = ShipDesign.starter(h).with(ShipPart.DEEP_DRIVE).with(ShipPart.LONG_TANK).with(ShipPart.DEEP_HOLD)
-                    .with(ShipPart.PLATING).with(ShipPart.FUEL_SCOOP);
-            boolean above = true, near = true;
-            for (ShipMesh.Face f : ShipMesh.partFaces(full))
-                for (float[] c : f.corners()) {
-                    above &= c[1] >= 0;
-                    near &= Math.abs(c[0]) <= 32 && Math.abs(c[2]) <= 48;
-                }
-            check(h.id + " parts stay above the ground", above);
-            check(h.id + " parts stay on the ship", near);
-            check(h.id + " has a marker for every slot", ShipMesh.slotPoint(h, ShipPart.Slot.TOOL, 0)[2] != ShipMesh.slotPoint(h, ShipPart.Slot.TOOL, 1)[2]);
-        }
     }
 
     static void shipPaint() {
@@ -505,7 +408,6 @@ public final class VoyageTests {
         check("paint survives the share code", ShipDesign.decode(red.encode()).equals(java.util.Optional.of(red)));
         check("both colours survive", ShipDesign.decode(plain.withPaint(0x102030, 0xFFFFFF).encode()).map(d -> d.hullPaint() == 0x102030 && d.trimPaint() == 0xFFFFFF).orElse(false));
         check("bad paint is refused", ShipDesign.decode(red.encode().replace("b02a22", "zzzzzz")).isEmpty() && ShipDesign.decode(plain.encode().replace("s1|", "s2|")).isEmpty());
-        check("paint is free and changes nothing else", ShipRules.refitCost(plain, red).isEmpty() && ShipRules.stats(red).equals(ShipRules.stats(plain)) && !red.equals(plain));
         check("fitting a part keeps the paint", red.with(ShipPart.SPRINT_DRIVE).hullPaint() == 0xB02A22 && red.withTool(0, ShipPart.PLATING).withHull(Hull.ARK).hullPaint() == 0xB02A22);
         check("a mount says what sits on it", red.in(ShipPart.Slot.DRIVE, 0) == ShipPart.STAR_DRIVE && red.in(ShipPart.Slot.TOOL, 1) == null && red.unpainted().equals(plain));
     }
@@ -944,7 +846,8 @@ public final class VoyageTests {
         check("a tool takes part of a unit", used.energy() == 2 && used.charge() == 95 && used.hundredths() == 295);
         check("a hop then takes whole units and leaves the rest", used.withEnergy(1).hundredths() == 195);
         check("the tank never holds more than it can, or less than nothing", r.withHundredths(99999).hundredths() == full && r.withHundredths(-4).hundredths() == 0);
-        check("a part unit rides through a new body, a wreck and a new hull", used.withBody(UUID.randomUUID()).wreck().withHull(Hull.ARK).hundredths() == 295);
+        check("a part unit rides through a new body, a wreck and a refit", used.withBody(UUID.randomUUID()).wreck()
+                .withDesign(dev.primordia.core.voyage.ship.ShipLayout.starter(Hull.ARK)).hundredths() == 295);
         check("a port fills it at once", BeltRules.recharge(12, full, true, false, 1) == full);
         int day = 0, night = 0;
         for (int s = 0; s < 300; s++) {
@@ -959,7 +862,6 @@ public final class VoyageTests {
 
     /** Belt sizes, the share code with a belt, who may use what, and the check before every use. */
     static void belt() {
-        check("the belts are 4, 6 and 8 long", BeltRules.slots(Hull.DART) == 4 && BeltRules.slots(Hull.HAULER) == 6 && BeltRules.slots(Hull.ARK) == 8);
         ShipDesign dart = ShipDesign.starter(Hull.DART);
         ShipDesign armed = dart.with(ShipPart.PULSE_CANNON).with(ShipPart.LIFT_BEAM).with(ShipPart.PLATING);
         check("tools go on the belt and fittings on the mounts", armed.belt().equals(List.of(ShipPart.PULSE_CANNON, ShipPart.LIFT_BEAM)) && armed.tools().equals(List.of(ShipPart.PLATING)));
@@ -970,14 +872,10 @@ public final class VoyageTests {
         check("a tool on an old ship's mount moves to its belt", old.belt().equals(List.of(ShipPart.PULSE_CANNON)) && old.tools().equals(List.of(ShipPart.PLATING)));
         check("a fitting isn't read on a belt", ShipDesign.decode("s3|x|dart|star_drive|tank|hold||plating|-,-").isEmpty());
         ShipDesign four = dart.with(ShipPart.PULSE_CANNON).with(ShipPart.BEAM).with(ShipPart.SEEKER).with(ShipPart.GROUND_BOMB);
-        Set<String> all = Set.of(ShipRules.OUTPOST_FIND, VoidRules.CORSAIR_FIND, "rank3", "rank6");
         for (ShipPart p : ShipPart.of(ShipPart.Slot.BELT)) {
             int rank = dev.primordia.core.voyage.Ranks.toolRank(p.id);
             check(p.id + " is locked in the editor by the rank that opens it", rank == 1 ? !p.unlock.startsWith("rank") : p.unlock.equals("rank" + rank));
         }
-        check("four tools fit a Dart, five don't", ShipRules.valid(four, all) && !ShipRules.valid(four.with(ShipPart.LIFT_BEAM), all));
-        check("five fit a Hauler", ShipRules.valid(four.with(ShipPart.LIFT_BEAM).withHull(Hull.HAULER), all));
-        check("a belt holds one of each", !ShipRules.valid(dart.with(ShipPart.BEAM).with(ShipPart.BEAM), all));
         check("a belt slot can be emptied", four.withBelt(1, null).belt().equals(List.of(ShipPart.PULSE_CANNON, ShipPart.SEEKER, ShipPart.GROUND_BOMB)));
 
         check("the pilot does everything", BeltRules.mayUse(ShipPart.BEAM, true, 0, false) && BeltRules.mayUse(ShipPart.LIFT_BEAM, true, 0, false));
@@ -1002,9 +900,10 @@ public final class VoyageTests {
         check("small, middling and large take 3, 6 and 9", SpecimenRules.slots(0.6, 0.7) == 3 && SpecimenRules.slots(1.4, 1.6) == 6 && SpecimenRules.slots(0.9, 2.6) == 9);
         check("the taller side counts", SpecimenRules.slots(0.5, 1.5) == 6);
         check("slots add up", SpecimenRules.used(List.of(3, 6, 9)) == 18 && SpecimenRules.used(List.of()) == 0);
-        check("items keep what creatures leave", SpecimenRules.itemSlots(27, 9) == 18 && SpecimenRules.itemSlots(9, 9) == 0 && SpecimenRules.itemSlots(9, 18) == 0);
-        check("a creature fits beside the cargo", SpecimenRules.fits(9, 3, 3, 3) && !SpecimenRules.fits(9, 3, 4, 3));
-        check("none fits a ship with no hold", !SpecimenRules.fits(0, 0, 0, 3));
+        check("items keep what creatures leave", SpecimenRules.itemSlots(27, 0, 9) == 18 && SpecimenRules.itemSlots(9, 0, 9) == 0 && SpecimenRules.itemSlots(9, 0, 18) == 0);
+        check("creatures fill the pens first", SpecimenRules.itemSlots(27, 9, 9) == 27 && SpecimenRules.itemSlots(27, 9, 12) == 24);
+        check("a creature fits beside the cargo", SpecimenRules.fits(9, 0, 3, 3, 3) && !SpecimenRules.fits(9, 0, 3, 4, 3));
+        check("none fits a ship with no hold", !SpecimenRules.fits(0, 0, 0, 0, 3) && SpecimenRules.fits(0, 9, 0, 0, 3));
     }
 
     static void check(String name, boolean ok) {

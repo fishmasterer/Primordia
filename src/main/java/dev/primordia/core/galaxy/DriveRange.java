@@ -6,13 +6,18 @@ package dev.primordia.core.galaxy;
  * second. Levels four and five have ranges but no part yet.
  *
  * <p>A hop costs as many units as the level of the weakest drive that could make it. A ship's tank always holds at
- * least its drive's level ({@code ShipRules.problems}), so a full tank makes any hop its drive can.
+ * least its drive's level ({@code FlightCheck}), so a full tank makes any hop its drive can.
  */
 public final class DriveRange {
     private DriveRange() {}
 
     /** The first neighbour is this far from the home star, and the second this far; every other star is further. */
     public static final double NEAR = 20, FAR = 34;
+
+    /** How far from the home star the planets of a level are. */
+    public static double fromHome(int level) {
+        return level <= 1 ? 0 : level == 2 ? NEAR : FAR;
+    }
 
     /** By drive level. Level one never leaves its star: stars are further apart than that ({@link Galaxy#SPACING}). */
     private static final double[] RANGE = {0, 5, 26, 44, 64, 90};

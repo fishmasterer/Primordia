@@ -72,7 +72,9 @@ dependencies {
 // repositories { maven { url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/' } }
 // dependencies { implementation "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}" }
 
-// The core (dev.primordia.core) has no Minecraft dependencies; its tests run without starting the game.
+// The core (dev.primordia.core) has no Minecraft dependencies; its tests run without starting the game. It reads the ship
+// module files with Gson, which the game brings along: the tests need the same version by itself.
+dependencies { testImplementation 'com.google.code.gson:gson:2.10.1' }
 tasks.register('coreTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free core tests (genome, stats, validator, gait, IK, rig).'
@@ -191,6 +193,13 @@ tasks.register('voyageTests', JavaExec) {
     mainClass = 'dev.primordia.core.VoyageTests'
 }
 tasks.named('check') { dependsOn 'voyageTests' }
+tasks.register('shipyardTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free ship module, flight check and old ship tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.ShipyardTests'
+}
+tasks.named('check') { dependsOn 'shipyardTests' }
 tasks.register('galaxyTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free galaxy, drive range and charting tests.'

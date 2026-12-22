@@ -193,6 +193,7 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .step(1, SaveFormats::voyageEnergyAndBelt)
             .step(2, SaveFormats::voyageClimates)
+            .step(3, SaveFormats::voyageModules)
             .build();
 
     /** Chunk attachment {@code primordia:turned_ground} (TerraChunks): the ground a chunk had before its planet's level turned it. */
@@ -248,6 +249,21 @@ public final class SaveFormats {
         net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
         list.addAll(planets.values());
         in.put("Climates", list);
+        return in;
+    }
+
+    /**
+     * v4 (the Shipyard): a ship is built of modules. Its {@code Design} becomes the layout its hull and parts stand for,
+     * which has every number the old ship had, and {@code Hull} goes. A design nobody can read becomes its hull's starter ship.
+     */
+    static CompoundTag voyageModules(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Ships", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            if (!(t instanceof CompoundTag c)) continue;
+            c.putString("Design", dev.primordia.core.voyage.ship.ShipLayout.decode(c.getString("Design"))
+                    .orElseGet(() -> dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.byId(c.getString("Hull"))
+                            .orElse(dev.primordia.core.voyage.Hull.DART))).encode());
+            c.remove("Hull");
+        }
         return in;
     }
 

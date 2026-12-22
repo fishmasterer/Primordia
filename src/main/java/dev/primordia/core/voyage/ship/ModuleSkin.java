@@ -1,0 +1,126 @@
+package dev.primordia.core.voyage.ship;
+
+import dev.primordia.core.voyage.ShipMesh;
+import dev.primordia.core.voyage.ShipMesh.Box;
+import dev.primordia.core.voyage.ShipMesh.Face;
+import dev.primordia.core.voyage.ShipMesh.Mat;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+
+/**
+ * The one texture every module is drawn from: each module's faces, their places on it, and the paint. It is painted here
+ * and not kept as a picture, so a module added by a datapack has its texture too. The materials are the ones
+ * {@code tools/ship-preview/paint.py} gives the ship parts.
+ */
+public final class ModuleSkin {
+    private static volatile ModuleSkin current;
+
+    public final int version, height;
+    private final Map<String, List<Face>> faces = new LinkedHashMap<>();
+
+    private ModuleSkin(int version) {
+        this.version = version;
+        List<Box> all = new ArrayList<>();
+        Map<String, Integer> starts = new LinkedHashMap<>();
+        Modules.all().forEach((id, v) -> {
+            starts.put(Modules.shortId(id), all.size());
+            all.addAll(v.boxes());
+        });
+        List<Face> laid = ShipMesh.layout(all);
+        starts.forEach((id, at) -> faces.put(id, List.copyOf(laid.subList(at * 6, (at + Modules.get(id).orElseThrow().boxes().size()) * 6))));
+        height = ShipMesh.atlasHeight(laid);
+    }
+
+    /** The skin for the modules as they are loaded now. */
+    public static ModuleSkin current() {
+        ModuleSkin s = current;
+        if (s == null || s.version != Modules.version()) current = s = new ModuleSkin(Modules.version());
+        return s;
+    }
+
+    /** A module's faces in its own cell, or none for one nobody knows. */
+    public List<Face> faces(String id) {
+        return faces.getOrDefault(id, List.of());
+    }
+
+    // ---- paint ------------------------------------------------------------------------------------------------
+
+    /** The texture, {@link ShipMesh#ATLAS_W} wide, row by row in ARGB. */
+    public int[] paint() {
+        int[] out = new int[ShipMesh.ATLAS_W * height];
+        int n = 0;
+        for (List<Face> some : faces.values()) for (Face f : some) {
+            int[][] px = face(f.box().mat(), f.w(), f.h(), f.side(), n++ * 31L + 7);
+            for (int y = 0; y < f.h(); y++) for (int x = 0; x < f.w(); x++) out[(f.v() + y) * ShipMesh.ATLAS_W + f.u() + x] = 0xFF000000 | px[y][x];
+        }
+        return out;
+    }
+
+    private static final int GLASS_DARK = 0x346096, WHITE = 0xFFFFFF;
+
+    private static int base(Mat m) {
+        return switch (m) {
+            case HULL -> 0xE8E8E2;
+            case TRIM -> 0xD6D6D6;
+            case ENGINE -> 0x464A54;
+            case GLASS -> 0x96D6F0;
+            case GLOW -> 0x78DCFF;
+            case CORE -> 0xFFD65A;
+        };
+    }
+
+    private static int mix(int a, int b, double t) {
+        int out = 0;
+        for (int s = 16; s >= 0; s -= 8) out |= (int) Math.round((a >> s & 255) + ((b >> s & 255) - (a >> s & 255)) * t) << s;
+        return out;
+    }
+
+    private static int shade(int c, double k) {
+        int out = 0;
+        for (int s = 16; s >= 0; s -= 8) out |= (int) Math.max(0, Math.min(255, (c >> s & 255) * k)) << s;
+        return out;
+    }
+
+    private static int grain(int c, int by) {
+        int out = 0;
+        for (int s = 16; s >= 0; s -= 8) out |= Math.max(0, Math.min(255, (c >> s & 255) + by)) << s;
+        return out;
+    }
+
+    /** One face: grain and a fall of shade on walls, a rim, plate seams and rivets on hull, ribs on engine, a glint on glass. */
+    private static int[][] face(Mat m, int w, int h, char side, long seed) {
+        Random rnd = new Random(seed);
+        int base = base(m);
+        boolean solid = m == Mat.HULL || m == Mat.TRIM || m == Mat.ENGINE;
+        int[][] px = new int[h][w];
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+            int c;
+            if (solid) {
+                c = grain(base, rnd.nextInt(9) - 4);
+                if (side != 'u' && side != 'd' && h > 2) c = mix(c, shade(c, 0.88), y / (h - 1.0));
+            } else if (m == Mat.GLASS) {
+                c = mix(base, GLASS_DARK, y / Math.max(1.0, h - 1) * 0.7);
+                if (Math.floorMod(x - y, 7) < 2 && x < w * 0.6) c = mix(c, WHITE, 0.5);
+            } else {
+                double cx = (w - 1) / 2.0, cy = (h - 1) / 2.0;
+                c = mix(0xFFFFEB, base, Math.min(1, Math.hypot((x - cx) / Math.max(1, cx + 0.5), (y - cy) / Math.max(1, cy + 0.5))));
+            }
+            px[y][x] = c;
+        }
+        if (!solid || w <= 2 || h <= 1) return px;
+        int dark = shade(base, 0.62), light = shade(base, 1.12);
+        for (int x = 0; x < w; x++) {
+            px[h - 1][x] = dark;
+            if (h > 2 && side != 'u') px[0][x] = light;
+        }
+        for (int[] row : px) row[0] = row[w - 1] = dark;
+        if (m == Mat.HULL && w >= 12) for (int x = 8; x < w - 2; x += 8) for (int y = 1; y < h - 1; y++) px[y][x] = dark;
+        if (m == Mat.HULL && w >= 6 && h >= 5) for (int x : new int[]{2, w - 3}) for (int y : new int[]{2, h - 3}) px[y][x] = shade(base, 0.8);
+        if (m == Mat.ENGINE && h >= 4) for (int y = 2; y < h - 1; y += 3) for (int x = 1; x < w - 1; x++) px[y][x] = shade(base, 0.75);
+        return px;
+    }
+}
