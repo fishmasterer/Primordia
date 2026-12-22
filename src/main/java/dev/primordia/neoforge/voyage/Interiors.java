@@ -147,6 +147,7 @@ public final class Interiors {
         NeoForge.EVENT_BUS.addListener((ServerStartingEvent e) -> open(e.getServer()));
         Docking.register();
         Rides.register();
+        Outlook.register();
         WorldClock.everyPlayer(20, Interiors::second);
         WorldClock.everyPlayer(5, p -> {
             if (waiting.get().containsKey(p.getUUID())) leave(p, false);
