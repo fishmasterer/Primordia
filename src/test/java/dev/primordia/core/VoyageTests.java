@@ -22,6 +22,7 @@ import dev.primordia.core.voyage.ShipMesh;
 import dev.primordia.core.voyage.ShipPart;
 import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.ShipRules;
+import dev.primordia.core.voyage.PlanetTint;
 import dev.primordia.core.voyage.Sculpt;
 import dev.primordia.core.voyage.VoyageRules;
 import dev.primordia.core.voyage.VoidRules;
@@ -54,6 +55,7 @@ public final class VoyageTests {
         colonies();
         climate();
         sculpting();
+        colouring();
         foodWeb();
         colonyPlots();
         vents();
@@ -1003,6 +1005,39 @@ public final class VoyageTests {
                 && Sculpt.river(0, 0, 64, 0, 1, Sculpt.NONE, (x, z) -> 70).no().isEmpty());
         check("and needs ground all the way", Sculpt.river(0, 0, 30, 0, 1, Sculpt.NONE, (x, z) -> x == 12 ? Sculpt.NONE : 70).no().equals(Optional.of(Sculpt.NoRiver.NO_GROUND)));
         check("both tools open at rank 3", ShipPart.SHAPER.unlock.equals("rank3") && ShipPart.RIVER_LINE.unlock.equals("rank3"));
+    }
+
+    /** The Tinter's squares and choices, and the colours of a Living planet. */
+    static void colouring() {
+        for (int radius = Sculpt.SMALLEST; radius <= Sculpt.LARGEST; radius++) {
+            var cells = Sculpt.cells(-13, 21, radius, 4);
+            int r = radius;
+            check("the Tinter reaches as far as the Shaper at " + r, !cells.isEmpty() && cells.stream().allMatch(c -> Math.floorMod(c[0], 4) == 0 && Math.floorMod(c[1], 4) == 0
+                    && Math.hypot(c[0] + 2 + 13, c[1] + 2 - 21) <= r + 1) && cells.stream().map(c -> c[0] + "," + c[1]).distinct().count() == cells.size());
+        }
+        Sculpt.Allowance mine = new Sculpt.Allowance();
+        int painted = 0;
+        for (long t = 0; t < 200; t++) if (mine.left(t) > 0) {
+            mine.spend(16);
+            painted += 16;
+        }
+        check("squares of 16 columns keep to 200 columns a second", painted <= 2016 && painted >= 1990);
+        for (dev.primordia.core.voyage.TerraLook look : dev.primordia.core.voyage.TerraLook.values()) {
+            var one = look.allowed(1);
+            var three = look.allowed(3);
+            check(look + " allows more with each level, and never moves what it had", look.allowed(0).isEmpty() && !one.isEmpty() && look.allowed(2).size() >= one.size() && three.size() > one.size()
+                    && three.subList(0, one.size()).equals(one) && three.stream().distinct().count() == three.size() && three.size() < 16);
+        }
+        var own = new dev.primordia.core.galaxy.PlanetSky(0x78A7FF, 0xC0D8FF, 0x3F76E4, 0x050533);
+        check("no strength leaves a planet its own colours", PlanetTint.NONE.over(own).equals(own) && new PlanetTint(0, 0, 0).none());
+        var red = new PlanetTint(0, 120, 100).over(own);
+        check("a sky turns red and water green", (red.sky() >> 16 & 0xFF) > (red.sky() & 0xFF) && (red.water() >> 8 & 0xFF) > (red.water() & 0xFF));
+        check("strength is how far it goes", (new PlanetTint(0, 120, 50).over(own).sky() & 0xFF) > (red.sky() & 0xFF));
+        check("what a client sends is kept in bounds", PlanetTint.decode("725,-10,400").equals(Optional.of(new PlanetTint(5, 350, 100))) && PlanetTint.decode("1,2").isEmpty() && PlanetTint.decode("a,b,c").isEmpty()
+                && PlanetTint.decode(new PlanetTint(285, 160, 70).encode()).equals(Optional.of(new PlanetTint(285, 160, 70))));
+        check("only a team alone on a Living planet chooses", PlanetTint.refusal(TerraRules.Stage.LIVING, false, false).isEmpty() && PlanetTint.refusal(TerraRules.Stage.LIVING, true, true).equals(Optional.of(PlanetTint.Refusal.SHARED))
+                && PlanetTint.refusal(TerraRules.Stage.SETTLED, false, false).equals(Optional.of(PlanetTint.Refusal.NOT_LIVING))
+                && PlanetTint.refusal(TerraRules.Stage.LIVING, false, true).equals(Optional.of(PlanetTint.Refusal.TODAY)));
     }
 
     /** Heights along the disc's radius after some passes of the brush. */

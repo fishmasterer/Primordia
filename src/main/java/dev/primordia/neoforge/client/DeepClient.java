@@ -145,6 +145,7 @@ public final class DeepClient {
 
     @SubscribeEvent
     public static void left(ClientPlayerNetworkEvent.LoggingOut e) {
+        PlanetSkies.left();
         system(new CompoundTag());
         course = "";
         warpEnds = 0;

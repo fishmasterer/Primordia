@@ -90,6 +90,11 @@ public final class PlanetChanges {
         else work.run();
     }
 
+    /** Somebody changed something in this chunk that is no block: it is theirs from now on. */
+    public static void changed(net.minecraft.server.level.ServerLevel level, LevelChunk chunk) {
+        if (level instanceof PlanetLevel) chunk.setData(MARK, CHANGED);
+    }
+
     /** Watches one level's block changes. Everything here is on the server thread. */
     static final class Watch {
         private final PlanetLevel level;

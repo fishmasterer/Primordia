@@ -46,6 +46,8 @@ public final class SwimParts {
     public static final String INK = "primordia:ink_sac";
     /** The drain part: a sucker mouth ({@link TidePoolLife}), found on Leechlings. */
     public static final String SUCKER = "primordia:mouth_sucker";
+    /** The turning part: cilia (Spore's cilia), found on Nippers. Much sharper turning, a slower top speed. */
+    public static final String CILIA = "primordia:cilia";
 
     /**
      * Swim parts that are found, not grown into: each comes only from a micro-swimmer that wears it, as 9 of Spore's 12
@@ -63,6 +65,8 @@ public final class SwimParts {
         m.put(SPARK, MicroSwimmers.Kind.RINGFIN);
         m.put(INK, MicroSwimmers.Kind.BLOATFIN);
         m.put(SUCKER, MicroSwimmers.Kind.LEECHLING);
+        m.put(CILIA, MicroSwimmers.Kind.NIPPER);
+        m.put(OldOneRules.CREST, MicroSwimmers.Kind.OLD_ONE);
         FOUND_ON = java.util.Collections.unmodifiableMap(m);
     }
 
@@ -129,6 +133,14 @@ public final class SwimParts {
         return Math.min(BARB_MAX, count(g, BARB) * BARB_BITE);
     }
 
+    /** Cilia: swim speed they take off, as a share of base speed, and the extra chance a bite misses (sharp turns). */
+    public static final double CILIA_SLOW = 0.15, CILIA_DODGE = 0.10;
+
+    /** Swim speed this body's jet fins add and its cilia take off, as a share of base speed. */
+    public static double swimSpeed(Genome g) {
+        return jetSpeed(g) - (count(g, CILIA) > 0 ? CILIA_SLOW : 0);
+    }
+
     /** Swim speed this body's jet fins add, as a share of base speed. */
     public static double jetSpeed(Genome g) {
         return Math.min(JET_MAX, count(g, JET) * JET_SPEED);
@@ -147,7 +159,7 @@ public final class SwimParts {
 
     /** Chance this body's side fins dodge a bite. */
     public static double dodge(Genome g) {
-        return Math.min(FIN_DODGE_MAX, count(g, SIDE_FIN) * FIN_DODGE);
+        return Math.min(FIN_DODGE_MAX, count(g, SIDE_FIN) * FIN_DODGE) + (count(g, CILIA) > 0 ? CILIA_DODGE : 0);
     }
 
     /** Whether a bite misses, for a roll in [0, 1). */

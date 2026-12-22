@@ -156,8 +156,19 @@ public final class WaterPowers {
             powerHit = false;
         }
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, c.x, c.y, c.z, 24, 0.6, 0.4, 0.6, 0.3);
+        MicroSwimmer.wakeNear(level, c, 8); // a zap is loud: sleepers nearby wake
         level.playSound(null, p.blockPosition(), SoundEvents.BEEHIVE_SHEAR, SoundSource.PLAYERS, 0.5f, 2.0f);
         level.playSound(null, p.blockPosition(), SoundEvents.COPPER_BULB_TURN_ON, SoundSource.PLAYERS, 0.7f, 1.6f);
+    }
+
+    /** Damage dealt for a Spawnling (a knocked Pebbleshell): credited to them, outside the bite cap. */
+    static void hitAs(ServerPlayer by, LivingEntity victim, float amount) {
+        powerHit = true;
+        try {
+            victim.hurt(by != null ? by.damageSources().playerAttack(by) : victim.damageSources().generic(), amount);
+        } finally {
+            powerHit = false;
+        }
     }
 
     /** The ink sac: a cloud where you are, 2 blocks across, for 5 seconds. */
@@ -242,8 +253,10 @@ public final class WaterPowers {
      * on, another Spawnling who isn't an ally).
      */
     public static boolean suckable(ServerPlayer p, LivingEntity host) {
-        boolean weak = host instanceof SuckerHost h && h.weakSpotAt(p.position());
+        SuckerHost big = bigHost(host);
+        boolean weak = big != null && big.weakSpotAt(p.position());
         if (!TidePoolLife.canSuck(host.getBbHeight(), p.getBbHeight(), weak)) return false;
+        if (big != null) return big.takesSucker(p);
         if (host instanceof MicroSwimmer m) return !m.isMate() && !m.isPuffed() && !m.isLatched() && m.getPassengers().isEmpty();
         if (host instanceof SuckerHost h) return h.takesSucker(p);
         if (host instanceof net.minecraft.world.entity.animal.AbstractFish || host instanceof net.minecraft.world.entity.animal.Squid)
@@ -269,7 +282,7 @@ public final class WaterPowers {
         }
         rides.get().put(p.getUUID(), new Ride(ride.host, t));
         // A ridden swimmer or fish thrashes and bolts to throw you off.
-        if (!(host instanceof Player) && !(host instanceof SuckerHost) && t % 10 == 0) {
+        if (!(host instanceof Player) && bigHost(host) == null && t % 10 == 0) {
             var r = host.getRandom();
             host.setDeltaMovement(host.getDeltaMovement().add((r.nextDouble() - 0.5) * 0.3, (r.nextDouble() - 0.5) * 0.12, (r.nextDouble() - 0.5) * 0.3));
             host.hurtMarked = true;
@@ -282,7 +295,7 @@ public final class WaterPowers {
             if (after == od.growth()) return; // nothing left above their step: no free growth from a friend
             TidePool.set(o, od.withGrowth(after));
             TidePool.syncProgress(o);
-        } else if (host instanceof SuckerHost h) h.suckedBy(p, gain);
+        } else if (bigHost(host) instanceof SuckerHost h) h.suckedBy(p, gain);
         else {
             // It is eating, not a free meal: the host loses health for each gain, and a kill this way pays as any kill.
             powerHit = true;
@@ -307,6 +320,12 @@ public final class WaterPowers {
     /** Whether this Spawnling is riding something with its sucker. */
     public static boolean riding(ServerPlayer p) {
         return rides.get().containsKey(p.getUUID());
+    }
+
+    /** The host's own sucker rules, if it has them (the Old One's fight). */
+    static SuckerHost bigHost(LivingEntity host) {
+        if (host instanceof SuckerHost h) return h;
+        return host instanceof MicroSwimmer m ? m.boss() : null;
     }
 
     /** Something big that a sucker can ride on its own terms (the Old One: its flank, never its weak spots). */

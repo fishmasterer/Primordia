@@ -49,6 +49,7 @@ public final class BossRecovery {
                 c.recovery().blow(e.getEntity(), 0, null);
                 c.recovery().lastLanded = c.level().getGameTime();
                 c.healerMark().landed(e.getEntity());
+                c.rush().struck();
             }
         });
         BossThreat.register();

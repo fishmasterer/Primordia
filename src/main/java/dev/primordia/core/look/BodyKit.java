@@ -108,6 +108,19 @@ public record BodyKit(int index, PartArt art, double size, double wide, Set<Stri
         return group.at(p.x() * side * (head ? size : girth), p.y() * (head ? size : girth), p.z() * size);
     }
 
+    /**
+     * How far the cubes of one bone of the model reach along the body, in model pixels: {front, back} (-Z is toward
+     * the head). {0, 0} if it has none.
+     */
+    public double[] reach(String bone) {
+        double front = Double.MAX_VALUE, back = -Double.MAX_VALUE;
+        for (GeoModel.Cube c : art.geo().bone(bone).map(GeoModel.Bone::cubes).orElse(List.of())) {
+            front = Math.min(front, c.origin().z());
+            back = Math.max(back, c.origin().z() + c.size().z());
+        }
+        return front > back ? new double[]{0, 0} : new double[]{front, back};
+    }
+
     /** Whether the model has this bone to draw. */
     boolean has(String bone) {
         return visible.contains(bone);

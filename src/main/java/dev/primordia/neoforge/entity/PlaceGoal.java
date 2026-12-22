@@ -40,6 +40,10 @@ final class PlaceGoal extends Goal {
         }
         Place place = c.packFight().place();
         LivingEntity owner = c.getOwner();
+        if (DryFeet.keeps(c, boss) && place != Place.RANGE) {
+            placed = false;
+            return place == Place.FAR || c.isInWater() || !c.isWithinMeleeAttackRange(boss); // out of the water first
+        }
         return switch (place) {
             case FLANK, RANGE -> false;
             case FAR -> true;
@@ -83,7 +87,7 @@ final class PlaceGoal extends Goal {
         if (--repath > 0 && !(c.getNavigation().isDone() && c.packFight().place() == Place.CIRCLE)) return;
         repath = REPATH;
         Vec3 to = spot(boss);
-        if (to == null || to.subtract(c.position()).horizontalDistanceSqr() < 1) {
+        if (to == null || to.subtract(c.position()).horizontalDistanceSqr() < (DryFeet.keeps(c, boss) && c.isInWater() ? 0.1 : 1)) {
             c.getNavigation().stop();
             return;
         }
@@ -100,7 +104,8 @@ final class PlaceGoal extends Goal {
             case FAR -> far(boss, owner, dx, dz);
             default -> null;
         };
-        return at == null ? null : boss.position().add(at[0], 0, at[1]);
+        Vec3 spot = at == null ? null : boss.position().add(at[0], 0, at[1]);
+        return DryFeet.keeps(c, boss) ? DryFeet.near(c, spot == null ? boss.position() : spot) : spot;
     }
 
     /** The most hurt of its owner and the packmates falling back, if any is hurt. */

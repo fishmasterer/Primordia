@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "primordia:block/dock_panel"
+    },
+    "facing=east": {
+      "model": "primordia:block/dock_panel",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "primordia:block/dock_panel",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "primordia:block/dock_panel",
+      "y": 270
+    }
+  }
+}
