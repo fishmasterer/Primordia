@@ -27,5 +27,6 @@ public final class PlanetWorldgen {
     public static void register(IEventBus modBus) {
         DENSITY_FUNCTIONS.register(modBus);
         FEATURES.register(modBus);
+        RuntimePlanets.register();
     }
 }

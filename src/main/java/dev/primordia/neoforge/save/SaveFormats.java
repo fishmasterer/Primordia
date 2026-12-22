@@ -163,6 +163,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_galaxy} (Galaxies): the galaxy's size, the stars each team charted and who was first. */
+    public static final Migrations<CompoundTag> GALAXY = Versioned.nbt("galaxy")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_voyage} (Voyage): each town's Launch Pad and each player's ship record. */
     public static final Migrations<CompoundTag> VOYAGE = Versioned.nbt("voyage")
             .step(0, Versioned.introduced())
@@ -190,6 +195,11 @@ public final class SaveFormats {
 
     /** World data {@code primordia_rival_cities} (RivalCityData). */
     public static final Migrations<CompoundTag> RIVAL_CITIES = Versioned.nbt("rival_cities")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_runtime_planets} (RuntimePlanetData): the recipe of every planet made while the server ran. */
+    public static final Migrations<CompoundTag> RUNTIME_PLANETS = Versioned.nbt("runtime_planets")
             .step(0, Versioned.introduced())
             .build();
 
