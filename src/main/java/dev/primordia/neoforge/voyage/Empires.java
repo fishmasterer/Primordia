@@ -581,6 +581,7 @@ public final class Empires {
                 NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.GIFT_GIVEN, empireId));
                 done = true;
             }
+            case "relic_sell", "relic_gift" -> done = RelicHunt.trade(p, town.id(), empireId, e, act.equals("relic_gift"));
             case "ally", "end", "war", "peace" -> {
                 EmpireRules.Ask ask = switch (act) {
                     case "ally" -> EmpireRules.Ask.ALLY;
@@ -671,6 +672,7 @@ public final class Empires {
         t.putString("Stance", r.stance().name());
         t.putBoolean("Trades", EmpireRules.trades(r.stance()) && !Talks.remote(planetId));
         t.putBoolean("Gifts", EmpireRules.takesGifts(e, r.stance()) && !Talks.remote(planetId));
+        t.putString("Trait", e.trait());
         t.putInt("Balance", Money.balance(p));
         t.putInt("Fund", Money.fund(server, town));
         t.putBoolean("Spends", Money.spends(p, town));

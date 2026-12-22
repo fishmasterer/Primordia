@@ -228,6 +228,7 @@ public final class SaveFormats {
             .step(6, SaveFormats::voyageKiln)
             .step(7, SaveFormats::voyageTints)
             .step(8, SaveFormats::voyageCrippled)
+            .step(9, SaveFormats::voyageRelics)
             .build();
 
     /** Chunk attachment {@code primordia:painted_biomes} (Tinting): the biomes a ship painted, by cells four blocks square. */
@@ -385,6 +386,18 @@ public final class SaveFormats {
                 job.putString("From", job.getString("To"));
                 job.putInt("Done", 0);
             }
+        }
+        return in;
+    }
+
+    /** v10 (Spore parity C2): {@code Relics}: each team's relics found with where, the spots it has given up, and the sets that paid. */
+    static CompoundTag voyageRelics(CompoundTag in) {
+        if (!in.contains("Relics")) {
+            CompoundTag r = new CompoundTag();
+            r.put("Found", new CompoundTag());
+            r.put("Spots", new CompoundTag());
+            r.put("Paid", new CompoundTag());
+            in.put("Relics", r);
         }
         return in;
     }

@@ -386,6 +386,13 @@ public class HailScreen extends Screen {
                 button(Tidepool.tr("voyage.envoy.sell"), x, bottom, third, trades && lot && buys, true, () -> send("sell", picked));
                 button(Tidepool.tr("voyage.envoy.sell_all"), x + third + 4, bottom, third, trades && lot && buys, false, () -> send("sellall", picked));
                 button(Tidepool.tr("voyage.envoy.gift"), x + 2 * (third + 4), bottom, w - 2 * (third + 4), data.getBoolean("Gifts") && lot, false, () -> send("gift", picked));
+                // A relic in hand can be sold or given as a rare gift, on a row of its own above.
+                var hand = net.minecraft.client.Minecraft.getInstance().player.getMainHandItem();
+                if (dev.primordia.neoforge.voyage.RelicHunt.RelicItem.id(hand).isPresent()) {
+                    int half = (w - 4) / 2, above = bottom - Tidepool.BUTTON_H - 3;
+                    button(Tidepool.tr("voyage.envoy.relic_sell", Tidepool.money(dev.primordia.core.voyage.Relics.price(data.getString("Trait")))), x, above, half, trades, false, () -> send("relic_sell", ""));
+                    button(Tidepool.tr("voyage.envoy.relic_gift"), x + half + 4, above, w - half - 4, data.getBoolean("Gifts"), false, () -> send("relic_gift", ""));
+                }
                 // The local spice is bought on its own row of the board.
                 List<Row> rows = rows();
                 for (int i = 0; i < rows.size(); i++) {
