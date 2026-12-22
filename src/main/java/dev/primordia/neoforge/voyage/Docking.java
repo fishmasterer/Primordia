@@ -110,7 +110,6 @@ public final class Docking {
             else Notify.bar(p, Notify.Tone.NOTE, "voyage.dock.no_pilot", name);
         } else if (!friends(p, ship, pilot, other)) Notify.bar(p, Notify.Tone.DANGER, "voyage.dock.not_friends");
         else {
-            asked.get().values().removeIf(a -> a.until() < now);
             asked.get().put(other.getUUID(), new Asked(ship.getUUID(), now + ASK));
             Notify.bar(p, Notify.Tone.NOTE, "voyage.dock.asked", name);
             Notify.chat(pilot, Notify.Tone.NEWS, "voyage.dock.asks", p.getGameProfile().getName(), Component.keybind("key.primordia.dock"));
@@ -143,7 +142,7 @@ public final class Docking {
     }
 
     /** Joins two ships: the one whose pilot this is, and one that asked or may be docked to. */
-    private static void dock(ServerPlayer p, ShipEntity mine, ShipEntity other) {
+    public static void dock(ServerPlayer p, ShipEntity mine, ShipEntity other) {
         Optional<String> no = notReady(mine).or(() -> notReady(other));
         if (no.isEmpty() && of(other.getUUID()).isPresent()) no = Optional.of("voyage.dock.taken");
         if (no.isEmpty() && (other.getControllingPassenger() instanceof ServerPlayer q ? !friends(p, mine, q, other) : Voyage.strangerRefusal(p, other).isPresent()))
@@ -201,12 +200,23 @@ public final class Docking {
 
     /** Once a second: ships that can't be docked any more come apart, and both stay loaded while anyone is inside either. */
     private static void second(MinecraftServer server) {
+        int now = server.getTickCount();
+        for (Map.Entry<UUID, Asked> e : List.copyOf(asked.get().entrySet())) {
+            if (e.getValue().until() >= now) continue;
+            asked.get().remove(e.getKey());
+            String name = Jumps.find(server, e.getKey()).map(s -> s.design().name()).orElse(null);
+            if (name != null) Jumps.find(server, e.getValue().by()).filter(s -> s.docked() == 0 && s.getControllingPassenger() instanceof ServerPlayer)
+                    .ifPresent(s -> Notify.bar((ServerPlayer) s.getControllingPassenger(), Notify.Tone.NOTE, "voyage.dock.lapsed", name));
+        }
         for (Link l : List.copyOf(links.get())) {
             ShipEntity a = Jumps.find(server, l.a()).orElse(null), b = Jumps.find(server, l.b()).orElse(null);
             if (a == null || b == null || gap(a, b) > RANGE + 1 || a.work() != null || b.work() != null) {
                 undock(server, l, 0);
                 continue;
             }
+            // A body that was unloaded and came back has a new id, and no mark of its own.
+            a.setDocked(b.getId());
+            b.setDocked(a.getId());
             if (Interiors.anyone(server, l.plotA()) || Interiors.anyone(server, l.plotB()))
                 for (ShipEntity s : List.of(a, b)) Jumps.hold((ServerLevel) s.level(), BlockPos.containing(s.position()));
         }
@@ -215,6 +225,11 @@ public final class Docking {
     /** A ship is about to be no more: what is docked to it lets go. */
     static void gone(ShipEntity ship) {
         of(ship.getUUID()).ifPresent(l -> undock(ship.getServer(), l, l.a().equals(ship.getUUID()) ? l.plotA() : l.plotB()));
+    }
+
+    /** A ship is about to be taken elsewhere, by a pad or into the hangar: guests go back at once. */
+    static void apart(ShipEntity ship) {
+        of(ship.getUUID()).ifPresent(l -> undock(ship.getServer(), l, 0));
     }
 
     // ---- the hatch --------------------------------------------------------------------------------------------

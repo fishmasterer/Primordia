@@ -434,7 +434,7 @@ public class ShipEntity extends LivingEntity {
         return entityData.get(DATA_DOCKED);
     }
 
-    void setDocked(int other) {
+    public void setDocked(int other) {
         entityData.set(DATA_DOCKED, other);
     }
 

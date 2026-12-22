@@ -99,7 +99,7 @@ public enum Shot {
     }
 
     /** Ticks of warning. */
-    public int tell() { return kind.weight.tell; }
+    public int tell() { return kind.weight.tell(MoveRules.Tempo.TAME); }
 
     /** A hit taken in a heavy tell spoils the shot. */
     public static boolean spoiledBy(Kind k, double damage) { return isShot(k) && k.weight == Weight.HEAVY && damage > 0; }

@@ -82,6 +82,7 @@ Not inside: a Town Hall, portals, and a place to wake up (beds and anchors work 
 | --- | --- | --- |
 | The ship is wrecked | put at the wreck, with slow falling over a planet | what containers held falls at the wreck; blocks stay and are there again when the ship is made again. Item frames, armour stands and chest carts keep what they hold |
 | Two docked ships come apart | guests who came by the hatch are put back in their own collar; if their own ship is gone they stay as guests | |
+| A pad calls a docked ship away | guests are put back in their own collar | |
 | It would go to the hangar | refused while anyone is inside | stay |
 | It is scrapped | refused | refused while a block, a creature or a thing is left inside |
 | It is refitted | redrawn round them; put by the door if their room is gone | refused if the change would touch them |

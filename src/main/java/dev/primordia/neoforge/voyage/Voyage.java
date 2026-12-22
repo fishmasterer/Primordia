@@ -646,6 +646,7 @@ public final class Voyage {
 
     /** Brings a body to a pad. Riders get off first; a body in another dimension is remade at the pad with its cargo. */
     public static void recall(ShipEntity ship, ServerLevel level, BlockPos pos) {
+        Docking.apart(ship);
         ship.ejectPassengers();
         if (ship.level() == level) {
             ship.teleportTo(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);

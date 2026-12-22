@@ -3823,6 +3823,7 @@
   "primordia.msg.voyage.dock.no_pilot": "Nobody is at the helm of %s to agree.",
   "primordia.msg.voyage.dock.taken": "%s is docked to another ship.",
   "primordia.msg.voyage.dock.asked": "Asked %s to dock.",
+  "primordia.msg.voyage.dock.lapsed": "%s didn't answer.",
   "primordia.msg.voyage.dock.asks": "%s asks to dock. Press %s to agree.",
   "primordia.msg.voyage.dock.docked": "Docked to %s. Use the hatch in the collar to cross.",
   "primordia.msg.voyage.dock.undocked": "Undocked from %s.",

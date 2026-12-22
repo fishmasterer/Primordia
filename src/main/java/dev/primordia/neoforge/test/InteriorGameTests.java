@@ -5,6 +5,7 @@ import dev.primordia.core.voyage.ShipMesh;
 import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.ship.ModuleKind;
 import dev.primordia.core.voyage.ship.Rooms;
+import dev.primordia.core.voyage.ship.ShipClass;
 import dev.primordia.core.voyage.ship.ShipCost;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.neoforge.Primordia;
@@ -419,6 +420,18 @@ public class InteriorGameTests {
             Interiors.enter(p, w.a);
             Interiors.enter(friend, w.b);
             int own = record(p).plot(), over = record(friend).plot();
+            // A mark that was lost with an unloaded body comes back.
+            w.b.setDocked(0);
+            Docking.forTestsSecond(p.server);
+            helper.assertTrue(w.b.docked() == w.a.getId(), "Marked as docked again");
+            // A recall takes them apart and the guest is home at once.
+            Interiors.forTestsUse(p, Rooms.Piece.HATCH);
+            Vec3 spot = w.b.position();
+            Voyage.recall(w.b, w.y.level, w.b.blockPosition().above(2));
+            helper.assertTrue(inside(p, own) && w.a.docked() == 0 && w.b.docked() == 0, "A recalled ship is let go and its guest is home");
+            w.b.setPos(spot);
+            Docking.dock(p, w.a, w.b);
+            helper.assertTrue(w.b.docked() == w.a.getId(), "Docked again");
             Interiors.forTestsUse(p, Rooms.Piece.HATCH);
             helper.assertTrue(inside(p, over) && inside(friend, over), "Both in the friend's ship");
             // The ship they are in is wrecked: the guest goes home, its own crew stands at the wreck.
@@ -456,7 +469,10 @@ public class InteriorGameTests {
         try {
             helper.assertTrue(Interiors.enter(w.p, w.a), "In");
             ServerLevel in = rooms(w.p);
-            Rooms.Shell shell = Rooms.of(collared());
+            // One of every room there is.
+            ShipLayout all = with(with(collared(), "engine_station", Rooms.Piece.CONSOLE), "hold", Rooms.Piece.BAY);
+            Interiors.forTestsRoom(w.p, record(w.p).plot(), all);
+            Rooms.Shell shell = Rooms.of(all);
             Rooms.Corner c = Rooms.corner(record(w.p).plot());
             for (double[] body : new double[][]{{0.3, 0.5}, {0.9, 2.5}}) {
                 java.util.Deque<BlockPos> next = new java.util.ArrayDeque<>();
@@ -474,7 +490,7 @@ public class InteriorGameTests {
                     }
                 }
                 String who = "A body " + body[1] + " high";
-                for (Rooms.Piece piece : new Rooms.Piece[]{Rooms.Piece.HELM, Rooms.Piece.HATCH, Rooms.Piece.DOOR, Rooms.Piece.DISPLAY}) {
+                for (Rooms.Piece piece : new Rooms.Piece[]{Rooms.Piece.HELM, Rooms.Piece.HATCH, Rooms.Piece.DOOR, Rooms.Piece.DISPLAY, Rooms.Piece.CONSOLE, Rooms.Piece.BAY}) {
                     helper.assertTrue(shell.pieces().entrySet().stream().filter(e -> e.getValue() == piece).anyMatch(e -> {
                         Vec3 mid = Vec3.atCenterOf(new BlockPos(c.x() + e.getKey().x(), c.y() + e.getKey().y(), c.z() + e.getKey().z()));
                         return been.stream().anyMatch(b -> Vec3.atBottomCenterOf(b).add(0, body[1] * 0.85, 0).distanceTo(mid) < 3);
@@ -488,6 +504,16 @@ public class InteriorGameTests {
             w.cleanUp();
         }
         helper.succeed();
+    }
+
+    /** A design with one more module, put in the first place where its room can be walked to. */
+    private static ShipLayout with(ShipLayout d, String module, Rooms.Piece piece) {
+        for (int y = 0; y < ShipClass.C.high; y++) for (int z = 0; z < ShipClass.C.length; z++) for (int x = 0; x < ShipClass.C.wide; x++) {
+            if (d.at(x, y, z).isPresent()) continue;
+            ShipLayout more = d.place(new ShipLayout.Placed(module, x, y, z));
+            if (Rooms.of(more).pieces().containsValue(piece) && more.modules().size() > d.modules().size()) return more;
+        }
+        throw new IllegalStateException("Nowhere for a " + module);
     }
 
     private static AABB room(BlockPos at, double[] body) {
