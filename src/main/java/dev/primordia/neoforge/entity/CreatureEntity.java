@@ -2849,6 +2849,16 @@ public class CreatureEntity extends TamableAnimal {
             setGenome(herd.genome != null ? herd.genome : herd.slot >= 0 ? WildSpawns.designForSlot(level.getLevel(), from,
                     herd.seed, herd.slot, herd.playerDesigns)
                     : WildSpawns.designFor(level.getLevel(), from, herd.seed));
+            // A wild species grows with whoever is nearest: a new player meets its plain first generation, and the
+            // whole design only at the top level (core Generations). Other players' designs and alien planets' own
+            // creatures are met as they were made, and so is everything where nobody is about.
+            if ((reason == MobSpawnType.NATURAL || reason == MobSpawnType.CHUNK_GENERATION)
+                    && dev.primordia.core.wild.WildDesigns.WILD.equals(genome.author())
+                    && !(level.getLevel() instanceof dev.primordia.neoforge.worldgen.PlanetLevel)
+                    && level.getLevel().getNearestPlayer(getX(), getY(), getZ(), -1, false) instanceof net.minecraft.server.level.ServerPlayer near) {
+                setGenome(dev.primordia.core.wild.Generations.at(genome, dev.primordia.neoforge.data.Evolution.get(near).level(),
+                        dev.primordia.neoforge.data.PartDataLoader.INSTANCE));
+            }
             if ((reason == MobSpawnType.NATURAL || reason == MobSpawnType.CHUNK_GENERATION)
                     && herd.members == dev.primordia.core.progress.StageGoals.ALPHA_HERD_SIZE) {
                 makeAlpha(WildSpawns.nativeParts(level instanceof net.minecraft.server.level.ServerLevel sl

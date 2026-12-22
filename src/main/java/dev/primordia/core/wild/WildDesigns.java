@@ -165,7 +165,7 @@ public final class WildDesigns {
         // Too big for the limits: shrink the body and parts a few times before dropping extras.
         for (int i = 0; i < 4 && !valid(g, lookup); i++) g = shrunk(g);
         while (!valid(g, lookup) && g.parts().size() > 1) g = g.withParts(g.parts().subList(0, g.parts().size() - 1));
-        return sculpted(g, body, climate, lookup);
+        return sculpted(g, body, climate, lookup, pool);
     }
 
     /** The second body of each plan: a mammal, bird, amphibian or insect beside the plan's first, so one plan is two kinds of animal. */
@@ -231,33 +231,52 @@ public final class WildDesigns {
         return best;
     }
 
+    /** How many extras (wings, arms, details) a whole sculpted design wears. */
+    public static final int FULL_EXTRAS = 4;
+
     /**
      * The species in its plan's sculpted body, where one is drawn and it still fits: the body is only a look (it has
      * no stats and costs nothing), added last and without a draw, so a species keeps everything else it had.
      * It is drawn for the plan's middle length and girth, and sized to this species from there.
      */
-    static Genome sculpted(Genome g, BodyPlan body, Climate climate, PartLookup lookup) {
+    static Genome sculpted(Genome g, BodyPlan body, Climate climate, PartLookup lookup, List<PartDefinition> pool) {
         PartDefinition kit = lookup.get(kitOf(body, g, lookup)).orElse(null);
         if (kit == null) return g;
         double length = (body.minLength() + body.maxLength()) / 2, radius = 0;
         for (double r : body.radii()) radius = Math.max(radius, r);
         double size = Math.max(0.5, Math.min(1.5, g.spineLength() / length));
         double wide = Math.max(PartShape.MIN_WIDTH, Math.min(PartShape.MAX_WIDTH, g.maxRadius() / radius / size));
-        // A sculpted body keeps what it moves, eats and sees with, and up to three extras: one of each kind (wings,
-        // arms, a detail), since two crests or two pairs of wings on one back is the heap that hides a body.
+        // A sculpted body keeps what it moves, eats and sees with, and up to four extras: wings, arms and two
+        // details, since three crests or two pairs of wings on one back is the heap that hides a body.
         // Shapes for a box head or torso and ears have nothing to sit on.
         List<PartPlacement> parts = new ArrayList<>();
-        java.util.Set<PartSlot> worn = new java.util.HashSet<>();
+        java.util.Map<PartSlot, Integer> worn = new java.util.HashMap<>();
+        int extras = 0;
         for (PartPlacement p : g.parts()) {
             PartDefinition d = lookup.get(p.partId()).orElse(null);
             if (d == null) continue;
             boolean needed = d.slot().isLocomotion() || d.slot().is(PartSlot.MOUTH) || d.slot().is(PartSlot.EYES);
             boolean extra = !needed && !d.slot().is(PartSlot.BODY) && !d.id().contains(":ears_");
-            if (needed || (extra && worn.size() < 3 && worn.add(d.slot()))) parts.add(p);
+            boolean room = extra && extras < FULL_EXTRAS && worn.getOrDefault(d.slot(), 0) < (d.slot().is(PartSlot.DETAIL) ? 2 : 1);
+            if (room) { worn.merge(d.slot(), 1, Integer::sum); extras++; }
+            if (needed || room) parts.add(p);
         }
         parts.add(new PartPlacement(kit.id(), 0.5, 0, Vec3.ZERO, size, false, PartShape.DEFAULT.withWidth(wide)));
         Genome dressed = g.withParts(parts);
         if (!valid(dressed, lookup)) return g;
+        // A whole design has four extras, so that each generation of a species (Generations) has one more to show
+        // than the last: where the draw gave it fewer, it takes details of its own land, set apart along the back.
+        List<PartDefinition> spare = pool.stream().filter(d -> d.slot().is(PartSlot.DETAIL) && !d.id().contains(":ears_")
+                && parts.stream().noneMatch(p -> p.partId().equals(d.id()))).sorted(Comparator.comparing(PartDefinition::id)).toList();
+        double[] spots = {0.3, 0.62, 0.9, 0.45};
+        for (int i = 0, from = Math.floorMod(g.id().hashCode() >> 11, Math.max(1, spare.size())); i < spare.size() && extras < FULL_EXTRAS; i++) {
+            Genome more = GenomeEdits.addPart(dressed, spare.get((from + i) % spare.size()));
+            int e = more.parts().size() - 1;
+            more = GenomeEdits.setPart(more, e, GenomeEdits.withSeg(more.parts().get(e), spots[extras % spots.length]));
+            if (!valid(more, lookup)) continue;
+            dressed = more;
+            extras++;
+        }
         // And a coat picked for a sculpted hide, the species' own for good, which its climate then pales or sands.
         List<Paint> coats = Coats.HOME.get(kindOf(kit.id()));
         Paint coat = climate.coat(coats.get(Math.floorMod(g.id().hashCode(), coats.size())));
@@ -266,11 +285,16 @@ public final class WildDesigns {
     }
 
     private static Genome shrunk(Genome g) {
+        return sized(g, 0.9, 0.85, 0.8);
+    }
+
+    /** A body grown or shrunk whole: its length and parts by {@code by}, its girth by {@code girth} and its arch by {@code arch}. */
+    static Genome sized(Genome g, double by, double girth, double arch) {
         List<SpineSegment> spine = new ArrayList<>();
-        for (SpineSegment s : g.segments()) spine.add(new SpineSegment(s.t(), s.radius() * 0.85, s.pitchDeg() * 0.8, s.depth()));
+        for (SpineSegment s : g.segments()) spine.add(new SpineSegment(s.t(), s.radius() * girth, s.pitchDeg() * arch, s.depth()));
         List<PartPlacement> parts = new ArrayList<>();
-        for (PartPlacement p : g.parts()) parts.add(GenomeEdits.withScale(p, p.scale() * 0.9));
-        return new Genome(g.format(), g.id(), g.name(), g.author(), spine, g.spineLength() * 0.9, parts,
+        for (PartPlacement p : g.parts()) parts.add(GenomeEdits.withScale(p, p.scale() * by));
+        return new Genome(g.format(), g.id(), g.name(), g.author(), spine, g.spineLength() * by, parts,
                 g.paint(), g.generation(), g.dnaSpent(), g.build());
     }
 
