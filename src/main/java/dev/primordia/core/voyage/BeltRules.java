@@ -3,7 +3,7 @@ package dev.primordia.core.voyage;
 import java.util.Optional;
 
 /**
- * The ship's tool belt (Galaxy design, phase 5): how many tools a hull carries, what each costs to use, who aboard may
+ * The ship's tool belt (Galaxy design, phase 5): what each tool costs to use, who aboard may
  * use it, and how the tank fills again. Pure; the game side is {@code neoforge.voyage.ShipTools}.
  *
  * <p>Energy is counted in whole units, which hops cost, and hundredths of a unit, which tools cost.
@@ -13,17 +13,8 @@ public final class BeltRules {
 
     /** Hundredths in one unit of energy. */
     public static final int UNIT = 100;
-    /** The longest belt any hull has. A keyboard has nine number keys, so no belt goes past them. */
-    public static final int MAX_SLOTS = 8;
-
-    /** How many tools a hull's belt holds. */
-    public static int slots(Hull h) {
-        return switch (h) {
-            case DART -> 4;
-            case HAULER -> 6;
-            case ARK -> 8;
-        };
-    }
+    /** The longest belt a ship can have: a slot for each number key. */
+    public static final int MAX_SLOTS = dev.primordia.core.voyage.ship.ShipStats.MAX_BELT;
 
     // ---- what each tool costs ---------------------------------------------------------------------------------
 

@@ -1,0 +1,73 @@
+package dev.primordia.core.voyage.ship;
+
+import com.google.gson.JsonParser;
+import dev.primordia.core.content.ContentRegistry;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * Every ship module there is. The mod's own files are the built-in entries, so a ship has its numbers before any world
+ * is open; datapacks add to them or replace them through the content pipeline.
+ *
+ * <p>In layouts and share codes a module of this mod goes by its short id ({@code cockpit}), any other by its whole one.
+ */
+public final class Modules {
+    private Modules() {}
+
+    private static final String NAMESPACE = "primordia:";
+
+    /** The mod's own module files, in the order the Shipyard lists them. */
+    public static final List<String> BUNDLED = List.of("cockpit", "cab", "bridge", "cabin", "bay_door", "hold", "deep_hold", "pen",
+            "reactor", "twin_reactor", "star_drive", "sprint_drive", "far_drive", "deep_drive", "wormhole_key", "ember_engine", "twin_ember",
+            "gale_engine", "tank", "long_tank", "light_tank", "ward_shield", "hardpoint", "tool_mount", "landing_gear", "wing", "fin", "nose",
+            "plate", "truss", "plating", "afterburner", "fuel_scoop", "cargo_magnet", "floodlight");
+
+    public static final ContentRegistry<ModuleVariant> REGISTRY = new ContentRegistry<>("ship_modules");
+    private static final AtomicInteger VERSION = new AtomicInteger();
+
+    static {
+        for (String id : BUNDLED) REGISTRY.builtin(NAMESPACE + id, bundled(id));
+        REGISTRY.onChange(r -> VERSION.incrementAndGet());
+    }
+
+    private static ModuleVariant bundled(String id) {
+        try (InputStream in = Modules.class.getResourceAsStream("/data/primordia/ship_modules/" + id + ".json")) {
+            if (in == null) throw new IllegalStateException("No ship module file for " + id);
+            return ModuleVariant.read(JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** Goes up each time the modules are loaded again: whatever was worked out from them is then stale. */
+    public static int version() {
+        return VERSION.get();
+    }
+
+    /** The module with this short or whole id, or empty for one that isn't there (its datapack is gone). */
+    public static Optional<ModuleVariant> get(String id) {
+        return REGISTRY.get(id.indexOf(':') < 0 ? NAMESPACE + id : id);
+    }
+
+    /** The id as layouts keep it. */
+    public static String shortId(String id) {
+        return id.startsWith(NAMESPACE) ? id.substring(NAMESPACE.length()) : id;
+    }
+
+    /** Every module's short id, the mod's own first. */
+    public static List<String> ids() {
+        return REGISTRY.all().keySet().stream().map(Modules::shortId).toList();
+    }
+
+    public static Map<String, ModuleVariant> all() {
+        return REGISTRY.all();
+    }
+}

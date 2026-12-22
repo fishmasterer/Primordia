@@ -1,13 +1,24 @@
 package dev.primordia.core.voyage;
 
+import dev.primordia.core.voyage.ship.ModuleKind;
+import dev.primordia.core.voyage.ship.ModuleSkin;
+import dev.primordia.core.voyage.ship.ModuleVariant;
+import dev.primordia.core.voyage.ship.Modules;
+import dev.primordia.core.voyage.ship.ShipLayout;
+import dev.primordia.core.voyage.ship.ShipLayout.Placed;
+
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
- * A ship's model (Sky's pick, 17 Dec: option B, a white hull with trim in your species colour, drawn the way a
- * Cobblemon model sits next to vanilla). Boxes in pixels, 16 to a block, each face given its own place on the hull's
- * texture ({@code textures/entity/ship/<hull>.png}, painted by {@code tools/ship-preview/paint.py} from
- * {@link #faces}). Trim faces are painted grey and tinted with the owner's species colour when drawn.
+ * A ship's model, put together from its modules (Sky's pick, 17 Dec: option B, a white hull with trim in your species
+ * colour, drawn the way a Cobblemon model sits next to vanilla). Boxes in pixels, 16 to a block. Each module's faces have
+ * their own place on one texture ({@link ModuleSkin}); tools from the belt are drawn on their mounts from the parts texture
+ * ({@code textures/entity/ship/parts.png}, painted by {@code tools/ship-preview/paint.py} from {@link #partFaces}).
+ * Trim faces are painted grey and tinted with the owner's species colour when drawn.
  *
  * <p>Rig space as the vehicles': +z forward, +y up, x to the right, the origin on the ground under the middle.
  */
@@ -35,154 +46,163 @@ public final class ShipMesh {
      */
     public record Face(Box box, char side, float[][] corners, int w, int h, int u, int v) {}
 
-    /** The texture is this wide; its height is {@link #atlasHeight}. */
+    /** The textures are this wide. */
     public static final int ATLAS_W = 256;
 
-    /** Half length, half width (wing tip to wing tip) and the height of the seats, in blocks. */
-    public record Frame(double hl, double hw, double deck) {}
+    // ---- a ship from its modules -------------------------------------------------------------------------------
 
-    public static Frame frame(Hull h) {
-        return switch (h) {
-            case DART -> new Frame(1.4, 1.25, 0.85);
-            case HAULER -> new Frame(1.8, 1.4, 0.9);
-            case ARK -> new Frame(2.0, 1.55, 0.9);
-        };
-    }
+    /** Half length and half width in blocks, and the height from the ground to the top. */
+    public record Frame(double hl, double hw, double high) {}
 
-    /** Where a seat is, in blocks of rig space: the pilot under the canopy, then pairs behind. */
-    public static double[] seat(Hull h, int seat) {
-        Frame f = frame(h);
-        double pilotZ = switch (h) {
-            case DART -> 0.35;
-            case HAULER -> 0.75;
-            case ARK -> 0.95;
-        };
-        if (seat == 0) return new double[]{0, f.deck(), pilotZ};
-        int row = (seat + 1) / 2;
-        return new double[]{seat % 2 == 1 ? -0.3 : 0.3, f.deck(), pilotZ - row * 0.8};
-    }
+    /**
+     * A ship ready to draw.
+     *
+     * @param faces  the modules, on {@link ModuleSkin}'s texture
+     * @param tools  the belt's tools on their mounts, on the parts texture
+     * @param seats  where each seat is, in blocks of rig space, the pilot's first
+     * @param origin where the corner of cell 0, 0, 0 sits, in pixels of rig space
+     */
+    public record Model(List<Face> faces, List<Face> tools, Frame frame, double[][] seats, float[] origin) {}
 
-    // ---- the models -----------------------------------------------------------------------------------------
+    private record Key(ShipLayout layout, int version) {}
 
-    public static List<Box> boxes(Hull h) {
-        List<Box> b = new ArrayList<>();
-        switch (h) {
-            case DART -> dart(b);
-            case HAULER -> hauler(b);
-            case ARK -> ark(b);
+    /** The ships drawn lately; a ship's model never changes, so any thread may use one. */
+    private static final Map<Key, Model> MODELS = new LinkedHashMap<>(32, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Key, Model> e) {
+            return size() > 64;
         }
-        return b;
+    };
+
+    /** A layout's model, worked out once for each layout. Names and paint don't change it. */
+    public static Model model(ShipLayout l) {
+        Key k = new Key(new ShipLayout("", l.modules(), l.belt(), ShipLayout.STOCK, ShipLayout.STOCK), Modules.version());
+        synchronized (MODELS) {
+            Model m = MODELS.get(k);
+            if (m == null) MODELS.put(k, m = build(l));
+            return m;
+        }
     }
 
-    static void box(List<Box> out, float x0, float y0, float z0, float x1, float y1, float z1, Mat m) {
-        out.add(new Box(x0, y0 + 1, z0, x1, y1 + 1, z1, m)); // +1: the feet stand on the ground
+    private static Model build(ShipLayout l) {
+        ModuleSkin skin = ModuleSkin.current();
+        List<Face> faces = new ArrayList<>(), tools = new ArrayList<>();
+        for (Placed p : l.modules()) for (Face f : skin.faces(p.id())) faces.add(placed(f, p));
+        mounted(l).forEach((p, on) -> {
+            for (int i = 0; i < on.size(); i++) for (Face f : onMount(on.get(i), p, i)) tools.add(placed(f, p));
+        });
+        float[] lo = {1e9f, 1e9f, 1e9f}, hi = {-1e9f, -1e9f, -1e9f};
+        for (List<Face> some : List.of(faces, tools)) for (Face f : some) for (float[] c : f.corners()) for (int k = 0; k < 3; k++) {
+            lo[k] = Math.min(lo[k], c[k]);
+            hi[k] = Math.max(hi[k], c[k]);
+        }
+        if (faces.isEmpty()) {
+            lo = new float[]{0, 0, 0};
+            hi = new float[]{ShipLayout.WIDE * ShipLayout.PIXELS, ShipLayout.PIXELS, ShipLayout.LONG * ShipLayout.PIXELS};
+        }
+        float[] origin = {-(lo[0] + hi[0]) / 2, -lo[1], -(lo[2] + hi[2]) / 2};
+        return new Model(moved(faces, origin), moved(tools, origin),
+                new Frame((hi[2] - lo[2]) / 32.0, (hi[0] - lo[0]) / 32.0, (hi[1] - lo[1]) / 16.0), seats(l, origin), origin);
     }
 
-    /** Both sides: a box given for the right (+x), mirrored to the left. */
-    static void pair(List<Box> out, float x0, float y0, float z0, float x1, float y1, float z1, Mat m) {
-        box(out, x0, y0, z0, x1, y1, z1, m);
-        box(out, -x1, y0, z0, -x0, y1, z1, m);
+    /** A spot in a module's cell, once the module is flipped, turned and put in its place, in pixels from the grid's corner. */
+    private static float[] spot(Placed p, float x, float y, float z) {
+        float half = ShipLayout.PIXELS / 2f, dx = (p.flip() ? ShipLayout.PIXELS - x : x) - half, dz = z - half;
+        for (int i = 0; i < p.turn(); i++) {
+            float was = dx;
+            dx = dz;
+            dz = -was;
+        }
+        return new float[]{p.x() * ShipLayout.PIXELS + half + dx, p.y() * ShipLayout.PIXELS + y, p.z() * ShipLayout.PIXELS + half + dz};
     }
 
-    static void dart(List<Box> b) {
-        // Fuselage, stepped down to a rounded nose.
-        box(b, -7, 4, -16, 7, 13, 12, Mat.HULL);
-        box(b, -6, 5, 12, 6, 12, 17, Mat.HULL);
-        box(b, -5, 6, 17, 5, 11, 21, Mat.HULL);
-        box(b, -3, 7, 21, 3, 10, 23, Mat.TRIM);
-        box(b, -5, 2, -12, 5, 4, 14, Mat.TRIM);
-        pair(b, 7, 8, -14, 7.05f, 10, 11, Mat.TRIM); // side stripes
-        // Canopy on a trim frame.
-        box(b, -5, 13, 0, 5, 15, 12, Mat.TRIM);
-        box(b, -4, 15, 1, 4, 19, 10, Mat.GLASS);
-        box(b, -3, 15, 10, 3, 17, 12, Mat.GLASS);
-        // The Star Core on the back deck.
-        box(b, -4, 13, -12, 4, 15, -2, Mat.TRIM);
-        box(b, -2, 15, -9, 2, 19, -5, Mat.CORE);
-        // Swept wings with upturned tips, engines under them, three legs.
-        pair(b, 7, 7, -12, 15, 9, 2, Mat.HULL);
-        pair(b, 15, 7, -13, 20, 9, -4, Mat.TRIM);
-        pair(b, 18, 9, -13, 20, 14, -8, Mat.TRIM);
-        pair(b, 6, 4, -20, 12, 10, -6, Mat.ENGINE);
-        pair(b, 7, 5, -21, 11, 9, -20, Mat.GLOW);
-        pair(b, 4, 0, -10, 6, 4, -8, Mat.ENGINE);
-        pair(b, 4, -1, -11, 7, 0, -7, Mat.ENGINE);
-        box(b, -1, 0, 8, 1, 2, 10, Mat.ENGINE);
-        box(b, -2, -1, 7, 2, 0, 11, Mat.ENGINE);
-        // Tail fin.
-        box(b, -1, 13, -16, 1, 21, -10, Mat.TRIM);
-        box(b, -1, 21, -16, 1, 23, -13, Mat.TRIM);
+    private static final String SIDES = "nesw";
+
+    private static Face placed(Face f, Placed p) {
+        float[][] c = new float[4][];
+        for (int k = 0; k < 4; k++) c[k] = spot(p, f.corners()[k][0], f.corners()[k][1], f.corners()[k][2]);
+        char side = f.side();
+        if (p.flip()) side = side == 'e' ? 'w' : side == 'w' ? 'e' : side;
+        int at = SIDES.indexOf(side);
+        // A turn to the right takes the front (s) to the right (e), and that to the back (n).
+        if (at >= 0) side = SIDES.charAt(Math.floorMod(at - p.turn(), 4));
+        return new Face(f.box(), side, c, f.w(), f.h(), f.u(), f.v());
     }
 
-    static void hauler(List<Box> b) {
-        // A longer, deeper body with a cargo bay behind the cab.
-        box(b, -8, 4, -24, 8, 15, 10, Mat.HULL);
-        box(b, -7, 5, 10, 7, 13, 16, Mat.HULL);
-        box(b, -6, 6, 16, 6, 12, 21, Mat.HULL);
-        box(b, -4, 7, 21, 4, 11, 23, Mat.TRIM);
-        box(b, -6, 2, -20, 6, 4, 14, Mat.TRIM);
-        pair(b, 8, 9, -22, 8.05f, 11, 9, Mat.TRIM);
-        box(b, -6, 15, 4, 6, 17, 14, Mat.TRIM);
-        box(b, -5, 17, 5, 5, 21, 12, Mat.GLASS);
-        box(b, -4, 17, 12, 4, 19, 14, Mat.GLASS);
-        // The bay: a raised hold with doors.
-        box(b, -7, 15, -22, 7, 22, 0, Mat.HULL);
-        pair(b, 7, 16, -20, 7.05f, 21, -2, Mat.TRIM);
-        box(b, -5, 22, -18, 5, 23, -4, Mat.TRIM);
-        box(b, -2, 23, -14, 2, 27, -10, Mat.CORE);
-        // Short wings, big engines, four legs.
-        pair(b, 8, 8, -16, 14, 10, -2, Mat.HULL);
-        pair(b, 14, 8, -17, 18, 10, -8, Mat.TRIM);
-        pair(b, 4, 4, -30, 11, 11, -24, Mat.ENGINE);
-        pair(b, 5, 5, -31, 10, 10, -30, Mat.GLOW);
-        pair(b, 5, 0, -18, 7, 4, -16, Mat.ENGINE);
-        pair(b, 5, -1, -19, 8, 0, -15, Mat.ENGINE);
-        pair(b, 5, 0, 6, 7, 4, 8, Mat.ENGINE);
-        pair(b, 5, -1, 5, 8, 0, 9, Mat.ENGINE);
+    private static List<Face> moved(List<Face> faces, float[] by) {
+        List<Face> out = new ArrayList<>(faces.size());
+        for (Face f : faces) {
+            float[][] c = new float[4][];
+            for (int k = 0; k < 4; k++) c[k] = new float[]{f.corners()[k][0] + by[0], f.corners()[k][1] + by[1], f.corners()[k][2] + by[2]};
+            out.add(new Face(f.box(), f.side(), c, f.w(), f.h(), f.u(), f.v()));
+        }
+        return List.copyOf(out);
     }
 
-    static void ark(List<Box> b) {
-        // The widest body: a long cabin with two canopies.
-        box(b, -9, 4, -26, 9, 14, 14, Mat.HULL);
-        box(b, -8, 5, 14, 8, 13, 20, Mat.HULL);
-        box(b, -6, 6, 20, 6, 12, 25, Mat.HULL);
-        box(b, -4, 7, 25, 4, 11, 27, Mat.TRIM);
-        box(b, -7, 2, -22, 7, 4, 18, Mat.TRIM);
-        pair(b, 9, 8, -24, 9.05f, 10, 13, Mat.TRIM);
-        box(b, -6, 14, 6, 6, 16, 18, Mat.TRIM);
-        box(b, -5, 16, 7, 5, 20, 16, Mat.GLASS);
-        box(b, -4, 16, 16, 4, 18, 18, Mat.GLASS);
-        box(b, -7, 14, -16, 7, 16, 4, Mat.TRIM);
-        box(b, -6, 16, -15, 6, 20, 3, Mat.GLASS);
-        box(b, -4, 14, -24, 4, 16, -18, Mat.TRIM);
-        box(b, -2, 16, -23, 2, 20, -19, Mat.CORE);
-        // Long swept wings, four engines, a twin tail, four legs.
-        pair(b, 9, 7, -18, 18, 9, 0, Mat.HULL);
-        pair(b, 18, 7, -19, 24, 9, -8, Mat.TRIM);
-        pair(b, 22, 9, -19, 24, 14, -13, Mat.TRIM);
-        pair(b, 5, 4, -32, 10, 10, -26, Mat.ENGINE);
-        pair(b, 6, 5, -33, 9, 9, -32, Mat.GLOW);
-        pair(b, 13, 4, -24, 17, 8, -16, Mat.ENGINE);
-        pair(b, 14, 5, -25, 16, 7, -24, Mat.GLOW);
-        pair(b, 6, 14, -26, 8, 21, -20, Mat.TRIM);
-        pair(b, 5, 0, -18, 7, 4, -16, Mat.ENGINE);
-        pair(b, 5, -1, -19, 8, 0, -15, Mat.ENGINE);
-        pair(b, 5, 0, 10, 7, 4, 12, Mat.ENGINE);
-        pair(b, 5, -1, 9, 8, 0, 13, Mat.ENGINE);
+    /**
+     * Which tools show where: weapons on hardpoints and other tools on tool mounts first, then on whatever mount is left, and
+     * the last two under the cockpit, whose belt slots they use. The Ward shield is a module already.
+     */
+    static Map<Placed, List<ShipPart>> mounted(ShipLayout l) {
+        List<ShipPart> left = new ArrayList<>(l.belt());
+        left.remove(ShipPart.WARD_SHIELD);
+        Map<Placed, List<ShipPart>> out = new LinkedHashMap<>();
+        List<Placed> guns = new ArrayList<>(l.of(ModuleKind.HARDPOINT)), mounts = new ArrayList<>(l.of(ModuleKind.TOOL_MOUNT));
+        for (boolean weapon : new boolean[]{true, false}) {
+            List<Placed> free = weapon ? guns : mounts;
+            for (ShipPart t : List.copyOf(left)) if (BeltRules.tool(t).weapon() == weapon && !free.isEmpty() && left.remove(t)) out.put(free.remove(0), List.of(t));
+        }
+        guns.addAll(mounts);
+        while (!left.isEmpty() && !guns.isEmpty()) out.put(guns.remove(0), List.of(left.remove(0)));
+        if (!left.isEmpty()) l.of(ModuleKind.COCKPIT).stream().findFirst().ifPresent(c -> out.put(c, left.subList(0, Math.min(2, left.size()))));
+        return out;
+    }
+
+    /** A tool's faces in its mount's cell: out of the front of a hardpoint, under a tool mount, or under a cockpit's side. */
+    private static List<Face> onMount(ShipPart tool, Placed mount, int nth) {
+        List<Face> own = partFaces(tool).stream().filter(f -> f.box().x0() + f.box().x1() >= 0).toList(); // one of a pair
+        float[] lo = {1e9f, 1e9f, 1e9f}, hi = {-1e9f, -1e9f, -1e9f};
+        for (Face f : own) for (float[] c : f.corners()) for (int k = 0; k < 3; k++) {
+            lo[k] = Math.min(lo[k], c[k]);
+            hi[k] = Math.max(hi[k], c[k]);
+        }
+        ModuleKind kind = mount.variant().map(ModuleVariant::kind).orElse(ModuleKind.STRUCTURE);
+        float mx = -(lo[0] + hi[0]) / 2, mz = -(lo[2] + hi[2]) / 2;
+        return moved(own, switch (kind) {
+            case HARDPOINT -> new float[]{mx + 8, 7 - (lo[1] + hi[1]) / 2, 6 - lo[2]};
+            case TOOL_MOUNT -> new float[]{mx + 8, 9 - hi[1], mz + 8};
+            default -> new float[]{mx + (nth == 0 ? 3.5f : 12.5f), 2 - hi[1], mz + 8};
+        });
+    }
+
+    /** Where people sit: the cockpit's seats, the pilot's in front, then the cabins' from the front of the ship back. */
+    private static double[][] seats(ShipLayout l, float[] origin) {
+        List<Placed> rooms = new ArrayList<>(l.modules().stream().filter(p -> p.variant().map(v -> v.gives().seats() > 0).orElse(false)).toList());
+        rooms.sort(Comparator.comparing((Placed p) -> p.variant().orElseThrow().kind() != ModuleKind.COCKPIT)
+                .thenComparing(p -> -p.z()).thenComparing(Placed::y).thenComparing(Placed::x));
+        List<double[]> out = new ArrayList<>();
+        for (Placed p : rooms) {
+            ModuleVariant v = p.variant().orElseThrow();
+            int n = v.gives().seats(), first = v.kind() == ModuleKind.COCKPIT ? 1 : 0;
+            for (int i = 0; i < n; i++) {
+                // One in front in a cockpit; then side by side in pairs, the last of an odd number in the middle.
+                int k = i - first, row = k < 0 ? 0 : k / 2;
+                boolean alone = k < 0 || k % 2 == 0 && i == n - 1;
+                float[] s = spot(p, alone ? 8 : k % 2 == 0 ? 4 : 12, 5, k < 0 ? 10.5f : (first == 1 ? 3.5f : 8) - row * 6);
+                out.add(new double[]{(s[0] + origin[0]) / 16.0, (s[1] + origin[1]) / 16.0, (s[2] + origin[2]) / 16.0});
+            }
+        }
+        if (out.isEmpty()) out.add(new double[]{0, 0.85, 0});
+        return out.toArray(new double[0][]);
     }
 
     // ---- faces and the texture layout ------------------------------------------------------------------------
 
     /**
-     * Every face of every box, with its place on the texture. Faces are laid out in rows across {@link #ATLAS_W}
-     * texels, in box order, so the painter and the renderer always agree. Faces a texel thin or less still get a
-     * texel. Tiny faces (stripes' edges) take one texel each.
+     * Every face of every box, with its place on a texture. Faces are laid out in rows across {@link #ATLAS_W} texels, in
+     * box order, so the painter and the renderer always agree. Faces a texel thin or less still get a texel.
      */
-    public static List<Face> faces(Hull h) {
-        return layout(boxes(h));
-    }
-
-    static List<Face> layout(List<Box> boxes) {
+    public static List<Face> layout(List<Box> boxes) {
         List<Face> out = new ArrayList<>();
         int u = 0, v = 0, row = 0;
         for (Box b : boxes) {
@@ -210,42 +230,14 @@ public final class ShipMesh {
         return out;
     }
 
-    /** The texture's height: the laid-out faces, rounded up to a power of two. */
-    public static int atlasHeight(Hull h) {
-        int bottom = 0;
-        for (Face f : faces(h)) bottom = Math.max(bottom, f.v() + f.h());
+    /** The height of a texture that holds these faces: a power of two. */
+    public static int atlasHeight(List<Face> faces) {
+        int bottom = 1;
+        for (Face f : faces) bottom = Math.max(bottom, f.v() + f.h());
         return Integer.highestOneBit(Math.max(1, bottom - 1)) << 1;
     }
 
     // ---- parts ------------------------------------------------------------------------------------------------
-
-    /**
-     * Where parts sit on a hull, in pixels: the nose's tip and its top, the tail, and half the body's width. Parts
-     * are drawn in their own shapes around these, so one painted texture ({@code parts.png}) serves every hull.
-     */
-    public record Anchor(float nose, float noseTop, float tail, float half) {}
-
-    public static Anchor anchor(Hull h) {
-        return switch (h) {
-            case DART -> new Anchor(21, 11, -16, 7);
-            case HAULER -> new Anchor(21, 12, -24, 8);
-            case ARK -> new Anchor(25, 12, -26, 9);
-        };
-    }
-
-    /** What a part's boxes are measured from. */
-    enum From { TAIL, NOSE, NOSE_TOP, SIDES, BELLY }
-
-    static From from(ShipPart p) {
-        return switch (p) {
-            case SPRINT_DRIVE, FAR_DRIVE, DEEP_DRIVE, WORMHOLE_KEY -> From.TAIL;
-            case FUEL_SCOOP, BEAM -> From.NOSE;
-            case FLOODLIGHT -> From.NOSE_TOP;
-            case LONG_TANK, CABIN, PLATING, AFTERBURNER, PULSE_CANNON, SEEKER -> From.SIDES;
-            case WARD_SHIELD -> From.NOSE_TOP;
-            default -> From.BELLY;
-        };
-    }
 
     private static void raw(List<Box> out, float x0, float y0, float z0, float x1, float y1, float z1, Mat m) {
         out.add(new Box(x0, y0, z0, x1, y1, z1, m));
@@ -257,9 +249,8 @@ public final class ShipMesh {
     }
 
     /**
-     * A part's own boxes, measured from its anchor ({@link #from}): the tail's end, the nose's tip, the top of the
-     * nose, the body's sides (x counted out from the side, both sides drawn) or the keel. The standard parts are
-     * the hull itself and draw nothing.
+     * A ship part's own boxes, drawn small on the belt, in the How-to and on the mount a tool sits on. A pair is one thing on
+     * either side of the ship. The standard parts have no shape.
      */
     public static List<Box> partShape(ShipPart p) {
         List<Box> b = new ArrayList<>();
@@ -363,9 +354,7 @@ public final class ShipMesh {
             all.addAll(shape);
         }
         List<Face> faces = layout(all);
-        int bottom = 0;
-        for (Face f : faces) bottom = Math.max(bottom, f.v() + f.h());
-        PARTS_H = Integer.highestOneBit(Math.max(1, bottom - 1)) << 1;
+        PARTS_H = atlasHeight(faces);
         span.forEach((p, s) -> PART_FACES.put(p, List.copyOf(faces.subList(s[0], s[1]))));
     }
 
@@ -377,42 +366,5 @@ public final class ShipMesh {
     /** A part's faces where its shape was measured, for the painter. */
     public static List<Face> partFaces(ShipPart p) {
         return PART_FACES.get(p);
-    }
-
-    /** The faces of a design's parts in place on its hull, with their places on the parts texture. */
-    public static List<Face> partFaces(ShipDesign d) {
-        Anchor a = anchor(d.hull());
-        List<Face> out = new ArrayList<>();
-        for (ShipPart p : d.parts()) {
-            for (Face f : PART_FACES.get(p)) {
-                Box b = f.box();
-                float dx = 0, dy = 1, dz = 0; // +1: the feet stand on the ground
-                switch (from(p)) {
-                    case TAIL -> dz = a.tail();
-                    case NOSE -> dz = a.nose();
-                    case NOSE_TOP -> { dz = a.nose(); dy += a.noseTop(); }
-                    case SIDES -> dx = Math.signum(b.x0() + b.x1()) * a.half();
-                    case BELLY -> { }
-                }
-                float[][] c = new float[4][];
-                for (int k = 0; k < 4; k++) c[k] = new float[]{f.corners()[k][0] + dx, f.corners()[k][1] + dy, f.corners()[k][2] + dz};
-                out.add(new Face(new Box(b.x0() + dx, b.y0() + dy, b.z0() + dz, b.x1() + dx, b.y1() + dy, b.z1() + dz, b.mat()),
-                        f.side(), c, f.w(), f.h(), f.u(), f.v()));
-            }
-        }
-        return out;
-    }
-
-    /** Where a slot's marker sits on the hull in the Ship Editor, in blocks of rig space. */
-    public static double[] slotPoint(Hull h, ShipPart.Slot slot, int mount) {
-        Anchor a = anchor(h);
-        return switch (slot) {
-            case DRIVE -> new double[]{0, 10 / 16.0, (a.tail() - 2) / 16.0};
-            case TANK -> new double[]{(a.half() + 4) / 16.0, 6 / 16.0, 0};
-            case BAY -> new double[]{-(a.half() + 2) / 16.0, 11 / 16.0, -2 / 16.0};
-            case TOOL -> mount == 0 ? new double[]{0, (a.noseTop() + 3) / 16.0, (a.nose() - 4) / 16.0}
-                    : new double[]{0, 2 / 16.0, 4 / 16.0};
-            case BELT -> new double[]{0, 1 / 16.0, 0}; // the editor shows the belt as a row, not on the hull
-        };
     }
 }

@@ -9,7 +9,7 @@ import dev.primordia.core.voyage.Hazard;
 import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.PlanetRules;
-import dev.primordia.core.voyage.ShipDesign;
+import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.client.ui.TidepoolButton;
@@ -91,7 +91,7 @@ public class GalaxyMapScreen extends Screen {
     private boolean kilnLit;
     /** What the server sent of the empires ({@link Empires#chart}): stances, posts and news. */
     private CompoundTag empires;
-    private ShipDesign design;
+    private ShipLayout design;
     private double radius;
     private final Map<Integer, Dot> stars = new TreeMap<>();
     private int at;
@@ -142,7 +142,7 @@ public class GalaxyMapScreen extends Screen {
         waymarksNeeded = chart.getInt("WaymarksNeeded");
         kilnLit = chart.getBoolean("KilnLit");
         empires = chart.getCompound("Empires");
-        design = ShipDesign.decode(chart.getString("Design")).orElseGet(() -> ShipDesign.starter(Hull.DART));
+        design = ShipLayout.decode(chart.getString("Design")).orElseGet(() -> ShipLayout.starter(Hull.DART));
         CompoundTag galaxy = chart.getCompound("Galaxy");
         radius = galaxy.getDouble("Radius");
         at = galaxy.getInt("At");

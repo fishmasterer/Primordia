@@ -550,7 +550,7 @@ public final class Voids {
                             ServerPlayer p = c.getSource().getPlayerOrException();
                             var d = Voyage.Data.get(p.server);
                             for (String f : List.of("ring2", "ring3", VoidRules.CORSAIR_FIND)) d.addDrive(p.getUUID(), f);
-                            return ok(c.getSource(), "Unlocked the Far and Deep drives, the Ark and the Ward shield. Fit them at the pad's Ship Editor.");
+                            return ok(c.getSource(), "Unlocked the Far and Deep drives, the Ark and the Ward shield. Fit them at the pad's Shipyard.");
                         }))
                         .then(Commands.literal("waymarks").executes(c -> {
                             ServerPlayer p = c.getSource().getPlayerOrException();
@@ -690,7 +690,7 @@ public final class Voids {
 
     // ---- for tests --------------------------------------------------------------------------------------------
 
-    public static ShipEntity forTestsShip(ServerLevel level, BlockPos at, dev.primordia.core.voyage.ShipDesign d) {
+    public static ShipEntity forTestsShip(ServerLevel level, BlockPos at, dev.primordia.core.voyage.ship.ShipLayout d) {
         ShipEntity s = Voyage.SHIP.get().create(level);
         s.setUp(d, java.util.UUID.randomUUID(), 0);
         s.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);

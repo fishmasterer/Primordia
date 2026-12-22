@@ -1,0 +1,27 @@
+{
+  "kind": "drive",
+  "name": "Sprint drive",
+  "description": "Level 1: reaches your home star's planets. +5 speed, but it drinks: 1 less energy aboard.",
+  "class": "A",
+  "mass": 20,
+  "power": 2,
+  "gives": {
+    "hull": 4,
+    "ring": 1,
+    "thrust": 5,
+    "energy": -1
+  },
+  "cost": {
+    "minecraft:blaze_rod": 4,
+    "minecraft:redstone": 8
+  },
+  "limit": 1,
+  "join": ["back", "front", "left", "right", "up", "down"],
+  "boxes": [
+    [3, 3, 0, 13, 13, 16, "engine"],
+    [1.5, 1.5, 6, 14.5, 14.5, 10, "glow"],
+    [2.5, 2.5, 0, 13.5, 13.5, 1.5, "trim"],
+    [2.5, 2.5, 14.5, 13.5, 13.5, 16, "trim"],
+    [5, 5, -1.5, 11, 11, 0, "glow"]
+  ]
+}

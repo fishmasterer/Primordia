@@ -1,0 +1,19 @@
+{
+  "kind": "structure",
+  "name": "Wing",
+  "description": "A little hull strength, and the look of a ship that flies. Flip it for the other side.",
+  "class": "A",
+  "mass": 5,
+  "gives": {
+    "hull": 3
+  },
+  "cost": {
+    "minecraft:iron_ingot": 1
+  },
+  "join": ["left"],
+  "boxes": [
+    [0, 6, 1, 12, 8, 14, "hull"],
+    [12, 6, 0, 16, 8, 10, "trim"],
+    [14, 8, 1, 16, 13, 7, "trim"]
+  ]
+}

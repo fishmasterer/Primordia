@@ -5,10 +5,9 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * A ship design: a name, a hull, what sits in its drive, tank and bay slots and on its two
+ * A ship design from before modules, which old saves and share codes still hold; {@link dev.primordia.core.voyage.ship.ShipLayout#from}
+ * turns one into modules, and the three starter ships are written as these. A name, a hull, what sits in its drive, tank and bay slots and on its two
  * mounts, and the tools on its belt in order. Immutable.
- * Saved on the owner's {@link ShipRecord} and on the ship's body as one line ({@link #encode}); the same line is the
- * share code players paste to each other, as vehicle designs are.
  */
 public record ShipDesign(String name, Hull hull, ShipPart drive, ShipPart tank, ShipPart bay, List<ShipPart> tools,
                          List<ShipPart> belt, int hullPaint, int trimPaint) {
@@ -170,7 +169,8 @@ public record ShipDesign(String name, Hull hull, ShipPart drive, ShipPart tank, 
         return paint < 0 ? "-" : String.format(java.util.Locale.ROOT, "%06x", paint);
     }
 
-    private static Optional<Integer> unhex(String s) {
+    /** Reads a colour of six hex digits, or "-" for {@link #STOCK}. */
+    public static Optional<Integer> unhex(String s) {
         if (s.equals("-")) return Optional.of(STOCK);
         if (s.length() != 6) return Optional.empty();
         try {

@@ -85,7 +85,7 @@ public final class Jumps {
 
     static CompoundTag chart(ServerPlayer p, ShipEntity ship) {
         CompoundTag t = new CompoundTag();
-        ShipRecord r = Voyage.Data.get(p.server).ship(p.getUUID()).orElse(ShipRecord.fresh(p.getUUID(), ship.hull()));
+        ShipRecord r = Voyage.Data.get(p.server).ship(p.getUUID()).orElseGet(() -> ShipRecord.fresh(p.getUUID(), ship.design()));
         t.putInt("Fuel", r.fuel());
         t.putInt("Tank", r.stats().tank());
         t.putInt("Drive", drive(p));
