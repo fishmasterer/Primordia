@@ -50,7 +50,7 @@ public class NestBlockEntity extends BlockEntity {
      */
     private final ListTag herd = new ListTag();
     /** Creatures told to live around this Nest (the whistle's Nest order). They roam outside, unlike the herd. */
-    private final java.util.Map<UUID, String> residents = new java.util.LinkedHashMap<>();
+    private final java.util.Map<UUID, dev.primordia.neoforge.nest.Resident> residents = new java.util.LinkedHashMap<>();
 
     public NestBlockEntity(BlockPos pos, BlockState state) {
         super(Primordia.NEST_ENTITY.get(), pos, state);
@@ -148,17 +148,26 @@ public class NestBlockEntity extends BlockEntity {
 
     public boolean hasResident(UUID id) { return residents.containsKey(id); }
 
-    /** The creatures living here and their names, in the order they came. */
-    public java.util.Map<UUID, String> residents() { return java.util.Collections.unmodifiableMap(residents); }
+    /** The creatures living here, in the order they came. */
+    public java.util.Map<UUID, dev.primordia.neoforge.nest.Resident> residents() { return java.util.Collections.unmodifiableMap(residents); }
 
     /** Names of the creatures living here, in the order they came. */
-    public java.util.List<String> residentNames() { return java.util.List.copyOf(residents.values()); }
+    public java.util.List<String> residentNames() { return residents.values().stream().map(dev.primordia.neoforge.nest.Resident::name).toList(); }
 
     /** Lets a creature live here. False if there's no room (a creature already living here always fits). */
-    public boolean addResident(UUID id, String name) {
-        if (!residents.containsKey(id) && residents.size() >= residentCapacity()) return false;
-        if (!name.equals(residents.put(id, name))) setChanged();
+    public boolean addResident(CreatureEntity c) {
+        if (!residents.containsKey(c.getUUID()) && residents.size() >= residentCapacity()) return false;
+        remember(dev.primordia.neoforge.nest.Resident.of(c));
         return true;
+    }
+
+    /** Keeps what the Nest remembers of a loaded resident up to date (its name, its body). */
+    public void refresh(CreatureEntity c) {
+        if (residents.containsKey(c.getUUID())) remember(dev.primordia.neoforge.nest.Resident.of(c));
+    }
+
+    private void remember(dev.primordia.neoforge.nest.Resident r) {
+        if (!r.equals(residents.put(r.id(), r))) setChanged();
     }
 
     /** Keeps the journal's list of Nests current (see NestLedger). */
@@ -243,14 +252,9 @@ public class NestBlockEntity extends BlockEntity {
         tag.putInt("ExtraHerd", extraHerd);
         tag.putInt("Level", nestLevel);
         tag.put("Herd", herd.copy());
-        ListTag ids = new ListTag();
-        ListTag names = new ListTag();
-        residents.forEach((id, name) -> {
-            ids.add(net.minecraft.nbt.NbtUtils.createUUID(id));
-            names.add(net.minecraft.nbt.StringTag.valueOf(name));
-        });
-        tag.put("Residents", ids);
-        tag.put("ResidentNames", names);
+        ListTag living = new ListTag();
+        for (var r : residents.values()) living.add(r.save());
+        tag.put("Living", living);
     }
 
     @Override
@@ -264,7 +268,15 @@ public class NestBlockEntity extends BlockEntity {
         herd.clear();
         herd.addAll(tag.getList("Herd", Tag.TAG_COMPOUND));
         residents.clear();
+        for (Tag t : tag.getList("Living", Tag.TAG_COMPOUND)) {
+            var r = dev.primordia.neoforge.nest.Resident.load((CompoundTag) t);
+            residents.put(r.id(), r);
+        }
+        // Saved before 0.27: ids and names only.
         ListTag ids = tag.getList("Residents", Tag.TAG_INT_ARRAY), names = tag.getList("ResidentNames", Tag.TAG_STRING);
-        for (int i = 0; i < ids.size(); i++) residents.put(net.minecraft.nbt.NbtUtils.loadUUID(ids.get(i)), i < names.size() ? names.getString(i) : "");
+        for (int i = 0; i < ids.size(); i++) {
+            UUID id = net.minecraft.nbt.NbtUtils.loadUUID(ids.get(i));
+            residents.putIfAbsent(id, new dev.primordia.neoforge.nest.Resident(id, i < names.size() ? names.getString(i) : "", java.util.Optional.empty()));
+        }
     }
 }

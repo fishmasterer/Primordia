@@ -37,9 +37,14 @@ public final class NestLedger extends SavedData {
 
     /**
      * One Nest as last seen. {@code level} is 0 for a Nest from before levels that hasn't loaded since; {@code form}
-     * is "nest" (a camp or hall later).
+     * is "nest" (a camp or hall later). {@code living} is who lives there; {@code biome} the biome id it stands in, ""
+     * until it loads with 0.27 or later.
      */
-    public record Entry(UUID owner, int food, int level, String form, List<String> residents, int residentCapacity) {}
+    public record Entry(UUID owner, int food, int level, String form, List<Resident> living, int residentCapacity, String biome) {
+        public List<String> residents() {
+            return living.stream().map(Resident::name).toList();
+        }
+    }
 
     private final Map<GlobalPos, Entry> nests = new LinkedHashMap<>();
 
@@ -56,7 +61,8 @@ public final class NestLedger extends SavedData {
             if (l.nests.remove(at) != null) l.setDirty();
             return;
         }
-        Entry e = new Entry(nest.owner(), nest.food(), nest.levelPending() ? 0 : nest.nestLevel(), nest.isCamp() ? "camp" : "nest", nest.residentNames(), nest.residentCapacity());
+        Entry e = new Entry(nest.owner(), nest.food(), nest.levelPending() ? 0 : nest.nestLevel(), nest.isCamp() ? "camp" : "nest", List.copyOf(nest.residents().values()), nest.residentCapacity(),
+                level.getBiome(nest.getBlockPos()).unwrapKey().map(k -> k.location().toString()).orElse(""));
         if (!e.equals(l.nests.put(at, e))) l.setDirty();
     }
 
@@ -113,20 +119,28 @@ public final class NestLedger extends SavedData {
             NestBlockEntity n = dev.primordia.neoforge.entity.Nests.home(p);
             if (n != null) record(n);
         }
+        List<JournalPages.NestRow> rows = new ArrayList<>();
+        owned(p).forEach((at, v) -> {
+            BlockPos b = at.pos();
+            rows.add(new JournalPages.NestRow(at.dimension().location().toString(), b.getX(), b.getY(), b.getZ(),
+                    at.equals(home), v.food(), NestBlockEntity.FOOD_CAPACITY, Math.max(1, v.level()),
+                    dev.primordia.core.nest.NestLevels.radius(Math.max(1, v.level())), v.residents(), v.residentCapacity()));
+        });
+        return rows;
+    }
+
+    /** {@code p}'s Nests by place: the home Nest first, then the rest nearest first. */
+    public static Map<GlobalPos, Entry> owned(ServerPlayer p) {
+        List<GlobalPos> homeList = p.getData(dev.primordia.neoforge.Primordia.HOME);
+        GlobalPos home = homeList.isEmpty() ? null : homeList.get(0);
         List<Map.Entry<GlobalPos, Entry>> mine = new ArrayList<>();
         for (var e : get(p.server).nests.entrySet()) if (e.getValue().owner().equals(p.getUUID())) mine.add(e);
         mine.sort(Comparator.<Map.Entry<GlobalPos, Entry>>comparingInt(e -> e.getKey().equals(home) ? 0 : 1)
                 .thenComparingInt(e -> e.getKey().dimension().equals(p.level().dimension()) ? 0 : 1)
                 .thenComparingDouble(e -> e.getKey().pos().distToCenterSqr(p.position())));
-        List<JournalPages.NestRow> rows = new ArrayList<>();
-        for (var e : mine) {
-            BlockPos b = e.getKey().pos();
-            Entry v = e.getValue();
-            rows.add(new JournalPages.NestRow(e.getKey().dimension().location().toString(), b.getX(), b.getY(), b.getZ(),
-                    e.getKey().equals(home), v.food(), NestBlockEntity.FOOD_CAPACITY, Math.max(1, v.level()),
-                    dev.primordia.core.nest.NestLevels.radius(Math.max(1, v.level())), v.residents(), v.residentCapacity()));
-        }
-        return rows;
+        Map<GlobalPos, Entry> out = new LinkedHashMap<>();
+        for (var e : mine) out.put(e.getKey(), e.getValue());
+        return out;
     }
 
     static NestLedger load(CompoundTag saved, HolderLookup.Provider registries) {
@@ -136,10 +150,12 @@ public final class NestLedger extends SavedData {
             CompoundTag n = (CompoundTag) t;
             ResourceLocation dim = ResourceLocation.tryParse(n.getString("Dim"));
             if (dim == null || !n.hasUUID("Owner")) continue;
-            List<String> residents = new ArrayList<>();
-            for (Tag r : n.getList("Residents", Tag.TAG_STRING)) residents.add(r.getAsString());
+            List<Resident> living = new ArrayList<>();
+            for (Tag r : n.getList("Living", Tag.TAG_COMPOUND)) living.add(Resident.load((CompoundTag) r));
+            if (living.isEmpty()) // saved before 0.27: names only
+                for (Tag r : n.getList("Residents", Tag.TAG_STRING)) living.add(new Resident(new UUID(0, living.size()), r.getAsString(), java.util.Optional.empty()));
             l.nests.put(GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dim), BlockPos.of(n.getLong("Pos"))),
-                    new Entry(n.getUUID("Owner"), n.getInt("Food"), n.getInt("Level"), n.getString("Form"), List.copyOf(residents), n.getInt("ResidentCap")));
+                    new Entry(n.getUUID("Owner"), n.getInt("Food"), n.getInt("Level"), n.getString("Form"), List.copyOf(living), n.getInt("ResidentCap"), n.getString("Biome")));
         }
         return l;
     }
@@ -156,9 +172,12 @@ public final class NestLedger extends SavedData {
             n.putInt("Food", v.food());
             n.putInt("Level", v.level());
             n.putString("Form", v.form());
-            ListTag residents = new ListTag();
-            for (String r : v.residents()) residents.add(StringTag.valueOf(r));
-            n.put("Residents", residents);
+            // Known by name only until the Nest loads again: kept as they were.
+            boolean namesOnly = v.living().stream().anyMatch(r -> r.id().getMostSignificantBits() == 0);
+            ListTag living = new ListTag();
+            for (Resident r : v.living()) living.add(namesOnly ? StringTag.valueOf(r.name()) : r.save());
+            n.put(namesOnly ? "Residents" : "Living", living);
+            if (!v.biome().isEmpty()) n.putString("Biome", v.biome());
             n.putInt("ResidentCap", v.residentCapacity());
             list.add(n);
         }

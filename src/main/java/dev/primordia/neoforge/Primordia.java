@@ -506,6 +506,12 @@ public final class Primordia {
                 dev.primordia.neoforge.network.CreatureMovePayload::handle);
         r.playToClient(dev.primordia.neoforge.network.OpenCreaturesPayload.TYPE, dev.primordia.neoforge.network.OpenCreaturesPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openCreatures(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.OpenNestsPayload.TYPE, dev.primordia.neoforge.network.OpenNestsPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openNests(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.OpenNestTabPayload.TYPE, dev.primordia.neoforge.network.OpenNestTabPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openNestTab(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.network.ChooseHomePayload.TYPE, dev.primordia.neoforge.network.ChooseHomePayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.ChooseHomePayload::handle);
         r.playToClient(dev.primordia.neoforge.network.OpenNestPayload.TYPE, dev.primordia.neoforge.network.OpenNestPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openNest(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.HudStatePayload.TYPE, dev.primordia.neoforge.network.HudStatePayload.STREAM_CODEC,
