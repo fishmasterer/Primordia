@@ -132,7 +132,7 @@ final class PlanetLooks {
         look("Dune sea", "Great dunes", dry, true, List.of(SAND, RED_SAND), List.of(DUST, RUST, MAUVE), d -> {
             dunes(d.land(48, 66, 102, 260).hills(3, 30));
             d.stamps("inselbergs", Kind.DOME, 420, 0.4).size(30, 56, 1.1, 60).wobble(0.25).paint(Zone.TOP, Dressing.BANDS, 6, 1).paint(Zone.SKIRT, Dressing.BANDS, 4, 0.8).landmark(34, 46, 46);
-            d.patch(d.palette.under(), 0.30, 24).patch(d.palette.light(), 0.22, 46).thing(Shape.BOULDER, d.palette.under(), "", 0.5, 1, 3).grove(Shape.COVER, "dead_bush", "", 3, 1, 1, 0.3, 50).grove(Shape.RIBS, "bone_block", "", 0.2, 5, 9, 0.5, 160);
+            d.patch(d.palette.under(), 0.30, 24).patch(d.palette.dark(), 0.14, 30).patch(d.palette.light(), 0.22, 46).thing(Shape.BOULDER, d.palette.under(), "", 0.5, 1, 3).grove(Shape.COVER, "dead_bush", "", 3, 1, 1, 0.3, 50).grove(Shape.RIBS, "bone_block", "", 0.2, 5, 9, 0.5, 160);
         });
         look("Dune sea", "Arch desert", dry, true, List.of(RED_SAND, SAND, OCHRE), List.of(RUST, BLUE, PEACH), d -> {
             dunes(d.land(48, 66, 104, 220).hills(4, 34));
