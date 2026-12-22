@@ -507,7 +507,7 @@ public class ShipEntity extends LivingEntity {
     }
 
     /** Puts a stack in the hold's free room (the slots this design's bay has) and returns what didn't fit. */
-    ItemStack stow(ItemStack in) {
+    public ItemStack stow(ItemStack in) {
         ItemStack left = in.copy();
         int slots = itemSlots();
         for (int pass = 0; pass < 2 && !left.isEmpty(); pass++) {

@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.voyage;
 
+import dev.primordia.api.event.DeedEvent;
 import dev.primordia.api.event.SpecimenEvent;
 import dev.primordia.core.claim.ClaimAction;
 import dev.primordia.core.companion.Order;
@@ -43,6 +44,7 @@ import net.neoforged.neoforge.common.Tags;
 
 import javax.annotation.Nullable;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -53,19 +55,20 @@ import java.util.UUID;
 public final class Specimens {
     private Specimens() {}
 
-    /** A creature aboard: its id and name, the bay slots it takes, and the saved creature. */
-    public record Specimen(UUID id, String name, int slots, CompoundTag entity) {
+    /** A creature aboard: its id and name, the bay slots it takes, the planet it was lifted from ("" at home), and the saved creature. */
+    public record Specimen(UUID id, String name, int slots, String from, CompoundTag entity) {
         CompoundTag write() {
             CompoundTag t = new CompoundTag();
             t.putUUID("Id", id);
             t.putString("Name", name);
             t.putInt("Slots", slots);
+            t.putString("From", from);
             t.put("Entity", entity.copy());
             return t;
         }
 
         static Specimen read(CompoundTag t) {
-            return new Specimen(t.getUUID("Id"), t.getString("Name"), t.getInt("Slots"), t.getCompound("Entity"));
+            return new Specimen(t.getUUID("Id"), t.getString("Name"), t.getInt("Slots"), t.getString("From"), t.getCompound("Entity"));
         }
     }
 
@@ -191,10 +194,11 @@ public final class Specimens {
         e.setDeltaMovement(Vec3.ZERO);
         CompoundTag tag = new CompoundTag();
         if (!e.save(tag)) return false;
-        Specimen s = new Specimen(e.getUUID(), e.getName().getString(), slots, tag);
+        Specimen s = new Specimen(e.getUUID(), e.getName().getString(), slots, Objects.requireNonNullElse(planet(level), ""), tag);
         ship.packBay(slots);
         Voyage.Data.get(level.getServer()).addSpecimen(ship.owner(), s);
         NeoForge.EVENT_BUS.post(new SpecimenEvent.Lifted(e, p, planet(level)));
+        NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.CREATURE_LIFTED, species(e)));
         e.discard();
         ship.syncLoad(used(ship));
         level.playSound(null, ship.blockPosition(), SoundEvents.BUNDLE_INSERT, SoundSource.PLAYERS, 1f, 0.7f);
@@ -230,10 +234,22 @@ public final class Specimens {
             d.addSpecimen(ship.owner(), s);
             return false;
         }
+        if (settles(level, s, e)) NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.CREATURE_SETTLED, species(e)));
         ship.syncLoad(used(ship));
         Voids.trail(level, from, ground.getLocation(), ShipTools.LIFT_TRAIL);
         Notify.bar(p, Notify.Tone.NEWS, "voyage.tool.lift.set_down", s.name());
         return true;
+    }
+
+    /** What a badge knows a creature by: its species' id, or for Minecraft's animals their kind's. */
+    private static String species(Entity e) {
+        return e instanceof CreatureEntity c && c.genome().isPresent() ? c.genome().get().id().toString() : EntityType.getKey(e.getType()).toString();
+    }
+
+    /** Whether a creature set down here has been brought to a planet that isn't its own: not where it was lifted, and not one its species lives on. */
+    private static boolean settles(ServerLevel level, Specimen s, Entity e) {
+        var here = Planets.entryAt(level);
+        return here.isPresent() && !here.get().getKey().equals(s.from()) && !PlanetLife.speciesIds(level, here.get().getValue()).contains(species(e));
     }
 
     /** Puts a specimen back in the world, or null if it can't be made. */
@@ -342,7 +358,7 @@ public final class Specimens {
             if (fits(ship, slots)) {
                 ship.packBay(slots);
                 String name = tag.getString(CreatureEntity.TAG_GIVEN_NAME);
-                d.addSpecimen(p.getUUID(), new Specimen(creature, name, slots, full));
+                d.addSpecimen(p.getUUID(), new Specimen(creature, name, slots, Objects.requireNonNullElse(planet(p.serverLevel()), ""), full));
             } else {
                 storage.add(p.getUUID(), tag, true);
                 why = "voyage.specimens.no_room";

@@ -694,6 +694,11 @@ public final class Voyage {
     }
 
     /** Clears a town's pad and the players' ship records, so tests start clean. */
+    /** Records a town's pad without placing the block. */
+    public static void forTestsSetPad(ServerLevel level, UUID town, BlockPos at) {
+        Data.get(level.getServer()).setPad(town, new Site(dim(level), at));
+    }
+
     public static void forTestsForget(MinecraftServer server, UUID town, java.util.Collection<UUID> players) {
         Data d = Data.get(server);
         d.clearPad(town);

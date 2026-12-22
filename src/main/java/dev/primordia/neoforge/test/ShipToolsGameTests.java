@@ -1,0 +1,426 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.api.event.DeedEvent;
+import dev.primordia.api.event.SpecimenEvent;
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.TownDiplomacy;
+import dev.primordia.core.civ.TownStyle;
+import dev.primordia.core.claim.Claimant;
+import dev.primordia.core.faction.Side;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.voyage.BeltRules;
+import dev.primordia.core.voyage.Hull;
+import dev.primordia.core.voyage.ShipDesign;
+import dev.primordia.core.voyage.ShipPart;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.Diplomacy;
+import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.Towns;
+import dev.primordia.neoforge.civ.war.TownWars;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.faction.Relations;
+import dev.primordia.neoforge.nest.CreatureStorage;
+import dev.primordia.neoforge.stage.Stages;
+import dev.primordia.neoforge.voyage.ShipEntity;
+import dev.primordia.neoforge.voyage.ShipTools;
+import dev.primordia.neoforge.voyage.Specimens;
+import dev.primordia.neoforge.voyage.Voyage;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Consumer;
+
+/** The ship's tool belt: energy, each tool, the crew's seats, the Lift beam, and what weapons may not hurt. */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class ShipToolsGameTests {
+    private ShipToolsGameTests() {}
+
+    /** A pilot of a town with a Launch Pad, at the helm of a ship over the arena, and everything to undo after. */
+    private static final class Rig {
+        final GameTestHelper helper;
+        final ServerLevel level;
+        final ServerPlayer p;
+        final Tribe tribe;
+        final Town town;
+        final ShipEntity ship;
+        final List<Entity> made = new ArrayList<>();
+
+        Rig(GameTestHelper helper, ShipDesign design) {
+            this.helper = helper;
+            level = helper.getLevel();
+            p = TestPlayers.mock(helper);
+            tribe = TownGameTests.chief(helper, p);
+            Stages.completeCurrent(p);
+            town = Towns.found(p, TownGameTests.hall(helper, p), "Oakmere").orElseThrow();
+            Stages.completeCurrent(p);
+            Voyage.forTestsSetPad(level, town.id(), helper.absolutePos(new BlockPos(6, 1, 0)));
+            ship = ShipTools.forTestsShip(p, level, helper.absolutePos(new BlockPos(3, 5, 3)), design);
+            ship.setNoGravity(true);
+            helper.assertTrue(p.startRiding(ship, true) && ship.getControllingPassenger() == p, "The owner takes the helm");
+            ship.positionRider(p);
+        }
+
+        <T extends Mob> T spawn(EntityType<T> type, int x, int y, int z) {
+            T e = helper.spawn(type, new BlockPos(x, y, z));
+            e.setNoAi(true);
+            made.add(e);
+            return e;
+        }
+
+        void look(ServerPlayer who, Entity at) {
+            ship.positionRider(who);
+            who.lookAt(EntityAnchorArgument.Anchor.EYES, at.getBoundingBox().getCenter());
+        }
+
+        void press(ServerPlayer who, ShipPart part, boolean attack) {
+            ShipTools.forTestsReady(ship);
+            ShipTools.press(who, ship.design().belt().indexOf(part), attack);
+        }
+
+        /** Presses and lets go at once: one pulse of a held tool. */
+        void tap(ServerPlayer who, ShipPart part, boolean attack) {
+            press(who, part, attack);
+            ShipTools.release(who);
+        }
+
+        int energy() {
+            return ShipTools.energy(ship);
+        }
+
+        void energy(int hundredths) {
+            var d = Voyage.Data.get(p.server);
+            d.putShip(d.ship(p.getUUID()).orElseThrow().withHundredths(hundredths));
+        }
+
+        void cleanUp() {
+            p.stopRiding();
+            ship.discard();
+            made.forEach(Entity::discard);
+            Voyage.forTestsForget(p.server, town.id(), List.of(p.getUUID()));
+            TownGameTests.cleanUp(helper, tribe);
+        }
+    }
+
+    private static ShipDesign dart(ShipPart... belt) {
+        ShipDesign d = ShipDesign.starter(Hull.DART);
+        for (ShipPart p : belt) d = d.with(p);
+        return d;
+    }
+
+    @GameTest(template = "floor", batch = "ship_tools_energy", timeoutTicks = 100)
+    public static void toolsDrainTheTankAndThePadFillsIt(GameTestHelper helper) {
+        Rig r = new Rig(helper, dart(ShipPart.PULSE_CANNON, ShipPart.WARD_SHIELD));
+        try {
+            int full = r.energy();
+            helper.assertTrue(full == r.ship.stats().tank() * BeltRules.UNIT, "A new ship is full: " + full);
+            r.tap(r.p, ShipPart.PULSE_CANNON, true);
+            int one = BeltRules.tool(ShipPart.PULSE_CANNON).energy();
+            helper.assertTrue(r.energy() == full - one, "A pulse costs " + one + ": " + (full - r.energy()));
+            ShipTools.press(r.p, 0, true);
+            ShipTools.release(r.p);
+            helper.assertTrue(r.energy() == full - one, "It is cooling down: no second pulse");
+            r.tap(r.p, ShipPart.PULSE_CANNON, false);
+            helper.assertTrue(r.energy() == full - one, "Use doesn't fire a weapon");
+            r.energy(1);
+            r.tap(r.p, ShipPart.PULSE_CANNON, true);
+            helper.assertTrue(r.energy() == 1, "A dry tank fires nothing");
+
+            // Off the pad it stays dry; on it the tank fills at once, for free.
+            Voyage.forTestsSetPad(r.level, r.town.id(), helper.absolutePos(new BlockPos(60, 1, 0)));
+            ShipTools.forTestsSecond(r.ship);
+            helper.assertTrue(r.energy() <= 2, "Nothing but daylight fills it here: " + r.energy());
+            Voyage.forTestsSetPad(r.level, r.town.id(), r.ship.blockPosition());
+            ShipTools.forTestsSecond(r.ship);
+            helper.assertTrue(r.energy() == full, "The pad fills it: " + r.energy());
+
+            // The Ward shield halves a hit, drains while it is up, and drops when the tank is dry.
+            Voyage.forTestsSetPad(r.level, r.town.id(), helper.absolutePos(new BlockPos(60, 1, 0)));
+            r.press(r.p, ShipPart.WARD_SHIELD, false);
+            helper.assertTrue(r.ship.wardUp(), "Up");
+            int up = r.energy();
+            ShipTools.forTestsSecond(r.ship);
+            helper.assertTrue(r.energy() < up, "It drains");
+            float hull = r.ship.getHealth();
+            r.ship.hurt(r.level.damageSources().generic(), 10f);
+            helper.assertTrue(hull - r.ship.getHealth() == 5f, "And halves a hit: " + (hull - r.ship.getHealth()));
+            r.press(r.p, ShipPart.WARD_SHIELD, false);
+            helper.assertTrue(!r.ship.wardUp(), "Down again");
+            r.press(r.p, ShipPart.WARD_SHIELD, false);
+            r.energy(0);
+            ShipTools.forTestsSecond(r.ship);
+            helper.assertTrue(!r.ship.wardUp(), "A dry tank drops it");
+        } finally {
+            r.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "ship_tools_weapons", timeoutTicks = 100)
+    public static void theCannonTheBeamAndTheBombHurtMonstersAndSpareTheGround(GameTestHelper helper) {
+        Rig r = new Rig(helper, dart(ShipPart.PULSE_CANNON, ShipPart.BEAM, ShipPart.GROUND_BOMB));
+        try {
+            Mob husk = r.spawn(EntityType.HUSK, 1, 2, 1);
+            for (ShipPart w : List.of(ShipPart.PULSE_CANNON, ShipPart.BEAM)) {
+                husk.setHealth(husk.getMaxHealth());
+                husk.invulnerableTime = 0;
+                r.look(r.p, husk);
+                r.tap(r.p, w, true);
+                helper.assertTrue(husk.getHealth() < husk.getMaxHealth(), w.title + " hits what the pilot looks at");
+            }
+            husk.setHealth(husk.getMaxHealth());
+            husk.invulnerableTime = 0;
+            // The ground under the husk: broken only with the option, and never on claimed land (this is the town's).
+            BlockPos ground = helper.absolutePos(new BlockPos(1, 1, 1));
+            r.level.setBlockAndUpdate(ground, Blocks.DIRT.defaultBlockState());
+            ShipTools.forTestsDetonate(r.p, r.ship, husk.position());
+            helper.assertTrue(husk.getHealth() < husk.getMaxHealth(), "The bomb hurts it");
+            helper.assertTrue(r.level.getBlockState(ground).is(Blocks.DIRT), "Blocks stay by default");
+            ShipTools.forTestsBreakBlocks = true;
+            ShipTools.forTestsDetonate(r.p, r.ship, husk.position());
+            helper.assertTrue(r.level.getBlockState(ground).is(Blocks.DIRT), "And on claimed land even with the option on");
+            dev.primordia.neoforge.claim.Claims.releaseAll(r.p.server, new Claimant(Claimant.SETTLEMENT, r.tribe.id()));
+            ShipTools.forTestsDetonate(r.p, r.ship, husk.position());
+            helper.assertTrue(!r.level.getBlockState(ground).is(Blocks.DIRT), "On free land the option lets it break them");
+        } finally {
+            ShipTools.forTestsBreakBlocks = null;
+            r.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "ship_tools_seeker", timeoutTicks = 100)
+    public static void aSeekerFliesToWhatItLockedAndABombFalls(GameTestHelper helper) {
+        Rig r = new Rig(helper, dart(ShipPart.SEEKER, ShipPart.GROUND_BOMB));
+        Mob husk = r.spawn(EntityType.HUSK, 1, 2, 1);
+        int full = r.energy();
+        r.look(r.p, helper.spawn(EntityType.ARMOR_STAND, new BlockPos(6, 6, 6)));
+        r.press(r.p, ShipPart.SEEKER, true);
+        boolean free = r.energy() == full;
+        r.look(r.p, husk);
+        r.press(r.p, ShipPart.SEEKER, true);
+        boolean paid = r.energy() == full - BeltRules.tool(ShipPart.SEEKER).energy();
+        helper.runAfterDelay(30, () -> {
+            float afterSeeker = husk.getHealth();
+            husk.setHealth(husk.getMaxHealth());
+            husk.invulnerableTime = 0;
+            r.ship.setPos(husk.getX(), husk.getY() + 4, husk.getZ());
+            r.press(r.p, ShipPart.GROUND_BOMB, true);
+            helper.runAfterDelay(30, () -> {
+                float afterBomb = husk.getHealth(), max = husk.getMaxHealth();
+                boolean gone = r.level.getEntitiesOfClass(ShipTools.ShotEntity.class, new AABB(r.ship.blockPosition()).inflate(30)).isEmpty();
+                r.cleanUp();
+                helper.assertTrue(free, "Nothing to lock costs nothing");
+                helper.assertTrue(paid, "A launch is paid for");
+                helper.assertTrue(afterSeeker < max, "The Seeker found it: " + afterSeeker);
+                helper.assertTrue(afterBomb < max, "The bomb fell on it: " + afterBomb);
+                helper.assertTrue(gone, "Both shots are spent");
+                helper.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = "floor", batch = "ship_tools_seats", timeoutTicks = 100)
+    public static void theGunnerFiresAndTheOperatorWorksTheTools(GameTestHelper helper) {
+        Rig r = new Rig(helper, dart(ShipPart.PULSE_CANNON, ShipPart.WARD_SHIELD).with(ShipPart.CABIN));
+        try {
+            ServerPlayer gunner = TestPlayers.mock(helper), operator = TestPlayers.mock(helper);
+            helper.assertTrue(gunner.startRiding(r.ship, true) && operator.startRiding(r.ship, true), "Two more aboard");
+            Mob husk = r.spawn(EntityType.HUSK, 1, 2, 1);
+            r.look(gunner, husk);
+            r.tap(gunner, ShipPart.PULSE_CANNON, true);
+            helper.assertTrue(husk.getHealth() < husk.getMaxHealth(), "The gunner needs no stage to fire");
+            r.press(gunner, ShipPart.WARD_SHIELD, false);
+            helper.assertTrue(!r.ship.wardUp(), "But works no tool");
+            r.press(operator, ShipPart.WARD_SHIELD, false);
+            helper.assertTrue(!r.ship.wardUp(), "Nor does an operator without Voyage's tools");
+            int before = r.energy();
+            r.tap(operator, ShipPart.PULSE_CANNON, true);
+            helper.assertTrue(r.energy() == before, "The operator fires nothing");
+            Stages.enter(operator, dev.primordia.core.stage.Stage.VOYAGE);
+            r.press(operator, ShipPart.WARD_SHIELD, false);
+            helper.assertTrue(r.ship.wardUp(), "With them, the operator raises the shield");
+            r.press(r.p, ShipPart.WARD_SHIELD, false);
+            helper.assertTrue(!r.ship.wardUp(), "And the pilot does everything");
+            gunner.stopRiding();
+            before = r.energy();
+            r.tap(gunner, ShipPart.PULSE_CANNON, true);
+            helper.assertTrue(r.energy() == before, "Off the ship, nothing");
+            operator.stopRiding();
+        } finally {
+            r.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "ship_tools_lift", timeoutTicks = 200)
+    public static void theLiftBeamPullsAPigAboardAndSetsItDown(GameTestHelper helper) {
+        Rig r = new Rig(helper, dart(ShipPart.LIFT_BEAM));
+        Mob pig = r.spawn(EntityType.PIG, 3, 2, 3);
+        pig.setNoAi(false);
+        UUID id = pig.getUUID();
+        List<String> heard = new ArrayList<>();
+        Consumer<SpecimenEvent.Released> listen = e -> heard.add("released " + e.isWreck());
+        Consumer<DeedEvent> deeds = e -> heard.add(e.getDeed() + " " + e.getSubject());
+        NeoForge.EVENT_BUS.addListener(SpecimenEvent.Released.class, listen);
+        NeoForge.EVENT_BUS.addListener(DeedEvent.class, deeds);
+        r.press(r.p, ShipPart.LIFT_BEAM, false);
+        helper.runAfterDelay(80, () -> {
+            try {
+                var d = Voyage.Data.get(r.p.server);
+                helper.assertTrue(pig.isRemoved() && Specimens.aboard(r.ship).size() == 1, "Held, the beam brings it aboard");
+                helper.assertTrue(r.ship.loadShown() == 3 && Specimens.aboard(r.ship).get(0).id().equals(id), "It takes three slots and is the same pig");
+                helper.assertTrue(Voyage.forTestsReload(r.p.server).specimens(r.p.getUUID()).equals(d.specimens(r.p.getUUID())), "It survives a restart");
+                // The bay: six slots left for items, and the last three are taken.
+                for (int i = 0; i < 9; i++) r.ship.stow(new ItemStack(Items.IRON_PICKAXE));
+                int n = 0;
+                for (int i = 0; i < r.ship.bay().getContainerSize(); i++) if (!r.ship.bay().getItem(i).isEmpty()) n++;
+                helper.assertTrue(n == 6, "Items keep to the other six: " + n);
+                Mob second = r.spawn(EntityType.PIG, 3, 2, 3);
+                helper.assertTrue(!Specimens.forTestsTake(r.p, r.ship, second) && second.isAlive(), "No room for another");
+                second.discard();
+                r.press(r.p, ShipPart.LIFT_BEAM, true);
+                var back = r.level.getEntity(id);
+                helper.assertTrue(back != null && back.isAlive() && Specimens.aboard(r.ship).isEmpty(), "Attack sets it down");
+                r.made.add(back);
+                helper.assertTrue(back.getY() < r.ship.getY() - 1, "On the ground under the ship");
+                helper.assertTrue(heard.contains("released false") && heard.contains("creature_lifted minecraft:pig"), "Others hear of it: " + heard);
+                helper.assertTrue(heard.stream().noneMatch(s -> s.startsWith("creature_settled")), "Home is no new planet");
+
+                // The ship is lost with a creature aboard: it gets out where the ship fell.
+                r.ship.bay().clearContent();
+                helper.assertTrue(Specimens.forTestsTake(r.p, r.ship, back), "Aboard again");
+                r.p.stopRiding();
+                r.ship.hurt(r.level.damageSources().generic(), 1000f);
+                var out = r.level.getEntity(id);
+                helper.assertTrue(out != null && out.isAlive() && d.specimens(r.p.getUUID()).isEmpty(), "A wreck lets it out");
+                r.made.add(out);
+                helper.assertTrue(heard.contains("released true"), "And says it was a wreck");
+            } finally {
+                NeoForge.EVENT_BUS.unregister(listen);
+                NeoForge.EVENT_BUS.unregister(deeds);
+                r.level.getEntitiesOfClass(ItemEntity.class, new AABB(r.ship.blockPosition()).inflate(12)).forEach(Entity::discard);
+                r.cleanUp();
+            }
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "floor", batch = "ship_tools_lift_rules", timeoutTicks = 100)
+    public static void theLiftBeamLeavesWhatIsNotYours(GameTestHelper helper) {
+        Rig r = new Rig(helper, dart(ShipPart.LIFT_BEAM).with(ShipPart.DEEP_HOLD));
+        ServerPlayer q = TestPlayers.mock(helper);
+        try {
+            q.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            q.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(5, 2, 5)));
+            helper.assertTrue(!Specimens.mayLift(r.p, r.ship, q), "Never a player");
+            Mob wither = r.spawn(EntityType.WITHER, 1, 2, 5), husk = r.spawn(EntityType.HUSK, 1, 2, 1), citizen = r.spawn(EntityType.VILLAGER, 5, 2, 1);
+            helper.assertTrue(!Specimens.mayLift(r.p, r.ship, wither) && !Specimens.mayLift(r.p, r.ship, husk), "Nor a boss or a monster");
+            helper.assertTrue(!Specimens.mayLift(r.p, r.ship, citizen), "Villagers only by option");
+            Specimens.forTestsVillagers = true;
+            helper.assertTrue(Specimens.mayLift(r.p, r.ship, citizen), "With it on, they may be");
+            Mob cow = r.spawn(EntityType.COW, 2, 2, 4);
+            helper.assertTrue(Specimens.mayLift(r.p, r.ship, cow), "A cow on your own land");
+            helper.assertTrue(!Specimens.mayLift(q, r.ship, cow), "But not on another town's");
+            var wolf = r.spawn(EntityType.WOLF, 4, 2, 4);
+            wolf.setOwnerUUID(q.getUUID());
+            wolf.setTame(true, false);
+            helper.assertTrue(!Specimens.mayLift(r.p, r.ship, wolf), "Another player's wolf stays");
+
+            // Your own companion passes to Storage and back while the ship stands on the pad.
+            CreatureEntity c = r.spawn(Primordia.CREATURE.get(), 3, 2, 2);
+            c.setGenome(dev.primordia.neoforge.progress.ApexDesigns.load(r.level, dev.primordia.neoforge.progress.ApexDesigns.BADLANDS));
+            c.setOwnerUUID(q.getUUID());
+            c.setTame(true, false);
+            helper.assertTrue(!Specimens.mayLift(r.p, r.ship, c), "Another player's companion stays");
+            c.setOwnerUUID(r.p.getUUID());
+            UUID id = c.getUUID();
+            helper.assertTrue(Specimens.forTestsTake(r.p, r.ship, c), "Your own comes aboard");
+            var storage = CreatureStorage.get(r.p.server);
+            Voyage.forTestsSetPad(r.level, r.town.id(), helper.absolutePos(new BlockPos(60, 1, 0)));
+            helper.assertTrue(!Specimens.move(r.p, id, false), "Not away from the pad");
+            Voyage.forTestsSetPad(r.level, r.town.id(), r.ship.blockPosition());
+            helper.assertTrue(Specimens.move(r.p, id, false) && storage.size(r.p.getUUID()) == 1 && Specimens.aboard(r.ship).isEmpty(), "Into Storage");
+            helper.assertTrue(Specimens.move(r.p, id, true) && storage.size(r.p.getUUID()) == 0 && Specimens.aboard(r.ship).size() == 1, "And back aboard");
+            helper.assertTrue(Specimens.forTestsTake(r.p, r.ship, cow) && !Specimens.move(r.p, cow.getUUID(), false), "A cow has no place in Storage");
+        } finally {
+            Specimens.forTestsVillagers = null;
+            r.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "ship_tools_pvp", timeoutTicks = 100)
+    public static void weaponsHurtAnotherTeamOnlyInAWarWithPvpOn(GameTestHelper helper) {
+        Rig r = new Rig(helper, dart(ShipPart.PULSE_CANNON));
+        var server = r.p.server;
+        var towns = TownSavedData.get(server);
+        ServerPlayer q = TestPlayers.mock(helper);
+        q.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        Town a = r.town, b = new Town(UUID.randomUUID(), q.getUUID(), "Rivalton", new Town.Hall(a.hall().dim(), a.hall().x() + 400, a.hall().y(), a.hall().z()),
+                TownStyle.MARTIAL, 1, 0);
+        towns.put(b);
+        try {
+            ShipEntity theirs = ShipTools.forTestsShip(q, r.level, helper.absolutePos(new BlockPos(1, 2, 1)), dart());
+            theirs.setNoGravity(true);
+            r.made.add(theirs);
+            Mob wolf = r.spawn(EntityType.WOLF, 5, 2, 5);
+            ((net.minecraft.world.entity.animal.Wolf) wolf).setOwnerUUID(q.getUUID());
+            ((net.minecraft.world.entity.animal.Wolf) wolf).setTame(true, false);
+            ShipTools.forTestsPvp = true;
+            TownWars.forTestsSwitch = true;
+            for (LivingEntity e : List.of(q, theirs, wolf)) helper.assertTrue(!ShipTools.mayHurt(r.p, r.ship, e), "At peace, not " + e.getType());
+            float hull = theirs.getHealth();
+            r.look(r.p, theirs);
+            r.tap(r.p, ShipPart.PULSE_CANNON, true);
+            helper.assertTrue(theirs.getHealth() == hull, "The pulse does nothing");
+
+            Diplomacy.meet(server, a.id(), b.id());
+            Diplomacy.setMode(r.p, TownDiplomacy.Mode.OPEN);
+            Diplomacy.setMode(q, TownDiplomacy.Mode.OPEN);
+            for (int i = 0; i < TownDiplomacy.MODE_DELAY_DAYS; i++) { towns.tickOnlineDay(a.id()); towns.tickOnlineDay(b.id()); }
+            Diplomacy.forTestsRivalSince(server, a.id(), b.id(), WorldClock.day(server) - 1);
+            helper.assertTrue(TownWars.declareTribute(r.p, b.id()), "War");
+            for (LivingEntity e : List.of(q, theirs, wolf)) helper.assertTrue(ShipTools.mayHurt(r.p, r.ship, e), "At war, " + e.getType());
+            r.look(r.p, theirs);
+            r.tap(r.p, ShipPart.PULSE_CANNON, true);
+            helper.assertTrue(theirs.getHealth() < hull, "The pulse hits their ship");
+            ShipTools.forTestsPvp = false;
+            for (LivingEntity e : List.of(q, theirs, wolf)) helper.assertTrue(!ShipTools.mayHurt(r.p, r.ship, e), "With PvP off, not " + e.getType());
+            ShipTools.forTestsPvp = true;
+            helper.assertTrue(!ShipTools.mayHurt(r.p, r.ship, r.p), "Never your own side");
+        } finally {
+            ShipTools.forTestsPvp = null;
+            TownWars.forTestsSwitch = null;
+            TownWars.forTestsForget(server, a.id());
+            for (Town t : List.of(a, b)) {
+                Diplomacy.Data.get(server).forget(t.id());
+                Relations.forget(server, Side.town(t.id()));
+            }
+            towns.remove(b.id());
+            Voyage.forTestsForget(server, b.id(), List.of(q.getUUID()));
+            r.cleanUp();
+        }
+        helper.succeed();
+    }
+}
