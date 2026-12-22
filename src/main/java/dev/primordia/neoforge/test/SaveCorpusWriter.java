@@ -41,6 +41,8 @@ public final class SaveCorpusWriter {
 
     private static final Map<String, CompoundTag> WORLD = new HashMap<>();
     private static final Map<String, Tag> PLAYER = new HashMap<>();
+    /** World files that had grown past {@link #MAX_BYTES}, and the tick to look at each again. */
+    private static final Map<String, Integer> LOOK_AGAIN = new HashMap<>();
     private static final Map<String, CompoundTag> CREATURES = new HashMap<>();
 
     public static void registerIfAsked() {
@@ -61,8 +63,13 @@ public final class SaveCorpusWriter {
         if (System.getProperty(PROPERTY) == null) return;
         var provider = server.registryAccess();
         for (SaveFiles.WorldFile f : SaveFiles.WORLD.values()) {
+            if (server.getTickCount() < LOOK_AGAIN.getOrDefault(f.name(), 0)) continue;
             SavedData d = server.overworld().getDataStorage().get(f.factory(), f.name());
-            if (d != null) keepFullest(WORLD, f.name(), d.save(new CompoundTag(), provider));
+            if (d == null) continue;
+            CompoundTag tag = d.save(new CompoundTag(), provider);
+            keepFullest(WORLD, f.name(), tag);
+            // Too big to keep: saving it every tick (the species registry, with every test's species) stalls the run.
+            if (tag.sizeInBytes() > MAX_BYTES) LOOK_AGAIN.put(f.name(), server.getTickCount() + OVERSIZED_WAIT);
         }
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             CompoundTag all = p.serializeAttachments(provider);
@@ -120,6 +127,7 @@ public final class SaveCorpusWriter {
     }
 
     private static final int MAX_BYTES = 24 * 1024;
+    private static final int OVERSIZED_WAIT = 1200;
 
     private static void stopping(ServerStoppingEvent e) {
         String version = net.neoforged.fml.ModList.get().getModContainerById(Primordia.MODID).orElseThrow()
