@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "primordia:ship_wall",
+    "primordia:ship_lamp",
+    "primordia:ship_door"
+  ]
+}

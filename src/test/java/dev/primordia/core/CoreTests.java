@@ -1029,14 +1029,48 @@ public final class CoreTests {
         var M = dev.primordia.core.companion.MoveRules.class;
         var W = dev.primordia.core.companion.MoveRules.Weight.values();
         boolean rising = true;
-        for (int i = 1; i < W.length; i++) rising &= W[i].tell > W[i - 1].tell && W[i].recovery > W[i - 1].recovery;
+        var T = dev.primordia.core.companion.MoveRules.Tempo.values();
+        var light = dev.primordia.core.companion.MoveRules.Weight.LIGHT;
+        var heavy = dev.primordia.core.companion.MoveRules.Weight.HEAVY;
+        var signature = dev.primordia.core.companion.MoveRules.Weight.SIGNATURE;
+        var tame = dev.primordia.core.companion.MoveRules.Tempo.TAME;
+        var wild = dev.primordia.core.companion.MoveRules.Tempo.WILD;
+        var boss = dev.primordia.core.companion.MoveRules.Tempo.BOSS;
+        for (int i = 1; i < W.length; i++) {
+            rising &= W[i].recovery > W[i - 1].recovery;
+            for (var t : T) rising &= W[i].tell(t) > W[i - 1].tell(t);
+        }
         check("a heavier move always has a longer tell and a longer opening", rising && M != null);
-        check("a light tell is the old 0.4 s wind-up", dev.primordia.core.companion.MoveRules.Weight.LIGHT.tell
-                == dev.primordia.core.companion.CombatRules.WINDUP_TICKS);
-        check("every tell outlasts the aim lock, so the target always sees it before it locks",
-                java.util.Arrays.stream(W).allMatch(w -> w.tell > dev.primordia.core.companion.MoveRules.AIM_LOCK_TICKS));
-        check("aim locks only in the last ticks", !dev.primordia.core.companion.MoveRules.aimLocked(8)
-                && dev.primordia.core.companion.MoveRules.aimLocked(4) && dev.primordia.core.companion.MoveRules.aimLocked(1));
+        check("wild tells are 0.5, 1 and 1.5 s", light.tell(wild) == 10 && heavy.tell(wild) == 20 && signature.tell(wild) == 30);
+        check("boss tells are 0.7, 1.2 and 1.8 s", light.tell(boss) == 14 && heavy.tell(boss) == 24 && signature.tell(boss) == 36);
+        check("pack creatures keep their tells", light.tell(tame) == 8 && heavy.tell(tame) == 16 && signature.tell(tame) == 24);
+        check("the least warning a wild creature gives", light.tell(wild) == dev.primordia.core.companion.CombatRules.WINDUP_TICKS);
+        check("recoveries are the same for all", light.recovery == 8 && heavy.recovery == 24 && signature.recovery == 40);
+        var ranks = dev.primordia.core.progress.StageGoals.Rank.values();
+        boolean tempos = true;
+        for (var r : ranks) {
+            tempos &= dev.primordia.core.companion.MoveRules.Tempo.of(r, true, false) == tame && dev.primordia.core.companion.MoveRules.Tempo.of(r, false, true) == wild;
+            tempos &= dev.primordia.core.companion.MoveRules.Tempo.of(r, false, false) == (dev.primordia.core.companion.StaggerRules.staggers(r) ? boss : wild);
+        }
+        check("only wild alphas, giants and apexes wind up like bosses", tempos);
+        var snap = dev.primordia.core.companion.MoveRules.Kind.SNAP;
+        var charge = dev.primordia.core.companion.MoveRules.Kind.CHARGE;
+        var tell = dev.primordia.core.companion.MoveRules.Phase.TELL;
+        check("relaxed fights: wild wind-ups are 25% longer, rounded up", dev.primordia.core.companion.MoveRules.duration(snap, tell, wild, true) == 13
+                && dev.primordia.core.companion.MoveRules.duration(snap, tell, boss, true) == 18 && dev.primordia.core.companion.MoveRules.duration(charge, tell, boss, true) == 45);
+        check("relaxed fights leave pack creatures and recoveries alone", dev.primordia.core.companion.MoveRules.duration(charge, tell, tame, true) == 24
+                && dev.primordia.core.companion.MoveRules.duration(charge, dev.primordia.core.companion.MoveRules.Phase.RECOVERY, boss, true) == 40);
+        boolean outlasts = true;
+        for (var w : W) for (var t : T) outlasts &= w.tell(t) > dev.primordia.core.companion.MoveRules.aimLock(w, t);
+        check("every tell outlasts the aim lock, so the target always sees it before it locks", outlasts);
+        check("aim locks 4 ticks before a light strike", !dev.primordia.core.companion.MoveRules.aimLocked(light, boss, 5) && dev.primordia.core.companion.MoveRules.aimLocked(light, boss, 4)
+                && dev.primordia.core.companion.MoveRules.aimLocked(light, wild, 1));
+        check("and 6 before a heavier one", !dev.primordia.core.companion.MoveRules.aimLocked(heavy, wild, 7) && dev.primordia.core.companion.MoveRules.aimLocked(heavy, wild, 6)
+                && dev.primordia.core.companion.MoveRules.aimLocked(signature, boss, 6) && !dev.primordia.core.companion.MoveRules.aimLocked(heavy, tame, 6));
+        boolean red = true;
+        for (var k : dev.primordia.core.companion.MoveRules.Kind.values())
+            red &= dev.primordia.core.companion.MoveRules.shape(k).blockable() != (k == charge || k == dev.primordia.core.companion.MoveRules.Kind.STOMP);
+        check("only the charge and the stomp glint red", red);
         check("only spent or stunned is open", dev.primordia.core.companion.MoveRules.open(dev.primordia.core.companion.MoveRules.Phase.RECOVERY)
                 && dev.primordia.core.companion.MoveRules.open(dev.primordia.core.companion.MoveRules.Phase.STUNNED)
                 && !dev.primordia.core.companion.MoveRules.open(dev.primordia.core.companion.MoveRules.Phase.TELL)
@@ -1144,7 +1178,7 @@ public final class CoreTests {
         for (var k : dev.primordia.core.companion.MoveRules.Kind.values()) {
             var sh = dev.primordia.core.companion.MoveRules.shape(k);
             if (sh.damage() > 1.0) fair &= k.weight != dev.primordia.core.companion.MoveRules.Weight.LIGHT;
-            if (sh.damage() >= 1.75) fair &= k.weight.tell >= dev.primordia.core.companion.MoveRules.Weight.HEAVY.tell;
+            if (sh.damage() >= 1.75) fair &= k.weight != dev.primordia.core.companion.MoveRules.Weight.LIGHT;
         }
         check("anything that hits harder than a plain bite has a heavy tell or longer", fair);
 
@@ -1227,7 +1261,7 @@ public final class CoreTests {
         check("claws maul", sig.apply(List.of(dev.primordia.core.companion.MoveRules.Kind.DOUBLE_SWIPE), java.util.Set.of()) == dev.primordia.core.companion.SignatureMoves.Signature.MAUL);
         check("a plain body nips", dev.primordia.core.companion.SignatureMoves.of(dev.primordia.core.companion.MoveRules.Body.PLAIN) == dev.primordia.core.companion.SignatureMoves.Signature.NIP);
         check("every signature move has a light or heavier tell", java.util.Arrays.stream(dev.primordia.core.companion.SignatureMoves.Signature.values())
-                .allMatch(s -> s.kind.weight.tell >= dev.primordia.core.companion.MoveRules.Weight.LIGHT.tell));
+                .allMatch(s -> s.kind.weight.tell(dev.primordia.core.companion.MoveRules.Tempo.TAME) >= dev.primordia.core.companion.MoveRules.Weight.LIGHT.tell(dev.primordia.core.companion.MoveRules.Tempo.TAME)));
         check("a charge needs a run-up", !dev.primordia.core.companion.SignatureMoves.inRange(dev.primordia.core.companion.SignatureMoves.Signature.CHARGE, 2, 0.5, 0.5)
                 && dev.primordia.core.companion.SignatureMoves.inRange(dev.primordia.core.companion.SignatureMoves.Signature.CHARGE, 6, 0.5, 0.5));
         check("a nip is made from bite range", dev.primordia.core.companion.SignatureMoves.inRange(dev.primordia.core.companion.SignatureMoves.Signature.NIP, 1.8, 0.5, 0.5)
@@ -1319,7 +1353,7 @@ public final class CoreTests {
         check("weak spots and openings fill it twice as fast", dev.primordia.core.companion.StaggerRules.fill(10, dev.primordia.core.companion.MoveRules.HitKind.SOFT) == 20
                 && dev.primordia.core.companion.StaggerRules.fill(10, dev.primordia.core.companion.MoveRules.HitKind.OPEN) == 20 && dev.primordia.core.companion.StaggerRules.fill(10, dev.primordia.core.companion.MoveRules.HitKind.PLAIN) == 10);
         double cap = dev.primordia.core.companion.StaggerRules.capacity(dev.primordia.core.progress.StageGoals.APEX_HEALTH);
-        check("the apex's bar is a quarter of its health", cap == 112.5);
+        check("the apex's bar is a quarter of its health", cap == dev.primordia.core.progress.StageGoals.APEX_HEALTH / 4);
         check("a few good rounds fill it: 8 open diamond-sword hits on the apex (" + (int) Math.ceil(cap / dev.primordia.core.companion.StaggerRules.fill(8.25 * 1.5, dev.primordia.core.companion.MoveRules.HitKind.OPEN)) + ")",
                 Math.ceil(cap / dev.primordia.core.companion.StaggerRules.fill(8.25 * 1.5, dev.primordia.core.companion.MoveRules.HitKind.OPEN)) <= 8);
         check("it holds for a while after a hit", dev.primordia.core.companion.StaggerRules.decay(50, cap, 20) == 50);
@@ -3210,10 +3244,11 @@ public final class CoreTests {
 
     static void roamingGiants() {
         var R = dev.primordia.core.progress.GiantRules.class;
-        // Fight: a level-3 player in iron (sword 6, body bonus 1) with a pack of two hitting 5 a second.
-        double iron = dev.primordia.core.progress.GiantRules.fightSeconds(6 + 1, 0.625, 2, 5);
+        // Fight: a level-3 player in iron (sword 6, body bonus 1) with a pack of two hitting 5 a second and what the level adds.
+        double pack = 5 * (1 + dev.primordia.core.companion.Might.ownerBonus(3));
+        double iron = dev.primordia.core.progress.GiantRules.fightSeconds(6 + 1, 0.625, 2, pack);
         check("a giant in iron with a pack takes 30 to 75 s (" + (int) iron + ")", iron >= 30 && iron <= 75 && R != null);
-        double apex = dev.primordia.core.progress.StageGoals.apexFightSeconds(6 + 1, 0.625, 2, 5);
+        double apex = dev.primordia.core.progress.StageGoals.apexFightSeconds(6 + 1, 0.625, 2, pack);
         check("a giant is a smaller fight than the apex (" + (int) iron + " < " + (int) apex + ")", iron < apex);
         double hit = dev.primordia.core.progress.StageGoals.afterArmour(dev.primordia.core.progress.GiantRules.ATTACK, 15, 0);
         check("a giant's hit takes under a third of a 40-health player in iron (" + hit + ")", hit < 40 / 3.0);
@@ -3258,12 +3293,14 @@ public final class CoreTests {
 
     static void stageGoal() {
         var G = dev.primordia.core.progress.StageGoals.class;
-        // Apex fight: a level-4 player in diamond (sword 7, body bonus 1.25) with a pack of three hitting 5 a second.
-        double diamond = dev.primordia.core.progress.StageGoals.apexFightSeconds(7 + 1.25, 0.625, 3, 5);
+        // Apex fight: a level-4 player in diamond (sword 7, body bonus 1.25) with a pack of three hitting 5 a second,
+        // and what the player's level adds to that.
+        double pack = 5 * (1 + dev.primordia.core.companion.Might.ownerBonus(4));
+        double diamond = dev.primordia.core.progress.StageGoals.apexFightSeconds(7 + 1.25, 0.625, 3, pack);
         check("apex fight in diamond with a pack takes 60 to 120 s (" + (int) diamond + ")", diamond >= 60 && diamond <= 120 && G != null);
-        double punished = dev.primordia.core.progress.StageGoals.apexFightSeconds(7 + 1.25, 0.625, 3, 5, 0.3);
+        double punished = dev.primordia.core.progress.StageGoals.apexFightSeconds(7 + 1.25, 0.625, 3, pack, 0.3);
         check("landing a third of hits in its openings still takes 45 s or more (" + (int) punished + ")", punished >= 45);
-        check("apex health is down to 450 now that openings exist", dev.primordia.core.progress.StageGoals.APEX_HEALTH == 450);
+        check("apex health answers openings and companions that grow", dev.primordia.core.progress.StageGoals.APEX_HEALTH == 580);
         double alone = dev.primordia.core.progress.StageGoals.apexFightSeconds(7 + 1.25, 0.625, 0, 0);
         check("alone it is a much longer fight (" + (int) alone + " s)", alone > 1.5 * diamond);
         double charge = dev.primordia.core.progress.StageGoals.APEX_ATTACK * dev.primordia.core.progress.StageGoals.CHARGE_DAMAGE;

@@ -108,7 +108,8 @@ public class TeamScreen extends Screen {
 
     // ---- the member list ---------------------------------------------------------------------------------------
 
-    private int listTop() { return frame().y() + (name != null ? 44 : 38); }
+    /** Below the line saying who leads; for the leader that line sits under the name box, which ends 38 px down. */
+    private int listTop() { return frame().y() + (name != null ? 54 : 38); }
 
     private int listBottom() { return frame().bottom() - 34; }
 

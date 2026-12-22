@@ -52,16 +52,24 @@ def dawn_edge(face, x, y, fw, fh):
 # ================================================================================================ Mycel (Verdance)
 
 def mycel_mantle():
-    """Three shelf caps stepped down the back like bracket fungus on a trunk, each with lit gills under its rim, and
-    pale skirts at the flanks. It sees by its own light where there is none."""
+    """A colony growing on the back like fungus on a trunk: round caps stepped down the spine, brackets shelving out of
+    both flanks at different heights, and a few young mushrooms standing at the shoulders. All of it is lit from under
+    the rims, so it sees by its own light where there is none."""
     p = Part("mycel_mantle")
-    for i, (z, w, y) in enumerate(((-8, 9, 1), (-3, 12, 2), (3, 10, 1))):
-        b = p.bone(f"cap{i}", pivot=(0, 0, z), rotation=[-5, 0, (i % 2 * 2 - 1) * 2])
-        p.box(b, [-w / 2 + 1, 0, z + 0.5], [w - 2, y, 5], mat(GILL, gills))
-        p.box(b, [-w / 2, y, z], [w, 1, 6], mat(CAP, gills))
-        p.box(b, [-w / 2 + 2, y + 1, z + 1], [w - 4, 1, 4], mat(CAP, gills))
+    for i, (z, w, d, y) in enumerate(((-8, 8, 5, 0), (-4, 10, 7, 1), (3, 7, 5, 0))):
+        b = p.bone(f"cap{i}", pivot=(0, 0, z), rotation=[-7, 0, (i % 2 * 2 - 1) * 4])
+        p.box(b, [-w / 2 + 1, y - 0.5, z + 1], [w - 2, 1, d - 1], mat(GILL, gills))
+        p.box(b, [-w / 2, y + 0.5, z], [w, 1, d], mat(CAP, gills))
+        p.box(b, [-w / 2 + 1, y + 1.5, z + 1], [w - 2, 1, d - 2], mat(CAP, gills))
+        p.box(b, [-w / 2 + 2.5, y + 2.5, z + 2], [w - 5, 1, d - 4], mat(CAP))
         for s in (-1, 1):
-            p.box(b, [s * w / 2 - 1, -3, z + 1], [2, 4, 4], mat(GILL, gills), rotation=[0, 0, s * 16], pivot=[s * w / 2, 1, z])
+            low = -2 if (i + (s > 0)) % 2 else -4
+            p.box(b, [s * 5.5 - 2, low, z + 1], [4, 1, 4], mat(CAP, gills), rotation=[0, s * 8, s * -12], pivot=[s * 4, low, z + 3])
+            p.box(b, [s * 5 - 1.5, low - 1, z + 1.5], [3, 1, 3], mat(GILL, gills), rotation=[0, s * 8, s * -12], pivot=[s * 4, low, z + 3])
+    for i, (x, z, hgt, lean) in enumerate(((-2.5, -7.5, 4, 14), (1.5, -8, 3, -16), (2.5, 4.5, 3, -22))):
+        tip = chain(p, f"shroom{i}_", "socket", (x, 1, z), [(hgt, 1, 1, [-8, 0, lean])], lambda j, n: mat(GILL))
+        p.box(tip, [x - 1.5, hgt + 0.5, z - 1.5], [3, 1, 3], mat(CAP, gills))
+        p.box(tip, [x - 0.5, hgt + 1.5, z - 0.5], [1, 1, 1], mat(CAP))
     p.clip("brace", 1.0, {f"cap{i}": [(0, [0, 0, 0]), (0.2, [-7, 0, 0]), (0.8, [-7, 0, 0]), (1, [0, 0, 0])] for i in range(3)})
     p.clip("idle", 3.4, {"cap1": [(0, [0, 0, 0]), (1.7, [-2, 0, 0]), (3.4, [0, 0, 0])]}, loop=True)
     finish(p, "BODY", 0.3, "ring", 0.5, 0, False, min_w=64, glow=True)
@@ -79,7 +87,7 @@ def mycel_lures():
         p.box(tip, [x - 1, 1 + 11.5, -1], [2, 1, 2], mat(CAP))
     p.clip("flare", 1.0, {f"lure{i}_0": [(0, [0, 0, 0]), (0.2, [22, 0, (i * 2 - 1) * 18]), (0.7, [16, 0, (1 - i * 2) * 10]), (1, [0, 0, 0])] for i in range(2)})
     p.clip("idle", 2.8, {f"lure{i}_1": [(0, [0, 0, 0]), (1.4, [6, 0, (i * 2 - 1) * 5]), (2.8, [0, 0, 0])] for i in range(2)}, loop=True)
-    finish(p, "DETAIL", 0.5, "ring", 0.5, 0, False, view="nthroat", min_w=64, glow=True)
+    finish(p, "DETAIL", 0.5, "ring", 0.5, 0, False, view="display", min_w=64, glow=True)
 
 
 def mycel_creepers():
@@ -97,23 +105,25 @@ def mycel_creepers():
 
 
 def mycel_snare():
-    """A puffball of a snout that splits into a four-way mouth lined with pale hooks, with a spore sac under the chin
-    that bursts into light when it flares."""
+    """A toadstool that bites: a domed cap overhangs the snout with lit gills under its rim, the lower jaw is split into
+    two hooked halves, and a spore sac swells between them and bursts into light when it flares."""
     p = Part("mycel_snare")
     p.bone("jaw", pivot=(0, 0, 1))
-
-    def hooks(face, x, y, fw, fh):
-        if face in ("north", "east", "west") and x % 2 == 1:
-            return fix(HORN)
-        return None
-
+    hook = sh(BASE, horn)
     p.box("socket", [-4, 0, -4], [8, 4, 5], sh(BASE))
-    p.box("socket", [-4.5, 0, -8], [9, 4, 5], mat(CAP, gills))
-    p.box("socket", [-3.5, 4, -7], [7, 1, 3], mat(CAP, gills))
-    p.box("socket", [-4, -1, -8], [8, 1, 1], mat(GILL, hooks))
-    p.box("jaw", [-4, -3.5, -8], [8, 2, 8], mat(GILL))
-    p.box("jaw", [-3.5, -1.5, -8], [7, 1, 1], mat(GILL, hooks))
-    p.box("jaw", [-2, -5.5, -5], [4, 2, 4], mat(GILL, lambda f, x, y, fw, fh: lit(SPORE_HI if h3(x, y) % 2 else SPORE, 245)))
+    p.box("socket", [-3, 0, -8], [6, 2, 5], mat(GILL, gills))
+    p.box("socket", [-4.5, 2, -9], [9, 1, 7], mat(CAP, gills), rotation=[4, 0, 0], pivot=[0, 2, -3])
+    p.box("socket", [-3.5, 3, -8], [7, 1, 5], mat(CAP, gills), rotation=[4, 0, 0], pivot=[0, 2, -3])
+    p.box("socket", [-2, 4, -7], [4, 1, 3], mat(CAP), rotation=[4, 0, 0], pivot=[0, 2, -3])
+    for s in (-1, 1):
+        n = "l" if s < 0 else "r"
+        b = p.bone(f"half{n}", parent="jaw", pivot=(s * 2, -2, 0), rotation=[0, s * -9, 0])
+        p.box(b, [s * 2.5 - 1.5, -2.5, -5], [3, 2, 6], mat(CAP))
+        p.box(b, [s * 2.5 - 1, -2, -9], [2, 1, 5], mat(GILL, gills))
+        chain(p, f"hook{n}_", b, (s * 2.5, -1.5, -8.5), [(2, 1, 1, [-12, 0, 0]), (2, 1, 1, [34, 0, 0])], lambda j, k: hook)
+        p.box(b, [s * 3 - 0.5, -1, -6], [1, 2, 1], hook)
+        p.box("socket", [s * 2.5 - 0.5, -2, -7.5], [1, 2, 1], hook, rotation=[-10, 0, 0], pivot=[s * 2.5, 0, -7])
+    p.box("jaw", [-1.5, -4, -5], [3, 3, 4], mat(GILL, lambda f, x, y, fw, fh: lit(SPORE_HI if h3(x, y) % 2 else SPORE, 245)))
     p.clip("bite", 1.0, {"jaw": BITE})
     p.clip("idle", 3.0, {"jaw": [(0, [0, 0, 0]), (1.0, [-7, 0, 0]), (2.0, [-5, 0, 0]), (3.0, [0, 0, 0])]})
     finish(p, "MOUTH", 0.3, "ring", view="nmouth", diet="CARNIVORE", min_w=64, glow=True)
@@ -122,17 +132,34 @@ def mycel_snare():
 # ================================================================================================ Aerial (Loft)
 
 def aerial_sails():
-    """A light harness of down across the back with two long membrane sails folded along the flanks, edged in dawn
-    pink: open, they hold the body up on Loft's wind."""
+    """Two folded sails on a ruff of down: each is a horn spar swept back along the flank with three membranes hung from
+    it, long at the front and short behind, their stepped edges tipped in dawn pink. Open, they hold the body up on
+    Loft's wind."""
     p = Part("aerial_sails")
-    p.box("socket", [-5, 0, -7], [10, 1, 13], mat(DOWN))
-    p.box("socket", [-3, 1, -5], [6, 1, 9], mat(DOWN))
+    for i, (z, w, y) in enumerate(((-7, 8, 0), (-4, 6, 1), (0, 5, 0.5), (3, 3, 0))):
+        p.box("socket", [-w / 2, y, z], [w, 2, 4], mat(DOWN, dawn_edge if i in (0, 3) else None), rotation=[-12, 0, 0], pivot=[0, y, z])
+
+    def ribbed(face, x, y, fw, fh):
+        """A strut along each membrane's outer side and a pink trailing edge."""
+        if face in ("up", "down") and y == (0 if face == "up" else fh - 1):
+            return fix(DAWN)
+        if face == "south":
+            return fix(DAWN_HI)
+        if face in ("up", "down") and x == 0:
+            return fix(HORN_SH)
+        return None
+
     for s in (-1, 1):
         n = "l" if s < 0 else "r"
-        b = p.bone(f"sail{n}", pivot=(s * 5, 1, -1), rotation=[0, 0, s * -30])
-        p.box(b, [s * 5 - (1 if s > 0 else 0), 0.5, -8], [1, 1, 15], mat(DOWN))
-        p.box(b, [s * 5 + (0 if s > 0 else -9), 0, -7], [9, 1, 13], mat(MEMBRANE, dawn_edge))
-        p.box(b, [s * 5 + (9 if s > 0 else -13), 0, -4], [4, 1, 9], mat(MEMBRANE, dawn_edge))
+        b = p.bone(f"sail{n}", pivot=(s * 3, 1.5, -5), rotation=[0, 0, s * -38])
+
+        def bx(x0, w):
+            return s * x0 if s > 0 else -x0 - w
+        p.box(b, [bx(2.5, 3), 1, -7], [3, 2, 3], mat(DOWN))                                        # shoulder
+        p.box(b, [bx(5, 5), 1.5, -6.5], [5, 1, 1], sh(BASE, horn), rotation=[0, s * -14, 0], pivot=[s * 5, 2, -6])   # spar
+        p.box(b, [bx(9.5, 3), 1.5, -5.5], [3, 1, 1], sh(BASE, horn), rotation=[0, s * -30, 0], pivot=[s * 9.5, 2, -5])
+        for j, (x0, w, ln, yaw) in enumerate(((8, 3, 9, 6), (5, 4, 11, 3), (2, 4, 9, 0))):
+            p.box(b, [bx(x0, w), 1.5 - j * 0.5, -5], [w, 1, ln], mat(MEMBRANE, ribbed), rotation=[4 - j * 2, s * yaw, 0], pivot=[s * x0, 1.5, -5])
     p.clip("brace", 1.0, {f"sail{n}": [(0, [0, 0, 0]), (0.2, [0, 0, s * 50]), (0.8, [0, 0, s * 50]), (1, [0, 0, 0])] for n, s in (("l", -1), ("r", 1))})
     p.clip("idle", 3.0, {f"sail{n}": [(0, [0, 0, 0]), (1.5, [0, 0, s * 6]), (3.0, [0, 0, 0])] for n, s in (("l", -1), ("r", 1))}, loop=True)
     finish(p, "BODY", 0.3, "ring", 0.5, 0, False, min_w=64)
@@ -150,7 +177,7 @@ def aerial_plumes():
         p.box(b, [-1.5, 2 + hgt - 4, -0.5], [3, 4, 1], mat(MEMBRANE, lambda f, x, y, fw, fh: fix(DAWN if y == 0 else DAWN_HI) if y < 2 else None))
     p.clip("flare", 1.0, {f"plume{i}": [(0, [0, 0, 0]), (0.25, [-20, 0, (i - 2) * 22]), (0.6, [-10, 0, (2 - i) * 8]), (1, [0, 0, 0])] for i in range(5)})
     p.clip("idle", 2.6, {f"plume{i}": [(0, [0, 0, 0]), (1.3, [4, 0, (i - 2) * 3]), (2.6, [0, 0, 0])] for i in range(5)}, loop=True)
-    finish(p, "DETAIL", 0.5, "ring", 0.86, 0, False, view="nthroat", min_w=64)
+    finish(p, "DETAIL", 0.5, "ring", 0.86, 0, False, view="display", min_w=64)
 
 
 def aerial_talons():
@@ -167,16 +194,23 @@ def aerial_talons():
 
 
 def aerial_beak():
-    """A long hooked beak of pale horn on a down face, with a small crest: it cracks seed and shell alike, and its cry
-    carries from island to island."""
+    """A long hooked beak of pale horn that steps down from a ruff of down, with a swept crest of three pink-tipped
+    plumes: it cracks seed and shell alike, and its cry carries from island to island."""
     p = Part("aerial_beak")
     p.bone("jaw", pivot=(0, 0, 1))
-    p.box("socket", [-4, 0, -4], [8, 4, 5], sh(BASE))
-    p.box("socket", [-3.5, 0.5, -6], [7, 3, 3], mat(DOWN))
-    p.box("socket", [-2, 0.5, -10], [4, 2, 4], sh(BASE, horn))
-    p.box("socket", [-1, -0.5, -11], [2, 2, 2], sh(BASE, horn))
-    p.box("socket", [-0.5, 4, -5], [1, 3, 5], mat(MEMBRANE, dawn_edge), rotation=[-20, 0, 0], pivot=[0, 4, -3])
-    p.box("jaw", [-1.5, -1.5, -9], [3, 1, 8], sh(BASE, horn))
+    bill = sh(BASE, horn)
+    p.box("socket", [-4, 0, -3], [8, 4, 4], sh(BASE))
+    p.box("socket", [-3, 0, -5], [6, 4, 3], mat(DOWN))
+    p.box("socket", [-2, 0.5, -9], [4, 3, 5], bill, rotation=[-6, 0, 0], pivot=[0, 3, -4])
+    p.box("socket", [-1.5, 0.5, -12], [3, 2, 4], bill, rotation=[-16, 0, 0], pivot=[0, 3, -8])
+    p.box("socket", [-0.5, -2.5, -12.5], [1, 3, 2], bill, rotation=[-24, 0, 0], pivot=[0, 0, -11])
+    for s in (-1, 1):
+        p.box("socket", [s * 3.5 - 1, -1, -3.5], [2, 4, 3], mat(DOWN, dawn_edge), rotation=[0, s * 16, s * 12], pivot=[s * 3.5, 3, -2])
+    for i, (a, ln) in enumerate(((-16, 5), (0, 7), (16, 5))):
+        p.box("socket", [-0.5, 3.5, -2.5], [1, 1, ln], mat(MEMBRANE, lambda f, x, y, fw, fh: fix(DAWN) if f == "south" or (f == "up" and y < 2) else None),
+              rotation=[34 if i == 1 else 24, a, 0], pivot=[0, 3.5, -2.5])
+    p.box("jaw", [-1.5, -1.5, -8], [3, 2, 8], bill)
+    p.box("jaw", [-1, -1, -10], [2, 1, 3], bill)
     p.clip("bite", 1.0, {"jaw": BITE})
     p.clip("idle", 2.2, {"jaw": [(0, [0, 0, 0]), (0.3, [-12, 0, 0]), (0.6, [0, 0, 0]), (2.2, [0, 0, 0])]})
     finish(p, "MOUTH", 0.3, "ring", view="nmouth", diet="OMNIVORE", min_w=64)

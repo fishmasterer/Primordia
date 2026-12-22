@@ -50,7 +50,9 @@ public final class DevShots {
     static final boolean DEEP = "deep".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=nest}: a Nest's five looks, a working Nest and its ground's edge, and its tabs as the server sends them. */
     static final boolean NEST = "nest".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY || COLONY || DEEDS || NEST || DEEP;
+    /** {@code -Pshots=rooms}: the room inside a ship, furnished, from the door and from the far wall. */
+    static final boolean ROOMS = "rooms".equals(System.getProperty("primordia.shots"));
+    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY || COLONY || DEEDS || NEST || DEEP || ROOMS;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -117,6 +119,10 @@ public final class DevShots {
         }
         if (HUTS) {
             huts(mc, c);
+            return;
+        }
+        if (ROOMS) {
+            rooms(mc, c);
             return;
         }
         if (COLONY) {
@@ -231,6 +237,10 @@ public final class DevShots {
             }
             case 612 -> shot(mc, "after-8c-work-tab");
             case 614 -> mc.setScreen(new TeamScreen());
+            case 620 -> TeamScreen.accept(new dev.primordia.neoforge.network.TeamInfoPayload("Pebble Pack", java.util.List.of(
+                    new dev.primordia.neoforge.network.TeamInfoPayload.Member(mc.player.getUUID(), mc.player.getGameProfile().getName(), 1, "You", false, true, true),
+                    new dev.primordia.neoforge.network.TeamInfoPayload.Member(java.util.UUID.nameUUIDFromBytes("mate".getBytes()), "Teammate", 1, "53 blocks SE", false, false, false)),
+                    8, false, true)); // as its leader, whose name box sits above the list
             case 635 -> shot(mc, "after-9-team-screen");
             case 640 -> ClientForms.self().ifPresent(f -> mc.setScreen(new dev.primordia.neoforge.client.editor.EditorScreen(mc.player, f.genome)));
             case 685 -> shot(mc, "after-10-editor");
@@ -250,9 +260,30 @@ public final class DevShots {
                 c.sendCommand("tp @s 10.5 -58.6 11.5 facing 6.5 -58.8 6.5");
             }
             case 740 -> shot(mc, "after-12-camp-totem");
-            case 750 -> mc.stop();
+            case 745 -> mc.setScreen(new HatchChoiceScreen(new dev.primordia.neoforge.network.OpenHatchChoicePayload(
+                    net.minecraft.core.BlockPos.ZERO, false, "hatch.sea.water_at|188|north-west")));
+            case 765 -> shot(mc, "after-13-hatch-choice");
+            case 770 -> mc.setScreen(new dev.primordia.neoforge.client.editor.EditorScreen(mc.player, wearing("mammoth_tusks", "mammoth_pelt", "mammoth_pillars")));
+            case 800 -> shot(mc, "after-14-mammoth-parts");
+            case 805 -> mc.setScreen(new dev.primordia.neoforge.client.editor.EditorScreen(mc.player, wearing("abyssal_jaws", "abyssal_hide", "abyssal_paddles")));
+            case 835 -> shot(mc, "after-15-abyssal-parts");
+            case 840 -> mc.stop();
             default -> { }
         }
+    }
+
+    /** A plain body in one part family: its mouth, its body cover and its legs. */
+    private static dev.primordia.core.genome.Genome wearing(String mouth, String cover, String leg) {
+        var zero = dev.primordia.core.anim.Vec3.ZERO;
+        return new dev.primordia.core.genome.Genome(dev.primordia.core.genome.Genome.CURRENT_FORMAT, java.util.UUID.nameUUIDFromBytes(cover.getBytes()), "Sample",
+                java.util.UUID.nameUUIDFromBytes("shots".getBytes()), java.util.List.of(new dev.primordia.core.genome.SpineSegment(0, 0.15, 0),
+                        new dev.primordia.core.genome.SpineSegment(0.5, 0.4, -5), new dev.primordia.core.genome.SpineSegment(1, 0.28, 10)), 1.7, java.util.List.of(
+                new dev.primordia.core.genome.PartPlacement("primordia:" + leg, 0.25, 90, zero, 1, true),
+                new dev.primordia.core.genome.PartPlacement("primordia:" + leg, 0.7, 90, zero, 1, true),
+                new dev.primordia.core.genome.PartPlacement("primordia:" + mouth, 1, 0, zero, 1, false),
+                new dev.primordia.core.genome.PartPlacement("primordia:eyes_basic", 0.95, 30, zero, 1, true),
+                new dev.primordia.core.genome.PartPlacement("primordia:" + cover, 0.5, 0, zero, 1, false)),
+                dev.primordia.core.genome.Paint.DEFAULT, 1, 0);
     }
 
     /** Sample creatures for the Nest screens' shots, all in the player's own body. */
@@ -659,7 +690,7 @@ public final class DevShots {
             case 440 -> shot(mc, "shipyard-13-half-built");
             case 442 -> mc.setScreen(new LineShot());
             case 470 -> shot(mc, "shipyard-14-lines");
-            case 472 -> mc.setScreen(new HulkScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.Hulk(0, dev.primordia.core.voyage.ship.Yards.gloam(new java.util.Random(3)).encode(), true, "gloam_reactor")));
+            case 472 -> mc.setScreen(new HulkScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.Hulk(0, dev.primordia.core.voyage.ship.Yards.gloam(new java.util.Random(3)).encode(), true, "gloam_reactor", 272)));
             case 485 -> shot(mc, "shipyard-15-hulk");
             case 487 -> {
                 dev.primordia.neoforge.voyage.Galaxies.devContent();
@@ -805,6 +836,34 @@ public final class DevShots {
 
     private static dev.primordia.core.voyage.FoodWeb.Count life(String name, int n) {
         return new dev.primordia.core.voyage.FoodWeb.Count(name, name, n);
+    }
+
+    static void rooms(Minecraft mc, net.minecraft.client.multiplayer.ClientPacketListener c) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        var k = dev.primordia.core.voyage.ship.Rooms.corner(1);
+        String in = "execute in primordia:aboard run ";
+        switch (tick) {
+            case 20 -> {
+                mc.options.hideGui = true;
+                server.execute(() -> dev.primordia.neoforge.voyage.Interiors.forTestsRoom(server.getPlayerList().getPlayer(mc.player.getUUID()), 1));
+            }
+            case 40 -> {
+                String[][] put = {{"1 1 3", "red_bed[facing=south,part=foot]"}, {"1 1 4", "red_bed[facing=south,part=head]"}, {"4 1 4", "chest[facing=west]"}, {"4 1 3", "furnace[facing=west]"},
+                        {"4 2 3", "potted_fern"}, {"4 1 1", "barrel[facing=up]"}, {"4 2 1", "lantern"}, {"2 1 4", "bookshelf"}, {"3 1 4", "crafting_table"}};
+                for (String[] p : put) {
+                    String[] d = p[0].split(" ");
+
+                    c.sendCommand(in + "setblock " + (k.x() + Integer.parseInt(d[0])) + " " + (k.y() + Integer.parseInt(d[1])) + " " + (k.z() + Integer.parseInt(d[2])) + " minecraft:" + p[1]);
+                }
+                c.sendCommand(in + "tp @s " + (k.x() + 1.3) + " " + (k.y() + 1) + " " + (k.z() + 1.3) + " -35 14");
+            }
+            case 100 -> shot(mc, "room-1-from-the-door");
+            case 105 -> c.sendCommand(in + "tp @s " + (k.x() + 3.4) + " " + (k.y() + 1) + " " + (k.z() + 3.6) + " 160 6");
+            case 140 -> shot(mc, "room-2-the-door");
+            case 150 -> mc.stop();
+            default -> {}
+        }
     }
 
     static void colony(Minecraft mc, net.minecraft.client.multiplayer.ClientPacketListener c) {

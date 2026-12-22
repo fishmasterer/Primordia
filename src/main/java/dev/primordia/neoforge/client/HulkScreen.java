@@ -20,6 +20,7 @@ public class HulkScreen extends Screen {
     private static final int W = 230, H = 172, PICTURE = 62;
     private final VoyagePayloads.Hulk msg;
     private final ShipLayout ship;
+    private final long opened = net.minecraft.Util.getMillis();
 
     public HulkScreen(VoyagePayloads.Hulk msg) {
         super(Component.literal(Tidepool.tr("voyage.hulk.title")));
@@ -71,6 +72,9 @@ public class HulkScreen extends Screen {
         T.card(g, x, y, w, PICTURE);
         BeltClient.thumb(g, ShipMesh.model(ship).faces(), ShipClient.ShipRenderer.modules(), ModuleSkin.current().height, f.cx(), y + PICTURE / 2, PICTURE + 18,
                 ship.trimPaint() >= 0 ? ship.trimPaint() : 0xFFFFFF, ship.hullPaint() >= 0 ? ship.hullPaint() : 0xFFFFFF);
+        int left = (int) Math.max(0, msg.seconds() - (net.minecraft.Util.getMillis() - opened) / 1000);
+        String gone = Tidepool.tr("voyage.hulk.left", "%d:%02d".formatted(left / 60, left % 60));
+        g.drawString(font, gone, x + w - 5 - font.width(gone), y + 5, left < 60 ? T.text() : T.muted(), false);
         y += PICTURE + 6;
         y = line(g, Tidepool.tr(msg.claim() ? "voyage.hulk.claim_line" : "voyage.hulk.claim_full"), x, y, w, msg.claim());
         line(g, msg.teaches().isEmpty() ? Tidepool.tr("voyage.hulk.strip_none")

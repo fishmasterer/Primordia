@@ -113,6 +113,10 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> CHARGE_CRASH = register("combat.charge_crash");
     /** Something clangs. */
     public static final DeferredHolder<SoundEvent, SoundEvent> CLANG = register("combat.clang");
+    /** Creature is about to strike. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GLINT = register("combat.glint");
+    /** Creature is about to strike hard. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GLINT_RED = register("combat.glint_red");
     /** Creature staggers. */
     public static final DeferredHolder<SoundEvent, SoundEvent> STAGGER = register("combat.stagger");
     /** Creature leaps. */

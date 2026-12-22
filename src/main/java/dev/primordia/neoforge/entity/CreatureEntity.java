@@ -729,7 +729,15 @@ public class CreatureEntity extends TamableAnimal {
         // Jobs (builder, gatherer, guard) run at priority 5 and keep a working creature from following.
         dev.primordia.neoforge.work.WorkGoals.add(this, goalSelector, targetSelector);
         dev.primordia.neoforge.tribe.TribeGoals.add(this, goalSelector, targetSelector);
-        goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0, 8.0f, 2.0f) {
+        goalSelector.addGoal(5, new GiveRoomGoal(this)); // out of its owner's way while they work
+        goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0, (float) CompanionRules.CATCH_UP_FROM, 2.0f) {
+            /** Left behind, it runs until it is with its owner again. */
+            @Override
+            public void tick() {
+                super.tick();
+                getNavigation().setSpeedModifier(getTarget() == null ? CompanionRules.catchUp(getAttributeValue(Attributes.MOVEMENT_SPEED)) : 1);
+            }
+
             // A creature living at its Nest stays there (the Nest order).
             @Override
             public boolean canUse() { return order != Order.NEST && holdAt == null && super.canUse(); }
@@ -776,8 +784,9 @@ public class CreatureEntity extends TamableAnimal {
         return Optional.ofNullable(genome);
     }
 
-    /** Server side: replace the genome, re-sync it and recompute stats. */
+    /** Server side: replace the genome, re-sync it and recompute stats. Its first body starts at full health. */
     public void setGenome(Genome g) {
+        boolean first = genome == null;
         GenomeCodecs.GENOME.encodeStart(NbtOps.INSTANCE, g).result().ifPresent(tag -> {
             if (tag instanceof CompoundTag ct) {
                 genomeTag = ct;
@@ -785,6 +794,7 @@ public class CreatureEntity extends TamableAnimal {
             }
         });
         applyGenome(g);
+        if (first && !level().isClientSide) setHealth(getMaxHealth());
         // The design goes out now; the key follows with the next entity data sync, so clients already have it.
         if (!level().isClientSide) dev.primordia.neoforge.species.GenomeSync.changed(this);
     }
@@ -829,7 +839,9 @@ public class CreatureEntity extends TamableAnimal {
         refreshDimensions();
     }
 
-    /** Joining a pack drops the wild health bonus (see CombatRules.WILD_HEALTH_MULTIPLIER). */
+    /** A player's own creature, not a tribe's or a town's: it keeps its wild health and grows with its owner. */
+    public boolean ownCompanion() { return isTame() && groupOwner == null; }
+
     @Override
     protected void applyTamingSideEffects() {
         super.applyTamingSideEffects();
@@ -844,7 +856,7 @@ public class CreatureEntity extends TamableAnimal {
         setPathfindingMalus(PathType.DANGER_FIRE, heatproof ? 0.0f : 8.0f);
         setPathfindingMalus(PathType.DAMAGE_FIRE, heatproof ? 0.0f : 16.0f);
         Stats s = p.stats();
-        setBase(Attributes.MAX_HEALTH, (isTame() ? s.health() : s.health() * dev.primordia.core.companion.CombatRules.WILD_HEALTH_MULTIPLIER)
+        setBase(Attributes.MAX_HEALTH, (isTame() && groupOwner != null ? s.health() : s.health() * dev.primordia.core.companion.CombatRules.WILD_HEALTH_MULTIPLIER)
                 * (isBaby() ? dev.primordia.core.breeding.BreedingRules.HATCHLING_HEALTH : 1.0));
         setBase(Attributes.MOVEMENT_SPEED, s.speed());
         setBase(Attributes.ATTACK_DAMAGE, s.attack());
@@ -881,6 +893,37 @@ public class CreatureEntity extends TamableAnimal {
         }
         setBase(Attributes.SCALE, isTame() ? 1.0 : rank.scale);
         applyBond();
+    }
+
+    private static final ResourceLocation LEVEL_ID = ResourceLocation.fromNamespaceAndPath("primordia", "owner_level");
+
+    /**
+     * A companion grows with its owner: more health and attack for each of their evolution levels ({@code Might.ownerBonus}).
+     * The bonus is saved, so it stands while its owner is away. It keeps the share of health it had.
+     */
+    public void growWithOwner() {
+        double bonus;
+        if (!ownCompanion()) bonus = 0;
+        else if (getOwner() instanceof ServerPlayer p) bonus = dev.primordia.core.companion.Might.ownerBonus(dev.primordia.neoforge.data.Evolution.get(p).level());
+        else return;
+        var health = getAttribute(Attributes.MAX_HEALTH);
+        var old = health == null ? null : health.getModifier(LEVEL_ID);
+        if (health == null || (old == null ? 0 : old.amount()) == bonus) return;
+        float share = getHealth() / Math.max(1, getMaxHealth());
+        for (var attr : java.util.List.of(Attributes.MAX_HEALTH, Attributes.ATTACK_DAMAGE)) {
+            var inst = getAttribute(attr);
+            if (inst == null) continue;
+            inst.removeModifier(LEVEL_ID);
+            if (bonus > 0) inst.addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(LEVEL_ID, bonus,
+                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        }
+        if (!isDowned()) setHealth(Math.max(1, share * getMaxHealth()));
+    }
+
+    /** Its Might as it stands: rank, bond and its owner's level are in its health and attack already (server). */
+    public double might() {
+        return dev.primordia.core.companion.Might.of(getMaxHealth(), getAttributeValue(Attributes.ATTACK_DAMAGE), getAttributeValue(Attributes.ARMOR),
+                getAttributeValue(Attributes.ARMOR_TOUGHNESS), getAttributeBaseValue(Attributes.MOVEMENT_SPEED), 1, abilities);
     }
 
     private static final ResourceLocation BOND_ID = ResourceLocation.fromNamespaceAndPath("primordia", "bond");
@@ -977,6 +1020,8 @@ public class CreatureEntity extends TamableAnimal {
         super.readAdditionalSaveData(tag);
         entityData.set(GIVEN_NAME, tag.getString(TAG_GIVEN_NAME)); // before the record, whose design shows the name
         applyRecord(CreatureRecord.read(tag, registryAccess()));
+        // Vanilla read the health while the bond's bonus was still off, and cut it to the lower limit.
+        if (tag.contains("Health", 99) && tag.getFloat("Health") > getHealth()) setHealth(tag.getFloat("Health"));
         if (genome != null) showName();
     }
 
@@ -1021,7 +1066,9 @@ public class CreatureEntity extends TamableAnimal {
         // before the bond is applied, or they come back wild and stop saving their bond and pouch.
         if (groupOwner != null && !isTame()) setTame(true, false);
         setTribeTool(r.tribeTool());
+        float saved = getHealth();
         r.genome().flatMap(CreatureEntity::decode).ifPresent(this::setGenome);
+        setHealth(saved);
         order = Order.parse(r.order());
         if (order == Order.NEST) {
             if (r.keptAt().isPresent()) {
@@ -1078,14 +1125,15 @@ public class CreatureEntity extends TamableAnimal {
 
     /** The move this creature is making, synced to clients (meaningless when {@link #combatPhase} is NONE). */
     public dev.primordia.core.companion.MoveRules.Kind combatKind() {
-        return dev.primordia.core.companion.MoveRules.Kind.of(entityData.get(COMBAT) >> 4);
+        return dev.primordia.core.companion.MoveRules.Kind.of(entityData.get(COMBAT) >> 4 & 255);
     }
 
     /** Spent after a move or stunned: hits on it do more (server). */
     public boolean isOpen() { return combat.open(); }
 
-    void syncCombat(dev.primordia.core.companion.MoveRules.Kind kind, dev.primordia.core.companion.MoveRules.Phase phase) {
-        entityData.set(COMBAT, kind.ordinal() * 16 + phase.ordinal());
+    /** The length goes along, so the animation keeps time with the server whatever its rank and the world's settings. */
+    void syncCombat(dev.primordia.core.companion.MoveRules.Kind kind, dev.primordia.core.companion.MoveRules.Phase phase, int ticks) {
+        entityData.set(COMBAT, phase.ordinal() | kind.ordinal() << 4 | ticks << 12);
     }
 
     /** Server: the tell, strike and recovery of its current move. */
@@ -1191,6 +1239,9 @@ public class CreatureEntity extends TamableAnimal {
             threat.tick();
             brain.tick();
             if (isTame() && dev.primordia.neoforge.util.Ticks.every(this, 20)) Bonds.tick(this, 20);
+            if (isTame() && dev.primordia.neoforge.util.Ticks.every(this, 40)) growWithOwner();
+            // Never fights one its owner is winning over.
+            if (ownerIsWooing(getTarget())) setTarget(null);
             if (noRoomFor > 0) noRoomFor--;
             // A settlement's members are marked after they spawn, so this is looked at on the first tick and now and then.
             if ((tickCount <= 2 || dev.primordia.neoforge.util.Ticks.every(this, 20)) && entityData.get(SETTLED) != livesAmongBuildings())
@@ -1569,6 +1620,22 @@ public class CreatureEntity extends TamableAnimal {
     /** What its current tell or strike is aimed at, holding one of that one's attack slots; null when none (server). */
     @Nullable public LivingEntity attackingTarget() { return combat.attackingTarget(); }
 
+    /** The move it is making now sweeps up whoever stands near (server). */
+    boolean strikesWide() { return combat.busy() && dev.primordia.core.companion.MoveRules.wide(combat.kind()); }
+
+    /** You walk through your own companions: they neither push you nor hold you up in a tunnel. */
+    @Override
+    public void push(Entity by) {
+        if (!passesThrough(by)) super.push(by);
+    }
+
+    @Override
+    protected void doPush(Entity other) {
+        if (!passesThrough(other)) super.doPush(other);
+    }
+
+    private boolean passesThrough(Entity e) { return e instanceof Player p && isTame() && !isVehicle() && p.getUUID().equals(getOwnerUUID()); }
+
     /** Held by an ally's pincers: it can't turn or walk (server). */
     public boolean isPinned() { return combat.pinned(); }
 
@@ -1810,11 +1877,18 @@ public class CreatureEntity extends TamableAnimal {
         return dev.primordia.core.companion.MoveRules.biteMultiplier(true, HitSides.of(victim, attacker.position()));
     }
 
+    /** Its owner is impressing this one right now (server). */
+    private boolean ownerIsWooing(LivingEntity target) {
+        return !level().isClientSide && isTame() && target instanceof CreatureEntity wooed && wooed.impress().active()
+                && getOwner() instanceof Player o && wooed.impress().includes(o);
+    }
+
     /** Without creature PvP (the default), pack creatures never fight players or other players' creatures. */
     @Override
     public boolean canAttack(LivingEntity target) {
         // Tribe guards, hunters and raiders leave the Tide Pool's small life alone (Spawnlings and micro-swimmers).
         if (!level().isClientSide && dev.primordia.neoforge.tidepool.TidePool.protectedFromGroups(this, target)) return false;
+        if (ownerIsWooing(target)) return false;
         if (!dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.CREATURE_PVP) && isTame()) {
             if (target instanceof Player) return false;
             if (target instanceof CreatureEntity other && other.isTame() && !isFriendlyWith(other)) return false;
@@ -1854,7 +1928,14 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Use {@link dev.primordia.neoforge.ownership.Ownership#assign} so the roster stays up to date. */
     public void setGroupOwner(@Nullable dev.primordia.core.ownership.Owner owner) {
+        boolean was = groupOwner != null;
         this.groupOwner = owner != null && owner.isGroup() ? owner : null;
+        if (was != (groupOwner != null) && isTame() && genome != null && !level().isClientSide) { // a tribe's own have their part stats
+            float share = getHealth() / Math.max(1, getMaxHealth());
+            applyStats(StatCalculator.profile(genome, PartDataLoader.INSTANCE));
+            growWithOwner();
+            setHealth(Math.max(1, share * getMaxHealth()));
+        }
         if (groupOwner != null) wildMark = null; // a tribe member is no longer rotating wildlife, even if it turns wild again
     }
 
@@ -2059,6 +2140,10 @@ public class CreatureEntity extends TamableAnimal {
             dev.primordia.neoforge.progress.Prompts.done(striker, dev.primordia.core.journal.InstinctPrompts.Prompt.STAGGER);
         var hit = level().isClientSide ? null : HitSides.of(this, source);
         if (hit != null) amount *= (float) hit.multiplier;
+        // A boss's wide move catches a pack creature that isn't its target less hard.
+        if (!level().isClientSide && ownCompanion() && source.getEntity() instanceof CreatureEntity boss && boss != this && source.getDirectEntity() == boss
+                && boss.rank() != dev.primordia.core.progress.StageGoals.Rank.NORMAL && !boss.isTame() && boss.combat.aim() != this && boss.strikesWide())
+            amount *= (float) dev.primordia.core.companion.Might.WIDE_SHARE;
         // A raider close to its living leader shrugs off part of each hit (plan C2): take the leader down first.
         if (!level().isClientSide && dev.primordia.neoforge.nest.Raids.leaderNear(this))
             amount = (float) dev.primordia.core.nest.RaidRoles.damageTaken(amount, true);
@@ -2267,8 +2352,8 @@ public class CreatureEntity extends TamableAnimal {
             return new dev.primordia.core.anim.RigAnimator.Combat(dev.primordia.core.companion.MoveRules.Kind.GORE_SWEEP, dev.primordia.core.companion.MoveRules.Phase.TELL, 0.5);
         if (phase == dev.primordia.core.companion.MoveRules.Phase.NONE) return dev.primordia.core.anim.RigAnimator.Combat.NONE;
         var kind = combatKind();
-        int length = dev.primordia.core.companion.MoveRules.duration(kind, phase);
-        double progress = length <= 0 ? 1 : Math.min(1, (tickCount - combatSince) / (double) length);
+        int length = entityData.get(COMBAT) >> 12;
+        double progress = length <= 0 || phase == dev.primordia.core.companion.MoveRules.Phase.STRIKE ? 1 : Math.min(1, (tickCount - combatSince) / (double) length);
         return new dev.primordia.core.anim.RigAnimator.Combat(kind, phase, progress);
     }
 
@@ -2375,14 +2460,12 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        // A Name Tag renames a creature you keep or command; vanilla's own naming would be lost, as the shown name is
-        // rebuilt from the creature's own name and species.
-        if (stack.is(net.minecraft.world.item.Items.NAME_TAG) && stack.has(DataComponents.CUSTOM_NAME) && isTame() && genome != null) {
+        // A Name Tag renames a creature you keep or command. Vanilla's own naming would take anyone's, and would be lost,
+        // as the shown name is rebuilt from the creature's own name and species; Handling brings the click here instead.
+        if (stack.is(net.minecraft.world.item.Items.NAME_TAG) && stack.has(DataComponents.CUSTOM_NAME)) {
             if (player instanceof ServerPlayer sp) {
-                boolean may = isOwnedBy(sp) || dev.primordia.neoforge.tribe.TribeRoles.tribeOf(this)
-                        .map(t -> dev.primordia.neoforge.tribe.TribeRoles.mayCommand(sp, t)).orElse(false);
-                if (!may) {
-                    sp.displayClientMessage(Notify.text("entity.creature_entity.not_yours_to_name"), true);
+                if (genome == null || !dev.primordia.neoforge.tribe.Outfits.mayDress(sp, this)) {
+                    sp.displayClientMessage(Notify.text(isTame() ? "entity.creature_entity.not_yours_to_name" : "entity.creature_entity.wild_name"), true);
                     return InteractionResult.FAIL;
                 }
                 setGivenName(stack.getHoverName().getString());

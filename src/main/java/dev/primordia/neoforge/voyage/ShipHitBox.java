@@ -71,6 +71,12 @@ public final class ShipHitBox extends PartEntity<ShipEntity> {
         return getParent().interact(player, hand);
     }
 
+    /** A click on the bay door goes inside instead of to a seat. */
+    @Override
+    public InteractionResult interactAt(Player player, Vec3 at, InteractionHand hand) {
+        return getParent().onDoor(player, position().add(at)) ? getParent().useDoor(player) : InteractionResult.PASS;
+    }
+
     /** The crew's own arrows and crosshair pass through the ship they sit in. */
     @Override
     public Entity getRootVehicle() {

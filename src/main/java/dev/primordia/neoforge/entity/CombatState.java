@@ -4,6 +4,7 @@ import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
 import dev.primordia.core.companion.SignatureMoves;
+import dev.primordia.neoforge.PrimordiaConfig;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
@@ -20,6 +21,8 @@ import net.minecraft.world.entity.player.Player;
 final class CombatState {
     private final CreatureEntity c;
     private Kind kind = Kind.SNAP;
+    /** How long it winds up, set as each move starts. */
+    private MoveRules.Tempo tempo = MoveRules.Tempo.WILD;
     private Phase phase = Phase.NONE;
     private int left;
     private float lockedYaw;
@@ -104,7 +107,8 @@ final class CombatState {
         kind = k;
         strike = onStrike;
         lockedYaw = c.getYRot();
-        set(Phase.TELL, k.weight.tell);
+        tempo = MoveRules.Tempo.of(c.rank(), c.isTame(), c.groupOwner().isPresent());
+        set(Phase.TELL, MoveRules.duration(k, Phase.TELL, tempo, PrimordiaConfig.get(PrimordiaConfig.RELAXED_FIGHTS)));
         c.getNavigation().stop();
         dev.primordia.neoforge.voice.Voices.say(c, k.weight == MoveRules.Weight.LIGHT
                 ? dev.primordia.core.voice.Voice.Utterance.GROWL : dev.primordia.core.voice.Voice.Utterance.ROAR);
@@ -143,13 +147,15 @@ final class CombatState {
             case TELL -> {
                 c.getNavigation().stop();
                 LivingEntity t = aim();
-                if (!MoveRules.aimLocked(left) && t != null && pinLeft <= 0) {
+                if (!MoveRules.aimLocked(kind.weight, tempo, left) && t != null && pinLeft <= 0) {
                     double want = MoveRules.yawToward(t.getX() - c.getX(), t.getZ() - c.getZ());
                     // A move that strikes behind (the tail slam) aims its rear at the target, not its face.
                     if (MoveRules.shape(kind).area() == MoveRules.Area.REAR_ARC) want += 180;
                     lockedYaw = (float) MoveRules.turnToward(lockedYaw, want, 30);
                 }
                 hold(lockedYaw);
+                // The aim is locked: the head glints, white or red, for whoever it is about to hit.
+                if (left == MoveRules.aimLock(kind.weight, tempo) && !ally && takesSlots(aimedAt)) Glints.flash(c, kind, lockedYaw);
                 if (--left <= 0) {
                     set(Phase.STRIKE, MoveRules.LEAP_TIMEOUT_TICKS);
                     strike.run();
@@ -190,6 +196,6 @@ final class CombatState {
     private void set(Phase p, int ticks) {
         phase = p;
         left = ticks;
-        c.syncCombat(kind, phase);
+        c.syncCombat(kind, phase, ticks);
     }
 }

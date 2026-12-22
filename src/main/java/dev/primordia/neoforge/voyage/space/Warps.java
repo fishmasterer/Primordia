@@ -206,6 +206,15 @@ public final class Warps {
 
     // ---- for tests --------------------------------------------------------------------------------------------
 
+    /** Takes a pilot's ship to a star now: no wait, no reach and no fuel. */
+    public static boolean forTestsGo(ServerPlayer p, Star to) {
+        Optional<ShipEntity> ship = Jumps.piloting(p);
+        if (ship.isEmpty()) return false;
+        warps.get().remove(p.getUUID());
+        Star from = here(p);
+        return arrive(p, ship.get(), to, Deep.layout(p.server, to).arrival(from.x() - to.x(), from.y() - to.y()), 0, "").isPresent();
+    }
+
     public static void forTestsKey(ServerPlayer p, boolean has) {
         if (has) testKeys.get().add(p.getUUID());
         else testKeys.get().remove(p.getUUID());

@@ -101,6 +101,7 @@ public final class LookCard {
             style = Style.of(c, mc, known);
             // A named creature shows its species under its name (playtest 0.25.10).
             if (!c.givenName().isEmpty()) lines.add(Component.literal(c.speciesName()).withStyle(st -> st.withColor(Tidepool.SAND & 0xFFFFFF)));
+            fightLines(c, known, lines);
             // Until the server answers, a kept creature that isn't yours says nothing rather than guess whose it is.
             if (known != null || !c.isTame() || c.isOwnedBy(mc.player)) lines.add(whose(c, mc, known));
             if (known != null && !known.tribe().isEmpty()) lines.add(tribeLine(known));
@@ -178,6 +179,24 @@ public final class LookCard {
         else line = Component.translatable(c.isTame() ? "primordia.look.tamed" : "primordia.look.wild");
         String rank = c.rank().title;
         return rank.isEmpty() ? line : Component.literal(rank + " · ").append(line);
+    }
+
+    /** Its Might and how it fights, the parts behind that on Shift, and for a boss how you and your pack compare. */
+    private static void fightLines(CreatureEntity c, @org.jetbrains.annotations.Nullable dev.primordia.neoforge.network.LookInfoPayload known, List<Component> lines) {
+        if (known == null || known.might() <= 0 || c.genome().isEmpty()) return;
+        var parts = dev.primordia.neoforge.data.PartDataLoader.INSTANCE;
+        var body = c.genome().get();
+        var word = dev.primordia.core.companion.Might.word(dev.primordia.core.part.StatCalculator.profile(body, parts));
+        lines.add(Component.translatable("primordia.look.might", known.might(), Component.translatable("primordia.look.fights." + word.id())).withStyle(st -> st.withColor(Tidepool.GILT & 0xFFFFFF)));
+        if (Screen.hasShiftDown()) {
+            var top = dev.primordia.core.companion.Might.topParts(body, parts, 2).stream().map(JournalScreen::partName).toList();
+            if (!top.isEmpty()) lines.add(Component.translatable("primordia.look.might_from", String.join(", ", top)));
+        }
+        String[] odds = known.odds().split("\\|", 2);
+        if (odds.length < 2) return;
+        int colour = switch (odds[0]) { case "strong" -> Tidepool.GOOD; case "even" -> Tidepool.GILT; default -> Tidepool.BAD_LIGHT; };
+        lines.add(Component.translatable("primordia.look.odds", Component.translatable("primordia.look.odds." + odds[0])).withStyle(st -> st.withColor(colour & 0xFFFFFF)));
+        if (!odds[1].isEmpty()) lines.add(Component.translatable("primordia.look.at_risk", odds[1]));
     }
 
     /** "Tribe Ashfall · Gatherer". */
@@ -289,7 +308,7 @@ public final class LookCard {
                     : first ? Tidepool.lighten(style.accent) & 0xFFFFFF : Tidepool.TEXT & 0xFFFFFF;
             g.drawString(font, text, screenW / 2 - font.width(text) / 2, ly, a | colour, false);
             ly += 10;
-            first = false;
+            if (line.getStyle().getColor() == null) first = false;
         }
         g.setColor(1f, 1f, 1f, 1f);
         g.pose().popPose();

@@ -444,6 +444,20 @@ public class ShipEntity extends LivingEntity {
         return InteractionResult.CONSUME;
     }
 
+    /** Whether a player who clicked the ship here was looking at its bay door. */
+    boolean onDoor(Player player, Vec3 clicked) {
+        if (!isAlive() || work != null || player.isSecondaryUseActive() || owner() == null && !level().isClientSide || getClass() != ShipEntity.class) return false;
+        Vec3 eye = player.getEyePosition().subtract(position()).yRot(getYRot() * net.minecraft.util.Mth.DEG_TO_RAD);
+        Vec3 to = clicked.subtract(position()).yRot(getYRot() * net.minecraft.util.Mth.DEG_TO_RAD);
+        return ShipBody.seen(design, eye.x, eye.y, eye.z, to.x, to.y, to.z).flatMap(ShipLayout.Placed::variant)
+                .map(v -> v.kind() == dev.primordia.core.voyage.ship.ModuleKind.BAY_DOOR).orElse(false);
+    }
+
+    InteractionResult useDoor(Player player) {
+        if (player instanceof ServerPlayer p) Interiors.enter(p, this);
+        return level().isClientSide ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
+    }
+
     /** Takes a player aboard, or tells them why not. */
     void board(ServerPlayer p) {
         Voyage.boardRefusal(p, this).ifPresentOrElse(key -> Notify.bar(p, Notify.Tone.DANGER, key), () -> {

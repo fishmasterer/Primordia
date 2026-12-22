@@ -1,0 +1,475 @@
+package dev.primordia.neoforge.debug;
+
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.primordia.core.anim.Vec3;
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.genome.PartPlacement;
+import dev.primordia.core.nest.NestLevels;
+import dev.primordia.core.progress.DnaRewards;
+import dev.primordia.core.progress.StageGoals;
+import dev.primordia.core.stage.Stage;
+import dev.primordia.core.tribe.RivalTribe;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.voyage.Badges;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.Towns;
+import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.civ.war.TownRaids;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.data.Evolution;
+import dev.primordia.neoforge.data.EvolutionData;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.NestBlockEntity;
+import dev.primordia.neoforge.entity.NestKeeping;
+import dev.primordia.neoforge.entity.Nests;
+import dev.primordia.neoforge.entity.Presets;
+import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.nest.NestFeatures;
+import dev.primordia.neoforge.nest.NestJobs;
+import dev.primordia.neoforge.nest.NestLedger;
+import dev.primordia.neoforge.nest.NestProgress;
+import dev.primordia.neoforge.nest.Raids;
+import dev.primordia.neoforge.progress.ApexDesigns;
+import dev.primordia.neoforge.progress.WildSpawns;
+import dev.primordia.neoforge.stage.StageSkip;
+import dev.primordia.neoforge.stage.Stages;
+import dev.primordia.neoforge.tidepool.SpawnlingData;
+import dev.primordia.neoforge.tribe.NightProwlers;
+import dev.primordia.neoforge.tribe.RivalRaids;
+import dev.primordia.neoforge.tribe.Rivals;
+import dev.primordia.neoforge.tribe.TribePaint;
+import dev.primordia.neoforge.tribe.TribeSavedData;
+import dev.primordia.neoforge.tribe.Tribes;
+import dev.primordia.neoforge.util.ServerScoped;
+import dev.primordia.neoforge.voyage.SpaceTests;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.EntityInvulnerabilityCheckEvent;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * The Test menu's commands, {@code /primordia test ...} (permission level 2): ready setups, bosses and raids on
+ * demand, going anywhere, moving time, god mode and starting over. {@link TestMenu} puts these and the older test
+ * commands ({@link DebugTools}) on buttons. {@code docs/test-tools.md} lists them all: add a line there, in
+ * {@link #HELP} and in the menu when adding one. Plain English on purpose, like the rest of the debug tools.
+ */
+public final class TestTools {
+    private TestTools() {}
+
+    /** Entity tag on everything these tools bring in, so {@code test clear} can take it away. */
+    public static final String TAG = "primordia_test";
+    static final String NEST_STAGE = "nest", SPACE = "space";
+    static final List<String> STAGES = List.of(Stage.TIDE_POOL, Stage.CREATURE, NEST_STAGE, Stage.TRIBE, Stage.CIVILIZATION, SPACE);
+    static final List<String> RAIDS = List.of("nest", "tribe", "prowlers", "town");
+    static final int RAID_WARNING = 100;
+
+    static final List<String[]> HELP = List.of(
+            new String[]{"test", "open the Test menu (the U key does the same)"},
+            new String[]{"test stage <stage> [fresh]", "jump to tide_pool, creature, nest, tribe, civilization or space, set up to play; fresh starts you over first"},
+            new String[]{"test nest <1-5>", "a stocked Nest of that level here, with beds and creatures living in it"},
+            new String[]{"test food <0-200>", "set your nearest Nest's food"},
+            new String[]{"test level <1-5>", "raise your evolution level"},
+            new String[]{"test rank <1-10>", "raise your Voyage rank"},
+            new String[]{"test badge <badge|all> [tier]", "earn a badge (tier 1 to 3)"},
+            new String[]{"test boss <boss>", "alpha, giant, or any apex by where it lives"},
+            new String[]{"test raid <nest|tribe|prowlers|town>", "that raid comes now"},
+            new String[]{"test war <empire>", "go to war with an empire and meet its war party now"},
+            new String[]{"test land <planet> <star>", "land on a star's generated planet, by its number and the star's name or number"},
+            new String[]{"test star <star>", "take the ship you pilot to a star"},
+            new String[]{"test climate <0-3>", "bring the planet you are on to a level"},
+            new String[]{"test night", "move on to nightfall"},
+            new String[]{"test dawn", "move on to the next morning"},
+            new String[]{"test god", "take no damage and never get hungry, nor any ship you ride (again to stop)"},
+            new String[]{"test heal", "heal, feed and revive you and your companions"},
+            new String[]{"test show <boss|pack|nest|world|off>", "turn a part of the overlay on or off"},
+            new String[]{"test clear", "remove what these tools spawned and call off every raid and war party"},
+            new String[]{"test reset", "start over as a new player; items and buildings stay"},
+            new String[]{"test help", "this list"});
+
+    /** Players nothing hurts. */
+    private static final ServerScoped<Set<UUID>> GODS = ServerScoped.perPlayer(ConcurrentHashMap::newKeySet); // memory-only: god mode ends when they log out
+
+    static void register() {
+        TestOverlay.register();
+        NeoForge.EVENT_BUS.addListener(TestTools::commands);
+        NeoForge.EVENT_BUS.addListener((EntityInvulnerabilityCheckEvent e) -> {
+            if (GODS.get().isEmpty() || e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return; // /kill still works
+            Entity hurt = e.getEntity();
+            if (hurt instanceof ServerPlayer p ? god(p) : hurt.isVehicle() && hurt.getPassengers().stream().anyMatch(r -> r instanceof ServerPlayer p && god(p))) e.setInvulnerable(true);
+        });
+        WorldClock.everyPlayer(20, p -> {
+            if (!god(p)) return;
+            if (!p.hasPermissions(2)) GODS.get().remove(p.getUUID()); // lost op
+            else p.getFoodData().eat(20, 1);
+        });
+    }
+
+    static boolean god(ServerPlayer p) {
+        return GODS.get().contains(p.getUUID());
+    }
+
+    // ---- commands -----------------------------------------------------------------------------------------------
+
+    /** What a command does; the answer is shown in chat, in red if it starts with {@link SpaceTests#NO}. */
+    private interface Act {
+        String run(ServerPlayer p, com.mojang.brigadier.context.CommandContext<CommandSourceStack> c) throws CommandSyntaxException;
+    }
+
+    private static com.mojang.brigadier.Command<CommandSourceStack> act(Act a) {
+        return c -> {
+            String said = a.run(c.getSource().getPlayerOrException(), c);
+            if (said.startsWith(SpaceTests.NO)) {
+                c.getSource().sendFailure(Component.literal(said));
+                return 0;
+            }
+            if (!said.isEmpty()) c.getSource().sendSuccess(() -> Component.literal(said), false);
+            return 1;
+        };
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> number(String name, int from, int to, java.util.function.BiFunction<ServerPlayer, Integer, String> f) {
+        return Commands.literal(name).then(Commands.argument("n", IntegerArgumentType.integer(from, to))
+                .executes(act((p, c) -> f.apply(p, IntegerArgumentType.getInteger(c, "n")))));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> word(String name, java.util.function.Function<CommandSourceStack, Iterable<String>> options, java.util.function.BiFunction<ServerPlayer, String, String> f) {
+        return Commands.literal(name).then(Commands.argument("what", StringArgumentType.greedyString())
+                .suggests((c, b) -> SharedSuggestionProvider.suggest(options.apply(c.getSource()), b))
+                .executes(act((p, c) -> f.apply(p, StringArgumentType.getString(c, "what").trim()))));
+    }
+
+    private static void commands(RegisterCommandsEvent e) {
+        var stage = Commands.argument("stage", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(STAGES, b))
+                .executes(act((p, c) -> stage(p, StringArgumentType.getString(c, "stage"), false)))
+                .then(Commands.literal("fresh").executes(act((p, c) -> stage(p, StringArgumentType.getString(c, "stage"), true))));
+        var badge = Commands.argument("badge", StringArgumentType.word())
+                .suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.stream.Stream.concat(java.util.stream.Stream.of("all"), Badges.ALL.stream().map(Badges.Badge::id)), b))
+                .executes(act((p, c) -> SpaceTests.badge(p, StringArgumentType.getString(c, "badge"), 1)))
+                .then(Commands.argument("tier", IntegerArgumentType.integer(1, Badges.TIERS))
+                        .executes(act((p, c) -> SpaceTests.badge(p, StringArgumentType.getString(c, "badge"), IntegerArgumentType.getInteger(c, "tier")))));
+        var land = Commands.argument("planet", IntegerArgumentType.integer(1, 20)).then(Commands.argument("star", StringArgumentType.greedyString())
+                .suggests((c, b) -> SharedSuggestionProvider.suggest(SpaceTests.near(c.getSource().getPlayerOrException(), 20).stream().map(s -> s.name()), b))
+                .executes(act((p, c) -> SpaceTests.star(p.server, StringArgumentType.getString(c, "star"))
+                        .map(s -> SpaceTests.land(p, s, IntegerArgumentType.getInteger(c, "planet"))).orElse(SpaceTests.NO + "no such star"))));
+        e.getDispatcher().register(Commands.literal("primordia").requires(s -> s.hasPermission(2)).then(Commands.literal("test")
+                .executes(act((p, c) -> TestMenu.open(p, false)))
+                .then(Commands.literal("refresh").executes(act((p, c) -> TestMenu.open(p, true))))
+                .then(Commands.literal("help").executes(act((p, c) -> {
+                    for (String[] h : HELP) c.getSource().sendSuccess(() -> Component.literal("/primordia " + h[0] + "  " + h[1]), false);
+                    return "";
+                })))
+                .then(Commands.literal("stage").then(stage))
+                .then(number("nest", 1, NestLevels.MAX, TestTools::nest))
+                .then(number("food", 0, NestBlockEntity.FOOD_CAPACITY, (p, n) -> TestOverlay.nearest(p).map(nest -> {
+                    nest.setFood(n);
+                    return "Your nearest Nest holds " + n + " food";
+                }).orElse(SpaceTests.NO + "no Nest of yours is loaded here")))
+                .then(number("level", 1, DnaRewards.MAX_LEVEL, TestTools::level))
+                .then(number("rank", 1, dev.primordia.core.voyage.Ranks.MAX, SpaceTests::rank))
+                .then(Commands.literal("badge").then(badge))
+                .then(word("boss", s -> bosses().keySet(), TestTools::boss))
+                .then(word("raid", s -> RAIDS, TestTools::raid))
+                .then(word("war", s -> SpaceTests.empires(s.getServer()).keySet(), SpaceTests::war))
+                .then(Commands.literal("land").then(land))
+                .then(word("star", s -> s.getPlayer() == null ? List.of() : SpaceTests.near(s.getPlayer(), 20).stream().map(x -> x.name()).toList(),
+                        (p, what) -> SpaceTests.star(p.server, what).map(s -> SpaceTests.orbit(p, s)).orElse(SpaceTests.NO + "no such star")))
+                .then(number("climate", 0, 3, SpaceTests::climate))
+                .then(Commands.literal("night").executes(act((p, c) -> WorldClock.skipToNight(p.server) ? "Night falls" : SpaceTests.NO + "it is night already")))
+                .then(Commands.literal("dawn").executes(act((p, c) -> "Morning of day " + WorldClock.skipDays(p.server, 1))))
+                .then(Commands.literal("god").executes(act((p, c) -> {
+                    boolean on = GODS.get().add(p.getUUID());
+                    if (!on) GODS.get().remove(p.getUUID());
+                    return "God mode " + (on ? "on" : "off");
+                })))
+                .then(Commands.literal("heal").executes(act((p, c) -> heal(p))))
+                .then(word("show", s -> java.util.stream.Stream.concat(TestOverlay.SECTIONS.stream(), java.util.stream.Stream.of("off")).toList(), TestTools::show))
+                .then(Commands.literal("clear").executes(act((p, c) -> clear(p))))
+                .then(Commands.literal("reset").executes(act((p, c) -> reset(p))))));
+    }
+
+    // ---- stages -------------------------------------------------------------------------------------------------
+
+    static String stage(ServerPlayer p, String to, boolean fresh) {
+        if (!STAGES.contains(to)) return SpaceTests.NO + "use one of " + String.join(", ", STAGES);
+        if (fresh) reset(p);
+        if (to.equals(NEST_STAGE)) return nest(p, 3);
+        if (to.equals(SPACE)) return SpaceTests.ready(p) == 1 ? "" : SpaceTests.NO + "space could not be set up here (see above)";
+        return StageSkip.run(p, to) == 1 ? "" : SpaceTests.NO + "see the message above your hotbar. To go back a stage, add fresh (or use Reset)";
+    }
+
+    /** Raises the evolution level by giving the lifetime DNA it takes. */
+    static String level(ServerPlayer p, int level) {
+        EvolutionData d = Evolution.get(p);
+        if (d.level() > level) return SpaceTests.NO + "you are level " + d.level() + " already. Start over to lower it";
+        Evolution.set(p, d.addDna(Math.max(0, DnaRewards.LEVEL_DNA[level - 1] - d.lifetimeDna())));
+        return "Evolution level " + Evolution.get(p).level() + ", DNA " + Evolution.get(p).dna();
+    }
+
+    /** Your nearest Nest, or a new one, brought to a level: full of food, a bed for each resident, and every place filled. */
+    static String nest(ServerPlayer p, int level) {
+        ServerLevel here = p.serverLevel();
+        if (!Forms.isEvolved(p) || Stages.isSpawnling(p))
+            if (StageSkip.run(p, Stage.CREATURE) == 0) return SpaceTests.NO + "the Creature stage could not be reached here";
+        if (Evolution.get(p).level() < level) level(p, level);
+        NestBlockEntity nest = TestOverlay.nearest(p).filter(n -> n.getBlockPos().closerThan(p.blockPosition(), 48)).orElse(null);
+        if (nest == null) {
+            BlockPos at = here.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.blockPosition().offset(3, 0, 0));
+            String no = NestLedger.placeRefusal(p, here, at);
+            if (!no.isEmpty()) return SpaceTests.NO + Component.translatable("primordia.msg." + no).getString();
+            here.setBlockAndUpdate(at, Primordia.NEST.get().defaultBlockState());
+            if (!(here.getBlockEntity(at) instanceof NestBlockEntity made)) return SpaceTests.NO + "no Nest could be placed here";
+            made.claim(p);
+            if (!Nests.hasHome(p)) Nests.setHome(p, made);
+            nest = made;
+        }
+        nest.setNestLevel(level);
+        nest.setFood(NestBlockEntity.FOOD_CAPACITY);
+        if (nest.isCamp()) return "Your camp's Nest is level " + level + " and full of food. Its creatures are the tribe's, so none were added";
+        int beds = beds(here, nest);
+        int living = 0;
+        List<String> bodies = List.of("starter", "biped", "hexapod");
+        for (int i = nest.residentCount(); i < nest.residentCapacity(); i++) {
+            CreatureEntity c = Primordia.CREATURE.get().create(here);
+            if (c == null) break;
+            BlockPos at = here.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, nest.getBlockPos().offset(2 - i % 5, 0, 2));
+            c.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, p.getYRot(), 0);
+            c.setGenome(worker(p.getUUID(), bodies.get(i % bodies.size())));
+            c.tame(p);
+            c.setHealth(c.getMaxHealth());
+            c.addTag(TAG);
+            if (!here.addFreshEntity(c)) break;
+            if (NestKeeping.settle(nest, c) != null) {
+                c.discard();
+                break;
+            }
+            living++;
+        }
+        NestJobs.assign(nest);
+        return "Nest at " + nest.getBlockPos().toShortString() + ": level " + level + ", full of food, " + beds + " beds added, " + living + " creatures added";
+    }
+
+    /** A preset body with grasping arms, so it can do every Nest role. */
+    private static Genome worker(UUID author, String preset) {
+        Genome g = Presets.ALL.get(preset).apply(author);
+        List<PartPlacement> parts = new ArrayList<>(g.parts());
+        parts.add(new PartPlacement("primordia:arm_grasper", 0.8, 90, Vec3.ZERO, 1.0, true));
+        return new Genome(g.format(), g.id(), g.name(), g.author(), g.segments(), g.spineLength(), parts, g.paint(), 1, 0);
+    }
+
+    /** Straw Beds on open ground round a Nest until there is one for each place. How many were set down. */
+    private static int beds(ServerLevel level, NestBlockEntity nest) {
+        int want = nest.residentCapacity() - dev.primordia.neoforge.nest.NestCare.look(nest).beds(), made = 0;
+        for (int r = 3; r <= 8 && made < want; r++)
+            for (int x = -r; x <= r && made < want; x += 2)
+                for (int z = -r; z <= r && made < want; z += 2) {
+                    if (Math.max(Math.abs(x), Math.abs(z)) != r) continue;
+                    BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, nest.getBlockPos().offset(x, 0, z));
+                    if (Math.abs(at.getY() - nest.getBlockPos().getY()) > 4 || !level.getBlockState(at).isAir()
+                            || !level.getBlockState(at.below()).isFaceSturdy(level, at.below(), net.minecraft.core.Direction.UP)) continue;
+                    if (level.setBlockAndUpdate(at, TribePaint.STRAW_BED.get().defaultBlockState())) made++;
+                }
+        if (made > 0) NestJobs.lookAgain(level, nest.getBlockPos());
+        return made;
+    }
+
+    // ---- fights -------------------------------------------------------------------------------------------------
+
+    /** Every boss by the name it is asked for with; an empty design is one worked out where it stands. */
+    static Map<String, Optional<ResourceLocation>> bosses() {
+        Map<String, Optional<ResourceLocation>> out = new LinkedHashMap<>();
+        out.put("alpha", Optional.empty());
+        out.put("giant", Optional.empty());
+        for (ApexDesigns.Lair l : ApexDesigns.Lair.values()) out.put(l.name().toLowerCase(Locale.ROOT), Optional.of(l.design));
+        out.put("soul_sand", Optional.of(ApexDesigns.SOUL_SAND));
+        SpaceTests.bosses().forEach((planet, design) -> out.put(planet.substring(planet.indexOf(':') + 1), Optional.of(design)));
+        return out;
+    }
+
+    static String boss(ServerPlayer p, String what) {
+        Optional<ResourceLocation> design = bosses().get(what);
+        if (design == null) return SpaceTests.NO + "use one of " + String.join(", ", bosses().keySet());
+        ServerLevel level = p.serverLevel();
+        BlockPos at = DebugTools.inFront(p, 12);
+        CreatureEntity c;
+        if (what.equals("giant")) c = dev.primordia.neoforge.progress.Giants.spawnAt(level, at);
+        else {
+            c = Primordia.CREATURE.get().create(level);
+            if (c == null) return SpaceTests.NO + "it could not be made";
+            if (design.isPresent()) {
+                c.setGenome(ApexDesigns.load(level, design.get()));
+                c.setRank(StageGoals.Rank.APEX);
+            } else {
+                c.setGenome(WildSpawns.designFor(level, at, level.getRandom().nextLong()));
+                c.makeAlpha(WildSpawns.nativeParts(level.getBiome(at)));
+            }
+            c.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, p.getYRot() + 180, 0);
+            if (!level.addFreshEntity(c)) c = null;
+        }
+        if (c == null) return SpaceTests.NO + "there is no room for it here";
+        c.addTag(TAG);
+        return c.getName().getString() + " at " + c.blockPosition().toShortString()
+                + (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL ? ". The world is on Peaceful: it may not fight" : "");
+    }
+
+    static String raid(ServerPlayer p, String what) {
+        MinecraftServer server = p.server;
+        ServerLevel level = p.serverLevel();
+        Optional<Tribe> tribe = Tribes.ledBy(p);
+        switch (what) {
+            case "nest" -> {
+                NestBlockEntity nest = TestOverlay.nearest(p).orElse(null);
+                if (nest == null) return SpaceTests.NO + "no Nest of yours is loaded here. Try /primordia test nest 3";
+                Genome g = WildSpawns.designFor(level, nest.getBlockPos(), level.getRandom().nextLong());
+                return Raids.start(p, nest, g.id().toString(), g.name(), g, RAID_WARNING) == null ? SpaceTests.NO + "something called the raid off"
+                        : "A raid comes in a few seconds. Stay near your Nest";
+            }
+            case "tribe" -> {
+                if (tribe.isEmpty()) return SpaceTests.NO + "you lead no tribe";
+                Rivals.appearAll(server, tribe.get());
+                Optional<RivalTribe> r = Rivals.of(server, tribe.get().id()).stream().filter(x -> !x.won() && !x.nether()).findFirst();
+                if (r.isEmpty()) return SpaceTests.NO + "no rival tribe is left to raid you";
+                RivalRaids.start(server, tribe.get(), r.get(), RAID_WARNING);
+                return r.get().name() + " raid you in a few seconds. Stay near your Totem";
+            }
+            case "prowlers" -> {
+                if (tribe.isEmpty()) return SpaceTests.NO + "you lead no tribe";
+                ServerLevel camp = Tribes.levelOf(server, tribe.get());
+                int n = camp == null ? 0 : NightProwlers.spawn(camp, tribe.get(), 3, new Random());
+                return n == 0 ? SpaceTests.NO + "none could come. Stand near your Totem" : n + " prowlers are after your Totem's food";
+            }
+            case "town" -> {
+                Optional<Town> town = Towns.ledBy(p);
+                if (town.isEmpty()) return SpaceTests.NO + "you lead no town";
+                RivalCityData cities = RivalCityData.get(server);
+                var city = TownRaids.raider(server, town.get()).or(() -> RivalCities.ensureRing(server, town.get()).stream().map(cities::get).flatMap(Optional::stream).findFirst());
+                if (city.isEmpty()) return SpaceTests.NO + "no rival city is near enough to raid you";
+                WorldClock.skipToNight(server); // a town raid ends at daybreak
+                return TownRaids.start(server, town.get(), city.get()).isPresent() ? city.get().name() + " raids your town"
+                        : SpaceTests.NO + "the raiders found nobody home. Stand in your town";
+            }
+            default -> {
+                return SpaceTests.NO + "use one of " + String.join(", ", RAIDS);
+            }
+        }
+    }
+
+    // ---- helpers ------------------------------------------------------------------------------------------------
+
+    /** A player's creatures nearby, in the pack or not, nearest first. */
+    static List<CreatureEntity> pack(ServerPlayer p) {
+        List<CreatureEntity> out = p.serverLevel().getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(TestOverlay.RANGE),
+                c -> c.isAlive() && c.isTame() && c.isOwnedBy(p));
+        out.sort(Comparator.comparingInt((CreatureEntity c) -> c.order().inPack() ? 0 : 1).thenComparingDouble(c -> c.distanceToSqr(p)));
+        return out;
+    }
+
+    static String heal(ServerPlayer p) {
+        if (Forms.isDowned(p)) Forms.revive(p, p);
+        p.setHealth(p.getMaxHealth());
+        p.getFoodData().eat(20, 1);
+        p.clearFire();
+        p.setAirSupply(p.getMaxAirSupply());
+        for (var e : List.copyOf(p.getActiveEffects())) if (e.getEffect().value().getCategory() == MobEffectCategory.HARMFUL) p.removeEffect(e.getEffect());
+        List<CreatureEntity> pack = pack(p);
+        for (CreatureEntity c : pack) {
+            if (c.isDowned()) c.getUp(1);
+            c.setHealth(c.getMaxHealth());
+        }
+        return "Healed you and " + pack.size() + " creatures";
+    }
+
+    static String show(ServerPlayer p, String what) {
+        if (what.equals("off")) {
+            DebugTools.hideOverlay(p);
+            return "Overlay off";
+        }
+        if (!TestOverlay.SECTIONS.contains(what)) return SpaceTests.NO + "use one of " + String.join(", ", TestOverlay.SECTIONS) + ", off";
+        return "Overlay " + what + (DebugTools.show(p, what) ? " on" : " off");
+    }
+
+    static String clear(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Raids.stopping(server);
+        RivalRaids.stopping(server);
+        NightProwlers.dawn(server);
+        Towns.ledBy(p).ifPresent(t -> TownRaids.forTestsForget(server, t.id()));
+        int n = SpaceTests.clear(p);
+        List<Entity> made = new ArrayList<>();
+        for (ServerLevel level : server.getAllLevels())
+            for (Entity e : level.getAllEntities()) if (e.getTags().contains(TAG)) made.add(e);
+        for (Entity e : made) {
+            if (e instanceof CreatureEntity c && c.keptAt() != null && e.level().isLoaded(c.keptAt()) && e.level().getBlockEntity(c.keptAt()) instanceof NestBlockEntity nest)
+                nest.removeResident(c.getUUID());
+            e.discard();
+        }
+        return "Cleared " + (n + made.size()) + " things and called off every raid";
+    }
+
+    /** Starts a player over as if they had just joined. Their items, and what they built, stay; other players' things aren't touched. */
+    static String reset(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        clear(p);
+        SpaceTests.goHome(p);
+        Optional<Town> town = Towns.ledBy(p);
+        SpaceTests.forget(p, town);
+        town.ifPresent(t -> {
+            RivalCityData.get(server).forgetTown(t.id());
+            TownSavedData.get(server).remove(t.id());
+        });
+        TribeSavedData.get(server).ledBy(p.getUUID()).ifPresent(t -> Tribes.disband(server, t));
+        pack(p).forEach(Entity::discard);
+        for (GlobalPos at : NestLedger.ownedBy(server, p.getUUID())) {
+            ServerLevel level = server.getLevel(at.dimension());
+            if (level == null) continue; // on a planet that is closed: it stays
+            level.getChunkAt(at.pos());
+            if (level.getBlockEntity(at.pos()) instanceof NestBlockEntity nest && nest.isOwner(p)) {
+                nest.setFood(0); // or it spills as bread
+                level.setBlockAndUpdate(at.pos(), Blocks.AIR.defaultBlockState());
+            }
+        }
+        dev.primordia.neoforge.claim.Claims.releaseAll(server, dev.primordia.core.claim.Claimant.player(p.getUUID()));
+        p.setData(Primordia.HOME, List.<GlobalPos>of());
+        p.setData(Primordia.TIDE_POOL, SpawnlingData.NONE);
+        dev.primordia.neoforge.tidepool.TidePool.removeStats(p);
+        NestFeatures.set(p, NestProgress.NEW);
+        Evolution.set(p, EvolutionData.forNewPlayer());
+        Forms.set(p, Optional.empty());
+        p.setData(Primordia.FORM, dev.primordia.neoforge.form.PlayerForm.HUMAN);
+        Forms.sync(p);
+        p.setData(Primordia.JOURNAL, dev.primordia.core.journal.Journal.EMPTY);
+        p.setHealth(p.getMaxHealth());
+        return "You are a new player again. Your items and buildings stayed";
+    }
+}

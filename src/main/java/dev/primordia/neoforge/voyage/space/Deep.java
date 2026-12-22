@@ -151,18 +151,21 @@ public final class Deep {
         var biome = reg.lookupOrThrow(Registries.BIOME).getOrThrow(ResourceKey.create(Registries.BIOME, NAME));
         // Its own copy of the galaxy: chunks are made off the server thread.
         Galaxy galaxy = Galaxies.galaxy(server);
+        openLevel(server, KEY, new LevelStem(type, new DeepChunks(new FixedBiomeSource(biome), galaxy)));
+        LOG.info("Opened the Deep: {} stars", galaxy.size());
+    }
+
+    /** Opens a world that is in no data pack. It has a border of its own, so a small one in the overworld doesn't matter. */
+    public static void openLevel(MinecraftServer server, ResourceKey<Level> key, LevelStem stem) {
         ServerLevel level = new ServerLevel(server, server.executor, server.storageSource,
-                new DerivedLevelData(server.getWorldData(), server.getWorldData().overworldData()), KEY,
-                new LevelStem(type, new DeepChunks(new FixedBiomeSource(biome), galaxy)), QUIET, false,
+                new DerivedLevelData(server.getWorldData(), server.getWorldData().overworldData()), key, stem, QUIET, false,
                 BiomeManager.obfuscateSeed(server.overworld().getSeed()), List.of(), false, server.overworld().getRandomSequences());
-        // The overworld's border isn't shared: the systems reach far past a small one.
-        server.forgeGetWorldMap().put(KEY, level);
+        server.forgeGetWorldMap().put(key, level);
         server.markWorldsDirty();
         NeoForge.EVENT_BUS.post(new LevelEvent.Load(level));
         level.setSpawnSettings(false, false);
         // The game brought back every other level's /forceload chunks before this one was open.
         level.getForcedChunks().forEach((long c) -> level.getChunkSource().updateChunkForced(new ChunkPos(c), true));
-        LOG.info("Opened the Deep: {} stars", galaxy.size());
     }
 
     /** Nobody watches it load. */

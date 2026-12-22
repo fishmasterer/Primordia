@@ -5,6 +5,29 @@ package dev.primordia.core.companion;
  * in one place.
  */
 public final class CompanionRules {
+    /** Out of a fight, a companion this far behind its owner (blocks) runs until it has caught up. */
+    public static final double CATCH_UP_FROM = 6;
+    /** How fast it runs then, blocks a second: a little over a player's sprint. */
+    private static final double CATCH_UP_SPEED = 6.4;
+
+    /**
+     * Times its own walking speed a companion runs to catch up, never less than 1. A walking mob covers about 44 times
+     * the square of its speed attribute in blocks a second.
+     */
+    public static double catchUp(double speedAttribute) {
+        return Math.max(1, Math.sqrt(CATCH_UP_SPEED / 44) / Math.max(0.05, speedAttribute));
+    }
+
+    /** It keeps out of the owner's way while they work: within this many blocks in front of them, and for how long after (ticks). */
+    public static final double WAY_REACH = 4.5;
+    public static final int WAY_TICKS = 60;
+
+    /** Whether ({@code dx}, {@code dz}) from the owner is in front of one looking along {@code yawDeg}, close enough to be in the way. */
+    public static boolean inTheWay(double yawDeg, double dx, double dz) {
+        double d = Math.hypot(dx, dz), yaw = Math.toRadians(yawDeg);
+        return d < WAY_REACH && (d < 0.8 || (-Math.sin(yaw) * dx + Math.cos(yaw) * dz) / d > 0.5);
+    }
+
     private CompanionRules() {}
 
     // ---- abilities --------------------------------------------------------------------------------------

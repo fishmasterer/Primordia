@@ -129,6 +129,7 @@ public final class Voyage {
     public static void register(IEventBus modBus) {
         Voids.register(modBus);
         Hulks.register(modBus);
+        Interiors.register(modBus);
         ShipTools.register();
         Empires.register(modBus);
         ENTITIES.register(modBus);
@@ -249,15 +250,19 @@ public final class Voyage {
 
     /** Why a player can't board this ship, as a message key, or empty if they can. */
     static Optional<String> boardRefusal(ServerPlayer p, ShipEntity ship) {
+        Optional<String> no = strangerRefusal(p, ship);
+        return no.isEmpty() && ship.getPassengers().size() >= ship.stats().seats() ? Optional.of("voyage.ship.full") : no;
+    }
+
+    /** Why a player may not come aboard this ship at all, whether or not it has a seat free. */
+    static Optional<String> strangerRefusal(ServerPlayer p, ShipEntity ship) {
         if (Stages.isSpawnling(p)) return Optional.of("voyage.ship.spawnling");
         UUID owner = ship.owner();
         if (DryDock.busy(ship)) return Optional.of("voyage.ship.being_built");
         if (ship instanceof Hulks.HulkEntity) return Optional.of("voyage.hulk.dead");
         boolean friend = owner == null || Hangars.named(p, ship) || owner.equals(p.getUUID()) || Teams.allied(p.server, owner, p.getUUID())
                 || town(p).map(t -> RivalCities.members(p.server, t).contains(owner)).orElse(false);
-        if (!friend) return Optional.of("voyage.ship.not_yours");
-        if (ship.getPassengers().size() >= ship.stats().seats()) return Optional.of("voyage.ship.full");
-        return Optional.empty();
+        return friend ? Optional.empty() : Optional.of("voyage.ship.not_yours");
     }
 
     // ---- entering the stage -----------------------------------------------------------------------------------
@@ -710,6 +715,7 @@ public final class Voyage {
         DryDock.wrecked(level, ship);
         ship.spillBay();
         Specimens.wreck(level, ship);
+        Interiors.wrecked(level, ship);
         level.sendParticles(ParticleTypes.EXPLOSION, ship.getX(), ship.getY() + 0.5, ship.getZ(), 4, 0.8, 0.4, 0.8, 0);
         if (ship.owner() == null) return;
         Data d = Data.get(level.getServer());
@@ -881,6 +887,10 @@ public final class Voyage {
         final Map<UUID, DryDock.Job> jobs = new LinkedHashMap<>();
         /** Each player's Landing Beacon on each planet. */
         final Map<UUID, Map<String, BlockPos>> beacons = new HashMap<>();
+        /** Every plot with a ship's inside: whose ship it is, and where that ship was last seen. */
+        final Map<Integer, Interiors.Plot> plots = new java.util.TreeMap<>();
+        /** The last plot given out. They are never used again. */
+        int lastPlot;
 
         public static Data get(MinecraftServer server) {
             return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "primordia_voyage");
@@ -1109,6 +1119,10 @@ public final class Voyage {
                 if (!m.isEmpty()) dp.put(town.toString(), e);
             });
             tag.put("Depots", dp);
+            tag.putInt("LastPlot", lastPlot);
+            ListTag pl = new ListTag();
+            plots.forEach((n, x) -> pl.add(x.write(n)));
+            tag.put("Plots", pl);
             return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.VOYAGE);
         }
 
@@ -1144,6 +1158,8 @@ public final class Voyage {
                 for (String item : dp.getCompound(k).getAllKeys()) m.put(item, dp.getCompound(k).getInt(item));
                 d.depots.put(UUID.fromString(k), m);
             }
+            for (Tag t : tag.getList("Plots", Tag.TAG_COMPOUND)) d.plots.put(((CompoundTag) t).getInt("Plot"), Interiors.Plot.read((CompoundTag) t));
+            d.lastPlot = Math.max(tag.getInt("LastPlot"), d.plots.isEmpty() ? 0 : ((java.util.TreeMap<Integer, Interiors.Plot>) d.plots).lastKey());
             CompoundTag dr = tag.getCompound("Drives");
             for (String k : dr.getAllKeys())
                 for (Tag x : dr.getList(k, Tag.TAG_STRING)) d.drives.computeIfAbsent(UUID.fromString(k), q -> new java.util.HashSet<>()).add(x.getAsString());

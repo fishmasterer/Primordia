@@ -13,7 +13,7 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 import kit  # noqa: E402
 import nether  # noqa: E402
-from kit import Part, finish, sh, chain, fix, leg_bones, BASE, ACCENT  # noqa: E402
+from kit import Part, finish, sh, chain, chain_z, gable, fix, leg_bones, BASE, ACCENT  # noqa: E402
 from heads import BITE  # noqa: E402
 from nether import mat, lit, h3  # noqa: E402
 
@@ -50,18 +50,26 @@ def ivory(face, x, y, fw, fh):
 # ================================================================================================ Abyssal (Selke)
 
 def abyssal_hide():
-    """A smooth pressure hide: two long overlapping plates with a pale underskirt and rows of light organs, and a low
-    dorsal ridge. It takes the deep sea's weight."""
+    """A sleek pressure hide: three lapped plates closing over the back, a tall dorsal fin whose rays are lit, and a pair
+    of pale side fins swept back along each flank under a row of light organs. It takes the deep sea's weight."""
     p = Part("abyssal_hide")
-    for i, (z, w) in enumerate(((-8, 10), (-1, 11))):
-        b = p.bone(f"plate{i}", pivot=(0, 0, z), rotation=[-4, 0, 0])
-        p.box(b, [-w / 2, 0, z], [w, 1, 8], mat(DEEP_HIDE, spots(BIO_HI, BIO, 9)))
+    for i, (z, half, crest) in enumerate(((-8, 5, 2), (-3, 6, 2.5), (3, 4, 1.5))):
+        b = p.bone(f"plate{i}", pivot=(0, 0, z), rotation=[-5, 0, 0])
+        gable(p, b, z, 6, half, 1, 15, mat(DEEP_HIDE, spots(BIO_HI, BIO, 13)), crest=crest)
         for s in (-1, 1):
-            p.box(b, [s * w / 2 - 1, -4, z + 0.5], [2, 5, 7], mat(PALE_BELLY, spots(BIO, BIO_LO, 11)), rotation=[0, 0, s * 18], pivot=[s * w / 2, 1, z])
+            p.box(b, [s * half - 1, -3, z + 0.5], [2, 4, 5], mat(DEEP_HIDE, spots(BIO, BIO_LO, 40)), rotation=[0, 0, s * 10], pivot=[s * half, 1, z])
+            if i < 2:
+                p.box(b, [s * (half + 1.5) - 1.5, -2.5, z + 2], [3, 1, 4], mat(PALE_BELLY), rotation=[-12, s * 32, s * -24], pivot=[s * half, -2, z + 2])
+                p.box(b, [s * (half + 2) - 1, -2.5, z + 5.5], [2, 1, 3], mat(PALE_BELLY, lambda f, x, y, fw, fh: lit(BIO, 210) if f == "south" else None),
+                      rotation=[-12, s * 32, s * -24], pivot=[s * half, -2, z + 2])
+
+    def rays(face, x, y, fw, fh):
+        return lit(BIO_HI if y == 0 else BIO, 210) if face in ("east", "west") and x % 3 == 1 and y < fh - 1 else None
+
     b = p.bone("ridge", pivot=(0, 1, 0))
-    p.box(b, [-0.5, 1, -6], [1, 2, 10], mat(DEEP_HIDE, lambda f, x, y, fw, fh: lit(BIO, 200) if f == "up" and x % 3 == 0 else None))
-    p.box(b, [-0.5, 3, -3], [1, 1, 5], mat(DEEP_HIDE))
-    p.clip("brace", 1.0, {f"plate{i}": [(0, [0, 0, 0]), (0.2, [-7, 0, 0]), (0.8, [-7, 0, 0]), (1, [0, 0, 0])] for i in range(2)})
+    for z, ln, hgt in ((-7, 3, 2), (-4, 4, 4), (0, 3, 3), (3, 4, 2)):
+        p.box(b, [-0.5, 1.5, z], [1, hgt, ln], mat(PALE_BELLY, rays), rotation=[-14, 0, 0], pivot=[0, 1.5, z])
+    p.clip("brace", 1.0, {f"plate{i}": [(0, [0, 0, 0]), (0.2, [-7, 0, 0]), (0.8, [-7, 0, 0]), (1, [0, 0, 0])] for i in range(3)})
     p.clip("idle", 3.0, {"ridge": [(0, [0, 0, 0]), (1.5, [0, 0, 5]), (3.0, [0, 0, 0])]}, loop=True)
     finish(p, "BODY", 0.3, "ring", 0.5, 0, False, min_w=64, glow=True)
 
@@ -77,7 +85,7 @@ def abyssal_ribbons():
         p.box(tip, [x - 1, 1 + 7.5, -1], [2, 2, 2], mat(PALE_BELLY, lambda f, xx, y, fw, fh: lit(BIO_HI if y == 0 else BIO, 240)))
     p.clip("flare", 1.0, {f"ribbon{i}_0": [(0, [0, 0, 0]), (0.25, [-30, 0, (i - 1) * 25]), (0.6, [20, 0, (1 - i) * 25]), (1, [0, 0, 0])] for i in range(3)})
     p.clip("idle", 2.6, {f"ribbon{i}_1": [(0, [0, 0, 0]), (1.3, [8, 0, (i - 1) * 6]), (2.6, [0, 0, 0])] for i in range(3)}, loop=True)
-    finish(p, "DETAIL", 0.5, "ring", 0.3, 0, False, view="nthroat", min_w=64, glow=True)
+    finish(p, "DETAIL", 0.5, "ring", 0.3, 0, False, view="display", min_w=64, glow=True)
 
 
 def abyssal_paddles():
@@ -94,24 +102,25 @@ def abyssal_paddles():
 
 
 def abyssal_jaws():
-    """A wide gulping mouth: a short dark snout, a hinged lower jaw far too big for it, long needle teeth and a single
-    light at the chin to bring prey close."""
+    """An angler's face: a short dark skull over an underjaw far too big for it, long uneven needle teeth that cross
+    outside the lips, frilled gills at the hinge, and a light on a bent stalk to bring prey close."""
     p = Part("abyssal_jaws")
     p.bone("jaw", pivot=(0, 0, 1))
-
-    def needles(face, x, y, fw, fh):
-        if face in ("north", "east", "west") and x % 2 == 0:
-            return fix(IVORY)
-        return None
-
+    tooth = sh(BASE, ivory)
     p.box("socket", [-4, 0, -4], [8, 4, 5], sh(BASE))
-    p.box("socket", [-4.5, 0.5, -8], [9, 3, 5], mat(DEEP_HIDE))
-    p.box("socket", [-4, -1.5, -8], [8, 2, 1], mat(DEEP_HIDE, needles))
-    p.box("jaw", [-5, -4, -9], [10, 2, 9], mat(PALE_BELLY))
-    p.box("jaw", [-4.5, -2, -9], [9, 2, 1], mat(PALE_BELLY, needles))
+    p.box("socket", [-3.5, 0.5, -7], [7, 3, 4], mat(DEEP_HIDE))
+    p.box("socket", [-2.5, 0.5, -9], [5, 2, 3], mat(DEEP_HIDE))
+    tip = chain(p, "lure", "socket", (0, 3.5, -4), [(4, 1, 1, [-18, 0, 0]), (3, 1, 1, [-50, 0, 0]), (2, 1, 1, [-52, 0, 0])], lambda j, n: mat(DEEP_HIDE))
+    p.box(tip, [-1, 3.5 + 7.5, -5], [2, 2, 2], mat(PALE_BELLY, lambda f, x, y, fw, fh: lit(BIO_HI, 250)))
+    p.box("jaw", [-4.5, -4, -5], [9, 3, 6], mat(DEEP_HIDE))
+    p.box("jaw", [-4, -4, -10], [8, 2, 6], mat(PALE_BELLY, spots(BIO, BIO_LO, 30)))
     for s in (-1, 1):
-        p.box("jaw", [s * 5 - 0.5, -4, -6], [1, 4, 5], mat(DEEP_HIDE))
-    p.box("jaw", [-1, -5.5, -8], [2, 2, 2], mat(DEEP_HIDE, lambda f, x, y, fw, fh: lit(BIO_HI, 250)))
+        for x, z, ln in ((3.5, -9.5, 4), (1.2, -9.8, 3), (3.5, -7, 3)):
+            p.box("jaw", [s * x - 0.5, -2, z], [1, ln, 1], tooth, rotation=[8, 0, s * -7], pivot=[s * x, -2, z])
+        p.box("socket", [s * 2.2 - 0.5, -2.5, -8.8], [1, 3, 1], tooth, rotation=[-6, 0, s * 6], pivot=[s * 2, 0.5, -8])
+        for j, ln in enumerate((4, 3)):
+            p.box("jaw", [s * 4.5 - 0.5, -3.5 + j * 2, -2], [1, 1, ln], mat(PALE_BELLY, lambda f, x, y, fw, fh: lit(BIO, 210) if f == "south" else None),
+                  rotation=[0, s * 34, 0], pivot=[s * 4.5, -3, -2])
     p.clip("bite", 1.0, {"jaw": BITE})
     p.clip("idle", 2.8, {"jaw": [(0, [0, 0, 0]), (0.8, [-10, 0, 0]), (1.6, [-8, 0, 0]), (2.2, [0, 0, 0]), (2.8, [0, 0, 0])]})
     finish(p, "MOUTH", 0.3, "ring", view="nmouth", diet="CARNIVORE", min_w=64, glow=True)
@@ -120,23 +129,25 @@ def abyssal_jaws():
 # ================================================================================================ Scoria (Scald)
 
 def scoria_crust():
-    """Rough cooled-lava armour: four uneven blocks over the back with rust flanks, split by cracks that still glow,
-    and a row of clinker spikes along the spine."""
+    """Broken lava armour: slabs of basalt heaved up on either side of a molten seam, no two at the same height, with
+    leaning clinker columns along the spine and rust scales down the flanks. The heat shows only through the gaps."""
     p = Part("scoria_crust")
 
     def cracks(face, x, y, fw, fh):
-        if face == "up" and (x * 2 + y) % 7 == 0 and h3(x, y) % 3:
-            return lit(EMBER if h3(x, y) % 2 else EMBER_HI, 230)
-        if face in ("east", "west") and y == fh - 1 and x % 2 == 0:
-            return lit(EMBER_LO, 190)
+        if face == "up" and (x * 2 + y) % 11 == 0 and h3(x, y) % 3:
+            return lit(EMBER_LO, 200)
         return None
 
-    for i, (z, w, hgt) in enumerate(((-8, 9, 2), (-4, 11, 3), (1, 10, 2), (5, 8, 2))):
-        b = p.bone(f"block{i}", pivot=(0, 0, z), rotation=[-4, 0, (i % 2 * 2 - 1) * 3])
-        p.box(b, [-w / 2, 0, z], [w, hgt, 4], mat(BASALT, cracks))
+    p.box("socket", [-3.5, 0, -7], [7, 1, 15], mat(BASALT, lambda f, x, y, fw, fh: lit(EMBER_HI if h3(x, y) % 4 == 0 else EMBER, 235)))
+    for i, (z, half, crest, twist) in enumerate(((-8, 5, 2.5, 5), (-4, 6, 3.5, -6), (0, 5, 2.5, 7), (4, 4, 2, -5))):
+        b = p.bone(f"block{i}", pivot=(0, 0, z), rotation=[-7, twist, 0])
+        gable(p, b, z, 3, half, 2, 14, mat(BASALT, cracks), crest=crest, inset=0.5)
         for s in (-1, 1):
-            p.box(b, [s * w / 2 - 1, -3, z + 0.5], [2, 4, 3], mat(RUST, cracks), rotation=[0, 0, s * 15], pivot=[s * w / 2, 1, z])
-        p.box(b, [-0.5, hgt, z + 1], [1, 2 if i % 2 else 1, 2], mat(BASALT, lambda f, x, y, fw, fh: lit(EMBER_HI, 240) if f == "up" else None))
+            p.box(b, [s * half - 1, -2.5 - i % 2, z], [2, 4, 3], mat(RUST), rotation=[0, 0, s * 14], pivot=[s * half, 1, z])
+    hot = mat(BASALT, lambda f, x, y, fw, fh: lit(EMBER_HI, 240) if f == "up" else None)
+    for i, (x, z, ln, w, lean) in enumerate(((-1.5, -6, 4, 2, 16), (1.5, -2.5, 6, 2, -12), (-1.5, 1, 5, 2, 18), (1, 5, 3, 1, -16))):
+        chain(p, f"column{i}_", f"block{i}", (x, 1.5, z), [(ln - 2, w, w, [-22, 0, lean]), (3, max(1, w - 1), max(1, w - 1), [-10, 0, 0])],
+              lambda j, n: mat(BASALT) if j == 0 else hot)
     p.clip("brace", 1.0, {f"block{i}": [(0, [0, 0, 0]), (0.2, [-8, 0, 0]), (0.8, [-8, 0, 0]), (1, [0, 0, 0])] for i in range(4)})
     finish(p, "BODY", 0.3, "ring", 0.5, 0, False, min_w=64, glow=True)
 
@@ -153,7 +164,7 @@ def scoria_vents():
         p.box(b, [x - 1.5, hgt, z - 1.5], [3, 1, 3], mat(BASALT, lambda f, xx, y, fw, fh: lit(EMBER, 230) if f == "up" else None))
     p.clip("flare", 1.0, {f"vent{i}": [(0, [0, 0, 0]), (0.15, [0, 0, (i - 1) * 22 + (12 if i == 2 else 0)]), (0.7, [0, 0, (i - 1) * 16]), (1, [0, 0, 0])] for i in range(3)})
     p.clip("idle", 3.0, {"vent0": [(0, [0, 0, 0]), (1.5, [0, 0, 3]), (3.0, [0, 0, 0])]}, loop=True)
-    finish(p, "DETAIL", 0.4, "ring", 0.5, 0, False, view="nthroat", min_w=64, glow=True)
+    finish(p, "DETAIL", 0.4, "ring", 0.5, 0, False, view="display", min_w=64, glow=True)
 
 
 def scoria_striders():
@@ -178,23 +189,27 @@ def scoria_striders():
 
 
 def scoria_grinder():
-    """A heavy boxy muzzle built to chew rock and whatever lives on it: a rust brow, two blunt rows of basalt teeth, and
-    a furnace glow down the throat when the jaw drops."""
+    """A furnace of a face: a stepped basalt muzzle under a split rust brow, two chimney nostrils that smoulder, and an
+    underjaw like an anvil whose blunt teeth stand outside the lip, with fire down the throat when it drops."""
     p = Part("scoria_grinder")
     p.bone("jaw", pivot=(0, 0, 1))
-
-    def teeth(face, x, y, fw, fh):
-        if face in ("north", "east", "west") and x % 2 == 1:
-            return lit(EMBER, 200)
-        return None
-
+    fire = lambda f, x, y, fw, fh: lit(EMBER_HI if h3(x, y) % 3 == 0 else EMBER, 250)  # noqa: E731
+    molar = mat(RUST, lambda f, x, y, fw, fh: lit(EMBER_HI, 235) if f == "up" else lit(EMBER, 210) if f != "down" and y == 0 else None)
     p.box("socket", [-4, 0, -4], [8, 4, 5], sh(BASE))
-    p.box("socket", [-4.5, 0, -7], [9, 4, 4], mat(BASALT))
-    p.box("socket", [-5, 3.5, -6], [10, 1, 4], mat(RUST))
-    p.box("socket", [-3.5, -1, -7], [7, 1, 1], mat(BASALT, teeth))
-    p.box("socket", [-2.5, -0.5, -4], [5, 1, 3], mat(BASALT, lambda f, x, y, fw, fh: lit(EMBER_HI, 250) if f == "down" else None))
-    p.box("jaw", [-4.5, -3, -7], [9, 2, 7], mat(BASALT))
-    p.box("jaw", [-3.5, -1, -7], [7, 1, 1], mat(RUST, teeth))
+    p.box("socket", [-4, 0, -6], [8, 3, 3], mat(BASALT))
+    p.box("socket", [-3, 0, -8], [6, 2, 3], mat(BASALT))
+    p.box("socket", [-2.5, -0.5, -7], [5, 1, 6], mat(BASALT, fire))
+    for s in (-1, 1):
+        p.box("socket", [s * 2.5 - 2, 3, -6], [4, 2, 3], mat(RUST), rotation=[14, s * 16, s * -12], pivot=[s * 2.5, 3, -4])
+        p.box("socket", [s * 1.5 - 1, 1.5, -8], [2, 2, 2], mat(BASALT, lambda f, x, y, fw, fh: lit(EMBER_HI, 250) if f == "up" else None),
+              rotation=[-18, 0, s * -10], pivot=[s * 1.5, 1.5, -7])
+        p.box("jaw", [s * 4.5 - 1, -3, -2.5], [2, 4, 3], mat(RUST), rotation=[0, 0, s * 8], pivot=[s * 4.5, -1, 0])
+        p.box("jaw", [s * 3.5 - 1, -1.5, -8.5], [2, 3, 2], molar)
+        p.box("jaw", [s * 4 - 0.5, -1.5, -5.5], [1, 2, 2], molar)
+    p.box("jaw", [-4, -4, -5], [8, 3, 6], mat(BASALT))
+    p.box("jaw", [-4.5, -3.5, -9], [9, 2, 5], mat(BASALT))
+    p.box("jaw", [-1, -1.5, -8.5], [2, 1, 1], molar)
+    p.box("jaw", [-1.5, -5, -7], [3, 2, 3], mat(RUST))
     p.clip("bite", 1.0, {"jaw": BITE})
     p.clip("idle", 2.0, {"jaw": [(0, [0, 0, 0]), (0.4, [-6, 4, 0]), (0.9, [-5, -4, 0]), (1.4, [-6, 4, 0]), (2.0, [0, 0, 0])]})
     finish(p, "MOUTH", 0.3, "ring", view="nmouth", diet="OMNIVORE", min_w=64, glow=True)
@@ -203,24 +218,28 @@ def scoria_grinder():
 # ================================================================================================ Mammoth (Brumal)
 
 def mammoth_pelt():
-    """A deep shaggy coat in three thick layers, each hanging over the next, with long slate guard hair down the flanks
-    and frost on the tips. Nothing on Brumal is warm except what wears this."""
+    """A deep shaggy coat: a shoulder hump and two lower layers, each lapping the next, a mane of tufts blown back along
+    the spine, and guard hair hanging down the flanks in locks of uneven length with frost on the ends. Nothing on
+    Brumal is warm except what wears this."""
     p = Part("mammoth_pelt")
 
-    def frost(face, x, y, fw, fh):
-        if face in ("east", "west", "south") and y == fh - 1 and x % 2 == 0:
+    def strands(face, x, y, fw, fh):
+        """Hair: frosted ends, and strands a shade apart so a flank never reads as a board."""
+        if face not in ("up", "down") and y == fh - 1 and x % 2 == 0:
             return fix(ICE_HI)
-        if face == "up" and h3(x, y) % 8 == 0:
-            return fix(ICE)
+        if face not in ("up", "down") and (x + h3(x, fh) % 2) % 3 == 0:
+            return kit.grey(kit.DEEP, ACCENT)
         return None
 
-    for i, (z, w) in enumerate(((-8, 11), (-3, 13), (3, 11))):
-        b = p.bone(f"layer{i}", pivot=(0, 0, z), rotation=[-6, 0, 0])
-        p.box(b, [-w / 2, 0, z], [w, 3, 6], mat(WOOL, frost))
+    for i, (z, half, crest) in enumerate(((-8, 6, 4), (-3, 6, 3), (2, 5, 2))):
+        b = p.bone(f"layer{i}", pivot=(0, 0, z), rotation=[-8, 0, 0])
+        gable(p, b, z, 6, half, 3, 18, mat(WOOL), crest=crest)
         for s in (-1, 1):
-            p.box(b, [s * w / 2 - 1, -6, z + 0.5], [2, 7, 5], mat(SLATE_FUR, frost), rotation=[0, 0, s * 10], pivot=[s * w / 2, 1.5, z])
-            p.box(b, [s * w / 2 - 0.5, -8, z + 1.5], [1, 3, 3], mat(SLATE_FUR, frost), rotation=[0, 0, s * 6], pivot=[s * w / 2, -5, z])
-    p.box("layer1", [-3, 3, -2], [6, 2, 4], mat(WOOL, frost))
+            for j, (dz, ln, tilt) in enumerate(((0, 6 - i % 2, 10), (3, 8 - i, 5))):
+                p.box(b, [s * half - 1, 1 - ln, z + dz], [2, ln, 3], mat(SLATE_FUR, strands), rotation=[4 - j * 8, 0, s * tilt], pivot=[s * half, 1, z + dz])
+                p.box(b, [s * (half + 0.3) - 0.5, -ln - 0.5, z + dz + 0.5], [1, 2, 2], mat(SLATE_FUR, strands), rotation=[4 - j * 8, 0, s * tilt], pivot=[s * half, 1, z + dz])
+        for j, dx in enumerate((-1.5, 1)):
+            p.box(b, [dx - 1, crest - 1.5, z + j * 2.5], [2, 3, 2], mat(SLATE_FUR if j else WOOL), rotation=[-38, 0, -dx * 8], pivot=[dx, crest - 1, z + j * 2.5])
     p.clip("brace", 1.0, {f"layer{i}": [(0, [0, 0, 0]), (0.2, [-6, 0, 0]), (0.8, [-6, 0, 0]), (1, [0, 0, 0])] for i in range(3)})
     finish(p, "BODY", 0.35, "ring", 0.5, 0, False, min_w=64)
 
@@ -234,7 +253,7 @@ def mammoth_horn():
                 lambda j, n: sh(BASE, (lambda f, x, y, fw, fh: fix(ICE) if f != "up" and f != "down" and y == 0 else ivory(f, x, y, fw, fh))))
     p.clip("flare", 1.0, {"horn0": [(0, [0, 0, 0]), (0.2, [22, 0, 0]), (0.7, [18, 0, 0]), (1, [0, 0, 0])]})
     p.clip("idle", 3.2, {"horn1": [(0, [0, 0, 0]), (1.6, [-3, 0, 0]), (3.2, [0, 0, 0])]}, loop=True)
-    finish(p, "DETAIL", 0.5, "ring", 0.86, 0, False, view="nthroat", min_w=64)
+    finish(p, "DETAIL", 0.5, "ring", 0.86, 0, False, view="display", min_w=64)
 
 
 def mammoth_pillars():
@@ -244,24 +263,32 @@ def mammoth_pillars():
     k = leg_bones(p, (5, 6, 5), (5, 6, 5), up_paint=mat(WOOL), lo_paint=mat(SLATE_FUR))
     p.box("ik_upper", [-3.5, -4, -3.5], [7, 4, 7], mat(WOOL, lambda f, x, y, fw, fh: fix(ICE_HI) if f not in ("up", "down") and y == fh - 1 and x % 2 == 0 else None))
     p.box("ik_lower", [-3, k - 3, -3], [6, 2, 6], mat(SLATE_FUR))
-    p.box("ik_foot", [-3, 0, -3.5], [6, 2, 6.5], mat(SLATE_FUR))
+    p.box("ik_foot", [-3, 0, -3.5], [6, 2, 7], mat(SLATE_FUR))
     for x in (-2.5, -0.9, 0.7, 2.3):
-        p.box("ik_foot", [x - 0.4, 0, -4.2], [1, 1, 1], sh(BASE, ivory))
+        p.box("ik_foot", [x - 0.4, 0, -4], [1, 1, 1], sh(BASE, ivory))
     finish(p, "LEG", 0.9, "ring", view="nleg")
 
 
 def mammoth_tusks():
-    """A broad furred muzzle with two long tusks that sweep down, forward and up again, for clearing snow from what
-    grows under it."""
+    """A shaggy muzzle with a short banded trunk, and two long ivory tusks that leave the cheeks, dip and sweep up in
+    front of it, for clearing snow from what grows under it."""
     p = Part("mammoth_tusks")
     p.bone("jaw", pivot=(0, 0, 1))
     p.box("socket", [-4, 0, -4], [8, 4, 5], sh(BASE))
-    p.box("socket", [-4, 0, -7], [8, 4, 4], mat(WOOL))
-    p.box("socket", [-2, -1, -8], [4, 3, 2], mat(SLATE_FUR))
-    p.box("jaw", [-3.5, -2.5, -6], [7, 2, 6], mat(SLATE_FUR))
+    p.box("socket", [-3, 1, -6], [6, 4, 3], mat(WOOL))
+    p.box("socket", [-2, 4, -5], [4, 2, 4], mat(WOOL), rotation=[-16, 0, 0], pivot=[0, 4, -3])
+
+    def band(face, x, y, fw, fh):
+        return kit.grey(kit.DEEP, ACCENT) if face not in ("up", "down") and y % 2 == 1 else None
+
+    chain(p, "trunk", "socket", (0, 3.5, -6), [(3, 4, 3, [-38, 0, 0]), (3, 3, 3, [14, 0, 0]), (3, 2, 2, [-14, 0, 0]), (2, 2, 2, [-40, 0, 0])],
+          lambda j, n: mat(SLATE_FUR, band), sign=-1)
+    p.box("jaw", [-2.5, -2, -4], [5, 2, 5], mat(SLATE_FUR))
+    p.box("jaw", [-1.5, -3.5, -3.5], [3, 2, 2], mat(WOOL))
     for s in (-1, 1):
-        chain(p, f"tusk{'l' if s < 0 else 'r'}_", "socket", (s * 3.5, 0.5, -6),
-              [(4, 2, 2, [150, 0, s * 12]), (4, 1, 1, [-40, 0, 0]), (3, 1, 1, [-45, 0, 0])], lambda j, n: sh(BASE, ivory))
+        p.box("socket", [s * 3.5 - 1.5, 0, -5.5], [3, 3, 3], mat(WOOL))
+        chain_z(p, f"tusk{'l' if s < 0 else 'r'}_", "socket", (s * 3.5, 1, -5),
+                [(4, 2, 2, [-34, s * -14, 0]), (4, 2, 2, [28, 0, 0]), (3, 1, 1, [36, s * 14, 0]), (2, 1, 1, [28, s * 10, 0])], lambda j, n: sh(BASE, ivory))
     p.clip("bite", 1.0, {"jaw": BITE})
     p.clip("idle", 2.4, {"jaw": [(0, [0, 0, 0]), (0.4, [-5, 3, 0]), (0.9, [-4, -3, 0]), (1.4, [-5, 3, 0]), (1.9, [0, 0, 0]), (2.4, [0, 0, 0])]})
     finish(p, "MOUTH", 0.35, "ring", view="nmouth", diet="HERBIVORE", min_w=64)

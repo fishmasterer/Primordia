@@ -70,6 +70,7 @@ public final class Forms {
     public static void register() {
         NeoForge.EVENT_BUS.addListener(Forms::loggedIn);
         NeoForge.EVENT_BUS.addListener(Forms::respawned);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, Forms::cloned);
         NeoForge.EVENT_BUS.addListener(Forms::changedDimension);
         NeoForge.EVENT_BUS.addListener(Forms::startTracking);
         NeoForge.EVENT_BUS.addListener(Forms::tick);
@@ -201,9 +202,18 @@ public final class Forms {
         if (e.getEntity() instanceof ServerPlayer p) {
             downed.get().remove(p.getUUID());
             applyStats(p);
+            // Vanilla filled the new player's health before the body's extra hearts were on.
+            if (!e.isEndConquered()) p.setHealth(p.getMaxHealth());
             sync(p);
             dev.primordia.neoforge.entity.CreatureEntity.bringCompanions(p, e.isEndConquered());
         }
+    }
+
+    /** Coming back from the End makes a new player with the old one's health, cut to 20: put it back once the body is on. */
+    private static void cloned(PlayerEvent.Clone e) {
+        if (e.isWasDeath() || !(e.getEntity() instanceof ServerPlayer p)) return;
+        applyStats(p);
+        p.setHealth(e.getOriginal().getHealth());
     }
 
     private static void changedDimension(PlayerEvent.PlayerChangedDimensionEvent e) {
@@ -268,7 +278,11 @@ public final class Forms {
         BodyFit fit = fit(g.get());
         // Growth steps between levels 4 and 5 add up to two hearts, inside the 60 cap.
         int growth = dev.primordia.core.progress.DnaRewards.growthHealth(dev.primordia.neoforge.data.Evolution.get(p).lifetimeDna());
-        modifier(p, Attributes.MAX_HEALTH, "health", clamp(s.health() + growth, 8, 60) - 20, AttributeModifier.Operation.ADD_VALUE);
+        // Saved with the player, unlike the rest: vanilla cuts the saved health to the maximum while loading, before
+        // loggedIn can put the body's hearts back.
+        var maxHealth = p.getAttribute(Attributes.MAX_HEALTH);
+        if (maxHealth != null) maxHealth.addOrReplacePermanentModifier(
+                new AttributeModifier(id("health"), clamp(s.health() + growth, 8, 60) - 20, AttributeModifier.Operation.ADD_VALUE));
         modifier(p, Attributes.MOVEMENT_SPEED, "speed", clamp(s.speed() * fit.speedMultiplier() / 0.22 - 1, -0.4, 0.6), AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
         applyGear(p, s);
         modifier(p, Attributes.JUMP_STRENGTH, "jump", clamp(s.jump() + fit.jumpBonus() - 0.42, -0.1, 0.5), AttributeModifier.Operation.ADD_VALUE);

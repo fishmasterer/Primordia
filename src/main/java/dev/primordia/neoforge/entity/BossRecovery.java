@@ -54,6 +54,9 @@ public final class BossRecovery {
 
     public boolean recovering() { return recovering; }
 
+    /** Who is fighting it, with the game time of the last blow each gave or took (for the debug overlay). */
+    public Map<LivingEntity, Long> fighters() { return java.util.Collections.unmodifiableMap(fighters); }
+
     /** Whether a player's side is in a fight with it now. */
     public boolean fighting() {
         return applies() && !fighters.isEmpty();

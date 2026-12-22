@@ -178,3 +178,17 @@ def toes(p, xs, length=3, z0=-1, y=0, splay=14, w=1, h=1, claw=1, ch=BASE):
         yaw = -splay * (x - mid) / max(0.5, max(abs(v - mid) for v in xs)) if len(xs) > 1 else 0
         p.box("ik_foot", [x - w / 2, y, z0 - length], [w, h, length], front_tip(ch, claw),
               rotation=[0, yaw, 0] if abs(yaw) > 0.1 else None, pivot=[x, y, z0])
+
+
+def gable(p, bone, z, depth, half, thick, pitch, paint, crest=2.0, inset=0.0):
+    """Two slabs leaning on each other along the spine like a roof, so a back cover follows a round body instead of
+    lying on it as one flat board. crest is the height of the ridge line; inset leaves a gap between the two."""
+    for s in (-1, 1):
+        x = inset if s > 0 else -half - inset
+        p.box(bone, [x, crest - thick, z], [half, thick, depth], paint, rotation=[0, 0, -s * pitch], pivot=[0, crest, z])
+
+
+def shard(p, name, parent, base, paint, length=4, w=2, lean=(0, 0, 0)):
+    """A standing spike in two steps, w px at the root and w - 1 at the point."""
+    chain(p, name, parent, base, [(length - length // 2, w, w, list(lean)), (length // 2 + 1, max(1, w - 1), max(1, w - 1), [lean[0] * 0.5, 0, 0])],
+          lambda i, n: paint)

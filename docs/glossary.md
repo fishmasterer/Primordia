@@ -82,9 +82,12 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Kin | Creatures of your own species, hatched at the Totem | tribesmen, villagers |
 | Member | A creature counted in a tribe (yours or a rival's) | |
 | Citizen | A creature living in your town | villager, townsfolk |
+| Wind-up | The warning a creature gives before a strike: a pose and a sound | tell, telegraph, cast |
+| Glint | The flash on a creature's head just before it strikes: white can be stopped, red can't | flash, alert |
 | Outfit | The four Hide pieces (Headdress, Mantle, Kilt, Wraps), worn in the armour slots by you, your kin or a companion | clothes, costume, gear |
 | Bead | Threaded on an outfit piece at a Smithing Table: Fang (Prowess), Feather (Charisma) or Seed (Gathering), grade I to III | charm, trim, gem |
-| Prowess, Charisma, Gathering | An outfit's three stats, in points; each point is 2.5% | might, luck, perk |
+| Prowess, Charisma, Gathering | An outfit's three stats, in points; each point is 2.5% | luck, perk |
+| Might | One number for how strong a creature is in a fight, from its parts, bond and owner's level; a starter body is 10 | power, level, combat score |
 | Guard | A citizen on guard duty, ordered with the whistle | soldier |
 | Team | Players joined with a Kinship Charm | party, clan, guild |
 | Bone Whistle | The one command tool: the order wheel, pointing, and calling your team | horn |
@@ -116,6 +119,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Licence | Bought from an empire: the right to build one of its maker's modules | permit, blueprint |
 | Hulk | A beaten ship left adrift, to claim or strip | derelict (that is the event), wreck (that is your own) |
 | Salvage; Claim, Strip | What you do with a hulk: keep it as a wreck, or take it apart to learn a module | loot, dismantle |
+| Inside (of a ship); Room | The place behind the bay door that players furnish and that travels with the ship. `docs/ship-interiors.md` | interior, cabin (that is a module) |
 | Crew (of a ship) | Who else may fly or rebuild your ship, and the screen that sets it | permissions, access list |
 | Flight check | The Shipyard's list of what stops a ship from flying and what it could do better | validation, problems |
 | Reactor; Power | The module that makes power, and what modules want to run. Not energy, which hops and tools spend | generator |

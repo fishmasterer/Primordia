@@ -169,11 +169,11 @@ public final class VoyagePayloads {
     }
 
     /** Server → client: a hulk to claim or strip. {@code claim} is whether there is room in the hangar, {@code teaches} the module stripping it teaches, or "". */
-    public record Hulk(int hulk, String design, boolean claim, String teaches) implements CustomPacketPayload {
+    public record Hulk(int hulk, String design, boolean claim, String teaches, int seconds) implements CustomPacketPayload {
         public static final Type<Hulk> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_hulk"));
         public static final StreamCodec<ByteBuf, Hulk> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Hulk::hulk,
                 ByteBufCodecs.stringUtf8(dev.primordia.core.voyage.ship.ShipLayout.MAX_CODE * 2), Hulk::design, ByteBufCodecs.BOOL, Hulk::claim,
-                ByteBufCodecs.stringUtf8(256), Hulk::teaches, Hulk::new);
+                ByteBufCodecs.stringUtf8(256), Hulk::teaches, ByteBufCodecs.VAR_INT, Hulk::seconds, Hulk::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
@@ -201,6 +201,15 @@ public final class VoyagePayloads {
     public record NextSeat() implements CustomPacketPayload {
         public static final Type<NextSeat> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_next_seat"));
         public static final StreamCodec<ByteBuf, NextSeat> STREAM_CODEC = StreamCodec.unit(new NextSeat());
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Client → server: take me inside the ship I sit in. */
+    public record GoInside() implements CustomPacketPayload {
+        public static final Type<GoInside> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_go_inside"));
+        public static final StreamCodec<ByteBuf, GoInside> STREAM_CODEC = StreamCodec.unit(new GoInside());
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
