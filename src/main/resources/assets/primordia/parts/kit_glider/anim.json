@@ -1,0 +1,48 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.primordia.kit_glider.idle": {
+   "animation_length": 3.0,
+   "bones": {
+    "wing1": {
+     "rotation": {
+      "0.00": [
+       0,
+       0,
+       18
+      ],
+      "1.50": [
+       0,
+       0,
+       -22
+      ],
+      "3.00": [
+       0,
+       0,
+       18
+      ]
+     }
+    },
+    "wing-1": {
+     "rotation": {
+      "0.00": [
+       0,
+       0,
+       -18
+      ],
+      "1.50": [
+       0,
+       0,
+       22
+      ],
+      "3.00": [
+       0,
+       0,
+       -18
+      ]
+     }
+    }
+   }
+  }
+ }
+}

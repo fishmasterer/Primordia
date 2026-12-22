@@ -222,7 +222,22 @@ def eyes_beads():
     finish(p, "EYES", 0.12, "alien", 0.95, 30, True, view="mouth", min_w=64, glow=True)
 
 
-ALL = [mouth_muzzle, mouth_grin, mouth_ring, mouth_petals, mouth_tendrils, mouth_small, mouth_siphon, arm_tentacle, leg_tentacle,
+def fin_flipper():
+    """A flipper for a body with no legs: a short root and a blade of skin on three rays, lit at its tip."""
+    p = Part("fin_flipper")
+    p.bone("fin")
+
+    def blade(a, b, na, nb):
+        edge = 2 + a * 0.5 - (1 if a % 3 == 2 else 0)
+        if b >= edge + 2 or a + b < 1 or a > 8 - (b // 2):
+            return None
+        return (LIGHT, DETAIL) if a % 3 == 0 and b > 0 else (MID if b else SHADOW, DETAIL)
+    p.box("fin", [-1, 0, -1], [2, 2, 2], sh(BASE))
+    p.box("fin", [0, 1, -1], [0, 9, 7], pl(lambda a, b, na, nb: blade(b, a, nb, na)), rotation=[35, 0, 0], pivot=[0, 1, 0])
+    finish(p, "FIN", 0.3, "alien", 0.6, 100, True)
+
+
+ALL = [fin_flipper, mouth_muzzle, mouth_grin, mouth_ring, mouth_petals, mouth_tendrils, mouth_small, mouth_siphon, arm_tentacle, leg_tentacle,
        eyes_almond, eyes_dot, eyes_beads] + alien_bodies.KITS + alien_bodies.LIMBS
 
 if __name__ == "__main__":

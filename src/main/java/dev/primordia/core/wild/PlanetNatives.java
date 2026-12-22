@@ -88,7 +88,12 @@ public final class PlanetNatives {
         Set<String> used = new java.util.HashSet<>();
         for (int home : homes) {
             if (home == SEA) {
-                out.add(new Native(out.size(), home, Role.SWIMMER, "swimmer"));
+                // Three kinds share a sea. Their bodies come from a draw of their own, so the species of the land are
+                // the same with or without a sea.
+                List<String> sea = plans(Role.SWIMMER, gravity);
+                int first = (int) Math.floorMod(new SplittableRandom(seed ^ 0x5EA5EA5EA5ECL).nextLong(), (long) sea.size());
+                for (int i = 0; i < Math.min(SEA_KINDS, sea.size()); i++)
+                    out.add(new Native(out.size(), home, Role.SWIMMER, sea.get((first + i * 2) % sea.size())));
                 continue;
             }
             out.add(new Native(out.size(), home, Role.PREY, plan(r, plans(Role.PREY, gravity), used)));
@@ -113,8 +118,11 @@ public final class PlanetNatives {
      */
     static List<String> plans(Role role, double gravity) {
         boolean prey = role == Role.PREY;
-        if (role == Role.SWIMMER) return List.of("swimmer");
         List<String> out = new ArrayList<>();
+        if (role == Role.SWIMMER) {
+            for (AlienBody b : AlienBody.ALL) if (b.sea()) out.add(b.name());
+            return out;
+        }
         for (AlienBody b : AlienBody.ALL)
             if ((prey ? b.kin().prey() : b.kin().hunter()) && (gravity >= LIGHT || b.kin().light()) && (gravity <= HEAVY || b.kin().heavy())) out.add(b.name());
         return out;
@@ -149,6 +157,9 @@ public final class PlanetNatives {
     }
 
     // ---- what they look like -----------------------------------------------------------------------------------
+
+    /** How many species a sea has. */
+    static final int SEA_KINDS = 3;
 
     private static final List<String> SEA_MOUTHS = List.of("mouth_tendrils", "mouth_ring", "mouth_siphon", "mouth_small");
     private static final List<String> FINS = List.of("fin_tail", "fin_side", "fin_dorsal");
@@ -216,6 +227,7 @@ public final class PlanetNatives {
         String leg = one(r, looks.legs()), arm = one(r, looks.arms()), mouth = one(r, hunts ? looks.meat() : looks.plants()), eyes = one(r, looks.eyes());
         for (double at : body.legs()) put(worn, lookup, leg, at, 90, size, legs);
         for (double at : body.arms()) put(worn, lookup, arm, at, 95, size, arms);
+        if (body.sea()) put(worn, lookup, "fin_flipper", 0.6, 100, size, PartShape.DEFAULT);
         put(worn, lookup, mouth, 1, 0, looks.mouth() * size, PartShape.DEFAULT);
         put(worn, lookup, eyes, 0.95, 50, looks.eye() * size, PartShape.DEFAULT);
         return new Genome(Genome.CURRENT_FORMAT, id, name, WildDesigns.WILD, spine, body.length() * size, worn, Coats.ALL.get(0), 1, 0, body.build());

@@ -37,6 +37,8 @@ public record AlienBody(String name, double[][] spine, double length, BodyBuild 
                         double mouth, double eye) {}
 
     private static final double[] NONE = {};
+    /** A body of the sea: it lives in no region of the land, whatever the planet's pull. */
+    private static final Kin SEA = new Kin(false, false, true, true);
     private static final double UP = 120;
 
     public static final List<AlienBody> ALL = List.of(
@@ -114,7 +116,33 @@ public record AlienBody(String name, double[][] spine, double length, BodyBuild 
             new AlienBody("train", new double[][]{{0, 0.05, 0}, {0.12, 0.2, 0}, {0.35, 0.24, 0}, {0.6, 0.24, 0}, {0.8, 0.2, 12}, {0.9, 0.22, 0}, {1, 0.2, -6}},
                     2.7, new BodyBuild(0.7, 1.15, 0.8), new double[]{0.14, 0.3, 0.48, 0.66}, 1.0, 1, NONE, 1, true, new Kin(true, true, true, true),
                     new Looks(List.of("leg_peg"), List.of(), List.of("mouth_siphon"), List.of("mouth_ring"),
-                            List.of("eyes_beads"), List.of(""), 0.8, 1)));
+                            List.of("eyes_beads"), List.of(""), 0.8, 1)),
+            // The bodies of the sea. None has a leg: each swims with its whole body and steers with a pair of flippers.
+            // A lamp maw: a globe that is mostly jaw, with a lit lure over its face.
+            new AlienBody("lurer", new double[][]{{0, 0.05, 0}, {0.12, 0.16, 0}, {0.35, 0.34, 0}, {0.6, 0.42, 0}, {0.8, 0.38, 0}, {0.9, 0.38, 0}, {1, 0.34, 0}},
+                    1.5, new BodyBuild(1.1, 1.2, 1.1), NONE, 1, 1, NONE, 1, true, SEA,
+                    new Looks(List.of(), List.of(), List.of("mouth_small"), List.of("mouth_grin"),
+                            List.of("eyes_beads", "eyes_dot"), List.of(""), 0.9, 1)),
+            // A sail serpent: a long body that swims in curves, with a frilled head and a sail down its back.
+            new AlienBody("serpent", new double[][]{{0, 0.04, 0}, {0.12, 0.12, 0}, {0.35, 0.18, 0}, {0.6, 0.2, 0}, {0.8, 0.16, 8}, {0.9, 0.2, 0}, {1, 0.18, -5}},
+                    3.0, new BodyBuild(1.15, 0.95, 0.9), NONE, 1, 1, NONE, 1, true, SEA,
+                    new Looks(List.of(), List.of(), List.of("mouth_small"), List.of("mouth_grin"),
+                            List.of("eyes_slit"), List.of(""), 0.85, 1)),
+            // A veil bell: a dome that drifts upright, trailing lit arms and threads below it.
+            new AlienBody("drifter", new double[][]{{0, 0.01, UP}, {0.1, 0.1, UP}, {0.35, 0.12, UP}, {0.62, 0.16, UP}, {0.8, 0.2, 100}, {0.9, 0.42, 20}, {1, 0.42, 0}},
+                    1.5, new BodyBuild(1.0, 1.3, 0.8), NONE, 1, 1, NONE, 1, false, SEA,
+                    new Looks(List.of(), List.of(), List.of("mouth_siphon"), List.of("mouth_ring"),
+                            List.of("eyes_beads", "eyes_lantern"), List.of(""), 0.8, 1)),
+            // A mantle glider: flat and wide, with two wings of skin that beat slowly and two tail threads.
+            new AlienBody("glider", new double[][]{{0, 0.03, 0}, {0.12, 0.1, 0}, {0.35, 0.22, 0}, {0.6, 0.3, 0}, {0.8, 0.26, 0}, {0.9, 0.26, 0}, {1, 0.22, 0}},
+                    1.8, new BodyBuild(0.6, 1.2, 0.8), NONE, 1, 1, NONE, 1, true, SEA,
+                    new Looks(List.of(), List.of(), List.of("mouth_siphon"), List.of("mouth_ring"),
+                            List.of("eyes_almond", "eyes_dot"), List.of(""), 0.8, 1)),
+            // A spear jetter: a pointed mantle, great eyes, and a crown of arms round a beak.
+            new AlienBody("jetter", new double[][]{{0, 0.05, 0}, {0.12, 0.2, 0}, {0.35, 0.28, 0}, {0.6, 0.28, 0}, {0.8, 0.18, 0}, {0.9, 0.24, 0}, {1, 0.22, 0}},
+                    2.0, new BodyBuild(1.0, 1.0, 1.0), NONE, 1, 1, NONE, 1, true, SEA,
+                    new Looks(List.of(), List.of(), List.of("mouth_siphon"), List.of("mouth_ring"),
+                            List.of("eyes_orb"), List.of(""), 0.8, 1.3)));
 
     public static java.util.Optional<AlienBody> of(String name) {
         return ALL.stream().filter(b -> b.name().equals(name)).findFirst();
@@ -125,6 +153,9 @@ public record AlienBody(String name, double[][] spine, double length, BodyBuild 
 
     /** Where along its spine a piece for its back goes: on the body, which on some is well behind the neck or the chest. */
     public double back() { return name.equals("wader") || name.equals("centaur") ? 0.24 : 0.5; }
+
+    /** Whether it lives in the sea: it has no legs, and swims. */
+    public boolean sea() { return legs.length == 0; }
 
     public AlienBody {
         if (!tail != spine[0][1] < CreatureLook.NO_TAIL) throw new IllegalArgumentException(name + ": a body with no tail starts at nothing");

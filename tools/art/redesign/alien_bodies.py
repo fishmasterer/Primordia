@@ -1027,7 +1027,7 @@ def kit_browser():
     k.box(g, (-2.5, -2, -3), (5, 5, 6))
     k.box(g, (-2, -2.2, -6.5), (4, 3, 4), "belly")
     k.box(g, (-2, 0.8, -5.5), (4, 1, 3))
-    mirror(k, g, (0.5, -0.2, -6.8), (1, 1, 1), "dark")
+    mirror(k, g, (0.5, -0.5, -6.8), (1, 1, 1), "dark")
     shelf(g, 3, -2, 4, 4)
     jaw = k.bone("jaw", g, pivot=(0, -2, 1))
     k.box(jaw, (-1.5, -3, -6), (3, 1, 7), "belly")
@@ -1345,8 +1345,307 @@ def leg_peg():
     leg_done(s, 0.6)
 
 
+# ================================================================================================ sea bodies
+# None of these has a leg: they swim with their whole bodies, and wear a pair of flippers (alien.py) to steer by.
+
+def tendril(k, parent, name, at, lengths, tags, rot=(0, 0, 0), thick=1, down=True):
+    """A soft chain that sways: whip<joint><name> bones, each hanging (or trailing back) from the last."""
+    x, y, z = at
+    b = parent
+    for j, (n, tag) in enumerate(zip(lengths, tags)):
+        b = k.bone(f"whip{j}{name}", b, pivot=(x, y, z), rot=rot if j == 0 else (10 if down else 0, 0, 0))
+        if down:
+            k.box(b, (x - thick / 2, y - n, z - thick / 2), (thick, n, thick), tag)
+            y -= n
+        else:
+            k.box(b, (x - thick / 2, y - thick / 2, z), (thick, thick, n), tag)
+            z += n
+    return b
+
+
+# ------------------------------------------------------------------------------------------------ lurer
+# A lamp maw: a globe that is mostly jaw, needle teeth that do not fit inside it, a lit lure on a stalk over its
+# face and lights down its flanks. The deep-sea hunter of every mod that has a deep sea.
+
+def kit_lurer():
+    def lights(c):
+        if c.tag == "skin" and abs(c.n[0]) > 0.5 and c.group in ("chest", "hips") and int(math.floor(c.z)) % 3 == 0 and c.fy == c.fh // 2:
+            return ("glow", 0.5, D, 230)
+        return None
+
+    def tex(c, ch):
+        return 0.5 if ch == B and c.tag == "skin" and int(math.floor(c.z + c.y)) % 4 == 0 and abs(c.n[1]) < 0.5 else 0
+
+    m = over(material(lambda c: c.tag == "skin" and c.n[1] < -0.5, None, tex), lights)
+    k = Kit("lurer", m)
+    g = k.group("tail3", (0, 6, 16))
+    k.box(g, (-0.5, -1, -2), (1, 2, 3))
+    k.plane(g, (0, -4, 0), (0, 8, 6), ["..mmd.", ".mmmmd", "mmdmmg", "mmmmm.", "mmmmm.", "mmdmmg", ".mmmmd", "..mmd."], PL)
+    g = k.group("tail2", (0, 6, 13))
+    k.box(g, (-1, -1.5, -1.5), (2, 3, 3))
+    g = k.group("tail1", (0, 6, 10))
+    k.box(g, (-2, -2.5, -1.5), (4, 5, 3))
+    g = k.group("hips", (0, 6, 5))
+    k.box(g, (-4.5, -5, -4), (9, 10, 8))
+    k.box(g, (-3.5, -4, 4), (7, 8, 1))
+    k.plane(g, (0, 5, -4), (0, 4, 8), ["..h..h..", ".hm.hm.h", "hmmhmmhm", "mmmmmmmm"], PL)
+    g = k.group("chest", (0, 6, -3))
+    k.box(g, (-6, -6, -4), (12, 12, 8))
+    k.box(g, (-5, 6, -3.5), (10, 1, 7))
+    k.box(g, (-5, -7, -3.5), (10, 1, 7), "belly")
+    g = k.group("neck", (0, 6, -8))
+    k.box(g, (-6, -5.5, -1.5), (12, 11, 3))
+    g = k.group("head", (0, 7, -12))
+    k.box(g, (-6, -1, -4), (12, 6, 8))
+    k.box(g, (-5, 5, -3), (10, 1, 6))
+    k.box(g, (-5.5, 1, -4.6), (11, 2, 1), mat=lambda c: (c.tone + 1.5, B))        # a ledge of brow
+    for s in (1, -1):
+        k.plane(g, (s * 6.1, -3, -4), (0, 2, 7), ["h.h.h.h", "h...h.."], PL)
+    k.plane(g, (-6, -3, -4.1), (12, 2, 0), ["h.h.h..h.h.h", "h...h..h...h"], PL)
+    jaw = k.bone("jaw", g, pivot=(0, -1, 3))
+
+    def gape(c):
+        if c.n[1] > 0.5 and c.fx not in (0, c.fw - 1) and 0 < c.fy < c.fh - 1:
+            return ramp(GUM, 2)
+        return (c.tone + 0.5, B)
+    k.box(jaw, (-6.5, -7, -5), (13, 3, 9), mat=gape)
+    for s in (1, -1):
+        k.plane(jaw, (s * 6.6, -4, -5), (0, 2, 7), ["..h...h", "h.h.h.h"], PL)
+    k.plane(jaw, (-6.5, -4, -5.1), (13, 2, 0), ["h...h.h.h...h", "h.h.h.h.h.h.h"], PL)
+    k.eye((4.2, 2.2, -3.25))
+    stalk = k.bone("whip0lure", g, pivot=(0, 5.5, -1), rot=(-35, 0, 0))
+    k.box(stalk, (-0.5, 5.5, -1.5), (1, 6, 1), "mark")
+    tip = k.bone("whip1lure", stalk, pivot=(0, 11.5, -1), rot=(-60, 0, 0))
+    k.box(tip, (-0.5, 11, -1.5), (1, 4, 1), "mark")
+    k.box(tip, (-1.5, 14.5, -2), (3, 3, 3), "glow")
+    c0 = k.bone("altA0_spines", g)
+    for i, z in enumerate((0, 2.5)):
+        mirror(k, c0, (3, 6, z), (1, 3 - i, 1), "horn")
+    c1 = k.bone("altA1_barbels", jaw)
+    for s in (1, -1):
+        tendril(k, c1, "rb" if s > 0 else "lb", (s * 3, -7, -2), (3, 3), ("mark", "glow"))
+    k.bone("altA2_bare", g)
+    k.finish(glow=True)
+
+
+# ------------------------------------------------------------------------------------------------ serpent
+# A sail serpent: a long body that swims in curves, a frilled head with a toothed beak of a snout, and a sail of
+# spines and skin that runs from its neck to a tail like a paddle.
+
+def kit_serpent():
+    def marks(c):
+        z = int(math.floor(c.z))
+        return c.tag == "skin" and c.group != "head" and c.n[1] > -0.5 and z % 6 < 3 and c.ly > 0.5 - (z % 6) * 0.5
+
+    def tex(c, ch):
+        return scale_rows(c, 3) * 0.5 if c.tag == "skin" else 0
+
+    m = material(lambda c: c.tag == "skin" and c.group != "head" and (c.n[1] < -0.5 or c.ly < -1.5), marks, tex)
+    k = Kit("serpent", m)
+    sail = ["g..d..g..d..", "md.md.md.md.", "mmdmmdmmdmmd", "mmmmmmmmmmmm"]
+    g = k.group("tail3", (0, 4, 34))
+    k.box(g, (-0.5, -1, -3), (1, 2, 6))
+    k.plane(g, (0, -4, -1), (0, 8, 8), ["...mmmd.", ".mmmmmmd", "mmdmmmmg", "mmmmmm..", "mmmmmm..", "mmdmmmmg", ".mmmmmmd", "...mmmd."], PL)
+    g = k.group("tail2", (0, 4, 28))
+    k.box(g, (-1, -1.5, -3), (2, 3, 6))
+    k.plane(g, (0, 1.5, -3), (0, 2, 6), ["d.md.m", "mmmmmm"], PL)
+    g = k.group("tail1", (0, 4, 22))
+    k.box(g, (-1.5, -2, -3.5), (3, 4, 7))
+    k.plane(g, (0, 2, -3.5), (0, 3, 7), ["g..d..g", "md.md.m", "mmmmmmm"], PL)
+    g = k.group("hips", (0, 4, 10))
+    k.box(g, (-2.5, -3, -8), (5, 6, 16))
+    k.plane(g, (0, 3, -8), (0, 4, 16), [r + r[:4] for r in sail], PL)
+    g = k.group("chest", (0, 4, -6))
+    k.box(g, (-3, -3.5, -8), (6, 7, 16))
+    k.plane(g, (0, 3.5, -8), (0, 5, 16), ["....g.....g....."] + [r + r[:4] for r in sail], PL)
+    g = k.group("neck", (0, 5, -17))
+    k.box(g, (-2.5, -3, -3.5), (5, 6, 7))
+    k.plane(g, (0, 3, -3.5), (0, 3, 7), ["g..d..g", "md.md.m", "mmmmmmm"], PL)
+    g = k.group("head", (0, 5, -24))
+    k.box(g, (-3.5, -2.5, -3), (7, 6, 7))
+    k.box(g, (-2.5, -2.5, -9), (5, 4, 6))
+    k.box(g, (-1.5, -1.5, -10), (3, 2, 1), "horn")
+    mirror(k, g, (1.5, 3.5, -3), (2, 1, 4), mat=lambda c: (c.tone + 1.5, B))
+    for s in (1, -1):
+        k.plane(g, (s * 2.6, -4, -9), (0, 2, 6), ["hhhhhh", "h.h.h."], PL)
+        f = k.bone(f"frill{s}", g, pivot=(s * 3.5, 0, 2), rot=(0, s * 50, 0))
+        k.plane(f, (s * 3.5, -4, 2), (0, 9, 7), ["...mmd.", "..mmmmg", ".mmdmmd", "mmmmmmg", "mmdmmmd", "mmmmmmg", ".mmdmmd", "..mmmmg", "...mmd."], PL)
+    k.clip("flare", 1.0, {"frill1": [(0, [0, 0, 0]), (0.3, [0, 30, 0]), (1, [0, 0, 0])], "frill-1": [(0, [0, 0, 0]), (0.3, [0, -30, 0]), (1, [0, 0, 0])]})
+    jaw = k.bone("jaw", g, pivot=(0, -2.5, 2))
+
+    def lip(c):
+        if c.n[1] > 0.5 and c.fx not in (0, c.fw - 1) and 0 < c.fy < c.fh - 1:
+            return ramp(GUM, 1)
+        return (c.tone, A)
+    k.box(jaw, (-2, -4, -8.5), (4, 2, 11), "belly", mat=lip)
+    for s in (1, -1):
+        k.plane(jaw, (s * 2.1, -3, -8.5), (0, 1, 5), ["h.h.h"], PL)
+    k.eye((3.55, 1, -0.5), rot=(0, -90, 0))
+    c0 = k.bone("altA0_horns", g)
+    for s in (1, -1):
+        h0 = k.bone(f"horn_a{s}", c0, pivot=(s * 2, 3, 1), rot=(-35, 0, s * 12))
+        k.box(h0, (s * 2 - 0.5, 3, 0.5), (1, 1, 6), "horn")
+    c1 = k.bone("altA1_crest", g)
+    k.plane(c1, (0, 3.5, -3), (0, 5, 8), ["....mmdg", "..mmmmd.", ".mmdmmmg", "mmmmmm..", "mmmm...."], PL)
+    c2 = k.bone("altA2_whiskers", g)
+    for s in (1, -1):
+        tendril(k, c2, "rw" if s > 0 else "lw", (s * 2.5, -1, -8), (5, 4), ("mark", "glow"), rot=(0, 0, s * 20))
+    k.finish(glow=True)
+
+
+# ------------------------------------------------------------------------------------------------ drifter
+# A veil bell: a dome that drifts upright with its face under the rim, a skirt of lit frills, and long arms and
+# threads trailing down below it that sway as it moves.
+
+def kit_drifter():
+    def veins(c):
+        if c.tag == "skin" and c.group == "head" and c.n[1] < 0.5:
+            x = int(math.floor(c.x if abs(c.n[2]) > 0.5 else c.z))
+            if x % 4 == 0 and c.fy > 1:
+                return ("glow", 1.0, D, 200)
+        return None
+
+    def cap(c):
+        return c.tag == "skin" and c.group == "head" and c.n[1] > 0.5 and (abs(c.lx) + abs(c.lz)) < 4
+
+    m = over(material(lambda c: c.tag == "skin" and c.group != "head", cap), veins)
+    k = Kit("drifter", m)
+    g = k.group("hips", (0, 6, 1), upright=True)
+    k.box(g, (-1.5, -3, -1.5), (3, 6, 3))
+    for i, (x, z) in enumerate(((-1.5, -1.5), (1.5, -1.5), (-1.5, 1.5), (1.5, 1.5))):
+        tendril(k, g, f"t{i}", (x, -3, z), (5, 5, 4), ("belly", "belly", "glow"))
+    g = k.group("chest", (0, 12, 1), upright=True)
+    k.box(g, (-2.5, -3.5, -2.5), (5, 7, 5))
+    for i, (x, z, n) in enumerate(((-3, 0, 7), (3, 0, 7), (0, -3, 6), (0, 3, 8))):
+        b = k.bone(f"whip0a{i}", g, pivot=(x, -2, z), rot=(0, 0, 0))
+        k.box(b, (x - 1, -2 - n, z - 1), (2, n, 2), "belly")
+        b2 = k.bone(f"whip1a{i}", b, pivot=(x, -2 - n, z), rot=(12, 0, 0))
+        k.plane(b2, (x, -2 - n - 6, z - 1.5), (0, 6, 3), ["mmm", "mdm", "mmm", ".mm", ".md", "..g"], PL)
+    g = k.group("neck", (0, 16, 1), upright=True)
+    k.box(g, (-4, -1.5, -4), (8, 3, 8), "belly")
+    g = k.group("head", (0, 20, 0))
+    k.box(g, (-7, -3, -7), (14, 6, 14))
+    k.box(g, (-6, 3, -6), (12, 2, 12))
+    k.box(g, (-4, 5, -4), (8, 1, 8))
+    skirt = ["mmmmmmmmmmmmmm", "mdmmgmmdmmgmmd", "m.md.mm.md.mm.", "..m...m..m..m."]
+    k.plane(g, (-7, -7, -7.1), (14, 4, 0), skirt, PL)
+    k.plane(g, (-7, -7, 7.1), (14, 4, 0), skirt, PL)
+    for s in (1, -1):
+        k.plane(g, (s * 7.1, -7, -7), (0, 4, 14), skirt, PL)
+    k.eye((3, -0.5, -6.25))
+    c0 = k.bone("altA0_crown", g)
+    for i, (x, z) in enumerate(((-2, -2), (2, -2), (-2, 2), (2, 2))):
+        k.box(c0, (x - 0.5, 6, z - 0.5), (1, 2, 1), "glow")
+    c1 = k.bone("altA1_sail", g)
+    k.plane(c1, (0, 6, -5), (0, 5, 10), ["...mmdg...", "..mmmmmd..", ".mmdmmmmd.", "mmmmmmdmmg", "mmmmmmmmmm"], PL)
+    k.bone("altA2_bare", g)
+    k.finish(glow=True)
+
+
+# ------------------------------------------------------------------------------------------------ glider
+# A mantle glider: flat and wide, two wings of skin that beat slowly, horns to either side of a wide mouth and two
+# long tail threads. Its back is marked like an eye for whatever looks down on it.
+
+def kit_glider():
+    def marks(c):
+        if c.tag != "skin" or c.n[1] < 0.5 or c.group not in ("chest", "hips"):
+            return False
+        d = math.hypot(c.x, (c.z - 1) * 0.8)
+        return 2 <= d < 3.5 or d < 1
+
+    m = material(lambda c: c.tag == "skin" and c.n[1] < -0.5, marks)
+    k = Kit("glider", m)
+    wing = ["....mmmmmm....", "..mmmmmdmmmm..", ".mmmdmmmmmmmm.", "mmmmmmmmdmmmmd", "mmdmmmmmmmmmmg", ".mmmmmdmmmmmd.", "..mmmmmmmmd...", "....mmmdg....."]
+    g = k.group("tail3", (0, 3, 22))
+    for s in (1, -1):
+        tendril(k, g, "r" if s > 0 else "l", (s * 1, 0, -3), (6, 6), ("mark", "glow"), down=False)
+    g = k.group("tail2", (0, 3, 17))
+    k.box(g, (-1, -1, -2.5), (2, 2, 5))
+    g = k.group("tail1", (0, 3, 13))
+    k.box(g, (-2, -1.5, -2.5), (4, 3, 5))
+    g = k.group("hips", (0, 3, 6))
+    k.box(g, (-5, -2, -4.5), (10, 4, 9))
+    k.box(g, (-3.5, 2, -4), (7, 1, 7))
+    g = k.group("chest", (0, 3, -3))
+    k.box(g, (-6, -2.5, -4.5), (12, 5, 9))
+    k.box(g, (-4, 2.5, -4), (8, 1, 8))
+    k.box(g, (-5, -3.1, -4), (10, 1, 8), "belly")
+    for s in (1, -1):
+        w = k.bone(f"wing{s}", g, pivot=(s * 6, 0, 0), rot=(0, 0, 0))
+        k.plane(w, (6 if s > 0 else -20, 0.5, -5), (14, 0, 8), wing, PL, flip=s < 0)
+        k.box(w, (6 if s > 0 else -11, -0.5, -4), (5, 2, 7))
+    k.clip("idle", 3.0, {"wing1": [(0, [0, 0, 18]), (1.5, [0, 0, -22]), (3.0, [0, 0, 18])],
+                         "wing-1": [(0, [0, 0, -18]), (1.5, [0, 0, 22]), (3.0, [0, 0, -18])]})
+    g = k.group("neck", (0, 3, -8.5))
+    k.box(g, (-5, -2, -1.5), (10, 4, 3))
+    g = k.group("head", (0, 3, -12))
+    k.box(g, (-5, -2, -3), (10, 4, 6))
+    k.box(g, (-3, 2, -2), (6, 1, 4))
+    for s in (1, -1):
+        h0 = k.bone(f"horn_a{s}", g, pivot=(s * 4.5, 0, -3), rot=(0, s * 14, 0))
+        k.box(h0, (s * 4.5 - 1, -1, -7), (2, 2, 4), "mark")
+        k.box(h0, (s * 4.5 - 0.5, -0.5, -9), (1, 1, 2), "glow")
+    jaw = k.bone("jaw", g, pivot=(0, -2, 2))
+    k.box(jaw, (-4, -3, -3.3), (8, 1, 6), "belly")
+    k.plane(g, (-4, -2.5, -3.1), (8, 1, 0), ["h.h.hh.h"], PL)
+    k.eye((5.05, 0.5, -1), rot=(0, -90, 0))
+    k.finish(glow=True)
+
+
+# ------------------------------------------------------------------------------------------------ jetter
+# A spear jetter: a pointed mantle with two fins at its tip, a great eye on each side of a small head, and a
+# crown of arms round a beak, two of them long with lit clubs at their ends.
+
+def kit_jetter():
+    def marks(c):
+        return c.tag == "skin" and c.group in ("chest", "hips", "tail1") and c.n[1] > -0.5 and hash2(int(math.floor(c.x)) // 2, int(math.floor(c.z)) // 2, 6) < 0.22
+
+    def lights(c):
+        if c.tag == "skin" and abs(c.n[0]) > 0.5 and c.group in ("chest", "hips") and int(math.floor(c.z)) % 4 == 1 and c.fy == c.fh - 2:
+            return ("glow", 0.5, D, 220)
+        return None
+
+    m = over(material(lambda c: c.tag == "skin" and c.n[1] < -0.5, marks), lights)
+    k = Kit("jetter", m)
+    g = k.group("tail3", (0, 4, 22))
+    k.box(g, (-1, -1, -2), (2, 2, 4))
+    k.box(g, (-0.5, -0.5, 2), (1, 1, 2))
+    for s in (1, -1):
+        k.plane(g, (1 if s > 0 else -7, 0, -3), (6, 0, 7), ["mmm...", "mmmmd.", "mmdmmg", "mmmmmd", "mmmmd.", "mmd...", "m....."], PL, flip=s < 0)
+    g = k.group("tail2", (0, 4, 18))
+    k.box(g, (-2, -2, -2.5), (4, 4, 5))
+    g = k.group("tail1", (0, 4, 14))
+    k.box(g, (-3, -3, -2.5), (6, 6, 5))
+    g = k.group("hips", (0, 4, 7))
+    k.box(g, (-4, -4, -5), (8, 8, 10))
+    k.box(g, (-3, 4, -4.5), (6, 1, 9))
+    g = k.group("chest", (0, 4, -3))
+    k.box(g, (-4.5, -4.5, -5), (9, 9, 10))
+    k.box(g, (-5, -5, -5.5), (10, 10, 2), "mark")                        # the rim of the mantle
+    g = k.group("neck", (0, 4, -9.5))
+    k.box(g, (-2.5, -2.5, -1.5), (5, 5, 3), "belly")
+    g = k.group("head", (0, 4, -13))
+    k.box(g, (-3.5, -3, -2.5), (7, 6, 5))
+    mirror(k, g, (3.5, -2, -2), (1, 4, 4), "belly")
+    k.box(g, (-1, -1, -3.5), (2, 2, 1), "horn")                          # the beak
+    for i, (x, y) in enumerate(((-2.5, 2), (2.5, 2), (-2.5, -2), (2.5, -2), (0, 2.5), (0, -2.5))):
+        b = k.bone(f"whip0s{i}", g, pivot=(x, y, -2.5), rot=(0, 0, 0))
+        k.box(b, (x - 0.5, y - 0.5, -7.5), (1, 1, 5), "belly")
+        b2 = k.bone(f"whip1s{i}", b, pivot=(x, y, -7.5), rot=(0, 0, 0))
+        k.box(b2, (x - 0.5, y - 0.5, -11.5), (1, 1, 4), "mark")
+    for s in (1, -1):
+        b = k.bone(f"whip0c{s}", g, pivot=(s * 3.5, 0, -2.5), rot=(0, s * 10, 0))
+        k.box(b, (s * 3.5 - 0.5, -0.5, -10.5), (1, 1, 8), "belly")
+        b2 = k.bone(f"whip1c{s}", b, pivot=(s * 3.5, 0, -10.5), rot=(0, -s * 10, 0))
+        k.box(b2, (s * 3.5 - 0.5, -0.5, -17.5), (1, 1, 7), "belly")
+        k.box(b2, (s * 3.5 - 1, -1, -21.5), (2, 2, 4), "glow")
+    k.eye((4.55, 0, -0.5), rot=(0, -90, 0))
+    k.finish(glow=True)
+
+
 KITS = [kit_walker, kit_ape, kit_monkey, kit_centaur, kit_harvester, kit_rearer, kit_hauler, kit_prowler, kit_raptor, kit_crawler, kit_browser,
-        kit_hopper, kit_strutter, kit_brute, kit_train]
+        kit_hopper, kit_strutter, kit_brute, kit_train,
+        kit_lurer, kit_serpent, kit_drifter, kit_glider, kit_jetter]
 LIMBS = [leg_walker, arm_walker, eyes_lantern, arm_ape, leg_ape, arm_monkey, leg_monkey, eyes_orb, leg_centaur, leg_stilt, leg_pillar, leg_prowler,
          leg_raptor, arm_raptor, leg_crawler, leg_browser, leg_hopper, leg_peg]
 
