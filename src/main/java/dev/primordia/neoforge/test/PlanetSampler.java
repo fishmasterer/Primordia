@@ -9,6 +9,7 @@ import dev.primordia.core.galaxy.Site;
 import dev.primordia.core.planetgen.PlanetRoller;
 import dev.primordia.core.planetgen.PlanetScore;
 import dev.primordia.core.planetgen.RolledPlanet;
+import dev.primordia.core.terrain.LandForm;
 import dev.primordia.core.terrain.StampField;
 import dev.primordia.neoforge.worldgen.RuntimePlanets;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -37,7 +38,8 @@ import java.util.Locale;
  * ground round each first landing pad and saves it to build/planet-samples/ for tools/planet-samples to draw. No game
  * test runs. {@code -PplanetSamples=50:7:3} starts from another number (7) and makes only every planet from the
  * fourth on (3), to go on with a run that was stopped. {@code -PplanetSamples=looks} makes one planet of every look,
- * and {@code sites} the ground round one of every kind of site.
+ * {@code sites} the ground round one of every kind of site, and {@code forms} one planet of every land form, round the
+ * spot that shows it best.
  */
 public final class PlanetSampler {
     private PlanetSampler() {}
@@ -53,13 +55,14 @@ public final class PlanetSampler {
         if (asked == null) return;
         String[] parts = asked.split(":");
         boolean looks = parts[0].equals("looks");
-        boolean sites = parts[0].equals("sites");
-        int count = looks || sites ? PlanetRoller.looks() : Integer.parseInt(parts[0]), from = parts.length > 2 ? Integer.parseInt(parts[2]) : 0;
+        boolean sites = parts[0].equals("sites"), forms = parts[0].equals("forms");
+        int count = looks || sites || forms ? PlanetRoller.looks() : Integer.parseInt(parts[0]), from = parts.length > 2 ? Integer.parseInt(parts[2]) : 0;
         long seed = parts.length > 1 ? Long.parseLong(parts[1]) : 1;
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> {
             try {
                 Path to = Path.of(System.getProperty("primordia.planetSamples.to"));
                 if (sites) sites(e.getServer(), to, seed);
+                else if (forms) forms(e.getServer(), to, seed);
                 else sample(e.getServer(), to, count, seed, from, looks);
             } catch (IOException x) {
                 throw new java.io.UncheckedIOException(x);
@@ -127,6 +130,34 @@ public final class PlanetSampler {
             i++;
         }
         Files.write(dir.resolve("planets.tsv"), index);
+    }
+
+    /** One planet of every land form, each round the spot that shows its form best. */
+    private static void forms(MinecraftServer server, Path dir, long seed) throws IOException {
+        Files.createDirectories(dir);
+        List<String> index = new ArrayList<>(), named = new ArrayList<>();
+        String star = "sample-" + Long.toHexString(System.currentTimeMillis());
+        int i = 0;
+        for (LandForm.Kind kind : LandForm.Kind.values()) {
+            RolledPlanet p = PlanetRoller.ofForm(kind, StampField.mix(seed * 1000003 + i));
+            int[] at = p.script().land().form().showcase(p.seed());
+            middle = new ChunkPos(at[0] >> 4, at[1] >> 4);
+            ServerLevel level = RuntimePlanets.make(server, p.recipe(new PlanetId(star, i), "Sample " + i, PlanetFamily.BARREN));
+            String name = String.format(Locale.ROOT, "p%02d", i);
+            save(level, dir, name);
+            regions(level, dir, name);
+            index.add(line(i, p));
+            named.add(name + "\t" + kind.id());
+            LOG.info("PlanetSampler: {} on {}, round {}, {}", kind, p.look(), at[0], at[1]);
+            var chunks = level.getChunkSource();
+            for (int k = 0; k < 400 && chunks.getLoadedChunksCount() > 0; k++) {
+                chunks.tick(() -> true, false);
+                while (chunks.pollTask()) Thread.onSpinWait();
+            }
+            i++;
+        }
+        Files.write(dir.resolve("planets.tsv"), index);
+        Files.write(dir.resolve("forms.tsv"), named); // which form each is; planets.tsv keeps its columns for Render
     }
 
     /** A planet's line in planets.tsv. */

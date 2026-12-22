@@ -149,6 +149,9 @@ jumps there, as Spore's were, and then kept, walkable and minable, which Spore's
 - **The script.** An archetype is a script template with a range for every number. The roll fixes the numbers
   and adds one or two guest layers from another archetype, so two cratered moons differ and some planets
   surprise. It runs on the same stamp engine as the story planets; nothing new is needed underneath.
+- **One shape you remember.** On top of the rolled numbers, a planet is dealt one of nine land forms (a rift, a
+  basin, a spine of peaks, needles, a slot maze...) that bends its whole ground, so the fifth planet is not the
+  first: [Generated planets, Land forms](generated-planets.md#land-forms).
 - **History.** Stamps are laid in eras: the oldest worn soft and half buried, the youngest sharp. A planet
   reads as having a past.
 - **Life.** The species generator already makes four species from a habitat. A generated planet gets a habitat

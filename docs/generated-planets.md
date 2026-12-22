@@ -21,6 +21,7 @@ roller judged, so a planet can be judged, and tested, with no world running.
 | `PlanetRoller` | `roll(seed, climate, near, turn)`: up to 12 tries, keeping the first with no fault |
 | `PlanetScore` | Measures the ground round the landing pads and names what is wrong with it |
 | `Land` | The plain ground of a rolled planet: swells, hills, ranges, steps |
+| `LandForm` | The one big shape that ground is bent into: a rift, a basin, a spine of peaks ([Land forms](#land-forms)) |
 | `Dressing`, `DressingField` | Patches, cliffs, bands of rock, and which rock or plant stands where |
 | `Region` | A part of a planet with its own ground, rocks, plants, sky and fog, and where it lies |
 | `ThingShapes` | The thirteen shapes of rocks and plants, block by block |
@@ -29,6 +30,45 @@ roller judged, so a planet can be judged, and tested, with no world running.
 
 `land`, `set` (stamps at chosen spots), `dressing` and `regions` are optional parts of a terrain script, so they are saved with a
 planet's recipe, and a recipe or data file without them loads as it did.
+
+## Land forms
+
+The looks change a planet's blocks and stamps, not its shape. So on top of its swells and hills, a planet's ground is
+bent into one big shape of nine (`LandForm`), each one feature large enough to see from the ship on the way down.
+
+| Form | The ground | Its numbers (`a`, `b`, `c`) | Goes with |
+|---|---|---|---|
+| `plain` | swells, hills, ranges and steps, as every planet had before | none | every look |
+| `continents` | two or three landmasses in a deep sea, 35 to 55% land, shelves at the shore | the sea's level, its depth, the cut that makes land | looks with a sea |
+| `rift` | one canyon 60 to 110 deep and 40 to 90 wide winding right across, a flat floor, side gullies | depth, width, which way it runs | dry and hot looks, moons |
+| `basin` | one crater 500 to 700 across: a rim range, a sunken floor, a central rise | width, depth, which way it lies from the pad on its rim | moons, volcano, ice |
+| `shelves` | tableland and lowland split by one escarpment 50 to 80 high that wanders across, broken here and there by a ramp | height, which side is high, which way it runs | mesa, ice, forest |
+| `spine` | one chain of peaks 110 to 150 high across the map, with two or three passes | height, width, which way it runs | cold, mild |
+| `sinks` | level land full of round sinkholes 20 to 50 wide and about as deep; on a world with a sea the deepest hold water | radius, depth for its width, the sea's level | forest, dune, ice |
+| `needles` | hundreds of flat-topped towers 40 to 90 high, in clusters, over a low floor | height, radius, how far apart | mesa, forest, moons |
+| `maze` | flat upland cut by narrow winding slots 6 to 12 wide and 30 to 50 deep that break off, so the land between joins up | depth, width, how far apart | dune, mesa |
+
+- **Dealt, not rolled.** Each look lists five forms (`Draft.forms`, in `PlanetLooks`) from those the table gives it,
+  and takes them, with plain, in one order shared by all looks (`PlanetRoller.FORM_ORDER`). A planet is dealt a card
+  by its place in the order a pilot meets planets (`Star.turn` and its place round the star), so planets side by side
+  differ in shape, and the same look a few planets on always has another form. About one planet in five keeps plain
+  ground. Two planets of one form round a star are twins, whatever their looks, and a twin by its form is dealt the
+  next form. `PlanetVarietyTest` has the land line.
+- **Its numbers are rolled on their own**, after the rest of the planet, so a planet dealt plain ground is the planet it
+  would have been before there were forms. Heights are 1.4 times as tall under 0.55 gravity and 0.75 over 1.05.
+- **Pads.** A form keeps clear of the three landing spots (`LandForm.LANDING`): a line threads between them, a basin
+  puts one of them on its rim looking in, and pits, towers and slots stay 75 blocks off. `continents` runs one landmass
+  through all three, so a team that lands apart can walk to each other.
+- **Low ground.** On `rift`, `basin` and `shelves` the low ground is a region of its own where the look has one that
+  fits: the one it keeps below a height, or else one of two lying in patches. It comes first, so it holds all of it.
+- **Height.** Nothing digs below y -40 with the deepest stamp on top (the world's bottom layers are -64 to -59), or
+  builds over 290. A deep form on a shallow look is made shallower, not lower.
+- **Cost.** Each form reads at most two more noises a column; a planet with its re-rolls takes about a fifth longer.
+- **Saved planets are untouched.** A recipe's `land` with no `form` is plain, and plain is never written, so a recipe
+  reads and writes as it did. `upgradeSavedPlanets` never changes ground.
+- **Not here:** caves, hollow worlds and floating islands want 3D density, not a height (layer 3 of
+  [the terrain plan](planet-terrain-plan.md)).
+- **Names.** "Land form" is a code and docs word; a player reads a form's name from orbit once that read is in.
 
 ## Regions
 
@@ -172,12 +212,15 @@ Terraforming ([Colonies](colonies.md)) has to work on every look, however strang
 | bare | less than one rock or plant to three chunks |
 | nothing in sight | from some pad, nothing within 170 blocks stands 6 degrees over the horizon |
 | one region | one region covers more than 85% of the dry ground inside the edge |
+| no way off the pad | from some pad, a walker (a block of rise a step, three of drop) cannot get 200 blocks out |
+| nowhere to build | less than 20% of the dry ground inside the edge is level enough for an Outpost (3 blocks across 13) |
 
 A twin is a planet too like one of those in `near`: the same kind and look, whatever its colours, or enough of the
 rest. Roll a star's planets in order, giving each the ones before it. The same inputs always make the same planet.
 
 `turn` is the star's place in an order that keeps neighbours together. Looks are dealt round it like cards, so a look
-comes back only some stars later and in other colours, and no star needs to know another's planets. About 65 ms a planet with its re-rolls,
+comes back only some stars later and in other colours, and no star needs to know another's planets. An anomaly is dealt
+by the same place as the forms, so one a few planets on is another. About 75 ms a planet with its re-rolls,
 so not all of a galaxy at once on the server thread.
 
 ## Landing pads
@@ -209,6 +252,7 @@ all 21 `rolled_*` biomes.
 ./gradlew runGameTestServer -PplanetSamples=50     # real chunks of 50 fresh planets, about 45 seconds each
 ./gradlew runGameTestServer -PplanetSamples=looks  # one planet of every look
 ./gradlew runGameTestServer -PplanetSamples=sites  # one of every kind of site
+./gradlew runGameTestServer -PplanetSamples=forms  # one planet of every land form, round the spot that shows it
 java tools/planet-samples/Render.java build/planet-samples <textures> build/planet-samples/pictures
 ```
 
