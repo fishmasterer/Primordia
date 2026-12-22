@@ -91,6 +91,17 @@ public final class ShipClient {
         planets = dev.primordia.neoforge.voyage.PlanetLife.read(msg.pages());
     }
 
+    private static dev.primordia.core.journal.DeedPage deeds = dev.primordia.core.journal.DeedPage.NONE;
+
+    /** The player's philosophy, rank and badges, for the journal's Deeds tab and the galaxy map. */
+    public static dev.primordia.core.journal.DeedPage deeds() {
+        return deeds;
+    }
+
+    public static void deedPage(dev.primordia.core.journal.DeedPage page) {
+        deeds = page;
+    }
+
     /** The server's exposure meter for this player, 0 to 1, and the hazard filling it. */
     public static void exposure(dev.primordia.neoforge.voyage.VoyagePayloads.Exposure msg) {
         meter = msg.meter();

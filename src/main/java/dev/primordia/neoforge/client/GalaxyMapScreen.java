@@ -909,6 +909,13 @@ public class GalaxyMapScreen extends Screen {
         }
         y += 11;
         g.drawString(font, Tidepool.tr("voyage.chart.drive", drive, Math.round(DriveRange.of(drive))), x, y, T.muted(), false);
+        // Who is flying: their philosophy and rank.
+        var deeds = ShipClient.deeds();
+        if (!deeds.philosophy().isEmpty()) {
+            y += 11;
+            String who = Tidepool.tr("voyage.chart.pilot", Tidepool.tr("philosophy." + deeds.philosophy()), dev.primordia.core.voyage.Ranks.rank(deeds.points()));
+            g.drawString(font, Tidepool.fit(font, who, w), x, y, T.text(), false);
+        }
         y += 14;
         if (system && world != null) world(g, x, y, w);
         else star(g, x, y, w);
