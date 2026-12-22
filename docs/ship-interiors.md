@@ -65,6 +65,8 @@ Not inside: a Town Hall, portals, and a place to wake up (beds and anchors work 
 
 ![The Deep through the cockpit windscreen](ship-window-deep.png)
 
+![Hills by the sea from the same place](ship-window-land.png)
+
 The rooms are a world apart, but it should not show (step 5b; how a ship's flight reaches its rooms is `Rides` on the server,
 `RideClient` on the client and `RideRules`, pure, for the numbers). All of it is what a client draws and plays: no rule on this
 page depends on it, and nothing of it is saved.
@@ -82,8 +84,19 @@ page depends on it, and nothing of it is saved.
   follow the Screen shake setting and the game's Damage Tilt.
 - **What the windows show** (`RideSky`): the sky of the place the ship is in, turned as the ship points, so that it swings past as
   the pilot turns. In the Deep that is the Deep's own sky from there, with a warp's streaks; over a planet it is the game's sky in
-  that planet's colours, for its time and weather, with its clouds. Below the horizon there is haze and no land yet. Away from the
+  that planet's colours, for its time and weather, with its clouds. Away from the
   lamps the rooms are darker when it is night outside, and in the Deep.
+- **The land below** (`Land`, pure, for the numbers; `Outlook` on the server; `RideOutside` on the client): a model of the land,
+  not its blocks. Heights and map colours are taken every 4 blocks round the ship, every 16 farther out and every 64 out to
+  the haze, in tiles, each sent once and again when it has changed. Trees and buildings are bumps in it. It lies where the
+  real land does, seen from the place on the hull that the window has, so a ship that stands has the ground at its feet.
+  Where chunks are loaded their surface is read; elsewhere the planet's terrain function is asked, on another thread, with the
+  colour that biome's ground had where it was seen. No chunk is ever loaded for it. It fills in from the ship outwards in a few seconds.
+- **Other ships** within 128 blocks, the 8 nearest, also hulks and Corsairs, from their designs at their places, and the tube to the
+  ship you are docked to. Players, creatures, shots and fire outside aren't seen from the rooms: for those, take a seat.
+- **What it may cost**: 16 kB a second for each player inside, and 1 ms of the server's tick for all of them together
+  (`Land.Purse`, `Land.Turn`), never on the tick that tells of the flight. `shipOutlook = false` in the client's
+  `primordia-client.toml` turns the land and the ships off, and then the server doesn't work them out or send them.
 - **The crew**: whoever sits at the helm, beside the pilot or at the engine station is seen there from inside, as their creature
   (`Rides.crew`, `RideCrew`). They sit in the ship outside, so it is a likeness: it can't be touched. Anyone aboard can walk
   up to the pilot in flight and use the helm to take the next free seat; the pilot goes on flying. Those in other seats aren't seen.

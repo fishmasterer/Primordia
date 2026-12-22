@@ -124,6 +124,22 @@ public final class PlanetTerrainGameTests {
         helper.succeed();
     }
 
+    /** The quick way of asking for the land seen from a ship ({@link dev.primordia.neoforge.voyage.Outlook}) gives the ground the game's own does. */
+    @GameTest(template = "floor", batch = "planets", timeoutTicks = 400)
+    public static void theLandFromAShipIsThePlanets(GameTestHelper helper) {
+        for (String p : PLANETS.keySet()) {
+            Ground g = planet(helper.getLevel(), p);
+            int near = Integer.MIN_VALUE, far = 0;
+            for (int i = 0; i < 64; i++) {
+                int x = i % 8 * 64 - 256, z = i / 8 * 64 - 256;
+                near = dev.primordia.neoforge.voyage.Outlook.surface(g.random().router().finalDensity(), g.heights(), x, z, near);
+                if (Math.abs(near - g.at(x, z)) > 6) far++;
+            }
+            helper.assertTrue(far <= 6, p + ": " + far + " of 64 places are off");
+        }
+        helper.succeed();
+    }
+
     /** The ground a planet's script makes, before caves and overhangs: its plain ground with its stamps and pads on it. */
     private static double scripted(Ground g, int x, int z) {
         return 128 + 128 * g.random().router().depth().compute(new net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext(x, 128, z));
