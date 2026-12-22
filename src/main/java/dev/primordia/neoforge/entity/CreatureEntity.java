@@ -1214,6 +1214,11 @@ public class CreatureEntity extends TamableAnimal {
     /** What brings an alpha back to its herd. */
     public AlphaLeash leash() { return leash; }
 
+    private final HealerMark healerMark = new HealerMark(this);
+
+    /** Whom it goes for because they heal in front of it. */
+    public HealerMark healerMark() { return healerMark; }
+
     /** Slow wears off a boss sooner, and never takes hold while it charges or leaps. */
     @Override
     public boolean addEffect(MobEffectInstance e, @Nullable Entity source) {
@@ -2602,6 +2607,7 @@ public class CreatureEntity extends TamableAnimal {
 
         if (isDowned()) {
             if (!canBeRevivedBy(player)) return InteractionResult.PASS;
+            if (!client && dev.primordia.neoforge.form.Shaken.stops(player)) return InteractionResult.FAIL;
             if (!client) {
                 stack.consume(1, player);
                 dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.EAT);
@@ -2626,6 +2632,7 @@ public class CreatureEntity extends TamableAnimal {
             return InteractionResult.sidedSuccess(client);
         }
 
+        if (!client && isOwnedBy(player) && getHealth() < getMaxHealth() && dev.primordia.neoforge.form.Shaken.stops(player)) return InteractionResult.FAIL;
         if (!isOwnedBy(player)) return InteractionResult.PASS; // only the owner feeds for DNA and breeds
         if (!client && player instanceof ServerPlayer sp && dev.primordia.neoforge.breeding.Breeding.court(this, sp, stack)) {
             return InteractionResult.SUCCESS;

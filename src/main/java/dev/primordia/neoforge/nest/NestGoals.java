@@ -676,6 +676,10 @@ public final class NestGoals {
                 return;
             }
             c.setActivity(Activity.WORK);
+            if (dev.primordia.neoforge.form.Shaken.is(c)) {
+                care = 0;
+                return;
+            }
             if (++care < ticks(c, role, patient.isDowned() ? NestHealing.RAISE : NestHealing.CARE)) return;
             care = 0;
             if (patient.isDowned()) {
