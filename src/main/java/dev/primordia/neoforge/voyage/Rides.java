@@ -139,6 +139,20 @@ public final class Rides {
     }
 
     /**
+     * Whether anyone aboard or near this ship is halfway through one of its doors: a warp waits for them (parts-and-flight.md
+     * 2.9), so nobody is left in the gap.
+     */
+    public static boolean atDoor(ShipEntity ship) {
+        int now = ship.getServer().getTickCount();
+        for (Map.Entry<UUID, Integer> e : doors.get().entrySet()) {
+            if (e.getValue() <= now) continue;
+            ServerPlayer p = ship.getServer().getPlayerList().getPlayer(e.getKey());
+            if (p != null && (p.getVehicle() == ship || inside(ship).contains(p) || p.level() == ship.level() && p.distanceToSqr(ship) < 24 * 24)) return true;
+        }
+        return false;
+    }
+
+    /**
      * Someone goes through a door of a ship: their screen goes dark, then {@code go} moves them, then it clears. A door they
      * can't use says so with the lights on, and {@code go} has to look again, as things may have changed by then.
      */

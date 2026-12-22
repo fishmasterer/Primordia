@@ -4,6 +4,7 @@ import dev.primordia.core.galaxy.Charting;
 import dev.primordia.core.galaxy.Clues;
 import dev.primordia.core.galaxy.DriveRange;
 import dev.primordia.core.galaxy.MapCamera;
+import dev.primordia.core.galaxy.Routes;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.EmpireLand;
 import dev.primordia.core.galaxy.StarPlanets;
@@ -426,7 +427,32 @@ public class GalaxyMapScreen extends Screen {
         Star a = new Star(from.address, from.x, from.y, "", from.kind, Star.Role.NONE, -1, List.of());
         Star b = new Star(to.address, to.x, to.y, "", to.kind, Star.Role.NONE, -1, List.of());
         Optional<Charting.Refusal> no = Charting.refusal(true, true, a, b, to.charted() ? Charting.State.CHARTED : Charting.State.SEEN, reach, fuel);
+        // In space a star past reach is a route of hops, and a hop the tank can't pay the hull may: the server says which.
+        if (flies() && no.filter(Charting.Refusal.OUT_OF_RANGE::equals).isPresent()) return route().isPresent() ? null : "no_route";
+        if (flies() && no.filter(Charting.Refusal.NO_FUEL::equals).isPresent()) return null;
         return no.map(r -> r.name().toLowerCase(Locale.ROOT)).orElse(null);
+    }
+
+    private long routeFor = Long.MIN_VALUE;
+    private Optional<Routes.Route> route = Optional.empty();
+
+    /** The route the server would plot to the picked star past reach, through the stars this map knows; worked out once a pick. */
+    private Optional<Routes.Route> route() {
+        long key = ((long) at << 40) ^ ((long) star << 16) ^ reach;
+        if (key == routeFor) return route;
+        routeFor = key;
+        route = Optional.empty();
+        Dot from = stars.get(at), to = stars.get(star);
+        if (!flies() || from == null || to == null || at == star || from.distance(to) <= reach) return route;
+        List<Star> all = new ArrayList<>();
+        java.util.Map<Integer, Charting.State> known = new java.util.HashMap<>();
+        for (Dot d : stars.values()) {
+            all.add(new Star(d.address, d.x, d.y, "", d.kind, Star.Role.NONE, -1, List.of()));
+            known.put(d.address, d.charted() ? Charting.State.CHARTED : Charting.State.SEEN);
+        }
+        route = Routes.plot(all, new Star(from.address, from.x, from.y, "", from.kind, Star.Role.NONE, -1, List.of()),
+                new Star(to.address, to.x, to.y, "", to.kind, Star.Role.NONE, -1, List.of()), known, reach);
+        return route;
     }
 
     /** Whether the main button lands on the picked planet; otherwise it hops to the star. */
@@ -797,6 +823,16 @@ public class GalaxyMapScreen extends Screen {
         // How far the drive reaches, from where the ship is.
         Dot from = stars.get(at);
         if (out > 0.02 && flight == null) space.ring(new double[]{from.x, from.y, 0}, reach, 240, true, 0.9, alpha(TEAL, (int) (190 * out)));
+        // The route to a star past reach: a line through each stop.
+        if (flight == null) route().ifPresent(r -> {
+            Dot prev = from;
+            for (int a : r.stars()) {
+                Dot next = stars.get(a);
+                if (next == null) break;
+                space.line(prev.at(), next.at(), 1.1, alpha(0xF0C060, (int) (200 * Math.max(0.3, out))));
+                prev = next;
+            }
+        });
         for (Dot d : stars.values()) { // black holes that lead to one another
             Dot other = stars.get(d.link);
             if (other != null && other.charted() && d.address < other.address) space.line(d.at(), other.at(), 0.8, alpha(0xB48AF0, (int) (130 * out)));
@@ -1126,6 +1162,8 @@ public class GalaxyMapScreen extends Screen {
             double far = stars.get(at).distance(d);
             y = wrap(g, Tidepool.tr("voyage.chart.away", Math.round(far)), x, y, w, T.muted());
             if (far <= reach) y = wrap(g, Tidepool.tr(flies() ? "voyage.chart.warp_cost" : "voyage.chart.hop_cost", DriveRange.cost(far)), x, y, w, T.muted());
+            else if (route().isPresent())
+                y = wrap(g, Tidepool.tr("voyage.chart.route", route().get().hops(), route().get().total(), route().get().paidFor(fuel)), x, y, w, T.muted());
         }
         String why = hopRefusal();
         if (why != null) wrap(g, Tidepool.tr("voyage.chart.why_hop." + why), x, y + 3, w, why.equals("already_there") ? 0xFF7FE3D4 : WARN);

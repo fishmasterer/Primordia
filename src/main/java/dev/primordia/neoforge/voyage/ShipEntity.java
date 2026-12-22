@@ -602,7 +602,7 @@ public class ShipEntity extends LivingEntity {
     /** Nothing harms a crippled ship, nor one in the dry dock, short of what harms everything. */
     @Override
     public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
-        return super.isInvulnerableTo(source) || crippled() || work != null && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY);
+        return super.isInvulnerableTo(source) || crippled() || !level().isClientSide && dev.primordia.neoforge.voyage.space.Warps.inTrip(getUUID()) || work != null && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY);
     }
 
     @Override
@@ -1253,6 +1253,14 @@ public class ShipEntity extends LivingEntity {
         Voyage.secondTick(level, this);
     }
 
+    /** The tick energy was last spent, and the tank as it was last second, in hundredths (-1 at first): the reactor refills only after a quiet spell. Not saved. */
+    int spentAt = 0, energyWas = -1;
+
+    /** As if nothing had been spent for the whole quiet spell, so the reactor refills from the next second. */
+    public void forTestsQuiet() {
+        spentAt = tickCount - dev.primordia.core.voyage.ship.StarTravel.QUIET_SECONDS * 20;
+    }
+
     /** The tick of the last hit taken (the Ward shield mends only after a quiet spell). */
     int lastHit = -1000;
 
@@ -1325,6 +1333,7 @@ public class ShipEntity extends LivingEntity {
         lastHit = tickCount;
         if (!super.hurt(source, amount)) return false;
         Rides.hit(this, amount / getMaxHealth());
+        if (amount > 0 && level() instanceof ServerLevel sl) dev.primordia.neoforge.voyage.space.Warps.knocked(sl.getServer(), getUUID());
         return true;
     }
 

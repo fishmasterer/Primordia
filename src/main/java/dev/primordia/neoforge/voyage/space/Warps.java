@@ -5,11 +5,15 @@ import dev.primordia.core.galaxy.Charting;
 import dev.primordia.core.galaxy.DeepRules;
 import dev.primordia.core.galaxy.DriveRange;
 import dev.primordia.core.galaxy.PlanetId;
+import dev.primordia.core.galaxy.Routes;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.SystemLayout;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.PlanetRules;
 import dev.primordia.core.voyage.ShipRecord;
+import dev.primordia.core.voyage.ship.PowerRules;
+import dev.primordia.core.voyage.ship.PowerSystem;
+import dev.primordia.core.voyage.ship.StarTravel;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.util.Notify;
@@ -18,6 +22,7 @@ import dev.primordia.neoforge.voyage.Galaxies;
 import dev.primordia.neoforge.voyage.Jumps;
 import dev.primordia.neoforge.voyage.Planets;
 import dev.primordia.neoforge.voyage.ShipEntity;
+import dev.primordia.neoforge.voyage.ShipTools;
 import dev.primordia.neoforge.voyage.Voyage;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -35,8 +40,10 @@ import java.util.UUID;
 
 /**
  * What picking something on the galaxy map does while ships fly in space. Somewhere round this star becomes your
- * course, to fly to yourself. Another star is a warp: ten seconds, by the hop's own rules for range and fuel, and the
- * ship comes out at the edge of that system. A black hole throws a ship with a Wormhole Key to its pair.
+ * course, to fly to yourself. Another star is a warp, by the hop's own rules for range and energy: the drive spools
+ * ({@link StarTravel#spoolTicks}, longer with less power, set back by hits), then the trip takes its time by distance, and
+ * the ship comes out at the edge of that system. A star past reach is a route of hops through stars in reach, each one
+ * spooled. A hop the tank can't pay is paid from the hull. A black hole throws a ship with a Wormhole Key to its pair.
  */
 public final class Warps {
     private Warps() {}
@@ -44,10 +51,19 @@ public final class Warps {
     /** The drive module that lets a ship through a black hole, by its id. */
     static final String KEY = "wormhole_key";
 
-    /** A ship on its way: which, to where, what to mark on arrival, and when. */
-    private record Warp(UUID ship, int star, String body, int at, int of) {}
+    /**
+     * A ship on its way: which, to where, what to mark on arrival, the tick its spool or trip ends, the spool's length,
+     * and once spooled the trip's length (0 while it is still spooling).
+     */
+    private record Warp(UUID ship, int star, String body, int at, int of, int trip) {
+        boolean spooling() {
+            return trip == 0;
+        }
+    }
 
-    private static final ServerScoped<Map<UUID, Warp>> warps = ServerScoped.perPlayer(HashMap::new); // memory-only: ten seconds; one cut short costs nothing
+    private static final ServerScoped<Map<UUID, Warp>> warps = ServerScoped.perPlayer(HashMap::new); // memory-only: seconds; one cut short costs nothing
+    /** The stars still to come on each pilot's plotted route, after the one being warped to. */
+    private static final ServerScoped<Map<UUID, List<Integer>>> routes = ServerScoped.perPlayer(HashMap::new); // memory-only: picked again on the map
     private static final ServerScoped<java.util.Set<UUID>> testKeys = ServerScoped.of(java.util.HashSet::new); // memory-only: pilots a test gave a key
 
     static void register() {}
@@ -56,10 +72,35 @@ public final class Warps {
         return warps.get().containsKey(p.getUUID());
     }
 
-    /** Ticks until this ship's warp goes and how many it takes to charge, or two zeros when it isn't warping. */
+    /** Ticks until this ship's spool is charged and how many it takes, or two zeros when it isn't spooling. */
     public static int[] charge(MinecraftServer server, UUID ship) {
-        for (Warp w : warps.get().values()) if (w.ship().equals(ship)) return new int[]{Math.max(1, w.at() - server.getTickCount()), Math.max(1, w.of())};
+        for (Warp w : warps.get().values())
+            if (w.ship().equals(ship) && w.spooling()) return new int[]{Math.max(1, w.at() - server.getTickCount()), Math.max(1, w.of())};
         return new int[2];
+    }
+
+    /** Whether this ship is between stars: spooled, paid for, and on its way. Nothing touches it then. */
+    public static boolean inTrip(UUID ship) {
+        for (Warp w : warps.get().values()) if (w.ship().equals(ship) && !w.spooling()) return true;
+        return false;
+    }
+
+    /** A hit got through this ship's shield: a spool loses half of what it had charged. */
+    public static void knocked(MinecraftServer server, UUID ship) {
+        int now = server.getTickCount();
+        warps.get().replaceAll((k, w) -> {
+            if (!w.ship().equals(ship) || !w.spooling()) return w;
+            int left = StarTravel.knocked(Math.max(0, w.at() - now), w.of());
+            return new Warp(w.ship(), w.star(), w.body(), now + left, w.of(), 0);
+        });
+    }
+
+    /** Ticks this ship's drive takes to spool now, by the power the DRIVE system has; twice that when crippled. */
+    static int spool(ShipEntity ship) {
+        var wants = ship.powerWanted();
+        var now = ship.power();
+        int t = StarTravel.spoolTicks(PowerRules.share(now, wants, PowerSystem.DRIVE), PowerRules.boost(now, wants, PowerSystem.DRIVE));
+        return t * (ship.crippled() ? dev.primordia.core.voyage.ShipRules.CRIPPLED_SPOOL : 1);
     }
 
     /** The star a target on the map belongs to, or empty for one that isn't there. */
@@ -74,7 +115,7 @@ public final class Warps {
     }
 
     /** The star a pilot's ship is at: the one it flies round, or the one whose planet it is over. */
-    static Star here(ServerPlayer p) {
+    public static Star here(ServerPlayer p) {
         return Deep.systemOf(p).or(() -> Deep.ballOf(p.server, p.level(), Jumps.homeDim(p)).map(Deep.Ball::star)).orElseGet(() -> Galaxies.at(p));
     }
 
@@ -96,13 +137,37 @@ public final class Warps {
             Notify.bar(p, Notify.Tone.NOTE, Deep.is(p.level()) ? "voyage.deep.course" : "voyage.deep.course_climb");
             return true;
         }
+        routes.get().remove(p.getUUID());
         Optional<String> no = refusal(p, target, ship.get(), from, to.get(), rec.get().fuel());
+        if (no.filter("voyage.hop.out_of_range"::equals).isPresent() && toStar) {
+            // Past reach: a chain of hops through stars in reach, each spooled in turn.
+            Optional<Routes.Route> route = plot(p, from, to.get());
+            if (route.isEmpty()) return refuse(p, "voyage.route.none");
+            List<Integer> rest = new ArrayList<>(route.get().stars());
+            int first = rest.remove(0);
+            Star next = Galaxies.galaxy(p.server).star(first).orElseThrow();
+            no = refusal(p, Galaxies.STAR + first, ship.get(), from, next, rec.get().fuel());
+            if (no.isPresent()) return refuse(p, no.get());
+            routes.get().put(p.getUUID(), rest);
+            Notify.bar(p, Notify.Tone.NEWS, "voyage.route.plotted", route.get().hops(), route.get().total());
+            return start(p, ship.get(), next, "");
+        }
         if (no.isPresent()) return refuse(p, no.get());
-        int wait = (int) Math.round(DeepRules.WARP * ship.get().powered().warp()) * (ship.get().crippled() ? dev.primordia.core.voyage.ShipRules.CRIPPLED_SPOOL : 1);
-        warps.get().put(p.getUUID(), new Warp(ship.get().getUUID(), to.get().address(), toStar ? "" : target, p.server.getTickCount() + wait, wait));
-        Grounds.Hook.current.prepare(p.server, to.get().address());
-        tell(ship.get(), wait, known(p, to.get()));
-        p.serverLevel().playSound(null, ship.get().blockPosition(), PrimordiaSounds.STAGE_ADVANCE.get(), SoundSource.PLAYERS, 0.6f, 0.7f);
+        return start(p, ship.get(), to.get(), toStar ? "" : target);
+    }
+
+    /** The cheapest route from here to a star, through stars this pilot's team knows. */
+    public static Optional<Routes.Route> plot(ServerPlayer p, Star from, Star to) {
+        return Routes.plot(Galaxies.galaxy(p.server), from, to, Galaxies.known(p), Jumps.reach(p));
+    }
+
+    /** Starts the drive spooling for a warp to a star, or one of its bodies. */
+    private static boolean start(ServerPlayer p, ShipEntity ship, Star to, String body) {
+        int wait = spool(ship);
+        warps.get().put(p.getUUID(), new Warp(ship.getUUID(), to.address(), body, p.server.getTickCount() + wait, wait, 0));
+        Grounds.Hook.current.prepare(p.server, to.address());
+        tell(ship, wait, known(p, to));
+        p.serverLevel().playSound(null, ship.blockPosition(), PrimordiaSounds.STAGE_ADVANCE.get(), SoundSource.PLAYERS, 0.6f, 0.7f);
         return true;
     }
 
@@ -116,14 +181,24 @@ public final class Warps {
         return false;
     }
 
-    /** Why a pilot can't warp, as a message; the hop's rules, and going home is free from anywhere. */
+    /**
+     * Why a pilot can't warp, as a message; the hop's rules, and going home is free from anywhere. A hop the tank can't pay
+     * is still allowed while the hull can pay what is short ({@link StarTravel#hullAfter}).
+     */
     private static Optional<String> refusal(ServerPlayer p, String target, ShipEntity ship, Star from, Star to, int fuel) {
         if (!Deep.is(ship.level()) && ship.getY() < PlanetRules.CHART_ALTITUDE - 16) return Optional.of("voyage.hop.too_low");
         if (PlanetRules.HOME.equals(target)) return Optional.empty();
         Planet file = Planets.all().get(target);
-        if (file != null) return Jumps.tripRefusal(p, target, file, fuel).map(r -> "voyage.jump." + r.name().toLowerCase(Locale.ROOT));
-        return Charting.refusal(true, true, from, to, Galaxies.known(p).getOrDefault(to.address(), Charting.State.UNKNOWN), Jumps.reach(p), fuel)
+        Optional<String> no = file != null ? Jumps.tripRefusal(p, target, file, Integer.MAX_VALUE).map(r -> "voyage.jump." + r.name().toLowerCase(Locale.ROOT))
+                : Charting.refusal(true, true, from, to, Galaxies.known(p).getOrDefault(to.address(), Charting.State.UNKNOWN), Jumps.reach(p), Integer.MAX_VALUE)
                 .map(r -> "voyage.hop." + r.name().toLowerCase(Locale.ROOT));
+        if (no.isPresent()) return no;
+        return hullAfter(p, target, ship, from, to, fuel).isPresent() ? Optional.empty() : Optional.of("voyage.warp.hull_low");
+    }
+
+    /** The hull a ship has left after this hop, paying from it what the tank can't; empty if that would leave too little. */
+    private static Optional<Double> hullAfter(ServerPlayer p, String target, ShipEntity ship, Star from, Star to, int fuel) {
+        return StarTravel.hullAfter(cost(p, target, from, to), fuel, ship.getHealth(), ship.getMaxHealth());
     }
 
     private static int cost(ServerPlayer p, String target, Star from, Star to) {
@@ -139,13 +214,17 @@ public final class Warps {
     }
 
     static void tick(MinecraftServer server) {
+        if (!routes.get().isEmpty() && server.getTickCount() % 20 == 0) nextLegs(server);
         if (warps.get().isEmpty()) return;
         for (Map.Entry<UUID, Warp> e : List.copyOf(warps.get().entrySet())) {
             Warp w = e.getValue();
             ServerPlayer p = server.getPlayerList().getPlayer(e.getKey());
             Optional<ShipEntity> ship = p == null || p.isDeadOrDying() ? Optional.empty() : Jumps.piloting(p).filter(s -> s.getUUID().equals(w.ship()));
-            if (ship.isEmpty()) { // the pilot let go of the helm: nothing was spent
+            if (ship.isEmpty() && !w.spooling() && p != null && !p.isDeadOrDying())
+                ship = Jumps.find(server, w.ship()); // on its way: the ship goes whether the pilot holds the helm or not
+            if (ship.isEmpty()) { // the pilot let go of the helm while it spooled, or is gone: nothing was spent
                 warps.get().remove(e.getKey());
+                routes.get().remove(e.getKey());
                 if (p != null) {
                     Net.send(p, new DeepPayloads.Warp(0, ""));
                     Notify.bar(p, Notify.Tone.NOTE, "voyage.warp.stopped");
@@ -154,23 +233,85 @@ public final class Warps {
                 continue;
             }
             if (server.getTickCount() < w.at()) continue;
-            warps.get().remove(e.getKey());
-            finish(p, ship.get(), w);
+            if (w.spooling()) spooled(p, ship.get(), w);
+            else {
+                warps.get().remove(e.getKey());
+                finish(p, ship.get(), w);
+            }
         }
+    }
+
+    /** The drive is charged: unless something changed, the ship is off, and the trip takes its time by distance. */
+    private static void spooled(ServerPlayer p, ShipEntity ship, Warp w) {
+        Star from = here(p), to = Galaxies.galaxy(p.server).star(w.star()).orElseThrow();
+        String target = w.body().isEmpty() ? Galaxies.STAR + w.star() : w.body();
+        int fuel = ShipTools.record(ship).map(ShipRecord::fuel).orElse(0);
+        Optional<String> no = refusal(p, target, ship, from, to, fuel); // things may have changed while it spooled
+        if (no.isPresent()) {
+            warps.get().remove(p.getUUID());
+            routes.get().remove(p.getUUID());
+            tell(ship, 0, "");
+            refuse(p, no.get());
+            return;
+        }
+        if (dev.primordia.neoforge.voyage.Rides.atDoor(ship)) return; // someone is halfway through a door: wait for them
+        int trip = StarTravel.tripTicks(from.distance(to));
+        warps.get().put(p.getUUID(), new Warp(w.ship(), w.star(), w.body(), p.server.getTickCount() + trip, w.of(), trip));
+        tell(ship, trip, known(p, to));
+        p.serverLevel().playSound(null, ship.blockPosition(), PrimordiaSounds.STAGE_ADVANCE.get(), SoundSource.PLAYERS, 0.9f, 1.8f);
     }
 
     private static void finish(ServerPlayer p, ShipEntity ship, Warp w) {
         Star from = here(p), to = Galaxies.galaxy(p.server).star(w.star()).orElseThrow();
         String target = w.body().isEmpty() ? Galaxies.STAR + w.star() : w.body();
-        int fuel = Voyage.flown(p).map(ShipRecord::fuel).orElse(0);
-        Optional<String> no = refusal(p, target, ship, from, to, fuel); // things may have changed in ten seconds
-        if (no.isPresent()) {
-            tell(ship, 0, "");
-            refuse(p, no.get());
-            return;
+        int fuel = ShipTools.record(ship).map(ShipRecord::fuel).orElse(0);
+        int cost = cost(p, target, from, to);
+        // Paid for when it set off: what the tank can't pay comes off the hull, never below a tenth of it.
+        Optional<Double> hull = StarTravel.hullAfter(cost, fuel, ship.getHealth(), ship.getMaxHealth());
+        if (hull.isEmpty()) hull = Optional.of(Math.max(1.0, StarTravel.HULL_LEFT * ship.getMaxHealth()));
+        if (hull.get() < ship.getHealth()) {
+            ship.setHealth((float) (double) hull.get());
+            Notify.bar(p, Notify.Tone.DANGER, "voyage.warp.hull_paid", cost - fuel);
         }
         double[] at = Deep.layout(p.server, to).arrival(from.x() - to.x(), from.y() - to.y());
-        arrive(p, ship, to, at, cost(p, target, from, to), w.body());
+        if (arrive(p, ship, to, at, Math.min(cost, fuel), w.body()).isEmpty()) routes.get().remove(p.getUUID());
+        else if (routes.get().containsKey(p.getUUID())) Notify.bar(p, Notify.Tone.NOTE, "voyage.route.leg", routes.get().get(p.getUUID()).size());
+    }
+
+    /**
+     * Once a second: a pilot on a route who has arrived starts the next hop as soon as the tank pays for it (energy comes
+     * back by itself). A route ends where it can't go on: the pilot left the helm, or the next star is no longer in reach.
+     */
+    private static void nextLegs(MinecraftServer server) {
+        for (Map.Entry<UUID, List<Integer>> e : List.copyOf(routes.get().entrySet())) {
+            if (warps.get().containsKey(e.getKey())) continue;
+            ServerPlayer p = server.getPlayerList().getPlayer(e.getKey());
+            Optional<ShipEntity> ship = p == null ? Optional.empty() : Jumps.piloting(p);
+            if (ship.isEmpty() || e.getValue().isEmpty()) {
+                routes.get().remove(e.getKey());
+                if (p != null && ship.isPresent()) Notify.bar(p, Notify.Tone.NEWS, "voyage.route.done");
+                continue;
+            }
+            if (Jumps.seating(p)) continue; // still sitting down after the last hop
+            Star from = here(p);
+            Optional<Star> next = Galaxies.galaxy(server).star(e.getValue().get(0));
+            if (next.isEmpty()) {
+                routes.get().remove(e.getKey());
+                continue;
+            }
+            int fuel = ShipTools.record(ship.get()).map(ShipRecord::fuel).orElse(0);
+            if (fuel < DriveRange.cost(from.distance(next.get()))) continue; // waits for the tank to fill
+            Optional<String> no = refusal(p, Galaxies.STAR + next.get().address(), ship.get(), from, next.get(), fuel);
+            if (no.isPresent()) {
+                routes.get().remove(e.getKey());
+                refuse(p, no.get());
+                continue;
+            }
+            List<Integer> rest = new ArrayList<>(e.getValue());
+            rest.remove(0);
+            routes.get().put(e.getKey(), rest);
+            start(p, ship.get(), next.get(), "");
+        }
     }
 
     /** Brings a ship to a place in another system and puts its star on the map. The riders, or empty if it couldn't. */
@@ -218,6 +359,7 @@ public final class Warps {
         Optional<ShipEntity> ship = Jumps.piloting(p);
         if (ship.isEmpty()) return false;
         warps.get().remove(p.getUUID());
+        routes.get().remove(p.getUUID());
         Star from = here(p);
         return arrive(p, ship.get(), to, Deep.layout(p.server, to).arrival(from.x() - to.x(), from.y() - to.y()), 0, "").isPresent();
     }
@@ -233,9 +375,22 @@ public final class Warps {
         return w == null ? -1 : w.at() - p.server.getTickCount();
     }
 
-    /** Ends a warp's ten seconds now. */
+    /** Ends a warp's spool now, and its trip too. */
     public static void forTestsHurry(ServerPlayer p) {
-        warps.get().computeIfPresent(p.getUUID(), (k, w) -> new Warp(w.ship(), w.star(), w.body(), 0, w.of()));
+        for (int i = 0; i < 2; i++) {
+            warps.get().computeIfPresent(p.getUUID(), (k, w) -> new Warp(w.ship(), w.star(), w.body(), 0, w.of(), w.trip()));
+            tick(p.server);
+        }
+    }
+
+    /** Ends only the spool, leaving the trip to run. */
+    public static void forTestsSpool(ServerPlayer p) {
+        warps.get().computeIfPresent(p.getUUID(), (k, w) -> w.spooling() ? new Warp(w.ship(), w.star(), w.body(), 0, w.of(), 0) : w);
         tick(p.server);
+    }
+
+    /** The stars left on this pilot's route after the one being warped to. */
+    public static List<Integer> forTestsRoute(ServerPlayer p) {
+        return routes.get().getOrDefault(p.getUUID(), List.of());
     }
 }
