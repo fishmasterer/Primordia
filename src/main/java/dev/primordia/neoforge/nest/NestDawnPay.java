@@ -77,6 +77,9 @@ public final class NestDawnPay {
                 NestScouts.dawn(yard, at);
             }
             for (var g : made.entrySet()) food = putAway(yard, food, g.getKey(), g.getValue());
+            // On another planet its Builders also find a little of the spice there. It is never food, so it goes in the store.
+            dev.primordia.neoforge.voyage.PlanetNests.spice(level, entry.owner(), dev.primordia.neoforge.voyage.PlanetNests.builderPips(workers(yard, living)))
+                    .ifPresent(g -> putAway(yard, NestBlockEntity.FOOD_CAPACITY, g.getKey(), g.getValue()));
             NestNeeds.Look look = NestCare.look(server, yard, living, food, entry.owner(), raidable);
             if (look.guards() > 0) yard.guardNights++;
             yard.thriving = look.thrives();
@@ -114,7 +117,7 @@ public final class NestDawnPay {
     }
 
     /** The residents that were fed and have a role, with their pips at it. */
-    static List<NestDawn.Worker> workers(NestYard yard, List<Resident> living) {
+    public static List<NestDawn.Worker> workers(NestYard yard, List<Resident> living) {
         List<NestDawn.Worker> out = new ArrayList<>();
         for (Resident r : living) {
             if (r.working().isEmpty() || yard.unfed.contains(r.id()) || r.body().isEmpty()) continue;

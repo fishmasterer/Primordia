@@ -12,9 +12,9 @@ public final class NestScouting {
     private NestScouting() {}
 
     /** What a lead is about, in the order a Scout would tell of them. */
-    public enum Kind { NEW_SPECIES, FOSSIL, ALPHA, HERD }
+    public enum Kind { NEW_SPECIES, WAYMARK, FOSSIL, ALPHA, HERD }
 
-    /** Something seen: {@code what} is the species' name, or "" for a fossil. */
+    /** Something seen: {@code what} is the species' name, or "" for a fossil or a planet's Waymark. */
     public record Sight(Kind kind, String what, int x, int y, int z) {
         public double distance(double ox, double oz) { return Math.hypot(x + 0.5 - ox, z + 0.5 - oz); }
 

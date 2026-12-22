@@ -69,6 +69,7 @@ public final class NestScouts {
             else if (herd.size() >= NestScouting.HERD) out.add(sight(Kind.HERD, one.speciesName(), one.blockPosition()));
         });
         out.removeIf(s -> s.distance(at.getX(), at.getZ()) > range);
+        dev.primordia.neoforge.voyage.PlanetNests.waymark(level, p).ifPresent(out::add); // however far off
         out.sort(java.util.Comparator.comparing(Sight::kind).thenComparingDouble(s -> s.distance(at.getX(), at.getZ())));
         return out.size() > KEPT ? new ArrayList<>(out.subList(0, KEPT)) : out;
     }
