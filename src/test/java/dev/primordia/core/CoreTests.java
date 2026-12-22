@@ -124,6 +124,7 @@ public final class CoreTests {
         bodyTraits();
         shareCodes();
         spineTools();
+        bodyShapesAndHideIdeas();
         vertebraDepth();
         gaitSelection();
         uprightBipeds();
@@ -613,6 +614,59 @@ public final class CoreTests {
         for (Genome g : List.of(smooth, straight, even, thinHead, thinTail, dev.primordia.core.genome.SpineEdits.taper(lumpy, true, 3))) {
             check("a sculpted spine is still a valid one", codes(g.withParts(gravelback().parts()), 9999, ALL_UNLOCKED).stream().noneMatch(c -> c.equals("bad_spine")));
         }
+    }
+
+    static void bodyShapesAndHideIdeas() {
+        var SE = dev.primordia.core.genome.SpineEdits.class;
+        Genome plain = gravelback();
+        double top = plain.maxRadius();
+        for (var shape : dev.primordia.core.genome.SpineEdits.Shape.values()) {
+            Genome g = dev.primordia.core.genome.SpineEdits.shape(plain, shape);
+            check("the " + shape + " outline keeps the body's girth", Math.abs(g.maxRadius() - top) < 1e-9);
+            check("the " + shape + " outline is found again and a second press changes nothing",
+                    dev.primordia.core.genome.SpineEdits.shapeOf(g) == shape && dev.primordia.core.genome.SpineEdits.shape(g, shape) == g);
+            check("the " + shape + " outline keeps the vertebrae and bends", g.segments().size() == plain.segments().size()
+                    && g.segments().get(1).t() == plain.segments().get(1).t() && g.segments().get(1).pitchDeg() == plain.segments().get(1).pitchDeg());
+            check("the " + shape + " outline is a valid spine", codes(g, 9999, ALL_UNLOCKED).stream().noneMatch(c -> c.equals("bad_spine")));
+        }
+        Genome chest = dev.primordia.core.genome.SpineEdits.shape(plain, dev.primordia.core.genome.SpineEdits.Shape.CHEST);
+        var cs = chest.segments();
+        check("a heavy chest runs thick to thin toward the tail", cs.get(0).radius() < cs.get(cs.size() - 1).radius()
+                && cs.get(0).radius() < top * 0.5 && SE != null);
+        var shapes = dev.primordia.core.genome.SpineEdits.Shape.values();
+        check("the shape button steps through every outline and round again",
+                dev.primordia.core.genome.SpineEdits.nextShape(chest) == shapes[(dev.primordia.core.genome.SpineEdits.Shape.CHEST.ordinal() + 1) % shapes.length]);
+        Genome lumpy = plain.withSegments(List.of(new SpineSegment(0, 0.2, 0), new SpineSegment(0.2, 0.6, 40), new SpineSegment(1, 0.3, 10)));
+        check("a body of the player's own shape names no outline, and the button starts at the first",
+                dev.primordia.core.genome.SpineEdits.shapeOf(lumpy) == null && dev.primordia.core.genome.SpineEdits.nextShape(lumpy) == shapes[0]);
+
+        var HI = dev.primordia.core.genome.HideIdeas.class;
+        for (var idea : dev.primordia.core.genome.HideIdeas.IDEAS) {
+            var pt = idea.paint();
+            check("the " + idea.key() + " scheme has a belly paler than its body and a pattern the painter knows",
+                    dev.primordia.core.genome.HideIdeas.brightness(pt.accent()) > dev.primordia.core.genome.HideIdeas.brightness(pt.base())
+                            && dev.primordia.core.genome.PaintColours.PATTERNS.contains(pt.pattern()));
+        }
+        var random = new java.util.Random(7);
+        boolean pale = true, strong = true, patterned = true;
+        for (int i = 0; i < 500; i++) {
+            var pt = dev.primordia.core.genome.HideIdeas.surprise(random);
+            double body = dev.primordia.core.genome.HideIdeas.brightness(pt.base());
+            pale &= dev.primordia.core.genome.HideIdeas.brightness(pt.accent()) > body + 0.1;
+            strong &= dev.primordia.core.genome.HideIdeas.brightness(pt.detail()) < body * 0.6
+                    || colourDistance(pt.detail(), pt.base()) > 120;
+            patterned &= !pt.pattern().equals("solid") && dev.primordia.core.genome.PaintColours.PATTERNS.contains(pt.pattern());
+        }
+        check("Surprise me always gives a pale belly", pale && HI != null);
+        check("and a pattern colour that stands out from the body", strong);
+        check("and a pattern, never plain", patterned);
+        check("Surprise me gives the same scheme for the same roll", dev.primordia.core.genome.HideIdeas.surprise(new java.util.Random(3))
+                .equals(dev.primordia.core.genome.HideIdeas.surprise(new java.util.Random(3))));
+    }
+
+    private static double colourDistance(int a, int b) {
+        int dr = ((a >> 16) & 0xFF) - ((b >> 16) & 0xFF), dg = ((a >> 8) & 0xFF) - ((b >> 8) & 0xFF), db = (a & 0xFF) - (b & 0xFF);
+        return Math.sqrt(dr * dr + dg * dg + db * db);
     }
 
     static void vertebraDepth() {

@@ -148,6 +148,11 @@ public final class ShipClient {
         return planets;
     }
 
+    /** The Kiln's forge speaks. */
+    public static void kilnScene(dev.primordia.neoforge.voyage.VoyagePayloads.KilnScene msg) {
+        net.minecraft.client.Minecraft.getInstance().setScreen(new KilnSceneScreen(msg.scene()));
+    }
+
     public static void planetPages(dev.primordia.neoforge.voyage.VoyagePayloads.PlanetPages msg) {
         planets = dev.primordia.neoforge.voyage.PlanetLife.read(msg.pages());
     }

@@ -88,6 +88,10 @@ public enum ShipPart {
     FROST_COMET("frost_comet", "Frost comet", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
             "Use over a planet to break an ice comet up into snow: its heat goes down by 4. Your team can push a planet's heat once a day.",
             Hull.cost("minecraft:blue_ice", 2, "minecraft:iron_ingot", 6, "primordia:frostclove", 4)),
+    // ---- the Kiln's gift ----
+    KINDLING("kindling", "Kindling", Slot.BELT, 0, 0, 0, 0, 0, 0, Kindling.FIND,
+            "Use over a planet to raise it to Living at once. Your town has 42 uses, for good. Given by the Kiln's forge.",
+            Hull.cost("primordia:kiln_fire", 1, "minecraft:gold_ingot", 8, "minecraft:amethyst_shard", 8)),
     // ---- ground tools: these move the planet's own blocks ----
     SHAPER("shaper", "Shaper", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
             "Hold use to shape the ground under the ship. The scroll wheel goes through raise, lower, level and smooth. It reaches further as you rank up.",

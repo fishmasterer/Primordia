@@ -142,6 +142,7 @@ public final class Voyage {
         Terraform.register();
         Climates.register();
         ClimateTools.register();
+        Kiln.register();
         TerraChunks.register(modBus);
         ColonyThreats.register();
         modBus.addListener(Voyage::payloads);
@@ -198,6 +199,8 @@ public final class Voyage {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.PlanetSkies.arrive(msg)));
         r.playToClient(VoyagePayloads.Exposure.TYPE, VoyagePayloads.Exposure.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.exposure(msg)));
+        r.playToClient(VoyagePayloads.KilnScene.TYPE, VoyagePayloads.KilnScene.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.kilnScene(msg)));
         r.playToClient(VoyagePayloads.PlanetPages.TYPE, VoyagePayloads.PlanetPages.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.planetPages(msg)));
         r.playToClient(VoyagePayloads.ShipEditor.TYPE, VoyagePayloads.ShipEditor.STREAM_CODEC,
@@ -471,6 +474,7 @@ public final class Voyage {
     /** As above, for someone who may not be here: a friend may be building their ship. */
     static java.util.Set<String> found(MinecraftServer server, UUID who) {
         java.util.Set<String> out = new java.util.HashSet<>(Data.get(server).drives(who));
+        if (Kiln.holds(server, who)) out.add(dev.primordia.core.voyage.Kindling.FIND); // the Kiln's gift goes with its charges
         if (RivalCities.townOf(server, who).map(t -> !Data.get(server).outposts(t.id()).isEmpty()).orElse(false)) out.add(ShipRules.OUTPOST_FIND);
         // What a rank opens is asked for here, when it is fitted; a gunner of any rank may then fire the tools.
         int rank = dev.primordia.neoforge.voyage.Deeds.rank(server, who);
@@ -922,6 +926,8 @@ public final class Voyage {
         final Map<Integer, Interiors.Plot> plots = new java.util.TreeMap<>();
         /** The last plot given out. They are never used again. */
         int lastPlot;
+        /** The Kiln once it is lit, and each team's Kindling (Spore parity C1). */
+        final Kiln.Record kiln = new Kiln.Record();
 
         public static Data get(MinecraftServer server) {
             return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "primordia_voyage");
@@ -1154,6 +1160,7 @@ public final class Voyage {
             ListTag pl = new ListTag();
             plots.forEach((n, x) -> pl.add(x.write(n)));
             tag.put("Plots", pl);
+            tag.put("Kiln", kiln.write());
             return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.VOYAGE);
         }
 
@@ -1206,6 +1213,7 @@ public final class Voyage {
                 CompoundTag e = (CompoundTag) t;
                 d.beacons.computeIfAbsent(e.getUUID("Player"), k -> new HashMap<>()).put(e.getString("Dim"), BlockPos.of(e.getLong("Pos")));
             }
+            d.kiln.read(tag.getCompound("Kiln"));
             return d;
         }
     }

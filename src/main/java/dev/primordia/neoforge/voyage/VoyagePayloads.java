@@ -62,6 +62,18 @@ public final class VoyagePayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /**
+     * Server → client: the Kiln's forge speaks ({@link Kiln#speak}). {@code scene} holds its {@code Lines}, each a lang
+     * key under {@code primordia.kiln.voice.} with its {@code Args}, and the Kindling's charges {@code Left}.
+     */
+    public record KilnScene(CompoundTag scene) implements CustomPacketPayload {
+        public static final Type<KilnScene> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "kiln_scene"));
+        public static final StreamCodec<ByteBuf, KilnScene> STREAM_CODEC = ByteBufCodecs.COMPOUND_TAG.map(KilnScene::new, KilnScene::scene);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     /** Server → client: the journal's Planets tab ({@link PlanetLife#page}), sent just before the journal's pages. */
     public record PlanetPages(CompoundTag pages) implements CustomPacketPayload {
         public static final Type<PlanetPages> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "planet_pages"));

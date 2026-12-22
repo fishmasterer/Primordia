@@ -164,7 +164,7 @@ final class PartMoves {
         }
         area(k);
         if (k == Kind.DOUBLE_SWIPE && !c.combat().parried()) { // a parry ends it there
-            secondSwipe = MoveRules.SWIPE_GAP_TICKS; // the combat state waits in its strike phase for the second
+            secondSwipe = MoveRules.SWIPE_GAP_TICKS + 1; // counted down from this tick on; the combat state waits in its strike phase for the second
             return;
         }
         if (k == Kind.TAIL_SLAM) rearSoftUntil = c.level().getGameTime() + MoveRules.TAIL_SOFT_TICKS;
