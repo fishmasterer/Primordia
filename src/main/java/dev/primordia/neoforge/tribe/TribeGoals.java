@@ -79,12 +79,13 @@ public final class TribeGoals {
         goals.addGoal(ROLE_PRIORITY, new HarvestGoal(c));
         goals.addGoal(ROLE_PRIORITY, new HuntGoal(c));
         goals.addGoal(ROLE_PRIORITY, new HelpOut.ScoutGoal(c)); // a hunter with no prey, or a guard by day, walks the claim's edge
+        goals.addGoal(ROLE_PRIORITY, new HelpOut.HelpGoal(c, true)); // a Hauler carries what lies about
         goals.addGoal(ROLE_PRIORITY, new Healers.HealGoal(c));
         goals.addGoal(ROLE_PRIORITY, new TraderWalk.WalkGoal(c));
         goals.addGoal(ROLE_PRIORITY, new TownJobs.MineGoal(c)); // the town's own jobs, from its job boards
         goals.addGoal(ROLE_PRIORITY, new TownJobs.CryGoal(c));
         goals.addGoal(TribeLife.GATHER_PRIORITY, new Fetch.FetchGoal(c)); // beats a builder's wait on wood or stone; gives way to the day
-        goals.addGoal(dev.primordia.core.job.Ladder.Rung.HELP_OUT.priority(), new HelpOut.HelpGoal(c)); // after every job's own goals
+        goals.addGoal(dev.primordia.core.job.Ladder.Rung.HELP_OUT.priority(), new HelpOut.HelpGoal(c, false)); // after every job's own goals
         TribeLife.add(c, goals);
         // Guards clear monsters off the tribe's land on their own, from further off and without needing a clear line
         // of sight (playtest 0.25.8: guards stood by while zombies walked the camp); everyone joins under Defend.

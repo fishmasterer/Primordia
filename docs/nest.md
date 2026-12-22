@@ -51,7 +51,8 @@ https://claude.ai/artifact/BYR5hSsrvKFkVpKR7vAvM6). Built in steps; this file gr
   comes; nobody starves or leaves.
 - The Bone Whistle's wheel is the same in the pack and at a Nest. In the pack a Hauler, Guard or Builder works round
   its post as before; Gatherer and Hunter wait until the creature lives at a Nest.
-- A camp's residents are its tribe's members: none of this runs for them.
+- A camp's residents are its tribe's members: none of this runs for them. They keep their roles as tribe jobs
+  (`docs/jobs.md`, last section), and only the Scout's lead and the Healer's eggs are still the Nest's.
 
 ## Dawn pay, the land and the store
 
@@ -66,7 +67,8 @@ https://claude.ai/artifact/BYR5hSsrvKFkVpKR7vAvM6). Built in steps; this file gr
 - `NestLand.look` counts what the ground holds every two minutes while loaded: plants by what they yield, animals above
   the breeding floor, trees and rock faces, and grass or water to forage. The dawn pay and "This land gives" read it.
 - Food changed while a Nest was unloaded stands in the ledger (`NestLedger.owe`) until the block loads and takes it over.
-- A fed Hauler at an outpost carries its store to the home Nest in the same world (`HAUL_PER_PIP`); without one the
+- A fed Hauler at an outpost carries its store to the owner's camp in the same world, else the home Nest
+  (`HAUL_PER_PIP`). At a camp it goes on to the nearest Town Chest once the tribe has a town, else the Totem; without one the
   goods wait, and the Nests tab says so.
 - The owner gets one line at dawn naming what came in, and the Nest tab keeps it as "This morning".
 

@@ -96,7 +96,7 @@ public final class JournalGuide {
                     "Give the tribe an order: Work (they do their roles), Rally (they follow you and fight beside you) or Defend (they hold the Totem).")),
             new Page("jobs", "Jobs", List.of(
                     "Each job is a list of tasks. Gatherers farm and forage. Hunters hunt, then scout. Builders build, then fetch wood (replanting the trees) and stone. Guards patrol by day and keep watch at night.",
-                    "Traders walk loads to friendly camps. A Mender's Hut opens the Healer, who heals the hurt and tends the fire.",
+                    "Traders walk loads to friendly camps. Haulers carry what lies about. Scouts find places to visit and see raids sooner. A Mender's Hut opens the Healer. A creature from your Nest keeps its role.",
                     "The Jobs tab shows who does what, or why they wait. With Auto on the tribe sets its own counts; press - or + to fix one, the lock to hand it back. Pin a member, or sneak-use the Bone Whistle on it.",
                     "The tribe keeps a day: a meal at dawn, a break at midday, the fire at dusk, and sleep at night, in a Den's beds if there are some. Work late on the order wheel keeps them at work until midnight, once.",
                     "In a town, job boards set the counts: up to six tools on each, one seat per tool. A pickaxe makes a Miner, who fills the Town Chests with stone. A note block makes a Crier, who raises Cheer in the square.")),

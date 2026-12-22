@@ -19,6 +19,9 @@ public final class AutoCounts {
     /** Below this many days of food, nobody is spared for trade. */
     public static final double TRADE_FOOD_DAYS = 2;
 
+    /** Grown members before Auto spares one to haul, and one to scout. Food first, as for a trader. */
+    public static final int HAULER_FROM = 7, SCOUT_FROM = 9;
+
     /**
      * What the tribe needs.
      *
@@ -52,7 +55,12 @@ public final class AutoCounts {
         int healers = 0;
         if (want(JobCatalogue.HEALER, u, locked)) healers = Math.min(spare, n.members() >= 4 ? 1 : 0);
         spare -= healers;
-        int food = budget - guards - builders - traders - healers;
+        boolean fed = n.foodDays() >= TRADE_FOOD_DAYS;
+        int haulers = 0, scouts = 0;
+        if (want(JobCatalogue.HAULER, u, locked)) haulers = Math.min(spare, fed && n.members() >= HAULER_FROM ? 1 : 0);
+        spare -= haulers;
+        if (want(JobCatalogue.SCOUT, u, locked)) scouts = Math.min(spare, fed && n.members() >= SCOUT_FROM ? 1 : 0);
+        int food = budget - guards - builders - traders - healers - haulers - scouts;
         int hunters = 0;
         if (want(Roles.HUNTER, u, locked)) hunters = switch (n.diet()) {
             case CARNIVORE -> (food * 2 + 2) / 3;
@@ -67,6 +75,8 @@ public final class AutoCounts {
         put(out, Roles.GUARD, guards, locked);
         put(out, Roles.TRADER, traders, locked);
         put(out, JobCatalogue.HEALER, healers, locked);
+        put(out, JobCatalogue.HAULER, haulers, locked);
+        put(out, JobCatalogue.SCOUT, scouts, locked);
         return out;
     }
 

@@ -47,8 +47,15 @@ public final class RoleSkills {
     /** The five first tribe roles, the ones with mastery ranks (TribeUpgrades). */
     public static final List<String> ROLES = List.of(Roles.GATHERER, Roles.BUILDER, Roles.HUNTER, Roles.GUARD, Roles.TRADER);
 
-    /** Every tribe job, in default job order: the five roles, then the Healer and the town's Miner and Crier. */
+    /** Every tribe job, in default job order: the five roles, the Healer, the town's Miner and Crier, the Hauler and the Scout. */
     public static final List<String> JOBS = dev.primordia.core.job.JobCatalogue.tribeIds();
+
+    /**
+     * The jobs a member's talent is drawn from ({@link KinTalent}). Fixed: a talent is worked out from the member's id and
+     * this list's length, so a job added here would change every living member's talent.
+     */
+    public static final List<String> TALENTS = List.of(Roles.GATHERER, Roles.HUNTER, Roles.BUILDER, Roles.GUARD, Roles.TRADER,
+            dev.primordia.core.job.JobCatalogue.HEALER, dev.primordia.core.job.JobCatalogue.MINER, dev.primordia.core.job.JobCatalogue.CRIER);
 
     /** The named features of a body. Unknown part ids are skipped. */
     public static Map<String, Double> features(Genome body, PartLookup parts) {

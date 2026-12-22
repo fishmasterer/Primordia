@@ -148,9 +148,14 @@ public final class RivalRaids {
             Optional<RivalTribe> raider = RivalRaidRules.raider(data.of(t.id()).stream().filter(r -> !r.nether()).toList(),
                     r -> Rivals.meter(server, r));
             if (raider.isEmpty() || !RivalRaidRules.rolls(chief.getRandom().nextDouble(), raider.get().personality().raidChanceScale())) continue;
-            start(server, t, raider.get(), RivalRaidRules.WARNING_TICKS);
+            start(server, t, raider.get(), RivalRaidRules.WARNING_TICKS * (scouted(t) ? dev.primordia.core.nest.NestScouting.WARNING : 1));
             data.raided(t.id(), today);
         }
+    }
+
+    /** A fed tribe with a Scout sees raids coming, as a Nest does. */
+    static boolean scouted(Tribe t) {
+        return !t.starving() && t.members().stream().anyMatch(m -> m.role().equals(dev.primordia.core.job.JobCatalogue.SCOUT));
     }
 
     /** Announces a raid by {@code rival} on {@code tribe}; raiders arrive after {@code warningTicks}. */
@@ -162,7 +167,9 @@ public final class RivalRaids {
         ServerPlayer chief = server.getPlayerList().getPlayer(tribe.chief());
         if (chief != null) {
             Notify.alert(chief, Notify.text("tribe.rival_raids.are_coming_raid_totem", rival.name()).withStyle(ChatFormatting.RED)
-                    .append(Notify.text("tribe.rival_raids.they_arrive_in", warningTicks / 20).withStyle(ChatFormatting.GRAY)));
+                    .append(Notify.text("tribe.rival_raids.they_arrive_in", warningTicks / 20).withStyle(ChatFormatting.GRAY))
+                    .append(scouted(tribe) ? net.minecraft.network.chat.Component.literal(" ").append(Notify.text("nest.scout.raid", dev.primordia.neoforge.util.Where.compass(
+                            rival.camp().x() - tribe.totem().x(), rival.camp().z() - tribe.totem().z()))).withStyle(ChatFormatting.GRAY) : net.minecraft.network.chat.Component.empty()));
             chief.serverLevel().playSound(null, chief.blockPosition(), PrimordiaSounds.WAR_HORN.get(), SoundSource.HOSTILE, 0.8f, 1.1f);
         }
         return raid;

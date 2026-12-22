@@ -92,8 +92,23 @@ public final class NestScouts {
 
     /** Looks round a loaded Nest again, if a fed Scout works there and its owner is in the world. */
     static void lookRound(ServerLevel level, NestBlockEntity nest) {
-        int pips = pips(nest.yard(), List.copyOf(nest.residents().values()));
+        int pips = nest.isCamp() ? campPips(level.getServer(), GlobalPos.of(level.dimension(), nest.getBlockPos())) : pips(nest.yard(), List.copyOf(nest.residents().values()));
         if (pips > 0 && level.getServer().getPlayerList().getPlayer(nest.owner()) instanceof ServerPlayer p) nest.yard().seen = look(level, nest, p, pips);
+    }
+
+    /** The best Scout's pips in the tribe whose camp this is, 0 for none or while it starves. One that isn't loaded counts for one. */
+    static int campPips(net.minecraft.server.MinecraftServer server, GlobalPos camp) {
+        var tribe = dev.primordia.neoforge.tribe.Tribes.campAt(server, camp).filter(t -> !t.starving());
+        ServerLevel level = server.getLevel(camp.dimension());
+        if (tribe.isEmpty() || level == null) return 0;
+        String scout = dev.primordia.core.job.JobCatalogue.SCOUT;
+        int best = 0;
+        for (var m : tribe.get().members()) {
+            if (!m.role().equals(scout)) continue;
+            int pips = level.getEntity(m.id()) instanceof CreatureEntity c && c.genome().isPresent() ? NestJobs.ratings(c.genome(), c.work.days()).get(scout).pips() : 1;
+            best = Math.max(best, Math.max(1, pips));
+        }
+        return best;
     }
 
     /** The best Scout's pips among the fed residents, 0 for no Scout. */
