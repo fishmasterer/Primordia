@@ -60,4 +60,16 @@ public final class Jobs {
         for (JobDef d : all().values()) if (d.tribe()) out.put(d.id(), d.weights());
         return out;
     }
+
+    /** Every job's skill weights by id, the creature jobs too: what {@link dev.primordia.core.nest.NestRoles} rates a body by. */
+    public static Map<String, RoleSkills.Weights> allWeights() {
+        Map<String, RoleSkills.Weights> out = new LinkedHashMap<>();
+        for (JobDef d : all().values()) out.put(d.id(), d.weights());
+        return out;
+    }
+
+    /** How good a body is at each Nest role (work pips), from the loaded parts and job files. Works on both sides. */
+    public static Map<String, dev.primordia.core.nest.NestRoles.Rating> rate(dev.primordia.core.genome.Genome body) {
+        return dev.primordia.core.nest.NestRoles.rate(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE, allWeights());
+    }
 }
