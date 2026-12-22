@@ -148,6 +148,7 @@ public final class GenomeCodecs {
             case LOOT -> j.lootTable().isEmpty() ? DataResult.error(() -> "Loot unlock needs loot_table")
                     : DataResult.success(new UnlockRule(UnlockRule.Type.LOOT, j.lootTable(), j.chance()));
             case STARTER -> DataResult.success(UnlockRule.STARTER);
+            case ALIEN -> DataResult.success(UnlockRule.ALIEN);
             case REFINE -> DataResult.error(() -> "Refine unlocks are made by \"tiers\", not written in a part file");
             // A part an apex carries may name the apex's biome, for the Parts page's hint.
             case NONE -> DataResult.success(j.biomeTag().isEmpty() ? UnlockRule.NONE : new UnlockRule(UnlockRule.Type.NONE, j.biomeTag(), 0));

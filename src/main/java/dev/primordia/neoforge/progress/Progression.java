@@ -172,7 +172,7 @@ public final class Progression {
         for (String id : known) {
             var def = PartDataLoader.INSTANCE.get(id);
             if (def.isEmpty() || dev.primordia.core.voyage.SurveyRules.apexOnly(def.get())) continue;
-            if (def.get().unlock().type() == UnlockRule.Type.STARTER || def.get().unlock().type() == UnlockRule.Type.NONE || !Goals.nextFind(id, have)) continue;
+            if (def.get().unlock().type() == UnlockRule.Type.STARTER || def.get().unlock().secret() || !Goals.nextFind(id, have)) continue;
             missing.add(id);
         }
         String part = dev.primordia.core.progress.MobParts.pick(missing, victim.getRandom().nextDouble(), victim.getRandom().nextInt(Math.max(1, missing.size())));

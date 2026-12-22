@@ -1,0 +1,17 @@
+{
+  "sets": [
+    {"say": "greet_first", "temperament": ["scholar"], "lines": ["Fascinating. A new spacefaring people. We are {empire}. May we ask {town} some questions?", "First contact! We must record everything. {empire} greets you; please speak clearly.", "A new entry for the great catalogue. Welcome, {town}. What have you seen out there?"]},
+    {"say": "greet", "temperament": ["scholar"], "mood": ["warm", "pleased"], "lines": ["{player}! What have you discovered since we last spoke?", "{town}, our most valued correspondents. Do go on.", "Excellent timing. We have a new theory and need someone to tell."]},
+    {"say": "greet", "temperament": ["scholar"], "mood": ["wary"], "lines": ["{town}. Our file on you is thin. Help us fill it.", "Hello, {player}. We are still gathering data on you.", "An open question calls. Proceed."]},
+    {"say": "greet", "temperament": ["scholar"], "mood": ["cold", "hostile"], "lines": ["{town}. Our observations of you are not flattering.", "The evidence against you grows, {player}.", "We have concluded that you are trouble. Speak anyway."]},
+    {"say": "greet", "temperament": ["scholar"], "mood": ["afraid"], "lines": ["{player}. We have studied what you can do. We would rather not be an experiment.", "We are scholars, not soldiers, {town}. What do you require?", "Our libraries are no threat to you. Please remember that."]},
+    {"say": "greet", "temperament": ["scholar"], "regard": "liked", "lines": ["A scholar's philosophy! {town} asks why before it asks how much. Splendid.", "{player}, a fellow seeker. We have so much to compare."]},
+    {"say": "greet", "temperament": ["scholar"], "regard": "disliked", "lines": ["{town} conquers first and studies later, if at all. A waste.", "You burn what you do not understand, {player}. We note it."]},
+    {"say": "farewell", "temperament": ["scholar"], "lines": ["Bring us something new to learn.", "Chart well, {player}.", "Until your next discovery."]},
+    {"say": "gift", "temperament": ["scholar"], "lines": ["A specimen of generosity. Noted, and appreciated: our estimate of {town} improves.", "Most kind. We have revised our opinion of you upward."]},
+    {"say": "war", "temperament": ["scholar"], "lines": ["War. How tediously predictable. We will defend our archives.", "A regrettable hypothesis, now confirmed: {town} is hostile."]},
+    {"say": "refused", "temperament": ["scholar"], "lines": ["Insufficient grounds, {player}.", "The evidence does not yet support that."]},
+    {"say": "ask_self", "temperament": ["scholar"], "lines": ["We map, we count, we name. Chart a new star or survey a new species and we think more of you.", "Knowledge is the only wealth. Show us you add to it and you have friends here."]},
+    {"say": "call_thanks", "temperament": ["scholar"], "lines": ["{player}, your findings have reached us. Remarkable work. {town} rises in our esteem.", "New data from {town}! Our scholars are delighted, and so we think better of you."]}
+  ]
+}

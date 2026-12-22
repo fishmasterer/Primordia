@@ -1,0 +1,58 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.primordia.mouth_siphon.idle": {
+   "animation_length": 3.0,
+   "bones": {
+    "tube1": {
+     "rotation": {
+      "0.00": [
+       0,
+       0,
+       0
+      ],
+      "1.00": [
+       -24,
+       0,
+       10
+      ],
+      "2.00": [
+       8,
+       0,
+       -10
+      ],
+      "3.00": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.primordia.mouth_siphon.bite": {
+   "animation_length": 1.0,
+   "bones": {
+    "tube0": {
+     "rotation": {
+      "0.00": [
+       0,
+       0,
+       0
+      ],
+      "0.40": [
+       -40,
+       0,
+       0
+      ],
+      "1.00": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  }
+ }
+}

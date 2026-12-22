@@ -99,6 +99,24 @@ public final class Hud {
         rapport(g, font, mc, w);
         goals(g, font, w, h);
         prompt(g, font, mc, w, h);
+        calling(g, font, mc, w);
+    }
+
+    // ---- an empire is calling (Talks) ------------------------------------------------------------------------
+
+    /** A call that waits: who it is, in their colour, and how to answer. It never opens by itself. */
+    static void calling(GuiGraphics g, Font font, Minecraft mc, int w) {
+        var callers = ShipClient.callers();
+        if (callers.isEmpty() || mc.screen != null) return;
+        var c = callers.get(0);
+        String key = DeepClient.MAP.getTranslatedKeyMessage().getString();
+        String text = Tidepool.tr(DeepClient.atHelm() ? "voyage.talk.calling_helm" : "voyage.talk.calling", c.name(), key)
+                + (callers.size() > 1 ? " " + Tidepool.tr("voyage.talk.calling_more", callers.size() - 1) : "");
+        int tw = font.width(text) + 22, x = w / 2 - tw / 2, y = Math.max(bossBottom(), 2) + 2;
+        Tidepool.hudPanel(g, x, y, tw, 16);
+        boolean lit = (net.minecraft.Util.getMillis() / 400) % 2 == 0;
+        g.fill(x + 6, y + 5, x + 12, y + 11, lit ? 0xFF000000 | c.colour() : 0xFF000000 | Tidepool.darken(c.colour()));
+        g.drawString(font, text, x + 16, y + 4, Tidepool.GILT, true);
     }
 
     // ---- instinct prompt (onboarding step 3) ----------------------------------------------------------------

@@ -21,6 +21,8 @@ public record UnlockRule(Type type, String where, double chance) {
         LOOT,
         /** A higher tier of a part: found by finding the tier below it again ({@code where} is that part's id). */
         REFINE,
+        /** Worn only by creatures of other stars' planets: earned by befriending or hunting one that wears it. */
+        ALIEN,
         /** Only by command or datapack function. */
         NONE;
 
@@ -33,12 +35,16 @@ public record UnlockRule(Type type, String where, double chance) {
     }
 
     public static final UnlockRule NONE = new UnlockRule(Type.NONE, "", 0);
+    public static final UnlockRule ALIEN = new UnlockRule(Type.ALIEN, "", 0);
     public static final UnlockRule STARTER = new UnlockRule(Type.STARTER, "", 0);
 
     public UnlockRule {
         if (where == null) where = "";
         chance = Math.max(0, Math.min(1, chance));
     }
+
+    /** Whether lists of parts still to find leave it out: it has no route yet, or one far past where most players are. */
+    public boolean secret() { return type == Type.NONE || type == Type.ALIEN; }
 
     /** A short player-facing hint, e.g. "Dig up fossils in badlands". */
     public String hint() {
@@ -48,6 +54,7 @@ public record UnlockRule(Type type, String where, double chance) {
             case LOOT -> "Find a sample in " + prettyTag(where) + " chests";
             case REFINE -> dev.primordia.core.part.PartTiers.tierOf(where) >= dev.primordia.core.part.PartTiers.FOUND_MAX
                     ? "Win a rival city whose species wears it" : "Find " + prettyPart(where) + " again";
+            case ALIEN -> "Befriend or hunt a creature of another star that wears it";
             case NONE -> where.isEmpty() ? "Can't be found in the world" : "Defeat or calm the apex in " + prettyTag(where);
         };
     }

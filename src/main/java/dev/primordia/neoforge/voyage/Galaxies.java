@@ -124,7 +124,10 @@ public final class Galaxies {
     }
 
     public static Map<Integer, Charting.State> known(ServerPlayer p) {
-        return Charting.known(galaxy(p.server), Data.get(p.server).charted(team(p)), Charting.sight(Jumps.drive(p)));
+        Map<Integer, Charting.State> known = Charting.known(galaxy(p.server), Data.get(p.server).charted(team(p)), Charting.sight(Jumps.drive(p)));
+        // Stars an empire told the town of are on its map, as lights it has not been to.
+        Voyage.town(p).ifPresent(t -> Talks.told(p.server, t.id()).forEach(a -> known.putIfAbsent(a, Charting.State.SEEN)));
+        return known;
     }
 
     /** The hop, server side: checks it, takes the fuel, charts the star and opens the map on it. */

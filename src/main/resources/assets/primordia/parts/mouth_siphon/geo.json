@@ -1,0 +1,143 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.primordia.mouth_siphon",
+    "texture_width": 32,
+    "texture_height": 16,
+    "visible_bounds_width": 2,
+    "visible_bounds_height": 2,
+    "visible_bounds_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2.5,
+        0,
+        -1.5
+       ],
+       "size": [
+        5,
+        4,
+        2
+       ],
+       "uv": [
+        12,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "tube0",
+     "parent": "socket",
+     "pivot": [
+      0,
+      2,
+      -1
+     ],
+     "rotation": [
+      -22,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1.5,
+        -2,
+        -2.5
+       ],
+       "size": [
+        3,
+        4,
+        3
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "tube1",
+     "parent": "tube0",
+     "pivot": [
+      0,
+      -1.5,
+      -1
+     ],
+     "rotation": [
+      -24,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1.0,
+        -4.5,
+        -2.0
+       ],
+       "size": [
+        2,
+        3,
+        2
+       ],
+       "uv": [
+        0,
+        7
+       ]
+      }
+     ]
+    },
+    {
+     "name": "tube2",
+     "parent": "tube1",
+     "pivot": [
+      0,
+      -4.0,
+      -1
+     ],
+     "rotation": [
+      -30,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1.0,
+        -7.0,
+        -2.0
+       ],
+       "size": [
+        2,
+        3,
+        2
+       ],
+       "uv": [
+        8,
+        7
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

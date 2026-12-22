@@ -1,0 +1,14 @@
+{
+  "model": "primordia:parts/leg_peg",
+  "slot": "leg",
+  "socket": "side",
+  "complexity": 5,
+  "cost": 45,
+  "reach": 0.6,
+  "stats": {
+    "speed": 0.03
+  },
+  "unlock": {
+    "type": "alien"
+  }
+}

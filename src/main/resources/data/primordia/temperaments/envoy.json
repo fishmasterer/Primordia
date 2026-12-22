@@ -14,7 +14,9 @@
   ],
   "deeds": {
     "declare_war": -8,
-    "make_peace": 8
+    "make_peace": 8,
+    "greet_warm": 3,
+    "greet_proud": -2
   },
   "titles": [
     "Accord",

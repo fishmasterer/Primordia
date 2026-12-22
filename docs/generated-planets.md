@@ -55,11 +55,22 @@ herds and a hunter that comes in twos and threes and lives off it; a sea has a s
 two plant eaters. The recipe's life keeps the regions that have creatures as `homes`, and the biome a creature spawns in says
 which region it is, so nothing turns up outside its home. A region under 4% of the planet shares the first home's creatures.
 
-- **Parts.** Legs and mouths are dealt from the parts any wild creature may have, so neighbours don't share them. Each
-  species also wears something of the planet's family: its leg, mouth, detail or body piece.
-- **Colour.** A plant eater takes the colour of its region's ground, a shade off. A hunter is dark, in the hue of the rock,
-  the ground or the haze, and marked in the planet's signal colour, the opposite of its sky. `GroundTints` holds the blocks'
-  colours: add a block there when you add it to a look (a test fails if you forget).
+- **Bodies.** On land every species is an `AlienBody`: a crested strider (walker), an ape, a monkey, a mask stag
+  (centaur), a lantern pod on six stilts (harvester), a hooded rearer, a shell hauler and a sabre prowler, none of which
+  live on the home planet. Each wears a sculpted body (`BodyKit`, a body part named `kit_<body>` drawn by
+  `tools/art/redesign/alien_bodies.py`) in place of the seven plain boxes: its own head, torso, neck and tail, painted as
+  one skin, riding the same rig. Bones named `altA0_`, `altA1_` are crests and horns of which a species has one, and
+  `meat_` or `plant_` bones follow its diet, so two species on one body differ. They are sound but may be larger than a
+  player's creature (`WildDesigns.sound`). Never add one to `BodyPlan.ALL`: that list deals out the home planet's species.
+- **Parts.** A creature is composed whole, not dealt from everything there is. Each body lists the legs, arms, mouths and
+  eyes that look right on it (`AlienBody.Looks`), at the size that fits its face, and wears one standout piece at most:
+  one from its list, or about one time in three its planet family's. Look at a body with every part you add to its list.
+- **Alien parts** (`tools/art/redesign/alien.py`) have the unlock type `alien`: no fossil, chest or home creature has them.
+  Befriending or hunting a creature that wears one teaches it, and the journal leaves it out until then.
+- **Colour.** `Coats` holds twelve hand-picked sets of hide, belly and marks. A planet's species share them out, none
+  alike, each one that shows up on its region's ground. Their patterns are calm ones ("calm", "calm_gradient"): soft
+  shading, no hide texture and a clean belly line. `GroundTints` holds the blocks' colours: add a block there when you add
+  it to a look (a test fails if you forget).
 - **Gravity.** Below 0.55 the plans are tall ones and legs grow long and thin; above 1.05 they are low and broad.
 - **The Survey Lens**, used on nothing, names a region with a species you haven't surveyed.
 

@@ -10,7 +10,10 @@
   "brokers": false,
   "bored_after": 0,
   "cools": [],
-  "deeds": {},
+  "deeds": {
+    "greet_warm": 2,
+    "greet_proud": -1
+  },
   "titles": [
     "Exchange",
     "Combine",

@@ -40,10 +40,23 @@ public final class CreatureRig {
     /** Whether the body has wings: only winged bodies fly with their whole body (bob, tucked legs, banking). */
     private final boolean winged;
 
+    /** How far out from its hip a foot stands, as a share of the leg's reach. */
+    static final double SPLAY = 0.3, SCULPTED_SPLAY = 0.1;
+
+    /**
+     * How far out from its hip a foot stands, as a share of the leg's reach. A sculpted body
+     * ({@link dev.primordia.core.look.BodyKit}) stands with its legs under it, as an upright walker must.
+     */
+    public double splay() { return splay; }
+
+    private final double splay;
+
     public CreatureRig(Genome genome, PartLookup parts) {
         this.genome = genome;
         this.winged = genome.parts().stream().anyMatch(p -> parts.get(p.partId()).map(d -> d.slot().is(dev.primordia.core.part.PartSlot.WING)).orElse(false));
         this.plan = GaitPlanner.plan(GaitPlanner.extractLegs(genome, parts));
+        // Many thin legs under a narrow stance would cross, so only two or four stand straight.
+        this.splay = plan.legs().size() <= 4 && genome.parts().stream().anyMatch(p -> dev.primordia.core.look.BodyKit.is(p.partId())) ? SCULPTED_SPLAY : SPLAY;
         double meanReach = plan.legs().stream().mapToDouble(l -> l.leg().reach() * standFraction(l.leg()) / STAND_FRACTION).average().orElse(0);
         // Crawlers rest their belly on the ground.
         // Legs hang from the belly (HIP_DROP below the spine), so the body stands that much higher.
@@ -303,7 +316,7 @@ public final class CreatureRig {
             // Longer strides at speed; the cycle frequency accounts for it so planted feet still don't slide.
             double stride = plan.stepLength() * Math.max(1, m.stride());
             Vec3 step = FootCycle.footOffset(phase, plan.duty(), stride, LIFT_FRACTION * leg.reach());
-            double fx = hip[i].x() + leg.side() * 0.3 * leg.reach(), fz = hip[i].z() + step.z();
+            double fx = hip[i].x() + leg.side() * splay * leg.reach(), fz = hip[i].z() + step.z();
             Vec3 grounded = onGround <= 0 ? Vec3.ZERO : new Vec3(fx, ground.at(fx, fz) + step.y(), fz);
             // Off the ground the feet hang under the hips: tucked in the air, paddling in water. A paddle is a
             // round stroke (forward high, back low) as wide as a good share of the leg, so it reads from afar.
@@ -402,7 +415,7 @@ public final class CreatureRig {
         for (GaitPlanner.LegPhase lp : plan.legs()) {
             GaitPlanner.Leg leg = lp.leg();
             Vec3 base = spinePoint(leg.seg());
-            double x = leg.side() * (radiusAt(leg.seg()) * 0.8 + 0.3 * leg.reach());
+            double x = leg.side() * (radiusAt(leg.seg()) * 0.8 + splay * leg.reach());
             double z = base.z(), h = ground.at(x, z);
             n++; sz += z; sh += h; szz += z * z; szh += z * h;
         }

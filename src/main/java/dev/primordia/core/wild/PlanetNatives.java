@@ -1,13 +1,15 @@
 package dev.primordia.core.wild;
 
+import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.galaxy.PlanetRecipe;
-import dev.primordia.core.genome.BodyBuild;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.GenomeEdits;
 import dev.primordia.core.genome.Paint;
 import dev.primordia.core.genome.PartPlacement;
 import dev.primordia.core.genome.PartShape;
 import dev.primordia.core.genome.SpineSegment;
+import dev.primordia.core.look.BodyKit;
+import dev.primordia.core.look.CreatureLook;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.part.PartLookup;
 import dev.primordia.core.part.PartSlot;
@@ -17,7 +19,6 @@ import dev.primordia.core.terrain.Ground;
 import dev.primordia.core.wild.spawn.Niche;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
@@ -46,7 +47,7 @@ public final class PlanetNatives {
      *
      * @param index its place among the planet's species
      * @param home  the region it lives in, or {@link #SEA}
-     * @param plan  its body plan's name ({@link BodyPlan})
+     * @param plan  its body plan's name ({@link AlienBody} or {@link BodyPlan})
      */
     public record Native(int index, int home, Role role, String plan) {
         public String id() {
@@ -87,7 +88,12 @@ public final class PlanetNatives {
         Set<String> used = new java.util.HashSet<>();
         for (int home : homes) {
             if (home == SEA) {
-                out.add(new Native(out.size(), home, Role.SWIMMER, "swimmer"));
+                // Three kinds share a sea. Their bodies come from a draw of their own, so the species of the land are
+                // the same with or without a sea.
+                List<String> sea = plans(Role.SWIMMER, gravity);
+                int first = (int) Math.floorMod(new SplittableRandom(seed ^ 0x5EA5EA5EA5ECL).nextLong(), (long) sea.size());
+                for (int i = 0; i < Math.min(SEA_KINDS, sea.size()); i++)
+                    out.add(new Native(out.size(), home, Role.SWIMMER, sea.get((first + i * 2) % sea.size())));
                 continue;
             }
             out.add(new Native(out.size(), home, Role.PREY, plan(r, plans(Role.PREY, gravity), used)));
@@ -106,13 +112,20 @@ public final class PlanetNatives {
         return p;
     }
 
-    /** The body plans that suit a way of life at this gravity: tall and springy where it is light, low and broad where it is heavy. */
+    /**
+     * The body plans that suit a way of life at this gravity: tall and springy where it is light, low and broad where
+     * it is heavy. On land they are all {@link AlienBody}s, which are found nowhere on the home planet.
+     */
     static List<String> plans(Role role, double gravity) {
         boolean prey = role == Role.PREY;
-        if (role == Role.SWIMMER) return List.of("swimmer");
-        if (gravity < LIGHT) return prey ? List.of("strider", "longneck", "hopper", "critter", "grazer") : List.of("runner", "stalker", "skitter", "strider");
-        if (gravity > HEAVY) return prey ? List.of("tank", "grazer", "critter", "crawler", "longneck") : List.of("brute", "stalker", "crawler", "skitter");
-        return prey ? List.of("grazer", "longneck", "hopper", "critter", "tank", "strider") : List.of("stalker", "runner", "brute", "skitter", "crawler");
+        List<String> out = new ArrayList<>();
+        if (role == Role.SWIMMER) {
+            for (AlienBody b : AlienBody.ALL) if (b.sea()) out.add(b.name());
+            return out;
+        }
+        for (AlienBody b : AlienBody.ALL)
+            if ((prey ? b.kin().prey() : b.kin().hunter()) && (gravity >= LIGHT || b.kin().light()) && (gravity <= HEAVY || b.kin().heavy())) out.add(b.name());
+        return out;
     }
 
     /**
@@ -145,164 +158,116 @@ public final class PlanetNatives {
 
     // ---- what they look like -----------------------------------------------------------------------------------
 
-    /** Legs that suit light, middling and heavy worlds. All of them wild creatures' own. */
-    private static final List<String> LIGHT_LEGS = List.of("leg_strider", "leg_jumper", "leg_fast", "leg_insect", "leg_talon"),
-            MIDDLE_LEGS = List.of("leg_strider", "leg_talon", "leg_padded", "leg_insect", "leg_fast", "leg_stout", "leg_jumper"),
-            HEAVY_LEGS = List.of("leg_stout", "leg_armored", "leg_padded", "magma_treads", "leg_insect");
-    private static final List<String> PREY_MOUTHS = List.of("mouth_beak", "mouth_grazer", "mouth_proboscis", "mouth_tusks", "fungal_maw"),
-            HUNTER_MOUTHS = List.of("mouth_crusher", "mouth_mandibles"),
-            SEA_MOUTHS = List.of("mouth_filter", "mouth_beak", "mouth_mandibles", "mouth_crusher");
-    private static final List<String> EYES = List.of("eyes_basic", "eyes_slit", "eyes_cluster", "eyes_turret", "eyes_stalk");
-    /** Showy pieces a body plan's own dressing never picks. */
-    private static final List<String> SHOWY = List.of("detail_sail", "detail_tail_spikes", "detail_antennae");
-    private static final List<String> ARMS = List.of("arm_claw", "arm_pincer", "arm_scythe", "arm_grasper");
-    private static final List<String> FINS = List.of("fin_tail", "fin_side", "fin_dorsal");
+    /** How many species a sea has. */
+    static final int SEA_KINDS = 3;
 
-    /** How often a species wears its family's leg, mouth, detail and body piece. */
-    private static final double FAMILY_LEG = 0.3, FAMILY_MOUTH = 0.35, FAMILY_DETAIL = 0.55, FAMILY_BODY = 0.35;
+    private static final List<String> SEA_MOUTHS = List.of("mouth_tendrils", "mouth_ring", "mouth_siphon", "mouth_small");
+    private static final List<String> FINS = List.of("fin_tail", "fin_side", "fin_dorsal");
+    /** How often a species' standout is a piece of its planet's family. */
+    private static final double FAMILY = 0.35;
 
     /**
+     * One species, composed whole from what its body lists ({@link AlienBody.Looks}), with one standout piece and no more.
+     *
      * @param parts  every part there is
      * @param lookup the same, by id
      */
     public static Genome design(PlanetRecipe planet, Native who, Iterable<PartDefinition> parts, PartLookup lookup) {
-        // One shuffle of legs and mouths for the whole planet, dealt out in turn, so neighbours don't wear the same.
-        Random deal = new Random(new SplittableRandom(planet.seed() ^ 0x5BE0CD19137E2179L).nextLong());
-        List<String> legs = dealt(deal, planet.gravity() < LIGHT ? LIGHT_LEGS : planet.gravity() > HEAVY ? HEAVY_LEGS : MIDDLE_LEGS);
-        List<String> plants = dealt(deal, PREY_MOUTHS), meat = dealt(deal, HUNTER_MOUTHS), sea = dealt(deal, SEA_MOUTHS);
-
         // Its id and name come first, from draws of their own: they must stay the same when a family's parts change.
         SplittableRandom seeds = new SplittableRandom(planet.seed() * 31 + who.index() * 0x9E3779B97F4A7C15L);
         Random born = new Random(seeds.nextLong()), r = new Random(seeds.nextLong());
-        List<PartDefinition> family = new ArrayList<>(), ears = new ArrayList<>();
-        for (PartDefinition d : parts) {
-            if (d.id().startsWith("primordia:" + planet.life().family() + "_")) family.add(d);
-            if (d.id().startsWith("primordia:ears_")) ears.add(d);
+        PartDefinition family = null;
+        for (PartDefinition d : parts)
+            if (d.id().startsWith("primordia:" + planet.life().family() + "_") && (d.slot() == PartSlot.DETAIL || d.slot() == PartSlot.BODY)
+                    && (family == null || d.id().compareTo(family.id()) < 0)) family = d;
+        AlienBody body = AlienBody.of(who.plan()).orElse(null);
+        Genome g;
+        if (body != null) {
+            g = built(body, who.role() == Role.HUNTER, planet.gravity(), born, r, lookup);
+            boolean kin = r.nextDouble() < FAMILY;
+            String standout = one(r, body.looks().standout());
+            g = with(g, kin && family != null ? family : part(lookup, standout), body.back(), lookup);
+        } else {
+            List<PartDefinition> worn = new ArrayList<>();
+            for (String id : List.of("leg_paddle", one(r, SEA_MOUTHS), one(r, List.of("eyes_almond", "eyes_beads", "eyes_dot")), one(r, FINS))) {
+                PartDefinition d = part(lookup, id);
+                if (d != null) worn.add(d);
+            }
+            int plan = 0;
+            for (int i = 0; i < BodyPlan.ALL.size(); i++) if (BodyPlan.ALL.get(i).name().equals(who.plan())) plan = i;
+            g = WildDesigns.generate(born, plan, Climate.TEMPERATE, List.of(), worn, lookup);
         }
-        List<PartDefinition> own = new ArrayList<>();
-        PartDefinition leg = of(family, PartSlot.LEG), mouth = of(family, PartSlot.MOUTH), detail = of(family, PartSlot.DETAIL), body = of(family, PartSlot.BODY);
-        boolean hunts = who.role() == Role.HUNTER, swims = who.role() == Role.SWIMMER;
-        boolean mouthFits = mouth != null && (swims || (mouth.diet() == dev.primordia.core.progress.Diet.CARNIVORE) == hunts);
-        boolean wearsLeg = leg != null && r.nextDouble() < FAMILY_LEG, wearsMouth = mouthFits && r.nextDouble() < FAMILY_MOUTH;
-        boolean wearsBody = body != null && r.nextDouble() < FAMILY_BODY;
-        // Everything here belongs to the family by something it wears.
-        boolean wearsDetail = detail != null && (r.nextDouble() < FAMILY_DETAIL || !wearsLeg && !wearsMouth && !wearsBody);
-
-        if (wearsLeg) own.add(leg);
-        else add(own, lookup, swims ? "leg_paddle" : legs.get(who.index() % legs.size()));
-        List<String> mouths = swims ? sea : hunts ? meat : plants;
-        if (wearsMouth) own.add(mouth);
-        else add(own, lookup, mouths.get((swims ? 0 : who.index() / 2) % mouths.size()));
-        add(own, lookup, EYES.get(r.nextInt(EYES.size())));
-        if (swims) add(own, lookup, FINS.get(r.nextInt(FINS.size())));
-        else {
-            if (r.nextDouble() < 0.35) add(own, lookup, SHOWY.get(r.nextInt(SHOWY.size())));
-            if (hunts && r.nextDouble() < 0.4) add(own, lookup, ARMS.get(r.nextInt(ARMS.size())));
-            if (planet.gravity() < LIGHT && r.nextDouble() < 0.4) add(own, lookup, r.nextBoolean() ? "wing_stub" : "wing_membrane");
-        }
-
-        int plan = 0;
-        for (int i = 0; i < BodyPlan.ALL.size(); i++) if (BodyPlan.ALL.get(i).name().equals(who.plan())) plan = i;
-        Genome g = WildDesigns.generate(born, plan, Climate.TEMPERATE, ears, own, lookup);
-        if (wearsDetail) g = with(g, detail, lookup);
-        if (wearsBody) g = with(g, body, lookup);
-        Genome shaped = shaped(g, planet.gravity(), lookup);
-        if (WildDesigns.valid(shaped, lookup)) g = shaped;
-        return new Genome(g.format(), g.id(), g.name(), g.author(), g.segments(), g.spineLength(), g.parts(), coat(planet, who, g.paint(), r),
+        return new Genome(g.format(), g.id(), g.name(), g.author(), g.segments(), g.spineLength(), g.parts(), coat(planet, who),
                 g.generation(), g.dnaSpent(), g.build());
     }
 
-    private static List<String> dealt(Random r, List<String> from) {
-        List<String> out = new ArrayList<>(from);
-        Collections.shuffle(out, r);
-        return out;
-    }
-
-    private static void add(List<PartDefinition> to, PartLookup lookup, String id) {
-        lookup.get("primordia:" + id).ifPresent(to::add);
-    }
-
-    private static PartDefinition of(List<PartDefinition> family, PartSlot slot) {
-        return family.stream().filter(d -> d.slot() == slot).min(java.util.Comparator.comparing(PartDefinition::id)).orElse(null);
-    }
-
-    /** With this part too, if the body has room for it. */
-    private static Genome with(Genome g, PartDefinition part, PartLookup lookup) {
-        Genome more = GenomeEdits.addPart(g, part);
-        return WildDesigns.valid(more, lookup) ? more : g;
+    private static String one(Random r, List<String> from) {
+        return from.isEmpty() ? "" : from.get(r.nextInt(from.size()));
     }
 
     /**
-     * The body its planet's pull makes: where it is light, long thin legs under a slim body with its neck held high;
-     * where it is heavy, short thick legs under a broad low one.
+     * An {@link AlienBody} of flesh. Its proportions vary a little by species, and by its planet's pull: where that is
+     * light, long thin legs under a slim body, and where it is heavy, short thick ones under a broad one.
      */
-    static Genome shaped(Genome g, double gravity, PartLookup lookup) {
+    static Genome built(AlienBody body, boolean hunts, double gravity, Random born, Random r, PartLookup lookup) {
+        java.util.UUID id = new java.util.UUID(born.nextLong(), born.nextLong());
+        String name = WildDesigns.name(born);
+        AlienBody.Looks looks = body.looks();
         double light = Math.max(0, Math.min(0.8, 1 - gravity)), heavy = Math.max(0, Math.min(0.6, gravity - 1));
-        double length = 1 + 0.45 * light - 1.0 * heavy, width = 1 - 0.3 * light + 1.2 * heavy, girth = 1 - 0.15 * light + 0.3 * heavy;
-        List<PartPlacement> parts = new ArrayList<>();
-        for (PartPlacement p : g.parts()) {
-            boolean leg = lookup.get(p.partId()).map(d -> d.slot() == PartSlot.LEG).orElse(false);
-            PartShape s = p.shape();
-            parts.add(leg ? p.withShape(s.withLength(s.length() * length).withWidth(s.width() * width)) : p);
-        }
+        double size = around(r, 0.95, 0.12), girth = size * around(r, 1, 0.08) * (1 - 0.1 * light + 0.15 * heavy);
+        double leggy = body.legLong() * around(r, 1, 0.08) * (1 + 0.25 * light - 0.35 * heavy), thick = body.legWide() * (1 - 0.15 * light + 0.35 * heavy);
         List<SpineSegment> spine = new ArrayList<>();
-        for (SpineSegment s : g.segments()) {
-            // The head stays in proportion: a heavy world's is smaller for its body.
-            double neck = s.t() > 0.6 && s.t() < 0.95 ? 14 * light - 20 * heavy : 0;
-            spine.add(new SpineSegment(s.t(), Math.min(0.7, s.radius() * (s.t() >= 0.9 ? 1 - 0.5 * heavy : girth)), s.pitchDeg() + neck, s.depth()));
-        }
-        BodyBuild b = g.build();
-        return new Genome(g.format(), g.id(), g.name(), g.author(), spine, g.spineLength(), parts, g.paint(), g.generation(), g.dnaSpent(),
-                b.withDepth(b.depth() * (1 - 0.5 * heavy)));
+        for (double[] s : body.spine()) spine.add(new SpineSegment(s[0], s[1] < CreatureLook.NO_TAIL ? s[1] : Math.min(0.7, s[1] * (s[0] >= 0.9 ? size : girth)), s[2]));
+        PartShape legs = PartShape.DEFAULT.withLength(leggy).withWidth(thick).withBend(body.legBend());
+        PartShape arms = PartShape.DEFAULT.withLength(body.armLong() * around(r, 1, 0.08)).withBend(-1);
+        List<PartPlacement> worn = new ArrayList<>();
+        // Its sculpted body, if it has one, in place of the plain boxes: as big as the species, and as broad.
+        PartDefinition kit = part(lookup, BodyKit.PREFIX + body.name());
+        if (kit != null) worn.add(new PartPlacement(kit.id(), 0.5, 0, Vec3.ZERO, Math.max(0.5, Math.min(1.5, size)), false, PartShape.DEFAULT.withWidth(girth / size)));
+        String leg = one(r, looks.legs()), arm = one(r, looks.arms()), mouth = one(r, hunts ? looks.meat() : looks.plants()), eyes = one(r, looks.eyes());
+        for (double at : body.legs()) put(worn, lookup, leg, at, 90, size, legs);
+        for (double at : body.arms()) put(worn, lookup, arm, at, 95, size, arms);
+        if (body.sea()) put(worn, lookup, "fin_flipper", 0.6, 100, size, PartShape.DEFAULT);
+        put(worn, lookup, mouth, 1, 0, looks.mouth() * size, PartShape.DEFAULT);
+        put(worn, lookup, eyes, 0.95, 50, looks.eye() * size, PartShape.DEFAULT);
+        return new Genome(Genome.CURRENT_FORMAT, id, name, WildDesigns.WILD, spine, body.length() * size, worn, Coats.ALL.get(0), 1, 0, body.build());
     }
 
-    /**
-     * Colours for where it lives. A plant eater is its ground's colour, a shade off so it can still be seen, with
-     * its belly the colour of what lies among it. A hunter is dark, in the hue of the rock, the ground or the haze, and
-     * wears the planet's own signal colour: the opposite of its sky, which stands out against it.
-     */
-    static Paint coat(PlanetRecipe planet, Native who, Paint natural, Random r) {
+    private static void put(List<PartPlacement> to, PartLookup lookup, String id, double at, double angle, double scale, PartShape shape) {
+        PartDefinition d = part(lookup, id);
+        if (d != null) to.add(new PartPlacement(d.id(), at, angle, Vec3.ZERO, Math.max(0.5, Math.min(1.5, scale)), d.slot() != PartSlot.MOUTH, shape));
+    }
+
+    private static double around(Random r, double middle, double spread) {
+        return middle + (r.nextDouble() * 2 - 1) * spread;
+    }
+
+    private static PartDefinition part(PartLookup lookup, String id) {
+        return lookup.get("primordia:" + id).orElse(null);
+    }
+
+    /** With this part too, if the body has room for it; one for the back goes at {@code back}. */
+    static Genome with(Genome g, PartDefinition part, double back, PartLookup lookup) {
+        if (part == null) return g;
+        PartPlacement p = GenomeEdits.defaultPlacement(part, g);
+        List<PartPlacement> parts = new ArrayList<>(g.parts());
+        parts.add(p.seg() > 0.3 && p.seg() < 0.7 ? GenomeEdits.withSeg(p, back) : p);
+        Genome more = g.withParts(parts);
+        return WildDesigns.sound(more, lookup) ? more : g;
+    }
+
+    /** Its colours: the planet's species share out {@link Coats}, each one that shows up on the ground it lives on. */
+    static Paint coat(PlanetRecipe planet, Native who) {
+        List<Native> all = of(planet);
+        List<Integer> grounds = all.stream().map(n -> GroundTints.of(ground(planet, n.home()))).toList();
+        return Coats.deal(planet.seed(), grounds).get(all.indexOf(who));
+    }
+
+    private static String ground(PlanetRecipe planet, int home) {
         List<Dressing> all = new ArrayList<>();
         if (planet.script().dressing() != null) all.add(planet.script().dressing());
         planet.script().regions().forEach(region -> all.add(region.dressing()));
-        Dressing here = who.home() >= 0 && who.home() < all.size() ? all.get(who.home()) : null;
-        String top = here == null || here.top().isEmpty() ? planet.palette().surface() : here.top();
-        String among = here == null || here.patches().isEmpty() ? planet.palette().under() : here.patches().get(0).block();
-        float[] ground = Climate.rgbToHsb(GroundTints.of(top)), rock = Climate.rgbToHsb(GroundTints.of(planet.palette().rock()));
-        float[] signal = signal(planet);
-        float off = (r.nextFloat() - 0.5f) * 0.05f;
-        if (who.role() == Role.SWIMMER) { // the sea's own blue-greens, dark above and pale below
-            float hue = 0.45f + 0.2f * r.nextFloat();
-            return new Paint(WildDesigns.hsb(hue, 0.5f, 0.42f), WildDesigns.hsb(hue, 0.18f, 0.82f), WildDesigns.hsb(signal[0], signal[1], signal[2]), natural.pattern());
-        }
-        if (who.role() == Role.PREY) {
-            float v = ground[2] > 0.5f ? ground[2] * 0.76f : Math.min(0.85f, ground[2] * 1.3f + 0.14f);
-            int base = WildDesigns.hsb(turn(ground[0] + off), Math.min(0.8f, ground[1] * 0.95f), v);
-            int belly = Climate.mix(GroundTints.of(among), 0xF2EAD8, 0.35f);
-            return new Paint(base, belly, WildDesigns.hsb(turn(ground[0] + off), Math.min(1, ground[1] + 0.1f), v * 0.42f), natural.pattern());
-        }
-        // Rock, ground or haze by turns, so a planet's hunters are not one colour. Dark on bright ground; on dark ground
-        // paler, so it isn't lost against it.
-        float[] from = switch (Math.floorMod(who.index() / 2 + (int) (planet.seed() >>> 9), 3)) {
-            case 0 -> rock;
-            case 1 -> ground;
-            default -> Climate.rgbToHsb(planet.fogColor());
-        };
-        float v = ground[2] > 0.42f ? 0.26f + r.nextFloat() * 0.14f : 0.5f + r.nextFloat() * 0.14f;
-        int base = WildDesigns.hsb(turn(from[0] + off), Math.min(0.6f, from[1] * 0.8f + 0.12f), v);
-        int side = Climate.mix(base, GroundTints.of(top), 0.35f);
-        String[] marks = WildDesigns.SIGNAL_PATTERNS;
-        return new Paint(base, side, WildDesigns.hsb(signal[0], signal[1], signal[2]), marks[r.nextInt(marks.length)]);
-    }
-
-    /** The loud colour a planet's creatures share: across the wheel from its sky, or any one where the sky has none. */
-    static float[] signal(PlanetRecipe planet) {
-        float[] sky = Climate.rgbToHsb(planet.skyColor());
-        if (sky[1] < 0.15f) return WildDesigns.SIGNALS[(int) Math.floorMod(planet.seed() >> 7, (long) WildDesigns.SIGNALS.length)];
-        return new float[]{turn(sky[0] + 0.5f), 0.82f, 0.95f};
-    }
-
-    private static float turn(float hue) {
-        return hue - (float) Math.floor(hue);
+        Dressing here = home >= 0 && home < all.size() ? all.get(home) : null;
+        return here == null || here.top().isEmpty() ? planet.palette().surface() : here.top();
     }
 }

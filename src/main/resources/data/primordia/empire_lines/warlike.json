@@ -1,0 +1,19 @@
+{
+  "sets": [
+    {"say": "greet_first", "temperament": ["warlike"], "lines": ["You fly into the space of {empire} and live. That is our greeting. Who are you?", "A new banner. {empire} wonders: can {town} fight?", "Speak, stranger. The strong are heard here; the weak are not."]},
+    {"say": "greet", "temperament": ["warlike"], "mood": ["warm", "pleased"], "lines": ["{player}! A warrior we respect. Speak.", "{town}. You have earned your place at our fire.", "Good. Someone worth talking to."]},
+    {"say": "greet", "temperament": ["warlike"], "mood": ["wary"], "lines": ["{town}. We have not yet seen you fight.", "Speak, {player}. Show us you have a spine.", "We measure everyone. Your measure is not yet taken."]},
+    {"say": "greet", "temperament": ["warlike"], "mood": ["cold", "hostile"], "lines": ["{town}. Our war parties ask about you.", "You try our patience, {player}. We have little.", "Talk fast. We would rather be sharpening blades."]},
+    {"say": "greet", "temperament": ["warlike"], "mood": ["afraid"], "lines": ["{player}. You have beaten us, and we honour strength. What do you want?", "The victor calls. We listen, {town}.", "We know when we face a better fighter. Speak."]},
+    {"say": "greet", "temperament": ["warlike"], "regard": "liked", "lines": ["A conqueror! At last, someone in {town} who understands how the galaxy works.", "{player}, you take what you want. We respect that."]},
+    {"say": "greet", "temperament": ["warlike"], "regard": "disliked", "lines": ["{town} is soft, they say. Prove them wrong.", "You would rather tend than take, {player}. We find that hard to respect."]},
+    {"say": "farewell", "temperament": ["warlike"], "lines": ["Fight well, {player}.", "Go. Win something.", "Until the next battle, or the next bargain."]},
+    {"say": "gift", "temperament": ["warlike"], "lines": ["Tribute, freely given? We accept. It speaks well of {town}.", "A gift. We prefer to take, but it raises you in our eyes."]},
+    {"say": "war", "temperament": ["warlike"], "lines": ["At last! We feared {town} had no fight in it. Come, then!", "War! Good. Our blades were getting dull."]},
+    {"say": "refused", "temperament": ["warlike"], "lines": ["No. Earn it.", "We give nothing to those who have not proven themselves."]},
+    {"say": "ask_self", "temperament": ["warlike"], "lines": ["We respect one thing: strength. Beat our war parties and we think more of you, not less.", "We are quick to anger and quicker to war. Those who stand up to us, we honour."]},
+    {"say": "demand_refused", "temperament": ["warlike"], "lines": ["You threaten us? With that? Come back with victories.", "Ha! {town} demands. We have fought bigger and laughed louder. You insult us."]},
+    {"say": "opening_proud", "temperament": ["warlike"], "lines": ["Good! You speak like someone who means to matter. We like that.", "Pride. At last, a greeting with teeth."]},
+    {"say": "opening_warm", "temperament": ["warlike"], "lines": ["Soft words. We had hoped for more spine from {town}.", "You greet us like a merchant. Disappointing."]}
+  ]
+}
