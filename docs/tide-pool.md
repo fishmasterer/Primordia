@@ -79,10 +79,14 @@ it for a whole awake stretch.
 
 **Parts-based minds.** Every swimmer acts by the parts it wears, so a datapack that gives one a part changes how it
 plays: a spark gland zaps a Spawnling it is on (half a heart and a 1-second slow, 8-second recharge), an ink sac puffs
-ink when bitten (Spawnlings close by are blinded 2 seconds), back spikes prick a Spawnling that bites it (half a heart),
-jet fins and cilia change its speed, and cilia sharpen its turns.
+ink when bitten (Spawnlings close by are blinded 2 seconds), back spikes prick a Spawnling that bites it from above
+(half a heart; a bite from below or the front is clean, so a Shellmite is still cheap for anyone who comes at its
+belly), jet fins and cilia change its speed, and cilia sharpen its turns. Each kind's mind (flocking, the won't-attack
+flags, its sleep cycle) is data on the kind, but kinds are still a fixed list: datapacks can change a swimmer's parts,
+not add new kinds yet.
 
-At most two pure hazards (Pebbleshells, Popbladders) live around one Spawnling, and the nearby cap rises by one more
+At most two pure hazards (Pebbleshells, Popbladders) live around one Spawnling, a Linkworm's chain is cut short to fit
+the room left under the cap, and the nearby cap rises by one more
 at step 3.
 
 **Fears.** Each kind has a list of what it fears, as data (`MicroSwimmers.Kind.fears`: zap, poison, mouths,

@@ -201,6 +201,21 @@ public final class TidePoolLife {
     public static final float WILD_SPIKE = 1f, WILD_ZAP = 1f;
     public static final int WILD_ZAP_STUN = 20;
 
+    /**
+     * Whether a biter is pricked by a wild swimmer's back spikes. Spikes are on its back, as Spore's are: only a bite
+     * that comes from above its middle is pricked, so a bite from below or from the front is clean ({@code biterY} and
+     * {@code middleY} are the biter's and the swimmer's middle heights).
+     */
+    public static boolean spikesPrick(double biterY, double middleY) {
+        return biterY > middleY;
+    }
+
+    /** Linkworm segments that fit in {@code room} places, between {@link #LINK_MIN} and the rolled count; 0 if fewer than the minimum fit. */
+    public static int linkSegments(int rolled, int room) {
+        int n = Math.min(rolled, room);
+        return n < LINK_MIN ? 0 : n;
+    }
+
     /** A Linkworm's speed, as a multiple of its kind's, with this many segments lost. */
     public static double linkSpeed(int lost) {
         return 1 + LINK_SPEED_PER_SEGMENT * Math.max(0, lost);

@@ -515,8 +515,8 @@ public class MicroSwimmer extends CreatureEntity {
         // A friend biting a Leechling off your back knocks it loose.
         if (hurt && isLatched()) Leeches.letGo(this, true);
         if (hurt && !level().isClientSide && source.getEntity() instanceof ServerPlayer bp && TidePool.isSpawnling(bp)) {
-            // Parts-based: spikes prick a Spawnling that bites, an ink sac puffs a cloud that blinds it a moment.
-            if (spiked && source.getDirectEntity() == bp) bp.hurt(damageSources().source(net.minecraft.world.damagesource.DamageTypes.THORNS), dev.primordia.core.tidepool.TidePoolLife.WILD_SPIKE);
+            // Parts-based: back spikes prick a Spawnling that bites from above (from below or the front is clean), an ink sac puffs a cloud that blinds it a moment.
+            if (source.getDirectEntity() == bp) prick(bp);
             if (inks && tickCount >= inkReady) wildInk();
         }
         // A bitten Glimmerfry that lives darts away from whatever bit it, so a school has to be chased down.
@@ -527,6 +527,13 @@ public class MicroSwimmer extends CreatureEntity {
             hurtMarked = true;
         }
         return hurt;
+    }
+
+    /** Its back spikes prick a biter that came at it from above; returns whether they did (a bite from below or the front is clean). */
+    public boolean prick(Player biter) {
+        if (!spiked || !dev.primordia.core.tidepool.TidePoolLife.spikesPrick(biter.getY() + biter.getBbHeight() / 2, getY() + getBbHeight() / 2)) return false;
+        biter.hurt(damageSources().source(net.minecraft.world.damagesource.DamageTypes.THORNS), dev.primordia.core.tidepool.TidePoolLife.WILD_SPIKE);
+        return true;
     }
 
     /** Ticks a fed hunter leaves other micro-swimmers alone. */
@@ -1071,7 +1078,10 @@ public class MicroSwimmer extends CreatureEntity {
             }
             if (kind == Kind.GULPER && p.position().distanceTo(Vec3.atCenterOf(b)) < MicroSwimmers.SPAWN_MAX) continue;
             if (kind == Kind.LINKWORM) {
-                spawnLinkworm(level, Vec3.atCenterOf(b), dev.primordia.core.tidepool.TidePoolLife.LINK_MIN + jr.nextInt(dev.primordia.core.tidepool.TidePoolLife.LINK_MAX - dev.primordia.core.tidepool.TidePoolLife.LINK_MIN + 1));
+                // Head plus segments never pass the cap.
+                int segs = dev.primordia.core.tidepool.TidePoolLife.linkSegments(dev.primordia.core.tidepool.TidePoolLife.LINK_MIN
+                        + jr.nextInt(dev.primordia.core.tidepool.TidePoolLife.LINK_MAX - dev.primordia.core.tidepool.TidePoolLife.LINK_MIN + 1), cap - near.size() - 1);
+                if (segs > 0) spawnLinkworm(level, Vec3.atCenterOf(b), segs);
                 return;
             }
             int group = Math.max(1, Math.min(MicroSwimmers.groupSize(kind, jr), cap - near.size()));

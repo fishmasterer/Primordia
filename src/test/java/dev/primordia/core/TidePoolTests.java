@@ -467,6 +467,11 @@ public final class TidePoolTests {
         check("Pebbleshells, Popbladders and Seeplings never attack", harmless);
         check("pure hazards are kept out of the threats", dev.primordia.core.tidepool.MicroSwimmers.Kind.PEBBLESHELL.hazard() && dev.primordia.core.tidepool.MicroSwimmers.Kind.POPBLADDER.hazard()
                 && !dev.primordia.core.tidepool.MicroSwimmers.Kind.PEBBLESHELL.threat() && dev.primordia.core.tidepool.MicroSwimmers.MAX_HAZARDS == 2);
+        // Spikes are positional, and a Linkworm never passes the cap (design review of PR 519).
+        check("back spikes prick a bite from above and spare one from below", dev.primordia.core.tidepool.TidePoolLife.spikesPrick(2.0, 1.5)
+                && !dev.primordia.core.tidepool.TidePoolLife.spikesPrick(1.0, 1.5) && !dev.primordia.core.tidepool.TidePoolLife.spikesPrick(1.5, 1.5));
+        check("a Linkworm's segments are clamped to the room left", dev.primordia.core.tidepool.TidePoolLife.linkSegments(6, 5) == 5
+                && dev.primordia.core.tidepool.TidePoolLife.linkSegments(6, 9) == 6 && dev.primordia.core.tidepool.TidePoolLife.linkSegments(6, 3) == 0);
         // The sleeper.
         var lurk = dev.primordia.core.tidepool.MicroSwimmers.Kind.LURKJAW.mind();
         check("the Lurkjaw sleeps on a cycle", lurk.sleeps() && !lurk.asleepAt(0) && lurk.asleepAt(lurk.awakeTicks()) && !lurk.asleepAt(lurk.awakeTicks() + lurk.asleepTicks()));

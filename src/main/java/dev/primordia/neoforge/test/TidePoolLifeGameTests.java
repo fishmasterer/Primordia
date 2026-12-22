@@ -229,4 +229,26 @@ public final class TidePoolLifeGameTests {
             done(helper, p);
         });
     }
+    /** Back spikes prick a Spawnling that bites a Shellmite from above (design review of PR 519). */
+    @GameTest(template = "floor", batch = "tide_pool_life")
+    public static void aShellmitesSpikesPrickABiteFromAbove(GameTestHelper helper) {
+        pool(helper, 5);
+        MicroSwimmer mite = micro(helper, Kind.SHELLMITE, new Vec3(3.5, 1.0, 3.5));
+        mite.setNoAi(true);
+        ServerPlayer p = spawnling(helper, 2, new Vec3(3.5, 2.6, 3.5));
+        // (A fresh mock player is spawn-protected, so what follows a bite is tested, not the damage itself.)
+        helper.assertTrue(mite.prick(p), "A bite from above is pricked");
+        done(helper, p);
+    }
+
+    /** A bite from below a Shellmite is clean: it keeps its old price for anyone who learns it. */
+    @GameTest(template = "floor", batch = "tide_pool_life")
+    public static void aBiteFromBelowAShellmiteIsClean(GameTestHelper helper) {
+        pool(helper, 5);
+        MicroSwimmer mite = micro(helper, Kind.SHELLMITE, new Vec3(3.5, 2.2, 3.5));
+        mite.setNoAi(true);
+        ServerPlayer p = spawnling(helper, 2, new Vec3(3.5, 1.0, 3.5));
+        helper.assertTrue(!mite.prick(p), "A bite from below is clean");
+        done(helper, p);
+    }
 }
