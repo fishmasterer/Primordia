@@ -1,0 +1,18 @@
+{
+  "sets": [
+    {"say": "greet_first", "temperament": ["warden"], "lines": ["You come from a living world. Good. We are {empire}, and we keep such worlds. Does {town}?", "A new people. We will judge you by the planets you leave behind you. We are {empire}.", "Greetings. Tread lightly out here, {town}; some of us are watching."]},
+    {"say": "greet", "temperament": ["warden"], "mood": ["warm", "pleased"], "lines": ["{player}. The worlds you touch grow greener. Be welcome.", "{town}, friend of living things. Speak.", "It is good to hear from someone who plants more than they cut."]},
+    {"say": "greet", "temperament": ["warden"], "mood": ["wary"], "lines": ["{town}. We have not yet seen how you treat a world.", "Speak, {player}. We are watching your colonies with interest.", "We reserve judgement. Planets tell the truth in time."]},
+    {"say": "greet", "temperament": ["warden"], "mood": ["cold", "hostile"], "lines": ["{town}. We have seen what you leave behind.", "The herds remember you, {player}, and so do we.", "Speak, despoiler."]},
+    {"say": "greet", "temperament": ["warden"], "mood": ["afraid"], "lines": ["{player}. Please. Whatever you want, do not take it out on the worlds.", "We cannot stop you, {town}. We can only ask you to be gentle.", "Spare the living planets and name your price."]},
+    {"say": "greet", "temperament": ["warden"], "regard": "liked", "lines": ["A warden's heart! {town} understands that a world is a trust, not a prize.", "{player}, you keep what you find alive. We are kin in that."]},
+    {"say": "greet", "temperament": ["warden"], "regard": "disliked", "lines": ["{town} conquers. Conquerors leave ash. We are wary.", "You take, {player}. We have seen where taking ends."]},
+    {"say": "farewell", "temperament": ["warden"], "lines": ["Leave each world better than you found it.", "Go gently, {player}.", "May your planets stay green."]},
+    {"say": "gift", "temperament": ["warden"], "lines": ["A gift from the growing things of your worlds. We are grateful; it speaks well of {town}.", "Freely given, as the land gives. Our regard for you deepens."]},
+    {"say": "war", "temperament": ["warden"], "lines": ["So you would burn us too. We will defend what lives.", "War. The worlds will suffer for your pride, {town}."]},
+    {"say": "refused", "temperament": ["warden"], "lines": ["No. Show us greener worlds first.", "Not while we doubt how you treat the living."]},
+    {"say": "ask_self", "temperament": ["warden"], "lines": ["We keep worlds alive. Raise a planet toward life and we honour you. Strip one, or carry off its herds, and we do not forgive.", "Every living world is in our care, whether it knows it or not. Judge us by that, as we judge you."]},
+    {"say": "call_anger", "temperament": ["warden"], "lines": ["{player}. We saw what {town} did to that world. It was wrong, and it has cost you dearly with us.", "A living world is poorer today because of {town}. We will not look away from that."]},
+    {"say": "call_thanks", "temperament": ["warden"], "lines": ["{player}, a world is more alive today because of {town}. We saw. We honour you for it.", "Green where there was dust. {town} did that. Our regard for you grows with it."]}
+  ]
+}

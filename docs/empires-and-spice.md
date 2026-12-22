@@ -115,6 +115,41 @@ chart a star, bring down Corsairs, meet an empire. A job never expires and is re
 town offers three too, from the galaxy map at your home star. Raising a world, healing its wildlife, fetching a
 creature and escorting a ship are written and off (`Kind.live`) until those are in the game.
 
+## Talking with empires
+
+A hail is a conversation (`core/voyage/talk`, `voyage/Talks`, `client/HailScreen`). Everything that could be done at a
+hail before can still be done, by the same acts and the same server checks; the talk is built round them.
+
+- **The speaker** stands on the left, alive, in one of six moods: pleased, warm, wary, cold, hostile, afraid
+  (`TalkRules.mood`: from the stance, the standing, what was just done, and whether your town is the stronger). The
+  mood shows in its eyes and how it stands, in the lights of the room, and in what it says. From orbit you see the
+  bridge of one of their ships; at a Trade Post, their city. Their colour and a mark made from their name are on both.
+- **It speaks.** A line for each occasion (`Say`): greeting, each topic, each thing done or refused, each answer and
+  each hail of theirs. Lines are data, `data/<ns>/empire_lines/*.json`: each file is a list of sets, a set names an
+  occasion and may name temperaments, moods, stances and whether the speaker likes the pilot's philosophy. The sets
+  that name the most are chosen first; the same line is never said twice running. The mod has 525 lines, with every
+  temperament in its own voice. **Nothing is said that the rules don't back**: an occasion that claims your standing
+  rose or fell is only spoken when it did (`TalkRules.honest`), and a test reads every line for such claims.
+- **First words.** The first time your town speaks to an empire it chooses how: friendly, proud or plain. Each
+  temperament feels that in its own way (`greet_warm` and `greet_proud` in its `deeds`).
+- **Topics** on the right: Trade (the board; the local spice is bought on its own row), Jobs, Diplomacy (pact,
+  embassy, alliance, a lent ship, a star, a demand, war and peace; each says what it does and why it is refused), the
+  Shipyard, and Ask.
+- **Ask** them about their people (what they honour and what they don't forgive, from their temperament), their
+  neighbours and how they stand with each, their wars and treaties, what they crave, and where their stars are, which
+  puts their home and their three nearest stars on your town's map as stars not yet flown to.
+- **Standing you can read.** Under the speaker: the meter, with marks where a pact, an alliance, peace or war lie, a
+  line saying how far the next one is, and what they last heard of your town. They remember the last eight things
+  that moved them, each with its day and what it moved.
+- **They hail you** (`Calls`): on first flying into their space; to thank or blame your town for a deed they heard
+  of (if it moved them by three or more); to ask your town to stand with them when another empire declares war on
+  them (a real choice: +8 with them and -8 with the attacker, or nothing); to say an ally has given you a star; to
+  ask for peace; and **before they declare war**. An empire now warns a town when its standing comes within 15 of
+  the meter at which it declares, and declares no sooner than the day after. A hail waits as a line on the HUD and is
+  answered with the galaxy map key, or from the map at a helm. It never opens by itself, never comes while you are
+  offline, and lapses after three days. At most four wait, one from each empire, the gravest kept.
+- A hail answered from afar is talk only: trade, jobs and agreements still need their star or their Trade Post.
+
 ## The Gloam
 
 - They keep their seventh of the galaxy and never settle or take a star. A pilot at war with them who orbits a star by

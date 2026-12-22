@@ -1,0 +1,56 @@
+{
+    DataVersion: 1,
+    Boards: {},
+    Calls: {
+        "0d6d78e8-0e8c-457d-a41a-cd6dc0cfa001": [
+            {
+                Arg: "primordia:korrund",
+                Day: 4L,
+                Delta: 0,
+                Empire: "primordia:vashti",
+                Kind: "plea"
+            },
+            {
+                Arg: "world_raised",
+                Day: 5L,
+                Delta: 8,
+                Empire: "primordia:tessellate",
+                Kind: "thanks"
+            }
+        ]
+    },
+    Contacts: {},
+    Dealt: {},
+    Deeds: {},
+    Demands: {},
+    Embassies: [],
+    Heard: {
+        "ff82ba62-fdee-4944-b374-16cdac4414b1|primordia:vashti": [
+            {
+                Day: 3L,
+                Delta: 2,
+                What: "greet_warm"
+            },
+            {
+                Day: 5L,
+                Delta: 4,
+                What: "gift"
+            }
+        ]
+    },
+    Land: {},
+    Lent: [],
+    Marks: {
+        "greet|ff82ba62-fdee-4944-b374-16cdac4414b1|primordia:vashti": 3L,
+        "tone|ff82ba62-fdee-4944-b374-16cdac4414b1|primordia:vashti": 3L,
+        "warn|ff82ba62-fdee-4944-b374-16cdac4414b1|primordia:korrund": 6L
+    },
+    Pacts: {},
+    Raided: {},
+    ShipLost: {},
+    StarGifts: [],
+    Told: {
+        "ff82ba62-fdee-4944-b374-16cdac4414b1": [I; 12, 40, 41]
+    },
+    Wins: {}
+}

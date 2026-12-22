@@ -12,7 +12,9 @@
   "cools": [],
   "deeds": {
     "rare_gift": 4,
-    "visit": 2
+    "visit": 2,
+    "greet_warm": 3,
+    "greet_proud": -1
   },
   "titles": [
     "Revel",
