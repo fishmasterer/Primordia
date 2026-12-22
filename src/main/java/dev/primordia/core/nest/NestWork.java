@@ -1,7 +1,6 @@
 package dev.primordia.core.nest;
 
 import dev.primordia.core.job.DayRoutine;
-import dev.primordia.core.job.JobCatalogue;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.core.tribe.TribeRules;
 
@@ -18,8 +17,8 @@ import java.util.UUID;
 public final class NestWork {
     private NestWork() {}
 
-    /** The roles that do something so far, in {@link NestRoles#ALL} order; the rest open with their own step. */
-    public static final List<String> WORKING = List.of(Roles.GUARD, JobCatalogue.HAULER, Roles.GATHERER, Roles.HUNTER, Roles.BUILDER);
+    /** The roles a resident can work at: all of them. */
+    public static final List<String> WORKING = NestRoles.ALL;
 
     /** Food points a working resident eats each dawn: what a tribe member does. */
     public static final int MEAL = TribeRules.UPKEEP_PER_MEMBER;

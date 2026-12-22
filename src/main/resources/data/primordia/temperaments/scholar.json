@@ -1,0 +1,23 @@
+{
+  "name": "Scholar",
+  "common": true,
+  "start": 0,
+  "gifts": 0.75,
+  "drift": 1,
+  "war_at": -60,
+  "declares_at": -60,
+  "fights": false,
+  "brokers": false,
+  "bored_after": 0,
+  "cools": [],
+  "deeds": {
+    "chart_star": 2,
+    "survey_species": 2
+  },
+  "titles": [
+    "Archive",
+    "Institute",
+    "Lyceum"
+  ],
+  "blurb": "They collect maps and creatures. Chart stars and survey species, and they will hear of it."
+}

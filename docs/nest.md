@@ -86,3 +86,20 @@ https://claude.ai/artifact/BYR5hSsrvKFkVpKR7vAvM6). Built in steps; this file gr
   (`tools/art/make_nest_looks.py`, which also draws them side by side). `client/NestRing` reads the ground's size from it
   and draws motes along the edge while you hold the Bone Whistle or have a Nest screen open.
 - A Straw Bed is crafted from three wheat over three sticks.
+
+## The Scout, the Healer and long service
+
+- `core/nest/NestScouting` and `nest/NestScouts`: a fed Scout brings at most one lead each dawn, chosen from what was
+  seen round the Nest while it was loaded (a wild herd nest or creature of a species you haven't met, a Fossil, an
+  alpha, a herd). It prefers another kind than last time and never repeats one of its last eight places. Coming within
+  24 blocks follows it, which counts for level 5 and pays nothing. The lead stays on the Nest tab until followed or
+  replaced.
+- With a Scout at the home Nest a raid is announced three times earlier and comes from one side, which it names.
+- A Healer (`NestGoals.HealGoal`) goes to the owner's downed and then hurt creatures in the ground. While a fed one
+  lives there every egg its owner set down in the ground is warm (`NestCare.healerWarms`), and with nobody hurt it sits
+  by one.
+- `core/nest/NestService`: ten fed days in a role make a creature Seasoned there, one more pip and a little skill for
+  good; a creature with three pips gets a fourth, drawn as three with a light in them. The days are saved on the creature
+  (`CreatureRecord.NestLife.days`). The dawn pay counts them in `NestYard.served`, also for a Nest nobody is near, and
+  `NestJobs.credit` hands them over when it is loaded. Rate a creature with `NestJobs.ratings` or `Row.ratings`, never
+  the bare body, where its service should count.

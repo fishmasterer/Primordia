@@ -26,7 +26,6 @@ import java.util.stream.Stream;
  * <pre>
  *   save-corpus/&lt;release&gt;/world/primordia_*.snbt   the tag each world file's loader receives
  *   save-corpus/&lt;release&gt;/player.snbt               a player's neoforge:attachments tag
- *   save-corpus/&lt;release&gt;/chunk.snbt                a chunk's, for a chunk of a generated planet
  *   save-corpus/&lt;release&gt;/creatures/&lt;state&gt;.snbt    a whole saved creature in that state (see {@link #checkEntities})
  * </pre>
  * Every file must load with no decode error, no NEWER version, and keep every field: loading and saving again must
@@ -92,24 +91,24 @@ public final class SaveCorpus {
                 }
             }
         }
-        checkAttachments(set.resolve("player.snbt"), SaveFiles.PLAYER, problems);
-        checkAttachments(set.resolve("chunk.snbt"), SaveFiles.CHUNK, problems);
-        return problems;
-    }
-
-    private static void checkAttachments(Path file, java.util.Map<String, SaveFiles.PlayerFile> known, List<String> problems) throws Exception {
-        if (Files.exists(file)) {
-            CompoundTag all = read(file);
+        Path player = set.resolve("player.snbt");
+        if (Files.exists(player)) {
+            CompoundTag all = read(player);
             for (String id : all.getAllKeys()) {
-                SaveFiles.PlayerFile pf = known.values().stream()
+                SaveFiles.PlayerFile pf = SaveFiles.PLAYER.values().stream()
                         .filter(x -> SaveFiles.attachmentId(x.name()).equals(id)).findFirst().orElse(null);
                 if (pf == null) {
-                    problems.add(id + ": not a known attachment (add it to SaveFiles)");
+                    problems.add(id + ": not a known player attachment (add it to SaveFiles)");
                     continue;
                 }
                 checkPlayer(pf, all.get(id), problems);
             }
         }
+        for (SaveFiles.PlayerFile cf : SaveFiles.CHUNK.values()) {
+            Path chunk = set.resolve("chunks").resolve(cf.name() + ".snbt");
+            if (Files.exists(chunk)) checkPlayer(cf, read(chunk), problems);
+        }
+        return problems;
     }
 
     private static void checkWorld(SaveFiles.WorldFile wf, CompoundTag saved, HolderLookup.Provider provider, List<String> problems) {

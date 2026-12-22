@@ -178,17 +178,14 @@ public final class Galaxies {
 
     /** The stars this pilot's team knows, for {@link Jumps#chart}. The rest of the galaxy is never sent. */
     static CompoundTag chart(ServerPlayer p) {
-        return chart(galaxy(p.server), at(p), orbiting(p).isPresent(), known(p), Data.get(p.server).first);
+        return chart(galaxy(p.server), at(p), orbiting(p).isPresent(), known(p), Data.get(p.server).first, EmpireRealms.holders(p.server));
     }
 
-    private static CompoundTag chart(Galaxy g, Star at, boolean orbit, Map<Integer, Charting.State> known, Map<Integer, First> firsts) {
+    private static CompoundTag chart(Galaxy g, Star at, boolean orbit, Map<Integer, Charting.State> known, Map<Integer, First> firsts, Map<Integer, String> owners) {
         CompoundTag t = new CompoundTag();
         t.putDouble("Radius", g.radius());
         t.putInt("At", at.address());
         t.putBoolean("Orbit", orbit);
-        Map<String, Integer> bearings = new TreeMap<>();
-        Empires.all().forEach((id, e) -> { if (!e.core()) bearings.put(id, e.angle()); });
-        Map<Integer, String> owners = g.empireStars(bearings);
         String gloam = Empires.core().map(Map.Entry::getKey).orElse("");
         ListTag list = new ListTag();
         new TreeMap<>(known).forEach((address, state) -> {
@@ -249,7 +246,16 @@ public final class Galaxies {
     /** Loads the mod's own planets and empires, which a world would have brought. */
     public static void devContent() {
         Planets.REGISTRY.load(devRead("planets", Planets.CODEC, "hush", "selke", "the_end", "scald", "brumal", "verdance", "loft", "fallow", "kiln"));
+        dev.primordia.core.voyage.Temperament.REGISTRY.load(devRead("temperaments", EmpireRealms.TEMPERAMENT, "builder", "devout", "envoy", "hoarder", "minstrel", "scholar", "trader", "warden", "warlike")
+                .entrySet().stream().collect(java.util.stream.Collectors.toMap(e -> e.getKey().substring(10), Map.Entry::getValue)));
         Empires.REGISTRY.load(devRead("empires", Empires.CODEC, "gloam", "korrund", "lumen", "tessellate", "vashti"));
+        // Every part too, so a generated empire's people can be made.
+        try (var files = java.nio.file.Files.list(net.neoforged.fml.ModList.get().getModFileById(dev.primordia.neoforge.Primordia.MODID).getFile().findResource("data", "primordia", "parts"))) {
+            String[] names = files.map(f -> f.getFileName().toString()).filter(f -> f.endsWith(".json")).map(f -> f.substring(0, f.length() - 5)).toArray(String[]::new);
+            dev.primordia.neoforge.data.PartDataLoader.INSTANCE.accept(devRead("parts", dev.primordia.neoforge.data.GenomeCodecs.PART_JSON, names), java.util.List.of());
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
     }
 
     private static <T> Map<String, T> devRead(String folder, com.mojang.serialization.Codec<T> codec, String... names) {
@@ -265,9 +271,18 @@ public final class Galaxies {
         return out;
     }
 
+    static Galaxy devGalaxy() {
+        return Galaxy.generate(42, Galaxy.DEFAULT_SIZE);
+    }
+
+    /** The star {@link #devChart} has its ship in orbit of. */
+    public static int devLast() {
+        return devChart(true).getCompound("Galaxy").getInt("At");
+    }
+
     /** A made-up team's map: a level 3 drive and a dozen stars charted, on the ground at home or in orbit further out. */
     public static CompoundTag devChart(boolean orbit) {
-        Galaxy g = Galaxy.generate(42, Galaxy.DEFAULT_SIZE);
+        Galaxy g = devGalaxy();
         Set<Integer> charted = new TreeSet<>(Set.of(2, 3));
         Star last = g.role(Star.Role.NEAR);
         Map<Integer, First> firsts = new TreeMap<>(Map.of(2, new First("Alex", 41), 3, new First("Steve", 44)));
@@ -294,11 +309,39 @@ public final class Galaxies {
         CompoundTag posts = new CompoundTag(), empires = new CompoundTag();
         Empires.all().forEach((id, e) -> e.posts().forEach(planet -> posts.putString(planet, id)));
         empires.put("Posts", posts);
+        Map<String, dev.primordia.core.voyage.Empire> all = new LinkedHashMap<>(Empires.all());
+        Map<Integer, String> land = EmpireRealms.devLand(g, 42, all);
+        if (orbit) land.putIfAbsent(last.address(), all.keySet().stream().filter(id -> id.startsWith(dev.primordia.core.galaxy.EmpireGen.ID)).findFirst().orElseThrow()); // someone to hail
+        java.util.UUID town = new java.util.UUID(3, 9);
+        for (int a : charted) if (g.role(Star.Role.NEAR).distance(g.star(a).orElseThrow()) < 30 && !land.containsKey(a)) land.put(a, dev.primordia.core.galaxy.EmpireLand.TOWN + town);
+        Map<Integer, Charting.State> known = Charting.known(g, charted, Charting.sight(3));
+        CompoundTag met = new CompoundTag(), teams = new CompoundTag();
+        all.forEach((id, e) -> {
+            if (!Empires.all().containsKey(id) && land.entrySet().stream().noneMatch(x -> x.getValue().equals(id) && known.containsKey(x.getKey()))) return;
+            CompoundTag one = EmpireRealms.describe(e, dev.primordia.core.galaxy.EmpireLand.of(land, id).size());
+            one.putBoolean("Met", e.angle() != 0 || e.core());
+            one.putInt("Meter", e.core() ? -100 : e.temperament().start() * 3);
+            one.putString("Stance", e.core() ? "WAR" : e.trait().equals("trader") ? "ALLIED" : "NEUTRAL");
+            met.put(id, one);
+        });
+        teams.put(dev.primordia.core.galaxy.EmpireLand.TOWN + town, EmpireRealms.team("Saltmere", town, dev.primordia.core.galaxy.EmpireLand.of(land, dev.primordia.core.galaxy.EmpireLand.TOWN + town).size()));
+        empires.put("Empires", met);
+        empires.put("Teams", teams);
+        net.minecraft.nbt.ListTag news = new net.minecraft.nbt.ListTag();
+        String[][] told = {{"WAR", "the Korrund Ascendancy", "the Vashti Exchange", ""}, {"STAR_SETTLED", "the Lumen Choir", "", last.name()}, {"STAR_TAKEN", "the Quoolan Dominion", "the Zemere Carnival", ""}};
+        for (String[] n : told) {
+            CompoundTag one = Empires.writeEvent(new dev.primordia.core.voyage.EmpirePolitics.Event(dev.primordia.core.voyage.EmpirePolitics.Kind.valueOf(n[0]), "primordia:korrund", "primordia:vashti", "", 12));
+            one.putString("NameA", n[1]);
+            one.putString("NameB", n[2]);
+            one.putString("Where", n[3]);
+            news.add(one);
+        }
+        empires.put("News", news);
         t.put("Empires", empires);
         CompoundTag scan = new CompoundTag();
         for (var r : dev.primordia.core.galaxy.StarPlanets.roll(last)) scan.put(r.id().dimension(), Landings.read(r, 0.4));
         t.put("Scan", scan);
-        t.put("Galaxy", chart(g, orbit ? last : g.home(), orbit, Charting.known(g, charted, Charting.sight(3)), firsts));
+        t.put("Galaxy", chart(g, orbit ? last : g.home(), orbit, known, firsts, land));
         return t;
     }
 

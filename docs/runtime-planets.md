@@ -96,7 +96,8 @@ and where, comes from the planet's seed. A vein stops at its chunk's edge.
 Each chunk of a generated planet carries a mark, saved inside the chunk itself, so the two can't disagree after a crash.
 (The brief asked for a separate world file for each planet.) The mark is set by any block change that someone or
 something they own caused, including an explosion or a machine. It is not set by what the planet does by itself: water
-finding its level, leaves falling, sand settling, grass spreading, wild creatures. If a change someone made spreads into
+finding its level, leaves falling, sand settling, grass spreading, wild creatures, or the ground turning with a
+colony's climate (`PlanetChanges.byItself`). If a change someone made spreads into
 the next chunk (a dam broken, lava let out), that chunk is kept too. A mark is never taken off, so a chunk where someone
 broke a block and put it back is kept.
 

@@ -108,7 +108,12 @@ public final class LookCard {
             if (known != null && !known.talent().isEmpty()) talentLine(known.talent()).ifPresent(lines::add);
             if (known != null && !known.wants().isEmpty()) lines.add(Component.translatable("primordia.look.rival_wants", known.wants()));
             // What it would be good at, wild ones too: the reason to befriend one creature over another (Nest system design).
-            if (known == null || known.rival().isEmpty()) good = c.genome().map(dev.primordia.neoforge.client.ui.WorkPips::best).orElse(List.of());
+            if (known == null || known.rival().isEmpty()) {
+                List<String> seasoned = known == null || known.seasoned().isEmpty() ? List.of() : List.of(known.seasoned().split(","));
+                good = c.genome().map(b -> dev.primordia.core.nest.NestRoles.shown(dev.primordia.core.nest.NestService.with(dev.primordia.neoforge.client.ui.WorkPips.of(b), seasoned))).orElse(List.of());
+                if (!seasoned.isEmpty()) lines.add(Component.translatable("primordia.look.seasoned", String.join(", ", seasoned.stream().map(dev.primordia.neoforge.client.ui.WorkPips::name).toList()))
+                        .withStyle(st -> st.withColor(dev.primordia.neoforge.client.ui.WorkPips.ON & 0xFFFFFF)));
+            }
             StatusBoard.Entry status = c.status();
             if (!status.isNone()) lines.add(statusLine(status));
             if (Screen.hasShiftDown()) {

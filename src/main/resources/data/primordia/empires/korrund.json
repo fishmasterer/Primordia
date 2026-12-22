@@ -6,5 +6,10 @@
   "craves": "skyanise",
   "posts": ["primordia:scald", "primordia:brumal"],
   "angle": 125,
-  "blurb": "A warlike people who start wars and respect only those who win them."
+  "blurb": "A warlike people who start wars and respect only those who win them.",
+  "favours": [
+    {"kind": "corsairs", "target": "far", "need": 2, "pay": 20, "standing": 8, "text": "Corsairs hunt round the far star. Bring down two. We will be watching."},
+    {"kind": "corsairs", "target": "far", "need": 4, "pay": 32, "standing": 10, "text": "Four more. We do not deal with a town that got lucky once."},
+    {"kind": "corsairs", "target": "near", "need": 5, "pay": 44, "standing": 12, "text": "Clear the near star of them and we will call you warriors."}
+  ]
 }

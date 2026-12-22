@@ -1,0 +1,16 @@
+{
+  "name": "Hoarder",
+  "common": false,
+  "start": -100,
+  "gifts": 0.5,
+  "drift": 0,
+  "war_at": -60,
+  "declares_at": -60,
+  "fights": false,
+  "brokers": false,
+  "bored_after": 0,
+  "cools": [],
+  "deeds": {},
+  "titles": [],
+  "blurb": ""
+}

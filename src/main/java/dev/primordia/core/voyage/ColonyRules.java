@@ -18,7 +18,7 @@ public final class ColonyRules {
 
     /** An outpost's plan is a village's: the ten lots round the square. */
     public static final int RINGS = 2;
-    /** Outposts of different towns stand at least this far apart. */
+    /** Colonies stand at least this far apart. */
     public static final int SPACING = 256;
     /** A teammate this close to the Outpost block is "there": colonists step out, ships refuel. */
     public static final int NEAR = 48;
@@ -45,7 +45,9 @@ public final class ColonyRules {
             case HOUSE -> "+1 lot a day and 2 more colonists";
             case MARKET -> "The route home carries 2 more lots a day";
             case GRANARY -> "Stores 32 lots instead of 8 while the route catches up";
-            case WORKSHOP -> "Opens the Ship Editor here, so you can refit away from home";
+            case WORKSHOP -> "The colony's Works: makes spice within 48 blocks of a spice vent, more on better land and beside a House. Opens the Ship Editor here";
+            case TEMPLE -> "The colony's Hall: +1 cheer for each House beside it, -1 for each Works beside it";
+            case WATCHTOWER -> "The colony's Turret: shoots at raiders. One halves what a raid can take, two stop it";
             default -> null;
         });
     }
@@ -72,8 +74,63 @@ public final class ColonyRules {
         return p.get((int) Math.floorMod(day + lot, (long) p.size()));
     }
 
-    public static int made(Outpost o) {
-        return BASE_LOTS + LOTS_PER_HOUSE * o.count(TownBuilding.HOUSE) + o.stage().lots;
+    /** Pairs of finished buildings of these kinds on plots that share a side. An avenue between them keeps them apart. */
+    static int beside(Outpost o, TownBuilding a, TownBuilding b) {
+        int n = 0;
+        for (TownBuilding.Placed p : o.buildings()) {
+            if (p.kind() != a || !p.done()) continue;
+            var next = p.plot().neighbours(RINGS);
+            for (TownBuilding.Placed q : o.buildings()) if (q.kind() == b && q.done() && next.contains(q.plot())) n++;
+        }
+        return n;
+    }
+
+    /** How the colony feels: a Hall is glad of Houses beside it and hates the noise of a Works. */
+    public static int cheer(Outpost o) {
+        return beside(o, TownBuilding.TEMPLE, TownBuilding.HOUSE) - beside(o, TownBuilding.TEMPLE, TownBuilding.WORKSHOP);
+    }
+
+    /** Below zero cheer a colony makes half as much. */
+    static int cheered(Outpost o, int made) {
+        return cheer(o) < 0 ? made / 2 : made;
+    }
+
+    /** Lots a day, on land at this level. */
+    public static int made(Outpost o, TerraRules.Stage stage) {
+        return Math.max(1, cheered(o, BASE_LOTS + LOTS_PER_HOUSE * o.count(TownBuilding.HOUSE) + stage.lots));
+    }
+
+    /** Works close enough to a vent to make spice. */
+    public static int fedWorks(Outpost o, List<int[]> vents) {
+        int n = 0;
+        for (TownBuilding.Placed p : o.buildings()) if (p.kind() == TownBuilding.WORKSHOP && p.done() && fed(o, p, vents)) n++;
+        return n;
+    }
+
+    private static boolean fed(Outpost o, TownBuilding.Placed p, List<int[]> vents) {
+        int half = dev.primordia.core.civ.CityPlan.PLOT / 2;
+        return Vents.reaches(vents, o.x() + p.plot().minX() + half, o.z() + p.plot().minZ() + half);
+    }
+
+    /**
+     * Spice a dawn: what the kin gather, and what each Works by a vent makes: 1, and 1 more for each level of the
+     * planet and for each House beside it.
+     */
+    public static int spice(Outpost o, Optional<Spice> spice, TerraRules.Stage stage, List<int[]> vents) {
+        int out = SpiceRules.gathers(spice, stage);
+        if (out == 0) return 0;
+        for (TownBuilding.Placed p : o.buildings()) {
+            if (p.kind() != TownBuilding.WORKSHOP || !p.done() || !fed(o, p, vents)) continue;
+            out += 1 + stage.ordinal();
+            var next = p.plot().neighbours(RINGS);
+            for (TownBuilding.Placed q : o.buildings()) if (q.kind() == TownBuilding.HOUSE && q.done() && next.contains(q.plot())) out++;
+        }
+        return cheered(o, out);
+    }
+
+    /** Spice the colony's store holds. */
+    public static int spiceRoom(Outpost o) {
+        return SpiceRules.STORE * (1 + o.count(TownBuilding.WORKSHOP));
     }
 
     public static int store(Outpost o) {
@@ -93,12 +150,14 @@ public final class ColonyRules {
     public record Day(int made, int sent, int waiting) {}
 
     /**
+     * @param stage    the planet's level
+     * @param awake    whether the planet can hold this colony now; asleep, it makes nothing, but the route still runs
      * @param days     dawns since the outpost last worked (it was unloaded, or the server was off): each one makes
      *                 lots, so being away costs nothing, but the route only runs today
      * @param homeRoom lots the chests at home have room for
      */
-    public static Day dawn(Outpost o, long days, int shipLots, int homeRoom) {
-        long want = Math.max(0, days) * made(o);
+    public static Day dawn(Outpost o, TerraRules.Stage stage, boolean awake, long days, int shipLots, int homeRoom) {
+        long want = awake ? Math.max(0, days) * made(o, stage) : 0;
         int made = (int) Math.min(want, Math.max(0, store(o) - o.waiting()));
         int have = o.waiting() + made;
         int sent = Math.max(0, Math.min(have, Math.min(carries(o, shipLots), homeRoom)));
@@ -106,20 +165,20 @@ public final class ColonyRules {
     }
 
     /** Why an outpost can't be founded here, checked in this order. */
-    public enum Refusal { NO_TOWN, NO_TOOLS, NOT_A_PLANET, HAS_ONE, TOO_CLOSE }
+    public enum Refusal { NO_TOWN, NO_TOOLS, NOT_A_PLANET, FULL, TOO_CLOSE }
 
     /**
      * @param inTown    the player belongs to a town
      * @param tools     they have Voyage's tools (their own Civilization is done)
      * @param planet    they stand on a planet, not at home
-     * @param hasOne    their town already has an outpost on this planet
-     * @param nearestSq the squared distance to the nearest other town's outpost here, or a negative number for none
+     * @param full      the planet holds as many colonies as its level allows, counting every team's
+     * @param nearestSq the squared distance to the nearest colony here, or a negative number for none
      */
-    public static Optional<Refusal> refusal(boolean inTown, boolean tools, boolean planet, boolean hasOne, double nearestSq) {
+    public static Optional<Refusal> refusal(boolean inTown, boolean tools, boolean planet, boolean full, double nearestSq) {
         if (!inTown) return Optional.of(Refusal.NO_TOWN);
         if (!tools) return Optional.of(Refusal.NO_TOOLS);
         if (!planet) return Optional.of(Refusal.NOT_A_PLANET);
-        if (hasOne) return Optional.of(Refusal.HAS_ONE);
+        if (full) return Optional.of(Refusal.FULL);
         if (nearestSq >= 0 && nearestSq < (double) SPACING * SPACING) return Optional.of(Refusal.TOO_CLOSE);
         return Optional.empty();
     }

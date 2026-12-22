@@ -26,6 +26,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue TOWN_WAR;
     public static final ModConfigSpec.IntValue GALAXY_SIZE;
     public static final ModConfigSpec.IntValue OPEN_PLANETS;
+    public static final ModConfigSpec.BooleanValue COLONY_FULL_STAKES;
     public static final ModConfigSpec.BooleanValue SHIP_WEAPONS_BREAK_BLOCKS;
     public static final ModConfigSpec.BooleanValue SHIP_LIFTS_VILLAGERS;
 
@@ -70,6 +71,9 @@ public final class PrimordiaConfig {
         OPEN_PLANETS = b.comment("How many generated planets may be open at once. Each one with players on it costs memory, about 100 MB or more.",
                 "A landing on one more is refused, and the pilot stays on the map. Planets close by themselves soon after everyone leaves.")
                 .defineInRange("openPlanets", 6, 1, 64);
+        COLONY_FULL_STAKES = b.comment("Colonies on planets play for full stakes: raids and blights come even while the whole team is offline,",
+                "and can take all the spice in the store. Off: they never come while you are all away, and take a quarter at most.")
+                .define("colonyFullStakes", false);
         SHIP_WEAPONS_BREAK_BLOCKS = b.comment("Let a ship's Ground bomb break blocks. Never on claimed land, whoever owns it.")
                 .define("shipWeaponsBreakBlocks", false);
         SHIP_LIFTS_VILLAGERS = b.comment("Let a ship's Lift beam pick up villagers.").define("shipLiftsVillagers", false);

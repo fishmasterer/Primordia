@@ -4,7 +4,6 @@ import dev.primordia.core.nest.NestWork;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.NestBlockEntity;
 import dev.primordia.neoforge.job.Activities;
-import dev.primordia.neoforge.job.Jobs;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.network.NestWorkPayload;
 import dev.primordia.neoforge.network.OpenCreaturesPayload;
@@ -71,8 +70,8 @@ public final class NestWorkTab {
         if (msg.from() != OpenCreaturesPayload.NEST) {
             // Check the role before anyone moves, so a refusal leaves everything where it was.
             boolean fits = NestWork.open(nest.nestLevel()).contains(msg.role()) && CreatureMoves.rows(p, nest).stream()
-                    .filter(r -> r.id().equals(msg.id()) && r.place() == msg.from()).findFirst().flatMap(OpenCreaturesPayload.Row::genome)
-                    .map(g -> Jobs.rate(g).get(msg.role()).pips() > 0).orElse(false);
+                    .filter(r -> r.id().equals(msg.id()) && r.place() == msg.from()).findFirst()
+                    .map(r -> r.ratings().get(msg.role())).map(x -> x.pips() > 0).orElse(false);
             if (!fits) return "nest.work.cant";
             String why = CreatureMoves.tryMove(p, nest, msg.id(), msg.from(), OpenCreaturesPayload.NEST);
             if (why != null) return why;

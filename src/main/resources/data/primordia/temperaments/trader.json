@@ -1,0 +1,20 @@
+{
+  "name": "Trader",
+  "common": true,
+  "start": 10,
+  "gifts": 1.0,
+  "drift": 2,
+  "war_at": -60,
+  "declares_at": -60,
+  "fights": false,
+  "brokers": false,
+  "bored_after": 0,
+  "cools": [],
+  "deeds": {},
+  "titles": [
+    "Exchange",
+    "Combine",
+    "Ledger"
+  ],
+  "blurb": "Traders. Quick to befriend, and slow to pick a fight with a customer."
+}

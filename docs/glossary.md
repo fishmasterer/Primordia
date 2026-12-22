@@ -72,6 +72,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Nest store | The Nest's own item slots on its Stores tab; the food store beside it is a gauge | inventory, warehouse |
 | Needs | A Nest's Food, Beds and Safety | mood, happiness |
 | Thriving | A Nest whose three needs were all met at dawn: its residents work a quarter faster that day | bonus, buff |
+| Lead | A place a Nest's Scout tells you of at dawn; go there to follow it | quest, mission |
+| Seasoned | A creature with ten fed days in one Nest role: one more work pip there, for good | veteran (a tribe's word), mastery |
 | Work pips | One to three marks for how good a body is at a role | stars, skill level |
 | Auto | Nest residents without a pinned role share out what the Nest lacks | |
 | Nest level | 1 to 5, bought at the Nest (Grow Nest) with DNA and vanilla materials; sets how many live there and how far they roam. Each evolution level unlocks one | tier, upgrade |
@@ -104,9 +106,15 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Star Core | What the falling star leaves; each town member takes one, and it crafts the Launch Pad | |
 | Launch Pad | Your town's Voyage block: placing it starts Voyage, using it makes or calls back your ship | launchpad, spaceport |
 | Ship Editor | The screen the Launch Pad opens while your ship stands on it: laid out as the creature editor is, with a part list, the ship in 3D with a marker on each mount, the tool belt as a row under it, an inspector and paint for plates and trim | shipyard, ship workshop |
-| Outpost | Your town's colony on a planet, founded with an Outpost Kit; one for each planet | colony base, settlement |
-| Emitter | A block stood within 48 blocks of an outpost; each one (up to three) moves the land a point towards Living every dawn | terraformer, generator |
-| Terraforming | Changing an outpost's land through the stages Barren, Stirring, Green and Living | habitability, greening |
+| Outpost, colony | Your town's colony on a planet, founded with an Outpost Kit. A planet holds 1 to 3 colonies in all, by its level | colony base, settlement |
+| Climate; air, heat | A planet's two gauges, 0 to 100 and best at 50; one climate for the whole planet, shared by every team | atmosphere, T-score |
+| Climate device; Air Pump, Air Vent, Heater, Cooler | A block stood within 48 blocks of a colony that moves air or heat by 2 every dawn; 5 count on one planet. The old Emitter still works and helps whichever gauge is further out | terraformer, generator |
+| Food web, row | The life that holds a planet's level: each row is a small plant, a bush, a tree, two grazers and a hunter, all of kinds no other row uses | ecosystem |
+| Spice vent | Where a planet's spice comes out of the ground; a Works within 48 blocks makes spice | geyser |
+| Works, Hall, Turret | What a Workshop, a Temple and a Watchtower are called at a colony | factory, entertainment |
+| Cheer (of a colony) | How its Halls feel about their neighbours; below 0 the colony makes half | happiness, morale |
+| Raid, blight | The two threats to a colony: raiders, or wild creatures gone mad | eco-disaster, invasion |
+| Terraforming | Raising a planet through the levels Barren, Sheltered, Settled and Living (T0 to T3) | habitability, greening |
 | Outpost Kit | The item that founds an outpost where you use it on a planet | colony kit |
 | Ship; Dart, Hauler, Ark | The craft you fly in Voyage, one per player; the three hulls (names are placeholders) | rocket, spaceship |
 | Energy | What a ship's tank holds and hops and tools use. It fills for free at your pad, your outposts and friendly Trade Posts, and slowly in daylight. It was called fuel before the tool belt, and still is in some code | fuel, power, charge (as a noun) |
@@ -132,8 +140,15 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Drive level | 1 to 5: how far a drive hops. It was called a ring before 0.27.0, and still is in saved ids | ring, tier |
 | Spice | One of seven trade goods, one grown on each planet (Moonsalt, Brinepearl, Emberpepper, Frostclove, Glowmace, Skyanise, Dustroot); sold by the lot of 4 (names are placeholders) | resource, cargo |
 | Trade Post | The pavilion near a planet's landing zone where an empire's envoy buys and sells spice | market, shop, station |
-| Empire | One of the rival spacefaring peoples (the Vashti Exchange, the Korrund Ascendancy, the Lumen Choir, the Tessellate); each runs Trade Posts and has a standing with your town (names are placeholders) | faction, alien race |
+| Empire | One of about 25 rival spacefaring peoples. The nearest four (the Vashti Exchange, the Korrund Ascendancy, the Lumen Choir, the Tessellate) run Trade Posts; each holds stars and has a standing with your town (names are placeholders) | faction, alien race |
 | Envoy | The empire's person at a Trade Post; you trade, give gifts and ask for alliance, war or peace through them | ambassador, trader, merchant |
+| Temperament | What an empire is like (Trader, Warlike, Devout, Builder, Scholar, Warden, Minstrel, Envoy): what warms it, what offends it and how soon it fights | trait, personality |
+| Hail | To speak to an empire from your ship at a star it holds; also the screen that opens, there and at an envoy | call, contact |
+| First contact | The first time anyone of your town speaks to an empire; it is written down with who did | discovery |
+| Territory | The stars an empire or a town holds, tinted and bordered on the galaxy map | borders, space |
+| Job | Work an empire or your home town offers a pilot, for emeralds and standing. It waits until it is done | quest, mission, favour |
+| Trade pact | An agreement that an empire pays a tenth more, and after 30 lots sells a star | treaty |
+| Embassy | Bought with emeralds; raises your standing with an empire by one a day | consulate |
 | War party | The group an empire you are at war with sends to meet you on a planet where it has a post | raid, squad |
 | The Gloam | The hostile half-machine empire round the Kiln, at war with everyone (name is a placeholder) | the enemy, the swarm |
 | Cordon | The Gloam's guard at the Kiln's hearth; the hearth can't be used while one of them stands | blockade, gate |

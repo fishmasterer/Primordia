@@ -70,9 +70,12 @@ public record CreatureRecord(Optional<CompoundTag> genome, String order, Optiona
     /** A job, its work spot and what a gatherer is carrying. Absent when the creature has no job. */
     public record Work(String job, Optional<BlockPos> post, List<ItemStack> carried) {}
 
-    /** Its working life at a Nest: the role it has there and the one its owner pinned it to ("" for none). */
-    public record NestLife(String role, String pin) {
-        public static final NestLife NONE = new NestLife("", "");
+    /**
+     * Its working life at a Nest: the role it has there, the one its owner pinned it to ("" for none), and the fed days
+     * it has worked in each ({@code NestService}), kept for good.
+     */
+    public record NestLife(String role, String pin, java.util.Map<String, Integer> days) {
+        public static final NestLife NONE = new NestLife("", "", java.util.Map.of());
     }
 
     // The sub-records' codecs live here, not in the nested records, so the classes initialise in one order: a nested
@@ -104,7 +107,8 @@ public record CreatureRecord(Optional<CompoundTag> genome, String order, Optiona
 
     private static final Codec<NestLife> NEST_CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.lenientOptionalFieldOf("role", "").forGetter(NestLife::role),
-            Codec.STRING.lenientOptionalFieldOf("pin", "").forGetter(NestLife::pin)
+            Codec.STRING.lenientOptionalFieldOf("pin", "").forGetter(NestLife::pin),
+            Codec.unboundedMap(Codec.STRING, Codec.INT).lenientOptionalFieldOf("days", java.util.Map.of()).forGetter(NestLife::days)
     ).apply(i, NestLife::new));
 
     private static final Codec<CreatureRecord> BASE = RecordCodecBuilder.create(i -> i.group(
@@ -133,7 +137,7 @@ public record CreatureRecord(Optional<CompoundTag> genome, String order, Optiona
      * Read through the same chain, so it works on every version of a saved creature.
      */
     public record Summary(Optional<CompoundTag> genome, String order, String groupOwner, int downedTicks, String job,
-                         long[] bondTimes, String want, String favourite) {}
+                         long[] bondTimes, String want, String favourite, java.util.Map<String, Integer> nestDays) {}
 
     /** The record's part of an entity tag: the {@value #KEY} compound, or the whole tag when it is a v0 save. */
     public static Tag recordTag(CompoundTag entityTag) {
@@ -155,7 +159,8 @@ public record CreatureRecord(Optional<CompoundTag> genome, String order, Optiona
         return new Summary(r.get("genome").result().map(Dynamic::getValue).filter(t -> t instanceof CompoundTag).map(t -> (CompoundTag) t),
                 r.get("order").asString(""), r.get("group_owner").asString(""),
                 r.get("combat").get("downed_ticks").asInt(0), r.get("work").get("job").asString(""),
-                bond.get("times").asLongStream().toArray(), bond.get("want").asString(""), bond.get("favourite").asString(""));
+                bond.get("times").asLongStream().toArray(), bond.get("want").asString(""), bond.get("favourite").asString(""),
+                r.get("nest").get("days").asMap(k -> k.asString(""), v -> v.asInt(0)));
     }
 
     /** Writes the record into an entity tag under {@value #KEY}. */

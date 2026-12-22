@@ -160,10 +160,10 @@ public final class PlanetLife {
         return String.join(" and ", voices(planet).stream().map(v -> v.displayName).toList());
     }
 
-    /** Whether the land round a player's town's outpost on this planet is Living (terraformed all the way). */
+    /** Whether a player's town has a colony on this planet and the planet is Living. */
     public static boolean living(ServerPlayer p, String planetId) {
         return Voyage.town(p).map(t -> Voyage.Data.get(p.server).outposts(t.id()).get(planetId))
-                .map(o -> dev.primordia.core.voyage.TerraRules.stage(o.terra()) == dev.primordia.core.voyage.TerraRules.Stage.LIVING).orElse(false);
+                .map(o -> Climates.stage(p.server, planetId) == dev.primordia.core.voyage.TerraRules.Stage.LIVING).orElse(false);
     }
 
     /** The planet whose apex this creature is, if it is one. */

@@ -23,10 +23,16 @@ are the stable surface; the services below are the supported entry points into t
 | `VehicleEvent.Built` / `Wrecked` | a Workshop finished a vehicle / a vehicle was wrecked | no |
 | `VehicleEvent.Arrived` | a vehicle entered a rival city's land (once per entry) | no |
 | `VehicleEvent.RamAtGate` | once a second while a crewed ram touches a city gate, with the gate-meter fill rate | no |
-| `DeedEvent` | a player did something in Voyage that a badge counts; post one yourself to add to a badge | no |
+| `DeedEvent` | a player did something in Voyage that a badge counts; post one yourself to add to a badge. Colonies post `COLONY_FOUNDED` (planet id), `WORLD_RAISED` (planet id, `\|`, level 1 to 3) and `WORLD_LIVING` (planet id), once for each member of the team who is online | no |
+| `SpiceRouteEvent` | a colony's route sold spice to a Trade Post at dawn, once for each sale | no |
 | `VehicleEvent.CatapultHit` | a parked, crewed catapult hit a wall post (the guard there ducks for the given ticks) | no |
 | `SpecimenEvent.Lifted` | a ship's Lift beam took a creature aboard; it is about to leave the world | no |
 | `SpecimenEvent.Released` | a creature was let out of a ship onto the ground: `getPlanet()` is where (empty at home), `isWreck()` whether the ship was lost rather than someone setting it down | no |
+
+`DeedEvent` carries a deed, its subject and an amount. The empires (`docs/empires-and-spice.md`) post these, once for each online player who had
+a part: `SPICE_SOLD` (spice id, lots), `TRADE_POST` and `GIFT_GIVEN` by the one who dealt; `EMPIRE_MET`, `ALLIANCE`
+and `PEACE_MADE` (empire id) for everyone of the town online; `WAR_PARTY_BEATEN` and `GLOAM_BEATEN` (empire id) for
+those near the fight; `JOB_DONE` (the kind of job) by the one who handed it in.
 
 ## Land claims (`dev.primordia.neoforge.claim.Claims`)
 

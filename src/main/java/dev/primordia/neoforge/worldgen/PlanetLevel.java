@@ -79,6 +79,10 @@ public final class PlanetLevel extends ServerLevel {
 
     // ---- which chunks people change (PlanetChanges) -----------------------------------------------------------
 
+    PlanetChanges.Watch watch() {
+        return watch;
+    }
+
     @Override
     public boolean setBlock(BlockPos pos, BlockState state, int flags, int depth) {
         if (!PlanetChanges.Watch.settling(state, flags)) return super.setBlock(pos, state, flags, depth);

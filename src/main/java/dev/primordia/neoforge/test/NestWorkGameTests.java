@@ -596,4 +596,117 @@ public final class NestWorkGameTests {
         helper.getLevel().setBlock(nest.getBlockPos(), helper.getBlockState(NEST).setValue(NestBlock.LEVEL, 1), 3);
         helper.succeedWhen(() -> helper.assertTrue(helper.getBlockState(NEST).getValue(NestBlock.LEVEL) == 5 && nest.isOwner(owner), "Catches up"));
     }
+
+    // ---- the Scout, the Healer and long service (step 6) ----------------------------------------------------------------
+
+    /** A Scout tells of one place each dawn, you follow it by going there, and it pays no DNA. */
+    @GameTest(template = "floor", batch = "nestscout_lead")
+    public static void scoutBringsALead(GameTestHelper helper) {
+        NestBlockEntity nest = nest(helper, 4);
+        ServerPlayer p = owner;
+        CreatureEntity c = resident(helper, nest, p, JobCatalogue.SCOUT);
+        BlockPos fossil = nest.getBlockPos().offset(40, 0, 0);
+        helper.getLevel().getChunkAt(fossil);
+        helper.getLevel().setBlock(fossil, Primordia.FOSSIL.get().defaultBlockState(), 3);
+        nest.setFood(100);
+        nest.yard().set(NestDawn.Land.UNSEEN, NestWork.mealDay(MORNING) - 1);
+        NestDawnPay.pass(p.server);
+        var lead = nest.yard().lead();
+        helper.getLevel().removeBlock(fossil, false);
+        helper.assertTrue(lead.isPresent() && lead.get().kind() == dev.primordia.core.nest.NestScouting.Kind.FOSSIL, "Found it: " + lead);
+        helper.assertTrue(dev.primordia.neoforge.nest.NestCare.home(p, nest).lead().equals(lead.get().line()), "On the Nest tab");
+        int dna = dev.primordia.neoforge.data.Evolution.get(p).dna();
+        dev.primordia.neoforge.nest.NestScouts.follow(p);
+        helper.assertFalse(followed(p, nest), "Not from the Nest");
+        p.moveTo(Vec3.atBottomCenterOf(fossil.offset(-10, 0, 0)));
+        dev.primordia.neoforge.nest.NestScouts.follow(p);
+        helper.assertTrue(followed(p, nest) && dev.primordia.neoforge.data.Evolution.get(p).dna() == dna, "Followed by going there, for no DNA");
+        helper.getLevel().setDayTime(MORNING + DayRoutine.DAY);
+        NestDawnPay.pass(p.server);
+        helper.assertTrue(nest.yard().lead().filter(s -> s.x() == fossil.getX()).isEmpty(), "Not told twice");
+        helper.getLevel().setDayTime(MORNING);
+        helper.succeed();
+    }
+
+    private static boolean followed(ServerPlayer p, NestBlockEntity nest) {
+        nest.setNestLevel(4);
+        return dev.primordia.neoforge.nest.NestUpgrades.goals(p, nest).stream().anyMatch(g -> g.key().equals("lead") && g.met());
+    }
+
+    /** With a Scout at home a raid is announced three times earlier, and comes from the side it was seen on. */
+    @GameTest(template = "floor", batch = "nestscout_raid")
+    public static void scoutSeesRaidsComing(GameTestHelper helper) {
+        NestBlockEntity nest = nest(helper, 4);
+        ServerPlayer p = owner;
+        CreatureEntity c = resident(helper, nest, p, JobCatalogue.SCOUT);
+        var body = c.genome().orElseThrow();
+        var seen = dev.primordia.neoforge.nest.Raids.start(p, nest, "test:raider", "Raider", body, 100);
+        helper.assertTrue(seen.warning(p.server) == 300 && seen.scouted(), "Three times the warning, and a side: " + seen.warning(p.server));
+        dev.primordia.neoforge.nest.Raids.reset();
+        NestJobs.pin(nest, c.getUUID(), Roles.GUARD);
+        var plain = dev.primordia.neoforge.nest.Raids.start(p, nest, "test:raider", "Raider", body, 100);
+        helper.assertTrue(plain.warning(p.server) == 100 && !plain.scouted(), "As before without one");
+        dev.primordia.neoforge.nest.Raids.reset();
+        helper.succeed();
+    }
+
+    /** A Healer mends a hurt pack creature in the ground, and gets a downed one up. */
+    @GameTest(template = "floor", batch = "nestheal", timeoutTicks = 900)
+    public static void healerTendsTheHurt(GameTestHelper helper) {
+        NestBlockEntity nest = nest(helper, 5);
+        ServerPlayer p = owner;
+        resident(helper, nest, p, JobCatalogue.HEALER);
+        CreatureEntity hurt = pack(helper, p, Roles.GUARD);
+        hurt.setNoAi(true);
+        hurt.moveTo(helper.absoluteVec(new Vec3(2.5, 1, 5.5)));
+        hurt.hurt(helper.getLevel().damageSources().generic(), 1000); // a companion goes down instead of dying
+        helper.assertTrue(hurt.isDowned(), "Down");
+        hurt.setDownedTicksForTest(100_000);
+        helper.succeedWhen(() -> {
+            helper.assertFalse(hurt.isDowned(), "Got up");
+            helper.assertTrue(hurt.getHealth() >= hurt.getMaxHealth() * 0.3f + 3, "And mended further: " + hurt.getHealth());
+        });
+    }
+
+    /** A Healer keeps its keeper's eggs warm anywhere in the ground, and nobody else's. */
+    @GameTest(template = "floor", batch = "nestheal_egg")
+    public static void healerWarmsEggs(GameTestHelper helper) {
+        NestBlockEntity nest = nest(helper, 5);
+        ServerPlayer p = owner;
+        CreatureEntity c = resident(helper, nest, p, JobCatalogue.HEALER);
+        BlockPos far = nest.getBlockPos().offset(30, 0, 0);
+        helper.assertTrue(dev.primordia.neoforge.nest.NestCare.healerWarms(helper.getLevel(), far, p.getUUID()), "Warm across the ground");
+        helper.assertFalse(dev.primordia.neoforge.nest.NestCare.healerWarms(helper.getLevel(), nest.getBlockPos().offset(80, 0, 0), p.getUUID()), "Not past it");
+        helper.assertFalse(dev.primordia.neoforge.nest.NestCare.healerWarms(helper.getLevel(), far, java.util.UUID.randomUUID()), "Not a stranger's");
+        NestJobs.pin(nest, c.getUUID(), Roles.GUARD);
+        helper.assertFalse(dev.primordia.neoforge.nest.NestCare.healerWarms(helper.getLevel(), far, p.getUUID()), "Not without a Healer");
+        helper.succeed();
+    }
+
+    /** Ten fed working days, near or far, make a creature Seasoned; it keeps that through its save and in the pack. */
+    @GameTest(template = "floor", batch = "nestseasoned")
+    public static void longServiceMakesSeasoned(GameTestHelper helper) {
+        NestBlockEntity nest = nest(helper, 3);
+        ServerPlayer p = owner;
+        CreatureEntity c = resident(helper, nest, p, Roles.BUILDER);
+        int pips = NestJobs.ratings(c.genome(), c.work.days()).get(Roles.BUILDER).pips();
+        nest.setFood(200);
+        nest.yard().set(NestDawn.Land.UNSEEN, NestWork.mealDay(MORNING));
+        for (int d = 1; d <= dev.primordia.core.nest.NestService.DAYS; d++) {
+            helper.assertTrue(c.work.days().getOrDefault(Roles.BUILDER, 0) == d - 1, "Day " + d + ": " + c.work.days());
+            helper.getLevel().setDayTime(MORNING + d * DayRoutine.DAY);
+            NestDawnPay.pass(p.server);
+            NestJobs.tick(helper.getLevel(), nest);
+        }
+        helper.assertTrue(NestJobs.ratings(c.genome(), c.work.days()).get(Roles.BUILDER).pips() == pips + 1, "One more pip: " + c.work.days());
+        var tag = new net.minecraft.nbt.CompoundTag();
+        c.saveWithoutId(tag);
+        CreatureEntity again = Primordia.CREATURE.get().create(helper.getLevel());
+        again.load(tag);
+        helper.assertTrue(again.work.days().equals(c.work.days()), "Saved with the creature");
+        helper.assertTrue(dev.primordia.neoforge.entity.CreatureRecord.summary(tag).nestDays().equals(c.work.days()), "And read from storage");
+        again.discard();
+        helper.getLevel().setDayTime(MORNING);
+        helper.succeed();
+    }
 }

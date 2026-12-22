@@ -84,6 +84,12 @@ public final class PlanetChanges {
         MACHINES
     }
 
+    /** Runs work whose block changes are the planet's own, to be made again the same after a prune: they don't count as someone's. */
+    public static void byItself(net.minecraft.server.level.ServerLevel level, Runnable work) {
+        if (level instanceof PlanetLevel planet) planet.watch().as(Doer.NATURE, 0, work);
+        else work.run();
+    }
+
     /** Watches one level's block changes. Everything here is on the server thread. */
     static final class Watch {
         private final PlanetLevel level;

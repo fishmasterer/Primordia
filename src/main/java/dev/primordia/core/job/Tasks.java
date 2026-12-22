@@ -28,6 +28,8 @@ public final class Tasks {
     public static final String HEAL = "heal";
     /** With nobody hurt, the healer tends the fire. */
     public static final String TEND = "tend";
+    /** With nobody hurt, a Nest's Healer sits by an egg in its ground, which keeps warm. */
+    public static final String WARM = "warm";
     /** The Miner works a rock face near its job board (it stays whole) and fills the Town Chests with stone and some ore. */
     public static final String MINE = "mine";
     /** The Crier plays in the town square, raising Cheer while members are near. */

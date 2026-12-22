@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "primordia:block/air_vent_top",
+    "bottom": "primordia:block/outpost_top",
+    "side": "primordia:block/air_vent_side"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "Builder",
+  "common": true,
+  "start": 0,
+  "gifts": 0.75,
+  "drift": 1,
+  "war_at": -60,
+  "declares_at": -60,
+  "fights": false,
+  "brokers": false,
+  "bored_after": 0,
+  "cools": [],
+  "deeds": {},
+  "titles": [
+    "Concord",
+    "Foundry",
+    "Assembly"
+  ],
+  "blurb": "Patient builders. Slow to warm, and steady once they have."
+}
