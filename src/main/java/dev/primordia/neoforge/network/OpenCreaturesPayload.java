@@ -49,15 +49,18 @@ public record OpenCreaturesPayload(BlockPos pos, Shell shell, int packLimit, int
         return shell.owner();
     }
 
-    /** One creature. {@code role} is the Nest role a resident works at, "" for none. */
-    public record Row(int place, UUID id, String name, Optional<Genome> genome, float health, boolean here, String role, List<String> seasoned) {
+    /**
+     * One creature. {@code role} is the Nest role a resident works at, "" for none. {@code clock} is for one that is
+     * recovering from fainting: seconds left, negative while it waits for food, 0 for every other.
+     */
+    public record Row(int place, UUID id, String name, Optional<Genome> genome, float health, boolean here, String role, List<String> seasoned, int clock) {
         /** Its work pips, long service counted: the way every card and list rates it. */
         public java.util.Map<String, dev.primordia.core.nest.NestRoles.Rating> ratings() {
             return genome.map(g -> dev.primordia.core.nest.NestService.with(dev.primordia.neoforge.job.Jobs.rate(g), seasoned)).orElse(java.util.Map.of());
         }
 
         public Row(int place, UUID id, String name, Optional<Genome> genome, float health, boolean here, String role) {
-            this(place, id, name, genome, health, here, role, List.of());
+            this(place, id, name, genome, health, here, role, List.of(), 0);
         }
 
         public Row(int place, UUID id, String name, Optional<Genome> genome, float health, boolean here) {
@@ -65,12 +68,18 @@ public record OpenCreaturesPayload(BlockPos pos, Shell shell, int packLimit, int
         }
 
         public Row role(String to) {
-            return new Row(place, id, name, genome, health, here, to, seasoned);
+            return new Row(place, id, name, genome, health, here, to, seasoned, clock);
+        }
+
+        public boolean recovers() { return clock != 0; }
+
+        public Row recovering(int clock) {
+            return new Row(place, id, name, genome, health, false, role, seasoned, clock);
         }
 
         /** With the roles it is Seasoned in, from its days of service. */
         public Row service(java.util.Map<String, Integer> days) {
-            return new Row(place, id, name, genome, health, here, role, dev.primordia.core.nest.NestService.seasoned(days));
+            return new Row(place, id, name, genome, health, here, role, dev.primordia.core.nest.NestService.seasoned(days), clock);
         }
 
         private static final StreamCodec<ByteBuf, Row> BODY = StreamCodec.composite(
@@ -82,8 +91,8 @@ public record OpenCreaturesPayload(BlockPos pos, Shell shell, int packLimit, int
                 ByteBufCodecs.BOOL, Row::here,
                 Row::new);
         public static final StreamCodec<ByteBuf, Row> CODEC = StreamCodec.composite(
-                BODY, r -> r, ByteBufCodecs.STRING_UTF8, Row::role, ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), Row::seasoned,
-                (r, role, seasoned) -> new Row(r.place, r.id, r.name, r.genome, r.health, r.here, role, seasoned));
+                BODY, r -> r, ByteBufCodecs.STRING_UTF8, Row::role, ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), Row::seasoned, ByteBufCodecs.VAR_INT, Row::clock,
+                (r, role, seasoned, clock) -> new Row(r.place, r.id, r.name, r.genome, r.health, r.here, role, seasoned, clock));
     }
 
     public long count(int place) {

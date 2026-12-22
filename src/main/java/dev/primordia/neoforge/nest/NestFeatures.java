@@ -32,6 +32,7 @@ public final class NestFeatures {
         NestDawnPay.register();
         NestScouts.register();
         PackSkills.register();
+        Fainting.register();
     }
 
     public static NestProgress get(ServerPlayer p) {
