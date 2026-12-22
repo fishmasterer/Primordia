@@ -62,6 +62,8 @@ public final class DriftFood {
         NeoForge.EVENT_BUS.addListener(DriftFood::hurt);
         NeoForge.EVENT_BUS.addListener(DriftFood::died);
         FeedingSpot.register();
+        WaterPowers.register();
+        SwimPartsAshore.register();
         SeaDefence.register();
     }
 
@@ -179,6 +181,8 @@ public final class DriftFood {
         {
             Progression.giveDna(p, m.kind().dna, TidePool.DNA_HUNT);
             findPart(p, m);
+            // A Leechling eaten gives back what it took.
+            if (m.kind() == MicroSwimmers.Kind.LEECHLING) growBy(p, dev.primordia.core.tidepool.TidePoolLife.LEECH_GROWTH_BACK, false);
             // Hunting together pays: teammates' Spawnlings close by get an assist share.
             for (ServerPlayer o : p.serverLevel().getEntitiesOfClass(ServerPlayer.class, p.getBoundingBox().inflate(TidePoolRules.HUNT_SHARE_RANGE),
                     o -> o != p && TidePool.isSpawnling(o) && !TidePoolRules.fullSize(TidePool.data(o).growth())
@@ -248,6 +252,13 @@ public final class DriftFood {
         return true;
     }
 
+    /** Adds growth from something other than a morsel (a sucker ride, a Leechling eaten), logging a meat if asked. */
+    public static void growBy(ServerPlayer p, int gain, boolean meat) {
+        SpawnlingData d = TidePool.data(p);
+        if (meat) p.getFoodData().eat(MEAT_HUNGER, 0.3f);
+        grow(p, d, gain, meat ? d.food().eat(true) : d.food());
+    }
+
     /** Adds growth and the new food log, and pays out any growth steps reached. */
     private static void grow(ServerPlayer p, SpawnlingData d, int gain, FoodLog food) {
         int before = d.growth(), after = before + gain;
@@ -291,6 +302,10 @@ public final class DriftFood {
             case LURKJAW -> "It lies still on the seabed and lunges at what swims close. Watch the bottom.";
             case GULPER -> "Bigger than you will ever be here. Everything flees it, and so should you.";
             case KELPCOIL -> "It hunts in the kelp and seagrass, where hiding no longer saves you, but it never leaves the weeds. Open water is safe from it.";
+            case RINGFIN -> "It circles you, closer each lap, then darts in for a nip. Time your bite as it passes.";
+            case LEECHLING -> "It latches onto your back and drains your growth. Dash, scrape it off on kelp, or zap it.";
+            case SPITFRY -> "It keeps its distance and fires slow spines. Dodge them, or put kelp between you.";
+            case BLOATFIN -> "Harmless until crowded or bitten, then it swells and shoves. Bite it when it shrinks back.";
             default -> "";
         };
     }

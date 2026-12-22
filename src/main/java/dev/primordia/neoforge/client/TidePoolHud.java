@@ -41,8 +41,43 @@ public final class TidePoolHud {
             Tidepool.bar(g, X + 52, below + 4, W - 58, f, s.moisture() < TidePoolRules.MOISTURE_LOW ? Tidepool.BAD : 0xFF5AB4E0);
             below += 17;
         }
+        // The water keys: a two-slot strip for the spark gland and the ink sac, only for a body that has one.
+        below = powers(g, font, below);
         // Enough DNA to evolve: point at the mate call.
         if (ClientState.dna() >= TidePoolRules.MATE_CALL_DNA)
             g.drawString(font, Tidepool.tr("hud.call_mate", PlayerFormClient.STANCE.getTranslatedKeyMessage().getString()), X + 6, below, Tidepool.SAND, true);
+    }
+
+    /** When this client last used each water power (game time), by power ordinal; the server has the final say. */
+    static final long[] waterUsed = {-100000, -100000};
+
+    /** A Spawnling pressed ability key {@code i}: start the strip's recharge if the power is there and ready. */
+    static void pressed(int i) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        var power = dev.primordia.core.tidepool.TidePoolLife.Power.onKey(i);
+        var self = ClientForms.self().orElse(null);
+        if (mc.level == null || power == null || self == null || !dev.primordia.core.tidepool.TidePoolLife.powers(self.genome).contains(power)) return;
+        long now = mc.level.getGameTime();
+        if (dev.primordia.core.tidepool.TidePoolLife.rechargeLeft(power, waterUsed[power.ordinal()], now) == 0 && mc.player != null && mc.player.isInWater()) waterUsed[power.ordinal()] = now;
+    }
+
+    private static int powers(GuiGraphics g, Font font, int below) {
+        var self = ClientForms.self().orElse(null);
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (self == null || mc.level == null) return below;
+        var powers = dev.primordia.core.tidepool.TidePoolLife.powers(self.genome);
+        if (powers.isEmpty()) return below;
+        Tidepool.hudPanel(g, "pool", X, below, W, 20);
+        int slot = (W - 12) / dev.primordia.core.tidepool.TidePoolLife.MAX_KEYS;
+        long now = mc.level.getGameTime();
+        for (int i = 0; i < powers.size(); i++) {
+            var p = powers.get(i);
+            int x = X + 6 + i * slot;
+            int left = dev.primordia.core.tidepool.TidePoolLife.rechargeLeft(p, waterUsed[p.ordinal()], now);
+            String key = PlayerFormClient.ABILITY[p.key].getTranslatedKeyMessage().getString();
+            g.drawString(font, Tidepool.tr("hud.power." + p.name().toLowerCase(java.util.Locale.ROOT), key), x, below + 3, left == 0 ? Tidepool.SAND : Tidepool.MUTED, false);
+            Tidepool.bar(g, x, below + 13, slot - 6, 1 - (double) left / p.recharge, left == 0 ? Tidepool.DNA : Tidepool.FAINT);
+        }
+        return below + 23;
     }
 }

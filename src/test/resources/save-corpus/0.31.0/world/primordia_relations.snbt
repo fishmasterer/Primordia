@@ -1,0 +1,42 @@
+{
+    DataVersion: 1,
+    Loyalty: [],
+    Relations: [
+        {
+            A: "city:4b7a89cd-b348-4c3a-b81c-06f3625338db",
+            B: "town:9714780e-e4c0-4486-8a2f-8b20693ee670",
+            Meter: -30,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "player:00336be4-a9cb-4f00-92ca-1a45482809ec",
+            B: "species:4f450892-3887-39c6-be28-ab3fa6ea159b",
+            Meter: 20,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "player:1256f994-21d8-465f-bc87-28441368ad8c",
+            B: "species:b57c402d-1195-559d-feaf-aed6728ebee9",
+            Meter: 20,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "player:7d375165-bff1-4204-b225-7466fd37a403",
+            B: "species:26cdf4e6-80ac-35fc-b5c1-902e7ac9259d",
+            Meter: -15,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "player:82328a01-f106-440c-bdb8-50973f0c510b",
+            B: "species:4f96ee85-6f48-2a62-df91-0f02d13787e1",
+            Meter: -15,
+            Stance: "NEUTRAL"
+        },
+        {
+            A: "player:f31d5e03-834a-4711-854f-b20a4a9df6ae",
+            B: "species:b57c402d-1195-559d-feaf-aed6728ebee9",
+            Meter: 20,
+            Stance: "NEUTRAL"
+        }
+    ]
+}

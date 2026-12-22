@@ -130,6 +130,10 @@ public final class DevShots {
                 case 1 -> releaseTalks(mc, c);
                 case 2 -> fly(mc);
                 case 3 -> releaseAboard(mc, c);
+                case 4 -> parts(mc);
+                case 5 -> first(mc);
+                case 6 -> { if (ReleaseShots.screens(mc, c, tick)) releaseNext(mc); }
+                case 7 -> { if (ReleaseShots.fights(mc, c, tick)) releaseNext(mc); }
                 default -> rooms(mc, c);
             }
             return;
@@ -530,12 +534,20 @@ public final class DevShots {
 
     private static int releasePart;
 
+    /** The end of a scene that is also a part of the release one. */
+    private static void done(Minecraft mc) {
+        if (RELEASE) releaseNext(mc);
+        else mc.stop();
+    }
+
     /** On to the next part of the release scene, with the keys, the camera and the screen as at the start. */
     private static void releaseNext(Minecraft mc) {
         mc.setScreen(null);
         mc.options.keyUp.setDown(false);
         mc.options.hideGui = false;
         mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+        mc.options.guiScale().set(0);
+        mc.resizeDisplay();
         releasePart++;
         tick = 0;
     }
@@ -1320,7 +1332,7 @@ public final class DevShots {
         if (t == 352) { s.forTestsLook(dev.primordia.core.genome.SpineEdits.Shape.CHEST, null); s.forTestsSilhouette(true); }
         if (t == 380) shot(mc, "parts-8-outline");
         if (t == 382) s.forTestsSilhouette(false);
-        if (t == 390) mc.stop();
+        if (t == 390) done(mc);
     }
 
     /** {@code -Pshots=first}: the First ship guide played step by step, then each goal's list on a Dart. */
@@ -1374,7 +1386,7 @@ public final class DevShots {
                 s.devGoal(n - 11);
             }
             if (t == 10) shot(mc, "first-" + (n + 1) + "-goal");
-        } else mc.stop();
+        } else done(mc);
     }
 
     /** {@code -Pshots=deck}: a landing deck with a ship on it, one with plates missing and a tree in the way, and what the Shipyard says of it. */
@@ -1556,10 +1568,7 @@ public final class DevShots {
         if (t > 202 && t < 220) mc.player.turn(-7 / 0.15, 0);
         if (t == 206) mc.player.setXRot(35);
         if (t == 212) shot(mc, "fly-" + (part * 6 + 6) + "-dash-" + to);
-        if (part == 1 && t == 230) {
-            if (RELEASE) releaseNext(mc);
-            else mc.stop();
-        }
+        if (part == 1 && t == 230) done(mc);
     }
 
     /** The way a player does it: the command, a click on the ship, the keys. What each step comes to goes in the log. */
