@@ -6,6 +6,7 @@ import dev.primordia.core.voyage.ShipMesh;
 import dev.primordia.core.voyage.ShipRules;
 import dev.primordia.core.voyage.VoyageRules;
 import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.voyage.space.Deep;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -424,21 +425,24 @@ public class ShipEntity extends LivingEntity {
         Vec3 v = getDeltaMovement();
         double[] now = {v.x, v.y, v.z};
         double[] next;
+        boolean deep = Deep.is(level());
         if (getControllingPassenger() instanceof Player p) {
             boolean climb = level().isClientSide && climbKey.getAsBoolean();
-            double[] want = VoyageRules.wanted(input.z, climb, getYRot(), p.getXRot(), stats.perTick());
+            double[] want = VoyageRules.wanted(input.z, climb, getYRot(), p.getXRot(), deep ? dev.primordia.core.galaxy.DeepRules.perTick(design) : stats.perTick());
             next = VoyageRules.ease(now, want);
-            // Holding climb above the clouds asks for the chart again (it opens by itself once a climb).
-            if (climb && getY() >= dev.primordia.core.voyage.PlanetRules.CHART_ALTITUDE && tickCount >= askAgain
+            // Holding climb above the clouds asks for the chart again (it opens by itself once a climb). Ships that fly in space have a key for it.
+            if (climb && !Deep.on() && getY() >= dev.primordia.core.voyage.PlanetRules.CHART_ALTITUDE && tickCount >= askAgain
                     && noScreen.getAsBoolean()) {
                 askAgain = tickCount + 60;
                 net.neoforged.neoforge.network.PacketDistributor.sendToServer(new VoyagePayloads.AskChart(0));
             }
+        } else if (deep) {
+            next = new double[]{v.x * 0.9, v.y * 0.9, v.z * 0.9}; // it waits where it was left
         } else {
             // Nobody at the helm: drift to a stop and settle to the ground.
             next = new double[]{v.x * 0.9, onGround() ? 0 : Math.max(v.y - 0.02, -VoyageRules.SETTLE), v.z * 0.9};
         }
-        if (getY() >= VoyageRules.ceiling(level().getMaxBuildHeight()) && next[1] > 0) next[1] = 0;
+        if (!deep && getY() >= Deep.ceiling(level()) && next[1] > 0) next[1] = 0;
         // A planet's charted area has a soft edge: past it the ship is turned gently back.
         var planet = Planets.at(level());
         if (planet.isPresent() && dev.primordia.core.voyage.PlanetRules.pastEdge(planet.get(), getX(), getZ())) {
@@ -446,6 +450,7 @@ public class ShipEntity extends LivingEntity {
             next[0] = next[0] * 0.8 + push[0];
             next[2] = next[2] * 0.8 + push[1];
         }
+        if (deep) next = Deep.steer(level(), position(), next, dev.primordia.core.galaxy.DeepRules.HULL);
         setDeltaMovement(next[0], next[1], next[2]);
         move(MoverType.SELF, getDeltaMovement());
         if (horizontalCollision) setDeltaMovement(getDeltaMovement().multiply(0.3, 1, 0.3));
@@ -459,7 +464,7 @@ public class ShipEntity extends LivingEntity {
         super.tick();
         if (level().isClientSide) return;
         float speed = (float) getDeltaMovement().length();
-        entityData.set(DATA_THRUST, getControllingPassenger() == null ? 0f : Math.min(1f, 0.25f + speed / (float) stats.perTick()));
+        entityData.set(DATA_THRUST, getControllingPassenger() == null ? 0f : Math.min(1f, 0.25f + speed / (float) (Deep.is(level()) ? dev.primordia.core.galaxy.DeepRules.perTick(design) : stats.perTick())));
         ShipTools.tick((ServerLevel) level(), this);
         if ((tickCount + getId()) % 20 == 0) onSecond((ServerLevel) level());
     }

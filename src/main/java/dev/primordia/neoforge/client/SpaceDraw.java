@@ -184,7 +184,7 @@ final class SpaceDraw {
     }
 
     /** Whether a patch of a ball is land: blocks of 2 by 2, joined into larger ones. */
-    private static boolean patch(long seed, int i, int j) {
+    static boolean patch(long seed, int i, int j) {
         long a = mix(seed + (i / 5) * 31L + (j / 4) * 1009L), b = mix(seed + 77 + (i / 2) * 131L + (j / 2) * 2003L);
         return (a >>> 8 & 255) + (b >>> 8 & 255) * 0.7 > 215;
     }

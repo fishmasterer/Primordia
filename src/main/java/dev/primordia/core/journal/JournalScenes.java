@@ -227,10 +227,15 @@ public final class JournalScenes {
                     step("Step in and fly.", "W where you look. Jump climbs.", you(Spot.LEFT), item("primordia:launch_pad", Spot.RIGHT), key("sneak", Spot.ABOVE_LEFT)),
                     step("Use the pad to call it back.", "A wreck is rebuilt for half.", item("primordia:launch_pad", Spot.LEFT), kin(Spot.RIGHT), item("minecraft:chest", Spot.ABOVE_RIGHT)))),
             new Scene("galaxy", List.of(
-                    step("Climb above the clouds.", "The galaxy map opens.", you(Spot.LEFT), item("primordia:launch_pad", Spot.RIGHT), item("minecraft:elytra", Spot.ABOVE_LEFT)),
-                    step("Pick a planet and Jump.", "Scroll out to see the stars.", you(Spot.LEFT), item("minecraft:spyglass", Spot.MID), item("minecraft:compass", Spot.RIGHT)),
-                    step("Hop to a dim star to chart it.", "It counts toward a badge.", you(Spot.LEFT), item("minecraft:nether_star", Spot.MID), glyph("gem_dna", Spot.ABOVE_MID)),
-                    step("Fly back down to end an orbit.", "Going home is free.", item("minecraft:nether_star", Spot.LEFT), you(Spot.MID), item("primordia:launch_pad", Spot.RIGHT)))),
+                    step("Open the galaxy map from the helm.", "Press [key:map].", you(Spot.LEFT), key("map", Spot.ABOVE_LEFT), item("minecraft:spyglass", Spot.RIGHT)),
+                    step("Pick a planet to set a course.", "Scroll out to see the stars.", you(Spot.LEFT), item("minecraft:spyglass", Spot.MID), item("minecraft:compass", Spot.RIGHT)),
+                    step("Warp to a dim star to chart it.", "It counts toward a badge.", you(Spot.LEFT), item("minecraft:nether_star", Spot.MID), glyph("gem_dna", Spot.ABOVE_MID)),
+                    step("Warp home from anywhere.", "Going home is free.", item("minecraft:nether_star", Spot.LEFT), you(Spot.MID), item("primordia:launch_pad", Spot.RIGHT)))),
+            new Scene("deep", List.of(
+                    step("Climb far above the clouds.", "You come out beside your planet.", you(Spot.LEFT), item("primordia:launch_pad", Spot.RIGHT), item("minecraft:elytra", Spot.ABOVE_LEFT)),
+                    step("Follow the gold mark on the strip.", "It is your course.", you(Spot.LEFT), item("minecraft:compass", Spot.MID), item("minecraft:ender_pearl", Spot.RIGHT)),
+                    step("Fly into the planet's air to land.", "You come down over that side of it.", you(Spot.LEFT), item("minecraft:ender_pearl", Spot.MID), item("minecraft:grass_block", Spot.RIGHT)),
+                    step("Leave the ship to mine an asteroid.", "There is no air. Be quick.", you(Spot.LEFT), item("minecraft:iron_pickaxe", Spot.ABOVE_LEFT), item("minecraft:iron_ore", Spot.RIGHT)))),
             new Scene("planets", List.of(
                     step("Look at a creature and use the lens.", "Each species pays DNA once.", you(Spot.LEFT), item("primordia:survey_lens", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Use it on nothing to find the Waymark.", "The planet's apex guards it.", you(Spot.LEFT), item("primordia:survey_lens", Spot.MID), wild(Spot.RIGHT)),

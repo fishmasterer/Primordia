@@ -1,0 +1,244 @@
+package dev.primordia.core.galaxy;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * Where everything round a star is in the Deep, the shared space dimension ships fly in. Each star owns a square cell
+ * of it, by its address, so no two systems ever load each other. Its sun is in the middle, its planets are balls on
+ * fixed orbits, and some have a belt of asteroids. Nothing here moves and nothing is saved: a star and the story
+ * planets that belong to it always give the same layout.
+ *
+ * <p>East in the Deep is right on the galaxy map and south is down, and a planet is at the bearing the map shows it at.
+ */
+public record SystemLayout(int star, List<Body> bodies, Optional<Belt> belt) {
+    /** A star's cell is this wide, in blocks, and a row of the grid holds this many. */
+    public static final int CELL = 8192, COLUMNS = 40;
+    /** The suns' radius, and a black hole's. */
+    public static final double SUN = 300, HOLE = 120;
+    /** The first orbit, and how much further each next one is. */
+    public static final double ORBIT = 500, STEP = 450;
+    public static final int ORBITS = 8;
+    public static final double SMALLEST = 96, LARGEST = 160;
+    /** A planet's air reaches this many times its radius: flying into it lands you. */
+    public static final double AIR = 1.15;
+    /** Ships are turned back this far from the middle of a cell, short of its edge. */
+    public static final double EDGE = 4000;
+    /** Ships stay this near the plane the planets are in, up and down. */
+    public static final double HEIGHT = 360;
+    /** The home world: its bearing on the map, and how far each way the land you can dive to reaches round your pad. */
+    public static final int HOME_ANGLE = 215, HOME_HALF = 2048;
+    public static final String HOME = "home";
+
+    public SystemLayout {
+        bodies = List.copyOf(bodies);
+    }
+
+    public enum Kind { SUN, BLACK_HOLE, HOME, STORY, GENERATED }
+
+    /**
+     * One thing in a system: a ball.
+     *
+     * @param id    a story planet's id, {@link #HOME}, a generated planet's dimension id, or "" for the sun
+     * @param index a generated planet's place in its star's list, else -1
+     * @param name  a story planet's name; "" for the rest, which the client names
+     */
+    public record Body(Kind kind, String id, int index, String name, double x, double y, double z, double radius, long seed) {
+        /** How far out its air reaches; a black hole pulls ships in from the same share of its size. A sun has none. */
+        public double air() {
+            return kind == Kind.SUN ? radius : radius * AIR;
+        }
+
+        public boolean planet() {
+            return kind == Kind.HOME || kind == Kind.STORY || kind == Kind.GENERATED;
+        }
+
+        public double distance(double px, double py, double pz) {
+            return Math.sqrt((px - x) * (px - x) + (py - y) * (py - y) + (pz - z) * (pz - z));
+        }
+
+        /** Whether a place is in its air. */
+        public boolean holds(double px, double py, double pz) {
+            return distance(px, py, pz) < air();
+        }
+    }
+
+    /** A ring of asteroids: how far out its middle is, and how far it reaches to each side and up and down. */
+    public record Belt(double radius, double half, double tall) {}
+
+    /** A story planet as its file places it: which orbit it asks for, its bearing in degrees, and its gravity. */
+    public record Place(String id, String name, int orbit, int angle, double gravity) {}
+
+    // ---- the grid ---------------------------------------------------------------------------------------------
+
+    public static double middleX(int star) {
+        return (star % COLUMNS + 0.5) * CELL;
+    }
+
+    public static double middleZ(int star) {
+        return (star / COLUMNS + 0.5) * CELL;
+    }
+
+    /** The star whose cell a place is in, or -1 off the grid. The galaxy may have fewer stars than this. */
+    public static int starAt(double x, double z) {
+        int col = (int) Math.floor(x / CELL), row = (int) Math.floor(z / CELL);
+        return col < 0 || col >= COLUMNS || row < 0 ? -1 : row * COLUMNS + col;
+    }
+
+    // ---- the layout -------------------------------------------------------------------------------------------
+
+    /** What is round a star. {@code story} are the planets with a file that belong to it. */
+    public static SystemLayout of(Star star, List<Place> story) {
+        double mx = middleX(star.address()), mz = middleZ(star.address());
+        long seed = seed(star);
+        List<Body> out = new ArrayList<>();
+        boolean hole = star.kind() == Star.Kind.BLACK_HOLE;
+        out.add(new Body(hole ? Kind.BLACK_HOLE : Kind.SUN, "", -1, "", mx, 0, mz, hole ? HOLE : SUN, seed));
+
+        Set<Integer> taken = new HashSet<>();
+        if (star.role() == Star.Role.HOME) {
+            taken.add(1);
+            out.add(ball(Kind.HOME, HOME, -1, "", mx, mz, 1, HOME_ANGLE, size(1), mix(seed + 1)));
+        }
+        List<Place> files = new ArrayList<>(story);
+        files.sort(Comparator.comparingInt((Place p) -> p.orbit() > 0 ? p.orbit() : ORBITS + 1).thenComparing(Place::id));
+        for (Place p : files) {
+            int orbit = free(taken, p.orbit() > 0 ? p.orbit() : 1);
+            out.add(ball(Kind.STORY, p.id(), -1, p.name(), mx, mz, orbit, p.angle(), size(p.gravity()), mix(seed + p.id().hashCode())));
+        }
+        for (Star.Stub s : star.planets()) {
+            int orbit = free(taken, s.orbit());
+            double r = SMALLEST + (LARGEST - SMALLEST) * unit(mix(s.seed() + 5));
+            out.add(ball(Kind.GENERATED, new PlanetId(Integer.toString(star.address()), s.index()).dimension(), s.index(), "", mx, mz, orbit,
+                    angle(star.address(), s.index()), r, s.seed()));
+        }
+
+        // Young stars are still in their dust; other suns roll for a belt. It lies between two orbits, clear of both.
+        Optional<Belt> belt = Optional.empty();
+        if (!hole && star.kind() != Star.Kind.CENTRE && (star.kind() == Star.Kind.YOUNG || unit(mix(seed + 2)) < 0.4)) {
+            int inside = 1 + (int) (unit(mix(seed + 3)) * 5);
+            belt = Optional.of(new Belt(orbit(inside) + STEP / 2, 34, 20));
+        }
+        return new SystemLayout(star.address(), out, belt);
+    }
+
+    private static Body ball(Kind kind, String id, int index, String name, double mx, double mz, int orbit, int angle, double radius, long seed) {
+        double a = StrictMath.toRadians(angle - 90), r = orbit(orbit);
+        return new Body(kind, id, index, name, mx + StrictMath.cos(a) * r, (unit(mix(seed + 9)) - 0.5) * 100, mz + StrictMath.sin(a) * r, radius, seed);
+    }
+
+    /** How far out an orbit is, counting from 1. */
+    public static double orbit(int n) {
+        return ORBIT + STEP * (n - 1);
+    }
+
+    /** A generated planet's bearing, on the galaxy map and in the Deep. */
+    public static int angle(int star, int index) {
+        return (star * 67 + index * 137) % 360;
+    }
+
+    private static double size(double gravity) {
+        return Math.max(SMALLEST, Math.min(LARGEST, 96 + 40 * gravity));
+    }
+
+    /** The orbit asked for, or the next empty one out, or in; a ninth planet has to share. */
+    private static int free(Set<Integer> taken, int wanted) {
+        wanted = Math.max(1, Math.min(ORBITS, wanted));
+        for (int n = wanted; n <= ORBITS; n++) if (taken.add(n)) return n;
+        for (int n = wanted - 1; n >= 1; n--) if (taken.add(n)) return n;
+        return wanted;
+    }
+
+    /** A star's own number, from its place, so it differs between worlds as the galaxy does. */
+    public static long seed(Star s) {
+        return mix(Double.doubleToLongBits(s.x()) * 31 + Double.doubleToLongBits(s.y()));
+    }
+
+    static long mix(long z) {
+        z += 0x9E3779B97F4A7C15L;
+        z = (z ^ z >>> 30) * 0xBF58476D1CE4E5B9L;
+        z = (z ^ z >>> 27) * 0x94D049BB133111EBL;
+        return z ^ z >>> 31;
+    }
+
+    /** A number as a share, 0 up to 1. */
+    static double unit(long z) {
+        return (z >>> 11) * 0x1.0p-53;
+    }
+
+    // ---- asking it --------------------------------------------------------------------------------------------
+
+    public Body sun() {
+        return bodies.get(0);
+    }
+
+    public Optional<Body> body(String id) {
+        return id.isEmpty() ? Optional.empty() : bodies.stream().filter(b -> b.id().equals(id)).findFirst();
+    }
+
+    /** What a place is in the air of, if anything (or at the rim of a black hole). */
+    public Optional<Body> holding(double x, double y, double z) {
+        return bodies.stream().filter(b -> b.holds(x, y, z)).findFirst();
+    }
+
+    /**
+     * Where a ship arriving from another star comes out: past the last orbit, on the side it came from, and the yaw
+     * that looks at the sun.
+     *
+     * @param dx,dz the way from this star to the one it left, in any length
+     */
+    public double[] arrival(double dx, double dz) {
+        double last = belt.map(Belt::radius).orElse(ORBIT);
+        for (Body b : bodies) last = Math.max(last, Math.hypot(b.x() - sun().x(), b.z() - sun().z()));
+        double r = Math.min(EDGE - 60, last + 400), len = Math.hypot(dx, dz);
+        double ux = len < 1e-9 ? 0 : dx / len, uz = len < 1e-9 ? 1 : dz / len;
+        return new double[]{sun().x() + ux * r, 0, sun().z() + uz * r, yaw(-ux, -uz)};
+    }
+
+    /**
+     * Where a ship comes out above a planet, and the yaw that looks away from it.
+     *
+     * @param dir the way out from its middle ({@link #up}); one that would come out by the sun is turned to the night side
+     */
+    public double[] above(Body b, double[] dir) {
+        double far = b.air() + 45;
+        double[] at = {b.x() + dir[0] * far, b.y() + dir[1] * far, b.z() + dir[2] * far};
+        if (b.planet() && sun().distance(at[0], at[1], at[2]) < sun().radius() * DeepRules.HOT + 20) {
+            double ox = b.x() - sun().x(), oz = b.z() - sun().z(), len = Math.hypot(ox, oz);
+            dir = new double[]{ox / len, 0, oz / len};
+            at = new double[]{b.x() + dir[0] * far, b.y(), b.z() + dir[2] * far};
+        }
+        return new double[]{at[0], at[1], at[2], yaw(dir[0], dir[2])};
+    }
+
+    /** The yaw, in the game's degrees, that looks this way. */
+    static double yaw(double dx, double dz) {
+        return Math.toDegrees(Math.atan2(-dx, dz));
+    }
+
+    // ---- a ball and its ground --------------------------------------------------------------------------------
+
+    /**
+     * Where on a planet's square of land a place over its ball is: longitude is x and latitude is z, north up.
+     *
+     * @param half the land reaches this far each way from its middle
+     */
+    public static double[] ground(Body b, double px, double py, double pz, double half) {
+        double dx = px - b.x(), dy = py - b.y(), dz = pz - b.z(), len = Math.max(1e-9, Math.sqrt(dx * dx + dy * dy + dz * dz));
+        return new double[]{Math.atan2(dz, dx) / Math.PI * half, -Math.asin(Math.max(-1, Math.min(1, dy / len))) / (Math.PI / 2) * half};
+    }
+
+    /** The way out from a ball's middle over a spot of its land: the other way round of {@link #ground}. */
+    public static double[] up(double gx, double gz, double half) {
+        double lon = clamp(gx / half) * Math.PI, lat = -clamp(gz / half) * Math.PI / 2;
+        return new double[]{Math.cos(lon) * Math.cos(lat), Math.sin(lat), Math.sin(lon) * Math.cos(lat)};
+    }
+
+    private static double clamp(double v) {
+        return Math.max(-1, Math.min(1, v));
+    }
+}
