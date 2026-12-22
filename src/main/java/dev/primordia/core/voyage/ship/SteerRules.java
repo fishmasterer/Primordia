@@ -75,6 +75,18 @@ public final class SteerRules {
         return Math.max(6, Math.sqrt(halfLong * halfLong + halfWide * halfWide + high * high / 4) * 1.55 + 2.5);
     }
 
+    /**
+     * How far over the middle of a ship the view behind it stands, in blocks along the picture's own up: enough that the ship
+     * lies under the crosshair and doesn't hide what it flies at or aims at, and never so much that it leaves the picture.
+     *
+     * @param up    how much of the picture's up is the world's, {@code along} the ship's nose and {@code side} its right, each 0 to 1
+     * @param far   how far behind the view stands
+     */
+    public static double over(double halfLong, double halfWide, double high, double up, double along, double side, double far) {
+        double half = Math.abs(up) * high / 2 + Math.abs(along) * halfLong + Math.abs(side) * halfWide;
+        return Math.min(half + far * 0.02, far * 0.3);
+    }
+
     /** What part of their size a body is drawn at in a seat, so it fits under the glass. */
     public static double seated(double wide, double high, double length) {
         return Math.min(Math.min(1, 1.5 / Math.max(0.1, length)), Math.min(1.2 / Math.max(0.1, high), 1.1 / Math.max(0.1, wide)));

@@ -309,10 +309,11 @@ public final class JournalGuide {
                     "More to the engines flies and turns faster. More to the drive shortens the wait before a warp. The shield mends faster, weapons fire more often, and the Lift beam and scanner reach further.",
                     "[key:seat] moves you to the next free seat, and the corner of the screen names it. Whoever sits at an engine station is the engineer and shares out the power while the pilot flies. The owner sets who may fly, and can take the helm back so.")),
             new Page("ship_tools", "Ship tools and weapons", List.of(
-                    "Ships run on energy. At your pad, your outposts and friendly Trade Posts the tank fills for free and the hull mends. The tank fills slowly in daylight too. Hops and tools use it.",
+                    "Ships run on energy. At your pad, your outposts and friendly Trade Posts the tank fills for free. The tank fills slowly in daylight too. Hops and tools use it.",
                     "In your ship the hotbar shows its tool belt. Pick a tool with the number keys, by scrolling or with the bumpers. Attack fires weapons, use works the rest. Press [key:swaphands], or D-pad left on a controller, for your own hotbar.",
                     "A teammate in the second seat is the gunner. One in the third seat works the tools once they have finished Civilization. Flying alone, you do it all. Weapons hurt another team only in a war between your towns.",
-                    "Hold use with the Lift beam to lift a creature or item aboard. Creatures take bay slots. Attack sets the last one down. Parked at your pad or an outpost, use it over bare ground to swap creatures with Storage.")),
+                    "Hold use with the Lift beam to lift a creature or item aboard. Creatures take bay slots. Attack sets the last one down. Parked at your pad or an outpost, use it over bare ground to swap creatures with Storage.",
+                    "Seen from behind, the white cross is where a shot lands and the small square is the way the ship goes. The dash shows where you are, how high, and the places near you. Use a Survey scanner to find more of them.")),
             new Page("colonies", "Outposts", List.of(
                     "Your first landing on a planet teaches the Outpost Kit. Use it on the ground there, or on a Nest there, to found your town's colony. A new planet holds one, a Living one 3. Nest Builders are the first colonists. Ships charge there free.",
                     "Place buildings on its plots with your Town Blueprint. A Workshop within 48 blocks of a spice vent makes spice, more beside a House. A Temple cheers beside Houses and sulks beside a Workshop: below 0 cheer the colony makes half.",
