@@ -4,6 +4,7 @@ import dev.primordia.core.voyage.Climate;
 import dev.primordia.core.voyage.ColonyRules;
 import dev.primordia.core.voyage.FoodWeb;
 import dev.primordia.core.voyage.Outpost;
+import dev.primordia.core.voyage.PlanetTint;
 import dev.primordia.core.voyage.SpiceRules;
 import dev.primordia.core.voyage.TerraRules;
 import dev.primordia.core.voyage.Vents;
@@ -145,8 +146,12 @@ public final class ColonyDesk {
             t.put("Posts", posts);
         });
         t.putString("Sells", o.sells());
-        // Only offered where it may be used.
-        if (Tinting.refusal(server, o).isEmpty()) t.putIntArray("Tint", new int[]{w.tint.sky(), w.tint.water(), w.tint.strength()});
+        // A Living planet's colours, and why they can't be changed now, if they can't.
+        var no = Tinting.refusal(server, o).orElse(null);
+        if (no != PlanetTint.Refusal.NOT_LIVING) {
+            t.putIntArray("Tint", new int[]{w.tint.sky(), w.tint.water(), w.tint.strength()});
+            t.putString("TintNo", no == null ? "" : no.name());
+        }
         ListTag plots = new ListTag();
         for (var b : o.buildings()) {
             CompoundTag e = new CompoundTag();

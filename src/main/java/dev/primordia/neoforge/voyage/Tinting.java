@@ -12,6 +12,7 @@ import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.Versioned;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.worldgen.PlanetChanges;
+import dev.primordia.neoforge.clock.WorldClock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -151,11 +152,13 @@ public final class Tinting {
         return out;
     }
 
-    /** Once a second: the crew of a ship with a Tinter knows what it may paint. */
+    /** Once a second: whoever is new aboard a ship with a Tinter is told what it may paint, and everybody when that changes. */
     static void second(ServerLevel level, ShipEntity ship) {
         if (!ship.design().belt().contains(ShipPart.TINTER)) return;
-        var msg = new VoyagePayloads.TintChoices(choices(level));
-        for (Entity e : ship.getPassengers()) if (e instanceof ServerPlayer p) Net.send(p, msg);
+        List<String> may = choices(level);
+        ship.toldTints.keySet().retainAll(ship.getPassengers());
+        for (Entity e : ship.getPassengers())
+            if (e instanceof ServerPlayer p && !may.equals(ship.toldTints.put(p, may))) Net.send(p, new VoyagePayloads.TintChoices(may));
     }
 
     /** One hold of the Tinter. */
@@ -260,7 +263,8 @@ public final class Tinting {
 
     /** Why this colony's town may not choose its planet's colours, or empty. */
     static Optional<PlanetTint.Refusal> refusal(MinecraftServer server, dev.primordia.core.voyage.Outpost o) {
-        return PlanetTint.refusal(Climates.stage(server, o.planet()), Climates.colonies(server, o.planet()).stream().anyMatch(x -> !x.town().equals(o.town())));
+        return PlanetTint.refusal(Climates.stage(server, o.planet()), Climates.colonies(server, o.planet()).stream().anyMatch(x -> !x.town().equals(o.town())),
+                Climates.world(server, o.planet()).tintDay == WorldClock.day(server));
     }
 
     /** A colony's own chooses its planet's colours at the Outpost block. */
@@ -269,10 +273,17 @@ public final class Tinting {
         if (want.isEmpty()) return false;
         Optional<PlanetTint.Refusal> no = refusal(p.server, o);
         if (no.isPresent()) {
-            Notify.bar(p, Notify.Tone.NOTE, no.get() == PlanetTint.Refusal.SHARED ? "voyage.tint.shared" : "voyage.tint.not_living");
+            Notify.bar(p, Notify.Tone.NOTE, switch (no.get()) {
+                case SHARED -> "voyage.tint.shared";
+                case TODAY -> "voyage.tint.today";
+                case NOT_LIVING -> "voyage.tint.not_living";
+            });
             return false;
         }
-        Climates.world(p.server, o.planet()).tint = want.get();
+        Climates.World w = Climates.world(p.server, o.planet());
+        if (w.tint.equals(want.get())) return true;
+        w.tint = want.get();
+        w.tintDay = WorldClock.day(p.server);
         Voyage.Data.get(p.server).setDirty();
         showAll(p.server, o.planet());
         return true;

@@ -27,7 +27,7 @@ import java.util.List;
 /**
  * A colony's screen, opened at its Outpost block. One tab is the colony: its plots, its cheer, the spice in its store
  * and where the route sells it. The other is the planet, shared by every team: its air and heat, and the rows of life
- * that hold its level. A team alone on a Living planet has a third, for the colours of its sky and water. Every button sends one act; the server checks it and sends the screen again.
+ * that hold its level. A Living planet has a third, for the colours of its sky and water. Every button sends one act; the server checks it and sends the screen again.
  */
 public class ColonyScreen extends Screen {
     private static final Theme T = Theme.DRAFT;
@@ -109,6 +109,7 @@ public class ColonyScreen extends Screen {
 
     /** Three sliders for the sky, the water and how strong both are, and a button that shows them to everyone there. */
     private void colours(Tidepool.Rect f, int buttons) {
+        if (data.getString("TintNo").equals("SHARED")) return;
         if (tint == null) {
             int[] t = data.getIntArray("Tint");
             tint = t.length == 3 && t[2] > 0 ? new PlanetTint(t[0], t[1], t[2]) : PlanetTint.NONE;
@@ -118,12 +119,19 @@ public class ColonyScreen extends Screen {
         addRenderableWidget(new ValueSlider(x, y, w, 16, Tidepool.tr("voyage.colony.tint_sky"), 0, 359, tint.sky(), degrees, v -> tint = new PlanetTint((int) Math.round(v), tint.water(), tint.strength())));
         addRenderableWidget(new ValueSlider(x, y + 26, w, 16, Tidepool.tr("voyage.colony.tint_water"), 0, 359, tint.water(), degrees, v -> tint = new PlanetTint(tint.sky(), (int) Math.round(v), tint.strength())));
         addRenderableWidget(new ValueSlider(x, y + 52, w, 16, Tidepool.tr("voyage.colony.tint_strength"), 0, 100, tint.strength(), percent, v -> tint = new PlanetTint(tint.sky(), tint.water(), (int) Math.round(v))).resetTo(0));
-        addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("voyage.colony.tint_use")), b -> send("tint", tint.encode()))
-                .bounds(f.right() - 12 - 110, buttons, 110, Tidepool.BUTTON_H).theme(T).primary().build());
+        var use = TidepoolButton.tide(Component.literal(Tidepool.tr("voyage.colony.tint_use")), b -> send("tint", tint.encode()))
+                .bounds(f.right() - 12 - 110, buttons, 110, Tidepool.BUTTON_H).theme(T).primary().build();
+        use.active = data.getString("TintNo").isEmpty();
+        addRenderableWidget(use);
     }
 
     private List<String> colours(GuiGraphics g, Tidepool.Rect f) {
-        line(g, Tidepool.tr("voyage.colony.tint_about"), f.x() + 12, f.y() + 50, f.w() - 24, T.text());
+        String no = data.getString("TintNo");
+        if (no.equals("SHARED")) {
+            line(g, Tidepool.tr("voyage.colony.tint_shared"), f.x() + 12, f.y() + 50, f.w() - 24, T.text());
+            return List.of();
+        }
+        line(g, Tidepool.tr(no.isEmpty() ? "voyage.colony.tint_about" : "voyage.colony.tint_today"), f.x() + 12, f.y() + 50, f.w() - 24, T.text());
         int y = f.y() + 82;
         for (int i = 0; i < 2 && tint != null; i++) {
             g.fill(f.x() + 18, y + i * 26, f.x() + 34, y + i * 26 + 16, 0xFF12263E);

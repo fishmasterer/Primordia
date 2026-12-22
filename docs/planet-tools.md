@@ -76,6 +76,6 @@ follow, and so do the planet's own wild creatures. The world side is `Tinting`.
 
 **Sky and water** (`PlanetTint`): on a Living planet where only your team has colonies, the Outpost screen has a Colours tab with three
 sliders, for the hue of the sky, the hue of the water and how strong both are. Everyone there sees them. The choice is saved with the climate (`Tint`, in
-`primordia_voyage` v8). It shows while the planet is Living and comes back if the planet does. If another team settles there later, the
-colours stay but nobody can change them. The client lays them over its biomes' own colours and puts those back when it
+`primordia_voyage` v8). It shows while the planet is Living and comes back if the planet does. It changes once a day at most, so nobody
+can keep undoing a teammate's choice. If another team settles there later, the colours stay but nobody can change them, and the tab says why. The client lays them over its biomes' own colours and puts those back when it
 leaves (`PlanetSkies.tint`). Seen from inside a ship's rooms, a planet still has its own sky.

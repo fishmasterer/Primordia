@@ -1035,8 +1035,9 @@ public final class VoyageTests {
         check("strength is how far it goes", (new PlanetTint(0, 120, 50).over(own).sky() & 0xFF) > (red.sky() & 0xFF));
         check("what a client sends is kept in bounds", PlanetTint.decode("725,-10,400").equals(Optional.of(new PlanetTint(5, 350, 100))) && PlanetTint.decode("1,2").isEmpty() && PlanetTint.decode("a,b,c").isEmpty()
                 && PlanetTint.decode(new PlanetTint(285, 160, 70).encode()).equals(Optional.of(new PlanetTint(285, 160, 70))));
-        check("only a team alone on a Living planet chooses", PlanetTint.refusal(TerraRules.Stage.LIVING, false).isEmpty() && PlanetTint.refusal(TerraRules.Stage.LIVING, true).equals(Optional.of(PlanetTint.Refusal.SHARED))
-                && PlanetTint.refusal(TerraRules.Stage.SETTLED, false).equals(Optional.of(PlanetTint.Refusal.NOT_LIVING)));
+        check("only a team alone on a Living planet chooses", PlanetTint.refusal(TerraRules.Stage.LIVING, false, false).isEmpty() && PlanetTint.refusal(TerraRules.Stage.LIVING, true, true).equals(Optional.of(PlanetTint.Refusal.SHARED))
+                && PlanetTint.refusal(TerraRules.Stage.SETTLED, false, false).equals(Optional.of(PlanetTint.Refusal.NOT_LIVING))
+                && PlanetTint.refusal(TerraRules.Stage.LIVING, false, true).equals(Optional.of(PlanetTint.Refusal.TODAY)));
     }
 
     /** Heights along the disc's radius after some passes of the brush. */

@@ -98,6 +98,7 @@
                 { Team: [I; 1009357959, 401689706, -1154886747, -26795535], Gauge: "heat", Day: 40L }
             ],
             Tint: [I; 285, 160, 70],
+            TintDay: 39L,
             Lands: [
                 {
                     Colony: "34cd6d6b-40a9-4d67-863d-fed3d39fa9df|primordia:hush",

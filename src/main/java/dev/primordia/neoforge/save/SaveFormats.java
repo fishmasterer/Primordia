@@ -311,10 +311,13 @@ public final class SaveFormats {
         return in;
     }
 
-    /** v8 (colouring): a planet's climate keeps the {@code Tint} its team chose: sky, water and strength, which is 0 for none. */
+    /** v8 (colouring): a planet's climate keeps the {@code Tint} its team chose: sky, water and strength, which is 0 for none; and the day they chose. */
     static CompoundTag voyageTints(CompoundTag in) {
         for (net.minecraft.nbt.Tag t : in.getList("Climates", net.minecraft.nbt.Tag.TAG_COMPOUND))
-            if (!((CompoundTag) t).contains("Tint")) ((CompoundTag) t).putIntArray("Tint", new int[]{210, 220, 0});
+            if (!((CompoundTag) t).contains("Tint")) {
+                ((CompoundTag) t).putIntArray("Tint", new int[]{210, 220, 0});
+                ((CompoundTag) t).putLong("TintDay", -1);
+            }
         return in;
     }
 

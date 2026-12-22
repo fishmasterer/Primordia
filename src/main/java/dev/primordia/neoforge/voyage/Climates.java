@@ -79,6 +79,8 @@ public final class Climates {
         final List<Pushed> pushes = new ArrayList<>();
         /** The sky and water its team chose ({@link Tinting}). */
         dev.primordia.core.voyage.PlanetTint tint = dev.primordia.core.voyage.PlanetTint.NONE;
+        /** The day they last chose, or -1. */
+        long tintDay = -1;
 
         World(String planet) {
             this.planet = planet;
@@ -391,6 +393,7 @@ public final class Climates {
             }
             t.put("Pushes", pushes);
             t.putIntArray("Tint", new int[]{w.tint.sky(), w.tint.water(), w.tint.strength()});
+            t.putLong("TintDay", w.tintDay);
             ListTag lands = new ListTag();
             w.lands.forEach((key, c) -> {
                 CompoundTag e = new CompoundTag();
@@ -427,6 +430,7 @@ public final class Climates {
             }
             int[] tint = t.getIntArray("Tint");
             if (tint.length == 3) w.tint = new dev.primordia.core.voyage.PlanetTint(tint[0], tint[1], tint[2]);
+            w.tintDay = t.getLong("TintDay");
             for (Tag y : t.getList("Lands", Tag.TAG_COMPOUND)) {
                 CompoundTag e = (CompoundTag) y;
                 Map<FoodWeb.Size, List<FoodWeb.Count>> plants = new java.util.EnumMap<>(FoodWeb.Size.class);

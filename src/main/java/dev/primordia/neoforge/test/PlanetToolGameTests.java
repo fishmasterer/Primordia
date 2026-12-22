@@ -580,12 +580,13 @@ public final class PlanetToolGameTests {
             Climates.forTestsSet(o.server, o.id, 50, 50, 2);
             helper.assertTrue(!ColonyDesk.act(r.p, desk, "tint", "285,160,70") && !ColonyDesk.screen(o.server, own).contains("Tint"), "Not before it is Living");
             Climates.forTestsSet(o.server, o.id, 50, 50, 3);
-            helper.assertTrue(ColonyDesk.screen(o.server, own).contains("Tint") && !ColonyDesk.act(r.p, desk, "tint", "blue"), "Offered on a Living planet, for colours alone");
+            helper.assertTrue(ColonyDesk.screen(o.server, own).getString("TintNo").isEmpty() && ColonyDesk.screen(o.server, own).contains("Tint") && !ColonyDesk.act(r.p, desk, "tint", "blue"), "Offered on a Living planet, for colours alone");
             helper.assertTrue(ColonyDesk.act(r.p, desk, "tint", "285,160,70") && Tinting.forTestsShown(o.server, o.id).equals(new PlanetTint(285, 160, 70)), "Chosen");
             Voyage.forTestsReload(o.server);
+            helper.assertTrue(!ColonyDesk.act(r.p, desk, "tint", "10,10,100") && ColonyDesk.screen(o.server, own).getString("TintNo").equals("TODAY"), "Once a day, and that is saved");
             helper.assertTrue(Tinting.forTestsShown(o.server, o.id).equals(new PlanetTint(285, 160, 70)), "Saved with the climate: " + Tinting.forTestsShown(o.server, o.id));
             Voyage.Data.get(o.server).putOutpost(Outpost.found(other, o.id, o.id, desk.getX() + 200, 100, desk.getZ(), 1));
-            helper.assertTrue(!ColonyDesk.act(r.p, desk, "tint", "10,10,100") && !ColonyDesk.screen(o.server, own).contains("Tint")
+            helper.assertTrue(!ColonyDesk.act(r.p, desk, "tint", "10,10,100") && ColonyDesk.screen(o.server, own).getString("TintNo").equals("SHARED")
                     && Tinting.forTestsShown(o.server, o.id).sky() == 285, "Not while another team lives there, and what was chosen stays");
             Outposts.forTestsForget(o.server, other);
             Climates.forTestsSet(o.server, o.id, 50, 50, 2);

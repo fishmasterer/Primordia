@@ -71,10 +71,13 @@ public record PlanetTint(int sky, int water, int strength) {
     }
 
     /** Why a team may not choose a planet's colours. */
-    public enum Refusal { NOT_LIVING, SHARED }
+    public enum Refusal { NOT_LIVING, SHARED, TODAY }
 
-    /** @param others whether another team has a colony there */
-    public static Optional<Refusal> refusal(TerraRules.Stage stage, boolean others) {
-        return stage != TerraRules.Stage.LIVING ? Optional.of(Refusal.NOT_LIVING) : others ? Optional.of(Refusal.SHARED) : Optional.empty();
+    /**
+     * @param others whether another team has a colony there
+     * @param today  whether the colours were already changed today: once a day, so that one hand can't undo another's for ever
+     */
+    public static Optional<Refusal> refusal(TerraRules.Stage stage, boolean others, boolean today) {
+        return stage != TerraRules.Stage.LIVING ? Optional.of(Refusal.NOT_LIVING) : others ? Optional.of(Refusal.SHARED) : today ? Optional.of(Refusal.TODAY) : Optional.empty();
     }
 }
