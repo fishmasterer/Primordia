@@ -66,6 +66,7 @@ public final class Work {
         ITEMS.register(modBus);
         COMPONENTS.register(modBus);
         Blueprints.register();
+        dev.primordia.neoforge.nest.NestGoals.register();
         modBus.addListener(Work::creativeTab);
         NeoForge.EVENT_BUS.addListener(Work::commands);
         NeoForge.EVENT_BUS.addListener(Building::noFreeDrops);

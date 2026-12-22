@@ -299,7 +299,10 @@ public class NestBlock extends BaseEntityBlock {
             case dev.primordia.neoforge.network.NestActionPayload.NESTS -> {
                 if (!dev.primordia.neoforge.nest.NestList.open(sp, nest)) openScreen(sp, nest);
             }
-            case dev.primordia.neoforge.network.NestActionPayload.WORK, dev.primordia.neoforge.network.NestActionPayload.STORES ->
+            case dev.primordia.neoforge.network.NestActionPayload.WORK -> {
+                if (!dev.primordia.neoforge.nest.NestWorkTab.open(sp, nest)) openScreen(sp, nest);
+            }
+            case dev.primordia.neoforge.network.NestActionPayload.STORES ->
                     dev.primordia.neoforge.network.Net.send(sp, new dev.primordia.neoforge.network.OpenNestTabPayload(pos,
                             dev.primordia.neoforge.nest.CreatureMoves.shell(sp, nest), action, nest.food(), NestBlockEntity.FOOD_CAPACITY));
             case dev.primordia.neoforge.network.NestActionPayload.BACK -> openScreen(sp, nest);

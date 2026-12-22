@@ -49,8 +49,17 @@ public record OpenCreaturesPayload(BlockPos pos, Shell shell, int packLimit, int
         return shell.owner();
     }
 
-    public record Row(int place, UUID id, String name, Optional<Genome> genome, float health, boolean here) {
-        public static final StreamCodec<ByteBuf, Row> CODEC = StreamCodec.composite(
+    /** One creature. {@code role} is the Nest role a resident works at, "" for none. */
+    public record Row(int place, UUID id, String name, Optional<Genome> genome, float health, boolean here, String role) {
+        public Row(int place, UUID id, String name, Optional<Genome> genome, float health, boolean here) {
+            this(place, id, name, genome, health, here, "");
+        }
+
+        public Row role(String to) {
+            return new Row(place, id, name, genome, health, here, to);
+        }
+
+        private static final StreamCodec<ByteBuf, Row> BODY = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Row::place,
                 UUIDUtil.STREAM_CODEC, Row::id,
                 ByteBufCodecs.STRING_UTF8, Row::name,
@@ -58,6 +67,8 @@ public record OpenCreaturesPayload(BlockPos pos, Shell shell, int packLimit, int
                 ByteBufCodecs.FLOAT, Row::health,
                 ByteBufCodecs.BOOL, Row::here,
                 Row::new);
+        public static final StreamCodec<ByteBuf, Row> CODEC = StreamCodec.composite(
+                BODY, r -> r, ByteBufCodecs.STRING_UTF8, Row::role, Row::role);
     }
 
     public long count(int place) {

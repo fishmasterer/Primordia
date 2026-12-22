@@ -39,13 +39,18 @@ public final class CreatureMoves {
 
     /** Sends the Creatures tab for {@code nest}. False if the client can't show it. */
     public static boolean open(ServerPlayer p, NestBlockEntity nest) {
+        return Net.send(p, new OpenCreaturesPayload(nest.getBlockPos(), shell(p, nest), CreatureEntity.packLimit(p), nestCapacity(p, nest),
+                CreatureStorage.CAPACITY, rows(p, nest)));
+    }
+
+    /** {@code p}'s pack nearby, who lives at {@code nest}, and {@code p}'s storage. */
+    static List<Row> rows(ServerPlayer p, NestBlockEntity nest) {
         List<Row> rows = new ArrayList<>();
         for (CreatureEntity c : pack(p)) rows.add(row(OpenCreaturesPayload.PACK, c));
         rows.addAll(nestRows(p, nest));
         CreatureStorage.get(p.server).nameUnnamed(p.getUUID());
         for (CompoundTag t : CreatureStorage.get(p.server).of(p.getUUID())) rows.add(row(t));
-        return Net.send(p, new OpenCreaturesPayload(nest.getBlockPos(), shell(p, nest), CreatureEntity.packLimit(p), nestCapacity(p, nest),
-                CreatureStorage.CAPACITY, rows));
+        return rows;
     }
 
     /** What the frame round every Nest tab shows of {@code nest} for {@code p}. */
@@ -81,8 +86,8 @@ public final class CreatureMoves {
             }
         } else if (owner) {
             nest.residents().forEach((id, kept) -> {
-                if (level.getEntity(id) instanceof CreatureEntity c && c.isAlive()) rows.add(row(OpenCreaturesPayload.NEST, c));
-                else rows.add(new Row(OpenCreaturesPayload.NEST, id, kept.name(), kept.body(), 1, false));
+                if (level.getEntity(id) instanceof CreatureEntity c && c.isAlive()) rows.add(row(OpenCreaturesPayload.NEST, c).role(kept.working()));
+                else rows.add(new Row(OpenCreaturesPayload.NEST, id, kept.name(), kept.body(), 1, false, kept.working()));
             });
         }
         return rows;

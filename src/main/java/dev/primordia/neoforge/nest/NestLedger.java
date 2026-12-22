@@ -129,6 +129,13 @@ public final class NestLedger extends SavedData {
         return rows;
     }
 
+    /** Where {@code owner}'s Nests stand, in no order. */
+    public static List<GlobalPos> ownedBy(MinecraftServer server, UUID owner) {
+        List<GlobalPos> out = new ArrayList<>();
+        get(server).nests.forEach((at, e) -> { if (e.owner().equals(owner)) out.add(at); });
+        return out;
+    }
+
     /** {@code p}'s Nests by place: the home Nest first, then the rest nearest first. */
     public static Map<GlobalPos, Entry> owned(ServerPlayer p) {
         List<GlobalPos> homeList = p.getData(dev.primordia.neoforge.Primordia.HOME);

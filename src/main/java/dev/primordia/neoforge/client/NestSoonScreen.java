@@ -1,7 +1,6 @@
 package dev.primordia.neoforge.client;
 
 import dev.primordia.neoforge.client.ui.Tidepool;
-import dev.primordia.neoforge.network.NestActionPayload;
 import dev.primordia.neoforge.network.OpenNestTabPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -10,7 +9,7 @@ import net.minecraft.network.chat.Component;
 
 import static dev.primordia.neoforge.client.NestFrame.T;
 
-/** The Work and Stores tabs until the Nest's roles and its item store arrive: the frame, and a card on what will be here. */
+/** The Stores tab until the Nest's item store arrives: the frame, and a card on what will be here. */
 public class NestSoonScreen extends Screen {
     private final OpenNestTabPayload view;
 
@@ -21,10 +20,6 @@ public class NestSoonScreen extends Screen {
 
     static void open(OpenNestTabPayload msg) {
         Minecraft.getInstance().setScreen(new NestSoonScreen(msg));
-    }
-
-    private int tab() {
-        return view.tab() == NestActionPayload.WORK ? NestFrame.TAB_WORK : NestFrame.TAB_STORES;
     }
 
     @Override
@@ -45,7 +40,7 @@ public class NestSoonScreen extends Screen {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         NestFrame.camp = view.shell().camp();
-        return NestFrame.clickTab(font, NestFrame.frame(width, height), mx, my, tab(), view.pos()) || super.mouseClicked(mx, my, button);
+        return NestFrame.clickTab(font, NestFrame.frame(width, height), mx, my, NestFrame.TAB_STORES, view.pos()) || super.mouseClicked(mx, my, button);
     }
 
     @Override
@@ -53,13 +48,12 @@ public class NestSoonScreen extends Screen {
         Tidepool.scrim(g, width, height);
         Tidepool.Rect f = NestFrame.frame(width, height);
         NestFrame.camp = view.shell().camp();
-        NestFrame.draw(g, font, f, view.shell().ownerName(), tab(), view.shell().home(), mouseX, mouseY);
+        NestFrame.draw(g, font, f, view.shell().ownerName(), NestFrame.TAB_STORES, view.shell().home(), mouseX, mouseY);
         int w = 240, x = f.cx() - w / 2, y = f.y() + 90;
         NestFrame.card(g, x, y, w, 64, false);
-        boolean work = tab() == NestFrame.TAB_WORK;
-        g.drawString(font, Tidepool.title(NestFrame.tabName(tab())), x + 10, y + 9, NestFrame.CARD_TITLE, false);
-        int ly = NestFrame.wrapped(g, font, Tidepool.tr(work ? "nest.work.soon" : "nest.stores.soon"), x + 10, y + 23, w - 20, T.cardText());
-        if (!work) g.drawString(font, Tidepool.tr("nest.stores.food", view.food(), view.foodCapacity()), x + 10, ly + 2, T.cardMuted(), false);
+        g.drawString(font, Tidepool.title(NestFrame.tabName(NestFrame.TAB_STORES)), x + 10, y + 9, NestFrame.CARD_TITLE, false);
+        int ly = NestFrame.wrapped(g, font, Tidepool.tr("nest.stores.soon"), x + 10, y + 23, w - 20, T.cardText());
+        g.drawString(font, Tidepool.tr("nest.stores.food", view.food(), view.foodCapacity()), x + 10, ly + 2, T.cardMuted(), false);
         super.render(g, mouseX, mouseY, partialTick);
     }
 }

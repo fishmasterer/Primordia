@@ -157,13 +157,60 @@ public class NestBlockEntity extends BlockEntity {
     /** Lets a creature live here. False if there's no room (a creature already living here always fits). */
     public boolean addResident(CreatureEntity c) {
         if (!residents.containsKey(c.getUUID()) && residents.size() >= residentCapacity()) return false;
-        remember(dev.primordia.neoforge.nest.Resident.of(c));
+        dev.primordia.neoforge.nest.Resident was = residents.get(c.getUUID());
+        remember(was == null ? dev.primordia.neoforge.nest.Resident.of(c) : was.seen(c));
         return true;
     }
 
     /** Keeps what the Nest remembers of a loaded resident up to date (its name, its body). */
     public void refresh(CreatureEntity c) {
-        if (residents.containsKey(c.getUUID())) remember(dev.primordia.neoforge.nest.Resident.of(c));
+        dev.primordia.neoforge.nest.Resident r = residents.get(c.getUUID());
+        if (r != null) remember(r.seen(c));
+    }
+
+    // ---- roles and meals (NestJobs) ---------------------------------------------------------------------------
+
+    /** No dawn has come to this Nest yet. */
+    public static final long NO_MEAL_YET = Long.MIN_VALUE;
+    /** Whether residents without a pin are given roles by the Nest. */
+    private boolean auto = true;
+    private long mealDay = NO_MEAL_YET;
+    private final java.util.Set<UUID> unfed = new java.util.LinkedHashSet<>();
+
+    public boolean auto() { return auto; }
+
+    public void setAuto(boolean on) {
+        if (auto == on) return;
+        auto = on;
+        setChanged();
+    }
+
+    /** The role a resident works at now, as {@code NestJobs.assign} worked it out. */
+    public void setWorking(UUID id, String role) {
+        if (residents.containsKey(id)) remember(residents.get(id).working(role));
+    }
+
+    /** Its owner's pick for a resident; "" for none. */
+    public void setPin(UUID id, String role) {
+        if (residents.containsKey(id)) remember(residents.get(id).pin(role));
+    }
+
+    /** The day of the last dawn meal ({@code NestWork.mealDay}). */
+    public long mealDay() { return mealDay; }
+
+    public void setMealDay(long day) {
+        mealDay = day;
+        unfed.retainAll(residents.keySet());
+        setChanged();
+    }
+
+    /** Residents the last meal didn't reach: they rest until there is food. */
+    public java.util.Set<UUID> unfed() { return java.util.Set.copyOf(unfed); }
+
+    public boolean isUnfed(UUID id) { return unfed.contains(id); }
+
+    public void setFed(UUID id, boolean fed) {
+        if (fed ? unfed.remove(id) : unfed.add(id)) setChanged();
     }
 
     private void remember(dev.primordia.neoforge.nest.Resident r) {
@@ -184,6 +231,7 @@ public class NestBlockEntity extends BlockEntity {
     }
 
     public void removeResident(UUID id) {
+        unfed.remove(id);
         if (residents.remove(id) != null) setChanged();
     }
 
@@ -225,6 +273,7 @@ public class NestBlockEntity extends BlockEntity {
             nest.setNestLevel(dev.primordia.core.nest.NestLevels.startingLevel(dev.primordia.neoforge.data.Evolution.get(o).level(),
                     nest.residents.size(), nest.extraHerd));
         }
+        if (level.getGameTime() % 40 == 0 && level instanceof ServerLevel server) dev.primordia.neoforge.nest.NestJobs.tick(server, nest);
         if (level.getGameTime() % CARE_INTERVAL != 0 || nest.food <= 0 || nest.owner == null) return;
         AABB area = new AABB(pos).inflate(CARE_RANGE);
         var owner = level.getPlayerByUUID(nest.owner);
@@ -255,6 +304,11 @@ public class NestBlockEntity extends BlockEntity {
         ListTag living = new ListTag();
         for (var r : residents.values()) living.add(r.save());
         tag.put("Living", living);
+        if (!auto) tag.putBoolean("NoAuto", true);
+        if (mealDay != NO_MEAL_YET) tag.putLong("MealDay", mealDay);
+        ListTag hungry = new ListTag();
+        for (UUID id : unfed) hungry.add(net.minecraft.nbt.NbtUtils.createUUID(id));
+        if (!hungry.isEmpty()) tag.put("Unfed", hungry);
     }
 
     @Override
@@ -267,6 +321,10 @@ public class NestBlockEntity extends BlockEntity {
         nestLevel = tag.contains("Level") ? tag.getInt("Level") : 0; // no Level: saved before levels
         herd.clear();
         herd.addAll(tag.getList("Herd", Tag.TAG_COMPOUND));
+        auto = !tag.getBoolean("NoAuto");
+        mealDay = tag.contains("MealDay") ? tag.getLong("MealDay") : NO_MEAL_YET;
+        unfed.clear();
+        for (Tag t : tag.getList("Unfed", Tag.TAG_INT_ARRAY)) unfed.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
         residents.clear();
         for (Tag t : tag.getList("Living", Tag.TAG_COMPOUND)) {
             var r = dev.primordia.neoforge.nest.Resident.load((CompoundTag) t);

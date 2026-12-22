@@ -5,8 +5,9 @@ blueprints block by block with their owner's materials.
 
 ## Playing it
 
-- **Give a job:** sneak + right-click one of your creatures with the Bone Whistle. Each click moves to the next job:
-  builder, hauler, guard, none. Haulers and guards work around the spot where they stood when you set it.
+- **Give a job:** sneak + right-click one of your creatures with the Bone Whistle for a wheel of
+  the work its body can do. In the pack, builders, haulers and guards work; gatherers and hunters start once they live
+  at a Nest (docs/nest.md, "Roles"). Haulers and guards work around the spot where they stood when you set it.
   The whistle's Stay order pauses any job; Follow or Hunt lets it carry on.
 - **Plan a building:** craft **Building Plans** (2 paper, a bone and charcoal). Sneak + right-click the air to pick a
   blueprint, then right-click a block: the building goes there with its front (door) facing you. Green sparkles
