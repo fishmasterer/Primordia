@@ -487,6 +487,8 @@ public final class RuntimePlanetGameTests {
                 var body = dev.primordia.core.part.StatCalculator.profile(g, parts);
                 helper.assertTrue(g.equals(WildSpawns.designForNative(r, n)) && ids.add(g.id().toString()), "One of a kind, and always the same: " + who);
                 helper.assertTrue(dev.primordia.core.wild.WildDesigns.valid(g, parts), "Sound: " + who);
+                var without = dev.primordia.core.wild.PlanetNatives.design(r, n, parts.all().values().stream().filter(d -> !d.id().startsWith("primordia:" + r.life().family())).toList(), parts);
+                helper.assertTrue(without.id().equals(g.id()) && without.name().equals(g.name()), "The same species whatever becomes of its family's parts: " + who);
                 g.parts().forEach(p -> worn.add(p.partId()));
                 var diet = dev.primordia.core.progress.Diet.of(g, parts);
                 switch (n.role()) {

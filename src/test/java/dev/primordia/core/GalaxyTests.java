@@ -390,7 +390,7 @@ public final class GalaxyTests {
             if (r.life().isNone()) { told &= r.life().homes().isEmpty(); continue; }
             alive++;
             var all = PlanetNatives.of(r);
-            told &= all.size() == r.life().species() && all.equals(PlanetNatives.of(r)) && r.life().homes().contains(PlanetNatives.SEA) == r.sea();
+            told &= all.size() == r.life().species() && all.equals(PlanetNatives.of(r)) && (r.sea() || !r.life().homes().contains(PlanetNatives.SEA)) && r.life().homes().get(0) >= 0;
             if (r.life().homes().stream().filter(h -> h >= 0).count() > 1) several++;
             for (int region = 0; region <= r.script().regions().size(); region++) {
                 var here = PlanetNatives.on(r, region);
@@ -401,7 +401,7 @@ public final class GalaxyTests {
             for (var n : all) bodies &= !(r.gravity() < 0.5 && Set.of("tank", "brute").contains(n.plan())) && !(r.gravity() > 1.1 && Set.of("hopper", "strider").contains(n.plan()));
         }
         check("every region has something to eat plants and something to eat it", fed);
-        check("a recipe says how many species it has, and has a swimmer where there is a sea", told);
+        check("a recipe says how many species it has, has a home on land, and a swimmer only where there is a sea", told);
         check("no two plant eaters of a planet have one body plan", apart);
         check("light worlds have no heavyweights and heavy ones no stilts", bodies);
         check("most planets have several homes: " + several + " of " + alive, several > alive * 0.8);

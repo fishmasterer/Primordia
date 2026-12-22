@@ -56,22 +56,23 @@ public final class PlanetNatives {
 
     // ---- who lives where ---------------------------------------------------------------------------------------
 
-    /** The regions of a planet with room for creatures of their own, and its sea if it has one. */
+    /** The regions of a planet with room for creatures of their own, and its sea if it has much of one. */
     public static List<Integer> homes(PlanetRecipe planet) {
         Ground ground = new Ground(planet.script());
         DressingField dress = new DressingField(ground.field());
         int[] dry = new int[planet.script().regions().size() + 1];
-        int all = 0;
+        int all = 0, wet = 0;
         boolean fluid = !planet.fluid().equals("minecraft:air");
         for (int x = -PlanetRecipe.EDGE; x <= PlanetRecipe.EDGE; x += 40) for (int z = -PlanetRecipe.EDGE; z <= PlanetRecipe.EDGE; z += 40) {
             double y = ground.height(x, z);
             all++;
             if (!fluid || y >= planet.seaLevel()) dry[dress.region(x, z, y)]++;
+            else wet++;
         }
         List<Integer> out = new ArrayList<>();
         for (int i = 0; i < dry.length; i++) if (dry[i] >= all * SMALLEST_HOME) out.add(i);
-        if (planet.sea()) out.add(SEA);
         if (out.isEmpty()) out.add(0);
+        if (planet.sea() && wet >= all * SMALLEST_HOME) out.add(SEA);
         return out;
     }
 
@@ -170,7 +171,9 @@ public final class PlanetNatives {
         List<String> legs = dealt(deal, planet.gravity() < LIGHT ? LIGHT_LEGS : planet.gravity() > HEAVY ? HEAVY_LEGS : MIDDLE_LEGS);
         List<String> plants = dealt(deal, PREY_MOUTHS), meat = dealt(deal, HUNTER_MOUTHS), sea = dealt(deal, SEA_MOUTHS);
 
-        Random r = new Random(new SplittableRandom(planet.seed() * 31 + who.index() * 0x9E3779B97F4A7C15L).nextLong());
+        // Its id and name come first, from draws of their own: they must stay the same when a family's parts change.
+        SplittableRandom seeds = new SplittableRandom(planet.seed() * 31 + who.index() * 0x9E3779B97F4A7C15L);
+        Random born = new Random(seeds.nextLong()), r = new Random(seeds.nextLong());
         List<PartDefinition> family = new ArrayList<>(), ears = new ArrayList<>();
         for (PartDefinition d : parts) {
             if (d.id().startsWith("primordia:" + planet.life().family() + "_")) family.add(d);
@@ -200,7 +203,7 @@ public final class PlanetNatives {
 
         int plan = 0;
         for (int i = 0; i < BodyPlan.ALL.size(); i++) if (BodyPlan.ALL.get(i).name().equals(who.plan())) plan = i;
-        Genome g = WildDesigns.generate(r, plan, Climate.TEMPERATE, ears, own, lookup);
+        Genome g = WildDesigns.generate(born, plan, Climate.TEMPERATE, ears, own, lookup);
         if (wearsDetail) g = with(g, detail, lookup);
         if (wearsBody) g = with(g, body, lookup);
         Genome shaped = shaped(g, planet.gravity(), lookup);

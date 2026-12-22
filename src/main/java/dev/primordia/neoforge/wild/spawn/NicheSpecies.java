@@ -47,8 +47,12 @@ public final class NicheSpecies {
      */
     public static Habitats.Resolved resolve(dev.primordia.core.galaxy.PlanetRecipe planet, Holder<Biome> biome) {
         if (planet.life().isNone()) return Habitats.Resolved.EMPTY;
-        if (!planet.life().homes().isEmpty()) return Habitats.resolve(SpawnProbe.biomeId(biome), SpawnProbe.biomeTags(biome))
-                .withNiches(dev.primordia.core.wild.PlanetNatives.niches(planet, dev.primordia.neoforge.worldgen.RegionBiomes.regionOf(biome)));
+        if (!planet.life().homes().isEmpty()) {
+            int region = dev.primordia.neoforge.worldgen.RegionBiomes.regionOf(biome);
+            String biomeId = SpawnProbe.biomeId(biome);
+            return CACHE.computeIfAbsent(planet.seed() + "/" + biomeId + "/" + region + planet.life().homes() + planet.gravity(), k ->
+                    Habitats.resolve(biomeId, SpawnProbe.biomeTags(biome)).withNiches(dev.primordia.core.wild.PlanetNatives.niches(planet, region)));
+        }
         var all = resolve(planet.seed(), biome);
         return all.withNiches(dev.primordia.core.galaxy.PlanetLives.niches(all.niches(), planet));
     }
