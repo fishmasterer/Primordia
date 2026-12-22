@@ -24,6 +24,10 @@ final class RideSky extends DimensionSpecialEffects {
     /** Light in the rooms away from the lamps when it is dark outside, as a share of what it is by day. */
     private static final float NIGHT = 0.55f;
 
+    /** The rooms' own look on this client while it wears another world's, and the colours it had. */
+    private static net.minecraft.world.level.biome.BiomeSpecialEffects worn;
+    private static int ownSky, ownFog;
+
     /** The game's own drawing is under way, called from here. */
     private boolean within;
 
@@ -48,8 +52,28 @@ final class RideSky extends DimensionSpecialEffects {
         level.setRainLevel(r == null ? 0 : r.rain());
         level.setThunderLevel(r == null ? 0 : r.thunder());
         var look = level.getBiome(BlockPos.ZERO).value().getSpecialEffects();
+        if (worn != look) {
+            undress();
+            worn = look;
+            ownSky = look.skyColor;
+            ownFog = look.fogColor;
+        }
         look.skyColor = r == null ? 0 : r.sky();
         look.fogColor = r == null ? 0 : r.fog();
+    }
+
+    /** Puts the colours back that {@link #dress} changed. */
+    static void undress() {
+        if (worn == null) return;
+        worn.skyColor = ownSky;
+        worn.fogColor = ownFog;
+        worn = null;
+    }
+
+    @Override
+    public SkyType skyType() {
+        VoyagePayloads.Ride r = over();
+        return r == null ? super.skyType() : there(r).skyType();
     }
 
     @Override
@@ -86,15 +110,19 @@ final class RideSky extends DimensionSpecialEffects {
         RideRules.Place at = RideClient.place(partial);
         if (at == null || over() == null) {
             DeepSky.draw(at == null ? view : turned(view, at), at == null ? 0 : at.x(), at == null ? 0 : at.y(), at == null ? 0 : at.z(), (ticks + partial) / 20.0);
+            if (at != null && RideClient.now() != null) RideOutside.draw(level, turned(view, at), projection, at, partial, true);
             return true;
         }
         dress(level);
         within = true;
         try {
-            Minecraft.getInstance().levelRenderer.renderSky(turned(view, at), projection, partial, camera, foggy, setupFog);
+            // A world that draws its own sky does so here too.
+            if (!there(over()).renderSky(level, ticks, partial, turned(view, at), camera, projection, foggy, setupFog))
+                Minecraft.getInstance().levelRenderer.renderSky(turned(view, at), projection, partial, camera, foggy, setupFog);
         } finally {
             within = false;
         }
+        RideOutside.draw(level, turned(view, at), projection, at, partial, false);
         return true;
     }
 
@@ -105,7 +133,8 @@ final class RideSky extends DimensionSpecialEffects {
         if (at == null || over() == null) return true;
         within = true;
         try {
-            Minecraft.getInstance().levelRenderer.renderClouds(pose, turned(view, at), projection, partial, at.x(), at.y(), at.z());
+            if (!there(over()).renderClouds(level, ticks, partial, pose, at.x(), at.y(), at.z(), turned(view, at), projection))
+                Minecraft.getInstance().levelRenderer.renderClouds(pose, turned(view, at), projection, partial, at.x(), at.y(), at.z());
         } finally {
             within = false;
         }
