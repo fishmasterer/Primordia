@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.entity;
 
+import dev.primordia.core.companion.PackPlaces;
 import dev.primordia.core.companion.Shot;
 import dev.primordia.core.progress.StageGoals;
 import net.minecraft.world.entity.LivingEntity;
@@ -76,8 +77,8 @@ final class ShooterGoal extends Goal {
     }
 
     /**
-     * Where to stand against {@code t} now, or null to stay: the one place that decides it. (To come with the pack's
-     * places in a fight: the far side of a Bruiser of the same pack from the target.)
+     * Where to stand against {@code t} now, or null to stay: the one place that decides it. Against a boss it keeps
+     * behind a Bruiser of the same pack, a little to one side so its line stays clear.
      */
     @org.jetbrains.annotations.Nullable
     private Vec3 standSpot(LivingEntity t) {
@@ -86,6 +87,8 @@ final class ShooterGoal extends Goal {
         double d = off.length();
         Vec3 out = off.scale(1 / d);
         double hold = (Shot.HOLD_MIN + Math.min(Shot.HOLD_MAX, Shot.of(c.abilities()).map(s -> s.range).orElse(Shot.HOLD_MAX))) / 2;
+        double[] cover = behindBruiser(t, off, hold);
+        if (cover != null) return t.position().add(cover[0], 0, cover[1]);
         return switch (Shot.step(d)) {
             case -1, 1 -> t.position().add(out.scale(hold));
             default -> {
@@ -94,6 +97,14 @@ final class ShooterGoal extends Goal {
                 yield t.position().add(out.yRot((float) (left ? Math.PI / 6 : -Math.PI / 6)).scale(hold));
             }
         };
+    }
+
+    private double[] behindBruiser(LivingEntity t, Vec3 off, double hold) {
+        CreatureEntity boss = c.packFight().boss();
+        if (boss == null) return null;
+        return c.level().getEntitiesOfClass(CreatureEntity.class, boss.getBoundingBox().inflate(4),
+                        o -> o != c && o.isAlive() && o.packFight().boss() == boss && c.isAlliedTo(o) && o.packFight().place() == PackPlaces.Place.FRONT)
+                .stream().findFirst().map(o -> PackPlaces.shooter(off.x, off.z, o.getX() - t.getX(), o.getZ() - t.getZ(), hold)).orElse(null);
     }
 
     private boolean friendInTheWay(LivingEntity t) {

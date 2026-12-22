@@ -100,7 +100,7 @@ public final class DefenceGameTests {
 
     @GameTest(template = "floor", batch = "glints", timeoutTicks = 300)
     public static void aWildBiteGlintsWhite(GameTestHelper helper) {
-        CreatureGameTests.clearArena(helper); // a creature put down inside a block pops up on it, out of reach
+        CreatureGameTests.clearArena(helper);
         CreatureEntity c = creature(helper, "hexapod", 5.5);
         c.setTarget(bait(helper, 4));
         followTell(helper, c, null, Tempo.WILD);
@@ -108,7 +108,7 @@ public final class DefenceGameTests {
 
     @GameTest(template = "floor", batch = "glintsred", timeoutTicks = 400)
     public static void anApexChargeWindsUpLongerAndGlintsRed(GameTestHelper helper) {
-        CreatureGameTests.clearArena(helper); // a creature put down inside a block pops up on it, out of reach
+        CreatureGameTests.clearArena(helper);
         CreatureEntity apex = creature(helper, "hexapod", 0.5);
         apex.setGenome(ApexDesigns.badlands(helper.getLevel()));
         apex.setRank(Rank.APEX);
