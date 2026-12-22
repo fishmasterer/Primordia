@@ -502,4 +502,21 @@ public final class BossPhaseGameTests {
             a.done(boss, foe);
         });
     }
+
+    @GameTest(template = "floor", batch = "bossRoarPack", timeoutTicks = 200)
+    public static void aBossRoarLeavesCompanionsABite(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = BossBrainGameTests.boss(a, Rank.APEX), pet = BossBrainGameTests.ally(a, a.player(0, 0, 20), 0, 3);
+        boss.setTarget(pet);
+        boss.roarForTest();
+        var weak = pet.getEffect(net.minecraft.world.effect.MobEffects.WEAKNESS);
+        helper.assertTrue(weak != null && weak.getAmplifier() == 0, "Weakness I from a boss: " + weak);
+        pet.removeAllEffects();
+        CreatureEntity wild = BossBrainGameTests.boss(a, Rank.NORMAL);
+        wild.setTarget(pet);
+        wild.roarForTest();
+        weak = pet.getEffect(net.minecraft.world.effect.MobEffects.WEAKNESS);
+        helper.assertTrue(weak != null && weak.getAmplifier() == 1, "Weakness II from anything else, as before: " + weak);
+        a.done(boss, wild, pet);
+    }
 }

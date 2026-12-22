@@ -57,8 +57,8 @@ public final class FightModel {
     private static final int DART = 8;
     /** The target of a move stops to answer it this long before it lands: they see the glint. */
     private static final int ANSWERS = MoveRules.AIM_LOCK_HEAVY + 2;
-    /** A boss's roar takes this off every bite for a while (Weakness II). Players are only slowed. */
-    private static final double ROAR_WEAKENS = 8;
+    /** A boss's roar takes this off every bite for a while (Weakness I). Players are only slowed. */
+    private static final double ROAR_WEAKENS = 4;
     /** How long a charge or pounce is under way. */
     private static final int LEAP = 12;
     /** A fight that takes longer than this is lost, ticks. */

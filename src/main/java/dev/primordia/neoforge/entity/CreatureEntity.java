@@ -1688,6 +1688,9 @@ public class CreatureEntity extends TamableAnimal {
 
     CreatureMoves moves() { return moves; }
 
+    /** Test hook: roars at once. */
+    public void roarForTest() { moves.roar(); }
+
     PartMoves partMoves() { return partMoves; }
 
     AllyMoves allyMoves() { return allyMoves; }
