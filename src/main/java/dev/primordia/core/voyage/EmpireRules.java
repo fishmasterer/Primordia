@@ -105,7 +105,7 @@ public final class EmpireRules {
     public static final double PACT_PAYS = 1.1;
     /** Lots sold along a pact before the empire will sell a star, and what it asks: this and this much for each planet there. */
     public static final int LOTS_FOR_STAR = 30, STAR_PRICE = 96, STAR_PER_PLANET = 16;
-    /** An embassy's price in emeralds, and what it adds to the meter each dawn. */
+    /** An embassy's price, and what it adds to the meter each dawn. */
     public static final int EMBASSY_PRICE = 32, EMBASSY_A_DAY = 1;
     /** Days between one demand and the next, the lots of spice a met one brings, and what each answer does to the meter. */
     public static final int DEMAND_DAYS = 7, DEMAND_LOTS = 2, DEMAND_MET = -15, DEMAND_REFUSED = -10;
@@ -121,9 +121,9 @@ public final class EmpireRules {
     }
 
     /** Why an embassy is refused, or empty. */
-    public static Optional<String> embassyRefusal(Empire e, Stance stance, boolean had, int emeralds) {
+    public static Optional<String> embassyRefusal(Empire e, Stance stance, boolean had, int money) {
         if (had || e.core() || stance == Stance.WAR) return Optional.of("not_now");
-        return emeralds < EMBASSY_PRICE ? Optional.of("no_emeralds") : Optional.empty();
+        return money < EMBASSY_PRICE ? Optional.of("no_money") : Optional.empty();
     }
 
     /** Why nothing can be demanded, or empty. {@code sinceLast} is in days, or negative if nothing ever was. */
@@ -141,10 +141,10 @@ public final class EmpireRules {
     }
 
     /** Why a star can't be bought, or empty. */
-    public static Optional<String> buyRefusal(boolean pact, int lots, boolean home, int emeralds, int price) {
+    public static Optional<String> buyRefusal(boolean pact, int lots, boolean home, int money, int price) {
         if (!pact || lots < LOTS_FOR_STAR) return Optional.of("not_offered");
         if (home) return Optional.of("home_star");
-        return emeralds < price ? Optional.of("no_emeralds") : Optional.empty();
+        return money < price ? Optional.of("no_money") : Optional.empty();
     }
 
     public static int starPrice(int planets) {
