@@ -5,6 +5,7 @@ import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.ship.ShipJob;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.neoforge.PrimordiaConfig;
+import dev.primordia.neoforge.claim.Claims;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.util.Notify;
@@ -49,7 +50,7 @@ import java.util.UUID;
 public final class DryDock {
     private DryDock() {}
 
-    /** Chests this far from the pad are used: any beside the biggest landing deck, or under it. */
+    /** Chests this far from the pad, on the same owner's land, are used: any beside the biggest landing deck, or under it. */
     static final int CHESTS = dev.primordia.core.voyage.ship.DeckRules.reach(dev.primordia.core.voyage.ship.ShipClass.C) + 2;
     /** A container has to hold more slots than this: furnaces, hoppers and crafters are left alone. */
     private static final int STORAGE = 9;
@@ -347,12 +348,14 @@ public final class DryDock {
 
     /** The storage round a pad, nearest first. */
     private static List<IItemHandler> chests(ServerLevel level, BlockPos pos) {
+        var land = Claims.ownerAt(level.getServer(), level.dimension(), pos); // a neighbour's chests are never touched
         List<BlockEntity> near = new ArrayList<>();
         for (int cx = pos.getX() - CHESTS >> 4; cx <= pos.getX() + CHESTS >> 4; cx++) for (int cz = pos.getZ() - CHESTS >> 4; cz <= pos.getZ() + CHESTS >> 4; cz++) {
             if (!(level.getChunkSource().getChunkNow(cx, cz) instanceof LevelChunk c)) continue;
             for (BlockEntity be : c.getBlockEntities().values()) {
                 BlockPos at = be.getBlockPos().subtract(pos);
-                if (Math.max(Math.max(Math.abs(at.getX()), Math.abs(at.getY())), Math.abs(at.getZ())) <= CHESTS) near.add(be);
+                if (Math.max(Math.max(Math.abs(at.getX()), Math.abs(at.getY())), Math.abs(at.getZ())) <= CHESTS
+                        && Claims.ownerAt(level.getServer(), level.dimension(), be.getBlockPos()).equals(land)) near.add(be);
             }
         }
         near.sort(java.util.Comparator.<BlockEntity>comparingDouble(b -> b.getBlockPos().distSqr(pos)).thenComparingLong(b -> b.getBlockPos().asLong()));

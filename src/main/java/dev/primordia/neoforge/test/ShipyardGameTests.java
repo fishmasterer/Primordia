@@ -385,11 +385,20 @@ public final class ShipyardGameTests {
             boolean found = pad.equals(y.ship.beside());
             if (found) {
                 helper.assertTrue(!y.level.noBlockCollision(y.ship, y.ship.getBoundingBox().move(0, -0.2, 0)), "On the ground: " + y.ship.position().subtract(net.minecraft.world.phys.Vec3.atLowerCornerOf(pad)));
+                var saved = new net.minecraft.nbt.CompoundTag();
+                y.ship.addAdditionalSaveData(saved);
+                var copy = Voyage.SHIP.get().create(y.level);
+                copy.readAdditionalSaveData(saved);
+                helper.assertTrue(pad.equals(copy.beside()), "And it is still so after a restart");
                 Voyage.board(y.p, pad);
                 helper.assertTrue(y.p.getVehicle() == y.ship, "Board still leads to it");
                 y.p.stopRiding();
                 y.p.teleportTo(pad.getX() + 0.5, pad.getY() + 1, pad.getZ() + 2.5);
             }
+            // Water where a plate goes is in the way too: a deck drains nothing.
+            y.level.setBlockAndUpdate(pad.offset(-1, 0, -1), Blocks.WATER.defaultBlockState());
+            helper.assertTrue(Decks.forTestsState(y.p, pad, a).blocked() == 6 && Decks.forTestsState(y.p, pad, a).missing() == 0, "Water is in the way: " + Decks.forTestsState(y.p, pad, a));
+            y.level.setBlockAndUpdate(pad.offset(-1, 0, -1), Decks.PLATE.get().defaultBlockState());
             // The tree gone, it is built, on the deck.
             for (int i = 0; i < 5; i++) y.level.removeBlock(tree.above(i), false);
             helper.assertTrue(found && Voyage.refit(y.p, pad, wayfarer().encode()) && y.ship.design().equals(wayfarer()), "Cleared, it is built: " + found);

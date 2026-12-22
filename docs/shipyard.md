@@ -110,14 +110,15 @@ Ships are built and refitted over a deck: a square of deck plates with the Launc
 
 - 7 by 7 blocks for class A, 11 by 11 for B, 15 by 15 for C. A bigger deck serves smaller classes.
 - Every place on it is a plate on the town's own land, with nothing solid over it for the height of the class's tallest hull
-  and 16 blocks more. Open sky isn't needed. Plates may hang in the air.
+  and 16 blocks more. Open sky isn't needed. Plates may hang in the air. A water or lava
+  source counts as in the way, so a deck never drains a lake.
 - The first 48 plates of a town are free. They are laid as the pad is placed, or when a pad from before decks is next used,
   wherever there is room. More are made from 8 stone and an iron ingot, 16 at a time.
 - The flight check says what is wanted for the class being built. Lay puts down the plates in chests by the pad and in the
   player's pockets. Show closes the Shipyard and draws ghosts for missing plates and red outlines round what is in the way,
   for a minute. The game never breaks a block for the player.
 - Only building and refitting need the deck. Calling a ship back, mending a wreck and landing never do, and neither does an
-  outpost's Workshop. A plate broken under a ship changes nothing until the next build.
+  outpost's Workshop: a class B or C ship is built there with no deck at all. A plate broken under a ship changes nothing until the next build.
 
 ## The dry dock
 
@@ -125,7 +126,7 @@ Build starts a job at the pad (`ShipJob`: the ship as it was, the ship wanted, s
 
 - One module every 2 seconds (`dryDockSeconds` in the config, 0 to 60; 0 builds at once and only with everything at hand).
   What comes off goes first, then the rest goes on from the bottom, the back and the middle outwards, then the belt.
-- Items come from containers within 9 blocks of the pad (so beside the biggest landing deck), nearest first, then from the builder within reach. Any block with
+- Items come from containers within 9 blocks of the pad (so beside the biggest landing deck) and on the same owner's land, nearest first, then from the builder within reach. Any block with
   NeoForge's item handler and more than 9 slots counts, so furnaces, hoppers and crafters are left alone, and so is every
   item with a name, an enchantment or other data of its own.
 - Short of something, the job waits, tells the builder once, and looks again every second.
@@ -297,7 +298,7 @@ engine station.
 ![From behind](ship-chase-view.png)
 
 - **Steering**: the ship comes round to where the pilot looks, at its Turn at most (`SteerRules`). A and D swing the view, W and S
-  go and back off, jump climbs. Hold Left Alt to look about without steering; the view swings back when it is let go. On the
+  go and back off, jump climbs. Hold Left Alt (Evade's key on foot) to look about without steering; the view swings back when it is let go. On the
   ground the pilot looks round freely until they take off. `steerByLooking = false` in `primordia-client.toml` turns the ship with
   A and D only, and the view goes with the nose. `lookAroundToggle` makes the key a switch.
 - Only the pilot's own view goes with the ship. Everyone else's stays where they turn it (a game test holds it to that).

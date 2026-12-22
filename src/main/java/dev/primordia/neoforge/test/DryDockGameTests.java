@@ -145,6 +145,42 @@ public class DryDockGameTests {
 
     // ---- building ---------------------------------------------------------------------------------------------
 
+    /** A chest just over the town's border is a neighbour's: nothing is taken from it or put in it. */
+    @GameTest(template = "floor", batch = "dock_border", timeoutTicks = 100, skyAccess = true)
+    public static void aNeighboursChestIsLeftAlone(GameTestHelper helper) {
+        Dock t = new Dock(helper);
+        var server = t.y.p.server;
+        // The first place east of the pad in the next chunk, which goes to someone else.
+        BlockPos theirs = new BlockPos((t.y.pad.getX() >> 4) + 1 << 4, t.y.pad.getY() + 1, t.y.pad.getZ());
+        boolean near = theirs.getX() - t.y.pad.getX() <= 9;
+        if (!near) theirs = new BlockPos((t.y.pad.getX() >> 4 << 4) - 1, theirs.getY(), theirs.getZ());
+        var chunk = dev.primordia.neoforge.claim.Claims.chunk(t.y.level.dimension(), theirs);
+        var before = dev.primordia.neoforge.claim.Claims.ownerAt(server, t.y.level.dimension(), theirs);
+        var someone = dev.primordia.core.claim.Claimant.player(UUID.randomUUID());
+        var was = t.y.level.getBlockState(theirs);
+        try {
+            t.y.level.removeBlock(t.chest, false);
+            before.ifPresent(o -> dev.primordia.neoforge.claim.Claims.unclaim(server, chunk, o));
+            dev.primordia.neoforge.claim.Claims.claim(server, chunk, someone, 0, null);
+            t.y.level.setBlockAndUpdate(theirs, Blocks.BARREL.defaultBlockState());
+            var barrel = (BarrelBlockEntity) t.y.level.getBlockEntity(theirs);
+            barrel.setItem(0, new ItemStack(Items.IRON_INGOT, 64));
+            barrel.setItem(1, new ItemStack(Items.COPPER_INGOT, 64));
+            t.y.p.getInventory().clearContent();
+            t.y.refit(DART.with(ShipPart.PLATING));
+            t.step();
+            t.step();
+            helper.assertTrue(t.job().isPresent() && t.job().get().taken().isEmpty(), "It waits for iron of its own: " + t.job());
+            helper.assertTrue(barrel.countItem(Items.IRON_INGOT) == 64 && barrel.countItem(Items.COPPER_INGOT) == 64, "Theirs is untouched");
+        } finally {
+            t.y.level.setBlockAndUpdate(theirs, was);
+            dev.primordia.neoforge.claim.Claims.unclaim(server, chunk, someone);
+            before.ifPresent(o -> dev.primordia.neoforge.claim.Claims.claim(server, chunk, o, 0, null));
+            t.cleanUp();
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "dock_build", timeoutTicks = 100, skyAccess = true)
     public static void aShipIsBuiltFromAChestByThePad(GameTestHelper helper) {
         Dock t = new Dock(helper);

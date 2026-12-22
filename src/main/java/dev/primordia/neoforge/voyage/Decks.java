@@ -133,7 +133,7 @@ public final class Decks {
                 continue;
             }
             BlockState s = level.getBlockState(at);
-            if (!at.equals(pad) && !s.is(PLATE.get())) (s.canBeReplaced() ? out.missing : out.blocked).add(at);
+            if (!at.equals(pad) && !s.is(PLATE.get())) (s.canBeReplaced() && !s.getFluidState().isSource() ? out.missing : out.blocked).add(at);
             for (int up = 1; up <= high; up++) {
                 BlockPos over = at.above(up);
                 if (!level.getBlockState(over).getCollisionShape(level, over).isEmpty()) out.blocked.add(over);
