@@ -330,9 +330,24 @@ def material(belly=None, marks=None, tex=None):
             ch = ACCENT
         if tag == "mark" or (tag == "skin" and marks and marks(c)):
             ch = DETAIL
-        t = c.tone + (tex(c, ch) if tex else 0)
+        t = c.tone + (tex(c, ch) if tex else 0) + (grain(c) if ch == BASE else 0)
         return (t, ch)
     return m
+
+
+def grain(c):
+    """The hide is never one flat colour: patches two or three pixels across sit half a tone darker or lighter, the
+    way a hand-painted texture clusters its tones. It is steady in the creature's own space, so it runs across seams."""
+    x, y, z = math.floor(c.x), math.floor(c.y), math.floor(c.z)
+    if abs(c.n[1]) > 0.5:
+        a, b, k = x, z, 1
+    elif abs(c.n[0]) > 0.5:
+        a, b, k = z, y, 2
+    else:
+        a, b, k = x, y, 3
+    row = b // 2
+    h = hash2((a + (row * 5) % 3) // 3, row, k, 77)
+    return 0.5 if h < 0.14 else 0
 
 
 def over(base, fn):

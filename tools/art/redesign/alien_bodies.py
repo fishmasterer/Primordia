@@ -243,16 +243,17 @@ def kit_ape():
         return None
     k.box(g, (-3.5, -3.5, -4.5), (7, 5, 2), "belly", mat=over(m, face))
     k.box(g, (-2.5, -4, -5.5), (5, 3, 2), "belly")
-    k.box(g, (-5, 1, -4.6), (10, 2, 3), mat=lambda c: (c.tone + 1.5, B))
-    mirror(k, g, (4, -4.5, -2.5), (2, 6, 4), "mark")
-    mirror(k, g, (4.5, 0, 0.5), (1, 2, 2), "belly")
+    k.box(g, (-5, 1, -5), (10, 2, 3), mat=lambda c: (c.tone + (1.5 if c.n[1] < -0.5 else 0.5), A))   # one heavy bare brow
+    k.box(g, (-1, -0.5, -5), (2, 2, 1), mat=lambda c: (c.tone + 0.5, A))                          # the bridge of the nose
+    mirror(k, g, (4, -4.5, -2.5), (2, 6, 5), mat=lambda c: (c.tone + 1 + furry(c, B), B))         # dark whiskers
+    mirror(k, g, (5.5, -0.5, 0), (1, 3, 2), "belly")
     jaw = k.bone("jaw", g, pivot=(0, -3.5, 0))
 
     def lip(c):
-        if c.n[1] > 0.5:
+        if c.n[1] > 0.5 and c.fx not in (0, c.fw - 1) and 0 < c.fy < c.fh - 1:
             return ramp(GUM, 1)
-        return None
-    k.box(jaw, (-3.5, -6, -5.2), (7, 2, 6), "belly", mat=over(m, lip))
+        return (c.tone + 0.5, A)
+    k.box(jaw, (-3.5, -6, -5.2), (7, 2, 6), "belly", mat=lip)
     tusk = k.bone("meat_tusks", jaw)
     mirror(k, tusk, (2.2, -5, -5.7), (1, 3, 1), "tooth")
     k.eye((2, -0.4, -3.75))
@@ -269,7 +270,7 @@ def kit_ape():
     c2 = k.bone("altA2_ruff", g)
     k.box(c2, (-3.5, 4, -2.5), (7, 1, 6))
     for s in (1, -1):
-        k.plane(c2, (s * 6.1, -7, -2), (0, 9, 5), ["dmmmd", "mmmmm", "mdmmm", "mmmdm", "mdmmm", "mmdmd", "dm.md", ".m.d.", ".d..."], PL)
+        k.plane(c2, (s * 6.1, -7, -2), (0, 9, 5), ["kbbbk", "bbbbb", "bkbbb", "bbbkb", "bkbbb", "bbkbk", "kb.bk", ".b.k.", ".k..."], PL)
     k.finish()
 
 
@@ -316,7 +317,11 @@ def kit_monkey():
             return c.ly > 2.5 and c.tag == "skin"                    # a dark cap
         return False
 
-    m = material(belly, marks, furry)
+    def coat(c, ch):
+        # it sits up, so what was drawn as the top of its body is its back: no brighter than its sides
+        return furry(c, ch) + (1 if c.group in ("chest", "hips") and c.n[1] > 0.5 else 0)
+
+    m = material(belly, marks, coat)
     k = Kit("monkey", m)
     g = k.group("tail3", (0, 3, 12))
     k.box(g, (-1, -1, -2), (2, 2, 9))
@@ -349,7 +354,7 @@ def kit_monkey():
     for s in (1, -1):
         e = k.bone("ear_r" if s > 0 else "ear_l", g, pivot=(s * 4, 1.5, -0.5), rot=(0, -s * 20, 0))
         k.box(e, (4 if s > 0 else -8, 0, -1), (4, 5, 1), mat=over(m, lambda c: (1.5, A) if c.n[2] < -0.5 and 0 < c.fx < c.fw - 1 and 0 < c.fy < c.fh - 1 else None))
-        k.plane(g, (s * 4.1, -5, -3), (0, 4, 4), ["mmmm", "mdmm", "dm.d", ".d.."], PL)
+        k.plane(g, (s * 4.1, -5, -3), (0, 4, 4), ["bbbb", "bsbb", "sb.s", ".s.."], PL)
     k.eye((2.1, -0.2, -2.85))
     c0 = k.bone("altA0_tuft", g)
     k.plane(c0, (0, 4.5, -3), (0, 4, 7), ["..dd...", ".dmmd.d", "dmmmmdm", "mmmmmmm"], PL)
@@ -384,7 +389,7 @@ def eyes_orb():
     """Large, round and dark, with a rim of colour and one bright glint: the eye of something small and wary."""
     p = eye_part("eyes_orb", 8)
     p.reserve = (40, 5)
-    eye_box(p, [-1.5, -1.5, -1], lids(["iPi", "PHP", "iPP"], 1, lid="S"), 8, 0)
+    eye_box(p, [-1.5, -1.5, -1], lids(["aPA", "PHP", "aPP"], 1, lid="S"), 8, 0)
     finish(p, "EYES", 0.12, "alien", 0.95, 50, True, view="mouth", min_w=64)
 
 

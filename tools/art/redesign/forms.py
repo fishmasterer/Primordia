@@ -34,6 +34,10 @@ def paint_rows(s, x0, y0, rows, glow):
             elif c == "B":      # a bead of warm light, whatever the creature's colours
                 s.fixed(px, py, (0xFF, 0xE9, 0xA8))
                 s.glow.putpixel((px, py), (255, 233, 168, 200))
+            elif c == "A":      # an amber iris, whatever the creature's colours: a warm eye reads on any hide
+                s.fixed(px, py, (0xF2, 0xB6, 0x32))
+            elif c == "a":
+                s.fixed(px, py, (0xB8, 0x74, 0x1E))
             elif c == "i":
                 s.grey(px, py, MID, DETAIL)
             elif c == "L":

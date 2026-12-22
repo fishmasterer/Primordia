@@ -203,10 +203,10 @@ def eyes_almond():
 
 
 def eyes_dot():
-    """Small, round and dark, with a pale lid over them: an ape's or a deer's."""
+    """Amber, deep-set under a dark lid, with a round pupil and one glint: an ape's or a deer's."""
     p = eye_part("eyes_dot", 8)
     p.reserve = (40, 5)
-    eye_box(p, [-1, -1, -1], lids(["LL", "HP", "PP"], 2, lid="L"), 8, 0)
+    eye_box(p, [-1.5, -1.5, -1], lids(["DDD", "AHP", "aPP"], 2, lid="D"), 8, 0)
     finish(p, "EYES", 0.12, "alien", 0.95, 50, True, view="mouth", min_w=64)
 
 

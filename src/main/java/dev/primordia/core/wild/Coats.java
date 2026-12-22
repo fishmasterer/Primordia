@@ -7,26 +7,26 @@ import java.util.List;
 import java.util.SplittableRandom;
 
 /**
- * The colours creatures of other planets wear: hand-picked sets of a hide, a paler belly that goes with it, and one
- * colour for hair and small marks. They are never mixed, because a hue picked by arithmetic is what makes a creature
+ * The colours creatures of other planets wear: hand-picked sets of a strong, fairly dark hide, a paler belly or bare skin that
+ * goes with it, and one bright or very dark colour for marks, kept to a small share of the body. They are never mixed, because a hue picked by arithmetic is what makes a creature
  * look muddy or garish.
  */
 public final class Coats {
     private Coats() {}
 
     public static final List<Paint> ALL = List.of(
-            coat(0x5B6E8C, 0xC9D3DD, 0xE8A25C, "calm"),           // slate and apricot
-            coat(0x6F8455, 0xD8D9B0, 0x3F4A32, "calm_gradient"),  // moss
-            coat(0xB4623F, 0xF0CFA8, 0x4A2E2A, "calm"),           // terracotta
-            coat(0xC9A26B, 0xF3E3C2, 0x7A4B32, "calm_gradient"),  // sand
-            coat(0x6B4A6E, 0xD9BFD0, 0x7FE0C4, "calm_glow_spots"),// plum with mint lights
-            coat(0x3F7F7C, 0xCFE6D6, 0xF28C6B, "calm"),           // teal and coral
-            coat(0xD8D2C4, 0xF5F1E8, 0x5A6B8C, "calm"),           // ivory and blue
-            coat(0x474A5A, 0x9FA3B4, 0x6FE3F0, "calm_glow_spots"),// charcoal with cyan lights
-            coat(0x8F3B36, 0xE3B59A, 0x3A2024, "calm_gradient"),  // oxblood
-            coat(0xA9C4D6, 0xEEF5F7, 0x3F5C8A, "calm"),           // ice
-            coat(0xC79A3A, 0xF0E0AE, 0x4B3A2A, "calm"),           // ochre
-            coat(0x9C8CC0, 0xE6DFF2, 0x4A3F70, "calm"));          // lilac
+            coat(0x3A4060, 0xB8735C, 0xB4C0D0, "calm"),            // midnight, bare rust skin and silver
+            coat(0x4B4FA0, 0xA9A4E0, 0xF08A3C, "calm_glow_spots"), // indigo with orange lights
+            coat(0xB5651D, 0xF1E3C6, 0x2B2B3A, "calm"),            // rust and cream, marked in soot
+            coat(0x3F7F5C, 0xE6DDB8, 0xE8A030, "calm"),            // forest and gold
+            coat(0x5A3F78, 0xC9B8DD, 0x6FE3F0, "calm_glow_spots"), // violet with cyan lights
+            coat(0xB4502F, 0xF0D2A0, 0x2F6E7A, "calm"),            // brick and teal
+            coat(0x6F8448, 0xD8D2A0, 0xC0452E, "calm_gradient"),   // moss, marked in red
+            coat(0xD9CDB8, 0xF4EEE0, 0x8A2F4A, "calm"),            // bone and wine
+            coat(0x2F6F86, 0xE9D9B0, 0xF0623E, "calm"),            // deep teal and coral
+            coat(0x3B3A44, 0x8E8AA0, 0x7FF0C0, "calm_glow_spots"), // charcoal with mint lights
+            coat(0xC9A227, 0xF3E6B8, 0x2E6E8E, "calm"),            // gold and blue
+            coat(0x8F2F3C, 0xE8B8A0, 0xF2C14E, "calm_gradient"));  // crimson and gold
 
     private static Paint coat(int hide, int belly, int marks, String pattern) {
         return new Paint(hide, belly, marks, pattern);
