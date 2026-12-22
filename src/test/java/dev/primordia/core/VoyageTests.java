@@ -549,7 +549,7 @@ public final class VoyageTests {
                 && Climate.start(30, 90).dawn(List.of(Climate.Device.EMITTER), 3, 1, true).heat() == 88);
 
         // Drift: three dawns of grace, then back towards the start, and only while somebody is on.
-        Climate raised = new Climate(50, 50, 0, 50, 0, 0);
+        Climate raised = new Climate(50, 50, 0, 50, 0, 0, 0);
         Climate waiting = raised.dawn(List.of(), 0, 1, true).dawn(List.of(), 0, 1, true);
         check("a level holds for three dawns with no life", waiting.air() == 50 && !waiting.slipping(0) && waiting.unfilled() == 2);
         waiting = waiting.dawn(List.of(), 0, 1, true);
@@ -565,6 +565,23 @@ public final class VoyageTests {
         Climate old = Climate.start(0, 98).raisedTo(3).withRooted(3);
         for (int i = 0; i < 50; i++) old = old.dawn(List.of(), 0, 1, true);
         check("land from before food webs keeps its level", old.level() == 3);
+
+        // A slip ends once, and the devices wait for more life.
+        Climate slipped = new Climate(32, 50, 0, 50, 3, 0, 0);
+        int alarms = 0;
+        for (int i = 0; i < 80; i++) {
+            boolean was = slipped.slipping(0);
+            slipped = slipped.dawn(List.of(pump, pump), 0, 1, true);
+            if (!was && slipped.slipping(0)) alarms++;
+        }
+        check("after a slip the devices rest and nobody is warned again", alarms == 0 && slipped.level() == 0 && slipped.resting() == 1 && slipped.working(List.of(pump)).isEmpty());
+        check("a new row wakes them", slipped.dawn(List.of(pump, pump), 1, 1, true).air() == slipped.air() + 4 && slipped.dawn(List.of(pump), 1, 1, true).resting() == 0);
+        Climate mild = Climate.begin("primordia:galaxy/3_1_7/0", List.of());
+        Climate left = mild, pushed = mild;
+        for (int i = 0; i < 20; i++) left = left.dawn(List.of(), 0, 1, true);
+        check("a mild planet doesn't slip below where it began", left.equals(mild) && !left.slipping(0));
+        for (int i = 0; i < 3; i++) pushed = pushed.dawn(List.of(pump, heater), 0, 1, true);
+        check("and its devices work with no life there yet", pushed.air() > mild.air() && pushed.heat() > mild.heat());
 
         // Levels.
         check("a planet rises no higher than its rows", TerraRules.settle(TerraRules.Stage.BARREN, Climate.start(50, 50), 1) == TerraRules.Stage.SHELTERED
@@ -681,6 +698,7 @@ public final class VoyageTests {
         check("a new colony is left alone", Threats.today(5, "a", 12, 10).isEmpty() && Threats.today(5, "a", 10, 10).isEmpty());
         check("the most lost is a quarter", Threats.loss(16, 0, false) == 4 && Threats.loss(3, 0, false) == 0);
         check("a turret halves it and two stop it", Threats.loss(16, 1, false) == 2 && Threats.loss(16, 2, false) == 0 && Threats.loss(16, 2, true) == 0);
+        check("only blights come to Living land", Threats.at(Threats.Kind.RAID, TerraRules.Stage.LIVING) == Threats.Kind.BLIGHT && Threats.at(Threats.Kind.RAID, TerraRules.Stage.SETTLED) == Threats.Kind.RAID);
         check("full stakes risk the store", Threats.loss(16, 0, true) == 16);
     }
 

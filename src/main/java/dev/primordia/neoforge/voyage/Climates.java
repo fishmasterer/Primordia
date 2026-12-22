@@ -206,10 +206,9 @@ public final class Climates {
     static void settle(MinecraftServer server, World w) {
         Voyage.Data.get(server).setDirty();
         TerraRules.Stage was = w.stage, now = TerraRules.settle(was, w.climate, w.rows());
-        TerraChunks.refresh(server, w.planet); // soil forms by a colony before the level itself comes
-        if (now == was) return;
         w.stage = now;
-        TerraChunks.refresh(server, w.planet);
+        TerraChunks.refresh(server, w.planet); // even at the same level: soil forms by a colony before the level itself comes
+        if (now == was) return;
         boolean rose = now.ordinal() > was.ordinal();
         tell(server, w.planet, rose ? Notify.Tone.NEWS : Notify.Tone.DANGER, rose ? "voyage.climate.rose" : "voyage.climate.fell", name(w.planet), now.title, now.gives);
         if (!rose) return;
@@ -348,6 +347,7 @@ public final class Climates {
                 t.putIntArray("Gauges", new int[]{w.climate.air(), w.climate.heat(), w.climate.airStart(), w.climate.heatStart()});
                 t.putInt("Unfilled", w.climate.unfilled());
                 t.putInt("Rooted", w.climate.rooted());
+                t.putInt("Resting", w.climate.resting());
             }
             ListTag devices = new ListTag();
             for (Stand s : w.devices) {
@@ -383,7 +383,7 @@ public final class Climates {
             w.day = t.getLong("Day");
             w.granted = t.getInt("Granted");
             int[] g = t.getIntArray("Gauges");
-            if (g.length == 4) w.climate = new Climate(g[0], g[1], g[2], g[3], t.getInt("Unfilled"), t.getInt("Rooted"));
+            if (g.length == 4) w.climate = new Climate(g[0], g[1], g[2], g[3], t.getInt("Unfilled"), t.getInt("Rooted"), t.getInt("Resting"));
             for (Tag y : t.getList("Devices", Tag.TAG_COMPOUND)) {
                 CompoundTag e = (CompoundTag) y;
                 Climate.Device.byId(e.getString("Kind")).ifPresent(k -> w.devices.add(new Stand(e.getLong("Pos"), k, e.getUUID("Town"))));

@@ -94,6 +94,7 @@ public final class ColonyDesk {
         t.putInt("ClimateLevel", w.climate.level());
         t.putInt("Unfilled", w.climate.unfilled());
         t.putInt("Rooted", w.climate.rooted());
+        t.putInt("Resting", w.climate.resting());
         var rows = FoodWeb.rows(w.lands.values());
         t.putInt("Filled", w.rows());
         t.putBoolean("Slipping", w.climate.slipping(w.rows()));

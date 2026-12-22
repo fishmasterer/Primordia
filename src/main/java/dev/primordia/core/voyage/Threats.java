@@ -17,6 +17,8 @@ public final class Threats {
     public static final int PEACE = 3;
     /** Ticks the team has to reach a colony in their system before its turrets settle it. */
     public static final int ANSWER_WITHIN = 20 * 60 * 5;
+    /** The same when the only ones in the system are at home, with a ship to fetch. */
+    public static final int ANSWER_FROM_HOME = 2 * ANSWER_WITHIN;
 
     public enum Kind {
         RAID("raid"), BLIGHT("blight");
@@ -45,6 +47,11 @@ public final class Threats {
         if (turrets >= 2) return 0;
         int most = full ? stored : stored / 4;
         return turrets == 1 ? most / 2 : most;
+    }
+
+    /** What comes to land at this level: raiders wear the Gloam's body, and the Gloam never come onto Living land. */
+    public static Kind at(Kind kind, TerraRules.Stage stage) {
+        return stage == TerraRules.Stage.LIVING ? Kind.BLIGHT : kind;
     }
 
     /** How many come when it is a fight. */

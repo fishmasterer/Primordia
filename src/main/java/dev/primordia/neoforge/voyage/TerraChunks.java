@@ -241,10 +241,10 @@ public final class TerraChunks {
             MinecraftServer server = level.getServer();
             Climates.World w = Voyage.Data.get(server).climates.get(id);
             return new Planned(id, Climates.seed(server, id), Climates.look(server, id), w == null ? 0 : w.stage.ordinal(),
-                    w == null || w.climate == null ? 0 : w.climate.level(), Climates.vents(server, id), Climates.colonies(server, id));
+                    w == null || w.climate == null ? 0 : w.climate.resting() > 0 ? 1 : w.climate.level(), Climates.vents(server, id), Climates.colonies(server, id));
         }
 
-        /** Soil forms in a colony's land as soon as the climate allows, so there is somewhere to plant the first row. */
+        /** Soil forms in a colony's land as soon as the climate allows, and stays after a slip, so there is somewhere to plant the first row. */
         int groundAt(ChunkPos at) {
             if (level > 0 || climate == 0) return level;
             double r = TerraRules.REACH + 12;
@@ -365,7 +365,10 @@ public final class TerraChunks {
         for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
             int x = v[0] + dx, z = v[1] + dz, i = column(x, z);
             int y = chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, x & 15, z & 15);
-            if (y <= level.getMinBuildHeight() + 1 || t.isUsed(i) || !natural(chunk.getBlockState(pos.set(x, y, z)))) continue;
+            BlockState there = chunk.getBlockState(pos.set(x, y, z));
+            // The ring keeps to the planet's own rock; the vent itself stands on whatever ground is there.
+            boolean fits = natural(there) || dx == 0 && dz == 0 && !there.hasBlockEntity();
+            if (y <= level.getMinBuildHeight() + 1 || t.isUsed(i) || !fits) continue;
             t.use(i);
             level.setBlock(new BlockPos(x, y, z), Blocks.SMOOTH_BASALT.defaultBlockState(), QUIET);
             if (dx == 0 && dz == 0) level.setBlock(new BlockPos(x, y + 1, z), VENT.get().defaultBlockState(), QUIET);

@@ -17,8 +17,9 @@ import java.util.Optional;
  * @param unfilled  dawns the climate has stood higher than the food web can hold
  * @param rooted    rows of life that count as filled whatever lives there: land brought alive before there were food
  *                  webs keeps its level
+ * @param resting   after a slip, the rows that must be filled before the devices work again; 0 when they do work
  */
-public record Climate(int air, int heat, int airStart, int heatStart, int unfilled, int rooted) {
+public record Climate(int air, int heat, int airStart, int heatStart, int unfilled, int rooted, int resting) {
     public static final int BEST = 50;
     /** How far a device moves its gauge each dawn, and how far an unheld climate slips. */
     public static final int STEP = 2, DRIFT = 2;
@@ -36,6 +37,7 @@ public record Climate(int air, int heat, int airStart, int heatStart, int unfill
         heatStart = clamp(heatStart);
         unfilled = Math.max(0, Math.min(GRACE, unfilled));
         rooted = Math.max(0, Math.min(3, rooted));
+        resting = Math.max(0, Math.min(3, resting));
     }
 
     private static int clamp(int v) {
@@ -62,7 +64,7 @@ public record Climate(int air, int heat, int airStart, int heatStart, int unfill
     }
 
     public static Climate start(int air, int heat) {
-        return new Climate(air, heat, air, heat, 0, 0);
+        return new Climate(air, heat, air, heat, 0, 0, 0);
     }
 
     /** The story planets' climates, by id without its namespace. */
@@ -117,6 +119,7 @@ public record Climate(int air, int heat, int airStart, int heatStart, int unfill
     /** Which of these devices work today, in the order they were stood: a resting one takes no one's place. */
     public List<Integer> working(List<Device> devices) {
         List<Integer> out = new ArrayList<>();
+        if (resting > 0) return out;
         Climate now = this;
         for (int i = 0; i < devices.size() && out.size() < MAX_DEVICES; i++) {
             int[] by = now.push(devices.get(i));
@@ -128,7 +131,7 @@ public record Climate(int air, int heat, int airStart, int heatStart, int unfill
     }
 
     private Climate moved(int a, int h) {
-        return new Climate(air + a, heat + h, airStart, heatStart, unfilled, rooted);
+        return new Climate(air + a, heat + h, airStart, heatStart, unfilled, rooted, resting);
     }
 
     /** One dawn of the devices alone. */
@@ -143,7 +146,7 @@ public record Climate(int air, int heat, int airStart, int heatStart, int unfill
 
     /** One dawn of slipping back. */
     Climate drifted() {
-        return new Climate(slip(air, airStart), slip(heat, heatStart), airStart, heatStart, unfilled, rooted);
+        return new Climate(slip(air, airStart), slip(heat, heatStart), airStart, heatStart, unfilled, rooted, resting);
     }
 
     private static int slip(int gauge, int start) {
@@ -154,32 +157,42 @@ public record Climate(int air, int heat, int airStart, int heatStart, int unfill
     /**
      * The climate after {@code days} dawns. The devices work through all of them. If the climate then stands higher
      * than the rows of life hold, the day is counted, and after {@link #GRACE} of those the devices give way and the
-     * gauges slip back until the life that is there holds them again.
+     * gauges slip back until the life that is there holds them again. Then the devices rest until another row is filled.
      *
      * @param rows     rows of the food web filled today
      * @param attended whether anyone of the teams with a colony here is online. Nothing slips while they are all away
      */
     public Climate dawn(List<Device> devices, int rows, long days, boolean attended) {
         if (days <= 0) return this;
-        int held = Math.max(rows, rooted);
+        int held = held(rows);
         if (level() > held && unfilled >= GRACE) {
             if (!attended) return this;
             Climate back = drifted();
-            return back.level() <= held ? back.counted(0) : back;
+            // Down to what the life there holds, the devices stop until there is more of it: else it would climb and slip for ever.
+            return back.level() <= held ? back.counted(0).rested(held + 1) : back;
         }
-        Climate now = this;
+        Climate now = resting > 0 && held >= resting ? rested(0) : this;
         for (long i = 0; i < Math.min(days, 100); i++) now = now.pushed(devices);
         if (now.level() <= held) return now.counted(0);
         return attended ? now.counted(unfilled + 1) : now;
     }
 
+    /** The level that stands without slipping: what the life there holds, and never less than the planet began with. */
+    private int held(int rows) {
+        return Math.max(Math.max(rows, rooted), start(airStart, heatStart).level());
+    }
+
+    private Climate rested(int rows) {
+        return new Climate(air, heat, airStart, heatStart, unfilled, rooted, rows);
+    }
+
     private Climate counted(int n) {
-        return new Climate(air, heat, airStart, heatStart, n, rooted);
+        return new Climate(air, heat, airStart, heatStart, n, rooted, resting);
     }
 
     /** Whether the climate is slipping back for want of life. */
     public boolean slipping(int rows) {
-        return level() > Math.max(rows, rooted) && unfilled >= GRACE;
+        return level() > held(rows) && unfilled >= GRACE;
     }
 
     /** This climate brought straight to a level, for old saves and debug: each gauge moves only as far as it must. */
@@ -187,14 +200,14 @@ public record Climate(int air, int heat, int airStart, int heatStart, int unfill
         if (level <= 0) return this;
         int off = WITHIN[Math.min(level, 3) - 1];
         return new Climate(Math.max(BEST - off, Math.min(BEST + off, air)), Math.max(BEST - off, Math.min(BEST + off, heat)),
-                airStart, heatStart, unfilled, rooted);
+                airStart, heatStart, unfilled, rooted, resting);
     }
 
     public Climate withRooted(int rows) {
-        return new Climate(air, heat, airStart, heatStart, unfilled, rows);
+        return new Climate(air, heat, airStart, heatStart, unfilled, rows, resting);
     }
 
     public Climate withGauges(int a, int h) {
-        return new Climate(a, h, airStart, heatStart, 0, rooted);
+        return new Climate(a, h, airStart, heatStart, 0, rooted, 0);
     }
 }

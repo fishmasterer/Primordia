@@ -105,6 +105,10 @@ public final class Terraform {
         int at = 0;
         while (at < w.devices.size() && w.devices.get(at).pos() != pos.asLong()) at++;
         if (at == w.devices.size()) return;
+        if (w.climate.resting() > 0) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.terra.waits", w.climate.resting());
+            return;
+        }
         int[] by = w.climate.push(w.devices.get(at).kind());
         if (w.climate.working(w.kinds()).contains(at))
             Notify.bar(p, Notify.Tone.NEWS, by[0] != 0 ? "voyage.terra.moves_air" : "voyage.terra.moves_heat", Climates.name(w.planet),

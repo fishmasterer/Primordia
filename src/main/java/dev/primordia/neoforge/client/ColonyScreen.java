@@ -290,6 +290,8 @@ public class ColonyScreen extends Screen {
     private String advice() {
         int level = data.getInt("Level"), climate = data.getInt("ClimateLevel"), rows = Math.max(data.getInt("Filled"), data.getInt("Rooted"));
         if (data.getBoolean("Slipping")) return Tidepool.tr("voyage.colony.say.slipping", TerraRules.Stage.of(rows + 1).title);
+        int resting = data.getInt("Resting");
+        if (resting > 0 && climate <= rows) return Tidepool.tr("voyage.colony.say.resting", TerraRules.Stage.of(resting).title);
         if (climate > rows) return Tidepool.tr("voyage.colony.say.fill", TerraRules.Stage.of(rows + 1).title, Math.max(0, Climate.GRACE - data.getInt("Unfilled")));
         if (level == 3) return Tidepool.tr("voyage.colony.say.living");
         if (data.getInt("Working") == 0) return Tidepool.tr("voyage.colony.say.devices");

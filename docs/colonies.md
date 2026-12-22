@@ -29,7 +29,11 @@ Voyage's planets, once somebody lives on them. Rules without Minecraft are in `c
   something to do count. A device rests at 50.
 - A planet rises to the lower of what its climate and its rows allow. When the climate has stood higher than its rows
   for 3 dawns, the gauges slip back 2 a dawn until the rows hold them. This never happens while every team with a
-  colony there is offline. Nothing built is lost; colonies over the limit sleep, the newest first.
+  colony there is offline. Nothing built is lost; colonies over the limit sleep, the newest first. Once it has
+  slipped to what its rows hold, the devices rest until another row is filled. The colony's soil stays.
+- A planet never slips below the climate it began with. One that began mild enough for T1 keeps T1 once it is reached.
+- The climate is shared, so it can slip for a team that is offline while another team there is on. The offline
+  team's colonies only sleep.
 - Land greened by Emitters before this is "rooted": the planet keeps that level with no rows. Emitters still work.
 
 ## Rows
@@ -55,8 +59,12 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   it. A Hall (Temple) has +1 cheer for a House beside it and -1 for a Works. Below 0 cheer everything halves.
 - A planet has 6 to 10 vents at spots fixed by its seed, the first two a short walk from the landing zone.
 - A route can sell whole lots to one Trade Post each dawn at 70% of the day's price. It posts `SpiceRouteEvent`.
+- Any member of the town may collect the spice or set the route, whether or not they have finished Civilization. Only
+  founding needs that, and only the leader or a steward places buildings.
 - About one dawn in 8 a raid or a blight comes, never in a colony's first 3 days, never twice a day, and never while
-  its whole team is offline. If one of the team is in that star system they have 5 minutes to get there and fight it.
+  its whole team is offline. If one of the team is in that star system they have 5 minutes to get there and fight it,
+  or 10 if they are at home. Only blights come to a Living planet. If the whole team leaves while one is under way it
+  is called off, on purpose: a crash or a bedtime must never cost spice.
   Otherwise turrets settle it: at most a quarter of the stored spice is lost, half that with one Turret, none with
   two. The server option `colonyFullStakes` puts the whole store at risk and lets threats come while a team is away.
 
