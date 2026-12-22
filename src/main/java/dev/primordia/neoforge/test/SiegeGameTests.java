@@ -575,14 +575,14 @@ public final class SiegeGameTests {
     /** Water outside the east gate, or the ground back again. */
     private static void flood(Field f, boolean wet) {
         for (int out = QUAY; out < QUAY + 26; out++) for (int a = -16; a <= 16; a++)
-            f.level.setBlock(f.centre.offset(RING + out, -1, a), (wet ? net.minecraft.world.level.block.Blocks.WATER : net.minecraft.world.level.block.Blocks.GRASS_BLOCK).defaultBlockState(), 2);
+            f.level.setBlock(f.centre.offset(RING + out, -2, a), (wet ? net.minecraft.world.level.block.Blocks.WATER : net.minecraft.world.level.block.Blocks.GRASS_BLOCK).defaultBlockState(), 2);
     }
 
     @GameTest(template = "floor", batch = "siege_harbour", timeoutTicks = 200)
     public static void aRamBoatBreaksTheHarbourChain(GameTestHelper helper) {
         Field f = Field.of(helper, 11000);
+        flood(f, true); // at once: the siege looks at the water only once, and may do so within these few ticks
         helper.runAfterDelay(5, () -> {
-            flood(f, true);
             BlockPos chain = f.centre.offset(RING + QUAY + HarbourRules.CHAIN_OUT, 0, 0);
             at(f, f.centre.offset(RING + 2, 0, 0));
             Sieges.forTestsStep(f.server, f.city, false);
@@ -631,8 +631,8 @@ public final class SiegeGameTests {
     @GameTest(template = "floor", batch = "siege_patrol", timeoutTicks = 200)
     public static void patrolSkiffsMeetBoatsAndABargeLandsItsParty(GameTestHelper helper) {
         Field f = Field.of(helper, 11400);
+        flood(f, true); // at once: the siege looks at the water only once, and may do so within these few ticks
         helper.runAfterDelay(5, () -> {
-            flood(f, true);
             BlockPos quay = f.centre.offset(RING + QUAY, 0, 0);
             at(f, quay.offset(-6, 0, 0));
             f.night();

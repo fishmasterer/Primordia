@@ -22,6 +22,7 @@ import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.war.TownWars;
 import dev.primordia.neoforge.claim.Claims;
 import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.entity.NestBlockEntity;
 import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.voyage.ClimateTools;
 import dev.primordia.neoforge.voyage.Climates;
@@ -31,6 +32,7 @@ import dev.primordia.neoforge.voyage.Sculpting;
 import dev.primordia.neoforge.voyage.ShipTools;
 import dev.primordia.neoforge.voyage.TerraChunks;
 import dev.primordia.neoforge.voyage.Voyage;
+import dev.primordia.neoforge.wild.HerdNestBlockEntity;
 import dev.primordia.neoforge.worldgen.RuntimePlanets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -362,6 +364,10 @@ public final class PlanetToolGameTests {
             refused(helper, level, r.p, X, Z, Sculpt.Refusal.CLAIMED, "Another team's claim");
             Claims.releaseAll(server, theirs);
             BlockPos home = helper.absolutePos(new BlockPos(2, 1, 2));
+            // A nest an earlier test left in the next arena keeps its ground too.
+            for (int cx = home.getX() - 32 >> 4; cx <= home.getX() + 32 >> 4; cx++) for (int cz = home.getZ() - 32 >> 4; cz <= home.getZ() + 32 >> 4; cz++)
+                for (var b : List.copyOf(r.level.getChunk(cx, cz).getBlockEntities().values()))
+                    if (b instanceof NestBlockEntity || b instanceof HerdNestBlockEntity) r.level.setBlockAndUpdate(b.getBlockPos(), Blocks.AIR.defaultBlockState());
             for (int d = 0; d < 4; d++) r.level.setBlockAndUpdate(home.above(d), Blocks.DIRT.defaultBlockState());
             refused(helper, r.level, r.p, home.getX(), home.getZ(), null, "Your own claim at home");
             Claims.releaseAll(server, new Claimant(Claimant.SETTLEMENT, r.tribe.id()));

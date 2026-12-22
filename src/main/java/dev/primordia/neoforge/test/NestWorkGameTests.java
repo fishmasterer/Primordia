@@ -12,6 +12,7 @@ import dev.primordia.core.nest.NestWork;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.core.work.Job;
 import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.claim.Claims;
 import dev.primordia.neoforge.entity.NestBlock;
 import dev.primordia.neoforge.entity.NestBlockEntity;
 import dev.primordia.neoforge.entity.NestKeeping;
@@ -84,6 +85,13 @@ public final class NestWorkGameTests {
         // Every mob an earlier test left near: a resident fights a monster beside it instead of working.
         for (Entity e : helper.getLevel().getEntitiesOfClass(Entity.class, new AABB(at).inflate(64),
                 e -> e instanceof ItemEntity || e instanceof net.minecraft.world.entity.Mob)) e.discard();
+        // Land another test's tribe or town still claims: a Builder skips every block there, and calls the plan done.
+        var dim = helper.getLevel().dimension();
+        var server = helper.getLevel().getServer();
+        for (int dx = -32; dx <= 32; dx += 16) for (int dz = -32; dz <= 32; dz += 16) {
+            BlockPos b = at.offset(dx, 0, dz);
+            Claims.ownerAt(server, dim, b).ifPresent(o -> Claims.unclaim(server, Claims.chunk(dim, b), o));
+        }
         helper.getLevel().setDayTime(MORNING);
         ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
@@ -219,7 +227,8 @@ public final class NestWorkGameTests {
             // A wild creature wandering in would keep it fighting instead of building.
             if (c.getTarget() != null) c.getTarget().discard();
             for (int x = 1; x < 4; x++) helper.assertTrue(helper.getBlockState(new BlockPos(x, 1, 6)).is(Blocks.OAK_PLANKS),
-                    "The wall isn't up: " + c.position() + ", " + c.order() + ", role " + c.work.role() + ", downed " + c.isDowned() + ", time " + helper.getLevel().getDayTime());
+                    "The wall isn't up: " + c.position() + ", " + c.order() + ", role " + c.work.role() + ", downed " + c.isDowned() + ", time " + helper.getLevel().getDayTime() + ", order " + order.status() + " waits for " + order.waitingFor()
+                            + ", unfed " + nest.unfed() + ", land of " + dev.primordia.neoforge.claim.Claims.ownerAt(helper.getLevel().getServer(), helper.getLevel().dimension(), helper.absolutePos(new BlockPos(1, 1, 6))));
         });
     }
 
@@ -652,6 +661,9 @@ public final class NestWorkGameTests {
         BlockPos fossil = nest.getBlockPos().offset(40, 0, 0);
         // A creature a failed test left nearby would be the better lead.
         helper.getLevel().getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(nest.getBlockPos()).inflate(96, 128, 96), e -> e != c).forEach(net.minecraft.world.entity.Entity::discard);
+        // And so would a fossil one left in a nearer arena.
+        for (BlockPos b : BlockPos.betweenClosed(nest.getBlockPos().offset(-64, -2, -64), nest.getBlockPos().offset(64, 6, 64)))
+            if (helper.getLevel().getBlockState(b).is(Primordia.FOSSIL.get())) helper.getLevel().removeBlock(b, false);
         helper.getLevel().getChunkAt(fossil);
         helper.getLevel().setBlock(fossil, Primordia.FOSSIL.get().defaultBlockState(), 3);
         nest.setFood(100);
