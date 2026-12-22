@@ -41,7 +41,7 @@ public final class SeaLifeTests {
         for (int s = 1; s < TidePoolRules.STEPS; s++) each &= !MicroSwimmers.newAt(s).isEmpty();
         check("each growth step from 1 to 4 brings a new kind", each);
         check("a hatchling meets Glimmerfry, Needlemaws, Driftjaws and Pebbleshells", MicroSwimmers.kindsAt(0).equals(List.of(Kind.GRAZER, Kind.HUNTER, Kind.DRIFTJAW, Kind.PEBBLESHELL)));
-        check("by step 4 every kind lives in the water (segments come with their Linkworm)", MicroSwimmers.kindsAt(4).size() == Kind.values().length - 1);
+        check("by step 4 every kind lives in the water (segments come with their Linkworm; the Old One is sent, not rolled)", MicroSwimmers.kindsAt(4).size() == Kind.values().length - 2);
         check("the water fills up as you grow", MicroSwimmers.maxNearby(4) > MicroSwimmers.maxNearby(0));
         Set<Role> threats = EnumSet.noneOf(Role.class);
         for (Kind k : Kind.values()) if (k.threat()) threats.add(k.role);

@@ -54,6 +54,7 @@ public final class TidePoolTests {
         part(m, "ink_sac", PartSlot.DETAIL, 8, Diet.NONE, 0.35);
         part(m, "mouth_sucker", PartSlot.MOUTH, 9, Diet.CARNIVORE, 0.25);
         part(m, "cilia", PartSlot.DETAIL, 6, Diet.NONE, 0.25);
+        part(m, "old_ones_crest", PartSlot.DETAIL, 6, Diet.NONE, 0.3);
         part(m, "leg_paddle", PartSlot.LEG, 10, Diet.NONE, 0.5);
         part(m, "leg_stout", PartSlot.LEG, 8, Diet.NONE, 0.6);
         PARTS = PartLookup.of(m);
@@ -84,6 +85,7 @@ public final class TidePoolTests {
         friendsKeepTheirShare();
         newTidePoolLife();
         sporesFullRoster();
+        theOldOne();
         newGenerationOnlyFromTheCreatureStageAtYourOwnPool();
         newGenerationHatchlingIsTheSameSpecies();
         newGenerationGrowsBackIntoItsParent();
@@ -186,7 +188,7 @@ public final class TidePoolTests {
 
     /** Density check gap 2: parts found on the swimmers that wear them, plus an attack part and a speed part. */
     static void swimPartsAreFoundOnSwimmers() {
-        check("nine found parts, the rest grown", SwimParts.FOUND_ON.size() == 9 && SwimParts.UNLOCK_STEP.size() == 8);
+        check("ten found parts, the rest grown", SwimParts.FOUND_ON.size() == 10 && SwimParts.UNLOCK_STEP.size() == 8);
         check("spikes from a Shellmite, quills from a Stingbell", SwimParts.FOUND_ON.get("primordia:spikes_back") == dev.primordia.core.tidepool.MicroSwimmers.Kind.SHELLMITE
                 && SwimParts.FOUND_ON.get("primordia:detail_quills") == dev.primordia.core.tidepool.MicroSwimmers.Kind.STINGBELL);
         java.util.Random rng = new java.util.Random(9);
@@ -574,7 +576,7 @@ public final class TidePoolTests {
     static boolean valid(Genome g) {
         Set<String> all = new HashSet<>();
         for (String n : List.of("fin_tail", "fin_side", "fin_dorsal", "mouth_basic", "mouth_filter", "mouth_fangs", "mouth_grazer",
-                "eyes_basic", "eyes_stalk", "eyes_compound", "spikes_back", "detail_quills", "snout_barb", "fin_jet", "spark_gland", "ink_sac", "mouth_sucker", "cilia", "leg_paddle", "leg_stout"))
+                "eyes_basic", "eyes_stalk", "eyes_compound", "spikes_back", "detail_quills", "snout_barb", "fin_jet", "spark_gland", "ink_sac", "mouth_sucker", "cilia", "old_ones_crest", "leg_paddle", "leg_stout"))
             all.add("primordia:" + n);
         var v = GenomeValidator.validate(g, g, PARTS, new GenomeValidator.PlayerContext(all, 0));
         if (!v.isEmpty()) System.out.println("  invalid: " + v);
@@ -775,5 +777,40 @@ public final class TidePoolTests {
 
     static void check(String name, boolean ok) {
         if (ok) passed++; else { failed++; System.out.println("FAIL: " + name); }
+    }
+
+    // ---- brief O part 3: the Old One ---------------------------------------------------------------------------
+
+    static void theOldOne() {
+        var K = dev.primordia.core.tidepool.MicroSwimmers.Kind.OLD_ONE;
+        check("the Old One is never rolled or announced", K.weight == 0 && !dev.primordia.core.tidepool.MicroSwimmers.kindsAt(TidePoolRules.STEPS).contains(K));
+        boolean harmless = true;
+        for (int s = 0; s <= TidePoolRules.STEPS; s++) harmless &= !K.chases(s);
+        check("it never hunts a Spawnling on its own", harmless);
+        check("seen from step 3, fought from step 4", !dev.primordia.core.tidepool.OldOneRules.shows(2) && dev.primordia.core.tidepool.OldOneRules.shows(3)
+                && !dev.primordia.core.tidepool.OldOneRules.canPickFight(3) && dev.primordia.core.tidepool.OldOneRules.canPickFight(4));
+        check("a shadow only hurts what swims into its mouth", !dev.primordia.core.tidepool.OldOneRules.hurts(false, false)
+                && dev.primordia.core.tidepool.OldOneRules.hurts(false, true) && dev.primordia.core.tidepool.OldOneRules.hurts(true, false));
+        check("health grows 60% for each extra fighter", dev.primordia.core.tidepool.OldOneRules.health(1) == 90f
+                && Math.abs(dev.primordia.core.tidepool.OldOneRules.health(2) - 144f) < 1e-3 && Math.abs(dev.primordia.core.tidepool.OldOneRules.health(3) - 198f) < 1e-3);
+        check("only a step 4 Spawnling's bite on the open spot counts", dev.primordia.core.tidepool.OldOneRules.takes(true, 4, true, 1.0)
+                && !dev.primordia.core.tidepool.OldOneRules.takes(false, 4, true, 1.0) && !dev.primordia.core.tidepool.OldOneRules.takes(true, 3, true, 1.0)
+                && !dev.primordia.core.tidepool.OldOneRules.takes(true, 4, false, 1.0) && !dev.primordia.core.tidepool.OldOneRules.takes(true, 4, true, 2.0));
+        check("it comes back after three days", dev.primordia.core.tidepool.OldOneRules.back(-1, 0) && !dev.primordia.core.tidepool.OldOneRules.back(10, 12)
+                && dev.primordia.core.tidepool.OldOneRules.back(10, 13));
+        check("the crest is a 40% roll", dev.primordia.core.tidepool.OldOneRules.crest(0.39) && !dev.primordia.core.tidepool.OldOneRules.crest(0.4));
+        check("the spots open in turn", dev.primordia.core.tidepool.OldOneRules.spot(0) == 0 && dev.primordia.core.tidepool.OldOneRules.spot(1) == 1
+                && dev.primordia.core.tidepool.OldOneRules.spot(2) == 2 && dev.primordia.core.tidepool.OldOneRules.spot(3) == 0);
+        boolean tells = true;
+        for (var mv : dev.primordia.core.tidepool.OldOneRules.Move.values()) tells &= mv.tell() >= 24 && mv.damage > 0 && mv.acts > 0;
+        check("every move is telegraphed with a boss's tell", tells && dev.primordia.core.tidepool.OldOneRules.Move.GULP.next() == dev.primordia.core.tidepool.OldOneRules.Move.SWEEP
+                && dev.primordia.core.tidepool.OldOneRules.Move.CHARGE.next() == dev.primordia.core.tidepool.OldOneRules.Move.GULP);
+        check("swim sideways out of the gulp", dev.primordia.core.tidepool.OldOneRules.inGulp(3, 0.5) && !dev.primordia.core.tidepool.OldOneRules.inGulp(3, 4)
+                && !dev.primordia.core.tidepool.OldOneRules.inGulp(-1, 0) && !dev.primordia.core.tidepool.OldOneRules.inGulp(7, 0));
+        check("go over or under the sweep", dev.primordia.core.tidepool.OldOneRules.sweepHits(2, 0.2) && !dev.primordia.core.tidepool.OldOneRules.sweepHits(2, 1.0)
+                && !dev.primordia.core.tidepool.OldOneRules.sweepHits(4, 0));
+        check("get off the charge line", dev.primordia.core.tidepool.OldOneRules.chargeHits(0.5) && !dev.primordia.core.tidepool.OldOneRules.chargeHits(1.5));
+        check("its crest is found only on it", SwimParts.FOUND_ON.get(dev.primordia.core.tidepool.OldOneRules.CREST) == K && PARTS.get(dev.primordia.core.tidepool.OldOneRules.CREST).isPresent());
+        check("a sucker can't ride a weak spot", !dev.primordia.core.tidepool.TidePoolLife.canSuck(2.5, 0.4, true) && dev.primordia.core.tidepool.TidePoolLife.canSuck(2.5, 0.4, false));
     }
 }

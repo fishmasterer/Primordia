@@ -147,7 +147,13 @@ public final class MicroSwimmers {
         /** Step 0: the pool ball. Can't be eaten or hurt; knock it and it flies. */
         PEBBLESHELL("Pebbleshell", Role.POOL_BALL, 0, 99, 0.18, 20, 0, 0, 0, 1, new String[]{}),
         /** Step 1: the leak. Bitten, it survives and leaks meat as it flees: follow it to feed. */
-        SEEPLING("Seepling", Role.LEAK, 1, 99, 0.2, 8, 0, 3, 1, 2, new String[]{});
+        SEEPLING("Seepling", Role.LEAK, 1, 99, 0.2, 8, 0, 3, 1, 2, new String[]{}),
+        /**
+         * The Tide Pool's boss and Spore's dragon cell ({@link OldOneRules}): never rolled, it is sent by the server's
+         * own rules. Passes as a harmless shadow from step 3; a step 4 bite starts the fight. Pays its fighters itself, so
+         * its kill pays no DNA of its own.
+         */
+        OLD_ONE("Old One", Role.APEX, 99, 99, 2.5, OldOneRules.BASE_HEALTH, 0, 0, 8, 0, new String[]{});
 
         public final String name;
         public final Role role;
@@ -468,6 +474,13 @@ public final class MicroSwimmers {
                     new PartPlacement("primordia:fin_tail", 0.0, 0, Vec3.ZERO, 0.5, false),
                     new PartPlacement("primordia:mouth_basic", 1.0, 0, Vec3.ZERO, 0.5, false),
                     new PartPlacement("primordia:eyes_basic", 0.8, 40, Vec3.ZERO, 0.5, true)));
+            case OLD_ONE -> build(kind, GULPER_SHAPES, rng, true, List.of(
+                    new PartPlacement("primordia:fin_tail", 0.0, 0, Vec3.ZERO, 1.5, false),
+                    new PartPlacement("primordia:mouth_fangs", 1.0, 0, Vec3.ZERO, 1.5, false),
+                    new PartPlacement("primordia:eyes_compound", 0.85, 40, Vec3.ZERO, 0.8, true),
+                    new PartPlacement(OldOneRules.CREST, 0.7, 0, Vec3.ZERO, 1.3, false),
+                    new PartPlacement("primordia:fin_side", 0.55, 90, Vec3.ZERO, 1.2, true),
+                    new PartPlacement("primordia:fin_dorsal", 0.4, 0, Vec3.ZERO, 1.4, false)));
             case SEEPLING -> build(kind, SEEP_SHAPES, rng, false, List.of(
                     new PartPlacement("primordia:fin_tail", 0.0, 0, Vec3.ZERO, 0.5 + rng.nextDouble() * 0.2, false),
                     new PartPlacement("primordia:mouth_filter", 1.0, 0, Vec3.ZERO, 0.8, false),

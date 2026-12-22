@@ -125,6 +125,14 @@ public class MicroSwimmer extends CreatureEntity {
         refreshDimensions();
     }
 
+    /** For the Old One only: its fight ({@link OldOne}). */
+    OldOne boss;
+
+    /** The Old One's fight, or null for any other swimmer. */
+    public OldOne boss() {
+        return boss;
+    }
+
     /** What its parts let it do (see setGenome). */
     private boolean zaps, inks, spiked;
     private int zapReady, inkReady;
@@ -153,6 +161,7 @@ public class MicroSwimmer extends CreatureEntity {
             case POPBLADDER, PEBBLESHELL -> 0.2;
             case NIPPER -> 1.1;
             case SEEPLING -> 0.6;
+            case OLD_ONE -> 0.5;
         };
     }
 
@@ -183,6 +192,11 @@ public class MicroSwimmer extends CreatureEntity {
     public void aiStep() {
         super.aiStep();
         if (level().isClientSide) return;
+        if (kind() == Kind.OLD_ONE) {
+            if (boss == null) boss = new OldOne(this, null);
+            boss.tick();
+            return;
+        }
         if (isMate()) {
             // Waits where it is, bobbing a little, and calls now and then so it can be found by ear. After a while it
             // swims to its caller instead, so a call never becomes a search.
@@ -325,7 +339,8 @@ public class MicroSwimmer extends CreatureEntity {
             @Override
             public boolean canUse() {
                 var r = kind().role;
-                return r != MicroSwimmers.Role.AMBUSH && r != MicroSwimmers.Role.POOL_BALL && r != MicroSwimmers.Role.BALLOON && super.canUse();
+                return r != MicroSwimmers.Role.AMBUSH && r != MicroSwimmers.Role.POOL_BALL && r != MicroSwimmers.Role.BALLOON
+                        && !(boss != null && boss.fighting()) && super.canUse();
             }
         });
         // One target list, nearest first: a hunter goes for whatever is closest, you or a fish, so the pool is a food
@@ -389,6 +404,7 @@ public class MicroSwimmer extends CreatureEntity {
 
     /** Zapped (or a Leechling shaken off): it can't move or bite for {@code ticks}, and won't chase a Spawnling for a while after. */
     public void stun(int ticks) {
+        if (kind() == Kind.OLD_ONE) return;
         stunUntil = Math.max(stunUntil, tickCount + ticks);
         wary(ticks + dev.primordia.core.tidepool.TidePoolLife.FEAR_TICKS);
         getNavigation().stop();
@@ -493,6 +509,8 @@ public class MicroSwimmer extends CreatureEntity {
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
         // A swollen Bloatfin can't be bitten: wait for it to shrink.
         boolean bypass = source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY);
+        // The Old One takes only a step 4 Spawnling's bite on its open weak spot (OldOne).
+        if (kind() == Kind.OLD_ONE && !bypass && !level().isClientSide) return boss != null && boss.hurt(source, amount);
         if (isPuffed() && !bypass) return false;
         Kind k0 = kind();
         if (!bypass && !level().isClientSide) {
@@ -536,6 +554,11 @@ public class MicroSwimmer extends CreatureEntity {
         return true;
     }
 
+    /** A hit that has passed the Old One's own rules. */
+    boolean hurtAsSwimmer(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        return super.hurt(source, amount);
+    }
+
     /** Ticks a fed hunter leaves other micro-swimmers alone. */
     static final int FED_TICKS = 600;
     private int fedUntil;
@@ -562,7 +585,7 @@ public class MicroSwimmer extends CreatureEntity {
         return switch (kind()) {
             case HUNTER -> other == Kind.GRAZER;
             case LURKJAW -> other == Kind.GRAZER || other == Kind.HUNTER || other == Kind.SHELLMITE;
-            case GULPER -> other != Kind.GULPER && other != Kind.STINGBELL && other != Kind.BLOATFIN;
+            case GULPER -> other != Kind.GULPER && other != Kind.STINGBELL && other != Kind.BLOATFIN && other != Kind.OLD_ONE;
             case KELPCOIL -> other == Kind.GRAZER || other == Kind.HUNTER || other == Kind.SHELLMITE || other == Kind.RINGFIN || other == Kind.SPITFRY;
             case RINGFIN -> other == Kind.GRAZER;
             case DRIFTJAW -> other == Kind.GRAZER || other == Kind.SEEPLING;
@@ -756,6 +779,7 @@ public class MicroSwimmer extends CreatureEntity {
     @Override
     public void die(net.minecraft.world.damagesource.DamageSource source) {
         super.die(source);
+        if (kind() == Kind.OLD_ONE && boss != null && !level().isClientSide) boss.beaten();
         if (kind() != Kind.POPBLADDER || !(level() instanceof ServerLevel sl)) return;
         Vec3 c = position().add(0, getBbHeight() / 2, 0);
         for (int i = 0; i < dev.primordia.core.tidepool.TidePoolLife.POP_MORSELS; i++)
@@ -1028,7 +1052,8 @@ public class MicroSwimmer extends CreatureEntity {
     public static void populate(ServerPlayer p) {
         ServerLevel level = p.serverLevel();
         int step = TidePool.data(p).step();
-        List<MicroSwimmer> near = level.getEntitiesOfClass(MicroSwimmer.class, p.getBoundingBox().inflate(24), m -> !m.isMate());
+        OldOne.maybeSend(p, step);
+        List<MicroSwimmer> near = level.getEntitiesOfClass(MicroSwimmer.class, p.getBoundingBox().inflate(24), m -> !m.isMate() && m.kind() != Kind.OLD_ONE);
         // Friends swimming together each keep their own share of life around them.
         // One cap for the stretch of water, not one each: friends swimming together share it plus half
         // (MicroSwimmers.areaCap), so a crowded pool is not a soup.

@@ -251,4 +251,65 @@ public final class TidePoolLifeGameTests {
         helper.assertTrue(!mite.prick(p), "A bite from below is clean");
         done(helper, p);
     }
+
+    // ---- brief O part 3: the Old One ---------------------------------------------------------------------------
+
+    /** Water deep enough for the Old One's body. */
+    private static void deepPool(GameTestHelper helper) {
+        pool(helper, 5);
+        for (int x = 1; x <= 5; x++) for (int z = 1; z <= 5; z++) helper.setBlock(new BlockPos(x, 3, z), Blocks.WATER);
+    }
+
+    private static void bite(ServerPlayer p, MicroSwimmer m, net.minecraft.world.phys.Vec3 at) {
+        p.moveTo(at.x, at.y - p.getBbHeight() / 2, at.z);
+        m.invulnerableTime = 0;
+        m.hurt(p.damageSources().playerAttack(p), 3);
+    }
+
+    /** It ignores a step 3 Spawnling's bite and a land player's blow: only step 4 can pick the fight. */
+    @GameTest(template = "floor", batch = "tide_pool_life")
+    public static void theOldOneIgnoresAStep3SpawnlingAndALandPlayer(GameTestHelper helper) {
+        deepPool(helper);
+        ServerPlayer small = spawnling(helper, 3, new Vec3(1.5, 1.2, 1.5));
+        ServerPlayer land = TestPlayers.mock(helper);
+        land.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        land.moveTo(helper.absoluteVec(new Vec3(5.5, 1.2, 5.5)));
+        MicroSwimmer old = dev.primordia.neoforge.tidepool.OldOne.spawn(helper.getLevel(), helper.absoluteVec(new Vec3(3.5, 1.2, 3.5)), null);
+        float full = old.getHealth();
+        old.boss().openForTest(0);
+        bite(small, old, old.boss().spotAt(0));
+        old.invulnerableTime = 0;
+        old.hurt(land.damageSources().playerAttack(land), 6);
+        helper.assertTrue(old.getHealth() == full, "Neither hurt it: " + old.getHealth());
+        helper.assertTrue(old.boss().hurtBy().isEmpty(), "Neither counts as a fighter");
+        helper.getLevel().getServer().getPlayerList().remove(land);
+        done(helper, small);
+    }
+
+    /** Two step 4 Spawnlings who both bite its open spot are both paid when it dies. */
+    @GameTest(template = "floor", batch = "tide_pool_life")
+    public static void twoSpawnlingsWhoBeatTheOldOneAreBothPaid(GameTestHelper helper) {
+        deepPool(helper);
+        ServerPlayer a = spawnling(helper, 4, new Vec3(1.5, 1.2, 1.5));
+        ServerPlayer b = spawnling(helper, 4, new Vec3(5.5, 1.2, 5.5));
+        MicroSwimmer old = dev.primordia.neoforge.tidepool.OldOne.spawn(helper.getLevel(), helper.absoluteVec(new Vec3(3.5, 1.2, 3.5)), null);
+        var boss = old.boss();
+        // A bite on closed hide starts the fight but does no harm.
+        float full = old.getHealth();
+        bite(a, old, boss.spotAt(1).add(0, 3, 0));
+        helper.assertTrue(boss.fighting() && old.getHealth() == full, "The first bite wakes it without harm");
+        boss.openForTest(0);
+        bite(a, old, boss.spotAt(0));
+        bite(b, old, boss.spotAt(0));
+        helper.assertTrue(boss.hurtBy().size() == 2, "Both bites on the open spot count: " + boss.hurtBy().size());
+        helper.assertTrue(old.getMaxHealth() > dev.primordia.core.tidepool.OldOneRules.BASE_HEALTH, "Two fighters make it tougher");
+        int dnaA = dev.primordia.neoforge.data.Evolution.get(a).dna(), dnaB = dev.primordia.neoforge.data.Evolution.get(b).dna();
+        old.setHealth(0.5f);
+        bite(b, old, boss.spotAt(0));
+        helper.assertTrue(!old.isAlive(), "It dies");
+        helper.assertTrue(dev.primordia.neoforge.data.Evolution.get(a).dna() >= dnaA + dev.primordia.core.tidepool.OldOneRules.DNA
+                && dev.primordia.neoforge.data.Evolution.get(b).dna() >= dnaB + dev.primordia.core.tidepool.OldOneRules.DNA, "Both are paid alike");
+        helper.getLevel().getServer().getPlayerList().remove(b);
+        done(helper, a);
+    }
 }

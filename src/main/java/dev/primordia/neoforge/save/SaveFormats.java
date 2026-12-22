@@ -135,6 +135,11 @@ public final class SaveFormats {
     // ---- Tribe and civilization world data (versioned from 0.22.x; older files have no DataVersion, which reads as v0) ----------
     // Influence already wrote DataVersion 1 by hand, which matches v1 here.
 
+    /** World data {@code primordia_tide_pool} (OldOne.Data): the day each pool last beat the Old One. */
+    public static final Migrations<CompoundTag> TIDE_POOL_WORLD = Versioned.nbt("tide_pool_world")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_cheer} (Cheer). */
     public static final Migrations<CompoundTag> CHEER = Versioned.nbt("cheer")
             .step(0, Versioned.introduced())

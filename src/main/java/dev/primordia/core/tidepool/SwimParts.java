@@ -66,6 +66,7 @@ public final class SwimParts {
         m.put(INK, MicroSwimmers.Kind.BLOATFIN);
         m.put(SUCKER, MicroSwimmers.Kind.LEECHLING);
         m.put(CILIA, MicroSwimmers.Kind.NIPPER);
+        m.put(OldOneRules.CREST, MicroSwimmers.Kind.OLD_ONE);
         FOUND_ON = java.util.Collections.unmodifiableMap(m);
     }
 

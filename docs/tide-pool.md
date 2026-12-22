@@ -13,7 +13,7 @@ the Swim Editor, and at full size crawl onto land as their first creature body. 
 | Food | Plant morsel 6 growth, meat morsel 4 (kills drop meat in bunches), no DNA (steps, kills and crawling out pay). Eaten within 0.4 blocks |
 | DNA | 20 / 25 / 30 / 35 / 40 per step, 60 for crawling out (210), plus hunt DNA for kills |
 | Diet | 65% or more meat: carnivore. 35% or less: herbivore. Otherwise omnivore |
-| Swim parts | Grown: step 0 tail fin, basic mouth, basic eyes; 1 side fins, filter mouth; 2 stalk eyes; 3 dorsal fin; 4 compound eyes. Found (40% per kill, only from a swimmer that wears it): jet fin from a Glimmerfry, fangs from a Needlemaw, quills from a Stingbell, back spikes from a Shellmite, snout barb from a Lurkjaw, spark gland from a Ringfin, sucker mouth from a Leechling, ink sac from a Bloatfin, cilia from a Nipper |
+| Swim parts | Grown: step 0 tail fin, basic mouth, basic eyes; 1 side fins, filter mouth; 2 stalk eyes; 3 dorsal fin; 4 compound eyes. Found (40% per kill, only from a swimmer that wears it): jet fin from a Glimmerfry, fangs from a Needlemaw, quills from a Stingbell, back spikes from a Shellmite, snout barb from a Lurkjaw, spark gland from a Ringfin, sucker mouth from a Leechling, ink sac from a Bloatfin, cilia from a Nipper; the Old One's crest from beating the Old One (a 40% roll for each fighter) |
 | Drying out | 10 seconds out of water, then 1 damage a second |
 | Sea start | Needs 24 water blocks within 12 blocks of the Nest |
 
@@ -141,6 +141,22 @@ Code: `core/tidepool/SwimParts`, `SwimDefence`; `neoforge/tidepool/SeaDefence`, 
 **The Gulper's weak point.** Like Spore's epic cells, the apex has a weak point tied to a part: a Gulper that
 bites a Spawnling with back spikes or quills chokes. For 3 seconds it hangs still coughing bubbles, can't bite, and
 takes double damage, a window to bite back or swim off. Only the Gulper chokes.
+
+**The Old One** (`core/tidepool/OldOneRules`, `neoforge/tidepool/OldOne`). The Tide Pool's optional boss, after
+Spore's dragon cell. It is never rolled with the rest: now and then the server sends one past a Spawnling at step 3
+or more, one per pool, out in deeper water. Until a step 4 Spawnling bites it, it is a shadow passing by that never
+chases anyone; the only harm it does is to whatever swims into its mouth (2 hearts). A step 3 Spawnling's bite does
+nothing, and land players can neither hurt it nor be hurt by it. A step 4 bite wakes the fight. It then cycles three
+moves, each with a boss's tell of bubbles and a roar: a **gulp** (2 seconds, pulls what is in a cone before its mouth
+and bites what reaches it: swim sideways out), a **tail sweep** (hits everything within 3.5 blocks at its own depth:
+go over or under) and a **charge** along a line (get off the line). After each move one of three weak spots on its
+flank glows for 3 seconds, in turn from tail to head. Only a step 4 Spawnling's bite within 1.3 blocks of the open
+spot counts; any other bite is turned by its hide. It has 90 health, plus 60% for each more Spawnling who joins, and
+gives up, heals and swims off if no fighter is near for 10 seconds. A sucker mouth can ride its flank and feed there,
+but never on a weak spot, and riding does it no harm. When it dies, everyone whose bite counted gets the same reward:
+60 DNA, a line in the journal, and a 40% roll each for the **Old One's crest**, a swim part found nowhere else. The
+pool that beat it doesn't see it again for 3 days, which is the only thing saved (world data `primordia_tide_pool`).
+Server config `tidePoolBoss` (default on) turns it off. All numbers are starting values for a playtest.
 
 **Hunting** (`core/tidepool/SwimHunting`). The meat-eater's route has its own rules, so hunting is more than
 swimming into things. A bite while sprint-swimming is a **strike** and lands 1.5 times as hard (the jet fin pays off
