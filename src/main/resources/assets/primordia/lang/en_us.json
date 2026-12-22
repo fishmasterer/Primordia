@@ -4672,7 +4672,7 @@
   "primordia.ui.voyage.belt.shaper.lower": "Shaper: lower",
   "primordia.ui.voyage.belt.shaper.level": "Shaper: level",
   "primordia.ui.voyage.belt.shaper.smooth": "Shaper: smooth",
-  "primordia.ui.voyage.belt.ward": "Shield up",
+  "primordia.ui.voyage.belt.ward": "Shield %s%%",
   "primordia.ui.voyage.belt.load": "Aboard %s/%s",
   "primordia.ui.voyage.power.engines": "ENG",
   "primordia.ui.voyage.power.shield": "SHD",
