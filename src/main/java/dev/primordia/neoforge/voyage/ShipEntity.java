@@ -53,7 +53,7 @@ import java.util.function.BooleanSupplier;
  * A ship's body (space-stage-plan.md section 6): an entity you step into, like a boat, made from the owner's ship
  * record at their team's Launch Pad. The owner takes the helm, or someone the owner lets fly it ({@link Hangars#mayFly}),
  * and only with {@code VOYAGE_PILOT}; teammates of any land stage ride along. W flies where the pilot looks, S backs off, A and D turn, jump climbs, and with no input
- * it hovers. With nobody at the helm it settles gently to the ground. Sneak-use by the owner opens the bay.
+ * it hovers, and goes on hovering while someone who may fly it is aboard or inside. With nobody like that it settles gently to the ground. Sneak-use by the owner opens the bay.
  *
  * <p>The crew works the tools on its belt ({@link ShipTools}): the owner at the helm uses them all, whoever sits in the
  * seat behind is the gunner and in the next the operator. The pilot, and whoever sits at the engine station, share out the
@@ -623,6 +623,18 @@ public class ShipEntity extends LivingEntity {
         return e.getUUID().equals(owner) || e instanceof ServerPlayer p && Voyage.mayPilot(p) && Hangars.mayFly(p, this);
     }
 
+    /**
+     * Someone who may fly it is in a seat or inside, so it stays in the air where they left the helm (server). With only
+     * guests aboard it comes down, so that nobody is left up there with no way to land.
+     */
+    private boolean held;
+
+    private boolean flierAboard() {
+        for (net.minecraft.world.entity.player.Player p : level().getServer().getPlayerList().getPlayers())
+            if ((p.getVehicle() == this || Interiors.within(p, this)) && able(p) && mayHelm(p)) return true;
+        return false;
+    }
+
     /** The engine station's seat, the last, or -1 on a ship without one. */
     public int stationSeat() {
         return stats.seats() > 1 && !design.of(ModuleKind.STATION).isEmpty() ? stats.seats() - 1 : -1;
@@ -920,10 +932,10 @@ public class ShipEntity extends LivingEntity {
                 askAgain = tickCount + 60;
                 net.neoforged.neoforge.network.PacketDistributor.sendToServer(new VoyagePayloads.AskChart(0));
             }
-        } else if (deep) {
+        } else if (deep || held && !onGround()) {
             next = new double[]{v.x * 0.9, v.y * 0.9, v.z * 0.9}; // it waits where it was left
         } else {
-            // Nobody at the helm: drift to a stop and settle to the ground.
+            // Nobody aboard who could fly it: drift to a stop and settle to the ground.
             next = new double[]{v.x * 0.9, onGround() ? 0 : Math.max(v.y - 0.02, -VoyageRules.SETTLE), v.z * 0.9};
         }
         if (!deep && getY() >= Deep.ceiling(level()) && next[1] > 0) next[1] = 0;
@@ -953,6 +965,8 @@ public class ShipEntity extends LivingEntity {
             return;
         }
         if (unsettled) settle();
+        if (getControllingPassenger() != null) held = true;
+        else if (tickCount % 10 == 0) held = flierAboard();
         if (!getPassengers().isEmpty() && tickCount % 20 == 0) tellAble(); // they may have finished Civilization on the way
         float speed = (float) getDeltaMovement().length();
         entityData.set(DATA_THRUST, getControllingPassenger() == null ? 0f : Math.min(1f, 0.25f + speed / (float) fullSpeed(Deep.is(level()))));

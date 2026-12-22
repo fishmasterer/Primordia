@@ -302,7 +302,7 @@ public class InteriorGameTests {
     }
 
     @GameTest(template = "floor", batch = "inside_pilot", timeoutTicks = 200, skyAccess = true)
-    public static void aShipWithItsPilotInsideComesDownGently(GameTestHelper helper) {
+    public static void aShipStaysUpWhileItsPilotIsInside(GameTestHelper helper) {
         ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
         ServerPlayer p = y.p, friend = TestPlayers.mock(helper);
         dev.primordia.neoforge.team.Teams.useCharm(p, friend);
@@ -314,9 +314,15 @@ public class InteriorGameTests {
             s.teleportTo(s.getX(), y.pad.getY() + 7, s.getZ());
             s.setNoGravity(false);
             s.setOnGround(false);
-            helper.assertTrue(p.startRiding(s, true) && Interiors.enter(p, s) && s.getPassengers().isEmpty(), "The pilot goes inside in flight");
-        }).thenWaitUntil(() -> helper.assertTrue(s.onGround(), "It comes down"))
+            helper.assertTrue(p.startRiding(s, true), "At the helm");
+        }).thenIdle(3).thenExecute(() -> {
+            helper.assertTrue(Interiors.enter(p, s) && s.getPassengers().isEmpty(), "The pilot goes inside in flight");
+        }).thenIdle(50).thenExecute(() -> {
+            helper.assertTrue(Math.abs(s.getY() - y.pad.getY() - 7) < 0.1 && !s.onGround(), "It stays where it was left: " + (s.getY() - y.pad.getY()));
+            helper.assertTrue(Interiors.enter(friend, s) && !Voyage.mayPilot(friend) && Interiors.leave(p, true), "The pilot goes home, a guest stays inside");
+        }).thenWaitUntil(() -> helper.assertTrue(s.onGround(), "With only a guest inside it comes down"))
                 .thenExecute(() -> {
+                    helper.assertTrue(Interiors.leave(friend, true) && Interiors.enter(p, s), "The pilot is back inside");
                     int plot = record(p).plot();
                     try {
                         helper.assertTrue(s.isAlive() && s.getHealth() == s.getMaxHealth() && inside(p, plot), "Unharmed: " + s.getHealth() + "/" + s.getMaxHealth() + " " + p.level().dimension().location() + p.position());

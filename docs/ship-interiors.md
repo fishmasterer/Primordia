@@ -149,7 +149,8 @@ page depends on it, and nothing of it is saved.
 | They log in and the ship is a wreck, in the hangar or gone | the owner's pad, else home | stay with the ship |
 | They get outside the walls | put back by the door within a second | |
 | The owner logs out at the helm | the owner gets off first, so the ship stays | |
-| The pilot goes inside in flight | the ship comes down gently, or hangs still between the stars | |
+| The pilot goes inside in flight | the ship stops and stays in the air where it is, while anyone who may fly it is in a seat or inside | |
+| Only guests are left aboard in flight | the ship comes down gently, so nobody is stuck up there; between the stars it hangs still | |
 
 While anyone is inside, the place the ship is in stays loaded, and so does its planet. The inside is loaded only while
 someone is in it, so machines stop when the last one leaves.
