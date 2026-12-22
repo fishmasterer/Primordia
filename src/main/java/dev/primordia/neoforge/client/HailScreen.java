@@ -52,7 +52,7 @@ import java.util.Map;
 public class HailScreen extends Screen {
     private static final Theme T = Theme.DRAFT;
     private static final int W = 420, H = 236, LEFT = 150, STAGE_H = 100, SAY_H = 46, TAB_H = 16, ROW = 13;
-    /** The yard: a row for each licence, then one for each ship. */
+    /** The yard: a row for each licence, then one for each ship, then the tools under a line of their own. */
     private static final int LICENCE_H = 13, SHIP_H = 22, PRICE_W = 70;
     private static final int JOB_H = 37, OPTION_H = 23, ASK_W = 96, ASK_H = 21, END_W = 66;
     private static final int GOOD = 0xFF8FE08A, WARN = 0xFFFF9A7A;
@@ -267,7 +267,21 @@ public class HailScreen extends Screen {
     }
 
     /** Something their Shipyard sells: a module by its id or a ship by its code, the price, and why it can't be bought. */
-    private record Good(String id, @Nullable dev.primordia.core.voyage.ship.ShipLayout ship, int price, String no) {}
+    private record Good(String id, @Nullable dev.primordia.core.voyage.ship.ShipLayout ship, int price, String no) {
+        /** A line of its own between two kinds of goods, with nothing to buy. */
+        static final Good TOOLS = new Good("", null, 0, "");
+
+        /** The tool this is a licence for, or null. */
+        @Nullable
+        dev.primordia.core.voyage.ShipPart tool() {
+            return dev.primordia.core.voyage.ShipPart.byId(id).filter(dev.primordia.core.voyage.ship.Yards.TOOLS::contains).orElse(null);
+        }
+    }
+
+    /** Whether something may be bought now. Tools have rules of their own, so a yard shut for its modules still sells them. */
+    private boolean open(Good q) {
+        return q.no.isEmpty() && (q.tool() != null || yard().getString("Shut").isEmpty());
+    }
 
     private CompoundTag yard() {
         return data.getCompound("Yard");
@@ -278,6 +292,8 @@ public class HailScreen extends Screen {
         for (Tag t : yard().getList("Modules", Tag.TAG_COMPOUND)) out.add(new Good(((CompoundTag) t).getString("Id"), null, ((CompoundTag) t).getInt("Price"), ((CompoundTag) t).getString("No")));
         for (Tag t : yard().getList("Ships", Tag.TAG_COMPOUND)) dev.primordia.core.voyage.ship.ShipLayout.decode(((CompoundTag) t).getString("Design"))
                 .ifPresent(l -> out.add(new Good("", l, ((CompoundTag) t).getInt("Price"), ((CompoundTag) t).getString("No"))));
+        if (!yard().getList("Tools", Tag.TAG_COMPOUND).isEmpty()) out.add(Good.TOOLS);
+        for (Tag t : yard().getList("Tools", Tag.TAG_COMPOUND)) out.add(new Good(((CompoundTag) t).getString("Id"), null, ((CompoundTag) t).getInt("Price"), ((CompoundTag) t).getString("No")));
         return out;
     }
 
@@ -385,14 +401,13 @@ public class HailScreen extends Screen {
             case YARD -> {
                 List<Good> goods = goods();
                 yardScroll = Math.max(0, Math.min(yardScroll, yardMostScroll()));
-                boolean open = yard().getString("Shut").isEmpty();
                 for (int i = 0, ships = 0; i < goods.size(); i++) {
                     Good q = goods.get(i);
                     String arg = q.ship == null ? q.id : String.valueOf(ships++);
                     int y = goodY(goods, i);
-                    if (y < 0) continue;
+                    if (y < 0 || q == Good.TOOLS) continue;
                     var b = button(q.no.equals("yard_had") ? Tidepool.tr("voyage.yard.had") : Tidepool.money(q.price), x + w - PRICE_W, y + (q.ship == null ? 0 : 4), PRICE_W, LICENCE_H - 1,
-                            open && q.no.isEmpty(), false, () -> send(q.ship == null ? "licence" : "buyship", arg));
+                            open(q), false, () -> send(q.ship == null ? "licence" : "buyship", arg));
                     b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(tip(q))));
                 }
             }
@@ -948,7 +963,7 @@ public class HailScreen extends Screen {
 
     /** What a thing for sale is, and why it can't be bought now. */
     private String tip(Good q) {
-        String about = q.ship == null ? dev.primordia.core.voyage.ship.Modules.get(q.id).map(v -> v.description()).orElse("") : Tidepool.tr("voyage.yard.ship_tip");
+        String about = q.tool() != null ? q.tool().description : q.ship == null ? dev.primordia.core.voyage.ship.Modules.get(q.id).map(v -> v.description()).orElse("") : Tidepool.tr("voyage.yard.ship_tip");
         return q.no.isEmpty() || q.no.equals("yard_had") ? about : about + "\n" + I18n.get("primordia.msg.voyage.hail.no." + q.no, name());
     }
 
@@ -968,8 +983,13 @@ public class HailScreen extends Screen {
             Good q = goods.get(i);
             int y = goodY(goods, i);
             if (y < 0) continue;
-            boolean ok = shut.isEmpty() && (q.no.isEmpty() || q.no.equals("yard_had"));
-            if (q.ship == null) {
+            boolean ok = open(q) || q.no.equals("yard_had") && (q.tool() != null || shut.isEmpty());
+            if (q == Good.TOOLS) {
+                g.drawString(font, Tidepool.tr("voyage.yard.tools"), x, y + 3, T.head(), false);
+            } else if (q.tool() != null) {
+                BeltClient.thumb(g, q.tool(), x + 7, y + 6, 12, trim, 0xFFFFFF);
+                g.drawString(font, Tidepool.fit(font, q.tool().title, w - PRICE_W - 22), x + 17, y + 3, ok ? T.text() : T.muted(), false);
+            } else if (q.ship == null) {
                 var v = dev.primordia.core.voyage.ship.Modules.get(q.id).orElse(null);
                 BeltClient.thumb(g, skin.faces(q.id), ShipClient.ShipRenderer.modules(), skin.height, x + 7, y + 6, 12, trim, 0xFFFFFF);
                 g.drawString(font, Tidepool.fit(font, v == null ? q.id : v.name(), w - PRICE_W - 22), x + 17, y + 3, ok ? T.text() : T.muted(), false);

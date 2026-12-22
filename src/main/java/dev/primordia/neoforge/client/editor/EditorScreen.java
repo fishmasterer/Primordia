@@ -226,6 +226,7 @@ public class EditorScreen extends Screen {
     @Override
     public void removed() {
         super.removed();
+        thumbs.close();
         hintsSeen = true;
         if (!leaving && unsaved()) stash = new Stash(target.getUUID(), original, draft);
         if (minecraft != null && target == minecraft.player) PacketDistributor.sendToServer(new dev.primordia.neoforge.network.EditorClosedPayload());
@@ -652,6 +653,21 @@ public class EditorScreen extends Screen {
                 dev.primordia.core.tidepool.TidePoolRules.step(ClientState.spawnling.growth()), ClientState.unlocked());
     }
 
+    /** Development screenshots: a category opened. */
+    public void forTestsList(dev.primordia.core.part.PartCategories.Category c) {
+        category = c;
+        listScroll[0] = 0;
+        rebuildWidgets();
+    }
+
+    /** Development screenshots: the first stretch of the back made this thick, as a drag on it would. */
+    public void forTestsBody(double radius) {
+        var segments = new ArrayList<>(draft.segments());
+        var first = segments.get(0);
+        segments.set(0, new dev.primordia.core.genome.SpineSegment(first.t(), radius, first.pitchDeg()));
+        draft = draft.withSegments(segments);
+    }
+
     private List<PartDefinition> allParts() {
         List<PartDefinition> list = new ArrayList<>(PartDataLoader.INSTANCE.all().values());
         if (swimEditor()) list.removeIf(d -> !dev.primordia.core.tidepool.SwimParts.isSwimPart(d.id()));
@@ -703,11 +719,13 @@ public class EditorScreen extends Screen {
         rebuildWidgets();
     }
 
-    /** Every part the list could show before filters: a higher tier only once you own it. */
+    /** Every part the list could show before filters: a higher tier only once you own it, and parts of other planets from the Space stage on. */
     private List<PartDefinition> shownBase() {
         List<PartDefinition> parts = new ArrayList<>(allParts());
         // A higher tier shows once you own it, so the list doesn't triple with parts you can't use yet.
         parts.removeIf(d -> dev.primordia.core.part.PartTiers.tierOf(d.id()) > 1 && !usable(d));
+        boolean space = minecraft != null && minecraft.player != null && dev.primordia.core.stage.Stage.VOYAGE.equals(dev.primordia.neoforge.form.Forms.get(minecraft.player).stage());
+        if (!space) parts.removeIf(d -> dev.primordia.core.part.PartCategories.fromSpace(d) && !usable(d));
         return parts;
     }
 
@@ -725,7 +743,9 @@ public class EditorScreen extends Screen {
         List<PartDefinition> base = shownBase();
         boolean filtered = base.size() > 12;
         int top = filtered ? buildFilters(base) : 20;
-        if (!filtered) category = dev.primordia.core.part.PartCategories.Category.ALL;
+        // A category that was open may have nothing to show any more, or not for this player.
+        if (!filtered || dev.primordia.core.part.PartCategories.filter(base, category, "", "", EditorScreen::prettyName).isEmpty())
+            category = dev.primordia.core.part.PartCategories.Category.ALL;
         List<PartDefinition> parts = filtered
                 ? dev.primordia.core.part.PartCategories.filter(base, category, abilityFilter, search, EditorScreen::prettyName) : base;
         List<dev.primordia.core.part.PartCategories.Category> cats = new ArrayList<>();
@@ -1275,6 +1295,7 @@ public class EditorScreen extends Screen {
             renderModal(g, mouseX, mouseY, partialTick);
             return;
         }
+        thumbs.frame(g, draft);
         super.render(g, mouseX, mouseY, partialTick);
         T.heading(g, font, Tidepool.fit(font, listHeading, leftW), 8, 8, 0);
         int tcx = (prevX0 + prevX1) / 2;
@@ -1315,7 +1336,7 @@ public class EditorScreen extends Screen {
         for (Button b : toolbar) b.render(g, mouseX, mouseY, partialTick);
         if (carried != null) {
             // The part being dragged out of the list floats under the mouse until it reaches the creature.
-            PartThumbs.draw(g, thumbs.get(carried, draft), (int) carriedX, (int) carriedY, 22);
+            thumbs.draw(g, carried, draft, (int) carriedX, (int) carriedY, 22);
         }
         if (pendingTip == null && partList != null && carried == null) pendingTip = partList.hoverTip(mouseX, mouseY);
         if (pendingTip != null) g.renderTooltip(font, font.split(Component.literal(pendingTip), 180), mouseX, mouseY);
@@ -2330,7 +2351,7 @@ public class EditorScreen extends Screen {
         String ns = id.contains(":") ? id.substring(0, id.indexOf(':')) : "primordia";
         String key = "part." + ns + "." + path;
         if (net.minecraft.client.resources.language.I18n.exists(key)) return net.minecraft.client.resources.language.I18n.get(key);
-        String s = path.replace('_', ' ');
+        String s = (path.startsWith("kit_") ? path.substring(4) + " body" : path).replace('_', ' ');
         return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1);
     }
 

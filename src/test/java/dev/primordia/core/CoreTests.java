@@ -3196,15 +3196,15 @@ public final class CoreTests {
         check("mouths, legs, arms, wings and fins by slot", cat.apply("primordia:mouth_crusher") == dev.primordia.core.part.PartCategories.Category.MOUTHS
                 && cat.apply("primordia:leg_fast") == dev.primordia.core.part.PartCategories.Category.LEGS
                 && cat.apply("primordia:arm_claw") == dev.primordia.core.part.PartCategories.Category.ARMS
-                && cat.apply("primordia:wing_membrane") == dev.primordia.core.part.PartCategories.Category.WINGS_FINS
-                && cat.apply("primordia:fin_tail") == dev.primordia.core.part.PartCategories.Category.WINGS_FINS);
+                && cat.apply("primordia:wing_membrane") == dev.primordia.core.part.PartCategories.Category.WINGS
+                && cat.apply("primordia:fin_tail") == dev.primordia.core.part.PartCategories.Category.FINS);
         check("spikes with only defence are armour", cat.apply("primordia:spikes_back") == dev.primordia.core.part.PartCategories.Category.ARMOUR);
         PartDefinition horn = new PartDefinition("primordia:horn_single", PartSlot.DETAIL, 5, 35, new Stats(0, 0, 2, 0, 0, 0), Set.of(), 0.4);
         PartDefinition ears = new PartDefinition("primordia:ears_long", PartSlot.DETAIL, 2, 5, new Stats(0, 0, 0, 0, 1, 0), Set.of(), 0.3);
         PartDefinition dome = new PartDefinition("primordia:head_dome", PartSlot.DETAIL, 6, 40, new Stats(0, 0, 0, 2, 0, 0), Set.of(), 0.3);
-        check("a horn is a weapon, ears are senses, a head form is body", dev.primordia.core.part.PartCategories.of(horn) == dev.primordia.core.part.PartCategories.Category.WEAPONS
-                && dev.primordia.core.part.PartCategories.of(ears) == dev.primordia.core.part.PartCategories.Category.SENSES
-                && dev.primordia.core.part.PartCategories.of(dome) == dev.primordia.core.part.PartCategories.Category.BODY);
+        check("a horn is a weapon, ears have their own list, and so do head shapes", dev.primordia.core.part.PartCategories.of(horn) == dev.primordia.core.part.PartCategories.Category.WEAPONS
+                && dev.primordia.core.part.PartCategories.of(ears) == dev.primordia.core.part.PartCategories.Category.EARS
+                && dev.primordia.core.part.PartCategories.of(dome) == dev.primordia.core.part.PartCategories.Category.HEAD);
         List<PartDefinition> all = new ArrayList<>();
         for (String id : List.of("primordia:leg_stout", "primordia:leg_fast", "primordia:mouth_crusher", "primordia:spikes_back", "primordia:wing_membrane"))
             all.add(PARTS.get(id).orElseThrow());
@@ -3215,6 +3215,9 @@ public final class CoreTests {
         check("search finds by name, any case", dev.primordia.core.part.PartCategories.filter(all, dev.primordia.core.part.PartCategories.Category.ALL, "", "CRUSH", name).size() == 1);
         check("the ability filter keeps parts that give it", dev.primordia.core.part.PartCategories.filter(all, dev.primordia.core.part.PartCategories.Category.ALL, "primordia:sprint", "", name)
                 .equals(List.of(PARTS.get("primordia:leg_fast").orElseThrow())));
+        PartDefinition hide = new PartDefinition("primordia:mammoth_pelt", PartSlot.BODY, 6, 40, Stats.ZERO, Set.of(), 0.3, null,
+                new dev.primordia.core.progress.UnlockRule(dev.primordia.core.progress.UnlockRule.Type.NONE, "primordia:is_brumal", 0));
+        check("a part of another planet's apex is from space, a home one isn't", dev.primordia.core.part.PartCategories.fromSpace(hide) && !dev.primordia.core.part.PartCategories.fromSpace(horn));
         check("abilities listed for the filter", dev.primordia.core.part.PartCategories.abilities(all).contains("primordia:glide"));
         check("every category has a title", java.util.Arrays.stream(C.getEnumConstants()).allMatch(c -> !c.title.isEmpty()));
         String lang;

@@ -52,9 +52,12 @@ public final class DevShots {
     static final boolean NEST = "nest".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=rooms}: the room inside a ship, furnished, from the door and from the far wall. */
     static final boolean ROOMS = "rooms".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=parts}: the creature editor's part list: just opened, scrolled, and while the body changes. */
+    static final boolean PARTS = "parts".equals(System.getProperty("primordia.shots"));
+    static final boolean FLY = "fly".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=release}: each release's one look at the real client: the Test menu's pages, travel between Nests, ranged parts, then all of {@code rooms}. */
     static final boolean RELEASE = "release".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = RELEASE || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY || COLONY || DEEDS || NEST || DEEP || ROOMS;
+    static final boolean ENABLED = RELEASE || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY || COLONY || DEEDS || NEST || DEEP || ROOMS || FLY || PARTS;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -95,7 +98,7 @@ public final class DevShots {
             mc.createWorldOpenFlows().createFreshLevel("primordia-shots",
                     new LevelSettings("primordia-shots", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT),
                     new WorldOptions(20261215L, false, false),
-                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(ROOMS || RELEASE ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
+                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(ROOMS || FLY || RELEASE ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
                     null);
             return;
         }
@@ -126,6 +129,18 @@ public final class DevShots {
         }
         if (HUTS) {
             huts(mc, c);
+            return;
+        }
+        if (PARTS) {
+            parts(mc);
+            return;
+        }
+        if (FLY) {
+            fly(mc);
+            return;
+        }
+        if (ROOMS && System.getenv("SHOT_ABOARD") != null) {
+            goAboard(mc, c);
             return;
         }
         if (ROOMS) {
@@ -1175,6 +1190,113 @@ public final class DevShots {
                     k.x() + p.x(), k.y() + p.y(), k.z() + p.z(), p.yaw(), 0.8f, java.util.Optional.of(wearing("mammoth_tusks", "mammoth_pelt", "mammoth_pillars"))))));
         }
         if (t % 30 == 25) shot(mc, "view-" + (n + 1) + "-" + v.name);
+    }
+
+    private static boolean aboard;
+
+    /** At the helm: from the cockpit and from behind, straight on and in a turn, in a small ship and a long one. */
+    private static void parts(Minecraft mc) {
+        int t = tick - 40;
+        if (t < 0) return;
+        if (t == 0) {
+            var server = mc.getSingleplayerServer();
+            var p = server.getPlayerList().getPlayer(mc.player.getUUID());
+            server.execute(() -> {
+                dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(wearing("mouth_beak", "body_fur", "leg_fast")));
+                dev.primordia.neoforge.data.PartDataLoader.INSTANCE.all().keySet().forEach(id -> dev.primordia.neoforge.progress.Progression.unlockPart(p, id));
+                if (System.getenv("SHOT_SPACE") != null) dev.primordia.neoforge.stage.Stages.enter(p, dev.primordia.core.stage.Stage.VOYAGE);
+            });
+        }
+        if (t == 40) mc.setScreen(new dev.primordia.neoforge.client.editor.EditorScreen(mc.player, wearing("mouth_beak", "body_fur", "leg_fast")));
+        if (!(mc.screen instanceof dev.primordia.neoforge.client.editor.EditorScreen s)) return;
+        if (t == 119) shot(mc, "parts-1");
+        if (t > 120 && t < 180) s.mouseScrolled(100, 200, 0, -1);
+        if (t == 179) shot(mc, "parts-2-scrolled");
+        if (t > 180 && t < 240) s.forTestsBody(0.3 + t % 20 * 0.01);
+        if (t == 239) shot(mc, "parts-3-body");
+        if (t == 241) s.forTestsList(dev.primordia.core.part.PartCategories.Category.KITS);
+        if (t == 260) shot(mc, "parts-4-after");
+        if (t == 270) mc.stop();
+    }
+
+    static void fly(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        var me = mc.player.getUUID();
+        var dart = dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.DART);
+        var table = dev.primordia.core.voyage.ship.ShipLayout.decode("m1|Long Table|-,-|ward_shield|landing_gear=201,205;far_drive=210;gale_engine=111,311,221;twin_reactor=211;truss=112,312,113,213;tank=212;"
+                + "wing=0134,413;hold=313;cabin=114,214,215;bay_door=314;hardpoint=115,315;cockpit=216;ward_shield=223;engine_station=224;fin=231").orElseThrow();
+        int part = tick < 300 ? 0 : 1, t = (tick - 60) % 240;
+        if (tick < 60) return;
+        if (t == 0) server.execute(() -> {
+            var p = server.getPlayerList().getPlayer(me);
+            p.stopRiding();
+            server.overworld().setDayTime(2000);
+            if (part == 0) {
+                dev.primordia.neoforge.entity.NestBlock.hatch(p);
+                dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(wearing("mammoth_tusks", "mammoth_pelt", "mammoth_pillars")));
+                dev.primordia.neoforge.stage.Stages.markCompleted(p, dev.primordia.core.stage.Stage.CIVILIZATION);
+            }
+            var at = p.serverLevel().getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, p.blockPosition()).above(40);
+            p.teleportTo(at.getX(), at.getY(), at.getZ());
+            p.startRiding(dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, server.overworld(), at, part == 0 ? dart : table), true);
+        });
+        mc.options.hideGui = true;
+        aboard = mc.player.getVehicle() instanceof dev.primordia.neoforge.voyage.ShipEntity;
+        mc.options.keyUp.setDown(aboard && t > 30);
+        if (t == 30) {
+            com.mojang.logging.LogUtils.getLogger().info("Shots: aboard {} helm {}", aboard, aboard && ((dev.primordia.neoforge.voyage.ShipEntity) mc.player.getVehicle()).getControllingPassenger() == mc.player);
+            mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            mc.player.setXRot(8);
+        }
+        boolean turns = t > 70 && t < 101 || t > 150 && t < 181;
+        if (turns) mc.player.turn(4 / 0.15, 0);
+        String to = part == 0 ? "small" : "long";
+        if (t == 69) shot(mc, "fly-" + (part * 6 + 1) + "-cockpit-" + to);
+        if (t == 95) shot(mc, "fly-" + (part * 6 + 2) + "-cockpit-turn-" + to);
+        if (t == 102) mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+        if (t == 149) shot(mc, "fly-" + (part * 6 + 3) + "-behind-" + to);
+        if (t == 175) shot(mc, "fly-" + (part * 6 + 4) + "-behind-turn-" + to);
+        if (t == 182) mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+        if (t == 200) shot(mc, "fly-" + (part * 6 + 5) + "-front-" + to);
+        if (t == 202) mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+        if (t > 202 && t < 220) mc.player.turn(-7 / 0.15, 0);
+        if (t == 206) mc.player.setXRot(35);
+        if (t == 212) shot(mc, "fly-" + (part * 6 + 6) + "-dash-" + to);
+        if (part == 1 && t == 230) mc.stop();
+    }
+
+    /** The way a player does it: the command, a click on the ship, the keys. What each step comes to goes in the log. */
+    static void goAboard(Minecraft mc, net.minecraft.client.multiplayer.ClientPacketListener c) {
+        var log = com.mojang.logging.LogUtils.getLogger();
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        var sp = server.getPlayerList().getPlayer(mc.player.getUUID());
+        Runnable say = () -> log.info("ABOARD {} client: stage {} vehicle {} pilot {} at {} in {} screen {} | server: stage {} vehicle {} pilot {} at {}", tick,
+                dev.primordia.neoforge.form.Forms.get(mc.player).stage(), mc.player.getVehicle(), mc.player.getVehicle() != null && mc.player.getVehicle().getControllingPassenger() == mc.player, mc.player.position(), mc.level.dimension().location(), mc.screen,
+                dev.primordia.neoforge.form.Forms.get(sp).stage(), sp.getVehicle(), sp.getVehicle() != null && sp.getVehicle().getControllingPassenger() == sp, sp.position());
+        switch (tick) {
+            case 40 -> c.sendCommand("primordia space ready");
+            case 140 -> {
+                say.run();
+                var pad = net.minecraft.core.BlockPos.betweenClosedStream(mc.player.blockPosition().offset(-12, -4, -12), mc.player.blockPosition().offset(12, 6, 12)).filter(b -> mc.level.getBlockState(b).is(dev.primordia.neoforge.voyage.Voyage.LAUNCH_PAD.get())).findFirst().orElseThrow().immutable();
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.voyage.VoyagePayloads.Board(pad));
+            }
+            case 160 -> say.run();
+            case 161 -> mc.options.keyJump.setDown(true);
+            case 200 -> { say.run(); mc.options.keyJump.setDown(false); }
+            case 201, 420 -> net.minecraft.client.KeyMapping.click(dev.primordia.neoforge.client.ShipPowerClient.INSIDE.getKey());
+            case 260 -> { say.run(); shot(mc, "aboard-1"); }
+            case 270 -> { if (mc.level.dimension().location().getPath().equals("aboard")) mc.stop(); }
+            // Not in: leave the world's ideas behind, as a player who joins again does.
+            case 280 -> server.execute(() -> dev.primordia.neoforge.form.Forms.sync(sp));
+            case 300 -> mc.options.keyJump.setDown(true);
+            case 400 -> { say.run(); mc.options.keyJump.setDown(false); c.sendCommand("primordia space chart"); }
+            case 410 -> { say.run(); mc.setScreen(null); }
+            case 480 -> { say.run(); shot(mc, "aboard-2"); }
+            case 490 -> mc.stop();
+            default -> {}
+        }
     }
 
     static void colony(Minecraft mc, net.minecraft.client.multiplayer.ClientPacketListener c) {

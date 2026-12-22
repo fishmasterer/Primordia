@@ -1,9 +1,12 @@
 package dev.primordia.neoforge.voyage;
 
 import dev.primordia.core.faction.Relation;
+import dev.primordia.core.faction.Stance;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.voyage.Empire;
+import dev.primordia.core.voyage.ShipPart;
 import dev.primordia.core.voyage.ShipRecord;
+import dev.primordia.core.voyage.ShipRules;
 import dev.primordia.core.voyage.ship.Maker;
 import dev.primordia.core.voyage.ship.Makers;
 import dev.primordia.core.voyage.ship.ModuleVariant;
@@ -53,6 +56,16 @@ public final class EmpireYards {
         return money < Yards.licencePrice(v) ? Optional.of("no_money") : Optional.empty();
     }
 
+    /** Why a tool's licence can't be bought here, or empty. A tool asks for less standing than the maker's modules do. */
+    private static Optional<String> tool(ServerPlayer p, UUID town, String place, String empireId, ShipPart t, Set<String> found, int money) {
+        if (ShipRules.available(t, found)) return Optional.of("yard_had");
+        if (!EmpireHails.holds(p.server, place, empireId)) return Optional.of("yard_elsewhere");
+        Relation r = Empires.relation(p.server, town, empireId);
+        if (r.stance() == Stance.WAR) return Optional.of("not_now");
+        if (r.meter() < Yards.TOOL_STANDING) return Optional.of("yard_standing");
+        return money < Yards.TOOL_LICENCE ? Optional.of("no_money") : Optional.empty();
+    }
+
     private static Optional<String> ship(ServerPlayer p, ShipLayout l, Set<String> found, int money) {
         if (!found.containsAll(Yards.ranks(l))) return Optional.of("yard_rank");
         if (!Hangars.room(p)) return Optional.of("yard_hangar");
@@ -64,6 +77,13 @@ public final class EmpireYards {
         Optional<String> no = shut(p, town, place, empireId, e);
         Set<String> found = Voyage.found(p);
         int money = Money.balance(p);
+        Optional<ShipPart> tool = ShipPart.byId(arg).filter(Yards.tools(e.trait())::contains);
+        if (act.equals("licence") && tool.isPresent()) {
+            if (refused(p, e, tool(p, town, place, empireId, tool.get(), found, money)) || !Money.pay(p, Yards.TOOL_LICENCE, MoneyRules.LICENCE)) return false;
+            Voyage.Data.get(p.server).addDrive(p.getUUID(), ShipRules.licence(tool.get()));
+            Notify.chat(p, Notify.Tone.NEWS, "voyage.yard.licence", tool.get().title);
+            return true;
+        }
         if (act.equals("licence")) {
             if (!Makers.line(maker(e)).contains(arg)) return false;
             if (no.isEmpty()) no = licence(p, arg, found, money);
@@ -101,7 +121,20 @@ public final class EmpireYards {
         int money = Money.balance(p);
         CompoundTag t = goods(maker(e), offers(p.server, empireId, e), id -> licence(p, id, found, money).orElse(""), l -> ship(p, l, found, money).orElse(""));
         t.putString("Shut", shut(p, town, place, empireId, e).orElse(""));
+        t.put("Tools", tools(e.trait(), part -> tool(p, town, place, empireId, part, found, money).orElse("")));
         return t;
+    }
+
+    static ListTag tools(String temperament, java.util.function.Function<ShipPart, String> no) {
+        ListTag out = new ListTag();
+        for (ShipPart part : Yards.tools(temperament)) {
+            CompoundTag t = new CompoundTag();
+            t.putString("Id", part.id);
+            t.putInt("Price", Yards.TOOL_LICENCE);
+            t.putString("No", no.apply(part));
+            out.add(t);
+        }
+        return out;
     }
 
     static CompoundTag goods(String maker, List<ShipLayout> offers, java.util.function.Function<String, String> licence, java.util.function.Function<ShipLayout, String> ship) {

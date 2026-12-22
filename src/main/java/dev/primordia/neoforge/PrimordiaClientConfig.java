@@ -14,6 +14,8 @@ public final class PrimordiaClientConfig {
     public static final ModConfigSpec.BooleanValue INSTINCT_PROMPTS;
     public static final ModConfigSpec.BooleanValue SHIP_OUTLOOK;
     public static final ModConfigSpec.BooleanValue SHIP_LEANS;
+    public static final ModConfigSpec.BooleanValue STEER_BY_LOOKING;
+    public static final ModConfigSpec.BooleanValue LOOK_AROUND_TOGGLE;
 
     public static final ModConfigSpec.ConfigValue<Integer> TIMING_HELP;
     public static final ModConfigSpec.EnumValue<FaceAttacker> FACE_ATTACKER;
@@ -31,8 +33,12 @@ public final class PrimordiaClientConfig {
                 .define("instinctPrompts", true);
         SHIP_OUTLOOK = b.comment("Show the land and other ships outside the windows of a ship you are inside. Off, there is only sky and haze, and the server sends less.")
                 .define("shipOutlook", true);
-        SHIP_LEANS = b.comment("Tip the view outside a ship's windows as it turns, climbs and dives. Turn it off if that makes you feel unwell.")
+        SHIP_LEANS = b.comment("Tip the view from a ship's seats and outside its windows as it turns, climbs and dives. Turn it off if that makes you feel unwell.")
                 .define("shipLeans", true);
+        STEER_BY_LOOKING = b.comment("A ship you fly turns to where you look. Off: only the side keys turn it, and your view turns with it.")
+                .define("steerByLooking", true);
+        LOOK_AROUND_TOGGLE = b.comment("Press the look around key once to look about from the helm without steering, and again to stop. Off: hold it.")
+                .define("lookAroundToggle", false);
         KEY_NAMES_SHOWN = b.comment("How many times each ability and display slot has shown its name on a key press (it stops at 3). Clear it to see the names again.")
                 .define("keyNamesShown", "");
         TIMING_HELP = b.comment("Timing help: extra time to parry or sidestep a creature's hit, in ticks (0, 2 or 4; 20 ticks are a second).",

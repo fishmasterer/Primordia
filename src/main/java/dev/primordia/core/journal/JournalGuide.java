@@ -227,7 +227,7 @@ public final class JournalGuide {
                     "At the next nightfall, with one of you near, a star falls close to the Spire. Take the Star Core from its crater and keep it safe: it powers what comes next.")),
             new Page("voyage", "Launch Pad and ships", List.of(
                     "Craft a Launch Pad from the Star Core with iron, obsidian and an Eye of Ender, and place it on your town's land. That starts the Voyage stage. Each town has one pad.",
-                    "Use the pad and it builds a Dart, a small ship, from what is in the chests beside it or on you. Step in to fly: W goes where you look, jump climbs, sneak gets out. Sneak and use it to open its cargo bay.",
+                    "Use the pad and it builds a Dart, a small ship, from what is in the chests beside it or on you. Step in to fly: the ship turns to where you look, W goes, jump climbs, sneak gets out. Sneak and use it for its cargo.",
                     "Use the pad again to call your ship back from anywhere. If it is wrecked, its cargo falls where it went down and the pad builds it again for half the cost.")),
             new Page("galaxy", "The galaxy map", List.of(
                     "Press [key:map] in the pilot's seat to open the galaxy map. It opens on your star and its planets. Pick one to set a course to it. Scroll out, or press Galaxy, to see the stars: drag to move, right-drag to turn, scroll to zoom.",
@@ -264,9 +264,9 @@ public final class JournalGuide {
                     "Some raiders you beat leave a hulk adrift for five minutes. You or your team decide. Claim it and it goes to your hangar as a wreck, to make again for half its cost. Strip it and it teaches you one of its modules.",
                     "The Gloam sell nothing. Their modules come only from their hulks, and the first Gloam ship you beat always leaves one.")),
             new Page("ship_inside", "Inside your ship", List.of(
-                    "Use a ship's bay door to go inside. From your seat, press [key:inside], even in flight. Cockpits, cabins, holds, pens, reactors and engine stations are rooms. You hear and feel the ship fly around you.",
+                    "Use a ship's bay door to go inside. In your seat, press [key:inside] to get up, even in flight. Cockpits, cabins, holds, pens, reactors and engine stations are rooms. You hear and feel the ship fly around you.",
                     "Put your own blocks in the rooms: a chest, a bed, a furnace. The walls can't be broken. Machines stop when nobody is inside. Use the helm in the cockpit to fly, or to sit beside a friend who does. Its windows show where you are.",
-                    "Use the door to go out: beside a ship that stands, or to a free seat of one that flies. Sneak and use it to go to the owner's Launch Pad instead.",
+                    "Use the door to go out. High in the air it stays shut, and in space you float outside. Sneak and use it to go to the owner's Launch Pad instead.",
                     "If the ship is wrecked, you are put at the wreck and what your chests held falls there. Your blocks are still in place when it is made again. Clear the rooms before you scrap a ship, and any room that a new design changes.")),
             new Page("docking", "Docking", List.of(
                     "Fit a docking collar to your ship, joined to its rooms. Your friend's ship needs one too. Bring them within 24 blocks of each other, in space or on the ground, and hold still.",
@@ -289,7 +289,8 @@ public final class JournalGuide {
             new Page("terraforming", "Terraforming", List.of(
                     "Every planet has two gauges, air and heat, and is best at 50 of each. Founding a colony teaches the Air Pump, Air Vent, Heater and Cooler. Stand them within 48 blocks of it: each moves its gauge 2 every dawn, and 5 count on one planet.",
                     "A planet goes from Barren to Sheltered, Settled and Living, for every team there. Each level needs a row of life by a colony: 8 each of a small plant, a bush and a tree, and 4 each of two grazers and a hunter. Each row needs new kinds.",
-                    "A better planet holds more colonies, up to 3, and they make more. Its ground greens, its hazards slow, and on a Living planet they are gone. Leave a row empty for 3 dawns and the planet slips back, but nothing you built is lost.")),
+                    "A better planet holds more colonies, up to 3, and they make more. Its ground greens, its hazards slow, and on a Living planet they are gone. Leave a row empty for 3 dawns and the planet slips back, but nothing you built is lost.",
+                    "From rank 3 a ship can carry climate tools. The Cloud seeder and Vaporiser move air up and down, the Ember strike and Frost comet move heat, by 4 a use. Your team can push each gauge once a day. Life still has to hold what you push.")),
             new Page("empires", "Spice and empires", List.of(
                     "Every planet grows a spice. Your colony gathers it each dawn: use the Outpost block to collect it. Carry it to a Trade Post, the pavilion near a planet's landing zone, and sell it to the envoy by the lot of 4.",
                     "A post pays little for its own planet's spice, more for spice from further stars and for the one its empire craves. Prices drift each day and drop as you sell. The first sale of each spice pays DNA.",

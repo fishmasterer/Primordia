@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Optional;
 import java.util.Map;
 
 /**
@@ -355,11 +356,31 @@ public final class ShipMesh {
 
     /** Where people sit: the cockpit's seats, the pilot's in front, then the cabins' from the front of the ship back, and the engine station's last. */
     private static double[][] seats(ShipLayout l, float[] origin) {
+        return seated(l, origin).stream().map(Seat::at).toArray(double[][]::new);
+    }
+
+    private record Seat(Placed room, double[] at) {}
+
+    /** The module a seat is in, or empty on a ship with nowhere to sit. */
+    public static Optional<Placed> room(ShipLayout l, int seat) {
+        List<Seat> all = seated(l, model(l).origin());
+        return seat < 0 || seat >= all.size() ? Optional.empty() : Optional.ofNullable(all.get(seat).room());
+    }
+
+    /** A ship's model with one module left out, for someone who sits in it. Everything else stands where it did. Not kept. */
+    public static Model without(ShipLayout l, Placed out) {
+        Model whole = model(l), rest = model(new ShipLayout("", l.modules().stream().filter(p -> !p.equals(out)).toList(), l.belt(), ShipLayout.STOCK, ShipLayout.STOCK));
+        float[] by = new float[3];
+        for (int k = 0; k < 3; k++) by[k] = whole.origin()[k] - rest.origin()[k];
+        return new Model(moved(rest.faces(), by), moved(rest.tools(), by), whole.frame(), whole.seats(), whole.origin());
+    }
+
+    private static List<Seat> seated(ShipLayout l, float[] origin) {
         List<Placed> rooms = new ArrayList<>(l.modules().stream().filter(p -> p.variant().map(v -> v.gives().seats() > 0).orElse(false)).toList());
         rooms.sort(Comparator.comparing((Placed p) -> p.variant().orElseThrow().kind() == ModuleKind.STATION)
                 .thenComparing(p -> p.variant().orElseThrow().kind() != ModuleKind.COCKPIT)
                 .thenComparing(p -> -p.z()).thenComparing(Placed::y).thenComparing(Placed::x));
-        List<double[]> out = new ArrayList<>();
+        List<Seat> out = new ArrayList<>();
         for (Placed p : rooms) {
             ModuleVariant v = p.variant().orElseThrow();
             int n = v.gives().seats(), first = v.kind() == ModuleKind.COCKPIT ? 1 : 0;
@@ -369,13 +390,13 @@ public final class ShipMesh {
                 boolean alone = k < 0 || k % 2 == 0 && i == n - 1;
                 float c = ShipLayout.SCALE;
                 float[] s = spot(p, (alone ? 8 : k % 2 == 0 ? 4 : 12) * c, 5 * c, (k < 0 ? 10.5f : (first == 1 ? 3.5f : 8) - row * 6) * c);
-                out.add(new double[]{(s[0] + origin[0]) / 16.0, (s[1] + origin[1]) / 16.0, (s[2] + origin[2]) / 16.0});
+                out.add(new Seat(p, new double[]{(s[0] + origin[0]) / 16.0, (s[1] + origin[1]) / 16.0, (s[2] + origin[2]) / 16.0}));
             }
         }
-        if (out.isEmpty()) out.add(new double[]{0, 0.85, 0});
+        if (out.isEmpty()) out.add(new Seat(null, new double[]{0, 0.85, 0}));
         // Past the most a ship seats, the passengers' go and the station's stays.
         while (out.size() > dev.primordia.core.voyage.ship.ShipStats.MAX_SEATS) out.remove(out.size() - (l.of(ModuleKind.STATION).isEmpty() ? 1 : 2));
-        return out.toArray(new double[0][]);
+        return out;
     }
 
     // ---- faces and the texture layout ------------------------------------------------------------------------
@@ -517,6 +538,26 @@ public final class ShipMesh {
             case LIFT_BEAM -> {
                 raw(b, -3, 0.5f, -1.5f, 3, 1.5f, 2, Mat.TRIM);
                 raw(b, -2, 0, -1, 2, 0.5f, 1.5f, Mat.GLOW);
+            }
+            case CLOUD_SEEDER -> {
+                raw(b, -2.5f, 1, -4, 2.5f, 3, 3, Mat.HULL);
+                rawPair(b, 0.5f, 0, -3, 2, 1, -1.5f, Mat.GLASS);
+                rawPair(b, 0.5f, 0, 0.5f, 2, 1, 2, Mat.GLASS);
+            }
+            case VAPORISER -> {
+                raw(b, -2, 1, -3, 2, 3, 3, Mat.ENGINE);
+                raw(b, -3, 0, -2, 3, 1, 2, Mat.TRIM);
+                raw(b, -1.5f, -0.5f, -1.5f, 1.5f, 0, 1.5f, Mat.CORE);
+            }
+            case EMBER_STRIKE -> {
+                raw(b, -1.5f, 0.5f, -5, 1.5f, 3, 2, Mat.ENGINE);
+                raw(b, -2, 0, 2, 2, 3.5f, 4, Mat.TRIM);
+                raw(b, -1, 1, 4, 1, 2.5f, 5, Mat.CORE);
+            }
+            case FROST_COMET -> {
+                raw(b, -2, 2, -4, 2, 3, 4, Mat.TRIM);
+                raw(b, -1.5f, -0.5f, -2, 1.5f, 2, 2, Mat.GLASS);
+                raw(b, -1, 0, 2, 1, 1.5f, 3.5f, Mat.GLOW);
             }
             default -> { }
         }

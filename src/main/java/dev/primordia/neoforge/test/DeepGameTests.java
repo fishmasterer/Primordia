@@ -355,7 +355,9 @@ public final class DeepGameTests {
                 .thenIdle(100)
                 .thenExecute(step(c, () -> {
                     check(helper, ship[0].isAlive() && ship[0].getHealth() == ship[0].getMaxHealth() && ship[0].position().distanceTo(left[0]) < 8, "It hangs there: " + left[0] + " " + ship[0].position() + " " + ship[0].getRemovalReason());
-                    Interiors.leave(p, false);
+                    check(helper, Interiors.leave(p, false) && p.level() == deep && !p.isPassenger() && p.distanceTo(ship[0]) < 12, "The door leads out beside it: " + p.position());
+                    check(helper, Interiors.enter(p, ship[0]), "And in again");
+                    Interiors.forTestsUse(p, dev.primordia.core.voyage.ship.Rooms.Piece.HELM);
                 }))
                 .thenWaitUntil(() -> check(helper, c.seated() && p.level() == deep, "Waiting to be at the helm again"))
                 .thenExecute(step(c, () -> check(helper, Jumps.jump(p, "home"), "And home")))
