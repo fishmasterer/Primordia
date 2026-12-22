@@ -12,6 +12,7 @@ import dev.primordia.neoforge.worldgen.PlanetGround;
 import dev.primordia.neoforge.worldgen.PlanetRecipes;
 import dev.primordia.neoforge.worldgen.RuntimePlanets;
 import dev.primordia.neoforge.worldgen.StampPaintFeature;
+import dev.primordia.neoforge.worldgen.TerrainScriptFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
@@ -78,8 +79,9 @@ public final class RolledPlanetGameTests {
             PlanetRecipe r = recipe(p, "codec");
             var tag = PlanetRecipes.CODEC.encodeStart(NbtOps.INSTANCE, r).getOrThrow();
             helper.assertTrue(PlanetRecipes.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow().equals(r), p.look() + " saves and loads as it was");
-            var json = PlanetRecipes.CODEC.encodeStart(JsonOps.INSTANCE, r).getOrThrow();
-            helper.assertTrue(PlanetRecipes.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow().equals(r), p.look() + " can be written as a file and read back");
+            // A recipe is only ever saved with the world, but a script can also be a data pack's file.
+            var file = TerrainScriptFunction.SCRIPT.codec();
+            helper.assertTrue(file.parse(JsonOps.INSTANCE, file.encodeStart(JsonOps.INSTANCE, r.script()).getOrThrow()).getOrThrow().equals(r.script()), p.look() + "'s script can be written as a file and read back");
             PlanetGround.settings(access, r);
         }
         helper.assertTrue(wrong.isEmpty(), "Blocks no game has: " + wrong);

@@ -13,11 +13,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.dimension.DimensionType;
-import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import org.apache.commons.io.FileUtils;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -73,16 +70,22 @@ public final class PlanetSampler {
                     String.format("#%06x", p.fog()), String.valueOf(p.air()), PlanetScore.of(p).toString()));
         }
         Files.write(dir.resolve("planets.tsv"), index);
+        // A star of its own for every run: an address the test world knows from the last one would open that planet again.
+        String star = "sample-" + Long.toHexString(System.currentTimeMillis());
         for (int i = from; i < count; i++) {
             long start = System.nanoTime();
-            PlanetId id = new PlanetId("sample", i);
-            // The last run was stopped with its planets' files still there.
-            FileUtils.deleteDirectory(DimensionType.getStorageFolder(RuntimePlanets.key(id), server.getWorldPath(LevelResource.ROOT)).toFile());
+            PlanetId id = new PlanetId(star, i);
             ServerLevel level = RuntimePlanets.make(server, planets.get(i).recipe(id, "Sample " + i, "cratered_moon"));
             save(level, dir, String.format(Locale.ROOT, "p%02d", i));
             // No tick may pass, or the game tests would start. So let go of its chunks by hand, for their memory.
-            for (int k = 0; k < 400 && level.getChunkSource().getLoadedChunksCount() > 0; k++) level.getChunkSource().tick(() -> true, false);
-            LOG.info("PlanetSampler: {} of {}, {}, in {} s", i + 1, count, planets.get(i).look(), (System.nanoTime() - start) / 1000000000L);
+            var chunks = level.getChunkSource();
+            for (int k = 0; k < 400 && chunks.getLoadedChunksCount() > 0; k++) {
+                chunks.tick(() -> true, false);
+                while (chunks.pollTask()) Thread.onSpinWait();
+            }
+            Runtime memory = Runtime.getRuntime();
+            LOG.info("PlanetSampler: {} of {}, {}, in {} s; {} chunks still held, {} MB in use", i + 1, count, planets.get(i).look(), (System.nanoTime() - start) / 1000000000L,
+                    chunks.getLoadedChunksCount(), (memory.totalMemory() - memory.freeMemory()) >> 20);
         }
     }
 

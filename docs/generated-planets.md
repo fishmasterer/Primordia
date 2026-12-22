@@ -64,9 +64,9 @@ has a landmark of the look's own kind (a butte, a sea stack, a volcano) standing
 
 ## Not done here
 
-Skies and fog colours are rolled and saved, but the game still shows the borrowed biome's. Every rolled planet borrows
-the test moon's biome and dimension type until each kind has its own. Ores and creatures are not rolled. Nothing in the
-game rolls a planet yet: that is the next phase.
+Sky, ores, creatures and landing are in [Runtime planets](runtime-planets.md). A rolled planet's biome is picked by what
+lives there (`rolled_mycel`, `rolled_barren`), not by its kind. A feature added for every rolled planet has to be added to
+all seven `rolled_*` biomes.
 
 ## Looking at them
 

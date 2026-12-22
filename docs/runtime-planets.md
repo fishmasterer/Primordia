@@ -1,10 +1,10 @@
 # Planets made while the server runs
 
-Phase 1 of the Galaxy: can a running server gain a planet that is in no data pack, build it from a recipe, fly a ship
-there, and let it go again?
+A running server can gain a planet that is in no data pack: it is built from a recipe, a ship flies there, and it can be
+let go again. The planets of every star without a planet file work this way.
 
 **True runtime dimensions: yes.** The fallback (spare dimensions declared in the data pack) was not needed and is not
-built. It takes no mixins, no new library and one access transformer (two fields of `MinecraftServer`).
+built. It takes no mixins, no new library and a few lines of access transformer.
 
 One thing is not proven yet: no real game client has visited one. What a client sees, below, is from reading the
 game's code and from mock players.
@@ -19,11 +19,15 @@ game's code and from mock players.
 | `PlanetLevel` | `neoforge/worldgen` | A `ServerLevel` whose seed is its recipe's, not the world's |
 | `RuntimePlanets` | `neoforge/worldgen` | `make`, `open`, `unload`, `prune`, `drop`, and `level` |
 | `PlanetFiles` | `neoforge/worldgen` | Prune and delete, on a closed planet's files |
+| `StarPlanets`, `PlanetLives`, `PlanetOres`, `PlanetSky` | `core/galaxy` | A star's planets from its stubs: ground (from `PlanetRoller`), life, ores, colours |
+| `Landings` | `neoforge/voyage` | Rolls a star's planets off the server thread, reads them from orbit, opens one to land on |
+| `PlanetChanges` | `neoforge/worldgen` | Marks the chunks people have changed, for prune |
+| `PlanetAir`, `PlanetSkies` | `neoforge/worldgen`, `client` | Give each client the colours of the planet it is on |
 | `RuntimePlanetData` | world data `primordia_runtime_planets` | Every planet's whole recipe |
 
 Two things differ from the brief. `PlanetRecipe` also holds a name and the shape of the plain ground (height, swell,
-hills, roughness), since the generator needs both. And prune also keeps a chunk that holds an entity, so a parked ship
-or a pet is never thrown away.
+hills, roughness), since the generator needs both. And prune also keeps a chunk that holds an entity other than a
+wild creature, so a parked ship or a pet is never thrown away.
 
 **Commands** (op): `/primordia space planet test` makes the test planet and takes you there, by the ordinary jump if you
 are at the helm of your ship and on foot if not. From the console it only opens the planet. `... unload`, `... prune`
@@ -40,19 +44,70 @@ and `... drop` do the rest.
   save, then closes. Force-loaded chunks keep it open, unless it is told to close.
 - **Restart.** A planet stays closed until someone needs it. A player whose save says they are on one has it opened
   as they log in, before the game places them. If the planet has been dropped, they are sent home.
-- **Prune.** Works on the closed planet's region files, off the server thread. It removes chunks with no time spent in
-  them, no block entity, no entity and no claim. If none are kept the folder goes; the recipe stays.
+- **Prune.** Works on the closed planet's region files, off the server thread. It removes chunks nobody has changed or
+  claimed and that hold nothing but wild creatures. If none are kept the folder goes; the recipe stays. It runs by
+  itself when a planet closes, at most once a game day for each planet.
+- **The cap.** `openPlanets` in the server config (6 unless changed) is how many may be open at once. A landing on one
+  more is refused and the pilot stays on the map. Planets standing empty are told to close at once, so the next try may
+  find room. Logging in or coming back to life on a planet is never refused.
 - **Drop.** Sends everyone home, forgets the recipe and deletes the folder. Refused while anyone has a claim there.
 
 Code that may name a closed planet must ask `RuntimePlanets.level(server, key)`, not `server.getLevel(key)`. `Jumps`
 and the Landing Beacon's respawn do.
 
+## Landing on a star's planet
+
+1. When a pilot opens the map or hops, `Landings` rolls the planets of the star they are at, on a background thread, and
+   sends what each shows from orbit: kind, gravity, hazards against the pilot's body, sea, life and colours.
+   Nothing is saved.
+2. Jump calls `Landings.open`. The star must be charted and in the drive's range. The recipe is saved now, and never
+   rolled again, so a later version that rolls differently does not change a planet someone has landed on.
+3. The rest is the ordinary jump: ship, riders, cargo, Landing Beacon. From orbit it costs no fuel.
+
+A planet's id is `primordia:galaxy/<star address>/<index>`. Other code that lands ships should call `Landings.open(pilot,
+star, index)`; the refusal it returns is a `Notify` key.
+
+**Landing pays no DNA.** The brief asked for a small reward on the first ten. Badges took that place, so there is one
+source of it. The firsts (landed, species, apex) are recorded as they are for the story planets, and badges count them.
+
+## Life
+
+About four planets in ten are dead: their biome has no spawns and no habitat. The rest take one of the six part families
+the story planets brought (`PlanetFamily`), one whose parts cover the planet's hazard if any does, and two to four of
+its habitat's niches. The creatures are designed from the planet's own seed, so two Mycel planets have different ones.
+One in four planets with life has an apex at a lair 160 to 320 blocks from the first pad. There is no Waymark on a
+generated planet; the Survey Lens points to the lair instead.
+
+Only the `no_air` hazard is rolled so far, so the other families are chosen by climate.
+
+## Sky, fog and water
+
+Colours belong to a biome, and a client learns its biomes at login. A client is only ever in one world, and a generated
+planet is one biome all over. So on arrival the server sends the planet's colours and the client puts them in its own
+copy of that biome. A planet with no air has its own dimension type, with no clouds.
+
+## Ores
+
+`PlanetOresFeature` lays iron, copper, coal or redstone, and one or two of gold, lapis, diamond and emerald. Which ones,
+and where, comes from the planet's seed. A vein stops at its chunk's edge.
+
+## What counts as a change
+
+Each chunk of a generated planet carries a mark, saved inside the chunk itself, so the two can't disagree after a crash.
+(The brief asked for a separate world file for each planet.) The mark is set by any block change that someone or
+something they own caused, including an explosion or a machine. It is not set by what the planet does by itself: water
+finding its level, leaves falling, sand settling, grass spreading, wild creatures. If a change someone made spreads into
+the next chunk (a dam broken, lava let out), that chunk is kept too. A mark is never taken off, so a chunk where someone
+broke a block and put it back is kept.
+
+Chunks saved before there were marks go by the old rule: kept if anyone spent time near them.
+
 ## The rule prune puts on later phases
 
 **A planet's biome may only place features that stay inside their own chunk.** Vanilla ores and geodes spill into the
 chunks next door. If a chunk is pruned and its neighbour kept, the neighbour's spill does not come back, so the ground
-would differ. The test moon places only `stamp_paint`, and gets its ores from the game's noise-placed veins (copper and
-iron). Phase 3 needs ore and plant features that hold to this rule before it adds more.
+would differ. The `rolled_*` biomes place only `stamp_paint` (which lays rocks and plants too) and `planet_ores`, and
+both hold to this.
 
 ## What each side sees
 
@@ -76,19 +131,12 @@ iron). Phase 3 needs ore and plant features that hold to this rule before it add
 | Making a chunk, one at a time | 23 ms |
 | Closing all four, 441 chunks each | 139 ticks |
 | Levels still in memory once closed | 0 of 4 |
-| Kept by a prune after a landing where nobody touched anything | 140 chunks |
-| The same after a quick flight of 320 blocks | 194 chunks |
+| Kept by a prune after a landing where nobody touched anything | 0 chunks of 1,949 (140 before chunks were marked) |
+| The same after a quick flight of 320 blocks | 0 of 2,900 (194 before) |
 
 So a planet costs what its chunks cost, and an empty one costs almost nothing. The same command run a second time
 checks a real restart: the server was stopped with a planet open, and on the next start its recipe, a placed block and
 the fingerprint of a whole chunk were the same.
-
-**Prune keeps too much.** The game counts time in every ticking chunk within 128 blocks of a player, not only the ones
-they stood in (`ServerChunkCache.tickChunks`), so one landing keeps up to about 200 chunks and a flight keeps a strip
-about 256 blocks wide. The figures above are lower because that time is only written when a chunk is saved for some
-other reason, and the test flight moved on as soon as the ground was made. Nothing a player built is lost, but little
-is saved either. Before planets are pruned for real (phase 3), keep our own record of the chunks players changed, and
-prune by that.
 
 ## Nether portals
 
@@ -119,17 +167,15 @@ either.
 
 ## Known limits
 
-- **Sky and fog colours are saved but not shown.** Colours belong to the biome, which a client only learns at login.
-  Every planet of an archetype looks alike in the air until the client is sent each planet's colours and draws them.
 - **One biome a planet.** Regions, as on the story planets, are not wired to recipes yet.
-- **No life, and no landing reward.** Landing on one pays no DNA and tunes no drive, so an op can't farm it.
-- **Outposts on a closed planet** are not opened for their daily work. Look at this before outposts are allowed there.
+- **Outposts on a closed planet** are not opened for their daily work. Nothing stops a town founding one on a
+  generated planet, so the colonies phase has to settle this.
 - **Time and weather are home's.** Every planet's level data is derived from the overworld's, so a planet can't have its
   own day length or weather yet.
 - **A respawn point on a closed planet** is opened when its owner dies, but not when they leave the End by its exit
   portal. They come out at the overworld's spawn instead. The respawn point itself is kept. From code reading.
-- **Opening a planet while it is being pruned** makes the server wait for the prune to finish. That is short on the
-  test moon, but on a much-visited planet it could be felt as a stall.
+- **Opening a planet while it is being pruned** makes the prune stop at the end of the region file it is on, and the
+  server waits for that. What was pruned stays pruned.
 - **Force-loaded chunks** hold a planet open but do not open it after a restart; a visit does.
 - **An unknown block id** in a recipe becomes stone, as in the story planets' scripts.
 - **A crash before the first save** can leave a new planet's folder with no recipe in the world data. A planet made at
@@ -145,6 +191,8 @@ ten seconds. This applies to the story planets as well.
 
 ## Tests
 
-`RuntimePlanetGameTests` (made from its recipe; closes and comes back; pruned chunks regrow the same),
+`RuntimePlanetGameTests` (made from its recipe; closes and comes back; pruned chunks regrow the same beside kept ones;
+two planets of one archetype differ; a dead one spawns nothing and each family has a place to live; the seventh is
+refused), `TownGameTests.aPilotLandsOnAPlanetOfAnOrdinaryStar` (hop, scan, land, survey, home),
 `TownGameTests.aPilotJumpsToAPlanetMadeWhileTheServerRuns` (ship, pilot, passenger and cargo, there and back), and
-`VoyageTests.generatedPlanets`.
+`VoyageTests.generatedPlanets` and `GalaxyTests` (planets and life from a star).

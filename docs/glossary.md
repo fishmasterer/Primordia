@@ -114,7 +114,9 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Waymark | The structure on each planet you take a mark from; 5 marks open the last jump, or every mark there is while fewer than 5 planets have one (name is a placeholder) | beacon, monument |
 | Galaxy map | The screen that opens above the clouds: the galaxy in 3D, from one star's planets out to the whole spiral, with your ship on it. Its two moves are **hop** (to a star) and **jump** (down to a planet) | star chart (old word), starmap |
 | Star | One light on the galaxy map, with 0 to 4 planets; worked out from the world seed | system, sun |
-| Home Cluster | Your home star and its two nearest neighbours, where the planets you can land on are | home system, sector |
+| Home Cluster | Your home star and its two nearest neighbours, where the story planets are | home system, sector |
+| Generated planet | A planet of an ordinary star, made from the star's number when someone first lands. Read from orbit before that. Has no Waymark | random planet, procedural planet |
+| Lair | Where a generated planet's apex lives; the Survey Lens points to it | den, boss arena |
 | Seen, charted | A seen star is in range of one your team has been to: dim, with no name. A charted one your team has hopped to; the first pilot there is credited to everyone | discovered, explored, scanned |
 | In orbit | Where a hop leaves you until you jump down or fly back below the clouds | docked, parked |
 | Drive level | 1 to 5: how far a drive hops. It was called a ring before 0.27.0, and still is in saved ids | ring, tier |

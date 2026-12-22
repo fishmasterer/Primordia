@@ -76,7 +76,7 @@ final class PlanetDresser {
         for (int i = 0; i < 11; i++) for (int j = 0; j < 11; j++) h[i][j] = ground.height(x0 + i * 2 - 3, z0 + j * 2 - 3);
         for (int dx = 0; dx < 16; dx++) for (int dz = 0; dz < 16; dz++) {
             int x = x0 + dx, z = z0 + dz, i = (dx + 3) / 2, j = (dz + 3) / 2;
-            int top = tops[dx << 4 | dz] = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 1;
+            int top = tops[dx << 4 | dz] = mendPad(x, z, level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 1);
             if (top > level.getMinBuildHeight()) {
                 double slope = Math.hypot(h[i + 1][j] - h[i - 1][j], h[i][j + 1] - h[i][j - 1]) / 4, low = h[i][j];
                 for (int a = i - 1; a <= i + 1; a++) for (int b = j - 1; b <= j + 1; b++) low = Math.min(low, h[a][b]);
@@ -84,6 +84,18 @@ final class PlanetDresser {
             }
             StampPaintFeature.fill(level, ground.field().fill(x, z), ground::plainGround, x, z);
         }
+    }
+
+    /** Closes a cave or a ravine that has opened under a landing pad. Gives back the ground's top block. */
+    private int mendPad(int x, int z, int top) {
+        for (var pad : ground.script().pads()) {
+            int dx = x - pad.x(), dz = z - pad.z(), keep = pad.radius() + 2;
+            if (dx * dx + dz * dz > keep * keep) continue;
+            int level = (int) Math.floor(ground.height(x, z)) - 1;
+            for (int y = top + 1; y <= level; y++) this.level.setBlock(pos.set(x, y, z), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+            return Math.max(top, level);
+        }
+        return top;
     }
 
     /**
