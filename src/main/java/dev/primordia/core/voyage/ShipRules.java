@@ -17,7 +17,7 @@ public final class ShipRules {
     public static final int MIN_SPEED = 6;
     /** The most item slots a bay can have (a double chest). */
     public static final int MAX_CARGO = 54;
-    /** A Fuel scoop gathers one unit for this many seconds flown above {@link #SCOOP_ALTITUDE}. */
+    /** A Star scoop gathers one unit for this many seconds flown above {@link #SCOOP_ALTITUDE}. */
     public static final int SCOOP_SECONDS = 60;
     public static final int SCOOP_ALTITUDE = 160;
     /** A Cargo magnet lifts items this far away. */
@@ -76,6 +76,8 @@ public final class ShipRules {
             case "ring2" -> "Learned by landing on two planets of your home star.";
             case "ring3" -> "Learned by landing on both planets of the next star.";
             case VoidRules.CORSAIR_FIND -> "Salvaged from the first Corsair you bring down.";
+            case "rank3" -> "Opens at pilot rank 3. Badges raise your rank.";
+            case "rank6" -> "Opens at pilot rank 6. Badges raise your rank.";
             default -> "Found on the planets.";
         };
     }
@@ -91,16 +93,23 @@ public final class ShipRules {
         for (ShipPart p : d.parts()) if (!available(p, found)) out.add("The " + p.title + " isn't yours yet. " + howFound(p.unlock));
         if (d.drive().slot != ShipPart.Slot.DRIVE || d.tank().slot != ShipPart.Slot.TANK || d.bay().slot != ShipPart.Slot.BAY)
             out.add("A part is in the wrong slot.");
-        if (d.tools().size() > ShipPart.TOOL_MOUNTS) out.add("A ship has " + ShipPart.TOOL_MOUNTS + " tool mounts.");
+        if (d.tools().size() > ShipPart.TOOL_MOUNTS) out.add("A ship has " + ShipPart.TOOL_MOUNTS + " mounts for fittings.");
         for (int i = 0; i < d.tools().size(); i++) {
             ShipPart t = d.tools().get(i);
-            if (t.slot != ShipPart.Slot.TOOL) out.add(t.title + " isn't a tool.");
+            if (t.slot != ShipPart.Slot.TOOL) out.add(t.title + " isn't a fitting.");
             else if (d.tools().indexOf(t) != i) out.add("One " + t.title.toLowerCase() + " per ship.");
+        }
+        int slots = BeltRules.slots(d.hull());
+        if (d.belt().size() > slots) out.add("The " + d.hull().title + "'s belt holds " + slots + " tools.");
+        for (int i = 0; i < d.belt().size(); i++) {
+            ShipPart t = d.belt().get(i);
+            if (t.slot != ShipPart.Slot.BELT) out.add(t.title + " doesn't go on the belt.");
+            else if (d.belt().indexOf(t) != i) out.add("One " + t.title.toLowerCase() + " per ship.");
         }
         // Anti-grind rule 2: a full tank always reaches the furthest ring the drive does (going home is free).
         int tank = d.hull().tank;
         for (ShipPart p : d.parts()) tank += p.tank;
-        if (tank < d.drive().ring) out.add("The tank holds " + Math.max(0, tank) + " fuel, and the " + d.drive().title + " needs "
+        if (tank < d.drive().ring) out.add("The tank holds " + Math.max(0, tank) + " energy, and the " + d.drive().title + " needs "
                 + d.drive().ring + " for its longest hop.");
         return out;
     }

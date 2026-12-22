@@ -238,10 +238,10 @@ public final class ShipMesh {
 
     static From from(ShipPart p) {
         return switch (p) {
-            case SPRINT_DRIVE, FAR_DRIVE, DEEP_DRIVE -> From.TAIL;
-            case FUEL_SCOOP -> From.NOSE;
+            case SPRINT_DRIVE, FAR_DRIVE, DEEP_DRIVE, WORMHOLE_KEY -> From.TAIL;
+            case FUEL_SCOOP, BEAM -> From.NOSE;
             case FLOODLIGHT -> From.NOSE_TOP;
-            case LONG_TANK, CABIN, PLATING, AFTERBURNER, PULSE_CANNON -> From.SIDES;
+            case LONG_TANK, CABIN, PLATING, AFTERBURNER, PULSE_CANNON, SEEKER -> From.SIDES;
             case WARD_SHIELD -> From.NOSE_TOP;
             default -> From.BELLY;
         };
@@ -322,6 +322,29 @@ public final class ShipMesh {
                 raw(b, -2.5f, 0.5f, -4, 2.5f, 1.5f, 1, Mat.ENGINE);
                 raw(b, -1.5f, 0, -3, 1.5f, 0.5f, 0, Mat.GLASS);
             }
+            case WORMHOLE_KEY -> {
+                raw(b, -5, 4, -7, 5, 6, -4, Mat.TRIM);
+                raw(b, -5, 11, -7, 5, 13, -4, Mat.TRIM);
+                rawPair(b, 3, 6, -7, 5, 11, -4, Mat.TRIM);
+                raw(b, -3, 6, -6, 3, 11, -5, Mat.CORE);
+                raw(b, -3, 6, -4, 3, 11, 0, Mat.ENGINE);
+            }
+            case BEAM -> {
+                raw(b, -1.5f, 5, -6, 1.5f, 8, 1, Mat.ENGINE);
+                raw(b, -1, 5.5f, 1, 1, 7.5f, 3, Mat.CORE);
+            }
+            case SEEKER -> {
+                rawPair(b, 1, 1, -7, 3, 3, 1, Mat.HULL);
+                rawPair(b, 1.5f, 1.5f, 1, 2.5f, 2.5f, 2, Mat.CORE);
+            }
+            case GROUND_BOMB -> {
+                raw(b, -2, 0, -9, 2, 2, -5, Mat.ENGINE);
+                raw(b, -1, -0.5f, -8, 1, 0, -6, Mat.CORE);
+            }
+            case LIFT_BEAM -> {
+                raw(b, -3, 0.5f, -1.5f, 3, 1.5f, 2, Mat.TRIM);
+                raw(b, -2, 0, -1, 2, 0.5f, 1.5f, Mat.GLOW);
+            }
             default -> { }
         }
         return b;
@@ -389,6 +412,7 @@ public final class ShipMesh {
             case BAY -> new double[]{-(a.half() + 2) / 16.0, 11 / 16.0, -2 / 16.0};
             case TOOL -> mount == 0 ? new double[]{0, (a.noseTop() + 3) / 16.0, (a.nose() - 4) / 16.0}
                     : new double[]{0, 2 / 16.0, 4 / 16.0};
+            case BELT -> new double[]{0, 1 / 16.0, 0}; // the editor shows the belt as a row, not on the hull
         };
     }
 }

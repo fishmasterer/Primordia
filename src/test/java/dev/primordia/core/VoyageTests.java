@@ -2,6 +2,8 @@ package dev.primordia.core;
 
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.stage.StageRules;
+import dev.primordia.core.voyage.SpecimenRules;
+import dev.primordia.core.voyage.BeltRules;
 import dev.primordia.core.voyage.ColonyRules;
 import dev.primordia.core.voyage.Hazard;
 import dev.primordia.core.voyage.Hull;
@@ -50,6 +52,9 @@ public final class VoyageTests {
         empires();
         empirePolitics();
         shipPaint();
+        energy();
+        belt();
+        specimens();
         generatedPlanets();
         System.out.println("Voyage tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -456,7 +461,7 @@ public final class VoyageTests {
             check(p.id + " has a unique id", ids.add(p.id));
             check(p.id + " is found by its id", ShipPart.byId(p.id).orElseThrow() == p);
             check(p.id + " says what it does", !p.description.isBlank());
-            if (p != ShipPart.standard(p.slot == ShipPart.Slot.TOOL ? ShipPart.Slot.DRIVE : p.slot) && p != ShipPart.LIGHT_TANK)
+            if (p != ShipPart.standard(p.slot == ShipPart.Slot.TOOL || p.slot == ShipPart.Slot.BELT ? ShipPart.Slot.DRIVE : p.slot) && p != ShipPart.LIGHT_TANK)
                 check(p.id + " can be seen on the ship", !ShipMesh.partShape(p).isEmpty());
             check(p.id + " has six faces a box", ShipMesh.partFaces(p).size() == ShipMesh.partShape(p).size() * 6);
             for (ShipMesh.Face f : ShipMesh.partFaces(p))
@@ -751,6 +756,78 @@ public final class VoyageTests {
         check("a recipe makes a planet a ship can reach", p.reachable() && p.dimension().equals(moon.id().dimension()) && p.gravity() == moon.gravity());
         check("ships land on its first pad", p.zones().get(0).equals(List.of(moon.script().pads().get(0).x(), moon.script().pads().get(0).z())));
         check("the same recipe twice is the same planet", dev.primordia.core.galaxy.TestPlanets.moon(moon.id(), moon.seed()).equals(moon));
+    }
+
+    /** The tank: whole units for hops, hundredths for tools, and what fills it. */
+    static void energy() {
+        ShipRecord r = ShipRecord.fresh(UUID.randomUUID(), Hull.DART).withEnergy(3);
+        int full = r.full();
+        check("a unit is a hundred hundredths", r.hundredths() == 3 * BeltRules.UNIT && full == r.stats().tank() * BeltRules.UNIT);
+        ShipRecord used = r.withHundredths(r.hundredths() - 5);
+        check("a tool takes part of a unit", used.energy() == 2 && used.charge() == 95 && used.hundredths() == 295);
+        check("a hop then takes whole units and leaves the rest", used.withEnergy(1).hundredths() == 195);
+        check("the tank never holds more than it can, or less than nothing", r.withHundredths(99999).hundredths() == full && r.withHundredths(-4).hundredths() == 0);
+        check("a part unit rides through a new body, a wreck and a new hull", used.withBody(UUID.randomUUID()).wreck().withHull(Hull.ARK).hundredths() == 295);
+        check("a port fills it at once", BeltRules.recharge(12, full, true, false, 1) == full);
+        int day = 0, night = 0;
+        for (int s = 0; s < 300; s++) {
+            day = BeltRules.recharge(day, full, false, true, s);
+            night = BeltRules.recharge(night, full, false, false, s);
+        }
+        check("daylight gives a unit in five minutes, night nothing", day == BeltRules.UNIT && night == 0);
+        check("daylight stops at a full tank", BeltRules.recharge(full, full, false, true, 0) == full);
+        for (ShipPart p : ShipPart.of(ShipPart.Slot.BELT))
+            check(p.id + " costs less than a hop to use", BeltRules.tool(p).energy() > 0 && BeltRules.tool(p).energy() < BeltRules.UNIT && BeltRules.tool(p).cooldown() > 0);
+    }
+
+    /** Belt sizes, the share code with a belt, who may use what, and the check before every use. */
+    static void belt() {
+        check("the belts are 4, 6 and 8 long", BeltRules.slots(Hull.DART) == 4 && BeltRules.slots(Hull.HAULER) == 6 && BeltRules.slots(Hull.ARK) == 8);
+        ShipDesign dart = ShipDesign.starter(Hull.DART);
+        ShipDesign armed = dart.with(ShipPart.PULSE_CANNON).with(ShipPart.LIFT_BEAM).with(ShipPart.PLATING);
+        check("tools go on the belt and fittings on the mounts", armed.belt().equals(List.of(ShipPart.PULSE_CANNON, ShipPart.LIFT_BEAM)) && armed.tools().equals(List.of(ShipPart.PLATING)));
+        check("a belt survives its code", ShipDesign.decode(armed.encode()).orElseThrow().equals(armed) && armed.encode().startsWith("s3|"));
+        ShipDesign painted = armed.withPaint(0x112233, 0x445566);
+        check("so does its paint", ShipDesign.decode(painted.encode()).orElseThrow().equals(painted));
+        ShipDesign old = ShipDesign.decode("s1|Old|dart|star_drive|tank|hold|pulse_cannon,plating").orElseThrow();
+        check("a tool on an old ship's mount moves to its belt", old.belt().equals(List.of(ShipPart.PULSE_CANNON)) && old.tools().equals(List.of(ShipPart.PLATING)));
+        check("a fitting isn't read on a belt", ShipDesign.decode("s3|x|dart|star_drive|tank|hold||plating|-,-").isEmpty());
+        ShipDesign four = dart.with(ShipPart.PULSE_CANNON).with(ShipPart.BEAM).with(ShipPart.SEEKER).with(ShipPart.GROUND_BOMB);
+        Set<String> all = Set.of(ShipRules.OUTPOST_FIND, VoidRules.CORSAIR_FIND, "rank3", "rank6");
+        for (ShipPart p : ShipPart.of(ShipPart.Slot.BELT)) {
+            int rank = dev.primordia.core.voyage.Ranks.toolRank(p.id);
+            check(p.id + " is locked in the editor by the rank that opens it", rank == 1 ? !p.unlock.startsWith("rank") : p.unlock.equals("rank" + rank));
+        }
+        check("four tools fit a Dart, five don't", ShipRules.valid(four, all) && !ShipRules.valid(four.with(ShipPart.LIFT_BEAM), all));
+        check("five fit a Hauler", ShipRules.valid(four.with(ShipPart.LIFT_BEAM).withHull(Hull.HAULER), all));
+        check("a belt holds one of each", !ShipRules.valid(dart.with(ShipPart.BEAM).with(ShipPart.BEAM), all));
+        check("a belt slot can be emptied", four.withBelt(1, null).belt().equals(List.of(ShipPart.PULSE_CANNON, ShipPart.SEEKER, ShipPart.GROUND_BOMB)));
+
+        check("the pilot does everything", BeltRules.mayUse(ShipPart.BEAM, true, 0, false) && BeltRules.mayUse(ShipPart.LIFT_BEAM, true, 0, false));
+        check("the gunner fires and nothing else, at any stage", BeltRules.mayUse(ShipPart.SEEKER, false, BeltRules.GUNNER, false) && !BeltRules.mayUse(ShipPart.LIFT_BEAM, false, BeltRules.GUNNER, true));
+        check("the operator works tools with Voyage's tools", BeltRules.mayUse(ShipPart.WARD_SHIELD, false, BeltRules.OPERATOR, true)
+                && !BeltRules.mayUse(ShipPart.WARD_SHIELD, false, BeltRules.OPERATOR, false) && !BeltRules.mayUse(ShipPart.BEAM, false, BeltRules.OPERATOR, true));
+        check("a passenger does nothing", !BeltRules.mayUse(ShipPart.BEAM, false, 3, true) && !BeltRules.crew(false, 3, true));
+        check("an owner who can't fly yet does nothing", !BeltRules.mayUse(ShipPart.BEAM, false, 0, true));
+
+        ShipPart b = ShipPart.BEAM;
+        check("a ready tool works", BeltRules.refusal(b, true, 100, 50, 50).isEmpty());
+        check("an empty slot doesn't", BeltRules.refusal(null, true, 100, 0, 0).equals(Optional.of(BeltRules.Refusal.NO_TOOL)));
+        check("a dry tank doesn't", BeltRules.refusal(b, true, BeltRules.tool(b).energy() - 1, 0, 0).equals(Optional.of(BeltRules.Refusal.NO_ENERGY)));
+        check("a cooling tool doesn't", BeltRules.refusal(b, true, 100, 49, 50).equals(Optional.of(BeltRules.Refusal.COOLING)));
+        check("a bomb fades with distance", BeltRules.bombDamage(0) == BeltRules.tool(ShipPart.GROUND_BOMB).damage() && BeltRules.bombDamage(4) == 9f && BeltRules.bombDamage(4.1) == 0);
+        check("weapons hurt another team only in a war with PvP on", BeltRules.mayHurtOwned(false, true, true) && !BeltRules.mayHurtOwned(false, true, false)
+                && !BeltRules.mayHurtOwned(false, false, true) && !BeltRules.mayHurtOwned(true, true, true));
+    }
+
+    /** The bay slots creatures take. */
+    static void specimens() {
+        check("small, middling and large take 3, 6 and 9", SpecimenRules.slots(0.6, 0.7) == 3 && SpecimenRules.slots(1.4, 1.6) == 6 && SpecimenRules.slots(0.9, 2.6) == 9);
+        check("the taller side counts", SpecimenRules.slots(0.5, 1.5) == 6);
+        check("slots add up", SpecimenRules.used(List.of(3, 6, 9)) == 18 && SpecimenRules.used(List.of()) == 0);
+        check("items keep what creatures leave", SpecimenRules.itemSlots(27, 9) == 18 && SpecimenRules.itemSlots(9, 9) == 0 && SpecimenRules.itemSlots(9, 18) == 0);
+        check("a creature fits beside the cargo", SpecimenRules.fits(9, 3, 3, 3) && !SpecimenRules.fits(9, 3, 4, 3));
+        check("none fits a ship with no hold", !SpecimenRules.fits(0, 0, 0, 3));
     }
 
     static void check(String name, boolean ok) {

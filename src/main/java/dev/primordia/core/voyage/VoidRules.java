@@ -49,7 +49,7 @@ public final class VoidRules {
         return 1 + r.nextInt(Math.max(1, ring));
     }
 
-    /** What a downed Corsair drops: fuel, metal, sometimes a diamond. Item id to count. */
+    /** What a downed Corsair drops: blaze rods, metal, sometimes a diamond. Item id to count. */
     public static Map<String, Integer> corsairLoot(Random r) {
         Map<String, Integer> out = new java.util.LinkedHashMap<>();
         out.put("minecraft:iron_ingot", 2 + r.nextInt(4));
@@ -65,17 +65,15 @@ public final class VoidRules {
 
     // ---- ship tools -----------------------------------------------------------------------------------------
 
-    /** The Pulse cannon: reach, damage and how often it fires (ticks), at the nearest foe. */
-    public static final double CANNON_RANGE = 24;
+    /** What a Pulse cannon's hit does. Its reach, rate and price are in {@link BeltRules#tool}. */
     public static final float CANNON_DAMAGE = 7f;
-    public static final int CANNON_TICKS = 30;
     /** The Ward shield takes this share off every hit that isn't a crash, and mends the hull out of a fight. */
     public static final float WARD_BLOCKS = 0.5f;
     public static final int WARD_CALM_SECONDS = 8;
     /** The Survey scanner reads creatures this far around the ship. */
     public static final double SCANNER_RANGE = 20;
 
-    /** A hit on a ship after its Ward shield, if it has one. */
+    /** A hit on a ship after its Ward shield, if one is up. */
     public static float afterWard(float amount, boolean ward) {
         return ward ? amount * (1 - WARD_BLOCKS) : amount;
     }
@@ -88,7 +86,7 @@ public final class VoidRules {
         DERELICT("derelict", 0),
         /** For a minute, stones burn down out of the sky and leave raw ore where they land. */
         METEOR_SHOWER("meteor_shower", 60),
-        /** For two minutes, the high sky crackles: ships above the clouds take hits, and a Fuel scoop fills twice as fast. */
+        /** For two minutes, the high sky crackles: ships above the clouds take hits, and a Star scoop fills twice as fast. */
         ION_STORM("ion_storm", 120),
         /** A fold in space opens in the sky over the landing for five minutes: fly into it and it throws you to another planet. */
         FOLD("fold", 300);
@@ -124,7 +122,7 @@ public final class VoidRules {
     /** Where a Derelict lies: this far from the landing, so it is a short flight and a find. */
     public static final int DERELICT_MIN = 70, DERELICT_MAX = 150;
 
-    /** What a Derelict's chest holds: fuel, metal, and one rarer thing that helps you go farther. */
+    /** What a Derelict's chest holds: blaze rods, metal, and one rarer thing that helps you go farther. */
     public static Map<String, Integer> derelictLoot(int ring, Random r) {
         Map<String, Integer> out = new java.util.LinkedHashMap<>();
         out.put("minecraft:blaze_rod", 2 + r.nextInt(3));

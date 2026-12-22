@@ -125,6 +125,7 @@ public final class Voyage {
 
     public static void register(IEventBus modBus) {
         Voids.register(modBus);
+        ShipTools.register();
         Empires.register(modBus);
         ENTITIES.register(modBus);
         BLOCKS.register(modBus);
@@ -175,6 +176,7 @@ public final class Voyage {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.openEditor(msg)));
         r.playToClient(dev.primordia.neoforge.worldgen.PlanetListed.TYPE, dev.primordia.neoforge.worldgen.PlanetListed.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.planetListed(msg)));
+        ShipTools.payloads(r);
         r.playToServer(VoyagePayloads.Refit.TYPE, VoyagePayloads.Refit.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) refit(p, msg.pos(), msg.design()); }));
         r.playToServer(VoyagePayloads.AskChart.TYPE, VoyagePayloads.AskChart.STREAM_CODEC,
@@ -351,15 +353,14 @@ public final class Voyage {
             // The ship is on the pad already: this is the Ship Editor. From anywhere else, the pad calls it back first.
             boolean parked = parkedAt(body.get(), level, pos);
             if (!parked) recall(body.get(), level, pos);
-            int filled = refuel(p);
+            recharge(p);
             ShipRecord now = Data.get(p.server).ship(p.getUUID()).orElseThrow();
             if (parked) {
                 openEditor(p, pos);
                 return;
             }
-            Notify.bar(p, Notify.Tone.NEWS, "voyage.pad.recalled", now.design().name(), now.fuel(), now.stats().tank());
-            if (filled == 0 && now.fuel() < now.stats().tank()) Notify.bar(p, Notify.Tone.NOTE, "voyage.pad.fuel_how");
-            else Notify.chat(p, Notify.Tone.NOTE, "voyage.pad.editor_hint");
+            Notify.bar(p, Notify.Tone.NEWS, "voyage.pad.recalled", now.design().name(), now.energy(), now.stats().tank());
+            Notify.chat(p, Notify.Tone.NOTE, "voyage.pad.editor_hint");
             return;
         }
         ShipDesign design = rec.map(ShipRecord::design).orElse(ShipDesign.starter(Hull.DART));
@@ -373,7 +374,7 @@ public final class Voyage {
         ShipEntity ship = SHIP.get().create(level);
         if (ship == null) return;
         r = r.withBody(ship.getUUID());
-        if (rec.isEmpty()) r = r.withFuel(r.stats().tank()); // a new ship comes with a full tank
+        if (rec.isEmpty()) r = r.withEnergy(r.stats().tank()); // a new ship comes with a full tank
         ship.setUp(r.design(), p.getUUID(), r.generation());
         ship.moveTo(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, p.getYRot(), 0);
         d.putShip(r); // before the body joins, or it would look stale
@@ -399,15 +400,18 @@ public final class Voyage {
     public static java.util.Set<String> found(ServerPlayer p) {
         java.util.Set<String> out = new java.util.HashSet<>(Data.get(p.server).drives(p.getUUID()));
         if (town(p).map(t -> !Data.get(p.server).outposts(t.id()).isEmpty()).orElse(false)) out.add(ShipRules.OUTPOST_FIND);
+        // The tools a rank opens are asked for here, when they are fitted; a gunner of any rank may then fire them.
+        for (ShipPart t : ShipPart.of(ShipPart.Slot.BELT))
+            if (t.unlock.startsWith("rank") && ToolTiers.allowed(p, t.id)) out.add(t.unlock);
         return out;
     }
 
-    /** Opens the Ship Editor for the player's own ship at a pad: their design, what they have found, and their fuel. */
+    /** Opens the Ship Editor for the player's own ship at a pad: their design, what they have found, and their energy. */
     static void openEditor(ServerPlayer p, BlockPos pos) {
         Optional<ShipRecord> rec = Data.get(p.server).ship(p.getUUID());
         if (rec.isEmpty()) return;
         dev.primordia.neoforge.network.Net.send(p, new VoyagePayloads.ShipEditor(pos, rec.get().design().encode(),
-                java.util.List.copyOf(found(p)), rec.get().fuel()));
+                java.util.List.copyOf(found(p)), rec.get().energy()));
     }
 
     /** Whether a spot is somewhere this player may refit: their town's Launch Pad, or its outpost with a Workshop. */
@@ -441,6 +445,10 @@ public final class Voyage {
             return false;
         }
         if (to.equals(from)) return false;
+        if (ShipRules.stats(to).rows() * 9 < Specimens.used(body.get())) {
+            Notify.bar(p, Notify.Tone.DANGER, "voyage.editor.creatures_aboard");
+            return false;
+        }
         Map<String, Integer> cost = ShipRules.refitCost(from, to);
         if (!p.getAbilities().instabuild && !pay(p, cost)) {
             Notify.chat(p, Notify.Tone.NOTE, "voyage.pad.needs", to.name(), describe(cost));
@@ -448,7 +456,9 @@ public final class Voyage {
         }
         d.putShip(rec.get().withDesign(to));
         body.get().refit(to);
-        refuel(p);
+        recharge(p);
+        for (ShipPart tool : to.belt())
+            if (!from.belt().contains(tool)) dev.primordia.neoforge.stage.Transitions.award(p, "voyage/" + tool.id);
         ServerLevel level = p.serverLevel();
         level.playSound(null, pos, dev.primordia.neoforge.sound.PrimordiaSounds.VEHICLE_BUILT.get(), SoundSource.BLOCKS, 0.9f, 1.0f);
         level.sendParticles(ParticleTypes.END_ROD, body.get().getX(), body.get().getY() + 0.8, body.get().getZ(), 30, 1, 0.5, 1, 0.05);
@@ -456,23 +466,14 @@ public final class Voyage {
         return true;
     }
 
-    /**
-     * Tops up the tank at the pad from fuel the player carries: each unit is a blaze rod, two blaze powder or a coal
-     * block. A colony pad will fill it for free (plan section 7). Returns the units added.
-     */
-    static int refuel(ServerPlayer p) {
+    /** Fills the tank at a pad or a colony with a Workshop, for free. */
+    static void recharge(ServerPlayer p) {
         Data d = Data.get(p.server);
-        Optional<ShipRecord> rec = d.ship(p.getUUID());
-        if (rec.isEmpty()) return 0;
-        ShipRecord r = rec.get();
-        int added = 0;
-        while (r.fuel() + added < r.stats().tank()) {
-            if (p.getAbilities().instabuild || pay(p, Map.of("minecraft:blaze_rod", 1)) || pay(p, Map.of("minecraft:blaze_powder", 2))
-                    || pay(p, Map.of("minecraft:coal_block", 1))) added++;
-            else break;
-        }
-        if (added > 0) d.putShip(r.withFuel(r.fuel() + added));
-        return added;
+        d.ship(p.getUUID()).ifPresent(r -> {
+            ShipRecord full = r.withHundredths(r.full());
+            d.putShip(full);
+            findBody(p.server, full).ifPresent(b -> b.syncEnergy(full.hundredths()));
+        });
     }
 
     /** The live body of a record, if it is loaded anywhere. */
@@ -518,14 +519,15 @@ public final class Voyage {
             return;
         }
         Jumps.shipSecond(ship);
-        tools(level, ship);
+        ShipTools.second(level, ship);
+        ship.syncLoad(Specimens.used(ship));
+        fittings(level, ship);
         Outposts.shipSecond(level, ship);
         if (ship.getHealth() < ship.getMaxHealth() && ship.onGround() && level.getGameTime() % 100 == 0) ship.heal(1);
     }
 
-    /** What the tool mounts do, once a second. */
-    static void tools(ServerLevel level, ShipEntity ship) {
-        Voids.tools(level, ship);
+    /** What the two mounts do, once a second. */
+    static void fittings(ServerLevel level, ShipEntity ship) {
         ShipDesign d = ship.design();
         if (d.has(ShipPart.FLOODLIGHT))
             for (Entity e : ship.getPassengers())
@@ -543,18 +545,19 @@ public final class Voyage {
             Optional<ShipRecord> r = data.ship(ship.owner());
             // An ion storm charges the scoop: it fills twice as fast.
             if (Voids.active(level, dev.primordia.core.voyage.VoidRules.Event.ION_STORM)) ship.scooped++;
-            if (r.isPresent() && r.get().fuel() < r.get().stats().tank() && ++ship.scooped >= ShipRules.SCOOP_SECONDS) {
+            if (r.isPresent() && r.get().energy() < r.get().stats().tank() && ++ship.scooped >= ShipRules.SCOOP_SECONDS) {
                 ship.scooped = 0;
-                data.putShip(r.get().withFuel(r.get().fuel() + 1));
+                data.putShip(r.get().withEnergy(r.get().energy() + 1));
                 if (ship.getControllingPassenger() instanceof ServerPlayer pilot)
-                    Notify.bar(pilot, Notify.Tone.NEWS, "voyage.ship.scooped", r.get().fuel() + 1, r.get().stats().tank());
+                    Notify.bar(pilot, Notify.Tone.NEWS, "voyage.ship.scooped", r.get().energy() + 1, r.get().stats().tank());
             }
         }
     }
 
-    /** The ship was destroyed: the cargo falls here, and the record remembers so the pad can remake it. */
+    /** The ship was destroyed: the cargo falls and the creatures aboard get out here, and the record remembers so the pad can remake it. */
     static void wrecked(ServerLevel level, ShipEntity ship) {
         ship.spillBay();
+        Specimens.wreck(level, ship);
         level.sendParticles(ParticleTypes.EXPLOSION, ship.getX(), ship.getY() + 0.5, ship.getZ(), 4, 0.8, 0.4, 0.8, 0);
         if (ship.owner() == null) return;
         Data d = Data.get(level.getServer());
@@ -696,10 +699,15 @@ public final class Voyage {
     }
 
     /** Clears a town's pad and the players' ship records, so tests start clean. */
+    /** Records a town's pad without placing the block. */
+    public static void forTestsSetPad(ServerLevel level, UUID town, BlockPos at) {
+        Data.get(level.getServer()).setPad(town, new Site(dim(level), at));
+    }
+
     public static void forTestsForget(MinecraftServer server, UUID town, java.util.Collection<UUID> players) {
         Data d = Data.get(server);
         d.clearPad(town);
-        for (UUID u : players) if (d.ships.remove(u) != null) d.setDirty();
+        for (UUID u : players) if (d.ships.remove(u) != null | d.specimens.remove(u) != null) d.setDirty();
     }
 
     /** Brings the player's ship to a spot in any world, as a pad's recall does, and returns the body there. */
@@ -762,6 +770,23 @@ public final class Voyage {
         public void putShip(ShipRecord r) {
             ships.put(r.owner(), r);
             setDirty();
+        }
+
+        /** The creatures aboard each player's ship, in the order they were lifted. */
+        final Map<UUID, java.util.List<Specimens.Specimen>> specimens = new HashMap<>();
+
+        public java.util.List<Specimens.Specimen> specimens(UUID player) {
+            return java.util.List.copyOf(specimens.getOrDefault(player, java.util.List.of()));
+        }
+
+        void addSpecimen(UUID player, Specimens.Specimen s) {
+            specimens.computeIfAbsent(player, k -> new java.util.ArrayList<>()).add(s);
+            setDirty();
+        }
+
+        void takeSpecimen(UUID player, UUID creature) {
+            var list = specimens.get(player);
+            if (list != null && list.removeIf(s -> s.id().equals(creature))) setDirty();
         }
 
         public Optional<BlockPos> beacon(UUID player, String dim) {
@@ -921,7 +946,11 @@ public final class Voyage {
                 e.putInt("Generation", r.generation());
                 if (r.body() != null) e.putUUID("Body", r.body());
                 e.putBoolean("Wrecked", r.wrecked());
-                e.putInt("Fuel", r.fuel());
+                e.putInt("Energy", r.energy());
+                if (r.charge() > 0) e.putInt("Charge", r.charge());
+                ListTag creatures = new ListTag();
+                for (Specimens.Specimen s : specimens(r.owner())) creatures.add(s.write());
+                if (!creatures.isEmpty()) e.put("Specimens", creatures);
                 e.putString("Design", r.design().encode());
                 list.add(e);
             }
@@ -951,8 +980,10 @@ public final class Voyage {
                 CompoundTag e = (CompoundTag) t;
                 Hull hull = Hull.byId(e.getString("Hull")).orElse(Hull.DART);
                 d.ships.put(e.getUUID("Owner"), new ShipRecord(e.getUUID("Owner"), hull,
-                        e.getInt("Generation"), e.hasUUID("Body") ? e.getUUID("Body") : null, e.getBoolean("Wrecked"), e.getInt("Fuel"),
-                        ShipDesign.decode(e.getString("Design")).orElse(ShipDesign.starter(hull))));
+                        e.getInt("Generation"), e.hasUUID("Body") ? e.getUUID("Body") : null, e.getBoolean("Wrecked"), e.getInt("Energy"),
+                        ShipDesign.decode(e.getString("Design")).orElse(ShipDesign.starter(hull)), e.getInt("Charge")));
+                for (Tag s : e.getList("Specimens", Tag.TAG_COMPOUND))
+                    d.specimens.computeIfAbsent(e.getUUID("Owner"), k -> new java.util.ArrayList<>()).add(Specimens.Specimen.read((CompoundTag) s));
             }
             for (Tag t : tag.getList("Outposts", Tag.TAG_COMPOUND)) Outposts.read((CompoundTag) t).ifPresent(o ->
                     d.outposts.computeIfAbsent(o.town(), k -> new LinkedHashMap<>()).put(o.planet(), o));
