@@ -4355,6 +4355,7 @@
   "primordia.msg.voyage.sick.name": "Sick %s",
   "primordia.msg.voyage.sick.failed_time_alone": "Time ran out: the %s is gone from %s.",
   "primordia.msg.voyage.sick.failed_harm_alone": "Too many healthy creatures died: the %s is gone from %s.",
+  "primordia.msg.voyage.sick.colony_fell": "%s drops a level for the loss. Its climate devices can raise it again.",
   "primordia.msg.voyage.sick.destroyed": "Sick creatures destroyed: %s of %s.",
   "primordia.msg.voyage.sick.harmed": "A healthy creature killed: %s of %s allowed.",
   "primordia.msg.voyage.job.fetch_hurt": "%s is too hurt to count for the job. Bring one in better health.",

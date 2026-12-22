@@ -140,17 +140,19 @@ public final class SpaceJobGameTests {
      */
     @GameTest(template = "floor", batch = "space_sickness_fails", timeoutTicks = 200, skyAccess = true)
     public static void aSicknessLeftAloneLosesTheSpecies(GameTestHelper helper) {
-        ShipToolsGameTests.Rig r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart());
+        ShipToolsGameTests.Rig r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart(ShipPart.LIFT_BEAM));
         MinecraftServer server = r.p.server;
         friends(r);
         onPlanet(helper, r, "sick-fails", (level, planet) -> {
             long day = WorldClock.day(server);
             helper.assertTrue(Sicknesses.forTestsStart(server, planet, r.town.id(), day), "The planet falls sick");
             String species = Sicknesses.at(server, planet).orElseThrow().species();
+            var body = dev.primordia.neoforge.voyage.PlanetLife.species(level, dev.primordia.neoforge.voyage.Planets.get(planet).orElseThrow())
+                    .stream().filter(g -> g.id().toString().equals(species)).findFirst().orElseThrow();
             Jobs.forTestsPut(server, r.town.id(), EMPIRE, new EmpireJob(EmpireJob.Kind.CURE, planet, 1, 24, 7));
             Sicknesses.forTestsSecond(server);
             List<CreatureEntity> sick = Sicknesses.forTestsSick(level, planet);
-            helper.assertTrue(sick.size() >= Sickness.HERD_MIN && sick.size() <= Sickness.HERD_MAX && sick.stream().allMatch(Sicknesses::isSick), "A herd of sick ones comes out near the pilot: " + sick.size());
+            helper.assertTrue(!sick.isEmpty() && sick.size() <= Sickness.HERD_MAX && sick.stream().allMatch(Sicknesses::isSick), "A herd of sick ones comes out near the pilot: " + sick.size());
             helper.assertTrue(Sicknesses.forTestsCases(Sicknesses.forTestsReload(server)).get(planet).equals(Sicknesses.at(server, planet).orElseThrow()), "It is saved");
             Sicknesses.forTestsDawn(server); // the first day, the town online: 3 left
             Sicknesses.forTestsDawn(server); // nobody online that day: it doesn't count
@@ -163,10 +165,25 @@ public final class SpaceJobGameTests {
             Sicknesses.forTestsSeen(server);
             Sicknesses.forTestsDawn(server);
             helper.assertTrue(Sicknesses.at(server, planet).isEmpty(), "Then it fails");
-            helper.assertTrue(sick.stream().allMatch(CreatureEntity::isRemoved) && Sicknesses.forTestsSick(level, planet).isEmpty(), "The sick ones are gone");
+            helper.assertTrue(sick.stream().allMatch(CreatureEntity::isRemoved) && Sicknesses.forTestsSick(level, planet).isEmpty(), "The sick ones are gone: "
+                    + sick.stream().filter(c -> !c.isRemoved()).map(c -> c.blockPosition().toShortString() + " " + c.getPersistentData().getString("PrimordiaSick")).toList()
+                    + " " + Sicknesses.forTestsSick(level, planet).size());
             helper.assertTrue(Sicknesses.gone(server, planet, species) && dev.primordia.neoforge.voyage.PlanetLife.species(level, dev.primordia.neoforge.voyage.Planets.get(planet).orElseThrow())
                     .stream().noneMatch(g -> g.id().toString().equals(species)), "The species is gone from that planet");
             helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).stream().noneMatch(j -> j.kind() == EmpireJob.Kind.CURE && j.target().equals(planet)), "The Cure job failed with it");
+
+            // Restocked, as in Spore: one of the lost species set down from a ship lives there again.
+            CreatureEntity brought = Primordia.CREATURE.get().create(helper.getLevel());
+            brought.setGenome(body);
+            BlockPos home = helper.absolutePos(new BlockPos(2, 2, 2));
+            brought.moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5);
+            helper.getLevel().addFreshEntity(brought);
+            helper.assertTrue(Specimens.forTestsTake(r.p, r.ship, brought), "One of that species is lifted aboard elsewhere");
+            r.press(r.p, ShipPart.LIFT_BEAM, true);
+            helper.assertTrue(!Sicknesses.gone(server, planet, species), "Set down there, the species is back");
+            helper.assertTrue(level.getEntitiesOfClass(CreatureEntity.class, r.ship.getBoundingBox().inflate(48), c -> c.genome().map(g -> g.id().toString().equals(species)).orElse(false)).size() == 1,
+                    "And the creature stands there");
+            level.getEntitiesOfClass(CreatureEntity.class, r.ship.getBoundingBox().inflate(48)).forEach(CreatureEntity::discard);
             helper.succeed();
         });
     }
@@ -183,6 +200,10 @@ public final class SpaceJobGameTests {
             Jobs.forTestsPut(server, r.town.id(), EMPIRE, new EmpireJob(EmpireJob.Kind.CURE, planet, 1, 24, 7));
             Sicknesses.forTestsSecond(server);
             List<CreatureEntity> sick = Sicknesses.forTestsSick(level, planet);
+            for (int i = 0; i < 4 && sick.size() < 2; i++) { // a herd member may find no ground to stand on
+                Sicknesses.forTestsMuster(server);
+                sick = Sicknesses.forTestsSick(level, planet);
+            }
             helper.assertTrue(sick.size() >= 2, "A herd: " + sick.size());
             int money = Money.balance(r.p);
 
@@ -214,10 +235,16 @@ public final class SpaceJobGameTests {
         ShipToolsGameTests.Rig r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart());
         MinecraftServer server = r.p.server;
         onPlanet(helper, r, "sick-harm", (level, planet) -> {
+            java.util.UUID away = java.util.UUID.randomUUID();
             try {
                 Voyage.Data.get(server).putOutpost(Outpost.found(r.town.id(), planet, planet, 40, 100, 40, WorldClock.day(server)));
+                Voyage.Data.get(server).putOutpost(Outpost.found(away, planet, planet, 60, 100, 60, WorldClock.day(server)));
                 Climates.forTestsLevel(server, planet, 2);
                 helper.assertTrue(Sicknesses.forTestsStart(server, planet, r.town.id(), WorldClock.day(server)), "A colony world falls sick too");
+                Sicknesses.forTestsDawn(server);
+                Sicknesses.forTestsSecond(server);
+                Sicknesses.forTestsDawn(server);
+                helper.assertTrue(Sicknesses.at(server, planet).orElseThrow().daysLeft() == Sickness.LASTS - 1, "With another town's colony there and nobody of it online, the day doesn't count");
                 String species = Sicknesses.at(server, planet).orElseThrow().species();
                 for (int i = 0; i < Sickness.HEALTHY; i++) shoot(r, wildOne(level, planet, r, i));
                 helper.assertTrue(Sicknesses.at(server, planet).orElseThrow().healthy() == Sickness.HEALTHY, "Four healthy kills are allowed");
@@ -227,6 +254,7 @@ public final class SpaceJobGameTests {
                 helper.succeed();
             } finally {
                 dev.primordia.neoforge.voyage.Outposts.forTestsForget(server, r.town.id());
+                dev.primordia.neoforge.voyage.Outposts.forTestsForget(server, away);
                 Climates.forTestsForget(server, planet);
             }
         });

@@ -131,7 +131,9 @@ of a run is saved; a restart or leaving the ship calls it off and the job waits 
 **Sick planets** (`core/voyage/Sickness`, `Sicknesses`, world data `primordia_sickness`). Spore's eco-disaster
 mission, with fairness rules for many players. At each dawn a town with someone online may find one planet with life in
 its reach (the planets of the stars it charted, and the home star's) fallen sick: one in three dawns, never while one is
-sick there already, and never within 3 days of the last. Colony worlds can fall sick too; their blights are separate
+sick there already, and never within 3 days of the last. Colony worlds can fall sick too, but only for a town with a
+colony there, so no town's colony is put at stake by another's roll. Every town with a colony there is told, any of
+them may cure it, and a day counts only once someone of each has been online. Their blights are separate
 (`docs/colonies.md`). One species is ill, and the town hears of it (brief H makes this an incoming call from whoever
 holds the star). While anyone is on that planet its sick creatures come out in herds of 2 to 4 a short walk away, every
 30 seconds while fewer are out than are left to destroy, named Sick, slowed and coughing green. They are never saved:
@@ -143,8 +145,9 @@ the Lift beam counts too, and dies in the beam. The sixth pays whoever destroys 
 with the empire that holds the star, and does the town's Cure jobs there. The town has 4 days, and a day counts only if
 someone of the town was online for it. If its people kill more than 4 healthy wild creatures on that planet meanwhile,
 or the days run out, it fails: the species is gone from that planet (`Data.gone`: it leaves `PlanetLife.species` and
-never spawns there again, and the loaded ones go), the empire holding the star takes -4 standing, open Cure jobs fail
-with word, and if the town has a colony there the planet drops a level (`Climates.dropLevel`: the climate falls back
+never spawns there again, and the loaded ones go, until a player sets one down there from a ship: then it lives
+there again, as Spore lets you restock a planet), the empire holding the star takes -4 standing, open Cure jobs fail
+with word, and if it is a colony world the planet drops a level (`Climates.dropLevel`: the climate falls back
 with it, and the devices can raise it again). The game test server never rolls a sickness by itself.
 
 | Spore | Primordia | Difference, and why |

@@ -273,6 +273,7 @@ public final class Specimens {
         if (e == null) return null;
         e.resetFallDistance();
         if (wreck) drop(e);
+        Sicknesses.restock(level, species(e)); // a species lost to sickness lives there again once one is set down
         if (!level.addFreshEntity(e)) return null;
         NeoForge.EVENT_BUS.post(new SpecimenEvent.Released(e, by, planet(level), wreck));
         return e;

@@ -111,12 +111,17 @@ public final class Sicknesses {
         }
         Data d = Data.get(server);
         if (d.cases.isEmpty()) return;
-        // A day counts only if someone of the town was online for it.
-        for (Sickness.Case c : List.copyOf(d.cases.values()))
-            if (!c.seen() && online(server, c.town())) {
+        // A day counts only if someone of the town was online for it; on a colony world, someone of every town with a colony there.
+        for (Sickness.Case c : List.copyOf(d.cases.values())) {
+            if (c.seen()) continue;
+            Set<String> by = d.seenBy.computeIfAbsent(c.planet(), k -> new LinkedHashSet<>());
+            Set<String> need = towns(server, c);
+            for (String t : need) if (!by.contains(t) && online(server, t)) { by.add(t); d.setDirty(); }
+            if (by.containsAll(need)) {
                 d.cases.put(c.planet(), c.seenToday());
                 d.setDirty();
             }
+        }
         long now = server.overworld().getGameTime();
         for (ServerLevel level : server.getAllLevels()) {
             var here = Planets.entryAt(level);
@@ -150,6 +155,28 @@ public final class Sicknesses {
         }
     }
 
+    /**
+     * The towns a sickness is for: on a colony world, every town with a colony there (any may cure it, all are told, and
+     * a day counts only once each has been online); elsewhere, the town it was rolled for.
+     */
+    static Set<String> towns(MinecraftServer server, Sickness.Case c) {
+        Set<String> out = colonyTowns(server, c.planet());
+        if (out.isEmpty()) out.add(c.town());
+        return out;
+    }
+
+    private static Set<String> colonyTowns(MinecraftServer server, String planet) {
+        Set<String> out = new java.util.TreeSet<>();
+        for (var o : Climates.colonies(server, planet)) out.add(o.town().toString());
+        return out;
+    }
+
+    private static List<UUID> members(MinecraftServer server, Set<String> towns) {
+        List<UUID> out = new ArrayList<>();
+        for (String t : towns) TownSavedData.get(server).get(UUID.fromString(t)).ifPresent(town -> out.addAll(RivalCities.members(server, town)));
+        return out;
+    }
+
     private static boolean online(MinecraftServer server, String town) {
         return TownSavedData.get(server).get(UUID.fromString(town))
                 .map(t -> RivalCities.members(server, t).stream().anyMatch(u -> server.getPlayerList().getPlayer(u) != null)).orElse(false);
@@ -166,7 +193,11 @@ public final class Sicknesses {
             long lastStart = d.lastStart.getOrDefault(t.id(), Long.MIN_VALUE / 2);
             if (!Sickness.mayStart(d.cases.values(), reach, lastStart, day) || !Sickness.today(seed, t.id().toString(), day)) continue;
             // Colony worlds fall sick too: their life is as real as any other's.
-            List<String> may = reach.stream().filter(id -> !d.cases.containsKey(id)).sorted().toList();
+            // A colony world only for a town with a colony there: no town's colony is put at stake by a sickness rolled for another.
+            List<String> may = reach.stream().filter(id -> !d.cases.containsKey(id)).filter(id -> {
+                Set<String> there = colonyTowns(server, id);
+                return there.isEmpty() || there.contains(t.id().toString());
+            }).sorted().toList();
             Optional<String> planet = Sickness.pick(seed, t.id().toString(), day, may);
             if (planet.isEmpty()) continue;
             start(server, planet.get(), t.id(), day);
@@ -176,6 +207,7 @@ public final class Sicknesses {
     /** One dawn for every sickness: a day gone where its town was online, and those out of days fail. */
     static void age(MinecraftServer server) {
         Data d = Data.get(server);
+        d.seenBy.clear();
         for (Sickness.Case c : List.copyOf(d.cases.values())) {
             Sickness.Case next = c.dawn();
             d.cases.put(c.planet(), next);
@@ -197,10 +229,9 @@ public final class Sicknesses {
         d.lastStart.put(town, day);
         d.setDirty();
         // Brief H turns these lines into an incoming call from whoever holds the star, as in Spore.
-        TownSavedData.get(server).get(town).ifPresent(t -> {
-            Notify.newsAll(server, RivalCities.members(server, t), Notify.Tone.NOTE, "voyage.sick.began", g.get().name(), planet.name(), Sickness.KILLS, Sickness.LASTS, Sickness.HEALTHY);
-            holder(server, planetId).flatMap(Empires::get).ifPresent(e -> Notify.newsAll(server, RivalCities.members(server, t), Notify.Tone.NOTE, "voyage.sick.plea", e.name(), planet.name()));
-        });
+        List<UUID> told = members(server, towns(server, c));
+        Notify.newsAll(server, told, Notify.Tone.NOTE, "voyage.sick.began", g.get().name(), planet.name(), Sickness.KILLS, Sickness.LASTS, Sickness.HEALTHY);
+        holder(server, planetId).flatMap(Empires::get).ifPresent(e -> Notify.newsAll(server, told, Notify.Tone.NOTE, "voyage.sick.plea", e.name(), planet.name()));
         return true;
     }
 
@@ -211,7 +242,9 @@ public final class Sicknesses {
      */
     static void fail(MinecraftServer server, Sickness.Case c, Sickness.Failure why) {
         Data d = Data.get(server);
+        Set<String> towns = towns(server, c);
         d.cases.remove(c.planet());
+        d.seenBy.remove(c.planet());
         Planet planet = Planets.get(c.planet()).orElse(null);
         String name = planet == null ? c.planet() : planet.name(), kind = speciesName(server, planet, c.species()); // before it is gone
         String dim = planet == null ? c.planet() : planet.dimension();
@@ -219,7 +252,7 @@ public final class Sicknesses {
         d.setDirty();
         for (ServerLevel level : server.getAllLevels())
             if (Planets.entryAt(level).map(Map.Entry::getKey).orElse("").equals(c.planet()))
-                for (Entity e : level.getAllEntities())
+                for (Entity e : com.google.common.collect.Lists.newArrayList(level.getAllEntities())) // a copy: discarding while walking the level's own skips some
                     if (e instanceof CreatureEntity s && s.isAlive() && (c.planet().equals(s.getPersistentData().getString(TAG))
                             || wild(s) && s.genome().map(g -> g.id().toString().equals(c.species())).orElse(false))) {
                         level.sendParticles(ParticleTypes.POOF, s.getX(), s.getY() + 0.5, s.getZ(), 10, 0.3, 0.3, 0.3, 0.02);
@@ -230,11 +263,15 @@ public final class Sicknesses {
         Optional<String> holder = holder(server, c.planet());
         // Brief G (standing as memories): a direct Relations.change call in the Space jobs, with cured() and Escorts.lost.
         holder.ifPresent(h -> Relations.change(server, Side.town(town), Empire.side(h), -Sickness.LOSS));
-        TownSavedData.get(server).get(town).ifPresent(t -> Notify.newsAll(server, RivalCities.members(server, t), Notify.Tone.DANGER,
+        List<UUID> told = members(server, towns);
+        Notify.newsAll(server, told, Notify.Tone.DANGER,
                 (why == Sickness.Failure.HARM ? "voyage.sick.failed_harm" : "voyage.sick.failed_time") + (holder.flatMap(Empires::get).isPresent() ? "" : "_alone"), kind, name,
-                holder.flatMap(Empires::get).map(Empire::name).orElse(""), Sickness.LOSS));
-        Jobs.cureFailed(server, town, c.planet());
-        if (Climates.colonies(server, c.planet()).stream().anyMatch(o -> o.town().equals(town))) Climates.dropLevel(server, c.planet());
+                holder.flatMap(Empires::get).map(Empire::name).orElse(""), Sickness.LOSS);
+        for (String t : towns) Jobs.cureFailed(server, UUID.fromString(t), c.planet());
+        if (!colonyTowns(server, c.planet()).isEmpty()) { // a colony world: whoever's colonies they are, they were told and could cure it
+            Climates.dropLevel(server, c.planet());
+            Notify.newsAll(server, told, Notify.Tone.DANGER, "voyage.sick.colony_fell", name);
+        }
     }
 
     private static String speciesName(MinecraftServer server, @Nullable Planet planet, String species) {
@@ -289,6 +326,13 @@ public final class Sicknesses {
         return Optional.ofNullable(Data.get(server).cases.get(planetId));
     }
 
+    /** A creature is set down from a ship: if its species was lost to sickness on this planet, it lives there again. */
+    static void restock(ServerLevel level, String species) {
+        Data d = Data.get(level.getServer());
+        Set<String> lost = d.gone.get(level.dimension().location().toString());
+        if (lost != null && lost.remove(species)) d.setDirty();
+    }
+
     /** Whether a species was lost to sickness on the planet of this dimension. */
     public static boolean gone(MinecraftServer server, String dimension, String species) {
         Set<String> lost = Data.get(server).gone.get(dimension);
@@ -306,10 +350,11 @@ public final class Sicknesses {
         return e instanceof CreatureEntity c && sickOn(c).isPresent();
     }
 
+    /** The sick creatures out on a planet: only those brought out this session can be, as any other is gone when it loads. */
     static List<CreatureEntity> sick(ServerLevel level, String planetId) {
         List<CreatureEntity> out = new ArrayList<>();
-        for (Entity e : level.getAllEntities())
-            if (e instanceof CreatureEntity c && c.isAlive() && planetId.equals(c.getPersistentData().getString(TAG))) out.add(c);
+        for (UUID u : List.copyOf(ours.get()))
+            if (level.getEntity(u) instanceof CreatureEntity c && c.isAlive() && planetId.equals(c.getPersistentData().getString(TAG))) out.add(c);
         return out;
     }
 
@@ -377,8 +422,8 @@ public final class Sicknesses {
             destroyed(p, k);
             return;
         }
-        String town = k.town();
-        if (!wild(c) || Voyage.town(p).map(t -> !t.id().toString().equals(town)).orElse(true)) return;
+        Set<String> towns = towns(level.getServer(), k);
+        if (!wild(c) || Voyage.town(p).map(t -> !towns.contains(t.id().toString())).orElse(true)) return;
         k = k.harmed();
         d.cases.put(here, k);
         d.setDirty();
@@ -429,7 +474,9 @@ public final class Sicknesses {
         if (town != null && holder.isPresent()) Relations.change(server, Side.town(town.id()), Empire.side(holder.get()), Sickness.STANDING);
         Notify.news(p, Notify.Tone.NEWS, holder.flatMap(Empires::get).isPresent() ? "voyage.sick.cured_empire" : "voyage.sick.cured", name, Sickness.DNA, Money.text(Sickness.PAY),
                 holder.flatMap(Empires::get).map(Empire::name).orElse(""), Sickness.STANDING);
-        if (town != null) Jobs.cured(server, town.id(), c.planet());
+        Set<String> towns = towns(server, c);
+        if (town != null) towns.add(town.id().toString());
+        for (String t : towns) Jobs.cured(server, UUID.fromString(t), c.planet());
     }
 
     // ---- saving ------------------------------------------------------------------------------------------------
@@ -443,6 +490,8 @@ public final class Sicknesses {
         final Map<UUID, Long> lastStart = new LinkedHashMap<>();
         /** The species lost to sickness, by the dimension of the planet they are gone from. */
         final Map<String, Set<String>> gone = new LinkedHashMap<>();
+        /** The towns seen online today, by sick planet: a day counts once all those it is for were. */
+        final Map<String, Set<String>> seenBy = new LinkedHashMap<>();
 
         public static Data get(MinecraftServer server) {
             return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -462,6 +511,9 @@ public final class Sicknesses {
                 e.putInt("Healthy", c.healthy());
                 e.putInt("DaysLeft", c.daysLeft());
                 e.putBoolean("Seen", c.seen());
+                ListTag by = new ListTag();
+                seenBy.getOrDefault(c.planet(), Set.of()).forEach(t -> by.add(net.minecraft.nbt.StringTag.valueOf(t)));
+                e.put("SeenBy", by);
                 l.add(e);
             }
             tag.put("Cases", l);
@@ -485,6 +537,9 @@ public final class Sicknesses {
                 CompoundTag e = (CompoundTag) t;
                 d.cases.put(e.getString("Planet"), new Sickness.Case(e.getString("Planet"), e.getString("Species"), e.getString("Town"), e.getLong("Start"),
                         e.getInt("Destroyed"), e.getInt("Mustered"), e.getInt("Healthy"), e.getInt("DaysLeft"), e.getBoolean("Seen")));
+                Set<String> by = new LinkedHashSet<>();
+                for (Tag s : e.getList("SeenBy", Tag.TAG_STRING)) by.add(s.getAsString());
+                if (!by.isEmpty()) d.seenBy.put(e.getString("Planet"), by);
             }
             CompoundTag last = tag.getCompound("LastStart");
             for (String k : last.getAllKeys()) d.lastStart.put(UUID.fromString(k), last.getLong(k));
@@ -534,6 +589,7 @@ public final class Sicknesses {
         Data d = Data.get(server);
         d.cases.clear();
         d.gone.clear();
+        d.seenBy.clear();
         if (town != null) d.lastStart.remove(town);
         d.setDirty();
         mustered.get().clear();
