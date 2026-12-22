@@ -263,7 +263,7 @@ public final class JournalGuide {
             new Page("ship_inside", "Inside your ship", List.of(
                     "Use a ship's bay door to go inside. In your seat, press [key:inside] to get up, even in flight. Cockpits, cabins, holds, pens, reactors and engine stations are rooms. You hear and feel the ship fly around you.",
                     "Put your own blocks in the rooms: a chest, a bed, a furnace. The walls can't be broken. Machines stop when nobody is inside. Use the helm in the cockpit to fly, or to sit beside a friend who does. Its windows show where you are.",
-                    "Use the door to go out: beside a ship that stands, or to a free seat of one that flies. Sneak and use it to go to the owner's Launch Pad instead.",
+                    "Use the door to go out. High in the air it stays shut, and in space you float outside. Sneak and use it to go to the owner's Launch Pad instead.",
                     "If the ship is wrecked, you are put at the wreck and what your chests held falls there. Your blocks are still in place when it is made again. Clear the rooms before you scrap a ship, and any room that a new design changes.")),
             new Page("docking", "Docking", List.of(
                     "Fit a docking collar to your ship, joined to its rooms. Your friend's ship needs one too. Bring them within 24 blocks of each other, in space or on the ground, and hold still.",

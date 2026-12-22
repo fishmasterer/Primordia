@@ -68,7 +68,9 @@ Not inside: a Town Hall, portals, and a place to wake up (beds and anchors work 
 ## In and out
 
 - **In**: use the bay door, or press I in a seat, also in flight. Whoever may board may go in, also when every seat is taken.
-- **Out**: use the door. Before the door if the ship stands or is being built, or beside it if that is blocked; into a free seat if it flies.
+- **Out**: use the door. Before the door if the ship stands or is being built, or beside it if that is blocked. From a ship that
+  hovers within 6 blocks of the ground you step down onto it. Between the stars, with nobody at the helm, you float out. Otherwise the
+  door stays shut and says to land first. The door never puts anyone in a seat: the helm and the console do that.
 - Sneak and use the door to come out at the pad of the ship's owner instead, so there always is a way out.
 
 ## How it feels to be aboard

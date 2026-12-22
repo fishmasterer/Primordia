@@ -534,7 +534,7 @@ public final class Interiors {
     // ---- out --------------------------------------------------------------------------------------------------
 
     /**
-     * Takes someone out by the door: beside the ship if it stands, to a free seat if it flies. A ship that isn't loaded is
+     * Takes someone out by the door ({@link ShipEntity#out}). High in the air the door stays shut and says so. A ship that isn't loaded is
      * waited for a few seconds, and if it can't be found they come out at its owner's pad.
      *
      * @param home whether they asked to go to the pad whatever the ship does
@@ -560,13 +560,14 @@ public final class Interiors {
         waiting.get().remove(p.getUUID());
         ShipEntity ship = body.get();
         ServerLevel out = (ServerLevel) ship.level();
-        if (ship.onGround() || ship.work() != null) {
-            Vec3 at = ship.step(p);
-            p.teleportTo(out, at.x, at.y, at.z, net.minecraft.util.Mth.wrapDegrees(p.getYRot() + ship.getYRot()), p.getXRot());
-            p.resetFallDistance();
-            return true;
+        Optional<Vec3> at = ship.out(p);
+        if (at.isEmpty()) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.in_air");
+            return false;
         }
-        return toSeat(p, ship, -1);
+        p.teleportTo(out, at.get().x, at.get().y, at.get().z, net.minecraft.util.Mth.wrapDegrees(p.getYRot() + ship.getYRot()), p.getXRot());
+        p.resetFallDistance();
+        return true;
     }
 
     /** Why nobody can sit down in a seat of the ship from inside, as a message: this seat, or any free one with -1. */
@@ -730,7 +731,7 @@ public final class Interiors {
         ShipEntity ship = ship(Voyage.Data.get(p.server), plot).flatMap(r -> Voyage.findBody(p.server, r)).orElse(null);
         boolean home = p.isSecondaryUseActive();
         Optional<String> no = switch (piece) {
-            case DOOR -> home || ship == null || ship.onGround() || ship.work() != null ? Optional.empty() : noSeat(ship, -1);
+            case DOOR -> home || ship == null || ship.out(p).isPresent() ? Optional.empty() : Optional.of("voyage.inside.in_air");
             case HATCH -> Docking.shut(p, plot);
             default -> ship == null ? Optional.of("voyage.inside.no_answer")
                     : seatFor(p, ship, piece).isEmpty() ? Optional.of("") : Optional.empty();

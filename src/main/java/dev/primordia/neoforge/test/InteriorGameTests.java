@@ -131,9 +131,18 @@ public class InteriorGameTests {
             double off = p.position().distanceTo(new Vec3(corner.x() + helm.x(), corner.y() + Math.floor(helm.y()), corner.z() + helm.z()));
             helper.assertTrue(off < 1.1 && rooms(p).noCollision(p), "They stand up behind the pilot's seat: " + off);
             helper.assertTrue(((ChestBlockEntity) in.getBlockEntity(spot(p, plot))).getItem(0).getCount() == 5, "To what was left there");
-            helper.assertTrue(Interiors.leave(p, false), "And out");
+            // Low over the ground the door leads down to it, never to a seat.
+            s.setPos(s.getX(), s.getY() + 4, s.getZ());
+            s.setOnGround(false);
+            helper.assertTrue(Interiors.leave(p, false) && p.level() == y.level, "And out");
             Jumps.forTestsRemountNow(p.server);
-            helper.assertTrue(p.getVehicle() == s, "Into a seat");
+            helper.assertTrue(!p.isPassenger() && y.level.noCollision(p) && !y.level.noCollision(p, p.getBoundingBox().move(0, -0.1, 0)), "Standing on something, not in the air: " + (p.getY() - s.getY()));
+            // High up it stays shut, and the helm still leads to the seat.
+            s.setPos(s.getX(), s.getY() + 30, s.getZ());
+            helper.assertTrue(p.startRiding(s, true) && Interiors.enter(p, s) && !Interiors.leave(p, false) && inside(p, plot), "Shut in the air");
+            Interiors.forTestsUse(p, Rooms.Piece.HELM);
+            Jumps.forTestsRemountNow(p.server);
+            helper.assertTrue(p.getVehicle() == s, "The helm is the way to the seat");
 
             Interiors.enter(p, s);
             for (int i = 0; i < s.stats().seats(); i++) helper.assertTrue(TestPlayers.mock(helper).startRiding(s, true), "Every seat is taken");
@@ -217,10 +226,9 @@ public class InteriorGameTests {
         int plot = record(p).plot();
         helper.assertTrue(Jumps.carry(p, y.ship, end, new Vec3(0.5, 120, 0.5), 0, 0, 0).isPresent(), "Off to another world");
         helper.assertTrue(inside(friend, plot), "The friend is still inside");
-        boolean[] asked = {false};
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(p.getVehicle() instanceof ShipEntity s && s.level() == end, "The owner sits there"))
-                .thenExecute(() -> asked[0] = Interiors.leave(friend, false))
-                .thenWaitUntil(() -> helper.assertTrue(friend.getVehicle() != null && friend.getVehicle() == p.getVehicle(), "The friend comes out where the ship is"))
+                .thenExecute(() -> Interiors.forTestsUse(friend, Rooms.Piece.HELM))
+                .thenWaitUntil(() -> helper.assertTrue(friend.getVehicle() != null && friend.getVehicle() == p.getVehicle(), "The friend sits down where the ship is"))
                 .thenExecute(() -> {
                     var s = (ShipEntity) p.getVehicle();
                     s.ejectPassengers();

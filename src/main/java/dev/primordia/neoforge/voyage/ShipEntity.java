@@ -715,18 +715,25 @@ public class ShipEntity extends LivingEntity {
     /** Off a ship that stands on the ground, you step out beside it; the ship may be five blocks high. */
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity e) {
-        if (onGround()) for (int turn : new int[]{90, -90, 180, 0}) {
-            double out = (turn % 180 == 0 ? model.frame().hl() : model.frame().hw()) + 0.8;
-            Vec3 stand = stand(e, position().add(new Vec3(0, 0, out).yRot(-(getYRot() + turn) * net.minecraft.util.Mth.DEG_TO_RAD)));
-            if (stand != null) return stand;
-        }
-        return super.getDismountLocationForPassenger(e);
+        Vec3 stand = onGround() ? beside(e, 3) : null;
+        return stand != null ? stand : super.getDismountLocationForPassenger(e);
     }
 
-    /** Where someone can stand at this place beside the ship, or null. */
+    /** Where someone can stand on one of the ship's sides, or null. */
     @Nullable
-    private Vec3 stand(LivingEntity e, Vec3 at) {
-        for (int dy = 1; dy >= -3; dy--) {
+    private Vec3 beside(LivingEntity e, int down) {
+        for (int turn : new int[]{90, -90, 180, 0}) {
+            double out = (turn % 180 == 0 ? model.frame().hl() : model.frame().hw()) + 0.8;
+            Vec3 stand = stand(e, position().add(new Vec3(0, 0, out).yRot(-(getYRot() + turn) * net.minecraft.util.Mth.DEG_TO_RAD)), down);
+            if (stand != null) return stand;
+        }
+        return null;
+    }
+
+    /** Where someone can stand at this place beside the ship, on ground at most this far under it, or null. */
+    @Nullable
+    private Vec3 stand(LivingEntity e, Vec3 at, int down) {
+        for (int dy = 1; dy >= -down; dy--) {
             net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.containing(at.x, getY() + dy, at.z);
             double floor = level().getBlockFloorHeight(pos);
             if (!net.minecraft.world.entity.vehicle.DismountHelper.isBlockFloorValid(floor)) continue;
@@ -740,9 +747,28 @@ public class ShipEntity extends LivingEntity {
         return null;
     }
 
+    /** Ground this far under a ship that hovers is near enough to step down to. */
+    private static final int STEP_DOWN = 6;
+
+    /**
+     * Where someone who comes out by the bay door goes: onto the ground, also from a ship that hovers low, or out to float by a
+     * ship that hangs still between the stars. Empty when it is high up or someone is flying it: then the door stays shut.
+     */
+    java.util.Optional<Vec3> out(LivingEntity e) {
+        if (onGround() || work() != null) return java.util.Optional.of(step(e));
+        if (getControllingPassenger() != null) return java.util.Optional.empty();
+        java.util.Optional<Vec3[]> door = opening(ModuleKind.BAY_DOOR);
+        if (Deep.is(level())) return java.util.Optional.of(door.map(d -> d[0].add(d[1].subtract(d[0]).normalize().scale(1.5))).orElseGet(() -> getDismountLocationForPassenger(e)));
+        if (door.isPresent()) {
+            Vec3 at = stand(e, door.get()[0].add(door.get()[1].subtract(door.get()[0]).normalize().scale(0.9)), STEP_DOWN);
+            if (at != null) return java.util.Optional.of(at);
+        }
+        return java.util.Optional.ofNullable(beside(e, STEP_DOWN));
+    }
+
     /** Where someone who comes out by the bay door of a ship on the ground stands: before it, or beside the ship if that is blocked. */
     Vec3 step(LivingEntity e) {
-        Vec3 before = opening(ModuleKind.BAY_DOOR).map(d -> stand(e, d[0].add(d[1].subtract(d[0]).normalize().scale(0.9)))).orElse(null);
+        Vec3 before = opening(ModuleKind.BAY_DOOR).map(d -> stand(e, d[0].add(d[1].subtract(d[0]).normalize().scale(0.9)), 3)).orElse(null);
         return before != null ? before : getDismountLocationForPassenger(e);
     }
 
