@@ -2150,7 +2150,11 @@ public class CreatureEntity extends TamableAnimal {
         // A dash dodges hits from mobs and players for a moment, as the player's Dash does.
         if (!level().isClientSide && source.getEntity() != null && moves.isDodging()
                 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
-        if (!level().isClientSide && packFight.stops(source)) return false; // braced for it
+        if (!level().isClientSide) {
+            double lands = packFight.braced(source);
+            if (lands <= 0) return false;
+            amount *= (float) lands;
+        }
         // Where the hit came from: armoured sides take less, the soft side more, and a spent or stunned creature
         // is open, guards off. Each has its own sound so you learn a body by fighting it.
         if (!level().isClientSide && source.getEntity() instanceof ServerPlayer striker

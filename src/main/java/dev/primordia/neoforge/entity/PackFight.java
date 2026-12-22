@@ -76,7 +76,7 @@ public final class PackFight {
         LivingEntity t = wild.combat().attackingTarget();
         double yaw = t == null ? wild.getYRot() : aim(wild, t, k);
         boolean inside = Math.abs(c.getY() - wild.getY()) < 3 && PackAnswers.inside(k, yaw, c.getX() - wild.getX(), c.getZ() - wild.getZ(), r, own);
-        Answer a = PackAnswers.answer(k, target, inside, build, now() - answeredAt >= PackAnswers.every(c.bond.tier()));
+        Answer a = PackAnswers.answer(k, target, inside, build, tooBig(wild), now() - answeredAt >= PackAnswers.every(c.bond.tier()));
         if (a == Answer.NONE) return;
         attacker = wild;
         answer = a;
@@ -135,10 +135,10 @@ public final class PackFight {
                 c.getNavigation().moveTo(by.getX() + to[0], c.getY(), by.getZ() + to[1], 1.4);
             }
             case SIDESTEP -> {
-                // Across the way it strikes, to the side it is already nearer; straight away from a ring.
+                // Across the way it strikes, to a side with ground to land on; straight away from a ring.
                 double yaw = Math.toRadians(MoveRules.yawToward(c.getX() - by.getX(), c.getZ() - by.getZ()));
                 Vec3 out = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw)), side = new Vec3(Math.cos(yaw), 0, Math.sin(yaw));
-                Vec3 dir = MoveRules.shape(k).area() == MoveRules.Area.RING ? out : (c.getId() & 1) == 0 ? side : side.scale(-1);
+                Vec3 dir = MoveRules.shape(k).area() == MoveRules.Area.RING ? out : side(side);
                 c.moves().sidestep(build.step(), dir, PackAnswers.untouchable(build.step(), k));
                 forget();
             }
@@ -154,19 +154,33 @@ public final class PackFight {
         }
     }
 
+    /** This side or the other: each creature has one it likes better, and takes the other if that one ends in a drop or a wall. */
+    private Vec3 side(Vec3 one) {
+        Vec3 likes = (c.getId() & 1) == 0 ? one : one.scale(-1), other = likes.scale(-1);
+        return lands(likes) || !lands(other) ? likes : other;
+    }
+
+    private boolean lands(Vec3 dir) {
+        return !c.moves().dropAhead(dir) && c.level().noCollision(c, c.getBoundingBox().inflate(-0.05).move(dir.scale(1.5)).move(0, 0.6, 0));
+    }
+
     private static double[] away(double dx, double dz, double distance) {
         double d = Math.max(1e-3, Math.hypot(dx, dz));
         return new double[] {dx / d * distance, dz / d * distance};
     }
 
-    /** A hit from the creature it is braced against: stopped, if it comes from a side the brace covers. */
-    boolean stops(DamageSource source) {
+    private boolean tooBig(CreatureEntity by) { return EvadeRules.tooBig(by.getBbHeight(), c.getBbHeight()); }
+
+    /** The share of this hit that lands: less than 1 from the creature it is braced against, on a side the brace covers. */
+    double braced(DamageSource source) {
         if (now() > braceUntil || source.getEntity() == null || source.getEntity() != attacker || source.getDirectEntity() == null
-                || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !MoveRules.shape(attacker.combat().kind()).blockable()) return false;
-        if (!build.covers(MoveRules.yawToward(attacker.getX() - c.getX(), attacker.getZ() - c.getZ()) - c.yBodyRot)) return false;
+                || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) ) return 1;
+        if (!build.covers(MoveRules.yawToward(attacker.getX() - c.getX(), attacker.getZ() - c.getZ()) - c.yBodyRot)) return 1;
+        double lands = PackAnswers.braced(attacker.combat().kind(), build, tooBig(attacker));
+        if (lands >= 1) return 1;
         c.playSound(PrimordiaSounds.BRACE.get(), 0.8f, 0.9f);
         ((ServerLevel) c.level()).sendParticles(ParticleTypes.CRIT, c.getX(), c.getY(0.6), c.getZ(), 6, 0.3, 0.2, 0.3, 0.1);
-        return true;
+        return lands;
     }
 
     // ---- places ---------------------------------------------------------------------------------------------

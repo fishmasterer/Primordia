@@ -45,14 +45,20 @@ public final class PackAnswers {
     /**
      * @param target the move is aimed at it
      * @param inside it stands in the move's shape
+     * @param big    the attacker is {@link EvadeRules#tooBig} for it
      * @param ready  its last answer is long enough ago
      */
-    public static Answer answer(Kind k, boolean target, boolean inside, Build body, boolean ready) {
+    public static Answer answer(Kind k, boolean target, boolean inside, Build body, boolean big, boolean ready) {
         if (!target) return MoveRules.wide(k) && inside ? Answer.STEP_OUT : Answer.NONE;
         if (!ready || k == Kind.ROAR) return Answer.NONE; // a roar is all round and does no harm
         if (body.step() != EvadeRules.Step.SIDESTEP && body.step() != EvadeRules.Step.HEAVY) return Answer.SIDESTEP;
         if (!body.armoured() && !body.sturdy()) return Answer.BACK_AWAY;
-        return MoveRules.shape(k).blockable() ? Answer.BRACE : Answer.STEP_OUT;
+        return braced(k, body, big) < 1 ? Answer.BRACE : Answer.STEP_OUT;
+    }
+
+    /** The share of a hit that gets through its brace: the player's rule for the same body, with the stamina to spare. */
+    public static double braced(Kind k, Build body, boolean big) {
+        return EvadeRules.meet(k, big, false, body, Double.MAX_VALUE, false).damage();
     }
 
     /** Whether a move aimed along {@code yawDeg} would catch a body at {@code (dx, dz)} from it; a charge clears its whole lane. */

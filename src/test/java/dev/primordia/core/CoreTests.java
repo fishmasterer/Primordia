@@ -1248,17 +1248,21 @@ public final class CoreTests {
         Build fast = new Build(Step.DASH, false, false, false, false, false, false, false);
         Build stout = new Build(Step.HEAVY, false, false, false, true, false, false, false);
         Build shell = new Build(Step.SIDESTEP, true, true, true, false, false, false, false);
-        check("a bystander walks out of a wide move", PackAnswers.answer(Kind.GORE_SWEEP, false, true, shell, false) == Answer.STEP_OUT);
-        check("but not out of a bite meant for another", PackAnswers.answer(Kind.SNAP, false, true, plain, true) == Answer.NONE);
-        check("and not when it isn't in it", PackAnswers.answer(Kind.STOMP, false, false, plain, true) == Answer.NONE);
-        check("fast legs sidestep, red or white", PackAnswers.answer(Kind.STOMP, true, true, fast, true) == Answer.SIDESTEP
-                && PackAnswers.answer(Kind.SNAP, true, true, fast, true) == Answer.SIDESTEP);
-        check("shells and stout legs brace a white hit", PackAnswers.answer(Kind.CRUNCH, true, true, shell, true) == Answer.BRACE
-                && PackAnswers.answer(Kind.CRUNCH, true, true, stout, true) == Answer.BRACE);
-        check("and walk out of a red one", PackAnswers.answer(Kind.STOMP, true, true, shell, true) == Answer.STEP_OUT
-                && PackAnswers.answer(Kind.CHARGE, true, true, stout, true) == Answer.STEP_OUT);
-        check("any other body backs away", PackAnswers.answer(Kind.CRUNCH, true, true, plain, true) == Answer.BACK_AWAY);
-        check("not again too soon", PackAnswers.answer(Kind.CRUNCH, true, true, shell, false) == Answer.NONE);
+        check("a bystander walks out of a wide move", PackAnswers.answer(Kind.GORE_SWEEP, false, true, shell, false, false) == Answer.STEP_OUT);
+        check("but not out of a bite meant for another", PackAnswers.answer(Kind.SNAP, false, true, plain, false, true) == Answer.NONE);
+        check("and not when it isn't in it", PackAnswers.answer(Kind.STOMP, false, false, plain, false, true) == Answer.NONE);
+        check("fast legs sidestep, red or white", PackAnswers.answer(Kind.STOMP, true, true, fast, false, true) == Answer.SIDESTEP
+                && PackAnswers.answer(Kind.SNAP, true, true, fast, false, true) == Answer.SIDESTEP);
+        check("shells and stout legs brace a white hit", PackAnswers.answer(Kind.CRUNCH, true, true, shell, false, true) == Answer.BRACE
+                && PackAnswers.answer(Kind.CRUNCH, true, true, stout, false, true) == Answer.BRACE);
+        check("and walk out of a red one", PackAnswers.answer(Kind.STOMP, true, true, shell, false, true) == Answer.STEP_OUT
+                && PackAnswers.answer(Kind.CHARGE, true, true, stout, false, true) == Answer.STEP_OUT);
+        check("its brace is the player's: size and armour count", PackAnswers.braced(Kind.CRUNCH, shell, false) == 0
+                && PackAnswers.braced(Kind.CRUNCH, stout, false) == 0.5 && PackAnswers.braced(Kind.SNAP, stout, true) == 0.5
+                && PackAnswers.braced(Kind.SNAP, shell, true) == 0 && PackAnswers.braced(Kind.CRUNCH, shell, true) == 1);
+        check("and it walks out of what is too big to brace", PackAnswers.answer(Kind.CRUNCH, true, true, shell, true, true) == Answer.STEP_OUT);
+        check("any other body backs away", PackAnswers.answer(Kind.CRUNCH, true, true, plain, false, true) == Answer.BACK_AWAY);
+        check("not again too soon", PackAnswers.answer(Kind.CRUNCH, true, true, shell, false, false) == Answer.NONE);
         check("every 8 s, 6 from Trusted, 4 at Devoted", PackAnswers.every(dev.primordia.core.companion.Bond.Tier.WARY) == 160
                 && PackAnswers.every(dev.primordia.core.companion.Bond.Tier.FAMILIAR) == 160 && PackAnswers.every(dev.primordia.core.companion.Bond.Tier.TRUSTED) == 120
                 && PackAnswers.every(dev.primordia.core.companion.Bond.Tier.LOYAL) == 120 && PackAnswers.every(dev.primordia.core.companion.Bond.Tier.DEVOTED) == 80);

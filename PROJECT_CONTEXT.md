@@ -87,7 +87,7 @@ recap card at each stage change.
   abilities and family, so a new part needs no code. `relaxedFights` also takes 30% off the cost.
 - The pack in a fight (`neoforge/entity/PackFight`, one per creature): a wild wind-up (`CombatState.tell`) tells every pack
   creature within 16 blocks, and each picks an answer (`core/companion/PackAnswers`, run by `AnswerGoal`): out of a wide
-  move's shape, a sidestep, a brace, or backing away. The one aimed at answers once every 8 s, 6 or 4 by bond. Around
+  move's shape, a sidestep, a brace (by the player's own `EvadeRules.meet`, stamina aside), or backing away. The one aimed at answers once every 8 s, 6 or 4 by bond. Around
   alphas, giants and apexes only, `PlaceGoal` holds the places of `core/companion/PackPlaces`, by `Might.word`.
 - Rig space: +z forward, +y up, +x the creature's right; the renderer mirrors x.
 - Save versioning (stage foundation): every player attachment (form, evolution, journal, nest progress) carries
