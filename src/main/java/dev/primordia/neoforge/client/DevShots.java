@@ -185,6 +185,10 @@ public final class DevShots {
             }
             case 598 -> shot(mc, "after-8b-creatures-tab");
             case 600 -> mc.setScreen(new TeamScreen());
+            case 615 -> TeamScreen.accept(new dev.primordia.neoforge.network.TeamInfoPayload("Pebble Pack", java.util.List.of(
+                    new dev.primordia.neoforge.network.TeamInfoPayload.Member(mc.player.getUUID(), mc.player.getGameProfile().getName(), 1, "You", false, true, true),
+                    new dev.primordia.neoforge.network.TeamInfoPayload.Member(java.util.UUID.nameUUIDFromBytes("mate".getBytes()), "Teammate", 1, "53 blocks SE", false, false, false)),
+                    8, false, true)); // as its leader, whose name box sits above the list
             case 635 -> shot(mc, "after-9-team-screen");
             case 640 -> ClientForms.self().ifPresent(f -> mc.setScreen(new dev.primordia.neoforge.client.editor.EditorScreen(mc.player, f.genome)));
             case 685 -> shot(mc, "after-10-editor");
@@ -204,9 +208,30 @@ public final class DevShots {
                 c.sendCommand("tp @s 10.5 -58.6 11.5 facing 6.5 -58.8 6.5");
             }
             case 740 -> shot(mc, "after-12-camp-totem");
-            case 750 -> mc.stop();
+            case 745 -> mc.setScreen(new HatchChoiceScreen(new dev.primordia.neoforge.network.OpenHatchChoicePayload(
+                    net.minecraft.core.BlockPos.ZERO, false, "hatch.sea.water_at|188|north-west")));
+            case 765 -> shot(mc, "after-13-hatch-choice");
+            case 770 -> mc.setScreen(new dev.primordia.neoforge.client.editor.EditorScreen(mc.player, wearing("mammoth_tusks", "mammoth_pelt", "mammoth_pillars")));
+            case 800 -> shot(mc, "after-14-mammoth-parts");
+            case 805 -> mc.setScreen(new dev.primordia.neoforge.client.editor.EditorScreen(mc.player, wearing("abyssal_jaws", "abyssal_hide", "abyssal_paddles")));
+            case 835 -> shot(mc, "after-15-abyssal-parts");
+            case 840 -> mc.stop();
             default -> { }
         }
+    }
+
+    /** A plain body in one part family: its mouth, its body cover and its legs. */
+    private static dev.primordia.core.genome.Genome wearing(String mouth, String cover, String leg) {
+        var zero = dev.primordia.core.anim.Vec3.ZERO;
+        return new dev.primordia.core.genome.Genome(dev.primordia.core.genome.Genome.CURRENT_FORMAT, java.util.UUID.nameUUIDFromBytes(cover.getBytes()), "Sample",
+                java.util.UUID.nameUUIDFromBytes("shots".getBytes()), java.util.List.of(new dev.primordia.core.genome.SpineSegment(0, 0.15, 0),
+                        new dev.primordia.core.genome.SpineSegment(0.5, 0.4, -5), new dev.primordia.core.genome.SpineSegment(1, 0.28, 10)), 1.7, java.util.List.of(
+                new dev.primordia.core.genome.PartPlacement("primordia:" + leg, 0.25, 90, zero, 1, true),
+                new dev.primordia.core.genome.PartPlacement("primordia:" + leg, 0.7, 90, zero, 1, true),
+                new dev.primordia.core.genome.PartPlacement("primordia:" + mouth, 1, 0, zero, 1, false),
+                new dev.primordia.core.genome.PartPlacement("primordia:eyes_basic", 0.95, 30, zero, 1, true),
+                new dev.primordia.core.genome.PartPlacement("primordia:" + cover, 0.5, 0, zero, 1, false)),
+                dev.primordia.core.genome.Paint.DEFAULT, 1, 0);
     }
 
     /** Sample creatures for the Nest screens' shots, all in the player's own body. */
