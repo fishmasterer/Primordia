@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["WWW", "SSS"],
+  "key": { "W": { "item": "minecraft:wheat" }, "S": { "item": "minecraft:stick" } },
+  "result": { "id": "primordia:straw_bed", "count": 1 }
+}

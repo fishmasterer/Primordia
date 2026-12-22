@@ -70,6 +70,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Resident | A creature living around one of your Nests, roaming its radius | |
 | Role | What a resident works at: Guard, Hauler, Gatherer, Hunter, Builder, Scout or Healer; the Nest's level opens them (a tribe's are jobs) | profession, task |
 | Nest store | The Nest's own item slots on its Stores tab; the food store beside it is a gauge | inventory, warehouse |
+| Needs | A Nest's Food, Beds and Safety | mood, happiness |
+| Thriving | A Nest whose three needs were all met at dawn: its residents work a quarter faster that day | bonus, buff |
 | Work pips | One to three marks for how good a body is at a role | stars, skill level |
 | Auto | Nest residents without a pinned role share out what the Nest lacks | |
 | Nest level | 1 to 5, bought at the Nest (Grow Nest) with DNA and vanilla materials; sets how many live there and how far they roam. Each evolution level unlocks one | tier, upgrade |

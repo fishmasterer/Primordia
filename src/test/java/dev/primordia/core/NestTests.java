@@ -32,13 +32,14 @@ public final class NestTests {
         check("level 5 holds 6 and roams 48", dev.primordia.core.nest.NestLevels.residents(5) == 6 && dev.primordia.core.nest.NestLevels.radius(5) == 48);
         check("level 1 is free", dev.primordia.core.nest.NestLevels.dna(1) == 0 && dev.primordia.core.nest.NestLevels.items(1).isEmpty());
         check("level 2 costs 50 DNA, logs and wheat", dev.primordia.core.nest.NestLevels.dna(2) == 50 && dev.primordia.core.nest.NestLevels.items(2).size() == 2);
-        check("max can't go up", dev.primordia.core.nest.NestLevels.refusal(5, 5, true, 5, 999, true).equals("nest.level.max"));
-        check("needs the evolution level", dev.primordia.core.nest.NestLevels.refusal(1, 1, true, 1, 999, true).equals("nest.level.evolve"));
-        check("an outpost stays a level below home", dev.primordia.core.nest.NestLevels.refusal(2, 5, false, 3, 999, true).equals("nest.level.outpost")
-                && dev.primordia.core.nest.NestLevels.refusal(1, 5, false, 3, 999, true).isEmpty());
-        check("needs the DNA", dev.primordia.core.nest.NestLevels.refusal(1, 2, true, 1, 49, true).equals("nest.level.dna"));
-        check("needs the items", dev.primordia.core.nest.NestLevels.refusal(1, 2, true, 1, 50, false).equals("nest.level.items"));
-        check("home can go up", dev.primordia.core.nest.NestLevels.refusal(1, 2, true, 1, 50, true).isEmpty());
+        check("max can't go up", dev.primordia.core.nest.NestLevels.refusal(5, 5, true, 5, true, 999, true).equals("nest.level.max"));
+        check("needs the evolution level", dev.primordia.core.nest.NestLevels.refusal(1, 1, true, 1, true, 999, true).equals("nest.level.evolve"));
+        check("an outpost stays a level below home", dev.primordia.core.nest.NestLevels.refusal(2, 5, false, 3, true, 999, true).equals("nest.level.outpost")
+                && dev.primordia.core.nest.NestLevels.refusal(1, 5, false, 3, true, 999, true).isEmpty());
+        check("needs the goals before the cost", dev.primordia.core.nest.NestLevels.refusal(1, 2, true, 1, false, 0, false).equals("nest.level.goals"));
+        check("needs the DNA", dev.primordia.core.nest.NestLevels.refusal(1, 2, true, 1, true, 49, true).equals("nest.level.dna"));
+        check("needs the items", dev.primordia.core.nest.NestLevels.refusal(1, 2, true, 1, true, 50, false).equals("nest.level.items"));
+        check("home can go up", dev.primordia.core.nest.NestLevels.refusal(1, 2, true, 1, true, 50, true).isEmpty());
         check("an old Nest starts at its owner's level", dev.primordia.core.nest.NestLevels.startingLevel(3, 0, 0) == 3);
         check("never below its residents", dev.primordia.core.nest.NestLevels.startingLevel(1, 5, 0) == 4
                 && dev.primordia.core.nest.NestLevels.startingLevel(1, 5, 2) == 2 && dev.primordia.core.nest.NestLevels.startingLevel(9, 0, 0) == 5);

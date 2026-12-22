@@ -136,6 +136,15 @@ public class NestBlockEntity extends BlockEntity {
     public void setNestLevel(int level) {
         nestLevel = dev.primordia.core.nest.NestLevels.clamp(level);
         setChanged();
+        showLevel();
+    }
+
+    /** The block looks its level ({@link NestBlock#LEVEL}); clients read the ground's size from it too. */
+    private void showLevel() {
+        if (level == null || level.isClientSide) return;
+        BlockState s = level.getBlockState(worldPosition);
+        if (s.hasProperty(NestBlock.LEVEL) && s.getValue(NestBlock.LEVEL) != nestLevel())
+            level.setBlock(worldPosition, s.setValue(NestBlock.LEVEL, nestLevel()), net.minecraft.world.level.block.Block.UPDATE_ALL);
     }
 
     /** True if a Totem stands on this Nest: it is its tribe's camp (Nest levels design, step 4). */
@@ -266,6 +275,7 @@ public class NestBlockEntity extends BlockEntity {
         // A camp from before the Nest grew into the Totem's foot catches up (and a lone Nest drops it).
         if (level.getGameTime() % CARE_INTERVAL == 0 && state.hasProperty(NestBlock.CAMP) && state.getValue(NestBlock.CAMP) != NestBlock.totemAbove(level, pos))
             level.setBlock(pos, state.setValue(NestBlock.CAMP, !state.getValue(NestBlock.CAMP)), net.minecraft.world.level.block.Block.UPDATE_ALL);
+        if (level.getGameTime() % CARE_INTERVAL == 0) nest.showLevel(); // a Nest from before levels had looks
         if (!nest.herd.isEmpty() && nest.owner != null) nest.moveHerdToStorage();
         if (nest.nestLevel == 0 && nest.owner != null && level.getGameTime() % 20 == 0
                 && level.getServer() != null && level.getServer().getPlayerList().getPlayer(nest.owner) instanceof ServerPlayer o) {
