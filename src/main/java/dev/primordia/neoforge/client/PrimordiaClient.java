@@ -46,6 +46,7 @@ public final class PrimordiaClient {
         event.registerEntityRenderer(Primordia.QUILL.get(), QuillRenderer::new);
         event.registerEntityRenderer(Primordia.ACID.get(), c -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(c, 1.4f, true));
         event.registerEntityRenderer(Primordia.DRIFT_MORSEL.get(), ctx -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(ctx, 0.12f, true));
+        event.registerBlockEntityRenderer(dev.primordia.neoforge.voyage.Interiors.PANEL.get(), PanelRenderer::new);
         event.registerBlockEntityRenderer(dev.primordia.neoforge.goods.Goods.BARTER_STUMP_ENTITY.get(), BarterStumpRenderer::new);
         event.registerBlockEntityRenderer(dev.primordia.neoforge.remains.Remains.TROPHY_RACK_ENTITY.get(), TrophyRackRenderer::new);
     }

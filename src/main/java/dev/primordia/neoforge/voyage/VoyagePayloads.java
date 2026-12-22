@@ -226,11 +226,13 @@ public final class VoyagePayloads {
      * @param hit    the share of the hull lost since the last of these
      * @param rain   how hard it rains on it, 0 to 1
      * @param time   the time of day there, also where the sun stands still
+     * @param hull   the share of its hull it has left, and {@code tank} that of its energy
+     * @param at     the name of the place it is at, or nothing for the dark between stars or the home world
      * @param look   the kind of sky that world has, as its dimension type names it
      * @param sky    the colour of its sky by day, and {@code fog} that of its haze
      */
     public record Ride(ResourceLocation dim, double x, double y, double z, float yaw, float full, int flags,
-                       int warp, int of, float hit, float rain, float thunder, long time, ResourceLocation look, int sky, int fog) implements CustomPacketPayload {
+                       int warp, int of, float hit, float hull, float tank, String at, float rain, float thunder, long time, ResourceLocation look, int sky, int fog) implements CustomPacketPayload {
         public static final int GROUND = 1, SPACE = 2, DOCKED = 4, BOOST = 8, PILOT = 16;
         public static final Type<Ride> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_ride"));
         public static final StreamCodec<ByteBuf, Ride> STREAM_CODEC = StreamCodec.of((b, r) -> {
@@ -240,13 +242,15 @@ public final class VoyagePayloads {
             b.writeByte(r.flags);
             ByteBufCodecs.VAR_INT.encode(b, r.warp);
             ByteBufCodecs.VAR_INT.encode(b, r.of);
-            for (float f : new float[]{r.hit, r.rain, r.thunder}) b.writeFloat(f);
+            b.writeFloat(r.hit).writeFloat(r.hull).writeFloat(r.tank);
+            ByteBufCodecs.STRING_UTF8.encode(b, r.at);
+            b.writeFloat(r.rain).writeFloat(r.thunder);
             b.writeLong(r.time);
             ResourceLocation.STREAM_CODEC.encode(b, r.look);
             b.writeInt(r.sky).writeInt(r.fog);
         }, b -> new Ride(ResourceLocation.STREAM_CODEC.decode(b), b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readFloat(),
                 b.readByte(), ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), b.readFloat(), b.readFloat(), b.readFloat(),
-                b.readLong(), ResourceLocation.STREAM_CODEC.decode(b), b.readInt(), b.readInt()));
+                ByteBufCodecs.STRING_UTF8.decode(b), b.readFloat(), b.readFloat(), b.readLong(), ResourceLocation.STREAM_CODEC.decode(b), b.readInt(), b.readInt()));
 
         public boolean is(int flag) {
             return (flags & flag) != 0;

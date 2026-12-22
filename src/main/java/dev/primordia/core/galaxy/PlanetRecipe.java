@@ -74,8 +74,24 @@ public record PlanetRecipe(PlanetId id, String name, long seed, String archetype
      * @param family  its part family's id ({@link PlanetFamily}); empty where nothing lives
      * @param species how many species there are
      * @param apex    whether an apex rules them, at {@code lairX}, {@code lairZ}
+     * @param homes   where they live: the regions of its ground, 0 being its own, that have creatures of their own
+     *                ({@link dev.primordia.core.wild.PlanetNatives}). Empty on a planet from before creatures had home
+     *                regions, whose few live all over it
      */
-    public record Life(String family, int species, boolean apex, int lairX, int lairZ) {
+    public record Life(String family, int species, boolean apex, int lairX, int lairZ, List<Integer> homes) {
+        public Life {
+            homes = List.copyOf(homes);
+        }
+
+        public Life(String family, int species, boolean apex, int lairX, int lairZ) {
+            this(family, species, apex, lairX, lairZ, List.of());
+        }
+
+        /** The same family and apex, with creatures at home in these regions. */
+        public Life at(List<Integer> homes) {
+            return new Life(family, dev.primordia.core.wild.PlanetNatives.of(0, 1, homes).size(), apex, lairX, lairZ, homes);
+        }
+
         public static final Life NONE = new Life("", 0, false, 0, 0);
 
         public boolean isNone() {

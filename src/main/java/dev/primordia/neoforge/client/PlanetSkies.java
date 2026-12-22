@@ -14,9 +14,9 @@ import net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent;
 
 /**
  * Each generated planet's own sky, fog and water. Those colours belong to a biome, and a biome is learned at login and
- * shared by many planets. A client is only ever in one world, though, and a generated planet is one biome all over, so
- * on arrival this client's copy of that biome is given the planet's colours. Everything that asks the biome then
- * follows, the game's own renderer and a replacement like Sodium alike.
+ * shared by many planets. A client is only ever in one world, though, so on arrival this client's copies of the
+ * planet's biomes, one for each of its regions, are given its colours. Everything that asks a biome then follows, the
+ * game's own renderer and a replacement like Sodium alike, and the game blends one region's air into the next.
  */
 @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 public final class PlanetSkies {
@@ -43,13 +43,16 @@ public final class PlanetSkies {
     public static void arrive(PlanetAir msg) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || !mc.level.dimension().location().equals(msg.dimension())) return;
-        Biome biome = mc.level.registryAccess().registryOrThrow(Registries.BIOME).get(msg.biome());
-        if (biome == null) return;
-        var look = biome.getSpecialEffects(); // changed in place: NeoForge keeps the biome's own field to itself
-        look.skyColor = msg.sky().sky();
-        look.fogColor = msg.sky().fog();
-        look.waterColor = msg.sky().water();
-        look.waterFogColor = msg.sky().waterFog();
+        var biomes = mc.level.registryAccess().registryOrThrow(Registries.BIOME);
+        for (PlanetAir.Region region : msg.regions()) {
+            Biome biome = biomes.get(region.biome());
+            if (biome == null) continue;
+            var look = biome.getSpecialEffects(); // changed in place: NeoForge keeps the biome's own field to itself
+            look.skyColor = region.sky().sky();
+            look.fogColor = region.sky().fog();
+            look.waterColor = region.sky().water();
+            look.waterFogColor = region.sky().waterFog();
+        }
         mc.level.clearTintCaches(); // sent before the first chunks, so nothing is drawn in the old colours yet
     }
 }

@@ -11,6 +11,7 @@ import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.claim.Claims;
 import dev.primordia.neoforge.util.ServerScoped;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
+import dev.primordia.neoforge.worldgen.PlanetLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
@@ -236,12 +237,18 @@ public final class TerraChunks {
     }
 
     /** What a planet's chunks are to become, worked out once for a batch of them. */
-    private record Planned(String planet, long seed, TerraLook look, int level, int climate, List<int[]> vents, List<Outpost> colonies) {
+    private record Planned(String planet, long seed, TerraLook look, int level, int climate, List<int[]> vents, List<Outpost> colonies, java.util.Set<Block> own) {
         static Planned of(ServerLevel level, String id) {
             MinecraftServer server = level.getServer();
             Climates.World w = Voyage.Data.get(server).climates.get(id);
             return new Planned(id, Climates.seed(server, id), Climates.look(server, id), w == null ? 0 : w.stage.ordinal(),
-                    w == null || w.climate == null ? 0 : w.climate.resting() > 0 ? 1 : w.climate.level(), Climates.vents(server, id), Climates.colonies(server, id));
+                    w == null || w.climate == null ? 0 : w.climate.resting() > 0 ? 1 : w.climate.level(), Climates.vents(server, id), Climates.colonies(server, id),
+                    level instanceof PlanetLevel planet ? planet.ownGround() : java.util.Set.of());
+        }
+
+        /** Ground this planet is made of: what any may be, and on a generated one whatever its own recipe lays. */
+        boolean ground(BlockState s) {
+            return natural(s) || own.contains(s.getBlock());
         }
 
         /** Soil forms in a colony's land as soon as the climate allows, and stays after a slip, so there is somewhere to plant the first row. */
@@ -284,7 +291,7 @@ public final class TerraChunks {
         Turned t = chunk.getExistingData(TURNED.get()).orElse(null);
         if (t == null && air == 0 && ground == 0 && vent == null) return;
         if (t == null) t = chunk.getData(TURNED.get());
-        if (vent != null && !t.vent) setVent(level, chunk, t, vent);
+        if (vent != null && !t.vent) setVent(level, chunk, t, vent, plan);
         if (t.air != air) turnAir(level, chunk, plan, air);
         if (t.ground != ground) turnGround(level, chunk, plan, t, ground);
         if (t.air == air && t.ground == ground) return;
@@ -298,10 +305,14 @@ public final class TerraChunks {
         var sampler = level.getChunkSource().randomState().sampler();
         if (to == 0) chunk.fillBiomesFromNoise(source, sampler);
         else {
-            Optional<Holder.Reference<Biome>> biome = level.registryAccess().registryOrThrow(Registries.BIOME)
-                    .getHolder(ResourceKey.create(Registries.BIOME, ResourceLocation.parse(plan.look.at(to).biome())));
-            if (biome.isEmpty()) return;
-            chunk.fillBiomesFromNoise((x, y, z, s) -> biome.get(), sampler);
+            var biomes = level.registryAccess().registryOrThrow(Registries.BIOME);
+            List<Holder<Biome>> airs = new ArrayList<>();
+            for (int region = 0; region <= dev.primordia.core.terrain.Region.MOST; region++) {
+                var biome = biomes.getHolder(ResourceKey.create(Registries.BIOME, ResourceLocation.parse(plan.look.at(to, region).biome())));
+                if (biome.isEmpty()) return;
+                airs.add(biome.get());
+            }
+            chunk.fillBiomesFromNoise((x, y, z, s) -> airs.get(PlanetLevel.region(source, x, z)), sampler);
         }
         level.getChunkSource().chunkMap.resendBiomesForChunks(List.of(chunk));
     }
@@ -313,29 +324,31 @@ public final class TerraChunks {
     private static void turnGround(ServerLevel level, LevelChunk chunk, Planned plan, Turned t, int to) {
         // Land somebody claimed keeps its blocks. A colony's own land isn't claimed.
         if (to > 0 && Claims.ownerAt(level.getServer(), level.dimension(), chunk.getPos().getMiddleBlockPosition(0)).isPresent()) return;
+        var source = level.getChunkSource().getGenerator().getBiomeSource();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int i = 0; i < 256; i++) {
             if (t.isUsed(i)) continue;
             int x = chunk.getPos().getMinBlockX() + (i & 15), z = chunk.getPos().getMinBlockZ() + (i >> 4);
             int roll = TerraLook.roll(plan.seed, x, z, 0), grows = TerraLook.roll(plan.seed, x, z, 1);
+            int region = PlanetLevel.region(source, QuartPos.fromBlock(x), QuartPos.fromBlock(z));
             boolean known = t.y != null && t.y[i] != NONE;
             int y = known ? t.y[i] : chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x & 15, z & 15);
             BlockState now = chunk.getBlockState(pos.set(x, y, z));
             if (known) {
                 // It should be as it was left. If a tree, a fire or a creeper has been here since, it stays as it is.
-                if (!now.is(block(plan.look.at(t.ground).groundAt(roll)).getBlock())) continue;
+                if (!now.is(block(plan.look.at(t.ground, region).groundAt(roll)).getBlock())) continue;
             } else {
-                if (to == 0 || !natural(now) || roof(chunk, pos, y) || plan.built(x, z)) continue;
+                if (to == 0 || !plan.ground(now) || roof(chunk, pos, y) || plan.built(x, z)) continue;
                 t.remember(i, y, now);
             }
             BlockState above = chunk.getBlockState(pos.set(x, y + 1, z));
-            String grew = known && t.ground > 0 ? plan.look.at(t.ground).coverAt(grows) : "";
+            String grew = known && t.ground > 0 ? plan.look.at(t.ground, region).coverAt(grows) : "";
             if (above.is(Blocks.SNOW) && to > 0 || !grew.isEmpty() && above.is(block(grew).getBlock())) {
                 level.setBlock(pos.immutable(), Blocks.AIR.defaultBlockState(), QUIET);
                 above = Blocks.AIR.defaultBlockState();
             }
-            level.setBlock(new BlockPos(x, y, z), to == 0 ? t.palette.get(t.was[i]) : block(plan.look.at(to).groundAt(roll)), QUIET);
-            String cover = to == 0 ? "" : plan.look.at(to).coverAt(grows);
+            level.setBlock(new BlockPos(x, y, z), to == 0 ? t.palette.get(t.was[i]) : block(plan.look.at(to, region).groundAt(roll)), QUIET);
+            String cover = to == 0 ? "" : plan.look.at(to, region).coverAt(grows);
             BlockPos on = new BlockPos(x, y + 1, z);
             if (!cover.isEmpty() && above.isAir() && !plan.clear(x, z) && block(cover).canSurvive(level, on)) level.setBlock(on, block(cover), QUIET);
         }
@@ -363,7 +376,7 @@ public final class TerraChunks {
     }
 
     /** Sets a chunk's vent in the ground with a ring of dark rock round it, all inside this one chunk. */
-    private static void setVent(ServerLevel level, LevelChunk chunk, Turned t, int[] v) {
+    private static void setVent(ServerLevel level, LevelChunk chunk, Turned t, int[] v, Planned plan) {
         t.vent = true;
         chunk.setUnsaved(true);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -372,7 +385,7 @@ public final class TerraChunks {
             int y = chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, x & 15, z & 15);
             BlockState there = chunk.getBlockState(pos.set(x, y, z));
             // The ring keeps to the planet's own rock; the vent itself stands on whatever ground is there.
-            boolean fits = natural(there) || dx == 0 && dz == 0 && !there.hasBlockEntity();
+            boolean fits = plan.ground(there) || dx == 0 && dz == 0 && !there.hasBlockEntity();
             if (y <= level.getMinBuildHeight() + 1 || t.isUsed(i) || !fits) continue;
             t.use(i);
             level.setBlock(new BlockPos(x, y, z), Blocks.SMOOTH_BASALT.defaultBlockState(), QUIET);

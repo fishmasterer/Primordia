@@ -86,6 +86,7 @@ public final class Voyage {
     private Voyage() {}
 
     static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, Primordia.MODID);
+    static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(net.minecraft.core.registries.Registries.BLOCK_ENTITY_TYPE, Primordia.MODID);
     static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(Primordia.MODID);
     static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Primordia.MODID);
 
@@ -134,6 +135,7 @@ public final class Voyage {
         Empires.register(modBus);
         ENTITIES.register(modBus);
         BLOCKS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
         ITEMS.register(modBus);
         Planets.register();
         Outposts.register(modBus);
@@ -186,7 +188,7 @@ public final class Voyage {
     }
 
     private static void payloads(net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("1");
+        var r = e.registrar("2");
         r.playToClient(VoyagePayloads.Chart.TYPE, VoyagePayloads.Chart.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.openChart(msg)));
         r.playToClient(VoyagePayloads.Scan.TYPE, VoyagePayloads.Scan.STREAM_CODEC,

@@ -100,6 +100,8 @@ public final class PlanetLife {
         if (id == null) return List.of();
         // A generated planet has its own seed and biome, whatever world this is asked in.
         var made = RuntimePlanets.recipe(level.getServer(), planet.dimension());
+        if (made.isPresent() && !made.get().life().homes().isEmpty())
+            return dev.primordia.core.wild.PlanetNatives.of(made.get()).stream().map(n -> WildSpawns.designForNative(made.get(), n)).toList();
         long world = made.map(PlanetRecipe::seed).orElseGet(() -> level.getServer().overworld().getSeed());
         if (made.isPresent()) id = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, made.get().archetype());
         var biome = level.registryAccess().registryOrThrow(Registries.BIOME).getHolder(ResourceKey.create(Registries.BIOME, id));
@@ -305,14 +307,15 @@ public final class PlanetLife {
         }
         List<String> ids = speciesIds(p.serverLevel(), planet);
         int n = SurveyRules.surveyed(firsts(p, here.get().getKey()), ids);
+        var look = p.level() instanceof PlanetLevel made ? unseen(p, made, here.get().getKey()) : Optional.<net.minecraft.network.chat.Component>empty();
         if (p.level() instanceof PlanetLevel made && life.hasApex() && !firsts(p, here.get().getKey()).contains(SurveyRules.APEX)) {
             double dx = made.recipe().life().lairX() + 0.5 - p.getX(), dz = made.recipe().life().lairZ() + 0.5 - p.getZ();
-            Notify.bar(p, Notify.Tone.HINT, "voyage.life.lens.lair", (int) Math.round(Math.hypot(dx, dz)),
-                    Notify.text("voyage.life.compass." + SurveyRules.compass(dx, dz)), n, ids.size());
+            Notify.bar(p, Notify.Tone.HINT, look.isPresent() ? "voyage.life.lens.lair_look" : "voyage.life.lens.lair", (int) Math.round(Math.hypot(dx, dz)),
+                    Notify.text("voyage.life.compass." + SurveyRules.compass(dx, dz)), n, ids.size(), look.orElse(net.minecraft.network.chat.Component.empty()));
             return;
         }
         if (!life.hasWaymark()) {
-            Notify.bar(p, Notify.Tone.HINT, "voyage.life.lens.count", n, ids.size());
+            Notify.bar(p, Notify.Tone.HINT, look.isPresent() ? "voyage.life.lens.count_look" : "voyage.life.lens.count", n, ids.size(), look.orElse(net.minecraft.network.chat.Component.empty()));
             return;
         }
         // Once built, the Waymark is where it stands (on Loft that can be the nearest island, not the charted spot).
@@ -320,6 +323,24 @@ public final class PlanetLife {
         double dx = (built != null ? built.getX() : life.waymark().get(0)) + 0.5 - p.getX(), dz = (built != null ? built.getZ() : life.waymark().get(1)) + 0.5 - p.getZ();
         Notify.bar(p, Notify.Tone.HINT, "voyage.life.lens.waymark", (int) Math.round(Math.sqrt(dx * dx + dz * dz)),
                 Notify.text("voyage.life.compass." + SurveyRules.compass(dx, dz)), n, ids.size());
+    }
+
+    /**
+     * Where to look for a species of a generated planet this player hasn't surveyed: the region they stand in if one
+     * lives there, or else the first that has one.
+     */
+    static Optional<net.minecraft.network.chat.Component> unseen(ServerPlayer p, PlanetLevel level, String planetId) {
+        PlanetRecipe recipe = level.recipe();
+        if (recipe.life().homes().isEmpty()) return Optional.empty();
+        Set<String> firsts = firsts(p, planetId);
+        int here = dev.primordia.neoforge.worldgen.RegionBiomes.regionOf(TerraChunks.nativeBiome(level, p.blockPosition()));
+        return dev.primordia.core.wild.PlanetNatives.of(recipe).stream()
+                .filter(n -> !firsts.contains(SurveyRules.SPECIES + WildSpawns.designForNative(recipe, n).id()))
+                .min(java.util.Comparator.comparing(n -> n.home() != here))
+                .map(n -> n.home() == here ? Notify.text("voyage.life.lens.home_here")
+                        : n.home() == dev.primordia.core.wild.PlanetNatives.SEA ? Notify.text("voyage.life.lens.home_sea")
+                        : n.home() == 0 ? Notify.text("voyage.life.lens.home_open")
+                        : Notify.text("voyage.life.lens.home_in", recipe.script().regions().get(n.home() - 1).name()));
     }
 
     /** The Survey Lens: look at a creature and use it, up to {@link SurveyRules#LENS_RANGE} blocks away. */

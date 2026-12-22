@@ -34,7 +34,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -77,8 +76,14 @@ public final class NestWorkGameTests {
     /** An owned Nest of this level on a cleared floor in the morning, with nothing loose or wild near it. */
     private static NestBlockEntity nest(GameTestHelper helper, int level) {
         for (int x = 0; x < 7; x++) for (int y = 1; y < 5; y++) for (int z = 0; z < 7; z++) helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
-        for (Entity e : helper.getLevel().getEntitiesOfClass(Entity.class, new AABB(helper.absolutePos(NEST)).inflate(64),
-                e -> e instanceof ItemEntity || e instanceof Animal || e instanceof CreatureEntity)) e.discard();
+        // The arenas lie close enough for a Nest to reach a chest that another test left in the next one.
+        BlockPos at = helper.absolutePos(NEST);
+        int reach = dev.primordia.core.nest.NestWork.CHEST_RANGE;
+        for (BlockPos b : BlockPos.betweenClosed(at.offset(-reach, -reach, -reach), at.offset(reach, reach, reach)))
+            if (helper.getLevel().getBlockEntity(b) instanceof net.minecraft.world.Container) helper.getLevel().setBlockAndUpdate(b, Blocks.AIR.defaultBlockState());
+        // Every mob an earlier test left near: a resident fights a monster beside it instead of working.
+        for (Entity e : helper.getLevel().getEntitiesOfClass(Entity.class, new AABB(at).inflate(64),
+                e -> e instanceof ItemEntity || e instanceof net.minecraft.world.entity.Mob)) e.discard();
         helper.getLevel().setDayTime(MORNING);
         ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
@@ -193,7 +198,7 @@ public final class NestWorkGameTests {
         helper.succeedWhen(() -> {
             helper.assertTrue(log.isAlive(), "The log stays where it is");
             var look = LookQueryPayload.answer(p, c.getId()).orElseThrow();
-            helper.assertTrue(look.role().equals(JobCatalogue.HAULER) && look.reason().equals(NestJobs.NO_CHEST), "The Look card says why: " + look + "; the log is " + log.getAge() + " ticks old at " + helper.relativeVec(log.position()) + ", the Hauler at " + helper.relativeVec(c.position()));
+            helper.assertTrue(look.role().equals(JobCatalogue.HAULER) && look.reason().equals(NestJobs.NO_CHEST), "The Look card says why: " + look + "; the log is " + log.getAge() + " ticks old at " + helper.relativeVec(log.position()) + ", the Hauler at " + helper.relativeVec(c.position()) + ", and it fights " + c.getTarget());
         });
     }
 

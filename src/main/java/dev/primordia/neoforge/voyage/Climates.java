@@ -110,7 +110,7 @@ public final class Climates {
             d.climates.put(planetId, w);
         }
         if (w.climate == null) {
-            Climate from = Climate.begin(planetId, Planets.get(planetId).map(Planet::hazards).orElse(List.of()));
+            Climate from = begin(server, planetId);
             int old = w.stage.ordinal();
             w.climate = from.raisedTo(old).withRooted(old);
             d.setDirty();
@@ -151,7 +151,17 @@ public final class Climates {
     }
 
     static TerraLook look(MinecraftServer server, String planetId) {
-        return TerraLook.of(planetId, Climate.begin(planetId, Planets.get(planetId).map(Planet::hazards).orElse(List.of())));
+        return kind(server, planetId).orElseGet(() -> TerraLook.of(planetId, begin(server, planetId)));
+    }
+
+    /** What a generated planet's kind of world makes of it. One saved before planets had regions goes on as it began: ground of it may have turned. */
+    private static Optional<TerraLook> kind(MinecraftServer server, String planetId) {
+        return dev.primordia.neoforge.worldgen.RuntimePlanets.recipe(server, planetId).filter(r -> !r.script().regions().isEmpty()).flatMap(r -> TerraLook.ofKind(r.kind()));
+    }
+
+    private static Climate begin(MinecraftServer server, String planetId) {
+        List<String> hazards = Planets.get(planetId).map(Planet::hazards).orElse(List.of());
+        return kind(server, planetId).orElse(null) == TerraLook.HOT ? Climate.beginHot(planetId, hazards) : Climate.begin(planetId, hazards);
     }
 
     /** Every team's colonies on a planet, the oldest first. */

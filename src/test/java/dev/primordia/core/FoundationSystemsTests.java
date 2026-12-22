@@ -1,7 +1,10 @@
 package dev.primordia.core;
 
+import dev.primordia.core.companion.BossHide;
+import dev.primordia.core.companion.BossHide.Body;
 import dev.primordia.core.companion.BossMoves;
 import dev.primordia.core.companion.MoveRules;
+import dev.primordia.core.companion.MoveRules.HitKind;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.ThreatRules;
 import dev.primordia.core.anim.Eased;
@@ -55,6 +58,7 @@ public final class FoundationSystemsTests {
         threatAddsUpAndFades();
         threatPicksAndSwitches();
         bossPicksItsMoveInOrder();
+        bossHideTurnsHitsAway();
         System.out.println("Foundation systems tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -161,7 +165,38 @@ public final class FoundationSystemsTests {
     }
 
     private static BossMoves.Fight fight(List<Kind> moves, double shooter, int crowd, boolean inReach, boolean behind, double distance, Kind last) {
-        return new BossMoves.Fight(moves, shooter, crowd, inReach, MoveRules.Zone.FRONT, behind, distance, last);
+        return new BossMoves.Fight(moves, shooter, crowd, inReach, MoveRules.Zone.FRONT, behind, distance, last, false);
+    }
+
+    static void bossHideTurnsHitsAway() {
+        var none = new MoveRules.Sides(false, false);
+        var both = new MoveRules.Sides(true, true);
+        var F = MoveRules.Zone.FRONT; var S = MoveRules.Zone.SIDE; var R = MoveRules.Zone.REAR;
+        check("armour takes 30%, the rest as ever", BossHide.blow(HitKind.GUARDED) == 0.3 && BossHide.blow(HitKind.PLAIN) == 1
+                && BossHide.blow(HitKind.SOFT) == 1.25 && BossHide.blow(HitKind.OPEN) == 1.5);
+        check("shots: none, half, all, half as much again", BossHide.shot(Body.PARTS, HitKind.GUARDED, false) == 0 && BossHide.shot(Body.PARTS, HitKind.PLAIN, false) == 0.5
+                && BossHide.shot(Body.PARTS, HitKind.SOFT, false) == 1 && BossHide.shot(Body.PARTS, HitKind.OPEN, false) == 1.5);
+        check("armour fills no stagger bar, a shot half as fast as a bite", BossHide.stagger(10, HitKind.GUARDED, false) == 0
+                && BossHide.stagger(10, HitKind.PLAIN, false) == 10 && BossHide.stagger(10, HitKind.PLAIN, true) == 5 && BossHide.stagger(10, HitKind.OPEN, true) == 10);
+        check("any body is open all round when spent", java.util.Arrays.stream(Body.values()).allMatch(b -> BossHide.hit(b, both, F, true, false, false) == HitKind.OPEN));
+        check("a giant is armoured all round until it slams its tail", BossHide.hit(Body.GIANT, none, F, false, false, false) == HitKind.GUARDED
+                && BossHide.hit(Body.GIANT, none, R, false, false, false) == HitKind.GUARDED && BossHide.hit(Body.GIANT, none, R, false, true, false) == HitKind.SOFT);
+        check("the Ravager's flanks are plain, not soft", BossHide.hit(Body.RAVAGER, both, S, false, false, false) == HitKind.PLAIN
+                && BossHide.hit(Body.RAVAGER, both, R, false, false, false) == HitKind.GUARDED && BossHide.hit(Body.PARTS, both, S, false, false, false) == HitKind.SOFT);
+        check("the Colossus is soft from behind only as it rears up", BossHide.hit(Body.COLOSSUS, none, R, false, false, false) == HitKind.PLAIN
+                && BossHide.hit(Body.COLOSSUS, none, R, false, false, true) == HitKind.SOFT && BossHide.hit(Body.COLOSSUS, none, F, false, false, true) == HitKind.GUARDED);
+        check("its fur stops three quarters of a shot", BossHide.shot(Body.COLOSSUS, HitKind.PLAIN, false) == 0.25);
+        check("the Ribwalker has no armour, and shots do all they can while it glides", BossHide.hit(Body.RIBWALKER, both, F, false, false, false) == HitKind.PLAIN
+                && BossHide.shot(Body.RIBWALKER, HitKind.PLAIN, true) == 1 && BossHide.shot(Body.RIBWALKER, HitKind.PLAIN, false) == 0.5);
+        check("only it is knocked out of the air", BossHide.dropsFrom(Body.RIBWALKER, true) && !BossHide.dropsFrom(Body.RIBWALKER, false) && !BossHide.dropsFrom(Body.PARTS, true));
+        check("a giant rests 2 seconds after a stomp", BossHide.rest(Body.GIANT, Kind.STOMP) == 40 && BossHide.rest(Body.PARTS, Kind.STOMP) == Kind.STOMP.weight.recovery
+                && BossHide.rest(Body.GIANT, Kind.SNAP) == Kind.SNAP.weight.recovery);
+        check("an opening is owed after 12 seconds", BossHide.owesOpening(240) && !BossHide.owesOpening(239));
+        var swipes = List.of(Kind.SNAP, Kind.ROAR, Kind.DOUBLE_SWIPE, Kind.CRUNCH);
+        var owes = new BossMoves.Fight(swipes, -1, 1, true, F, false, 2, null, true);
+        check("then a heavy move comes first", BossMoves.next(fight(swipes, -1, 1, true, false, 2, null), k -> true).move() == Kind.ROAR
+                && BossMoves.next(owes, k -> true).move() == Kind.CRUNCH);
+        check("unless it has none ready", BossMoves.next(owes, k -> k != Kind.CRUNCH).move() == Kind.ROAR);
     }
 
     static void bossPicksItsMoveInOrder() {
