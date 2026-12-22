@@ -518,6 +518,23 @@ public final class Outposts {
         }
     }
 
+    /**
+     * The way home that needs no ship. It is for whoever has none on this planet: with one here, they fly it. A ship left behind is
+     * told of, and that a pad calls it back.
+     */
+    static boolean home(ServerPlayer p) {
+        Optional<ShipRecord> rec = Voyage.Data.get(p.server).ship(p.getUUID()).filter(r -> !r.wrecked());
+        if (rec.flatMap(r -> Voyage.findBody(p.server, r)).filter(b -> b.level() == p.level()).isPresent()) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.outpost.fly_home", rec.get().design().name());
+            return false;
+        }
+        if (p.isPassenger()) p.stopRiding();
+        Planets.sendHome(p);
+        Notify.bar(p, Notify.Tone.NEWS, "voyage.outpost.home");
+        rec.ifPresent(r -> Notify.chat(p, Notify.Tone.NOTE, "voyage.outpost.ship_waits", r.design().name()));
+        return true;
+    }
+
     /** Using the Outpost block: sneaking goes home; else your ship parked there is refitted (with a Workshop), or the colony's screen opens. */
     static void use(ServerPlayer p, ServerLevel level, BlockPos pos) {
         Optional<Outpost> found = at(p.server, Voyage.dim(level), pos);
@@ -528,9 +545,7 @@ public final class Outposts {
             return;
         }
         if (p.isSecondaryUseActive()) {
-            if (p.isPassenger()) p.stopRiding();
-            Planets.sendHome(p);
-            Notify.bar(p, Notify.Tone.NEWS, "voyage.outpost.home");
+            home(p);
             return;
         }
         homeIn(p, level, pos);

@@ -149,6 +149,8 @@ public class ShipEntity extends LivingEntity {
     @Nullable private ShipLayout workShown;
     /** Set when the body may have come to stand in blocks: it is lifted out on the next tick (server). */
     private boolean unsettled;
+    /** Whether a dock has begun to mend it (not saved: it only says so once). */
+    boolean mending;
     /** Seconds flown above the clouds with a Star scoop, toward its next unit (not saved: a minute at most). */
     int scooped;
     @Nullable private UUID owner;
@@ -321,11 +323,20 @@ public class ShipEntity extends LivingEntity {
         stats = ShipStats.of(d);
         model = ShipMesh.model(d);
         body = ShipBody.of(d);
+        hull = null;
         wants = PowerRules.wants(d);
         for (int i = 0; i < boxes.length; i++) {
             boxes[i].fit(i < body.parts().size() ? body.parts().get(i) : null);
             boxes[i].follow();
         }
+    }
+
+    @Nullable private List<double[]> hull;
+
+    /** What someone on foot walks on and into, in blocks of rig space. */
+    public List<double[]> hull() {
+        if (hull == null) hull = dev.primordia.core.voyage.ship.HullWalk.boxes(design);
+        return hull;
     }
 
     /** The space it moves as, and the boxes it is hit by. */
@@ -724,6 +735,55 @@ public class ShipEntity extends LivingEntity {
         tellAble();
     }
 
+    /** Whoever rides a ship stays in their seat under water, and breathes there (see {@link Voyage}). */
+    @Override
+    public boolean canBeRiddenUnderFluidType(net.neoforged.neoforge.fluids.FluidType type, Entity rider) {
+        return true;
+    }
+
+    /** Ground this far under a ship is near enough to get off by letting go of the seat. */
+    private static final int LET_GO = 3;
+
+    /** Whether someone who lets go of their seat here would be on the ground, and not fall. */
+    private boolean letsOff(Player p) {
+        return onGround() || work() != null || p.getAbilities().mayfly || p.isSpectator() || !isAlive() || isRemoved() || !Deep.is(level()) && beside(p, LET_GO) != null;
+    }
+
+    /** In flight, letting go of the seat takes a rider inside the ship and never out of it (server, before the game gets them off). */
+    private void holdRiders() {
+        for (Entity e : List.copyOf(getPassengers())) if (e instanceof ServerPlayer p && p.isShiftKeyDown() && !letsOff(p)) {
+            p.setShiftKeyDown(false);
+            if (design.of(ModuleKind.BAY_DOOR).isEmpty()) dev.primordia.neoforge.util.Notify.bar(p, dev.primordia.neoforge.util.Notify.Tone.NOTE, "voyage.ship.land_first");
+            else Interiors.door(p, this);
+        }
+    }
+
+    /** Whoever walks on the hull isn't flying, whatever the server makes of the air under them. */
+    private void holdWalkers() {
+        for (Player p : level().players()) if (p instanceof ServerPlayer sp && sp.getVehicle() == null && onHull(sp)) {
+            sp.connection.aboveGroundTickCount = 0;
+            if (sp.fallDistance < 4) sp.resetFallDistance(); // a jump on a ship that climbs or sinks is still only a jump
+        }
+    }
+
+    /** It shoves nobody aside: its hull is solid to those on foot. */
+    @Override
+    protected void pushEntities() {}
+
+    /** Whether someone is on the hull or just over it. */
+    private boolean onHull(Player p) {
+        double wide = Math.max(model.frame().hl(), model.frame().hw()) + 2, high = model.frame().high() + 4;
+        return Math.abs(p.getX() - getX()) < wide && Math.abs(p.getZ() - getZ()) < wide && p.getY() > getY() - 2 && p.getY() < getY() + high;
+    }
+
+    /** A ship that leaves this world from the air sets down softly whoever walked on it. */
+    @Override
+    public void remove(RemovalReason why) {
+        if (!level().isClientSide && !onGround() && !Deep.is(level())) for (Player p : level().players()) if (p.getVehicle() == null && onHull(p) && !p.onGround())
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING, 1200, 0, false, false));
+        super.remove(why);
+    }
+
     /** Off a ship that stands on the ground, you step out beside it; the ship may be five blocks high. */
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity e) {
@@ -1112,6 +1172,8 @@ public class ShipEntity extends LivingEntity {
             return;
         }
         if (unsettled) settle();
+        holdRiders();
+        holdWalkers();
         holdTurn();
         if (getControllingPassenger() != null) {
             held = true;

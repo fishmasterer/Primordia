@@ -21,7 +21,7 @@ public final class ModuleSkin {
 
     public final int version, height;
     /** The faces that what joins two modules is cut from: no module's id has a space in it. */
-    private static final String NECK = " neck";
+    private static final String NECK = " neck", PLATE = " plate", STRIPE = " stripe";
     private final Map<String, List<Face>> faces = new LinkedHashMap<>();
 
     private ModuleSkin(int version) {
@@ -34,8 +34,13 @@ public final class ModuleSkin {
         });
         int neck = all.size();
         all.add(new Box(0, 0, 0, 16, 16, 16, Mat.ENGINE).scaled());
+        all.add(new Box(0, 0, 0, 16, 16, 16, Mat.HULL).scaled());
+        all.add(new Box(0, 0, 0, 16, 16, 16, Mat.TRIM).scaled());
         List<Face> laid = ShipMesh.layout(all);
-        faces.put(NECK, List.copyOf(laid.subList(neck * 6, neck * 6 + 6)));
+        for (String some : List.of(NECK, PLATE, STRIPE)) {
+            faces.put(some, List.copyOf(laid.subList(neck * 6, neck * 6 + 6)));
+            neck++;
+        }
         starts.forEach((id, at) -> faces.put(id, List.copyOf(laid.subList(at * 6, (at + Modules.get(id).orElseThrow().boxes().size()) * 6))));
         height = ShipMesh.atlasHeight(laid);
     }
@@ -55,6 +60,11 @@ public final class ModuleSkin {
     /** The six faces a neck between two modules takes its texture from, a cell on a side. */
     public List<Face> neck() {
         return faces.get(NECK);
+    }
+
+    /** As above, for a plain painted plate, or a stripe in the ship's second colour. */
+    public List<Face> plate(boolean stripe) {
+        return faces.get(stripe ? STRIPE : PLATE);
     }
 
     // ---- paint ------------------------------------------------------------------------------------------------

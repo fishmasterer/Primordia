@@ -67,7 +67,7 @@ Not inside: a Town Hall, portals, and a place to wake up (beds and anchors work 
 
 ## In and out
 
-- **In**: use the bay door, or press I in a seat, also in flight. Whoever may board may go in, also when every seat is taken.
+- **In**: use the bay door, or press I in a seat, also in flight. Sneaking in a seat high up does the same. Whoever may board may go in, also when every seat is taken.
 - **Out**: use the door. Before the door if the ship stands or is being built, or beside it if that is blocked. From a ship that
   hovers within 6 blocks of the ground you step down onto it. Between the stars, with nobody at the helm, you float out. Otherwise the
   door stays shut and says to land first. The door never puts anyone in a seat: the helm and the console do that.
@@ -110,6 +110,10 @@ page depends on it, and nothing of it is saved.
   Where chunks are loaded their surface is read; elsewhere the planet's terrain function is asked, on another thread, with the
   colour that biome's ground had where it was seen (`shipFarLand` in the server's settings turns that off, for world generation
   that can't be asked from another thread; then there is haze past the loaded land). No chunk is ever loaded for it. It fills in from the ship outwards in a few seconds.
+- **The player's own ship**, in its paint: whatever of it sticks out past the window, and round the glass a painted frame, with
+  a nose ahead of the helm (`ShipMesh.windows`). The frame is drawn only for those inside; nobody sees it from outside.
+
+  ![The paint of the ship round the cockpit's glass](ship-window-paint.png)
 - **Other ships** within 128 blocks, the 8 nearest, also hulks and Corsairs, from their designs at their places, and the tube to the
   ship you are docked to. Players, creatures, shots and fire outside aren't seen from the rooms: for those, take a seat.
 - **What it may cost**: 16 kB a second for each player inside, and 1 ms of the server's tick for all of them together

@@ -40,7 +40,36 @@ public final class MicroSwimmers {
         /** Keeps its distance and fires slow spines; flees when you close. */
         SHOOTER,
         /** Grazes and is harmless until hurt or crowded, then swells up: untouchable, and it pushes everything back. */
-        PUFFER
+        PUFFER,
+        /** Slow, and never gives up the chase: easy to outswim, it teaches fleeing (Spore's slow seeker). */
+        SEEKER,
+        /** A chain of segments: only the last can be bitten, and its head bites (Spore's caterpillar). */
+        CATERPILLAR,
+        /** A drifting sac that bursts when bitten: a shove and a spray of plant bits (Spore's water balloon). */
+        BALLOON,
+        /** Darts in, bites once, flees, and comes back (Spore's mosquito). */
+        MOSQUITO,
+        /** Can't be eaten or hurt; knock it and it flies, hurting what it hits (Spore's pool ball). */
+        POOL_BALL,
+        /** Survives a bite and leaks meat as it flees (Spore's leak). */
+        LEAK
+    }
+
+    /**
+     * The rest of a kind's mind, after the shared record that tunes every cell mind in the decomp: whether it schools,
+     * whether it ever attacks a Spawnling, whether it spares Spawnlings smaller than its own step (Spore's "won't
+     * attack the player while small"), and its sleep cycle in ticks (0 asleep: it never sleeps).
+     */
+    public record Mind(boolean flocks, boolean attacksSpawnlings, boolean sparesSmall, int awakeTicks, int asleepTicks) {
+        public boolean sleeps() {
+            return asleepTicks > 0;
+        }
+
+        /** Whether it is asleep at this point of its cycle (ticks since its cycle began). */
+        public boolean asleepAt(int ticks) {
+            if (!sleeps()) return false;
+            return Math.floorMod(ticks, awakeTicks + asleepTicks) >= awakeTicks;
+        }
     }
 
     /**
@@ -104,7 +133,27 @@ public final class MicroSwimmers {
         /** Step 2: the shooter. Keeps 5 to 7 blocks away and fires a slow spine every 3 seconds; flees when you close. */
         SPITFRY("Spitfry", Role.SHOOTER, 2, TidePoolRules.STEPS, 0.2, 4, 1, 5, 2, 2, new String[]{"mouths"}),
         /** Step 3: the puffer. Harmless until hurt or crowded, then it swells to twice its size. Wears the ink sac. */
-        BLOATFIN("Bloatfin", Role.PUFFER, 3, 99, 0.3, 10, 0, 7, 4, 2, new String[]{});
+        BLOATFIN("Bloatfin", Role.PUFFER, 3, 99, 0.3, 10, 0, 7, 4, 2, new String[]{}),
+        /** Step 0: the slow seeker. It never gives up, but anything can outswim it. */
+        DRIFTJAW("Driftjaw", Role.SEEKER, 0, 3, 0.24, 6, 1, 4, 2, 2, new String[]{"spikes"}),
+        /** Step 3: the Linkworm's head, trailing 4 to 6 segments; only the last segment can be bitten. */
+        LINKWORM("Linkworm", Role.CATERPILLAR, 3, TidePoolRules.STEPS, 0.26, 10, 2, 8, 2, 1, new String[]{"zap"}),
+        /** One segment of a Linkworm: never rolled on its own. Bitten off the tail, it is 2 meat. */
+        LINK_SEGMENT("Linkworm", Role.CATERPILLAR, 99, 99, 0.22, 4, 0, 2, 2, 0, new String[]{}),
+        /** Step 1: the water balloon. Bite it and it bursts: a shove and 3 plant bits. */
+        POPBLADDER("Popbladder", Role.BALLOON, 1, 99, 0.24, 1, 0, 1, 0, 1, new String[]{}),
+        /** Step 2: the mosquito. Darts in, bites once, flees for 6 seconds, comes back. One bite kills it. Wears cilia. */
+        NIPPER("Nipper", Role.MOSQUITO, 2, TidePoolRules.STEPS, 0.12, 1, 1, 3, 1, 2, new String[]{"poison"}),
+        /** Step 0: the pool ball. Can't be eaten or hurt; knock it and it flies. */
+        PEBBLESHELL("Pebbleshell", Role.POOL_BALL, 0, 99, 0.18, 20, 0, 0, 0, 1, new String[]{}),
+        /** Step 1: the leak. Bitten, it survives and leaks meat as it flees: follow it to feed. */
+        SEEPLING("Seepling", Role.LEAK, 1, 99, 0.2, 8, 0, 3, 1, 2, new String[]{}),
+        /**
+         * The Tide Pool's boss and Spore's dragon cell ({@link OldOneRules}): never rolled, it is sent by the server's
+         * own rules. Passes as a harmless shadow from step 3; a step 4 bite starts the fight. Pays its fighters itself, so
+         * its kill pays no DNA of its own.
+         */
+        OLD_ONE("Old One", Role.APEX, 99, 99, 2.5, OldOneRules.BASE_HEALTH, 0, 0, 8, 0, new String[]{});
 
         public final String name;
         public final Role role;
@@ -133,14 +182,32 @@ public final class MicroSwimmers {
             this.fears = java.util.Collections.unmodifiableSet(Fear.parse(fears));
         }
 
+        /** The rest of its mind, as data. */
+        public Mind mind() {
+            return switch (this) {
+                case GRAZER -> new Mind(true, false, true, 0, 0);
+                case HUNTER, STINGBELL, RINGFIN, SPITFRY, DRIFTJAW, NIPPER, LINKWORM, LEECHLING -> new Mind(false, true, true, 0, 0);
+                // Spore's sleeper: awake 30 seconds, asleep 20; a loud thing nearby wakes it early.
+                case LURKJAW -> new Mind(false, true, true, 600, 400);
+                // The apexes keep the old rule: never a Spawnling below their step.
+                case GULPER, KELPCOIL -> new Mind(false, true, true, 0, 0);
+                default -> new Mind(false, false, true, 0, 0);
+            };
+        }
+
+        /** A pure hazard: no food, no fight, only something to steer round or use (at most {@link #MAX_HAZARDS} near you). */
+        public boolean hazard() {
+            return role == Role.BALLOON || role == Role.POOL_BALL;
+        }
+
         /** Whether it eats plant bits (and so races you for them). */
         public boolean grazes() {
-            return role == Role.PREY || role == Role.DRIFTER || role == Role.PUFFER;
+            return role == Role.PREY || role == Role.DRIFTER || role == Role.PUFFER || role == Role.LEAK;
         }
 
         /** Whether it flees a Spawnling at this growth step (prey always do; hunters once you outgrow them). */
         public boolean flees(int spawnlingStep) {
-            return role == Role.PREY || (role == Role.HUNTER || role == Role.ORBITER) && spawnlingStep >= fearsStep;
+            return role == Role.PREY || role == Role.LEAK || (role == Role.HUNTER || role == Role.ORBITER || role == Role.SEEKER) && spawnlingStep >= fearsStep;
         }
 
         /** Whether it chases or strikes a Spawnling at this growth step. */
@@ -154,10 +221,12 @@ public final class MicroSwimmers {
          * looks decides whether a hunter dares.
          */
         public boolean chases(int spawnlingStep, int apparentStep) {
+            Mind mind = mind();
+            if (!mind.attacksSpawnlings()) return false;
             // Never a Spawnling too small for its own step: a grown friend's predators don't wreck a hatchling.
-            if (spawnlingStep < fromStep) return false;
+            if (mind.sparesSmall() && spawnlingStep < fromStep) return false;
             return switch (role) {
-                case HUNTER, AMBUSH, ORBITER, SHOOTER -> apparentStep < fearsStep;
+                case HUNTER, AMBUSH, ORBITER, SHOOTER, SEEKER, MOSQUITO, CATERPILLAR -> apparentStep < fearsStep;
                 // A parasite goes by real size: a big outline doesn't stop something that wants your back.
                 case PARASITE -> spawnlingStep < fearsStep;
                 case APEX -> true;
@@ -172,7 +241,7 @@ public final class MicroSwimmers {
 
         /** Whether it is a threat a Spawnling at this step should know about (for the "new in the water" message). */
         public boolean threat() {
-            return role != Role.PREY && role != Role.PUFFER;
+            return role != Role.PREY && role != Role.PUFFER && role != Role.LEAK && !hazard();
         }
 
     }
@@ -203,11 +272,13 @@ public final class MicroSwimmers {
      */
     public static int maxNearby(int spawnlingStep) {
         int s = Math.max(0, Math.min(TidePoolRules.STEPS, spawnlingStep));
-        return MAX_NEARBY + s + (s >= ROOM_STEP_A ? 1 : 0) + (s >= ROOM_STEP_B ? 1 : 0);
+        return MAX_NEARBY + s + (s >= ROOM_STEP_A ? 1 : 0) + (s >= ROOM_STEP_C ? 1 : 0) + (s >= ROOM_STEP_B ? 1 : 0);
     }
 
     /** The steps that make room for one more swimmer. */
-    public static final int ROOM_STEP_A = 2, ROOM_STEP_B = 4;
+    public static final int ROOM_STEP_A = 2, ROOM_STEP_B = 4, ROOM_STEP_C = 3;
+    /** The most pure hazards (Pebbleshells, Popbladders) around one Spawnling, kept out of the hunters' share. */
+    public static final int MAX_HAZARDS = 2;
 
     /**
      * The cap for micro-swimmers in one stretch of water with this many Spawnlings in it: counted per area, not per
@@ -237,7 +308,7 @@ public final class MicroSwimmers {
         return roll(0, rng);
     }
 
-    /** A kind for the water around a Spawnling at this growth step, by each kind's weight. */
+    /** A kind for the water around a Spawnling at this growth step, by each kind's weight (segments are never rolled). */
     public static Kind roll(int spawnlingStep, RandomGenerator rng) {
         List<Kind> kinds = kindsAt(spawnlingStep);
         int total = 0;
@@ -252,7 +323,7 @@ public final class MicroSwimmers {
 
     /** How many of a kind spawn together: Glimmerfry in schools, everything else alone. */
     public static int groupSize(Kind kind, RandomGenerator rng) {
-        return kind == Kind.GRAZER ? 1 + rng.nextInt(SCHOOL_MAX) : 1;
+        return kind.mind().flocks() ? 1 + rng.nextInt(SCHOOL_MAX) : 1;
     }
 
     /** Grazer silhouettes: radii from tail to head, then spine length. Round and soft. */
@@ -299,6 +370,18 @@ public final class MicroSwimmers {
     static final List<double[]> BLOAT_SHAPES = List.of(
             new double[]{0.12, 0.28, 0.32, 0.22, 0.55},
             new double[]{0.14, 0.3, 0.26, 0.5});
+    /** Driftjaw silhouettes: a heavy, slow lump with a wide mouth. */
+    static final List<double[]> DRIFT_SHAPES = List.of(new double[]{0.1, 0.2, 0.24, 0.22, 0.6}, new double[]{0.12, 0.22, 0.24, 0.5});
+    /** Linkworm silhouettes: one segment of a chain (the head and each segment). */
+    static final List<double[]> LINK_SHAPES = List.of(new double[]{0.14, 0.18, 0.16, 0.35}, new double[]{0.15, 0.19, 0.15, 0.3});
+    /** Popbladder silhouettes: a thin-skinned round sac. */
+    static final List<double[]> POP_SHAPES = List.of(new double[]{0.08, 0.26, 0.3, 0.2, 0.45}, new double[]{0.1, 0.3, 0.26, 0.4});
+    /** Nipper silhouettes: a tiny needle. */
+    static final List<double[]> NIP_SHAPES = List.of(new double[]{0.05, 0.08, 0.07, 0.5}, new double[]{0.04, 0.07, 0.08, 0.06, 0.55});
+    /** Pebbleshell silhouettes: round and hard. */
+    static final List<double[]> PEBBLE_SHAPES = List.of(new double[]{0.2, 0.28, 0.2, 0.35}, new double[]{0.22, 0.26, 0.22, 0.3});
+    /** Seepling silhouettes: soft and leaky. */
+    static final List<double[]> SEEP_SHAPES = List.of(new double[]{0.08, 0.18, 0.2, 0.14, 0.55}, new double[]{0.1, 0.2, 0.16, 0.5});
     /** Gulper silhouettes: all mouth. */
     static final List<double[]> GULPER_SHAPES = List.of(
             new double[]{0.12, 0.24, 0.36, 0.42, 0.38, 1.4},
@@ -366,6 +449,43 @@ public final class MicroSwimmers {
                     new PartPlacement("primordia:eyes_basic", 0.8, 45, Vec3.ZERO, 0.8 + rng.nextDouble() * 0.3, true),
                     new PartPlacement(SwimParts.INK, 0.35 + rng.nextDouble() * 0.15, 180, Vec3.ZERO, 1.0 + rng.nextDouble() * 0.3, false),
                     new PartPlacement("primordia:fin_side", 0.5, 90, Vec3.ZERO, 0.5 + rng.nextDouble() * 0.2, true)));
+            case DRIFTJAW -> build(kind, DRIFT_SHAPES, rng, true, List.of(
+                    new PartPlacement("primordia:fin_tail", 0.0, 0, Vec3.ZERO, 0.5 + rng.nextDouble() * 0.2, false),
+                    new PartPlacement("primordia:mouth_basic", 1.0, 0, Vec3.ZERO, 1.1 + rng.nextDouble() * 0.2, false),
+                    new PartPlacement("primordia:eyes_basic", 0.85, 30, Vec3.ZERO, 0.6 + rng.nextDouble() * 0.2, true)));
+            case LINKWORM -> build(kind, LINK_SHAPES, rng, true, List.of(
+                    new PartPlacement("primordia:fin_tail", 0.0, 0, Vec3.ZERO, 0.5, false),
+                    new PartPlacement("primordia:mouth_fangs", 1.0, 0, Vec3.ZERO, 1.0 + rng.nextDouble() * 0.2, false),
+                    new PartPlacement("primordia:eyes_compound", 0.8, 40, Vec3.ZERO, 0.6 + rng.nextDouble() * 0.2, true)));
+            case LINK_SEGMENT -> build(kind, LINK_SHAPES, rng, true, List.of(
+                    new PartPlacement("primordia:fin_tail", 0.0, 0, Vec3.ZERO, 0.5, false),
+                    new PartPlacement("primordia:mouth_basic", 1.0, 0, Vec3.ZERO, 0.5, false),
+                    new PartPlacement("primordia:fin_side", 0.5, 90, Vec3.ZERO, 0.5, true)));
+            case POPBLADDER -> build(kind, POP_SHAPES, rng, false, List.of(
+                    new PartPlacement("primordia:fin_tail", 0.0, 0, Vec3.ZERO, 0.5, false),
+                    new PartPlacement("primordia:mouth_basic", 1.0, 0, Vec3.ZERO, 0.6, false),
+                    new PartPlacement("primordia:eyes_basic", 0.8, 50, Vec3.ZERO, 0.5, true)));
+            case NIPPER -> build(kind, NIP_SHAPES, rng, true, List.of(
+                    new PartPlacement("primordia:fin_tail", 0.0, 0, Vec3.ZERO, 0.5, false),
+                    new PartPlacement("primordia:mouth_basic", 1.0, 0, Vec3.ZERO, 0.7, false),
+                    new PartPlacement("primordia:eyes_basic", 0.8, 45, Vec3.ZERO, 0.5, true),
+                    new PartPlacement(SwimParts.CILIA, 0.5, 0, Vec3.ZERO, 0.8 + rng.nextDouble() * 0.2, false)));
+            case PEBBLESHELL -> build(kind, PEBBLE_SHAPES, rng, false, List.of(
+                    new PartPlacement("primordia:fin_tail", 0.0, 0, Vec3.ZERO, 0.5, false),
+                    new PartPlacement("primordia:mouth_basic", 1.0, 0, Vec3.ZERO, 0.5, false),
+                    new PartPlacement("primordia:eyes_basic", 0.8, 40, Vec3.ZERO, 0.5, true)));
+            case OLD_ONE -> build(kind, GULPER_SHAPES, rng, true, List.of(
+                    new PartPlacement("primordia:fin_tail", 0.0, 0, Vec3.ZERO, 1.5, false),
+                    new PartPlacement("primordia:mouth_fangs", 1.0, 0, Vec3.ZERO, 1.5, false),
+                    new PartPlacement("primordia:eyes_compound", 0.85, 40, Vec3.ZERO, 0.8, true),
+                    new PartPlacement(OldOneRules.CREST, 0.7, 0, Vec3.ZERO, 1.3, false),
+                    new PartPlacement("primordia:fin_side", 0.55, 90, Vec3.ZERO, 1.2, true),
+                    new PartPlacement("primordia:fin_dorsal", 0.4, 0, Vec3.ZERO, 1.4, false)));
+            case SEEPLING -> build(kind, SEEP_SHAPES, rng, false, List.of(
+                    new PartPlacement("primordia:fin_tail", 0.0, 0, Vec3.ZERO, 0.5 + rng.nextDouble() * 0.2, false),
+                    new PartPlacement("primordia:mouth_filter", 1.0, 0, Vec3.ZERO, 0.8, false),
+                    new PartPlacement("primordia:eyes_basic", 0.8, 40, Vec3.ZERO, 0.6, true),
+                    new PartPlacement("primordia:fin_side", 0.5, 90, Vec3.ZERO, 0.5, true)));
         };
     }
 

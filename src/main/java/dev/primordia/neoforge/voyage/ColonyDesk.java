@@ -74,9 +74,7 @@ public final class ColonyDesk {
                 if (!Tinting.choose(p, o, arg)) return false;
             }
             case "home" -> {
-                if (p.isPassenger()) p.stopRiding();
-                Planets.sendHome(p);
-                return true;
+                return Outposts.home(p);
             }
             default -> {
                 return false;

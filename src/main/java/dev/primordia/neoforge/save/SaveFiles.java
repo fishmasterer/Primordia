@@ -63,6 +63,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.nest.CreatureStorage.NAME, SaveFormats.CREATURE_STORAGE, dev.primordia.neoforge.nest.CreatureStorage.FACTORY);
         world(dev.primordia.neoforge.ownership.OwnershipData.NAME, SaveFormats.OWNERSHIP, dev.primordia.neoforge.ownership.OwnershipData.FACTORY);
         world("primordia_cheer", SaveFormats.CHEER, dev.primordia.neoforge.civ.Cheer.Data.FACTORY);
+        world(dev.primordia.neoforge.tidepool.OldOne.Data.NAME, SaveFormats.TIDE_POOL_WORLD, dev.primordia.neoforge.tidepool.OldOne.Data.FACTORY);
         world("primordia_job_boards", SaveFormats.JOB_BOARDS, dev.primordia.neoforge.civ.JobBoards.Data.FACTORY);
         world("primordia_skyfall", SaveFormats.SKYFALL, dev.primordia.neoforge.civ.Skyfall.Data.FACTORY);
         world("primordia_spire", SaveFormats.SPIRE, dev.primordia.neoforge.civ.Spire.Data.FACTORY);
