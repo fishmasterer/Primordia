@@ -62,6 +62,8 @@ and one that crosses over by itself is put back.
 ## Known limits
 
 - The tank doesn't fill from daylight in the Deep, which has no sky light. A Fuel scoop fills it, and going home is free.
+- If the place a ship was left in doesn't load within 30 seconds, the pad says so and makes a new ship the next time it
+  is used, without the old one's cargo.
 - The planets of other stars can only be landed on once something makes them; until then a ship is told there is no
   landing yet.
 - The server refuses a ship that moves far more in one tick than it should. At these speeds a client that freezes for a
