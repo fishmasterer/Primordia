@@ -335,6 +335,10 @@ public final class EmpireGameTests {
             String key = dev.primordia.neoforge.voyage.Hunts.key(town.id(), id, fetch);
             String place = EmpireLand.STAR + EmpireRealms.realms(server).get(id).home();
             helper.assertTrue(!Empires.act(p, place, "job", "0", false), "Not handed in before it is found");
+            var hail = Jobs.forTestsRows(p, town.id(), id).getCompound(0);
+            var map = dev.primordia.neoforge.voyage.Hunts.forTestsChart(p).getCompound(0);
+            helper.assertTrue(!hail.contains("Target") && !map.contains("Target") && map.getList("Clues", 8).size() == fetch.clues().size(),
+                    "The screens get the clues and never the place: " + hail + " " + map);
 
             BlockPos at = helper.absolutePos(new BlockPos(2, 2, 2));
             Entity box = dev.primordia.neoforge.voyage.Hunts.forTestsPutOut(helper.getLevel(), at, key);

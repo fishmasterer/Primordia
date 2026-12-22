@@ -140,13 +140,14 @@ it has not charted is named by kind and direction ("an uncharted black hole, tow
   planet, else any site, else by the landing. Members are told the way on arrival. Use the case for **Lost Cargo**.
 - **SEEK** (Traders and Scholars, with `spaceFlight` on): a ship adrifts in the Deep at the star, 3,300 blocks from
   the sun and 300 above the planets. Members in that system get its bearing every 15 seconds. Come within 12 blocks,
-  in a ship or on foot, for its **Ship's Log**. One hunt in three finds two Corsairs there first; the log can't be
+  in a ship or on foot, and its **Ship's Log** is yours with no click (to any member there). One hunt in three finds two Corsairs there first; the log can't be
   taken while one is within 64 blocks.
 - Hand the find in at the empire like any job: pay and standing, and the hunt's copies leave your bag.
 
 Multiplayer: a hunt is the town's, like every job; each member sees its clues and any member can find it and hand it
 in. The case and the drifting ship give only to that town, so a rival who gets there first can take nothing from the
-hunt; a case of a finished hunt is cleared when a member passes. Hunts are drawn from the empire's seed, the town and
+hunt; a case of a finished hunt is cleared when a member passes, and copies other members still carry of it go
+within five seconds. The screens get a hunt's clues, never its place: rows carry no target. Hunts are drawn from the empire's seed, the town and
 the job count, so two towns get different hunts and asking again draws nothing new. Targets are never in a town's own
 space. Clues are made on the server; the map dims stars only from what the team's map already holds (a seen star's
 place, a charted star's kind). Nothing happens while the town is offline: there is no timer. Settings: `clueHunts`

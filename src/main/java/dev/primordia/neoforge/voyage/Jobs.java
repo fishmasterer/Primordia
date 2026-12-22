@@ -262,6 +262,7 @@ public final class Jobs {
 
     static CompoundTag row(EmpireJob j, String name, int have) {
         CompoundTag t = write(j);
+        if (j.kind().hunt()) t.remove("Target"); // the place the clues are there to hide: kept in the save only
         t.putString("Name", name);
         t.putInt("Have", have);
         return t;
@@ -315,6 +316,10 @@ public final class Jobs {
     /** As the screens list them, with how far along each is for this player. */
     public static List<Integer> forTestsProgress(ServerPlayer p, UUID town, String giver) {
         return open(p.server, town, giver).stream().map(j -> progress(p, town, giver, j)).toList();
+    }
+
+    public static ListTag forTestsRows(ServerPlayer p, UUID town, String giver) {
+        return rows(p, town, giver);
     }
 
     public static void forTestsCorsairDown(ServerPlayer p, String star) {

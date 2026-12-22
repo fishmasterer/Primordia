@@ -239,6 +239,7 @@ public final class Hunts {
         if (town == null || !on()) return;
         Level level = p.level();
         Map<String, EmpireJob> hunts = open(p.server, town.id());
+        dropStale(p, town.id(), hunts);
         if (level instanceof PlanetLevel made) {
             sweepCases((ServerLevel) level, p, town.id(), hunts);
             String here = Planets.entryAt(level).map(Map.Entry::getKey).orElse("");
@@ -248,6 +249,22 @@ public final class Hunts {
             if (system.isEmpty()) return;
             hunts.forEach((k, j) -> { if (j.kind() == EmpireJob.Kind.SEEK && j.target().equals(String.valueOf(system.get().address()))) drifterNear(p, (ServerLevel) level, system.get(), k, j); });
         }
+    }
+
+    /** Copies a member still carries of a hunt another member has handed in are no use to anyone: they go. */
+    private static void dropStale(ServerPlayer p, UUID town, Map<String, EmpireJob> hunts) {
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack s = inv.getItem(i);
+            if (!s.is(LOST_CARGO.get()) && !s.is(SHIP_LOG.get())) continue;
+            CustomData d = s.get(DataComponents.CUSTOM_DATA);
+            String key = d == null ? "" : d.copyTag().getString(HUNT);
+            if (key.startsWith(town.toString()) && !hunts.containsKey(key)) inv.setItem(i, ItemStack.EMPTY);
+        }
+    }
+
+    public static ListTag forTestsChart(ServerPlayer p) {
+        return chart(p).getList("List", net.minecraft.nbt.Tag.TAG_COMPOUND);
     }
 
     /** Where a FETCH hunt's case lies on its planet: by a wreck or a vault if the planet has one, else any site, else by the landing. */
@@ -419,6 +436,7 @@ public final class Hunts {
     /** A hunt for the map: its line, its clues and the stars they name. */
     static CompoundTag mapRow(MinecraftServer server, UUID town, String giver, EmpireJob j) {
         CompoundTag t = Jobs.write(j);
+        t.remove("Target"); // the place the clues are there to hide: kept in the save only
         t.putString("Giver", Empires.get(giver).map(Empire::name).orElse(giver));
         t.put("Marks", marks(server, town, j));
         return t;
