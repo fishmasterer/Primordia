@@ -1,0 +1,28 @@
+{
+  "name": "Spear Rack",
+  "palette": {
+    "L": "minecraft:oak_log[axis=y]",
+    "F": "minecraft:oak_fence",
+    "D": "primordia:painted_planks",
+    "N": "primordia:tribe_pennant",
+    "B": "minecraft:bone_block[axis=y]"
+  },
+  "layers": [
+    [
+      "LFFL",
+      "B..N"
+    ],
+    [
+      "LFFL",
+      "    "
+    ],
+    [
+      "LFFL",
+      "    "
+    ],
+    [
+      "D  D",
+      "    "
+    ]
+  ]
+}

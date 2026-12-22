@@ -1,0 +1,24 @@
+{
+  "name": "Club Rack",
+  "palette": {
+    "L": "minecraft:spruce_log[axis=y]",
+    "F": "minecraft:oak_fence",
+    "D": "primordia:painted_planks",
+    "N": "primordia:tribe_pennant",
+    "H": "minecraft:hay_block[axis=y]"
+  },
+  "layers": [
+    [
+      "LFL",
+      "H.N"
+    ],
+    [
+      "LFL",
+      "   "
+    ],
+    [
+      "DDD",
+      "   "
+    ]
+  ]
+}

@@ -105,6 +105,10 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | War wagon | The one vehicle a walled city sends out of a side gate, once a night, against a ram or siege tower | tank, sortie |
 | Knocked out | A vehicle or engine beaten in a siege or raid: out of the fight, not lost, and mended for a quarter of its cost (a vehicle) or by its crew by day (a city's engine) | destroyed, dead |
 | Team | Players joined with a Kinship Charm | party, clan, guild |
+| Club Rack, Axe Rack, Spear Rack | The tribe's three small weapon huts beside the Watch Post; use one with an empty hand to set whom it arms (anyone, hunters or guards). Club: close fights. Hand Axe: breaking a rival's Totem. Hunter's Spear: thrown | armoury, weapon hut |
+| Chief's Staff | Raised at your Totem, kin near the chief (or near the Totem while the chief is away) work and fight better; held out at a rival's Totem it demands tribute | sceptre, wand |
+| Alarm Drum | Struck in a raid by your side or a guard: every member takes a weapon and holds the Totem until the raid ends | bell, siren |
+| Show | How rival tribes size your tribe up: racks and stands, members, dress and the staff. Never part of a fight | gear score, power, prestige |
 | Bone Whistle | The one command tool: the order wheel, pointing, and calling your team | horn |
 | Building Plans, Town Blueprint | The blueprint tools of Tribe and Civilization; both open the same card and show a ghost | schematic |
 | Territory marker | One per stage: Scent Post (Creature), Species Banner (Tribe), Claim Post (Civilization); a raised banner takes over your Scent Posts nearby | flag, ward |

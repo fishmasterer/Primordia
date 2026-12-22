@@ -123,7 +123,9 @@ public final class TribeHuts {
 
     static {
         // 0.23.0: the Tribe Bow (a Watcher's, on a Guard Post) and the Trade Tally (a trader's, on a Job Board).
-        for (String tool : List.of("tribe_basket", "tribe_mallet", "tribe_spear", "tribe_shield", "tribe_pack", "tribe_bow", "trade_tally"))
+        // The club and axe come from their racks (brief T1); the spear rack stocks the old spear.
+        for (String tool : List.of("tribe_basket", "tribe_mallet", "tribe_spear", "tribe_shield", "tribe_pack", "tribe_bow", "trade_tally",
+                "tribe_club", "tribe_axe"))
             TOOLS.add(ITEMS.registerSimpleItem(tool, new net.minecraft.world.item.Item.Properties().stacksTo(1)));
     }
 

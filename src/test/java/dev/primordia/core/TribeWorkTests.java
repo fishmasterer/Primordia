@@ -44,7 +44,8 @@ public final class TribeWorkTests {
         check("a material list counts paint as planks", HutRules.paidWith(need).equals(java.util.Map.of("minecraft:oak_planks", 14)));
         check("and the stores' shortfall says planks", HutRules.missing(need, java.util.Map.of("minecraft:oak_planks", 9)).equals(java.util.Map.of("minecraft:oak_planks", 5)));
         for (HutKind k : HutKind.values()) {
-            check(k.title() + " has three styles", k.styles().size() == 3 && k.style(0).blueprint().equals(k.blueprint()));
+            check(k.title() + (k.rack() ? " has one style" : " has three styles"), k.styles().size() == (k.rack() ? 1 : 3)
+                    && k.style(0).blueprint().equals(k.blueprint()));
             check(k.title() + ": out-of-range styles fall back to the first", k.style(7).equals(k.style(0)) && k.style(-1).equals(k.style(0)));
         }
     }

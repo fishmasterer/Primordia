@@ -284,7 +284,7 @@ public final class DevShots {
             case 687 -> mc.setScreen(new TotemScreen(new dev.primordia.neoforge.network.OpenTotemPayload(net.minecraft.core.BlockPos.ZERO, true,
                     "Bramble Tribe", "", "Social", "Rally", 140, 0, 0, 0, 6, 12, 80, 200, false, 0, 1L, true, 20, 0,
                     java.util.List.of(new dev.primordia.neoforge.network.OpenTotemPayload.Member("Bramble", true, 20, 20)),
-                    dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE)));
+                    dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE, 95)));
             case 705 -> shot(mc, "after-11-totem-tabs");
             case 707 -> {
                 mc.setScreen(null);
