@@ -2770,6 +2770,7 @@ public class JournalScreen extends Screen {
         int y = pageTitle(g, e.name(), e.family().isEmpty() ? "" : Tidepool.tr("journal.planets.family", e.family()));
         y = drawWrapped(g, e.blurb(), pageX(), y, pageW(), T.muted()) + 3;
         y = fact(g, Tidepool.tr("journal.planets.cover"), e.cover() + "%", y, e.cover() >= 100 ? GOOD_INK : e.cover() >= 40 ? WARY_INK : BAD_INK);
+        for (String line : e.traits()) y = drawWrapped(g, GalaxyMapScreen.traitLine(line), pageX(), y, pageW(), T.muted());
         y += 3;
         g.fill(pageX(), y, pageX() + pageW(), y + 1, T.rule());
         y += 5;

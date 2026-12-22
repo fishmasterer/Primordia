@@ -21,6 +21,7 @@ from heads import BITE  # noqa: E402
 from limbs import arm_bones  # noqa: E402
 from nether import lit, h3  # noqa: E402,F401
 import alien_bodies  # noqa: E402
+import home_bodies  # noqa: E402
 
 GUM, GULLET = (0x7A, 0x2E, 0x3A), (0x24, 0x0C, 0x14)
 CRYSTAL_HI, CRYSTAL, CRYSTAL_LO = (0xF4, 0xFF, 0xFF), (0xA8, 0xE8, 0xF4), (0x5A, 0xA8, 0xC4)
@@ -238,7 +239,7 @@ def fin_flipper():
 
 
 ALL = [fin_flipper, mouth_muzzle, mouth_grin, mouth_ring, mouth_petals, mouth_tendrils, mouth_small, mouth_siphon, arm_tentacle, leg_tentacle,
-       eyes_almond, eyes_dot, eyes_beads] + alien_bodies.KITS + alien_bodies.LIMBS
+       eyes_almond, eyes_dot, eyes_beads] + alien_bodies.KITS + alien_bodies.LIMBS + home_bodies.KITS
 
 if __name__ == "__main__":
     os.makedirs(kit.OUT, exist_ok=True)

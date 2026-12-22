@@ -310,6 +310,9 @@ public class TotemScreen extends Screen {
         T.card(g, rx, top, half, 96);
         T.heading(g, font, Tidepool.tr("tribe.members_food"), rx + 6, top + 4, half - 12);
         g.drawString(font, Tidepool.tr("tribe.population", totem.population(), totem.cap()), rx + 6, top + 20, T.cardText(), false);
+        // Show (brief T6): how rivals size the tribe up, by its racks, members, dress and staff.
+        String show = Tidepool.tr("tribe.show", String.format(java.util.Locale.ROOT, "%.1f", totem.show() / 10.0));
+        g.drawString(font, show, rx + half - 6 - font.width(show), top + 20, T.head(), false);
         T.bar(g, rx + 6, top + 31, half - 12, totem.cap() == 0 ? 0 : (double) totem.population() / totem.cap(), Tidepool.SOCIAL);
         g.drawString(font, Tidepool.tr("tribe.food", totem.food(), totem.foodCap()), rx + 6, top + 44, T.cardText(), false);
         T.bar(g, rx + 6, top + 55, half - 12, totem.foodCap() == 0 ? 0 : (double) totem.food() / totem.foodCap(), Tidepool.ATTACK);

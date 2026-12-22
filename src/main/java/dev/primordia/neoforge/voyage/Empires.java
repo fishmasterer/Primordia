@@ -1489,6 +1489,11 @@ public final class Empires {
         if (st != null) st[1] -= days;
     }
 
+    /** A post's place in the data, with no pavilion. */
+    public static void forTestsPost(ServerLevel level, String planetId, BlockPos at) {
+        Data.get(level.getServer()).sites.put(planetId, new Voyage.Site(Planets.dim(level), at));
+    }
+
     /** Takes a test's Trade Post away again: its block, its envoy and its place in the data. */
     public static void forTestsRemovePost(ServerLevel level, String planetId, BlockPos at) {
         Data d = Data.get(level.getServer());

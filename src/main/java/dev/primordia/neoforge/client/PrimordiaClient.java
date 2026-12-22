@@ -45,6 +45,7 @@ public final class PrimordiaClient {
         event.registerEntityRenderer(Primordia.SPIT.get(), net.minecraft.client.renderer.entity.LlamaSpitRenderer::new);
         event.registerEntityRenderer(Primordia.QUILL.get(), QuillRenderer::new);
         event.registerEntityRenderer(Primordia.EARTH_CLOD.get(), c -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(c, 3f, false));
+        event.registerEntityRenderer(dev.primordia.neoforge.tribe.TribeTools.THROWN_SPEAR.get(), c -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(c, 1.2f, false));
         event.registerEntityRenderer(Primordia.ACID.get(), c -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(c, 1.4f, true));
         event.registerEntityRenderer(Primordia.SWIM_SPINE.get(), ctx -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(ctx, 0.25f, true));
         event.registerEntityRenderer(Primordia.DRIFT_MORSEL.get(), ctx -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(ctx, 0.12f, true));

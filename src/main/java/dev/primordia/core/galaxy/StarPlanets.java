@@ -44,19 +44,27 @@ public final class StarPlanets {
         return star.name() + " " + (index < NUMERALS.length ? NUMERALS[index] : Integer.toString(index + 1));
     }
 
-    /** Every planet of a star, nearest first. Slow (tens of milliseconds each): keep it off the server thread. */
+    /** Every planet of a star, nearest first, dealt as usual. Slow (tens of milliseconds each): keep it off the server thread. */
     public static List<PlanetRecipe> roll(Star star) {
+        return roll(star, PlanetCharacters.Deal.USUAL);
+    }
+
+    /** Every planet of a star, nearest first, dealt by the server's settings. */
+    public static List<PlanetRecipe> roll(Star star, PlanetCharacters.Deal deal) {
         List<PlanetRecipe> out = new ArrayList<>();
         List<RolledPlanet> near = new ArrayList<>();
         for (Star.Stub stub : star.planets()) {
             Climate climate = climate(star.kind(), stub);
             RolledPlanet rolled = PlanetRoller.roll(stub.seed(), climate, near, star.address());
             near.add(rolled);
-            PlanetRecipe ground = rolled.recipe(id(star.address(), stub.index()), name(star, stub.index()), PlanetFamily.BARREN).ofKind(rolled.kind());
+            PlanetRecipe bare = rolled.recipe(id(star.address(), stub.index()), name(star, stub.index()), PlanetFamily.BARREN).ofKind(rolled.kind());
+            // Hazards are dealt before life, so that what lives there keeps them off.
+            int index = out.size();
+            PlanetRecipe ground = bare.withHazards(PlanetCharacters.hazards(star, index, climate, bare.hazards(), bare.gravity(), PlanetCharacters.day(star, index), deal));
             PlanetRecipe.Life life = PlanetLives.roll(stub.seed(), climate, ground.hazards(), ground.sea());
             PlanetRecipe planet = ground.withLife(life.isNone() ? life : life.at(dev.primordia.core.wild.PlanetNatives.homes(ground)));
             out.add(planet.withSites(PlanetSites.roll(planet)));
         }
-        return out;
+        return PlanetCharacters.deal(star, out, deal);
     }
 }

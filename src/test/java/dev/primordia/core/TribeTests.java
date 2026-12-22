@@ -39,8 +39,95 @@ public final class TribeTests {
         party();
         nights();
         ritual();
+        tools();
         System.out.println("Tribe tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** Brief T-a: the three weapons and their racks, who takes which, the staff, Show and its three uses. */
+    static void tools() {
+        var W = dev.primordia.core.tribe.Weapon.class;
+        dev.primordia.core.tribe.Weapon club = dev.primordia.core.tribe.Weapon.CLUB, axe = dev.primordia.core.tribe.Weapon.AXE,
+                spear = dev.primordia.core.tribe.Weapon.SPEAR;
+        check("tools: the club hits hardest up close, the axe least, the spear in between and the only one thrown",
+                club.attack > spear.attack && spear.attack > axe.attack && club.reach == 0 && axe.reach == 0 && spear.reach == 10);
+        check("tools: the spear keeps the Watch Post spear's attack, so an old tribe hits as hard as before",
+                spear.attack == dev.primordia.core.tribe.TribeCombatRules.SPEAR_ATTACK);
+        check("tools: each weapon has its own rack, and back", java.util.Arrays.stream(W.getEnumConstants())
+                .allMatch(w -> dev.primordia.core.tribe.Weapon.ofRack(w.rack()).orElseThrow() == w && w.rack().rack()));
+        check("tools: a rack is one of a kind and costs food like a hut", dev.primordia.core.tribe.HutKind.RACK_AXE.limit() == 1
+                && dev.primordia.core.tribe.HutKind.RACK_AXE.food() > 0 && !dev.primordia.core.tribe.HutKind.WATCH_POST.rack());
+        check("tools: a weapon shows as its own item, never the hunter's job spear", spear.tool().equals("tribe_war_spear")
+                && dev.primordia.core.tribe.Weapon.ofTool("tribe_spear").isEmpty()
+                && dev.primordia.core.tribe.Weapon.ofTool("tribe_axe").orElseThrow() == axe && dev.primordia.core.tribe.Weapon.ofTool("tribe_shield").isEmpty());
+        check("tools: the axe fells a rival's Totem in half the blows", dev.primordia.core.tribe.TribeCombatRules.blowsToFell(java.util.Optional.of(axe)) * 2
+                == dev.primordia.core.tribe.TribeCombatRules.blowsToFell(java.util.Optional.of(club))
+                && dev.primordia.core.tribe.TribeCombatRules.blowsToFell(java.util.Optional.empty()) == 0);
+        check("tools: a spear is thrown only between 3.5 and 10 blocks",
+                dev.primordia.core.tribe.TribeCombatRules.throwsAt(java.util.Optional.of(spear), 6)
+                        && !dev.primordia.core.tribe.TribeCombatRules.throwsAt(java.util.Optional.of(spear), 2)
+                        && !dev.primordia.core.tribe.TribeCombatRules.throwsAt(java.util.Optional.of(spear), 11)
+                        && !dev.primordia.core.tribe.TribeCombatRules.throwsAt(java.util.Optional.of(club), 6));
+
+        // Who takes which weapon.
+        var g = dev.primordia.core.tribe.TribeGear.NONE;
+        java.util.Map<dev.primordia.core.tribe.Weapon, Double> racks = new java.util.EnumMap<>(W);
+        check("tools: no racks, bare hands", g.weaponFor("hunter", racks).isEmpty());
+        racks.put(club, 9.0);
+        racks.put(spear, 4.0);
+        check("tools: set to anyone, a hunter takes the nearest rack", g.weaponFor("hunter", racks).orElseThrow() == spear);
+        check("tools: a gatherer takes none outside an alarm", g.weaponFor("gatherer", racks).isEmpty());
+        var clubsForHunters = g.withArms(club, dev.primordia.core.tribe.TribeGear.Arms.HUNTERS);
+        check("tools: a rack set for hunters arms hunters first, even further off", clubsForHunters.weaponFor("hunter", racks).orElseThrow() == club);
+        check("tools: and a guard never takes it", clubsForHunters.weaponFor("guard", racks).orElseThrow() == spear
+                && clubsForHunters.withArms(spear, dev.primordia.core.tribe.TribeGear.Arms.HUNTERS).weaponFor("guard", racks).isEmpty());
+        check("tools: the setting goes anyone, hunters, guards and round", dev.primordia.core.tribe.TribeGear.Arms.ANY.next().next().next()
+                == dev.primordia.core.tribe.TribeGear.Arms.ANY);
+        check("tools: back to anyone leaves no entry", clubsForHunters.withArms(club, dev.primordia.core.tribe.TribeGear.Arms.ANY).arms().isEmpty());
+        var alarm = clubsForHunters.sounded(dev.primordia.core.tribe.TribeOrder.RALLY);
+        check("tools: under the alarm everyone takes the nearest weapon", alarm.toArms() && alarm.weaponFor("gatherer", racks).orElseThrow() == spear
+                && alarm.weaponFor("guard", racks).orElseThrow() == spear);
+        check("tools: the alarm remembers the order to go back to, once", alarm.before() == dev.primordia.core.tribe.TribeOrder.RALLY
+                && alarm.sounded(dev.primordia.core.tribe.TribeOrder.DEFEND).before() == dev.primordia.core.tribe.TribeOrder.RALLY
+                && !alarm.stoodDown().toArms());
+        check("tools: drums are kept once each", g.withDrum(new dev.primordia.core.tribe.TribeGear.Spot(DIM, 1, 2, 3))
+                .withDrum(new dev.primordia.core.tribe.TribeGear.Spot(DIM, 1, 2, 3)).drums().size() == 1);
+        UUID rival = UUID.randomUUID();
+        check("tools: one demand a day per rival", g.mayDemand(rival, 4) && !g.withDemand(rival, 4).mayDemand(rival, 4)
+                && g.withDemand(rival, 4).mayDemand(rival, 5) && g.withDemand(rival, 4).mayDemand(UUID.randomUUID(), 4));
+
+        // TribeWork: weapons owned, and the free spear of an old tribe.
+        var w = new dev.primordia.core.tribe.TribeWork(UUID.randomUUID(), java.util.Map.of(), dev.primordia.core.tribe.TribeOrder.WORK, java.util.List.of());
+        check("tools: a new tribe owns no weapon", w.weapons().isEmpty());
+        check("tools: a finished rack is owned, a staked one not",
+                w.withHut(new dev.primordia.core.tribe.HutPlan(dev.primordia.core.tribe.HutKind.RACK_AXE, UUID.randomUUID(), true))
+                        .withHut(new dev.primordia.core.tribe.HutPlan(dev.primordia.core.tribe.HutKind.RACK_CLUB, UUID.randomUUID(), false))
+                        .weapons().equals(java.util.EnumSet.of(axe)));
+        check("tools: an old tribe's free spear counts as a spear rack", w.withGear(g.withFreeSpear(true)).weapons().equals(java.util.EnumSet.of(spear)));
+        check("tools: changes to work keep the gear", w.withGear(g.withStaff(true)).withAuto(true).withTarget("hunter", 2).gear().staff());
+
+        // The staff.
+        check("tools: under the staff a blow does a tenth less", Math.abs(dev.primordia.core.tribe.TribeRules.staffedDamage(11f) - 10f) < 1e-4);
+
+        // Show and its three uses.
+        check("tools: Show adds tools, half a point a member, outfit points and the staff",
+                Math.abs(dev.primordia.core.tribe.TribeRules.standingShow(3, 10, 4, true) - (3 + 5 + 4 + 2)) < 1e-9);
+        check("tools: Show never goes below nothing or past a full outfit",
+                dev.primordia.core.tribe.TribeRules.standingShow(-1, -1, -3, false) == 0
+                        && dev.primordia.core.tribe.TribeRules.standingShow(0, 0, 99, false) == dev.primordia.core.tribe.OutfitRules.MAX_POINTS);
+        check("tools: a first impression grows with Show, capped at +15",
+                dev.primordia.core.tribe.TribeRules.firstImpression(0) == 0 && dev.primordia.core.tribe.TribeRules.firstImpression(9) == 4
+                        && dev.primordia.core.tribe.TribeRules.firstImpression(500) == 15);
+        check("tools: a plain tribe's best performance counts once, a showy one's twice",
+                dev.primordia.core.tribe.TribeRules.performanceCap(3) == 1 && dev.primordia.core.tribe.TribeRules.performanceCap(8) == 2);
+        double small = dev.primordia.core.tribe.TribeRules.rivalShow(5, 6), big = dev.primordia.core.tribe.TribeRules.rivalShow(12, 12);
+        check("tools: a rival's Show counts its members, instruments and chief", Math.abs(small - (1 + 2.5 + 2)) < 1e-9 && big > small);
+        check("tools: a weaker rival yields only to half again its Show", dev.primordia.core.tribe.TribeRules.yieldsToDemand(small * 1.5, small)
+                && !dev.primordia.core.tribe.TribeRules.yieldsToDemand(small * 1.4, small));
+        dev.primordia.core.tribe.RivalTribe r = dev.primordia.core.tribe.RivalTribe.appear(UUID.randomUUID(), UUID.randomUUID(), 0, "Ashfoot", 7, UUID.randomUUID(), Diet.OMNIVORE, 0,
+                new Tribe.Totem(DIM, 0, 64, 0), 6);
+        dev.primordia.core.tribe.RivalTribe paid = r.gather(50).paid(dev.primordia.core.tribe.TribeRules.TRIBUTE_FOOD);
+        check("tools: tribute comes out of the rival's store, never below empty", paid.food() == r.food() + 50 - 30 && r.paid(10_000).food() == 0);
     }
 
     static Tribe fresh(int food) {
@@ -407,10 +494,13 @@ public final class TribeTests {
         var none = dev.primordia.core.tribe.TribeUpgrades.State.NONE;
         check("untrained kin have 75%", Math.abs(dev.primordia.core.tribe.TribeCombatRules.kinShareDelta(none) + 0.25) < 1e-9);
         check("fully trained kin have 120%", Math.abs(dev.primordia.core.tribe.TribeCombatRules.kinShareDelta(none.trainKin().trainKin().trainKin()) - 0.20) < 1e-9);
+        var spear = java.util.Optional.of(dev.primordia.core.tribe.Weapon.SPEAR);
         check("a skilled hunter with a spear hits 40% harder",
-                Math.abs(dev.primordia.core.tribe.TribeCombatRules.attackDelta("hunter", 1.5, true) - 0.40) < 1e-9);
-        check("an unskilled guard hits 25% softer", Math.abs(dev.primordia.core.tribe.TribeCombatRules.attackDelta("guard", 0.5, false) + 0.25) < 1e-9);
-        check("gatherers get no fighting bonus", dev.primordia.core.tribe.TribeCombatRules.attackDelta("gatherer", 1.5, true) == 0);
+                Math.abs(dev.primordia.core.tribe.TribeCombatRules.attackDelta("hunter", 1.5, spear) - 0.40) < 1e-9);
+        check("an unskilled guard hits 25% softer", Math.abs(dev.primordia.core.tribe.TribeCombatRules.attackDelta("guard", 0.5, java.util.Optional.empty()) + 0.25) < 1e-9);
+        check("gatherers get no skill bonus, only a weapon's",
+                dev.primordia.core.tribe.TribeCombatRules.attackDelta("gatherer", 1.5, java.util.Optional.empty()) == 0
+                        && Math.abs(dev.primordia.core.tribe.TribeCombatRules.attackDelta("gatherer", 1.5, spear) - 0.15) < 1e-9);
         check("the shield gives guards armour only", dev.primordia.core.tribe.TribeCombatRules.armour("guard", true) == 4
                 && dev.primordia.core.tribe.TribeCombatRules.armour("guard", false) == 0 && dev.primordia.core.tribe.TribeCombatRules.armour("hunter", true) == 0);
         Tribe t = fresh(0);

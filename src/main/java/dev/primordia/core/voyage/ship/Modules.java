@@ -69,6 +69,13 @@ public final class Modules {
         return get(id).map(ModuleVariant::base).filter(b -> !b.isEmpty()).orElse(shortId(id));
     }
 
+    /** How a module looks beside others. A maker's version goes by its base's, unless its own file says. */
+    public static List<ModuleVariant.Joint> joints(String id) {
+        ModuleVariant v = get(id).orElse(null);
+        if (v == null) return List.of();
+        return !v.joints().isEmpty() || v.base().isEmpty() ? v.joints() : get(v.base()).filter(b -> b.boxes().size() == v.boxes().size()).map(ModuleVariant::joints).orElse(List.of());
+    }
+
     /** The id as layouts keep it. */
     public static String shortId(String id) {
         return id.startsWith(NAMESPACE) ? id.substring(NAMESPACE.length()) : id;

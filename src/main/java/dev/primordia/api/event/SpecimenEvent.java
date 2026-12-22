@@ -49,6 +49,8 @@ public abstract class SpecimenEvent extends Event {
         }
 
         /** Whether it got out because the ship was lost, not because someone set it down. */
+        /** Always false now: ships are never destroyed, so nothing gets out of a wreck any more. */
+        @Deprecated
         public boolean isWreck() { return wreck; }
     }
 }

@@ -426,9 +426,9 @@ public final class Voyage {
     // ---- the ship ---------------------------------------------------------------------------------------------
 
     /**
-     * Using the pad: starts the player's ship if they have none (or it was wrecked), or calls the one they have back.
+     * Using the pad: starts the player's ship if they have none, or calls the one they have back.
      * With the ship on the pad it opens the Shipyard, and while the dry dock is at work, how far it has got.
-     * A recall is free; a first ship, a Dart, costs its modules ({@link ShipCost#of}), a wrecked one half of them.
+     * A recall is free; a first ship, a Dart, costs its modules ({@link ShipCost#of}).
      */
     static void usePad(ServerPlayer p, ServerLevel level, BlockPos pos) {
         Optional<Town> t = town(p);
@@ -462,17 +462,13 @@ public final class Voyage {
             return;
         }
         if (dev.primordia.neoforge.voyage.space.Deep.fetch(p, level, pos)) return;
-        if (rec.isPresent() && !rec.get().wrecked()) { // its body is lost: another, for nothing
+        if (rec.isPresent()) { // it has no body, or lost it: another, for nothing
             Hangars.body(d, level, pos, rec.get(), p.getYRot());
+            if (rec.get().crippled()) Notify.bar(p, Notify.Tone.NOTE, "voyage.hangar.out_crippled", rec.get().design().name());
             return;
         }
-        if (rec.isPresent() && d.away.containsKey(p.getUUID())) { // a wreck: make it again, or take another ship
-            openEditor(p, pos);
-            return;
-        }
-        if (rec.isEmpty() && Decks.refused(p, pos, dev.primordia.core.voyage.ship.ShipClass.A)) return;
-        DryDock.start(p, level, pos, p.getUUID(), rec.map(r -> dev.primordia.core.voyage.ship.ShipJob.wreck(r.design(), p.getUUID()))
-                .orElseGet(() -> dev.primordia.core.voyage.ship.ShipJob.fresh(ShipLayout.starter(Hull.DART), p.getUUID())));
+        if (Decks.refused(p, pos, dev.primordia.core.voyage.ship.ShipClass.A)) return;
+        DryDock.start(p, level, pos, p.getUUID(), dev.primordia.core.voyage.ship.ShipJob.fresh(ShipLayout.starter(Hull.DART), p.getUUID()));
     }
 
     /** A ship has come back to a pad: the pad charges it and says so. */
@@ -550,7 +546,7 @@ public final class Voyage {
         yard.putUUID("Owner", owner);
         yard.putBoolean("Mine", mine);
         yard.putBoolean("None", rec.isEmpty());
-        yard.putBoolean("Wrecked", rec.map(ShipRecord::wrecked).orElse(false));
+        yard.putBoolean("Crippled", rec.map(ShipRecord::crippled).orElse(false));
         yard.putString("Plan", plan);
         yard.put("Deck", Decks.write(p, pos));
         if (mine) {
@@ -628,7 +624,6 @@ public final class Voyage {
         }
         ShipLayout to = wanted.get();
         if (fresh || rec.isEmpty()) return mine && buildNew(p, pos, to);
-        if (rec.get().wrecked()) return mine && DryDock.start(p, p.serverLevel(), pos, owner, dev.primordia.core.voyage.ship.ShipJob.wreck(rec.get().design(), p.getUUID()));
         Optional<ShipEntity> body = findBody(p.server, rec.get());
         if (body.isEmpty() || !parkedAt(body.get(), p.level(), pos)) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.editor.not_parked");
@@ -733,7 +728,7 @@ public final class Voyage {
         if (fresh == null || ship.owner() == null) return;
         ShipRecord r = d.ship(ship.owner()).orElseThrow().withBody(fresh.getUUID());
         fresh.setUp(r.design(), ship.owner(), r.generation());
-        fresh.setHealth(Math.min(ship.getHealth(), fresh.getMaxHealth()));
+        fresh.hurtLike(ship);
         fresh.sharePower(ship.power());
         for (int i = 0; i < ship.bay().getContainerSize(); i++) fresh.bay().setItem(i, ship.bay().removeItemNoUpdate(i));
         fresh.moveTo(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, ship.getYRot(), 0);
@@ -758,6 +753,7 @@ public final class Voyage {
         }
         DryDock.Job job = ship.owner() == null ? null : Data.get(level.getServer()).jobs.get(ship.owner());
         ship.showWork(job == null ? null : job.job);
+        ShipTools.record(ship).filter(r -> r.crippled() != ship.crippled()).ifPresent(r -> Data.get(level.getServer()).putShip(r.withCrippled(ship.crippled())));
         if (job != null) return;
         if (ship.getControllingPassenger() instanceof ServerPlayer p && !Hangars.mayFly(p, ship)) ship.reseat();
         Jumps.shipSecond(ship);
@@ -765,10 +761,8 @@ public final class Voyage {
         ship.syncLoad(Specimens.used(ship));
         fittings(level, ship);
         Outposts.shipSecond(level, ship);
-        if (ship.getHealth() < ship.getMaxHealth()) {
-            if (ShipTools.atPort(level, ship)) mend(ship);
-            else if (ship.onGround() && level.getGameTime() % 100 == 0) ship.heal(1);
-        }
+        if (ship.getHealth() < ship.getMaxHealth() && ShipTools.atDock(level, ship)) mend(ship);
+        Tows.second(level, ship);
     }
 
     /** A dock mends a ship, a second's worth, and says so at the start and at the end. */
@@ -776,8 +770,15 @@ public final class Voyage {
         boolean first = !ship.mending;
         ship.mending = true;
         ship.heal((float) (ship.getMaxHealth() * ShipRules.DOCK_MENDS));
+        if (ship.crippled() && !ShipRules.stillCrippled(ship.getHealth() / ship.getMaxHealth())) {
+            ship.fit();
+            tellAboard(ship, Notify.Tone.NEWS, "voyage.ship.fit", ship.design().name());
+        }
         boolean whole = ship.getHealth() >= ship.getMaxHealth();
-        if (whole) ship.mending = false;
+        if (whole) {
+            ship.mending = false;
+            ship.paidMending(false);
+        }
         if ((first || whole) && ship.getServer().getPlayerList().getPlayer(ship.owner()) instanceof ServerPlayer p && p.level() == ship.level() && p.distanceToSqr(ship) < 48 * 48)
             Notify.bar(p, Notify.Tone.NEWS, whole ? "voyage.ship.mended" : "voyage.ship.mending", ship.design().name());
     }
@@ -810,18 +811,26 @@ public final class Voyage {
         }
     }
 
-    /** The ship was destroyed: the cargo falls and the creatures aboard get out here, and the record remembers so the pad can remake it. */
-    static void wrecked(ServerLevel level, ShipEntity ship) {
-        DryDock.wrecked(level, ship);
-        ship.spillBay();
-        Specimens.wreck(level, ship);
-        Interiors.wrecked(level, ship);
+    /** Says something to everyone in a ship's seats and rooms, and to its owner wherever they are. */
+    static void tellAboard(ShipEntity ship, Notify.Tone tone, String key, Object... args) {
+        java.util.Set<ServerPlayer> all = new java.util.LinkedHashSet<>(Rides.inside(ship));
+        for (Entity e : ship.getPassengers()) if (e instanceof ServerPlayer p) all.add(p);
+        if (ship.owner() != null && ship.getServer().getPlayerList().getPlayer(ship.owner()) instanceof ServerPlayer owner) all.add(owner);
+        for (ServerPlayer p : all) Notify.chat(p, tone, key, args);
+    }
+
+    /**
+     * A ship's hull is gone: it is crippled where it is, with everyone and everything aboard, until a dock mends it. Whoever
+     * did it is told so.
+     */
+    static void crippled(ServerLevel level, ShipEntity ship, net.minecraft.world.damagesource.DamageSource by) {
+        ship.cripple(1);
+        ShipTools.letGoAll(ship);
+        ShipTools.record(ship).ifPresent(r -> Data.get(level.getServer()).putShip(r.withCrippled(true)));
         level.sendParticles(ParticleTypes.EXPLOSION, ship.getX(), ship.getY() + 0.5, ship.getZ(), 4, 0.8, 0.4, 0.8, 0);
-        if (ship.owner() == null) return;
-        Data d = Data.get(level.getServer());
-        d.ship(ship.owner()).filter(r -> r.current(ship.generation(), ship.getUUID())).ifPresent(r -> d.putShip(r.wreck()));
-        if (level.getServer().getPlayerList().getPlayer(ship.owner()) instanceof ServerPlayer owner)
-            Notify.chat(owner, Notify.Tone.DANGER, "voyage.ship.wrecked", ship.design().name());
+        level.playSound(null, ship.blockPosition(), dev.primordia.neoforge.sound.PrimordiaSounds.VEHICLE_WRECK.get(), SoundSource.PLAYERS, 1, 0.8f);
+        tellAboard(ship, Notify.Tone.DANGER, "voyage.ship.crippled", ship.design().name());
+        if (by.getEntity() instanceof ServerPlayer p && !p.getUUID().equals(ship.owner())) Notify.chat(p, Notify.Tone.NEWS, "voyage.ship.crippled_by_you", ship.design().name());
     }
 
     // ---- words ------------------------------------------------------------------------------------------------

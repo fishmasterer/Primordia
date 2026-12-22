@@ -171,6 +171,7 @@ public final class EmpireHails {
     static boolean act(ServerPlayer p, UUID town, String place, String empireId, Empire e, String act, String arg) {
         MinecraftServer server = p.server;
         if (act.equals("job")) return !e.core() && Empires.relation(server, town, empireId).stance() != Stance.WAR && Jobs.handIn(p, town, empireId, index(arg));
+        if (act.equals("mend")) return EmpireYards.mend(p, empireId, e);
         if (act.equals("licence") || act.equals("buyship")) return EmpireYards.act(p, town, place, empireId, e, act, arg);
         Map<String, String> refusals = refusals(p, town, place, empireId, e);
         if (!refusals.containsKey(act)) return false;

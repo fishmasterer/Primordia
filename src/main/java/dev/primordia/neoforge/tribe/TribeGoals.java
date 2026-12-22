@@ -87,6 +87,7 @@ public final class TribeGoals {
         goals.addGoal(TribeLife.GATHER_PRIORITY, new Fetch.FetchGoal(c)); // beats a builder's wait on wood or stone; gives way to the day
         goals.addGoal(dev.primordia.core.job.Ladder.Rung.HELP_OUT.priority(), new HelpOut.HelpGoal(c, false)); // after every job's own goals
         TribeLife.add(c, goals);
+        TribeTools.addGoals(c, goals); // a spear is thrown, and weapons hack at a rival's Totem (brief T1)
         // Guards clear monsters off the tribe's land on their own, from further off and without needing a clear line
         // of sight (playtest 0.25.8: guards stood by while zombies walked the camp); everyone joins under Defend.
         targets.addGoal(4, new NearestAttackableTargetGoal<>(c, Monster.class, 10, false, false,
@@ -711,7 +712,7 @@ public final class TribeGoals {
         if (t.isEmpty() || TribeRoles.work(chief.server, t.get()).order() != TribeOrder.RALLY) return;
         for (CreatureEntity c : chief.serverLevel().getEntitiesOfClass(CreatureEntity.class,
                 new AABB(chief.blockPosition()).inflate(TribeWorkRules.RALLY_RANGE), c -> t.get().has(c.getUUID()) && !c.isDowned())) {
-            if (c == target || Ownership.allied(c, target)) continue;
+            if (c == target || Ownership.allied(c, target) || dev.primordia.neoforge.entity.Champion.keepsGuardBusy(c, target)) continue;
             c.setTarget(target);
         }
     }

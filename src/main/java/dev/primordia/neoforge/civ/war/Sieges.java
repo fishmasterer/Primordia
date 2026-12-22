@@ -15,6 +15,7 @@ import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.war.EngineRules;
 import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.war.SiegeRules;
+import dev.primordia.core.companion.ChampionRules;
 import dev.primordia.core.faction.Side;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.neoforge.Primordia;
@@ -121,7 +122,7 @@ public final class Sieges {
             if (e.getVehicle().getServer() != null) ramAtGate(e.getVehicle().getServer(), e.getCity(), e.getGate());
         });
         NeoForge.EVENT_BUS.addListener((dev.primordia.api.event.VehicleEvent.CatapultHit e) -> {
-            if (e.getVehicle().level() instanceof ServerLevel l) catapultHit(l, e.getCity(), e.getPost());
+            if (e.getVehicle().level() instanceof ServerLevel l) catapultHit(l, e.getCity(), e.getPost(), e.getVehicle().getFirstPassenger() instanceof LivingEntity crew ? crew : null);
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> stopping(e.getServer()));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent e) -> restore(e.getServer()));
@@ -1022,6 +1023,28 @@ public final class Sieges {
         return city.isPresent() && Data.get(c.getServer()).on(city.get()).map(Siege::fighting).orElse(false);
     }
 
+    /** The bell of the city whose chief this is, while it makes its last stand there: it fights as a champion. */
+    public static Optional<BlockPos> captain(CreatureEntity c) {
+        if (c.getServer() == null) return Optional.empty();
+        return RivalCityWorld.cityOf(c).filter(city -> nights.get().containsKey(city)).flatMap(city -> {
+            Night n = nights.get().get(city);
+            boolean stands = c.getUUID().equals(n.chief) && !n.yielded
+                    && Data.get(c.getServer()).on(city).filter(s -> s.fighting() && s.phase == SiegeRules.Phase.CAPTAIN).isPresent();
+            return stands ? RivalCityData.get(c.getServer()).get(city).map(r -> Geo.of(c.getServer(), r).bell()) : Optional.empty();
+        });
+    }
+
+    /** The chief of this city while it makes its last stand by the bell. */
+    private static Optional<CreatureEntity> captain(ServerLevel level, UUID city) {
+        Night n = nights.get().get(city);
+        return n != null && n.chief != null && level.getEntity(n.chief) instanceof CreatureEntity c && captain(c).isPresent() ? Optional.of(c) : Optional.empty();
+    }
+
+    /** The chief a town's crewed vehicle here may come to blows with, if this is its siege. */
+    public static Optional<CreatureEntity> captainFor(ServerLevel level, UUID town, UUID city) {
+        return Data.get(level.getServer()).on(city).filter(s -> s.town.equals(town)).flatMap(s -> captain(level, city));
+    }
+
     /** The chief yields at a quarter of its health (4.5 step 6). */
     static void chiefYields(LivingIncomingDamageEvent e) {
         if (e.getEntity().level().isClientSide || e.getEntity().getServer() == null) return;
@@ -1036,6 +1059,7 @@ public final class Sieges {
             e.setCanceled(true);
             chief.setHealth(floor);
             n.yielded = true;
+            if (chief instanceof CreatureEntity c) c.champion().over();
         }
     }
 
@@ -1060,12 +1084,15 @@ public final class Sieges {
         night(s.get(), c.get()).catapultUntil = WorldClock.now(server) + 2 * SECOND;
     }
 
-    /** A catapult stone landed: watchers within 3 blocks duck for 8 seconds (4.3). */
-    public static void catapultHit(ServerLevel level, UUID city, BlockPos at) {
+    public static void catapultHit(ServerLevel level, UUID city, BlockPos at) { catapultHit(level, city, at, null); }
+
+    /** A catapult stone landed: watchers and honour guards within 3 blocks duck for 8 seconds (4.3), and a champion staggers. */
+    public static void catapultHit(ServerLevel level, UUID city, BlockPos at, @javax.annotation.Nullable LivingEntity crew) {
         MinecraftServer server = level.getServer();
         Night n = nights.get().get(city);
         long now = WorldClock.now(server);
         if (n != null) CityGuards.duck(level, n, at, now + GuardRules.DUCK_TICKS);
+        if (crew != null) captain(level, city).filter(c -> flat(c.position(), Vec3.atBottomCenterOf(at)) <= ChampionRules.LOB_RANGE).ifPresent(c -> c.champion().lobbed(crew));
         Optional<Siege> s = Data.get(server).on(city);
         Optional<RivalCity> c = RivalCityData.get(server).get(city);
         if (n == null || s.isEmpty() || c.isEmpty()) return;
@@ -1080,6 +1107,13 @@ public final class Sieges {
         Optional<Siege> s = Data.get(server).on(city);
         Optional<RivalCity> c = RivalCityData.get(server).get(city);
         if (s.isEmpty() || c.isEmpty()) return Optional.empty();
+        // The chief by the bell comes before anything on the wall.
+        ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(s.get().dim)));
+        if (level != null) {
+            var at = captain(level, city).map(e -> new int[]{e.getBlockX() - c.get().x(), e.getBlockZ() - c.get().z()})
+                    .filter(o -> Math.hypot(o[0] - dx, o[1] - dz) <= dev.primordia.core.civ.vehicle.SiegeHooks.CATAPULT_RANGE);
+            if (at.isPresent()) return at;
+        }
         return CityEngines.nearest(s.get(), c.get(), Geo.of(server, c.get()), dx, dz, dev.primordia.core.civ.vehicle.SiegeHooks.CATAPULT_RANGE)
                 .map(p -> new int[]{p.dx(), p.dz()});
     }
@@ -1278,6 +1312,9 @@ public final class Sieges {
         return n == null ? List.of() : CityGuards.all(level, n);
     }
 
+    public static boolean forTestsDucks(CreatureEntity c) { return CityGuards.ducks(c); }
+
+    /** Test hook. */
     public static Optional<CreatureEntity> forTestsChief(ServerLevel level, UUID city) {
         Night n = nights.get().get(city);
         return n == null || n.chief == null ? Optional.empty()

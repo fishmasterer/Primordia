@@ -9,15 +9,15 @@ two ships can dock so that their crews walk across.
 
 ## The rule above all
 
-Nobody is ever stuck or lost inside a ship, and nothing left inside goes without the wreck saying so. Every way a ship can
+Nobody is ever stuck or lost inside a ship, and nothing left inside is lost with it. Every way a ship can
 go from round someone has a line in the table below and a check in `InteriorGameTests`.
 
 ## Where it is
 
 - One world, `primordia:aboard`, holds the insides of all ships. `Interiors` opens it in code as the server starts, as the
   Deep is, so old worlds have it too. It is empty, always lit, and nothing spawns there.
-- A ship gets a plot when someone first goes in: a number on its record (`ShipRecord.plot`), kept in the hangar and through
-  a wreck, and never used again. Plots lie 1024 blocks apart (`Rooms`, pure), so nobody keeps another ship's inside loaded.
+- A ship gets a plot when someone first goes in: a number on its record (`ShipRecord.plot`), kept in the hangar and from
+  one body to the next, and never used again. Plots lie 1024 blocks apart (`Rooms`, pure), so nobody keeps another ship's inside loaded.
 - `primordia_voyage` keeps the last number given out and, for each plot, the ship's owner and where the ship was last seen.
 - People inside aren't in the world outside, so nothing has to move them when the ship flies, lands or warps.
 
@@ -60,8 +60,8 @@ outside it if nobody is awake out there.
 **A refit** redraws the rooms the next time someone goes in, or within a second for someone inside. The Shipyard refuses a
 design that puts a wall, or nothing, where something of a player's is. What is put down while the dry dock works is taken up
 with all it holds and lies by the door. Things that aren't blocks (item frames, armour stands, carts) follow within a second.
-A bed or a door that stands half in a room that goes is left as a half. A wreck is always made again as it was, so that
-changes no room.
+A bed or a door that stands half in a room that goes is left as a half. A crippled ship keeps its
+rooms as they are.
 
 Not inside: a Town Hall, portals, and a place to wake up (beds and anchors work but set none). Players can't hurt each other.
 
@@ -144,7 +144,8 @@ page depends on it, and nothing of it is saved.
 
 | What happens | People inside | Blocks and things inside |
 | --- | --- | --- |
-| The ship is wrecked | put at the wreck, with slow falling over a planet | what containers held falls at the wreck; blocks stay and are there again when the ship is made again. Item frames, armour stands and chest carts keep what they hold |
+| The ship is crippled | everyone stays, in a seat or inside | everything stays |
+| It is towed | everyone goes with it | everything stays |
 | Two docked ships come apart | guests who came by the hatch are put back in their own collar; if their own ship is gone they stay as guests | |
 | A pad calls a docked ship away | guests are put back in their own collar | |
 | It would go to the hangar | refused while anyone is inside | stay |
@@ -152,7 +153,7 @@ page depends on it, and nothing of it is saved.
 | It is refitted | redrawn round them; put by the door if their room is gone | refused if the change would touch them |
 | Every seat is taken in flight | the door says so; wait, or go to the pad | |
 | The body isn't loaded | the door loads where it was last seen and waits 5 seconds, then the owner's pad | |
-| They log in and the ship is a wreck, in the hangar or gone | the owner's pad, else home | stay with the ship |
+| They log in and the ship is in the hangar or gone | the owner's pad, else home | stay with the ship |
 | They get outside the walls | put back by the door within a second | |
 | The owner logs out at the helm | the owner gets off first, so the ship stays | |
 | The pilot goes inside in flight | the ship stops and stays in the air where it is, while anyone who may fly it is in a seat or inside | |
