@@ -3,11 +3,15 @@
   "minVersion": "0.8",
   "package": "dev.primordia.neoforge.mixin",
   "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "VehicleSpeedMixin"
+  ],
   "client": [
     "AbstractButtonMixin",
     "AbstractSliderButtonMixin",
     "AbstractWidgetInvoker",
     "CameraMixin",
+    "LocalPlayerMixin",
     "TabButtonMixin",
     "WorldListEntryMixin"
   ],
