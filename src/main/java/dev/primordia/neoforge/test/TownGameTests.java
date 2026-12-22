@@ -3377,6 +3377,98 @@ public final class TownGameTests {
         }
     }
 
+    /**
+     * {@code /primordia space planet test} from the helm: the planet is made while the server runs, and the ordinary
+     * jump takes the ship, its pilot and a passenger there, sets a Landing Beacon and brings them home again.
+     */
+    @GameTest(template = "floor", batch = "runtime_planets_ship", timeoutTicks = 60000)
+    public static void aPilotJumpsToAPlanetMadeWhileTheServerRuns(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var level = helper.getLevel();
+        var moon = dev.primordia.core.galaxy.TestPlanets.MOON;
+        BlockPos pad = helper.absolutePos(new BlockPos(6, 1, 0));
+        BlockPos h = helper.absolutePos(HALL);
+        int x = h.getX() + 400, z = h.getZ();
+        final BlockPos[] core = {null};
+        final java.util.List<net.minecraft.world.entity.Entity> made = new java.util.ArrayList<>();
+        Runnable cleanUp = () -> {
+            p.stopRiding();
+            made.forEach(net.minecraft.world.entity.Entity::discard);
+            dev.primordia.neoforge.voyage.Voyage.forTestsBody(p).ifPresent(net.minecraft.world.entity.Entity::discard);
+            level.setBlockAndUpdate(pad, Blocks.AIR.defaultBlockState());
+            if (core[0] != null) level.setBlockAndUpdate(core[0], Blocks.AIR.defaultBlockState());
+            for (int cx = (x - 8) >> 4; cx <= (x + 8) >> 4; cx++)
+                for (int cz = (z - 8) >> 4; cz <= (z + 8) >> 4; cz++) level.setChunkForced(cx, cz, false);
+            dev.primordia.neoforge.voyage.Voyage.forTestsForget(server, town.id(), List.of(p.getUUID()));
+            cleanUp(helper, tribe);
+        };
+        boolean handedOff = false;
+        try {
+            for (int cx = (x - 8) >> 4; cx <= (x + 8) >> 4; cx++)
+                for (int cz = (z - 8) >> 4; cz <= (z + 8) >> 4; cz++) { level.setChunkForced(cx, cz, true); level.getChunk(cx, cz); }
+            BlockPos ground = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z)).below();
+            core[0] = dev.primordia.neoforge.civ.Skyfall.forTestsLand(level, town.id(), ground);
+            dev.primordia.neoforge.civ.Skyfall.forTestsUse(p, core[0]);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.forTestsPlacePad(p, level, pad).isEmpty(), "The pad goes down in town");
+            p.getInventory().clearContent();
+            give(p, dev.primordia.core.voyage.Hull.DART.cost);
+            dev.primordia.neoforge.voyage.Voyage.forTestsUsePad(p, level, pad);
+            var ship = dev.primordia.neoforge.voyage.Voyage.forTestsBody(p).orElseThrow();
+            var rider = net.minecraft.world.entity.EntityType.CHICKEN.create(level);
+            rider.moveTo(ship.position());
+            level.addFreshEntity(rider);
+            made.add(rider);
+            p.startRiding(ship, true);
+            helper.assertTrue(rider.startRiding(ship, true), "A passenger sits behind");
+            ship.bay().setItem(0, new ItemStack(net.minecraft.world.item.Items.DIAMOND, 3));
+
+            java.util.function.Consumer<String> run = c -> server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(2).withSuppressedOutput(), c);
+            helper.assertTrue(!dev.primordia.neoforge.worldgen.RuntimePlanets.isOpen(moon.id()), "No test planet yet");
+            // The planet is made first, and the jump waits until its landing is loaded: a mock player doesn't hold chunks
+            // the way a real one does, and test ticks run many times faster than new ground is made.
+            var there = dev.primordia.neoforge.worldgen.RuntimePlanets.make(server, moon);
+            helper.assertTrue(there != null, "The planet is made");
+            there.setChunkForced(0, 0, true);
+            for (int cx = -2; cx <= 2; cx++) for (int cz = -2; cz <= 2; cz++) there.getChunk(cx, cz); // what a ticking chunk needs round it
+            handedOff = true;
+            helper.startSequence().thenWaitUntil(() -> helper.assertTrue(there.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(0, 0))
+                    && there.isPositionEntityTicking(BlockPos.ZERO), "Waiting for the landing to load")).thenExecute(() -> {
+                run.accept("primordia space planet test");
+                helper.assertTrue(p.level() == there, "The pilot is on the new planet: " + p.level().dimension().location());
+                helper.assertTrue(!ship.isAlive() && !rider.isAlive(), "The old bodies are gone from home");
+            }).thenWaitUntil(() -> {
+                var body = dev.primordia.neoforge.voyage.Voyage.forTestsBody(p);
+                helper.assertTrue(body.isPresent() && p.getVehicle() == body.get() && body.get().getPassengers().size() == 2, "Waiting for both riders to be seated");
+            }).thenExecute(() -> {
+                var body = dev.primordia.neoforge.voyage.Voyage.forTestsBody(p).orElseThrow();
+                helper.assertTrue(body.level() == there && body.getControllingPassenger() == p, "The pilot has the helm there");
+                helper.assertTrue(body.bay().getItem(0).is(net.minecraft.world.item.Items.DIAMOND), "The cargo came too");
+                made.addAll(body.getPassengers().stream().filter(e -> e != p).toList());
+                var beacon = dev.primordia.neoforge.voyage.Voyage.Data.get(server).beacon(p.getUUID(), moon.id().dimension());
+                helper.assertTrue(beacon.isPresent() && there.getBlockState(beacon.get()).is(dev.primordia.neoforge.voyage.Voyage.LANDING_BEACON.get()), "A Landing Beacon under the landing");
+                helper.assertTrue(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.GRAVITY) < 0.03, "The moon's low gravity");
+                run.accept("primordia space planet prune");
+                helper.assertTrue(dev.primordia.neoforge.worldgen.RuntimePlanets.isOpen(moon.id()), "Not pruned under a visitor");
+                body.teleportTo(body.getX(), 215, body.getZ());
+                helper.assertTrue(dev.primordia.neoforge.voyage.Jumps.jump(p, "home"), "The way home is the ordinary jump");
+                helper.assertTrue(p.level() == level, "Home again");
+            }).thenExecuteAfter(5, () -> {
+                dev.primordia.neoforge.voyage.Voyage.forTestsBody(p).ifPresent(b -> made.addAll(b.getPassengers().stream().filter(e -> e != p).toList()));
+                run.accept("primordia space planet drop");
+            }).thenWaitUntil(() -> helper.assertTrue(!dev.primordia.neoforge.worldgen.RuntimePlanets.isOpen(moon.id())
+                    && !dev.primordia.neoforge.worldgen.RuntimePlanets.isFiling(moon.id()), "Waiting for the planet to go")).thenExecute(() -> {
+                helper.assertTrue(dev.primordia.neoforge.worldgen.RuntimePlanets.recipe(server, moon.id().dimension()).isEmpty(), "Dropped");
+                cleanUp.run();
+            }).thenSucceed();
+        } finally {
+            if (!handedOff) cleanUp.run();
+        }
+    }
+
     // ---- Voyage: the Ship Editor and outposts ----------------------------------------------------------------------
 
     private static void give(ServerPlayer p, Map<String, Integer> cost) {

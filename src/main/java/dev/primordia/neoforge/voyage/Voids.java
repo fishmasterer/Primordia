@@ -520,6 +520,8 @@ public final class Voids {
             new String[]{"space chart", "open the galaxy map (pilot your ship first)"},
             new String[]{"space galaxy info", "the galaxy's size, where you are in it and what your team has charted"},
             new String[]{"space galaxy reveal [radius]", "chart every star this far round you (default 60; no DNA, no credit)"},
+            new String[]{"space planet test", "make the test planet while the server runs, and go there (your ship comes too if you pilot it)"},
+            new String[]{"space planet unload|prune|drop", "close the test planet; also throw away its untouched chunks; or forget it altogether"},
             new String[]{"space help", "this list"});
 
     static void commands(RegisterCommandsEvent e) {
@@ -576,6 +578,11 @@ public final class Voids {
                                     start(p.serverLevel(), ev.get(), g, p);
                                     return ok(c.getSource(), "Started " + ev.get().id);
                                 })))
+                        .then(Commands.literal("planet")
+                                .then(Commands.literal("test").executes(c -> testPlanet(c.getSource())))
+                                .then(Commands.literal("unload").executes(c -> tidy(c.getSource(), "unload")))
+                                .then(Commands.literal("prune").executes(c -> tidy(c.getSource(), "prune")))
+                                .then(Commands.literal("drop").executes(c -> tidy(c.getSource(), "drop"))))
                         .then(Commands.literal("chart").executes(c -> {
                             ServerPlayer p = c.getSource().getPlayerOrException();
                             Optional<ShipEntity> s = Jumps.piloting(p);
@@ -627,6 +634,31 @@ public final class Voids {
         BlockPos at = pad;
         return ok(src, "Ready for space: your Launch Pad is at " + at.getX() + " " + at.getY() + " " + at.getZ()
                 + " with a Dart on it and a full tank. Step in, climb above y " + PlanetRules.CHART_ALTITUDE + " for the galaxy map.");
+    }
+
+    /** Makes the test planet, if this world hasn't one, and goes there. From the console it only makes and opens it. */
+    static int testPlanet(CommandSourceStack src) {
+        var moon = dev.primordia.core.galaxy.TestPlanets.MOON;
+        if (dev.primordia.neoforge.worldgen.RuntimePlanets.make(src.getServer(), moon) == null)
+            return fail(src, "The test planet can't be made now. If you just dropped it, try again in a moment; else see the log.");
+        return src.getPlayer() == null ? ok(src, "Opened " + moon.id().dimension()) : tp(src.getPlayer(), moon.id().dimension());
+    }
+
+    static int tidy(CommandSourceStack src, String what) {
+        var id = dev.primordia.core.galaxy.TestPlanets.MOON.id();
+        var server = src.getServer();
+        var answer = switch (what) {
+            case "prune" -> dev.primordia.neoforge.worldgen.RuntimePlanets.prune(server, id);
+            case "drop" -> dev.primordia.neoforge.worldgen.RuntimePlanets.drop(server, id);
+            default -> dev.primordia.neoforge.worldgen.RuntimePlanets.unload(server, id);
+        };
+        return switch (answer) {
+            case STARTED -> ok(src, "The test planet: " + what + " under way. The log says when it is done.");
+            case UNKNOWN -> fail(src, "There is no test planet. Make it with /primordia space planet test");
+            case OCCUPIED -> fail(src, "Someone is on the test planet");
+            case CLAIMED -> fail(src, "Someone has claimed land on the test planet");
+            case BUSY -> fail(src, "The test planet is already being tidied");
+        };
     }
 
     /** Goes to a planet (or home) now: as a jump if you pilot your ship, else on foot to the landing zone. */
