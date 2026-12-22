@@ -129,6 +129,7 @@ public final class Voyage {
 
     public static void register(IEventBus modBus) {
         Decks.register();
+        DockPanel.register();
         Voids.register(modBus);
         Hulks.register(modBus);
         Hunts.register(modBus);
@@ -158,11 +159,16 @@ public final class Voyage {
         PlanetLife.register();
         Deeds.register(modBus);
         dev.primordia.neoforge.money.Money.register(modBus);
+        // Whoever is in a seat has the ship's air, wherever it is.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingBreatheEvent e) -> {
+            if (e.getEntity().getVehicle() instanceof ShipEntity) e.setCanBreathe(true);
+        });
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(SHIP.get(), ShipEntity.createAttributes().build()));
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
                 e.accept(LAUNCH_PAD_ITEM.get());
                 e.accept(Decks.PLATE_ITEM.get());
+                e.accept(DockPanel.ITEM.get());
                 e.accept(Outposts.KIT.get());
                 for (var d : java.util.List.of(Terraform.AIR_PUMP_ITEM, Terraform.AIR_VENT_ITEM, Terraform.HEATER_ITEM, Terraform.COOLER_ITEM)) e.accept(d.get());
             }
@@ -339,6 +345,7 @@ public final class Voyage {
         level.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 40, 1.5, 0.6, 1.5, 0.05);
         if (!entered) Notify.bar(p, Notify.Tone.NEWS, "voyage.pad.placed", t.name());
         Decks.gift(p, level, pos);
+        DockPanel.gift(p, level, pos);
     }
 
     /** The pad was broken: the town has none until one is placed again. Ships stay. */
@@ -436,6 +443,7 @@ public final class Voyage {
         }
         Data d = Data.get(p.server);
         Decks.gift(p, level, pos);
+        DockPanel.gift(p, level, pos);
         Outposts.unloadDepot(level, t.get().id(), pos, p);
         if (DryDock.open(p, p.getUUID())) return;
         Optional<ShipRecord> rec = d.ship(p.getUUID());
@@ -757,7 +765,21 @@ public final class Voyage {
         ship.syncLoad(Specimens.used(ship));
         fittings(level, ship);
         Outposts.shipSecond(level, ship);
-        if (ship.getHealth() < ship.getMaxHealth() && ship.onGround() && level.getGameTime() % 100 == 0) ship.heal(1);
+        if (ship.getHealth() < ship.getMaxHealth()) {
+            if (ShipTools.atPort(level, ship)) mend(ship);
+            else if (ship.onGround() && level.getGameTime() % 100 == 0) ship.heal(1);
+        }
+    }
+
+    /** A dock mends a ship, a second's worth, and says so at the start and at the end. */
+    private static void mend(ShipEntity ship) {
+        boolean first = !ship.mending;
+        ship.mending = true;
+        ship.heal((float) (ship.getMaxHealth() * ShipRules.DOCK_MENDS));
+        boolean whole = ship.getHealth() >= ship.getMaxHealth();
+        if (whole) ship.mending = false;
+        if ((first || whole) && ship.getServer().getPlayerList().getPlayer(ship.owner()) instanceof ServerPlayer p && p.level() == ship.level() && p.distanceToSqr(ship) < 48 * 48)
+            Notify.bar(p, Notify.Tone.NEWS, whole ? "voyage.ship.mended" : "voyage.ship.mending", ship.design().name());
     }
 
     /** What the two mounts do, once a second. */
@@ -892,6 +914,10 @@ public final class Voyage {
         p.teleportTo(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 2.5); // whoever places it stands by it
         padPlaced(p, level, pos);
         return Optional.empty();
+    }
+
+    public static void forTestsSecond(ServerLevel level, ShipEntity ship) {
+        secondTick(level, ship);
     }
 
     public static void forTestsUsePad(ServerPlayer p, ServerLevel level, BlockPos pos) {
