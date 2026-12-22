@@ -3,6 +3,8 @@
 A ship is a grid of modules: cockpit, reactor, drive, engines, holds and so on. The Shipyard is the screen the Launch
 Pad opens to build it. The design is https://claude.ai/artifact/LNmsbNXS6V5q6TzSxsTiEG; this is its step 1.
 
+![The Shipyard](shipyard-build.png)
+
 | Part | Where |
 | --- | --- |
 | The grid, share codes, old designs as modules | `core/voyage/ship/ShipLayout`, `Starters` |
