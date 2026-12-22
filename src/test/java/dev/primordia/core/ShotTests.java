@@ -1,0 +1,72 @@
+package dev.primordia.core;
+
+import dev.primordia.core.companion.ActiveAbility;
+import dev.primordia.core.companion.CreatureTactics;
+import dev.primordia.core.companion.MoveRules;
+import dev.primordia.core.companion.Shot;
+
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+/** Ranged attacks: run with {@code ./gradlew shotTests}. */
+public final class ShotTests {
+    private static int passed, failed;
+
+    private static void check(String what, boolean ok) {
+        if (ok) passed++;
+        else {
+            failed++;
+            System.out.println("FAILED: " + what);
+        }
+    }
+
+    public static void main(String[] args) {
+        // The weaker half: over its recharge a shot that lands whole is a quarter to a half of a bite every second.
+        for (double attack : new double[] {3, 4, 6, 8, 12}) for (Shot s : Shot.values()) {
+            double share = s.full(attack) / (s.cooldownTicks / 20.0) / attack;
+            if (args.length > 0) System.out.printf("attack %.0f %s: %.1f a shot, %.0f%% of its bite%n", attack, s, s.full(attack), share * 100);
+            check(s + " at attack " + attack + " is " + share + " of the bite", share > 0.15 && share <= 0.5);
+        }
+        check("nothing a creature looses takes more than half of a starter player", Shot.QUILLS.hit(4) * 3 < 10 && Shot.ACID.hit(4) < 10);
+        check("full to 12 blocks, half at the end", Shot.falloff(0) == 1 && Shot.falloff(12) == 1 && Shot.falloff(18) == 0.75 && Shot.falloff(24) == 0.5 && Shot.falloff(60) == 0.5);
+
+        // One shot to a body: the first in the list.
+        Set<String> both = new LinkedHashSet<>();
+        both.addAll(Shot.live(both, List.of(Shot.QUILLS.ability, "primordia:thorns")));
+        both.addAll(Shot.live(both, List.of(Shot.ACID.ability, "primordia:bite")));
+        check("one shot to a body, and the rest of the second part's gifts: " + both, both.equals(Set.of(Shot.QUILLS.ability, "primordia:thorns", "primordia:bite")));
+        check("the Spit key is that shot", ActiveAbility.slot(3, both).map(a -> a.displayName.equals("Quill fan") && a.cooldownTicks == 160 && a.availableWith(both)).orElse(false));
+        check("and Spit for a gland", ActiveAbility.slot(3, Set.of(Shot.SPIT.ability)).map(a -> a.cooldownTicks == 80).orElse(false));
+
+        // Commitment.
+        check("the big two have a heavy tell a hit can spoil", Shot.spoiledBy(MoveRules.Kind.QUILL_FAN, 1) && Shot.spoiledBy(MoveRules.Kind.ACID_LOB, 1));
+        check("Spit's is too short to spoil, and a bite isn't a shot", !Shot.spoiledBy(MoveRules.Kind.SPIT, 1) && !Shot.spoiledBy(MoveRules.Kind.CRUNCH, 1));
+        for (Shot s : Shot.values()) for (boolean tame : new boolean[] {true, false})
+            check(s + " is told, tame " + tame, CreatureTactics.needsTell(CreatureTactics.Move.SPIT, tame) && s.tell() >= 8);
+        check("one at a time", Shot.tokenFree(0) && !Shot.tokenFree(1));
+
+        // A lob comes down where it was aimed.
+        for (double flat : new double[] {0.5, 4, 9, 14}) for (double dy : new double[] {-3, 0, 2}) {
+            int ticks = Shot.lobTicks(flat);
+            double[] v = Shot.lob(flat, dy, ticks);
+            double x = 0, y = 0, vx = v[0], vy = v[1], top = 0;
+            for (int i = 0; i < ticks; i++) {
+                x += vx;
+                y += vy;
+                top = Math.max(top, y);
+                vx *= Shot.DRAG;
+                vy = vy * Shot.DRAG - Shot.GRAVITY;
+            }
+            check("lob to " + flat + ", " + dy + " lands at " + x + ", " + y, Math.abs(x - flat) < 1e-6 && Math.abs(y - dy) < 1e-6);
+            check("in time and in an arc: " + ticks + " ticks, " + top + " high", ticks < Shot.LIFE_TICKS && ticks >= 16 && top > dy + 0.5);
+        }
+
+        // Where a shooter stands.
+        check("backs off, holds, closes in", Shot.step(3) == -1 && Shot.step(7) == 0 && Shot.step(12) == 1);
+        check("a friend in the line is in the way", Shot.blocks(0, 0, 0, 8, 0.4, 4, 0.8) && !Shot.blocks(0, 0, 0, 8, 2, 4, 0.8) && !Shot.blocks(0, 0, 0, 8, 0, 9, 0.8));
+
+        System.out.println("Shot tests: " + passed + " passed, " + failed + " failed");
+        if (failed > 0) System.exit(1);
+    }
+}

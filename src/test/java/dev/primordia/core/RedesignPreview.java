@@ -341,7 +341,8 @@ public final class RedesignPreview {
                 {"back", "Back and body"}, {"tail", "Tails and fins"}, {"eyes", "Eyes"}, {"forms", "Head and body forms"},
                 {"nether1", "Nether parts: Cinder Hide, Hollow Bones, Slag Plates, Magma Treads (tiers I, II, III)"},
                 {"nether2", "Nether parts: Fungal Maw, Warp Gland, Soul Howl, Thermal Sails (tiers I, II, III)"},
-                {"hush", "Hush parts"}, {"ring", "Planet parts: Verdance, Loft, Selke, Scald, Brumal"}};
+                {"hush", "Hush parts"}, {"ring", "Planet parts: Verdance, Loft, Selke, Scald, Brumal"},
+                {"ranged", "Ranged parts: Quill back, Acid sac (tiers I, II, III)"}};
         int n = 1;
         for (String[] s : sheets) {
             if (only.isEmpty() || only.contains(s[0])) sheet(s[0], s[1], new File(out, "parts-" + n + "-" + s[0] + ".png"));

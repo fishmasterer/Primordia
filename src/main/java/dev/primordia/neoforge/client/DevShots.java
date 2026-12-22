@@ -841,27 +841,43 @@ public final class DevShots {
     static void rooms(Minecraft mc, net.minecraft.client.multiplayer.ClientPacketListener c) {
         var server = mc.getSingleplayerServer();
         if (server == null) return;
+        // The class B starter's bigger sister: a door, a hold, a reactor, three cabins, an engine station above and a cockpit.
+        var ship = dev.primordia.core.voyage.ship.ShipLayout.decode("m1|Long Table|-,-|ward_shield|landing_gear=201,205;far_drive=210;gale_engine=111,311,221;twin_reactor=211;truss=112,312,113,213;tank=212;"
+                + "wing=0134,413;hold=313;cabin=114,214,215;bay_door=314;hardpoint=115,315;cockpit=216;ward_shield=223;engine_station=224;fin=231").orElseThrow();
         var k = dev.primordia.core.voyage.ship.Rooms.corner(1);
         String in = "execute in primordia:aboard run ";
+        // A cell's corner in the world.
+        java.util.function.Function<int[], int[]> cell = a -> new int[]{k.x() + (a[0] + 1) * 5, k.y() + a[1] * 4, k.z() + (a[2] + 1) * 5};
+        java.util.function.BiConsumer<int[], double[]> look = (at, to) -> {
+            int[] o = cell.apply(at);
+            c.sendCommand(in + "tp @s " + (o[0] + to[0]) + " " + (o[1] + to[1]) + " " + (o[2] + to[2]) + " " + to[3] + " " + to[4]);
+        };
         switch (tick) {
             case 20 -> {
                 mc.options.hideGui = true;
-                server.execute(() -> dev.primordia.neoforge.voyage.Interiors.forTestsRoom(server.getPlayerList().getPlayer(mc.player.getUUID()), 1));
+                server.execute(() -> dev.primordia.neoforge.voyage.Interiors.forTestsRoom(server.getPlayerList().getPlayer(mc.player.getUUID()), 1, ship));
             }
             case 40 -> {
-                String[][] put = {{"1 1 3", "red_bed[facing=south,part=foot]"}, {"1 1 4", "red_bed[facing=south,part=head]"}, {"4 1 4", "chest[facing=west]"}, {"4 1 3", "furnace[facing=west]"},
-                        {"4 2 3", "potted_fern"}, {"4 1 1", "barrel[facing=up]"}, {"4 2 1", "lantern"}, {"2 1 4", "bookshelf"}, {"3 1 4", "crafting_table"}};
+                int[] o = cell.apply(new int[]{1, 1, 4});
+                String[][] put = {{"1 1 1", "red_bed[facing=north,part=foot]"}, {"1 1 2", "red_bed[facing=south,part=foot]"}, {"1 1 3", "red_bed[facing=south,part=head]"}, {"1 1 4", "chest[facing=east]"},
+                        {"4 1 4", "oak_stairs[facing=south]"}, {"6 1 4", "oak_stairs[facing=south]"}, {"2 1 4", "barrel[facing=up]"}, {"2 2 4", "lantern"}, {"3 1 4", "furnace[facing=north]"}, {"3 2 4", "potted_fern"},
+                        {"1 1 1", "bookshelf"}, {"1 2 1", "bookshelf"}, {"2 1 2", "red_carpet"}, {"3 1 2", "red_carpet"}, {"2 1 3", "red_carpet"}, {"3 1 3", "red_carpet"}};
                 for (String[] p : put) {
                     String[] d = p[0].split(" ");
-
-                    c.sendCommand(in + "setblock " + (k.x() + Integer.parseInt(d[0])) + " " + (k.y() + Integer.parseInt(d[1])) + " " + (k.z() + Integer.parseInt(d[2])) + " minecraft:" + p[1]);
+                    if (!p[1].contains("facing=north,part")) c.sendCommand(in + "setblock " + (o[0] + Integer.parseInt(d[0])) + " " + (o[1] + Integer.parseInt(d[1])) + " " + (o[2] + Integer.parseInt(d[2])) + " minecraft:" + p[1]);
                 }
-                c.sendCommand(in + "tp @s " + (k.x() + 1.3) + " " + (k.y() + 1) + " " + (k.z() + 1.3) + " -35 14");
+                look.accept(new int[]{2, 1, 4}, new double[]{4.3, 1, 1.4, 62, 12});
             }
-            case 100 -> shot(mc, "room-1-from-the-door");
-            case 105 -> c.sendCommand(in + "tp @s " + (k.x() + 3.4) + " " + (k.y() + 1) + " " + (k.z() + 3.6) + " 160 6");
-            case 140 -> shot(mc, "room-2-the-door");
-            case 150 -> mc.stop();
+            case 100 -> shot(mc, "room-1-cabin");
+            case 105 -> look.accept(new int[]{2, 1, 6}, new double[]{4.2, 1, 1.5, 28, 14});
+            case 135 -> shot(mc, "room-2-cockpit");
+            case 140 -> look.accept(new int[]{3, 1, 4}, new double[]{1.5, 1, 1.5, -58, 6});
+            case 170 -> shot(mc, "room-3-bay-door");
+            case 175 -> look.accept(new int[]{2, 1, 4}, new double[]{1.6, 1, 1.5, -42, -12});
+            case 205 -> shot(mc, "room-4-ladder");
+            case 210 -> look.accept(new int[]{2, 2, 4}, new double[]{4.2, 1, 4.2, 140, 14});
+            case 240 -> shot(mc, "room-5-engine-station");
+            case 250 -> mc.stop();
             default -> {}
         }
     }

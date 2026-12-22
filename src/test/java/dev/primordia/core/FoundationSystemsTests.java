@@ -171,6 +171,9 @@ public final class FoundationSystemsTests {
         check("a shooter comes before a crowd, answered with a shot", c.why() == BossMoves.Why.SHOOTER && c.move() == Kind.SPIT);
         check("with no shot, or too far for one, by a charge", BossMoves.next(fight(plain, 12, 0, true, false, 2, null), k -> true).move() == Kind.CHARGE
                 && BossMoves.next(fight(all, 30, 0, true, false, 2, null), k -> true).move() == Kind.CHARGE);
+        var quills = List.of(Kind.SNAP, Kind.QUILL_FAN);
+        check("any kind of shot answers, or a charge while it recharges", BossMoves.next(fight(quills, 12, 0, true, false, 2, null), k -> true).move() == Kind.QUILL_FAN
+                && BossMoves.next(fight(quills, 12, 0, true, false, 2, null), k -> k != Kind.QUILL_FAN).move() == Kind.CHARGE);
         c = BossMoves.next(fight(all, -1, 3, true, false, 2, null), k -> true);
         check("three foes close by are a crowd: an area move", c.why() == BossMoves.Why.CROWD && c.move() == Kind.STOMP);
         check("two aren't", BossMoves.next(fight(all, -1, 2, true, false, 2, null), k -> k != Kind.ROAR).why() == BossMoves.Why.TARGET);

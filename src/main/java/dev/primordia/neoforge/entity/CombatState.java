@@ -3,6 +3,7 @@ package dev.primordia.neoforge.entity;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
+import dev.primordia.core.companion.Shot;
 import dev.primordia.core.companion.SignatureMoves;
 import dev.primordia.neoforge.PrimordiaConfig;
 import net.minecraft.core.particles.ParticleTypes;
@@ -71,6 +72,34 @@ final class CombatState {
 
     /** Whom the move is aimed at now. */
     @org.jetbrains.annotations.Nullable LivingEntity aim() { return at != null ? at : c.getTarget(); }
+
+    /**
+     * Starts a shot's tell at {@code target}, or returns false: a move is running, or another creature is already winding
+     * up a shot at the same target ({@link Shot#tokenFree}). Any creature may use it on any target, tame, wild or boss.
+     */
+    boolean shoot(Shot s, LivingEntity target, Runnable onStrike) {
+        if (busy() || !shotFree(target)) return false;
+        tell(s.kind, target, onStrike);
+        ally = c.isTame();
+        return true;
+    }
+
+    /** Whether nobody else is winding up a shot at {@code target}. */
+    boolean shotFree(LivingEntity target) {
+        int others = c.level().getEntitiesOfClass(CreatureEntity.class, target.getBoundingBox().inflate(32),
+                o -> o != c && o.combat().shootingAt() == target).size();
+        return Shot.tokenFree(others);
+    }
+
+    /** Who it is winding up a shot at; null when it isn't. */
+    @org.jetbrains.annotations.Nullable LivingEntity shootingAt() {
+        return phase == Phase.TELL && Shot.isShot(kind) ? aimedAt : null;
+    }
+
+    /** Hurt for {@code damage}: a heavy shot being wound up is lost, and its recharge runs on. A boss shoots through it. */
+    void hurt(double damage) {
+        if (phase == Phase.TELL && Shot.spoiledBy(kind, damage) && !c.staggers()) set(Phase.RECOVERY, MoveRules.Weight.LIGHT.recovery);
+    }
 
     /** Players and pack creatures are the ones a wild crowd takes turns on. */
     static boolean takesSlots(LivingEntity target) {

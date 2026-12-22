@@ -47,7 +47,8 @@ public final class BossBrain {
 
     /** A blow landed on it. */
     void struck(DamageSource source, LivingEntity by) {
-        if (source.is(DamageTypeTags.IS_PROJECTILE) && by.distanceTo(boss) > BossMoves.SHOT_FROM) shots.addLast(new Shot(by, now()));
+        if (!source.is(DamageTypeTags.IS_PROJECTILE) || by.distanceTo(boss) <= BossMoves.SHOT_FROM) return;
+        if (shots.stream().noneMatch(s -> s.by == by && now() - s.at < BossMoves.SAME_SHOT_TICKS)) shots.addLast(new Shot(by, now()));
     }
 
     /** A new target: it turns its head and snorts, and only then acts. */
@@ -82,7 +83,7 @@ public final class BossBrain {
         var look = new BossMoves.Fight(moves, shooter == null ? -1 : shooter.distanceTo(boss), crowd(t),
                 !boss.isNoAi() && boss.isWithinMeleeAttackRange(t) && boss.getSensing().hasLineOfSight(t),
                 MoveRules.zone(boss.getYRot(), t.getX() - boss.getX(), t.getZ() - boss.getZ()), behind != null, boss.distanceTo(t), last);
-        var choice = BossMoves.next(look, k -> ready(k, t));
+        var choice = BossMoves.next(look, k -> ready(k, shooter == null ? t : shooter));
         if (choice == null) return;
         LivingEntity at = choice.why() == BossMoves.Why.SHOOTER ? shooter
                 : choice.why() == BossMoves.Why.TARGET && choice.move() == Kind.TAIL_SLAM && behind != null ? behind : t;
@@ -101,7 +102,8 @@ public final class BossBrain {
         switch (k) {
             case CHARGE -> boss.startCharge(at, answer ? (int) Math.ceil(boss.distanceTo(at) / MoveRules.CHARGE_RUN_SPEED) : StageGoals.CHARGE_TICKS);
             case POUNCE -> boss.startPounce();
-            case SPIT, ROAR, LUNGE -> boss.moves().start(k, at);
+            case SPIT, QUILL_FAN, ACID_LOB -> boss.moves().shoot(at); // takes the shot token: shots at one target take turns
+            case ROAR, LUNGE -> boss.moves().start(k, at);
             case SNAP -> boss.partMoves().snapAt(at);
             default -> boss.partMoves().start(k, at);
         }
@@ -124,7 +126,7 @@ public final class BossBrain {
             case CHARGE -> way && boss.chargeReady();
             case POUNCE -> way && boss.pounceReady(t);
             case LUNGE -> way && boss.moves().ready(k, t);
-            case SPIT, ROAR -> boss.moves().ready(k, t);
+            case SPIT, QUILL_FAN, ACID_LOB, ROAR -> boss.moves().ready(k, t);
             default -> boss.partMoves().ready(k);
         };
     }
@@ -136,7 +138,7 @@ public final class BossBrain {
         if (shots.size() < BossMoves.SHOTS || now() < answerAt || !boss.onGround()) return null;
         LivingEntity by = shots.getLast().by;
         if (!boss.threat().canFight(by) || !boss.getSensing().hasLineOfSight(by) || boss.threat().dueABreak(by)) return null;
-        boolean shot = boss.fight().has(Kind.SPIT) && by.distanceTo(boss) <= BossMoves.ANSWER_SHOT_MAX;
+        boolean shot = BossMoves.answer(moves(), by.distanceTo(boss), k -> ready(k, by)) != Kind.CHARGE;
         return shot || boss.bossUnstick().canReach(by) ? by : null;
     }
 

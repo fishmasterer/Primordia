@@ -1,0 +1,25 @@
+{
+ "model": "primordia:parts/quill_back",
+ "slot": "detail",
+ "family": "quill",
+ "socket": "surface",
+ "complexity": 10,
+ "cost": 65,
+ "tiers": 3,
+ "reach": 0.45,
+ "stats": {
+  "attack": 1,
+  "defence": 1
+ },
+ "abilities": [
+  "primordia:quill_shot"
+ ],
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "c:is_windswept"
+ },
+ "display": {
+  "type": "primordia:flare",
+  "power": 3
+ }
+}

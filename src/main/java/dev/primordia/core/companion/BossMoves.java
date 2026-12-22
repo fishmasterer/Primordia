@@ -26,6 +26,8 @@ public final class BossMoves {
     /** This many foes this close are a crowd. */
     public static final int CROWD = 3;
     public static final double CROWD_RANGE = 5;
+    /** Projectiles from one shooter this close together (a fan of quills) are one shot. */
+    public static final int SAME_SHOT_TICKS = 5;
     /** Its breather between two moves (1 s). */
     public static final int REST_TICKS = 20;
     /** Slow wears off it this many times faster. */
@@ -34,7 +36,7 @@ public final class BossMoves {
     /** What it answers a crowd with, best first. */
     private static final List<Kind> AREA = List.of(Kind.STOMP, Kind.ROAR, Kind.GORE_SWEEP, Kind.TAIL_SLAM);
     /** What it closes in with or throws from a distance, best first. */
-    private static final List<Kind> FROM_AFAR = List.of(Kind.CHARGE, Kind.POUNCE, Kind.SPIT, Kind.LUNGE);
+    private static final List<Kind> FROM_AFAR = List.of(Kind.CHARGE, Kind.POUNCE, Kind.SPIT, Kind.QUILL_FAN, Kind.ACID_LOB, Kind.LUNGE);
 
     /** Which of its checks led to a move. */
     public enum Why { SHOOTER, CROWD, TARGET }
@@ -57,7 +59,7 @@ public final class BossMoves {
 
     /** The move to make now, or null to wait. {@code ready} says whether a move is recharged and could be made here. */
     public static Choice next(Fight f, Predicate<Kind> ready) {
-        if (f.shooter() >= 0) return new Choice(Why.SHOOTER, answer(f.moves(), f.shooter()));
+        if (f.shooter() >= 0) return new Choice(Why.SHOOTER, answer(f.moves(), f.shooter(), ready));
         // Never the same move twice running.
         Predicate<Kind> can = k -> k != f.last() && f.moves().contains(k) && ready.test(k);
         if (f.crowd() >= CROWD) for (Kind k : AREA) if (can.test(k)) return new Choice(Why.CROWD, k);
@@ -65,9 +67,9 @@ public final class BossMoves {
         return k == null ? null : new Choice(Why.TARGET, k);
     }
 
-    /** A shot if it has one that carries that far, else a charge: every boss is heavy enough for that, horns or not. */
-    private static Kind answer(List<Kind> moves, double distance) {
-        return moves.contains(Kind.SPIT) && distance <= ANSWER_SHOT_MAX ? Kind.SPIT : Kind.CHARGE;
+    /** Its shot if it has one that is ready and carries that far, else a charge: every boss is heavy enough for that, horns or not. */
+    public static Kind answer(List<Kind> moves, double distance, Predicate<Kind> ready) {
+        return moves.stream().filter(k -> Shot.isShot(k) && distance <= ANSWER_SHOT_MAX && ready.test(k)).findFirst().orElse(Kind.CHARGE);
     }
 
     private static Kind onTarget(Fight f, Predicate<Kind> can, Predicate<Kind> ready) {
@@ -87,7 +89,9 @@ public final class BossMoves {
         return switch (k) {
             case CHARGE -> d >= dev.primordia.core.progress.StageGoals.CHARGE_MIN && d <= dev.primordia.core.progress.StageGoals.CHARGE_MAX;
             case POUNCE -> d >= CompanionRules.POUNCE_MIN && d <= CompanionRules.POUNCE_MAX;
-            case SPIT -> d >= CreatureTactics.SPIT_MIN && d <= CreatureTactics.SPIT_MAX;
+            case SPIT -> d >= CreatureTactics.SPIT_MIN && d <= Shot.SPIT.range;
+            case QUILL_FAN -> d >= CreatureTactics.SPIT_MIN && d <= Shot.QUILLS.range;
+            case ACID_LOB -> d >= CreatureTactics.SPIT_MIN && d <= Shot.ACID.range;
             case LUNGE -> d >= CreatureTactics.LUNGE_MIN && d <= CreatureTactics.LUNGE_MAX;
             default -> false;
         };

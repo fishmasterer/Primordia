@@ -218,8 +218,9 @@ public final class BossBrainGameTests {
         boolean[] answered = {false};
         helper.runAfterDelay(5, () -> {
             shoot(boss, archer);
-            shoot(boss, archer);
+            shoot(boss, archer); // the same volley
         });
+        helper.runAfterDelay(15, () -> shoot(boss, archer));
         helper.onEachTick(() -> {
             if (boss.brain().lastWhy() != BossMoves.Why.SHOOTER || !boss.isWindingUp()) return;
             answered[0] = true;

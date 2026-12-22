@@ -436,6 +436,10 @@ public final class Hangars {
     }
 
     /** The designs in a player's hangar, without the ship that is out. */
+    public static void forTestsLogout(ServerPlayer p) {
+        leftServer(p);
+    }
+
     public static Optional<String> forTestsStuck(ServerPlayer p, BlockPos pos) {
         return stuck(p, pos);
     }

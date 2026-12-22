@@ -16,10 +16,10 @@ import java.util.function.Predicate;
 public final class CreatureTactics {
     private CreatureTactics() {}
 
-    public enum Move { NONE, SPIT, ROAR, LUNGE, DASH_IN, DASH_AWAY, TAKE_OFF }
+    public enum Move { NONE, /** The body's {@link Shot}, whichever it is. */ SPIT, ROAR, LUNGE, DASH_IN, DASH_AWAY, TAKE_OFF }
 
-    /** Spit from this far and no further. */
-    public static final double SPIT_MIN = 4, SPIT_MAX = 14;
+    /** Shoot from this far; {@link Shot#range} is the furthest. */
+    public static final double SPIT_MIN = 4;
     /** Roars when the target is this close, and either outnumbered or hurt. */
     public static final double ROAR_RANGE = 5, ROAR_HEALTH = 0.5;
     public static final int ROAR_CROWD = 2;
@@ -70,10 +70,11 @@ public final class CreatureTactics {
         if (!s.sees()) return Move.NONE;
         if (a.contains(Abilities.GLIDE) && s.dropAhead() && s.drop() >= TAKE_OFF_DROP && d >= TAKE_OFF_MIN && d <= TAKE_OFF_MAX
                 && ready.test(Move.TAKE_OFF)) return Move.TAKE_OFF;
-        if (a.contains(Abilities.SPIT_GLAND) && d >= SPIT_MIN && d <= SPIT_MAX && ready.test(Move.SPIT)) return Move.SPIT;
-        if (a.contains(Abilities.BITE) && !a.contains(Abilities.POUNCE) && d >= LUNGE_MIN && d <= LUNGE_MAX && Math.abs(s.drop()) < 2
+        if (d >= SPIT_MIN && ready.test(Move.SPIT) && Shot.of(a).filter(shot -> d <= shot.range).isPresent()) return Move.SPIT;
+        boolean shooter = Shot.isRanged(a); // keeps its distance: it leaps at nothing it would rather shoot
+        if (a.contains(Abilities.BITE) && !a.contains(Abilities.POUNCE) && (!shooter || d < Shot.BACK_OFF) && d >= LUNGE_MIN && d <= LUNGE_MAX && Math.abs(s.drop()) < 2
                 && ready.test(Move.LUNGE)) return Move.LUNGE;
-        if (s.tame() && a.contains(Abilities.SPRINT) && d >= DASH_IN_MIN && d <= DASH_IN_MAX && ready.test(Move.DASH_IN))
+        if (s.tame() && !shooter && a.contains(Abilities.SPRINT) && d >= DASH_IN_MIN && d <= DASH_IN_MAX && ready.test(Move.DASH_IN))
             return Move.DASH_IN;
         return Move.NONE;
     }
@@ -109,6 +110,11 @@ public final class CreatureTactics {
         };
     }
 
+    /** The recharge on this body: a shot's own, the rest as {@link #cooldown(Move)}. */
+    public static int cooldown(Move m, Set<String> abilities) {
+        return m == Move.SPIT ? ActiveAbility.SPIT.live().on(abilities).cooldownTicks : cooldown(m);
+    }
+
     /** Which recharge a move shares (both dashes use one). */
     public static Move cooldownGroup(Move m) {
         return m == Move.DASH_AWAY ? Move.DASH_IN : m;
@@ -123,8 +129,8 @@ public final class CreatureTactics {
         };
     }
 
-    /** Whether a wild creature shows the wind-up tell before this move (fleeing and taking off need none). */
+    /** Whether a creature shows the wind-up tell before this move: wild ones for every attack, and everyone for a shot. */
     public static boolean needsTell(Move m, boolean tame) {
-        return !tame && (m == Move.SPIT || m == Move.ROAR || m == Move.LUNGE);
+        return m == Move.SPIT || !tame && (m == Move.ROAR || m == Move.LUNGE);
     }
 }

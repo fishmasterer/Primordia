@@ -70,6 +70,10 @@ public final class NestLedger extends SavedData {
         return y;
     }
 
+    /** What the Nest at {@code at} keeps, only to be read; null if nothing was kept yet. */
+    @javax.annotation.Nullable
+    NestYard peek(GlobalPos at) { return yards.get(at); }
+
     /** Sets a far Nest's food; the Nest takes it over when it next loads. */
     public static void owe(MinecraftServer server, GlobalPos at, int food) {
         get(server).nests.computeIfPresent(at, (k, e) -> new Entry(e.owner(), food, e.level(), e.form(), e.living(), e.residentCapacity(), e.biome()));

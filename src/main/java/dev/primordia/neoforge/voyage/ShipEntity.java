@@ -505,7 +505,7 @@ public class ShipEntity extends LivingEntity {
 
             @Override
             public boolean stillValid(Player who) {
-                return isAlive() && distanceToHull(who.position()) < 64 && itemSlots() == open;
+                return isAlive() && (distanceToHull(who.position()) < 64 || Interiors.within(who, ShipEntity.this)) && itemSlots() == open;
             }
         }, Notify.text("voyage.ship.bay", design.name())));
     }

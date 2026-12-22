@@ -68,6 +68,12 @@ public final class BossRecovery {
                 b -> b != c && b.recovery().fighting()).isEmpty();
     }
 
+    /** Whether {@code p} or their pack is in a fight with an alpha, giant or apex near them. */
+    public static boolean fights(Player p) {
+        return !p.level().getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(RecoveryRules.PACK_SPARED_RANGE),
+                b -> b.recovery().fighting() && b.recovery().fighters.keySet().stream().anyMatch(f -> f == p || f instanceof CreatureEntity c && c.isOwnedBy(p))).isEmpty();
+    }
+
     /** How many of the player's side are still up. A downed one can't hold the fight by itself. */
     private int standing() {
         int n = 0;

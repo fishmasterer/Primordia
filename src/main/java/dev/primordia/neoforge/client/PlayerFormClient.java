@@ -205,7 +205,7 @@ public final class PlayerFormClient {
             for (int i = 0; i < ABILITY.length; i++) {
                 while (ABILITY[i].consumeClick()) {
                     if (ClientForms.self().isEmpty()) continue;
-                    var ability = ActiveAbility.slot(i).orElse(null);
+                    var ability = ActiveAbility.slot(i, selfAbilities()).orElse(null);
                     if (ability == null) continue; // a datapack moved this key's ability off it
                     long now = mc.level.getGameTime();
                     if (ability.availableWith(selfAbilities()) && ability.cooldownLeft(lastUsed[i], now) == 0) lastUsed[i] = now;
@@ -282,7 +282,7 @@ public final class PlayerFormClient {
     /** The server says how long an ability really has left (e.g. a missed lunge refunded half). */
     static void syncCooldown(int slot, int ticksLeft) {
         var mc = Minecraft.getInstance();
-        var ability = ActiveAbility.slot(slot).orElse(null);
+        var ability = ActiveAbility.slot(slot, selfAbilities()).orElse(null);
         if (mc.level == null || ability == null || slot < 0 || slot >= lastUsed.length) return;
         lastUsed[slot] = mc.level.getGameTime() + ticksLeft - ability.cooldownTicks;
     }
