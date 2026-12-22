@@ -3,6 +3,7 @@ package dev.primordia.neoforge.voyage;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.PlanetRules;
 import dev.primordia.core.voyage.ShipRecord;
+import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -20,7 +21,6 @@ import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -80,7 +80,7 @@ public final class Jumps {
     public static void openChart(ServerPlayer p) {
         Optional<ShipEntity> ship = piloting(p);
         if (ship.isEmpty() || ship.get().getY() < PlanetRules.CHART_ALTITUDE - 16) return;
-        PacketDistributor.sendToPlayer(p, new VoyagePayloads.Chart(chart(p, ship.get())));
+        Net.send(p, new VoyagePayloads.Chart(chart(p, ship.get())));
         Landings.scanFor(p);
     }
 

@@ -131,6 +131,9 @@ public final class SaveCorpusWriter {
             CompoundTag player = new CompoundTag();
             for (var p : PLAYER.entrySet()) player.put(SaveFiles.attachmentId(p.getKey()), p.getValue());
             write(dir.resolve("player.snbt"), player);
+            CompoundTag chunk = new CompoundTag();
+            chunk.put(SaveFiles.attachmentId("planet_chunk"), dev.primordia.neoforge.worldgen.PlanetChanges.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, 2).getOrThrow());
+            write(dir.resolve("chunk.snbt"), chunk);
             if (!CREATURES.isEmpty()) {
                 Files.createDirectories(dir.resolve("creatures"));
                 for (var c : CREATURES.entrySet()) write(dir.resolve("creatures").resolve(c.getKey() + ".snbt"), c.getValue());

@@ -46,7 +46,7 @@ public final class PlanetChanges {
     static final int CHANGED = 2;
 
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, Primordia.MODID);
-    static final Codec<Integer> CODEC = dev.primordia.neoforge.save.Versioned.codec(Codec.INT.fieldOf("mark").codec(), dev.primordia.neoforge.save.SaveFormats.PLANET_CHUNK);
+    public static final Codec<Integer> CODEC = dev.primordia.neoforge.save.Versioned.codec(Codec.INT.fieldOf("mark").codec(), dev.primordia.neoforge.save.SaveFormats.PLANET_CHUNK);
     /** A chunk of a runtime planet: {@link #UNTOUCHED}, {@link #SPILL} or {@link #CHANGED}. Chunks saved before there was a mark have none. */
     private static final Supplier<AttachmentType<Integer>> MARK = ATTACHMENTS.register("planet_chunk",
             () -> AttachmentType.builder(() -> UNTOUCHED).serialize(PlanetChanges.CODEC).build());

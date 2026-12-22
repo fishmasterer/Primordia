@@ -700,6 +700,10 @@ public final class PlanetLife {
 
     // ---- for tests ---------------------------------------------------------------------------------------------
 
+    public static void forTestsSecond(ServerPlayer p) {
+        second(p);
+    }
+
     /** Wakes a planet's Waymark at {@code at} with the block alone standing in for the built structure. */
     public static void forTestsWake(ServerPlayer p, ServerLevel level, String planetId, BlockPos at) {
         level.setBlockAndUpdate(at, Voyage.WAYMARK.get().defaultBlockState());

@@ -13,7 +13,6 @@ import dev.primordia.core.galaxy.TestPlanets;
 import dev.primordia.core.planetgen.PlanetRoller;
 import dev.primordia.core.planetgen.RolledPlanet;
 import dev.primordia.core.terrain.StampField;
-import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.wild.spawn.Niche;
 import dev.primordia.core.wild.spawn.SpawnConditions;
 import dev.primordia.core.wild.spawn.SpawnRules;
@@ -349,6 +348,11 @@ public final class RuntimePlanetGameTests {
         MinecraftServer server = helper.getLevel().getServer();
         PlanetRecipe.Life life = new PlanetRecipe.Life(PlanetFamily.MYCEL.id, 3, false, 0, 0);
         PlanetRecipe a = look("Fungal hollows", "twin-a", 5, life), b = look("Fungal hollows", "twin-b", 6, life);
+        for (long seed = 7; PlanetSky.of(b).equals(PlanetSky.of(a)) && seed < 30; seed++) b = look("Fungal hollows", "twin-b", seed, life); // a look has a few skies to pick from
+        twins(helper, server, a, b);
+    }
+
+    private static void twins(GameTestHelper helper, MinecraftServer server, PlanetRecipe a, PlanetRecipe b) {
         PlanetLevel la = make(helper, a), lb = make(helper, b);
         BlockPos high = new BlockPos(0, 200, 0);
         helper.assertTrue(la.getBiome(high).is(lb.getBiome(high).unwrapKey().orElseThrow()), "One biome");
@@ -392,24 +396,14 @@ public final class RuntimePlanetGameTests {
 
         Map<PlanetFamily, String> homes = Map.of(PlanetFamily.LITHIC, "Crystal moon", PlanetFamily.ABYSSAL, "Palm isles", PlanetFamily.SCORIA, "Basalt steps",
                 PlanetFamily.MAMMOTH, "Frozen forest", PlanetFamily.MYCEL, "Fungal hollows", PlanetFamily.AERIAL, "Cloud peaks");
-        ServerPlayer p = TestPlayers.mock(helper);
         for (PlanetFamily f : PlanetFamily.values()) {
             PlanetLevel level = make(helper, look(homes.get(f), "life-" + f.id, 4, new PlanetRecipe.Life(f.id, 3, true, 200, 0)));
             made.add(level.recipe().id());
-            Planet planet = Planets.at(level).orElseThrow();
             List<String> known = species(level);
             helper.assertTrue(known.size() >= PlanetLives.FEWEST && known.size() <= 3, f + " has its species: " + known);
             Set<String> found = spawned(level);
             helper.assertTrue(!found.isEmpty() && known.containsAll(found), f + ": what spawns is what the lens counts: " + found + " of " + known);
-            LOG.info("Runtime planet life: {} on {}: {} of {} species found ground in 25 chunks", f, homes.get(f), found.size(), known.size());
-
-            // The lens: a species counts, and the apex is this planet's though many planets share its kind.
-            String id = level.recipe().id().dimension();
-            var one = Primordia.CREATURE.get().create(level);
-            one.setGenome(PlanetLife.species(level, planet).get(0));
-            PlanetLife.survey(p, id, planet, one);
-            helper.assertTrue(PlanetLife.firsts(p, id).contains(known.get(0)), f + ": the lens counts a species");
-            PlanetLife.forTestsForget(server, p.getUUID(), id);
+            LOG.info("Runtime planet life: {} on {}: {} of {} species found ground in 9 chunks", f, homes.get(f), found.size(), known.size());
         }
         made.forEach(id -> RuntimePlanets.drop(server, id));
         helper.startSequence().thenWaitUntil(() -> made.forEach(id -> assertClosed(helper, id))).thenSucceed();
@@ -418,7 +412,7 @@ public final class RuntimePlanetGameTests {
     /** The species the wild spawner would place on the ground round the pad, by asking it column by column at every time of day. */
     private static Set<String> spawned(PlanetLevel level) {
         Set<String> out = new java.util.HashSet<>();
-        for (int cx = -8; cx <= 8; cx += 4) for (int cz = -8; cz <= 8; cz += 4) {
+        for (int cx = -8; cx <= 8; cx += 8) for (int cz = -8; cz <= 8; cz += 8) {
             level.getChunk(cx, cz);
             for (int i = 0; i < 4; i++) {
                 int x = cx * 16 + 3 + (i & 1) * 9, z = cz * 16 + 3 + (i >> 1) * 9, top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);

@@ -1,7 +1,10 @@
 package dev.primordia.neoforge.worldgen;
 
+import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import com.mojang.serialization.Decoder;
+import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.galaxy.PlanetId;
 import dev.primordia.core.galaxy.PlanetRecipe;
@@ -53,11 +56,14 @@ public final class PlanetRecipes {
     ).apply(i, PlanetRecipe::new));
 
     /** Reads a recipe; one whose numbers make no planet is an error to skip, not a crash. */
-    public static final Codec<PlanetRecipe> CODEC = Codec.PASSTHROUGH.comapFlatMap(d -> {
-        try {
-            return FIELDS.parse(d);
-        } catch (IllegalArgumentException e) {
-            return DataResult.error(e::getMessage);
+    public static final Codec<PlanetRecipe> CODEC = Codec.of(FIELDS, new Decoder<>() {
+        @Override
+        public <T> DataResult<Pair<PlanetRecipe, T>> decode(DynamicOps<T> ops, T input) {
+            try {
+                return FIELDS.decode(ops, input);
+            } catch (IllegalArgumentException e) {
+                return DataResult.error(e::getMessage);
+            }
         }
-    }, r -> new com.mojang.serialization.Dynamic<>(net.minecraft.nbt.NbtOps.INSTANCE, FIELDS.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, r).getOrThrow()));
+    });
 }

@@ -36,6 +36,8 @@ public final class SaveFiles {
     public static final Map<String, WorldFile> WORLD = new LinkedHashMap<>();
     public static final Map<String, EntityFile> ENTITY = new LinkedHashMap<>();
     public static final Map<String, PlayerFile> PLAYER = new LinkedHashMap<>();
+    /** Attachments of a chunk; the corpus keeps them in {@code <set>/chunk.snbt}, as {@code player.snbt} keeps a player's. */
+    public static final Map<String, PlayerFile> CHUNK = new LinkedHashMap<>();
 
     private static void world(String name, Migrations<CompoundTag> m, SavedData.Factory<? extends SavedData> f) {
         if (WORLD.put(name, new WorldFile(name, m, f)) != null) throw new IllegalStateException("Listed twice: " + name);
@@ -103,6 +105,8 @@ public final class SaveFiles {
         player("nest_progress", SaveFormats.NEST_PROGRESS, dev.primordia.neoforge.nest.NestProgress.CODEC);
         player("tide_pool", SaveFormats.TIDE_POOL, dev.primordia.neoforge.tidepool.SpawnlingData.CODEC);
         player("home", null, net.minecraft.core.GlobalPos.CODEC.listOf());
+
+        CHUNK.put("planet_chunk", new PlayerFile("planet_chunk", SaveFormats.PLANET_CHUNK, dev.primordia.neoforge.worldgen.PlanetChanges.CODEC));
     }
 
     /** The attachment id a player file is saved under, as in a player's {@code neoforge:attachments} tag. */

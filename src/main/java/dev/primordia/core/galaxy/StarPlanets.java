@@ -50,7 +50,7 @@ public final class StarPlanets {
         List<RolledPlanet> near = new ArrayList<>();
         for (Star.Stub stub : star.planets()) {
             Climate climate = climate(star.kind(), stub);
-            RolledPlanet rolled = PlanetRoller.roll(stub.seed(), climate, near);
+            RolledPlanet rolled = PlanetRoller.roll(stub.seed(), climate, near, star.address());
             near.add(rolled);
             PlanetRecipe ground = rolled.recipe(id(star.address(), stub.index()), name(star, stub.index()), PlanetFamily.BARREN).ofKind(rolled.kind());
             out.add(ground.withLife(PlanetLives.roll(stub.seed(), climate, ground.hazards(), ground.sea())));

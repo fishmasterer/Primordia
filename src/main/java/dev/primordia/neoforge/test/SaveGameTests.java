@@ -292,6 +292,9 @@ public final class SaveGameTests {
         CompoundTag player = java.nio.file.Files.exists(newest.resolve("player.snbt")) ? SaveCorpus.read(newest.resolve("player.snbt")) : new CompoundTag();
         for (String name : dev.primordia.neoforge.save.SaveFiles.PLAYER.keySet())
             if (!player.contains(dev.primordia.neoforge.save.SaveFiles.attachmentId(name))) missing.add("player " + name);
+        CompoundTag chunk = java.nio.file.Files.exists(newest.resolve("chunk.snbt")) ? SaveCorpus.read(newest.resolve("chunk.snbt")) : new CompoundTag();
+        for (String name : dev.primordia.neoforge.save.SaveFiles.CHUNK.keySet())
+            if (!chunk.contains(dev.primordia.neoforge.save.SaveFiles.attachmentId(name))) missing.add("chunk " + name);
         for (var ef : dev.primordia.neoforge.save.SaveFiles.ENTITY.values())
             if (!java.nio.file.Files.isDirectory(newest.resolve(ef.folder()))) missing.add(ef.folder() + "/");
         helper.assertTrue(missing.isEmpty(), newest.getFileName() + " has no corpus file for " + missing
@@ -301,6 +304,7 @@ public final class SaveGameTests {
         java.util.Set<Object> listed = new java.util.HashSet<>();
         dev.primordia.neoforge.save.SaveFiles.WORLD.values().forEach(f -> listed.add(f.migrations()));
         dev.primordia.neoforge.save.SaveFiles.PLAYER.values().forEach(f -> { if (f.migrations() != null) listed.add(f.migrations()); });
+        dev.primordia.neoforge.save.SaveFiles.CHUNK.values().forEach(f -> listed.add(f.migrations()));
         dev.primordia.neoforge.save.SaveFiles.ENTITY.values().forEach(f -> listed.add(f.migrations()));
         java.util.Map<String, dev.primordia.core.save.Migrations<?>> chains = new java.util.LinkedHashMap<>();
         for (var field : SaveFormats.class.getFields()) {
