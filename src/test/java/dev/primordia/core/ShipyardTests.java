@@ -1,5 +1,6 @@
 package dev.primordia.core;
 
+import dev.primordia.core.voyage.ship.FlightRules;
 import dev.primordia.core.voyage.ship.FirstShip;
 import dev.primordia.core.voyage.ship.ShipGoals;
 import dev.primordia.core.voyage.ship.DeckRules;
@@ -1108,6 +1109,90 @@ public final class ShipyardTests {
         return out;
     }
 
+    /** Engines against mass, a throttle that stays, a drift in the Deep, and never a tick that jumps. */
+    static void flies() {
+        List<ShipLayout> ships = new ArrayList<>(List.of(DART, classB(), classC()));
+        for (Hull h : Hull.values()) ships.add(ShipLayout.starter(h));
+        for (ShipLayout l : ships) {
+            ShipStats s = ShipStats.of(l);
+            for (boolean air : new boolean[]{true, false}) {
+                FlightRules.Craft c = FlightRules.craft(s, s.perTick(), air);
+                double[] v = new double[3];
+                double secs = FlightRules.seconds(s), jump = 0;
+                int there = -1;
+                for (int i = 0; i < 400; i++) {
+                    double[] next = FlightRules.fly(v, new FlightRules.Stick(1, 0, 0, 0, 0), c, false);
+                    jump = Math.max(jump, off(next, v));
+                    v = next;
+                    if (there < 0 && v[2] > s.perTick() * 0.95) there = i + 1;
+                }
+                check("top speed is its number: " + v[2] * 20 + " of " + s.speed(), Math.abs(v[2] * 20 - s.speed()) < 0.01);
+                check("there in the time it says: " + there / 20.0 + " of " + secs, Math.abs(there / 20.0 - secs) < 0.2 && secs >= FlightRules.QUICK && secs <= FlightRules.SLOW);
+                check("no tick adds more than an eighth of it", jump <= s.perTick() / 8 + 1e-9);
+                double[] still = v.clone();
+                int stop = 0;
+                while (Math.hypot(still[0], still[2]) > s.perTick() * 0.05 && stop < 400) {
+                    still = FlightRules.fly(still, new FlightRules.Stick(0, 0, 0, 0, 0), c, false);
+                    stop++;
+                }
+                check("it stops by itself: " + stop, stop > 15 && stop < 90);
+                // Everything at once, on a boost, stays under what the server lets through.
+                double[] wild = v.clone();
+                double most = 0;
+                for (int i = 0; i < 90; i++) {
+                    wild = FlightRules.fly(wild, new FlightRules.Stick(1, 1, 1, i * 3, -30), c, true);
+                    most = Math.max(most, Math.sqrt(wild[0] * wild[0] + wild[1] * wild[1] + wild[2] * wild[2]));
+                }
+                check("a boost is faster and has an end: " + most / s.perTick(), most > s.perTick() && most <= s.perTick() * FlightRules.BOOST_TOP + 1e-9);
+            }
+            // Turned a quarter in the Deep it goes on the old way for a while; in air it comes round sooner.
+            double[] deep = {0, 0, s.perTick()}, air = deep.clone();
+            for (int i = 0; i < 10; i++) {
+                deep = FlightRules.fly(deep, new FlightRules.Stick(1, 0, 0, 90, 0), FlightRules.craft(s, s.perTick(), false), false);
+                air = FlightRules.fly(air, new FlightRules.Stick(1, 0, 0, 90, 0), FlightRules.craft(s, s.perTick(), true), false);
+            }
+            check("it drifts in the Deep: " + deep[2] + ", " + air[2], deep[2] > air[2] && deep[2] > s.perTick() * 0.3);
+        }
+        for (int mass = 60; mass < 1200; mass += 7) {
+            ShipStats a = with(mass, 24, 80), b = with(mass + 7, 24, 80);
+            check("more mass is never quicker", FlightRules.seconds(b) >= FlightRules.seconds(a));
+        }
+        check("an ordinary ship swings as before, a hauler slower and a racer quicker", FlightRules.swing(80) == 14 && FlightRules.swing(40) > 20 && FlightRules.swing(120) < 10);
+        double at = 0;
+        for (int i = 0; i < 40; i++) at = FlightRules.throttle(at, 1);
+        check("the throttle goes to all of it and stays", at == 1 && FlightRules.throttle(at, 0) == 1);
+        for (int i = 0; i < 40 && at > 0; i++) at = FlightRules.throttle(at, -1);
+        check("it stops at nothing on its way back", at == 0 && FlightRules.throttle(at, -1) < 0);
+        check("a ship turns best at a middling speed", FlightRules.turning(0.5) == 1 && Math.abs(FlightRules.turning(1) - FlightRules.FLAT_OUT) < 1e-9 && FlightRules.turning(0) < 1);
+        double high = 30, down = 0;
+        while (high > 0) {
+            down = Math.min(0.9, down + 0.05);
+            if (high < FlightRules.LOW) down = Math.min(down, FlightRules.sink(high));
+            high -= down;
+        }
+        check("coming down by its jets it lands softly: " + down, FlightRules.rough(down) == 0 && FlightRules.rough(1) > 0 && FlightRules.rough(9) <= 0.05);
+        double left = 0;
+        for (int i = 0; i < 500; i++) left = FlightRules.refill(left, 1);
+        check("two seconds' flight is saved up, no more: " + left, Math.abs(left - 48) < 1e-9);
+        double went = 0;
+        for (int i = 0; i < 2000; i++) {
+            double go = Math.min(3, left);
+            went += go;
+            left = FlightRules.refill(left - go, 1);
+        }
+        check("messages can't fly it faster than a fifth over: " + went / 2000, went <= 2000 * 1.2 + 48);
+    }
+
+    private static ShipStats with(int mass, int thrust, int turn) {
+        return new ShipStats(mass, 60, 0, 9, 0, 2, 3, 1, 5, 16, turn, 10, 6, 2, 400, thrust);
+    }
+
+    private static double off(double[] a, double[] b) {
+        double d = 0;
+        for (int i = 0; i < 3; i++) d += (a[i] - b[i]) * (a[i] - b[i]);
+        return Math.sqrt(d);
+    }
+
     /** A ship someone else flies, over a line whose messages come late and in pairs: the game's own way, and ours. */
     static void glides() {
         double[] rough = new double[2], even = new double[2];
@@ -1324,6 +1409,7 @@ public final class ShipyardTests {
         check("an arrow points from the nose", (dev.primordia.core.voyage.ship.Places.off(0, 0, 0, west)) == 90
                 && (dev.primordia.core.voyage.ship.Places.off(0, 0, 90, west)) == 0 && (dev.primordia.core.voyage.ship.Places.off(0, 0, 180, west)) == -90);
         check("distances fit a small screen", dev.primordia.core.voyage.ship.Places.far(340.4).equals("340") && dev.primordia.core.voyage.ship.Places.far(1234).equals("1.2k"));
+        flies();
         check("the view stands clear of the hull", dev.primordia.core.voyage.ship.SteerRules.behind(14, 14, 8) > Math.sqrt(14 * 14 * 2 + 16) + 2);
         for (double body : new double[]{0.5, 1, 1.8, 2.5}) {
             double k = dev.primordia.core.voyage.ship.SteerRules.seated(body * 0.6, body, body * 1.5);

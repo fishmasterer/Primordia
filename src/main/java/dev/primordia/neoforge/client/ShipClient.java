@@ -43,6 +43,7 @@ public final class ShipClient {
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent e) {
         ShipEntity.climbKey = () -> Minecraft.getInstance().options.keyJump.isDown();
+        ShipEntity.sinkKey = () -> Minecraft.getInstance().options.keySprint.isDown();
         ShipEntity.helm = HelmClient.HELM;
         ShipEntity.noScreen = () -> Minecraft.getInstance().screen == null;
     }

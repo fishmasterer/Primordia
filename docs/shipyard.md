@@ -323,9 +323,9 @@ A ship is solid to players: they can walk, jump and stand on it, and go along wi
   from the mouse itself for anyone aboard a ship. The chase view comes in at once when something is behind it and goes back out slowly.
 - **Someone else's ship.** `Glide` (pure) is a spring that follows the server's messages, for place and heading, about four ticks
   behind. The game's own way lurches when a message is late, and shows headings in steps of 1.4 degrees.
-- **The pilot's messages.** `VehicleSpeedMixin` lets a ship go as far between two ticks as it could have flown in up to a second
-  (`ShipEntity.reach`), instead of ten blocks, so a pause on the line doesn't throw it back. A hit no longer stops it in the air.
-- **Weight.** A ship takes 14 ticks to come to its full turning rate and as long to stop, and starts to stop in time
+- **The pilot's messages.** `VehicleSpeedMixin` lets a ship go as far between two ticks as it could have flown in up to two
+  seconds (`ShipEntity.reach`), instead of ten blocks, so a pause on the line doesn't throw it back. A hit no longer stops it in the air.
+- **Weight.** An ordinary ship takes 14 ticks to come to its full turning rate and as long to stop, and starts to stop in time
   (`SteerRules.turn`). Its bank and nose are drawn on a spring (`SteerRules.roll`), up to 32 degrees.
 - **To measure it:** `./gradlew runClient -Pshots=smooth` flies a Dart in an even turn and logs how uneven the pictures were.
 
@@ -377,6 +377,25 @@ aboard is told once. It stays where it is with everyone and everything aboard: c
 
 Ships saved as wrecks before this load as crippled, with what they owed for the rebuilding cancelled. One that has no body stands on
 the pad again the next time its owner uses it.
+## How a ship flies
+
+`FlightRules` (pure) is the whole model. The pilot's own game runs it once a tick and the server checks the result.
+
+- **Throttle.** W and S move it from -30% to 100% and it stays (`throttleStays` in the client settings turns that off). It
+  stops at nothing on its way back. X cuts it. With no throttle and no keys the ship brakes to a stop. The gauge left of the
+  middle shows the throttle, how fast the ship really goes, and where it turns best.
+- **Push.** Engines push along the nose. Top speed is `ShipStats.speed` as always. A light ship gets there in 1.2 seconds
+  and the heaviest in 4, by mass against thrust. More mass is never quicker, and a test checks it.
+- **Hold.** Everything else is the jets: sliding with A and D, rising and sinking with Space and Ctrl, stopping, and
+  bringing the ship's way round to its nose. How well they do it goes by the Turn number. Air helps. In the Deep there is
+  none, so ships drift through a turn, haulers most.
+- **Turning.** Best between 40% and 70% of top speed, 60% of that flat out. A hauler takes longer to swing than a racer.
+- **Boost.** R: 1.6 times the push, up to 1.35 times top speed, for 3 seconds (4.5 with an Afterburner), then 8 seconds'
+  wait. It costs a tenth of a unit of energy. The server decides (`ShipEntity.boost`).
+- **Landing.** Under 8 blocks the gear is out, the ship levels itself and, at 40% throttle or less, sinks no faster than
+  `FlightRules.sink`. A touch-down over 7 blocks a second costs up to a twentieth of the hull, never the last tenth.
+- **What the server allows.** 1.2 times what the ship can do now (with its boost if it has one), saved up for two seconds
+  (`FlightRules.refill`). A message past that is refused and the ship set back.
 
 ## Power in flight
 

@@ -108,7 +108,7 @@ final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEnt
     private void bar(Screen s, String name, double share, int y, int colour) {
         s.text(ui(name), 8, y, FAINT, 0, 0.75f);
         s.box(44, y + 1, WIDE - 8, y + 5, LINE);
-        s.box(44, y + 1, 44 + (float) (Mth.clamp(share, 0, 1) * (WIDE - 52)), y + 5, colour);
+        s.over(44, y + 1, 44 + (float) (Mth.clamp(share, 0, 1) * (WIDE - 52)), y + 5, colour);
     }
 
     /** What is round the ship, with its nose up: land where there is any known, and the ships near it. */

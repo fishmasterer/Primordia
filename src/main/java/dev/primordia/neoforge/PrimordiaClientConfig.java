@@ -15,6 +15,7 @@ public final class PrimordiaClientConfig {
     public static final ModConfigSpec.BooleanValue SHIP_OUTLOOK;
     public static final ModConfigSpec.BooleanValue SHIP_LEANS;
     public static final ModConfigSpec.BooleanValue STEER_BY_LOOKING;
+    public static final ModConfigSpec.BooleanValue THROTTLE_STAYS;
     public static final ModConfigSpec.BooleanValue LOOK_AROUND_TOGGLE;
 
     public static final ModConfigSpec.ConfigValue<Integer> TIMING_HELP;
@@ -37,6 +38,8 @@ public final class PrimordiaClientConfig {
                 .define("shipLeans", true);
         STEER_BY_LOOKING = b.comment("A ship you fly turns to where you look. Off: only the side keys turn it, and your view turns with it.")
                 .define("steerByLooking", true);
+        THROTTLE_STAYS = b.comment("A ship's throttle stays where you put it. Off: the ship goes while you hold forward and stops when you let go.")
+                .define("throttleStays", true);
         LOOK_AROUND_TOGGLE = b.comment("Press the look around key once to look about from the helm without steering, and again to stop. Off: hold it.")
                 .define("lookAroundToggle", false);
         KEY_NAMES_SHOWN = b.comment("How many times each ability and display slot has shown its name on a key press (it stops at 3). Clear it to see the names again.")
