@@ -49,9 +49,9 @@ public final class CreatureMoves {
         for (CreatureEntity c : pack(p)) rows.add(row(OpenCreaturesPayload.PACK, c));
         rows.addAll(nestRows(p, nest));
         CreatureStorage.get(p.server).nameUnnamed(p.getUUID());
-        for (CompoundTag t : CreatureStorage.get(p.server).of(p.getUUID())) rows.add(row(OpenCreaturesPayload.STORAGE, t));
+        for (CompoundTag t : CreatureStorage.get(p.server).of(p.getUUID())) rows.add(row(p, OpenCreaturesPayload.STORAGE, t));
         for (var r : CreatureStorage.get(p.server).recovering(p.getUUID()))
-            if (r.nest() == null) rows.add(row(OpenCreaturesPayload.STORAGE, r.creature).recovering(r.clock()));
+            if (r.nest() == null) rows.add(row(p, OpenCreaturesPayload.STORAGE, r.creature).recovering(r.clock()));
         return rows;
     }
 
@@ -89,13 +89,14 @@ public final class CreatureMoves {
         } else if (owner) {
             nest.residents().forEach((id, kept) -> {
                 if (level.getEntity(id) instanceof CreatureEntity c && c.isAlive()) rows.add(row(OpenCreaturesPayload.NEST, c).role(kept.working()));
-                else rows.add(new Row(OpenCreaturesPayload.NEST, id, kept.name(), kept.body(), 1, false, kept.working()).service(kept.days()));
+                else rows.add(new Row(OpenCreaturesPayload.NEST, id, kept.name(), kept.body(), 1, false, kept.working()).service(kept.days())
+                        .might(dev.primordia.neoforge.entity.Mights.stored(p, kept.body(), null)));
             });
         }
         // Fainted ones getting well here: a resident in its own place, one from the pack after them.
         if (owner) for (var r : Fainting.at(p.server, p.getUUID(), net.minecraft.core.GlobalPos.of(level.dimension(), nest.getBlockPos()))) {
             rows.removeIf(w -> w.id().equals(r.id()));
-            rows.add(row(OpenCreaturesPayload.NEST, r.creature).recovering(r.clock()));
+            rows.add(row(p, OpenCreaturesPayload.NEST, r.creature).recovering(r.clock()));
         }
         return rows;
     }
@@ -119,12 +120,21 @@ public final class CreatureMoves {
     }
 
     private static Row row(int place, CreatureEntity c) {
-        return new Row(place, c.getUUID(), c.getName().getString(), c.genome(), c.getHealth() / Math.max(1, c.getMaxHealth()), true).service(c.work.days());
+        return new Row(place, c.getUUID(), c.getName().getString(), c.genome(), c.getHealth() / Math.max(1, c.getMaxHealth()), true).service(c.work.days()).might(c.might());
     }
 
     /** A saved creature's name: its own, or else its species'. */
     static String nameOf(CompoundTag t) {
         return row(OpenCreaturesPayload.STORAGE, t).name();
+    }
+
+    /** A saved creature of {@code p}'s, with its Might. */
+    private static Row row(ServerPlayer p, int place, CompoundTag t) {
+        Row r = row(place, t);
+        var s = CreatureRecord.summary(t);
+        var bond = new dev.primordia.core.companion.Bond();
+        if (s.bondTimes().length > 0) bond.load(s.bondTimes(), s.want(), s.favourite());
+        return r.might(dev.primordia.neoforge.entity.Mights.stored(p, r.genome(), bond));
     }
 
     private static Row row(int place, CompoundTag t) {

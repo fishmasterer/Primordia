@@ -146,6 +146,14 @@ public final class MoveRules {
         };
     }
 
+    /** Whether a move sweeps up whoever stands near, not only the one it is aimed at. */
+    public static boolean wide(Kind k) {
+        return switch (k) {
+            case GORE_SWEEP, DOUBLE_SWIPE, TAIL_SLAM, STOMP, CHARGE -> true;
+            default -> false;
+        };
+    }
+
     /** Ticks between the two swipes of a double swipe. */
     public static final int SWIPE_GAP_TICKS = 10;
     /** How long a part move waits before it can be used again, ticks (the charge has its own). */

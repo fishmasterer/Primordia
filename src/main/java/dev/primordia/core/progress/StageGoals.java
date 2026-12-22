@@ -45,10 +45,10 @@ public final class StageGoals {
 
     /**
      * Apex stats: a 60 to 120 second fight for a level-4 player in diamond with a pack (see the core tests). Health
-     * was 600 until the punish windows of deeper combat (0.19.0): good play now lands more in openings, so 450 keeps
-     * the fight in the same band.
+     * was 600 until the punish windows of deeper combat (0.19.0): good play now lands more in openings, so 450 kept
+     * the fight in the same band. 580 since companions grow with their owner's level ({@code Might.ownerBonus}).
      */
-    public static final double APEX_HEALTH = 450, APEX_ARMOUR = 20, APEX_TOUGHNESS = 12, APEX_ATTACK = 14;
+    public static final double APEX_HEALTH = 580, APEX_ARMOUR = 20, APEX_TOUGHNESS = 12, APEX_ATTACK = 14;
     /** The charge: every few seconds it rushes a target in range, hitting harder and knocking back. */
     public static final int CHARGE_COOLDOWN_TICKS = 160, CHARGE_TICKS = 20;
     public static final double CHARGE_MIN = 4, CHARGE_MAX = 14, CHARGE_SPEED = 1.1, CHARGE_DAMAGE = 1.4, CHARGE_KNOCKBACK = 2.0;
