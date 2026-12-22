@@ -235,7 +235,7 @@ public final class JournalGuide {
                     "Some stars have a belt of asteroids made of stone, ores and ice. Park beside one and mine it from outside. A black hole throws a ship with a Wormhole Key to its pair, far across the galaxy.")),
             new Page("planets", "Life on the planets", List.of(
                     "Craft a Survey Lens from a spyglass, an amethyst shard and copper. On a planet, look at a wild creature and use the lens to write its species into the journal's Planets tab. Each first pays DNA once.",
-                    "Use the lens on nothing and it points to the planet's Waymark. The planet's apex guards it. Fight it, or survey every species there first: then it watches your displays and you can calm it.",
+                    "Use the lens on nothing and it points to the planet's Waymark. The planet's apex guards it. Fight it, or survey every species there first: then it watches your displays and you can calm it. Crouch and use it to find ruins.",
                     "Each apex answers its world's display: Glow on Hush, Dance on Selke, Flare on Scald, Call on Brumal. At the third star it asks for two. It leaves Genetic Samples of the planet's parts. The Waymarks' marks open the last jump.",
                     "Fallow is a dead world with no apex. Found a colony there and raise the planet to Living: then its Waymark wakes and gives you its mark.")),
             new Page("kiln", "The Kiln", List.of(

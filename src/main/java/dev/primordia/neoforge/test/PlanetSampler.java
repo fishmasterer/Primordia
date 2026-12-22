@@ -3,6 +3,9 @@ package dev.primordia.neoforge.test;
 import com.mojang.logging.LogUtils;
 import dev.primordia.core.galaxy.PlanetFamily;
 import dev.primordia.core.galaxy.PlanetId;
+import dev.primordia.core.galaxy.PlanetRecipe;
+import dev.primordia.core.galaxy.PlanetSites;
+import dev.primordia.core.galaxy.Site;
 import dev.primordia.core.planetgen.PlanetRoller;
 import dev.primordia.core.planetgen.PlanetScore;
 import dev.primordia.core.planetgen.RolledPlanet;
@@ -12,6 +15,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.neoforge.common.NeoForge;
@@ -32,24 +36,31 @@ import java.util.Locale;
  * {@code ./gradlew runGameTestServer -PplanetSamples=50} rolls planets as a galaxy would, five to a star, makes the
  * ground round each first landing pad and saves it to build/planet-samples/ for tools/planet-samples to draw. No game
  * test runs. {@code -PplanetSamples=50:7:3} starts from another number (7) and makes only every planet from the
- * fourth on (3), to go on with a run that was stopped. {@code -PplanetSamples=looks} makes one planet of every look.
+ * fourth on (3), to go on with a run that was stopped. {@code -PplanetSamples=looks} makes one planet of every look,
+ * and {@code sites} the ground round one of every kind of site.
  */
 public final class PlanetSampler {
     private PlanetSampler() {}
 
     private static final Logger LOG = LogUtils.getLogger();
-    private static final int RADIUS = 16, HEIGHT = 384, STAR = 5;
+    private static final int HEIGHT = 384, STAR = 5;
+    /** How many chunks are saved each way from the middle, and which chunk that is. */
+    private static int radius = 16;
+    private static ChunkPos middle = new ChunkPos(0, 0);
 
     public static void registerIfAsked() {
         String asked = System.getProperty("primordia.planetSamples");
         if (asked == null) return;
         String[] parts = asked.split(":");
         boolean looks = parts[0].equals("looks");
-        int count = looks ? PlanetRoller.looks() : Integer.parseInt(parts[0]), from = parts.length > 2 ? Integer.parseInt(parts[2]) : 0;
+        boolean sites = parts[0].equals("sites");
+        int count = looks || sites ? PlanetRoller.looks() : Integer.parseInt(parts[0]), from = parts.length > 2 ? Integer.parseInt(parts[2]) : 0;
         long seed = parts.length > 1 ? Long.parseLong(parts[1]) : 1;
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> {
             try {
-                sample(e.getServer(), Path.of(System.getProperty("primordia.planetSamples.to")), count, seed, from, looks);
+                Path to = Path.of(System.getProperty("primordia.planetSamples.to"));
+                if (sites) sites(e.getServer(), to, seed);
+                else sample(e.getServer(), to, count, seed, from, looks);
             } catch (IOException x) {
                 throw new java.io.UncheckedIOException(x);
             }
@@ -67,9 +78,7 @@ public final class PlanetSampler {
             // Near a star it is hot, far out it is cold.
             RolledPlanet p = looks ? PlanetRoller.ofLook(i, StampField.mix(seed * 1000003 + i)) : PlanetRoller.roll(StampField.mix(seed * 1000003 + i), RolledPlanet.Climate.values()[Math.min(3, i % STAR)], near, i / STAR);
             planets.add(p);
-            index.add(String.join("\t", String.format(Locale.ROOT, "p%02d", i), p.kind(), p.look(), p.palette(), p.climate().name(), String.format("#%06x", p.sky()),
-                    String.format("#%06x", p.fog()), String.valueOf(p.air()), PlanetScore.of(p).toString(),
-                    String.join(";", p.script().regions().stream().map(r -> r.name() + String.format("=#%06x=#%06x", r.sky(), r.fog())).toList())));
+            index.add(line(i, p));
         }
         Files.write(dir.resolve("planets.tsv"), index);
         // A star of its own for every run: an address the test world knows from the last one would open that planet again.
@@ -92,27 +101,62 @@ public final class PlanetSampler {
         }
     }
 
+    /** The ground round one site of every kind, each on a planet of another look. */
+    private static void sites(MinecraftServer server, Path dir, long seed) throws IOException {
+        Files.createDirectories(dir);
+        radius = 6;
+        List<String> index = new ArrayList<>();
+        String star = "sample-" + Long.toHexString(System.currentTimeMillis());
+        int i = 0, look = (int) Math.floorMod(StampField.mix(seed), PlanetRoller.looks());
+        for (Site.Kind kind : Site.Kind.values()) {
+            for (;; look = (look + 5) % PlanetRoller.looks()) {
+                RolledPlanet p = PlanetRoller.ofLook(look, StampField.mix(seed * 1000003 + look));
+                PlanetRecipe bare = p.recipe(new PlanetId(star, i), "Sample " + i, PlanetFamily.BARREN), recipe = bare.withSites(PlanetSites.roll(bare));
+                Site site = recipe.sites().stream().filter(s -> s.kind() == kind).findFirst().orElse(null);
+                if (site == null) continue;
+                middle = new ChunkPos(site.x() >> 4, site.z() >> 4);
+                ServerLevel level = RuntimePlanets.make(server, recipe);
+                String name = String.format(Locale.ROOT, "p%02d", i);
+                save(level, dir, name);
+                regions(level, dir, name);
+                index.add(line(i, p) + "\t" + kind.id() + "=" + (site.x() - (middle.x - radius) * 16) + "=" + (site.z() - (middle.z - radius) * 16) + "=" + site.turn());
+                LOG.info("PlanetSampler: {} on {} at {}, {}", kind, p.look(), site.x(), site.z());
+                break;
+            }
+            look = (look + 5) % PlanetRoller.looks();
+            i++;
+        }
+        Files.write(dir.resolve("planets.tsv"), index);
+    }
+
+    /** A planet's line in planets.tsv. */
+    private static String line(int i, RolledPlanet p) {
+        return String.join("\t", String.format(Locale.ROOT, "p%02d", i), p.kind(), p.look(), p.palette(), p.climate().name(), String.format("#%06x", p.sky()),
+                String.format("#%06x", p.fog()), String.valueOf(p.air()), PlanetScore.of(p).toString(),
+                String.join(";", p.script().regions().stream().map(r -> r.name() + String.format("=#%06x=#%06x", r.sky(), r.fog())).toList()));
+    }
+
     /** Which region each four blocks by four are in, by the biome the game gave them: 0 for the planet's own ground. */
     private static void regions(ServerLevel level, Path dir, String name) throws IOException {
-        int n = RADIUS * 8;
+        int n = radius * 8;
         byte[] out = new byte[n * n];
         for (int z = 0; z < n; z++) for (int x = 0; x < n; x++) {
-            String biome = level.getChunk((x >> 2) - RADIUS, (z >> 2) - RADIUS).getNoiseBiome(x - n / 2, 20, z - n / 2).unwrapKey().orElseThrow().location().getPath();
+            String biome = level.getChunk(middle.x + (x >> 2) - radius, middle.z + (z >> 2) - radius).getNoiseBiome(middle.x * 4 + x - n / 2, 20, middle.z * 4 + z - n / 2).unwrapKey().orElseThrow().location().getPath();
             out[z * n + x] = (byte) (biome.endsWith("_2") ? 1 : biome.endsWith("_3") ? 2 : 0);
         }
         Files.write(dir.resolve(name + ".regions"), out);
     }
 
-    /** Every block of the square of chunks round 0, 0, as numbers into a list of names; y, then z, then x. */
+    /** Every block of the square of chunks round the middle, as numbers into a list of names; y, then z, then x. */
     private static void save(ServerLevel level, Path dir, String name) throws IOException {
-        int n = RADIUS * 32;
+        int n = radius * 32;
         ByteBuffer out = ByteBuffer.allocate(n * n * HEIGHT * 2).order(ByteOrder.LITTLE_ENDIAN);
         List<Block> names = new ArrayList<>(List.of(net.minecraft.world.level.block.Blocks.AIR));
         java.util.Map<Block, Integer> at = new java.util.HashMap<>(java.util.Map.of(net.minecraft.world.level.block.Blocks.AIR, 0));
         // Asked for together, so they are made on every core; then waited for one by one.
-        level.getChunkSource().addRegionTicket(TicketType.START, new net.minecraft.world.level.ChunkPos(0, 0), RADIUS + 1, net.minecraft.util.Unit.INSTANCE);
-        for (int cx = -RADIUS; cx < RADIUS; cx++) for (int cz = -RADIUS; cz < RADIUS; cz++) {
-            LevelChunk chunk = level.getChunk(cx, cz);
+        level.getChunkSource().addRegionTicket(TicketType.START, middle, radius + 1, net.minecraft.util.Unit.INSTANCE);
+        for (int cx = -radius; cx < radius; cx++) for (int cz = -radius; cz < radius; cz++) {
+            LevelChunk chunk = level.getChunk(middle.x + cx, middle.z + cz);
             var sections = chunk.getSections();
             for (int s = 0; s < sections.length && s < HEIGHT / 16; s++) {
                 if (sections[s].hasOnlyAir()) continue;
@@ -123,11 +167,11 @@ public final class PlanetSampler {
                         names.add(k);
                         return names.size() - 1;
                     });
-                    out.putShort((((s * 16 + y) * n + (cz + RADIUS) * 16 + z) * n + (cx + RADIUS) * 16 + x) * 2, (short) id);
+                    out.putShort((((s * 16 + y) * n + (cz + radius) * 16 + z) * n + (cx + radius) * 16 + x) * 2, (short) id);
                 }
             }
         }
-        level.getChunkSource().removeRegionTicket(TicketType.START, new net.minecraft.world.level.ChunkPos(0, 0), RADIUS + 1, net.minecraft.util.Unit.INSTANCE);
+        level.getChunkSource().removeRegionTicket(TicketType.START, middle, radius + 1, net.minecraft.util.Unit.INSTANCE);
         Files.write(dir.resolve(name + ".bin"), out.array());
         Files.write(dir.resolve(name + ".names"), names.stream().map(b -> BuiltInRegistries.BLOCK.getKey(b).toString()).toList());
     }
