@@ -96,6 +96,8 @@ public final class ItemLessons {
             Map.entry("air_vent", "terraforming"),
             Map.entry("heater", "terraforming"),
             Map.entry("cooler", "terraforming"),
+            Map.entry("lost_cargo", "empires"),
+            Map.entry("ship_log", "empires"),
             Map.entry("moonsalt", "empires"),
             Map.entry("brinepearl", "empires"),
             Map.entry("emberpepper", "empires"),
