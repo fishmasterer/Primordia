@@ -1256,7 +1256,11 @@ public final class Voyage {
             for (String k : known.getAllKeys()) {
                 java.util.Set<String> all = new java.util.HashSet<>();
                 for (Tag x : known.getList(k, Tag.TAG_STRING)) all.add(x.getAsString());
-                d.learnt.put(UUID.fromString(k), java.util.Set.copyOf(all));
+                try {
+                    d.learnt.put(UUID.fromString(k), java.util.Set.copyOf(all));
+                } catch (IllegalArgumentException e) {
+                    // Not a player's id: a lesson isn't worth losing the rest of the save over.
+                }
             }
             CompoundTag dr = tag.getCompound("Drives");
             for (String k : dr.getAllKeys())

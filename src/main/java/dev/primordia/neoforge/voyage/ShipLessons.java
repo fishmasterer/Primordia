@@ -63,7 +63,8 @@ final class ShipLessons {
     }
 
     /**
-     * What the player did in the Shipyard, or asked for in the Journal.
+     * What the player did in the Shipyard, or asked for in the Journal. A step is their game's word for it, which is fine while
+     * it only moves the guide on: before a step earns anything, the server has to work it out for itself.
      *
      * @param what a step's id once it is done, {@code off} or {@code on} to put the guide away or take it out, {@code again}
      *             to start it over, or {@code looked:<module>}
