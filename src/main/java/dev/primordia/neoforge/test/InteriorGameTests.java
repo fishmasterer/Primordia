@@ -220,8 +220,8 @@ public class InteriorGameTests {
         ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
         ServerPlayer p = y.p, friend = TestPlayers.mock(helper);
         ServerLevel end = p.server.getLevel(Level.END);
-        dev.primordia.neoforge.team.Teams.useCharm(p, friend);
-        dev.primordia.neoforge.team.Teams.useCharm(friend, p);
+        dev.primordia.neoforge.team.Teams.offer(p, friend);
+        dev.primordia.neoforge.team.Teams.offer(friend, p);
         helper.assertTrue(Interiors.enter(friend, y.ship) && p.startRiding(y.ship, true), "The friend inside, the owner at the helm");
         int plot = record(p).plot();
         helper.assertTrue(Jumps.carry(p, y.ship, end, new Vec3(0.5, 120, 0.5), 0, 0, 0).isPresent(), "Off to another world");
@@ -313,8 +313,8 @@ public class InteriorGameTests {
     public static void aShipStaysUpWhileItsPilotIsInside(GameTestHelper helper) {
         ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
         ServerPlayer p = y.p, friend = TestPlayers.mock(helper);
-        dev.primordia.neoforge.team.Teams.useCharm(p, friend);
-        dev.primordia.neoforge.team.Teams.useCharm(friend, p);
+        dev.primordia.neoforge.team.Teams.offer(p, friend);
+        dev.primordia.neoforge.team.Teams.offer(friend, p);
         ShipEntity s = y.ship;
         // The fireworks of a new stage go off first.
         helper.startSequence().thenIdle(60).thenExecute(() -> {
@@ -373,8 +373,8 @@ public class InteriorGameTests {
 
         /** The two join up, and the friend takes the other helm. */
         void befriend(GameTestHelper helper) {
-            dev.primordia.neoforge.team.Teams.useCharm(p, friend);
-            dev.primordia.neoforge.team.Teams.useCharm(friend, p);
+            dev.primordia.neoforge.team.Teams.offer(p, friend);
+            dev.primordia.neoforge.team.Teams.offer(friend, p);
             dev.primordia.neoforge.stage.Stages.markCompleted(friend, dev.primordia.core.stage.Stage.CIVILIZATION);
             dev.primordia.neoforge.entity.NestBlock.hatch(friend);
             helper.assertTrue(Voyage.mayPilot(friend) && friend.startRiding(b, true) && b.getControllingPassenger() == friend, "The friend at the other helm");

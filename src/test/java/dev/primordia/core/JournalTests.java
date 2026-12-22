@@ -47,6 +47,8 @@ public final class JournalTests {
         bodiesAreKept();
         extrasKeepWhatThePlayerDoes();
         recordsAddUp();
+        voyageGuideLeadsToTheKiln();
+        spaceHasItsOwnChapter();
         System.out.println("Journal tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -757,9 +759,50 @@ public final class JournalTests {
         for (var c : chapters) check("chapter " + c.id() + " is a stage or the journal",
                 c.id().equals("journal") || dev.primordia.core.stage.Stage.byId(c.id()).isPresent());
         check("chapters in stage order", chapters.get(0).id().equals("tide_pool") && chapters.get(1).id().equals("creature")
-                && chapters.get(2).id().equals("tribe") && chapters.get(3).id().equals("civilization"));
+                && chapters.get(2).id().equals("tribe") && chapters.get(3).id().equals("civilization") && chapters.get(4).id().equals("voyage"));
         check("chapterOf", dev.primordia.core.journal.JournalGuide.chapterOf("nest").equals("creature")
                 && dev.primordia.core.journal.JournalGuide.chapterOf("tidepool_ashore").equals("tide_pool"));
+    }
+
+    /** Space lessons sit in their own chapter, so a pilot's Guide opens on them and doesn't tick them off as the town's. */
+    static void spaceHasItsOwnChapter() {
+        for (String id : List.of("voyage", "flight", "galaxy", "deep", "planets", "shipyard", "hailing", "empire_jobs", "diplomacy", "raiders",
+                "ranks", "planet_tools", "money", "deeds", "kiln"))
+            check("space lesson " + id + " is in the voyage chapter", dev.primordia.core.journal.JournalGuide.chapterOf(id).equals("voyage"));
+        check("bosses and siege vehicles have pages", dev.primordia.core.journal.JournalGuide.chapterOf("bosses").equals("creature")
+                && dev.primordia.core.journal.JournalGuide.chapterOf("siege_vehicles").equals("civilization"));
+        for (var p : dev.primordia.core.journal.JournalGuide.PAGES) {
+            check("page " + p.id() + " has 1 to 6 paragraphs", !p.paragraphs().isEmpty() && p.paragraphs().size() <= 6);
+            for (String para : p.paragraphs()) check("page " + p.id() + " has no em dash", !para.contains("\u2014"));
+        }
+    }
+
+    /** The Voyage road: one thing at a time early on, the team's progress counts, and it ends at the Kiln. */
+    static void voyageGuideLeadsToTheKiln() {
+        var none = new dev.primordia.core.voyage.VoyageGuide.State(false, false, 0, 0, 0, 0, 0, 0, 0, 0, 5, false);
+        check("no pad: one step, no pinned line", dev.primordia.core.voyage.VoyageGuide.steps(none).size() == 1
+                && dev.primordia.core.voyage.VoyageGuide.steps(none).get(0).text().contains("Launch Pad")
+                && dev.primordia.core.voyage.VoyageGuide.stageGoal(none).isEmpty());
+        var pad = new dev.primordia.core.voyage.VoyageGuide.State(true, false, 0, 0, 0, 0, 0, 0, 0, 0, 5, false);
+        check("pad: make the ship, alone", dev.primordia.core.voyage.VoyageGuide.steps(pad).size() == 1
+                && dev.primordia.core.voyage.VoyageGuide.steps(pad).get(0).text().startsWith("Make your ship"));
+        check("pinned line counts the marks", dev.primordia.core.voyage.VoyageGuide.stageGoal(pad).orElseThrow().text().contains("(0/5)"));
+        var fresh = new dev.primordia.core.voyage.VoyageGuide.State(true, true, 0, 0, 0, 0, 0, 0, 0, 0, 5, false);
+        var steps = dev.primordia.core.voyage.VoyageGuide.steps(fresh);
+        check("a new pilot: land first, at most three steps", steps.size() == dev.primordia.core.voyage.VoyageGuide.MAX_STEPS
+                && steps.get(0).text().startsWith("Land on a planet"));
+        check("no outpost step before landing", steps.stream().noneMatch(g -> g.text().contains("Outpost Kit")));
+        var landed = new dev.primordia.core.voyage.VoyageGuide.State(true, true, 1, 1, 0, 0, 0, 0, 0, 0, 5, false);
+        check("landed and surveyed: the outpost is next", dev.primordia.core.voyage.VoyageGuide.steps(landed).get(0).text().contains("Outpost Kit"));
+        var met = new dev.primordia.core.voyage.VoyageGuide.State(true, true, 1, 1, 1, 1, 1, 0, 1, 2, 5, false);
+        var metSteps = dev.primordia.core.voyage.VoyageGuide.steps(met);
+        check("met an empire: a job, then the marks", metSteps.get(0).text().startsWith("Do a job") && metSteps.get(1).text().contains("(2/5)"));
+        var marks = new dev.primordia.core.voyage.VoyageGuide.State(true, true, 3, 9, 1, 2, 4, 1, 3, 5, 5, false);
+        check("every mark: the Kiln", dev.primordia.core.voyage.VoyageGuide.steps(marks).get(0).text().contains("Kiln")
+                && dev.primordia.core.voyage.VoyageGuide.stageGoal(marks).orElseThrow().text().contains("rekindle the Kiln"));
+        var done = new dev.primordia.core.voyage.VoyageGuide.State(true, true, 3, 9, 1, 2, 4, 1, 3, 5, 5, true);
+        check("the Kiln lit: nothing left", dev.primordia.core.voyage.VoyageGuide.steps(done).isEmpty()
+                && dev.primordia.core.voyage.VoyageGuide.stageGoal(done).isEmpty());
     }
 
     static void near(String name, double actual, double expected) {

@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_launch_pad": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [ { "items": "primordia:launch_pad" } ] }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipe": "primordia:dock_panel" }
+    }
+  },
+  "requirements": [ [ "has_launch_pad", "has_the_recipe" ] ],
+  "rewards": { "recipes": [ "primordia:dock_panel" ] }
+}

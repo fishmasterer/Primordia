@@ -195,6 +195,9 @@ public class CreatureEntity extends TamableAnimal {
      */
     private static final EntityDataAccessor<String> GIVEN_NAME =
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.STRING);
+    /** Whose it is, as clients may know it: a {@link dev.primordia.core.tribe.Belonging} ordinal, kept up by the server. */
+    private static final EntityDataAccessor<Byte> BELONGS =
+            SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BYTE);
     /** Where the given name is saved on the entity's tag. */
     public static final String TAG_GIVEN_NAME = "PrimordiaGivenName";
     /** The longest name a player may give. */
@@ -238,6 +241,7 @@ public class CreatureEntity extends TamableAnimal {
         builder.define(COLOUR_VARIANT, dev.primordia.core.genome.ColourMorph.NONE);
         builder.define(TRAINING, 0);
         builder.define(GIVEN_NAME, "");
+        builder.define(BELONGS, (byte) 0);
     }
 
     // ---- social ------------------------------------------------------------------------------------------
@@ -959,6 +963,18 @@ public class CreatureEntity extends TamableAnimal {
         if (GIVEN_NAME.equals(key) && level().isClientSide && genome != null) showName();
     }
 
+    /** A rival tribe's, a tribe's kin, or neither: synced, so the client never has to guess "Wild". */
+    public dev.primordia.core.tribe.Belonging belonging() { return dev.primordia.core.tribe.Belonging.byId(entityData.get(BELONGS)); }
+
+    /** Brings {@link #belonging()} up to date from the server's own records (rival mark, the tribe that keeps it). */
+    public void refreshBelonging() {
+        if (level().isClientSide) return;
+        var b = dev.primordia.core.tribe.Belonging.of(dev.primordia.neoforge.tribe.RivalCamps.isRivals(this),
+                groupOwner().filter(o -> o.kind() == dev.primordia.core.ownership.Owner.Kind.SETTLEMENT && getServer() != null
+                        && dev.primordia.neoforge.tribe.TribeSavedData.get(getServer()).get(o.id()).isPresent()).isPresent());
+        if (b.ordinal() != entityData.get(BELONGS)) entityData.set(BELONGS, (byte) b.ordinal());
+    }
+
     /** The creature's own name, or "" if it has none (wild creatures, and anything not yet named). */
     public String givenName() { return entityData.get(GIVEN_NAME); }
 
@@ -1267,6 +1283,7 @@ public class CreatureEntity extends TamableAnimal {
             if (genome != null) clientAnimationTick();
         }
         if (!level().isClientSide && (tickCount + getId()) % 100 == 20) nameIfKept();
+        if (!level().isClientSide && (tickCount + getId()) % 20 == 5) refreshBelonging();
         if (!level().isClientSide) {
             // Summoned with NBT (or loaded from an old save) without a design: give it a wild one so it's never invisible.
             if (genome == null && !isTame() && level() instanceof net.minecraft.server.level.ServerLevel sl) {
@@ -1432,7 +1449,7 @@ public class CreatureEntity extends TamableAnimal {
             }
             return;
         }
-        if (chargeLeft <= 0) {
+        if (chargeLeft <= 0 || rush.aground()) {
             endCharge();
             rush.stops(false);
             combat.strikeDone(); // ran past: spent

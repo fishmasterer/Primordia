@@ -36,9 +36,9 @@ import java.util.Map;
  * trims paid for, half the build time. Click a button to step forward, right-click to step back.
  */
 public class VehicleWorkshopScreen extends Screen {
-    private static final Theme T = Theme.CAMP;
+    private static final Theme T = Theme.TRIBE;
     private static final int W = 560, H = 230, LEFT = 160, RIGHT = 170, MIN_PREVIEW = 96, ROW = 17;
-    private static final int GOOD = 0xFF3E8E4E, BAD = 0xFFB03A3A;
+    private static final int GOOD = 0xFF7BD389, BAD = 0xFFE5646B;
     private static final List<VehiclePart> CHASSIS = List.of(VehiclePart.CART, VehiclePart.WAGON, VehiclePart.SKIFF, VehiclePart.BARGE);
 
     private WorkshopPayloads.Open msg;

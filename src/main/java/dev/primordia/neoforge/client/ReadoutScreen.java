@@ -41,10 +41,10 @@ public class ReadoutScreen extends Screen {
 
     private static Theme skin(String name) {
         return switch (name) {
-            case "hall" -> Theme.HALL;
-            case "totem" -> Theme.CAMP;
-            case "atlas" -> Theme.ATLAS;
-            default -> Theme.JOURNAL;
+            case "hall" -> Theme.CIV;
+            case "totem" -> Theme.TRIBE;
+            case "atlas" -> Theme.CIV;
+            default -> Theme.CREATURE;
         };
     }
 

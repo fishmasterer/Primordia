@@ -28,7 +28,7 @@ public class TeamScreen extends Screen {
     static TeamInfoPayload last = TeamInfoPayload.NONE;
 
     /** The team menu is a camp hide with lacing and a painted band. */
-    private static final Theme T = Theme.CAMP;
+    private static final Theme T = Theme.TRIBE;
     private static final int ROW = 28, CARD = 26, MINI_H = 14;
     private static final int DOWN = 0xFFA4301E;
 

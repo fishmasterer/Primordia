@@ -98,7 +98,10 @@ public enum ShipPart {
             Hull.cost("minecraft:piston", 2, "minecraft:iron_ingot", 6, "primordia:moonsalt", 4)),
     RIVER_LINE("river_line", "River line", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
             "Use at one end of a river, then at the other, up to 64 blocks away. The channel fills from the sea, or from a spring at its higher end.",
-            Hull.cost("minecraft:water_bucket", 1, "minecraft:iron_ingot", 6, "primordia:brinepearl", 4));
+            Hull.cost("minecraft:water_bucket", 1, "minecraft:iron_ingot", 6, "primordia:brinepearl", 4)),
+    TINTER("tinter", "Tinter", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
+            "Hold use to paint the land under the ship with another biome: its grass, water, sky and wild creatures follow. The scroll wheel goes through those the planet's level allows.",
+            Hull.cost("minecraft:brush", 1, "minecraft:copper_ingot", 6, "primordia:moonsalt", 4));
 
     public enum Slot {
         DRIVE("Drive"), TANK("Tank"), BAY("Bay"), TOOL("Fitting"), BELT("Belt");

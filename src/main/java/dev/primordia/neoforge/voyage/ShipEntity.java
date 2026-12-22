@@ -129,6 +129,11 @@ public class ShipEntity extends LivingEntity {
     private double turning, swing;
     /** The heading the server last let its pilot turn to, and what they may still turn, in degrees. NaN when nobody's turns count. */
     private double heading = Double.NaN, mayTurn;
+    /** Where it was a tick ago, how fast it goes by that, and how far its pilot may still take it at once, in blocks (server). */
+    @Nullable private Vec3 lastAt;
+    private double pace, mayGo;
+    /** On every screen but its pilot's: what carries it from one message of the server's to the next. */
+    private final dev.primordia.core.voyage.ship.Glide glide = new dev.primordia.core.voyage.ship.Glide();
 
     /** Client side: the tick after which holding climb at the clouds may ask for the chart again. */
     private int askAgain;
@@ -144,11 +149,15 @@ public class ShipEntity extends LivingEntity {
     @Nullable private ShipLayout workShown;
     /** Set when the body may have come to stand in blocks: it is lifted out on the next tick (server). */
     private boolean unsettled;
+    /** Whether a dock has begun to mend it (not saved: it only says so once). */
+    boolean mending;
     /** Seconds flown above the clouds with a Star scoop, toward its next unit (not saved: a minute at most). */
     int scooped;
     @Nullable private UUID owner;
     private int generation;
     private final SimpleContainer bay = new SimpleContainer(54);
+    /** What each of the crew was last told the Tinter may paint. Memory only: a crew that comes back is told again. */
+    final java.util.Map<net.minecraft.world.entity.Entity, List<String>> toldTints = new java.util.HashMap<>();
 
     public ShipEntity(EntityType<? extends ShipEntity> type, Level level) {
         super(type, level);
@@ -314,11 +323,20 @@ public class ShipEntity extends LivingEntity {
         stats = ShipStats.of(d);
         model = ShipMesh.model(d);
         body = ShipBody.of(d);
+        hull = null;
         wants = PowerRules.wants(d);
         for (int i = 0; i < boxes.length; i++) {
             boxes[i].fit(i < body.parts().size() ? body.parts().get(i) : null);
             boxes[i].follow();
         }
+    }
+
+    @Nullable private List<double[]> hull;
+
+    /** What someone on foot walks on and into, in blocks of rig space. */
+    public List<double[]> hull() {
+        if (hull == null) hull = dev.primordia.core.voyage.ship.HullWalk.boxes(design);
+        return hull;
     }
 
     /** The space it moves as, and the boxes it is hit by. */
@@ -717,6 +735,55 @@ public class ShipEntity extends LivingEntity {
         tellAble();
     }
 
+    /** Whoever rides a ship stays in their seat under water, and breathes there (see {@link Voyage}). */
+    @Override
+    public boolean canBeRiddenUnderFluidType(net.neoforged.neoforge.fluids.FluidType type, Entity rider) {
+        return true;
+    }
+
+    /** Ground this far under a ship is near enough to get off by letting go of the seat. */
+    private static final int LET_GO = 3;
+
+    /** Whether someone who lets go of their seat here would be on the ground, and not fall. */
+    private boolean letsOff(Player p) {
+        return onGround() || work() != null || p.getAbilities().mayfly || p.isSpectator() || !isAlive() || isRemoved() || !Deep.is(level()) && beside(p, LET_GO) != null;
+    }
+
+    /** In flight, letting go of the seat takes a rider inside the ship and never out of it (server, before the game gets them off). */
+    private void holdRiders() {
+        for (Entity e : List.copyOf(getPassengers())) if (e instanceof ServerPlayer p && p.isShiftKeyDown() && !letsOff(p)) {
+            p.setShiftKeyDown(false);
+            if (design.of(ModuleKind.BAY_DOOR).isEmpty()) dev.primordia.neoforge.util.Notify.bar(p, dev.primordia.neoforge.util.Notify.Tone.NOTE, "voyage.ship.land_first");
+            else Interiors.door(p, this);
+        }
+    }
+
+    /** Whoever walks on the hull isn't flying, whatever the server makes of the air under them. */
+    private void holdWalkers() {
+        for (Player p : level().players()) if (p instanceof ServerPlayer sp && sp.getVehicle() == null && onHull(sp)) {
+            sp.connection.aboveGroundTickCount = 0;
+            if (sp.fallDistance < 4) sp.resetFallDistance(); // a jump on a ship that climbs or sinks is still only a jump
+        }
+    }
+
+    /** It shoves nobody aside: its hull is solid to those on foot. */
+    @Override
+    protected void pushEntities() {}
+
+    /** Whether someone is on the hull or just over it. */
+    private boolean onHull(Player p) {
+        double wide = Math.max(model.frame().hl(), model.frame().hw()) + 2, high = model.frame().high() + 4;
+        return Math.abs(p.getX() - getX()) < wide && Math.abs(p.getZ() - getZ()) < wide && p.getY() > getY() - 2 && p.getY() < getY() + high;
+    }
+
+    /** A ship that leaves this world from the air sets down softly whoever walked on it. */
+    @Override
+    public void remove(RemovalReason why) {
+        if (!level().isClientSide && !onGround() && !Deep.is(level())) for (Player p : level().players()) if (p.getVehicle() == null && onHull(p) && !p.onGround())
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING, 1200, 0, false, false));
+        super.remove(why);
+    }
+
     /** Off a ship that stands on the ground, you step out beside it; the ship may be five blocks high. */
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity e) {
@@ -871,6 +938,68 @@ public class ShipEntity extends LivingEntity {
     public void moveTo(double x, double y, double z, float yaw, float pitch) {
         super.moveTo(x, y, z, yaw, pitch);
         heading = Double.NaN;
+        lastAt = null;
+    }
+
+    /** How far the pilot's messages may take it between two ticks: as with turning, what it can fly, saved up for up to a second. */
+    public double reach() {
+        return mayGo;
+    }
+
+    /** Measures how fast it goes (server). A flown ship is moved by its pilot's messages and has no speed of its own here. */
+    private void measure() {
+        double full = fullSpeed(Deep.is(level())), went = lastAt == null ? 0 : position().distanceTo(lastAt);
+        lastAt = position();
+        pace += (went - pace) * 0.3;
+        // Climbing comes on top of going forward.
+        mayGo = SteerRules.refill(Math.max(0, mayGo - went), full * (1 + VoyageRules.CLIMB));
+    }
+
+    // ---- on the screens of those who don't fly it --------------------------------------------------------------
+
+    @Override
+    public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps) {
+        if (!level().isClientSide) super.lerpTo(x, y, z, yaw, pitch, steps);
+        else glide.to(new double[]{getX(), getY(), getZ(), getYRot()}, x, y, z, yaw);
+    }
+
+    @Override
+    public double lerpTargetX() {
+        return glide.on() ? glide.goal(0) : super.lerpTargetX();
+    }
+
+    @Override
+    public double lerpTargetY() {
+        return glide.on() ? glide.goal(1) : super.lerpTargetY();
+    }
+
+    @Override
+    public double lerpTargetZ() {
+        return glide.on() ? glide.goal(2) : super.lerpTargetZ();
+    }
+
+    @Override
+    public float lerpTargetYRot() {
+        return glide.on() ? (float) glide.goal(3) : super.lerpTargetYRot();
+    }
+
+    /** The pilot's own game knows how fast it goes. The server's word, sent with a hit, would stop it dead in the air. */
+    @Override
+    public void lerpMotion(double x, double y, double z) {
+        if (!isControlledByLocalInstance()) super.lerpMotion(x, y, z);
+    }
+
+    private void glide() {
+        if (isControlledByLocalInstance()) {
+            glide.letGo();
+            return;
+        }
+        if (!glide.on()) return;
+        double[] to = glide.step();
+        setPos(to[0], to[1], to[2]);
+        // The heading keeps counting past 360, so that nothing between two ticks goes the long way round.
+        setYRot((float) (getYRot() + SteerRules.wrap(to[3] - getYRot())));
+        yBodyRot = yHeadRot = getYRot();
     }
 
     @Override
@@ -1035,6 +1164,7 @@ public class ShipEntity extends LivingEntity {
     public void tick() {
         lastYaw = getYRot();
         super.tick();
+        if (level().isClientSide) glide();
         for (ShipHitBox b : boxes) b.follow();
         if (level().isClientSide) {
             moveGear();
@@ -1042,6 +1172,8 @@ public class ShipEntity extends LivingEntity {
             return;
         }
         if (unsettled) settle();
+        holdRiders();
+        holdWalkers();
         holdTurn();
         if (getControllingPassenger() != null) {
             held = true;
@@ -1049,8 +1181,9 @@ public class ShipEntity extends LivingEntity {
         }
         else if (tickCount % 10 == 0) held = flierAboard();
         if (!getPassengers().isEmpty() && tickCount % 20 == 0) tellAble(); // they may have finished Civilization on the way
-        float speed = (float) getDeltaMovement().length();
-        entityData.set(DATA_THRUST, getControllingPassenger() == null ? 0f : Math.min(1f, 0.25f + speed / (float) fullSpeed(Deep.is(level()))));
+        measure();
+        // In twentieths: the panels ease between them, and every step is a message.
+        entityData.set(DATA_THRUST, getControllingPassenger() == null ? 0f : (float) Math.round(20 * Math.min(1, 0.25 + pace / fullSpeed(Deep.is(level())))) / 20);
         ShipTools.tick((ServerLevel) level(), this);
         if ((tickCount + getId()) % 20 == 0) onSecond((ServerLevel) level());
     }
@@ -1074,6 +1207,7 @@ public class ShipEntity extends LivingEntity {
     }
 
     private float nose, noseWas, bank, bankWas;
+    private double noseMoves, bankMoves;
 
     /** Raises the nose in a climb and leans into a turn, each a little at a time. */
     private void tip() {
@@ -1081,8 +1215,12 @@ public class ShipEntity extends LivingEntity {
         boolean flies = !onGround() && docked() == 0;
         noseWas = nose;
         bankWas = bank;
-        nose += ((flies ? (float) Math.toDegrees(Math.atan2(up, Math.max(0.15, along))) * 0.4f : 0) - nose) * 0.15f;
-        bank += ((flies ? net.minecraft.util.Mth.clamp(net.minecraft.util.Mth.wrapDegrees(getYRot() - yRotO) * 5, -24, 24) : 0) - bank) * 0.15f;
+        double[] n = SteerRules.roll(nose, noseMoves, flies ? Math.toDegrees(Math.atan2(up, Math.max(0.15, along))) * 0.4 : 0);
+        double[] b = SteerRules.roll(bank, bankMoves, flies ? SteerRules.lean(SteerRules.wrap(getYRot() - yRotO)) : 0);
+        nose = (float) n[0];
+        noseMoves = n[1];
+        bank = (float) b[0];
+        bankMoves = b[1];
     }
 
     /** How far its nose is up, in degrees. */

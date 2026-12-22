@@ -1,5 +1,7 @@
 package dev.primordia.core.voyage;
 
+import dev.primordia.core.galaxy.Clues;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -16,8 +18,10 @@ import java.util.SplittableRandom;
  * @param pay      money
  * @param standing what it adds to the meter with the empire that offered it
  * @param text     what the envoy says of it, or "" for the kind's own line
+ * @param clues    for a hunt ({@link Kind#hunt}), what the giver told of where its target is; empty for any other job
+ * @param hop      for a hunt of several steps, how many are done (none yet: every hunt so far has one step)
  */
-public record EmpireJob(Kind kind, String target, int need, int base, int done, int pay, int standing, String text) {
+public record EmpireJob(Kind kind, String target, int need, int base, int done, int pay, int standing, String text, List<Clues.Clue> clues, int hop) {
     /** Jobs open at once, once the written favours are done. */
     public static final int OPEN = 3;
 
@@ -32,8 +36,12 @@ public record EmpireJob(Kind kind, String target, int need, int base, int done, 
         CORSAIRS("corsairs", true),
         /** Meet an empire. */
         CONTACT("contact", true),
+        /** Find what the giver lost on the planet {@code target} (a dimension id) by its clues, and bring it back. */
+        FETCH("fetch", true),
         // Written, and never offered until what they ask for is in the game.
-        TERRAFORM("terraform", false), CURE("cure", false), FETCH("fetch", false), ESCORT("escort", false);
+        TERRAFORM("terraform", false), CURE("cure", false), ESCORT("escort", false),
+        /** Find a ship adrift at the star {@code target} (an address) by its clues, and bring back its log. */
+        SEEK("seek", true);
 
         public final String id;
         public final boolean live;
@@ -47,6 +55,19 @@ public record EmpireJob(Kind kind, String target, int need, int base, int done, 
             for (Kind k : values()) if (k.id.equals(id)) return Optional.of(k);
             return Optional.empty();
         }
+
+        /** Whether it is found by clues rather than by a name on the map. */
+        public boolean hunt() {
+            return this == FETCH || this == SEEK;
+        }
+    }
+
+    public EmpireJob {
+        clues = List.copyOf(clues);
+    }
+
+    public EmpireJob(Kind kind, String target, int need, int base, int done, int pay, int standing, String text) {
+        this(kind, target, need, base, done, pay, standing, text, List.of(), 0);
     }
 
     public EmpireJob(Kind kind, String target, int need, int pay, int standing) {
@@ -54,11 +75,15 @@ public record EmpireJob(Kind kind, String target, int need, int base, int done, 
     }
 
     public EmpireJob withBase(int b) {
-        return new EmpireJob(kind, target, need, b, done, pay, standing, text);
+        return new EmpireJob(kind, target, need, b, done, pay, standing, text, clues, hop);
     }
 
     public EmpireJob counted(int more) {
-        return new EmpireJob(kind, target, need, base, Math.min(need, done + more), pay, standing, text);
+        return new EmpireJob(kind, target, need, base, Math.min(need, done + more), pay, standing, text, clues, hop);
+    }
+
+    public EmpireJob withClues(List<Clues.Clue> c) {
+        return new EmpireJob(kind, target, need, base, done, pay, standing, text, c, hop);
     }
 
     public boolean same(EmpireJob o) {

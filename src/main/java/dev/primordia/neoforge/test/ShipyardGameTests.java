@@ -30,6 +30,7 @@ import dev.primordia.neoforge.voyage.Deeds;
 import dev.primordia.neoforge.voyage.ShipEntity;
 import dev.primordia.neoforge.voyage.ShipHitBox;
 import dev.primordia.neoforge.voyage.ShipTools;
+import dev.primordia.neoforge.voyage.Interiors;
 import dev.primordia.neoforge.voyage.Voyage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -117,6 +118,74 @@ public final class ShipyardGameTests {
     static ShipLayout wayfarer() {
         return ShipLayout.starter(Hull.DART).withName("Wayfarer").place(new Placed("ember_engine", 2, 2, 1)).place(new Placed("cabin", 2, 2, 2))
                 .place(new Placed("tank", 2, 2, 3)).place(new Placed("landing_gear", 1, 0, 1)).withBelt(0, ShipPart.LIFT_BEAM);
+    }
+
+    /** Under water in a seat, letting go of it in flight, mending at a dock, and the panel beside it. */
+    @GameTest(template = "floor", batch = "shipyard_care", timeoutTicks = 200, skyAccess = true)
+    public static void aShipLooksAfterItsCrew(GameTestHelper helper) {
+        Yard y = new Yard(helper);
+        ServerPlayer p = y.p;
+        ShipEntity s = y.ship;
+        BlockPos panel = y.pad.offset(4, 0, 0);
+        boolean on = false;
+        try {
+            // Water over their heads: they keep their seat and their breath.
+            helper.assertTrue(p.startRiding(s, true), "Aboard");
+            BlockPos eyes = BlockPos.containing(p.getEyePosition());
+            for (BlockPos b : BlockPos.betweenClosed(eyes.offset(-1, -1, -1), eyes.offset(1, 1, 1))) y.level.setBlock(b, Blocks.WATER.defaultBlockState(), 2 | 16);
+            for (int i = 0; i < 40; i++) p.baseTick();
+            helper.assertTrue(p.isUnderWater() && p.getVehicle() == s, "Under water, still in their seat");
+            helper.assertTrue(p.getAirSupply() == p.getMaxAirSupply(), "With all their air: " + p.getAirSupply());
+            for (BlockPos b : BlockPos.betweenClosed(eyes.offset(-1, -1, -1), eyes.offset(1, 1, 1))) y.level.setBlock(b, Blocks.AIR.defaultBlockState(), 2 | 16);
+
+            // High up, letting go of the seat never puts them out.
+            s.setPos(s.getX(), s.getY() + 40, s.getZ());
+            s.setOnGround(false);
+            p.setShiftKeyDown(true);
+            s.tick();
+            helper.assertTrue(!p.isShiftKeyDown() && s.isAlive(), "The ship holds them");
+            handed(helper, y, p, s, panel);
+            on = true;
+        } finally {
+            if (!on) y.cleanUp();
+        }
+    }
+
+    private static void handed(GameTestHelper helper, Yard y, ServerPlayer p, ShipEntity s, BlockPos panel) {
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(Interiors.plotOf(p) > 0, "They go inside")).thenExecute(() -> {
+            try {
+                // On the ground it is the way off, as ever.
+                s.setPos(y.pad.getX() + 0.5, y.pad.getY() + 1, y.pad.getZ() + 0.5);
+                s.setOnGround(true);
+                p.teleportTo(y.level, y.pad.getX() + 0.5, y.pad.getY() + 1, y.pad.getZ() + 4.5, 0, 0);
+                helper.assertTrue(p.startRiding(s, true), "Back in the seat");
+                p.setShiftKeyDown(true);
+                s.tick();
+                helper.assertTrue(p.isShiftKeyDown(), "On the ground nothing holds them");
+                p.setShiftKeyDown(false);
+                p.stopRiding();
+
+                s.setHealth(s.getMaxHealth() * 0.5f);
+                Voyage.forTestsSecond(y.level, s);
+                float each = s.getHealth() - s.getMaxHealth() * 0.5f;
+                helper.assertTrue(Math.abs(each - s.getMaxHealth() * dev.primordia.core.voyage.ShipRules.DOCK_MENDS) < 0.01, "The pad mends it: " + each);
+                s.setPos(s.getX() + 60, s.getY(), s.getZ());
+                float was = s.getHealth();
+                Voyage.forTestsSecond(y.level, s);
+                helper.assertTrue(s.getHealth() <= was + 1, "Nothing like that away from it");
+
+                // The panel is the pad: used twelve blocks off at most, it calls the ship back.
+                y.level.setBlockAndUpdate(y.pad, Voyage.LAUNCH_PAD.get().defaultBlockState());
+                Voyage.forTestsSetPad(y.level, y.town.id(), y.pad);
+                y.level.setBlockAndUpdate(panel, dev.primordia.neoforge.voyage.DockPanel.BLOCK.get().defaultBlockState());
+                dev.primordia.neoforge.voyage.DockPanel.forTestsUse(p, y.level, panel);
+                helper.assertTrue(s.distanceToSqr(y.pad.getCenter()) < 24 * 24, "The ship comes to the pad: " + s.position());
+                y.level.setBlockAndUpdate(panel, Blocks.AIR.defaultBlockState());
+                y.level.setBlockAndUpdate(y.pad, Blocks.AIR.defaultBlockState());
+            } finally {
+                y.cleanUp();
+            }
+        }).thenSucceed();
     }
 
     @GameTest(template = "floor", batch = "shipyard_refit", timeoutTicks = 100, skyAccess = true)
@@ -430,6 +499,48 @@ public final class ShipyardGameTests {
                     }
                 })
                 .thenSucceed();
+    }
+
+    /** Messages that come together after a pause may carry a ship as far as it could have flown, and no farther. */
+    @GameTest(template = "floor", batch = "shipyard_reach", timeoutTicks = 200, skyAccess = true)
+    public static void aShipIsNotThrownBackByAPause(GameTestHelper helper) {
+        Yard y = new Yard(helper);
+        Voyage.board(y.p, y.pad);
+        double[] from = new double[1];
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(y.ship.getControllingPassenger() == y.p, "At the helm"))
+                .thenExecute(() -> y.ship.setPos(y.ship.position().add(0, 30, 0)))
+                .thenIdle(45)
+                .thenExecute(() -> {
+                    try {
+                        double full = y.ship.fullSpeed(false), reach = y.ship.reach();
+                        helper.assertTrue(reach > 10 && reach <= full * 1.5 * 1.5 * 20 + 1e-6, "A second's flight saved up: " + reach + " at " + full);
+                        // Nobody's game answered the teleports that brought them here, and until then nothing they send counts.
+                        for (int i = 0; i < 200; i++) y.p.connection.handleAcceptTeleportPacket(new net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket(i));
+                        y.p.connection.resetPosition();
+                        y.p.connection.tick();
+                        from[0] = y.ship.getZ();
+                        fly(y, reach - 1);
+                        helper.assertTrue(Math.abs(y.ship.getZ() - from[0] - reach + 1) < 0.01, "Let through: " + (y.ship.getZ() - from[0]) + " of " + (reach - 1));
+                        y.ship.setPos(y.ship.getX(), y.ship.getY(), from[0]);
+                        y.p.connection.tick();
+                        fly(y, reach + 8);
+                        helper.assertTrue(Math.abs(y.ship.getZ() - from[0]) < 0.01, "Not that far: " + (y.ship.getZ() - from[0]));
+                    } finally {
+                        y.p.stopRiding();
+                        y.cleanUp();
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /** What the pilot's game would send for a ship this much farther along. */
+    private static void fly(Yard y, double along) {
+        double z = y.ship.getZ();
+        y.ship.setPos(y.ship.getX(), y.ship.getY(), z + along);
+        var msg = new net.minecraft.network.protocol.game.ServerboundMoveVehiclePacket(y.ship);
+        y.ship.setPos(y.ship.getX(), y.ship.getY(), z);
+        y.p.connection.handleMoveVehicle(msg);
     }
 
     /** The deck round a real pad: the first one free, then what stops a build on it, the button that lays it, and a ship with no room. */

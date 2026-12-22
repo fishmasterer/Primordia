@@ -135,6 +135,11 @@ public final class SaveFormats {
     // ---- Tribe and civilization world data (versioned from 0.22.x; older files have no DataVersion, which reads as v0) ----------
     // Influence already wrote DataVersion 1 by hand, which matches v1 here.
 
+    /** World data {@code primordia_tide_pool} (OldOne.Data): the day each pool last beat the Old One. */
+    public static final Migrations<CompoundTag> TIDE_POOL_WORLD = Versioned.nbt("tide_pool_world")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_cheer} (Cheer). */
     public static final Migrations<CompoundTag> CHEER = Versioned.nbt("cheer")
             .step(0, Versioned.introduced())
@@ -168,9 +173,15 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
-    /** World data {@code primordia_realms} (EmpireRealms): who holds which star, and each town's pacts, embassies, contacts and jobs. */
+    /**
+     * World data {@code primordia_realms} (EmpireRealms): who holds which star, and each town's pacts, embassies, contacts and jobs.
+     * v2 (clue hunts): a job may carry {@code Clues} (each {@code Clues.Clue#encode}) and {@code Hop}, and kinds
+     * {@code fetch} and {@code seek} are offered. Kinds are saved by id, never by place. Older jobs have neither field
+     * and load as they are, so the step changes nothing.
+     */
     public static final Migrations<CompoundTag> REALMS = Versioned.nbt("realms")
             .step(0, Versioned.introduced())
+            .step(1, tag -> tag)
             .build();
 
     /** World data {@code primordia_galaxy} (Galaxies): the galaxy's size, the stars each team charted and who was first. */
@@ -202,6 +213,12 @@ public final class SaveFormats {
             .step(4, SaveFormats::voyageHangars)
             .step(5, SaveFormats::voyagePushes)
             .step(6, SaveFormats::voyageKiln)
+            .step(7, SaveFormats::voyageTints)
+            .build();
+
+    /** Chunk attachment {@code primordia:painted_biomes} (Tinting): the biomes a ship painted, by cells four blocks square. */
+    public static final Migrations<Dynamic<?>> PAINTED_BIOMES = Versioned.dynamic("painted_biomes")
+            .step(0, Versioned.introduced())
             .build();
 
     /** Chunk attachment {@code primordia:turned_ground} (TerraChunks): the ground a chunk had before its planet's level turned it. */
@@ -302,6 +319,16 @@ public final class SaveFormats {
     static CompoundTag voyagePushes(CompoundTag in) {
         for (net.minecraft.nbt.Tag t : in.getList("Climates", net.minecraft.nbt.Tag.TAG_COMPOUND))
             if (!((CompoundTag) t).contains("Pushes")) ((CompoundTag) t).put("Pushes", new net.minecraft.nbt.ListTag());
+        return in;
+    }
+
+    /** v8 (colouring): a planet's climate keeps the {@code Tint} its team chose: sky, water and strength, which is 0 for none; and the day they chose. */
+    static CompoundTag voyageTints(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Climates", net.minecraft.nbt.Tag.TAG_COMPOUND))
+            if (!((CompoundTag) t).contains("Tint")) {
+                ((CompoundTag) t).putIntArray("Tint", new int[]{210, 220, 0});
+                ((CompoundTag) t).putLong("TintDay", -1);
+            }
         return in;
     }
 

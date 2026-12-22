@@ -18,9 +18,10 @@ import net.minecraft.world.level.Level;
 import java.util.List;
 
 /**
- * Found in chests (see "loot" unlocks) and dropped by creatures. Walking over one as a creature takes it in at once
- * ({@link #pickup}); one already in the inventory (from a chest) is used with right-click. A sample of a part you
- * already have turns into DNA instead.
+ * A part find held as an item. Since Dec 2026 finds go straight into a creature's part list ({@link Samples}), so
+ * only a player who hasn't hatched is given one, to keep for later. Old ones turn into finds by themselves (see
+ * Samples); walking over one as a creature takes it in at once ({@link #pickup}), and right-click still works.
+ * A sample of a part you already have turns into DNA instead.
  */
 public class GeneticSampleItem extends Item {
     public GeneticSampleItem(Properties props) {
@@ -48,8 +49,7 @@ public class GeneticSampleItem extends Item {
         if (item.getTarget() != null && !item.getTarget().equals(p.getUUID())) return;
         int n = item.getItem().getCount();
         item.discard();
-        for (int i = 0; i < n; i++)
-            if (!Progression.unlockPart(p, part, dev.primordia.core.journal.PartFind.SAMPLE)) Progression.giveDna(p, DnaRewards.DUPLICATE_SAMPLE, "duplicate sample");
+        Samples.take(p, part, n);
         p.serverLevel().playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.ITEM_PICKUP, net.minecraft.sounds.SoundSource.PLAYERS, 0.3f, 1.6f);
     }
 

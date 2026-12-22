@@ -56,7 +56,7 @@ public final class DevShots {
     static final boolean PARTS = "parts".equals(System.getProperty("primordia.shots"));
     static final boolean FIRST = "first".equals(System.getProperty("primordia.shots"));
     static final boolean DECK = "deck".equals(System.getProperty("primordia.shots"));
-    static final boolean FLY = "fly".equals(System.getProperty("primordia.shots"));
+    static final boolean FLY = java.util.Set.of("fly", "smooth", "hull").contains(System.getProperty("primordia.shots", ""));
     /** {@code -Pshots=release}: each release's one look at the real client: the Test menu's pages, travel between Nests, ranged parts, planet creatures, talks with empires, then all of {@code fly} and {@code rooms}. */
     static final boolean RELEASE = "release".equals(System.getProperty("primordia.shots"));
     static final boolean ENABLED = RELEASE || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY || COLONY || DEEDS || NEST || DEEP || ROOMS || FLY || PARTS || DECK || FIRST;
@@ -1202,7 +1202,7 @@ public final class DevShots {
             new View("day", false, false, 100, -90, 0, 0), new View("day-turned", false, false, 100, -30, 0, 0), new View("day-cabin", true, false, 1500, 180, 0, 0),
             new View("land", false, false, 3000, 0, 0, 0, 30, 0), new View("land-turned", false, false, 3000, 120, 0, 0, 30, 0), new View("land-banking", false, false, 3000, 20, 0, 0, 60, 0), new View("land-high", true, false, 9000, 60, 0, 0, 170, 0),
             new View("land-evening", false, false, 13200, 90, 0, 0, 45, 0), new View("landed", false, false, 6000, 0, 0, 0, 0, 1), new View("docked", true, true, 0, 0, 0, 0, 0, 2),
-            new View("rain", false, false, 6000, 0, 0, 1), new View("night", false, false, 17000, -90, 0, 0), new View("night-turned", false, false, 17000, 0, 0, 0));
+            new View("rain", false, false, 6000, 0, 0, 1), new View("paint", false, false, 3000, 0, 0, 0, 30, 0), new View("night", false, false, 17000, -90, 0, 0), new View("night-turned", false, false, 17000, 0, 0, 0));
     /** Where the ship is over land in these pictures: by a coast with hills, on the ground. */
     private static volatile net.minecraft.world.phys.Vec3 landAt = new net.minecraft.world.phys.Vec3(0, 70, 0);
     private static volatile java.util.List<dev.primordia.neoforge.voyage.VoyagePayloads.LandSeen> landSeen = java.util.List.of();
@@ -1263,7 +1263,7 @@ public final class DevShots {
             return;
         }
         var hatched = ship.place(new dev.primordia.core.voyage.ship.ShipLayout.Placed("docking_collar", 0, 1, 4, 2, false));
-        boolean overLand = v.name.startsWith("land") || v.name.equals("dash");
+        boolean overLand = v.name.startsWith("land") || v.name.equals("paint") || v.name.equals("dash");
         var at = v.deep ? shotAt : overLand ? landAt.add(0, v.up, 0) : new net.minecraft.world.phys.Vec3(0, 150, 0);
         RideClient.ride(new dev.primordia.neoforge.voyage.VoyagePayloads.Ride(net.minecraft.world.level.Level.OVERWORLD.location(), at.x, at.y, at.z, v.yaw, 1,
                 (v.deep ? dev.primordia.neoforge.voyage.VoyagePayloads.Ride.SPACE : 0) | dev.primordia.neoforge.voyage.VoyagePayloads.Ride.PILOT, 0, 0, 0, 0.72f, 0.45f, v.deep ? "Tau Mirel" : "", v.rain, 0, v.time,
@@ -1271,7 +1271,7 @@ public final class DevShots {
         RideClient.devLean(v.name.endsWith("banking") ? dev.primordia.core.voyage.ship.RideRules.lean(6, 0.3, 0.8) : null, 0.9);
         DeepClient.devWarp(v.warp > 0 ? new double[]{0, 0, 1} : null, v.warp, "");
         if (t % 30 == 0) {
-            RideOutside.hull(new dev.primordia.neoforge.voyage.VoyagePayloads.HullSeen(1, (v.others == 2 ? hatched : ship).encode(), 0x368CA0));
+            RideOutside.hull(new dev.primordia.neoforge.voyage.VoyagePayloads.HullSeen(1, (v.others == 2 ? hatched : v.name.equals("paint") ? ship.withPaint(0xB04A2E, 0xE0B040) : ship).encode(), 0x368CA0));
             var seen = new java.util.ArrayList<dev.primordia.neoforge.voyage.VoyagePayloads.ShipSeen>();
             if (v.others == 2) {
                 // Its collar six blocks from ours, over the cabin's side.
@@ -1288,7 +1288,7 @@ public final class DevShots {
             }
             RideOutside.ships(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipsSeen(1, v.others == 2 ? 4 : 0, seen));
             if (overLand) landSeen.forEach(RideOutside::land);
-            look.accept(v.name.equals("dash") ? new int[]{2, 1, 6} : v.cabin ? new int[]{1, 1, 4} : new int[]{2, 1, 6}, v.name.equals("dash") ? new double[]{3, 1.3, 2.75, 0, 40} : v.cabin ? new double[]{4.4, 1, 3.4, 78, 2} : new double[]{4.3, 1, 1.3, 16, v.deep || overLand ? 6 : -9});
+            look.accept(v.name.equals("dash") ? new int[]{2, 1, 6} : v.cabin ? new int[]{1, 1, 4} : new int[]{2, 1, 6}, v.name.equals("paint") ? new double[]{3, 1, 2.6, 0, 5} : v.name.equals("dash") ? new double[]{3, 1.3, 2.75, 0, 40} : v.cabin ? new double[]{4.4, 1, 3.4, 78, 2} : new double[]{4.3, 1, 1.3, 16, v.deep || overLand ? 6 : -9});
             var posts = dev.primordia.core.voyage.ship.Rooms.of(ship).posts();
             var k = dev.primordia.core.voyage.ship.Rooms.corner(1);
             var p = posts.helm();
@@ -1463,9 +1463,110 @@ public final class DevShots {
         }
     }
 
+    /** Every picture of a flight as time, partial tick, how far the view is from where the hand has turned it, the ship's heading, and where it is: {@code -Pshots=smooth} writes them down. */
+    private static final java.util.List<double[]> FRAMES = new java.util.ArrayList<>();
+    private static double lastFrame, hand;
+
+    @SubscribeEvent
+    public static void smooth(net.neoforged.neoforge.client.event.ViewportEvent.ComputeCameraAngles e) {
+        if (!"smooth".equals(System.getProperty("primordia.shots"))) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        // The game's own clock, so that a slow computer's late pictures don't count as uneven ones.
+        double now = (mc.player.tickCount + e.getPartialTick()) / 20, dt = Math.max(0, Math.min(0.2, now - lastFrame));
+        lastFrame = now;
+        if (mc.player == null || !(mc.player.getVehicle() instanceof dev.primordia.neoforge.voyage.ShipEntity s) || !mc.options.keyUp.isDown()) return;
+        float partial = (float) e.getPartialTick();
+        var at = s.getPosition(partial);
+        FRAMES.add(new double[]{now, partial, e.getYaw() - hand, s.yRotO + (s.getYRot() - s.yRotO) * partial, at.x, at.y, at.z});
+        // The hand moves on at an even 40 degrees a second; it counts from the next picture.
+        mc.player.turn(40 * dt / 0.15, 0);
+        hand += 40 * dt;
+    }
+
+    /** How even the pictures of {@link #smooth} were: the share by which the turn and the way between two of them stray from an even one. */
+    private static void told() {
+        double[] yaw = new double[3], ship = new double[3], way = new double[3];
+        for (int i = 40; i + 1 < FRAMES.size(); i++) {
+            double[] a = FRAMES.get(i), b = FRAMES.get(i + 1);
+            double dt = b[0] - a[0];
+            if (dt < 1e-3) continue;
+            for (Object[] x : new Object[][]{{yaw, 40 * dt + b[2] - a[2]}, {ship, b[3] - a[3]}, {way, Math.sqrt(Math.pow(b[4] - a[4], 2) + Math.pow(b[5] - a[5], 2) + Math.pow(b[6] - a[6], 2))}}) {
+                double rate = (Double) x[1] / dt;
+                ((double[]) x[0])[0]++;
+                ((double[]) x[0])[1] += rate;
+                ((double[]) x[0])[2] += rate * rate;
+            }
+        }
+        StringBuilder out = new StringBuilder();
+        String[] names = {"view turn", "ship turn", "ship way"};
+        double[][] all = {yaw, ship, way};
+        for (int i = 0; i < 3; i++) {
+            double mean = all[i][1] / all[i][0], off = Math.sqrt(Math.max(0, all[i][2] / all[i][0] - mean * mean));
+            out.append(String.format(java.util.Locale.ROOT, "; %s %.2f a second, uneven by %.0f%%", names[i], mean, 100 * off / Math.abs(mean)));
+        }
+        com.mojang.logging.LogUtils.getLogger().info("Smooth: {} pictures in {} s{}", FRAMES.size(), String.format("%.1f", FRAMES.isEmpty() ? 0 : FRAMES.getLast()[0] - FRAMES.getFirst()[0]), out);
+        try {
+            java.nio.file.Files.write(mc().gameDirectory.toPath().resolve("smooth.csv"), FRAMES.stream().map(f -> java.util.Arrays.stream(f).mapToObj(Double::toString).collect(java.util.stream.Collectors.joining(","))).toList());
+        } catch (java.io.IOException ex) {
+            throw new java.io.UncheckedIOException(ex);
+        }
+    }
+
+    private static Minecraft mc() {
+        return Minecraft.getInstance();
+    }
+
+    /** {@code -Pshots=hull}: on foot on a ship that climbs, turns and flies, walking and jumping there; how far they slid goes in the log. */
+    private static void hull(Minecraft mc, net.minecraft.server.MinecraftServer server) {
+        int t = tick - 60;
+        if (t < 0) return;
+        var me = mc.player.getUUID();
+        if (t == 0) server.execute(() -> {
+            var p = server.getPlayerList().getPlayer(me);
+            p.stopRiding();
+            dev.primordia.neoforge.entity.NestBlock.hatch(p);
+            dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(wearing("mouth_beak", "body_fur", "leg_fast")));
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            server.overworld().setDayTime(2000);
+            var at = p.serverLevel().getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, p.blockPosition()).above(30);
+            var s = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, server.overworld(), at, dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.ARK));
+            p.teleportTo(at.getX() + 0.5, at.getY() + s.model().frame().high() + 1.5, at.getZ() + 0.5);
+        });
+        // It flies itself: up, then ahead, then ahead in a turn.
+        if (t > 40) server.execute(() -> {
+            for (var s : server.overworld().getEntitiesOfClass(dev.primordia.neoforge.voyage.ShipEntity.class, server.getPlayerList().getPlayer(me).getBoundingBox().inflate(40))) {
+                if (t > 120) s.setYRot(s.getYRot() + 3);
+                var ahead = new net.minecraft.world.phys.Vec3(0, t < 70 ? 0.2 : 0, t < 70 ? 0 : 0.6).yRot(-s.getYRot() * net.minecraft.util.Mth.DEG_TO_RAD);
+                s.setPos(s.position().add(ahead));
+            }
+        });
+        mc.options.hideGui = true;
+        mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+        mc.options.keyUp.setDown(t > 160 && t < 166);
+        mc.options.keyJump.setDown(t == 180 || t == 181);
+        if (t == 0) mc.player.setXRot(25);
+        if (t >= 30 && (t % 10 == 0 || t > 180 && t < 196)) {
+            var near = mc.level.getEntitiesOfClass(dev.primordia.neoforge.voyage.ShipEntity.class, mc.player.getBoundingBox().inflate(40));
+            if (!near.isEmpty()) {
+                var s = near.get(0);
+                var at = mc.player.position().subtract(s.position()).yRot(s.getYRot() * net.minecraft.util.Mth.DEG_TO_RAD);
+                var sp = server.getPlayerList().getPlayer(me);
+                com.mojang.logging.LogUtils.getLogger().info("Hull {}: on it at {} {} {}, stands {}, top {}, server {} off, health {}", t, String.format("%.2f", at.x), String.format("%.2f", at.y), String.format("%.2f", at.z), mc.player.onGround(),
+                        String.format("%.2f", s.model().frame().high()), String.format("%.2f", sp.position().distanceTo(mc.player.position())), sp.getHealth());
+            }
+        }
+        if (t == 39 || t == 65 || t == 110 || t == 155 || t == 184) shot(mc, "hull-" + t);
+        if (t == 220) done(mc);
+    }
+
     static void fly(Minecraft mc) {
         var server = mc.getSingleplayerServer();
         if (server == null) return;
+        if ("hull".equals(System.getProperty("primordia.shots"))) {
+            hull(mc, server);
+            return;
+        }
         var me = mc.player.getUUID();
         var dart = dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.DART);
         var table = dev.primordia.core.voyage.ship.ShipLayout.decode("m1|Long Table|-,-|ward_shield|landing_gear=201,205;far_drive=210;gale_engine=111,311,221;twin_reactor=211;truss=112,312,113,213;tank=212;"
@@ -1492,6 +1593,13 @@ public final class DevShots {
             com.mojang.logging.LogUtils.getLogger().info("Shots: aboard {} helm {}", aboard, aboard && ((dev.primordia.neoforge.voyage.ShipEntity) mc.player.getVehicle()).getControllingPassenger() == mc.player);
             mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
             mc.player.setXRot(8);
+        }
+        if ("smooth".equals(System.getProperty("primordia.shots"))) {
+            if (t == 200) {
+                told();
+                mc.stop();
+            }
+            return;
         }
         boolean turns = t > 70 && t < 101 || t > 150 && t < 181;
         if (turns) mc.player.turn(4 / 0.15, 0);

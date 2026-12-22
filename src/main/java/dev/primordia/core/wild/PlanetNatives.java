@@ -209,7 +209,7 @@ public final class PlanetNatives {
      * An {@link AlienBody} of flesh. Its proportions vary a little by species, and by its planet's pull: where that is
      * light, long thin legs under a slim body, and where it is heavy, short thick ones under a broad one.
      */
-    static Genome built(AlienBody body, boolean hunts, double gravity, Random born, Random r, PartLookup lookup) {
+    public static Genome built(AlienBody body, boolean hunts, double gravity, Random born, Random r, PartLookup lookup) {
         java.util.UUID id = new java.util.UUID(born.nextLong(), born.nextLong());
         String name = WildDesigns.name(born);
         AlienBody.Looks looks = body.looks();

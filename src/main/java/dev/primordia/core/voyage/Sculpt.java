@@ -61,6 +61,16 @@ public final class Sculpt {
         return out;
     }
 
+    /** The squares of a grid whose middles are within the disc round (x, z), as the lowest corner of each, nearest first. */
+    public static List<int[]> cells(int x, int z, int radius, int size) {
+        List<int[]> out = new ArrayList<>();
+        for (int cx = Math.floorDiv(x - radius, size); cx <= Math.floorDiv(x + radius, size); cx++)
+            for (int cz = Math.floorDiv(z - radius, size); cz <= Math.floorDiv(z + radius, size); cz++)
+                if (inside(cx * size + size / 2 - x, cz * size + size / 2 - z, radius)) out.add(new int[]{cx * size, cz * size});
+        out.sort(Comparator.comparingInt(c -> (c[0] + size / 2 - x) * (c[0] + size / 2 - x) + (c[1] + size / 2 - z) * (c[1] + size / 2 - z)));
+        return out;
+    }
+
     private static boolean inside(int dx, int dz, int radius) {
         return dx * dx + dz * dz <= radius * radius + radius;
     }
@@ -181,7 +191,10 @@ public final class Sculpt {
         return (columns + COLUMNS_A_HUNDREDTH - 1) / COLUMNS_A_HUNDREDTH;
     }
 
-    /** What one player has changed this tick, over every ship and tool, so the limit is the player's. */
+    /**
+     * What one player has changed lately, over every ship and tool, so the limit is the player's. Work that comes in lumps
+     * may run over a tick's share, and the ticks after pay for it.
+     */
     public static final class Allowance {
         private long tick = Long.MIN_VALUE;
         private int used;
@@ -189,8 +202,8 @@ public final class Sculpt {
         /** How many columns are left at this tick. */
         public int left(long now) {
             if (now != tick) {
+                used = (int) Math.max(0, used - COLUMNS_A_TICK * Math.max(0, Math.min(1000, tick == Long.MIN_VALUE ? 1000 : now - tick)));
                 tick = now;
-                used = 0;
             }
             return COLUMNS_A_TICK - used;
         }

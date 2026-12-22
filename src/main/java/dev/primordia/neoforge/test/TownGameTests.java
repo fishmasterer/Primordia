@@ -2293,9 +2293,8 @@ public final class TownGameTests {
         var server = p.server;
         ServerPlayer b = TestPlayers.mock(helper), c = TestPlayers.mock(helper);
         for (ServerPlayer x : List.of(b, c)) {
-            ItemStack charm = new ItemStack(Primordia.KINSHIP_CHARM.get());
-            charm.interactLivingEntity(p, x, net.minecraft.world.InteractionHand.MAIN_HAND);
-            charm.interactLivingEntity(x, p, net.minecraft.world.InteractionHand.MAIN_HAND);
+            dev.primordia.neoforge.team.Teams.offer(p, x);
+            dev.primordia.neoforge.team.Teams.offer(x, p);
         }
         var BUILD = dev.primordia.core.civ.TownRoles.Act.BUILD;
         var LEAD = dev.primordia.core.civ.TownRoles.Act.LEAD;
@@ -2886,7 +2885,8 @@ public final class TownGameTests {
             helper.assertTrue(after.contains(dev.primordia.core.voyage.SurveyRules.APEX) && after.contains(dev.primordia.core.voyage.SurveyRules.APEX_CALMED), "The apex is dealt with, calmly");
             var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, apex.getBoundingBox().inflate(6));
             for (String part : family)
-                helper.assertTrue(drops.stream().anyMatch(e -> part.equals(e.getItem().get(Primordia.SAMPLE_PART.get()))), "It leaves a sample of " + part);
+                helper.assertTrue(dev.primordia.neoforge.data.Evolution.get(p).unlockedParts().stream().anyMatch(id -> dev.primordia.core.part.PartTiers.baseOf(id).equals(dev.primordia.core.part.PartTiers.baseOf(part))),
+                        "It gives " + part + ", straight into the part list");
             drops.forEach(net.minecraft.world.entity.Entity::discard);
 
             dev.primordia.neoforge.voyage.PlanetLife.forTestsUseWaymark(p, level, at);
@@ -3719,6 +3719,7 @@ public final class TownGameTests {
 
             // No Workshop, no refit out here; with one, the Shipyard opens at the outpost.
             var there = dev.primordia.neoforge.voyage.Voyage.forTestsRecall(p, end, site.offset(3, 0, 0));
+            helper.assertTrue(!dev.primordia.neoforge.voyage.ColonyDesk.act(p, site, "home", "") && p.level() == end, "With their ship on the planet they fly home in it");
             helper.assertTrue(!dev.primordia.neoforge.voyage.Voyage.refit(p, site, starter.encode()), "No refit at an outpost without a Workshop");
             var shop = dev.primordia.neoforge.civ.TownBuildings.place(p, end, dev.primordia.core.civ.TownBuilding.WORKSHOP, plotB);
             helper.assertTrue(shop.isPresent(), "A Workshop is planned");

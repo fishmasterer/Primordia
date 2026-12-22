@@ -94,6 +94,18 @@ public final class Deeds {
         return Badges.get(badge).flatMap(b -> Data.get(p.server).peek(p.getUUID()).map(r -> r.count(b))).orElse(0);
     }
 
+    /** The most any one of a player's team (them and their town's members) has counted on a badge: for guidance a crew shares. */
+    public static int teamCount(ServerPlayer p, String badge) {
+        Optional<Badge> b = Badges.get(badge);
+        if (b.isEmpty()) return 0;
+        Set<UUID> team = new LinkedHashSet<>();
+        team.add(p.getUUID());
+        Voyage.town(p).ifPresent(t -> team.addAll(dev.primordia.neoforge.civ.rival.RivalCities.members(p.server, t)));
+        int best = 0;
+        for (UUID member : team) best = Math.max(best, Data.get(p.server).peek(member).map(r -> r.count(b.get())).orElse(0));
+        return best;
+    }
+
     public static Optional<Philosophy> philosophy(ServerPlayer p) {
         return Data.get(p.server).peek(p.getUUID()).flatMap(r -> Philosophy.byId(r.philosophy));
     }

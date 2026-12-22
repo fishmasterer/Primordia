@@ -43,8 +43,34 @@ public final class RivalTests {
         raidsAndTrialRules();
         feudsAndAlliances();
         netherCamps();
+        playtestDec22();
         System.out.println("Rival tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** Playtest, 22 Dec 2026: camp coordinates, whose a rival's creature is, and Nests on a rival's land. */
+    static void playtestDec22() {
+        // A camp chosen before its chunk loaded has no height yet: it shows without one, never as -2147483648.
+        check("an unbuilt camp shows no height", dev.primordia.core.text.Coords.of(120, RivalTribe.UNPLACED, -136).equals("(120, -136)"));
+        check("a built camp shows its height", dev.primordia.core.text.Coords.of(-40, 64, 135).equals("(-40, 64, 135)"));
+        check("no raw unknown height", !dev.primordia.core.text.Coords.of(0, Integer.MIN_VALUE, 0).contains("2147483648"));
+        // A rival's member is the rival's even though the rival keeps it as a settlement; kin are kin; the rest neither.
+        check("a rival's member reads as the rival's", dev.primordia.core.tribe.Belonging.of(true, true) == dev.primordia.core.tribe.Belonging.RIVAL);
+        check("a rival's fighter reads as the rival's", dev.primordia.core.tribe.Belonging.of(true, false) == dev.primordia.core.tribe.Belonging.RIVAL);
+        check("a tribe's member reads as kin", dev.primordia.core.tribe.Belonging.of(false, true) == dev.primordia.core.tribe.Belonging.KIN);
+        check("a wild creature is neither", dev.primordia.core.tribe.Belonging.of(false, false) == dev.primordia.core.tribe.Belonging.NONE);
+        boolean round = true;
+        for (var b : dev.primordia.core.tribe.Belonging.values()) round &= dev.primordia.core.tribe.Belonging.byId(b.ordinal()) == b;
+        check("belonging survives the wire", round && dev.primordia.core.tribe.Belonging.byId(9) == dev.primordia.core.tribe.Belonging.NONE);
+        // The camp's land: its chunk and the ring round it, negative coordinates included.
+        check("the camp itself is its land", RivalRules.onCampLand(100, 100, 100, 100));
+        check("the next chunk over is its land", RivalRules.onCampLand(100, 100, 120, 80));
+        check("two chunks off is not", !RivalRules.onCampLand(100, 100, 100 + 40, 100));
+        check("land works west and north of zero", RivalRules.onCampLand(-5, -5, -20, -20) && !RivalRules.onCampLand(-5, -5, -40, -5));
+        // A Nest on a rival's land is refused first, whatever else; off it, the usual rules.
+        check("no Nest on a rival's land", dev.primordia.core.nest.NestLevels.placeRefusal(0, 5, -1, true).equals("entity.nest_block.rival_land"));
+        check("a Nest off it is fine", dev.primordia.core.nest.NestLevels.placeRefusal(0, 5, -1, false).isEmpty());
+        check("the old rule still holds", dev.primordia.core.nest.NestLevels.placeRefusal(0, 5, -1).isEmpty());
     }
 
     /** Nether integration, step 3: Nether rival camps. */
