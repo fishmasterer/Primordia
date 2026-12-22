@@ -114,7 +114,13 @@ public final class Transitions {
     /** Founding: "The [name]", the Totem lights, a ring runs out to the claim border, and the server hears of it. */
     static void tribeFounded(ServerPlayer p) {
         Optional<Tribe> found = dev.primordia.neoforge.tribe.Tribes.ledBy(p);
-        if (found.isEmpty()) return;
+        if (found.isEmpty()) { // a teammate's tribe: no ring and no broadcast, that was the chief's moment
+            dev.primordia.neoforge.tribe.Tribes.teamTribe(p).ifPresent(t -> {
+                title(p, Component.literal(t.name()).withStyle(ChatFormatting.GOLD), Notify.text("stage.transitions.team_tribe"));
+                award(p, FOUNDED);
+            });
+            return;
+        }
         Tribe t = found.get();
         dev.primordia.neoforge.data.Journals.note(p, dev.primordia.core.journal.Chronicle.Kind.FOUNDED, t.name(), "tribe");
         title(p, Component.literal(t.name()).withStyle(ChatFormatting.GOLD), Notify.text("stage.transitions.tribe_founded"));
@@ -142,12 +148,12 @@ public final class Transitions {
         found.ifPresent(t -> {
             for (TribeMember m : t.members()) if (level.getEntity(m.id()) instanceof CreatureEntity c) c.celebrate();
         });
-        for (int i = 0; i < FIREWORKS; i++) {
+        for (int i = 0; i < (found.isPresent() ? FIREWORKS : 0); i++) { // a teammate watches the chief's
             int n = i;
             later(p.server, i * FIREWORK_GAP, () -> firework(level, at, n, base, accent));
         }
         ItemStack banner = new ItemStack(dev.primordia.neoforge.goods.Goods.SPECIES_BANNER_ITEM.get());
-        String name = found.map(Tribe::name).orElse("your tribe");
+        String name = dev.primordia.neoforge.tribe.Tribes.teamTribe(p).map(Tribe::name).orElse("your tribe");
         banner.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Banner of " + name).withStyle(ChatFormatting.GOLD));
         if (!p.getInventory().add(banner)) p.drop(banner, false);
         Notify.chat(p, Notify.Tone.NEWS, "stage.transitions.tribe_celebrates_keep_banner");

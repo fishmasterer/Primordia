@@ -41,6 +41,13 @@ public final class SeaLifeGameTests {
             helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
     }
 
+    /** Kelp at 1, 1 on a stone of its own: the pool has no bed, and kelp over water breaks a few ticks on. */
+    private static void kelp(GameTestHelper helper) {
+        helper.setBlock(new BlockPos(1, 0, 1), Blocks.STONE);
+        helper.setBlock(new BlockPos(1, 1, 1), Blocks.KELP_PLANT);
+        helper.setBlock(new BlockPos(1, 2, 1), Blocks.KELP);
+    }
+
     private static ServerPlayer spawnling(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
@@ -234,8 +241,7 @@ public final class SeaLifeGameTests {
         pool(helper, 5);
         ServerPlayer p = spawnling(helper);
         grow(p, 4);
-        helper.setBlock(new BlockPos(1, 1, 1), Blocks.KELP_PLANT);
-        helper.setBlock(new BlockPos(1, 2, 1), Blocks.KELP);
+        kelp(helper);
         MicroSwimmer coil = micro(helper, Kind.KELPCOIL, new Vec3(1.5, 1.5, 2.5));
         MicroSwimmer needle = micro(helper, Kind.HUNTER, new Vec3(1.5, 1.5, 3.5));
         p.moveTo(helper.absoluteVec(new Vec3(1.5, 1.2, 1.5)));
@@ -274,8 +280,7 @@ public final class SeaLifeGameTests {
     public static void kelpHidesASpawnling(GameTestHelper helper) {
         pool(helper, 5);
         ServerPlayer p = spawnling(helper);
-        helper.setBlock(new BlockPos(1, 1, 1), Blocks.KELP_PLANT);
-        helper.setBlock(new BlockPos(1, 2, 1), Blocks.KELP);
+        kelp(helper);
         p.moveTo(helper.absoluteVec(new Vec3(1.5, 1.2, 1.5)));
         helper.assertTrue(dev.primordia.neoforge.tidepool.SeaDefence.inCover(p), "In the kelp");
         MicroSwimmer needle = micro(helper, Kind.HUNTER, new Vec3(4.5, 1.5, 4.5));

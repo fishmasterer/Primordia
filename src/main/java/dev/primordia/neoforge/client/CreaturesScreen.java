@@ -453,6 +453,7 @@ public class CreaturesScreen extends Screen {
         }
         drawStrip(g);
         super.render(g, mouseX, mouseY, partialTick);
+        if (dragging == null && makeHome.visible && makeHome.isMouseOver(mouseX, mouseY)) NestFrame.makeHomeTip(g, font, mouseX, mouseY, width, height);
         if (dragging != null && dragged) {
             int to = placeAt(mouseX, mouseY);
             if (to >= 0 && to != dragging.place()) {
