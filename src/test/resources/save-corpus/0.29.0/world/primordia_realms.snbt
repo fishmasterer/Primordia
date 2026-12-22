@@ -1,0 +1,116 @@
+{
+    DataVersion: 1,
+    Boards: {
+        "8c961a44-2f44-4b3a-8883-1c606a91d7ae|primordia:vashti": {
+            Done: 0,
+            Open: [
+                {
+                    Base: 0,
+                    Done: 0,
+                    Kind: "deliver",
+                    Need: 8,
+                    Pay: 16,
+                    Standing: 8,
+                    Target: "frostclove",
+                    Text: "Frostclove from Brumal sells itself. Bring two lots and prove you can haul."
+                }
+            ],
+            Serial: 1
+        }
+    },
+    Contacts: {
+        "8c961a44-2f44-4b3a-8883-1c606a91d7ae|primordia:vashti": {
+            Day: 0L,
+            Player: "test-mock-player"
+        },
+        "primordia:realm_1": {
+            Day: 0L,
+            Player: "test-mock-player"
+        },
+        "primordia:realm_2": {
+            Day: 0L,
+            Player: "test-mock-player"
+        },
+        "primordia:realm_3": {
+            Day: 0L,
+            Player: "test-mock-player"
+        },
+        "primordia:tessellate": {
+            Day: 0L,
+            Player: "test-mock-player"
+        },
+        "primordia:vashti": {
+            Day: 0L,
+            Player: "test-mock-player"
+        }
+    },
+    Dealt: {
+        "8c961a44-2f44-4b3a-8883-1c606a91d7ae|primordia:vashti": 0L
+    },
+    Deeds: {},
+    Demands: {},
+    Embassies: [],
+    Land: {
+        102: "primordia:realm_20",
+        113: "primordia:realm_7",
+        116: "primordia:vashti",
+        12: "primordia:realm_19",
+        121: "primordia:realm_15",
+        127: "primordia:realm_21",
+        133: "primordia:vashti",
+        140: "primordia:realm_3",
+        146: "primordia:realm_2",
+        156: "primordia:realm_12",
+        162: "primordia:lumen",
+        17: "primordia:vashti",
+        170: "primordia:vashti",
+        172: "primordia:realm_4",
+        174: "primordia:realm_5",
+        185: "primordia:realm_12",
+        191: "primordia:realm_5",
+        193: "primordia:realm_10",
+        196: "primordia:realm_8",
+        211: "primordia:realm_4",
+        222: "primordia:vashti",
+        225: "primordia:korrund",
+        239: "primordia:realm_1",
+        240: "primordia:realm_17",
+        241: "primordia:korrund",
+        242: "primordia:realm_9",
+        244: "primordia:tessellate",
+        246: "primordia:realm_10",
+        247: "primordia:realm_17",
+        248: "primordia:realm_2",
+        250: "primordia:tessellate",
+        264: "primordia:realm_1",
+        266: "primordia:realm_21",
+        27: "primordia:realm_17",
+        279: "primordia:realm_6",
+        281: "primordia:tessellate",
+        283: "primordia:realm_14",
+        286: "primordia:realm_14",
+        291: "primordia:realm_21",
+        292: "primordia:lumen",
+        294: "primordia:realm_16",
+        299: "primordia:lumen",
+        35: "primordia:realm_2",
+        44: "primordia:realm_6",
+        46: "primordia:realm_7",
+        5: "primordia:realm_13",
+        54: "primordia:realm_17",
+        59: "primordia:lumen",
+        63: "primordia:realm_18",
+        67: "primordia:realm_2",
+        73: "primordia:realm_11",
+        86: "primordia:realm_19",
+        91: "primordia:realm_14",
+        93: "primordia:realm_20",
+        98: "primordia:tessellate"
+    },
+    Lent: [],
+    Pacts: {},
+    Raided: {},
+    ShipLost: {},
+    StarGifts: [],
+    Wins: {}
+}

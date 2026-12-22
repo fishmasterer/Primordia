@@ -28,6 +28,8 @@ public final class PackPlaces {
     public static final double CIRCLE_MIN = 4, CIRCLE_MAX = 6, BEHIND = 5;
     /** A Healer stands this far from the boss's middle. */
     public static final double FAR = 10;
+    /** Someone hurt who is this far from the boss's middle is one a Healer goes to, and it stands this near them, blocks. */
+    public static final double PATIENT_FROM = 6, PATIENT_NEAR = 4;
     /** A Bruiser this many degrees or fewer off the line from the boss to the owner is in place, and one that has come within the second stays. */
     public static final double FRONT_OFF = 45, FRONT_IN = 20;
     /** Once it goes in at an open boss it has this long to bite, unless the boss winds up first. */

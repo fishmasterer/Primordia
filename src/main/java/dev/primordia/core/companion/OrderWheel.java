@@ -13,7 +13,7 @@ import java.util.Locale;
 public final class OrderWheel {
     private OrderWheel() {}
 
-    public enum Group { PACK, TEAM, TRIBE, GUARDS }
+    public enum Group { PACK, TEAM, TRIBE, GUARDS, FIGHT }
 
     public enum Entry {
         FOLLOW(Group.PACK), STAY(Group.PACK), HUNT(Group.PACK), CALL_BACK(Group.PACK),
@@ -22,7 +22,9 @@ public final class OrderWheel {
         WORK(Group.TRIBE), RALLY(Group.TRIBE), DEFEND(Group.TRIBE),
         /** Work, and tonight skip the fire and work until midnight, then sleep in (core.job.DayRoutine). */
         WORK_LATE(Group.TRIBE),
-        MOVE(Group.GUARDS), GUARD_FOLLOW(Group.GUARDS), CHARGE(Group.GUARDS), HOLD(Group.GUARDS), POSTS(Group.GUARDS);
+        MOVE(Group.GUARDS), GUARD_FOLLOW(Group.GUARDS), CHARGE(Group.GUARDS), HOLD(Group.GUARDS), POSTS(Group.GUARDS),
+        /** What the pack does in this fight ({@link PackPlays.Command}): only while there is one, and without a whistle too. */
+        FOCUS(Group.FIGHT), ALL_IN(Group.FIGHT), FALL_BACK(Group.FIGHT);
 
         public final Group group;
 
@@ -49,6 +51,14 @@ public final class OrderWheel {
         for (Entry e : Entry.values()) if (e.group == Group.PACK) out.add(e);
         out.add(Entry.CALL_TEAM);
         if (Stage.TRIBE.equals(stage)) for (Entry e : Entry.values()) if (e.group == Group.TRIBE) out.add(e);
+        return out;
+    }
+
+    /** The wedges now: in a fight its commands come first, and without a whistle in hand they are the only ones. */
+    public static List<Entry> now(String stage, boolean whistle, boolean fighting) {
+        List<Entry> out = new ArrayList<>();
+        if (fighting) for (Entry e : Entry.values()) if (e.group == Group.FIGHT) out.add(e);
+        if (whistle) out.addAll(forStage(stage));
         return out;
     }
 

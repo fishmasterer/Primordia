@@ -32,7 +32,7 @@ public final class PackFightGameTests {
     private PackFightGameTests() {}
 
     /** Open ground this far round the arena's middle. Only for a test alone in its batch: it digs into the plots beside it. */
-    private static void field(GameTestHelper helper, int r) {
+    static void field(GameTestHelper helper, int r) {
         // Only the chunks under a test's own plot tick by themselves. They stay loaded: the next test may already hold the
         // same chunk, and letting go of it would leave that test waiting for ever.
         var level = helper.getLevel();
@@ -42,7 +42,7 @@ public final class PackFightGameTests {
             helper.setBlock(new BlockPos(x, y, z), y == 0 ? Blocks.STONE : Blocks.AIR);
     }
 
-    private static CreatureEntity creature(GameTestHelper helper, double x, double z, String... parts) {
+    static CreatureEntity creature(GameTestHelper helper, double x, double z, String... parts) {
         CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 3));
         Genome g = Presets.ALL.get("starter").apply(UUID.randomUUID());
         if (parts.length > 0) g = g.withParts(List.of());
@@ -52,21 +52,21 @@ public final class PackFightGameTests {
         return c;
     }
 
-    private static CreatureEntity companion(GameTestHelper helper, ServerPlayer owner, double x, double z, String... parts) {
+    static CreatureEntity companion(GameTestHelper helper, ServerPlayer owner, double x, double z, String... parts) {
         CreatureEntity c = creature(helper, x, z, parts);
         c.tame(owner);
         return c;
     }
 
     /** A wild creature rooted to the spot, facing its target. */
-    private static CreatureEntity wild(GameTestHelper helper, double x, double z, CreatureEntity target) {
+    static CreatureEntity wild(GameTestHelper helper, double x, double z, CreatureEntity target) {
         CreatureEntity c = creature(helper, x, z);
         c.setNoAi(true);
         c.setTarget(target);
         return c;
     }
 
-    private static ServerPlayer owner(GameTestHelper helper, double x, double z) {
+    static ServerPlayer owner(GameTestHelper helper, double x, double z) {
         ServerPlayer p = TestPlayers.mock(helper);
         p.moveTo(helper.absoluteVec(new Vec3(x, 1, z)));
         return p;
@@ -199,6 +199,18 @@ public final class PackFightGameTests {
             helper.assertTrue(c.distanceTo(boss) > PackPlaces.FAR - 2, "It is " + c.distanceTo(boss) + " blocks away");
             helper.assertTrue(!boss.hasLineOfSight(c), "The boss can see it");
         });
+    }
+
+    @GameTest(template = "floor", batch = "packpatient", timeoutTicks = 300)
+    public static void aHealerGoesToAHurtOwner(GameTestHelper helper) {
+        field(helper, 14);
+        CreatureEntity boss = boss(helper);
+        ServerPlayer p = owner(helper, 3.5, 14.5);
+        p.setHealth(p.getMaxHealth() / 2);
+        CreatureEntity c = companion(helper, p, 3.5, -4);
+        c.packFight().placeForTest(Place.FAR);
+        helper.onEachTick(() -> { if (c.getTarget() != boss) c.setTarget(boss); });
+        helper.succeedWhen(() -> helper.assertTrue(c.distanceTo(p) <= PackPlaces.PATIENT_NEAR + 0.5, "It is " + c.distanceTo(p) + " blocks from its patient"));
     }
 
     @GameTest(template = "floor", batch = "packfight", timeoutTicks = 100)
