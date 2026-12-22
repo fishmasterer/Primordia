@@ -56,11 +56,11 @@ public final class HelpOut {
         return !c.isBaby() && TribeGoals.order(c, t) == TribeOrder.WORK && !TribeGoals.follows(c);
     }
 
-    static Optional<ItemEntity> nearestDrop(CreatureEntity c, Tribe t, int age) {
+    static Optional<ItemEntity> nearestDrop(CreatureEntity c, Tribe t, int age, java.util.function.Predicate<BlockPos> avoided) {
         BlockPos totem = Tribes.totemPos(t);
         List<ItemEntity> drops = c.level().getEntitiesOfClass(ItemEntity.class,
                 new AABB(totem).inflate(TribeWorkRules.WORK_RANGE, 8, TribeWorkRules.WORK_RANGE),
-                e -> e.isAlive() && e.getAge() >= age && !e.hasPickUpDelay());
+                e -> e.isAlive() && e.getAge() >= age && !e.hasPickUpDelay() && !avoided.test(e.blockPosition()));
         return drops.stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(c)));
     }
 
@@ -95,6 +95,9 @@ public final class HelpOut {
         private ItemEntity drop;
         private BlockPos forage;
         private int work, cooldown;
+        private final TribeWorkRules.Progress walk = new TribeWorkRules.Progress();
+        /** Places given up as out of reach, until this game time. */
+        private final java.util.Map<Long, Long> avoid = new java.util.HashMap<>();
 
         HelpGoal(CreatureEntity c, boolean job) {
             this.c = c;
@@ -110,17 +113,18 @@ public final class HelpOut {
             if (!load.isEmpty() || !job && TribeGoals.carried(c) > 0) return true;
             if (--cooldown > 0) return false;
             cooldown = 3;
-            drop = nearestDrop(c, t.get(), age()).orElse(null);
+            drop = next(t.get()).orElse(null);
             if (drop != null) return true;
             if (job) {
                 Activities.blocked(c, dev.primordia.core.job.JobCatalogue.HAULER, Tasks.HAUL, Reason.NOTHING_TO_CARRY);
                 return false;
             }
+            walk.reset();
             long now = c.level().getGameTime();
             BlockPos totem = Tribes.totemPos(t.get());
             ServerLevel level = (ServerLevel) c.level();
             forage = BlockPos.findClosestMatch(c.blockPosition(), TribeWorkRules.FORAGE_RANGE, 6,
-                    p -> p.closerThan(totem, TribeWorkRules.FORAGE_RANGE + 8) && TribeGoals.forageValue(level, p) > 0 && TribeGoals.rested(t.get(), p, now))
+                    p -> p.closerThan(totem, TribeWorkRules.FORAGE_RANGE + 8) && !avoid.containsKey(p.asLong()) && TribeGoals.forageValue(level, p) > 0 && TribeGoals.rested(t.get(), p, now))
                     .map(BlockPos::immutable).orElse(null);
             if (forage == null && TribeRoles.roleOf(t.get(), c.getUUID()).equals(Roles.IDLE))
                 Activities.blocked(c, Roles.IDLE, "", Reason.NO_JOB);
@@ -130,6 +134,14 @@ public final class HelpOut {
         /** A Hauler's own goal runs for Haulers; helping out is for whoever has nothing else to do. */
         private boolean mine(Tribe t) {
             return job ? TribeRoles.roleOf(t, c.getUUID()).equals(dev.primordia.core.job.JobCatalogue.HAULER) : free(c, t);
+        }
+
+        /** The nearest thing to carry that it hasn't given up on lately. */
+        private Optional<ItemEntity> next(Tribe t) {
+            walk.reset();
+            long now = c.level().getGameTime();
+            avoid.values().removeIf(until -> now >= until);
+            return nearestDrop(c, t, age(), p -> avoid.containsKey(p.asLong()));
         }
 
         private int age() {
@@ -182,14 +194,18 @@ public final class HelpOut {
             }
             if (drop != null && drop.isAlive()) {
                 report(t.get(), Tasks.HAUL);
-                if (c.distanceTo(drop) > 1.8) {
-                    c.getNavigation().moveTo(drop, 1.0);
+                double left = c.distanceTo(drop);
+                if (left > TribeWorkRules.reach(1.8, c.getBbWidth())) {
+                    if (walk.stuck(left)) { // out of reach: leave it a while and try the next one
+                        avoid.put(drop.blockPosition().asLong(), c.level().getGameTime() + TribeWorkRules.AVOID_TICKS);
+                        drop = next(t.get()).orElse(null);
+                    } else c.getNavigation().moveTo(drop, 1.0);
                     return;
                 }
                 load.add(drop.getItem().copy());
                 drop.discard();
                 c.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
-                drop = load.size() < CARRY_STACKS ? nearestDrop(c, t.get(), age()).filter(e -> e.distanceTo(c) < 16).orElse(null) : null;
+                drop = load.size() < CARRY_STACKS ? next(t.get()).filter(e -> e.distanceTo(c) < 16).orElse(null) : null;
                 return;
             }
             if (forage == null) return;
@@ -200,7 +216,13 @@ public final class HelpOut {
                 forage = null;
                 return;
             }
-            if (TribeGoals.dist(c, forage) > 2.5) {
+            double left = TribeGoals.dist(c, forage);
+            if (left > 2.5) {
+                if (walk.stuck(left)) { // out of reach too: forage somewhere else
+                    avoid.put(forage.asLong(), level.getGameTime() + TribeWorkRules.AVOID_TICKS);
+                    forage = null;
+                    return;
+                }
                 TribeGoals.walkTo(c, forage, 1.0);
                 work = 0;
                 return;
