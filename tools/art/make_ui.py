@@ -827,8 +827,8 @@ if __name__ == "__main__":
     art_icons16()
     import make_ui_ornate
     make_ui_ornate.run()
-    import make_ui_themes
-    make_ui_themes.run()
+    import make_ui_kits
+    make_ui_kits.run()
     import make_ui_nest
     make_ui_nest.run()
     import make_ui_contexts

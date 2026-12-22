@@ -170,7 +170,7 @@ public class EditorScreen extends Screen {
     // ---- layout and widgets ------------------------------------------------------------------------------
 
     /** The editor is a rock pool: basalt rims, teal water, glassy cards. */
-    private static final Theme T = Theme.POOL;
+    private static final Theme T = Theme.CREATURE;
 
     private static TidepoolButton.Builder tb(Component text, Button.OnPress onPress) {
         return TidepoolButton.tide(text, onPress).theme(T);
