@@ -215,6 +215,15 @@ public final class VoyagePayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** Client → server: ask the ship beside mine to dock, agree to it, or undock. */
+    public record AskDock() implements CustomPacketPayload {
+        public static final Type<AskDock> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_ask_dock"));
+        public static final StreamCodec<ByteBuf, AskDock> STREAM_CODEC = StreamCodec.unit(new AskDock());
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     /** Server → client: a tool on your ship's belt was used and is ready again after this many ticks. */
     public record ToolUsed(String part, int cooldown) implements CustomPacketPayload {
         public static final Type<ToolUsed> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_tool_used"));

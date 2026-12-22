@@ -877,7 +877,24 @@ public final class DevShots {
             case 205 -> shot(mc, "room-4-ladder");
             case 210 -> look.accept(new int[]{2, 2, 4}, new double[]{4.2, 1, 4.2, 140, 14});
             case 240 -> shot(mc, "room-5-engine-station");
-            case 250 -> mc.stop();
+            // Two ships docked over the ground, stopped in time.
+            case 250 -> {
+                c.sendCommand("tick freeze");
+                c.sendCommand("time set noon");
+                c.sendCommand("execute in minecraft:overworld run tp @s 10 209 -13 0 24");
+            }
+            case 300 -> server.execute(() -> {
+                var p = server.getPlayerList().getPlayer(mc.player.getUUID());
+                var dart = dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.DART);
+                var left = dart.place(new dev.primordia.core.voyage.ship.ShipLayout.Placed("docking_collar", 3, 2, 3)).withPaint(0xE8E4DA, 0xD8942E);
+                var a = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, server.overworld(), new net.minecraft.core.BlockPos(18, 200, 0), left);
+                var b = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, server.overworld(), new net.minecraft.core.BlockPos(2, 200, 3), left.withPaint(0x5A6C84, 0x35B8A6));
+                b.setYRot(180);
+                b.yRotO = 180;
+                dev.primordia.neoforge.voyage.Docking.forTestsShow(a, b);
+            });
+            case 345 -> shot(mc, "room-6-docked");
+            case 355 -> mc.stop();
             default -> {}
         }
     }

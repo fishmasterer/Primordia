@@ -267,6 +267,10 @@ public final class JournalScenes {
                     step("Use the bay door to go in.", "Or press [key:inside] in your seat.", you(Spot.LEFT), key("inside", Spot.ABOVE_LEFT), item("primordia:launch_pad", Spot.RIGHT)),
                     step("Make the rooms your own.", "They travel with the ship.", you(Spot.LEFT), item("minecraft:chest", Spot.MID), item("minecraft:furnace", Spot.RIGHT)),
                     step("Use the door to go out.", "Sneak and use it for the pad.", you(Spot.LEFT), key("sneak", Spot.ABOVE_LEFT), item("primordia:launch_pad", Spot.RIGHT)))),
+            new Scene("docking", List.of(
+                    step("Bring two collars together.", "Within 24 blocks, and hold still.", item("primordia:launch_pad", Spot.LEFT), item("primordia:launch_pad", Spot.RIGHT)),
+                    step("Press [key:dock] to ask.", "Your friend presses it to agree.", you(Spot.LEFT), key("dock", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
+                    step("Use the hatch to cross.", "Undock, and you are back home.", you(Spot.LEFT), item("minecraft:iron_door", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("ship_power", List.of(
                     step("Fit a bigger reactor.", "It opens the next class.", item("primordia:launch_pad", Spot.LEFT), item("minecraft:iron_ingot", Spot.MID), item("minecraft:ender_eye", Spot.RIGHT)),
                     step("Pick a system, then move a pip.", "Two past full is a boost.", you(Spot.LEFT), item("minecraft:glowstone_dust", Spot.ABOVE_MID), item("primordia:launch_pad", Spot.RIGHT)),

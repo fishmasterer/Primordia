@@ -94,9 +94,13 @@ public final class Interiors {
     public static final DeferredBlock<PieceBlock> CONSOLE = Voyage.BLOCKS.register("ship_console", () -> new PieceBlock(Rooms.Piece.CONSOLE, shell().lightLevel(s -> 5)));
     public static final DeferredBlock<PieceBlock> BAY = Voyage.BLOCKS.register("ship_bay", () -> new PieceBlock(Rooms.Piece.BAY, shell()));
 
-    private static final java.util.function.Supplier<Map<Rooms.Piece, Block>> PIECES = com.google.common.base.Suppliers.memoize(() -> new EnumMap<>(Map.of(
-            Rooms.Piece.WALL, WALL.get(), Rooms.Piece.LIGHT, LAMP.get(), Rooms.Piece.WINDOW, WINDOW.get(), Rooms.Piece.LADDER, LADDER.get(), Rooms.Piece.DOOR, DOOR.get(),
-            Rooms.Piece.DISPLAY, DISPLAY.get(), Rooms.Piece.HELM, HELM.get(), Rooms.Piece.CONSOLE, CONSOLE.get(), Rooms.Piece.BAY, BAY.get(), Rooms.Piece.CORE, CORE.get())));
+    public static final DeferredBlock<PieceBlock> HATCH = Voyage.BLOCKS.register("ship_hatch", () -> new PieceBlock(Rooms.Piece.HATCH, shell().lightLevel(s -> 5)));
+
+    private static final java.util.function.Supplier<Map<Rooms.Piece, Block>> PIECES = com.google.common.base.Suppliers.memoize(() -> new EnumMap<>(Map.ofEntries(
+            Map.entry(Rooms.Piece.WALL, WALL.get()), Map.entry(Rooms.Piece.LIGHT, LAMP.get()), Map.entry(Rooms.Piece.WINDOW, WINDOW.get()),
+            Map.entry(Rooms.Piece.LADDER, LADDER.get()), Map.entry(Rooms.Piece.DOOR, DOOR.get()), Map.entry(Rooms.Piece.DISPLAY, DISPLAY.get()),
+            Map.entry(Rooms.Piece.HELM, HELM.get()), Map.entry(Rooms.Piece.CONSOLE, CONSOLE.get()), Map.entry(Rooms.Piece.BAY, BAY.get()),
+            Map.entry(Rooms.Piece.CORE, CORE.get()), Map.entry(Rooms.Piece.HATCH, HATCH.get()))));
 
     /** How long a ship that isn't loaded is waited for at the door, in ticks. */
     private static final int WAIT = 100;
@@ -140,6 +144,7 @@ public final class Interiors {
 
     static void register(IEventBus modBus) {
         NeoForge.EVENT_BUS.addListener((ServerStartingEvent e) -> open(e.getServer()));
+        Docking.register();
         WorldClock.everyPlayer(20, Interiors::second);
         WorldClock.everyPlayer(5, p -> {
             if (waiting.get().containsKey(p.getUUID())) leave(p, false);
@@ -286,23 +291,48 @@ public final class Interiors {
             no.ifPresent(key -> Notify.bar(p, Notify.Tone.DANGER, key));
             return false;
         }
-        Voyage.Data d = Voyage.Data.get(p.server);
-        ShipRecord r = rec.get();
-        if (r.plot() == 0) d.putShip(r = r.withPlot(++d.lastPlot));
-        seen(d, r.plot(), r.owner(), ship);
-        draw(p.server, r.plot(), r.design());
+        int plot = prepare(p.server, ship, rec.get());
+        Docking.forget(p);
         if (p.isPassenger()) {
             ShipTools.release(p);
             p.stopRiding();
         }
         Jumps.forget(p);
-        toDoor(p, r.plot());
-        Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.in", r.design().name());
+        toDoor(p, plot);
+        Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.in", rec.get().design().name());
         return true;
     }
 
+    /** Gives a ship its plot if it has none yet and draws its rooms as they should be. Returns the plot. */
+    static int prepare(MinecraftServer server, ShipEntity ship, ShipRecord r) {
+        Voyage.Data d = Voyage.Data.get(server);
+        if (r.plot() == 0) d.putShip(r = r.withPlot(++d.lastPlot));
+        seen(d, r.plot(), r.owner(), ship);
+        draw(server, r.plot(), r.design());
+        return r.plot();
+    }
+
     private static void toDoor(ServerPlayer p, int plot) {
-        Rooms.Entry e = shellOf(p.server, plot).entry();
+        to(p, plot, shellOf(p.server, plot).entry());
+    }
+
+    /** Puts someone in the collar room of a ship, inside its hatch, or by its door if it has none (any more). */
+    static void toHatch(ServerPlayer p, int plot) {
+        Rooms.Shell shell = shellOf(p.server, plot);
+        to(p, plot, shell.hatch() == null ? shell.entry() : shell.hatch());
+    }
+
+    /** Whether the ship with this plot is out in the world and whole. */
+    static boolean whole(MinecraftServer server, int plot) {
+        return ship(Voyage.Data.get(server), plot).isPresent();
+    }
+
+    /** Whether a design has a docking collar that can be walked to. */
+    static boolean hasHatch(ShipLayout design) {
+        return shellOf(design.encode()).hatch() != null;
+    }
+
+    private static void to(ServerPlayer p, int plot, Rooms.Entry e) {
         if (e == null) return;
         Rooms.Corner c = Rooms.corner(plot);
         p.teleportTo(level(p.server), c.x() + e.x(), c.y() + e.y(), c.z() + e.z(), e.yaw(), 0);
@@ -423,9 +453,7 @@ public final class Interiors {
             ready(server, plot);
             return Optional.of("voyage.inside.looking");
         }
-        Rooms.Corner c = Rooms.corner(plot);
-        AABB all = new AABB(c.x(), c.y(), c.z(), c.x() + Rooms.WIDE, c.y() + Rooms.HIGH, c.z() + Rooms.LONG);
-        return level.getEntities((Entity) null, all, e -> !(e instanceof Player) && set.contains(e.blockPosition())).isEmpty() ? Optional.empty() : Optional.of(found);
+        return level.getEntities((Entity) null, bounds(plot), e -> !(e instanceof Player) && set.contains(e.blockPosition())).isEmpty() ? Optional.empty() : Optional.of(found);
     }
 
     // ---- out --------------------------------------------------------------------------------------------------
@@ -524,6 +552,29 @@ public final class Interiors {
         if (!d.plots.get(plot).shape().equals(r.get().design().encode())) draw(p.server, plot, r.get().design());
         Rooms.Piece at = pieceAt(p.server, BlockPos.containing(p.getX(), p.getY() + 0.1, p.getZ()));
         if (!p.isSpectator() && at != Rooms.Piece.FREE && at != Rooms.Piece.LADDER) toDoor(p, plot);
+        sweep(p.serverLevel(), plot);
+    }
+
+    /** Brings things that a refit left in a wall, or outside every room, to the door. Blocks were moved as the rooms were drawn. */
+    private static void sweep(ServerLevel level, int plot) {
+        Rooms.Entry e = shellOf(level.getServer(), plot).entry();
+        if (e == null) return;
+        Rooms.Corner c = Rooms.corner(plot);
+        for (int pass = 0; pass < 2; pass++) // what hangs on a wall comes off it first, and is then brought along
+            for (Entity x : level.getEntities((Entity) null, bounds(plot), x -> !(x instanceof Player) && !x.isPassenger())) {
+                Rooms.Piece at = pieceAt(level.getServer(), x.blockPosition());
+                if (at == Rooms.Piece.FREE || at == Rooms.Piece.LADDER) continue;
+                if (x instanceof net.minecraft.world.entity.decoration.HangingEntity h) {
+                    h.dropItem(null);
+                    h.discard();
+                } else x.teleportTo(c.x() + e.x(), c.y() + e.y(), c.z() + e.z());
+            }
+    }
+
+    /** Everywhere a plot's rooms can be. */
+    private static AABB bounds(int plot) {
+        Rooms.Corner c = Rooms.corner(plot);
+        return new AABB(c.x(), c.y(), c.z(), c.x() + Rooms.WIDE, c.y() + Rooms.HIGH, c.z() + Rooms.LONG);
     }
 
     // ---- when the ship goes -----------------------------------------------------------------------------------
@@ -532,6 +583,7 @@ public final class Interiors {
     static void wrecked(ServerLevel level, ShipEntity ship) {
         int plot = ShipTools.record(ship).map(ShipRecord::plot).orElse(0);
         if (plot == 0) return;
+        Docking.gone(ship); // guests go back to their own ship first
         for (ServerPlayer p : List.copyOf(level(level.getServer()).players())) {
             if (plotOf(p) != plot) continue;
             waiting.get().remove(p.getUUID());
@@ -586,6 +638,10 @@ public final class Interiors {
         int plot = plotOf(p);
         if (piece == Rooms.Piece.DOOR) {
             leave(p, p.isSecondaryUseActive());
+            return;
+        }
+        if (piece == Rooms.Piece.HATCH) {
+            Docking.through(p, plot);
             return;
         }
         ShipEntity ship = ship(Voyage.Data.get(p.server), plot).flatMap(r -> Voyage.findBody(p.server, r)).orElse(null);

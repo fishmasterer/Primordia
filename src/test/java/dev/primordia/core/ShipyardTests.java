@@ -81,7 +81,7 @@ public final class ShipyardTests {
         check("every module file is listed, and no other", files.equals(new HashSet<>(Modules.BUNDLED)));
         for (ModuleKind k : ModuleKind.values()) {
             boolean any = Modules.all().values().stream().anyMatch(v -> v.kind() == k);
-            check("there is a " + k.id() + (k == ModuleKind.COLLAR ? ", later" : ""), any == (k != ModuleKind.COLLAR));
+            check("there is a " + k.id(), any);
             if (k.needed) check("a " + k.id() + " comes with the pad", Modules.all().values().stream().anyMatch(v -> v.kind() == k && v.unlock().isEmpty()));
         }
         for (var e : Modules.all().entrySet()) {
@@ -761,6 +761,8 @@ public final class ShipyardTests {
         for (Hull h : Hull.values()) ships.add(ShipLayout.starter(h));
         for (String m : dev.primordia.core.voyage.ship.Makers.ids()) for (int seed = 0; seed < 8; seed++)
             if (dev.primordia.core.voyage.ship.Makers.get(m).orElseThrow().sold()) ships.addAll(dev.primordia.core.voyage.ship.Yards.offers(seed, "e" + seed, m, 0x336699));
+        ShipLayout collared = ShipLayout.starter(Hull.DART).withName("Collared").place(new Placed("docking_collar", 3, 2, 3));
+        ships.add(collared);
         for (ShipLayout s : ships) {
             Rooms.Shell r = Rooms.of(s);
             if (Boolean.getBoolean("rooms")) System.out.println(s.name() + " " + r.rooms() + " rooms of " + s.modules().size() + " " + s.encode());
@@ -784,6 +786,12 @@ public final class ShipyardTests {
             check(s.name() + ": it fits its plot", r.pieces().keySet().stream().allMatch(p -> p.x() >= 0 && p.y() >= 0 && p.z() >= 0 && p.x() < Rooms.WIDE && p.y() < Rooms.HIGH && p.z() < Rooms.LONG));
             for (Rooms.Piece p : new Rooms.Piece[]{Rooms.Piece.DOOR, Rooms.Piece.DISPLAY}) check(s.name() + ": has a " + p, r.pieces().containsValue(p));
         }
+        Rooms.Shell c = Rooms.of(collared);
+        check("a collar has a hatch, and you come in beside it", c.pieces().containsValue(Rooms.Piece.HATCH) && c.at((int) Math.floor(c.hatch().x()), (int) c.hatch().y(), (int) Math.floor(c.hatch().z())) == Rooms.Piece.FREE);
+        check("no collar, no hatch", Rooms.of(ShipLayout.starter(Hull.DART)).hatch() == null);
+        check("nor with one that can't be walked to", Rooms.of(ShipLayout.starter(Hull.DART).place(new Placed("docking_collar", 1, 2, 1))).hatch() == null);
+        double[][] mouth = dev.primordia.core.voyage.ShipMesh.collar(collared).orElseThrow();
+        check("the collar opens to the side", Math.abs(mouth[1][0]) > Math.abs(mouth[0][0]) && mouth[0][1] == mouth[1][1] && mouth[0][2] == mouth[1][2]);
         check("no door, no inside", Rooms.of(ShipLayout.empty("x")).none());
         ShipLayout dart = ShipLayout.starter(Hull.DART);
         var door = dart.of(ModuleKind.BAY_DOOR).get(0);

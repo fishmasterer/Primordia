@@ -78,6 +78,9 @@ public class ShipEntity extends LivingEntity {
     private static final EntityDataAccessor<Integer> DATA_POWER = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<CompoundTag> DATA_SEATS = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.COMPOUND_TAG);
 
+    /** The entity id of the ship it is docked to, or 0 ({@link Docking}). */
+    private static final EntityDataAccessor<Integer> DATA_DOCKED = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+
     /** What the dry dock is building on it: the kind, the steps done and the ship wanted, or "" ({@link ShipJob}). */
     private static final EntityDataAccessor<String> DATA_WORK = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.STRING);
 
@@ -157,7 +160,7 @@ public class ShipEntity extends LivingEntity {
     /** Everything drawn of it: a long ship reaches far out of the box it moves as. */
     @Override
     public AABB getBoundingBoxForCulling() {
-        double r = Math.hypot(model.frame().hl(), model.frame().hw()) + 1;
+        double r = Math.hypot(model.frame().hl(), model.frame().hw()) + 1 + (docked() == 0 ? 0 : Docking.RANGE);
         return new AABB(getX() - r, getY() - 1, getZ() - r, getX() + r, getY() + Math.max(r, model.frame().high() + 1), getZ() + r);
     }
 
@@ -372,6 +375,7 @@ public class ShipEntity extends LivingEntity {
         b.define(DATA_POWER, 0);
         b.define(DATA_SEATS, new CompoundTag());
         b.define(DATA_WORK, "");
+        b.define(DATA_DOCKED, 0);
     }
 
     @Override
@@ -421,6 +425,23 @@ public class ShipEntity extends LivingEntity {
         NonNullList<ItemStack> items = NonNullList.withSize(bay.getContainerSize(), ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag.getCompound("Bay"), items, registryAccess());
         for (int i = 0; i < items.size(); i++) bay.setItem(i, items.get(i));
+    }
+
+    // ---- docking ----------------------------------------------------------------------------------------------
+
+    /** The entity id of the ship this one is docked to, or 0. A docked ship doesn't move. */
+    public int docked() {
+        return entityData.get(DATA_DOCKED);
+    }
+
+    void setDocked(int other) {
+        entityData.set(DATA_DOCKED, other);
+    }
+
+    /** Where its docking collar opens in the world, and a point farther out from it, if it has one. */
+    public java.util.Optional<Vec3[]> collar() {
+        return ShipMesh.collar(design).map(at -> java.util.Arrays.stream(at)
+                .map(c -> position().add(new Vec3(c[0], c[1], c[2]).yRot(-getYRot() * net.minecraft.util.Mth.DEG_TO_RAD))).toArray(Vec3[]::new));
     }
 
     // ---- boarding ---------------------------------------------------------------------------------------------
@@ -670,6 +691,7 @@ public class ShipEntity extends LivingEntity {
 
     @Override
     protected void tickRidden(Player p, Vec3 in) {
+        if (docked() != 0) return;
         float yaw = getYRot() - (float) (in.x * stats.turn() * powered().speed() / 20);
         setYRot(yaw);
         yBodyRot = yaw;
@@ -720,6 +742,10 @@ public class ShipEntity extends LivingEntity {
     @Override
     public void travel(Vec3 input) {
         if (!isControlledByLocalInstance() || !isAlive()) return;
+        if (docked() != 0) {
+            setDeltaMovement(Vec3.ZERO);
+            return;
+        }
         Vec3 v = getDeltaMovement();
         double[] now = {v.x, v.y, v.z};
         double[] next;

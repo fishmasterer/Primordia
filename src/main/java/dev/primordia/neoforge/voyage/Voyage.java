@@ -565,6 +565,10 @@ public final class Voyage {
         }
         ShipLayout from = rec.get().design();
         if (to.equals(from)) return false;
+        if (body.get().docked() != 0) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.dock.undock_first");
+            return false;
+        }
         FlightCheck.Aboard aboard = aboard(body.get());
         if (refused(p, FlightCheck.of(to, found(p.server, owner), from, aboard))) return false;
         ShipStats stats = ShipStats.of(to);

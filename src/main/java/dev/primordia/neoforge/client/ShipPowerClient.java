@@ -44,7 +44,7 @@ public final class ShipPowerClient {
 
     public static final KeyMapping LEFT = key("power_left", GLFW.GLFW_KEY_LEFT), RIGHT = key("power_right", GLFW.GLFW_KEY_RIGHT),
             MORE = key("power_more", GLFW.GLFW_KEY_UP), LESS = key("power_less", GLFW.GLFW_KEY_DOWN), SEAT = key("next_seat", GLFW.GLFW_KEY_B),
-            INSIDE = key("go_inside", GLFW.GLFW_KEY_I);
+            INSIDE = key("go_inside", GLFW.GLFW_KEY_I), DOCK = key("dock", GLFW.GLFW_KEY_O);
 
     private static final int INK = 0xB0081420, LINE = 0xFF2A4666, GOLD = 0xFFF2C14E, TEAL = 0xFF7FE3D4, TEXT = 0xFFE4EEF8, DIM = 0xFF8AA4BC, EMPTY = 0xFF24435A;
     private static final int COLUMN = 21, WIDE = PowerSystem.values().length * COLUMN + 7;
@@ -58,7 +58,7 @@ public final class ShipPowerClient {
 
     @SubscribeEvent
     public static void keys(RegisterKeyMappingsEvent e) {
-        for (KeyMapping k : new KeyMapping[]{LEFT, RIGHT, MORE, LESS, SEAT, INSIDE}) e.register(k);
+        for (KeyMapping k : new KeyMapping[]{LEFT, RIGHT, MORE, LESS, SEAT, INSIDE, DOCK}) e.register(k);
     }
 
     @SubscribeEvent
@@ -79,11 +79,13 @@ public final class ShipPowerClient {
         while (RIGHT.consumeClick()) side++;
         while (MORE.consumeClick()) pips++;
         while (LESS.consumeClick()) pips--;
-        boolean move = false, inside = false;
+        boolean move = false, inside = false, dock = false;
         while (SEAT.consumeClick()) move = true;
         while (INSIDE.consumeClick()) inside = true;
+        while (DOCK.consumeClick()) dock = true;
         if (now == null) return;
         if (inside) PacketDistributor.sendToServer(new VoyagePayloads.GoInside());
+        if (dock) PacketDistributor.sendToServer(new VoyagePayloads.AskDock());
         if (move) PacketDistributor.sendToServer(new VoyagePayloads.NextSeat());
         if (!now.engineer(p)) return;
         picked = Math.floorMod(picked + side, PowerSystem.values().length);

@@ -250,4 +250,4 @@ third the operator, and the last is the engineer's on a ship with an engine stat
 
 ## Later
 
-Step 5 has begun: rooms inside each ship that follow its design (`docs/ship-interiors.md`). Docking comes next.
+Step 5 is done: rooms inside each ship that follow its design, and docking (`docs/ship-interiors.md`). Step 6, a better editor, comes next.

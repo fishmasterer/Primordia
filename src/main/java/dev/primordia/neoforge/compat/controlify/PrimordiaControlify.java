@@ -102,6 +102,8 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         keyWithIcon(api, category, "power_more", ShipPowerClient.MORE, pip);
         keyWithIcon(api, category, "power_less", ShipPowerClient.LESS, pip);
         keyWithIcon(api, category, "next_seat", ShipPowerClient.SEAT, ResourceLocation.withDefaultNamespace("item/saddle"));
+        keyWithIcon(api, category, "go_inside", ShipPowerClient.INSIDE, ResourceLocation.withDefaultNamespace("item/iron_door"));
+        keyWithIcon(api, category, "dock", ShipPowerClient.DOCK, ResourceLocation.withDefaultNamespace("item/lead"));
 
         // Controlify's own swap-hands swaps the items without pressing the key, which the belt listens for.
         swapBelt = api.registerBinding(b -> b.id(Primordia.MODID, "swap_belt")

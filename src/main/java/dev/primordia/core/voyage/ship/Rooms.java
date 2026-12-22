@@ -17,8 +17,8 @@ import java.util.Set;
  * world, numbered from 1 and never used again, on a grid wide enough that nobody inside one keeps another loaded.
  *
  * <p>The rooms follow the ship: each module with a room is a cell of 5 by 4 by 5 blocks that shares its walls with its
- * neighbours, so 4 by 3 by 4 are free. Neighbours of one kind are one open room, others have a doorway, and a ladder leads
- * to the room above. Only rooms that can be walked to from a bay door are there; every other module is solid.
+ * neighbours, so 4 by 3 by 4 are free. Neighbours of one kind are one open room, others have a doorway as high as
+ * the room, for the tallest creature is 2.5 blocks, and a ladder leads to the room above. Only rooms that can be walked to from a bay door are there; every other module is solid.
  */
 public final class Rooms {
     private Rooms() {}
@@ -35,7 +35,7 @@ public final class Rooms {
     public static final int WIDE = ShipClass.C.wide * ACROSS + 1, HIGH = ShipClass.C.high * UP + 1, LONG = ShipClass.C.length * ACROSS + 1;
 
     private static final Set<ModuleKind> ROOMS = EnumSet.of(ModuleKind.COCKPIT, ModuleKind.CABIN, ModuleKind.BAY_DOOR, ModuleKind.HOLD, ModuleKind.PEN,
-            ModuleKind.REACTOR, ModuleKind.STATION);
+            ModuleKind.REACTOR, ModuleKind.STATION, ModuleKind.COLLAR);
     private static final Side[] FLAT = {Side.FRONT, Side.RIGHT, Side.BACK, Side.LEFT};
 
     /** One block of an inside. All but {@link #FREE} is the shell, which nobody breaks. */
@@ -51,6 +51,8 @@ public final class Rooms {
         CONSOLE,
         /** In each hold: opens the ship's own hold. */
         BAY,
+        /** In the docking collar: leads to the ship you are docked to. */
+        HATCH,
         /** In the reactor's room. For looks. */
         CORE,
         /** Where players put blocks of their own. */
@@ -77,8 +79,12 @@ public final class Rooms {
     /** A place counted from a plot's corner. */
     public record Spot(int x, int y, int z) {}
 
-    /** A ship's inside: every block of it that is there, counted from its plot's corner. Empty for a ship with no bay door. */
-    public record Shell(Map<Spot, Piece> pieces, Entry entry, int rooms) {
+    /**
+     * A ship's inside: every block of it that is there, counted from its plot's corner. Empty for a ship with no bay door.
+     *
+     * @param hatch where someone who comes over from another ship stands, or null with no docking collar to walk to
+     */
+    public record Shell(Map<Spot, Piece> pieces, Entry entry, Entry hatch, int rooms) {
         /** What is at a place, or null outside every room. */
         public Piece at(int dx, int dy, int dz) {
             return pieces.get(new Spot(dx, dy, dz));
@@ -134,7 +140,7 @@ public final class Rooms {
                 Cell n = joined(all, c, s);
                 if (n != null) {
                     boolean one = n.kind == c.kind;
-                    for (int along = one ? 1 : 2; along <= (one ? 4 : 3); along++) for (int up = 1; up <= (one ? 3 : 2); up++) out.put(c.by(s, 0, along, up), Piece.FREE);
+                    for (int along = one ? 1 : 2; along <= (one ? 4 : 3); along++) for (int up = 1; up < UP; up++) out.put(c.by(s, 0, along, up), Piece.FREE);
                 } else if ((c.kind == ModuleKind.CABIN || c.kind == ModuleKind.COCKPIT) && ship.at(c.module.x() + s.x, c.module.y(), c.module.z() + s.z).isEmpty())
                     for (int along = 2; along <= 3; along++) out.put(c.by(s, 0, along, 2), Piece.WINDOW);
             }
@@ -161,18 +167,25 @@ public final class Rooms {
         Entry entry = null;
         for (Cell c : doors) {
             Side s = c.module.open().filter(o -> o.y == 0).orElse(Side.RIGHT);
-            for (int along = 2; along <= 3; along++) for (int up = 1; up <= 2; up++) out.put(c.by(s, 0, along, up), Piece.DOOR);
+            Entry in = way(out, c, s, Piece.DOOR);
             out.put(c.by(s, 0, 4, 2), Piece.DISPLAY);
-            if (entry != null) continue;
-            Spot a = c.by(s, 1, 2, 1), b = c.by(s, 1, 3, 1);
-            entry = new Entry((a.x + b.x) / 2.0 + 0.5, a.y, (a.z + b.z) / 2.0 + 0.5, switch (s) {
-                case FRONT -> 180;
-                case RIGHT -> 90;
-                case LEFT -> -90;
-                default -> 0;
-            });
+            if (entry == null) entry = in;
         }
-        return new Shell(Map.copyOf(out), entry, cells.size());
+        Entry hatch = null;
+        for (Cell c : cells.values()) if (c.kind == ModuleKind.COLLAR && hatch == null) hatch = way(out, c, c.module.open().filter(o -> o.y == 0).orElse(Side.RIGHT), Piece.HATCH);
+        return new Shell(Map.copyOf(out), entry, hatch, cells.size());
+    }
+
+    /** Puts a way out, two wide and two high, in a wall of a room. Returns where someone who comes in by it stands. */
+    private static Entry way(Map<Spot, Piece> out, Cell c, Side s, Piece piece) {
+        for (int along = 2; along <= 3; along++) for (int up = 1; up <= 2; up++) out.put(c.by(s, 0, along, up), piece);
+        Spot a = c.by(s, 1, 2, 1), b = c.by(s, 1, 3, 1);
+        return new Entry((a.x + b.x) / 2.0 + 0.5, a.y, (a.z + b.z) / 2.0 + 0.5, switch (s) {
+            case FRONT -> 180;
+            case RIGHT -> 90;
+            case LEFT -> -90;
+            default -> 0;
+        });
     }
 
     /** The room on a side of a room that it has a way into, or null: both modules must join there. */
