@@ -224,7 +224,7 @@ public final class SpaceJobGameTests {
             helper.assertTrue(open.get(0).kind() == EmpireJob.Kind.CURE && open.get(0).done() == 1, "The Cure job is done: " + open);
             int meter = Empires.relation(server, r.town.id(), EMPIRE).meter();
             helper.assertTrue(Empires.act(r.p, place(server), "job", "0", false), "Handed in");
-            helper.assertTrue(Empires.relation(server, r.town.id(), EMPIRE).meter() == meter + 7, "And they think better of the town");
+            helper.assertTrue(Empires.relation(server, r.town.id(), EMPIRE).meter() > meter, "And they think better of the town");
             helper.succeed();
         });
     }
@@ -409,7 +409,7 @@ public final class SpaceJobGameTests {
             int meter = Empires.relation(server, r.town.id(), EMPIRE).meter();
             convoy.kill();
             helper.assertTrue(Escorts.forTestsShip(r.p) == null, "Lost, the run is over");
-            helper.assertTrue(Empires.relation(server, r.town.id(), EMPIRE).meter() == meter - 3, "A little standing lost");
+            helper.assertTrue(Empires.relation(server, r.town.id(), EMPIRE).meter() < meter, "Standing lost: they remember a job failed");
             var job = Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0);
             helper.assertTrue(job.kind() == EmpireJob.Kind.ESCORT && job.done() == 0 && job.base() == WorldClock.day(server) + 1, "The job stays, for tomorrow: " + job);
             Escorts.forTestsSecond(r.p);

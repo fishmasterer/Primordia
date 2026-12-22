@@ -1,13 +1,11 @@
 package dev.primordia.neoforge.voyage;
 
 import dev.primordia.core.civ.Town;
-import dev.primordia.core.faction.Side;
 import dev.primordia.core.galaxy.EmpireGen;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.EmpireJob;
 import dev.primordia.neoforge.clock.WorldClock;
-import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.core.particles.ParticleTypes;
@@ -33,8 +31,6 @@ import java.util.UUID;
 public final class Escorts {
     private Escorts() {}
 
-    /** What losing the ship costs in standing. */
-    static final int LOSS = 3;
     /** Corsairs that come for it. */
     static final int AMBUSH = 2;
     /** How far it may fall behind before it is brought back beside the pilot. */
@@ -153,10 +149,9 @@ public final class Escorts {
         Run r = runs.get().get(p.getUUID());
         if (r == null || r.ship != ship) return;
         runs.get().remove(p.getUUID());
-        // Brief G (standing as memories): one of two direct Relations.change calls in the Space jobs, with Sicknesses.cured.
         Jobs.escortLost(p.server, r.town, r.giver, String.valueOf(r.to));
-        Relations.change(p.server, Side.town(r.town), Empire.side(r.giver), -LOSS);
-        Notify.news(p, Notify.Tone.DANGER, "voyage.escort.lost", Empires.get(r.giver).map(Empire::name).orElse(""), LOSS);
+        int felt = Standing.feel(p.server, r.town, r.giver, dev.primordia.core.voyage.EmpireDeeds.JOB_FAILED, 1, p).delta();
+        Notify.news(p, Notify.Tone.DANGER, "voyage.escort.lost", Empires.get(r.giver).map(Empire::name).orElse(""), Math.abs(felt));
     }
 
     private static String star(MinecraftServer server, int address) {

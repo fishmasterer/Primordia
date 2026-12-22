@@ -229,7 +229,7 @@ Empires (not your town) also ask for four more:
 | Escort | always, to one of their other stars you know, else the nearest you charted | their ship (`EmpireShips.convoy`) joins a pilot flying at their home star and keeps by them through every hop. Two Corsairs come for it once, at the first hop away or on arrival, and go for it before you. At the star with them gone, it is done (`Escorts`) | 24, +6 |
 
 Outrunning the ambush is allowed: a Corsair left behind after a hop counts as gone once it unloads. Ending or calling
-off a run takes its Corsairs away. Losing the escorted ship fails the job for the day: -3 standing, and `base` holds the day it may start again. Nothing
+off a run takes its Corsairs away. Losing the escorted ship fails the job for the day: the empire remembers a `job_failed`, and `base` holds the day it may start again. Nothing
 of a run is saved; a restart or leaving the ship calls it off and the job waits as it was.
 
 **Sick planets** (`core/voyage/Sickness`, `Sicknesses`, world data `primordia_sickness`). Spore's eco-disaster
@@ -245,12 +245,12 @@ one 96 blocks from everyone, or saved with its chunk, goes, and more come out, a
 (`Case.mustered`). Killed, one drops nothing and pays no DNA or experience; the galaxy map marks the star.
 
 Destroy 6 with the ship's weapons (a kill credited to a player, or to the pilot of the ship that fired). One taken up in
-the Lift beam counts too, and dies in the beam. The sixth pays whoever destroys it 40 DNA and 24 credits, +6 standing
-with the empire that holds the star, and does the town's Cure jobs there. The town has 4 days, and a day counts only if
+the Lift beam counts too, and dies in the beam. The sixth pays whoever destroys it 40 DNA and 24 credits; the empire that holds
+the star remembers a `job_done` of size 6, and does the town's Cure jobs there. The town has 4 days, and a day counts only if
 someone of the town was online for it. If its people kill more than 4 healthy wild creatures on that planet meanwhile,
 or the days run out, it fails: the species is gone from that planet (`Data.gone`: it leaves `PlanetLife.species` and
 never spawns there again, and the loaded ones go, until a player sets one down there from a ship: then it lives
-there again, as Spore lets you restock a planet), the empire holding the star takes -4 standing, open Cure jobs fail
+there again, as Spore lets you restock a planet), the empire holding the star remembers a `species_ended` (Spore's extinction event), open Cure jobs fail
 with word, and if it is a colony world the planet drops a level (`Climates.dropLevel`: the climate falls back
 with it, and the devices can raise it again). The game test server never rolls a sickness by itself.
 
@@ -262,7 +262,7 @@ with it, and the devices can raise it again). The game test server never rolls a
 | Killing too many healthy ones fails | more than 4 healthy wild kills by the town fails | only the town's own kills count, so a stranger can't fail it for you |
 | A time limit | 4 days, counted only on days the town is online | so nobody loses a planet while asleep or away |
 | Failing loses the species from the planet | the same | none |
-| Failing costs standing with the empire | -4 with whoever holds the star | none |
+| Failing costs standing with the empire | a `species_ended` memory with whoever holds the star | none |
 | Failing on your colony costs a level | the planet drops a level | none |
 | Any planet in your space | any planet with life in reach, but only for a town with someone online | fair for many towns on one server |
 

@@ -295,8 +295,12 @@ public record Climate(int air, int heat, int airStart, int heatStart, int unfill
      */
     public Climate fellTo(int level) {
         if (level < 0 || level >= level()) return this;
-        int off = WITHIN[level] + 1, way = airStart < BEST ? -1 : 1;
-        return new Climate(Math.max(0, Math.min(100, BEST + way * off)), heat, airStart, heatStart, 0, rooted, resting);
+        int a = air, h = heat, way = airStart < BEST ? -1 : 1, hway = heatStart < BEST ? -1 : 1;
+        while (levelAt(a, h) > level) { // a step at a time outward, so it stops at the level asked and no lower
+            if (a + way >= 0 && a + way <= 100) a += way;
+            else h += hway;
+        }
+        return new Climate(a, h, airStart, heatStart, 0, rooted, resting);
     }
 
     public Climate withRooted(int rows) {

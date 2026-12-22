@@ -1,7 +1,6 @@
 package dev.primordia.neoforge.voyage;
 
 import dev.primordia.core.civ.Town;
-import dev.primordia.core.faction.Side;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.money.MoneyRules;
@@ -13,7 +12,6 @@ import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
-import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.progress.Progression;
 import dev.primordia.neoforge.save.SaveFormats;
@@ -261,12 +259,12 @@ public final class Sicknesses {
                     }
         UUID town = UUID.fromString(c.town());
         Optional<String> holder = holder(server, c.planet());
-        // Brief G (standing as memories): a direct Relations.change call in the Space jobs, with cured() and Escorts.lost.
-        holder.ifPresent(h -> Relations.change(server, Side.town(town), Empire.side(h), -Sickness.LOSS));
+        // The empire remembers a species ended on its world (Spore's extinction event).
+        int felt = holder.map(h -> Standing.feel(server, town, h, dev.primordia.core.voyage.EmpireDeeds.SPECIES_ENDED, 1, null).delta()).orElse(0);
         List<UUID> told = members(server, towns);
         Notify.newsAll(server, told, Notify.Tone.DANGER,
                 (why == Sickness.Failure.HARM ? "voyage.sick.failed_harm" : "voyage.sick.failed_time") + (holder.flatMap(Empires::get).isPresent() ? "" : "_alone"), kind, name,
-                holder.flatMap(Empires::get).map(Empire::name).orElse(""), Sickness.LOSS);
+                holder.flatMap(Empires::get).map(Empire::name).orElse(""), Math.abs(felt));
         for (String t : towns) Jobs.cureFailed(server, UUID.fromString(t), c.planet());
         if (!colonyTowns(server, c.planet()).isEmpty()) { // a colony world: whoever's colonies they are, they were told and could cure it
             Climates.dropLevel(server, c.planet());
@@ -470,10 +468,10 @@ public final class Sicknesses {
         Money.earn(p, Sickness.PAY, MoneyRules.JOB);
         Town town = Voyage.town(p).orElse(null);
         Optional<String> holder = holder(server, c.planet());
-        // Brief G (standing as memories): a direct Relations.change call in the Space jobs, with fail() and Escorts.lost.
-        if (town != null && holder.isPresent()) Relations.change(server, Side.town(town.id()), Empire.side(holder.get()), Sickness.STANDING);
+        // The empire hears of it as a job done for it, the size of a Cure job's standing.
+        int felt = town != null && holder.isPresent() ? Standing.feel(server, town.id(), holder.get(), dev.primordia.core.voyage.EmpireDeeds.JOB_DONE, Sickness.STANDING, p).delta() : 0;
         Notify.news(p, Notify.Tone.NEWS, holder.flatMap(Empires::get).isPresent() ? "voyage.sick.cured_empire" : "voyage.sick.cured", name, Sickness.DNA, Money.text(Sickness.PAY),
-                holder.flatMap(Empires::get).map(Empire::name).orElse(""), Sickness.STANDING);
+                holder.flatMap(Empires::get).map(Empire::name).orElse(""), felt);
         Set<String> towns = towns(server, c);
         if (town != null) towns.add(town.id().toString());
         for (String t : towns) Jobs.cured(server, UUID.fromString(t), c.planet());
