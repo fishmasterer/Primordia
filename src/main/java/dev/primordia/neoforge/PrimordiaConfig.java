@@ -35,6 +35,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue RELAXED_FIGHTS;
     public static final ModConfigSpec.BooleanValue SHIP_SCULPTING;
     public static final ModConfigSpec.BooleanValue SHIP_FAR_LAND;
+    public static final ModConfigSpec.BooleanValue TIDE_POOL_BOSS;
     public static final ModConfigSpec.BooleanValue CLUE_HUNTS;
     public static final ModConfigSpec.BooleanValue CLUE_HELP;
 
@@ -60,6 +61,8 @@ public final class PrimordiaConfig {
                         o -> o instanceof Number n && n.doubleValue() >= 0 && n.doubleValue() <= 100);
         ROAMING_GIANTS = b.comment("Let rare giant creatures roam the overworld near players at evolution level 2 or above.")
                 .define("roamingGiants", true);
+        TIDE_POOL_BOSS = b.comment("Send the Old One, the Tide Pool's optional boss, past Spawnlings at step 3 and up. Off: it never comes.")
+                .define("tidePoolBoss", true);
         NEW_GENERATIONS = b.comment("Let creature-stage players start a new generation at their Nest: hatch again as a Spawnling in",
                 "the pool by it, grow up, and crawl back ashore in their own body.").define("newGenerations", true);
         RAIDS = b.comment("Night raids on Nests and tribes (wild packs and hostile rivals). Also off on Peaceful or with doMobSpawning false.")
