@@ -90,7 +90,7 @@ public final class ShipTools {
         r.playToServer(VoyagePayloads.UseTool.TYPE, VoyagePayloads.UseTool.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer p)) return;
             if (msg.button() == VoyagePayloads.UseTool.RELEASE) release(p);
-            else press(p, msg.slot(), msg.button() == VoyagePayloads.UseTool.ATTACK, dev.primordia.core.voyage.Sculpt.Mode.of(msg.mode()));
+            else press(p, msg.slot(), msg.button() == VoyagePayloads.UseTool.ATTACK, msg.mode());
         }));
         r.playToServer(VoyagePayloads.ShiftPower.TYPE, VoyagePayloads.ShiftPower.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer p) shiftPower(p, msg.system(), msg.up());
@@ -125,6 +125,10 @@ public final class ShipTools {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.BeltClient.openSpecimens(msg)));
         r.playToClient(VoyagePayloads.RiverFrom.TYPE, VoyagePayloads.RiverFrom.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.SculptGhost.from(msg)));
+        r.playToClient(VoyagePayloads.TintChoices.TYPE, VoyagePayloads.TintChoices.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.BeltClient.tints(msg.biomes())));
+        r.playToClient(VoyagePayloads.Tint.TYPE, VoyagePayloads.Tint.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.PlanetSkies.tint(msg)));
         r.playToServer(VoyagePayloads.MoveSpecimen.TYPE, VoyagePayloads.MoveSpecimen.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer p) Specimens.move(p, msg.creature(), msg.aboard());
         }));
@@ -138,6 +142,7 @@ public final class ShipTools {
         @Nullable Entity target;
         /** The Shaper's work while use is held. */
         @Nullable Sculpting.Stroke stroke;
+        @Nullable Tinting.Stroke tint;
 
         Held(ShipPart part) {
             this.part = part;
@@ -263,6 +268,7 @@ public final class ShipTools {
 
     /** Once a second: the tank fills where it can, and the Ward shield drains it while it is up. */
     static void second(ServerLevel level, ShipEntity ship) {
+        Tinting.second(level, ship);
         Optional<ShipRecord> rec = record(ship);
         if (rec.isEmpty()) return;
         int had = rec.get().hundredths(), full = rec.get().full();
@@ -295,13 +301,14 @@ public final class ShipTools {
             Held h = e.getValue();
             if (!(level.getPlayerByUUID(e.getKey()) instanceof ServerPlayer p) || !p.isAlive() || p.getVehicle() != ship
                     || !ship.design().belt().contains(h.part) || !work(level, ship, p, h)) {
-                letGo(h);
+                letGo(level, h);
                 it.remove();
             }
         }
     }
 
-    private static void letGo(Held h) {
+    private static void letGo(ServerLevel level, Held h) {
+        if (h.tint != null) Tinting.show(level, h.tint); // what was painted before a pass was through
         if (h.target != null) Specimens.drop(h.target);
         h.target = null;
     }
@@ -310,11 +317,11 @@ public final class ShipTools {
 
     /** A crew member pressed a button with this belt slot in hand. */
     public static void press(ServerPlayer p, int slot, boolean attack) {
-        press(p, slot, attack, dev.primordia.core.voyage.Sculpt.Mode.RAISE);
+        press(p, slot, attack, 0);
     }
 
-    /** @param mode what the Shaper is to do; no other tool has modes */
-    public static void press(ServerPlayer p, int slot, boolean attack, dev.primordia.core.voyage.Sculpt.Mode mode) {
+    /** @param mode the Shaper's {@code Sculpt.Mode} by number, or which of its biomes the Tinter is to paint; no other tool has modes */
+    public static void press(ServerPlayer p, int slot, boolean attack, int mode) {
         if (!(p.getVehicle() instanceof ShipEntity ship) || ship instanceof Voids.CorsairEntity || !ship.isAlive() || !p.isAlive()) return;
         release(p);
         ShipPart part = ship.design().onBelt(slot);
@@ -341,9 +348,10 @@ public final class ShipTools {
                     return;
                 }
             }
-            if (part == ShipPart.SHAPER) h.stroke = Sculpting.stroke(p, ship, mode);
+            if (part == ShipPart.SHAPER) h.stroke = Sculpting.stroke(p, ship, dev.primordia.core.voyage.Sculpt.Mode.of(mode));
+            if (part == ShipPart.TINTER && (h.tint = Tinting.stroke(p, (ServerLevel) ship.level(), mode)) == null) return;
             if (work((ServerLevel) ship.level(), ship, p, h)) ship.belt.held.put(p.getUUID(), h);
-            else letGo(h);
+            else letGo((ServerLevel) ship.level(), h);
             return;
         }
         boolean used = switch (part) {
@@ -368,7 +376,7 @@ public final class ShipTools {
     public static void release(ServerPlayer p) {
         if (!(p.getVehicle() instanceof ShipEntity ship)) return;
         Held h = ship.belt.held.remove(p.getUUID());
-        if (h != null) letGo(h);
+        if (h != null) letGo((ServerLevel) ship.level(), h);
     }
 
     static Optional<BeltRules.Refusal> refusal(ServerPlayer p, ShipEntity ship, ShipPart part) {
@@ -397,6 +405,7 @@ public final class ShipTools {
         }
         // Paid for by the column, and it works every tick, so its cooldown is nothing to tell anyone.
         if (h.part == ShipPart.SHAPER) return Sculpting.work(level, ship, p, h.stroke);
+        if (h.part == ShipPart.TINTER) return Tinting.work(level, ship, p, h.tint);
         switch (h.part) {
             case PULSE_CANNON -> fire(p, ship, h.part, ParticleTypes.END_ROD, SoundEvents.BLAZE_SHOOT, 1.6f);
             case BEAM -> fire(p, ship, h.part, BEAM_TRAIL, SoundEvents.BEACON_AMBIENT, 1.8f);

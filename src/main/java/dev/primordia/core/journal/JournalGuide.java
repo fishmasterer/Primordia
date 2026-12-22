@@ -320,6 +320,7 @@ public final class JournalGuide {
                     "From rank 3 a ship can carry tools that change a planet from above. Fit them on its belt in the Shipyard, fly over the planet and use them. None of them touches what anyone built or claimed.",
                     "The Cloud seeder and Vaporiser push a planet's air up or down by 4, and the Ember strike and Frost comet its heat. Your team can push each gauge once a day, and life still has to hold what you push.",
                     "The Shaper raises, lowers, levels or smooths the ground under your ship: scroll through the four. The River line digs a channel from where you use it first to where you use it next, up to 64 blocks, and fills it from the sea or a spring.",
+                    "The Tinter paints the land under your ship with another biome, from those the planet's level allows. Wild creatures follow it. Once a planet is Living and only your team lives there, its Outpost block can also colour the whole sky and sea.",
                     "The Kindling, the Kiln's gift, makes a planet Living at once. Your town shares 42 uses for good, so spend them where your team will live.")),
             new Page("empires", "Spice and Trade Posts", List.of(
                     "Every planet grows a spice. Your colony gathers it each dawn: use the Outpost block to collect it. Carry it to a Trade Post, the pavilion near a planet's landing zone, and sell it to the envoy by the lot of 4.",

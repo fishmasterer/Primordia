@@ -144,6 +144,7 @@ public final class Voyage {
         Climates.register();
         ClimateTools.register();
         Kiln.register();
+        Tinting.register();
         TerraChunks.register(modBus);
         ColonyThreats.register();
         modBus.addListener(Voyage::payloads);
