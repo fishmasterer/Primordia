@@ -19,7 +19,7 @@ import javax.imageio.ImageIO;
 
 /**
  * Draws the ground PlanetSampler saved (docs/generated-planets.md): each planet from its first landing pad and from the
- * air, and all of them on one sheet of each. It follows a ray for every pixel through the blocks, with the game's own
+ * air and out of the middle of each of its regions, and all of them on one sheet of each. It follows a ray for every pixel through the blocks, with the game's own
  * textures, a sun, shadows and fog. It is a stand-in for the game's picture, good enough to judge land and colours by.
  *
  * <pre>java tools/planet-samples/Render.java &lt;samples&gt; &lt;textures&gt; &lt;pictures&gt; [planet ...]</pre>
@@ -27,7 +27,7 @@ import javax.imageio.ImageIO;
  * A picture newer than its planet is kept as it is.
  */
 public final class Render {
-    private static final int SIDE = 320, TALL = 384, WIDE = 1280, HIGH = 720;
+    private static final int TALL = 384, WIDE = 1280, HIGH = 720;
     private static final byte AIR = 0, SOLID = 1, FLUID = 2, PLANT = 3, LEAVES = 4;
     private static final int GRASS = 0x79C05A, FOLIAGE = 0x59AE30, WATER = 0x3F76E4;
     private static final Set<String> UNDRAWN = Set.of("cave_air", "void_air", "snow", "glow_lichen");
@@ -46,21 +46,45 @@ public final class Render {
     private final byte[] kind;
     /** Block, then top, side or bottom, then 16 by 16 colours. */
     private final int[][][] faces;
-    private final double[] sky, fog;
-    private final boolean space;
+    /** Which region each four blocks by four are in, and each region's sky and fog. */
+    private final byte[] regions;
+    private final double[][] skies, fogs;
+    /** The air where the picture is taken from. */
+    private double[] sky, fog;
+    private boolean space;
+    /** How many blocks across the ground is. */
+    private final int side;
     private static File textures;
 
-    private Render(Path samples, String id, int sky, int fog) throws IOException {
+    private Render(Path samples, String id, List<int[]> airs) throws IOException {
         ShortBuffer in = ByteBuffer.wrap(Files.readAllBytes(samples.resolve(id + ".bin"))).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer();
         blocks = new short[in.remaining()];
         in.get(blocks);
+        side = (int) Math.round(Math.sqrt(blocks.length / (double) TALL));
+        Path map = samples.resolve(id + ".regions");
+        regions = Files.exists(map) ? Files.readAllBytes(map) : new byte[side / 4 * (side / 4)];
         names = Files.readAllLines(samples.resolve(id + ".names")).stream().map(n -> n.substring(n.indexOf(':') + 1)).toArray(String[]::new);
         kind = new byte[names.length];
         faces = new int[names.length][][];
         for (int i = 1; i < names.length; i++) look(i, names[i]);
-        this.sky = rgb(sky);
-        this.fog = rgb(fog);
-        space = this.sky[0] + this.sky[1] + this.sky[2] < 40;
+        skies = airs.stream().map(a -> rgb(a[0])).toArray(double[][]::new);
+        fogs = airs.stream().map(a -> rgb(a[1])).toArray(double[][]::new);
+    }
+
+    private int region(int x, int z) {
+        return regions[Math.max(0, Math.min(side - 1, z)) / 4 * (side / 4) + Math.max(0, Math.min(side - 1, x)) / 4];
+    }
+
+    /** The air at a spot, mixed from the regions round it as the game mixes it. */
+    private void breathe(int x, int z) {
+        sky = new double[3];
+        fog = new double[3];
+        for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) for (int k = 0; k < 3; k++) {
+            int r = region(x + i * 4, z + j * 4);
+            sky[k] += skies[r][k] / 25;
+            fog[k] += fogs[r][k] / 25;
+        }
+        space = sky[0] + sky[1] + sky[2] < 40;
     }
 
     public static void main(String[] args) throws Exception {
@@ -76,12 +100,42 @@ public final class Render {
         for (String[] p : planets) {
             File land = out.resolve(p[0] + "-land.jpg").toFile(), air = out.resolve(p[0] + "-air.jpg").toFile();
             if (air.lastModified() > samples.resolve(p[0] + ".bin").toFile().lastModified()) continue;
-            Render r = new Render(samples, p[0], Integer.decode(p[5]), Integer.decode(p[6]));
+            List<int[]> airs = new ArrayList<>(List.of(new int[]{Integer.decode(p[5]), Integer.decode(p[6])}));
+            if (p.length > 9) for (String region : p[9].split(";")) airs.add(new int[]{Integer.decode(region.split("=")[1]), Integer.decode(region.split("=")[2])});
+            Render r = new Render(samples, p[0], airs);
+            for (int region = 0; region < airs.size(); region++) {
+                BufferedImage from = r.fromRegion(region);
+                if (from != null) ImageIO.write(from, "jpg", out.resolve(p[0] + "-region" + region + ".jpg").toFile());
+            }
             ImageIO.write(r.fromThePad(), "jpg", land);
             ImageIO.write(r.fromTheAir(), "jpg", air);
         }
         sheet(planets, out, "land");
         sheet(planets, out, "air");
+        regions(planets, out);
+    }
+
+    /** Every planet's regions side by side, a planet to a row. */
+    private static void regions(List<String[]> planets, Path out) throws IOException {
+        int w = 800, h = 450;
+        BufferedImage all = new BufferedImage(3 * w, planets.size() * h, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = all.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 24));
+        for (int i = 0; i < planets.size(); i++) for (int r = 0; r < 3; r++) {
+            String[] p = planets.get(i);
+            File from = out.resolve(p[0] + "-region" + r + ".jpg").toFile();
+            if (!from.exists()) continue;
+            g.drawImage(ImageIO.read(from), r * w, i * h, w, h, null);
+            String label = r == 0 ? p[2] : p[9].split(";")[r - 1].split("=")[0];
+            g.setColor(new Color(12, 12, 16));
+            g.fillRect(r * w, i * h, g.getFontMetrics().stringWidth(label) + 20, 36);
+            g.setColor(Color.WHITE);
+            g.drawString(label, r * w + 10, i * h + 27);
+        }
+        g.dispose();
+        ImageIO.write(all, "jpg", out.resolve("sheet-regions.jpg").toFile());
     }
 
     /** Every planet's picture, five to a row, in the order they were rolled. */
@@ -183,7 +237,7 @@ public final class Render {
     // ---- following a ray ---------------------------------------------------------------------------------------
 
     private int at(int x, int y, int z) {
-        return x < 0 || z < 0 || x >= SIDE || z >= SIDE || y < 0 || y >= TALL ? 0 : blocks[(y * SIDE + z) * SIDE + x] & 0xffff;
+        return x < 0 || z < 0 || x >= side || z >= side || y < 0 || y >= TALL ? 0 : blocks[(y * side + z) * side + x] & 0xffff;
     }
 
     private int top(int x, int z) {
@@ -203,7 +257,7 @@ public final class Render {
         int axis = -1;
         if (hit != null) hit.water = -1;
         while (t < max) {
-            if (y < 0 || y >= TALL && dy >= 0 || x < 0 && dx < 0 || x >= SIDE && dx > 0 || z < 0 && dz < 0 || z >= SIDE && dz > 0) return false;
+            if (y < 0 || y >= TALL && dy >= 0 || x < 0 && dx < 0 || x >= side && dx > 0 || z < 0 && dz < 0 || z >= side && dz > 0) return false;
             int b = at(x, y, z), k = kind[b];
             if (k == FLUID && hit != null && hit.water < 0) hit.water = t;
             if (k != AIR && k != FLUID && t > 0) {
@@ -267,7 +321,32 @@ public final class Render {
 
     /** Standing on the first pad, a little over a player's eye, looking at the most varied stretch of skyline. */
     private BufferedImage fromThePad() {
-        double cx = SIDE / 2 + .5, cz = cx, cy = top(SIDE / 2, SIDE / 2) + 6, best = -1, turn = 0;
+        return from(side / 2, side / 2, top(side / 2, side / 2) + 6, -1);
+    }
+
+    /** Standing on open ground well inside a region, looking where most of it is; null if there is none of it here. */
+    private BufferedImage fromRegion(int region) {
+        int bestX = -1, bestZ = -1;
+        double best = 0;
+        for (int x = 40; x < side - 40; x += 6) for (int z = 40; z < side - 40; z += 6) {
+            if (region(x, z) != region) continue;
+            double in = 0;
+            for (int w = 0; w < 24; w++) for (int r = 12; r <= 84; r += 12) if (region((int) (x + Math.cos(w * Math.PI / 12) * r), (int) (z + Math.sin(w * Math.PI / 12) * r)) == region) in++;
+            int y = top(x, z), over = 0;
+            if (kind[at(x, y, z)] != SOLID || kind[at(x, y + 1, z)] == FLUID) continue;
+            for (int i = -9; i <= 9; i += 3) for (int j = -9; j <= 9; j += 3) if (top(x + i, z + j) > y + 5) over++;
+            if (in - 12 * over > best) {
+                best = in - 12 * over;
+                bestX = x;
+                bestZ = z;
+            }
+        }
+        return bestX < 0 ? null : from(bestX, bestZ, top(bestX, bestZ) + 7, region);
+    }
+
+    /** @param region the region to look into, or -1 for any */
+    private BufferedImage from(int x, int z, double cy, int region) {
+        double cx = x + .5, cz = z + .5, best = -1e9, turn = 0;
         for (int q = 0; q < 16; q++) {
             double w = q * Math.PI / 8, sum = 0, squares = 0;
             for (int s = -4; s <= 4; s++) {
@@ -277,6 +356,7 @@ public final class Render {
                 squares += up * up;
             }
             double varied = squares / 9 - sum * sum / 81 + .002 * sum;
+            for (int r = 8; r <= 96 && region >= 0; r += 8) for (int s = -4; s <= 4; s++) if (region((int) (cx + Math.cos(w + s * .12) * r), (int) (cz + Math.sin(w + s * .12) * r)) == region) varied += .0015;
             if (varied > best) {
                 best = varied;
                 turn = w;
@@ -288,12 +368,13 @@ public final class Render {
     /** From over one corner, looking down across all of it. */
     private BufferedImage fromTheAir() {
         int high = 0;
-        for (int x = 0; x < SIDE; x += 8) for (int z = 0; z < SIDE; z += 8) high = Math.max(high, top(x, z));
-        double cy = Math.min(TALL - 10, Math.max(top(SIDE / 2, SIDE / 2) + 95, high + 25));
-        return picture(16, cy, 16, Math.toRadians(45), Math.toRadians(-27), 700);
+        for (int x = 0; x < side; x += 8) for (int z = 0; z < side; z += 8) high = Math.max(high, top(x, z));
+        double cy = Math.min(TALL - 10, Math.max(top(side / 2, side / 2) + 95, high + 25));
+        return picture(16, cy, 16, Math.toRadians(45), Math.toRadians(-27), 1000);
     }
 
     private BufferedImage picture(double ox, double oy, double oz, double turn, double tilt, double haze) {
+        breathe((int) ox, (int) oz);
         BufferedImage out = new BufferedImage(WIDE, HIGH, BufferedImage.TYPE_INT_RGB);
         double cp = Math.cos(tilt), sp = Math.sin(tilt), cw = Math.cos(turn), sw = Math.sin(turn);
         IntStream.range(0, HIGH).parallel().forEach(j -> {

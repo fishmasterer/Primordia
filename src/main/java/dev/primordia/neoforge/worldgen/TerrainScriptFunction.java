@@ -6,6 +6,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.terrain.Dressing;
 import dev.primordia.core.terrain.DressingField;
 import dev.primordia.core.terrain.Land;
+import dev.primordia.core.terrain.Region;
 import dev.primordia.core.terrain.StampField;
 import dev.primordia.core.terrain.TerrainScript;
 import net.minecraft.util.KeyDispatchDataCodec;
@@ -19,9 +20,9 @@ import java.util.Optional;
  * stamps and landing pads on it (docs/planet-terrain-plan.md, layer 2).
  *
  * <pre>{ "type": "primordia:terrain_script", "plain": &lt;the plain ground&gt;, "seed": "primordia:hush/stamps",
- *   "layers": [ ... ], "pads": [ ... ], "set": [ ... ], "land": { ... }, "dressing": { ... } }</pre>
+ *   "layers": [ ... ], "pads": [ ... ], "set": [ ... ], "land": { ... }, "dressing": { ... }, "regions": [ ... ] }</pre>
  *
- * The last three are for rolled planets (docs/generated-planets.md) and may be left out. A script with {@code land}
+ * The last four are for rolled planets (docs/generated-planets.md) and may be left out. A script with {@code land}
  * draws its own plain ground from its own seed, and {@code plain} and {@code seed} do nothing.
  *
  * {@code plain} and the result are in the game's offset units (ground at y = 128 + 128 * offset). {@code plain} must
@@ -130,14 +131,33 @@ public final class TerrainScriptFunction implements DensityFunction, DressingFie
             THING.listOf().optionalFieldOf("things", List.of()).forGetter(Dressing::things)
     ).apply(i, Dressing::new));
 
+    private static final Codec<Region.Where> WHERE = RecordCodecBuilder.create(i -> i.group(
+            Codec.STRING.optionalFieldOf("layer", "").forGetter(Region.Where::layer),
+            Codec.DOUBLE.optionalFieldOf("within", 0.0).forGetter(Region.Where::within),
+            Codec.DOUBLE.optionalFieldOf("share", 1.0).forGetter(Region.Where::share),
+            Codec.INT.optionalFieldOf("scale", 0).forGetter(Region.Where::scale),
+            Codec.DOUBLE.optionalFieldOf("above", Region.Where.NO_FLOOR).forGetter(Region.Where::above),
+            Codec.DOUBLE.optionalFieldOf("below", Region.Where.NO_ROOF).forGetter(Region.Where::below)
+    ).apply(i, Region.Where::new));
+
+    private static final Codec<Region> REGION = RecordCodecBuilder.create(i -> i.group(
+            Codec.STRING.fieldOf("name").forGetter(Region::name),
+            WHERE.fieldOf("where").forGetter(Region::where),
+            DRESSING.fieldOf("dressing").forGetter(Region::dressing),
+            Codec.unboundedMap(Codec.STRING, Codec.STRING).optionalFieldOf("swaps", java.util.Map.of()).forGetter(Region::swaps),
+            Codec.INT.fieldOf("sky_color").forGetter(Region::sky),
+            Codec.INT.fieldOf("fog_color").forGetter(Region::fog)
+    ).apply(i, Region::new));
+
     /** A whole terrain script. The one place its fields are listed: a planet's data file and a saved {@code PlanetRecipe} both use it. */
     public static final MapCodec<TerrainScript> SCRIPT = RecordCodecBuilder.mapCodec(i -> i.group(
             LAYER.listOf().optionalFieldOf("layers", List.of()).forGetter(TerrainScript::layers),
             PAD.listOf().optionalFieldOf("pads", List.of()).forGetter(TerrainScript::pads),
             SET.listOf().optionalFieldOf("set", List.of()).forGetter(TerrainScript::set),
             LAND.optionalFieldOf("land").forGetter(s -> Optional.ofNullable(s.land())),
-            DRESSING.optionalFieldOf("dressing").forGetter(s -> Optional.ofNullable(s.dressing()))
-    ).apply(i, (layers, pads, set, land, dressing) -> new TerrainScript(layers, pads, set, land.orElse(null), dressing.orElse(null))));
+            DRESSING.optionalFieldOf("dressing").forGetter(s -> Optional.ofNullable(s.dressing())),
+            REGION.listOf().optionalFieldOf("regions", List.of()).forGetter(TerrainScript::regions) // none in recipes from before planets had them
+    ).apply(i, (layers, pads, set, land, dressing, regions) -> new TerrainScript(layers, pads, set, land.orElse(null), dressing.orElse(null), regions)));
 
     public static final MapCodec<TerrainScriptFunction> DATA_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             DensityFunction.HOLDER_HELPER_CODEC.fieldOf("plain").forGetter(f -> f.plain),

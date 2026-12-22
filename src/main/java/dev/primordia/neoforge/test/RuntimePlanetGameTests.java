@@ -355,7 +355,7 @@ public final class RuntimePlanetGameTests {
     private static void twins(GameTestHelper helper, MinecraftServer server, PlanetRecipe a, PlanetRecipe b) {
         PlanetLevel la = make(helper, a), lb = make(helper, b);
         BlockPos high = new BlockPos(0, 200, 0);
-        helper.assertTrue(la.getBiome(high).is(lb.getBiome(high).unwrapKey().orElseThrow()), "One biome");
+        helper.assertTrue(a.archetype().equals(b.archetype()) && SpawnProbe.biomeId(la.getBiome(high)).equals(SpawnProbe.biomeId(lb.getBiome(high))), "One archetype");
         int moved = 0, ores = 0;
         for (int i = 0; i < 9; i++) {
             ChunkPos at = new ChunkPos(12 + i % 3, 12 + i / 3);
@@ -378,6 +378,62 @@ public final class RuntimePlanetGameTests {
             assertClosed(helper, a.id());
             assertClosed(helper, b.id());
         }).thenSucceed();
+    }
+
+    /**
+     * A planet's regions are biomes that differ in nothing but the colours a client is told. The game has each where
+     * the ground does, each has its own air, and the same creatures live in all of them. A planet with no regions in
+     * its recipe, as one saved before there were any, is one biome.
+     */
+    @GameTest(template = "floor", batch = "runtime_planet_life", timeoutTicks = PATIENCE)
+    public static void regionsDifferInGroundAndAirOnly(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        var biomes = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
+        List<String> archetypes = new java.util.ArrayList<>(List.of(PlanetFamily.BARREN));
+        for (PlanetFamily f : PlanetFamily.values()) archetypes.add(f.archetype());
+        for (String archetype : archetypes) {
+            var home = biomes.getHolderOrThrow(biome(archetype));
+            for (int i = 0; i < dev.primordia.core.terrain.Region.MOST; i++) {
+                var region = biomes.getHolderOrThrow(biome(archetype + "_" + (i + 2)));
+                helper.assertTrue(home.tags().toList().containsAll(region.tags().toList()) && region.tags().toList().containsAll(home.tags().toList()), region + " has the tags of " + archetype);
+                helper.assertTrue(archetype.equals(PlanetFamily.BARREN) || SpawnProbe.biomeId(region).equals(SpawnProbe.biomeId(home)), region + " has the creatures of " + archetype);
+                helper.assertTrue(region.value().getGenerationSettings().features().equals(home.value().getGenerationSettings().features()), region + " has the ores of " + archetype);
+            }
+        }
+
+        PlanetRecipe recipe = look("Glow woods", "regions", 5, new PlanetRecipe.Life(PlanetFamily.MYCEL.id, 3, false, 0, 0));
+        PlanetLevel level = make(helper, recipe);
+        var ground = new dev.primordia.core.terrain.Ground(recipe.script());
+        var dress = new dev.primordia.core.terrain.DressingField(ground.field());
+        var source = level.getChunkSource().getGenerator().getBiomeSource();
+        var sampler = level.getChunkSource().randomState().sampler();
+        String[] names = {recipe.archetype(), recipe.archetype() + "_2", recipe.archetype() + "_3"};
+        Map<Integer, java.util.Set<String>> living = new java.util.HashMap<>();
+        for (int x = -800; x <= 800; x += 100) for (int z = -800; z <= 800; z += 100) {
+            int region = dress.region(x + 2, z + 2, ground.height(x + 2, z + 2));
+            var biome = source.getNoiseBiome(x >> 2, 20, z >> 2, sampler);
+            helper.assertTrue(biome.is(biome(names[region])), "At " + x + ", " + z + " the biome is region " + region + "'s: " + biome);
+            living.computeIfAbsent(region, k -> new java.util.TreeSet<>()).addAll(dev.primordia.neoforge.wild.spawn.NicheSpecies.resolve(recipe, biome).niches().stream()
+                    .map(n -> (n.slot() >= 0 ? WildSpawns.designFor(level, SpawnProbe.biomeId(biome), biome, n.slot()) : WildSpawns.designForNiche(level, SpawnProbe.biomeId(biome), biome, n)).id().toString()).toList());
+        }
+        helper.assertTrue(living.size() == 3 && new java.util.HashSet<>(living.values()).size() == 1 && !living.get(0).isEmpty(), "Three regions, one set of creatures: " + living);
+        helper.assertTrue(new java.util.HashSet<>(PlanetSky.all(recipe)).size() == 3, "Each region has its own air: " + PlanetSky.all(recipe));
+
+        var s = recipe.script();
+        var old = new PlanetRecipe(new PlanetId("gametest-regions", 1), "Old", recipe.seed(), recipe.archetype(), 1, List.of(), recipe.seaLevel(), recipe.fluid(), recipe.palette(), recipe.skyColor(), recipe.fogColor(),
+                recipe.ground(), new dev.primordia.core.terrain.TerrainScript(s.layers(), s.pads(), s.set(), s.land(), s.dressing()));
+        PlanetLevel before = make(helper, old);
+        helper.assertTrue(before.getChunkSource().getGenerator().getBiomeSource().possibleBiomes().size() == 1 && PlanetSky.all(old).size() == 1, "A planet saved without regions has none");
+        RuntimePlanets.drop(server, recipe.id());
+        RuntimePlanets.drop(server, old.id());
+        helper.startSequence().thenWaitUntil(() -> {
+            assertClosed(helper, recipe.id());
+            assertClosed(helper, old.id());
+        }).thenSucceed();
+    }
+
+    private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> biome(String name) {
+        return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(dev.primordia.neoforge.Primordia.MODID, name));
     }
 
     /**

@@ -400,8 +400,7 @@ public final class RuntimePlanets {
     /** Tells a player who has just come to one of these planets what colours its air and water are. */
     private static void showAir(net.minecraft.world.entity.player.Player player) {
         if (player instanceof ServerPlayer p && p.level() instanceof PlanetLevel planet)
-            Net.send(p, new PlanetAir(planet.dimension().location(), ResourceLocation.fromNamespaceAndPath(dev.primordia.neoforge.Primordia.MODID, planet.recipe().archetype()),
-                    dev.primordia.core.galaxy.PlanetSky.of(planet.recipe())));
+            Net.send(p, PlanetAir.of(planet.registryAccess(), planet.recipe()));
     }
 
     // ---- players ----------------------------------------------------------------------------------------------

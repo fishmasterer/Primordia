@@ -54,6 +54,13 @@ public final class RolledPlanetGameTests {
         throw new IllegalArgumentException(name);
     }
 
+    private static void addThings(Dressing d, Set<String> blocks) {
+        for (var t : d.things()) {
+            blocks.add(t.body());
+            blocks.add(t.accent());
+        }
+    }
+
     /** Every look names only blocks the game has, saves and loads as it was, and builds a generator. */
     @GameTest(template = "floor")
     public static void everyLookCanBeBuilt(GameTestHelper helper) {
@@ -61,18 +68,12 @@ public final class RolledPlanetGameTests {
         Set<String> wrong = new HashSet<>();
         for (int i = 0; i < PlanetRoller.looks(); i++) for (long seed = 1; seed <= 3; seed++) {
             RolledPlanet p = PlanetRoller.ofLook(i, seed);
-            Dressing d = p.script().dressing();
-            Set<String> blocks = new HashSet<>(Set.of(p.rock(), p.fluid(), d.top(), d.under(), d.bed(), d.steep()));
-            d.patches().forEach(x -> blocks.add(x.block()));
-            d.bands().forEach(x -> blocks.add(x.block()));
-            for (var t : d.things()) {
-                blocks.add(t.body());
-                blocks.add(t.accent());
-            }
-            for (var l : p.script().layers()) {
-                l.paints().forEach(x -> blocks.add(x.block()));
-                if (l.fill() != null) blocks.add(l.fill().block());
-            }
+            Set<String> blocks = new HashSet<>(Set.of(p.rock()));
+            blocks.add(p.fluid());
+            blocks.addAll(p.script().groundBlocks());
+            addThings(p.script().dressing(), blocks);
+            p.script().regions().forEach(r -> addThings(r.dressing(), blocks));
+            for (var l : p.script().layers()) if (l.fill() != null) blocks.add(l.fill().block());
             blocks.removeAll(Set.of("", Dressing.BANDS));
             for (String b : blocks) if (!BuiltInRegistries.BLOCK.containsKey(ResourceLocation.parse(b))) wrong.add(p.look() + ": " + b);
 

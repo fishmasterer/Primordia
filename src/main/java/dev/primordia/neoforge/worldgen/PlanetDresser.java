@@ -108,7 +108,7 @@ final class PlanetDresser {
             BlockState there = level.getBlockState(pos.set(x, y, z));
             if (there.isAir() || !there.getFluidState().isEmpty() || there.is(Blocks.BEDROCK)) continue;
             String block = laid < s.depth() ? s.top() : laid < s.depth() + under && y > top - s.depth() - under - 8 ? s.under() : Dressing.BANDS;
-            if (block.equals(Dressing.BANDS)) block = dress.band(x, y, z);
+            if (block.equals(Dressing.BANDS)) block = dress.band(s.region(), x, y, z);
             if (!block.isEmpty()) level.setBlock(pos, state(block), Block.UPDATE_CLIENTS);
             laid++;
         }

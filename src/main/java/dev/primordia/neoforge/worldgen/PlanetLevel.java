@@ -42,6 +42,7 @@ public final class PlanetLevel extends ServerLevel {
     // fields are set, so the first ask looks the recipe up and keeps it.
     private PlanetRecipe recipe;
     private Planet planet;
+    private java.util.Set<net.minecraft.world.level.block.Block> ownGround;
     /** Null while ServerLevel's constructor runs. */
     private final PlanetChanges.Watch watch;
 
@@ -64,6 +65,24 @@ public final class PlanetLevel extends ServerLevel {
     public Planet planet() {
         if (planet == null) planet = recipe().planet();
         return planet;
+    }
+
+    /** Which region of its planet a column is in, by its place in four-block steps; 0 for the planet's own ground, and on any planet with no regions. */
+    public static int region(net.minecraft.world.level.biome.BiomeSource source, int x, int z) {
+        return source instanceof RegionBiomes regions ? regions.region(x, z) : 0;
+    }
+
+    /** The blocks this planet's recipe lays as its ground: what may turn to soil. Its rocks' and plants' own blocks are not among them. */
+    public java.util.Set<net.minecraft.world.level.block.Block> ownGround() {
+        if (ownGround == null) {
+            java.util.Set<net.minecraft.world.level.block.Block> out = new java.util.HashSet<>();
+            for (String id : recipe().script().groundBlocks()) {
+                BlockState s = StampPaintFeature.block(id);
+                if (!s.isAir() && s.getFluidState().isEmpty()) out.add(s.getBlock());
+            }
+            ownGround = java.util.Set.copyOf(out);
+        }
+        return ownGround;
     }
 
     @Override
