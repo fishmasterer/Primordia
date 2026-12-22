@@ -1459,9 +1459,9 @@ public final class DevShots {
     public static void smooth(net.neoforged.neoforge.client.event.ViewportEvent.ComputeCameraAngles e) {
         if (!"smooth".equals(System.getProperty("primordia.shots"))) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) return;
+        if (mc.player == null) return;
         // The game's own clock, so that a slow computer's late pictures don't count as uneven ones.
-        double now = (mc.level.getGameTime() + e.getPartialTick()) / 20, dt = Math.max(0, Math.min(0.2, now - lastFrame));
+        double now = (mc.player.tickCount + e.getPartialTick()) / 20, dt = Math.max(0, Math.min(0.2, now - lastFrame));
         lastFrame = now;
         if (mc.player == null || !(mc.player.getVehicle() instanceof dev.primordia.neoforge.voyage.ShipEntity s) || !mc.options.keyUp.isDown()) return;
         float partial = (float) e.getPartialTick();

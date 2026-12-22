@@ -55,15 +55,18 @@ public final class Glide {
             java.util.Arrays.fill(speed, 0);
             return at.clone();
         }
-        double fall = Math.exp(-PULL);
         for (int k = 0; k < 4; k++) {
-            // The exact path of a critically damped spring over one tick, so no step is ever too long for it.
-            double off = k < 3 ? at[k] - goal[k] : SteerRules.wrap(at[k] - goal[k]), was = off, c = speed[k] + PULL * off;
-            off = (off + c) * fall;
-            speed[k] = (speed[k] - PULL * c) * fall;
-            if (Math.abs(off) < 1e-4 && Math.abs(speed[k]) < 1e-4) off = speed[k] = 0;
-            at[k] += off - was;
+            double off = k < 3 ? at[k] - goal[k] : SteerRules.wrap(at[k] - goal[k]);
+            double[] next = spring(off, speed[k], PULL);
+            at[k] += next[0] - off;
+            speed[k] = next[1];
         }
         return at.clone();
+    }
+
+    /** How far off a spring is and how fast it moves, a tick on: the exact path of one with just enough drag, so no step is too long for it. */
+    static double[] spring(double off, double speed, double pull) {
+        double c = speed + pull * off, fall = Math.exp(-pull), next = (off + c) * fall, moves = (speed - pull * c) * fall;
+        return Math.abs(next) < 1e-4 && Math.abs(moves) < 1e-4 ? new double[2] : new double[]{next, moves};
     }
 }

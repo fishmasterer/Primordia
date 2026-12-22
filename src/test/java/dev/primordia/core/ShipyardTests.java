@@ -1220,10 +1220,17 @@ public final class ShipyardTests {
 
     /** A ship comes round to where its pilot looks: the short way, never faster than it can, and without swinging past. */
     private static void steering() {
-        double yaw = 350, was = 0, most = 0, over = 0, look = 80, cap = 4;
+        double yaw = 350, was = 0, most = 0, over = 0, look = 80, cap = 4, veer = 0, lean = 0, leans = 0, leant = 0, rolls = 0;
         int there = -1;
         for (int i = 0; i < 200; i++) {
+            double before = was;
             was = dev.primordia.core.voyage.ship.SteerRules.turn(was, look - yaw, cap);
+            veer = Math.max(veer, Math.abs(was - before));
+            double[] roll = SteerRules.roll(lean, leans, SteerRules.lean(was));
+            rolls = Math.max(rolls, Math.abs(roll[1] - leans));
+            lean = roll[0];
+            leans = roll[1];
+            leant = Math.max(leant, lean);
             yaw += was;
             most = Math.max(most, Math.abs(was));
             double off = dev.primordia.core.voyage.ship.SteerRules.wrap(yaw - look);
@@ -1231,6 +1238,8 @@ public final class ShipyardTests {
             if (there < 0 && Math.abs(off) < 1) there = i;
         }
         check("the short way round to the look", Math.abs(dev.primordia.core.voyage.ship.SteerRules.wrap(yaw - look)) < 0.05 && yaw > 400);
+        check("it eases into a turn and out of it: " + veer, veer <= cap / 10);
+        check("and rolls into it and out, level again after: " + leant + ", " + rolls + ", " + lean, leant > 15 && leant <= SteerRules.LEAN && rolls < 1 && Math.abs(lean) < 0.1);
         check("no faster than the ship turns: " + most, most <= cap + 1e-9);
         check("hardly past it: " + over, over < 3);
         check("within three seconds: " + there, there > 20 && there < 60);

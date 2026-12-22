@@ -1143,6 +1143,7 @@ public class ShipEntity extends LivingEntity {
     }
 
     private float nose, noseWas, bank, bankWas;
+    private double noseMoves, bankMoves;
 
     /** Raises the nose in a climb and leans into a turn, each a little at a time. */
     private void tip() {
@@ -1150,8 +1151,12 @@ public class ShipEntity extends LivingEntity {
         boolean flies = !onGround() && docked() == 0;
         noseWas = nose;
         bankWas = bank;
-        nose += ((flies ? (float) Math.toDegrees(Math.atan2(up, Math.max(0.15, along))) * 0.4f : 0) - nose) * 0.15f;
-        bank += ((flies ? net.minecraft.util.Mth.clamp(net.minecraft.util.Mth.wrapDegrees(getYRot() - yRotO) * 5, -24, 24) : 0) - bank) * 0.15f;
+        double[] n = SteerRules.roll(nose, noseMoves, flies ? Math.toDegrees(Math.atan2(up, Math.max(0.15, along))) * 0.4 : 0);
+        double[] b = SteerRules.roll(bank, bankMoves, flies ? SteerRules.lean(SteerRules.wrap(getYRot() - yRotO)) : 0);
+        nose = (float) n[0];
+        noseMoves = n[1];
+        bank = (float) b[0];
+        bankMoves = b[1];
     }
 
     /** How far its nose is up, in degrees. */

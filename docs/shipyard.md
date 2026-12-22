@@ -292,6 +292,8 @@ stands on the ground. Each client works that out for itself; it changes nothing 
   behind. The game's own way lurches when a message is late, and shows headings in steps of 1.4 degrees.
 - **The pilot's messages.** `VehicleSpeedMixin` lets a ship go as far between two ticks as it could have flown in up to a second
   (`ShipEntity.reach`), instead of ten blocks, so a pause on the line doesn't throw it back. A hit no longer stops it in the air.
+- **Weight.** A ship takes 14 ticks to come to its full turning rate and as long to stop, and starts to stop in time
+  (`SteerRules.turn`). Its bank and nose are drawn on a spring (`SteerRules.roll`), up to 32 degrees.
 - **To measure it:** `./gradlew runClient -Pshots=smooth` flies a Dart in an even turn and logs how uneven the pictures were.
 
 ## Power in flight
