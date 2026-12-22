@@ -148,10 +148,9 @@ public final class ShipTools {
 
     // ---- the crew ---------------------------------------------------------------------------------------------
 
-    /** Whether a player has Voyage's tools. The client goes by the stage it shows; the server has the full answer. */
+    /** Whether a player has Voyage's tools. The client goes by what the ship they are in was told. */
     static boolean voyageTools(Player p) {
-        return p instanceof ServerPlayer sp ? StageRules.allows(Voyage.holdings(sp), StageRules.Feature.VOYAGE_TOOLS)
-                : dev.primordia.core.stage.Stage.VOYAGE.equals(Forms.get(p).stage());
+        return p instanceof ServerPlayer sp ? Voyage.mayPilot(sp) : p.getVehicle() instanceof ShipEntity s && s.able(p);
     }
 
     /** The seat the belt's rules go by. The engineer has the power to look after and no tools. */

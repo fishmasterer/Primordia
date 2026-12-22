@@ -28,9 +28,12 @@ import dev.primordia.core.voyage.ship.RideRules;
 import dev.primordia.core.voyage.ship.ShipBody;
 import dev.primordia.core.voyage.ship.ShipClass;
 import dev.primordia.core.voyage.ship.ShipCost;
+import dev.primordia.core.voyage.ship.ShipFixes;
+import dev.primordia.core.voyage.ship.ShipFixes.How;
 import dev.primordia.core.voyage.ship.ShipJob;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.core.voyage.ship.ShipLayout.Placed;
+import dev.primordia.core.voyage.ship.ShipReasons;
 import dev.primordia.core.voyage.ship.ShipStats;
 import dev.primordia.core.voyage.ship.Side;
 import dev.primordia.core.voyage.ship.Snap;
@@ -73,6 +76,11 @@ public final class ShipyardTests {
         rooms();
         ride();
         land();
+        reasons();
+        fixes();
+        joins();
+        groups();
+        onAController();
         System.out.println("Shipyard tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -934,6 +942,132 @@ public final class ShipyardTests {
         double cell = ShipLayout.PIXELS / 16.0, x = o[0] / 16 + (door.x() + 0.5) * cell, y = o[1] / 16 + (door.y() + 0.5) * cell, z = o[2] / 16 + (door.z() + 0.5) * cell;
         check("the bay door is seen from its own side", ShipBody.seen(dart, x + (x < 0 ? -5 : 5), y, z, x, y, z).equals(java.util.Optional.of(door)));
         check("and nothing past the ship", ShipBody.seen(dart, 0, 30, 0, 0, 40, 0).isEmpty());
+    }
+
+    // ---- the ship builder's help ------------------------------------------------------------------------------
+
+    static void reasons() {
+        List<ShipLayout> ships = new ArrayList<>(List.of(DART, classB(), classC(), ShipLayout.empty("x"), without(DART, ModuleKind.DRIVE), without(DART, ModuleKind.ENGINE)));
+        Random rnd = new Random(6);
+        for (int i = 0; i < 60; i++) ships.add(anyShip(rnd));
+        boolean right = true, plain = true, shares = true;
+        for (ShipLayout l : ships) for (ShipReasons.Number n : ShipReasons.Number.values()) {
+            String why = ShipReasons.why(n, l);
+            int v = n.of(ShipStats.of(l));
+            // A number that is there is named in its reason; one that is missing says what would give it.
+            right &= v == 0 ? !why.isBlank() : why.contains(String.valueOf(v));
+            plain &= why.endsWith(".") && !why.contains("null") && !why.contains("..") && !why.contains("  ") && !why.contains("\u2014");
+            double share = n.share(ShipStats.of(l));
+            shares &= share >= 0 && share <= 1;
+        }
+        check("every number says where it comes from", right);
+        check("in whole plain sentences", plain);
+        check("and its bar stays in its frame", shares);
+        ShipLayout heavy = DART;
+        for (int i = 0; i < 4; i++) heavy = heavy.place(Snap.best(heavy, "deep_hold").orElseThrow());
+        ShipStats s = ShipStats.of(heavy);
+        check("too heavy a ship says by how much", s.mass() > s.carry() && ShipReasons.why(ShipReasons.Number.MASS, heavy).contains("take " + (s.mass() - s.carry()) + " mass off"));
+        check("no drive, no reach, and it says so", ShipReasons.why(ShipReasons.Number.REACH, without(DART, ModuleKind.DRIVE)).contains("No star drive"));
+        check("only mass is better small", ShipReasons.Number.MASS.better(1, 2) > 0 && ShipReasons.Number.SPEED.better(1, 2) < 0 && ShipReasons.Number.HULL.better(2, 2) == 0);
+    }
+
+    private static java.util.Optional<ShipFixes.Fix> fix(ShipLayout l, Set<String> found, Code code) {
+        return FlightCheck.of(l, found).stream().filter(i -> i.code() == code).findFirst().flatMap(i -> ShipFixes.of(i, l, found, ShipLayout.empty("x")));
+    }
+
+    static void fixes() {
+        for (ModuleKind k : ModuleKind.values()) if (k.needed) {
+            ShipLayout l = without(DART, k);
+            var f = fix(l, Set.of(), Code.MISSING);
+            check("a missing " + k.id() + " is put in the hand, one the pilot can build", f.isPresent() && f.get().how() == How.ADD && f.get().says().endsWith(".")
+                    && Modules.get(f.get().module()).filter(v -> v.kind() == k && v.unlock().isEmpty()).isPresent());
+        }
+        var two = DART.place(new Placed("cockpit", 2, 2, 4));
+        var f = fix(two, ALL, Code.TOO_MANY);
+        check("one too many comes off", f.isPresent() && f.get().how() == How.FIX && f.get().ship().of(ModuleKind.COCKPIT).size() == 1);
+        Placed r = DART.of(ModuleKind.REACTOR).get(0);
+        ShipLayout big = DART.place(new Placed("gale_engine", 1, 1, 1));
+        f = fix(big, ALL, Code.CLASS);
+        check("a module of a bigger class gets a bigger reactor in the same cell", f.isPresent() && f.get().how() == How.FIX && f.get().where().equals(r)
+                && !codes(FlightCheck.of(f.get().ship(), ALL)).contains(Code.CLASS) && f.get().ship().at(r.x(), r.y(), r.z()).orElseThrow().id().equals(f.get().module()));
+        f = fix(big, Set.of("rank3"), Code.CLASS);
+        check("with none to be had it shows the module instead", f.isPresent() && f.get().how() == How.GO && f.get().where().id().equals("gale_engine"));
+        f = fix(DART.place(new Placed("plate", 0, 2, 6)), ALL, Code.LOOSE);
+        check("a loose module is shown", f.isPresent() && f.get().how() == How.GO && f.get().where().id().equals("plate"));
+        // Never worse: over random ships a fix is always one the pilot can build, and clears what it is for.
+        Random rnd = new Random(12);
+        boolean builds = true, clears = true, kept = true;
+        for (int i = 0; i < 150; i++) {
+            ShipLayout l = anyShip(rnd);
+            Set<String> found = i % 2 == 0 ? Set.of() : ALL;
+            String before = l.toString();
+            for (Issue issue : FlightCheck.of(l, found)) {
+                var o = ShipFixes.of(issue, l, found, ShipLayout.empty("x"));
+                if (o.isEmpty()) continue;
+                if (o.get().module() != null) builds &= FlightCheck.available(Modules.get(o.get().module()).orElseThrow(), found);
+                if (o.get().how() == How.FIX) clears &= issue.code() == Code.TOO_MANY ? o.get().ship().modules().size() == l.modules().size() - 1 :  FlightCheck.of(o.get().ship(), found).stream().filter(x -> x.code() == issue.code()).count() < FlightCheck.of(l, found).stream().filter(x -> x.code() == issue.code()).count();
+                if (o.get().how() == How.GO) builds &= o.get().where() != null;
+            }
+            kept &= before.equals(l.toString());
+        }
+        check("a fix only uses what the pilot can build", builds);
+        check("a fix clears its line", clears);
+        check("offering one changes nothing", kept);
+    }
+
+    /** Every two modules that are joined look joined: no light between them. */
+    static void joins() {
+        List<ShipLayout> ships = new ArrayList<>(List.of(DART, classB(), classC()));
+        for (Hull h : Hull.values()) ships.add(ShipLayout.starter(h));
+        Random rnd = new Random(31);
+        for (int i = 0; i < 60; i++) ships.add(anyShip(rnd));
+        for (int i = 0; i < ships.size(); i++) {
+            ShipLayout l = ships.get(i);
+            int pairs = 0, apart = 0;
+            for (Placed p : l.modules()) for (Side s : new Side[]{Side.RIGHT, Side.UP, Side.FRONT}) {
+                Placed q = l.at(p.x() + s.x, p.y() + s.y, p.z() + s.z).orElse(null);
+                if (q == null || !p.joins(s) || !q.joins(s.opposite()) || ShipMesh.cells(p).isEmpty() || ShipMesh.cells(q).isEmpty()) continue;
+                pairs++;
+                if (!ShipMesh.meet(l, p, q)) apart++;
+            }
+            check("ship " + i + " has no gaps: " + apart + " of " + pairs, apart == 0);
+        }
+        check("a module alone looks as it did", ShipMesh.model(new ShipLayout("x", List.of(new Placed("cockpit", 2, 1, 4)), List.of(), -1, -1)).faces().size() == ModuleSkin.current().faces("cockpit").size());
+        check("the frame doesn't change", ShipMesh.model(DART).seats().length == ShipStats.of(DART).seats());
+    }
+
+    static void groups() {
+        Set<Placed> all = new HashSet<>(DART.modules());
+        List<int[]> ways = Snap.moves(DART, all);
+        check("every way offered is one it can go", !ways.isEmpty() && ways.stream().allMatch(o -> Snap.moved(DART, all, o[0], o[1], o[2]).isPresent()));
+        int[] w = ways.get(0);
+        ShipLayout next = Snap.moved(DART, all, w[0], w[1], w[2]).orElseThrow();
+        check("a whole ship moves as one", FlightCheck.flies(next, Set.of()) && next.modules().size() == all.size()
+                && all.stream().allMatch(p -> next.modules().contains(p.to(p.x() + w[0], p.y() + w[1], p.z() + w[2], p.turn(), p.flip()))));
+        check("and back again", new HashSet<>(Snap.moved(next, new HashSet<>(next.modules()), -w[0], -w[1], -w[2]).orElseThrow().modules()).equals(all));
+        check("not out of the build space", Snap.moved(DART, all, 0, 0, 90).isEmpty() && Snap.moved(DART, all, 0, -9, 0).isEmpty());
+        check("not onto another module", Snap.moved(DART, Set.of(DART.of(ModuleKind.COCKPIT).get(0)), 0, 0, -1).isEmpty());
+        check("not off the ship", Snap.moved(DART, Set.of(DART.of(ModuleKind.COCKPIT).get(0)), 0, 2, 2).isEmpty());
+        check("nothing picked moves nothing, nor does what isn't aboard", Snap.moved(DART, Set.of(), 0, 1, 0).isEmpty() && Snap.moved(DART, Set.of(new Placed("plate", 0, 2, 6)), 0, 1, 0).isEmpty());
+        double[][] at = {{0, 0}, {10, 0}, {30, 1}, {0, 20}, {12, 11}};
+        check("the stick goes to the next place that way", Snap.toward(at, 0, 0, 1, 0) == 1 && Snap.toward(at, 10, 0, 1, 0) == 2 && Snap.toward(at, 0, 0, 0, 1) == 3
+                && Snap.toward(at, 30, 1, -1, 0) == 1);
+        check("and stays where there is none", Snap.toward(at, 0, 0, -1, 0) == -1 && Snap.toward(at, 0, 0, 0, 0) == -1 && Snap.toward(new double[0][], 0, 0, 1, 0) == -1);
+        List<Placed> places = Snap.points(DART, "ember_engine", 0, false);
+        var faces = Snap.faces(DART, places);
+        check("every place lights at least one face of the ship", places.stream().allMatch(p -> faces.stream().anyMatch(c -> c.x() == p.x() && c.y() == p.y() && c.z() == p.z()))
+                && faces.stream().allMatch(c -> DART.at(c.x() + c.side().x, c.y() + c.side().y, c.z() + c.side().z).isPresent()) && new HashSet<>(faces).size() == faces.size());
+    }
+
+    /** The Shipyard needs no pointer on a controller: what each button does stays wired. */
+    static void onAController() throws Exception {
+        String pad = Files.readString(Path.of("src/main/resources/assets/controlify/controllers/default_bind/default.json")), at = "src/main/java/dev/primordia/neoforge/";
+        String bridge = Files.readString(Path.of(at + "compat/controlify/PrimordiaControlify.java")), does = Files.readString(Path.of(at + "compat/controlify/ShipEditorScreenProcessor.java"));
+        String lang = Files.readString(Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+        check("the d-pad goes up and down the decks", pad.contains("\"primordia:ship_deck_up\": { \"button\": \"controlify:button/dpad_up\"") && pad.contains("\"primordia:ship_deck_down\": { \"button\": \"controlify:button/dpad_down\""));
+        check("each is named in the settings", lang.contains("\"controlify.binding.primordia.ship_deck_up\"") && lang.contains("\"controlify.binding.primordia.ship_deck_down\""));
+        check("the Shipyard has its own controls", bridge.contains("registerProvider(ShipEditorScreen.class, ShipEditorScreenProcessor::new)"));
+        for (String call : new String[]{"padMove", "padPlace", "padLetGo", "padOrbit", "padZoom", "padGroup", "padDeck", "padUndo"}) check("a button is wired to " + call, does.contains("screen." + call + "("));
     }
 
     static void check(String name, boolean ok) {

@@ -356,6 +356,10 @@ public class DryDockGameTests {
             helper.assertTrue(friend.startRiding(ship, true) && ship.getControllingPassenger() == friend && Jumps.piloting(friend).isPresent(), "One with it has the helm");
             helper.assertTrue(Voyage.flown(friend).orElseThrow().owner().equals(t.me()) && Voyage.flown(friend).orElseThrow().fuel() == 2, "On the owner's energy");
             helper.assertTrue(t.y.p.startRiding(ship, true) && ship.getControllingPassenger() == friend && ship.seatOf(t.y.p) == 2, "The owner rides along behind");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Interiors.enter(t.y.p, ship), "The owner goes inside");
+            dev.primordia.neoforge.voyage.Interiors.forTestsUse(t.y.p, dev.primordia.core.voyage.ship.Rooms.Piece.HELM);
+            Jumps.forTestsRemountNow(server);
+            helper.assertTrue(t.y.p.getVehicle() == ship && ship.getControllingPassenger() == friend && ship.seatOf(t.y.p) == 2, "The helm in use puts them in a seat beside it");
 
             int was = d.ship(t.me()).orElseThrow().generation();
             var at = ship.position().add(0, 40, 0);

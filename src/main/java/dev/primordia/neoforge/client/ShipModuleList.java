@@ -65,15 +65,17 @@ final class ShipModuleList extends AbstractWidget {
         boolean usable(Entry e);
         /** How many of it are on the ship. */
         int aboard(Entry e);
-        /** The small line under the name. */
-        String line(Entry e);
+        /** Draws the small line under the name. */
+        void line(GuiGraphics g, Entry e, int x, int y, int w);
         String tip(Entry e);
         /** Draws an entry's picture centred on (cx, cy). */
         void thumb(GuiGraphics g, Entry e, int cx, int cy, int size);
     }
 
     private final Theme theme;
-    private final List<Entry> rows;
+    private List<Entry> rows;
+    /** The row a controller is on. */
+    private int at;
     private final Host host;
     private final double[] scroll;
 
@@ -84,6 +86,29 @@ final class ShipModuleList extends AbstractWidget {
         this.scroll = scroll;
         this.host = host;
         clampScroll();
+    }
+
+    /** Shows other rows, from the top of the list down. */
+    void show(List<Entry> next) {
+        rows = next;
+        at = 0;
+        clampScroll();
+    }
+
+    /** Moves a controller's row up or down and keeps it in sight. Returns whether there was one that way. */
+    boolean step(int by) {
+        if (at + by < 0 || at + by >= rows.size()) return false;
+        at += by;
+        scroll[0] = Math.min(at * ROW_H, Math.max(scroll[0], (at + 1) * ROW_H - height));
+        clampScroll();
+        return true;
+    }
+
+    /** Takes up the row a controller is on. */
+    boolean choose() {
+        if (at >= rows.size() || !host.usable(rows.get(at))) return false;
+        host.press(rows.get(at), getX(), getY());
+        return true;
     }
 
     private int maxScroll() {
@@ -118,19 +143,20 @@ final class ShipModuleList extends AbstractWidget {
             if (y >= getY() + height) break;
             Entry e = rows.get(i);
             boolean ok = host.usable(e);
-            theme.button(g, x, y, w, ROW_H - 2, !ok ? 3 : e == hot ? 1 : 0, false);
+            theme.button(g, x, y, w, ROW_H - 2, !ok ? 3 : e == hot || isFocused() && i == at ? 1 : 0, false);
+            if (isFocused() && i == at) g.renderOutline(x, y, w, ROW_H - 2, 0xFFFFFFFF);
             host.thumb(g, e, x + 12, y + 11, 18);
             int have = host.aboard(e), room = w - 28;
             if (!ok) {
-                Tidepool.icon(g, "lock", x + w - 13, y + 6);
+                Tidepool.icon(g, "lock", x + w - 12, y + 1);
                 room -= 12;
-            } else if (have > 0) {
-                String n = "x" + have;
-                g.drawString(font, n, x + w - 4 - font.width(n), y + 7, theme.head(), false);
+            } else if (e.variant() != null) {
+                String n = (have > 0 ? "x" + have + " " : "") + e.variant().shipClass();
+                g.drawString(font, n, x + w - 4 - font.width(n), y + 3, theme.head(), false);
                 room -= font.width(n) + 3;
             }
             g.drawString(font, Tidepool.fit(font, e.title(), room), x + 24, y + 3, theme.buttonText(false, ok), false);
-            g.drawString(font, Tidepool.fit(font, host.line(e), room), x + 24, y + 12, ok ? theme.head() : theme.muted(), false);
+            host.line(g, e, x + 24, y + 12, w - 28);
         }
         g.disableScissor();
         if (scrolls) {

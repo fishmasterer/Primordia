@@ -48,15 +48,15 @@ import java.util.Optional;
  *   <li>Every Primordia key gets a controller binding that presses the key, under a "Primordia" category in
  *       Controlify's controls, and can be put on Controlify's radial menu. Default buttons are data-driven, in
  *       {@code assets/controlify/controllers/default_bind/default.json}.</li>
- *   <li>The body editor and the journal get screen processors: see {@link EditorScreenProcessor} and
- *       {@link JournalScreenProcessor}. The order, job and action wheels point with a stick
+ *   <li>The body editor, the Shipyard and the journal get screen processors: see {@link EditorScreenProcessor},
+ *       {@link ShipEditorScreenProcessor} and {@link JournalScreenProcessor}. The order, job and action wheels point with a stick
  *       ({@link WheelScreenProcessor}); screens with clickable lists or maps open with the virtual mouse on
  *       ({@link PointerScreenProcessor}). The rest use plain focusable widgets, which Controlify navigates on its
  *       own.</li>
  * </ul>
  */
 public final class PrimordiaControlify implements ControlifyEntrypoint {
-    static InputBindingSupplier editorZoomIn, editorZoomOut, orders, actions;
+    static InputBindingSupplier editorZoomIn, editorZoomOut, deckUp, deckDown, orders, actions;
     private static InputBindingSupplier swapBelt, beltBack;
 
     /** In a crew seat with a tool belt, and anywhere else in the game: one button can do a different job in each. */
@@ -125,9 +125,15 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         editorZoomOut = api.registerBinding(b -> b.id(Primordia.MODID, "editor_zoom_out").category(category)
                 .allowedContexts(BindContext.REGULAR_SCREEN));
 
+        deckUp = api.registerBinding(b -> b.id(Primordia.MODID, "ship_deck_up").category(category)
+                .allowedContexts(BindContext.REGULAR_SCREEN));
+        deckDown = api.registerBinding(b -> b.id(Primordia.MODID, "ship_deck_down").category(category)
+                .allowedContexts(BindContext.REGULAR_SCREEN));
+
         // Controlify's screen-processor hook is not part of its public api package, so a future Controlify could
         // move it; Controlify catches anything thrown here and carries on, and the bindings above still work.
         ScreenProcessorProvider.registerProvider(EditorScreen.class, EditorScreenProcessor::new);
+        ScreenProcessorProvider.registerProvider(ShipEditorScreen.class, ShipEditorScreenProcessor::new);
         ScreenProcessorProvider.registerProvider(JournalScreen.class, JournalScreenProcessor::new);
         ScreenProcessorProvider.registerProvider(WhistleOrdersScreen.class, s -> new WheelScreenProcessor<>(s, orders));
         ScreenProcessorProvider.registerProvider(ActionWheelScreen.class, s -> new WheelScreenProcessor<>(s, actions));
@@ -141,7 +147,6 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         pointer(HailScreen.class);
         pointer(dev.primordia.neoforge.client.ColonyScreen.class);
         pointer(VehicleWorkshopScreen.class);
-        pointer(ShipEditorScreen.class);
     }
 
     @Override
