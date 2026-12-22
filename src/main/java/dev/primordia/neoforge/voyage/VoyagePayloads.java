@@ -13,7 +13,7 @@ public final class VoyagePayloads {
     private VoyagePayloads() {}
 
     /**
-     * Server → client: open the galaxy map. {@code chart} holds the fuel, tank, drive level, where the ship is, each
+     * Server → client: open the galaxy map. {@code chart} holds the energy, tank, drive level, where the ship is, each
      * planet's cover against the pilot's body ({@link Jumps#chart}) and the stars the pilot's team knows
      * ({@link Galaxies#chart}). The planets themselves are synced content.
      */
@@ -64,12 +64,12 @@ public final class VoyagePayloads {
 
     /**
      * Server → client: open the Ship Editor at a pad, with the pilot's design ({@code ShipDesign.encode}), what they
-     * have found (hulls and parts with an unlock) and the fuel in the tank.
+     * have found (hulls and parts with an unlock) and the energy in the tank.
      */
     public record ShipEditor(net.minecraft.core.BlockPos pos, String design, java.util.List<String> found, int fuel) implements CustomPacketPayload {
         public static final Type<ShipEditor> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_editor"));
         public static final StreamCodec<ByteBuf, ShipEditor> STREAM_CODEC = StreamCodec.composite(
-                net.minecraft.core.BlockPos.STREAM_CODEC, ShipEditor::pos, ByteBufCodecs.stringUtf8(256), ShipEditor::design,
+                net.minecraft.core.BlockPos.STREAM_CODEC, ShipEditor::pos, ByteBufCodecs.stringUtf8(512), ShipEditor::design,
                 ByteBufCodecs.stringUtf8(64).apply(ByteBufCodecs.list(64)), ShipEditor::found, ByteBufCodecs.VAR_INT, ShipEditor::fuel, ShipEditor::new);
 
         @Override
@@ -80,7 +80,48 @@ public final class VoyagePayloads {
     public record Refit(net.minecraft.core.BlockPos pos, String design) implements CustomPacketPayload {
         public static final Type<Refit> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_refit"));
         public static final StreamCodec<ByteBuf, Refit> STREAM_CODEC = StreamCodec.composite(
-                net.minecraft.core.BlockPos.STREAM_CODEC, Refit::pos, ByteBufCodecs.stringUtf8(256), Refit::design, Refit::new);
+                net.minecraft.core.BlockPos.STREAM_CODEC, Refit::pos, ByteBufCodecs.stringUtf8(512), Refit::design, Refit::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Client → server: a crew member's button on a belt slot. The server checks seat, energy, cooldown and all else. */
+    public record UseTool(int slot, int button) implements CustomPacketPayload {
+        /** The attack button went down, the use button went down, or whichever was down came up. */
+        public static final int ATTACK = 0, USE = 1, RELEASE = 2;
+        public static final Type<UseTool> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_use_tool"));
+        public static final StreamCodec<ByteBuf, UseTool> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, UseTool::slot, ByteBufCodecs.VAR_INT, UseTool::button, UseTool::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Server → client: a tool on your ship's belt was used and is ready again after this many ticks. */
+    public record ToolUsed(String part, int cooldown) implements CustomPacketPayload {
+        public static final Type<ToolUsed> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_tool_used"));
+        public static final StreamCodec<ByteBuf, ToolUsed> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.stringUtf8(64), ToolUsed::part, ByteBufCodecs.VAR_INT, ToolUsed::cooldown, ToolUsed::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Server → client: open (or refresh) the Specimens screen of a parked ship ({@link Specimens#open}). */
+    public record SpecimenList(CompoundTag list) implements CustomPacketPayload {
+        public static final Type<SpecimenList> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_specimens"));
+        public static final StreamCodec<ByteBuf, SpecimenList> STREAM_CODEC = ByteBufCodecs.COMPOUND_TAG.map(SpecimenList::new, SpecimenList::list);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Client → server: move this creature aboard from Storage, or the other way. */
+    public record MoveSpecimen(java.util.UUID creature, boolean aboard) implements CustomPacketPayload {
+        public static final Type<MoveSpecimen> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_move_specimen"));
+        public static final StreamCodec<ByteBuf, MoveSpecimen> STREAM_CODEC = StreamCodec.composite(
+                net.minecraft.core.UUIDUtil.STREAM_CODEC, MoveSpecimen::creature, ByteBufCodecs.BOOL, MoveSpecimen::aboard, MoveSpecimen::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }

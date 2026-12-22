@@ -51,7 +51,7 @@ public final class TownGameTests {
     private static final BlockPos TOTEM = new BlockPos(4, 1, 4), HALL = new BlockPos(2, 1, 2);
 
     /** A chief in the tribe stage with a tribe of {@code members} on its 5x5 land. The tribe stage is not finished yet. */
-    private static Tribe chief(GameTestHelper helper, ServerPlayer p) {
+    static Tribe chief(GameTestHelper helper, ServerPlayer p) {
         for (int x = 0; x < 7; x++) for (int y = 1; y < 4; y++) for (int z = 0; z < 7; z++) helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         p.moveTo(helper.absoluteVec(new Vec3(3, 1, 3)));
@@ -82,14 +82,14 @@ public final class TownGameTests {
         return t;
     }
 
-    private static TownHallBlockEntity hall(GameTestHelper helper, ServerPlayer p) {
+    static TownHallBlockEntity hall(GameTestHelper helper, ServerPlayer p) {
         helper.setBlock(HALL, Primordia.TOWN_HALL.get().defaultBlockState());
         TownHallBlockEntity h = (TownHallBlockEntity) helper.getBlockEntity(HALL);
         h.setPlacer(p.getUUID());
         return h;
     }
 
-    private static void cleanUp(GameTestHelper helper, Tribe t) {
+    static void cleanUp(GameTestHelper helper, Tribe t) {
         SaveCorpusWriter.snapshot(helper.getLevel().getServer()); // no-op unless writing the save corpus
         var server = helper.getLevel().getServer();
         Claims.releaseAll(server, new Claimant(Claimant.SETTLEMENT, t.id()));
@@ -3174,20 +3174,21 @@ public final class TownGameTests {
         ServerPlayer p = TestPlayers.mock(helper);
         BlockPos at = helper.absolutePos(new BlockPos(2, 4, 2));
         var V = dev.primordia.neoforge.voyage.Voyage.Data.get(level.getServer());
-        // A Corsair has a raider's thin hull, and brought down by a player it drops fuel and gives up its Ward shield.
+        // A Corsair has a raider's thin hull, and brought down by a player it drops blaze rods and gives up its Ward shield.
         var c = dev.primordia.neoforge.voyage.Voids.forTestsCorsair(level, at);
         helper.assertTrue(c.getMaxHealth() == dev.primordia.core.voyage.VoidRules.CORSAIR_HULL, "A Corsair's hull: " + c.getMaxHealth());
         helper.assertTrue(c.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND) == net.minecraft.world.InteractionResult.PASS, "No boarding a Corsair");
         c.hurt(level.damageSources().playerAttack(p), 1000f);
         helper.assertTrue(!c.isAlive(), "Brought down");
         var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, c.getBoundingBox().inflate(4));
-        helper.assertTrue(drops.stream().anyMatch(i -> i.getItem().is(net.minecraft.world.item.Items.BLAZE_ROD)), "It drops fuel");
+        helper.assertTrue(drops.stream().anyMatch(i -> i.getItem().is(net.minecraft.world.item.Items.BLAZE_ROD)), "It drops blaze rods");
         helper.assertTrue(V.drives(p.getUUID()).contains(dev.primordia.core.voyage.VoidRules.CORSAIR_FIND), "The first one gives up its Ward shield");
         drops.forEach(net.minecraft.world.entity.Entity::discard);
         // A Ward shield takes half off a hit.
         var plain = dev.primordia.neoforge.voyage.Voids.forTestsShip(level, at.east(4), dev.primordia.core.voyage.ShipDesign.starter(dev.primordia.core.voyage.Hull.DART));
         var warded = dev.primordia.neoforge.voyage.Voids.forTestsShip(level, at.west(4),
-                dev.primordia.core.voyage.ShipDesign.starter(dev.primordia.core.voyage.Hull.DART).withTool(0, dev.primordia.core.voyage.ShipPart.WARD_SHIELD));
+                dev.primordia.core.voyage.ShipDesign.starter(dev.primordia.core.voyage.Hull.DART).with(dev.primordia.core.voyage.ShipPart.WARD_SHIELD));
+        warded.setWard(true);
         float before = plain.getHealth();
         plain.hurt(level.damageSources().generic(), 10f);
         warded.hurt(level.damageSources().generic(), 10f);

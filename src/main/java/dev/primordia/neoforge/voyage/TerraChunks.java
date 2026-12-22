@@ -86,9 +86,14 @@ public final class TerraChunks {
     /** Change the block and tell the clients; no neighbour needs to react to ground turning. */
     private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
+    /** How a chunk's memory is saved, for {@code SaveFiles}. */
+    public static Codec<?> savedAs() {
+        return Turned.CODEC;
+    }
+
     /** What a chunk remembers. */
     static final class Turned {
-        static final Codec<Turned> CODEC = RecordCodecBuilder.create(i -> i.group(
+        private static final Codec<Turned> CURRENT_CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.INT.optionalFieldOf("air", 0).forGetter(t -> t.air),
                 Codec.INT.optionalFieldOf("ground", 0).forGetter(t -> t.ground),
                 Codec.BOOL.optionalFieldOf("vent", false).forGetter(t -> t.vent),
@@ -97,6 +102,7 @@ public final class TerraChunks {
                 Codec.INT.listOf().optionalFieldOf("was", List.of()).forGetter(t -> t.y == null ? List.of() : Arrays.stream(t.was).boxed().toList()),
                 BlockState.CODEC.listOf().optionalFieldOf("palette", List.of()).forGetter(t -> List.copyOf(t.palette))
         ).apply(i, Turned::new));
+        static final Codec<Turned> CODEC = dev.primordia.neoforge.save.Versioned.codec(CURRENT_CODEC, dev.primordia.neoforge.save.SaveFormats.TURNED_GROUND);
 
         /** The level its air and its ground have been turned to. */
         int air, ground;

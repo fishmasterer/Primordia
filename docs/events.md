@@ -26,6 +26,8 @@ are the stable surface; the services below are the supported entry points into t
 | `DeedEvent` | a player did something their philosophy counts. Colonies post `COLONY_FOUNDED` (planet id), `WORLD_RAISED` (planet id, `\|`, level 1 to 3) and `WORLD_LIVING` (planet id), once for each member of the team who is online | no |
 | `SpiceRouteEvent` | a colony's route sold spice to a Trade Post at dawn, once for each sale | no |
 | `VehicleEvent.CatapultHit` | a parked, crewed catapult hit a wall post (the guard there ducks for the given ticks) | no |
+| `SpecimenEvent.Lifted` | a ship's Lift beam took a creature aboard; it is about to leave the world | no |
+| `SpecimenEvent.Released` | a creature was let out of a ship onto the ground: `getPlanet()` is where (empty at home), `isWreck()` whether the ship was lost rather than someone setting it down | no |
 
 ## Land claims (`dev.primordia.neoforge.claim.Claims`)
 

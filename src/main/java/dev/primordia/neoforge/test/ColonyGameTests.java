@@ -275,7 +275,7 @@ public final class ColonyGameTests {
     @GameTest(template = "floor", batch = "colonies")
     public static void oldTerraformedLandKeepsItsLevel(GameTestHelper helper) throws Exception {
         CompoundTag old = SaveCorpus.read(SaveCorpus.root().resolve("0.27.0-colonies").resolve("world").resolve("primordia_voyage.snbt"));
-        CompoundTag now = SaveFormats.VOYAGE.upgrade(1, old.copy());
+        CompoundTag now = SaveFormats.VOYAGE.upgrade(2, old.copy());
         var planets = now.getList("Climates", Tag.TAG_COMPOUND);
         helper.assertTrue(planets.size() == 2, "One climate for each planet with an outpost: " + planets.size());
         CompoundTag hush = planets.getCompound(0), scald = planets.getCompound(1);

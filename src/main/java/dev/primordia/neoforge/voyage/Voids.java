@@ -2,6 +2,7 @@ package dev.primordia.neoforge.voyage;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import dev.primordia.core.voyage.BeltRules;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.PlanetRules;
 import dev.primordia.core.voyage.ShipPart;
@@ -61,7 +62,7 @@ import java.util.Random;
 
 /**
  * The dangers and surprises over the planets ({@link VoidRules}): Corsairs, the raider ships that hunt pilots on the
- * planets; the Pulse cannon, Ward shield and Survey scanner; the one-off events that can greet a landing (a Derelict,
+ * planets; the Survey scanner; the one-off events that can greet a landing (a Derelict,
  * a meteor shower, an ion storm, a Fold); and the {@code /primordia space} test commands.
  */
 public final class Voids {
@@ -261,14 +262,19 @@ public final class Voids {
     /** A pulse: a straight line of light from one to the other, and the hit. */
     static void pulse(ServerLevel level, Entity from, LivingEntity to, ParticleOptions trail, DamageSource source, float damage) {
         Vec3 a = from.position().add(0, 0.6, 0), b = to.position().add(0, to.getBbHeight() / 2, 0);
+        trail(level, a, b, trail);
+        level.playSound(null, from.blockPosition(), SoundEvents.BLAZE_SHOOT, SoundSource.HOSTILE, 0.6f, 1.6f);
+        to.hurt(source, damage);
+    }
+
+    /** A straight line of light. */
+    static void trail(ServerLevel level, Vec3 a, Vec3 b, ParticleOptions trail) {
         Vec3 step = b.subtract(a);
         int n = (int) Math.max(4, step.length() * 2);
         for (int i = 0; i <= n; i++) {
             Vec3 at = a.add(step.scale(i / (double) n));
             level.sendParticles(trail, at.x, at.y, at.z, 1, 0, 0, 0, 0);
         }
-        level.playSound(null, from.blockPosition(), SoundEvents.BLAZE_SHOOT, SoundSource.HOSTILE, 0.6f, 1.6f);
-        to.hurt(source, damage);
     }
 
     static final DustParticleOptions CORSAIR_TRAIL = new DustParticleOptions(new Vector3f(1f, 0.25f, 0.2f), 1.2f);
@@ -280,7 +286,10 @@ public final class Voids {
      */
     public static class CorsairEntity extends ShipEntity {
         @Nullable java.util.UUID prey;
-        private int bored, cooldown;
+        private int bored;
+        /** It flies by the belt's rules too: its own tank, and a Pulse cannon that cools down ({@link BeltRules}). */
+        private int energy = 2 * BeltRules.UNIT;
+        private long readyAt;
         private double orbit;
 
         public CorsairEntity(EntityType<? extends ShipEntity> type, Level level) {
@@ -363,8 +372,10 @@ public final class Voids {
             super.tick();
             if (level().isClientSide || !(level() instanceof ServerLevel sl)) return;
             LivingEntity t = target();
-            if (t != null && --cooldown <= 0 && distanceTo(t) <= VoidRules.CORSAIR_RANGE && hasLineOfSight(t)) {
-                cooldown = VoidRules.CORSAIR_FIRE_TICKS;
+            if (t != null && distanceTo(t) <= VoidRules.CORSAIR_RANGE && hasLineOfSight(t)
+                    && BeltRules.refusal(ShipPart.PULSE_CANNON, true, true, energy, sl.getGameTime(), readyAt).isEmpty()) {
+                energy -= BeltRules.tool(ShipPart.PULSE_CANNON).energy();
+                readyAt = sl.getGameTime() + VoidRules.CORSAIR_FIRE_TICKS;
                 if (random.nextDouble() < VoidRules.CORSAIR_ACCURACY)
                     pulse(sl, this, t, CORSAIR_TRAIL, sl.damageSources().mobAttack(this), VoidRules.CORSAIR_DAMAGE);
                 else sl.sendParticles(ParticleTypes.SMOKE, t.getX() + 2, t.getY() + 2, t.getZ() + 2, 6, 0.4, 0.4, 0.4, 0.02);
@@ -470,31 +481,15 @@ public final class Voids {
         protected void addAdditionalSaveData(CompoundTag tag) {}
     }
 
-    // ---- ship tools -------------------------------------------------------------------------------------------
+    // ---- the Survey scanner ------------------------------------------------------------------------------------
 
-    /** The new tool mounts, once a second ({@code Voyage.tools}). */
-    static void tools(ServerLevel level, ShipEntity ship) {
-        var d = ship.design();
-        ServerPlayer pilot = ship.getControllingPassenger() instanceof ServerPlayer sp ? sp : null;
-        if (d.has(ShipPart.PULSE_CANNON) && pilot != null && (ship.tickCount / 20) % 2 == 0) {
-            LivingEntity best = null;
-            double bestD = VoidRules.CANNON_RANGE * VoidRules.CANNON_RANGE;
-            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, ship.getBoundingBox().inflate(VoidRules.CANNON_RANGE),
-                    e -> e.isAlive() && (e instanceof CorsairEntity || e instanceof Enemy) && !ship.hasPassenger(e))) {
-                double dd = e.distanceToSqr(ship);
-                if (dd < bestD && ship.hasLineOfSight(e)) { bestD = dd; best = e; }
-            }
-            if (best != null) pulse(level, ship, best, ParticleTypes.END_ROD, level.damageSources().playerAttack(pilot), VoidRules.CANNON_DAMAGE);
-        }
-        if (d.has(ShipPart.WARD_SHIELD) && ship.getHealth() < ship.getMaxHealth()
-                && ship.tickCount - ship.lastHit > VoidRules.WARD_CALM_SECONDS * 20) ship.heal(1);
-        if (d.has(ShipPart.SURVEY_SCANNER) && pilot != null) scan(level, ship, pilot);
-    }
-
-    /** The scanner reads one creature not yet in the pilot's journal each second. */
-    static void scan(ServerLevel level, ShipEntity ship, ServerPlayer pilot) {
+    /** The scanner reads one creature near the ship that isn't in the crew member's journal yet. False if there is none. */
+    static boolean scan(ServerLevel level, ShipEntity ship, ServerPlayer pilot) {
         var here = Planets.entryAt(level);
-        if (here.isEmpty()) return;
+        if (here.isEmpty()) {
+            Notify.bar(pilot, Notify.Tone.NOTE, "voyage.life.lens.home");
+            return false;
+        }
         var firsts = PlanetLife.firsts(pilot, here.get().getKey());
         for (var c : level.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class,
                 ship.getBoundingBox().inflate(VoidRules.SCANNER_RANGE), c -> c.isAlive() && !c.isTame() && c.genome().isPresent())) {
@@ -502,8 +497,10 @@ public final class Voids {
             if (firsts.contains(SurveyRules.SPECIES + species) || PlanetLife.isApex(c)) continue;
             if (!PlanetLife.species(level, here.get().getValue()).stream().anyMatch(g -> g.id().toString().equals(species))) continue;
             PlanetLife.survey(pilot, here.get().getKey(), here.get().getValue(), c);
-            return;
+            return true;
         }
+        Notify.bar(pilot, Notify.Tone.NOTE, "voyage.tool.scan.nothing");
+        return false;
     }
 
     // ---- /primordia space (test commands) ---------------------------------------------------------------------
@@ -511,7 +508,7 @@ public final class Voids {
     /** Every space test command, one line each, for the cheat sheet and {@code /primordia space help}. */
     public static final List<String[]> HELP = List.of(
             new String[]{"space ready", "finish Civilization, place your Launch Pad here and build a Dart with a full tank"},
-            new String[]{"space fuel <n>", "set your ship's fuel"},
+            new String[]{"space energy <n>", "set your ship's energy (space fuel does the same)"},
             new String[]{"space unlock", "unlock the level 2 and 3 drives, the Ward shield and the Hauler finds"},
             new String[]{"space waymarks", "give your town every planet's Waymark mark (opens the Kiln)"},
             new String[]{"space tp <planet|home>", "fly there now (your ship comes too if you pilot it)"},
@@ -539,8 +536,16 @@ public final class Voids {
                             var d = Voyage.Data.get(p.server);
                             var r = d.ship(p.getUUID());
                             if (r.isEmpty()) return fail(c.getSource(), "You have no ship. Try /primordia space ready");
-                            d.putShip(r.get().withFuel(IntegerArgumentType.getInteger(c, "n")));
-                            return ok(c.getSource(), "Fuel set to " + IntegerArgumentType.getInteger(c, "n"));
+                            d.putShip(r.get().withEnergy(IntegerArgumentType.getInteger(c, "n")));
+                            return ok(c.getSource(), "Energy set to " + IntegerArgumentType.getInteger(c, "n"));
+                        })))
+                        .then(Commands.literal("energy").then(Commands.argument("n", IntegerArgumentType.integer(0, 99)).executes(c -> {
+                            ServerPlayer p = c.getSource().getPlayerOrException();
+                            var d = Voyage.Data.get(p.server);
+                            var r = d.ship(p.getUUID());
+                            if (r.isEmpty()) return fail(c.getSource(), "You have no ship. Try /primordia space ready");
+                            d.putShip(r.get().withEnergy(IntegerArgumentType.getInteger(c, "n")));
+                            return ok(c.getSource(), "Energy set to " + IntegerArgumentType.getInteger(c, "n"));
                         })))
                         .then(Commands.literal("unlock").executes(c -> {
                             ServerPlayer p = c.getSource().getPlayerOrException();
@@ -631,7 +636,7 @@ public final class Voids {
             for (var e : dev.primordia.core.voyage.Hull.DART.cost.entrySet()) p.getInventory().add(stack(e.getKey(), e.getValue()));
             Voyage.forTestsUsePad(p, level, pad);
         }
-        d.ship(p.getUUID()).ifPresent(r -> d.putShip(r.withFuel(r.stats().tank())));
+        d.ship(p.getUUID()).ifPresent(r -> d.putShip(r.withEnergy(r.stats().tank())));
         BlockPos at = pad;
         return ok(src, "Ready for space: your Launch Pad is at " + at.getX() + " " + at.getY() + " " + at.getZ()
                 + " with a Dart on it and a full tank. Step in, climb above y " + PlanetRules.CHART_ALTITUDE + " for the galaxy map.");
@@ -705,7 +710,4 @@ public final class Voids {
         return derelict(level, near, 1, new Random(3));
     }
 
-    public static void forTestsTools(ServerLevel level, ShipEntity ship) {
-        tools(level, ship);
-    }
 }

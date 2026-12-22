@@ -88,6 +88,15 @@ public final class Climates {
 
     static void register() {
         NeoForge.EVENT_BUS.addListener(Climates::commands);
+        // A creature set down from a ship counts at once, once it stands in the world.
+        NeoForge.EVENT_BUS.addListener((dev.primordia.api.event.SpecimenEvent.Released e) -> {
+            if (!(e.getCreature().level() instanceof ServerLevel level) || e.getPlanet().isEmpty()) return;
+            double x = e.getCreature().getX(), z = e.getCreature().getZ();
+            WorldClock.later(level.getServer(), 1, () -> {
+                for (Outpost o : colonies(level.getServer(), e.getPlanet().get()))
+                    if (o.distanceSq(x, z) <= (double) TerraRules.REACH * TerraRules.REACH) census(level, o);
+            });
+        });
     }
 
     // ---- looking ----------------------------------------------------------------------------------------------

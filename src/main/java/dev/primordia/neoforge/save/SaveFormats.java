@@ -171,11 +171,31 @@ public final class SaveFormats {
     /** World data {@code primordia_voyage} (Voyage): each town's Launch Pad and each player's ship record. */
     public static final Migrations<CompoundTag> VOYAGE = Versioned.nbt("voyage")
             .step(0, Versioned.introduced())
-            .step(1, SaveFormats::voyageClimates)
+            .step(1, SaveFormats::voyageEnergyAndBelt)
+            .step(2, SaveFormats::voyageClimates)
+            .build();
+
+    /** Chunk attachment {@code primordia:turned_ground} (TerraChunks): the ground a chunk had before its planet's level turned it. */
+    public static final Migrations<Dynamic<?>> TURNED_GROUND = Versioned.dynamic("turned_ground")
+            .step(0, Versioned.introduced())
             .build();
 
     /**
-     * v2 (planet climates): the land round one outpost becomes the planet's own level, shared by all teams. Each
+     * v2 (the ship's tool belt): a ship's {@code Fuel} is called {@code Energy}, the same number, and the tools its design
+     * had on a mount move to its belt.
+     */
+    static CompoundTag voyageEnergyAndBelt(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Ships", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            if (!(t instanceof CompoundTag c)) continue;
+            c.putInt("Energy", c.getInt("Fuel"));
+            c.remove("Fuel");
+            dev.primordia.core.voyage.ShipDesign.decode(c.getString("Design")).ifPresent(d -> c.putString("Design", d.encode()));
+        }
+        return in;
+    }
+
+    /**
+     * v3 (planet climates): the land round one outpost becomes the planet's own level, shared by all teams. Each
      * outpost's {@code Terra} and {@code Emitters} move to a list of {@code Climates}, one for a planet, at the best
      * level any outpost there had reached and rooted at it, so nobody's green land dies for want of a food web. The
      * gauges are left out: they are worked out from the planet when it is first looked at.

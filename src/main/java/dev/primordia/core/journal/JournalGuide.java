@@ -23,7 +23,7 @@ public final class JournalGuide {
 
     /** Key tokens the pages may use; each matches a Primordia key mapping. */
     public static final Set<String> KEYS = Set.of("journal", "stance", "ability1", "ability2", "ability3", "ability4", "display4",
-            "sneak", "style", "orders");
+            "sneak", "swaphands", "style", "orders");
 
     private static final Pattern TOKEN = Pattern.compile("\\[key:([a-z0-9]+)]");
 
@@ -207,7 +207,7 @@ public final class JournalGuide {
                     "Use the pad again to call your ship back from anywhere. If it is wrecked, its cargo falls where it went down and the pad builds it again for half the cost.")),
             new Page("galaxy", "The galaxy map", List.of(
                     "Climb above the clouds in your ship to open the galaxy map. It opens on your star and its planets. Pick one and Jump. Scroll out, or press Galaxy, to see the stars: drag to move, right-drag to turn, scroll to zoom.",
-                    "The circle round your ship is how far your drive hops. A longer hop costs more fuel, but a full tank always makes any hop your drive can, and going home is free. Land on two planets that need your drive to learn the next one.",
+                    "The circle round your ship is how far your drive hops. A longer hop costs more energy, but a full tank always makes any hop your drive can, and going home is free. Land on two planets that need your drive to learn the next one.",
                     "A dim star is one you have only seen. Hop there to chart it: you learn its name and its planets, and see the stars around it. The first pilot to chart a star is remembered on every map, and your first 10 pay DNA.",
                     "After a hop you are in orbit, and further hops count from there. Only the planets of the Home Cluster can be landed on so far. To come back, fly down below the clouds.")),
             new Page("planets", "Life on the planets", List.of(
@@ -222,14 +222,19 @@ public final class JournalGuide {
             new Page("shipyard", "Designing your ship", List.of(
                     "Use the Launch Pad while your ship stands on it to open the Ship Editor. Pick a hull, then click a part to fit it or drag it onto the ship, where it snaps onto its mount. Paint colours the plates and the trim. You pay only for what is new.",
                     "Every part trades one thing for another. A Sprint drive is fast and thirsty. A Deep hold carries more and flies slower. A Cabin swaps cargo for two seats. The drive's level decides how far you can hop.",
-                    "Tools do a job: Hull plating, an Afterburner, a Fuel scoop that fills the tank above the clouds, a Cargo magnet that lifts loose items into the bay, and a Floodlight. Greyed parts are found on the planets.")),
+                    "Fittings always work: Hull plating, an Afterburner, a Star scoop that fills the tank above the clouds, a Cargo magnet for loose items, or a Floodlight. The tool belt holds weapons and tools. Greyed parts are found on the planets.")),
+            new Page("ship_tools", "Ship tools and weapons", List.of(
+                    "Ships run on energy. The tank fills for free at your pad, your outposts and friendly Trade Posts, and slowly in daylight. Hops and tools use it.",
+                    "In your ship the hotbar shows its tool belt. Pick a tool with the number keys or by scrolling. Attack fires weapons and use works the other tools. Press [key:swaphands] to get your own hotbar back.",
+                    "A teammate in the second seat is the gunner. One in the third seat works the tools once they have finished Civilization. Flying alone, you do it all. Weapons hurt another team only in a war between your towns.",
+                    "Hold use with the Lift beam to lift a creature or item aboard. Creatures take bay slots. Attack sets the last one down. Parked at your pad or an outpost, use it over bare ground to swap creatures with Storage.")),
             new Page("colonies", "Outposts", List.of(
-                    "Your first landing on a planet teaches the Outpost Kit. Use it on a planet's ground to found your town's colony there. A new planet holds one, and a Living one holds 3. Two kin step out, and your ship refuels there for free.",
+                    "Your first landing on a planet teaches the Outpost Kit. Use it on a planet's ground to found your town's colony there. A new planet holds one, and a Living one holds 3. Two kin step out, and your ship charges there for free.",
                     "Place buildings on its plots with your Town Blueprint. A Workshop within 48 blocks of a spice vent makes spice, more beside a House. A Temple cheers beside Houses and sulks beside a Workshop: below 0 cheer the colony makes half.",
                     "Every dawn it sends goods to the chests by your Launch Pad. Use the Outpost block to see it all, collect spice, or pick a Trade Post for its route to sell to. Raiders only come while one of you is online, and two Watchtowers stop them.")),
             new Page("terraforming", "Terraforming", List.of(
                     "Every planet has two gauges, air and heat, and is best at 50 of each. Founding a colony teaches the Air Pump, Air Vent, Heater and Cooler. Stand them within 48 blocks of it: each moves its gauge 2 every dawn, and 5 count on one planet.",
-                    "The planet goes from Barren to Sheltered, Settled and Living, for every team there. Each level also needs a row of life by a colony: 8 each of a small plant, a bush and a tree, and herds of 4 of two grazers and a hunter. Each row needs new kinds.",
+                    "A planet goes from Barren to Sheltered, Settled and Living, for every team there. Each level needs a row of life by a colony: 8 each of a small plant, a bush and a tree, and 4 each of two grazers and a hunter. Each row needs new kinds.",
                     "A better planet holds more colonies, up to 3, and they make more. Its ground greens, its hazards slow, and on a Living planet they are gone. Leave a row empty for 3 dawns and the planet slips back, but nothing you built is lost.")),
             new Page("empires", "Spice and empires", List.of(
                     "Every planet grows a spice. Your colony gathers it each dawn: use the Outpost block to collect it. Carry it to a Trade Post, the pavilion near a planet's landing zone, and sell it to the envoy by the lot of 4.",
@@ -286,7 +291,7 @@ public final class JournalGuide {
                     "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "stealth", "giants", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
             new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence",
-                    "orders", "spire", "voyage", "galaxy", "planets", "shipyard", "colonies", "terraforming", "empires", "kiln")),
+                    "orders", "spire", "voyage", "galaxy", "planets", "shipyard", "ship_tools", "colonies", "terraforming", "empires", "kiln")),
             new Chapter("journal", List.of("journal")));
 
     /**
