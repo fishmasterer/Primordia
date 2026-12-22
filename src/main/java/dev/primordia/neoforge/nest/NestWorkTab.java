@@ -41,8 +41,17 @@ public final class NestWorkTab {
                 workers.add(new OpenWorkPayload.Worker(r.id(), r.working(), r.pinned(), task, reason));
             }
         }
-        return new OpenWorkPayload(nest.getBlockPos(), CreatureMoves.shell(p, nest), nest.auto(), nest.radius(), workers,
+        return new OpenWorkPayload(nest.getBlockPos(), CreatureMoves.shell(p, nest), new OpenWorkPayload.Ground(nest.auto(), nest.radius(), gives(nest)), workers,
                 owner ? CreatureMoves.rows(p, nest) : List.of());
+    }
+
+    /** Kinds of goods shown under "This land gives". */
+    private static final int SHOWN = 5;
+
+    private static java.util.Map<String, List<String>> gives(NestBlockEntity nest) {
+        java.util.Map<String, List<String>> out = new java.util.HashMap<>();
+        if (nest.owner() != null) for (String role : dev.primordia.core.nest.NestDawn.EARNERS) out.put(role, nest.yard().land().top(role, SHOWN));
+        return out;
     }
 
     /** A button on the Work tab. Refusals are told on the action bar; the tab is sent again either way. */

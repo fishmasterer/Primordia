@@ -47,6 +47,34 @@ public final class NestLedger extends SavedData {
     }
 
     private final Map<GlobalPos, Entry> nests = new LinkedHashMap<>();
+    private final Map<GlobalPos, NestYard> yards = new LinkedHashMap<>();
+
+    /** Enters a Nest that isn't loaded, as last seen (in-game tests of far Nests). */
+    public static void enter(MinecraftServer server, GlobalPos at, Entry e) {
+        get(server).nests.put(at, e);
+        yard(server, at);
+    }
+
+    /** Every owned Nest as last seen. */
+    public Map<GlobalPos, Entry> nests() {
+        return java.util.Collections.unmodifiableMap(nests);
+    }
+
+    /** What the Nest at {@code at} keeps, loaded or not. Asked for to be changed, so it is saved. */
+    public static NestYard yard(MinecraftServer server, GlobalPos at) {
+        NestLedger l = get(server);
+        l.setDirty();
+        NestYard y = l.yards.computeIfAbsent(at, k -> new NestYard());
+        Entry e = l.nests.get(at);
+        if (e != null) y.store().open(dev.primordia.core.nest.NestLevels.storeSlots(e.level()));
+        return y;
+    }
+
+    /** Sets a far Nest's food; the Nest takes it over when it next loads. */
+    public static void owe(MinecraftServer server, GlobalPos at, int food) {
+        get(server).nests.computeIfPresent(at, (k, e) -> new Entry(e.owner(), food, e.level(), e.form(), e.living(), e.residentCapacity(), e.biome()));
+        yard(server, at).owed = true;
+    }
 
     public static NestLedger get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -60,6 +88,12 @@ public final class NestLedger extends SavedData {
         if (nest.owner() == null) {
             if (l.nests.remove(at) != null) l.setDirty();
             return;
+        }
+        NestYard yard = l.yards.get(at);
+        if (yard != null && yard.owed) { // the dawn pay ran while it was unloaded
+            yard.owed = false;
+            Entry known = l.nests.get(at);
+            if (known != null) nest.adoptFood(known.food());
         }
         Entry e = new Entry(nest.owner(), nest.food(), nest.levelPending() ? 0 : nest.nestLevel(), nest.isCamp() ? "camp" : "nest", List.copyOf(nest.residents().values()), nest.residentCapacity(),
                 level.getBiome(nest.getBlockPos()).unwrapKey().map(k -> k.location().toString()).orElse(""));
@@ -98,7 +132,10 @@ public final class NestLedger extends SavedData {
     /** The Nest at {@code pos} was broken. */
     public static void forget(ServerLevel level, BlockPos pos) {
         NestLedger l = get(level.getServer());
-        if (l.nests.remove(GlobalPos.of(level.dimension(), pos)) != null) l.setDirty();
+        GlobalPos at = GlobalPos.of(level.dimension(), pos);
+        NestYard yard = l.yards.remove(at);
+        if (yard != null) net.minecraft.world.Containers.dropContents(level, pos, yard.store()); // spills like a broken chest
+        if (l.nests.remove(at) != null) l.setDirty();
     }
 
     /** {@code p}'s nearest Nest that is still standing as far as the ledger knows: same dimension first. */
@@ -161,7 +198,9 @@ public final class NestLedger extends SavedData {
             for (Tag r : n.getList("Living", Tag.TAG_COMPOUND)) living.add(Resident.load((CompoundTag) r));
             if (living.isEmpty()) // saved before 0.27: names only
                 for (Tag r : n.getList("Residents", Tag.TAG_STRING)) living.add(new Resident(new UUID(0, living.size()), r.getAsString(), java.util.Optional.empty()));
-            l.nests.put(GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dim), BlockPos.of(n.getLong("Pos"))),
+            GlobalPos at = GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dim), BlockPos.of(n.getLong("Pos")));
+            if (n.contains("Yard")) l.yards.put(at, NestYard.load(n.getCompound("Yard"), registries));
+            l.nests.put(at,
                     new Entry(n.getUUID("Owner"), n.getInt("Food"), n.getInt("Level"), n.getString("Form"), List.copyOf(living), n.getInt("ResidentCap"), n.getString("Biome")));
         }
         return l;
@@ -186,6 +225,7 @@ public final class NestLedger extends SavedData {
             n.put(namesOnly ? "Residents" : "Living", living);
             if (!v.biome().isEmpty()) n.putString("Biome", v.biome());
             n.putInt("ResidentCap", v.residentCapacity());
+            if (yards.containsKey(e.getKey())) n.put("Yard", yards.get(e.getKey()).save(registries));
             list.add(n);
         }
         tag.put("Nests", list);

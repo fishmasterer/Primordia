@@ -30,7 +30,7 @@ public record OpenCreaturesPayload(BlockPos pos, Shell shell, int packLimit, int
     public record Shell(boolean owner, String ownerName, boolean home, int level, int flags, List<UUID> kin) {
         /** The Nest is the player's tribe camp; the player leads a tribe (stats show on hover). */
         public static final int CAMP = 1, TRIBE = 2;
-        static final StreamCodec<ByteBuf, Shell> CODEC = StreamCodec.composite(
+        public static final StreamCodec<ByteBuf, Shell> CODEC = StreamCodec.composite(
                 ByteBufCodecs.BOOL, Shell::owner,
                 ByteBufCodecs.STRING_UTF8, Shell::ownerName,
                 ByteBufCodecs.BOOL, Shell::home,

@@ -49,7 +49,7 @@ public final class NestJobs {
 
     /** The reason a resident that got no meal this dawn rests. */
     public static final String UNFED = "unfed";
-    /** A hauler or a gatherer has goods and no chest or barrel near the Nest to put them in. */
+    /** The Nest's item store is full and there is no chest or barrel near it for the overflow. */
     public static final String NO_CHEST = "no_chest";
 
     // ---- who is who ----------------------------------------------------------------------------------------------
@@ -153,33 +153,45 @@ public final class NestJobs {
 
     // ---- the Nest's own tick -------------------------------------------------------------------------------------
 
-    /** Every two seconds at an owned Nest that isn't a camp: the dawn meal, and roles for anyone new. */
-    public static void tick(ServerLevel level, NestBlockEntity nest) {
-        if (nest.owner() == null || nest.isCamp()) return;
-        assign(nest);
-        meals(level.getDayTime(), nest);
-    }
+    /** A loaded Nest's land is looked over again this often. */
+    private static final int LOOK_TICKS = 2400;
 
     /**
-     * One meal for each working resident when a new day dawns. Whoever the food doesn't reach rests, and is fed as soon
-     * as food comes in. Days nobody was near aren't charged here.
+     * Every two seconds at an owned, loaded Nest: roles for anyone new, a late meal for whoever missed the dawn's
+     * ({@link NestDawnPay}), and now and then a look at the land. A camp's item store empties into its Totem's stores.
      */
-    static void meals(long dayTime, NestBlockEntity nest) {
-        long day = NestWork.mealDay(dayTime);
-        if (nest.mealDay() == day) {
-            for (UUID id : nest.unfed()) if (nest.food() >= NestWork.MEAL) {
-                nest.takeFood(NestWork.MEAL);
-                nest.setFed(id, true);
-            }
+    public static void tick(ServerLevel level, NestBlockEntity nest) {
+        if (nest.owner() == null) return;
+        NestYard yard = nest.yard();
+        if (nest.isCamp()) {
+            if (!yard.store().isEmpty() && level.getBlockEntity(nest.getBlockPos().above()) instanceof Container totem) empty(yard.store(), List.of(totem));
             return;
         }
-        boolean first = nest.mealDay() == NestBlockEntity.NO_MEAL_YET || day < nest.mealDay();
-        nest.setMealDay(day);
-        for (Resident r : List.copyOf(nest.residents().values())) {
-            boolean fed = first || r.working().isEmpty() || nest.food() >= NestWork.MEAL;
-            if (!first && fed && !r.working().isEmpty()) nest.takeFood(NestWork.MEAL);
-            nest.setFed(r.id(), fed);
+        assign(nest);
+        for (UUID id : yard.unfed()) {
+            if (!nest.hasResident(id)) yard.unfed.remove(id);
+            else if (nest.food() >= NestWork.MEAL) {
+                nest.takeFood(NestWork.MEAL);
+                yard.unfed.remove(id);
+            }
         }
+        NestDawnPay.watched(level, yard, 40);
+        if (yard.land == dev.primordia.core.nest.NestDawn.Land.UNSEEN || level.getGameTime() % LOOK_TICKS < 40) yard.land = NestLand.look(level, nest);
+    }
+
+    /** Moves what fits from one store into others. */
+    private static void empty(Container from, List<Container> into) {
+        for (int i = 0; i < from.getContainerSize(); i++) if (!from.getItem(i).isEmpty()) from.setItem(i, put(into, from.getItem(i)));
+    }
+
+    /** Puts a stack into the first of these with room; returns what is left. */
+    static ItemStack put(List<? extends Container> into, ItemStack s) {
+        ItemStack rest = s.copy();
+        for (Container c : into) {
+            if (rest.isEmpty()) break;
+            rest = HopperBlockEntity.addItem(null, c, rest, null);
+        }
+        return rest;
     }
 
     /** Every two seconds for a loaded resident: the bubble over one that has been stuck for ten seconds. */
@@ -268,9 +280,26 @@ public final class NestJobs {
         return Building.containers(level, nest.getBlockPos(), NestWork.CHEST_RANGE);
     }
 
-    /** Whether the Nest's food store takes this now. */
-    static boolean feeds(NestBlockEntity nest, ItemStack s) {
-        return foodValue(s) > 0 && nest.food() < NestBlockEntity.FOOD_CAPACITY;
+    /** Whether the residents have room for this: as food, in the Nest's item store, or in a chest near it. */
+    static boolean takes(NestBlockEntity nest, List<Container> chests, ItemStack s) {
+        if (foodValue(s) > 0 && nest.food() < NestBlockEntity.FOOD_CAPACITY) return true;
+        return fits(nest.yard().store(), s) || chests.stream().anyMatch(c -> fits(c, s));
+    }
+
+    static boolean fits(Container c, ItemStack s) {
+        for (int i = 0; i < c.getContainerSize(); i++) {
+            ItemStack in = c.getItem(i);
+            if (c.canPlaceItem(i, s) && (in.isEmpty() || ItemStack.isSameItemSameComponents(in, s) && in.getCount() < in.getMaxStackSize())) return true;
+        }
+        return false;
+    }
+
+    /** Everywhere goods are kept: the item store and the chests near the Nest. */
+    static List<Container> stores(ServerLevel level, NestBlockEntity nest) {
+        List<Container> out = new ArrayList<>();
+        out.add(nest.yard().store());
+        out.addAll(chests(level, nest));
+        return out;
     }
 
     /** Puts food into the Nest; returns what is left of the stack. */
@@ -285,15 +314,18 @@ public final class NestJobs {
     }
 
     /**
-     * Carries a load home a step further: food to the Nest, the rest into a chest or barrel near it, or set down beside
-     * the Nest when there is none. True once the load is off; a load the full chests won't take is held, and says why.
+     * Carries a load home a step further: food into the Nest, the rest into its item store or, for a Hauler, the chests
+     * near it first; each falls back on the other. True once the load is off; with no room left it is held, and says why.
      */
     static boolean bringHome(CreatureEntity c, NestBlockEntity nest, TribeWorkRules.Progress walk, String task) {
         ServerLevel level = (ServerLevel) c.level();
         if (c.work.carriedCount() == 0) return true;
+        boolean hauler = c.work.role().equals(dev.primordia.core.job.JobCatalogue.HAULER);
         boolean food = nest.food() < NestBlockEntity.FOOD_CAPACITY && c.work.carries(s -> foodValue(s) > 0);
-        List<Container> chests = food ? List.of() : chests(level, nest);
-        BlockPos to = chests.isEmpty() ? nest.getBlockPos() : ((BlockEntity) chests.get(0)).getBlockPos();
+        Container store = nest.yard().store();
+        List<Container> chests = food ? List.of() : chests(level, nest).stream().filter(x -> c.work.carries(s -> fits(x, s))).toList();
+        boolean chest = !food && !chests.isEmpty() && (hauler || !c.work.carries(s -> fits(store, s)));
+        BlockPos to = chest ? ((BlockEntity) chests.get(0)).getBlockPos() : nest.getBlockPos();
         double left = Math.sqrt(to.distToCenterSqr(c.position()));
         if (left > TribeWorkRules.reach(2.5, c.getBbWidth())) {
             if (walk.stuck(left)) { // no way through for a body this wide: it is home rather than pacing with its load
@@ -304,28 +336,28 @@ public final class NestJobs {
         }
         walk.reset();
         c.getNavigation().stop();
-        if (food) c.work.unload(s -> feed(nest, s));
-        else if (chests.isEmpty()) c.work.dropCarried(c);
-        else c.work.unload(s -> {
-            ItemStack rest = s;
-            for (Container chest : chests) {
-                rest = HopperBlockEntity.addItem(null, chest, rest, null);
-                if (rest.isEmpty()) break;
+        int before = c.work.carriedCount();
+        c.work.unload(s -> {
+            ItemStack rest = food ? feed(nest, s) : put(chest ? chests : List.of(store), s);
+            // A Hauler only moves about what is already here or was dropped; the others bring in something new.
+            if (!hauler) {
+                if (food) nest.yard().bring(NestYard.FOOD, (s.getCount() - rest.getCount()) * foodValue(s));
+                else nest.yard().bring(NestYard.id(s), s.getCount() - rest.getCount());
             }
             return rest;
         });
-        c.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
-        level.playSound(null, to, dev.primordia.neoforge.sound.PrimordiaSounds.GOODS_DROP.get(), net.minecraft.sounds.SoundSource.NEUTRAL, 0.5f, 1.0f);
-        if (c.work.carriedCount() == 0) return true;
-        if (!food) Activities.blocked(c, c.work.role(), task, Reason.STORE_FULL);
-        return false;
+        if (c.work.carriedCount() < before) {
+            c.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            level.playSound(null, to, dev.primordia.neoforge.sound.PrimordiaSounds.GOODS_DROP.get(), net.minecraft.sounds.SoundSource.NEUTRAL, 0.5f, 1.0f);
+        } else Activities.blocked(c, c.work.role(), task, chests(level, nest).isEmpty() ? NO_CHEST : Reason.STORE_FULL);
+        return c.work.carriedCount() == 0;
     }
 
-    /** The chests near {@code owner}'s Nest whose ground holds {@code at}: its Builders pay for plans there from them. */
+    /** The item store and chests of {@code owner}'s Nest whose ground holds {@code at}: its Builders pay for plans there from them. */
     public static List<Container> chestsFor(ServerLevel level, UUID owner, BlockPos at) {
         for (var e : NestLedger.ownedBy(level.getServer(), owner)) {
             if (e.dimension() != level.dimension() || !level.isLoaded(e.pos()) || !(level.getBlockEntity(e.pos()) instanceof NestBlockEntity nest)) continue;
-            if (inGround(nest, at, 0)) return chests(level, nest);
+            if (inGround(nest, at, 0)) return stores(level, nest);
         }
         return List.of();
     }

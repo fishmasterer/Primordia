@@ -29,7 +29,7 @@ public final class NestList {
         List<GlobalPos> home = p.getData(Primordia.HOME);
         List<OpenNestsPayload.Card> out = new ArrayList<>();
         NestLedger.owned(p).forEach((at, e) -> out.add(new OpenNestsPayload.Card(at, !home.isEmpty() && home.get(0).equals(at), e.biome(),
-                Math.max(1, e.level()), e.residentCapacity(), e.food(), e.living().stream().map(Resident::body).toList())));
+                Math.max(1, e.level()), e.residentCapacity(), e.food(), NestLedger.yard(p.server, at).store().items(), NestDawnPay.goesHome(p.server, at, e), e.living().stream().map(Resident::body).toList())));
         return out;
     }
 

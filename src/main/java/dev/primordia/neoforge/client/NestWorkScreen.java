@@ -41,7 +41,7 @@ public class NestWorkScreen extends Screen {
     private static String picked = Roles.GUARD;
     private int scroll;
 
-    private static final int ROWS_W = 188, ROW_H = 21, PITCH = 23, CARD_X = 204, CARD_W = 186, CARD_H = 162, LIST_Y = 52, WHO_H = 23, HEAD_H = 11, BUTTONS = 4;
+    private static final int ROWS_W = 188, ROW_H = 21, PITCH = 23, CARD_X = 204, CARD_W = 186, CARD_H = 162, LIST_Y = 52, LAND_H = 19, WHO_H = 23, HEAD_H = 11, BUTTONS = 4;
     private final TidepoolButton[] buttons = new TidepoolButton[BUTTONS];
     private TidepoolButton makeHome;
     private final Map<UUID, Map<String, NestRoles.Rating>> rated = new HashMap<>();
@@ -117,9 +117,19 @@ public class NestWorkScreen extends Screen {
         scroll = Math.max(0, Math.min(scroll, maxScroll()));
     }
 
+    /** What the land gives the picked role; null for a role that brings nothing in. */
+    private List<String> gives() {
+        return view.ground().gives().get(picked);
+    }
+
+    /** Where the list starts: lower when the card says what the land gives. */
+    private int listY() {
+        return LIST_Y + (gives() == null ? 0 : LAND_H);
+    }
+
     /** How many lines fit from line {@code from} on. */
     private int fits(int from) {
-        int y = LIST_Y, n = 0;
+        int y = listY(), n = 0;
         while (from + n < lines.size() && y + lines.get(from + n).h() <= CARD_H - 4) y += lines.get(from + n++).h();
         return n;
     }
@@ -283,12 +293,24 @@ public class NestWorkScreen extends Screen {
         else Tidepool.right(g, font, Tidepool.tr("nest.work.locked", NestRoles.opensAt(picked)), c.right() - 8, c.y() + 10, NestFrame.RUST, false);
         NestFrame.wrapped(g, font, Tidepool.tr("nest.work.does." + picked, picked.equals(Roles.HUNTER) ? view.radius() + NestWork.HUNT_BEYOND : view.radius()),
                 c.x() + 8, c.y() + 25, c.w() - 16, T.cardText());
-        NestFrame.rule(g, c.x() + 8, c.y() + LIST_Y - 5, c.w() - 16, true);
+        List<String> gives = gives();
+        if (gives != null) {
+            String s = Tidepool.tr(gives.isEmpty() ? "nest.work.land_none" : "nest.work.land");
+            g.drawString(font, s, c.x() + 8, c.y() + 52, gives.isEmpty() ? NestFrame.RUST : T.cardMuted(), false);
+            int x = c.x() + 14 + font.width(s);
+            for (String id : gives) {
+                NestFrame.portraitWell(g, x, c.y() + 47, 16, 16);
+                NestFrame.smallItem(g, new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                        net.minecraft.resources.ResourceLocation.parse(id))), x + 1, c.y() + 48, 14);
+                x += 18;
+            }
+        }
+        NestFrame.rule(g, c.x() + 8, c.y() + listY() - 5, c.w() - 16, true);
         if (lines.isEmpty()) {
-            g.drawString(font, Tidepool.tr("nest.work.none_can"), c.x() + 8, c.y() + LIST_Y, T.cardMuted(), false);
+            g.drawString(font, Tidepool.tr("nest.work.none_can"), c.x() + 8, c.y() + listY(), T.cardMuted(), false);
             return;
         }
-        int y = c.y() + LIST_Y, slot = 0, n = fits(scroll);
+        int y = c.y() + listY(), slot = 0, n = fits(scroll);
         for (Line l : lines.subList(scroll, scroll + n)) {
             if (l.row() == null) g.drawString(font, l.heading(), c.x() + 8, y, T.cardMuted(), false);
             else drawWho(g, c, l, y, buttons[slot++], open);
