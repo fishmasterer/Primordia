@@ -171,7 +171,20 @@ public final class SaveFormats {
     /** World data {@code primordia_realms} (EmpireRealms): who holds which star, and each town's pacts, embassies, contacts and jobs. */
     public static final Migrations<CompoundTag> REALMS = Versioned.nbt("realms")
             .step(0, Versioned.introduced())
+            .step(1, SaveFormats::realmsMemories)
             .build();
+
+    /**
+     * v2 (standing that fades): what an empire remembers of a town becomes {@code Memories}, the memories its standing
+     * is made of. The old {@code Heard} list was only for show and the {@code Deeds} days only kept each kind to once a
+     * day, so both go. A pair's meter is in the relations ledger, which this step can't reach: it becomes one slowly
+     * fading memory the first time the pair is next asked for ({@code Standing.bond}).
+     */
+    static CompoundTag realmsMemories(CompoundTag in) {
+        in.remove("Heard");
+        in.remove("Deeds");
+        return in;
+    }
 
     /** World data {@code primordia_galaxy} (Galaxies): the galaxy's size, the stars each team charted and who was first. */
     public static final Migrations<CompoundTag> GALAXY = Versioned.nbt("galaxy")

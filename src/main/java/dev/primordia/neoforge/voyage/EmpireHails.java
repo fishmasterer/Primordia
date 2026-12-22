@@ -59,8 +59,11 @@ public final class EmpireHails {
 
     // ---- meeting, and what they hear of you -------------------------------------------------------------------
 
-    /** A player speaks to an empire. The first of their town to do so makes contact, and is written down. */
-    static void meet(ServerPlayer p, UUID town, String empireId, Empire e) {
+    /**
+     * A player speaks to an empire. The first of their town to do so makes contact, and is written down. The first
+     * dealing in a day is remembered: {@code spoke} for a hail, {@code visit} for a landing at their post.
+     */
+    static void meet(ServerPlayer p, UUID town, String empireId, Empire e, String kind) {
         EmpireRealms.Data d = EmpireRealms.Data.get(p.server);
         Empires.relation(p.server, town, empireId);
         String key = Empires.key(town, empireId);
@@ -72,38 +75,39 @@ public final class EmpireHails {
             Empires.tell(p.server, town, Notify.Tone.NEWS, "voyage.empire.contact", c.player(), e.name());
             post(online(p.server, town), DeedEvent.EMPIRE_MET, empireId);
         }
-        deal(p.server, town, empireId);
+        deal(p, town, empireId, kind);
     }
 
-    /** A town had dealings with an empire: the first in a day is a visit. */
-    private static void deal(MinecraftServer server, UUID town, String empireId) {
+    /** Marks today's dealing as had, so a test's exact meter isn't moved by the day's first word. */
+    public static void forTestsDealt(MinecraftServer server, UUID town, String empireId) {
         EmpireRealms.Data d = EmpireRealms.Data.get(server);
-        long today = WorldClock.day(server);
-        Long before = d.dealt.put(Empires.key(town, empireId), today);
-        if (before != null && before == today) return;
-        feel(server, town, empireId, EmpireDeeds.VISIT);
+        d.dealt.put(Empires.key(town, empireId), WorldClock.day(server));
         d.setDirty();
     }
 
-    /** Moves one empire's meter by how it feels about a deed. */
-    static void feel(MinecraftServer server, UUID town, String empireId, String deed) {
-        int by = Empires.get(empireId).map(e -> e.temperament().feels(deed)).orElse(0);
-        if (by == 0) return;
-        int before = Empires.relation(server, town, empireId).meter();
-        Relations.change(server, Side.town(town), Empire.side(empireId), by);
-        Talks.felt(server, town, empireId, deed, Empires.relation(server, town, empireId).meter() - before);
+    /** A town had dealings with an empire: the first in a day is remembered. */
+    private static void deal(ServerPlayer p, UUID town, String empireId, String kind) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(p.server);
+        long today = WorldClock.day(p.server);
+        Long before = d.dealt.put(Empires.key(town, empireId), today);
+        d.setDirty();
+        if (before != null && before == today) return;
+        Standing.feel(p.server, town, empireId, kind, 1, p);
     }
 
     /**
-     * A town did something the empires hear of ({@link EmpireDeeds}): every one it has met feels as its temperament
-     * says, once a day for each kind of deed.
+     * A town did something the empires hear of ({@link EmpireDeeds}): every one it has met remembers it, each by
+     * its own row for the kind.
+     *
+     * @param by the member who did it, or null
      */
+    public static void deed(MinecraftServer server, UUID town, String deed, double size, @javax.annotation.Nullable ServerPlayer by) {
+        for (String id : EmpireRealms.realms(server).keySet())
+            if (Relations.ledger(server).known(Side.town(town), Empire.side(id))) Standing.feel(server, town, id, deed, size, by);
+    }
+
     public static void deed(MinecraftServer server, UUID town, String deed) {
-        EmpireRealms.Data d = EmpireRealms.Data.get(server);
-        Long last = d.deeds.put(Empires.key(town, deed), WorldClock.day(server));
-        if (last != null && last == WorldClock.day(server)) return;
-        d.setDirty();
-        for (String id : EmpireRealms.realms(server).keySet()) if (Relations.ledger(server).known(Side.town(town), Empire.side(id))) feel(server, town, id, deed);
+        deed(server, town, deed, 1, null);
     }
 
     // ---- what can be asked ------------------------------------------------------------------------------------
@@ -182,7 +186,10 @@ public final class EmpireHails {
                 int ours = (int) EmpireRealms.townStars(server).values().stream().filter(town::equals).count();
                 boolean met = EmpireRules.givesIn(e, theirs, ours, allies, d.wins.getOrDefault(town.toString(), 0));
                 Talks.flag(p, met);
-                Relations.change(server, Side.town(town), Empire.side(empireId), met ? EmpireRules.DEMAND_MET : EmpireRules.DEMAND_REFUSED);
+                // They give in, or don't; either way they remember being asked, the more so for giving in.
+                Standing.feel(server, town, empireId, EmpireDeeds.DEMANDED, met ? (double) EmpireRules.DEMAND_MET / EmpireRules.DEMAND_REFUSED : 1, p);
+                if (dev.primordia.core.faction.Memories.pushedTooFar(Standing.bond(server, town, empireId).asked, WorldClock.day(server)))
+                    Standing.feel(server, town, empireId, EmpireDeeds.PUSHED_TOO_FAR, 1, p);
                 if (met) {
                     Spice s = Empires.tributeSpice(server, empireId);
                     Empires.give(p, Empires.item(s), EmpireRules.DEMAND_LOTS * SpiceRules.LOT);
@@ -233,7 +240,10 @@ public final class EmpireHails {
         Star at = EmpireRealms.starOf(server, place).orElse(null);
         if (realm == null || at == null) return false;
         Optional<Integer> star = EmpireLand.border(Galaxies.galaxy(server), EmpireRealms.land(server), realm, List.of(at.address()));
-        star.ifPresent(s -> gain(server, town, empireId, s, "ceded"));
+        star.ifPresent(s -> {
+            gain(server, town, empireId, s, "ceded");
+            Standing.feel(server, town, empireId, EmpireDeeds.TOOK_STAR);
+        });
         return star.isPresent();
     }
 
@@ -248,7 +258,7 @@ public final class EmpireHails {
 
     // ---- dawn -------------------------------------------------------------------------------------------------
 
-    /** A dawn for every town: embassies warm, long allies give, and the bored cool, but only while someone of the town is on. */
+    /** A dawn for every town: long allies give, but only while someone of the town is on. */
     static void dawn(MinecraftServer server, long day) {
         EmpireRealms.Data d = EmpireRealms.Data.get(server);
         Galaxy g = Galaxies.galaxy(server);
@@ -259,9 +269,8 @@ public final class EmpireHails {
                 if (!Relations.ledger(server).known(a, b)) continue;
                 Relation r = Relations.get(server, a, b);
                 String key = Empires.key(t.id(), x.getKey());
-                if (d.embassies.contains(key) && r.stance() != Stance.WAR) Relations.change(server, a, b, EmpireRules.EMBASSY_A_DAY);
+                // An embassy's day and fading memories are Standing.dawn's.
                 if (!on) continue;
-                if (EmpireRules.bored(x.getValue().empire(), r.meter(), day - d.dealt.getOrDefault(key, day))) Relations.change(server, a, b, -1);
                 if (r.stance() == Stance.ALLIED && r.stanceSince() > 0 && !d.starGifts.contains(key)
                         && WorldClock.now(server) - r.stanceSince() >= EmpireRules.GIFT_STAR_DAYS * dev.primordia.core.faction.RelationRules.STANCE_COOLDOWN_TICKS) {
                     List<Integer> near = new ArrayList<>(List.of(g.home().address()));
@@ -356,13 +365,20 @@ public final class EmpireHails {
         talk.putFloat("Pitch", 1f);
         talk.putLong("Today", 14);
         ListTag heard = new ListTag(), next = new ListTag();
-        for (var h : List.of(new dev.primordia.core.voyage.talk.TalkRules.Heard("chart_star", 12, 2), new dev.primordia.core.voyage.talk.TalkRules.Heard("gift", 14, 4))) {
+        String[][] remembered = {{"gift", "8", "Steve", "0"}, {"spoke", "5", "Alex", "1"}, {"chart_star", "2", "Steve", "0"}};
+        for (String[] h : remembered) {
             CompoundTag x = new CompoundTag();
-            x.putString("What", h.what());
-            x.putLong("Day", h.day());
-            x.putInt("Delta", h.delta());
+            x.putString("What", h[0]);
+            x.putDouble("Value", Double.parseDouble(h[1]));
+            x.putLong("Day", 14);
+            x.putString("By", h[2]);
+            x.putBoolean("Fading", true);
+            x.putBoolean("Capped", h[3].equals("1"));
             heard.add(x);
         }
+        talk.putInt("Fit", 6);
+        talk.putString("Philosophy", "merchant");
+        talk.putString("Band", dev.primordia.core.voyage.talk.TalkRules.band(meter).name().toLowerCase(java.util.Locale.ROOT));
         for (var st : dev.primordia.core.voyage.talk.TalkRules.next(e, mood.equals("hostile") ? Stance.WAR : Stance.NEUTRAL, meter, true, 1)) {
             CompoundTag x = new CompoundTag();
             x.putString("Id", st.id());
@@ -370,7 +386,7 @@ public final class EmpireHails {
             x.putInt("Away", st.away());
             next.add(x);
         }
-        talk.put("Heard", heard);
+        talk.put("Memories", heard);
         talk.put("Next", next);
         talk.putInt("GiftAny", EmpireRules.GIFT_LOT);
         talk.putInt("GiftCraved", EmpireRules.GIFT_CRAVED);

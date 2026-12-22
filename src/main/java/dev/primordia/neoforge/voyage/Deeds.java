@@ -90,7 +90,12 @@ public final class Deeds {
     // ---- philosophy --------------------------------------------------------------------------------------------
 
     public static Optional<Philosophy> philosophy(ServerPlayer p) {
-        return Data.get(p.server).peek(p.getUUID()).flatMap(r -> Philosophy.byId(r.philosophy));
+        return philosophy(p.server, p.getUUID());
+    }
+
+    /** A player's philosophy, whether or not they are on. */
+    static Optional<Philosophy> philosophy(MinecraftServer server, UUID player) {
+        return Data.get(server).peek(player).flatMap(r -> Philosophy.byId(r.philosophy));
     }
 
     /** Settles a player's philosophy from their four earlier stages, the first time they are in Voyage. */
@@ -118,22 +123,6 @@ public final class Deeds {
 
     static Component name(Philosophy f) {
         return Component.translatable("primordia.ui.philosophy." + f.id());
-    }
-
-    /**
-     * How empires take to a philosophy, once for each town and empire: the first of the town's players to be seen
-     * after they meet moves the meter, if nothing else has yet.
-     */
-    private static void lean(ServerPlayer p, Philosophy f, UUID town) {
-        Data d = Data.get(p.server);
-        for (var e : EmpireRealms.everyone(p.server).entrySet()) {
-            Side a = Side.town(town), b = Empire.side(e.getKey());
-            if (!Relations.ledger(p.server).known(a, b) || !d.leaned.add(town + "|" + e.getKey())) continue;
-            d.setDirty();
-            var r = Relations.get(p.server, a, b);
-            int by = f.standing(e.getValue().trait());
-            if (by != 0 && r.stance() == Stance.NEUTRAL && r.meter() == e.getValue().temperament().start()) Relations.change(p.server, a, b, by);
-        }
     }
 
     // ---- counting ----------------------------------------------------------------------------------------------
@@ -226,7 +215,7 @@ public final class Deeds {
             }
             for (String empire : EmpireRealms.everyone(p.server).keySet())
                 if (Relations.ledger(p.server).stance(Side.town(town), Empire.side(empire)) == Stance.ALLIED) any |= add(p, DeedEvent.ALLIANCE, empire, 1);
-            philosophy(p).ifPresent(f -> lean(p, f, town));
+            Standing.settleFit(p.server, town);
         }
         if (any) settled(p);
         else if (Data.get(p.server).peek(p.getUUID()).isPresent()) pay(p);
@@ -272,6 +261,11 @@ public final class Deeds {
     public static void forTestsRank(ServerPlayer p, int rank) {
         Row r = Data.get(p.server).of(p.getUUID());
         for (Badge b : Badges.ALL) for (int t = 1; t <= 3 && rank(p) < rank; t++) r.paid.put(b.id(), t);
+    }
+
+    /** Whether an old philosophy already moved this town|empire meter (saves from before standing that fades). */
+    static boolean leaned(MinecraftServer server, String key) {
+        return Data.get(server).leaned.contains(key);
     }
 
     public static void forTestsForget(MinecraftServer server, UUID player, UUID town) {

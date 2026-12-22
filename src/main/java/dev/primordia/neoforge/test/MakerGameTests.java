@@ -130,6 +130,7 @@ public class MakerGameTests {
             y.pay(to);
             helper.assertTrue(!y.refit(to), "At rank 1 the tool can't be fitted");
             money(p, 100);
+            dev.primordia.neoforge.voyage.EmpireHails.forTestsDealt(p.server, y.town.id(), id); // today's hello is had
             standing(p, y.town, id, Yards.TOOL_STANDING - 1);
             helper.assertTrue(!Empires.act(p, place, "licence", tool, false) && Money.balance(p) == 100, "They want to know you first");
             standing(p, y.town, id, Yards.TOOL_STANDING);

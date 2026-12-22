@@ -1,0 +1,135 @@
+{
+    Boards: {
+        "ff82ba62-fdee-4944-b374-16cdac4414b1|primordia:vashti": {
+            Done: 0,
+            Open: [
+                {
+                    Base: 0,
+                    Done: 0,
+                    Kind: "deliver",
+                    Need: 8,
+                    Pay: 16,
+                    Standing: 8,
+                    Target: "frostclove",
+                    Text: "Frostclove from Brumal sells itself. Bring two lots and prove you can haul."
+                }
+            ],
+            Serial: 1
+        }
+    },
+    Contacts: {
+        "ff82ba62-fdee-4944-b374-16cdac4414b1|primordia:vashti": {
+            Day: 0L,
+            Player: "test-mock-player"
+        },
+        "primordia:realm_1": {
+            Day: 0L,
+            Player: "test-mock-player"
+        },
+        "primordia:realm_2": {
+            Day: 0L,
+            Player: "test-mock-player"
+        },
+        "primordia:tessellate": {
+            Day: 0L,
+            Player: "test-mock-player"
+        },
+        "primordia:vashti": {
+            Day: 0L,
+            Player: "test-mock-player"
+        }
+    },
+    Dealt: {
+        "ff82ba62-fdee-4944-b374-16cdac4414b1|primordia:vashti": 0L
+    },
+    Deeds: {
+        "ff82ba62-fdee-4944-b374-16cdac4414b1|chart_star": 2L
+    },
+    Demands: {
+        "ff82ba62-fdee-4944-b374-16cdac4414b1|primordia:vashti": 1L
+    },
+    Embassies: [
+        "ff82ba62-fdee-4944-b374-16cdac4414b1|primordia:vashti"
+    ],
+    Land: {
+        102: "primordia:realm_20",
+        113: "primordia:realm_7",
+        116: "primordia:vashti",
+        118: "primordia:realm_6",
+        12: "primordia:realm_19",
+        121: "primordia:realm_15",
+        127: "primordia:realm_21",
+        133: "primordia:vashti",
+        140: "primordia:realm_3",
+        146: "primordia:realm_2",
+        156: "primordia:realm_12",
+        162: "primordia:lumen",
+        17: "primordia:vashti",
+        170: "primordia:vashti",
+        172: "primordia:realm_4",
+        174: "primordia:realm_5",
+        176: "primordia:tessellate",
+        177: "primordia:realm_16",
+        185: "primordia:realm_12",
+        191: "primordia:realm_5",
+        193: "primordia:realm_10",
+        196: "primordia:realm_8",
+        211: "primordia:realm_4",
+        214: "primordia:realm_12",
+        222: "primordia:vashti",
+        225: "primordia:korrund",
+        239: "primordia:realm_1",
+        240: "primordia:realm_17",
+        241: "primordia:korrund",
+        242: "primordia:realm_9",
+        244: "primordia:tessellate",
+        246: "primordia:realm_10",
+        247: "primordia:realm_17",
+        248: "primordia:realm_2",
+        250: "primordia:tessellate",
+        264: "primordia:realm_1",
+        266: "primordia:realm_21",
+        27: "primordia:realm_17",
+        278: "primordia:realm_11",
+        279: "primordia:realm_6",
+        281: "primordia:tessellate",
+        283: "primordia:realm_14",
+        286: "primordia:realm_14",
+        291: "primordia:realm_21",
+        292: "primordia:lumen",
+        294: "primordia:realm_16",
+        299: "primordia:lumen",
+        35: "primordia:realm_2",
+        44: "primordia:realm_6",
+        46: "primordia:realm_7",
+        5: "primordia:realm_13",
+        54: "primordia:realm_17",
+        59: "primordia:lumen",
+        63: "primordia:realm_18",
+        67: "primordia:realm_2",
+        7: "primordia:realm_4",
+        73: "primordia:realm_11",
+        86: "primordia:realm_19",
+        91: "primordia:realm_14",
+        93: "primordia:realm_20",
+        98: "primordia:tessellate"
+    },
+    Lent: [
+        "aca29e9e-7a58-4e1e-a2e3-57db2c0e04e5|primordia:vashti"
+    ],
+    Pacts: {
+        "ff82ba62-fdee-4944-b374-16cdac4414b1|primordia:vashti": 12
+    },
+    Raided: {
+        "aca29e9e-7a58-4e1e-a2e3-57db2c0e04e5": 2L
+    },
+    ShipLost: {
+        "aca29e9e-7a58-4e1e-a2e3-57db2c0e04e5|primordia:vashti": 1L
+    },
+    StarGifts: [
+        "ff82ba62-fdee-4944-b374-16cdac4414b1|primordia:vashti"
+    ],
+    Wins: {
+        "ff82ba62-fdee-4944-b374-16cdac4414b1": 3
+    }
+}

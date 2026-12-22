@@ -199,7 +199,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Town fund | The credits a town has. Anyone pays in, the leader and stewards spend | treasury, vault, wealth (that is Civilization's) |
 | Job | Work an empire or your home town offers a pilot, for credits and standing. It waits until it is done | quest, mission, favour |
 | Trade pact | An agreement that an empire pays a tenth more, and after 30 lots sells a star | treaty |
-| Embassy | Bought with credits; raises your standing with an empire by one a day | consulate |
+| Embassy | Bought with credits; raises your standing with an empire by one a day, up to 20 | consulate |
 | War party | The group an empire you are at war with sends to meet you on a planet where it has a post | raid, squad |
 | The Gloam | The hostile half-machine empire round the Kiln, at war with everyone (name is a placeholder) | the enemy, the swarm |
 | Cordon | The Gloam's guard at the Kiln's hearth; the hearth can't be used while one of them stands | blockade, gate |
