@@ -490,7 +490,7 @@ public final class TribeWorkGameTests {
         helper.assertTrue(role(helper, t, kin.get(0)).equals(Roles.HUNTER), "A meat-eating tribe hunts");
         helper.runAfterDelay(120, () -> {
             helper.assertTrue(a.isAlive() && b.isAlive(), "The last two cows are left to breed: " + a.getLastDamageSource() + " / " + b.getLastDamageSource() + " " + a.getLastHurtByMob() + " " + b.getLastHurtByMob());
-            helper.assertTrue(kin.get(0).getTarget() == null, "The hunter isn't after them");
+            helper.assertTrue(kin.get(0).getTarget() != a && kin.get(0).getTarget() != b, "The hunter isn't after them: " + kin.get(0).getTarget()); // something of another test's may catch its eye
             cleanUp(helper, t);
             helper.succeed();
         });
