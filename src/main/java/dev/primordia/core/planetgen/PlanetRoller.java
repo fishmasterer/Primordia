@@ -30,7 +30,7 @@ public final class PlanetRoller {
      *             stars a few places apart don't get the same one, and none of them needs to know the others' planets
      */
     public static RolledPlanet roll(long seed, Climate climate, List<RolledPlanet> near, int turn) {
-        List<Look> deck = deck(climate);
+        List<Look> deck = anomaly(seed, near) ? PlanetLooks.ALL.stream().filter(l -> l.kind().equals(PlanetLooks.ANOMALY)).toList() : deck(climate);
         int step = 5;
         while (gcd(step, deck.size()) > 1) step += 2;
         int card = Math.floorMod((turn * 7L + near.size()) * step, deck.size());
@@ -56,11 +56,19 @@ public final class PlanetRoller {
         return best;
     }
 
-    /** The looks a climate allows, in one shuffled order. */
+    /** One planet in this many is an anomaly. */
+    public static final int RARE = 24;
+
+    /** Whether a planet is one of the rare ones. A star has one at most. */
+    private static boolean anomaly(long seed, List<RolledPlanet> near) {
+        return Math.floorMod(StampField.mix(seed ^ 0x5BE0CD19137E2179L), RARE) == 0 && near.stream().noneMatch(p -> p.kind().equals(PlanetLooks.ANOMALY));
+    }
+
+    /** The looks a climate allows, in one shuffled order; no anomalies. */
     private static List<Look> deck(Climate climate) {
         List<Look> all = new ArrayList<>(), air = new ArrayList<>();
         for (Look look : PlanetLooks.ALL) {
-            if (!look.climates().contains(climate)) continue;
+            if (!look.climates().contains(climate) || look.kind().equals(PlanetLooks.ANOMALY)) continue;
             all.add(look);
             // Moons suit every star, so with a card each they would crowd out worlds with air.
             if (look.air()) air.add(look);

@@ -86,9 +86,9 @@ Only the `no_air` hazard is rolled so far, so the other families are chosen by c
 
 ## Sky, fog and water
 
-Colours belong to a biome, and a client learns its biomes at login. A client is only ever in one world, and a generated
-planet is one biome all over. So on arrival the server sends the planet's colours and the client puts them in its own
-copy of that biome. A planet with no air has its own dimension type, with no clouds.
+Colours belong to a biome, and a client learns its biomes at login. A client is only ever in one world, so on
+arrival the server sends the planet's colours, region by region ([Generated planets](generated-planets.md#regions)), and
+the client puts them in its own copies of the planet's biomes. The game blends one region's air into the next. A planet with no air has its own dimension type, with no clouds.
 
 ## Ores
 
@@ -172,7 +172,6 @@ either.
 
 ## Known limits
 
-- **One biome a planet.** Regions, as on the story planets, are not wired to recipes yet.
 - **Outposts on a closed planet** are not opened for their daily work. Nothing stops a town founding one on a
   generated planet, so the colonies phase has to settle this.
 - **Time and weather are home's.** Every planet's level data is derived from the overworld's, so a planet can't have its

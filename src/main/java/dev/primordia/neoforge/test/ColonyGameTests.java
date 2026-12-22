@@ -16,6 +16,7 @@ import dev.primordia.neoforge.voyage.Empires;
 import dev.primordia.neoforge.voyage.Outposts;
 import dev.primordia.neoforge.voyage.TerraChunks;
 import dev.primordia.neoforge.voyage.Voyage;
+import dev.primordia.neoforge.worldgen.PlanetLevel;
 import dev.primordia.neoforge.worldgen.RuntimePlanets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.QuartPos;
@@ -168,6 +169,57 @@ public final class ColonyGameTests {
             helper.assertTrue(Climates.forTestsDevices(server, id) == 5 && Voyage.Data.get(server).outposts(o.town()).containsKey(id), "Nothing built was lost");
         } finally {
             forget(server, recipe, o);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Generated planets of every sort of ground can be made alive: nearly all of their open ground turns to soil and
+     * grass, each region into a landscape of its own, and it all turns back.
+     */
+    @GameTest(template = "floor", batch = "colonies", timeoutTicks = PATIENCE)
+    public static void generatedPlanetsComeAliveRegionByRegion(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        for (String look : List.of("Salt pans", "Glow woods", "Candy hills")) {
+            PlanetRecipe recipe = RuntimePlanetGameTests.look(look, "alive-" + look.substring(0, 4).toLowerCase(java.util.Locale.ROOT), 5, PlanetRecipe.Life.NONE);
+            String id = recipe.id().dimension();
+            PlanetLevel level = (PlanetLevel) RuntimePlanets.make(server, recipe);
+            try {
+                var source = level.getChunkSource().getGenerator().getBiomeSource();
+                // A chunk of each region, all of it one region.
+                Map<Integer, ChunkPos> found = new java.util.HashMap<>();
+                for (int x = -40; x <= 40 && found.size() < 3; x++) for (int z = -40; z <= 40; z++) {
+                    int region = PlanetLevel.region(source, x * 4, z * 4);
+                    boolean whole = true;
+                    for (int i = 0; i < 16; i++) whole &= PlanetLevel.region(source, x * 4 + i % 4, z * 4 + i / 4) == region;
+                    int cx = x, cz = z;
+                    if (whole && Climates.vents(server, id).stream().noneMatch(v -> v[0] >> 4 == cx && v[1] >> 4 == cz)) found.putIfAbsent(region, new ChunkPos(x, z));
+                }
+                helper.assertTrue(found.size() == 3, look + " has three regions: " + found);
+                Map<Integer, BlockState[]> bare = new java.util.HashMap<>();
+                Map<Integer, String> airs = new java.util.HashMap<>();
+                found.forEach((r, at) -> {
+                    bare.put(r, blocks(level, at));
+                    airs.put(r, biome(level, at));
+                });
+                Climates.forTestsLevel(server, id, 3);
+                List<String> alive = new ArrayList<>();
+                found.forEach((r, at) -> {
+                    TerraChunks.forTestsTurn(level, at);
+                    BlockState[] now = blocks(level, at);
+                    int turned = differences(bare.get(r), now), green = count(now, Blocks.GRASS_BLOCK);
+                    helper.assertTrue(green > 60 && turned > 120, look + ", region " + r + ": " + turned + " blocks turned, " + green + " to grass");
+                    alive.add(biome(level, at));
+                });
+                helper.assertTrue(new java.util.HashSet<>(alive).size() == 3, "A living planet still has three regions: " + alive);
+                Climates.forTestsLevel(server, id, 0);
+                found.forEach((r, at) -> {
+                    TerraChunks.forTestsTurn(level, at);
+                    helper.assertTrue(differences(bare.get(r), blocks(level, at)) == 0 && biome(level, at).equals(airs.get(r)), look + ", region " + r + " is as it was");
+                });
+            } finally {
+                forget(server, recipe);
+            }
         }
         helper.succeed();
     }

@@ -15,13 +15,37 @@ import java.util.List;
  * @param set    stamps set at a place of their own, on top of the scattered ones: the landmark in sight of a pad
  * @param land   a rolled planet's plain ground, or {@code null} where the game's own noises draw it
  * @param dressing its ground's blocks, its rocks and its plants, or {@code null} for none
+ * @param regions its parts with ground and air of their own, the first that holds a spot winning; {@code dressing} is
+ *                everywhere else
  */
-public record TerrainScript(List<Layer> layers, List<Pad> pads, List<Set> set, Land land, Dressing dressing) {
+public record TerrainScript(List<Layer> layers, List<Pad> pads, List<Set> set, Land land, Dressing dressing, List<Region> regions) {
     public TerrainScript {
         layers = List.copyOf(layers);
         pads = List.copyOf(pads);
         set = List.copyOf(set);
+        regions = List.copyOf(regions);
+        if (dressing == null && !regions.isEmpty()) throw new IllegalArgumentException("Regions need ground to be regions of");
         for (Set s : set) if (s.layer() < 0 || s.layer() >= layers.size()) throw new IllegalArgumentException("A stamp is set from layer " + s.layer() + " of " + layers.size());
+    }
+
+    /** The same all over. */
+    public TerrainScript(List<Layer> layers, List<Pad> pads, List<Set> set, Land land, Dressing dressing) {
+        this(layers, pads, set, land, dressing, List.of());
+    }
+
+    /** Every block the ground of a planet with a dressing may show, by id: its own ground's, its regions' and its stamps'. */
+    public java.util.Set<String> groundBlocks() {
+        java.util.Set<String> out = new java.util.TreeSet<>();
+        if (dressing == null) return out;
+        for (Dressing d : Region.dressings(this)) {
+            out.addAll(List.of(d.top(), d.under(), d.bed(), d.steep()));
+            d.patches().forEach(p -> out.add(p.block()));
+            d.bands().forEach(b -> out.add(b.block()));
+        }
+        regions.forEach(r -> out.addAll(r.swaps().values()));
+        for (Layer l : layers) l.paints().forEach(p -> out.add(p.block()));
+        out.removeAll(List.of("", Dressing.BANDS));
+        return out;
     }
 
     /** Stamps and pads alone. */
