@@ -245,10 +245,9 @@ public final class RelicHunt {
                 return false;
             }
             held.shrink(1);
-            var change = Relations.gift(p.server, dev.primordia.core.faction.Side.town(town), Empire.side(empireId), Relics.giftWorth(e.trait()));
-            Notify.bar(p, Notify.Tone.NEWS, "voyage.relic.given", e.name(), change.delta(), change.after().meter());
-            if (change.delta() != 0) Talks.remember(p.server, town, empireId, "gift", change.delta());
-            if (change.delta() > 0) EmpireHails.feel(p.server, town, empireId, EmpireDeeds.RARE_GIFT);
+            // A relic is a rare gift, worth more to some temperaments than others; standing remembers it and it fades.
+            var felt = Standing.feel(p.server, town, empireId, EmpireDeeds.RARE_GIFT, Relics.giftWorth(e.trait()), p);
+            Notify.bar(p, Notify.Tone.NEWS, "voyage.relic.given", e.name(), felt.delta(), Empires.relation(p.server, town, empireId).meter());
             NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.GIFT_GIVEN, empireId));
             return true;
         }
@@ -259,6 +258,7 @@ public final class RelicHunt {
         int price = Relics.price(e.trait());
         held.shrink(1);
         Money.earn(p, price, dev.primordia.core.money.MoneyRules.RELIC_SOLD);
+        Standing.feel(p.server, town, empireId, EmpireDeeds.TRADE_DONE, 1, p);
         Notify.bar(p, Notify.Tone.NEWS, "voyage.relic.sold", Component.translatable("primordia.relic." + relic.get()), Money.text(price));
         return true;
     }
