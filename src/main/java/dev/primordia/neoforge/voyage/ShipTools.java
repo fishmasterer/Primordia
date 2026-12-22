@@ -60,9 +60,11 @@ import org.joml.Vector3f;
 import javax.annotation.Nullable;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -654,6 +656,15 @@ public final class ShipTools {
         if (e instanceof CreatureEntity c && c.groupOwner().isPresent()) return Sieges.fightable(server, e, p);
         if (e instanceof Enemy) return true;
         return Claims.may(p, e.level().dimension(), e.blockPosition(), ClaimAction.HURT_ANIMALS);
+    }
+
+    /** A ship left with nobody aboard is safe from other players while nobody of its owner's town is there to answer. */
+    static boolean spared(MinecraftServer server, ShipEntity ship, @Nullable Entity by) {
+        if (ship.owner() == null || by == null || playerBehind(server, by).isEmpty() || !ship.getPassengers().isEmpty() || !Rides.inside(ship).isEmpty()) return false;
+        Set<UUID> side = new HashSet<>();
+        RivalCities.townOf(server, ship.owner()).ifPresent(town -> side.addAll(RivalCities.members(server, town)));
+        side.add(ship.owner());
+        return !Climates.anyOnline(server, side);
     }
 
     /** The player something belongs to: themselves, a ship's or creature's owner, or the leader of a town's vehicle or folk. */

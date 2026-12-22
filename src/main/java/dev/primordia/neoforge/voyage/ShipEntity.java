@@ -1319,12 +1319,19 @@ public class ShipEntity extends LivingEntity {
         if (source.is(DamageTypeTags.IS_FALL) || source.is(DamageTypeTags.IS_DROWNING)
                 || source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) return false;
         if (source.getEntity() != null && hasPassenger(source.getEntity()) || crippled()) return false;
+        if (level() instanceof ServerLevel sl && ShipTools.spared(sl.getServer(), this, source.getEntity())) return false;
         // The Ward shield takes half off every hit, and the hull only mends once the fight has been quiet a while.
         amount = dev.primordia.core.voyage.VoidRules.afterWard(amount, wardUp() ? stats.shield() : 0);
         lastHit = tickCount;
         if (!super.hurt(source, amount)) return false;
         Rides.hit(this, amount / getMaxHealth());
         return true;
+    }
+
+    /** A player's ship under the world is brought home instead ({@link Tows#second}). */
+    @Override
+    protected void onBelowWorld() {
+        if (owner == null) super.onBelowWorld();
     }
 
     @Override

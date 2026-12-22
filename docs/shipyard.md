@@ -334,6 +334,8 @@ aboard is told once. It stays where it is with everyone and everything aboard: c
 - It can't fight: weapons, the Ward shield and every other tool are off, but the Lift beam still sets creatures down.
 - It flies at 40% of its speed, turns at 60%, and its drive takes twice as long. Energy still comes back.
 - Nothing hurts it further. Corsairs and empire ships leave it, and nobody else can board it or open it.
+- A ship with nobody aboard can't be hurt by other players while nobody of its owner's town is online (`ShipTools.spared`).
+- One that falls out of the bottom of a world is set down as a tow does it, without using the day's tow.
 - With a quarter of its hull back it is fit again (`ShipRules.stillCrippled`).
 - **Tow** (`Tows`): the pilot presses the ship power key (N) at the helm. After 60 seconds, called off with the same key, the ship and
   everyone aboard are set down on the town's pad, or at an outpost if one is nearer. It is free, once a game day for each ship,

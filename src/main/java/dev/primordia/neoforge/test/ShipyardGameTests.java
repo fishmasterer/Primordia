@@ -228,9 +228,36 @@ public final class ShipyardGameTests {
         dev.primordia.neoforge.voyage.ShipPowers.use(p);
         for (int i = 0; i < 61; i++) Voyage.forTestsSecond(y.level, s);
         helper.assertTrue(Voyage.forTestsBody(p).orElseThrow() == s, "One tow a day");
+        // Under the world it is brought home all the same.
+        s.setPos(s.getX(), y.level.getMinBuildHeight() - 20, s.getZ());
+        Voyage.forTestsSecond(y.level, s);
+        ShipEntity up = Voyage.forTestsBody(p).orElseThrow();
+        helper.assertTrue(up != s && up.distanceToSqr(y.pad.getCenter()) < 26 * 26, "Out of the void: " + up.position());
         // In the hangar and out again it is as it was.
         var r = Voyage.Data.get(p.server).ship(p.getUUID()).orElseThrow();
         helper.assertTrue(r.towed() >= 0 && Voyage.forTestsReload(p.server).ship(p.getUUID()).orElseThrow().equals(r), "All of it is saved: " + r);
+    }
+
+    /** A parked ship can't be hurt by another player while nobody of its owner's town is online, and can once somebody is. */
+    @GameTest(template = "floor", batch = "shipyard_crippled_away", timeoutTicks = 100, skyAccess = true)
+    public static void anEmptyShipIsSafeWhileItsTownIsAway(GameTestHelper helper) {
+        Yard y = new Yard(helper);
+        ServerPlayer stranger = TestPlayers.mock(helper);
+        try {
+            ShipEntity s = y.ship;
+            var hit = y.level.damageSources().playerAttack(stranger);
+            float full = s.getHealth();
+            var tag = s.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            tag.putUUID("Owner", UUID.randomUUID()); // someone who isn't there
+            s.load(tag);
+            helper.assertTrue(!s.hurt(hit, 1000) && s.getHealth() == full && !s.crippled(), "Nobody is there to answer");
+            tag.putUUID("Owner", y.p.getUUID());
+            s.load(tag);
+            helper.assertTrue(s.hurt(hit, 1000) && s.crippled(), "Its owner is");
+        } finally {
+            y.cleanUp();
+        }
+        helper.succeed();
     }
 
     /** An ally's post mends for nothing, one that only trades for pay, and one at war not at all. */

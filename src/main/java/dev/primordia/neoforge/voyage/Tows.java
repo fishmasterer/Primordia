@@ -10,6 +10,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -61,6 +62,10 @@ final class Tows {
 
     /** Once a second: counts down, and brings the ship in. */
     static void second(ServerLevel level, ShipEntity ship) {
+        if (ship.getY() < level.getMinBuildHeight() - 8) {
+            under(level, ship);
+            return;
+        }
         if (ship.tow <= 0) return;
         if (!ship.crippled()) {
             ship.tow = 0;
@@ -71,10 +76,18 @@ final class Tows {
                 for (Entity e : ship.getPassengers()) if (e instanceof ServerPlayer p) Notify.bar(p, Notify.Tone.NOTE, "voyage.tow.in", ship.tow);
             return;
         }
-        arrive(ship);
+        arrive(ship, true);
     }
 
-    private static boolean arrive(ShipEntity ship) {
+    /** A ship that has fallen out of a world is set down as a tow does it, which isn't the day's tow; with nowhere to go, back over the land. */
+    private static void under(ServerLevel level, ShipEntity ship) {
+        if (ship.owner() == null || to(ship).isPresent() && arrive(ship, false)) return;
+        int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, ship.getBlockX(), ship.getBlockZ());
+        ship.setDeltaMovement(Vec3.ZERO);
+        ship.teleportTo(ship.getX(), Math.max(top, 64) + 2, ship.getZ());
+    }
+
+    private static boolean arrive(ShipEntity ship, boolean asked) {
         MinecraftServer server = ship.getServer();
         Optional<Voyage.Site> site = to(ship);
         ServerLevel to = site.map(s -> Jumps.level(server, s.dim())).orElse(null);
@@ -85,7 +98,7 @@ final class Tows {
         }
         Docking.apart(ship);
         List<Entity> riders = List.copyOf(ship.getPassengers());
-        Voyage.Data.get(server).putShip(r.get().withTowed(WorldClock.day(server)));
+        if (asked) Voyage.Data.get(server).putShip(r.get().withTowed(WorldClock.day(server)));
         Vec3 at = Vec3.atBottomCenterOf(site.get().pos().above());
         to.getChunkAt(site.get().pos());
         Optional<ShipEntity> there = Jumps.carry(null, ship, to, at, ship.getYRot(), Float.NaN, 0);
