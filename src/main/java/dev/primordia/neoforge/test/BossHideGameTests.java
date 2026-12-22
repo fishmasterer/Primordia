@@ -172,6 +172,12 @@ public final class BossHideGameTests {
         var a = BossStuckGameTests.Arena.make(helper);
         // Left alone it would swipe first: claws come before the stomp every giant has.
         CreatureEntity giant = BossBrainGameTests.boss(a, Rank.GIANT, "primordia:arm_claw");
+        var claws = giant.genome().orElseThrow();
+        giant.setGenome(claws.withParts(claws.parts().stream().filter(part -> part.partId().equals("primordia:arm_claw")).toList()));
+        giant.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0); // a new body can walk again
+        giant.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+        giant.setHealth(1000);
+        helper.assertTrue(giant.fight().moves().equals(java.util.List.of(Kind.SNAP, Kind.DOUBLE_SWIPE)), "Setup: only light moves of its own, not " + giant.fight().moves());
         CreatureEntity foe = BossBrainGameTests.ally(a, a.player(0, 0, 20), 0, 12);
         helper.onEachTick(() -> {
             long t = helper.getTick();
@@ -183,11 +189,10 @@ public final class BossHideGameTests {
             }
             if (t == 260) foe.moveTo(giant.getX(), giant.getY(), giant.getZ() + 2.5);
             if (t < 260) helper.assertTrue(giant.brain().lastMove() == null, "Setup: it can reach nobody, but made a " + giant.brain().lastMove());
-        });
-        helper.succeedWhen(() -> {
-            helper.assertTrue(giant.brain().lastMove() != null, "No move yet");
-            helper.assertTrue(giant.brain().lastMove() == Kind.STOMP, "It swiped instead: " + giant.brain().lastMove());
-            a.done(giant, foe);
+            else if (giant.brain().lastMove() != null) { // its first move decides it
+                helper.assertTrue(giant.brain().lastMove() == Kind.STOMP, "It swiped instead: " + giant.brain().lastMove());
+                a.done(giant, foe);
+            }
         });
     }
 }
