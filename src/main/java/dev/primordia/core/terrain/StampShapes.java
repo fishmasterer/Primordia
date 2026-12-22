@@ -35,6 +35,11 @@ public final class StampShapes {
                 double foot = (1 - r) * (1 - r);
                 yield relief * (0.82 * core * core + 0.18 * foot);
             }
+            case STACK -> {
+                // A stout column: a rounded head about half its radius wide, sheer sides, a low flared foot.
+                double head = (1 - step(0.3, 0.72, r)) * (1 - 0.35 * r * r);
+                yield relief * (0.9 * head + 0.1 * (1 - r) * (1 - r));
+            }
             case MESA -> relief * (1 - step(0.78, 1.0, r));
             case DOME -> {
                 double k = 1 - r * r;
@@ -80,6 +85,7 @@ public final class StampShapes {
             case CRATER -> r < 0.55 ? spot(TerrainScript.Zone.FLOOR) : r < 0.9 ? spot(TerrainScript.Zone.WALL) : r < 1.12 ? spot(TerrainScript.Zone.RIM)
                     : new Spot(TerrainScript.Zone.SKIRT, 1 - (r - 1.12) / (kind.reach - 1.12));
             case SPIRE -> r < 0.5 ? spot(TerrainScript.Zone.TOP) : new Spot(TerrainScript.Zone.SKIRT, 1 - (r - 0.5) / 0.5);
+            case STACK -> r < 0.74 ? spot(TerrainScript.Zone.TOP) : new Spot(TerrainScript.Zone.SKIRT, 1 - (r - 0.74) / 0.26);
             case MESA -> r < 0.76 ? spot(TerrainScript.Zone.TOP) : spot(TerrainScript.Zone.SIDE);
             case DOME -> r < 0.6 ? spot(TerrainScript.Zone.TOP) : new Spot(TerrainScript.Zone.SKIRT, 1 - (r - 0.6) / 0.4);
             case PIT -> r < 0.62 ? spot(TerrainScript.Zone.FLOOR) : spot(TerrainScript.Zone.WALL);
