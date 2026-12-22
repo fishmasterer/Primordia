@@ -21,5 +21,8 @@
  "display": {
   "type": "primordia:glow",
   "power": 1
- }
+ },
+ "moves": [
+  "primordia:crunch"
+ ]
 }

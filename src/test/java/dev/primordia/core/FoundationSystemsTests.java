@@ -3,6 +3,9 @@ package dev.primordia.core;
 import dev.primordia.core.companion.BossHide;
 import dev.primordia.core.companion.BossHide.Body;
 import dev.primordia.core.companion.BossMoves;
+import dev.primordia.core.companion.BossPhases;
+import dev.primordia.core.companion.BossPhases.Plan;
+import dev.primordia.core.companion.BossPhases.Signature;
 import dev.primordia.core.companion.BossReach;
 import dev.primordia.core.companion.HealerRules;
 import dev.primordia.core.companion.EvadeRules;
@@ -64,6 +67,7 @@ public final class FoundationSystemsTests {
         bossHideTurnsHitsAway();
         bossAnswersPerchesAndLeashes();
         bossAnswersHealersAndTurtles();
+        bossFightsInPhases();
         System.out.println("Foundation systems tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -201,7 +205,38 @@ public final class FoundationSystemsTests {
         var owes = new BossMoves.Fight(swipes, -1, 1, true, F, false, 2, null, true, false, false);
         check("then a heavy move comes first", BossMoves.next(fight(swipes, -1, 1, true, false, 2, null), k -> true).move() == Kind.ROAR
                 && BossMoves.next(owes, k -> true).move() == Kind.CRUNCH);
-        check("unless it has none ready", BossMoves.next(owes, k -> k != Kind.CRUNCH).move() == Kind.ROAR);
+        check("a shove if its own are recharging", BossMoves.next(owes, k -> k != Kind.CRUNCH).move() == Kind.SHOVE);
+        check("which rests long enough to be the opening", BossHide.opens(Kind.SHOVE) && BossHide.rest(Body.PARTS, Kind.SHOVE) == 24);
+        check("unless it has none ready", BossMoves.next(owes, k -> k == Kind.ROAR).move() == Kind.ROAR);
+    }
+
+    static void bossFightsInPhases() {
+        check("a giant has two phases", BossPhases.phase(Plan.GIANT, 0.51) == 1 && BossPhases.phase(Plan.GIANT, 0.5) == 2 && BossPhases.phase(Plan.GIANT, 0.01) == 2);
+        check("an apex three", BossPhases.phase(Plan.APEX, 0.67) == 1 && BossPhases.phase(Plan.APEX, 0.66) == 2 && BossPhases.phase(Plan.APEX, 0.34) == 2
+                && BossPhases.phase(Plan.APEX, 0.33) == 3);
+        check("an alpha one", BossPhases.phase(Plan.ALPHA, 0.01) == 1 && BossPhases.phase(Plan.PLAIN, 0.01) == 1);
+        check("its roar warns for a second and a half, relaxed or not", MoveRules.duration(Kind.FURY, MoveRules.Phase.TELL, MoveRules.Tempo.BOSS, false) == 30
+                && MoveRules.duration(Kind.FURY, MoveRules.Phase.TELL, MoveRules.Tempo.BOSS, true) == 38);
+        check("and is red and harmless", BossPhases.red(Kind.FURY) && MoveRules.shape(Kind.FURY).damage() == 0);
+        check("only an apex chains, from its second phase", BossPhases.chains(Plan.APEX, 2) && !BossPhases.chains(Plan.APEX, 1) && !BossPhases.chains(Plan.GIANT, 2));
+        check("rests: longer by half after a chain, a quarter shorter at the end", BossPhases.rest(Plan.APEX, 2, 24, true) == 36 && BossPhases.rest(Plan.APEX, 2, 24, false) == 24
+                && BossPhases.rest(Plan.APEX, 3, 24, true) == 27 && BossPhases.rest(Plan.APEX, 3, 24, false) == BossPhases.SHORTEST_OPENING_TICKS
+                && BossPhases.rest(Plan.GIANT, 2, 40, false) == 40);
+        var all = List.of(Kind.SNAP, Kind.CRUNCH, Kind.STOMP, Kind.CHARGE, Kind.GORE_SWEEP);
+        boolean fair = true;
+        for (Kind first : all) for (boolean near : new boolean[] {true, false}) {
+            var c = BossMoves.chain(fight(all, -1, 3, near, false, near ? 2 : 8, first), first, k -> true);
+            fair &= c == null || c.move() != first && !(BossPhases.red(first) && BossPhases.red(c.move()));
+        }
+        check("a chain is two different moves with one red at most", fair);
+        check("and there is none with nothing else ready", BossMoves.chain(fight(all, -1, 1, true, false, 2, Kind.SNAP), Kind.SNAP, k -> false) == null);
+        check("a signature starts in reach, or from where its first move carries", Signature.RINGS_SWEEP.starts(all, true, 2) && !Signature.RINGS_SWEEP.starts(all, false, 5)
+                && Signature.CHARGES.starts(all, false, 14) && !Signature.CHARGES.starts(all, false, 15));
+        check("other apexes make their heaviest move twice", Signature.HEAVIEST.moves(all).equals(List.of(Kind.CRUNCH, Kind.CRUNCH))
+                && Signature.HEAVIEST.moves(List.of(Kind.SNAP, Kind.DOUBLE_SWIPE)).equals(List.of(Kind.CHARGE, Kind.CHARGE)));
+        check("every apex has a side its parts don't armour, or a hide of its own", everyApexHasAnOpenSide());
+        check("each player after the first makes it 60% tougher", BossPhases.toughness(0) == 0 && BossPhases.toughness(1) == 0
+                && Math.abs(BossPhases.toughness(3) - 1.2) < 1e-9);
     }
 
     private static boolean solid(String[] rows, int x, int z) {
@@ -229,6 +264,28 @@ public final class FoundationSystemsTests {
         check("someone on a column comes first, even twice running", c.why() == BossMoves.Why.PERCH && c.move() == Kind.QUAKE);
         check("but not while the quake recharges", BossMoves.next(perched, k -> k != Kind.QUAKE).move() != Kind.QUAKE);
         check("a giant's head stays down after a quake too", BossHide.rest(Body.GIANT, Kind.QUAKE) == 40);
+    }
+
+    private static boolean everyApexHasAnOpenSide() {
+        var data = java.nio.file.Path.of("src/main/resources/data/primordia");
+        try (var designs = java.nio.file.Files.list(data.resolve("apex"))) {
+            for (var design : designs.toList()) {
+                if (List.of("badlands.json", "snowy.json", "soul_sand.json").contains(design.getFileName().toString())) continue; // BossHide.Body
+                boolean front = false, rear = false;
+                var parts = java.util.regex.Pattern.compile("primordia:([a-z_]+)").matcher(java.nio.file.Files.readString(design));
+                while (parts.find()) {
+                    var part = data.resolve("parts/" + parts.group(1) + ".json");
+                    if (!java.nio.file.Files.exists(part)) continue; // its pattern, not a part
+                    String json = java.nio.file.Files.readString(part).replace(" ", "");
+                    front |= json.contains("\"guard\":\"front\"");
+                    rear |= json.contains("\"guard\":\"rear\"");
+                }
+                if (front && rear) return false;
+            }
+            return true;
+        } catch (java.io.IOException e) {
+            return false;
+        }
     }
 
     static void bossAnswersHealersAndTurtles() {

@@ -1,10 +1,12 @@
 package dev.primordia.neoforge.entity;
 
 import dev.primordia.core.companion.BossMoves;
+import dev.primordia.core.companion.BossPhases;
 import dev.primordia.core.companion.BossReach;
 import dev.primordia.core.companion.HealerRules;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
+import dev.primordia.core.companion.Shot;
 import dev.primordia.core.companion.ThreatRules;
 import dev.primordia.core.progress.StageGoals;
 import dev.primordia.neoforge.tidepool.TidePool;
@@ -30,18 +32,26 @@ import java.util.Map;
 public final class BossBrain {
     private static final int LOOK_TICKS = 2;
 
-    private record Shot(LivingEntity by, long at) {}
+    private record Hit(LivingEntity by, long at) {}
 
     private final CreatureEntity boss;
-    private final Deque<Shot> shots = new ArrayDeque<>();
+    private final Deque<Hit> shots = new ArrayDeque<>();
     /** Whoever braced its hits lately, and the one whose guard it is about to break. */
     private final Map<LivingEntity, HealerRules.Counter> guards = new HashMap<>();
     @Nullable private LivingEntity turtle;
     private long turtleUntil;
     @Nullable private Kind last;
     @Nullable private BossMoves.Why why;
+    private int made;
     private boolean moving;
     private long restUntil, answerAt;
+    /** What is left of the signature it is making, and whether it is making one. */
+    private final Deque<Kind> signature = new ArrayDeque<>();
+    private boolean signing;
+    private long signatureAt;
+    /** The move running is the second of a chain, and the rest the first one would have had. */
+    private boolean chained;
+    private int owedRest;
 
     BossBrain(CreatureEntity boss) { this.boss = boss; }
 
@@ -53,10 +63,13 @@ public final class BossBrain {
 
     @Nullable public BossMoves.Why lastWhy() { return why; }
 
+    /** How many moves it has started. */
+    public int made() { return made; }
+
     /** A blow landed on it. */
     void struck(DamageSource source, LivingEntity by) {
         if (!source.is(DamageTypeTags.IS_PROJECTILE) || by.distanceTo(boss) <= BossMoves.SHOT_FROM) return;
-        if (shots.stream().noneMatch(s -> s.by == by && now() - s.at < BossMoves.SAME_SHOT_TICKS)) shots.addLast(new Shot(by, now()));
+        if (shots.stream().noneMatch(s -> s.by == by && now() - s.at < BossMoves.SAME_SHOT_TICKS)) shots.addLast(new Hit(by, now()));
     }
 
     /** A new target: it turns its head and snorts, and only then acts. */
@@ -78,12 +91,18 @@ public final class BossBrain {
             return;
         }
         if (moving) {
-            moving = false;
+            moving = signing = chained = false;
+            signature.clear();
             boss.healerMark().moveOver();
             restUntil = Math.max(restUntil, now() + BossMoves.REST_TICKS);
         }
         // A target out of reach comes first, and is BossUnstick's to deal with: nothing else starts during its leap.
         if (now() < restUntil || !Ticks.every(boss, LOOK_TICKS) || boss.bossUnstick().leaping() || combat.pinned() || boss.moves().isLunging()) return;
+        if (boss.phase().due()) {
+            begun(BossMoves.Why.PHASE, Kind.FURY);
+            boss.phase().roar();
+            return;
+        }
         LivingEntity t = boss.getTarget();
         if (t == null || !t.isAlive() || !boss.canAttack(t)) return;
         if (boss.healerMark().holds(t)) return;
@@ -95,14 +114,11 @@ public final class BossBrain {
         }
         if (boss.moves().takesOff(t)) return;
         LivingEntity shooter = shooter(), behind = boss.partMoves().lurker();
-        List<Kind> moves = moves();
-        var look = new BossMoves.Fight(moves, shooter == null ? -1 : shooter.distanceTo(boss), crowd(t),
-                inReach(t),
-                MoveRules.zone(boss.getYRot(), t.getX() - boss.getX(), t.getZ() - boss.getZ()), behind != null, boss.distanceTo(t), last, boss.weakness().owesOpening(), perched(t), inReach(t) && t == turtle && now() < turtleUntil);
+        var look = look(t, shooter, behind, perched(t), inReach(t) && t == turtle && now() < turtleUntil);
+        if (shooter == null && !look.perched() && !look.turtle() && signs(t)) return;
         var choice = BossMoves.next(look, k -> ready(k, shooter == null ? t : shooter));
         if (choice == null) return;
-        LivingEntity at = choice.why() == BossMoves.Why.SHOOTER ? shooter
-                : choice.why() == BossMoves.Why.TARGET && choice.move() == Kind.TAIL_SLAM && behind != null ? behind : t;
+        LivingEntity at = choice.why() == BossMoves.Why.SHOOTER ? shooter : aimOf(choice, t, behind);
         if (!combat.slotFree(at)) return;
         if (choice.why() == BossMoves.Why.SHOOTER) {
             answerAt = now() + BossMoves.ANSWER_EVERY_TICKS;
@@ -112,11 +128,94 @@ public final class BossBrain {
         make(choice.why(), choice.move(), at);
     }
 
+    private BossMoves.Fight look(LivingEntity t, @Nullable LivingEntity shooter, @Nullable LivingEntity behind, boolean perched, boolean turtle) {
+        return new BossMoves.Fight(moves(), shooter == null ? -1 : shooter.distanceTo(boss), crowd(t), inReach(t),
+                MoveRules.zone(boss.getYRot(), t.getX() - boss.getX(), t.getZ() - boss.getZ()), behind != null, boss.distanceTo(t), last,
+                boss.weakness().owesOpening(), perched, turtle);
+    }
+
+    private static LivingEntity aimOf(BossMoves.Choice c, LivingEntity t, @Nullable LivingEntity behind) {
+        return c.why() == BossMoves.Why.TARGET && c.move() == Kind.TAIL_SLAM && behind != null ? behind : t;
+    }
+
+    // ---- phases ---------------------------------------------------------------------------------------------
+
+    /** Starts its signature at {@code t}, if it is in its last phase and it is time for one. */
+    private boolean signs(LivingEntity t) {
+        if (boss.phase().plan() != BossPhases.Plan.APEX || boss.phase().now() < 3 || now() < signatureAt) return false;
+        var s = boss.phase().signature();
+        List<Kind> body = boss.fight().moves();
+        if (!s.starts(body, inReach(t), boss.distanceTo(t)) || !boss.onGround() || boss.bossUnstick().stuck() || !boss.getSensing().hasLineOfSight(t)
+                || boss.threat().dueABreak(t) || !boss.combat().slotFree(t)) return false;
+        signatureAt = now() + BossPhases.SIGNATURE_EVERY_TICKS;
+        signing = true;
+        signature.addAll(s.moves(body));
+        sign(t);
+        return true;
+    }
+
+    private void sign(LivingEntity t) {
+        Kind k = signature.removeFirst();
+        begun(BossMoves.Why.SIGNATURE, k);
+        boss.threat().aimed(k, t);
+        switch (k) {
+            case QUILL_FAN -> boss.moves().fan(t);
+            case POUNCE -> boss.startPounce(boss.phase().signature() == BossPhases.Signature.HOWL_LEAP);
+            default -> start(k, t, false);
+        }
+    }
+
+    /** A move is over: whether it goes straight into the next one of its chain or signature, instead of resting. */
+    boolean carriesOn() {
+        if (!runs()) return false;
+        LivingEntity t = boss.getTarget();
+        boolean there = t != null && t.isAlive() && boss.canAttack(t) && boss.getSensing().hasLineOfSight(t);
+        if (signing) {
+            if (signature.isEmpty() || !there || boss.distanceTo(t) > BossPhases.SIGNATURE_RANGE) return false;
+            sign(t);
+            return boss.combat().phase() == MoveRules.Phase.TELL;
+        }
+        if (!there || chained || why != BossMoves.Why.TARGET && why != BossMoves.Why.CROWD
+                || boss.phase().due() || !BossPhases.chains(boss.phase().plan(), boss.phase().now())) return false;
+        Kind first = last;
+        LivingEntity behind = boss.partMoves().lurker();
+        var choice = BossMoves.chain(look(t, null, behind, false, false), first, k -> ready(k, t));
+        if (choice == null) return false;
+        LivingEntity at = aimOf(choice, t, behind);
+        if (!boss.combat().slotFree(at) || Shot.isShot(choice.move()) && !boss.combat().shotFree(at)) return false;
+        owedRest = boss.weakness().rest(first);
+        chained = true;
+        boss.combat().cancel();
+        make(choice.why(), choice.move(), at);
+        return boss.combat().phase() == MoveRules.Phase.TELL;
+    }
+
+    /** Ticks it rests after {@code k}, the last move it made in a row. */
+    int rest(Kind k) {
+        int rest = boss.weakness().rest(k);
+        if (!runs()) return rest;
+        if (signing) return BossPhases.SIGNATURE_REST_TICKS;
+        return BossPhases.rest(boss.phase().plan(), boss.phase().now(), chained ? Math.max(owedRest, rest) : rest, chained);
+    }
+
+    /** Whether the stomp it is making lands a second ring. */
+    boolean secondRing() {
+        return runs() && (boss.isGiant() ? boss.phase().now() >= 2 : signing && boss.phase().signature() == BossPhases.Signature.RINGS_SWEEP);
+    }
+
+    /** Whether it answers shooters with earth. */
+    boolean throwsEarth() { return runs() && boss.isGiant() && boss.phase().now() >= 2; }
+
     private void make(BossMoves.Why because, Kind move, LivingEntity at) {
-        last = move;
-        why = because;
+        begun(because, move);
         boss.threat().aimed(move, at);
         start(move, at, because == BossMoves.Why.SHOOTER || because == BossMoves.Why.HEALER);
+    }
+
+    private void begun(BossMoves.Why because, Kind move) {
+        last = move;
+        why = because;
+        made++;
     }
 
     private boolean inReach(LivingEntity t) {
@@ -135,10 +234,11 @@ public final class BossBrain {
     private void start(Kind k, LivingEntity at, boolean answer) {
         switch (k) {
             case CHARGE -> boss.startCharge(at, answer ? (int) Math.ceil(boss.distanceTo(at) / MoveRules.CHARGE_RUN_SPEED) : StageGoals.CHARGE_TICKS);
-            case POUNCE -> boss.startPounce();
+            case POUNCE -> boss.startPounce(false);
             case SPIT, QUILL_FAN, ACID_LOB -> boss.moves().shoot(at); // takes the shot token: shots at one target take turns
             case ROAR, LUNGE -> boss.moves().start(k, at);
             case SNAP -> boss.partMoves().snapAt(at);
+            case EARTH -> boss.partMoves().throwEarth(at);
             default -> boss.partMoves().start(k, at);
         }
     }
@@ -153,9 +253,10 @@ public final class BossBrain {
         List<Kind> body = boss.fight().moves();
         // Its rank gives an apex the charge and a giant the stomp, whatever its parts.
         Kind own = boss.isApex() ? Kind.CHARGE : boss.isGiant() ? Kind.STOMP : null;
-        if (own == null || body.contains(own)) return body;
+        if (own == null || body.contains(own) && !throwsEarth()) return body;
         var all = new ArrayList<>(body);
-        all.add(own);
+        if (!all.contains(own)) all.add(own);
+        if (throwsEarth()) all.add(Kind.EARTH);
         return all;
     }
 
@@ -169,6 +270,7 @@ public final class BossBrain {
             case POUNCE -> way && boss.pounceReady(t);
             case LUNGE -> way && boss.moves().ready(k, t);
             case SPIT, QUILL_FAN, ACID_LOB, ROAR -> boss.moves().ready(k, t);
+            case EARTH -> boss.partMoves().ready(k) && boss.combat().shotFree(t);
             default -> boss.partMoves().ready(k);
         };
     }

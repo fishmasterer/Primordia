@@ -53,6 +53,18 @@ public final class HerdLives {
         return n;
     }
 
+    /** An alpha losing a fight calls: the grown ones of its herd who hear it come for {@code foe}. */
+    public static void calledBy(CreatureEntity alpha, LivingEntity foe, double range) {
+        dev.primordia.neoforge.voice.Voices.say(alpha, dev.primordia.core.voice.Voice.Utterance.CALL);
+        if (!inHerd(alpha)) return;
+        for (CreatureEntity m : FoodChains.herd(alpha, range)) {
+            if (m == alpha || m.isBaby() || m.isDowned() || !m.canAttack(foe)) continue;
+            if (foe instanceof ServerPlayer p) m.provoke(p);
+            m.setAwakeUntil(m.level().getGameTime() + dev.primordia.core.wild.spawn.HerdRhythm.CALM_TICKS);
+            m.setTarget(foe);
+        }
+    }
+
     /** A herd's alpha died: the herd scatters from whoever killed it, and its strongest grown member is next in line. */
     public static void alphaFell(CreatureEntity alpha, @Nullable LivingEntity killer) {
         if (!alpha.isAlpha() || !HerdRhythmGoal.livesFree(alpha) || HerdRhythmGoal.herdKey(alpha) == null) return;
