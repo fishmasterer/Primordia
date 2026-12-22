@@ -305,6 +305,7 @@ public final class Social {
         Evolution.set(p, Evolution.get(p).addActs(3, 0));
         dev.primordia.neoforge.progress.Goals.followLean(p);
         dev.primordia.neoforge.data.Journals.befriended(p, species(c), c.getName().getString());
+        dev.primordia.neoforge.nest.NestUpgrades.befriended(p, c);
         dev.primordia.neoforge.progress.StudyLadders.reach(p, species(c), c.getName().getString(), dev.primordia.core.progress.StudyLadder.Rung.IMPRESS);
         dev.primordia.neoforge.progress.LoopGoals.checkMilestone(p, c);
         // Impressed, it may shed a piece for you on the spot (creature loot, step 2).
@@ -326,6 +327,7 @@ public final class Social {
         Evolution.set(p, Evolution.get(p).addActs(3, 0));
         dev.primordia.neoforge.progress.Goals.followLean(p);
         dev.primordia.neoforge.data.Journals.befriended(p, species(c), c.getName().getString());
+        dev.primordia.neoforge.nest.NestUpgrades.befriended(p, c);
         dev.primordia.neoforge.progress.StudyLadders.reach(p, species(c), c.getName().getString(), dev.primordia.core.progress.StudyLadder.Rung.IMPRESS);
         dev.primordia.neoforge.progress.LoopGoals.checkMilestone(p, c);
     }

@@ -536,8 +536,6 @@ public final class NestWorkGameTests {
         helper.getLevel().setDayTime(MORNING + DayRoutine.DAY);
         NestDawnPay.pass(p.server);
         helper.assertTrue(yard.thriving() && before == 1 && dev.primordia.neoforge.nest.NestCare.speed(c) == 1.25, "Thriving at the next dawn, and faster");
-        var goals = dev.primordia.neoforge.nest.NestUpgrades.goals(p, nest);
-        helper.assertTrue(goals.stream().anyMatch(g -> g.key().equals("thrive") && g.have() == 1), "One dawn counted: " + goals);
         helper.assertTrue(NestDawn.made(java.util.List.of(), yard.land(), 1, 1.25).isEmpty(), "Nothing from nobody");
         helper.getLevel().setDayTime(MORNING);
         helper.succeed();
@@ -561,13 +559,17 @@ public final class NestWorkGameTests {
         helper.succeed();
     }
 
-    /** What a Nest does counts for its goals: a finished building, a raid held off, an egg hatched in its ground. */
+    /** What counts for a Nest's goals: its owner's deeds as a creature, a raid held off, an egg hatched in its ground. */
     @GameTest(template = "floor", batch = "nestneeds_deeds")
     public static void deedsCountTowardsLevels(GameTestHelper helper) {
         NestBlockEntity nest = nest(helper, 3);
         ServerPlayer p = owner;
         CreatureEntity c = resident(helper, nest, p, Roles.BUILDER);
-        dev.primordia.neoforge.nest.NestCare.built(c);
+        var first = dev.primordia.neoforge.nest.NestUpgrades.goals(p, nest);
+        helper.assertTrue(first.stream().noneMatch(dev.primordia.core.nest.NestGrowth.Goal::met), "Nothing done yet: " + first);
+        BlockPos fossil = helper.absolutePos(new BlockPos(6, 1, 6));
+        for (int i = 0; i < 3; i++) dev.primordia.neoforge.progress.Progression.openFossil(p, helper.getLevel(), fossil);
+        dev.primordia.neoforge.data.Journals.tally(p, dev.primordia.core.journal.JournalExtras.MIGRATIONS);
         nest.yard().set(NestDawn.Land.UNSEEN, NestWork.mealDay(MORNING));
         var raid = dev.primordia.neoforge.nest.Raids.start(p, nest, "test:raider", "Raider", c.genome().orElseThrow(), 0);
         dev.primordia.neoforge.nest.Raids.tickAll(p.server);
@@ -576,7 +578,7 @@ public final class NestWorkGameTests {
         helper.assertTrue(raid.outcome == dev.primordia.neoforge.nest.Raids.Outcome.CALMED, "Outcome " + raid.outcome);
         for (CreatureEntity r : raid.raiders) r.discard();
         var goals = dev.primordia.neoforge.nest.NestUpgrades.goals(p, nest);
-        helper.assertTrue(goals.stream().filter(g -> !g.key().equals("thrive")).allMatch(dev.primordia.core.nest.NestGrowth.Goal::met), "Built and held off: " + goals);
+        helper.assertTrue(goals.stream().allMatch(dev.primordia.core.nest.NestGrowth.Goal::met), "Dug, moved and held off: " + goals);
         helper.getLevel().setDayTime(MORNING + DayRoutine.DAY);
         NestDawnPay.pass(p.server);
         helper.assertTrue(nest.yard().raidMorning().equals(dev.primordia.neoforge.nest.NestYard.HELD), "Told next morning");
@@ -587,6 +589,33 @@ public final class NestWorkGameTests {
         helper.assertTrue(dev.primordia.neoforge.nest.NestUpgrades.goals(p, nest).stream().anyMatch(g -> g.key().equals("hatch") && g.met()), "One hatched here counts");
         helper.getLevel().setDayTime(MORNING);
         helper.succeed();
+    }
+
+    /** Befriending counts at once: how many, of how many species, and one born to a role. */
+    @GameTest(template = "floor", batch = "nestneeds_friends")
+    public static void friendsCountTowardsLevels(GameTestHelper helper) {
+        NestBlockEntity nest = nest(helper, 1);
+        ServerPlayer p = owner;
+        for (String kind : new String[]{"test:a", "test:a", "test:b"}) dev.primordia.neoforge.data.Journals.befriended(p, kind, kind);
+        dev.primordia.neoforge.data.Journals.met(p, "test:c", "C");
+        helper.assertTrue(goal(p, nest, "befriend").met() && goal(p, nest, "meet").met(), "Two friends, three species met");
+        nest.setNestLevel(2);
+        helper.assertTrue(goal(p, nest, "kinds").met() && !goal(p, nest, "alpha").met(), "Two kinds of friend, no alpha yet");
+        dev.primordia.neoforge.data.Journals.note(p, dev.primordia.core.journal.Chronicle.Kind.BEAST, "Old Tusk", "alpha");
+        helper.assertTrue(goal(p, nest, "alpha").met(), "An alpha in the Chronicle counts, whenever it was");
+        nest.setNestLevel(4);
+        CreatureEntity c = pack(helper, p, Roles.BUILDER);
+        c.work.setDays(java.util.Map.of());
+        boolean born = Jobs.rate(c.genome().orElseThrow()).values().stream().anyMatch(r -> r.pips() >= 3);
+        helper.assertTrue(goal(p, nest, "born").met() == born, "A friend born to a role counts");
+        dev.primordia.neoforge.data.Journals.tally(p, dev.primordia.core.journal.JournalExtras.BORN_FRIENDS);
+        helper.assertTrue(goal(p, nest, "born").met(), "And is remembered after it has gone");
+        c.discard();
+        helper.succeed();
+    }
+
+    private static dev.primordia.core.nest.NestGrowth.Goal goal(ServerPlayer p, NestBlockEntity nest, String key) {
+        return dev.primordia.neoforge.nest.NestUpgrades.goals(p, nest).stream().filter(g -> g.key().equals(key)).findFirst().orElseThrow();
     }
 
     /** The block wears its level, and a Nest whose block fell behind catches up; it stays its owner's Nest throughout. */

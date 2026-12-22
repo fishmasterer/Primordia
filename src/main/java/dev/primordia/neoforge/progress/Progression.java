@@ -305,5 +305,6 @@ public final class Progression {
         }
         Goals.maybeLairMap(player, level, pos);
         DailyInstincts.record(player, dev.primordia.core.progress.Instincts.Kind.FOSSIL);
+        dev.primordia.neoforge.data.Journals.tally(player, dev.primordia.core.journal.JournalExtras.FOSSILS);
     }
 }

@@ -81,8 +81,10 @@ https://claude.ai/artifact/BYR5hSsrvKFkVpKR7vAvM6). Built in steps; this file gr
 - All met at dawn, before the meal: the Nest is Thriving that day and work goes a quarter faster, both the real work
   (`NestCare.speed`) and the dawn pay. Falling short costs only that. Beds of an unloaded Nest are those last seen.
 - `core/nest/NestGrowth` holds the goals before each level; the cost stays in `NestLevels`. A Nest keeps its level.
-  Deeds are counted in `NestYard` whatever the level, so what was done early counts. A camp has no goals.
-- `NestCare` counts a plan finished by the Nest's Builder, a raid that got nothing, and an egg that hatched in the
+  Most goals are the owner's own deeds as a creature, read from the journal (`NestUpgrades.deeds`): friends, species
+  met, alphas in the Chronicle, and the tallies `fossils`, `migrations` and `born_friends`. At most one goal a level is
+  the home's, counted in `NestYard`. What was done early counts. A camp has no goals.
+- `NestCare` counts a raid that got nothing, and an egg that hatched in the
   ground. `NestYard.raid` becomes `raidMorning` at dawn, for the Nest tab.
 - The Nest block has a `level` state, kept in step by its block entity, for its five looks
   (`tools/art/make_nest_looks.py`, which also draws them side by side). `client/NestRing` reads the ground's size from it
