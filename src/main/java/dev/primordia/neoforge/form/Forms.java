@@ -285,7 +285,8 @@ public final class Forms {
                 new AttributeModifier(id("health"), clamp(s.health() + growth, 8, 60) - 20, AttributeModifier.Operation.ADD_VALUE));
         modifier(p, Attributes.MOVEMENT_SPEED, "speed", clamp(s.speed() * fit.speedMultiplier() / 0.22 - 1, -0.4, 0.6), AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
         applyGear(p, s);
-        modifier(p, Attributes.JUMP_STRENGTH, "jump", clamp(s.jump() + fit.jumpBonus() - 0.42, -0.1, 0.5), AttributeModifier.Operation.ADD_VALUE);
+        double jumpAdd = clamp(s.jump() + fit.jumpBonus() - CompanionRules.VANILLA_JUMP, -0.1, 0.5);
+        modifier(p, Attributes.JUMP_STRENGTH, "jump", jumpAdd, AttributeModifier.Operation.ADD_VALUE);
         modifier(p, Attributes.SCALE, "scale", fit.height() / 1.8 - 1, AttributeModifier.Operation.ADD_VALUE);
         modifier(p, Attributes.STEP_HEIGHT, "step", CompanionRules.stepHeight(fit.legReach()) - 0.6, AttributeModifier.Operation.ADD_VALUE);
         // Size in a fight: big bodies reach further, push harder and resist pushes (see CombatRules).
@@ -295,7 +296,9 @@ public final class Forms {
         modifier(p, Attributes.ATTACK_KNOCKBACK, "kb", CombatRules.attackKnockback(scale), AttributeModifier.Operation.ADD_VALUE);
         boolean swim = profile.abilities().contains(Abilities.SWIM), glide = profile.abilities().contains(Abilities.GLIDE);
         if (swim) modifier(p, Attributes.WATER_MOVEMENT_EFFICIENCY, "swim", 1.0, AttributeModifier.Operation.ADD_VALUE); else remove(p, "swim");
-        if (glide) modifier(p, Attributes.SAFE_FALL_DISTANCE, "safe_fall", 64, AttributeModifier.Operation.ADD_VALUE); else remove(p, "safe_fall");
+        // Gliders fall safely from far up; everyone else may drop as far as their own jump climbs higher than a player's.
+        double safeFall = glide ? 64 : CompanionRules.safeFallBonus(CompanionRules.VANILLA_JUMP + jumpAdd);
+        if (safeFall > 0) modifier(p, Attributes.SAFE_FALL_DISTANCE, "safe_fall", safeFall, AttributeModifier.Operation.ADD_VALUE); else remove(p, "safe_fall");
         if (p.getHealth() > p.getMaxHealth()) p.setHealth(p.getMaxHealth());
     }
 

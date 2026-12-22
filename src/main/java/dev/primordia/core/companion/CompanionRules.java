@@ -127,6 +127,21 @@ public final class CompanionRules {
         return worldLegReach >= LONG_LEG ? 1.0 : 0.6;
     }
 
+    /** Vanilla's jump strength: a player's jump climbs about 1.25 blocks. */
+    public static final double VANILLA_JUMP = 0.42;
+
+    /** How high a jump of this strength climbs, in blocks, following vanilla's per-tick gravity and drag. */
+    public static double jumpPeak(double jumpStrength) {
+        double y = 0, v = jumpStrength;
+        while (v > 0) { y += v; v = (v - 0.08) * 0.98; }
+        return y;
+    }
+
+    /** Extra safe fall distance for a body that jumps higher than a player, so landing a jump never hurts. */
+    public static double safeFallBonus(double jumpStrength) {
+        return Math.max(0, jumpPeak(jumpStrength) - jumpPeak(VANILLA_JUMP));
+    }
+
     // ---- co-op ------------------------------------------------------------------------------------------
 
     /** A companion that would die is knocked down for this long; feeding it in time revives it. */
