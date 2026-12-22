@@ -14,11 +14,16 @@ import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
  * already winding up on the same player or pack creature, the rest circle at a few blocks and wait their turn.
  */
 public class WindupMeleeGoal extends MeleeAttackGoal {
+    /** A path that ends this close to its target, blocks between the two bodies, is as good as there. */
+    private static final double LAST_STEP = 1.5;
+
     private final CreatureEntity creature;
+    private final double speed;
 
     public WindupMeleeGoal(CreatureEntity creature, double speed, boolean followEvenIfNotSeen) {
         super(creature, speed, followEvenIfNotSeen);
         this.creature = creature;
+        this.speed = speed;
     }
 
     @Override
@@ -32,6 +37,18 @@ public class WindupMeleeGoal extends MeleeAttackGoal {
         }
         if (t != null && !holdsFront() && goRound(t)) return;
         super.tick();
+        if (t != null) lastStep(t);
+    }
+
+    /**
+     * A wide body counts its path as walked up to half its width early, which can leave a target that stands still just
+     * out of reach for good: it takes the last step straight at it.
+     */
+    private void lastStep(LivingEntity t) {
+        if (!mob.getNavigation().isDone() || mob.isWithinMeleeAttackRange(t) || Math.abs(t.getY() - mob.getY()) > mob.maxUpStep()
+                || !mob.getSensing().hasLineOfSight(t)) return;
+        double gap = t.position().subtract(mob.position()).horizontalDistance() - (t.getBbWidth() + mob.getBbWidth()) / 2;
+        if (gap <= LAST_STEP) mob.getMoveControl().setWantedPosition(t.getX(), t.getY(), t.getZ(), speed);
     }
 
     /** A Bruiser stays in a boss's face, between it and its owner. */

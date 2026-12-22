@@ -127,6 +127,8 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> WINDED = register("combat.winded");
     /** Creature staggers. */
     public static final DeferredHolder<SoundEvent, SoundEvent> STAGGER = register("combat.stagger");
+    /** Creature catches its breath. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BOSS_SPENT = register("combat.spent");
     /** Creature leaps. */
     public static final DeferredHolder<SoundEvent, SoundEvent> LEAP = register("move.leap");
     /** Creature spits. */
