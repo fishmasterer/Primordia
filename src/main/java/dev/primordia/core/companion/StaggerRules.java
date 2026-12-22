@@ -16,6 +16,8 @@ public final class StaggerRules {
     public static final double CAPACITY_SHARE = 0.25;
     /** The same for a giant or an apex: its armour lets so little through that a quarter filled every few seconds. */
     public static final double HIDE_CAPACITY_SHARE = 0.75;
+    /** The same for a champion, which has neither an alpha's herd nor a giant's hide. */
+    public static final double CHAMPION_CAPACITY_SHARE = 0.5;
     /** Soft and open hits fill it this many times faster. */
     public static final double WEAK_SPOT_FACTOR = 2;
     /** A Roar in range fills this share of the bar. */
@@ -35,6 +37,8 @@ public final class StaggerRules {
     public static double capacity(double maxHealth, StageGoals.Rank rank) {
         return Math.max(1, maxHealth * (rank == StageGoals.Rank.GIANT || rank == StageGoals.Rank.APEX ? HIDE_CAPACITY_SHARE : CAPACITY_SHARE));
     }
+
+    public static double championCapacity(double maxHealth) { return Math.max(1, maxHealth * CHAMPION_CAPACITY_SHARE); }
 
     /** How much a hit of {@code damage} fills the bar. */
     public static double fill(double damage, MoveRules.HitKind hit) {

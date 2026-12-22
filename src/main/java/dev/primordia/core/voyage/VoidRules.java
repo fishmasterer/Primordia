@@ -11,7 +11,7 @@ import java.util.Random;
  * Pure: the game layer rolls these with the world's random and acts on the answers.
  *
  * <p>Within the anti-grind contract: nothing here repeats on a timer you must answer, nothing is lost for good (a
- * wrecked ship is remade at the pad for half), home is never raided, and a Landing Beacon is always safe ground.
+ * ship is crippled, never destroyed), home is never raided, and a Landing Beacon is always safe ground.
  */
 public final class VoidRules {
     private VoidRules() {}

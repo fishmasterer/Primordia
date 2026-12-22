@@ -39,7 +39,7 @@ final class PlaceGoal extends Goal {
             return false;
         }
         Place place = c.packFight().place();
-        LivingEntity owner = c.getOwner();
+        LivingEntity owner = c.packFight().leader();
         if (DryFeet.keeps(c, boss) && place != Place.RANGE) {
             placed = false;
             return place == Place.FAR || c.isInWater() || !c.isWithinMeleeAttackRange(boss); // out of the water first
@@ -95,7 +95,7 @@ final class PlaceGoal extends Goal {
     }
 
     private Vec3 spot(CreatureEntity boss) {
-        LivingEntity owner = c.getOwner();
+        LivingEntity owner = c.packFight().leader();
         double dx = c.getX() - boss.getX(), dz = c.getZ() - boss.getZ(), edges = (boss.getBbWidth() + c.getBbWidth()) / 2;
         double[] at = switch (c.packFight().place()) {
             case FRONT -> PackPlaces.front(owner.getX() - boss.getX(), owner.getZ() - boss.getZ(), edges + 0.8);
@@ -110,7 +110,7 @@ final class PlaceGoal extends Goal {
 
     /** The most hurt of its owner and the packmates falling back, if any is hurt. */
     private LivingEntity hurt() {
-        LivingEntity owner = c.getOwner();
+        LivingEntity owner = c.packFight().leader();
         return c.level().getEntitiesOfClass(LivingEntity.class, owner.getBoundingBox().inflate(FieldSkills.REACH),
                         e -> e.isAlive() && e.getHealth() < e.getMaxHealth() && (e == owner
                                 || e != c && e instanceof CreatureEntity m && !m.isDowned() && m.packFight().fallingBack() && m.getOwner() == owner))

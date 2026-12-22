@@ -197,6 +197,15 @@ public final class Talks {
                 Relation r = Relations.get(server, a, Empire.side(x.getKey()));
                 if (r.stance() == Stance.NEUTRAL) declares(server, t.id(), x.getKey(), x.getValue(), r); // warns; war itself waits for a meeting
             }
+        }
+        pleas(server, events);
+    }
+
+    /** An empire attacked by another asks its friends of each town with someone on to stand with it. */
+    static void pleas(MinecraftServer server, List<EmpirePolitics.Event> events) {
+        for (Town t : TownSavedData.get(server).all()) {
+            if (EmpireHails.online(server, t.id()).isEmpty()) continue;
+            Side a = Side.town(t.id());
             for (EmpirePolitics.Event ev : events) {
                 if (ev.kind() != EmpirePolitics.Kind.WAR || Empires.get(ev.b()).isEmpty() || Empires.get(ev.a()).isEmpty()) continue;
                 if (!Relations.ledger(server).known(a, Empire.side(ev.b()))) continue;
@@ -365,6 +374,7 @@ public final class Talks {
                     if (r.getInt("By") != 0) rows.add(r);
                 }
                 out.putInt("Gifts", (int) Math.round(e.temperament().gifts() * 100));
+                out.put("Mind", EmpireMinds.describe(server, empireId)); // its quirk, arms, strength and wealth
             }
             case "neighbours" -> {
                 Set<String> pairs = EmpireLand.neighbours(g, EmpireRealms.realms(server), EmpireRealms.land(server));

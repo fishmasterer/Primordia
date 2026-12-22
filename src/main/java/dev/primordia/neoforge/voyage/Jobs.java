@@ -132,7 +132,7 @@ public final class Jobs {
         List<EmpireJob> favours = Empires.get(giver).map(Empire::favours).orElse(List.of());
         if (b.done < favours.size()) { // the written ones first, one at a time
             if (b.open.isEmpty()) {
-                b.open.add(started(server, town, favours.get(b.done)));
+                b.open.add(started(server, town, giver, favours.get(b.done)));
                 b.serial++;
                 d.setDirty();
             }
@@ -145,13 +145,14 @@ public final class Jobs {
             Optional<EmpireJob> next = EmpireJob.next(seed, b.serial, choices, b.open);
             if (next.isEmpty()) break;
             b.serial++;
-            b.open.add(started(server, town, next.get()));
+            b.open.add(started(server, town, giver, next.get()));
             d.setDirty();
         }
         return b.open;
     }
 
-    private static EmpireJob started(MinecraftServer server, UUID town, EmpireJob j) {
+    private static EmpireJob started(MinecraftServer server, UUID town, String giver, EmpireJob j) {
+        if (!giver.equals(TOWN)) j = j.paying(EmpireMinds.means(server, giver).quirk().jobPay); // a stingy empire pays less, a generous one more
         return j.kind() == EmpireJob.Kind.CHART && j.target().isEmpty() ? j.withBase(Galaxies.Data.get(server).charted(town).size()) : j;
     }
 

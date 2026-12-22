@@ -1,0 +1,60 @@
+{
+    DataVersion: 8,
+    Beacons: [],
+    Climates: [],
+    Depots: {},
+    Drives: {},
+    Firsts: [],
+    Outposts: [],
+    Pads: {
+        3a4258d4-93ce-41cc-96ab-4557a4ec7be6: {
+            Dim: "minecraft:overworld",
+            Pos: 2178921170661666757L
+        }
+    },
+    Ships: [
+        {
+            Hangar: [
+                {
+                    Design: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;deep_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;fin=221;tank=222",
+                    Energy: 2,
+                    Generation: 3,
+                    Owed: {
+                        "minecraft:iron_ingot": 9
+                    },
+                    Wrecked: 1b
+                },
+                {
+                    Bay: {
+                        Items: [],
+                        Slots: 9
+                    },
+                    Design: "m1|Second|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;deep_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;fin=221;tank=222",
+                    Energy: 1,
+                    Generation: 2,
+                    Hull: 14.0f,
+                    Owed: {
+                        "minecraft:copper_ingot": 4
+                    },
+                    Power: 0,
+                    Wrecked: 0b
+                }
+            ],
+            Job: {
+                Builder: [I; 21, 22, 23, 24],
+                Dim: "minecraft:overworld",
+                Done: 2,
+                From: "m1|Dart|-,-||",
+                Kind: "WRECK",
+                Pos: 2178921170661666757L,
+                Taken: {
+                    "minecraft:iron_ingot": 3
+                },
+                To: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;deep_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;fin=221;tank=222"
+            },
+            Out: 0,
+            Owner: [I; 21, 22, 23, 24]
+        }
+    ],
+    Waymarks: {}
+}

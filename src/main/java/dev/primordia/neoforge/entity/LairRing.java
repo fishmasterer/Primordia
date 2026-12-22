@@ -7,7 +7,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Keeps an apex's fight in its lair ({@link ArenaRules}): it goes no further than {@link ArenaRules#PAST_RING} blocks
+ * Keeps an apex's fight in its lair, and a champion's in its camp or square ({@link ArenaRules}): it goes no further than {@link ArenaRules#PAST_RING} blocks
  * past its ring, and nobody further out than that can hurt it ({@link ClosedHide}) or count as fighting it, so walking out ends the fight
  * through its recovery. An apex from before lairs were arenas has no ring saved and is left as it was.
  */
@@ -36,7 +36,7 @@ public final class LairRing {
 
     /** Whether it is bound to its ring now. A calmed apex comes to its friends' defence wherever they are. */
     private boolean holds() {
-        return boss.isApex() && !boss.level().isClientSide && !boss.isCalm() && boss.recovery().applies() && ring() > 0;
+        return (boss.isApex() || boss.champion().on()) && !boss.level().isClientSide && !boss.isCalm() && boss.recovery().applies() && ring() > 0;
     }
 
     private Vec3 middle() { return Vec3.atBottomCenterOf(BlockPos.of(boss.getPersistentData().getLong(TAG_MIDDLE))); }

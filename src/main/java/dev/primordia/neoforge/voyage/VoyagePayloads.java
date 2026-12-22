@@ -415,6 +415,24 @@ public final class VoyagePayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** Server → client: the places the consoles of the ship you are in point to ({@link dev.primordia.neoforge.voyage.Charted}), in the world it is in. */
+    public record Charted(ResourceLocation dim, java.util.List<dev.primordia.core.voyage.ship.Places.Poi> places) implements CustomPacketPayload {
+        public static final Type<Charted> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_charted"));
+        private static final StreamCodec<ByteBuf, dev.primordia.core.voyage.ship.Places.Poi> POI = StreamCodec.of((b, p) -> {
+            b.writeByte(p.kind().ordinal());
+            ByteBufCodecs.STRING_UTF8.encode(b, p.name());
+            b.writeDouble(p.x()).writeDouble(p.y()).writeDouble(p.z());
+        }, b -> {
+            var kinds = dev.primordia.core.voyage.ship.Places.Kind.values();
+            return new dev.primordia.core.voyage.ship.Places.Poi(kinds[Math.floorMod(b.readByte(), kinds.length)], ByteBufCodecs.STRING_UTF8.decode(b), b.readDouble(), b.readDouble(), b.readDouble());
+        });
+        public static final StreamCodec<ByteBuf, Charted> STREAM_CODEC = StreamCodec.composite(ResourceLocation.STREAM_CODEC, Charted::dim,
+                POI.apply(ByteBufCodecs.list(dev.primordia.core.voyage.ship.Places.SHOWN)), Charted::places, Charted::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     /** Client → server: ask the ship beside mine to dock, agree to it, or undock. */
     public record AskDock() implements CustomPacketPayload {
         public static final Type<AskDock> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_ask_dock"));

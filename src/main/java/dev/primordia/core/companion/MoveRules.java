@@ -59,16 +59,16 @@ public final class MoveRules {
     }
 
     /**
-     * How long a creature winds up: a boss (a wild alpha, giant or apex) warns longest, because its hits cost most.
+     * How long a creature winds up: a boss (a wild alpha, giant or apex, or a champion) warns longest, because its hits cost most.
      * Only the warning differs, never the recovery.
      */
     public enum Tempo {
         TAME, WILD, BOSS;
 
-        /** @param grouped it belongs to a tribe or town, which makes it a fighter among others, not a boss */
-        public static Tempo of(dev.primordia.core.progress.StageGoals.Rank rank, boolean tame, boolean grouped) {
+        /** @param boss it fights as a boss: not a member of a tribe or town who is a fighter among others */
+        public static Tempo of(boolean tame, boolean boss) {
             if (tame) return TAME;
-            return !grouped && StaggerRules.staggers(rank) ? BOSS : WILD;
+            return boss ? BOSS : WILD;
         }
     }
 

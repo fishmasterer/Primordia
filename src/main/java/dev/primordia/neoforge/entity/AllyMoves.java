@@ -61,7 +61,7 @@ final class AllyMoves {
         PackPlan plan = PackPlan.of(c);
         boolean covers = plan != null && plan.covers(c); // a Runner's Nip for the fallen, whatever its own signature is
         Signature s = covers ? Signature.NIP : signature();
-        if (s.isShot() || !charged()) return; // CreatureMoves looses a shot, on the shot's own recharge
+        if (s.isShot() || !charged() || Champion.waits(c, t)) return; // CreatureMoves looses a shot, on the shot's own recharge
         if (!PackPlan.reaches(c, s, t)) return;
         if (!covers && saves(plan, s)) return;
         savedAt = NEVER;

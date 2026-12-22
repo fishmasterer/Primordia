@@ -61,7 +61,7 @@ public enum ShipPart {
             "Use to raise or lower it. While up it takes half off every hit, mends the hull out of a fight, and drains energy. Salvaged from a downed Corsair.",
             Hull.cost("minecraft:amethyst_shard", 6, "minecraft:iron_ingot", 6)),
     SURVEY_SCANNER("survey_scanner", "Survey scanner", Slot.BELT, 0, 0, 0, 0, 0, 0, "",
-            "Use to survey one of the planet's creatures within 20 blocks for your journal, as the Survey Lens does.",
+            "Use to put the camps, cities and marks within 1024 blocks on your consoles, or to survey a creature within 20 blocks as the Survey Lens does.",
             Hull.cost("minecraft:spyglass", 1, "minecraft:copper_ingot", 6)),
     BEAM("beam", "Beam", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
             "Weapon. Hold attack to burn what you aim at within 14 blocks. Strong, short and thirsty.",
@@ -101,7 +101,11 @@ public enum ShipPart {
             Hull.cost("minecraft:water_bucket", 1, "minecraft:iron_ingot", 6, "primordia:brinepearl", 4)),
     TINTER("tinter", "Tinter", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
             "Hold use to paint the land under the ship with another biome: its grass, water, sky and wild creatures follow. The scroll wheel goes through those the planet's level allows.",
-            Hull.cost("minecraft:brush", 1, "minecraft:copper_ingot", 6, "primordia:moonsalt", 4));
+            Hull.cost("minecraft:brush", 1, "minecraft:copper_ingot", 6, "primordia:moonsalt", 4)),
+    /** Ship repairs away from a dock. A crippled ship is past it. */
+    REPAIR_PACK("repair_pack", "Repair pack", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
+            "Use to mend a quarter of the hull anywhere, for 0.9 energy, once in 2 minutes. A crippled ship needs a dock.",
+            Hull.cost("minecraft:iron_ingot", 8, "minecraft:copper_ingot", 4, "minecraft:slime_ball", 4));
 
     /**
      * How far using this tool near an empire's post moves that empire's standing with the town: the size of a

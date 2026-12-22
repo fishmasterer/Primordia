@@ -170,6 +170,8 @@ public final class Standing {
         Empire e = Empires.get(empireId).orElse(null);
         if (e == null || size == 0) return Felt.NONE;
         Memories.Bond b = bond(server, town, empireId);
+        // A stingy empire takes a gift to heart less, a generous one more (empires with minds).
+        if (kind.equals(EmpireDeeds.GIFT) || kind.equals(EmpireDeeds.RARE_GIFT)) size *= EmpireMinds.means(server, empireId).quirk().gifts;
         Memories.Added added = Memories.add(b.memories, kind, row(kind, e), size, WorldClock.day(server), by == null ? "" : by.getGameProfile().getName());
         String key = Empires.key(town, empireId);
         if (added.noEffect()) noEffect.get().add(key);

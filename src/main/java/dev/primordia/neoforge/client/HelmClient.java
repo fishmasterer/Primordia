@@ -162,9 +162,13 @@ public final class HelmClient {
         if (!(viewer.getVehicle() instanceof ShipEntity s) || s.work() != null) return null;
         if (!detached) return onShip(s, ShipCockpit.eye(s, viewer), partial);
         ShipMesh.Frame f = s.model().frame();
-        Vec3 from = s.getPosition(partial).add(0, f.high() * 0.5 + 0.4, 0);
-        Vec3 away = new Vec3(camera.getLookVector()).scale(-1);
+        Vec3 middle = s.getPosition(partial).add(0, f.high() * 0.5 + 0.4, 0);
+        Vec3 away = new Vec3(camera.getLookVector()).scale(-1), up = new Vec3(camera.getUpVector());
         double far = SteerRules.behind(f.hl(), f.hw(), f.high());
+        Vec3 nose = Vec3.directionFromRotation(0, Mth.rotLerp(partial, s.yRotO, s.getYRot()));
+        Vec3 top = middle.add(up.scale(SteerRules.over(f.hl(), f.hw(), f.high(), up.y, up.dot(nose), up.x * nose.z - up.z * nose.x, far)));
+        HitResult roof = level.clip(new ClipContext(middle, top.add(up.scale(0.3)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, s));
+        Vec3 from = roof.getType() == HitResult.Type.MISS ? top : middle.add(up.scale(Math.max(0, roof.getLocation().distanceTo(middle) - 0.3)));
         double room = far;
         for (int i = 0; i < 8; i++) {
             Vec3 corner = from.add(((i & 1) * 2 - 1) * 0.15, ((i >> 1 & 1) * 2 - 1) * 0.15, ((i >> 2 & 1) * 2 - 1) * 0.15);
@@ -195,7 +199,96 @@ public final class HelmClient {
         if (p != null && p.getVehicle() instanceof ShipEntity) e.setCanceled(true);
     }
 
+    // ---- the marks in the view from behind ---------------------------------------------------------------------
+
+    private static double fov = 70;
+    /** Which way the ship goes, smoothed, in blocks a tick; {@code reach} is how far off what the viewer aims at was last seen to be. */
+    private static Vec3 goes = Vec3.ZERO;
+    private static double reach;
+    private static boolean onTarget;
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void fov(ViewportEvent.ComputeFov e) {
+        if (e.usedConfiguredFov()) fov = e.getFOV();
+    }
+
+    @SubscribeEvent
+    public static void aims(ClientTickEvent.Post e) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || !(mc.player.getVehicle() instanceof ShipEntity s) || mc.options.getCameraType().isFirstPerson()) {
+            goes = Vec3.ZERO;
+            return;
+        }
+        goes = goes.lerp(new Vec3(s.getX() - s.xo, s.getY() - s.yo, s.getZ() - s.zo), 0.3);
+        dev.primordia.neoforge.voyage.ShipTools.Aim a = dev.primordia.neoforge.voyage.ShipTools.aim(mc.player, s, BeltClient.range(s));
+        reach = a.end().distanceTo(mc.player.getEyePosition());
+        onTarget = a.target() != null;
+    }
+
+    /**
+     * Seen from behind, the ship has no glass to look through, so the picture says two things itself: where a shot would land,
+     * which is not quite the middle as the view stands over the ship, and which way the ship really goes while it comes round.
+     */
+    @SubscribeEvent
+    public static void marks(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Post e) {
+        if (!e.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR)) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.options.hideGui || mc.player == null || !(mc.player.getVehicle() instanceof ShipEntity s) || s.work() != null
+                || mc.options.getCameraType() != net.minecraft.client.CameraType.THIRD_PERSON_BACK) return;
+        float partial = e.getPartialTick().getGameTimeDeltaPartialTick(true);
+        var g = e.getGuiGraphics();
+        if (goes.length() > 0.1) {
+            double[] at = onScreen(g, goes.normalize().scale(256));
+            if (at != null) way(g, (int) Math.round(at[0]), (int) Math.round(at[1]));
+        }
+        Vec3 aimed = mc.player.getEyePosition(partial).add(mc.player.getViewVector(partial).scale(reach));
+        double[] at = onScreen(g, aimed.subtract(mc.gameRenderer.getMainCamera().getPosition()));
+        if (at != null) reticle(g, (int) Math.round(at[0]), (int) Math.round(at[1]), onTarget ? 0xFFFF8A5C : 0xFFE8F4F0);
+    }
+
+    /** Where something this far from the camera is on the screen, or null behind it or off the edge. */
+    @org.jetbrains.annotations.Nullable
+    private static double[] onScreen(net.minecraft.client.gui.GuiGraphics g, Vec3 off) {
+        Camera c = Minecraft.getInstance().gameRenderer.getMainCamera();
+        double z = off.dot(new Vec3(c.getLookVector()));
+        if (z < 0.1) return null;
+        double k = g.guiHeight() / 2.0 / Math.tan(Math.toRadians(fov / 2)) / z;
+        double x = g.guiWidth() / 2.0 - off.dot(new Vec3(c.getLeftVector())) * k, y = g.guiHeight() / 2.0 - off.dot(new Vec3(c.getUpVector())) * k;
+        return x < 8 || y < 8 || x > g.guiWidth() - 8 || y > g.guiHeight() - 8 ? null : new double[]{x, y};
+    }
+
+    /** Four short lines round a dot, with a dark edge so they show against snow and sky. */
+    private static void reticle(net.minecraft.client.gui.GuiGraphics g, int x, int y, int colour) {
+        for (int pass = 0; pass < 2; pass++) {
+            int o = 1 - pass, c = pass == 0 ? 0x90101418 : colour;
+            g.fill(x - o, y - o, x + 1 + o, y + 1 + o, c);
+            g.fill(x - 9 - o, y - o, x - 4 + o, y + 1 + o, c);
+            g.fill(x + 5 - o, y - o, x + 10 + o, y + 1 + o, c);
+            g.fill(x - o, y - 9 - o, x + 1 + o, y - 4 + o, c);
+            g.fill(x - o, y + 5 - o, x + 1 + o, y + 10 + o, c);
+        }
+    }
+
+    /** A small open square with wings: the way the ship goes. */
+    private static void way(net.minecraft.client.gui.GuiGraphics g, int x, int y) {
+        for (int pass = 0; pass < 2; pass++) {
+            int o = 1 - pass, c = pass == 0 ? 0x70101418 : 0xFF6AE8D8;
+            g.fill(x - 3 - o, y - 3 - o, x + 4 + o, y - 2 + o, c);
+            g.fill(x - 3 - o, y + 3 - o, x + 4 + o, y + 4 + o, c);
+            g.fill(x - 3 - o, y - 3 - o, x - 2 + o, y + 4 + o, c);
+            g.fill(x + 3 - o, y - 3 - o, x + 4 + o, y + 4 + o, c);
+            g.fill(x - 8 - o, y - o, x - 3 + o, y + 1 + o, c);
+            g.fill(x + 4 - o, y - o, x + 9 + o, y + 1 + o, c);
+        }
+    }
+
     // ---- the others aboard ------------------------------------------------------------------------------------
+
+    /** Whether a rider isn't drawn for the viewer, who looks out from another seat of the same ship: the head in front would be all they see. */
+    static boolean hides(Entity e) {
+        Entity viewer = Minecraft.getInstance().getCameraEntity();
+        return e != viewer && e.getVehicle() instanceof ShipEntity s && inside(s) && ShipMesh.inTheWay(s.design(), s.seatOf(e), s.seatOf(viewer));
+    }
 
     /** Fits a body to its seat and tips it with the ship. Looks only: what it can be hit by, and its name, stay as they are. */
     static void sit(LivingEntity e, PoseStack pose, float partial, double length) {
@@ -244,7 +337,11 @@ public final class HelmClient {
     /** Creatures aboard; players drawn as their own creature do the same in {@link PlayerFormClient}. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void before(RenderLivingEvent.Pre<?, ?> e) {
-        if (!(e.getEntity().getVehicle() instanceof ShipEntity)) return;
+        if (e.isCanceled() || !(e.getEntity().getVehicle() instanceof ShipEntity)) return;
+        if (hides(e.getEntity())) {
+            e.setCanceled(true); // and then there is no Post
+            return;
+        }
         e.getPoseStack().pushPose();
         sit(e.getEntity(), e.getPoseStack(), e.getPartialTick(), e.getEntity().getBbWidth());
     }

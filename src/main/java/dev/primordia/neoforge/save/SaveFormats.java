@@ -188,6 +188,7 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .step(1, tag -> tag)
             .step(2, SaveFormats::realmsMemories)
+            .step(3, SaveFormats::realmsMinds)
             .build();
 
     /**
@@ -199,6 +200,18 @@ public final class SaveFormats {
     static CompoundTag realmsMemories(CompoundTag in) {
         in.remove("Heard");
         in.remove("Deeds");
+        return in;
+    }
+
+    /**
+     * v4 (empires with minds): optional {@code Raw} (stars of empires settled and not yet developed), {@code Minds}
+     * (what one empire remembers of another, keyed {@code who>of}, rows as in {@code Memories}), {@code Treasury},
+     * {@code Means} (each empire's quirk, arms and what follows from them) and {@code Raids}. An older world has none of
+     * them: every empire's means and treasury come from the seed the first time it is asked for, its stars all count as
+     * developed, and a pair of empires brings its meter in as one memory each way the first time it is touched, so the
+     * step changes nothing.
+     */
+    static CompoundTag realmsMinds(CompoundTag in) {
         return in;
     }
 
@@ -232,6 +245,8 @@ public final class SaveFormats {
             .step(5, SaveFormats::voyagePushes)
             .step(6, SaveFormats::voyageKiln)
             .step(7, SaveFormats::voyageTints)
+            .step(8, SaveFormats::voyageCrippled)
+            .step(9, SaveFormats::voyageRelics)
             .build();
 
     /** Chunk attachment {@code primordia:painted_biomes} (Tinting): the biomes a ship painted, by cells four blocks square. */
@@ -363,6 +378,44 @@ public final class SaveFormats {
             k.put("Towns", new CompoundTag());
             k.put("Used", new CompoundTag());
             in.put("Kiln", k);
+        }
+        return in;
+    }
+
+    /**
+     * v9 (ships are never destroyed): a wreck waiting to be made again is a crippled ship, which its owner's pad brings out
+     * with everything built inside it, and what a wreck owed is cancelled. A dock at work on a wreck finishes at once and
+     * gives back what it took.
+     */
+    static CompoundTag voyageCrippled(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Ships", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            CompoundTag owner = (CompoundTag) t, job = owner.getCompound("Job");
+            boolean remade = job.getString("Kind").equals("WRECK");
+            net.minecraft.nbt.ListTag hangar = owner.getList("Hangar", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            for (int i = 0; i < hangar.size(); i++) {
+                CompoundTag ship = hangar.getCompound(i);
+                boolean wreck = ship.getBoolean("Wrecked");
+                ship.remove("Wrecked");
+                ship.putBoolean("Crippled", wreck);
+                if (wreck || remade && i == owner.getInt("Out")) ship.remove("Owed");
+            }
+            if (remade) {
+                job.putString("Kind", "REFIT");
+                job.putString("From", job.getString("To"));
+                job.putInt("Done", 0);
+            }
+        }
+        return in;
+    }
+
+    /** v10 (Spore parity C2): {@code Relics}: each team's relics found with where, the spots it has given up, and the sets that paid. */
+    static CompoundTag voyageRelics(CompoundTag in) {
+        if (!in.contains("Relics")) {
+            CompoundTag r = new CompoundTag();
+            r.put("Found", new CompoundTag());
+            r.put("Spots", new CompoundTag());
+            r.put("Paid", new CompoundTag());
+            in.put("Relics", r);
         }
         return in;
     }
