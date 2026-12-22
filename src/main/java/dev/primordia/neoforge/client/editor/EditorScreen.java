@@ -192,6 +192,7 @@ public class EditorScreen extends Screen {
         // The creature summary (stats, diet) sits above Save in the inspector column.
         summaryY = height - 22 - 6 - SUMMARY_H;
         swatchY = -1;
+        hideChips.clear();
 
         if (confirmLeave) {
             buildConfirmLeave();
@@ -411,6 +412,7 @@ public class EditorScreen extends Screen {
     /** Ready colour schemes in a strip over the picker card, and Surprise me: a good-looking creature in one click. */
     private void buildHideIdeas(int x, int y) {
         var ideas = dev.primordia.core.genome.HideIdeas.IDEAS;
+        hideChips.clear();
         int cw = 20, cx = x + 8;
         for (var idea : ideas) {
             String name = Tidepool.tr("editor.hide." + idea.key());
@@ -418,6 +420,7 @@ public class EditorScreen extends Screen {
                     () -> wearScheme(idea.paint()));
             chip.setTooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.hide.tip", name))));
             addRenderableWidget(chip);
+            hideChips.add(chip);
             cx += cw + 3;
         }
         addRenderableWidget(tb(Component.literal(Tidepool.tr("editor.hide.surprise")),
@@ -425,6 +428,9 @@ public class EditorScreen extends Screen {
                 .bounds(cx + 2, y, x + PaintPicker.W - 8 - cx - 2, 16)
                 .tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.hide.surprise.tip")))).build());
     }
+
+    /** The colour scheme chips now on the paint card (none while it is shut). */
+    private final List<HideChip> hideChips = new ArrayList<>();
 
     /** Puts on a whole colour scheme inside the open paint card, so Revert and Done treat it like any colour. */
     private void wearScheme(Paint paint) {
@@ -465,6 +471,13 @@ public class EditorScreen extends Screen {
         Button help = helpB.build();
         addRenderableWidget(help);
         toolbar.add(help);
+        var shapeB = tb(Component.literal(Tidepool.tr("editor.silhouette")), b -> toggleSilhouette())
+                .bounds(prevX0 + 20, prevY1 - 16, Math.max(14, font.width(Tidepool.tr("editor.silhouette")) + 10), 14)
+                .tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.silhouette.tip"))));
+        if (silhouette) shapeB.primary();
+        Button shapeBtn = shapeB.build();
+        addRenderableWidget(shapeBtn);
+        toolbar.add(shapeBtn);
         buildPairButtons();
         buildSpineTools();
         buildDesignRow();
@@ -686,6 +699,13 @@ public class EditorScreen extends Screen {
         category = c;
         listScroll[0] = 0;
         rebuildWidgets();
+    }
+
+    /** Development screenshots: the outline view on or off. */
+    public void forTestsSilhouette(boolean on) {
+        showHints = false;
+        if (silhouette != on) toggleSilhouette();
+        else rebuildWidgets();
     }
 
     /** Development screenshots: the body with a ready outline and nothing selected, or the paint card wearing a scheme. */
@@ -1346,6 +1366,8 @@ public class EditorScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        renderMouseX = mouseX;
+        renderMouseY = mouseY;
         if (confirmLeave || paintSlot >= 0) {
             renderModal(g, mouseX, mouseY, partialTick);
             return;
@@ -1455,6 +1477,17 @@ public class EditorScreen extends Screen {
         int x = rightX, w = rightW, y = summaryY;
         g.fill(x, y - 4, x + w, y - 3, 0x605FA9A6);
         double[] b = values(originalProfile.stats()), n = values(cachedProfile.stats());
+        // Spore's part preview: with a part under the mouse in the list, the bars show what adding it would change.
+        var trying = partList == null || paintSlot >= 0 ? null : partList.partAt(mouseX, mouseY);
+        if (trying != null) {
+            if (tryFor != draft || !trying.id().equals(tryId)) {
+                tryFor = draft;
+                tryId = trying.id();
+                tryStats = values(StatCalculator.profile(GenomeEdits.addPart(draft, trying), PartDataLoader.INSTANCE).stats());
+            }
+            b = n;
+            n = tryStats;
+        }
         int[] colours = {Tidepool.HEALTH, Tidepool.SPEED, Tidepool.ATTACK, Tidepool.ARMOUR, Tidepool.SENSES, Tidepool.JUMP};
         String tip = null;
         for (int i = 0; i < 6; i++) {
@@ -1502,6 +1535,11 @@ public class EditorScreen extends Screen {
         }
         pendingTip = tip;
     }
+
+    /** The stats the body would have with the part under the mouse in the list added, and what they were worked out for. */
+    private Genome tryFor;
+    private String tryId;
+    private double[] tryStats;
 
     /** Where stat {@code i} comes from, one line each: the starting body, every part that changes it, every body trait. */
     private String statSources(int i, String fmt) {
@@ -1653,8 +1691,11 @@ public class EditorScreen extends Screen {
         Life life = mood.life(seed);
         motion = motion.withLife(life);
         CreatureRig.Pose pose = rig.pose(motion, CreatureRig.FLAT);
-        var look = dev.primordia.neoforge.client.look.CreatureLooks.get(draft, rig);
-        List<OrientedBox> boxes = BodyMesher.build(draft, PartDataLoader.INSTANCE, rig, pose, motion, mood.attack(), look.look(),
+        // Spore's paint preview: a colour scheme under the mouse shows on the creature before it is clicked.
+        Genome shown = draft;
+        if (paintSlot >= 0) for (HideChip chip : hideChips) if (chip.isMouseOver(renderMouseX, renderMouseY)) shown = GenomeEdits.withPaint(draft, chip.paint());
+        var look = dev.primordia.neoforge.client.look.CreatureLooks.get(shown, rig);
+        List<OrientedBox> boxes = BodyMesher.build(shown, PartDataLoader.INSTANCE, rig, pose, motion, mood.attack(), look.look(),
                 new dev.primordia.core.look.FaceInput(mood.lookYaw(), mood.lookPitch(), seed, false, life.happy() > 0.3));
 
         int cx = (prevX0 + prevX1) / 2, cy = (prevY0 + prevY1) / 2;
@@ -1663,6 +1704,8 @@ public class EditorScreen extends Screen {
         float scale = (float) (Math.min(prevX1 - prevX0, prevY1 - prevY0) * 0.8 / size) * zoom;
 
         g.enableScissor(prevX0, prevY0, prevX1, prevY1);
+        // The silhouette: the creature flat and dark on a pale ground, to judge its outline alone.
+        if (silhouette) g.fill(prevX0, prevY0, prevX1, prevY1, SILHOUETTE_GROUND);
         PoseStack ps = g.pose();
         ps.pushPose();
         ps.translate(cx, cy, 150);
@@ -1687,12 +1730,35 @@ public class EditorScreen extends Screen {
         Lighting.setupForEntityInInventory();
         var buffers = g.bufferSource();
         PoseStack.Pose last = ps.last();
-        CreatureRenderer.drawLook(boxes, draft, look, last, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
-        if (!pen && !confirmLeave && paintSlot < 0) highlightParts(boxes, pose, buffers, last);
+        if (silhouette) drawSilhouette(boxes, look, buffers, last);
+        else CreatureRenderer.drawLook(boxes, shown, look, last, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        if (!pen && !confirmLeave && paintSlot < 0 && !silhouette) highlightParts(boxes, pose, buffers, last);
         g.flush();
         Lighting.setupFor3DItems();
         ps.popPose();
         g.disableScissor();
+    }
+
+    /** Whether the preview shows the creature as a flat dark shape (O, or the button by "?"). */
+    private static boolean silhouette;
+    private static final int SILHOUETTE_GROUND = 0xFFD9DCCB, SILHOUETTE_INK = 0xFF15181C;
+    /** Where the mouse was this frame, for previews drawn from the render pass. */
+    private int renderMouseX, renderMouseY;
+
+    /** Every box in one dark colour, cut out as the skin is, so only the outline reads. */
+    private void drawSilhouette(List<OrientedBox> boxes, dev.primordia.neoforge.client.look.CreatureLooks.Entry look,
+                                net.minecraft.client.renderer.MultiBufferSource buffers, PoseStack.Pose last) {
+        VertexConsumer plain = buffers.getBuffer(RenderType.entityCutoutNoCull(CreatureRenderer.SKIN));
+        for (OrientedBox b : boxes) if (b.skin() == null) CreatureRenderer.drawBox(plain, last, b, SILHOUETTE_INK, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        VertexConsumer skinned = buffers.getBuffer(RenderType.entityCutoutNoCull(look.atlas()));
+        for (OrientedBox b : boxes) if (b.skin() != null) CreatureRenderer.drawSkinned(skinned, last, b, look.width(), look.height(), LightTexture.FULL_BRIGHT,
+                OverlayTexture.NO_OVERLAY, SILHOUETTE_INK);
+    }
+
+    private void toggleSilhouette() {
+        silhouette = !silhouette;
+        ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_TICK.get(), silhouette ? 0.9f : 1.1f);
+        rebuildWidgets();
     }
 
     /**
@@ -2300,6 +2366,10 @@ public class EditorScreen extends Screen {
         }
         if (key == GLFW.GLFW_KEY_ESCAPE && mouseHeld) {
             cancelPress();
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_O && !(getFocused() instanceof EditBox) && !pen) {
+            toggleSilhouette();
             return true;
         }
         if (key == GLFW.GLFW_KEY_F && !(getFocused() instanceof EditBox)) {

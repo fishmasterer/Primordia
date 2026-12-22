@@ -22,6 +22,10 @@ final class HideChip extends AbstractWidget {
         this.onPick = onPick;
     }
 
+    Paint paint() {
+        return paint;
+    }
+
     @Override
     public void onClick(double mouseX, double mouseY) {
         onPick.run();
