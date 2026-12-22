@@ -16,7 +16,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -119,7 +118,7 @@ final class PlanetDresser {
     /** Whether a spot is within a site, or {@code more} blocks of one. */
     private boolean onSite(int x, int z, int more) {
         if (recipe != null && HiddenHome.is(recipe) && Math.hypot(HiddenHome.CAMP_X - x, HiddenHome.CAMP_Z - z) <= 7 + more) return true;
-        for (Site s : sites) if (Math.hypot(s.x() - x, s.z() - z) <= s.kind().radius + more) return true;
+        for (Site s : sites) if (s.covers(x, z, more)) return true;
         return false;
     }
 
@@ -143,17 +142,40 @@ final class PlanetDresser {
                 case GLASS -> Blocks.TINTED_GLASS.defaultBlockState();
                 case AIR -> Blocks.AIR.defaultBlockState();
                 case STEP -> state(with.stairs()).setValue(StairBlock.FACING, facing(site.turn()));
-                case CHEST -> Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, facing(site.turn()));
+                case CHEST -> Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, facing(site.turn()))
+                        .setValue(ChestBlock.WATERLOGGED, site.kind() == Site.Kind.DOCK);
+                case ICE -> hot() ? Blocks.ORANGE_STAINED_GLASS.defaultBlockState() : Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState();
+                case SOIL -> Blocks.MOSS_BLOCK.defaultBlockState();
+                case PLANT -> plant(site);
+                case FLUID -> hot() ? Blocks.LAVA.defaultBlockState() : Blocks.WATER.defaultBlockState();
+                case SEA -> Blocks.WATER.defaultBlockState();
+                case ORE -> state(dev.primordia.core.galaxy.PlanetOres.of(recipe).getLast().block());
+                case WOOD -> Blocks.DARK_OAK_PLANKS.defaultBlockState();
+                case POST -> Blocks.DARK_OAK_FENCE.defaultBlockState();
+                case METAL -> Blocks.WAXED_EXPOSED_CUT_COPPER.defaultBlockState();
+                case ROD -> Blocks.END_ROD.defaultBlockState();
+                case FILL -> state(recipe.palette().rock());
+                case USE -> dev.primordia.neoforge.voyage.Finds.block(site.kind());
             };
+            if (role == SiteShapes.Role.FILL && !level.getBlockState(pos).canBeReplaced()) return; // the ground already lines it
             level.setBlock(pos, block, Block.UPDATE_CLIENTS);
-            if (role == SiteShapes.Role.CHEST)
-                RandomizableContainer.setBlockEntityLootTable(level, RandomSource.create(site.seed()), pos, loot(site.kind()));
             if (role != SiteShapes.Role.FOOTING) return;
             for (int down = 1; down <= DEEPEST; down++) {
                 if (!level.getBlockState(pos.set(x, y - down, z)).canBeReplaced()) return;
                 level.setBlock(pos, block, Block.UPDATE_CLIENTS);
             }
         });
+    }
+
+    /** Whether the planet is hot enough for amber instead of ice, and magma instead of water. */
+    private boolean hot() {
+        return recipe.hazards().contains(dev.primordia.core.voyage.Hazard.HEAT.id) || recipe.fluid().equals("minecraft:lava");
+    }
+
+    /** A garden's strange plant, grown. */
+    private BlockState plant(Site site) {
+        BlockState s = state(dev.primordia.core.voyage.FindRules.gardenPlant(site.seed(), recipe.script().groundBlocks())[0]);
+        return s.hasProperty(net.minecraft.world.level.block.SweetBerryBushBlock.AGE) ? s.setValue(net.minecraft.world.level.block.SweetBerryBushBlock.AGE, 3) : s;
     }
 
     /** How far down a footing goes to find the ground. */

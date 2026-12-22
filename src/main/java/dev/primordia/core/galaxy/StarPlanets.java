@@ -77,7 +77,7 @@ public final class StarPlanets {
             PlanetRecipe ground = bare.withHazards(PlanetCharacters.hazards(star, index, climate, bare.hazards(), bare.gravity(), PlanetCharacters.day(star, index), deal));
             PlanetRecipe.Life life = PlanetLives.roll(stub.seed(), climate, ground.hazards(), ground.sea());
             PlanetRecipe planet = ground.withLife(life.isNone() ? life : life.at(dev.primordia.core.wild.PlanetNatives.homes(ground)));
-            out.add(planet.withSites(PlanetSites.roll(planet)));
+            out.add(planet.withSites(PlanetSites.roll(planet, star.turn() + index)));
         }
         return PlanetCharacters.deal(star, out, deal);
     }

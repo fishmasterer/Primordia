@@ -1,0 +1,38 @@
+{
+    DataVersion: 7,
+    Firsts: [
+        {
+            Firsts: [
+                "landed",
+                "loot:0",
+                "ring:1"
+            ],
+            Planet: "primordia:galaxy/12/1",
+            Player: [I; 707754878, 1959412567, -1840574970, -102525230]
+        }
+    ],
+    TeamFinds: [
+        {
+            Done: [
+                "used:1",
+                "used:2"
+            ],
+            Planet: "primordia:galaxy/12/1",
+            Team: [I; 707754878, 1959412567, -1840574970, -102525230]
+        },
+        {
+            Done: [
+                "used:0"
+            ],
+            Planet: "primordia:galaxy/30/0",
+            Team: [I; -1159637667, -305247115, -1697667402, 343101833]
+        }
+    ],
+    FindsLit: [
+        {
+            Planet: "primordia:galaxy/12/1",
+            Team: [I; 707754878, 1959412567, -1840574970, -102525230],
+            Until: 1250400L
+        }
+    ]
+}

@@ -396,7 +396,7 @@ public final class Galaxies {
         /** How many stars this world's galaxy has; 0 until it is first opened. Kept, so addresses never move. */
         private int size;
         /** The stars each team charted, by town id (or player id for one with no town). */
-        private final Map<UUID, Set<Integer>> charted = new LinkedHashMap<>();
+        final Map<UUID, Set<Integer>> charted = new LinkedHashMap<>();
         private final Map<Integer, First> first = new TreeMap<>();
         /** The stars each player was paid for in 0.27.0, before badges. Only read now ({@link Deeds#catchUp}). */
         private final Map<UUID, Set<Integer>> paid = new LinkedHashMap<>();
