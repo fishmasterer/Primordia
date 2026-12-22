@@ -88,6 +88,12 @@ recap card at each stage change.
   fight stays within 6 blocks of the ring (`neoforge/entity/LairRing`): past that the apex turns back, targets nobody, and
   takes no harm from a player's side. The ring is saved on the apex when it is put down (`PrimordiaRing`), so an apex
   already out in an older save has none. Giants and alphas never have one. A stomp's ring stops at anything two blocks high.
+- Planet arenas (`neoforge/progress/PlanetArenas`, laid over the plain floor by `PlanetLife.build`): a new Waymark on Selke
+  stands in a tide pool (3 deep in the middle, wading water with four sandbars, dry shore from 9 out), and one on Loft has
+  four stone arches and, where the island ends near the ring, a catch ledge 3 below it. One already found keeps its floor.
+  Work in or under the pool that would let the water out leaves it dry. A surge ends where it comes out on dry ground, a
+  dive on someone under a roof lands on the roof (`ApexRush`), and pack creatures that can't swim stay on dry ground
+  while Undertow is in the water (`neoforge/entity/DryFeet`), unless their owner sends them all in.
 - Boss brain: once blows are exchanged, a wild alpha, giant or apex goes for the fighter with the most threat
   (`core/companion/ThreatRules`, `neoforge/entity/BossThreat`), which stands in for its target goals until the fight is
   over. All its moves start in `neoforge/entity/BossBrain`, by the ordered checks in `core/companion/BossMoves`; other

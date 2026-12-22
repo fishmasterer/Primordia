@@ -1432,7 +1432,7 @@ public class CreatureEntity extends TamableAnimal {
             }
             return;
         }
-        if (chargeLeft <= 0) {
+        if (chargeLeft <= 0 || rush.aground()) {
             endCharge();
             rush.stops(false);
             combat.strikeDone(); // ran past: spent

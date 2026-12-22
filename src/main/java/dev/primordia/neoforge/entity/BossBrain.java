@@ -184,7 +184,7 @@ public final class BossBrain {
         LivingEntity t = boss.getTarget();
         boolean there = t != null && t.isAlive() && boss.canAttack(t) && boss.getSensing().hasLineOfSight(t);
         if (signing) {
-            if (signature.isEmpty() || !there || boss.distanceTo(t) > BossPhases.SIGNATURE_RANGE) return false;
+            if (signature.isEmpty() || !there || boss.rush().perched() || boss.distanceTo(t) > BossPhases.SIGNATURE_RANGE) return false;
             sign(t);
             return boss.combat().phase() == MoveRules.Phase.TELL;
         }

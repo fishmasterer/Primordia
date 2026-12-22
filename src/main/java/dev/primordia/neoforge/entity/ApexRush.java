@@ -16,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
@@ -39,6 +40,10 @@ final class ApexRush {
     /** Where it took off, and where it comes down; null on the ground. */
     private Vec3 from, spot;
     private int diving;
+    /** The middle of the circle it flies, inside its ring. */
+    private Vec3 centre;
+    /** Its spot is on top of something its prey stands under; and it came down there and hasn't hopped off yet. */
+    private boolean roofed, perched;
 
     ApexRush(CreatureEntity boss) { this.boss = boss; }
 
@@ -57,6 +62,9 @@ final class ApexRush {
     /** Whether its last charge ended with it on land: that is its opening, so nothing follows but the end of its signature. */
     boolean landed() { return landed; }
 
+    /** It came down on an arch or a roof, and lies there spent. */
+    boolean perched() { return perched; }
+
     /** Ticks it rests after a charge that began or ended out of the ordinary, or {@code usual}. */
     int rest(int usual) { return landed ? WaterAndAir.LANDED_REST_TICKS : surging ? MoveRules.Weight.HEAVY.recovery : usual; }
 
@@ -74,8 +82,11 @@ final class ApexRush {
     double climb(double usual) {
         surging |= boss.isInWater() && swims(); // off the shore into the water
         if (!surging || !boss.isInWater()) return usual;
-        return boss.isUnderWater() ? 0.15 : 0;
+        return boss.isUnderWater() || boss.getFluidHeight(FluidTags.WATER) > WaterAndAir.SURGE_DRAUGHT ? 0.15 : 0;
     }
+
+    /** Its surge has carried it out onto dry ground: it goes no further. */
+    boolean aground() { return surging && !boss.isInWater() && boss.onGround(); }
 
     /** A charge stopped running, against something solid or not. True if that was a surge, which a shore beaches instead of stunning. */
     boolean stops(boolean wall) {
@@ -90,8 +101,9 @@ final class ApexRush {
 
     /** Takes off, circles for the wind-up and dives on where {@code at} stood when its aim locked. */
     void dive(LivingEntity at) {
-        landed = surging = false;
+        landed = surging = perched = false;
         from = boss.position();
+        centre = boss.bossUnstick().ring().inside(from, WaterAndAir.CIRCLE + boss.getBbWidth() / 2);
         spot = from;
         diving = 0;
         boss.setGliding(true);
@@ -104,7 +116,13 @@ final class ApexRush {
 
     /** Every server tick. True while it is off the ground, when nothing else moves it. */
     boolean tick() {
-        if (!airborne()) return false;
+        if (!airborne()) {
+            if (perched && !boss.combat().busy()) {
+                perched = false;
+                boss.bossUnstick().hopDown();
+            }
+            return false;
+        }
         CombatState combat = boss.combat();
         if (combat.kind() != Kind.CHARGE || combat.phase() != Phase.TELL && combat.phase() != Phase.STRIKE) { // knocked down, calmed or tamed
             down();
@@ -119,9 +137,10 @@ final class ApexRush {
     private void circle(CombatState combat) {
         LivingEntity t = combat.aim();
         if (t != null && combat.ticksLeft() > MoveRules.AIM_LOCK_HEAVY) spot = under(t);
-        double a = boss.tickCount * 0.15, up = from.y + WaterAndAir.RISE - boss.getY();
-        Vec3 to = new Vec3(from.x + Math.cos(a) * WaterAndAir.CIRCLE - boss.getX(), 0, from.z + Math.sin(a) * WaterAndAir.CIRCLE - boss.getZ());
-        double v = Math.min(WaterAndAir.CIRCLE_SPEED, to.length());
+        double a = boss.tickCount * 0.15, up = centre.y + WaterAndAir.RISE - boss.getY();
+        Vec3 to = new Vec3(centre.x + Math.cos(a) * WaterAndAir.CIRCLE - boss.getX(), 0, centre.z + Math.sin(a) * WaterAndAir.CIRCLE - boss.getZ());
+        // Taking off outside its ring it hurries in over it first.
+        double v = Math.min(to.length() > 2 * WaterAndAir.CIRCLE ? WaterAndAir.CLIMB_SPEED : WaterAndAir.CIRCLE_SPEED, to.length());
         if (to.lengthSqr() > 1e-4) to = to.normalize().scale(v);
         boss.setDeltaMovement(to.x, Math.max(-WaterAndAir.CLIMB_SPEED, Math.min(WaterAndAir.CLIMB_SPEED, up)), to.z);
         if (boss.tickCount % 12 == 0) boss.playSound(PrimordiaSounds.WING_BEAT.get(), 1.2f, 0.8f);
@@ -135,17 +154,28 @@ final class ApexRush {
         level.sendParticles(ParticleTypes.SQUID_INK, spot.x, spot.y + 0.1, spot.z, 3, r * 0.3, 0, r * 0.3, 0);
     }
 
-    /** The ground under {@code t}, or where it took off if there is none to land on or it is past its ring. */
+    /**
+     * The ground under {@code t}, or the top of an arch (or any roof) it stands under, or where it took off if there is
+     * none to land on or it is past its ring.
+     */
     private Vec3 under(LivingEntity t) {
+        roofed = false;
         if (boss.bossUnstick().ring().outside(t.getX(), t.getZ())) return from;
         BlockPos p = t.blockPosition();
+        for (int up = (int) Math.ceil(t.getBbHeight()); up < WaterAndAir.RISE; up++) {
+            if (!solid(p.above(up)) || solid(p.above(up + 1))) continue;
+            roofed = true;
+            return new Vec3(t.getX(), p.getY() + up + 1, t.getZ());
+        }
         for (int i = 0; i <= GROUND_BELOW; i++) {
             BlockPos q = p.below(i + 1);
-            if (!boss.level().getBlockState(q).getCollisionShape(boss.level(), q).isEmpty() || !boss.level().getFluidState(q).isEmpty())
+            if (solid(q) || !boss.level().getFluidState(q).isEmpty())
                 return new Vec3(t.getX(), q.getY() + 1, t.getZ());
         }
         return from;
     }
+
+    private boolean solid(BlockPos p) { return !boss.level().getBlockState(p).getCollisionShape(boss.level(), p).isEmpty(); }
 
     private void fall() {
         Vec3 to = spot.subtract(boss.position());
@@ -167,12 +197,14 @@ final class ApexRush {
 
     private void land() {
         landed = true;
+        perched = roofed;
         double r = boss.getBbWidth() / 2 + WaterAndAir.DIVE_REACH;
         float damage = (float) (boss.getAttributeValue(Attributes.ATTACK_DAMAGE) * StageGoals.CHARGE_DAMAGE);
         boss.playSound(PrimordiaSounds.CHARGE_HIT.get(), 1.4f, 0.6f);
         if (boss.level() instanceof ServerLevel level)
             level.sendParticles(ParticleTypes.CLOUD, boss.getX(), boss.getY() + 0.2, boss.getZ(), 30, r * 0.5, 0.1, r * 0.5, 0.1);
-        for (LivingEntity e : boss.level().getEntitiesOfClass(LivingEntity.class, boss.getBoundingBox().inflate(WaterAndAir.DIVE_REACH, 1, WaterAndAir.DIVE_REACH),
+        // Whoever it was after is under the roof it hit.
+        if (!perched) for (LivingEntity e : boss.level().getEntitiesOfClass(LivingEntity.class, boss.getBoundingBox().inflate(WaterAndAir.DIVE_REACH, 1, WaterAndAir.DIVE_REACH),
                 e -> boss.partMoves().isFoe(e) && Math.hypot(e.getX() - boss.getX(), e.getZ() - boss.getZ()) <= r + e.getBbWidth() / 2)) {
             if (!e.hurt(boss.damageSources().mobAttack(boss), damage)) continue;
             e.knockback(StageGoals.CHARGE_KNOCKBACK, boss.getX() - e.getX(), boss.getZ() - e.getZ());
