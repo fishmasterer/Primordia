@@ -209,6 +209,9 @@ public final class NestWorkGameTests {
         NestBlockEntity nest = nest(helper, 3);
         chest(helper, new ItemStack(Items.OAK_PLANKS, 8), new ItemStack(Items.TORCH, 4));
         CreatureEntity c = resident(helper, nest, owner, Roles.BUILDER);
+        // Earlier tests move the clock to other days, and a dawn that passes while this test runs would find an empty
+        // Nest and leave the Builder unfed, resting: stock it, as a real Nest would be.
+        nest.setFood(100);
         WorkGameTests.ensureWall();
         BlockPos o = helper.absolutePos(new BlockPos(1, 1, 6));
         // An open order an earlier test left in a neighbouring arena lies in this Nest's ground too, and the Builder
@@ -224,7 +227,9 @@ public final class NestWorkGameTests {
         helper.succeedWhen(() -> {
             for (int x = 1; x < 4; x++)
                 helper.assertTrue(helper.getBlockState(new BlockPos(x, 1, 6)).is(Blocks.OAK_PLANKS), "Planks at " + x + ",1,6; the Builder is at " + helper.relativeVec(c.position())
-                        + " on " + board.assignment(c.getUUID()).flatMap(board::get).map(w -> w.x() + "," + w.y() + "," + w.z() + " " + w.status()).orElse("nothing") + ", target " + c.getTarget());
+                        + " on " + board.assignment(c.getUUID()).flatMap(board::get).map(w -> w.x() + "," + w.y() + "," + w.z() + " " + w.status()).orElse("nothing") + ", target " + c.getTarget()
+                        + "; order " + order.status() + " " + order.waitingFor() + ", working " + NestJobs.does(c, Roles.BUILDER) + ", unfed " + nest.isUnfed(c.getUUID())
+                        + ", day time " + helper.getLevel().getDayTime() + ", job " + c.work.job());
         });
     }
 
