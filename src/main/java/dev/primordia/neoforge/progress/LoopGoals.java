@@ -78,6 +78,8 @@ public final class LoopGoals {
             var town = dev.primordia.neoforge.civ.Towns.teamTown(p);
             if (town.isPresent()) return dev.primordia.neoforge.civ.Towns.stageGoal(p.server, town.get().id());
         }
+        // Voyage is past the Tribe, whose goal would send a pilot back to win rival tribes.
+        if (dev.primordia.core.stage.Stage.VOYAGE.equals(dev.primordia.neoforge.stage.Stages.current(p))) return java.util.Optional.empty();
         return FoundingSteps.stageGoal(p);
     }
 
