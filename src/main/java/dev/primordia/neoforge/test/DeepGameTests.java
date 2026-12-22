@@ -18,6 +18,7 @@ import dev.primordia.neoforge.voyage.Galaxies;
 import dev.primordia.neoforge.voyage.Jumps;
 import dev.primordia.neoforge.voyage.Planets;
 import dev.primordia.neoforge.voyage.ShipEntity;
+import dev.primordia.neoforge.voyage.ShipTools;
 import dev.primordia.neoforge.voyage.Voyage;
 import dev.primordia.neoforge.voyage.space.Deep;
 import dev.primordia.neoforge.voyage.space.Warps;
@@ -253,18 +254,23 @@ public final class DeepGameTests {
             check(helper, !Warps.choose(p, "#" + near.address()) && !Warps.choose(p, "#9999"), "Not without the fuel, nor to nowhere");
             c.refit(ShipPart.DEEP_DRIVE, 3);
             check(helper, Warps.choose(p, "#" + near.address()) && !Warps.choose(p, "#" + near.address()), "The warp begins, once");
+            check(helper, Warps.forTestsWait(p) == DeepRules.WARP, "Ten seconds with the drive at full power: " + Warps.forTestsWait(p));
             check(helper, p.level() == helper.getLevel() && Voyage.Data.get(p.server).ship(p.getUUID()).orElseThrow().fuel() == 3, "Nothing has been spent yet");
             p.stopRiding();
             Warps.forTestsHurry(p);
             check(helper, p.level() == helper.getLevel() && Voyage.Data.get(p.server).ship(p.getUUID()).orElseThrow().fuel() == 3, "Getting up stops it, for nothing");
             p.startRiding(c.ship(), true);
-            check(helper, Warps.choose(p, "#" + near.address()), "And again");
+            int drive = dev.primordia.core.voyage.ship.PowerSystem.DRIVE.ordinal();
+            check(helper, ShipTools.shiftPower(p, drive, true) && ShipTools.shiftPower(p, drive, true) && !ShipTools.shiftPower(p, drive, true), "Two pips past full, and no more");
+            check(helper, Warps.choose(p, "#" + near.address()) && Warps.forTestsWait(p) == DeepRules.WARP * 6 / 10, "And again, in six seconds: " + Warps.forTestsWait(p));
         }).run();
         helper.startSequence()
                 .thenWaitUntil(() -> check(helper, Crew.ready(deep, out[0], out[2]) && Crew.ready(deep, rim.x() + rim.air() + 30, rim.z()) && Crew.ready(deep, beyond[0], beyond[1]), "Waiting for the way to load"))
                 .thenWaitUntil(() -> check(helper, p.level() == deep && c.seated(), "Waiting for the warp"))
                 .thenExecute(step(c, () -> {
                     check(helper, Math.hypot(p.getX() - out[0], p.getZ() - out[2]) < 8 && Deep.systemOf(p).orElseThrow().equals(near), "Out at the edge of the neighbour's system");
+                    var power = c.ship().power();
+                    check(helper, power.drive() == c.ship().powerWanted().drive() + 2, "Its power is shared as it was: " + power);
                     check(helper, Voyage.Data.get(p.server).ship(p.getUUID()).orElseThrow().fuel() == 1, "It cost what a hop does");
                     check(helper, Galaxies.known(p).get(near.address()) == dev.primordia.core.galaxy.Charting.State.CHARTED, "And the star is charted");
                     // On to a black hole, the way a test can: carried to its rim.

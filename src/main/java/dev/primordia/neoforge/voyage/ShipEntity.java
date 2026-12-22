@@ -119,6 +119,12 @@ public class ShipEntity extends LivingEntity {
     }
 
     @Override
+    public void onAddedToLevel() {
+        super.onAddedToLevel();
+        for (ShipHitBox b : boxes) b.follow();
+    }
+
+    @Override
     public boolean isMultipartEntity() {
         return true;
     }

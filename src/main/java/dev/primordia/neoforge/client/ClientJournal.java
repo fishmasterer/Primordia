@@ -62,6 +62,11 @@ public final class ClientJournal {
             case "map" -> DeepClient.MAP;
             case "orders" -> PlayerFormClient.ORDERS;
             case "power" -> PlayerFormClient.SHIP_POWER;
+            case "powerleft" -> ShipPowerClient.LEFT;
+            case "powerright" -> ShipPowerClient.RIGHT;
+            case "powermore" -> ShipPowerClient.MORE;
+            case "powerless" -> ShipPowerClient.LESS;
+            case "seat" -> ShipPowerClient.SEAT;
             default -> null;
         };
         if (token.equals("sneak")) k = net.minecraft.client.Minecraft.getInstance().options.keyShift;

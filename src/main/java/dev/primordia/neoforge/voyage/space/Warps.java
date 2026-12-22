@@ -211,6 +211,12 @@ public final class Warps {
         else testKeys.get().remove(p.getUUID());
     }
 
+    /** Ticks left before this pilot's warp, or -1. */
+    public static int forTestsWait(ServerPlayer p) {
+        Warp w = warps.get().get(p.getUUID());
+        return w == null ? -1 : w.at() - p.server.getTickCount();
+    }
+
     /** Ends a warp's ten seconds now. */
     public static void forTestsHurry(ServerPlayer p) {
         warps.get().computeIfPresent(p.getUUID(), (k, w) -> new Warp(w.ship(), w.star(), w.body(), 0));

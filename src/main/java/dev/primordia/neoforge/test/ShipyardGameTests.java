@@ -18,7 +18,13 @@ import dev.primordia.neoforge.civ.Towns;
 import dev.primordia.neoforge.content.ContentPipeline;
 import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.stage.Stages;
+import dev.primordia.core.voyage.ship.PowerRules;
+import dev.primordia.core.voyage.ship.PowerSystem;
+import dev.primordia.core.voyage.ship.ShipClass;
+import dev.primordia.neoforge.entity.NestBlock;
+import dev.primordia.neoforge.voyage.Deeds;
 import dev.primordia.neoforge.voyage.ShipEntity;
+import dev.primordia.neoforge.voyage.ShipHitBox;
 import dev.primordia.neoforge.voyage.ShipTools;
 import dev.primordia.neoforge.voyage.Voyage;
 import net.minecraft.core.BlockPos;
@@ -34,7 +40,9 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -291,6 +299,153 @@ public final class ShipyardGameTests {
         for (var e : Modules.all().entrySet()) for (String id : e.getValue().cost().keySet())
             helper.assertTrue(BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(id)),
                     e.getKey() + " costs an item there is: " + id);
+        helper.succeed();
+    }
+
+    // ---- bigger ships -----------------------------------------------------------------------------------------
+
+    private static final ShipLayout GUNSHIP = ShipLayout.decode("m1|Gunship|-,-|ward_shield,pulse_cannon|heavy_gear=201,205;tool_mount=203;far_drive=210;gale_engine=111,311,221;twin_reactor=211;"
+            + "truss=112,312,113,213;tank=212;wing=0134,413;hold=313;cabin=114,214,215;bay_door=314;hardpoint=115,315;cockpit=216;ward_shield=223;engine_station=224;fin=231").orElseThrow();
+    private static final ShipLayout HAVEN = ShipLayout.decode("m1|Haven|-,-|ward_shield|heavy_gear=101,301,206;tool_mount=204;nova_engine=110,310,120,320;far_drive=210;truss=111,311,012,412,121,321,222;"
+            + "great_reactor=211;wing=9124,512;great_hold=112,312;cabin=212,213,214,215,216;pen=114;bay_door=314;hardpoint=116,316;bridge=217;long_tank=221;plating=223;engine_station=224;fin=232;ward_shield=234").orElseThrow();
+
+    private static void unlockFinds(ServerPlayer p) {
+        for (String find : List.of("ring2", "outpost", dev.primordia.core.voyage.VoidRules.CORSAIR_FIND)) Voyage.Data.get(p.server).addDrive(p.getUUID(), find);
+    }
+
+    @GameTest(template = "floor", batch = "shipyard_classes", timeoutTicks = 100, skyAccess = true)
+    public static void biggerClassesOpenWithRank(GameTestHelper helper) {
+        Yard y = new Yard(helper);
+        try {
+            unlockFinds(y.p);
+            Deeds.forTestsRank(y.p, 3);
+            y.pay(GUNSHIP);
+            helper.assertTrue(Deeds.rank(y.p) == 3 && !y.refit(GUNSHIP), "No class B ship below rank 4");
+            Deeds.forTestsRank(y.p, 4);
+            helper.assertTrue(y.refit(GUNSHIP) && y.ship.design().shipClass() == ShipClass.B && y.ship.stats().seats() == 9, "At rank 4 it is built");
+            y.p.getInventory().clearContent();
+            y.pay(HAVEN);
+            helper.assertTrue(!y.refit(HAVEN) && y.ship.design().equals(GUNSHIP), "No class C ship at rank 4");
+            Deeds.forTestsRank(y.p, 7);
+            helper.assertTrue(y.refit(HAVEN) && y.ship.design().shipClass() == ShipClass.C && y.ship.stats().seats() == 12, "At rank 7 it is built");
+            helper.assertTrue(y.ship.getBbWidth() == 7 && y.ship.getBbHeight() == 5, "Its body is as big as one gets: " + y.ship.getBbWidth() + " by " + y.ship.getBbHeight());
+        } finally {
+            Deeds.forTestsForget(y.p.server, y.p.getUUID(), y.town.id());
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "shipyard_roof", timeoutTicks = 100, skyAccess = true)
+    public static void aShipWithNoRoomIsLiftedAndLosesNothing(GameTestHelper helper) {
+        Yard y = new Yard(helper);
+        List<BlockPos> roof = new java.util.ArrayList<>();
+        try {
+            unlockFinds(y.p);
+            Deeds.forTestsRank(y.p, 4);
+            // High enough that nothing of the town is in the way, with a roof four blocks over it: room for a low ship, and for nothing higher.
+            BlockPos over = y.pad.above(14);
+            ShipLayout low = new ShipLayout("Low", y.ship.design().modules().stream().filter(m -> m.y() < 2).toList(), List.of(), ShipLayout.STOCK, ShipLayout.STOCK);
+            low = low.place(dev.primordia.core.voyage.ship.Snap.points(low, "light_tank", 0, false).stream().filter(m -> m.y() == 1).findFirst().orElseThrow());
+            y.pay(low);
+            helper.assertTrue(y.refit(low), "A Dart with nothing on top: " + FlightCheck.of(low, Set.of()));
+            y.p.getInventory().clearContent();
+            y.ship.teleportTo(over.getX() + 0.5, over.getY(), over.getZ() + 0.5);
+            for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) roof.add(over.offset(x, 4, z));
+            roof.forEach(b -> y.level.setBlockAndUpdate(b, Blocks.STONE.defaultBlockState()));
+            y.ship.bay().setItem(3, new ItemStack(Items.DIAMOND, 7));
+            helper.assertTrue(!y.ship.settle(), "The low ship has room under it: " + y.ship.getBbHeight() + " at " + (y.ship.getY() - over.getY()));
+            y.pay(GUNSHIP);
+            // The refit is made as the pad makes it; the pad itself is too far down.
+            y.ship.setNoGravity(true);
+            Voyage.forTestsSetPad(y.level, y.town.id(), over.below());
+            y.p.teleportTo(over.getX() + 0.5, over.getY(), over.getZ() + 2.5);
+            helper.assertTrue(Voyage.refit(y.p, over.below(), GUNSHIP.encode()), "Refitted under the roof");
+            helper.assertTrue(y.ship.settle(), "It has to move");
+            helper.assertTrue(y.level.noBlockCollision(y.ship, y.ship.getBoundingBox()) && y.ship.getY() >= over.getY() + 5 && y.ship.getY() <= over.getY() + ShipEntity.LIFT, "Up over the roof: " + (y.ship.getY() - over.getY()));
+            helper.assertTrue(y.ship.isAlive() && y.ship.bay().countItem(Items.DIAMOND) == 7 && y.ship.design().equals(GUNSHIP), "With everything aboard");
+            helper.assertTrue(!y.ship.settle(), "And there it stays");
+            y.pay(GUNSHIP.withName("Again"));
+            helper.assertTrue(Voyage.refit(y.p, over.below(), GUNSHIP.withName("Again").encode()), "It still counts as on the pad");
+        } finally {
+            roof.forEach(b -> y.level.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState()));
+            Deeds.forTestsForget(y.p.server, y.p.getUUID(), y.town.id());
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "shipyard_boxes", timeoutTicks = 100, skyAccess = true)
+    public static void aShipIsHitAndBoardedByItsParts(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        ShipEntity ship = ShipTools.forTestsShip(p, level, helper.absolutePos(new BlockPos(3, 20, 3)), GUNSHIP);
+        try {
+            NestBlock.hatch(p);
+            List<ShipHitBox> used = java.util.Arrays.stream(ship.getParts()).filter(ShipHitBox::used).toList();
+            helper.assertTrue(!used.isEmpty() && used.size() == ship.body().parts().size() && !ship.isPickable(), "It is hit by its parts: " + used.size());
+            for (ShipHitBox b : ship.getParts()) helper.assertTrue(level.getEntityOrPart(b.getId()) == b, "A click finds each by its number");
+            double far = used.stream().mapToDouble(b -> b.position().distanceTo(ship.position())).max().orElse(0);
+            helper.assertTrue(far > 4, "They reach along the ship, past the box it moves as: " + far);
+            // They go round with it.
+            ShipHitBox end = used.stream().max(java.util.Comparator.comparingDouble(b -> b.position().distanceTo(ship.position()))).orElseThrow();
+            var was = end.position().subtract(ship.position());
+            ship.setYRot(ship.getYRot() + 180);
+            ship.tick();
+            var now = end.position().subtract(ship.position());
+            helper.assertTrue(Math.abs(was.x + now.x) < 0.01 && Math.abs(was.z + now.z) < 0.01, "A turn takes them round: " + was + " " + now);
+            float hull = ship.getHealth();
+            helper.assertTrue(end.hurt(level.damageSources().magic(), 5) && ship.getHealth() < hull, "A hit on a part is one on the ship");
+            helper.assertTrue(p.interactOn(end, InteractionHand.MAIN_HAND).consumesAction() && p.getVehicle() == ship, "And a click on one boards it");
+            helper.assertTrue(end.getRootVehicle() == ship && end.isPassengerOfSameVehicle(p), "The crew's own shots pass it by");
+        } finally {
+            p.stopRiding();
+            ship.discard();
+            Voyage.forTestsForget(level.getServer(), new UUID(0, 0), List.of(p.getUUID()));
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "shipyard_power", timeoutTicks = 100, skyAccess = true)
+    public static void pilotAndEngineerShareOutThePower(GameTestHelper helper) {
+        Yard y = new Yard(helper);
+        ServerPlayer friend = TestPlayers.mock(helper);
+        int engines = PowerSystem.ENGINES.ordinal(), weapons = PowerSystem.WEAPONS.ordinal();
+        try {
+            ShipLayout to = wayfarer().place(new Placed("engine_station", 2, 2, 4)).withBelt(1, ShipPart.PULSE_CANNON);
+            y.pay(to);
+            helper.assertTrue(y.refit(to), "An engine station needs no rank: " + FlightCheck.of(to, Set.of()));
+            ShipEntity s = y.ship;
+            helper.assertTrue(y.p.startRiding(s, true) && friend.startRiding(s, true) && s.getControllingPassenger() == y.p, "Two aboard");
+            double full = s.fullSpeed(false);
+            helper.assertTrue(s.power().equals(s.powerWanted()) && full == s.stats().perTick(), "Every system has what it wants, and it flies as its numbers say");
+            helper.assertTrue(ShipTools.shiftPower(y.p, engines, false) && s.fullSpeed(false) < full, "The pilot takes a pip from the engines");
+            helper.assertTrue(ShipTools.shiftPower(y.p, engines, true) && ShipTools.shiftPower(y.p, engines, true) && s.fullSpeed(false) > full, "And pushes them past full");
+
+            PowerRules.Sharing shared = s.power();
+            helper.assertTrue(s.seatOf(friend) == 1 && !s.engineer(friend) && !ShipTools.shiftPower(friend, engines, false) && s.power().equals(shared), "A gunner can't");
+            for (int i = 0; i < 9 && s.seatOf(friend) != s.stationSeat(); i++) helper.assertTrue(ShipTools.nextSeat(friend), "On to the next seat");
+            helper.assertTrue(s.engineer(friend) && ShipTools.shiftPower(friend, engines, false), "At the engine station they can");
+            helper.assertTrue(!ShipTools.nextSeat(y.p) && s.seatOf(y.p) == 0, "The helm stays the owner's");
+            helper.assertTrue(!ShipTools.shiftPower(friend, 9, true) && !ShipTools.shiftPower(friend, -1, true), "There are five systems");
+            for (int i = 0; i < 40; i++) ShipTools.shiftPower(friend, i % 5, true);
+            helper.assertTrue(s.power().sum() <= s.stats().powerMade(), "Never more than the reactor makes: " + s.power());
+            while (ShipTools.shiftPower(friend, weapons, false)) ;
+            helper.assertTrue(s.power().weapons() == 0 && s.powered().cooldown() <= 2, "With none, the guns are slow and not dead");
+
+            shared = s.power();
+            CompoundTag saved = new CompoundTag();
+            s.saveWithoutId(saved);
+            ShipEntity again = Voyage.SHIP.get().create(y.level);
+            again.load(saved);
+            helper.assertTrue(again.power().equals(shared), "Saved with the body");
+            friend.stopRiding();
+            helper.assertTrue(!ShipTools.shiftPower(friend, weapons, true), "Off the ship they can't");
+            helper.assertTrue(friend.startRiding(s, true) && s.seatOf(friend) == 1, "The first free seat again");
+        } finally {
+            friend.stopRiding();
+            y.cleanUp();
+        }
         helper.succeed();
     }
 }

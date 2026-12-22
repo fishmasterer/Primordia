@@ -68,7 +68,7 @@ public class ShipEditorScreen extends Screen {
 
     /** The groups the list is split into. Every kind is in one, so a module a datapack adds always shows. */
     private enum Group {
-        SHIPS, COCKPITS(ModuleKind.COCKPIT), CABINS(ModuleKind.CABIN, ModuleKind.COLLAR), POWER(ModuleKind.REACTOR, ModuleKind.CELL, ModuleKind.SHIELD),
+        SHIPS, COCKPITS(ModuleKind.COCKPIT), CABINS(ModuleKind.CABIN, ModuleKind.STATION, ModuleKind.COLLAR), POWER(ModuleKind.REACTOR, ModuleKind.CELL, ModuleKind.SHIELD),
         DRIVES(ModuleKind.DRIVE), ENGINES(ModuleKind.ENGINE), HOLDS(ModuleKind.HOLD, ModuleKind.BAY_DOOR, ModuleKind.PEN), WEAPONS(ModuleKind.HARDPOINT),
         TOOLS(ModuleKind.TOOL_MOUNT, ModuleKind.FITTING), STRUCTURE(ModuleKind.STRUCTURE, ModuleKind.GEAR);
 
@@ -812,6 +812,7 @@ public class ShipEditorScreen extends Screen {
         renderMarks(g, mouseX, mouseY);
         renderBelt(g, mouseX, mouseY);
         renderNumbers(g, mouseX, mouseY);
+        renderClass(g);
         renderPower(g, mouseX, mouseY);
         renderInspector(g, mouseX, mouseY);
         renderCheck(g, mouseX, mouseY);
@@ -931,6 +932,14 @@ public class ShipEditorScreen extends Screen {
             }
         }
         return best;
+    }
+
+    /** The ship's class, and the ground it covers: what a pad has to have room for. */
+    private void renderClass(GuiGraphics g) {
+        if (carried != null || net.minecraft.Util.getMillis() - noteAt < 3500 && !note.isEmpty()) return; // the hint and the note go there
+        ShipMesh.Frame f = ShipMesh.model(design).frame();
+        g.drawString(font, Tidepool.fit(font, Tidepool.tr(design.modules().isEmpty() ? "voyage.editor.class" : "voyage.editor.class_size", design.shipClass().toString(),
+                Math.round(f.hw() * 2), Math.round(f.hl() * 2)), pvX1 - pvX0 - 4), pvX0 + 2, pvTop + 1, T.muted(), false);
     }
 
     /** Over the ship: the build space and the gold points while something is carried, and a frame round what is picked or wrong. */

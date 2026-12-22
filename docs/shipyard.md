@@ -1,9 +1,9 @@
 # The Shipyard: ships built from modules
 
 A ship is a grid of modules: cockpit, reactor, drive, engines, holds and so on. The Shipyard is the screen the Launch
-Pad opens to build it. The design is https://claude.ai/artifact/LNmsbNXS6V5q6TzSxsTiEG; this is its step 1.
+Pad opens to build it. The design is https://claude.ai/artifact/LNmsbNXS6V5q6TzSxsTiEG; these are its steps 1 and 2.
 
-![The Shipyard](shipyard-build.png)
+![A class C ship in the Shipyard](shipyard-class-c.png)
 
 | Part | Where |
 | --- | --- |
@@ -14,17 +14,26 @@ Pad opens to build it. The design is https://claude.ai/artifact/LNmsbNXS6V5q6TzS
 | Where a module can go, Mirror | `Snap` |
 | Items to pay and items given back | `ShipCost` |
 | Drawing | `ShipMesh.of(layout)`, `ModuleSkin`, `client/ShipClient` |
+| Classes, the body, power | `ShipClass`, `ShipBody`, `PowerRules` |
 | The screen | `client/ShipEditorScreen`, `ShipModuleList`, `ShipPreview` |
 | Refit on the server | `Voyage.refit` |
 
 ## The grid
 
-- 5 wide, 3 high, 7 long, one block a cell. Cells count from the left, bottom, back corner; the nose points along z.
-  Everything that measures a cell asks `ShipLayout.PIXELS`.
+- A cell is two blocks. Everything that measures one asks `ShipLayout.PIXELS` (32). Cells count from the left, bottom, back
+  corner of a class A ship; the nose points along z. Bigger classes also have cells at -1, which a share code writes as 9.
+- The reactor sets the class (`ShipClass`), and the class sets the build space:
+
+  | Class | Cells wide, high, long | Blocks | Reactor makes | Opens at rank |
+  | --- | --- | --- | --- | --- |
+  | A | 5 x 3 x 7 | 10 x 6 x 14 | 10 | 1 |
+  | B | 5 x 4 x 9 | 10 x 8 x 18 | 16 | 4 |
+  | C | 7 x 5 x 9 | 14 x 10 x 18 | 22 | 7 |
+
+  Nothing else has a limit of its own for each class.
 - Two modules are joined when each lets the other's side snap (`join` in both files). Everything has to be joined, by
   some chain, to the cockpit.
 - `open` is the side that must stay clear: behind an engine, in front of a hardpoint, outside a bay door.
-- The body's collision box is still the entity's own and does not change with the layout.
 
 ## Numbers
 
@@ -33,8 +42,8 @@ Pad opens to build it. The design is https://claude.ai/artifact/LNmsbNXS6V5q6TzS
 | Speed | 25 + thrust - mass / 10, from 6 to 26 blocks a second |
 | Turn | 80 degrees a second plus what modules add, less 1 for each 4 mass over 130 + 100 an engine; 30 to 120 |
 | Reach | the drive's range, shorter in proportion once mass passes 480. Hops, warps and the galaxy map all go by it; home is always open, and so is a planet the ship is beside |
-| Hull, cargo, seats, energy, belt | added up; at most 300, 54 slots, 8, 12 and 9 |
-| Power | made by the reactor against wanted by everything. Being short is a warning for now |
+| Hull, cargo, seats, energy, belt | added up; at most 600, 54 slots, 12, 12 and 9 |
+| Power | made by the reactor against wanted by everything. Being short is a warning: some system then runs slower |
 
 More mass never makes anything better, and a test checks it. The scale is set so that a Dart, Hauler or Ark, with any
 of the old parts, has exactly the hull, speed, cargo, seats and energy it had before modules.
@@ -44,7 +53,7 @@ of the old parts, has exactly the hull, speed, cargo, seats and energy it had be
 `FlightCheck.of(layout, found, now, aboard)` runs live in the screen and again on the server.
 
 - **Errors stop a refit**: no cockpit, reactor, drive, cell, engine, bay door or gear; two of something a ship has one
-  of; a loose module; a module outside the box; gear that can't carry the mass; too little energy for the drive's
+  of; a loose module; a module outside the class's box, or of a higher class than the reactor; gear that can't carry the mass; too little energy for the drive's
   longest hop; a module or tool you haven't found; more tools than belt slots.
 - **Warnings don't**: short of power, too few seats, a blocked engine, hardpoint or door, no shield, cargo that won't fit.
 - What a ship already has is never locked, so nobody is stuck with a ship they can't change.
@@ -73,7 +82,7 @@ A datapack or mod file, `data/<ns>/ship_modules/<name>.json`:
 ```
 
 `gives` takes `thrust turn seats cargo pens hull energy make ring belt carry shield`. `unlock` is a find, such as
-`ring2`, `corsair` or `rank4`. `boxes` are pixels inside the cell, then a `ShipMesh.Mat`. A file that is wrong is
+`ring2`, `corsair` or `rank4`. `boxes` are sixteenths of the cell, then a `ShipMesh.Mat`, then `gear` or `ramp` for one that moves. A file that is wrong is
 skipped with the reason in the log. A ship with a module nobody has any more keeps it: the flight check names it.
 
 The ids of modules that were ship parts before are the old ids (`tank`, `fuel_scoop`), because the rest of the game
@@ -86,8 +95,50 @@ still asks for a `ShipPart`.
 `primordia_voyage` is at version 4: the step from 3 turns each record's hull and design into a layout. The conversion
 gives the same ship every time, so a body in an unloaded chunk and its record agree.
 
+## The body in the world
+
+`ShipBody.of(layout)` works out two things from the modules:
+
+- **One square box to move with**, as wide as the ship's narrower side (3 to 7 blocks) and as high as its hull (1.2 to 5).
+  It never turns.
+- **Up to 16 boxes to be hit and clicked by** (`ShipHitBox`, a NeoForge `PartEntity`), each round the modules in 2 by 2 by
+  2 cells. They follow the ship round every tick. A hit or a click on one is one on the ship.
+
+The biggest ship covers 14 by 18 blocks. A body that has come to stand in blocks (called to a roofed pad, refitted into
+something bigger, loaded from an older save) goes straight up to the first free place, at most 24 blocks, and the owner is
+told how much room to clear (`ShipEntity.settle`). It still counts as on the pad there. Nothing aboard is lost.
+
+Boxes marked `gear` fold into the cell above once the ship is 6 blocks up, and those marked `ramp` lie down only when it
+stands on the ground. Each client works that out for itself; it changes nothing but looks.
+
+## Power in flight
+
+`PowerRules` (pure) shares the reactor's pips between five systems. Each wants as many as its modules draw.
+
+| System | Short of pips | Each pip past full, up to 2 |
+| --- | --- | --- |
+| Engines | speed and turning down to half | +8% |
+| Drive | the wait before a warp up to twice as long | -20% |
+| Shield | mends down to half as fast, drains up to twice as much | the same two, by 20% of the wait |
+| Weapons | cooldowns up to twice as long | -10% |
+| Tools | Lift beam and scanner reach down to half | +10% |
+
+Power fills engines, drive, shield, tools and weapons in that order until someone changes it. No ship from before modules
+wants more than its reactor makes, so by itself each flies exactly as it did; a test goes through every one. To keep that
+true the fittings and tool mounts draw nothing, so the tools column only ever shows a boost.
+
+The sharing is one packed number on the body, synced and saved, and `Jumps.carry` and a recall copy it to the new body. The
+arrow keys move it (`ShipPowerClient`, all rebindable). The server checks that whoever asks sits at the helm or at the
+engine station.
+
+![Power in flight](ship-power-hud.png)
+
+## Seats
+
+The owner has the helm. Everyone else gets the first free seat and can move on with B: the second seat is the gunner, the
+third the operator, and the last is the engineer's on a ship with an engine station. The engineer has no tools.
+
 ## Later
 
-Reactor classes that limit the ship, power shared out in flight, an engine station, modules of two cells and gear that
-moves are step 2. Building from nearby chests, Ship Plans and several ships are step 3. Empire lines and salvage are
-step 4, rooms and docking step 5. None of them are approved yet.
+Building from nearby chests, Ship Plans and several ships are step 3. Empire lines and salvage are step 4, rooms and docking
+step 5. Sky approved all of them on 22 December 2026.

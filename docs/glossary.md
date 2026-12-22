@@ -107,10 +107,14 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Launch Pad | Your town's Voyage block: placing it starts Voyage, using it makes or calls back your ship | launchpad, spaceport |
 | Shipyard | The screen the Launch Pad opens while your ship stands on it, where a ship is built from modules, given its tool belt and painted | Ship Editor (its name before modules), ship workshop |
 | Module | One piece of a ship, filling one cell: a cockpit, reactor, drive, engine, hold and so on. `docs/shipyard.md` | part (for ships), component |
-| Cell (of a ship's grid) | One place in the Shipyard's 5 by 3 by 7 build space | slot, tile |
+| Cell (of a ship's grid) | One place in the Shipyard's build space, two blocks on a side | slot, tile |
 | Energy cell, Light cell, Long cell | The modules that hold energy. Never just "cell" where the grid is meant too | tank, battery |
 | Flight check | The Shipyard's list of what stops a ship from flying and what it could do better | validation, problems |
 | Reactor; Power | The module that makes power, and what modules want to run. Not energy, which hops and tools spend | generator |
+| Class (of a ship) | A, B or C, set by its reactor: how big it may be and which modules it takes | tier, size |
+| Pip; Boost | One point of power given to a system in flight (engines, shield, weapons, tools, drive); a boost is one of the two past what it wants. Not a **ship power**, which a philosophy gives | bar, energy |
+| Engine station; Engineer | The module with a seat from which the power is shared out, and whoever sits there | engineering |
+| Helm, Gunner, Operator, Passenger | The other seats aboard, by what they do | captain, co-pilot |
 | Hardpoint, Tool mount | Modules that each add a tool belt slot | |
 | Outpost, colony | Your town's colony on a planet, founded with an Outpost Kit. A planet holds 1 to 3 colonies in all, by its level | colony base, settlement |
 | Climate; air, heat | A planet's two gauges, 0 to 100 and best at 50; one climate for the whole planet, shared by every team | atmosphere, T-score |
