@@ -148,6 +148,34 @@ public class MakerGameTests {
         helper.succeed();
     }
 
+    /** Spore's money drop: a downed Corsair sometimes pays its killer a little, by its kind's chance. */
+    @GameTest(template = "floor", batch = "makers_hulk", timeoutTicks = 100, skyAccess = true)
+    public static void aDownedShipMayDropMoney(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            var spot = y.pad.above(6);
+            int was = Money.balance(p);
+            Voids.forTestsDropChance = 0.0;
+            Voids.forTestsCorsair(y.level, spot).hurt(y.level.damageSources().playerAttack(p), 1000);
+            helper.assertTrue(Money.balance(p) == was, "Most times nothing");
+            Voids.forTestsDropChance = 1.0;
+            Voids.CorsairEntity c = Voids.forTestsCorsair(y.level, spot);
+            helper.assertTrue(c.kind() == dev.primordia.core.voyage.fight.ShipKind.FIGHTER, "Corsairs are fighters");
+            c.hurt(y.level.damageSources().playerAttack(p), 1000);
+            int got = Money.balance(p) - was;
+            helper.assertTrue(got >= dev.primordia.core.voyage.fight.DropRules.least(c.kind(), 0)
+                    && got <= dev.primordia.core.voyage.fight.DropRules.most(c.kind(), dev.primordia.core.voyage.fight.DropRules.MAX_STEP), "A little money, to the killer: " + got);
+            int before = Money.balance(p);
+            Voids.forTestsCorsair(y.level, spot).hurt(y.level.damageSources().generic(), 1000);
+            helper.assertTrue(Money.balance(p) == before, "Nobody's kill pays nobody");
+        } finally {
+            Voids.forTestsDropChance = 0.0;
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "makers_hulk", timeoutTicks = 100, skyAccess = true)
     public static void aHulkIsClaimedOrStripped(GameTestHelper helper) {
         ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);

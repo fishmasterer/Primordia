@@ -221,6 +221,13 @@ tasks.register('shipyardTests', JavaExec) {
     if (System.getProperty('rooms')) systemProperty 'rooms', 'true'
 }
 tasks.named('check') { dependsOn 'shipyardTests' }
+tasks.register('shipFightTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free ship fight tests: the money drop, and later the ship mind, aimed fire and adrift.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.ShipFightTests'
+}
+tasks.named('check') { dependsOn 'shipFightTests' }
 tasks.register('galaxyTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free galaxy, drive range and charting tests.'
