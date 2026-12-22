@@ -44,33 +44,41 @@ public final class Kiln {
 
     /** The Kiln's saved record, kept in {@code primordia_voyage}. */
     static final class Record {
-        /** The name of the town (or player) that first lit it, and the day; empty until then. */
+        /** The name of the town (or player) that first lit it, and the day; empty and -1 until then. */
         String litBy = "";
         long litDay = -1;
-        /** Charges each team has used. */
-        final Map<UUID, Integer> used = new LinkedHashMap<>();
-        /** Teams the forge has given its Kindling to. */
-        final java.util.Set<UUID> given = new java.util.LinkedHashSet<>();
+        /** Who draws on which of the Kindling's charges. */
+        final Kindling.Pools pools = new Kindling.Pools();
 
         CompoundTag write() {
             CompoundTag t = new CompoundTag();
             t.putString("LitBy", litBy);
             t.putLong("LitDay", litDay);
+            t.put("Players", ids(pools.ofPlayer));
+            t.put("Towns", ids(pools.ofTown));
             CompoundTag u = new CompoundTag();
-            used.forEach((k, v) -> u.putInt(k.toString(), v));
+            pools.used.forEach((k, v) -> u.putInt(k.toString(), v));
             t.put("Used", u);
-            ListTag g = new ListTag();
-            for (UUID x : given) g.add(StringTag.valueOf(x.toString()));
-            t.put("Given", g);
             return t;
+        }
+
+        private static CompoundTag ids(Map<UUID, UUID> m) {
+            CompoundTag t = new CompoundTag();
+            m.forEach((k, v) -> t.putString(k.toString(), v.toString()));
+            return t;
+        }
+
+        private static void ids(CompoundTag t, Map<UUID, UUID> into) {
+            for (String k : t.getAllKeys()) into.put(UUID.fromString(k), UUID.fromString(t.getString(k)));
         }
 
         void read(CompoundTag t) {
             litBy = t.getString("LitBy");
             litDay = t.contains("LitDay") ? t.getLong("LitDay") : -1;
+            ids(t.getCompound("Players"), pools.ofPlayer);
+            ids(t.getCompound("Towns"), pools.ofTown);
             CompoundTag u = t.getCompound("Used");
-            for (String k : u.getAllKeys()) used.put(UUID.fromString(k), u.getInt(k));
-            for (Tag x : t.getList("Given", Tag.TAG_STRING)) given.add(UUID.fromString(x.getAsString()));
+            for (String k : u.getAllKeys()) pools.used.put(UUID.fromString(k), u.getInt(k));
         }
     }
 
@@ -82,18 +90,35 @@ public final class Kiln {
         NeoForge.EVENT_BUS.addListener((LevelEvent.Unload e) -> waves.get().removeIf(w -> w.level == e.getLevel()));
     }
 
-    /** A player's team: their town, or themselves. */
-    static UUID team(MinecraftServer server, UUID player) {
-        return RivalCities.townOf(server, player).map(Town::id).orElse(player);
+    private static Optional<UUID> townId(MinecraftServer server, UUID player) {
+        return RivalCities.townOf(server, player).map(Town::id);
+    }
+
+    /** The pool of charges a player draws on, adopting their town's if they have none of their own. */
+    static Optional<UUID> pool(MinecraftServer server, UUID player) {
+        Kindling.Pools pools = Voyage.Data.get(server).kiln.pools;
+        Optional<UUID> town = townId(server, player);
+        town.ifPresent(t -> {
+            if (!pools.ofPlayer.containsKey(player) && pools.ofTown.containsKey(t)) {
+                pools.joined(player, t);
+                Voyage.Data.get(server).setDirty();
+            }
+        });
+        return pools.of(player, town);
+    }
+
+    /** Whether a player may fit the Kindling: they, or their town, draw on a pool. */
+    static boolean holds(MinecraftServer server, UUID player) {
+        return pool(server, player).isPresent();
     }
 
     private static String teamName(ServerPlayer p) {
         return Voyage.town(p).map(Town::name).orElse(p.getName().getString());
     }
 
-    /** Charges a player's team has left. */
+    /** Charges a player has left to draw on: none if they hold no pool. */
     public static int left(ServerPlayer p) {
-        return Kindling.left(Voyage.Data.get(p.server).kiln.used.getOrDefault(team(p.server, p.getUUID()), 0));
+        return pool(p.server, p.getUUID()).map(x -> Kindling.left(Voyage.Data.get(p.server).kiln.pools.used(x))).orElse(0);
     }
 
     /** Who first lit the Kiln and on what day, for the galaxy map; empty until someone has. */
@@ -115,13 +140,8 @@ public final class Kiln {
             r.litBy = teamName(p);
             r.litDay = WorldClock.day(p.server);
         }
-        UUID team = team(p.server, p.getUUID());
-        if (r.given.add(team)) {
-            List<UUID> members = new ArrayList<>(Voyage.town(p).map(t -> RivalCities.members(p.server, t)).orElse(List.of()));
-            if (!members.contains(p.getUUID())) members.add(p.getUUID());
-            for (UUID m : members) d.addDrive(m, Kindling.FIND);
+        if (r.pools.light(p.getUUID(), townId(p.server, p.getUUID()), UUID.randomUUID()))
             Notify.chat(p, Notify.Tone.NEWS, "voyage.kindling.given", Kindling.CHARGES);
-        }
         d.setDirty();
         speak(p);
     }
@@ -133,7 +153,10 @@ public final class Kiln {
         Kindling.Gloam gloam = Kindling.Gloam.NEITHER;
         var core = Empires.core();
         Optional<Town> town = Voyage.town(p);
-        if (core.isPresent() && town.isPresent() && Empires.relation(p.server, town.get().id(), core.get().getKey()).stance() != Stance.WAR)
+        // The Gloam start at war with everyone they meet: met, and not at war, is a peace made or an alliance.
+        if (core.isPresent() && town.isPresent() && dev.primordia.neoforge.faction.Relations.ledger(p.server).known(
+                dev.primordia.core.faction.Side.town(town.get().id()), dev.primordia.core.voyage.Empire.side(core.get().getKey()))
+                && Empires.relation(p.server, town.get().id(), core.get().getKey()).stance() != Stance.WAR)
             gloam = Kindling.Gloam.PEACE;
         else if (Deeds.count(p, dev.primordia.api.event.DeedEvent.GLOAM_BEATEN) > 0) gloam = Kindling.Gloam.BROKE;
         return Kindling.speech(teamName(p), philosophy, worlds, gloam, List.of());
@@ -165,9 +188,13 @@ public final class Kiln {
     static boolean use(ServerPlayer p, ShipEntity ship) {
         ServerLevel level = (ServerLevel) ship.level();
         MinecraftServer server = p.server;
-        UUID team = team(server, p.getUUID());
         Record r = Voyage.Data.get(server).kiln;
-        int used = r.used.getOrDefault(team, 0);
+        Optional<UUID> pool = pool(server, p.getUUID());
+        if (pool.isEmpty()) { // fitted by a teammate who holds one: it answers only someone with charges of their own
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.kindling.no.none");
+            return false;
+        }
+        int used = r.pools.used(pool.get());
         var planet = Planets.entryAt(level);
         String id = planet.map(Map.Entry::getKey).orElse("");
         boolean story = planet.map(e -> e.getValue().ring() == 0).orElse(false);
@@ -180,12 +207,13 @@ public final class Kiln {
         Climates.World w = Climates.world(server, id);
         w.climate = Kindling.raised(w.climate);
         Climates.settle(server, w);
-        r.used.put(team, used + 1);
+        r.pools.spend(pool.get());
         Voyage.Data.get(server).setDirty();
         Optional<UUID> town = RivalCities.townOf(server, p.getUUID()).map(Town::id);
         town.ifPresent(t -> EmpireHails.deed(server, t, EmpireDeeds.WORLD_RAISED));
         for (Entity e : ship.getPassengers())
             if (e instanceof ServerPlayer sp) Notify.bar(sp, Notify.Tone.NEWS, "voyage.kindling.raised", Climates.name(id), Kindling.left(used + 1));
+        waves.get().removeIf(x -> x.level == level); // one wave a planet at a time
         waves.get().add(new Wave(level, ship.position()));
         level.playSound(null, ship.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 3, 0.6f);
         return true;
@@ -231,7 +259,12 @@ public final class Kiln {
     }
 
     public static void forTestsUse(ServerPlayer p, int n) {
-        Voyage.Data.get(p.server).kiln.used.merge(team(p.server, p.getUUID()), n, Integer::sum);
+        for (int i = 0; i < n; i++) Voyage.Data.get(p.server).kiln.pools.spend(pool(p.server, p.getUUID()).orElseThrow());
+    }
+
+    /** Gives a player a pool as if they had lit the hearth. */
+    public static void forTestsLight(ServerPlayer p) {
+        Voyage.Data.get(p.server).kiln.pools.light(p.getUUID(), townId(p.server, p.getUUID()), UUID.randomUUID());
     }
 
     public static int forTestsHeard(ServerPlayer p) {
@@ -255,8 +288,9 @@ public final class Kiln {
         Voyage.Data d = Voyage.Data.get(server);
         d.kiln.litBy = "";
         d.kiln.litDay = -1;
-        d.kiln.used.clear();
-        d.kiln.given.clear();
+        d.kiln.pools.ofPlayer.clear();
+        d.kiln.pools.ofTown.clear();
+        d.kiln.pools.used.clear();
         d.setDirty();
     }
 }

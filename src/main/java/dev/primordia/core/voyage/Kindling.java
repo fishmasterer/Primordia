@@ -74,7 +74,7 @@ public final class Kindling {
 
     /** How the town dealt with the Gloam, who held the hearth. */
     public enum Gloam {
-        /** The town made peace with them, or allied. */
+        /** The town met them and made peace, or allied: they start at war, so anything else is a peace made. */
         PEACE,
         /** The town beat their cordon or their war parties. */
         BROKE,
@@ -138,5 +138,60 @@ public final class Kindling {
         for (String x : extra) out.add(new Line(x));
         out.add(new Line("gift", Integer.toString(CHARGES)));
         return out;
+    }
+
+    // ---- who draws on which charges ----------------------------------------------------------------------------
+
+    /**
+     * The Kindling's charges, kept in pools. A pool is made when someone who holds none rekindles the hearth; it belongs
+     * to them and to the town they are in, and anyone who joins that town later draws on it too. A player keeps the
+     * pool they were given wherever they go, so leaving a town, founding another or lighting the hearth again never
+     * makes fresh charges: every player draws on at most one pool of 42.
+     */
+    public static final class Pools {
+        /** The pool each player draws on. */
+        public final java.util.Map<java.util.UUID, java.util.UUID> ofPlayer = new java.util.LinkedHashMap<>();
+        /** The pool each town draws on. */
+        public final java.util.Map<java.util.UUID, java.util.UUID> ofTown = new java.util.LinkedHashMap<>();
+        /** Charges used from each pool. */
+        public final java.util.Map<java.util.UUID, Integer> used = new java.util.LinkedHashMap<>();
+
+        /** The pool a player draws on: their own, or their town's; empty if neither has one. */
+        public Optional<java.util.UUID> of(java.util.UUID player, Optional<java.util.UUID> town) {
+            java.util.UUID own = ofPlayer.get(player);
+            if (own != null) return Optional.of(own);
+            return town.map(ofTown::get);
+        }
+
+        /**
+         * Someone has rekindled the hearth. They and their town draw on the pool they already have, or a new one made
+         * for them; nobody who already holds a pool is moved to another.
+         *
+         * @param fresh the id for a new pool, if one is made
+         * @return whether a new pool was made
+         */
+        public boolean light(java.util.UUID player, Optional<java.util.UUID> town, java.util.UUID fresh) {
+            Optional<java.util.UUID> had = of(player, town);
+            java.util.UUID pool = had.orElse(fresh);
+            ofPlayer.putIfAbsent(player, pool);
+            town.ifPresent(t -> ofTown.putIfAbsent(t, pool));
+            if (had.isPresent()) return false;
+            used.put(pool, 0);
+            return true;
+        }
+
+        /** A player joins a town: if they have no pool and it does, they draw on it from now on. */
+        public void joined(java.util.UUID player, java.util.UUID town) {
+            java.util.UUID pool = ofTown.get(town);
+            if (pool != null) ofPlayer.putIfAbsent(player, pool);
+        }
+
+        public int used(java.util.UUID pool) {
+            return used.getOrDefault(pool, 0);
+        }
+
+        public void spend(java.util.UUID pool) {
+            used.merge(pool, 1, Integer::sum);
+        }
     }
 }

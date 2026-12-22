@@ -474,6 +474,7 @@ public final class Voyage {
     /** As above, for someone who may not be here: a friend may be building their ship. */
     static java.util.Set<String> found(MinecraftServer server, UUID who) {
         java.util.Set<String> out = new java.util.HashSet<>(Data.get(server).drives(who));
+        if (Kiln.holds(server, who)) out.add(dev.primordia.core.voyage.Kindling.FIND); // the Kiln's gift goes with its charges
         if (RivalCities.townOf(server, who).map(t -> !Data.get(server).outposts(t.id()).isEmpty()).orElse(false)) out.add(ShipRules.OUTPOST_FIND);
         // What a rank opens is asked for here, when it is fitted; a gunner of any rank may then fire the tools.
         int rank = dev.primordia.neoforge.voyage.Deeds.rank(server, who);

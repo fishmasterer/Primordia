@@ -4,20 +4,22 @@
     Depots: {},
     Drives: {
         34cd6d6b-40a9-4d67-863d-fed3d39fa9df: [
-            "tool:cloud_seeder",
-            "kindling"
+            "tool:cloud_seeder"
         ]
     },
     Firsts: [],
     Kiln: {
         LitBy: "Emberfall",
         LitDay: 41L,
-        Used: {
-            "34cd6d6b-40a9-4d67-863d-fed3d39fa9df": 3
+        Players: {
+            "34cd6d6b-40a9-4d67-863d-fed3d39fa9df": "5b1e3c2a-7d44-4e0f-9a61-2f7c8d9e0a11"
         },
-        Given: [
-            "34cd6d6b-40a9-4d67-863d-fed3d39fa9df"
-        ]
+        Towns: {
+            "34cd6d6b-40a9-4d67-863d-fed3d39fa9df": "5b1e3c2a-7d44-4e0f-9a61-2f7c8d9e0a11"
+        },
+        Used: {
+            "5b1e3c2a-7d44-4e0f-9a61-2f7c8d9e0a11": 3
+        }
     },
     LastPlot: 0,
     Pads: {},

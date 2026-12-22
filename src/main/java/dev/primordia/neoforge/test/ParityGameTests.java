@@ -119,6 +119,9 @@ public final class ParityGameTests {
         var rig = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart(ShipPart.KINDLING));
         try {
             Kiln.forTestsForget(server);
+            rig.press(rig.p, ShipPart.KINDLING, false);
+            helper.assertTrue(Kiln.forTestsLeft(rig.p) == 0, "Nobody draws on the Kindling before the forge gives it");
+            Kiln.forTestsLight(rig.p);
             rig.flyTo(level, OVER);
             Climates.forTestsSet(server, id, 10, 90, 0);
             helper.assertTrue(Climates.stage(server, id) == TerraRules.Stage.BARREN, "Barren to begin with");

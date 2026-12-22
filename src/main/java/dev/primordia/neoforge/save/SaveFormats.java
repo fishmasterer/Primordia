@@ -303,14 +303,18 @@ public final class SaveFormats {
         return in;
     }
 
-    /** v7 (Spore parity C1): the {@code Kiln}: who first lit it and when, and each team's Kindling. Nobody had one before. */
+    /**
+     * v7 (Spore parity C1): the {@code Kiln}: who first lit it and when, and the Kindling's pools of charges: the pool
+     * each player and each town draws on, and what each pool has used. Nobody had one before.
+     */
     static CompoundTag voyageKiln(CompoundTag in) {
         if (!in.contains("Kiln")) {
             CompoundTag k = new CompoundTag();
             k.putString("LitBy", "");
             k.putLong("LitDay", -1);
+            k.put("Players", new CompoundTag());
+            k.put("Towns", new CompoundTag());
             k.put("Used", new CompoundTag());
-            k.put("Given", new net.minecraft.nbt.ListTag());
             in.put("Kiln", k);
         }
         return in;

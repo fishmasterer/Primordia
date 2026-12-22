@@ -22,6 +22,7 @@ public final class ParityTests {
         kindlingRefusals();
         kindlingRaises();
         forgeSpeech();
+        kindlingPools();
         System.out.println("Parity tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -85,6 +86,26 @@ public final class ParityTests {
                     for (Kindling.Line l : Kindling.speech("T", p, worlds, g, List.of()))
                         if (!lang.contains("\"primordia.kiln.voice." + l.key() + "\"")) missing.add(l.key());
         check("every line the forge can say is in the lang file: " + missing, missing.isEmpty());
+    }
+
+    /** However a player moves between towns or lights the hearth again, they never draw on more than one pool of 42. */
+    static void kindlingPools() {
+        Kindling.Pools pools = new Kindling.Pools();
+        java.util.UUID a = new java.util.UUID(0, 1), b = new java.util.UUID(0, 2), late = new java.util.UUID(0, 3);
+        java.util.UUID townOne = new java.util.UUID(1, 1), townTwo = new java.util.UUID(1, 2);
+        check("nobody holds a pool before the hearth is lit", pools.of(a, Optional.of(townOne)).isEmpty());
+        check("the first lighting makes a pool", pools.light(a, Optional.of(townOne), new java.util.UUID(9, 1)));
+        java.util.UUID pool = pools.of(a, Optional.of(townOne)).orElseThrow();
+        check("a townmate draws on it too", pools.of(b, Optional.of(townOne)).equals(Optional.of(pool)));
+        pools.joined(late, townOne);
+        check("one who joins later draws on it", pools.of(late, Optional.empty()).equals(Optional.of(pool)));
+        for (int i = 0; i < 10; i++) pools.spend(pool);
+        check("leaving the town keeps the same pool", pools.of(a, Optional.empty()).equals(Optional.of(pool)));
+        check("founding another town keeps it too", pools.of(a, Optional.of(townTwo)).equals(Optional.of(pool)));
+        check("lighting the hearth again from the new town makes no pool", !pools.light(a, Optional.of(townTwo), new java.util.UUID(9, 2)));
+        check("and the new town draws on the old pool", pools.of(new java.util.UUID(0, 7), Optional.of(townTwo)).equals(Optional.of(pool)));
+        check("the townmate who stayed keeps it once they have drawn", !pools.light(b, Optional.of(townOne), new java.util.UUID(9, 3)));
+        check("all of it is still one pool of 42, 10 used", pools.used.size() == 1 && Kindling.left(pools.used(pool)) == 32);
     }
 
     static void check(String what, boolean ok) {

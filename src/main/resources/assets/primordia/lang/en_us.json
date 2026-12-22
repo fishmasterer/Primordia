@@ -4732,5 +4732,6 @@
  "primordia.msg.voyage.kindling.no.spent": "The Kindling is cold. Your town has used every breath it held.",
  "primordia.msg.voyage.kindling.no.not_a_planet": "The Kindling needs a planet below to wake.",
  "primordia.msg.voyage.kindling.no.story": "The Kindling won't wake %s.",
- "primordia.msg.voyage.kindling.no.living": "%s is Living already."
+ "primordia.msg.voyage.kindling.no.living": "%s is Living already.",
+ "primordia.msg.voyage.kindling.no.none": "The Kindling answers only those whose town the Forgeheart gave it to."
 }
