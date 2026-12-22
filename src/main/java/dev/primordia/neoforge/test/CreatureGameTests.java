@@ -2898,7 +2898,7 @@ public final class CreatureGameTests {
         clearArena(helper);
         ServerPlayer p = playerNear(helper);
         p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(0.5, 1, 0.5)));
-        var golem = helper.spawn(EntityType.IRON_GOLEM, new net.minecraft.world.phys.Vec3(3.5, 1, 6));
+        var golem = helper.spawn(EntityType.IRON_GOLEM, new net.minecraft.world.phys.Vec3(3.5, 0, 6)); // on the ground: a block up it hung at the edge of the bite's reach
         golem.setNoAi(true);
         golem.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);
         golem.setHealth(1000);

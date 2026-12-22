@@ -28,6 +28,8 @@ import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.PackAnswers;
 import dev.primordia.core.companion.PackAnswers.Answer;
 import dev.primordia.core.companion.PackPlaces;
+import dev.primordia.core.companion.PackPlays;
+import dev.primordia.core.companion.SignatureMoves;
 import dev.primordia.core.companion.PackPlaces.Place;
 import dev.primordia.core.part.PartSlot;
 import dev.primordia.core.part.StatCalculator;
@@ -144,6 +146,7 @@ public final class CoreTests {
         evadeOnAController();
         packAnswers();
         packPlaces();
+        packPlays();
         partMovesAndSides();
         stagger();
         recovery();
@@ -1280,6 +1283,50 @@ public final class CoreTests {
         check("the way out is always out", out);
         check("and never far", near);
         check("a hop stays over a stomp", PackAnswers.untouchable(Step.HOP, Kind.STOMP) > PackAnswers.untouchable(Step.HOP, Kind.SNAP));
+    }
+
+    static void packPlays() {
+        var NONE = PackPlays.Command.NONE;
+        // command, opening, between moves, stagger, tips, line, owner near
+        var calm = new PackPlays.Fight(NONE, false, false, 0.3, 0, false, false);
+        check("hold the line: Stand guard waits for someone who needs it", PackPlays.saves(SignatureMoves.Signature.STAND_GUARD, false, calm, 0)
+                && !PackPlays.saves(SignatureMoves.Signature.STAND_GUARD, false, new PackPlays.Fight(NONE, false, false, 0, 0, true, false), 0));
+        check("who needs it: Shooters, Healers, whoever falls back, and an owner below half", PackPlays.needsGuard(Place.RANGE, false)
+                && PackPlays.needsGuard(Place.FAR, false) && PackPlays.needsGuard(Place.FRONT, true) && !PackPlays.needsGuard(Place.FRONT, false)
+                && !PackPlays.needsGuard(Place.FLANK, false) && PackPlays.ownerNeedsGuard(0.49) && !PackPlays.ownerNeedsGuard(0.5));
+        for (var tip : List.of(SignatureMoves.Signature.ROAR, SignatureMoves.Signature.CHARGE))
+            check("tip the stagger: " + tip + " as today below 60%, then saved until together they fill it",
+                    !PackPlays.saves(tip, false, new PackPlays.Fight(NONE, false, false, 0.59, 0.15, false, false), 0)
+                            && PackPlays.saves(tip, false, new PackPlays.Fight(NONE, false, false, 0.6, 0.25, false, false), 0)
+                            && !PackPlays.saves(tip, false, new PackPlays.Fight(NONE, false, false, 0.6, 0.4, false, false), 0));
+        check("a Roar and a Charge tip it from 60%", PackPlays.TIP_FROM + PackPlays.tips(SignatureMoves.Signature.ROAR) + PackPlays.tips(SignatureMoves.Signature.CHARGE) >= 1);
+        check("punish together: Maul waits for a long opening", PackPlays.saves(SignatureMoves.Signature.MAUL, false, calm, 0)
+                && !PackPlays.saves(SignatureMoves.Signature.MAUL, false, new PackPlays.Fight(NONE, true, false, 0, 0, false, false), 0));
+        check("a stagger is one, and so is the rest after a parry or a red move, but not after a bite",
+                PackPlays.opening(dev.primordia.core.companion.MoveRules.Phase.STUNNED, 10) && PackPlays.opening(dev.primordia.core.companion.MoveRules.Phase.RECOVERY, dev.primordia.core.companion.MoveRules.Weight.LIGHT.recovery + EvadeRules.PARRY_REST_TICKS)
+                        && PackPlays.opening(dev.primordia.core.companion.MoveRules.Phase.RECOVERY, dev.primordia.core.companion.MoveRules.Weight.SIGNATURE.recovery) && !PackPlays.opening(dev.primordia.core.companion.MoveRules.Phase.RECOVERY, dev.primordia.core.companion.MoveRules.Weight.HEAVY.recovery)
+                        && !PackPlays.opening(dev.primordia.core.companion.MoveRules.Phase.TELL, 60));
+        check("pin and turn: only with the owner near and the boss between moves", PackPlays.saves(SignatureMoves.Signature.PIN, false, calm, 0)
+                && PackPlays.saves(SignatureMoves.Signature.PIN, false, new PackPlays.Fight(NONE, false, true, 0, 0, false, false), 0)
+                && PackPlays.saves(SignatureMoves.Signature.PIN, false, new PackPlays.Fight(NONE, false, false, 0, 0, false, true), 0)
+                && !PackPlays.saves(SignatureMoves.Signature.PIN, false, new PackPlays.Fight(NONE, false, true, 0, 0, false, true), 0));
+        check("cover the fallen: a Runner keeps its Nip for it", PackPlays.saves(SignatureMoves.Signature.NIP, true, calm, 0)
+                && !PackPlays.saves(SignatureMoves.Signature.NIP, false, calm, 0));
+        boolean capped = true, spent = true;
+        for (var s : SignatureMoves.Signature.values()) {
+            capped &= !PackPlays.saves(s, true, new PackPlays.Fight(NONE, false, false, 0.7, 0, false, false), PackPlays.SAVE_TICKS);
+            spent &= !PackPlays.saves(s, true, new PackPlays.Fight(PackPlays.Command.ALL_IN, false, false, 0.7, 0, false, false), 0);
+        }
+        check("nothing is saved past 20 s", PackPlays.SAVE_TICKS == 400 && capped);
+        check("All in saves nothing", spent);
+        check("a command survives the trip to the client", PackPlays.Command.of(PackPlays.Command.FALL_BACK.ordinal()) == PackPlays.Command.FALL_BACK
+                && PackPlays.Command.of(99) == NONE);
+        var fight = dev.primordia.core.companion.OrderWheel.now("tribe", false, true);
+        check("wheel: a fight opens it without a whistle, for the fight commands only", fight.equals(List.of(
+                dev.primordia.core.companion.OrderWheel.Entry.FOCUS, dev.primordia.core.companion.OrderWheel.Entry.ALL_IN, dev.primordia.core.companion.OrderWheel.Entry.FALL_BACK)));
+        check("wheel: with one the other orders follow", dev.primordia.core.companion.OrderWheel.now("tribe", true, true).size() == 3 + dev.primordia.core.companion.OrderWheel.forStage("tribe").size()
+                && dev.primordia.core.companion.OrderWheel.now("tribe", true, false).equals(dev.primordia.core.companion.OrderWheel.forStage("tribe"))
+                && !dev.primordia.core.companion.OrderWheel.offered("tribe", dev.primordia.core.companion.OrderWheel.Entry.FOCUS));
     }
 
     static void packPlaces() {

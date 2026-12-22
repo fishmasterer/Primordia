@@ -323,6 +323,7 @@ public final class Primordia {
         dev.primordia.neoforge.civ.war.Sieges.register(modBus);
         dev.primordia.neoforge.civ.war.TownRaids.register();
         dev.primordia.neoforge.civ.war.WhistleOrders.register();
+        dev.primordia.neoforge.entity.PackPlan.register();
         dev.primordia.neoforge.civ.travel.SignalPosts.register(modBus);
         dev.primordia.neoforge.civ.Charters.register(modBus);
         dev.primordia.neoforge.civ.Spire.register(modBus);
@@ -559,6 +560,8 @@ public final class Primordia {
                 dev.primordia.neoforge.network.EvadePayload::handle);
         r.playToClient(dev.primordia.neoforge.network.EvadeStatePayload.TYPE, dev.primordia.neoforge.network.EvadeStatePayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.evadeState(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.PackFightPayload.TYPE, dev.primordia.neoforge.network.PackFightPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.packFight(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.CombatFeedbackPayload.TYPE, dev.primordia.neoforge.network.CombatFeedbackPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.combatFeedback(msg, ctx));
     }

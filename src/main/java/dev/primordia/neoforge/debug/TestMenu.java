@@ -100,8 +100,10 @@ final class TestMenu {
         int n = 0;
         for (Map.Entry<String, String> e : SpaceTests.empires(p.server).entrySet()) {
             if (n++ >= 12) break;
-            war.add(go(e.getValue(), "test war " + e.getKey(), "War with them, and their war party now"));
-            ships.add(go(e.getValue(), "space empire ship \"" + e.getKey() + "\"", "One of their ships flies with you"));
+            // Without "the" the longer names fit their button; the tip has the whole name.
+            String name = e.getValue().replaceFirst("^the ", "");
+            war.add(go(name, "test war " + e.getKey(), "War with " + e.getValue() + ", and their war party now"));
+            ships.add(go(name, "space empire ship \"" + e.getKey() + "\"", "A ship of " + e.getValue() + " flies with you"));
         }
         return new Tab("Fight", List.of(
                 new Section("You", List.of(toggle("God mode", "test god", "Nothing hurts you or the ship you ride", TestTools.god(p)), stay("Heal all", "test heal", "You and your companions"),
