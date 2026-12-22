@@ -1,7 +1,8 @@
 package dev.primordia.core;
 
 import dev.primordia.core.nest.NestGrowth;
-import dev.primordia.core.nest.NestGrowth.So;
+import dev.primordia.core.nest.NestGrowth.Deeds;
+import dev.primordia.core.nest.NestGrowth.Home;
 import dev.primordia.core.nest.NestLevels;
 import dev.primordia.core.nest.NestNeeds;
 import dev.primordia.core.nest.NestNeeds.Look;
@@ -32,20 +33,26 @@ public final class NestNeedsTests {
         check("nobody working eats nothing", new Look(1, 0, 0, 1, 0, 0).thrives());
 
         Look none = new Look(0, 0, 0, 0, 0, 0);
-        So fresh = new So(none, 0, 0, 0, 0, 1, 0, 0);
+        var nothing = new Deeds(0, 0, 0, 0, 0, 1, 0, false);
+        var home = new Home(none, 0, 0, 0, 0);
         for (int level = 2; level <= NestLevels.MAX; level++) {
-            check("level " + level + " has goals and a new Nest hasn't met them", !NestGrowth.goals(level, fresh).isEmpty() && !NestGrowth.met(level, fresh));
-            check("at most three fit the card", NestGrowth.goals(level, fresh).size() <= 3);
+            var goals = NestGrowth.goals(level, nothing, home);
+            check("level " + level + " has goals and a new owner hasn't met them", !goals.isEmpty() && !NestGrowth.met(level, nothing, home));
+            check("at most three fit the card", goals.size() <= 3);
+            // The Nest grows by what its owner does out there: what it asks of the home alone stands last, and there is one at most.
+            int l = level;
+            check("at most one home goal", goals.stream().filter(g -> java.util.Set.of("beds", "guard", "hatch").contains(g.key())).count() == (l == 2 ? 0 : 1));
         }
-        check("no goals past the ends", NestGrowth.goals(1, fresh).isEmpty() && NestGrowth.goals(6, fresh).isEmpty());
-        check("level 2", NestGrowth.met(2, new So(new Look(2, 2, 12, 0, 0, 0), 0, 0, 0, 0, 1, 0, 1)) && !NestGrowth.met(2, new So(new Look(2, 2, 11, 0, 0, 0), 0, 0, 0, 0, 1, 0, 1)));
-        check("level 3 needs beds too", NestGrowth.met(3, new So(new Look(3, 3, 36, 3, 0, 0), 0, 0, 0, 0, 1, 0, 1)) && !NestGrowth.met(3, new So(new Look(3, 3, 36, 2, 0, 0), 0, 0, 0, 0, 1, 0, 1)));
-        check("level 4 by a raid held off", NestGrowth.met(4, new So(none, 1, 3, 1, 0, 1, 0, 1)));
-        check("or by five guarded nights", NestGrowth.met(4, new So(none, 1, 3, 0, 5, 1, 0, 1)) && !NestGrowth.met(4, new So(none, 1, 3, 0, 4, 1, 0, 1)));
-        check("level 5", NestGrowth.met(5, new So(none, 0, 0, 0, 0, 2, 1, 1)) && !NestGrowth.met(5, new So(none, 0, 0, 0, 0, 1, 1, 1)));
-        // A level's goals can be met with the room the level before gives.
-        for (int level = 2; level <= NestLevels.MAX; level++)
-            for (var g : NestGrowth.goals(level, fresh)) if (g.key().equals("settle")) check("room to settle for level " + level, g.need() <= NestLevels.residents(level - 1));
+        check("no goals past the ends", NestGrowth.goals(1, nothing, home).isEmpty() && NestGrowth.goals(6, nothing, home).isEmpty());
+        check("level 2", NestGrowth.met(2, new Deeds(2, 1, 3, 0, 0, 1, 0, false), home) && !NestGrowth.met(2, new Deeds(2, 1, 2, 0, 0, 1, 0, false), home));
+        var hunter = new Deeds(2, 2, 3, 1, 0, 1, 0, false);
+        check("level 3 needs a bed each", NestGrowth.met(3, hunter, new Home(new Look(3, 3, 0, 3, 0, 0), 0, 0, 0, 0)) && !NestGrowth.met(3, hunter, new Home(new Look(3, 3, 0, 2, 0, 0), 0, 0, 0, 0)));
+        check("two of one species are not two kinds", !NestGrowth.met(3, new Deeds(5, 1, 3, 1, 0, 1, 0, false), new Home(new Look(1, 1, 0, 1, 0, 0), 0, 0, 0, 0)));
+        var moved = new Deeds(2, 2, 3, 1, 1, 1, 3, false);
+        var second = new Deeds(2, 2, 3, 1, 0, 2, 3, false);
+        check("level 4 by a migration and a raid held off", NestGrowth.met(4, moved, new Home(none, 1, 0, 0, 0)));
+        check("or a second Nest and five guarded nights", NestGrowth.met(4, second, new Home(none, 0, 5, 0, 0)) && !NestGrowth.met(4, second, new Home(none, 0, 4, 0, 0)));
+        check("level 5", NestGrowth.met(5, new Deeds(0, 0, 0, 0, 0, 1, 0, true), new Home(none, 0, 0, 1, 1)) && !NestGrowth.met(5, nothing, new Home(none, 0, 0, 1, 1)));
         System.out.println("Nest needs tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }

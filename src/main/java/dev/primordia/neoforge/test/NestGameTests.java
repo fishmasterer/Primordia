@@ -200,6 +200,7 @@ public final class NestGameTests {
             helper.assertTrue(dev.primordia.neoforge.entity.NestKeeping.settle(home, c) == null, "Settles");
         }
         home.addFood(100);
+        for (String kind : new String[]{"test:a", "test:b", "test:c"}) dev.primordia.neoforge.data.Journals.befriended(p, kind, kind); // level 2's deeds
         helper.assertTrue(dev.primordia.neoforge.nest.NestUpgrades.refusal(p, home).equals("nest.level.items"), "Needs the materials: " + dev.primordia.neoforge.nest.NestUpgrades.refusal(p, home));
         p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BIRCH_LOG, 16));
         p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WHEAT, 8));

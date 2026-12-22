@@ -79,7 +79,7 @@ public final class NestYard {
     int beds;
     /** All needs were met at the last dawn: residents work faster today ({@code NestNeeds}). */
     boolean thriving;
-    /** What the Nest has done, for its level goals ({@code NestGrowth}): these only go up. */
+    /** What the Nest has done: these only go up. Raids, nights, eggs and leads count for its level goals ({@code NestGrowth}). */
     int built, thrived, raidsHeld, guardNights, hatched, leadsFollowed;
     /** How the last raid ended ({@link #HELD}, or the food it took), and what the last dawn's tally says of it; "" for none. */
     String raid = "", raidMorning = "";
