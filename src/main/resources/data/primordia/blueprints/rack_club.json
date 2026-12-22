@@ -5,7 +5,8 @@
     "F": "minecraft:oak_fence",
     "D": "primordia:painted_planks",
     "N": "primordia:tribe_pennant",
-    "H": "minecraft:hay_block[axis=y]"
+    "H": "minecraft:hay_block[axis=y]",
+    ".": "minecraft:air"
   },
   "layers": [
     [

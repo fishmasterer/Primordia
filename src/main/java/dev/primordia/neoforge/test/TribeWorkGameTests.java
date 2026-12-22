@@ -531,7 +531,7 @@ public final class TribeWorkGameTests {
         helper.assertTrue(stake.turned().turns() == (2 | dev.primordia.core.work.Blueprint.MIRROR), "Turning keeps the flip");
 
         var cards = TribeHuts.cards(server, t.id());
-        helper.assertTrue(cards.stream().allMatch(c -> c.styles().size() == 3), "Every hut offers three styles");
+        helper.assertTrue(cards.stream().allMatch(c -> c.styles().size() == (c.hut().startsWith("rack_") ? 1 : 3)), "Every hut offers three styles, a weapon rack one");
         helper.assertTrue(cards.stream().flatMap(c -> c.styles().stream()).noneMatch(st -> st.need().containsKey("primordia:painted_planks")),
                 "Hut paint is listed as the oak planks that pay for it");
 

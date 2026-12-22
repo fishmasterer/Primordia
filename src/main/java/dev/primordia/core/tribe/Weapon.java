@@ -43,9 +43,12 @@ public enum Weapon {
         };
     }
 
-    /** The item a member holding it shows ({@code primordia:<tool>}). */
+    /**
+     * The item a member holding it shows ({@code primordia:<tool>}). The spear rack's is the War Spear, apart from the
+     * Hunter's Spear a hunter shows as its job's tool, so a hunter with no rack never counts as armed.
+     */
     public String tool() {
-        return "tribe_" + id();
+        return this == SPEAR ? "tribe_war_spear" : "tribe_" + id();
     }
 
     public String id() {

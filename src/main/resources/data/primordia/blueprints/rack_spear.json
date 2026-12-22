@@ -5,7 +5,8 @@
     "F": "minecraft:oak_fence",
     "D": "primordia:painted_planks",
     "N": "primordia:tribe_pennant",
-    "B": "minecraft:bone_block[axis=y]"
+    "B": "minecraft:bone_block[axis=y]",
+    ".": "minecraft:air"
   },
   "layers": [
     [

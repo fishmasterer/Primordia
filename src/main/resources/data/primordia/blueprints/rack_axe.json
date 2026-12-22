@@ -5,7 +5,8 @@
     "S": "minecraft:cobblestone",
     "F": "minecraft:spruce_fence",
     "N": "primordia:tribe_pennant",
-    "W": "minecraft:spruce_log[axis=x]"
+    "W": "minecraft:spruce_log[axis=x]",
+    ".": "minecraft:air"
   },
   "layers": [
     [

@@ -57,7 +57,8 @@ public final class TribeTests {
                 .allMatch(w -> dev.primordia.core.tribe.Weapon.ofRack(w.rack()).orElseThrow() == w && w.rack().rack()));
         check("tools: a rack is one of a kind and costs food like a hut", dev.primordia.core.tribe.HutKind.RACK_AXE.limit() == 1
                 && dev.primordia.core.tribe.HutKind.RACK_AXE.food() > 0 && !dev.primordia.core.tribe.HutKind.WATCH_POST.rack());
-        check("tools: a weapon shows as its own item", spear.tool().equals("tribe_spear")
+        check("tools: a weapon shows as its own item, never the hunter's job spear", spear.tool().equals("tribe_war_spear")
+                && dev.primordia.core.tribe.Weapon.ofTool("tribe_spear").isEmpty()
                 && dev.primordia.core.tribe.Weapon.ofTool("tribe_axe").orElseThrow() == axe && dev.primordia.core.tribe.Weapon.ofTool("tribe_shield").isEmpty());
         check("tools: the axe fells a rival's Totem in half the blows", dev.primordia.core.tribe.TribeCombatRules.blowsToFell(java.util.Optional.of(axe)) * 2
                 == dev.primordia.core.tribe.TribeCombatRules.blowsToFell(java.util.Optional.of(club))

@@ -13,7 +13,7 @@ Code: `core/tribe/Weapon`, `TribeGear`, `HutKind.RACK_*`, `neoforge/tribe/TribeT
 | --- | --- | --- |
 | Club | best in a close fight | +20% attack |
 | Hand Axe | best against buildings | +10% attack; a blow on a rival's Totem counts 2 |
-| Hunter's Spear | ranged | +15% attack (the Watch Post spear's old bonus); thrown at 3.5 to 10 blocks every 2.5 s |
+| War Spear | ranged | +15% attack (the Watch Post spear's old bonus); thrown at 3.5 to 10 blocks every 2.5 s |
 
 - Who takes one: hunters and guards. A rack is set by the chief using it with an empty hand: anyone, hunters only, or
   guards only. A member takes the nearest rack set for its job, else the nearest rack set for anyone.
