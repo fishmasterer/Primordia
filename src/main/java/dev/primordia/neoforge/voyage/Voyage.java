@@ -141,6 +141,7 @@ public final class Voyage {
         Outposts.register(modBus);
         Terraform.register();
         Climates.register();
+        ClimateTools.register();
         TerraChunks.register(modBus);
         ColonyThreats.register();
         modBus.addListener(Voyage::payloads);

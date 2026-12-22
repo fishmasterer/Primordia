@@ -550,7 +550,7 @@ public class ShipEditorScreen extends Screen {
         else if (e.own() != null) about = Tidepool.tr(usable(e) ? "voyage.hangar.tip." + e.own().kind().name().toLowerCase(Locale.ROOT) : "voyage.hangar.tip.full");
         else if (e.ship() != null) about = e.ship().description + "\n" + Tidepool.tr("voyage.editor.ship.tip");
         else about = Tidepool.tr("voyage.editor.empty_ship.tip");
-        return u.isEmpty() ? about : about + "\n" + ShipRules.howFound(u);
+        return u.isEmpty() ? about : about + "\n" + (e.tool() != null ? ShipRules.howFound(e.tool()) : ShipRules.howFound(u));
     }
 
     private static String costLine(Map<String, Integer> cost) {

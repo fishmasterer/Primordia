@@ -539,6 +539,26 @@ public final class ShipMesh {
                 raw(b, -3, 0.5f, -1.5f, 3, 1.5f, 2, Mat.TRIM);
                 raw(b, -2, 0, -1, 2, 0.5f, 1.5f, Mat.GLOW);
             }
+            case CLOUD_SEEDER -> {
+                raw(b, -2.5f, 1, -4, 2.5f, 3, 3, Mat.HULL);
+                rawPair(b, 0.5f, 0, -3, 2, 1, -1.5f, Mat.GLASS);
+                rawPair(b, 0.5f, 0, 0.5f, 2, 1, 2, Mat.GLASS);
+            }
+            case VAPORISER -> {
+                raw(b, -2, 1, -3, 2, 3, 3, Mat.ENGINE);
+                raw(b, -3, 0, -2, 3, 1, 2, Mat.TRIM);
+                raw(b, -1.5f, -0.5f, -1.5f, 1.5f, 0, 1.5f, Mat.CORE);
+            }
+            case EMBER_STRIKE -> {
+                raw(b, -1.5f, 0.5f, -5, 1.5f, 3, 2, Mat.ENGINE);
+                raw(b, -2, 0, 2, 2, 3.5f, 4, Mat.TRIM);
+                raw(b, -1, 1, 4, 1, 2.5f, 5, Mat.CORE);
+            }
+            case FROST_COMET -> {
+                raw(b, -2, 2, -4, 2, 3, 4, Mat.TRIM);
+                raw(b, -1.5f, -0.5f, -2, 1.5f, 2, 2, Mat.GLASS);
+                raw(b, -1, 0, 2, 1, 1.5f, 3.5f, Mat.GLOW);
+            }
             default -> { }
         }
         return b;

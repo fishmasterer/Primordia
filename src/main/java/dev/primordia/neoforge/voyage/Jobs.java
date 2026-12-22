@@ -76,9 +76,9 @@ public final class Jobs {
     // ---- deeds the empires hear of ----------------------------------------------------------------------------
 
     /**
-     * Looks at what a player has newly charted and surveyed. A world raised is heard from its {@link DeedEvent}. Nothing
-     * strips a world or lifts a whole herd yet: what does should call {@link EmpireHails#deed} with
-     * {@code WORLD_LOWERED} or {@code HERD_LIFTED}. A world slipping back on its own is no deed of anyone's.
+     * Looks at what a player has newly charted and surveyed. A world raised is heard from its {@link DeedEvent}, and one
+     * lowered by a ship from {@link ClimateTools}. Nothing lifts a whole herd yet: what does should call
+     * {@link EmpireHails#deed} with {@code HERD_LIFTED}. A world slipping back on its own is no deed of anyone's.
      */
     static void notice(ServerPlayer p) {
         Town town = Voyage.town(p).orElse(null);
