@@ -64,6 +64,7 @@ public final class BossReachGameTests {
         CreatureEntity boss = a.boss(Rank.ALPHA, 6, 0, 0);
         boss.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
         boss.setHealth(1000);
+        boss.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1); // the blows would drive it off as fast as it comes
         CreatureEntity runner = BossBrainGameTests.ally(a, a.player(0, 0, 20), 16, 0);
         double[] angle = {0};
         helper.onEachTick(() -> {

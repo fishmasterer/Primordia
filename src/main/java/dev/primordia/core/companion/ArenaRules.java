@@ -4,8 +4,8 @@ import java.util.List;
 
 /**
  * An apex's lair as a place to fight in: how wide it is, what stands inside it, and how far outside it the fight may go.
- * Spots are counted from the lair's middle. Pure rules; {@code neoforge.progress.Arenas} builds the Overworld ones and
- * {@code neoforge.entity.LairRing} keeps the fight in.
+ * Spots are counted from the lair's middle. Pure rules; {@code neoforge.progress.Arenas} builds the Overworld ones,
+ * {@code neoforge.progress.PlanetArenas} Selke's and Loft's, and {@code neoforge.entity.LairRing} keeps the fight in.
  */
 public final class ArenaRules {
     private ArenaRules() {}
@@ -52,6 +52,65 @@ public final class ArenaRules {
         int scatter = x * 73428767 ^ z * 912931; // no rows
         return x * x + z * z > CLEAR * CLEAR && !pillar(x, z) && Math.floorMod(scatter ^ scatter >>> 13, FERN_EVERY) == 0;
     }
+
+    // ---- Selke's tide pool ----------------------------------------------------------------------------------
+
+    /** Outside this the pool's floor is dry shore; inside it, water to wade in. */
+    public static final int SHORE = 9;
+    /** The wading water steps down here, so nothing that falls in the deep is shut in, and inside {@link #DEEP} it is {@link #DEEPEST} blocks deep. */
+    public static final int STEP = 6, DEEP = 5, DEEPEST = 3;
+    /** The middle of the first quarter's sandbar. The others are the same spot turned by quarters. */
+    private static final int BAR_X = 6, BAR_Z = 3;
+
+    /** Whether a sandbar stands here: three blocks square, level with the shore, water on all sides. */
+    public static boolean sandbar(int x, int z) {
+        for (int i = 0; i < 4; i++) {
+            if (Math.abs(x - BAR_X) <= 1 && Math.abs(z - BAR_Z) <= 1) return true;
+            int turned = -x;
+            x = z;
+            z = turned;
+        }
+        return false;
+    }
+
+    /** How many blocks of water stand here, 0 on the shore, a sandbar and the plinth in the middle. */
+    public static int depth(int x, int z) {
+        int d = x * x + z * z;
+        if (d == 0 || d > SHORE * SHORE || sandbar(x, z)) return 0;
+        return d <= DEEP * DEEP ? DEEPEST : d <= STEP * STEP ? 2 : 1;
+    }
+
+    // ---- Loft's sky shelf -----------------------------------------------------------------------------------
+
+    /** An arch's legs stand this high, with one block of lintel on them: too high for a stomp or to see through. */
+    public static final int ARCH_LEGS = 3;
+    /** The first quarter's arch runs along x from its low corner: a leg two blocks square, four open, and the other leg. */
+    private static final int ARCH_X = 2, ARCH_Z = 6, ARCH_LONG = 8, LEG = 2;
+
+    public enum Arch { NONE, LEG, OPENING }
+
+    /** What of an arch is over this spot. One stands in each quarter, the same turned. */
+    public static Arch arch(int x, int z) {
+        for (int i = 0; i < 4; i++) {
+            int along = x - ARCH_X, across = z - ARCH_Z;
+            if (along >= 0 && along < ARCH_LONG && across >= 0 && across < LEG) return along < LEG || along >= ARCH_LONG - LEG ? Arch.LEG : Arch.OPENING;
+            int turned = -x;
+            x = z;
+            z = turned;
+        }
+        return Arch.NONE;
+    }
+
+    /**
+     * The catch ledge: this many blocks wide and this many below the edge it runs along, wherever the island ends this
+     * near the ring. In Loft's gravity a dive throws a light body 9 to 10 blocks.
+     */
+    public static final int LEDGE_WIDE = 10, LEDGE_BELOW = 3, LEDGE_WITHIN = 9;
+    /** The ledge's outer rim stands this high, over the top of a throw that starts on the ledge. */
+    public static final int LEDGE_RIM = 2;
+
+    /** How far below the edge the ledge lies {@code out} blocks from it. Where there is a {@code stair} it goes down a block at a time. */
+    public static int ledgeBelow(int out, boolean stair) { return stair ? Math.min(out, LEDGE_BELOW) : LEDGE_BELOW; }
 
     /** Whether somewhere this far from the middle of a lair with a ring {@code ring} blocks out is outside the fight. */
     public static boolean outside(double dx, double dz, int ring) {
