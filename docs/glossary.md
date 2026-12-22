@@ -169,7 +169,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Star | One light on the galaxy map, with 0 to 4 planets; worked out from the world seed | system, sun |
 | Home Cluster | Your home star and its two nearest neighbours, where the story planets are | home system, sector |
 | Generated planet | A planet of an ordinary star, made from the star's number when someone first lands. Read from orbit before that. Has no Waymark | random planet, procedural planet |
-| Lair | Where a generated planet's apex lives; the Survey Lens points to it | den, boss arena |
+| Lair | Where an apex lives and is fought: a wide ring in the Overworld, a ribcage in the Nether, a spot the Survey Lens points to on a generated planet | den, boss arena |
 | Seen, charted | A seen star is in range of one your team has been to: dim, with no name. A charted one your team has hopped to; the first pilot there is credited to everyone | discovered, explored, scanned |
 | The Deep | The space ships fly in, between the planets and round every star | space dimension, void, outer space |
 | Course | The planet the pilot picked on the galaxy map; gold on the strip | waypoint, target, marker |
