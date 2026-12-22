@@ -50,7 +50,7 @@ import java.util.TreeMap;
  * checks each hop and jump again.
  */
 public class GalaxyMapScreen extends Screen {
-    private static final Theme T = Theme.DRAFT;
+    private static final Theme T = Theme.VOYAGE;
     /** The side panel: its size, and the room inside its edge. */
     private static final int SIDE_W = 150, SIDE_H = 212, EDGE = 11, LISTED = 4;
     private static final int GOLD = 0xFFF2C14E, INK = 0xFF12263E, DIM = 0xFF5F7FA2, GOOD = 0xFF8FE08A, WARN = 0xFFFF9A7A, TEAL = 0xFF7FE3D4;

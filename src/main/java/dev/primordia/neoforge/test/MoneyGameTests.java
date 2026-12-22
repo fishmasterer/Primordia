@@ -134,9 +134,8 @@ public final class MoneyGameTests {
         Town town = town(helper, p, "Fundholm");
         var server = p.server;
         for (ServerPlayer x : List.of(b, c)) {
-            ItemStack charm = new ItemStack(Primordia.KINSHIP_CHARM.get());
-            charm.interactLivingEntity(p, x, InteractionHand.MAIN_HAND);
-            charm.interactLivingEntity(x, p, InteractionHand.MAIN_HAND);
+            dev.primordia.neoforge.team.Teams.offer(p, x);
+            dev.primordia.neoforge.team.Teams.offer(x, p);
         }
         EmpireGen.Realm realm = EmpireRealms.realms(server).values().stream().filter(r -> r.id().startsWith(EmpireGen.ID) && !r.empire().temperament().fights()).findFirst().orElseThrow();
         String place = EmpireLand.STAR + EmpireRealms.forTestsBorderStar(server, realm.id());

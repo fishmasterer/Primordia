@@ -358,15 +358,15 @@ def art_icons9():
         "o........",
     ], LEAF, {"2": "7BD389", "3": "E5646B"})
     art9("order_follow", [
-        ".........",
-        ".o..o....",
-        "o1oo1o...",
-        ".oo1oo...",
-        ".o122o.o.",
-        ".o233oo1o",
-        "..ooo.oo.",
-        ".....o12o",
-        "......oo.",
+        ".....ooo.",
+        "....o112o",
+        "....o123o",
+        "....o233o",
+        ".ooo.ooo.",
+        "o112o....",
+        "o123o....",
+        "o233o....",
+        ".ooo.....",
     ], SANDR)
     art9("order_stay", [
         ".........",
@@ -470,15 +470,15 @@ def art_icons9():
         ".........",
     ], SANDR)
     art9("coin", [
-        ".........",
         "..ooooo..",
         ".o11122o.",
-        "o112w223o",
-        "o12w2w23o",
-        "o122w223o",
-        ".o22233o.",
+        "o1122223o",
+        "o12ooo23o",
+        "o12o.o33o",
+        "o22ooo33o",
+        "o2223334o",
+        ".o33344o.",
         "..ooooo..",
-        ".........",
     ], SANDR)
     art9("blade", [
         ".......oo",
@@ -495,13 +495,26 @@ def art_icons9():
         "...ooo...",
         "..o...o..",
         ".ooooooo.",
-        ".o1ww12o.",
-        ".o1ww22o.",
-        ".o12223o.",
+        ".o3wwy3o.",
+        ".o3wyy3o.",
+        ".o3yyy3o.",
         ".ooooooo.",
+        "..o343o..",
         "...ooo...",
+    ], STEEL, {"y": "F2C14E"})
+    # parts: a bone, the editor's unit of "something to build with"
+    art9("parts", [
         ".........",
-    ], SANDR)
+        ".........",
+        ".oo...oo.",
+        "o11ooo12o",
+        ".o11122o.",
+        "o23ooo33o",
+        ".oo...oo.",
+        ".........",
+        ".........",
+    ], BONE)
+
 
 def art_icons16():
     art("ability_lunge", [
@@ -814,8 +827,8 @@ if __name__ == "__main__":
     art_icons16()
     import make_ui_ornate
     make_ui_ornate.run()
-    import make_ui_themes
-    make_ui_themes.run()
+    import make_ui_kits
+    make_ui_kits.run()
     import make_ui_nest
     make_ui_nest.run()
     import make_ui_contexts

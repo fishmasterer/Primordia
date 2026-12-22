@@ -250,7 +250,7 @@ public final class Giants {
         dev.primordia.neoforge.data.Journals.note(player, dev.primordia.core.journal.Chronicle.Kind.BEAST, giant.getName().getString(), "giant");
         Progression.giveDna(player, GiantRules.DNA, "felled the " + giant.getName().getString());
         List<String> parts = giant.genome().map(g -> g.parts().stream().map(p -> p.partId()).toList()).orElse(List.of());
-        for (String id : Goals.missingParts(player, parts, GiantRules.SAMPLES, giant.getRandom())) giant.spawnAtLocation(GeneticSampleItem.of(id));
+        for (String id : Goals.missingParts(player, parts, GiantRules.SAMPLES, giant.getRandom())) dev.primordia.neoforge.progress.Samples.give(player, id, giant);
         int bones = GiantRules.BONES_MIN + giant.getRandom().nextInt(GiantRules.BONES_MAX - GiantRules.BONES_MIN + 1);
         giant.spawnAtLocation(new ItemStack(Items.BONE, bones));
         giant.spawnAtLocation(new ItemStack(Items.BONE_BLOCK, 2));

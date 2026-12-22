@@ -91,9 +91,9 @@ public final class NetherGameTests {
         var goals = dev.primordia.neoforge.data.Evolution.get(p).goals();
         helper.assertTrue(goals.nether().dealt(), "the Nether apex is recorded");
         helper.assertFalse(goals.apexDealt(), "it never counts as the stage's apex");
-        var drops = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, apex.getBoundingBox().inflate(4));
-        helper.assertTrue(drops.stream().anyMatch(e -> dev.primordia.neoforge.nether.NetherApex.SOUL_HOWL.equals(
-                e.getItem().get(Primordia.SAMPLE_PART.get()))), "it leaves a Soul Howl sample");
+        helper.assertTrue(dev.primordia.neoforge.data.Evolution.get(p).unlockedParts().stream().anyMatch(id ->
+                dev.primordia.core.part.PartTiers.baseOf(id).equals(dev.primordia.core.part.PartTiers.baseOf(dev.primordia.neoforge.nether.NetherApex.SOUL_HOWL))),
+                "it gives Soul Howl, straight into the part list");
         helper.succeed();
     }
 

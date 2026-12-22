@@ -44,7 +44,7 @@ public final class PrimordiaConfig {
         TEAM_SHARED_DNA = b.comment("Split DNA a player earns evenly with their online teammates.")
                 .define("teamSharedDna", false);
         MAX_PACK = b.comment("Most befriended creatures that can follow one player (your evolution level allows 2 to 5).").defineInRange("maxPack", 5, 0, 12);
-        SCOREBOARD_TEAMS = b.comment("Use vanilla scoreboard teams (/team) instead of Primordia's own teams, formed with a Kinship Charm.",
+        SCOREBOARD_TEAMS = b.comment("Use vanilla scoreboard teams (/team) instead of Primordia's own teams, formed with a handshake.",
                 "Co-op revive, shared DNA, Nest access and pack defence then follow the scoreboard.").define("scoreboardTeams", false);
         MAX_TEAM_SIZE = b.comment("Most players on one Primordia team.").defineInRange("maxTeamSize", 8, 2, 64);
         DOWNED_SECONDS = b.comment("How long a downed player or pack creature waits for a revive. The clock stops while an ally",

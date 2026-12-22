@@ -30,10 +30,24 @@ public class PartSampleLootModifier extends LootModifier {
         for (PartDefinition def : PartDataLoader.INSTANCE.all().values()) {
             UnlockRule r = def.unlock();
             if (r.type() == UnlockRule.Type.LOOT && r.where().equals(table) && ctx.getRandom().nextDouble() < r.chance()) {
-                loot.add(GeneticSampleItem.of(def.id()));
+                // Straight into the finder's part list; an item only when no hatched creature is there to take it.
+                var finder = finder(ctx);
+                if (finder != null) Samples.give(finder, def.id(), null);
+                else loot.add(GeneticSampleItem.of(def.id()));
             }
         }
         return loot;
+    }
+
+    /** The hatched player who opened, killed or fished for this loot, or null. */
+    private static net.minecraft.server.level.ServerPlayer finder(LootContext ctx) {
+        for (var param : java.util.List.of(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY,
+                net.minecraft.world.level.storage.loot.parameters.LootContextParams.LAST_DAMAGE_PLAYER,
+                net.minecraft.world.level.storage.loot.parameters.LootContextParams.ATTACKING_ENTITY)) {
+            if (ctx.hasParam(param) && ctx.getParam(param) instanceof net.minecraft.server.level.ServerPlayer p
+                    && dev.primordia.neoforge.form.Forms.isEvolved(p)) return p;
+        }
+        return null;
     }
 
     @Override
