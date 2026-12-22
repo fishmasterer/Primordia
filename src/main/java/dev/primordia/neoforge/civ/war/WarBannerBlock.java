@@ -25,7 +25,7 @@ import java.util.List;
 /**
  * A War Banner (civilization-win-routes.md 4.1): planted by day within 64 blocks of a rival city's gate, it declares a
  * siege that opens at the next dusk. While it stands, a failed night keeps half the meter; knocked down, the siege ends.
- * Use it to see how the siege stands.
+ * Use it by day for the siege camp ({@link SiegeCamp}), at night to see how the siege stands.
  */
 public class WarBannerBlock extends Block {
     public static final MapCodec<WarBannerBlock> CODEC = simpleCodec(WarBannerBlock::new);
@@ -52,7 +52,7 @@ public class WarBannerBlock extends Block {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (player instanceof ServerPlayer p && !(p.isShiftKeyDown() && Sieges.takePayoff(p, pos))) Sieges.describe(p, pos);
+        if (player instanceof ServerPlayer p && !(p.isShiftKeyDown() && Sieges.takePayoff(p, pos)) && !SiegeCamp.open(p, pos)) Sieges.describe(p, pos);
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 

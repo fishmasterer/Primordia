@@ -30,7 +30,28 @@ public final class SiegeHooks {
     /** A catapult lobs once every 5 seconds, so one can keep one post down and two can keep two. */
     public static final int CATAPULT_RELOAD_TICKS = 5 * 20;
     /** Siege vehicles a war party may bring (4.2). */
-    public static final int WAR_PARTY_VEHICLES = 2;
+    public static final int WAR_PARTY_VEHICLES = 3;
+
+    /** A bolt thrower's reach (blocks across), its reload, what a bolt does, and how far off a rider's look it still aims (degrees). */
+    public static final int BOLT_RANGE = 20, BOLT_RELOAD_TICKS = 3 * 20;
+    public static final double BOLT_DAMAGE = 4, BOLT_CONE = 20;
+
+    /** Whether something at {@code (dx, dy, dz)} from a rider is where they look (a unit vector). */
+    public static boolean inLook(double dx, double dy, double dz, double lookX, double lookY, double lookZ) {
+        double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        return len < 1e-6 || (dx * lookX + dy * lookY + dz * lookZ) / len >= Math.cos(Math.toRadians(BOLT_CONE));
+    }
+
+    /** A siege tower docks with its middle this near the wall ring, outside it. */
+    public static final int TOWER_REACH = 6;
+
+    /** The side of the wall a tower at an offset from the city's centre is docked against, if it is. */
+    public static java.util.Optional<dev.primordia.core.civ.war.SiegeRules.Gate> towerDocks(CitySize size, double dx, double dz) {
+        if (RivalCityLayout.Wall.of(size) == RivalCityLayout.Wall.NONE) return java.util.Optional.empty();
+        double out = Math.max(Math.abs(dx), Math.abs(dz)) - RivalCityLayout.wallRing(size);
+        return out < 0 || out > TOWER_REACH ? java.util.Optional.empty()
+                : java.util.Optional.of(dev.primordia.core.civ.war.SiegeRules.gateToward((int) Math.round(dx), (int) Math.round(dz)));
+    }
 
     /** Seconds to open a gate in this wall, with a ram or on foot. A village has no wall, so 0. */
     public static int gateSeconds(RivalCityLayout.Wall wall, boolean ram) {

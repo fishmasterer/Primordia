@@ -98,6 +98,8 @@ public final class VehicleMeshExport {
         part(BANNER_MAST, Mount.MAST, CART, List.of(WHEELS));
         part(RAM, Mount.FRONT, WAGON, List.of(WHEELS));
         part(CATAPULT, Mount.DECK, CART, List.of(WHEELS));
+        part(BOLT_THROWER, Mount.DECK, CART, List.of(WHEELS));
+        part(SIEGE_TOWER, Mount.FRONT, WAGON, List.of(WHEELS));
         part(SPRING_ENGINE, Mount.DECK, WAGON, List.of(WHEELS));
         part(SPRING_ENGINE, Mount.REAR, WAGON, List.of(WHEELS));
         part(IRON_PLATING, Mount.SIDES, CART, List.of(WHEELS));

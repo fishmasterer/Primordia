@@ -39,7 +39,7 @@ public final class KnockOuts {
 
     /** Whether a vehicle beaten here is only knocked out: its town is in a siege, a raid or a siege between towns here. */
     static boolean spared(ServerLevel level, VehicleEntity v) {
-        return v.town() != null && in(level.getServer(), level, v.town(), v.position(), false);
+        return v.sortie() != null || v.town() != null && in(level.getServer(), level, v.town(), v.position(), false);
     }
 
     private static boolean in(MinecraftServer server, ServerLevel level, UUID town, Vec3 at, boolean fighting) {
@@ -129,6 +129,7 @@ public final class KnockOuts {
     }
 
     private static void tell(MinecraftServer server, VehicleEntity v, String key) {
+        if (v.town() == null) return;
         TownSavedData.get(server).get(v.town()).ifPresent(t -> Notify.chatAll(server, RivalCities.members(server, t), Notify.Tone.NEWS, key, v.design().name()));
     }
 

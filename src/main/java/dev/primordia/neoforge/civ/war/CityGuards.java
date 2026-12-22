@@ -213,6 +213,17 @@ final class CityGuards {
         duties.get().get(e.getUUID()).engine = true;
     }
 
+    /** Up to {@code n} of the garrison to send out: on their feet in the square or the gateways, holding their ground. */
+    static List<CreatureEntity> spare(ServerLevel level, Sieges.Night night, int n) {
+        List<CreatureEntity> out = new ArrayList<>();
+        for (GuardRules.Line line : new GuardRules.Line[]{GuardRules.Line.SQUARE, GuardRules.Line.GATE})
+            for (CreatureEntity e : standing(level, night)) {
+                Duty d = duties.get().get(e.getUUID());
+                if (out.size() < n && d != null && d.line == line && !d.engine && !d.sally && !d.charge && !e.isPassenger()) out.add(e);
+            }
+        return out;
+    }
+
     /** An engine's crew has loaded and aimed: it has no hands for its bow until {@code until}. */
     static void busy(CreatureEntity e, long until) {
         Duty d = duties.get().get(e.getUUID());
@@ -336,6 +347,7 @@ final class CityGuards {
         }
         n.guards.clear();
         CityEngines.lower(level, n);
+        Sortie.end(level, n);
     }
 
     static List<CreatureEntity> all(ServerLevel level, Sieges.Night n) {
@@ -366,7 +378,7 @@ final class CityGuards {
 
     static Optional<LivingEntity> pick(CreatureEntity c, Duty d) {
         Sieges.Night n = nightOf(c, d);
-        if (n == null) return Optional.empty();
+        if (n == null || Sieges.on(c.getServer(), d.city).filter(Sieges.Siege::fighting).isEmpty()) return Optional.empty();
         ServerLevel level = (ServerLevel) c.level();
         double leash = d.charge ? 48 : d.sally ? 6 : GuardRules.ALARM_LEASH;
         Map<UUID, LivingEntity> byId = new HashMap<>();
@@ -386,7 +398,8 @@ final class CityGuards {
     static Sieges.Night nightOf(CreatureEntity c, Duty d) {
         if (c.getServer() == null) return null;
         Optional<Sieges.Siege> s = Sieges.on(c.getServer(), d.city);
-        return s.isEmpty() || !s.get().fighting() ? null : Sieges.nights().get(d.city);
+        // By day only the engines' crews are out, and they stay by them.
+        return s.isEmpty() || !s.get().fighting() && !d.engine ? null : Sieges.nights().get(d.city);
     }
 
     /** The line one in from {@code line}, and a post on it. */
