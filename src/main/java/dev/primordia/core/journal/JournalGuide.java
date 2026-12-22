@@ -80,9 +80,9 @@ public final class JournalGuide {
                     "Against a boss they save their best moves. Stand guard waits until it turns on someone weak, Maul for a long opening, Pin until you are close, and Roars and Charges to fill the stagger bar together.",
                     "In a fight, hold [key:orders] to tell your pack what to do, no whistle needed. Focus sends everyone at what you look at or last hit, and a quick tap does the same. All in holds nothing back. Fall back brings them to you.")),
             new Page("team", "Your team", List.of(
-                    "Craft a Kinship Charm from a bone, string and a gold nugget. Use it on another player to invite them, and they use theirs on you to accept.",
+                    "Sneak and right-click another player with an empty hand to invite them. They do the same to you to accept.",
                     "Teammates can share your Nest, and your pack defends them. A downed teammate is revived if you feed them within 30 seconds. A team builds one tribe and one town together.",
-                    "Press K for the team menu: see where everyone is, and turn teammate markers on or off. Whoever first offered the charm leads: they can name the team, pass the lead and remove members. Your team is also at the end of the journal's Pack page.")),
+                    "Press K for the team menu: see where everyone is, and turn teammate markers on or off. Whoever sent the first invite leads: they can name the team, pass the lead and remove members. Your team is also at the end of the journal's Pack page.")),
             new Page("growing", "Growing stronger", List.of(
                     "All the DNA you earn counts toward your level, even after you spend it. Levels come at 500, 1,350, 2,950 and 4,950 DNA, and they give you more pack slots.",
                     "Most DNA comes from firsts. Each species has five: meet one, impress one, defeat one, bond with them, and beat their alpha. The same hunt or meal again pays little.",

@@ -595,11 +595,10 @@ public final class CreatureGameTests {
         });
     }
 
-    /** Forms a Primordia team the way players do: each uses a Kinship Charm on the other. */
+    /** Forms a Primordia team the way players do: each offers the other a place. */
     private static void formTeam(ServerPlayer a, ServerPlayer b) {
-        ItemStack charm = new ItemStack(Primordia.KINSHIP_CHARM.get());
-        charm.interactLivingEntity(a, b, InteractionHand.MAIN_HAND);
-        charm.interactLivingEntity(b, a, InteractionHand.MAIN_HAND);
+        dev.primordia.neoforge.team.Teams.offer(a, b);
+        dev.primordia.neoforge.team.Teams.offer(b, a);
     }
 
     @GameTest(template = "floor")
@@ -622,18 +621,26 @@ public final class CreatureGameTests {
     // ---- 0.9.0 teams without commands ---------------------------------------------------------------------
 
     @GameTest(template = "floor")
-    public static void kinshipCharmFormsAndLeavingEndsATeam(GameTestHelper helper) {
+    public static void handshakeFormsAndLeavingEndsATeam(GameTestHelper helper) {
         ServerPlayer a = playerNear(helper);
         ServerPlayer b = playerNear(helper);
         helper.assertFalse(a.getUUID().equals(b.getUUID()), "Mock players need their own ids");
-        ItemStack charm = new ItemStack(Primordia.KINSHIP_CHARM.get());
-        var r = charm.interactLivingEntity(a, b, InteractionHand.MAIN_HAND);
-        helper.assertTrue(r.consumesAction(), "Using the charm on a player should do something");
+        helper.assertFalse(dev.primordia.neoforge.team.Teams.isHandshake(a, b, InteractionHand.MAIN_HAND), "Standing, a click is not a handshake");
+        a.setShiftKeyDown(true);
+        b.setShiftKeyDown(true);
+        a.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY); // new players may be handed starter items
+        b.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        helper.assertTrue(dev.primordia.neoforge.team.Teams.isHandshake(a, b, InteractionHand.MAIN_HAND),
+                "Sneaking with an empty hand is a handshake: sneaking=" + a.isShiftKeyDown() + " hand=" + a.getMainHandItem());
+        helper.assertFalse(dev.primordia.neoforge.team.Teams.isHandshake(a, b, InteractionHand.OFF_HAND), "Only the main hand counts");
+        a.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BONE));
+        helper.assertFalse(dev.primordia.neoforge.team.Teams.isHandshake(a, b, InteractionHand.MAIN_HAND), "Not with something in hand");
+        a.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        dev.primordia.neoforge.team.Teams.handshake(a, b);
         helper.assertFalse(dev.primordia.neoforge.team.Teams.allied(a, b), "An invite alone is not a team");
-        charm.interactLivingEntity(b, a, InteractionHand.MAIN_HAND);
+        dev.primordia.neoforge.team.Teams.handshake(b, a);
         try {
             helper.assertTrue(dev.primordia.neoforge.team.Teams.allied(a, b) && dev.primordia.neoforge.team.Teams.allied(b, a), "Answering forms the team");
-            helper.assertTrue(charm.getCount() == 1, "The charm isn't used up");
             var info = dev.primordia.neoforge.team.Teams.info(a);
             helper.assertTrue(info.inTeam() && info.members().size() == 2 && info.members().get(0).self(), "Team screen lists both, you first: " + info);
             helper.assertTrue(info.maxSize() == 8, "Default team cap is 8");
@@ -646,6 +653,17 @@ public final class CreatureGameTests {
         }
         helper.assertFalse(dev.primordia.neoforge.team.Teams.allied(a, b), "Leaving ends a team of two");
         helper.assertFalse(dev.primordia.neoforge.team.Teams.info(b).inTeam(), "The one left behind has no team");
+        helper.succeed();
+    }
+
+    /** Kinship Charms in old saves load as gold nuggets now the item is gone. */
+    @GameTest(template = "floor")
+    public static void oldKinshipCharmsLoadAsGoldNuggets(GameTestHelper helper) {
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        tag.putString("id", "primordia:kinship_charm");
+        tag.putInt("count", 1);
+        ItemStack old = ItemStack.parseOptional(helper.getLevel().registryAccess(), tag);
+        helper.assertTrue(old.is(Items.GOLD_NUGGET) && old.getCount() == 1, "An old charm loads as a gold nugget: " + old);
         helper.succeed();
     }
 
@@ -696,7 +714,7 @@ public final class CreatureGameTests {
             helper.assertTrue(dev.primordia.neoforge.team.Teams.allied(a, b), "Scoreboard teammates are allies in this mode");
             formTeam(a, b);
             helper.assertTrue(dev.primordia.neoforge.team.Teams.roster(helper.getLevel().getServer()).teamOf(a.getUUID()).isEmpty(),
-                    "The charm doesn't form Primordia teams in scoreboard mode");
+                    "Offers don't form Primordia teams in scoreboard mode");
             dev.primordia.neoforge.team.Teams.setScoreboardModeForTest(false);
             helper.assertFalse(dev.primordia.neoforge.team.Teams.allied(a, b), "By default the scoreboard is ignored");
         } finally {
