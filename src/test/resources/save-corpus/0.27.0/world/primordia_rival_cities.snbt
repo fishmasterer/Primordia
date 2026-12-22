@@ -1,0 +1,76 @@
+{
+    DataVersion: 1,
+    Atlas: {
+        1e12d1cd-d1b3-4eac-93b4-7776cefd3c4d: []
+    },
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [
+        {
+            Buildings: [
+                "house",
+                "market",
+                "workshop"
+            ],
+            Citizens: 24,
+            Colour: 0,
+            Dim: "minecraft:overworld",
+            GuardBonus: 0,
+            GuardsDown: 0,
+            GuardsDownUntil: 0L,
+            Id: [I; -1160928529, 1682130737, -1133745580, 1720165802],
+            LastDay: 9223372036854775807L,
+            LastDefeat: -1L,
+            Level: 2,
+            Met: 1b,
+            Name: "Gatewick",
+            Pos: [I; 7934842, -59, 2764465],
+            RingLevel: 2,
+            Speciality: "minecraft:wheat",
+            Species: [I; 769191903, 426197850, -1401506629, -176143290],
+            StockFOOD: 0L,
+            StockFUEL: 0L,
+            StockMATERIALS: 0L,
+            StockWEALTH: 0L,
+            Trait: "MERCHANT",
+            Wants: [
+                "minecraft:sand"
+            ],
+            WantsDay: 0L
+        }
+    ],
+    MetTowns: {
+        183dce9f-1fd3-4b1b-9667-426d983fa19d: [
+            "d7459850-6601-4ef2-a8e7-f4b34c7a83c1"
+        ],
+        4b1a7c06-55f0-4013-b4af-277f950063ff: [],
+        4e8f82e6-a26c-4b82-b8b2-c9c3949cd38e: [],
+        5b8c657b-48df-4e78-a5fb-eb18e7a8886d: [],
+        619b0b63-cd67-411d-87cf-c0ca9033a97d: [
+            "183dce9f-1fd3-4b1b-9667-426d983fa19d",
+            "d7459850-6601-4ef2-a8e7-f4b34c7a83c1"
+        ],
+        87391aeb-d4ea-49b4-9cd6-be3bf92f473f: [],
+        b1652c9c-2a47-4138-9e1d-aa8928771d76: [
+            "bd1c3fdb-3d9c-4b2b-ab5d-b5dcd290b0f3"
+        ],
+        b90375f0-151e-4c19-96b8-a8e0e8ec3ab9: [],
+        cd20f2fd-c8c7-4579-8e60-d83eeb30c40e: [],
+        d7459850-6601-4ef2-a8e7-f4b34c7a83c1: [
+            "183dce9f-1fd3-4b1b-9667-426d983fa19d"
+        ]
+    },
+    MopUp: {},
+    Nodes: {},
+    Shown: {},
+    Standings: [],
+    Version: 1,
+    WantFilled: {
+        "29f2f14d-1f5f-9274-6b0c-313d9904139d|minecraft:sand": 0L,
+        "48f9731c-c2c6-0ca5-a8e0-f31244c5d5a2|minecraft:wheat": 0L,
+        "4d3df26f-beb2-6da4-2996-4ca0f8db4e8d|minecraft:sand": 0L,
+        "66dbf204-9578-4f41-9e48-db738ac0dc6e|minecraft:sand": 3L,
+        "66dbf204-9578-4f41-9e48-db738ac0dc6e|minecraft:wheat": 3L,
+        "d2130e3a-4f77-127b-7b1c-d75b67faf830|minecraft:glass": 3L
+    }
+}

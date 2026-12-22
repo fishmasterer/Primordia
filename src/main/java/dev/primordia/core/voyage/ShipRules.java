@@ -73,8 +73,8 @@ public final class ShipRules {
     public static String howFound(String unlock) {
         return switch (unlock) {
             case OUTPOST_FIND -> "Found an outpost on any planet.";
-            case "ring2" -> "Found on the first ring's planets.";
-            case "ring3" -> "Found on the second ring's planets.";
+            case "ring2" -> "Learned by landing on two planets of your home star.";
+            case "ring3" -> "Learned by landing on both planets of the next star.";
             case VoidRules.CORSAIR_FIND -> "Salvaged from the first Corsair you bring down.";
             default -> "Found on the planets.";
         };
@@ -101,7 +101,7 @@ public final class ShipRules {
         int tank = d.hull().tank;
         for (ShipPart p : d.parts()) tank += p.tank;
         if (tank < d.drive().ring) out.add("The tank holds " + Math.max(0, tank) + " fuel, and the " + d.drive().title + " needs "
-                + d.drive().ring + " to reach its furthest ring.");
+                + d.drive().ring + " for its longest hop.");
         return out;
     }
 

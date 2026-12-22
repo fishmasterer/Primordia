@@ -1,0 +1,23 @@
+{
+    DataVersion: 1,
+    Charted: {
+        5c7c951b-6ba3-4979-96b2-08f999195ef1: [I; 2, 290],
+        f88d4f66-c38f-4be0-91a8-a5310b1ce1f5: [I; 290]
+    },
+    First: [
+        {
+            Day: 3L,
+            Player: "test-mock-player",
+            Star: 2
+        },
+        {
+            Day: 3L,
+            Player: "test-mock-player",
+            Star: 290
+        }
+    ],
+    Paid: {
+        aca29e9e-7a58-4e1e-a2e3-57db2c0e04e5: [I; 2, 290]
+    },
+    Size: 300
+}

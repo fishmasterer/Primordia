@@ -78,7 +78,9 @@ public final class Planets {
             Codec.INT.listOf().listOf().optionalFieldOf("zones", List.of()).forGetter(Planet::zones),
             Codec.INT.optionalFieldOf("edge", 0).forGetter(Planet::edge),
             Codec.STRING.optionalFieldOf("blurb", "").forGetter(Planet::blurb),
-            LIFE.optionalFieldOf("life", Planet.Life.NONE).forGetter(Planet::life)
+            LIFE.optionalFieldOf("life", Planet.Life.NONE).forGetter(Planet::life),
+            Codec.STRING.optionalFieldOf("star", "").forGetter(Planet::star),
+            Codec.INT.optionalFieldOf("orbit", 0).forGetter(Planet::orbit)
     ).apply(i, Planet::new));
 
     static final ResourceLocation GRAVITY = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "planet_gravity");
@@ -93,6 +95,8 @@ public final class Planets {
     static void register() {
         REGISTRY.validator((id, p, all, problem) -> {
             if (p.ring() < 0 || p.ring() > 3) problem.accept("ring must be 0 to 3");
+            if (!p.star().isEmpty() && !p.starRole().id.equals(p.star())) problem.accept("star is home, near, far or centre, not " + p.star());
+            if (p.orbit() < 0 || p.orbit() > 8) problem.accept("orbit must be 0 to 8");
             if (p.gravity() <= 0 || p.gravity() > 3) problem.accept("gravity must be above 0 and at most 3");
             for (String h : p.hazards()) if (Hazard.byId(h).isEmpty()) problem.accept("unknown hazard " + h);
             for (List<Integer> z : p.zones()) if (z.size() != 2) problem.accept("a zone is an [x, z] pair");

@@ -14,21 +14,21 @@ import java.util.Optional;
 public enum ShipPart {
     // ---- drives: how far the ship jumps ----
     STAR_DRIVE("star_drive", "Star drive", Slot.DRIVE, 1, 0, 0, 0, 0, 0, "",
-            "Reaches the first ring. Comes with the Star Core.", Hull.cost()),
+            "Level 1: reaches your home star's planets. Comes with the Star Core.", Hull.cost()),
     SPRINT_DRIVE("sprint_drive", "Sprint drive", Slot.DRIVE, 1, 5, 0, 0, -1, 0, "",
-            "Reaches the first ring. +5 speed, but it drinks: 1 less fuel in the tank.",
+            "Level 1: reaches your home star's planets. +5 speed, but it drinks: 1 less fuel in the tank.",
             Hull.cost("minecraft:blaze_rod", 4, "minecraft:redstone", 8)),
     FAR_DRIVE("far_drive", "Far drive", Slot.DRIVE, 2, 0, 0, 0, 0, 0, "ring2",
-            "Reaches the second ring.", Hull.cost("minecraft:ender_pearl", 4, "minecraft:diamond", 2)),
+            "Level 2: hops to the nearest stars.", Hull.cost("minecraft:ender_pearl", 4, "minecraft:diamond", 2)),
     DEEP_DRIVE("deep_drive", "Deep drive", Slot.DRIVE, 3, -1, 0, 0, 0, 0, "ring3",
-            "Reaches the third ring. -1 speed.", Hull.cost("minecraft:ender_eye", 4, "minecraft:diamond", 4)),
+            "Level 3: hops further. -1 speed.", Hull.cost("minecraft:ender_eye", 4, "minecraft:diamond", 4)),
     // ---- tanks: how many jumps before you refuel ----
     TANK("tank", "Tank", Slot.TANK, 0, 0, 0, 0, 0, 0, "",
             "The hull's own tank.", Hull.cost()),
     LONG_TANK("long_tank", "Long tank", Slot.TANK, 0, -2, 0, 0, 2, 0, "",
             "+2 fuel in two pods under the wings, -2 speed.", Hull.cost("minecraft:copper_ingot", 12, "minecraft:bucket", 2)),
     LIGHT_TANK("light_tank", "Light tank", Slot.TANK, 0, 2, 0, 0, -1, 0, "",
-            "+2 speed, 1 less fuel. Fine for the first ring.", Hull.cost("minecraft:iron_ingot", 4)),
+            "+2 speed, 1 less fuel. Fine round your home star.", Hull.cost("minecraft:iron_ingot", 4)),
     // ---- bays: what the ship carries ----
     HOLD("hold", "Hold", Slot.BAY, 0, 0, 0, 0, 0, 0, "",
             "The hull's own cargo bay.", Hull.cost()),
