@@ -28,6 +28,8 @@ public final class BossMoves {
     public static final double CROWD_RANGE = 5;
     /** Projectiles from one shooter this close together (a fan of quills) are one shot. */
     public static final int SAME_SHOT_TICKS = 5;
+    /** After this many light moves running a giant or apex makes one with a long rest, so one with little but its jaws doesn't only snap. */
+    public static final int LIGHTS = 3;
     /** Its breather between two moves (1 s). */
     public static final int REST_TICKS = 20;
     /** Slow wears off it this many times faster. */
@@ -42,7 +44,7 @@ public final class BossMoves {
     private static final List<Kind> CLOSERS = List.of(Kind.CHARGE, Kind.POUNCE, Kind.LUNGE);
 
     /** Which of its checks led to a move. */
-    public enum Why { HEALER, PERCH, TURTLE, SHOOTER, CROWD, TARGET }
+    public enum Why { PHASE, HEALER, PERCH, TURTLE, SHOOTER, SIGNATURE, CROWD, TARGET }
 
     public record Choice(Why why, Kind move) {}
 
@@ -57,7 +59,7 @@ public final class BossMoves {
      * @param behind   any foe stands where a tail slam would catch it
      * @param distance to its target, blocks
      * @param last     the move it made last, or null
-     * @param owes     it has given no opening for a while ({@link BossHide#owesOpening}), so a move with a long rest comes first
+     * @param owes     it has given no opening for a while ({@link BossHide#owesOpening}) or made {@link #LIGHTS} light moves running, so a move with a long rest comes first
      * @param perched  its target is out of reach on a column its quake can throw them off
      * @param turtle   its target is in reach and has braced too many of its hits
      */
@@ -74,9 +76,17 @@ public final class BossMoves {
         if (f.owes()) {
             Kind heavy = onTarget(f, can.and(BossHide::opens), ready.and(BossHide::opens));
             if (heavy != null && BossHide.opens(heavy)) return new Choice(Why.TARGET, heavy);
+            // Any body can shove, so one with no big move ready for close up still gives its opening.
+            if (f.inReach() && f.last() != Kind.SHOVE && ready.test(Kind.SHOVE)) return new Choice(Why.TARGET, Kind.SHOVE);
         }
         Kind k = onTarget(f, can, ready);
         return k == null ? null : new Choice(Why.TARGET, k);
+    }
+
+    /** The move that follows {@code first} in a chain, or null if none is ready that fits where its target is now. */
+    public static Choice chain(Fight f, Kind first, Predicate<Kind> ready) {
+        Choice c = next(f, k -> BossPhases.follows(first, k) && ready.test(k));
+        return c == null || !BossPhases.follows(first, c.move()) ? null : c;
     }
 
     /** How it gets at a healer: a blow if they are in reach, else a leap or a charge, horns or not. */

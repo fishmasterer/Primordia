@@ -1,0 +1,21 @@
+{
+    DataVersion: 6,
+    Beacons: [],
+    Depots: {},
+    Drives: {},
+    Firsts: [],
+    LastPlot: 0,
+    Pads: {
+        34cd6d6b-40a9-4d67-863d-fed3d39fa9df: {
+            Dim: "minecraft:overworld",
+            Pos: 274877906944000L
+        }
+    },
+    Plates: {
+        34cd6d6b-40a9-4d67-863d-fed3d39fa9df: 48
+    },
+    Plots: [],
+    Ships: [],
+    Waymarks: {},
+    Outposts: []
+}

@@ -20,7 +20,7 @@ public final class StageGoals {
         NORMAL("", 1.0, 1.0, 1.0),
         /** Leads a herd: bigger, tougher, an extra part from its biome, slower to impress. */
         ALPHA("Alpha", 1.25, 1.25, 0.75),
-        /** The badlands apex. Fixed stats (not part-based): see {@link #apexFightSeconds}. */
+        /** The badlands apex. Fixed stats (not part-based): set by the fight model in the tests. */
         APEX("Apex", 1.0, 2.0, 0.5),
         /** A roaming giant of a biome's own species. Fixed stats, can't be impressed: see {@link GiantRules}. */
         GIANT("Giant", 1.0, GiantRules.SCALE, 0.0);
@@ -44,11 +44,10 @@ public final class StageGoals {
     // ---- the apex ------------------------------------------------------------------------------------------
 
     /**
-     * Apex stats: a 60 to 120 second fight for a level-4 player in diamond with a pack (see the core tests). Health
-     * was 600 until the punish windows of deeper combat (0.19.0): good play now lands more in openings, so 450 kept
-     * the fight in the same band. 580 since companions grow with their owner's level ({@code Might.ownerBonus}).
+     * Apex stats: a 60 to 120 second fight for a level-4 player in diamond with a pack of three, by {@code FightModel} in
+     * the tests, which knows its hide, phases and stagger bar. One heavy hit takes about a third of that player's health.
      */
-    public static final double APEX_HEALTH = 580, APEX_ARMOUR = 20, APEX_TOUGHNESS = 12, APEX_ATTACK = 14;
+    public static final double APEX_HEALTH = 310, APEX_ARMOUR = 20, APEX_TOUGHNESS = 12, APEX_ATTACK = 15;
     /** The charge: every few seconds it rushes a target in range, hitting harder and knocking back. */
     public static final int CHARGE_COOLDOWN_TICKS = 160, CHARGE_TICKS = 20;
     public static final double CHARGE_MIN = 4, CHARGE_MAX = 14, CHARGE_SPEED = 1.1, CHARGE_DAMAGE = 1.4, CHARGE_KNOCKBACK = 2.0;
@@ -74,25 +73,6 @@ public final class StageGoals {
     public static double afterArmour(double damage, double armour, double toughness) {
         double cut = Math.min(20, Math.max(armour / 5, armour - damage / (2 + toughness / 4))) / 25;
         return damage * (1 - cut);
-    }
-
-    /**
-     * Seconds to defeat the apex: a player hitting {@code playerHit} damage every {@code playerInterval} seconds,
-     * plus {@code packSize} creatures each hitting {@code packHit} once a second.
-     */
-    public static double apexFightSeconds(double playerHit, double playerInterval, int packSize, double packHit) {
-        return apexFightSeconds(playerHit, playerInterval, packSize, packHit, 0);
-    }
-
-    /**
-     * As above, with {@code openShare} of all hits (0..1) landing while the apex is spent or stunned, for
-     * {@link dev.primordia.core.companion.MoveRules#OPEN_MULTIPLIER} more.
-     */
-    public static double apexFightSeconds(double playerHit, double playerInterval, int packSize, double packHit, double openShare) {
-        double dps = afterArmour(playerHit, APEX_ARMOUR, APEX_TOUGHNESS) / playerInterval
-                + packSize * afterArmour(packHit, APEX_ARMOUR, APEX_TOUGHNESS);
-        double open = 1 + Math.max(0, Math.min(1, openShare)) * (dev.primordia.core.companion.MoveRules.OPEN_MULTIPLIER - 1);
-        return APEX_HEALTH / (dps * open);
     }
 
     // ---- play style ----------------------------------------------------------------------------------------

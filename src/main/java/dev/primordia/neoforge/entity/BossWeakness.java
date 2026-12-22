@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.entity;
 
 import dev.primordia.core.companion.BossHide;
+import dev.primordia.core.companion.BossPhases;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.HitKind;
 import dev.primordia.core.companion.MoveRules.Kind;
@@ -14,6 +15,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Map;
@@ -63,6 +65,7 @@ public final class BossWeakness {
 
     /** How a hit on this side of it lands. */
     HitKind hit(MoveRules.Zone zone) {
+        if (boss.rush().airborne() && !boss.isOpen()) return HitKind.PLAIN; // from below every side is the same
         return BossHide.hit(body(), boss.fight().sides(), zone, boss.isOpen(), boss.rearExposed(),
                 boss.combat().phase() == Phase.TELL && boss.combat().kind() == Kind.STOMP);
     }
@@ -80,8 +83,9 @@ public final class BossWeakness {
         return Math.min(1, BossHide.shot(body(), HitSides.of(boss, from), boss.isGliding()));
     }
 
-    /** A shot bounced off its armour. */
-    void bounce() {
+    /** A shot bounced off its armour. A giant that has taken to throwing earth minds even those. */
+    void bounce(DamageSource source) {
+        if (boss.brain().throwsEarth() && BossRecovery.fighter(source.getEntity()) instanceof LivingEntity by) boss.brain().struck(source, by);
         if (boss.level() instanceof ServerLevel level) HitSides.clang(level, boss);
     }
 
@@ -98,7 +102,7 @@ public final class BossWeakness {
 
     /** It is spent, for this long. A long rest starts with a breath out, so an opening is heard as well as seen. */
     void spent(int ticks) {
-        if (longRest || ticks < MoveRules.Weight.HEAVY.recovery) return;
+        if (longRest || ticks < BossPhases.SHORTEST_OPENING_TICKS) return;
         longRest = true;
         if (applies()) boss.level().playSound(null, boss.getX(), boss.getY(0.8), boss.getZ(), PrimordiaSounds.BOSS_SPENT.get(), SoundSource.HOSTILE, 1.4f, 0.7f);
     }

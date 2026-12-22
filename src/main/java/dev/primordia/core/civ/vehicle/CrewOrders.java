@@ -20,7 +20,9 @@ public final class CrewOrders {
     public static final double RAM_CREEP = 0.5;
 
     public enum Mode {
-        NONE("none"), FOLLOW("follow"), WORK("work");
+        NONE("none"), FOLLOW("follow"), WORK("work"),
+        /** A city's war wagon on its sortie: no whistle gives this order. */
+        SORTIE("sortie");
 
         public final String id;
 
@@ -33,7 +35,7 @@ public final class CrewOrders {
             return switch (this) {
                 case NONE -> FOLLOW;
                 case FOLLOW -> WORK;
-                case WORK -> NONE;
+                case WORK, SORTIE -> NONE;
             };
         }
 
@@ -47,6 +49,7 @@ public final class CrewOrders {
                 case NONE -> "crew climbs down";
                 case FOLLOW -> "crew boards and follows you";
                 case WORK -> "crew parks and works it";
+                case SORTIE -> "crew charges";
             };
         }
     }
@@ -78,6 +81,13 @@ public final class CrewOrders {
         float turn = Math.max(-TURN_PER_TICK, Math.min(TURN_PER_TICK, off));
         double throttle = Math.abs(off) < 60 ? 1.0 : 0.3;
         return new Steer(yaw + turn, throttle);
+    }
+
+    /** Driving at a point {@code (dx, dz)} away without stopping short: turn a little each tick, slowly while facing away. */
+    public static Steer charge(double dx, double dz, float yaw) {
+        if (dx * dx + dz * dz < 1) return new Steer(yaw, 0);
+        float off = wrap(yawTowards(dx, dz) - yaw);
+        return new Steer(yaw + Math.max(-TURN_PER_TICK, Math.min(TURN_PER_TICK, off)), Math.abs(off) < 60 ? 1.0 : 0.3);
     }
 
     /** A work order: a ram creeps ahead until it is blocked; anything else stays parked. */

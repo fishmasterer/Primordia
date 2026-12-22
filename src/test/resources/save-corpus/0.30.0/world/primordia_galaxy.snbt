@@ -1,0 +1,21 @@
+{
+    DataVersion: 1,
+    Charted: {
+        4b44782f-200f-468b-b118-7d179e50e7c5: [I; 2, 290],
+        ea3b2026-09f4-454a-ab13-0653564ad435: [I; 290]
+    },
+    First: [
+        {
+            Day: 0L,
+            Player: "test-mock-player",
+            Star: 2
+        },
+        {
+            Day: 0L,
+            Player: "test-mock-player",
+            Star: 290
+        }
+    ],
+    Paid: {},
+    Size: 300
+}

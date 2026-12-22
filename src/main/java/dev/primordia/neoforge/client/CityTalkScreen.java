@@ -80,11 +80,11 @@ public class CityTalkScreen extends Screen {
             var a = talk.actions().get(i);
             int bx = tx + (i % 2) * (half + 4);
             boolean wide = i == talk.actions().size() - 1 && i % 2 == 0;
-            var b = TidepoolButton.of(Tidepool.fit(font, a.label(), (wide ? tw : half) - 12), x -> send(a.id()), bx, y, wide ? tw : half);
+            var b = TidepoolButton.of(Tidepool.fit(font, Tidepool.named(a.label()), (wide ? tw : half) - 12), x -> send(a.id()), bx, y, wide ? tw : half);
             b.theme(T);
             b.active = a.enabled();
             if (a.enabled() && i == 0) b.primary();
-            hints.put(b, a.hint());
+            hints.put(b, Tidepool.named(a.hint()));
             addRenderableWidget(b);
             if (i % 2 == 1 || wide) y += Tidepool.BUTTON_H + 3;
         }

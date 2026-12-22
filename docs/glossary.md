@@ -98,6 +98,10 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Might | One number for how strong a creature is in a fight, from its parts, bond and owner's level; a starter body is 10 | power, level, combat score |
 | Shot | What a ranged part looses: spit, quills or acid. A body uses the first one it wears; a creature that has one is a Shooter | projectile, missile, bullet |
 | Guard | A citizen on guard duty, ordered with the whistle | soldier |
+| Siege engine (engine) | A Ballista, Wall Catapult or Fire Pots, on a rival city's wall or on your own Guard Post; it works only with its crew beside it | turret, tower, cannon |
+| Siege camp | The ground round a War Banner by day, where your crews assemble war vehicles before the siege opens | base, outpost |
+| War wagon | The one vehicle a walled city sends out of a side gate, once a night, against a ram or siege tower | tank, sortie |
+| Knocked out | A vehicle or engine beaten in a siege or raid: out of the fight, not lost, and mended for a quarter of its cost (a vehicle) or by its crew by day (a city's engine) | destroyed, dead |
 | Team | Players joined with a Kinship Charm | party, clan, guild |
 | Bone Whistle | The one command tool: the order wheel, pointing, and calling your team | horn |
 | Building Plans, Town Blueprint | The blueprint tools of Tribe and Civilization; both open the same card and show a ghost | schematic |
@@ -117,6 +121,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Atlas | The item that maps rival cities | |
 | Star Core | What the falling star leaves; each town member takes one, and it crafts the Launch Pad | |
 | Launch Pad | Your town's Voyage block: placing it starts Voyage, using it makes or calls back your ship | launchpad, spaceport |
+| Landing deck | The square of deck plates round the Launch Pad that ships are built over | landing pad, dock, platform |
+| Deck Plate | The block a landing deck is made of | pad tile |
 | Shipyard | The screen the Launch Pad opens while your ship stands on it, where a ship is built from modules, given its tool belt and painted | Ship Editor (its name before modules), ship workshop |
 | Module | One piece of a ship, filling one cell: a cockpit, reactor, drive, engine, hold and so on. `docs/shipyard.md` | part (for ships), component |
 | Cell (of a ship's grid) | One place in the Shipyard's build space, two blocks on a side | slot, tile |
@@ -169,6 +175,11 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Quake | A giant's or stout-legged apex's stomp that shakes anyone off a narrow column | earthquake, shockwave |
 | Shaken | Caught healing by a boss: no healing, given or taken, for 6 seconds | silenced, cursed, wounded |
 | Shield breaker | The red move a boss makes at someone who keeps bracing | guard break |
+| Phase | A part of a giant's or apex's fight, started by a roar that throws everyone back. Code and docs only | stage (that is a game stage), form |
+| Chain | Two moves an apex makes without resting between them. On screen it "links" them | combo |
+| Surge, beached | Undertow's charge through water; ended on land it lies spent | wave, stranded |
+| Dive | Highwing's charge, from the air onto a marked spot | swoop, stoop |
+| Signature (of an apex) | The string of moves only that apex makes, below a third of its health. Code and docs only; a pack creature's signature move is something else | ultimate, special |
 | Threat | How much a wild alpha, giant or apex wants each fighter; it goes for the highest. Code and docs only, never shown | aggro, hate |
 | Apex (of a planet) | The one great creature that guards a planet's Waymark; defeated or calmed like the home world's apex | boss, alpha |
 | Waymark | The structure on each planet you take a mark from; 5 marks open the last jump, or every mark there is while fewer than 5 planets have one (name is a placeholder) | beacon, monument |
@@ -194,7 +205,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | First words | What your town says the first time it speaks to an empire: friendly, proud or plain. Chosen once for each empire | greeting, tone |
 | First contact | The first time anyone of your town speaks to an empire; it is written down with who did | discovery |
 | Territory | The stars an empire or a town holds, tinted and bordered on the galaxy map | borders, space |
-| Credits | Voyage's money: a number, never an item. Screens and messages take the word from `primordia.ui.money.name`, never write it (name is a placeholder) | coins, gold, emeralds |
+| Credits | The money of Civilization and Voyage: a number, never an item. Screens and messages take the word from `primordia.ui.money.name`, never write it (name is a placeholder) | coins, gold, emeralds |
 | Purse | The credits a player has | wallet, account, bank |
 | Town fund | The credits a town has. Anyone pays in, the leader and stewards spend | treasury, vault, wealth (that is Civilization's) |
 | Job | Work an empire or your home town offers a pilot, for credits and standing. It waits until it is done | quest, mission, favour |
@@ -206,6 +217,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Kiln | The dying star forge at the centre of the galaxy map, Voyage's last place. Its hearth is used to rekindle it (name is a placeholder) | sun, core |
 | Keeper | The Kiln's apex. It asks for Glow, Dance, Flare and Call in turn (name is a placeholder) | boss, guardian |
 | Starseed | Voyage's reward: used by water on any world, it starts a new generation there. Never used up (name is a placeholder) | seed, new game |
+| Forgeheart | The voice of the Kiln's forge, a being of its fire, that speaks once a town rekindles it (name is a placeholder; not the Keeper, the Kiln's apex) | god, creator |
+| Kindling | The Forgeheart's gift: a belt tool that raises a planet to Living in one use, 42 uses for a town, for good (name is a placeholder) | staff, wand |
 | Kiln Fire | A block of the Kiln's fire, given for rekindling; it burns on the forge's pillars | sun block |
 | Kindler | Voyage's Lineage mark, for rekindling the Kiln | |
 | Philosophy | Who your four earlier stages made you, settled once on entering Voyage: Shepherd, Warden, Merchant, Scholar, Conqueror, Zealot or Wanderer (names are placeholders). Civilization's path is how most of the town's cities were won | class, alignment |

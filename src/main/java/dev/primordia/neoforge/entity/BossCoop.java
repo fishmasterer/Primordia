@@ -1,0 +1,58 @@
+package dev.primordia.neoforge.entity;
+
+import dev.primordia.core.companion.BossPhases;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * One boss is tougher for each player after the first who hurts it, until that fight is over ({@link BossPhases#toughness}).
+ * Its stagger bar goes by its max health, so it grows too. How full both are never changes.
+ */
+public final class BossCoop {
+    private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath("primordia", "boss_players");
+
+    private final CreatureEntity boss;
+    /** By id, so someone who died and came back is still one player. */
+    private final Set<UUID> strikers = new HashSet<>();
+
+    BossCoop(CreatureEntity boss) { this.boss = boss; }
+
+    void struck(Player p) {
+        if (strikers.add(p.getUUID())) fit();
+    }
+
+    /** Nobody is fighting it. The modifier is saved with it, so this also clears one left by a save made in a fight. */
+    void over() {
+        strikers.clear();
+        fit();
+    }
+
+    boolean fought(Player p) { return strikers.contains(p.getUUID()); }
+
+    /** The share of a hit it takes: health stops at the game's limit of 1024, and past that it is this much harder to hurt instead. */
+    double takes() {
+        var health = boss.getAttribute(Attributes.MAX_HEALTH);
+        var more = health == null ? null : health.getModifier(ID);
+        return more == null ? 1 : Math.min(1, health.getValue() / (health.getBaseValue() * (1 + more.amount())));
+    }
+
+    private void fit() {
+        var health = boss.getAttribute(Attributes.MAX_HEALTH);
+        if (health == null) return;
+        double add = BossPhases.toughness(strikers.size());
+        var old = health.getModifier(ID);
+        if ((old == null ? 0 : old.amount()) == add) return;
+        double before = boss.getMaxHealth();
+        float share = boss.getHealth() / (float) before;
+        health.removeModifier(ID);
+        if (add > 0) health.addPermanentModifier(new AttributeModifier(ID, add, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        boss.setHealth(share * boss.getMaxHealth());
+        boss.scaleStagger(boss.getMaxHealth() / before);
+    }
+}

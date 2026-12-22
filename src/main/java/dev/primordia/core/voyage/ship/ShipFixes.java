@@ -53,6 +53,7 @@ public final class ShipFixes {
             case LOOSE -> go(i, "Move it so that its gold faces meet the ship's, or take it off.");
             case OUTSIDE -> go(i, "Move it closer in, or take it off.");
             case BLOCKED -> go(i, "Clear the space at its open side.");
+            case DECK -> Optional.empty(); // the Shipyard has its own button for it
             case LOCKED, UNKNOWN -> i.where() == null ? Optional.empty() : go(i, "Take it off, or put another in its place.");
         };
     }

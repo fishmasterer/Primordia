@@ -269,6 +269,9 @@ PARTS = [
     ('trim-figurehead', 'Trim: figurehead'), ('trim-lantern', 'Trim: lantern'), ('trim-awning', 'Trim: awning'), ('trim-bunting', 'Trim: bunting'),
     ('trim-shields', 'Trim: shield row'), ('trim-bell', 'Trim: bell'),
 ]
+PARTS += [('part-bolt_thrower-deck-cart', 'Bolt thrower, deck'), ('part-siege_tower-front-wagon', 'Siege tower, front')]
+PARTS += [(f'engine-{k}{s}', f'City engine: {n}{t}') for k, n in (('ballista', 'ballista'), ('wall_catapult', 'wall catapult'), ('fire_pots', 'fire pots'))
+          for s, t in (('', ''), ('-thrown', ', just shot'), ('-out', ', knocked out'))]
 
 
 def main():

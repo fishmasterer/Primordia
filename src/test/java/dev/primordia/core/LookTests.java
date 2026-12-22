@@ -429,7 +429,7 @@ final class LookTests {
         check("hue wraps", dev.primordia.core.genome.PaintColours.fromHsv(1.0, 1, 1) == 0xFF0000);
         check("patterns step and wrap", dev.primordia.core.genome.PaintColours.nextPattern("banded_tail", 1).equals("solid")
                 && dev.primordia.core.genome.PaintColours.nextPattern("solid", -1).equals("banded_tail")
-                && dev.primordia.core.genome.PaintColours.nextPattern("unknown", 1).equals("stripes"));
+                && dev.primordia.core.genome.PaintColours.nextPattern("unknown", 1).equals("gradient"));
         List<Integer> recent = List.of();
         for (int i = 0; i < 12; i++) recent = dev.primordia.core.genome.PaintColours.remember(recent, i);
         recent = dev.primordia.core.genome.PaintColours.remember(recent, 9);

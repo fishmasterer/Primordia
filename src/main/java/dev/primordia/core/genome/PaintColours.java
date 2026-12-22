@@ -11,7 +11,7 @@ public final class PaintColours {
     private PaintColours() {}
 
     /** Coat patterns the body painter draws, in the order the picker steps through them. */
-    public static final List<String> PATTERNS = List.of("solid", "stripes", "spots", "saddle", "ridge", "mottled", "banded_tail");
+    public static final List<String> PATTERNS = List.of("solid", "gradient", "stripes", "spots", "saddle", "ridge", "mottled", "banded_tail");
 
     /** How many recent colours the picker keeps. */
     public static final int RECENT = 8;

@@ -223,7 +223,7 @@ public final class ActiveAbilities {
         // Big creatures in range take a chunk of stagger, even the apex the roar can't push.
         for (var c : level.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, p.getBoundingBox().inflate(radius),
                 c -> c.staggers() && c.distanceTo(p) <= radius))
-            c.addStagger(dev.primordia.core.companion.StaggerRules.ROAR_SHARE * dev.primordia.core.companion.StaggerRules.capacity(c.getMaxHealth()));
+            c.addStagger(dev.primordia.core.companion.StaggerRules.ROAR_SHARE * c.staggerCapacity());
         for (ServerPlayer o : level.players()) {
             double d = o.distanceTo(p);
             double shake = CombatRules.roarShake(scale, d, radius);

@@ -54,10 +54,11 @@ public final class DevShots {
     static final boolean ROOMS = "rooms".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=parts}: the creature editor's part list: just opened, scrolled, and while the body changes. */
     static final boolean PARTS = "parts".equals(System.getProperty("primordia.shots"));
+    static final boolean DECK = "deck".equals(System.getProperty("primordia.shots"));
     static final boolean FLY = "fly".equals(System.getProperty("primordia.shots"));
-    /** {@code -Pshots=release}: each release's one look at the real client: the Test menu's pages, travel between Nests, ranged parts, then all of {@code rooms}. */
+    /** {@code -Pshots=release}: each release's one look at the real client: the Test menu's pages, travel between Nests, ranged parts, planet creatures, talks with empires, then all of {@code fly} and {@code rooms}. */
     static final boolean RELEASE = "release".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = RELEASE || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY || COLONY || DEEDS || NEST || DEEP || ROOMS || FLY || PARTS;
+    static final boolean ENABLED = RELEASE || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY || COLONY || DEEDS || NEST || DEEP || ROOMS || FLY || PARTS || DECK;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -123,8 +124,13 @@ public final class DevShots {
             return;
         }
         if (RELEASE) {
-            if (releaseRooms) rooms(mc, c);
-            else release(mc, c);
+            switch (releasePart) {
+                case 0 -> release(mc, c);
+                case 1 -> releaseTalks(mc, c);
+                case 2 -> fly(mc);
+                case 3 -> releaseAboard(mc, c);
+                default -> rooms(mc, c);
+            }
             return;
         }
         if (HUTS) {
@@ -133,6 +139,10 @@ public final class DevShots {
         }
         if (PARTS) {
             parts(mc);
+            return;
+        }
+        if (DECK) {
+            deck(mc);
             return;
         }
         if (FLY) {
@@ -513,7 +523,66 @@ public final class DevShots {
         }
     }
 
-    private static boolean releaseRooms;
+    private static int releasePart;
+
+    /** On to the next part of the release scene, with the keys, the camera and the screen as at the start. */
+    private static void releaseNext(Minecraft mc) {
+        mc.setScreen(null);
+        mc.options.keyUp.setDown(false);
+        mc.options.hideGui = false;
+        mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+        releasePart++;
+        tick = 0;
+    }
+
+    /** A real hail through the server, then a speaker in each mood with made-up numbers, and the topics. */
+    private static void releaseTalks(Minecraft mc, net.minecraft.client.multiplayer.ClientPacketListener c) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        mc.getToasts().clear(); // they lie over the speech
+        String[][] moods = {{"envoy", "pleased", "62"}, {"warden", "cold", "-12"}, {"warlike", "hostile", "-70"}, {"minstrel", "afraid", "-20"}};
+        // Long enough for the speech to be written out.
+        int at = tick - 200, n = Math.floorDiv(at, 60);
+        if (at >= 0 && n < moods.length) {
+            if (at % 60 == 0) mc.setScreen(new HailScreen(dev.primordia.neoforge.voyage.EmpireHails.devScreen(moods[n][0], moods[n][1], Integer.parseInt(moods[n][2])), null));
+            if (at % 60 == 55) shot(mc, "release-talk-" + moods[n][1]);
+            return;
+        }
+        int topic = Math.floorDiv(at - 240, 20);
+        if (topic >= 0 && topic < 5) {
+            if (at == 240) mc.setScreen(new HailScreen(dev.primordia.neoforge.voyage.EmpireHails.devScreen("scholar", "warm", 40), null));
+            if (at % 20 == 0 && mc.screen instanceof HailScreen s) s.devTab(topic);
+            if (at % 20 == 15) shot(mc, "release-topic-" + (topic + 1));
+            return;
+        }
+        switch (tick) {
+            case 10 -> c.sendCommand("primordia space ready");
+            case 80 -> server.execute(() -> {
+                var id = dev.primordia.neoforge.voyage.SpaceTests.empires(server).keySet().stream().filter(e -> !e.endsWith("gloam")).findFirst().orElseThrow(); // the Gloam has no home to hail
+                mc.execute(() -> c.sendCommand("primordia space empire hail \"" + id + "\""));
+            });
+            case 110 -> shot(mc, "release-hail");
+            case 180 -> {
+                shot(mc, "release-hail-said");
+                if (!(mc.screen instanceof HailScreen)) com.mojang.logging.LogUtils.getLogger().warn("Shots: no hail is open but {}", mc.screen);
+            }
+            case 540 -> releaseNext(mc);
+            default -> { }
+        }
+    }
+
+    /** Up from the helm into the ship, by the key. */
+    private static void releaseAboard(Minecraft mc, net.minecraft.client.multiplayer.ClientPacketListener c) {
+        switch (tick) {
+            case 5 -> net.minecraft.client.KeyMapping.click(ShipPowerClient.INSIDE.getKey());
+            case 80 -> {
+                shot(mc, "release-up-from-the-helm");
+                com.mojang.logging.LogUtils.getLogger().info("Shots: after the inside key the player is at {} in {}, riding {}", mc.player.position(), mc.level.dimension().location(), mc.player.getVehicle());
+            }
+            case 85 -> releaseNext(mc);
+            default -> { }
+        }
+    }
 
     static void release(Minecraft mc, net.minecraft.client.multiplayer.ClientPacketListener c) {
         var server = mc.getSingleplayerServer();
@@ -522,6 +591,7 @@ public final class DevShots {
         // Two meadows in the sky, far enough apart for a Nest each.
         String[] meadow = {"fill -20 150 -20 20 150 20 minecraft:grass_block", "fill 180 150 -20 220 150 20 minecraft:grass_block"};
         // The Test menu's eight pages: the top of each, then its end if it scrolls.
+        if (tick == 1) mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
         if (tick >= 100 && tick < 260) {
             if (mc.screen instanceof TestMenuScreen s) switch ((tick - 100) % 20) {
                 case 8 -> shot(mc, "test-menu-" + ((tick - 100) / 20 + 1));
@@ -596,10 +666,30 @@ public final class DevShots {
             });
             case 520 -> mc.setScreen(null);
             case 555 -> shot(mc, "release-ranged-parts");
-            case 560 -> {
-                releaseRooms = true;
-                tick = 0;
-            }
+            // A few species of other stars, sculpted bodies and all.
+            case 560 -> server.execute(() -> {
+                var level = server.overworld();
+                var seen = new java.util.HashSet<String>();
+                level.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, new net.minecraft.world.phys.AABB(-20, 150, -20, 0, 160, 0)).forEach(net.minecraft.world.entity.Entity::discard);
+                search:
+                for (var star : dev.primordia.neoforge.voyage.Galaxies.galaxy(server).stars())
+                    for (var planet : dev.primordia.core.galaxy.StarPlanets.roll(star))
+                        for (var who : dev.primordia.core.wild.PlanetNatives.of(planet)) {
+                            if (seen.size() >= 8) break search; // rolling every star's planets takes many seconds
+                            if (!seen.add(who.plan())) continue;
+                            int i = seen.size() - 1;
+                            var k = dev.primordia.neoforge.Primordia.CREATURE.get().create(level);
+                            k.setGenome(dev.primordia.neoforge.progress.WildSpawns.designForNative(planet, who));
+                            k.setNoAi(true);
+                            k.moveTo(-17 + i % 4 * 3.7, 151, -13 - i / 4 * 5, 40, 0);
+                            k.setYBodyRot(40);
+                            k.setYHeadRot(40);
+                            level.addFreshEntity(k);
+                        }
+                server.getPlayerList().getPlayer(uuid).teleportTo(level, -11.5, 151, -5, java.util.Set.of(), 180, 14);
+            });
+            case 600 -> shot(mc, "release-planet-creatures");
+            case 605 -> releaseNext(mc);
             default -> { }
         }
     }
@@ -1216,7 +1306,90 @@ public final class DevShots {
         if (t == 239) shot(mc, "parts-3-body");
         if (t == 241) s.forTestsList(dev.primordia.core.part.PartCategories.Category.KITS);
         if (t == 260) shot(mc, "parts-4-after");
-        if (t == 270) mc.stop();
+        if (t == 262) s.forTestsLook(dev.primordia.core.genome.SpineEdits.Shape.CHEST, null);
+        if (t == 290) shot(mc, "parts-5-heavy-chest");
+        if (t == 292) s.forTestsLook(null, dev.primordia.core.genome.HideIdeas.IDEAS.get(1).paint());
+        if (t == 320) shot(mc, "parts-6-hide-ideas");
+        if (t == 322) s.forTestsLook(dev.primordia.core.genome.SpineEdits.Shape.HIPS, dev.primordia.core.genome.HideIdeas.surprise(new java.util.Random(5)));
+        if (t == 350) shot(mc, "parts-7-surprise");
+        if (t == 352) { s.forTestsLook(dev.primordia.core.genome.SpineEdits.Shape.CHEST, null); s.forTestsSilhouette(true); }
+        if (t == 380) shot(mc, "parts-8-outline");
+        if (t == 382) s.forTestsSilhouette(false);
+        if (t == 390) mc.stop();
+    }
+
+    /** {@code -Pshots=deck}: a landing deck with a ship on it, one with plates missing and a tree in the way, and what the Shipyard says of it. */
+    static void deck(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        var me = mc.player.getUUID();
+        var a = dev.primordia.core.voyage.ship.ShipClass.A;
+        var b = dev.primordia.core.voyage.ship.ShipClass.B;
+        var pad = new net.minecraft.core.BlockPos(0, -60, 40);
+        var ship = dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.DART).withName("Wayfarer");
+        java.util.function.BiConsumer<double[], float[]> look = (at, to) -> server.execute(() -> {
+            var p = server.getPlayerList().getPlayer(me);
+            p.getAbilities().mayfly = p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            p.teleportTo(p.serverLevel(), pad.getX() + at[0], pad.getY() + at[1], pad.getZ() + at[2], to[0], to[1]);
+        });
+        mc.options.hideGui = tick < 230;
+        mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
+        switch (tick) {
+            case 20 -> {
+                server.execute(() -> {
+                    server.overworld().setDayTime(3000);
+                    server.overworld().setBlockAndUpdate(pad, dev.primordia.neoforge.voyage.Voyage.LAUNCH_PAD.get().defaultBlockState());
+                    dev.primordia.neoforge.voyage.Decks.forTestsLay(server.overworld(), pad, a);
+                });
+                look.accept(new double[]{6.5, 5, 9.5}, new float[]{145, 32});
+            }
+            case 80 -> shot(mc, "deck-1-empty");
+            case 82 -> server.execute(() -> dev.primordia.neoforge.voyage.ShipTools.forTestsShip(server.getPlayerList().getPlayer(me), server.overworld(), pad.above(), ship));
+            case 120 -> shot(mc, "deck-2-ship");
+            case 122 -> server.execute(() -> server.overworld().setDayTime(18000));
+            case 150 -> shot(mc, "deck-3-night");
+            case 152 -> {
+                server.execute(() -> {
+                    var level = server.overworld();
+                    level.setDayTime(3000);
+                    for (var at : new int[][]{{2, 3}, {3, 3}, {1, 3}}) level.removeBlock(pad.offset(at[0], 0, at[1]), false);
+                    for (int i = 0; i < 4; i++) level.setBlockAndUpdate(pad.offset(-5, i, 2), net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState());
+                });
+                look.accept(new double[]{8.5, 7, 11.5}, new float[]{145, 34});
+            }
+            case 180 -> {
+                java.util.List<net.minecraft.core.BlockPos> missing = new java.util.ArrayList<>(), wrong = new java.util.ArrayList<>();
+                for (var at : net.minecraft.core.BlockPos.betweenClosed(pad.offset(-5, 0, -5), pad.offset(5, 0, 5)))
+                    if (mc.level.getBlockState(at).isAir()) missing.add(at.immutable());
+                for (int i = 0; i < 4; i++) wrong.add(pad.offset(-5, i, 2));
+                DeckPreview.show(new dev.primordia.neoforge.voyage.VoyagePayloads.DeckView(pad, missing, wrong));
+            }
+            case 200 -> shot(mc, "deck-4-ghosts");
+            case 202 -> {
+                server.execute(() -> dev.primordia.neoforge.voyage.Decks.forTestsLay(server.overworld(), pad, dev.primordia.core.voyage.ship.ShipClass.C));
+                look.accept(new double[]{10.5, 10, 14.5}, new float[]{145, 36});
+            }
+            case 228 -> shot(mc, "deck-5-class-c");
+            case 230 -> {
+                mc.options.guiScale().set(3);
+                mc.resizeDisplay();
+                var yard = devYard();
+                var deck = new net.minecraft.nbt.CompoundTag();
+                deck.putIntArray("A", new int[]{3, 0, 0});
+                deck.putIntArray("B", new int[]{72, 4, 0});
+                deck.putInt("Plates", 48);
+                yard.put("Deck", deck);
+                mc.setScreen(new ShipEditorScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(pad, ship.encode(), java.util.List.of("outpost", "ring2", "corsair", "rank3", "rank4", "rank7"), 3,
+                        new dev.primordia.neoforge.voyage.VoyagePayloads.Aboard(0, 0, 0), yard)));
+                if (mc.screen instanceof ShipEditorScreen s) s.devShow(ship, "ENGINES", null, 0, 0, 0);
+            }
+            case 260 -> shot(mc, "deck-6-lay");
+            case 262 -> { if (mc.screen instanceof ShipEditorScreen s) s.devShow(GUNSHIP, "ENGINES", null, 0, 0, 0); }
+            case 285 -> shot(mc, "deck-7-show");
+            case 290 -> mc.stop();
+            default -> { }
+        }
     }
 
     static void fly(Minecraft mc) {
@@ -1263,7 +1436,10 @@ public final class DevShots {
         if (t > 202 && t < 220) mc.player.turn(-7 / 0.15, 0);
         if (t == 206) mc.player.setXRot(35);
         if (t == 212) shot(mc, "fly-" + (part * 6 + 6) + "-dash-" + to);
-        if (part == 1 && t == 230) mc.stop();
+        if (part == 1 && t == 230) {
+            if (RELEASE) releaseNext(mc);
+            else mc.stop();
+        }
     }
 
     /** The way a player does it: the command, a click on the ship, the keys. What each step comes to goes in the log. */

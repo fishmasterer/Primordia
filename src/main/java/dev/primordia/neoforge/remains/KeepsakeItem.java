@@ -142,7 +142,7 @@ public class KeepsakeItem extends Item {
                 .map(def -> def.slot().is(dev.primordia.core.part.PartSlot.FIN)).orElse(false);
         tip.more(Notify.text("remains.keepsake.uses"));
         for (String u : dev.primordia.core.remains.KeepsakeUses.usesFor(d.family(), fin, d.parsedStamp(), d.parsedRank()))
-            tip.moreItem(Component.literal(u));
+            tip.moreItem(Component.literal(u.replace("[money]", Component.translatable("primordia.ui.money.name").getString())));
         tip.done();
     }
 

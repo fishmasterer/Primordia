@@ -108,7 +108,7 @@ public final class PlayerHeavy {
     /** Hits everything hostile inside the move's shape, along the locked aim. */
     static int area(ServerPlayer p, Kind k, float yaw) {
         var shape = MoveRules.shape(k);
-        double r = p.getBbWidth() / 2, dmg = attack(p) * shape.damage();
+        double r = p.getBbWidth() / 2, dmg = attack(p) * (k == Kind.DOUBLE_SWIPE ? 1 : shape.damage()); // a player makes both swipes as one
         int hits = 0;
         for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(r + shape.reach() + 1, 2, r + shape.reach() + 1),
                 e -> foe(p, e))) {
@@ -147,7 +147,7 @@ public final class PlayerHeavy {
             e.hurtMarked = true;
             // Like an ally's charge: knocks an ordinary body down, fills a quarter of a big one's stagger bar.
             if (e instanceof CreatureEntity c && c.staggers())
-                c.addStagger(dev.primordia.core.companion.StaggerRules.capacity(c.getMaxHealth()) * dev.primordia.core.companion.SignatureMoves.CHARGE_STAGGER_SHARE);
+                c.addStagger(c.staggerCapacity() * dev.primordia.core.companion.SignatureMoves.CHARGE_STAGGER_SHARE);
             else e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, dev.primordia.core.companion.SignatureMoves.CHARGE_KNOCKDOWN_TICKS, 9), p);
             p.playSound(PrimordiaSounds.CHARGE_HIT.get(), 1.0f, 1.0f);
             charging.get().remove(p.getUUID());

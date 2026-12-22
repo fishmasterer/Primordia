@@ -138,7 +138,7 @@ public final class BossUnstick {
 
     /** Whether it can get at {@code t}: on foot, or with one leap. When it can't tell yet it says yes. */
     boolean canReach(LivingEntity t) {
-        if (!(boss.level() instanceof ServerLevel level) || !applies() || boss.inStrikeReach(t, 0)) return true;
+        if (!(boss.level() instanceof ServerLevel level) || !applies() || boss.inStrikeReach(t, 0) || boss.rush().swimsTo(t)) return true;
         if (flies(level, t.getRootVehicle())) return BossReach.reachesFlier(Math.sqrt(boss.getBoundingBox().distanceToSqr(t.position())));
         if (boss.distanceTo(t) > REACH_RANGE) return true;
         long now = level.getGameTime();

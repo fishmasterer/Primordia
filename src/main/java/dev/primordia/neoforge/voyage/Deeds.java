@@ -89,6 +89,11 @@ public final class Deeds {
 
     // ---- philosophy --------------------------------------------------------------------------------------------
 
+    /** What one of a player's badges has counted so far. */
+    public static int count(ServerPlayer p, String badge) {
+        return Badges.get(badge).flatMap(b -> Data.get(p.server).peek(p.getUUID()).map(r -> r.count(b))).orElse(0);
+    }
+
     public static Optional<Philosophy> philosophy(ServerPlayer p) {
         return philosophy(p.server, p.getUUID());
     }

@@ -28,7 +28,7 @@ in the project's `research/voyage.md`, "Empires and spice". Every name here is a
 
 ## Credits
 
-Every Voyage price and payout is in credits: a number, never an item. "Credits" is a placeholder: the word stands in the
+Every price and payout in Civilization and Voyage is in credits: a number, never an item. "Credits" is a placeholder: the word stands in the
 lang file once, as `primordia.ui.money.name`, and `MoneyTests` keeps it that way.
 
 - **Purse.** Each player has one, from 0 to 1,000,000,000, saved by player in `primordia_money`, so death and a new stage
@@ -40,9 +40,12 @@ lang file once, as `primordia.ui.money.name`, and `MoneyTests` keeps it that way
   listed with who made them. The leader alone (`Act.LEAD`) may pay some out to a
   member who is online, themselves included, so route income can buy ships and licences too. When someone who may spend it buys for the town, the fund pays if it holds the whole price,
   else their own purse does; a price is never split. Licences, ships and spice always come from the buyer's purse.
-- **Emeralds** change into credits at a Trade Post, one for one and never back, up to `emeraldsADay` (64) for each player
-  each day. No price or payout in Voyage is an emerald. Emeralds a route had already sent to a pad before this still
-  unload there.
+- **In Civilization** a market keeper sells its goods for credits and pays credits for Keepsakes, and the Fair's buyers pay
+  the town fund.
+- **Emeralds** change into credits at a Trade Post or a rival city's market keeper, one for one and never back, up to
+  `emeraldsADay` (64) for each player each day. No price or payout is an emerald. It is still a gem: the third grade of
+  bead, a treasure for the Town Chest beside gold and diamonds, the trader's mark on a Job Board, and a find in old sites.
+  Emeralds a route had already sent to a pad before this still unload there.
 - **In code** every move goes through `neoforge/money/Money`, over the rules in `core/money`, and posts a `MoneyEvent`
   with a reason. Nothing else keeps a balance or takes an item as money. `/primordia money give <n>` is for ops.
 
@@ -226,6 +229,23 @@ hail before can still be done, by the same acts and the same server checks; the 
 - They never come onto Living land, and never once the Kiln is rekindled.
 - They alone take gifts from an enemy, at half worth. Peace at -9 lifts the cordon. Allying with them costs 40 with
   every other empire and ends those alliances.
+
+## What waits at the Kiln
+
+- The first time a town rekindles the hearth, the Kiln answers: the Forgeheart, a being of the forge's own fire, speaks
+  in a call-style scene (`neoforge/voyage/Kiln`, `client/KilnSceneScreen`). It names the town, its philosophy, the
+  worlds its team brought to Living and how it dealt with the Gloam (peace, broke them, or neither), and ends one of four
+  ways: gardener (3 or more Living worlds), peacemaker, breaker or wayfarer. Lines are lang keys under
+  `primordia.kiln.voice.`; the rules are `core/voyage/Kindling`. Anyone who lit it hears it again at the hearth.
+- It gives the town the **Kindling**: a belt tool every member may then fit, with 42 charges for the town, never
+  refilled. The charges are a pool (`Kindling.Pools`): the player who lit the hearth and their town draw on it, and so
+  does anyone who joins that town later. A player keeps their pool wherever they go, and lighting the hearth again makes
+  a new pool only for someone who holds none, so leaving a town or founding another never makes fresh charges. One use over a planet raises it to Living at once: both gauges to 50 and every row of life counted, so it
+  holds without a census, with a wave of green running out from the ship. Refused over the Kiln itself, a planet that
+  is Living already and anywhere that is not a planet (the home world, the Deep). It only moves gauges toward the middle,
+  so another team's colony there loses nothing. Empires hear of it as a world raised.
+- The galaxy map's Kiln line says which town lit it first and on what day. The Gloam's rules after rekindling are as
+  above. All of it is saved in `primordia_voyage` (v7, `Kiln`).
 
 ## Debug commands (operators)
 

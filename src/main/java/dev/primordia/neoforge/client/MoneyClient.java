@@ -49,10 +49,10 @@ public final class MoneyClient {
         else if (msg.open()) MoneyScreen.open(msg.screen());
     }
 
-    /** Whether money means anything to this player yet: they are in Voyage, or have some. */
+    /** Whether money means anything to this player yet: they are in Civilization or Voyage, or have some. */
     static boolean used() {
         var player = Minecraft.getInstance().player;
-        return balance > 0 || player != null && Stage.VOYAGE.equals(Forms.get(player).stage());
+        return balance > 0 || player != null && (Stage.VOYAGE.equals(Forms.get(player).stage()) || Stage.CIVILIZATION.equals(Forms.get(player).stage()));
     }
 
     @SubscribeEvent

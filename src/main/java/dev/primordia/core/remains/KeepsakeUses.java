@@ -123,7 +123,7 @@ public final class KeepsakeUses {
     public enum CityMark { NONE, COIN, LANTERN, BLADE }
 
     /**
-     * Emeralds a city's market keeper pays for a Keepsake. Coin cities take anything at a fair rate (double). Blade
+     * Money a city's market keeper pays for a Keepsake. Coin cities take anything at a fair rate (double). Blade
      * cities pay triple for Taken fangs, claws and horns; Lantern cities triple for Given feathers, fins and glands.
      * Anyone else pays the base worth.
      */
@@ -159,7 +159,7 @@ public final class KeepsakeUses {
 
     /**
      * What a Keepsake can be used for, one line each, for its tooltip (playtest: Sky wanted the uses on the item,
-     * not only in the journal). The journal line and the horn call are added by the item itself.
+     * not only in the journal). The journal line and the horn call are added by the item itself, which also puts the money's name for [money].
      */
     public static List<String> usesFor(Family f, boolean fin, Keepsakes.Stamp stamp, RemainsRules.Rank rank) {
         List<String> out = new java.util.ArrayList<>();
@@ -178,7 +178,7 @@ public final class KeepsakeUses {
             case LANTERN -> "Lantern cities";
             default -> "Coin cities";
         };
-        out.add("Market keeper: up to " + best + " emeralds (" + who + " pay most)");
+        out.add("Market keeper: up to " + best + " [money] (" + who + " pay most)");
         out.add("Every piece of a species: \"Know its body\" and its colours in the editor");
         return out;
     }

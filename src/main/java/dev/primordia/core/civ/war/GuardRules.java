@@ -125,5 +125,5 @@ public final class GuardRules {
     }
 
     /** Guards a war party may bring (4.2), and the Martial town style's extra one (4.7). */
-    public static final int WAR_PARTY = 6, WAR_PARTY_MARTIAL = 7, VEHICLES = 2;
+    public static final int WAR_PARTY = 6, WAR_PARTY_MARTIAL = 7, VEHICLES = 3;
 }

@@ -63,7 +63,7 @@ public enum Shot {
     /** The shot a part gives, by its own abilities. */
     public static boolean isRanged(Collection<String> partAbilities) { return of(partAbilities).isPresent(); }
 
-    public static boolean isShot(Kind k) { return k == Kind.SPIT || k == Kind.QUILL_FAN || k == Kind.ACID_LOB; }
+    public static boolean isShot(Kind k) { return k == Kind.SPIT || k == Kind.QUILL_FAN || k == Kind.ACID_LOB || k == Kind.EARTH; }
 
     /** What a part adds to a body that has {@code already}: everything, but no second shot. */
     public static Collection<String> live(Collection<String> already, Collection<String> partAbilities) {

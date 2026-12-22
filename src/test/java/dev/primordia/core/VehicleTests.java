@@ -11,6 +11,12 @@ import dev.primordia.core.civ.vehicle.VehiclePart;
 import dev.primordia.core.civ.vehicle.VehicleRules;
 import dev.primordia.core.civ.vehicle.VehicleRules.Ground;
 
+import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.war.EngineMesh;
+import dev.primordia.core.civ.war.EngineRules;
+import dev.primordia.core.civ.war.SiegeRules;
+import dev.primordia.core.civ.war.SortieRules;
+
 import java.util.List;
 
 import static dev.primordia.core.civ.vehicle.VehiclePart.*;
@@ -27,6 +33,9 @@ public final class VehicleTests {
         costAndWreck();
         encoding();
         siege();
+        warParty();
+        sortie();
+        engines();
         mesh();
         crew();
         System.out.println("Vehicle tests: " + passed + " passed, " + failed + " failed");
@@ -127,6 +136,60 @@ public final class VehicleTests {
         check("a blank name becomes Vehicle", VehicleDesign.of("  ", CART, List.of(WHEELS), null).name().equals("Vehicle"));
     }
 
+    /** A city's own engines, and what knocks engines and vehicles out. */
+    static void engines() {
+        var BALLISTA = EngineRules.Kind.BALLISTA;
+        var WALL = EngineRules.Kind.WALL_CATAPULT;
+        var POTS = EngineRules.Kind.FIRE_POTS;
+        var plain = RivalTrait.MERCHANT;
+        for (EngineRules.Kind k : EngineRules.Kind.values()) check("a village has no " + k.id, EngineRules.count(k, CitySize.VILLAGE, RivalTrait.MARTIAL) == 0);
+        check("a town has 2 ballistae and nothing else", EngineRules.count(BALLISTA, CitySize.TOWN, plain) == 2
+                && EngineRules.count(WALL, CitySize.TOWN, plain) == 0 && EngineRules.count(POTS, CitySize.TOWN, plain) == 0);
+        check("a city has 4 ballistae, 2 catapults and pots on every gate", EngineRules.count(BALLISTA, CitySize.CITY, plain) == 4
+                && EngineRules.count(WALL, CitySize.CITY, plain) == 2 && EngineRules.count(POTS, CitySize.CITY, plain) == 4);
+        check("Martial: one more of each, but only four gates to hang pots on", EngineRules.count(BALLISTA, CitySize.TOWN, RivalTrait.MARTIAL) == 3
+                && EngineRules.count(WALL, CitySize.CITY, RivalTrait.MARTIAL) == 3 && EngineRules.count(POTS, CitySize.TOWN, RivalTrait.MARTIAL) == 1
+                && EngineRules.count(POTS, CitySize.CITY, RivalTrait.MARTIAL) == 4);
+        var town = EngineRules.places(CitySize.TOWN, plain, false, 0, -90);
+        check("the gate toward the banner gets the first ballista", town.size() == 2 && town.get(0).gate() == SiegeRules.Gate.NORTH && town.get(0).onGatehouse());
+        check("a siege declared rushes one more", EngineRules.places(CitySize.TOWN, plain, true, 0, -90).size() == 3);
+        var all = EngineRules.places(CitySize.CITY, RivalTrait.MARTIAL, true, 60, 80);
+        check("every engine has a place of its own", all.stream().map(EngineRules.Place::key).distinct().count() == all.size() && all.size() == 6 + 3 + 4);
+        check("the extra ballistae of a city stand on corner towers", all.stream().filter(p -> p.kind() == BALLISTA && !p.onGatehouse()).count() == 2);
+        check("ballistae stand on wall posts, catapults inside the wall", all.stream().allMatch(p -> p.kind() == BALLISTA
+                ? RivalCityLayout.wallAt(p.dx(), p.dz(), CitySize.CITY).isPresent()
+                : p.kind() != WALL || !EngineRules.outside(p.dx(), p.dz())));
+        check("adding the rushed one moves no other", EngineRules.places(CitySize.CITY, plain, true, 9, 80).containsAll(EngineRules.places(CitySize.CITY, plain, false, 9, 80)));
+        check("crews are the wall's guards, then citizens, never more than the city has", EngineRules.crews(6, 2, 40, 9) == 6
+                && EngineRules.crews(6, 2, 14, 9) == 3 && EngineRules.crews(6, 2, 5, 9) == 2 && EngineRules.crews(2, 5, 40, 9) == 2);
+
+        var s = EngineRules.State.FRESH;
+        check("a whole engine is ready", s.ready(0));
+        s = s.hit(100);
+        check("a hit silences it for 8 seconds", !s.ready(259) && s.ready(260));
+        s = s.hit(200).hit(300);
+        check("three hits knock it out for good", s.out() && !s.ready(1_000_000));
+        check("no mending at night", s.mend(false, 5000, 20, plain).equals(s));
+        check("nor while stones still land on it", s.mend(true, 400, 20, plain).equals(s));
+        check("mended in 60 s by day, in 30 by a Builder", mendTicks(s, plain) == 1200 && mendTicks(s, RivalTrait.BUILDER) == 600);
+        check("another hit undoes the mending", s.mend(true, 5000, 600, plain).hit(6000).mended() == 0);
+
+        for (EngineRules.Kind k : EngineRules.Kind.values()) check(k.id + " warns before it hits", EngineRules.release(k) + EngineRules.flight(k) >= 20);
+        check("a stone's spot is marked 2 seconds ahead", EngineRules.release(WALL) + EngineRules.flight(WALL) == 40);
+        check("fire burns a bare ram, not a plated one", EngineRules.burns(d(CART, WHEELS, RAM)) && !EngineRules.burns(d(WAGON, WHEELS, RAM, IRON_PLATING)));
+        check("mending a vehicle takes a quarter of its cost, rounded up", EngineRules.repairCost(d(CART, WHEELS, CARGO_CRATE))
+                .equals(java.util.Map.of("#minecraft:planks", 5, "minecraft:stick", 3, "minecraft:chest", 1)));
+        check("and a quarter of its build time", EngineRules.vehicleRepairTicks(d(CART, WHEELS)) == VehicleRules.LIGHT_BUILD_TICKS / 4);
+        for (EngineRules.Kind k : EngineRules.Kind.values())
+            check(k.id + " has a shape, and another knocked out", EngineMesh.pieces(k, 0, false).size() > 5 && !EngineMesh.pieces(k, 0, false).equals(EngineMesh.pieces(k, 0, true)));
+    }
+
+    private static int mendTicks(EngineRules.State s, RivalTrait trait) {
+        int t = 0;
+        while (s.out() && t < 10_000) { s = s.mend(true, 5000 + t, 20, trait); t += 20; }
+        return t;
+    }
+
     static void siege() {
         check("a ram opens a palisade in 30 seconds, stone in 60", SiegeHooks.gateSeconds(RivalCityLayout.Wall.PALISADE, true) == 30
                 && SiegeHooks.gateSeconds(RivalCityLayout.Wall.STONE, true) == 60);
@@ -165,6 +228,49 @@ public final class VehicleTests {
         check("relief arrives 4 minutes after the alarm, 6 at most", dev.primordia.core.civ.war.SiegeRules.RELIEF_DELAY == 4800
                 && dev.primordia.core.civ.war.SiegeRules.RELIEF_CAP == 6);
         check("a catapult 20 out is out of range", SiegeHooks.catapultTarget(CitySize.TOWN, 0, -r - 20) == null);
+    }
+
+    /** The parts of a war party's vehicles: the bolt thrower, the siege tower and what counts as built for war. */
+    static void warParty() {
+        check("a war party brings three vehicles", SiegeHooks.WAR_PARTY_VEHICLES == 3 && dev.primordia.core.civ.war.GuardRules.VEHICLES == 3);
+        check("a bolt thrower goes on a cart", VehicleRules.valid(d(CART, WHEELS, BOLT_THROWER)) && VehicleRules.stats(d(CART, WHEELS, BOLT_THROWER)).boltThrower());
+        check("a siege tower needs a wagon", VehicleRules.valid(d(WAGON, WHEELS, SIEGE_TOWER)) && !VehicleRules.valid(d(CART, WHEELS, SIEGE_TOWER))
+                && VehicleRules.stats(d(WAGON, WHEELS, SIEGE_TOWER)).siegeTower());
+        check("neither goes to sea", !VehicleRules.valid(d(BARGE, OARS, BOLT_THROWER)) && !VehicleRules.valid(d(BARGE, OARS, SIEGE_TOWER)));
+        check("one siege job per vehicle", !VehicleRules.valid(d(WAGON, WHEELS, BOLT_THROWER, SIEGE_TOWER)) && !VehicleRules.valid(d(WAGON, WHEELS, RAM, BOLT_THROWER)));
+        check("built for war: a siege job or plating", VehicleRules.warVehicle(d(CART, WHEELS, RAM)) && VehicleRules.warVehicle(d(CART, WHEELS, IRON_PLATING))
+                && VehicleRules.warVehicle(d(WAGON, WHEELS, SIEGE_TOWER)) && !VehicleRules.warVehicle(d(CART, WHEELS, CARGO_CRATE)));
+        check("the new parts survive encode and decode", VehicleDesign.decode(d(WAGON, WHEELS, SIEGE_TOWER).encode()).orElseThrow().has(SIEGE_TOWER));
+        check("a rider aims where they look, 20 degrees either way", SiegeHooks.inLook(10, 0, 3, 1, 0, 0) && !SiegeHooks.inLook(10, 0, 4, 1, 0, 0) && !SiegeHooks.inLook(-10, 0, 0, 1, 0, 0));
+        int r = RivalCityLayout.wallRing(CitySize.TOWN);
+        check("a tower docks against its side of the wall", SiegeHooks.towerDocks(CitySize.TOWN, 20, -r - 3).equals(java.util.Optional.of(SiegeRules.Gate.NORTH))
+                && SiegeHooks.towerDocks(CitySize.TOWN, r + 6, 0).equals(java.util.Optional.of(SiegeRules.Gate.EAST)));
+        check("not from farther out, inside, or at a village", SiegeHooks.towerDocks(CitySize.TOWN, 0, -r - 7).isEmpty() && SiegeHooks.towerDocks(CitySize.TOWN, 0, -r + 1).isEmpty()
+                && SiegeHooks.towerDocks(CitySize.VILLAGE, 0, -r - 3).isEmpty());
+        check("at most two engines on one person", EngineRules.mayAim(0) && EngineRules.mayAim(1) && !EngineRules.mayAim(2));
+    }
+
+    /** The city's war wagon: what brings it out, by which gate, and its way round the wall. */
+    static void sortie() {
+        int r = RivalCityLayout.wallRing(CitySize.TOWN);
+        check("a ram at the wall brings it out", SortieRules.threat(0, -r - 2, r) && SortieRules.threat(r + SortieRules.THREAT, 5, r));
+        check("not one farther off, or already inside", !SortieRules.threat(0, -r - SortieRules.THREAT - 1, r) && !SortieRules.threat(0, 5, r));
+        check("it comes from the side gate nearer the attacker", SortieRules.sideGate(10, -r - 2) == SiegeRules.Gate.EAST && SortieRules.sideGate(-10, -r - 2) == SiegeRules.Gate.WEST
+                && SortieRules.sideGate(r + 2, 10) == SiegeRules.Gate.SOUTH);
+        boolean arrives = true, outside = true;
+        for (double[] foe : new double[][]{{0, -r - 3}, {-r - 3, 4}, {6, r + 3}, {r + 3, -20}}) {
+            double x = r + SortieRules.OUT, z = 0;
+            for (int i = 0; i < 2000 && Math.hypot(foe[0] - x, foe[1] - z) > 1; i++) {
+                double[] to = SortieRules.way(x, z, foe[0], foe[1], r);
+                double len = Math.max(1e-6, Math.hypot(to[0] - x, to[1] - z)), step = Math.min(0.5, len);
+                x += (to[0] - x) / len * step;
+                z += (to[1] - z) / len * step;
+                outside &= Math.max(Math.abs(x), Math.abs(z)) > r;
+            }
+            arrives &= Math.hypot(foe[0] - x, foe[1] - z) <= 1;
+        }
+        check("it drives round the city to any side", arrives);
+        check("and never through the wall", outside);
     }
 
     static void mesh() {
