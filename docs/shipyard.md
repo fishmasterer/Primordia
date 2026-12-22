@@ -74,21 +74,26 @@ drops nothing.
 
 ![A part in the hand: gold faces where it joins, and what it would change](shipyard-build.png)
 
-Dark round the ship with a grid under it, as in Starfield. Modules are on the left, what is wrong on the right, the
-numbers and the price along the bottom.
+Laid out as in Starfield: the ship has the screen to itself, dark round it with a grid under it. At the top left are its
+name and power, and under them a card of what is in the hand or picked. The numbers are a thin strip along the bottom
+with Build at its end, and the price stands over it once there is something to pay.
 
+- **Keys**: the line over the strip says what the keys do now, and each is a button too (`KeyHint`). Add (G) and Check (C)
+  open a panel on the right, one at a time, and the ship moves over for it. Taking a module closes the list. Paint is J,
+  Mirror M, the next view V. With something picked the line has Turn, Flip, Copy, Take off and Let go. Esc goes one step back.
+- **The belt** shows while Weapons or Tools is open, or with a tool in the hand.
 - **Views**: Top, Side and Front look straight on with no perspective; Free turns with a drag of the right or middle
   button, or of the left one off the ship. Double-click a module to look at it.
 - **Decks**: Page Up and Page Down, or the arrows, show one layer of cells and fade the others.
 - **A module in the hand**: each face it could join lights up gold, its ghost sits where it would go, and the card on the
-  right shows each number before and after. R turns it, F flips it, G copies the one that is picked.
+  left shows each number before and after. R turns it, F flips it, G copies the one that is picked.
 - **A group**: drag a box over the ship, or Shift-click, then drag them. `Snap.moved` says where a group may go: never onto
   a module or out of the build space, and never leaving more loose than before.
 - **Numbers**: point at one for where it comes from and what would better it (`ShipReasons`, tested against `ShipStats`).
 - **Search** (Ctrl+F) looks through every group, and Mine hides what isn't open yet.
-- On a window under 400 wide the two sides fold into buttons.
-- **On a controller** there is no pointer to push about: bumpers change the group, the left stick walks the list and then
-  the places on the ship, A places, B lets go, X and Y turn and flip (or undo and redo with an empty hand), the right
+- Where the line over the strip has no room beside an open panel, its last keys work but aren't shown.
+- **On a controller** there is no pointer to push about: bumpers open the list and change the group, the left stick walks the list and then
+  the places on the ship, A places, B lets go and closes a panel, X and Y turn and flip (or undo and redo with an empty hand), the right
   stick turns the ship, the triggers zoom, the d-pad changes deck and a click of the left stick takes a module off.
 
 ![The side view](shipyard-side.png)
@@ -107,7 +112,7 @@ settle that before anything is given back. Without it, claiming and stripping hu
 
 - **First ship** (`FirstShip`, pure; `ShipGuide` on the screen): nine steps, each done by doing it: pick Faster, take a
   module, join it, take the landing gear off, mend what the flight check says, point at a number, paint, have a deck, press
-  Build. What to press is lit. The ? beside Paint puts the guide away and takes it out again where it was left. Once it is
+  Build. What to press is lit. The ? beside the ship's name puts the guide away and takes it out again where it was left. Once it is
   over, ? or the link on the Journal's Shipyard page starts it again.
 - **What do you want?** (`ShipGoals`, pure): Faster, Tougher, More cargo, Farther, More crew or Fight. The list then has what
   helps from every group, best first, with what each would do on this ship or what it needs first. It never changes the
@@ -258,6 +263,19 @@ alliance), `sold` (false: never), `temperaments`, `rest` (takes the temperaments
 `ring2`, `corsair` or `rank4`. `boxes` are sixteenths of the cell, then a `ShipMesh.Mat`, then `gear` or `ramp` for one that moves. A file that is wrong is
 skipped with the reason in the log. A ship with a module nobody has any more keeps it: the flight check names it.
 
+`joints` say how it looks beside others (`ShipMesh.shown`), so that a ship reads as one hull and not as a pile of boxes:
+
+```json
+"joints": [{"side": ["front"], "with": "open", "boxes": [[1.5, 1.75, 16, 14.5, 9.25, 16.75, "hull"]]},
+           {"side": ["left"], "with": "joined", "hide": [1]}]
+```
+
+`with` is `open` (nothing there), `joined` (any module it joins), `room` (one people walk through) or a module's kind.
+`hide` leaves out some of its own boxes by number and `boxes` adds others, at most a sixteenth and a half outside the cell.
+They are looks only: they never move a seat, a hit box or a number. A module on its own shows none of them, and a maker's
+variant with as many boxes goes by its base's. Plates that face each other over a small gap run on across it
+(`ShipMesh.plates`), and faces nobody can see aren't drawn.
+
 The ids of modules that were ship parts before are the old ids (`tank`, `fuel_scoop`), because the rest of the game
 still asks for a `ShipPart`.
 
@@ -310,6 +328,20 @@ A ship is solid to players: they can walk, jump and stand on it, and go along wi
 - **Weight.** A ship takes 14 ticks to come to its full turning rate and as long to stop, and starts to stop in time
   (`SteerRules.turn`). Its bank and nose are drawn on a spring (`SteerRules.roll`), up to 32 degrees.
 - **To measure it:** `./gradlew runClient -Pshots=smooth` flies a Dart in an even turn and logs how uneven the pictures were.
+
+## The view from a seat
+
+- **First person** (`HelmClient.view`, `ShipCockpit`): everyone in a cockpit looks out over its dash. Whoever shares the module or sits
+  further forward isn't drawn for you (`ShipMesh.inTheWay`), so the gunner sees the target and the pilot sees the sky.
+- **From behind**: the view stands over the ship (`SteerRules.over`), so the ship lies under the middle of the picture. The white cross is
+  where a shot would land, orange on something it can hit; the small teal square is the way the ship really goes while it comes round.
+- **The dash**: speed, height, coordinates, hull and energy on the left; on the right the places near the ship with the way to each from the
+  nose. Inside the ship the console beside the helm has the same as a map. A dot on the compass is a place.
+- **Places** (`Charted`): your pad, town, outposts and Nests, cities you have met, Trade Posts and Waymarks that have been found, and in
+  space the bodies of the star. The Survey scanner adds camps, cities and Waymarks within 1024 blocks until the server stops.
+
+![The dash](ship-dash.png)
+![The view from behind](ship-behind.png)
 
 ## Mending
 

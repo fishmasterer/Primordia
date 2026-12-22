@@ -1084,8 +1084,28 @@ public final class ShipyardTests {
             }
             check("ship " + i + " has no gaps: " + apart + " of " + pairs, apart == 0);
         }
-        check("a module alone looks as it did", ShipMesh.model(new ShipLayout("x", List.of(new Placed("cockpit", 2, 1, 4)), List.of(), -1, -1)).faces().size() == ModuleSkin.current().faces("cockpit").size());
+        // Alone, a module shows its own boxes and none of the ones that join it to others; only what they hide of each other goes.
+        for (String id : List.of("cockpit", "cabin", "hold", "wing", "ember_engine", "star_drive")) {
+            int own = ModuleSkin.current().faces(id).size(), seen = ShipMesh.model(new ShipLayout("x", List.of(new Placed(id, 2, 1, 4)), List.of(), -1, -1)).faces().size();
+            check(id + " alone looks as it did: " + seen + " of " + own, seen <= own && seen > own * 0.6);
+        }
+        for (ShipLayout l : ships.subList(0, 12)) {
+            List<Placed> turned = new ArrayList<>(l.modules());
+            java.util.Collections.reverse(turned);
+            check("the order of a ship's modules doesn't change its look", look(l).equals(look(new ShipLayout(l.name(), turned, l.belt(), -1, -1))));
+        }
+        for (String id : Modules.ids()) for (ModuleVariant.Joint j : Modules.joints(id)) {
+            int n = Modules.get(id).orElseThrow().boxes().size();
+            check(id + "'s joints hide what it has", j.hide().stream().allMatch(i -> i >= 0 && i < n));
+            for (ShipMesh.Box b : j.boxes()) check(id + "'s joints stay by its cell", Math.min(b.x0(), Math.min(b.y0(), b.z0())) >= -1.5 && Math.max(b.x1(), Math.max(b.y1(), b.z1())) <= 17.5);
+        }
         check("the frame doesn't change", ShipMesh.model(DART).seats().length == ShipStats.of(DART).seats());
+    }
+
+    private static java.util.Set<String> look(ShipLayout l) {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        for (ShipMesh.Face f : ShipMesh.model(l).faces()) out.add(f.side() + java.util.Arrays.deepToString(f.corners()));
+        return out;
     }
 
     /** A ship someone else flies, over a line whose messages come late and in pairs: the game's own way, and ours. */
@@ -1289,6 +1309,21 @@ public final class ShipyardTests {
         check("a ship can't be spun by its messages: " + turned, turned <= 240 + 1e-9);
         check("an honest pilot is never held back", dev.primordia.core.voyage.ship.SteerRules.allow(cap, dev.primordia.core.voyage.ship.SteerRules.refill(0, cap)) == cap);
         glides();
+        double[] flat = {dev.primordia.core.voyage.ship.SteerRules.over(5, 4, 4, 1, 0, 0, 12), dev.primordia.core.voyage.ship.SteerRules.over(5, 4, 4, 0, 1, 0, 12), dev.primordia.core.voyage.ship.SteerRules.over(40, 4, 4, 0, 1, 0, 12)};
+        check("the view behind stands over the ship: all of it under the crosshair, and still in the picture", flat[0] > 2 && flat[0] < 12 * 0.3 && flat[1] >= flat[0] && flat[2] == 12 * 0.3);
+        ShipLayout big = ShipLayout.starter(dev.primordia.core.voyage.Hull.DART);
+        check("whoever shares the cockpit isn't in the way of either view", ShipMesh.inTheWay(big, 1, 0) && ShipMesh.inTheWay(big, 0, 1));
+        var pois = new ArrayList<dev.primordia.core.voyage.ship.Places.Poi>();
+        for (int i = 1; i <= 12; i++) pois.add(new dev.primordia.core.voyage.ship.Places.Poi(dev.primordia.core.voyage.ship.Places.Kind.CAMP, "c" + i, 0, 64, 1300 - i * 100));
+        pois.add(new dev.primordia.core.voyage.ship.Places.Poi(dev.primordia.core.voyage.ship.Places.Kind.CITY, "far", 9000, 64, 0));
+        var shown = dev.primordia.core.voyage.ship.Places.near(pois, 0, 200, 0);
+        check("the consoles show the nearest places first, and none too far off", shown.size() == 8 && shown.get(0).name().equals("c12") && shown.get(0).from(0, 200, 0) == 100);
+        check("the way home is shown however far", dev.primordia.core.voyage.ship.Places.near(List.of(new dev.primordia.core.voyage.ship.Places.Poi(dev.primordia.core.voyage.ship.Places.Kind.PAD, "", 90000, 64, 0)), 0, 64, 0).size() == 1);
+        // Facing south (0), what is to the west lies to the right.
+        var west = new dev.primordia.core.voyage.ship.Places.Poi(dev.primordia.core.voyage.ship.Places.Kind.PAD, "", -100, 64, 0);
+        check("an arrow points from the nose", (dev.primordia.core.voyage.ship.Places.off(0, 0, 0, west)) == 90
+                && (dev.primordia.core.voyage.ship.Places.off(0, 0, 90, west)) == 0 && (dev.primordia.core.voyage.ship.Places.off(0, 0, 180, west)) == -90);
+        check("distances fit a small screen", dev.primordia.core.voyage.ship.Places.far(340.4).equals("340") && dev.primordia.core.voyage.ship.Places.far(1234).equals("1.2k"));
         check("the view stands clear of the hull", dev.primordia.core.voyage.ship.SteerRules.behind(14, 14, 8) > Math.sqrt(14 * 14 * 2 + 16) + 2);
         for (double body : new double[]{0.5, 1, 1.8, 2.5}) {
             double k = dev.primordia.core.voyage.ship.SteerRules.seated(body * 0.6, body, body * 1.5);
@@ -1301,7 +1336,19 @@ public final class ShipyardTests {
             check(h + ": the pilot sits in the cockpit", room.variant().orElseThrow().kind() == ModuleKind.COCKPIT);
             java.util.Set<String> places = new java.util.HashSet<>();
             for (ShipMesh.Face f : all.faces()) places.add(f.side() + java.util.Arrays.deepToString(f.corners()));
-            long moved = rest.faces().stream().filter(f -> !places.contains(f.side() + java.util.Arrays.deepToString(f.corners()))).count();
+            // What is new was hidden by the cockpit, so it lies against its cell.
+            float[] low = {room.x() * ShipLayout.PIXELS, room.y() * ShipLayout.PIXELS, room.z() * ShipLayout.PIXELS};
+            long moved = rest.faces().stream().filter(f -> !places.contains(f.side() + java.util.Arrays.deepToString(f.corners()))).filter(f -> {
+                for (int k = 0; k < 3; k++) {
+                    float a = 1e9f, b = -1e9f;
+                    for (float[] c : f.corners()) {
+                        a = Math.min(a, c[k] - all.origin()[k] - low[k]);
+                        b = Math.max(b, c[k] - all.origin()[k] - low[k]);
+                    }
+                    if (a > ShipLayout.PIXELS + 3 || b < -3) return true;
+                }
+                return false;
+            }).count();
             check(h + ": without it the rest stays put", rest.faces().size() < all.faces().size() && moved == 0);
         }
     }

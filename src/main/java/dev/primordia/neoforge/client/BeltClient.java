@@ -232,6 +232,14 @@ public final class BeltClient {
         PacketDistributor.sendToServer(new VoyagePayloads.UseTool(slot, attack ? VoyagePayloads.UseTool.ATTACK : VoyagePayloads.UseTool.USE, chosen(belt.get(slot))));
     }
 
+    /** How far the weapon that would fire now reaches, in blocks, or 64 with none. */
+    static double range(ShipEntity s) {
+        List<ShipPart> belt = s.design().belt();
+        if (selected < belt.size() && BeltRules.tool(belt.get(selected)).weapon() && BeltRules.tool(belt.get(selected)).range() > 0) return BeltRules.tool(belt.get(selected)).range();
+        for (ShipPart p : belt) if (BeltRules.tool(p).weapon() && BeltRules.tool(p).range() > 0) return BeltRules.tool(p).range();
+        return 64;
+    }
+
     // ---- drawing ----------------------------------------------------------------------------------------------
 
     @SubscribeEvent
