@@ -225,10 +225,7 @@ def kit_home_stalker():
     k.box(g, (-2.5, -3, -9), (5, 5, 6))                                  # a long, deep muzzle
     k.box(g, (-1.5, 2, -8.5), (3, 1, 5))
     k.box(g, (-3.5, 2.5, -4), (7, 1, 3), "mark")                         # a brow
-    mirror(k, g, (1.5, -5, -8.7), (1, 2.5, 1), "tooth")                  # sabres
-    mirror(k, g, (0, -4, -9.2), (1, 1, 1), "tooth")
-    jaw = k.bone("jaw", g, pivot=(0, -3, 0))
-    k.box(jaw, (-2, -4.5, -8), (4, 1.5, 8), "belly", mat=lip(m))
+    k.eye((0, -3, -9), name="at_mouth")                                 # its mouth is a part of its own, worn here
     k.eye((3.05, 0.5, -3), rot=(0, -90, 0))
     k.finish(glow=True)
 
@@ -255,10 +252,7 @@ def kit_home_crawler():
     k.box(g, (-2, -2.5, -8), (4, 5, 6))
     k.box(g, (-1.5, 2.5, -7), (3, 1, 5))                                 # a ridge down the snout
     k.box(g, (-3, 2, -2.5), (6, 2, 3), "mark")                           # a brow
-    mirror(k, g, (0.5, -3.5, -8.2), (1, 2, 1), "tooth")                  # long teeth at the front
-    mirror(k, g, (2, -3.5, -5), (0.5, 1, 3), "tooth")
-    jaw = k.bone("jaw", g, pivot=(0, -2.5, 2))
-    k.box(jaw, (-1.5, -4, -7.5), (3, 2, 9), "belly", mat=lip(m))
+    k.eye((0, -2.5, -8), name="at_mouth")
     k.eye((2.55, 1, -1.5), rot=(0, -90, 0))
     k.finish(glow=True)
 
@@ -267,30 +261,30 @@ def kit_home_crawler():
 # A ground bird: a plump body tipped up on its legs, a short neck, a strong beak and a fan of tail feathers.
 
 def kit_home_runner():
-    m = hide("rings", rows=3)
+    """A terror bird, after Phorusrhacos: a round feathered body carried high, stub wings, a strong S of a neck,
+    a huge hooked beak, a crest of plumes and a fan of tail feathers."""
+    m = hide("saddle", rows=3)
     k = Kit("home_runner", m)
     t = tail(k, ((3, 3, 3), (2, 2, 3), (1, 1, 3)), y=7, z0=6)
-    k.plane(t[1], (0, -4, 0), (0, 9, 12), ["......aaaa..", "...aaaaccaa.", ".aaaacaacgca", "aaaaaaaacggc", "aacaaaaacggc", ".aaaacaacgca", "...aaaaccaa.", "......aaaa..", "........a..."], PL)   # one tail fan with a lit eye-spot
+    k.plane(t[1], (0, -3, 0), (0, 8, 10), ["......mmm.", "...mmmmmdm", ".mmmmdmmmm", "mmmmmmmmmd", "mmmdmmmmmm", ".mmmmmmdmm", "...mmmmmm.", "......mm.."], PL)   # tail feathers
     g = k.group("hips", (0, 7, 3))
     bean(k, g, (-3.5, -4, -3), (7, 8, 6))
+    for s in (1, -1):
+        k.plane(g, (s * 4.7, -3, -3), (0, 6, 8), ["mmmmmm..", "mdmmmmm.", "mmmmdmmd", ".mmmmmmm", "..dmmmd.", "....md.."], PL)   # stub wings held to its sides
     g = k.group("chest", (0, 9, -3))
     bean(k, g, (-4, -4.5, -3), (8, 9, 6))
     g = k.group("neck", (0, 14, -5))
-    k.box(g, (-1.5, -3.5, -1.5), (3, 7, 3))                              # a thin stalk of a neck
+    k.box(g, (-2, -4, -2), (4, 8, 4))
+    k.plane(g, (0, -4, 2), (0, 8, 2), ["m.", "mm", "m.", "mm", "m.", "mm", "m.", "mm"], PL)
     g = k.group("head", (0, 17, -7))
-    bean(k, g, (-2.5, -2.5, -2.5), (5, 5, 5))                            # a round head too big for its neck
-    k.box(g, (-1, -2, -7.5), (2, 2, 4), "mark")                          # a probe of a snout
-    k.box(g, (-1, -3, -7.5), (2, 1, 1), "mark")                          # that hooks down at the tip
-    jaw = k.bone("jaw", g, pivot=(0, -2, -1))
-    k.box(jaw, (-0.5, -3, -6), (1, 1, 5), "belly")
-    k.eye((3.55, 0.3, 0), rot=(0, -90, 0))
-    for s in (1, -1):                                                    # two lit streamers trail from its head
-        tendril(k, g, "r" if s > 0 else "l", (s * 1.5, 1.5, 3), (4, 4, 1), ("mark", "mark", "glow"), rot=(-30, s * 20, 0), down=False)
-    c0 = k.bone("altA0_crest", g, pivot=(0, 2, 0), rot=(-20, 0, 0))
-    k.plane(c0, (0, 2, -2), (0, 8, 8), ["....aag.", "...aaca.", "..aaaaag", ".aacaaa.", ".aaaaca.", "aaaaaa..", "aacaa...", "aaaa...."], PL)   # a tall crest
-    c1 = k.bone("altA1_knob", g)
-    k.box(c1, (-1, 2, -1), (2, 3, 2), "horn")
-    k.box(c1, (-0.5, 5, -0.5), (1, 1, 1), "glow")
+    k.box(g, (-2.5, -2.5, -2), (5, 5, 5))
+    k.box(g, (-2, -2, -8), (4, 4, 6), "horn")                            # a beak as deep as the skull
+    k.box(g, (-1.5, 2, -7), (3, 1, 4), "horn")
+    k.box(g, (-1, -4, -8), (2, 2, 2), "horn")                            # hooked at the tip
+    jaw = k.bone("jaw", g, pivot=(0, -2, 0))
+    k.box(jaw, (-1.5, -3.5, -6), (3, 1.5, 6), "horn")
+    k.eye((2.55, 0.5, 0), rot=(0, -90, 0))
+    k.plane(g, (0, 2.5, -2), (0, 5, 7), ["...m.md", "..mmdmm", ".mmmmm.", "mmdmm..", "mmmm..."], PL)   # a crest of plumes
     k.finish(glow=True)
 
 
@@ -330,32 +324,29 @@ def kit_home_swimmer():
 # A frog: a round blob that is mostly mouth, two eyes standing up on top of it, and a pale throat that swells.
 
 def kit_home_hopper():
+    """A devil frog, after Beelzebufo: a squat warty body that is mostly mouth, horned brows over eyes set high,
+    a pale throat that swells and a ridge down its back."""
     m = hide("rings", rows=4, belly_at=0.1)
     k = Kit("home_hopper", m)
     tail(k, ((5, 4, 2), (3, 3, 2), (1, 1, 2)), y=5, z0=5)
     g = k.group("hips", (0, 6, 2.5))
-    k.box(g, (-6.5, -5.5, -2.5), (13, 11, 5))
-    k.box(g, (-5, -4.5, 2.5), (10, 9, 1))
-    k.plane(g, (0, 5.5, -3), (0, 4, 8), ["..g...g.", ".aa..aa.", "aaa.aaa.", "acaaacaa"], PL)   # a low lit fin
+    bean(k, g, (-6, -5, -2.5), (12, 10, 5), ends=False)
+    k.box(g, (-5, -4, 2.5), (10, 8, 1))
     g = k.group("chest", (0, 7, -2.5))
-    k.box(g, (-6, -5.5, -2.5), (12, 11, 5))
+    bean(k, g, (-6.5, -5.5, -2.5), (13, 11, 5), ends=False)
+    k.plane(g, (0, 6.5, -2.5), (0, 2, 8), ["m.mm.m.m", "dmmmdmmm"], PL)
     g = k.group("neck", (0, 8, -5.5))
     k.box(g, (-5, -4, -1), (10, 8, 2))
-    k.box(g, (-4, -6, -2), (8, 3, 4), "glow")                            # a throat sac that glows
+    k.box(g, (-4, -5.5, -2), (8, 2, 4), "belly")                         # the throat
     g = k.group("head", (0, 9, -8))
-    k.box(g, (-6, -3, -3.5), (12, 6, 7))                                 # a head that is all mouth
-    for i, (x, h, rz) in enumerate(((3.5, 6, -16), (0, 8, 0), (-3.5, 6, 16))):   # three eyes, each on a stalk
-        b = k.bone(f"stalk{i}", g, pivot=(x, 3, -1), rot=(0, 0, rz))
-        k.box(b, (x - 0.5, 3, -1.5), (1, h - 2, 1), "mark")
-        k.box(b, (x - 1.5, 1 + h, -2.5), (3, 3, 3))
-    k.eye((3.5 + 1.6, 3 + 5.2, -3.55))
-    k.eye((0, 3 + 7.5, -3.55), name="at_eye2")
+    k.box(g, (-6, -3, -3.5), (12, 6, 7))
+    k.box(g, (-5, 3, -2.5), (10, 1, 5))
+    mirror(k, g, (2.5, 3, -3), (3, 3, 4))                                # eye turrets
+    mirror(k, g, (3, 6, -2), (2, 2, 2), "horn")                          # horned brows
+    mirror(k, g, (1, 0.5, -3.9), (1, 1, 1), "dark")
     jaw = k.bone("jaw", g, pivot=(0, -3, 2))
     k.box(jaw, (-6, -5, -3.7), (12, 2, 7), "belly", mat=lip(m))
-    for x in (4.5, 2.5, 0.5):                                            # teeth that stand up outside its lip
-        mirror(k, jaw, (x, -3, -4.2), (1, 2, 1), "tooth")
-    for s in (1, -1):                                                    # barbels at the corners of its mouth
-        tendril(k, g, "r" if s > 0 else "l", (s * 6, -2, -2), (3, 3, 1), ("mark", "mark", "glow"), rot=(0, 0, s * 25))
+    k.eye((5.55, 4.5, -1), rot=(0, -90, 0))
     k.finish(glow=True)
 
 
@@ -392,34 +383,31 @@ def kit_home_critter():
 # A sauropod: a barrel on four legs, a neck that carries a small blunt head far above it, and a tail like a whip.
 
 def kit_home_longneck():
-    def marks(c):
-        z = int(math.floor(c.z))
-        return c.tag == "skin" and c.n[1] > -0.5 and c.ly > 1 and z % 5 < 2 and c.group != "head"
-
-    def tex(c, ch):
-        return 0.5 if c.tag == "skin" and abs(c.n[1]) < 0.5 and int(math.floor(c.z + c.y * 0.5)) % 4 == 0 else 0
-
-    m = material(under, marks, tex)
+    """A thunder lizard, after the sauropods: a barrel on pillars, a neck that climbs in steps to a small
+    blunt head with a domed brow, a ridge of low spines and a whip of a tail."""
+    m = hide("saddle", rows=4, belly_at=0.2)
     k = Kit("home_longneck", m)
-    tail(k, ((5, 5, 5), (3, 3, 5), (1, 1, 6)), y=8, z0=12)
+    t = tail(k, ((5, 5, 5), (3, 3, 5), (1, 1, 6)), y=8, z0=12)
+    k.plane(t[0], (0, 2.5, -2.5), (0, 2, 5), ["m.m.m", "dmmmd"], PL)
     g = k.group("hips", (0, 9, 6))
-    k.box(g, (-6.5, -6, -5.5), (13, 12, 11))
-    k.box(g, (-5.5, 6, -5), (11, 1, 9))
-    k.box(g, (-5, -5, 5.5), (10, 9, 1))
+    bean(k, g, (-6, -6, -6), (12, 12, 11))
+    k.plane(g, (0, 7, -6), (0, 3, 12), ["m..m..m..m..", "mm.mm.mm.mm.", "dmmdmmdmmdmm"], PL)
     g = k.group("chest", (0, 10, -5))
-    k.box(g, (-6, -5.5, -5.5), (12, 11, 11))
-    k.box(g, (-4, -3, -8.5), (8, 8, 4))                                  # where the neck leaves the shoulders
+    bean(k, g, (-6.5, -6.5, -5), (13, 13, 10))
+    k.plane(g, (0, 7.5, -5), (0, 3, 10), ["m..m..m..m", "mm.mm.mm.m", "dmmdmmdmmd"], PL)
     g = k.group("neck", (0, 20, -12))
-    k.box(g, (-2.5, -2.5, -6), (5, 5, 14))
-    k.box(g, (-2, -3.2, -5), (4, 1, 11), "belly")
-    k.plane(g, (0, 2.5, -6), (0, 2, 12), ["h..h..h..h..", "jh.jh.jh.jh."], PL)
+    k.box(g, (-2.5, -3, -9), (5, 6, 18))
+    k.box(g, (-3.5, -4, 3), (7, 8, 6))                                   # thick where it leaves the shoulders
+    k.box(g, (-2, -3.6, -8), (4, 1, 16), "belly")
+    k.plane(g, (0, 3, -9), (0, 2, 18), ["m.m.m.m.m.m.m.m.m.", "dmdmdmdmdmdmdmdmdm"], PL)
     g = k.group("head", (0, 27, -16))
-    k.box(g, (-3, -2.5, -3), (6, 5, 6))
-    k.box(g, (-2.5, -2.5, -6.5), (5, 4, 4), mat=nostrils(m, (1, 3), 0))
-    k.box(g, (-1.5, 2.5, -2), (3, 1, 3))
+    k.box(g, (-2.5, -2.5, -2), (5, 5, 5))
+    k.box(g, (-2, 2.5, -1.5), (4, 2, 3))                                 # a domed brow
+    k.box(g, (-2, -2.5, -6), (4, 4, 4))
+    k.box(g, (-2.5, -2.5, -7), (5, 3, 2), "mark")                        # a blunt muzzle
     jaw = k.bone("jaw", g, pivot=(0, -2.5, 1))
     k.box(jaw, (-2, -3.5, -6), (4, 1, 7), "belly", mat=lip(m))
-    k.eye((3.05, 0.8, -0.5), rot=(0, -90, 0))
+    k.eye((2.55, 0.8, -0.5), rot=(0, -90, 0))
     k.finish(glow=True)
 
 
@@ -427,38 +415,35 @@ def kit_home_longneck():
 # A bison: a mountain of a shoulder under a shaggy mane, a small rump, and a broad head carried low with two horns.
 
 def kit_home_brute():
-    def marks(c):
-        return c.tag == "skin" and c.group in ("chest", "neck") and c.ly > 0            # the dark mane
-
-    m = material(under, marks, furry)
+    """A horned face, after Triceratops: a heavy body that slopes up to the shoulders, a huge skull with a bony
+    frill standing behind it, two long brow horns, a nose horn and a parrot beak."""
+    m = hide("stripes", rows=4, belly_at=0.25)
     k = Kit("home_brute", m)
-    t = tail(k, ((3, 3, 3), (2, 2, 3), (1, 1, 3)), y=7, z0=8)
-    k.box(t[2], (-1, -1, 1.5), (2, 2, 2), "mark")
+    t = tail(k, ((4, 4, 3), (3, 3, 3), (1, 1, 3)), y=7, z0=8)
     g = k.group("hips", (0, 8, 4))
-    k.box(g, (-5.5, -5, -3.5), (11, 10, 7))
-    k.box(g, (-4.5, -4, 3.5), (9, 8, 1))
+    bean(k, g, (-5.5, -5.5, -4), (11, 11, 8))
     g = k.group("chest", (0, 10, -3.5))
-    k.box(g, (-8, -7, -3.5), (16, 14, 7))
-    k.box(g, (-6.5, 7, -3), (13, 3, 6))                                  # the hump
-    k.box(g, (-4, 10, -2), (8, 1, 4))
-    k.box(g, (-6, -8, -3), (12, 1, 6), "belly")
-    for s in (1, -1):
-        k.plane(g, (s * 8.2, -10, -3.5), (0, 5, 7), ["mmmmmmm", "mdmmmdm", "m.mdm.m", "..m.d..", "....m.."], PL)   # the mane hangs
+    bean(k, g, (-6.5, -6.5, -3.5), (13, 13, 7))
+    k.box(g, (-4, 7.5, -3), (8, 1, 6))                                   # a hump of shoulder
     g = k.group("neck", (0, 9, -8.5))
-    k.box(g, (-5, -4.5, -1.5), (10, 9, 3))
-    k.plane(g, (-5, -8, -1.6), (10, 4, 0), ["mmmmmmmmmm", "mdmmmmmmdm", ".mmdmmdmm.", "..m.mm.m.."], PL)             # a beard
+    k.box(g, (-4, -4.5, -2.5), (8, 9, 5))
     g = k.group("head", (0, 8, -13))
-    k.box(g, (-5, -4, -3.5), (10, 9, 8))
-    k.box(g, (-3.5, -4, -7), (7, 6, 4), "belly", mat=nostrils(m, (1, 5)))
-    k.box(g, (-5.5, 2, -4), (11, 3, 4), "mark")                          # a woolly brow
+    k.box(g, (-4, -4, -3), (8, 8, 6))
+    k.box(g, (-3, -4, -8), (6, 6, 5))
+    k.box(g, (-2, -4.5, -10.5), (4, 5, 3), "horn")                       # a parrot beak
+    fr = k.bone("frill", g, pivot=(0, 0, 2), rot=(-25, 0, 0))            # the frill: a shield of bone behind the skull
+    k.box(fr, (-7, -3, 2), (14, 12, 1), "mark", mat=lambda c: ((1 if c.fx in (0, c.fw - 1) or c.fy == 0 else 3 if (c.fx // 3 + c.fy // 3) % 2 == 0 and c.n[2] < -0.5 else 2), D))
+    for x in (-6, -2.5, 1.5, 5):
+        k.box(fr, (x, 9, 2), (1, 1, 1), "horn")
+    for s in (1, -1):                                                    # brow horns
+        h = k.bone(f"horn{s}", g, pivot=(s * 2.5, 4, -2), rot=(50, 0, -s * 8))
+        k.box(h, (s * 2.5 - 1, 4, -3), (2, 4, 2), "horn")
+        k.box(h, (s * 2.5 - 0.5, 8, -2.5), (1, 4, 1), "horn")
+    k.box(g, (-0.5, 2, -8), (1, 3, 1), "horn")                           # a nose horn
+    mirror(k, g, (4, -3, -1), (1, 2, 2), "horn")                         # cheek spikes
     jaw = k.bone("jaw", g, pivot=(0, -4, 1))
-    k.box(jaw, (-3, -5.5, -6.5), (6, 2, 7), "belly", mat=lip(m))
-    mirror(k, jaw, (2.5, -4.5, -7), (1, 4, 1), "tooth")                   # tusks that stand up past its lip
-    for s in (1, -1):
-        h0 = k.bone(f"horn_a{s}", g, pivot=(s * 5, 3, 0), rot=(0, 0, -s * 8))
-        k.box(h0, (5 if s > 0 else -8, 2, -1), (3, 2, 2), "horn")
-        k.box(h0, (7 if s > 0 else -8, 4, -1), (1, 3, 1), "horn")
-    k.eye((5.05, 0.5, -1.5), rot=(0, -90, 0))
+    k.box(jaw, (-2.5, -5.5, -8), (5, 1.5, 8), "belly", mat=lip(m))
+    k.eye((4.05, 0.5, -2), rot=(0, -90, 0))
     k.finish(glow=True)
 
 

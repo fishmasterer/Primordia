@@ -71,7 +71,7 @@ public record BodyKit(int index, PartArt art, double size, double wide, Set<Stri
             if (!is(p.partId())) continue;
             int colon = p.partId().indexOf(':');
             if (!HOME_LEGS.containsKey(p.partId().substring(colon + 1)) && !p.partId().substring(colon + 1).equals("kit_home_swimmer")) return eyesId;
-            return p.partId().substring(0, colon + 1) + (Math.floorMod(g.id().hashCode(), 2) == 0 ? "eyes_orb" : "eyes_dot");
+            return eyesId; // draft: the species' own eyes are drawn again
         }
         return eyesId;
     }

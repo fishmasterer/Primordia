@@ -508,14 +508,19 @@ public final class CreatureLook {
 
         // Hand-built parts.
         boolean mouthModel = false;
+        GeoModel.Bone mouthAt = null;
         List<PartPlacement> placements = genome.parts();
         if (kit != null) {
             // A sculpted head has its own mouth; the mouth part's art stays off it.
             drawn.add(kit.index());
-            mouthModel = true;
-            for (int i = 0; i < placements.size(); i++) {
-                PartDefinition def = parts.get(placements.get(i).partId()).orElse(null);
-                if (def != null && def.slot().is(PartSlot.MOUTH) && placements.get(i).seg() >= 0.8) drawn.add(i);
+            // ...unless the head leaves a place for one (an at_mouth marker): then the creature's own mouth part goes there.
+            mouthAt = kit.art().geo().bone("at_mouth").orElse(null);
+            if (mouthAt == null) {
+                mouthModel = true;
+                for (int i = 0; i < placements.size(); i++) {
+                    PartDefinition def = parts.get(placements.get(i).partId()).orElse(null);
+                    if (def != null && def.slot().is(PartSlot.MOUTH) && placements.get(i).seg() >= 0.8) drawn.add(i);
+                }
             }
         }
         for (int i = 0; i < placements.size(); i++) {
@@ -523,10 +528,11 @@ public final class CreatureLook {
             PartArt art = arts.get(p.partId());
             PartDefinition def = parts.get(p.partId()).orElse(null);
             if (art == null || def == null) continue;
-            if (kit == null && def.slot().is(PartSlot.MOUTH) && p.seg() >= 0.8 && !mouthModel) {
+            if ((kit == null || mouthAt != null) && def.slot().is(PartSlot.MOUTH) && p.seg() >= 0.8 && !mouthModel) {
                 mouthModel = true;
                 // The jaw hangs just under the head like a chin, leaving room for low, friendly eyes.
-                Frame socket = new Frame(headFrame.at(0, -head.h / 2.0, -head.d / 2.0), hRight, hy, hz);
+                Vec3 mo = mouthAt == null ? null : mouthAt.pivot().scale(kit.size());
+                Frame socket = new Frame(mo == null ? headFrame.at(0, -head.h / 2.0, -head.d / 2.0) : headFrame.at(mo.x(), mo.y(), mo.z()), hRight, hy, hz);
                 Map<String, Vec3> bp = new HashMap<>();
                 PartAnim.Clip biteClip = art.anim().clip("bite"), idleClip = art.anim().clip("idle");
                 double jaw = (face.downed() ? 0.25 : 0) + 0.06 * sniff
