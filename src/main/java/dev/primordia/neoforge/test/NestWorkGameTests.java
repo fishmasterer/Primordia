@@ -440,7 +440,7 @@ public final class NestWorkGameTests {
         helper.assertTrue(NestLedger.yard(p.server, without).store().countItem(Items.OAK_LOG) == here, "No Hauler: they wait");
         helper.assertTrue(home.yard().morning().getOrDefault("minecraft:oak_log", 0) == here && NestLedger.yard(p.server, with).morning().get("minecraft:oak_log") == null,
                 "Told once, where they ended up");
-        var cards = dev.primordia.neoforge.nest.NestList.cards(p);
+        var cards = dev.primordia.neoforge.nest.NestList.cards(p, p.blockPosition());
         helper.assertTrue(cards.stream().anyMatch(c -> c.at().equals(without) && !c.hauler() && c.waiting() == here)
                 && cards.stream().anyMatch(c -> c.at().equals(with) && c.hauler()), "The Nests tab says so");
         forget(helper, with, without);

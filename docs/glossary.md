@@ -159,6 +159,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Seen, charted | A seen star is in range of one your team has been to: dim, with no name. A charted one your team has hopped to; the first pilot there is credited to everyone | discovered, explored, scanned |
 | The Deep | The space ships fly in, between the planets and round every star | space dimension, void, outer space |
 | Course | The planet the pilot picked on the galaxy map; gold on the strip | waypoint, target, marker |
+| Travel (between Nests) | Curling up at one Nest and waking at another you have been to | fast travel, teleport, warp |
 | Warp | Ten seconds that take a ship to another star. With `spaceFlight` off it is a **hop**, at once | hyperspace, fast travel |
 | Belt, asteroid | A ring of rocks round some stars, and one rock of it: real blocks to mine | debris, meteor |
 | In orbit | Only with `spaceFlight` off: where a hop leaves you until you jump down or fly back below the clouds | docked, parked |

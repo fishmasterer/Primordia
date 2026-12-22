@@ -63,15 +63,27 @@ public final class ClientForms {
 
     public static void clear() {
         forms.clear();
+        curled.clear();
     }
+
+    /** Players lying curled up to travel between Nests: entity id to the game time they get up. */
+    private static final java.util.Map<Integer, Long> curled = new java.util.HashMap<>();
+
+    static void curl(int player, int ticks) {
+        var level = Minecraft.getInstance().level;
+        if (level == null || ticks <= 0) curled.remove(player);
+        else curled.put(player, level.getGameTime() + ticks);
+    }
+
+    private static boolean curledUp(Player p) { return curled.getOrDefault(p.getId(), 0L) > p.level().getGameTime(); }
 
     /**
      * The life-layer cues for a player's body: flinch when hurt, head down and chewing while eating food, lying down
-     * in a bed. Players never get self-driven idles (their head is theirs to point).
+     * in a bed or curled up to travel. Players never get self-driven idles (their head is theirs to point).
      */
     static RigAnimator.Cues cues(Player p) {
         boolean eating = p.isUsingItem() && p.getUseItem().get(net.minecraft.core.component.DataComponents.FOOD) != null;
-        return new RigAnimator.Cues(p.hurtTime, p.isSleeping() ? dev.primordia.core.anim.Activity.REST : dev.primordia.core.anim.Activity.NONE,
+        return new RigAnimator.Cues(p.hurtTime, p.isSleeping() || curledUp(p) ? dev.primordia.core.anim.Activity.REST : dev.primordia.core.anim.Activity.NONE,
                 eating, false, p.getHealth() / Math.max(1, p.getMaxHealth()), false, false, false);
     }
 

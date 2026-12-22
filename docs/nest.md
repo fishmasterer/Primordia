@@ -129,6 +129,15 @@ gold underlined when strong (`HudStatePayload.Member.skill`), and the Look card 
   never attacks a creature its owner is impressing.
 - `./gradlew mightTests -Pspread` prints the Might of the generated wild species and the bosses.
 
+## Travelling between Nests
+
+`core/nest/NestTravel` (rules and numbers) and `nest/NestTravels`. The Nests tab's Travel button takes a player who
+stands in a Nest's ring to another of their Nests in the same dimension, free, after lying curled up for 3 seconds.
+The whole pack that follows them comes. An enemy within 16 blocks, a hit in the last 10 seconds, a raid on either Nest, a boss fight
+or a migration stops it, checked at the start and again at the end. A teammate's Nest is listed once you have stood in
+its ring (`NestYard.visitors`), and its owner can close it (`NestYard.closed`). A camp, town or colony with a Nest under
+it is a Nest here too; tribe members and townsfolk stay. The far chunk loads only for the teleport itself.
+
 ## Ranged parts
 
 - `core/companion/Shot` has the three shots (Spit gland, Quill back, Acid sac): reach, falloff, wait, damage, and the
