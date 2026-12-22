@@ -2,6 +2,8 @@
   "name": "Scald",
   "ring": 2,
   "angle": 100,
+  "star": "near",
+  "orbit": 1,
   "dimension": "primordia:scald",
   "open": true,
   "gravity": 1.0,
@@ -23,7 +25,7 @@
     ]
   ],
   "edge": 1500,
-  "blurb": "Lava seas and ash under a red sky. Needs a ring 2 drive.",
+  "blurb": "Lava seas and ash under a red sky.",
   "life": {
     "family": "Scoria",
     "biome": "primordia:scald_ash",

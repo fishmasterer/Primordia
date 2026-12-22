@@ -1,0 +1,325 @@
+{
+    DataVersion: 2,
+    Version: 1,
+    Work: [
+        {
+            Auto: 0b,
+            Huts: [
+                {
+                    Done: 1b,
+                    Kind: "mender",
+                    Order: [I; 1871197591, 765609443, -1920036766, -1687810153]
+                }
+            ],
+            JobOrder: [
+                "gatherer",
+                "hunter",
+                "builder",
+                "guard",
+                "trader",
+                "healer",
+                "miner",
+                "crier"
+            ],
+            Locked: [],
+            Order: "WORK",
+            Pins: [],
+            StartTool: "builder",
+            Targets: {
+                builder: 0,
+                crier: 0,
+                gatherer: 1,
+                guard: 0,
+                healer: 1,
+                hunter: 0,
+                miner: 0,
+                trader: 0
+            },
+            Tribe: [I; -775649581, -2113188266, -1297663713, 1260645858]
+        },
+        {
+            Auto: 1b,
+            Huts: [
+                {
+                    Done: 1b,
+                    Kind: "larder",
+                    Order: [I; 2098285814, 468665825, -1356521571, -323893263]
+                }
+            ],
+            JobOrder: [
+                "gatherer",
+                "hunter",
+                "builder",
+                "guard",
+                "trader",
+                "healer",
+                "miner",
+                "crier"
+            ],
+            Locked: [],
+            Order: "WORK",
+            Pins: [],
+            StartTool: "builder",
+            Targets: {
+                builder: 0,
+                gatherer: 0,
+                guard: 0,
+                healer: 0,
+                hunter: 0,
+                trader: 0
+            },
+            Tribe: [I; -1681861392, -945797421, -1687755755, -1194022036]
+        },
+        {
+            Auto: 1b,
+            Huts: [],
+            JobOrder: [
+                "gatherer",
+                "hunter",
+                "builder",
+                "guard",
+                "trader",
+                "healer",
+                "miner",
+                "crier"
+            ],
+            Locked: [],
+            Order: "WORK",
+            Pins: [],
+            StartTool: "gatherer",
+            Targets: {
+                builder: 1,
+                gatherer: 3,
+                guard: 1,
+                hunter: 0,
+                trader: 0
+            },
+            Tribe: [I; -350262780, -75020893, -1831512840, 753717159]
+        },
+        {
+            Auto: 0b,
+            Huts: [],
+            JobOrder: [
+                "gatherer",
+                "hunter",
+                "builder",
+                "guard",
+                "trader",
+                "healer",
+                "miner",
+                "crier"
+            ],
+            Locked: [],
+            Order: "RALLY",
+            Pins: [],
+            StartTool: "builder",
+            Targets: {
+                builder: 0,
+                crier: 0,
+                gatherer: 0,
+                guard: 0,
+                healer: 0,
+                hunter: 1,
+                miner: 0,
+                trader: 0
+            },
+            Tribe: [I; 839779583, -127318489, -1139705672, -2022411024]
+        },
+        {
+            Auto: 0b,
+            Huts: [
+                {
+                    Done: 1b,
+                    Kind: "watch_post",
+                    Order: [I; 959961013, -314228074, -1460698780, -1205152953]
+                }
+            ],
+            JobOrder: [
+                "gatherer",
+                "hunter",
+                "builder",
+                "guard",
+                "trader",
+                "healer",
+                "miner",
+                "crier"
+            ],
+            Locked: [],
+            Order: "WORK",
+            Pins: [],
+            StartTool: "builder",
+            Targets: {
+                builder: 0,
+                crier: 0,
+                gatherer: 0,
+                guard: 1,
+                healer: 0,
+                hunter: 0,
+                miner: 0,
+                trader: 0
+            },
+            Tribe: [I; 417245779, -2023010835, -2028430806, -1362403937]
+        },
+        {
+            Auto: 1b,
+            Huts: [],
+            JobOrder: [
+                "gatherer",
+                "hunter",
+                "builder",
+                "guard",
+                "trader",
+                "healer",
+                "miner",
+                "crier"
+            ],
+            Locked: [],
+            Order: "WORK",
+            Pins: [],
+            StartTool: "builder",
+            Targets: {
+                builder: 0,
+                gatherer: 1,
+                guard: 0,
+                healer: 0,
+                hunter: 0,
+                trader: 0
+            },
+            Tribe: [I; -418400003, 1233211342, -2002050007, -1965205312]
+        },
+        {
+            Auto: 1b,
+            Huts: [],
+            JobOrder: [
+                "gatherer",
+                "hunter",
+                "builder",
+                "guard",
+                "trader",
+                "healer",
+                "miner",
+                "crier"
+            ],
+            Locked: [],
+            Order: "WORK",
+            Pins: [],
+            StartTool: "builder",
+            Targets: {
+                builder: 1,
+                gatherer: 3,
+                guard: 1,
+                hunter: 1,
+                trader: 0
+            },
+            Tribe: [I; -552246116, 2067156064, -1737926247, 1233737083]
+        },
+        {
+            Auto: 1b,
+            Huts: [],
+            JobOrder: [
+                "gatherer",
+                "hunter",
+                "builder",
+                "guard",
+                "trader",
+                "healer",
+                "miner",
+                "crier"
+            ],
+            Locked: [],
+            Order: "WORK",
+            Pins: [],
+            StartTool: "builder",
+            Targets: {
+                builder: 0,
+                gatherer: 0,
+                guard: 0,
+                healer: 0,
+                hunter: 0,
+                trader: 0
+            },
+            Tribe: [I; 1202478544, 1309558137, -2016787481, 1798306895]
+        },
+        {
+            Auto: 1b,
+            Huts: [],
+            JobOrder: [
+                "gatherer",
+                "hunter",
+                "builder",
+                "guard",
+                "trader",
+                "healer",
+                "miner",
+                "crier"
+            ],
+            Locked: [],
+            Order: "WORK",
+            Pins: [],
+            StartTool: "builder",
+            Targets: {
+                builder: 1,
+                gatherer: 3,
+                guard: 1,
+                hunter: 1,
+                trader: 0
+            },
+            Tribe: [I; 1776815434, 1184778155, -1884915661, -172996292]
+        },
+        {
+            Auto: 1b,
+            Huts: [],
+            JobOrder: [
+                "gatherer",
+                "hunter",
+                "builder",
+                "guard",
+                "trader",
+                "healer",
+                "miner",
+                "crier"
+            ],
+            Locked: [],
+            Order: "WORK",
+            Pins: [],
+            StartTool: "builder",
+            Targets: {
+                builder: 0,
+                crier: 0,
+                gatherer: 0,
+                guard: 0,
+                hunter: 0,
+                miner: 0,
+                trader: 0
+            },
+            Tribe: [I; 1674173504, 244141513, -1697758715, 81154861]
+        },
+        {
+            Auto: 1b,
+            Huts: [],
+            JobOrder: [
+                "gatherer",
+                "hunter",
+                "builder",
+                "guard",
+                "trader",
+                "healer",
+                "miner",
+                "crier"
+            ],
+            Locked: [],
+            Order: "WORK",
+            Pins: [],
+            StartTool: "builder",
+            Targets: {
+                builder: 0,
+                gatherer: 2,
+                guard: 0,
+                healer: 0,
+                hunter: 1,
+                trader: 0
+            },
+            Tribe: [I; -123200300, -1888596187, -2115940489, 1952019152]
+        }
+    ]
+}

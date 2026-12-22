@@ -40,9 +40,20 @@ public final class ShipClient {
         ShipEntity.noScreen = () -> Minecraft.getInstance().screen == null;
     }
 
-    /** The server opened the star chart: the pilot reached the clouds. */
+    /** The server opened the galaxy map: the pilot reached the clouds. */
     public static void openChart(dev.primordia.neoforge.voyage.VoyagePayloads.Chart msg) {
-        Minecraft.getInstance().setScreen(new StarChartScreen(msg.chart()));
+        // An open map keeps its view and flies the ship to where it is now.
+        if (Minecraft.getInstance().screen instanceof GalaxyMapScreen open) open.refresh(msg.chart());
+        else Minecraft.getInstance().setScreen(new GalaxyMapScreen(msg.chart()));
+    }
+
+    /** A planet made while the server runs opened or closed: the client's list of dimensions, which commands suggest from, follows. */
+    public static void planetListed(dev.primordia.neoforge.worldgen.PlanetListed msg) {
+        var connection = Minecraft.getInstance().getConnection();
+        if (connection == null) return;
+        var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, msg.dimension());
+        if (msg.there()) connection.levels().add(key);
+        else connection.levels().remove(key);
     }
 
     /** The server opened (or refreshed) an envoy's screen: the player used a Trade Post or its envoy. */

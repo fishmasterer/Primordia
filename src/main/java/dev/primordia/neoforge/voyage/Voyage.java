@@ -77,7 +77,7 @@ import java.util.UUID;
  *
  * <p>The way in: the Star Core from Skyfall finishes Civilization; crafted into a Launch Pad and placed on your
  * town's land, it starts Voyage. Using the pad makes your ship (one per player, a Dart for now) or calls the one you
- * have back to it. The star chart and jumps come in the next step; for now ships fly over your own world.
+ * have back to it. The galaxy map and jumps are in {@link Jumps} and {@link Galaxies}.
  */
 public final class Voyage {
     private Voyage() {}
@@ -134,6 +134,7 @@ public final class Voyage {
         Terraform.register();
         modBus.addListener(Voyage::payloads);
         Jumps.register();
+        Galaxies.register();
         PlanetLife.register();
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(SHIP.get(), ShipEntity.createAttributes().build()));
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
@@ -171,6 +172,8 @@ public final class Voyage {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.planetPages(msg)));
         r.playToClient(VoyagePayloads.ShipEditor.TYPE, VoyagePayloads.ShipEditor.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.openEditor(msg)));
+        r.playToClient(dev.primordia.neoforge.worldgen.PlanetListed.TYPE, dev.primordia.neoforge.worldgen.PlanetListed.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.planetListed(msg)));
         r.playToServer(VoyagePayloads.Refit.TYPE, VoyagePayloads.Refit.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) refit(p, msg.pos(), msg.design()); }));
         r.playToServer(VoyagePayloads.AskChart.TYPE, VoyagePayloads.AskChart.STREAM_CODEC,

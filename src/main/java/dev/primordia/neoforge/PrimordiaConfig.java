@@ -24,6 +24,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue RIVAL_CITY_BUILDS;
     public static final ModConfigSpec.BooleanValue LAND_CLAIMS;
     public static final ModConfigSpec.BooleanValue TOWN_WAR;
+    public static final ModConfigSpec.IntValue GALAXY_SIZE;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -61,6 +62,8 @@ public final class PrimordiaConfig {
                 .define("landClaims", true);
         TOWN_WAR = b.comment("Let player towns declare war on each other and besiege each other (both towns must be Open, and rivals for a day).",
                 "Off by default: towns then compete by trade, festivals, the Games and loyalty only.").define("townWar", false);
+        GALAXY_SIZE = b.comment("How many stars the galaxy of a new world has. A world keeps the size it was first opened with.")
+                .defineInRange("galaxySize", dev.primordia.core.galaxy.Galaxy.DEFAULT_SIZE, dev.primordia.core.galaxy.Galaxy.MIN_SIZE, dev.primordia.core.galaxy.Galaxy.MAX_SIZE);
         SPEC = b.build();
     }
 

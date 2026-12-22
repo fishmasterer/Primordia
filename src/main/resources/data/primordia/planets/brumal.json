@@ -2,6 +2,8 @@
   "name": "Brumal",
   "ring": 2,
   "angle": 240,
+  "star": "near",
+  "orbit": 2,
   "dimension": "primordia:brumal",
   "open": true,
   "gravity": 1.4,
@@ -23,7 +25,7 @@
     ]
   ],
   "edge": 1500,
-  "blurb": "Heavy ice world, 1.4 gravity, giant herds. Needs a ring 2 drive.",
+  "blurb": "Heavy ice world, 1.4 gravity, giant herds.",
   "life": {
     "family": "Mammoth",
     "biome": "primordia:brumal_tundra",

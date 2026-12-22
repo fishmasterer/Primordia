@@ -1,0 +1,235 @@
+{
+    AbsorptionAmount: 0.0f,
+    Age: 0,
+    Air: 300s,
+    ArmorDropChances: [
+        0.085f,
+        0.085f,
+        0.085f,
+        0.085f
+    ],
+    ArmorItems: [
+        {},
+        {},
+        {},
+        {}
+    ],
+    Brain: {
+        memories: {}
+    },
+    CanPickUpLoot: 0b,
+    CustomName: '"Kozeez"',
+    DeathTime: 0s,
+    FallDistance: 0.0f,
+    FallFlying: 0b,
+    Fire: -1s,
+    ForcedAge: 0,
+    HandDropChances: [
+        0.085f,
+        0.085f
+    ],
+    HandItems: [
+        {},
+        {}
+    ],
+    Health: 18.0f,
+    HurtByTimestamp: 0,
+    HurtTime: 0s,
+    InLove: 0,
+    Invulnerable: 0b,
+    LeftHanded: 1b,
+    Motion: [
+        0.0d,
+        -0.0784000015258789d,
+        0.0d
+    ],
+    NeoForgeData: {},
+    OnGround: 1b,
+    Owner: [I; -1164327377, 1054426371, -2061322374, -1337328407],
+    PersistenceRequired: 0b,
+    PortalCooldown: 0,
+    Pos: [
+        7926865.5d,
+        -54.0d,
+        2764141.5d
+    ],
+    PrimordiaCreature: {
+        bond: {
+            favourite: "minecraft:salmon",
+            times: [L; 0L, -4611686018427387904L, 0L, 0L, 95922L, 0L, 0L, -9223372036854775808L, 0L]
+        },
+        colour_variant: 1138,
+        data_version: 2,
+        genome: {
+            author: "00000000-0000-0000-0000-000000000000",
+            build: {
+                depth: 0.7531776829483128d,
+                head_tall: 0.8955191371728726d,
+                head_wide: 1.1532347852824616d
+            },
+            format: 1,
+            id: "4f96ee85-6f48-2a62-df91-0f02d13787e1",
+            name: "Yarix",
+            paint: {
+                accent: "#B49C8D",
+                base: "#724540",
+                detail: "#2C1E1C",
+                pattern: "stripes"
+            },
+            parts: [
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 1.0892059704605788d,
+                    seg: 0.75d,
+                    shape: {
+                        length: 1.0908100050895573d
+                    }
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8497550200572632d,
+                    seg: 0.25d,
+                    shape: {
+                        length: 1.0529717304366402d
+                    }
+                },
+                {
+                    part: "primordia:mouth_basic",
+                    scale: 1.0791506829745394d,
+                    seg: 1.0d
+                },
+                {
+                    angle: 30.889939671126513d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    scale: 0.8733137841129743d,
+                    seg: 0.92d,
+                    shape: {
+                        width: 1.3d
+                    }
+                },
+                {
+                    angle: 51.09717832299316d,
+                    mirror: 1b,
+                    part: "primordia:ears_round",
+                    scale: 1.0388790948429802d,
+                    seg: 0.888342731773701d
+                },
+                {
+                    part: "primordia:detail_crest",
+                    scale: 1.0221080789667316d,
+                    seg: 0.92d
+                },
+                {
+                    part: "primordia:tail_fins",
+                    scale: 0.8493946984459383d,
+                    seg: 0.0d
+                },
+                {
+                    angle: 180.0d,
+                    part: "primordia:torso_keel",
+                    scale: 0.8777846141441952d,
+                    seg: 0.62d
+                }
+            ],
+            spine: {
+                length: 1.9866341171654531d,
+                segments: [
+                    {
+                        pitch: -0.5999642324073795d,
+                        radius: 0.08093961541844023d,
+                        t: 0.0d
+                    },
+                    {
+                        pitch: 0.5478189395358903d,
+                        radius: 0.16837233650190062d,
+                        t: 0.25d
+                    },
+                    {
+                        pitch: 1.8279548109931172d,
+                        radius: 0.20703198353006458d,
+                        t: 0.5d
+                    },
+                    {
+                        pitch: -1.9103926022578461d,
+                        radius: 0.2351610142977405d,
+                        t: 0.75d
+                    },
+                    {
+                        pitch: 2.2680197155619144d,
+                        radius: 0.17393831682430408d,
+                        t: 0.9d
+                    },
+                    {
+                        pitch: 2.2680197155619144d,
+                        radius: 0.110265454053539d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        order: "follow"
+    },
+    PrimordiaGivenName: "Kozeez",
+    Rotation: [
+        82.3077f,
+        0.0f
+    ],
+    Sitting: 0b,
+    UUID: [I; -335482914, 1613841829, -1245422241, 2018211449],
+    attributes: [
+        {
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 4.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 18.0d,
+            id: "minecraft:generic.max_health"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 0.265d,
+            id: "minecraft:generic.movement_speed"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 16.0d,
+            id: "minecraft:generic.follow_range",
+            modifiers: [
+                {
+                    amount: 0.028996563544647976d,
+                    id: "minecraft:random_spawn_bonus",
+                    operation: "add_multiplied_base"
+                }
+            ]
+        },
+        {
+            base: 2.0d,
+            id: "minecraft:generic.attack_damage"
+        }
+    ],
+    id: "primordia:creature",
+    "neoforge:spawn_type": "STRUCTURE"
+}

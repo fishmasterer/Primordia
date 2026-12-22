@@ -2,6 +2,8 @@
   "name": "The End",
   "ring": 1,
   "angle": 280,
+  "star": "home",
+  "orbit": 4,
   "dimension": "minecraft:the_end",
   "open": true,
   "gravity": 1.0,

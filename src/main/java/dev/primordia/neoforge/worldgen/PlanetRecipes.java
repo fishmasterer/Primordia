@@ -1,0 +1,53 @@
+package dev.primordia.neoforge.worldgen;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.core.galaxy.PlanetId;
+import dev.primordia.core.galaxy.PlanetRecipe;
+
+/** How a {@link PlanetRecipe} is saved. The whole recipe is kept, so changing how planets are rolled never changes one already visited. */
+public final class PlanetRecipes {
+    private PlanetRecipes() {}
+
+    private static final Codec<PlanetId> ID = Codec.STRING.comapFlatMap(
+            s -> PlanetId.ofDimension(s).map(DataResult::success).orElseGet(() -> DataResult.error(() -> "Not a planet's id: " + s)), PlanetId::dimension);
+
+    private static final Codec<PlanetRecipe.Palette> PALETTE = RecordCodecBuilder.create(i -> i.group(
+            Codec.STRING.fieldOf("rock").forGetter(PlanetRecipe.Palette::rock),
+            Codec.STRING.fieldOf("surface").forGetter(PlanetRecipe.Palette::surface),
+            Codec.STRING.fieldOf("under").forGetter(PlanetRecipe.Palette::under)
+    ).apply(i, PlanetRecipe.Palette::new));
+
+    private static final Codec<PlanetRecipe.Ground> GROUND = RecordCodecBuilder.create(i -> i.group(
+            Codec.DOUBLE.fieldOf("height").forGetter(PlanetRecipe.Ground::height),
+            Codec.DOUBLE.fieldOf("swell").forGetter(PlanetRecipe.Ground::swell),
+            Codec.DOUBLE.fieldOf("hills").forGetter(PlanetRecipe.Ground::hills),
+            Codec.DOUBLE.fieldOf("rough").forGetter(PlanetRecipe.Ground::rough)
+    ).apply(i, PlanetRecipe.Ground::new));
+
+    private static final Codec<PlanetRecipe> FIELDS = RecordCodecBuilder.create(i -> i.group(
+            ID.fieldOf("id").forGetter(PlanetRecipe::id),
+            Codec.STRING.fieldOf("name").forGetter(PlanetRecipe::name),
+            Codec.LONG.fieldOf("seed").forGetter(PlanetRecipe::seed),
+            Codec.STRING.fieldOf("archetype").forGetter(PlanetRecipe::archetype),
+            Codec.DOUBLE.fieldOf("gravity").forGetter(PlanetRecipe::gravity),
+            Codec.STRING.listOf().fieldOf("hazards").forGetter(PlanetRecipe::hazards),
+            Codec.INT.fieldOf("sea_level").forGetter(PlanetRecipe::seaLevel),
+            Codec.STRING.fieldOf("fluid").forGetter(PlanetRecipe::fluid),
+            PALETTE.fieldOf("palette").forGetter(PlanetRecipe::palette),
+            Codec.INT.fieldOf("sky_color").forGetter(PlanetRecipe::skyColor),
+            Codec.INT.fieldOf("fog_color").forGetter(PlanetRecipe::fogColor),
+            GROUND.fieldOf("ground").forGetter(PlanetRecipe::ground),
+            TerrainScriptFunction.SCRIPT.codec().fieldOf("script").forGetter(PlanetRecipe::script)
+    ).apply(i, PlanetRecipe::new));
+
+    /** Reads a recipe; one whose numbers make no planet is an error to skip, not a crash. */
+    public static final Codec<PlanetRecipe> CODEC = Codec.PASSTHROUGH.comapFlatMap(d -> {
+        try {
+            return FIELDS.parse(d);
+        } catch (IllegalArgumentException e) {
+            return DataResult.error(e::getMessage);
+        }
+    }, r -> new com.mojang.serialization.Dynamic<>(net.minecraft.nbt.NbtOps.INSTANCE, FIELDS.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, r).getOrThrow()));
+}

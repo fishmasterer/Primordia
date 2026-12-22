@@ -1,0 +1,56 @@
+{
+    DataVersion: 1,
+    Beacons: [
+        {
+            Dim: "minecraft:the_end",
+            Player: [I; 885880171, 1084836263, -2042765869, -744507105],
+            Pos: 10995116441680L
+        },
+        {
+            Dim: "minecraft:the_nether",
+            Player: [I; 1009357959, 401689706, -1154886747, -26795535],
+            Pos: 272362225754898560L
+        }
+    ],
+    Depots: {},
+    Drives: {
+        3c299487-17f1-4c6a-bb29-d3a5fe6721f1: [
+            "landed:primordia:hush"
+        ]
+    },
+    Firsts: [
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:the_end",
+            Player: [I; 885880171, 1084836263, -2042765869, -744507105]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:hush",
+            Player: [I; 1009357959, 401689706, -1154886747, -26795535]
+        }
+    ],
+    Outposts: [],
+    Pads: {
+        3a4258d4-93ce-41cc-96ab-4557a4ec7be6: {
+            Dim: "minecraft:overworld",
+            Pos: 2178921170661666757L
+        }
+    },
+    Ships: [
+        {
+            Body: [I; 528048161, -1424732601, -1753931944, 1527145607],
+            Design: "s1|Dart|dart|star_drive|tank|hold|",
+            Fuel: 2,
+            Generation: 3,
+            Hull: "dart",
+            Owner: [I; 1009357959, 401689706, -1154886747, -26795535],
+            Wrecked: 0b
+        }
+    ],
+    Waymarks: {}
+}
