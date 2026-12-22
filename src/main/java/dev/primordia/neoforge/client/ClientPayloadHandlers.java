@@ -192,6 +192,10 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> ClientState.teammates = msg);
     }
 
+    public static void evadeState(dev.primordia.neoforge.network.EvadeStatePayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> EvadeClient.state = msg);
+    }
+
     public static void combatFeedback(dev.primordia.neoforge.network.CombatFeedbackPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             if (msg.shake() > 0) CameraShake.start(msg.shake());

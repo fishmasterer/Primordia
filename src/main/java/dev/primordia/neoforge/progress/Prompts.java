@@ -135,6 +135,7 @@ public final class Prompts {
     private static Component key(String token) {
         return switch (token) {
             case "stance" -> Keys.stance();
+            case "evade" -> Keys.evade();
             case "sneak" -> Keys.sneak();
             case "style" -> Keys.style();
             case "orders" -> Keys.orders();
@@ -172,6 +173,16 @@ public final class Prompts {
         if (retired(p, Prompt.DODGE)) return;
         int hits = moveHits.get().computeIfAbsent(p.getUUID(), k -> new HashMap<>()).merge(move, 1, Integer::sum);
         if (hits >= InstinctPrompts.DODGE_HITS) show(p, Prompt.DODGE);
+    }
+
+    /**
+     * A wild creature winds up at this player: how to answer it, one lesson at a time. Each comes back with a later
+     * wind-up until they have done it.
+     */
+    public static void windUp(ServerPlayer p, boolean white) {
+        if (!dev.primordia.neoforge.form.Evade.allowed(p)) return;
+        if (!retired(p, Prompt.SIDESTEP)) show(p, Prompt.SIDESTEP);
+        else if (white) show(p, retired(p, Prompt.BRACE) ? Prompt.PARRY : Prompt.BRACE);
     }
 
     /** A big creature's told move missed this player: they stepped aside. */
