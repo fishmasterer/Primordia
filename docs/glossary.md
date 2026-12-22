@@ -128,6 +128,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Cell (of a ship's grid) | One place in the Shipyard's build space, two blocks on a side | slot, tile |
 | Energy cell, Light cell, Long cell | The modules that hold energy. Never just "cell" where the grid is meant too | tank, battery |
 | Dry dock | What builds a ship at the Launch Pad, one module at a time, from the chests beside it | builder, assembler, queue |
+| First ship | The guide in the Shipyard that teaches it, one thing to do at a time | tutorial, onboarding |
+| What do you want? | The Shipyard's row of goals: Faster, Tougher, More cargo, Farther, More crew, Fight | upgrades tab, presets |
 | Ship Plan | The item that holds a ship's design, to keep, give away or build from | blueprint, schematic |
 | Hangar | The ships you own that aren't out in the world | garage, fleet |
 | Maker; Line | Who builds a kind of ship module (Exchange, Ascendancy, Choir, Tessellate, Gloam), and the modules they build | brand, manufacturer, faction parts |

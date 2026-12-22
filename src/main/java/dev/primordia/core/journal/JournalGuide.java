@@ -261,7 +261,7 @@ public final class JournalGuide {
                     "Use the Launch Pad while your ship stands on it to open the Shipyard. Ships are built from modules, one to a cell. Press one in the list, then click a gold face to join it there. R turns it, F flips it, and Mirror builds both sides at once.",
                     "The flight check says what is wrong. Nothing is built with a red line. Fix, Add or Go beside a line helps with it. You need a cockpit, bay door, reactor, star drive, engine and energy cell, with landing gear to carry the mass.",
                     "Mass takes away speed, turning and reach; engines push back. Point at a number to see why. Every module runs on the reactor's power. You pay for what you add, and what you take off comes back in full.",
-                    "Start from a Dart, a Hauler or an Ark, or from an empty space. Hardpoints and tool mounts make the tool belt longer. Locked modules say how to get them. Copy makes a share code for a friend.")),
+                    "Start from a Dart, a Hauler or an Ark, or from an empty space. Press What do you want? to list what helps. Locked modules say how to get them. Copy makes a share code for a friend.")),
             new Page("dry_dock", "The dry dock and your hangar", List.of(
                     "Press Build and the dry dock puts the ship together, one module every 2 seconds. It takes what it needs from chests within 9 blocks of the pad, then from you. Short of something, it waits, and the pad says what is missing.",
                     "Use the pad to see how far it has got, or to stop. A stopped ship goes back to how it was, and everything taken comes back. Nobody can board a ship while it is being built.",

@@ -87,9 +87,13 @@ public final class DeckRules {
     /** What stands between a deck and a ship of this class, in words, or "" when it is ready. */
     public static String says(ShipClass c, State s) {
         if (s.ready()) return "";
-        String deck = "Class " + c + " needs a landing deck, " + side(c) + " by " + side(c) + ". ";
-        if (s.away > 0) return deck + s.away + (s.away == 1 ? " block of it isn't" : " blocks of it aren't") + " your town's land.";
-        if (s.blocked > 0) return deck + s.blocked + (s.blocked == 1 ? " block is" : " blocks are") + " in its way.";
-        return deck + s.missing + (s.missing == 1 ? " plate is" : " plates are") + " missing.";
+        if (s.away > 0) return "Landing deck: " + s.away + (s.away == 1 ? " block isn't" : " blocks aren't") + " your land.";
+        if (s.blocked > 0) return "Landing deck: " + s.blocked + (s.blocked == 1 ? " block" : " blocks") + " in the way.";
+        return "Landing deck: " + s.missing + (s.missing == 1 ? " plate" : " plates") + " missing.";
+    }
+
+    /** What a class asks for, for the line under it. */
+    public static String why(ShipClass c) {
+        return "Class " + c + " is built over " + side(c) + " by " + side(c) + " blocks of deck plates.";
     }
 }

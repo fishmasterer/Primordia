@@ -32,6 +32,20 @@ public final class SteerRules {
         return Math.abs(now) < 1e-3 ? 0 : now;
     }
 
+    /** How much faster than its rate a ship may turn in the pilot's messages, and for how many ticks at once after a pause. */
+    static final double SPARE = 1.5;
+    static final int BUDGET = 20;
+
+    /** What a ship may still turn, in degrees, a tick later. A new pilot starts with all of it. */
+    public static double refill(double left, double cap) {
+        return Math.min(left + cap * SPARE, cap * SPARE * BUDGET);
+    }
+
+    /** How far a turn the pilot's game asks for is let through, with this much left. */
+    public static double allow(double asked, double left) {
+        return Math.max(-left, Math.min(left, wrap(asked)));
+    }
+
     /** How far behind the middle of a ship the view stands, in blocks: all of it in the picture, and never in its own hull. */
     public static double behind(double halfLong, double halfWide, double high) {
         return Math.max(6, Math.sqrt(halfLong * halfLong + halfWide * halfWide + high * high / 4) * 1.55 + 2.5);
