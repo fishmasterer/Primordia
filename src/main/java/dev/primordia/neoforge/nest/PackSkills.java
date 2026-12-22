@@ -167,7 +167,7 @@ public final class PackSkills {
 
     private static void heal(ServerPlayer p, Pack own, List<CreatureEntity> pack) {
         long now = p.level().getGameTime();
-        List<CreatureEntity> healers = pack.stream().filter(c -> skill(c).is(JobCatalogue.HEALER))
+        List<CreatureEntity> healers = pack.stream().filter(c -> skill(c).is(JobCatalogue.HEALER) && !dev.primordia.neoforge.form.Shaken.is(c))
                 .sorted(Comparator.comparing(c -> !skill(c).strong())).toList();
         for (CreatureEntity c : healers) {
             if (!FieldSkills.mends(now, own.mended, skill(c).strong())) continue;

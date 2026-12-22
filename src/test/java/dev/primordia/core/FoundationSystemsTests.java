@@ -4,6 +4,8 @@ import dev.primordia.core.companion.BossHide;
 import dev.primordia.core.companion.BossHide.Body;
 import dev.primordia.core.companion.BossMoves;
 import dev.primordia.core.companion.BossReach;
+import dev.primordia.core.companion.HealerRules;
+import dev.primordia.core.companion.EvadeRules;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.HitKind;
 import dev.primordia.core.companion.MoveRules.Kind;
@@ -61,6 +63,7 @@ public final class FoundationSystemsTests {
         bossPicksItsMoveInOrder();
         bossHideTurnsHitsAway();
         bossAnswersPerchesAndLeashes();
+        bossAnswersHealersAndTurtles();
         System.out.println("Foundation systems tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -167,7 +170,7 @@ public final class FoundationSystemsTests {
     }
 
     private static BossMoves.Fight fight(List<Kind> moves, double shooter, int crowd, boolean inReach, boolean behind, double distance, Kind last) {
-        return new BossMoves.Fight(moves, shooter, crowd, inReach, MoveRules.Zone.FRONT, behind, distance, last, false, false);
+        return new BossMoves.Fight(moves, shooter, crowd, inReach, MoveRules.Zone.FRONT, behind, distance, last, false, false, false);
     }
 
     static void bossHideTurnsHitsAway() {
@@ -195,7 +198,7 @@ public final class FoundationSystemsTests {
                 && BossHide.rest(Body.GIANT, Kind.SNAP) == Kind.SNAP.weight.recovery);
         check("an opening is owed after 12 seconds", BossHide.owesOpening(240) && !BossHide.owesOpening(239));
         var swipes = List.of(Kind.SNAP, Kind.ROAR, Kind.DOUBLE_SWIPE, Kind.CRUNCH);
-        var owes = new BossMoves.Fight(swipes, -1, 1, true, F, false, 2, null, true, false);
+        var owes = new BossMoves.Fight(swipes, -1, 1, true, F, false, 2, null, true, false, false);
         check("then a heavy move comes first", BossMoves.next(fight(swipes, -1, 1, true, false, 2, null), k -> true).move() == Kind.ROAR
                 && BossMoves.next(owes, k -> true).move() == Kind.CRUNCH);
         check("unless it has none ready", BossMoves.next(owes, k -> k != Kind.CRUNCH).move() == Kind.ROAR);
@@ -221,11 +224,33 @@ public final class FoundationSystemsTests {
         check("nor a single block on the ground", !column(1, ".....", ".....", "..#..", ".....", "....."));
         check("an alpha turns back past 32 blocks", BossReach.tooFar(32.5) && !BossReach.tooFar(32));
         var stomper = List.of(Kind.SNAP, Kind.STOMP, Kind.CHARGE);
-        var perched = new BossMoves.Fight(stomper, 12, 4, false, MoveRules.Zone.FRONT, false, 6, Kind.QUAKE, false, true);
+        var perched = new BossMoves.Fight(stomper, 12, 4, false, MoveRules.Zone.FRONT, false, 6, Kind.QUAKE, false, true, false);
         var c = BossMoves.next(perched, k -> true);
         check("someone on a column comes first, even twice running", c.why() == BossMoves.Why.PERCH && c.move() == Kind.QUAKE);
         check("but not while the quake recharges", BossMoves.next(perched, k -> k != Kind.QUAKE).move() != Kind.QUAKE);
         check("a giant's head stays down after a quake too", BossHide.rest(Body.GIANT, Kind.QUAKE) == 40);
+    }
+
+    static void bossAnswersHealersAndTurtles() {
+        var heals = HealerRules.heals();
+        check("two heals in 10 seconds mark a healer", !heals.add(100) && heals.add(300));
+        check("and the count starts again", !heals.add(340));
+        check("one splash on three friends is one heal", !HealerRules.heals().add(0) && !heals.add(345) && !heals.add(369) && heals.add(370));
+        check("two further apart don't", !heals.add(1000) && !heals.add(1201));
+        check("a count goes stale", !heals.over(1401) && heals.over(1402));
+        var braced = HealerRules.braced();
+        check("a fan of quills is one braced hit, two in 6 seconds are enough", !braced.add(0) && !braced.add(4) && braced.add(120));
+        var moves = List.of(Kind.SNAP, Kind.CRUNCH, Kind.POUNCE);
+        check("it leaps at a healer, or charges, or bites one beside it", BossMoves.closeIn(moves, false, 6, k -> true) == Kind.POUNCE
+                && BossMoves.closeIn(moves, false, 6, k -> k != Kind.POUNCE) == Kind.CHARGE && BossMoves.closeIn(moves, true, 2, k -> true) == Kind.CRUNCH);
+        var turtle = new BossMoves.Fight(moves, 12, 4, true, MoveRules.Zone.FRONT, false, 2, null, false, false, true);
+        var jawless = new BossMoves.Fight(List.of(Kind.SNAP), -1, 1, true, MoveRules.Zone.FRONT, false, 2, null, false, false, true);
+        check("a raised guard is crunched, or shoved without the jaws", BossMoves.next(turtle, k -> true).move() == Kind.BREAK_CRUNCH
+                && BossMoves.next(jawless, k -> true).move() == Kind.SHOVE);
+        for (Kind k : List.of(Kind.BREAK_CRUNCH, Kind.SHOVE)) {
+            var out = EvadeRules.meet(k, true, true, EvadeRules.Build.PLAIN, 80, false);
+            check(k + " can't be parried and takes all the stamina", out.result() == EvadeRules.Result.BROKEN && out.cost() == 80);
+        }
     }
 
     static void bossPicksItsMoveInOrder() {

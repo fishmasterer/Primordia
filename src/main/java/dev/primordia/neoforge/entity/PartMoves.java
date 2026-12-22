@@ -205,7 +205,8 @@ final class PartMoves {
 
     private void playStrikeSound(Kind k) {
         switch (k) {
-            case CRUNCH -> c.playSound(PrimordiaSounds.CRUNCH.get(), 0.8f, 1.3f);
+            case SHOVE -> c.playSound(PrimordiaSounds.HIT_SWIPE.get(), 1.2f, 0.5f);
+            case CRUNCH, BREAK_CRUNCH -> c.playSound(PrimordiaSounds.CRUNCH.get(), 0.8f, 1.3f);
             case GORE_SWEEP, DOUBLE_SWIPE -> c.playSound(PrimordiaSounds.HIT_SWIPE.get(), 1.0f, k == Kind.GORE_SWEEP ? 0.6f : 1.1f);
             case TAIL_SLAM -> c.playSound(PrimordiaSounds.TAIL_SLAM.get(), 1.2f, 0.6f);
             case STOMP -> c.playSound(PrimordiaSounds.STOMP.get(), 0.5f, 1.6f);

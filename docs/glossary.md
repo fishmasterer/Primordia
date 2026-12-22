@@ -166,6 +166,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Spent, open | A creature resting after a big move, or stunned: its guards are off and hits do half as much again. On screen a boss is "spent" | vulnerable, weak phase |
 | Closed hide | A boss's hide against a fighter it has no way to: their hits do nothing. On screen: "It can't be hurt from there" | immune, invulnerable |
 | Quake | A giant's or stout-legged apex's stomp that shakes anyone off a narrow column | earthquake, shockwave |
+| Shaken | Caught healing by a boss: no healing, given or taken, for 6 seconds | silenced, cursed, wounded |
+| Shield breaker | The red move a boss makes at someone who keeps bracing | guard break |
 | Threat | How much a wild alpha, giant or apex wants each fighter; it goes for the highest. Code and docs only, never shown | aggro, hate |
 | Apex (of a planet) | The one great creature that guards a planet's Waymark; defeated or calmed like the home world's apex | boss, alpha |
 | Waymark | The structure on each planet you take a mark from; 5 marks open the last jump, or every mark there is while fewer than 5 planets have one (name is a placeholder) | beacon, monument |

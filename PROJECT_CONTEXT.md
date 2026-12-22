@@ -93,10 +93,14 @@ recap card at each stage change.
   that fighter no longer holds off its recovery. Giants and stout-legged apexes shake anyone off a column up to 2 wide
   (`Kind.QUAKE`). An alpha led more than 32 blocks from its herd walks back, recovering, closed to everyone
   (`neoforge/entity/AlphaLeash`). Bosses take nothing from falls, cactus, berries, drowning and walls, a quarter from fire.
+- Healers and turtles (`core/companion/HealerRules`): two heals in a boss's sight in 10 seconds mark the healer
+  (`neoforge/entity/HealerMark`, fed by `BossThreat.healed`, `gotUp` and meals); caught, they are Shaken
+  (`neoforge/form/Shaken`, an effect that cancels every `heal`). New ways of healing someone else ask `Shaken.stops`.
+  Two braced hits in 6 seconds make its next move a shield breaker (`Kind.BREAK_CRUNCH` or `SHOVE`).
 - Wind-ups (`core/companion/MoveRules`): wild moves warn for 10, 20 or 30 ticks (light, heavy, signature), a boss's (wild
   alpha, giant or apex) for 14, 24 or 36, a pack creature's signature move for 8, 16 or 24. When the aim locks (4 ticks
   before a light strike, 6 before a heavier one) the head glints (`neoforge/entity/Glints`): white for a move whose
-  `Shape.blockable` is true, red for the charge, the stomp and the quake. The server setting `relaxedFights` makes wild wind-ups
+  `Shape.blockable` is true, red for the charge, the stomp, the quake and the shield breakers. The server setting `relaxedFights` makes wild wind-ups
   25% longer. The length of each phase is synced with it, so the animation needs no rules of its own.
 - Evade (`core/companion/EvadeRules`, `neoforge/form/Evade`, `client/EvadeClient`): one key (Left Alt; left bumper on
   foot). Down starts a brace at once, up within 4 ticks turns it into a sidestep, and a hit within 6 ticks of the start

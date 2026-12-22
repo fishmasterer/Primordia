@@ -1085,8 +1085,9 @@ public final class CoreTests {
                 && dev.primordia.core.companion.MoveRules.aimLocked(signature, boss, 6) && !dev.primordia.core.companion.MoveRules.aimLocked(heavy, tame, 6));
         boolean red = true;
         for (var k : dev.primordia.core.companion.MoveRules.Kind.values())
-            red &= dev.primordia.core.companion.MoveRules.shape(k).blockable() != (k == charge || k == dev.primordia.core.companion.MoveRules.Kind.STOMP || k == dev.primordia.core.companion.MoveRules.Kind.QUAKE);
-        check("only the charge, the stomp and the quake glint red", red);
+            red &= dev.primordia.core.companion.MoveRules.shape(k).blockable() != (k == charge || k == dev.primordia.core.companion.MoveRules.Kind.STOMP || k == dev.primordia.core.companion.MoveRules.Kind.QUAKE
+                    || dev.primordia.core.companion.MoveRules.breaksGuard(k));
+        check("only the charge, the stomp, the quake and the shield breakers glint red", red);
         check("only spent or stunned is open", dev.primordia.core.companion.MoveRules.open(dev.primordia.core.companion.MoveRules.Phase.RECOVERY)
                 && dev.primordia.core.companion.MoveRules.open(dev.primordia.core.companion.MoveRules.Phase.STUNNED)
                 && !dev.primordia.core.companion.MoveRules.open(dev.primordia.core.companion.MoveRules.Phase.TELL)
