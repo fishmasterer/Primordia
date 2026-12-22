@@ -348,6 +348,18 @@ public final class ShipyardGameTests {
             y.level.setBlockAndUpdate(y.pad, Voyage.LAUNCH_PAD.get().defaultBlockState());
             for (int i = 0; i < 5; i++) y.level.setBlockAndUpdate(tree.above(i), Blocks.OAK_LOG.defaultBlockState());
             for (BlockPos b : BlockPos.betweenClosed(tree.offset(-1, 5, -1), tree.offset(1, 5, 1))) y.level.setBlockAndUpdate(b, Blocks.OAK_LEAVES.defaultBlockState());
+            // A cabin's wall touches it: of another wood right beside it, and of the same wood farther along.
+            BlockPos beam = tree.offset(1, 0, 0), wall = tree.offset(3, 0, 0);
+            y.level.setBlockAndUpdate(beam, Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState());
+            for (int i = 1; i <= 3; i++) y.level.setBlockAndUpdate(tree.offset(i, 1, 1), Blocks.OAK_LOG.defaultBlockState());
+            y.level.setBlockAndUpdate(wall, Blocks.OAK_LOG.defaultBlockState());
+            y.ship.teleportTo(y.pad.getX() + 0.5, y.pad.getY() + 1, y.pad.getZ() + 0.5);
+            y.ship.settle();
+            helper.assertTrue(y.level.getBlockState(tree).isAir() && y.level.getBlockState(beam).is(Blocks.STRIPPED_SPRUCE_LOG) && y.level.getBlockState(wall).is(Blocks.OAK_LOG)
+                    && y.level.getBlockState(tree.offset(3, 1, 1)).is(Blocks.OAK_LOG), "The tree goes and the cabin stays");
+            for (BlockPos b : BlockPos.betweenClosed(tree, tree.offset(3, 1, 1))) y.level.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState());
+            for (int i = 0; i < 5; i++) y.level.setBlockAndUpdate(tree.above(i), Blocks.OAK_LOG.defaultBlockState());
+            for (BlockPos b : BlockPos.betweenClosed(tree.offset(-1, 5, -1), tree.offset(1, 5, 1))) y.level.setBlockAndUpdate(b, Blocks.OAK_LEAVES.defaultBlockState());
             y.ship.teleportTo(y.pad.getX() + 0.5, y.pad.getY() + 1, y.pad.getZ() + 0.5);
             helper.assertTrue(!y.ship.settle() && y.ship.getY() == y.pad.getY() + 1 && y.level.getBlockState(tree).isAir() && y.level.getBlockState(tree.above(4)).isAir(), "The tree makes way: " + (y.ship.getY() - y.pad.getY()));
             y.level.setBlockAndUpdate(tree, Blocks.OAK_LOG.defaultBlockState());

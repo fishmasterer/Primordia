@@ -790,6 +790,8 @@ public class ShipEntity extends LivingEntity {
 
     /** The most logs of one tree that are cut for a ship. */
     private static final int TREE = 256;
+    /** How far to the side of the log in the way a tree's other logs may be. */
+    private static final int BRANCH = 2;
 
     /**
      * Cuts the trees that stand where a ship belongs on its pad, and drops their logs. Without this it waits on their tops, far
@@ -804,25 +806,36 @@ public class ShipEntity extends LivingEntity {
             if (grown(state)) gone.add(b.immutable());
             else if (state.is(net.minecraft.tags.BlockTags.LOGS) && !gone.contains(b)) gone.addAll(tree(b.immutable()));
         }
+        var here = claim(blockPosition());
+        gone.removeIf(b -> claim(b).filter(c -> !here.filter(c::equals).isPresent()).isPresent());
         for (net.minecraft.core.BlockPos b : gone) level().destroyBlock(b, level().getBlockState(b).is(net.minecraft.tags.BlockTags.LOGS));
         return !gone.isEmpty();
+    }
+
+    /** Whose land this is, if it is anyone's (server). */
+    private java.util.Optional<UUID> claim(net.minecraft.core.BlockPos at) {
+        return dev.primordia.neoforge.claim.Claims.ownerAt(level().getServer(), level().dimension(), at).map(c -> c.id());
     }
 
     private static boolean grown(net.minecraft.world.level.block.state.BlockState s) {
         return s.is(net.minecraft.tags.BlockTags.LEAVES) && !(s.hasProperty(net.minecraft.world.level.block.LeavesBlock.PERSISTENT) && s.getValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT));
     }
 
-    /** The logs of the tree a log is part of, or none where nothing on it grew: that is someone's building. */
+    /**
+     * The logs of the tree a log is part of: the same wood, and no farther from it sideways than a trunk's own branches, so a
+     * cabin the tree touches stays. None where nothing on it grew: that is someone's building.
+     */
     private java.util.Set<net.minecraft.core.BlockPos> tree(net.minecraft.core.BlockPos log) {
         java.util.Set<net.minecraft.core.BlockPos> logs = new java.util.HashSet<>(java.util.Set.of(log));
         java.util.ArrayDeque<net.minecraft.core.BlockPos> next = new java.util.ArrayDeque<>(logs);
+        var wood = level().getBlockState(log).getBlock();
         int leaves = 0;
         while (!next.isEmpty()) {
             net.minecraft.core.BlockPos at = next.poll();
             for (net.minecraft.core.BlockPos b : net.minecraft.core.BlockPos.betweenClosed(at.offset(-1, -1, -1), at.offset(1, 1, 1))) {
                 var state = level().getBlockState(b);
                 if (grown(state)) leaves++;
-                else if (state.is(net.minecraft.tags.BlockTags.LOGS) && !logs.contains(b)) {
+                else if (state.is(wood) && Math.max(Math.abs(b.getX() - log.getX()), Math.abs(b.getZ() - log.getZ())) <= BRANCH && !logs.contains(b)) {
                     if (logs.size() >= TREE) return java.util.Set.of();
                     logs.add(b.immutable());
                     next.add(b.immutable());
@@ -885,7 +898,7 @@ public class ShipEntity extends LivingEntity {
             return;
         }
         if (unsettled) settle();
-        if (!getPassengers().isEmpty()) tellAble();
+        if (!getPassengers().isEmpty() && tickCount % 20 == 0) tellAble(); // they may have finished Civilization on the way
         float speed = (float) getDeltaMovement().length();
         entityData.set(DATA_THRUST, getControllingPassenger() == null ? 0f : Math.min(1f, 0.25f + speed / (float) fullSpeed(Deep.is(level()))));
         ShipTools.tick((ServerLevel) level(), this);
