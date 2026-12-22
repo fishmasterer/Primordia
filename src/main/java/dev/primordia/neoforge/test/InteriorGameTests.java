@@ -126,10 +126,23 @@ public class InteriorGameTests {
 
             s.setOnGround(false);
             helper.assertTrue(p.startRiding(s, true) && Interiors.enter(p, s) && inside(p, plot) && !p.isPassenger() && s.isAlive(), "In again from the seat, in flight");
+            Rooms.Corner corner = Rooms.corner(plot);
+            Rooms.Entry helm = Rooms.of(s.design()).posts().helm();
+            double off = p.position().distanceTo(new Vec3(corner.x() + helm.x(), corner.y() + Math.floor(helm.y()), corner.z() + helm.z()));
+            helper.assertTrue(off < 1.1 && rooms(p).noCollision(p), "They stand up behind the pilot's seat: " + off);
             helper.assertTrue(((ChestBlockEntity) in.getBlockEntity(spot(p, plot))).getItem(0).getCount() == 5, "To what was left there");
-            helper.assertTrue(Interiors.leave(p, false), "And out");
+            // Low over the ground the door leads down to it, never to a seat.
+            s.setPos(s.getX(), s.getY() + 4, s.getZ());
+            s.setOnGround(false);
+            helper.assertTrue(Interiors.leave(p, false) && p.level() == y.level, "And out");
             Jumps.forTestsRemountNow(p.server);
-            helper.assertTrue(p.getVehicle() == s, "Into a seat");
+            helper.assertTrue(!p.isPassenger() && y.level.noCollision(p) && !y.level.noCollision(p, p.getBoundingBox().move(0, -0.1, 0)), "Standing on something, not in the air: " + (p.getY() - s.getY()));
+            // High up it stays shut, and the helm still leads to the seat.
+            s.setPos(s.getX(), s.getY() + 30, s.getZ());
+            helper.assertTrue(p.startRiding(s, true) && Interiors.enter(p, s) && !Interiors.leave(p, false) && inside(p, plot), "Shut in the air");
+            Interiors.forTestsUse(p, Rooms.Piece.HELM);
+            Jumps.forTestsRemountNow(p.server);
+            helper.assertTrue(p.getVehicle() == s, "The helm is the way to the seat");
 
             Interiors.enter(p, s);
             for (int i = 0; i < s.stats().seats(); i++) helper.assertTrue(TestPlayers.mock(helper).startRiding(s, true), "Every seat is taken");
@@ -213,10 +226,9 @@ public class InteriorGameTests {
         int plot = record(p).plot();
         helper.assertTrue(Jumps.carry(p, y.ship, end, new Vec3(0.5, 120, 0.5), 0, 0, 0).isPresent(), "Off to another world");
         helper.assertTrue(inside(friend, plot), "The friend is still inside");
-        boolean[] asked = {false};
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(p.getVehicle() instanceof ShipEntity s && s.level() == end, "The owner sits there"))
-                .thenExecute(() -> asked[0] = Interiors.leave(friend, false))
-                .thenWaitUntil(() -> helper.assertTrue(friend.getVehicle() != null && friend.getVehicle() == p.getVehicle(), "The friend comes out where the ship is"))
+                .thenExecute(() -> Interiors.forTestsUse(friend, Rooms.Piece.HELM))
+                .thenWaitUntil(() -> helper.assertTrue(friend.getVehicle() != null && friend.getVehicle() == p.getVehicle(), "The friend sits down where the ship is"))
                 .thenExecute(() -> {
                     var s = (ShipEntity) p.getVehicle();
                     s.ejectPassengers();
@@ -298,7 +310,7 @@ public class InteriorGameTests {
     }
 
     @GameTest(template = "floor", batch = "inside_pilot", timeoutTicks = 200, skyAccess = true)
-    public static void aShipWithItsPilotInsideComesDownGently(GameTestHelper helper) {
+    public static void aShipStaysUpWhileItsPilotIsInside(GameTestHelper helper) {
         ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
         ServerPlayer p = y.p, friend = TestPlayers.mock(helper);
         dev.primordia.neoforge.team.Teams.useCharm(p, friend);
@@ -310,9 +322,15 @@ public class InteriorGameTests {
             s.teleportTo(s.getX(), y.pad.getY() + 7, s.getZ());
             s.setNoGravity(false);
             s.setOnGround(false);
-            helper.assertTrue(p.startRiding(s, true) && Interiors.enter(p, s) && s.getPassengers().isEmpty(), "The pilot goes inside in flight");
-        }).thenWaitUntil(() -> helper.assertTrue(s.onGround(), "It comes down"))
+            helper.assertTrue(p.startRiding(s, true), "At the helm");
+        }).thenIdle(3).thenExecute(() -> {
+            helper.assertTrue(Interiors.enter(p, s) && s.getPassengers().isEmpty(), "The pilot goes inside in flight");
+        }).thenIdle(50).thenExecute(() -> {
+            helper.assertTrue(Math.abs(s.getY() - y.pad.getY() - 7) < 0.1 && !s.onGround(), "It stays where it was left: " + (s.getY() - y.pad.getY()));
+            helper.assertTrue(Interiors.enter(friend, s) && !Voyage.mayPilot(friend) && Interiors.leave(p, true), "The pilot goes home, a guest stays inside");
+        }).thenWaitUntil(() -> helper.assertTrue(s.onGround(), "With only a guest inside it comes down"))
                 .thenExecute(() -> {
+                    helper.assertTrue(Interiors.leave(friend, true) && Interiors.enter(p, s), "The pilot is back inside");
                     int plot = record(p).plot();
                     try {
                         helper.assertTrue(s.isAlive() && s.getHealth() == s.getMaxHealth() && inside(p, plot), "Unharmed: " + s.getHealth() + "/" + s.getMaxHealth() + " " + p.level().dimension().location() + p.position());

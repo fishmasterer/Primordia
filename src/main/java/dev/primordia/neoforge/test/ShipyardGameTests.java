@@ -404,6 +404,36 @@ public final class ShipyardGameTests {
         helper.succeed();
     }
 
+    /** Fable's rule: only the pilot's view goes with the ship. */
+    @GameTest(template = "floor", batch = "shipyard_views", timeoutTicks = 100, skyAccess = true)
+    public static void aTurnNeverDragsARidersView(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper), friend = TestPlayers.mock(helper);
+        ShipEntity ship = ShipTools.forTestsShip(p, level, helper.absolutePos(new BlockPos(3, 20, 3)), GUNSHIP);
+        try {
+            for (ServerPlayer who : List.of(p, friend)) {
+                NestBlock.hatch(who);
+                dev.primordia.neoforge.stage.Stages.markCompleted(who, dev.primordia.core.stage.Stage.CIVILIZATION);
+                who.startRiding(ship, true);
+            }
+            helper.assertTrue(ship.getControllingPassenger() == p && friend.getVehicle() == ship, "One flies and one rides");
+            friend.setYRot(33);
+            friend.setYHeadRot(33);
+            for (int i = 0; i < 10; i++) {
+                ship.tick();
+                ship.setYRot(ship.getYRot() + 6);
+                for (ServerPlayer who : List.of(p, friend)) ship.positionRider(who);
+            }
+            helper.assertTrue(friend.getYRot() == 33 && friend.getYHeadRot() == 33, "They still look where they did: " + friend.getYRot());
+            helper.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(friend.yBodyRot - ship.getYRot())) < 0.01, "And sit the way the ship points");
+        } finally {
+            p.stopRiding();
+            friend.stopRiding();
+            ship.discard();
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "shipyard_boxes", timeoutTicks = 100, skyAccess = true)
     public static void aShipIsHitAndBoardedByItsParts(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();

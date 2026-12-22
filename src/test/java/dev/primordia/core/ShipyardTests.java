@@ -771,6 +771,7 @@ public final class ShipyardTests {
 
     /** What is heard, felt and seen inside of the ship's flight. */
     static void ride() {
+        steering();
         RideRules.Place a = new RideRules.Place(0, 100, 0, 350), b = new RideRules.Place(4, 100, 8, 10), mid = RideRules.between(a, b, 0.5);
         check("half way is half way", mid.x() == 2 && mid.y() == 100 && mid.z() == 4);
         check("and turns the short way round", Math.abs(mid.yaw() - 360) < 1e-3);
@@ -895,6 +896,16 @@ public final class ShipyardTests {
             if (dev.primordia.core.voyage.ship.Makers.get(m).orElseThrow().sold()) ships.addAll(dev.primordia.core.voyage.ship.Yards.offers(seed, "e" + seed, m, 0x336699));
         ShipLayout collared = ShipLayout.starter(Hull.DART).withName("Collared").place(new Placed("docking_collar", 3, 2, 3));
         ships.add(collared);
+        // A cockpit at the end of a truss, and a cabin over a tank: ships whose rooms only meet through other parts.
+        ShipLayout dart0 = ShipLayout.starter(Hull.DART);
+        ShipLayout apart = new ShipLayout("Apart", dart0.modules().stream().filter(m -> !m.id().equals("cockpit")).toList(), dart0.belt(), ShipLayout.STOCK, ShipLayout.STOCK)
+                .place(new Placed("truss", 2, 1, 4)).place(new Placed("truss", 2, 1, 5)).place(new Placed("cockpit", 2, 1, 6));
+        ships.add(apart);
+        ShipLayout over = dart0.withName("Over").place(new Placed("truss", 2, 2, 3)).place(new Placed("cabin", 2, 3, 3));
+        ships.add(over);
+        check("a cockpit past a truss has its room, and two passages", Rooms.of(apart).rooms() == Rooms.of(dart0).rooms() + 2 && Rooms.of(apart).posts().helm() != null);
+        check("a cabin over a truss is climbed to", Rooms.of(over).rooms() == Rooms.of(dart0).rooms() + 2);
+        check("a truss that leads nowhere is no passage", Rooms.of(dart0.place(new Placed("truss", 2, 2, 3))).rooms() == Rooms.of(dart0).rooms());
         for (ShipLayout s : ships) {
             Rooms.Shell r = Rooms.of(s);
             if (Boolean.getBoolean("rooms")) System.out.println(s.name() + " " + r.rooms() + " rooms of " + s.modules().size() + " " + s.encode());
@@ -932,7 +943,8 @@ public final class ShipyardTests {
         Rooms.Shell c = Rooms.of(collared);
         check("a collar has a hatch, and you come in beside it", c.pieces().containsValue(Rooms.Piece.HATCH) && c.at((int) Math.floor(c.hatch().x()), (int) c.hatch().y(), (int) Math.floor(c.hatch().z())) == Rooms.Piece.FREE);
         check("no collar, no hatch", Rooms.of(ShipLayout.starter(Hull.DART)).hatch() == null);
-        check("nor with one that can't be walked to", Rooms.of(ShipLayout.starter(Hull.DART).place(new Placed("docking_collar", 1, 2, 1))).hatch() == null);
+        check("one past an engine has a passage to it", Rooms.of(ShipLayout.starter(Hull.DART).place(new Placed("docking_collar", 1, 2, 1))).hatch() != null);
+        check("nor with one that nothing joins", Rooms.of(ShipLayout.starter(Hull.DART).place(new Placed("docking_collar", 0, 4, 0))).hatch() == null);
         double[][] mouth = dev.primordia.core.voyage.ShipMesh.collar(collared).orElseThrow();
         check("the collar opens to the side", Math.abs(mouth[1][0]) > Math.abs(mouth[0][0]) && mouth[0][1] == mouth[1][1] && mouth[0][2] == mouth[1][2]);
         check("no door, no inside", Rooms.of(ShipLayout.empty("x")).none());
@@ -1075,6 +1087,40 @@ public final class ShipyardTests {
         else {
             failed++;
             System.out.println("FAILED: " + name);
+        }
+    }
+
+    /** A ship comes round to where its pilot looks: the short way, never faster than it can, and without swinging past. */
+    private static void steering() {
+        double yaw = 350, was = 0, most = 0, over = 0, look = 80, cap = 4;
+        int there = -1;
+        for (int i = 0; i < 200; i++) {
+            was = dev.primordia.core.voyage.ship.SteerRules.turn(was, look - yaw, cap);
+            yaw += was;
+            most = Math.max(most, Math.abs(was));
+            double off = dev.primordia.core.voyage.ship.SteerRules.wrap(yaw - look);
+            over = Math.max(over, off);
+            if (there < 0 && Math.abs(off) < 1) there = i;
+        }
+        check("the short way round to the look", Math.abs(dev.primordia.core.voyage.ship.SteerRules.wrap(yaw - look)) < 0.05 && yaw > 400);
+        check("no faster than the ship turns: " + most, most <= cap + 1e-9);
+        check("hardly past it: " + over, over < 3);
+        check("within three seconds: " + there, there > 20 && there < 60);
+        check("keys turn it at its rate", Math.abs(dev.primordia.core.voyage.ship.SteerRules.keys(cap, 1, cap) - cap) < 1e-9 && dev.primordia.core.voyage.ship.SteerRules.keys(0, 0, cap) == 0);
+        check("the view stands clear of the hull", dev.primordia.core.voyage.ship.SteerRules.behind(14, 14, 8) > Math.sqrt(14 * 14 * 2 + 16) + 2);
+        for (double body : new double[]{0.5, 1, 1.8, 2.5}) {
+            double k = dev.primordia.core.voyage.ship.SteerRules.seated(body * 0.6, body, body * 1.5);
+            check("a body of " + body + " fits its seat", k <= 1 && body * k <= 1.2 + 1e-9 && body * 1.5 * k <= 1.5 + 1e-9);
+        }
+        for (Hull h : Hull.values()) {
+            ShipLayout l = ShipLayout.starter(h);
+            ShipLayout.Placed room = ShipMesh.room(l, 0).orElseThrow();
+            ShipMesh.Model all = ShipMesh.model(l), rest = ShipMesh.without(l, room);
+            check(h + ": the pilot sits in the cockpit", room.variant().orElseThrow().kind() == ModuleKind.COCKPIT);
+            java.util.Set<String> places = new java.util.HashSet<>();
+            for (ShipMesh.Face f : all.faces()) places.add(f.side() + java.util.Arrays.deepToString(f.corners()));
+            long moved = rest.faces().stream().filter(f -> !places.contains(f.side() + java.util.Arrays.deepToString(f.corners()))).count();
+            check(h + ": without it the rest stays put", rest.faces().size() < all.faces().size() && moved == 0);
         }
     }
 }

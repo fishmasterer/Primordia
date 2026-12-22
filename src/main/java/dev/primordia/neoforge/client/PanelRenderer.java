@@ -31,7 +31,21 @@ final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEnt
     private final Font font;
 
     PanelRenderer(BlockEntityRendererProvider.Context c) {
-        font = c.getFont();
+        this(c.getFont());
+    }
+
+    private PanelRenderer(Font font) {
+        this.font = font;
+    }
+
+    /** One screen of a cockpit's dash: the helm's, or with {@code which} 1 the engines'. The pose is at its top left corner, a pixel to one. */
+    static void dash(Font font, int which, VoyagePayloads.Ride r, RideRules.Place at, double speed, double thrust, PoseStack pose, MultiBufferSource buffers) {
+        PanelRenderer p = new PanelRenderer(font);
+        Screen s = p.new Screen(pose, buffers);
+        s.box(0, 0, WIDE, HIGH, DARK);
+        pose.translate(0, 0, 0.4f);
+        if (which == 0) p.helm(s, r, at, speed);
+        else p.engines(s, r, thrust);
     }
 
     @Override
@@ -53,13 +67,13 @@ final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEnt
         pose.scale(1 / 128f, -1 / 128f, 1 / 128f);
         pose.translate(-WIDE / 2f, 0, 0);
         Screen s = new Screen(pose, buffers);
-        if (be.getBlockState().is(Interiors.HELM.get())) helm(s, r, at);
+        if (be.getBlockState().is(Interiors.HELM.get())) helm(s, r, at, RideClient.speed());
         else if (be.getBlockState().is(Interiors.DASH.get())) map(s, r, at);
-        else engines(s, r);
+        else engines(s, r, RideClient.thrust());
         pose.popPose();
     }
 
-    private void helm(Screen s, VoyagePayloads.Ride r, RideRules.Place at) {
+    private void helm(Screen s, VoyagePayloads.Ride r, RideRules.Place at, double speed) {
         // The compass: a strip that runs past a mark in the middle.
         int heading = Math.floorMod(Math.round(at.yaw()) + 180, 360);
         for (int d = -45; d <= 45; d++) {
@@ -72,7 +86,7 @@ final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEnt
         s.box(WIDE / 2 - 1, 16, WIDE / 2 + 2, 18, ORANGE);
         s.box(6, 18, WIDE - 6, 19, LINE);
         s.text(ui("speed"), 8, 24, FAINT, 0, 0.75f);
-        s.text(Component.literal(String.valueOf(Math.round(RideClient.speed()))), 8, 32, TEXT, 0, 1.6f);
+        s.text(Component.literal(String.valueOf(Math.round(speed))), 8, 32, TEXT, 0, 1.6f);
         boolean deep = r.is(VoyagePayloads.Ride.SPACE);
         s.text(ui(deep ? "place" : "height"), WIDE - 8, 24, FAINT, 1, 0.75f);
         if (deep) s.fit(place(r), WIDE - 8, 34, TEXT, 1, 60);
@@ -114,10 +128,10 @@ final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEnt
         else if (r.is(VoyagePayloads.Ride.GROUND)) s.fit(ui("landed"), x, 56, TEAL, 0, WIDE - x - 4);
     }
 
-    private void engines(Screen s, VoyagePayloads.Ride r) {
+    private void engines(Screen s, VoyagePayloads.Ride r, double thrust) {
         s.text(ui("engines"), 8, 6, TEXT, 0, 1);
         s.box(6, 17, WIDE - 6, 18, LINE);
-        bar(s, "thrust", RideClient.thrust(), 24, r.is(VoyagePayloads.Ride.BOOST) ? ORANGE : TEAL);
+        bar(s, "thrust", thrust, 24, r.is(VoyagePayloads.Ride.BOOST) ? ORANGE : TEAL);
         bar(s, "warp", r.warping(), 36, TEAL);
         bar(s, "hull", r.hull(), 48, r.hull() < 0.3 ? RED : TEAL);
         bar(s, "energy", r.tank(), 60, ORANGE);
