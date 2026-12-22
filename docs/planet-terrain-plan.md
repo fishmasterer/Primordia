@@ -157,7 +157,7 @@ jumps there, as Spore's were, and then kept, walkable and minable, which Spore's
   round your outposts, as it shifts biomes today.
 - **In the game.** The server adds the dimension when the star is first visited and saves it with the world.
   Its noise settings are built in code from the script and carried inside the dimension, so no data file is
-  needed. The star chart shows uncharted stars past ring 3; a star address is shareable between worlds with
+  needed. The galaxy map (`core/galaxy`, 0.27.0) already has the stars and a seed for each planet; a star address is shareable between worlds with
   the same seed.
 - **Costs to settle then.** Adding dimensions to a running server is a known technique but not an official
   NeoForge feature; each visited planet adds save size, so long-unvisited ones may need pruning; a planet's
@@ -194,5 +194,5 @@ The real client is not needed, and the game test server has no planet dimensions
 5. Layer 4 regions for all seven planets. **Built.** Each region's own plants and rocks next.
 6. Layer 5 landing sites and Waymark ruins, then finds.
 7. Layer 6 generated planets: archetypes and the roll first (plain Java, testable alone), then runtime
-   dimensions and the star chart.
+   dimensions and the galaxy map.
 8. Layer 3's later items, as planets get played.

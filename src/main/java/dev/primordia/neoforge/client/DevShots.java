@@ -40,7 +40,9 @@ public final class DevShots {
     static final boolean MENUS = "menus".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=ship}: the Ship Editor from the title screen: the hull, a tool mount, the tools list and paint. */
     static final boolean SHIP = "ship".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP;
+    /** {@code -Pshots=galaxy}: the galaxy map from the title screen, with a made-up team's stars: both its levels. */
+    static final boolean GALAXY = "galaxy".equals(System.getProperty("primordia.shots"));
+    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -58,6 +60,10 @@ public final class DevShots {
         }
         if (SHIP) {
             ship(mc);
+            return;
+        }
+        if (GALAXY) {
+            galaxy(mc);
             return;
         }
         if (!worldRequested && mc.screen instanceof TitleScreen) {
@@ -452,6 +458,33 @@ public final class DevShots {
             }
             case 190 -> shot(mc, "ship-editor-scale-2");
             case 200 -> mc.stop();
+            default -> {}
+        }
+    }
+
+    static void galaxy(Minecraft mc) {
+        if (mc.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen) {
+            mc.setScreen(new TitleScreen());
+            return;
+        }
+        if (tick < 0 && !(mc.screen instanceof TitleScreen)) return;
+        switch (++tick) {
+            case 40 -> {
+                dev.primordia.neoforge.voyage.Galaxies.devContent();
+                mc.setScreen(new GalaxyMapScreen(dev.primordia.neoforge.voyage.Galaxies.devChart(false)));
+            }
+            case 70 -> shot(mc, "galaxy-1-home-system");
+            case 75 -> { if (mc.screen instanceof GalaxyMapScreen s) s.devShow(false, 2, 1.9); }
+            case 100 -> shot(mc, "galaxy-2-map");
+            case 105 -> { if (mc.screen instanceof GalaxyMapScreen s) s.devShow(false, 0, 0.45); }
+            case 130 -> shot(mc, "galaxy-3-map-zoomed-out");
+            case 135 -> mc.setScreen(new GalaxyMapScreen(dev.primordia.neoforge.voyage.Galaxies.devChart(true)));
+            case 160 -> shot(mc, "galaxy-4-in-orbit");
+            case 165 -> { if (mc.screen instanceof GalaxyMapScreen s) s.devShow(true, 3, 1.9); }
+            case 190 -> shot(mc, "galaxy-5-second-neighbour");
+            case 195 -> { if (mc.screen instanceof GalaxyMapScreen s) s.devShow(true, 0, 1.9); }
+            case 220 -> shot(mc, "galaxy-6-kiln");
+            case 230 -> mc.stop();
             default -> {}
         }
     }

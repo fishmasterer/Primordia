@@ -77,6 +77,12 @@ public final class PlanetRules {
      */
     public static Optional<JumpRefusal> jumpRefusal(boolean pilot, double altitude, String target, Planet planet,
                                                     String here, String homeDim, int drive, int fuel, boolean kilnOpen) {
+        return jumpRefusal(pilot, altitude, target, planet, here, homeDim, drive, fuel, kilnOpen, fuel(target, planet));
+    }
+
+    /** @param cost what this jump costs from where the ship is ({@link dev.primordia.core.galaxy.DriveRange#planetCost}) */
+    public static Optional<JumpRefusal> jumpRefusal(boolean pilot, double altitude, String target, Planet planet,
+                                                    String here, String homeDim, int drive, int fuel, boolean kilnOpen, int cost) {
         if (!pilot) return Optional.of(JumpRefusal.NOT_PILOT);
         if (altitude < CHART_ALTITUDE - 16) return Optional.of(JumpRefusal.TOO_LOW);
         if (HOME.equals(target)) return here.equals(homeDim) ? Optional.of(JumpRefusal.ALREADY_THERE) : Optional.empty();
@@ -85,7 +91,7 @@ public final class PlanetRules {
         if (planet.ring() == 0 && !kilnOpen) return Optional.of(JumpRefusal.KILN_SHUT);
         if (planet.ring() > drive) return Optional.of(JumpRefusal.RING_LOCKED);
         if (planet.dimension().equals(here)) return Optional.of(JumpRefusal.ALREADY_THERE);
-        if (fuel < fuel(target, planet)) return Optional.of(JumpRefusal.NO_FUEL);
+        if (fuel < cost) return Optional.of(JumpRefusal.NO_FUEL);
         return Optional.empty();
     }
 

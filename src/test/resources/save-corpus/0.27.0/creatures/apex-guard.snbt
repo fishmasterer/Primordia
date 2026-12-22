@@ -1,0 +1,201 @@
+{
+    AbsorptionAmount: 0.0f,
+    Age: 0,
+    Air: 300s,
+    ArmorDropChances: [
+        0.085f,
+        0.085f,
+        0.085f,
+        0.085f
+    ],
+    ArmorItems: [
+        {},
+        {},
+        {},
+        {}
+    ],
+    Brain: {
+        memories: {}
+    },
+    CanPickUpLoot: 0b,
+    CustomName: '"Apex Redcrag Ravager"',
+    DeathTime: 0s,
+    FallDistance: 0.233632f,
+    FallFlying: 0b,
+    Fire: -1s,
+    ForcedAge: 0,
+    HandDropChances: [
+        0.085f,
+        0.085f
+    ],
+    HandItems: [
+        {},
+        {}
+    ],
+    Health: 450.0f,
+    HurtByTimestamp: 0,
+    HurtTime: 0s,
+    InLove: 0,
+    Invulnerable: 0b,
+    LeftHanded: 0b,
+    Motion: [
+        0.028968334988506286d,
+        -0.230527368912964d,
+        0.08690500499285767d
+    ],
+    NeoForgeData: {},
+    OnGround: 0b,
+    PersistenceRequired: 1b,
+    PortalCooldown: 0,
+    Pos: [
+        7926878.5485000005d,
+        -59.23363200604248d,
+        2763791.6455000034d
+    ],
+    PrimordiaCreature: {
+        colour_variant: -1,
+        combat: {
+            apex_guarding: [
+                [I; -626531824, -1216002934, -1210285431, 1490114400]
+            ],
+            rank: 2
+        },
+        data_version: 2,
+        genome: {
+            author: "c6b8ea82-abe3-3284-ab5d-f24cf1ddffdb",
+            format: 1,
+            id: "c6b8ea82-abe3-3284-ab5d-f24cf1ddffdb",
+            name: "Redcrag Ravager",
+            paint: {
+                accent: "#E8C9A0",
+                base: "#B4532A",
+                detail: "#3A1E14",
+                pattern: "stripes"
+            },
+            parts: [
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_armored",
+                    seg: 0.75d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_armored",
+                    seg: 0.25d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_armored",
+                    seg: 0.5d
+                },
+                {
+                    part: "primordia:mouth_tusks",
+                    seg: 1.0d
+                },
+                {
+                    angle: 40.0d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    seg: 0.92d
+                },
+                {
+                    angle: 38.0d,
+                    mirror: 1b,
+                    part: "primordia:detail_horns",
+                    seg: 0.9d
+                },
+                {
+                    part: "primordia:body_plates",
+                    seg: 0.5d
+                },
+                {
+                    part: "primordia:spikes_back",
+                    seg: 0.5d
+                },
+                {
+                    part: "primordia:detail_tail_club",
+                    seg: 0.0d
+                }
+            ],
+            spine: {
+                length: 2.2d,
+                segments: [
+                    {
+                        radius: 0.26d,
+                        t: 0.0d
+                    },
+                    {
+                        radius: 0.42d,
+                        t: 0.5d
+                    },
+                    {
+                        pitch: 8.0d,
+                        radius: 0.24d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        order: "follow"
+    },
+    Rotation: [
+        -43.675083f,
+        0.0f
+    ],
+    Sitting: 0b,
+    UUID: [I; -679051249, -1547612245, -1110645091, 1952054377],
+    attributes: [
+        {
+            base: 0.42d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 20.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 0.9d,
+            id: "minecraft:generic.knockback_resistance"
+        },
+        {
+            base: 450.0d,
+            id: "minecraft:generic.max_health"
+        },
+        {
+            base: 0.16999999999999998d,
+            id: "minecraft:generic.movement_speed"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 12.0d,
+            id: "minecraft:generic.armor_toughness"
+        },
+        {
+            base: 2.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 24.0d,
+            id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 14.0d,
+            id: "minecraft:generic.attack_damage"
+        }
+    ],
+    id: "primordia:creature"
+}

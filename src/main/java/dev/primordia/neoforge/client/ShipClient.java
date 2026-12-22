@@ -40,9 +40,9 @@ public final class ShipClient {
         ShipEntity.noScreen = () -> Minecraft.getInstance().screen == null;
     }
 
-    /** The server opened the star chart: the pilot reached the clouds. */
+    /** The server opened the galaxy map: the pilot reached the clouds. */
     public static void openChart(dev.primordia.neoforge.voyage.VoyagePayloads.Chart msg) {
-        Minecraft.getInstance().setScreen(new StarChartScreen(msg.chart()));
+        Minecraft.getInstance().setScreen(new GalaxyMapScreen(msg.chart()));
     }
 
     /** The server opened (or refreshed) an envoy's screen: the player used a Trade Post or its envoy. */

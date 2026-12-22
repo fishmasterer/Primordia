@@ -163,6 +163,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_galaxy} (Galaxies): the galaxy's size, the stars each team charted and who was first. */
+    public static final Migrations<CompoundTag> GALAXY = Versioned.nbt("galaxy")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_voyage} (Voyage): each town's Launch Pad and each player's ship record. */
     public static final Migrations<CompoundTag> VOYAGE = Versioned.nbt("voyage")
             .step(0, Versioned.introduced())

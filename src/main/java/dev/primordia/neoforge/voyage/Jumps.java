@@ -31,7 +31,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The star chart and the jump (space-stage-plan.md section 6): climb to the clouds, the chart opens, pick a planet or
+ * The galaxy map and the jump (space-stage-plan.md section 6): climb to the clouds, the map opens, pick a planet or
  * home, and the ship and everyone aboard arrive above a landing zone there. The record is saved, the riders move, and
  * a new body is made at the other end. Landing on a planet sets your Landing Beacon below.
  */
@@ -67,7 +67,10 @@ public final class Jumps {
         if (!(ship.getControllingPassenger() instanceof ServerPlayer p)) return;
         if (ship.getY() >= PlanetRules.CHART_ALTITUDE) {
             if (shown.get().add(p.getUUID())) openChart(p);
-        } else if (ship.getY() < PlanetRules.CHART_ALTITUDE - 20) shown.get().remove(p.getUUID());
+        } else if (ship.getY() < PlanetRules.CHART_ALTITUDE - 20) {
+            shown.get().remove(p.getUUID());
+            Galaxies.leaveOrbit(p);
+        }
     }
 
     /** Sends the chart to a pilot: their fuel, drive, where they are, and how each planet's hazards meet their body. */
@@ -91,6 +94,7 @@ public final class Jumps {
         for (var e : Planets.all().entrySet()) cover.putDouble(e.getKey(), Planets.cover(p, e.getValue()));
         t.put("Cover", cover);
         t.put("Empires", Empires.chart(p));
+        t.put("Galaxy", Galaxies.chart(p));
         return t;
     }
 
@@ -101,7 +105,8 @@ public final class Jumps {
 
     /** The jump, server side: checks everything again, then moves the ship and its riders. */
     public static boolean jump(ServerPlayer p, String target) {
-        return jump(p, target, false);
+        Optional<Integer> star = Galaxies.starTarget(target);
+        return star.isPresent() ? Galaxies.hop(p, star.get()) : jump(p, target, false);
     }
 
     /**
@@ -114,9 +119,15 @@ public final class Jumps {
         Optional<ShipRecord> rec = d.ship(p.getUUID());
         Planet planet = PlanetRules.HOME.equals(target) ? null : Planets.get(target).orElse(null);
         String homeDim = homeDim(p);
+        int cost = planet == null ? 0 : Galaxies.planetCost(p, target, planet);
         Optional<PlanetRules.JumpRefusal> refusal = PlanetRules.jumpRefusal(found.isPresent() && rec.isPresent(), found.map(Entity::getY).orElse(0.0), target, planet,
-                found.map(s -> Planets.dim(s.level())).orElse(""), homeDim, drive(p), rec.map(ShipRecord::fuel).orElse(0), PlanetLife.kilnOpen(p));
+                found.map(s -> Planets.dim(s.level())).orElse(""), homeDim, drive(p), rec.map(ShipRecord::fuel).orElse(0), PlanetLife.kilnOpen(p), cost);
         if (viaFold && found.isPresent() && rec.isPresent() && planet != null && planet.reachable()) refusal = Optional.empty();
+        // The sky the ship is really in, picked from orbit of another star: back down, for nothing.
+        if (refusal.filter(PlanetRules.JumpRefusal.ALREADY_THERE::equals).isPresent() && Galaxies.leaveOrbit(p)) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.hop.back");
+            return true;
+        }
         if (refusal.isPresent()) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.jump." + refusal.get().name().toLowerCase(java.util.Locale.ROOT));
             return false;
@@ -151,7 +162,7 @@ public final class Jumps {
         Vec3 at = new Vec3(ground.getX() + 0.5, y, ground.getZ() + 0.5);
 
         // Pay, save the record, make the new body, move everyone, and seat them again in a moment.
-        ShipRecord r = rec.get().withFuel(rec.get().fuel() - (viaFold ? 0 : PlanetRules.fuel(target, planet)));
+        ShipRecord r = rec.get().withFuel(rec.get().fuel() - (viaFold ? 0 : cost));
         List<Entity> riders = new ArrayList<>(ship.getPassengers());
         List<Integer> seats = new ArrayList<>();
         for (Entity e : riders) seats.add(ship.seatOf(e));
@@ -187,7 +198,9 @@ public final class Jumps {
             else Planets.setBeacon(p, to, ground);
             p.awardRecipesByKey(List.of(Outposts.KIT_RECIPE)); // a first landing teaches the Outpost Kit
             for (Entity e : riders) if (e instanceof ServerPlayer sp) firstLanding(sp, target, planet);
+            Galaxies.chartStar(p, riders, Galaxies.galaxy(server).role(planet.starRole()));
         }
+        Galaxies.leaveOrbit(p);
         shown.get().remove(p.getUUID());
         arrived(p, to, at, planet);
         if (planet != null) Voids.landed(p, to, target, planet, ground);

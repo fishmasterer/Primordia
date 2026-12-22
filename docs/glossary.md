@@ -17,7 +17,7 @@ Source: the cohesion design, https://claude.ai/artifact/KTAyCU5TWdoUDxrmPphxdT.
 | `creature` | Creature | On crawling ashore, or on hatching at a Nest. |
 | `tribe` | Tribe | When the player places a Totem after finishing Creature. |
 | `civilization` | Civilization | When the chief places a Town Hall after finishing Tribe. |
-| `voyage` | Voyage | Starts when a town member places the Launch Pad, crafted from the Star Core. First release: your ship flies over your own world; the star chart and planets come next. |
+| `voyage` | Voyage | Starts when a town member places the Launch Pad, crafted from the Star Core. Your ship flies over your own world, and the galaxy map takes it to the planets and stars. |
 
 Write a stage name with a capital letter when it means the stage ("the Tribe stage"), and in lower case when it
 means the thing ("your tribe").
@@ -108,6 +108,12 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Part family | A planet's own parts (Hush: Lithic, Selke: Abyssal, Scald: Scoria, Brumal: Mammoth, Verdance: Mycel, Loft: Aerial; Fallow has none), sampled from its apex | set |
 | Apex (of a planet) | The one great creature that guards a planet's Waymark; defeated or calmed like the home world's apex | boss, alpha |
 | Waymark | The structure on each planet you take a mark from; 5 marks open the last jump, or every mark there is while fewer than 5 planets have one (name is a placeholder) | beacon, monument |
+| Galaxy map | The screen that opens above the clouds: the galaxy, and one star's planets. Its two moves are **hop** (to a star) and **jump** (down to a planet) | star chart (old word), starmap |
+| Star | One light on the galaxy map, with 0 to 4 planets; worked out from the world seed | system, sun |
+| Home Cluster | Your home star and its two nearest neighbours, where the planets you can land on are | home system, sector |
+| Seen, charted | A seen star is in range of one your team has been to: dim, with no name. A charted one your team has hopped to; the first pilot there is credited to everyone | discovered, explored, scanned |
+| In orbit | Where a hop leaves you until you jump down or fly back below the clouds | docked, parked |
+| Drive level | 1 to 5: how far a drive hops. It was called a ring before 0.27.0, and still is in saved ids | ring, tier |
 | Spice | One of seven trade goods, one grown on each planet (Moonsalt, Brinepearl, Emberpepper, Frostclove, Glowmace, Skyanise, Dustroot); sold by the lot of 4 (names are placeholders) | resource, cargo |
 | Trade Post | The pavilion near a planet's landing zone where an empire's envoy buys and sells spice | market, shop, station |
 | Empire | One of the rival spacefaring peoples (the Vashti Exchange, the Korrund Ascendancy, the Lumen Choir, the Tessellate); each runs Trade Posts and has a standing with your town (names are placeholders) | faction, alien race |
@@ -115,7 +121,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | War party | The group an empire you are at war with sends to meet you on a planet where it has a post | raid, squad |
 | The Gloam | The hostile half-machine empire round the Kiln, at war with everyone (name is a placeholder) | the enemy, the swarm |
 | Cordon | The Gloam's guard at the Kiln's hearth; the hearth can't be used while one of them stands | blockade, gate |
-| Kiln | The dying star forge at the centre of the Star Chart, Voyage's last place. Its hearth is used to rekindle it (name is a placeholder) | sun, core |
+| Kiln | The dying star forge at the centre of the galaxy map, Voyage's last place. Its hearth is used to rekindle it (name is a placeholder) | sun, core |
 | Keeper | The Kiln's apex. It asks for Glow, Dance, Flare and Call in turn (name is a placeholder) | boss, guardian |
 | Starseed | Voyage's reward: used by water on any world, it starts a new generation there. Never used up (name is a placeholder) | seed, new game |
 | Kiln Fire | A block of the Kiln's fire, given for rekindling; it burns on the forge's pillars | sun block |

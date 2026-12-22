@@ -512,12 +512,14 @@ public final class Voids {
     public static final List<String[]> HELP = List.of(
             new String[]{"space ready", "finish Civilization, place your Launch Pad here and build a Dart with a full tank"},
             new String[]{"space fuel <n>", "set your ship's fuel"},
-            new String[]{"space unlock", "unlock the ring 2 and 3 drives, the Ward shield and the Hauler finds"},
+            new String[]{"space unlock", "unlock the level 2 and 3 drives, the Ward shield and the Hauler finds"},
             new String[]{"space waymarks", "give your town every planet's Waymark mark (opens the Kiln)"},
             new String[]{"space tp <planet|home>", "fly there now (your ship comes too if you pilot it)"},
             new String[]{"space corsairs [n]", "Corsairs attack you now"},
             new String[]{"space event <derelict|meteor_shower|ion_storm|fold>", "start an event where you are"},
-            new String[]{"space chart", "open the star chart (pilot your ship first)"},
+            new String[]{"space chart", "open the galaxy map (pilot your ship first)"},
+            new String[]{"space galaxy info", "the galaxy's size, where you are in it and what your team has charted"},
+            new String[]{"space galaxy reveal [radius]", "chart every star this far round you (default 60; no DNA, no credit)"},
             new String[]{"space help", "this list"});
 
     static void commands(RegisterCommandsEvent e) {
@@ -624,7 +626,7 @@ public final class Voids {
         d.ship(p.getUUID()).ifPresent(r -> d.putShip(r.withFuel(r.stats().tank())));
         BlockPos at = pad;
         return ok(src, "Ready for space: your Launch Pad is at " + at.getX() + " " + at.getY() + " " + at.getZ()
-                + " with a Dart on it and a full tank. Step in, climb above y " + PlanetRules.CHART_ALTITUDE + " for the star chart.");
+                + " with a Dart on it and a full tank. Step in, climb above y " + PlanetRules.CHART_ALTITUDE + " for the galaxy map.");
     }
 
     /** Goes to a planet (or home) now: as a jump if you pilot your ship, else on foot to the landing zone. */
