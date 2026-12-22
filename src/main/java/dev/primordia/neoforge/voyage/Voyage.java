@@ -129,8 +129,10 @@ public final class Voyage {
 
     public static void register(IEventBus modBus) {
         Decks.register();
+        DockPanel.register();
         Voids.register(modBus);
         Hulks.register(modBus);
+        Hunts.register(modBus);
         Interiors.register(modBus);
         ShipTools.register();
         Empires.register(modBus);
@@ -144,6 +146,7 @@ public final class Voyage {
         Climates.register();
         ClimateTools.register();
         Kiln.register();
+        Tinting.register();
         TerraChunks.register(modBus);
         ColonyThreats.register();
         Sicknesses.register();
@@ -158,11 +161,16 @@ public final class Voyage {
         PlanetLife.register();
         Deeds.register(modBus);
         dev.primordia.neoforge.money.Money.register(modBus);
+        // Whoever is in a seat has the ship's air, wherever it is.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingBreatheEvent e) -> {
+            if (e.getEntity().getVehicle() instanceof ShipEntity) e.setCanBreathe(true);
+        });
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(SHIP.get(), ShipEntity.createAttributes().build()));
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
                 e.accept(LAUNCH_PAD_ITEM.get());
                 e.accept(Decks.PLATE_ITEM.get());
+                e.accept(DockPanel.ITEM.get());
                 e.accept(Outposts.KIT.get());
                 for (var d : java.util.List.of(Terraform.AIR_PUMP_ITEM, Terraform.AIR_VENT_ITEM, Terraform.HEATER_ITEM, Terraform.COOLER_ITEM)) e.accept(d.get());
             }
@@ -339,6 +347,7 @@ public final class Voyage {
         level.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 40, 1.5, 0.6, 1.5, 0.05);
         if (!entered) Notify.bar(p, Notify.Tone.NEWS, "voyage.pad.placed", t.name());
         Decks.gift(p, level, pos);
+        DockPanel.gift(p, level, pos);
     }
 
     /** The pad was broken: the town has none until one is placed again. Ships stay. */
@@ -360,17 +369,31 @@ public final class Voyage {
     }
 
     /** The goal tracker in Voyage, and for a town member who has finished Civilization and not yet placed the pad. */
-    public static java.util.List<dev.primordia.core.progress.CreatureGoals.Goal> goals(ServerPlayer p) {
-        java.util.List<dev.primordia.core.progress.CreatureGoals.Goal> out = new java.util.ArrayList<>();
+    /** What the Voyage guide needs to know about a player and their team. */
+    public static dev.primordia.core.voyage.VoyageGuide.State guideState(ServerPlayer p) {
         boolean pad = town(p).map(t -> Data.get(p.server).pad(t.id()).isPresent()).orElse(false);
-        if (!pad) {
-            out.add(new dev.primordia.core.progress.CreatureGoals.Goal("Craft a Launch Pad from your Star Core and place it in your town", 0, 1));
-            return out;
-        }
-        Optional<ShipRecord> ship = Data.get(p.server).ship(p.getUUID());
-        if (ship.isEmpty() || ship.get().body() == null)
-            out.add(new dev.primordia.core.progress.CreatureGoals.Goal("Make your ship at the Launch Pad", 0, 1));
-        else out.add(new dev.primordia.core.progress.CreatureGoals.Goal("Take the helm and fly over the lands you won", 1, 1));
+        boolean ship = Data.get(p.server).ship(p.getUUID()).map(r -> r.body() != null).orElse(false);
+        boolean done = dev.primordia.neoforge.data.Evolution.get(p).stages().completed().contains(Stage.VOYAGE);
+        return new dev.primordia.core.voyage.VoyageGuide.State(pad, ship,
+                Deeds.teamCount(p, dev.primordia.api.event.DeedEvent.PLANET_LANDED),
+                Deeds.teamCount(p, dev.primordia.api.event.DeedEvent.SPECIES_SURVEYED),
+                Deeds.teamCount(p, dev.primordia.api.event.DeedEvent.COLONY_FOUNDED),
+                Deeds.teamCount(p, dev.primordia.api.event.DeedEvent.EMPIRE_MET),
+                Deeds.teamCount(p, dev.primordia.api.event.DeedEvent.SPICE_SOLD),
+                Deeds.teamCount(p, dev.primordia.api.event.DeedEvent.JOB_DONE),
+                Deeds.teamCount(p, dev.primordia.api.event.DeedEvent.STAR_CHARTED),
+                PlanetLife.waymarks(p), PlanetLife.kilnNeeds(), done);
+    }
+
+    /** The Voyage stage's pinned line: the Waymarks' marks, then the Kiln. */
+    public static Optional<dev.primordia.core.progress.CreatureGoals.Goal> stageGoal(ServerPlayer p) {
+        return dev.primordia.core.voyage.VoyageGuide.stageGoal(guideState(p));
+    }
+
+    public static java.util.List<dev.primordia.core.progress.CreatureGoals.Goal> goals(ServerPlayer p) {
+        // Off a planet with life: the stage's road (VoyageGuide), counted for the whole team.
+        java.util.List<dev.primordia.core.progress.CreatureGoals.Goal> out = new java.util.ArrayList<>(
+                dev.primordia.core.voyage.VoyageGuide.steps(guideState(p)));
         // On a planet with life, the tracker walks through its firsts: survey, the apex, the Waymark.
         Planets.entryAt(p.level()).filter(e -> !e.getValue().life().isNone()).ifPresent(e -> {
             out.clear();
@@ -422,6 +445,7 @@ public final class Voyage {
         }
         Data d = Data.get(p.server);
         Decks.gift(p, level, pos);
+        DockPanel.gift(p, level, pos);
         Outposts.unloadDepot(level, t.get().id(), pos, p);
         if (DryDock.open(p, p.getUUID())) return;
         Optional<ShipRecord> rec = d.ship(p.getUUID());
@@ -743,7 +767,21 @@ public final class Voyage {
         ship.syncLoad(Specimens.used(ship));
         fittings(level, ship);
         Outposts.shipSecond(level, ship);
-        if (ship.getHealth() < ship.getMaxHealth() && ship.onGround() && level.getGameTime() % 100 == 0) ship.heal(1);
+        if (ship.getHealth() < ship.getMaxHealth()) {
+            if (ShipTools.atPort(level, ship)) mend(ship);
+            else if (ship.onGround() && level.getGameTime() % 100 == 0) ship.heal(1);
+        }
+    }
+
+    /** A dock mends a ship, a second's worth, and says so at the start and at the end. */
+    private static void mend(ShipEntity ship) {
+        boolean first = !ship.mending;
+        ship.mending = true;
+        ship.heal((float) (ship.getMaxHealth() * ShipRules.DOCK_MENDS));
+        boolean whole = ship.getHealth() >= ship.getMaxHealth();
+        if (whole) ship.mending = false;
+        if ((first || whole) && ship.getServer().getPlayerList().getPlayer(ship.owner()) instanceof ServerPlayer p && p.level() == ship.level() && p.distanceToSqr(ship) < 48 * 48)
+            Notify.bar(p, Notify.Tone.NEWS, whole ? "voyage.ship.mended" : "voyage.ship.mending", ship.design().name());
     }
 
     /** What the two mounts do, once a second. */
@@ -878,6 +916,10 @@ public final class Voyage {
         p.teleportTo(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 2.5); // whoever places it stands by it
         padPlaced(p, level, pos);
         return Optional.empty();
+    }
+
+    public static void forTestsSecond(ServerLevel level, ShipEntity ship) {
+        secondTick(level, ship);
     }
 
     public static void forTestsUsePad(ServerPlayer p, ServerLevel level, BlockPos pos) {

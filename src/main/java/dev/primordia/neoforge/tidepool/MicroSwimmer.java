@@ -109,14 +109,33 @@ public class MicroSwimmer extends CreatureEntity {
         if (hp != null) hp.setBaseValue(k.health);
         var atk = getAttribute(Attributes.ATTACK_DAMAGE);
         if (atk != null) atk.setBaseValue(k.attack);
+        // It acts by the parts it wears, as Spore's parts-based cells do: a datapack that gives one a spark gland makes it zap.
+        zaps = dev.primordia.core.tidepool.TidePoolLife.has(g, dev.primordia.core.tidepool.SwimParts.SPARK);
+        inks = dev.primordia.core.tidepool.TidePoolLife.has(g, dev.primordia.core.tidepool.SwimParts.INK);
+        spiked = dev.primordia.core.tidepool.TidePoolLife.has(g, "primordia:spikes_back");
+        boolean cilia = dev.primordia.core.tidepool.TidePoolLife.has(g, dev.primordia.core.tidepool.SwimParts.CILIA);
+        if (cilia) this.moveControl = new SmoothSwimmingMoveControl(this, 85, 40, 0.06f, 0.1f, true);
         var speed = getAttribute(Attributes.MOVEMENT_SPEED);
-        if (speed != null) speed.setBaseValue(speed(k));
+        if (speed != null) speed.setBaseValue(speed(k) * (1 + dev.primordia.core.tidepool.SwimParts.swimSpeed(g)));
         // A Lurkjaw only notices what passes close; everything else looks around the usual distance.
         var follow = getAttribute(Attributes.FOLLOW_RANGE);
-        if (follow != null) follow.setBaseValue(k.role == MicroSwimmers.Role.AMBUSH ? LURK_RANGE : 16);
+        if (follow != null) follow.setBaseValue(k.role == MicroSwimmers.Role.AMBUSH ? LURK_RANGE : k.role == MicroSwimmers.Role.SEEKER ? 32 : 16);
+        sleepOffset = getRandom().nextInt(4000);
         setHealth(getMaxHealth());
         refreshDimensions();
     }
+
+    /** For the Old One only: its fight ({@link OldOne}). */
+    OldOne boss;
+
+    /** The Old One's fight, or null for any other swimmer. */
+    public OldOne boss() {
+        return boss;
+    }
+
+    /** What its parts let it do (see setGenome). */
+    private boolean zaps, inks, spiked;
+    private int zapReady, inkReady;
 
     /** The scale of its kind's size, before a Bloatfin swells. */
     private double baseScale = 1;
@@ -137,6 +156,12 @@ public class MicroSwimmer extends CreatureEntity {
             case LEECHLING -> 1.0;
             case SPITFRY -> 0.6;
             case BLOATFIN -> 0.3;
+            case DRIFTJAW -> 0.45;
+            case LINKWORM, LINK_SEGMENT -> 0.55;
+            case POPBLADDER, PEBBLESHELL -> 0.2;
+            case NIPPER -> 1.1;
+            case SEEPLING -> 0.6;
+            case OLD_ONE -> 0.5;
         };
     }
 
@@ -167,6 +192,16 @@ public class MicroSwimmer extends CreatureEntity {
     public void aiStep() {
         super.aiStep();
         if (level().isClientSide) return;
+        if (kind() == Kind.OLD_ONE) {
+            // Only OldOne.spawn makes a real one (with its pool). Micro-swimmers are never saved, but one that lost its
+            // fight state some other way is not kept: a boss that forgot its pool could be beaten without the rest.
+            if (boss == null) {
+                discard();
+                return;
+            }
+            boss.tick();
+            return;
+        }
         if (isMate()) {
             // Waits where it is, bobbing a little, and calls now and then so it can be found by ear. After a while it
             // swims to its caller instead, so a call never becomes a search.
@@ -191,7 +226,29 @@ public class MicroSwimmer extends CreatureEntity {
             Leeches.ride(this);
             return;
         }
+        if (k == Kind.LINK_SEGMENT) {
+            followLeader();
+            return;
+        }
         if (k == Kind.BLOATFIN) puffTick();
+        if (isAsleep()) {
+            // Spore's sleeper: it dozes on the bottom, and only a loud thing nearby, or a bite, wakes it early.
+            if (getTarget() != null) setTarget(null);
+            getNavigation().stop();
+            setDeltaMovement(getDeltaMovement().add(0, -0.004, 0));
+            if (tickCount % 30 == 0 && level() instanceof net.minecraft.server.level.ServerLevel sl)
+                sl.sendParticles(net.minecraft.core.particles.ParticleTypes.BUBBLE, getX(), getY() + getBbHeight(), getZ(), 1, 0.02, 0.02, 0.02, 0.01);
+            return;
+        }
+        if (k == Kind.PEBBLESHELL) pebbleTick();
+        if (k == Kind.SEEPLING && tickCount < leakUntil && tickCount % 10 == 0 && level() instanceof net.minecraft.server.level.ServerLevel sl)
+            DriftFood.spawn(sl, position().add(0, getBbHeight() / 2, 0), true).setLife(dev.primordia.core.tidepool.TidePoolLife.LEAK_MORSEL_LIFE);
+        if (k == Kind.LINKWORM && tickCount % 20 == 0) linkwormSpeed();
+        if (zaps && tickCount >= zapReady && getTarget() instanceof ServerPlayer zt && TidePool.isSpawnling(zt) && distanceTo(zt) < 1.2) wildZap(zt);
+        if (k == Kind.NIPPER && isWary() && lastNipped != null && tickCount < nipFleeUntil) {
+            Vec3 away = position().subtract(lastNipped);
+            if (away.lengthSqr() > 1e-6) setDeltaMovement(away.normalize().scale(0.12));
+        }
         if (isStunned()) {
             // Zapped or shaken off: it hangs in the water, twitching, sparks crawling over it.
             setDeltaMovement(getDeltaMovement().scale(0.5));
@@ -225,7 +282,13 @@ public class MicroSwimmer extends CreatureEntity {
         if (k.weedHunter() && getTarget() == null && tickCount % 40 == 0 && home != null && position().distanceTo(Vec3.atCenterOf(home)) > HOME_RANGE)
             getNavigation().moveTo(home.getX() + 0.5, home.getY() + 0.5, home.getZ() + 0.5, 1.0);
         if (!isInWater()) return;
-        if (k.role == MicroSwimmers.Role.DRIFTER) {
+        if (k.role == MicroSwimmers.Role.BALLOON) {
+            // A Popbladder bobs along like a bell, but has no sting.
+            if (tickCount % 50 == 49) setDeltaMovement(getDeltaMovement().add(0, 0.02, 0));
+            else setDeltaMovement(getDeltaMovement().add(0, -0.001, 0));
+        } else if (k.role == MicroSwimmers.Role.POOL_BALL) {
+            setDeltaMovement(getDeltaMovement().add(0, -0.003, 0));
+        } else if (k.role == MicroSwimmers.Role.DRIFTER) {
             // A bell pulses upward now and then and sinks slowly in between; it stings whatever brushes it.
             if (tickCount % 10 == 0) sting();
             if (tickCount % 40 == 39) setDeltaMovement(getDeltaMovement().add(0, 0.03, 0));
@@ -280,14 +343,16 @@ public class MicroSwimmer extends CreatureEntity {
         goalSelector.addGoal(4, new RandomSwimmingGoal(this, 1.0, 20) {
             @Override
             public boolean canUse() {
-                return kind().role != MicroSwimmers.Role.AMBUSH && super.canUse();
+                var r = kind().role;
+                return r != MicroSwimmers.Role.AMBUSH && r != MicroSwimmers.Role.POOL_BALL && r != MicroSwimmers.Role.BALLOON
+                        && !(boss != null && boss.fighting()) && super.canUse();
             }
         });
         // One target list, nearest first: a hunter goes for whatever is closest, you or a fish, so the pool is a food
         // web and not a queue for the player. A hunter that has just eaten leaves fish alone for a while.
         targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, net.minecraft.world.entity.LivingEntity.class, 10, true, false,
                 e -> e instanceof Player p ? TidePool.isSpawnling(p) && kind().chases(TidePool.data(p).step(), TidePool.seenStep(p)) && !isWary() && !isChoking()
-                        && !isStunned() && sees(p) && (kind() != Kind.LEECHLING || Leeches.mayLatch(p))
+                        && !isStunned() && !isAsleep() && sees(p) && (kind() != Kind.LEECHLING || Leeches.mayLatch(p))
                         : e instanceof MicroSwimmer m && !m.isMate() && preys(m.kind()) && !isFed() && (kind().weedHunter() || !m.inWeeds())));
     }
 
@@ -344,6 +409,7 @@ public class MicroSwimmer extends CreatureEntity {
 
     /** Zapped (or a Leechling shaken off): it can't move or bite for {@code ticks}, and won't chase a Spawnling for a while after. */
     public void stun(int ticks) {
+        if (kind() == Kind.OLD_ONE) return;
         stunUntil = Math.max(stunUntil, tickCount + ticks);
         wary(ticks + dev.primordia.core.tidepool.TidePoolLife.FEAR_TICKS);
         getNavigation().stop();
@@ -447,11 +513,35 @@ public class MicroSwimmer extends CreatureEntity {
     @Override
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
         // A swollen Bloatfin can't be bitten: wait for it to shrink.
-        if (isPuffed() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+        boolean bypass = source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY);
+        // The Old One takes only a step 4 Spawnling's bite on its open weak spot (OldOne).
+        if (kind() == Kind.OLD_ONE && !bypass && !level().isClientSide) return boss != null && boss.hurt(source, amount);
+        if (isPuffed() && !bypass) return false;
+        Kind k0 = kind();
+        if (!bypass && !level().isClientSide) {
+            // A Pebbleshell can't be hurt: a bite knocks it away instead.
+            if (k0 == Kind.PEBBLESHELL) {
+                if (source.getEntity() instanceof ServerPlayer kp && TidePool.isSpawnling(kp)) knock(kp);
+                return false;
+            }
+            // A Linkworm can only be bitten at its last segment (the head once the chain is gone).
+            if ((k0 == Kind.LINK_SEGMENT || k0 == Kind.LINKWORM) && !dev.primordia.core.tidepool.TidePoolLife.linkBitable(follower() != null)) return false;
+            // A Seepling survives a Spawnling's bite and leaks meat as it flees.
+            if (k0 == Kind.SEEPLING && source.getEntity() instanceof ServerPlayer && getHealth() > 1) {
+                amount = getHealth() - dev.primordia.core.tidepool.TidePoolLife.seepAfterBite(getHealth(), amount);
+                leakUntil = tickCount + dev.primordia.core.tidepool.TidePoolLife.LEAK_TICKS;
+            }
+            if (isAsleep()) wake();
+        }
         boolean hurt = super.hurt(source, amount);
         if (hurt && kind() == Kind.BLOATFIN) hurtSincePuff = true;
         // A friend biting a Leechling off your back knocks it loose.
         if (hurt && isLatched()) Leeches.letGo(this, true);
+        if (hurt && !level().isClientSide && source.getEntity() instanceof ServerPlayer bp && TidePool.isSpawnling(bp)) {
+            // Parts-based: back spikes prick a Spawnling that bites from above (from below or the front is clean), an ink sac puffs a cloud that blinds it a moment.
+            if (source.getDirectEntity() == bp) prick(bp);
+            if (inks && tickCount >= inkReady) wildInk();
+        }
         // A bitten Glimmerfry that lives darts away from whatever bit it, so a school has to be chased down.
         if (hurt && isAlive() && !level().isClientSide && dev.primordia.core.tidepool.SwimHunting.darts(kind()) && source.getEntity() != null) {
             Vec3 away = position().subtract(source.getEntity().position());
@@ -460,6 +550,18 @@ public class MicroSwimmer extends CreatureEntity {
             hurtMarked = true;
         }
         return hurt;
+    }
+
+    /** Its back spikes prick a biter that came at it from above; returns whether they did (a bite from below or the front is clean). */
+    public boolean prick(Player biter) {
+        if (!spiked || !dev.primordia.core.tidepool.TidePoolLife.spikesPrick(biter.getY() + biter.getBbHeight() / 2, getY() + getBbHeight() / 2)) return false;
+        biter.hurt(damageSources().source(net.minecraft.world.damagesource.DamageTypes.THORNS), dev.primordia.core.tidepool.TidePoolLife.WILD_SPIKE);
+        return true;
+    }
+
+    /** A hit that has passed the Old One's own rules. */
+    boolean hurtAsSwimmer(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        return super.hurt(source, amount);
     }
 
     /** Ticks a fed hunter leaves other micro-swimmers alone. */
@@ -479,7 +581,8 @@ public class MicroSwimmer extends CreatureEntity {
     /** Whether this kind attacks at all (hunters, ambushers and the apex). */
     boolean chaser() {
         var r = kind().role;
-        return r == MicroSwimmers.Role.HUNTER || r == MicroSwimmers.Role.APEX || r == MicroSwimmers.Role.PARASITE;
+        return r == MicroSwimmers.Role.HUNTER || r == MicroSwimmers.Role.APEX || r == MicroSwimmers.Role.PARASITE
+                || r == MicroSwimmers.Role.SEEKER || r == MicroSwimmers.Role.MOSQUITO || kind() == Kind.LINKWORM;
     }
 
     /** What this kind eats among the other micro-swimmers. */
@@ -487,9 +590,11 @@ public class MicroSwimmer extends CreatureEntity {
         return switch (kind()) {
             case HUNTER -> other == Kind.GRAZER;
             case LURKJAW -> other == Kind.GRAZER || other == Kind.HUNTER || other == Kind.SHELLMITE;
-            case GULPER -> other != Kind.GULPER && other != Kind.STINGBELL && other != Kind.BLOATFIN;
+            case GULPER -> other != Kind.GULPER && other != Kind.STINGBELL && other != Kind.BLOATFIN && other != Kind.OLD_ONE;
             case KELPCOIL -> other == Kind.GRAZER || other == Kind.HUNTER || other == Kind.SHELLMITE || other == Kind.RINGFIN || other == Kind.SPITFRY;
             case RINGFIN -> other == Kind.GRAZER;
+            case DRIFTJAW -> other == Kind.GRAZER || other == Kind.SEEPLING;
+            case LINKWORM -> other == Kind.GRAZER || other == Kind.HUNTER || other == Kind.NIPPER || other == Kind.SEEPLING;
             default -> false;
         };
     }
@@ -504,7 +609,195 @@ public class MicroSwimmer extends CreatureEntity {
         }
         // A Leechling doesn't bite: it latches on.
         if (kind() == Kind.LEECHLING) return target instanceof ServerPlayer sp && Leeches.latch(this, sp);
-        return super.doHurtTarget(target);
+        boolean bit = super.doHurtTarget(target);
+        // A Nipper bites once and flees for a while, then comes back.
+        if (bit && kind() == Kind.NIPPER) {
+            lastNipped = target.position();
+            nipFleeUntil = tickCount + dev.primordia.core.tidepool.TidePoolLife.NIP_FLEE_TICKS;
+            wary(dev.primordia.core.tidepool.TidePoolLife.NIP_FLEE_TICKS);
+        }
+        return bit;
+    }
+
+    // ---- Spore's full roster (brief O, part 2) -----------------------------------------------------------------
+
+    /** Random start in its sleep cycle, and the tick a loud thing woke it until. */
+    private int sleepOffset, wokeUntil;
+
+    /** Whether it is dozing (Lurkjaws, by their kind's cycle). */
+    public boolean isAsleep() {
+        var mind = kind().mind();
+        return mind.sleeps() && tickCount >= wokeUntil && mind.asleepAt(tickCount + sleepOffset);
+    }
+
+    /** Woken early: it stays awake for a whole awake stretch. */
+    public void wake() {
+        wokeUntil = tickCount + Math.max(1, kind().mind().awakeTicks());
+    }
+
+    /** Puts it to sleep now (tests). */
+    public void sleepNow() {
+        var mind = kind().mind();
+        wokeUntil = 0;
+        sleepOffset = mind.awakeTicks() - tickCount % (mind.awakeTicks() + mind.asleepTicks());
+    }
+
+    /** A loud thing (a zap, a Popbladder bursting) wakes every sleeper within {@code range} blocks. */
+    public static void wakeNear(net.minecraft.world.level.Level level, Vec3 at, double range) {
+        for (MicroSwimmer m : level.getEntitiesOfClass(MicroSwimmer.class, new net.minecraft.world.phys.AABB(at, at).inflate(range), MicroSwimmer::isAsleep))
+            m.wake();
+    }
+
+    /** A Seepling leaks until this tick. */
+    private int leakUntil;
+    /** A Nipper flees from where it last bit until this tick. */
+    private int nipFleeUntil;
+    private Vec3 lastNipped;
+
+    /** A swimmer wearing a spark gland zaps a Spawnling it is on: half a heart and a short stun. */
+    private void wildZap(ServerPlayer p) {
+        zapReady = tickCount + dev.primordia.core.tidepool.TidePoolLife.SPARK_RECHARGE;
+        p.hurt(damageSources().mobAttack(this), dev.primordia.core.tidepool.TidePoolLife.WILD_ZAP);
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, dev.primordia.core.tidepool.TidePoolLife.WILD_ZAP_STUN, 3));
+        if (level() instanceof net.minecraft.server.level.ServerLevel sl)
+            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, getX(), getY() + getBbHeight() / 2, getZ(), 10, 0.3, 0.2, 0.3, 0.2);
+        level().playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.COPPER_BULB_TURN_ON, net.minecraft.sounds.SoundSource.HOSTILE, 0.5f, 1.8f);
+        wakeNear(level(), position(), 8);
+    }
+
+    /** A swimmer wearing an ink sac puffs ink when bitten: Spawnlings close by lose sight for a moment. */
+    private void wildInk() {
+        inkReady = tickCount + dev.primordia.core.tidepool.TidePoolLife.INK_RECHARGE;
+        if (level() instanceof net.minecraft.server.level.ServerLevel sl) {
+            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.SQUID_INK, getX(), getY() + getBbHeight() / 2, getZ(), 20, 0.4, 0.3, 0.4, 0.03);
+            for (ServerPlayer p : sl.getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(dev.primordia.core.tidepool.TidePoolLife.INK_RADIUS + 0.5), TidePool::isSpawnling))
+                p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.BLINDNESS, 40, 0));
+        }
+        level().playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.SQUID_SQUIRT, net.minecraft.sounds.SoundSource.NEUTRAL, 0.5f, 1.6f);
+    }
+
+    // The Pebbleshell: knocked, it flies and hurts what it hits.
+    private java.util.UUID knockedBy;
+    private int flyTicks;
+    private final java.util.Set<Integer> hitThisFlight = new java.util.HashSet<>();
+
+    /** A Spawnling swam into or bit the Pebbleshell: it flies off the way it was pushed. */
+    public void knock(ServerPlayer by) {
+        Vec3 dir = position().subtract(by.position());
+        if (dir.lengthSqr() < 1e-6) dir = by.getLookAngle();
+        setDeltaMovement(dir.normalize().scale(dev.primordia.core.tidepool.TidePoolLife.PEBBLE_SPEED));
+        hurtMarked = true;
+        knockedBy = by.getUUID();
+        flyTicks = dev.primordia.core.tidepool.TidePoolLife.PEBBLE_FLY_TICKS;
+        hitThisFlight.clear();
+        level().playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.STONE_HIT, net.minecraft.sounds.SoundSource.NEUTRAL, 0.5f, 1.6f);
+    }
+
+    public boolean isFlying() {
+        return flyTicks > 0;
+    }
+
+    private void pebbleTick() {
+        if (flyTicks <= 0) {
+            for (ServerPlayer p : level().getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(0.05), TidePool::isSpawnling)) {
+                knock(p);
+                return;
+            }
+            return;
+        }
+        flyTicks--;
+        ServerPlayer kicker = knockedBy == null ? null : level().getPlayerByUUID(knockedBy) instanceof ServerPlayer sp ? sp : null;
+        for (var e : level().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, getBoundingBox().inflate(0.05), e -> e != this && e != kicker)) {
+            if (!hitThisFlight.add(e.getId())) continue;
+            boolean swimmer = e instanceof MicroSwimmer m && !m.isMate() && m.kind() != Kind.PEBBLESHELL;
+            boolean player = e instanceof ServerPlayer o && TidePool.isSpawnling(o) && kicker != null
+                    && dev.primordia.core.tidepool.TidePoolLife.touchesPlayers(dev.primordia.neoforge.PrimordiaConfig.CREATURE_PVP.get()) && !dev.primordia.neoforge.team.Teams.allied(kicker, o);
+            if (!swimmer && !player) continue;
+            WaterPowers.hitAs(kicker, e, dev.primordia.core.tidepool.TidePoolLife.PEBBLE_DAMAGE);
+        }
+    }
+
+    // The Linkworm: a head and a chain of segments, each following the one before it.
+    private java.util.UUID leader;
+    private int chainStart;
+
+    /** Spawns a Linkworm: a head and {@code segments} segments trailing behind it. Returns the head first. */
+    public static List<MicroSwimmer> spawnLinkworm(ServerLevel level, Vec3 at, int segments) {
+        List<MicroSwimmer> out = new java.util.ArrayList<>();
+        MicroSwimmer head = create(level, at, Kind.LINKWORM);
+        head.chainStart = segments;
+        level.addFreshEntity(head);
+        out.add(head);
+        MicroSwimmer prev = head;
+        for (int i = 0; i < segments; i++) {
+            MicroSwimmer seg = create(level, at.add(0, 0, -(i + 1) * 0.2), Kind.LINK_SEGMENT);
+            seg.leader = prev.getUUID();
+            seg.setNoAi(true);
+            seg.noPhysics = true;
+            level.addFreshEntity(seg);
+            out.add(seg);
+            prev = seg;
+        }
+        return out;
+    }
+
+    /** The segment following this one, or null if this is the end of the chain. */
+    public MicroSwimmer follower() {
+        for (MicroSwimmer m : level().getEntitiesOfClass(MicroSwimmer.class, getBoundingBox().inflate(2), m -> m.kind() == Kind.LINK_SEGMENT && getUUID().equals(m.leader)))
+            return m;
+        return null;
+    }
+
+    private void followLeader() {
+        var e = level() instanceof ServerLevel sl && leader != null ? sl.getEntity(leader) : null;
+        if (!(e instanceof MicroSwimmer lead) || !lead.isAlive()) {
+            discard();
+            return;
+        }
+        Vec3 fwd = Vec3.directionFromRotation(0, lead.getYRot());
+        double gap = (lead.getBbWidth() + getBbWidth()) * 0.45;
+        Vec3 want = lead.position().subtract(fwd.scale(gap));
+        Vec3 next = position().add(want.subtract(position()).scale(0.5));
+        setDeltaMovement(Vec3.ZERO);
+        setPos(next.x, next.y, next.z);
+        Vec3 to = lead.position().subtract(position());
+        if (to.lengthSqr() > 1e-6) {
+            setYRot((float) Math.toDegrees(Math.atan2(-to.x, to.z)));
+            yBodyRot = getYRot();
+        }
+    }
+
+    /** Each segment bitten off makes the Linkworm faster. */
+    private void linkwormSpeed() {
+        int left = 0;
+        MicroSwimmer m = follower();
+        while (m != null && left < 12) {
+            left++;
+            m = m.follower();
+        }
+        int lost = Math.max(0, chainStart - left);
+        var speed = getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed != null) speed.setBaseValue(speed(Kind.LINKWORM) * dev.primordia.core.tidepool.TidePoolLife.linkSpeed(lost));
+    }
+
+    /** A Popbladder bursts when it dies: a shove, three plant bits, and a noise that wakes sleepers. */
+    @Override
+    public void die(net.minecraft.world.damagesource.DamageSource source) {
+        super.die(source);
+        if (kind() == Kind.OLD_ONE && boss != null && !level().isClientSide) boss.beaten();
+        if (kind() != Kind.POPBLADDER || !(level() instanceof ServerLevel sl)) return;
+        Vec3 c = position().add(0, getBbHeight() / 2, 0);
+        for (int i = 0; i < dev.primordia.core.tidepool.TidePoolLife.POP_MORSELS; i++)
+            DriftFood.spawn(sl, c.add(getRandom().nextDouble() * 0.4 - 0.2, getRandom().nextDouble() * 0.4 - 0.2, getRandom().nextDouble() * 0.4 - 0.2), false);
+        for (var e : sl.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, getBoundingBox().inflate(dev.primordia.core.tidepool.TidePoolLife.POP_PUSH),
+                e -> e != this && (e instanceof MicroSwimmer m && !m.isMate() || e instanceof Player p && TidePool.isSpawnling(p)))) {
+            Vec3 away = e.position().subtract(position());
+            e.setDeltaMovement(away.lengthSqr() < 1e-6 ? new Vec3(0, 0.2, 0) : away.normalize().scale(dev.primordia.core.tidepool.TidePoolLife.POP_PUSH * 0.2));
+            e.hurtMarked = true;
+        }
+        sl.sendParticles(net.minecraft.core.particles.ParticleTypes.BUBBLE_POP, c.x, c.y, c.z, 20, 0.3, 0.3, 0.3, 0.05);
+        sl.playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.PUFFER_FISH_BLOW_OUT, net.minecraft.sounds.SoundSource.NEUTRAL, 0.8f, 1.9f);
+        wakeNear(sl, c, 8);
     }
 
     /**
@@ -764,7 +1057,8 @@ public class MicroSwimmer extends CreatureEntity {
     public static void populate(ServerPlayer p) {
         ServerLevel level = p.serverLevel();
         int step = TidePool.data(p).step();
-        List<MicroSwimmer> near = level.getEntitiesOfClass(MicroSwimmer.class, p.getBoundingBox().inflate(24), m -> !m.isMate());
+        OldOne.maybeSend(p, step);
+        List<MicroSwimmer> near = level.getEntitiesOfClass(MicroSwimmer.class, p.getBoundingBox().inflate(24), m -> !m.isMate() && m.kind() != Kind.OLD_ONE);
         // Friends swimming together each keep their own share of life around them.
         // One cap for the stretch of water, not one each: friends swimming together share it plus half
         // (MicroSwimmers.areaCap), so a crowded pool is not a soup.
@@ -776,6 +1070,9 @@ public class MicroSwimmer extends CreatureEntity {
         final Kind rolled = kind;
         if (kind.role == MicroSwimmers.Role.APEX && level.getEntitiesOfClass(MicroSwimmer.class, p.getBoundingBox().inflate(48), m -> m.kind() == rolled).size() >= MicroSwimmers.MAX_APEX)
             kind = Kind.GRAZER;
+        // At most two pure hazards around one Spawnling, kept out of the hunters' share.
+        if (kind.hazard() && near.stream().filter(m -> m.kind().hazard()).count() >= MicroSwimmers.MAX_HAZARDS) kind = Kind.GRAZER;
+        if (kind == Kind.LINKWORM && near.size() + 1 + dev.primordia.core.tidepool.TidePoolLife.LINK_MIN > cap) kind = Kind.GRAZER;
         if (kind.weedHunter()) {
             // A Kelpcoil only ever starts in a weed bed; with none around, the water gets a Glimmerfry school instead.
             BlockPos bed = weedBed(level, p, rng);
@@ -801,7 +1098,7 @@ public class MicroSwimmer extends CreatureEntity {
                 b = BlockPos.containing(p.getX() + Math.cos(a) * d, p.getY() + rng.nextInt(5) - 2, p.getZ() + Math.sin(a) * d);
             }
             if (!water(level, b) || !water(level, b.above())) continue;
-            if (kind == Kind.SHELLMITE || kind == Kind.LURKJAW) {
+            if (kind == Kind.SHELLMITE || kind == Kind.LURKJAW || kind == Kind.PEBBLESHELL) {
                 // Bottom dwellers start on the seabed.
                 int down = 0;
                 while (down < 8 && water(level, b.below())) {
@@ -810,6 +1107,13 @@ public class MicroSwimmer extends CreatureEntity {
                 }
             }
             if (kind == Kind.GULPER && p.position().distanceTo(Vec3.atCenterOf(b)) < MicroSwimmers.SPAWN_MAX) continue;
+            if (kind == Kind.LINKWORM) {
+                // Head plus segments never pass the cap.
+                int segs = dev.primordia.core.tidepool.TidePoolLife.linkSegments(dev.primordia.core.tidepool.TidePoolLife.LINK_MIN
+                        + jr.nextInt(dev.primordia.core.tidepool.TidePoolLife.LINK_MAX - dev.primordia.core.tidepool.TidePoolLife.LINK_MIN + 1), cap - near.size() - 1);
+                if (segs > 0) spawnLinkworm(level, Vec3.atCenterOf(b), segs);
+                return;
+            }
             int group = Math.max(1, Math.min(MicroSwimmers.groupSize(kind, jr), cap - near.size()));
             for (int g = 0; g < group; g++) {
                 Vec3 at = Vec3.atCenterOf(b).add(rng.nextDouble() * 0.8 - 0.4, rng.nextDouble() * 0.4 - 0.2, rng.nextDouble() * 0.8 - 0.4);

@@ -59,6 +59,15 @@ public final class LairRing {
         return outward <= 0 ? move : new Vec3(move.x - off.x * outward, move.y, move.z - off.z * outward);
     }
 
+    /** {@code p}, or the nearest spot at least {@code margin} inside its ring and no lower than its floor. */
+    Vec3 inside(Vec3 p, double margin) {
+        if (!holds()) return p;
+        Vec3 m = middle(), off = p.subtract(m).multiply(1, 0, 1);
+        double most = Math.max(0, ring() - margin);
+        if (off.length() > most) off = off.normalize().scale(most);
+        return new Vec3(m.x + off.x, Math.max(p.y, m.y), m.z + off.z);
+    }
+
     /** Every server tick: with nobody left to fight in here, it walks back inside its ring. */
     void tick() {
         if (!Ticks.every(boss, BACK_TICKS) || !holds()) return;

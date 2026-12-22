@@ -2139,7 +2139,7 @@ public final class CoreTests {
             fair = false;
         }
         check("every found part costs 5-9 DNA per complexity point", fair);
-        check("all tier I parts together cost about 4,100 DNA (" + total + ")", total >= 3650 && total <= 4300); // brief O: spark gland, ink sac, sucker mouth; 0.15.0: spitter, padded legs and ears; 0.18.0: nine creature-variety parts; part redesign: 22 new parts; tide pool snout barb and jet fin; Nether: five fossil parts, two chest samples and Soul Howl. Tiers II and III are optional upgrades on top (PartTiers)
+        check("all tier I parts together cost about 4,100 DNA (" + total + ")", total >= 3650 && total <= 4400); // brief O: spark gland, ink sac, sucker mouth, cilia, the Old One's crest; 0.15.0: spitter, padded legs and ears; 0.18.0: nine creature-variety parts; part redesign: 22 new parts; tide pool snout barb and jet fin; Nether: five fossil parts, two chest samples and Soul Howl. Tiers II and III are optional upgrades on top (PartTiers)
         double body = 100 * ratioSum / Math.max(1, found);
         check("a full 100-complexity body of found parts costs 500-700 DNA (" + (int) body + ")", body >= 500 && body <= 700);
         // Levels by lifetime DNA: level 2 near 45 minutes, 3 near 2 hours, 4 near 4.5 hours, 5 near 8 hours.
@@ -3635,5 +3635,25 @@ public final class CoreTests {
         check("arenas: the fight reaches six blocks past the ring", !dev.primordia.core.companion.ArenaRules.outside(20, 0, r)
                 && dev.primordia.core.companion.ArenaRules.outside(20.1, 0, r) && dev.primordia.core.companion.ArenaRules.outside(15, 15, r)
                 && dev.primordia.core.companion.ArenaRules.outside(13.5, 0, 7));
+        int bars = 0, archs = 0, steepest = 0;
+        boolean turned = true, wet = true;
+        for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
+            int depth = dev.primordia.core.companion.ArenaRules.depth(x, z);
+            boolean bar = dev.primordia.core.companion.ArenaRules.sandbar(x, z);
+            var arch = dev.primordia.core.companion.ArenaRules.arch(x, z);
+            if (bar) bars++;
+            if (arch != dev.primordia.core.companion.ArenaRules.Arch.NONE) archs++;
+            turned &= depth == dev.primordia.core.companion.ArenaRules.depth(-z, x) && arch == dev.primordia.core.companion.ArenaRules.arch(-z, x);
+            for (int[] by : new int[][]{{1, 0}, {0, 1}, {-1, 0}, {0, -1}}) {
+                int beside = dev.primordia.core.companion.ArenaRules.depth(x + by[0], z + by[1]);
+                if (x * x + z * z > 0 && (x + by[0] != 0 || z + by[1] != 0) && !bar && !dev.primordia.core.companion.ArenaRules.sandbar(x + by[0], z + by[1])) steepest = Math.max(steepest, Math.abs(depth - beside));
+                if (bar && !dev.primordia.core.companion.ArenaRules.sandbar(x + by[0], z + by[1])) wet &= beside > 0;
+            }
+        }
+        check("arenas: a tide pool has a sandbar in each quarter with water all round it", bars == 36 && wet);
+        check("arenas: a pool's bed goes down a block at a time, so nothing is shut in it", steepest == 1);
+        check("arenas: an arch in each quarter of a sky shelf, the same turned", archs == 4 * 16 && turned);
+        check("arenas: a ledge lies three below an edge, or a stair down to it", dev.primordia.core.companion.ArenaRules.ledgeBelow(1, false) == 3
+                && dev.primordia.core.companion.ArenaRules.ledgeBelow(1, true) == 1 && dev.primordia.core.companion.ArenaRules.ledgeBelow(4, true) == 3);
     }
 }

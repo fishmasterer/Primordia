@@ -274,10 +274,10 @@ public final class SpaceJobGameTests {
             RuntimePlanets.make(server, recipe);
             Jobs.forTestsPut(server, r.town.id(), EMPIRE, new EmpireJob(EmpireJob.Kind.TERRAFORM, id, 2, 40, 8));
             EmpireJob job = Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0);
-            helper.assertTrue(Jobs.forTestsProgress(r.p, r.town.id(), job) == 0 && !Empires.act(r.p, place(server), "job", "0", false), "Not before it is raised");
+            helper.assertTrue(Jobs.forTestsProgress(r.p, r.town.id(), EMPIRE).get(0) == 0 && !Empires.act(r.p, place(server), "job", "0", false), "Not before it is raised");
             Climates.forTestsSet(server, id, 50, 50, 0);
-            helper.assertTrue(Jobs.forTestsProgress(r.p, r.town.id(), job) == 1 && !Empires.act(r.p, place(server), "job", "0", false),
-                    "The climate there is the first step: " + Jobs.forTestsProgress(r.p, r.town.id(), job));
+            helper.assertTrue(Jobs.forTestsProgress(r.p, r.town.id(), EMPIRE).get(0) == 1 && !Empires.act(r.p, place(server), "job", "0", false),
+                    "The climate there is the first step: " + Jobs.forTestsProgress(r.p, r.town.id(), EMPIRE).get(0));
             int money = Money.balance(r.p);
             Climates.forTestsLevel(server, id, 3);
             helper.assertTrue(Empires.act(r.p, place(server), "job", "0", false), "With the life to hold it, Living: handed in");
@@ -300,7 +300,7 @@ public final class SpaceJobGameTests {
         try {
             friends(r);
             ServerLevel moon = RuntimePlanets.make(server, recipe);
-            Jobs.forTestsPut(server, r.town.id(), EMPIRE, new EmpireJob(EmpireJob.Kind.FETCH, "animal|minecraft:cow|" + id + "|", 1, 20, 6));
+            Jobs.forTestsPut(server, r.town.id(), EMPIRE, new EmpireJob(EmpireJob.Kind.BRING, "animal|minecraft:cow|" + id + "|", 1, 20, 6));
             Cow hurt = r.spawn(EntityType.COW, 3, 2, 3);
             hurt.setHealth(2);
             helper.assertTrue(Specimens.forTestsTake(r.p, r.ship, hurt), "A hurt cow is lifted aboard");
@@ -336,7 +336,7 @@ public final class SpaceJobGameTests {
         try {
             friends(r);
             ServerLevel moon = RuntimePlanets.make(server, recipe);
-            Jobs.forTestsPut(server, r.town.id(), EMPIRE, new EmpireJob(EmpireJob.Kind.FETCH, "plant|minecraft:oak_sapling|" + id + "|", 4, 18, 5));
+            Jobs.forTestsPut(server, r.town.id(), EMPIRE, new EmpireJob(EmpireJob.Kind.BRING, "plant|minecraft:oak_sapling|" + id + "|", 4, 18, 5));
             r.p.drop(new ItemStack(Items.OAK_SAPLING, 6), false);
             helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == 0, "Not dropped on the planet named");
             r.flyTo(moon, over(moon, 40, 40, 6));
@@ -347,7 +347,7 @@ public final class SpaceJobGameTests {
             int money = Money.balance(r.p);
             helper.assertTrue(Empires.act(r.p, place(server), "job", "0", false) && Money.balance(r.p) == money + 18, "Handed in and paid");
 
-            Jobs.forTestsPut(server, r.town.id(), EMPIRE, new EmpireJob(EmpireJob.Kind.FETCH, "spice|moonsalt|" + id + "|primordia:hush", SpiceRules.LOT, 11, 5));
+            Jobs.forTestsPut(server, r.town.id(), EMPIRE, new EmpireJob(EmpireJob.Kind.BRING, "spice|moonsalt|" + id + "|primordia:hush", SpiceRules.LOT, 11, 5));
             r.p.drop(new ItemStack(Empires.item(Spice.MOONSALT), SpiceRules.LOT), false);
             helper.assertTrue(Jobs.forTestsOpen(server, r.town.id(), EMPIRE).get(0).done() == SpiceRules.LOT, "A lot of spice dropped there does the job");
             helper.succeed();

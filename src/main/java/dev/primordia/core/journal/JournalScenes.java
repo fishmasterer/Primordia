@@ -90,8 +90,8 @@ public final class JournalScenes {
                     step("A full pack waits at the Nest.", "Sneak and right-click the Nest to call one out.", item("primordia:nest", Spot.MID), wild(Spot.RIGHT), you(Spot.LEFT)),
                     step("Revive a downed packmate.", "Feed it within 30 seconds.", you(Spot.LEFT), wild(Spot.RIGHT), item("minecraft:apple", Spot.ABOVE_MID)))),
             new Scene("team", List.of(
-                    step("Craft a Kinship Charm.", "A bone, string and a gold nugget.", item("minecraft:bone", Spot.LEFT), item("minecraft:string", Spot.MID), item("primordia:kinship_charm", Spot.RIGHT)),
-                    step("Use it on another player.", "They use theirs on you to accept.", you(Spot.LEFT), item("primordia:kinship_charm", Spot.ABOVE_MID), you(Spot.RIGHT)),
+                    step("Sneak and right-click a player.", "With an empty hand, to invite them.", you(Spot.LEFT), key("sneak", Spot.ABOVE_LEFT), you(Spot.RIGHT)),
+                    step("They do the same to accept.", "Within 60 seconds.", you(Spot.LEFT), glyph("team", Spot.ABOVE_MID), you(Spot.RIGHT)),
                     step("Share a Nest and a pack.", "Your team is on the journal's Pack page.", you(Spot.LEFT), item("primordia:nest", Spot.MID), you(Spot.RIGHT), key("journal", Spot.ABOVE_MID)))),
             new Scene("growing", List.of(
                     step("Earn DNA to level up.", "Levels at 500, 1,350, 2,950 and 4,950.", you(Spot.MID), glyph("gem_dna", Spot.ABOVE_MID), bar(0.6, Spot.RIGHT)),
@@ -250,6 +250,52 @@ public final class JournalScenes {
                     step("Wear a part from every planet.", "The Kiln is every hazard at once.", you(Spot.LEFT), item("primordia:genetic_sample", Spot.ABOVE_LEFT), item("primordia:kiln_fire", Spot.RIGHT)),
                     step("Answer the Keeper in all four displays.", "Or fight it.", you(Spot.LEFT), glyph("display_glow", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Use the hearth to rekindle the Kiln.", "You get the Starseed and a Kiln Fire.", you(Spot.LEFT), item("primordia:kiln_fire", Spot.MID), item("primordia:starseed", Spot.RIGHT)))),
+            new Scene("pack_fight", List.of(
+                    step("Look at a creature for its Might.", "One number for how strong it is.", you(Spot.LEFT), glyph("icon_level", Spot.ABOVE_MID), kin(Spot.RIGHT)),
+                    step("Each takes its place round a boss.", "Bruisers in front, Healers far out.", kin(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
+                    step("Hold [key:orders] for fight commands.", "A tap sends all at your target.", you(Spot.LEFT), key("orders", Spot.ABOVE_LEFT), wild(Spot.RIGHT)))),
+            new Scene("bosses", List.of(
+                    step("Dodge its big move.", "Red glints can't be braced.", you(Spot.LEFT), glyph("ability_roar", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Strike while it pants.", "Its head is down, its hide open.", you(Spot.LEFT), item("minecraft:iron_sword", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
+                    step("A roar starts a new phase.", "It throws everyone back.", kin(Spot.LEFT), glyph("ability_roar", Spot.ABOVE_RIGHT), wild(Spot.RIGHT)),
+                    step("Share the work.", "Each extra player makes it tougher.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("siege_vehicles", List.of(
+                    step("Open the siege camp by day.", "Use your War Banner.", you(Spot.LEFT), item("primordia:war_banner", Spot.MID), item("primordia:vehicle_workshop", Spot.RIGHT)),
+                    step("A ram breaks the gate.", "A catapult silences engines.", kin(Spot.LEFT), item("minecraft:piston", Spot.MID), item("minecraft:stone", Spot.RIGHT)),
+                    step("A siege tower takes you over.", "Hold the winch for 10 seconds.", you(Spot.LEFT), item("minecraft:ladder", Spot.MID), item("minecraft:iron_door", Spot.RIGHT)),
+                    step("Knocked out vehicles come home.", "Mend them at the Workshop.", item("primordia:vehicle_workshop", Spot.LEFT), you(Spot.MID), item("minecraft:iron_ingot", Spot.ABOVE_MID)))),
+            new Scene("flight", List.of(
+                    step("Look where you want to go.", "W goes, jump climbs.", you(Spot.LEFT), item("primordia:launch_pad", Spot.RIGHT), item("minecraft:compass", Spot.ABOVE_LEFT)),
+                    step("Hold [key:look] to look about.", "The ship keeps its heading.", you(Spot.LEFT), key("look", Spot.ABOVE_LEFT), item("minecraft:spyglass", Spot.RIGHT)),
+                    step("Friends take the other seats.", "[key:seat] moves you along.", you(Spot.LEFT), key("seat", Spot.ABOVE_MID), kin(Spot.RIGHT)),
+                    step("Press [key:inside] to get up.", "Walk about the ship in flight.", you(Spot.LEFT), key("inside", Spot.ABOVE_LEFT), item("minecraft:chest", Spot.RIGHT)))),
+            new Scene("planet_tools", List.of(
+                    step("Fit a planet tool to the belt.", "From rank 3.", item("primordia:launch_pad", Spot.LEFT), item("minecraft:piston", Spot.MID), item("primordia:moonsalt", Spot.RIGHT)),
+                    step("Push the air or the heat.", "Once a day for each.", you(Spot.LEFT), item("minecraft:water_bucket", Spot.ABOVE_MID), item("minecraft:grass_block", Spot.RIGHT)),
+                    step("Shape the ground below.", "Scroll for raise, lower, level, smooth.", you(Spot.LEFT), item("minecraft:piston", Spot.ABOVE_MID), item("minecraft:dirt", Spot.RIGHT)),
+                    step("Dig a river line.", "Use it at each end.", you(Spot.LEFT), item("minecraft:water_bucket", Spot.MID), item("minecraft:sand", Spot.RIGHT)))),
+            new Scene("hailing", List.of(
+                    step("Press Hail at an empire's star.", "Or talk to its envoy.", you(Spot.LEFT), item("minecraft:compass", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
+                    step("Greet them your way.", "Friendly, proud or plain.", you(Spot.LEFT), glyph("display_dance", Spot.ABOVE_MID), kin(Spot.RIGHT)),
+                    step("Ask about their people.", "Learn what they honour.", you(Spot.LEFT), item("primordia:atlas", Spot.MID), kin(Spot.RIGHT)),
+                    step("Answer their hails with [key:map].", "They warn before a war.", you(Spot.LEFT), key("map", Spot.ABOVE_LEFT), kin(Spot.RIGHT)))),
+            new Scene("empire_jobs", List.of(
+                    step("Open Jobs when you hail.", "Three are open at once.", you(Spot.LEFT), item("primordia:trade_tally", Spot.ABOVE_MID), kin(Spot.RIGHT)),
+                    step("Do the work together.", "Jobs belong to your town.", you(Spot.LEFT), item("primordia:survey_lens", Spot.MID), kin(Spot.RIGHT)),
+                    step("Hand it in where you got it.", "For [money] and good will.", you(Spot.LEFT), item("primordia:glowmace", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
+            new Scene("diplomacy", List.of(
+                    step("Sign a pact at standing 20.", "Their posts pay more.", you(Spot.LEFT), item("minecraft:paper", Spot.ABOVE_MID), kin(Spot.RIGHT)),
+                    step("Ally at 70.", "An ally lends you a ship.", you(Spot.LEFT), item("primordia:launch_pad", Spot.MID), kin(Spot.RIGHT)),
+                    step("Buy a star along a pact.", "Your stars are never taken.", you(Spot.LEFT), item("minecraft:nether_star", Spot.ABOVE_MID), kin(Spot.RIGHT)),
+                    step("Beat three war parties.", "Then they cede a star.", you(Spot.LEFT), item("minecraft:blaze_rod", Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("raiders", List.of(
+                    step("Corsairs circle and shoot.", "Fight, or fly until they give up.", you(Spot.LEFT), item("minecraft:blaze_rod", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
+                    step("Your colony calls for help.", "Get there within 5 minutes.", you(Spot.LEFT), item("primordia:outpost_kit", Spot.MID), wild(Spot.RIGHT)),
+                    step("The Gloam guard the Kiln.", "Beat their cordon or make peace.", you(Spot.LEFT), item("primordia:kiln_fire", Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("ranks", List.of(
+                    step("Every badge tier adds points.", "Points make your rank.", you(Spot.LEFT), glyph("gem_dna", Spot.ABOVE_MID), item("primordia:survey_lens", Spot.RIGHT)),
+                    step("Rank 3 opens planet tools.", "And the Beam and Seeker.", you(Spot.LEFT), glyph("icon_level", Spot.ABOVE_MID), item("minecraft:piston", Spot.RIGHT)),
+                    step("Ranks 4 and 7 open bigger ships.", "Class B, then class C.", item("primordia:launch_pad", Spot.LEFT), glyph("icon_level", Spot.ABOVE_MID), you(Spot.RIGHT)))),
             new Scene("money", List.of(
                     step("Sell spice, or do a job.", "It goes straight into your purse.", you(Spot.LEFT), item("primordia:glowmace", Spot.ABOVE_MID), kin(Spot.RIGHT)),
                     step("Pay into your town's fund.", "Stewards buy stars with it.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), kin(Spot.RIGHT)),

@@ -64,8 +64,9 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Evolve, the editor | Changing your body at a Nest | customise |
 | Nest | The block you hatch and evolve at, and respawn by | den, home |
 | Spawnling | You in the Tide Pool | larva, fry |
-| Micro-swimmer | Any wild life of the Tide Pool: Glimmerfry, Needlemaw, Stingbell, Shellmite, Lurkjaw, Gulper, Kelpcoil, Ringfin, Leechling, Spitfry, Bloatfin (names are placeholders) | cell, microbe |
-| Spark gland, Ink sac, Sucker mouth | The Tide Pool's zap, poison-cloud and drain parts; the first two sit on the ability keys in the water | electric organ, poison, proboscis |
+| Micro-swimmer | Any wild life of the Tide Pool: Glimmerfry, Needlemaw, Stingbell, Shellmite, Lurkjaw, Gulper, Kelpcoil, Ringfin, Leechling, Spitfry, Bloatfin, Driftjaw, Linkworm, Popbladder, Nipper, Pebbleshell, Seepling, the Old One (names are placeholders) | cell, microbe |
+| Spark gland, Ink sac, Sucker mouth, Cilia | The Tide Pool's zap, poison-cloud, drain and turning parts; the first two sit on the ability keys in the water | electric organ, poison, proboscis |
+| The Old One | The Tide Pool's optional boss: a giant swimmer that passes as a shadow from step 3 and can be fought from step 4. Leaves the Old One's crest (a swim part) | dragon, boss cell, epic |
 | Pack | Wild creatures you befriended that follow you (Creature stage) | followers, pets, minions |
 | Companion | One creature in your pack | pet |
 | Storage | Befriended creatures packed away beyond your pack, up to 60, shared by all your Nests | herd (old word), box, bank |
@@ -104,7 +105,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Siege camp | The ground round a War Banner by day, where your crews assemble war vehicles before the siege opens | base, outpost |
 | War wagon | The one vehicle a walled city sends out of a side gate, once a night, against a ram or siege tower | tank, sortie |
 | Knocked out | A vehicle or engine beaten in a siege or raid: out of the fight, not lost, and mended for a quarter of its cost (a vehicle) or by its crew by day (a city's engine) | destroyed, dead |
-| Team | Players joined with a Kinship Charm | party, clan, guild |
+| Team | Players joined with a handshake (sneak and right-click with an empty hand) | party, clan, guild |
 | Bone Whistle | The one command tool: the order wheel, pointing, and calling your team | horn |
 | Building Plans, Town Blueprint | The blueprint tools of Tribe and Civilization; both open the same card and show a ghost | schematic |
 | Territory marker | One per stage: Scent Post (Creature), Species Banner (Tribe), Claim Post (Civilization); a raised banner takes over your Scent Posts nearby | flag, ward |
@@ -173,6 +174,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Climate tool; Cloud seeder, Vaporiser, Ember strike, Frost comet | A ship tool that **pushes** a planet's air or heat by 4, once a day for each team and gauge. Not a climate device, which is a block (names are placeholders) | terraforming ray, weather machine |
 | Shaper | The ship tool that raises, lowers, levels or smooths the ground under it (name is a placeholder) | terraformer, brush |
 | River line | The ship tool that digs a river between two points; a river has a **spring** or fills from the sea (name is a placeholder) | canal tool |
+| Tinter | The ship tool that **paints** land with another biome (name is a placeholder) | biome gun, dye |
+| Colours (of a planet) | The sky and water a team chose for a Living planet of its own, in the Outpost screen | theme, skin |
 | Specimen | A creature aboard a ship, taking 3, 6 or 9 bay slots; it is **lifted** and **set down** | cargo, captive |
 | Pilot, gunner, operator | The first three seats of a ship: the owner, who may do everything; a teammate who fires the weapons; a teammate with Voyage's tools who works the rest | captain, co-pilot |
 | Survey Lens | The Voyage tool that writes a planet's species into the Journal's Planets tab, and points to its Waymark | scanner |
@@ -194,6 +197,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Galaxy map | The screen the pilot opens with M: the galaxy in 3D, from one star's planets out to the whole spiral, with your ship on it. Picking a planet of your star sets a **course**; picking another star is a **warp** | star chart (old word), starmap |
 | Star | One light on the galaxy map, with 0 to 4 planets; worked out from the world seed | system, sun |
 | Home Cluster | Your home star and its two nearest neighbours, where the story planets are | home system, sector |
+| Tide pool, sandbar (Selke), arch, catch ledge (Loft) | What stands round the Waymark on those two planets: water and dry spots to beach Undertow on, and cover from Highwing's dive with a ledge below the edge for whoever is thrown off | lagoon, platform |
 | Generated planet | A planet of an ordinary star, made from the star's number when someone first lands. Read from orbit before that. Has no Waymark | random planet, procedural planet |
 | Lair | Where an apex lives and is fought: a wide ring in the Overworld, a ribcage in the Nether, a spot the Survey Lens points to on a generated planet | den, boss arena |
 | Seen, charted | A seen star is in range of one your team has been to: dim, with no name. A charted one your team has hopped to; the first pilot there is credited to everyone | discovered, explored, scanned |
@@ -217,6 +221,9 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Purse | The credits a player has | wallet, account, bank |
 | Town fund | The credits a town has. Anyone pays in, the leader and stewards spend | treasury, vault, wealth (that is Civilization's) |
 | Job | Work an empire or your home town offers a pilot, for credits and standing. It waits until it is done | quest, mission, favour |
+| Hunt; clue | A job that names no star: the empire gives clues (a distance from a landmark, a star's kind, which world out) and you work out on the galaxy map where they lead | riddle, puzzle, treasure map |
+| Landmark | A star a clue is measured from: the centre, a black hole, a young star, a blue or red giant | beacon, waypoint |
+| Lost Cargo; Ship's Log | What a hunt brings back: from a sealed case on a planet, or from a drifting ship in the Deep. Sealed to the town that hunts it | quest item, loot |
 | Trade pact | An agreement that an empire pays a tenth more, and after 30 lots sells a star | treaty |
 | Embassy | Bought with credits; raises your standing with an empire by one a day | consulate |
 | War party | The group an empire you are at war with sends to meet you on a planet where it has a post | raid, squad |

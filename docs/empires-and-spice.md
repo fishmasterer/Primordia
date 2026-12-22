@@ -114,14 +114,51 @@ screen (`HailScreen`). The first of a town to speak to an empire makes first con
 
 **Jobs** (`core/voyage/EmpireJob`, `Jobs`). The written four each have three favours of their own first, one at a
 time. After that, and with everyone else from the start, three jobs are open at once: deliver spice, survey species,
-chart a star, bring down Corsairs, meet an empire. A job never expires and is replaced only when it is done. Your home
-town offers three too, from the galaxy map at your home star. Empires (not your town) also ask for four more:
+chart a star, bring down Corsairs, meet an empire, or a **hunt** (below). A job never expires and is replaced only when
+it is done. Your home town offers three too, from the galaxy map at your home star.
+
+**Hunts** (`core/galaxy/Clues`, `neoforge/voyage/Hunts`; Spore's star and planet clues). A hunt names no star. The
+empire gives two or three clues to the star and one to the planet, and the galaxy map's **Hunts** button (top left)
+shows them and dims every light they rule out:
+
+| Clue | Reads |
+|---|---|
+| Distance range | "12 to 24 from the black hole Vey" |
+| About | "About 35 from Orrin", where the hunt was offered, to the nearest 5 |
+| Between | "On the line from the black hole Vey to the blue giant Tal, nearer the first" |
+| Toward the centre | "Nearer the centre of the galaxy than Orrin" |
+| Star kind | "Its star: Blue star" |
+| Planet | "World 2, counting out from its star", or "A cold world" when no other planet there is as cold |
+
+The star clues leave 3 to 8 stars among those on the team's map; the planet clue leaves one planet. Landmarks are the
+centre, black holes, and a seeded few young stars, blue giants and red giants (`Clues.landmark`: about one star in 15;
+being a giant is a name only, so the galaxy's fingerprint doesn't move). Clues only name stars on the team's map; one
+it has not charted is named by kind and direction ("an uncharted black hole, toward the rim").
+
+- **FETCH** (every empire but the Gloam): what they lost is in a sealed case (a vault) at a wreck or vault site of the
+  planet, else any site, else by the landing. Members are told the way on arrival. Use the case for **Lost Cargo**.
+- **SEEK** (Traders and Scholars, with `spaceFlight` on): a ship adrifts in the Deep at the star, 3,300 blocks from
+  the sun and 300 above the planets. Members in that system get its bearing every 15 seconds. Come within 12 blocks,
+  in a ship or on foot, and its **Ship's Log** is yours with no click (to any member there). One hunt in three finds two Corsairs there first; the log can't be
+  taken while one is within 64 blocks.
+- Hand the find in at the empire like any job: pay and standing, and the hunt's copies leave your bag.
+
+Multiplayer: a hunt is the town's, like every job; each member sees its clues and any member can find it and hand it
+in. The case and the drifting ship give only to that town, so a rival who gets there first can take nothing from the
+hunt; a case of a finished hunt is cleared when a member passes, and copies other members still carry of it go
+within five seconds. The screens get a hunt's clues, never its place: rows carry no target. Hunts are drawn from the empire's seed, the town and
+the job count, so two towns get different hunts and asking again draws nothing new. Targets are never in a town's own
+space. Clues are made on the server; the map dims stars only from what the team's map already holds (a seen star's
+place, a charted star's kind). Nothing happens while the town is offline: there is no timer. Settings: `clueHunts`
+(offer hunts at all) and `clueHelp` (off: no dimming, only the words).
+
+Empires (not your town) also ask for four more:
 
 | Job | Offered when | Done when | Pays |
 | --- | --- | --- | --- |
 | Raise a world | the empire holds a planet's star (written or made) and it isn't Living | two steps, as in Spore: the climate reaches Living (`base` holds the level, 3), then the life rows fill and the planet stands there | 40, +8 |
 | Cure a planet | a planet in your town's reach is sick, at a star this empire holds, or nobody holds it and this empire's home star is the nearest | your town cures it (`Sicknesses`). It fails, with word, if the sickness fails (`Jobs.cureFailed`) | 24, +7 |
-| Fetch | animal: your town surveyed a species elsewhere and the empire holds a planet it doesn't live on. Plant and spice: the empire holds a planet. Target `kind\|what\|to\|from` | animal: a pilot of the town sets it down there with the Lift beam at half health or more (`SpecimenEvent.Released`); a Minecraft animal counts by its kind. Plant (4) or spice (a lot): dropped by hand on that planet (`ItemTossEvent`), taken as it lands. Spore's fourth kind, a relic, is not offered: there is no relic item yet | animal 20 + 4 a ring, +6; plant 18, +5; spice 3 x base + 8, +5 |
+| Bring (`BRING`) | animal: your town surveyed a species elsewhere and the empire holds a planet it doesn't live on. Plant and spice: the empire holds a planet. Target `kind\|what\|to\|from` | animal: a pilot of the town sets it down there with the Lift beam at half health or more (`SpecimenEvent.Released`); a Minecraft animal counts by its kind. Plant (4) or spice (a lot): dropped by hand on that planet (`ItemTossEvent`), taken as it lands. Spore's fourth fetch, a relic, is the FETCH hunt below | animal 20 + 4 a ring, +6; plant 18, +5; spice 3 x base + 8, +5 |
 | Escort | always, to one of their other stars you know, else the nearest you charted | their ship (`EmpireShips.convoy`) joins a pilot flying at their home star and keeps by them through every hop. Two Corsairs come for it once, at the first hop away or on arrival, and go for it before you. At the star with them gone, it is done (`Escorts`) | 24, +6 |
 
 Outrunning the ambush is allowed: a Corsair left behind after a hop counts as gone once it unloads. Ending or calling

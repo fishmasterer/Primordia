@@ -1,9 +1,12 @@
 package dev.primordia.core.voyage;
 
+import dev.primordia.core.voyage.ship.Land;
 import dev.primordia.core.voyage.ship.ModuleKind;
 import dev.primordia.core.voyage.ship.ModuleSkin;
 import dev.primordia.core.voyage.ship.ModuleVariant;
 import dev.primordia.core.voyage.ship.Modules;
+import dev.primordia.core.voyage.ship.Rooms;
+import dev.primordia.core.voyage.ship.ShipClass;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.core.voyage.ship.ShipLayout.Placed;
 import dev.primordia.core.voyage.ship.Side;
@@ -369,11 +372,73 @@ public final class ShipMesh {
 
     /** A ship's model with one module left out, for someone who sits in it. Everything else stands where it did. Not kept. */
     public static Model without(ShipLayout l, Placed out) {
-        Model whole = model(l), rest = model(new ShipLayout("", l.modules().stream().filter(p -> !p.equals(out)).toList(), l.belt(), ShipLayout.STOCK, ShipLayout.STOCK));
+        return without(l, List.of(out));
+    }
+
+    /** The modules that are one open room with this one: those of its kind that are joined to it, and itself. */
+    public static List<Placed> oneRoom(ShipLayout l, Placed of) {
+        List<Placed> out = new ArrayList<>(List.of(of));
+        ModuleKind kind = of.variant().map(ModuleVariant::kind).orElse(null);
+        for (int i = 0; i < out.size(); i++) for (Side s : Side.values()) {
+            Placed p = out.get(i), q = l.at(p.x() + s.x, p.y() + s.y, p.z() + s.z).orElse(null);
+            if (q != null && !out.contains(q) && p.joins(s) && q.joins(s.opposite()) && q.variant().map(ModuleVariant::kind).orElse(null) == kind) out.add(q);
+        }
+        return out;
+    }
+
+    /** As above, without several. */
+    public static Model without(ShipLayout l, List<Placed> out) {
+        Model whole = model(l), rest = model(new ShipLayout("", l.modules().stream().filter(p -> !out.contains(p)).toList(), l.belt(), ShipLayout.STOCK, ShipLayout.STOCK));
         float[] by = new float[3];
         for (int k = 0; k < 3; k++) by[k] = whole.origin()[k] - rest.origin()[k];
         return new Model(moved(rest.faces(), by), moved(rest.tools(), by), whole.frame(), whole.seats(), whole.origin());
     }
+
+    /**
+     * What someone inside sees of the ship round the windows of the rooms they are in: painted posts, a brow and a ledge
+     * just outside the glass, and a nose ahead of the helm. The hull itself lies behind the walls. In pixels from the ship's
+     * foot, as a model's faces are, so it is drawn with one. Never seen from outside.
+     */
+    public static List<Face> windows(ShipLayout l, List<Placed> room) {
+        if (room.isEmpty()) return List.of();
+        ModuleSkin skin = ModuleSkin.current();
+        Rooms.Shell shell = Rooms.of(l);
+        Land.Frame frame = Land.Frame.of(room.get(0), middle(l, room.get(0)));
+        List<Face> out = new ArrayList<>();
+        for (Placed p : room) for (Side s : new Side[]{Side.LEFT, Side.RIGHT, Side.FRONT, Side.BACK}) {
+            // The wall on that side of the cell, a block thick, and how far along it the glass goes.
+            int x = (p.x() - ShipClass.C.x0) * Rooms.ACROSS, y = p.y() * Rooms.UP, z = (p.z() - ShipClass.C.z0) * Rooms.ACROSS;
+            int wx = s.x > 0 ? x + Rooms.ACROSS : x, wz = s.z > 0 ? z + Rooms.ACROSS : z, first = 9, last = -1;
+            for (int a = 1; a < Rooms.ACROSS; a++) if (shell.at(s.x != 0 ? wx : x + a, y + 1, s.x != 0 ? z + a : wz) == Rooms.Piece.WINDOW) {
+                first = Math.min(first, a);
+                last = Math.max(last, a);
+            }
+            if (last < 0) continue;
+            double a0 = first, a1 = last + 1, top = Rooms.UP;
+            boolean nose = last - first > 1;
+            List<double[]> plates = new ArrayList<>(List.of(
+                    new double[]{a0 - 0.5, a0 + POST, 0.4, top + 0.5, 0, 1}, new double[]{a1 - POST, a1 + 0.5, 0.4, top + 0.5, 0, 1},
+                    new double[]{a0 - 0.5, a1 + 0.5, top - POST, top + 0.5, 0, 0.7}, new double[]{a0 - 0.5, a1 + 0.5, 0.4, 1 + POST, 0, 1}));
+            List<double[]> stripes = new ArrayList<>(List.of(new double[]{a0 - 0.5, a1 + 0.5, 0.4, 1 + POST * 1.4, 1, 1.25}));
+            if (nose) for (int i = 0; i < 4; i++) {
+                double in = 0.35 * i, high = 1 + POST - 0.08 * i;
+                plates.add(new double[]{a0 + in, a1 - in, 0.2, high, 1.2 + i, 2.2 + i});
+                stripes.add(new double[]{(a0 + a1) / 2 - 0.3, (a0 + a1) / 2 + 0.3, 0.2, high + 0.06, 1.2 + i, 2.2 + i});
+            }
+            for (List<double[]> some : List.of(plates, stripes)) for (double[] b : some) {
+                // From along, up and outward to where it is in the rooms, and from there to where that is on the hull.
+                double o0 = (s.x + s.z > 0 ? 1 + b[4] : -b[5]), o1 = (s.x + s.z > 0 ? 1 + b[5] : -b[4]);
+                double[] lo = s.x != 0 ? frame.at(wx + o0, y + b[2], z + b[0]) : frame.at(x + b[0], y + b[2], wz + o0);
+                double[] hi = s.x != 0 ? frame.at(wx + o1, y + b[3], z + b[1]) : frame.at(x + b[1], y + b[3], wz + o1);
+                out.addAll(neck(new Box((float) lo[0] * 16, (float) lo[1] * 16, (float) lo[2] * 16, (float) hi[0] * 16, (float) hi[1] * 16, (float) hi[2] * 16,
+                        some == plates ? Mat.HULL : Mat.TRIM), skin.plate(some == stripes)));
+            }
+        }
+        return List.copyOf(out);
+    }
+
+    /** How far the painted frame of a window stands into the view, in blocks of the room. */
+    private static final double POST = 0.22;
 
     private static List<Seat> seated(ShipLayout l, float[] origin) {
         List<Placed> rooms = new ArrayList<>(l.modules().stream().filter(p -> p.variant().map(v -> v.gives().seats() > 0).orElse(false)).toList());
@@ -573,6 +638,11 @@ public final class ShipMesh {
                 raw(b, -2, 1.5f, -4, 2, 3, 3, Mat.HULL);
                 raw(b, -0.5f, -0.5f, -3.5f, 0.5f, 1.5f, 2.5f, Mat.TRIM);
                 rawPair(b, 1, 0.5f, -3, 2, 1.5f, 2, Mat.GLASS);
+            }
+            case TINTER -> {
+                raw(b, -1.5f, 1.5f, -2, 1.5f, 3.5f, 3, Mat.HULL);
+                raw(b, -3, 0, -3, 3, 1.5f, -2, Mat.TRIM);
+                rawPair(b, 1.5f, 1.5f, 0, 3, 3, 2, Mat.GLOW);
             }
             default -> { }
         }

@@ -77,6 +77,10 @@ public final class Climates {
         final Map<String, FoodWeb.Census> lands = new LinkedHashMap<>();
         /** Each team's push of each gauge today; older ones go when the next is made. */
         final List<Pushed> pushes = new ArrayList<>();
+        /** The sky and water its team chose ({@link Tinting}). */
+        dev.primordia.core.voyage.PlanetTint tint = dev.primordia.core.voyage.PlanetTint.NONE;
+        /** The day they last chose, or -1. */
+        long tintDay = -1;
 
         World(String planet) {
             this.planet = planet;
@@ -230,6 +234,7 @@ public final class Climates {
         TerraChunks.refresh(server, w.planet); // even at the same level: soil forms by a colony before the level itself comes
         if (now == was) return;
         boolean rose = now.ordinal() > was.ordinal();
+        Tinting.showAll(server, w.planet);
         tell(server, w.planet, rose ? Notify.Tone.NEWS : Notify.Tone.DANGER, rose ? "voyage.climate.rose" : "voyage.climate.fell", name(w.planet), now.title, now.gives);
         if (!rose) return;
         for (UUID u : settlers(server, w.planet)) {
@@ -395,6 +400,8 @@ public final class Climates {
                 pushes.add(e);
             }
             t.put("Pushes", pushes);
+            t.putIntArray("Tint", new int[]{w.tint.sky(), w.tint.water(), w.tint.strength()});
+            t.putLong("TintDay", w.tintDay);
             ListTag lands = new ListTag();
             w.lands.forEach((key, c) -> {
                 CompoundTag e = new CompoundTag();
@@ -429,6 +436,9 @@ public final class Climates {
                 CompoundTag e = (CompoundTag) y;
                 w.pushes.add(new Pushed(e.getUUID("Team"), e.getString("Gauge"), e.getLong("Day")));
             }
+            int[] tint = t.getIntArray("Tint");
+            if (tint.length == 3) w.tint = new dev.primordia.core.voyage.PlanetTint(tint[0], tint[1], tint[2]);
+            w.tintDay = t.getLong("TintDay");
             for (Tag y : t.getList("Lands", Tag.TAG_COMPOUND)) {
                 CompoundTag e = (CompoundTag) y;
                 Map<FoodWeb.Size, List<FoodWeb.Count>> plants = new java.util.EnumMap<>(FoodWeb.Size.class);

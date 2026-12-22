@@ -137,6 +137,8 @@ Ships are built and refitted over a deck: a square of deck plates with the Launc
   for a minute. The game never breaks a block for the player.
 - Only building and refitting need the deck. Calling a ship back, mending a wreck and landing never do, and neither does an
   outpost's Workshop: a class B or C ship is built there with no deck at all. A plate broken under a ship changes nothing until the next build.
+- **Dock Panel** (`DockPanel`): a post that does what using the Launch Pad does, for a pad that has a ship standing on it.
+  It works for the nearest Launch Pad or Outpost within 12 blocks. The recipe is learned with the first use of a pad.
 
 ## The dry dock
 
@@ -284,6 +286,19 @@ or when an older save loads it inside blocks, it goes straight up to the first f
 Boxes marked `gear` fold into the cell above once the ship is 6 blocks up, and those marked `ramp` lie down only when it
 stands on the ground. Each client works that out for itself; it changes nothing but looks.
 
+## Standing on a ship
+
+![Riding on top of an Ark in flight](ship-stand-on.png)
+
+A ship is solid to players: they can walk, jump and stand on it, and go along with it as it flies and turns.
+
+- `HullWalk` (pure) moves a body among the ship's boxes, one for each module as drawn, in the ship's own directions, so a
+  ship that points between two compass points is no harder to stand on. `OnHull` does it on the walker's own client.
+- Whoever jumps stays with the ship until they are over nothing for a moment. The view turns with the ship.
+- The server lets someone who stands on a hull be off the ground (`ShipEntity.holdWalkers`), and a ship that leaves for
+  space gives them slow falling.
+- Only players: creatures and dropped things still go through.
+
 ## Flying smoothly
 
 - **The view.** The game takes a rider's view from their head, which follows the mouse once a tick. `LocalPlayerMixin` takes it
@@ -295,6 +310,11 @@ stands on the ground. Each client works that out for itself; it changes nothing 
 - **Weight.** A ship takes 14 ticks to come to its full turning rate and as long to stop, and starts to stop in time
   (`SteerRules.turn`). Its bank and nose are drawn on a spring (`SteerRules.roll`), up to 32 degrees.
 - **To measure it:** `./gradlew runClient -Pshots=smooth` flies a Dart in an even turn and logs how uneven the pictures were.
+
+## Mending
+
+A ship that stands at its own pad, an outpost or a friendly Trade Post mends 2% of its hull a second (`Voyage.mend`), and
+the screen says when it starts and when it is whole. On any other ground it mends 1 every 5 seconds.
 
 ## Power in flight
 
@@ -344,6 +364,9 @@ The pilot's own game turns the ship and tells the server, which holds it to half
 saved up for a late message (`ShipEntity.holdTurn`, `SteerRules.allow`). Past that the heading is set back.
 
 ## Seats
+
+Nobody falls out of a seat. Sneaking gets off within 3 blocks of the ground and goes inside the ship higher up; a ship with
+no bay door says to land first (`ShipEntity.letsOff`). In creative flight it lets go anywhere. Riders have air under water too.
 
 The owner has the helm, or a friend who may fly the ship if they sit down first. Everyone else gets the first free seat and can move on with B: the second seat is the gunner, the
 third the operator, and the last is the engineer's on a ship with an engine station. The engineer has no tools.

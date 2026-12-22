@@ -1,0 +1,44 @@
+{
+    DataVersion: 2,
+    Boards: {
+        "c4ff4f78-91f0-40ab-aae9-dc125e33fc99|primordia:vashti": {
+            Done: 5,
+            Open: [
+                {
+                    Base: 0,
+                    Clues: ["range:41:-1:12:24:", "about:1:-1:35:0:", "kind:-1:-1:0:0:blue", "orbit:-1:-1:2:0:"],
+                    Done: 0,
+                    Kind: "fetch",
+                    Need: 1,
+                    Pay: 41,
+                    Standing: 8,
+                    Target: "primordia:galaxy/88/1",
+                    Text: ""
+                },
+                {
+                    Base: 0,
+                    Clues: ["between:41:9:0:0:", "core:1:-1:1:0:"],
+                    Done: 0,
+                    Hop: 1,
+                    Kind: "seek",
+                    Need: 1,
+                    Pay: 47,
+                    Standing: 6,
+                    Target: "120",
+                    Text: ""
+                },
+                {
+                    Base: 0,
+                    Done: 0,
+                    Kind: "deliver",
+                    Need: 8,
+                    Pay: 16,
+                    Standing: 5,
+                    Target: "frostclove",
+                    Text: ""
+                }
+            ],
+            Serial: 8
+        }
+    }
+}

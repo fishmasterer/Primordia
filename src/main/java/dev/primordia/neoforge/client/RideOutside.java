@@ -31,8 +31,10 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Matrix4f;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -180,7 +182,7 @@ public final class RideOutside {
      */
     static void draw(ClientLevel level, Matrix4f view, Matrix4f projection, RideRules.Place at, float partial, boolean deep) {
         boolean ground = !deep && !land.isEmpty() && RideClient.now() != null && RideClient.now().dim().equals(over);
-        if (!ground && others.isEmpty()) return;
+        if (!ground && others.isEmpty() && hulls.get(own) == null) return;
         Vec3 eye = eye(at);
         RenderSystem.backupProjectionMatrix();
         RenderSystem.setProjectionMatrix(reaching(projection), VertexSorting.DISTANCE_TO_ORIGIN);
@@ -192,7 +194,7 @@ public final class RideOutside {
         RenderSystem.setShaderFogStart(Land.HAZE);
         RenderSystem.setShaderFogEnd(Land.END);
         if (ground) ground(level, view, eye, partial);
-        if (!others.isEmpty()) ships(view, eye, at, partial, deep ? LightTexture.FULL_BRIGHT : LightTexture.pack(0, 15));
+        if (!others.isEmpty() || hulls.get(own) != null) ships(view, eye, at, partial, deep ? LightTexture.FULL_BRIGHT : LightTexture.pack(0, 15));
         RenderSystem.setShaderFogStart(start);
         RenderSystem.setShaderFogEnd(end);
         RenderSystem.setShaderColor(1, 1, 1, 1);
@@ -313,6 +315,43 @@ public final class RideOutside {
         return Math.min(255, (int) ((rgb >> 16 & 255) * k)) << 16 | Math.min(255, (int) ((rgb >> 8 & 255) * k)) << 8 | Math.min(255, (int) ((rgb & 255) * k));
     }
 
+    /** The ship round the player without the room they look out of, and what that was worked out from. */
+    @Nullable private static ShipMesh.Model rest;
+    @Nullable private static ShipLayout restOf;
+    @Nullable private static ShipLayout.Placed restRoom;
+
+    /** Their own ship, painted as it is, as far as it can be seen from the window: wings, engines and whatever else sticks out. */
+    private static void ownHull(Vec3 eye, RideRules.Place at, PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
+        Hull mine = hulls.get(own);
+        if (mine == null || mine.design.modules().isEmpty()) return;
+        Vec3 on = eye.subtract(at.x(), at.y(), at.z()).yRot(at.yaw() * Mth.DEG_TO_RAD);
+        ShipLayout.Placed room = null;
+        double near = 1e9;
+        for (ShipLayout.Placed p : mine.design.modules()) {
+            double[] m = ShipMesh.middle(mine.design, p);
+            double d = on.distanceToSqr(m[0], m[1], m[2]);
+            if (d < near) {
+                near = d;
+                room = p;
+            }
+        }
+        if (rest == null || restOf != mine.design || !room.equals(restRoom)) {
+            List<ShipLayout.Placed> all = ShipMesh.oneRoom(mine.design, room);
+            ShipMesh.Model m = ShipMesh.without(mine.design, all);
+            List<ShipMesh.Face> faces = new ArrayList<>(m.faces());
+            faces.addAll(ShipMesh.windows(mine.design, all));
+            rest = new ShipMesh.Model(faces, m.tools(), m.frame(), m.seats(), m.origin());
+            restOf = mine.design;
+            restRoom = room;
+        }
+        boolean down = RideClient.now() != null && RideClient.now().is(dev.primordia.neoforge.voyage.VoyagePayloads.Ride.GROUND);
+        pose.pushPose();
+        pose.translate(at.x() - eye.x, at.y() - eye.y, at.z() - eye.z);
+        pose.mulPose(Axis.YP.rotationDegrees(-at.yaw()));
+        ShipClient.ShipRenderer.draw(rest, mine.design, pose, buffers, light, OverlayTexture.NO_OVERLAY, mine.paint, down ? 0 : 1, down ? 0 : 1);
+        pose.popPose();
+    }
+
     private static void ships(Matrix4f view, Vec3 eye, RideRules.Place at, float partial, int light) {
         // The view goes where the game has it when it draws ships, so that their light comes from the same side.
         var stack = RenderSystem.getModelViewStack();
@@ -323,6 +362,7 @@ public final class RideOutside {
         RenderSystem.setShaderColor(1, 1, 1, 1);
         var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
         PoseStack pose = new PoseStack();
+        ownHull(eye, at, pose, buffers, light);
         for (Map.Entry<Integer, Other> e : others.entrySet()) {
             Hull h = hulls.get(e.getKey());
             if (h == null) continue;
