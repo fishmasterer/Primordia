@@ -549,7 +549,7 @@ public final class NestGameTests {
         NestBlockEntity home = nest(helper, p);
         CreatureEntity c = packMember(helper, p);
         whistle(c, p, 3);
-        var cards = dev.primordia.neoforge.nest.NestList.cards(p);
+        var cards = dev.primordia.neoforge.nest.NestList.cards(p, home.getBlockPos());
         var top = cards.get(0);
         helper.assertTrue(cards.size() == 2 && top.home() && top.at().pos().equals(home.getBlockPos()), "Home first: " + cards);
         helper.assertTrue(top.bodies().equals(java.util.List.of(c.genome())) && !top.biome().isEmpty(), "Who lives there and where it stands: " + top.biome());
@@ -568,6 +568,86 @@ public final class NestGameTests {
         other.moveTo(home.getBlockPos().getCenter());
         dev.primordia.neoforge.nest.NestList.chooseHome(other, home.getBlockPos(), target);
         helper.assertTrue(!dev.primordia.neoforge.entity.Nests.isHome(other, first), "Not another player's Nest");
+        helper.succeed();
+    }
+
+    /** Travel between Nests: curled up for a moment, then awake at the other with the pack. A hit, an enemy or a raid stops it; so does a place never seen. */
+    @GameTest(template = "floor", batch = "nesttravel", timeoutTicks = 400)
+    public static void travelBetweenNests(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, 0);
+        NestBlockEntity home = nest(helper, p);
+        // The other Nest stands out of this one's ring, on its own small floor.
+        BlockPos farAt = home.getBlockPos().offset(0, 0, 40);
+        var level = helper.getLevel();
+        for (BlockPos b : BlockPos.betweenClosed(farAt.offset(-6, -1, -6), farAt.offset(6, 5, 6)))
+            level.setBlockAndUpdate(b, b.getY() < farAt.getY() ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(farAt, Primordia.NEST.get().defaultBlockState());
+        ((NestBlockEntity) level.getBlockEntity(farAt)).claim(p);
+        dev.primordia.neoforge.nest.NestLedger.record((NestBlockEntity) level.getBlockEntity(farAt));
+        dev.primordia.neoforge.nest.NestLedger.record(home);
+        var to = net.minecraft.core.GlobalPos.of(level.dimension(), farAt);
+        CreatureEntity a = packMember(helper, p), b = packMember(helper, p);
+        java.util.function.BooleanSupplier go = () -> dev.primordia.neoforge.nest.NestTravels.start(p, home.getBlockPos(), to);
+        java.util.function.Supplier<String> why = () -> dev.primordia.neoforge.nest.NestList.cards(p, home.getBlockPos()).stream().filter(c -> c.at().equals(to)).findFirst().orElseThrow().travel().refusal();
+
+        var zombie = helper.spawn(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(6, 1, 6));
+        zombie.setNoAi(true);
+        helper.assertTrue(!go.getAsBoolean() && why.get().equals("nest.travel.enemy"), "Not beside an enemy: " + why.get());
+        zombie.discard();
+        helper.runAfterDelay(70, () -> { // a player who just joined can't be hurt for three seconds
+            helper.assertTrue(why.get().isEmpty() && go.getAsBoolean() && dev.primordia.neoforge.nest.NestTravels.travelling(p), "Curled up: " + why.get());
+            dev.primordia.neoforge.nest.NestTravels.tick(p, level.getGameTime() + 5);
+            helper.assertTrue(p.distanceToSqr(home.getBlockPos().getCenter()) < 64, "Not there yet");
+            p.invulnerableTime = 0;
+            p.hurt(level.damageSources().generic(), 1);
+            helper.assertTrue(!dev.primordia.neoforge.nest.NestTravels.travelling(p) && why.get().equals("nest.travel.hurt"), "A hit ends it, and for ten seconds: " + why.get());
+            helper.runAfterDelay(dev.primordia.core.nest.NestTravel.HIT_TICKS + 1, () -> {
+                p.moveTo(helper.absoluteVec(new Vec3(3, 1, 4)));
+                helper.assertTrue(go.getAsBoolean(), "Again: " + why.get());
+                dev.primordia.neoforge.nest.NestTravels.wakeForTest(p);
+                helper.assertTrue(p.distanceToSqr(farAt.getCenter()) < 100, "Awake at the other Nest: " + p.position());
+                helper.assertTrue(level.noCollision(p), "With room to stand");
+                for (CreatureEntity c : java.util.List.of(a, b)) helper.assertTrue(c.distanceToSqr(p) < 100, "The whole pack came: " + c.position());
+                helper.assertTrue(!go.getAsBoolean(), "Not from outside the ring");
+                helper.succeed();
+            });
+        });
+    }
+
+    /** A teammate may travel to a Nest they have stood at, until its owner closes it; a stranger never. */
+    @GameTest(template = "floor", batch = "nesttravel")
+    public static void teammatesTravelWhereTheyHaveBeen(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, 0), mate = TestPlayers.mock(helper);
+        NestBlockEntity nest = nest(helper, p);
+        dev.primordia.neoforge.nest.NestLedger.record(nest);
+        var server = helper.getLevel().getServer();
+        // The mate's own Nest is far off: only the ledger knows it, as for any Nest nobody is near.
+        var own = net.minecraft.core.GlobalPos.of(helper.getLevel().dimension(), nest.getBlockPos().offset(300, 0, 0));
+        var here = net.minecraft.core.GlobalPos.of(helper.getLevel().dimension(), nest.getBlockPos());
+        dev.primordia.neoforge.nest.NestLedger.enter(server, own, new dev.primordia.neoforge.nest.NestLedger.Entry(mate.getUUID(), 0, 1, "nest", java.util.List.of(), 2, ""));
+        java.util.function.Supplier<java.util.Optional<String>> card = () -> dev.primordia.neoforge.nest.NestList.cards(mate, own.pos()).stream()
+                .filter(c -> c.at().equals(here)).findFirst().map(c -> c.travel().refusal());
+        mate.moveTo(nest.getBlockPos().getCenter());
+        dev.primordia.neoforge.nest.NestTravels.visit(mate);
+        mate.moveTo(own.pos().getCenter());
+        helper.assertTrue(card.get().isEmpty(), "A stranger's Nest isn't listed");
+        java.util.UUID team = java.util.UUID.randomUUID();
+        dev.primordia.neoforge.team.Teams.roster(server).restore(team, java.util.List.of(p.getUUID(), mate.getUUID()));
+        helper.assertTrue(card.get().isEmpty(), "Nor a teammate's never stood at");
+        mate.moveTo(nest.getBlockPos().getCenter());
+        dev.primordia.neoforge.nest.NestTravels.visit(mate);
+        mate.moveTo(own.pos().getCenter());
+        helper.assertTrue(card.get().equals(java.util.Optional.of("")), "Listed once they have been there: " + card.get());
+        helper.assertTrue(!dev.primordia.neoforge.nest.NestTravels.setOpen(mate, here, false), "Only its owner closes it");
+        dev.primordia.neoforge.nest.NestTravels.setOpen(p, here, false);
+        helper.assertTrue(card.get().equals(java.util.Optional.of("nest.travel.closed")), "Closed: " + card.get());
+        var reg = helper.getLevel().registryAccess();
+        var saved = dev.primordia.neoforge.nest.NestLedger.get(server).save(new CompoundTag(), reg);
+        helper.assertTrue(saved.toString().contains("Visitors") && saved.toString().contains("Closed"), "Kept in the save");
+        dev.primordia.neoforge.team.Teams.roster(server).leave(p.getUUID());
+        dev.primordia.neoforge.team.Teams.roster(server).leave(mate.getUUID());
+        helper.assertTrue(card.get().isEmpty(), "Gone with the team");
+        dev.primordia.neoforge.nest.NestLedger.forget(helper.getLevel(), own.pos());
         helper.succeed();
     }
 

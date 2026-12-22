@@ -16,13 +16,25 @@ import java.util.Optional;
 
 /**
  * Server → client: the Nest screen's Nests tab, opened at the Nest at {@code pos}: every Nest the player owns, home
- * first, as the {@link dev.primordia.neoforge.nest.NestLedger} last saw it (nothing is loaded to list them).
+ * first, and the teammates' Nests they have stood at, as the {@link dev.primordia.neoforge.nest.NestLedger} last saw it (nothing is loaded to list them).
  * {@code maxNests} is how many the player may own at {@code evolutionLevel}.
  */
 public record OpenNestsPayload(BlockPos pos, OpenCreaturesPayload.Shell shell, int maxNests, int evolutionLevel, List<Card> nests)
         implements CustomPacketPayload {
+    /**
+     * Travelling there. {@code owner}: the teammate whose Nest it is, "" for your own. {@code refusal}: why you can't go
+     * now, as a key under {@code primordia.msg.}, or "". {@code team}: whether teammates may travel to it, for your own.
+     */
+    public record Travel(String owner, String refusal, int team) {
+        public static final int ALONE = 0, OPEN = 1, CLOSED = 2;
+        static final StreamCodec<ByteBuf, Travel> CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, Travel::owner, ByteBufCodecs.STRING_UTF8, Travel::refusal,
+                ByteBufCodecs.VAR_INT, Travel::team, Travel::new);
+
+        public boolean own() { return owner.isEmpty(); }
+    }
+
     /** One Nest. {@code food} as it was when the Nest was last loaded. {@code biome} is a biome id, or "" when it hasn't loaded since biomes were kept. {@code waiting}: items in its store, and {@code hauler}: whether a Hauler there carries them home. {@code bodies}: who lives there. */
-    public record Card(GlobalPos at, boolean home, String biome, int level, int capacity, int food, int waiting, boolean hauler, List<Optional<Genome>> bodies) {
+    public record Card(GlobalPos at, boolean home, String biome, int level, int capacity, int food, int waiting, boolean hauler, List<Optional<Genome>> bodies, Travel travel) {
         static final StreamCodec<ByteBuf, Card> CODEC = new StreamCodec<>() {
             private static final StreamCodec<ByteBuf, List<Optional<Genome>>> BODIES =
                     ByteBufCodecs.optional(ByteBufCodecs.fromCodec(GenomeCodecs.GENOME)).apply(ByteBufCodecs.list());
@@ -30,7 +42,7 @@ public record OpenNestsPayload(BlockPos pos, OpenCreaturesPayload.Shell shell, i
             @Override
             public Card decode(ByteBuf b) {
                 return new Card(GlobalPos.STREAM_CODEC.decode(b), b.readBoolean(), ByteBufCodecs.STRING_UTF8.decode(b), ByteBufCodecs.VAR_INT.decode(b),
-                        ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), b.readBoolean(), BODIES.decode(b));
+                        ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), b.readBoolean(), BODIES.decode(b), Travel.CODEC.decode(b));
             }
 
             @Override
@@ -41,6 +53,7 @@ public record OpenNestsPayload(BlockPos pos, OpenCreaturesPayload.Shell shell, i
                 for (int n : new int[]{c.level, c.capacity, c.food, c.waiting}) ByteBufCodecs.VAR_INT.encode(b, n);
                 b.writeBoolean(c.hauler);
                 BODIES.encode(b, c.bodies);
+                Travel.CODEC.encode(b, c.travel);
             }
         };
     }

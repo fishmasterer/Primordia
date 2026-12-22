@@ -1237,6 +1237,8 @@ public final class CreatureGameTests {
         helper.assertFalse(dev.primordia.neoforge.form.ActiveAbilities.use(p, 3), "Spit is on cooldown");
         helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.cooldownLeft(p, dev.primordia.core.companion.ActiveAbility.SPIT)
                 == dev.primordia.core.companion.ActiveAbility.SPIT.cooldownTicks, "Spitting costs the full cooldown");
+        helper.assertTrue(dev.primordia.neoforge.form.PlayerShots.busy(p) && !dev.primordia.neoforge.form.ActiveAbilities.use(p, 0), "Winding up, it can't lunge");
+        dev.primordia.neoforge.form.PlayerShots.fireForTest(p);
         helper.assertFalse(helper.getLevel().getEntitiesOfClass(dev.primordia.neoforge.form.SpitGlob.class,
                 p.getBoundingBox().inflate(4)).isEmpty(), "A glob is in the air");
         helper.succeed();
@@ -1251,6 +1253,7 @@ public final class CreatureGameTests {
         float before = pig.getHealth();
         aim(p, pig.position().add(0, pig.getBbHeight() * 0.5, 0));
         helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 3), "Spit fires");
+        dev.primordia.neoforge.form.PlayerShots.fireForTest(p);
         helper.succeedWhen(() -> {
             helper.assertTrue(pig.getHealth() < before, "The pig six blocks off is hit");
             helper.assertTrue(before - pig.getHealth() >= dev.primordia.core.companion.CombatRules.SPIT_MIN_DAMAGE - 1e-3,
@@ -1270,6 +1273,7 @@ public final class CreatureGameTests {
         float before = pet.getHealth();
         aim(p, pet.position().add(0, pet.getBbHeight() * 0.5, 0));
         helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 3), "Spit fires");
+        dev.primordia.neoforge.form.PlayerShots.fireForTest(p);
         helper.runAfterDelay(15, () -> {
             helper.assertTrue(pet.getHealth() == before, "Your own pack is never spat on");
             helper.succeed();
@@ -1284,6 +1288,7 @@ public final class CreatureGameTests {
         helper.setBlock(target, net.minecraft.world.level.block.Blocks.TARGET);
         aim(p, helper.absoluteVec(net.minecraft.world.phys.Vec3.atCenterOf(target)));
         helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 3), "Spit fires");
+        dev.primordia.neoforge.form.PlayerShots.fireForTest(p);
         helper.succeedWhen(() -> helper.assertTrue(helper.getBlockState(target)
                 .getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWER) > 0, "A spat-on target block gives a signal"));
     }
@@ -1376,7 +1381,7 @@ public final class CreatureGameTests {
             if (c.isWindingUp() && toldAt[0] < 0) toldAt[0] = (int) now;
             if (toldAt[0] >= 0) { c.teleportTo(hold.x, hold.y, hold.z); c.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO); }
             // A step to the side once its aim has locked: still within reach, but out of the bite's cone.
-            if (toldAt[0] >= 0 && now == toldAt[0] + 5) {
+            if (toldAt[0] >= 0 && now == toldAt[0] + dev.primordia.core.companion.CombatRules.WINDUP_TICKS - 3) {
                 target.teleportTo(target.getX() + 1.6, target.getY(), target.getZ());
                 helper.assertTrue(c.inStrikeReach(target, dev.primordia.core.companion.CombatRules.WINDUP_REACH_GRACE),
                         "The sidestep should stay in reach, so only the cone makes it miss");
@@ -1385,7 +1390,7 @@ public final class CreatureGameTests {
         });
         helper.succeedWhen(() -> {
             helper.assertTrue(toldAt[0] >= 0, "Never wound up");
-            helper.assertTrue(helper.getTick() >= toldAt[0] + 12, "Waiting for the strike");
+            helper.assertTrue(helper.getTick() >= toldAt[0] + dev.primordia.core.companion.CombatRules.WINDUP_TICKS + 4, "Waiting for the strike");
             helper.assertTrue(target.getHealth() == full, "The snap turned to follow a sidestep after its aim locked");
             helper.assertTrue(spent[0], "No recovery after the strike");
         });
@@ -1443,7 +1448,7 @@ public final class CreatureGameTests {
                 apex.setNoAi(false); // a mob without AI can't move at all; from here on the charge owns its body
             }
             // After the aim locks the pig steps well aside and a wall goes up where it stood.
-            if (toldAt[0] >= 0 && now == toldAt[0] + dev.primordia.core.companion.MoveRules.Weight.SIGNATURE.tell - 2) {
+            if (toldAt[0] >= 0 && now == toldAt[0] + dev.primordia.core.companion.MoveRules.Weight.SIGNATURE.tell(dev.primordia.core.companion.MoveRules.Tempo.BOSS) - 2) {
                 // Somewhere to stand outside the arena: floor under it, air around it.
                 helper.setBlock(new BlockPos(-5, 0, 6), net.minecraft.world.level.block.Blocks.STONE);
                 for (int y = 1; y <= 2; y++) helper.setBlock(new BlockPos(-5, y, 6), net.minecraft.world.level.block.Blocks.AIR);
@@ -1599,7 +1604,7 @@ public final class CreatureGameTests {
         long told = helper.getTick();
         helper.succeedWhen(() -> {
             helper.assertTrue(back.getHealth() < before, "The slam never landed");
-            helper.assertTrue(helper.getTick() - told >= dev.primordia.core.companion.MoveRules.Weight.HEAVY.tell - 1, "Slammed before the tell ended");
+            helper.assertTrue(helper.getTick() - told >= dev.primordia.core.companion.MoveRules.Weight.HEAVY.tell(dev.primordia.core.companion.MoveRules.Tempo.WILD) - 1, "Slammed before the tell ended");
             helper.assertTrue(c.rearExposed(), "Its rear isn't soft after the slam");
         });
     }
@@ -2791,5 +2796,126 @@ public final class CreatureGameTests {
         helper.assertTrue(pet.getDeltaMovement().horizontalDistance() < 0.01 && p.getX() == before, "They don't push each other");
         helper.succeedWhen(() -> helper.assertFalse(dev.primordia.core.companion.CompanionRules.inTheWay(p.getYRot(), pet.getX() - p.getX(), pet.getZ() - p.getZ()),
                 "It is still in the way: " + pet.position().subtract(p.position())));
+    }
+
+    // ---- ranged parts (Nest step 10c) -----------------------------------------------------------------------------
+
+    private static final Class<dev.primordia.neoforge.form.SpitGlob> SHOT = dev.primordia.neoforge.form.SpitGlob.class;
+
+    /** Up close all three quills land, and a hit in the wind-up loses the shot but not the wait. */
+    @GameTest(template = "floor", batch = "shots", timeoutTicks = 100)
+    public static void quillsLandTogetherUnlessSpoiled(GameTestHelper helper) {
+        clearArena(helper);
+        ServerPlayer p = fighter(helper, "primordia:quill_back");
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 1.5)));
+        var golem = helper.spawn(EntityType.IRON_GOLEM, new net.minecraft.world.phys.Vec3(3.5, 1, 4.5));
+        golem.setNoAi(true);
+        aim(p, golem.position().add(0, 1.2, 0));
+        helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 3), "Quills wind up on the Spit key");
+        dev.primordia.neoforge.form.PlayerShots.hurtForTest(p, 1);
+        dev.primordia.neoforge.form.PlayerShots.fireForTest(p);
+        helper.assertTrue(helper.getLevel().getEntitiesOfClass(SHOT, p.getBoundingBox().inflate(6)).isEmpty(), "The hit spoiled it");
+        helper.assertFalse(dev.primordia.neoforge.form.ActiveAbilities.use(p, 3), "And the recharge runs on");
+        dev.primordia.neoforge.form.ActiveAbilities.resetForTest(p);
+        helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 3), "Again");
+        dev.primordia.neoforge.form.PlayerShots.fireForTest(p);
+        double each = dev.primordia.core.companion.Shot.QUILLS.hit(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE));
+        helper.succeedWhen(() -> helper.assertTrue(Math.abs(golem.getMaxHealth() - golem.getHealth() - 3 * each) < 0.05,
+                "All three land: " + (golem.getMaxHealth() - golem.getHealth()) + " of " + 3 * each));
+    }
+
+    /** Acid comes down on its target and its pool goes on burning it, but never the shooter's own creature beside it. */
+    @GameTest(template = "floor", batch = "shots", timeoutTicks = 160)
+    public static void acidLeavesAPoolThatSparesYourOwn(GameTestHelper helper) {
+        clearArena(helper);
+        ServerPlayer p = fighter(helper, "primordia:acid_sac");
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 0.5)));
+        for (int x = 1; x < 6; x++) for (int z = 0; z < 7; z++) for (int y = 4; y < 11; y++) helper.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.AIR);
+        var golem = helper.spawn(EntityType.IRON_GOLEM, new net.minecraft.world.phys.Vec3(3.5, 0, 5.5));
+        golem.setNoAi(true);
+        CreatureEntity pet = starterFor(helper, p);
+        pet.setNoAi(true);
+        pet.moveTo(golem.getX() + 1.2, golem.getY(), golem.getZ());
+        aim(p, golem.position().add(0, 1.2, 0));
+        helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 3), "Acid winds up on the Spit key");
+        dev.primordia.neoforge.form.PlayerShots.fireForTest(p);
+        double attack = p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+        double full = dev.primordia.core.companion.Shot.ACID.full(attack);
+        helper.runAfterDelay(110, () -> {
+            double took = golem.getMaxHealth() - golem.getHealth();
+            helper.assertTrue(Math.abs(took - full) < 0.6, "The lob and the whole pool: " + took + " of " + full);
+            helper.assertTrue(pet.getHealth() == pet.getMaxHealth(), "Your own creature stands in it unhurt");
+            helper.succeed();
+        });
+    }
+
+    private static CreatureEntity shooterFor(GameTestHelper helper, ServerPlayer p, String part, double x, double z) {
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 3));
+        c.setGenome(GenomeEdits.addPart(Presets.ALL.get("starter").apply(p.getUUID()), PartDataLoader.INSTANCE.get(part).orElseThrow()));
+        c.tame(p);
+        c.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(x, 1, z)));
+        return c;
+    }
+
+    /** Two companions with ranged parts: both tell their shots, never both at once, and neither walks up to bite. */
+    @GameTest(template = "floor", batch = "shots", timeoutTicks = 400)
+    public static void packShootersTakeTurns(GameTestHelper helper) {
+        clearArena(helper);
+        ServerPlayer p = playerNear(helper);
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(0.5, 1, 0.5)));
+        CreatureEntity[] two = {shooterFor(helper, p, "primordia:quill_back", 1.5, 0.5), shooterFor(helper, p, "primordia:mouth_spitter", 5.5, 0.5)};
+        var golem = helper.spawn(EntityType.IRON_GOLEM, new net.minecraft.world.phys.Vec3(3.5, 1, 6));
+        golem.setNoAi(true);
+        golem.setTarget(two[0]); // it fights back
+        golem.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);
+        golem.setHealth(1000);
+        int[] shots = new int[2];
+        boolean[] was = new boolean[2];
+        helper.onEachTick(() -> {
+            boolean[] now = {two[0].isWindingUp(), two[1].isWindingUp()};
+            helper.assertFalse(now[0] && now[1], "Both wind up a shot at once");
+            for (int i = 0; i < 2; i++) {
+                if (now[i]) helper.assertTrue(dev.primordia.core.companion.Shot.isShot(two[i].combatKind()), "Not a shot: " + two[i].combatKind());
+                if (now[i] && !was[i]) shots[i]++;
+                was[i] = now[i];
+                two[i].setTarget(golem);
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(shots[0] >= 2 && shots[1] >= 2 && golem.getHealth() < 1000, "Shots so far: " + shots[0] + " and " + shots[1] + ", golem " + golem.getHealth());
+            for (CreatureEntity c : two) helper.assertTrue(c.distanceTo(golem) > 2.5, "It keeps its distance: " + c.distanceTo(golem));
+        });
+    }
+
+    /** The same body shooting from its place and biting: the shots come to well under what the bite does. */
+    @GameTest(template = "floor", batch = "shotshare", timeoutTicks = 700)
+    public static void shotsAreTheWeakerHalf(GameTestHelper helper) {
+        clearArena(helper);
+        ServerPlayer p = playerNear(helper);
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(0.5, 1, 0.5)));
+        var golem = helper.spawn(EntityType.IRON_GOLEM, new net.minecraft.world.phys.Vec3(3.5, 1, 6));
+        golem.setNoAi(true);
+        golem.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);
+        golem.setHealth(1000);
+        CreatureEntity[] c = {shooterFor(helper, p, "primordia:quill_back", 3.5, 1)};
+        float[] took = new float[2];
+        helper.onEachTick(() -> {
+            golem.setTarget(c[0]);
+            c[0].setTarget(golem);
+        });
+        helper.runAfterDelay(320, () -> {
+            took[0] = 1000 - golem.getHealth();
+            c[0].discard();
+            golem.setHealth(1000);
+            c[0] = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 1));
+            c[0].setGenome(Presets.ALL.get("starter").apply(p.getUUID()));
+            c[0].tame(p);
+        });
+        helper.runAfterDelay(640, () -> {
+            took[1] = 1000 - golem.getHealth();
+            com.mojang.logging.LogUtils.getLogger().info("Quills {} against the bite's {} in 16 s", took[0], took[1]);
+            helper.assertTrue(took[0] > took[1] * 0.2 && took[0] < took[1] * 0.75, "Quills " + took[0] + ", bite " + took[1]);
+            helper.succeed();
+        });
     }
 }

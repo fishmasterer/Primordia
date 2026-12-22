@@ -868,6 +868,9 @@ public final class VoyageTests {
             night = BeltRules.recharge(night, full, false, false, s);
         }
         check("daylight gives a unit in five minutes, night nothing", day == BeltRules.UNIT && night == 0);
+        check("a bumper steps one tool along the belt, round either end of the hotbar", BeltRules.hotbarStep(3, 4) == 1 && BeltRules.hotbarStep(8, 0) == 1
+                && BeltRules.hotbarStep(3, 2) == -1 && BeltRules.hotbarStep(0, 8) == -1);
+        check("a slot chosen for you is not a step", BeltRules.hotbarStep(3, 3) == 0 && BeltRules.hotbarStep(3, 6) == 0 && BeltRules.hotbarStep(0, 4) == 0);
         check("daylight stops at a full tank", BeltRules.recharge(full, full, false, true, 0) == full);
         for (ShipPart p : ShipPart.of(ShipPart.Slot.BELT))
             check(p.id + " costs less than a hop to use", BeltRules.tool(p).energy() > 0 && BeltRules.tool(p).energy() < BeltRules.UNIT && BeltRules.tool(p).cooldown() > 0);

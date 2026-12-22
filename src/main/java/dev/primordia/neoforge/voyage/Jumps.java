@@ -252,6 +252,16 @@ public final class Jumps {
         remounts.get().add(new Remount(ship, rider.getUUID(), in.dimension(), seat, in.getServer().getTickCount() + 3));
     }
 
+    /** Someone changed their mind about a seat. */
+    static void forget(Entity rider) {
+        remounts.get().removeIf(m -> m.rider().equals(rider.getUUID()));
+    }
+
+    /** How many are on their way to a seat of this ship. */
+    static int expected(ShipEntity ship) {
+        return (int) remounts.get().stream().filter(m -> m.ship().equals(ship.getUUID()) && ship.getPassengers().stream().noneMatch(e -> e.getUUID().equals(m.rider()))).count();
+    }
+
     /** Whether a rider is still waiting to be seated. */
     public static boolean seating(ServerPlayer p) {
         return remounts.get().stream().anyMatch(m -> m.rider().equals(p.getUUID()));

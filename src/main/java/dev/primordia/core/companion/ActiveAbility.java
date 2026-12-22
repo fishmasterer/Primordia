@@ -37,6 +37,13 @@ public final class ActiveAbility {
         this.key = key;
     }
 
+    /** What this ability is on one body: the Spit key carries whichever {@link Shot} the body has. */
+    public ActiveAbility on(Set<String> abilities) {
+        if (!effect.equals("primordia:spit")) return this;
+        Shot s = Shot.of(abilities).orElse(Shot.SPIT);
+        return s == Shot.SPIT ? this : new ActiveAbility(id, s.displayName, s.ability, effect, s.cooldownTicks, key);
+    }
+
     ActiveAbility withId(String newId) {
         return new ActiveAbility(newId, displayName, requires, effect, cooldownTicks, key);
     }
@@ -48,6 +55,7 @@ public final class ActiveAbility {
     public boolean availableWith(Set<String> abilities) {
         // A Warp Gland turns Dash into Blink, and gives it to a body without sprinting legs too.
         if (effect.equals(DASH.effect) && abilities.contains(Abilities.BLINK)) return true;
+        if (effect.equals("primordia:spit") && Shot.isRanged(abilities)) return true;
         return abilities.contains(requires);
     }
 
@@ -63,6 +71,9 @@ public final class ActiveAbility {
     public static Optional<ActiveAbility> byId(String id) {
         return Abilities.get(id).flatMap(AbilityDef::active);
     }
+
+    /** The live ability on a key for a body with these passive abilities. */
+    public static Optional<ActiveAbility> slot(int i, Set<String> abilities) { return slot(i).map(a -> a.on(abilities)); }
 
     /** The live version of a built-in (a datapack may have changed its cooldown). */
     public ActiveAbility live() { return byId(id).orElse(this); }

@@ -11,8 +11,9 @@ import java.util.Set;
  * with three phases.
  *
  * <ol>
- *   <li><b>Tell:</b> the body takes the move's pose and makes its sound. For the last {@link #AIM_LOCK_TICKS} ticks
- *       the creature stops turning, so a late sidestep always works.</li>
+ *   <li><b>Tell:</b> the body takes the move's pose and makes its sound. For the last few ticks ({@link #aimLock})
+ *       the creature stops turning, so a late sidestep always works, and its head glints: white for a hit that can
+ *       be braced or parried, red for one that can't ({@link Shape#blockable}).</li>
  *   <li><b>Strike:</b> hits whatever is in the move's shape at that moment (a cone for a snap, a line for a lunge
  *       or charge).</li>
  *   <li><b>Recovery:</b> the creature is <i>spent</i>: it can't turn, move or start a move, and every hit on it
@@ -31,20 +32,48 @@ public final class MoveRules {
 
     /** Bigger hit, longer warning, longer opening: always. */
     public enum Weight {
-        LIGHT(8, 8),
-        HEAVY(16, 24),
-        SIGNATURE(24, 40);
+        LIGHT(8, 10, 14, 8),
+        HEAVY(16, 20, 24, 24),
+        SIGNATURE(24, 30, 36, 40);
 
-        /** Ticks of warning before the strike. */
-        public final int tell;
+        /** Ticks of warning before a pack creature's signature move, before an ordinary wild one's, and before a boss's. */
+        private final int tame, wild, boss;
         /** Ticks the creature stays spent and open after the strike. */
         public final int recovery;
 
-        Weight(int tell, int recovery) {
-            this.tell = tell;
+        Weight(int tame, int wild, int boss, int recovery) {
+            this.tame = tame;
+            this.wild = wild;
+            this.boss = boss;
             this.recovery = recovery;
         }
+
+        /** Ticks of warning before the strike. */
+        public int tell(Tempo t) {
+            return switch (t) {
+                case TAME -> tame;
+                case WILD -> wild;
+                case BOSS -> boss;
+            };
+        }
     }
+
+    /**
+     * How long a creature winds up: a boss (a wild alpha, giant or apex) warns longest, because its hits cost most.
+     * Only the warning differs, never the recovery.
+     */
+    public enum Tempo {
+        TAME, WILD, BOSS;
+
+        /** @param grouped it belongs to a tribe or town, which makes it a fighter among others, not a boss */
+        public static Tempo of(dev.primordia.core.progress.StageGoals.Rank rank, boolean tame, boolean grouped) {
+            if (tame) return TAME;
+            return !grouped && StaggerRules.staggers(rank) ? BOSS : WILD;
+        }
+    }
+
+    /** The world setting "Relaxed fights" makes wild wind-ups this much longer. */
+    public static final double RELAXED_TELL = 1.25;
 
     /** What the body shows during the tell, one pose per move family (read by the animator). */
     public enum Pose { NONE, REAR_BACK, CROUCH, HEAD_LOW, SWIPE, TAIL_HIGH, REAR_UP }
@@ -86,7 +115,11 @@ public final class MoveRules {
         /** Any body (an ally's signature when it has nothing else): a light bite that pulls attention. */
         NIP(Weight.LIGHT, Pose.REAR_BACK),
         /** Fangs, crusher or claws (an ally's signature): a bite that pays on soft or open targets. */
-        MAUL(Weight.LIGHT, Pose.REAR_BACK);
+        MAUL(Weight.LIGHT, Pose.REAR_BACK),
+        /** Quill back: head down, then three quills in a fan. Up close all three land. */
+        QUILL_FAN(Weight.HEAVY, Pose.HEAD_LOW),
+        /** Acid sac: rears, then a glob in a high arc that leaves a pool. Walk out from under it. */
+        ACID_LOB(Weight.HEAVY, Pose.REAR_BACK);
 
         public final Weight weight;
         public final Pose pose;
@@ -126,8 +159,14 @@ public final class MoveRules {
      * @param knockback   push away from the attacker (vanilla knockback units)
      * @param lift        upward throw, blocks per tick
      * @param breaksShield a raised shield doesn't stop it: the shield is knocked aside, as an axe does
+     * @param blockable   a brace or parry can stop it (it glints white); false glints red: get out of its way
      */
-    public record Shape(Area area, double angle, double reach, double damage, double knockback, double lift, boolean breaksShield) {}
+    public record Shape(Area area, double angle, double reach, double damage, double knockback, double lift, boolean breaksShield,
+                        boolean blockable) {
+        Shape(Area area, double angle, double reach, double damage, double knockback, double lift, boolean breaksShield) {
+            this(area, angle, reach, damage, knockback, lift, breaksShield, true);
+        }
+    }
 
     /** The shape of each part move (step 2). Step 1 moves keep their own handling. */
     public static Shape shape(Kind k) {
@@ -136,8 +175,8 @@ public final class MoveRules {
             case GORE_SWEEP -> new Shape(Area.CONE, 150, 2.2, 1.5, 1.2, 0.45, false);
             case DOUBLE_SWIPE -> new Shape(Area.CONE, 120, 1.7, 1.0, 0.3, 0, false);
             case TAIL_SLAM -> new Shape(Area.REAR_ARC, 180, 2.2, 1.5, 1.4, 0.2, false);
-            case STOMP -> new Shape(Area.RING, 360, 3.0, 1.5, 0.8, 0.35, true);
-            case CHARGE -> new Shape(Area.LINE, 0, 1.5, 1.4, 2.0, 0, true);
+            case STOMP -> new Shape(Area.RING, 360, 3.0, 1.5, 0.8, 0.35, true, false);
+            case CHARGE -> new Shape(Area.LINE, 0, 1.5, 1.4, 2.0, 0, true, false);
             case PIN -> new Shape(Area.CONE, 90, 1.2, 0.5, 0, 0, false);
             case GUARD -> new Shape(Area.CONE, 360, 6.0, 0, 0, 0, false);
             case NIP -> new Shape(Area.CONE, 90, 1.2, 0.6, 0.2, 0, false);
@@ -207,8 +246,10 @@ public final class MoveRules {
     public static final Set<Kind> MELEE_PART_MOVES = java.util.EnumSet.of(Kind.CRUNCH, Kind.GORE_SWEEP, Kind.DOUBLE_SWIPE,
             Kind.TAIL_SLAM, Kind.STOMP);
 
-    /** The creature stops turning this many ticks before the strike: its aim is locked. */
-    public static final int AIM_LOCK_TICKS = 4;
+    /** The creature stops turning this many ticks before a light strike: its aim is locked. */
+    public static final int AIM_LOCK_LIGHT = 4;
+    /** The same before a wild creature's heavy or signature strike: bigger hits leave longer to step aside. */
+    public static final int AIM_LOCK_HEAVY = 6;
     /** Hits on a spent or stunned creature: guards are off and everything does this much more. */
     public static final double OPEN_MULTIPLIER = 1.5;
     /** A charge that runs into a solid block stuns the charger this long (3 s), fully open. */
@@ -250,24 +291,36 @@ public final class MoveRules {
         out.add(Kind.SNAP);
         if (abilities.contains(Abilities.POUNCE)) out.add(Kind.POUNCE);
         else if (abilities.contains(Abilities.BITE)) out.add(Kind.LUNGE);
-        if (abilities.contains(Abilities.SPIT_GLAND)) out.add(Kind.SPIT);
+        Shot.of(abilities).ifPresent(s -> out.add(s.kind));
         if (abilities.contains(Abilities.INTIMIDATE)) out.add(Kind.ROAR);
         return out;
     }
 
-    /** Ticks a phase lasts, for the animator's progress; 0 for a phase the move itself ends (the strike). */
-    public static int duration(Kind k, Phase p) {
+    /**
+     * Ticks a phase lasts, for the entity and the animator; 0 for a phase the move itself ends (the strike).
+     *
+     * @param relaxed the world setting "Relaxed fights": wild wind-ups are {@link #RELAXED_TELL} times as long
+     */
+    public static int duration(Kind k, Phase p, Tempo tempo, boolean relaxed) {
         return switch (p) {
-            case TELL -> k.weight.tell;
+            case TELL -> {
+                int ticks = k.weight.tell(tempo);
+                yield relaxed && tempo != Tempo.TAME ? (int) Math.ceil(ticks * RELAXED_TELL) : ticks;
+            }
             case RECOVERY -> k.weight.recovery;
             case STUNNED -> WALL_STUN_TICKS;
             default -> 0;
         };
     }
 
+    /** Ticks before the strike at which the aim locks and the head glints. */
+    public static int aimLock(Weight w, Tempo tempo) {
+        return w == Weight.LIGHT || tempo == Tempo.TAME ? AIM_LOCK_LIGHT : AIM_LOCK_HEAVY;
+    }
+
     /** True once the tell is close enough to the strike that the creature no longer turns. */
-    public static boolean aimLocked(int tellTicksLeft) {
-        return tellTicksLeft <= AIM_LOCK_TICKS;
+    public static boolean aimLocked(Weight w, Tempo tempo, int tellTicksLeft) {
+        return tellTicksLeft <= aimLock(w, tempo);
     }
 
     /** A spent or stunned body is open: hits on it do {@link #OPEN_MULTIPLIER}x. */

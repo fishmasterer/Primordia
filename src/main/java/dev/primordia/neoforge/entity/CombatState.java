@@ -3,7 +3,9 @@ package dev.primordia.neoforge.entity;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
+import dev.primordia.core.companion.Shot;
 import dev.primordia.core.companion.SignatureMoves;
+import dev.primordia.neoforge.PrimordiaConfig;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
@@ -20,6 +22,8 @@ import net.minecraft.world.entity.player.Player;
 final class CombatState {
     private final CreatureEntity c;
     private Kind kind = Kind.SNAP;
+    /** How long it winds up, set as each move starts. */
+    private MoveRules.Tempo tempo = MoveRules.Tempo.WILD;
     private Phase phase = Phase.NONE;
     private int left;
     private float lockedYaw;
@@ -64,6 +68,34 @@ final class CombatState {
         return SignatureMoves.slotFree(attacking);
     }
 
+    /**
+     * Starts a shot's tell at {@code target}, or returns false: a move is running, or another creature is already winding
+     * up a shot at the same target ({@link Shot#tokenFree}). Any creature may use it on any target, tame, wild or boss.
+     */
+    boolean shoot(Shot s, LivingEntity target, Runnable onStrike) {
+        if (busy() || !shotFree(target)) return false;
+        allyTell(s.kind, onStrike);
+        aimedAt = target;
+        return true;
+    }
+
+    /** Whether nobody else is winding up a shot at {@code target}. */
+    boolean shotFree(LivingEntity target) {
+        int others = c.level().getEntitiesOfClass(CreatureEntity.class, target.getBoundingBox().inflate(32),
+                o -> o != c && o.combat().shootingAt() == target).size();
+        return Shot.tokenFree(others);
+    }
+
+    /** Who it is winding up a shot at; null when it isn't. */
+    @org.jetbrains.annotations.Nullable LivingEntity shootingAt() {
+        return phase == Phase.TELL && Shot.isShot(kind) ? aimedAt : null;
+    }
+
+    /** Hurt for {@code damage}: a heavy shot being wound up is lost, and its recharge runs on. A boss shoots through it. */
+    void hurt(double damage) {
+        if (phase == Phase.TELL && Shot.spoiledBy(kind, damage) && !c.staggers()) set(Phase.RECOVERY, MoveRules.Weight.LIGHT.recovery);
+    }
+
     /** Players and pack creatures are the ones a wild crowd takes turns on. */
     static boolean takesSlots(LivingEntity target) {
         return target instanceof Player || (target instanceof CreatureEntity ce && ce.isTame());
@@ -95,7 +127,8 @@ final class CombatState {
         kind = k;
         strike = onStrike;
         lockedYaw = c.getYRot();
-        set(Phase.TELL, k.weight.tell);
+        tempo = MoveRules.Tempo.of(c.rank(), c.isTame(), c.groupOwner().isPresent());
+        set(Phase.TELL, MoveRules.duration(k, Phase.TELL, tempo, PrimordiaConfig.get(PrimordiaConfig.RELAXED_FIGHTS)));
         c.getNavigation().stop();
         dev.primordia.neoforge.voice.Voices.say(c, k.weight == MoveRules.Weight.LIGHT
                 ? dev.primordia.core.voice.Voice.Utterance.GROWL : dev.primordia.core.voice.Voice.Utterance.ROAR);
@@ -134,13 +167,15 @@ final class CombatState {
             case TELL -> {
                 c.getNavigation().stop();
                 LivingEntity t = c.getTarget();
-                if (!MoveRules.aimLocked(left) && t != null && pinLeft <= 0) {
+                if (!MoveRules.aimLocked(kind.weight, tempo, left) && t != null && pinLeft <= 0) {
                     double want = MoveRules.yawToward(t.getX() - c.getX(), t.getZ() - c.getZ());
                     // A move that strikes behind (the tail slam) aims its rear at the target, not its face.
                     if (MoveRules.shape(kind).area() == MoveRules.Area.REAR_ARC) want += 180;
                     lockedYaw = (float) MoveRules.turnToward(lockedYaw, want, 30);
                 }
                 hold(lockedYaw);
+                // The aim is locked: the head glints, white or red, for whoever it is about to hit.
+                if (left == MoveRules.aimLock(kind.weight, tempo) && !ally && takesSlots(aimedAt)) Glints.flash(c, kind, lockedYaw);
                 if (--left <= 0) {
                     set(Phase.STRIKE, MoveRules.LEAP_TIMEOUT_TICKS);
                     strike.run();
@@ -181,6 +216,6 @@ final class CombatState {
     private void set(Phase p, int ticks) {
         phase = p;
         left = ticks;
-        c.syncCombat(kind, phase);
+        c.syncCombat(kind, phase, ticks);
     }
 }

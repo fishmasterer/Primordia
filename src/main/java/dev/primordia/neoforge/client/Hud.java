@@ -486,13 +486,13 @@ public final class Hud {
         }
         Set<String> abilities = PlayerFormClient.selfAbilities();
         for (int i = 0; i < PlayerFormClient.ABILITY.length; i++) {
-            ActiveAbility a = ActiveAbility.slot(i).orElse(null);
+            ActiveAbility a = ActiveAbility.slot(i, abilities).orElse(null);
             if (a == null) continue;
             // The Spit slot only shows once you have something to spit with, so the bar stays at three for most.
             if (i == ActiveAbility.SPIT.key && !a.availableWith(abilities)) continue;
             boolean usable = a.availableWith(abilities);
             int left = usable ? a.cooldownLeft(PlayerFormClient.lastUsed[i], now) : 0;
-            Tidepool.slot(g, font, x, y, StatusScreen.ABILITY_GLYPH[i], key(PlayerFormClient.ABILITY[i]),
+            Tidepool.slot(g, font, x, y, StatusScreen.glyph(i, abilities), key(PlayerFormClient.ABILITY[i]),
                     left / (double) Math.max(1, a.cooldownTicks), usable, tint);
             if (KeyLearning.showing(i, now)) slotName(g, font, a.displayName, x, y);
             if (left > 0) {

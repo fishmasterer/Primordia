@@ -2,6 +2,7 @@ package dev.primordia.neoforge.compat.controlify;
 
 import dev.isxander.controlify.api.ControlifyApi;
 import dev.isxander.controlify.api.bind.ControlifyBindApi;
+import dev.isxander.controlify.api.bind.InputBinding;
 import dev.isxander.controlify.api.bind.InputBindingSupplier;
 import dev.isxander.controlify.api.entrypoint.ControlifyEntrypoint;
 import dev.isxander.controlify.api.entrypoint.InitContext;
@@ -9,6 +10,7 @@ import dev.isxander.controlify.api.entrypoint.PreInitContext;
 import dev.isxander.controlify.bindings.BindContext;
 import dev.isxander.controlify.screenop.ScreenProcessorProvider;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.client.BeltClient;
 import dev.primordia.neoforge.client.DeepClient;
 import dev.primordia.neoforge.client.ShipPowerClient;
 import dev.primordia.neoforge.client.ActionWheelScreen;
@@ -28,9 +30,12 @@ import dev.primordia.neoforge.client.PlayerFormClient;
 import dev.primordia.neoforge.client.editor.EditorScreen;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+
+import java.util.Optional;
 
 /**
  * Optional Controlify support. Controlify finds this class through
@@ -50,11 +55,23 @@ import net.minecraft.resources.ResourceLocation;
  */
 public final class PrimordiaControlify implements ControlifyEntrypoint {
     static InputBindingSupplier editorZoomIn, editorZoomOut, orders, actions;
+    private static InputBindingSupplier swapBelt;
+
+    /** In a crew seat with a tool belt, and anywhere else in the game: one button can do a different job in each. */
+    private static final BindContext CREW = context("crew", true), AFOOT = context("afoot", false);
+
+    private static BindContext context(String id, boolean crew) {
+        return new BindContext(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, id),
+                mc -> BindContext.IN_GAME.isApplicable().apply(mc) && BeltClient.crewing() == crew);
+    }
 
     @Override
     public void onControlifyPreInit(PreInitContext context) {
         ControlifyBindApi api = context.bindings();
         Component category = Component.translatable("key.categories.primordia");
+
+        api.registerBindContext(CREW);
+        api.registerBindContext(AFOOT);
 
         icon(api, "ability_lunge");
         icon(api, "ability_roar");
@@ -70,7 +87,7 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         key(api, category, "ability_3", PlayerFormClient.ABILITY[2], "ability_dash");
         key(api, category, "style_ability", PlayerFormClient.STYLE_ABILITY, "ability_style");
         key(api, category, "stance", PlayerFormClient.STANCE, "stance_social");
-        key(api, category, "glow", PlayerFormClient.GLOW, "display_glow");
+        bind(api, category, "glow", PlayerFormClient.GLOW, iconId("display_glow"), AFOOT);
         icon(api, "ability_heavy");
         key(api, category, "heavy", PlayerFormClient.HEAVY, "ability_heavy");
         key(api, category, "team_menu", PlayerFormClient.TEAM, "team");
@@ -85,6 +102,13 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         keyWithIcon(api, category, "power_more", ShipPowerClient.MORE, pip);
         keyWithIcon(api, category, "power_less", ShipPowerClient.LESS, pip);
         keyWithIcon(api, category, "next_seat", ShipPowerClient.SEAT, ResourceLocation.withDefaultNamespace("item/saddle"));
+
+        // Controlify's own swap-hands swaps the items without pressing the key, which the belt listens for.
+        swapBelt = api.registerBinding(b -> b.id(Primordia.MODID, "swap_belt")
+                .name(Component.translatable("primordia.ui.voyage.belt.swap"))
+                .category(category)
+                .allowedContexts(CREW)
+                .keyEmulation(Minecraft.getInstance().options.keySwapOffhand));
 
         editorZoomIn = api.registerBinding(b -> b.id(Primordia.MODID, "editor_zoom_in").category(category)
                 .allowedContexts(BindContext.REGULAR_SCREEN));
@@ -111,7 +135,13 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
     }
 
     @Override
-    public void onControlifyInit(InitContext context) {}
+    public void onControlifyInit(InitContext context) {
+        BeltClient.padSwap = () -> {
+            ControlifyApi controlify = ControlifyApi.get();
+            if (!controlify.currentInputMode().isController()) return Optional.empty();
+            return controlify.getCurrentController().map(c -> swapBelt.on(c)).filter(b -> !b.isUnbound()).map(InputBinding::inputGlyph);
+        };
+    }
 
     @Override
     public void onControllersDiscovered(ControlifyApi controlify) {}
@@ -134,10 +164,14 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
     }
 
     private static InputBindingSupplier keyWithIcon(ControlifyBindApi api, Component category, String id, KeyMapping key, ResourceLocation icon) {
+        return bind(api, category, id, key, icon, BindContext.IN_GAME);
+    }
+
+    private static InputBindingSupplier bind(ControlifyBindApi api, Component category, String id, KeyMapping key, ResourceLocation icon, BindContext when) {
         return api.registerBinding(b -> b.id(Primordia.MODID, id)
                 .name(Component.translatable(key.getName()))
                 .category(category)
-                .allowedContexts(BindContext.IN_GAME)
+                .allowedContexts(when)
                 .radialCandidate(icon)
                 .keyEmulation(key));
     }

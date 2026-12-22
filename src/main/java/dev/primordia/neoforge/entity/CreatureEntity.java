@@ -717,6 +717,7 @@ public class CreatureEntity extends TamableAnimal {
         // The wild food chain: a herd that hears the alarm runs together, and a hungry meat-eater stalks other herds.
         goalSelector.addGoal(3, new dev.primordia.neoforge.wild.HerdFleeGoal(this));
         goalSelector.addGoal(3, new RetreatGoal(this)); // a badly hurt companion falls back to its owner
+        goalSelector.addGoal(3, new ShooterGoal(this)); // with a ranged part: keep a distance and a clear line
         goalSelector.addGoal(4, new WindupMeleeGoal(this, 1.2, true));
         goalSelector.addGoal(6, new dev.primordia.neoforge.wild.HuntGoal(this));
         // Towards players: a warning before it turns on you, and the curious ones come over to look.
@@ -1125,14 +1126,15 @@ public class CreatureEntity extends TamableAnimal {
 
     /** The move this creature is making, synced to clients (meaningless when {@link #combatPhase} is NONE). */
     public dev.primordia.core.companion.MoveRules.Kind combatKind() {
-        return dev.primordia.core.companion.MoveRules.Kind.of(entityData.get(COMBAT) >> 4);
+        return dev.primordia.core.companion.MoveRules.Kind.of(entityData.get(COMBAT) >> 4 & 255);
     }
 
     /** Spent after a move or stunned: hits on it do more (server). */
     public boolean isOpen() { return combat.open(); }
 
-    void syncCombat(dev.primordia.core.companion.MoveRules.Kind kind, dev.primordia.core.companion.MoveRules.Phase phase) {
-        entityData.set(COMBAT, kind.ordinal() * 16 + phase.ordinal());
+    /** The length goes along, so the animation keeps time with the server whatever its rank and the world's settings. */
+    void syncCombat(dev.primordia.core.companion.MoveRules.Kind kind, dev.primordia.core.companion.MoveRules.Phase phase, int ticks) {
+        entityData.set(COMBAT, phase.ordinal() | kind.ordinal() << 4 | ticks << 12);
     }
 
     /** Server: the tell, strike and recovery of its current move. */
@@ -1825,6 +1827,12 @@ public class CreatureEntity extends TamableAnimal {
         return dev.primordia.core.companion.MoveRules.biteMultiplier(true, HitSides.of(victim, attacker.position()));
     }
 
+    /**
+     * The share of a shot from {@code from} that reaches it: damage, poison, slow and acid pool alike
+     * ({@code SpitGlob.share} asks for all of them). All of it for every creature today; a boss's hide may answer less.
+     */
+    public double shotShare(dev.primordia.core.companion.Shot shot, net.minecraft.world.phys.Vec3 from) { return 1; }
+
     /** Its owner is impressing this one right now (server). */
     private boolean ownerIsWooing(LivingEntity target) {
         return !level().isClientSide && isTame() && target instanceof CreatureEntity wooed && wooed.impress().active()
@@ -2097,6 +2105,7 @@ public class CreatureEntity extends TamableAnimal {
         if (!level().isClientSide) lastHitKind = hit;
         boolean hurt = super.hurt(source, amount);
         if (hurt) HitSides.feedback(this, hit, source);
+        if (hurt && !level().isClientSide) combat.hurt(amount);
         if (hurt && hit != null && isAlive()) addStagger(dev.primordia.core.companion.StaggerRules.fill(amount, hit));
         if (hurt && !level().isClientSide && source.getEntity() instanceof LivingEntity a && source.getDirectEntity() == a
                 && dev.primordia.core.companion.MoveRules.zone(yBodyRot, a.getX() - getX(), a.getZ() - getZ()) == dev.primordia.core.companion.MoveRules.Zone.REAR)
@@ -2295,8 +2304,8 @@ public class CreatureEntity extends TamableAnimal {
         var phase = combatPhase();
         if (phase == dev.primordia.core.companion.MoveRules.Phase.NONE) return dev.primordia.core.anim.RigAnimator.Combat.NONE;
         var kind = combatKind();
-        int length = dev.primordia.core.companion.MoveRules.duration(kind, phase);
-        double progress = length <= 0 ? 1 : Math.min(1, (tickCount - combatSince) / (double) length);
+        int length = entityData.get(COMBAT) >> 12;
+        double progress = length <= 0 || phase == dev.primordia.core.companion.MoveRules.Phase.STRIKE ? 1 : Math.min(1, (tickCount - combatSince) / (double) length);
         return new dev.primordia.core.anim.RigAnimator.Combat(kind, phase, progress);
     }
 

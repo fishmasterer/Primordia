@@ -55,6 +55,8 @@ public final class MobParts {
             Map.entry("minecraft:cave_spider", List.of(p("leg_insect"), p("eyes_cluster"), p("mouth_fangs"))),
             Map.entry("minecraft:silverfish", List.of(p("torso_segments"), p("antennae"))),
             Map.entry("minecraft:endermite", List.of(p("torso_segments"), p("detail_antennae"))),
+            Map.entry("minecraft:slime", List.of(p("acid_sac"))),
+            Map.entry("minecraft:stray", List.of(p("quill_back"), p("hollow_bones"))),
             Map.entry("minecraft:creeper", List.of(p("leg_stout"), p("eyes_basic"))),
             Map.entry("minecraft:zombie", List.of(p("arm_grasper"), p("mouth_basic"))),
             Map.entry("minecraft:skeleton", List.of(p("hollow_bones"), p("arm_grasper"))),
