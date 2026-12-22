@@ -3834,7 +3834,7 @@ public final class TownGameTests {
             helper.assertTrue(owners.size() == 6 && !owners.containsKey("primordia:fallow") && !owners.containsKey("primordia:kiln"), "Each living planet has a post: " + owners);
             String empireId = owners.get(hush);
             var empire = dev.primordia.neoforge.voyage.Empires.get(empireId).orElseThrow();
-            var craved = empire.craved().orElse(dev.primordia.core.voyage.Spice.GLOWMACE);
+            var craved = empire.craved().filter(c -> c != dev.primordia.core.voyage.Spice.MOONSALT).orElseGet(() -> dev.primordia.neoforge.voyage.Empires.wants(server, hush).iterator().next());
             var townSide = dev.primordia.core.faction.Side.town(town.id());
             var empireSide = dev.primordia.core.voyage.Empire.side(empireId);
 
@@ -3882,13 +3882,14 @@ public final class TownGameTests {
             helper.assertTrue(dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), empireId).meter() > before, "And it warms them");
             helper.assertTrue(!dev.primordia.neoforge.voyage.Empires.act(p, hush, "ally", "", false), "No alliance below 70");
             dev.primordia.neoforge.faction.Relations.change(server, townSide, empireSide, 100);
-            int neutralPrice = dev.primordia.neoforge.voyage.Empires.pays(server, town.id(), hush, dev.primordia.core.voyage.Spice.DUSTROOT);
+            var other = dev.primordia.neoforge.voyage.Empires.wants(server, hush).stream().filter(sp -> sp != craved).findFirst().orElseThrow();
+            int neutralPrice = dev.primordia.neoforge.voyage.Empires.pays(server, town.id(), hush, other);
             p.getInventory().clearContent();
             helper.assertTrue(dev.primordia.neoforge.voyage.Empires.act(p, hush, "ally", "", false), "At 70 they ally");
             helper.assertTrue(dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), empireId).stance() == dev.primordia.core.faction.Stance.ALLIED, "Allied");
             helper.assertTrue(p.getInventory().items.stream().filter(st -> dev.primordia.neoforge.voyage.Empires.spiceOf(st).isPresent()).mapToInt(net.minecraft.world.item.ItemStack::getCount).sum()
                     == dev.primordia.core.voyage.EmpireRules.ALLY_GIFT_LOTS * dev.primordia.core.voyage.SpiceRules.LOT, "A new ally's gift of spice");
-            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.pays(server, town.id(), hush, dev.primordia.core.voyage.Spice.DUSTROOT) > neutralPrice, "An ally's post pays more");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.pays(server, town.id(), hush, other) > neutralPrice, "An ally's post pays more");
             helper.assertTrue(!dev.primordia.neoforge.voyage.Empires.act(p, hush, "war", "", false), "A stance can't flip twice in a day");
 
             // War: the post turns you away, and the devout think less of you.

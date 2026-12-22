@@ -426,20 +426,25 @@ public final class Empires {
         return g == null ? 0 : SpiceRules.glutAfterDays((int) g[0], WorldClock.day(server) - g[1]);
     }
 
-    /** What a planet's post pays a town for a lot today. */
+    /** What a planet's post pays a town for a lot today, or 0 if it doesn't buy that spice. */
     public static int pays(MinecraftServer server, UUID town, String planetId, Spice s) {
         String empireId = postEmpire(server, planetId).orElse("");
-        Optional<Spice> craved = get(empireId).flatMap(Empire::craved);
         boolean allied = !empireId.isEmpty() && relation(server, town, empireId).stance() == Stance.ALLIED;
-        return pays(server, town, empireId, planetId, s, craved, glut(server, planetId, s), allied);
+        return pays(server, town, empireId, planetId, s, glut(server, planetId, s), allied);
     }
 
-    /** The day's price: {@link SpiceRules#pays}, with a pact's share on top. A star's own spice is cheap there, as a planet's is. */
-    private static int pays(MinecraftServer server, UUID town, String empireId, String place, Spice s, Optional<Spice> craved, int glut, boolean allied) {
-        long day = WorldClock.day(server);
-        double p = SpiceRules.pays(s, place, ring(place), craved, seed(server), day, glut, allied);
-        if (star(place) && nativeSpice(server, place).filter(n -> n == s).isPresent())
-            p = s.base * SpiceRules.NATIVE * SpiceRules.drift(seed(server), place, s, day) * SpiceRules.glutFactor(glut) * (allied ? SpiceRules.ALLIED : 1);
+    /** The spices a place's post buys, as {@link SpiceRules#wants} draws them. */
+    public static java.util.Set<Spice> wants(MinecraftServer server, String place) {
+        Optional<Spice> craved = postEmpire(server, place).flatMap(Empires::get).flatMap(Empire::craved);
+        return SpiceRules.wants(seed(server), place, nativeSpice(server, place), craved).keySet();
+    }
+
+    /** The day's price: {@link SpiceRules#pays}, with a pact's share on top. */
+    private static int pays(MinecraftServer server, UUID town, String empireId, String place, Spice s, int glut, boolean allied) {
+        Optional<Spice> craved = get(empireId).flatMap(Empire::craved);
+        int base = SpiceRules.pays(s, place, nativeSpice(server, place), craved, seed(server), WorldClock.day(server), glut, allied);
+        if (base == 0) return 0;
+        double p = base;
         if (EmpireHails.pact(server, town, empireId)) p *= EmpireRules.PACT_PAYS;
         return Math.max(1, (int) Math.round(p));
     }
@@ -448,8 +453,7 @@ public final class Empires {
     public static Optional<Integer> asks(MinecraftServer server, UUID town, String planetId) {
         String empireId = postEmpire(server, planetId).orElse("");
         boolean allied = !empireId.isEmpty() && relation(server, town, empireId).stance() == Stance.ALLIED;
-        // Always more than it would pay for it back.
-        return nativeSpice(server, planetId).map(s -> pays(server, town, empireId, planetId, s, Optional.empty(), 0, allied) + 1);
+        return nativeSpice(server, planetId).map(s -> SpiceRules.asks(s, planetId, seed(server), WorldClock.day(server), allied));
     }
 
     public static int stockLeft(MinecraftServer server, UUID town, String planetId) {
@@ -526,6 +530,7 @@ public final class Empires {
                 Spice s = Spice.byId(arg).orElse(null);
                 if (s == null) break;
                 if (!EmpireRules.trades(r.stance())) { Notify.bar(p, Notify.Tone.DANGER, "voyage.empire.no_trade", e.name()); break; }
+                if (pays(server, town.id(), planetId, s) == 0) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.not_wanted", Component.translatable(item(s).getDescriptionId())); break; }
                 int lots = Math.min(count(p, item(s)) / SpiceRules.LOT, act.equals("sell") ? 1 : 64), paid = 0, sold = 0;
                 for (int i = 0; i < lots; i++) {
                     paid += pays(server, town.id(), planetId, s);
@@ -1026,11 +1031,12 @@ public final class Empires {
         Data.get(server).setDirty();
     }
 
-    /** A colony's route sells lots at a planet's post at {@link SpiceRules#BY_ROUTE} of the counter's price. The money, or 0 if it won't trade. */
+    /** A colony's route sells lots at a planet's post at {@link SpiceRules#BY_ROUTE} of the counter's price. The money, or 0 if it won't trade or doesn't buy that spice. */
     static int sellByRoute(MinecraftServer server, UUID town, String postPlanet, Spice s, int lots) {
         String empireId = postEmpire(server, postPlanet).orElse(null);
         if (empireId == null || !EmpireRules.trades(relation(server, town, empireId).stance())) return 0;
         Data d = Data.get(server);
+        if (pays(server, town, postPlanet, s) == 0) return 0; // this post doesn't buy it: the spice waits
         int paid = 0;
         for (int i = 0; i < lots; i++) {
             paid += SpiceRules.byRoute(pays(server, town, postPlanet, s));

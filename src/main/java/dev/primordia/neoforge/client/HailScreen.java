@@ -374,10 +374,10 @@ public class HailScreen extends Screen {
                     for (Row r : rows()) if (r.held >= SpiceRules.LOT) { picked = r.spice.id; break; }
                 }
                 Row row = pickedRow();
-                boolean trades = data.getBoolean("Trades"), lot = row != null && row.held >= SpiceRules.LOT;
+                boolean trades = data.getBoolean("Trades"), lot = row != null && row.held >= SpiceRules.LOT, buys = row != null && row.pays > 0;
                 int third = (w - 8) / 3;
-                button(Tidepool.tr("voyage.envoy.sell"), x, bottom, third, trades && lot, true, () -> send("sell", picked));
-                button(Tidepool.tr("voyage.envoy.sell_all"), x + third + 4, bottom, third, trades && lot, false, () -> send("sellall", picked));
+                button(Tidepool.tr("voyage.envoy.sell"), x, bottom, third, trades && lot && buys, true, () -> send("sell", picked));
+                button(Tidepool.tr("voyage.envoy.sell_all"), x + third + 4, bottom, third, trades && lot && buys, false, () -> send("sellall", picked));
                 button(Tidepool.tr("voyage.envoy.gift"), x + 2 * (third + 4), bottom, w - 2 * (third + 4), data.getBoolean("Gifts") && lot, false, () -> send("gift", picked));
                 // The local spice is bought on its own row of the board.
                 List<Row> rows = rows();
@@ -921,7 +921,7 @@ public class HailScreen extends Screen {
             g.drawString(font, Tidepool.fit(font, spiceName(r.spice), 94), x + 14, y + 2, r.held > 0 ? T.text() : T.muted(), false);
             g.drawString(font, String.valueOf(r.held), x + 112, y + 2, r.held >= SpiceRules.LOT ? T.text() : T.muted(), false);
             int col = r.spice.id.equals(own) ? WARN : r.spice.id.equals(craved) ? GOOD : T.text();
-            g.drawString(font, r.pays + (r.glut > 0 ? " ↓" : ""), x + 140, y + 2, col, false);
+            g.drawString(font, r.pays == 0 ? "—" : r.pays + (r.glut > 0 ? " ↓" : ""), x + 140, y + 2, r.pays == 0 ? T.muted() : col, false);
             y += ROW;
         }
         g.drawString(font, Tidepool.fit(font, Tidepool.tr(data.getBoolean("Trades") ? "voyage.envoy.legend" : "voyage.talk.no_trade"), w), x, y + 1, T.muted(), false);

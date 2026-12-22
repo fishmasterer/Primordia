@@ -1,28 +1,41 @@
 package dev.primordia.core.voyage;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Random;
 
 /**
- * The spice trade's numbers (voyage.md, "Empires and spice", layer 1). A Trade Post pays little for the spice of its
- * own planet, more for spice from other rings and for the one its empire craves, and its prices drift a little every
- * day. Each lot sold to a post pushes its price for that spice down until the glut clears, so no route can be milked
- * (the anti-grind contract). Pure.
+ * The spice trade's numbers (voyage.md, "Empires and spice", layer 1). As in Spore, a Trade Post buys only three
+ * spices, never its own, each at its own price from 0.6 to 3 times the spice's worth, so it pays to look for the post
+ * that pays most. On top of Spore: the spice its empire craves is always one of the three
+ * and worth half as much again, prices drift a little from day to day, and each lot sold to a post pushes its price
+ * for that spice down until the glut clears, so no route can be milked (the anti-grind contract). The choices follow
+ * from the world's seed, so every player sees the same post buying the same spices. Pure.
  */
 public final class SpiceRules {
     private SpiceRules() {}
 
     /** Spice items in one lot. Prices are money a lot. */
     public static final int LOT = 4;
-    /** A post's own planet's spice is worth this share there. */
+    /** Spices each post buys. */
+    public static final int WANTED = 3;
+    /** Spore's ten price steps for a wanted spice, from 0.6 to 3 times its worth. */
+    private static final double[] STEPS = new double[10];
+    static {
+        for (int i = 0; i < STEPS.length; i++) STEPS[i] = 0.6 + i * (3.0 - 0.6) / (STEPS.length - 1);
+    }
+    /** What a post asks for its own planet's spice, as a share of its worth (before the day's drift). */
     public static final double NATIVE = 0.5;
-    /** Added for each ring between where a spice grows and where it is sold. */
-    public static final double PER_RING = 0.25;
     /** What the spice an empire craves is worth at its posts. */
     public static final double CRAVED = 1.5;
     /** What an allied empire's posts pay on top. */
     public static final double ALLIED = 1.25;
     /** Prices drift between these two shares from day to day. */
-    public static final double DRIFT_LOW = 0.75, DRIFT_HIGH = 1.25;
+    public static final double DRIFT_LOW = 0.9, DRIFT_HIGH = 1.1;
     /** Each lot sold lowers a post's price for that spice by this share, down to the floor. */
     public static final double GLUT_STEP = 0.1, GLUT_FLOOR = 0.4;
     /** The most glut a post remembers: the floor is reached here. */
@@ -48,12 +61,28 @@ public final class SpiceRules {
         return DRIFT_LOW + unit * (DRIFT_HIGH - DRIFT_LOW);
     }
 
-    /** How a post sees a spice before the day's drift: cheap if it grows here, dearer from further off or if craved. */
-    public static double demand(Spice s, String postPlanet, int postRing, Optional<Spice> craved) {
-        boolean local = s.planet.equals(Spice.bare(postPlanet));
-        double f = local ? NATIVE : 1 + PER_RING * Math.abs(s.ring - postRing);
-        if (!local && craved.isPresent() && craved.get() == s) f *= CRAVED;
-        return f;
+    /**
+     * The spices a post buys and the share of its worth each fetches there, before the day's drift: three, never
+     * the post's own, and the craved one always among them (at its step times {@link #CRAVED}). The rest are drawn
+     * from the seed and the post, so they stay the same for the life of the world.
+     *
+     * @param own    the spice the post's planet (or star) grows, which it sells and never buys
+     * @param craved the spice the post's empire craves
+     */
+    public static Map<Spice, Double> wants(long seed, String post, Optional<Spice> own, Optional<Spice> craved) {
+        long h = mix(seed ^ mix(Spice.bare(post).hashCode()));
+        List<Spice> pool = new ArrayList<>();
+        for (Spice s : Spice.values()) if (own.filter(o -> o == s).isEmpty() && craved.filter(c -> c == s).isEmpty()) pool.add(s);
+        Collections.shuffle(pool, new Random(h));
+        List<Spice> picked = new ArrayList<>();
+        craved.filter(c -> own.filter(o -> o == c).isEmpty()).ifPresent(picked::add);
+        for (Spice s : pool) if (picked.size() < WANTED) picked.add(s);
+        Map<Spice, Double> out = new EnumMap<>(Spice.class);
+        for (Spice s : picked) {
+            double step = STEPS[(int) Math.floorMod(mix(h ^ (s.ordinal() + 1) * 0x9E3779B97F4A7C15L), (long) STEPS.length)];
+            out.put(s, craved.filter(c -> c == s).isPresent() ? step * CRAVED : step);
+        }
+        return out;
     }
 
     /** The share of the price left after {@code glut} lots sold here lately. */
@@ -62,22 +91,21 @@ public final class SpiceRules {
     }
 
     /**
-     * What a post pays for one lot.
+     * What a post pays for one lot, or 0 if it doesn't buy this spice.
      *
      * @param glut   lots of this spice sold here lately ({@link #glutAfterSale}, {@link #glutNextDay})
      * @param allied whether the seller's town is allied with the post's empire
      */
-    public static int pays(Spice s, String postPlanet, int postRing, Optional<Spice> craved, long seed, long day, int glut, boolean allied) {
-        double p = s.base * demand(s, postPlanet, postRing, craved) * drift(seed, postPlanet, s, day) * glutFactor(glut) * (allied ? ALLIED : 1);
+    public static int pays(Spice s, String post, Optional<Spice> own, Optional<Spice> craved, long seed, long day, int glut, boolean allied) {
+        Double share = wants(seed, post, own, craved).get(s);
+        if (share == null) return 0;
+        double p = s.base * share * drift(seed, post, s, day) * glutFactor(glut) * (allied ? ALLIED : 1);
         return Math.max(1, (int) Math.round(p));
     }
 
-    /**
-     * What a post asks for one lot of its own planet's spice: always more than it would pay for it back, so
-     * nothing is made by standing at one counter.
-     */
-    public static int asks(Spice s, String postPlanet, int postRing, long seed, long day, boolean allied) {
-        return pays(s, postPlanet, postRing, Optional.empty(), seed, day, 0, allied) + 1;
+    /** What a post asks for one lot of its own planet's spice. It never buys that spice back, so the ask is all. */
+    public static int asks(Spice s, String post, long seed, long day, boolean allied) {
+        return Math.max(1, (int) Math.round(s.base * NATIVE * drift(seed, post, s, day) * (allied ? ALLIED : 1))) + 1;
     }
 
     public static int glutAfterSale(int glut, int lots) {

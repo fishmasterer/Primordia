@@ -391,6 +391,28 @@ public final class ColonyGameTests {
         helper.succeed();
     }
 
+    /**
+     * A planet saved before levels were one distance keeps its level once, and only once: a climate pushed down after
+     * that stays down, and the level follows it.
+     */
+    @GameTest(template = "floor", batch = "colonies")
+    public static void roundLevelsMoveAnOldPlanetAcrossOnce(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        String id = "primordia:galaxy/gametest-round/0";
+        try {
+            // At (59, 59) the old squares said T3; one distance says T2.
+            Climates.forTestsOldRecord(server, id, 59, 59, 3);
+            helper.assertTrue(Climates.climate(server, id).level() == 3 && Climates.stage(server, id) == Stage.LIVING, "The old Living planet stays Living: " + Climates.climate(server, id));
+            helper.assertTrue(Climates.forTestsRoundAfterReload(server, id), "And is marked as moved across, through a restart");
+            Climates.forTestsSet(server, id, 59, 59, 3);
+            helper.assertTrue(Climates.climate(server, id).air() == 59 && Climates.climate(server, id).level() == 2, "Pushed back to the corner, it isn't raised again: " + Climates.climate(server, id));
+            helper.assertTrue(Climates.stage(server, id) == Stage.SETTLED, "And the level follows it down: " + Climates.stage(server, id));
+        } finally {
+            Climates.forTestsForget(server, id);
+        }
+        helper.succeed();
+    }
+
     /** An outpost's Emitters and its green land from before planets had a climate: the planet gets its level and keeps it. */
     @GameTest(template = "floor", batch = "colonies")
     public static void oldTerraformedLandKeepsItsLevel(GameTestHelper helper) throws Exception {
