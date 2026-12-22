@@ -138,12 +138,24 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /** Totems of earlier tests stay standing, and a town's land skips a chunk with a stranger's Totem: take them out of the way. */
+    private static void clearTotemsAround(GameTestHelper helper) {
+        BlockPos own = helper.absolutePos(TOTEM);
+        var lo = new net.minecraft.world.level.ChunkPos(own.offset(-64, 0, -64));
+        var hi = new net.minecraft.world.level.ChunkPos(own.offset(64, 0, 64));
+        for (int x = lo.x; x <= hi.x; x++) for (int z = lo.z; z <= hi.z; z++) {
+            if (!helper.getLevel().hasChunk(x, z)) continue;
+            for (var be : List.copyOf(helper.getLevel().getChunk(x, z).getBlockEntities().values()))
+                if (be instanceof dev.primordia.neoforge.tribe.TotemBlockEntity && !be.getBlockPos().equals(own)) helper.getLevel().removeBlockEntity(be.getBlockPos());
+        }
+    }
+
     @GameTest(template = "floor", batch = "town_found")
     public static void foundingATown(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
-        TribeGameTests.freeLand(helper); // other tests' claims, before the tribe makes its own
         Tribe tribe = chief(helper, p);
         TribeGameTests.ownNestsAround(helper, p);
+        clearTotemsAround(helper);
         TownHallBlockEntity hall = hall(helper, p);
 
         helper.assertTrue(Towns.foundingRefusal(p, hall).equals(Optional.of(TownFounding.Refusal.GATE)), "Refused before the tribe stage is done");
@@ -166,7 +178,8 @@ public final class TownGameTests {
 
         BlockPos ring = helper.absolutePos(TOTEM).offset(3 * 16, 0, 0);
         helper.assertTrue(Claims.ownerAt(p.server, helper.getLevel().dimension(), ring)
-                .filter(new Claimant(Claimant.SETTLEMENT, tribe.id())::equals).isPresent(), "The land grew to 7x7 chunks");
+                .filter(new Claimant(Claimant.SETTLEMENT, tribe.id())::equals).isPresent(), "The land grew to 7x7 chunks: held by "
+                        + Claims.ownerAt(p.server, helper.getLevel().dimension(), ring) + ", standing there " + helper.getLevel().getChunkAt(ring).getBlockEntities().keySet());
         helper.assertTrue(Towns.foundingRefusal(p, hall).isPresent() && Towns.found(p, hall, "Again").isEmpty(), "One town per tribe");
         cleanUp(helper, tribe);
         helper.succeed();
