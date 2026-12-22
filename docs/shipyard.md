@@ -145,7 +145,8 @@ Every variant is heavier and dearer than its plain module, and many want more po
 - A licence is a find, `maker:<line>:<base>`. It costs 32 emeralds times the module's class, once, and the module is then
   built for its items like any other.
 - Every empire has three ships of its own on offer (`Yards.offers`, from the seed and the empire's id): two of class A at
-  96 emeralds and one of class B at 192. A bought ship comes to the hangar with its Ship Plan and its licences. It owes all
+  96 emeralds and one of class B at 192. A bought ship comes to the hangar with its Ship Plan and its licences. A ship often
+  brings more licences than its price would buy alone: that is the bargain, and why it takes a free place in the hangar. It owes all
   it is worth (`ShipRecord.owed`), so taking it apart gives nothing.
 - Neither goes round a pilot rank.
 - A variant has the boxes of its plain module in the maker's colours. The game asks what a ship has by `base`, so an
@@ -249,4 +250,4 @@ third the operator, and the last is the engineer's on a ship with an engine stat
 
 ## Later
 
-Rooms and docking are step 5. Sky approved it on 22 December 2026.
+Step 5 has begun: one room inside each ship (`docs/ship-interiors.md`). Rooms for each module and docking come next.

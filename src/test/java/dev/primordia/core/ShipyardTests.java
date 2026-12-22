@@ -8,6 +8,7 @@ import dev.primordia.core.voyage.ShipPart;
 import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.ShipRules;
 import dev.primordia.core.voyage.VoidRules;
+import dev.primordia.core.voyage.ship.Rooms;
 import dev.primordia.core.voyage.ship.CrewRights;
 import dev.primordia.core.voyage.ship.FlightCheck;
 import dev.primordia.core.voyage.ship.FlightCheck.Aboard;
@@ -66,6 +67,7 @@ public final class ShipyardTests {
         snapping();
         models();
         records();
+        rooms();
         System.out.println("Shipyard tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -744,6 +746,32 @@ public final class ShipyardTests {
         check("a ship with a hold works a colony route", ShipRules.routeLots(ShipStats.of(DART)) == 1);
         check("a deep hold works it twice over, and a cabin instead not at all", ShipRules.routeLots(ShipStats.of(DART.with(ShipPart.DEEP_HOLD))) == 2
                 && ShipRules.routeLots(ShipStats.of(DART.with(ShipPart.CABIN))) == 0);
+    }
+
+    /** Plots are numbered one way, far apart, and each has a whole shell in one chunk with a door someone can stand by. */
+    static void rooms() {
+        Set<Rooms.Corner> seen = new HashSet<>();
+        for (int plot : new int[]{1, 2, 999, 1000, 1001, 2500, 1_000_000}) {
+            Rooms.Corner c = Rooms.corner(plot);
+            check("plot " + plot + " is its own", seen.add(c));
+            check("plot " + plot + " is one chunk", c.x() >> 4 == c.x() + Rooms.WIDE - 1 >> 4 && c.z() >> 4 == c.z() + Rooms.LONG - 1 >> 4);
+            for (int d : new int[]{0, 5, -400, 400}) check("near plot " + plot + " is plot " + plot, Rooms.plotAt(c.x() + d, c.z() - d) == plot);
+            double[] at = Rooms.entry(plot);
+            int x = (int) Math.floor(at[0]), y = (int) Math.floor(at[1]), z = (int) Math.floor(at[2]);
+            check("you stand on the floor by the door of plot " + plot, Rooms.pieceAt(x, y, z) == Rooms.Piece.FREE && Rooms.pieceAt(x, y + 1, z) == Rooms.Piece.FREE
+                    && Rooms.pieceAt(x, y - 1, z) == Rooms.Piece.WALL && Rooms.pieceAt(x, y, z - 1) == Rooms.Piece.DOOR);
+        }
+        check("nowhere is no plot", Rooms.plotAt(-600, 0) == 0 && Rooms.plotAt(0, -600) == 0 && Rooms.plotAt(1000 * Rooms.APART, 0) == 0);
+        for (int x = 0; x < Rooms.WIDE; x++) for (int y = 0; y < Rooms.HIGH; y++) for (int z = 0; z < Rooms.LONG; z++) {
+            boolean edge = x == 0 || y == 0 || z == 0 || x == Rooms.WIDE - 1 || y == Rooms.HIGH - 1 || z == Rooms.LONG - 1;
+            check("the shell has no holes", edge == (Rooms.piece(x, y, z) != Rooms.Piece.FREE));
+        }
+        ShipLayout dart = ShipLayout.starter(Hull.DART);
+        var door = dart.of(ModuleKind.BAY_DOOR).get(0);
+        float[] o = dev.primordia.core.voyage.ShipMesh.model(dart).origin();
+        double cell = ShipLayout.PIXELS / 16.0, x = o[0] / 16 + (door.x() + 0.5) * cell, y = o[1] / 16 + (door.y() + 0.5) * cell, z = o[2] / 16 + (door.z() + 0.5) * cell;
+        check("the bay door is seen from its own side", ShipBody.seen(dart, x + (x < 0 ? -5 : 5), y, z, x, y, z).equals(java.util.Optional.of(door)));
+        check("and nothing past the ship", ShipBody.seen(dart, 0, 30, 0, 0, 40, 0).isEmpty());
     }
 
     static void check(String name, boolean ok) {

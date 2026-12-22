@@ -23,7 +23,7 @@ public final class JournalGuide {
 
     /** Key tokens the pages may use; each matches a Primordia key mapping. */
     public static final Set<String> KEYS = Set.of("journal", "stance", "ability1", "ability2", "ability3", "ability4", "display4",
-            "sneak", "swaphands", "style", "orders", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat");
+            "sneak", "swaphands", "style", "orders", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat", "inside");
 
     private static final Pattern TOKEN = Pattern.compile("\\[key:([a-z0-9]+)]");
 
@@ -242,6 +242,11 @@ public final class JournalGuide {
                     "A licence lets you build one of their modules. It costs emeralds and needs a good enough standing, or an alliance with the makers called Tessellate. You can also buy a whole ship, which waits in your hangar and brings its licences.",
                     "Some raiders you beat leave a hulk adrift for five minutes. You or your team decide. Claim it and it goes to your hangar as a wreck, to make again for half its cost. Strip it and it teaches you one of its modules.",
                     "The Gloam sell nothing. Their modules come only from their hulks, and the first Gloam ship you beat always leaves one.")),
+            new Page("ship_inside", "Inside your ship", List.of(
+                    "Use a ship's bay door to go inside. From your seat, press [key:inside], even in flight. The room travels with the ship, so you can stay in it while a friend flies.",
+                    "Put your own blocks in the room: a chest, a bed, a furnace. Its walls can't be broken. Beds there don't set where you wake up. Machines stop when nobody is inside.",
+                    "Use the door to go out: beside a ship that stands, or to a free seat of one that flies. Sneak and use it to go to the owner's Launch Pad instead.",
+                    "If the ship is wrecked, you are put at the wreck and what your chests held falls there. Your blocks are still in place when the ship is made again. Clear the room before you scrap a ship.")),
             new Page("ship_power", "Ship classes and power", List.of(
                     "The reactor sets a ship's class: A to start with, B from pilot rank 4 and C from rank 7. A higher class has more room to build. Keep 7 by 7 blocks clear above your pad, or a big ship is lifted. Press Board in the Shipyard to get in.",
                     "At the helm, [key:powerleft] and [key:powerright] pick a system, and [key:powermore] and [key:powerless] move a pip of the reactor's power. One short of pips runs slower but never stops. Two past full are a boost.",
@@ -319,7 +324,7 @@ public final class JournalGuide {
                     "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "stealth", "giants", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
             new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence",
-                    "orders", "spire", "voyage", "galaxy", "deep", "planets", "shipyard", "dry_dock", "ship_makers", "ship_power", "ship_tools", "colonies", "terraforming", "empires", "deeds", "kiln")),
+                    "orders", "spire", "voyage", "galaxy", "deep", "planets", "shipyard", "dry_dock", "ship_makers", "ship_inside", "ship_power", "ship_tools", "colonies", "terraforming", "empires", "deeds", "kiln")),
             new Chapter("journal", List.of("journal")));
 
     /**
