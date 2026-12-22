@@ -4,7 +4,9 @@ import com.mojang.logging.LogUtils;
 import dev.primordia.core.galaxy.PlanetId;
 import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.voyage.Planet;
+import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.claim.Claims;
+import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.util.ServerScoped;
 import dev.primordia.neoforge.voyage.Planets;
@@ -55,8 +57,10 @@ import java.util.concurrent.CompletableFuture;
  *
  * <ul>
  *   <li>{@link #make} keeps a recipe and opens its level; {@link #open} opens a kept planet again.</li>
- *   <li>A planet nobody has been on for {@link #GRACE} ticks is saved and closed.</li>
- *   <li>{@link #prune} throws away the chunks nobody has touched; they come back the same.</li>
+ *   <li>A planet nobody has been on for {@link #GRACE} ticks is saved and closed. Then, at most once a game day for
+ *       each planet, it is pruned.</li>
+ *   <li>{@link #prune} throws away the chunks nobody has changed; they come back the same.</li>
+ *   <li>Only so many may be open at once ({@link #hasRoom}). That stops new landings, never someone already there.</li>
  *   <li>{@link #drop} forgets the planet and deletes its folder.</li>
  * </ul>
  *
@@ -92,6 +96,8 @@ public final class RuntimePlanets {
 
     private static final ServerScoped<Map<PlanetId, Open>> open = ServerScoped.of(HashMap::new); // memory-only: the levels open now
     private static final ServerScoped<Map<PlanetId, CompletableFuture<PlanetFiles.Pruned>>> filing = ServerScoped.of(HashMap::new); // memory-only: file work on closed planets, finished before the server stops
+    private static final ServerScoped<Set<PlanetId>> wanted = ServerScoped.of(java.util.concurrent.ConcurrentHashMap::newKeySet); // memory-only: planets whose prune should stop, because someone is going there
+    private static final ServerScoped<Map<PlanetId, Long>> prunedOn = ServerScoped.of(HashMap::new); // memory-only: the day each planet was last pruned by itself; a restart may prune one a second time that day
     private static final ServerScoped<Map<PlanetId, PlanetFiles.Pruned>> pruned = ServerScoped.of(HashMap::new); // memory-only: the last prune's result, for the command and tests
     private static final ServerScoped<Set<UUID>> stranded = ServerScoped.perPlayer(HashSet::new); // memory-only: players logging in to a planet that is gone, for one tick
 
@@ -106,6 +112,9 @@ public final class RuntimePlanets {
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p && stranded.get().remove(p.getUUID())) Planets.sendHome(p);
         });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> showAir(e.getEntity()));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> showAir(e.getEntity()));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent e) -> showAir(e.getEntity()));
         // A bed on a planet: have it open by the time its owner presses Respawn.
         NeoForge.EVENT_BUS.addListener((LivingDeathEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p) level(p.server, p.getRespawnDimension());
@@ -207,6 +216,27 @@ public final class RuntimePlanets {
         return level;
     }
 
+    /**
+     * Whether another planet may be opened for a landing. A planet that is open already always may be landed on, and
+     * logging in or coming back to life on one never asks. When there is no room, planets standing empty are told to
+     * close at once, so the next try may find some.
+     */
+    public static boolean hasRoom(MinecraftServer server, PlanetId id) {
+        if (isOpen(id)) return true;
+        int most = PrimordiaConfig.get(PrimordiaConfig.OPEN_PLANETS);
+        if (open.get().size() < most) return true;
+        int busy = 0;
+        for (Open o : open.get().values()) {
+            if (inUse(server, o)) busy++;
+            else if (o.closing == null) o.empty = GRACE;
+        }
+        // Those winding down are gone within a second or two, but they hold their memory until then.
+        return busy < most && open.get().size() < most + SPARE;
+    }
+
+    /** How many planets may be winding down on top of the most that may be open. */
+    private static final int SPARE = 1;
+
     // ---- closing ----------------------------------------------------------------------------------------------
 
     /** Why a planet can't be pruned or dropped now, or that it is under way. */
@@ -218,8 +248,8 @@ public final class RuntimePlanets {
     }
 
     /**
-     * Closes a planet nobody is on, then throws away its untouched chunks: no time spent in them, no block entity, no
-     * entity, no claim. If nothing is left its folder goes too. The recipe stays, so the planet can be visited again.
+     * Closes a planet nobody is on, then throws away the chunks nobody has changed ({@link PlanetChanges}), unless they
+     * are claimed or hold something other than wild creatures. If nothing is left its folder goes too. The recipe stays, so the planet can be visited again.
      */
     public static Answer prune(MinecraftServer server, PlanetId id) {
         return close(server, id, Then.PRUNE);
@@ -273,7 +303,7 @@ public final class RuntimePlanets {
                 continue;
             } else if (here.closing == null) {
                 if (++here.empty < GRACE) continue;
-                here.closing = Then.KEEP;
+                here.closing = pruneDue(server, e.getKey()) ? Then.PRUNE : Then.KEEP;
                 here.closingFor = 0;
             }
             // Let go of every chunk and give the level's own ticks time to finish and save them. Closing with chunks
@@ -282,6 +312,12 @@ public final class RuntimePlanets {
             if (here.level.players().isEmpty() && !here.level.busy()) shut(server, e.getKey(), here);
             else if (++here.closingFor == SLOW) LOG.warn("Planet {} is slow to close", e.getKey().dimension());
         }
+    }
+
+    /** Whether a planet closing by itself should be pruned too: once a game day. */
+    private static boolean pruneDue(MinecraftServer server, PlanetId id) {
+        Long last = prunedOn.get().get(id);
+        return last == null || last != WorldClock.day(server);
     }
 
     /** Whether a planet has to stay open: someone is on it, or is about to come back to life there. A planet with force-loaded chunks stays too, unless it was told to close. */
@@ -321,9 +357,13 @@ public final class RuntimePlanets {
         if (then == Then.DROP) RuntimePlanetData.KIND.get(server).remove(id);
         Set<Long> claimed = claimed(server, id);
         RegionStorageInfo info = new RegionStorageInfo(server.storageSource.getLevelId(), key(id), "chunk");
+        if (then == Then.PRUNE) prunedOn.get().put(id, WorldClock.day(server));
+        else prunedOn.get().remove(id);
+        Set<PlanetId> back = wanted.get(); // asked here: the work runs where there is no server to ask
+        back.remove(id);
         filing.get().put(id, CompletableFuture.supplyAsync(() -> {
             try {
-                if (then == Then.PRUNE) return PlanetFiles.prune(info, folder, claimed);
+                if (then == Then.PRUNE) return PlanetFiles.prune(info, folder, claimed, () -> back.contains(id));
                 PlanetFiles.delete(folder);
                 return new PlanetFiles.Pruned(0, 0, true);
             } catch (IOException e) {
@@ -333,6 +373,7 @@ public final class RuntimePlanets {
     }
 
     private static void finishFiling(PlanetId id) {
+        wanted.get().add(id);
         CompletableFuture<PlanetFiles.Pruned> work = filing.get().remove(id);
         if (work != null) filed(id, work);
     }
@@ -350,6 +391,13 @@ public final class RuntimePlanets {
     private static Set<Long> claimed(MinecraftServer server, PlanetId id) {
         var here = Claims.map(server).snapshot().get(id.dimension());
         return here == null ? Set.of() : Set.copyOf(here.keySet());
+    }
+
+    /** Tells a player who has just come to one of these planets what colours its air and water are. */
+    private static void showAir(net.minecraft.world.entity.player.Player player) {
+        if (player instanceof ServerPlayer p && p.level() instanceof PlanetLevel planet)
+            Net.send(p, new PlanetAir(planet.dimension().location(), ResourceLocation.fromNamespaceAndPath(dev.primordia.neoforge.Primordia.MODID, planet.recipe().archetype()),
+                    dev.primordia.core.galaxy.PlanetSky.of(planet.recipe())));
     }
 
     // ---- players ----------------------------------------------------------------------------------------------

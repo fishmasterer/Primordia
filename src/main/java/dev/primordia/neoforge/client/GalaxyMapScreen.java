@@ -4,6 +4,7 @@ import dev.primordia.core.galaxy.Charting;
 import dev.primordia.core.galaxy.DriveRange;
 import dev.primordia.core.galaxy.MapCamera;
 import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.galaxy.StarPlanets;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.Hazard;
 import dev.primordia.core.voyage.Hull;
@@ -74,8 +75,14 @@ public class GalaxyMapScreen extends Screen {
         }
     }
 
-    /** Something circling the star on show: home, a planet by id, or a stub ({@code id} empty) with no world yet. */
-    private record World(String id, Planet planet, int stub, int orbit, int angle) {}
+    /** Something circling the star on show: home, a planet by id, or one of the star's
+     * own generated planets by its number ({@code stub}), whose {@code id} is empty until it has been read from orbit. */
+    private record World(String id, Planet planet, int stub, int orbit, int angle) {
+        /** Whether it is a generated planet that has been read from orbit. */
+        boolean read() {
+            return stub >= 0 && !id.isEmpty();
+        }
+    }
 
     /** The ship crossing the map: from one place to another, and what happens when it arrives. */
     private record Flight(double[] from, double[] to, long start, long ms, Runnable then) {}
@@ -86,6 +93,8 @@ public class GalaxyMapScreen extends Screen {
     private int fuel, tank, drive;
     private String here;
     private CompoundTag cover;
+    /** What the generated planets show from orbit, by id ({@link dev.primordia.neoforge.voyage.Landings#scan}). */
+    private CompoundTag scan = new CompoundTag();
     /** The team's Waymark marks, how many the Kiln asks for, and whether anyone has rekindled it. */
     private int waymarks, waymarksNeeded;
     private boolean kilnLit;
@@ -138,6 +147,7 @@ public class GalaxyMapScreen extends Screen {
         drive = chart.getInt("Drive");
         here = chart.getString("Here");
         cover = chart.getCompound("Cover");
+        readScan(chart.getCompound("Scan"));
         waymarks = chart.getInt("Waymarks");
         waymarksNeeded = chart.getInt("WaymarksNeeded");
         kilnLit = chart.getBoolean("KilnLit");
@@ -155,6 +165,30 @@ public class GalaxyMapScreen extends Screen {
         }
         // The ship may orbit a star the team's map lost (a changed town): show it as a bare star rather than nothing.
         stars.computeIfAbsent(at, a -> new Dot(a, 0, 0, Star.Kind.YELLOW, "", "", "", -1, new int[0], "", 0));
+    }
+
+    private void readScan(CompoundTag planets) {
+        scan = planets;
+        for (String id : planets.getAllKeys()) cover.putDouble(id, planets.getCompound(id).getDouble("Cover"));
+    }
+
+    /** The planets here have been read from orbit. The one picked stays picked. */
+    void scanned(CompoundTag planets) {
+        World was = world;
+        readScan(planets);
+        world = worlds(stars.get(star)).stream().filter(w -> was != null && w.orbit == was.orbit && w.stub == was.stub && (w.stub >= 0 || w.id.equals(was.id)))
+                .findFirst().orElseGet(this::firstPick);
+        if (!busy()) rebuildWidgets();
+    }
+
+    /** A generated planet as the map shows it: what was read of it, or a bare stub. */
+    private World stub(Dot d, int i) {
+        int angle = (d.address * 67 + i * 137) % 360;
+        String id = StarPlanets.id(d.address, i).dimension();
+        if (!scan.contains(id)) return new World("", null, i, d.orbits[i], angle);
+        CompoundTag t = scan.getCompound(id);
+        List<String> hazards = t.getList("Hazards", Tag.TAG_STRING).stream().map(Tag::getAsString).toList();
+        return new World(id, new Planet(t.getString("Name"), 1, angle, id, true, t.getDouble("Gravity"), hazards, List.of(), 0, "", Planet.Life.NONE), i, d.orbits[i], angle);
     }
 
     /** The server sent the map again, most often after a hop: the ship flies to where it is now, and the view with it. */
@@ -218,7 +252,7 @@ public class GalaxyMapScreen extends Screen {
         if (d.role.equals(Star.Role.HOME.id)) out.add(new World(PlanetRules.HOME, null, -1, 1, HOME_ANGLE));
         if (!d.role.isEmpty()) for (var e : new TreeMap<>(Planets.all()).entrySet())
             if (e.getValue().starRole().id.equals(d.role)) out.add(new World(e.getKey(), e.getValue(), -1, e.getValue().orbit() > 0 ? e.getValue().orbit() : 9, e.getValue().angle()));
-        for (int i = 0; i < d.orbits.length; i++) out.add(new World("", null, i, d.orbits[i], (d.address * 67 + i * 137) % 360));
+        for (int i = 0; i < d.orbits.length; i++) out.add(stub(d, i));
         out.sort(Comparator.comparingInt(World::orbit));
         return out;
     }
@@ -293,6 +327,7 @@ public class GalaxyMapScreen extends Screen {
 
     private int cost(World w) {
         if (w.planet == null) return 0;
+        if (w.read()) return orbit && at == star ? 0 : DriveRange.cost(stars.get(at).distance(stars.get(star)));
         return DriveRange.planetCost(PlanetRules.fuel(w.id, w.planet), stars.get(at).distance(stars.get(star)), orbit && at == star);
     }
 
@@ -305,6 +340,7 @@ public class GalaxyMapScreen extends Screen {
         if (!p.reachable()) return "closed";
         if (p.ring() == 0 && waymarks < waymarksNeeded) return "kiln_shut";
         if (p.ring() > drive) return "ring_locked";
+        if (w.read() && at != star && !DriveRange.reaches(drive, stars.get(at).distance(stars.get(star)))) return "star_far";
         if (fuel < cost(w)) return "no_fuel";
         return null;
     }
@@ -736,7 +772,8 @@ public class GalaxyMapScreen extends Screen {
         double x = space.x(s), y = space.y(s), r = size(w) * camera.scale(s.depth()) * k;
         boolean open = !w.id.isEmpty() && (w.planet == null || w.planet.reachable());
         int land = w.id.isEmpty() ? 0x6E8198 : w.planet == null ? 0x6FC06A : colour(w.planet) & 0xFFFFFF;
-        int sea = w.id.isEmpty() ? 0x56677C : w.planet == null ? 0x3E86D0 : Tidepool.darken(colour(w.planet)) & 0xFFFFFF;
+        if (w.read()) land = scan.getCompound(w.id).getInt("Land");
+        int sea = w.read() ? scan.getCompound(w.id).getInt("Low") : w.id.isEmpty() ? 0x56677C : w.planet == null ? 0x3E86D0 : Tidepool.darken(colour(w.planet)) & 0xFFFFFF;
         if (!open && !w.id.isEmpty()) {
             land = SpaceDraw.shade(land, 0.6) & 0xFFFFFF;
             sea = SpaceDraw.shade(sea, 0.6) & 0xFFFFFF;
@@ -951,14 +988,16 @@ public class GalaxyMapScreen extends Screen {
         g.drawString(font, Tidepool.title(Tidepool.fitTitle(font, worldName(world), w)), x, y, T.head(), false);
         y += 13;
         if (world.id.isEmpty()) {
-            y = wrap(g, Tidepool.tr("voyage.chart.why.no_world"), x, y, w, T.text());
+            y = wrap(g, Tidepool.tr(star == at ? "voyage.chart.why.no_world" : "voyage.chart.unread"), x, y, w, T.text());
             String no = hopRefusal();
             if (no != null && star != at) wrap(g, Tidepool.tr("voyage.chart.why_hop." + no), x, y + 3, w, WARN);
             return;
         }
         String why = refusal(world);
         boolean locked = "ring_locked".equals(why) || "kiln_shut".equals(why);
-        y = wrap(g, p == null ? Tidepool.tr("voyage.chart.home_blurb") : p.blurb(), x, y, w, T.text()) + 2;
+        String about = p == null ? Tidepool.tr("voyage.chart.home_blurb") : world.read()
+                ? Tidepool.tr("voyage.chart.scan." + scan.getCompound(world.id).getString("Life")) + (scan.getCompound(world.id).getBoolean("Sea") ? " " + Tidepool.tr("voyage.chart.scan.sea") : "") : p.blurb();
+        y = wrap(g, about, x, y, w, T.text()) + 2;
         if (p != null && p.ring() == 0) y = marks(g, x, y);
         if (p != null && (p.ring() > 0 || p.reachable())) {
             y = wrap(g, Tidepool.tr("voyage.chart.gravity", Math.round(p.gravity() * 100)), x, y, w, T.muted());

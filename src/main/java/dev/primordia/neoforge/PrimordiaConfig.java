@@ -25,6 +25,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue LAND_CLAIMS;
     public static final ModConfigSpec.BooleanValue TOWN_WAR;
     public static final ModConfigSpec.IntValue GALAXY_SIZE;
+    public static final ModConfigSpec.IntValue OPEN_PLANETS;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -64,6 +65,9 @@ public final class PrimordiaConfig {
                 "Off by default: towns then compete by trade, festivals, the Games and loyalty only.").define("townWar", false);
         GALAXY_SIZE = b.comment("How many stars the galaxy of a new world has. A world keeps the size it was first opened with.")
                 .defineInRange("galaxySize", dev.primordia.core.galaxy.Galaxy.DEFAULT_SIZE, dev.primordia.core.galaxy.Galaxy.MIN_SIZE, dev.primordia.core.galaxy.Galaxy.MAX_SIZE);
+        OPEN_PLANETS = b.comment("How many generated planets may be open at once. Each one with players on it costs memory, about 100 MB or more.",
+                "A landing on one more is refused, and the pilot stays on the map. Planets close by themselves soon after everyone leaves.")
+                .defineInRange("openPlanets", 6, 1, 64);
         SPEC = b.build();
     }
 

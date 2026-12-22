@@ -26,6 +26,14 @@ public final class PlanetRecipes {
             Codec.DOUBLE.fieldOf("rough").forGetter(PlanetRecipe.Ground::rough)
     ).apply(i, PlanetRecipe.Ground::new));
 
+    private static final Codec<PlanetRecipe.Life> LIFE = RecordCodecBuilder.create(i -> i.group(
+            Codec.STRING.fieldOf("family").forGetter(PlanetRecipe.Life::family),
+            Codec.INT.fieldOf("species").forGetter(PlanetRecipe.Life::species),
+            Codec.BOOL.optionalFieldOf("apex", false).forGetter(PlanetRecipe.Life::apex),
+            Codec.INT.optionalFieldOf("lair_x", 0).forGetter(PlanetRecipe.Life::lairX),
+            Codec.INT.optionalFieldOf("lair_z", 0).forGetter(PlanetRecipe.Life::lairZ)
+    ).apply(i, PlanetRecipe.Life::new));
+
     private static final Codec<PlanetRecipe> FIELDS = RecordCodecBuilder.create(i -> i.group(
             ID.fieldOf("id").forGetter(PlanetRecipe::id),
             Codec.STRING.fieldOf("name").forGetter(PlanetRecipe::name),
@@ -39,7 +47,8 @@ public final class PlanetRecipes {
             Codec.INT.fieldOf("sky_color").forGetter(PlanetRecipe::skyColor),
             Codec.INT.fieldOf("fog_color").forGetter(PlanetRecipe::fogColor),
             GROUND.fieldOf("ground").forGetter(PlanetRecipe::ground),
-            TerrainScriptFunction.SCRIPT.codec().fieldOf("script").forGetter(PlanetRecipe::script)
+            TerrainScriptFunction.SCRIPT.codec().fieldOf("script").forGetter(PlanetRecipe::script),
+            LIFE.optionalFieldOf("life", PlanetRecipe.Life.NONE).forGetter(PlanetRecipe::life) // none in recipes from before 0.28
     ).apply(i, PlanetRecipe::new));
 
     /** Reads a recipe; one whose numbers make no planet is an error to skip, not a crash. */

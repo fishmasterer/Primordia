@@ -81,6 +81,7 @@ public final class Jumps {
         Optional<ShipEntity> ship = piloting(p);
         if (ship.isEmpty() || ship.get().getY() < PlanetRules.CHART_ALTITUDE - 16) return;
         PacketDistributor.sendToPlayer(p, new VoyagePayloads.Chart(chart(p, ship.get())));
+        Landings.scanFor(p);
     }
 
     static CompoundTag chart(ServerPlayer p, ShipEntity ship) {
@@ -99,6 +100,7 @@ public final class Jumps {
         t.put("Cover", cover);
         t.put("Empires", Empires.chart(p));
         t.put("Galaxy", Galaxies.chart(p));
+        t.put("Scan", Landings.scan(p));
         return t;
     }
 
@@ -121,7 +123,7 @@ public final class Jumps {
         Optional<ShipEntity> found = piloting(p);
         Voyage.Data d = Voyage.Data.get(p.server);
         Optional<ShipRecord> rec = d.ship(p.getUUID());
-        Planet planet = PlanetRules.HOME.equals(target) ? null : Planets.get(target).orElse(null);
+        Planet planet = PlanetRules.HOME.equals(target) ? null : Planets.get(target).or(() -> Landings.planet(p.server, target)).orElse(null);
         String homeDim = homeDim(p);
         int cost = planet == null ? 0 : Galaxies.planetCost(p, target, planet);
         Optional<PlanetRules.JumpRefusal> refusal = PlanetRules.jumpRefusal(found.isPresent() && rec.isPresent(), found.map(Entity::getY).orElse(0.0), target, planet,
@@ -134,6 +136,15 @@ public final class Jumps {
         }
         if (refusal.isPresent()) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.jump." + refusal.get().name().toLowerCase(java.util.Locale.ROOT));
+            return false;
+        }
+        // A generated planet: its star must be in reach, and the server must have room for it. The pilot stays on the map if not.
+        Optional<dev.primordia.core.galaxy.PlanetId> made = planet == null ? Optional.empty() : dev.primordia.core.galaxy.PlanetId.ofDimension(planet.dimension());
+        Optional<String> not = made.isEmpty() || viaFold ? Optional.empty() : Landings.refusal(p, target);
+        if (not.isEmpty() && made.isPresent()) not = Optional.of(Landings.open(p.server, made.get()).refusal()).filter(s -> !s.isEmpty());
+        if (not.isPresent()) {
+            Notify.bar(p, Notify.Tone.NOTE, not.get());
+            openChart(p);
             return false;
         }
         ShipEntity ship = found.get();
@@ -201,8 +212,8 @@ public final class Jumps {
             if (atOutpost) Outposts.homeIn(p, to, ground);
             else Planets.setBeacon(p, to, ground);
             p.awardRecipesByKey(List.of(Outposts.KIT_RECIPE)); // a first landing teaches the Outpost Kit
-            // Landing on a planet made while the server runs pays nothing yet: only the charted ones count toward a drive.
-            // Nor does it circle a star on the map, so there is none to chart.
+            // Only the planets of the old chart pay for a landing and count toward a drive. A generated one is a first in
+            // the journal (PlanetLife), which badges count, and its star was charted by going there.
             if (Planets.all().containsKey(target)) {
                 for (Entity e : riders) if (e instanceof ServerPlayer sp) firstLanding(sp, target, planet);
                 Galaxies.chartStar(p, riders, Galaxies.galaxy(server).role(planet.starRole()));

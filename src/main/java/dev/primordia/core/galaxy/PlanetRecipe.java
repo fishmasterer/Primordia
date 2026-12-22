@@ -23,17 +23,59 @@ import java.util.List;
  * @param fogColor  0xRRGGBB
  * @param ground    how its plain ground lies, before stamps
  * @param script    its stamps and landing pads; the first pad is where ships arrive
+ * @param life      what lives there
  */
 public record PlanetRecipe(PlanetId id, String name, long seed, String archetype, double gravity, List<String> hazards,
-                           int seaLevel, String fluid, Palette palette, int skyColor, int fogColor, Ground ground, TerrainScript script) {
-    /** Half the width of the charted area, as on the story planets. */
-    public static final int EDGE = 1500;
+                           int seaLevel, String fluid, Palette palette, int skyColor, int fogColor, Ground ground, TerrainScript script, Life life) {
+    /** Half the width of the charted area. A story planet's is 1,500. */
+    public static final int EDGE = 1000;
 
     public PlanetRecipe {
         hazards = List.copyOf(hazards);
         if (gravity <= 0 || gravity > 3) throw new IllegalArgumentException(name + ": gravity " + gravity);
         for (String h : hazards) if (Hazard.byId(h).isEmpty()) throw new IllegalArgumentException(name + ": no hazard called " + h);
         if (script.pads().isEmpty()) throw new IllegalArgumentException(name + ": a planet needs a pad to land on");
+    }
+
+    /** A planet nothing is known to live on. */
+    public PlanetRecipe(PlanetId id, String name, long seed, String archetype, double gravity, List<String> hazards,
+                        int seaLevel, String fluid, Palette palette, int skyColor, int fogColor, Ground ground, TerrainScript script) {
+        this(id, name, seed, archetype, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, script, Life.NONE);
+    }
+
+    /** The same ground with this life on it, and made of the biome that goes with it. */
+    public PlanetRecipe withLife(Life l) {
+        String biome = PlanetFamily.byId(l.family()).map(PlanetFamily::archetype).orElse(PlanetFamily.BARREN);
+        return new PlanetRecipe(id, name, seed, biome, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, script, l);
+    }
+
+    public PlanetRecipe named(String n) {
+        return new PlanetRecipe(id, n, seed, archetype, gravity, hazards, seaLevel, fluid, palette, skyColor, fogColor, ground, script, life);
+    }
+
+    /** Whether it has a sea of water. */
+    public boolean sea() {
+        return fluid.equals("minecraft:water");
+    }
+
+    /** Whether there is no air to breathe, carry a sound or colour the sky. */
+    public boolean airless() {
+        return hazards.contains(Hazard.NO_AIR.id);
+    }
+
+    /**
+     * What lives on a planet ({@link PlanetLives}).
+     *
+     * @param family  its part family's id ({@link PlanetFamily}); empty where nothing lives
+     * @param species how many species there are
+     * @param apex    whether an apex rules them, at {@code lairX}, {@code lairZ}
+     */
+    public record Life(String family, int species, boolean apex, int lairX, int lairZ) {
+        public static final Life NONE = new Life("", 0, false, 0, 0);
+
+        public boolean isNone() {
+            return family.isEmpty();
+        }
     }
 
     /**
@@ -55,9 +97,11 @@ public record PlanetRecipe(PlanetId id, String name, long seed, String archetype
      */
     public record Ground(double height, double swell, double hills, double rough) {}
 
-    /** The planet as the rest of the Space stage sees it: gravity, hazards, landing zones and edge. Nothing lives on it yet. */
+    /** The planet as the rest of the Space stage sees it: gravity, hazards, landing zones edge and life. */
     public Planet planet() {
         List<List<Integer>> zones = script.pads().stream().map(p -> List.of(p.x(), p.z())).toList();
-        return new Planet(name, 1, 0, id.dimension(), true, gravity, hazards, zones, EDGE, "A world no chart shows.", Planet.Life.NONE);
+        return new Planet(name, 1, 0, id.dimension(), true, gravity, hazards, zones, EDGE,
+                life.isNone() ? "A bare world. Nothing lives here." : "A wild world with life of its own.",
+                PlanetFamily.byId(life.family()).map(f -> f.life(life.apex())).orElse(Planet.Life.NONE));
     }
 }
