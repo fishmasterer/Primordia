@@ -223,7 +223,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Landmark | A star a clue is measured from: the centre, a black hole, a young star, a blue or red giant | beacon, waypoint |
 | Lost Cargo; Ship's Log | What a hunt brings back: from a sealed case on a planet, or from a drifting ship in the Deep. Sealed to the town that hunts it | quest item, loot |
 | Trade pact | An agreement that an empire pays a tenth more, and after 30 lots sells a star | treaty |
-| Embassy | Bought with credits; raises your standing with an empire by one a day | consulate |
+| Embassy | Bought with credits; raises your standing with an empire by one a day, up to 20 | consulate |
 | War party | The group an empire you are at war with sends to meet you on a planet where it has a post | raid, squad |
 | The Gloam | The hostile half-machine empire round the Kiln, at war with everyone (name is a placeholder) | the enemy, the swarm |
 | Cordon | The Gloam's guard at the Kiln's hearth; the hearth can't be used while one of them stands | blockade, gate |

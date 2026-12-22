@@ -24,6 +24,7 @@ import dev.primordia.neoforge.voyage.EmpireHails;
 import dev.primordia.neoforge.voyage.EmpireRealms;
 import dev.primordia.neoforge.voyage.Empires;
 import dev.primordia.neoforge.voyage.Galaxies;
+import dev.primordia.neoforge.voyage.Standing;
 import dev.primordia.neoforge.voyage.Talks;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -101,9 +102,9 @@ public final class TalkGameTests {
             int before = meter(p, town, id);
             helper.assertTrue(Empires.act(p, place, "tone_warm", "", false), "The town greets them warmly");
             CompoundTag toned = talk(p, place);
-            helper.assertTrue(meter(p, town, id) == before + e.temperament().feels(EmpireDeeds.GREET_WARM), "Which moves them as their temperament says: " + before + " to " + meter(p, town, id));
+            helper.assertTrue(meter(p, town, id) == before + (int) Math.round(dev.primordia.core.faction.DeedKind.feels(EmpireDeeds.GREET_WARM, e.trait())), "Which moves them as their temperament says: " + before + " to " + meter(p, town, id));
             helper.assertTrue(toned.getString("Say").equals("opening_warm") && !toned.getBoolean("First") && toned.getInt("Delta") == meter(p, town, id) - before, "And is answered: " + toned);
-            helper.assertTrue(!Empires.act(p, place, "tone_proud", "", false) && meter(p, town, id) == before + e.temperament().feels(EmpireDeeds.GREET_WARM), "First words are said once");
+            helper.assertTrue(!Empires.act(p, place, "tone_proud", "", false) && meter(p, town, id) == before + (int) Math.round(dev.primordia.core.faction.DeedKind.feels(EmpireDeeds.GREET_WARM, e.trait())), "First words are said once");
 
             // A gift pleases, and is remembered with what it moved.
             stand(p, town, id, 5, Stance.NEUTRAL);
@@ -113,9 +114,10 @@ public final class TalkGameTests {
             CompoundTag gift = talk(p, place);
             int rose = meter(p, town, id) - 5;
             helper.assertTrue(rose > 0 && gift.getInt("Delta") == rose && gift.getString("Mood").equals(Mood.PLEASED.id) && gift.getString("Say").startsWith("gift"), "They are pleased, and say so: " + gift);
-            helper.assertTrue(Talks.forTestsHeard(server, town.id(), id).stream().anyMatch(h -> h.what().equals("gift") && h.delta() > 0 && h.day() == WorldClock.day(server)),
-                    "It is remembered: " + Talks.forTestsHeard(server, town.id(), id));
-            helper.assertTrue(gift.getList("Heard", 10).size() >= 1 && gift.getList("Next", 10).getCompound(0).getString("Id").equals("pact")
+            var remembered = Standing.forTestsMemories(server, town.id(), id);
+            helper.assertTrue(remembered.containsKey(EmpireDeeds.GIFT) && remembered.get(EmpireDeeds.GIFT).value() > 0 && remembered.get(EmpireDeeds.GIFT).day() == WorldClock.day(server),
+                    "It is remembered: " + remembered);
+            helper.assertTrue(gift.getList("Memories", 10).size() >= 1 && gift.getList("Next", 10).getCompound(0).getString("Id").equals("pact")
                     && gift.getList("Next", 10).getCompound(0).getInt("Away") == 20 - meter(p, town, id), "The screen shows it, and how far a pact is: " + gift);
 
             // A refusal is said as one.
@@ -189,6 +191,7 @@ public final class TalkGameTests {
             stand(p, town, friend, 30, Stance.NEUTRAL);
             stand(p, town, foe, 0, Stance.NEUTRAL);
             stand(p, town, stranger, 0, Stance.NEUTRAL);
+            dev.primordia.neoforge.voyage.EmpireHails.forTestsDealt(server, town.id(), friend); // today's hello is had
             long day = WorldClock.day(server);
             Talks.forTestsDawn(server, List.of(new EmpirePolitics.Event(EmpirePolitics.Kind.WAR, foe, friend, "", day), new EmpirePolitics.Event(EmpirePolitics.Kind.WAR, foe, stranger, "", day)));
             List<Calls.Call> calls = Talks.forTestsCalls(p);
@@ -199,8 +202,8 @@ public final class TalkGameTests {
             helper.assertTrue(meter(p, town, friend) == 30 + TalkRules.SIDED && meter(p, town, foe) == TalkRules.SIDED_AGAINST, "Which the one side likes and the other doesn't: "
                     + meter(p, town, friend) + ", " + meter(p, town, foe));
             helper.assertTrue(Talks.forTestsCalls(p).isEmpty() && !Empires.act(p, call, "plea_yes", "", true) && meter(p, town, friend) == 30 + TalkRules.SIDED, "And is answered once");
-            helper.assertTrue(Talks.forTestsHeard(server, town.id(), friend).stream().anyMatch(h -> h.what().equals("sided") && h.delta() == TalkRules.SIDED)
-                    && Talks.forTestsHeard(server, town.id(), foe).stream().anyMatch(h -> h.what().equals("sided_against")), "Both remember it");
+            helper.assertTrue(Standing.forTestsMemories(server, town.id(), friend).get(EmpireDeeds.SIDED).value() == TalkRules.SIDED
+                    && Standing.forTestsMemories(server, town.id(), foe).containsKey(EmpireDeeds.SIDED_AGAINST), "Both remember it");
             helper.succeed();
         } finally {
             forget(p, town, friend, foe, stranger);
@@ -217,7 +220,9 @@ public final class TalkGameTests {
         EmpireGen.Realm realm = null;
         Map.Entry<String, Integer> deed = null;
         for (EmpireGen.Realm r : EmpireRealms.realms(server).values()) {
-            var minded = r.empire().temperament().deeds().entrySet().stream().filter(x -> !EmpireDeeds.QUIET.contains(x.getKey()) && Calls.worthACall(x.getValue())).findFirst();
+            String trait = r.empire().trait();
+            var minded = EmpireDeeds.LIST.stream().filter(k -> !EmpireDeeds.QUIET.contains(k) && dev.primordia.core.faction.DeedKind.of(k).byTemperament().containsKey(trait))
+                    .map(k -> Map.entry(k, (int) Math.round(dev.primordia.core.faction.DeedKind.feels(k, trait)))).filter(x -> Calls.worthACall(x.getValue())).findFirst();
             if (r.id().startsWith(EmpireGen.ID) && minded.isPresent()) { realm = r; deed = minded.get(); break; }
         }
         helper.assertTrue(realm != null, "Some empire minds some deed");
@@ -229,10 +234,147 @@ public final class TalkGameTests {
             List<Calls.Call> calls = Talks.forTestsCalls(p);
             helper.assertTrue(moved == deed.getValue() && calls.size() == 1 && calls.get(0).equals(new Calls.Call(id, moved > 0 ? Calls.Kind.THANKS : Calls.Kind.ANGER, WorldClock.day(server), deed.getKey(), moved)),
                     "They call about it: " + calls + " for " + deed);
-            helper.assertTrue(Talks.forTestsHeard(server, town.id(), id).contains(new TalkRules.Heard(deed.getKey(), WorldClock.day(server), moved)), "And remember it");
+            helper.assertTrue(Math.round(Standing.forTestsMemories(server, town.id(), id).get(deed.getKey()).value()) == moved, "And remember it");
             helper.assertTrue(Empires.act(p, Talks.CALL + id, "answer", "", true), "The call is answered");
             String say = Empires.screen(p, Talks.CALL + id).getCompound("Talk").getString("Say");
             helper.assertTrue(Talks.forTestsCalls(p).isEmpty() && say.startsWith("greet"), "Then it is over, and they greet as usual: " + say);
+            helper.succeed();
+        } finally {
+            forget(p, town, id);
+        }
+    }
+
+    /** A gift to an empire whose memory of gifts is at its limit moves nothing, and the speaker and the screen say so. */
+    @GameTest(template = "floor", batch = "voyage_empires", timeoutTicks = 100)
+    public static void aGiftAtItsLimitHasNoEffect(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town town = town(helper, p, "Capwell");
+        var server = p.server;
+        EmpireGen.Realm realm = realm(helper, 0);
+        Empire e = realm.empire();
+        String id = realm.id(), place = EmpireLand.STAR + EmpireRealms.forTestsBorderStar(server, id);
+        try {
+            stand(p, town, id, 0, Stance.NEUTRAL);
+            helper.assertTrue(Empires.act(p, place, "ask", "self", false), "They meet");
+            Standing.forTestsFeel(server, town.id(), id, EmpireDeeds.GIFT, 10_000);
+            var full = Standing.forTestsMemories(server, town.id(), id).get(EmpireDeeds.GIFT);
+            helper.assertTrue(full != null && full.value() == dev.primordia.core.faction.DeedKind.row(EmpireDeeds.GIFT, e.trait()).max(), "Gifts are at their limit: " + full);
+            int before = meter(p, town, id);
+            Spice spice = e.craved().orElse(Spice.EMBERPEPPER);
+            p.getInventory().add(new ItemStack(Empires.item(spice), SpiceRules.LOT));
+            helper.assertTrue(Empires.act(p, place, "gift", spice.id, false), "The lot is still given");
+            CompoundTag t = talk(p, place);
+            helper.assertTrue(meter(p, town, id) == before && p.getInventory().countItem(Empires.item(spice)) == 0, "It moves nothing, and is gone");
+            helper.assertTrue(t.getString("Say").equals("gift_shrug") && t.getBoolean("NoEffect") && t.getInt("Delta") == 0, "They say it does nothing more: " + t);
+            helper.assertTrue(t.getList("Memories", 10).stream().map(x -> (CompoundTag) x).anyMatch(x -> x.getString("What").equals(EmpireDeeds.GIFT) && x.getBoolean("Capped")),
+                    "And the screen shows gifts at their limit");
+            helper.succeed();
+        } finally {
+            forget(p, town, id);
+        }
+    }
+
+    /** A call of theirs left until it lapses costs standing; a greeting left so costs nothing. */
+    @GameTest(template = "floor", batch = "voyage_empires", timeoutTicks = 100)
+    public static void anIgnoredCallCostsStanding(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town town = town(helper, p, "Hushwell");
+        var server = p.server;
+        String id = realm(helper, 0).id(), other = realm(helper, 1).id();
+        try {
+            stand(p, town, id, 20, Stance.NEUTRAL);
+            stand(p, town, other, 20, Stance.NEUTRAL);
+            Talks.forTestsCall(p, id, Calls.Kind.WARNING, Calls.DAYS + 1);
+            Talks.forTestsCall(p, other, Calls.Kind.GREET, Calls.DAYS + 1);
+            Talks.forTestsSecond(p);
+            helper.assertTrue(Talks.forTestsCalls(p).isEmpty(), "Both calls lapse");
+            helper.assertTrue(meter(p, town, id) < 20 && Standing.forTestsMemories(server, town.id(), id).containsKey(EmpireDeeds.IGNORED_HAIL),
+                    "The one left unanswered is remembered: " + Standing.forTestsMemories(server, town.id(), id));
+            helper.assertTrue(meter(p, town, other) == 20 && !Standing.forTestsMemories(server, town.id(), other).containsKey(EmpireDeeds.IGNORED_HAIL), "A greeting is not");
+            helper.succeed();
+        } finally {
+            forget(p, town, id, other);
+        }
+    }
+
+    /**
+     * A town nobody of which is on keeps its good memories, so its alliance never drops by fading; its grudges still
+     * fade. One of which someone is on forgets a little each dawn.
+     */
+    @GameTest(template = "floor", batch = "voyage_empires", timeoutTicks = 100)
+    public static void anOfflineTownKeepsItsAlliance(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town on = town(helper, p, "Wakewell");
+        var server = p.server;
+        var towns = dev.primordia.neoforge.civ.TownSavedData.get(server);
+        Town off = new Town(java.util.UUID.randomUUID(), java.util.UUID.randomUUID(), "Sleepwell", on.hall(), on.style(), 1, 0);
+        towns.put(off);
+        String id = realm(helper, 0).id();
+        try {
+            for (Town t : List.of(on, off)) {
+                stand(p, t, id, 0, Stance.NEUTRAL);
+                Standing.forTestsFeel(server, t.id(), id, EmpireDeeds.SIDED, 1);
+                Standing.forTestsFeel(server, t.id(), id, EmpireDeeds.INSULT, 1);
+                dev.primordia.neoforge.faction.Relations.restore(server, Side.town(t.id()), Empire.side(id),
+                        new Relation(Empires.relation(server, t.id(), id).meter(), Stance.ALLIED, 1, 0, 0));
+            }
+            double good = Standing.forTestsMemories(server, off.id(), id).get(EmpireDeeds.SIDED).value();
+            double grudge = Standing.forTestsMemories(server, off.id(), id).get(EmpireDeeds.INSULT).value();
+            for (int d = 0; d < 5; d++) Standing.forTestsDawn(server);
+            var kept = Standing.forTestsMemories(server, off.id(), id);
+            helper.assertTrue(kept.get(EmpireDeeds.SIDED).value() == good, "Away, its good memories keep: " + kept);
+            helper.assertTrue(!kept.containsKey(EmpireDeeds.INSULT) || kept.get(EmpireDeeds.INSULT).value() > grudge, "And its grudges fade: " + kept);
+            helper.assertTrue(Empires.relation(server, off.id(), id).stance() == Stance.ALLIED, "Its alliance holds");
+            helper.assertTrue(Standing.forTestsMemories(server, on.id(), id).get(EmpireDeeds.SIDED).value() < good, "A town that is on forgets a little");
+            helper.assertTrue(Standing.forTestsTotal(server, off.id(), id) == Empires.relation(server, off.id(), id).meter()
+                    && Standing.forTestsTotal(server, on.id(), id) == Empires.relation(server, on.id(), id).meter(), "And the memories are always the meter");
+            helper.succeed();
+        } finally {
+            forget(p, on, id);
+            EmpireRealms.forTestsForget(server, off.id(), p.getUUID(), id);
+            dev.primordia.neoforge.faction.Relations.forget(server, Side.town(off.id()));
+            towns.remove(off.id());
+        }
+    }
+
+    /** Peace wipes the slate: every memory goes, and the war stays as one grudge. */
+    @GameTest(template = "floor", batch = "voyage_empires", timeoutTicks = 100)
+    public static void peaceWipesTheSlate(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town town = town(helper, p, "Slatewell");
+        var server = p.server;
+        String id = realm(helper, 0).id();
+        try {
+            stand(p, town, id, 0, Stance.NEUTRAL);
+            Standing.forTestsFeel(server, town.id(), id, EmpireDeeds.INSULT, 1);
+            Standing.forTestsFeel(server, town.id(), id, EmpireDeeds.TOOK_STAR, 1);
+            Standing.forTestsPeace(server, town.id(), id);
+            var left = Standing.forTestsMemories(server, town.id(), id);
+            helper.assertTrue(left.keySet().equals(java.util.Set.of(EmpireDeeds.WAS_AT_WAR)), "Only the war is remembered: " + left);
+            helper.assertTrue(Standing.forTestsTotal(server, town.id(), id) == meter(p, town, id), "And the meter is what it makes");
+            helper.succeed();
+        } finally {
+            forget(p, town, id);
+        }
+    }
+
+    /** A town and empire from before memories bring their whole meter in as one slowly fading memory: nothing changes on the day. */
+    @GameTest(template = "floor", batch = "voyage_empires", timeoutTicks = 100)
+    public static void anOldMeterBecomesAMemory(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town town = town(helper, p, "Oldwell");
+        var server = p.server;
+        EmpireGen.Realm realm = realm(helper, 0);
+        String id = realm.id();
+        try {
+            for (int meter : new int[]{37, -41}) {
+                EmpireRealms.forTestsForget(server, town.id(), p.getUUID(), id);
+                stand(p, town, id, meter, Stance.NEUTRAL);
+                var m = Standing.forTestsMemories(server, town.id(), id);
+                String kind = meter - realm.empire().temperament().start() > 0 ? EmpireDeeds.OLD_STANDING : EmpireDeeds.OLD_GRUDGE;
+                helper.assertTrue(m.containsKey(kind) && Standing.forTestsTotal(server, town.id(), id) == meter && meter(p, town, id) == meter,
+                        "The old meter " + meter + " is kept to the point: " + m);
+            }
             helper.succeed();
         } finally {
             forget(p, town, id);

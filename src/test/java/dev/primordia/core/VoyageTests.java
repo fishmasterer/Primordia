@@ -751,18 +751,48 @@ public final class VoyageTests {
             for (var f : files.sorted().toList()) {
                 @SuppressWarnings("unchecked")
                 var m = (java.util.Map<String, Object>) dev.primordia.core.look.Json.parse(java.nio.file.Files.readString(f));
-                java.util.Map<String, Integer> deeds = new java.util.HashMap<>();
-                ((java.util.Map<?, ?>) m.get("deeds")).forEach((k, v) -> deeds.put((String) k, ((Double) v).intValue()));
+                java.util.Map<String, Integer> likes = new java.util.HashMap<>();
+                if (m.get("likes") != null) ((java.util.Map<?, ?>) m.get("likes")).forEach((k, v) -> likes.put((String) k, ((Double) v).intValue()));
                 java.util.function.ToIntFunction<String> n = k -> ((Double) m.get(k)).intValue();
                 all.put(f.getFileName().toString().replace(".json", ""), new dev.primordia.core.voyage.Temperament((String) m.get("name"), (Boolean) m.get("common"),
                         n.applyAsInt("start"), (Double) m.get("gifts"), n.applyAsInt("drift"), n.applyAsInt("war_at"), n.applyAsInt("declares_at"), (Boolean) m.get("fights"),
-                        (Boolean) m.get("brokers"), n.applyAsInt("bored_after"), strings(m.get("cools")), deeds, strings(m.get("titles")), (String) m.get("blurb")));
+                        (Boolean) m.get("brokers"), n.applyAsInt("bored_after"), strings(m.get("cools")), likes, strings(m.get("titles")), (String) m.get("blurb")));
             }
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
         // The same ids the game's loader gives: the file's name, for the mod's own.
         dev.primordia.core.voyage.Temperament.REGISTRY.load(all, List.of());
+        loadDeedKinds();
+    }
+
+    /** Every kind of deed's tuning as the mod ships it, and the bands, read from its own data files. */
+    static void loadDeedKinds() {
+        var dir = java.nio.file.Path.of("src/main/resources/data/primordia/empire_deeds");
+        java.util.Map<String, dev.primordia.core.faction.DeedKind> all = new java.util.LinkedHashMap<>();
+        try (var files = java.nio.file.Files.list(dir)) {
+            for (var f : files.sorted().toList()) {
+                @SuppressWarnings("unchecked")
+                var m = (java.util.Map<String, Object>) dev.primordia.core.look.Json.parse(java.nio.file.Files.readString(f));
+                java.util.Map<String, dev.primordia.core.faction.DeedTuning> by = new java.util.HashMap<>();
+                if (m.get("by_temperament") != null) ((java.util.Map<?, ?>) m.get("by_temperament")).forEach((k, v) -> by.put((String) k, row(v)));
+                all.put("primordia:" + f.getFileName().toString().replace(".json", ""), new dev.primordia.core.faction.DeedKind(row(m.get("default")), by));
+            }
+            @SuppressWarnings("unchecked")
+            var b = (java.util.Map<String, Object>) dev.primordia.core.look.Json.parse(java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/data/primordia/empire_bands/standing.json")));
+            dev.primordia.core.faction.Bands.REGISTRY.load(java.util.Map.of(dev.primordia.core.faction.Bands.ID,
+                    new dev.primordia.core.faction.Bands(((List<?>) b.get("thresholds")).stream().map(x -> ((Double) x).intValue()).toList())), List.of());
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        dev.primordia.core.faction.DeedKind.REGISTRY.load(all, List.of());
+    }
+
+    private static dev.primordia.core.faction.DeedTuning row(Object o) {
+        var m = (java.util.Map<?, ?>) o;
+        java.util.function.ToDoubleFunction<String> n = k -> m.get(k) == null ? 1 : (Double) m.get(k);
+        return new dev.primordia.core.faction.DeedTuning(n.applyAsDouble("base"), n.applyAsDouble("repeat"), n.applyAsDouble("min"), n.applyAsDouble("max"),
+                n.applyAsDouble("decay"), n.applyAsDouble("size"));
     }
 
     private static List<String> strings(Object list) {

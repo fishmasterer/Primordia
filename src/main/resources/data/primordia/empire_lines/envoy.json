@@ -1,5 +1,6 @@
 {
   "sets": [
+    {"say": "no_effect", "temperament": ["envoy"], "lines": ["Our envoys have filed that already. It changes nothing further.", "Courteous, but the matter is settled between us.", "That door is as open as it will go."]},
     {"say": "greet_first", "temperament": ["envoy"], "lines": ["Welcome, welcome! {empire} has waited a long time to meet {town}. Shall we be friends?", "A new people! How wonderful. We are {empire}; we know everyone, and now we know you.", "Greetings from {empire}. Whatever the others have told you about this galaxy, let us tell you better."]},
     {"say": "greet", "temperament": ["envoy"], "mood": ["warm", "pleased"], "lines": ["{player}, dear friend! Tell us everything.", "{town}! We were just speaking of you, and kindly.", "Always a pleasure. What can we arrange for you?"]},
     {"say": "greet", "temperament": ["envoy"], "mood": ["wary"], "lines": ["{town}. We would like to know you better. Shall we try?", "Every friendship starts with one call, {player}. Perhaps this one.", "We keep an open mind, and an open channel."]},

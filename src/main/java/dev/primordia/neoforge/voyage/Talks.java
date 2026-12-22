@@ -65,7 +65,11 @@ public final class Talks {
     static final Codec<LineSet.Book> BOOK = RecordCodecBuilder.create(i -> i.group(SET.listOf().fieldOf("sets").forGetter(LineSet.Book::sets)).apply(i, LineSet.Book::new));
 
     /** What the speaker says next to each player, set by an act and read when the screen is next sent. */
-    private record Reply(String empire, Say say, int delta) {}
+    private record Reply(String empire, Say say, int delta, boolean noEffect) {
+        Reply(String empire, Say say, int delta) {
+            this(empire, say, delta, false);
+        }
+    }
 
     private static final ServerScoped<Map<UUID, Reply>> pending = ServerScoped.perPlayer(HashMap::new); // memory-only: lives for one act
     private static final ServerScoped<Map<UUID, CompoundTag>> told = ServerScoped.perPlayer(HashMap::new); // memory-only: the answer on show
@@ -120,7 +124,9 @@ public final class Talks {
     /** An act was done (or refused) at a hail: the speaker answers it when the screen is next sent. */
     static void replied(ServerPlayer p, String empireId, Empire e, String act, String arg, boolean done, int delta) {
         boolean flag = Boolean.TRUE.equals(yes.get().remove(p.getUUID()));
-        pending.get().put(p.getUUID(), new Reply(empireId, TalkRules.reply(act, done, delta, act.equals("gift") && arg.equals(e.craves()), flag), delta));
+        Town town = Voyage.town(p).orElse(null);
+        boolean none = town != null && Standing.noEffect(town.id(), empireId);
+        pending.get().put(p.getUUID(), new Reply(empireId, TalkRules.reply(act, done, delta, act.equals("gift") && arg.equals(e.craves()), flag, none), delta, none));
     }
 
     /** For a demand, whether they gave in; for a ship, whether one was lent. Read by {@link #replied}. */
@@ -130,31 +136,6 @@ public final class Talks {
 
     private static void say(ServerPlayer p, String empireId, Say say, int delta) {
         pending.get().put(p.getUUID(), new Reply(empireId, TalkRules.honest(say, delta), delta));
-    }
-
-    // ---- what they remember -----------------------------------------------------------------------------------
-
-    /** An empire hears something of a town that moved its meter. */
-    static void remember(MinecraftServer server, UUID town, String empireId, String what, int delta) {
-        EmpireRealms.Data d = EmpireRealms.Data.get(server);
-        TalkRules.remember(d.heard.computeIfAbsent(Empires.key(town, empireId), k -> new ArrayList<>()), new TalkRules.Heard(what, WorldClock.day(server), delta));
-        d.setDirty();
-    }
-
-    /** What is remembered of an act done at a hail. A gift is remembered where it is given, by what it alone moved. */
-    static void rememberAct(MinecraftServer server, UUID town, String empireId, String act, boolean met, int delta) {
-        String what = switch (act) {
-            case "pact" -> "pact";
-            case "embassy" -> "embassy";
-            case "ally" -> "allied";
-            case "end" -> "alliance_ended";
-            case "war" -> "war";
-            case "peace" -> "peace";
-            case "demand" -> met ? "demand_met" : "demand_refused";
-            case "job" -> "job";
-            default -> "";
-        };
-        if (!what.isEmpty()) remember(server, town, empireId, what, delta);
     }
 
     // ---- calls ------------------------------------------------------------------------------------------------
@@ -174,9 +155,8 @@ public final class Talks {
         for (ServerPlayer p : EmpireHails.online(server, town)) call(p, empireId, kind, arg, delta);
     }
 
-    /** An empire felt a deed of a town's: it is remembered, and worth a call if it moved them enough and they are not at war. */
+    /** An empire felt a deed of a town's ({@link Standing}): worth a call if it moved them enough and they are not at war. */
     static void felt(MinecraftServer server, UUID town, String empireId, String deed, int by) {
-        remember(server, town, empireId, deed, by);
         if (EmpireDeeds.QUIET.contains(deed) || !Calls.worthACall(by) || Empires.relation(server, town, empireId).stance() == Stance.WAR) return;
         callTown(server, town, empireId, by > 0 ? Calls.Kind.THANKS : Calls.Kind.ANGER, deed, by);
     }
@@ -231,8 +211,14 @@ public final class Talks {
         MinecraftServer server = p.server;
         EmpireRealms.Data d = EmpireRealms.Data.get(server);
         List<Calls.Call> calls = d.calls.get(p.getUUID().toString());
-        if (calls != null && Calls.lapse(calls, WorldClock.day(server))) d.setDirty();
         Town town = Voyage.town(p).orElse(null);
+        if (calls != null) {
+            List<Calls.Call> lapsed = Calls.lapse(calls, WorldClock.day(server));
+            if (!lapsed.isEmpty()) d.setDirty();
+            // A call of theirs left unanswered is remembered; a greeting is not.
+            if (town != null) for (Calls.Call c : lapsed)
+                if (c.kind() != Calls.Kind.GREET) Standing.feel(server, town.id(), c.empire(), EmpireDeeds.IGNORED_HAIL, 1, p);
+        }
         Star at = town == null ? null : Galaxies.orbiting(p).orElse(null);
         if (at != null && PlanetLife.tools(p)) {
             String holder = EmpireRealms.land(server).get(at.address());
@@ -268,7 +254,7 @@ public final class Talks {
 
     /** Whether this is one of the acts of a talk, which need no post and no orbit. */
     static boolean talks(String act) {
-        return act.equals("ask") || act.startsWith("tone_") || act.startsWith("plea_") || act.equals("answer") || act.equals("dismiss");
+        return act.equals("ask") || act.equals("compliment") || act.equals("insult") || act.startsWith("tone_") || act.startsWith("plea_") || act.equals("answer") || act.equals("dismiss");
     }
 
     /** An act at a call answered from afar: only talk. */
@@ -286,7 +272,7 @@ public final class Talks {
         boolean done;
         if (act.equals("answer")) {
             if (call == null) return false; // only they can open this channel
-            EmpireHails.meet(p, town.id(), empireId, e);
+            EmpireHails.meet(p, town.id(), empireId, e, EmpireDeeds.SPOKE);
             String other = Empires.get(call.arg()).map(Empire::name).orElse("");
             pending.get().remove(p.getUUID());
             CompoundTag t = Empires.screen(p, place);
@@ -317,8 +303,20 @@ public final class Talks {
                 if (d.marks.putIfAbsent(mark("tone", town, empireId), WorldClock.day(server)) != null) return false;
                 d.setDirty();
                 int before = Empires.relation(server, town, empireId).meter();
-                if (!act.equals("tone_plain")) EmpireHails.feel(server, town, empireId, act.equals("tone_warm") ? EmpireDeeds.GREET_WARM : EmpireDeeds.GREET_PROUD);
+                if (!act.equals("tone_plain")) Standing.feel(server, town, empireId, act.equals("tone_warm") ? EmpireDeeds.GREET_WARM : EmpireDeeds.GREET_PROUD, 1, p);
                 pending.get().put(p.getUUID(), new Reply(empireId, TalkRules.reply(act, true, 0, false, false), Empires.relation(server, town, empireId).meter() - before));
+                return true;
+            }
+            case "compliment", "insult" -> {
+                // Each once a day: a word is only worth something now and then.
+                if (d.marks.getOrDefault(mark(act, town, empireId), -1L) == WorldClock.day(server)) return false;
+                d.marks.put(mark(act, town, empireId), WorldClock.day(server));
+                d.setDirty();
+                int before = Empires.relation(server, town, empireId).meter();
+                Standing.feel(server, town, empireId, act.equals("compliment") ? EmpireDeeds.COMPLIMENT : EmpireDeeds.INSULT, 1, p);
+                int delta = Empires.relation(server, town, empireId).meter() - before;
+                boolean none = Standing.noEffect(town, empireId);
+                pending.get().put(p.getUUID(), new Reply(empireId, TalkRules.reply(act, true, delta, false, false, none), delta, none));
                 return true;
             }
             case "plea_yes", "plea_no" -> {
@@ -331,14 +329,11 @@ public final class Talks {
                 d.setDirty();
                 int before = Empires.relation(server, town, empireId).meter();
                 if (act.equals("plea_yes")) {
-                    Relations.change(server, Side.town(town), Empire.side(empireId), TalkRules.SIDED);
-                    if (Relations.ledger(server).known(Side.town(town), Empire.side(call.arg()))) {
-                        Relations.change(server, Side.town(town), Empire.side(call.arg()), TalkRules.SIDED_AGAINST);
-                        remember(server, town, call.arg(), "sided_against", TalkRules.SIDED_AGAINST);
-                    }
+                    Standing.feel(server, town, empireId, EmpireDeeds.SIDED, 1, p);
+                    if (Relations.ledger(server).known(Side.town(town), Empire.side(call.arg())))
+                        Standing.feel(server, town, call.arg(), EmpireDeeds.SIDED_AGAINST, 1, p);
                 }
                 int delta = Empires.relation(server, town, empireId).meter() - before;
-                remember(server, town, empireId, act.equals("plea_yes") ? "sided" : "stayed_out", delta);
                 pending.get().put(p.getUUID(), new Reply(empireId, TalkRules.reply(act, true, delta, false, false), delta));
                 otherName.get().put(p.getUUID(), Empires.get(call.arg()).map(Empire::name).orElse(""));
                 return true;
@@ -360,14 +355,16 @@ public final class Talks {
         Galaxy g = Galaxies.galaxy(server);
         switch (what) {
             case "self" -> {
-                e.temperament().deeds().entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(x -> {
+                // The kinds it feels its own way, by what one of each is worth to it.
+                for (String kind : EmpireDeeds.LIST) {
+                    var k = dev.primordia.core.faction.DeedKind.of(kind);
+                    if (!k.byTemperament().containsKey(e.trait())) continue;
                     CompoundTag r = new CompoundTag();
-                    r.putString("Deed", x.getKey());
-                    r.putInt("By", x.getValue());
-                    rows.add(r);
-                });
+                    r.putString("Deed", kind);
+                    r.putInt("By", (int) Math.round(k.row(e.trait()).base()));
+                    if (r.getInt("By") != 0) rows.add(r);
+                }
                 out.putInt("Gifts", (int) Math.round(e.temperament().gifts() * 100));
-                out.putInt("Bored", e.temperament().boredAfter());
             }
             case "neighbours" -> {
                 Set<String> pairs = EmpireLand.neighbours(g, EmpireRealms.realms(server), EmpireRealms.land(server));
@@ -440,21 +437,16 @@ public final class Talks {
         Say say = reply != null ? reply.say : first ? Say.GREET_FIRST : Say.GREET;
         String other = Optional.ofNullable(otherName.get().remove(p.getUUID())).orElse("");
         CompoundTag talk = speak(t, p, town, empireId, e, say, reply == null ? 0 : reply.delta, star, other);
+        talk.putBoolean("NoEffect", reply != null && reply.noEffect && reply.delta == 0);
         talk.putBoolean("Remote", remote(place));
         talk.putBoolean("First", first);
         talk.putFloat("Pitch", 0.7f + Math.floorMod(empireId.hashCode(), 60) / 100f);
         talk.putLong("Today", WorldClock.day(server));
         Calls.from(waiting(server, p.getUUID()), empireId).filter(c -> c.kind() == Calls.Kind.PLEA)
                 .ifPresent(c -> talk.putString("Plea", Empires.get(c.arg()).map(Empire::name).orElse("")));
-        ListTag heard = new ListTag();
-        for (TalkRules.Heard h : d.heard.getOrDefault(key, List.of())) {
-            CompoundTag x = new CompoundTag();
-            x.putString("What", h.what());
-            x.putLong("Day", h.day());
-            x.putInt("Delta", h.delta());
-            heard.add(x);
-        }
-        talk.put("Heard", heard);
+        Standing.screen(talk, server, town, empireId, e);
+        talk.putBoolean("Today_" + "compliment", d.marks.getOrDefault(mark("compliment", town, empireId), -1L) == WorldClock.day(server));
+        talk.putBoolean("Today_" + "insult", d.marks.getOrDefault(mark("insult", town, empireId), -1L) == WorldClock.day(server));
         ListTag next = new ListTag();
         for (TalkRules.Step s : TalkRules.next(e, r.stance(), r.meter(), d.pacts.containsKey(key), Empires.Data.get(server).beaten.getOrDefault(key, 0))) {
             CompoundTag x = new CompoundTag();
@@ -492,6 +484,15 @@ public final class Talks {
         return declares(server, town, empireId, Empires.get(empireId).orElseThrow(), Empires.relation(server, town, empireId));
     }
 
+    /** A call that came in this many days ago. */
+    public static void forTestsCall(ServerPlayer p, String empireId, Calls.Kind kind, int daysAgo) {
+        waiting(p.server, p.getUUID()).add(new Calls.Call(empireId, kind, WorldClock.day(p.server) - daysAgo, "", 0));
+    }
+
+    public static void forTestsSecond(ServerPlayer p) {
+        second(p);
+    }
+
     public static List<Calls.Call> forTestsCalls(ServerPlayer p) {
         return List.copyOf(waiting(p.server, p.getUUID()));
     }
@@ -500,9 +501,6 @@ public final class Talks {
         dawn(server, events);
     }
 
-    public static List<TalkRules.Heard> forTestsHeard(MinecraftServer server, UUID town, String empireId) {
-        return List.copyOf(EmpireRealms.Data.get(server).heard.getOrDefault(Empires.key(town, empireId), List.of()));
-    }
 
     /** Sets back the day an empire warned a town, as if it were that long ago. */
     public static void forTestsAgeWarning(MinecraftServer server, UUID town, String empireId, int days) {

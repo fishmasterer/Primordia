@@ -411,6 +411,7 @@ public final class ShipTools {
             case BEAM -> fire(p, ship, h.part, BEAM_TRAIL, SoundEvents.BEACON_AMBIENT, 1.8f);
             default -> { }
         }
+        if (h.part.standing() < 0) Standing.toolUsed(p, h.part, ship.blockPosition(), false);
         spend(ship, h.part);
         return true;
     }

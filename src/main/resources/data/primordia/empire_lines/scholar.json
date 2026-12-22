@@ -1,5 +1,6 @@
 {
   "sets": [
+    {"say": "no_effect", "temperament": ["scholar"], "lines": ["Recorded already. The figures do not move.", "Interesting the first time. Now merely repeated.", "Our notes on that are complete."]},
     {"say": "greet_first", "temperament": ["scholar"], "lines": ["Fascinating. A new spacefaring people. We are {empire}. May we ask {town} some questions?", "First contact! We must record everything. {empire} greets you; please speak clearly.", "A new entry for the great catalogue. Welcome, {town}. What have you seen out there?"]},
     {"say": "greet", "temperament": ["scholar"], "mood": ["warm", "pleased"], "lines": ["{player}! What have you discovered since we last spoke?", "{town}, our most valued correspondents. Do go on.", "Excellent timing. We have a new theory and need someone to tell."]},
     {"say": "greet", "temperament": ["scholar"], "mood": ["wary"], "lines": ["{town}. Our file on you is thin. Help us fill it.", "Hello, {player}. We are still gathering data on you.", "An open question calls. Proceed."]},
