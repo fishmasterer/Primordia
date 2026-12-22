@@ -58,6 +58,10 @@ recap card at each stage change.
   (`PlayerForm`), synced with `SyncFormPayload`; the player renders as the box mesh; stats are attribute
   modifiers (`Forms`). Befriended wild creatures (`CreatureEntity`) are the pack, up to 3.
 - Rendering: creatures are oriented boxes generated every frame; F3+B shows the rig.
+- Stuck bosses: wild alphas, giants and apexes never walk, charge or get knocked over a drop deeper than 3 blocks, leap
+  out of holes up to 12 deep, break thin walls when shut in, and after 20 seconds with no way to their target go back to
+  their lair at full health (`core/companion/BossStuck`, `neoforge/entity/BossUnstick`). New boss spawns go through
+  `progress/LairSites.settle`, which picks ground they fit on and saves the lair.
 - Rig space: +z forward, +y up, +x the creature's right; the renderer mirrors x.
 - Save versioning (stage foundation): every player attachment (form, evolution, journal, nest progress) carries
   `data_version`, world files carry `DataVersion`. All upgrade chains are in `neoforge/save/SaveFormats.java`;

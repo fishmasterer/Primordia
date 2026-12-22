@@ -13,6 +13,7 @@ import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.progress.ApexDesigns;
+import dev.primordia.neoforge.progress.LairSites;
 import dev.primordia.neoforge.progress.GeneticSampleItem;
 import dev.primordia.neoforge.progress.Progression;
 import dev.primordia.neoforge.progress.WildSpawns;
@@ -219,8 +220,14 @@ public final class PlanetLife {
         double dx = x + 0.5 - p.getX(), dz = z + 0.5 - p.getZ();
         if (dx * dx + dz * dz > (double) SurveyRules.WAKE_RANGE * SurveyRules.WAKE_RANGE) return;
         ServerLevel level = p.serverLevel();
-        BlockPos at = built.orElseGet(() -> waymarkSpot(level, x, z));
+        BlockPos at = built.orElseGet(() -> levelSpot(level, waymarkSpot(level, x, z), 7));
         wake(p, level, id, planet, at);
+    }
+
+    /** The levelest ground within a few steps of {@code spot}, one above the ground like it. */
+    private static BlockPos levelSpot(ServerLevel level, BlockPos spot, int radius) {
+        BlockPos near = LairSites.near(level, spot.getX(), spot.getZ(), 16, radius);
+        return near.getY() > level.getMinBuildHeight() + 1 ? near.above() : spot;
     }
 
     /**
@@ -374,15 +381,19 @@ public final class PlanetLife {
     private static void apexComes(ServerPlayer p, ServerLevel level, String planetId, Planet planet, BlockPos at) {
         boolean kiln = planet.ring() == 0;
         if (!tools(p) || firsts(p, planetId).contains(SurveyRules.APEX)) return;
-        boolean here = !level.getEntitiesOfClass(CreatureEntity.class, new AABB(at).inflate(SurveyRules.WAKE_RANGE, 32, SurveyRules.WAKE_RANGE),
-                c -> c.isAlive() && apexOf(c).map(e -> e.getKey().equals(planetId)).orElse(false)).isEmpty();
-        if (here) return;
+        var here = level.getEntitiesOfClass(CreatureEntity.class, new AABB(at).inflate(SurveyRules.WAKE_RANGE, 32, SurveyRules.WAKE_RANGE),
+                c -> c.isAlive() && apexOf(c).map(e -> e.getKey().equals(planetId)).orElse(false));
+        for (CreatureEntity a : here) if (a.bossUnstick().lair() == null) a.bossUnstick().setLair(at.offset(0, 0, 3)); // from before lairs were kept
+        if (!here.isEmpty()) return;
+        // A made planet has no Waymark's floor to stand on, only the land: the best of it.
+        if (level instanceof PlanetLevel) at = levelSpot(level, at, 4);
         CreatureEntity apex = Primordia.CREATURE.get().create(level);
         if (apex == null) return;
         apex.setGenome(ApexDesigns.load(level, ResourceLocation.parse(planet.life().apex())));
         apex.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 3.5, level.getRandom().nextFloat() * 360, 0);
         apex.setRank(dev.primordia.core.progress.StageGoals.Rank.APEX);
         if (planet.hazards().contains(dev.primordia.core.voyage.Hazard.HEAT.id)) apex.setHeatproof(true); // it lives by the lava
+        LairSites.settle(level, apex, apex.blockPosition(), apex.blockPosition());
         level.addFreshEntity(apex);
         boolean calm = mayCalm(p, apex);
         if (kiln) Notify.alert(p, Notify.text("voyage.kiln.keeper_wakes", apex.getName().getString()));
@@ -405,6 +416,7 @@ public final class PlanetLife {
             for (int below = 1; below <= 4 && level.getBlockState(ground.below(below)).canBeReplaced(); below++) level.setBlock(ground.below(below), rim, 3);
             for (int up = 1; up <= 12; up++) if (!level.getBlockState(ground.above(up)).isAir()) level.setBlock(ground.above(up), Blocks.AIR.defaultBlockState(), 3);
         }
+        LairSites.skirt(level, at.below(), r, rim);
         level.setBlock(at, Voyage.WAYMARK.get().defaultBlockState(), 3);
         for (int i = 0; i < 8; i++) {
             double a = Math.PI * 2 * i / 8;
@@ -431,6 +443,7 @@ public final class PlanetLife {
             level.setBlock(ground, Math.abs(dist - 6) < 0.6 || (x == 0 || z == 0) && dist > 2.5 ? line : floor, 3);
             for (int up = 1; up <= 16; up++) if (!level.getBlockState(ground.above(up)).isAir()) level.setBlock(ground.above(up), Blocks.AIR.defaultBlockState(), 3);
         }
+        LairSites.skirt(level, at.below(2), r, floor);
         for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) level.setBlock(at.offset(x, -1, z), Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), 3);
         level.setBlock(at, Voyage.WAYMARK.get().defaultBlockState(), 3);
         for (BlockPos cap : forgeCaps(at)) {
