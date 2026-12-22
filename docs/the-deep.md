@@ -26,7 +26,8 @@ warp were seen in screenshots drawn from the title screen (`-Pshots=deep`).
 - About four stars in ten, and every young star, have a belt of asteroids: real blocks of stone, ore and ice.
 
 **Nobody is lost.** Falling out of the Deep, dying in it, or being out of reach of a ship for a minute puts you back in
-your own ship, else a ship of your team's that is flying there, else home. A ship left alone in the Deep stays where it
+your own ship, else a ship of your team's that is flying there, else home. A friend who dies flying your ship
+goes home too, and the ship stays out there for the pad to fetch. A ship left alone in the Deep stays where it
 is. The pad calls it back with its cargo, a moment later than usual if nobody was near it.
 
 **The switch.** `spaceFlight` in the server config, on by default. Off, everything is as in 0.27.0: the map opens above

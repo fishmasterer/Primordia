@@ -194,6 +194,7 @@ public final class SaveFormats {
             .step(1, SaveFormats::voyageEnergyAndBelt)
             .step(2, SaveFormats::voyageClimates)
             .step(3, SaveFormats::voyageModules)
+            .step(4, SaveFormats::voyageHangars)
             .build();
 
     /** Chunk attachment {@code primordia:turned_ground} (TerraChunks): the ground a chunk had before its planet's level turned it. */
@@ -264,6 +265,27 @@ public final class SaveFormats {
                             .orElse(dev.primordia.core.voyage.Hull.DART))).encode());
             c.remove("Hull");
         }
+        return in;
+    }
+
+    /**
+     * v5 (hangars): a player may own a few ships. Each owner's one ship becomes a list {@code Hangar} with that ship in
+     * it, and {@code Out} says which of them is out in the world.
+     */
+    static CompoundTag voyageHangars(CompoundTag in) {
+        net.minecraft.nbt.ListTag owners = new net.minecraft.nbt.ListTag();
+        for (net.minecraft.nbt.Tag t : in.getList("Ships", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            CompoundTag ship = ((CompoundTag) t).copy(), owner = new CompoundTag();
+            if (!ship.hasUUID("Owner")) continue;
+            owner.putUUID("Owner", ship.getUUID("Owner"));
+            ship.remove("Owner");
+            owner.putInt("Out", 0);
+            net.minecraft.nbt.ListTag hangar = new net.minecraft.nbt.ListTag();
+            hangar.add(ship);
+            owner.put("Hangar", hangar);
+            owners.add(owner);
+        }
+        in.put("Ships", owners);
         return in;
     }
 

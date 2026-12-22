@@ -215,6 +215,10 @@ public final class TribeGameTests {
         var drop = new net.minecraft.world.entity.item.ItemEntity(level, helper.absoluteVec(new Vec3(5, 1, 2)).x, helper.absoluteVec(new Vec3(5, 1, 2)).y, helper.absoluteVec(new Vec3(5, 1, 2)).z,
                 new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CLAY_BALL, 3));
         drop.setDeltaMovement(Vec3.ZERO);
+        // Old enough for a Hauler from the start: while it waited, it went foraging, now and then too far off to be back in time.
+        var aged = drop.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        aged.putShort("Age", (short) 200);
+        drop.load(aged);
         level.addFreshEntity(drop);
         helper.succeedWhen(() -> {
             helper.assertTrue(totem.countItem(net.minecraft.world.item.Items.CLAY_BALL) == 3, "The Hauler brings what lies about to the Totem: "

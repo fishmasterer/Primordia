@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "primordia:ship_plan_copying"
+      }
+    },
+    "has_plan": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "primordia:ship_plan"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_plan"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "primordia:ship_plan_copying"
+    ]
+  }
+}

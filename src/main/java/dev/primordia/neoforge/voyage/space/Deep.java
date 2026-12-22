@@ -17,6 +17,7 @@ import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import dev.primordia.neoforge.voyage.Galaxies;
+import dev.primordia.neoforge.voyage.Hangars;
 import dev.primordia.neoforge.voyage.Jumps;
 import dev.primordia.neoforge.voyage.Landings;
 import dev.primordia.neoforge.voyage.Planets;
@@ -322,14 +323,14 @@ public final class Deep {
      */
     private static boolean strayed(ServerPlayer p, ShipEntity ship) {
         DeepShips ships = DeepShips.get(p.server);
-        Optional<BlockPos> was = ships.at(p.getUUID(), ship.getUUID()); // a warp makes a new body, so it has no place yet
+        Optional<BlockPos> was = ships.at(ship.owner(), ship.getUUID()); // a warp makes a new body, so it has no place yet
         if (was.isPresent() && !systemOf(ship.level(), Vec3.atCenterOf(was.get())).equals(systemOf(ship.level(), ship.position()))) {
             ship.setDeltaMovement(Vec3.ZERO);
             ship.teleportTo(was.get().getX() + 0.5, was.get().getY(), was.get().getZ() + 0.5);
             p.connection.send(new ClientboundMoveVehiclePacket(ship));
             return true;
         }
-        ships.put(p.getUUID(), ship.getUUID(), ship.blockPosition());
+        ships.put(ship.owner(), ship.getUUID(), ship.blockPosition());
         return false;
     }
 
@@ -366,6 +367,7 @@ public final class Deep {
             ServerLevel to = server.getLevel(f.dim());
             if (to == null) return true;
             if (deep.getEntity(f.body()) instanceof ShipEntity s && s.isAlive()) {
+                if (p != null && Hangars.inUse(p, s)) return true; // a friend got to it first
                 Voyage.recall(s, to, f.pad());
                 if (p != null) Voyage.recalled(p);
                 return true;
@@ -573,7 +575,7 @@ public final class Deep {
         Jumps.hold(deep, at);
         p.teleportTo(deep, at.getX() + 0.5, at.getY() + 1.5, at.getZ() + 0.5, p.getYRot(), 0);
         p.setDeltaMovement(Vec3.ZERO);
-        Jumps.seatSoon(p, ship, deep, 1);
+        Jumps.seatSoon(p, ship, deep, -1);
     }
 
     // ---- what the client is told ------------------------------------------------------------------------------

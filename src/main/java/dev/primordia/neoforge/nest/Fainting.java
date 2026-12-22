@@ -1,0 +1,259 @@
+package dev.primordia.neoforge.nest;
+
+import dev.primordia.core.companion.Order;
+import dev.primordia.core.job.JobCatalogue;
+import dev.primordia.core.nest.Recovery;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.NestBlockEntity;
+import dev.primordia.neoforge.entity.NestKeeping;
+import dev.primordia.neoforge.entity.Nests;
+import dev.primordia.neoforge.tribe.Tribes;
+import dev.primordia.neoforge.util.Notify;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.SleepFinishedTimeEvent;
+
+import javax.annotation.Nullable;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * A player's own creature that nobody gets up in time faints instead of dying: the whole saved creature goes to its
+ * owner's Nest (a resident's own, else the home Nest) or, with none, to Storage, and recovers there. The numbers are in
+ * {@link Recovery}; the records are kept beside Storage in {@link CreatureStorage}, so an unloaded Nest is only read
+ * through the {@link NestLedger}. Tribe members, wild creatures and rivals don't faint.
+ */
+public final class Fainting {
+    private Fainting() {}
+
+    /** How often recoveries go on, in ticks. */
+    private static final int STEP = 20;
+
+    /** One recovering creature: the whole saved creature, where it recovers (null: Storage) and how far it is. */
+    public static final class Recovering {
+        public final CompoundTag creature;
+        @Nullable GlobalPos nest;
+        final boolean resident;
+        int left, eaten;
+        /** It is well, and only waits for its Nest to load; its owner has been told. */
+        boolean well;
+        /** Shown on the Creatures tab: no food for it now, and how fast it goes. Worked out again each step. */
+        boolean waits;
+        int speed = 1;
+
+        Recovering(CompoundTag creature, @Nullable GlobalPos nest, boolean resident, int left) {
+            this.creature = creature;
+            this.nest = nest;
+            this.resident = resident;
+            this.left = left;
+        }
+
+        public UUID id() { return creature.getUUID("UUID"); }
+
+        @Nullable
+        public GlobalPos nest() { return nest; }
+
+        public int left() { return left; }
+
+        /** What the tab's clock shows: seconds left, negative while it waits for food. */
+        public int clock() {
+            int s = Math.max(1, left / 20 / speed);
+            return waits ? -s : s;
+        }
+
+        CompoundTag save() {
+            CompoundTag t = new CompoundTag();
+            t.put("Creature", creature.copy());
+            t.putInt("Left", left);
+            t.putInt("Eaten", eaten);
+            t.putBoolean("Resident", resident);
+            t.putBoolean("Well", well);
+            if (nest != null) {
+                t.putString("Dim", nest.dimension().location().toString());
+                t.putLong("Pos", nest.pos().asLong());
+            }
+            return t;
+        }
+
+        static Recovering load(CompoundTag t) {
+            ResourceLocation dim = ResourceLocation.tryParse(t.getString("Dim"));
+            GlobalPos nest = !t.contains("Pos") || dim == null ? null
+                    : GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dim), net.minecraft.core.BlockPos.of(t.getLong("Pos")));
+            Recovering r = new Recovering(t.getCompound("Creature"), nest, t.getBoolean("Resident"), t.getInt("Left"));
+            r.eaten = t.getInt("Eaten");
+            r.well = t.getBoolean("Well");
+            return r;
+        }
+    }
+
+    static void register() {
+        WorldClock.every(STEP, server -> pass(server, STEP));
+        NeoForge.EVENT_BUS.addListener(Fainting::slept);
+    }
+
+    /** Whether death is for good here: the server's option, and always in a Hardcore world. */
+    public static boolean permanentDeath(MinecraftServer server) {
+        return server.getWorldData().isHardcore() || NestConfig.get(NestConfig.PERMANENT_DEATH);
+    }
+
+    /** Whether this creature faints instead of dying: a player's own, and not a tribe's or a town's. */
+    public static boolean faints(CreatureEntity c) {
+        return c.level() instanceof ServerLevel level && c.isTame() && c.getOwnerUUID() != null && c.groupOwner().isEmpty() && !permanentDeath(level.getServer());
+    }
+
+    /** It leaves in a puff and starts to recover. */
+    public static void faint(CreatureEntity c) {
+        ServerLevel level = (ServerLevel) c.level();
+        MinecraftServer server = level.getServer();
+        UUID owner = c.getOwnerUUID();
+        ServerPlayer p = server.getPlayerList().getPlayer(owner);
+        boolean resident = c.order() == Order.NEST && c.keptAt() != null;
+        GlobalPos nest = resident ? GlobalPos.of(level.dimension(), c.keptAt()) : homeOf(server, owner, p, c);
+        if (nest != null && !stands(server, owner, nest)) nest = null;
+        level.sendParticles(ParticleTypes.POOF, c.getX(), c.getY() + c.getBbHeight() / 2, c.getZ(), 20, 0.4, 0.4, 0.4, 0.03);
+        level.playSound(null, c.blockPosition(), SoundEvents.FOX_TELEPORT, SoundSource.NEUTRAL, 0.7f, 0.8f);
+        String name = c.getName().getString();
+        c.wakeForRecord();
+        c.nameIfKept();
+        CompoundTag tag = new CompoundTag();
+        c.saveWithoutId(tag);
+        c.discard();
+        Recovering r = new Recovering(tag, nest, resident && nest != null, nest == null ? Recovery.STORAGE_TICKS : Recovery.TICKS);
+        CreatureStorage.get(server).recover(owner, r);
+        if (nest != null && resident && level.getBlockEntity(nest.pos()) instanceof NestBlockEntity n) NestJobs.assign(n); // its work goes to the others
+        if (p != null) Notify.alert(p, Notify.text(nest == null ? "nest.fainting.to_storage" : "nest.fainting.to_nest", name).withStyle(net.minecraft.ChatFormatting.RED));
+    }
+
+    /** The owner's home Nest; for one who is away, their Nest nearest the creature. */
+    @Nullable
+    private static GlobalPos homeOf(MinecraftServer server, UUID owner, @Nullable ServerPlayer p, CreatureEntity c) {
+        if (p != null && Nests.hasHome(p)) return p.getData(Primordia.HOME).get(0);
+        return NestLedger.ownedBy(server, owner).stream().min(java.util.Comparator.<GlobalPos>comparingInt(g -> g.dimension().equals(c.level().dimension()) ? 0 : 1)
+                .thenComparingDouble(g -> g.pos().distToCenterSqr(c.position()))).orElse(null);
+    }
+
+    /** Whether the owner's Nest still stands there as far as is known without loading it. */
+    private static boolean stands(MinecraftServer server, UUID owner, GlobalPos at) {
+        NestLedger.Entry e = NestLedger.get(server).nests().get(at);
+        return e != null && e.owner().equals(owner) && server.getLevel(at.dimension()) != null;
+    }
+
+    /** Every recovery goes on by {@code ticks}, and the ones that are well wake where they can. */
+    public static void pass(MinecraftServer server, int ticks) {
+        CreatureStorage storage = CreatureStorage.get(server);
+        for (UUID owner : storage.recoveringOwners())
+            for (Recovering r : storage.recovering(owner)) step(server, storage, owner, r, ticks);
+    }
+
+    private static void step(MinecraftServer server, CreatureStorage storage, UUID owner, Recovering r, int ticks) {
+        storage.setDirty();
+        if (r.nest != null && !stands(server, owner, r.nest)) { // its Nest is gone: the rest happens in Storage
+            r.nest = null;
+            r.left = Recovery.intoStorage(r.left);
+            r.waits = false;
+            r.speed = 1;
+        }
+        if (r.left > 0) {
+            if (r.nest == null) r.left -= Math.min(r.left, ticks);
+            else atNest(server, r, ticks);
+        }
+        if (r.left > 0) return;
+        ServerPlayer p = server.getPlayerList().getPlayer(owner);
+        if (p == null) return; // it waits for them to come back
+        String name = name(r);
+        if (!r.well) {
+            r.well = true;
+            Notify.news(p, Notify.Tone.PLAIN, r.nest == null ? "nest.fainting.well_storage" : "nest.fainting.well", name);
+        }
+        if (r.nest == null) {
+            storage.well(owner, r);
+            storage.add(owner, r.creature, true);
+        } else wake(p, storage, r);
+    }
+
+    private static void atNest(MinecraftServer server, Recovering r, int ticks) {
+        var tribe = Tribes.campAt(server, r.nest);
+        NestLedger.Entry entry = NestLedger.get(server).nests().get(r.nest);
+        ServerLevel level = server.getLevel(r.nest.dimension());
+        NestBlockEntity here = level.isLoaded(r.nest.pos()) && level.getBlockEntity(r.nest.pos()) instanceof NestBlockEntity n ? n : null;
+        boolean healer;
+        int food;
+        if (tribe.isPresent()) {
+            healer = !tribe.get().starving() && tribe.get().members().stream().anyMatch(m -> m.role().equals(JobCatalogue.HEALER));
+            food = tribe.get().food();
+        } else {
+            healer = NestDawnPay.workers(NestLedger.yard(server, r.nest), entry.living()).stream().anyMatch(w -> w.role().equals(JobCatalogue.HEALER));
+            food = here != null ? here.food() : entry.food();
+        }
+        r.speed = healer ? Recovery.HEALER_SPEED : 1;
+        Recovery.State now = Recovery.atNest(r.left, r.eaten, ticks * r.speed, food);
+        r.left = now.left();
+        r.eaten = now.eaten();
+        r.waits = now.waits();
+        if (now.took() == 0) return;
+        if (tribe.isPresent()) Tribes.takeFood(server, tribe.get().id(), now.took());
+        else if (here != null) here.takeFood(now.took());
+        else NestLedger.owe(server, r.nest, food - now.took());
+    }
+
+    /** It stands at its Nest again once that is loaded: a resident in its place, one from the pack back in the pack if there is room. */
+    private static void wake(ServerPlayer p, CreatureStorage storage, Recovering r) {
+        ServerLevel level = p.server.getLevel(r.nest.dimension());
+        if (level == null || !level.isLoaded(r.nest.pos()) || !level.isPositionEntityTicking(r.nest.pos())
+                || !(level.getBlockEntity(r.nest.pos()) instanceof NestBlockEntity nest)) return;
+        storage.well(p.getUUID(), r);
+        storage.add(p.getUUID(), r.creature, true);
+        boolean packRoom = CreatureEntity.packSize(p) < CreatureEntity.packLimit(p);
+        if (!r.resident && !packRoom && (nest.isCamp() || nest.residentCount() >= nest.residentCapacity())) return; // well, in Storage
+        CreatureEntity c = CreatureStorage.release(p, r.id(), level, r.nest.pos());
+        if (c == null) return;
+        c.setHealth(c.getMaxHealth() * Recovery.WAKES_AT);
+        level.sendParticles(ParticleTypes.HAPPY_VILLAGER, c.getX(), c.getY() + 0.5, c.getZ(), 8, 0.4, 0.4, 0.4, 0);
+        if (!r.resident && packRoom) {
+            if (c.distanceTo(p) > CreatureMoves.PACK_RANGE) c.setOrder(Order.STAY); // it waits here for you
+        } else if (nest.isCamp() || NestKeeping.settle(nest, c) != null) CreatureStorage.store(p, c, true);
+    }
+
+    private static String name(Recovering r) {
+        return CreatureMoves.nameOf(r.creature);
+    }
+
+    /** The hours slept through at a Nest count for whoever recovers there; in Storage, wherever its owner slept. */
+    private static void slept(SleepFinishedTimeEvent e) {
+        if (!(e.getLevel() instanceof ServerLevel level)) return;
+        long hours = e.getNewTime() - level.getDayTime();
+        if (hours <= 0) return;
+        CreatureStorage storage = CreatureStorage.get(level.getServer());
+        for (ServerPlayer p : level.players()) if (p.isSleeping()) sleptBy(p, storage, (int) Math.min(hours, Recovery.TICKS));
+    }
+
+    static void sleptBy(ServerPlayer p, CreatureStorage storage, int ticks) {
+        for (Recovering r : storage.recovering(p.getUUID())) {
+            boolean there = r.nest == null || r.nest.dimension().equals(p.level().dimension())
+                    && Math.hypot(r.nest.pos().getX() - p.getX(), r.nest.pos().getZ() - p.getZ()) <= dev.primordia.core.nest.NestLevels.radius(Math.max(1, NestLedger.level(p.server, r.nest)));
+            if (there) step(p.server, storage, p.getUUID(), r, ticks);
+        }
+    }
+
+    /** {@code owner}'s creatures recovering at the Nest at {@code at}. */
+    public static List<Recovering> at(MinecraftServer server, UUID owner, GlobalPos at) {
+        return CreatureStorage.get(server).recovering(owner).stream().filter(r -> at.equals(r.nest)).toList();
+    }
+
+    /** Whether {@code owner}'s creature is recovering now. */
+    public static boolean recovers(MinecraftServer server, UUID owner, UUID creature) {
+        return owner != null && CreatureStorage.get(server).recovering(owner).stream().anyMatch(r -> r.id().equals(creature));
+    }
+}

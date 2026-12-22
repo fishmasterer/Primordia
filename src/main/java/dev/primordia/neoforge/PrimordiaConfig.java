@@ -26,6 +26,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue TOWN_WAR;
     public static final ModConfigSpec.IntValue GALAXY_SIZE;
     public static final ModConfigSpec.IntValue OPEN_PLANETS;
+    public static final ModConfigSpec.IntValue DRY_DOCK_SECONDS;
     public static final ModConfigSpec.BooleanValue SPACE_FLIGHT;
     public static final ModConfigSpec.BooleanValue COLONY_FULL_STAKES;
     public static final ModConfigSpec.BooleanValue SHIP_WEAPONS_BREAK_BLOCKS;
@@ -72,6 +73,8 @@ public final class PrimordiaConfig {
         OPEN_PLANETS = b.comment("How many generated planets may be open at once. Each one with players on it costs memory, about 100 MB or more.",
                 "A landing on one more is refused, and the pilot stays on the map. Planets close by themselves soon after everyone leaves.")
                 .defineInRange("openPlanets", 6, 1, 64);
+        DRY_DOCK_SECONDS = b.comment("Seconds the dry dock takes to put one module on a ship or take one off. 0 builds a ship at once.")
+                .defineInRange("dryDockSeconds", 2, 0, 60);
         SPACE_FLIGHT = b.comment("Ships fly in space: climb out of a planet's sky into the Deep, fly between its star's planets and warp to other stars.",
                 "Off: the galaxy map opens above the clouds and ships jump straight to a planet.").define("spaceFlight", true);
         COLONY_FULL_STAKES = b.comment("Colonies on planets play for full stakes: raids and blights come even while the whole team is offline,",

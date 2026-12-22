@@ -109,6 +109,10 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Module | One piece of a ship, filling one cell: a cockpit, reactor, drive, engine, hold and so on. `docs/shipyard.md` | part (for ships), component |
 | Cell (of a ship's grid) | One place in the Shipyard's build space, two blocks on a side | slot, tile |
 | Energy cell, Light cell, Long cell | The modules that hold energy. Never just "cell" where the grid is meant too | tank, battery |
+| Dry dock | What builds a ship at the Launch Pad, one module at a time, from the chests beside it | builder, assembler, queue |
+| Ship Plan | The item that holds a ship's design, to keep, give away or build from | blueprint, schematic |
+| Hangar | The ships you own that aren't out in the world | garage, fleet |
+| Crew (of a ship) | Who else may fly or rebuild your ship, and the screen that sets it | permissions, access list |
 | Flight check | The Shipyard's list of what stops a ship from flying and what it could do better | validation, problems |
 | Reactor; Power | The module that makes power, and what modules want to run. Not energy, which hops and tools spend | generator |
 | Class (of a ship) | A, B or C, set by its reactor: how big it may be and which modules it takes | tier, size |
@@ -126,7 +130,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Raid, blight | The two threats to a colony: raiders, or wild creatures gone mad | eco-disaster, invasion |
 | Terraforming | Raising a planet through the levels Barren, Sheltered, Settled and Living (T0 to T3) | habitability, greening |
 | Outpost Kit | The item that founds an outpost where you use it on a planet | colony kit |
-| Ship; Dart, Hauler, Ark | The craft you fly in Voyage, one per player; the three ships the Shipyard starts from (names are placeholders) | rocket, spaceship |
+| Ship; Dart, Hauler, Ark | The craft you fly in Voyage; you can own a few, with one out at a time; the three ships the Shipyard starts from (names are placeholders) | rocket, spaceship |
 | Energy | What a ship's tank holds and hops and tools use. It fills for free at your pad, your outposts and friendly Trade Posts, and slowly in daylight. It was called fuel before the tool belt, and still is in some code | fuel, power, charge (as a noun) |
 | Tool belt; Tool | The row of tools a ship carries (two from the cockpit and one for each hardpoint or tool mount; 9 at most), which the hotbar shows to its crew. A **weapon** fires with attack; any other tool works with use | weapon slots |
 | Fitting | A module that always works, with no belt slot: Hull plating, Afterburner, Star scoop, Cargo magnet, Floodlight | tool mount |

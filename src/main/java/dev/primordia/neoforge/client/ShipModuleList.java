@@ -2,6 +2,7 @@ package dev.primordia.neoforge.client;
 
 import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.ShipPart;
+import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.core.voyage.ship.ModuleVariant;
 import dev.primordia.core.voyage.ship.Modules;
 import dev.primordia.neoforge.client.ui.Theme;
@@ -22,7 +23,20 @@ final class ShipModuleList extends AbstractWidget {
     static final int ROW_H = 24;
 
     /** A row: a module, a belt tool, or a whole ship to start from (its hull, or null for an empty build space). */
-    record Entry(String module, ShipPart tool, Hull ship) {
+    /** A whole ship in the list that isn't a starter: one of the player's, or one on a Ship Plan. */
+    record Own(Kind kind, ShipLayout ship, int row, String about) {
+        enum Kind { OUT, HANGAR, NEW, PLAN }
+    }
+
+    record Entry(String module, ShipPart tool, Hull ship, Own own) {
+        Entry(String module, ShipPart tool, Hull ship) {
+            this(module, tool, ship, null);
+        }
+
+        static Entry of(Own own) {
+            return new Entry(null, null, null, own);
+        }
+
         static Entry of(String module) {
             return new Entry(module, null, null);
         }
@@ -41,7 +55,7 @@ final class ShipModuleList extends AbstractWidget {
 
         String title() {
             return module != null ? variant() == null ? module : variant().name() : tool != null ? tool.title
-                    : ship != null ? ship.title : Tidepool.tr("voyage.editor.empty_ship");
+                    : ship != null ? ship.title : own != null ? own.kind() == Own.Kind.NEW ? Tidepool.tr("voyage.hangar.new") : own.ship().name() : Tidepool.tr("voyage.editor.empty_ship");
         }
     }
 

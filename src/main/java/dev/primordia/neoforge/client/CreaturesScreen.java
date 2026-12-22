@@ -432,7 +432,8 @@ public class CreaturesScreen extends Screen {
                 NestFrame.slate(g, c.x(), c.y(), c.w(), c.h(), sel || hot, false);
                 portrait(g, r, c.x() + 2, c.y() + 2, c.right() - 2, c.y() + 17);
                 int pips = cellPips(r);
-                if (pips > 0) WorkPips.draw(g, pips, c.x() + 2, c.y() + 18, T.head(), 0xFF2E4C58);
+                if (r.recovers()) Tidepool.centred(g, font, clock(r), c.cx(), c.y() + 16, T.head(), false);
+                else if (pips > 0) WorkPips.draw(g, pips, c.x() + 2, c.y() + 18, T.head(), 0xFF2E4C58);
                 if (hot) hover = r;
             } else {
                 NestFrame.well(g, c.x(), c.y(), c.w(), c.h(), false);
@@ -474,10 +475,17 @@ public class CreaturesScreen extends Screen {
         return null;
     }
 
+    /** How long a recovering creature still needs: whole minutes, seconds at the end. */
+    private static String clock(Row r) {
+        int s = Math.abs(r.clock());
+        return s >= 60 ? Tidepool.tr("creatures.minutes", (s + 59) / 60) : Tidepool.tr("seconds", s);
+    }
+
     /** A creature's hover: its name and its species, and in the tribe stage its stats. */
     private List<String> tip(Row r) {
         List<String> out = new ArrayList<>();
         out.add(r.name());
+        if (r.recovers()) out.add(Tidepool.tr(r.clock() < 0 ? "creatures.recovers_hungry" : "creatures.recovers", clock(r)));
         r.genome().ifPresent(g -> {
             out.add(Tidepool.tr("creatures.species", g.name()));
             String work = WorkPips.words(NestRoles.shown(ratings(r)));
@@ -522,7 +530,7 @@ public class CreaturesScreen extends Screen {
         portrait(g, r, s.x() + 5, s.y() + 3, s.right() - 5, s.y() + 27);
         g.setColor(1, 1, 1, 1);
         if (s.w() >= 30) Tidepool.centred(g, font, Tidepool.fit(font, r.name(), s.w() - 6), s.cx(), s.y() + 28, r.here() ? T.cardText() : T.cardMuted(), false);
-        if (!r.here()) Tidepool.centred(g, font, Tidepool.tr("creatures.away"), s.cx(), s.y() + 35, T.cardMuted(), false);
+        if (!r.here()) Tidepool.centred(g, font, r.recovers() ? clock(r) : Tidepool.tr("creatures.away"), s.cx(), s.y() + 35, T.cardMuted(), false);
         else if (r.health() >= 0) NestFrame.thinBar(g, s.x() + 6, s.y() + 38, s.w() - 12, r.health(), NestFrame.HEALTH, 0xFFD9CAA8);
         if (!r.role().isEmpty()) NestFrame.medal(g, r.role(), s.right() - 13, s.y() - 3, !r.here());
     }
@@ -566,7 +574,7 @@ public class CreaturesScreen extends Screen {
         int tx = s.x() + 51, room = s.w() - 51 - 7 - 64 - 5;
         Component name = Tidepool.title(Tidepool.fitTitle(font, r.name(), room));
         g.drawString(font, name, tx, s.y() + 6, CARD_TITLE, false);
-        String where = Tidepool.tr(isKin(r) ? "creatures.kin_short" : r.here() ? WHERE_KEY[selectedPlace] : "creatures.away");
+        String where = Tidepool.tr(isKin(r) ? "creatures.kin_short" : r.here() ? WHERE_KEY[selectedPlace] : r.recovers() ? "creatures.recovering" : "creatures.away");
         List<NestRoles.Rating> best = NestRoles.best(ratings(r), 2);
         g.drawString(font, Tidepool.fit(font, where, room), tx, s.y() + 16, T.cardMuted(), false);
         for (int i = 0; i < best.size(); i++) {
