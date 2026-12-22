@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.primordia.core.voyage.BeltRules;
+import dev.primordia.core.voyage.Sculpt;
 import dev.primordia.core.voyage.ShipMesh;
 import dev.primordia.core.voyage.ShipPart;
 import dev.primordia.neoforge.Primordia;
@@ -52,6 +53,8 @@ public final class BeltClient {
     private static final int SLOT = 20;
 
     private static int selected;
+    /** What the Shaper does next. */
+    private static Sculpt.Mode mode = Sculpt.Mode.RAISE;
     /** Put away: the player's own hotbar shows and their own hands work. Back out on the next ship. */
     private static boolean away;
     /** The slot of the player's own hotbar while the belt is out, which it goes back to when something moves it; -1 when the belt isn't out. */
@@ -74,6 +77,21 @@ public final class BeltClient {
     private static ShipEntity belt(Minecraft mc) {
         if (mc.player == null || mc.level == null || mc.player.isSpectator()) return null;
         return ShipTools.crewed(mc.player).orElse(null);
+    }
+
+    /** The ship whose belt is out and yours to work, or null. */
+    static ShipEntity working() {
+        return away ? null : belt(Minecraft.getInstance());
+    }
+
+    /** The tool in hand while the belt is out, or null. */
+    static ShipPart inHand() {
+        ShipEntity s = working();
+        return s == null ? null : s.design().onBelt(selected);
+    }
+
+    static Sculpt.Mode mode() {
+        return mode;
     }
 
     // ---- from the server --------------------------------------------------------------------------------------
@@ -122,7 +140,7 @@ public final class BeltClient {
         var inventory = mc.player.getInventory();
         int step = own < 0 ? 0 : BeltRules.hotbarStep(own, inventory.selected);
         if (step != 0) {
-            select(Math.floorMod(selected + step, size));
+            step(step, now);
             inventory.selected = own;
         }
         own = inventory.selected;
@@ -145,8 +163,25 @@ public final class BeltClient {
     public static void scroll(InputEvent.MouseScrollingEvent e) {
         ShipEntity s = belt(Minecraft.getInstance());
         if (s == null || away || e.getScrollDeltaY() == 0) return;
-        select(Math.floorMod(selected - (int) Math.signum(e.getScrollDeltaY()), s.design().belt().size()));
+        step(-(int) Math.signum(e.getScrollDeltaY()), s);
         e.setCanceled(true);
+    }
+
+    /** One step of the wheel or a bumper: the next tool, but each of the Shaper's modes on the way counts as one. */
+    private static void step(int by, ShipEntity s) {
+        List<ShipPart> belt = s.design().belt();
+        int modes = Sculpt.Mode.values().length, to = mode.ordinal() + by;
+        if (s.design().onBelt(selected) == ShipPart.SHAPER && to >= 0 && to < modes) {
+            release();
+            mode = Sculpt.Mode.of(to);
+            return;
+        }
+        int next = Math.floorMod(selected + by, belt.size());
+        if (belt.get(next) == ShipPart.SHAPER) {
+            release();
+            mode = Sculpt.Mode.of(by > 0 ? 0 : modes - 1);
+        }
+        select(next);
     }
 
     private static void select(int i) {
@@ -156,7 +191,7 @@ public final class BeltClient {
     }
 
     private static void release() {
-        if (held != null) PacketDistributor.sendToServer(new VoyagePayloads.UseTool(selected, VoyagePayloads.UseTool.RELEASE));
+        if (held != null) PacketDistributor.sendToServer(new VoyagePayloads.UseTool(selected, VoyagePayloads.UseTool.RELEASE, 0));
         held = null;
     }
 
@@ -173,7 +208,7 @@ public final class BeltClient {
         if (slot < 0) return;
         release();
         if (BeltRules.tool(belt.get(slot)).held()) held = key;
-        PacketDistributor.sendToServer(new VoyagePayloads.UseTool(slot, attack ? VoyagePayloads.UseTool.ATTACK : VoyagePayloads.UseTool.USE));
+        PacketDistributor.sendToServer(new VoyagePayloads.UseTool(slot, attack ? VoyagePayloads.UseTool.ATTACK : VoyagePayloads.UseTool.USE, mode.ordinal()));
     }
 
     // ---- drawing ----------------------------------------------------------------------------------------------
@@ -234,7 +269,12 @@ public final class BeltClient {
             g.pose().popPose();
         }
         int side = x - 12, rx = x + w + 6;
-        String name = d.belt().get(inHand).title;
+        String name = d.belt().get(inHand) != ShipPart.SHAPER ? d.belt().get(inHand).title : switch (mode) {
+            case RAISE -> Tidepool.tr("voyage.belt.shaper.raise");
+            case LOWER -> Tidepool.tr("voyage.belt.shaper.lower");
+            case LEVEL -> Tidepool.tr("voyage.belt.shaper.level");
+            case SMOOTH -> Tidepool.tr("voyage.belt.shaper.smooth");
+        };
         g.drawString(font, Tidepool.fit(font, name, side), rx, y + 1, 0xFFF2F8F8, true);
         String amount = String.format(Locale.ROOT, "%.1f / %d", energy / (float) BeltRules.UNIT, full / BeltRules.UNIT);
         int bw = Math.max(20, Math.min(60, side - font.width(amount) - 4));

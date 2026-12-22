@@ -564,6 +564,16 @@ public final class ShipMesh {
                 raw(b, -1.5f, 0, -1.5f, 1.5f, 1.5f, 1.5f, Mat.CORE);
                 raw(b, -0.75f, -1, -0.75f, 0.75f, 0, 0.75f, Mat.GLOW);
             }
+            case SHAPER -> {
+                raw(b, -1.5f, 2, -2, 1.5f, 3.5f, 2, Mat.ENGINE);
+                raw(b, -1, 0.5f, -1, 1, 2, 1, Mat.HULL);
+                raw(b, -3.5f, -0.5f, -3, 3.5f, 0.5f, 3, Mat.TRIM);
+            }
+            case RIVER_LINE -> {
+                raw(b, -2, 1.5f, -4, 2, 3, 3, Mat.HULL);
+                raw(b, -0.5f, -0.5f, -3.5f, 0.5f, 1.5f, 2.5f, Mat.TRIM);
+                rawPair(b, 1, 0.5f, -3, 2, 1.5f, 2, Mat.GLASS);
+            }
             default -> { }
         }
         return b;

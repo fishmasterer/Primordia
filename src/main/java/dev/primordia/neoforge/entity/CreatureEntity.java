@@ -925,8 +925,9 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Its Might as it stands: rank, bond and its owner's level are in its health and attack already (server). */
     public double might() {
-        return dev.primordia.core.companion.Might.of(getMaxHealth(), getAttributeValue(Attributes.ATTACK_DAMAGE), getAttributeValue(Attributes.ARMOR),
+        double m = dev.primordia.core.companion.Might.of(getMaxHealth(), getAttributeValue(Attributes.ATTACK_DAMAGE), getAttributeValue(Attributes.ARMOR),
                 getAttributeValue(Attributes.ARMOR_TOUGHNESS), getAttributeBaseValue(Attributes.MOVEMENT_SPEED), 1, abilities);
+        return weakness.applies() ? dev.primordia.core.companion.Might.hidden(m) : m;
     }
 
     private static final ResourceLocation BOND_ID = ResourceLocation.fromNamespaceAndPath("primordia", "bond");
@@ -1207,6 +1208,13 @@ public class CreatureEntity extends TamableAnimal {
     public BossPhase phase() { return phase; }
 
     BossCoop coop() { return coop; }
+
+    private final BossSides bossSides = new BossSides(this);
+
+    /** The last blow it took, which only a harder one gets past for half a second. */
+    float lastBlow() { return lastHurt; }
+
+    void lastBlow(float amount) { lastHurt = amount; }
 
     ApexRush rush() { return rush; }
 
@@ -1503,7 +1511,7 @@ public class CreatureEntity extends TamableAnimal {
 
     /** How full the stagger bar is, 0..1 (server). */
     public double staggerFill() {
-        return stagger / dev.primordia.core.companion.StaggerRules.capacity(getMaxHealth());
+        return stagger / staggerCapacity();
     }
 
     /** Fills the stagger bar; a full bar knocks the creature down, stunned and open, and empties it. */
@@ -1511,7 +1519,7 @@ public class CreatureEntity extends TamableAnimal {
         if (level().isClientSide || !staggers() || amount <= 0 || combat.phase() == dev.primordia.core.companion.MoveRules.Phase.STUNNED) return;
         lastStaggerHit = level().getGameTime();
         stagger += amount;
-        if (stagger >= dev.primordia.core.companion.StaggerRules.capacity(getMaxHealth())) collapse();
+        if (stagger >= staggerCapacity()) collapse();
     }
 
     /** Knocked down, stunned and open, with its stagger bar empty. */
@@ -1535,13 +1543,16 @@ public class CreatureEntity extends TamableAnimal {
 
     void scaleStagger(double by) { stagger *= by; }
 
+    /** What its stagger bar holds. */
+    public double staggerCapacity() { return dev.primordia.core.companion.StaggerRules.capacity(getMaxHealth(), rank()); }
+
     /** Test hook: empties the stagger bar. */
     public void clearStaggerForTest() { stagger = 0; }
 
     /** Drains the bar when nobody has hit it for a while, and shows it to players close by. */
     private void staggerTick() {
         if (!staggers() || !isAlive()) { clearStaggerBar(); stagger = 0; return; }
-        double cap = dev.primordia.core.companion.StaggerRules.capacity(getMaxHealth());
+        double cap = staggerCapacity();
         stagger = dev.primordia.core.companion.StaggerRules.decay(stagger, cap, level().getGameTime() - lastStaggerHit);
         if (!dev.primordia.neoforge.util.Ticks.every(this, 5)) return;
         boolean down = combat.phase() == dev.primordia.core.companion.MoveRules.Phase.STUNNED;
@@ -1676,6 +1687,9 @@ public class CreatureEntity extends TamableAnimal {
     public dev.primordia.core.companion.MoveRules.Body fight() { return fight; }
 
     CreatureMoves moves() { return moves; }
+
+    /** Test hook: roars at once. */
+    public void roarForTest() { moves.roar(); }
 
     PartMoves partMoves() { return partMoves; }
 
@@ -2245,7 +2259,10 @@ public class CreatureEntity extends TamableAnimal {
         if (!level().isClientSide && dev.primordia.neoforge.nest.Raids.leaderNear(this))
             amount = (float) dev.primordia.core.nest.RaidRoles.damageTaken(amount, true);
         if (!level().isClientSide) lastHitKind = hit;
+        var side = bossSides.of(source);
+        if (side != null) bossSides.before(side);
         boolean hurt = super.hurt(source, amount);
+        if (side != null) bossSides.after(side);
         if (hurt) HitSides.feedback(this, hit, source);
         if (hurt && !level().isClientSide) combat.hurt(amount);
         if (hurt && hit != null && isAlive()) {

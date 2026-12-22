@@ -3247,7 +3247,7 @@ public final class TownGameTests {
         Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
         var server = p.server;
         var level = helper.getLevel();
-        BlockPos pad = helper.absolutePos(new BlockPos(6, 1, 0));
+        BlockPos pad = helper.absolutePos(new BlockPos(6, 21, 0)); // clear of the hall and the plots around: its deck hangs in the air
         boolean handedOff = false;
         try {
             helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.forTestsPlacePad(p, level, pad)
@@ -3439,7 +3439,7 @@ public final class TownGameTests {
         var star = dev.primordia.neoforge.voyage.Galaxies.forTestsEmptyStar(p);
         var planet = fromTheMap ? dev.primordia.neoforge.voyage.Landings.prepare(server, star.address()).join().stream().sorted(java.util.Comparator.comparing(r -> r.life().isNone())).findFirst().orElseThrow() : dev.primordia.core.galaxy.TestPlanets.MOON;
         String there0 = planet.id().dimension();
-        BlockPos pad = helper.absolutePos(new BlockPos(6, 1, 0));
+        BlockPos pad = helper.absolutePos(new BlockPos(6, 21, 0)); // clear of the hall and the plots around: its deck hangs in the air
         BlockPos h = helper.absolutePos(HALL);
         int x = h.getX() + 400, z = h.getZ();
         final BlockPos[] core = {null};
@@ -3572,7 +3572,7 @@ public final class TownGameTests {
         var server = p.server;
         var level = helper.getLevel();
         var V = dev.primordia.neoforge.voyage.Voyage.Data.get(server);
-        BlockPos pad = helper.absolutePos(new BlockPos(6, 1, 0));
+        BlockPos pad = helper.absolutePos(new BlockPos(6, 21, 0)); // clear of the hall and the plots around: its deck hangs in the air
         BlockPos chest = pad.east(2);
         var end = server.getLevel(net.minecraft.world.level.Level.END);
         BlockPos site = new BlockPos(40, 80, 40);
@@ -4022,7 +4022,7 @@ public final class TownGameTests {
         var server = p.server;
         var level = helper.getLevel();
         var V = dev.primordia.neoforge.voyage.Voyage.Data.get(server);
-        BlockPos pad = helper.absolutePos(new BlockPos(6, 1, 0));
+        BlockPos pad = helper.absolutePos(new BlockPos(6, 21, 0)); // clear of the hall and the plots around: its deck hangs in the air
         BlockPos h = helper.absolutePos(HALL);
         int x = h.getX() + 400, z = h.getZ();
         BlockPos core = null;

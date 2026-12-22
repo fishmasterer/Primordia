@@ -64,6 +64,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Evolve, the editor | Changing your body at a Nest | customise |
 | Nest | The block you hatch and evolve at, and respawn by | den, home |
 | Spawnling | You in the Tide Pool | larva, fry |
+| Micro-swimmer | Any wild life of the Tide Pool: Glimmerfry, Needlemaw, Stingbell, Shellmite, Lurkjaw, Gulper, Kelpcoil, Ringfin, Leechling, Spitfry, Bloatfin (names are placeholders) | cell, microbe |
+| Spark gland, Ink sac, Sucker mouth | The Tide Pool's zap, poison-cloud and drain parts; the first two sit on the ability keys in the water | electric organ, poison, proboscis |
 | Pack | Wild creatures you befriended that follow you (Creature stage) | followers, pets, minions |
 | Companion | One creature in your pack | pet |
 | Storage | Befriended creatures packed away beyond your pack, up to 60, shared by all your Nests | herd (old word), box, bank |
@@ -99,6 +101,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Shot | What a ranged part looses: spit, quills or acid. A body uses the first one it wears; a creature that has one is a Shooter | projectile, missile, bullet |
 | Guard | A citizen on guard duty, ordered with the whistle | soldier |
 | Siege engine (engine) | A Ballista, Wall Catapult or Fire Pots, on a rival city's wall or on your own Guard Post; it works only with its crew beside it | turret, tower, cannon |
+| Siege camp | The ground round a War Banner by day, where your crews assemble war vehicles before the siege opens | base, outpost |
+| War wagon | The one vehicle a walled city sends out of a side gate, once a night, against a ram or siege tower | tank, sortie |
 | Knocked out | A vehicle or engine beaten in a siege or raid: out of the fight, not lost, and mended for a quarter of its cost (a vehicle) or by its crew by day (a city's engine) | destroyed, dead |
 | Team | Players joined with a Kinship Charm | party, clan, guild |
 | Bone Whistle | The one command tool: the order wheel, pointing, and calling your team | horn |
@@ -119,11 +123,15 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Atlas | The item that maps rival cities | |
 | Star Core | What the falling star leaves; each town member takes one, and it crafts the Launch Pad | |
 | Launch Pad | Your town's Voyage block: placing it starts Voyage, using it makes or calls back your ship | launchpad, spaceport |
+| Landing deck | The square of deck plates round the Launch Pad that ships are built over | landing pad, dock, platform |
+| Deck Plate | The block a landing deck is made of | pad tile |
 | Shipyard | The screen the Launch Pad opens while your ship stands on it, where a ship is built from modules, given its tool belt and painted | Ship Editor (its name before modules), ship workshop |
 | Module | One piece of a ship, filling one cell: a cockpit, reactor, drive, engine, hold and so on. `docs/shipyard.md` | part (for ships), component |
 | Cell (of a ship's grid) | One place in the Shipyard's build space, two blocks on a side | slot, tile |
 | Energy cell, Light cell, Long cell | The modules that hold energy. Never just "cell" where the grid is meant too | tank, battery |
 | Dry dock | What builds a ship at the Launch Pad, one module at a time, from the chests beside it | builder, assembler, queue |
+| First ship | The guide in the Shipyard that teaches it, one thing to do at a time | tutorial, onboarding |
+| What do you want? | The Shipyard's row of goals: Faster, Tougher, More cargo, Farther, More crew, Fight | upgrades tab, presets |
 | Ship Plan | The item that holds a ship's design, to keep, give away or build from | blueprint, schematic |
 | Hangar | The ships you own that aren't out in the world | garage, fleet |
 | Maker; Line | Who builds a kind of ship module (Exchange, Ascendancy, Choir, Tessellate, Gloam), and the modules they build | brand, manufacturer, faction parts |
@@ -161,6 +169,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Pulse cannon, Beam, Seeker, Ground bomb | The ship's weapons (names are placeholders) | laser, missile, torpedo |
 | Lift beam | The ship tool that lifts creatures and items aboard and sets creatures down | tractor beam, abductor |
 | Climate tool; Cloud seeder, Vaporiser, Ember strike, Frost comet | A ship tool that **pushes** a planet's air or heat by 4, once a day for each team and gauge. Not a climate device, which is a block (names are placeholders) | terraforming ray, weather machine |
+| Shaper | The ship tool that raises, lowers, levels or smooths the ground under it (name is a placeholder) | terraformer, brush |
+| River line | The ship tool that digs a river between two points; a river has a **spring** or fills from the sea (name is a placeholder) | canal tool |
 | Specimen | A creature aboard a ship, taking 3, 6 or 9 bay slots; it is **lifted** and **set down** | cargo, captive |
 | Pilot, gunner, operator | The first three seats of a ship: the owner, who may do everything; a teammate who fires the weapons; a teammate with Voyage's tools who works the rest | captain, co-pilot |
 | Survey Lens | The Voyage tool that writes a planet's species into the Journal's Planets tab, and points to its Waymark | scanner |

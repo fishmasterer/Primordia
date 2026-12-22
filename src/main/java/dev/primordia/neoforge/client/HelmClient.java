@@ -204,6 +204,34 @@ public final class HelmClient {
         pose.scale(k, k, k);
     }
 
+    /** Draws a player as the creature they are, small enough for a cockpit and looking out of it, at the pose: for the Shipyard. */
+    static void sitFor(net.minecraft.world.entity.player.Player p, PoseStack pose, float partial) {
+        float k = (float) SteerRules.seated(p.getBbWidth(), p.getBbHeight(), Math.max(p.getBbWidth(), 1.5 * p.getBbHeight()));
+        pose.scale(k, k, k);
+        float[] was = {p.getYRot(), p.yRotO, p.yBodyRot, p.yBodyRotO, p.yHeadRot, p.yHeadRotO, p.getXRot(), p.xRotO};
+        p.setYRot(0);
+        p.yRotO = p.yBodyRot = p.yBodyRotO = p.yHeadRot = p.yHeadRotO = 0;
+        p.setXRot(0);
+        p.xRotO = 0;
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        var draw = mc.getEntityRenderDispatcher();
+        draw.setRenderShadow(false);
+        try {
+            draw.render(p, 0, 0, 0, 0, partial, pose, mc.renderBuffers().bufferSource(), net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
+        } finally {
+            draw.setRenderShadow(true);
+            p.setYRot(was[0]);
+            p.yRotO = was[1];
+            p.yBodyRot = was[2];
+            p.yBodyRotO = was[3];
+            p.yHeadRot = was[4];
+            p.yHeadRotO = was[5];
+            p.setXRot(was[6]);
+            p.xRotO = was[7];
+        }
+        mc.renderBuffers().bufferSource().endBatch();
+    }
+
     /** Creatures aboard; players drawn as their own creature do the same in {@link PlayerFormClient}. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void before(RenderLivingEvent.Pre<?, ?> e) {

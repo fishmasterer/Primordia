@@ -122,7 +122,8 @@ public final class VoyagePayloads {
      * Client → server: something else done in the Shipyard or at the dry dock ({@link Hangars#act}).
      *
      * @param act   swap or scrap (row {@code n} of the hangar, {@code text} its design), plan ({@code text} the design to write
-     *              down), fly or rebuild ({@code text} who may), name or unname ({@code text} a player), or stop
+     *              down), fly or rebuild ({@code text} who may), name or unname ({@code text} a player), lay (the landing deck for class {@code text},
+     *              with {@code n} 0 only shown in the world), or stop
      * @param owner whose ship is meant, for stop
      */
     public record Yard(net.minecraft.core.BlockPos pos, java.util.UUID owner, String act, String text, int n) implements CustomPacketPayload {
@@ -130,6 +131,32 @@ public final class VoyagePayloads {
         public static final StreamCodec<ByteBuf, Yard> STREAM_CODEC = StreamCodec.composite(
                 net.minecraft.core.BlockPos.STREAM_CODEC, Yard::pos, net.minecraft.core.UUIDUtil.STREAM_CODEC, Yard::owner, ByteBufCodecs.stringUtf8(16), Yard::act,
                 ByteBufCodecs.stringUtf8(dev.primordia.core.voyage.ship.ShipLayout.MAX_CODE * 2), Yard::text, ByteBufCodecs.VAR_INT, Yard::n, Yard::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /**
+     * Server → client: what a landing deck still wants, shown in the world for a while: ghosts where a plate can be laid, and
+     * red outlines where something is in the way or the land isn't the town's ({@link Decks}).
+     */
+    public record DeckView(net.minecraft.core.BlockPos pad, java.util.List<net.minecraft.core.BlockPos> missing, java.util.List<net.minecraft.core.BlockPos> wrong)
+            implements CustomPacketPayload {
+        /** Places sent at most in each list: a whole deck. */
+        public static final int MOST = 225;
+        public static final Type<DeckView> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "deck_view"));
+        private static final StreamCodec<ByteBuf, java.util.List<net.minecraft.core.BlockPos>> PLACES = net.minecraft.core.BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list(MOST));
+        public static final StreamCodec<ByteBuf, DeckView> STREAM_CODEC = StreamCodec.composite(
+                net.minecraft.core.BlockPos.STREAM_CODEC, DeckView::pad, PLACES, DeckView::missing, PLACES, DeckView::wrong, DeckView::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Server → client: how the landing deck stands now, for a Shipyard that is open ({@link Decks#write}). */
+    public record DeckNow(CompoundTag deck) implements CustomPacketPayload {
+        public static final Type<DeckNow> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "deck_now"));
+        public static final StreamCodec<ByteBuf, DeckNow> STREAM_CODEC = ByteBufCodecs.COMPOUND_TAG.map(DeckNow::new, DeckNow::deck);
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
@@ -158,13 +185,26 @@ public final class VoyagePayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
-    /** Client → server: a crew member's button on a belt slot. The server checks seat, energy, cooldown and all else. */
-    public record UseTool(int slot, int button) implements CustomPacketPayload {
+    /** Client → server: a crew member's button on a belt slot. The server checks seat, energy, cooldown and all else. {@code mode}: the Shaper's, else 0. */
+    public record UseTool(int slot, int button, int mode) implements CustomPacketPayload {
         /** The attack button went down, the use button went down, or whichever was down came up. */
         public static final int ATTACK = 0, USE = 1, RELEASE = 2;
         public static final Type<UseTool> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_use_tool"));
         public static final StreamCodec<ByteBuf, UseTool> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_INT, UseTool::slot, ByteBufCodecs.VAR_INT, UseTool::button, UseTool::new);
+                ByteBufCodecs.VAR_INT, UseTool::slot, ByteBufCodecs.VAR_INT, UseTool::button, ByteBufCodecs.VAR_INT, UseTool::mode, UseTool::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /**
+     * Server → client: where the River line's first point is, or that there is none any more. {@code sea}: the y of this
+     * world's sea, or {@code Sculpt.NONE}, which only the server knows.
+     */
+    public record RiverFrom(boolean set, int x, int z, int sea) implements CustomPacketPayload {
+        public static final Type<RiverFrom> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_river_from"));
+        public static final StreamCodec<ByteBuf, RiverFrom> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.BOOL, RiverFrom::set, ByteBufCodecs.INT, RiverFrom::x, ByteBufCodecs.INT, RiverFrom::z, ByteBufCodecs.INT, RiverFrom::sea, RiverFrom::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }

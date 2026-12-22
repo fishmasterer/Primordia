@@ -325,6 +325,10 @@ public final class SaveGameTests {
                     }
                 }
             }
+            for (var cf : dev.primordia.neoforge.save.SaveFiles.CHUNK.values()) {
+                java.nio.file.Path chunk = set.resolve("chunks").resolve(cf.name() + ".snbt");
+                if (java.nio.file.Files.exists(chunk)) seen.computeIfAbsent(cf.migrations().name(), k -> new java.util.HashSet<>()).add(SaveCorpus.read(chunk).getInt(Versioned.FIELD));
+            }
             if (java.nio.file.Files.exists(set.resolve("player.snbt"))) {
                 CompoundTag all = SaveCorpus.read(set.resolve("player.snbt"));
                 for (var pf : dev.primordia.neoforge.save.SaveFiles.PLAYER.values()) {
