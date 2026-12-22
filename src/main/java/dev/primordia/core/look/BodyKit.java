@@ -48,34 +48,6 @@ public record BodyKit(int index, PartArt art, double size, double wide, Set<Stri
         return partId != null && partId.substring(partId.indexOf(':') + 1).startsWith(PREFIX);
     }
 
-    /** The legs sculpted to go with the bodies of the home planet: which leg's drawing each body's legs take. */
-    private static final Map<String, String> HOME_LEGS = Map.ofEntries(
-            Map.entry("kit_home_grazer", "leg_browser"), Map.entry("kit_home_tank", "leg_pillar"), Map.entry("kit_home_stalker", "leg_prowler"),
-            Map.entry("kit_home_crawler", "leg_prowler"), Map.entry("kit_home_runner", "leg_raptor"), Map.entry("kit_home_hopper", "leg_hopper"),
-            Map.entry("kit_home_critter", "leg_monkey"), Map.entry("kit_home_longneck", "leg_pillar"), Map.entry("kit_home_brute", "leg_pillar"),
-            Map.entry("kit_home_skitter", "leg_crawler"), Map.entry("kit_home_strider", "leg_browser"));
-
-    /** The id of the leg whose drawing a leg takes on this genome's body: its own, unless the body has legs sculpted for it. */
-    static String legOn(Genome g, String legId) {
-        for (PartPlacement p : g.parts()) {
-            if (!is(p.partId())) continue;
-            String leg = HOME_LEGS.get(p.partId().substring(p.partId().indexOf(':') + 1));
-            return leg == null ? legId : p.partId().substring(0, p.partId().indexOf(':') + 1) + leg;
-        }
-        return legId;
-    }
-
-    /** The id of the eyes whose drawing a pair of eyes takes on this genome's body: its own, unless the body is one of the home planet's, whose faces are sculpted for flat eyes. */
-    static String eyesOn(Genome g, String eyesId) {
-        for (PartPlacement p : g.parts()) {
-            if (!is(p.partId())) continue;
-            int colon = p.partId().indexOf(':');
-            if (!HOME_LEGS.containsKey(p.partId().substring(colon + 1)) && !p.partId().substring(colon + 1).equals("kit_home_swimmer")) return eyesId;
-            return eyesId; // draft: the species' own eyes are drawn again
-        }
-        return eyesId;
-    }
-
     /** The sculpted body a genome wears, or null. Only the first counts, and only if its art is there. */
     static BodyKit of(Genome g, PartLookup parts, Map<String, PartArt> arts, long seed) {
         Diet diet = Diet.NONE;

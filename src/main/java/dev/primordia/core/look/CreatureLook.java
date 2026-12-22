@@ -188,10 +188,7 @@ public final class CreatureLook {
             // A tier id can wear a lower tier's art (tier IV wears tier III's); key it by the placement's own id so
             // the sheet and the art always agree on the name (Sky's crash: a tier IV mouth had no sheet).
             String id = p.partId();
-            // On a sculpted body a leg is drawn as the leg sculpted for that body, whatever leg it is: the part and
-            // its stats are the species' own, and only the drawing changes, as the body's own mouth stands in for a mouth's.
-            String drawn = def.slot().is(PartSlot.LEG) ? BodyKit.legOn(g, id) : def.slot().is(PartSlot.EYES) ? BodyKit.eyesOn(g, id) : id;
-            art.get(drawn).or(() -> art.get(id)).map(a -> id.equals(a.partId()) ? a : new PartArt(id, a.geo(), a.texture(), a.mask(), a.glow(), a.anim()))
+            art.get(id).map(a -> id.equals(a.partId()) ? a : new PartArt(id, a.geo(), a.texture(), a.mask(), a.glow(), a.anim()))
                     .ifPresent(a -> used.putIfAbsent(id, a));
         }
 
@@ -554,7 +551,8 @@ public final class CreatureLook {
                     jaw += 0.12 * Quirks.chew(seed, t) * (1 - moving);
                 }
                 add(bp, Map.of("jaw", new Vec3(-Math.toDegrees(jaw), 0, 0)), 1);
-                pose(out, art, turned(socket, p.shape()), bp, 0, 0, 0, b -> true, stretch(p.shape(), def.slot(), false).scale(LocomotionLook.size(p.scale())));
+                // On a sculpted head the mouth is sized to the skull, whatever size the species gave it.
+                pose(out, art, turned(socket, p.shape()), bp, 0, 0, 0, b -> true, stretch(p.shape(), def.slot(), false).scale(mouthAt != null ? 0.85 * kit.size() : LocomotionLook.size(p.scale())));
                 drawn.add(i);
             }
         }
