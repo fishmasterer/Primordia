@@ -90,6 +90,7 @@ public final class RideClient {
     @SubscribeEvent
     public static void left(ClientPlayerNetworkEvent.LoggingOut e) {
         forget();
+        RideCrew.clear();
         out = in = 0;
     }
 
@@ -104,9 +105,11 @@ public final class RideClient {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || !Interiors.is(mc.level)) {
             if (now != null) forget();
+            RideCrew.clear();
             return;
         }
         if (mc.isPaused()) return;
+        RideSky.dress(mc.level);
         hitAge++;
         if (now != null && ++age > RideRules.STALE) forget();
         warp = now == null ? 0 : now.warping();
@@ -224,6 +227,11 @@ public final class RideClient {
         public static void screens(RegisterDimensionTransitionScreenEvent e) {
             e.registerIncomingEffect(Interiors.KEY, Dark::new);
             e.registerOutgoingEffect(Interiors.KEY, Dark::new);
+        }
+
+        @SubscribeEvent
+        public static void sky(net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent e) {
+            e.register(Interiors.KEY.location(), new RideSky());
         }
 
         @SubscribeEvent

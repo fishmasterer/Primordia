@@ -750,6 +750,14 @@ public final class ShipyardTests {
                 && ShipRules.routeLots(ShipStats.of(DART.with(ShipPart.CABIN))) == 0);
     }
 
+    private static boolean free(Rooms.Shell r, Rooms.Entry e) {
+        return e != null && r.at((int) Math.floor(e.x()), (int) e.y(), (int) Math.floor(e.z())) == Rooms.Piece.FREE;
+    }
+
+    private static boolean near(Rooms.Spot s, Rooms.Entry e, double far) {
+        return Math.hypot(s.x() + 0.5 - e.x(), s.z() + 0.5 - e.z()) <= far && s.y() == (int) e.y();
+    }
+
     /** What is heard, felt and seen inside of the ship's flight. */
     static void ride() {
         RideRules.Place a = new RideRules.Place(0, 100, 0, 350), b = new RideRules.Place(4, 100, 8, 10), mid = RideRules.between(a, b, 0.5);
@@ -796,6 +804,12 @@ public final class ShipyardTests {
             if (Boolean.getBoolean("rooms")) System.out.println(s.name() + " " + r.rooms() + " rooms of " + s.modules().size() + " " + s.encode());
             check(s.name() + ": the same ship has the same inside", r.equals(Rooms.of(ShipLayout.decode(s.encode()).orElseThrow())));
             check(s.name() + ": it has rooms", !r.none() && r.rooms() >= 1);
+            if (r.pieces().containsValue(Rooms.Piece.HELM)) {
+                check(s.name() + ": the pilot is seen at the helm", free(r, r.posts().helm()) && r.pieces().entrySet().stream().anyMatch(x -> x.getValue() == Rooms.Piece.HELM && near(x.getKey(), r.posts().helm(), 1.1)));
+                check(s.name() + ": and the others beside them", r.posts().beside().size() == 2 && r.posts().beside().stream().allMatch(b -> free(r, b)));
+                check(s.name() + ": the smallest body sees out", r.pieces().entrySet().stream().anyMatch(x -> x.getValue() == Rooms.Piece.WINDOW && x.getKey().y() % Rooms.UP == 1));
+            }
+            check(s.name() + ": the engineer is seen where there is a station", r.pieces().containsValue(Rooms.Piece.CONSOLE) == (r.posts().console() != null));
             Rooms.Entry e = r.entry();
             // Walk, climb and jump from the door: every free place is reached, and nothing free touches the outside.
             java.util.Deque<Rooms.Spot> next = new java.util.ArrayDeque<>();

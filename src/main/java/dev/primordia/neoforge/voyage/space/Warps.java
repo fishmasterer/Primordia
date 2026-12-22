@@ -132,9 +132,10 @@ public final class Warps {
         return file != null ? Galaxies.planetCost(p, target, file) : DriveRange.cost(from.distance(to));
     }
 
-    /** Tells everyone aboard that the ship is warping, or (0) that it no longer is. */
+    /** Tells everyone aboard, in its seats or its rooms, that the ship is warping, or (0) that it no longer is. */
     private static void tell(ShipEntity ship, int ticks, String star) {
         for (Entity e : ship.getPassengers()) if (e instanceof ServerPlayer sp) Net.send(sp, new DeepPayloads.Warp(ticks, star));
+        for (ServerPlayer sp : dev.primordia.neoforge.voyage.Rides.inside(ship)) Net.send(sp, new DeepPayloads.Warp(ticks, star));
     }
 
     static void tick(MinecraftServer server) {

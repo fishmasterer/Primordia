@@ -36,11 +36,12 @@ go from round someone has a line in the table below and a check in `InteriorGame
 | --- | --- | --- |
 | Bay Door | bay door | go out |
 | Ship Display | beside the door | read where the ship is. It also says so by itself when the ship lands, lifts off or gets somewhere new |
-| Helm | cockpit | sit down at the helm, if you may fly the ship |
+| Helm | cockpit | sit down at the helm, if it is free and you may fly the ship, or in the next free seat to look out |
 | Engine Console | engine station | sit down as the engineer |
 | Ship Hold | each hold | open the ship's own bay, for its owner |
 | Docking Hatch | docking collar | go over to the ship you are docked to |
-| Reactor Core, windows, lamps | | look at. The windows don't show the outside |
+| Windows | cockpits, cabins and pens, in walls with nothing beside them | look out, from the floor up, so that every body can |
+| Reactor Core, lamps | | look at |
 
 The pieces and walls can't be broken, pushed or blown up, not even in creative, and have no items. Going in puts back
 whatever of them is missing. Players place and break ordinary blocks in the free space. Sleeping in a ship passes the night
@@ -77,6 +78,13 @@ page depends on it, and nothing of it is saved.
 - **What you hear and feel**: the engines, louder and higher the faster it flies; wind in the air; rain and thunder on the hull;
   a shake on a boost, a growing one as a warp charges, and one for each hit, when the lamps blink too. The shake and the blink
   follow the Screen shake setting and the game's Damage Tilt.
+- **What the windows show** (`RideSky`): the sky of the place the ship is in, turned as the ship points, so that it swings past as
+  the pilot turns. In the Deep that is the Deep's own sky from there, with a warp's streaks; over a planet it is the game's sky in
+  that planet's colours, for its time and weather, with its clouds. Below the horizon there is haze and no land yet. Away from the
+  lamps the rooms are darker when it is night outside, and in the Deep.
+- **The crew**: whoever sits at the helm, beside the pilot or at the engine station is seen there from inside, as their creature
+  (`Rides.crew`, `RideCrew`). They sit in the ship outside, so it is a likeness: it can't be touched. Anyone aboard can walk
+  up to the pilot in flight and use the helm to take the next free seat; the pilot goes on flying. Those in other seats aren't seen.
 - Clocks work inside. Over a planet whose sun stands still they show the time of the worlds that turn.
 
 ## Docking

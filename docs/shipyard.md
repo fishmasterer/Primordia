@@ -250,4 +250,4 @@ third the operator, and the last is the engineer's on a ship with an engine stat
 
 ## Later
 
-Step 5 is done: rooms inside each ship that follow its design, and docking (`docs/ship-interiors.md`). Step 5b makes the inside feel like it is in the ship: doors, sound and shaking are done; real views from its windows, then the land below, come next, and then step 6, a better editor.
+Step 5 is done: rooms inside each ship that follow its design, and docking (`docs/ship-interiors.md`). Step 5b makes the inside feel like it is in the ship: doors, sound and shaking, the sky in its windows and the crew at the helm are done; the land below comes next, and then step 6, a better editor.

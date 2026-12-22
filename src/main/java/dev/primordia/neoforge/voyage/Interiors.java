@@ -85,7 +85,8 @@ public final class Interiors {
     /** The shell. Nobody breaks, moves or blows up any of it, and it has no items. */
     public static final DeferredBlock<Block> WALL = Voyage.BLOCKS.register("ship_wall", () -> new Block(shell()));
     public static final DeferredBlock<Block> LAMP = Voyage.BLOCKS.register("ship_lamp", () -> new Block(shell().lightLevel(s -> 15)));
-    public static final DeferredBlock<Block> WINDOW = Voyage.BLOCKS.register("ship_window", () -> new Block(shell().lightLevel(s -> 6)));
+    public static final DeferredBlock<Block> WINDOW = Voyage.BLOCKS.register("ship_window", () -> new net.minecraft.world.level.block.TransparentBlock(shell()
+            .sound(SoundType.GLASS).noOcclusion().isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false).isRedstoneConductor((s, l, p) -> false)));
     public static final DeferredBlock<Block> LADDER = Voyage.BLOCKS.register("ship_ladder", () -> new Rungs(shell().noCollission().noOcclusion()));
     public static final DeferredBlock<Block> CORE = Voyage.BLOCKS.register("ship_core", () -> new Block(shell().lightLevel(s -> 12)));
     public static final DeferredBlock<PieceBlock> DOOR = Voyage.BLOCKS.register("ship_door", () -> new PieceBlock(Rooms.Piece.DOOR, shell()));
@@ -339,6 +340,11 @@ public final class Interiors {
     static void toHatch(ServerPlayer p, int plot) {
         Rooms.Shell shell = shellOf(p.server, plot);
         to(p, plot, shell.hatch() == null ? shell.entry() : shell.hatch(), 0);
+    }
+
+    /** Where the crew of the ship with this plot is seen in its rooms, and the corner those are counted from. */
+    static Rooms.Posts posts(MinecraftServer server, int plot) {
+        return shellOf(server, plot).posts();
     }
 
     /** The body of the ship with this plot, if it is out in the world, whole and loaded. */
@@ -682,16 +688,27 @@ public final class Interiors {
             case DOOR -> home || ship == null || ship.onGround() || ship.work() != null ? Optional.empty() : noSeat(ship, -1);
             case HATCH -> Docking.shut(p, plot);
             default -> ship == null ? Optional.of("voyage.inside.no_answer")
-                    : piece == Rooms.Piece.HELM && !(Voyage.mayPilot(p) && Hangars.mayFly(p, ship)) ? Optional.of("voyage.inside.may_not_fly")
-                    : noSeat(ship, piece == Rooms.Piece.HELM ? 0 : ship.stationSeat());
+                    : seatFor(p, ship, piece).isEmpty() ? Optional.of("") : Optional.empty();
         };
         // A ship that isn't loaded is waited for at the door, with the lights on.
         if (piece == Rooms.Piece.DOOR && ship == null && !home) leave(p, false);
+        else if (no.filter(String::isEmpty).isPresent()) use(p, piece); // it says who has the seat
         else Rides.through(p, no, () -> {
             if (plotOf(p) != plot) return;
             if (piece == Rooms.Piece.DOOR) leave(p, home);
             else use(p, piece);
         });
+    }
+
+    /**
+     * The seat of the ship that a place in its rooms leads to, if there is one to be had: the engineer's at the console. At
+     * the helm it is the pilot's for whoever may fly, and with that taken, or not theirs, the next free one, to look out.
+     */
+    private static Optional<Integer> seatFor(ServerPlayer p, ShipEntity ship, Rooms.Piece piece) {
+        if (piece == Rooms.Piece.CONSOLE) return Optional.of(ship.stationSeat()).filter(s -> s > 0 && noSeat(ship, s).isEmpty());
+        if (Voyage.mayPilot(p) && Hangars.mayFly(p, ship) && noSeat(ship, 0).isEmpty()) return Optional.of(0);
+        for (int seat = 1; seat < ship.stats().seats(); seat++) if (seat != ship.stationSeat() && noSeat(ship, seat).isEmpty()) return Optional.of(seat);
+        return Optional.empty();
     }
 
     private static void use(ServerPlayer p, Rooms.Piece piece) {
@@ -715,12 +732,16 @@ public final class Interiors {
                 if (p.getUUID().equals(ship.owner())) ship.openBay(p);
                 else Notify.bar(p, Notify.Tone.NOTE, "voyage.ship.only_owner_bay");
             }
-            case HELM -> {
-                if (Voyage.mayPilot(p) && Hangars.mayFly(p, ship)) toSeat(p, ship, 0);
-                else Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.may_not_fly");
-            }
-            case CONSOLE -> {
-                if (ship.stationSeat() > 0) toSeat(p, ship, ship.stationSeat());
+            case HELM, CONSOLE -> {
+                Optional<Integer> seat = seatFor(p, ship, piece);
+                if (seat.isPresent()) {
+                    toSeat(p, ship, seat.get());
+                    return;
+                }
+                int wanted = piece == Rooms.Piece.HELM ? 0 : ship.stationSeat();
+                String who = ship.getPassengers().stream().filter(e -> ship.seatOf(e) == wanted).findFirst().map(e -> e.getName().getString()).orElse(null);
+                if (who != null) Notify.bar(p, Notify.Tone.NOTE, piece == Rooms.Piece.HELM ? "voyage.inside.has_helm" : "voyage.inside.has_station", who);
+                else Notify.bar(p, Notify.Tone.NOTE, wanted == 0 && !(Voyage.mayPilot(p) && Hangars.mayFly(p, ship)) ? "voyage.inside.may_not_fly" : "voyage.inside.no_seat");
             }
             default -> {}
         }

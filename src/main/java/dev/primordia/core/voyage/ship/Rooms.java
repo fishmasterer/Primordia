@@ -37,6 +37,8 @@ public final class Rooms {
     private static final Set<ModuleKind> ROOMS = EnumSet.of(ModuleKind.COCKPIT, ModuleKind.CABIN, ModuleKind.BAY_DOOR, ModuleKind.HOLD, ModuleKind.PEN,
             ModuleKind.REACTOR, ModuleKind.STATION, ModuleKind.COLLAR);
     private static final Side[] FLAT = {Side.FRONT, Side.RIGHT, Side.BACK, Side.LEFT};
+    /** What has glass in its walls. */
+    private static final Set<ModuleKind> GLASS = EnumSet.of(ModuleKind.COCKPIT, ModuleKind.CABIN, ModuleKind.PEN);
 
     /** One block of an inside. All but {@link #FREE} is the shell, which nobody breaks. */
     public enum Piece {
@@ -83,8 +85,9 @@ public final class Rooms {
      * A ship's inside: every block of it that is there, counted from its plot's corner. Empty for a ship with no bay door.
      *
      * @param hatch where someone who comes over from another ship stands, or null with no docking collar to walk to
+     * @param posts where the ship's crew is seen at work
      */
-    public record Shell(Map<Spot, Piece> pieces, Entry entry, Entry hatch, int rooms) {
+    public record Shell(Map<Spot, Piece> pieces, Entry entry, Entry hatch, int rooms, Posts posts) {
         /** What is at a place, or null outside every room. */
         public Piece at(int dx, int dy, int dz) {
             return pieces.get(new Spot(dx, dy, dz));
@@ -95,9 +98,23 @@ public final class Rooms {
         }
     }
 
+    /** Where whoever sits at the helm, beside it and at the engine station is seen, looking ahead. Any of them may be missing. */
+    public record Posts(Entry helm, List<Entry> beside, Entry console) {}
+
     private record Cell(Placed module, ModuleKind kind) {
         Spot at(int dx, int dy, int dz) {
             return new Spot((module.x() - ShipClass.C.x0) * ACROSS + dx, module.y() * UP + dy, (module.z() - ShipClass.C.z0) * ACROSS + dz);
+        }
+
+        /** Someone at a wall of it, a step back and looking at it. */
+        Entry facing(Side wall, int along) {
+            Spot s = by(wall, 2, along, 1);
+            return new Entry(s.x + 0.5, s.y, s.z + 0.5, switch (wall) {
+                case BACK -> 180;
+                case RIGHT -> -90;
+                case LEFT -> 90;
+                default -> 0;
+            });
         }
 
         /** A place by one of its walls: how far in from it (0 is the wall), how far along it and how high. */
@@ -134,15 +151,19 @@ public final class Rooms {
                 if (edge) out.putIfAbsent(c.at(x, y, z), Piece.WALL);
                 else out.put(c.at(x, y, z), Piece.FREE);
             }
+        Entry helm = null, console = null;
+        List<Entry> beside = new ArrayList<>();
         for (Cell c : cells.values()) {
+            Side ahead = c.kind == ModuleKind.COCKPIT ? c.module.open().filter(s -> s.y == 0).orElseGet(() -> bare(all, c)) : null;
             out.put(c.at(3, UP, 2), Piece.LIGHT);
             for (Side s : FLAT) {
                 Cell n = joined(all, c, s);
                 if (n != null) {
                     boolean one = n.kind == c.kind;
                     for (int along = one ? 1 : 2; along <= (one ? 4 : 3); along++) for (int up = 1; up < UP; up++) out.put(c.by(s, 0, along, up), Piece.FREE);
-                } else if ((c.kind == ModuleKind.CABIN || c.kind == ModuleKind.COCKPIT) && ship.at(c.module.x() + s.x, c.module.y(), c.module.z() + s.z).isEmpty())
-                    for (int along = 2; along <= 3; along++) out.put(c.by(s, 0, along, 2), Piece.WINDOW);
+                } else if (GLASS.contains(c.kind) && ship.at(c.module.x() + s.x, c.module.y(), c.module.z() + s.z).isEmpty())
+                    // From the floor up, so that the smallest body sees out; the whole wall ahead of the helm.
+                    for (int along = s == ahead ? 1 : 2; along <= (s == ahead ? 4 : 3); along++) for (int up = 1; up < UP; up++) out.put(c.by(s, 0, along, up), Piece.WINDOW);
             }
             // Where four cells of one room meet no post is left standing.
             Cell right = joined(all, c, Side.RIGHT), front = joined(all, c, Side.FRONT);
@@ -152,12 +173,17 @@ public final class Rooms {
             if (joined(all, c, Side.UP) != null) for (int up = 1; up <= UP; up++) out.put(c.at(4, up, 4), Piece.LADDER);
             switch (c.kind) {
                 case COCKPIT -> {
-                    Side front2 = c.module.open().filter(s -> s.y == 0).orElseGet(() -> bare(all, c));
-                    out.put(front2 == null ? c.at(1, 1, 1) : c.by(front2, 1, 2, 1), Piece.HELM);
+                    out.put(ahead == null ? c.at(1, 1, 1) : c.by(ahead, 1, 2, 1), Piece.HELM);
+                    if (helm == null) {
+                        Side to = ahead == null ? Side.LEFT : ahead;
+                        helm = ahead == null ? c.facing(to, 1) : c.facing(to, 2);
+                        beside.addAll(ahead == null ? List.of(c.facing(to, 2), c.facing(to, 3)) : List.of(c.facing(to, 3), c.facing(to, 1)));
+                    }
                 }
                 case STATION -> {
                     Side wall = bare(all, c);
                     out.put(wall == null ? c.at(1, 1, 1) : c.by(wall, 1, 2, 1), Piece.CONSOLE);
+                    if (console == null) console = wall == null ? c.facing(Side.LEFT, 1) : c.facing(wall, 2);
                 }
                 case HOLD -> out.put(c.at(1, 1, 1), Piece.BAY);
                 case REACTOR -> out.put(c.at(1, 1, 1), Piece.CORE);
@@ -173,7 +199,7 @@ public final class Rooms {
         }
         Entry hatch = null;
         for (Cell c : cells.values()) if (c.kind == ModuleKind.COLLAR && hatch == null) hatch = way(out, c, c.module.open().filter(o -> o.y == 0).orElse(Side.RIGHT), Piece.HATCH);
-        return new Shell(Map.copyOf(out), entry, hatch, cells.size());
+        return new Shell(Map.copyOf(out), entry, hatch, cells.size(), new Posts(helm, List.copyOf(beside), console));
     }
 
     /** Puts a way out, two wide and two high, in a wall of a room. Returns where someone who comes in by it stands. */

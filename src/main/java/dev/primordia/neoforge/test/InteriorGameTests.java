@@ -487,6 +487,39 @@ public class InteriorGameTests {
         helper.succeed();
     }
 
+    /** With the owner at the helm a friend can walk to the cockpit, sees them there, and gets the next seat to look out. */
+    @GameTest(template = "floor", batch = "inside_crew", timeoutTicks = 100, skyAccess = true)
+    public static void aFriendSitsBesideThePilot(GameTestHelper helper) {
+        Pair w = new Pair(helper);
+        ServerPlayer p = w.p, friend = w.friend;
+        try {
+            w.befriend(helper);
+            helper.assertTrue(w.a.getControllingPassenger() == p, "The owner flies");
+            friend.stopRiding();
+            helper.assertTrue(Interiors.enter(friend, w.a), "The friend goes inside");
+            int plot = record(p).plot();
+            var crew = Rides.crew(w.a, plot);
+            Rooms.Corner c = Rooms.corner(plot);
+            Rooms.Entry helm = Rooms.of(w.a.design()).posts().helm();
+            helper.assertTrue(crew.size() == 1 && crew.get(0).id().equals(p.getUUID()) && crew.get(0).x() == c.x() + helm.x() && crew.get(0).z() == c.z() + helm.z(), "The owner is seen at the helm: " + crew);
+            helper.assertTrue(Rides.told(p.server).get(friend).is(dev.primordia.neoforge.voyage.VoyagePayloads.Ride.PILOT) && Rides.inside(w.a).equals(java.util.List.of(friend)), "And the ship has a pilot");
+            Interiors.forTestsUse(friend, Rooms.Piece.HELM);
+        } catch (RuntimeException e) {
+            w.cleanUp();
+            throw e;
+        }
+        helper.runAfterDelay(20, () -> {
+            try {
+                helper.assertTrue(friend.getVehicle() == w.a && w.a.seatOf(friend) == 1 && w.a.getControllingPassenger() == p, "The friend has the next seat, and the owner still flies");
+                var crew = Rides.crew(w.a, record(p).plot());
+                helper.assertTrue(crew.size() == 2, "Both would be seen: " + crew);
+            } finally {
+                w.cleanUp();
+            }
+            helper.succeed();
+        });
+    }
+
     /** A door goes dark first, takes them once however often it is used, and they come out before it, looking away from the ship. */
     @GameTest(template = "floor", batch = "inside_airlock", timeoutTicks = 100, skyAccess = true)
     public static void aDoorTakesAMoment(GameTestHelper helper) {
