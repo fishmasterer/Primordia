@@ -30,6 +30,8 @@ public final class BossRecovery {
     private final Map<LivingEntity, Long> fighters = new HashMap<>();
     /** Game time of the last blow, or -1 before the first look at it. */
     private long lastBlow = -1;
+    /** Game time it last landed a blow on a player's side itself. */
+    private long lastLanded = Long.MIN_VALUE;
     private boolean recovering, playerFought;
 
     BossRecovery(CreatureEntity boss) {
@@ -41,11 +43,17 @@ public final class BossRecovery {
             if (e.getEntity().level().isClientSide) return;
             Entity by = e.getSource().getEntity();
             if (e.getEntity() instanceof CreatureEntity c) c.recovery().blow(by);
-            if (by instanceof CreatureEntity c) c.recovery().blow(e.getEntity());
+            if (by instanceof CreatureEntity c) {
+                c.recovery().blow(e.getEntity());
+                c.recovery().lastLanded = c.level().getGameTime();
+            }
         });
     }
 
     public boolean recovering() { return recovering; }
+
+    /** Who is fighting it, with the game time of the last blow each gave or took (for the debug overlay). */
+    public Map<LivingEntity, Long> fighters() { return java.util.Collections.unmodifiableMap(fighters); }
 
     /** Whether a player's side is in a fight with it now. */
     public boolean fighting() {
@@ -82,7 +90,29 @@ public final class BossRecovery {
         if (fighter instanceof Player) playerFought = true;
     }
 
-    private static boolean playersSide(LivingEntity e) {
+    /** Whether it hit something in the last few seconds: whatever it is fighting, it can reach. */
+    boolean landedLately() {
+        return lastLanded != Long.MIN_VALUE && boss.level().getGameTime() - lastLanded < RecoveryRules.LANDED_TICKS;
+    }
+
+    /** It gave up on a fight it couldn't reach and went back to its lair ({@link BossUnstick}): whole again, at once. */
+    void wentHome() {
+        boolean hurt = boss.getHealth() < boss.getMaxHealth();
+        boss.setHealth(boss.getMaxHealth());
+        boss.clearStagger();
+        if (hurt && playerFought) tell("entity.boss_recovery.went_home");
+        fighters.clear();
+        end();
+    }
+
+    /** Whoever it exchanged blows with last, if they are still near enough to be fighting it. */
+    @javax.annotation.Nullable
+    LivingEntity opponent() {
+        return fighters.entrySet().stream().filter(f -> f.getKey().isAlive() && f.getKey().level() == boss.level() && f.getKey().distanceTo(boss) < 64)
+                .max(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse(null);
+    }
+
+    static boolean playersSide(LivingEntity e) {
         return e instanceof Player || (e instanceof OwnableEntity o && o.getOwnerUUID() != null)
                 || (e instanceof CreatureEntity c && c.groupOwner().isPresent());
     }
@@ -105,7 +135,7 @@ public final class BossRecovery {
         }
         if (!recovering && RecoveryRules.starts(standing(), died, now - lastBlow)) {
             recovering = true;
-            if (playerFought) tell();
+            if (playerFought) tell("entity.boss_recovery.recovers");
         }
         if (!recovering) return;
         boss.heal((float) RecoveryRules.heal(boss.getMaxHealth(), STEP_TICKS));
@@ -118,9 +148,9 @@ public final class BossRecovery {
         if (fighters.isEmpty()) playerFought = false;
     }
 
-    private void tell() {
+    private void tell(String key) {
         double r = StageGoals.APEX_BAR_RANGE;
         for (ServerPlayer p : ((ServerLevel) boss.level()).getPlayers(p -> p.distanceToSqr(boss) <= r * r))
-            Notify.bar(p, Notify.Tone.NOTE, "entity.boss_recovery.recovers", boss.getName().getString());
+            Notify.bar(p, Notify.Tone.NOTE, key, boss.getName().getString());
     }
 }

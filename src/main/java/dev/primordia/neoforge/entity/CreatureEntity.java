@@ -977,6 +977,8 @@ public class CreatureEntity extends TamableAnimal {
         super.readAdditionalSaveData(tag);
         entityData.set(GIVEN_NAME, tag.getString(TAG_GIVEN_NAME)); // before the record, whose design shows the name
         applyRecord(CreatureRecord.read(tag, registryAccess()));
+        // Vanilla read the health while the bond's bonus was still off, and cut it to the lower limit.
+        if (tag.contains("Health", 99) && tag.getFloat("Health") > getHealth()) setHealth(tag.getFloat("Health"));
         if (genome != null) showName();
     }
 
@@ -1126,6 +1128,22 @@ public class CreatureEntity extends TamableAnimal {
 
     public BossRecovery recovery() { return recovery; }
 
+    /** Keeps a wild alpha, giant or apex out of holes and traps. */
+    private final BossUnstick bossUnstick = new BossUnstick(this);
+
+    public BossUnstick bossUnstick() { return bossUnstick; }
+
+    /** Vanilla lets a mob with a target jump down as far as its health allows: hundreds of blocks for a boss. */
+    @Override
+    public int getMaxFallDistance() {
+        return bossUnstick != null && bossUnstick.mindsDrops() ? dev.primordia.core.companion.BossStuck.MAX_DROP : super.getMaxFallDistance();
+    }
+
+    @Override
+    protected net.minecraft.world.phys.Vec3 maybeBackOffFromEdge(net.minecraft.world.phys.Vec3 move, net.minecraft.world.entity.MoverType mover) {
+        return !level().isClientSide && mover == net.minecraft.world.entity.MoverType.SELF ? bossUnstick.backOff(move) : super.maybeBackOffFromEdge(move, mover);
+    }
+
     @Override
     public void tick() {
         super.tick();
@@ -1145,6 +1163,7 @@ public class CreatureEntity extends TamableAnimal {
                 dev.primordia.neoforge.remains.TrophyRackBlockEntity.expire(this);
             }
             recovery.tick();
+            bossUnstick.tick();
             if (isTame() && dev.primordia.neoforge.util.Ticks.every(this, 20)) Bonds.tick(this, 20);
             if (noRoomFor > 0) noRoomFor--;
             // A settlement's members are marked after they spawn, so this is looked at on the first tick and now and then.
@@ -1231,6 +1250,11 @@ public class CreatureEntity extends TamableAnimal {
         chargeLeft--;
         double yaw = Math.toRadians(combat.lockedYaw()), fx = -Math.sin(yaw), fz = Math.cos(yaw);
         double v = dev.primordia.core.companion.MoveRules.CHARGE_RUN_SPEED;
+        if (bossUnstick.ledgeAhead(fx * v, fz * v)) { // it digs in at the edge, spent
+            endCharge();
+            combat.strikeDone();
+            return;
+        }
         setDeltaMovement(fx * v, getDeltaMovement().y, fz * v);
         hurtMarked = true;
         if (t != null && t.isAlive() && distanceTo(t) < getBbWidth() / 2 + 1.5) {
@@ -1361,6 +1385,8 @@ public class CreatureEntity extends TamableAnimal {
             }
         }
     }
+
+    void clearStagger() { stagger = 0; }
 
     /** Drains the bar when nobody has hit it for a while, and shows it to players close by. */
     private void staggerTick() {
@@ -2295,14 +2321,12 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        // A Name Tag renames a creature you keep or command; vanilla's own naming would be lost, as the shown name is
-        // rebuilt from the creature's own name and species.
-        if (stack.is(net.minecraft.world.item.Items.NAME_TAG) && stack.has(DataComponents.CUSTOM_NAME) && isTame() && genome != null) {
+        // A Name Tag renames a creature you keep or command. Vanilla's own naming would take anyone's, and would be lost,
+        // as the shown name is rebuilt from the creature's own name and species; Handling brings the click here instead.
+        if (stack.is(net.minecraft.world.item.Items.NAME_TAG) && stack.has(DataComponents.CUSTOM_NAME)) {
             if (player instanceof ServerPlayer sp) {
-                boolean may = isOwnedBy(sp) || dev.primordia.neoforge.tribe.TribeRoles.tribeOf(this)
-                        .map(t -> dev.primordia.neoforge.tribe.TribeRoles.mayCommand(sp, t)).orElse(false);
-                if (!may) {
-                    sp.displayClientMessage(Notify.text("entity.creature_entity.not_yours_to_name"), true);
+                if (genome == null || !dev.primordia.neoforge.tribe.Outfits.mayDress(sp, this)) {
+                    sp.displayClientMessage(Notify.text(isTame() ? "entity.creature_entity.not_yours_to_name" : "entity.creature_entity.wild_name"), true);
                     return InteractionResult.FAIL;
                 }
                 setGivenName(stack.getHoverName().getString());

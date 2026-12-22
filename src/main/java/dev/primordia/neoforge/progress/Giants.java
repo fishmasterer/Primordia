@@ -127,7 +127,8 @@ public final class Giants {
         if (!level.getFluidState(pos.below()).isEmpty() || !level.getFluidState(pos).isEmpty()) return false;
         // Room to stand up: nothing solid in the few blocks above the ground.
         for (int up = 0; up < 4; up++) if (level.getBlockState(pos.above(up)).isSolid()) return false;
-        return true;
+        // Open, fairly level ground: not a ledge, a pit or the rim of a ravine.
+        return LairSites.score(level, pos, 2) >= 0.7;
     }
 
     /** A giant of the local species, at full health, with the time it appeared. */
@@ -139,6 +140,8 @@ public final class Giants {
         giant.setGenome(design);
         giant.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
         giant.setRank(StageGoals.Rank.GIANT);
+        BlockPos spot = dev.primordia.neoforge.entity.Unstick.landing(level, giant, pos, 0, true, Integer.MAX_VALUE);
+        if (spot != null) giant.moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, giant.getYRot(), 0);
         giant.getPersistentData().putLong(BORN, level.getGameTime());
         level.addFreshEntity(giant);
         return giant;

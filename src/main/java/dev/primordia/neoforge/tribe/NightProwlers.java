@@ -106,7 +106,7 @@ public final class NightProwlers {
     private static String lastFrom = "";
 
     /** Spawns {@code n} prowlers together out past the camp. Returns how many came. */
-    static int spawn(ServerLevel level, Tribe t, int n, Random rng) {
+    public static int spawn(ServerLevel level, Tribe t, int n, Random rng) {
         BlockPos totem = Tribes.totemPos(t);
         double angle = rng.nextDouble() * Math.PI * 2;
         int x = totem.getX() + (int) Math.round(Math.cos(angle) * NightRules.SPAWN_DISTANCE);
@@ -186,7 +186,7 @@ public final class NightProwlers {
     }
 
     /** Dawn: the prowlers still out slink off. */
-    static void dawn(MinecraftServer server) {
+    public static void dawn(MinecraftServer server) {
         for (UUID id : PROWLERS.get().keySet())
             for (ServerLevel level : server.getAllLevels())
                 if (level.getEntity(id) instanceof CreatureEntity c) c.discard();

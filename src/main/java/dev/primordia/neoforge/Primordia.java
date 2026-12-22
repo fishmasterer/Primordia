@@ -278,6 +278,7 @@ public final class Primordia {
         dev.primordia.neoforge.wild.FirstNeighbours.register();
         dev.primordia.neoforge.voice.Voices.register();
         dev.primordia.neoforge.form.Forms.register();
+        dev.primordia.neoforge.entity.Handling.register();
         dev.primordia.neoforge.stage.Stages.register();
         dev.primordia.neoforge.tidepool.TidePool.register();
         dev.primordia.neoforge.form.ActiveAbilities.register();
@@ -423,6 +424,8 @@ public final class Primordia {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.RecapCard.show(msg.mark(), msg.detail())));
         r.playToClient(dev.primordia.neoforge.network.DebugOverlayPayload.TYPE, dev.primordia.neoforge.network.DebugOverlayPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.DebugOverlay.set(msg.lines())));
+        r.playToClient(dev.primordia.neoforge.network.TestMenuPayload.TYPE, dev.primordia.neoforge.network.TestMenuPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.TestMenuScreen.show(msg)));
         r.playToClient(dev.primordia.neoforge.network.LookInfoPayload.TYPE, dev.primordia.neoforge.network.LookInfoPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.LookCard.info(msg)));
         r.playToServer(dev.primordia.neoforge.network.LookQueryPayload.TYPE, dev.primordia.neoforge.network.LookQueryPayload.STREAM_CODEC,

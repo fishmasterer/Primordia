@@ -19,6 +19,8 @@ import java.util.List;
 public class HatchChoiceScreen extends Screen {
     private final OpenHatchChoicePayload msg;
     private static final Theme T = Theme.POOL;
+    /** A card's width, and how far down it its text starts (under the picture and heading). */
+    private static final int CARD_W = 128, TEXT_TOP = 56;
 
     public HatchChoiceScreen(OpenHatchChoicePayload msg) {
         super(Component.literal("Hatch"));
@@ -58,13 +60,26 @@ public class HatchChoiceScreen extends Screen {
     }
 
     private Tidepool.Rect frame() {
-        return Tidepool.frame(width, height, 300, 150);
+        return Tidepool.frame(width, height, 300, 30 + cardHeight() + 28);
+    }
+
+    /** What a card says under its heading: what the choice is, or why the sea is closed. */
+    private String line(boolean sea) {
+        return sea && !msg.sea() ? reason(msg.seaReason()) : Tidepool.tr(sea ? "hatch.sea.line" : "hatch.land.line");
+    }
+
+    private List<net.minecraft.util.FormattedCharSequence> wrapped(boolean sea) {
+        return font.split(Component.literal(line(sea)), CARD_W - 12);
+    }
+
+    /** Both cards are as tall as the longer text needs, so no reason runs over the edge. */
+    private int cardHeight() {
+        return Math.max(92, TEXT_TOP + 10 * Math.max(wrapped(true).size(), wrapped(false).size()) + 5);
     }
 
     private Tidepool.Rect card(Tidepool.Rect f, int i) {
-        int cw = 128, ch = 92;
-        int x = i == 0 ? f.x() + 14 : f.right() - 14 - cw;
-        return new Tidepool.Rect(x, f.y() + 30, cw, ch);
+        int x = i == 0 ? f.x() + 14 : f.right() - 14 - CARD_W;
+        return new Tidepool.Rect(x, f.y() + 30, CARD_W, cardHeight());
     }
 
     @Override
@@ -89,9 +104,8 @@ public class HatchChoiceScreen extends Screen {
             String title = Tidepool.tr(sea ? "hatch.sea" : "hatch.land");
             var heading = Tidepool.title(title);
             g.drawString(font, heading, r.cx() - font.width(heading) / 2, r.y() + 42, enabled ? 0xFF6A2410 : T.cardMuted(), false);
-            String line = sea && !enabled ? reason(msg.seaReason()) : Tidepool.tr(sea ? "hatch.sea.line" : "hatch.land.line");
-            int y = r.y() + 56;
-            for (var part : font.split(Component.literal(line), r.w() - 10)) {
+            int y = r.y() + TEXT_TOP;
+            for (var part : wrapped(sea)) {
                 g.drawString(font, part, r.cx() - font.width(part) / 2, y, T.cardMuted(), false);
                 y += 10;
             }

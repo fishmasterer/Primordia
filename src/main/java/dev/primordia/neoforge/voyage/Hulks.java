@@ -89,7 +89,7 @@ public final class Hulks {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.hulk.not_yours");
             return;
         }
-        Net.send(p, new VoyagePayloads.Hulk(h.getId(), h.design().encode(), Hangars.room(p), Yards.teaches(h.design(), Voyage.found(p)).orElse("")));
+        Net.send(p, new VoyagePayloads.Hulk(h.getId(), h.design().encode(), Hangars.room(p), Yards.teaches(h.design(), Voyage.found(p)).orElse(""), h.left));
     }
 
     /** Claims or strips a hulk. Whether it was done; then the hulk is gone. */
