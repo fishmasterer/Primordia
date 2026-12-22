@@ -424,9 +424,8 @@ public final class InfluenceGameTests {
         }
         p.moveTo(stage.getX() + 1.5, stage.getY(), stage.getZ() + 0.5);
         ServerPlayer b = TestPlayers.mock(helper);
-        var charm = new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.Primordia.KINSHIP_CHARM.get());
-        charm.interactLivingEntity(p, b, net.minecraft.world.InteractionHand.MAIN_HAND);
-        charm.interactLivingEntity(b, p, net.minecraft.world.InteractionHand.MAIN_HAND);
+        dev.primordia.neoforge.team.Teams.offer(p, b);
+        dev.primordia.neoforge.team.Teams.offer(b, p);
         b.moveTo(stage.getX() - 1.5, stage.getY(), stage.getZ() + 0.5);
         RivalCity c = nearest(server, town);
         meet(p, c);

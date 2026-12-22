@@ -50,7 +50,7 @@ import java.util.Map;
  * too, with no speaker.
  */
 public class HailScreen extends Screen {
-    private static final Theme T = Theme.DRAFT;
+    private static final Theme T = Theme.VOYAGE;
     private static final int W = 420, H = 236, LEFT = 150, STAGE_H = 100, SAY_H = 46, TAB_H = 16, ROW = 13;
     /** The yard: a row for each licence, then one for each ship, then the tools under a line of their own. */
     private static final int LICENCE_H = 13, SHIP_H = 22, PRICE_W = 70;

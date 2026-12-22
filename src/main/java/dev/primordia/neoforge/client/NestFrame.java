@@ -40,7 +40,7 @@ final class NestFrame {
 
     /** The skin for the frame, title plate and tabs: the Totem's at a camp. The cards inside keep the Nest's eggshell. */
     static Theme frameTheme() {
-        return camp ? Theme.TOTEM : T;
+        return camp ? Theme.TRIBE : T;
     }
 
     private static int[] tabs() {

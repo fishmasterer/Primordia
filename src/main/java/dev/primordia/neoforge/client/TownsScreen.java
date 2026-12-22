@@ -23,7 +23,7 @@ import java.util.Map;
  * says why on hover.
  */
 public class TownsScreen extends Screen {
-    private static final Theme T = Theme.HALL;
+    private static final Theme T = Theme.CIV;
     private static final int W = 400, H = 226, LIST_W = 150, ROW_H = 30, TOP = 24, FOOT = 22;
     private static final int GOOD = 0xFF3E8E4E;
 

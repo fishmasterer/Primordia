@@ -213,11 +213,10 @@ public final class DailyInstincts {
         if (locked.isEmpty()) {
             Progression.giveDna(p, Instincts.ALL_DONE_DNA, "all instincts");
         } else {
-            ItemStack sample = GeneticSampleItem.of(locked.get(p.getRandom().nextInt(locked.size())));
-            if (!p.getInventory().add(sample)) p.drop(sample, false);
+            Samples.give(p, locked.get(p.getRandom().nextInt(locked.size())), null);
         }
         dev.primordia.neoforge.util.Notify.event(p, "creature", Notify.text("progress.daily_instincts.all_today_instincts_done").withStyle(ChatFormatting.GOLD)
-                .append(Component.literal(locked.isEmpty() ? "+" + Instincts.ALL_DONE_DNA + " DNA." : "You found a Genetic Sample.")
+                .append(Component.literal(locked.isEmpty() ? "+" + Instincts.ALL_DONE_DNA + " DNA." : "A new part is in your editor.")
                         .withStyle(ChatFormatting.GRAY)));
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 0.7f, 1.2f);
     }
