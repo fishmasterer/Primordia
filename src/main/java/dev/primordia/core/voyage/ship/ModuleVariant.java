@@ -28,13 +28,44 @@ import java.util.Set;
  * @param boxes     its look, in sixteenths of its own cell
  * @param maker     whose line it belongs to ({@link Makers}), or ""
  * @param base      the module it is that maker's version of, or ""
+ * @param joints    how it looks beside other modules
  */
 public record ModuleVariant(ModuleKind kind, String name, String description, ShipClass shipClass, int mass, int power, Gives gives,
-                            Map<String, Integer> cost, String unlock, int limit, Set<Side> joins, Side open, List<ShipMesh.Box> boxes, String maker, String base) {
+                            Map<String, Integer> cost, String unlock, int limit, Set<Side> joins, Side open, List<ShipMesh.Box> boxes, String maker, String base,
+                            List<Joint> joints) {
     public ModuleVariant {
         cost = Collections.unmodifiableMap(new LinkedHashMap<>(cost));
         joins = Collections.unmodifiableSet(EnumSet.copyOf(joins));
         boxes = List.copyOf(boxes);
+        joints = List.copyOf(joints);
+    }
+
+    /**
+     * A change to a module's look for what is beside it. Looks only: what it weighs, does and is hit by never changes, and a
+     * module that nothing is joined to is drawn as its {@code boxes} alone.
+     *
+     * @param sides one of these sides, as the module's file has them, must have {@code with} there
+     * @param with  {@code open} for an empty cell, {@code joined} for any module joined on, {@code room} for one with an inside, or
+     *              the id of a {@link ModuleKind}
+     * @param hide  the boxes left out, by their place in {@code boxes}
+     * @param boxes the ones put on
+     */
+    public record Joint(Set<Side> sides, String with, Set<Integer> hide, List<ShipMesh.Box> boxes) {
+        public Joint {
+            sides = Collections.unmodifiableSet(EnumSet.copyOf(sides));
+            hide = Set.copyOf(hide);
+            boxes = List.copyOf(boxes);
+        }
+
+        /** Whether it holds with {@code beside} joined on, or with null for an empty cell. */
+        public boolean fits(ModuleKind beside) {
+            return switch (with) {
+                case "open" -> beside == null;
+                case "joined" -> beside != null;
+                case "room" -> beside != null && beside.room();
+                default -> beside != null && beside.id().equals(with);
+            };
+        }
     }
 
     /**
@@ -91,10 +122,29 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
             return new ModuleVariant(kind, text(o, "name", kind.title), text(o, "description", ""), shipClass, mass, number(o, "power", 0),
                     new Gives(n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11]), cost, text(o, "unlock", ""),
                     number(o, "limit", 0), joins, o.has("open") ? side(o.get("open").getAsString()) : null, boxes,
-                    text(o, "maker", ""), text(o, "base", ""));
+                    text(o, "maker", ""), text(o, "base", ""), joints(o, boxes.size()));
         } catch (IllegalStateException | ClassCastException | NullPointerException | UnsupportedOperationException | IndexOutOfBoundsException e) {
             throw bad("a field is missing or of the wrong sort: " + e.getMessage());
         }
+    }
+
+    private static List<Joint> joints(JsonObject o, int own) {
+        List<Joint> out = new ArrayList<>();
+        if (o.has("joints")) for (JsonElement e : o.getAsJsonArray("joints")) {
+            JsonObject j = e.getAsJsonObject();
+            Set<Side> sides = EnumSet.noneOf(Side.class);
+            for (JsonElement s : j.getAsJsonArray("side")) sides.add(side(s.getAsString()));
+            String with = text(j, "with", "joined");
+            if (sides.isEmpty()) throw bad("a joint names no side");
+            if (!Set.of("open", "joined", "room").contains(with) && ModuleKind.byId(with).isEmpty()) throw bad("a joint is with \"open\", \"joined\", \"room\" or a kind, not \"" + with + "\"");
+            Set<Integer> hide = new java.util.HashSet<>();
+            if (j.has("hide")) for (JsonElement h : j.getAsJsonArray("hide")) hide.add(h.getAsInt());
+            if (hide.stream().anyMatch(h -> h < 0 || h >= own)) throw bad("a joint hides a box that isn't there");
+            List<ShipMesh.Box> boxes = new ArrayList<>();
+            if (j.has("boxes")) for (JsonElement b : j.getAsJsonArray("boxes")) boxes.add(box(b.getAsJsonArray()));
+            out.add(new Joint(sides, with, hide, boxes));
+        }
+        return out;
     }
 
     private static ShipMesh.Box box(JsonArray b) {

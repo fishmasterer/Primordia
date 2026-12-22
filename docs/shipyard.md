@@ -74,21 +74,26 @@ drops nothing.
 
 ![A part in the hand: gold faces where it joins, and what it would change](shipyard-build.png)
 
-Dark round the ship with a grid under it, as in Starfield. Modules are on the left, what is wrong on the right, the
-numbers and the price along the bottom.
+Laid out as in Starfield: the ship has the screen to itself, dark round it with a grid under it. At the top left are its
+name and power, and under them a card of what is in the hand or picked. The numbers are a thin strip along the bottom
+with Build at its end, and the price stands over it once there is something to pay.
 
+- **Keys**: the line over the strip says what the keys do now, and each is a button too (`KeyHint`). Add (G) and Check (C)
+  open a panel on the right, one at a time, and the ship moves over for it. Taking a module closes the list. Paint is J,
+  Mirror M, the next view V. With something picked the line has Turn, Flip, Copy, Take off and Let go. Esc goes one step back.
+- **The belt** shows while Weapons or Tools is open, or with a tool in the hand.
 - **Views**: Top, Side and Front look straight on with no perspective; Free turns with a drag of the right or middle
   button, or of the left one off the ship. Double-click a module to look at it.
 - **Decks**: Page Up and Page Down, or the arrows, show one layer of cells and fade the others.
 - **A module in the hand**: each face it could join lights up gold, its ghost sits where it would go, and the card on the
-  right shows each number before and after. R turns it, F flips it, G copies the one that is picked.
+  left shows each number before and after. R turns it, F flips it, G copies the one that is picked.
 - **A group**: drag a box over the ship, or Shift-click, then drag them. `Snap.moved` says where a group may go: never onto
   a module or out of the build space, and never leaving more loose than before.
 - **Numbers**: point at one for where it comes from and what would better it (`ShipReasons`, tested against `ShipStats`).
 - **Search** (Ctrl+F) looks through every group, and Mine hides what isn't open yet.
-- On a window under 400 wide the two sides fold into buttons.
-- **On a controller** there is no pointer to push about: bumpers change the group, the left stick walks the list and then
-  the places on the ship, A places, B lets go, X and Y turn and flip (or undo and redo with an empty hand), the right
+- Where the line over the strip has no room beside an open panel, its last keys work but aren't shown.
+- **On a controller** there is no pointer to push about: bumpers open the list and change the group, the left stick walks the list and then
+  the places on the ship, A places, B lets go and closes a panel, X and Y turn and flip (or undo and redo with an empty hand), the right
   stick turns the ship, the triggers zoom, the d-pad changes deck and a click of the left stick takes a module off.
 
 ![The side view](shipyard-side.png)
@@ -97,9 +102,9 @@ numbers and the price along the bottom.
 
 `ShipCost.refit(saved, wanted)` nets the two ships item by item: you pay for what is added and get back, in full, what is
 taken off. The server works it out from the layout it saved, never from the client. Paint, the name and moving modules
-are free. A wrecked ship is made again for half its worth, as before.
-Its record then keeps the half nobody paid (`ShipRecord.owed`), and modules that come off settle that before anything is
-given back. Without it, wrecking and stripping a ship over and over would make items.
+are free.
+A ship nobody paid for (a claimed hulk) keeps what it is worth on its record (`ShipRecord.owed`), and modules that come off
+settle that before anything is given back. Without it, claiming and stripping hulks would make items.
 
 ## Learning it: First ship, goals and what is new
 
@@ -107,7 +112,7 @@ given back. Without it, wrecking and stripping a ship over and over would make i
 
 - **First ship** (`FirstShip`, pure; `ShipGuide` on the screen): nine steps, each done by doing it: pick Faster, take a
   module, join it, take the landing gear off, mend what the flight check says, point at a number, paint, have a deck, press
-  Build. What to press is lit. The ? beside Paint puts the guide away and takes it out again where it was left. Once it is
+  Build. What to press is lit. The ? beside the ship's name puts the guide away and takes it out again where it was left. Once it is
   over, ? or the link on the Journal's Shipyard page starts it again.
 - **What do you want?** (`ShipGoals`, pure): Faster, Tougher, More cargo, Farther, More crew or Fight. The list then has what
   helps from every group, best first, with what each would do on this ship or what it needs first. It never changes the
@@ -135,7 +140,7 @@ Ships are built and refitted over a deck: a square of deck plates with the Launc
 - The flight check says what is wanted for the class being built. Lay puts down the plates in chests by the pad and in the
   player's pockets. Show closes the Shipyard and draws ghosts for missing plates and red outlines round what is in the way,
   for a minute. The game never breaks a block for the player.
-- Only building and refitting need the deck. Calling a ship back, mending a wreck and landing never do, and neither does an
+- Only building and refitting need the deck. Calling a ship back, mending and landing never do, and neither does an
   outpost's Workshop: a class B or C ship is built there with no deck at all. A plate broken under a ship changes nothing until the next build.
 - **Dock Panel** (`DockPanel`): a post that does what using the Launch Pad does, for a pad that has a ship standing on it.
   It works for the nearest Launch Pad or Outpost within 12 blocks. The recipe is learned with the first use of a pad.
@@ -153,11 +158,11 @@ Build starts a job at the pad (`ShipJob`: the ship as it was, the ship wanted, s
 - Until it is done the record keeps the old design; the body only shows how far it is. Nobody can board, fly, recall or
   harm it. The pad opens a screen with the progress and Stop.
 - Stop, or a broken pad, puts the ship back as it was and gives back everything taken: chests, then the builder, then on
-  the pad. A new ship that is stopped is gone, and the one it replaced comes out again. A wreck is a wreck again.
+  the pad. A new ship that is stopped is gone, and the one it replaced comes out again.
 - What comes off a ship is counted against what goes on, and the rest is given back when the job ends, not on the way.
 - Jobs are saved. A job whose pad isn't loaded waits.
 
-Items are never made or lost: `ShipyardTests.dryDock` runs 1500 random jobs, some stopped, short or of a wreck, and checks
+Items are never made or lost: `ShipyardTests.dryDock` runs 1500 random jobs, some stopped, or short, and checks
 the balance against `ShipCost` each time. The arm is drawn with the ship (`DryDockArm`), so the pad needs no renderer.
 
 ![A ship half built](shipyard-half-built.png)
@@ -170,13 +175,13 @@ The code in an item is never trusted: `ShipPlans.read` decodes it like a pasted 
 
 ## The hangar
 
-A player owns up to 3 ships, 4 from rank 5 and 5 from rank 8, wrecks included. One is out.
+A player owns up to 3 ships, 4 from rank 5 and 5 from rank 8, crippled ones included. One is out.
 
 - `Voyage.Data.ship(player)` is the ship that is out, so the rest of the game knows nothing of hangars. The others are
   `Hangars.Stowed`: the record, the cargo, the specimens, the hull and the power sharing.
-- Swapping needs the ship that is out on your own pad with nobody aboard, or a wreck. A new ship is a job, and the one that
+- Swapping needs the ship that is out on your own pad with nobody aboard. A new ship is a job, and the one that
   is out goes to the hangar when it starts.
-- Scrapping gives back what the ship is worth less what it owes, nothing for a wreck, and is refused while anything is aboard.
+- Scrapping gives back what the ship is worth less what it owes, so nothing for a claimed hulk, and is refused while anything is aboard.
 - The screen names a ship by its place and its code, and the server refuses when they no longer agree.
 
 ![The Ships list](shipyard-hangar.png)
@@ -230,7 +235,7 @@ a planet. Nothing harms it. It lasts 5 minutes and is never saved, so it is gone
 
 Whoever beat it, or one of their team, decides once, from within 12 blocks of its hull:
 
-- **Claim**: it joins the hangar as a wreck, if there is room. Making it again costs half, and it owes the other half.
+- **Claim**: it joins the hangar crippled, if there is room. Your pad mends it, and it owes all it is made of (see Paying).
 - **Strip**: it teaches one of its modules they can't build yet, or gives Corsair loot when there is nothing left to learn.
 
 A pilot who comes alongside is asked by itself; on foot, use the hulk. Each choice fires a `DeedEvent`.
@@ -257,6 +262,19 @@ alliance), `sold` (false: never), `temperaments`, `rest` (takes the temperaments
 `gives` takes `thrust turn seats cargo pens hull energy make ring belt carry shield`. `unlock` is a find, such as
 `ring2`, `corsair` or `rank4`. `boxes` are sixteenths of the cell, then a `ShipMesh.Mat`, then `gear` or `ramp` for one that moves. A file that is wrong is
 skipped with the reason in the log. A ship with a module nobody has any more keeps it: the flight check names it.
+
+`joints` say how it looks beside others (`ShipMesh.shown`), so that a ship reads as one hull and not as a pile of boxes:
+
+```json
+"joints": [{"side": ["front"], "with": "open", "boxes": [[1.5, 1.75, 16, 14.5, 9.25, 16.75, "hull"]]},
+           {"side": ["left"], "with": "joined", "hide": [1]}]
+```
+
+`with` is `open` (nothing there), `joined` (any module it joins), `room` (one people walk through) or a module's kind.
+`hide` leaves out some of its own boxes by number and `boxes` adds others, at most a sixteenth and a half outside the cell.
+They are looks only: they never move a seat, a hit box or a number. A module on its own shows none of them, and a maker's
+variant with as many boxes goes by its base's. Plates that face each other over a small gap run on across it
+(`ShipMesh.plates`), and faces nobody can see aren't drawn.
 
 The ids of modules that were ship parts before are the old ids (`tank`, `fuel_scoop`), because the rest of the game
 still asks for a `ShipPart`.
@@ -311,10 +329,54 @@ A ship is solid to players: they can walk, jump and stand on it, and go along wi
   (`SteerRules.turn`). Its bank and nose are drawn on a spring (`SteerRules.roll`), up to 32 degrees.
 - **To measure it:** `./gradlew runClient -Pshots=smooth` flies a Dart in an even turn and logs how uneven the pictures were.
 
+## The view from a seat
+
+- **First person** (`HelmClient.view`, `ShipCockpit`): everyone in a cockpit looks out over its dash. Whoever shares the module or sits
+  further forward isn't drawn for you (`ShipMesh.inTheWay`), so the gunner sees the target and the pilot sees the sky.
+- **From behind**: the view stands over the ship (`SteerRules.over`), so the ship lies under the middle of the picture. The white cross is
+  where a shot would land, orange on something it can hit; the small teal square is the way the ship really goes while it comes round.
+- **The dash**: speed, height, coordinates, hull and energy on the left; on the right the places near the ship with the way to each from the
+  nose. Inside the ship the console beside the helm has the same as a map. A dot on the compass is a place.
+- **Places** (`Charted`): your pad, town, outposts and Nests, cities you have met, Trade Posts and Waymarks that have been found, and in
+  space the bodies of the star. The Survey scanner adds camps, cities and Waymarks within 1024 blocks until the server stops.
+
+![The dash](ship-dash.png)
+![The view from behind](ship-behind.png)
+
 ## Mending
 
-A ship that stands at its own pad, an outpost or a friendly Trade Post mends 2% of its hull a second (`Voyage.mend`), and
-the screen says when it starts and when it is whole. On any other ground it mends 1 every 5 seconds.
+A ship that stands at a dock mends 2% of its hull a second (`Voyage.mend`), and the screen says when it starts and when it
+is whole. Nothing mends it anywhere else but its own Repair pack.
+
+| Dock (`ShipTools.atDock`) | Price |
+| --- | --- |
+| Its town's pad | free |
+| Its town's outpost | free |
+| The Trade Post of an ally | free |
+| The Trade Post of an empire that trades with the town | credits, by the share of the hull that is missing and the ship's class (`Yards.mendPrice`), asked for on the yard page of the empire's screen |
+
+The **Repair pack** is a belt tool: a quarter of the hull for 0.9 energy, then two minutes before the next. It does nothing for a
+crippled ship.
+
+## Crippled
+
+A player's ship is never destroyed. At no hull it is crippled (`ShipEntity.cripple`, `ShipRecord.crippled`), smokes, and everyone
+aboard is told once. It stays where it is with everyone and everything aboard: cargo, creatures, rooms.
+
+- It can't fight: weapons, the Ward shield and every other tool are off, but the Lift beam still sets creatures down.
+- It flies at 40% of its speed, turns at 60%, and its drive takes twice as long. Energy still comes back.
+- Nothing hurts it further. Corsairs and empire ships leave it, and nobody else can board it or open it.
+- A ship with nobody aboard can't be hurt by other players while nobody of its owner's town is online (`ShipTools.spared`).
+- One that falls out of the bottom of a world is set down as a tow does it, without using the day's tow.
+- With a quarter of its hull back it is fit again (`ShipRules.stillCrippled`).
+- **Tow** (`Tows`): the pilot presses the ship power key (N) at the helm. After 60 seconds, called off with the same key, the ship and
+  everyone aboard are set down on the town's pad, or at an outpost if one is nearer. It is free, once a game day for each ship,
+  and still leaves it to mend. With no pad and no outpost there is no tow.
+
+![A crippled ship and what its pilot reads](ship-crippled.png)
+
+Ships saved as wrecks before this load as crippled, with what they owed for the rebuilding cancelled. One that has no body stands on
+the pad again the next time its owner uses it.
 
 ## Power in flight
 

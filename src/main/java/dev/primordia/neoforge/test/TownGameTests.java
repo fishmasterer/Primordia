@@ -3303,19 +3303,14 @@ public final class TownGameTests {
             helper.assertTrue(ship.isAlive() && ship.getX() == pad.getX() + 0.5 && ship.getZ() == pad.getZ() + 0.5 && ship.getY() > pad.getY(), "Recalled to the pad, or over what stands round it");
             int gen = ship.generation();
 
-            // Wrecked: the cargo stays where it fell, and the pad makes it again for half.
+            // Beaten: it is crippled where it is, its cargo stays, and the pad mends it.
             ship.bay().setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
             ship.hurt(level.damageSources().generic(), 1000f);
-            helper.assertTrue(!ship.isAlive(), "Wrecked");
-            dev.primordia.neoforge.voyage.Voyage.forTestsUsePad(p, level, pad);
-            helper.assertTrue(dev.primordia.neoforge.voyage.Voyage.forTestsBody(p).isEmpty(), "A rebuild still costs something");
-            var dart = dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.DART);
-            for (var e : dev.primordia.core.voyage.ship.ShipCost.rebuild(dart).entrySet())
-                p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
-                        net.minecraft.resources.ResourceLocation.parse(e.getKey())), e.getValue()));
-            dev.primordia.neoforge.voyage.Voyage.forTestsUsePad(p, level, pad);
-            var again = dev.primordia.neoforge.voyage.Voyage.forTestsBody(p).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("Remade"));
-            helper.assertTrue(again.generation() == gen + 1 && p.getInventory().isEmpty(), "Remade for half, a new generation");
+            helper.assertTrue(ship.isAlive() && ship.crippled() && !ship.bay().isEmpty(), "Crippled, with its cargo");
+            for (int i = 0; i < 51; i++) dev.primordia.neoforge.voyage.Voyage.forTestsSecond(level, ship);
+            helper.assertTrue(!ship.crippled() && ship.getHealth() == ship.getMaxHealth() && ship.generation() == gen, "Whole again, the same ship");
+            ship.bay().clearContent();
+            var again = ship;
 
             // A stale body of an older generation never joins the world.
             var copy = dev.primordia.neoforge.voyage.Voyage.forTestsStaleCopy(level, again);

@@ -28,7 +28,7 @@ import java.util.UUID;
 public final class RivalGameTests {
     private RivalGameTests() {}
 
-    private static Tribe tribe(GameTestHelper helper, int members) {
+    static Tribe tribe(GameTestHelper helper, int members) {
         BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1));
         Tribe t = Tribe.found(UUID.randomUUID(), UUID.randomUUID(), "Test Tribe",
                 new Tribe.Totem(helper.getLevel().dimension().location().toString(), at.getX(), at.getY(), at.getZ()),
@@ -158,7 +158,7 @@ public final class RivalGameTests {
     }
 
     /** A rival with its camp at {@code camp} in the test area, wild species registered. */
-    private static RivalTribe rivalAt(GameTestHelper helper, Tribe t, BlockPos camp) {
+    static RivalTribe rivalAt(GameTestHelper helper, Tribe t, BlockPos camp) {
         var server = helper.getLevel().getServer();
         BlockPos abs = helper.absolutePos(camp);
         RivalTribe r = Rivals.appear(server, t).get(0);

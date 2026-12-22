@@ -50,14 +50,14 @@ final class ShipCockpit {
         return new float[]{p.x() * CELL + m.origin()[0] / 16, p.y() * CELL + m.origin()[1] / 16, p.z() * CELL + m.origin()[2] / 16};
     }
 
-    /** Where a viewer's eyes are on the ship. */
+    /** Where a viewer's eyes are on the ship. Everyone in a cockpit looks out over its dash: the gunner has to see what they shoot at. */
     static double[] eye(ShipEntity s, Entity viewer) {
         int seat = Math.min(s.seatOf(viewer), s.model().seats().length - 1);
         double[] at = s.model().seats()[seat];
         ShipLayout.Placed room = ShipMesh.room(s.design(), seat).orElse(null);
         if (room == null) return new double[]{at[0], at[1] + 0.7, at[2]};
         float[] c = corner(s.model(), room);
-        return new double[]{at[0], c[1] + EYE_UP, dash(room) && seat == 0 || station(room) ? c[2] + EYE_ALONG : at[2]};
+        return new double[]{at[0], c[1] + EYE_UP, dash(room) || station(room) ? c[2] + EYE_ALONG : at[2]};
     }
 
     private static boolean dash(ShipLayout.Placed p) {
@@ -125,7 +125,7 @@ final class ShipCockpit {
             pose.mulPose(Axis.XP.rotationDegrees(-90));
             pose.mulPose(Axis.ZP.rotationDegrees(180));
             pose.scale(1 / 176f, -1 / 176f, 1 / 176f);
-            PanelRenderer.dash(Minecraft.getInstance().font, station || i == 1 ? 1 : 0, r, at, speed, s.thrust(), pose, buffers);
+            PanelRenderer.dash(Minecraft.getInstance().font, i == 1 ? 2 : station ? 1 : 0, r, at, speed, s.thrust(), pose, buffers);
             pose.popPose();
         }
         pose.popPose();

@@ -236,7 +236,7 @@ public final class Specimens {
         Specimen s = all.get(all.size() - 1);
         Voyage.Data d = Voyage.Data.get(level.getServer());
         d.takeSpecimen(ship.owner(), s.id());
-        Entity e = release(level, s, ground.getLocation(), p, false);
+        Entity e = release(level, s, ground.getLocation(), p);
         if (e == null) { // its kind is gone (a removed mod): keep it aboard
             d.addSpecimen(ship.owner(), s);
             return false;
@@ -261,7 +261,7 @@ public final class Specimens {
 
     /** Puts a specimen back in the world, or null if it can't be made. */
     @Nullable
-    private static Entity release(ServerLevel level, Specimen s, Vec3 at, @Nullable ServerPlayer by, boolean wreck) {
+    private static Entity release(ServerLevel level, Specimen s, Vec3 at, @Nullable ServerPlayer by) {
         CompoundTag tag = s.entity().copy();
         // Never two creatures with one UUID: if one somehow still stands in the world, this one gets a new one.
         if (level.getEntity(s.id()) != null) tag.putUUID("UUID", UUID.randomUUID());
@@ -271,20 +271,9 @@ public final class Specimens {
         });
         if (e == null) return null;
         e.resetFallDistance();
-        if (wreck) drop(e);
         if (!level.addFreshEntity(e)) return null;
-        NeoForge.EVENT_BUS.post(new SpecimenEvent.Released(e, by, planet(level), wreck));
+        NeoForge.EVENT_BUS.post(new SpecimenEvent.Released(e, by, planet(level), false));
         return e;
-    }
-
-    /** The ship is lost: everything aboard gets out where it fell. */
-    static void wreck(ServerLevel level, ShipEntity ship) {
-        if (ShipTools.record(ship).isEmpty()) return;
-        Voyage.Data d = Voyage.Data.get(level.getServer());
-        for (Specimen s : d.specimens(ship.owner())) {
-            Vec3 at = ship.position().add(level.random.nextDouble() - 0.5, 0.2, level.random.nextDouble() - 0.5);
-            if (release(level, s, at, level.getServer().getPlayerList().getPlayer(ship.owner()), true) != null) d.takeSpecimen(ship.owner(), s.id());
-        }
     }
 
     // ---- the bay and creature Storage -------------------------------------------------------------------------

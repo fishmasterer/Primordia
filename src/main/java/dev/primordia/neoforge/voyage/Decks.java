@@ -42,7 +42,7 @@ import java.util.UUID;
 
 /**
  * The landing deck round a town's Launch Pad ({@link DeckRules}). Building and refitting there need one that is whole and
- * clear; calling a ship back, mending a wreck and landing never do. Nothing here ever breaks a block: what is in the way is
+ * clear; calling a ship back, mending a ship and landing never do. Nothing here ever breaks a block: what is in the way is
  * shown to the player ({@link VoyagePayloads.DeckView}), and theirs to move. Plates hang in the air where the ground falls away.
  */
 public final class Decks {

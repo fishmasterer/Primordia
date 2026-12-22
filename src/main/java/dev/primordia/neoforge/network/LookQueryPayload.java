@@ -49,16 +49,22 @@ public record LookQueryPayload(int entityId) implements CustomPacketPayload {
         });
     }
 
+    /** With its Might and the player's odds, for a chief who would fight as a champion. */
+    private static LookInfoPayload champion(LookInfoPayload info, ServerPlayer p, CreatureEntity c) {
+        String odds = dev.primordia.neoforge.entity.Mights.odds(p, c);
+        return odds.isEmpty() ? info : info.might(dev.primordia.core.companion.Might.shown(c.might()), odds);
+    }
+
     /** What the player may learn about the creature with this id, if it is near enough to be looked at. */
     public static java.util.Optional<LookInfoPayload> answer(ServerPlayer p, int entityId) {
         if (!(p.serverLevel().getEntity(entityId) instanceof CreatureEntity c) || c.distanceTo(p) > RANGE)
             return java.util.Optional.empty();
         var rival = dev.primordia.neoforge.tribe.Rivals.lookAt(p, c);
         if (rival.isPresent()) return java.util.Optional.of(new LookInfoPayload(entityId, rival.get()[0], "",
-                dev.primordia.neoforge.tribe.RivalCamps.isChief(c) ? "chief" : "", "", "", rival.get()[1], rival.get()[2], ""));
+                dev.primordia.neoforge.tribe.RivalCamps.isChief(c) ? "chief" : "", "", "", rival.get()[1], rival.get()[2], "")).map(i -> champion(i, p, c));
         var city = dev.primordia.neoforge.civ.rival.RivalCityWorld.lookAt(p, c);
         if (city.isPresent()) return java.util.Optional.of(new LookInfoPayload(entityId, "", city.get()[0], city.get()[1], "", "",
-                "city_" + city.get()[2], "", ""));
+                "city_" + city.get()[2], "", "")).map(i -> champion(i, p, c));
         var tribe = dev.primordia.neoforge.tribe.TribeRoles.tribeOf(c);
         String owner = "";
         if (c.isTame() && c.getOwner() instanceof net.minecraft.world.entity.player.Player o) owner = o.getGameProfile().getName();

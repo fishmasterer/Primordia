@@ -1,0 +1,94 @@
+package dev.primordia.core;
+
+import dev.primordia.core.galaxy.Galaxy;
+import dev.primordia.core.galaxy.PlanetCharacter;
+import dev.primordia.core.galaxy.PlanetRecipe;
+import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.galaxy.StarPlanets;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.Function;
+
+/**
+ * The measure of planets/README.md: walk the stars nearest home in the order a pilot meets them and look at every run
+ * of planets a ship can land on. In each run of five, any two differ on enough of the axes; in every run of six living
+ * planets at least one has people. Each brief that adds an axis adds it to {@link #AXES}. Run with
+ * {@code ./gradlew planetVarietyTest}.
+ */
+public final class PlanetVarietyTest {
+    private static int passed, failed;
+
+    static final long[] SEEDS = {42L, 20261222L, -7L};
+    static final int STARS = 40, RUN = 5, LIVING_RUN = 6;
+
+    /** One axis a planet differs on, by what it reads of the planet: two planets differ on it when the readings do. */
+    record Axis(String name, Function<PlanetRecipe, Object> read) {}
+
+    static final List<Axis> AXES = List.of(
+            new Axis("tech", r -> r.character().tech()),
+            new Axis("day", r -> r.character().day()),
+            new Axis("sky", r -> {
+                PlanetCharacter.Sky s = r.character().sky();
+                return List.of(s.moons().size(), s.ring().kind(), s.secondSun(), s.giant().isPresent());
+            }),
+            new Axis("weather", r -> r.character().weather().kind()),
+            new Axis("hazards", PlanetRecipe::hazards));
+
+    /** Of the README's seven axes, any two planets in a run differ on four: three may be the same. */
+    static int mustDiffer() {
+        return AXES.size() - 3;
+    }
+
+    public static void main(String[] args) {
+        for (long seed : SEEDS) measure(seed);
+        System.out.println("Planet variety: " + passed + " passed, " + failed + " failed");
+        if (failed > 0) System.exit(1);
+    }
+
+    static List<PlanetRecipe> walk(Galaxy g) {
+        List<Star> near = g.stars().stream().filter(s -> s.turn() >= 0).sorted(Comparator.comparingInt(Star::turn)).limit(STARS).toList();
+        List<PlanetRecipe> out = new ArrayList<>();
+        for (Star s : near) out.addAll(StarPlanets.roll(s));
+        return out;
+    }
+
+    static void measure(long seed) {
+        Galaxy g = Galaxy.generate(seed, 300);
+        List<PlanetRecipe> all = walk(g);
+        int worst = Integer.MAX_VALUE;
+        String worstPair = "";
+        for (int i = 0; i < all.size(); i++) for (int j = i + 1; j < Math.min(all.size(), i + RUN); j++) {
+            int differ = 0;
+            for (Axis a : AXES) if (!Objects.equals(a.read().apply(all.get(i)), a.read().apply(all.get(j)))) differ++;
+            if (differ < worst) {
+                worst = differ;
+                StringBuilder b = new StringBuilder(all.get(i).name() + " and " + all.get(j).name() + ":");
+                for (Axis a : AXES) b.append(" ").append(a.name()).append(" ").append(a.read().apply(all.get(i))).append("/").append(a.read().apply(all.get(j)));
+                worstPair = b.toString();
+            }
+        }
+        check("seed " + seed + ": any two planets in a run of " + RUN + " differ on " + mustDiffer() + " of " + AXES.size() + " axes (worst " + worst + ", " + worstPair + ")",
+                worst >= mustDiffer());
+        List<PlanetRecipe> living = all.stream().filter(r -> !r.life().isNone()).toList();
+        int longest = 0, run = 0;
+        for (PlanetRecipe r : living) {
+            run = r.character().tech().peopled() ? 0 : run + 1;
+            longest = Math.max(longest, run);
+        }
+        long peopled = living.stream().filter(r -> r.character().tech().peopled()).count();
+        check("seed " + seed + ": every run of " + LIVING_RUN + " living planets has people (longest without " + longest + "; " + peopled + " of " + living.size() + " living peopled, " + all.size() + " planets)",
+                longest < LIVING_RUN);
+        boolean same = true;
+        for (Star s : g.stars().stream().filter(s -> s.turn() >= 0 && s.turn() < 6).toList()) same &= StarPlanets.roll(s).equals(StarPlanets.roll(s));
+        check("seed " + seed + ": every star gives the same planets twice", same);
+    }
+
+    private static void check(String name, boolean ok) {
+        if (ok) passed++;
+        else failed++;
+        System.out.println((ok ? "  ok   " : "  FAIL ") + name);
+    }
+}

@@ -713,7 +713,7 @@ public final class TribeGoals {
         if (t.isEmpty() || TribeRoles.work(chief.server, t.get()).order() != TribeOrder.RALLY) return;
         for (CreatureEntity c : chief.serverLevel().getEntitiesOfClass(CreatureEntity.class,
                 new AABB(chief.blockPosition()).inflate(TribeWorkRules.RALLY_RANGE), c -> t.get().has(c.getUUID()) && !c.isDowned())) {
-            if (c == target || Ownership.allied(c, target)) continue;
+            if (c == target || Ownership.allied(c, target) || dev.primordia.neoforge.entity.Champion.keepsGuardBusy(c, target)) continue;
             c.setTarget(target);
         }
     }

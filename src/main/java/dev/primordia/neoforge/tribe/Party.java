@@ -78,6 +78,12 @@ public final class Party {
         return out;
     }
 
+    /** The player a tribe member follows now, or null. */
+    @javax.annotation.Nullable
+    public static ServerPlayer leader(CreatureEntity c) {
+        return TribeRoles.tribeOf(c).flatMap(t -> TribeGoals.leader(c, t)).orElse(null);
+    }
+
     /** Whistle on a living thing that isn't one of your members: the party fights it. Returns whether it was handled. */
     public static boolean attack(ServerPlayer p, LivingEntity target) {
         if (target instanceof Player) return false;

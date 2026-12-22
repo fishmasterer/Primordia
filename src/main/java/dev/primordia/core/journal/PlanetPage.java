@@ -21,10 +21,20 @@ public record PlanetPage(List<Entry> planets, int waymarks, int waymarksNeeded) 
     /**
      * @param family the planet's part family ("Lithic"), or "" where nothing lives
      * @param cover  how well the reader's body covers the planet's hazards, 0 to 100
+     * @param traits what it is like ({@code dev.primordia.core.galaxy.PlanetTraits}): who lives there, its day, sky and weather
      */
-    public record Entry(String id, String name, String blurb, String family, int cover, List<Line> lines) {
+    public record Entry(String id, String name, String blurb, String family, int cover, List<Line> lines, List<String> traits) {
         public Entry {
             lines = List.copyOf(lines);
+            traits = List.copyOf(traits);
+        }
+
+        public Entry(String id, String name, String blurb, String family, int cover, List<Line> lines) {
+            this(id, name, blurb, family, cover, lines, List.of());
+        }
+
+        public Entry withTraits(List<String> t) {
+            return new Entry(id, name, blurb, family, cover, lines, t);
         }
 
         public int done() {

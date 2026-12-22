@@ -173,6 +173,7 @@ public final class Interiors {
         Docking.register();
         Rides.register();
         Outlook.register();
+        Charted.register();
         WorldClock.everyPlayer(20, Interiors::second);
         WorldClock.everyPlayer(5, p -> {
             if (waiting.get().containsKey(p.getUUID())) leave(p, false);
@@ -298,7 +299,7 @@ public final class Interiors {
 
     /** The ship round a plot, if it is out in the world and whole. */
     private static Optional<ShipRecord> ship(Voyage.Data d, int plot) {
-        return Optional.ofNullable(d.plots.get(plot)).flatMap(x -> d.ship(x.owner())).filter(r -> r.plot() == plot && !r.wrecked());
+        return Optional.ofNullable(d.plots.get(plot)).flatMap(x -> d.ship(x.owner())).filter(r -> r.plot() == plot);
     }
 
     private static void seen(Voyage.Data d, int plot, UUID owner, ShipEntity ship) {
@@ -657,27 +658,6 @@ public final class Interiors {
     private static AABB bounds(int plot) {
         Rooms.Corner c = Rooms.corner(plot);
         return new AABB(c.x(), c.y(), c.z(), c.x() + Rooms.WIDE, c.y() + Rooms.HIGH, c.z() + Rooms.LONG);
-    }
-
-    // ---- when the ship goes -----------------------------------------------------------------------------------
-
-    /** The ship round a plot was destroyed: whoever is inside is put at the wreck, and what the containers held falls there. */
-    static void wrecked(ServerLevel level, ShipEntity ship) {
-        int plot = ShipTools.record(ship).map(ShipRecord::plot).orElse(0);
-        if (plot == 0) return;
-        Docking.gone(ship); // guests go back to their own ship first
-        for (ServerPlayer p : List.copyOf(level(level.getServer()).players())) {
-            if (plotOf(p) != plot) continue;
-            waiting.get().remove(p.getUUID());
-            p.teleportTo(level, ship.getX(), ship.getY() + 0.5, ship.getZ(), p.getYRot(), 0);
-            p.resetFallDistance();
-            if (!Deep.is(level)) p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, FLOAT, 0, false, false));
-            Notify.bar(p, Notify.Tone.DANGER, "voyage.inside.wrecked");
-        }
-        List<ItemStack> held = new ArrayList<>();
-        for (LevelChunk chunk : chunks(level.getServer(), plot)) for (BlockEntity be : List.copyOf(chunk.getBlockEntities().values()))
-            if (pieceAt(level.getServer(), be.getBlockPos()) == Rooms.Piece.FREE) empty(be, held);
-        for (ItemStack i : held) ship.spawnAtLocation(i, 0.5f);
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------

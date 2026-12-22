@@ -13,7 +13,7 @@ import org.lwjgl.glfw.GLFW;
  * The Shipyard on a controller, with no pointer. The panels are plain widgets, so the left stick goes from button to button
  * and A presses. On top of that:
  * <ul>
- *   <li>Bumpers go to the group before or after, with its list in focus: the left stick goes from row to row and A takes one up.</li>
+ *   <li>Bumpers open the list, then go to the group before or after, with its list in focus: the left stick goes from row to row and A takes one up.</li>
  *   <li>With a module in the hand the left stick moves it from place to place on the ship, A puts it down and B lets go.
  *       X turns it and Y flips it.</li>
  *   <li>The right stick turns the ship, the triggers zoom, and the d-pad goes up and down the decks.</li>
@@ -85,6 +85,7 @@ final class ShipEditorScreenProcessor extends ScreenProcessor<ShipEditorScreen> 
             else if (ControlifyBindings.GUI_BACK.on(controller).justPressed()) screen.padLetGo();
             return true;
         }
+        if (ControlifyBindings.GUI_BACK.on(controller).justPressed() && screen.padBack()) return true;
         return press && screen.padPick() || super.handleComponentButtonOverride(controller);
     }
 

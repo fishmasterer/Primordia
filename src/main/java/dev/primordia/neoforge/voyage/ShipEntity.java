@@ -58,9 +58,8 @@ import java.util.function.BooleanSupplier;
  *
  * <p>The crew works the tools on its belt ({@link ShipTools}): the owner at the helm uses them all, whoever sits in the
  * seat behind is the gunner and in the next the operator. The pilot, and whoever sits at the engine station, share out the
- * reactor's power ({@link PowerRules}). If it is destroyed, its cargo drops where it fell, the creatures
- * aboard get out, and the
- * record remembers the wreck, so the pad can make it again for half the cost.
+ * reactor's power ({@link PowerRules}). It is never destroyed: with no hull left it is {@link #crippled()}, with everything
+ * aboard, until a dock has mended enough of it.
  */
 public class ShipEntity extends LivingEntity {
     private static final EntityDataAccessor<String> DATA_DESIGN = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.STRING);
@@ -86,6 +85,7 @@ public class ShipEntity extends LivingEntity {
     private static final EntityDataAccessor<Integer> DATA_DOCKED = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
 
     /** What the dry dock is building on it: the kind, the steps done and the ship wanted, or "" ({@link ShipJob}). */
+    private static final EntityDataAccessor<Boolean> DATA_CRIPPLED = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<String> DATA_WORK = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.STRING);
 
     /** The belt's cooldowns and who holds what (server). */
@@ -260,7 +260,6 @@ public class ShipEntity extends LivingEntity {
             ShipJob j = switch (ShipJob.Kind.values()[Integer.parseInt(f[0])]) {
                 case REFIT -> ShipJob.refit(design, l, null);
                 case NEW -> ShipJob.fresh(l, null);
-                case WRECK -> ShipJob.wreck(l, null);
             };
             return new ShipJob(j.kind(), j.from(), j.to(), Integer.parseInt(f[1]), java.util.Map.of(), null);
         }).orElse(null);
@@ -434,6 +433,7 @@ public class ShipEntity extends LivingEntity {
         b.define(DATA_ABLE, new CompoundTag());
         b.define(DATA_WORK, "");
         b.define(DATA_DOCKED, 0);
+        b.define(DATA_CRIPPLED, false);
     }
 
     @Override
@@ -461,6 +461,8 @@ public class ShipEntity extends LivingEntity {
         if (owner != null) tag.putUUID("Owner", owner);
         tag.putInt("Generation", generation);
         tag.putInt("Power", power().pack());
+        tag.putBoolean("Crippled", crippled());
+        tag.putBoolean("MendPaid", paid);
         if (beside != null) tag.putLong("Beside", beside.asLong());
         NonNullList<ItemStack> items = NonNullList.withSize(bay.getContainerSize(), ItemStack.EMPTY);
         for (int i = 0; i < items.size(); i++) items.set(i, bay.getItem(i));
@@ -480,6 +482,8 @@ public class ShipEntity extends LivingEntity {
         beside = tag.contains("Beside") ? net.minecraft.core.BlockPos.of(tag.getLong("Beside")) : null;
         PowerRules.Sharing.unpack(tag.getInt("Power")).ifPresent(this::sharePower);
         unsettled = true;
+        entityData.set(DATA_CRIPPLED, tag.getBoolean("Crippled"));
+        paid = tag.getBoolean("MendPaid");
         super.readAdditionalSaveData(tag);
         applyHull(false); // the saved maximum goes with the ship as it was: its modules decide
         NonNullList<ItemStack> items = NonNullList.withSize(bay.getContainerSize(), ItemStack.EMPTY);
@@ -595,10 +599,10 @@ public class ShipEntity extends LivingEntity {
         }, Notify.text("voyage.ship.bay", design.name())));
     }
 
-    /** Nothing harms a ship in the dry dock, short of what harms everything. */
+    /** Nothing harms a crippled ship, nor one in the dry dock, short of what harms everything. */
     @Override
     public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
-        return super.isInvulnerableTo(source) || work != null && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY);
+        return super.isInvulnerableTo(source) || crippled() || work != null && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY);
     }
 
     @Override
@@ -908,7 +912,7 @@ public class ShipEntity extends LivingEntity {
 
     /** The most it turns in a tick, in degrees, with the power the engines have now. */
     private double turnCap() {
-        return stats.turn() * powered().speed() / 20;
+        return stats.turn() * powered().speed() / 20 * (crippled() ? dev.primordia.core.voyage.ShipRules.CRIPPLED_TURN : 1);
     }
 
     /** The pilot's game says where the ship points; the server holds that to what the ship can do. */
@@ -1014,7 +1018,7 @@ public class ShipEntity extends LivingEntity {
 
     /** Full speed in blocks a tick, with the power the engines have now. */
     public double fullSpeed(boolean deep) {
-        return (deep ? dev.primordia.core.galaxy.DeepRules.perTick(stats.speed()) : stats.perTick()) * powered().speed();
+        return (deep ? dev.primordia.core.galaxy.DeepRules.perTick(stats.speed()) : stats.perTick()) * (crippled() ? Math.min(1, powered().speed()) * dev.primordia.core.voyage.ShipRules.CRIPPLED_SPEED : powered().speed());
     }
 
     /** How far a ship is lifted at most to get it out of blocks. */
@@ -1169,6 +1173,7 @@ public class ShipEntity extends LivingEntity {
         if (level().isClientSide) {
             moveGear();
             tip();
+            if (crippled()) smoke();
             return;
         }
         if (unsettled) settle();
@@ -1251,19 +1256,82 @@ public class ShipEntity extends LivingEntity {
     /** The tick of the last hit taken (the Ward shield mends only after a quiet spell). */
     int lastHit = -1000;
 
-    // ---- damage and the wreck ---------------------------------------------------------------------------------
+    // ---- damage, and what is left of a beaten ship ------------------------------------------------------------
+
+    /** Whether its hull was shot away and no dock has mended enough of it yet: it limps, can't fight and can't be hurt. */
+    public boolean crippled() {
+        return entityData.get(DATA_CRIPPLED);
+    }
+
+    /** Leaves it crippled, with this much hull (server). */
+    void cripple(float hull) {
+        entityData.set(DATA_CRIPPLED, true);
+        setWard(false);
+        setHealth(Math.max(1, hull));
+        clearFire();
+    }
+
+    /** It can fight again (server). */
+    public void fit() {
+        entityData.set(DATA_CRIPPLED, false);
+    }
+
+    /** Takes over the state of the hull from the body this one replaces (server). */
+    void hurtLike(ShipEntity was) {
+        setHealth(Math.max(1, Math.min(was.getHealth(), getMaxHealth())));
+        entityData.set(DATA_CRIPPLED, was.crippled());
+        paid = was.paid;
+    }
+
+    /** Whether an empire that only trades with its owner was paid to mend it. It holds until the hull is whole. */
+    private boolean paid;
+
+    boolean paidMending() {
+        return paid;
+    }
+
+    void paidMending(boolean is) {
+        paid = is;
+    }
+
+    /** Seconds until the tow its pilot asked for comes, or 0. */
+    int tow;
+
+    /** Beaten: nothing goes on fighting it. */
+    @Override
+    public boolean canBeSeenAsEnemy() {
+        return !crippled() && super.canBeSeenAsEnemy();
+    }
+
+    /** Smoke and sparks out of a crippled hull (client). */
+    private void smoke() {
+        if (random.nextInt(2) != 0) return;
+        double w = model.frame().hw() * 0.7, l = model.frame().hl() * 0.7;
+        Vec3 at = position().add(new Vec3((random.nextDouble() * 2 - 1) * w, model.frame().high() * (0.4 + 0.5 * random.nextDouble()), (random.nextDouble() * 2 - 1) * l)
+                .yRot(-getYRot() * net.minecraft.util.Mth.DEG_TO_RAD));
+        level().addParticle(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, at.x, at.y, at.z, 0, 0.03, 0);
+        if (random.nextInt(4) == 0) for (int i = 0; i < 5; i++)
+            level().addParticle(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, random.nextGaussian() * 0.4, random.nextGaussian() * 0.4, random.nextGaussian() * 0.4);
+    }
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (source.is(DamageTypeTags.IS_FALL) || source.is(DamageTypeTags.IS_DROWNING)
                 || source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) return false;
-        if (source.getEntity() != null && hasPassenger(source.getEntity())) return false;
+        if (source.getEntity() != null && hasPassenger(source.getEntity()) || crippled()) return false;
+        if (level() instanceof ServerLevel sl && ShipTools.spared(sl.getServer(), this, source.getEntity())) return false;
         // The Ward shield takes half off every hit, and the hull only mends once the fight has been quiet a while.
         amount = dev.primordia.core.voyage.VoidRules.afterWard(amount, wardUp() ? stats.shield() : 0);
         lastHit = tickCount;
         if (!super.hurt(source, amount)) return false;
         Rides.hit(this, amount / getMaxHealth());
         return true;
+    }
+
+    /** A player's ship under the world is brought home instead ({@link Tows#second}). */
+    @Override
+    protected void onBelowWorld() {
+        if (owner == null) super.onBelowWorld();
     }
 
     @Override
@@ -1283,7 +1351,14 @@ public class ShipEntity extends LivingEntity {
 
     @Override
     public void die(DamageSource source) {
-        if (!level().isClientSide && !isRemoved() && !dead) Voyage.wrecked((ServerLevel) level(), this);
+        if (level() instanceof ServerLevel sl && !isRemoved() && !dead) {
+            if (owner != null) { // someone's ship is never destroyed
+                Voyage.crippled(sl, this, source);
+                return;
+            }
+            spillBay();
+            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION, getX(), getY() + 0.5, getZ(), 4, 0.8, 0.4, 0.8, 0);
+        }
         super.die(source);
     }
 
@@ -1307,7 +1382,7 @@ public class ShipEntity extends LivingEntity {
         return left;
     }
 
-    /** Drops the bay's contents here (a wreck, or a stale copy whose ship was remade elsewhere). */
+    /** Drops the bay's contents here (nobody's ship, or a stale copy whose ship was remade elsewhere). */
     void spillBay() {
         for (int i = 0; i < bay.getContainerSize(); i++) {
             ItemStack s = bay.removeItemNoUpdate(i);
