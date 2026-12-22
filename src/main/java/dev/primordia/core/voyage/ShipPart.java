@@ -74,7 +74,20 @@ public enum ShipPart {
             Hull.cost("minecraft:tnt", 2, "minecraft:iron_ingot", 6, "primordia:brinepearl", 2)),
     LIFT_BEAM("lift_beam", "Lift beam", Slot.BELT, 0, 0, 0, 0, 0, 0, "",
             "Hold use to lift a creature or loose items from under the ship into the bay. Attack sets the last creature down again.",
-            Hull.cost("minecraft:lead", 2, "minecraft:amethyst_shard", 4, "primordia:moonsalt", 4));
+            Hull.cost("minecraft:lead", 2, "minecraft:amethyst_shard", 4, "primordia:moonsalt", 4)),
+    // ---- climate tools: each pushes a planet's air or heat, once a day ----
+    CLOUD_SEEDER("cloud_seeder", "Cloud seeder", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
+            "Use over a planet to gather clouds and rain: its air goes up by 4. Your team can push a planet's air once a day.",
+            Hull.cost("minecraft:copper_ingot", 8, "minecraft:water_bucket", 1, "primordia:brinepearl", 4)),
+    VAPORISER("vaporiser", "Vaporiser", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
+            "Use over a planet to burn off its clouds: its air goes down by 4. Your team can push a planet's air once a day.",
+            Hull.cost("minecraft:copper_ingot", 8, "minecraft:blaze_powder", 4, "primordia:emberpepper", 4)),
+    EMBER_STRIKE("ember_strike", "Ember strike", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
+            "Use over a planet to call down a shower of small meteors: its heat goes up by 4. They harm nothing. Your team can push a planet's heat once a day.",
+            Hull.cost("minecraft:magma_block", 8, "minecraft:iron_ingot", 6, "primordia:emberpepper", 4)),
+    FROST_COMET("frost_comet", "Frost comet", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
+            "Use over a planet to break an ice comet up into snow: its heat goes down by 4. Your team can push a planet's heat once a day.",
+            Hull.cost("minecraft:blue_ice", 2, "minecraft:iron_ingot", 6, "primordia:frostclove", 4));
 
     public enum Slot {
         DRIVE("Drive"), TANK("Tank"), BAY("Bay"), TOOL("Fitting"), BELT("Belt");

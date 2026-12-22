@@ -11,36 +11,36 @@ import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.GenomeEdits;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.neoforge.client.CreatureRenderer;
+import dev.primordia.neoforge.client.ui.Pictures;
 import dev.primordia.neoforge.data.PartDataLoader;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Small 3D pictures of parts for the editor's part list: each part alone, as it would sit on your body, in your
- * colours, turned three-quarters toward you. Plain painted boxes (no art atlas), built once per part and paint.
+ * colours, turned three-quarters toward you. Each is built and drawn once ({@link Pictures}), and again when the body has changed.
  */
 final class PartThumbs {
-    record Thumb(List<OrientedBox> boxes, Genome genome, dev.primordia.neoforge.client.look.CreatureLooks.Entry look, Vec3 centre, double size) {}
+    private record Thumb(List<OrientedBox> boxes, Genome genome, dev.primordia.neoforge.client.look.CreatureLooks.Entry look, Vec3 centre, double size) {}
 
-    private final Map<String, Thumb> cache = new HashMap<>();
-    private Genome bareFor;
+    private final Pictures pictures = new Pictures();
 
-    /** The picture of {@code def} in {@code body}'s paint, or null if it can't be built. */
-    Thumb get(PartDefinition def, Genome body) {
-        // Rebuilt when the body's shape or paint changes (its parts don't matter: each picture has only its own).
-        Genome bare = body.withParts(List.of());
-        if (!bare.equals(bareFor)) {
-            cache.clear();
-            bareFor = bare;
-        }
-        if (!cache.containsKey(def.id())) cache.put(def.id(), make(def, body)); // a part with no picture stays null
-        return cache.get(def.id());
+    /** Once a frame, before the list is drawn. The body's own parts don't matter: each picture has only its own. */
+    void frame(GuiGraphics g, Genome body) {
+        pictures.frame(g, body.withParts(List.of()));
+    }
+
+    /** Draws the picture of {@code def} on {@code body}, in a square of {@code px} centred on (cx, cy). */
+    void draw(GuiGraphics g, PartDefinition def, Genome body, int cx, int cy, int px) {
+        pictures.draw(g, def.id(), cx, cy, px, (to, x, y, size) -> paint(to, make(def, body), x, y, size));
+    }
+
+    void close() {
+        pictures.close();
     }
 
     private static Thumb make(PartDefinition def, Genome body) {
@@ -54,7 +54,9 @@ final class PartThumbs {
             List<OrientedBox> all = BodyMesher.build(g, PartDataLoader.INSTANCE, rig, pose, null, 0, look.look(),
                     dev.primordia.core.look.FaceInput.NONE);
             int body0 = Math.min(all.size(), look.look() != null ? look.look().bodyBoxes() : pose.spine().size() - 1);
-            List<OrientedBox> part = all.subList(body0, all.size());
+            // A whole body is drawn in place of the plain one, so its picture is all of it.
+            boolean whole = dev.primordia.core.part.PartCategories.of(def) == dev.primordia.core.part.PartCategories.Category.KITS;
+            List<OrientedBox> part = whole ? all : all.subList(body0, all.size());
             if (part.isEmpty()) return null;
             double[] min = {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE}, max = {-Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE};
             for (OrientedBox b : part) {
@@ -71,8 +73,7 @@ final class PartThumbs {
         }
     }
 
-    /** Draws {@code t} centred on (cx, cy), fitting a {@code px}-pixel square. */
-    static void draw(GuiGraphics g, Thumb t, int cx, int cy, int px) {
+    private static void paint(GuiGraphics g, Thumb t, int cx, int cy, int px) {
         if (t == null) return;
         float s = (float) (px / t.size());
         PoseStack ps = g.pose();

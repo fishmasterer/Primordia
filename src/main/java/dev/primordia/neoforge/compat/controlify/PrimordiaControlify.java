@@ -14,6 +14,7 @@ import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.client.BeltClient;
 import dev.primordia.neoforge.client.EvadeClient;
 import dev.primordia.neoforge.client.DeepClient;
+import dev.primordia.neoforge.client.HelmClient;
 import dev.primordia.neoforge.client.ShipPowerClient;
 import dev.primordia.neoforge.client.ActionWheelScreen;
 import dev.primordia.neoforge.client.AtlasScreen;
@@ -105,6 +106,7 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         keyWithIcon(api, category, "power_less", ShipPowerClient.LESS, pip);
         keyWithIcon(api, category, "next_seat", ShipPowerClient.SEAT, ResourceLocation.withDefaultNamespace("item/saddle"));
         keyWithIcon(api, category, "go_inside", ShipPowerClient.INSIDE, ResourceLocation.withDefaultNamespace("item/iron_door"));
+        keyWithIcon(api, category, "look_around", HelmClient.LOOK, ResourceLocation.withDefaultNamespace("item/spyglass"));
         keyWithIcon(api, category, "dock", ShipPowerClient.DOCK, ResourceLocation.withDefaultNamespace("item/lead"));
 
         bind(api, category, "evade", EvadeClient.EVADE, iconId("ability_dash"), AFOOT);

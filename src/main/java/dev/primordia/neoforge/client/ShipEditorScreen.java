@@ -550,7 +550,7 @@ public class ShipEditorScreen extends Screen {
         else if (e.own() != null) about = Tidepool.tr(usable(e) ? "voyage.hangar.tip." + e.own().kind().name().toLowerCase(Locale.ROOT) : "voyage.hangar.tip.full");
         else if (e.ship() != null) about = e.ship().description + "\n" + Tidepool.tr("voyage.editor.ship.tip");
         else about = Tidepool.tr("voyage.editor.empty_ship.tip");
-        return u.isEmpty() ? about : about + "\n" + ShipRules.howFound(u);
+        return u.isEmpty() ? about : about + "\n" + (e.tool() != null ? ShipRules.howFound(e.tool()) : ShipRules.howFound(u));
     }
 
     private static String costLine(Map<String, Integer> cost) {
@@ -1284,6 +1284,8 @@ public class ShipEditorScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         pendingTip = null;
+        int trim = slotColour(design, 1), plates = slotColour(design, 0);
+        pictures.frame(g, List.of(trim, plates));
         renderBackground(g, mouseX, mouseY, partialTick);
         if (paintSlot < 0 && carried != null && !devHeld) snap = carried.module() == null ? null : padAt != null ? padAt : snapAt(mouseX, mouseY);
         if (paintSlot < 0 && step != null && !devHeld) step = stepAt(mouseX, mouseY);
@@ -1846,7 +1848,21 @@ public class ShipEditorScreen extends Screen {
     // ---- pictures ---------------------------------------------------------------------------------------------
 
     /** A small 3D picture of a module, a tool or a ship, centred on (cx, cy). */
+    /** The lists' pictures, each drawn once in the ship's colours. */
+    private final dev.primordia.neoforge.client.ui.Pictures pictures = new dev.primordia.neoforge.client.ui.Pictures();
+
+    @Override
+    public void removed() {
+        super.removed();
+        pictures.close();
+    }
+
     private void thumb(GuiGraphics g, Entry e, int cx, int cy, int size) {
+        Object key = e.own() != null ? List.of(e.own().kind(), e.own().row(), e.own().ship().name(), e.own().ship().modules().size()) : e.module() != null ? e.module() : e.tool() != null ? e.tool() : e.ship() != null ? e.ship() : "";
+        if (!key.equals("")) pictures.draw(g, key, cx, cy, size, (to, x, y, px) -> paintThumb(to, e, x, y, px));
+    }
+
+    private void paintThumb(GuiGraphics g, Entry e, int cx, int cy, int size) {
         int trim = slotColour(design, 1), plates = slotColour(design, 0);
         if (e.tool() != null) {
             BeltClient.thumb(g, e.tool(), cx, cy, size, trim, plates);

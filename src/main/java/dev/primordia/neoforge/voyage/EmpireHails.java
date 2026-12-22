@@ -416,6 +416,7 @@ public final class EmpireHails {
         CompoundTag yard = EmpireYards.goods(maker, dev.primordia.core.voyage.ship.Yards.offers(42, id, maker, e.colour()), m -> m.contains("light") ? "yard_had" : "",
                 l -> l.shipClass() == dev.primordia.core.voyage.ship.ShipClass.B ? "yard_rank" : "");
         yard.putString("Shut", "");
+        yard.put("Tools", EmpireYards.tools(e.trait(), part -> ""));
         t.put("Yard", yard);
         return t;
     }

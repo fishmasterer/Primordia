@@ -180,6 +180,8 @@ Every variant is heavier and dearer than its plain module, and many want more po
 
 ![An empire's Shipyard](shipyard-empire-yard.png)
 ![A ship of each maker](shipyard-makers.png)
+- A Builder or Warden empire also licenses the ship's climate tools (`Yards.TOOLS`, 32 credits each, standing 20) to pilots
+  whose rank is too low for them. The find is `tool:<id>`.
 
 ## Hulks
 
@@ -268,6 +270,24 @@ arrow keys move it (`ShipPowerClient`, all rebindable). The server checks that w
 engine station.
 
 ![Power in flight](ship-power-hud.png)
+
+## Flying
+
+![The cockpit](ship-cockpit-view.png)
+![From behind](ship-chase-view.png)
+
+- **Steering**: the ship comes round to where the pilot looks, at its Turn at most (`SteerRules`). A and D swing the view, W and S
+  go and back off, jump climbs. Hold Left Alt to look about without steering; the view swings back when it is let go. On the
+  ground the pilot looks round freely until they take off. `steerByLooking = false` in `primordia-client.toml` turns the ship with
+  A and D only, and the view goes with the nose. `lookAroundToggle` makes the key a switch.
+- Only the pilot's own view goes with the ship. Everyone else's stays where they turn it (a game test holds it to that).
+- **First person** (`ShipCockpit`): the module the viewer sits in is left out of the ship and a frame with open glass is drawn in
+  its place, with live screens at the helm and the engine station. It is the same for every maker's cockpit and every body. The
+  picture tips with the ship unless `shipLeans` is off. Hands and what they hold aren't drawn.
+- **Third person** (`HelmClient.view`): behind the middle of the ship, far enough for all of it, and never through blocks.
+- A body is drawn smaller in its seat if it wouldn't fit, and tips with the ship. What it can be hit by stays as it is.
+- The pilot's own game moves and turns the ship and tells the server, as with any ridden thing. Who that is, the server decides
+  and writes on the ship (`ShipEntity.able`).
 
 ## Seats
 
