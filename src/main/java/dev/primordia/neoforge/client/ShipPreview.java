@@ -58,16 +58,22 @@ public final class ShipPreview {
         return m.transformDirection(new org.joml.Vector3f(x, y, z)).z();
     }
 
+    /** A ship, or a part of one, and how solid it is drawn. */
+    record Layer(ShipLayout ship, float alpha) {}
+
+    /** A flat square of one colour in the build space: its corners, x, y and z in cells. */
+    record Plate(float[] at, int argb) {}
+
     /**
-     * Draws {@code d} at {@code scale} pixels a block with the point {@code focus} of its build space, in cells, at the middle
-     * of the box. The ship stays where it is on the grid whatever is added to it. Returns the transform from the build
+     * Draws ships at {@code scale} pixels a block with the point {@code focus} of their build space, in cells, at (cx, cy),
+     * inside the box. A ship stays where it is on the grid whatever is added to it. Solid layers come first. Returns the transform from the build
      * space, in cells, to the screen; a larger z is nearer.
      */
-    static org.joml.Matrix4f build(GuiGraphics g, ShipLayout d, int x0, int y0, int x1, int y1, float yaw, float pitch, float scale, float[] focus, int paint) {
+    static org.joml.Matrix4f build(GuiGraphics g, java.util.List<Layer> layers, java.util.List<Plate> plates, int cx, int cy, int x0, int y0, int x1, int y1, float yaw, float pitch, float scale, float[] focus, int paint) {
         g.enableScissor(x0, y0, x1, y1);
         PoseStack ps = g.pose();
         ps.pushPose();
-        ps.translate((x0 + x1) / 2f, (y0 + y1) / 2f, 200);
+        ps.translate(cx, cy, 200);
         ps.scale(scale, scale, -scale);
         ps.mulPose(Axis.ZP.rotationDegrees(180));
         ps.mulPose(Axis.XP.rotationDegrees(-pitch));
@@ -77,16 +83,37 @@ public final class ShipPreview {
         ps.scale(cell, cell, cell);
         ps.translate(-focus[0], -focus[1], -focus[2]);
         org.joml.Matrix4f grid = new org.joml.Matrix4f(ps.last().pose());
-        ps.scale(1 / cell, 1 / cell, 1 / cell);
-        float[] o = ShipMesh.model(d).origin();
-        ps.translate(-o[0] / 16f, -o[1] / 16f, -o[2] / 16f);
         Lighting.setupForEntityInInventory();
-        ShipClient.ShipRenderer.draw(d, ps, g.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, paint);
+        for (Layer l : layers) if (l.alpha >= 1) layer(g, l, cell, paint);
+        var sheet = g.bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.textBackground());
+        for (Plate p : plates) for (int way = 0; way < 2; way++) for (int k = 0; k < 4; k++) {
+            int c = (way == 0 ? k : 3 - k) * 3;
+            sheet.addVertex(grid, p.at[c], p.at[c + 1], p.at[c + 2]).setColor(p.argb).setLight(LightTexture.FULL_BRIGHT);
+        }
         g.flush();
+        for (Layer l : layers) if (l.alpha < 1) layer(g, l, cell, paint);
         Lighting.setupFor3DItems();
         ps.popPose();
         g.disableScissor();
         return grid;
+    }
+
+    private static void layer(GuiGraphics g, Layer l, float cell, int paint) {
+        if (l.ship.modules().isEmpty()) return;
+        PoseStack ps = g.pose();
+        ps.pushPose();
+        ps.scale(1 / cell, 1 / cell, 1 / cell);
+        float[] o = ShipMesh.model(l.ship).origin();
+        ps.translate(-o[0] / 16f, -o[1] / 16f, -o[2] / 16f);
+        if (l.alpha >= 1) ShipClient.ShipRenderer.draw(l.ship, ps, g.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, paint);
+        else {
+            // Only what is nearest of it, so that its own insides don't show through.
+            com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1, 1, 1, l.alpha);
+            ShipClient.ShipRenderer.faint(l.ship, ps, g.bufferSource(), paint);
+        }
+        g.flush();
+        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1, 1, 1, 1);
+        ps.popPose();
     }
 
     /**

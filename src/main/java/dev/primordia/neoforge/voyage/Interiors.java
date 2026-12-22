@@ -160,6 +160,9 @@ public final class Interiors {
     /** What each player inside was last told of where the ship is. */
     private static final ServerScoped<Map<UUID, Where>> told = ServerScoped.perPlayer(HashMap::new); // memory-only: said again on joining
 
+    /** The plots drawn since the server started. */
+    private static final ServerScoped<java.util.Set<Integer>> drawn = ServerScoped.of(java.util.HashSet::new); // memory-only: drawn once more
+
     private static BlockBehaviour.Properties shell() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(-1f, 3600000f).sound(SoundType.METAL).noLootTable()
                 .pushReaction(PushReaction.BLOCK).isValidSpawn((s, l, p, t) -> false);
@@ -408,6 +411,7 @@ public final class Interiors {
         Voyage.Data d = Voyage.Data.get(server);
         Plot x = d.plots.get(plot);
         String code = design.encode();
+        drawn.get().add(plot);
         Rooms.Shell was = shellOf(x.shape()), now = shellOf(code);
         if (now.none()) return;
         List<ItemStack> loose = new ArrayList<>();
@@ -612,8 +616,8 @@ public final class Interiors {
             if (!now.equals(told.get().put(p.getUUID(), now))) Notify.bar(p, Notify.Tone.NOTE, now.key(), now.place());
         });
         keep(p.server, d.plots.get(plot));
-        // The ship was refitted round them.
-        if (!d.plots.get(plot).shape().equals(r.get().design().encode())) draw(p.server, plot, r.get().design());
+        // The ship was refitted round them, or they were inside as the server last stopped and an update has new pieces.
+        if (!d.plots.get(plot).shape().equals(r.get().design().encode()) || drawn.get().add(plot)) draw(p.server, plot, r.get().design());
         Rooms.Piece at = pieceAt(p.server, BlockPos.containing(p.getX(), p.getY() + 0.1, p.getZ()));
         if (!p.isSpectator() && (at == null || !at.open())) toDoor(p, plot);
         sweep(p.serverLevel(), plot);
@@ -627,7 +631,7 @@ public final class Interiors {
         for (int pass = 0; pass < 2; pass++) // what hangs on a wall comes off it first, and is then brought along
             for (Entity x : level.getEntities((Entity) null, bounds(plot), x -> !(x instanceof Player) && !x.isPassenger())) {
                 Rooms.Piece at = pieceAt(level.getServer(), x.blockPosition());
-                if (at == Rooms.Piece.FREE || at == Rooms.Piece.LADDER) continue;
+                if (at != null && at.open()) continue;
                 if (x instanceof net.minecraft.world.entity.decoration.HangingEntity h) {
                     h.dropItem(null);
                     h.discard();
@@ -765,6 +769,9 @@ public final class Interiors {
             case HELM, DASH, CONSOLE -> {
                 Optional<Integer> seat = seatFor(p, ship, piece);
                 if (seat.isPresent()) {
+                    // Whoever wanted the helm hears who has it.
+                    if (piece == Rooms.Piece.HELM && seat.get() != 0) ship.getPassengers().stream().filter(e -> ship.seatOf(e) == 0).findFirst()
+                            .ifPresent(e -> Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.beside", e.getName().getString()));
                     toSeat(p, ship, seat.get());
                     return;
                 }

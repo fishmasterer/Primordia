@@ -66,11 +66,17 @@ public final class Jumps {
         return p.getVehicle() instanceof ShipEntity s && s.getControllingPassenger() == p ? Optional.of(s) : Optional.empty();
     }
 
-    /** Once a second for a ship: its pilot reaching the clouds opens the chart, once a climb. Not where ships fly on up into the Deep. */
+    /**
+     * Once a second for a ship: its pilot reaching the clouds opens the chart, once a climb. Where ships fly on up into
+     * the Deep it tells them instead how much higher that is.
+     */
     static void shipSecond(ShipEntity ship) {
-        if (!(ship.getControllingPassenger() instanceof ServerPlayer p) || Deep.on()) return;
+        if (!(ship.getControllingPassenger() instanceof ServerPlayer p) || Deep.on() && !Deep.leaves(ship.level())) return;
         if (ship.getY() >= PlanetRules.CHART_ALTITUDE) {
-            if (shown.get().add(p.getUUID())) openChart(p);
+            if (!shown.get().add(p.getUUID())) return;
+            if (Deep.on()) Notify.bar(p, Notify.Tone.NEWS, "voyage.ship.keep_climbing", dev.primordia.core.galaxy.DeepRules.LEAVE,
+                    net.minecraft.network.chat.Component.keybind("key.primordia.galaxy_map"));
+            else openChart(p);
         } else if (ship.getY() < PlanetRules.CHART_ALTITUDE - 20) {
             shown.get().remove(p.getUUID());
             Galaxies.leaveOrbit(p);
@@ -83,9 +89,15 @@ public final class Jumps {
      */
     public static void openChart(ServerPlayer p) {
         Optional<ShipEntity> ship = piloting(p);
+        if (ship.isEmpty() && p.getVehicle() instanceof ShipEntity) Notify.bar(p, Notify.Tone.NOTE, "voyage.ship.not_at_helm");
         if (ship.isEmpty() || !Deep.on() && ship.get().getY() < PlanetRules.CHART_ALTITUDE - 16) return;
         Net.send(p, new VoyagePayloads.Chart(chart(p, ship.get())));
         Landings.scanFor(p);
+    }
+
+    /** Whether a pilot has had this climb's chart, or been told to keep climbing. */
+    public static boolean forTestsShown(ServerPlayer p) {
+        return shown.get().contains(p.getUUID());
     }
 
     public static CompoundTag chart(ServerPlayer p, ShipEntity ship) {

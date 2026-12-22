@@ -77,6 +77,8 @@ public class ShipEntity extends LivingEntity {
     /** How the reactor's power is shared, packed ({@link PowerRules.Sharing#pack}), and which seat each rider has, by their id. */
     private static final EntityDataAccessor<Integer> DATA_POWER = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<CompoundTag> DATA_SEATS = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.COMPOUND_TAG);
+    /** The riders who may fly and use the ship's fittings; see {@link #able}. */
+    private static final EntityDataAccessor<CompoundTag> DATA_ABLE = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.COMPOUND_TAG);
 
     /** The entity id of the ship it is docked to, or 0 ({@link Docking}). */
     private static final EntityDataAccessor<Integer> DATA_DOCKED = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
@@ -374,6 +376,7 @@ public class ShipEntity extends LivingEntity {
         b.define(DATA_LOAD, 0);
         b.define(DATA_POWER, 0);
         b.define(DATA_SEATS, new CompoundTag());
+        b.define(DATA_ABLE, new CompoundTag());
         b.define(DATA_WORK, "");
         b.define(DATA_DOCKED, 0);
     }
@@ -551,8 +554,27 @@ public class ShipEntity extends LivingEntity {
     @Override
     public LivingEntity getControllingPassenger() {
         for (Entity e : getPassengers())
-            if (e instanceof Player p && seatOf(p) == 0 && Voyage.mayPilot(p)) return p;
+            if (e instanceof Player p && seatOf(p) == 0 && able(p)) return p;
         return null;
+    }
+
+    /**
+     * Whether a rider may fly, and use what is on the ship. The server knows, and writes it on the ship: a client that
+     * worked it out for itself once kept the pilot from steering, or steered a ship the server gave no pilot.
+     */
+    public boolean able(Player p) {
+        return p instanceof ServerPlayer sp ? Voyage.mayPilot(sp) : toldAble(p);
+    }
+
+    /** What clients were told of a rider ({@link #able}). */
+    public boolean toldAble(Player p) {
+        return entityData.get(DATA_ABLE).contains(p.getStringUUID());
+    }
+
+    private void tellAble() {
+        CompoundTag able = new CompoundTag();
+        for (Entity e : getPassengers()) if (e instanceof ServerPlayer p && Voyage.mayPilot(p)) able.putBoolean(p.getStringUUID(), true);
+        entityData.set(DATA_ABLE, able);
     }
 
     /** The seat someone was given or went to; 0, at the front, is the helm. */
@@ -631,13 +653,17 @@ public class ShipEntity extends LivingEntity {
     @Override
     protected void addPassenger(Entity e) {
         super.addPassenger(e);
-        if (!level().isClientSide) giveSeat(e);
+        if (level().isClientSide) return;
+        giveSeat(e);
+        tellAble();
     }
 
     @Override
     protected void removePassenger(Entity e) {
         super.removePassenger(e);
-        if (!level().isClientSide) seat(e, -1);
+        if (level().isClientSide) return;
+        seat(e, -1);
+        tellAble();
     }
 
     /** Off a ship that stands on the ground, you step out beside it; the ship may be five blocks high. */
@@ -743,6 +769,7 @@ public class ShipEntity extends LivingEntity {
         unsettled = false;
         AABB box = getBoundingBox();
         if (level().noBlockCollision(this, box.deflate(1e-3))) return false;
+        if (onPad() && clearTrees(box) && level().noBlockCollision(this, box.deflate(1e-3))) return false;
         box = box.move(0, Math.floor(getY()) - getY(), 0); // it is set down on a whole block, so that is where room is looked for
         for (int up = 1; up <= LIFT; up++) {
             if (!level().noBlockCollision(this, box.move(0, up, 0))) continue;
@@ -754,6 +781,68 @@ public class ShipEntity extends LivingEntity {
             return true;
         }
         return false;
+    }
+
+    private boolean onPad() {
+        for (int dy = 0; dy <= 2; dy++) if (level().getBlockState(blockPosition().below(dy)).is(Voyage.LAUNCH_PAD.get())) return true;
+        return false;
+    }
+
+    /** The most logs of one tree that are cut for a ship. */
+    private static final int TREE = 256;
+    /** How far to the side of the log in the way a tree's other logs may be. */
+    private static final int BRANCH = 2;
+
+    /**
+     * Cuts the trees that stand where a ship belongs on its pad, and drops their logs. Without this it waits on their tops, far
+     * over the pad. Only what grew: leaves that were placed by hand stay, and so do logs with no leaves of their own. Whether
+     * anything went.
+     */
+    private boolean clearTrees(AABB box) {
+        java.util.Set<net.minecraft.core.BlockPos> gone = new java.util.HashSet<>();
+        for (net.minecraft.core.BlockPos b : net.minecraft.core.BlockPos.betweenClosed(net.minecraft.core.BlockPos.containing(box.minX + 1e-3, box.minY + 1e-3, box.minZ + 1e-3),
+                net.minecraft.core.BlockPos.containing(box.maxX - 1e-3, box.maxY - 1e-3, box.maxZ - 1e-3))) {
+            var state = level().getBlockState(b);
+            if (grown(state)) gone.add(b.immutable());
+            else if (state.is(net.minecraft.tags.BlockTags.LOGS) && !gone.contains(b)) gone.addAll(tree(b.immutable()));
+        }
+        var here = claim(blockPosition());
+        gone.removeIf(b -> claim(b).filter(c -> !here.filter(c::equals).isPresent()).isPresent());
+        for (net.minecraft.core.BlockPos b : gone) level().destroyBlock(b, level().getBlockState(b).is(net.minecraft.tags.BlockTags.LOGS));
+        return !gone.isEmpty();
+    }
+
+    /** Whose land this is, if it is anyone's (server). */
+    private java.util.Optional<UUID> claim(net.minecraft.core.BlockPos at) {
+        return dev.primordia.neoforge.claim.Claims.ownerAt(level().getServer(), level().dimension(), at).map(c -> c.id());
+    }
+
+    private static boolean grown(net.minecraft.world.level.block.state.BlockState s) {
+        return s.is(net.minecraft.tags.BlockTags.LEAVES) && !(s.hasProperty(net.minecraft.world.level.block.LeavesBlock.PERSISTENT) && s.getValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT));
+    }
+
+    /**
+     * The logs of the tree a log is part of: the same wood, and no farther from it sideways than a trunk's own branches, so a
+     * cabin the tree touches stays. None where nothing on it grew: that is someone's building.
+     */
+    private java.util.Set<net.minecraft.core.BlockPos> tree(net.minecraft.core.BlockPos log) {
+        java.util.Set<net.minecraft.core.BlockPos> logs = new java.util.HashSet<>(java.util.Set.of(log));
+        java.util.ArrayDeque<net.minecraft.core.BlockPos> next = new java.util.ArrayDeque<>(logs);
+        var wood = level().getBlockState(log).getBlock();
+        int leaves = 0;
+        while (!next.isEmpty()) {
+            net.minecraft.core.BlockPos at = next.poll();
+            for (net.minecraft.core.BlockPos b : net.minecraft.core.BlockPos.betweenClosed(at.offset(-1, -1, -1), at.offset(1, 1, 1))) {
+                var state = level().getBlockState(b);
+                if (grown(state)) leaves++;
+                else if (state.is(wood) && Math.max(Math.abs(b.getX() - log.getX()), Math.abs(b.getZ() - log.getZ())) <= BRANCH && !logs.contains(b)) {
+                    if (logs.size() >= TREE) return java.util.Set.of();
+                    logs.add(b.immutable());
+                    next.add(b.immutable());
+                }
+            }
+        }
+        return leaves >= 4 ? logs : java.util.Set.of();
     }
 
     @Override
@@ -809,6 +898,7 @@ public class ShipEntity extends LivingEntity {
             return;
         }
         if (unsettled) settle();
+        if (!getPassengers().isEmpty() && tickCount % 20 == 0) tellAble(); // they may have finished Civilization on the way
         float speed = (float) getDeltaMovement().length();
         entityData.set(DATA_THRUST, getControllingPassenger() == null ? 0f : Math.min(1f, 0.25f + speed / (float) fullSpeed(Deep.is(level()))));
         ShipTools.tick((ServerLevel) level(), this);

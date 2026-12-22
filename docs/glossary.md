@@ -134,6 +134,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Crew (of a ship) | Who else may fly or rebuild your ship, and the screen that sets it | permissions, access list |
 | Flight check | The Shipyard's list of what stops a ship from flying and what it could do better | validation, problems |
 | Reactor; Power | The module that makes power, and what modules want to run. Not energy, which hops and tools spend | generator |
+| Deck (of a ship) | One layer of cells in the Shipyard, shown on its own with the others faded | floor, level, layer |
+| Fix; Add; Go | What a line of the flight check offers: a change to accept, a missing module in the hand, or the view turned to the module at fault | auto-fix, repair |
 | Class (of a ship) | A, B or C, set by its reactor: how big it may be and which modules it takes | tier, size |
 | Pip; Boost | One point of power given to a system in flight (engines, shield, weapons, tools, drive); a boost is one of the two past what it wants. Not a **ship power**, which a philosophy gives | bar, energy |
 | Engine station; Engineer | The module with a seat from which the power is shared out, and whoever sits there | engineering |

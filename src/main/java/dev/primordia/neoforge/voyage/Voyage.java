@@ -244,11 +244,17 @@ public final class Voyage {
         return new StageRules.Holdings(h.furthest(), h.spawnling(), h.leadsTribe(), h.creatureDone(), civDone, pad);
     }
 
-    /** Whether the player may take the helm of their own ship. */
-    public static boolean mayPilot(Player p) {
-        return p instanceof ServerPlayer sp ? StageRules.allows(holdings(sp), StageRules.Feature.VOYAGE_PILOT)
-                // The client steers its own ship; the server has already let it aboard and checks again each second.
-                : dev.primordia.core.stage.Stage.VOYAGE.equals(dev.primordia.neoforge.form.Forms.get(p).stage());
+    /**
+     * Whether the player may take the helm of a ship. The ship is there already, so this doesn't ask for a Launch Pad:
+     * a pad broken behind a pilot must not take the helm from them. Clients are told by the ship ({@link ShipEntity#able}).
+     */
+    public static boolean mayPilot(ServerPlayer p) {
+        return StageRules.allows(holdings(p), StageRules.Feature.VOYAGE_TOOLS);
+    }
+
+    /** Whether the player may have ships made: {@link #mayPilot}, and their town has a Launch Pad. */
+    static boolean mayBuild(ServerPlayer p) {
+        return StageRules.allows(holdings(p), StageRules.Feature.VOYAGE_PILOT);
     }
 
     /** Why a player can't board this ship, as a message key, or empty if they can. */
@@ -397,7 +403,7 @@ public final class Voyage {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.pad.not_your_town");
             return;
         }
-        if (!StageRules.allows(holdings(p), StageRules.Feature.VOYAGE_PILOT)) {
+        if (!mayBuild(p)) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.pad.finish_civilization");
             return;
         }
@@ -611,7 +617,7 @@ public final class Voyage {
     /** One more ship for a player: there must be room in their hangar, and the one that is out must be on this pad. */
     private static boolean buildNew(ServerPlayer p, BlockPos pos, ShipLayout to) {
         Data d = Data.get(p.server);
-        if (!mayPilot(p)) {
+        if (!mayBuild(p)) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.pad.finish_civilization");
             return false;
         }
