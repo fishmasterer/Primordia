@@ -167,8 +167,8 @@ public final class ParityGameTests {
         String hush = "primordia:hush";
         String empireId = Empires.postEmpire(server, hush).orElseThrow();
         try {
-            dev.primordia.neoforge.team.Teams.useCharm(p, mate);
-            dev.primordia.neoforge.team.Teams.useCharm(mate, p);
+            dev.primordia.neoforge.team.Teams.handshake(p, mate);
+            dev.primordia.neoforge.team.Teams.handshake(mate, p);
             var spot = dev.primordia.neoforge.voyage.RelicHunt.forTestsOn(server, hush).stream()
                     .filter(x -> x.where() == dev.primordia.core.voyage.Relics.Where.WAYMARK).findFirst().orElseThrow();
             helper.assertTrue(spot.equals(dev.primordia.neoforge.voyage.RelicHunt.forTestsOn(server, hush).stream()
@@ -188,8 +188,8 @@ public final class ParityGameTests {
             stranger.getInventory().clearContent();
             dev.primordia.neoforge.voyage.RelicHunt.forTestsFind(stranger, "primordia:selke", alone);
             helper.assertTrue(relics(stranger) == 1, "Found alone");
-            dev.primordia.neoforge.team.Teams.useCharm(p, stranger);
-            dev.primordia.neoforge.team.Teams.useCharm(stranger, p);
+            dev.primordia.neoforge.team.Teams.handshake(p, stranger);
+            dev.primordia.neoforge.team.Teams.handshake(stranger, p);
             helper.assertTrue(dev.primordia.neoforge.voyage.RelicHunt.found(stranger).containsKey("old_seeds.1") && dev.primordia.neoforge.voyage.RelicHunt.found(stranger).containsKey(spot.relic()),
                     "In a town, they see the town's finds and their own");
             dev.primordia.neoforge.voyage.RelicHunt.forTestsFind(stranger, "primordia:selke", alone);
