@@ -119,10 +119,14 @@ public final class Vehicles {
         NeoForge.EVENT_BUS.addListener((WorldClockEvent.NewDay e) -> newDay(e.getServer()));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> {
             unpaid.get().clear();
+            BoltThrowers.clear();
             for (Flight f : flights.get()) f.stone().discard();
             flights.get().clear();
         });
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> tickFlights());
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> {
+            tickFlights();
+            BoltThrowers.tick();
+        });
         // A stone left over from a crash or a reload has no flight to finish: clear it.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) -> {
             if (!e.getLevel().isClientSide() && e.loadedFromDisk() && e.getEntity().getTags().contains("primordia_catapult_stone")) e.setCanceled(true);
@@ -150,6 +154,7 @@ public final class Vehicles {
 
     /** Whether a player may board, drive and open this vehicle: a member of its town, or anyone for a townless one. */
     public static boolean mayUse(ServerPlayer p, VehicleEntity v) {
+        if (v.sortie() != null) return false;
         if (v.town() == null) return true;
         return RivalCities.townOf(p.server, p.getUUID()).map(t -> t.id().equals(v.town())).orElse(false);
     }
@@ -166,7 +171,7 @@ public final class Vehicles {
     static final String NO_WORKSHOP = "Your town needs a finished Workshop building (place one with a Town Blueprint) before this can build.";
 
     /** Why this player can't use the Workshop, if they can't. */
-    static Optional<String> refusal(ServerPlayer p) {
+    public static Optional<String> refusal(ServerPlayer p) {
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
         if (t.isEmpty()) return Optional.of(NO_TOWN);
         if (!hasWorkshop(p.server, t.get().id())) return Optional.of(NO_WORKSHOP);
@@ -231,7 +236,7 @@ public final class Vehicles {
                 .orElse(VehicleLooks.DEFAULT);
     }
 
-    static boolean unpaidToday(MinecraftServer server, UUID town) {
+    public static boolean unpaidToday(MinecraftServer server, UUID town) {
         Long day = unpaid.get().get(town);
         return day != null && day == dev.primordia.neoforge.clock.WorldClock.day(server);
     }
@@ -305,7 +310,7 @@ public final class Vehicles {
         return n;
     }
 
-    static void take(Player p, String key, int n) {
+    public static void take(Player p, String key, int n) {
         for (ItemStack s : p.getInventory().items) {
             if (n <= 0) return;
             if (!matches(s, key)) continue;
@@ -329,7 +334,7 @@ public final class Vehicles {
     }
 
     /** What a wreck drops for a cost line: the item, or a plain member of the tag. */
-    static Item representative(String key) {
+    public static Item representative(String key) {
         return switch (key) {
             case "#minecraft:planks" -> Items.OAK_PLANKS;
             case "#minecraft:logs" -> Items.OAK_LOG;
@@ -393,6 +398,11 @@ public final class Vehicles {
     static void secondTick(ServerLevel level, VehicleEntity v) {
         if (v.knockedOut()) {
             KnockOuts.lying(level, v);
+            return;
+        }
+        if (v.sortie() != null) {
+            // Left over from a night that the world closed on.
+            if (!dev.primordia.neoforge.civ.war.Sieges.isSortie(v)) v.discard();
             return;
         }
         MinecraftServer server = level.getServer();
@@ -472,6 +482,7 @@ public final class Vehicles {
             int[] gate = SiegeHooks.gateTouched(size, box.minX - c.x(), box.minZ - c.z(), box.maxX - c.x(), box.maxZ - c.z());
             if (gate == null) continue;
             RivalCityLayout.Wall wall = RivalCityLayout.Wall.of(size);
+            if (!dev.primordia.neoforge.civ.war.Sieges.inParty(level, v)) return false;
             BlockPos at = new BlockPos(c.x() + gate[0], (int) Math.floor(v.getY()), c.z() + gate[1]);
             level.playSound(null, at, PrimordiaSounds.RAM_HIT.get(), SoundSource.NEUTRAL, 1f, 0.8f);
             level.broadcastEntityEvent(v, VehicleEntity.EVENT_RAM);
@@ -490,6 +501,7 @@ public final class Vehicles {
             int[] post = dev.primordia.neoforge.civ.war.Sieges.catapultAim(level.getServer(), c.id(), v.getX() - c.x(), v.getZ() - c.z())
                     .orElseGet(() -> SiegeHooks.catapultTarget(c.size(), v.getX() - c.x(), v.getZ() - c.z()));
             if (post == null) continue;
+            if (!dev.primordia.neoforge.civ.war.Sieges.inParty(level, v)) return false;
             int px = c.x() + post[0], pz = c.z() + post[1];
             int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, px, pz);
             BlockPos at = new BlockPos(px, top, pz);

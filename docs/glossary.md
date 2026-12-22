@@ -99,6 +99,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Shot | What a ranged part looses: spit, quills or acid. A body uses the first one it wears; a creature that has one is a Shooter | projectile, missile, bullet |
 | Guard | A citizen on guard duty, ordered with the whistle | soldier |
 | Siege engine (engine) | A Ballista, Wall Catapult or Fire Pots, on a rival city's wall or on your own Guard Post; it works only with its crew beside it | turret, tower, cannon |
+| Siege camp | The ground round a War Banner by day, where your crews assemble war vehicles before the siege opens | base, outpost |
+| War wagon | The one vehicle a walled city sends out of a side gate, once a night, against a ram or siege tower | tank, sortie |
 | Knocked out | A vehicle or engine beaten in a siege or raid: out of the fight, not lost, and mended for a quarter of its cost (a vehicle) or by its crew by day (a city's engine) | destroyed, dead |
 | Team | Players joined with a Kinship Charm | party, clan, guild |
 | Bone Whistle | The one command tool: the order wheel, pointing, and calling your team | horn |

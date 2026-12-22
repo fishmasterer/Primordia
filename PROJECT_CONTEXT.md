@@ -77,6 +77,10 @@ recap card at each stage change.
   city's size and trait only. What is hit or knocked out is saved with the siege; crews mend it by day. Towns hang the
   same engines on Guard Posts (`TownEngines`). All shots go through `EngineShots`, which marks them before they land.
   A town's vehicle beaten in a siege or raid is knocked out and towed home (`vehicle/KnockOuts`), elsewhere wrecked.
+- War parties (`Sieges.inParty`, `SiegeCamp`, `Sortie`): three vehicles with a siege job or plating count in a siege, first
+  come. The camp at the War Banner assembles them by day (saved with the siege); by day the engines' crews shoot at
+  vehicles only. Anything new that a vehicle does in a siege asks `Sieges.inParty` first. The city's war wagon is a
+  townless `VehicleEntity` with a `sortie` city, and is discarded when its night is over or the world closed on it.
 - Arena lairs: a new Overworld lair is a levelled floor 14 blocks out to a ring two high with four gaps
   (`core/companion/ArenaRules`, `neoforge/progress/Arenas`), with stone pillars (badlands), trunks and tall ferns
   (jungle) or ice ridges (snow) inside. It leaves claimed land and anything people built, and two blocks round that. Rings
