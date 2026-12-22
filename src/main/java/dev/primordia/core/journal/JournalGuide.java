@@ -268,8 +268,7 @@ public final class JournalGuide {
                     "Each apex answers its world's display: Glow on Hush, Dance on Selke, Flare on Scald, Call on Brumal. At the third star it asks for two. It leaves Genetic Samples of the planet's parts. The Waymarks' marks open the last jump.",
                     "Undertow of Selke fights in a tide pool. Stand behind a sandbar and its surge leaves it stranded and open. Pack creatures that can't swim wait on dry ground. Highwing of Loft dives: get under an arch and it crashes on top instead.",
                     "Fallow is a dead world with no apex. Found a colony there and raise the planet to Living: then its Waymark wakes and gives you its mark.",
-                    "Relics lie at the sites of generated planets, at every Waymark, and buried where the lens points. Your town finds each once. Five make a set, which pays DNA and a licence or a line the Forgeheart speaks.",
-                    "Keep a relic, show it in a Relic Case, give it to an empire as a rare gift, or sell it at a Trade Post. Scholars value relics most. The journal's Relics tab lists what you have found.")),
+                    "Relics lie at generated planets' sites, at Waymarks, and buried where the lens points; your town finds each once. Five make a set that pays. Keep them, show them in a Relic Case, gift them to empires or sell them.")),
             new Page("kiln", "The Kiln", List.of(
                     "When your team holds the Waymarks' marks, the Kiln at the centre of the galaxy map opens. It is airless, hot, cold and dark at once, so wear the parts the planets gave you: your body's cover is on the map.",
                     "The Keeper wakes at the hearth. It asks for Glow, Dance, Flare and Call in turn, so a body with a display part from every planet can calm it. Or fight it. Then use the hearth to rekindle the Kiln.",
