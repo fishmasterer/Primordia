@@ -203,9 +203,13 @@ public final class Jumps {
      *
      * @param pitch where the riders look when they arrive, or NaN to leave that as it is
      * @param cost  fuel to take
-     * @return the new body, or empty if none could be made (then nothing has changed)
+     * @return the new body, or empty if none could be made or the ship is docked (then nothing has changed)
      */
     public static Optional<ShipEntity> carry(ServerPlayer pilot, ShipEntity ship, ServerLevel to, Vec3 at, float yaw, float pitch, int cost) {
+        if (ship.docked() != 0) {
+            Notify.bar(pilot, Notify.Tone.NOTE, "voyage.dock.undock_first");
+            return Optional.empty();
+        }
         Voyage.Data d = Voyage.Data.get(pilot.server);
         Optional<ShipRecord> rec = ShipTools.record(ship); // the owner's, whoever flies it
         ShipEntity fresh = rec.isEmpty() ? null : Voyage.SHIP.get().create(to);

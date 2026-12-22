@@ -139,8 +139,14 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
         if (ctx.getPlayer() instanceof ServerPlayer p && level instanceof ServerLevel server) {
             Optional<Tribe> led = Tribes.ledBy(p);
             if (led.isPresent()) {
-                // A chief may raise a new Totem only once the old one is gone, on the tribe's land or near the old spot.
-                if (server.dimension().location().toString().equals(led.get().totem().dim()) && Tribes.totemStands(server, led.get())) {
+                if (!Founding.homePlanet(server.dimension().location().toString())) {
+                    Notify.bar(p, Tribes.refusal(Founding.Refusal.OTHER_WORLD));
+                    return null;
+                }
+                // A chief may raise a new Totem only once the old one is gone, whatever world it stood in, on the tribe's
+                // land or near the old spot.
+                ServerLevel oldLevel = Tribes.levelOf(server.getServer(), led.get());
+                if (oldLevel != null && Tribes.totemStands(oldLevel, led.get())) {
                     Notify.bar(p, Notify.Tone.DANGER, "tribe.totem_block.tribe_totem_still_stands");
                     return null;
                 }

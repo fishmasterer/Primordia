@@ -42,6 +42,10 @@ neoForge {
             // ./gradlew runGameTestServer -PplanetMaps draws each planet's ground to build/planet-maps/ and stops there (PlanetTerrainGameTests).
             // ./gradlew runGameTestServer -PgameTests=<regex> runs only the tests whose name matches, to re-run failures.
             if (project.hasProperty('gameTests')) systemProperty 'primordia.gameTests', project.property('gameTests')
+            // ./gradlew runGameTestServer -PgameTests=<regex> -PgameTestRepeat=<n> runs each of those tests n times, to look for flaky ones.
+            if (project.hasProperty('gameTestRepeat')) systemProperty 'primordia.gameTestRepeat', project.property('gameTestRepeat')
+            // ./gradlew runGameTestServer -PgameTestSeed=<n> puts the arenas elsewhere and gives entities other random numbers (SteadyTests).
+            if (project.hasProperty('gameTestSeed')) systemProperty 'primordia.gameTestSeed', project.property('gameTestSeed')
             if (project.hasProperty('planetMaps')) systemProperty 'primordia.planetMaps', file('build/planet-maps').absolutePath
             // ./gradlew runGameTestServer -PplanetProbe measures a runtime planet's memory, and run again checks it survived the restart (PlanetProbe).
             // ./gradlew runGameTestServer -PplanetSamples=50 rolls that many planets and saves the ground round each landing pad to build/planet-samples/ (PlanetSampler).

@@ -279,6 +279,16 @@ public final class Voyage {
         if (town(p).map(t -> starFell(p.server, t.id())).orElse(false)) starCoreTaken(p);
     }
 
+    /**
+     * A town member moves on with their town: Civilization is done once its star fell, and Voyage starts once its pad
+     * stands, whoever took the Star Core and placed it ({@link dev.primordia.neoforge.stage.TeamStages}).
+     */
+    public static void followTown(ServerPlayer p) {
+        if (!Stage.CIVILIZATION.equals(Stages.current(p))) return;
+        if (!Stages.readyToEnter(p)) finishCivilizationIfStarFell(p);
+        if (Stages.readyToEnter(p) && town(p).flatMap(t -> Data.get(p.server).pad(t.id())).isPresent()) Stages.enter(p, Stage.VOYAGE);
+    }
+
     /** Why this player can't place a pad here, as a refusal, or empty. */
     static Optional<VoyageRules.PadRefusal> padRefusal(ServerPlayer p, Level level, BlockPos pos) {
         Optional<Town> t = town(p);
@@ -565,6 +575,10 @@ public final class Voyage {
         }
         ShipLayout from = rec.get().design();
         if (to.equals(from)) return false;
+        if (body.get().docked() != 0) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.dock.undock_first");
+            return false;
+        }
         FlightCheck.Aboard aboard = aboard(body.get());
         if (refused(p, FlightCheck.of(to, found(p.server, owner), from, aboard))) return false;
         ShipStats stats = ShipStats.of(to);
@@ -642,6 +656,7 @@ public final class Voyage {
 
     /** Brings a body to a pad. Riders get off first; a body in another dimension is remade at the pad with its cargo. */
     public static void recall(ShipEntity ship, ServerLevel level, BlockPos pos) {
+        Docking.apart(ship);
         ship.ejectPassengers();
         if (ship.level() == level) {
             ship.teleportTo(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);

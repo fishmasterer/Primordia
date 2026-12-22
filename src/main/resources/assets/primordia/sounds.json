@@ -3344,6 +3344,153 @@
       }
     ]
   },
+  "ship.hum": {
+    "subtitle": "subtitles.primordia.ship.hum",
+    "sounds": [
+      {
+        "name": "minecraft:block/beacon/ambient",
+        "volume": 0.9,
+        "weight": 12,
+        "attenuation_distance": 7
+      }
+    ]
+  },
+  "ship.wind": {
+    "subtitle": "subtitles.primordia.ship.wind",
+    "sounds": [
+      {
+        "name": "minecraft:item/elytra/elytra_loop",
+        "volume": 0.6,
+        "weight": 12
+      }
+    ]
+  },
+  "ship.rain": {
+    "subtitle": "subtitles.primordia.ship.rain",
+    "sounds": [
+      {
+        "name": "minecraft:ambient/weather/rain1",
+        "weight": 3
+      },
+      {
+        "name": "minecraft:ambient/weather/rain2",
+        "weight": 3
+      },
+      {
+        "name": "minecraft:ambient/weather/rain3",
+        "weight": 3
+      },
+      {
+        "name": "minecraft:ambient/weather/rain4",
+        "weight": 3
+      }
+    ]
+  },
+  "ship.thunder": {
+    "subtitle": "subtitles.primordia.ship.thunder",
+    "sounds": [
+      {
+        "name": "minecraft:ambient/weather/thunder1",
+        "weight": 4
+      },
+      {
+        "name": "minecraft:ambient/weather/thunder2",
+        "weight": 4
+      },
+      {
+        "name": "minecraft:ambient/weather/thunder3",
+        "weight": 4
+      }
+    ]
+  },
+  "ship.hit": {
+    "subtitle": "subtitles.primordia.ship.hit",
+    "sounds": [
+      {
+        "name": "minecraft:mob/zombie/metal1",
+        "pitch": 0.94
+      },
+      {
+        "name": "minecraft:mob/zombie/metal1"
+      },
+      {
+        "name": "minecraft:mob/zombie/metal1",
+        "pitch": 1.06
+      },
+      {
+        "name": "minecraft:mob/zombie/metal2",
+        "pitch": 0.94
+      },
+      {
+        "name": "minecraft:mob/zombie/metal2"
+      },
+      {
+        "name": "minecraft:mob/zombie/metal2",
+        "pitch": 1.06
+      },
+      {
+        "name": "minecraft:mob/zombie/metal3",
+        "pitch": 0.94
+      },
+      {
+        "name": "minecraft:mob/zombie/metal3"
+      },
+      {
+        "name": "minecraft:mob/zombie/metal3",
+        "pitch": 1.06
+      }
+    ]
+  },
+  "ship.airlock_shut": {
+    "subtitle": "subtitles.primordia.ship.airlock_shut",
+    "sounds": [
+      {
+        "name": "minecraft:block/iron_door/close1",
+        "volume": 0.9,
+        "weight": 3
+      },
+      {
+        "name": "minecraft:block/iron_door/close2",
+        "volume": 0.9,
+        "weight": 3
+      },
+      {
+        "name": "minecraft:block/iron_door/close3",
+        "volume": 0.9,
+        "weight": 3
+      },
+      {
+        "name": "minecraft:block/iron_door/close4",
+        "volume": 0.9,
+        "weight": 3
+      }
+    ]
+  },
+  "ship.airlock_open": {
+    "subtitle": "subtitles.primordia.ship.airlock_open",
+    "sounds": [
+      {
+        "name": "minecraft:block/iron_door/open1",
+        "volume": 0.9,
+        "weight": 3
+      },
+      {
+        "name": "minecraft:block/iron_door/open2",
+        "volume": 0.9,
+        "weight": 3
+      },
+      {
+        "name": "minecraft:block/iron_door/open3",
+        "volume": 0.9,
+        "weight": 3
+      },
+      {
+        "name": "minecraft:block/iron_door/open4",
+        "volume": 0.9,
+        "weight": 3
+      }
+    ]
+  },
   "editor.place": {
     "subtitle": "subtitles.primordia.editor.place",
     "sounds": [

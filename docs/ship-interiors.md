@@ -1,7 +1,7 @@
 # Inside a ship
 
-Shipyard step 5 (`docs/shipyard.md`). Every ship has rooms behind its bay door that follow its design, safe in every case below.
-Docking comes next.
+Shipyard step 5 (`docs/shipyard.md`). Every ship has rooms behind its bay door that follow its design, safe in every case below, and
+two ships can dock so that their crews walk across.
 
 ![A cabin, furnished](ship-room.png)
 
@@ -25,9 +25,10 @@ go from round someone has a line in the table below and a check in `InteriorGame
 
 `Rooms.of` (pure) turns a design into its rooms.
 
-- Cockpits, cabins, bay doors, holds, pens, reactors and engine stations are rooms. Every other module is solid.
+- Cockpits, cabins, bay doors, holds, pens, reactors, engine stations and docking collars are rooms. Every other module is solid.
 - A cell is 5 by 4 by 5 blocks and shares its walls with its neighbours, so 4 by 3 by 4 are free. Neighbours of one kind are
-  one open room. Others have a doorway two wide and two high, and a ladder leads to a room above.
+  one open room. Others have a doorway two wide and three high, and a ladder leads to a room above. Players
+  are creatures of 0.5 to 2.5 blocks, so every way through has to fit the tallest: a game test walks both.
 - Only rooms that can be walked to from a bay door are there. `ShipyardTests.rooms` walks through every starter and every
   ship an empire sells.
 
@@ -35,10 +36,12 @@ go from round someone has a line in the table below and a check in `InteriorGame
 | --- | --- | --- |
 | Bay Door | bay door | go out |
 | Ship Display | beside the door | read where the ship is. It also says so by itself when the ship lands, lifts off or gets somewhere new |
-| Helm | cockpit | sit down at the helm, if you may fly the ship |
+| Helm | cockpit | sit down at the helm, if it is free and you may fly the ship, or in the next free seat to look out |
 | Engine Console | engine station | sit down as the engineer |
 | Ship Hold | each hold | open the ship's own bay, for its owner |
-| Reactor Core, windows, lamps | | look at. The windows don't show the outside |
+| Docking Hatch | docking collar | go over to the ship you are docked to |
+| Windows | cockpits, cabins and pens, in walls with nothing beside them | look out, from the floor up, so that every body can |
+| Reactor Core, lamps | | look at |
 
 The pieces and walls can't be broken, pushed or blown up, not even in creative, and have no items. Going in puts back
 whatever of them is missing. Players place and break ordinary blocks in the free space. Sleeping in a ship passes the night
@@ -46,21 +49,69 @@ outside it if nobody is awake out there.
 
 **A refit** redraws the rooms the next time someone goes in, or within a second for someone inside. The Shipyard refuses a
 design that puts a wall, or nothing, where something of a player's is. What is put down while the dry dock works is taken up
-with all it holds and lies by the door.
+with all it holds and lies by the door. Things that aren't blocks (item frames, armour stands, carts) follow within a second.
+A bed or a door that stands half in a room that goes is left as a half. A wreck is always made again as it was, so that
+changes no room.
 
 Not inside: a Town Hall, portals, and a place to wake up (beds and anchors work but set none). Players can't hurt each other.
 
 ## In and out
 
 - **In**: use the bay door, or press I in a seat, also in flight. Whoever may board may go in, also when every seat is taken.
-- **Out**: use the door. Beside the ship if it stands or is being built; into a free seat if it flies.
+- **Out**: use the door. Before the door if the ship stands or is being built, or beside it if that is blocked; into a free seat if it flies.
 - Sneak and use the door to come out at the pad of the ship's owner instead, so there always is a way out.
+
+## How it feels to be aboard
+
+![The Deep through the cockpit windscreen](ship-window-deep.png)
+
+The rooms are a world apart, but it should not show (step 5b; how a ship's flight reaches its rooms is `Rides` on the server,
+`RideClient` on the client and `RideRules`, pure, for the numbers). All of it is what a client draws and plays: no rule on this
+page depends on it, and nothing of it is saved.
+
+- **Doors**: the bay door, the hatch, the helm and the console go dark over 6 ticks, take you through and clear again, with the
+  sound of a door. The game's loading screen never shows on the way in or out (`RideClient.Dark` stands in its place, and is
+  black for as long as the rooms take to arrive). A door that is shut says so and stays light.
+- You go on looking the way you did: into the ship as you came to its door, and away from it as you step out before it. From a
+  seat you come in by the door.
+- **What those inside are told**: where the ship is and which way it points, its full speed, whether it stands, is in space,
+  docked, boosting or has a pilot, how far a warp has charged, hits on its hull, and the rain and thunder there. One small
+  message (`VoyagePayloads.Ride`) every 4 ticks and on each hit, only to players in those rooms. The client smooths between.
+- **What you hear and feel**: the engines, louder and higher the faster it flies; wind in the air; rain and thunder on the hull;
+  a shake on a boost, a growing one as a warp charges, and one for each hit, when the lamps blink too. The shake and the blink
+  follow the Screen shake setting and the game's Damage Tilt.
+- **What the windows show** (`RideSky`): the sky of the place the ship is in, turned as the ship points, so that it swings past as
+  the pilot turns. In the Deep that is the Deep's own sky from there, with a warp's streaks; over a planet it is the game's sky in
+  that planet's colours, for its time and weather, with its clouds. Below the horizon there is haze and no land yet. Away from the
+  lamps the rooms are darker when it is night outside, and in the Deep.
+- **The crew**: whoever sits at the helm, beside the pilot or at the engine station is seen there from inside, as their creature
+  (`Rides.crew`, `RideCrew`). They sit in the ship outside, so it is a likeness: it can't be touched. Anyone aboard can walk
+  up to the pilot in flight and use the helm to take the next free seat; the pilot goes on flying. Those in other seats aren't seen.
+- Clocks work inside. Over a planet whose sun stands still they show the time of the worlds that turn.
+
+## Docking
+
+`Docking`: a docking collar (one a ship) that can be walked to from the bay door has a hatch.
+
+- Two ships dock when their collars are within 24 blocks and both hold still, in the Deep or on the ground. One pilot
+  presses the key (O), the other presses it within 30 seconds to agree. A ship with nobody at the helm can be docked to by
+  someone its owner lets fly it.
+- Each pilot must be allowed aboard the other's ship, and whoever uses the hatch aboard the one they go to. There is no
+  boarding by force.
+- Neither ship moves, warps, hops or is refitted while docked. A tube is drawn between the collars, for looks: you cross by
+  the hatch inside.
+- Either pilot undocks with the same key. It also happens by itself when one ship is gone, in the dry dock or farther off.
+- Nothing of it is saved. After a restart the ships are apart, and a guest leaves the ship they are in by its bay door.
+
+![Two ships docked](ship-docked.png)
 
 ## When things go wrong
 
 | What happens | People inside | Blocks and things inside |
 | --- | --- | --- |
 | The ship is wrecked | put at the wreck, with slow falling over a planet | what containers held falls at the wreck; blocks stay and are there again when the ship is made again. Item frames, armour stands and chest carts keep what they hold |
+| Two docked ships come apart | guests who came by the hatch are put back in their own collar; if their own ship is gone they stay as guests | |
+| A pad calls a docked ship away | guests are put back in their own collar | |
 | It would go to the hangar | refused while anyone is inside | stay |
 | It is scrapped | refused | refused while a block, a creature or a thing is left inside |
 | It is refitted | redrawn round them; put by the door if their room is gone | refused if the change would touch them |

@@ -104,6 +104,8 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         keyWithIcon(api, category, "power_more", ShipPowerClient.MORE, pip);
         keyWithIcon(api, category, "power_less", ShipPowerClient.LESS, pip);
         keyWithIcon(api, category, "next_seat", ShipPowerClient.SEAT, ResourceLocation.withDefaultNamespace("item/saddle"));
+        keyWithIcon(api, category, "go_inside", ShipPowerClient.INSIDE, ResourceLocation.withDefaultNamespace("item/iron_door"));
+        keyWithIcon(api, category, "dock", ShipPowerClient.DOCK, ResourceLocation.withDefaultNamespace("item/lead"));
 
         bind(api, category, "evade", EvadeClient.EVADE, iconId("ability_dash"), AFOOT);
         // Evade takes the left bumper from Controlify's "previous slot" on foot; in a crew seat the bumper keeps that job.

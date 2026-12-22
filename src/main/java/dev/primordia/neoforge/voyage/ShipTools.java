@@ -98,8 +98,17 @@ public final class ShipTools {
             if (ctx.player() instanceof ServerPlayer p) nextSeat(p);
         }));
         r.playToServer(VoyagePayloads.GoInside.TYPE, VoyagePayloads.GoInside.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
-            if (ctx.player() instanceof ServerPlayer p && p.getVehicle() instanceof ShipEntity ship) Interiors.enter(p, ship);
+            if (ctx.player() instanceof ServerPlayer p && p.getVehicle() instanceof ShipEntity ship) Interiors.door(p, ship);
         }));
+        r.playToServer(VoyagePayloads.AskDock.TYPE, VoyagePayloads.AskDock.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer p) Docking.press(p);
+        }));
+        r.playToClient(VoyagePayloads.Ride.TYPE, VoyagePayloads.Ride.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.RideClient.ride(msg)));
+        r.playToClient(VoyagePayloads.Crew.TYPE, VoyagePayloads.Crew.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.RideCrew.seen(msg)));
+        r.playToClient(VoyagePayloads.Airlock.TYPE, VoyagePayloads.Airlock.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.RideClient.airlock(msg.shut())));
         r.playToClient(VoyagePayloads.ToolUsed.TYPE, VoyagePayloads.ToolUsed.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.BeltClient.used(msg)));
         r.playToClient(VoyagePayloads.SpecimenList.TYPE, VoyagePayloads.SpecimenList.STREAM_CODEC,

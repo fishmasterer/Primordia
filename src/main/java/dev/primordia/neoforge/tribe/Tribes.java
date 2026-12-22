@@ -135,13 +135,27 @@ public final class Tribes {
         return ledBy(p).isPresent();
     }
 
+    /**
+     * The tribe the player lives in: the one they lead, else their team's. A team has one tribe, but two chiefs may have
+     * teamed up; then the one that is a town counts, else the oldest.
+     */
+    public static Optional<Tribe> teamTribe(ServerPlayer p) {
+        Optional<Tribe> own = ledBy(p);
+        if (own.isPresent()) return own;
+        var towns = dev.primordia.neoforge.civ.TownSavedData.get(p.server);
+        return TribeSavedData.get(p.server).all().stream()
+                .filter(t -> dev.primordia.neoforge.team.Teams.allied(p.server, t.chief(), p.getUUID()))
+                .min(java.util.Comparator.<Tribe, Boolean>comparing(t -> towns.get(t.id()).isEmpty())
+                        .thenComparing(Tribe::foundedDay).thenComparing(Tribe::id));
+    }
+
     // ---- the founding checks ----------------------------------------------------------------------------------
 
     /** The founding site as {@link Founding} sees it, for a Totem at {@code pos}. */
     static Founding.Site site(ServerPlayer p, ServerLevel level, BlockPos pos) {
         boolean done = Stages.allows(p, StageRules.Feature.TRIBE_COMMAND);
         MinecraftServer server = p.server;
-        return new Founding.Site(done, leadsTribe(p), usableNestNear(p, level, pos, TribeRules.NEST_RANGE).isPresent(),
+        return new Founding.Site(done, leadsTribe(p), teamTribe(p).isPresent(), usableNestNear(p, level, pos, TribeRules.NEST_RANGE).isPresent(),
                 c -> Claims.map(server).ownerAt(c).or(() -> reservedBy(server, c)),
                 owner -> friendly(server, p.getUUID(), owner),
                 c -> strangerNestIn(p, level, c));
@@ -171,7 +185,9 @@ public final class Tribes {
         String text = switch (r) {
             case GATE -> "Finish the creature stage first: reach level 5 and deal with your region's apex.";
             case NETHER -> "A Totem can't stand in the Nether. Visit, hunt and trade here, and found your tribe at home.";
+            case OTHER_WORLD -> "A Totem can only stand on your home planet, in the Overworld.";
             case HAS_TRIBE -> "You already lead a tribe.";
+            case TEAM_HAS_TRIBE -> "Your team already has a tribe. A team shares one: help at your teammate's Totem.";
             case NO_NEST -> "A Totem must stand within " + TribeRules.NEST_RANGE + " blocks of a Nest you may use.";
             case CLAIM_TAKEN -> "Someone else's land is too close. A tribe's land grows to 5x5 chunks around its Totem.";
             case COVERS_HOME -> "Another player's Nest is too close. A tribe's land would cover it.";
@@ -227,11 +243,6 @@ public final class Tribes {
         BlockPos pos = totem.getBlockPos();
         String dim = level.dimension().location().toString();
         EvolutionData evo = Evolution.get(p);
-        if (level.dimension() != net.minecraft.world.level.Level.OVERWORLD) {
-            // Minecraft's villages only grow in the Overworld; rival camps need its surface and sky too (0.16.4).
-            Notify.bar(p, Notify.Tone.DANGER, "tribe.tribes.tribe_can_only_be");
-            return Optional.empty();
-        }
         Optional<Founding.Refusal> r = foundingRefusal(p, totem);
         if (r.isPresent()) {
             dev.primordia.neoforge.util.Notify.bar(p, refusal(r.get()));
@@ -453,6 +464,7 @@ public final class Tribes {
         told.putBoolean(t.id().toString(), true);
         chief.getPersistentData().put(TOWN_TOLD, told);
         TribeCards.check(server, t);
+        dev.primordia.neoforge.civ.Towns.unlockRecipe(chief); // a chief past the Tribe stage gets no "stage complete"
         // The gate is met: the tribe stage is complete, so StageFlow marks Civilization as ready to enter
         // (Stages.readyToEnter), the same way finishing the creature stage readies the Totem.
         boolean completed = false;

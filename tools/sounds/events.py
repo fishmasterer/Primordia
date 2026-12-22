@@ -136,6 +136,15 @@ EVENTS = {
     "LAUNCHER_FIRE": ("vehicle.launch", "Launcher fires", [("item.crossbow.shoot", 1, 1, 1)], {"spread": True}),
     "LAUNCHER_HIT": ("vehicle.shot_lands", "Shot lands", [("entity.generic.explode", 1, 1, 1)], {"spread": True}),
 
+    # ---- inside a ship --------------------------------------------------------------------------------
+    "SHIP_HUM": ("ship.hum", "Engines hum", [("block.beacon.ambient", 1, 1, 1)], {}),
+    "SHIP_WIND": ("ship.wind", "Air rushes past the hull", [("item.elytra.flying", 1, 1, 1)], {}),
+    "SHIP_RAIN": ("ship.rain", "Rain on the hull", [("weather.rain.above", 1, 1, 1)], {}),
+    "SHIP_THUNDER": ("ship.thunder", "Muffled thunder", [("entity.lightning_bolt.thunder", 1, 1, 1)], {}),
+    "SHIP_HIT": ("ship.hit", "Hull is hit", [("entity.zombie.attack_iron_door", 1, 1, 1)], {"spread": True}),
+    "AIRLOCK_OUT": ("ship.airlock_shut", "Ship door shuts", [("block.iron_door.close", 1, 1, 1)], {}),
+    "AIRLOCK_IN": ("ship.airlock_open", "Ship door opens", [("block.iron_door.open", 1, 1, 1)], {}),
+
     # ---- interface ------------------------------------------------------------------------------------
     "EDITOR_PLACE": ("editor.place", "Part added", [("primordia:editor/place1", 1, 1, 1), ("primordia:editor/place2", 1, 1, 1), ("primordia:editor/place3", 1, 1, 1)], {"spread": True}),
     "EDITOR_REMOVE": ("editor.remove", "Part removed", [("primordia:editor/remove1", 1, 1, 1), ("primordia:editor/remove2", 1, 1, 1)], {"spread": True}),

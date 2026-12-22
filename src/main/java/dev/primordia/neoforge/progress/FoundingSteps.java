@@ -65,6 +65,7 @@ public final class FoundingSteps {
         if (!Stage.CREATURE.equals(e.getStage()) || e.advanced()) return;
         ServerPlayer p = e.getServerPlayer();
         unlockRecipe(p);
+        if (Tribes.teamTribe(p).isPresent()) return; // they join their team's tribe instead (TeamStages)
         p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 70, 20));
         p.connection.send(new ClientboundSetTitleTextPacket(Notify.text("progress.founding_steps.ready_found_tribe").withStyle(ChatFormatting.GOLD)));
         p.connection.send(new ClientboundSetSubtitleTextPacket(Notify.text("progress.founding_steps.kind_ready_gather")));
@@ -119,10 +120,10 @@ public final class FoundingSteps {
                 unfoundedTotem(p), d.dna(), LoopGoals.affordableParts(p, d)));
     }
 
-    /** The first goals of a chief's tribe, or none if they lead no tribe. */
+    /** The first goals of the player's tribe (their team's counts), or the way to found one if they have none. */
     public static List<CreatureGoals.Goal> tribeGoals(ServerPlayer p) {
-        Optional<Tribe> led = Tribes.ledBy(p);
-        if (led.isEmpty()) return List.of();
+        Optional<Tribe> led = Tribes.teamTribe(p);
+        if (led.isEmpty()) return foundingGoals(p);
         Tribe t = led.get();
         var board = dev.primordia.neoforge.tribe.Rivals.board(p.server, t.id());
         List<CreatureGoals.Goal> goals = new java.util.ArrayList<>(FoundingGoals.tribeGoals(new FoundingGoals.TribeState(t.kinCount(), t.population(), t.food(),
@@ -150,9 +151,9 @@ public final class FoundingSteps {
         return goals.size() > CreatureGoals.SHOWN ? List.copyOf(goals.subList(0, CreatureGoals.SHOWN)) : goals;
     }
 
-    /** The pinned town goal over a chief's chores, or empty if they lead no tribe or it is already ready. */
+    /** The pinned town goal over the tribe's chores, or empty if they have no tribe or it is already ready. */
     public static Optional<CreatureGoals.Goal> stageGoal(ServerPlayer p) {
-        Optional<Tribe> led = Tribes.ledBy(p);
+        Optional<Tribe> led = Tribes.teamTribe(p);
         if (led.isEmpty()) return Optional.empty();
         var board = dev.primordia.neoforge.tribe.Rivals.board(p.server, led.get().id());
         if (board.readyForTown()) return Optional.empty();

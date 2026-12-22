@@ -20,8 +20,12 @@ public final class Founding {
         GATE,
         /** A Totem can't stand in the Nether (first version of the Nether design). */
         NETHER,
+        /** A Totem stands only on the home planet. */
+        OTHER_WORLD,
         /** The player already leads a tribe. */
         HAS_TRIBE,
+        /** A teammate leads a tribe: a team has one, and a player without a team is a team of one. */
+        TEAM_HAS_TRIBE,
         /** No Nest the player may use within {@link TribeRules#NEST_RANGE} blocks in this dimension. */
         NO_NEST,
         /** The full-size claim would overlap land a non-teammate holds. */
@@ -37,20 +41,31 @@ public final class Founding {
      *
      * @param creatureDone whether the player finished the creature stage
      * @param leadsTribe   whether they lead a tribe already
+     * @param teamHasTribe whether a teammate leads one
      * @param nestInRange  whether a Nest they may use (own or a teammate's) is within range, same dimension
      * @param owners       who holds a chunk, if anyone
      * @param friendly     whether a holder is the player or a teammate (their claims may overlap)
      * @param strangerHome whether a chunk holds a non-teammate's Nest or tide pool
      */
-    public record Site(boolean creatureDone, boolean leadsTribe, boolean nestInRange,
+    public record Site(boolean creatureDone, boolean leadsTribe, boolean teamHasTribe, boolean nestInRange,
                        Function<ChunkRef, Optional<Claimant>> owners, Predicate<Claimant> friendly,
                        Predicate<ChunkRef> strangerHome) {}
+
+    /** The home planet's dimension: the only place for Totems and Town Halls until Space brings colonies. */
+    public static final String HOME_PLANET = "minecraft:overworld";
+
+    /** Whether a dimension id is the home planet. */
+    public static boolean homePlanet(String dim) {
+        return HOME_PLANET.equals(dim);
+    }
 
     /** Checks for placing the uncarved Totem. Overlap is checked at the grown claim size, so growth never collides. */
     public static Optional<Refusal> placeRefusal(Site s, String dim, int x, int z) {
         if (!s.creatureDone()) return Optional.of(Refusal.GATE);
         if (NetherCampRules.NETHER.equals(dim)) return Optional.of(Refusal.NETHER);
+        if (!homePlanet(dim)) return Optional.of(Refusal.OTHER_WORLD);
         if (s.leadsTribe()) return Optional.of(Refusal.HAS_TRIBE);
+        if (s.teamHasTribe()) return Optional.of(Refusal.TEAM_HAS_TRIBE);
         if (!s.nestInRange()) return Optional.of(Refusal.NO_NEST);
         for (ChunkRef c : TribeRules.claimChunks(dim, x, z, TribeRules.CLAIM_RADIUS_GROWN)) {
             Optional<Claimant> o = s.owners().apply(c);

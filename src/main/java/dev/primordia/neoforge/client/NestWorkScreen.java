@@ -212,12 +212,13 @@ public class NestWorkScreen extends Screen {
         Tidepool.scrim(g, width, height);
         Tidepool.Rect f = frame();
         NestFrame.camp = view.shell().camp();
-        makeHome.visible = view.owner() && !view.shell().home() && !view.shell().camp();
+        makeHome.visible = view.owner() && !view.shell().home();
         NestFrame.draw(g, font, f, view.shell().ownerName(), NestFrame.TAB_WORK, view.shell().home(), mouseX, mouseY);
         for (int i = 0; i < NestRoles.ALL.size(); i++) drawRole(g, i, mouseX, mouseY);
         drawAuto(g);
         drawCard(g);
         super.render(g, mouseX, mouseY, partialTick);
+        if (makeHome.visible && makeHome.isMouseOver(mouseX, mouseY)) NestFrame.makeHomeTip(g, font, mouseX, mouseY, width, height);
     }
 
     private void drawRole(GuiGraphics g, int i, int mouseX, int mouseY) {

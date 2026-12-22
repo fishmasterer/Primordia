@@ -838,6 +838,13 @@ public final class DevShots {
         return new dev.primordia.core.voyage.FoodWeb.Count(name, name, n);
     }
 
+    /** Which loading screens a trip in and out of the rooms shows, in the log: none of the game's own. */
+    @SubscribeEvent
+    public static void opening(net.neoforged.neoforge.client.event.ScreenEvent.Opening e) {
+        if (ROOMS && e.getNewScreen() instanceof net.minecraft.client.gui.screens.ReceivingLevelScreen s)
+            com.mojang.logging.LogUtils.getLogger().info("Shots: loading screen {} at tick {}", s.getClass().getName(), tick);
+    }
+
     static void rooms(Minecraft mc, net.minecraft.client.multiplayer.ClientPacketListener c) {
         var server = mc.getSingleplayerServer();
         if (server == null) return;
@@ -852,6 +859,10 @@ public final class DevShots {
             int[] o = cell.apply(at);
             c.sendCommand(in + "tp @s " + (o[0] + to[0]) + " " + (o[1] + to[1]) + " " + (o[2] + to[2]) + " " + to[3] + " " + to[4]);
         };
+        if (tick > 355) {
+            views(mc, server, c, ship, look);
+            return;
+        }
         switch (tick) {
             case 20 -> {
                 mc.options.hideGui = true;
@@ -875,11 +886,76 @@ public final class DevShots {
             case 170 -> shot(mc, "room-3-bay-door");
             case 175 -> look.accept(new int[]{2, 1, 4}, new double[]{1.6, 1, 1.5, -42, -12});
             case 205 -> shot(mc, "room-4-ladder");
+            case 206 -> RideClient.devDoor(3); // half way dark, as a door is on the way through
+            case 207 -> shot(mc, "room-7-door");
+            case 208 -> RideClient.airlock(false);
             case 210 -> look.accept(new int[]{2, 2, 4}, new double[]{4.2, 1, 4.2, 140, 14});
             case 240 -> shot(mc, "room-5-engine-station");
-            case 250 -> mc.stop();
+            // Two ships docked over the ground, stopped in time.
+            case 250 -> {
+                c.sendCommand("tick freeze");
+                c.sendCommand("time set noon");
+                c.sendCommand("execute in minecraft:overworld run tp @s 10 209 -13 0 24");
+            }
+            case 300 -> server.execute(() -> {
+                var p = server.getPlayerList().getPlayer(mc.player.getUUID());
+                var dart = dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.DART);
+                var left = dart.place(new dev.primordia.core.voyage.ship.ShipLayout.Placed("docking_collar", 3, 2, 3)).withPaint(0xE8E4DA, 0xD8942E);
+                var a = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, server.overworld(), new net.minecraft.core.BlockPos(18, 200, 0), left);
+                var b = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, server.overworld(), new net.minecraft.core.BlockPos(2, 200, 3), left.withPaint(0x5A6C84, 0x35B8A6));
+                b.setYRot(180);
+                b.yRotO = 180;
+                dev.primordia.neoforge.voyage.Docking.forTestsShow(a, b);
+            });
+            case 345 -> shot(mc, "room-6-docked");
+            case 355 -> {
+                c.sendCommand("tick unfreeze");
+                server.execute(() -> dev.primordia.neoforge.voyage.Interiors.forTestsRoom(server.getPlayerList().getPlayer(mc.player.getUUID()), 1, ship));
+            }
             default -> {}
         }
+    }
+
+    /** What the windows of a ship show, by name: from the cockpit or a cabin, over a planet at a time of day or in the Deep, and the ship's heading. */
+    private record View(String name, boolean cabin, boolean deep, long time, float yaw, double warp, float rain) {}
+
+    private static final java.util.List<View> VIEWS = java.util.List.of(
+            new View("deep", false, true, 0, 0, 0, 0), new View("deep-turned", false, true, 0, 60, 0, 0), new View("deep-cabin", true, true, 0, 0, 0, 0), new View("warp", false, true, 0, 0, 0.8, 0),
+            new View("day", false, false, 100, -90, 0, 0), new View("day-turned", false, false, 100, -30, 0, 0), new View("day-cabin", true, false, 1500, 180, 0, 0),
+            new View("rain", false, false, 6000, 0, 0, 1), new View("night", false, false, 17000, -90, 0, 0), new View("night-turned", false, false, 17000, 0, 0, 0));
+    /** Where the ship is in the Deep in these pictures: before a planet. */
+    private static volatile net.minecraft.world.phys.Vec3 shotAt = net.minecraft.world.phys.Vec3.ZERO;
+
+    private static void views(Minecraft mc, net.minecraft.server.MinecraftServer server, net.minecraft.client.multiplayer.ClientPacketListener c,
+                              dev.primordia.core.voyage.ship.ShipLayout ship, java.util.function.BiConsumer<int[], double[]> look) {
+        int t = tick - 400, n = Math.floorDiv(t, 30);
+        if (t == -10) server.execute(() -> {
+            var home = dev.primordia.neoforge.voyage.Galaxies.galaxy(server).home();
+            var bodies = dev.primordia.neoforge.voyage.space.Deep.bodies(server, home);
+            var b = bodies.stream().filter(x -> x.planet()).findFirst().orElseThrow();
+            shotAt = new net.minecraft.world.phys.Vec3(b.x() - b.radius(), b.y() - b.radius() * 0.3, b.z() - b.radius() * 4);
+            dev.primordia.neoforge.voyage.space.Deep.show(server.getPlayerList().getPlayer(mc.player.getUUID()), home);
+        });
+        if (t < 0) return;
+        if (n >= VIEWS.size()) {
+            mc.stop();
+            return;
+        }
+        View v = VIEWS.get(n);
+        var at = v.deep ? shotAt : new net.minecraft.world.phys.Vec3(0, 150, 0);
+        RideClient.ride(new dev.primordia.neoforge.voyage.VoyagePayloads.Ride(net.minecraft.world.level.Level.OVERWORLD.location(), at.x, at.y, at.z, v.yaw, 1,
+                (v.deep ? dev.primordia.neoforge.voyage.VoyagePayloads.Ride.SPACE : 0) | dev.primordia.neoforge.voyage.VoyagePayloads.Ride.PILOT, 0, 0, 0, v.rain, 0, v.time,
+                net.minecraft.world.level.dimension.BuiltinDimensionTypes.OVERWORLD_EFFECTS, 0x78A7FF, 0xC0D8FF));
+        DeepClient.devWarp(v.warp > 0 ? new double[]{0, 0, 1} : null, v.warp, "");
+        if (t % 30 == 0) {
+            look.accept(v.cabin ? new int[]{1, 1, 4} : new int[]{2, 1, 6}, v.cabin ? new double[]{4.4, 1, 3.4, 78, 2} : new double[]{4.3, 1, 1.3, 16, v.deep ? 2 : -9});
+            var posts = dev.primordia.core.voyage.ship.Rooms.of(ship).posts();
+            var k = dev.primordia.core.voyage.ship.Rooms.corner(1);
+            var p = posts.helm();
+            RideCrew.seen(new dev.primordia.neoforge.voyage.VoyagePayloads.Crew(java.util.List.of(new dev.primordia.neoforge.voyage.VoyagePayloads.Mate(java.util.UUID.nameUUIDFromBytes("mate".getBytes()), "Friend",
+                    k.x() + p.x(), k.y() + p.y(), k.z() + p.z(), p.yaw(), 0.8f, java.util.Optional.of(wearing("mammoth_tusks", "mammoth_pelt", "mammoth_pillars"))))));
+        }
+        if (t % 30 == 25) shot(mc, "view-" + (n + 1) + "-" + v.name);
     }
 
     static void colony(Minecraft mc, net.minecraft.client.multiplayer.ClientPacketListener c) {

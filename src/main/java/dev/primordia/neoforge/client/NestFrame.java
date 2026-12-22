@@ -86,6 +86,11 @@ final class NestFrame {
         return new Tidepool.Rect(f.right() - 10 - MAKE_HOME_W, f.y() + 17, MAKE_HOME_W, MAKE_HOME_H);
     }
 
+    /** What Make Home does, under the mouse: the same words on every tab. */
+    static void makeHomeTip(GuiGraphics g, Font font, int mouseX, int mouseY, int width, int height) {
+        T.tooltip(g, font, List.of(Tidepool.tr("nest.make_home"), Tidepool.tr("nest.make_home.tip"), Tidepool.tr("nest.make_home.tip2")), mouseX, mouseY, width, height);
+    }
+
     /** The panel, title plate, tabs and (on your home) the home marker. The Make Home button is a widget. */
     static void draw(GuiGraphics g, Font font, Tidepool.Rect f, String owner, int selected, boolean home, int mouseX, int mouseY) {
         Theme F = frameTheme();

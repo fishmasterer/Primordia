@@ -29,6 +29,7 @@ public final class Stages {
     public static void register() {
         Transitions.register();
         Lineage.register();
+        TeamStages.register();
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p) loggedIn(p);
         });
@@ -136,7 +137,7 @@ public final class Stages {
         StageFlow.Result r = StageFlow.complete(stage, progress(p).completed());
         apply(p, r);
         if (r.finished()) {
-            dev.primordia.neoforge.util.Notify.event(p, "creature", Component.literal(StageFlow.completionLine(stage, r)).withStyle(ChatFormatting.GREEN));
+            dev.primordia.neoforge.util.Notify.event(p, "creature", TeamStages.completionLine(p, stage).orElseGet(() -> Component.literal(StageFlow.completionLine(stage, r))).withStyle(ChatFormatting.GREEN));
             p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.STAGE_ADVANCE.get(), SoundSource.PLAYERS, 1.0f, 1.2f);
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new dev.primordia.api.event.PlayerProgressEvent.StageCompleted(p, stage, r.current()));
         }
