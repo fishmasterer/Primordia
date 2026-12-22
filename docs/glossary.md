@@ -201,6 +201,9 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Home Cluster | Your home star and its two nearest neighbours, where the story planets are | home system, sector |
 | Tide pool, sandbar (Selke), arch, catch ledge (Loft) | What stands round the Waymark on those two planets: water and dry spots to beach Undertow on, and cover from Highwing's dive with a ledge below the edge for whoever is thrown off | lagoon, platform |
 | Generated planet | A planet of an ordinary star, made from the star's number when someone first lands. Read from orbit before that. Has no Waymark | random planet, procedural planet |
+| People (of a planet) | The one species that lives in camps or cities on a generated planet, read from orbit as camp fires or city lights (names are placeholders) | natives, aliens, NPCs |
+| Locked world | A generated planet whose sun stands still over it: always dusk, always night or never dark | tidally locked |
+| Giant's moon | A generated planet that circles a giant, which fills part of its sky | gas giant moon |
 | Lair | Where an apex lives and is fought: a wide ring in the Overworld, a ribcage in the Nether, a spot the Survey Lens points to on a generated planet | den, boss arena |
 | Seen, charted | A seen star is in range of one your team has been to: dim, with no name. A charted one your team has hopped to; the first pilot there is credited to everyone | discovered, explored, scanned |
 | The Deep | The space ships fly in, between the planets and round every star | space dimension, void, outer space |

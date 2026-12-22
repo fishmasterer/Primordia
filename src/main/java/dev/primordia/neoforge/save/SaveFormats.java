@@ -387,9 +387,17 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
-    /** World data {@code primordia_runtime_planets} (RuntimePlanetData): the recipe of every planet made while the server ran. */
+    /**
+     * World data {@code primordia_runtime_planets} (RuntimePlanetData): the recipe of every planet made while the server ran.
+     * v2 (planet character): a recipe may carry {@code character} (who lives there, its day, sky, weather and life's
+     * grade). A v1 recipe has none and reads as {@code PlanetCharacter.none}; with {@code upgradeSavedPlanets} on it
+     * is dealt people, day, sky and weather the next time it opens (never hazards, land or finds). The step changes
+     * nothing on disk: the version is there so that a release from before characters warns before it saves a v2 file
+     * and drops them.
+     */
     public static final Migrations<CompoundTag> RUNTIME_PLANETS = Versioned.nbt("runtime_planets")
             .step(0, Versioned.introduced())
+            .step(1, Versioned.introduced())
             .build();
 
     /** World data {@code primordia_robbery} (Robbery). */

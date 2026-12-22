@@ -1,11 +1,14 @@
 package dev.primordia.neoforge.voyage;
 
 import com.mojang.logging.LogUtils;
+import dev.primordia.core.galaxy.PlanetCharacter;
+import dev.primordia.core.galaxy.PlanetCharacters;
 import dev.primordia.core.galaxy.PlanetId;
 import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.StarPlanets;
 import dev.primordia.core.voyage.Planet;
+import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.util.ServerScoped;
 import dev.primordia.neoforge.voyage.space.Grounds;
@@ -20,9 +23,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ChunkPos;
 import org.slf4j.Logger;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -51,6 +57,59 @@ public final class Landings {
                 Landings.prepare(server, star);
             }
         });
+        RuntimePlanets.upgradeWith(Landings::upgrade);
+    }
+
+    // ---- planets kept from before they had a character ---------------------------------------------------------
+
+    /** How near a claim, a colony or a changed chunk no people of an upgraded planet settle, in blocks. */
+    static final int CLEAR_OF_WORK = 64;
+
+    /**
+     * The character a kept planet from before characters is given as it opens: what its star deals it today, fitted
+     * to its ground ({@link PlanetCharacters#upgrade}), less any place within {@link #CLEAR_OF_WORK} blocks of
+     * someone's claim, colony or changed chunk, so nothing anyone made moves. Empty while the star's planets are
+     * still being rolled (asked for now, so the next opening has them) or with {@code upgradeSavedPlanets} off.
+     */
+    static Optional<PlanetRecipe> upgrade(MinecraftServer server, PlanetRecipe saved) {
+        if (!PrimordiaConfig.get(PrimordiaConfig.UPGRADE_SAVED_PLANETS)) return Optional.empty();
+        OptionalInt star = StarPlanets.star(saved.id());
+        if (star.isEmpty()) return Optional.empty();
+        CompletableFuture<List<PlanetRecipe>> rolled = prepare(server, star.getAsInt());
+        if (!rolled.isDone()) return Optional.empty();
+        Optional<PlanetRecipe> fresh = rolled.join().stream().filter(r -> r.id().equals(saved.id())).findFirst();
+        if (fresh.isEmpty()) return Optional.empty();
+        PlanetCharacter c = PlanetCharacters.upgrade(saved, fresh.get().character());
+        if (c.people().isPresent()) {
+            Set<Long> claimed = RuntimePlanets.claimed(server, saved.id());
+            List<int[]> colonies = Voyage.Data.get(server).allOutposts().stream().filter(o -> o.planet().equals(saved.id().dimension()))
+                    .map(o -> new int[]{o.x(), o.z()}).toList();
+            List<ChunkPos> near = new ArrayList<>();
+            for (PlanetCharacter.Place p : c.people().get().places()) near.addAll(chunksNear(p));
+            long started = System.nanoTime();
+            Set<ChunkPos> changed = RuntimePlanets.changedWhileClosed(server, saved.id(), near);
+            LOG.info("Planet {}: read {} chunks near its people's places in {} ms, {} changed", saved.id().dimension(), near.size(),
+                    (System.nanoTime() - started) / 1_000_000, changed.size());
+            c = PlanetCharacters.without(c, p -> {
+                int reach = p.size() + CLEAR_OF_WORK;
+                for (ChunkPos pos : chunksNear(p)) if (claimed.contains(pos.toLong()) || changed.contains(pos)) return false;
+                return colonies.stream().noneMatch(o -> Math.hypot(o[0] - p.x(), o[1] - p.z()) <= reach);
+            });
+        }
+        return Optional.of(saved.withCharacter(c));
+    }
+
+    /** The chunks that come within {@link #CLEAR_OF_WORK} blocks of a place. */
+    private static List<ChunkPos> chunksNear(PlanetCharacter.Place p) {
+        int reach = p.size() + CLEAR_OF_WORK;
+        List<ChunkPos> out = new ArrayList<>();
+        for (int cx = (p.x() - reach) >> 4; cx <= (p.x() + reach) >> 4; cx++)
+            for (int cz = (p.z() - reach) >> 4; cz <= (p.z() + reach) >> 4; cz++) {
+                // The chunk's nearest point to the middle of the place.
+                int nx = Math.max(cx << 4, Math.min(p.x(), (cx << 4) + 15)), nz = Math.max(cz << 4, Math.min(p.z(), (cz << 4) + 15));
+                if (Math.hypot(nx - p.x(), nz - p.z()) <= reach) out.add(new ChunkPos(cx, cz));
+            }
+        return out;
     }
 
     private static final Logger LOG = LogUtils.getLogger();
@@ -62,10 +121,22 @@ public final class Landings {
     public static CompletableFuture<List<PlanetRecipe>> prepare(MinecraftServer server, int star) {
         Optional<Star> s = Galaxies.galaxy(server).star(star);
         if (s.isEmpty() || s.get().planets().isEmpty()) return CompletableFuture.completedFuture(List.of());
-        return rolls.get().computeIfAbsent(star, k -> CompletableFuture.supplyAsync(() -> StarPlanets.roll(s.get()), Util.backgroundExecutor()).exceptionally(e -> {
+        PlanetCharacters.Deal deal = deal(server, s.get());
+        return rolls.get().computeIfAbsent(star, k -> CompletableFuture.supplyAsync(() -> StarPlanets.roll(s.get(), deal), Util.backgroundExecutor()).exceptionally(e -> {
             LOG.error("Primordia could not roll the planets of star {}", star, e);
             return List.of();
         }));
+    }
+
+    /**
+     * How the server's settings deal a star's planets. An empire's starting stars get no people of their own: by its
+     * starting stars, not whoever holds the star now, so a planet is the same whenever it is first read.
+     */
+    static PlanetCharacters.Deal deal(MinecraftServer server, Star star) {
+        boolean empire = Galaxies.galaxy(server).gloam(star)
+                || EmpireRealms.realms(server).values().stream().anyMatch(r -> r.stars().contains(star.address()));
+        double share = PrimordiaConfig.get(PrimordiaConfig.PLANET_PEOPLES) ? PrimordiaConfig.get(PrimordiaConfig.PEOPLE_SHARE) : 0;
+        return new PlanetCharacters.Deal(empire, share, PrimordiaConfig.get(PrimordiaConfig.PLANET_HAZARDS));
     }
 
     /** A generated planet by its id, kept or not. Waits for its star's planets if they aren't rolled. Empty for any other id. */
@@ -132,7 +203,12 @@ public final class Landings {
     static CompoundTag scan(ServerPlayer p) {
         CompoundTag out = new CompoundTag();
         int at = Galaxies.at(p).address();
-        for (PlanetRecipe r : prepare(p.server, at).getNow(List.of())) read(p, RuntimePlanets.recipe(p.server, r.id().dimension()).orElse(r), out);
+        for (PlanetRecipe r : prepare(p.server, at).getNow(List.of())) {
+            PlanetRecipe shown = RuntimePlanets.recipe(p.server, r.id().dimension()).orElse(r);
+            read(p, shown, out);
+            // Read from orbit, a people's camp fires or city lights are seen: the star is marked on everyone's map.
+            if (shown.character().tech().peopled()) Galaxies.Data.get(p.server).sawPeople(at);
+        }
         for (String id : Voyage.Data.get(p.server).planetsOf(p.getUUID())) if (!out.contains(id)) RuntimePlanets.recipe(p.server, id).ifPresent(r -> read(p, r, out));
         return out;
     }
@@ -159,6 +235,9 @@ public final class Landings {
         t.putInt("Land", colour(top.isEmpty() ? r.palette().surface() : top));
         t.putInt("Low", r.fluid().equals("minecraft:air") ? colour(r.palette().rock()) : colour(r.fluid()));
         t.putDouble("Cover", cover);
+        ListTag traits = new ListTag();
+        for (String line : dev.primordia.core.galaxy.PlanetTraits.lines(r)) traits.add(StringTag.valueOf(line));
+        t.put("Traits", traits);
         return t;
     }
 

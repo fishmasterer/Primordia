@@ -29,6 +29,11 @@ public final class RuntimePlanetData extends WorldStore<List<PlanetRecipe>> {
         update(list -> WorldCodecs.plus(list, recipe));
     }
 
+    /** Puts a kept planet's recipe in place of the one saved: only ever to add what it lacked, never to change its ground. */
+    void replace(PlanetRecipe recipe) {
+        update(list -> list.stream().map(r -> r.id().equals(recipe.id()) ? recipe : r).toList());
+    }
+
     void remove(PlanetId id) {
         if (find(id).isPresent()) update(list -> list.stream().filter(r -> !r.id().equals(id)).toList());
     }
