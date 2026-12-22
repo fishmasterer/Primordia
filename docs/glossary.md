@@ -137,6 +137,11 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Dry dock | What builds a ship at the Launch Pad, one module at a time, from the chests beside it | builder, assembler, queue |
 | First ship | The guide in the Shipyard that teaches it, one thing to do at a time | tutorial, onboarding |
 | What do you want? | The Shipyard's row of goals: Faster, Tougher, More cargo, Farther, More crew, Fight | upgrades tab, presets |
+| Overview | The Shipyard's screen, looking at the whole ship from outside | editor view, build menu |
+| Walk mode | Building the ship on the pad in first person, hovering round it | first-person mode, build mode, fly mode |
+| The plan | What the Shipyard or Walk mode would change on a ship, before Build. One for each ship, shared by all who may rebuild it. Not a Ship Plan | draft, blueprint, pending changes |
+| Dark yard | The dark backdrop with a grid that Walk mode draws round the ship, on the builder's game only | void, studio, hangar view |
+| Section | Modules of a ship painted their own way | zone, region |
 | Ship Plan | The item that holds a ship's design, to keep, give away or build from | blueprint, schematic |
 | Hangar | The ships you own that aren't out in the world | garage, fleet |
 | Maker; Line | Who builds a kind of ship module (Exchange, Ascendancy, Choir, Tessellate, Gloam), and the modules they build | brand, manufacturer, faction parts |
@@ -208,6 +213,9 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | People (of a planet) | The one species that lives in camps or cities on a generated planet, read from orbit as camp fires or city lights (names are placeholders) | natives, aliens, NPCs |
 | Locked world | A generated planet whose sun stands still over it: always dusk, always night or never dark | tidally locked |
 | Giant's moon | A generated planet that circles a giant, which fills part of its sky | gas giant moon |
+| Find | Something left on a generated planet for players to come upon: standing stones, a crashed ship, an observatory and fifteen more. One to three on a planet; a scan from orbit counts them as **signals**. Each player takes their own **share** of its chest. Code calls them sites | site, ruin, point of interest |
+| Lamp pillar | The find whose cold lamp, lit with a fire, shows a team the planet's other finds for a day | beacon (that is the Waymark's banned word) |
+| Champion (of a ring) | The creature a fighting ring wakes when a team steps in; beating it pays everyone in the ring | guardian (that is the Keeper's), boss |
 | Lair | Where an apex lives and is fought: a wide ring in the Overworld, a ribcage in the Nether, a spot the Survey Lens points to on a generated planet | den, boss arena |
 | Seen, charted | A seen star is in range of one your team has been to: dim, with no name. A charted one your team has hopped to; the first pilot there is credited to everyone | discovered, explored, scanned |
 | The Deep | The space ships fly in, between the planets and round every star | space dimension, void, outer space |
@@ -222,6 +230,9 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Empire | One of about 25 rival spacefaring peoples. The nearest four (the Vashti Exchange, the Korrund Ascendancy, the Lumen Choir, the Tessellate) run Trade Posts; each holds stars and has a standing with your town (names are placeholders) | faction, alien race |
 | Envoy | The empire's person at a Trade Post; you trade, give gifts and ask for alliance, war or peace through them | ambassador, trader, merchant |
 | Temperament | What an empire is like (Trader, Warlike, Devout, Builder, Scholar, Warden, Minstrel, Envoy): what warms it, what offends it and how soon it fights | trait, personality |
+| Quirk | What an empire is on top of its temperament: Stingy, Generous or Accident-prone, or none (name is a placeholder) | trait |
+| Arms; strength | An empire's arms are the level of its ships and turrets, 1 to 5; its strength (stars, arms and allies) settles every fight nobody watches | power, level |
+| Developed world | A star an empire has settled and then built up; a fresh one is a raw colony until it does, and a won raid leaves it raw again | |
 | Hail | To speak to an empire from your ship at a star it holds; also the screen that opens, there and at an envoy. An empire can hail you too: it waits on the HUD until you answer | call, contact |
 | First words | What your town says the first time it speaks to an empire: friendly, proud or plain. Chosen once for each empire | greeting, tone |
 | First contact | The first time anyone of your town speaks to an empire; it is written down with who did | discovery |

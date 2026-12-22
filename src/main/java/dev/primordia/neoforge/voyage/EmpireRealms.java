@@ -110,6 +110,7 @@ public final class EmpireRealms {
     static void register() {
         Talks.register();
         Standing.register();
+        EmpireMinds.register();
         Temperament.REGISTRY.validator((id, t, all, problem) -> t.likes().keySet().forEach(f -> {
             if (dev.primordia.core.voyage.Philosophy.byId(f).isEmpty()) problem.accept("unknown philosophy " + f);
         }));
@@ -222,6 +223,11 @@ public final class EmpireRealms {
         for (Town t : TownSavedData.get(server).all())
             for (String planet : Voyage.Data.get(server).outposts(t.id()).keySet())
                 Planets.get(planet).ifPresent(p -> colony.accept(Galaxies.galaxy(server).role(p.starRole()).address(), t.id()));
+    }
+
+    /** Every colony of every town, by its star's address. */
+    static void colonies(MinecraftServer server, BiConsumer<Integer, UUID> colony) {
+        territory.colonies(server, colony);
     }
 
     /** The stars towns hold: bought, given or ceded ones, and those no empire holds where a town has the most colonies. */
@@ -354,6 +360,13 @@ public final class EmpireRealms {
         final Map<String, Long> marks = new TreeMap<>();
         /** Town id to the stars empires have told it of. */
         final Map<String, Set<Integer>> told = new TreeMap<>();
+        /** Empires with minds ({@link EmpireMinds}): stars settled and not yet developed, what one empire remembers of another
+         *  (keyed {@link dev.primordia.core.voyage.mind.EmpireTurns#mind}), treasuries, means and raids under way. */
+        final Set<Integer> raw = new java.util.TreeSet<>();
+        final Map<String, dev.primordia.core.faction.Memories.Bond> minds = new TreeMap<>();
+        final Map<String, Long> treasury = new TreeMap<>();
+        final Map<String, dev.primordia.core.voyage.mind.Means> means = new TreeMap<>();
+        final List<dev.primordia.core.voyage.mind.EmpireTurns.Raid> raids = new ArrayList<>();
 
         public static Data get(MinecraftServer server) {
             return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -417,24 +430,7 @@ public final class EmpireRealms {
             tag.put("Raided", longs(raided));
             tag.put("Boards", b);
             CompoundTag h = new CompoundTag(), cl = new CompoundTag(), tl = new CompoundTag();
-            bonds.forEach((k, bond) -> {
-                CompoundTag e = new CompoundTag();
-                if (bond.fit != null) e.putInt("Fit", bond.fit);
-                if (bond.synced != null) e.putInt("Synced", bond.synced);
-                if (!bond.asked.isEmpty()) e.putLongArray("Asked", bond.asked.stream().mapToLong(Long::longValue).toArray());
-                ListTag rows = new ListTag();
-                for (var m : bond.memories.values()) {
-                    CompoundTag r = new CompoundTag();
-                    r.putString("Kind", m.kind());
-                    r.putDouble("Value", m.value());
-                    r.putLong("Day", m.day());
-                    r.putInt("Times", m.times());
-                    if (!m.by().isEmpty()) r.putString("By", m.by());
-                    rows.add(r);
-                }
-                e.put("Rows", rows);
-                h.put(k, e);
-            });
+            bonds.forEach((k, bond) -> h.put(k, writeBond(bond)));
             calls.forEach((k, v) -> {
                 ListTag list = new ListTag();
                 for (var x : v) {
@@ -454,7 +450,69 @@ public final class EmpireRealms {
             if (!cl.isEmpty()) tag.put("Calls", cl);
             if (!marks.isEmpty()) tag.put("Marks", longs(marks));
             if (!tl.isEmpty()) tag.put("Told", tl);
+            // Empires with minds (v4), each only when there is something.
+            if (!raw.isEmpty()) tag.putIntArray("Raw", raw.stream().mapToInt(Integer::intValue).toArray());
+            CompoundTag mi = new CompoundTag(), me = new CompoundTag();
+            minds.forEach((k, bond) -> mi.put(k, writeBond(bond)));
+            means.forEach((k, m) -> {
+                CompoundTag e = new CompoundTag();
+                e.putString("Quirk", m.quirk().id);
+                e.putInt("Arms", m.arms());
+                e.putInt("Fighters", m.fighters());
+                e.putInt("Bombers", m.bombers());
+                e.putInt("TurretDamage", m.turretDamage());
+                e.putInt("TurretHealth", m.turretHealth());
+                e.putDouble("Travel", m.travel());
+                e.putInt("SueSum", m.sueSum());
+                e.putDouble("SueChance", m.sueChance());
+                me.put(k, e);
+            });
+            ListTag ra = new ListTag();
+            for (var r : raids) {
+                CompoundTag e = new CompoundTag();
+                e.putString("Raider", r.raider());
+                e.putString("Victim", r.victim());
+                e.putInt("Star", r.star());
+                e.putLong("Day", r.day());
+                ra.add(e);
+            }
+            if (!mi.isEmpty()) tag.put("Minds", mi);
+            if (!treasury.isEmpty()) tag.put("Treasury", longs(treasury));
+            if (!me.isEmpty()) tag.put("Means", me);
+            if (!ra.isEmpty()) tag.put("Raids", ra);
             return Versioned.stamp(tag, SaveFormats.REALMS);
+        }
+
+        /** What one side remembers of another: its memories, and for a town's bond the fit, the last meter written and the demands. */
+        private static CompoundTag writeBond(dev.primordia.core.faction.Memories.Bond bond) {
+            CompoundTag e = new CompoundTag();
+            if (bond.fit != null) e.putInt("Fit", bond.fit);
+            if (bond.synced != null) e.putInt("Synced", bond.synced);
+            if (!bond.asked.isEmpty()) e.putLongArray("Asked", bond.asked.stream().mapToLong(Long::longValue).toArray());
+            ListTag rows = new ListTag();
+            for (var m : bond.memories.values()) {
+                CompoundTag r = new CompoundTag();
+                r.putString("Kind", m.kind());
+                r.putDouble("Value", m.value());
+                r.putLong("Day", m.day());
+                r.putInt("Times", m.times());
+                if (!m.by().isEmpty()) r.putString("By", m.by());
+                rows.add(r);
+            }
+            e.put("Rows", rows);
+            return e;
+        }
+
+        private static dev.primordia.core.faction.Memories.Bond readBond(CompoundTag e) {
+            var bond = new dev.primordia.core.faction.Memories.Bond();
+            if (e.contains("Fit")) bond.fit = e.getInt("Fit");
+            if (e.contains("Synced")) bond.synced = e.getInt("Synced");
+            for (long day : e.getLongArray("Asked")) bond.asked.add(day);
+            for (Tag t : e.getList("Rows", Tag.TAG_COMPOUND)) {
+                CompoundTag r = (CompoundTag) t;
+                bond.memories.put(r.getString("Kind"), new dev.primordia.core.faction.Memory(r.getString("Kind"), r.getDouble("Value"), r.getLong("Day"), r.getInt("Times"), r.getString("By")));
+            }
+            return bond;
         }
 
         private static void longs(CompoundTag t, Map<String, Long> into) {
@@ -488,18 +546,7 @@ public final class EmpireRealms {
             longs(tag.getCompound("ShipLost"), d.shipLost);
             longs(tag.getCompound("Raided"), d.raided);
             CompoundTag h = tag.getCompound("Memories"), cl = tag.getCompound("Calls"), tl = tag.getCompound("Told");
-            for (String k : h.getAllKeys()) {
-                CompoundTag e = h.getCompound(k);
-                var bond = new dev.primordia.core.faction.Memories.Bond();
-                if (e.contains("Fit")) bond.fit = e.getInt("Fit");
-                if (e.contains("Synced")) bond.synced = e.getInt("Synced");
-                for (long day : e.getLongArray("Asked")) bond.asked.add(day);
-                for (Tag t : e.getList("Rows", Tag.TAG_COMPOUND)) {
-                    CompoundTag r = (CompoundTag) t;
-                    bond.memories.put(r.getString("Kind"), new dev.primordia.core.faction.Memory(r.getString("Kind"), r.getDouble("Value"), r.getLong("Day"), r.getInt("Times"), r.getString("By")));
-                }
-                d.bonds.put(k, bond);
-            }
+            for (String k : h.getAllKeys()) d.bonds.put(k, readBond(h.getCompound(k)));
             for (String k : cl.getAllKeys()) {
                 List<dev.primordia.core.voyage.talk.Calls.Call> list = new ArrayList<>();
                 for (Tag t : cl.getList(k, Tag.TAG_COMPOUND)) {
@@ -510,6 +557,20 @@ public final class EmpireRealms {
                 d.calls.put(k, list);
             }
             longs(tag.getCompound("Marks"), d.marks);
+            for (int a : tag.getIntArray("Raw")) d.raw.add(a);
+            CompoundTag mi = tag.getCompound("Minds"), me = tag.getCompound("Means");
+            for (String k : mi.getAllKeys()) d.minds.put(k, readBond(mi.getCompound(k)));
+            longs(tag.getCompound("Treasury"), d.treasury);
+            for (String k : me.getAllKeys()) {
+                CompoundTag e = me.getCompound(k);
+                d.means.put(k, new dev.primordia.core.voyage.mind.Means(dev.primordia.core.voyage.mind.Quirk.byId(e.getString("Quirk")).orElse(dev.primordia.core.voyage.mind.Quirk.NONE),
+                        e.getInt("Arms"), e.getInt("Fighters"), e.getInt("Bombers"), e.getInt("TurretDamage"), e.getInt("TurretHealth"), e.getDouble("Travel"),
+                        e.getInt("SueSum"), e.getDouble("SueChance")));
+            }
+            for (Tag t : tag.getList("Raids", Tag.TAG_COMPOUND)) {
+                CompoundTag e = (CompoundTag) t;
+                d.raids.add(new dev.primordia.core.voyage.mind.EmpireTurns.Raid(e.getString("Raider"), e.getString("Victim"), e.getInt("Star"), e.getLong("Day")));
+            }
             for (String k : tl.getAllKeys()) {
                 Set<Integer> stars = new java.util.TreeSet<>();
                 for (int a : tl.getIntArray(k)) stars.add(a);
@@ -525,6 +586,13 @@ public final class EmpireRealms {
             Map<String, Object> kept = new TreeMap<>();
             bonds.forEach((k, b) -> kept.put(k, b.fit + "/" + b.synced + "/" + b.asked + "/" + b.memories));
             return kept + " " + waits + " " + marks + " " + told;
+        }
+
+        /** Everything kept of empires with minds, in one line, to compare before and after a restart. */
+        public String forTestsMinds() {
+            Map<String, Object> kept = new TreeMap<>();
+            minds.forEach((k, b) -> kept.put(k, b.memories));
+            return raw + " " + kept + " " + treasury + " " + means + " " + raids;
         }
 
         /** Written out and read back, as a server restart would. */
