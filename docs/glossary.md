@@ -90,6 +90,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Parry | A brace begun just as a white hit lands: no damage, and the creature is left open | counter, perfect block |
 | Stamina | What Evade runs on; shown as a bar during a fight | energy, endurance |
 | Winded | Out of stamina: no Evade for a second and a half | exhausted, tired |
+| Place | Where a companion stands around a boss, set by its fighting word: Bruiser in front, Striker at the side, Runner circling, Flier behind, Shooter at range; a Healer far out | position, formation, role |
 | Outfit | The four Hide pieces (Headdress, Mantle, Kilt, Wraps), worn in the armour slots by you, your kin or a companion | clothes, costume, gear |
 | Bead | Threaded on an outfit piece at a Smithing Table: Fang (Prowess), Feather (Charisma) or Seed (Gathering), grade I to III | charm, trim, gem |
 | Prowess, Charisma, Gathering | An outfit's three stats, in points; each point is 2.5% | luck, perk |

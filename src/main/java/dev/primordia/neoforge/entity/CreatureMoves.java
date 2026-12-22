@@ -250,6 +250,17 @@ final class CreatureMoves {
         ((ServerLevel) c.level()).sendParticles(ParticleTypes.CLOUD, c.getX(), c.getY() + 0.1, c.getZ(), 8, 0.25, 0.05, 0.25, 0.02);
     }
 
+    /** A pack creature's answer to a wind-up: the player's own sidestep ({@code dir} is level and one long). */
+    void sidestep(dev.primordia.core.companion.EvadeRules.Step step, Vec3 dir, int untouchable) {
+        double v = dev.primordia.core.companion.EvadeRules.stepSpeed(step.blocks, step.lift, c.onGround());
+        c.getNavigation().stop();
+        c.setDeltaMovement(dir.x * v, step.lift, dir.z * v);
+        c.hurtMarked = true;
+        dodgeUntil = c.level().getGameTime() + untouchable;
+        c.playSound(PrimordiaSounds.HIT_SWIPE.get(), 0.7f, 1.6f);
+        ((ServerLevel) c.level()).sendParticles(ParticleTypes.CLOUD, c.getX(), c.getY() + 0.1, c.getZ(), 8, 0.25, 0.05, 0.25, 0.02);
+    }
+
     /** True for a moment after a dash: hits from mobs and players miss. */
     boolean isDodging() { return c.level().getGameTime() < dodgeUntil; }
 

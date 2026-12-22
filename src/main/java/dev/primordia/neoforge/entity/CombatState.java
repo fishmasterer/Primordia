@@ -50,6 +50,9 @@ final class CombatState {
     /** Spent or stunned: hits do {@link MoveRules#OPEN_MULTIPLIER}x. */
     boolean open() { return MoveRules.open(phase); }
 
+    /** Ticks left of the phase it is in. */
+    int ticksLeft() { return left; }
+
     /** The yaw the strike was aimed along (valid from the aim lock on). */
     float lockedYaw() { return lockedYaw; }
 
@@ -133,6 +136,7 @@ final class CombatState {
         tempo = MoveRules.Tempo.of(c.rank(), c.isTame(), c.groupOwner().isPresent());
         set(Phase.TELL, MoveRules.duration(k, Phase.TELL, tempo, PrimordiaConfig.get(PrimordiaConfig.RELAXED_FIGHTS)));
         c.getNavigation().stop();
+        if (tempo != MoveRules.Tempo.TAME) PackFight.windUp(c);
         if (tempo != MoveRules.Tempo.TAME && aimedAt instanceof net.minecraft.server.level.ServerPlayer p)
             dev.primordia.neoforge.progress.Prompts.windUp(p, MoveRules.shape(k).blockable());
         dev.primordia.neoforge.voice.Voices.say(c, k.weight == MoveRules.Weight.LIGHT

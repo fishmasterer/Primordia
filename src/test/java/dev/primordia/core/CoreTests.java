@@ -25,6 +25,10 @@ import dev.primordia.core.companion.EvadeRules.Build;
 import dev.primordia.core.companion.EvadeRules.Result;
 import dev.primordia.core.companion.EvadeRules.Step;
 import dev.primordia.core.companion.MoveRules.Kind;
+import dev.primordia.core.companion.PackAnswers;
+import dev.primordia.core.companion.PackAnswers.Answer;
+import dev.primordia.core.companion.PackPlaces;
+import dev.primordia.core.companion.PackPlaces.Place;
 import dev.primordia.core.part.PartSlot;
 import dev.primordia.core.part.StatCalculator;
 import dev.primordia.core.part.Stats;
@@ -138,6 +142,8 @@ public final class CoreTests {
         moveRules();
         evadeRules();
         evadeOnAController();
+        packAnswers();
+        packPlaces();
         partMovesAndSides();
         stagger();
         recovery();
@@ -1233,6 +1239,61 @@ public final class CoreTests {
                 && Step.SIDESTEP.untouchable == 6 && Step.HEAVY.blocks == 2);
         check("a hop clears stomps and sweeps, not bites", EvadeRules.hopClears(Kind.STOMP) && EvadeRules.hopClears(Kind.GORE_SWEEP)
                 && EvadeRules.hopClears(Kind.TAIL_SLAM) && !EvadeRules.hopClears(Kind.SNAP) && !EvadeRules.hopClears(Kind.CHARGE));
+    }
+
+    // ---- the pack in a fight: answers to wind-ups, places around a boss ------------------------------------
+
+    static void packAnswers() {
+        Build plain = Build.PLAIN;
+        Build fast = new Build(Step.DASH, false, false, false, false, false, false, false);
+        Build stout = new Build(Step.HEAVY, false, false, false, true, false, false, false);
+        Build shell = new Build(Step.SIDESTEP, true, true, true, false, false, false, false);
+        check("a bystander walks out of a wide move", PackAnswers.answer(Kind.GORE_SWEEP, false, true, shell, false) == Answer.STEP_OUT);
+        check("but not out of a bite meant for another", PackAnswers.answer(Kind.SNAP, false, true, plain, true) == Answer.NONE);
+        check("and not when it isn't in it", PackAnswers.answer(Kind.STOMP, false, false, plain, true) == Answer.NONE);
+        check("fast legs sidestep, red or white", PackAnswers.answer(Kind.STOMP, true, true, fast, true) == Answer.SIDESTEP
+                && PackAnswers.answer(Kind.SNAP, true, true, fast, true) == Answer.SIDESTEP);
+        check("shells and stout legs brace a white hit", PackAnswers.answer(Kind.CRUNCH, true, true, shell, true) == Answer.BRACE
+                && PackAnswers.answer(Kind.CRUNCH, true, true, stout, true) == Answer.BRACE);
+        check("and walk out of a red one", PackAnswers.answer(Kind.STOMP, true, true, shell, true) == Answer.STEP_OUT
+                && PackAnswers.answer(Kind.CHARGE, true, true, stout, true) == Answer.STEP_OUT);
+        check("any other body backs away", PackAnswers.answer(Kind.CRUNCH, true, true, plain, true) == Answer.BACK_AWAY);
+        check("not again too soon", PackAnswers.answer(Kind.CRUNCH, true, true, shell, false) == Answer.NONE);
+        check("every 8 s, 6 from Trusted, 4 at Devoted", PackAnswers.every(dev.primordia.core.companion.Bond.Tier.WARY) == 160
+                && PackAnswers.every(dev.primordia.core.companion.Bond.Tier.FAMILIAR) == 160 && PackAnswers.every(dev.primordia.core.companion.Bond.Tier.TRUSTED) == 120
+                && PackAnswers.every(dev.primordia.core.companion.Bond.Tier.LOYAL) == 120 && PackAnswers.every(dev.primordia.core.companion.Bond.Tier.DEVOTED) == 80);
+        boolean out = true, near = true;
+        for (Kind k : Kind.values()) {
+            if (!dev.primordia.core.companion.MoveRules.wide(k)) continue;
+            for (int yaw = 0; yaw < 360; yaw += 30) for (int a = 0; a < 360; a += 20) for (double d = 0; d < 5; d += 0.7) {
+                double x = Math.cos(Math.toRadians(a)) * d, z = Math.sin(Math.toRadians(a)) * d;
+                if (!PackAnswers.inside(k, yaw, x, z, 0.8, 0.5)) continue;
+                double[] to = PackAnswers.wayOut(k, yaw, x, z, 0.8, 0.5);
+                out &= !PackAnswers.inside(k, yaw, to[0], to[1], 0.8, 0.5);
+                near &= Math.hypot(to[0] - x, to[1] - z) <= 0.8 + 0.5 + dev.primordia.core.companion.MoveRules.shape(k).reach() + 3;
+            }
+        }
+        check("the way out is always out", out);
+        check("and never far", near);
+        check("a hop stays over a stomp", PackAnswers.untouchable(Step.HOP, Kind.STOMP) > PackAnswers.untouchable(Step.HOP, Kind.SNAP));
+    }
+
+    static void packPlaces() {
+        check("each fighting word has its place", PackPlaces.of(dev.primordia.core.companion.Might.Word.BRUISER, false) == Place.FRONT
+                && PackPlaces.of(dev.primordia.core.companion.Might.Word.STRIKER, false) == Place.FLANK
+                && PackPlaces.of(dev.primordia.core.companion.Might.Word.RUNNER, false) == Place.CIRCLE
+                && PackPlaces.of(dev.primordia.core.companion.Might.Word.FLIER, false) == Place.BEHIND
+                && PackPlaces.of(dev.primordia.core.companion.Might.Word.SHOOTER, false) == Place.RANGE);
+        check("a Healer stays out whatever its body", PackPlaces.of(dev.primordia.core.companion.Might.Word.BRUISER, true) == Place.FAR);
+        double[] f = PackPlaces.front(0, 8, 2);
+        check("in front is on the owner's side", Math.abs(f[0]) < 1e-9 && Math.abs(f[1] - 2) < 1e-9);
+        double[] b = PackPlaces.behind(0, 5);
+        check("behind is behind", Math.abs(b[0]) < 1e-9 && Math.abs(b[1] + 5) < 1e-9);
+        double[] c = PackPlaces.circle(0, 5, 5, true);
+        check("a circle keeps its distance", Math.abs(Math.hypot(c[0], c[1]) - 5) < 1e-9 && Math.abs(PackPlaces.apart(0, 5, c[0], c[1]) - PackPlaces.CIRCLE_STEP) < 1e-6);
+        double[] s = PackPlaces.shooter(0, -8, 0, 2, 8);
+        check("a Shooter goes round behind the Bruiser, a little to one side", s != null
+                && Math.abs(PackPlaces.apart(0, 2, s[0], s[1]) - PackPlaces.SHOOTER_OFF) < 1e-6 && PackPlaces.shooter(3, 8, 0, 2, 8) == null);
     }
 
     /** On foot the left bumper is Evade; in a ship's crew seat it still steps the tool belt. */
