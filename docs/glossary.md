@@ -215,6 +215,9 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Purse | The credits a player has | wallet, account, bank |
 | Town fund | The credits a town has. Anyone pays in, the leader and stewards spend | treasury, vault, wealth (that is Civilization's) |
 | Job | Work an empire or your home town offers a pilot, for credits and standing. It waits until it is done | quest, mission, favour |
+| Hunt; clue | A job that names no star: the empire gives clues (a distance from a landmark, a star's kind, which world out) and you work out on the galaxy map where they lead | riddle, puzzle, treasure map |
+| Landmark | A star a clue is measured from: the centre, a black hole, a young star, a blue or red giant | beacon, waypoint |
+| Lost Cargo; Ship's Log | What a hunt brings back: from a sealed case on a planet, or from a drifting ship in the Deep. Sealed to the town that hunts it | quest item, loot |
 | Trade pact | An agreement that an empire pays a tenth more, and after 30 lots sells a star | treaty |
 | Embassy | Bought with credits; raises your standing with an empire by one a day | consulate |
 | War party | The group an empire you are at war with sends to meet you on a planet where it has a post | raid, squad |
