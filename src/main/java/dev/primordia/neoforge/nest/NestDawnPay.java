@@ -48,8 +48,8 @@ public final class NestDawnPay {
         Map<UUID, List<GlobalPos>> dawned = new LinkedHashMap<>();
         for (var e : ledger.nests().entrySet()) {
             ServerLevel level = server.getLevel(e.getKey().dimension());
-            if (level == null || !e.getValue().form().equals("nest")) continue;
-            if (dawn(server, level, e.getKey(), e.getValue())) dawned.computeIfAbsent(e.getValue().owner(), k -> new ArrayList<>()).add(e.getKey());
+            if (level == null) continue;
+            if (e.getValue().form().equals("camp") ? campDawn(server, level, e.getKey()) : dawn(server, level, e.getKey(), e.getValue())) dawned.computeIfAbsent(e.getValue().owner(), k -> new ArrayList<>()).add(e.getKey());
         }
         dawned.forEach((owner, nests) -> settle(server, server.getPlayerList().getPlayer(owner), nests));
     }
@@ -98,6 +98,21 @@ public final class NestDawnPay {
         return days > 0;
     }
 
+    /** Dawn at a camp: its tribe has its own day and meals, so only its Scout's lead is the Nest's. True on a new day. */
+    private static boolean campDawn(MinecraftServer server, ServerLevel level, GlobalPos at) {
+        NestYard yard = NestLedger.yard(server, at);
+        long day = NestWork.mealDay(level.getDayTime());
+        if (yard.mealDay == day) return false;
+        boolean first = yard.mealDay == NestYard.NO_MEAL_YET || day < yard.mealDay;
+        yard.mealDay = day;
+        if (first) return false;
+        if (NestScouts.campPips(server, at) > 0) {
+            if (level.isLoaded(at.pos()) && level.getBlockEntity(at.pos()) instanceof NestBlockEntity here) NestScouts.lookRound(level, here);
+            NestScouts.dawn(yard, at);
+        }
+        return true;
+    }
+
     /** The residents that were fed and have a role, with their pips at it. */
     static List<NestDawn.Worker> workers(NestYard yard, List<Resident> living) {
         List<NestDawn.Worker> out = new ArrayList<>();
@@ -139,7 +154,11 @@ public final class NestDawnPay {
     /** After an owner's Nests are paid: outposts' Haulers carry home, then the tally becomes "this morning" and the owner hears. */
     private static void settle(MinecraftServer server, ServerPlayer p, List<GlobalPos> nests) {
         GlobalPos home = p == null || p.getData(Primordia.HOME).isEmpty() ? null : p.getData(Primordia.HOME).get(0);
-        if (home != null && NestLedger.has(server, home)) for (GlobalPos at : nests) if (!at.equals(home)) carryHome(server, at, home);
+        if (!nests.isEmpty()) {
+            var ledger = NestLedger.get(server).nests();
+            java.util.UUID owner = ledger.get(nests.get(0)).owner();
+            for (GlobalPos at : nests) goodsTo(server, owner, at, home).ifPresent(to -> carryHome(server, at, to));
+        }
         List<Component> parts = new ArrayList<>();
         List<GlobalPos> order = new ArrayList<>(nests);
         order.sort(java.util.Comparator.comparing(at -> !at.equals(home)));
@@ -160,7 +179,20 @@ public final class NestDawnPay {
         Notify.news(p, all);
     }
 
-    /** An outpost's fed Haulers carry goods to the home Nest in the same world, as much as they can and it has room for. */
+    /**
+     * Where the goods of the Nest at {@code from} go: the owner's camp in that world, whose stores and town they are then
+     * for, else the home Nest. Nowhere from either of those.
+     */
+    static java.util.Optional<GlobalPos> goodsTo(MinecraftServer server, UUID owner, GlobalPos from, @org.jetbrains.annotations.Nullable GlobalPos home) {
+        var nests = NestLedger.get(server).nests();
+        var camp = nests.entrySet().stream().filter(e -> e.getValue().owner().equals(owner) && e.getValue().form().equals("camp") && e.getKey().dimension().equals(from.dimension()))
+                .map(Map.Entry::getKey).min(java.util.Comparator.comparingDouble(g -> g.pos().distSqr(from.pos())));
+        if (nests.get(from) == null || nests.get(from).form().equals("camp")) return java.util.Optional.empty();
+        if (camp.isPresent()) return camp;
+        return java.util.Optional.ofNullable(home).filter(h -> !h.equals(from) && nests.containsKey(h));
+    }
+
+    /** An outpost's fed Haulers carry goods to the home Nest or camp in the same world, as much as they can and it has room for. */
     static int carryHome(MinecraftServer server, GlobalPos from, GlobalPos home) {
         NestLedger.Entry entry = NestLedger.get(server).nests().get(from);
         if (entry == null || !from.dimension().equals(home.dimension())) return 0;

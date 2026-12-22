@@ -40,9 +40,10 @@ public final class JobTests {
     }
 
     static void catalogue() {
-        check("the five tribe jobs keep their ids, in default order, then the healer, miner and crier",
+        check("the five tribe jobs keep their ids, in default order, then the healer, miner, crier, hauler and scout",
                 JobCatalogue.tribeIds().equals(List.of(Roles.GATHERER, Roles.HUNTER, Roles.BUILDER, Roles.GUARD, Roles.TRADER,
-                        JobCatalogue.HEALER, JobCatalogue.MINER, JobCatalogue.CRIER)));
+                        JobCatalogue.HEALER, JobCatalogue.MINER, JobCatalogue.CRIER, JobCatalogue.HAULER, JobCatalogue.SCOUT)));
+        check("a new job never changes a living member's talent", RoleSkills.TALENTS.size() == 8 && RoleSkills.JOBS.subList(0, 8).equals(RoleSkills.TALENTS));
         check("the five old tribe jobs count as themselves off-screen", List.of(Roles.GATHERER, Roles.HUNTER, Roles.BUILDER, Roles.GUARD, Roles.TRADER)
                 .stream().allMatch(r -> JobCatalogue.simRole(JobCatalogue.BUILTIN, r).equals(r)));
         check("off-screen a miner earns as a builder and a crier is idle",
@@ -55,8 +56,8 @@ public final class JobTests {
                 JobCatalogue.simRole(JobCatalogue.BUILTIN, JobCatalogue.HEALER).equals(Roles.IDLE)
                         && !new RoleAssignment.Unlocks(Diet.HERBIVORE, 0, 0).unlocked(JobCatalogue.HEALER)
                         && new RoleAssignment.Unlocks(Diet.HERBIVORE, Map.of("mender", 1)).unlocked(JobCatalogue.HEALER));
-        check("the hauler is a creature job and counts as a gatherer off-screen",
-                !JobCatalogue.BUILTIN.get(JobCatalogue.HAULER).tribe()
+        check("the hauler is a tribe job too and counts as a gatherer off-screen",
+                JobCatalogue.BUILTIN.get(JobCatalogue.HAULER).tribe()
                         && JobCatalogue.simRole(JobCatalogue.BUILTIN, JobCatalogue.HAULER).equals(Roles.GATHERER));
         check("unknown jobs count as idle", JobCatalogue.simRole(JobCatalogue.BUILTIN, "dancer").equals(Roles.IDLE));
         check("the skill weights come from the job list", RoleSkills.DEFAULTS.keySet().equals(java.util.Set.copyOf(JobCatalogue.tribeIds()))
@@ -90,7 +91,7 @@ public final class JobTests {
                 !none.unlocked(Roles.HUNTER) && !none.unlocked(Roles.GUARD) && !none.unlocked(Roles.TRADER)
                         && all.unlocked(Roles.HUNTER) && all.unlocked(Roles.GUARD) && all.unlocked(Roles.TRADER));
         check("omnivores hunt", new RoleAssignment.Unlocks(Diet.OMNIVORE, 0, 0).unlocked(Roles.HUNTER));
-        check("the hauler is no tribe seat", !all.unlocked(JobCatalogue.HAULER));
+        check("the hauler and scout need no hut", none.unlocked(JobCatalogue.HAULER) && none.unlocked(JobCatalogue.SCOUT));
         check("locked rows say how to unlock them", none.hint(Roles.GUARD).equals("Build a Watch Post")
                 && none.hint(Roles.TRADER).equals("Build a Larder") && none.hint(Roles.HUNTER).equals("Needs a meat-eating tribe")
                 && none.hint(Roles.GATHERER).isEmpty());
@@ -223,6 +224,16 @@ public final class JobTests {
                 && locked.values().stream().mapToInt(Integer::intValue).sum() == 8);
         var tiny = dev.primordia.core.job.AutoCounts.targets(new dev.primordia.core.job.AutoCounts.Needs(1, 4, 2, true, Diet.HERBIVORE), u, Map.of(), java.util.Set.of());
         check("a lone member feeds the tribe", tiny.get(Roles.GATHERER) == 1);
+        var big = dev.primordia.core.job.AutoCounts.targets(new dev.primordia.core.job.AutoCounts.Needs(10, 4, 0, false, Diet.HERBIVORE), u, Map.of(), java.util.Set.of());
+        check("a big fed tribe spares a hauler and a scout", big.get(JobCatalogue.HAULER) == 1 && big.get(JobCatalogue.SCOUT) == 1
+                && big.values().stream().mapToInt(Integer::intValue).sum() == 10);
+        check("a hungry one spares neither", hungry.get(JobCatalogue.HAULER) == 0 && hungry.get(JobCatalogue.SCOUT) == 0);
+        var order = new dev.primordia.core.tribe.TribeWork(new java.util.UUID(1, 1), Map.of(), null, List.of(), "");
+        check("an untouched job order saves as before", order.savedJobOrder().equals(RoleSkills.TALENTS) && order.withJobOrder(order.savedJobOrder()).equals(order));
+        var moved = order.movedJob(JobCatalogue.HAULER, -1);
+        check("a moved one saves and loads whole", moved.withJobOrder(moved.savedJobOrder()).equals(moved) && !moved.equals(order));
+        var held = new RoleAssignment.Unlocks(Diet.HERBIVORE, Map.of(), java.util.Set.of(Roles.GUARD));
+        check("a role brought from the Nest is open without its hut", held.unlocked(Roles.GUARD) && !held.unlocked(JobCatalogue.HEALER));
         check("food days", dev.primordia.core.job.AutoCounts.foodDays(60, 5, 6) == 2.0);
     }
 

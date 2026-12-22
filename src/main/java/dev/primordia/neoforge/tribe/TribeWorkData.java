@@ -84,7 +84,7 @@ public final class TribeWorkData extends SavedData {
             });
             c.put("Pins", pins);
             ListTag jobOrder = new ListTag();
-            for (String j : w.jobOrder()) jobOrder.add(net.minecraft.nbt.StringTag.valueOf(j));
+            for (String j : w.savedJobOrder()) jobOrder.add(net.minecraft.nbt.StringTag.valueOf(j));
             c.put("JobOrder", jobOrder);
             list.add(c);
         }

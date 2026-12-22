@@ -107,6 +107,16 @@ public record TribeWork(UUID tribe, Map<String, Integer> targets, TribeOrder ord
         return new TribeWork(tribe, targets, order, huts, startTool, auto, locked, p, jobOrder);
     }
 
+    /**
+     * The job order as saved: without the Hauler and Scout while they stand last, where loading puts them anyway. So a
+     * tribe that never moved them saves as it did before they were tribe jobs.
+     */
+    public List<String> savedJobOrder() {
+        List<String> last = List.of(JobCatalogue.HAULER, JobCatalogue.SCOUT);
+        int cut = jobOrder.size() - last.size();
+        return cut > 0 && jobOrder.subList(cut, jobOrder.size()).equals(last) ? jobOrder.subList(0, cut) : jobOrder;
+    }
+
     public TribeWork withJobOrder(List<String> o) {
         return new TribeWork(tribe, targets, order, huts, startTool, auto, locked, pins, o);
     }

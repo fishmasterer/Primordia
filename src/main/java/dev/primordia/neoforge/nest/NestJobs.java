@@ -165,13 +165,20 @@ public final class NestJobs {
 
     /**
      * Every two seconds at an owned, loaded Nest: roles for anyone new, a late meal for whoever missed the dawn's
-     * ({@link NestDawnPay}), and now and then a look at the land. A camp's item store empties into its Totem's stores.
+     * ({@link NestDawnPay}), and now and then a look at the land. A camp's item store empties into its
+     * town's chests or its Totem's stores.
      */
     public static void tick(ServerLevel level, NestBlockEntity nest) {
         if (nest.owner() == null) return;
         NestYard yard = nest.yard();
         if (nest.isCamp()) {
-            if (!yard.store().isEmpty() && level.getBlockEntity(nest.getBlockPos().above()) instanceof Container totem) empty(yard.store(), List.of(totem));
+            if (!yard.store().isEmpty() && level.getBlockEntity(nest.getBlockPos().above()) instanceof Container totem) {
+                // What outposts sent: into the nearest Town Chest once the tribe has a town, else the Totem's stores.
+                List<Container> into = new ArrayList<>(dev.primordia.neoforge.tribe.TownJobs.chestOf(level, nest.getBlockPos()).stream().toList());
+                into.add(totem);
+                empty(yard.store(), into);
+            }
+            if (level.getGameTime() % LOOK_TICKS < 40) NestScouts.lookRound(level, nest);
             return;
         }
         credit(level, nest, yard);
