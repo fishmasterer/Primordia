@@ -1331,8 +1331,11 @@ public final class DevShots {
         if (t == 350) shot(mc, "parts-7-surprise");
         if (t == 352) { s.forTestsLook(dev.primordia.core.genome.SpineEdits.Shape.CHEST, null); s.forTestsSilhouette(true); }
         if (t == 380) shot(mc, "parts-8-outline");
-        if (t == 382) s.forTestsSilhouette(false);
-        if (t == 390) done(mc);
+        if (t == 382) { s.forTestsSilhouette(false); s.forTestsWear("primordia:kit_home_woolly"); }
+        if (t == 410) shot(mc, "parts-9-home-body-woolly");
+        if (t == 412) s.forTestsWear("primordia:kit_home_runner");
+        if (t == 440) shot(mc, "parts-10-home-body-runner");
+        if (t == 450) done(mc);
     }
 
     /** {@code -Pshots=first}: the First ship guide played step by step, then each goal's list on a Dart. */

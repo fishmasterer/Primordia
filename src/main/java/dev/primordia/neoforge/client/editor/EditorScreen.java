@@ -709,7 +709,7 @@ public class EditorScreen extends Screen {
 
     /** Whether the player may place this part now: unlocked, and in the Swim Editor also reached by growth. */
     private boolean usable(PartDefinition def) {
-        if (!ClientState.unlocked().contains(def.id())) return false;
+        if (!ClientState.unlocked().contains(def.id()) && !dev.primordia.core.part.HomeBodies.isHome(def.id())) return false;
         return !swimEditor() || dev.primordia.core.tidepool.SwimParts.usable(def.id(),
                 dev.primordia.core.tidepool.TidePoolRules.step(ClientState.spawnling.growth()), ClientState.unlocked());
     }
@@ -718,6 +718,14 @@ public class EditorScreen extends Screen {
     public void forTestsList(dev.primordia.core.part.PartCategories.Category c) {
         category = c;
         listScroll[0] = 0;
+        rebuildWidgets();
+    }
+
+    /** Development screenshots: wearing a home body (null: the classic one), nothing selected. */
+    public void forTestsWear(String kitId) {
+        showHints = false;
+        selectBody();
+        draft = dev.primordia.core.part.HomeBodies.wear(draft, kitId, PartDataLoader.INSTANCE);
         rebuildWidgets();
     }
 
@@ -750,6 +758,7 @@ public class EditorScreen extends Screen {
     private List<PartDefinition> allParts() {
         List<PartDefinition> list = new ArrayList<>(PartDataLoader.INSTANCE.all().values());
         if (swimEditor()) list.removeIf(d -> !dev.primordia.core.tidepool.SwimParts.isSwimPart(d.id()));
+        list.removeIf(d -> dev.primordia.core.part.HomeBodies.isHome(d.id())); // worn from the Body row, not added as a part
         list.sort(Comparator.comparing((PartDefinition d) -> d.slot().ordinal()).thenComparing(PartDefinition::id));
         return list;
     }
@@ -1174,6 +1183,18 @@ public class EditorScreen extends Screen {
         addRenderableWidget(new ValueSlider(x, r + ROW, w, 14, Tidepool.tr("editor.thickness"), GenomeEdits.MIN_RADIUS, GenomeEdits.MAX_RADIUS,
                 draft.maxRadius(), v -> String.format(Locale.ROOT, "%.2f", v),
                 v -> draft = GenomeEdits.reshape(draft, draft.spineLength(), v)));
+        // A sculpted body to wear (HomeBodies), stepped through with the arrows; "Classic" is the body built from the spine.
+        if (!swimEditor()) {
+            String worn = dev.primordia.core.part.HomeBodies.worn(draft);
+            String bodyName = worn == null ? Tidepool.tr("editor.home_body.classic")
+                    : Tidepool.tr("editor.home_body", capitalised(worn.substring(worn.indexOf("kit_home_") + 9)),
+                    Tidepool.tr("editor.home_body.kind." + dev.primordia.core.wild.WildDesigns.kindOf(worn)));
+            addRenderableWidget(tb(Component.literal("<"), b -> wearBody(-1)).bounds(x, r + 2 * ROW, 14, 14).build());
+            addRenderableWidget(tb(Component.literal(Tidepool.fit(font, bodyName, w - 40)), b -> wearBody(1)).bounds(x + 16, r + 2 * ROW, w - 32, 14)
+                    .tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.home_body.tip")))).build());
+            addRenderableWidget(tb(Component.literal(">"), b -> wearBody(1)).bounds(x + w - 14, r + 2 * ROW, 14, 14).build());
+            r += ROW;
+        }
         // Ready outlines for the back: one heavy mass and thin ends read best (see SpineEdits.Shape).
         var shapeNow = dev.primordia.core.genome.SpineEdits.shapeOf(draft);
         var shapeNext = dev.primordia.core.genome.SpineEdits.nextShape(draft);
@@ -1221,6 +1242,19 @@ public class EditorScreen extends Screen {
     }
 
     private int swatchCols = 3;
+
+    /** Puts on the next (or last) sculpted home body, or back to the classic built one, as one undo step. */
+    private void wearBody(int step) {
+        Genome g = dev.primordia.core.part.HomeBodies.wear(draft, dev.primordia.core.part.HomeBodies.next(draft, step), PartDataLoader.INSTANCE);
+        if (g.equals(draft)) return;
+        history.record(draft);
+        pressSnapshot = null; // recorded here, so the click doesn't record it again
+        draft = g;
+        selected = -1;
+        mood.react(dev.primordia.core.anim.EditorMood.Cue.ADDED);
+        ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PLACE.get(), 1.0f);
+        rebuildWidgets();
+    }
 
     private PartPlacement current() {
         return draft.parts().get(selected);
@@ -2497,6 +2531,10 @@ public class EditorScreen extends Screen {
         String key = "part." + ns + "." + path;
         if (net.minecraft.client.resources.language.I18n.exists(key)) return net.minecraft.client.resources.language.I18n.get(key);
         String s = (path.startsWith("kit_") ? path.substring(4) + " body" : path).replace('_', ' ');
+        return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1);
+    }
+
+    private static String capitalised(String s) {
         return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1);
     }
 
