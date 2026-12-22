@@ -337,11 +337,11 @@ public final class ShipyardTests {
 
     static void costs() {
         ShipLayout plated = DART.with(ShipPart.PLATING);
-        check("a refit costs the modules added", ShipCost.refit(DART, plated).equals(new ShipCost.Change(Map.of("minecraft:iron_ingot", 10), Map.of())));
-        check("and gives them back in full when they come off", ShipCost.refit(plated, DART).equals(new ShipCost.Change(Map.of(), Map.of("minecraft:iron_ingot", 10))));
+        check("a refit costs the modules added", ShipCost.refit(DART, plated).equals(new ShipCost.Change(Map.of("minecraft:iron_ingot", 10), Map.of(), Map.of())));
+        check("and gives them back in full when they come off", ShipCost.refit(plated, DART).equals(new ShipCost.Change(Map.of(), Map.of("minecraft:iron_ingot", 10), Map.of())));
         Placed p = plated.modules().stream().filter(m -> m.id().equals("plating")).findFirst().orElseThrow();
         ShipLayout moved = plated.remove(p).place(new Placed("plating", 2, 2, 4));
-        ShipCost.Change free = new ShipCost.Change(Map.of(), Map.of());
+        ShipCost.Change free = new ShipCost.Change(Map.of(), Map.of(), Map.of());
         check("moving a module, a name and paint are free", ShipCost.refit(plated, moved.withName("New").withPaint(1, 2)).equals(free));
         check("a tool on the belt is paid for too", ShipCost.refit(DART, DART.with(ShipPart.SURVEY_SCANNER)).pay().equals(ShipPart.SURVEY_SCANNER.cost));
         check("the Ward shield is paid for once", ShipCost.refit(DART, DART.with(ShipPart.WARD_SHIELD)).pay().equals(ShipPart.WARD_SHIELD.cost));
@@ -359,6 +359,30 @@ public final class ShipyardTests {
             at = to;
         }
         check("two hundred refits and home again make and lose nothing", purse.values().stream().allMatch(n -> n == 0));
+
+        // Wrecked, made again at half price and refitted, over and over: nobody ever has more back than they put in.
+        purse.clear();
+        ShipRecord r = ShipRecord.fresh(new UUID(1, 1), DART);
+        ShipCost.of(DART).forEach((k, n) -> purse.merge(k, -n, Integer::sum));
+        boolean never = true;
+        for (int i = 0; i < 2000; i++) {
+            if (rnd.nextInt(4) == 0) {
+                ShipCost.rebuild(r.design()).forEach((k, n) -> purse.merge(k, -n, Integer::sum));
+                r = r.wreck().withBody(new UUID(2, i));
+            } else {
+                ShipLayout to = rnd.nextInt(3) == 0 ? ShipLayout.empty("Stripped") : ShipLayout.from(old.get(rnd.nextInt(old.size())));
+                ShipCost.Change c = ShipCost.refit(r.design(), to, r.owed());
+                c.pay().forEach((k, n) -> purse.merge(k, -n, Integer::sum));
+                c.back().forEach((k, n) -> purse.merge(k, n, Integer::sum));
+                r = r.withDesign(to).withOwed(c.owed());
+            }
+            never &= purse.values().stream().allMatch(n -> n <= 0);
+        }
+        check("wrecking and rebuilding never makes items", never);
+        ShipRecord again = ShipRecord.fresh(new UUID(1, 1), plated).wreck().withBody(new UUID(2, 2));
+        check("a rebuilt ship gives back only what was paid for it", ShipCost.refit(plated, ShipLayout.empty("x"), again.owed()).back().equals(ShipCost.rebuild(plated)));
+        check("what is added after that comes back in full", ShipCost.refit(plated.with(ShipPart.SURVEY_SCANNER), ShipLayout.empty("x"), again.owed()).back().entrySet().stream()
+                .allMatch(e -> e.getValue() == ShipCost.rebuild(plated).getOrDefault(e.getKey(), 0) + ShipPart.SURVEY_SCANNER.cost.getOrDefault(e.getKey(), 0)));
     }
 
     // ---- building ---------------------------------------------------------------------------------------------

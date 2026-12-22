@@ -204,6 +204,15 @@ public final class ShipyardGameTests {
             }
             fallen.forEach(net.minecraft.world.entity.Entity::discard);
             y.p.getInventory().clearContent();
+            // A ship made again at half price owes the other half, and a save keeps count of it.
+            Voyage.Data d = Voyage.Data.get(y.p.server);
+            var rec = d.ship(y.p.getUUID()).orElseThrow();
+            d.putShip(rec.withOwed(cost));
+            Voyage.Data read = Voyage.Data.FACTORY.deserializer().apply(d.save(new net.minecraft.nbt.CompoundTag(), y.level.registryAccess()), y.level.registryAccess());
+            helper.assertTrue(read.ship(y.p.getUUID()).orElseThrow().owed().equals(cost), "What it owes is saved");
+            TownGameTests.give(y.p, cost);
+            helper.assertTrue(y.refit(to) && y.refit(dart) && y.p.getInventory().isEmpty(), "What it owes is not given back");
+            helper.assertTrue(d.ship(y.p.getUUID()).orElseThrow().owed().isEmpty(), "And is then settled");
             y.p.setGameMode(GameType.CREATIVE);
             helper.assertTrue(y.refit(to) && y.refit(dart) && y.p.getInventory().isEmpty(), "In creative nothing is taken and nothing is given");
         } finally {

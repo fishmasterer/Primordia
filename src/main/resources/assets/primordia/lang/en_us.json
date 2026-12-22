@@ -3361,6 +3361,8 @@
   "primordia.ui.voyage.editor.free": "Nothing to pay.",
   "primordia.ui.voyage.editor.cost": "Costs",
   "primordia.ui.voyage.editor.back": "Back",
+  "primordia.ui.voyage.editor.no_back": "Nothing to pay, nothing back.",
+  "primordia.ui.voyage.editor.owed": "This ship was rebuilt for half, so the half you didn't pay isn't given back.",
   "primordia.ui.voyage.editor.check": "Flight check",
   "primordia.ui.voyage.editor.fix": "Fix it",
   "primordia.ui.voyage.editor.fix.tip": "Turn the ship to the first thing wrong, or open the list where the missing module is.",

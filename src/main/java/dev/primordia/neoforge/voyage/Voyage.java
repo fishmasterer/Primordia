@@ -427,7 +427,7 @@ public final class Voyage {
         if (rec.isEmpty()) return;
         FlightCheck.Aboard aboard = findBody(p.server, rec.get()).map(Voyage::aboard).orElse(FlightCheck.Aboard.NOTHING);
         dev.primordia.neoforge.network.Net.send(p, new VoyagePayloads.ShipEditor(pos, rec.get().design().encode(),
-                java.util.List.copyOf(found(p)), rec.get().energy(), new VoyagePayloads.Aboard(aboard.crew(), aboard.stacks(), aboard.creatures())));
+                java.util.List.copyOf(found(p)), rec.get().energy(), new VoyagePayloads.Aboard(aboard.crew(), aboard.stacks(), aboard.creatures()), rec.get().owed()));
     }
 
     /** Who and what a refit must keep room for. */
@@ -477,7 +477,7 @@ public final class Voyage {
             Notify.bar(p, Notify.Tone.DANGER, "voyage.editor.riders_aboard", stats.seats());
             return false;
         }
-        ShipCost.Change change = ShipCost.refit(from, to);
+        ShipCost.Change change = ShipCost.refit(from, to, rec.get().owed());
         if (!p.getAbilities().instabuild) {
             if (!pay(p, change.pay())) {
                 Notify.chat(p, Notify.Tone.NOTE, "voyage.pad.needs", to.name(), describe(change.pay()));
@@ -485,7 +485,7 @@ public final class Voyage {
             }
             give(p, change.back());
         }
-        d.putShip(rec.get().withDesign(to));
+        d.putShip(rec.get().withDesign(to).withOwed(change.owed()));
         body.get().refit(to);
         recharge(p);
         for (ShipPart tool : to.belt())
@@ -992,6 +992,11 @@ public final class Voyage {
                 ListTag creatures = new ListTag();
                 for (Specimens.Specimen s : specimens(r.owner())) creatures.add(s.write());
                 if (!creatures.isEmpty()) e.put("Specimens", creatures);
+                if (!r.owed().isEmpty()) {
+                    CompoundTag owed = new CompoundTag();
+                    r.owed().forEach(owed::putInt);
+                    e.put("Owed", owed);
+                }
                 e.putString("Design", r.design().encode());
                 list.add(e);
             }
@@ -1019,10 +1024,12 @@ public final class Voyage {
                 d.pads.put(UUID.fromString(k), new Site(e.getString("Dim"), BlockPos.of(e.getLong("Pos"))));
             }
             for (Tag t : tag.getList("Ships", Tag.TAG_COMPOUND)) {
-                CompoundTag e = (CompoundTag) t;
+                CompoundTag e = (CompoundTag) t, owes = e.getCompound("Owed");
+                Map<String, Integer> owed = new LinkedHashMap<>();
+                for (String item : owes.getAllKeys()) owed.put(item, owes.getInt(item));
                 d.ships.put(e.getUUID("Owner"), new ShipRecord(e.getUUID("Owner"),
                         e.getInt("Generation"), e.hasUUID("Body") ? e.getUUID("Body") : null, e.getBoolean("Wrecked"), e.getInt("Energy"),
-                        ShipLayout.decode(e.getString("Design")).orElseGet(() -> ShipLayout.starter(Hull.DART)), e.getInt("Charge")));
+                        ShipLayout.decode(e.getString("Design")).orElseGet(() -> ShipLayout.starter(Hull.DART)), e.getInt("Charge"), owed));
                 for (Tag s : e.getList("Specimens", Tag.TAG_COMPOUND))
                     d.specimens.computeIfAbsent(e.getUUID("Owner"), k -> new java.util.ArrayList<>()).add(Specimens.Specimen.read((CompoundTag) s));
             }

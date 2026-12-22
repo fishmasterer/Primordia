@@ -64,14 +64,16 @@ public final class VoyagePayloads {
 
     /**
      * Server → client: open the Shipyard at a pad, with the pilot's ship ({@code ShipLayout.encode}), what they have found
-     * (the unlocks of modules and tools), the energy in the tank, and who and what is aboard.
+     * (the unlocks of modules and tools), the energy in the tank, who and what is aboard, and what the ship owes ({@code ShipRecord.owed}).
      */
-    public record ShipEditor(net.minecraft.core.BlockPos pos, String design, java.util.List<String> found, int fuel, Aboard aboard) implements CustomPacketPayload {
+    public record ShipEditor(net.minecraft.core.BlockPos pos, String design, java.util.List<String> found, int fuel, Aboard aboard,
+                             java.util.Map<String, Integer> owed) implements CustomPacketPayload {
         public static final Type<ShipEditor> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_editor"));
         public static final StreamCodec<ByteBuf, ShipEditor> STREAM_CODEC = StreamCodec.composite(
                 net.minecraft.core.BlockPos.STREAM_CODEC, ShipEditor::pos, ByteBufCodecs.stringUtf8(dev.primordia.core.voyage.ship.ShipLayout.MAX_CODE * 2), ShipEditor::design,
                 ByteBufCodecs.stringUtf8(64).apply(ByteBufCodecs.list(64)), ShipEditor::found, ByteBufCodecs.VAR_INT, ShipEditor::fuel,
-                Aboard.STREAM_CODEC, ShipEditor::aboard, ShipEditor::new);
+                Aboard.STREAM_CODEC, ShipEditor::aboard,
+                ByteBufCodecs.map(java.util.HashMap::new, ByteBufCodecs.stringUtf8(256), ByteBufCodecs.VAR_INT), ShipEditor::owed, ShipEditor::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }

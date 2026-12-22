@@ -602,7 +602,7 @@ public final class DevShots {
             }
             case 40 -> mc.setScreen(new ShipEditorScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(
                     net.minecraft.core.BlockPos.ZERO, dart.encode(), java.util.List.of("outpost", "ring2"), 3,
-                    new dev.primordia.neoforge.voyage.VoyagePayloads.Aboard(1, 4, 0))));
+                    new dev.primordia.neoforge.voyage.VoyagePayloads.Aboard(1, 4, 0), java.util.Map.of())));
             case 45 -> { if (mc.screen instanceof ShipEditorScreen s) s.devShow(built, "ENGINES", null, 0, 0, 0); }
             case 75 -> shot(mc, "shipyard-1-build");
             case 80 -> { if (mc.screen instanceof ShipEditorScreen s) s.devShow(built, "ENGINES", "ember_engine", 4, 1, 1); }

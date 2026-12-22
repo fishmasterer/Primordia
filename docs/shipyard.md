@@ -58,6 +58,8 @@ drops nothing.
 `ShipCost.refit(saved, wanted)` nets the two ships item by item: you pay for what is added and get back, in full, what is
 taken off. The server works it out from the layout it saved, never from the client. Paint, the name and moving modules
 are free. A wrecked ship is made again for half its worth, as before.
+Its record then keeps the half nobody paid (`ShipRecord.owed`), and modules that come off settle that before anything is
+given back. Without it, wrecking and stripping a ship over and over would make items.
 
 ## Adding a module
 

@@ -91,6 +91,8 @@ public class ShipEditorScreen extends Screen {
     private final ShipLayout from;
     private final Set<String> found;
     private final FlightCheck.Aboard aboard;
+    /** Held back from what comes off, since the ship was made again at half price. */
+    private final Map<String, Integer> owed;
     private ShipLayout design;
     private String nameValue;
     private Group group = Group.COCKPITS;
@@ -155,6 +157,7 @@ public class ShipEditorScreen extends Screen {
         this.nameValue = from.name();
         this.found = new HashSet<>(msg.found());
         this.aboard = new FlightCheck.Aboard(msg.aboard().crew(), msg.aboard().stacks(), msg.aboard().creatures());
+        this.owed = msg.owed();
     }
 
     private static TidepoolButton.Builder tb(String text, Button.OnPress onPress) {
@@ -661,7 +664,7 @@ public class ShipEditorScreen extends Screen {
         var p = Minecraft.getInstance().player;
         if (p == null) return false;
         if (p.getAbilities().instabuild) return true;
-        for (var e : ShipCost.refit(from, current()).pay().entrySet()) if (Vehicles.count(p, e.getKey()) < e.getValue()) return false;
+        for (var e : ShipCost.refit(from, current(), owed).pay().entrySet()) if (Vehicles.count(p, e.getKey()) < e.getValue()) return false;
         return true;
     }
 
@@ -1069,13 +1072,13 @@ public class ShipEditorScreen extends Screen {
         if (mouseX >= prevX0 && mouseX < prevX1 && mouseY >= y - 1 && mouseY < y + 9) pendingTip = Tidepool.tr("voyage.editor.power.tip");
 
         y += 10;
-        ShipCost.Change c = ShipCost.refit(from, current());
+        ShipCost.Change c = ShipCost.refit(from, current(), owed);
         var p = Minecraft.getInstance().player;
         boolean free = p != null && p.getAbilities().instabuild;
         List<String> says = new ArrayList<>();
         int x = prevX0;
         if (c.pay().isEmpty() && c.back().isEmpty())
-            g.drawString(font, Tidepool.fit(font, Tidepool.tr(current().equals(from) ? "voyage.editor.unchanged" : "voyage.editor.free"), w), x, y, T.muted(), false);
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr(current().equals(from) ? "voyage.editor.unchanged" : !c.owed().equals(owed) ? "voyage.editor.no_back" : "voyage.editor.free"), w), x, y, T.muted(), false);
         for (boolean back : new boolean[]{false, true}) {
             Map<String, Integer> some = back ? c.back() : c.pay();
             if (some.isEmpty()) continue;
@@ -1102,6 +1105,7 @@ public class ShipEditorScreen extends Screen {
                 x += 13;
             }
         }
+        if (!c.owed().equals(owed)) says.add(Tidepool.tr("voyage.editor.owed"));
         if (!says.isEmpty() && mouseX >= prevX0 && mouseX < prevX1 && mouseY >= y && mouseY < y + 10) pendingTip = String.join("\n", says);
     }
 
