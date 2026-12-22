@@ -115,7 +115,11 @@ public final class MoveRules {
         /** Any body (an ally's signature when it has nothing else): a light bite that pulls attention. */
         NIP(Weight.LIGHT, Pose.REAR_BACK),
         /** Fangs, crusher or claws (an ally's signature): a bite that pays on soft or open targets. */
-        MAUL(Weight.LIGHT, Pose.REAR_BACK);
+        MAUL(Weight.LIGHT, Pose.REAR_BACK),
+        /** Quill back: head down, then three quills in a fan. Up close all three land. */
+        QUILL_FAN(Weight.HEAVY, Pose.HEAD_LOW),
+        /** Acid sac: rears, then a glob in a high arc that leaves a pool. Walk out from under it. */
+        ACID_LOB(Weight.HEAVY, Pose.REAR_BACK);
 
         public final Weight weight;
         public final Pose pose;
@@ -287,7 +291,7 @@ public final class MoveRules {
         out.add(Kind.SNAP);
         if (abilities.contains(Abilities.POUNCE)) out.add(Kind.POUNCE);
         else if (abilities.contains(Abilities.BITE)) out.add(Kind.LUNGE);
-        if (abilities.contains(Abilities.SPIT_GLAND)) out.add(Kind.SPIT);
+        Shot.of(abilities).ifPresent(s -> out.add(s.kind));
         if (abilities.contains(Abilities.INTIMIDATE)) out.add(Kind.ROAR);
         return out;
     }

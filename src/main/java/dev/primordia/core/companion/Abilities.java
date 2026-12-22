@@ -79,6 +79,8 @@ public final class Abilities {
             .builtin(NIGHT_EYES, AbilityDef.passive(NIGHT_EYES, "Night eyes", "See in the dark and spot prey further at night."))
             .builtin(STEALTH, AbilityDef.passive(STEALTH, "Stealth", "Crouch a moment to fade from sight; your first strike from hiding is an ambush."))
             .builtin(SPIT_GLAND, AbilityDef.passive(SPIT_GLAND, "Spit gland", "Lets you spit at things out of reach."))
+            .builtin(Shot.QUILLS.ability, AbilityDef.passive(Shot.QUILLS.ability, "Quill shot", "Lets you loose a fan of quills at things close by."))
+            .builtin(Shot.ACID.ability, AbilityDef.passive(Shot.ACID.ability, "Acid gland", "Lets you lob acid that leaves a burning pool."))
             .builtin(HEATPROOF, AbilityDef.passive(HEATPROOF, "Heatproof", "Fire and lava hurt half as much; you stop burning as soon as you leave the fire."))
             .builtin(FUNGIVORE, AbilityDef.passive(FUNGIVORE, "Fungus eater", "Nether fungus, roots and wart are full meals that earn DNA."))
             .builtin(BLINK, AbilityDef.passive(BLINK, "Blink", "Dash becomes a short teleport the way you look. Gives Dash on its own."))

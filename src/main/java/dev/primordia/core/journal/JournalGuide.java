@@ -40,7 +40,8 @@ public final class JournalGuide {
                     "Your Nest is your home and respawn point. If you die, you come back here as your species.",
                     "Right-click with food to fill its store. Creatures that live here work for you: pick their roles on the Work tab, or leave it on Auto. Each worker eats once a day.",
                     "Your deeds as a creature grow the Nest: see the goals on its first tab. With a day of food, a Straw Bed for each creature (3 wheat over 3 sticks) and good enough Guards it is Thriving: work goes faster that day.",
-                    "Work grows on a creature: after ten fed days in one role it is Seasoned, one more work pip there for good. A Scout tells you of a place worth a visit each dawn. A Healer mends the hurt with the Nest's food and warms eggs.")),
+                    "Work grows on a creature: after ten fed days in one role it is Seasoned, one more work pip there for good. A Scout tells you of a place worth a visit each dawn. A Healer mends the hurt with the Nest's food and warms eggs.",
+                    "On the Nests tab you can travel to another of your Nests in the same world: curl up for three seconds and wake there with your pack. It is free. A hit, an enemy near, a raid, a boss fight or a migration stops it.")),
             new Page("editor", "Evolving", List.of(
                     "Right-click your Nest to open the editor. Add, move, resize and paint parts, then save.",
                     "Saving costs DNA for each new part. Every body needs a mouth, and complexity can't go past 100.",
@@ -55,6 +56,7 @@ public final class JournalGuide {
                     "Parts give you passive abilities: glide (sneak to drop), swim, bite, sprint and intimidate.",
                     "With a bite part, [key:ability1] lunges at your target. With intimidate, [key:ability2] roars to scare enemies away. With sprint, [key:ability3] dashes.",
                     "With a spitter mouth, [key:ability4] spits venom at things out of reach: it poisons, slows and knocks flyers out of the air.",
+                    "A Quill back looses a fan of quills with the same key, and an Acid sac lobs acid that leaves a pool. Each shot slows you while you wind it up, and a hit can spoil the bigger two.",
                     "Each active ability has a short cooldown. The Status link on the journal's You page shows your stats and abilities.")),
             new Page("social", "Social stance", List.of(
                     "Press [key:stance] to switch to social stance. Your ability keys become displays: [key:ability1] Call, [key:ability2] Dance, [key:ability3] Flare and [key:display4] Glow.",
@@ -67,7 +69,7 @@ public final class JournalGuide {
                     "When your pack is full, new friends wait at your Nest. Sneak and right-click the Nest to call one out when your pack has room.",
                     "Whistle at one creature until it says \"live at your Nest\" to keep it home. It roams near the Nest, guards it, gets fed and healed there, and frees a pack slot. Whistle at it again to bring it back.",
                     "A downed packmate can be revived: feed it within a minute, or get it out of danger. If nobody comes, it faints: it wakes at your Nest after a day there and 20 food from the store. A Healer halves the time.",
-                    "A creature good at one kind of work helps on the road too: a Guard draws attackers off you, a Hauler picks up drops, a Healer mends the pack between fights. Look at a companion to see its field skill.",
+                    "A creature good at one kind of work helps on the road too: a Guard draws attackers off you, a Hauler picks up drops, a Healer mends those who fall back. Look at a companion to see its field skill.",
                     "Look at a creature to see its Might: one number for how strong it is, from its parts, your bond and your level. Your creatures gain health and attack each time you evolve. Look at a boss to see how you and your pack compare.")),
             new Page("team", "Your team", List.of(
                     "Craft a Kinship Charm from a bone, string and a gold nugget. Use it on another player to invite them, and they use theirs on you to accept.",

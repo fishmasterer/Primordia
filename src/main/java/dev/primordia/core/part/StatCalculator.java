@@ -29,7 +29,7 @@ public final class StatCalculator {
             // part up used to add up to 50% stats for free (ROADMAP, 0.16.0 playtest).
             total = total.plus(def.stats().times(n));
             complexity += def.complexity() * n;
-            abilities.addAll(def.abilities());
+            abilities.addAll(dev.primordia.core.companion.Shot.live(abilities, def.abilities())); // one shot to a body
             used.add(def);
             canMove |= def.slot().isLocomotion();
         }
