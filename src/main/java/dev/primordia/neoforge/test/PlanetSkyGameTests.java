@@ -173,4 +173,59 @@ public final class PlanetSkyGameTests {
         }
         helper.succeed();
     }
+
+    /** A diurnal herd on a planet, as the wild spawner marks one. Not put in the world: only its clock is asked. */
+    private static dev.primordia.neoforge.entity.CreatureEntity herd(PlanetLevel level, long id) {
+        var c = Primordia.CREATURE.get().create(level);
+        c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(java.util.UUID.randomUUID()));
+        c.setWildMark(new dev.primordia.neoforge.wild.spawn.WildMark(id, "test", dev.primordia.core.wild.spawn.Niche.Context.LAND, level.getGameTime(),
+                dev.primordia.core.wild.spawn.Niche.Rhythm.DIURNAL));
+        return c;
+    }
+
+    private static dev.primordia.core.wild.spawn.Niche nightOnly() {
+        return new dev.primordia.core.wild.spawn.Niche("test_night", -1, dev.primordia.core.wild.spawn.Niche.Context.LAND, dev.primordia.core.wild.spawn.Niche.Bucket.COMMON,
+                1, 2, 4, java.util.Set.of(dev.primordia.core.wild.spawn.TimeOfDay.NIGHT), java.util.Set.of(), dev.primordia.core.wild.spawn.Niche.Where.ANY,
+                dev.primordia.core.wild.spawn.Niche.Rhythm.NOCTURNAL, dev.primordia.core.wild.spawn.Niche.Body.ANY);
+    }
+
+    /**
+     * Creatures keep the planet's hours, whatever the world's are: under a sun standing at noon a herd is up and a
+     * night-only species stays in; under one standing at midnight the herd sleeps and the night species comes out.
+     */
+    @GameTest(template = "floor", batch = "planet_sky", timeoutTicks = 200)
+    public static void creaturesKeepThePlanetsHours(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        PlanetRecipe noon = planet("herd-noon", 78, new Day(24_000, Spin.NOON)), night = planet("herd-night", 79, new Day(24_000, Spin.NIGHT));
+        PlanetLevel day = make(helper, noon), dark = make(helper, night);
+        try {
+            helper.assertTrue(Math.floorMod(PlanetDays.hours(day), 24_000L) == PlanetClock.NOON, "Its creatures' clock is its own: noon");
+            var up = herd(day, 9101);
+            var down = herd(dark, 9102);
+            try {
+                var awake = dev.primordia.neoforge.wild.spawn.HerdRhythmGoal.phaseOf(up);
+                helper.assertTrue(awake != dev.primordia.core.wild.spawn.HerdRhythm.Phase.SLEEP, "At its noon the herd is up: " + awake);
+                helper.assertTrue(dev.primordia.neoforge.wild.spawn.HerdRhythmGoal.phaseOf(down) == dev.primordia.core.wild.spawn.HerdRhythm.Phase.SLEEP,
+                        "At its midnight the herd sleeps");
+                var niche = nightOnly();
+                var sunlit = new dev.primordia.core.wild.spawn.SpawnConditions(dev.primordia.neoforge.wild.spawn.SpawnProbe.time(day),
+                        dev.primordia.core.wild.spawn.Weather.CLEAR, List.of());
+                var dim = new dev.primordia.core.wild.spawn.SpawnConditions(dev.primordia.neoforge.wild.spawn.SpawnProbe.time(dark),
+                        dev.primordia.core.wild.spawn.Weather.CLEAR, List.of());
+                helper.assertTrue(sunlit.time() == dev.primordia.core.wild.spawn.TimeOfDay.DAY && dim.time() == dev.primordia.core.wild.spawn.TimeOfDay.NIGHT,
+                        "The spawner reads each planet's hour: " + sunlit.time() + ", " + dim.time());
+                var refused = dev.primordia.core.wild.spawn.SpawnRules.check(niche, sunlit).blocked();
+                var allowed = dev.primordia.core.wild.spawn.SpawnRules.check(niche, dim).blocked();
+                helper.assertTrue(refused != null && refused.startsWith("wrong time") && (allowed == null || !allowed.startsWith("wrong time")),
+                        "A night-only species stays in under the standing noon sun and comes out under the standing night");
+            } finally {
+                up.discard();
+                down.discard();
+            }
+        } finally {
+            RuntimePlanets.drop(server, noon.id());
+            RuntimePlanets.drop(server, night.id());
+        }
+        helper.succeed();
+    }
 }

@@ -26,6 +26,9 @@ P4-b.
   sun, the sky's light, `isDay` and `isNight` (and every mob and creature that reads them: hunters bolder at night,
   burning undead, creatures that rest) go by the planet. `getDayTime` stays the world's, so `WorldClock`, crops,
   colonies' dawns, raids, diplomacy and every other timer keep the world's day.
+- **Creatures keep the planet's hours.** A herd's rhythm (`HerdRhythmGoal`), which species the spawner lets out at
+  which time of day (`SpawnProbe.time`) and a creature's night look read `PlanetDays.hours`, the planet's time of
+  day. Counts of days (`BondFights`, nests' meal days) stay on the world's clock.
 - **A locked world** stands at noon, dusk (12,600, the sun on the horizon) or midnight for good. Its moons still go
   round. A kept planet never gets a standing sun (P1).
 - **On the client** `PlanetSkyClient` puts the planet's time on the client's world every tick and every frame, so the

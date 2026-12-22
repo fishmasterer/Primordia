@@ -87,6 +87,14 @@ public final class PlanetDays {
         return level.getDayTime();
     }
 
+    /**
+     * The time of day creatures keep, in the game's units: a planet's own on the server, and on a client the one its
+     * world already shows. Only for the time of day; a count of days stays on the world's clock.
+     */
+    public static long hours(net.minecraft.world.level.Level level) {
+        return level instanceof ServerLevel s ? shownTime(s) : level.getDayTime();
+    }
+
     // ---- sleeping ---------------------------------------------------------------------------------------------
 
     /**
