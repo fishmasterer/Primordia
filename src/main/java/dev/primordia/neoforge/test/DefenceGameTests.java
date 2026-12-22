@@ -105,6 +105,20 @@ public final class DefenceGameTests {
         followTell(helper, c, null, Tempo.WILD);
     }
 
+    /** Two blocks apart, middle to middle, its path ends a hair out of reach: it used to stand there for good. */
+    @GameTest(template = "floor", batch = "laststep", timeoutTicks = 200)
+    public static void aWideCreatureTakesTheLastStep(GameTestHelper helper) {
+        CreatureEntity c = creature(helper, "hexapod", 5.5), bait = bait(helper, 3.5);
+        c.moveTo(helper.absoluteVec(new Vec3(3.5, 2, 5.5)));
+        bait.moveTo(helper.absoluteVec(new Vec3(3.5, 2, 3.5)));
+        helper.assertFalse(c.isWithinMeleeAttackRange(bait), "Setup: just out of reach");
+        c.setTarget(bait);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(c.isWindingUp(), "It never strikes, at " + helper.relativeVec(c.position()));
+            c.discard();
+        });
+    }
+
     @GameTest(template = "floor", batch = "glintsred", timeoutTicks = 400)
     public static void anApexChargeWindsUpLongerAndGlintsRed(GameTestHelper helper) {
         CreatureEntity apex = creature(helper, "hexapod", 0.5);
