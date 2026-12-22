@@ -188,7 +188,7 @@ public final class WildDesigns {
         // A sculpted body is a whole animal already: it keeps what it moves, eats and sees with, and one showy piece.
         // Shapes for a box head or torso and ears have nothing to sit on, and a heap of extras is what hides a body.
         List<PartPlacement> parts = new ArrayList<>();
-        boolean showy = true; // draft: the body's own crests and fans are its showy piece; old-style extras clash with it
+        boolean showy = false;
         for (PartPlacement p : g.parts()) {
             PartDefinition d = lookup.get(p.partId()).orElse(null);
             if (d == null) continue;

@@ -145,17 +145,14 @@ def kit_home_grazer():
     k.plane(g, (0, 7, -5), (0, 3, 15), ["m..m..m..m..m..", "mm.mm.mm.mm.mm.", "dmmdmmdmmdmmdmm"], PL)   # a low frill down the spine
     g = k.group("neck", (0, 12, -12))
     k.box(g, (-2.5, -3.5, -3.5), (5, 7, 7))
-    g = k.group("head", (0, 14, -17))
-    bean(k, g, (-3, -2.5, -2.5), (6, 6, 6))
-    k.box(g, (-2, -3.5, -8.5), (4, 5, 5))                                # a long face
-    k.box(g, (-3, -4.5, -11), (6, 2, 4), "horn")                         # a broad bill
-    jaw = k.bone("jaw", g, pivot=(0, -2.5, 0))
-    k.box(jaw, (-2, -5.5, -8), (4, 1, 7), "belly", mat=lip(m))
-    k.eye((4.05, 1, -0.5), rot=(0, -90, 0))
+    g = k.group("head", (0, 14, -16))
+    bean(k, g, (-3.5, -3, -3), (7, 6, 6))
+    k.eye((0, -3, -3), name="at_mouth")
+    k.eye((4.55, 1, -0.5), rot=(0, -90, 0))
     c0 = k.bone("crest", g, pivot=(0, 3.5, 0), rot=(-38, 0, 0))          # the crest: a hollow tube swept back
     k.box(c0, (-1, 3.5, -1.5), (2, 7, 3), "mark")
     k.box(c0, (-0.5, 10.5, -1), (1, 4, 2), "mark")
-    k.plane(c0, (0, 3.5, 1.5), (0, 8, 4), ["mm..", "mml.", "amm.", "mmm.", "mma.", "mm..", "ml..", "m..."], PL)   # skin webbed from crest to neck
+    k.plane(c0, (0, 3.5, 1.5), (0, 8, 4), ["mm..", "mml.", "amm.", "mmm.", "mma.", "mm..", "ml..", "m..."], PL)
     k.finish(glow=True)
 
 
@@ -220,13 +217,11 @@ def kit_home_stalker():
     g = k.group("neck", (0, 7, -12))
     k.box(g, (-2.5, -3, -3), (5, 6, 6))
     k.plane(g, (0, 3, -3), (0, 3, 6), ["m..m.m", "mm.mmm", "dmmmdm"], PL)
-    g = k.group("head", (0, 7.5, -17))
-    bean(k, g, (-3, -3, -2.5), (6, 6, 5))
-    k.box(g, (-2.5, -3, -9), (5, 5, 6))                                  # a long, deep muzzle
-    k.box(g, (-1.5, 2, -8.5), (3, 1, 5))
-    k.box(g, (-3.5, 2.5, -4), (7, 1, 3), "mark")                         # a brow
-    k.eye((0, -3, -9), name="at_mouth")                                 # its mouth is a part of its own, worn here
-    k.eye((3.05, 0.5, -3), rot=(0, -90, 0))
+    g = k.group("head", (0, 7.5, -15.5))
+    bean(k, g, (-3.5, -3, -3), (7, 6, 6))                                # a skull: the snout is the mouth part it wears
+    k.box(g, (-4, 2, -3.5), (8, 2, 3), "mark")                           # a brow
+    k.eye((0, -3, -3), name="at_mouth")
+    k.eye((4.55, 0.5, -1), rot=(0, -90, 0))
     k.finish(glow=True)
 
 
@@ -247,13 +242,11 @@ def kit_home_crawler():
     k.plane(g, (0, 4, -6.5), (0, 12, 13), sail([2, 4, 6, 7, 9, 10, 11, 11, 12, 12, 12, 12, 11], 12, lit=False), PL)   # the sail peaks over the shoulders
     g = k.group("neck", (0, 4, -14))
     k.box(g, (-2.5, -2.5, -4), (5, 5, 8))
-    g = k.group("head", (0, 5, -19))
-    k.box(g, (-2.5, -2.5, -2), (5, 6, 5))                                # a deep, narrow skull
-    k.box(g, (-2, -2.5, -8), (4, 5, 6))
-    k.box(g, (-1.5, 2.5, -7), (3, 1, 5))                                 # a ridge down the snout
-    k.box(g, (-3, 2, -2.5), (6, 2, 3), "mark")                           # a brow
-    k.eye((0, -2.5, -8), name="at_mouth")
-    k.eye((2.55, 1, -1.5), rot=(0, -90, 0))
+    g = k.group("head", (0, 5, -18))
+    bean(k, g, (-3.5, -3, -3), (7, 6, 6))
+    k.box(g, (-4, 2, -3.5), (8, 2, 3), "mark")
+    k.eye((0, -3, -3), name="at_mouth")
+    k.eye((4.55, 0.5, -1), rot=(0, -90, 0))
     k.finish(glow=True)
 
 
@@ -427,23 +420,18 @@ def kit_home_brute():
     k.box(g, (-4, 7.5, -3), (8, 1, 6))                                   # a hump of shoulder
     g = k.group("neck", (0, 9, -8.5))
     k.box(g, (-4, -4.5, -2.5), (8, 9, 5))
-    g = k.group("head", (0, 8, -13))
-    k.box(g, (-4, -4, -3), (8, 8, 6))
-    k.box(g, (-3, -4, -8), (6, 6, 5))
-    k.box(g, (-2, -4.5, -10.5), (4, 5, 3), "horn")                       # a parrot beak
+    g = k.group("head", (0, 8, -12))
+    bean(k, g, (-4, -3.5, -3), (8, 7, 6))
+    k.eye((0, -3.5, -3), name="at_mouth")
     fr = k.bone("frill", g, pivot=(0, 0, 2), rot=(-25, 0, 0))            # the frill: a shield of bone behind the skull
     k.box(fr, (-7, -3, 2), (14, 12, 1), "mark", mat=lambda c: ((1 if c.fx in (0, c.fw - 1) or c.fy == 0 else 3 if (c.fx // 3 + c.fy // 3) % 2 == 0 and c.n[2] < -0.5 else 2), D))
     for x in (-6, -2.5, 1.5, 5):
         k.box(fr, (x, 9, 2), (1, 1, 1), "horn")
     for s in (1, -1):                                                    # brow horns
-        h = k.bone(f"horn{s}", g, pivot=(s * 2.5, 4, -2), rot=(50, 0, -s * 8))
-        k.box(h, (s * 2.5 - 1, 4, -3), (2, 4, 2), "horn")
-        k.box(h, (s * 2.5 - 0.5, 8, -2.5), (1, 4, 1), "horn")
-    k.box(g, (-0.5, 2, -8), (1, 3, 1), "horn")                           # a nose horn
-    mirror(k, g, (4, -3, -1), (1, 2, 2), "horn")                         # cheek spikes
-    jaw = k.bone("jaw", g, pivot=(0, -4, 1))
-    k.box(jaw, (-2.5, -5.5, -8), (5, 1.5, 8), "belly", mat=lip(m))
-    k.eye((4.05, 0.5, -2), rot=(0, -90, 0))
+        h = k.bone(f"horn{s}", g, pivot=(s * 2.5, 3.5, -2), rot=(50, 0, -s * 8))
+        k.box(h, (s * 2.5 - 1, 3.5, -3), (2, 4, 2), "horn")
+        k.box(h, (s * 2.5 - 0.5, 7.5, -2.5), (1, 4, 1), "horn")
+    k.eye((5.05, 0.5, -1), rot=(0, -90, 0))
     k.finish(glow=True)
 
 
