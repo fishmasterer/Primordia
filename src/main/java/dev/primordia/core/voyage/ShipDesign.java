@@ -5,17 +5,18 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * A ship design: a name, a hull, and what sits in its drive, tank and bay slots and on its two tool mounts. Immutable.
+ * A ship design: a name, a hull, what sits in its drive, tank and bay slots and on its two
+ * mounts, and the tools on its belt in order. Immutable.
  * Saved on the owner's {@link ShipRecord} and on the ship's body as one line ({@link #encode}); the same line is the
  * share code players paste to each other, as vehicle designs are.
  */
 public record ShipDesign(String name, Hull hull, ShipPart drive, ShipPart tank, ShipPart bay, List<ShipPart> tools,
-                         int hullPaint, int trimPaint) {
+                         List<ShipPart> belt, int hullPaint, int trimPaint) {
     /** A paint left alone: white plates, and trim in the owner's species colour. */
     public static final int STOCK = -1;
 
     public static final int MAX_NAME = 24;
-    public static final int MAX_CODE = 200;
+    public static final int MAX_CODE = 320;
 
     public ShipDesign {
         name = cleanName(name, hull);
@@ -23,17 +24,18 @@ public record ShipDesign(String name, Hull hull, ShipPart drive, ShipPart tank, 
         tank = tank == null ? ShipPart.TANK : tank;
         bay = bay == null ? ShipPart.HOLD : bay;
         tools = List.copyOf(tools);
+        belt = List.copyOf(belt);
         hullPaint = hullPaint < 0 ? STOCK : hullPaint & 0xFFFFFF;
         trimPaint = trimPaint < 0 ? STOCK : trimPaint & 0xFFFFFF;
     }
 
     public ShipDesign(String name, Hull hull, ShipPart drive, ShipPart tank, ShipPart bay, List<ShipPart> tools) {
-        this(name, hull, drive, tank, bay, tools, STOCK, STOCK);
+        this(name, hull, drive, tank, bay, tools, List.of(), STOCK, STOCK);
     }
 
     /** This design with its plates and trim painted; {@link #STOCK} leaves one as it comes. */
     public ShipDesign withPaint(int hullRgb, int trimRgb) {
-        return new ShipDesign(name, hull, drive, tank, bay, tools, hullRgb, trimRgb);
+        return new ShipDesign(name, hull, drive, tank, bay, tools, belt, hullRgb, trimRgb);
     }
 
     public boolean painted() {
@@ -54,6 +56,7 @@ public record ShipDesign(String name, Hull hull, ShipPart drive, ShipPart tank, 
     public List<ShipPart> parts() {
         List<ShipPart> out = new ArrayList<>(List.of(drive, tank, bay));
         out.addAll(tools);
+        out.addAll(belt);
         return out;
     }
 
@@ -61,26 +64,42 @@ public record ShipDesign(String name, Hull hull, ShipPart drive, ShipPart tank, 
         return parts().contains(p);
     }
 
-    /** The tool on mount {@code i}, or null. */
+    /** The tool in belt slot {@code i}, or null. */
+    public ShipPart onBelt(int i) {
+        return i >= 0 && i < belt.size() ? belt.get(i) : null;
+    }
+
+    /** The fitting on mount {@code i}, or null. */
     public ShipPart tool(int i) {
         return i < tools.size() ? tools.get(i) : null;
     }
 
-    public ShipDesign withName(String n) { return new ShipDesign(n, hull, drive, tank, bay, tools, hullPaint, trimPaint); }
+    public ShipDesign withName(String n) { return new ShipDesign(n, hull, drive, tank, bay, tools, belt, hullPaint, trimPaint); }
 
     /** A new hull keeps every part; a name still the old hull's becomes the new one's. */
     public ShipDesign withHull(Hull h) {
-        return new ShipDesign(name.equals(hull.title) ? h.title : name, h, drive, tank, bay, tools, hullPaint, trimPaint);
+        return new ShipDesign(name.equals(hull.title) ? h.title : name, h, drive, tank, bay, tools, belt, hullPaint, trimPaint);
     }
 
-    /** This design with {@code p} in its own slot. Tools go on the first free mount. */
+    /** This design with {@code p} in its own slot. Fittings go on the first free mount, tools on the end of the belt. */
     public ShipDesign with(ShipPart p) {
         return switch (p.slot) {
-            case DRIVE -> new ShipDesign(name, hull, p, tank, bay, tools, hullPaint, trimPaint);
-            case TANK -> new ShipDesign(name, hull, drive, p, bay, tools, hullPaint, trimPaint);
-            case BAY -> new ShipDesign(name, hull, drive, tank, p, tools, hullPaint, trimPaint);
+            case DRIVE -> new ShipDesign(name, hull, p, tank, bay, tools, belt, hullPaint, trimPaint);
+            case TANK -> new ShipDesign(name, hull, drive, p, bay, tools, belt, hullPaint, trimPaint);
+            case BAY -> new ShipDesign(name, hull, drive, tank, p, tools, belt, hullPaint, trimPaint);
             case TOOL -> withTool(tools.size(), p);
+            case BELT -> withBelt(belt.size(), p);
         };
+    }
+
+    /** This design with belt slot {@code i} holding {@code p} (null empties it, and the rest move up). */
+    public ShipDesign withBelt(int i, ShipPart p) {
+        List<ShipPart> next = new ArrayList<>(belt);
+        if (i < next.size()) {
+            if (p == null) next.remove(i);
+            else next.set(i, p);
+        } else if (p != null) next.add(p);
+        return new ShipDesign(name, hull, drive, tank, bay, tools, next, hullPaint, trimPaint);
     }
 
     /** This design with tool mount {@code i} holding {@code p} (null empties it). */
@@ -90,45 +109,61 @@ public record ShipDesign(String name, Hull hull, ShipPart drive, ShipPart tank, 
             if (p == null) next.remove(i);
             else next.set(i, p);
         } else if (p != null) next.add(p);
-        return new ShipDesign(name, hull, drive, tank, bay, next, hullPaint, trimPaint);
+        return new ShipDesign(name, hull, drive, tank, bay, next, belt, hullPaint, trimPaint);
     }
 
-    /** One line: {@code s1|name|hull|drive|tank|bay|tool,tool}, or {@code s2|...|hull paint,trim paint} when painted. */
+    /**
+     * One line: {@code s1|name|hull|drive|tank|bay|fitting,fitting}, or {@code s2|...|hull paint,trim paint} when painted.
+     * A ship with tools on its belt is {@code s3|...|fittings|belt|hull paint,trim paint}.
+     */
     public String encode() {
-        StringBuilder ts = new StringBuilder();
-        for (ShipPart t : tools) ts.append(ts.isEmpty() ? "" : ",").append(t.id);
-        String line = name + "|" + hull.id + "|" + drive.id + "|" + tank.id + "|" + bay.id + "|" + ts;
-        return painted() ? "s2|" + line + "|" + hex(hullPaint) + "," + hex(trimPaint) : "s1|" + line;
+        String line = name + "|" + hull.id + "|" + drive.id + "|" + tank.id + "|" + bay.id + "|" + ids(tools);
+        String paint = hex(hullPaint) + "," + hex(trimPaint);
+        if (!belt.isEmpty()) return "s3|" + line + "|" + ids(belt) + "|" + paint;
+        return painted() ? "s2|" + line + "|" + paint : "s1|" + line;
     }
 
-    /** Reads a line from {@link #encode}. A part in the wrong slot, or an unknown one, is refused. */
+    private static String ids(List<ShipPart> parts) {
+        return String.join(",", parts.stream().map(p -> p.id).toList());
+    }
+
+    /** Reads a line from {@link #encode}. A part in the wrong slot, or an unknown one, is refused. Tools that an older
+     * line has on a mount (the Pulse cannon, Ward shield and Survey scanner) move to the belt. */
     public static Optional<ShipDesign> decode(String s) {
         if (s == null) return Optional.empty();
         s = s.strip();
         if (s.length() > MAX_CODE) return Optional.empty();
         String[] f = s.split("\\|", -1);
-        boolean painted = f.length == 8 && f[0].equals("s2");
+        boolean belted = f.length == 9 && f[0].equals("s3");
+        boolean painted = belted || f.length == 8 && f[0].equals("s2");
         if (!painted && (f.length != 7 || !f[0].equals("s1"))) return Optional.empty();
         Optional<Hull> h = Hull.byId(f[2]);
         Optional<ShipPart> d = slot(f[3], ShipPart.Slot.DRIVE), t = slot(f[4], ShipPart.Slot.TANK), b = slot(f[5], ShipPart.Slot.BAY);
         if (h.isEmpty() || d.isEmpty() || t.isEmpty() || b.isEmpty()) return Optional.empty();
-        List<ShipPart> tools = new ArrayList<>();
+        List<ShipPart> tools = new ArrayList<>(), belt = new ArrayList<>();
         if (!f[6].isEmpty()) for (String id : f[6].split(",", -1)) {
-            Optional<ShipPart> tool = slot(id, ShipPart.Slot.TOOL);
-            if (tool.isEmpty()) return Optional.empty();
-            tools.add(tool.get());
+            Optional<ShipPart> p = ShipPart.byId(id);
+            if (p.isPresent() && p.get().slot == ShipPart.Slot.TOOL) tools.add(p.get());
+            else if (!belted && p.isPresent() && p.get().slot == ShipPart.Slot.BELT) belt.add(p.get());
+            else return Optional.empty();
         }
-        if (tools.size() > ShipPart.TOOL_MOUNTS) return Optional.empty();
+        if (tools.size() + (belted ? 0 : belt.size()) > ShipPart.TOOL_MOUNTS) return Optional.empty();
+        if (belted && !f[7].isEmpty()) for (String id : f[7].split(",", -1)) {
+            Optional<ShipPart> p = slot(id, ShipPart.Slot.BELT);
+            if (p.isEmpty()) return Optional.empty();
+            belt.add(p.get());
+        }
+        if (belt.size() > BeltRules.MAX_SLOTS) return Optional.empty();
         int hullPaint = STOCK, trimPaint = STOCK;
         if (painted) {
-            String[] c = f[7].split(",", -1);
+            String[] c = f[f.length - 1].split(",", -1);
             if (c.length != 2) return Optional.empty();
             Optional<Integer> hp = unhex(c[0]), tp = unhex(c[1]);
             if (hp.isEmpty() || tp.isEmpty()) return Optional.empty();
             hullPaint = hp.get();
             trimPaint = tp.get();
         }
-        return Optional.of(new ShipDesign(f[1], h.get(), d.get(), t.get(), b.get(), tools, hullPaint, trimPaint));
+        return Optional.of(new ShipDesign(f[1], h.get(), d.get(), t.get(), b.get(), tools, belt, hullPaint, trimPaint));
     }
 
     private static String hex(int paint) {
@@ -145,13 +180,14 @@ public record ShipDesign(String name, Hull hull, ShipPart drive, ShipPart tank, 
         }
     }
 
-    /** What sits in a slot ({@code mount} picks the tool mount), or null for an empty mount. */
+    /** What sits in a slot ({@code mount} picks the mount or belt slot), or null for an empty one. */
     public ShipPart in(ShipPart.Slot slot, int mount) {
         return switch (slot) {
             case DRIVE -> drive;
             case TANK -> tank;
             case BAY -> bay;
             case TOOL -> tool(mount);
+            case BELT -> onBelt(mount);
         };
     }
 

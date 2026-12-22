@@ -1,9 +1,7 @@
 package dev.primordia.neoforge.client;
 
-import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import dev.primordia.core.genome.PaintColours;
+import dev.primordia.core.voyage.BeltRules;
 import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.ShipDesign;
 import dev.primordia.core.voyage.ShipMesh;
@@ -21,9 +19,6 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -47,7 +42,8 @@ import java.util.Set;
  * what sits on the selected mount, the ship's stats as bars, and Refit.
  *
  * <p>A ship is assembled onto its hull's mounts: click a part to fit it to the selected mount, or drag it out of the
- * list and let go over the ship, and it snaps onto the nearest mount that takes it. Paint mode colours the plates and
+ * list and let go over the ship, and it snaps onto the nearest mount that takes it. The tool belt is the row of slots
+ * under the ship, as long as the hull allows: click or drag tools onto it, and right-click takes one off. Paint mode colours the plates and
  * the trim with the creature editor's picker. Everything edits a local design; Refit sends it to the server, which
  * checks it again and takes the cost.
  */
@@ -57,10 +53,10 @@ public class ShipEditorScreen extends Screen {
             0xF2F4F6, 0xC8CED6, 0x8A929E, 0x3A4048, 0x1E2228, 0xE8D9A8, 0xD8A23A, 0xC8553A,
             0x9A2E2A, 0x7A3E8A, 0x3A5AA8, 0x2E8CA0, 0x3E9A6A, 0x8AB84A, 0xE87A9A, 0x5A3A26};
 
-    /** Where things go on a ship: the hull itself, its three slots and its two tool mounts. */
+    /** Where things go on a ship: the hull itself, its three slots, its two fitting mounts and its belt. */
     private enum Mount {
         HULL(null, 0), DRIVE(ShipPart.Slot.DRIVE, 0), TANK(ShipPart.Slot.TANK, 0), BAY(ShipPart.Slot.BAY, 0),
-        TOOL_A(ShipPart.Slot.TOOL, 0), TOOL_B(ShipPart.Slot.TOOL, 1);
+        TOOL_A(ShipPart.Slot.TOOL, 0), TOOL_B(ShipPart.Slot.TOOL, 1), BELT(ShipPart.Slot.BELT, 0);
 
         final ShipPart.Slot slot;
         final int index;
@@ -72,7 +68,7 @@ public class ShipEditorScreen extends Screen {
 
         /** The list tab that holds what fits here. */
         int tab() {
-            return this == TOOL_B ? 4 : Math.min(ordinal(), 4);
+            return ordinal() < TOOL_B.ordinal() ? ordinal() : ordinal() - 1;
         }
     }
 
@@ -82,6 +78,8 @@ public class ShipEditorScreen extends Screen {
     private ShipDesign design;
     private String nameValue;
     private Mount selected = Mount.HULL;
+    /** The belt slot selected while {@link Mount#BELT} is. */
+    private int beltSlot;
 
     private final Deque<ShipDesign> undo = new ArrayDeque<>(), redo = new ArrayDeque<>();
     private String note = "";
@@ -193,7 +191,7 @@ public class ShipEditorScreen extends Screen {
         rows.sort(Comparator.comparing((ShipPartList.Entry e) -> !usable(e)));
         List<ShipPartList.Entry> tabs = new ArrayList<>();
         List<String> names = new ArrayList<>();
-        for (int t = 0; t < 5; t++) {
+        for (int t = 0; t <= ShipPart.Slot.values().length; t++) {
             // A tab shows a part of its kind that has a shape of its own.
             List<ShipPartList.Entry> in = entries(t);
             tabs.add(in.stream().filter(e -> e.hull() != null || !ShipMesh.partFaces(e.part()).isEmpty()).findFirst().orElse(in.get(0)));
@@ -215,7 +213,8 @@ public class ShipEditorScreen extends Screen {
                 if (e != null && to != null) ShipEditorScreen.this.fit(e, to);
             }
             @Override public void tab(int tab) {
-                selected = tab == 4 ? firstToolMount() : Mount.values()[tab];
+                selected = mountFor(tab == 0 ? null : ShipPart.Slot.values()[tab - 1]);
+                if (selected == Mount.BELT) beltSlot = nextBeltSlot();
                 listScroll[0] = 0;
                 rebuildWidgets();
             }
@@ -228,10 +227,40 @@ public class ShipEditorScreen extends Screen {
     }
 
     private static String tabName(int tab) {
-        return tab == 0 ? Tidepool.tr("voyage.editor.hull") : tab == 4 ? Tidepool.tr("voyage.editor.tools") : ShipPart.Slot.values()[tab - 1].title;
+        return tab == 0 ? Tidepool.tr("voyage.editor.hull") : ShipPart.Slot.values()[tab - 1].title;
     }
 
-    /** The tool mount a new tool would go on: the first free one, else the first. */
+    /** Where a part of this kind goes when no mount was picked (null: a hull). */
+    private Mount mountFor(ShipPart.Slot slot) {
+        return slot == null ? Mount.HULL : switch (slot) {
+            case DRIVE -> Mount.DRIVE;
+            case TANK -> Mount.TANK;
+            case BAY -> Mount.BAY;
+            case TOOL -> firstToolMount();
+            case BELT -> Mount.BELT;
+        };
+    }
+
+    /** The belt slot a new tool would go in: the first free one, else the last. */
+    private int nextBeltSlot() {
+        return Math.min(design.belt().size(), BeltRules.slots(design.hull()) - 1);
+    }
+
+    /** The mount number {@link ShipDesign#in} takes for the selected mount. */
+    private int index(Mount m) {
+        return m == Mount.BELT ? beltSlot : m.index;
+    }
+
+    private boolean removable() {
+        return (selected.slot == ShipPart.Slot.TOOL || selected == Mount.BELT) && design.in(selected.slot, index(selected)) != null;
+    }
+
+    private void remove() {
+        if (selected == Mount.BELT) removeBelt(beltSlot);
+        else removeTool(selected.index);
+    }
+
+    /** The fitting mount a new fitting would go on: the first free one, else the first. */
     private Mount firstToolMount() {
         return design.tools().size() == 1 ? Mount.TOOL_B : Mount.TOOL_A;
     }
@@ -273,8 +302,8 @@ public class ShipEditorScreen extends Screen {
 
         addRenderableWidget(tb("<", b -> step(-1)).bounds(x, INSPECT_Y, 14, 14).build());
         addRenderableWidget(tb(">", b -> step(1)).bounds(x + w - 14, INSPECT_Y, 14, 14).build());
-        if (selected.slot == ShipPart.Slot.TOOL && design.tool(selected.index) != null) {
-            addRenderableWidget(tb(Tidepool.tr("voyage.editor.remove"), b -> removeTool(selected.index))
+        if (removable()) {
+            addRenderableWidget(tb(Tidepool.tr("voyage.editor.remove"), b -> remove())
                     .bounds(x, summaryY - 8 - ROW, w, 15).tooltip(Tooltip.create(Component.literal(Tidepool.tr("voyage.editor.remove.tip")))).build());
         }
     }
@@ -386,14 +415,25 @@ public class ShipEditorScreen extends Screen {
     /** A click on a row: it goes on the selected mount if it fits there, else where it belongs. */
     private void fitFromList(ShipPartList.Entry e) {
         if (e.hull() != null) fit(e, Mount.HULL);
-        else if (e.part().slot == ShipPart.Slot.TOOL) fit(e, selected.slot == ShipPart.Slot.TOOL ? selected : firstToolMount());
-        else fit(e, Mount.values()[e.part().slot.ordinal() + 1]);
+        else if (e.part().slot == ShipPart.Slot.BELT) {
+            if (selected != Mount.BELT) beltSlot = nextBeltSlot();
+            fit(e, Mount.BELT);
+        } else fit(e, selected.slot == e.part().slot ? selected : mountFor(e.part().slot));
     }
 
     private void fit(ShipPartList.Entry e, Mount to) {
         ShipDesign next;
         if (e.hull() != null) next = design.withHull(e.hull());
-        else if (e.part().slot != ShipPart.Slot.TOOL) next = design.with(e.part());
+        else if (to == Mount.BELT) {
+            // One of each: a tool already on the belt moves to the slot it was dropped on.
+            ShipPart p = e.part();
+            ShipDesign d = design;
+            int had = d.belt().indexOf(p);
+            if (had >= 0) d = d.withBelt(had, null);
+            next = d.withBelt(Math.min(beltSlot, d.belt().size()), p);
+            // The next tool clicked goes in the next free slot.
+            beltSlot = had < 0 && next.belt().size() < BeltRules.slots(next.hull()) ? next.belt().size() : next.belt().indexOf(p);
+        } else if (e.part().slot != ShipPart.Slot.TOOL) next = design.with(e.part());
         else {
             // One of each tool: a tool already aboard moves to the mount it was dropped on.
             ShipPart p = e.part();
@@ -415,6 +455,12 @@ public class ShipEditorScreen extends Screen {
         ShipDesign next = design.withTool(index, null);
         selected = next.tools().isEmpty() ? Mount.TOOL_A : selected;
         change(next);
+    }
+
+    private void removeBelt(int index) {
+        if (design.onBelt(index) == null) return;
+        play(net.minecraft.sounds.SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1f, 0.6f);
+        change(design.withBelt(index, null));
     }
 
     private static void play(net.minecraft.sounds.SoundEvent sound, float pitch, float volume) {
@@ -566,6 +612,7 @@ public class ShipEditorScreen extends Screen {
         g.pose().pushPose();
         g.pose().translate(0, 0, 400);
         renderMounts(g, mouseX, mouseY);
+        renderBelt(g, mouseX, mouseY);
         g.pose().popPose();
         renderInspector(g);
         renderSummary(g, mouseX, mouseY);
@@ -590,7 +637,7 @@ public class ShipEditorScreen extends Screen {
         pvX0 = prevX0;
         pvX1 = prevX1;
         pvTop = prevY0 + 20;
-        pvBottom = prevY1 - 26;
+        pvBottom = beltY() - 14;
         if (paintSlot >= 0) {
             int pickerX = Math.max(4, width - PaintPicker.W - 6), pickerY = Math.max(4, height - PaintPicker.H - 6);
             pvBottom = height - 10;
@@ -601,6 +648,7 @@ public class ShipEditorScreen extends Screen {
         int top = pvTop, bottom = pvBottom;
         view = ShipPreview.draw(g, design, pvX0, top, pvX1, bottom, yaw, pitch, speciesPaint(), zoom);
         for (Mount m : Mount.values()) {
+            if (m == Mount.BELT) continue; // a row under the ship, not a marker on it
             double[] at = m == Mount.HULL ? new double[]{0, ShipMesh.frame(design.hull()).deck() + 0.75, 0} : ShipMesh.slotPoint(design.hull(), m.slot, m.index);
             Vector4f v = view.transform(new Vector4f((float) at[0], (float) at[1], (float) at[2], 1));
             int sx = Math.round(v.x()), sy = Math.round(v.y());
@@ -609,12 +657,12 @@ public class ShipEditorScreen extends Screen {
     }
 
     private String mountName(Mount m) {
-        return m == Mount.HULL ? Tidepool.tr("voyage.editor.hull") : m.slot == ShipPart.Slot.TOOL ? Tidepool.tr("voyage.editor.tool", m.index + 1) : m.slot.title;
+        return m == Mount.HULL ? Tidepool.tr("voyage.editor.hull") : m.slot == ShipPart.Slot.TOOL ? Tidepool.tr("voyage.editor.tool", m.index + 1) : m == Mount.BELT ? Tidepool.tr("voyage.editor.belt_slot", beltSlot + 1) : m.slot.title;
     }
 
     private String fittedName(Mount m) {
         if (m == Mount.HULL) return design.hull().title;
-        ShipPart p = design.in(m.slot, m.index);
+        ShipPart p = design.in(m.slot, index(m));
         return p == null ? Tidepool.tr("voyage.editor.empty") : p.title;
     }
 
@@ -633,12 +681,64 @@ public class ShipEditorScreen extends Screen {
         return best;
     }
 
+    // ---- the belt row -----------------------------------------------------------------------------------------
+
+    private int beltSize() {
+        return Math.min(20, (prevX1 - prevX0 - 8) / Math.max(BeltRules.slots(design.hull()), design.belt().size()));
+    }
+
+    /** The slots drawn: what the hull holds, and past it whatever is on the belt that no longer fits. */
+    private int beltCount() {
+        return Math.max(BeltRules.slots(design.hull()), design.belt().size());
+    }
+
+    private int beltX() {
+        return (prevX0 + prevX1 - beltCount() * beltSize()) / 2;
+    }
+
+    private int beltY() {
+        return prevY1 - 25 - beltSize();
+    }
+
+    private int beltAt(double mx, double my) {
+        int i = (int) Math.floor((mx - beltX()) / beltSize());
+        return paintSlot < 0 && my >= beltY() && my < beltY() + beltSize() && i >= 0 && i < beltCount() ? i : -1;
+    }
+
+    /** The tool belt under the ship: a slot for each tool this hull holds, numbered as its keys. */
+    private void renderBelt(GuiGraphics g, int mouseX, int mouseY) {
+        int size = beltSize(), y = beltY(), hot = beltAt(mouseX, mouseY), room = BeltRules.slots(design.hull());
+        boolean open = carried != null && takes(Mount.BELT, carried);
+        String label = Tidepool.tr("voyage.editor.belt_count", design.belt().size(), room);
+        g.drawString(font, Tidepool.fit(font, label, prevX1 - prevX0 - 8), beltX(), y - 10, design.belt().size() > room ? Tidepool.BAD_LIGHT : T.muted(), false);
+        for (int i = 0; i < beltCount(); i++) {
+            int x = beltX() + i * size;
+            boolean picked = open ? snap == Mount.BELT && beltSlot == i : selected == Mount.BELT && beltSlot == i;
+            g.fill(x, y, x + size - 1, y + size - 1, i >= room ? 0xC0501818 : 0xC0081C24);
+            g.renderOutline(x, y, size - 1, size - 1, picked ? 0xFFFFFFFF : open ? T.dna() : i == hot ? T.head() : 0xFF2E6A74);
+            ShipPart p = design.onBelt(i);
+            if (p != null) thumb(g, new ShipPartList.Entry(null, p), x + size / 2, y + size / 2, size - 4);
+            else Tidepool.centred(g, font, String.valueOf(i + 1), x + size / 2, y + size / 2 - 4, 0xFF3C5A5E, false);
+        }
+        if (hot >= 0 && carried == null) {
+            ShipPart p = design.onBelt(hot);
+            pendingTip = Tidepool.tr("voyage.editor.belt_slot", hot + 1) + ": " + (p == null ? Tidepool.tr("voyage.editor.empty") : p.title);
+        }
+    }
+
     private boolean takes(Mount m, ShipPartList.Entry e) {
         return e.hull() != null ? m == Mount.HULL : m.slot == e.part().slot;
     }
 
     /** The mount a carried part would snap onto: the nearest one that takes it, anywhere over the ship. */
     private Mount snapFor(ShipPartList.Entry e, double mx, double my) {
+        if (e.part() != null && e.part().slot == ShipPart.Slot.BELT) {
+            // The slot under the mouse, or the next free one from anywhere over the ship.
+            int at = beltAt(mx, my);
+            if (at < 0 && !inPreview(mx, my)) return null;
+            beltSlot = at >= 0 && at < BeltRules.slots(design.hull()) ? at : nextBeltSlot();
+            return Mount.BELT;
+        }
         if (!inPreview(mx, my)) return null;
         Mount best = null;
         double near = Double.MAX_VALUE;
@@ -707,8 +807,8 @@ public class ShipEditorScreen extends Screen {
         Tidepool.centred(g, font, Tidepool.fit(font, mountName(selected) + "  " + (selected.ordinal() + 1) + "/" + Mount.values().length, w - 32),
                 x + w / 2, y, T.head(), false);
         y = INSPECT_Y + 20;
-        int bottom = summaryY - 8 - (selected.slot == ShipPart.Slot.TOOL && design.tool(selected.index) != null ? ROW + 2 : 0);
-        ShipPart part = selected == Mount.HULL ? null : design.in(selected.slot, selected.index);
+        int bottom = summaryY - 8 - (removable() ? ROW + 2 : 0);
+        ShipPart part = selected == Mount.HULL ? null : design.in(selected.slot, index(selected));
         if (selected != Mount.HULL && part == null) {
             T.heading(g, font, Tidepool.tr("voyage.editor.empty_mount"), x, y, w);
             lines(g, Tidepool.tr("voyage.editor.empty_mount.tip"), x, y + 14, w, bottom, T.muted());
@@ -820,30 +920,9 @@ public class ShipEditorScreen extends Screen {
             Tidepool.centred(g, font, letter, cx, cy - 4, T.muted(), false);
             return;
         }
-        float[] lo = {1e9f, 1e9f, 1e9f}, hi = {-1e9f, -1e9f, -1e9f};
-        for (ShipMesh.Face f : faces) for (float[] c : f.corners()) for (int k = 0; k < 3; k++) {
-            lo[k] = Math.min(lo[k], c[k]);
-            hi[k] = Math.max(hi[k], c[k]);
-        }
-        float span = Math.max(1, Math.max(hi[0] - lo[0], Math.max(hi[1] - lo[1], hi[2] - lo[2]))) / 16f;
-        float scale = size * 0.72f / span;
         ResourceLocation tex = e.hull() != null ? ShipClient.ShipRenderer.texture(e.hull()) : ShipClient.ShipRenderer.PARTS;
         float ah = e.hull() != null ? ShipMesh.atlasHeight(e.hull()) : ShipMesh.partsHeight();
-        PoseStack ps = g.pose();
-        ps.pushPose();
-        ps.translate(cx, cy, 120);
-        ps.scale(scale, scale, -scale);
-        ps.mulPose(Axis.ZP.rotationDegrees(180));
-        ps.mulPose(Axis.XP.rotationDegrees(-22));
-        ps.mulPose(Axis.YP.rotationDegrees(215));
-        ps.scale(-1, 1, 1);
-        ps.translate(-(lo[0] + hi[0]) / 32f, -(lo[1] + hi[1]) / 32f, -(lo[2] + hi[2]) / 32f);
-        Lighting.setupForEntityInInventory();
-        ShipClient.ShipRenderer.quads(g.bufferSource().getBuffer(RenderType.entityCutoutNoCull(tex)), ps, faces, ah,
-                LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, slotColour(design, 1), slotColour(design, 0));
-        g.flush();
-        Lighting.setupFor3DItems();
-        ps.popPose();
+        BeltClient.thumb(g, faces, tex, ah, cx, cy, size, slotColour(design, 1), slotColour(design, 0));
     }
 
     // ---- input ------------------------------------------------------------------------------------------------
@@ -858,6 +937,16 @@ public class ShipEditorScreen extends Screen {
         if (paintSlot >= 0) {
             if (button == 0 && inPreview(mx, my) && picker != null && !picker.isMouseOver(mx, my)) orbiting = true;
             return orbiting;
+        }
+        int onBelt = beltAt(mx, my);
+        if (onBelt >= 0 && button <= 1) {
+            beltSlot = onBelt;
+            if (button == 1) removeBelt(onBelt);
+            else if (selected == Mount.BELT) {
+                Tidepool.click();
+                rebuildWidgets();
+            } else select(Mount.BELT);
+            return true;
         }
         if (!inPreview(mx, my)) return false;
         Mount m = mountAt(mx, my);
@@ -920,8 +1009,8 @@ public class ShipEditorScreen extends Screen {
                 redo();
                 return true;
             }
-            if ((key == GLFW.GLFW_KEY_DELETE || key == GLFW.GLFW_KEY_BACKSPACE) && selected.slot == ShipPart.Slot.TOOL) {
-                removeTool(selected.index);
+            if ((key == GLFW.GLFW_KEY_DELETE || key == GLFW.GLFW_KEY_BACKSPACE) && removable()) {
+                remove();
                 return true;
             }
             if (key == GLFW.GLFW_KEY_TAB) {

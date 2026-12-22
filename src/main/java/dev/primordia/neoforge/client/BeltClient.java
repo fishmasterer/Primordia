@@ -1,0 +1,261 @@
+package dev.primordia.neoforge.client;
+
+import com.mojang.blaze3d.platform.Lighting;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import dev.primordia.core.voyage.BeltRules;
+import dev.primordia.core.voyage.ShipDesign;
+import dev.primordia.core.voyage.ShipMesh;
+import dev.primordia.core.voyage.ShipPart;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.client.ui.Tidepool;
+import dev.primordia.neoforge.voyage.ShipEntity;
+import dev.primordia.neoforge.voyage.ShipTools;
+import dev.primordia.neoforge.voyage.VoyagePayloads;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.Predicate;
+
+/**
+ * The ship's tool belt in the hands of its crew. While you sit in a crew seat the hotbar shows the belt: number keys and
+ * the scroll wheel pick a tool, attack fires a weapon, use works any other tool, and the swap-hands key puts the belt
+ * away so your own hotbar comes back. This only sends which slot and which button; the server decides
+ * ({@link ShipTools}).
+ */
+@EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
+public final class BeltClient {
+    private BeltClient() {}
+
+    /** Slot size on the hotbar, as vanilla's. */
+    private static final int SLOT = 20;
+
+    private static int selected;
+    /** Put away: the player's own hotbar shows and their own hands work. Back out on the next ship. */
+    private static boolean away;
+    private static ShipEntity ship;
+    /** The button held on a tool, or null, and the slot it was pressed with. */
+    private static KeyMapping held;
+    /** When each tool on this ship's belt was last used, and for how long it cools. */
+    private static final Map<ShipPart, long[]> COOLING = new HashMap<>();
+
+    /** The ship whose belt the hotbar shows now, or null. */
+    private static ShipEntity belt(Minecraft mc) {
+        if (mc.player == null || mc.level == null || mc.player.isSpectator()) return null;
+        return ShipTools.crewed(mc.player).orElse(null);
+    }
+
+    // ---- from the server --------------------------------------------------------------------------------------
+
+    public static void used(VoyagePayloads.ToolUsed msg) {
+        var mc = Minecraft.getInstance();
+        if (mc.level != null) ShipPart.byId(msg.part()).ifPresent(p -> COOLING.put(p, new long[]{mc.level.getGameTime(), msg.cooldown()}));
+    }
+
+    public static void openSpecimens(VoyagePayloads.SpecimenList msg) {
+        var mc = Minecraft.getInstance();
+        if (mc.screen instanceof SpecimenScreen open) open.refresh(msg.list());
+        else mc.setScreen(new SpecimenScreen(msg.list()));
+    }
+
+    // ---- input ------------------------------------------------------------------------------------------------
+
+    /** Before Minecraft reads its keys this tick, so what the belt takes never reaches the hotbar or your hands. */
+    @SubscribeEvent
+    public static void tick(ClientTickEvent.Pre e) {
+        Minecraft mc = Minecraft.getInstance();
+        ShipEntity now = belt(mc);
+        if (now != ship) {
+            ship = now;
+            selected = 0;
+            away = false;
+            held = null;
+            COOLING.clear();
+        }
+        if (now == null) return;
+        if (held != null && (!held.isDown() || mc.screen != null)) release();
+        if (mc.screen != null) return;
+        while (mc.options.keySwapOffhand.consumeClick()) {
+            release();
+            away = !away;
+        }
+        if (away) return;
+        int size = now.design().belt().size();
+        for (int i = 0; i < mc.options.keyHotbarSlots.length; i++)
+            while (mc.options.keyHotbarSlots[i].consumeClick()) if (i < size) select(i);
+        selected = Math.min(selected, size - 1);
+        while (mc.options.keyAttack.consumeClick()) press(now, mc.options.keyAttack, true);
+        while (mc.options.keyUse.consumeClick()) press(now, mc.options.keyUse, false);
+    }
+
+    /** A held button never breaks a block or uses an item while the belt is out. */
+    @SubscribeEvent
+    public static void hands(InputEvent.InteractionKeyMappingTriggered e) {
+        if (away || belt(Minecraft.getInstance()) == null || !(e.isAttack() || e.isUseItem())) return;
+        e.setSwingHand(false);
+        e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void scroll(InputEvent.MouseScrollingEvent e) {
+        ShipEntity s = belt(Minecraft.getInstance());
+        if (s == null || away || e.getScrollDeltaY() == 0) return;
+        select(Math.floorMod(selected - (int) Math.signum(e.getScrollDeltaY()), s.design().belt().size()));
+        e.setCanceled(true);
+    }
+
+    private static void select(int i) {
+        if (i == selected) return;
+        release();
+        selected = i;
+    }
+
+    private static void release() {
+        if (held != null) PacketDistributor.sendToServer(new VoyagePayloads.UseTool(selected, VoyagePayloads.UseTool.RELEASE));
+        held = null;
+    }
+
+    /**
+     * Attack works the tool in hand if it is a weapon (or the Lift beam, which sets a creature down), else the first
+     * weapon on the belt; use works the tool in hand if it is no weapon, else the first tool that isn't one.
+     */
+    private static void press(ShipEntity s, KeyMapping key, boolean attack) {
+        List<ShipPart> belt = s.design().belt();
+        Predicate<ShipPart> takes = p -> BeltRules.tool(p).weapon() == attack;
+        ShipPart inHand = belt.get(selected);
+        int slot = takes.test(inHand) || attack && inHand == ShipPart.LIFT_BEAM ? selected : -1;
+        for (int i = 0; i < belt.size() && slot < 0; i++) if (takes.test(belt.get(i))) slot = i;
+        if (slot < 0) return;
+        release();
+        if (BeltRules.tool(belt.get(slot)).held()) held = key;
+        PacketDistributor.sendToServer(new VoyagePayloads.UseTool(slot, attack ? VoyagePayloads.UseTool.ATTACK : VoyagePayloads.UseTool.USE));
+    }
+
+    // ---- drawing ----------------------------------------------------------------------------------------------
+
+    @SubscribeEvent
+    public static void hotbar(RenderGuiLayerEvent.Pre e) {
+        if (!e.getName().equals(VanillaGuiLayers.HOTBAR)) return;
+        Minecraft mc = Minecraft.getInstance();
+        ShipEntity s = belt(mc);
+        if (s == null || mc.options.hideGui) return;
+        GuiGraphics g = e.getGuiGraphics();
+        if (away) {
+            String back = Tidepool.tr("voyage.belt.back", mc.options.keySwapOffhand.getTranslatedKeyMessage().getString());
+            g.drawString(mc.font, back, g.guiWidth() / 2 + 96, g.guiHeight() - 14, 0xFFB8D8DC, true);
+            return;
+        }
+        long now = mc.level.getGameTime();
+        float partial = e.getPartialTick().getGameTimeDeltaPartialTick(true);
+        Map<ShipPart, Float> cooling = new HashMap<>();
+        COOLING.forEach((p, c) -> {
+            float left = 1 - (now - c[0] + partial) / Math.max(1f, c[1]);
+            if (left > 0) cooling.put(p, Math.min(1, left));
+        });
+        draw(g, s.design(), Math.min(selected, s.design().belt().size() - 1), cooling, s.energyShown(), s.stats().tank() * BeltRules.UNIT,
+                s.wardUp(), s.loadShown(), s.stats().rows() * 9, ShipClient.speciesPaint(mc.player));
+        e.setCanceled(true);
+    }
+
+    /**
+     * The belt where the hotbar was: a slot for each tool with its key, a sweep over what is cooling, the tool in hand and
+     * the tank to its right, and the Ward shield and the creatures aboard to its left.
+     *
+     * @param cooling how much of each tool's cooldown is left, 0 to 1
+     * @param energy  hundredths of a unit in the tank, of {@code full}
+     */
+    static void draw(GuiGraphics g, ShipDesign d, int inHand, Map<ShipPart, Float> cooling, int energy, int full,
+                     boolean ward, int load, int bay, int paint) {
+        Font font = Minecraft.getInstance().font;
+        int n = d.belt().size(), w = n * SLOT + 2, x = (g.guiWidth() - w) / 2, y = g.guiHeight() - 22;
+        g.fill(x, y, x + w, y + 22, 0xD0081C24);
+        g.renderOutline(x, y, w, 22, 0xFF2E6A74);
+        for (int i = 0; i < n; i++) {
+            ShipPart p = d.belt().get(i);
+            int sx = x + 1 + i * SLOT, sy = y + 1;
+            boolean poor = energy < BeltRules.tool(p).energy(), up = p == ShipPart.WARD_SHIELD && ward;
+            g.fill(sx + 1, sy + 1, sx + SLOT - 1, sy + SLOT - 1, up ? 0xFF1E6A78 : 0xFF12303A);
+            thumb(g, p, sx + SLOT / 2, sy + SLOT / 2, 15, d.trimPaint() >= 0 ? d.trimPaint() : paint, d.hullPaint() >= 0 ? d.hullPaint() : 0xFFFFFF);
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 250); // over the 3D picture
+            int sweep = Math.round((SLOT - 2) * cooling.getOrDefault(p, 0f));
+            if (poor) g.fill(sx + 1, sy + 1, sx + SLOT - 1, sy + SLOT - 1, 0xA0301010);
+            else if (sweep > 0) g.fill(sx + 1, sy + SLOT - 1 - sweep, sx + SLOT - 1, sy + SLOT - 1, 0xA0000A10);
+            g.drawString(font, String.valueOf(i + 1), sx + 2, sy + 2, 0xFFB8D8DC, true);
+            if (i == inHand) {
+                g.renderOutline(sx - 1, sy - 1, SLOT + 2, SLOT + 2, 0xFFFFFFFF);
+                g.renderOutline(sx, sy, SLOT, SLOT, BeltRules.tool(p).weapon() ? 0xFFF08A5A : 0xFF6AE0E8);
+            }
+            g.pose().popPose();
+        }
+        int side = x - 12, rx = x + w + 6;
+        String name = d.belt().get(inHand).title;
+        g.drawString(font, Tidepool.fit(font, name, side), rx, y + 1, 0xFFF2F8F8, true);
+        String amount = String.format(Locale.ROOT, "%.1f / %d", energy / (float) BeltRules.UNIT, full / BeltRules.UNIT);
+        int bw = Math.max(20, Math.min(60, side - font.width(amount) - 4));
+        g.fill(rx, y + 13, rx + bw, y + 19, 0xFF081C24);
+        int fill = full <= 0 ? 0 : Math.round((bw - 2) * Math.min(1f, energy / (float) full));
+        g.fill(rx + 1, y + 14, rx + 1 + fill, y + 18, energy < BeltRules.UNIT ? 0xFFF08A5A : 0xFF7CE0A0);
+        g.drawString(font, amount, rx + bw + 4, y + 12, 0xFFB8D8DC, true);
+        int ly = y + 1;
+        if (ward) {
+            left(g, font, Tidepool.tr("voyage.belt.ward"), x - 6, ly, side, 0xFF8AE8F8);
+            ly += 11;
+        }
+        if (load > 0) left(g, font, Tidepool.tr("voyage.belt.load", load, bay), x - 6, ly, side, 0xFFF2F8F8);
+    }
+
+    private static void left(GuiGraphics g, Font font, String s, int right, int y, int w, int colour) {
+        String t = Tidepool.fit(font, s, w);
+        g.drawString(font, t, right - font.width(t), y, colour, true);
+    }
+
+    /** A small 3D picture of a part, centred on (cx, cy). */
+    static void thumb(GuiGraphics g, ShipPart p, int cx, int cy, int size, int trim, int plates) {
+        thumb(g, ShipMesh.partFaces(p), ShipClient.ShipRenderer.PARTS, ShipMesh.partsHeight(), cx, cy, size, trim, plates);
+    }
+
+    /** A small 3D picture of a model, centred on (cx, cy). */
+    static void thumb(GuiGraphics g, List<ShipMesh.Face> faces, ResourceLocation texture, float atlasHeight, int cx, int cy, int size, int trim, int plates) {
+        float[] lo = {1e9f, 1e9f, 1e9f}, hi = {-1e9f, -1e9f, -1e9f};
+        for (ShipMesh.Face f : faces) for (float[] c : f.corners()) for (int k = 0; k < 3; k++) {
+            lo[k] = Math.min(lo[k], c[k]);
+            hi[k] = Math.max(hi[k], c[k]);
+        }
+        float span = Math.max(1, Math.max(hi[0] - lo[0], Math.max(hi[1] - lo[1], hi[2] - lo[2]))) / 16f;
+        float scale = size * 0.72f / span;
+        PoseStack ps = g.pose();
+        ps.pushPose();
+        ps.translate(cx, cy, 120);
+        ps.scale(scale, scale, -scale);
+        ps.mulPose(Axis.ZP.rotationDegrees(180));
+        ps.mulPose(Axis.XP.rotationDegrees(-22));
+        ps.mulPose(Axis.YP.rotationDegrees(215));
+        ps.scale(-1, 1, 1);
+        ps.translate(-(lo[0] + hi[0]) / 32f, -(lo[1] + hi[1]) / 32f, -(lo[2] + hi[2]) / 32f);
+        Lighting.setupForEntityInInventory();
+        ShipClient.ShipRenderer.quads(g.bufferSource().getBuffer(RenderType.entityCutoutNoCull(texture)), ps, faces, atlasHeight,
+                LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, trim, plates);
+        g.flush();
+        Lighting.setupFor3DItems();
+        ps.popPose();
+    }
+}
