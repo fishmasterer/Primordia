@@ -176,6 +176,7 @@ public final class NestJobs {
             }
         }
         NestDawnPay.watched(level, yard, 40);
+        if (level.getGameTime() % 200 < 40) yard.beds = ground(level, nest).beds().size();
         if (yard.land == dev.primordia.core.nest.NestDawn.Land.UNSEEN || level.getGameTime() % LOOK_TICKS < 40) yard.land = NestLand.look(level, nest);
     }
 

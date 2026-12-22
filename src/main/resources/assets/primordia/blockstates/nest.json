@@ -1,27 +1,33 @@
 {
   "variants": {
-    "camp=false,facing=north": {
-      "model": "primordia:block/nest"
+    "camp=false,level=1": {
+      "model": "primordia:block/nest_1"
     },
-    "camp=false,facing=south": {
-      "model": "primordia:block/nest"
+    "camp=false,level=2": {
+      "model": "primordia:block/nest_2"
     },
-    "camp=false,facing=west": {
-      "model": "primordia:block/nest"
+    "camp=false,level=3": {
+      "model": "primordia:block/nest_3"
     },
-    "camp=false,facing=east": {
-      "model": "primordia:block/nest"
+    "camp=false,level=4": {
+      "model": "primordia:block/nest_4"
     },
-    "camp=true,facing=north": {
+    "camp=false,level=5": {
+      "model": "primordia:block/nest_5"
+    },
+    "camp=true,level=1": {
       "model": "primordia:block/nest_camp"
     },
-    "camp=true,facing=south": {
+    "camp=true,level=2": {
       "model": "primordia:block/nest_camp"
     },
-    "camp=true,facing=west": {
+    "camp=true,level=3": {
       "model": "primordia:block/nest_camp"
     },
-    "camp=true,facing=east": {
+    "camp=true,level=4": {
+      "model": "primordia:block/nest_camp"
+    },
+    "camp=true,level=5": {
       "model": "primordia:block/nest_camp"
     }
   }

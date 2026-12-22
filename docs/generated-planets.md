@@ -1,0 +1,81 @@
+# Generated planets
+
+How a planet nobody wrote gets its land, its colours, and its rocks and plants, and how a dull one is thrown back.
+[Runtime planets](runtime-planets.md) covers how the finished planet joins a running world.
+
+```
+number + climate + neighbours ── PlanetRoller ──> RolledPlanet ── recipe() ──> PlanetRecipe ──> the world
+                                     ^    |
+                                     └── PlanetScore: dull, or a near planet's twin? roll again
+```
+
+`core/planetgen` and `core/terrain` have no Minecraft imports. The world makes the ground from the same functions the
+roller judged, so a planet can be judged, and tested, with no world running.
+
+## The parts
+
+| Piece | What it does |
+|---|---|
+| `PlanetLooks` | The 32 looks: eight kinds of world, four looks to a kind. Each is a short recipe with a range for every number |
+| `Draft` | What a look writes itself on. Rolls each number near the one the look gives |
+| `PlanetRoller` | `roll(seed, climate, near, turn)`: up to 12 tries, keeping the first with no fault |
+| `PlanetScore` | Measures the ground round the landing pads and names what is wrong with it |
+| `Land` | The plain ground of a rolled planet: swells, hills, ranges, steps |
+| `Dressing`, `DressingField` | Patches, cliffs, bands of rock, and which rock or plant stands where |
+| `ThingShapes` | The thirteen shapes of rocks and plants, block by block |
+| `PlanetDresser` (`neoforge/worldgen`) | Lays all of it in a chunk, from the `stamp_paint` feature |
+
+`land`, `set` (stamps at chosen spots) and `dressing` are optional parts of a terrain script, so they are saved with a
+planet's recipe, and a recipe or data file without them loads as it did.
+
+## What makes a planet pass
+
+| Fault | Limit |
+|---|---|
+| flat | less than 35 blocks from its low ground to its high ground |
+| gentle | less than 13 blocks of rise in an average 64-block square |
+| one block | one block covers more than 72% of its dry ground |
+| all sea | more than 80% under the sea |
+| bare | less than one rock or plant to three chunks |
+| nothing in sight | from some pad, nothing within 170 blocks stands 6 degrees over the horizon |
+
+A twin is a planet too like one of those in `near`: the same kind and look, whatever its colours, or enough of the
+rest. Roll a star's planets in order, giving each the ones before it. The same inputs always make the same planet.
+
+`turn` is the star's place in an order that keeps neighbours together. Looks are dealt round it like cards, so a look
+comes back only some stars later, and no star needs to know another's planets. About 65 ms a planet with its re-rolls,
+so not all of a galaxy at once on the server thread.
+
+## Landing pads
+
+Three pads, at the same spots on every planet: level, above any sea, and with no rock or plant on or over them. Each
+has a landmark of the look's own kind (a butte, a sea stack, a volcano) standing 60 to 130 blocks off.
+
+## Rules for adding to it
+
+- **A new idea is a new look, not a wider range.** Two planets of one look are close relations.
+- **No air, no life.** A look without air has no water, and only shapes that are rock or bone (`Shape.lifeless`).
+- **Everything stays in its own chunk.** A tree over a chunk's edge is built by both chunks, each its own part. So
+  where it stands must come from the planet's numbers and its generator, never from blocks already placed: a pruned
+  chunk is made again beside neighbours that are not.
+- **No thing reaches further than `Thing.REACH`** from its foot. `planetTests` checks every shape at its largest.
+- The looks are code. The galaxy design wants them as data files so a server owner can add some; every part of a look
+  is already plain data by the time it is rolled, so that is a loader and a file format, not a redesign.
+
+## Not done here
+
+Skies and fog colours are rolled and saved, but the game still shows the borrowed biome's. Every rolled planet borrows
+the test moon's biome and dimension type until each kind has its own. Ores and creatures are not rolled. Nothing in the
+game rolls a planet yet: that is the next phase.
+
+## Looking at them
+
+```
+./gradlew planetTests                              # the rules above, in seconds
+./gradlew runGameTestServer -PplanetSamples=50     # real chunks of 50 fresh planets, about 18 seconds each
+./gradlew runGameTestServer -PplanetSamples=looks  # one planet of every look
+java tools/planet-samples/Render.java build/planet-samples <textures> build/planet-samples/pictures
+```
+
+`<textures>` is `assets/minecraft/textures/block` out of the game's client jar. The last command draws each planet from
+its first pad and from the air, and all of them on one sheet.

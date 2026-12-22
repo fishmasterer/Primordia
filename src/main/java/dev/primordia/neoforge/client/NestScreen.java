@@ -2,6 +2,9 @@ package dev.primordia.neoforge.client;
 
 import dev.primordia.core.look.FaceInput;
 import dev.primordia.core.nest.NestLevels;
+import dev.primordia.core.nest.NestNeeds;
+import dev.primordia.core.nest.NestRoles;
+import dev.primordia.core.nest.NestWork;
 import dev.primordia.neoforge.client.ui.CreaturePortrait;
 import dev.primordia.neoforge.client.ui.FocusCard;
 import dev.primordia.neoforge.client.ui.Theme;
@@ -154,6 +157,8 @@ public class NestScreen extends Screen {
                     ? List.of(Tidepool.tr("nest.sea"), Tidepool.tr("nest.sea.tip"), Tidepool.tr("nest.sea.tip2"), Tidepool.tr("nest.sea.tip3"))
                     : List.of(Tidepool.tr("nest.sea"), Tidepool.tr(nest.seaBlocked()), Tidepool.tr("nest.sea.tip"));
             T.tooltip(g, font, tip, mouseX, mouseY, width, height);
+        } else if (grow.visible && new Tidepool.Rect(rx + 4, top + 79, RIGHT_W - 8, 24).contains(mouseX, mouseY)) {
+            T.tooltip(g, font, growTip(), mouseX, mouseY, width, height);
         } else if (makeHome.visible && makeHome.isMouseOver(mouseX, mouseY)) {
             T.tooltip(g, font, List.of(Tidepool.tr("nest.make_home"), Tidepool.tr("nest.make_home.tip"), Tidepool.tr("nest.make_home.tip2")), mouseX, mouseY, width, height);
         }
@@ -251,17 +256,32 @@ public class NestScreen extends Screen {
 
     // ---- needs ---------------------------------------------------------------------------------------------------
 
-    /** Food, Beds and Safety in three wells, and one line under them. */
+    /** Food, Beds and Safety in three wells, and one line under them: what is short and its fix, or that all is well. */
     private void drawNeeds(GuiGraphics g, int x, int y) {
-        need(g, x, y, "icon_food", 9, "nest.need.food", Tidepool.tr("nest.goal.count", nest.food(), nest.foodCapacity()),
-                nest.food() / (double) Math.max(1, nest.foodCapacity()), nest.food() <= 0);
-        need(g, x + 67, y, "nest_bed", 12, "nest.need.beds", Tidepool.tr("nest.soon"), 0, false);
-        need(g, x + 134, y, "icon_role_guard", 9, "nest.need.safety", Tidepool.tr("nest.need.guards", guards()), guards() > 0 ? 1 : 0, false);
-        g.drawString(font, Tidepool.fit(font, Tidepool.tr("nest.food.tip"), SCENE_W - 4), x + 2, y + 38, T.muted(), false);
+        NestNeeds.Look look = nest.how().look();
+        boolean told = nest.mine() && !nest.camp(); // a camp's needs are its tribe's
+        String food = told && look.working() > 0 ? Tidepool.tr(look.days() == 1 ? "nest.need.day" : "nest.need.days", look.days())
+                : Tidepool.tr("nest.goal.count", nest.food(), nest.foodCapacity());
+        need(g, x, y, "icon_food", 9, "nest.need.food", food, told && look.working() > 0 ? part(look, NestNeeds.Need.FOOD) : nest.food() / (double) Math.max(1, nest.foodCapacity()),
+                nest.food() <= 0 || told && !look.met(NestNeeds.Need.FOOD));
+        need(g, x + 67, y, "nest_bed", 12, "nest.need.beds", told ? Tidepool.tr("of", look.beds(), look.residents()) : "-", told ? part(look, NestNeeds.Need.BEDS) : 0,
+                told && !look.met(NestNeeds.Need.BEDS));
+        need(g, x + 134, y, "icon_role_guard", 9, "nest.need.safety", !told ? "-" : look.raiders() > 0 ? Tidepool.tr("of", look.guards(), look.raiders()) : Tidepool.tr("nest.need.safe"),
+                told ? part(look, NestNeeds.Need.SAFETY) : 0, told && !look.met(NestNeeds.Need.SAFETY));
+        var shortOf = told ? look.shortOf().orElse(null) : null;
+        String line = !told || look.residents() == 0 ? Tidepool.tr("nest.food.tip")
+                : shortOf == null ? Tidepool.tr(nest.how().thriving() ? "nest.need.thriving" : "nest.need.all_met")
+                : switch (shortOf) {
+                    case FOOD -> Tidepool.tr("nest.need.food.short");
+                    case BEDS -> Tidepool.tr("nest.need.beds.short", nest.living().size() > look.beds() ? nest.living().get(look.beds()).name() : "");
+                    case SAFETY -> Tidepool.tr("nest.need.safety.short", look.raiders());
+                };
+        g.drawString(font, Tidepool.fit(font, line, SCENE_W - 4), x + 2, y + 38, shortOf != null && look.residents() > 0 ? NestFrame.ALERT_TEXT
+                : told && nest.how().thriving() ? T.head() : T.muted(), false);
     }
 
-    private long guards() {
-        return nest.living().stream().filter(r -> r.role().equals(dev.primordia.core.sim.Roles.GUARD)).count();
+    private static double part(NestNeeds.Look look, NestNeeds.Need n) {
+        return look.met(n) ? 1 : look.have(n) / (double) look.wants(n);
     }
 
     private void need(GuiGraphics g, int x, int y, String icon, int size, String key, String value, double frac, boolean bad) {
@@ -289,29 +309,64 @@ public class NestScreen extends Screen {
         return out;
     }
 
-    /** What the next level gives, what it takes with each line ticked or red, and Grow Nest. */
+    /** What the next level opens, the goals before it ticked or red, its cost, and Grow Nest. */
     private void drawGrow(GuiGraphics g, int x, int y) {
         NestFrame.card(g, x, y, RIGHT_W, GROW_H, false);
         int level = level(), tx = x + 8, right = x + RIGHT_W - 8;
         boolean max = level >= NestLevels.MAX;
         g.drawString(font, Tidepool.title(max ? Tidepool.tr("nest.level.heading", level) : Tidepool.tr("nest.level.grow_to", level + 1)), tx, y + 7, CARD_TITLE, false);
         NestFrame.eggs(g, level, right - NestFrame.EGGS_W, y + 5);
-        g.drawString(font, Tidepool.tr("nest.level.now", NestLevels.residents(level), NestLevels.radius(level)), tx, y + 19, max ? T.cardText() : T.cardMuted(), false);
         if (max) {
+            g.drawString(font, Tidepool.tr("nest.level.now", NestLevels.residents(level), NestLevels.radius(level)), tx, y + 19, T.cardText(), false);
             NestFrame.rule(g, tx, y + 38, right - tx, true);
             g.drawString(font, Tidepool.tr("nest.level.max"), tx, y + 43, T.cardMuted(), false);
             return;
         }
-        g.drawString(font, Tidepool.fit(font, Tidepool.tr("nest.level.next", NestLevels.residents(level + 1), NestLevels.radius(level + 1)), right - tx), tx, y + 29, T.cardText(), false);
+        List<String> roles = NestWork.WORKING.stream().filter(r -> NestRoles.opensAt(r) == level + 1).toList();
+        int ox = tx;
+        for (String r : roles) {
+            NestFrame.medal(g, r, ox, y + 20, false);
+            ox += 17;
+        }
+        if (!roles.isEmpty()) ox += 1;
+        String opens = !roles.isEmpty() ? String.join(", ", roles.stream().map(r -> Tidepool.tr("nest.role." + r)).toList())
+                : Tidepool.tr(NestLevels.storeSlots(level + 1) > NestLevels.storeSlots(level) ? "nest.level.opens_store" : "nest.level.opens_room");
+        g.drawString(font, Tidepool.fit(font, roles.isEmpty() ? opens : Tidepool.tr("nest.level.opens", opens), right - ox), ox, y + 19, T.cardText(), false);
+        g.drawString(font, Tidepool.fit(font, Tidepool.tr("nest.level.next", NestLevels.residents(level + 1), NestLevels.radius(level + 1)), right - ox), ox, y + 29, T.cardMuted(), false);
         NestFrame.rule(g, tx, y + 40, right - tx, true);
         int gy = y + 44;
-        goal(g, tx, gy, right, "DNA", nest.dna(), nest.upgradeDna());
-        for (Cost c : costs()) goal(g, tx, gy += 11, right, c.stack().getHoverName().getString(), c.held(), c.count());
+        if (nest.how().goals().isEmpty()) NestFrame.wrapped(g, font, Tidepool.tr(nest.camp() ? "nest.goal.camp" : "nest.goal.none"), tx, gy, right - tx, T.cardMuted());
+        for (String line : nest.how().goals()) {
+            String[] p = line.split(" ");
+            int have = Integer.parseInt(p[1]), need = Integer.parseInt(p[2]);
+            goal(g, tx, gy, right, Tidepool.tr("nest.goal." + p[0], need), have, need);
+            gy += 11;
+        }
         NestFrame.rule(g, tx, y + 77, right - tx, true);
+        int cx = tx;
+        Tidepool.icon(g, "dna", cx, y + 86);
+        cx = cost(g, cx + 11, y + 87, nest.upgradeDna(), nest.dna());
+        for (Cost c : costs()) {
+            NestFrame.smallItem(g, c.stack(), cx, y + 85, 11);
+            cx = cost(g, cx + 13, y + 87, c.count(), c.held());
+        }
+    }
+
+    /** One part of the level's cost: green when the player holds enough, red when not. Returns where the next one goes. */
+    private int cost(GuiGraphics g, int x, int y, int need, int held) {
+        String n = String.valueOf(need);
+        g.drawString(font, n, x, y, held >= need ? GOOD : RUST, false);
+        return x + font.width(n) + 4;
+    }
+
+    /** Why the Nest can't grow now, or what growing it takes, over its cost and button. */
+    private List<String> growTip() {
+        List<String> tip = new ArrayList<>();
         String why = nest.upgradeRefusal();
-        // What the ticks above don't show gets its own words; missing goods are already red there.
-        boolean shown = why.equals("nest.level.items") || why.equals("nest.level.dna");
-        NestFrame.wrapped(g, font, Tidepool.tr(why.isEmpty() ? "nest.level.ready" : shown ? "nest.level.missing" : why), tx, y + 82, right - tx - 62, why.isEmpty() ? GOOD : RUST);
+        tip.add(Tidepool.tr(why.isEmpty() ? "nest.level.ready" : why));
+        tip.add(Tidepool.tr("nest.goal.count", nest.dna(), nest.upgradeDna()) + " DNA");
+        for (Cost c : costs()) tip.add(Tidepool.tr("nest.goal.count", c.held(), c.count()) + " " + c.stack().getHoverName().getString());
+        return tip;
     }
 
     /** One thing the next level asks for: a tick or an empty ring, its name, and how much of it is met. */
@@ -330,6 +385,10 @@ public class NestScreen extends Screen {
     private void drawMorning(GuiGraphics g, int x, int y) {
         NestFrame.card(g, x, y, RIGHT_W, 42, false);
         g.drawString(font, Tidepool.title(Tidepool.tr("nest.morning")), x + 8, y + 7, CARD_TITLE, false);
+        String raid = nest.how().raid();
+        if (nest.mine() && !nest.camp()) Tidepool.right(g, font, Tidepool.fit(font, raid.isEmpty() ? Tidepool.tr("nest.raid.none")
+                : raid.equals(dev.primordia.neoforge.nest.NestYard.HELD) ? Tidepool.tr("nest.raid.held") : Tidepool.tr("nest.raid.took", raid), 84),
+                x + RIGHT_W - 8, y + 8, raid.isEmpty() ? T.cardMuted() : raid.equals(dev.primordia.neoforge.nest.NestYard.HELD) ? GOOD : RUST, false);
         if (nest.morning().isEmpty()) {
             NestFrame.wrapped(g, font, Tidepool.tr("nest.morning.none"), x + 8, y + 19, RIGHT_W - 16, T.cardMuted());
             return;

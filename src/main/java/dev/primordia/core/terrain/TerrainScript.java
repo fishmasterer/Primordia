@@ -12,11 +12,34 @@ import java.util.List;
  *
  * @param layers the stamps, laid one over another; where two layers overlap their heights add
  * @param pads   spots levelled for landing: a Landing Beacon or a Waymark always has ground to stand on
+ * @param set    stamps set at a place of their own, on top of the scattered ones: the landmark in sight of a pad
+ * @param land   a rolled planet's plain ground, or {@code null} where the game's own noises draw it
+ * @param dressing its ground's blocks, its rocks and its plants, or {@code null} for none
  */
-public record TerrainScript(List<Layer> layers, List<Pad> pads) {
+public record TerrainScript(List<Layer> layers, List<Pad> pads, List<Set> set, Land land, Dressing dressing) {
     public TerrainScript {
         layers = List.copyOf(layers);
         pads = List.copyOf(pads);
+        set = List.copyOf(set);
+        for (Set s : set) if (s.layer() < 0 || s.layer() >= layers.size()) throw new IllegalArgumentException("A stamp is set from layer " + s.layer() + " of " + layers.size());
+    }
+
+    /** Stamps and pads alone. */
+    public TerrainScript(List<Layer> layers, List<Pad> pads) {
+        this(layers, pads, List.of(), null, null);
+    }
+
+    /**
+     * One stamp set at a chosen spot.
+     *
+     * @param layer  the layer it belongs to: its kind, its outline, its blocks
+     * @param radius its radius
+     * @param relief its height or depth, in blocks
+     */
+    public record Set(int layer, int x, int z, double radius, double relief) {
+        public Set {
+            if (radius <= 0 || relief <= 0) throw new IllegalArgumentException("A set stamp needs a radius and a relief");
+        }
     }
 
     /** The shape a stamp presses into, or raises from, the ground. */
@@ -25,6 +48,8 @@ public record TerrainScript(List<Layer> layers, List<Pad> pads) {
         CRATER(1.6),
         /** A tall thin needle on a flared foot. */
         SPIRE(1.0),
+        /** A stout column of rock with a rounded head: a sea stack, a hoodoo, a horn. */
+        STACK(1.0),
         /** A flat-topped table with steep sides. */
         MESA(1.0),
         /** A smooth rounded hill. */
@@ -180,11 +205,11 @@ public record TerrainScript(List<Layer> layers, List<Pad> pads) {
 
     /** The most the stamps can raise the ground anywhere: every layer's largest stamp on one spot. */
     public double maxRise() {
-        return layers.stream().mapToDouble(Layer::maxRise).sum();
+        return layers.stream().mapToDouble(Layer::maxRise).sum() + set.stream().mapToDouble(Set::relief).max().orElse(0);
     }
 
     /** The most the stamps can sink the ground anywhere. */
     public double maxDrop() {
-        return layers.stream().mapToDouble(Layer::maxDrop).sum();
+        return layers.stream().mapToDouble(Layer::maxDrop).sum() + set.stream().mapToDouble(Set::relief).max().orElse(0);
     }
 }

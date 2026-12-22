@@ -44,6 +44,11 @@ neoForge {
             if (project.hasProperty('gameTests')) systemProperty 'primordia.gameTests', project.property('gameTests')
             if (project.hasProperty('planetMaps')) systemProperty 'primordia.planetMaps', file('build/planet-maps').absolutePath
             // ./gradlew runGameTestServer -PplanetProbe measures a runtime planet's memory, and run again checks it survived the restart (PlanetProbe).
+            // ./gradlew runGameTestServer -PplanetSamples=50 rolls that many planets and saves the ground round each landing pad to build/planet-samples/ (PlanetSampler).
+            if (project.hasProperty('planetSamples')) {
+                systemProperty 'primordia.planetSamples', project.property('planetSamples')
+                systemProperty 'primordia.planetSamples.to', file('build/planet-samples').absolutePath
+            }
             if (project.hasProperty('planetProbe')) systemProperty 'primordia.planetProbe', 'true'
             if (project.hasProperty('writeSaveCorpus')) systemProperty 'primordia.saveCorpus.write', file('src/test/resources/save-corpus').absolutePath
         }
@@ -109,6 +114,12 @@ tasks.register('nestDawnTests', JavaExec) {
     mainClass = 'dev.primordia.core.NestDawnTests'
 }
 tasks.named('check') { dependsOn 'nestDawnTests' }
+tasks.register('nestNeedsTests', JavaExec) {
+    group = 'verification'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.NestNeedsTests'
+}
+tasks.named('check') { dependsOn 'nestNeedsTests' }
 tasks.register('foundationSystemsTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of the shared systems: tick cadence, stuck ladder, eased HUD values.'
@@ -196,6 +207,13 @@ tasks.register('terrainTests', JavaExec) {
     if (project.hasProperty('terrainPictures')) args file('build/planet-maps').absolutePath
 }
 tasks.named('check') { dependsOn 'terrainTests' }
+tasks.register('planetTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free rolled planet tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.PlanetRollTests'
+}
+tasks.named('check') { dependsOn 'planetTests' }
 tasks.register('foundationTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free save migration, species and stage tests.'

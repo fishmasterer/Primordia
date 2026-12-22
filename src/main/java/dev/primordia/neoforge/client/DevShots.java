@@ -190,7 +190,9 @@ public final class DevShots {
             case 520 -> shot(mc, "after-7-hud-social-stance");
             case 525 -> mc.setScreen(new NestScreen(new dev.primordia.neoforge.network.OpenNestPayload(
                     net.minecraft.core.BlockPos.ZERO, mc.player.getGameProfile().getName(), 120, 200, 14, 2, 3, 2, 3, "", 2, 24, true, true, "nest.level.items", 100,
-                    java.util.List.of("8 minecraft:bone_block 8", "16 minecraft:hay_block 9"), 3, 140, sampleRows(1, "Bramble", "Pip"), false, java.util.List.of("14 food", "12 minecraft:oak_log", "3 minecraft:leather"))));
+                    java.util.List.of("8 minecraft:bone_block 8", "16 minecraft:hay_block 9"), 3, 140, sampleRows(1, "Bramble", "Pip"), false, java.util.List.of("14 food", "12 minecraft:oak_log", "3 minecraft:leather"),
+                    new dev.primordia.neoforge.network.OpenNestPayload.Home(new dev.primordia.core.nest.NestNeeds.Look(2, 2, 120, 1, 3, 3), false,
+                            java.util.List.of("settle 2 3", "food_days 10 2", "beds 1 3"), dev.primordia.neoforge.nest.NestYard.HELD))));
             case 560 -> shot(mc, "after-8-nest-screen");
             case 562 -> {
                 java.util.List<dev.primordia.neoforge.network.OpenCreaturesPayload.Row> rows = new java.util.ArrayList<>();
