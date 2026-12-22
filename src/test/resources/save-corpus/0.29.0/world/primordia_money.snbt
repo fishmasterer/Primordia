@@ -8,24 +8,34 @@
     },
     Funds: {
         "7e4a9b10-2c3d-4e5f-9061-728394a5b6c7": {
-            Balance: 130,
+            Balance: 110,
             Log: [
                 {
                     Amount: 58,
                     Day: 40L,
                     Reason: "route",
+                    To: "",
                     Who: ""
                 },
                 {
                     Amount: 104,
                     Day: 41L,
                     Reason: "fund",
+                    To: "",
                     Who: "Dev"
                 },
                 {
                     Amount: -32,
                     Day: 42L,
                     Reason: "embassy",
+                    To: "",
+                    Who: "Dev"
+                },
+                {
+                    Amount: -20,
+                    Day: 42L,
+                    Reason: "paid_out",
+                    To: "Dev",
                     Who: "Dev"
                 }
             ]
