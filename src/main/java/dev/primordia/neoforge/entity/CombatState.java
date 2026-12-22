@@ -28,6 +28,8 @@ final class CombatState {
     private int parried;
     private Phase phase = Phase.NONE;
     private int left;
+    /** How long the phase it is in lasts in all. */
+    private int length;
     private float lockedYaw;
     private Runnable strike = () -> {};
     /** What the running move was started on (its attack slot is on this one). */
@@ -51,6 +53,12 @@ final class CombatState {
 
     /** Spent or stunned: hits do {@link MoveRules#OPEN_MULTIPLIER}x. */
     boolean open() { return MoveRules.open(phase); }
+
+    /** Open for long enough that a whole pack goes in ({@link dev.primordia.core.companion.PackPlays#opening}). */
+    boolean opening() { return dev.primordia.core.companion.PackPlays.opening(phase, length); }
+
+    /** Ticks left of the phase it is in. */
+    int ticksLeft() { return left; }
 
     /** The yaw the strike was aimed along (valid from the aim lock on). */
     float lockedYaw() { return lockedYaw; }
@@ -142,6 +150,7 @@ final class CombatState {
         tempo = MoveRules.Tempo.of(c.rank(), c.isTame(), c.groupOwner().isPresent());
         set(Phase.TELL, MoveRules.duration(k, Phase.TELL, tempo, PrimordiaConfig.get(PrimordiaConfig.RELAXED_FIGHTS)));
         c.getNavigation().stop();
+        if (tempo != MoveRules.Tempo.TAME) PackFight.windUp(c);
         if (tempo != MoveRules.Tempo.TAME && aimedAt instanceof net.minecraft.server.level.ServerPlayer p)
             dev.primordia.neoforge.progress.Prompts.windUp(p, MoveRules.shape(k).blockable());
         dev.primordia.neoforge.voice.Voices.say(c, k.weight == MoveRules.Weight.LIGHT
@@ -252,7 +261,7 @@ final class CombatState {
 
     private void set(Phase p, int ticks) {
         phase = p;
-        left = ticks;
+        left = length = ticks;
         c.syncCombat(kind, phase, ticks);
     }
 }

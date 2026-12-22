@@ -291,6 +291,9 @@ public final class WorkGoals {
         private final CreatureEntity c;
         private ItemEntity item;
         private int radius = 14, carry = 32, idle;
+        private final dev.primordia.core.tribe.TribeWorkRules.Progress walk = new dev.primordia.core.tribe.TribeWorkRules.Progress();
+        /** Places given up as out of reach, until this game time. */
+        private final Map<Long, Long> avoid = new java.util.HashMap<>();
 
         GatherGoal(CreatureEntity c) {
             this.c = c;
@@ -346,8 +349,12 @@ public final class WorkGoals {
                     return;
                 }
                 if ((c.tickCount + c.getId()) % 10 == 0) {
+                    walk.reset();
+                    long now = level.getGameTime();
+                    avoid.values().removeIf(until -> now >= until);
                     List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class, new AABB(post).inflate(radius),
-                            e -> e.isAlive() && !e.hasPickUpDelay() && e.blockPosition().closerThan(post, radius));
+                            e -> e.isAlive() && !e.hasPickUpDelay() && e.blockPosition().closerThan(post, radius)
+                                    && !avoid.containsKey(e.blockPosition().asLong()));
                     item = items.stream().min(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(c))).orElse(null);
                 }
                 if (item == null) {
@@ -358,7 +365,13 @@ public final class WorkGoals {
             }
             idle = 0;
             c.getLookControl().setLookAt(item);
-            if (c.distanceTo(item) > 1.8) {
+            double left = c.distanceTo(item);
+            if (left > dev.primordia.core.tribe.TribeWorkRules.reach(1.8, c.getBbWidth())) {
+                if (walk.stuck(left)) { // out of reach: leave it a while and try the next one
+                    avoid.put(item.blockPosition().asLong(), level.getGameTime() + dev.primordia.core.tribe.TribeWorkRules.AVOID_TICKS);
+                    item = null;
+                    return;
+                }
                 walkTo(c, item.blockPosition(), 1);
                 return;
             }

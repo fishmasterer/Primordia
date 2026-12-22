@@ -1,0 +1,297 @@
+{
+    DataVersion: 1,
+    Leaned: [],
+    Players: {
+        027dd720-64b8-44b7-b25f-7c5f3d5f1ff1: {
+            Paid: {
+                alliance: 1,
+                gloam_beaten: 1,
+                peace_made: 1,
+                war_party_beaten: 1
+            },
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                alliance: [
+                    "primordia:gloam"
+                ]
+            },
+            Sums: {
+                gloam_beaten: 1,
+                peace_made: 1,
+                war_party_beaten: 3
+            }
+        },
+        04c2a1e8-cde2-4c8a-9c6e-0a29c7142487: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "wanderer",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        },
+        4167adcd-94d0-46d7-bcc2-7a51cd610e24: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "wanderer",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        },
+        443849ca-69db-47d4-9608-b5caa5527d3c: {
+            Paid: {
+                black_hole: 1
+            },
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "wanderer",
+            PowerDay: -1L,
+            Subjects: {
+                black_hole: [
+                    "153"
+                ],
+                first_chart: [
+                    "2",
+                    "153"
+                ],
+                star_charted: [
+                    "2",
+                    "153"
+                ]
+            },
+            Sums: {}
+        },
+        4ce6b2c4-a77a-49a8-a490-79e3448b6872: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "wanderer",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        },
+        54fc3449-87a6-4e19-b004-09a4a634746b: {
+            Paid: {
+                alliance: 1
+            },
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                alliance: [
+                    "primordia:vashti"
+                ],
+                empire_met: [
+                    "primordia:vashti"
+                ],
+                trade_post: [
+                    "primordia:hush"
+                ]
+            },
+            Sums: {
+                gift_given: 1,
+                spice_sold: 3
+            }
+        },
+        747b84e6-2ea4-4864-8ed6-98eb4c1170ca: {
+            Paid: {
+                alliance: 1,
+                empire_met: 1,
+                peace_made: 1,
+                spice_sold: 1
+            },
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                alliance: [
+                    "primordia:realm_1"
+                ],
+                empire_met: [
+                    "primordia:realm_1",
+                    "primordia:realm_3"
+                ],
+                trade_post: [
+                    "#264"
+                ]
+            },
+            Sums: {
+                peace_made: 1,
+                spice_sold: 30
+            }
+        },
+        7870503d-e5cd-455d-a72f-bb50a6d56f59: {
+            Paid: {
+                peace_made: 1,
+                war_party_beaten: 1
+            },
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                empire_met: [
+                    "primordia:realm_2"
+                ]
+            },
+            Sums: {
+                peace_made: 1,
+                war_party_beaten: 3
+            }
+        },
+        8ad4b244-fbf5-40e7-bb1d-118d64a7306b: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                first_chart: [
+                    "2"
+                ],
+                star_charted: [
+                    "2"
+                ]
+            },
+            Sums: {}
+        },
+        927e440e-f780-4a07-9bcd-05fd3cf8bcea: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "wanderer",
+            PowerDay: -1L,
+            Subjects: {
+                first_chart: [
+                    "2"
+                ],
+                star_charted: [
+                    "2"
+                ]
+            },
+            Sums: {}
+        },
+        9c55feb9-b500-4fc0-999e-4f4170231f4b: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "wanderer",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        },
+        a5a7179e-3b41-4029-a4a3-8575ba5a70b4: {
+            Paid: {
+                corsair_beaten: 1,
+                hulk_claimed: 1,
+                hulk_stripped: 1
+            },
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                corsair_beaten: 5,
+                hulk_claimed: 1,
+                hulk_stripped: 2
+            }
+        },
+        a82e4887-06ad-4931-8001-ab3c6fd4f746: {
+            Paid: {
+                empire_met: 1,
+                job_done: 1
+            },
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                empire_met: [
+                    "primordia:vashti",
+                    "primordia:tessellate"
+                ]
+            },
+            Sums: {
+                job_done: 6
+            }
+        },
+        ba44aafe-3da5-418e-8bae-1cb8876aea9c: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "wanderer",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        },
+        d5c6d4f3-4733-4e1a-89ef-b7648bd37a39: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "wanderer",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                creature_lifted: 2
+            }
+        },
+        e1b396eb-aac7-4be0-bf9b-e9a5b6d2bf48: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "wanderer",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        },
+        e5311ed3-74ed-498f-a81e-915d2f31d410: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "wanderer",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        }
+    }
+}

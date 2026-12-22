@@ -129,6 +129,7 @@ public final class EvadeClient {
     @SubscribeEvent
     public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut e) {
         state = EvadeStatePayload.NONE;
+        ClientState.packFight = dev.primordia.neoforge.network.PackFightPayload.NONE;
         held = -1;
     }
 

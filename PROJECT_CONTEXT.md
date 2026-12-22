@@ -24,6 +24,9 @@ Design doc: https://claude.ai/artifact/Fw11EbYKpyBbmWn3JuDFKi
   ticking, and gives the arenas and entities a fixed seed, so a slow machine gives the same result as a fast one. A test that
   needs far ground calls `setChunkForced` and can count on it from the next tick. To repeat a CI run, delete `run/world` first.
   To look for flaky tests: `-PgameTests=<regex> -PgameTestRepeat=20`, and `-PgameTestSeed=<n>` for another layout.
+- Each release looks at the real client once: `xvfb-run -a -s "-screen 0 854x480x24" ./gradlew runClient -Pshots=release` goes
+  through the Test menu, travel between Nests, ranged parts and a ship's rooms and windows. Put last release's `primordia-client.toml`
+  in `run/config` first, to see that old settings still start the game.
 - The owner prefers being handed a finished .jar; they don't want to run build scripts or give screen control.
   Chat can't deliver .jar files, so copy jars into ~/Projects (the desktop app's folder access).
 - Playtesters (the owner's brother) get builds automatically: after each release, run
@@ -85,6 +88,14 @@ recap card at each stage change.
   and parry use `Shape.blockable`; other mobs' blows and arrows can be braced as light hits, not parried. All of it, Dash and Blink included, costs
   stamina, which isn't saved. What a body's parts change is read from their JSON by `EvadeRules.Build`: its guard, moves,
   abilities and family, so a new part needs no code. `relaxedFights` also takes 30% off the cost.
+- The pack in a fight (`neoforge/entity/PackFight`, one per creature): a wild wind-up (`CombatState.tell`) tells every pack
+  creature within 16 blocks, and each picks an answer (`core/companion/PackAnswers`, run by `AnswerGoal`): out of a wide
+  move's shape, a sidestep, a brace (by the player's own `EvadeRules.meet`, stamina aside), or backing away. The one aimed at answers once every 8 s, 6 or 4 by bond. Around
+  alphas, giants and apexes only, `PlaceGoal` holds the places of `core/companion/PackPlaces`, by `Might.word`.
+- Pack plays (`neoforge/entity/PackPlan`, one per player with a pack, looked at once a second; rules in `core/companion/PackPlays`):
+  against a boss `AllyMoves` asks before each signature whether it is saved for a better moment, 20 s at most. The fight
+  commands (Focus, All in, Fall back) are the wheel's `FIGHT` group: they need a fight (`PackPlan.fighting`, sent to the
+  client by `PackFightPayload`), not a whistle. All in turns places and falling back off; both end 5 s after the fight.
 - Rig space: +z forward, +y up, +x the creature's right; the renderer mirrors x.
 - Save versioning (stage foundation): every player attachment (form, evolution, journal, nest progress) carries
   `data_version`, world files carry `DataVersion`. All upgrade chains are in `neoforge/save/SaveFormats.java`;
@@ -100,6 +111,7 @@ recap card at each stage change.
   earlier runs swells the species file), run `./gradlew runGameTestServer -PwriteSaveCorpus`
   (it keeps the fullest copy of each file the game tests write) and commit the new folder. A format the tests
   leave empty gets a hand-filled file in a `<release>-filled` folder; older shapes go in `*-hand-built` folders.
+  The writer doesn't make `chunks/`: copy that folder from the last release (edit it if a chunk format changed).
   A new saved format must be added to `SaveFiles` and to the corpus.
 - Server state in memory: a server-side static map, set, list or queue goes in a `neoforge/util/ServerScoped`
   (`ServerScoped.of(...)`, or `perPlayer(...)` when entries are keyed by player and should go when they log out).

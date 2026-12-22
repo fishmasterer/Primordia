@@ -1,0 +1,226 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.companion.MoveRules.Kind;
+import dev.primordia.core.companion.MoveRules.Phase;
+import dev.primordia.core.companion.PackAnswers.Answer;
+import dev.primordia.core.companion.PackPlaces;
+import dev.primordia.core.companion.PackPlaces.Place;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.genome.GenomeEdits;
+import dev.primordia.core.progress.StageGoals.Rank;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.Presets;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+import java.util.UUID;
+
+/** A pack in a fight: its answers to wind-ups, and its places around a boss. */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class PackFightGameTests {
+    private PackFightGameTests() {}
+
+    /** Open ground this far round the arena's middle. Only for a test alone in its batch: it digs into the plots beside it. */
+    static void field(GameTestHelper helper, int r) {
+        // Only the chunks under a test's own plot tick by themselves. They stay loaded: the next test may already hold the
+        // same chunk, and letting go of it would leave that test waiting for ever.
+        var level = helper.getLevel();
+        BlockPos a = helper.absolutePos(new BlockPos(3 - r, 0, 3 - r)), b = helper.absolutePos(new BlockPos(3 + r, 0, 3 + r));
+        ChunkPos.rangeClosed(new ChunkPos(a), new ChunkPos(b)).forEach(c -> level.setChunkForced(c.x, c.z, true));
+        for (int x = 3 - r; x <= 3 + r; x++) for (int z = 3 - r; z <= 3 + r; z++) for (int y = 0; y < 5; y++)
+            helper.setBlock(new BlockPos(x, y, z), y == 0 ? Blocks.STONE : Blocks.AIR);
+    }
+
+    static CreatureEntity creature(GameTestHelper helper, double x, double z, String... parts) {
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 3));
+        Genome g = Presets.ALL.get("starter").apply(UUID.randomUUID());
+        if (parts.length > 0) g = g.withParts(List.of());
+        for (String id : parts) g = GenomeEdits.addPart(g, PartDataLoader.INSTANCE.get("primordia:" + id).orElseThrow());
+        c.setGenome(g);
+        c.moveTo(helper.absoluteVec(new Vec3(x, 1, z)));
+        return c;
+    }
+
+    static CreatureEntity companion(GameTestHelper helper, ServerPlayer owner, double x, double z, String... parts) {
+        CreatureEntity c = creature(helper, x, z, parts);
+        c.tame(owner);
+        return c;
+    }
+
+    /** A wild creature rooted to the spot, facing its target. */
+    static CreatureEntity wild(GameTestHelper helper, double x, double z, CreatureEntity target) {
+        CreatureEntity c = creature(helper, x, z);
+        c.setNoAi(true);
+        c.setTarget(target);
+        return c;
+    }
+
+    static ServerPlayer owner(GameTestHelper helper, double x, double z) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.moveTo(helper.absoluteVec(new Vec3(x, 1, z)));
+        return p;
+    }
+
+    /** Runs {@code wild}'s move at its target and checks, once it has struck, whether {@code c} was hurt. */
+    private static void move(GameTestHelper helper, CreatureEntity wild, Kind k, CreatureEntity c, Answer expected, boolean hurt, Runnable then) {
+        float before = c.getHealth();
+        wild.startMoveForTest(k);
+        helper.assertTrue(wild.combatPhase() == Phase.TELL, "It should wind up its " + k);
+        helper.assertTrue(c.packFight().answerForTest() == expected, "Its answer to a " + k + " was " + c.packFight().answerForTest() + ", not " + expected);
+        boolean[] done = {false};
+        helper.onEachTick(() -> {
+            if (done[0] || wild.combatPhase() == Phase.TELL || wild.combatPhase() == Phase.STRIKE) return;
+            done[0] = true;
+            helper.assertTrue(c.getHealth() < before == hurt, "A " + k + (hurt ? " should have hurt it" : " hurt it") + ", from " + before + " to " + c.getHealth());
+            then.run();
+        });
+    }
+
+    @GameTest(template = "floor", batch = "packfight", timeoutTicks = 200)
+    public static void aBystanderWalksOutOfASweep(GameTestHelper helper) {
+        CreatureGameTests.clearArena(helper);
+        ServerPlayer p = owner(helper, 0.5, 6.5);
+        CreatureEntity bait = companion(helper, p, 3.5, 3.2);
+        bait.setNoAi(true);
+        CreatureEntity by = companion(helper, p, 4.6, 3);
+        move(helper, wild(helper, 3.5, 1.5, bait), Kind.GORE_SWEEP, by, Answer.STEP_OUT, false, helper::succeed);
+    }
+
+    @GameTest(template = "floor", batch = "packfight", timeoutTicks = 200)
+    public static void armouredLegsBraceButNotTwiceInARow(GameTestHelper helper) {
+        CreatureGameTests.clearArena(helper);
+        CreatureEntity c = companion(helper, owner(helper, 0.5, 6.5), 3.5, 3.2, "leg_armored", "leg_armored");
+        CreatureEntity by = wild(helper, 3.5, 1.5, c);
+        Vec3 from = c.position();
+        move(helper, by, Kind.CRUNCH, c, Answer.BRACE, false, () -> {
+            helper.assertTrue(c.position().distanceTo(from) < 1.5, "It should stand its ground");
+            by.resetCombatForTest();
+            by.startMoveForTest(Kind.SNAP);
+            helper.assertTrue(c.packFight().answerForTest() == Answer.NONE, "It can't answer again so soon");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "floor", batch = "packfight", timeoutTicks = 200)
+    public static void armouredLegsWalkOutOfAStomp(GameTestHelper helper) {
+        CreatureGameTests.clearArena(helper);
+        CreatureEntity c = companion(helper, owner(helper, 0.5, 6.5), 3.5, 3.6, "leg_armored", "leg_armored");
+        CreatureEntity by = wild(helper, 3.5, 1.5, c);
+        by.startMoveForTest(Kind.STOMP);
+        double before = c.distanceTo(by);
+        helper.assertTrue(c.packFight().answerForTest() == Answer.STEP_OUT, "A red move can't be braced");
+        helper.succeedWhen(() -> helper.assertTrue(c.distanceTo(by) > before + 0.8, "It should walk away"));
+    }
+
+    @GameTest(template = "floor", batch = "packfight", timeoutTicks = 200)
+    public static void sprintingLegsSidestep(GameTestHelper helper) {
+        CreatureGameTests.clearArena(helper);
+        CreatureEntity c = companion(helper, owner(helper, 0.5, 6.5), 3.5, 3.2, "leg_fast", "leg_fast");
+        boolean[] dodged = {false};
+        helper.onEachTick(() -> dodged[0] |= c.isDodging());
+        move(helper, wild(helper, 3.5, 1.5, c), Kind.CRUNCH, c, Answer.SIDESTEP, false, () -> {
+            helper.assertTrue(dodged[0], "Hits should pass through it for a moment");
+            helper.succeed();
+        });
+    }
+
+    // ---- places ---------------------------------------------------------------------------------------------
+
+    /** An alpha in the middle of an open field that nobody can hurt or be hurt by. */
+    private static CreatureEntity boss(GameTestHelper helper) {
+        CreatureEntity boss = creature(helper, 3.5, 3.5);
+        boss.setRank(Rank.ALPHA);
+        boss.setNoAi(true);
+        boss.setInvulnerable(true);
+        return boss;
+    }
+
+    @GameTest(template = "floor", batch = "packfront", timeoutTicks = 300)
+    public static void aBruiserStandsBetweenTheBossAndYou(GameTestHelper helper) {
+        field(helper, 9);
+        CreatureEntity boss = boss(helper);
+        ServerPlayer p = owner(helper, 3.5, 10.5);
+        CreatureEntity c = companion(helper, p, 3.5, -1.5);
+        c.packFight().placeForTest(Place.FRONT);
+        helper.onEachTick(() -> { if (c.getTarget() != boss) c.setTarget(boss); });
+        helper.succeedWhen(() -> {
+            double off = PackPlaces.apart(c.getX() - boss.getX(), c.getZ() - boss.getZ(), p.getX() - boss.getX(), p.getZ() - boss.getZ());
+            helper.assertTrue(off <= PackPlaces.FRONT_OFF && c.distanceTo(boss) < 4, "It is " + off + " degrees off and " + c.distanceTo(boss) + " blocks away");
+        });
+    }
+
+    @GameTest(template = "floor", batch = "packcircle", timeoutTicks = 400)
+    public static void aRunnerCirclesAndGoesInWhenItIsOpen(GameTestHelper helper) {
+        field(helper, 9);
+        CreatureEntity boss = boss(helper);
+        CreatureEntity c = companion(helper, owner(helper, 3.5, 10.5), 3.5, 9);
+        c.packFight().placeForTest(Place.CIRCLE);
+        double[] seen = {99, 0, 0, Double.NaN};
+        helper.onEachTick(() -> {
+            if (c.getTarget() != boss) c.setTarget(boss);
+            double gap = c.distanceTo(boss) - (c.getBbWidth() + boss.getBbWidth()) / 2, yaw = Math.toDegrees(Math.atan2(c.getX() - boss.getX(), c.getZ() - boss.getZ()));
+            long t = helper.getTick();
+            if (t >= 60 && t < 200) {
+                seen[0] = Math.min(seen[0], gap);
+                seen[1] = Math.max(seen[1], gap);
+                if (!Double.isNaN(seen[3])) seen[2] += Math.abs(net.minecraft.util.Mth.wrapDegrees(yaw - seen[3]));
+                seen[3] = yaw;
+            }
+            if (t == 200) {
+                helper.assertTrue(seen[0] > PackPlaces.CIRCLE_MIN - 1.5 && seen[1] < PackPlaces.CIRCLE_MAX + 1.5, "It circled " + seen[0] + " to " + seen[1] + " blocks off");
+                helper.assertTrue(seen[2] > 90, "It should go round, went " + seen[2] + " degrees");
+                boss.stunForTest(100);
+            }
+            if (t > 200 && gap < 2) helper.succeed();
+        });
+    }
+
+    @GameTest(template = "floor", batch = "packfar", timeoutTicks = 300)
+    public static void aHealerStandsFarOutAndOutOfSight(GameTestHelper helper) {
+        field(helper, 12);
+        CreatureEntity boss = boss(helper);
+        CreatureEntity c = companion(helper, owner(helper, 3.5, 10.5), 3.5, 8);
+        c.packFight().placeForTest(Place.FAR);
+        // A wall to stand behind.
+        for (int x = 1; x <= 6; x++) for (int y = 1; y < 4; y++) helper.setBlock(new BlockPos(x, y, 11), Blocks.STONE);
+        helper.onEachTick(() -> { if (c.getTarget() != boss) c.setTarget(boss); });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(c.distanceTo(boss) > PackPlaces.FAR - 2, "It is " + c.distanceTo(boss) + " blocks away");
+            helper.assertTrue(!boss.hasLineOfSight(c), "The boss can see it");
+        });
+    }
+
+    @GameTest(template = "floor", batch = "packpatient", timeoutTicks = 300)
+    public static void aHealerGoesToAHurtOwner(GameTestHelper helper) {
+        field(helper, 14);
+        CreatureEntity boss = boss(helper);
+        ServerPlayer p = owner(helper, 3.5, 14.5);
+        p.setHealth(p.getMaxHealth() / 2);
+        CreatureEntity c = companion(helper, p, 3.5, -4);
+        c.packFight().placeForTest(Place.FAR);
+        helper.onEachTick(() -> { if (c.getTarget() != boss) c.setTarget(boss); });
+        helper.succeedWhen(() -> helper.assertTrue(c.distanceTo(p) <= PackPlaces.PATIENT_NEAR + 0.5, "It is " + c.distanceTo(p) + " blocks from its patient"));
+    }
+
+    @GameTest(template = "floor", batch = "packfight", timeoutTicks = 100)
+    public static void ordinaryCreaturesAreFoughtAsBefore(GameTestHelper helper) {
+        CreatureGameTests.clearArena(helper);
+        CreatureEntity c = companion(helper, owner(helper, 0.5, 6.5), 3.5, 5);
+        CreatureEntity prey = wild(helper, 3.5, 1.5, null);
+        c.packFight().placeForTest(Place.CIRCLE);
+        float before = prey.getHealth();
+        c.setTarget(prey);
+        helper.succeedWhen(() -> helper.assertTrue(prey.getHealth() < before, "It should go straight in"));
+    }
+}

@@ -716,8 +716,10 @@ public class CreatureEntity extends TamableAnimal {
         goalSelector.addGoal(3, new AvoidEntityGoal<>(this, Monster.class, 10.0f, 1.0, 1.3, e -> isBaby()));
         // The wild food chain: a herd that hears the alarm runs together, and a hungry meat-eater stalks other herds.
         goalSelector.addGoal(3, new dev.primordia.neoforge.wild.HerdFleeGoal(this));
+        goalSelector.addGoal(2, new AnswerGoal(this)); // out of the way of a wind-up, or braced for it
         goalSelector.addGoal(3, new RetreatGoal(this)); // a badly hurt companion falls back to its owner
         goalSelector.addGoal(3, new ShooterGoal(this)); // with a ranged part: keep a distance and a clear line
+        goalSelector.addGoal(3, new PlaceGoal(this)); // its place around a boss
         goalSelector.addGoal(4, new WindupMeleeGoal(this, 1.2, true));
         goalSelector.addGoal(6, new dev.primordia.neoforge.wild.HuntGoal(this));
         // Towards players: a warning before it turns on you, and the curious ones come over to look.
@@ -1621,6 +1623,11 @@ public class CreatureEntity extends TamableAnimal {
 
     AllyMoves allyMoves() { return allyMoves; }
 
+    private final PackFight packFight = new PackFight(this);
+
+    /** Its answers to wind-ups and its place around a boss, as a pack creature (server). */
+    public PackFight packFight() { return packFight; }
+
     /** What its current tell or strike is aimed at, holding one of that one's attack slots; null when none (server). */
     @Nullable public LivingEntity attackingTarget() { return combat.attackingTarget(); }
 
@@ -1829,6 +1836,7 @@ public class CreatureEntity extends TamableAnimal {
         }
         combat.tick();
         partMoves.tick();
+        if (isTame()) packFight.tick();
         allyMoves.tick();
         tauntTick();
         holdTick();
@@ -2143,6 +2151,11 @@ public class CreatureEntity extends TamableAnimal {
         // A dash dodges hits from mobs and players for a moment, as the player's Dash does.
         if (!level().isClientSide && source.getEntity() != null && moves.isDodging()
                 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+        if (!level().isClientSide) {
+            double lands = packFight.braced(source);
+            if (lands <= 0) return false;
+            amount *= (float) lands;
+        }
         // Where the hit came from: armoured sides take less, the soft side more, and a spent or stunned creature
         // is open, guards off. Each has its own sound so you learn a body by fighting it.
         if (!level().isClientSide && source.getEntity() instanceof ServerPlayer striker
@@ -2313,6 +2326,12 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Test hook: ticks left on a downed creature's revive clock. */
     public void strikeForTest(dev.primordia.core.companion.MoveRules.Kind k) { combat.strikeForTest(k); }
+
+    public void startMoveForTest(dev.primordia.core.companion.MoveRules.Kind k) { partMoves.start(k, getTarget()); }
+
+    public void resetCombatForTest() { combat.cancel(); }
+
+    public void stunForTest(int ticks) { combat.stun(ticks); }
 
     public void strikeDoneForTest() { combat.strikeDone(); }
 

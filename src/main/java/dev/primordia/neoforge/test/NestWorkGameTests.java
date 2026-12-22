@@ -198,7 +198,7 @@ public final class NestWorkGameTests {
         helper.succeedWhen(() -> {
             helper.assertTrue(log.isAlive(), "The log stays where it is");
             var look = LookQueryPayload.answer(p, c.getId()).orElseThrow();
-            helper.assertTrue(look.role().equals(JobCatalogue.HAULER) && look.reason().equals(NestJobs.NO_CHEST), "The Look card says why: " + look + ", it fights " + c.getTarget());
+            helper.assertTrue(look.role().equals(JobCatalogue.HAULER) && look.reason().equals(NestJobs.NO_CHEST), "The Look card says why: " + look + "; the log is " + log.getAge() + " ticks old at " + helper.relativeVec(log.position()) + ", the Hauler at " + helper.relativeVec(c.position()) + ", and it fights " + c.getTarget());
         });
     }
 

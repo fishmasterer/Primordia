@@ -52,7 +52,9 @@ public final class DevShots {
     static final boolean NEST = "nest".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=rooms}: the room inside a ship, furnished, from the door and from the far wall. */
     static final boolean ROOMS = "rooms".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY || COLONY || DEEDS || NEST || DEEP || ROOMS;
+    /** {@code -Pshots=release}: each release's one look at the real client: the Test menu's pages, travel between Nests, ranged parts, then all of {@code rooms}. */
+    static final boolean RELEASE = "release".equals(System.getProperty("primordia.shots"));
+    static final boolean ENABLED = RELEASE || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY || COLONY || DEEDS || NEST || DEEP || ROOMS;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -93,7 +95,7 @@ public final class DevShots {
             mc.createWorldOpenFlows().createFreshLevel("primordia-shots",
                     new LevelSettings("primordia-shots", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT),
                     new WorldOptions(20261215L, false, false),
-                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(ROOMS ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
+                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(ROOMS || RELEASE ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
                     null);
             return;
         }
@@ -115,6 +117,11 @@ public final class DevShots {
         }
         if (NEST) {
             nest(mc, c);
+            return;
+        }
+        if (RELEASE) {
+            if (releaseRooms) rooms(mc, c);
+            else release(mc, c);
             return;
         }
         if (HUTS) {
@@ -487,6 +494,97 @@ public final class DevShots {
             case 582 -> tab.accept(dev.primordia.neoforge.network.NestActionPayload.WORK);
             case 610 -> shot(mc, "nest-10-work-tab-level-4");
             case 620 -> mc.stop();
+            default -> { }
+        }
+    }
+
+    private static boolean releaseRooms;
+
+    static void release(Minecraft mc, net.minecraft.client.multiplayer.ClientPacketListener c) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        var uuid = mc.player.getUUID();
+        // Two meadows in the sky, far enough apart for a Nest each.
+        String[] meadow = {"fill -20 150 -20 20 150 20 minecraft:grass_block", "fill 180 150 -20 220 150 20 minecraft:grass_block"};
+        // The Test menu's eight pages: the top of each, then its end if it scrolls.
+        if (tick >= 100 && tick < 260) {
+            if (mc.screen instanceof TestMenuScreen s) switch ((tick - 100) % 20) {
+                case 8 -> shot(mc, "test-menu-" + ((tick - 100) / 20 + 1));
+                case 9 -> {
+                    for (int i = 0; i < 40; i++) s.mouseScrolled(0, 0, 0, -1);
+                }
+                case 17 -> shot(mc, "test-menu-" + ((tick - 100) / 20 + 1) + "-end");
+                case 18 -> s.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_TAB, 0, 0);
+                default -> { }
+            }
+            else tick--; // the server may still be making the ground, so wait for its answer
+            return;
+        }
+        switch (tick) {
+            case 20 -> {
+                c.sendCommand("time set noon");
+                c.sendCommand("forceload add -24 -24 24 24");
+                c.sendCommand("forceload add 176 -24 224 24");
+                c.sendCommand("tp @s 0.5 152 5.5 180 15");
+            }
+            case 50 -> {
+                c.sendCommand(meadow[0]);
+                c.sendCommand(meadow[1]);
+                c.sendCommand("tp @s 0.5 151 5.5 180 15");
+            }
+            case 80 -> TestMenuScreen.key();
+            case 262 -> mc.setScreen(null);
+            case 265 -> c.sendCommand("primordia test nest 3");
+            case 300 -> shot(mc, "release-nest-ready");
+            case 305 -> {
+                mc.setScreen(null);
+                c.sendCommand("tp @s 200.5 151 3.5 200 15");
+            }
+            case 340 -> c.sendCommand("primordia test nest 3");
+            // The level the menu gave started a migration, and nobody travels during one.
+            case 365 -> server.execute(() -> {
+                var p = server.getPlayerList().getPlayer(uuid);
+                dev.primordia.neoforge.nest.NestFeatures.set(p, dev.primordia.neoforge.nest.NestFeatures.get(p).endMigration());
+            });
+            case 370 -> server.execute(() -> dev.primordia.neoforge.entity.NestBlock.action(server.getPlayerList().getPlayer(uuid),
+                    new net.minecraft.core.BlockPos(203, 151, 3), dev.primordia.neoforge.network.NestActionPayload.NESTS));
+            case 400 -> {
+                shot(mc, "release-nests-tab");
+                if (mc.screen instanceof NestsScreen s) s.children().stream()
+                        .filter(w -> w instanceof net.minecraft.client.gui.components.AbstractButton b && b.visible && b.active && b.getMessage().getString().equals("Travel"))
+                        .findFirst().ifPresentOrElse(w -> ((net.minecraft.client.gui.components.AbstractButton) w).onPress(),
+                                () -> com.mojang.logging.LogUtils.getLogger().warn("Shots: no Travel button that can be pressed"));
+                else com.mojang.logging.LogUtils.getLogger().warn("Shots: the Nests tab isn't open but {}", mc.screen);
+            }
+            case 430 -> shot(mc, "release-travel-curled-up");
+            case 510 -> {
+                shot(mc, "release-travel-arrived");
+                com.mojang.logging.LogUtils.getLogger().info("Shots: after travelling from 200 the player is at {}", mc.player.position());
+            }
+            // Quills and an acid sac on a starter body.
+            case 515 -> server.execute(() -> {
+                var level = server.overworld();
+                String[] parts = {"quill_back", "acid_sac"};
+                for (int i = 0; i < parts.length; i++) {
+                    var g = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(java.util.UUID.randomUUID());
+                    var worn = new java.util.ArrayList<>(g.parts());
+                    worn.add(new dev.primordia.core.genome.PartPlacement("primordia:" + parts[i], 0.55, 0, dev.primordia.core.anim.Vec3.ZERO, 1, false));
+                    var k = dev.primordia.neoforge.Primordia.CREATURE.get().create(level);
+                    k.setGenome(new dev.primordia.core.genome.Genome(g.format(), g.id(), g.name(), g.author(), g.segments(), g.spineLength(), worn, g.paint(), 1, 0));
+                    k.setNoAi(true);
+                    k.moveTo(-13 + i * 3, 151, -14, 60, 0);
+                    k.setYBodyRot(60);
+                    k.setYHeadRot(60);
+                    level.addFreshEntity(k);
+                }
+                server.getPlayerList().getPlayer(uuid).teleportTo(level, -11.5, 151, -10, java.util.Set.of(), 180, 20);
+            });
+            case 520 -> mc.setScreen(null);
+            case 555 -> shot(mc, "release-ranged-parts");
+            case 560 -> {
+                releaseRooms = true;
+                tick = 0;
+            }
             default -> { }
         }
     }
