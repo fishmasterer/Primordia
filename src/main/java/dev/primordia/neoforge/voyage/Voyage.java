@@ -135,6 +135,7 @@ public final class Voyage {
         Hunts.register(modBus);
         Interiors.register(modBus);
         ShipTools.register();
+        Walks.register();
         Empires.register(modBus);
         ENTITIES.register(modBus);
         BLOCKS.register(modBus);
@@ -218,6 +219,7 @@ public final class Voyage {
         r.playToClient(dev.primordia.neoforge.worldgen.PlanetListed.TYPE, dev.primordia.neoforge.worldgen.PlanetListed.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.planetListed(msg)));
         ShipTools.payloads(r);
+        Walks.payloads(r);
         r.playToServer(VoyagePayloads.Refit.TYPE, VoyagePayloads.Refit.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) build(p, msg.pos(), msg.owner(), msg.design(), msg.fresh()); }));
         r.playToServer(VoyagePayloads.Yard.TYPE, VoyagePayloads.Yard.STREAM_CODEC,
@@ -547,7 +549,8 @@ public final class Voyage {
         yard.putBoolean("Mine", mine);
         yard.putBoolean("None", rec.isEmpty());
         yard.putBoolean("Crippled", rec.map(ShipRecord::crippled).orElse(false));
-        yard.putString("Plan", plan);
+        // A plan kept from Walk mode is what the Overview opens on.
+        yard.putString("Plan", plan.isEmpty() && rec.isPresent() ? d.plan(owner).map(ShipLayout::encode).orElse("") : plan);
         yard.put("Deck", Decks.write(p, pos));
         if (mine) {
             ShipLessons.announce(p);
@@ -654,7 +657,9 @@ public final class Voyage {
         }
         if (Decks.refused(p, pos, to.shipClass())) return false;
         if (pos.equals(body.get().beside())) recall(body.get(), p.serverLevel(), pos); // there is room on the deck now
-        return DryDock.start(p, p.serverLevel(), pos, owner, dev.primordia.core.voyage.ship.ShipJob.refit(from, to, p.getUUID()));
+        if (!DryDock.start(p, p.serverLevel(), pos, owner, dev.primordia.core.voyage.ship.ShipJob.refit(from, to, p.getUUID()))) return false;
+        Walks.built(p.server, owner); // a plan from Walk mode is done with
+        return true;
     }
 
     private static boolean refused(ServerPlayer p, java.util.List<FlightCheck.Issue> issues) {
@@ -972,6 +977,11 @@ public final class Voyage {
         return forTestsBody(p).orElseThrow();
     }
 
+    /** Whether the dry dock has a job on this owner's ship. */
+    public static boolean forTestsJob(MinecraftServer server, UUID owner) {
+        return Data.get(server).jobs.containsKey(owner);
+    }
+
     /** The saved data written out and read back, as a server restart would. */
     public static Data forTestsReload(MinecraftServer server) {
         return Data.load(Data.get(server).save(new CompoundTag(), server.registryAccess()), server.registryAccess());
@@ -1117,6 +1127,24 @@ public final class Voyage {
             return java.util.Set.copyOf(drives.getOrDefault(player, java.util.Set.of()));
         }
 
+        /**
+         * The plans being built in Walk mode, or kept from it, by the owner of the ship (the one that is out), as share codes
+         * ({@link Walks}). Kept over a restart: an older save has none.
+         */
+        final Map<UUID, String> plans = new HashMap<>();
+
+        Optional<ShipLayout> plan(UUID owner) {
+            return Optional.ofNullable(plans.get(owner)).flatMap(ShipLayout::decode);
+        }
+
+        void plan(UUID owner, Optional<ShipLayout> plan) {
+            String now = plan.map(ShipLayout::encode).orElse(null);
+            if (java.util.Objects.equals(now, plans.get(owner))) return;
+            if (now == null) plans.remove(owner);
+            else plans.put(owner, now);
+            setDirty();
+        }
+
         /** What each player has learnt of the Shipyard ({@link ShipLessons}). */
         final Map<UUID, java.util.Set<String>> learnt = new HashMap<>();
 
@@ -1259,6 +1287,9 @@ public final class Voyage {
             CompoundTag free = new CompoundTag();
             plates.forEach((town, n) -> free.putInt(town.toString(), n));
             tag.put("Plates", free);
+            CompoundTag walkPlans = new CompoundTag();
+            plans.forEach((owner, code) -> walkPlans.putString(owner.toString(), code));
+            tag.put("WalkPlans", walkPlans);
             tag.putInt("LastPlot", lastPlot);
             ListTag pl = new ListTag();
             plots.forEach((n, x) -> pl.add(x.write(n)));
@@ -1298,6 +1329,14 @@ public final class Voyage {
                 Map<String, Integer> m = new LinkedHashMap<>();
                 for (String item : dp.getCompound(k).getAllKeys()) m.put(item, dp.getCompound(k).getInt(item));
                 d.depots.put(UUID.fromString(k), m);
+            }
+            CompoundTag walkPlans = tag.getCompound("WalkPlans");
+            for (String k : walkPlans.getAllKeys()) {
+                try {
+                    ShipLayout.decode(walkPlans.getString(k)).ifPresent(l -> d.plans.put(UUID.fromString(k), l.encode()));
+                } catch (IllegalArgumentException e) {
+                    // Not a player's id: a plan isn't worth losing the rest of the save over.
+                }
             }
             CompoundTag free = tag.getCompound("Plates");
             for (String k : free.getAllKeys()) d.plates.put(UUID.fromString(k), free.getInt(k));

@@ -279,8 +279,13 @@ public final class ShipClient {
             int paint = s instanceof dev.primordia.neoforge.voyage.Voids.CorsairEntity ? dev.primordia.neoforge.voyage.Outlook.CORSAIR_PAINT
                     : speciesPaint(s.owner() == null ? null : s.level().getPlayerByUUID(s.owner()));
             int overlay = OverlayTexture.pack(0, OverlayTexture.v(s.hurtTime > 0));
-            if (HelmClient.inside(s)) ShipCockpit.draw(s, Minecraft.getInstance().getCameraEntity(), partial, pose, buffers, light, overlay, paint);
-            else if (s.work() == null) draw(s.design(), pose, buffers, light, overlay, paint, s.gear(partial), s.ramp(partial));
+            // The ship being built in a dark yard is lit as in the Shipyard, whatever the hour.
+            int lit = WalkClient.lit(s) ? LightTexture.FULL_BRIGHT : light;
+            if (HelmClient.inside(s)) ShipCockpit.draw(s, Minecraft.getInstance().getCameraEntity(), partial, pose, buffers, lit, overlay, paint);
+            else if (s.work() == null) {
+                draw(s.design(), pose, buffers, lit, overlay, paint, s.gear(partial), s.ramp(partial));
+                WalkClient.drawPlan(s, pose, buffers);
+            }
             else DryDockArm.draw(s, partial, pose, buffers, light, overlay, paint);
             pose.popPose();
             // One of the two draws the gangway between them.

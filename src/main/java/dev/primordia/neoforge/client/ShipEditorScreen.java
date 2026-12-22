@@ -408,6 +408,25 @@ public class ShipEditorScreen extends Screen {
         rebuildWidgets();
     }
 
+    /** Development screenshots: the paint card open on a slot, these sections picked, and Test this many milliseconds in (0: off). */
+    public void devPaint(ShipLayout look, int slot, List<Placed> sections, long testedFor) {
+        design = look;
+        paintSlot = -1;
+        chosen.clear();
+        chosen.addAll(sections);
+        selected = null;
+        openPaint(slot);
+        paintOpenedWith = dart();
+        testing = testedFor > 0 ? net.minecraft.Util.getMillis() - testedFor : 0;
+        yaw = 205;
+        pitch = 22;
+        rebuildWidgets();
+    }
+
+    private ShipLayout dart() {
+        return ShipLayout.starter(Hull.DART);
+    }
+
     /** Holds what {@link #devShow} carries in place, with no mouse to follow. */
     private boolean devHeld;
 
@@ -918,6 +937,9 @@ public class ShipEditorScreen extends Screen {
                 }, false, "voyage.editor.board.tip");
                 board.active = mine() && !yard.getBoolean("None");
                 row.add(board);
+                Button walk = hint("Tab", Tidepool.tr("voyage.editor.walk"), b -> walk(), false, "voyage.editor.walk.tip");
+                walk.active = canWalk();
+                row.add(walk);
             }
             row.add(hint("Esc", Tidepool.tr(open == 0 ? "voyage.editor.close" : "voyage.editor.back"), b -> {
                 if (open != 0) toggle(open);
@@ -1411,6 +1433,20 @@ public class ShipEditorScreen extends Screen {
     private void refit() {
         guide.built();
         PacketDistributor.sendToServer(new VoyagePayloads.Refit(msg.pos(), yard.getUUID("Owner"), current().encode(), fresh));
+        onClose();
+    }
+
+    // ---- Walk mode --------------------------------------------------------------------------------------------
+
+    /** Whether the ship on the pad can be built in first person from here: there is one, and this isn't a new ship. */
+    private boolean canWalk() {
+        return !fresh && !yard.getBoolean("None") && !yard.getBoolean("Crippled");
+    }
+
+    /** Tab: out of the Overview and onto the ship in first person, on the same plan (this design as it stands). */
+    private void walk() {
+        String start = design.equals(from) ? "" : design.encode();
+        PacketDistributor.sendToServer(new dev.primordia.neoforge.voyage.Walks.Act(msg.pos(), yard.getUUID("Owner"), "enter", start, 0, 0, 0, 0));
         onClose();
     }
 
@@ -2690,6 +2726,7 @@ public class ShipEditorScreen extends Screen {
                 case GLFW.GLFW_KEY_G -> { if (!copyModule()) toggle(1); return true; }
                 case GLFW.GLFW_KEY_C -> { toggle(2); return true; }
                 case GLFW.GLFW_KEY_J -> { openPaint(0); return true; }
+                case GLFW.GLFW_KEY_TAB -> { if (canWalk()) walk(); return true; }
                 case GLFW.GLFW_KEY_V -> { view(Angle.values()[(angle.ordinal() + 1) % Angle.values().length]); return true; }
                 case GLFW.GLFW_KEY_M -> { toggleMirror(); return true; }
                 case GLFW.GLFW_KEY_PAGE_UP -> { deck(1); return true; }
