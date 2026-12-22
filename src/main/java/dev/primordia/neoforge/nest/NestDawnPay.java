@@ -2,6 +2,7 @@ package dev.primordia.neoforge.nest;
 
 import dev.primordia.core.job.DayRoutine;
 import dev.primordia.core.nest.NestDawn;
+import dev.primordia.core.nest.NestNeeds;
 import dev.primordia.core.nest.NestWork;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.entity.NestBlockEntity;
@@ -66,9 +67,14 @@ public final class NestDawnPay {
         List<Resident> living = here != null ? List.copyOf(here.residents().values()) : entry.living();
         int food = here != null ? here.food() : entry.food(), before = food;
         if (first) yard.unfed.clear();
+        boolean raidable = NestCare.raidable(server, at, entry.owner());
         for (int d = 0; d < days; d++) {
-            Map<String, Integer> made = NestDawn.made(workers(yard, living), yard.land, d == 0 ? NestDawn.share(yard.watched) : 1, 1);
+            Map<String, Integer> made = NestDawn.made(workers(yard, living), yard.land, d == 0 ? NestDawn.share(yard.watched) : 1, NestNeeds.speed(yard.thriving));
             for (var g : made.entrySet()) food = putAway(yard, food, g.getKey(), g.getValue());
+            NestNeeds.Look look = NestCare.look(server, yard, living, food, entry.owner(), raidable);
+            if (look.guards() > 0) yard.guardNights++;
+            yard.thriving = look.thrives();
+            if (yard.thriving) yard.thrived++;
             // Yesterday's work is paid for: now the new day's meal.
             yard.unfed.clear();
             for (Resident r : living) {
@@ -136,6 +142,8 @@ public final class NestDawnPay {
             yard.morning.clear();
             yard.morning.putAll(yard.brought);
             yard.brought.clear();
+            yard.raidMorning = yard.raid;
+            yard.raid = "";
             if (!yard.morning.isEmpty()) parts.add(line(server, at, at.equals(home), yard.morning));
         }
         if (p == null || parts.isEmpty()) return;

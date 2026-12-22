@@ -187,6 +187,7 @@ public final class WorkGoals {
             if (dev.primordia.neoforge.nest.NestJobs.lives(c) || dev.primordia.neoforge.tribe.TribeRoles.tribeOf(c).isPresent()) ticksPerBlock = dev.primordia.core.job.DayRoutine.faster(ticksPerBlock);
             index = -1;
             target = null;
+            ticksPerBlock = (int) Math.round(ticksPerBlock / dev.primordia.neoforge.nest.NestCare.speed(c));
             cooldown = ticksPerBlock;
             stuck = 0;
         }
@@ -240,7 +241,10 @@ public final class WorkGoals {
                 Optional<Integer> next = order.next(steps, p -> Building.settled(level, order, p), i -> others.containsValue(i));
                 WorkData.get(c.getServer()).setDirty();
                 if (next.isEmpty()) {
-                    if (order.status() == WorkOrder.Status.DONE) Building.finished(level, order, blueprint.name());
+                    if (order.status() == WorkOrder.Status.DONE) {
+                        Building.finished(level, order, blueprint.name());
+                        dev.primordia.neoforge.nest.NestCare.built(c);
+                    }
                     return;
                 }
                 index = next.get();

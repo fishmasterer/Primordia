@@ -1,0 +1,40 @@
+{
+    DataVersion: 2,
+    Beacons: [],
+    Depots: {},
+    Drives: {},
+    Firsts: [],
+    Outposts: [],
+    Pads: {
+        3a4258d4-93ce-41cc-96ab-4557a4ec7be6: {
+            Dim: "minecraft:overworld",
+            Pos: 2178921170661666757L
+        }
+    },
+    Ships: [
+        {
+            Body: [I; 528048161, -1424732601, -1753931944, 1527145607],
+            Charge: 45,
+            Design: "s3|Peregrine|hauler|star_drive|tank|hold|plating|pulse_cannon,lift_beam,ward_shield|b02a22,-",
+            Energy: 2,
+            Generation: 3,
+            Hull: "hauler",
+            Owner: [I; 1009357959, 401689706, -1154886747, -26795535],
+            Specimens: [
+                {
+                    Entity: {
+                        Health: 10.0f,
+                        UUID: [I; 11, 12, 13, 14],
+                        id: "minecraft:pig"
+                    },
+                    From: "primordia:hush",
+                    Id: [I; 11, 12, 13, 14],
+                    Name: "Pig",
+                    Slots: 3
+                }
+            ],
+            Wrecked: 0b
+        }
+    ],
+    Waymarks: {}
+}

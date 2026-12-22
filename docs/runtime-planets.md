@@ -62,7 +62,7 @@ and the Landing Beacon's respawn do.
    Nothing is saved.
 2. Jump calls `Landings.open`. The star must be charted and in the drive's range. The recipe is saved now, and never
    rolled again, so a later version that rolls differently does not change a planet someone has landed on.
-3. The rest is the ordinary jump: ship, riders, cargo, Landing Beacon. From orbit it costs no fuel.
+3. The rest is the ordinary jump: ship, riders, cargo, Landing Beacon. From orbit it costs no energy.
 
 A planet's id is `primordia:galaxy/<star address>/<index>`. Other code that lands ships should call `Landings.open(pilot,
 star, index)`; the refusal it returns is a `Notify` key.

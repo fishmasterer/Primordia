@@ -192,12 +192,21 @@ public final class NestGameTests {
         helper.assertTrue(home.nestLevel() == 1 && home.residentCapacity() == 2 && home.radius() == 16, "A new Nest is level 1");
         int evo = Evolution.get(p).level();
         helper.assertTrue(evo >= 2, "Evolution level 2 or more: " + evo);
+        helper.assertTrue(dev.primordia.neoforge.nest.NestUpgrades.refusal(p, home).equals("nest.level.goals"), "Has goals to finish first: " + dev.primordia.neoforge.nest.NestUpgrades.refusal(p, home));
+        for (int i = 0; i < 2; i++) {
+            CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(2 + i, 1, 4));
+            c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID()));
+            c.tame(p);
+            helper.assertTrue(dev.primordia.neoforge.entity.NestKeeping.settle(home, c) == null, "Settles");
+        }
+        home.addFood(100);
         helper.assertTrue(dev.primordia.neoforge.nest.NestUpgrades.refusal(p, home).equals("nest.level.items"), "Needs the materials: " + dev.primordia.neoforge.nest.NestUpgrades.refusal(p, home));
         p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BIRCH_LOG, 16));
         p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WHEAT, 8));
         int dna = Evolution.get(p).dna();
         helper.assertTrue(dev.primordia.neoforge.nest.NestUpgrades.upgrade(p, home).isEmpty(), "Any logs count");
         helper.assertTrue(home.nestLevel() == 2 && home.residentCapacity() == 3 && home.radius() == 24, "Level 2");
+        helper.assertTrue(helper.getLevel().getBlockState(home.getBlockPos()).getValue(NestBlock.LEVEL) == 2, "The block looks it");
         helper.assertTrue(Evolution.get(p).dna() == dna - dev.primordia.core.nest.NestLevels.dna(2)
                 && !p.getInventory().contains(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WHEAT)), "Paid");
 

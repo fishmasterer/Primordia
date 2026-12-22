@@ -64,11 +64,12 @@ public final class NestLevels {
     public static final String LOGS = "minecraft:oak_log";
 
     /** Why a Nest can't go up a level, as a lang key under {@code primordia.ui.}, or "" if it can. */
-    public static String refusal(int level, int evolutionLevel, boolean home, int homeLevel, int dna, boolean hasItems) {
+    public static String refusal(int level, int evolutionLevel, boolean home, int homeLevel, boolean goals, int dna, boolean hasItems) {
         if (level >= MAX) return "nest.level.max";
         int next = level + 1;
         if (evolutionLevel < evolutionNeeded(next)) return "nest.level.evolve";
         if (!home && next > homeLevel - 1) return "nest.level.outpost";
+        if (!goals) return "nest.level.goals";
         if (dna < dna(next)) return "nest.level.dna";
         if (!hasItems) return "nest.level.items";
         return "";

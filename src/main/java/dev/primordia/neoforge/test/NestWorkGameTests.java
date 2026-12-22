@@ -511,4 +511,89 @@ public final class NestWorkGameTests {
             helper.assertTrue(count(chest, Items.COBBLESTONE) + store.items() >= 7 * 64 - 64 && count(chest, Items.COBBLESTONE) > 0, "Nothing lost");
         });
     }
+
+    // ---- needs, goals and looks (step 5) -----------------------------------------------------------------------------
+
+    /** Food for a day, a bed for everyone and no raid to fear at dawn: Thriving, and the day's work goes a quarter faster. */
+    @GameTest(template = "floor", batch = "nestneeds_thriving")
+    public static void needsMetAtDawnThrives(GameTestHelper helper) {
+        NestBlockEntity nest = nest(helper, 3);
+        ServerPlayer p = owner;
+        CreatureEntity c = resident(helper, nest, p, Roles.BUILDER);
+        var yard = nest.yard();
+        double before = dev.primordia.neoforge.nest.NestCare.speed(c);
+        nest.setFood(50);
+        yard.set(NestDawn.Land.UNSEEN, NestWork.mealDay(MORNING) - 1);
+        NestDawnPay.pass(p.server);
+        helper.assertTrue(!yard.thriving() && dev.primordia.neoforge.nest.NestCare.look(nest).shortOf().orElseThrow() == dev.primordia.core.nest.NestNeeds.Need.BEDS, "No bed, so not Thriving");
+        helper.setBlock(new BlockPos(1, 1, 1), dev.primordia.neoforge.tribe.TribePaint.STRAW_BED.get());
+        var look = dev.primordia.neoforge.nest.NestCare.look(nest);
+        helper.assertTrue(look.beds() == 1 && look.thrives(), "The bed is counted at once: " + look);
+        helper.getLevel().setDayTime(MORNING + DayRoutine.DAY);
+        NestDawnPay.pass(p.server);
+        helper.assertTrue(yard.thriving() && before == 1 && dev.primordia.neoforge.nest.NestCare.speed(c) == 1.25, "Thriving at the next dawn, and faster");
+        var goals = dev.primordia.neoforge.nest.NestUpgrades.goals(p, nest);
+        helper.assertTrue(goals.stream().anyMatch(g -> g.key().equals("thrive") && g.have() == 1), "One dawn counted: " + goals);
+        helper.assertTrue(NestDawn.made(java.util.List.of(), yard.land(), 1, 1.25).isEmpty(), "Nothing from nobody");
+        helper.getLevel().setDayTime(MORNING);
+        helper.succeed();
+    }
+
+    /** A Nest nobody is near keeps count too: a Guard's nights, and Thriving from the beds it was last seen with. */
+    @GameTest(template = "floor", batch = "nestneeds_far")
+    public static void farNestCountsItsNights(GameTestHelper helper) {
+        nest(helper, 1);
+        ServerPlayer p = owner;
+        var at = farNest(helper, p, 0, 0, Roles.GUARD);
+        NestLedger.owe(p.server, at, 60);
+        for (int d = 1; d <= 2; d++) {
+            helper.getLevel().setDayTime(MORNING + d * DayRoutine.DAY);
+            NestDawnPay.pass(p.server);
+        }
+        var saved = NestLedger.get(p.server).save(new net.minecraft.nbt.CompoundTag(), helper.getLevel().registryAccess()).toString();
+        helper.assertTrue(saved.contains("GuardNights:2"), "Two nights guarded, and saved");
+        helper.assertFalse(NestLedger.yard(p.server, at).thriving(), "No bed was ever seen there");
+        forget(helper, at);
+        helper.succeed();
+    }
+
+    /** What a Nest does counts for its goals: a finished building, a raid held off, an egg hatched in its ground. */
+    @GameTest(template = "floor", batch = "nestneeds_deeds")
+    public static void deedsCountTowardsLevels(GameTestHelper helper) {
+        NestBlockEntity nest = nest(helper, 3);
+        ServerPlayer p = owner;
+        CreatureEntity c = resident(helper, nest, p, Roles.BUILDER);
+        dev.primordia.neoforge.nest.NestCare.built(c);
+        nest.yard().set(NestDawn.Land.UNSEEN, NestWork.mealDay(MORNING));
+        var raid = dev.primordia.neoforge.nest.Raids.start(p, nest, "test:raider", "Raider", c.genome().orElseThrow(), 0);
+        dev.primordia.neoforge.nest.Raids.tickAll(p.server);
+        raid.leader().tame(p); // impressed: called off
+        dev.primordia.neoforge.nest.Raids.tickAll(p.server);
+        helper.assertTrue(raid.outcome == dev.primordia.neoforge.nest.Raids.Outcome.CALMED, "Outcome " + raid.outcome);
+        for (CreatureEntity r : raid.raiders) r.discard();
+        var goals = dev.primordia.neoforge.nest.NestUpgrades.goals(p, nest);
+        helper.assertTrue(goals.stream().filter(g -> !g.key().equals("thrive")).allMatch(dev.primordia.core.nest.NestGrowth.Goal::met), "Built and held off: " + goals);
+        helper.getLevel().setDayTime(MORNING + DayRoutine.DAY);
+        NestDawnPay.pass(p.server);
+        helper.assertTrue(nest.yard().raidMorning().equals(dev.primordia.neoforge.nest.NestYard.HELD), "Told next morning");
+        nest.setNestLevel(4);
+        dev.primordia.neoforge.nest.NestCare.hatched(helper.getLevel(), nest.getBlockPos().offset(200, 0, 0), p.getUUID());
+        helper.assertTrue(dev.primordia.neoforge.nest.NestUpgrades.goals(p, nest).stream().noneMatch(g -> g.key().equals("hatch") && g.met()), "Not one hatched far off");
+        dev.primordia.neoforge.nest.NestCare.hatched(helper.getLevel(), nest.getBlockPos().east(), p.getUUID());
+        helper.assertTrue(dev.primordia.neoforge.nest.NestUpgrades.goals(p, nest).stream().anyMatch(g -> g.key().equals("hatch") && g.met()), "One hatched here counts");
+        helper.getLevel().setDayTime(MORNING);
+        helper.succeed();
+    }
+
+    /** The block wears its level, and a Nest whose block fell behind catches up; it stays its owner's Nest throughout. */
+    @GameTest(template = "floor", batch = "nestneeds_looks", timeoutTicks = 200)
+    public static void blockLooksItsLevel(GameTestHelper helper) {
+        NestBlockEntity nest = nest(helper, 1);
+        for (int l = 1; l <= 5; l++) {
+            nest.setNestLevel(l);
+            helper.assertTrue(helper.getBlockState(NEST).getValue(NestBlock.LEVEL) == l && helper.getBlockEntity(NEST) == nest, "Level " + l);
+        }
+        helper.getLevel().setBlock(nest.getBlockPos(), helper.getBlockState(NEST).setValue(NestBlock.LEVEL, 1), 3);
+        helper.succeedWhen(() -> helper.assertTrue(helper.getBlockState(NEST).getValue(NestBlock.LEVEL) == 5 && nest.isOwner(owner), "Catches up"));
+    }
 }

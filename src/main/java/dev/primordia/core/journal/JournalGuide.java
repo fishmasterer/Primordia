@@ -23,7 +23,7 @@ public final class JournalGuide {
 
     /** Key tokens the pages may use; each matches a Primordia key mapping. */
     public static final Set<String> KEYS = Set.of("journal", "stance", "ability1", "ability2", "ability3", "ability4", "display4",
-            "sneak", "style", "orders", "power");
+            "sneak", "swaphands", "style", "orders", "power");
 
     private static final Pattern TOKEN = Pattern.compile("\\[key:([a-z0-9]+)]");
 
@@ -38,7 +38,8 @@ public final class JournalGuide {
             new Page("nest", "The Nest", List.of(
                     "Craft a Nest from 2 sticks and 2 seeds (break grass for seeds), and place it. Right-click it to hatch as your creature.",
                     "Your Nest is your home and respawn point. If you die, you come back here as your species.",
-                    "Right-click with food to fill its store. Creatures that live here work for you: pick their roles on the Work tab, or leave it on Auto. Each worker eats once a day.")),
+                    "Right-click with food to fill its store. Creatures that live here work for you: pick their roles on the Work tab, or leave it on Auto. Each worker eats once a day.",
+                    "To grow the Nest, finish the goals on its first tab. Keep a day of food, a Straw Bed for each creature (3 wheat over 3 sticks) and good enough Guards, and the Nest is Thriving: work goes faster that day.")),
             new Page("editor", "Evolving", List.of(
                     "Right-click your Nest to open the editor. Add, move, resize and paint parts, then save.",
                     "Saving costs DNA for each new part. Every body needs a mouth, and complexity can't go past 100.",
@@ -207,7 +208,7 @@ public final class JournalGuide {
                     "Use the pad again to call your ship back from anywhere. If it is wrecked, its cargo falls where it went down and the pad builds it again for half the cost.")),
             new Page("galaxy", "The galaxy map", List.of(
                     "Climb above the clouds in your ship to open the galaxy map. It opens on your star and its planets. Pick one and Jump. Scroll out, or press Galaxy, to see the stars: drag to move, right-drag to turn, scroll to zoom.",
-                    "The circle round your ship is how far your drive hops. A longer hop costs more fuel, but a full tank always makes any hop your drive can, and going home is free. Land on two planets that need your drive to learn the next one.",
+                    "The circle round your ship is how far your drive hops. A longer hop costs more energy, but a full tank always makes any hop your drive can, and going home is free. Land on two planets that need your drive to learn the next one.",
                     "A dim star is one you have only seen. Hop there to chart it: you learn its name and its planets, and see the stars around it. The first pilot to chart a star is remembered on every map.",
                     "After a hop you are in orbit, and further hops count from there. Only the planets of the Home Cluster can be landed on so far. To come back, fly down below the clouds.")),
             new Page("planets", "Life on the planets", List.of(
@@ -222,9 +223,14 @@ public final class JournalGuide {
             new Page("shipyard", "Designing your ship", List.of(
                     "Use the Launch Pad while your ship stands on it to open the Ship Editor. Pick a hull, then click a part to fit it or drag it onto the ship, where it snaps onto its mount. Paint colours the plates and the trim. You pay only for what is new.",
                     "Every part trades one thing for another. A Sprint drive is fast and thirsty. A Deep hold carries more and flies slower. A Cabin swaps cargo for two seats. The drive's level decides how far you can hop.",
-                    "Tools do a job: Hull plating, an Afterburner, a Fuel scoop that fills the tank above the clouds, a Cargo magnet that lifts loose items into the bay, and a Floodlight. Greyed parts are found on the planets.")),
+                    "Fittings always work: Hull plating, an Afterburner, a Star scoop that fills the tank above the clouds, a Cargo magnet for loose items, or a Floodlight. The tool belt holds weapons and tools. Greyed parts are found on the planets.")),
+            new Page("ship_tools", "Ship tools and weapons", List.of(
+                    "Ships run on energy. The tank fills for free at your pad, your outposts and friendly Trade Posts, and slowly in daylight. Hops and tools use it.",
+                    "In your ship the hotbar shows its tool belt. Pick a tool with the number keys or by scrolling. Attack fires weapons and use works the other tools. Press [key:swaphands] to get your own hotbar back.",
+                    "A teammate in the second seat is the gunner. One in the third seat works the tools once they have finished Civilization. Flying alone, you do it all. Weapons hurt another team only in a war between your towns.",
+                    "Hold use with the Lift beam to lift a creature or item aboard. Creatures take bay slots. Attack sets the last one down. Parked at your pad or an outpost, use it over bare ground to swap creatures with Storage.")),
             new Page("colonies", "Outposts", List.of(
-                    "Your first landing on a planet teaches the Outpost Kit. Use it on a planet's ground to found your town's outpost there: one for each planet. Two kin step out, and your ship refuels there for free.",
+                    "Your first landing on a planet teaches the Outpost Kit. Use it on a planet's ground to found your town's outpost there: one for each planet. Two kin step out, and your ship charges there for free.",
                     "Hold your Town Blueprint there and place Houses, a Market, a Granary and a Workshop on the plots round the Outpost block. They are paid from your town's stockpile at home and your kin build them.",
                     "Every dawn the outpost sends its planet's goods to the chests by your Launch Pad. Park your ship at either end and it carries more. Jumps to that planet land at the outpost, and it can never be lost.")),
             new Page("terraforming", "Terraforming", List.of(
@@ -237,7 +243,7 @@ public final class JournalGuide {
                     "Four empires run the posts. Gifts of spice raise your standing: ally at 70, or go to war and beat three war parties. The Gloam hold the Kiln, and their cordon bars its hearth until you beat it or make peace.")),
             new Page("deeds", "Philosophy, badges and ranks", List.of(
                     "Entering Voyage settles your philosophy, from the paths you took in the four stages before it. Civilization's path is how your town won most of its cities. It never changes, and it's in the journal's Deeds tab.",
-                    "Each philosophy has one ship power. Press [key:power] at the helm to use it, once a day, for no fuel. Empires whose ways match yours start out liking you a little more, and opposite ones a little less.",
+                    "Each philosophy has one ship power. Press [key:power] at the helm to use it, once a day, for no energy. Empires whose ways match yours start out liking you a little more, and opposite ones a little less.",
                     "Badges count what you do in Voyage. Each has three tiers, and each tier pays DNA once. Tiers add up to your rank, from 1 to 10, which opens better ship tools and a bigger fleet.")),
             new Page("migration", "Moving your Nest", List.of(
                     "At levels 2, 3 and 4 you catch a Migration Scent: a pouch that points, like a compass, to a site for a new Nest.",
@@ -290,7 +296,7 @@ public final class JournalGuide {
                     "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "stealth", "giants", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
             new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence",
-                    "orders", "spire", "voyage", "galaxy", "planets", "shipyard", "colonies", "terraforming", "empires", "deeds", "kiln")),
+                    "orders", "spire", "voyage", "galaxy", "planets", "shipyard", "ship_tools", "colonies", "terraforming", "empires", "deeds", "kiln")),
             new Chapter("journal", List.of("journal")));
 
     /**

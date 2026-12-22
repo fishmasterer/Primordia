@@ -131,6 +131,7 @@ public class EggBlockEntity extends BlockEntity {
         }
         c.setOrder(Order.FOLLOW);
         level.addFreshEntity(c);
+        dev.primordia.neoforge.nest.NestCare.hatched(level, pos, keeper);
 
         if (owner != null) {
             for (PartPlacement p : d.genome().parts())

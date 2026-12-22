@@ -247,14 +247,19 @@ public final class JournalScenes {
                     step("Earn badges for your deeds.", "Each tier pays DNA once.", you(Spot.LEFT), item("primordia:survey_lens", Spot.MID), glyph("gem_dna", Spot.ABOVE_MID)))),
             new Scene("shipyard", List.of(
                     step("Use the pad with your ship on it.", "The Ship Editor opens.", you(Spot.LEFT), item("primordia:launch_pad", Spot.MID), kin(Spot.RIGHT)),
-                    step("Pick a hull and its parts.", "Drive, tank, bay, two tools.", item("primordia:launch_pad", Spot.LEFT), item("minecraft:blaze_rod", Spot.MID), item("minecraft:chest", Spot.RIGHT)),
+                    step("Pick a hull and its parts.", "Drive, tank, bay, two fittings.", item("primordia:launch_pad", Spot.LEFT), item("minecraft:blaze_rod", Spot.MID), item("minecraft:chest", Spot.RIGHT)),
                     step("Pay only for what is new.", "Carry the items to the pad.", you(Spot.LEFT), item("minecraft:iron_ingot", Spot.ABOVE_MID), item("primordia:launch_pad", Spot.RIGHT)),
                     step("Find more parts on the planets.", "A stronger drive reaches further.", you(Spot.LEFT), item("minecraft:ender_pearl", Spot.MID), item("minecraft:ender_eye", Spot.RIGHT)))),
+            new Scene("ship_tools", List.of(
+                    step("Fit tools onto the ship's belt.", "A bigger hull holds more.", item("primordia:launch_pad", Spot.LEFT), item("minecraft:iron_ingot", Spot.MID), item("minecraft:ender_eye", Spot.RIGHT)),
+                    step("Pick a tool and use it.", "Attack fires, use works tools.", you(Spot.LEFT), item("minecraft:blaze_rod", Spot.MID), wild(Spot.RIGHT)),
+                    step("Hold the Lift beam over a creature.", "Attack sets it down again.", you(Spot.LEFT), item("minecraft:ender_pearl", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Charge at your pad.", "Or slowly, in daylight.", item("primordia:launch_pad", Spot.LEFT), you(Spot.MID), item("minecraft:daylight_detector", Spot.RIGHT)))),
             new Scene("colonies", List.of(
                     step("Use an Outpost Kit on a planet.", "One outpost for each planet.", you(Spot.LEFT), item("primordia:outpost_kit", Spot.MID), kin(Spot.RIGHT)),
                     step("Build it with your Town Blueprint.", "Paid from your town's stockpile.", you(Spot.LEFT), item("primordia:town_blueprint", Spot.ABOVE_LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
                     step("Goods come home every dawn.", "To the chests by your Launch Pad.", item("primordia:outpost_kit", Spot.LEFT), item("minecraft:quartz", Spot.ABOVE_MID), item("minecraft:chest", Spot.RIGHT)),
-                    step("Park your ship to carry more.", "It refuels there for free.", kin(Spot.LEFT), item("primordia:launch_pad", Spot.MID), item("minecraft:chest", Spot.ABOVE_RIGHT)))),
+                    step("Park your ship to carry more.", "It charges there for free.", kin(Spot.LEFT), item("primordia:launch_pad", Spot.MID), item("minecraft:chest", Spot.ABOVE_RIGHT)))),
             new Scene("terraforming", List.of(
                     step("Stand an Emitter by your outpost.", "Within 48 blocks of it.", you(Spot.LEFT), item("primordia:emitter", Spot.MID), item("primordia:outpost_kit", Spot.RIGHT)),
                     step("The land changes every dawn.", "Up to three Emitters count.", item("primordia:emitter", Spot.LEFT), item("minecraft:dirt", Spot.MID), item("minecraft:grass_block", Spot.RIGHT)),

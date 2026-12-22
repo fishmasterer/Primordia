@@ -689,6 +689,16 @@ public final class WildSpawnGameTests {
     /** With a packmate already on the target, the second companion goes round instead of crowding its front. */
     @GameTest(template = "floor", batch = "pack_tactics", timeoutTicks = 200)
     public static void secondCompanionGoesRound(GameTestHelper helper) {
+        goesRound(helper, 0);
+    }
+
+    /** The same when it starts a little to the first one's side: it still takes the side that is free. */
+    @GameTest(template = "floor", batch = "pack_tactics_side", timeoutTicks = 200)
+    public static void secondCompanionTakesTheFreeSide(GameTestHelper helper) {
+        goesRound(helper, -0.4);
+    }
+
+    private static void goesRound(GameTestHelper helper, double aside) {
         var p = TestPlayers.mock(helper);
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         // The owner stands in the test, well away from the foe: a companion whose owner is far off teleports to them.
@@ -700,6 +710,7 @@ public final class WildSpawnGameTests {
             pet.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(java.util.UUID.randomUUID()));
             pet.tame(p);
         }
+        second.setPos(second.getX() + aside, second.getY(), second.getZ());
         // Well clear of the wall behind it, so there is a way round.
         CreatureEntity foe = wildOne(helper, "starter", 8301, new BlockPos(3, 2, 4));
         foe.setNoAi(true);
