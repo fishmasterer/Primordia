@@ -237,6 +237,11 @@ public final class BossThreat {
         return best;
     }
 
+    /** The nearest fighter like this. */
+    java.util.Optional<LivingEntity> closest(java.util.function.Predicate<LivingEntity> like) {
+        return fighters.keySet().stream().filter(e -> canFight(e) && like.test(e)).min(java.util.Comparator.comparingDouble(boss::distanceTo));
+    }
+
     /** Whether another heavy move at this one now would be one too many. */
     boolean dueABreak(LivingEntity who) { return who == heavyOn && partner(who) != null; }
 

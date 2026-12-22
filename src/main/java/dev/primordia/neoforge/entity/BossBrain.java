@@ -145,7 +145,7 @@ public final class BossBrain {
         if (boss.phase().plan() != BossPhases.Plan.APEX || boss.phase().now() < 3 || now() < signatureAt) return false;
         var s = boss.phase().signature();
         List<Kind> body = boss.fight().moves();
-        if (!s.starts(body, inReach(t), boss.distanceTo(t)) || !boss.onGround() || boss.bossUnstick().stuck() || !boss.getSensing().hasLineOfSight(t)
+        if (!s.starts(body, inReach(t), boss.distanceTo(t)) || !footed() || boss.bossUnstick().stuck() || !boss.getSensing().hasLineOfSight(t)
                 || boss.threat().dueABreak(t) || !boss.combat().slotFree(t)) return false;
         signatureAt = now() + BossPhases.SIGNATURE_EVERY_TICKS;
         signing = true;
@@ -154,12 +154,23 @@ public final class BossBrain {
         return true;
     }
 
+    /** On the ground, or in water. */
+    private boolean footed() { return boss.onGround() || boss.isInWater(); }
+
+    /** Someone within reach of its jaws: its target if it can. */
+    private LivingEntity drawnIn(LivingEntity t) {
+        if (inReach(t)) return t;
+        return boss.threat().closest(this::inReach).orElse(t);
+    }
+
     private void sign(LivingEntity t) {
         Kind k = signature.removeFirst();
         begun(BossMoves.Why.SIGNATURE, k);
         boss.threat().aimed(k, t);
         switch (k) {
             case QUILL_FAN -> boss.moves().fan(t);
+            case PULL -> boss.rush().pull();
+            case SNAP -> start(k, drawnIn(t), false);
             case POUNCE -> boss.startPounce(boss.phase().signature() == BossPhases.Signature.HOWL_LEAP);
             default -> start(k, t, false);
         }
@@ -175,6 +186,7 @@ public final class BossBrain {
             sign(t);
             return boss.combat().phase() == MoveRules.Phase.TELL;
         }
+        if (boss.rush().landed() && last == Kind.CHARGE) return false; // beached, or down from a dive: its opening
         if (!there || chained || why != BossMoves.Why.TARGET && why != BossMoves.Why.CROWD
                 || boss.phase().due() || !BossPhases.chains(boss.phase().plan(), boss.phase().now())) return false;
         Kind first = last;
@@ -194,6 +206,8 @@ public final class BossBrain {
     int rest(Kind k) {
         int rest = boss.weakness().rest(k);
         if (!runs()) return rest;
+        if (k == Kind.CHARGE) rest = boss.rush().rest(rest);
+        if (k == Kind.CHARGE && boss.rush().landed()) return rest;
         if (signing) return BossPhases.SIGNATURE_REST_TICKS;
         return BossPhases.rest(boss.phase().plan(), boss.phase().now(), chained ? Math.max(owedRest, rest) : rest, chained);
     }
@@ -279,7 +293,7 @@ public final class BossBrain {
     @Nullable
     private LivingEntity shooter() {
         shots.removeIf(s -> now() - s.at > BossMoves.SHOTS_WITHIN_TICKS);
-        if (shots.size() < BossMoves.SHOTS || now() < answerAt || !boss.onGround()) return null;
+        if (shots.size() < BossMoves.SHOTS || now() < answerAt || !footed()) return null;
         LivingEntity by = shots.getLast().by;
         if (!boss.threat().canFight(by) || !boss.getSensing().hasLineOfSight(by) || boss.threat().dueABreak(by)) return null;
         boolean shot = BossMoves.answer(moves(), by.distanceTo(boss), k -> ready(k, by)) != Kind.CHARGE;

@@ -77,6 +77,7 @@ public final class BossPhaseGameTests {
         CreatureEntity c = BossBrainGameTests.boss(a, Rank.APEX);
         c.setGenome(ApexDesigns.load(a.level(), design));
         c.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+        c.setHealth(1000);
         c.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
         c.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.2);
         return c;
@@ -236,6 +237,125 @@ public final class BossPhaseGameTests {
     public static void aPlanetsApexMakesItsHeaviestMoveTwice(GameTestHelper helper) {
         Kind heavy = BossPhases.heaviest(List.of(Kind.SNAP, Kind.STOMP, Kind.GORE_SWEEP));
         signs(helper, ResourceLocation.fromNamespaceAndPath("primordia", "apex/brumal.json"), 3, heavy, heavy);
+    }
+
+    @GameTest(template = "floor", batch = "signUndertow", timeoutTicks = 600)
+    public static void undertowPullsThenBites(GameTestHelper helper) {
+        signs(helper, ApexDesigns.SELKE, 5, Kind.PULL, Kind.SNAP);
+    }
+
+    @GameTest(template = "floor", batch = "signHighwing", timeoutTicks = 600)
+    public static void highwingDivesThenRakes(GameTestHelper helper) {
+        signs(helper, ApexDesigns.LOFT, 8, Kind.CHARGE, Kind.DOUBLE_SWIPE);
+    }
+
+    @GameTest(template = "floor", batch = "pullFar", timeoutTicks = 400)
+    public static void thePullDrawsIn(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = design(a, ApexDesigns.SELKE);
+        boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        CreatureEntity foe = BossBrainGameTests.ally(a, a.player(8, 0, 8), 0, 7);
+        foe.setNoAi(false);
+        foe.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        worn(boss, foe, 0.2);
+        double[] from = {0}, health = {0};
+        long[] at = {-1};
+        helper.onEachTick(() -> {
+            if (boss.combatKind() == Kind.PULL && boss.combatPhase() == Phase.TELL) {
+                foe.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0); // it kept its place through the roar
+                from[0] = foe.distanceTo(boss);
+                health[0] = foe.getHealth();
+                at[0] = helper.getTick();
+            }
+            // The bite's wind-up is 14 ticks, and the pull is over by then.
+            if (at[0] < 0 || helper.getTick() != at[0] + 13) return;
+            double moved = from[0] - foe.distanceTo(boss);
+            helper.assertTrue(near(moved, 4, 1), "Drawn in " + moved + " blocks from " + from[0]);
+            helper.assertTrue(foe.getHealth() >= health[0], "The pull itself does no harm");
+            a.done(boss, foe);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "diveOpen", timeoutTicks = 600)
+    public static void highwingIsOpenAfterADive(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = design(a, ApexDesigns.LOFT);
+        boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        CreatureEntity foe = BossBrainGameTests.ally(a, a.player(0, 0, 20), 0, 9);
+        helper.runAfterDelay(165, () -> BossBrainGameTests.hit(boss, foe, 5)); // once it could charge
+        var w = new Watch(helper, boss);
+        int[] air = {0}, most = {0};
+        double[] high = {0};
+        float[] shot = {-1};
+        helper.onEachTick(() -> {
+            air[0] = boss.onGround() ? 0 : air[0] + 1;
+            most[0] = Math.max(most[0], air[0]);
+            high[0] = Math.max(high[0], boss.getY() - a.mid().getY());
+            if (shot[0] >= 0 || boss.getY() - a.mid().getY() < 4) return;
+            float before = boss.getHealth();
+            boss.invulnerableTime = 0;
+            Arrow arrow = new Arrow(EntityType.ARROW, boss.level());
+            arrow.setOwner(foe);
+            arrow.setPos(foe.position());
+            boss.hurt(boss.damageSources().arrow(arrow, foe), 10);
+            shot[0] = before - boss.getHealth();
+            helper.assertTrue(shot[0] > 0 && shot[0] <= 5 && boss.combatPhase() != Phase.STUNNED, "A shot does half and doesn't bring it down: " + shot[0]);
+        });
+        helper.succeedWhen(() -> {
+            var dive = w.over().stream().filter(m -> m.kind == Kind.CHARGE).findFirst();
+            helper.assertTrue(dive.isPresent() && dive.get().rest > 0, "No dive yet: " + w.made);
+            helper.assertTrue(high[0] > 4, "It left the ground: " + high[0]);
+            helper.assertTrue(most[0] <= dev.primordia.core.companion.WaterAndAir.AIR_MAX_TICKS, "In the air for " + most[0]);
+            helper.assertTrue(near(dive.get().rest, 40, 1), "It rested for " + dive.get().rest);
+            helper.assertTrue(foe.getHealth() < 1000 && shot[0] > 0, "It landed on someone standing still, and was shot on the way");
+            a.done(boss, foe);
+        });
+    }
+
+    /** One surge from the middle of a pool this long towards someone in or past it. */
+    private static void surges(GameTestHelper helper, int pool, double foeAt, int rest) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        a.fill(-4, -3, -4, 4, -1, pool, net.minecraft.world.level.block.Blocks.WATER);
+        CreatureEntity boss = design(a, ApexDesigns.SELKE);
+        boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        boss.moveTo(boss.getX(), a.mid().getY() - 1.5, boss.getZ());
+        CreatureEntity foe = BossBrainGameTests.ally(a, a.player(0, 0, 21), 0, foeAt);
+        helper.runAfterDelay(165, () -> BossBrainGameTests.hit(boss, foe, 5)); // once it could charge
+        var w = new Watch(helper, boss);
+        helper.onEachTick(() -> {
+            if (boss.combatKind() == Kind.CHARGE && boss.combatPhase() == Phase.STRIKE) foe.moveTo(foe.getX() + 0.7, foe.getY(), foe.getZ()); // aside, so it misses
+        });
+        helper.succeedWhen(() -> {
+            var surge = w.over().stream().filter(m -> m.kind == Kind.CHARGE).findFirst();
+            helper.assertTrue(surge.isPresent() && surge.get().rest > 0, "No surge yet: " + w.made + " " + a.where(boss));
+            helper.assertTrue(near(surge.get().rest, rest, 1), "It rested for " + surge.get().rest + ", in water " + boss.isInWater() + " " + a.where(boss));
+            a.done(boss, foe);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "surgeShore", timeoutTicks = 600)
+    public static void aSurgeOntoTheShoreBeachesUndertow(GameTestHelper helper) { surges(helper, 8, 9, 40); }
+
+    @GameTest(template = "floor", batch = "surgeOpen", timeoutTicks = 600)
+    public static void aSurgeInOpenWaterEndsInAnOrdinaryRest(GameTestHelper helper) { surges(helper, 23, 7, 24); }
+
+    @GameTest(template = "floor", batch = "swimReach", timeoutTicks = 200)
+    public static void aSwimmerIsInUndertowsReach(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        // Water behind bars: no way there on foot or by leap.
+        a.fill(5, 0, -3, 11, 7, 3, net.minecraft.world.level.block.Blocks.IRON_BARS);
+        a.fill(6, 0, -2, 10, 6, 2, net.minecraft.world.level.block.Blocks.WATER);
+        CreatureEntity boss = design(a, ApexDesigns.SELKE);
+        boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        CreatureEntity swimmer = BossBrainGameTests.ally(a, a.player(0, 0, 20), 8, 0);
+        BossBrainGameTests.hit(boss, swimmer, 5);
+        helper.onEachTick(() -> {
+            if (swimmer.isInWater()) helper.assertFalse(boss.closedHide().closedTo(swimmer), "Shut out at " + helper.getTick());
+        });
+        helper.runAfterDelay(150, () -> {
+            helper.assertTrue(swimmer.isInWater(), "Setup: in water");
+            a.done(boss, swimmer);
+        });
     }
 
     @GameTest(template = "floor", batch = "phaseCall", timeoutTicks = 200)

@@ -95,6 +95,10 @@ public final class BossPhases {
         RINGS_SWEEP(0, Kind.STOMP, Kind.GORE_SWEEP),
         /** Ashen Ribwalker: a howl that slows, then a gliding leap. A hit in the air still brings it down. */
         HOWL_LEAP(CreatureTactics.ROAR_RANGE, Kind.ROAR, Kind.POUNCE),
+        /** Undertow: a pull that draws everyone in, then a bite. */
+        PULL_BITE(WaterAndAir.PULL_REACH, Kind.PULL, Kind.SNAP),
+        /** Highwing: a dive, then its talons. */
+        DIVE_RAKE(StageGoals.CHARGE_MAX, Kind.CHARGE, Kind.DOUBLE_SWIPE),
         /** Any other apex: the heaviest move its parts give it, twice. */
         HEAVIEST(0);
 

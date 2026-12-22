@@ -235,6 +235,9 @@ public final class FoundationSystemsTests {
         check("other apexes make their heaviest move twice", Signature.HEAVIEST.moves(all).equals(List.of(Kind.CRUNCH, Kind.CRUNCH))
                 && Signature.HEAVIEST.moves(List.of(Kind.SNAP, Kind.DOUBLE_SWIPE)).equals(List.of(Kind.CHARGE, Kind.CHARGE)));
         check("every apex has a side its parts don't armour, or a hide of its own", everyApexHasAnOpenSide());
+        check("Highwing is never up for more than 4 seconds, relaxed or not", MoveRules.duration(Kind.CHARGE, MoveRules.Phase.TELL, MoveRules.Tempo.BOSS, true)
+                + dev.primordia.core.companion.WaterAndAir.DIVE_MAX_TICKS <= dev.primordia.core.companion.WaterAndAir.AIR_MAX_TICKS);
+        check("the pull is red, harmless, and stepped out of by the pack", BossPhases.red(Kind.PULL) && MoveRules.shape(Kind.PULL).damage() == 0 && MoveRules.wide(Kind.PULL));
         check("each player after the first makes it 60% tougher", BossPhases.toughness(0) == 0 && BossPhases.toughness(1) == 0
                 && Math.abs(BossPhases.toughness(3) - 1.2) < 1e-9);
     }
