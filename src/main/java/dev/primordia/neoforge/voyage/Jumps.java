@@ -90,7 +90,7 @@ public final class Jumps {
 
     public static CompoundTag chart(ServerPlayer p, ShipEntity ship) {
         CompoundTag t = new CompoundTag();
-        ShipRecord r = Voyage.Data.get(p.server).ship(p.getUUID()).orElseGet(() -> ShipRecord.fresh(p.getUUID(), ship.design()));
+        ShipRecord r = Voyage.flown(p).orElseGet(() -> ShipRecord.fresh(p.getUUID(), ship.design()));
         t.putInt("Fuel", r.fuel());
         t.putInt("Tank", r.stats().tank());
         t.putInt("Drive", drive(p));
@@ -111,12 +111,12 @@ public final class Jumps {
 
     /** The outermost ring this pilot's ship reaches: its fitted drive's. Far and Deep drives are found on planets, then fitted at the pad. */
     public static int drive(ServerPlayer p) {
-        return Voyage.Data.get(p.server).ship(p.getUUID()).map(r -> r.stats().ring()).orElse(1);
+        return Voyage.flown(p).map(r -> r.stats().ring()).orElse(1);
     }
 
     /** How far this pilot's ship hops: its drive's range, less if it is heavy. */
     public static int reach(ServerPlayer p) {
-        return Voyage.Data.get(p.server).ship(p.getUUID()).map(r -> r.stats().reach()).orElse((int) dev.primordia.core.galaxy.DriveRange.of(1));
+        return Voyage.flown(p).map(r -> r.stats().reach()).orElse((int) dev.primordia.core.galaxy.DriveRange.of(1));
     }
 
     /** The jump, server side: checks everything again, then moves the ship and its riders. */
@@ -134,7 +134,7 @@ public final class Jumps {
         // From the Deep home is always open: there is no altitude there to ask for.
         if (PlanetRules.HOME.equals(target) && found.isPresent() && Deep.is(p.level())) return Deep.homeward(p, found.get());
         Voyage.Data d = Voyage.Data.get(p.server);
-        Optional<ShipRecord> rec = d.ship(p.getUUID());
+        Optional<ShipRecord> rec = Voyage.flown(p);
         Planet planet = PlanetRules.HOME.equals(target) ? null : Planets.get(target).or(() -> Landings.planet(p.server, target)).orElse(null);
         String homeDim = homeDim(p);
         int cost = planet == null ? 0 : Galaxies.planetCost(p, target, planet);
@@ -169,7 +169,7 @@ public final class Jumps {
         BlockPos ground;
         boolean atOutpost = false;
         if (planet == null) {
-            BlockPos pad = Voyage.town(p).flatMap(t -> d.pad(t.id())).map(Voyage.Site::pos).orElse(to.getSharedSpawnPos());
+            BlockPos pad = homePad(p).map(Voyage.Site::pos).orElse(to.getSharedSpawnPos());
             ground = pad;
         } else {
             // A town with an outpost here arrives over it (the colony is its fast travel point); others over the landing zone.
@@ -207,14 +207,14 @@ public final class Jumps {
      */
     public static Optional<ShipEntity> carry(ServerPlayer pilot, ShipEntity ship, ServerLevel to, Vec3 at, float yaw, float pitch, int cost) {
         Voyage.Data d = Voyage.Data.get(pilot.server);
-        Optional<ShipRecord> rec = d.ship(pilot.getUUID());
+        Optional<ShipRecord> rec = ShipTools.record(ship); // the owner's, whoever flies it
         ShipEntity fresh = rec.isEmpty() ? null : Voyage.SHIP.get().create(to);
         if (fresh == null) return Optional.empty();
         List<Entity> riders = new ArrayList<>(ship.getPassengers());
         List<Integer> seats = new ArrayList<>();
         for (Entity e : riders) seats.add(ship.seatOf(e));
         ShipRecord r = rec.get().withFuel(rec.get().fuel() - cost).withBody(fresh.getUUID());
-        fresh.setUp(r.design(), pilot.getUUID(), r.generation());
+        fresh.setUp(r.design(), r.owner(), r.generation());
         fresh.setHealth(ship.getHealth());
         fresh.sharePower(ship.power());
         for (int i = 0; i < ship.bay().getContainerSize(); i++) fresh.bay().setItem(i, ship.bay().removeItemNoUpdate(i));
@@ -296,9 +296,9 @@ public final class Jumps {
         else Notify.title(p, net.minecraft.network.chat.Component.literal(planet.name()), net.minecraft.network.chat.Component.literal(planet.blurb()));
     }
 
-    /** The Launch Pad of a player's town, if it has one. */
+    /** The Launch Pad a player flies home to, if there is one: their town's, or at the helm of another's ship the owner's town's. */
     public static Optional<Voyage.Site> homePad(ServerPlayer p) {
-        return Voyage.town(p).flatMap(t -> Voyage.Data.get(p.server).pad(t.id()));
+        return dev.primordia.neoforge.civ.rival.RivalCities.townOf(p.server, piloting(p).map(ShipEntity::owner).orElse(p.getUUID())).flatMap(t -> Voyage.Data.get(p.server).pad(t.id()));
     }
 
     /** The outpost of a player's town on a planet. */
@@ -344,7 +344,7 @@ public final class Jumps {
     }
 
     public static String homeDim(ServerPlayer p) {
-        return Voyage.town(p).flatMap(t -> Voyage.Data.get(p.server).pad(t.id())).map(Voyage.Site::dim).orElse("minecraft:overworld");
+        return homePad(p).map(Voyage.Site::dim).orElse("minecraft:overworld");
     }
 
     /** A level by its dimension's id. A planet made while the server runs is opened if it is closed. */
@@ -367,7 +367,7 @@ public final class Jumps {
             if (l == null) return true;
             if (l.getEntity(m.ship()) instanceof ShipEntity s && l.getEntity(m.rider()) instanceof Entity e && e.level() == l) {
                 e.startRiding(s, true);
-                s.takeSeat(e, m.seat());
+                s.putBack(e, m.seat());
                 e.resetFallDistance();
                 return true;
             }

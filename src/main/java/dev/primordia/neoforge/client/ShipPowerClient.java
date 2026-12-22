@@ -108,7 +108,7 @@ public final class ShipPowerClient {
         boolean hint = Util.getMillis() - satAt < HINT, power = s.engineer(mc.player);
         String name = Tidepool.tr("voyage.seat." + seatName(s, mc.player));
         // The owner has the helm and stays there.
-        String keys = hint && !mc.player.getUUID().equals(s.owner()) ? Tidepool.tr("voyage.seat.next", SEAT.getTranslatedKeyMessage().getString()) : "";
+        String keys = hint && s.seatOf(mc.player) != 0 ? Tidepool.tr("voyage.seat.next", SEAT.getTranslatedKeyMessage().getString()) : "";
         if (power) draw(g, name, s.power(), s.powerWanted(), s.stats().powerMade(), picked,
                 hint ? Tidepool.tr("voyage.power.keys", LEFT.getTranslatedKeyMessage().getString(), RIGHT.getTranslatedKeyMessage().getString(),
                         MORE.getTranslatedKeyMessage().getString(), LESS.getTranslatedKeyMessage().getString()) : "");

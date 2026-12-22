@@ -131,7 +131,7 @@ public final class Galaxies {
     static boolean hop(ServerPlayer p, int address) {
         Optional<ShipEntity> ship = Jumps.piloting(p);
         Voyage.Data v = Voyage.Data.get(p.server);
-        Optional<ShipRecord> rec = v.ship(p.getUUID());
+        Optional<ShipRecord> rec = Voyage.flown(p);
         Star from = at(p), to = galaxy(p.server).star(address).orElse(null);
         Optional<Charting.Refusal> no = Charting.refusal(ship.isPresent() && rec.isPresent(),
                 ship.map(s -> s.getY() >= PlanetRules.CHART_ALTITUDE - 16).orElse(false), from, to,

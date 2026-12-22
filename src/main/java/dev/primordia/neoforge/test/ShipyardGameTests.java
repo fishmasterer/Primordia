@@ -58,7 +58,7 @@ public final class ShipyardGameTests {
     private ShipyardGameTests() {}
 
     /** A pilot with a town, a pad and a Dart standing on it. */
-    private static final class Yard {
+    static final class Yard {
         final GameTestHelper helper;
         final ServerLevel level;
         final ServerPlayer p;
@@ -110,7 +110,7 @@ public final class ShipyardGameTests {
     }
 
     /** A Dart with a second storey: a third engine, a cabin and another cell. */
-    private static ShipLayout wayfarer() {
+    static ShipLayout wayfarer() {
         return ShipLayout.starter(Hull.DART).withName("Wayfarer").place(new Placed("ember_engine", 2, 2, 1)).place(new Placed("cabin", 2, 2, 2))
                 .place(new Placed("tank", 2, 2, 3)).place(new Placed("landing_gear", 1, 0, 1)).withBelt(0, ShipPart.LIFT_BEAM);
     }

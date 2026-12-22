@@ -255,6 +255,10 @@ public final class JournalScenes {
                     step("Press a module, then a gold point.", "Mirror builds both sides.", item("primordia:launch_pad", Spot.LEFT), item("minecraft:blaze_rod", Spot.MID), item("minecraft:chest", Spot.RIGHT)),
                     step("Clear the red lines of the flight check.", "Fix it shows you where.", you(Spot.LEFT), glyph("order_defend", Spot.ABOVE_MID), item("primordia:launch_pad", Spot.RIGHT)),
                     step("Pay for what you add.", "What comes off comes back.", you(Spot.LEFT), item("minecraft:iron_ingot", Spot.ABOVE_MID), item("primordia:launch_pad", Spot.RIGHT)))),
+            new Scene("dry_dock", List.of(
+                    step("Put materials in a chest by the pad.", "Then press Build.", you(Spot.LEFT), item("minecraft:chest", Spot.MID), item("primordia:launch_pad", Spot.RIGHT)),
+                    step("Write a Ship Plan on paper.", "A friend can build from it.", you(Spot.LEFT), item("primordia:ship_plan", Spot.ABOVE_MID), kin(Spot.RIGHT)),
+                    step("Keep more ships in the hangar.", "One is out at a time.", item("primordia:launch_pad", Spot.LEFT), you(Spot.MID), item("primordia:ship_plan", Spot.RIGHT)))),
             new Scene("ship_power", List.of(
                     step("Fit a bigger reactor.", "It opens the next class.", item("primordia:launch_pad", Spot.LEFT), item("minecraft:iron_ingot", Spot.MID), item("minecraft:ender_eye", Spot.RIGHT)),
                     step("Pick a system, then move a pip.", "Two past full is a boost.", you(Spot.LEFT), item("minecraft:glowstone_dust", Spot.ABOVE_MID), item("primordia:launch_pad", Spot.RIGHT)),

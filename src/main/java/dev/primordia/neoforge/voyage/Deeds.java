@@ -185,7 +185,11 @@ public final class Deeds {
 
     /** A player's rank, 1 to 10. */
     public static int rank(ServerPlayer p) {
-        return Ranks.rank(Data.get(p.server).peek(p.getUUID()).map(Row::points).orElse(0));
+        return rank(p.server, p.getUUID());
+    }
+
+    static int rank(MinecraftServer server, UUID who) {
+        return Ranks.rank(Data.get(server).peek(who).map(Row::points).orElse(0));
     }
 
     /** How many allied ships may follow this player: 1 to 4, by rank. */
