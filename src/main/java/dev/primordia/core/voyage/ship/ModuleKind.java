@@ -11,7 +11,7 @@ public enum ModuleKind {
     TOOL_MOUNT("Tool mount", false, false),
     /** A seat at the ship's power, for a friend to share it out while the pilot flies ({@link PowerRules}). */
     STATION("Engine station", false, true), GEAR("Landing gear", false, false),
-    /** Joins two ships so crews can cross: rooms and docking come in a later step, so no module is one yet. */
+    /** Joins two ships so that crews can cross. */
     COLLAR("Docking collar", false, false),
     STRUCTURE("Structure", false, false), FITTING("Fitting", false, false);
 

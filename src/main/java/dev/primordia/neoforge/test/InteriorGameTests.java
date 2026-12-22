@@ -5,12 +5,15 @@ import dev.primordia.core.voyage.ShipMesh;
 import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.ship.ModuleKind;
 import dev.primordia.core.voyage.ship.Rooms;
+import dev.primordia.core.voyage.ship.ShipClass;
 import dev.primordia.core.voyage.ship.ShipCost;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.voyage.Docking;
 import dev.primordia.neoforge.voyage.Hangars;
 import dev.primordia.neoforge.voyage.Interiors;
 import dev.primordia.neoforge.voyage.Jumps;
+import dev.primordia.neoforge.voyage.Rides;
 import dev.primordia.neoforge.voyage.ShipEntity;
 import dev.primordia.neoforge.voyage.Voyage;
 import net.minecraft.core.BlockPos;
@@ -260,6 +263,11 @@ public class InteriorGameTests {
                         d.putShip(record(p).withDesign(big));
                         Interiors.forTestsSecond(p);
                         helper.assertTrue(in.getEntitiesOfClass(ItemEntity.class, new AABB(p.blockPosition()).inflate(40), e -> e.getItem().is(Items.EMERALD_BLOCK)).size() == 1, "Nothing is walled in");
+                        var stand = new net.minecraft.world.entity.decoration.ArmorStand(in, p.getX(), p.getY() - 1, p.getZ());
+                        in.addFreshEntity(stand);
+                        Interiors.forTestsSecond(p);
+                        helper.assertTrue(Interiors.pieceAt(p.server, stand.blockPosition()) == Rooms.Piece.FREE, "Nor is a thing");
+                        stand.discard();
                     }
                 } finally {
                     Interiors.leave(p, true);
@@ -304,5 +312,300 @@ public class InteriorGameTests {
                         y.cleanUp();
                     }
                 }).thenSucceed();
+    }
+
+    private static ShipLayout collared() {
+        return ShipLayout.starter(dev.primordia.core.voyage.Hull.DART).place(new ShipLayout.Placed("docking_collar", 3, 2, 3));
+    }
+
+    /** Two pilots, side by side on the ground, each in a ship with a collar. */
+    private static final class Pair {
+        final ShipyardGameTests.Yard y;
+        final ServerPlayer p, friend;
+        final ShipEntity a, b;
+
+        Pair(GameTestHelper helper) {
+            y = new ShipyardGameTests.Yard(helper);
+            p = y.p;
+            friend = TestPlayers.mock(helper);
+            y.ship.discard();
+            a = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, y.level, y.pad.above(), collared().withName("Heron"));
+            b = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(friend, y.level, y.pad.above().east(14), collared().withName("Teal"));
+            for (ShipEntity s : new ShipEntity[]{a, b}) s.setOnGround(true);
+            helper.assertTrue(p.startRiding(a, true), "At the helm");
+        }
+
+        /** The two join up, and the friend takes the other helm. */
+        void befriend(GameTestHelper helper) {
+            dev.primordia.neoforge.team.Teams.useCharm(p, friend);
+            dev.primordia.neoforge.team.Teams.useCharm(friend, p);
+            dev.primordia.neoforge.stage.Stages.markCompleted(friend, dev.primordia.core.stage.Stage.CIVILIZATION);
+            dev.primordia.neoforge.entity.NestBlock.hatch(friend);
+            helper.assertTrue(Voyage.mayPilot(friend) && friend.startRiding(b, true) && b.getControllingPassenger() == friend, "The friend at the other helm");
+        }
+
+        void dock(GameTestHelper helper) {
+            Docking.press(p);
+            helper.assertTrue(a.docked() == 0, "Asking isn't docking");
+            Docking.press(friend);
+            helper.assertTrue(a.docked() == b.getId() && b.docked() == a.getId(), "Agreed, they are docked");
+        }
+
+        void cleanUp() {
+            for (ServerPlayer x : new ServerPlayer[]{p, friend}) {
+                x.stopRiding();
+                if (Interiors.is(x.level())) Interiors.leave(x, true);
+            }
+            dev.primordia.neoforge.team.Teams.leave(friend);
+            a.discard();
+            b.discard();
+            Docking.forTestsSecond(p.server);
+            Voyage.forTestsForget(p.server, java.util.UUID.randomUUID(), java.util.List.of(friend.getUUID()));
+            friend.discard();
+            y.cleanUp();
+        }
+    }
+
+    @GameTest(template = "floor", batch = "inside_dock", timeoutTicks = 100, skyAccess = true)
+    public static void twoShipsDockAndTheirCrewsCross(GameTestHelper helper) {
+        Pair w = new Pair(helper);
+        ServerPlayer p = w.p, friend = w.friend;
+        try {
+            Docking.press(p);
+            helper.assertTrue(w.a.docked() == 0 && w.b.docked() == 0, "Not with a stranger's ship");
+            w.befriend(helper);
+            w.a.setDeltaMovement(0.3, 0, 0);
+            Docking.press(p);
+            w.a.setDeltaMovement(Vec3.ZERO);
+            Docking.press(friend);
+            helper.assertTrue(w.a.docked() == 0, "Not while one of them moves: the friend only asks");
+            Docking.press(p);
+            helper.assertTrue(w.a.docked() == w.b.getId(), "And the owner agrees to that");
+            Docking.press(p);
+            helper.assertTrue(w.a.docked() == 0 && w.b.docked() == 0, "Either lets go");
+            w.dock(helper);
+            Vec3 at = w.a.position();
+            helper.assertTrue(Jumps.carry(p, w.a, w.y.level, at.add(0, 40, 0), 0, 0, 0).isEmpty() && w.a.isAlive(), "A docked ship goes nowhere");
+            w.a.setDeltaMovement(1, 1, 1);
+            w.a.travel(new Vec3(0, 0, 1));
+            helper.assertTrue(w.a.position().equals(at), "Nor does it fly");
+
+            helper.assertTrue(Interiors.enter(p, w.a), "Inside your own");
+            int own = record(p).plot(), over = record(friend).plot();
+            helper.assertTrue(own > 0 && over > 0 && own != over, "Each has its rooms");
+            Interiors.forTestsUse(p, Rooms.Piece.HATCH);
+            helper.assertTrue(inside(p, over), "Through the hatch, into the friend's");
+            Rooms.Entry hatch = Rooms.of(collared()).hatch();
+            Rooms.Corner c = Rooms.corner(over);
+            helper.assertTrue(p.position().distanceTo(new Vec3(c.x() + hatch.x(), c.y() + hatch.y(), c.z() + hatch.z())) < 0.1, "In its collar");
+            Interiors.forTestsUse(p, Rooms.Piece.HATCH);
+            helper.assertTrue(inside(p, own), "And back");
+            Interiors.forTestsUse(p, Rooms.Piece.HATCH);
+            Docking.press(friend);
+            helper.assertTrue(w.a.docked() == 0 && inside(p, own), "Undocked with a guest aboard: they are back in their own");
+            Interiors.forTestsUse(p, Rooms.Piece.HATCH);
+            helper.assertTrue(inside(p, own), "The hatch is shut");
+        } finally {
+            w.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "inside_dock_lost", timeoutTicks = 100, skyAccess = true)
+    public static void nobodyIsLostWhenADockedShipGoes(GameTestHelper helper) {
+        Pair w = new Pair(helper);
+        ServerPlayer p = w.p, friend = w.friend;
+        try {
+            w.befriend(helper);
+            w.dock(helper);
+            Interiors.enter(p, w.a);
+            Interiors.enter(friend, w.b);
+            int own = record(p).plot(), over = record(friend).plot();
+            // A mark that was lost with an unloaded body comes back.
+            w.b.setDocked(0);
+            Docking.forTestsSecond(p.server);
+            helper.assertTrue(w.b.docked() == w.a.getId(), "Marked as docked again");
+            // A recall takes them apart and the guest is home at once.
+            Interiors.forTestsUse(p, Rooms.Piece.HATCH);
+            Vec3 spot = w.b.position();
+            Voyage.recall(w.b, w.y.level, w.b.blockPosition().above(2));
+            helper.assertTrue(inside(p, own) && w.a.docked() == 0 && w.b.docked() == 0, "A recalled ship is let go and its guest is home");
+            w.b.setPos(spot);
+            Docking.dock(p, w.a, w.b);
+            helper.assertTrue(w.b.docked() == w.a.getId(), "Docked again");
+            Interiors.forTestsUse(p, Rooms.Piece.HATCH);
+            helper.assertTrue(inside(p, over) && inside(friend, over), "Both in the friend's ship");
+            // The ship they are in is wrecked: the guest goes home, its own crew stands at the wreck.
+            w.b.hurt(w.y.level.damageSources().genericKill(), 1e9f);
+            helper.assertTrue(!w.b.isAlive() && inside(p, own) && friend.level() == w.y.level && w.a.docked() == 0, "The guest is back in their own ship");
+        } finally {
+            w.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "inside_dock_guest", timeoutTicks = 100, skyAccess = true)
+    public static void aGuestWhoseOwnShipIsGoneStaysAGuest(GameTestHelper helper) {
+        Pair w = new Pair(helper);
+        ServerPlayer p = w.p;
+        try {
+            w.befriend(helper);
+            w.dock(helper);
+            Interiors.enter(p, w.a);
+            Interiors.forTestsUse(p, Rooms.Piece.HATCH);
+            int over = record(w.friend).plot();
+            w.a.hurt(w.y.level.damageSources().genericKill(), 1e9f);
+            helper.assertTrue(!w.a.isAlive() && inside(p, over) && w.b.docked() == 0, "They stay where they are");
+            helper.assertTrue(Interiors.leave(p, false) && p.level() == w.y.level, "And leave by its door like anyone");
+        } finally {
+            w.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** Those inside are told what the ship does, and nobody else is. */
+    @GameTest(template = "floor", batch = "inside_ride", timeoutTicks = 100, skyAccess = true)
+    public static void onlyThoseInsideAreToldOfTheRide(GameTestHelper helper) {
+        Pair w = new Pair(helper);
+        var server = w.p.server;
+        try {
+            helper.assertTrue(Rides.told(server).isEmpty(), "Nobody is inside");
+            helper.assertTrue(Interiors.enter(w.p, w.a), "In");
+            var told = Rides.told(server);
+            helper.assertTrue(told.keySet().equals(java.util.Set.of(w.p)), "Only the one inside is told");
+            var r = told.get(w.p);
+            helper.assertTrue(r.dim().equals(w.a.level().dimension().location()) && r.x() == w.a.getX() && r.yaw() == w.a.getYRot() && r.hit() == 0
+                    && r.warp() == 0 && !r.is(dev.primordia.neoforge.voyage.VoyagePayloads.Ride.PILOT), "Of the ship they are in: " + r);
+            w.b.hurt(w.y.level.damageSources().generic(), 5);
+            helper.assertTrue(Rides.told(server).get(w.p).hit() == 0, "Not of a hit on another");
+            w.a.hurt(w.y.level.damageSources().generic(), 5);
+            helper.assertTrue(Rides.told(server).get(w.p).hit() > 0, "But of one on theirs");
+            helper.assertTrue(Interiors.leave(w.p, false) && Rides.told(server).isEmpty(), "Out again, nobody is told");
+        } finally {
+            w.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** With the owner at the helm a friend can walk to the cockpit, sees them there, and gets the next seat to look out. */
+    @GameTest(template = "floor", batch = "inside_crew", timeoutTicks = 100, skyAccess = true)
+    public static void aFriendSitsBesideThePilot(GameTestHelper helper) {
+        Pair w = new Pair(helper);
+        ServerPlayer p = w.p, friend = w.friend;
+        try {
+            w.befriend(helper);
+            helper.assertTrue(w.a.getControllingPassenger() == p, "The owner flies");
+            friend.stopRiding();
+            helper.assertTrue(Interiors.enter(friend, w.a), "The friend goes inside");
+            int plot = record(p).plot();
+            var crew = Rides.crew(w.a, plot);
+            Rooms.Corner c = Rooms.corner(plot);
+            Rooms.Entry helm = Rooms.of(w.a.design()).posts().helm();
+            helper.assertTrue(crew.size() == 1 && crew.get(0).id().equals(p.getUUID()) && crew.get(0).x() == c.x() + helm.x() && crew.get(0).z() == c.z() + helm.z(), "The owner is seen at the helm: " + crew);
+            helper.assertTrue(Rides.told(p.server).get(friend).is(dev.primordia.neoforge.voyage.VoyagePayloads.Ride.PILOT) && Rides.inside(w.a).equals(java.util.List.of(friend)), "And the ship has a pilot");
+            Interiors.forTestsUse(friend, Rooms.Piece.HELM);
+        } catch (RuntimeException e) {
+            w.cleanUp();
+            throw e;
+        }
+        helper.runAfterDelay(20, () -> {
+            try {
+                helper.assertTrue(friend.getVehicle() == w.a && w.a.seatOf(friend) == 1 && w.a.getControllingPassenger() == p, "The friend has the next seat, and the owner still flies");
+                var crew = Rides.crew(w.a, record(p).plot());
+                helper.assertTrue(crew.size() == 2, "Both would be seen: " + crew);
+            } finally {
+                w.cleanUp();
+            }
+            helper.succeed();
+        });
+    }
+
+    /** A door goes dark first, takes them once however often it is used, and they come out before it, looking away from the ship. */
+    @GameTest(template = "floor", batch = "inside_airlock", timeoutTicks = 100, skyAccess = true)
+    public static void aDoorTakesAMoment(GameTestHelper helper) {
+        Pair w = new Pair(helper);
+        ServerPlayer p = w.p;
+        p.stopRiding();
+        w.a.setYRot(90);
+        Vec3 door = dev.primordia.core.voyage.ShipMesh.opening(w.a.design(), ModuleKind.BAY_DOOR).map(d -> new Vec3(d[1][0] - d[0][0], 0, d[1][2] - d[0][2]).normalize()).orElseThrow();
+        Vec3 out = door.yRot(-w.a.getYRot() * net.minecraft.util.Mth.DEG_TO_RAD);
+        // Facing the door, a little to one side.
+        p.setYRot((float) Math.toDegrees(Math.atan2(out.x, -out.z)) + 20);
+        helper.assertTrue(Interiors.enter(p, w.a), "In");
+        float inside = Rooms.of(w.a.design()).entry().yaw();
+        helper.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(p.getYRot() - inside - 20)) < 1, "They look on the way they did: " + p.getYRot() + " and " + inside);
+        p.setYRot(inside + 180);
+        Interiors.forTestsClick(p, Rooms.Piece.DOOR);
+        Interiors.forTestsClick(p, Rooms.Piece.DOOR);
+        helper.assertTrue(inside(p, record(p).plot()), "Not yet");
+        helper.runAfterDelay(12, () -> {
+            try {
+                Vec3 from = p.position().subtract(w.a.position());
+                helper.assertTrue(p.level() == w.y.level, "Out");
+                helper.assertTrue(from.dot(out) > 0 && p.getLookAngle().dot(out) > 0.9, "Before the door and looking away from it: " + from + " " + p.getLookAngle());
+            } finally {
+                w.cleanUp();
+            }
+            helper.succeed();
+        });
+    }
+
+    /** Players are creatures: the smallest body and the biggest both get from the bay door to every room, and up the ladder. */
+    @GameTest(template = "floor", batch = "inside_bodies", timeoutTicks = 100, skyAccess = true)
+    public static void everyBodyFitsThroughTheRooms(GameTestHelper helper) {
+        Pair w = new Pair(helper);
+        try {
+            helper.assertTrue(Interiors.enter(w.p, w.a), "In");
+            ServerLevel in = rooms(w.p);
+            // One of every room there is.
+            ShipLayout all = with(with(collared(), "engine_station", Rooms.Piece.CONSOLE), "hold", Rooms.Piece.BAY);
+            Interiors.forTestsRoom(w.p, record(w.p).plot(), all);
+            Rooms.Shell shell = Rooms.of(all);
+            Rooms.Corner c = Rooms.corner(record(w.p).plot());
+            for (double[] body : new double[][]{{0.3, 0.5}, {0.9, 2.5}}) {
+                java.util.Deque<BlockPos> next = new java.util.ArrayDeque<>();
+                java.util.Set<BlockPos> been = new java.util.HashSet<>();
+                next.add(BlockPos.containing(c.x() + shell.entry().x(), c.y() + shell.entry().y(), c.z() + shell.entry().z()));
+                while (!next.isEmpty()) {
+                    BlockPos at = next.poll();
+                    if (!been.add(at)) continue;
+                    boolean ladder = Interiors.pieceAt(w.p.server, at) == Rooms.Piece.LADDER;
+                    for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+                        BlockPos to = at.relative(d);
+                        if (d == net.minecraft.core.Direction.UP && !ladder) continue;
+                        // The whole way from the middle of one block to the middle of the next.
+                        if (in.noBlockCollision(null, room(at, body).minmax(room(to, body)))) next.add(to);
+                    }
+                }
+                String who = "A body " + body[1] + " high";
+                for (Rooms.Piece piece : new Rooms.Piece[]{Rooms.Piece.HELM, Rooms.Piece.HATCH, Rooms.Piece.DOOR, Rooms.Piece.DISPLAY, Rooms.Piece.CONSOLE, Rooms.Piece.BAY}) {
+                    helper.assertTrue(shell.pieces().entrySet().stream().filter(e -> e.getValue() == piece).anyMatch(e -> {
+                        Vec3 mid = Vec3.atCenterOf(new BlockPos(c.x() + e.getKey().x(), c.y() + e.getKey().y(), c.z() + e.getKey().z()));
+                        return been.stream().anyMatch(b -> Vec3.atBottomCenterOf(b).add(0, body[1] * 0.85, 0).distanceTo(mid) < 3);
+                    }), who + " gets to the " + piece);
+                }
+                long floors = shell.pieces().entrySet().stream().filter(e -> e.getValue() == Rooms.Piece.FREE && e.getKey().y() % Rooms.UP == 1).map(java.util.Map.Entry::getKey)
+                        .filter(s -> !been.contains(new BlockPos(c.x() + s.x(), c.y() + s.y(), c.z() + s.z()))).count();
+                helper.assertTrue(floors == 0, who + " can stand on every floor, but for " + floors + " places");
+            }
+        } finally {
+            w.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** A design with one more module, put in the first place where its room can be walked to. */
+    private static ShipLayout with(ShipLayout d, String module, Rooms.Piece piece) {
+        for (int y = 0; y < ShipClass.C.high; y++) for (int z = 0; z < ShipClass.C.length; z++) for (int x = 0; x < ShipClass.C.wide; x++) {
+            if (d.at(x, y, z).isPresent()) continue;
+            ShipLayout more = d.place(new ShipLayout.Placed(module, x, y, z));
+            if (Rooms.of(more).pieces().containsValue(piece) && more.modules().size() > d.modules().size()) return more;
+        }
+        throw new IllegalStateException("Nowhere for a " + module);
+    }
+
+    private static AABB room(BlockPos at, double[] body) {
+        Vec3 v = Vec3.atBottomCenterOf(at);
+        return new AABB(v.x - body[0] / 2, v.y, v.z - body[0] / 2, v.x + body[0] / 2, v.y + body[1], v.z + body[0] / 2);
     }
 }

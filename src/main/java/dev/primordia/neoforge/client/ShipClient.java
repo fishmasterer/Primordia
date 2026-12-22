@@ -253,7 +253,49 @@ public final class ShipClient {
             if (s.work() == null) draw(s.design(), pose, buffers, light, overlay, paint, s.gear(partial), s.ramp(partial));
             else DryDockArm.draw(s, partial, pose, buffers, light, overlay, paint);
             pose.popPose();
+            // One of the two draws the gangway between them.
+            if (s.docked() > s.getId() && s.level().getEntity(s.docked()) instanceof ShipEntity other)
+                s.collar().ifPresent(a -> other.collar().ifPresent(b -> {
+                    pose.pushPose();
+                    var at = s.getPosition(partial);
+                    pose.translate(-at.x, -at.y, -at.z);
+                    gangway(pose, buffers, a[0], b[0], light, overlay);
+                    pose.popPose();
+                }));
             super.render(s, yaw, partial, pose, buffers, light);
+        }
+
+        private static final ResourceLocation TUBE = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "textures/block/ship_wall.png"),
+                RING = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "textures/block/ship_console_side.png");
+
+        /** The tube two docked ships' crews cross by, from collar to collar, with a ring every two blocks. */
+        static void gangway(PoseStack pose, MultiBufferSource buffers, net.minecraft.world.phys.Vec3 a, net.minecraft.world.phys.Vec3 b, int light, int overlay) {
+            var d = b.subtract(a);
+            float len = (float) d.length();
+            if (len < 0.05f) return;
+            pose.pushPose();
+            pose.translate(a.x, a.y, a.z);
+            pose.mulPose(Axis.YP.rotation((float) Math.atan2(d.x, d.z)));
+            pose.mulPose(Axis.XP.rotation((float) -Math.atan2(d.y, d.horizontalDistance())));
+            pipe(buffers.getBuffer(RenderType.entityCutoutNoCull(TUBE)), pose, 0.7f, 0, len, light, overlay);
+            VertexConsumer rings = buffers.getBuffer(RenderType.entityCutoutNoCull(RING));
+            int n = Math.max(1, Math.round(len / 2));
+            for (int i = 0; i <= n; i++) {
+                float z = i * len / n;
+                pipe(rings, pose, 0.82f, Math.max(0, z - 0.12f), Math.min(len, z + 0.12f), light, overlay);
+            }
+            pose.popPose();
+        }
+
+        /** Four sides of a square pipe along z, {@code r} blocks from its middle. */
+        private static void pipe(VertexConsumer vc, PoseStack pose, float r, float z0, float z1, int light, int overlay) {
+            var last = pose.last();
+            float[][] round = {{-r, r}, {r, r}, {r, -r}, {-r, -r}, {-r, r}}, out = {{0, 1}, {1, 0}, {0, -1}, {-1, 0}};
+            for (int i = 0; i < 4; i++) {
+                float[] p = round[i], q = round[i + 1], n = out[i];
+                float[][] at = {{p[0], p[1], z0, 0}, {q[0], q[1], z0, 1}, {q[0], q[1], z1, 1}, {p[0], p[1], z1, 0}};
+                for (float[] c : at) vc.addVertex(last, c[0], c[1], c[2]).setColor(0xFFFFFFFF).setUv(c[3], c[2]).setOverlay(overlay).setLight(light).setNormal(last, n[0], n[1], 0);
+            }
         }
 
         /** The belt tools' own texture, painted by tools/ship-preview/paint.py. */

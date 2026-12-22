@@ -119,12 +119,22 @@ public final class Stealth {
     /** Mobs already hunting a hidden player lose track unless they are within spotting range. */
     static void shakeOffHunters(ServerPlayer p, double vis) {
         for (Mob m : p.level().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(48), m -> m.getTarget() == p)) {
-            double range = m.getAttribute(Attributes.FOLLOW_RANGE) == null ? 16 : m.getAttributeValue(Attributes.FOLLOW_RANGE);
-            if (m.distanceTo(p) > StealthRules.spotRange(range, vis)) {
+            if (beyond(m, p, vis)) {
                 m.setTarget(null);
                 m.getNavigation().stop();
             }
         }
+    }
+
+    private static boolean beyond(Mob m, ServerPlayer p, double vis) {
+        double range = m.getAttribute(Attributes.FOLLOW_RANGE) == null ? 16 : m.getAttributeValue(Attributes.FOLLOW_RANGE);
+        return m.distanceTo(p) > StealthRules.spotRange(range, vis);
+    }
+
+    /** Whether this player is hidden and too far off for {@code m} to spot. */
+    public static boolean lostTo(Mob m, ServerPlayer p) {
+        Double vis = lastVisibility.get().get(p.getUUID());
+        return vis != null && isHidden(p) && beyond(m, p, vis);
     }
 
     private static void revealed(ServerPlayer p, Reveal why) {

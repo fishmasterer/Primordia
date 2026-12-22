@@ -590,6 +590,7 @@ public final class Deep {
         if (was != null) NeoForge.EVENT_BUS.post(new SystemEvent.Left(p, was));
         if (star < 0) {
             Net.send(p, new DeepPayloads.System(new CompoundTag()));
+            dev.primordia.neoforge.voyage.Rides.lost(p);
             return;
         }
         // The game sends every player the overworld's border, wherever they are.
@@ -607,6 +608,11 @@ public final class Deep {
         }, server);
         Net.send(p, new DeepPayloads.Course(courses.get().getOrDefault(p.getUUID(), "")));
         NeoForge.EVENT_BUS.post(new SystemEvent.Arrived(p, star));
+    }
+
+    /** Shows someone in a ship's rooms what is round the star it is at, for its windows; null for nothing. They aren't there themselves. */
+    public static void show(ServerPlayer p, @Nullable Star star) {
+        Net.send(p, new DeepPayloads.System(star == null ? new CompoundTag() : write(layout(p.server, star), star, Galaxies.galaxy(p.server), p.server)));
     }
 
     /** The body a pilot is flying to: marked on their screen until they get there. "" for none. */

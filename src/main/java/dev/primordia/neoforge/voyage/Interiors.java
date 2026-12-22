@@ -85,7 +85,8 @@ public final class Interiors {
     /** The shell. Nobody breaks, moves or blows up any of it, and it has no items. */
     public static final DeferredBlock<Block> WALL = Voyage.BLOCKS.register("ship_wall", () -> new Block(shell()));
     public static final DeferredBlock<Block> LAMP = Voyage.BLOCKS.register("ship_lamp", () -> new Block(shell().lightLevel(s -> 15)));
-    public static final DeferredBlock<Block> WINDOW = Voyage.BLOCKS.register("ship_window", () -> new Block(shell().lightLevel(s -> 6)));
+    public static final DeferredBlock<Block> WINDOW = Voyage.BLOCKS.register("ship_window", () -> new net.minecraft.world.level.block.TransparentBlock(shell()
+            .sound(SoundType.GLASS).noOcclusion().isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false).isRedstoneConductor((s, l, p) -> false)));
     public static final DeferredBlock<Block> LADDER = Voyage.BLOCKS.register("ship_ladder", () -> new Rungs(shell().noCollission().noOcclusion()));
     public static final DeferredBlock<Block> CORE = Voyage.BLOCKS.register("ship_core", () -> new Block(shell().lightLevel(s -> 12)));
     public static final DeferredBlock<PieceBlock> DOOR = Voyage.BLOCKS.register("ship_door", () -> new PieceBlock(Rooms.Piece.DOOR, shell()));
@@ -94,9 +95,13 @@ public final class Interiors {
     public static final DeferredBlock<PieceBlock> CONSOLE = Voyage.BLOCKS.register("ship_console", () -> new PieceBlock(Rooms.Piece.CONSOLE, shell().lightLevel(s -> 5)));
     public static final DeferredBlock<PieceBlock> BAY = Voyage.BLOCKS.register("ship_bay", () -> new PieceBlock(Rooms.Piece.BAY, shell()));
 
-    private static final java.util.function.Supplier<Map<Rooms.Piece, Block>> PIECES = com.google.common.base.Suppliers.memoize(() -> new EnumMap<>(Map.of(
-            Rooms.Piece.WALL, WALL.get(), Rooms.Piece.LIGHT, LAMP.get(), Rooms.Piece.WINDOW, WINDOW.get(), Rooms.Piece.LADDER, LADDER.get(), Rooms.Piece.DOOR, DOOR.get(),
-            Rooms.Piece.DISPLAY, DISPLAY.get(), Rooms.Piece.HELM, HELM.get(), Rooms.Piece.CONSOLE, CONSOLE.get(), Rooms.Piece.BAY, BAY.get(), Rooms.Piece.CORE, CORE.get())));
+    public static final DeferredBlock<PieceBlock> HATCH = Voyage.BLOCKS.register("ship_hatch", () -> new PieceBlock(Rooms.Piece.HATCH, shell().lightLevel(s -> 5)));
+
+    private static final java.util.function.Supplier<Map<Rooms.Piece, Block>> PIECES = com.google.common.base.Suppliers.memoize(() -> new EnumMap<>(Map.ofEntries(
+            Map.entry(Rooms.Piece.WALL, WALL.get()), Map.entry(Rooms.Piece.LIGHT, LAMP.get()), Map.entry(Rooms.Piece.WINDOW, WINDOW.get()),
+            Map.entry(Rooms.Piece.LADDER, LADDER.get()), Map.entry(Rooms.Piece.DOOR, DOOR.get()), Map.entry(Rooms.Piece.DISPLAY, DISPLAY.get()),
+            Map.entry(Rooms.Piece.HELM, HELM.get()), Map.entry(Rooms.Piece.CONSOLE, CONSOLE.get()), Map.entry(Rooms.Piece.BAY, BAY.get()),
+            Map.entry(Rooms.Piece.CORE, CORE.get()), Map.entry(Rooms.Piece.HATCH, HATCH.get()))));
 
     /** How long a ship that isn't loaded is waited for at the door, in ticks. */
     private static final int WAIT = 100;
@@ -140,6 +145,8 @@ public final class Interiors {
 
     static void register(IEventBus modBus) {
         NeoForge.EVENT_BUS.addListener((ServerStartingEvent e) -> open(e.getServer()));
+        Docking.register();
+        Rides.register();
         WorldClock.everyPlayer(20, Interiors::second);
         WorldClock.everyPlayer(5, p -> {
             if (waiting.get().containsKey(p.getUUID())) leave(p, false);
@@ -277,35 +284,88 @@ public final class Interiors {
 
     // ---- in and out -------------------------------------------------------------------------------------------
 
+    /** Someone uses a ship's door from outside, or the key in their seat: the picture goes dark and they are inside. */
+    static void door(ServerPlayer p, ShipEntity ship) {
+        Rides.through(p, refusal(p, ship), () -> {
+            if (ship.isAlive()) enter(p, ship);
+        });
+    }
+
+    /** Why someone can't go inside a ship, as a message. */
+    private static Optional<String> refusal(ServerPlayer p, ShipEntity ship) {
+        Optional<ShipRecord> rec = ShipTools.record(ship);
+        return Voyage.strangerRefusal(p, ship).or(() -> rec.isEmpty() || rec.get().design().of(dev.primordia.core.voyage.ship.ModuleKind.BAY_DOOR).isEmpty()
+                ? Optional.of("voyage.inside.no_door") : Optional.empty());
+    }
+
     /** Takes a player inside a ship they may board, from the ground or from their seat. Whether they went. */
     public static boolean enter(ServerPlayer p, ShipEntity ship) {
-        Optional<String> no = Voyage.strangerRefusal(p, ship);
+        Optional<String> no = refusal(p, ship);
         Optional<ShipRecord> rec = ShipTools.record(ship);
-        if (no.isEmpty() && (rec.isEmpty() || rec.get().design().of(dev.primordia.core.voyage.ship.ModuleKind.BAY_DOOR).isEmpty())) no = Optional.of("voyage.inside.no_door");
         if (no.isPresent() || !p.isAlive() || p.isSleeping()) {
             no.ifPresent(key -> Notify.bar(p, Notify.Tone.DANGER, key));
             return false;
         }
-        Voyage.Data d = Voyage.Data.get(p.server);
-        ShipRecord r = rec.get();
-        if (r.plot() == 0) d.putShip(r = r.withPlot(++d.lastPlot));
-        seen(d, r.plot(), r.owner(), ship);
-        draw(p.server, r.plot(), r.design());
-        if (p.isPassenger()) {
+        int plot = prepare(p.server, ship, rec.get());
+        Docking.forget(p);
+        // On foot they go on looking the way they did; from a seat they come in by the door.
+        boolean seated = p.isPassenger();
+        float yaw = p.getYRot() - ship.getYRot(), pitch = p.getXRot();
+        if (seated) {
             ShipTools.release(p);
             p.stopRiding();
         }
         Jumps.forget(p);
-        toDoor(p, r.plot());
-        Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.in", r.design().name());
+        Rooms.Entry in = shellOf(p.server, plot).entry();
+        if (in != null && !seated) to(p, plot, new Rooms.Entry(in.x(), in.y(), in.z(), yaw), pitch);
+        else to(p, plot, in, 0);
+        Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.in", rec.get().design().name());
         return true;
     }
 
+    /** Gives a ship its plot if it has none yet and draws its rooms as they should be. Returns the plot. */
+    static int prepare(MinecraftServer server, ShipEntity ship, ShipRecord r) {
+        Voyage.Data d = Voyage.Data.get(server);
+        if (r.plot() == 0) d.putShip(r = r.withPlot(++d.lastPlot));
+        seen(d, r.plot(), r.owner(), ship);
+        draw(server, r.plot(), r.design());
+        return r.plot();
+    }
+
     private static void toDoor(ServerPlayer p, int plot) {
-        Rooms.Entry e = shellOf(p.server, plot).entry();
+        to(p, plot, shellOf(p.server, plot).entry(), 0);
+    }
+
+    /** Puts someone in the collar room of a ship, inside its hatch, or by its door if it has none (any more). */
+    static void toHatch(ServerPlayer p, int plot) {
+        Rooms.Shell shell = shellOf(p.server, plot);
+        to(p, plot, shell.hatch() == null ? shell.entry() : shell.hatch(), 0);
+    }
+
+    /** Where the crew of the ship with this plot is seen in its rooms, and the corner those are counted from. */
+    static Rooms.Posts posts(MinecraftServer server, int plot) {
+        return shellOf(server, plot).posts();
+    }
+
+    /** The body of the ship with this plot, if it is out in the world, whole and loaded. */
+    static Optional<ShipEntity> body(MinecraftServer server, int plot) {
+        return ship(Voyage.Data.get(server), plot).flatMap(r -> Voyage.findBody(server, r));
+    }
+
+    /** Whether the ship with this plot is out in the world and whole. */
+    static boolean whole(MinecraftServer server, int plot) {
+        return ship(Voyage.Data.get(server), plot).isPresent();
+    }
+
+    /** Whether a design has a docking collar that can be walked to. */
+    static boolean hasHatch(ShipLayout design) {
+        return shellOf(design.encode()).hatch() != null;
+    }
+
+    private static void to(ServerPlayer p, int plot, Rooms.Entry e, float pitch) {
         if (e == null) return;
         Rooms.Corner c = Rooms.corner(plot);
-        p.teleportTo(level(p.server), c.x() + e.x(), c.y() + e.y(), c.z() + e.z(), e.yaw(), 0);
+        p.teleportTo(level(p.server), c.x() + e.x(), c.y() + e.y(), c.z() + e.z(), net.minecraft.util.Mth.wrapDegrees(e.yaw()), pitch);
         p.setDeltaMovement(Vec3.ZERO);
         p.resetFallDistance();
     }
@@ -423,9 +483,7 @@ public final class Interiors {
             ready(server, plot);
             return Optional.of("voyage.inside.looking");
         }
-        Rooms.Corner c = Rooms.corner(plot);
-        AABB all = new AABB(c.x(), c.y(), c.z(), c.x() + Rooms.WIDE, c.y() + Rooms.HIGH, c.z() + Rooms.LONG);
-        return level.getEntities((Entity) null, all, e -> !(e instanceof Player) && set.contains(e.blockPosition())).isEmpty() ? Optional.empty() : Optional.of(found);
+        return level.getEntities((Entity) null, bounds(plot), e -> !(e instanceof Player) && set.contains(e.blockPosition())).isEmpty() ? Optional.empty() : Optional.of(found);
     }
 
     // ---- out --------------------------------------------------------------------------------------------------
@@ -458,20 +516,26 @@ public final class Interiors {
         ShipEntity ship = body.get();
         ServerLevel out = (ServerLevel) ship.level();
         if (ship.onGround() || ship.work() != null) {
-            Vec3 at = ship.getDismountLocationForPassenger(p);
-            p.teleportTo(out, at.x, at.y, at.z, ship.getYRot(), 0);
+            Vec3 at = ship.step(p);
+            p.teleportTo(out, at.x, at.y, at.z, net.minecraft.util.Mth.wrapDegrees(p.getYRot() + ship.getYRot()), p.getXRot());
             p.resetFallDistance();
             return true;
         }
         return toSeat(p, ship, -1);
     }
 
-    /** Takes someone from inside to a seat of the ship: this one, or any free one with -1. */
-    private static boolean toSeat(ServerPlayer p, ShipEntity ship, int seat) {
+    /** Why nobody can sit down in a seat of the ship from inside, as a message: this seat, or any free one with -1. */
+    private static Optional<String> noSeat(ShipEntity ship, int seat) {
         boolean taken = ship.getPassengers().size() + Jumps.expected(ship) >= ship.stats().seats()
                 || seat >= 0 && ship.getPassengers().stream().anyMatch(e -> ship.seatOf(e) == seat);
-        if (taken || ship.work() != null) {
-            Notify.bar(p, Notify.Tone.NOTE, seat < 0 ? "voyage.inside.no_seat" : "voyage.inside.seat_taken");
+        return taken || ship.work() != null ? Optional.of(seat < 0 ? "voyage.inside.no_seat" : "voyage.inside.seat_taken") : Optional.empty();
+    }
+
+    /** Takes someone from inside to a seat of the ship: this one, or any free one with -1. */
+    private static boolean toSeat(ServerPlayer p, ShipEntity ship, int seat) {
+        Optional<String> no = noSeat(ship, seat);
+        if (no.isPresent()) {
+            Notify.bar(p, Notify.Tone.NOTE, no.get());
             return false;
         }
         ServerLevel out = (ServerLevel) ship.level();
@@ -524,6 +588,29 @@ public final class Interiors {
         if (!d.plots.get(plot).shape().equals(r.get().design().encode())) draw(p.server, plot, r.get().design());
         Rooms.Piece at = pieceAt(p.server, BlockPos.containing(p.getX(), p.getY() + 0.1, p.getZ()));
         if (!p.isSpectator() && at != Rooms.Piece.FREE && at != Rooms.Piece.LADDER) toDoor(p, plot);
+        sweep(p.serverLevel(), plot);
+    }
+
+    /** Brings things that a refit left in a wall, or outside every room, to the door. Blocks were moved as the rooms were drawn. */
+    private static void sweep(ServerLevel level, int plot) {
+        Rooms.Entry e = shellOf(level.getServer(), plot).entry();
+        if (e == null) return;
+        Rooms.Corner c = Rooms.corner(plot);
+        for (int pass = 0; pass < 2; pass++) // what hangs on a wall comes off it first, and is then brought along
+            for (Entity x : level.getEntities((Entity) null, bounds(plot), x -> !(x instanceof Player) && !x.isPassenger())) {
+                Rooms.Piece at = pieceAt(level.getServer(), x.blockPosition());
+                if (at == Rooms.Piece.FREE || at == Rooms.Piece.LADDER) continue;
+                if (x instanceof net.minecraft.world.entity.decoration.HangingEntity h) {
+                    h.dropItem(null);
+                    h.discard();
+                } else x.teleportTo(c.x() + e.x(), c.y() + e.y(), c.z() + e.z());
+            }
+    }
+
+    /** Everywhere a plot's rooms can be. */
+    private static AABB bounds(int plot) {
+        Rooms.Corner c = Rooms.corner(plot);
+        return new AABB(c.x(), c.y(), c.z(), c.x() + Rooms.WIDE, c.y() + Rooms.HIGH, c.z() + Rooms.LONG);
     }
 
     // ---- when the ship goes -----------------------------------------------------------------------------------
@@ -532,6 +619,7 @@ public final class Interiors {
     static void wrecked(ServerLevel level, ShipEntity ship) {
         int plot = ShipTools.record(ship).map(ShipRecord::plot).orElse(0);
         if (plot == 0) return;
+        Docking.gone(ship); // guests go back to their own ship first
         for (ServerPlayer p : List.copyOf(level(level.getServer()).players())) {
             if (plotOf(p) != plot) continue;
             waiting.get().remove(p.getUUID());
@@ -575,17 +663,62 @@ public final class Interiors {
         return ship.onDoor(p, clicked);
     }
 
-    /** Uses a piece of the shell as a player's click does. */
+    /** Clicks a piece of the shell, with the time a door takes. */
+    public static void forTestsClick(ServerPlayer p, Rooms.Piece piece) {
+        click(p, piece);
+    }
+
+    /** Uses a piece of the shell at once. */
     public static void forTestsUse(ServerPlayer p, Rooms.Piece piece) {
         use(p, piece);
     }
 
     // ---- the pieces you can use -------------------------------------------------------------------------------
 
+    /** Someone clicked a piece. What takes them somewhere is a door, and the picture goes dark first; the rest happens at once. */
+    private static void click(ServerPlayer p, Rooms.Piece piece) {
+        int plot = plotOf(p);
+        if (piece != Rooms.Piece.DOOR && piece != Rooms.Piece.HATCH && piece != Rooms.Piece.HELM && piece != Rooms.Piece.CONSOLE) {
+            use(p, piece);
+            return;
+        }
+        ShipEntity ship = ship(Voyage.Data.get(p.server), plot).flatMap(r -> Voyage.findBody(p.server, r)).orElse(null);
+        boolean home = p.isSecondaryUseActive();
+        Optional<String> no = switch (piece) {
+            case DOOR -> home || ship == null || ship.onGround() || ship.work() != null ? Optional.empty() : noSeat(ship, -1);
+            case HATCH -> Docking.shut(p, plot);
+            default -> ship == null ? Optional.of("voyage.inside.no_answer")
+                    : seatFor(p, ship, piece).isEmpty() ? Optional.of("") : Optional.empty();
+        };
+        // A ship that isn't loaded is waited for at the door, with the lights on.
+        if (piece == Rooms.Piece.DOOR && ship == null && !home) leave(p, false);
+        else if (no.filter(String::isEmpty).isPresent()) use(p, piece); // it says who has the seat
+        else Rides.through(p, no, () -> {
+            if (plotOf(p) != plot) return;
+            if (piece == Rooms.Piece.DOOR) leave(p, home);
+            else use(p, piece);
+        });
+    }
+
+    /**
+     * The seat of the ship that a place in its rooms leads to, if there is one to be had: the engineer's at the console. At
+     * the helm it is the pilot's for whoever may fly, and with that taken, or not theirs, the next free one, to look out.
+     */
+    private static Optional<Integer> seatFor(ServerPlayer p, ShipEntity ship, Rooms.Piece piece) {
+        if (piece == Rooms.Piece.CONSOLE) return Optional.of(ship.stationSeat()).filter(s -> s > 0 && noSeat(ship, s).isEmpty());
+        if (Voyage.mayPilot(p) && Hangars.mayFly(p, ship) && noSeat(ship, 0).isEmpty()) return Optional.of(0);
+        for (int seat = 1; seat < ship.stats().seats(); seat++) if (seat != ship.stationSeat() && noSeat(ship, seat).isEmpty()) return Optional.of(seat);
+        return Optional.empty();
+    }
+
     private static void use(ServerPlayer p, Rooms.Piece piece) {
         int plot = plotOf(p);
         if (piece == Rooms.Piece.DOOR) {
             leave(p, p.isSecondaryUseActive());
+            return;
+        }
+        if (piece == Rooms.Piece.HATCH) {
+            Docking.through(p, plot);
             return;
         }
         ShipEntity ship = ship(Voyage.Data.get(p.server), plot).flatMap(r -> Voyage.findBody(p.server, r)).orElse(null);
@@ -599,12 +732,16 @@ public final class Interiors {
                 if (p.getUUID().equals(ship.owner())) ship.openBay(p);
                 else Notify.bar(p, Notify.Tone.NOTE, "voyage.ship.only_owner_bay");
             }
-            case HELM -> {
-                if (Voyage.mayPilot(p) && Hangars.mayFly(p, ship)) toSeat(p, ship, 0);
-                else Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.may_not_fly");
-            }
-            case CONSOLE -> {
-                if (ship.stationSeat() > 0) toSeat(p, ship, ship.stationSeat());
+            case HELM, CONSOLE -> {
+                Optional<Integer> seat = seatFor(p, ship, piece);
+                if (seat.isPresent()) {
+                    toSeat(p, ship, seat.get());
+                    return;
+                }
+                int wanted = piece == Rooms.Piece.HELM ? 0 : ship.stationSeat();
+                String who = ship.getPassengers().stream().filter(e -> ship.seatOf(e) == wanted).findFirst().map(e -> e.getName().getString()).orElse(null);
+                if (who != null) Notify.bar(p, Notify.Tone.NOTE, piece == Rooms.Piece.HELM ? "voyage.inside.has_helm" : "voyage.inside.has_station", who);
+                else Notify.bar(p, Notify.Tone.NOTE, wanted == 0 && !(Voyage.mayPilot(p) && Hangars.mayFly(p, ship)) ? "voyage.inside.may_not_fly" : "voyage.inside.no_seat");
             }
             default -> {}
         }
@@ -645,7 +782,7 @@ public final class Interiors {
 
         @Override
         protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-            if (player instanceof ServerPlayer p && is(level)) use(p, piece);
+            if (player instanceof ServerPlayer p && is(level)) click(p, piece);
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
     }

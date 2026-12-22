@@ -10,6 +10,7 @@
     "primordia:ship_console",
     "primordia:ship_bay",
     "primordia:ship_core",
-    "primordia:ship_ladder"
+    "primordia:ship_ladder",
+    "primordia:ship_hatch"
   ]
 }
