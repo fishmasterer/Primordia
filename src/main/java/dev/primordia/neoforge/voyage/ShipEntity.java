@@ -265,6 +265,7 @@ public class ShipEntity extends LivingEntity {
         entityData.set(DATA_OWNER, java.util.Optional.ofNullable(owner));
         generation = tag.getInt("Generation");
         super.readAdditionalSaveData(tag);
+        applyHull(false); // the saved maximum goes with the ship as it was: its modules decide
         NonNullList<ItemStack> items = NonNullList.withSize(bay.getContainerSize(), ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag.getCompound("Bay"), items, registryAccess());
         for (int i = 0; i < items.size(); i++) bay.setItem(i, items.get(i));

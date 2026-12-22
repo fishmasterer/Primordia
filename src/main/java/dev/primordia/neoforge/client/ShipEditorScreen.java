@@ -63,7 +63,7 @@ public class ShipEditorScreen extends Screen {
     private static final int[] PALETTE = {
             0xF2F4F6, 0xC8CED6, 0x8A929E, 0x3A4048, 0x1E2228, 0xE8D9A8, 0xD8A23A, 0xC8553A,
             0x9A2E2A, 0x7A3E8A, 0x3A5AA8, 0x2E8CA0, 0x3E9A6A, 0x8AB84A, 0xE87A9A, 0x5A3A26};
-    private static final int GOLD = 0xFFFFD65A, WATER = 0xFF0C2A32, WATER_DEEP = 0xFF071C22;
+    private static final int GOLD = 0xFFFFD65A, WATER = 0xFF24606E, WATER_DEEP = 0xFF12363F;
 
     /** The groups the list is split into. Every kind is in one, so a module a datapack adds always shows. */
     private enum Group {
@@ -164,7 +164,13 @@ public class ShipEditorScreen extends Screen {
     /** Development screenshots ({@code DevShots}): shows this layout with a group open, carrying a module over a cell or none. */
     public void devShow(ShipLayout l, String groupName, String carry, int x, int y, int z) {
         design = l;
+        nameValue = l.name();
         group = Group.valueOf(groupName);
+        selected = null;
+        lookAt = focus = swing = null;
+        fitted = 0;
+        pitch = 24;
+        zoom = zoomTarget = 1;
         turned = true;
         mirror = true;
         yaw = 215;
@@ -852,8 +858,8 @@ public class ShipEditorScreen extends Screen {
         else if (carried == null) for (int k = 0; k < 3; k++) focus[k] += (to[k] - focus[k]) * 0.2f;
         ShipMesh.Frame f = ShipMesh.model(design).frame();
         double hl = design.modules().isEmpty() ? 2.5 : f.hl(), hw = design.modules().isEmpty() ? 2 : f.hw(), high = design.modules().isEmpty() ? 2 : f.high();
-        double reach = Math.hypot(hl + 0.5, hw + 0.5), rad = Math.toRadians(24);
-        float scale = (float) Math.min((pvX1 - pvX0) / (2 * reach), (pvBottom - pvTop) / ((high + 0.6) * Math.cos(rad) + 2 * reach * Math.sin(rad)));
+        double reach = Math.hypot(hl, hw) + 0.2, rad = Math.toRadians(24);
+        float scale = 1.2f * (float) Math.min((pvX1 - pvX0) / (2 * reach), (pvBottom - pvTop) / (high * Math.cos(rad) + 2 * reach * Math.sin(rad)));
         if (fitted <= 0) fitted = scale;
         else if (carried == null) fitted += (scale - fitted) * 0.2f;
         view = ShipPreview.build(g, shown, pvX0, pvTop, pvX1, pvBottom, yaw, pitch, fitted * zoom, focus, speciesPaint());
@@ -951,10 +957,13 @@ public class ShipEditorScreen extends Screen {
         }
         // What to do next along the top of the preview, or what just happened.
         boolean fresh = !note.isEmpty() && net.minecraft.Util.getMillis() - noteAt < 4000;
-        String hint = fresh ? note : Tidepool.tr(carried == null ? "voyage.editor.hint" : carried.tool() != null ? "voyage.editor.hint.belt" : "voyage.editor.hint.carry");
+        if (!fresh && carried == null) return;
+        String hint = fresh ? note : Tidepool.tr(carried.tool() != null ? "voyage.editor.hint.belt" : "voyage.editor.hint.carry");
         int y = pvTop + 1;
         for (var ln : font.split(Component.literal(hint), prevX1 - prevX0 - 6)) {
-            g.drawString(font, ln, (prevX0 + prevX1 - font.width(ln)) / 2, y, fresh ? T.text() : 0xB09CC0E4, false);
+            int w = font.width(ln), x = (prevX0 + prevX1 - w) / 2;
+            g.fill(x - 3, y - 1, x + w + 3, y + 9, 0xA0071C22);
+            g.drawString(font, ln, x, y, fresh ? T.text() : T.muted(), false);
             y += 10;
         }
     }
@@ -1034,9 +1043,9 @@ public class ShipEditorScreen extends Screen {
     private void renderNumbers(GuiGraphics g, int mouseX, int mouseY) {
         ShipLayout shown = snap == null ? base() : with(base(), Snap.placed(base(), snap, mirror));
         int[] was = numbers(ShipStats.of(from)), now = numbers(ShipStats.of(shown));
-        int across = numbersAcross(), w = (prevX1 - prevX0) / across;
+        int across = numbersAcross();
         for (int i = 0; i < NUMBERS.length; i++) {
-            int in = i / across == 0 ? across : NUMBERS.length - across, x = (prevX0 + prevX1 - in * w) / 2 + i % across * w, y = numbersY + 1 + i / across * 21;
+            int in = i / across == 0 ? across : NUMBERS.length - across, w = (prevX1 - prevX0) / in, x = (prevX0 + prevX1 - in * w) / 2 + i % across * w, y = numbersY + 1 + i / across * 21;
             String value = i == 2 ? now[i] + "%" : String.valueOf(now[i]);
             int better = Integer.compare(now[i], was[i]) * (i == 0 ? -1 : 1);
             Tidepool.centred(g, font, Tidepool.fit(font, Tidepool.tr("voyage.editor.stat." + NUMBERS[i]), w - 1), x + w / 2, y, T.muted(), false);
@@ -1076,14 +1085,21 @@ public class ShipEditorScreen extends Screen {
             x += font.width(lead) + 4;
             for (var e : some.entrySet()) {
                 int have = p == null ? 0 : Vehicles.count(p, e.getKey());
-                String word = e.getValue() + " " + Vehicles.itemWords(e.getKey()) + "  ";
-                if (x + font.width(word) > prevX1) {
+                String word = String.valueOf(e.getValue());
+                if (x + font.width(word) + 14 > prevX1) {
                     if (x + 6 < prevX1) g.drawString(font, "\u2026", x, y, T.muted(), false);
                     x = prevX1;
                     break;
                 }
                 g.drawString(font, word, x, y, back || free || have >= e.getValue() ? Tidepool.GOOD : Tidepool.BAD_LIGHT, false);
-                x += font.width(word);
+                x += font.width(word) + 1;
+                g.pose().pushPose();
+                g.pose().translate(x, y - 1, 0);
+                g.pose().scale(0.625f, 0.625f, 1);
+                g.renderItem(new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                        net.minecraft.resources.ResourceLocation.parse(e.getKey()))), 0, 0);
+                g.pose().popPose();
+                x += 13;
             }
         }
         if (!says.isEmpty() && mouseX >= prevX0 && mouseX < prevX1 && mouseY >= y && mouseY < y + 10) pendingTip = String.join("\n", says);
@@ -1141,7 +1157,7 @@ public class ShipEditorScreen extends Screen {
 
     /** The flight check: what is wrong first, errors before warnings, then what is there. A click on a line goes to it. */
     private void renderCheck(GuiGraphics g, int mouseX, int mouseY) {
-        T.heading(g, font, Tidepool.tr("voyage.editor.check"), rightX, checkY, rightW);
+        T.heading(g, font, Tidepool.tr("voyage.editor.check"), rightX, checkY, rightW - (issues().isEmpty() ? 0 : font.width(Tidepool.tr("voyage.editor.fix")) + 14));
         int y = checkY + 13, bottom = height - 30;
         for (Issue i : issues()) {
             int top = y;

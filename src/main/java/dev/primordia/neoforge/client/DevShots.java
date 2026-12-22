@@ -469,12 +469,17 @@ public final class DevShots {
         // A Dart grown into a ship of its own: a second storey, longer wings and a tool on each mount.
         var dart = dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.DART).withName("Wayfarer");
         var built = dart.with(dev.primordia.core.voyage.ShipPart.PULSE_CANNON).with(dev.primordia.core.voyage.ShipPart.LIFT_BEAM).with(dev.primordia.core.voyage.ShipPart.SURVEY_SCANNER);
-        for (String[] m : new String[][]{{"ember_engine", "2", "2", "1"}, {"cabin", "2", "2", "2"}, {"tank", "2", "2", "3"}, {"nose", "2", "1", "5"}, {"landing_gear", "2", "0", "0"}})
+        for (String[] m : new String[][]{{"ember_engine", "2", "2", "1"}, {"cabin", "2", "2", "2"}, {"tank", "2", "2", "3"}, {"landing_gear", "1", "0", "1"}, {"landing_gear", "3", "0", "1"}})
             built = built.place(new dev.primordia.core.voyage.ship.ShipLayout.Placed(m[0], Integer.parseInt(m[1]), Integer.parseInt(m[2]), Integer.parseInt(m[3])));
         // One that won't fly: its reactor is off, and a wing hangs by nothing.
         var broken = built.remove(built.at(2, 1, 2).orElseThrow()).place(new dev.primordia.core.voyage.ship.ShipLayout.Placed("plate", 4, 2, 5));
         var ark = dev.primordia.core.voyage.ship.ShipLayout.starter(dev.primordia.core.voyage.Hull.ARK).withName("Long walk");
         switch (++tick) {
+            case 20 -> {
+                mc.getWindow().setWindowed(1280, 720);
+                mc.options.guiScale().set(3); // 427 by 240, the smallest a screen has to fit
+                mc.resizeDisplay();
+            }
             case 40 -> mc.setScreen(new ShipEditorScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(
                     net.minecraft.core.BlockPos.ZERO, dart.encode(), java.util.List.of("outpost", "ring2"), 3,
                     new dev.primordia.neoforge.voyage.VoyagePayloads.Aboard(1, 4, 0))));

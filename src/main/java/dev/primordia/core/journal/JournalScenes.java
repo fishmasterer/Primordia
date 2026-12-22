@@ -246,10 +246,10 @@ public final class JournalScenes {
                     step("Press [key:power] at the helm.", "Your ship power, once a day.", you(Spot.LEFT), key("power", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Earn badges for your deeds.", "Each tier pays DNA once.", you(Spot.LEFT), item("primordia:survey_lens", Spot.MID), glyph("gem_dna", Spot.ABOVE_MID)))),
             new Scene("shipyard", List.of(
-                    step("Use the pad with your ship on it.", "The Ship Editor opens.", you(Spot.LEFT), item("primordia:launch_pad", Spot.MID), kin(Spot.RIGHT)),
-                    step("Pick a hull and its parts.", "Drive, tank, bay, two fittings.", item("primordia:launch_pad", Spot.LEFT), item("minecraft:blaze_rod", Spot.MID), item("minecraft:chest", Spot.RIGHT)),
-                    step("Pay only for what is new.", "Carry the items to the pad.", you(Spot.LEFT), item("minecraft:iron_ingot", Spot.ABOVE_MID), item("primordia:launch_pad", Spot.RIGHT)),
-                    step("Find more parts on the planets.", "A stronger drive reaches further.", you(Spot.LEFT), item("minecraft:ender_pearl", Spot.MID), item("minecraft:ender_eye", Spot.RIGHT)))),
+                    step("Use the pad with your ship on it.", "The Shipyard opens.", you(Spot.LEFT), item("primordia:launch_pad", Spot.MID), kin(Spot.RIGHT)),
+                    step("Press a module, then a gold point.", "Mirror builds both sides.", item("primordia:launch_pad", Spot.LEFT), item("minecraft:blaze_rod", Spot.MID), item("minecraft:chest", Spot.RIGHT)),
+                    step("Clear the red lines of the flight check.", "Fix it shows you where.", you(Spot.LEFT), glyph("order_defend", Spot.ABOVE_MID), item("primordia:launch_pad", Spot.RIGHT)),
+                    step("Pay for what you add.", "What comes off comes back.", you(Spot.LEFT), item("minecraft:iron_ingot", Spot.ABOVE_MID), item("primordia:launch_pad", Spot.RIGHT)))),
             new Scene("ship_tools", List.of(
                     step("Fit tools onto the ship's belt.", "A bigger hull holds more.", item("primordia:launch_pad", Spot.LEFT), item("minecraft:iron_ingot", Spot.MID), item("minecraft:ender_eye", Spot.RIGHT)),
                     step("Pick a tool and use it.", "Attack fires, use works tools.", you(Spot.LEFT), item("minecraft:blaze_rod", Spot.MID), wild(Spot.RIGHT)),

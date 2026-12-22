@@ -370,7 +370,7 @@ public final class ShipyardTests {
             good &= p.inBox() && DART.at(p.x(), p.y(), p.z()).isEmpty() && !codes(FlightCheck.of(DART.place(p), ALL)).contains(Code.LOOSE);
         check("every gold point is free, in the box and joins the ship", good);
         for (String id : Modules.BUNDLED) check("a " + id + " has somewhere to go on a Dart", !Snap.points(DART, id, 0, false).isEmpty());
-        Placed right = Snap.at(DART, "wing", 4, 1, 1, 0, false).orElse(Snap.at(DART, "wing", 4, 1, 3, 0, false).orElseThrow());
+        Placed right = Snap.at(DART, "wing", 4, 1, 1, 0, false).orElseThrow();
         List<Placed> pair = Snap.placed(DART, right, true);
         check("the mirror places both sides", pair.size() == 2 && pair.get(1).x() == 0 && pair.get(1).flip() != right.flip() && !codes(FlightCheck.of(DART.place(pair.get(0)).place(pair.get(1)), ALL)).contains(Code.LOOSE));
         check("and only one with it off, on the centre line, or of a thing a ship has one of", Snap.placed(DART, right, false).size() == 1
