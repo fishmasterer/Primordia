@@ -11,10 +11,10 @@ import dev.primordia.neoforge.form.Evade;
 import dev.primordia.neoforge.network.CombatFeedbackPayload;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.progress.ApexDesigns;
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.voice.Voices;
 import dev.primordia.neoforge.wild.HerdLives;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -22,7 +22,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -36,11 +35,9 @@ public final class BossPhase {
             ApexDesigns.idOf(ApexDesigns.BADLANDS), Signature.CHARGES,
             ApexDesigns.idOf(ApexDesigns.JUNGLE), Signature.QUILLS_POUNCE,
             ApexDesigns.idOf(ApexDesigns.SNOWY), Signature.RINGS_SWEEP,
-            ApexDesigns.idOf(ApexDesigns.SOUL_SAND), Signature.HOWL_LEAP);
-    /** Undertow swims and Highwing flies, and neither has the moves for phases yet. */
-    private static final Set<UUID> PLAIN = Set.of(
-            ApexDesigns.idOf(ResourceLocation.fromNamespaceAndPath("primordia", "apex/selke.json")),
-            ApexDesigns.idOf(ResourceLocation.fromNamespaceAndPath("primordia", "apex/loft.json")));
+            ApexDesigns.idOf(ApexDesigns.SOUL_SAND), Signature.HOWL_LEAP,
+            ApexDesigns.idOf(ApexDesigns.SELKE), Signature.PULL_BITE,
+            ApexDesigns.idOf(ApexDesigns.LOFT), Signature.DIVE_RAKE);
 
     private final CreatureEntity boss;
     private int phase = 1;
@@ -57,7 +54,7 @@ public final class BossPhase {
         return switch (boss.rank()) {
             case ALPHA -> Plan.ALPHA;
             case GIANT -> Plan.GIANT;
-            case APEX -> boss.genome().filter(g -> PLAIN.contains(g.id())).isPresent() ? Plan.PLAIN : Plan.APEX;
+            case APEX -> Plan.APEX;
             default -> Plan.PLAIN;
         };
     }
@@ -93,7 +90,8 @@ public final class BossPhase {
         phase = BossPhases.phase(plan(), boss.getHealth() / Math.max(1, boss.getMaxHealth()));
         due = false;
         boss.clearStagger();
-        Voices.say(boss, Voice.Utterance.ROAR);
+        if (boss.rush().flies()) boss.playSound(PrimordiaSounds.WING_BEAT.get(), 1.6f, 0.5f); // a gust from its wings
+        else Voices.say(boss, Voice.Utterance.ROAR);
         ServerLevel level = (ServerLevel) boss.level();
         double reach = boss.getBbWidth() / 2 + MoveRules.shape(Kind.FURY).reach();
         for (int i = 0; i < 32; i++) {
@@ -102,20 +100,19 @@ public final class BossPhase {
         }
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, boss.getBoundingBox().inflate(reach), e -> boss.partMoves().isFoe(e) && e.distanceTo(boss) <= reach)) {
             if (Evade.slips(e) || e instanceof CreatureEntity c && c.isDodging()) continue;
-            push(e);
+            shove(e, boss.position(), BossPhases.ROAR_PUSH);
             if (e instanceof ServerPlayer p) Net.send(p, CombatFeedbackPayload.shake(0.6));
         }
         boss.combat().strikeDone();
     }
 
-    /** Off its feet and away, less for a body that is hard to move. */
-    private void push(LivingEntity e) {
+    /** Off its feet and this many blocks away from {@code point}, or towards it if that is negative; less for a body that is hard to move. */
+    static void shove(LivingEntity e, Vec3 point, double blocks) {
         double gives = 1 - Math.min(1, e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
-        if (gives <= 0) return;
-        Vec3 away = e.position().subtract(boss.position()).multiply(1, 0, 1);
-        if (away.lengthSqr() < 1e-4) away = Vec3.directionFromRotation(0, boss.getYRot());
-        double v = EvadeRules.stepSpeed(BossPhases.ROAR_PUSH * gives, BossPhases.ROAR_LIFT, e.onGround());
-        away = away.normalize().scale(v);
+        if (gives <= 0 || blocks == 0) return;
+        Vec3 away = e.position().subtract(point).multiply(1, 0, 1);
+        away = away.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : away.normalize();
+        away = away.scale(EvadeRules.stepSpeed(blocks * gives, BossPhases.ROAR_LIFT, e.onGround()));
         e.setDeltaMovement(away.x, BossPhases.ROAR_LIFT * gives, away.z);
         e.hurtMarked = true;
     }

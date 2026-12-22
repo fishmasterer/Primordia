@@ -171,6 +171,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Shield breaker | The red move a boss makes at someone who keeps bracing | guard break |
 | Phase | A part of a giant's or apex's fight, started by a roar that throws everyone back. Code and docs only | stage (that is a game stage), form |
 | Chain | Two moves an apex makes without resting between them. On screen it "links" them | combo |
+| Surge, beached | Undertow's charge through water; ended on land it lies spent | wave, stranded |
+| Dive | Highwing's charge, from the air onto a marked spot | swoop, stoop |
 | Signature (of an apex) | The string of moves only that apex makes, below a third of its health. Code and docs only; a pack creature's signature move is something else | ultimate, special |
 | Threat | How much a wild alpha, giant or apex wants each fighter; it goes for the highest. Code and docs only, never shown | aggro, hate |
 | Apex (of a planet) | The one great creature that guards a planet's Waymark; defeated or calmed like the home world's apex | boss, alpha |

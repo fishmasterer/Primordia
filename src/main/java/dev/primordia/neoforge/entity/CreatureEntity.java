@@ -1197,6 +1197,7 @@ public class CreatureEntity extends TamableAnimal {
     private final BossBrain brain = new BossBrain(this);
     private final BossPhase phase = new BossPhase(this);
     private final BossCoop coop = new BossCoop(this);
+    private final ApexRush rush = new ApexRush(this);
     private final BossWeakness weakness = new BossWeakness(this);
 
     public BossThreat threat() { return threat; }
@@ -1206,6 +1207,8 @@ public class CreatureEntity extends TamableAnimal {
     public BossPhase phase() { return phase; }
 
     BossCoop coop() { return coop; }
+
+    ApexRush rush() { return rush; }
 
     /** A giant's or apex's hide, and when it is open (server). */
     public BossWeakness weakness() { return weakness; }
@@ -1230,7 +1233,7 @@ public class CreatureEntity extends TamableAnimal {
     public boolean addEffect(MobEffectInstance e, @Nullable Entity source) {
         if (!level().isClientSide && !e.getEffect().value().isBeneficial() && closedHide.closedTo(source)) return false;
         if (!level().isClientSide && e.is(MobEffects.MOVEMENT_SLOWDOWN) && brain.runs()) {
-            if (isCharging() || pounceAir > 0 || moves.isLunging() || bossUnstick.leaping()) return false;
+            if (isCharging() || rush.airborne() || pounceAir > 0 || moves.isLunging() || bossUnstick.leaping()) return false;
             e = new MobEffectInstance(e.getEffect(), e.mapDuration(d -> Math.max(1, d / dev.primordia.core.companion.BossMoves.SLOW_DIVISOR)),
                     e.getAmplifier(), e.isAmbient(), e.isVisible(), e.showIcon());
         }
@@ -1327,6 +1330,8 @@ public class CreatureEntity extends TamableAnimal {
      * it ran into a wall it is stunned for {@link dev.primordia.core.companion.MoveRules#WALL_STUN_TICKS}, fully open.
      */
     private void chargeTick() {
+        rush.whirl();
+        if (rush.tick()) return;
         LivingEntity t = combat.aim();
         if (chargeLeft > 0) { chargeRunTick(t); return; }
         if (combat.busy()) {
@@ -1347,8 +1352,13 @@ public class CreatureEntity extends TamableAnimal {
     void startCharge(LivingEntity at, int ticks) {
         chargeCooldown = dev.primordia.core.progress.StageGoals.CHARGE_COOLDOWN_TICKS;
         chargeRun = net.minecraft.util.Mth.clamp(ticks, dev.primordia.core.progress.StageGoals.CHARGE_TICKS, dev.primordia.core.companion.BossMoves.ANSWER_RUN_MAX_TICKS);
+        if (rush.flies()) {
+            rush.dive(at);
+            return;
+        }
         combat.tell(dev.primordia.core.companion.MoveRules.Kind.CHARGE, at, () -> {
             chargeLeft = chargeRun;
+            rush.runs();
             dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.ROAR);
         });
     }
@@ -1372,13 +1382,14 @@ public class CreatureEntity extends TamableAnimal {
         int ran = chargeRun - chargeLeft;
         chargeLeft--;
         double yaw = Math.toRadians(combat.lockedYaw()), fx = -Math.sin(yaw), fz = Math.cos(yaw);
-        double v = dev.primordia.core.companion.MoveRules.CHARGE_RUN_SPEED;
+        double v = rush.speed();
         if (bossUnstick.ledgeAhead(fx * v, fz * v)) { // it digs in at the edge, spent
             endCharge();
+            rush.stops(false);
             combat.strikeDone();
             return;
         }
-        setDeltaMovement(fx * v, getDeltaMovement().y, fz * v);
+        setDeltaMovement(fx * v, rush.climb(getDeltaMovement().y), fz * v);
         hurtMarked = true;
         if (t != null && t.isAlive() && distanceTo(t) < getBbWidth() / 2 + 1.5) {
             float dmg = (float) (getAttributeValue(Attributes.ATTACK_DAMAGE) * dev.primordia.core.progress.StageGoals.CHARGE_DAMAGE);
@@ -1390,12 +1401,17 @@ public class CreatureEntity extends TamableAnimal {
             playSound(PrimordiaSounds.CHARGE_HIT.get(), 1.2f, 0.8f);
             if (t instanceof ServerPlayer p) dev.primordia.neoforge.network.Net.send(p, dev.primordia.neoforge.network.CombatFeedbackPayload.shake(0.6));
             endCharge();
+            rush.stops(false);
             combat.strikeDone();
             return;
         }
         if (horizontalCollision && ran >= dev.primordia.core.companion.MoveRules.CHARGE_WALL_GRACE) {
             // Head first into a wall or tree: stunned, and wide open.
             endCharge();
+            if (rush.stops(true)) {
+                combat.strikeDone();
+                return;
+            }
             combat.stun(dev.primordia.core.companion.MoveRules.WALL_STUN_TICKS);
             playSound(PrimordiaSounds.CHARGE_CRASH.get(), 1.4f, 0.5f);
             playSound(PrimordiaSounds.CLANG.get(), 0.6f, 0.6f);
@@ -1410,6 +1426,7 @@ public class CreatureEntity extends TamableAnimal {
         }
         if (chargeLeft <= 0) {
             endCharge();
+            rush.stops(false);
             combat.strikeDone(); // ran past: spent
         }
     }
