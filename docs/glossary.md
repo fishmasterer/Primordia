@@ -121,6 +121,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Atlas | The item that maps rival cities | |
 | Star Core | What the falling star leaves; each town member takes one, and it crafts the Launch Pad | |
 | Launch Pad | Your town's Voyage block: placing it starts Voyage, using it makes or calls back your ship | launchpad, spaceport |
+| Landing deck | The square of deck plates round the Launch Pad that ships are built over | landing pad, dock, platform |
+| Deck Plate | The block a landing deck is made of | pad tile |
 | Shipyard | The screen the Launch Pad opens while your ship stands on it, where a ship is built from modules, given its tool belt and painted | Ship Editor (its name before modules), ship workshop |
 | Module | One piece of a ship, filling one cell: a cockpit, reactor, drive, engine, hold and so on. `docs/shipyard.md` | part (for ships), component |
 | Cell (of a ship's grid) | One place in the Shipyard's build space, two blocks on a side | slot, tile |
@@ -215,6 +217,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Kiln | The dying star forge at the centre of the galaxy map, Voyage's last place. Its hearth is used to rekindle it (name is a placeholder) | sun, core |
 | Keeper | The Kiln's apex. It asks for Glow, Dance, Flare and Call in turn (name is a placeholder) | boss, guardian |
 | Starseed | Voyage's reward: used by water on any world, it starts a new generation there. Never used up (name is a placeholder) | seed, new game |
+| Forgeheart | The voice of the Kiln's forge, a being of its fire, that speaks once a town rekindles it (name is a placeholder; not the Keeper, the Kiln's apex) | god, creator |
+| Kindling | The Forgeheart's gift: a belt tool that raises a planet to Living in one use, 42 uses for a town, for good (name is a placeholder) | staff, wand |
 | Kiln Fire | A block of the Kiln's fire, given for rekindling; it burns on the forge's pillars | sun block |
 | Kindler | Voyage's Lineage mark, for rekindling the Kiln | |
 | Philosophy | Who your four earlier stages made you, settled once on entering Voyage: Shepherd, Warden, Merchant, Scholar, Conqueror, Zealot or Wanderer (names are placeholders). Civilization's path is how most of the town's cities were won | class, alignment |

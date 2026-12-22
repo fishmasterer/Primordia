@@ -1,0 +1,94 @@
+{
+ "variants": {
+  "facing=north,paint=plain": {
+   "model": "primordia:block/deck_plate_plain"
+  },
+  "facing=east,paint=plain": {
+   "model": "primordia:block/deck_plate_plain",
+   "y": 90
+  },
+  "facing=south,paint=plain": {
+   "model": "primordia:block/deck_plate_plain",
+   "y": 180
+  },
+  "facing=west,paint=plain": {
+   "model": "primordia:block/deck_plate_plain",
+   "y": 270
+  },
+  "facing=north,paint=line": {
+   "model": "primordia:block/deck_plate_line"
+  },
+  "facing=east,paint=line": {
+   "model": "primordia:block/deck_plate_line",
+   "y": 90
+  },
+  "facing=south,paint=line": {
+   "model": "primordia:block/deck_plate_line",
+   "y": 180
+  },
+  "facing=west,paint=line": {
+   "model": "primordia:block/deck_plate_line",
+   "y": 270
+  },
+  "facing=north,paint=bend": {
+   "model": "primordia:block/deck_plate_bend"
+  },
+  "facing=east,paint=bend": {
+   "model": "primordia:block/deck_plate_bend",
+   "y": 90
+  },
+  "facing=south,paint=bend": {
+   "model": "primordia:block/deck_plate_bend",
+   "y": 180
+  },
+  "facing=west,paint=bend": {
+   "model": "primordia:block/deck_plate_bend",
+   "y": 270
+  },
+  "facing=north,paint=edge": {
+   "model": "primordia:block/deck_plate_edge"
+  },
+  "facing=east,paint=edge": {
+   "model": "primordia:block/deck_plate_edge",
+   "y": 90
+  },
+  "facing=south,paint=edge": {
+   "model": "primordia:block/deck_plate_edge",
+   "y": 180
+  },
+  "facing=west,paint=edge": {
+   "model": "primordia:block/deck_plate_edge",
+   "y": 270
+  },
+  "facing=north,paint=corner": {
+   "model": "primordia:block/deck_plate_corner"
+  },
+  "facing=east,paint=corner": {
+   "model": "primordia:block/deck_plate_corner",
+   "y": 90
+  },
+  "facing=south,paint=corner": {
+   "model": "primordia:block/deck_plate_corner",
+   "y": 180
+  },
+  "facing=west,paint=corner": {
+   "model": "primordia:block/deck_plate_corner",
+   "y": 270
+  },
+  "facing=north,paint=ramp": {
+   "model": "primordia:block/deck_plate_ramp"
+  },
+  "facing=east,paint=ramp": {
+   "model": "primordia:block/deck_plate_ramp",
+   "y": 90
+  },
+  "facing=south,paint=ramp": {
+   "model": "primordia:block/deck_plate_ramp",
+   "y": 180
+  },
+  "facing=west,paint=ramp": {
+   "model": "primordia:block/deck_plate_ramp",
+   "y": 270
+  }
+ }
+}

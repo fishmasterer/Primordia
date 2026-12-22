@@ -98,6 +98,13 @@ final class PartList extends AbstractWidget {
         return i < categories.size() ? i : -1;
     }
 
+    /** The part row under the mouse, or null (none, a category tab, or while carrying one). */
+    PartDefinition partAt(double mx, double my) {
+        if (carrying) return null;
+        int r = rowAt(mx, my);
+        return r >= 0 ? parts.get(r) : null;
+    }
+
     /** The part (or category) under the mouse, as tooltip text, or null. */
     String hoverTip(double mx, double my) {
         if (carrying) return null;

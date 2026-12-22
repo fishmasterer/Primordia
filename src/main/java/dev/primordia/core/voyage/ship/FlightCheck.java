@@ -20,9 +20,9 @@ import java.util.Set;
 public final class FlightCheck {
     private FlightCheck() {}
 
-    /** What an issue is about. Errors come first, in the order the Shipyard shows them. */
+    /** What an issue is about. Errors come first, in the order the Shipyard shows them. DECK is about the pad, not the ship ({@link DeckRules}). */
     public enum Code {
-        MISSING(true), TOO_MANY(true), CLASS(true), LOOSE(true), OUTSIDE(true), GEAR(true), ENERGY(true), LOCKED(true), UNKNOWN(true), BELT(true),
+        MISSING(true), TOO_MANY(true), CLASS(true), LOOSE(true), OUTSIDE(true), GEAR(true), ENERGY(true), LOCKED(true), UNKNOWN(true), BELT(true), DECK(true),
         POWER(false), SEATS(false), BLOCKED(false), SHIELD(false), CARGO(false);
 
         public final boolean error;
