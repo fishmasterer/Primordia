@@ -28,8 +28,8 @@ public record ShipStats(int mass, int hull, int shield, int cargo, int pens, int
     public static final int MIN_SPEED = 6, MAX_SPEED = 26;
     public static final int MIN_TURN = 30, MAX_TURN = 120;
     /** The most item slots (a double chest), seats and units of energy a ship can have. */
-    public static final int MAX_CARGO = 54, MAX_SEATS = 8, MAX_ENERGY = 12;
-    public static final int MIN_HULL = 10, MAX_HULL = 300;
+    public static final int MAX_CARGO = 54, MAX_SEATS = 12, MAX_ENERGY = 12;
+    public static final int MIN_HULL = 10, MAX_HULL = 600;
     /** The two slots a cockpit gives and seven mounts: one for each number key. */
     public static final int MAX_BELT = 9;
 

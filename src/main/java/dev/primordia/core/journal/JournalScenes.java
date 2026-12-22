@@ -255,6 +255,10 @@ public final class JournalScenes {
                     step("Press a module, then a gold point.", "Mirror builds both sides.", item("primordia:launch_pad", Spot.LEFT), item("minecraft:blaze_rod", Spot.MID), item("minecraft:chest", Spot.RIGHT)),
                     step("Clear the red lines of the flight check.", "Fix it shows you where.", you(Spot.LEFT), glyph("order_defend", Spot.ABOVE_MID), item("primordia:launch_pad", Spot.RIGHT)),
                     step("Pay for what you add.", "What comes off comes back.", you(Spot.LEFT), item("minecraft:iron_ingot", Spot.ABOVE_MID), item("primordia:launch_pad", Spot.RIGHT)))),
+            new Scene("ship_power", List.of(
+                    step("Fit a bigger reactor.", "It opens the next class.", item("primordia:launch_pad", Spot.LEFT), item("minecraft:iron_ingot", Spot.MID), item("minecraft:ender_eye", Spot.RIGHT)),
+                    step("Pick a system, then move a pip.", "Two past full is a boost.", you(Spot.LEFT), item("minecraft:glowstone_dust", Spot.ABOVE_MID), item("primordia:launch_pad", Spot.RIGHT)),
+                    step("Press [key:seat] to change seats.", "The engineer shares the power.", kin(Spot.LEFT), key("seat", Spot.ABOVE_LEFT), you(Spot.RIGHT)))),
             new Scene("ship_tools", List.of(
                     step("Fit tools onto the ship's belt.", "A bigger hull holds more.", item("primordia:launch_pad", Spot.LEFT), item("minecraft:iron_ingot", Spot.MID), item("minecraft:ender_eye", Spot.RIGHT)),
                     step("Pick a tool and use it.", "Attack fires, use works tools.", you(Spot.LEFT), item("minecraft:blaze_rod", Spot.MID), wild(Spot.RIGHT)),

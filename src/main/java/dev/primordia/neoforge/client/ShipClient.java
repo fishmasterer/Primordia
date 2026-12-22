@@ -169,6 +169,11 @@ public final class ShipClient {
             shadowRadius = 1.0f;
         }
 
+        @Override
+        protected float getShadowRadius(ShipEntity s) {
+            return s.getBbWidth() / 2;
+        }
+
         private static final ResourceLocation MODULES = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_modules");
         /** The {@link ModuleSkin} on the graphics card, or none yet. */
         private static int painted = -1;
@@ -212,15 +217,16 @@ public final class ShipClient {
             double speed = Math.max(0.05, v.horizontalDistance());
             float pitch = (float) Math.toDegrees(Math.atan2(v.y, speed)) * 0.5f;
             float bank = Mth.clamp((s.getYRot() - s.yRotO) * 3f, -20f, 20f);
-            pose.translate(0, 0.5, 0);
+            double middle = s.model().frame().high() / 2;
+            pose.translate(0, middle, 0);
             pose.mulPose(Axis.XP.rotationDegrees(-pitch));
             pose.mulPose(Axis.ZP.rotationDegrees(bank));
-            pose.translate(0, -0.5, 0);
+            pose.translate(0, -middle, 0);
             // Corsairs fly in raider red.
             int paint = s instanceof dev.primordia.neoforge.voyage.Voids.CorsairEntity ? 0xB02A22
                     : speciesPaint(s.owner() == null ? null : s.level().getPlayerByUUID(s.owner()));
             int overlay = OverlayTexture.pack(0, OverlayTexture.v(s.hurtTime > 0));
-            draw(s.design(), pose, buffers, light, overlay, paint);
+            draw(s.design(), pose, buffers, light, overlay, paint, s.gear(partial), s.ramp(partial));
             pose.popPose();
             super.render(s, yaw, partial, pose, buffers, light);
         }
@@ -231,24 +237,35 @@ public final class ShipClient {
         /** Draws a ship: its modules, then the tools on its mounts. The ship's own paint wins over {@code paint}, the
          * owner's species colour. */
         public static void draw(ShipLayout l, PoseStack pose, MultiBufferSource buffers, int light, int overlay, int paint) {
+            draw(l, pose, buffers, light, overlay, paint, 0, 0);
+        }
+
+        /** As above, with the landing gear and the ramp part of the way up, 0 to 1. */
+        public static void draw(ShipLayout l, PoseStack pose, MultiBufferSource buffers, int light, int overlay, int paint, float gear, float ramp) {
             int trim = l.trimPaint() >= 0 ? l.trimPaint() : paint, plates = l.hullPaint() >= 0 ? l.hullPaint() : 0xFFFFFF;
             ShipMesh.Model m = ShipMesh.model(l);
-            if (!m.faces().isEmpty()) quads(buffers.getBuffer(RenderType.entityCutoutNoCull(modules())), pose, m.faces(), ModuleSkin.current().height, light, overlay, trim, plates);
+            if (!m.faces().isEmpty()) quads(buffers.getBuffer(RenderType.entityCutoutNoCull(modules())), pose, m.faces(), ModuleSkin.current().height, light, overlay, trim, plates, gear, ramp);
             if (!m.tools().isEmpty()) quads(buffers.getBuffer(RenderType.entityCutoutNoCull(PARTS)), pose, m.tools(), ShipMesh.partsHeight(), light, overlay, trim, plates);
         }
 
         static void quads(VertexConsumer vc, PoseStack pose, java.util.List<ShipMesh.Face> faces, float ah, int light, int overlay, int paint, int plates) {
+            quads(vc, pose, faces, ah, light, overlay, paint, plates, 0, 0);
+        }
+
+        private static void quads(VertexConsumer vc, PoseStack pose, java.util.List<ShipMesh.Face> faces, float ah, int light, int overlay, int paint, int plates, float gear, float ramp) {
             var last = pose.last();
             float aw = ShipMesh.ATLAS_W;
             for (ShipMesh.Face f : faces) {
                 ShipMesh.Mat m = f.box().mat();
                 int argb = 0xFF000000 | (m == ShipMesh.Mat.TRIM ? paint : m == ShipMesh.Mat.HULL ? plates : 0xFFFFFF);
+                ShipMesh.Moves moves = f.box().moves();
+                float up = moves == ShipMesh.Moves.STILL ? 0 : ShipMesh.folded(moves) * (moves == ShipMesh.Moves.GEAR ? gear : ramp);
                 int lit = m.lit() ? LightTexture.FULL_BRIGHT : light;
                 float[] n = normal(f.side());
                 float[][] uv = {{f.u(), f.v()}, {f.u() + f.w(), f.v()}, {f.u() + f.w(), f.v() + f.h()}, {f.u(), f.v() + f.h()}};
                 for (int k = 0; k < 4; k++) {
                     float[] c = f.corners()[k];
-                    vc.addVertex(last, c[0] / 16f, c[1] / 16f, c[2] / 16f).setColor(argb).setUv(uv[k][0] / aw, uv[k][1] / ah)
+                    vc.addVertex(last, c[0] / 16f, (c[1] + up) / 16f, c[2] / 16f).setColor(argb).setUv(uv[k][0] / aw, uv[k][1] / ah)
                             .setOverlay(overlay).setLight(lit).setNormal(last, n[0], n[1], n[2]);
                 }
             }

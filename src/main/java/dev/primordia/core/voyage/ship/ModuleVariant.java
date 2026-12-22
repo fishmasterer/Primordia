@@ -18,16 +18,16 @@ import java.util.Set;
  * One module a ship can be built from, read from a data file. A variant that was a ship part before modules keeps that
  * part's id, so the game's other rules find it by the {@code ShipPart} they always asked for.
  *
- * @param shipClass 'A', 'B' or 'C': shown now, and what the reactor's class will limit later
+ * @param shipClass the least class of ship that takes it; for a reactor, the class it makes its ship
  * @param power     what it wants when it runs at full
  * @param cost      items by id, carried to the pad
  * @param unlock    the find that makes it available, or "" for one every pad has
  * @param limit     the most of it a ship may have, 0 for any number
  * @param joins     the faces another module can snap onto
  * @param open      the face that must stay clear (an engine's back, a hardpoint's front, the way out of a bay door), or null
- * @param boxes     its look, in pixels inside its own cell, {@link ShipLayout#PIXELS} to a side
+ * @param boxes     its look, in sixteenths of its own cell
  */
-public record ModuleVariant(ModuleKind kind, String name, String description, char shipClass, int mass, int power, Gives gives,
+public record ModuleVariant(ModuleKind kind, String name, String description, ShipClass shipClass, int mass, int power, Gives gives,
                             Map<String, Integer> cost, String unlock, int limit, Set<Side> joins, Side open, List<ShipMesh.Box> boxes) {
     public ModuleVariant {
         cost = Collections.unmodifiableMap(new LinkedHashMap<>(cost));
@@ -67,7 +67,8 @@ public record ModuleVariant(ModuleKind kind, String name, String description, ch
             JsonObject o = json.getAsJsonObject();
             ModuleKind kind = ModuleKind.byId(text(o, "kind", "")).orElseThrow(() -> bad("unknown kind \"" + text(o, "kind", "") + "\""));
             String cls = text(o, "class", "A");
-            if (!cls.matches("[ABC]")) throw bad("class must be A, B or C");
+            ShipClass shipClass = (cls.length() == 1 ? ShipClass.byLetter(cls.charAt(0)) : java.util.Optional.<ShipClass>empty())
+                    .orElseThrow(() -> bad("class must be A, B or C"));
             int mass = number(o, "mass", -1);
             if (mass < 0) throw bad("needs a mass of 0 or more");
             JsonObject g = o.has("gives") ? o.getAsJsonObject("gives") : new JsonObject();
@@ -84,7 +85,7 @@ public record ModuleVariant(ModuleKind kind, String name, String description, ch
             List<ShipMesh.Box> boxes = new ArrayList<>();
             for (JsonElement b : o.getAsJsonArray("boxes")) boxes.add(box(b.getAsJsonArray()));
             if (boxes.isEmpty()) throw bad("has no boxes");
-            return new ModuleVariant(kind, text(o, "name", kind.title), text(o, "description", ""), cls.charAt(0), mass, number(o, "power", 0),
+            return new ModuleVariant(kind, text(o, "name", kind.title), text(o, "description", ""), shipClass, mass, number(o, "power", 0),
                     new Gives(n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11]), cost, text(o, "unlock", ""),
                     number(o, "limit", 0), joins, o.has("open") ? side(o.get("open").getAsString()) : null, boxes);
         } catch (IllegalStateException | ClassCastException | NullPointerException | UnsupportedOperationException | IndexOutOfBoundsException e) {
@@ -96,9 +97,11 @@ public record ModuleVariant(ModuleKind kind, String name, String description, ch
         float[] c = new float[6];
         for (int i = 0; i < 6; i++) c[i] = b.get(i).getAsFloat();
         if (c[0] >= c[3] || c[1] >= c[4] || c[2] >= c[5]) throw bad("a box is inside out");
-        String m = b.get(6).getAsString();
+        String m = b.get(6).getAsString(), how = b.size() > 7 ? b.get(7).getAsString() : "";
+        ShipMesh.Moves moves = java.util.Arrays.stream(ShipMesh.Moves.values()).filter(v -> how.isEmpty() ? v == ShipMesh.Moves.STILL
+                : v != ShipMesh.Moves.STILL && v.name().toLowerCase(Locale.ROOT).equals(how)).findFirst().orElseThrow(() -> bad("a box moves as \"gear\" or \"ramp\", not \"" + how + "\""));
         for (ShipMesh.Mat mat : ShipMesh.Mat.values())
-            if (mat.name().toLowerCase(Locale.ROOT).equals(m)) return new ShipMesh.Box(c[0], c[1], c[2], c[3], c[4], c[5], mat);
+            if (mat.name().toLowerCase(Locale.ROOT).equals(m)) return new ShipMesh.Box(c[0], c[1], c[2], c[3], c[4], c[5], mat, moves);
         throw bad("unknown material \"" + m + "\"");
     }
 

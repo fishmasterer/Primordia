@@ -264,6 +264,12 @@ public final class Deeds {
         catchUp(p);
     }
 
+    /** Pays badges until the player has this rank. */
+    public static void forTestsRank(ServerPlayer p, int rank) {
+        Row r = Data.get(p.server).of(p.getUUID());
+        for (Badge b : Badges.ALL) for (int t = 1; t <= 3 && rank(p) < rank; t++) r.paid.put(b.id(), t);
+    }
+
     public static void forTestsForget(MinecraftServer server, UUID player, UUID town) {
         Data d = Data.get(server);
         d.players.remove(player);

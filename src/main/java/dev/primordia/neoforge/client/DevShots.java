@@ -629,8 +629,58 @@ public final class DevShots {
             case 250 -> shot(mc, "ship-belt-hud");
             case 255 -> mc.setScreen(new SpecimenScreen(devSpecimens()));
             case 280 -> shot(mc, "ship-specimens");
-            case 290 -> mc.stop();
+            case 285 -> {
+                mc.options.guiScale().set(3);
+                mc.resizeDisplay();
+                mc.setScreen(new ShipEditorScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(
+                        net.minecraft.core.BlockPos.ZERO, dart.encode(), java.util.List.of("outpost", "ring2", "corsair", "rank3", "rank4", "rank7"), 3,
+                        new dev.primordia.neoforge.voyage.VoyagePayloads.Aboard(1, 4, 0), java.util.Map.of())));
+                if (mc.screen instanceof ShipEditorScreen s) s.devShow(HAVEN, "POWER", null, 0, 0, 0);
+            }
+            case 310 -> shot(mc, "shipyard-8-class-c");
+            case 312 -> { if (mc.screen instanceof ShipEditorScreen s) s.devShow(GUNSHIP, "ENGINES", "ember_engine", 2, 1, -1); }
+            case 335 -> shot(mc, "shipyard-9-class-b");
+            case 337 -> mc.setScreen(new FlightShot());
+            case 360 -> shot(mc, "ship-power-hud");
+            case 370 -> mc.stop();
             default -> {}
+        }
+    }
+
+    private static final dev.primordia.core.voyage.ship.ShipLayout GUNSHIP = dev.primordia.core.voyage.ship.ShipLayout.decode("m1|Gunship|-,-|ward_shield,pulse_cannon,seeker,lift_beam|heavy_gear=201,205;"
+            + "tool_mount=203;far_drive=210;gale_engine=111,311,221;twin_reactor=211;truss=112,312,113,213;tank=212;wing=0134,413;hold=313;cabin=114,214,215;bay_door=314;hardpoint=115,315;cockpit=216;"
+            + "ward_shield=223;engine_station=224;fin=231").orElseThrow();
+    private static final dev.primordia.core.voyage.ship.ShipLayout HAVEN = dev.primordia.core.voyage.ship.ShipLayout.decode("m1|Haven|-,-|ward_shield,pulse_cannon,seeker,lift_beam|heavy_gear=101,301,206;tool_mount=204;"
+            + "nova_engine=110,310,120,320;far_drive=210;truss=111,311,012,412,121,321,222;great_reactor=211;wing=9124,512;great_hold=112,312;cabin=212,213,214,215,216;pen=114;bay_door=314;hardpoint=116,316;"
+            + "bridge=217;long_tank=221;plating=223;engine_station=224;fin=232;ward_shield=234").orElseThrow();
+
+    /** What the pilot of a Gunship sees of it, on a plain sky: the ship from behind with its gear and ramp up, its belt and its power. No world is open here. */
+    private static final class FlightShot extends net.minecraft.client.gui.screens.Screen {
+        FlightShot() {
+            super(net.minecraft.network.chat.Component.empty());
+        }
+
+        @Override
+        public void render(net.minecraft.client.gui.GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+            g.fillGradient(0, 0, width, height, 0xFF05070E, 0xFF101A30);
+            for (int i = 0; i < 2; i++) {
+                var l = i == 0 ? GUNSHIP : HAVEN;
+                var pose = g.pose();
+                pose.pushPose();
+                pose.translate(width * (i == 0 ? 0.24f : 0.62f), height * 0.62f, 200);
+                pose.scale(8, -8, 8);
+                pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(18));
+                pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(150));
+                com.mojang.blaze3d.platform.Lighting.setupForEntityInInventory();
+                ShipClient.ShipRenderer.draw(l, pose, g.bufferSource(), net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY,
+                        0x368CA0, i == 0 ? 1 : 0, i == 0 ? 1 : 0);
+                g.flush();
+                com.mojang.blaze3d.platform.Lighting.setupFor3DItems();
+                pose.popPose();
+            }
+            BeltClient.draw(g, GUNSHIP, 1, java.util.Map.of(), 245, 300, true, 6, 9, 0x368CA0);
+            var wants = dev.primordia.core.voyage.ship.PowerRules.wants(GUNSHIP);
+            ShipPowerClient.draw(g, "Helm", new dev.primordia.core.voyage.ship.PowerRules.Sharing(7, 1, 4, 1, 1), wants, 16, 2, dev.primordia.neoforge.client.ui.Tidepool.tr("voyage.power.keys", "Left", "Right", "Up", "Down"));
         }
     }
 

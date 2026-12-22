@@ -23,7 +23,7 @@ public final class JournalGuide {
 
     /** Key tokens the pages may use; each matches a Primordia key mapping. */
     public static final Set<String> KEYS = Set.of("journal", "stance", "ability1", "ability2", "ability3", "ability4", "display4",
-            "sneak", "swaphands", "style", "orders", "map", "power");
+            "sneak", "swaphands", "style", "orders", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat");
 
     private static final Pattern TOKEN = Pattern.compile("\\[key:([a-z0-9]+)]");
 
@@ -231,6 +231,11 @@ public final class JournalGuide {
                     "The flight check says what is wrong. Red lines stop a refit, and Fix it turns the ship to the first one. You need a cockpit, bay door, reactor, star drive, engine and energy cell, with landing gear to carry the mass.",
                     "Mass takes away speed, turning and reach; engines push back. Every module runs on the reactor's power. You pay for what you add, and what you take off comes back in full.",
                     "Start from a Dart, a Hauler or an Ark, or from an empty space. Hardpoints and tool mounts make the tool belt longer. Locked modules say how to get them. Copy makes a share code for a friend.")),
+            new Page("ship_power", "Ship classes and power", List.of(
+                    "The reactor sets a ship's class: A to start with, B from pilot rank 4 and C from rank 7. A higher class has more room to build. Keep 7 by 7 blocks clear above your pad, or a big ship is lifted. Press Board in the Shipyard to get in.",
+                    "At the helm, [key:powerleft] and [key:powerright] pick a system, and [key:powermore] and [key:powerless] move a pip of the reactor's power. One short of pips runs slower but never stops. Two past full are a boost.",
+                    "More to the engines flies and turns faster. More to the drive shortens the wait before a warp. The shield mends faster, weapons fire more often, and the Lift beam and scanner reach further.",
+                    "[key:seat] moves you to the next free seat, and the corner of the screen names it. Whoever sits at an engine station is the engineer and shares out the power while the pilot flies. The helm is always the owner's.")),
             new Page("ship_tools", "Ship tools and weapons", List.of(
                     "Ships run on energy. The tank fills for free at your pad, your outposts and friendly Trade Posts, and slowly in daylight. Hops and tools use it.",
                     "In your ship the hotbar shows its tool belt. Pick a tool with the number keys or by scrolling. Attack fires weapons and use works the other tools. Press [key:swaphands] to get your own hotbar back.",
@@ -303,7 +308,7 @@ public final class JournalGuide {
                     "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "stealth", "giants", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
             new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence",
-                    "orders", "spire", "voyage", "galaxy", "deep", "planets", "shipyard", "ship_tools", "colonies", "terraforming", "empires", "deeds", "kiln")),
+                    "orders", "spire", "voyage", "galaxy", "deep", "planets", "shipyard", "ship_power", "ship_tools", "colonies", "terraforming", "empires", "deeds", "kiln")),
             new Chapter("journal", List.of("journal")));
 
     /**

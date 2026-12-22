@@ -8,7 +8,9 @@ public enum ModuleKind {
     COCKPIT("Cockpit", true, true), CABIN("Cabin", false, false), BAY_DOOR("Bay door", true, false), HOLD("Hold", false, false),
     PEN("Specimen pen", false, false), REACTOR("Reactor", true, true), DRIVE("Star drive", true, true), ENGINE("Engine", true, false),
     CELL("Energy cell", true, false), SHIELD("Ward shield", false, true), HARDPOINT("Hardpoint", false, false),
-    TOOL_MOUNT("Tool mount", false, false), GEAR("Landing gear", false, false),
+    TOOL_MOUNT("Tool mount", false, false),
+    /** A seat at the ship's power, for a friend to share it out while the pilot flies ({@link PowerRules}). */
+    STATION("Engine station", false, true), GEAR("Landing gear", false, false),
     /** Joins two ships so crews can cross: rooms and docking come in a later step, so no module is one yet. */
     COLLAR("Docking collar", false, false),
     STRUCTURE("Structure", false, false), FITTING("Fitting", false, false);

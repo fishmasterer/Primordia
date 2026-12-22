@@ -25,7 +25,7 @@ public final class Snap {
      */
     public static Optional<Placed> at(ShipLayout l, String id, int x, int y, int z, int turn, boolean flip) {
         Placed wanted = new Placed(id, x, y, z, turn, flip);
-        if (!wanted.inBox() || l.at(x, y, z).isPresent() || wanted.variant().isEmpty()) return Optional.empty();
+        if (!l.shipClass().holds(x, y, z) || l.at(x, y, z).isPresent() || wanted.variant().isEmpty()) return Optional.empty();
         if (l.modules().isEmpty() || joins(l, wanted)) return Optional.of(wanted);
         // Flipped before turned: a wing carried to the other side should still point forward.
         for (int i = 0; i < 4; i++) for (boolean f : new boolean[]{flip, !flip}) {
@@ -38,20 +38,21 @@ public final class Snap {
     /** Every place this module can snap to, one for each cell. */
     public static List<Placed> points(ShipLayout l, String id, int turn, boolean flip) {
         List<Placed> out = new ArrayList<>();
-        for (int y = 0; y < ShipLayout.HIGH; y++) for (int z = 0; z < ShipLayout.LONG; z++) for (int x = 0; x < ShipLayout.WIDE; x++)
+        ShipClass c = l.shipClass();
+        for (int y = 0; y < c.high; y++) for (int z = c.z0; z < c.z0 + c.length; z++) for (int x = c.x0; x < c.x0 + c.wide; x++)
             at(l, id, x, y, z, turn, flip).ifPresent(out::add);
         return out;
     }
 
     /** The place a module goes when the player only asks for one: where it blocks nothing, faces forward and stays close in. */
     public static Optional<Placed> best(ShipLayout l, String id) {
-        if (l.modules().isEmpty()) return at(l, id, ShipLayout.WIDE / 2, 1, ShipLayout.LONG / 2, 0, false);
+        if (l.modules().isEmpty()) return at(l, id, ShipLayout.MIDDLE, 1, 3, 0, false);
         double cz = l.modules().stream().mapToInt(Placed::z).average().orElse(0);
         Placed best = null;
         double least = Double.MAX_VALUE;
         for (Placed p : points(l, id, 0, false)) {
             long blocked = FlightCheck.of(l.place(p), Set.of()).stream().filter(i -> i.code() == FlightCheck.Code.BLOCKED).count();
-            double score = blocked * 100 + (p.turn() == 0 ? 0 : 20) + Math.abs(p.x() - ShipLayout.WIDE / 2) + Math.abs(p.z() - cz) + Math.abs(p.y() - 1) * 0.5;
+            double score = blocked * 100 + (p.turn() == 0 ? 0 : 20) + Math.abs(p.x() - ShipLayout.MIDDLE) + Math.abs(p.z() - cz) + Math.abs(p.y() - 1) * 0.5;
             if (score < least) {
                 least = score;
                 best = p;
@@ -65,7 +66,7 @@ public final class Snap {
      * A module on the centre line is its own twin.
      */
     public static List<Placed> placed(ShipLayout l, Placed p, boolean mirror) {
-        if (!mirror || 2 * p.x() == ShipLayout.WIDE - 1) return List.of(p);
+        if (!mirror || p.x() == ShipLayout.MIDDLE) return List.of(p);
         Placed twin = p.mirrored();
         ShipLayout with = l.place(p);
         boolean room = with.at(twin.x(), twin.y(), twin.z()).isEmpty() && joins(with, twin)

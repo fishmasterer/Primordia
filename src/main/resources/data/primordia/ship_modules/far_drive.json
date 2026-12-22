@@ -4,7 +4,7 @@
   "description": "Level 2: hops to the nearest stars.",
   "class": "A",
   "mass": 20,
-  "power": 1,
+  "power": 2,
   "gives": {
     "hull": 4,
     "ring": 2

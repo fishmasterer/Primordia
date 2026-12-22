@@ -28,7 +28,8 @@ public final class Modules {
     public static final List<String> BUNDLED = List.of("cockpit", "cab", "bridge", "cabin", "bay_door", "hold", "deep_hold", "pen",
             "reactor", "twin_reactor", "star_drive", "sprint_drive", "far_drive", "deep_drive", "wormhole_key", "ember_engine", "twin_ember",
             "gale_engine", "tank", "long_tank", "light_tank", "ward_shield", "hardpoint", "tool_mount", "landing_gear", "wing", "fin", "nose",
-            "plate", "truss", "plating", "afterburner", "fuel_scoop", "cargo_magnet", "floodlight");
+            "plate", "truss", "plating", "afterburner", "fuel_scoop", "cargo_magnet", "floodlight",
+            "great_reactor", "nova_engine", "heavy_gear", "great_hold", "engine_station");
 
     public static final ContentRegistry<ModuleVariant> REGISTRY = new ContentRegistry<>("ship_modules");
     private static final AtomicInteger VERSION = new AtomicInteger();

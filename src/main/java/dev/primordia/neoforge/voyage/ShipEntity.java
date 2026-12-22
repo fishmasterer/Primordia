@@ -3,6 +3,9 @@ package dev.primordia.neoforge.voyage;
 import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.ShipMesh;
 import dev.primordia.core.voyage.VoyageRules;
+import dev.primordia.core.voyage.ship.ModuleKind;
+import dev.primordia.core.voyage.ship.PowerRules;
+import dev.primordia.core.voyage.ship.ShipBody;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.core.voyage.ship.ShipStats;
 import dev.primordia.neoforge.util.Notify;
@@ -36,6 +39,7 @@ import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
@@ -49,8 +53,9 @@ import java.util.function.BooleanSupplier;
  * any land stage ride along. W flies where the pilot looks, S backs off, A and D turn, jump climbs, and with no input
  * it hovers. With nobody at the helm it settles gently to the ground. Sneak-use by the owner opens the bay.
  *
- * <p>The crew works the tools on its belt ({@link ShipTools}): the owner at the helm uses them all, the first passenger
- * is the gunner and the second the operator. If it is destroyed, its cargo drops where it fell, the creatures
+ * <p>The crew works the tools on its belt ({@link ShipTools}): the owner at the helm uses them all, whoever sits in the
+ * seat behind is the gunner and in the next the operator. The pilot, and whoever sits at the engine station, share out the
+ * reactor's power ({@link PowerRules}). If it is destroyed, its cargo drops where it fell, the creatures
  * aboard get out, and the
  * record remembers the wreck, so the pad can make it again for half the cost.
  */
@@ -68,6 +73,10 @@ public class ShipEntity extends LivingEntity {
     private static final EntityDataAccessor<Boolean> DATA_WARD = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> DATA_LOAD = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
 
+    /** How the reactor's power is shared, packed ({@link PowerRules.Sharing#pack}), and which seat each rider has, by their id. */
+    private static final EntityDataAccessor<Integer> DATA_POWER = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<CompoundTag> DATA_SEATS = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.COMPOUND_TAG);
+
     /** The belt's cooldowns and who holds what (server). */
     final ShipTools.State belt = new ShipTools.State();
 
@@ -81,6 +90,11 @@ public class ShipEntity extends LivingEntity {
     private ShipLayout design = ShipLayout.starter(Hull.DART);
     private ShipStats stats = ShipStats.of(design);
     private ShipMesh.Model model = ShipMesh.model(design);
+    private ShipBody body = ShipBody.of(design);
+    private PowerRules.Sharing wants = PowerRules.wants(design);
+    private final ShipHitBox[] boxes = new ShipHitBox[ShipBody.MOST];
+    /** Set when the body may have come to stand in blocks: it is lifted out on the next tick (server). */
+    private boolean unsettled;
     /** Seconds flown above the clouds with a Star scoop, toward its next unit (not saved: a minute at most). */
     int scooped;
     @Nullable private UUID owner;
@@ -89,7 +103,55 @@ public class ShipEntity extends LivingEntity {
 
     public ShipEntity(EntityType<? extends ShipEntity> type, Level level) {
         super(type, level);
+        for (int i = 0; i < boxes.length; i++) boxes[i] = new ShipHitBox(this);
+        setId(ENTITY_COUNTER.getAndAdd(boxes.length + 1) + 1);
+        show(design);
         applyHull(false);
+    }
+
+    // ---- the boxes it is hit by -------------------------------------------------------------------------------
+
+    /** The boxes' ids follow the ship's, on both sides, so a click on one finds it. */
+    @Override
+    public void setId(int id) {
+        super.setId(id);
+        if (boxes != null) for (int i = 0; i < boxes.length; i++) boxes[i].setId(id + i + 1);
+    }
+
+    @Override
+    public void onAddedToLevel() {
+        super.onAddedToLevel();
+        for (ShipHitBox b : boxes) b.follow();
+    }
+
+    @Override
+    public boolean isMultipartEntity() {
+        return true;
+    }
+
+    @Override
+    public ShipHitBox[] getParts() {
+        return boxes;
+    }
+
+    /** A ship is hit where it has modules, not by the box it moves as. */
+    @Override
+    public boolean isPickable() {
+        return super.isPickable() && !boxes[0].used();
+    }
+
+    /** How far a point is from the nearest part of the ship, squared. */
+    public double distanceToHull(Vec3 from) {
+        double least = getBoundingBox().distanceToSqr(from);
+        for (ShipHitBox b : boxes) if (b.used()) least = Math.min(least, b.getBoundingBox().distanceToSqr(from));
+        return least;
+    }
+
+    /** Everything drawn of it: a long ship reaches far out of the box it moves as. */
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        double r = Math.hypot(model.frame().hl(), model.frame().hw()) + 1;
+        return new AABB(getX() - r, getY() - 1, getZ() - r, getX() + r, getY() + Math.max(r, model.frame().high() + 1), getZ() + r);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -135,6 +197,7 @@ public class ShipEntity extends LivingEntity {
         this.generation = generation;
         setDesign(d);
         applyHull(true);
+        unsettled = true;
     }
 
     /**
@@ -147,10 +210,15 @@ public class ShipEntity extends LivingEntity {
         applyHull(false);
         setHealth(Math.max(1, share * getMaxHealth()));
         packBay(0);
+        reseat();
+        unsettled = true;
     }
 
     private void setDesign(ShipLayout d) {
+        PowerRules.Sharing wanted = wants;
         show(d);
+        // Power is shared out as it comes again when the ship wants it otherwise.
+        if (!wants.equals(wanted) || !PowerRules.allowed(power(), wants, stats.powerMade())) sharePower(PowerRules.standard(wants, stats.powerMade()));
         entityData.set(DATA_DESIGN, d.encode());
     }
 
@@ -158,6 +226,39 @@ public class ShipEntity extends LivingEntity {
         design = d;
         stats = ShipStats.of(d);
         model = ShipMesh.model(d);
+        body = ShipBody.of(d);
+        wants = PowerRules.wants(d);
+        for (int i = 0; i < boxes.length; i++) {
+            boxes[i].fit(i < body.parts().size() ? body.parts().get(i) : null);
+            boxes[i].follow();
+        }
+    }
+
+    /** The space it moves as, and the boxes it is hit by. */
+    public ShipBody body() {
+        return body;
+    }
+
+    // ---- power ------------------------------------------------------------------------------------------------
+
+    /** The pips each system wants. */
+    public PowerRules.Sharing powerWanted() {
+        return wants;
+    }
+
+    /** The pips each system has. */
+    public PowerRules.Sharing power() {
+        return PowerRules.Sharing.unpack(entityData.get(DATA_POWER)).orElseGet(() -> PowerRules.standard(wants, stats.powerMade()));
+    }
+
+    /** What the sharing does to the ship. */
+    public PowerRules.Effect powered() {
+        return PowerRules.effect(power(), wants);
+    }
+
+    /** Shares the power out (server). A sharing this ship can't have changes nothing. */
+    public void sharePower(PowerRules.Sharing s) {
+        if (PowerRules.allowed(s, wants, stats.powerMade())) entityData.set(DATA_POWER, s.pack());
     }
 
     private void applyHull(boolean fresh) {
@@ -223,6 +324,8 @@ public class ShipEntity extends LivingEntity {
         b.define(DATA_ENERGY, 0);
         b.define(DATA_WARD, false);
         b.define(DATA_LOAD, 0);
+        b.define(DATA_POWER, 0);
+        b.define(DATA_SEATS, new CompoundTag());
     }
 
     @Override
@@ -239,9 +342,7 @@ public class ShipEntity extends LivingEntity {
 
     @Override
     protected EntityDimensions getDefaultDimensions(Pose pose) {
-        // Wider ships are a little wider to bump into, but every one still lands where a Dart, a Hauler or an Ark did.
-        double wide = model == null ? 3 : model.frame().hw() * 2;
-        return EntityDimensions.scalable((float) net.minecraft.util.Mth.clamp(2.5 + wide * 0.2, 3.1, 3.7), 1.2f);
+        return body == null ? EntityDimensions.scalable(3, 1.2f) : EntityDimensions.scalable(body.width(), body.high());
     }
 
     @Override
@@ -250,6 +351,7 @@ public class ShipEntity extends LivingEntity {
         tag.putString("Design", design.encode());
         if (owner != null) tag.putUUID("Owner", owner);
         tag.putInt("Generation", generation);
+        tag.putInt("Power", power().pack());
         NonNullList<ItemStack> items = NonNullList.withSize(bay.getContainerSize(), ItemStack.EMPTY);
         for (int i = 0; i < items.size(); i++) items.set(i, bay.getItem(i));
         CompoundTag b = new CompoundTag();
@@ -265,6 +367,8 @@ public class ShipEntity extends LivingEntity {
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         entityData.set(DATA_OWNER, java.util.Optional.ofNullable(owner));
         generation = tag.getInt("Generation");
+        PowerRules.Sharing.unpack(tag.getInt("Power")).ifPresent(this::sharePower);
+        unsettled = true;
         super.readAdditionalSaveData(tag);
         applyHull(false); // the saved maximum goes with the ship as it was: its modules decide
         NonNullList<ItemStack> items = NonNullList.withSize(bay.getContainerSize(), ItemStack.EMPTY);
@@ -285,11 +389,16 @@ public class ShipEntity extends LivingEntity {
             else Notify.bar(sp, Notify.Tone.NOTE, "voyage.ship.only_owner_bay");
             return InteractionResult.CONSUME;
         }
-        Voyage.boardRefusal(sp, this).ifPresentOrElse(key -> Notify.bar(sp, Notify.Tone.DANGER, key), () -> {
-            sp.startRiding(this);
-            if (mine && !Voyage.mayPilot(sp)) Notify.bar(sp, Notify.Tone.NEWS, "voyage.ship.cannot_pilot_yet");
-        });
+        board(sp);
         return InteractionResult.CONSUME;
+    }
+
+    /** Takes a player aboard, or tells them why not. */
+    void board(ServerPlayer p) {
+        Voyage.boardRefusal(p, this).ifPresentOrElse(key -> Notify.bar(p, Notify.Tone.DANGER, key), () -> {
+            p.startRiding(this);
+            if (p.getUUID().equals(owner) && !Voyage.mayPilot(p)) Notify.bar(p, Notify.Tone.NEWS, "voyage.ship.cannot_pilot_yet");
+        });
     }
 
     void openBay(ServerPlayer p) {
@@ -331,7 +440,7 @@ public class ShipEntity extends LivingEntity {
 
             @Override
             public boolean stillValid(Player who) {
-                return isAlive() && who.distanceToSqr(ShipEntity.this) < 64 && itemSlots() == open;
+                return isAlive() && distanceToHull(who.position()) < 64 && itemSlots() == open;
             }
         }, Notify.text("voyage.ship.bay", design.name())));
     }
@@ -350,15 +459,94 @@ public class ShipEntity extends LivingEntity {
         return null;
     }
 
-    /** The owner sits in the pilot's seat at the front; everyone else fills the seats behind in the order they boarded. */
-    int seatOf(Entity passenger) {
+    /** The owner sits in the pilot's seat at the front; everyone else has the seat they were given or went to. */
+    public int seatOf(Entity passenger) {
         if (passenger.getUUID().equals(owner)) return 0;
-        int seat = 1;
-        for (Entity e : getPassengers()) {
-            if (e == passenger) return seat;
-            if (!e.getUUID().equals(owner)) seat++;
+        CompoundTag seats = entityData.get(DATA_SEATS);
+        String id = passenger.getStringUUID();
+        return seats.contains(id) ? seats.getInt(id) : Math.min(1, stats.seats() - 1);
+    }
+
+    /** The engine station's seat, the last, or -1 on a ship without one. */
+    public int stationSeat() {
+        return stats.seats() > 1 && !design.of(ModuleKind.STATION).isEmpty() ? stats.seats() - 1 : -1;
+    }
+
+    /** Whether someone aboard may share out the power: the pilot, and whoever sits at the engine station. */
+    public boolean engineer(Entity passenger) {
+        return passenger.getVehicle() == this && (passenger == getControllingPassenger() || seatOf(passenger) == stationSeat());
+    }
+
+    private boolean free(int seat, Entity but) {
+        for (Entity e : getPassengers()) if (e != but && seatOf(e) == seat) return false;
+        return true;
+    }
+
+    private void seat(Entity e, int seat) {
+        CompoundTag seats = entityData.get(DATA_SEATS).copy();
+        if (seat < 0) seats.remove(e.getStringUUID());
+        else seats.putInt(e.getStringUUID(), seat);
+        entityData.set(DATA_SEATS, seats);
+    }
+
+    /** Puts a rider in a seat if it is free and theirs to take (server). The helm is always the owner's. */
+    public boolean takeSeat(Entity e, int seat) {
+        if (e.getVehicle() != this || e.getUUID().equals(owner) || seat < 1 || seat >= stats.seats() || !free(seat, e)) return false;
+        seat(e, seat);
+        return true;
+    }
+
+    /** Moves a rider to the next free seat after theirs, round to the first (server). False if there is none, or they have the helm. */
+    public boolean nextSeat(Entity e) {
+        int n = stats.seats(), from = seatOf(e);
+        for (int i = 1; i < n; i++) if (takeSeat(e, (from + i) % n)) return true;
+        return false;
+    }
+
+    /** The first free seat for someone who comes aboard: the engine station only when it is the last one left. */
+    private void giveSeat(Entity e) {
+        for (int seat = 1; seat < stats.seats(); seat++) if (takeSeat(e, seat)) return;
+        seat(e, stats.seats() - 1);
+    }
+
+    /** After a refit: whoever has lost their seat, or sat at the engine station, gets another. */
+    private void reseat() {
+        entityData.set(DATA_SEATS, new CompoundTag());
+        for (Entity e : getPassengers()) seat(e, -1);
+        for (Entity e : getPassengers()) if (!e.getUUID().equals(owner)) giveSeat(e);
+    }
+
+    @Override
+    protected void addPassenger(Entity e) {
+        super.addPassenger(e);
+        if (!level().isClientSide && !e.getUUID().equals(owner)) giveSeat(e);
+    }
+
+    @Override
+    protected void removePassenger(Entity e) {
+        super.removePassenger(e);
+        if (!level().isClientSide) seat(e, -1);
+    }
+
+    /** Off a ship that stands on the ground, you step out beside it; the ship may be five blocks high. */
+    @Override
+    public Vec3 getDismountLocationForPassenger(LivingEntity e) {
+        if (onGround()) for (int turn : new int[]{90, -90, 180, 0}) {
+            double out = (turn % 180 == 0 ? model.frame().hl() : model.frame().hw()) + 0.8;
+            Vec3 at = position().add(new Vec3(0, 0, out).yRot(-(getYRot() + turn) * net.minecraft.util.Mth.DEG_TO_RAD));
+            for (int dy = 1; dy >= -3; dy--) {
+                net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.containing(at.x, getY() + dy, at.z);
+                double floor = level().getBlockFloorHeight(pos);
+                if (!net.minecraft.world.entity.vehicle.DismountHelper.isBlockFloorValid(floor)) continue;
+                Vec3 stand = new Vec3(at.x, pos.getY() + floor, at.z);
+                for (Pose pose : e.getDismountPoses())
+                    if (net.minecraft.world.entity.vehicle.DismountHelper.canDismountTo(level(), stand, e, pose)) {
+                        e.setPose(pose);
+                        return stand;
+                    }
+            }
         }
-        return seat;
+        return super.getDismountLocationForPassenger(e);
     }
 
     @Override
@@ -369,6 +557,12 @@ public class ShipEntity extends LivingEntity {
     }
 
     private float lastYaw;
+
+    /** Where a tool on the belt works from, in the world: its mount, or under the middle of a ship without one. */
+    public Vec3 muzzle(dev.primordia.core.voyage.ShipPart tool) {
+        double[] at = ShipMesh.muzzle(design, tool);
+        return position().add(new Vec3(at[0], at[1], at[2]).yRot(-getYRot() * net.minecraft.util.Mth.DEG_TO_RAD));
+    }
 
     @Override
     protected void positionRider(Entity passenger, MoveFunction move) {
@@ -389,7 +583,7 @@ public class ShipEntity extends LivingEntity {
 
     @Override
     protected void tickRidden(Player p, Vec3 in) {
-        float yaw = getYRot() - (float) in.x * stats.turn() / 20f;
+        float yaw = getYRot() - (float) (in.x * stats.turn() * powered().speed() / 20);
         setYRot(yaw);
         yBodyRot = yaw;
         yHeadRot = yaw;
@@ -406,6 +600,36 @@ public class ShipEntity extends LivingEntity {
         return true;
     }
 
+    /** Full speed in blocks a tick, with the power the engines have now. */
+    public double fullSpeed(boolean deep) {
+        return (deep ? dev.primordia.core.galaxy.DeepRules.perTick(stats.speed()) : stats.perTick()) * powered().speed();
+    }
+
+    /** How far a ship is lifted at most to get it out of blocks. */
+    public static final int LIFT = 24;
+
+    /**
+     * A ship that has come to stand in blocks (called to a roofed pad, refitted into something bigger, or loaded from before
+     * ships were full size) goes straight up to the first free place, and its owner hears of it. Where there is none it stays:
+     * it can still be flown out. Whether it moved.
+     */
+    public boolean settle() {
+        unsettled = false;
+        AABB box = getBoundingBox();
+        if (level().noBlockCollision(this, box.deflate(1e-3))) return false;
+        box = box.move(0, Math.floor(getY()) - getY(), 0); // it is set down on a whole block, so that is where room is looked for
+        for (int up = 1; up <= LIFT; up++) {
+            if (!level().noBlockCollision(this, box.move(0, up, 0))) continue;
+            teleportTo(getX(), Math.floor(getY()) + up, getZ());
+            setDeltaMovement(Vec3.ZERO);
+            int wide = (int) Math.ceil(getBbWidth());
+            if (owner != null && level().getServer().getPlayerList().getPlayer(owner) instanceof ServerPlayer p)
+                Notify.chat(p, Notify.Tone.NEWS, "voyage.ship.lifted", design.name(), up, wide, wide);
+            return true;
+        }
+        return false;
+    }
+
     @Override
     public void travel(Vec3 input) {
         if (!isControlledByLocalInstance() || !isAlive()) return;
@@ -415,7 +639,7 @@ public class ShipEntity extends LivingEntity {
         boolean deep = Deep.is(level());
         if (getControllingPassenger() instanceof Player p) {
             boolean climb = level().isClientSide && climbKey.getAsBoolean();
-            double[] want = VoyageRules.wanted(input.z, climb, getYRot(), p.getXRot(), deep ? dev.primordia.core.galaxy.DeepRules.perTick(stats.speed()) : stats.perTick());
+            double[] want = VoyageRules.wanted(input.z, climb, getYRot(), p.getXRot(), fullSpeed(deep));
             next = VoyageRules.ease(now, want);
             // Holding climb above the clouds asks for the chart again (it opens by itself once a climb). Ships that fly in space have a key for it.
             if (climb && !Deep.on() && getY() >= dev.primordia.core.voyage.PlanetRules.CHART_ALTITUDE && tickCount >= askAgain
@@ -437,7 +661,7 @@ public class ShipEntity extends LivingEntity {
             next[0] = next[0] * 0.8 + push[0];
             next[2] = next[2] * 0.8 + push[1];
         }
-        if (deep) next = Deep.steer(level(), position(), next, dev.primordia.core.galaxy.DeepRules.HULL);
+        if (deep) next = Deep.steer(level(), position(), next, dev.primordia.core.galaxy.DeepRules.gap(body.width()));
         setDeltaMovement(next[0], next[1], next[2]);
         move(MoverType.SELF, getDeltaMovement());
         if (horizontalCollision) setDeltaMovement(getDeltaMovement().multiply(0.3, 1, 0.3));
@@ -449,11 +673,44 @@ public class ShipEntity extends LivingEntity {
     public void tick() {
         lastYaw = getYRot();
         super.tick();
-        if (level().isClientSide) return;
+        for (ShipHitBox b : boxes) b.follow();
+        if (level().isClientSide) {
+            moveGear();
+            return;
+        }
+        if (unsettled) settle();
         float speed = (float) getDeltaMovement().length();
-        entityData.set(DATA_THRUST, getControllingPassenger() == null ? 0f : Math.min(1f, 0.25f + speed / (float) (Deep.is(level()) ? dev.primordia.core.galaxy.DeepRules.perTick(stats.speed()) : stats.perTick())));
+        entityData.set(DATA_THRUST, getControllingPassenger() == null ? 0f : Math.min(1f, 0.25f + speed / (float) fullSpeed(Deep.is(level()))));
         ShipTools.tick((ServerLevel) level(), this);
         if ((tickCount + getId()) % 20 == 0) onSecond((ServerLevel) level());
+    }
+
+    // ---- landing gear and ramp (client, looks only) -----------------------------------------------------------
+
+    /** Gear is up more than this many blocks over the ground. */
+    private static final double GEAR_UP = 6;
+    private static final float GEAR_SPEED = 0.05f;
+    private float gear, gearWas, ramp, rampWas;
+    private boolean high;
+
+    private void moveGear() {
+        if (tickCount % 5 == 1) high = Deep.is(level()) || !onGround() && level().clip(new net.minecraft.world.level.ClipContext(position().add(0, 0.5, 0), position().add(0, -GEAR_UP, 0),
+                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.ANY, this)).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+        boolean first = tickCount <= 1;
+        gearWas = gear;
+        rampWas = ramp;
+        gear = net.minecraft.util.Mth.approach(gear, high ? 1 : 0, first ? 1 : GEAR_SPEED);
+        ramp = net.minecraft.util.Mth.approach(ramp, onGround() ? 0 : 1, first ? 1 : GEAR_SPEED);
+    }
+
+    /** How far the gear is folded up, 0 to 1. */
+    public float gear(float partial) {
+        return net.minecraft.util.Mth.lerp(partial, gearWas, gear);
+    }
+
+    /** How far the ramp is up, 0 to 1. */
+    public float ramp(float partial) {
+        return net.minecraft.util.Mth.lerp(partial, rampWas, ramp);
     }
 
     /** Once a second, server side. A Corsair has its own. */

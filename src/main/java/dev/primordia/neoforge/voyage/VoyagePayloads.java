@@ -116,6 +116,34 @@ public final class VoyagePayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** Client → server: move a pip of power into a system ({@code PowerSystem}'s number) or out of it. The server checks the seat and the sum. */
+    public record ShiftPower(int system, boolean up) implements CustomPacketPayload {
+        public static final Type<ShiftPower> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_shift_power"));
+        public static final StreamCodec<ByteBuf, ShiftPower> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, ShiftPower::system, ByteBufCodecs.BOOL, ShiftPower::up, ShiftPower::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Client → server: take me aboard my ship on this pad, from the Shipyard. */
+    public record Board(net.minecraft.core.BlockPos pos) implements CustomPacketPayload {
+        public static final Type<Board> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_board"));
+        public static final StreamCodec<ByteBuf, Board> STREAM_CODEC = net.minecraft.core.BlockPos.STREAM_CODEC.map(Board::new, Board::pos);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Client → server: move me to the next free seat of the ship I sit in. */
+    public record NextSeat() implements CustomPacketPayload {
+        public static final Type<NextSeat> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_next_seat"));
+        public static final StreamCodec<ByteBuf, NextSeat> STREAM_CODEC = StreamCodec.unit(new NextSeat());
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     /** Server → client: a tool on your ship's belt was used and is ready again after this many ticks. */
     public record ToolUsed(String part, int cooldown) implements CustomPacketPayload {
         public static final Type<ToolUsed> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_tool_used"));

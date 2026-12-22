@@ -3268,7 +3268,7 @@ public final class TownGameTests {
             p.stopRiding();
             ship.teleportTo(pad.getX() + 30, pad.getY() + 20, pad.getZ());
             dev.primordia.neoforge.voyage.Voyage.forTestsUsePad(p, level, pad);
-            helper.assertTrue(ship.isAlive() && ship.blockPosition().distManhattan(pad) < 4, "Recalled to the pad");
+            helper.assertTrue(ship.isAlive() && ship.getX() == pad.getX() + 0.5 && ship.getZ() == pad.getZ() + 0.5 && ship.getY() > pad.getY(), "Recalled to the pad, or over what stands round it");
             int gen = ship.generation();
 
             // Wrecked: the cargo stays where it fell, and the pad makes it again for half.

@@ -216,6 +216,7 @@ public final class Jumps {
         ShipRecord r = rec.get().withFuel(rec.get().fuel() - cost).withBody(fresh.getUUID());
         fresh.setUp(r.design(), pilot.getUUID(), r.generation());
         fresh.setHealth(ship.getHealth());
+        fresh.sharePower(ship.power());
         for (int i = 0; i < ship.bay().getContainerSize(); i++) fresh.bay().setItem(i, ship.bay().removeItemNoUpdate(i));
         fresh.moveTo(at.x, at.y, at.z, yaw, 0);
         ship.ejectPassengers();
@@ -366,6 +367,7 @@ public final class Jumps {
             if (l == null) return true;
             if (l.getEntity(m.ship()) instanceof ShipEntity s && l.getEntity(m.rider()) instanceof Entity e && e.level() == l) {
                 e.startRiding(s, true);
+                s.takeSeat(e, m.seat());
                 e.resetFallDistance();
                 return true;
             }

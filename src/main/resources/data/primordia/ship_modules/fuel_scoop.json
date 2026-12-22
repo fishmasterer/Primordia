@@ -4,7 +4,6 @@
   "description": "Fly above the clouds and it gathers energy: 1 unit a minute.",
   "class": "A",
   "mass": 2,
-  "power": 1,
   "cost": {
     "minecraft:copper_ingot": 8,
     "minecraft:hopper": 1

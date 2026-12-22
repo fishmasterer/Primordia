@@ -22,7 +22,7 @@ public final class FlightCheck {
 
     /** What an issue is about. Errors come first, in the order the Shipyard shows them. */
     public enum Code {
-        MISSING(true), TOO_MANY(true), LOOSE(true), OUTSIDE(true), GEAR(true), ENERGY(true), LOCKED(true), UNKNOWN(true), BELT(true),
+        MISSING(true), TOO_MANY(true), CLASS(true), LOOSE(true), OUTSIDE(true), GEAR(true), ENERGY(true), LOCKED(true), UNKNOWN(true), BELT(true),
         POWER(false), SEATS(false), BLOCKED(false), SHIELD(false), CARGO(false);
 
         public final boolean error;
@@ -85,10 +85,22 @@ public final class FlightCheck {
             if (v != null && v.limit() > 0 && !v.kind().single && l.count(p.id()) > v.limit() && seen.add(p.id()))
                 out.add(new Issue(Code.TOO_MANY, (v.limit() == 1 ? "One " : v.limit() + " of the ") + v.name() + " a ship.", v.kind(), p));
         }
+        if (!l.of(ModuleKind.REACTOR).isEmpty()) {
+            seen.clear();
+            for (Placed p : l.modules()) {
+                ModuleVariant v = p.variant().orElse(null);
+                if (v == null || v.shipClass().compareTo(l.shipClass()) <= 0 || !seen.add(p.id())) continue;
+                if (now != null && now.shipClass() == l.shipClass() && l.count(p.id()) <= now.count(p.id())) continue;
+                out.add(new Issue(Code.CLASS, "The " + v.name() + " needs a class " + v.shipClass() + " reactor.", ModuleKind.REACTOR, p));
+            }
+        }
         List<Placed> loose = loose(l);
         if (!loose.isEmpty()) out.add(new Issue(Code.LOOSE, loose.size() == 1 ? "1 module isn't joined." : loose.size() + " modules aren't joined.", null, loose.get(0)));
-        l.modules().stream().filter(p -> !p.inBox()).findFirst().ifPresent(p ->
-                out.add(new Issue(Code.OUTSIDE, "A module is outside the build space.", null, p)));
+        ShipClass c = l.shipClass();
+        // What the ship had in this class already is let be, as with locks.
+        boolean same = now != null && now.shipClass() == c;
+        l.modules().stream().filter(p -> !c.holds(p.x(), p.y(), p.z()) && !(same && now.modules().contains(p))).findFirst().ifPresent(p ->
+                out.add(new Issue(Code.OUTSIDE, "Bigger than class " + c + " allows: " + c.wide + " wide, " + c.high + " high, " + c.length + " long.", null, p)));
         if (s.carry() < s.mass()) out.add(new Issue(Code.GEAR, "The landing gear carries " + s.carry() + " of " + s.mass() + " mass.", ModuleKind.GEAR,
                 l.of(ModuleKind.GEAR).stream().findFirst().orElse(null)));
         // Anti-grind rule: full cells always make the drive's longest hop (going home is free).

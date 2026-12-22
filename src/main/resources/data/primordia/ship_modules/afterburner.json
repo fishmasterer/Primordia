@@ -4,7 +4,6 @@
   "description": "+3 speed, -10 hull. One a ship.",
   "class": "A",
   "mass": 10,
-  "power": 1,
   "gives": {
     "thrust": 4,
     "hull": -10

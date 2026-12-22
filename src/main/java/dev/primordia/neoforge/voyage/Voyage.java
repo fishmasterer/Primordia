@@ -160,6 +160,10 @@ public final class Voyage {
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) e.accept(KILN_FIRE_ITEM.get());
         });
         // A ship body from an older generation (remade since) is a stale copy: it leaves its cargo and goes.
+        // The crew of a long ship sit well ahead of the box it moves as: its nose in a hill doesn't smother them.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) -> {
+            if (e.getSource().is(net.minecraft.world.damagesource.DamageTypes.IN_WALL) && e.getEntity().getVehicle() instanceof ShipEntity) e.setCanceled(true);
+        });
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
             if (!e.getLevel().isClientSide() && e.getEntity() instanceof ShipEntity s && e.getLevel() instanceof ServerLevel sl && stale(sl.getServer(), s)) {
                 s.spillBay();
@@ -191,6 +195,8 @@ public final class Voyage {
         ShipTools.payloads(r);
         r.playToServer(VoyagePayloads.Refit.TYPE, VoyagePayloads.Refit.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) refit(p, msg.pos(), msg.design()); }));
+        r.playToServer(VoyagePayloads.Board.TYPE, VoyagePayloads.Board.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) board(p, msg.pos()); }));
         r.playToServer(VoyagePayloads.AskChart.TYPE, VoyagePayloads.AskChart.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) Jumps.openChart(p); }));
         r.playToServer(VoyagePayloads.Jump.TYPE, VoyagePayloads.Jump.STREAM_CODEC,
@@ -345,6 +351,7 @@ public final class Voyage {
 
     /**
      * Using the pad: makes the player's ship if they have none (or it was wrecked), or calls the one they have back.
+     * With the ship on the pad it opens the Shipyard.
      * A recall is free; a first ship, a Dart, costs its modules ({@link ShipCost#of}), a wrecked one half of them.
      */
     static void usePad(ServerPlayer p, ServerLevel level, BlockPos pos) {
@@ -409,7 +416,11 @@ public final class Voyage {
     static final double PARK = dev.primordia.core.voyage.ColonyRules.PAD;
 
     static boolean parkedAt(ShipEntity ship, Level level, BlockPos pos) {
-        return ship.level() == level && ship.distanceToSqr(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5) <= PARK * PARK;
+        if (ship.level() != level) return false;
+        double dx = ship.getX() - pos.getX() - 0.5, dy = ship.getY() - pos.getY() - 1, dz = ship.getZ() - pos.getZ() - 0.5;
+        // One that had no room on the pad stands on the roof over it, and still counts.
+        if (dy > 0 && dy <= ShipEntity.LIFT + 1 && ship.getControllingPassenger() == null) dy = 0;
+        return dx * dx + dy * dy + dz * dz <= PARK * PARK;
     }
 
     /**
@@ -449,6 +460,18 @@ public final class Voyage {
                 .filter(o -> o.town().equals(t.get().id()) && o.has(dev.primordia.core.civ.TownBuilding.WORKSHOP)).isPresent();
     }
 
+    /** Whether a player stands near enough to a pad of theirs to use its Shipyard. */
+    private static boolean atPad(ServerPlayer p, BlockPos pos) {
+        return refitSpot(p, pos) && p.distanceToSqr(pos.getCenter()) <= (PARK + REACH) * (PARK + REACH);
+    }
+
+    /** The Shipyard's Board: takes the pilot up to their ship on this pad, however high it was lifted ({@link ShipEntity#settle}). */
+    public static void board(ServerPlayer p, BlockPos pos) {
+        if (!atPad(p, pos) || p.isPassenger() || p.isDeadOrDying()) return;
+        Data.get(p.server).ship(p.getUUID()).flatMap(r -> findBody(p.server, r)).filter(s -> parkedAt(s, p.level(), pos))
+                .ifPresentOrElse(s -> s.board(p), () -> Notify.bar(p, Notify.Tone.NOTE, "voyage.editor.not_parked"));
+    }
+
     /**
      * The Shipyard's Refit, checked again here: the ship must be on the pad, the layout must pass the flight check with
      * what the pilot has found, and everyone and everything aboard must still fit. What it costs or gives back is worked
@@ -459,7 +482,7 @@ public final class Voyage {
         Optional<ShipRecord> rec = d.ship(p.getUUID());
         Optional<ShipEntity> body = rec.flatMap(r -> findBody(p.server, r));
         Optional<ShipLayout> wanted = ShipLayout.decode(code);
-        if (rec.isEmpty() || wanted.isEmpty() || !refitSpot(p, pos) || p.distanceToSqr(pos.getCenter()) > (PARK + REACH) * (PARK + REACH)) return false;
+        if (rec.isEmpty() || wanted.isEmpty() || !atPad(p, pos)) return false;
         if (body.isEmpty() || !parkedAt(body.get(), p.level(), pos)) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.editor.not_parked");
             return false;
@@ -526,6 +549,7 @@ public final class Voyage {
         if (ship.level() == level) {
             ship.teleportTo(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
             ship.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            ship.settle();
             return;
         }
         Data d = Data.get(level.getServer());
@@ -534,6 +558,7 @@ public final class Voyage {
         ShipRecord r = d.ship(ship.owner()).orElseThrow().withBody(fresh.getUUID());
         fresh.setUp(r.design(), ship.owner(), r.generation());
         fresh.setHealth(Math.min(ship.getHealth(), fresh.getMaxHealth()));
+        fresh.sharePower(ship.power());
         for (int i = 0; i < ship.bay().getContainerSize(); i++) fresh.bay().setItem(i, ship.bay().removeItemNoUpdate(i));
         fresh.moveTo(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, ship.getYRot(), 0);
         ship.discard();
