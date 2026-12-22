@@ -255,13 +255,14 @@ public final class EmpireGameTests {
             for (EmpireJob f : favours) {
                 var open = Jobs.forTestsOpen(server, town.id(), id);
                 helper.assertTrue(open.size() == 1 && open.get(0).same(f), "One favour at a time, in order: " + open);
+                int pay = open.get(0).pay(); // as the empire's quirk scales it (empires with minds)
                 p.getInventory().clearContent();
                 helper.assertTrue(!Empires.act(p, place, "job", "0", false), "It isn't done yet: " + f.kind());
                 if (f.kind() == EmpireJob.Kind.CONTACT) Empires.act(p, EmpireLand.STAR + EmpireRealms.realms(server).get(f.target()).home(), "gift", "", false);
                 else give(p, Empires.item(Spice.byId(f.target()).orElseThrow()), f.need());
                 int m = meter(p, town, id), had = Money.balance(p);
                 helper.assertTrue(Empires.act(p, place, "job", "0", false), "Handed in: " + f);
-                helper.assertTrue(Money.balance(p) == had + f.pay() && p.getInventory().countItem(Items.EMERALD) == 0 && meter(p, town, id) == m + f.standing(), "Paid " + f.pay() + " and thought better of");
+                helper.assertTrue(Money.balance(p) == had + pay && p.getInventory().countItem(Items.EMERALD) == 0 && meter(p, town, id) == m + f.standing(), "Paid " + pay + " and thought better of");
                 if (f.kind() == EmpireJob.Kind.DELIVER) helper.assertTrue(p.getInventory().countItem(Empires.item(Spice.byId(f.target()).orElseThrow())) == 0, "The spice is handed over");
             }
             var open = Jobs.forTestsOpen(server, town.id(), id);

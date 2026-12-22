@@ -67,6 +67,8 @@ public final class Badges {
             sum("corsair_beaten", 1, 10, 40),
             sum("hulk_claimed", 1, 3, 10),
             sum("hulk_stripped", 1, 6, 20),
+            // Relics
+            once("relic_set", 1, 4, 10),
             // Every badge you hold at least one tier of
             once("all_round", 6, 12, 20));
 
