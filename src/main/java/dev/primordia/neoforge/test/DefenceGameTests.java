@@ -425,6 +425,7 @@ public final class DefenceGameTests {
         helper.assertTrue(Evade.step(p, 1, 0), "Wings sidestep in the air");
         wear(p, "primordia:warp_gland");
         p.setOnGround(true);
+        dev.primordia.neoforge.claim.Claims.toggleBypass(p); // a town founded by a test next door may own the ground it lands on
         Vec3 from = p.position();
         helper.assertTrue(Evade.step(p, 1, 0) && p.getX() > from.x + 1, "A Warp Gland blinks the way you move, from " + from + " to " + p.position());
         helper.succeed();
