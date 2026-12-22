@@ -172,6 +172,8 @@ public final class Voyage {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.planetPages(msg)));
         r.playToClient(VoyagePayloads.ShipEditor.TYPE, VoyagePayloads.ShipEditor.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.openEditor(msg)));
+        r.playToClient(dev.primordia.neoforge.worldgen.PlanetListed.TYPE, dev.primordia.neoforge.worldgen.PlanetListed.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.planetListed(msg)));
         r.playToServer(VoyagePayloads.Refit.TYPE, VoyagePayloads.Refit.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) refit(p, msg.pos(), msg.design()); }));
         r.playToServer(VoyagePayloads.AskChart.TYPE, VoyagePayloads.AskChart.STREAM_CODEC,
