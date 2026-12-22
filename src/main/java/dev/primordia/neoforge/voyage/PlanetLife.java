@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import dev.primordia.core.companion.ArenaRules;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.galaxy.PlanetRecipe;
+import dev.primordia.core.galaxy.Site;
 import dev.primordia.core.journal.PlanetPage;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.stage.StageRules;
@@ -211,6 +212,7 @@ public final class PlanetLife {
         Planet planet = here.get().getValue();
         first(p, id, planet, SurveyRules.LANDED); // opens the planet's page; the jump pays the landing (Jumps.firstLanding)
         Planet.Life life = planet.life();
+        if (p.level() instanceof PlanetLevel made) reach(p, made, id, planet);
         if (p.level() instanceof PlanetLevel made && life.hasApex()) {
             PlanetRecipe.Life own = made.recipe().life();
             if (Math.hypot(own.lairX() + 0.5 - p.getX(), own.lairZ() + 0.5 - p.getZ()) <= SurveyRules.WAKE_RANGE)
@@ -226,6 +228,23 @@ public final class PlanetLife {
         BlockPos at = built.orElseGet(() -> levelSpot(level, waymarkSpot(level, x, z), WAYMARK_RADIUS));
         wake(p, level, id, planet, at);
     }
+
+    /** A player at one of a generated planet's sites has found it: its journal line, what it tells, and its DNA. */
+    private static void reach(ServerPlayer p, PlanetLevel level, String id, Planet planet) {
+        List<Site> sites = level.recipe().sites();
+        int at = SurveyRules.siteAt(sites, p.getX(), p.getZ());
+        if (at < 0 || !first(p, id, planet, SurveyRules.SITE + at)) return;
+        Site site = sites.get(at);
+        Notify.Toast.of("planet_firsts").title("voyage.life.site." + site.kind().id())
+                .detail(Notify.text("voyage.life.site." + site.kind().id() + "." + (Math.floorMod(site.seed(), SITE_LINES) + 1))).icon(Voyage.SURVEY_LENS.get()).send(p);
+        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.REWARD_CHIME.get(), SoundSource.PLAYERS, 0.6f, 0.9f);
+        Set<String> firsts = firsts(p, id);
+        for (int i = 0; i < sites.size(); i++) if (!firsts.contains(SurveyRules.SITE + i)) return;
+        if (first(p, id, planet, SurveyRules.ALL_SITES)) Notify.event(p, "voyage", "voyage.life.all_sites", planet.name());
+    }
+
+    /** How many lines each kind of site has to tell. */
+    public static final int SITE_LINES = 3;
 
     /** Blocks from a Waymark to its standing stones, those built before the floor was a place to fight on, and the Kiln's floor. */
     private static final int WAYMARK_RADIUS = ArenaRules.RADIUS, OLD_WAYMARK_RADIUS = 7, FORGE_RADIUS = 11;
@@ -314,6 +333,22 @@ public final class PlanetLife {
         }
         Planet planet = here.get().getValue();
         Planet.Life life = planet.life();
+        // Crouching looks for sites; so does a lens with nothing left to say about what lives here.
+        if (p.level() instanceof PlanetLevel made) {
+            Set<String> firsts = firsts(p, here.get().getKey());
+            boolean read = life.isNone() || firsts.contains(SurveyRules.ALL_SPECIES) && (!life.hasApex() || firsts.contains(SurveyRules.APEX));
+            int next = SurveyRules.nextSite(made.recipe().sites(), firsts, p.getX(), p.getZ());
+            if (next >= 0 && (read || p.isShiftKeyDown())) {
+                Site site = made.recipe().sites().get(next);
+                double dx = site.x() + 0.5 - p.getX(), dz = site.z() + 0.5 - p.getZ();
+                Notify.bar(p, Notify.Tone.HINT, "voyage.life.lens.site", (int) Math.round(Math.hypot(dx, dz)), Notify.text("voyage.life.compass." + SurveyRules.compass(dx, dz)));
+                return;
+            }
+            if (p.isShiftKeyDown()) {
+                Notify.bar(p, Notify.Tone.NOTE, made.recipe().sites().isEmpty() ? "voyage.life.lens.no_sites" : "voyage.life.lens.sites_done", planet.name());
+                return;
+            }
+        }
         if (life.isNone()) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.life.lens.nothing", planet.name());
             return;
@@ -701,7 +736,7 @@ public final class PlanetLife {
             Planet planet = Planets.get(id).orElse(null);
             if (planet == null) continue;
             List<String[]> species = species(p.serverLevel(), planet).stream().map(g -> new String[]{g.id().toString(), g.name()}).toList();
-            out.add(SurveyRules.page(id, planet, species, d.firsts(p.getUUID(), id), Planets.cover(p, planet)));
+            out.add(SurveyRules.page(id, planet, species, RuntimePlanets.recipe(p.server, id).map(PlanetRecipe::sites).orElse(List.of()), d.firsts(p.getUUID(), id), Planets.cover(p, planet)));
         }
         return new PlanetPage(out, waymarks(p), kilnNeeds());
     }

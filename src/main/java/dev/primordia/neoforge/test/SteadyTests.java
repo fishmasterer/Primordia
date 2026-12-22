@@ -48,10 +48,44 @@ public final class SteadyTests {
     private static boolean seeded;
     private static long joined;
 
+    /** A tick this long is stuck, not slow. */
+    private static final long STUCK_SECONDS = 120;
+    private static volatile long ticked;
+
+    /**
+     * A test's own limit is counted in ticks, so it can't end a run whose server thread is stuck: that one sits silent
+     * until CI kills it. This says what every thread was waiting for, once for each time it gets stuck.
+     */
+    private static void watch() {
+        Thread watch = new Thread(() -> {
+            long told = 0;
+            while (true) {
+                try {
+                    Thread.sleep(5000);
+                } catch (InterruptedException e) {
+                    return;
+                }
+                long last = ticked;
+                if (last == told || System.nanoTime() - last < TimeUnit.SECONDS.toNanos(STUCK_SECONDS)) continue;
+                told = last;
+                StringBuilder out = new StringBuilder();
+                Thread.getAllStackTraces().forEach((thread, stack) -> {
+                    out.append("\n").append(thread.getName()).append(" (").append(thread.getState()).append(")");
+                    for (StackTraceElement at : stack) out.append("\n    at ").append(at);
+                });
+                LOG.error("Game tests: no tick for {} seconds. Every thread: {}", STUCK_SECONDS, out);
+            }
+        }, "Game test watch");
+        watch.setDaemon(true);
+        watch.start();
+    }
+
     @SubscribeEvent
     static void beforeTick(ServerTickEvent.Pre e) {
         if (!(e.getServer() instanceof GameTestServer server)) return;
+        ticked = System.nanoTime();
         if (!seeded) {
+            watch();
             seeded = true;
             // In a world left from an earlier run the clock has moved on, so the arenas go elsewhere, not onto the old ones.
             long seed = SEED + server.overworld().getGameTime();

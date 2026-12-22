@@ -103,6 +103,11 @@ public final class Render {
             List<int[]> airs = new ArrayList<>(List.of(new int[]{Integer.decode(p[5]), Integer.decode(p[6])}));
             if (p.length > 9) for (String region : p[9].split(";")) airs.add(new int[]{Integer.decode(region.split("=")[1]), Integer.decode(region.split("=")[2])});
             Render r = new Render(samples, p[0], airs);
+            if (p.length > 10) { // a site: only that
+                String[] site = p[10].split("=");
+                ImageIO.write(r.ofSite(site[0], Integer.parseInt(site[1]), Integer.parseInt(site[2]), Integer.parseInt(site[3])), "jpg", out.resolve(p[0] + "-" + site[0] + ".jpg").toFile());
+                continue;
+            }
             for (int region = 0; region < airs.size(); region++) {
                 BufferedImage from = r.fromRegion(region);
                 if (from != null) ImageIO.write(from, "jpg", out.resolve(p[0] + "-region" + region + ".jpg").toFile());
@@ -110,6 +115,7 @@ public final class Render {
             ImageIO.write(r.fromThePad(), "jpg", land);
             ImageIO.write(r.fromTheAir(), "jpg", air);
         }
+        if (planets.stream().allMatch(p -> p.length > 10)) return;
         sheet(planets, out, "land");
         sheet(planets, out, "air");
         regions(planets, out);
@@ -286,7 +292,7 @@ public final class Render {
                     hit.colour = colour;
                     hit.axis = k == PLANT ? 1 : axis;
                     hit.sign = k == PLANT ? 1 : axis == 0 ? -sx : axis == 1 ? -sy : -sz;
-                    hit.glow = names[b].equals("lava") || names[b].equals("shroomlight") ? 1.1 : names[b].equals("magma_block") ? 0.8 : 0;
+                    hit.glow = names[b].equals("lava") || names[b].equals("shroomlight") || names[b].endsWith("froglight") || names[b].equals("sea_lantern") ? 1.1 : names[b].equals("magma_block") ? 0.8 : 0;
                     hit.x = x;
                     hit.y = y;
                     hit.z = z;
@@ -363,6 +369,32 @@ public final class Render {
             }
         }
         return picture(cx, cy, cz, turn, Math.toRadians(-4), 190);
+    }
+
+    /** A site, from a little above it: from its front (a skeleton's head, or else its door), and where least stands in the way. */
+    private BufferedImage ofSite(String what, int x, int z, int turns) {
+        double best = -1e9, bx = 0, by = 0, bz = 0, turn = 0, foot, far = what.equals("tower") ? 36 : what.equals("bones") || what.equals("wreck") ? 33 : 25, front = turns * Math.PI / 2 + (what.equals("bones") ? Math.PI : 0), aim = what.equals("tower") ? 12 : what.equals("vault") ? 0 : 4;
+        List<Integer> round = new ArrayList<>();
+        for (int i = -24; i <= 24; i += 6) for (int j = -24; j <= 24; j += 6) if (Math.hypot(i, j) > 14) round.add(top(x + i, z + j));
+        round.sort(null);
+        foot = round.get(round.size() / 2);
+        for (int q = 0; q < 24; q++) {
+            double w = q * Math.PI / 12, cx = x + .5 - Math.cos(w) * far, cz = z + .5 - Math.sin(w) * far, cy = Math.max(top((int) cx, (int) cz) + 3, foot + (what.equals("tower") ? 12 : 13)), seen = 0;
+            for (int i = -14; i <= 14; i += 4) for (int j = -14; j <= 14; j += 4) {
+                double dx = x + i - cx, dy = top(x + i, z + j) + 1.5 - cy, dz = z + j - cz, length = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                if (!cast(cx, cy, cz, dx / length, dy / length, dz / length, length - 1, null)) seen++;
+            }
+            double off = Math.abs(Math.IEEEremainder(w + Math.PI - front, 2 * Math.PI)); // half to one side shows more than straight on
+            seen -= Math.abs(off - .6) * 16;
+            if (seen > best) {
+                best = seen;
+                bx = cx;
+                by = cy;
+                bz = cz;
+                turn = w;
+            }
+        }
+        return picture(bx, by, bz, turn, Math.atan2(foot + aim - by, far), 190);
     }
 
     /** From over one corner, looking down across all of it. */
