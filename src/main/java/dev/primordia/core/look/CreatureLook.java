@@ -304,6 +304,11 @@ public final class CreatureLook {
 
     public boolean glows() { return anyGlow || anyGlowParts; }
 
+    /** A spine that starts thinner than this has no tail: an ape's or an upright walker's. */
+    public static final double NO_TAIL = 0.02;
+
+    private boolean tailless() { return genome.segments().get(0).radius() < NO_TAIL; }
+
     public Piece piece(Kind k) {
         for (Piece p : pieces) if (p.kind == k) return p;
         throw new IllegalStateException(k.name());
@@ -339,7 +344,7 @@ public final class CreatureLook {
 
         // Spine pieces follow the posed spine.
         for (Piece p : pieces) {
-            if (p.s0 < 0 || p.kind == Kind.HEAD || p.kind == Kind.NECK) continue;
+            if (p.s0 < 0 || p.kind == Kind.HEAD || p.kind == Kind.NECK || p.kind == Kind.TAIL1 && tailless()) continue;
             Vec3 a = spine.pointAt(p.s0), b = spine.pointAt(p.s1);
             int dropPx = p.kind == Kind.HIPS ? 0 : 0;
             spineBox(out, p, a, b, dropPx);
@@ -378,7 +383,7 @@ public final class CreatureLook {
             Vec3 d = BodyMesher.rotate(dir, side, -tilt * follow);   // tip up
             d = BodyMesher.rotate(d, Vec3.UP, (wag + 0.6 * bend) * follow).normalize();
             Vec3 end = joint.add(d.scale(p.d * PX));
-            spineBox(out, p, end, joint, 0);
+            if (!tailless()) spineBox(out, p, end, joint, 0);
             joint = end.sub(d.scale(PX));
             dir = d;
             tailEnd = end;
@@ -779,7 +784,10 @@ public final class CreatureLook {
     /** An eye in the head's front face, grown or shrunk by the part's size (quarter steps keep texels even). */
     private void eye(List<OrientedBox> out, PartArt art, Frame head, Vec3 x, Vec3 y, Vec3 z, double ex, double ey, int headD,
                      double du, double dv, double scale) {
-        Frame socket = new Frame(head.at(ex, ey, -headD / 2.0), x, y, z);
+        // Painted eyes lie on the face: seen from the side, a whole pixel of air behind them shows.
+        double sunk = art.geo().bone("eye").filter(b -> !b.cubes().isEmpty() && b.cubes().get(0).size().z() <= 1).isPresent()
+                && art.geo().bone("socket").filter(b -> !b.cubes().isEmpty()).isEmpty() ? LocomotionLook.size(scale) - 0.25 : 0;
+        Frame socket = new Frame(head.at(ex, ey, -headD / 2.0 + sunk), x, y, z);
         pose(out, art, socket, Map.of(), du, dv, 0, b -> true, ONE.scale(LocomotionLook.size(scale)));
     }
 

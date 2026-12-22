@@ -1,0 +1,18 @@
+{
+  "model": "primordia:parts/back_crystals",
+  "slot": "body",
+  "socket": "surface",
+  "complexity": 9,
+  "cost": 70,
+  "reach": 0.45,
+  "stats": {
+    "defence": 3
+  },
+  "display": {
+    "type": "primordia:flare",
+    "power": 2
+  },
+  "unlock": {
+    "type": "alien"
+  }
+}

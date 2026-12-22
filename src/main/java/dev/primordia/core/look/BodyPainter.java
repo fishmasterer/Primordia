@@ -55,8 +55,8 @@ final class BodyPainter {
                     }
 
                     atlas.set(px, py, 0xFF000000 | rgb);
-                    if (pattern.equals("glow_spots")) {
-                        int a = glowSpot(t, p, face, seed, total);
+                    if (pattern.equals("glow_spots") || pattern.equals("veins")) {
+                        int a = pattern.equals("veins") ? vein(t, p.kind() == CreatureLook.Kind.HEAD ? 5 : face, seed) : glowSpot(t, p, face, seed, total);
                         if (a > 0) {
                             int c = Ramp.glow(rgbOf(ramps, DETAIL));
                             int r = ((c >> 16) & 255) * a / 255, g = ((c >> 8) & 255) * a / 255, b = (c & 255) * a / 255;
@@ -129,7 +129,7 @@ final class BodyPainter {
         if (belly) {
             return switch (hide) {
                 case FUR -> 0;
-                case SCALES, PLATES -> Math.floorMod(a, 3) == 0 ? 0.5 : 0; // cross scutes
+                case SCALES, PLATES, FACETS -> Math.floorMod(a, 3) == 0 ? 0.5 : 0; // cross scutes
                 case SMOOTH -> Math.floorMod(a, 5) == 0 && Quirks.hash(seed, 32, a, 0) < 0.6 ? 0.5 : 0; // skin folds
             };
         }
@@ -156,6 +156,13 @@ final class BodyPainter {
                 if (h < 0.3 && dr == 1 && da >= 1 && da <= 3) return 0.5; // a short wrinkle
                 if (h > 0.8 && dr == 0 && da == 4) return -0.5; // a pale fleck
                 return 0;
+            }
+            case FACETS -> {
+                // Leaning panes, each lit or in shade as one, with a bright edge where two meet.
+                int lean = a + r, cell = Math.floorDiv(lean, 5), row = Math.floorDiv(a - r, 6);
+                if (Math.floorMod(lean, 5) == 0) return -1;
+                double h = Quirks.hash(seed, 36, cell, row);
+                return h < 0.35 ? -0.5 : h > 0.65 ? 0.5 : 0;
             }
             default -> { // plates on the back and upper flanks, scales below
                 boolean upper = face == 3 || (side && y < fh * 0.4);
@@ -285,6 +292,9 @@ final class BodyPainter {
                 int ca = (int) Math.floor(t.along() / 3), cr = (int) Math.floor(t.around() / 3);
                 if (Quirks.hash(seed, 10, ca, cr) > 0.62) return ACCENT;
             }
+            case "veins" -> {
+                if (vein(t, p.kind() == CreatureLook.Kind.HEAD ? 5 : 0, seed) > 200) return DETAIL;
+            }
             case "banded_tail" -> {
                 boolean tail = p.kind() == CreatureLook.Kind.TAIL1 || p.kind() == CreatureLook.Kind.TAIL2 || p.kind() == CreatureLook.Kind.TAIL3;
                 if (tail && ((int) Math.floor(t.along()) % 5) < 2) return DETAIL;
@@ -292,6 +302,20 @@ final class BodyPainter {
             default -> { }
         }
         return channel;
+    }
+
+    /** Veins: two lines that wander the length of each flank, with short forks off them. Only creatures of other stars have them. */
+    static int vein(Texel t, int face, long seed) {
+        if (face == 2 || face == 4 || face == 5) return 0;
+        double a = Math.floor(t.along()), r = Math.floor(t.around());
+        for (int k = 0; k < 2; k++) {
+            double line = Math.floor(4 + 7 * k + 1.6 * Math.sin(a * 0.55 + 6.28 * Quirks.hash(seed, 37, k, 0)));
+            if (r == line) return 255;
+            int fork = Math.floorDiv((int) a, 5), at = Math.floorMod((int) a, 5);
+            double out = Quirks.hash(seed, 38, fork, k) < 0.5 ? line - r : r - line;
+            if (at == 2 && out > 0 && out <= 2) return 160;
+        }
+        return 0;
     }
 
     /** Glow spots: 2x2 dots along the flanks with a faint ring, 3 to 12 per side. */

@@ -1,0 +1,19 @@
+{
+  "model": "primordia:parts/leg_flatfoot",
+  "slot": "leg",
+  "socket": "side",
+  "complexity": 8,
+  "cost": 60,
+  "reach": 0.7,
+  "stats": {
+    "speed": 0.02,
+    "health": 2
+  },
+  "display": {
+    "type": "primordia:dance",
+    "power": 2
+  },
+  "unlock": {
+    "type": "alien"
+  }
+}

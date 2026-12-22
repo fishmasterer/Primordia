@@ -486,7 +486,7 @@ public final class RuntimePlanetGameTests {
                 String who = r.kind() + ", " + n + ", " + g.name();
                 var body = dev.primordia.core.part.StatCalculator.profile(g, parts);
                 helper.assertTrue(g.equals(WildSpawns.designForNative(r, n)) && ids.add(g.id().toString()), "One of a kind, and always the same: " + who);
-                helper.assertTrue(dev.primordia.core.wild.WildDesigns.valid(g, parts), "Sound: " + who);
+                helper.assertTrue(dev.primordia.core.wild.WildDesigns.sound(g, parts), "Sound: " + who);
                 var without = dev.primordia.core.wild.PlanetNatives.design(r, n, parts.all().values().stream().filter(d -> !d.id().startsWith("primordia:" + r.life().family())).toList(), parts);
                 helper.assertTrue(without.id().equals(g.id()) && without.name().equals(g.name()), "The same species whatever becomes of its family's parts: " + who);
                 g.parts().forEach(p -> worn.add(p.partId()));
@@ -509,6 +509,9 @@ public final class RuntimePlanetGameTests {
         for (PlanetFamily f : PlanetFamily.values()) if (f == PlanetFamily.MYCEL || f == PlanetFamily.MAMMOTH)
             helper.assertTrue(worn.stream().anyMatch(p -> p.startsWith("primordia:" + f.id)), "The " + f.id + " family is worn");
         helper.assertTrue(worn.size() > 60, "They wear many parts: " + worn.size());
+        var alien = parts.all().values().stream().filter(d -> d.unlock().type() == dev.primordia.core.progress.UnlockRule.Type.ALIEN).map(d -> d.id()).toList();
+        helper.assertTrue(alien.size() > 15 && worn.containsAll(alien), "Every alien part is worn by something: " + alien.stream().filter(a -> !worn.contains(a)).toList());
+        for (var d : parts.all().values()) if (dev.primordia.core.wild.PlayerDesigns.wildPart(d)) helper.assertTrue(!alien.contains(d.id()), "Not on the home planet: " + d.id());
         helper.succeed();
     }
 

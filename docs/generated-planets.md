@@ -51,8 +51,14 @@ herds and a hunter that comes in twos and threes and lives off it; a sea has a s
 two plant eaters. The recipe's life keeps the regions that have creatures as `homes`, and the biome a creature spawns in says
 which region it is, so nothing turns up outside its home. A region under 4% of the planet shares the first home's creatures.
 
-- **Parts.** Legs and mouths are dealt from the parts any wild creature may have, so neighbours don't share them. Each
-  species also wears something of the planet's family: its leg, mouth, detail or body piece.
+- **Bodies.** Most are an `AlienBody`: upright walkers and ganglers, apes and monkeys, centaurs, crabs, harvesters and
+  rearers, none of which live on the home planet. They are sound but may be larger than a player's creature
+  (`WildDesigns.sound`). Never add one to `BodyPlan.ALL`: that list deals out the home planet's species.
+- **Parts.** Each planet's life is made of one stuff (`Stuff`): beast, soft, crystal or leaf. About two parts in three come
+  from it, and the rest from any. Legs and mouths are dealt so neighbours don't share them. Each species also wears
+  something of the planet's family: its leg, mouth, detail or body piece.
+- **Alien parts** (`tools/art/redesign/alien.py`) have the unlock type `alien`: no fossil, chest or home creature has them.
+  Befriending or hunting a creature that wears one teaches it, and the journal leaves it out until then.
 - **Colour.** A plant eater takes the colour of its region's ground, a shade off. A hunter is dark, in the hue of the rock,
   the ground or the haze, and marked in the planet's signal colour, the opposite of its sky. `GroundTints` holds the blocks'
   colours: add a block there when you add it to a look (a test fails if you forget).

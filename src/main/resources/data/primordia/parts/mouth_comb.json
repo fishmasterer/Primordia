@@ -1,0 +1,16 @@
+{
+  "model": "primordia:parts/mouth_comb",
+  "slot": "mouth",
+  "socket": "spine_end",
+  "complexity": 6,
+  "cost": 45,
+  "reach": 0.2,
+  "stats": {
+    "health": 3,
+    "defence": 1
+  },
+  "diet": "herbivore",
+  "unlock": {
+    "type": "alien"
+  }
+}

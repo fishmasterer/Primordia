@@ -1,0 +1,18 @@
+{
+  "model": "primordia:parts/head_mane",
+  "slot": "detail",
+  "socket": "surface",
+  "complexity": 4,
+  "cost": 35,
+  "reach": 0.2,
+  "stats": {
+    "defence": 1
+  },
+  "display": {
+    "type": "primordia:flare",
+    "power": 2
+  },
+  "unlock": {
+    "type": "alien"
+  }
+}

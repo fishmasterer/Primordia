@@ -1,0 +1,18 @@
+{
+  "model": "primordia:parts/back_fronds",
+  "slot": "body",
+  "socket": "surface",
+  "complexity": 5,
+  "cost": 50,
+  "reach": 0.4,
+  "stats": {
+    "health": 4
+  },
+  "display": {
+    "type": "primordia:flare",
+    "power": 2
+  },
+  "unlock": {
+    "type": "alien"
+  }
+}

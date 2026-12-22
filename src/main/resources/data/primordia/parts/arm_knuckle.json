@@ -1,0 +1,18 @@
+{
+  "model": "primordia:parts/arm_knuckle",
+  "slot": "arm",
+  "socket": "side",
+  "complexity": 11,
+  "cost": 80,
+  "reach": 0.75,
+  "stats": {
+    "attack": 3,
+    "health": 2
+  },
+  "moves": [
+    "primordia:double_swipe"
+  ],
+  "unlock": {
+    "type": "alien"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "model": "primordia:parts/back_sacs",
+  "slot": "body",
+  "socket": "surface",
+  "complexity": 6,
+  "cost": 55,
+  "reach": 0.4,
+  "stats": {
+    "health": 2,
+    "jump": 0.05
+  },
+  "unlock": {
+    "type": "alien"
+  }
+}

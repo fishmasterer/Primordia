@@ -1,0 +1,17 @@
+{
+  "model": "primordia:parts/eyes_almond",
+  "slot": "eyes",
+  "socket": "surface",
+  "complexity": 4,
+  "cost": 40,
+  "reach": 0.1,
+  "stats": {
+    "perception": 4
+  },
+  "abilities": [
+    "primordia:night_eyes"
+  ],
+  "unlock": {
+    "type": "alien"
+  }
+}

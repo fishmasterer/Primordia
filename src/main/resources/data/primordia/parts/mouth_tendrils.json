@@ -1,0 +1,19 @@
+{
+  "model": "primordia:parts/mouth_tendrils",
+  "slot": "mouth",
+  "socket": "spine_end",
+  "complexity": 10,
+  "cost": 85,
+  "reach": 0.3,
+  "stats": {
+    "attack": 3,
+    "perception": 2
+  },
+  "abilities": [
+    "primordia:bite"
+  ],
+  "diet": "carnivore",
+  "unlock": {
+    "type": "alien"
+  }
+}
