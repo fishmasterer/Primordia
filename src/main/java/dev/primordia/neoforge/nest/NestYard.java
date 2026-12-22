@@ -90,6 +90,9 @@ public final class NestYard {
     boolean followed, newLead;
     /** Fed working days at each role since residents were last loaded here: theirs to keep once they are ({@code NestJobs}). */
     final Map<UUID, Map<String, Integer>> served = new LinkedHashMap<>();
+    /** Teammates who have stood at this Nest, so they may travel to it, and whether its owner closed it to them ({@code NestTravels}). */
+    final Set<UUID> visitors = new HashSet<>();
+    boolean closed;
     /** The dawn pay changed the food while the Nest wasn't loaded: the ledger's number holds until it is. */
     boolean owed;
 
@@ -176,6 +179,10 @@ public final class NestYard {
         served.forEach((id, m) -> days.put(id.toString(), counts(m)));
         if (!days.isEmpty()) t.put("Served", days);
         if (!raidMorning.isEmpty()) t.putString("RaidMorning", raidMorning);
+        ListTag been = new ListTag();
+        for (UUID id : visitors) been.add(NbtUtils.createUUID(id));
+        if (!been.isEmpty()) t.put("Visitors", been);
+        if (closed) t.putBoolean("Closed", true);
         return t;
     }
 
@@ -213,6 +220,8 @@ public final class NestYard {
         CompoundTag days = t.getCompound("Served");
         for (String id : days.getAllKeys()) y.served.put(UUID.fromString(id), counts(days.getCompound(id)));
         y.raidMorning = t.getString("RaidMorning");
+        for (Tag id : t.getList("Visitors", Tag.TAG_INT_ARRAY)) y.visitors.add(NbtUtils.loadUUID(id));
+        y.closed = t.getBoolean("Closed");
         return y;
     }
 

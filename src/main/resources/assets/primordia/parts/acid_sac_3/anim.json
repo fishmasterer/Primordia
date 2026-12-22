@@ -1,0 +1,40 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.primordia.acid_sac_3.idle": {
+   "animation_length": 3.0,
+   "bones": {
+    "sac": {
+     "rotation": {
+      "0.00": [
+       0,
+       0,
+       0
+      ],
+      "0.75": [
+       2,
+       0,
+       1.5
+      ],
+      "1.50": [
+       0,
+       0,
+       0
+      ],
+      "2.25": [
+       -2,
+       0,
+       -1.5
+      ],
+      "3.00": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   },
+   "loop": true
+  }
+ }
+}

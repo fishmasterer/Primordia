@@ -131,6 +131,11 @@ public final class Raids {
         return active.get().get(owner);
     }
 
+    /** Whether a raid is coming to, or at, the Nest at {@code nest}. */
+    public static boolean at(net.minecraft.core.GlobalPos nest) {
+        return active.get().values().stream().anyMatch(r -> r.outcome == null && r.nest.equals(nest.pos()) && r.dim.equals(nest.dimension()));
+    }
+
     /** Once a night, near their Nest, a player may be raided. */
     static void nightlyRoll(ServerPlayer p) {
         if (!dev.primordia.neoforge.stage.Stages.allows(p, dev.primordia.core.stage.StageRules.Feature.NEST_RAIDS) || active.get().containsKey(p.getUUID())) return;
@@ -232,7 +237,7 @@ public final class Raids {
                 end(server, r, Outcome.FOOD_TAKEN, nest);
                 return;
             }
-            role(c, RaidRoles.role(i, c.has(dev.primordia.core.companion.Abilities.SPIT_GLAND)), centre, now);
+            role(c, RaidRoles.role(i, dev.primordia.core.companion.Shot.isRanged(c.abilities())), centre, now);
         }
         if (now % 40 < 10) rallyAllies(level, owner, centre, alive);
     }

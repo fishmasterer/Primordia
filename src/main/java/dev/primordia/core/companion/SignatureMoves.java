@@ -21,7 +21,9 @@ public final class SignatureMoves {
         SPIT(Kind.SPIT, "Spit", "slows its target"),
         ROAR(Kind.ROAR, "Roar", "fills a big creature's stagger bar and scatters small ones"),
         MAUL(Kind.MAUL, "Maul", "bites for 1.5x on an open or soft target"),
-        NIP(Kind.NIP, "Nip", "nips, a light bite that pulls its target's attention for 2 s");
+        NIP(Kind.NIP, "Nip", "nips, a light bite that pulls its target's attention for 2 s"),
+        QUILL_FAN(Kind.QUILL_FAN, "Quill fan", "looses three quills, and up close all of them land"),
+        ACID_LOB(Kind.ACID_LOB, "Acid lob", "lobs acid that leaves a burning pool");
 
         public final Kind kind;
         public final String displayName, effect;
@@ -31,6 +33,9 @@ public final class SignatureMoves {
             this.displayName = displayName;
             this.effect = effect;
         }
+
+        /** A shot recharges on its own time and is fired by the body's own choice of moves, not on the signature's clock. */
+        public boolean isShot() { return Shot.isShot(kind); }
 
         public static Signature of(int ordinal) {
             Signature[] all = values();
@@ -59,7 +64,8 @@ public final class SignatureMoves {
         if (body.has(Kind.CHARGE)) return Signature.CHARGE;
         if (body.has(Kind.TAIL_SLAM)) return Signature.TAIL_SLAM;
         if (body.sides().front() || body.sides().rear()) return Signature.STAND_GUARD;
-        if (body.abilities().contains(Abilities.SPIT_GLAND)) return Signature.SPIT;
+        var shot = Shot.of(body.abilities()).orElse(null);
+        if (shot != null) return switch (shot) { case SPIT -> Signature.SPIT; case QUILLS -> Signature.QUILL_FAN; case ACID -> Signature.ACID_LOB; };
         if (body.abilities().contains(Abilities.INTIMIDATE)) return Signature.ROAR;
         if (body.abilities().contains(Abilities.BITE) || body.has(Kind.DOUBLE_SWIPE) || body.has(Kind.CRUNCH)) return Signature.MAUL;
         return Signature.NIP;
@@ -70,7 +76,9 @@ public final class SignatureMoves {
         double gap = distance - selfRadius - targetRadius;
         return switch (s) {
             case CHARGE -> distance >= CHARGE_MIN && distance <= CHARGE_MAX;
-            case SPIT -> distance >= CreatureTactics.SPIT_MIN && distance <= CreatureTactics.SPIT_MAX;
+            case SPIT -> distance >= CreatureTactics.SPIT_MIN && distance <= Shot.SPIT.range;
+            case QUILL_FAN -> distance >= CreatureTactics.SPIT_MIN && distance <= Shot.QUILLS.range;
+            case ACID_LOB -> distance >= CreatureTactics.SPIT_MIN && distance <= Shot.ACID.range;
             case ROAR -> gap <= CreatureTactics.ROAR_RANGE;
             case STAND_GUARD -> gap <= 6;
             case TAIL_SLAM -> gap <= MoveRules.shape(Kind.TAIL_SLAM).reach();

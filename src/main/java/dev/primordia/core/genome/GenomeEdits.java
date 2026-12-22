@@ -35,6 +35,8 @@ public final class GenomeEdits {
             Map.entry("chin_barbels", new double[]{0.9, 180, 0, 0}),
             Map.entry("spikes_back", new double[]{0.5, 0, 0, 0}),
             Map.entry("detail_quills", new double[]{0.6, 0, 0, 0}),
+            Map.entry("quill_back", new double[]{0.55, 0, 0, 0}),
+            Map.entry("acid_sac", new double[]{0.62, 0, 0, 0}),
             Map.entry("body_plates", new double[]{0.5, 0, 0, 0}),
             Map.entry("back_ridge", new double[]{0.5, 34, 1, 0}),
             Map.entry("shoulder_spurs", new double[]{0.66, 68, 1, 0}),
@@ -54,6 +56,24 @@ public final class GenomeEdits {
             Map.entry("torso_segments", new double[]{0.3, 0, 0, 0}),
             Map.entry("torso_ruff", new double[]{0.74, 0, 0, 0}),
             Map.entry("torso_belly", new double[]{0.45, 180, 0, 0}));
+
+    /** Whether part {@code i} is ranged but another ranged part before it is the body's shot ({@code Shot.live}). */
+    public static boolean shotWaits(Genome g, int i, dev.primordia.core.part.PartLookup parts) {
+        if (!ranged(g, i, parts)) return false;
+        for (int k = 0; k < i; k++) if (ranged(g, k, parts) && !g.parts().get(k).partId().equals(g.parts().get(i).partId())) return true;
+        return false;
+    }
+
+    private static boolean ranged(Genome g, int i, dev.primordia.core.part.PartLookup parts) {
+        return parts.get(g.parts().get(i).partId()).map(d -> dev.primordia.core.companion.Shot.isRanged(d.abilities())).orElse(false);
+    }
+
+    /** The same body with part {@code i} first in the list, which makes a ranged part its shot. */
+    public static Genome toFront(Genome g, int i) {
+        List<PartPlacement> parts = new ArrayList<>(g.parts());
+        parts.add(0, parts.remove(i));
+        return g.withParts(parts);
+    }
 
     /** Where a freshly added part goes, by slot: legs mirrored at the sides, mouth at the head, and so on. */
     public static PartPlacement defaultPlacement(PartDefinition def, Genome g) {
