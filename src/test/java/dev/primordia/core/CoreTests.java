@@ -907,7 +907,7 @@ public final class CoreTests {
         check("a stalk that can't close in ends",
                 !dev.primordia.core.companion.CreatureTactics.stalks(sneak, true, 10, false, false, dev.primordia.core.companion.CreatureTactics.STALK_MAX_TICKS));
         check("wild spit has a tell", dev.primordia.core.companion.CreatureTactics.needsTell(dev.primordia.core.companion.CreatureTactics.Move.SPIT, false));
-        check("pack spit has none", !dev.primordia.core.companion.CreatureTactics.needsTell(dev.primordia.core.companion.CreatureTactics.Move.SPIT, true));
+        check("and so has the pack's: every shot is told", dev.primordia.core.companion.CreatureTactics.needsTell(dev.primordia.core.companion.CreatureTactics.Move.SPIT, true));
         check("spit recharge matches the player's", dev.primordia.core.companion.CreatureTactics.cooldown(dev.primordia.core.companion.CreatureTactics.Move.SPIT) == 80);
     }
 
@@ -3191,7 +3191,8 @@ public final class CoreTests {
                 dev.primordia.core.companion.Abilities.LAVA_WALK, dev.primordia.core.companion.Abilities.SOUL_HOWL,
                 dev.primordia.core.companion.Abilities.SLAG, dev.primordia.core.companion.Abilities.THERMAL,
                 dev.primordia.core.companion.Abilities.SEALED, dev.primordia.core.companion.Abilities.DEEP_BODY,
-                dev.primordia.core.companion.Abilities.INSULATED);
+                dev.primordia.core.companion.Abilities.INSULATED,
+                dev.primordia.core.companion.Shot.QUILLS.ability, dev.primordia.core.companion.Shot.ACID.ability);
         boolean allKnown = true;
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/parts"))) {
             for (var f : files.toList()) {

@@ -733,7 +733,7 @@ public final class NestWorkGameTests {
         });
     }
 
-    /** The Healer's field skill: nothing in a fight, one pulse a pack, never itself or a downed one. */
+    /** The Healer's field skill: only those who fell back, also while the others fight, one pulse a pack, never itself or a downed one. */
     @GameTest(template = "floor", batch = "nestfield_heal")
     public static void fieldHealerMendsAtRest(GameTestHelper helper) {
         nest(helper, 1);
@@ -742,13 +742,27 @@ public final class NestWorkGameTests {
         var pack = java.util.List.of(a, b, hurt);
         hurt.setHealth(2);
         a.setHealth(5);
-        PackSkills.readyForTest(p, pack, dev.primordia.core.companion.FieldSkills.CALM_TICKS - 1);
+        PackSkills.readyForTest(p, pack, dev.primordia.core.companion.FieldSkills.REST_TICKS - 1);
         PackSkills.tick(p);
-        helper.assertTrue(hurt.getHealth() == 2, "Nothing so soon after a fight");
-        PackSkills.readyForTest(p, pack, dev.primordia.core.companion.FieldSkills.CALM_TICKS);
+        helper.assertTrue(hurt.getHealth() == 2, "Nothing so soon after a blow");
+        PackSkills.readyForTest(p, pack, dev.primordia.core.companion.FieldSkills.REST_TICKS);
         PackSkills.tick(p);
         PackSkills.tick(p);
         helper.assertTrue(hurt.getHealth() == 3 && a.getHealth() == 5, "One pulse for the most hurt, two Healers or not: " + hurt.getHealth() + " " + a.getHealth());
+        var zombie = helper.spawn(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+        zombie.setNoAi(true);
+        hurt.setTarget(zombie);
+        a.setHealth(a.getMaxHealth());
+        PackSkills.readyForTest(p, pack, 1000);
+        PackSkills.tick(p);
+        helper.assertTrue(hurt.getHealth() == 3, "Not one still fighting");
+        hurt.setTarget(null);
+        b.setTarget(zombie);
+        b.hurt(helper.getLevel().damageSources().generic(), 1);
+        PackSkills.tick(p);
+        helper.assertTrue(hurt.getHealth() == 4, "One that fell back is mended while another fights: " + hurt.getHealth());
+        zombie.discard();
+        a.setHealth(5);
         b.discard();
         hurt.setHealth(hurt.getMaxHealth());
         PackSkills.readyForTest(p, pack, 1000);

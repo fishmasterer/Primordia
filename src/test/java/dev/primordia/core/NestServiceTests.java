@@ -56,9 +56,9 @@ public final class NestServiceTests {
             check("code reads back: " + s, FieldSkills.Skill.of(s.code()).equals(s));
         }
         check("no code, no skill", FieldSkills.Skill.NONE.code() == 0 && FieldSkills.Skill.of(0).none() && FieldSkills.Skill.of(99).none());
-        check("no healing in a fight", !FieldSkills.mends(1000, 1000 - FieldSkills.CALM_TICKS + 1, 0, true) && FieldSkills.mends(1000, 1000 - FieldSkills.CALM_TICKS, 0, true));
-        check("one pulse a pack", !FieldSkills.mends(1000, 0, 1000 - FieldSkills.MEND_TICKS_STRONG + 1, true) && !FieldSkills.mends(1000, 0, 1000 - FieldSkills.MEND_TICKS_STRONG, false)
-                && FieldSkills.mends(1000, 0, 1000 - FieldSkills.MEND_TICKS, false));
+        check("no healing in a fight", !FieldSkills.rested(1000, 1000 - FieldSkills.REST_TICKS + 1, false) && !FieldSkills.rested(1000, 0, true) && FieldSkills.rested(1000, 1000 - FieldSkills.REST_TICKS, false));
+        check("one pulse a pack", !FieldSkills.mends(1000, 1000 - FieldSkills.MEND_TICKS_STRONG + 1, true) && !FieldSkills.mends(1000, 1000 - FieldSkills.MEND_TICKS_STRONG, false)
+                && FieldSkills.mends(1000, 1000 - FieldSkills.MEND_TICKS, false));
         check("less for one just hurt", NestHealing.mends(0) == NestHealing.MENDS_HURT && NestHealing.mends(NestHealing.HURT_TICKS) == NestHealing.MENDS);
         float paid = 0, mended = 0;
         int food = 0;

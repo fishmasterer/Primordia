@@ -26,6 +26,16 @@ import java.util.Locale;
  */
 public class StatusScreen extends Screen {
     static final String[] ABILITY_GLYPH = {"ability_lunge", "ability_roar", "ability_dash", "ability_spit"};
+
+    /** The glyph for the ability on key {@code i} of a body: the Spit key shows the body's own shot. */
+    static String glyph(int i, java.util.Set<String> abilities) {
+        if (i != ActiveAbility.SPIT.key) return ABILITY_GLYPH[i];
+        return switch (dev.primordia.core.companion.Shot.of(abilities).orElse(dev.primordia.core.companion.Shot.SPIT)) {
+            case SPIT -> "ability_spit";
+            case QUILLS -> "ability_quills";
+            case ACID -> "ability_acid";
+        };
+    }
     private static final String[] STAT_ICON = {"health", "speed", "attack", "armour", "senses", "jump"};
     private static final int[] STAT_COLOUR = {Tidepool.HEALTH, Tidepool.SPEED, Tidepool.ATTACK, Tidepool.ARMOUR, Tidepool.SENSES, Tidepool.JUMP};
 
@@ -145,10 +155,10 @@ public class StatusScreen extends Screen {
         int ax = rx;
         boolean any = false;
         for (int i = 0; i < PlayerFormClient.ABILITY.length; i++) {
-            ActiveAbility a = ActiveAbility.slot(i).orElse(null);
+            ActiveAbility a = ActiveAbility.slot(i, p.abilities()).orElse(null);
             if (a == null || !a.availableWith(p.abilities())) continue;
             any = true;
-            plate(g, ax, ry, ABILITY_GLYPH[i], PlayerFormClient.ABILITY[i].getTranslatedKeyMessage().getString());
+            plate(g, ax, ry, glyph(i, p.abilities()), PlayerFormClient.ABILITY[i].getTranslatedKeyMessage().getString());
             if (mouseX >= ax && mouseX < ax + 22 && mouseY >= ry && mouseY < ry + 22) {
                 int abilityLv = Math.max(1, p.level(a.requires));
                 int cd = (int) Math.round(a.cooldownTicks * dev.primordia.core.part.PartTiers.cooldownShare(abilityLv));

@@ -55,6 +55,7 @@ public final class JournalGuide {
                     "Parts give you passive abilities: glide (sneak to drop), swim, bite, sprint and intimidate.",
                     "With a bite part, [key:ability1] lunges at your target. With intimidate, [key:ability2] roars to scare enemies away. With sprint, [key:ability3] dashes.",
                     "With a spitter mouth, [key:ability4] spits venom at things out of reach: it poisons, slows and knocks flyers out of the air.",
+                    "A Quill back looses a fan of quills with the same key, and an Acid sac lobs acid that leaves a pool. Each shot slows you while you wind it up, and a hit can spoil the bigger two.",
                     "Each active ability has a short cooldown. The Status link on the journal's You page shows your stats and abilities.")),
             new Page("social", "Social stance", List.of(
                     "Press [key:stance] to switch to social stance. Your ability keys become displays: [key:ability1] Call, [key:ability2] Dance, [key:ability3] Flare and [key:display4] Glow.",
@@ -67,7 +68,7 @@ public final class JournalGuide {
                     "When your pack is full, new friends wait at your Nest. Sneak and right-click the Nest to call one out when your pack has room.",
                     "Whistle at one creature until it says \"live at your Nest\" to keep it home. It roams near the Nest, guards it, gets fed and healed there, and frees a pack slot. Whistle at it again to bring it back.",
                     "A downed packmate can be revived: feed it within a minute, or get it out of danger. If nobody comes, it faints: it wakes at your Nest after a day there and 20 food from the store. A Healer halves the time.",
-                    "A creature good at one kind of work helps on the road too: a Guard draws attackers off you, a Hauler picks up drops, a Healer mends the pack between fights. Look at a companion to see its field skill.",
+                    "A creature good at one kind of work helps on the road too: a Guard draws attackers off you, a Hauler picks up drops, a Healer mends those who fall back. Look at a companion to see its field skill.",
                     "Look at a creature to see its Might: one number for how strong it is, from its parts, your bond and your level. Your creatures gain health and attack each time you evolve. Look at a boss to see how you and your pack compare.")),
             new Page("team", "Your team", List.of(
                     "Craft a Kinship Charm from a bone, string and a gold nugget. Use it on another player to invite them, and they use theirs on you to accept.",

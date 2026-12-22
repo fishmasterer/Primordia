@@ -86,6 +86,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Bead | Threaded on an outfit piece at a Smithing Table: Fang (Prowess), Feather (Charisma) or Seed (Gathering), grade I to III | charm, trim, gem |
 | Prowess, Charisma, Gathering | An outfit's three stats, in points; each point is 2.5% | luck, perk |
 | Might | One number for how strong a creature is in a fight, from its parts, bond and owner's level; a starter body is 10 | power, level, combat score |
+| Shot | What a ranged part looses: spit, quills or acid. A body uses the first one it wears; a creature that has one is a Shooter | projectile, missile, bullet |
 | Guard | A citizen on guard duty, ordered with the whistle | soldier |
 | Team | Players joined with a Kinship Charm | party, clan, guild |
 | Bone Whistle | The one command tool: the order wheel, pointing, and calling your team | horn |

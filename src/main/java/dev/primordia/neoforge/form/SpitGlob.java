@@ -2,12 +2,12 @@ package dev.primordia.neoforge.form;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.companion.CombatRules;
+import dev.primordia.core.companion.Shot;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -16,73 +16,134 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ItemSupplier;
 import net.minecraft.world.entity.projectile.LlamaSpit;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 
 /**
- * The glob a creature spits with the Spit key. It flies and looks like a llama's spit (and draws with its renderer),
- * but hits for the spitter's own damage, poisons and slows what it hits, knocks flyers down and never hits the
- * spitter's pack or pets. Like any
+ * What a ranged part looses ({@link Shot}): a venom glob, a quill or a lob of acid. It flies and moves like a llama's
+ * spit but hits for the shooter's own damage, less the further it has flown, and never hits the shooter's own side.
+ * Spit poisons, slows and knocks flyers down; acid leaves a pool where it lands ({@link AcidPools}). Like any
  * projectile it hits mobs in the air (phantoms, ghasts), presses buttons and lights up target blocks, and it
- * splashes out in water.
+ * splashes out in water. Nothing homes: a sidestep dodges it.
  */
-public class SpitGlob extends LlamaSpit {
+public class SpitGlob extends LlamaSpit implements ItemSupplier {
     private float damage = (float) CombatRules.SPIT_MIN_DAMAGE;
+    /** What the acid's pool does each time it burns. */
+    private float pool;
+    private Vec3 from;
+    /** Shared by the quills of one fan, so all of them can land on the same body. */
+    @Nullable private Set<UUID> volley;
 
     public SpitGlob(EntityType<? extends SpitGlob> type, Level level) {
         super(type, level);
     }
 
-    /** A glob leaving {@code spitter}'s mouth, aimed where they look. */
-    public static SpitGlob launch(ServerPlayer spitter, float damage, double speed) {
-        SpitGlob g = new SpitGlob(Primordia.SPIT.get(), spitter.level());
-        g.setOwner(spitter);
-        g.damage = damage;
-        var look = spitter.getLookAngle();
+    public Shot shot() { return getType() == Primordia.QUILL.get() ? Shot.QUILLS : getType() == Primordia.ACID.get() ? Shot.ACID : Shot.SPIT; }
+
+    /** Looses {@code shot} from {@code by}'s mouth or back at a point: a glob or quills straight at it, acid in an arc onto it. */
+    public static void launch(LivingEntity by, Shot shot, Vec3 at, double attack) {
+        Vec3 eye = by.getEyePosition(), to = at.subtract(eye);
+        Vec3 dir = to.normalize();
         // From just in front of the eyes, so a big head doesn't swallow its own spit.
-        double ahead = 0.2 + spitter.getBbWidth() * 0.5;
-        g.setPos(spitter.getX() + look.x * ahead, spitter.getEyeY() - 0.1 + look.y * ahead, spitter.getZ() + look.z * ahead);
-        g.shoot(look.x, look.y, look.z, (float) speed, CombatRules.SPIT_INACCURACY);
-        spitter.level().addFreshEntity(g);
-        return g;
+        double ahead = 0.2 + by.getBbWidth() * 0.5;
+        Vec3 start = eye.add(0, -0.1, 0).add(dir.scale(ahead));
+        Set<UUID> volley = shot.count > 1 ? new HashSet<>() : null;
+        for (int i = 0; i < shot.count; i++) {
+            SpitGlob g = new SpitGlob(switch (shot) { case SPIT -> Primordia.SPIT.get(); case QUILLS -> Primordia.QUILL.get(); case ACID -> Primordia.ACID.get(); }, by.level());
+            g.setOwner(by);
+            g.damage = (float) shot.hit(attack);
+            g.pool = (float) Math.max(Shot.MIN_DAMAGE / 2, attack * Shot.POOL_DAMAGE);
+            g.volley = volley;
+            g.setPos(start);
+            g.from = start;
+            switch (shot) {
+                case SPIT -> g.shoot(dir.x, dir.y, dir.z, (float) CombatRules.spitSpeed(by.getScale()), CombatRules.SPIT_INACCURACY);
+                case QUILLS -> {
+                    Vec3 v = dir.yRot((float) Math.toRadians((i - (shot.count - 1) / 2.0) * Shot.FAN_DEG));
+                    g.shoot(v.x, v.y, v.z, (float) Shot.QUILL_SPEED, 0);
+                }
+                case ACID -> {
+                    Vec3 v = lob(start, at);
+                    g.setDeltaMovement(v);
+                }
+            }
+            by.level().addFreshEntity(g);
+        }
     }
 
-    /**
-     * A glob from a creature's mouth at a target, aimed like a llama's spit (a little high, for the drop). It homes
-     * no more than a player's: a sidestep still dodges it.
-     */
-    public static SpitGlob launchAt(net.minecraft.world.entity.LivingEntity spitter, net.minecraft.world.entity.LivingEntity target, float damage, double speed) {
-        SpitGlob g = new SpitGlob(Primordia.SPIT.get(), spitter.level());
-        g.setOwner(spitter);
-        g.damage = damage;
-        var to = target.position().add(0, target.getBbHeight() * 0.5, 0).subtract(spitter.getEyePosition());
-        var dir = to.normalize();
-        double ahead = 0.2 + spitter.getBbWidth() * 0.5;
-        g.setPos(spitter.getX() + dir.x * ahead, spitter.getEyeY() - 0.1 + dir.y * ahead, spitter.getZ() + dir.z * ahead);
-        double flat = Math.sqrt(to.x * to.x + to.z * to.z);
-        g.shoot(to.x, to.y + flat * 0.1, to.z, (float) speed, CombatRules.SPIT_INACCURACY);
-        spitter.level().addFreshEntity(g);
-        return g;
+    /** The launch that brings acid down on {@code at}. */
+    static Vec3 lob(Vec3 start, Vec3 at) {
+        Vec3 to = at.subtract(start);
+        double flat = to.horizontalDistance();
+        double[] v = Shot.lob(flat, to.y, Shot.lobTicks(flat));
+        return flat < 1e-4 ? new Vec3(0, v[1], 0) : new Vec3(to.x / flat * v[0], v[1], to.z / flat * v[0]);
+    }
+
+    /** At a target: spit a little high for its drop, acid at its feet. */
+    public static void launchAt(LivingEntity by, LivingEntity target, Shot shot, double attack) {
+        launch(by, shot, aimAt(by, target, shot), attack);
+    }
+
+    static Vec3 aimAt(LivingEntity by, LivingEntity target, Shot shot) {
+        if (shot == Shot.ACID) return target.position();
+        Vec3 mid = target.position().add(0, target.getBbHeight() * 0.5, 0);
+        return shot == Shot.SPIT ? mid.add(0, mid.subtract(by.getEyePosition()).horizontalDistance() * 0.1, 0) : mid;
     }
 
     public float damage() { return damage; }
 
     @Override
+    protected double getDefaultGravity() { return getType() == Primordia.QUILL.get() ? 0.02 : Shot.GRAVITY; }
+
+    @Override
+    public ItemStack getItem() { return new ItemStack(Items.SLIME_BALL); }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide || isRemoved()) return;
+        if (from == null) from = position();
+        if (tickCount >= Shot.LIFE_TICKS || shot() == Shot.QUILLS && from.distanceTo(position()) > Shot.QUILLS.range + 2) discard();
+    }
+
+    @Override
     protected boolean canHitEntity(Entity e) {
-        if (!super.canHitEntity(e)) return false;
-        if (getOwner() instanceof CreatureEntity spitter) {
+        return super.canHitEntity(e) && mayHit(getOwner(), e);
+    }
+
+    /** Whether a shot, or the pool it leaves, may touch {@code e}: never its owner's own side. */
+    static boolean mayHit(@Nullable Entity by, Entity e) {
+        if (by instanceof CreatureEntity spitter) {
             // A creature never spits its own pack, team or herd.
             if (e == spitter || spitter.isAlliedTo(e) || e.isAlliedTo(spitter)) return false;
             if (e instanceof CreatureEntity other && (other.isFriendlyWith(spitter)
                     || (!spitter.isTame() && !other.isTame() && other.genomeKey() == spitter.genomeKey()))) return false;
             return !(e instanceof Player p && spitter.isTame() && spitter.isOwnedBy(p));
         }
-        if (!(getOwner() instanceof Player p)) return true;
+        if (!(by instanceof Player p)) return true;
+        if (e == p) return false;
         if (e instanceof CreatureEntity c && c.isOwnedBy(p)) return false;
         if (e instanceof TamableAnimal t && t.isOwnedBy(p)) return false;
         return !(e instanceof Player other) || p.canHarmPlayer(other);
+    }
+
+    /**
+     * How much of a shot reaches what it touches: its damage, its poison and slow, and the pool it leaves or that burns
+     * there. 1 is all of it, 0 turns the shot away. Every shot and every pool asks here, and the target answers.
+     */
+    static float share(Entity target, Shot shot, Vec3 from) {
+        return target instanceof CreatureEntity c ? (float) Math.max(0, c.shotShare(shot, from)) : 1;
     }
 
     @Override
@@ -91,11 +152,23 @@ public class SpitGlob extends LlamaSpit {
         if (!(level() instanceof ServerLevel level) || !(getOwner() instanceof LivingEntity owner)) return;
         Entity target = hit.getEntity();
         var source = damageSources().spit(this, owner);
-        if (target.hurt(source, damage)) {
+        float share = share(target, shot(), from == null ? owner.position() : from);
+        if (share <= 0) { // turned away: no harm, no poison and no pool
+            level.playSound(null, getX(), getY(), getZ(), PrimordiaSounds.SPIT_HIT.get(), SoundSource.PLAYERS, 0.4f, 0.7f);
+            discard();
+            return;
+        }
+        pool *= share;
+        float power = share * damage * (float) Shot.falloff(from == null ? 0 : from.distanceTo(position()));
+        // The first quill of a fan leaves its target unhurtable for a moment; the rest of that fan still count.
+        int spared = target.invulnerableTime;
+        if (volley != null && !volley.add(target.getUUID())) target.invulnerableTime = 0;
+        if (target.hurt(source, power)) {
             net.minecraft.world.item.enchantment.EnchantmentHelper.doPostAttackEffects(level, target, source);
-            if (target instanceof LivingEntity living) {
-                living.addEffect(new MobEffectInstance(MobEffects.POISON, CombatRules.SPIT_POISON_TICKS, 0), owner);
-                living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, CombatRules.SPIT_SLOW_TICKS, 1), owner);
+            if (target instanceof LivingEntity living && shot() != Shot.SPIT) owner.setLastHurtMob(living);
+            else if (target instanceof LivingEntity living) {
+                living.addEffect(new MobEffectInstance(MobEffects.POISON, Math.round(CombatRules.SPIT_POISON_TICKS * share), 0), owner);
+                living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, Math.round(CombatRules.SPIT_SLOW_TICKS * share), 1), owner);
                 if (living instanceof net.minecraft.world.entity.FlyingMob || living instanceof net.minecraft.world.entity.ambient.Bat) {
                     // As in Spore: spit knocks flyers out of the air.
                     var v = living.getDeltaMovement();
@@ -104,7 +177,7 @@ public class SpitGlob extends LlamaSpit {
                 }
                 owner.setLastHurtMob(living);
             }
-        }
+        } else target.invulnerableTime = spared;
         splash(level);
         discard();
     }
@@ -116,7 +189,13 @@ public class SpitGlob extends LlamaSpit {
     }
 
     private void splash(ServerLevel level) {
-        level.sendParticles(ParticleTypes.SPIT, getX(), getY(), getZ(), 6, 0.1, 0.1, 0.1, 0.05);
+        Shot s = shot();
+        if (s == Shot.QUILLS) {
+            level.sendParticles(ParticleTypes.CRIT, getX(), getY(), getZ(), 4, 0.1, 0.1, 0.1, 0.05);
+            return;
+        }
+        if (s == Shot.ACID && getOwner() instanceof LivingEntity by) AcidPools.spill(level, position(), by, pool);
+        level.sendParticles(s == Shot.ACID ? ParticleTypes.ITEM_SLIME : ParticleTypes.SPIT, getX(), getY(), getZ(), s == Shot.ACID ? 14 : 6, 0.1, 0.1, 0.1, 0.05);
         level.playSound(null, getX(), getY(), getZ(), PrimordiaSounds.SPIT_HIT.get(), SoundSource.PLAYERS, 0.6f, 1.4f);
     }
 
@@ -124,11 +203,13 @@ public class SpitGlob extends LlamaSpit {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putFloat("damage", damage);
+        tag.putFloat("pool", pool);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.contains("damage")) damage = tag.getFloat("damage");
+        pool = tag.getFloat("pool");
     }
 }

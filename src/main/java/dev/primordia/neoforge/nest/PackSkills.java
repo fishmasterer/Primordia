@@ -66,7 +66,7 @@ public final class PackSkills {
         CreatureEntity patient;
     }
 
-    /** One player's pack: its last fight, its last healing pulse, where the owner was, and who they struck first. */
+    /** One player's pack: the last blow the player took or dealt, its last healing pulse, where the owner was, and who they struck first. */
     private static final class Pack {
         long fought = Long.MIN_VALUE / 2, mended = Long.MIN_VALUE / 2, struckAt;
         Vec3 was;
@@ -113,7 +113,10 @@ public final class PackSkills {
         Pack own = of(p.getUUID());
         own.fought = p.level().getGameTime() - sinceFight;
         own.mended = Long.MIN_VALUE / 2;
-        for (CreatureEntity c : pack) c.field.next = 0;
+        for (CreatureEntity c : pack) {
+            c.field.next = 0;
+            c.field.hurtAt = own.fought;
+        }
     }
 
     private static boolean inPack(CreatureEntity c) {
@@ -164,12 +167,11 @@ public final class PackSkills {
 
     private static void heal(ServerPlayer p, Pack own, List<CreatureEntity> pack) {
         long now = p.level().getGameTime();
-        if (now - own.fought < FieldSkills.CALM_TICKS) return;
         List<CreatureEntity> healers = pack.stream().filter(c -> skill(c).is(JobCatalogue.HEALER))
                 .sorted(Comparator.comparing(c -> !skill(c).strong())).toList();
         for (CreatureEntity c : healers) {
-            if (!FieldSkills.mends(now, own.fought, own.mended, skill(c).strong())) continue;
-            LivingEntity hurt = mostHurt(p, c);
+            if (!FieldSkills.mends(now, own.mended, skill(c).strong())) continue;
+            LivingEntity hurt = mostHurt(p, own, c, now);
             if (hurt == null) continue;
             hurt.heal(FieldSkills.MENDS);
             own.mended = now;
@@ -178,35 +180,30 @@ public final class PackSkills {
         }
     }
 
-    /** The most hurt of the owner and the pack near this Healer, never itself and never a downed one. */
-    private static LivingEntity mostHurt(ServerPlayer p, CreatureEntity healer) {
+    /** The most hurt of the owner and the pack who have fallen back near this Healer, never itself and never a downed one. */
+    private static LivingEntity mostHurt(ServerPlayer p, Pack own, CreatureEntity healer, long now) {
         double r = FieldSkills.MEND_REACH * FieldSkills.MEND_REACH;
         List<LivingEntity> near = new ArrayList<>(p.serverLevel().getEntitiesOfClass(CreatureEntity.class, healer.getBoundingBox().inflate(FieldSkills.MEND_REACH),
-                c -> c != healer && inPack(c) && c.isOwnedBy(p) && !c.isDowned()));
-        if (!Forms.isDowned(p)) near.add(p);
+                c -> c != healer && inPack(c) && c.isOwnedBy(p) && !c.isDowned() && FieldSkills.rested(now, c.field.hurtAt, c.getTarget() != null)));
+        if (!Forms.isDowned(p) && FieldSkills.rested(now, own.fought, false)) near.add(p);
         return near.stream().filter(e -> e.getHealth() < e.getMaxHealth() && e.distanceToSqr(healer) <= r)
                 .min(Comparator.comparingDouble(e -> e.getHealth() / e.getMaxHealth())).orElse(null);
     }
 
-    /** Any damage given or taken by a player or their pack starts the wait for the Healer again. */
+    /** A blow taken, or one the player deals, starts that one's own wait for the Healer again. */
     private static void damaged(LivingDamageEvent.Post e) {
         if (e.getEntity().level().isClientSide || e.getNewDamage() <= 0) return;
         long now = e.getEntity().level().getGameTime();
         if (e.getEntity() instanceof CreatureEntity c) c.field.hurtAt = now;
         Entity by = e.getSource().getEntity();
-        fought(e.getEntity(), now);
-        fought(by, now);
+        if (e.getEntity() instanceof ServerPlayer p) of(p.getUUID()).fought = now;
+        if (by instanceof ServerPlayer p) of(p.getUUID()).fought = now;
         // The one the owner struck first stays the pack's mark until it dies or is left alone.
         if (by instanceof ServerPlayer p && e.getEntity() != p) {
             Pack own = of(p.getUUID());
             if (own.struck == null || !own.struck.isAlive() || own.struck.level() != p.level() || now - own.struckAt > FieldSkills.MARK_TICKS) own.struck = e.getEntity();
             if (own.struck == e.getEntity()) own.struckAt = now;
         }
-    }
-
-    private static void fought(Entity e, long now) {
-        if (e instanceof ServerPlayer p) of(p.getUUID()).fought = now;
-        else if (e instanceof CreatureEntity c && inPack(c) && c.getOwnerUUID() != null) of(c.getOwnerUUID()).fought = now;
     }
 
     // ---- hunter --------------------------------------------------------------------------------------------------

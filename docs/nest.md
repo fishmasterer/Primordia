@@ -110,7 +110,7 @@ Seasoned make it strong. A Guard turns the owner's attackers on itself for a few
 hits the creature the owner struck first harder, a Scout marks an alpha, a Fossil or prey with a glow, a Gatherer finds
 food from real plants or water beside the way in unclaimed country, a Hauler picks up drops nobody threw down and hands
 them over when the owner stops, a Builder speeds up digging Fossils, and a Healer mends the most hurt of owner and pack
-once nobody has fought for 8 seconds (one pulse a pack). None of them earns DNA. The pack display shows the role mark,
+who has fallen back and not been hit for 4 seconds, counted one by one, also while the others fight (one pulse a pack). None of them earns DNA. The pack display shows the role mark,
 gold underlined when strong (`HudStatePayload.Member.skill`), and the Look card says what the skill does.
 
 ## Might and companions worth bringing
@@ -128,6 +128,17 @@ gold underlined when strong (`HudStatePayload.Member.skill`), and the Look card 
   behind runs until it has caught up, is walked through by its owner, moves aside while they work (`GiveRoomGoal`), and
   never attacks a creature its owner is impressing.
 - `./gradlew mightTests -Pspread` prints the Might of the generated wild species and the bosses.
+
+## Ranged parts
+
+- `core/companion/Shot` has the three shots (Spit gland, Quill back, Acid sac): reach, falloff, wait, damage, and the
+  rule that a body uses only the first ranged part it wears. `form/SpitGlob` is what flies, `form/AcidPools` what acid
+  leaves. A shot does well under a bite's damage over time, and less the further it flew.
+- A player's shot winds up first (`form/PlayerShots`) and a blow in that moment spoils it. A creature tells its shot the
+  same way, and `CombatState.shotFree` lets only one shooter at a time tell a shot at the same target.
+- `entity/ShooterGoal` keeps a shooting creature 6 to 10 blocks off; `standSpot` alone chooses where it stands.
+- Everything a shot does to its target (damage, poison, slow, pool) is scaled by `CreatureEntity.shotShare`, 1 for every
+  creature today and 0 to turn it away. A boss's hide belongs there and nowhere else.
 
 ## The Scout, the Healer and long service
 
