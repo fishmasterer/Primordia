@@ -293,6 +293,53 @@ public final class VoyagePayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** Client → server: I am inside a ship and want to see the land and ships outside, or not ({@code shipOutlook}). */
+    public record SeeOut(boolean on) implements CustomPacketPayload {
+        public static final Type<SeeOut> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_see_out"));
+        public static final StreamCodec<ByteBuf, SeeOut> STREAM_CODEC = ByteBufCodecs.BOOL.map(SeeOut::new, SeeOut::on);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Server → client: a tile of the land outside the ship you are inside ({@link dev.primordia.core.voyage.ship.Land}). */
+    public record LandSeen(ResourceLocation dim, int ring, int x, int z, byte[] tile) implements CustomPacketPayload {
+        public static final Type<LandSeen> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_land"));
+        public static final StreamCodec<ByteBuf, LandSeen> STREAM_CODEC = StreamCodec.composite(ResourceLocation.STREAM_CODEC, LandSeen::dim, ByteBufCodecs.VAR_INT, LandSeen::ring,
+                ByteBufCodecs.VAR_INT, LandSeen::x, ByteBufCodecs.VAR_INT, LandSeen::z, ByteBufCodecs.byteArray(4096), LandSeen::tile, LandSeen::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Server → client: what a ship near the one you are inside looks like, or that one itself. */
+    public record HullSeen(int id, String design, int paint) implements CustomPacketPayload {
+        public static final Type<HullSeen> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_hull_seen"));
+        public static final StreamCodec<ByteBuf, HullSeen> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, HullSeen::id,
+                ByteBufCodecs.stringUtf8(dev.primordia.core.voyage.ship.ShipLayout.MAX_CODE * 2), HullSeen::design, ByteBufCodecs.INT, HullSeen::paint, HullSeen::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Where one of the ships outside is. */
+    public record ShipSeen(int id, double x, double y, double z, float yaw, boolean down) {
+        static final StreamCodec<ByteBuf, ShipSeen> STREAM_CODEC = StreamCodec.of((b, s) -> {
+            ByteBufCodecs.VAR_INT.encode(b, s.id);
+            b.writeDouble(s.x).writeDouble(s.y).writeDouble(s.z).writeFloat(s.yaw).writeBoolean(s.down);
+        }, b -> new ShipSeen(ByteBufCodecs.VAR_INT.decode(b), b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readBoolean()));
+    }
+
+    /** Server → client: the ships near the one you are inside, whose id is {@code own}, and which of them it is docked to, or 0. */
+    public record ShipsSeen(int own, int docked, java.util.List<ShipSeen> ships) implements CustomPacketPayload {
+        public static final Type<ShipsSeen> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ships_seen"));
+        public static final StreamCodec<ByteBuf, ShipsSeen> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, ShipsSeen::own, ByteBufCodecs.VAR_INT, ShipsSeen::docked,
+                ShipSeen.STREAM_CODEC.apply(ByteBufCodecs.list(dev.primordia.core.voyage.ship.Land.MOST_SHIPS)), ShipsSeen::ships, ShipsSeen::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     /** Client → server: ask the ship beside mine to dock, agree to it, or undock. */
     public record AskDock() implements CustomPacketPayload {
         public static final Type<AskDock> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_ask_dock"));

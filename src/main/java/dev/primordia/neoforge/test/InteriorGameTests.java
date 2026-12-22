@@ -520,6 +520,36 @@ public class InteriorGameTests {
         });
     }
 
+    /** The land and the ships outside are made up only for those inside who want to see them, and load no chunk. */
+    @GameTest(template = "floor", batch = "inside_land", timeoutTicks = 200, skyAccess = true)
+    public static void theLandOutsideLoadsNoChunk(GameTestHelper helper) {
+        Pair w = new Pair(helper);
+        var in = w.y.level;
+        var far = dev.primordia.core.voyage.ship.Land.round(w.a.getX(), w.a.getZ()).stream().filter(s -> s.ring() == 2 && !in.hasChunk(s.x0() >> 4, s.z0() >> 4)).toList();
+        helper.assertTrue(far.size() > 20, "Land that isn't loaded: " + far.size());
+        helper.assertTrue(dev.primordia.neoforge.voyage.Outlook.near(w.a).equals(java.util.List.of(w.b)) && dev.primordia.neoforge.voyage.Outlook.near(w.b).equals(java.util.List.of(w.a)), "Each sees the other ship and not its own");
+        dev.primordia.neoforge.voyage.Outlook.forTestsAsk(w.p, true);
+        helper.assertTrue(!dev.primordia.neoforge.voyage.Outlook.forTestsLooks(w.p), "Not from outside");
+        helper.assertTrue(Interiors.enter(w.p, w.a), "In");
+        helper.runAfterDelay(10, () -> {
+            boolean before = dev.primordia.neoforge.voyage.Outlook.forTestsLooks(w.p);
+            dev.primordia.neoforge.voyage.Outlook.forTestsAsk(w.p, true);
+            helper.runAfterDelay(120, () -> {
+                try {
+                    helper.assertTrue(!before, "Nothing for a client that didn't ask");
+                    long seen = far.stream().filter(s -> dev.primordia.neoforge.voyage.Outlook.forTestsTile(in, s).isPresent()).count();
+                    helper.assertTrue(seen > 20, "The far land is known: " + seen);
+                    helper.assertTrue(far.stream().noneMatch(s -> in.hasChunk(s.x0() >> 4, s.z0() >> 4)), "And none of it loaded");
+                    dev.primordia.neoforge.voyage.Outlook.forTestsAsk(w.p, false);
+                    helper.assertTrue(!dev.primordia.neoforge.voyage.Outlook.forTestsLooks(w.p), "Turned off, nothing more is sent");
+                } finally {
+                    w.cleanUp();
+                }
+                helper.succeed();
+            });
+        });
+    }
+
     /** A door goes dark first, takes them once however often it is used, and they come out before it, looking away from the ship. */
     @GameTest(template = "floor", batch = "inside_airlock", timeoutTicks = 100, skyAccess = true)
     public static void aDoorTakesAMoment(GameTestHelper helper) {

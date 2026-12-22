@@ -37,6 +37,17 @@ import java.util.UUID;
 public final class GuardrailGameTests {
     private GuardrailGameTests() {}
 
+    /** Settings files from before a setting was added are filled in, not fatal: a value that isn't there is asked about as null. */
+    @GameTest(template = "floor")
+    public static void oldSettingsFilesStillLoad(GameTestHelper helper) {
+        for (var spec : List.of(dev.primordia.neoforge.PrimordiaClientConfig.SPEC, dev.primordia.neoforge.PrimordiaConfig.SPEC)) {
+            var empty = com.electronwill.nightconfig.core.CommentedConfig.inMemory();
+            spec.correct(empty);
+            helper.assertTrue(spec.isCorrect(empty), "An empty file gets every setting");
+        }
+        helper.succeed();
+    }
+
     /** A tribe with a Larder, one Trader and {@code food} in store. */
     private static Tribe tradingTribe(GameTestHelper helper, int food) {
         BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1));
