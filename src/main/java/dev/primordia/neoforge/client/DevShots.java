@@ -52,7 +52,9 @@ public final class DevShots {
     static final boolean NEST = "nest".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=rooms}: the room inside a ship, furnished, from the door and from the far wall. */
     static final boolean ROOMS = "rooms".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY || COLONY || DEEDS || NEST || DEEP || ROOMS;
+    /** {@code -Pshots=release}: each release's one look at the real client: the Test menu's pages, travel between Nests, ranged parts, then all of {@code rooms}. */
+    static final boolean RELEASE = "release".equals(System.getProperty("primordia.shots"));
+    static final boolean ENABLED = RELEASE || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY || COLONY || DEEDS || NEST || DEEP || ROOMS;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -93,7 +95,7 @@ public final class DevShots {
             mc.createWorldOpenFlows().createFreshLevel("primordia-shots",
                     new LevelSettings("primordia-shots", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT),
                     new WorldOptions(20261215L, false, false),
-                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(ROOMS ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
+                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(ROOMS || RELEASE ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
                     null);
             return;
         }
@@ -115,6 +117,11 @@ public final class DevShots {
         }
         if (NEST) {
             nest(mc, c);
+            return;
+        }
+        if (RELEASE) {
+            if (releaseRooms) rooms(mc, c);
+            else release(mc, c);
             return;
         }
         if (HUTS) {
@@ -491,6 +498,97 @@ public final class DevShots {
         }
     }
 
+    private static boolean releaseRooms;
+
+    static void release(Minecraft mc, net.minecraft.client.multiplayer.ClientPacketListener c) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        var uuid = mc.player.getUUID();
+        // Two meadows in the sky, far enough apart for a Nest each.
+        String[] meadow = {"fill -20 150 -20 20 150 20 minecraft:grass_block", "fill 180 150 -20 220 150 20 minecraft:grass_block"};
+        // The Test menu's eight pages: the top of each, then its end if it scrolls.
+        if (tick >= 100 && tick < 260) {
+            if (mc.screen instanceof TestMenuScreen s) switch ((tick - 100) % 20) {
+                case 8 -> shot(mc, "test-menu-" + ((tick - 100) / 20 + 1));
+                case 9 -> {
+                    for (int i = 0; i < 40; i++) s.mouseScrolled(0, 0, 0, -1);
+                }
+                case 17 -> shot(mc, "test-menu-" + ((tick - 100) / 20 + 1) + "-end");
+                case 18 -> s.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_TAB, 0, 0);
+                default -> { }
+            }
+            else tick--; // the server may still be making the ground, so wait for its answer
+            return;
+        }
+        switch (tick) {
+            case 20 -> {
+                c.sendCommand("time set noon");
+                c.sendCommand("forceload add -24 -24 24 24");
+                c.sendCommand("forceload add 176 -24 224 24");
+                c.sendCommand("tp @s 0.5 152 5.5 180 15");
+            }
+            case 50 -> {
+                c.sendCommand(meadow[0]);
+                c.sendCommand(meadow[1]);
+                c.sendCommand("tp @s 0.5 151 5.5 180 15");
+            }
+            case 80 -> TestMenuScreen.key();
+            case 262 -> mc.setScreen(null);
+            case 265 -> c.sendCommand("primordia test nest 3");
+            case 300 -> shot(mc, "release-nest-ready");
+            case 305 -> {
+                mc.setScreen(null);
+                c.sendCommand("tp @s 200.5 151 3.5 200 15");
+            }
+            case 340 -> c.sendCommand("primordia test nest 3");
+            // The level the menu gave started a migration, and nobody travels during one.
+            case 365 -> server.execute(() -> {
+                var p = server.getPlayerList().getPlayer(uuid);
+                dev.primordia.neoforge.nest.NestFeatures.set(p, dev.primordia.neoforge.nest.NestFeatures.get(p).endMigration());
+            });
+            case 370 -> server.execute(() -> dev.primordia.neoforge.entity.NestBlock.action(server.getPlayerList().getPlayer(uuid),
+                    new net.minecraft.core.BlockPos(203, 151, 3), dev.primordia.neoforge.network.NestActionPayload.NESTS));
+            case 400 -> {
+                shot(mc, "release-nests-tab");
+                if (mc.screen instanceof NestsScreen s) s.children().stream()
+                        .filter(w -> w instanceof net.minecraft.client.gui.components.AbstractButton b && b.visible && b.active && b.getMessage().getString().equals("Travel"))
+                        .findFirst().ifPresentOrElse(w -> ((net.minecraft.client.gui.components.AbstractButton) w).onPress(),
+                                () -> com.mojang.logging.LogUtils.getLogger().warn("Shots: no Travel button that can be pressed"));
+                else com.mojang.logging.LogUtils.getLogger().warn("Shots: the Nests tab isn't open but {}", mc.screen);
+            }
+            case 430 -> shot(mc, "release-travel-curled-up");
+            case 510 -> {
+                shot(mc, "release-travel-arrived");
+                com.mojang.logging.LogUtils.getLogger().info("Shots: after travelling from 200 the player is at {}", mc.player.position());
+            }
+            // Quills and an acid sac on a starter body.
+            case 515 -> server.execute(() -> {
+                var level = server.overworld();
+                String[] parts = {"quill_back", "acid_sac"};
+                for (int i = 0; i < parts.length; i++) {
+                    var g = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(java.util.UUID.randomUUID());
+                    var worn = new java.util.ArrayList<>(g.parts());
+                    worn.add(new dev.primordia.core.genome.PartPlacement("primordia:" + parts[i], 0.55, 0, dev.primordia.core.anim.Vec3.ZERO, 1, false));
+                    var k = dev.primordia.neoforge.Primordia.CREATURE.get().create(level);
+                    k.setGenome(new dev.primordia.core.genome.Genome(g.format(), g.id(), g.name(), g.author(), g.segments(), g.spineLength(), worn, g.paint(), 1, 0));
+                    k.setNoAi(true);
+                    k.moveTo(-13 + i * 3, 151, -14, 60, 0);
+                    k.setYBodyRot(60);
+                    k.setYHeadRot(60);
+                    level.addFreshEntity(k);
+                }
+                server.getPlayerList().getPlayer(uuid).teleportTo(level, -11.5, 151, -10, java.util.Set.of(), 180, 20);
+            });
+            case 520 -> mc.setScreen(null);
+            case 555 -> shot(mc, "release-ranged-parts");
+            case 560 -> {
+                releaseRooms = true;
+                tick = 0;
+            }
+            default -> { }
+        }
+    }
+
     static java.util.UUID hutTribe;
 
     static dev.primordia.core.genome.Genome painted(dev.primordia.core.genome.Genome g, int base, int accent) {
@@ -656,6 +754,54 @@ public final class DevShots {
                 }
             }
             case 224 -> shot(mc, "shipyard-7-scale-2");
+            case 516 -> {
+                mc.options.guiScale().set(3);
+                mc.resizeDisplay();
+                mc.setScreen(new ShipEditorScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(
+                        net.minecraft.core.BlockPos.ZERO, dart.encode(), java.util.List.of("outpost", "ring2", "corsair", "rank3", "rank4", "rank7"), 3,
+                        new dev.primordia.neoforge.voyage.VoyagePayloads.Aboard(1, 4, 0), devYard())));
+                if (mc.screen instanceof ShipEditorScreen s) {
+                    s.devShow(GUNSHIP, "POWER", null, 0, 0, 0);
+                    s.devLook("TOP", -1, java.util.List.of(), 0);
+                }
+            }
+            case 540 -> shot(mc, "shipyard-17-top");
+            case 541 -> { if (mc.screen instanceof ShipEditorScreen s) s.devLook("SIDE", -1, java.util.List.of(), 0); }
+            case 565 -> shot(mc, "shipyard-18-side");
+            case 566 -> { if (mc.screen instanceof ShipEditorScreen s) s.devLook("FRONT", -1, java.util.List.of(), 0); }
+            case 590 -> shot(mc, "shipyard-19-front");
+            case 591 -> { if (mc.screen instanceof ShipEditorScreen s) s.devLook("FREE", 1, java.util.List.of(), 0); }
+            case 615 -> shot(mc, "shipyard-20-deck");
+            case 616 -> {
+                if (mc.screen instanceof ShipEditorScreen s) {
+                    s.devShow(built, "CABINS", null, 0, 0, 0);
+                    s.devLook("FREE", -1, built.modules().stream().filter(p -> p.y() == 2).toList(), 1);
+                }
+            }
+            case 640 -> shot(mc, "shipyard-21-group");
+            case 641 -> {
+                mc.getWindow().setWindowed(960, 720); // 320 wide: the sides fold away
+                mc.resizeDisplay();
+                if (mc.screen instanceof ShipEditorScreen s) s.devShow(broken, "POWER", null, 0, 0, 0);
+            }
+            case 665 -> shot(mc, "shipyard-22-narrow");
+            case 666 -> { if (mc.screen instanceof ShipEditorScreen s) s.devOpen(1, "eng"); }
+            case 680 -> shot(mc, "shipyard-23-narrow-list");
+            case 681 -> { if (mc.screen instanceof ShipEditorScreen s) s.devOpen(2, ""); }
+            case 695 -> shot(mc, "shipyard-24-narrow-check");
+            case 696 -> {
+                mc.getWindow().setWindowed(1280, 720);
+                mc.resizeDisplay();
+                if (mc.screen instanceof ShipEditorScreen s) {
+                    s.devShow(built, "ENGINES", null, 0, 0, 0);
+                    s.devLook("SIDE", -1, java.util.List.of(), 0);
+                }
+            }
+            case 720 -> point(mc, 0.62, 0.86); // a tip over the belt and the numbers
+            case 730 -> shot(mc, "shipyard-25-tip");
+            case 731 -> point(mc, 0.88, 0.85);
+            case 750 -> shot(mc, "shipyard-26-build-tip");
+            case 755 -> mc.stop();
             case 225 -> mc.setScreen(new BeltShot());
             case 250 -> shot(mc, "ship-belt-hud");
             case 255 -> mc.setScreen(new SpecimenScreen(devSpecimens()));
@@ -698,7 +844,7 @@ public final class DevShots {
                 if (mc.screen instanceof HailScreen s) s.devTab(3);
             }
             case 510 -> shot(mc, "shipyard-16-empire-yard");
-            case 515 -> mc.stop();
+
             default -> {}
         }
     }
@@ -930,9 +1076,9 @@ public final class DevShots {
 
     private static final String ONLY = System.getenv("SHOT_VIEWS");
     private static final java.util.List<View> VIEWS = java.util.List.of(
-            new View("deep", false, true, 0, 0, 0, 0), new View("deep-turned", false, true, 0, 60, 0, 0), new View("deep-cabin", true, true, 0, 0, 0, 0), new View("warp", false, true, 0, 0, 0.8, 0),
+            new View("dash", false, false, 3000, 30, 0, 0, 30, 1), new View("deep", false, true, 0, 0, 0, 0), new View("deep-turned", false, true, 0, 60, 0, 0), new View("deep-cabin", true, true, 0, 0, 0, 0), new View("warp", false, true, 0, 0, 0.8, 0),
             new View("day", false, false, 100, -90, 0, 0), new View("day-turned", false, false, 100, -30, 0, 0), new View("day-cabin", true, false, 1500, 180, 0, 0),
-            new View("land", false, false, 3000, 0, 0, 0, 30, 0), new View("land-turned", false, false, 3000, 120, 0, 0, 30, 0), new View("land-high", true, false, 9000, 60, 0, 0, 170, 0),
+            new View("land", false, false, 3000, 0, 0, 0, 30, 0), new View("land-turned", false, false, 3000, 120, 0, 0, 30, 0), new View("land-banking", false, false, 3000, 20, 0, 0, 60, 0), new View("land-high", true, false, 9000, 60, 0, 0, 170, 0),
             new View("land-evening", false, false, 13200, 90, 0, 0, 45, 0), new View("landed", false, false, 6000, 0, 0, 0, 0, 1), new View("docked", true, true, 0, 0, 0, 0, 0, 2),
             new View("rain", false, false, 6000, 0, 0, 1), new View("night", false, false, 17000, -90, 0, 0), new View("night-turned", false, false, 17000, 0, 0, 0));
     /** Where the ship is over land in these pictures: by a coast with hills, on the ground. */
@@ -995,11 +1141,12 @@ public final class DevShots {
             return;
         }
         var hatched = ship.place(new dev.primordia.core.voyage.ship.ShipLayout.Placed("docking_collar", 0, 1, 4, 2, false));
-        boolean overLand = v.name.startsWith("land");
+        boolean overLand = v.name.startsWith("land") || v.name.equals("dash");
         var at = v.deep ? shotAt : overLand ? landAt.add(0, v.up, 0) : new net.minecraft.world.phys.Vec3(0, 150, 0);
         RideClient.ride(new dev.primordia.neoforge.voyage.VoyagePayloads.Ride(net.minecraft.world.level.Level.OVERWORLD.location(), at.x, at.y, at.z, v.yaw, 1,
-                (v.deep ? dev.primordia.neoforge.voyage.VoyagePayloads.Ride.SPACE : 0) | dev.primordia.neoforge.voyage.VoyagePayloads.Ride.PILOT, 0, 0, 0, v.rain, 0, v.time,
+                (v.deep ? dev.primordia.neoforge.voyage.VoyagePayloads.Ride.SPACE : 0) | dev.primordia.neoforge.voyage.VoyagePayloads.Ride.PILOT, 0, 0, 0, 0.72f, 0.45f, v.deep ? "Tau Mirel" : "", v.rain, 0, v.time,
                 net.minecraft.world.level.dimension.BuiltinDimensionTypes.OVERWORLD_EFFECTS, 0x78A7FF, 0xC0D8FF));
+        RideClient.devLean(v.name.endsWith("banking") ? dev.primordia.core.voyage.ship.RideRules.lean(6, 0.3, 0.8) : null, 0.9);
         DeepClient.devWarp(v.warp > 0 ? new double[]{0, 0, 1} : null, v.warp, "");
         if (t % 30 == 0) {
             RideOutside.hull(new dev.primordia.neoforge.voyage.VoyagePayloads.HullSeen(1, (v.others == 2 ? hatched : ship).encode(), 0x368CA0));
@@ -1019,11 +1166,12 @@ public final class DevShots {
             }
             RideOutside.ships(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipsSeen(1, v.others == 2 ? 4 : 0, seen));
             if (overLand) landSeen.forEach(RideOutside::land);
-            look.accept(v.cabin ? new int[]{1, 1, 4} : new int[]{2, 1, 6}, v.cabin ? new double[]{4.4, 1, 3.4, 78, 2} : new double[]{4.3, 1, 1.3, 16, v.deep || overLand ? 6 : -9});
+            look.accept(v.name.equals("dash") ? new int[]{2, 1, 6} : v.cabin ? new int[]{1, 1, 4} : new int[]{2, 1, 6}, v.name.equals("dash") ? new double[]{3, 1.3, 2.75, 0, 40} : v.cabin ? new double[]{4.4, 1, 3.4, 78, 2} : new double[]{4.3, 1, 1.3, 16, v.deep || overLand ? 6 : -9});
             var posts = dev.primordia.core.voyage.ship.Rooms.of(ship).posts();
             var k = dev.primordia.core.voyage.ship.Rooms.corner(1);
             var p = posts.helm();
-            RideCrew.seen(new dev.primordia.neoforge.voyage.VoyagePayloads.Crew(java.util.List.of(new dev.primordia.neoforge.voyage.VoyagePayloads.Mate(java.util.UUID.nameUUIDFromBytes("mate".getBytes()), "Friend",
+            if (v.name.equals("dash")) RideCrew.clear();
+            else RideCrew.seen(new dev.primordia.neoforge.voyage.VoyagePayloads.Crew(java.util.List.of(new dev.primordia.neoforge.voyage.VoyagePayloads.Mate(java.util.UUID.nameUUIDFromBytes("mate".getBytes()), "Friend",
                     k.x() + p.x(), k.y() + p.y(), k.z() + p.z(), p.yaw(), 0.8f, java.util.Optional.of(wearing("mammoth_tusks", "mammoth_pelt", "mammoth_pillars"))))));
         }
         if (t % 30 == 25) shot(mc, "view-" + (n + 1) + "-" + v.name);
@@ -1174,14 +1322,32 @@ public final class DevShots {
             case 490 -> shot(mc, "empires-2-list");
             case 495 -> mc.setScreen(new HailScreen(dev.primordia.neoforge.voyage.EmpireHails.devScreen("scholar"), null));
             case 510 -> shot(mc, "empires-3-hail-trade");
-            case 512 -> { if (mc.screen instanceof HailScreen s) s.devTab(1); }
+
             case 520 -> shot(mc, "empires-4-hail-jobs");
             case 522 -> { if (mc.screen instanceof HailScreen s) s.devTab(2); }
             case 530 -> shot(mc, "empires-5-hail-relations");
             case 532 -> mc.setScreen(new HailScreen(dev.primordia.neoforge.voyage.EmpireHails.devScreen("warlike"), null));
             case 545 -> shot(mc, "empires-6-hail-warlike");
-            case 550 -> mc.setScreen(new TitleScreen());
-            case 565 -> mc.stop();
+            case 550 -> mc.setScreen(new MoneyScreen(MoneyScreen.devScreen(), null, false));
+            case 560 -> shot(mc, "money-1-purse");
+            case 562 -> mc.setScreen(new MoneyScreen(MoneyScreen.devScreen(), null, true));
+            case 572 -> shot(mc, "money-2-town-fund");
+            // The speaker in each mood, and a question answered.
+            case 576 -> mc.setScreen(new HailScreen(dev.primordia.neoforge.voyage.EmpireHails.devScreen("envoy", "pleased", 62), null));
+            case 582 -> shot(mc, "empires-7-talk-pleased");
+            case 583 -> mc.setScreen(new HailScreen(dev.primordia.neoforge.voyage.EmpireHails.devScreen("warden", "cold", -12), null));
+            case 589 -> shot(mc, "empires-8-talk-cold");
+            case 590 -> mc.setScreen(new HailScreen(dev.primordia.neoforge.voyage.EmpireHails.devScreen("warlike", "hostile", -70), null));
+            case 596 -> shot(mc, "empires-9-talk-hostile");
+            case 597 -> mc.setScreen(new HailScreen(dev.primordia.neoforge.voyage.EmpireHails.devScreen("minstrel", "afraid", -20), null));
+            case 603 -> shot(mc, "empires-10-talk-afraid");
+            case 604 -> {
+                mc.setScreen(new HailScreen(dev.primordia.neoforge.voyage.EmpireHails.devScreen("scholar", "warm", 40), null));
+                if (mc.screen instanceof HailScreen s) s.devTab(4);
+            }
+            case 610 -> shot(mc, "empires-11-talk-ask");
+            case 615 -> mc.setScreen(new TitleScreen());
+            case 630 -> mc.stop();
             default -> {}
         }
     }
@@ -1303,6 +1469,12 @@ public final class DevShots {
             case 1130 -> mc.stop();
             default -> {}
         }
+    }
+
+    /** Puts the mouse at a spot of the window, as shares of its width and height, without a real one. */
+    private static void point(Minecraft mc, double x, double y) {
+        net.neoforged.fml.util.ObfuscationReflectionHelper.setPrivateValue(net.minecraft.client.MouseHandler.class, mc.mouseHandler, x * mc.getWindow().getScreenWidth(), "xpos");
+        net.neoforged.fml.util.ObfuscationReflectionHelper.setPrivateValue(net.minecraft.client.MouseHandler.class, mc.mouseHandler, y * mc.getWindow().getScreenHeight(), "ypos");
     }
 
     static void shot(Minecraft mc, String name) {

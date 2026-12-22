@@ -1,0 +1,16 @@
+{
+  "sets": [
+    {"say": "greet_first", "temperament": ["minstrel"], "lines": ["A new voice! Sing out, stranger: we are {empire}, and we collect songs. What is {town}'s?", "Oh, visitors! It has been so quiet. We are {empire}. Stay a while?", "Hello, hello! {empire} bids you welcome. Tell us a story of where you come from."]},
+    {"say": "greet", "temperament": ["minstrel"], "mood": ["warm", "pleased"], "lines": ["{player}! You came back! We wrote a verse about you.", "{town}! The hall is brighter already.", "Our favourite audience. What news, what songs?"]},
+    {"say": "greet", "temperament": ["minstrel"], "mood": ["wary"], "lines": ["A visitor! We do not know your tune yet, {town}.", "Hello, {player}. Come often and we will be friends; that is how it works with us.", "New faces. Good. Stay and talk."]},
+    {"say": "greet", "temperament": ["minstrel"], "mood": ["cold", "hostile"], "lines": ["{town}. You have been away too long, or done too much.", "The song about you has turned sour, {player}.", "Oh. It is you."]},
+    {"say": "greet", "temperament": ["minstrel"], "mood": ["afraid"], "lines": ["{player}! Please, we are only singers. What would you like?", "No verses about this, we promise. What does {town} want?", "We will sing whatever you like. Only be gentle."]},
+    {"say": "greet", "temperament": ["minstrel"], "regard": "liked", "lines": ["A shepherd of living things! We have songs about people like you, {player}.", "{town} cares for its creatures. That is worth a ballad."]},
+    {"say": "farewell", "temperament": ["minstrel"], "lines": ["Come back soon! We get lonely.", "Do not be a stranger, {player}.", "A song for your road. Fly safe!"]},
+    {"say": "gift", "temperament": ["minstrel"], "lines": ["For us? Oh! We shall sing of {town}'s kindness for a week.", "A present! You are a delight, {player}. We like you more and more."]},
+    {"say": "gift_craved", "temperament": ["minstrel"], "lines": ["{spice}! The rare stuff! There will be a feast, and a song, and your name in both.", "Oh, {player}. {spice}. You wonderful creature. We adore {town}."]},
+    {"say": "war", "temperament": ["minstrel"], "lines": ["War? With us? But we only sing... Very well. We know sad songs too.", "You would silence the music. We will not go quietly."]},
+    {"say": "refused", "temperament": ["minstrel"], "lines": ["Not yet! Visit more. We hardly know you.", "Oh, we could not. Not until we are better friends."]},
+    {"say": "ask_self", "temperament": ["minstrel"], "lines": ["We sing, we feast, we remember. Visit us and we warm to you; stay away and we cool. We love a rare gift.", "Friends who call often are friends indeed. Forget us, and we forget you a little too."]}
+  ]
+}

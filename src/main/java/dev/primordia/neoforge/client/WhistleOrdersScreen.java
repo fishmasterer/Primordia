@@ -7,6 +7,7 @@ import net.minecraft.client.Minecraft;
 import java.util.List;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.network.WhistleOrderPayload;
+import dev.primordia.neoforge.progress.BoneWhistleItem;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -15,11 +16,15 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /**
  * The order wheel (whistle-orders-design.md; cohesion step 7): held open by the Orders key with the Bone Whistle in
  * hand, the order under the mouse is given when the key is let go (or on a click). Letting go in the middle gives
- * nothing. The game doesn't pause. Its wedges follow the stage ({@link OrderWheel#forStage}): the pack, then the
- * tribe, then the town's guards.
+ * nothing. The game doesn't pause. Its wedges follow the stage ({@link OrderWheel#now}): the pack, then the
+ * tribe, then the town's guards. In a fight your pack's fight commands come first, no whistle needed, and a tap of the
+ * key is Focus.
  */
 public class WhistleOrdersScreen extends Screen implements PadWheel {
     static final int RING = 72, DEAD = 18, DISC = RING + 17;
+    /** Let go this soon without pointing, in a fight, the key was only tapped: Focus. */
+    private static final long TAP_MILLIS = 250;
+    private final long opened = net.minecraft.Util.getMillis();
     private int hovered = -1;
     private final PadWheel.Aim aim = new PadWheel.Aim();
     private final List<OrderWheel.Entry> entries;
@@ -27,7 +32,13 @@ public class WhistleOrdersScreen extends Screen implements PadWheel {
     public WhistleOrdersScreen() {
         super(Component.translatable("key.primordia.orders"));
         var player = Minecraft.getInstance().player;
-        entries = OrderWheel.forStage(player == null ? "" : Forms.get(player).stage());
+        entries = OrderWheel.now(player == null ? "" : Forms.get(player).stage(), whistle(), ClientState.packFight.fighting());
+    }
+
+    /** Whether a Bone Whistle is in either hand. */
+    static boolean whistle() {
+        var player = Minecraft.getInstance().player;
+        return player != null && (player.getMainHandItem().getItem() instanceof BoneWhistleItem || player.getOffhandItem().getItem() instanceof BoneWhistleItem);
     }
 
     @Override
@@ -53,6 +64,9 @@ public class WhistleOrdersScreen extends Screen implements PadWheel {
             case DEFEND -> "order_defend";
             case CALL_TEAM -> "team";
             case CHARGE -> "stance_combat";
+            case FOCUS -> "wheel_hunt";
+            case ALL_IN -> "ability_roar";
+            case FALL_BACK -> "wheel_call_back";
             default -> "wheel_" + e.name().toLowerCase(java.util.Locale.ROOT);
         };
     }
@@ -63,6 +77,7 @@ public class WhistleOrdersScreen extends Screen implements PadWheel {
             case TEAM -> Tidepool.SAND;
             case TRIBE -> Tidepool.GOOD;
             case GUARDS -> 0xFFC9D4E6;
+            case FIGHT -> Tidepool.COMBAT;
         };
     }
 
@@ -110,7 +125,7 @@ public class WhistleOrdersScreen extends Screen implements PadWheel {
         } else {
             g.fill(cx - 2, cy - 2, cx + 2, cy + 2, Tidepool.MUTED);
         }
-        Tidepool.centred(g, font, Tidepool.tr("whistle.hint"), cx, Math.min(height - 12, cy + DISC + 14), Tidepool.TEXT, true);
+        Tidepool.centred(g, font, Tidepool.tr(entries.contains(OrderWheel.Entry.FOCUS) ? "whistle.hint_fight" : "whistle.hint"), cx, Math.min(height - 12, cy + DISC + 14), Tidepool.TEXT, true);
     }
 
     @Override
@@ -142,6 +157,8 @@ public class WhistleOrdersScreen extends Screen implements PadWheel {
     private void give() {
         if (hovered >= 0 && hovered < entries.size())
             PacketDistributor.sendToServer(new WhistleOrderPayload(entries.get(hovered).ordinal()));
+        else if (entries.contains(OrderWheel.Entry.FOCUS) && net.minecraft.Util.getMillis() - opened <= TAP_MILLIS)
+            PacketDistributor.sendToServer(new WhistleOrderPayload(OrderWheel.Entry.FOCUS.ordinal()));
         onClose();
     }
 }

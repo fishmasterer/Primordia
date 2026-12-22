@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.entity;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
+import dev.primordia.core.companion.BossReach;
 import dev.primordia.core.companion.CombatRules;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
@@ -25,6 +26,9 @@ import java.util.Map;
  * avoids it. Which moves a body has comes from its parts' JSON, never from their models.
  */
 final class PartMoves {
+    /** Blocks above its feet a stomp's ring clears: it runs over a single step and stops at anything taller. */
+    private static final double STOMP_OVER = 1.5;
+
     private final CreatureEntity c;
     private final Map<Kind, Long> lastUsed = new EnumMap<>(Kind.class);
     private Kind last = Kind.SNAP;
@@ -112,7 +116,48 @@ final class PartMoves {
         return null;
     }
 
+    /** Whether {@code e} stands on a narrow column. */
+    static boolean onColumn(LivingEntity e) {
+        if (!e.onGround() || e.isPassenger()) return false;
+        var top = e.getOnPos();
+        return BossReach.column((x, y, z) -> {
+            var p = top.offset(x, y, z);
+            return !e.level().getBlockState(p).getCollisionShape(e.level(), p).isEmpty();
+        });
+    }
+
+    /** The ground shakes: everyone on a narrow column near it is thrown off, away from it. No block breaks. */
+    private void quake() {
+        var shape = MoveRules.shape(Kind.QUAKE);
+        playStrikeSound(Kind.QUAKE);
+        stompDust();
+        float damage = (float) (c.getAttributeValue(Attributes.ATTACK_DAMAGE) * shape.damage());
+        for (LivingEntity e : c.level().getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(shape.reach()),
+                e -> isFoe(e) && e.distanceTo(c) <= shape.reach() && onColumn(e))) {
+            boolean blocks = e instanceof Player p && p.isBlocking(); // a shield doesn't hold up the column
+            if (e instanceof Player p && blocks) p.disableShield();
+            if (e.hurt(c.damageSources().mobAttack(c), damage) || blocks) push(e, Kind.QUAKE);
+        }
+        c.combat().strikeDone();
+    }
+
+    /** Away from it, and up. */
+    private void push(LivingEntity e, Kind k) {
+        var shape = MoveRules.shape(k);
+        double yaw = Math.toRadians(c.combat().lockedYaw());
+        Vec3 away = new Vec3(e.getX() - c.getX(), 0, e.getZ() - c.getZ());
+        if (away.lengthSqr() < 1e-4) away = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
+        away = away.normalize();
+        e.knockback(shape.knockback(), -away.x, -away.z);
+        if (shape.lift() > 0 && !dev.primordia.neoforge.form.Evade.steady(e)) e.setDeltaMovement(e.getDeltaMovement().add(0, shape.lift(), 0));
+        e.hurtMarked = true;
+    }
+
     private void strike(Kind k) {
+        if (k == Kind.QUAKE) {
+            quake();
+            return;
+        }
         area(k);
         if (k == Kind.DOUBLE_SWIPE && !c.combat().parried()) { // a parry ends it there
             secondSwipe = MoveRules.SWIPE_GAP_TICKS; // the combat state waits in its strike phase for the second
@@ -134,16 +179,12 @@ final class PartMoves {
         for (LivingEntity e : c.level().getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(r + shape.reach() + 1, 2, r + shape.reach() + 1), this::isFoe)) {
             double dx = e.getX() - c.getX(), dz = e.getZ() - c.getZ();
             if (!MoveRules.hits(k, yaw, dx, dz, e.getY() - c.getY(), r, e.getBbWidth() / 2, e.onGround())) continue;
+            if (k == Kind.STOMP && ringTo(dx, dz) < 1) continue; // behind a ridge or a pillar
             if (shape.breaksShield() && e instanceof Player p && p.isBlocking()) p.disableShield();
             if (!e.hurt(c.damageSources().mobAttack(c), (float) attack)) continue;
             any = true;
             hit.add(e);
-            Vec3 away = new Vec3(dx, 0, dz);
-            if (away.lengthSqr() < 1e-4) away = new Vec3(-Math.sin(Math.toRadians(yaw)), 0, Math.cos(Math.toRadians(yaw)));
-            away = away.normalize();
-            e.knockback(shape.knockback(), -away.x, -away.z);
-            if (shape.lift() > 0 && !dev.primordia.neoforge.form.Evade.steady(e)) e.setDeltaMovement(e.getDeltaMovement().add(0, shape.lift(), 0));
-            e.hurtMarked = true;
+            push(e, k);
             if (e instanceof ServerPlayer p && k.weight != MoveRules.Weight.LIGHT && !c.isTame()) BondFights.cover(p, c); // Trusted allies step in
             if (e instanceof ServerPlayer p && k.weight != MoveRules.Weight.LIGHT) {
                 // Heavy hits shake the screen in step with the damage (the config toggle is applied client side).
@@ -164,10 +205,12 @@ final class PartMoves {
 
     private void playStrikeSound(Kind k) {
         switch (k) {
-            case CRUNCH -> c.playSound(PrimordiaSounds.CRUNCH.get(), 0.8f, 1.3f);
+            case SHOVE -> c.playSound(PrimordiaSounds.HIT_SWIPE.get(), 1.2f, 0.5f);
+            case CRUNCH, BREAK_CRUNCH -> c.playSound(PrimordiaSounds.CRUNCH.get(), 0.8f, 1.3f);
             case GORE_SWEEP, DOUBLE_SWIPE -> c.playSound(PrimordiaSounds.HIT_SWIPE.get(), 1.0f, k == Kind.GORE_SWEEP ? 0.6f : 1.1f);
             case TAIL_SLAM -> c.playSound(PrimordiaSounds.TAIL_SLAM.get(), 1.2f, 0.6f);
             case STOMP -> c.playSound(PrimordiaSounds.STOMP.get(), 0.5f, 1.6f);
+            case QUAKE -> c.playSound(PrimordiaSounds.STOMP.get(), 1.4f, 0.7f);
             default -> {}
         }
         if (c.level() instanceof ServerLevel sl && (k == Kind.GORE_SWEEP || k == Kind.DOUBLE_SWIPE || k == Kind.TAIL_SLAM)) {
@@ -176,14 +219,36 @@ final class PartMoves {
         }
     }
 
+    /**
+     * How much of the way to ({@code dx}, {@code dz}) from its feet a stomp's ring runs, up to 1: anything two blocks high
+     * stops it.
+     */
+    private double ringTo(double dx, double dz) {
+        Vec3 from = c.position().add(0, STOMP_OVER, 0), to = from.add(dx, 0, dz);
+        var hit = c.level().clip(new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, c));
+        return hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? 1 : hit.getLocation().distanceTo(from) / Math.max(1e-4, to.distanceTo(from));
+    }
+
     /** Ground marks while a stomp winds up: a ring of dust where it will land. */
     private void tellMarks() {
+        if (c.combat().kind() == Kind.QUAKE) columnCrumbles();
         if (c.combat().kind() != Kind.STOMP || c.tickCount % 3 != 0 || !(c.level() instanceof ServerLevel sl)) return;
         double r = c.getBbWidth() / 2 + MoveRules.shape(Kind.STOMP).reach();
         for (int i = 0; i < 20; i++) {
             double a = i * Math.PI * 2 / 20;
-            sl.sendParticles(ParticleTypes.CLOUD, c.getX() + Math.cos(a) * r, c.getY() + 0.1, c.getZ() + Math.sin(a) * r, 1, 0.05, 0, 0.05, 0);
+            double far = r * ringTo(Math.cos(a) * r, Math.sin(a) * r);
+            sl.sendParticles(ParticleTypes.CLOUD, c.getX() + Math.cos(a) * far, c.getY() + 0.1, c.getZ() + Math.sin(a) * far, 1, 0.05, 0, 0.05, 0);
         }
+    }
+
+    /** Crumbs fall from the column its target stands on. */
+    private void columnCrumbles() {
+        LivingEntity t = c.combat().aim();
+        if (t == null || c.tickCount % 3 != 0 || !(c.level() instanceof ServerLevel sl) || !onColumn(t)) return;
+        var top = t.getOnPos();
+        sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, sl.getBlockState(top)), top.getX() + 0.5, top.getY() + 0.5, top.getZ() + 0.5,
+                12, 0.6, 0.3, 0.6, 0.05);
     }
 
     private void stompDust() {
@@ -193,7 +258,8 @@ final class PartMoves {
         double r = c.getBbWidth() / 2 + MoveRules.shape(Kind.STOMP).reach();
         for (int i = 0; i < 24; i++) {
             double a = i * Math.PI * 2 / 24;
-            sl.sendParticles(dust, c.getX() + Math.cos(a) * r * 0.7, c.getY() + 0.1, c.getZ() + Math.sin(a) * r * 0.7, 3, 0.2, 0.05, 0.2, 0.1);
+            double far = r * 0.7 * ringTo(Math.cos(a) * r * 0.7, Math.sin(a) * r * 0.7);
+            sl.sendParticles(dust, c.getX() + Math.cos(a) * far, c.getY() + 0.1, c.getZ() + Math.sin(a) * far, 3, 0.2, 0.05, 0.2, 0.1);
         }
     }
 }

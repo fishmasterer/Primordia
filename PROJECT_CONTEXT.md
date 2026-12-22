@@ -24,6 +24,9 @@ Design doc: https://claude.ai/artifact/Fw11EbYKpyBbmWn3JuDFKi
   ticking, and gives the arenas and entities a fixed seed, so a slow machine gives the same result as a fast one. A test that
   needs far ground calls `setChunkForced` and can count on it from the next tick. To repeat a CI run, delete `run/world` first.
   To look for flaky tests: `-PgameTests=<regex> -PgameTestRepeat=20`, and `-PgameTestSeed=<n>` for another layout.
+- Each release looks at the real client once: `xvfb-run -a -s "-screen 0 854x480x24" ./gradlew runClient -Pshots=release` goes
+  through the Test menu, travel between Nests, ranged parts and a ship's rooms and windows. Put last release's `primordia-client.toml`
+  in `run/config` first, to see that old settings still start the game.
 - The owner prefers being handed a finished .jar; they don't want to run build scripts or give screen control.
   Chat can't deliver .jar files, so copy jars into ~/Projects (the desktop app's folder access).
 - Playtesters (the owner's brother) get builds automatically: after each release, run
@@ -33,7 +36,7 @@ Design doc: https://claude.ai/artifact/Fw11EbYKpyBbmWn3JuDFKi
 
 ## Status
 All four earlier stages are built and on main: Tide Pool, Creature, Tribe and Civilization. Voyage is being built
-in the steps of `research/space-stage-plan.md` (project files); step 1 (Launch Pad, ship, flying at home) is 0.25.0; step 2 (star chart, jumps, Hush, hazards, Landing Beacons) is 0.25.1; Selke, Scald, Brumal and drive tuning are 0.25.2. The Ship Editor (hull, drive, tank, bay, two tools, at the Launch Pad) and outposts (Outpost Kit, built with the Town Blueprint, goods sent home each dawn) are 0.25.3. Terraforming (Emitter blocks by an outpost move its land from Barren to Living, shifting the biome and greening the ground) is 0.25.4. Spice, rival empires and the Gloam (Trade Posts, envoys, diplomacy through the relations ledger, war parties, the cordon at the Kiln) are in `docs/empires-and-spice.md`; The galaxy map (0.27.0) replaces the ringed star chart: about 300 stars worked out from the world seed (`core/galaxy`, nothing about a star is saved but its address), drive range, and charting per town with first-charter credit (`voyage/Galaxies`, world data `primordia_galaxy`), and ships fly between planets in the Deep (`voyage/space`, world data `primordia_deep`, `docs/the-deep.md`). `GalaxyTests` holds a fingerprint of one galaxy: changing the generator moves every world's stars, so don't. The design is https://claude.ai/artifact/QoaraWuDb3yFELXZi8xmwr; phases 1 and 2 are approved. Ships are built from modules in the Shipyard, which replaced the Ship Editor: `docs/shipyard.md` (steps 1 to 4: modules, classes, power in flight, the dry dock, Ship Plans, the hangar, crew rights, empire makers and hulks; step 5: rooms inside each ship, docking, and rooms that feel like the flying ship they are in, though they are a world of their own: `docs/ship-interiors.md`). Envoy favours, stocking planets with life and relics are planned next (project file `research/voyage.md`). Planets can now be made while the server runs, from a recipe and with no data pack (0.26.8): `docs/runtime-planets.md`. The planets of every star without a planet file can be read from orbit and landed on, by flying down or from the map (`core/galaxy/StarPlanets`, `voyage/Landings`). Their land, blocks, rocks and plants are rolled and quality-checked in `core/planetgen`: `docs/generated-planets.md`. The version is `mod_version` in `gradle.properties`; release notes
+in the steps of `research/space-stage-plan.md` (project files); step 1 (Launch Pad, ship, flying at home) is 0.25.0; step 2 (star chart, jumps, Hush, hazards, Landing Beacons) is 0.25.1; Selke, Scald, Brumal and drive tuning are 0.25.2. The Ship Editor (hull, drive, tank, bay, two tools, at the Launch Pad) and outposts (Outpost Kit, built with the Town Blueprint, goods sent home each dawn) are 0.25.3. Terraforming (Emitter blocks by an outpost move its land from Barren to Living, shifting the biome and greening the ground) is 0.25.4. Spice, rival empires and the Gloam (Trade Posts, envoys, diplomacy through the relations ledger, war parties, the cordon at the Kiln) are in `docs/empires-and-spice.md`. Voyage's money is credits, a balance and never an item: every price goes through `neoforge/money/Money` (world data `primordia_money`), and Civilization still takes emeralds. The galaxy map (0.27.0) replaces the ringed star chart: about 300 stars worked out from the world seed (`core/galaxy`, nothing about a star is saved but its address), drive range, and charting per town with first-charter credit (`voyage/Galaxies`, world data `primordia_galaxy`), and ships fly between planets in the Deep (`voyage/space`, world data `primordia_deep`, `docs/the-deep.md`). `GalaxyTests` holds a fingerprint of one galaxy: changing the generator moves every world's stars, so don't. The design is https://claude.ai/artifact/QoaraWuDb3yFELXZi8xmwr; phases 1 and 2 are approved. Ships are built from modules in the Shipyard, which replaced the Ship Editor: `docs/shipyard.md` (steps 1 to 4: modules, classes, power in flight, the dry dock, Ship Plans, the hangar, crew rights, empire makers and hulks; step 5: rooms inside each ship, docking, and rooms that feel like the flying ship they are in, though they are a world of their own: `docs/ship-interiors.md`). Hails are conversations (a speaker with moods, lines as data in `data/primordia/empire_lines`, first words, memory, and empires that hail the pilot and warn before war: `docs/empires-and-spice.md`, "Talking with empires"). Envoy favours, stocking planets with life and relics are planned next (project file `research/voyage.md`). Planets can now be made while the server runs, from a recipe and with no data pack (0.26.8): `docs/runtime-planets.md`. The planets of every star without a planet file can be read from orbit and landed on, by flying down or from the map (`core/galaxy/StarPlanets`, `voyage/Landings`). Their land, blocks, rocks and plants are rolled and quality-checked in `core/planetgen`: `docs/generated-planets.md`. The version is `mod_version` in `gradle.properties`; release notes
 are in the merged pull requests.
 
 | Stage | Built | Played in a real client |
@@ -74,15 +77,35 @@ recap card at each stage change.
   city's size and trait only. What is hit or knocked out is saved with the siege; crews mend it by day. Towns hang the
   same engines on Guard Posts (`TownEngines`). All shots go through `EngineShots`, which marks them before they land.
   A town's vehicle beaten in a siege or raid is knocked out and towed home (`vehicle/KnockOuts`), elsewhere wrecked.
+- Arena lairs: a new Overworld lair is a levelled floor 14 blocks out to a ring two high with four gaps
+  (`core/companion/ArenaRules`, `neoforge/progress/Arenas`), with stone pillars (badlands), trunks and tall ferns
+  (jungle) or ice ridges (snow) inside. It leaves claimed land and anything people built, and two blocks round that. Rings
+  7 blocks out from before keep standing (`LairSites.ringNear` tells the two apart). New Waymarks have the same floor. The
+  fight stays within 6 blocks of the ring (`neoforge/entity/LairRing`): past that the apex turns back, targets nobody, and
+  takes no harm from a player's side. The ring is saved on the apex when it is put down (`PrimordiaRing`), so an apex
+  already out in an older save has none. Giants and alphas never have one. A stomp's ring stops at anything two blocks high.
 - Boss brain: once blows are exchanged, a wild alpha, giant or apex goes for the fighter with the most threat
   (`core/companion/ThreatRules`, `neoforge/entity/BossThreat`), which stands in for its target goals until the fight is
   over. All its moves start in `neoforge/entity/BossBrain`, by the ordered checks in `core/companion/BossMoves`; other
   creatures' moves still go off by themselves (`PartMoves`, `CreatureMoves`, the pounce and the charge). New sources
   of healing or getting someone up call `BossThreat.healed` / `gotUp`.
+- Boss hide (`core/companion/BossHide`, `neoforge/entity/BossWeakness`): wild giants and apexes take 30% on an armoured
+  side and nothing at all from shots there, 50% from shots on a plain side, and 150% from everything while spent or
+  stunned. The Ravager, Colossus, Ribwalker and giants have hides of their own (`BossHide.Body`). Anything that hurts
+  from a distance without a projectile must use `BossWeakness.Ranged` as its damage source, as ship weapons do.
+- Boss reach (`core/companion/BossReach`): a boss's hide closes to a fighter it has had no way to for 3 seconds
+  (`neoforge/entity/ClosedHide`, which asks `BossUnstick.canReach`; a flier within 12 blocks counts as in reach), and
+  that fighter no longer holds off its recovery. Giants and stout-legged apexes shake anyone off a column up to 2 wide
+  (`Kind.QUAKE`). An alpha led more than 32 blocks from its herd walks back, recovering, closed to everyone
+  (`neoforge/entity/AlphaLeash`). Bosses take nothing from falls, cactus, berries, drowning and walls, a quarter from fire.
+- Healers and turtles (`core/companion/HealerRules`): two heals in a boss's sight in 10 seconds mark the healer
+  (`neoforge/entity/HealerMark`, fed by `BossThreat.healed`, `gotUp` and meals); caught, they are Shaken
+  (`neoforge/form/Shaken`, an effect that cancels every `heal`). New ways of healing someone else ask `Shaken.stops`.
+  Two braced hits in 6 seconds make its next move a shield breaker (`Kind.BREAK_CRUNCH` or `SHOVE`).
 - Wind-ups (`core/companion/MoveRules`): wild moves warn for 10, 20 or 30 ticks (light, heavy, signature), a boss's (wild
   alpha, giant or apex) for 14, 24 or 36, a pack creature's signature move for 8, 16 or 24. When the aim locks (4 ticks
   before a light strike, 6 before a heavier one) the head glints (`neoforge/entity/Glints`): white for a move whose
-  `Shape.blockable` is true, red for the charge and the stomp. The server setting `relaxedFights` makes wild wind-ups
+  `Shape.blockable` is true, red for the charge, the stomp, the quake and the shield breakers. The server setting `relaxedFights` makes wild wind-ups
   25% longer. The length of each phase is synced with it, so the animation needs no rules of its own.
 - Evade (`core/companion/EvadeRules`, `neoforge/form/Evade`, `client/EvadeClient`): one key (Left Alt; left bumper on
   foot). Down starts a brace at once, up within 4 ticks turns it into a sidestep, and a hit within 6 ticks of the start
@@ -94,6 +117,10 @@ recap card at each stage change.
   creature within 16 blocks, and each picks an answer (`core/companion/PackAnswers`, run by `AnswerGoal`): out of a wide
   move's shape, a sidestep, a brace (by the player's own `EvadeRules.meet`, stamina aside), or backing away. The one aimed at answers once every 8 s, 6 or 4 by bond. Around
   alphas, giants and apexes only, `PlaceGoal` holds the places of `core/companion/PackPlaces`, by `Might.word`.
+- Pack plays (`neoforge/entity/PackPlan`, one per player with a pack, looked at once a second; rules in `core/companion/PackPlays`):
+  against a boss `AllyMoves` asks before each signature whether it is saved for a better moment, 20 s at most. The fight
+  commands (Focus, All in, Fall back) are the wheel's `FIGHT` group: they need a fight (`PackPlan.fighting`, sent to the
+  client by `PackFightPayload`), not a whistle. All in turns places and falling back off; both end 5 s after the fight.
 - Rig space: +z forward, +y up, +x the creature's right; the renderer mirrors x.
 - Save versioning (stage foundation): every player attachment (form, evolution, journal, nest progress) carries
   `data_version`, world files carry `DataVersion`. All upgrade chains are in `neoforge/save/SaveFormats.java`;
@@ -109,6 +136,7 @@ recap card at each stage change.
   earlier runs swells the species file), run `./gradlew runGameTestServer -PwriteSaveCorpus`
   (it keeps the fullest copy of each file the game tests write) and commit the new folder. A format the tests
   leave empty gets a hand-filled file in a `<release>-filled` folder; older shapes go in `*-hand-built` folders.
+  The writer doesn't make `chunks/`: copy that folder from the last release (edit it if a chunk format changed).
   A new saved format must be added to `SaveFiles` and to the corpus.
 - Server state in memory: a server-side static map, set, list or queue goes in a `neoforge/util/ServerScoped`
   (`ServerScoped.of(...)`, or `perPlayer(...)` when entries are keyed by player and should go when they log out).

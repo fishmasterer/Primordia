@@ -183,8 +183,7 @@ public final class PlayerFormClient {
             while (TEST_MENU.consumeClick()) TestMenuScreen.key();
             while (ACTIONS.consumeClick()) mc.setScreen(new ActionWheelScreen());
             while (ORDERS.consumeClick()) {
-                if (mc.player.getMainHandItem().getItem() instanceof dev.primordia.neoforge.progress.BoneWhistleItem
-                        || mc.player.getOffhandItem().getItem() instanceof dev.primordia.neoforge.progress.BoneWhistleItem)
+                if (WhistleOrdersScreen.whistle() || ClientState.packFight.fighting())
                     mc.setScreen(new WhistleOrdersScreen());
                 else mc.player.displayClientMessage(net.minecraft.network.chat.Component.translatable("primordia.ui.wheel.need_whistle"), true);
             }
@@ -226,6 +225,7 @@ public final class PlayerFormClient {
             dev.primordia.neoforge.client.ui.HudAnim.clear();
             dev.primordia.neoforge.client.ui.Toasts.clear();
             ClientNews.clear();
+            MoneyClient.clear();
         }
 
         @SubscribeEvent

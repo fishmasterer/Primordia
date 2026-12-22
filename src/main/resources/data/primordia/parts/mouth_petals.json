@@ -1,0 +1,25 @@
+{
+  "model": "primordia:parts/mouth_petals",
+  "slot": "mouth",
+  "socket": "spine_end",
+  "complexity": 14,
+  "cost": 110,
+  "reach": 0.3,
+  "stats": {
+    "attack": 5
+  },
+  "display": {
+    "type": "primordia:flare",
+    "power": 2
+  },
+  "abilities": [
+    "primordia:bite"
+  ],
+  "diet": "carnivore",
+  "moves": [
+    "primordia:crunch"
+  ],
+  "unlock": {
+    "type": "alien"
+  }
+}

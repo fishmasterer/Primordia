@@ -66,6 +66,37 @@ public final class ShipClient {
         else connection.levels().remove(key);
     }
 
+    /** An empire that is calling this pilot. */
+    public record Caller(String empire, String name, int colour, String kind) {}
+
+    private static java.util.List<Caller> callers = java.util.List.of();
+
+    /** The calls that wait, most pressing first. */
+    public static java.util.List<Caller> callers() {
+        return callers;
+    }
+
+    /** The server's list of the calls that wait: a new one rings once. */
+    public static void calls(dev.primordia.neoforge.voyage.VoyagePayloads.Calls msg) {
+        java.util.List<Caller> next = new java.util.ArrayList<>();
+        for (net.minecraft.nbt.Tag t : msg.calls().getList("Calls", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            net.minecraft.nbt.CompoundTag c = (net.minecraft.nbt.CompoundTag) t;
+            next.add(new Caller(c.getString("Empire"), c.getString("Name"), c.getInt("Colour"), c.getString("Kind")));
+        }
+        next.sort(java.util.Comparator.comparingInt((Caller c) -> dev.primordia.core.voyage.talk.Calls.Kind.byId(c.kind()).map(k -> k.weight).orElse(0)).reversed());
+        boolean rings = next.stream().anyMatch(c -> !callers.contains(c));
+        callers = java.util.List.copyOf(next);
+        var player = Minecraft.getInstance().player;
+        if (rings && player != null) player.playNotifySound(dev.primordia.neoforge.sound.PrimordiaSounds.INSTINCT_CHIME.get(), net.minecraft.sounds.SoundSource.PLAYERS, 0.7f, 0.8f);
+    }
+
+    /** Answers the most pressing call, if one waits. */
+    public static boolean answerCall() {
+        if (callers.isEmpty()) return false;
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.voyage.VoyagePayloads.EnvoyAct(HailScreen.callPlace(callers.get(0).empire()), "answer", ""));
+        return true;
+    }
+
     /** The server opened (or refreshed) the hail screen: the player used a Trade Post or its envoy, or hailed from the galaxy map. */
     public static void openEnvoy(dev.primordia.neoforge.voyage.VoyagePayloads.Envoy msg) {
         if (msg.screen().isEmpty()) return;
@@ -304,6 +335,12 @@ public final class ShipClient {
         }
 
         /** As above, with the landing gear and the ramp part of the way up, 0 to 1. */
+        /** As {@link #draw}, to be drawn see-through. */
+        static void faint(ShipLayout l, PoseStack pose, MultiBufferSource buffers, int paint) {
+            int trim = l.trimPaint() >= 0 ? l.trimPaint() : paint, plates = l.hullPaint() >= 0 ? l.hullPaint() : 0xFFFFFF;
+            quads(buffers.getBuffer(RenderType.entityTranslucentCull(modules())), pose, ShipMesh.model(l).faces(), ModuleSkin.current().height, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, trim, plates);
+        }
+
         public static void draw(ShipLayout l, PoseStack pose, MultiBufferSource buffers, int light, int overlay, int paint, float gear, float ramp) {
             int trim = l.trimPaint() >= 0 ? l.trimPaint() : paint, plates = l.hullPaint() >= 0 ? l.hullPaint() : 0xFFFFFF;
             ShipMesh.Model m = ShipMesh.model(l);

@@ -17,7 +17,11 @@ public final class PlanetWorldgen {
     private static final DeferredRegister<net.minecraft.world.level.levelgen.feature.Feature<?>> FEATURES =
             DeferredRegister.create(Registries.FEATURE, Primordia.MODID);
 
+    private static final DeferredRegister<MapCodec<? extends net.minecraft.world.level.biome.BiomeSource>> BIOME_SOURCES =
+            DeferredRegister.create(Registries.BIOME_SOURCE, Primordia.MODID);
+
     static {
+        BIOME_SOURCES.register("regions", () -> RegionBiomes.CODEC);
         FEATURES.register("stamp_paint", () -> new StampPaintFeature(net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration.CODEC));
         FEATURES.register("planet_ores", () -> new PlanetOresFeature(net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration.CODEC));
         DENSITY_FUNCTIONS.register("terrain_script", TerrainScriptFunction.CODEC::codec);
@@ -28,6 +32,7 @@ public final class PlanetWorldgen {
     public static void register(IEventBus modBus) {
         DENSITY_FUNCTIONS.register(modBus);
         FEATURES.register(modBus);
+        BIOME_SOURCES.register(modBus);
         RuntimePlanets.register();
     }
 }

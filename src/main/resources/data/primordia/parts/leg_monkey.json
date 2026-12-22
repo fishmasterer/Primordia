@@ -1,0 +1,15 @@
+{
+  "model": "primordia:parts/leg_monkey",
+  "slot": "leg",
+  "socket": "side",
+  "complexity": 8,
+  "cost": 55,
+  "reach": 0.7,
+  "stats": {
+    "speed": 0.03,
+    "jump": 0.05
+  },
+  "unlock": {
+    "type": "alien"
+  }
+}

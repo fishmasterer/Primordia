@@ -67,7 +67,8 @@ public final class StageGoals {
     public static final int LAIR_MAP_LEVEL = 3;
     /** The lair is built and its apex appears when you come this close. */
     public static final int LAIR_WAKE_RANGE = 48;
-    public static final int LAIR_RADIUS = 7;
+    /** The ring of an Overworld lair built before lairs were arenas ({@code ArenaRules}). Those stay as they are. */
+    public static final int OLD_LAIR_RADIUS = 7;
 
     /** Damage after armour and toughness (vanilla formula). */
     public static double afterArmour(double damage, double armour, double toughness) {

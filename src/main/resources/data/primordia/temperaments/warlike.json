@@ -11,7 +11,9 @@
   "bored_after": 0,
   "cools": [],
   "deeds": {
-    "beat_them": 5
+    "beat_them": 5,
+    "greet_warm": -2,
+    "greet_proud": 3
   },
   "titles": [
     "Ascendancy",

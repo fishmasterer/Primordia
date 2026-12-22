@@ -8,7 +8,7 @@ import java.util.function.Predicate;
 
 /**
  * Which move a wild alpha, giant or apex makes when it is free to act. It looks at the fight in a fixed order and takes
- * the first that applies: a target out of reach (left to {@link BossStuck}, before this is asked), someone shooting it, a
+ * the first that applies: a target out of reach (a quake if it is on a narrow column, else left to {@link BossStuck}), someone shooting it, a
  * crowd round it, and otherwise its target. Pure rules; {@code neoforge.entity.BossBrain} looks and carries it out.
  */
 public final class BossMoves {
@@ -38,8 +38,11 @@ public final class BossMoves {
     /** What it closes in with or throws from a distance, best first. */
     private static final List<Kind> FROM_AFAR = List.of(Kind.CHARGE, Kind.POUNCE, Kind.SPIT, Kind.QUILL_FAN, Kind.ACID_LOB, Kind.LUNGE);
 
+    /** What carries it to someone, best first. */
+    private static final List<Kind> CLOSERS = List.of(Kind.CHARGE, Kind.POUNCE, Kind.LUNGE);
+
     /** Which of its checks led to a move. */
-    public enum Why { SHOOTER, CROWD, TARGET }
+    public enum Why { HEALER, PERCH, TURTLE, SHOOTER, CROWD, TARGET }
 
     public record Choice(Why why, Kind move) {}
 
@@ -54,17 +57,32 @@ public final class BossMoves {
      * @param behind   any foe stands where a tail slam would catch it
      * @param distance to its target, blocks
      * @param last     the move it made last, or null
+     * @param owes     it has given no opening for a while ({@link BossHide#owesOpening}), so a move with a long rest comes first
+     * @param perched  its target is out of reach on a column its quake can throw them off
+     * @param turtle   its target is in reach and has braced too many of its hits
      */
-    public record Fight(List<Kind> moves, double shooter, int crowd, boolean inReach, Zone zone, boolean behind, double distance, Kind last) {}
+    public record Fight(List<Kind> moves, double shooter, int crowd, boolean inReach, Zone zone, boolean behind, double distance, Kind last, boolean owes, boolean perched, boolean turtle) {}
 
     /** The move to make now, or null to wait. {@code ready} says whether a move is recharged and could be made here. */
     public static Choice next(Fight f, Predicate<Kind> ready) {
+        if (f.perched() && ready.test(Kind.QUAKE)) return new Choice(Why.PERCH, Kind.QUAKE);
+        if (f.turtle()) return new Choice(Why.TURTLE, f.moves().contains(Kind.CRUNCH) ? Kind.BREAK_CRUNCH : Kind.SHOVE);
         if (f.shooter() >= 0) return new Choice(Why.SHOOTER, answer(f.moves(), f.shooter(), ready));
         // Never the same move twice running.
         Predicate<Kind> can = k -> k != f.last() && f.moves().contains(k) && ready.test(k);
         if (f.crowd() >= CROWD) for (Kind k : AREA) if (can.test(k)) return new Choice(Why.CROWD, k);
+        if (f.owes()) {
+            Kind heavy = onTarget(f, can.and(BossHide::opens), ready.and(BossHide::opens));
+            if (heavy != null && BossHide.opens(heavy)) return new Choice(Why.TARGET, heavy);
+        }
         Kind k = onTarget(f, can, ready);
         return k == null ? null : new Choice(Why.TARGET, k);
+    }
+
+    /** How it gets at a healer: a blow if they are in reach, else a leap or a charge, horns or not. */
+    public static Kind closeIn(List<Kind> moves, boolean inReach, double distance, Predicate<Kind> ready) {
+        if (inReach) return MoveRules.chooseMelee(moves, Zone.FRONT, Kind.SNAP, ready);
+        return CLOSERS.stream().filter(k -> moves.contains(k) && fits(k, distance) && ready.test(k)).findFirst().orElse(Kind.CHARGE);
     }
 
     /** Its shot if it has one that is ready and carries that far, else a charge: every boss is heavy enough for that, horns or not. */

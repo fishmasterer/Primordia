@@ -192,6 +192,7 @@ public final class LookCard {
             var top = dev.primordia.core.companion.Might.topParts(body, parts, 2).stream().map(JournalScreen::partName).toList();
             if (!top.isEmpty()) lines.add(Component.translatable("primordia.look.might_from", String.join(", ", top)));
         }
+        if (!c.isTame() && (c.isGiant() || c.isApex())) lines.add(Component.translatable("primordia.look.tough_hide"));
         String[] odds = known.odds().split("\\|", 2);
         if (odds.length < 2) return;
         int colour = switch (odds[0]) { case "strong" -> Tidepool.GOOD; case "even" -> Tidepool.GILT; default -> Tidepool.BAD_LIGHT; };

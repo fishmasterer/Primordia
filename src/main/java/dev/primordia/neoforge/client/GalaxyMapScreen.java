@@ -536,6 +536,12 @@ public class GalaxyMapScreen extends Screen {
             addRenderableWidget(TidepoolButton.tide(Component.literal(label), b ->
                     PacketDistributor.sendToServer(new VoyagePayloads.EnvoyAct(held == null ? Jobs.TOWN : EmpireLand.STAR + at, "open", ""))).bounds(x, y - 48, w, Tidepool.BUTTON_H).theme(T).build());
         }
+        // An empire that is calling is answered from here.
+        if (!showEmpires && !ShipClient.callers().isEmpty()) {
+            var c = ShipClient.callers().get(0);
+            addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.fit(font, Tidepool.tr("voyage.talk.answer", c.name()), 208)), b -> ShipClient.answerCall())
+                    .bounds(width / 2 - 110, 6, 220, Tidepool.BUTTON_H).theme(T).primary().build());
+        }
         go.active = !busy() && (landing() ? refusal(world) : hopRefusal()) == null;
     }
 
@@ -900,6 +906,7 @@ public class GalaxyMapScreen extends Screen {
         g.drawString(font, Tidepool.title(system ? title(d) : getTitle().getString()), 10, 9, T.head(), true);
         String under = flight != null ? "" : system && orbit && star == at && !flies() ? Tidepool.tr("voyage.chart.in_orbit") : system ? kindName(d) : "";
         if (!under.isEmpty()) g.drawString(font, under, 10, 23, orbit && star == at && !flies() ? TEAL : T.muted(), true);
+        g.drawString(font, Tidepool.money(MoneyClient.balance()), 10, 37, T.head(), true);
         String how = Tidepool.tr(system ? "voyage.chart.controls_star" : "voyage.chart.controls");
         g.drawString(font, Tidepool.fit(font, how, panel().x() - 16), 10, height - 15, DIM, true);
         if (system && !busy() && worlds(d).isEmpty())

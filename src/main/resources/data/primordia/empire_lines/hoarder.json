@@ -1,0 +1,15 @@
+{
+  "sets": [
+    {"say": "greet_first", "temperament": ["hoarder"], "lines": ["You come near the Kiln. Its last warmth is ours. Turn back, {town}.", "Another moth to the dying fire. We are {empire}. There is nothing for you here.", "We keep the dusk. You are not wanted in it."]},
+    {"say": "greet", "temperament": ["hoarder"], "lines": ["The warmth is ours.", "You are still here, {player}.", "{town}. The dusk remembers you.", "Speak into the dark, then."]},
+    {"say": "greet", "temperament": ["hoarder"], "stance": ["war"], "lines": ["Leave. The Kiln is ours, and what is ours we keep.", "Every ship you send, we take. Every one.", "You cannot have it. You cannot have any of it.", "Come closer, {town}. We are always hungry."]},
+    {"say": "greet", "temperament": ["hoarder"], "mood": ["warm", "pleased"], "lines": ["{player}. You bring gifts, so you may speak.", "We have... grown used to {town}. A strange feeling.", "The one who gives. We listen."]},
+    {"say": "farewell", "temperament": ["hoarder"], "lines": ["Go. Leave the warmth.", "The dusk closes behind you.", "Do not come back empty-handed."]},
+    {"say": "gift", "temperament": ["hoarder"], "lines": ["More. Yes. This we will keep, and we will think of {town} less coldly.", "A gift for the hoard. You begin to understand us."]},
+    {"say": "gift_craved", "temperament": ["hoarder"], "lines": ["Give. Yes. All things come to us in the end; you are wise to bring them.", "Ours now. {town} may live a little longer in our regard."]},
+    {"say": "refused", "temperament": ["hoarder"], "lines": ["No. Nothing leaves the hoard.", "We keep. We do not give."]},
+    {"say": "ask_self", "temperament": ["hoarder"], "lines": ["We keep what is left of the Kiln's fire. We were at war with all of you before you could fly.", "Light the Kiln again and we cannot live in its glare. Until then, the centre is ours."]},
+    {"say": "war", "temperament": ["hoarder"], "lines": ["It was always war.", "You declare what has always been."]},
+    {"say": "peace", "temperament": ["hoarder"], "lines": ["Peace. A strange word in our mouths. We will try to hold it, as we hold everything.", "The gifts have bought it. We will not strike {town}. We think better of you than we believed we could."]}
+  ]
+}

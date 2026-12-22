@@ -1,0 +1,628 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.primordia.kit_monkey",
+    "texture_width": 64,
+    "texture_height": 64,
+    "visible_bounds_width": 2,
+    "visible_bounds_height": 2,
+    "visible_bounds_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "tail3",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1,
+        -1,
+        -2
+       ],
+       "size": [
+        2,
+        2,
+        9
+       ],
+       "uv": [
+        0,
+        14
+       ]
+      },
+      {
+       "origin": [
+        -1.5,
+        -1.5,
+        6
+       ],
+       "size": [
+        3,
+        3,
+        4
+       ],
+       "uv": [
+        0,
+        34
+       ]
+      }
+     ]
+    },
+    {
+     "name": "tail2",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1,
+        -1,
+        -2
+       ],
+       "size": [
+        2,
+        2,
+        4
+       ],
+       "uv": [
+        28,
+        34
+       ]
+      }
+     ]
+    },
+    {
+     "name": "tail1",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1,
+        -1,
+        -2
+       ],
+       "size": [
+        2,
+        2,
+        4
+       ],
+       "uv": [
+        40,
+        34
+       ]
+      }
+     ]
+    },
+    {
+     "name": "hips",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2.5,
+        -2.5,
+        -3
+       ],
+       "size": [
+        5,
+        5,
+        6
+       ],
+       "uv": [
+        22,
+        14
+       ]
+      },
+      {
+       "origin": [
+        2,
+        -3,
+        -1.5
+       ],
+       "size": [
+        1,
+        4,
+        4
+       ],
+       "uv": [
+        24,
+        25
+       ]
+      },
+      {
+       "origin": [
+        -3,
+        -3,
+        -1.5
+       ],
+       "size": [
+        1,
+        4,
+        4
+       ],
+       "uv": [
+        34,
+        25
+       ]
+      }
+     ]
+    },
+    {
+     "name": "chest",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -3,
+        -3,
+        -3.5
+       ],
+       "size": [
+        6,
+        6,
+        7
+       ],
+       "uv": [
+        30,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -2.5,
+        -3.5,
+        -3
+       ],
+       "size": [
+        5,
+        1,
+        4
+       ],
+       "uv": [
+        0,
+        47
+       ]
+      },
+      {
+       "origin": [
+        3.1,
+        -5,
+        -3
+       ],
+       "size": [
+        0,
+        3,
+        6
+       ],
+       "uv": [
+        0,
+        25
+       ]
+      },
+      {
+       "origin": [
+        -3.1,
+        -5,
+        -3
+       ],
+       "size": [
+        0,
+        3,
+        6
+       ],
+       "uv": [
+        12,
+        25
+       ]
+      }
+     ]
+    },
+    {
+     "name": "at_arm",
+     "parent": "chest",
+     "pivot": [
+      3,
+      0,
+      -2
+     ]
+    },
+    {
+     "name": "neck",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2,
+        -2,
+        -1.5
+       ],
+       "size": [
+        4,
+        4,
+        3
+       ],
+       "uv": [
+        14,
+        34
+       ]
+      },
+      {
+       "origin": [
+        -3,
+        -2.5,
+        -1
+       ],
+       "size": [
+        6,
+        2,
+        2
+       ],
+       "uv": [
+        26,
+        47
+       ]
+      }
+     ]
+    },
+    {
+     "name": "head",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -4,
+        -3,
+        -3.5
+       ],
+       "size": [
+        8,
+        7,
+        7
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -3,
+        4,
+        -2.5
+       ],
+       "size": [
+        6,
+        1,
+        5
+       ],
+       "uv": [
+        0,
+        41
+       ]
+      },
+      {
+       "origin": [
+        -4,
+        -3,
+        -3.6
+       ],
+       "size": [
+        8,
+        6,
+        0
+       ],
+       "uv": [
+        22,
+        41
+       ]
+      },
+      {
+       "origin": [
+        -1.5,
+        -3.5,
+        -4.6
+       ],
+       "size": [
+        3,
+        2,
+        2
+       ],
+       "uv": [
+        42,
+        47
+       ]
+      },
+      {
+       "origin": [
+        4.1,
+        -5,
+        -3
+       ],
+       "size": [
+        0,
+        4,
+        4
+       ],
+       "uv": [
+        44,
+        25
+       ]
+      },
+      {
+       "origin": [
+        -4.1,
+        -5,
+        -3
+       ],
+       "size": [
+        0,
+        4,
+        4
+       ],
+       "uv": [
+        52,
+        25
+       ]
+      }
+     ]
+    },
+    {
+     "name": "jaw",
+     "parent": "head",
+     "pivot": [
+      0,
+      -3,
+      -1
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1.5,
+        -4.2,
+        -4.2
+       ],
+       "size": [
+        3,
+        1,
+        3
+       ],
+       "uv": [
+        52,
+        47
+       ]
+      }
+     ]
+    },
+    {
+     "name": "ear_r",
+     "parent": "head",
+     "pivot": [
+      4,
+      1.5,
+      -0.5
+     ],
+     "rotation": [
+      0,
+      -20,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        4,
+        0,
+        -1
+       ],
+       "size": [
+        4,
+        5,
+        1
+       ],
+       "uv": [
+        38,
+        41
+       ]
+      }
+     ]
+    },
+    {
+     "name": "ear_l",
+     "parent": "head",
+     "pivot": [
+      -4,
+      1.5,
+      -0.5
+     ],
+     "rotation": [
+      0,
+      20,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -8,
+        0,
+        -1
+       ],
+       "size": [
+        4,
+        5,
+        1
+       ],
+       "uv": [
+        48,
+        41
+       ]
+      }
+     ]
+    },
+    {
+     "name": "at_eye",
+     "parent": "head",
+     "pivot": [
+      2.1,
+      -0.2,
+      -2.85
+     ]
+    },
+    {
+     "name": "altA0_tuft",
+     "parent": "head",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        0,
+        4.5,
+        -3
+       ],
+       "size": [
+        0,
+        4,
+        7
+       ],
+       "uv": [
+        44,
+        14
+       ]
+      }
+     ]
+    },
+    {
+     "name": "altA1_tassels",
+     "parent": "head",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "whip0r",
+     "parent": "altA1_tassels",
+     "pivot": [
+      7,
+      5,
+      -0.5
+     ],
+     "rotation": [
+      0,
+      0,
+      -20
+     ],
+     "cubes": [
+      {
+       "origin": [
+        6.5,
+        4.5,
+        -1
+       ],
+       "size": [
+        1,
+        4,
+        1
+       ],
+       "uv": [
+        18,
+        47
+       ]
+      }
+     ]
+    },
+    {
+     "name": "whip0l",
+     "parent": "altA1_tassels",
+     "pivot": [
+      -7,
+      5,
+      -0.5
+     ],
+     "rotation": [
+      0,
+      0,
+      20
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -7.5,
+        4.5,
+        -1
+       ],
+       "size": [
+        1,
+        4,
+        1
+       ],
+       "uv": [
+        22,
+        47
+       ]
+      }
+     ]
+    },
+    {
+     "name": "altA2_plain",
+     "parent": "head",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  }
+ ]
+}

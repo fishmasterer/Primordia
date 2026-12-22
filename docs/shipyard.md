@@ -15,7 +15,8 @@ Pad opens to build it. The design is https://claude.ai/artifact/LNmsbNXS6V5q6TzS
 | Items to pay and items given back | `ShipCost` |
 | Drawing | `ShipMesh.of(layout)`, `ModuleSkin`, `client/ShipClient` |
 | Classes, the body, power | `ShipClass`, `ShipBody`, `PowerRules` |
-| The screen | `client/ShipEditorScreen`, `ShipModuleList`, `ShipPreview` |
+| The screen | `client/ShipEditorScreen`, `ShipModuleList`, `ShipPreview`; on a controller `ShipEditorScreenProcessor` |
+| Why a number is what it is, what to do about a line of the check | `ShipReasons`, `ShipFixes` |
 | Asking for a ship on the server | `Voyage.build` |
 | The dry dock | `ShipJob` (pure), `voyage/DryDock`, `client/DryDockScreen`, `DryDockArm` |
 | Ship Plans | `voyage/ShipPlans` |
@@ -62,10 +63,35 @@ of the old parts, has exactly the hull, speed, cargo, seats and energy it had be
   longest hop; a module or tool you haven't found; more tools than belt slots.
 - **Warnings don't**: short of power, too few seats, a blocked engine, hardpoint or door, no shield, cargo that won't fit.
 - What a ship already has is never locked, so nobody is stuck with a ship they can't change.
-- "Fix it" goes to the first line: it shows the module at fault, or opens the group that has the one missing.
+- Each line offers what helps (`ShipFixes`): **Fix** shows the ship with the one clear change made, and a click on the ship
+  takes it; **Add** puts what is missing in the hand; **Go** turns the view to the module at fault. Only ever with modules
+  the pilot can build, and nothing changes until they click.
 
 The server also refuses a refit that leaves a rider without a seat, or cargo or specimens without a slot. It says so and
 drops nothing.
+
+## The screen
+
+![A part in the hand: gold faces where it joins, and what it would change](shipyard-build.png)
+
+Dark round the ship with a grid under it, as in Starfield. Modules are on the left, what is wrong on the right, the
+numbers and the price along the bottom.
+
+- **Views**: Top, Side and Front look straight on with no perspective; Free turns with a drag of the right or middle
+  button, or of the left one off the ship. Double-click a module to look at it.
+- **Decks**: Page Up and Page Down, or the arrows, show one layer of cells and fade the others.
+- **A module in the hand**: each face it could join lights up gold, its ghost sits where it would go, and the card on the
+  right shows each number before and after. R turns it, F flips it, G copies the one that is picked.
+- **A group**: drag a box over the ship, or Shift-click, then drag them. `Snap.moved` says where a group may go: never onto
+  a module or out of the build space, and never leaving more loose than before.
+- **Numbers**: point at one for where it comes from and what would better it (`ShipReasons`, tested against `ShipStats`).
+- **Search** (Ctrl+F) looks through every group, and Mine hides what isn't open yet.
+- On a window under 400 wide the two sides fold into buttons.
+- **On a controller** there is no pointer to push about: bumpers change the group, the left stick walks the list and then
+  the places on the ship, A places, B lets go, X and Y turn and flip (or undo and redo with an empty hand), the right
+  stick turns the ship, the triggers zoom, the d-pad changes deck and a click of the left stick takes a module off.
+
+![The side view](shipyard-side.png)
 
 ## Paying
 
@@ -142,10 +168,10 @@ else (`ShipyardTests.makers` checks that none is better in everything). An empir
 Every variant is heavier and dearer than its plain module, and many want more power too.
 
 - The yard is a tab of the hail screen, and only at a star the empire holds.
-- A licence is a find, `maker:<line>:<base>`. It costs 32 emeralds times the module's class, once, and the module is then
+- A licence is a find, `maker:<line>:<base>`. It costs 32 credits times the module's class, once, and the module is then
   built for its items like any other.
 - Every empire has three ships of its own on offer (`Yards.offers`, from the seed and the empire's id): two of class A at
-  96 emeralds and one of class B at 192. A bought ship comes to the hangar with its Ship Plan and its licences. A ship often
+  96 credits and one of class B at 192. A bought ship comes to the hangar with its Ship Plan and its licences. A ship often
   brings more licences than its price would buy alone: that is the bargain, and why it takes a free place in the hangar. It owes all
   it is worth (`ShipRecord.owed`), so taking it apart gives nothing.
 - Neither goes round a pilot rank.

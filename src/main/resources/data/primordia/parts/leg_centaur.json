@@ -1,0 +1,15 @@
+{
+  "model": "primordia:parts/leg_centaur",
+  "slot": "leg",
+  "socket": "side",
+  "complexity": 9,
+  "cost": 65,
+  "reach": 1.0,
+  "stats": {
+    "speed": 0.04,
+    "jump": 0.02
+  },
+  "unlock": {
+    "type": "alien"
+  }
+}

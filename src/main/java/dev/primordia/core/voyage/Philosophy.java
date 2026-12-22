@@ -37,8 +37,8 @@ public enum Philosophy {
     public static final int CALM_RANGE = 48, CALM_SECONDS = 30;
     /** Warden: how far wild creatures turn friendly. It lasts a game day. */
     public static final int FRIEND_RANGE = 32;
-    /** Merchant: emeralds for each Trade Post sold at, and the most paid at once. */
-    public static final int POST_EMERALDS = 8, MOST_EMERALDS = 64;
+    /** Merchant: money for each Trade Post sold at, and the most paid at once. */
+    public static final int POST_PAYS = 8, MOST_PAID = 64;
     /** Scholar: stars within this many times the drive's range are charted. */
     public static final int CHART_RANGE = 2;
     /** Conqueror: how many raiders come and how long they stay. */
@@ -122,8 +122,8 @@ public enum Philosophy {
     }
 
     /** The Merchant's draw for having sold at this many Trade Posts. */
-    public static int emeralds(int posts) {
-        return Math.min(MOST_EMERALDS, Math.max(0, posts) * POST_EMERALDS);
+    public static int merchantPays(int posts) {
+        return Math.min(MOST_PAID, Math.max(0, posts) * POST_PAYS);
     }
 
     /** Whether a power used on {@code lastDay} (-1 for never) is ready on {@code day}. */

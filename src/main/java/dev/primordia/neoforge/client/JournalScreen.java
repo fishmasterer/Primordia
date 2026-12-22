@@ -2968,6 +2968,10 @@ public class JournalScreen extends Screen {
             link(g, Tidepool.fit(font, status, w), x, y, false, () -> Minecraft.getInstance().setScreen(new StatusScreen()));
             y += 10;
         }
+        if (Stage.VOYAGE.equals(stage) || MoneyClient.balance() > 0) {
+            link(g, Tidepool.fit(font, Tidepool.tr("journal.you.purse", Tidepool.money(MoneyClient.balance())), w), x, y, false, () -> MoneyScreen.ask(this));
+            y += 10;
+        }
         if (card.isEmpty()) {
             snap.nests().stream().filter(JournalPages.NestRow::home).findFirst().ifPresent(n -> {
                 String home = Tidepool.tr("journal.you.home_nest", whereFromHere(n));

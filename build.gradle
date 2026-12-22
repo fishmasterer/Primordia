@@ -25,7 +25,7 @@ neoForge {
             // ./gradlew runClient -PquickPlay=<save name> opens that single-player world straight away.
             if (project.hasProperty('quickPlay')) programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlay').toString())
             // ./gradlew runClient -Pshots takes the in-game screenshots unattended and quits (see DevShots).
-            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship', 'galaxy', 'colony', 'deeds', 'nest', 'deep', 'rooms'] ? project.property('shots') : 'true')
+            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship', 'galaxy', 'colony', 'deeds', 'nest', 'deep', 'rooms', 'release'] ? project.property('shots') : 'true')
 
         }
         server {
@@ -242,6 +242,13 @@ tasks.register('empireTests', JavaExec) {
     mainClass = 'dev.primordia.core.EmpireTests'
 }
 tasks.named('check') { dependsOn 'empireTests' }
+tasks.register('talkTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of talking with empires: lines, moods, memory and calls.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.TalkTests'
+}
+tasks.named('check') { dependsOn 'talkTests' }
 tasks.register('deedTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free philosophy, badge and rank tests.'
@@ -249,6 +256,13 @@ tasks.register('deedTests', JavaExec) {
     mainClass = 'dev.primordia.core.DeedTests'
 }
 tasks.named('check') { dependsOn 'deedTests' }
+tasks.register('moneyTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free purse and town fund tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.MoneyTests'
+}
+tasks.named('check') { dependsOn 'moneyTests' }
 tasks.register('terrainTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free planet terrain stamp tests. -PterrainPictures also draws the stamps to build/planet-maps/.'

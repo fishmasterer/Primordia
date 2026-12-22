@@ -1,5 +1,6 @@
 package dev.primordia.core.planetgen;
 
+import dev.primordia.core.galaxy.PlanetSky;
 import dev.primordia.core.planetgen.RolledPlanet.Climate;
 import dev.primordia.core.terrain.Dressing;
 import dev.primordia.core.terrain.Dressing.Band;
@@ -7,6 +8,7 @@ import dev.primordia.core.terrain.Dressing.Patch;
 import dev.primordia.core.terrain.Dressing.Shape;
 import dev.primordia.core.terrain.Dressing.Thing;
 import dev.primordia.core.terrain.Land;
+import dev.primordia.core.terrain.Region;
 import dev.primordia.core.terrain.StampField;
 import dev.primordia.core.terrain.TerrainScript;
 import dev.primordia.core.terrain.TerrainScript.Fill;
@@ -17,7 +19,10 @@ import dev.primordia.core.terrain.TerrainScript.Paint;
 import dev.primordia.core.terrain.TerrainScript.Zone;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * A planet being rolled: a look ({@link PlanetLooks}) writes itself on one of these, each number it gives being the
@@ -30,6 +35,8 @@ final class Draft {
     /** Where pilots land: the same three spots on every rolled planet, inside its charted edge. */
     static final int[][] ZONES = {{0, 0}, {500, 400}, {-600, -300}};
     static final int PAD = 16, EASE = 28;
+    /** How much wider a region's patches are than its look says: a few minutes' walk each, and a handful to a planet. */
+    private static final double WIDE = 1.7;
 
     final long seed;
     private long h;
@@ -41,8 +48,14 @@ final class Draft {
     private double low = 56, mid = 70, high = 100, hills = 5, warp = 24, peaks, range, terrace;
     private int scale = 260;
     private final List<Layer> layers = new ArrayList<>();
-    private final List<Patch> patches = new ArrayList<>();
-    private final List<Thing> things = new ArrayList<>();
+    private List<Patch> patches = new ArrayList<>();
+    private List<Thing> things = new ArrayList<>();
+    private final List<Region> regions = new ArrayList<>();
+    /** What each region was made with, for a planet of another look to make it again in its own air. */
+    private final List<Made> made = new ArrayList<>();
+
+    private record Made(Palette colours, int[] air, double lean) {}
+
     private String steep = Dressing.BANDS, bed = "";
     private double slope = 1.1;
     private int mark = -1;
@@ -142,6 +155,93 @@ final class Draft {
         return this;
     }
 
+    /** The first of these that are not the planet's own colours. */
+    Palette other(Palette... of) {
+        for (Palette p : of) if (!p.name().equals(palette.name())) return p;
+        throw new IllegalArgumentException("Nothing but " + palette.name());
+    }
+
+    /** How high ground is, {@code k} of the way from the middle to the swells' tops, or to the hollows' floors below 0. */
+    double level(double k) {
+        return k > 0 ? mid + (high - mid) * k : mid + (mid - low) * k;
+    }
+
+    /**
+     * A part of the planet with ground of its own ({@link Region}): {@code dress} lays its patches, rocks and plants as
+     * a look lays the planet's. Its rolls are its own, so the rest of the planet is the same with it or without.
+     *
+     * @param colours its ground
+     * @param air     a sky and a horizon that the planet's own lean towards here, by {@code lean}
+     */
+    Draft region(String name, Palette colours, int[] air, double lean, Region.Where where, Consumer<Draft> dress) {
+        long rolls = h;
+        h = StampField.mix(h ^ name.hashCode());
+        Palette own = palette;
+        List<Patch> ownPatches = patches;
+        List<Thing> ownThings = things;
+        String ownBed = bed, ownSteep = steep;
+        double ownSlope = slope;
+        palette = colours;
+        patches = new ArrayList<>();
+        things = new ArrayList<>();
+        if (where.share() < 1) where = where.patches(Math.min(0.9, about(where.share(), 0.15)), (int) (WIDE * about(where.scale(), 0.2)));
+        dress.accept(this);
+        made.add(new Made(colours, air, lean));
+        regions.add(new Region(name, where, dressing(), swaps(own, colours), PlanetSky.mix(sky, air[0], lean), PlanetSky.mix(fog, air[1], lean)));
+        palette = own;
+        patches = ownPatches;
+        things = ownThings;
+        bed = ownBed;
+        steep = ownSteep;
+        slope = ownSlope;
+        h = rolls;
+        return this;
+    }
+
+    private static Map<String, String> swaps(Palette own, Palette colours) {
+        Map<String, String> swaps = new HashMap<>();
+        swap(swaps, own.light(), colours.light());
+        swap(swaps, own.dark(), colours.dark());
+        swap(swaps, own.under(), colours.under());
+        swap(swaps, own.top(), colours.top());
+        return swaps;
+    }
+
+    /** The regions that would do as well on another look's planet, by their place: those that lie in patches anywhere, not by a height or a layer. */
+    List<Integer> loose() {
+        List<Integer> out = new ArrayList<>();
+        for (int i = 0; i < regions.size(); i++) {
+            Region.Where w = regions.get(i).where();
+            if (w.layer().isEmpty() && w.share() < 1 && w.above() == Region.Where.NO_FLOOR && w.below() == Region.Where.NO_ROOF
+                    && regions.get(i).dressing().patches().stream().allMatch(p -> p.layer().isEmpty())) out.add(i);
+        }
+        return out;
+    }
+
+    /**
+     * Puts another look's region in place of one of this planet's, in this planet's air and with its sea and cliffs.
+     * False, with nothing changed, if it would not show beside what is here or its plants need a sea there isn't.
+     */
+    boolean borrow(int slot, Draft from, int theirs) {
+        Region r = from.regions.get(theirs);
+        Made m = from.made.get(theirs);
+        Dressing d = r.dressing();
+        if (d.top().equals(id(palette.top())) || sea == Dressing.NO_SEA && d.things().stream().anyMatch(Thing::wet)) return false;
+        for (int i = 0; i < regions.size(); i++) if (regions.get(i).name().equals(r.name()) || i != slot && regions.get(i).dressing().top().equals(d.top())) return false;
+        made.set(slot, m);
+        regions.set(slot, new Region(r.name(), r.where(), new Dressing(d.top(), d.under(), bed, sea, d.patches(), steep, slope, d.bands(), d.things()),
+                swaps(palette, m.colours()), PlanetSky.mix(sky, m.air()[0], m.lean()), PlanetSky.mix(fog, m.air()[1], m.lean())));
+        return true;
+    }
+
+    private static void swap(Map<String, String> swaps, String from, String to) {
+        if (!from.equals(to)) swaps.put(id(from), id(to));
+    }
+
+    private Dressing dressing() {
+        return new Dressing(id(palette.top()), id(palette.under()), bed, sea, patches, steep, slope, palette.bands(), things);
+    }
+
     /** One layer of stamps, being described. */
     final class Stamps {
         private final String name;
@@ -232,8 +332,8 @@ final class Draft {
             set.add(new TerrainScript.Set(mark, zone[0] + (int) (Math.cos(turn) * away), zone[1] + (int) (Math.sin(turn) * away), radius, about(markRelief, 0.2)));
         }
         Land land = new Land(seed, low, mid, high, scale, hills, Math.max(24, scale / 5), warp, peaks, range, terrace);
-        Dressing dressing = new Dressing(id(palette.top()), id(palette.under()), bed, sea, patches, steep, slope, palette.bands(), things);
+        if (regions.size() > Region.MOST) throw new IllegalArgumentException(look + ": " + regions.size() + " regions");
         return new RolledPlanet(seed, kind, look, palette.name(), climate, air, sky, fog, "minecraft:stone", fluid, sea, rough,
-                new TerrainScript(layers, pads, set, land, dressing));
+                new TerrainScript(layers, pads, set, land, dressing(), regions));
     }
 }

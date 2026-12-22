@@ -11,19 +11,43 @@ public enum TerraLook {
     /** Airless moons and dead worlds. */
     DUST(look("windswept_hills", "coarse_dirt", 70, "gravel", "", 0),
             look("plains", "grass_block", 80, "coarse_dirt", "short_grass", 18),
-            look("flower_forest", "grass_block", 98, "moss_block", "short_grass", 34)),
+            look("flower_forest", "grass_block", 98, "moss_block", "short_grass", 34),
+            look("windswept_forest", "coarse_dirt", 60, "rooted_dirt", "", 0),
+            look("forest", "grass_block", 70, "moss_block", "fern", 18),
+            look("old_growth_birch_forest", "grass_block", 74, "moss_block", "fern", 36),
+            look("windswept_gravelly_hills", "coarse_dirt", 78, "gravel", "", 0),
+            look("meadow", "grass_block", 74, "podzol", "short_grass", 10),
+            look("cherry_grove", "grass_block", 88, "podzol", "short_grass", 24)),
     /** Hot worlds. */
     HOT(look("savanna_plateau", "coarse_dirt", 60, "red_sand", "dead_bush", 1),
             look("savanna", "grass_block", 75, "coarse_dirt", "short_grass", 22),
-            look("sparse_jungle", "grass_block", 98, "podzol", "short_grass", 36)),
+            look("sparse_jungle", "grass_block", 98, "podzol", "short_grass", 36),
+            look("windswept_savanna", "coarse_dirt", 65, "packed_mud", "dead_bush", 2),
+            look("savanna_plateau", "grass_block", 66, "podzol", "fern", 14),
+            look("jungle", "grass_block", 74, "moss_block", "fern", 40),
+            look("desert", "coarse_dirt", 72, "red_sand", "dead_bush", 1),
+            look("plains", "grass_block", 70, "coarse_dirt", "short_grass", 14),
+            look("sunflower_plains", "grass_block", 88, "coarse_dirt", "short_grass", 46)),
     /** Cold worlds. */
     COLD(look("windswept_gravelly_hills", "coarse_dirt", 60, "gravel", "", 0),
             look("taiga", "grass_block", 70, "podzol", "fern", 18),
-            look("meadow", "grass_block", 98, "moss_block", "short_grass", 34)),
+            look("meadow", "grass_block", 98, "moss_block", "short_grass", 34),
+            look("old_growth_pine_taiga", "coarse_dirt", 60, "podzol", "", 0),
+            look("old_growth_spruce_taiga", "grass_block", 62, "podzol", "fern", 24),
+            look("forest", "grass_block", 74, "podzol", "fern", 40),
+            look("stony_shore", "coarse_dirt", 70, "rooted_dirt", "", 0),
+            look("plains", "grass_block", 76, "gravel", "short_grass", 14),
+            look("cherry_grove", "grass_block", 88, "moss_block", "short_grass", 26)),
     /** Worlds with a sky too heavy, and worlds overgrown. */
     LUSH(look("stony_shore", "coarse_dirt", 60, "mud", "", 0),
             look("forest", "grass_block", 80, "podzol", "fern", 20),
-            look("flower_forest", "grass_block", 98, "moss_block", "short_grass", 34));
+            look("flower_forest", "grass_block", 98, "moss_block", "short_grass", 34),
+            look("mangrove_swamp", "coarse_dirt", 60, "mud", "", 0),
+            look("dark_forest", "grass_block", 64, "moss_block", "fern", 24),
+            look("jungle", "grass_block", 72, "moss_block", "fern", 42),
+            look("beach", "coarse_dirt", 72, "rooted_dirt", "", 0),
+            look("birch_forest", "grass_block", 76, "podzol", "short_grass", 16),
+            look("cherry_grove", "grass_block", 88, "podzol", "short_grass", 28));
 
     /**
      * @param biome      its air
@@ -56,7 +80,27 @@ public enum TerraLook {
 
     /** The look of a level from 1 to 3. */
     public Look at(int level) {
-        return levels.get(Math.max(1, Math.min(3, level)) - 1);
+        return at(level, 0);
+    }
+
+    /**
+     * The look of a level in one region of a generated planet (0 is the planet's own ground), so a living planet still
+     * has different parts. Only grass, ferns and dead bushes grow by themselves: a flower would fill a place in the
+     * food web that is a colony's to fill.
+     */
+    public Look at(int level, int region) {
+        return levels.get(Math.max(0, Math.min(2, region)) * 3 + Math.max(1, Math.min(3, level)) - 1);
+    }
+
+    /** What a generated planet turns into, by what kind of world it is; empty for a kind that has no say. */
+    public static java.util.Optional<TerraLook> ofKind(String kind) {
+        return java.util.Optional.ofNullable(switch (kind) {
+            case "Volcano world", "Dune sea", "Mesa badlands" -> HOT;
+            case "Broken ice shelf" -> COLD;
+            case "Archipelago", "Sinkhole karst", "Strange highlands" -> LUSH;
+            case "Cratered moon", "Anomaly" -> DUST;
+            default -> null;
+        });
     }
 
     private static final Map<String, TerraLook> STORY = Map.of("scald", HOT, "brumal", COLD, "selke", LUSH, "verdance", LUSH);

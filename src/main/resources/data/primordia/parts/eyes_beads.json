@@ -1,0 +1,17 @@
+{
+  "model": "primordia:parts/eyes_beads",
+  "slot": "eyes",
+  "socket": "surface",
+  "complexity": 4,
+  "cost": 34,
+  "reach": 0.1,
+  "stats": {
+    "perception": 3
+  },
+  "abilities": [
+    "primordia:night_eyes"
+  ],
+  "unlock": {
+    "type": "alien"
+  }
+}

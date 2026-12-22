@@ -13,6 +13,7 @@ import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.Outpost;
 import dev.primordia.core.voyage.PlanetRules;
 import dev.primordia.core.voyage.SurveyRules;
+import dev.primordia.core.voyage.TerraLook;
 import dev.primordia.core.voyage.TerraRules;
 import dev.primordia.core.voyage.Threats;
 import dev.primordia.core.voyage.Vents;
@@ -24,6 +25,7 @@ import dev.primordia.core.voyage.ShipRules;
 import dev.primordia.core.voyage.VoyageRules;
 import dev.primordia.core.voyage.VoidRules;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -432,6 +434,17 @@ public final class VoyageTests {
         var heater = Climate.Device.HEATER;
         check("a level needs both gauges near the middle", Climate.start(50, 50).level() == 3 && Climate.start(40, 60).level() == 3 && Climate.start(39, 50).level() == 2
                 && Climate.start(30, 70).level() == 2 && Climate.start(50, 71).level() == 1 && Climate.start(20, 80).level() == 1 && Climate.start(19, 50).level() == 0);
+        check("a world hot by nature wants cooling, and has as far to go", Climate.beginHot("primordia:galaxy/3/0", List.of()).heat() > 70 && Climate.beginHot("primordia:galaxy/3/0", List.of()).level() == 1);
+        boolean own = true;
+        for (TerraLook look : TerraLook.values()) for (int level = 1; level <= 3; level++) {
+            Set<String> airs = new HashSet<>();
+            for (int region = 0; region < 3; region++) {
+                airs.add(look.at(level, region).biome());
+                own &= look.at(level, region).cover().isEmpty() || FoodWeb.plant(look.at(level, region).cover()).isEmpty();
+            }
+            own &= airs.size() == 3 && look.at(level, 0).equals(look.at(level));
+        }
+        check("each region of a living planet is its own, and none fills the food web by itself", own);
         check("an airless moon has no air and a hot world too much heat", Climate.begin("primordia:hush", List.of()).air() < 10 && Climate.begin("scald", List.of()).heat() > 90);
         boolean match = true;
         for (int i = 0; i < 200; i++) {
@@ -690,7 +703,7 @@ public final class VoyageTests {
         check("a glut lowers the price and an ally's post pays more", glutBites && alliedMore);
         check("the glut stops at the floor", dev.primordia.core.voyage.SpiceRules.glutFactor(99) == 0.4 && dev.primordia.core.voyage.SpiceRules.glutAfterSale(5, 9) == 6);
         check("a glut clears in a few days", dev.primordia.core.voyage.SpiceRules.glutAfterDays(6, 1) == 4 && dev.primordia.core.voyage.SpiceRules.glutAfterDays(6, 4) == 0);
-        check("a price is never under one emerald", dev.primordia.core.voyage.SpiceRules.pays(moon, "hush", 1, Optional.empty(), 1, 1, 6, false) >= 1);
+        check("a price is never nothing", dev.primordia.core.voyage.SpiceRules.pays(moon, "hush", 1, Optional.empty(), 1, 1, 6, false) >= 1);
         check("the dead world's spice is the dearest", dust.base > glow.base && glow.base > moon.base);
         check("a post's stock refills each day", dev.primordia.core.voyage.SpiceRules.stockLeft(4, 4, 4) == 0 && dev.primordia.core.voyage.SpiceRules.stockLeft(4, 4, 5) == 4);
         check("an outpost gathers its planet's spice, more on better land", dev.primordia.core.voyage.SpiceRules.gathers(dev.primordia.core.voyage.Spice.ofPlanet("hush"), TerraRules.Stage.BARREN) == 2

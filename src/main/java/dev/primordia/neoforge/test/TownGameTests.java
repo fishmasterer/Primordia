@@ -3830,14 +3830,14 @@ public final class TownGameTests {
             var first = dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), empireId);
             helper.assertTrue(first.meter() == empire.temperament().start() && first.stance() == dev.primordia.core.faction.Stance.NEUTRAL, "They meet at the trait's meter: " + first.meter());
 
-            // Selling: the day's price, emeralds in hand, a glut after, DNA once.
+            // Selling: the day's price, straight into the purse, a glut after, DNA once.
             dev.primordia.neoforge.voyage.Empires.forTestsClearGlut(server, hush);
             p.getInventory().clearContent();
             p.getInventory().add(new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.voyage.Empires.item(craved), 14));
             int price = dev.primordia.neoforge.voyage.Empires.pays(server, town.id(), hush, craved);
             int dna = Evolution.get(p).dna();
             helper.assertTrue(dev.primordia.neoforge.voyage.Empires.act(p, hush, "sell", craved.id, false), "A lot is sold");
-            helper.assertTrue(p.getInventory().countItem(net.minecraft.world.item.Items.EMERALD) == price, "It pays the day's price: " + price);
+            helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) == price, "It pays the day's price: " + price);
             helper.assertTrue(p.getInventory().countItem(dev.primordia.neoforge.voyage.Empires.item(craved)) == 10, "One lot of four left the pack");
             helper.assertTrue(Evolution.get(p).dna() == dna + dev.primordia.core.voyage.SpiceRules.FIRST_SALE_DNA, "The first sale of a spice pays DNA");
             helper.assertTrue(dev.primordia.neoforge.voyage.Empires.glut(server, hush, craved) == 1 && dev.primordia.neoforge.voyage.Empires.pays(server, town.id(), hush, craved) <= price, "The post is a little glutted");
@@ -3850,11 +3850,13 @@ public final class TownGameTests {
             int ask = dev.primordia.neoforge.voyage.Empires.asks(server, town.id(), hush).orElseThrow();
             helper.assertTrue(ask > dev.primordia.neoforge.voyage.Empires.pays(server, town.id(), hush, moon), "The post asks more for its own spice than it pays");
             p.getInventory().clearContent();
-            helper.assertTrue(!dev.primordia.neoforge.voyage.Empires.act(p, hush, "buy", "", false), "No emeralds, no spice");
-            p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, ask * 5));
+            dev.primordia.neoforge.money.Money.pay(p, dev.primordia.neoforge.money.Money.balance(p), "test");
+            p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 64));
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Empires.act(p, hush, "buy", "", false) && p.getInventory().countItem(net.minecraft.world.item.Items.EMERALD) == 64, "No money, no spice, and emeralds aren't money");
+            dev.primordia.neoforge.money.Money.earn(p, ask * 5, "test");
             for (int i = 0; i < 4; i++) helper.assertTrue(dev.primordia.neoforge.voyage.Empires.act(p, hush, "buy", "", false), "Lot " + i + " is bought");
             helper.assertTrue(!dev.primordia.neoforge.voyage.Empires.act(p, hush, "buy", "", false) && dev.primordia.neoforge.voyage.Empires.stockLeft(server, town.id(), hush) == 0, "Four lots a day");
-            helper.assertTrue(p.getInventory().countItem(dev.primordia.neoforge.voyage.Empires.item(moon)) == 16 && p.getInventory().countItem(net.minecraft.world.item.Items.EMERALD) == ask, "Sixteen Moonsalt for four lots' emeralds");
+            helper.assertTrue(p.getInventory().countItem(dev.primordia.neoforge.voyage.Empires.item(moon)) == 16 && dev.primordia.neoforge.money.Money.balance(p) == ask, "Sixteen Moonsalt for four lots' price");
 
             // Gifts, then an alliance once the meter allows it.
             int before = dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), empireId).meter();

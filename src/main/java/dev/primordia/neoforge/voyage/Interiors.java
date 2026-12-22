@@ -84,6 +84,13 @@ public final class Interiors {
 
     /** The shell. Nobody breaks, moves or blows up any of it, and it has no items. */
     public static final DeferredBlock<Block> WALL = Voyage.BLOCKS.register("ship_wall", () -> new Block(shell()));
+    public static final DeferredBlock<Block> WALL_LOW = Voyage.BLOCKS.register("ship_wall_low", () -> new Block(shell()));
+    public static final DeferredBlock<Block> WALL_HIGH = Voyage.BLOCKS.register("ship_wall_high", () -> new Block(shell()));
+    public static final DeferredBlock<Block> DECK = Voyage.BLOCKS.register("ship_deck", () -> new Block(shell()));
+    public static final DeferredBlock<Block> DECK_COCKPIT = Voyage.BLOCKS.register("ship_deck_cockpit", () -> new Block(shell()));
+    public static final DeferredBlock<Block> DECK_CABIN = Voyage.BLOCKS.register("ship_deck_cabin", () -> new Block(shell()));
+    public static final DeferredBlock<Block> DECK_HOLD = Voyage.BLOCKS.register("ship_deck_hold", () -> new Block(shell()));
+    public static final DeferredBlock<Block> DECK_ENGINE = Voyage.BLOCKS.register("ship_deck_engine", () -> new Block(shell()));
     public static final DeferredBlock<Block> LAMP = Voyage.BLOCKS.register("ship_lamp", () -> new Block(shell().lightLevel(s -> 15)));
     public static final DeferredBlock<Block> WINDOW = Voyage.BLOCKS.register("ship_window", () -> new net.minecraft.world.level.block.TransparentBlock(shell()
             .sound(SoundType.GLASS).noOcclusion().isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false).isRedstoneConductor((s, l, p) -> false)));
@@ -91,14 +98,29 @@ public final class Interiors {
     public static final DeferredBlock<Block> CORE = Voyage.BLOCKS.register("ship_core", () -> new Block(shell().lightLevel(s -> 12)));
     public static final DeferredBlock<PieceBlock> DOOR = Voyage.BLOCKS.register("ship_door", () -> new PieceBlock(Rooms.Piece.DOOR, shell()));
     public static final DeferredBlock<PieceBlock> DISPLAY = Voyage.BLOCKS.register("ship_display", () -> new PieceBlock(Rooms.Piece.DISPLAY, shell().lightLevel(s -> 5)));
-    public static final DeferredBlock<PieceBlock> HELM = Voyage.BLOCKS.register("ship_helm", () -> new PieceBlock(Rooms.Piece.HELM, shell().lightLevel(s -> 5)));
-    public static final DeferredBlock<PieceBlock> CONSOLE = Voyage.BLOCKS.register("ship_console", () -> new PieceBlock(Rooms.Piece.CONSOLE, shell().lightLevel(s -> 5)));
+    public static final DeferredBlock<PieceBlock> HELM = Voyage.BLOCKS.register("ship_helm", () -> new PanelBlock(Rooms.Piece.HELM, shell().noOcclusion().lightLevel(s -> 5)));
+    public static final DeferredBlock<PieceBlock> DASH = Voyage.BLOCKS.register("ship_dash", () -> new PanelBlock(Rooms.Piece.DASH, shell().noOcclusion().lightLevel(s -> 5)));
+    public static final DeferredBlock<PieceBlock> SEAT = Voyage.BLOCKS.register("ship_seat", () -> new SeatBlock(shell().sound(SoundType.WOOL).noOcclusion()));
+    public static final DeferredBlock<PieceBlock> CONSOLE = Voyage.BLOCKS.register("ship_console", () -> new PanelBlock(Rooms.Piece.CONSOLE, shell().noOcclusion().lightLevel(s -> 5)));
     public static final DeferredBlock<PieceBlock> BAY = Voyage.BLOCKS.register("ship_bay", () -> new PieceBlock(Rooms.Piece.BAY, shell()));
 
     public static final DeferredBlock<PieceBlock> HATCH = Voyage.BLOCKS.register("ship_hatch", () -> new PieceBlock(Rooms.Piece.HATCH, shell().lightLevel(s -> 5)));
 
+    /** A dashboard's screen, which each client draws for itself. It holds nothing. */
+    public static final class PanelBlockEntity extends BlockEntity {
+        PanelBlockEntity(BlockPos at, BlockState s) {
+            super(PANEL.get(), at, s);
+        }
+    }
+
+    public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<PanelBlockEntity>> PANEL =
+            Voyage.BLOCK_ENTITIES.register("ship_panel", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(PanelBlockEntity::new, HELM.get(), DASH.get(), CONSOLE.get()).build(null));
+
     private static final java.util.function.Supplier<Map<Rooms.Piece, Block>> PIECES = com.google.common.base.Suppliers.memoize(() -> new EnumMap<>(Map.ofEntries(
             Map.entry(Rooms.Piece.WALL, WALL.get()), Map.entry(Rooms.Piece.LIGHT, LAMP.get()), Map.entry(Rooms.Piece.WINDOW, WINDOW.get()),
+            Map.entry(Rooms.Piece.WALL_LOW, WALL_LOW.get()), Map.entry(Rooms.Piece.WALL_HIGH, WALL_HIGH.get()), Map.entry(Rooms.Piece.DECK, DECK.get()),
+            Map.entry(Rooms.Piece.DECK_COCKPIT, DECK_COCKPIT.get()), Map.entry(Rooms.Piece.DECK_CABIN, DECK_CABIN.get()), Map.entry(Rooms.Piece.DECK_HOLD, DECK_HOLD.get()),
+            Map.entry(Rooms.Piece.DECK_ENGINE, DECK_ENGINE.get()), Map.entry(Rooms.Piece.DASH, DASH.get()), Map.entry(Rooms.Piece.SEAT, SEAT.get()),
             Map.entry(Rooms.Piece.LADDER, LADDER.get()), Map.entry(Rooms.Piece.DOOR, DOOR.get()), Map.entry(Rooms.Piece.DISPLAY, DISPLAY.get()),
             Map.entry(Rooms.Piece.HELM, HELM.get()), Map.entry(Rooms.Piece.CONSOLE, CONSOLE.get()), Map.entry(Rooms.Piece.BAY, BAY.get()),
             Map.entry(Rooms.Piece.CORE, CORE.get()), Map.entry(Rooms.Piece.HATCH, HATCH.get()))));
@@ -137,6 +159,9 @@ public final class Interiors {
 
     /** What each player inside was last told of where the ship is. */
     private static final ServerScoped<Map<UUID, Where>> told = ServerScoped.perPlayer(HashMap::new); // memory-only: said again on joining
+
+    /** The plots drawn since the server started. */
+    private static final ServerScoped<java.util.Set<Integer>> drawn = ServerScoped.of(java.util.HashSet::new); // memory-only: drawn once more
 
     private static BlockBehaviour.Properties shell() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(-1f, 3600000f).sound(SoundType.METAL).noLootTable()
@@ -386,6 +411,7 @@ public final class Interiors {
         Voyage.Data d = Voyage.Data.get(server);
         Plot x = d.plots.get(plot);
         String code = design.encode();
+        drawn.get().add(plot);
         Rooms.Shell was = shellOf(x.shape()), now = shellOf(code);
         if (now.none()) return;
         List<ItemStack> loose = new ArrayList<>();
@@ -401,9 +427,14 @@ public final class Interiors {
             Block want = PIECES.get().get(piece);
             if (want == null) {
                 if (isShell(there)) level.setBlock(at, Blocks.AIR.defaultBlockState(), QUIET);
-            } else if (!there.is(want)) {
-                pack(level, at, loose);
-                level.setBlock(at, want.defaultBlockState(), QUIET);
+            } else {
+                BlockState as = want.defaultBlockState();
+                if (now.facing().get(s) instanceof dev.primordia.core.voyage.ship.Side side) as = as.setValue(PanelBlock.FACING, net.minecraft.core.Direction.getNearest(side.x, 0, side.z));
+                if (there != as) {
+                    pack(level, at, loose);
+                    level.setBlock(at, as, QUIET);
+                }
+                if (as.hasBlockEntity()) level.getBlockEntity(at); // one from before it had a screen gets it now
             }
         });
         Rooms.Corner c = Rooms.corner(plot);
@@ -585,10 +616,10 @@ public final class Interiors {
             if (!now.equals(told.get().put(p.getUUID(), now))) Notify.bar(p, Notify.Tone.NOTE, now.key(), now.place());
         });
         keep(p.server, d.plots.get(plot));
-        // The ship was refitted round them.
-        if (!d.plots.get(plot).shape().equals(r.get().design().encode())) draw(p.server, plot, r.get().design());
+        // The ship was refitted round them, or they were inside as the server last stopped and an update has new pieces.
+        if (!d.plots.get(plot).shape().equals(r.get().design().encode()) || drawn.get().add(plot)) draw(p.server, plot, r.get().design());
         Rooms.Piece at = pieceAt(p.server, BlockPos.containing(p.getX(), p.getY() + 0.1, p.getZ()));
-        if (!p.isSpectator() && at != Rooms.Piece.FREE && at != Rooms.Piece.LADDER) toDoor(p, plot);
+        if (!p.isSpectator() && (at == null || !at.open())) toDoor(p, plot);
         sweep(p.serverLevel(), plot);
     }
 
@@ -600,7 +631,7 @@ public final class Interiors {
         for (int pass = 0; pass < 2; pass++) // what hangs on a wall comes off it first, and is then brought along
             for (Entity x : level.getEntities((Entity) null, bounds(plot), x -> !(x instanceof Player) && !x.isPassenger())) {
                 Rooms.Piece at = pieceAt(level.getServer(), x.blockPosition());
-                if (at == Rooms.Piece.FREE || at == Rooms.Piece.LADDER) continue;
+                if (at != null && at.open()) continue;
                 if (x instanceof net.minecraft.world.entity.decoration.HangingEntity h) {
                     h.dropItem(null);
                     h.discard();
@@ -679,7 +710,7 @@ public final class Interiors {
     /** Someone clicked a piece. What takes them somewhere is a door, and the picture goes dark first; the rest happens at once. */
     private static void click(ServerPlayer p, Rooms.Piece piece) {
         int plot = plotOf(p);
-        if (piece != Rooms.Piece.DOOR && piece != Rooms.Piece.HATCH && piece != Rooms.Piece.HELM && piece != Rooms.Piece.CONSOLE) {
+        if (piece != Rooms.Piece.DOOR && piece != Rooms.Piece.HATCH && piece != Rooms.Piece.HELM && piece != Rooms.Piece.DASH && piece != Rooms.Piece.CONSOLE) {
             use(p, piece);
             return;
         }
@@ -704,12 +735,14 @@ public final class Interiors {
     /**
      * The seat of the ship that a place in its rooms leads to, if there is one to be had: the engineer's at the console. At
      * the helm it is the pilot's for whoever may fly, and with that taken, or not theirs, the next free one, to look out.
+     * Beside the helm it is the other way round.
      */
     private static Optional<Integer> seatFor(ServerPlayer p, ShipEntity ship, Rooms.Piece piece) {
         if (piece == Rooms.Piece.CONSOLE) return Optional.of(ship.stationSeat()).filter(s -> s > 0 && noSeat(ship, s).isEmpty());
-        if (Voyage.mayPilot(p) && Hangars.mayFly(p, ship) && noSeat(ship, 0).isEmpty()) return Optional.of(0);
+        boolean flies = Voyage.mayPilot(p) && Hangars.mayFly(p, ship) && noSeat(ship, 0).isEmpty();
+        if (flies && piece == Rooms.Piece.HELM) return Optional.of(0);
         for (int seat = 1; seat < ship.stats().seats(); seat++) if (seat != ship.stationSeat() && noSeat(ship, seat).isEmpty()) return Optional.of(seat);
-        return Optional.empty();
+        return flies ? Optional.of(0) : Optional.empty();
     }
 
     private static void use(ServerPlayer p, Rooms.Piece piece) {
@@ -733,19 +766,27 @@ public final class Interiors {
                 if (p.getUUID().equals(ship.owner())) ship.openBay(p);
                 else Notify.bar(p, Notify.Tone.NOTE, "voyage.ship.only_owner_bay");
             }
-            case HELM, CONSOLE -> {
+            case HELM, DASH, CONSOLE -> {
                 Optional<Integer> seat = seatFor(p, ship, piece);
                 if (seat.isPresent()) {
+                    // Whoever wanted the helm hears who has it.
+                    if (piece == Rooms.Piece.HELM && seat.get() != 0) ship.getPassengers().stream().filter(e -> ship.seatOf(e) == 0).findFirst()
+                            .ifPresent(e -> Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.beside", e.getName().getString()));
                     toSeat(p, ship, seat.get());
                     return;
                 }
-                int wanted = piece == Rooms.Piece.HELM ? 0 : ship.stationSeat();
+                int wanted = piece == Rooms.Piece.CONSOLE ? ship.stationSeat() : 0;
                 String who = ship.getPassengers().stream().filter(e -> ship.seatOf(e) == wanted).findFirst().map(e -> e.getName().getString()).orElse(null);
-                if (who != null) Notify.bar(p, Notify.Tone.NOTE, piece == Rooms.Piece.HELM ? "voyage.inside.has_helm" : "voyage.inside.has_station", who);
+                if (who != null) Notify.bar(p, Notify.Tone.NOTE, piece == Rooms.Piece.CONSOLE ? "voyage.inside.has_station" : "voyage.inside.has_helm", who);
                 else Notify.bar(p, Notify.Tone.NOTE, wanted == 0 && !(Voyage.mayPilot(p) && Hangars.mayFly(p, ship)) ? "voyage.inside.may_not_fly" : "voyage.inside.no_seat");
             }
             default -> {}
         }
+    }
+
+    /** The name of the star or planet a ship is at, or nothing between stars and at the home world. */
+    static String placeOf(ShipEntity ship) {
+        return (Deep.is(ship.level()) ? Deep.systemOf(ship.level(), ship.position()).map(Star::name) : Planets.at(ship.level()).map(Planet::name)).orElse("");
     }
 
     /** What the display by the door says: a message and the name of the place. */
@@ -753,8 +794,7 @@ public final class Interiors {
 
     private static Where where(ShipEntity ship) {
         boolean deep = Deep.is(ship.level());
-        String place = deep ? Deep.systemOf(ship.level(), ship.position()).map(Star::name).orElseGet(() -> Notify.text("voyage.inside.space").getString())
-                : Planets.at(ship.level()).map(Planet::name).orElseGet(() -> Notify.text("voyage.inside.home").getString());
+        String name = placeOf(ship), place = name.isEmpty() ? Notify.text(deep ? "voyage.inside.space" : "voyage.inside.home").getString() : name;
         return new Where(deep ? "voyage.inside.in_space" : ship.onGround() ? "voyage.inside.landed" : "voyage.inside.flying", place);
     }
 
@@ -783,8 +823,71 @@ public final class Interiors {
 
         @Override
         protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-            if (player instanceof ServerPlayer p && is(level)) click(p, piece);
+            if (player instanceof ServerPlayer p && is(level)) click(p, piece(state, level, pos));
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
+
+        /** What using this one does. */
+        Rooms.Piece piece(BlockState state, Level level, BlockPos pos) {
+            return piece;
+        }
+    }
+
+    /** A dashboard, which looks one way and has a screen. */
+    public static class PanelBlock extends PieceBlock implements net.minecraft.world.level.block.EntityBlock {
+        public static final net.minecraft.world.level.block.state.properties.DirectionProperty FACING = net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
+        private static final Map<net.minecraft.core.Direction, VoxelShape> SHAPE = turned(0, 0, 0, 16, 11, 13);
+
+        PanelBlock(Rooms.Piece piece, Properties props) {
+            super(piece, props);
+            registerDefaultState(defaultBlockState().setValue(FACING, net.minecraft.core.Direction.NORTH));
+        }
+
+        @Override
+        protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> b) {
+            b.add(FACING);
+        }
+
+        @Override
+        protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
+            return SHAPE.get(s.getValue(FACING));
+        }
+
+        @Override
+        public BlockEntity newBlockEntity(BlockPos at, BlockState s) {
+            return new PanelBlockEntity(at, s);
+        }
+    }
+
+    /** A low cradle for any body, before a dashboard. */
+    public static class SeatBlock extends PieceBlock {
+        private static final Map<net.minecraft.core.Direction, VoxelShape> PAD = turned(1, 0, 1, 15, 5, 14), BACK = turned(1, 5, 12.5, 15, 12, 15),
+                SHAPE = PAD.keySet().stream().collect(java.util.stream.Collectors.toMap(d -> d, d -> net.minecraft.world.phys.shapes.Shapes.or(PAD.get(d), BACK.get(d))));
+
+        SeatBlock(Properties props) {
+            super(Rooms.Piece.SEAT, props);
+            registerDefaultState(defaultBlockState().setValue(PanelBlock.FACING, net.minecraft.core.Direction.NORTH));
+        }
+
+        @Override
+        protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> b) {
+            b.add(PanelBlock.FACING);
+        }
+
+        @Override
+        protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
+            return SHAPE.get(s.getValue(PanelBlock.FACING));
+        }
+
+        @Override
+        Rooms.Piece piece(BlockState state, Level level, BlockPos pos) {
+            return level.getBlockState(pos.relative(state.getValue(PanelBlock.FACING))).getBlock() instanceof PanelBlock before ? ((PieceBlock) before).piece : Rooms.Piece.SEAT;
+        }
+    }
+
+    /** A box in the sixteenths of a block that faces north, turned each way. */
+    private static Map<net.minecraft.core.Direction, VoxelShape> turned(double x0, double y0, double z0, double x1, double y1, double z1) {
+        return Map.of(net.minecraft.core.Direction.NORTH, Block.box(x0, y0, z0, x1, y1, z1), net.minecraft.core.Direction.SOUTH, Block.box(16 - x1, y0, 16 - z1, 16 - x0, y1, 16 - z0),
+                net.minecraft.core.Direction.EAST, Block.box(16 - z1, y0, x0, 16 - z0, y1, x1), net.minecraft.core.Direction.WEST, Block.box(z0, y0, 16 - x1, z1, y1, 16 - x0));
     }
 }

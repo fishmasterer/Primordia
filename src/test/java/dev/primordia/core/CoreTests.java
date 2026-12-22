@@ -28,6 +28,8 @@ import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.PackAnswers;
 import dev.primordia.core.companion.PackAnswers.Answer;
 import dev.primordia.core.companion.PackPlaces;
+import dev.primordia.core.companion.PackPlays;
+import dev.primordia.core.companion.SignatureMoves;
 import dev.primordia.core.companion.PackPlaces.Place;
 import dev.primordia.core.part.PartSlot;
 import dev.primordia.core.part.StatCalculator;
@@ -144,6 +146,7 @@ public final class CoreTests {
         evadeOnAController();
         packAnswers();
         packPlaces();
+        packPlays();
         partMovesAndSides();
         stagger();
         recovery();
@@ -1082,8 +1085,9 @@ public final class CoreTests {
                 && dev.primordia.core.companion.MoveRules.aimLocked(signature, boss, 6) && !dev.primordia.core.companion.MoveRules.aimLocked(heavy, tame, 6));
         boolean red = true;
         for (var k : dev.primordia.core.companion.MoveRules.Kind.values())
-            red &= dev.primordia.core.companion.MoveRules.shape(k).blockable() != (k == charge || k == dev.primordia.core.companion.MoveRules.Kind.STOMP);
-        check("only the charge and the stomp glint red", red);
+            red &= dev.primordia.core.companion.MoveRules.shape(k).blockable() != (k == charge || k == dev.primordia.core.companion.MoveRules.Kind.STOMP || k == dev.primordia.core.companion.MoveRules.Kind.QUAKE
+                    || dev.primordia.core.companion.MoveRules.breaksGuard(k));
+        check("only the charge, the stomp, the quake and the shield breakers glint red", red);
         check("only spent or stunned is open", dev.primordia.core.companion.MoveRules.open(dev.primordia.core.companion.MoveRules.Phase.RECOVERY)
                 && dev.primordia.core.companion.MoveRules.open(dev.primordia.core.companion.MoveRules.Phase.STUNNED)
                 && !dev.primordia.core.companion.MoveRules.open(dev.primordia.core.companion.MoveRules.Phase.TELL)
@@ -1282,6 +1286,50 @@ public final class CoreTests {
         check("a hop stays over a stomp", PackAnswers.untouchable(Step.HOP, Kind.STOMP) > PackAnswers.untouchable(Step.HOP, Kind.SNAP));
     }
 
+    static void packPlays() {
+        var NONE = PackPlays.Command.NONE;
+        // command, opening, between moves, stagger, tips, line, owner near
+        var calm = new PackPlays.Fight(NONE, false, false, 0.3, 0, false, false);
+        check("hold the line: Stand guard waits for someone who needs it", PackPlays.saves(SignatureMoves.Signature.STAND_GUARD, false, calm, 0)
+                && !PackPlays.saves(SignatureMoves.Signature.STAND_GUARD, false, new PackPlays.Fight(NONE, false, false, 0, 0, true, false), 0));
+        check("who needs it: Shooters, Healers, whoever falls back, and an owner below half", PackPlays.needsGuard(Place.RANGE, false)
+                && PackPlays.needsGuard(Place.FAR, false) && PackPlays.needsGuard(Place.FRONT, true) && !PackPlays.needsGuard(Place.FRONT, false)
+                && !PackPlays.needsGuard(Place.FLANK, false) && PackPlays.ownerNeedsGuard(0.49) && !PackPlays.ownerNeedsGuard(0.5));
+        for (var tip : List.of(SignatureMoves.Signature.ROAR, SignatureMoves.Signature.CHARGE))
+            check("tip the stagger: " + tip + " as today below 60%, then saved until together they fill it",
+                    !PackPlays.saves(tip, false, new PackPlays.Fight(NONE, false, false, 0.59, 0.15, false, false), 0)
+                            && PackPlays.saves(tip, false, new PackPlays.Fight(NONE, false, false, 0.6, 0.25, false, false), 0)
+                            && !PackPlays.saves(tip, false, new PackPlays.Fight(NONE, false, false, 0.6, 0.4, false, false), 0));
+        check("a Roar and a Charge tip it from 60%", PackPlays.TIP_FROM + PackPlays.tips(SignatureMoves.Signature.ROAR) + PackPlays.tips(SignatureMoves.Signature.CHARGE) >= 1);
+        check("punish together: Maul waits for a long opening", PackPlays.saves(SignatureMoves.Signature.MAUL, false, calm, 0)
+                && !PackPlays.saves(SignatureMoves.Signature.MAUL, false, new PackPlays.Fight(NONE, true, false, 0, 0, false, false), 0));
+        check("a stagger is one, and so is the rest after a parry or a red move, but not after a bite",
+                PackPlays.opening(dev.primordia.core.companion.MoveRules.Phase.STUNNED, 10) && PackPlays.opening(dev.primordia.core.companion.MoveRules.Phase.RECOVERY, dev.primordia.core.companion.MoveRules.Weight.LIGHT.recovery + EvadeRules.PARRY_REST_TICKS)
+                        && PackPlays.opening(dev.primordia.core.companion.MoveRules.Phase.RECOVERY, dev.primordia.core.companion.MoveRules.Weight.SIGNATURE.recovery) && !PackPlays.opening(dev.primordia.core.companion.MoveRules.Phase.RECOVERY, dev.primordia.core.companion.MoveRules.Weight.HEAVY.recovery)
+                        && !PackPlays.opening(dev.primordia.core.companion.MoveRules.Phase.TELL, 60));
+        check("pin and turn: only with the owner near and the boss between moves", PackPlays.saves(SignatureMoves.Signature.PIN, false, calm, 0)
+                && PackPlays.saves(SignatureMoves.Signature.PIN, false, new PackPlays.Fight(NONE, false, true, 0, 0, false, false), 0)
+                && PackPlays.saves(SignatureMoves.Signature.PIN, false, new PackPlays.Fight(NONE, false, false, 0, 0, false, true), 0)
+                && !PackPlays.saves(SignatureMoves.Signature.PIN, false, new PackPlays.Fight(NONE, false, true, 0, 0, false, true), 0));
+        check("cover the fallen: a Runner keeps its Nip for it", PackPlays.saves(SignatureMoves.Signature.NIP, true, calm, 0)
+                && !PackPlays.saves(SignatureMoves.Signature.NIP, false, calm, 0));
+        boolean capped = true, spent = true;
+        for (var s : SignatureMoves.Signature.values()) {
+            capped &= !PackPlays.saves(s, true, new PackPlays.Fight(NONE, false, false, 0.7, 0, false, false), PackPlays.SAVE_TICKS);
+            spent &= !PackPlays.saves(s, true, new PackPlays.Fight(PackPlays.Command.ALL_IN, false, false, 0.7, 0, false, false), 0);
+        }
+        check("nothing is saved past 20 s", PackPlays.SAVE_TICKS == 400 && capped);
+        check("All in saves nothing", spent);
+        check("a command survives the trip to the client", PackPlays.Command.of(PackPlays.Command.FALL_BACK.ordinal()) == PackPlays.Command.FALL_BACK
+                && PackPlays.Command.of(99) == NONE);
+        var fight = dev.primordia.core.companion.OrderWheel.now("tribe", false, true);
+        check("wheel: a fight opens it without a whistle, for the fight commands only", fight.equals(List.of(
+                dev.primordia.core.companion.OrderWheel.Entry.FOCUS, dev.primordia.core.companion.OrderWheel.Entry.ALL_IN, dev.primordia.core.companion.OrderWheel.Entry.FALL_BACK)));
+        check("wheel: with one the other orders follow", dev.primordia.core.companion.OrderWheel.now("tribe", true, true).size() == 3 + dev.primordia.core.companion.OrderWheel.forStage("tribe").size()
+                && dev.primordia.core.companion.OrderWheel.now("tribe", true, false).equals(dev.primordia.core.companion.OrderWheel.forStage("tribe"))
+                && !dev.primordia.core.companion.OrderWheel.offered("tribe", dev.primordia.core.companion.OrderWheel.Entry.FOCUS));
+    }
+
     static void packPlaces() {
         check("each fighting word has its place", PackPlaces.of(dev.primordia.core.companion.Might.Word.BRUISER, false) == Place.FRONT
                 && PackPlaces.of(dev.primordia.core.companion.Might.Word.STRIKER, false) == Place.FLANK
@@ -1353,6 +1401,7 @@ public final class CoreTests {
                 && !dev.primordia.core.companion.MoveRules.hits(dev.primordia.core.companion.MoveRules.Kind.CRUNCH, 0, 1.5, 0.8, 0, 0.6, 0.3, true));
         check("tail slam hits behind, not in front", dev.primordia.core.companion.MoveRules.hits(dev.primordia.core.companion.MoveRules.Kind.TAIL_SLAM, 0, 0.5, -2, 0, 0.6, 0.3, true)
                 && !dev.primordia.core.companion.MoveRules.hits(dev.primordia.core.companion.MoveRules.Kind.TAIL_SLAM, 0, 0, 2, 0, 0.6, 0.3, true));
+        arenas();
         check("stomp: a jump clears the ring", dev.primordia.core.companion.MoveRules.hits(dev.primordia.core.companion.MoveRules.Kind.STOMP, 0, 2, 2, 0, 0.6, 0.3, true)
                 && !dev.primordia.core.companion.MoveRules.hits(dev.primordia.core.companion.MoveRules.Kind.STOMP, 0, 2, 2, 0.8, 0.6, 0.3, false));
         check("stomp: outside the ring is safe", !dev.primordia.core.companion.MoveRules.hits(dev.primordia.core.companion.MoveRules.Kind.STOMP, 0, 4, 3, 0, 0.6, 0.3, true));
@@ -2294,8 +2343,12 @@ public final class CoreTests {
                 dev.primordia.core.social.Reputation.Band.ALLIED.displayName));
     }
 
-    /** Whether a part file belongs to a planet's family: its unlock names a tag some {@code planets/*.json} lists as its life's. */
+    /**
+     * Whether a part file belongs to other planets: worn only by their creatures ("alien"), or of a planet's family, whose
+     * unlock names a tag some {@code planets/*.json} lists as its life's.
+     */
     static boolean planetPart(String partJson) {
+        if (partJson.matches("(?s).*\"type\"\\s*:\\s*\"alien\".*")) return true;
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/planets"))) {
             for (var f : files.toList()) {
                 var m = java.util.regex.Pattern.compile("\"tag\"\\s*:\\s*\"([a-z_:]+)\"").matcher(java.nio.file.Files.readString(f));
@@ -3482,5 +3535,30 @@ public final class CoreTests {
                 && dev.primordia.core.progress.StageGoals.Style.HUNTER.ability.equals("Dread Roar"));
         check("complete needs level 5 and the apex", dev.primordia.core.progress.StageGoals.complete(5, true)
                 && !dev.primordia.core.progress.StageGoals.complete(5, false) && !dev.primordia.core.progress.StageGoals.complete(4, true));
+    }
+
+    /** What stands in an apex's lair, and how far out its fight goes. */
+    private static void arenas() {
+        int r = dev.primordia.core.companion.ArenaRules.RADIUS, ridges = 0, ferns = 0;
+        boolean inside = true, middle = true, apart = true, gaps = true;
+        var pillars = dev.primordia.core.companion.ArenaRules.PILLARS;
+        for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
+            boolean ridge = dev.primordia.core.companion.ArenaRules.ridge(x, z), pillar = dev.primordia.core.companion.ArenaRules.pillar(x, z);
+            if (ridge) ridges++;
+            if (dev.primordia.core.companion.ArenaRules.fern(x, z)) ferns++;
+            if (!ridge && !pillar) continue;
+            double d = Math.hypot(x, z);
+            inside &= d < r - 3;
+            middle &= d > dev.primordia.core.companion.ArenaRules.CLEAR;
+            gaps &= !ridge || Math.min(Math.abs(x), Math.abs(z)) > 2;
+        }
+        for (int[] a : pillars) for (int[] b : pillars) apart &= a == b || Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) >= 5;
+        check("arenas: six pillars, with room for an apex between any two", pillars.size() == 6 && apart);
+        check("arenas: nothing stands against the ring or in the middle", inside && middle);
+        check("arenas: an ice ridge in each quarter, clear of the gaps", ridges > 0 && ridges % 4 == 0 && gaps);
+        check("arenas: a jungle floor is full of ferns, not solid with them", ferns > 60 && ferns < 200);
+        check("arenas: the fight reaches six blocks past the ring", !dev.primordia.core.companion.ArenaRules.outside(20, 0, r)
+                && dev.primordia.core.companion.ArenaRules.outside(20.1, 0, r) && dev.primordia.core.companion.ArenaRules.outside(15, 15, r)
+                && dev.primordia.core.companion.ArenaRules.outside(13.5, 0, 7));
     }
 }

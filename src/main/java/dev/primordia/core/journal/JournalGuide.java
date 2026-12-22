@@ -72,7 +72,9 @@ public final class JournalGuide {
                     "A creature good at one kind of work helps on the road too: a Guard draws attackers off you, a Hauler picks up drops, a Healer mends those who fall back. Look at a companion to see its field skill.",
                     "Look at a creature to see its Might: one number for how strong it is, from its parts, your bond and your level. Your creatures gain health and attack each time you evolve. Look at a boss to see how you and your pack compare.",
                     "Companions read wind-ups too. They walk out of a sweep or a stomp. One it is aimed at sidesteps with fast legs or braces with armour, but not every time: a closer bond answers sooner.",
-                    "Around a boss each has a place, from the word on its card. A Bruiser stands between it and you, a Striker goes for its side, a Runner circles until it is open, a Shooter keeps behind the Bruiser and a Healer stays far out.")),
+                    "Around a boss each has a place, from the word on its card. A Bruiser stands between it and you, a Striker goes for its side, a Runner circles until it is open, a Shooter keeps behind the Bruiser and a Healer stays far out.",
+                    "Against a boss they save their best moves. Stand guard waits until it turns on someone weak, Maul for a long opening, Pin until you are close, and Roars and Charges to fill the stagger bar together.",
+                    "In a fight, hold [key:orders] to tell your pack what to do, no whistle needed. Focus sends everyone at what you look at or last hit, and a quick tap does the same. All in holds nothing back. Fall back brings them to you.")),
             new Page("team", "Your team", List.of(
                     "Craft a Kinship Charm from a bone, string and a gold nugget. Use it on another player to invite them, and they use theirs on you to accept.",
                     "Teammates can share your Nest, and your pack defends them. A downed teammate is revived if you feed them within 30 seconds. A team builds one tribe and one town together.",
@@ -86,6 +88,8 @@ public final class JournalGuide {
                     "To finish the Creature stage, reach level 5 and deal with the apex: a huge creature in a badlands lair.",
                     "From level 3, the next fossil you dig up holds a map to the lair, and your Goal Scent leads there too. The lair appears as you come close.",
                     "Fight it with your pack, or calm it. To calm it you must be Allied with a species of its biome: then copy its display, offer its favourite food, or crouch still near it.",
+                    "Its lair is a wide ring with four gaps. Lure a charge into a pillar in the badlands and it stuns itself. Trunks and ferns hide you in the jungle. A stomp stops at the ice ridges in the snow.",
+                    "The fight stays there. The apex turns back a few steps past the ring, and it can't be hurt from further out. If you all walk out the fight ends, and it recovers.",
                     "Either way it pays 300 DNA and two part samples. A calmed apex comes to your defence. Then the Tribe stage opens: see Founding a tribe.")),
             new Page("nether", "The Nether", List.of(
                     "The Nether is optional and never needed for a goal, but it holds life and parts found nowhere else. Any body can go through a portal, and pack members within 16 blocks come with you.",
@@ -164,7 +168,10 @@ public final class JournalGuide {
                     "Just before a creature strikes at you, its head glints. White can be braced or parried. Red can't, so get out of its way. The bigger the creature and the hit, the longer it winds up.",
                     "Alphas, giants and the apex have a stagger bar. Fill it with hits and the creature falls, stunned and open. Strike then.",
                     "Where you hit matters. Armoured sides take less and soft sides more, and a creature that has just struck is open for a moment.",
-                    "Alphas, giants and the apex go for whoever hurts them most. Healing, eating in their sight and getting someone up draw them too. One snorts when it turns on someone new, and it charges or spits at whoever keeps shooting from afar.")),
+                    "Alphas, giants and the apex go for whoever hurts them most. Healing, eating in their sight and getting someone up draw them too. One snorts when it turns on someone new, and it charges or spits at whoever keeps shooting from afar.",
+                    "Giants and the apex have a tough hide. Their armour stops most of a bite and turns shots away. Dodge a big move, then strike while they pant, pale and with their head down.",
+                    "A boss can't be hurt from where it can't get at you, such as a high pillar. Your hits clang, and it recovers. Fly close above it and they count. Some stomp hard enough to shake you off a narrow column.",
+                    "Heal twice in front of one and it comes for you. If it lands you are Shaken, and can't heal for 6 seconds. Eat out of its sight, or have a Guard taunt it. Brace too often and it breaks your guard: that move glints red.")),
             new Page("evade", "Evade", List.of(
                     "Tap [key:evade] to sidestep the way you are moving, or backwards if you stand still. Hits pass through you for a moment.",
                     "Hold [key:evade] to brace. It stops light hits from the front and halves heavy ones; with a shell, plates or armoured legs it stops both. A creature over twice your size hits harder, and its heavy hits can't be held.",
@@ -231,13 +238,13 @@ public final class JournalGuide {
                     "A dim star is one you have only seen. Warp there to chart it: you learn its name and its planets, and see the stars around it. The first pilot to chart a star is remembered on every map.",
                     "Warp from above the clouds or from space. It takes ten seconds: stay at the helm. Going home is free from anywhere.")),
             new Page("deep", "Flying in space", List.of(
-                    "Climb far above the clouds and you leave the sky for the Deep, the space between planets. The strip at the top shows which way each planet is and how far. Your course is the gold one.",
+                    "Climb to y 320 and you leave the sky for the Deep, the space between planets. The strip at the top shows which way each planet is and how far. Your course is the gold one.",
                     "Fly into a planet's air to come down over the land below you. Keep away from the sun: its heat gets through the hull.",
                     "Sneak to leave your ship and float. Jump goes up, sneak goes down. There is no air, so go back before the meter fills. If you are lost or left behind, you are brought back to a ship or home.",
                     "Some stars have a belt of asteroids made of stone, ores and ice. Park beside one and mine it from outside. A black hole throws a ship with a Wormhole Key to its pair, far across the galaxy.")),
             new Page("planets", "Life on the planets", List.of(
                     "Craft a Survey Lens from a spyglass, an amethyst shard and copper. On a planet, look at a wild creature and use the lens to write its species into the journal's Planets tab. Each first pays DNA once.",
-                    "Use the lens on nothing and it points to the planet's Waymark. The planet's apex guards it. Fight it, or survey every species there first: then it watches your displays and you can calm it.",
+                    "Use the lens on nothing and it points to the planet's Waymark. The planet's apex guards it. Fight it, or survey every species there first: then it watches your displays and you can calm it. Crouch and use it to find ruins.",
                     "Each apex answers its world's display: Glow on Hush, Dance on Selke, Flare on Scald, Call on Brumal. At the third star it asks for two. It leaves Genetic Samples of the planet's parts. The Waymarks' marks open the last jump.",
                     "Fallow is a dead world with no apex. Found a colony there and raise the planet to Living: then its Waymark wakes and gives you its mark.")),
             new Page("kiln", "The Kiln", List.of(
@@ -245,9 +252,9 @@ public final class JournalGuide {
                     "The Keeper wakes at the hearth. It asks for Glow, Dance, Flare and Call in turn, so a body with a display part from every planet can calm it. Or fight it. Then use the hearth to rekindle the Kiln.",
                     "Rekindling gives you a Kiln Fire to carry home, the Kindler mark on your Lineage, and the Starseed. Use the Starseed by water on any world to hatch your next generation there. It is never used up.")),
             new Page("shipyard", "The Shipyard", List.of(
-                    "Use the Launch Pad while your ship stands on it to open the Shipyard. Ships are built from modules, one to a cell. Press one in the list, then click a gold point to place it. R turns it, F flips it, and Mirror builds both sides at once.",
-                    "The flight check says what is wrong. Nothing is built with a red line, and Fix it turns the ship to the first one. You need a cockpit, bay door, reactor, star drive, engine and energy cell, with landing gear to carry the mass.",
-                    "Mass takes away speed, turning and reach; engines push back. Every module runs on the reactor's power. You pay for what you add, and what you take off comes back in full.",
+                    "Use the Launch Pad while your ship stands on it to open the Shipyard. Ships are built from modules, one to a cell. Press one in the list, then click a gold face to join it there. R turns it, F flips it, and Mirror builds both sides at once.",
+                    "The flight check says what is wrong. Nothing is built with a red line. Fix, Add or Go beside a line helps with it. You need a cockpit, bay door, reactor, star drive, engine and energy cell, with landing gear to carry the mass.",
+                    "Mass takes away speed, turning and reach; engines push back. Point at a number to see why. Every module runs on the reactor's power. You pay for what you add, and what you take off comes back in full.",
                     "Start from a Dart, a Hauler or an Ark, or from an empty space. Hardpoints and tool mounts make the tool belt longer. Locked modules say how to get them. Copy makes a share code for a friend.")),
             new Page("dry_dock", "The dry dock and your hangar", List.of(
                     "Press Build and the dry dock puts the ship together, one module every 2 seconds. It takes what it needs from chests within 4 blocks of the pad, then from you. Short of something, it waits, and the pad says what is missing.",
@@ -256,7 +263,7 @@ public final class JournalGuide {
                     "You can own 3 ships, 4 from rank 5 and 5 from rank 8. One is out at a time, and the rest wait in the hangar with their cargo. In the Ships list, take one out, scrap an empty one or start a new one. Crew sets who else may fly your ship.")),
             new Page("ship_makers", "Makers, licences and hulks", List.of(
                     "At a star an empire holds, hail it from the galaxy map and open Shipyard. Each empire's makers have their own modules: better at one thing, but heavier and dearer.",
-                    "A licence lets you build one of their modules. It costs emeralds and needs a good enough standing, or an alliance with the makers called Tessellate. You can also buy a whole ship, which waits in your hangar and brings its licences.",
+                    "A licence lets you build one of their modules. It costs [money] and needs a good enough standing, or an alliance with the makers called Tessellate. You can also buy a whole ship, which waits in your hangar and brings its licences.",
                     "Some raiders you beat leave a hulk adrift for five minutes. You or your team decide. Claim it and it goes to your hangar as a wreck, to make again for half its cost. Strip it and it teaches you one of its modules.",
                     "The Gloam sell nothing. Their modules come only from their hulks, and the first Gloam ship you beat always leaves one.")),
             new Page("ship_inside", "Inside your ship", List.of(
@@ -290,6 +297,11 @@ public final class JournalGuide {
                     "Every planet grows a spice. Your colony gathers it each dawn: use the Outpost block to collect it. Carry it to a Trade Post, the pavilion near a planet's landing zone, and sell it to the envoy by the lot of 4.",
                     "A post pays little for its own planet's spice, more for spice from further stars and for the one its empire craves. Prices drift each day and drop as you sell. The first sale of each spice pays DNA.",
                     "Four empires run the posts. Gifts of spice raise your standing: ally at 70, or go to war and beat three war parties. The Gloam hold the Kiln, and their cordon bars its hearth until you beat it or make peace.")),
+            new Page("money", "Your purse", List.of(
+                    "Everything in space is priced in [money]. They are a number in your purse, not an item: they take no room, and you can't drop them or lose them when you die. Open your purse from the journal's You page or at any envoy.",
+                    "You earn them by selling spice, doing jobs and from some ship powers. You spend them on spice, licences, ships, embassies and stars.",
+                    "Your town has a fund that lists every move. Anyone in town pays in, and spice routes pay into it. Its leader and stewards spend it on stars and embassies, and its leader can pay some out to a member. You can also pay a player near you.",
+                    "Space used to be paid for in emeralds. Nothing you own was changed: carry your emeralds to a Trade Post and change them there, one for one, up to a limit each day. They never change back.")),
             new Page("deeds", "Philosophy, badges and ranks", List.of(
                     "Entering Voyage settles your philosophy, from the paths you took in the four stages before it. Civilization's path is how your town won most of its cities. It never changes, and it's in the journal's Deeds tab.",
                     "Each philosophy has one ship power. Press [key:power] at the helm to use it, once a day, for no energy. Empires whose ways match yours start out liking you a little more, and opposite ones a little less.",
@@ -345,7 +357,7 @@ public final class JournalGuide {
                     "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "evade", "stealth", "giants", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
             new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence",
-                    "orders", "spire", "voyage", "galaxy", "deep", "planets", "shipyard", "dry_dock", "ship_makers", "ship_inside", "docking", "ship_power", "ship_tools", "colonies", "terraforming", "empires", "deeds", "kiln")),
+                    "orders", "spire", "voyage", "galaxy", "deep", "planets", "shipyard", "dry_dock", "ship_makers", "ship_inside", "docking", "ship_power", "ship_tools", "colonies", "terraforming", "empires", "money", "deeds", "kiln")),
             new Chapter("journal", List.of("journal")));
 
     /**

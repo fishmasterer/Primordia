@@ -100,7 +100,7 @@ final class ShooterGoal extends Goal {
     }
 
     private double[] behindBruiser(LivingEntity t, Vec3 off, double hold) {
-        CreatureEntity boss = c.packFight().boss();
+        CreatureEntity boss = c.packFight().placeBoss();
         if (boss == null) return null;
         return c.level().getEntitiesOfClass(CreatureEntity.class, boss.getBoundingBox().inflate(4),
                         o -> o != c && o.isAlive() && o.packFight().boss() == boss && c.isAlliedTo(o) && o.packFight().place() == PackPlaces.Place.FRONT)

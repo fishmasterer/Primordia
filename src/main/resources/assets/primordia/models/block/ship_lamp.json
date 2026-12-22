@@ -1,6 +1,45 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "up": {
+          "texture": "#top"
+        },
+        "down": {
+          "texture": "#lamp"
+        }
+      },
+      "shade": false
+    }
+  ],
   "textures": {
-    "all": "primordia:block/ship_lamp"
+    "side": "primordia:block/ship_ceiling",
+    "top": "primordia:block/ship_deck",
+    "lamp": "primordia:block/ship_lamp",
+    "particle": "primordia:block/ship_lamp"
   }
 }

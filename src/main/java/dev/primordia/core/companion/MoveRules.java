@@ -119,7 +119,12 @@ public final class MoveRules {
         /** Quill back: head down, then three quills in a fan. Up close all three land. */
         QUILL_FAN(Weight.HEAVY, Pose.HEAD_LOW),
         /** Acid sac: rears, then a glob in a high arc that leaves a pool. Walk out from under it. */
-        ACID_LOB(Weight.HEAVY, Pose.REAR_BACK);
+        ACID_LOB(Weight.HEAVY, Pose.REAR_BACK),
+        /** A giant's, or a stout-legged apex's, stomp at someone on a narrow column: it shakes them off. Jump as it lands. */
+        QUAKE(Weight.HEAVY, Pose.REAR_UP),
+        /** A boss's shield breakers, for someone who won't stop bracing: a crunch that glints red, or a shove without the jaws for it. */
+        BREAK_CRUNCH(Weight.HEAVY, Pose.REAR_BACK),
+        SHOVE(Weight.HEAVY, Pose.HEAD_LOW);
 
         public final Weight weight;
         public final Pose pose;
@@ -176,6 +181,9 @@ public final class MoveRules {
             case DOUBLE_SWIPE -> new Shape(Area.CONE, 120, 1.7, 1.0, 0.3, 0, false);
             case TAIL_SLAM -> new Shape(Area.REAR_ARC, 180, 2.2, 1.5, 1.4, 0.2, false);
             case STOMP -> new Shape(Area.RING, 360, 3.0, 1.5, 0.8, 0.35, true, false);
+            case BREAK_CRUNCH -> new Shape(Area.CONE, 60, 1.5, 1.75, 0.4, 0, true, false);
+            case SHOVE -> new Shape(Area.CONE, 90, 1.7, 1.0, 1.8, 0.2, true, false);
+            case QUAKE -> new Shape(Area.RING, 360, BossReach.QUAKE_RANGE, 0.5, 1.2, 0.4, true, false);
             case CHARGE -> new Shape(Area.LINE, 0, 1.5, 1.4, 2.0, 0, true, false);
             case PIN -> new Shape(Area.CONE, 90, 1.2, 0.5, 0, 0, false);
             case GUARD -> new Shape(Area.CONE, 360, 6.0, 0, 0, 0, false);
@@ -188,10 +196,13 @@ public final class MoveRules {
     /** Whether a move sweeps up whoever stands near, not only the one it is aimed at. */
     public static boolean wide(Kind k) {
         return switch (k) {
-            case GORE_SWEEP, DOUBLE_SWIPE, TAIL_SLAM, STOMP, CHARGE -> true;
+            case GORE_SWEEP, DOUBLE_SWIPE, TAIL_SLAM, STOMP, QUAKE, CHARGE -> true;
             default -> false;
         };
     }
+
+    /** Whether a move is meant for a raised guard: it goes through a brace and leaves whoever holds it Winded. */
+    public static boolean breaksGuard(Kind k) { return k == Kind.BREAK_CRUNCH || k == Kind.SHOVE; }
 
     /** Ticks between the two swipes of a double swipe. */
     public static final int SWIPE_GAP_TICKS = 10;

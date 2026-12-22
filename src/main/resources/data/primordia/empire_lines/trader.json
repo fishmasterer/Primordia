@@ -1,0 +1,17 @@
+{
+  "sets": [
+    {"say": "greet_first", "temperament": ["trader"], "lines": ["New customers! We are {empire}. Whatever {town} sells, we buy; whatever you need, we have.", "A new ship means a new market. {empire} is delighted to meet {town}.", "Welcome, welcome. Before anything else: what are you carrying?"]},
+    {"say": "greet", "temperament": ["trader"], "mood": ["warm", "pleased"], "lines": ["{player}! Our favourite customer. The scales are ready.", "Ah, {town}. Business has been slow without you.", "Come in, come in. For you, the good prices."]},
+    {"say": "greet", "temperament": ["trader"], "mood": ["wary"], "lines": ["{town}. We do not know your credit yet. Let us find out.", "A buyer or a seller today, {player}?", "We deal with anyone once. Show us you are worth a second time."]},
+    {"say": "greet", "temperament": ["trader"], "mood": ["cold", "hostile"], "lines": ["{town}. You are bad for business.", "We are counting what you have cost us, {player}.", "Speak. Time is money, and you have had enough of ours."]},
+    {"say": "greet", "temperament": ["trader"], "mood": ["afraid"], "lines": ["{player}! No need for trouble. Everything has a price, even peace.", "Let us talk terms, {town}. Surely we can come to an arrangement.", "A strong customer is still a customer. What can we offer you?"]},
+    {"say": "greet", "temperament": ["trader"], "regard": "liked", "lines": ["A merchant's mind! We knew {town} would understand us.", "{player}, you think in ledgers, as we do. Come, let us deal."]},
+    {"say": "greet", "temperament": ["trader"], "regard": "disliked", "lines": ["{town} puts faith before fair dealing, we hear. We shall count our change twice.", "You do not trust the market, {player}. The market notices."]},
+    {"say": "farewell", "temperament": ["trader"], "lines": ["May your hold be full and your prices high.", "Good trading, {player}.", "Come back with spice."]},
+    {"say": "gift", "temperament": ["trader"], "lines": ["Something for nothing? Unusual. We are grateful, and we do not forget a kindness.", "A gift! Our ledgers have a column for goodwill, and {town}'s just grew."]},
+    {"say": "war", "temperament": ["trader"], "lines": ["War is bad for trade. You will find out how bad.", "You have closed every market we run to yourselves. Foolish."]},
+    {"say": "refused", "temperament": ["trader"], "lines": ["The numbers do not work, {player}. Not yet.", "No deal. Come back when the terms are better."]},
+    {"say": "ask_self", "temperament": ["trader"], "lines": ["We buy, we sell, we carry. A customer is safe with us; we are slow to quarrel with one.", "Coin is our language. We are quick to befriend anyone who speaks it."]},
+    {"say": "topic_trade", "temperament": ["trader"], "lines": ["Now you are talking! The board is up; craved spice pays best.", "Trade. The only talk that matters. Show us your hold."]}
+  ]
+}

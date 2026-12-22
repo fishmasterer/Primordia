@@ -183,6 +183,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_money} (MoneyData): every purse and town fund, and the emeralds each player changed last. */
+    public static final Migrations<CompoundTag> MONEY = Versioned.nbt("money")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_deeds} (Deeds): each player's philosophy, badge counts and tiers paid. */
     public static final Migrations<CompoundTag> DEEDS = Versioned.nbt("deeds")
             .step(0, Versioned.introduced())

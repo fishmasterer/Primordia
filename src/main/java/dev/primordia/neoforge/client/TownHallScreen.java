@@ -81,6 +81,9 @@ public class TownHallScreen extends Screen {
         if (hall.offers() > 0)
             addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("town.offers", hall.offers())), b -> send(TownHallActionPayload.OFFERS, ""))
                     .bounds(f.right() - 12 - 72, f.y() + 5, 72, Tidepool.BUTTON_H).theme(T).primary().build());
+        // The town's fund at the top left, once there is money about.
+        if (MoneyClient.used())
+            addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.fund"), b -> MoneyScreen.askFund(this), f.x() + 12, f.y() + 5, 72).theme(T));
         // The bottom row, left to right with no overlap (0.24.3 playtest: Blueprint hid the Towns button): Cities,
         // Citizens, Towns, then Blueprint, the name box taking what's left, and Rename.
         int bx = f.x() + 12, by = f.bottom() - 30;

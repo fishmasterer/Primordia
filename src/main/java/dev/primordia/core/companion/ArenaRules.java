@@ -1,0 +1,61 @@
+package dev.primordia.core.companion;
+
+import java.util.List;
+
+/**
+ * An apex's lair as a place to fight in: how wide it is, what stands inside it, and how far outside it the fight may go.
+ * Spots are counted from the lair's middle. Pure rules; {@code neoforge.progress.Arenas} builds the Overworld ones and
+ * {@code neoforge.entity.LairRing} keeps the fight in.
+ */
+public final class ArenaRules {
+    private ArenaRules() {}
+
+    /** Blocks from the middle of a lair to its ring: room for the longest wind-ups and a charge. */
+    public static final int RADIUS = 14;
+    /** Blocks the ring stands above the floor: too high to hop, low enough to see over from a hill. */
+    public static final int RING_HEIGHT = 2;
+    /** Blocks past the ring the fight may go. The apex turns back there, and nobody further out can hurt it. */
+    public static final int PAST_RING = 6;
+
+    /** Blocks a badlands pillar stands: taller than any apex can step over, so a charge always crashes. */
+    public static final int PILLAR_HEIGHT = 4;
+    /** Blocks a jungle trunk stands: above an apex's eyes. */
+    public static final int TRUNK_HEIGHT = 6;
+    /** Blocks an ice ridge stands: enough to stop a stomp's ring, and to shoot over from a wing's height. */
+    public static final int RIDGE_HEIGHT = 2;
+
+    /** The low corner of each pillar or trunk, two blocks square: a loose ring of six, wide enough apart to run between. */
+    public static final List<int[]> PILLARS = List.of(new int[]{7, 1}, new int[]{2, 7}, new int[]{-7, 5},
+            new int[]{-9, -3}, new int[]{-4, -9}, new int[]{5, -7});
+
+    /** The middle, where the apex wakes, is kept clear this far out. */
+    public static final int CLEAR = 4;
+    /** One floor block in this many carries a tall fern in the jungle. */
+    private static final int FERN_EVERY = 6;
+    /** An ice ridge runs across each quarter this many blocks out along both axes together, and stops short of the gaps. */
+    private static final int RIDGE_OUT = 11, RIDGE_FROM = 4;
+
+    /** Whether a ridge stands here: two blocks thick on the slant, one across each quarter of the floor. */
+    public static boolean ridge(int x, int z) {
+        int ax = Math.abs(x), az = Math.abs(z), out = ax + az;
+        return ax >= RIDGE_FROM && az >= RIDGE_FROM && (out == RIDGE_OUT || out == RIDGE_OUT + 1);
+    }
+
+    /** Whether a pillar or trunk stands here. */
+    public static boolean pillar(int x, int z) {
+        for (int[] p : PILLARS) if (x >= p[0] && x <= p[0] + 1 && z >= p[1] && z <= p[1] + 1) return true;
+        return false;
+    }
+
+    /** Whether a tall fern grows here. */
+    public static boolean fern(int x, int z) {
+        int scatter = x * 73428767 ^ z * 912931; // no rows
+        return x * x + z * z > CLEAR * CLEAR && !pillar(x, z) && Math.floorMod(scatter ^ scatter >>> 13, FERN_EVERY) == 0;
+    }
+
+    /** Whether somewhere this far from the middle of a lair with a ring {@code ring} blocks out is outside the fight. */
+    public static boolean outside(double dx, double dz, int ring) {
+        double edge = ring + PAST_RING;
+        return dx * dx + dz * dz > edge * edge;
+    }
+}

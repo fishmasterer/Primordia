@@ -1,6 +1,8 @@
 package dev.primordia.neoforge.entity;
 
 import dev.primordia.core.companion.BossMoves;
+import dev.primordia.core.companion.BossReach;
+import dev.primordia.core.companion.HealerRules;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.ThreatRules;
@@ -16,7 +18,9 @@ import javax.annotation.Nullable;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Every move a wild alpha, giant or apex makes starts here ({@link BossMoves} has the rules): when it is free to act it
@@ -30,6 +34,10 @@ public final class BossBrain {
 
     private final CreatureEntity boss;
     private final Deque<Shot> shots = new ArrayDeque<>();
+    /** Whoever braced its hits lately, and the one whose guard it is about to break. */
+    private final Map<LivingEntity, HealerRules.Counter> guards = new HashMap<>();
+    @Nullable private LivingEntity turtle;
+    private long turtleUntil;
     @Nullable private Kind last;
     @Nullable private BossMoves.Why why;
     private boolean moving;
@@ -64,25 +72,33 @@ public final class BossBrain {
     void tick() {
         if (!runs()) return;
         CombatState combat = boss.combat();
+        boss.healerMark().tick();
         if (combat.busy()) {
             moving = true;
             return;
         }
         if (moving) {
             moving = false;
+            boss.healerMark().moveOver();
             restUntil = Math.max(restUntil, now() + BossMoves.REST_TICKS);
         }
         // A target out of reach comes first, and is BossUnstick's to deal with: nothing else starts during its leap.
         if (now() < restUntil || !Ticks.every(boss, LOOK_TICKS) || boss.bossUnstick().leaping() || combat.pinned() || boss.moves().isLunging()) return;
         LivingEntity t = boss.getTarget();
         if (t == null || !t.isAlive() || !boss.canAttack(t)) return;
-        // Track C: a marked healer comes here, before the shooter.
+        if (boss.healerMark().holds(t)) return;
+        if (boss.healerMark().comes(t)) {
+            if (!combat.slotFree(t)) return;
+            boss.healerMark().struckOut();
+            make(BossMoves.Why.HEALER, BossMoves.closeIn(moves(), inReach(t), boss.distanceTo(t), k -> ready(k, t)), t);
+            return;
+        }
         if (boss.moves().takesOff(t)) return;
         LivingEntity shooter = shooter(), behind = boss.partMoves().lurker();
         List<Kind> moves = moves();
         var look = new BossMoves.Fight(moves, shooter == null ? -1 : shooter.distanceTo(boss), crowd(t),
-                !boss.isNoAi() && boss.isWithinMeleeAttackRange(t) && boss.getSensing().hasLineOfSight(t),
-                MoveRules.zone(boss.getYRot(), t.getX() - boss.getX(), t.getZ() - boss.getZ()), behind != null, boss.distanceTo(t), last);
+                inReach(t),
+                MoveRules.zone(boss.getYRot(), t.getX() - boss.getX(), t.getZ() - boss.getZ()), behind != null, boss.distanceTo(t), last, boss.weakness().owesOpening(), perched(t), inReach(t) && t == turtle && now() < turtleUntil);
         var choice = BossMoves.next(look, k -> ready(k, shooter == null ? t : shooter));
         if (choice == null) return;
         LivingEntity at = choice.why() == BossMoves.Why.SHOOTER ? shooter
@@ -92,10 +108,28 @@ public final class BossBrain {
             answerAt = now() + BossMoves.ANSWER_EVERY_TICKS;
             shots.clear();
         }
-        last = choice.move();
-        why = choice.why();
-        boss.threat().aimed(last, at);
-        start(last, at, why == BossMoves.Why.SHOOTER);
+        if (choice.why() == BossMoves.Why.TURTLE) turtle = null;
+        make(choice.why(), choice.move(), at);
+    }
+
+    private void make(BossMoves.Why because, Kind move, LivingEntity at) {
+        last = move;
+        why = because;
+        boss.threat().aimed(move, at);
+        start(move, at, because == BossMoves.Why.SHOOTER || because == BossMoves.Why.HEALER);
+    }
+
+    private boolean inReach(LivingEntity t) {
+        return !boss.isNoAi() && boss.isWithinMeleeAttackRange(t) && boss.getSensing().hasLineOfSight(t);
+    }
+
+    /** {@code by} held up a guard against one of its hits: too many, and it breaks it. */
+    public void braced(LivingEntity by) {
+        if (!runs()) return;
+        guards.values().removeIf(c -> c.over(now()));
+        if (!guards.computeIfAbsent(by, w -> HealerRules.braced()).add(now())) return;
+        turtle = by;
+        turtleUntil = now() + HealerRules.BREAKER_WAITS_TICKS;
     }
 
     private void start(Kind k, LivingEntity at, boolean answer) {
@@ -109,11 +143,19 @@ public final class BossBrain {
         }
     }
 
+    /** Whether {@code t} stands out of its reach on a column it can shake them off. */
+    private boolean perched(LivingEntity t) {
+        if (!BossReach.quakes(boss.isGiant(), boss.isApex(), boss.fight().has(Kind.STOMP))) return false;
+        return !boss.inStrikeReach(t, 0) && t.distanceTo(boss) <= BossReach.QUAKE_RANGE && PartMoves.onColumn(t);
+    }
+
     private List<Kind> moves() {
         List<Kind> body = boss.fight().moves();
-        if (!boss.isApex() || body.contains(Kind.CHARGE)) return body;
+        // Its rank gives an apex the charge and a giant the stomp, whatever its parts.
+        Kind own = boss.isApex() ? Kind.CHARGE : boss.isGiant() ? Kind.STOMP : null;
+        if (own == null || body.contains(own)) return body;
         var all = new ArrayList<>(body);
-        all.add(Kind.CHARGE); // the apex's rank gives it one
+        all.add(own);
         return all;
     }
 

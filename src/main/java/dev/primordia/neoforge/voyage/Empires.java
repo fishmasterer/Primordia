@@ -15,6 +15,7 @@ import dev.primordia.core.galaxy.EmpireGen;
 import dev.primordia.core.galaxy.EmpireLand;
 import dev.primordia.core.galaxy.Galaxy;
 import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.voyage.ColonyRules;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.EmpireDeeds;
@@ -33,6 +34,7 @@ import dev.primordia.neoforge.content.ContentType;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.faction.RelationsData;
+import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.progress.Progression;
 import dev.primordia.neoforge.util.Notify;
@@ -56,7 +58,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -204,6 +205,8 @@ public final class Empires {
         var r = e.registrar("1");
         r.playToClient(VoyagePayloads.Envoy.TYPE, VoyagePayloads.Envoy.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.openEnvoy(msg)));
+        r.playToClient(VoyagePayloads.Calls.TYPE, VoyagePayloads.Calls.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.calls(msg)));
         r.playToServer(VoyagePayloads.EnvoyAct.TYPE, VoyagePayloads.EnvoyAct.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) act(p, msg.planet(), msg.act(), msg.arg(), true); }));
     }
@@ -399,7 +402,7 @@ public final class Empires {
         return g == null ? 0 : SpiceRules.glutAfterDays((int) g[0], WorldClock.day(server) - g[1]);
     }
 
-    /** Emeralds a planet's post pays a town for a lot today. */
+    /** What a planet's post pays a town for a lot today. */
     public static int pays(MinecraftServer server, UUID town, String planetId, Spice s) {
         String empireId = postEmpire(server, planetId).orElse("");
         Optional<Spice> craved = get(empireId).flatMap(Empire::craved);
@@ -417,7 +420,7 @@ public final class Empires {
         return Math.max(1, (int) Math.round(p));
     }
 
-    /** Emeralds a planet's post asks a town for a lot of its own spice today, if the planet grows one. */
+    /** What a planet's post asks a town for a lot of its own spice today, if the planet grows one. */
     public static Optional<Integer> asks(MinecraftServer server, UUID town, String planetId) {
         String empireId = postEmpire(server, planetId).orElse("");
         boolean allied = !empireId.isEmpty() && relation(server, town, empireId).stance() == Stance.ALLIED;
@@ -467,6 +470,7 @@ public final class Empires {
     public static boolean act(ServerPlayer p, String planetId, String act, String arg, boolean reach) {
         MinecraftServer server = p.server;
         Town town = Voyage.town(p).orElse(null);
+        if (Talks.remote(planetId)) return Talks.remoteAct(p, planetId, act, arg);
         if (planetId.equals(Jobs.TOWN)) {
             if (town == null) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.no_town"); return false; }
             if (reach && Galaxies.at(p).role() != Star.Role.HOME) return false;
@@ -484,13 +488,15 @@ public final class Empires {
         Data d = Data.get(server);
         if (reach && star(planetId)) {
             if (!hails(p, planetId)) return false;
-        } else if (reach) {
-            Voyage.Site site = d.sites.get(planetId);
-            if (site == null || !site.dim().equals(Planets.dim(p.level())) || p.distanceToSqr(site.pos().getCenter()) > (double) EmpireRules.REACH * EmpireRules.REACH) return false;
-        }
+        } else if (reach && !byPost(p, planetId)) return false;
         EmpireHails.meet(p, town.id(), empireId, e);
         Relation r = relation(server, town.id(), empireId);
         boolean done = false;
+        if (Talks.talks(act)) {
+            done = !act.equals("answer") && !act.equals("dismiss") && Talks.act(p, town.id(), empireId, e, act, arg);
+            if (reach) Net.send(p, new VoyagePayloads.Envoy(screen(p, planetId)));
+            return done;
+        }
         switch (act) {
             case "sell", "sellall" -> {
                 Spice s = Spice.byId(arg).orElse(null);
@@ -504,10 +510,10 @@ public final class Empires {
                 }
                 if (sold == 0) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.no_lot", SpiceRules.LOT); break; }
                 take(p, item(s), sold * SpiceRules.LOT);
-                give(p, Items.EMERALD, paid);
+                Money.earn(p, paid, MoneyRules.SPICE_SOLD);
                 d.setDirty();
                 p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.8f, 1.1f);
-                Notify.bar(p, Notify.Tone.NEWS, "voyage.empire.sold", sold * SpiceRules.LOT, Component.translatable(item(s).getDescriptionId()), paid);
+                Notify.bar(p, Notify.Tone.NEWS, "voyage.empire.sold", sold * SpiceRules.LOT, Component.translatable(item(s).getDescriptionId()), Money.text(paid));
                 EmpireRealms.Data.get(server).pacts.computeIfPresent(key(town.id(), empireId), (k, n) -> n + lots);
                 EmpireRealms.Data.get(server).setDirty();
                 NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.SPICE_SOLD, s.id, sold));
@@ -522,12 +528,11 @@ public final class Empires {
                 if (!EmpireRules.trades(r.stance())) { Notify.bar(p, Notify.Tone.DANGER, "voyage.empire.no_trade", e.name()); break; }
                 int left = stockLeft(server, town.id(), planetId), price = asks(server, town.id(), planetId).orElse(0);
                 if (left <= 0) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.sold_out"); break; }
-                if (count(p, Items.EMERALD) < price) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.no_emeralds", price); break; }
-                take(p, Items.EMERALD, price);
+                if (!Money.pay(p, price, MoneyRules.SPICE_BOUGHT)) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.no_money", Money.text(price)); break; }
                 give(p, item(s), SpiceRules.LOT);
                 d.stock.put(key(town.id(), planetId), new long[]{WorldClock.day(server), SpiceRules.STOCK_PER_DAY - left + 1});
                 d.setDirty();
-                Notify.bar(p, Notify.Tone.NEWS, "voyage.empire.bought", SpiceRules.LOT, Component.translatable(item(s).getDescriptionId()), price);
+                Notify.bar(p, Notify.Tone.NEWS, "voyage.empire.bought", SpiceRules.LOT, Component.translatable(item(s).getDescriptionId()), Money.text(price));
                 done = true;
             }
             case "gift" -> {
@@ -538,6 +543,7 @@ public final class Empires {
                 take(p, item(s), SpiceRules.LOT);
                 var change = Relations.gift(server, Side.town(town.id()), Empire.side(empireId), EmpireRules.giftWorth(s, 1, e));
                 Notify.bar(p, Notify.Tone.NEWS, "voyage.empire.gift", e.name(), change.delta(), change.after().meter());
+                if (change.delta() != 0) Talks.remember(server, town.id(), empireId, "gift", change.delta());
                 if (s.base >= EmpireDeeds.RARE_BASE && change.delta() > 0) EmpireHails.feel(server, town.id(), empireId, EmpireDeeds.RARE_GIFT);
                 NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.GIFT_GIVEN, empireId));
                 done = true;
@@ -561,6 +567,11 @@ public final class Empires {
             }
             default -> done = EmpireHails.act(p, town.id(), planetId, empireId, e, act, arg);
         }
+        if (!act.equals("open")) {
+            int delta = relation(server, town.id(), empireId).meter() - r.meter();
+            if (done) Talks.rememberAct(server, town.id(), empireId, act, delta == EmpireRules.DEMAND_MET, delta);
+            Talks.replied(p, empireId, e, act, arg, done, delta);
+        }
         if (reach) Net.send(p, new VoyagePayloads.Envoy(screen(p, planetId)));
         return done;
     }
@@ -576,6 +587,20 @@ public final class Empires {
     private static Spice star(String empireId, MinecraftServer server) {
         var realm = EmpireRealms.realms(server).get(empireId);
         return realm == null ? Spice.MOONSALT : nativeSpice(server, Galaxies.STAR + realm.home()).orElse(Spice.MOONSALT);
+    }
+
+    /** Whether a player stands by a Trade Post whose empire trades with their town. */
+    public static boolean atPost(ServerPlayer p) {
+        Town town = Voyage.town(p).orElse(null);
+        var here = Planets.entryAt(p.level());
+        if (town == null || here.isEmpty()) return false;
+        String planet = here.get().getKey(), empireId = postEmpire(p.server, planet).orElse(null);
+        return empireId != null && byPost(p, planet) && EmpireRules.trades(relation(p.server, town.id(), empireId).stance());
+    }
+
+    private static boolean byPost(ServerPlayer p, String planetId) {
+        Voyage.Site site = Data.get(p.server).sites.get(planetId);
+        return site != null && site.dim().equals(Planets.dim(p.level())) && p.distanceToSqr(site.pos().getCenter()) <= (double) EmpireRules.REACH * EmpireRules.REACH;
     }
 
     /** Whether a player can hail from where they are: at the star, in a ship. */
@@ -604,17 +629,20 @@ public final class Empires {
             t.put("Jobs", Jobs.rows(p, town, Jobs.TOWN));
             return t;
         }
-        String empireId = postEmpire(server, planetId).orElse("");
-        if (town == null || empireId.isEmpty()) return t;
+        String empireId = Talks.remote(planetId) ? planetId.substring(Talks.CALL.length()) : postEmpire(server, planetId).orElse("");
+        if (town == null || empireId.isEmpty() || get(empireId).isEmpty()) return t;
         Relation r = relation(server, town, empireId);
         Empire e = get(empireId).orElseThrow();
         t.putString("Planet", planetId);
         t.putString("Empire", empireId);
         t.putInt("Meter", r.meter());
         t.putString("Stance", r.stance().name());
-        t.putBoolean("Trades", EmpireRules.trades(r.stance()));
-        t.putBoolean("Gifts", EmpireRules.takesGifts(e, r.stance()));
-        t.putInt("Emeralds", count(p, Items.EMERALD));
+        t.putBoolean("Trades", EmpireRules.trades(r.stance()) && !Talks.remote(planetId));
+        t.putBoolean("Gifts", EmpireRules.takesGifts(e, r.stance()) && !Talks.remote(planetId));
+        t.putInt("Balance", Money.balance(p));
+        t.putInt("Fund", Money.fund(server, town));
+        t.putBoolean("Spends", Money.spends(p, town));
+        t.putString("TownName", Voyage.town(p).map(Town::name).orElse(""));
         t.putInt("Beaten", Data.get(server).beaten.getOrDefault(key(town, empireId), 0));
         ListTag rows = new ListTag();
         for (Spice s : Spice.values()) {
@@ -653,14 +681,17 @@ public final class Empires {
         List<EmpirePolitics.Event> all = Data.get(p.server).news.stream().filter(ev -> known.contains(ev.a())
                 && (ev.b().isEmpty() || known.contains(ev.b()) || ev.b().startsWith(EmpireLand.TOWN))).toList();
         ListTag out = new ListTag();
-        for (EmpirePolitics.Event ev : all.subList(Math.max(0, all.size() - NEWS_SHOWN), all.size())) {
-            CompoundTag t = writeEvent(ev);
-            t.putString("NameA", holderName(p.server, ev.a()));
-            t.putString("NameB", holderName(p.server, ev.b()));
-            t.putString("Where", star(ev.planet()) ? EmpireRealms.starOf(p.server, ev.planet()).map(Star::name).orElse("") : Planets.get(ev.planet()).map(Planet::name).orElse(ev.planet()));
-            out.add(t);
-        }
+        for (EmpirePolitics.Event ev : all.subList(Math.max(0, all.size() - NEWS_SHOWN), all.size())) out.add(newsRow(p.server, ev));
         return out;
+    }
+
+    /** One piece of news with the names the client may not have. */
+    static CompoundTag newsRow(MinecraftServer server, EmpirePolitics.Event ev) {
+        CompoundTag t = writeEvent(ev);
+        t.putString("NameA", holderName(server, ev.a()));
+        t.putString("NameB", holderName(server, ev.b()));
+        t.putString("Where", star(ev.planet()) ? EmpireRealms.starOf(server, ev.planet()).map(Star::name).orElse("") : Planets.get(ev.planet()).map(Planet::name).orElse(ev.planet()));
+        return t;
     }
 
     private static String holderName(MinecraftServer server, String id) {
@@ -763,11 +794,14 @@ public final class Empires {
         Empire e = here == null ? null : get(here).orElse(null);
         if (e == null) return;
         Relation r = relation(server, town.id(), here);
-        if (EmpireRules.declares(e, r.stance(), r.meter()) && !changedToday(server, r)
+        // No war without a warning: it calls first, and declares no sooner than the day after (Talks.declares).
+        if (Talks.declares(server, town.id(), here, e, r) && !changedToday(server, r)
                 && Relations.setStance(server, Side.town(town.id()), Empire.side(here), Stance.WAR) == RelationLedger.StanceResult.CHANGED) {
             d.beaten.remove(key(town.id(), here));
             tell(server, town.id(), Notify.Tone.DANGER, "voyage.empire.they_declared", e.name());
             EmpireHails.war(server, town.id(), here);
+            Talks.remember(server, town.id(), here, "they_declared", relation(server, town.id(), here).meter() - r.meter());
+            Talks.callTown(server, town.id(), here, dev.primordia.core.voyage.talk.Calls.Kind.WAR, "", -1);
             r = relation(server, town.id(), here);
         }
         if (r.stance() == Stance.WAR && d.partyDay.getOrDefault(key(p.getUUID(), key(planetId, here)), -1L) != today && !standing(town.id(), here, planetId)) {
@@ -929,6 +963,8 @@ public final class Empires {
         if (!there.isEmpty()) give(there.get(0), item(s), EmpireRules.TRIBUTE_LOTS * SpiceRules.LOT);
         tell(server, party.town, Notify.Tone.NEWS, "voyage.empire.sued_for_peace", e.name(), EmpireRules.TRIBUTE_LOTS * SpiceRules.LOT, Component.translatable(item(s).getDescriptionId()));
         EmpireHails.post(EmpireHails.online(server, party.town), DeedEvent.PEACE_MADE, party.empire);
+        Talks.remember(server, party.town, party.empire, "peace", Relations.get(server, a, b).meter() - r.meter());
+        Talks.callTown(server, party.town, party.empire, dev.primordia.core.voyage.talk.Calls.Kind.PEACE, "", 1);
         EmpireHails.cede(server, party.town, party.empire, party.planet);
     }
 
@@ -959,7 +995,7 @@ public final class Empires {
         Data.get(server).setDirty();
     }
 
-    /** A colony's route sells lots at a planet's post at {@link SpiceRules#BY_ROUTE} of the counter's price. The emeralds, or 0 if it won't trade. */
+    /** A colony's route sells lots at a planet's post at {@link SpiceRules#BY_ROUTE} of the counter's price. The money, or 0 if it won't trade. */
     static int sellByRoute(MinecraftServer server, UUID town, String postPlanet, Spice s, int lots) {
         String empireId = postEmpire(server, postPlanet).orElse(null);
         if (empireId == null || !EmpireRules.trades(relation(server, town, empireId).stance())) return 0;
@@ -1011,6 +1047,7 @@ public final class Empires {
         events.addAll(EmpireLand.dawn(galaxy, realms, land, EmpireRealms.townStars(server).keySet(), Relations.ledger(server), day, seed(server), WorldClock.now(server), RelationRules.STANCE_COOLDOWN_TICKS));
         EmpireRealms.Data.get(server).setDirty();
         EmpireHails.dawn(server, day);
+        Talks.dawn(server, events);
         rel.setDirty();
         for (EmpirePolitics.Event ev : events) {
             addNews(server, ev);

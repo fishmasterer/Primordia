@@ -58,7 +58,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 
 | Word | Means | Not |
 | --- | --- | --- |
-| DNA | The one currency in every stage | points, genes, XP |
+| DNA | What your body grows with, in every stage. Never spent on goods: that is what credits are for | points, genes, XP |
 | Body | Your creature's design | form, model |
 | Part | One piece of a body, from `data/primordia/parts` | limb (unless it is one), organ |
 | Evolve, the editor | Changing your body at a Nest | customise |
@@ -91,6 +91,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Stamina | What Evade runs on; shown as a bar during a fight | energy, endurance |
 | Winded | Out of stamina: no Evade for a second and a half | exhausted, tired |
 | Place | Where a companion stands around a boss, set by its fighting word: Bruiser in front, Striker at the side, Runner circling, Flier behind, Shooter at range; a Healer far out | position, formation, role |
+| Fight command | What you tell the pack in a fight, on the order wheel: Focus, All in or Fall back. It ends with the fight | stance, tactic |
 | Outfit | The four Hide pieces (Headdress, Mantle, Kilt, Wraps), worn in the armour slots by you, your kin or a companion | clothes, costume, gear |
 | Bead | Threaded on an outfit piece at a Smithing Table: Fang (Prowess), Feather (Charisma) or Seed (Gathering), grade I to III | charm, trim, gem |
 | Prowess, Charisma, Gathering | An outfit's three stats, in points; each point is 2.5% | luck, perk |
@@ -135,6 +136,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Crew (of a ship) | Who else may fly or rebuild your ship, and the screen that sets it | permissions, access list |
 | Flight check | The Shipyard's list of what stops a ship from flying and what it could do better | validation, problems |
 | Reactor; Power | The module that makes power, and what modules want to run. Not energy, which hops and tools spend | generator |
+| Deck (of a ship) | One layer of cells in the Shipyard, shown on its own with the others faded | floor, level, layer |
+| Fix; Add; Go | What a line of the flight check offers: a change to accept, a missing module in the hand, or the view turned to the module at fault | auto-fix, repair |
 | Class (of a ship) | A, B or C, set by its reactor: how big it may be and which modules it takes | tier, size |
 | Pip; Boost | One point of power given to a system in flight (engines, shield, weapons, tools, drive); a boost is one of the two past what it wants. Not a **ship power**, which a philosophy gives | bar, energy |
 | Engine station; Engineer | The module with a seat from which the power is shared out, and whoever sits there | engineering |
@@ -162,6 +165,11 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Survey Lens | The Voyage tool that writes a planet's species into the Journal's Planets tab, and points to its Waymark | scanner |
 | First | One of a planet's fixed rewards, paid once: landing, each species surveyed, the apex, the Waymark | mission, quest |
 | Part family | A planet's own parts (Hush: Lithic, Selke: Abyssal, Scald: Scoria, Brumal: Mammoth, Verdance: Mycel, Loft: Aerial; Fallow has none), sampled from its apex | set |
+| Spent, open | A creature resting after a big move, or stunned: its guards are off and hits do half as much again. On screen a boss is "spent" | vulnerable, weak phase |
+| Closed hide | A boss's hide against a fighter it has no way to: their hits do nothing. On screen: "It can't be hurt from there" | immune, invulnerable |
+| Quake | A giant's or stout-legged apex's stomp that shakes anyone off a narrow column | earthquake, shockwave |
+| Shaken | Caught healing by a boss: no healing, given or taken, for 6 seconds | silenced, cursed, wounded |
+| Shield breaker | The red move a boss makes at someone who keeps bracing | guard break |
 | Threat | How much a wild alpha, giant or apex wants each fighter; it goes for the highest. Code and docs only, never shown | aggro, hate |
 | Apex (of a planet) | The one great creature that guards a planet's Waymark; defeated or calmed like the home world's apex | boss, alpha |
 | Waymark | The structure on each planet you take a mark from; 5 marks open the last jump, or every mark there is while fewer than 5 planets have one (name is a placeholder) | beacon, monument |
@@ -169,7 +177,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Star | One light on the galaxy map, with 0 to 4 planets; worked out from the world seed | system, sun |
 | Home Cluster | Your home star and its two nearest neighbours, where the story planets are | home system, sector |
 | Generated planet | A planet of an ordinary star, made from the star's number when someone first lands. Read from orbit before that. Has no Waymark | random planet, procedural planet |
-| Lair | Where a generated planet's apex lives; the Survey Lens points to it | den, boss arena |
+| Lair | Where an apex lives and is fought: a wide ring in the Overworld, a ribcage in the Nether, a spot the Survey Lens points to on a generated planet | den, boss arena |
 | Seen, charted | A seen star is in range of one your team has been to: dim, with no name. A charted one your team has hopped to; the first pilot there is credited to everyone | discovered, explored, scanned |
 | The Deep | The space ships fly in, between the planets and round every star | space dimension, void, outer space |
 | Course | The planet the pilot picked on the galaxy map; gold on the strip | waypoint, target, marker |
@@ -183,12 +191,16 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Empire | One of about 25 rival spacefaring peoples. The nearest four (the Vashti Exchange, the Korrund Ascendancy, the Lumen Choir, the Tessellate) run Trade Posts; each holds stars and has a standing with your town (names are placeholders) | faction, alien race |
 | Envoy | The empire's person at a Trade Post; you trade, give gifts and ask for alliance, war or peace through them | ambassador, trader, merchant |
 | Temperament | What an empire is like (Trader, Warlike, Devout, Builder, Scholar, Warden, Minstrel, Envoy): what warms it, what offends it and how soon it fights | trait, personality |
-| Hail | To speak to an empire from your ship at a star it holds; also the screen that opens, there and at an envoy | call, contact |
+| Hail | To speak to an empire from your ship at a star it holds; also the screen that opens, there and at an envoy. An empire can hail you too: it waits on the HUD until you answer | call, contact |
+| First words | What your town says the first time it speaks to an empire: friendly, proud or plain. Chosen once for each empire | greeting, tone |
 | First contact | The first time anyone of your town speaks to an empire; it is written down with who did | discovery |
 | Territory | The stars an empire or a town holds, tinted and bordered on the galaxy map | borders, space |
-| Job | Work an empire or your home town offers a pilot, for emeralds and standing. It waits until it is done | quest, mission, favour |
+| Credits | Voyage's money: a number, never an item. Screens and messages take the word from `primordia.ui.money.name`, never write it (name is a placeholder) | coins, gold, emeralds |
+| Purse | The credits a player has | wallet, account, bank |
+| Town fund | The credits a town has. Anyone pays in, the leader and stewards spend | treasury, vault, wealth (that is Civilization's) |
+| Job | Work an empire or your home town offers a pilot, for credits and standing. It waits until it is done | quest, mission, favour |
 | Trade pact | An agreement that an empire pays a tenth more, and after 30 lots sells a star | treaty |
-| Embassy | Bought with emeralds; raises your standing with an empire by one a day | consulate |
+| Embassy | Bought with credits; raises your standing with an empire by one a day | consulate |
 | War party | The group an empire you are at war with sends to meet you on a planet where it has a post | raid, squad |
 | The Gloam | The hostile half-machine empire round the Kiln, at war with everyone (name is a placeholder) | the enemy, the swarm |
 | Cordon | The Gloam's guard at the Kiln's hearth; the hearth can't be used while one of them stands | blockade, gate |
@@ -239,7 +251,7 @@ Name keys with `[key:<id>]` so the player's own binding shows.
 | R | `style_ability` | Play-style ability |
 | Left Alt | `evade` | Evade: tap to sidestep, hold to brace, hold just in time to parry |
 | J | `journal` | The journal |
-| H | `orders` | The order wheel, held with the Bone Whistle in hand: pack orders in every stage, tribe orders in Tribe, guard orders in Civilization |
+| H | `orders` | The order wheel, held with the Bone Whistle in hand: pack orders in every stage, tribe orders in Tribe, guard orders in Civilization. In a fight it opens without the whistle for the fight commands, and a tap is Focus |
 | (none) | `actions` | The action wheel, held: journal, stance, play-style ability, heavy move, team, camera. For controllers, which have too few buttons; the keyboard has a key for each |
 
 Status and the Swim Editor open from the journal's You page, and the team sits at the end of its Pack page; they had

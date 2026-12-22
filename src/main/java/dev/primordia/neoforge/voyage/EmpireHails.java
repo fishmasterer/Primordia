@@ -9,6 +9,7 @@ import dev.primordia.core.galaxy.EmpireGen;
 import dev.primordia.core.galaxy.EmpireLand;
 import dev.primordia.core.galaxy.Galaxy;
 import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.EmpireDeeds;
 import dev.primordia.core.voyage.EmpirePolitics;
@@ -20,6 +21,7 @@ import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.data.GenomeCodecs;
 import dev.primordia.neoforge.faction.Relations;
+import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -27,7 +29,6 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.ArrayList;
@@ -87,7 +88,10 @@ public final class EmpireHails {
     /** Moves one empire's meter by how it feels about a deed. */
     static void feel(MinecraftServer server, UUID town, String empireId, String deed) {
         int by = Empires.get(empireId).map(e -> e.temperament().feels(deed)).orElse(0);
-        if (by != 0) Relations.change(server, Side.town(town), Empire.side(empireId), by);
+        if (by == 0) return;
+        int before = Empires.relation(server, town, empireId).meter();
+        Relations.change(server, Side.town(town), Empire.side(empireId), by);
+        Talks.felt(server, town, empireId, deed, Empires.relation(server, town, empireId).meter() - before);
     }
 
     /**
@@ -134,15 +138,15 @@ public final class EmpireHails {
         EmpireRealms.Data d = EmpireRealms.Data.get(server);
         Relation r = Empires.relation(server, town, empireId);
         String key = Empires.key(town, empireId);
-        int emeralds = Empires.count(p, Items.EMERALD);
+        int money = Money.reach(p, town); // the town's fund or their own purse
         Optional<Star> sale = forSale(server, place, empireId);
         Long asked = d.demands.get(key);
         return Map.of(
                 "pact", EmpireRules.pactRefusal(e, r.stance(), r.meter(), d.pacts.containsKey(key)).orElse(""),
-                "embassy", EmpireRules.embassyRefusal(e, r.stance(), d.embassies.contains(key), emeralds).orElse(""),
+                "embassy", EmpireRules.embassyRefusal(e, r.stance(), d.embassies.contains(key), money).orElse(""),
                 "demand", EmpireRules.demandRefusal(e, r.stance(), asked == null ? -1 : WorldClock.day(server) - asked).orElse(""),
                 "star", sale.isEmpty() || r.stance() == Stance.WAR ? "not_offered" : EmpireRules.buyRefusal(d.pacts.containsKey(key), d.pacts.getOrDefault(key, 0),
-                        home(server, empireId, sale.get()), emeralds, EmpireRules.starPrice(sale.get().planets().size())).orElse(""),
+                        home(server, empireId, sale.get()), money, EmpireRules.starPrice(sale.get().planets().size())).orElse(""),
                 "ship", r.stance() != Stance.ALLIED ? "no_ally" : !d.lent.contains(p.getUUID() + "|" + empireId) && lent(p) >= Deeds.fleet(p) ? "fleet_full" : "");
     }
 
@@ -166,7 +170,7 @@ public final class EmpireHails {
                 Empires.tell(server, town, Notify.Tone.NEWS, "voyage.hail.pact", e.name(), EmpireRules.LOTS_FOR_STAR);
             }
             case "embassy" -> {
-                Empires.take(p, Items.EMERALD, EmpireRules.EMBASSY_PRICE);
+                if (!Money.payForTown(p, town, EmpireRules.EMBASSY_PRICE, MoneyRules.EMBASSY)) return false;
                 d.embassies.add(key);
                 Empires.tell(server, town, Notify.Tone.NEWS, "voyage.hail.embassy", e.name());
             }
@@ -177,6 +181,7 @@ public final class EmpireHails {
                 int theirs = EmpireLand.of(EmpireRealms.land(server), empireId).size();
                 int ours = (int) EmpireRealms.townStars(server).values().stream().filter(town::equals).count();
                 boolean met = EmpireRules.givesIn(e, theirs, ours, allies, d.wins.getOrDefault(town.toString(), 0));
+                Talks.flag(p, met);
                 Relations.change(server, Side.town(town), Empire.side(empireId), met ? EmpireRules.DEMAND_MET : EmpireRules.DEMAND_REFUSED);
                 if (met) {
                     Spice s = Empires.tributeSpice(server, empireId);
@@ -186,7 +191,7 @@ public final class EmpireHails {
             }
             case "star" -> {
                 Star s = forSale(server, place, empireId).orElseThrow();
-                Empires.take(p, Items.EMERALD, EmpireRules.starPrice(s.planets().size()));
+                if (!Money.payForTown(p, town, EmpireRules.starPrice(s.planets().size()), MoneyRules.STAR)) return false;
                 d.pacts.put(key, d.pacts.get(key) - EmpireRules.LOTS_FOR_STAR);
                 gain(server, town, empireId, s.address(), "bought");
             }
@@ -196,6 +201,7 @@ public final class EmpireHails {
                     Notify.chat(p, Notify.Tone.NOTE, "voyage.hail.ship_home", e.name());
                 } else {
                     d.lent.add(p.getUUID() + "|" + empireId);
+                    Talks.flag(p, true);
                     Notify.chat(p, Notify.Tone.NEWS, "voyage.hail.ship", e.name());
                 }
             }
@@ -265,6 +271,7 @@ public final class EmpireHails {
                         EmpireLand.border(g, EmpireRealms.land(server), x.getValue(), near).ifPresent(s -> {
                             d.starGifts.add(key);
                             gain(server, t.id(), x.getKey(), s, "given");
+                            Talks.callTown(server, t.id(), x.getKey(), dev.primordia.core.voyage.talk.Calls.Kind.GIFT, g.star(s).map(Star::name).orElse(""), 0);
                         });
                 }
             }
@@ -276,6 +283,7 @@ public final class EmpireHails {
 
     /** Once a second: the Gloam come for a pilot in orbit of a star by their border, once a day, while at war and the Kiln is dark. */
     static void second(ServerPlayer p) {
+        Talks.second(p);
         EmpireShips.second(p);
         Star at = Galaxies.orbiting(p).orElse(null);
         var gloam = Empires.core().orElse(null);
@@ -316,10 +324,16 @@ public final class EmpireHails {
             t.put("Jobs", Jobs.rows(p, town, empireId));
             t.put("Yard", EmpireYards.screen(p, town, place, empireId, e));
         }
+        Talks.screen(t, p, town, place, empireId, e);
     }
 
     /** The hail screen with no world open, for pictures: the first generated empire of a temperament, or a written one by id. */
     public static CompoundTag devScreen(String who) {
+        return devScreen(who, "wary", 46);
+    }
+
+    /** The same in a mood, at a standing. */
+    public static CompoundTag devScreen(String who, String mood, int meter) {
         java.util.Map<String, Empire> all = new java.util.LinkedHashMap<>(Empires.all());
         Galaxy g = Galaxies.devGalaxy();
         Map<Integer, String> land = EmpireRealms.devLand(g, 42, all);
@@ -331,11 +345,42 @@ public final class EmpireHails {
         t.putString("Planet", EmpireLand.STAR + at.address());
         t.putString("Empire", id);
         t.putString("Star", at.name());
-        t.putInt("Meter", 46);
-        t.putString("Stance", "NEUTRAL");
+        t.putInt("Meter", meter);
+        t.putString("Stance", mood.equals("hostile") ? "WAR" : "NEUTRAL");
+        CompoundTag talk = new CompoundTag();
+        var feels = java.util.Arrays.stream(dev.primordia.core.voyage.talk.Mood.values()).filter(x -> x.id.equals(mood)).findFirst().orElse(dev.primordia.core.voyage.talk.Mood.WARY);
+        Map<String, String> names = Map.of("empire", e.name(), "town", "Harbour", "player", "Steve", "spice", e.craves().isEmpty() ? "" : "{spice}", "star", at.name(), "other", "");
+        talk.putString("Mood", feels.id);
+        talk.putString("Line", dev.primordia.core.voyage.talk.TalkLines.pick(dev.primordia.core.voyage.talk.TalkLines.all(), dev.primordia.core.voyage.talk.Say.GREET,
+                new dev.primordia.core.voyage.talk.TalkLines.Who(e.trait(), feels, mood.equals("hostile") ? "war" : "neutral", ""), 1, "", names).orElse(""));
+        talk.putFloat("Pitch", 1f);
+        talk.putLong("Today", 14);
+        ListTag heard = new ListTag(), next = new ListTag();
+        for (var h : List.of(new dev.primordia.core.voyage.talk.TalkRules.Heard("chart_star", 12, 2), new dev.primordia.core.voyage.talk.TalkRules.Heard("gift", 14, 4))) {
+            CompoundTag x = new CompoundTag();
+            x.putString("What", h.what());
+            x.putLong("Day", h.day());
+            x.putInt("Delta", h.delta());
+            heard.add(x);
+        }
+        for (var st : dev.primordia.core.voyage.talk.TalkRules.next(e, mood.equals("hostile") ? Stance.WAR : Stance.NEUTRAL, meter, true, 1)) {
+            CompoundTag x = new CompoundTag();
+            x.putString("Id", st.id());
+            x.putInt("At", st.at());
+            x.putInt("Away", st.away());
+            next.add(x);
+        }
+        talk.put("Heard", heard);
+        talk.put("Next", next);
+        talk.putInt("GiftAny", EmpireRules.GIFT_LOT);
+        talk.putInt("GiftCraved", EmpireRules.GIFT_CRAVED);
+        t.put("Talk", talk);
         t.putBoolean("Trades", true);
         t.putBoolean("Gifts", true);
-        t.putInt("Emeralds", 64);
+        t.putInt("Balance", 64);
+        t.putInt("Fund", 210);
+        t.putBoolean("Spends", true);
+        t.putString("TownName", "Saltmere");
         ListTag rows = new ListTag();
         for (Spice s : Spice.values()) {
             CompoundTag r = new CompoundTag();

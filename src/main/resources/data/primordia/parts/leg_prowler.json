@@ -1,0 +1,15 @@
+{
+  "model": "primordia:parts/leg_prowler",
+  "slot": "leg",
+  "socket": "side",
+  "complexity": 9,
+  "cost": 70,
+  "reach": 1.0,
+  "stats": {
+    "speed": 0.05,
+    "jump": 0.03
+  },
+  "unlock": {
+    "type": "alien"
+  }
+}

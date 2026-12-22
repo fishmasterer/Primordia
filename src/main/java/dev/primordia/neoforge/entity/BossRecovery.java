@@ -15,6 +15,7 @@ import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -47,9 +48,14 @@ public final class BossRecovery {
             if (by instanceof CreatureEntity c) {
                 c.recovery().blow(e.getEntity(), 0, null);
                 c.recovery().lastLanded = c.level().getGameTime();
+                c.healerMark().landed(e.getEntity());
             }
         });
         BossThreat.register();
+        // A shield held up is a brace too.
+        NeoForge.EVENT_BUS.addListener((LivingShieldBlockEvent e) -> {
+            if (e.getBlocked() && e.getEntity() instanceof ServerPlayer p && e.getDamageSource().getEntity() instanceof CreatureEntity c) c.brain().braced(p);
+        });
     }
 
     public boolean recovering() { return recovering; }
@@ -78,7 +84,7 @@ public final class BossRecovery {
     private int standing() {
         int n = 0;
         for (LivingEntity f : fighters.keySet())
-            if (!down(f)) n++;
+            if (!down(f) && !boss.closedHide().closedTo(f)) n++;
         return n;
     }
 
@@ -100,16 +106,36 @@ public final class BossRecovery {
      */
     private void blow(Entity other, float dealt, @javax.annotation.Nullable DamageSource source) {
         if (!applies()) return;
-        // A ship or vehicle fights for whoever is driving it.
-        LivingEntity fighter = other != null && other.getControllingPassenger() instanceof Player driver ? driver
-                : other instanceof LivingEntity le ? le : null;
-        if (fighter == null || !playersSide(fighter)) return;
+        LivingEntity fighter = fighter(other);
+        if (fighter == null || boss.bossUnstick().ring().outside(fighter)) return;
+        // Someone it can shoot but has no way to holds its attention, not the fight: it recovers as if they had left.
+        if (boss.closedHide().closedTo(fighter)) {
+            if (!boss.isCalm()) boss.threat().blow(fighter, 0);
+            return;
+        }
         lastBlow = boss.level().getGameTime();
         fighters.put(fighter, lastBlow);
         if (fighter instanceof Player) playerFought = true;
         if (boss.isCalm()) return;
         boss.threat().blow(fighter, dealt);
         if (source != null) boss.brain().struck(source, fighter);
+    }
+
+    /** Who on a player's side a blow counts for, or null: a ship or vehicle fights for whoever is driving it. */
+    @javax.annotation.Nullable
+    static LivingEntity fighter(@javax.annotation.Nullable Entity by) {
+        LivingEntity fighter = by != null && by.getControllingPassenger() instanceof Player driver ? driver
+                : by instanceof LivingEntity le ? le : null;
+        return fighter != null && playersSide(fighter) ? fighter : null;
+    }
+
+    /** Led too far from its herd, it drops the fight and starts to recover ({@link AlphaLeash}). */
+    void turnBack() {
+        recovering = boss.getHealth() < boss.getMaxHealth();
+        if (playerFought) tell("entity.boss_recovery.turned_back");
+        fighters.clear();
+        boss.threat().clear();
+        playerFought = false;
     }
 
     /** Whether it hit something in the last few seconds: whatever it is fighting, it can reach. */
@@ -151,6 +177,7 @@ public final class BossRecovery {
         if (lastBlow < 0) lastBlow = now;
         // A player who respawns is a new entity, so the one who died stays dead here.
         boolean died = fighters.keySet().removeIf(LivingEntity::isDeadOrDying);
+        fighters.keySet().removeIf(boss.bossUnstick().ring()::outside); // walked out on it
         fighters.values().removeIf(at -> now - at >= RecoveryRules.FIGHT_OVER_TICKS);
         if (boss.getHealth() >= boss.getMaxHealth()) {
             end();

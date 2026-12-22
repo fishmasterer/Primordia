@@ -89,7 +89,7 @@ public final class NetherApex {
         apex.setHeatproof(true);
         apex.moveTo(centre.getX() + 0.5, centre.getY(), centre.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
         apex.setRank(StageGoals.Rank.APEX);
-        LairSites.settle(level, apex, centre, centre);
+        LairSites.settle(level, apex, centre, centre, centre, NetherRules.LAIR_RADIUS);
         level.addFreshEntity(apex);
         Notify.alert(player, "nether.nether_apex.howl_rolls_across_valley");
     }

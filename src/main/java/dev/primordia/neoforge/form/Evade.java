@@ -312,6 +312,7 @@ public final class Evade {
         }
         s.heldAt = now;
         s.stamina.spend(out.cost(), now);
+        if (c instanceof CreatureEntity foe && !MoveRules.breaksGuard(kind)) foe.brain().braced(p);
         Prompts.done(p, Prompt.BRACE);
         boolean broken = out.result() == Result.BROKEN;
         sound(p, (broken ? PrimordiaSounds.BRACE_BREAK : PrimordiaSounds.BRACE).get(), 1);

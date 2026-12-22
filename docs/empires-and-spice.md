@@ -7,7 +7,7 @@ in the project's `research/voyage.md`, "Empires and spice". Every name here is a
 
 ## Spice
 
-| Spice | Grows on | Ring | Base, emeralds a lot |
+| Spice | Grows on | Ring | Base, credits a lot |
 | --- | --- | --- | --- |
 | Moonsalt | Hush | 1 | 4 |
 | Brinepearl | Selke | 1 | 4 |
@@ -24,7 +24,27 @@ in the project's `research/voyage.md`, "Empires and spice". Every name here is a
 - A post pays `base x demand x drift x glut` (`SpiceRules`): half on the planet where it grows, a quarter more for
   each ring between, half as much again if its empire craves it, a daily drift of a quarter either way, a tenth
   less for each lot sold there lately (floor 40%, clearing by a third each dawn), a quarter more for an ally.
-- The first sale of each spice pays 40 DNA. Later sales pay emeralds only.
+- The first sale of each spice pays 40 DNA. Later sales pay credits only.
+
+## Credits
+
+Every Voyage price and payout is in credits: a number, never an item. "Credits" is a placeholder: the word stands in the
+lang file once, as `primordia.ui.money.name`, and `MoneyTests` keeps it that way.
+
+- **Purse.** Each player has one, from 0 to 1,000,000,000, saved by player in `primordia_money`, so death and a new stage
+  don't touch it. It shows on the HUD for a moment when it changes, and on the galaxy map, the hail screen and the
+  Shipyard. The purse screen opens from an envoy, the Town Hall or the Journal's You page.
+- **Paying a player** works from the purse screen, within 16 blocks, and asks twice. There is no command for it.
+- **Town fund.** Anyone in the town pays in; the leader and stewards spend it (`TownRoles.Act.FUND`; in a town of one or
+  two, everyone), and only on what belongs to the town: stars and embassies. Spice routes pay into it. Its last 100 moves are
+  listed with who made them. The leader alone (`Act.LEAD`) may pay some out to a
+  member who is online, themselves included, so route income can buy ships and licences too. When someone who may spend it buys for the town, the fund pays if it holds the whole price,
+  else their own purse does; a price is never split. Licences, ships and spice always come from the buyer's purse.
+- **Emeralds** change into credits at a Trade Post, one for one and never back, up to `emeraldsADay` (64) for each player
+  each day. No price or payout in Voyage is an emerald. Emeralds a route had already sent to a pad before this still
+  unload there.
+- **In code** every move goes through `neoforge/money/Money`, over the rules in `core/money`, and posts a `MoneyEvent`
+  with a reason. Nothing else keeps a balance or takes an item as money. `/primordia money give <n>` is for ops.
 
 ## Empires
 
@@ -81,11 +101,11 @@ screen (`HailScreen`). The first of a town to speak to an empire makes first con
 | --- | --- | --- |
 | Trade, gift | not at war | as at a Trade Post |
 | Trade pact | standing 20 | pays a tenth more, and counts lots |
-| Embassy | 32 emeralds | standing +1 a day |
-| Buy star | 30 lots along a pact, at a star that isn't their home | the star is your town's, for 96 emeralds and 16 a planet |
+| Embassy | 32 credits, from the town fund or your purse | standing +1 a day |
+| Buy star | 30 lots along a pact, at a star that isn't their home | the star is your town's, for 96 credits and 16 a planet, from the town fund or your purse |
 | Alliance | standing 70 | as below; after 10 days they give a border star, once |
 | Borrow a ship | an alliance, and room in your fleet (1 to 4 by rank) | one ship from each such ally joins you on every planet and fights Corsairs, war parties and monsters. Shot down, one is back the next day |
-| Shipyard | at a star they hold, not at war | licences for their maker's modules (32 emeralds a class) and three ships (96 or 192), at the standing the maker asks for: `docs/shipyard.md` |
+| Shipyard | at a star they hold, not at war | licences for their maker's modules (32 credits a class) and three ships (96 or 192), at the standing the maker asks for: `docs/shipyard.md` |
 | Demand | neutral, once in 7 days | two lots of spice if your stars, allies and wins outweigh theirs (-15), else -10 |
 | War, peace | as at a Trade Post | war ends the pact and embassy; three war parties beaten and they cede the star, or their nearest to it |
 
@@ -94,6 +114,41 @@ time. After that, and with everyone else from the start, three jobs are open at 
 chart a star, bring down Corsairs, meet an empire. A job never expires and is replaced only when it is done. Your home
 town offers three too, from the galaxy map at your home star. Raising a world, healing its wildlife, fetching a
 creature and escorting a ship are written and off (`Kind.live`) until those are in the game.
+
+## Talking with empires
+
+A hail is a conversation (`core/voyage/talk`, `voyage/Talks`, `client/HailScreen`). Everything that could be done at a
+hail before can still be done, by the same acts and the same server checks; the talk is built round them.
+
+- **The speaker** stands on the left, alive, in one of six moods: pleased, warm, wary, cold, hostile, afraid
+  (`TalkRules.mood`: from the stance, the standing, what was just done, and whether your town is the stronger). The
+  mood shows in its eyes and how it stands, in the lights of the room, and in what it says. From orbit you see the
+  bridge of one of their ships; at a Trade Post, their city. Their colour and a mark made from their name are on both.
+- **It speaks.** A line for each occasion (`Say`): greeting, each topic, each thing done or refused, each answer and
+  each hail of theirs. Lines are data, `data/<ns>/empire_lines/*.json`: each file is a list of sets, a set names an
+  occasion and may name temperaments, moods, stances and whether the speaker likes the pilot's philosophy. The sets
+  that name the most are chosen first; the same line is never said twice running. The mod has 525 lines, with every
+  temperament in its own voice. **Nothing is said that the rules don't back**: an occasion that claims your standing
+  rose or fell is only spoken when it did (`TalkRules.honest`), and a test reads every line for such claims.
+- **First words.** The first time your town speaks to an empire it chooses how: friendly, proud or plain. Each
+  temperament feels that in its own way (`greet_warm` and `greet_proud` in its `deeds`).
+- **Topics** on the right: Trade (the board; the local spice is bought on its own row), Jobs, Diplomacy (pact,
+  embassy, alliance, a lent ship, a star, a demand, war and peace; each says what it does and why it is refused), the
+  Shipyard, and Ask.
+- **Ask** them about their people (what they honour and what they don't forgive, from their temperament), their
+  neighbours and how they stand with each, their wars and treaties, what they crave, and where their stars are, which
+  puts their home and their three nearest stars on your town's map as stars not yet flown to.
+- **Standing you can read.** Under the speaker: the meter, with marks where a pact, an alliance, peace or war lie, a
+  line saying how far the next one is, and what they last heard of your town. They remember the last eight things
+  that moved them, each with its day and what it moved.
+- **They hail you** (`Calls`): on first flying into their space; to thank or blame your town for a deed they heard
+  of (if it moved them by three or more); to ask your town to stand with them when another empire declares war on
+  them (a real choice: +8 with them and -8 with the attacker, or nothing); to say an ally has given you a star; to
+  ask for peace; and **before they declare war**. An empire now warns a town when its standing comes within 15 of
+  the meter at which it declares, and declares no sooner than the day after. A hail waits as a line on the HUD and is
+  answered with the galaxy map key, or from the map at a helm. It never opens by itself, never comes while you are
+  offline, and lapses after three days. At most four wait, one from each empire, the gravest kept.
+- A hail answered from afar is talk only: trade, jobs and agreements still need their star or their Trade Post.
 
 ## The Gloam
 

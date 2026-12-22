@@ -1,0 +1,16 @@
+{
+  "model": "primordia:parts/mouth_siphon",
+  "slot": "mouth",
+  "socket": "spine_end",
+  "complexity": 5,
+  "cost": 45,
+  "reach": 0.35,
+  "stats": {
+    "health": 3,
+    "perception": 2
+  },
+  "diet": "herbivore",
+  "unlock": {
+    "type": "alien"
+  }
+}

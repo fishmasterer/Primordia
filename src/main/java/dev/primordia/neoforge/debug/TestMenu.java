@@ -81,6 +81,7 @@ final class TestMenu {
         return new Tab("Give", List.of(
                 new Section("DNA and parts", List.of(stay("100 DNA", "dna add 100", "Spendable DNA"), stay("1,000 DNA", "dna add 1000", "Spendable DNA"), stay("All parts", "unlock all", "Unlocks every part"),
                         type("One part...", "unlock", "Type the part"), type("Grow a part...", "grow", "Adds a part to your body now"), go("Body editor", "edit", "Opens your editor anywhere"))),
+                new Section("Money", List.of(stay("100", "money give 100", "Into your purse"), stay("1,000", "money give 1000", "Into your purse"))),
                 new Section("Companions", List.of(stay("Starter", "spawn starter", "A tame creature"), stay("Biped", "spawn biped", "A tame creature"), stay("Hexapod", "spawn hexapod", "A tame creature"),
                         stay("Crawler", "spawn crawler", "A tame creature"))),
                 new Section("Stores", List.of(stay("Food", "stock food 500", "Tribe or town food"), stay("Materials", "stock materials 500", "Town materials"), stay("Wealth", "stock wealth 500", "Town wealth"),
@@ -99,8 +100,10 @@ final class TestMenu {
         int n = 0;
         for (Map.Entry<String, String> e : SpaceTests.empires(p.server).entrySet()) {
             if (n++ >= 12) break;
-            war.add(go(e.getValue(), "test war " + e.getKey(), "War with them, and their war party now"));
-            ships.add(go(e.getValue(), "space empire ship \"" + e.getKey() + "\"", "One of their ships flies with you"));
+            // Without "the" the longer names fit their button; the tip has the whole name.
+            String name = e.getValue().replaceFirst("^the ", "");
+            war.add(go(name, "test war " + e.getKey(), "War with " + e.getValue() + ", and their war party now"));
+            ships.add(go(name, "space empire ship \"" + e.getKey() + "\"", "A ship of " + e.getValue() + " flies with you"));
         }
         return new Tab("Fight", List.of(
                 new Section("You", List.of(toggle("God mode", "test god", "Nothing hurts you or the ship you ride", TestTools.god(p)), stay("Heal all", "test heal", "You and your companions"),

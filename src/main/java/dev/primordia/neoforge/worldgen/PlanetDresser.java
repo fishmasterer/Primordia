@@ -1,21 +1,35 @@
 package dev.primordia.neoforge.worldgen;
 
+import dev.primordia.core.galaxy.PlanetRecipe;
+import dev.primordia.core.galaxy.PlanetSites;
+import dev.primordia.core.galaxy.Site;
+import dev.primordia.core.galaxy.SiteShapes;
 import dev.primordia.core.terrain.Dressing;
 import dev.primordia.core.terrain.Dressing.Shape;
 import dev.primordia.core.terrain.Dressing.Thing;
 import dev.primordia.core.terrain.DressingField;
 import dev.primordia.core.terrain.ThingShapes;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.storage.loot.LootTable;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -32,6 +46,9 @@ final class PlanetDresser {
     private final RandomState random;
     private final TerrainScriptFunction ground;
     private final DressingField dress;
+    /** Null in a world that was not rolled. */
+    private final PlanetRecipe recipe;
+    private final List<Site> sites;
     private final int chunkX, chunkZ, x0, z0;
     private final Map<String, BlockState> states = new HashMap<>();
     private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -44,6 +61,8 @@ final class PlanetDresser {
         this.random = random;
         this.ground = ground;
         this.dress = ground.dress().orElseThrow();
+        this.recipe = level.getLevel() instanceof PlanetLevel made ? made.recipe() : null;
+        this.sites = recipe == null ? List.of() : recipe.sites();
         this.chunkX = chunkX;
         this.chunkZ = chunkZ;
         this.x0 = chunkX << 4;
@@ -55,10 +74,69 @@ final class PlanetDresser {
         for (int cx = chunkX - 1; cx <= chunkX + 1; cx++) for (int cz = chunkZ - 1; cz <= chunkZ + 1; cz++) {
             boolean own = cx == chunkX && cz == chunkZ;
             dress.things(cx, cz, ground, (thing, x, z, size, seed) -> {
+                if (onSite(x, z, thing.shape() == Shape.COVER ? 0 : 3)) return;
                 if (thing.shape() != Shape.COVER) stand(thing, x, z, size, seed);
                 else if (own) sprout(thing, x, z);
             });
         }
+        for (Site site : sites) raise(site);
+    }
+
+    /** Whether a spot is within a site, or {@code more} blocks of one. */
+    private boolean onSite(int x, int z, int more) {
+        for (Site s : sites) if (Math.hypot(s.x() - x, s.z() - z) <= s.kind().radius + more) return true;
+        return false;
+    }
+
+    /** Builds the part of a site that lies in this chunk. */
+    private void raise(Site site) {
+        int reach = site.kind().radius + 2;
+        if (site.x() + reach < x0 || site.x() - reach > x0 + 15 || site.z() + reach < z0 || site.z() - reach > z0 + 15) return;
+        int foot = generator.getBaseHeight(site.x(), site.z(), Heightmap.Types.OCEAN_FLOOR_WG, level, random);
+        PlanetSites.Blocks with = PlanetSites.builders(recipe);
+        SiteShapes.build(site, (dx, dy, dz, role) -> {
+            int x = site.x() + dx, y = foot + dy, z = site.z() + dz;
+            if (x < x0 || x > x0 + 15 || z < z0 || z > z0 + 15 || y <= level.getMinBuildHeight() || y >= level.getMaxBuildHeight()) return;
+            if (level.getBlockState(pos.set(x, y, z)).is(Blocks.BEDROCK)) return;
+            BlockState block = switch (role) {
+                case WALL, FOOTING -> state(with.wall());
+                case TRIM -> state(with.trim());
+                case LIGHT -> state(with.light());
+                case BONE -> Blocks.BONE_BLOCK.defaultBlockState();
+                case HULL -> Blocks.WHITE_CONCRETE.defaultBlockState();
+                case BAND -> Blocks.CYAN_CONCRETE.defaultBlockState();
+                case GLASS -> Blocks.TINTED_GLASS.defaultBlockState();
+                case AIR -> Blocks.AIR.defaultBlockState();
+                case STEP -> state(with.stairs()).setValue(StairBlock.FACING, facing(site.turn()));
+                case CHEST -> Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, facing(site.turn()));
+            };
+            level.setBlock(pos, block, Block.UPDATE_CLIENTS);
+            if (role == SiteShapes.Role.CHEST)
+                RandomizableContainer.setBlockEntityLootTable(level, RandomSource.create(site.seed()), pos, loot(site.kind()));
+            if (role != SiteShapes.Role.FOOTING) return;
+            for (int down = 1; down <= DEEPEST; down++) {
+                if (!level.getBlockState(pos.set(x, y - down, z)).canBeReplaced()) return;
+                level.setBlock(pos, block, Block.UPDATE_CLIENTS);
+            }
+        });
+    }
+
+    /** How far down a footing goes to find the ground. */
+    private static final int DEEPEST = 12;
+
+    /** Which way east lies once a site is turned. */
+    private static Direction facing(int turn) {
+        return switch (turn) {
+            case 0 -> Direction.EAST;
+            case 1 -> Direction.SOUTH;
+            case 2 -> Direction.WEST;
+            default -> Direction.NORTH;
+        };
+    }
+
+    /** What lies in the chest of a kind of site. */
+    static ResourceKey<LootTable> loot(Site.Kind kind) {
+        return ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath(dev.primordia.neoforge.Primordia.MODID, "chests/site_" + kind.id()));
     }
 
     private BlockState state(String id) {
@@ -108,7 +186,7 @@ final class PlanetDresser {
             BlockState there = level.getBlockState(pos.set(x, y, z));
             if (there.isAir() || !there.getFluidState().isEmpty() || there.is(Blocks.BEDROCK)) continue;
             String block = laid < s.depth() ? s.top() : laid < s.depth() + under && y > top - s.depth() - under - 8 ? s.under() : Dressing.BANDS;
-            if (block.equals(Dressing.BANDS)) block = dress.band(x, y, z);
+            if (block.equals(Dressing.BANDS)) block = dress.band(s.region(), x, y, z);
             if (!block.isEmpty()) level.setBlock(pos, state(block), Block.UPDATE_CLIENTS);
             laid++;
         }

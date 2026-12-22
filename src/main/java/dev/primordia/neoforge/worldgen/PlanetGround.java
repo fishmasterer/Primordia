@@ -10,6 +10,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.FixedBiomeSource;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.dimension.LevelStem;
@@ -23,6 +24,7 @@ import net.minecraft.world.level.levelgen.SurfaceRules;
 import net.minecraft.world.level.levelgen.VerticalAnchor;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static net.minecraft.world.level.levelgen.DensityFunctions.add;
@@ -51,12 +53,30 @@ public final class PlanetGround {
     /** The dimension a planet's level is built from: a dimension type that suits it and its own generator. */
     public static LevelStem stem(RegistryAccess access, PlanetRecipe r) {
         ResourceLocation archetype = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, r.archetype());
-        Holder<Biome> biome = access.lookupOrThrow(Registries.BIOME).getOrThrow(ResourceKey.create(Registries.BIOME, archetype));
         // An archetype may bring a dimension type of its own; the rest go by whether the planet has air.
         ResourceLocation air = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, r.airless() ? "planet_airless" : "planet_air");
         var types = access.lookupOrThrow(Registries.DIMENSION_TYPE);
         var type = types.get(ResourceKey.create(Registries.DIMENSION_TYPE, archetype)).orElseGet(() -> types.getOrThrow(ResourceKey.create(Registries.DIMENSION_TYPE, air)));
-        return new LevelStem(type, new NoiseBasedChunkGenerator(new FixedBiomeSource(biome), Holder.direct(settings(access, r))));
+        return new LevelStem(type, new NoiseBasedChunkGenerator(biomes(access, r), Holder.direct(settings(access, r))));
+    }
+
+    /** The biome of a planet's own ground, then one for each of its regions; just the first if it has none, or its archetype has no biomes for them. */
+    static List<ResourceLocation> biomeIds(RegistryAccess access, PlanetRecipe r) {
+        var registry = access.registryOrThrow(Registries.BIOME);
+        List<ResourceLocation> out = new ArrayList<>(List.of(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, r.archetype())));
+        for (int i = 0; i < r.script().regions().size(); i++) {
+            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, r.archetype() + "_" + (i + 2));
+            if (!registry.containsKey(id)) return out.subList(0, 1);
+            out.add(id);
+        }
+        return out;
+    }
+
+    private static BiomeSource biomes(RegistryAccess access, PlanetRecipe r) {
+        var lookup = access.lookupOrThrow(Registries.BIOME);
+        List<Holder<Biome>> biomes = new ArrayList<>();
+        for (ResourceLocation id : biomeIds(access, r)) biomes.add(lookup.getOrThrow(ResourceKey.create(Registries.BIOME, id)));
+        return biomes.size() == 1 ? new FixedBiomeSource(biomes.getFirst()) : new RegionBiomes(biomes, r.script());
     }
 
     public static NoiseGeneratorSettings settings(RegistryAccess access, PlanetRecipe r) {

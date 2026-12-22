@@ -89,6 +89,7 @@ public final class EmpireRealms {
     private static final ServerScoped<Map<String, Genome>> people = ServerScoped.of(HashMap::new); // memory-only: worked out from the seed
 
     static void register() {
+        Talks.register();
         Temperament.REGISTRY.validator((id, t, all, problem) -> t.deeds().keySet().forEach(d -> { if (!EmpireDeeds.ALL.contains(d)) problem.accept("unknown deed " + d); }));
         // The mod's own go by their bare names, as an empire's "trait" has always written them.
         ContentPipeline.register(new ContentType<>("temperaments", TEMPERAMENT, (all, problems) -> {
@@ -316,6 +317,14 @@ public final class EmpireRealms {
         final Set<String> lent = new java.util.TreeSet<>();
         final Map<String, Long> shipLost = new TreeMap<>(), raided = new TreeMap<>();
         final Map<String, Board> boards = new TreeMap<>();
+        /** town|empire to what that empire remembers of the town ({@link Talks}). */
+        final Map<String, List<dev.primordia.core.voyage.talk.TalkRules.Heard>> heard = new TreeMap<>();
+        /** Player id to the calls that wait for them. */
+        final Map<String, List<dev.primordia.core.voyage.talk.Calls.Call>> calls = new TreeMap<>();
+        /** Things that happen once between a town and an empire, as what|town|empire to the day: its greeting, the town's first words, its warning. */
+        final Map<String, Long> marks = new TreeMap<>();
+        /** Town id to the stars empires have told it of. */
+        final Map<String, Set<Integer>> told = new TreeMap<>();
 
         public static Data get(MinecraftServer server) {
             return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -379,6 +388,37 @@ public final class EmpireRealms {
             tag.put("ShipLost", longs(shipLost));
             tag.put("Raided", longs(raided));
             tag.put("Boards", b);
+            CompoundTag h = new CompoundTag(), cl = new CompoundTag(), tl = new CompoundTag();
+            heard.forEach((k, v) -> {
+                ListTag list = new ListTag();
+                for (var x : v) {
+                    CompoundTag e = new CompoundTag();
+                    e.putString("What", x.what());
+                    e.putLong("Day", x.day());
+                    e.putInt("Delta", x.delta());
+                    list.add(e);
+                }
+                if (!list.isEmpty()) h.put(k, list);
+            });
+            calls.forEach((k, v) -> {
+                ListTag list = new ListTag();
+                for (var x : v) {
+                    CompoundTag e = new CompoundTag();
+                    e.putString("Empire", x.empire());
+                    e.putString("Kind", x.kind().id);
+                    e.putLong("Day", x.day());
+                    e.putString("Arg", x.arg());
+                    e.putInt("Delta", x.delta());
+                    list.add(e);
+                }
+                if (!list.isEmpty()) cl.put(k, list);
+            });
+            told.forEach((k, v) -> { if (!v.isEmpty()) tl.putIntArray(k, v.stream().mapToInt(Integer::intValue).toArray()); });
+            // Written only when there is something, so a world that never talked saves as it always did.
+            if (!h.isEmpty()) tag.put("Heard", h);
+            if (!cl.isEmpty()) tag.put("Calls", cl);
+            if (!marks.isEmpty()) tag.put("Marks", longs(marks));
+            if (!tl.isEmpty()) tag.put("Told", tl);
             return Versioned.stamp(tag, SaveFormats.REALMS);
         }
 
@@ -413,7 +453,35 @@ public final class EmpireRealms {
             ints(tag.getCompound("Wins"), d.wins);
             longs(tag.getCompound("ShipLost"), d.shipLost);
             longs(tag.getCompound("Raided"), d.raided);
+            CompoundTag h = tag.getCompound("Heard"), cl = tag.getCompound("Calls"), tl = tag.getCompound("Told");
+            for (String k : h.getAllKeys()) {
+                List<dev.primordia.core.voyage.talk.TalkRules.Heard> list = new ArrayList<>();
+                for (Tag t : h.getList(k, Tag.TAG_COMPOUND)) list.add(new dev.primordia.core.voyage.talk.TalkRules.Heard(((CompoundTag) t).getString("What"), ((CompoundTag) t).getLong("Day"), ((CompoundTag) t).getInt("Delta")));
+                d.heard.put(k, list);
+            }
+            for (String k : cl.getAllKeys()) {
+                List<dev.primordia.core.voyage.talk.Calls.Call> list = new ArrayList<>();
+                for (Tag t : cl.getList(k, Tag.TAG_COMPOUND)) {
+                    CompoundTag e = (CompoundTag) t;
+                    dev.primordia.core.voyage.talk.Calls.Kind.byId(e.getString("Kind")).ifPresent(kind ->
+                            list.add(new dev.primordia.core.voyage.talk.Calls.Call(e.getString("Empire"), kind, e.getLong("Day"), e.getString("Arg"), e.getInt("Delta"))));
+                }
+                d.calls.put(k, list);
+            }
+            longs(tag.getCompound("Marks"), d.marks);
+            for (String k : tl.getAllKeys()) {
+                Set<Integer> stars = new java.util.TreeSet<>();
+                for (int a : tl.getIntArray(k)) stars.add(a);
+                d.told.put(k, stars);
+            }
             return d;
+        }
+
+        /** Everything kept of talks with empires, in one line, to compare before and after a restart. */
+        public String forTestsTalks() {
+            Map<String, Object> waits = new TreeMap<>(calls);
+            waits.values().removeIf(v -> ((List<?>) v).isEmpty()); // a list with nothing waiting is not saved
+            return heard + " " + waits + " " + marks + " " + told;
         }
 
         /** Written out and read back, as a server restart would. */
@@ -463,6 +531,10 @@ public final class EmpireRealms {
         d.lent.removeIf(k -> k.startsWith(player.toString()));
         d.shipLost.keySet().removeIf(k -> k.startsWith(player.toString()));
         d.raided.remove(player.toString());
+        d.heard.keySet().removeIf(k -> k.startsWith(t));
+        d.calls.remove(player.toString());
+        d.marks.keySet().removeIf(k -> k.contains("|" + t + "|"));
+        d.told.remove(t);
         land(server).replaceAll((star, h) -> h.equals(EmpireLand.TOWN + town) ? holder : h);
         d.setDirty();
     }
