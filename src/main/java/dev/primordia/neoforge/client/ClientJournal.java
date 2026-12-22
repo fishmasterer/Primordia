@@ -60,6 +60,7 @@ public final class ClientJournal {
             case "ability4", "display4" -> PlayerFormClient.GLOW;
             case "style" -> PlayerFormClient.STYLE_ABILITY;
             case "orders" -> PlayerFormClient.ORDERS;
+            case "power" -> PlayerFormClient.SHIP_POWER;
             default -> null;
         };
         if (token.equals("sneak")) k = net.minecraft.client.Minecraft.getInstance().options.keyShift;

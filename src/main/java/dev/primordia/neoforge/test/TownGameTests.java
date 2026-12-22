@@ -51,7 +51,7 @@ public final class TownGameTests {
     private static final BlockPos TOTEM = new BlockPos(4, 1, 4), HALL = new BlockPos(2, 1, 2);
 
     /** A chief in the tribe stage with a tribe of {@code members} on its 5x5 land. The tribe stage is not finished yet. */
-    private static Tribe chief(GameTestHelper helper, ServerPlayer p) {
+    static Tribe chief(GameTestHelper helper, ServerPlayer p) {
         for (int x = 0; x < 7; x++) for (int y = 1; y < 4; y++) for (int z = 0; z < 7; z++) helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         p.moveTo(helper.absoluteVec(new Vec3(3, 1, 3)));
@@ -82,14 +82,14 @@ public final class TownGameTests {
         return t;
     }
 
-    private static TownHallBlockEntity hall(GameTestHelper helper, ServerPlayer p) {
+    static TownHallBlockEntity hall(GameTestHelper helper, ServerPlayer p) {
         helper.setBlock(HALL, Primordia.TOWN_HALL.get().defaultBlockState());
         TownHallBlockEntity h = (TownHallBlockEntity) helper.getBlockEntity(HALL);
         h.setPlacer(p.getUUID());
         return h;
     }
 
-    private static void cleanUp(GameTestHelper helper, Tribe t) {
+    static void cleanUp(GameTestHelper helper, Tribe t) {
         SaveCorpusWriter.snapshot(helper.getLevel().getServer()); // no-op unless writing the save corpus
         var server = helper.getLevel().getServer();
         Claims.releaseAll(server, new Claimant(Claimant.SETTLEMENT, t.id()));
@@ -3471,7 +3471,7 @@ public final class TownGameTests {
 
     // ---- Voyage: the Ship Editor and outposts ----------------------------------------------------------------------
 
-    private static void give(ServerPlayer p, Map<String, Integer> cost) {
+    static void give(ServerPlayer p, Map<String, Integer> cost) {
         for (var e : cost.entrySet())
             p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
                     net.minecraft.resources.ResourceLocation.parse(e.getKey())), e.getValue()));
@@ -3954,7 +3954,7 @@ public final class TownGameTests {
             V.putShip(deep.withFuel(3));
             int dna = Evolution.get(p).dna();
             helper.assertTrue(dev.primordia.neoforge.voyage.Jumps.jump(p, "#" + credited), "The hop to " + empty);
-            helper.assertTrue(Evolution.get(p).dna() == dna + dev.primordia.core.galaxy.Charting.DNA, "Charting pays");
+            helper.assertTrue(Evolution.get(p).dna() == dna, "A star pays through its badge");
             helper.assertTrue(p.level() == level && p.getVehicle() == ship && ship.isAlive(), "The ship hasn't gone anywhere yet");
             var tag = stars(p).get(credited);
             String name = p.getGameProfile().getName();
@@ -3967,7 +3967,7 @@ public final class TownGameTests {
             helper.assertTrue(dev.primordia.neoforge.voyage.Jumps.jump(p, "#" + near), "Back to the neighbour");
             V.putShip(deep.withFuel(3));
             helper.assertTrue(dev.primordia.neoforge.voyage.Jumps.jump(p, "#" + credited), "And there again");
-            helper.assertTrue(Evolution.get(p).dna() == dna + dev.primordia.core.galaxy.Charting.DNA, "A star pays once");
+            helper.assertTrue(Evolution.get(p).dna() == dna, "And nothing for the way back");
 
             // Home is free with an empty tank, and here it only means going back down.
             V.putShip(deep.withFuel(0));
