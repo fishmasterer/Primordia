@@ -3623,7 +3623,8 @@ public final class TownGameTests {
             p.teleportTo(end, site.getX() + 1.5, site.getY(), site.getZ() + 0.5, 0, 0); // wait on the planet while the ground loads
             for (BlockPos b : BlockPos.betweenClosed(site.offset(-7, -1, -7), site.offset(7, -1, 7))) end.setBlockAndUpdate(b, Blocks.END_STONE.defaultBlockState());
             handedOff = true;
-            helper.runAfterDelay(10, () -> {
+            helper.startSequence().thenWaitUntil(() -> helper.assertTrue(end.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(site))
+                    && end.isPositionEntityTicking(site), "Waiting for the ground to load")).thenExecute(() -> {
             try {
             // An outpost goes on a planet, not at home.
             for (BlockPos b : BlockPos.betweenClosed(site.offset(-7, -1, -7), site.offset(7, -1, 7))) end.setBlockAndUpdate(b, Blocks.END_STONE.defaultBlockState());
@@ -3740,8 +3741,7 @@ public final class TownGameTests {
             } finally {
                 cleanUp.run();
             }
-            helper.succeed();
-            });
+            }).thenSucceed();
         } finally {
             if (!handedOff) cleanUp.run();
         }
