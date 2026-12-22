@@ -20,6 +20,7 @@ import dev.primordia.neoforge.job.JobWheel;
 import dev.primordia.neoforge.nest.CreatureMoves;
 import dev.primordia.neoforge.nest.NestDawnPay;
 import dev.primordia.neoforge.nest.NestJobs;
+import dev.primordia.neoforge.nest.PackSkills;
 import dev.primordia.neoforge.nest.NestLedger;
 import dev.primordia.neoforge.nest.NestStoresMenu;
 import dev.primordia.neoforge.nest.Resident;
@@ -688,6 +689,7 @@ public final class NestWorkGameTests {
     public static void healerTendsTheHurt(GameTestHelper helper) {
         NestBlockEntity nest = nest(helper, 5);
         ServerPlayer p = owner;
+        nest.setFood(100);
         resident(helper, nest, p, JobCatalogue.HEALER);
         CreatureEntity hurt = pack(helper, p, Roles.GUARD);
         hurt.setNoAi(true);
@@ -699,6 +701,124 @@ public final class NestWorkGameTests {
             helper.assertFalse(hurt.isDowned(), "Got up");
             helper.assertTrue(hurt.getHealth() >= hurt.getMaxHealth() * 0.3f + 3, "And mended further: " + hurt.getHealth());
         });
+    }
+
+    /** Mending costs the Nest's food, and a Healer with none waits; an enemy close by keeps a downed one down. */
+    @GameTest(template = "floor", batch = "nestheal_food", timeoutTicks = 900)
+    public static void healerNeedsFoodAndSafety(GameTestHelper helper) {
+        NestBlockEntity nest = nest(helper, 5);
+        ServerPlayer p = owner;
+        p.getFoodData().setFoodLevel(20);
+        nest.setFood(0);
+        CreatureEntity c = resident(helper, nest, p, JobCatalogue.HEALER);
+        CreatureEntity hurt = pack(helper, p, Roles.GUARD);
+        hurt.setNoAi(true);
+        hurt.setHealth(1);
+        helper.runAfterDelay(100, () -> {
+            helper.assertTrue(hurt.getHealth() == 1, "Not mended without food: " + hurt.getHealth());
+            var a = dev.primordia.neoforge.job.Activities.of(c.getUUID());
+            helper.assertTrue(a.reason().equals(NestJobs.UNFED), "Says why: " + a.reason());
+            hurt.hurt(helper.getLevel().damageSources().generic(), 1000);
+            hurt.setDownedTicksForTest(100_000);
+            nest.setFood(100);
+            var zombie = helper.spawn(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+            zombie.setNoAi(true);
+            zombie.setInvulnerable(true);
+            helper.runAfterDelay(400, () -> {
+                helper.assertTrue(hurt.isDowned(), "Not raised beside an enemy");
+                zombie.discard();
+                helper.succeedWhen(() -> helper.assertFalse(hurt.isDowned(), "Raised once it is gone"));
+            });
+        });
+    }
+
+    /** The Healer's field skill: nothing in a fight, one pulse a pack, never itself or a downed one. */
+    @GameTest(template = "floor", batch = "nestfield_heal")
+    public static void fieldHealerMendsAtRest(GameTestHelper helper) {
+        nest(helper, 1);
+        ServerPlayer p = owner;
+        CreatureEntity a = field(helper, p, JobCatalogue.HEALER, true), b = field(helper, p, JobCatalogue.HEALER, true), hurt = field(helper, p, "", false);
+        var pack = java.util.List.of(a, b, hurt);
+        hurt.setHealth(2);
+        a.setHealth(5);
+        PackSkills.readyForTest(p, pack, dev.primordia.core.companion.FieldSkills.CALM_TICKS - 1);
+        PackSkills.tick(p);
+        helper.assertTrue(hurt.getHealth() == 2, "Nothing so soon after a fight");
+        PackSkills.readyForTest(p, pack, dev.primordia.core.companion.FieldSkills.CALM_TICKS);
+        PackSkills.tick(p);
+        PackSkills.tick(p);
+        helper.assertTrue(hurt.getHealth() == 3 && a.getHealth() == 5, "One pulse for the most hurt, two Healers or not: " + hurt.getHealth() + " " + a.getHealth());
+        b.discard();
+        hurt.setHealth(hurt.getMaxHealth());
+        PackSkills.readyForTest(p, pack, 1000);
+        PackSkills.tick(p);
+        helper.assertTrue(a.getHealth() == 5, "Never itself");
+        hurt.hurt(helper.getLevel().damageSources().generic(), 1);
+        PackSkills.tick(p);
+        helper.assertTrue(hurt.getHealth() < hurt.getMaxHealth(), "A hit starts the wait again");
+        helper.succeed();
+    }
+
+    /** The other field skills: a Guard draws an attacker, a Hunter hits the owner's mark harder, a Hauler hands over drops, a Builder digs Fossils faster, a Scout marks one. */
+    @GameTest(template = "floor", batch = "nestfield")
+    public static void fieldSkillsOnTheRoad(GameTestHelper helper) {
+        nest(helper, 1);
+        ServerPlayer p = owner;
+        var level = helper.getLevel();
+        var zombie = helper.spawn(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+        zombie.setTarget(p);
+        CreatureEntity guard = field(helper, p, Roles.GUARD, false);
+        PackSkills.tick(p);
+        helper.assertTrue(zombie.getTarget() == guard, "Turns on the Guard: " + zombie.getTarget());
+        guard.discard();
+
+        CreatureEntity hunter = field(helper, p, Roles.HUNTER, true);
+        zombie.hurt(level.damageSources().mobAttack(hunter), 4);
+        float plain = zombie.getMaxHealth() - zombie.getHealth();
+        zombie.setHealth(zombie.getMaxHealth());
+        zombie.invulnerableTime = 0;
+        zombie.hurt(level.damageSources().playerAttack(p), 1);
+        zombie.setHealth(zombie.getMaxHealth());
+        zombie.invulnerableTime = 0;
+        zombie.hurt(level.damageSources().mobAttack(hunter), 4);
+        float marked = zombie.getMaxHealth() - zombie.getHealth();
+        helper.assertTrue(marked > plain * 1.15f, "Harder on the owner's mark: " + plain + " then " + marked);
+        hunter.discard();
+        zombie.discard();
+
+        CreatureEntity hauler = field(helper, p, JobCatalogue.HAULER, false);
+        ItemEntity drop = new ItemEntity(level, p.getX() + 3, p.getY(), p.getZ(), new ItemStack(Items.STICK, 5));
+        drop.setNoPickUpDelay();
+        level.addFreshEntity(drop);
+        for (int i = 0; i < 40; i++) drop.tick();
+        p.moveTo(p.getX() + 1, p.getY(), p.getZ()); // on the move
+        PackSkills.tick(p);
+        helper.assertTrue(hauler.work.carriedCount() == 5 && !drop.isAlive(), "Picks it up: " + hauler.work.carriedCount());
+        for (int i = 0; i < 3; i++) PackSkills.tick(p);
+        helper.assertTrue(hauler.work.carriedCount() == 0 && p.getInventory().countItem(Items.STICK) == 5, "Hands it over at a stop");
+        hauler.discard();
+
+        helper.setBlock(new BlockPos(5, 1, 5), Primordia.FOSSIL.get());
+        BlockPos fossil = helper.absolutePos(new BlockPos(5, 1, 5));
+        var state = level.getBlockState(fossil);
+        float alone = p.getDigSpeed(state, fossil);
+        CreatureEntity builder = field(helper, p, Roles.BUILDER, true);
+        helper.assertTrue(p.getDigSpeed(state, fossil) >= alone * 1.9f, "Fossils dig out faster by a Builder");
+        builder.discard();
+
+        CreatureEntity scout = field(helper, p, JobCatalogue.SCOUT, false);
+        PackSkills.readyForTest(p, java.util.List.of(scout), 1000);
+        PackSkills.tick(p);
+        helper.assertFalse(level.getEntitiesOfClass(net.minecraft.world.entity.Display.BlockDisplay.class, new AABB(fossil).inflate(1)).isEmpty(), "Marks the Fossil");
+        helper.succeed();
+    }
+
+    /** One in {@code p}'s pack with this field skill, standing still. */
+    private static CreatureEntity field(GameTestHelper helper, ServerPlayer p, String role, boolean strong) {
+        CreatureEntity c = pack(helper, p, Roles.GUARD);
+        c.setNoAi(true);
+        PackSkills.giveForTest(c, role, strong);
+        return c;
     }
 
     /** A Healer keeps its keeper's eggs warm anywhere in the ground, and nobody else's. */

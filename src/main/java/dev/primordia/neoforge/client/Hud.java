@@ -206,6 +206,11 @@ public final class Hud {
             g.fill(x + 1, y + 19, x + 5, y + 23, 0xFF2A1A05);
             g.fill(x + 2, y + 20, x + 4, y + 22, MOVE_READY);
         }
+        var skill = dev.primordia.core.companion.FieldSkills.Skill.of(m.skill());
+        if (!skill.none()) { // its field skill: the role's mark at the lower right, underlined in gold when strong
+            Tidepool.icon(g, "role_" + skill.role(), x + 18, y + 15);
+            if (skill.strong()) g.fill(x + 19, y + 24, x + 26, y + 25, MOVE_READY);
+        }
         Order o = Order.values()[Math.max(0, Math.min(Order.values().length - 1, m.order()))];
         Tidepool.icon(g, "order_" + o.name().toLowerCase(java.util.Locale.ROOT), x + 18, y - 1);
         if (m.want() >= 0) { // a care request: a pulsing heart beside the portrait

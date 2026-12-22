@@ -1596,6 +1596,12 @@ public class CreatureEntity extends TamableAnimal {
         if (blockPosition().distSqr(holdAt) > 4) getNavigation().moveTo(holdAt.getX() + 0.5, holdAt.getY(), holdAt.getZ() + 0.5, 1.1);
     }
 
+    /** What it keeps for its field skill in the pack and for its care at the Nest (server, not saved). */
+    public final dev.primordia.neoforge.nest.PackSkills.Field field = new dev.primordia.neoforge.nest.PackSkills.Field();
+
+    /** Turns {@code m} on this creature for {@code ticks}: a Guard's field skill. */
+    public void drawAttention(net.minecraft.world.entity.Mob m, int ticks) { AllyMoves.taunt(m, this, ticks); }
+
     /** Makes it attack {@code by} for {@code ticks}, whatever else it was after. */
     void taunt(LivingEntity by, int ticks) {
         tauntedBy = by;

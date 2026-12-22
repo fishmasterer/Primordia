@@ -26,16 +26,17 @@ public record HudStatePayload(List<Member> pack, int packLimit, int impressId, i
     /**
      * One pack member. {@code order} is an Order ordinal; {@code downedSeconds} is the revive time left;
      * {@code near} is false beyond 48 blocks (the roster greys the row). {@code bond} is 0 to 100 and {@code want}
-     * a Bond.Want ordinal, or -1 when it wants nothing.
+     * a Bond.Want ordinal, or -1 when it wants nothing. {@code skill} is its field skill's
+     * {@code FieldSkills.Skill} code.
      */
     public record Member(int entityId, String name, float health, float maxHealth, int order, boolean downed, int downedSeconds,
-                         boolean near, int bond, int want, boolean moveReady) {
+                         boolean near, int bond, int want, boolean moveReady, int skill) {
         public static final StreamCodec<ByteBuf, Member> STREAM_CODEC = new StreamCodec<>() {
             @Override
             public Member decode(ByteBuf b) {
                 return new Member(ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.STRING_UTF8.decode(b), b.readFloat(), b.readFloat(),
                         ByteBufCodecs.VAR_INT.decode(b), b.readBoolean(), ByteBufCodecs.VAR_INT.decode(b), b.readBoolean(),
-                        ByteBufCodecs.VAR_INT.decode(b), b.readByte(), b.readBoolean());
+                        ByteBufCodecs.VAR_INT.decode(b), b.readByte(), b.readBoolean(), b.readByte());
             }
 
             @Override
@@ -51,6 +52,7 @@ public record HudStatePayload(List<Member> pack, int packLimit, int impressId, i
                 ByteBufCodecs.VAR_INT.encode(b, m.bond);
                 b.writeByte(m.want);
                 b.writeBoolean(m.moveReady);
+                b.writeByte(m.skill);
             }
         };
     }

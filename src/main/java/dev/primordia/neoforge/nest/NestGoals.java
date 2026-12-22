@@ -7,6 +7,7 @@ import dev.primordia.core.job.JobCatalogue;
 import dev.primordia.core.job.Ladder;
 import dev.primordia.core.job.Reason;
 import dev.primordia.core.job.Tasks;
+import dev.primordia.core.nest.NestHealing;
 import dev.primordia.core.nest.NestWork;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.core.tribe.TribeWorkRules;
@@ -574,12 +575,15 @@ public final class NestGoals {
 
     // ---- healer --------------------------------------------------------------------------------------------------
 
-    /** A Healer goes to the owner's downed and hurt creatures in the ground, and with nobody hurt sits by an egg there. */
+    /**
+     * A Healer goes to the owner's downed and hurt creatures in the ground, one Healer each, and with nobody hurt sits
+     * by an egg there. Mending costs the Nest's food; it raises a downed one only with no enemy near ({@link NestHealing}).
+     */
     static final class HealGoal extends RoleGoal {
-        /** Ticks of care that mend {@link #MENDS} health, and that get a downed creature up, for a healer of skill 1. */
-        private static final int CARE = 60, RAISE = 160;
-        private static final float MENDS = 3, UP_AT = 0.3f;
         private CreatureEntity patient;
+        /** Health the food it took from the Nest still pays for. */
+        private float paid;
+        private String waits = Reason.NOBODY_HURT;
         private BlockPos egg;
         private int care;
 
@@ -590,14 +594,48 @@ public final class NestGoals {
                     && (o.isDowned() || o.getHealth() < o.getMaxHealth()) && NestJobs.inGround(nest, o.blockPosition(), 0);
         }
 
+        /** Whether it can help this hurt one now; if not, {@link #waits} says why. */
+        private boolean canHelp(CreatureEntity o, NestBlockEntity nest) {
+            if (o.isDowned() ? enemyNear(o) : nest.food() == 0 && paid < NestHealing.MENDS_HURT) {
+                waits = o.isDowned() ? NestJobs.ENEMY_NEAR : NestJobs.UNFED;
+                return false;
+            }
+            return true;
+        }
+
+        private boolean enemyNear(CreatureEntity o) {
+            return !level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, o.getBoundingBox().inflate(NestHealing.SAFE),
+                    m -> m.isAlive() && m.distanceToSqr(o) <= NestHealing.SAFE * NestHealing.SAFE
+                            && (m instanceof net.minecraft.world.entity.monster.Enemy || Raids.isRaider(m) || !o.isAlliedTo(m) && m.getTarget() instanceof CreatureEntity t && t.isAlliedTo(o))).isEmpty();
+        }
+
+        /** Another Healer already cares for it. */
+        private boolean taken(CreatureEntity o, NestBlockEntity nest) {
+            return !level().getEntitiesOfClass(CreatureEntity.class, new AABB(nest.getBlockPos()).inflate(nest.radius(), 16, nest.radius()),
+                    h -> h != c && h.field.patient == o && NestJobs.does(h, role)).isEmpty();
+        }
+
+        private void leave() {
+            patient = null;
+            c.field.patient = null;
+        }
+
+        @Override
+        public void stop() {
+            super.stop();
+            leave();
+        }
+
         private boolean find() {
             NestBlockEntity nest = NestJobs.nestOf(c).orElse(null);
             if (nest == null) return false;
+            waits = Reason.NOBODY_HURT;
             CreatureEntity next = level().getEntitiesOfClass(CreatureEntity.class, new AABB(nest.getBlockPos()).inflate(nest.radius(), 16, nest.radius()),
-                    o -> needs(o, nest) && !avoided(o.blockPosition())).stream()
+                    o -> needs(o, nest) && !avoided(o.blockPosition()) && !taken(o, nest) && canHelp(o, nest)).stream()
                     .min(Comparator.<CreatureEntity>comparingInt(o -> o.isDowned() ? 0 : 1).thenComparingDouble(o -> o.getHealth() / o.getMaxHealth())).orElse(null);
             if (next != patient) care = 0;
             patient = next;
+            c.field.patient = next;
             egg = patient != null ? null : NestJobs.ground(level(), nest).eggs().stream()
                     .filter(p -> level().getBlockState(p).is(dev.primordia.neoforge.Primordia.CREATURE_EGG.get())).findFirst().orElse(null);
             return patient != null || egg != null;
@@ -607,7 +645,7 @@ public final class NestGoals {
         public boolean canUse() {
             if (slow() || !NestJobs.does(c, role)) return false;
             if (find()) return true;
-            blocked(c, Tasks.HEAL, Reason.NOBODY_HURT);
+            blocked(c, Tasks.HEAL, waits);
             return false;
         }
 
@@ -617,7 +655,7 @@ public final class NestGoals {
         @Override
         public void tick() {
             NestBlockEntity nest = NestJobs.nestOf(c).orElse(null);
-            if (nest == null || (patient == null ? c.tickCount % 20 == 0 : !needs(patient, nest)) && !find()) return;
+            if (nest == null || (patient == null ? c.tickCount % 20 == 0 : !needs(patient, nest) || c.tickCount % 20 == 0 && !canHelp(patient, nest)) && !find()) return;
             working(c, patient != null ? Tasks.HEAL : Tasks.WARM);
             BlockPos at = patient != null ? patient.blockPosition() : egg;
             double left = patient != null ? c.distanceTo(patient) : dist(c, egg);
@@ -625,7 +663,7 @@ public final class NestGoals {
                 c.setActivity(Activity.NONE);
                 if (walk.stuck(left)) {
                     giveUp(at);
-                    patient = null;
+                    leave();
                     egg = null;
                 } else walkTo(c, at, 1.1);
                 return;
@@ -638,10 +676,17 @@ public final class NestGoals {
                 return;
             }
             c.setActivity(Activity.WORK);
-            if (++care < ticks(c, role, patient.isDowned() ? RAISE : CARE)) return;
+            if (++care < ticks(c, role, patient.isDowned() ? NestHealing.RAISE : NestHealing.CARE)) return;
             care = 0;
-            if (patient.isDowned()) patient.getUp(UP_AT);
-            else patient.heal(MENDS);
+            if (patient.isDowned()) patient.getUp(NestHealing.UP_AT);
+            else {
+                float mend = Math.min(NestHealing.mends(level().getGameTime() - patient.field.hurtAt), patient.getMaxHealth() - patient.getHealth());
+                paid += nest.takeFood(NestHealing.food(paid, mend)) * NestHealing.HEALTH_PER_FOOD;
+                if (paid <= 0) return;
+                mend = Math.min(mend, paid);
+                paid -= mend;
+                patient.heal(mend);
+            }
             level().sendParticles(net.minecraft.core.particles.ParticleTypes.HEART, patient.getX(), patient.getEyeY(), patient.getZ(), 2, 0.3, 0.2, 0.3, 0);
         }
     }

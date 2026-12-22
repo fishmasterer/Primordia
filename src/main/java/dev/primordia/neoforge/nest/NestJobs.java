@@ -54,6 +54,8 @@ public final class NestJobs {
     public static final String NO_CHEST = "no_chest";
     /** The planet is Barren and the resident isn't from there: it rests until the planet is Sheltered. */
     public static final String BARREN = "barren";
+    /** A Healer won't get a downed creature up with an enemy this close. */
+    public static final String ENEMY_NEAR = "enemy_near";
 
     // ---- who is who ----------------------------------------------------------------------------------------------
 
