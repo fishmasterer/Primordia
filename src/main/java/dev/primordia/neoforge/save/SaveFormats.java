@@ -168,9 +168,15 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
-    /** World data {@code primordia_realms} (EmpireRealms): who holds which star, and each town's pacts, embassies, contacts and jobs. */
+    /**
+     * World data {@code primordia_realms} (EmpireRealms): who holds which star, and each town's pacts, embassies, contacts and jobs.
+     * v2 (clue hunts): a job may carry {@code Clues} (each {@code Clues.Clue#encode}) and {@code Hop}, and kinds
+     * {@code fetch} and {@code seek} are offered. Kinds are saved by id, never by place. Older jobs have neither field
+     * and load as they are, so the step changes nothing.
+     */
     public static final Migrations<CompoundTag> REALMS = Versioned.nbt("realms")
             .step(0, Versioned.introduced())
+            .step(1, tag -> tag)
             .build();
 
     /** World data {@code primordia_galaxy} (Galaxies): the galaxy's size, the stars each team charted and who was first. */
@@ -202,7 +208,13 @@ public final class SaveFormats {
             .step(4, SaveFormats::voyageHangars)
             .step(5, SaveFormats::voyagePushes)
             .step(6, SaveFormats::voyageKiln)
-            .step(7, SaveFormats::voyageRelics)
+            .step(7, SaveFormats::voyageTints)
+            .step(8, SaveFormats::voyageRelics)
+            .build();
+
+    /** Chunk attachment {@code primordia:painted_biomes} (Tinting): the biomes a ship painted, by cells four blocks square. */
+    public static final Migrations<Dynamic<?>> PAINTED_BIOMES = Versioned.dynamic("painted_biomes")
+            .step(0, Versioned.introduced())
             .build();
 
     /** Chunk attachment {@code primordia:turned_ground} (TerraChunks): the ground a chunk had before its planet's level turned it. */
@@ -306,6 +318,16 @@ public final class SaveFormats {
         return in;
     }
 
+    /** v8 (colouring): a planet's climate keeps the {@code Tint} its team chose: sky, water and strength, which is 0 for none; and the day they chose. */
+    static CompoundTag voyageTints(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Climates", net.minecraft.nbt.Tag.TAG_COMPOUND))
+            if (!((CompoundTag) t).contains("Tint")) {
+                ((CompoundTag) t).putIntArray("Tint", new int[]{210, 220, 0});
+                ((CompoundTag) t).putLong("TintDay", -1);
+            }
+        return in;
+    }
+
     /**
      * v7 (Spore parity C1): the {@code Kiln}: who first lit it and when, and the Kindling's pools of charges: the pool
      * each player and each town draws on, and what each pool has used. Nobody had one before.
@@ -323,7 +345,7 @@ public final class SaveFormats {
         return in;
     }
 
-    /** v8 (Spore parity C2): {@code Relics}: each team's relics found with where, the spots it has given up, and the sets that paid. */
+    /** v9 (Spore parity C2): {@code Relics}: each team's relics found with where, the spots it has given up, and the sets that paid. */
     static CompoundTag voyageRelics(CompoundTag in) {
         if (!in.contains("Relics")) {
             CompoundTag r = new CompoundTag();

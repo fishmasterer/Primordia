@@ -42,4 +42,4 @@ speech lines. The relic item records which relic it is; its name and its words a
 - **Sell it** at a Trade Post: 40 credits, 60 to a Scholar empire.
 
 The Journal's **Relics** tab (from your first relic) lists the sets, each relic found with where and what it tells,
-and what the whole set gives. Everything is saved in `primordia_voyage` (v8, `Relics`).
+and what the whole set gives. Everything is saved in `primordia_voyage` (v9, `Relics`).

@@ -99,10 +99,19 @@ public final class ImpressEncounter {
         return Optional.empty();
     }
 
+    /**
+     * Creatures that are spoken to, not befriended: a rival city's visitors, an empire's envoy and its war parties.
+     * No encounter starts with them, so no display or gift can win them over.
+     */
+    public static boolean spokenTo(net.minecraft.world.entity.Entity c) {
+        return dev.primordia.neoforge.civ.influence.Visitors.isVisitor(c) || dev.primordia.neoforge.voyage.Empires.envoy(c)
+                || dev.primordia.neoforge.voyage.Empires.warParty(c);
+    }
+
     /** Server tick from the creature: start, run and end encounters. */
     public void tick(CreatureEntity c) {
         if (!(c.level() instanceof ServerLevel level) || c.isTame() || c.genome().isEmpty()
-                || dev.primordia.neoforge.civ.influence.Visitors.isVisitor(c)) { end(c); return; }
+                || spokenTo(c)) { end(c); return; }
         long now = level.getGameTime();
         if (!active()) {
             if (c.tickCount % 10 != 0) return;
@@ -195,7 +204,7 @@ public final class ImpressEncounter {
      */
     public Opening greet(CreatureEntity c, ServerPlayer p) {
         if (!(c.level() instanceof ServerLevel level) || c.isTame() || c.genome().isEmpty()
-                || dev.primordia.neoforge.civ.influence.Visitors.isVisitor(c)) return Opening.REFUSED;
+                || spokenTo(c)) return Opening.REFUSED;
         if (isWith(p)) return Opening.STARTED;
         if (active()) {
             say(p, c.getName().getString() + " is busy with someone else.");

@@ -138,6 +138,16 @@ public final class Empires {
     /** Where a planet's Trade Post stands from its first landing zone. */
     static final int POST_DX = 36, POST_DZ = 28;
     static final String TAG_ENVOY = "PrimordiaEnvoy", TAG_PARTY = "PrimordiaWarParty";
+
+    /** Whether this is an empire's envoy at its Trade Post. */
+    public static boolean envoy(net.minecraft.world.entity.Entity e) {
+        return e.getPersistentData().contains(TAG_ENVOY);
+    }
+
+    /** Whether this fights in an empire's war party. */
+    public static boolean warParty(net.minecraft.world.entity.Entity e) {
+        return e.getPersistentData().contains(TAG_PARTY);
+    }
     /** Seconds a war party waits with no one to fight before it goes, and that a strike needs at the outpost. */
     static final int IDLE = 30, STRIKE = 20;
     /** How far a war party looks for the town's people. */

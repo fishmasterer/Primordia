@@ -1,5 +1,5 @@
 {
-    DataVersion: 8,
+    DataVersion: 9,
     Beacons: [],
     Depots: {},
     Drives: {
@@ -100,6 +100,8 @@
             Day: 40L,
             Granted: 0,
             Gauges: [I; 34, 50, 4, 32],
+            Tint: [I; 210, 220, 0],
+            TintDay: -1L,
             Unfilled: 1,
             Rooted: 1,
             Resting: 0,

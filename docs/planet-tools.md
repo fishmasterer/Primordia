@@ -59,3 +59,23 @@ takes at most 3 ms a tick, besides the column it is on. Ten columns cost a hundr
 **What stays**: these are a player's changes, so a prune keeps the chunk (`PlanetChanges`). Each column is also marked in
 `turned_ground` (v2) as `used`, so the planet's level never turns it, and as `shaped`, so a ship may shape it again. Placing or
 breaking a block there clears `shaped`, and then it is somebody's.
+
+## Colouring
+
+**The Tinter** (from rank 3) paints the biome of the land under the ship, from the ground to the sky: its grass, leaves, water, sky and fog
+follow, and so do the planet's own wild creatures. The world side is `Tinting`.
+
+- It paints squares of 4 by 4 blocks, which is how finely the game keeps biomes, over the same disc as the Shaper, with the same
+  refusals, option and budget. A square is refused if any of its 16 columns is. It moves no block.
+- The scroll wheel or a bumper goes through what it may paint, the planet's own first (which takes paint off), then the biomes of every
+  level the planet has reached (`TerraLook.allowed`). A Barren planet allows none, and it does nothing off a planet.
+- Paint is kept in the chunk (`painted_biomes`, v1) and laid over whatever `TerraChunks` makes of the air, so a new level leaves it. It
+  marks the chunk as changed, so a prune keeps it. If the planet falls a level, paint stays.
+- `TerraChunks.nativeBiome`, which wild creatures go by, gives the painted biome where there is one. `firstBiome` gives what the spot
+  had to begin with. The overworld's own animals and monsters still never spawn on a planet by themselves, painted or not.
+
+**Sky and water** (`PlanetTint`): on a Living planet where only your team has colonies, the Outpost screen has a Colours tab with three
+sliders, for the hue of the sky, the hue of the water and how strong both are. Everyone there sees them. The choice is saved with the climate (`Tint`, in
+`primordia_voyage` v8). It shows while the planet is Living and comes back if the planet does. It changes once a day at most, so nobody
+can keep undoing a teammate's choice. If another team settles there later, the colours stay but nobody can change them, and the tab says why. The client lays them over its biomes' own colours and puts those back when it
+leaves (`PlanetSkies.tint`). Seen from inside a ship's rooms, a planet still has its own sky.

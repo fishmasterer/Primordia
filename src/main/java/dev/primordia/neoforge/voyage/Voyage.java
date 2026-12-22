@@ -140,6 +140,7 @@ public final class Voyage {
         Decks.register();
         Voids.register(modBus);
         Hulks.register(modBus);
+        Hunts.register(modBus);
         Interiors.register(modBus);
         ShipTools.register();
         Empires.register(modBus);
@@ -153,6 +154,7 @@ public final class Voyage {
         Climates.register();
         ClimateTools.register();
         Kiln.register();
+        Tinting.register();
         TerraChunks.register(modBus);
         ColonyThreats.register();
         modBus.addListener(Voyage::payloads);

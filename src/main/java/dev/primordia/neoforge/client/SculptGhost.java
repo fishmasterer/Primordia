@@ -26,7 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The ground as the Shaper or the River line in hand would leave it, drawn see-through over the ground as it is: blue-green for ground
+ * The ground as the Shaper or the River line in hand would leave it, and the land the Tinter reaches, drawn see-through over the ground as it is: blue-green for ground
  * that rises, orange for ground that goes, blue for water, and red for a river that can't be. It goes by the same rules as
  * the server ({@link Sculpt}), but doesn't know whose land it is: what may not be touched is the server's to say.
  */
@@ -60,13 +60,13 @@ public final class SculptGhost {
         Minecraft mc = Minecraft.getInstance();
         ShipEntity ship = BeltClient.working();
         ShipPart part = BeltClient.inHand();
-        if (ship == null || part != ShipPart.SHAPER && part != ShipPart.RIVER_LINE || mc.level == null) return;
+        if (ship == null || part != ShipPart.SHAPER && part != ShipPart.RIVER_LINE && part != ShipPart.TINTER || mc.level == null) return;
         long now = mc.level.getGameTime();
         if (part != madeFor || now < madeAt || now - madeAt >= EVERY) {
             madeFor = part;
             madeAt = now;
             int rank = Ranks.rank(ShipClient.deeds().points());
-            boxes = part == ShipPart.SHAPER ? disc(mc.level, ship.blockPosition(), Sculpt.radius(rank)) : river(mc.level, ship.blockPosition(), rank);
+            boxes = part == ShipPart.TINTER ? cells(mc.level, ship.blockPosition(), Sculpt.radius(rank)) : part == ShipPart.SHAPER ? disc(mc.level, ship.blockPosition(), Sculpt.radius(rank)) : river(mc.level, ship.blockPosition(), rank);
         }
         if (boxes.isEmpty()) return;
         Vec3 cam = e.getCamera().getPosition();
@@ -94,6 +94,18 @@ public final class SculptGhost {
             else if (by < 0) out.add(new Box(new AABB(top).inflate(0.01), 1f, 0.55f, 0.25f, 0.35f));
             else out.add(new Box(sheet(top), 0.9f, 0.95f, 1f, 0.18f));
         }
+        return out;
+    }
+
+    /** The land the Tinter reaches, in the squares it paints. */
+    private static List<Box> cells(Level level, BlockPos under, int radius) {
+        List<Box> out = new ArrayList<>();
+        int size = dev.primordia.neoforge.voyage.Tinting.CELL;
+        for (int[] c : Sculpt.cells(under.getX(), under.getZ(), radius, size))
+            for (int x = c[0]; x < c[0] + size; x++) for (int z = c[1]; z < c[1] + size; z++) {
+                int y = Sculpting.ground(level, x, z);
+                if (y != Sculpt.NONE) out.add(new Box(sheet(new BlockPos(x, y, z)), 1f, 0.6f, 0.95f, 0.3f));
+            }
         return out;
     }
 

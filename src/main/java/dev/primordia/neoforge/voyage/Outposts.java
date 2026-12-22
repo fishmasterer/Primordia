@@ -79,7 +79,8 @@ import java.util.UUID;
  * block, paid from your town's stockpile at home, and the kin raise them as they raise a town. Every dawn the outpost
  * makes lots of the planet's product and its route carries them to the chests by your Launch Pad; your ship, parked
  * at either end, works the route too. Ships refuel there for free, jumps to the planet land there, and it is never
- * lost: the Outpost block can't be broken and nothing is taken while you are away.
+ * lost: the Outpost block can't be broken in survival and nothing is taken while you are away. If it goes anyway (creative,
+ * commands), the colony goes with it, so its place on the planet is free for a new Outpost Kit ({@link #blockGone}).
  */
 public final class Outposts {
     private Outposts() {}
@@ -192,6 +193,31 @@ public final class Outposts {
                 NeoForge.EVENT_BUS.post(new dev.primordia.api.event.DeedEvent(q, dev.primordia.api.event.DeedEvent.COLONY_FOUNDED, o.planet()));
         if (first) Notify.chatAll(p.server, RivalCities.members(p.server, t), Notify.Tone.NEWS, "voyage.outpost.hauler");
         return Optional.empty();
+    }
+
+    /**
+     * The Outpost block at {@code pos} is gone (broken in creative, or replaced by a command): the colony goes with it,
+     * so it no longer counts against the planet's colonies and a new Outpost Kit can be used there. Its kin leave too.
+     */
+    static void blockGone(ServerLevel level, BlockPos pos) {
+        Optional<Outpost> o = at(level.getServer(), Voyage.dim(level), pos);
+        if (o.isEmpty()) return;
+        forget(level.getServer(), o.get());
+        Optional<Town> t = town(level.getServer(), o.get());
+        String planet = Planets.entryAt(level).map(e -> e.getValue().name()).orElse(o.get().planet());
+        t.ifPresent(town -> Notify.chatAll(level.getServer(), RivalCities.members(level.getServer(), town), Notify.Tone.DANGER,
+                "voyage.outpost.gone", town.name(), planet));
+    }
+
+    /** Drops one colony's record, its kin and its census; the block is the caller's business. */
+    static void forget(MinecraftServer server, Outpost o) {
+        Voyage.Data d = Voyage.Data.get(server);
+        ServerLevel level = level(server, o.dim());
+        if (level != null) for (UUID c : o.colonists()) if (level.getEntity(c) != null) level.getEntity(c).discard();
+        d.removeOutpost(o.town(), o.key());
+        Climates.World w = d.climates.get(o.planet());
+        if (w != null) w.lands.remove(Climates.landKey(o));
+        d.setDirty();
     }
 
     static String refusalKey(ColonyRules.Refusal r) {
@@ -577,6 +603,12 @@ public final class Outposts {
             if (player instanceof ServerPlayer p && level instanceof ServerLevel sl) use(p, sl, pos);
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
+
+        @Override
+        protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moved) {
+            if (!now.is(this) && level instanceof ServerLevel sl) blockGone(sl, pos);
+            super.onRemove(state, level, pos, now, moved);
+        }
     }
 
     // ---- saving -----------------------------------------------------------------------------------------------
@@ -665,16 +697,10 @@ public final class Outposts {
         Voyage.Data d = Voyage.Data.get(server);
         for (Outpost o : List.copyOf(d.outposts(town).values())) {
             ServerLevel level = level(server, o.dim());
-            if (level != null) {
-                if (level.isLoaded(pos(o))) level.setBlockAndUpdate(pos(o), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
-                for (UUID c : o.colonists()) if (level.getEntity(c) != null) level.getEntity(c).discard();
-            }
-            d.removeOutpost(town, o.key());
+            if (level != null && level.isLoaded(pos(o))) level.setBlockAndUpdate(pos(o), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            forget(server, o);
             Climates.World w = d.climates.get(o.planet());
-            if (w != null) {
-                w.lands.remove(Climates.landKey(o));
-                w.devices.removeIf(x -> x.town().equals(town));
-            }
+            if (w != null) w.devices.removeIf(x -> x.town().equals(town));
         }
         d.depots.remove(town);
         d.setDirty();

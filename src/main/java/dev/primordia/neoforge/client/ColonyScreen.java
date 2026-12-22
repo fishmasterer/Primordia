@@ -1,6 +1,8 @@
 package dev.primordia.neoforge.client;
 
 import dev.primordia.core.civ.CityPlan;
+import dev.primordia.core.voyage.PlanetTint;
+import dev.primordia.neoforge.client.editor.ValueSlider;
 import dev.primordia.core.voyage.Climate;
 import dev.primordia.core.voyage.ColonyRules;
 import dev.primordia.core.voyage.FoodWeb;
@@ -25,7 +27,7 @@ import java.util.List;
 /**
  * A colony's screen, opened at its Outpost block. One tab is the colony: its plots, its cheer, the spice in its store
  * and where the route sells it. The other is the planet, shared by every team: its air and heat, and the rows of life
- * that hold its level. Every button sends one act; the server checks it and sends the screen again.
+ * that hold its level. A Living planet has a third, for the colours of its sky and water. Every button sends one act; the server checks it and sends the screen again.
  */
 public class ColonyScreen extends Screen {
     private static final Theme T = Theme.VOYAGE;
@@ -33,7 +35,10 @@ public class ColonyScreen extends Screen {
     private static final int GOOD = 0xFF8FE08A, WARN = 0xFFF2C14E, BAD = 0xFFFF8A6A;
 
     private CompoundTag data;
-    private boolean planetTab;
+    /** 0 the colony, 1 the planet, 2 its colours. */
+    private int tab;
+    /** The colours on the sliders, not yet chosen; null until the tab is opened. */
+    private PlanetTint tint;
 
     public ColonyScreen(CompoundTag data) {
         super(Component.literal(Tidepool.tr("voyage.colony.title")));
@@ -82,7 +87,12 @@ public class ColonyScreen extends Screen {
         int y = f.bottom() - 28;
         addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("voyage.colony.home")), b -> { send("home", ""); onClose(); })
                 .bounds(f.x() + 12, y, 74, Tidepool.BUTTON_H).theme(T).build());
-        if (planetTab || !data.contains("Spice")) return;
+        if (tab == 2 && tabs() < 3) tab = 1;
+        if (tab == 2) {
+            colours(f, y);
+            return;
+        }
+        if (tab == 1 || !data.contains("Spice")) return;
         int rx = f.x() + 178, rw = f.right() - 12 - rx;
         var take = TidepoolButton.tide(Component.literal(Tidepool.tr("voyage.colony.collect")), b -> send("collect", "")).bounds(rx, y, rw, Tidepool.BUTTON_H).theme(T).primary().build();
         take.active = data.getInt("Stored") > 0;
@@ -92,6 +102,44 @@ public class ColonyScreen extends Screen {
         addRenderableWidget(TidepoolButton.tide(Component.literal(">"), b -> nextPost(1)).bounds(rx + rw - 18, sy, 18, Tidepool.BUTTON_H).theme(T).build());
     }
 
+    /** How many tabs there are: the third only where the server offers it. */
+    private int tabs() {
+        return data.contains("Tint") ? 3 : 2;
+    }
+
+    /** Three sliders for the sky, the water and how strong both are, and a button that shows them to everyone there. */
+    private void colours(Tidepool.Rect f, int buttons) {
+        if (data.getString("TintNo").equals("SHARED")) return;
+        if (tint == null) {
+            int[] t = data.getIntArray("Tint");
+            tint = t.length == 3 && t[2] > 0 ? new PlanetTint(t[0], t[1], t[2]) : PlanetTint.NONE;
+        }
+        int x = f.x() + 40, w = f.w() - 80, y = f.y() + 82;
+        java.util.function.DoubleFunction<String> degrees = v -> String.valueOf(Math.round(v)), percent = v -> Math.round(v) + "%";
+        addRenderableWidget(new ValueSlider(x, y, w, 16, Tidepool.tr("voyage.colony.tint_sky"), 0, 359, tint.sky(), degrees, v -> tint = new PlanetTint((int) Math.round(v), tint.water(), tint.strength())));
+        addRenderableWidget(new ValueSlider(x, y + 26, w, 16, Tidepool.tr("voyage.colony.tint_water"), 0, 359, tint.water(), degrees, v -> tint = new PlanetTint(tint.sky(), (int) Math.round(v), tint.strength())));
+        addRenderableWidget(new ValueSlider(x, y + 52, w, 16, Tidepool.tr("voyage.colony.tint_strength"), 0, 100, tint.strength(), percent, v -> tint = new PlanetTint(tint.sky(), tint.water(), (int) Math.round(v))).resetTo(0));
+        var use = TidepoolButton.tide(Component.literal(Tidepool.tr("voyage.colony.tint_use")), b -> send("tint", tint.encode()))
+                .bounds(f.right() - 12 - 110, buttons, 110, Tidepool.BUTTON_H).theme(T).primary().build();
+        use.active = data.getString("TintNo").isEmpty();
+        addRenderableWidget(use);
+    }
+
+    private List<String> colours(GuiGraphics g, Tidepool.Rect f) {
+        String no = data.getString("TintNo");
+        if (no.equals("SHARED")) {
+            line(g, Tidepool.tr("voyage.colony.tint_shared"), f.x() + 12, f.y() + 50, f.w() - 24, T.text());
+            return List.of();
+        }
+        line(g, Tidepool.tr(no.isEmpty() ? "voyage.colony.tint_about" : "voyage.colony.tint_today"), f.x() + 12, f.y() + 50, f.w() - 24, T.text());
+        int y = f.y() + 82;
+        for (int i = 0; i < 2 && tint != null; i++) {
+            g.fill(f.x() + 18, y + i * 26, f.x() + 34, y + i * 26 + 16, 0xFF12263E);
+            g.fill(f.x() + 19, y + i * 26 + 1, f.x() + 33, y + i * 26 + 15, 0xFF000000 | PlanetTint.swatch(i == 0 ? tint.sky() : tint.water()));
+        }
+        return List.of();
+    }
+
     private Tidepool.Rect tab(int i) {
         Tidepool.Rect f = frame();
         return new Tidepool.Rect(f.x() + 12 + i * (TAB_W + 4), f.y() + 24, TAB_W, TAB_H);
@@ -99,10 +147,10 @@ public class ColonyScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < tabs(); i++) {
             Tidepool.Rect r = tab(i);
             if (mx >= r.x() && mx < r.right() && my >= r.y() && my < r.bottom()) {
-                show(i == 1);
+                turn(i);
                 Tidepool.click();
                 return true;
             }
@@ -112,7 +160,11 @@ public class ColonyScreen extends Screen {
 
     /** Turns to a tab. Also for {@link DevShots}. */
     void show(boolean planet) {
-        planetTab = planet;
+        turn(planet ? 1 : 0);
+    }
+
+    private void turn(int to) {
+        tab = to;
         rebuildWidgets();
     }
 
@@ -132,14 +184,14 @@ public class ColonyScreen extends Screen {
         Tidepool.Rect f = frame();
         T.panel(g, f);
         T.titlePlate(g, font, Tidepool.tr("voyage.colony.title_at", data.getString("Planet")), f.cx(), f.y() + 4);
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < tabs(); i++) {
             Tidepool.Rect r = tab(i);
-            boolean on = planetTab == (i == 1);
+            boolean on = tab == i;
             T.tab(g, r.x(), r.y(), r.w(), r.h(), on);
-            Tidepool.centred(g, font, Tidepool.tr(i == 0 ? "voyage.colony.tab_colony" : "voyage.colony.tab_planet"), r.cx(), r.y() + 5, on ? T.text() : T.muted(), false);
+            Tidepool.centred(g, font, Tidepool.tr(i == 0 ? "voyage.colony.tab_colony" : i == 1 ? "voyage.colony.tab_planet" : "voyage.colony.tab_colours"), r.cx(), r.y() + 5, on ? T.text() : T.muted(), false);
         }
         Tidepool.right(g, font, Tidepool.tr("voyage.colony.level", data.getInt("Level"), stage().title), f.right() - 12, f.y() + 29, T.head(), false);
-        List<String> tip = planetTab ? planet(g, f, mouseX, mouseY) : colony(g, f, mouseX, mouseY);
+        List<String> tip = tab == 2 ? colours(g, f) : tab == 1 ? planet(g, f, mouseX, mouseY) : colony(g, f, mouseX, mouseY);
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
         if (!tip.isEmpty()) T.tooltip(g, font, tip, mouseX, mouseY, width, height);
     }

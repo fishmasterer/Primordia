@@ -165,12 +165,32 @@ public final class Rivals {
     /** The live rival whose camp chunk (and the ring around it) this is, so founding treats it as taken. */
     public static Optional<dev.primordia.core.claim.Claimant> reservedBy(MinecraftServer server, dev.primordia.core.claim.ChunkRef c) {
         for (RivalTribe r : RivalSavedData.get(server).all()) {
-            if (!r.camp().dim().equals(c.dim())) continue;
-            var centre = dev.primordia.core.claim.ChunkRef.ofBlock(r.camp().dim(), r.camp().x(), r.camp().z());
-            if (Math.abs(centre.x() - c.x()) <= 1 && Math.abs(centre.z() - c.z()) <= 1)
+            if (r.camp().dim().equals(c.dim()) && RivalRules.onCampLand(r.camp().x(), r.camp().z(), c.x() << 4, c.z() << 4))
                 return Optional.of(new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, r.id()));
         }
         return Optional.empty();
+    }
+
+    /**
+     * The rival, not yet won, whose camp land holds block {@code x, z}: nobody's Nest goes there, whichever tribe the
+     * rival faces (playtest, 22 Dec 2026). A camp whose blocks aren't built yet counts too: they will be.
+     */
+    public static Optional<RivalTribe> landAt(MinecraftServer server, String dim, int x, int z) {
+        boolean shared = dev.primordia.neoforge.util.SharedTestWorld.is(server);
+        for (RivalTribe r : RivalSavedData.get(server).all())
+            if (!r.won() && r.camp().dim().equals(dim) && RivalRules.onCampLand(r.camp().x(), r.camp().z(), x, z)
+                    && (!shared || totemStands(server, r))) return Optional.of(r);
+        return Optional.empty();
+    }
+
+    /**
+     * On the shared test world, rivals other tests left in the records would wall off their neighbours' arenas: there
+     * only a camp whose Totem stands right now has land.
+     */
+    private static boolean totemStands(MinecraftServer server, RivalTribe r) {
+        ServerLevel level = levelOf(server, r.camp().dim());
+        BlockPos at = new BlockPos(r.camp().x(), r.camp().y(), r.camp().z());
+        return level != null && r.placed() && level.isLoaded(at) && level.getBlockState(at).is(dev.primordia.neoforge.Primordia.RIVAL_TOTEM.get());
     }
 
     // ---- appearing and camps ----------------------------------------------------------------------------------
