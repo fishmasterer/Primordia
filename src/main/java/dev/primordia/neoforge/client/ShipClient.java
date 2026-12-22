@@ -45,6 +45,15 @@ public final class ShipClient {
         Minecraft.getInstance().setScreen(new StarChartScreen(msg.chart()));
     }
 
+    /** A planet made while the server runs opened or closed: the client's list of dimensions, which commands suggest from, follows. */
+    public static void planetListed(dev.primordia.neoforge.worldgen.PlanetListed msg) {
+        var connection = Minecraft.getInstance().getConnection();
+        if (connection == null) return;
+        var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, msg.dimension());
+        if (msg.there()) connection.levels().add(key);
+        else connection.levels().remove(key);
+    }
+
     /** The server opened (or refreshed) an envoy's screen: the player used a Trade Post or its envoy. */
     public static void openEnvoy(dev.primordia.neoforge.voyage.VoyagePayloads.Envoy msg) {
         if (msg.screen().isEmpty()) return;

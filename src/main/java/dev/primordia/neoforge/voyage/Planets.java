@@ -124,12 +124,15 @@ public final class Planets {
         return REGISTRY.all();
     }
 
+    /** A planet by id: one in the catalogue, or one made while this server runs. */
     public static Optional<Planet> get(String id) {
-        return Optional.ofNullable(REGISTRY.all().get(id));
+        Planet planet = REGISTRY.all().get(id);
+        return planet != null ? Optional.of(planet) : dev.primordia.neoforge.worldgen.RuntimePlanets.planet(id);
     }
 
     /** The planet whose dimension this is, with its id. */
     public static Optional<Map.Entry<String, Planet>> entryAt(Level level) {
+        if (level instanceof dev.primordia.neoforge.worldgen.PlanetLevel made) return Optional.of(Map.entry(dim(level), made.planet()));
         String d = dim(level);
         for (var e : REGISTRY.all().entrySet()) if (e.getValue().dimension().equals(d)) return Optional.of(e);
         return Optional.empty();
@@ -239,8 +242,7 @@ public final class Planets {
         String dim = diedOn.get().remove(p.getUUID());
         if (dim == null) return;
         Optional<BlockPos> b = Voyage.Data.get(p.server).beacon(p.getUUID(), dim);
-        ServerLevel level = p.server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
-                ResourceLocation.parse(dim)));
+        ServerLevel level = Jumps.level(p.server, dim);
         if (b.isEmpty() || level == null) return;
         p.teleportTo(level, b.get().getX() + 0.5, b.get().getY() + 1, b.get().getZ() + 1.5, p.getYRot(), 0);
         Notify.bar(p, Notify.Tone.NOTE, "voyage.beacon.respawned");
@@ -263,7 +265,7 @@ public final class Planets {
     }
 
     /** Home: above your town's Launch Pad if it has one, else your own respawn point. */
-    static void sendHome(ServerPlayer p) {
+    public static void sendHome(ServerPlayer p) {
         MinecraftServer server = p.server;
         Optional<Voyage.Site> pad = Voyage.town(p).flatMap(t -> Voyage.Data.get(server).pad(t.id()));
         if (pad.isPresent()) {

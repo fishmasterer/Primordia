@@ -1,0 +1,148 @@
+{
+    DataVersion: 1,
+    Buildings: [
+        {
+            Done: 1b,
+            Ex: 1,
+            Ez: 0,
+            Kind: "temple",
+            Order: [I; -1642004778, 734347481, -1669383425, -2010862144],
+            Quarter: "NORTH_EAST",
+            Town: [I; -219232867, -1510324258, -1982542874, 471484058]
+        },
+        {
+            Done: 1b,
+            Ex: 1,
+            Ez: 1,
+            Kind: "granary",
+            Order: [I; 1835293983, 2023179292, -1527122466, 1354659397],
+            Quarter: "NORTH_EAST",
+            Town: [I; -219232867, -1510324258, -1982542874, 471484058]
+        },
+        {
+            Done: 1b,
+            Ex: 1,
+            Ez: 0,
+            Kind: "temple",
+            Order: [I; 1689771793, -1849668748, -1132769731, 430902788],
+            Quarter: "NORTH_EAST",
+            Town: [I; -993564600, -1065139492, -1180113552, -491008618]
+        },
+        {
+            Done: 1b,
+            Ex: 1,
+            Ez: 1,
+            Kind: "granary",
+            Order: [I; -713625876, 342837826, -1597853454, 1050253263],
+            Quarter: "NORTH_EAST",
+            Town: [I; -993564600, -1065139492, -1180113552, -491008618]
+        }
+    ],
+    Ledgers: [
+        {
+            Cap: 1000L,
+            Day: -1L,
+            Materials: 0L,
+            MaterialsOver: 0,
+            MaterialsToday: 0,
+            Town: [I; -993564600, -1065139492, -1180113552, -491008618],
+            Wealth: 30L,
+            WealthOver: 0,
+            WealthToday: 0
+        }
+    ],
+    Looks: {},
+    OnlineDays: {},
+    Posts: [],
+    Towns: [
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; 9723344, -59, -11994701],
+            Id: [I; 1202478544, 1309558137, -2016787481, 1798306895],
+            Leader: [I; -690809995, 1649298587, -1975787227, 977048562],
+            Level: 0,
+            Name: "Oakmere",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 3L,
+            Hall: [I; 9723284, -59, -11994532],
+            Id: [I; -969425080, -1821750582, -1394430990, 488387469],
+            Leader: [I; -567676083, -588886794, -1080201000, 1521388771],
+            Level: 0,
+            Name: "Greywake",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 3L,
+            Hall: [I; 9723308, -59, -11994532],
+            Id: [I; 342925406, -559201541, -1907521429, 936111226],
+            Leader: [I; -1556483904, 288440933, -1798660253, 288456923],
+            Level: 0,
+            Name: "Emberwick",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 3L,
+            Hall: [I; 9723320, -59, -11994532],
+            Id: [I; -557776250, 1002324037, -1526418846, -1414543757],
+            Leader: [I; 92916335, 808931300, -1542437376, -393765809],
+            Level: 0,
+            Name: "Stillmere",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; 9723344, -59, -11994259],
+            Id: [I; -219232867, -1510324258, -1982542874, 471484058],
+            Leader: [I; -1266589098, -1025818075, -1299245978, -116144620],
+            Level: 0,
+            Name: "Oakmere",
+            Style: "HEARTHBOUND"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; 9723344, -59, -11994142],
+            Id: [I; -1256343007, -1273018825, -1230310019, -1774007167],
+            Leader: [I; -144325080, 252202610, -2016353523, -1479743737],
+            Level: 0,
+            Name: "Saltmere",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; 9723356, -59, -11994142],
+            Id: [I; -786578153, -1596570595, -1244138323, -418718962],
+            Leader: [I; 913220584, -1795995100, -1258220537, -2023457761],
+            Level: 0,
+            Name: "Ironwake",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; 9723356, -59, -11993908],
+            Id: [I; -993564600, -1065139492, -1180113552, -491008618],
+            Leader: [I; 1304113478, 764953337, -2095248773, 412900114],
+            Level: 0,
+            Name: "Oakmere",
+            Style: "HEARTHBOUND"
+        }
+    ],
+    Version: 2
+}

@@ -1,0 +1,126 @@
+{
+    DataVersion: 1,
+    Atlas: {
+        f2eec59d-a5fa-47de-89d4-cbe61c1a469a: [
+            "6ae9ee17-194e-b3e2-5e5e-ca12299f19a3"
+        ]
+    },
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [
+        {
+            Buildings: [
+                "house",
+                "house",
+                "market"
+            ],
+            Citizens: 12,
+            Colour: 8734265,
+            Dim: "minecraft:overworld",
+            GuardBonus: 0,
+            GuardsDown: 0,
+            GuardsDownUntil: 0L,
+            Id: [I; 1793715735, 424588258, 1583270418, 698292643],
+            LastDay: 0L,
+            LastDefeat: -1L,
+            Level: 1,
+            Met: 1b,
+            Name: "Ulhaven",
+            Pos: [I; 9723520, -2147483648, -11993977],
+            RingLevel: 1,
+            Speciality: "minecraft:leather",
+            Species: [I; -2130625146, 1852705507, -2133238672, 576699284],
+            StockFOOD: 216L,
+            StockFUEL: 0L,
+            StockMATERIALS: 20L,
+            StockWEALTH: 5L,
+            Trait: "MARTIAL",
+            Wants: [
+                "minecraft:pumpkin",
+                "minecraft:redstone",
+                "minecraft:coal"
+            ],
+            WantsDay: 0L
+        },
+        {
+            Buildings: [
+                "house",
+                "market",
+                "workshop"
+            ],
+            Citizens: 24,
+            Colour: 0,
+            Dim: "minecraft:overworld",
+            GuardBonus: 0,
+            GuardsDown: 0,
+            GuardsDownUntil: 0L,
+            Id: [I; -343094162, -138196917, -1166003185, -1607371003],
+            LastDay: 9223372036854775807L,
+            LastDefeat: -1L,
+            Level: 2,
+            Met: 1b,
+            Name: "Gatewick",
+            Pos: [I; 9731345, -59, -11993946],
+            RingLevel: 2,
+            Speciality: "minecraft:wheat",
+            Species: [I; -1564881400, -1251718635, -1449867086, -1746933283],
+            StockFOOD: 0L,
+            StockFUEL: 0L,
+            StockMATERIALS: 0L,
+            StockWEALTH: 0L,
+            Trait: "MERCHANT",
+            Wants: [
+                "minecraft:sand"
+            ],
+            WantsDay: 0L
+        }
+    ],
+    MetTowns: {
+        1470a05e-deab-42fb-8e4d-886b37cbec7a: [
+            "c637bf48-936a-4aca-ace2-abf21d1c338d",
+            "dec10286-3bbe-4045-a504-b262abafc673"
+        ],
+        367b0bb9-cbcb-436b-a74d-4a3b48ca6295: [],
+        734b8213-82ba-412a-a0a8-307fcbe3ebc5: [],
+        7ee4b9d4-d6d7-4a4e-a900-463ca1061dec: [],
+        b17aa96f-97f5-48f6-b351-ab3d7cf74d0e: [],
+        b4192e76-04a1-4db0-97e1-9c4088a9779e: [],
+        d11dc517-a0d6-441d-b5d7-f4ade70adb0e: [
+            "b51dba21-b41f-4637-b6aa-f57d9642cc81"
+        ],
+        dec10286-3bbe-4045-a504-b262abafc673: [
+            "c637bf48-936a-4aca-ace2-abf21d1c338d",
+            "1470a05e-deab-42fb-8e4d-886b37cbec7a"
+        ],
+        e989be52-ce6a-43e3-8c83-917f45d9d39e: []
+    },
+    MopUp: {},
+    Nodes: {},
+    Shown: {},
+    Standings: [
+        {
+            Attacked: 0b,
+            City: [I; 1793715735, 424588258, 1583270418, 698292643],
+            CutSince: -1L,
+            Events: [],
+            LastDecay: 0L,
+            LastGain: 0L,
+            LastVisit: 0L,
+            Loyalty: 0,
+            Met: 1b,
+            NoVisitorsUntil: -1L,
+            Progress: {},
+            Town: [I; -219232867, -1510324258, -1982542874, 471484058],
+            Treaty: 0b
+        }
+    ],
+    Version: 1,
+    WantFilled: {
+        "21b26211-83aa-f394-3827-4507497e8b3d|minecraft:sand": 0L,
+        "3a893842-58c5-539b-e04f-e193c631cfd0|minecraft:sand": 0L,
+        "5da46a20-ca5e-466e-79fc-a4010b59ef1f|minecraft:spruce_log": 3L,
+        "7330eed9-1fb8-aba6-d59f-f247defb5cb7|minecraft:sand": 3L,
+        "7330eed9-1fb8-aba6-d59f-f247defb5cb7|minecraft:wheat": 3L,
+        "9edaae9d-0e0a-1cd5-4fbf-e171e7126992|minecraft:wheat": 0L
+    }
+}

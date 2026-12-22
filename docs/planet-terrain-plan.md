@@ -163,6 +163,9 @@ jumps there, as Spore's were, and then kept, walkable and minable, which Spore's
   NeoForge feature; each visited planet adds save size, so long-unvisited ones may need pruning; a planet's
   charted area stays bounded as today.
 
+The runtime half is proven: `docs/runtime-planets.md` has how a planet is made, closed, pruned and dropped, and the rule
+that keeps pruned chunks identical. Rolling archetypes is next.
+
 ## How each layer is checked
 
 The real client is not needed, and the game test server has no planet dimensions.
