@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.entity;
 
+import dev.primordia.core.companion.ArenaRules;
 import dev.primordia.core.companion.BossReach;
 import dev.primordia.core.companion.BossStuck;
 import dev.primordia.core.companion.RecoveryRules;
@@ -43,7 +44,7 @@ public final class BossUnstick {
     private static final String TAG_LAIR = "PrimordiaLair";
     /** With nobody to fight it looks at where it stands this often. */
     private static final int PEACE_TICKS = 200;
-    /** An apex with nobody to fight walks home from further off than this. */
+    /** An apex with no ring to keep to, and nobody to fight, walks home from further off than this. */
     private static final double STRAY = 24;
     /** Looks it gets to walk home (a minute) before it is put there. */
     private static final int STRAY_CHECKS = 6;
@@ -59,6 +60,7 @@ public final class BossUnstick {
 
     private final CreatureEntity boss;
     private final BossStuck stuck = new BossStuck();
+    private final LairRing ring;
     @Nullable private LivingEntity target;
     @Nullable private Vec3 last;
     /** The last open ground it stood on with nobody to fight (not saved). */
@@ -71,6 +73,7 @@ public final class BossUnstick {
 
     BossUnstick(CreatureEntity boss) {
         this.boss = boss;
+        this.ring = new LairRing(boss);
     }
 
     // ---- who and where ---------------------------------------------------------------------------------------
@@ -92,6 +95,9 @@ public final class BossUnstick {
     public BlockPos lair() {
         return boss.getPersistentData().contains(TAG_LAIR) ? BlockPos.of(boss.getPersistentData().getLong(TAG_LAIR)) : null;
     }
+
+    /** The ring of its lair, which its fight stays in. */
+    public LairRing ring() { return ring; }
 
     public boolean leaping() { return leapTo != null; }
 
@@ -154,17 +160,18 @@ public final class BossUnstick {
         return !leaping() && applies() && !boss.isPassenger() && !boss.isNoGravity() && !boss.isInWater() && !boss.isInLava();
     }
 
-    /** {@code move} without the part that would carry it over a deep drop. In the air it only counts just above ground. */
-    Vec3 backOff(Vec3 move) {
+    /** {@code move} without the part that would carry it over a deep drop or out past its lair's ring. In the air it only counts just above ground. */
+    Vec3 backOff(Vec3 step) {
+        Vec3 move = ring.hold(step);
         if (move.x == 0 && move.z == 0 || !mindsDrops() || !footing(0, 0) || footing(move.x, move.z)) return move;
         if (move.x != 0 && footing(move.x, 0)) return new Vec3(move.x, move.y, 0);
         if (move.z != 0 && footing(0, move.z)) return new Vec3(0, move.y, move.z);
         return new Vec3(0, move.y, 0);
     }
 
-    /** Whether going on at this heading and speed runs it off a ledge. */
+    /** Whether going on at this heading and speed runs it off a ledge, or out past its lair's ring. */
     boolean ledgeAhead(double dx, double dz) {
-        return mindsDrops() && footing(0, 0) && !footing(dx, dz);
+        return ring.outside(boss.getX() + dx, boss.getZ() + dz) || mindsDrops() && footing(0, 0) && !footing(dx, dz);
     }
 
     /** Ground (or water it can swim in) within a drop it can climb back from, below its body moved by this much. */
@@ -182,6 +189,7 @@ public final class BossUnstick {
     // ---- every tick ------------------------------------------------------------------------------------------
 
     void tick() {
+        ring.tick();
         if (leapTo != null) {
             leapTick();
             return;
@@ -209,7 +217,8 @@ public final class BossUnstick {
         if (area.free) {
             calmGround = boss.blockPosition();
             BlockPos lair = lair();
-            if (!boss.isApex() || lair == null || lair.distSqr(boss.blockPosition()) <= STRAY * STRAY) {
+            double stray = ring.ring() > 0 ? ring.ring() + ArenaRules.PAST_RING : STRAY;
+            if (!boss.isApex() || lair == null || lair.distSqr(boss.blockPosition()) <= stray * stray) {
                 strayed = 0;
                 return;
             }
@@ -320,7 +329,7 @@ public final class BossUnstick {
             if (up > 0 && !level.noCollision(boss, boss.getBoundingBox().move(0, up, 0))) break;
             for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
                 BlockPos p = from.offset(x, up, z);
-                if (!area.spots.contains(p) && Unstick.fits(level, boss, p) && Unstick.supported(level, boss, p) && Unstick.safe(boss, p)) spots.add(p);
+                if (!area.spots.contains(p) && !ring.outside(p.getX() + 0.5, p.getZ() + 0.5) && Unstick.fits(level, boss, p) && Unstick.supported(level, boss, p) && Unstick.safe(boss, p)) spots.add(p);
             }
         }
         spots.sort(Comparator.comparingDouble(p -> p.distSqr(toward)));

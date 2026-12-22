@@ -15,6 +15,7 @@ import dev.primordia.core.voyage.ship.ShipLayout.Placed;
 import dev.primordia.core.voyage.ship.Yards;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.faction.Relations;
+import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.voyage.EmpireRealms;
 import dev.primordia.neoforge.voyage.Empires;
 import dev.primordia.neoforge.voyage.Hangars;
@@ -25,8 +26,6 @@ import dev.primordia.neoforge.voyage.Voyage;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -51,9 +50,11 @@ public class MakerGameTests {
         Relations.change(p.server, Side.town(t.id()), Empire.side(empire), to - Empires.relation(p.server, t.id(), empire).meter());
     }
 
-    private static void emeralds(ServerPlayer p, int n) {
+    /** An empty pack, and this much money. */
+    private static void money(ServerPlayer p, int n) {
         p.getInventory().clearContent();
-        for (int left = n; left > 0; left -= 64) p.getInventory().add(new ItemStack(Items.EMERALD, Math.min(64, left)));
+        Money.pay(p, Money.balance(p), "test");
+        Money.earn(p, n, "test");
     }
 
     @GameTest(template = "floor", batch = "makers_yard", timeoutTicks = 100, skyAccess = true)
@@ -65,30 +66,30 @@ public class MakerGameTests {
             var choir = empire(p, "choir");
             String id = choir.getKey(), place = EmpireLand.STAR + choir.getValue().home();
             standing(p, y.town, id, 10);
-            emeralds(p, 400);
-            helper.assertTrue(!Empires.act(p, place, "licence", "choir_tank", false) && p.getInventory().countItem(Items.EMERALD) == 400, "No licence at a standing of 10");
+            money(p, 400);
+            helper.assertTrue(!Empires.act(p, place, "licence", "choir_tank", false) && Money.balance(p) == 400, "No licence at a standing of 10");
             ShipLayout to = DART;
             Placed tank = DART.of(ModuleKind.CELL).stream().filter(m -> m.id().equals("tank")).findFirst().orElseThrow();
             to = to.place(new Placed("choir_tank", tank.x(), tank.y(), tank.z()));
             y.pay(to);
             helper.assertTrue(!y.refit(to), "And without it the module can't be built");
-            emeralds(p, 400);
+            money(p, 400);
             standing(p, y.town, id, 25);
             helper.assertTrue(!Empires.act(p, place, "licence", "exchange_hold", false) && !Empires.act(p, place, "licence", "gloam_tank", false)
                     && !Empires.act(p, place, "licence", "tank", false), "Only what they make");
-            helper.assertTrue(Empires.act(p, place, "licence", "choir_tank", false) && p.getInventory().countItem(Items.EMERALD) == 400 - Yards.LICENCE, "Sold at 25");
-            helper.assertTrue(!Empires.act(p, place, "licence", "choir_tank", false) && p.getInventory().countItem(Items.EMERALD) == 400 - Yards.LICENCE, "Once");
+            helper.assertTrue(Empires.act(p, place, "licence", "choir_tank", false) && Money.balance(p) == 400 - Yards.LICENCE, "Sold at 25");
+            helper.assertTrue(!Empires.act(p, place, "licence", "choir_tank", false) && Money.balance(p) == 400 - Yards.LICENCE, "Once");
             helper.assertTrue(d.drives(p.getUUID()).contains("maker:choir:tank"), "It is a find like any other");
             helper.assertTrue(Empires.screen(p, place).getCompound("Yard").getList("Modules", 10).size() == 5, "The hail screen lists the line");
             p.getInventory().clearContent();
             TownGameTests.give(p, ShipCost.refit(DART, to).pay());
             helper.assertTrue(y.refit(to), "Then it is built for its items");
 
-            emeralds(p, 400);
+            money(p, 400);
             var offers = Yards.offers(p.server.overworld().getSeed(), id, "choir", choir.getValue().empire().colour());
             helper.assertTrue(!Empires.act(p, place, "buyship", "2", false), "No class B ship at rank 1");
             helper.assertTrue(!Empires.act(p, place, "buyship", "7", false) && !Empires.act(p, place, "buyship", "x", false), "Nor one they don't have");
-            helper.assertTrue(Empires.act(p, place, "buyship", "0", false) && p.getInventory().countItem(Items.EMERALD) == 400 - Yards.SHIP, "A ship is bought");
+            helper.assertTrue(Empires.act(p, place, "buyship", "0", false) && Money.balance(p) == 400 - Yards.SHIP, "A ship is bought");
             helper.assertTrue(Hangars.forTestsAway(p.server, p.getUUID()).equals(List.of(offers.get(0))), "It waits in the hangar");
             helper.assertTrue(p.getInventory().items.stream().anyMatch(s -> ShipPlans.read(s).equals(java.util.Optional.of(offers.get(0)))), "With its plan");
             helper.assertTrue(d.drives(p.getUUID()).containsAll(Yards.licences(offers.get(0))), "And its licences");

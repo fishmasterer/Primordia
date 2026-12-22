@@ -101,7 +101,7 @@ public final class BossRecovery {
     private void blow(Entity other, float dealt, @javax.annotation.Nullable DamageSource source) {
         if (!applies()) return;
         LivingEntity fighter = fighter(other);
-        if (fighter == null || !playersSide(fighter)) return;
+        if (fighter == null || boss.bossUnstick().ring().outside(fighter)) return;
         // Someone it can shoot but has no way to holds its attention, not the fight: it recovers as if they had left.
         if (boss.closedHide().closedTo(fighter)) {
             if (!boss.isCalm()) boss.threat().blow(fighter, 0);
@@ -115,10 +115,12 @@ public final class BossRecovery {
         if (source != null) boss.brain().struck(source, fighter);
     }
 
-    /** Who a blow from {@code e} counts as: a ship or vehicle fights for whoever is driving it. */
+    /** Who on a player's side a blow counts for, or null: a ship or vehicle fights for whoever is driving it. */
     @javax.annotation.Nullable
-    static LivingEntity fighter(@javax.annotation.Nullable Entity e) {
-        return e != null && e.getControllingPassenger() instanceof Player driver ? driver : e instanceof LivingEntity le ? le : null;
+    static LivingEntity fighter(@javax.annotation.Nullable Entity by) {
+        LivingEntity fighter = by != null && by.getControllingPassenger() instanceof Player driver ? driver
+                : by instanceof LivingEntity le ? le : null;
+        return fighter != null && playersSide(fighter) ? fighter : null;
     }
 
     /** Led too far from its herd, it drops the fight and starts to recover ({@link AlphaLeash}). */
@@ -169,6 +171,7 @@ public final class BossRecovery {
         if (lastBlow < 0) lastBlow = now;
         // A player who respawns is a new entity, so the one who died stays dead here.
         boolean died = fighters.keySet().removeIf(LivingEntity::isDeadOrDying);
+        fighters.keySet().removeIf(boss.bossUnstick().ring()::outside); // walked out on it
         fighters.values().removeIf(at -> now - at >= RecoveryRules.FIGHT_OVER_TICKS);
         if (boss.getHealth() >= boss.getMaxHealth()) {
             end();

@@ -7,22 +7,22 @@ import java.util.UUID;
 
 /**
  * A colony's route sold spice to a Trade Post at dawn. Posted once for each sale on the server thread, after the
- * emeralds have gone to the town's Launch Pad. It can't be changed.
+ * money has gone to the town's fund. It can't be changed.
  */
 public final class SpiceRouteEvent extends Event {
     private final MinecraftServer server;
     private final UUID town;
     private final String planet, post, spice;
-    private final int lots, emeralds;
+    private final int lots, paid;
 
-    public SpiceRouteEvent(MinecraftServer server, UUID town, String planet, String post, String spice, int lots, int emeralds) {
+    public SpiceRouteEvent(MinecraftServer server, UUID town, String planet, String post, String spice, int lots, int paid) {
         this.server = server;
         this.town = town;
         this.planet = planet;
         this.post = post;
         this.spice = spice;
         this.lots = lots;
-        this.emeralds = emeralds;
+        this.paid = paid;
     }
 
     public MinecraftServer getServer() { return server; }
@@ -41,5 +41,10 @@ public final class SpiceRouteEvent extends Event {
 
     public int getLots() { return lots; }
 
-    public int getEmeralds() { return emeralds; }
+    /** What the town was paid ({@code MoneyEvent} is posted for it too). */
+    public int getPaid() { return paid; }
+
+    /** @deprecated the money is a balance now, not emeralds: use {@link #getPaid()}. */
+    @Deprecated
+    public int getEmeralds() { return paid; }
 }

@@ -53,7 +53,7 @@ All start with `/primordia test`.
 | `reset` | Start over as a new player. Your progress, companions nearby, Nests, tribe, town and ship go. Items and other buildings stay |
 
 Older commands the menu also uses: `/primordia help` lists them (DNA, parts, stock, finish, days, inspect, report), and
-`/primordia space help` lists the space ones.
+`/primordia space help` lists the space ones. `/primordia money give <n>` adds credits to your purse.
 
 ## Good to know
 

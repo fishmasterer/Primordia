@@ -174,10 +174,17 @@ public final class Tidepool {
 
     /**
      * Translated UI text: {@code tr("nest.evolve")} reads {@code primordia.ui.nest.evolve} from the lang file, with
-     * {@code %s} arguments filled in. All visible UI text goes through here so it can be translated.
+     * {@code %s} arguments filled in. All visible UI text goes through here so it can be translated. {@code [money]}
+     * becomes the money's name, which stands in the lang file once.
      */
     public static String tr(String key, Object... args) {
-        return net.minecraft.client.resources.language.I18n.get("primordia.ui." + key, args);
+        String s = net.minecraft.client.resources.language.I18n.get("primordia.ui." + key, args);
+        return s.contains("[money]") ? s.replace("[money]", net.minecraft.client.resources.language.I18n.get("primordia.ui.money.name")) : s;
+    }
+
+    /** An amount of money in words, as "64 credits". */
+    public static String money(int n) {
+        return tr("money.amount", number(n), tr("money.name"));
     }
 
     /** Text in the title face. Its caps sit 2px above the body caps and share their baseline. */

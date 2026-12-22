@@ -21,7 +21,7 @@ public enum Spice {
     public final String planet;
     /** That planet's ring. */
     public final int ring;
-    /** Emeralds a lot ({@link SpiceRules#LOT} items) is worth before a post's own view of it. */
+    /** Money a lot ({@link SpiceRules#LOT} items) is worth before a post's own view of it. */
     public final int base;
     public final int colour;
 

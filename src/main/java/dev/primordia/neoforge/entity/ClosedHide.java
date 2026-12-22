@@ -12,6 +12,7 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.OwnableEntity;
 import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
@@ -22,7 +23,8 @@ import java.util.Map;
 
 /**
  * A wild boss's hide closes to a fighter it has no way to (rules in {@link BossReach}): their hits do nothing until it
- * can get at them again. While an alpha walks back to its herd it is closed to everyone. Not saved.
+ * can get at them again. While an alpha walks back to its herd it is closed to everyone,
+ * and an apex's is closed to anyone outside its ring ({@link LairRing}). Not saved.
  */
 public final class ClosedHide {
     /** The furthest a fighter is watched. */
@@ -67,7 +69,7 @@ public final class ClosedHide {
 
     /** Whether {@code who} can't hurt it. */
     public boolean closedTo(LivingEntity who) {
-        if (boss.leash().returning()) return true;
+        if (boss.leash().returning() || boss.bossUnstick().ring().outside(who)) return true;
         Long since = noWay.get(who);
         return since != null && BossReach.closed(now() - since) && !boss.inStrikeReach(who, 0);
     }
@@ -83,10 +85,18 @@ public final class ClosedHide {
         if (now() - lastClang < CLANG_TICKS || !(boss.level() instanceof ServerLevel level)) return true;
         lastClang = now();
         double w = boss.getBbWidth() * 0.35;
-        level.playSound(null, boss.getX(), boss.getY(0.6), boss.getZ(), PrimordiaSounds.HIT_GUARDED.get(), SoundSource.HOSTILE, 0.6f, 0.6f);
+        level.playSound(null, boss.getX(), boss.getY(0.6), boss.getZ(), PrimordiaSounds.CLANG.get(), SoundSource.HOSTILE, 0.5f, 0.6f);
         level.sendParticles(GREY, boss.getX(), boss.getY(0.6), boss.getZ(), 14, w, 0.4, w, 0);
-        if (BossRecovery.fighter(source.getEntity()) instanceof ServerPlayer p)
-            Notify.bar(p, Notify.Tone.NOTE, boss.leash().returning() ? "entity.closed_hide.going_back" : "entity.closed_hide.no_way");
+        LivingEntity by = BossRecovery.fighter(source.getEntity());
+        ServerPlayer p = by == null ? null : whoseBlow(by);
+        if (p != null) Notify.bar(p, Notify.Tone.NOTE, boss.leash().returning() ? "entity.closed_hide.going_back"
+                : boss.bossUnstick().ring().outside(by) ? "entity.lair_ring.too_far" : "entity.closed_hide.no_way");
         return true;
+    }
+
+    /** The player who sent {@code by}, or is it. */
+    @Nullable
+    private static ServerPlayer whoseBlow(LivingEntity by) {
+        return by instanceof ServerPlayer p ? p : by instanceof OwnableEntity o && o.getOwner() instanceof ServerPlayer p ? p : null;
     }
 }
