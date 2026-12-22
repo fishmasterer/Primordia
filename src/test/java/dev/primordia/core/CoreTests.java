@@ -20,6 +20,11 @@ import dev.primordia.core.part.GenomeValidator.PlayerContext;
 import dev.primordia.core.part.GenomeValidator.Violation;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.part.PartLookup;
+import dev.primordia.core.companion.EvadeRules;
+import dev.primordia.core.companion.EvadeRules.Build;
+import dev.primordia.core.companion.EvadeRules.Result;
+import dev.primordia.core.companion.EvadeRules.Step;
+import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.part.PartSlot;
 import dev.primordia.core.part.StatCalculator;
 import dev.primordia.core.part.Stats;
@@ -131,6 +136,8 @@ public final class CoreTests {
         lifeLayer();
         creatureTactics();
         moveRules();
+        evadeRules();
+        evadeOnAController();
         partMovesAndSides();
         stagger();
         recovery();
@@ -1151,6 +1158,94 @@ public final class CoreTests {
     }
 
     // ---- deeper combat, step 2: part moves and sides ------------------------------------------------------
+
+    // ---- Evade: sidestep, brace, parry, stamina ---------------------------------------------------------
+
+    private static boolean meets(Kind k, boolean big, boolean parry, Build b, double stamina, Result want, double cost) {
+        var got = EvadeRules.meet(k, big, parry, b, stamina, false);
+        return got.result() == want && Math.abs(got.cost() - cost) < 1e-9;
+    }
+
+    static void evadeRules() {
+        Build plain = Build.PLAIN;
+        Build plates = new Build(Step.SIDESTEP, true, true, false, false, false, false, false);
+        Build legs = new Build(Step.HEAVY, true, false, false, true, false, false, false);
+        Build stout = new Build(Step.HEAVY, false, false, false, true, false, false, false);
+        Build shell = new Build(Step.SIDESTEP, true, true, true, false, false, false, false);
+        Build tank = new Build(Step.HEAVY, true, true, false, true, false, false, false);
+        // The brace table.
+        check("a brace stops a light hit for 10", meets(Kind.SNAP, false, false, plain, 100, Result.STOPPED, 10));
+        check("a brace halves a heavy hit for 30", meets(Kind.CRUNCH, false, false, plain, 100, Result.HALVED, 30));
+        check("plates stop both for half", meets(Kind.SNAP, false, false, plates, 100, Result.STOPPED, 5)
+                && meets(Kind.CRUNCH, false, false, plates, 100, Result.STOPPED, 15));
+        check("armoured legs stop both for 30% less", meets(Kind.SNAP, false, false, legs, 100, Result.STOPPED, 7)
+                && meets(Kind.CRUNCH, false, false, legs, 100, Result.STOPPED, 21));
+        check("stout legs are cheaper but no armour", meets(Kind.CRUNCH, false, false, stout, 100, Result.HALVED, 21));
+        check("plates and legs add up", meets(Kind.CRUNCH, false, false, tank, 100, Result.STOPPED, 10.5));
+        boolean red = true;
+        for (Kind k : new Kind[]{Kind.CHARGE, Kind.STOMP}) for (boolean parry : new boolean[]{false, true})
+            red &= meets(k, false, parry, tank, 100, Result.THROUGH, 0);
+        check("red moves are never braced or parried", red);
+        // Size.
+        check("a giant's light hit counts as heavy", meets(Kind.SNAP, true, false, plain, 100, Result.HALVED, 30)
+                && meets(Kind.SNAP, true, false, plates, 100, Result.STOPPED, 15));
+        check("a giant's heavy hit can't be braced", meets(Kind.CRUNCH, true, false, tank, 100, Result.THROUGH, 0));
+        check("more than twice as tall is a giant", !EvadeRules.tooBig(3.6, 1.8) && EvadeRules.tooBig(3.7, 1.8));
+        // Out of stamina.
+        check("a hit that costs more than is left breaks the brace", meets(Kind.CRUNCH, false, false, plates, 14, Result.BROKEN, 14)
+                && new EvadeRules.Outcome(Result.BROKEN, 0).damage() == 0.5);
+        check("exactly enough holds", meets(Kind.SNAP, false, false, plain, 10, Result.STOPPED, 10));
+        // Parry.
+        check("a parry takes any white hit and gives 15 back", meets(Kind.CRUNCH, true, true, plain, 0, Result.PARRIED, -15)
+                && new EvadeRules.Outcome(Result.PARRIED, 0).damage() == 0);
+        check("the window is 6 ticks", EvadeRules.parryWindow(0, 0) == 6);
+        check("ping stretches it by up to 4", EvadeRules.parryWindow(100, 0) == 8 && EvadeRules.parryWindow(900, 0) == 10);
+        check("timing help adds to it, within its limit", EvadeRules.parryWindow(0, 2) == 8 && EvadeRules.parryWindow(900, 99) == 14
+                && EvadeRules.parryWindow(0, -5) == 6);
+        // Sides.
+        check("a brace covers the front half", plain.covers(90) && plain.covers(-90) && !plain.covers(91) && !plain.covers(180) && plain.covers(-359));
+        check("a shell covers the back too", shell.covers(180) && !plates.covers(180));
+        // Stamina.
+        double small = dev.primordia.core.companion.CombatRules.MIN_SCALE, large = dev.primordia.core.companion.CombatRules.MAX_SCALE;
+        check("stamina goes from 70 to 100 to 140", Math.abs(EvadeRules.maxStamina(small) - 70) < 1e-9 && EvadeRules.maxStamina(1) == 100
+                && Math.abs(EvadeRules.maxStamina(large) - 140) < 1e-9 && EvadeRules.maxStamina(0.01) == EvadeRules.maxStamina(small));
+        check("the larger the body the slower the refill", EvadeRules.refillPerTick(small) > EvadeRules.refillPerTick(1)
+                && EvadeRules.refillPerTick(1) == 1 && EvadeRules.refillPerTick(large) < 1);
+        var s = new EvadeRules.Stamina();
+        s.spend(40, 100);
+        for (long t = 101; t <= 120; t++) s.tick(t, 100, 1);
+        check("no refill for a second after a spend", s.left() == 60);
+        for (long t = 121; t <= 140; t++) s.tick(t, 100, 1);
+        check("then 20 a second", s.left() == 80);
+        s.spend(200, 200);
+        check("at nothing left it is winded for 30 ticks", s.left() == 0 && s.winded(200) && s.winded(229) && !s.winded(230));
+        s.give(500, 100);
+        check("stamina never goes over its most", s.left() == 100);
+        // Sidesteps.
+        check("a sidestep costs 25, 15 for a small body", EvadeRules.stepCost(Step.SIDESTEP, 1, false) == 25 && EvadeRules.stepCost(Step.SIDESTEP, 0.5, false) == 15);
+        check("a dash costs 35 at any size", EvadeRules.stepCost(Step.DASH, 0.5, false) == 35 && EvadeRules.stepCost(Step.DASH, 1, false) == 35);
+        check("relaxed fights cost 30% less", Math.abs(EvadeRules.stepCost(Step.SIDESTEP, 1, true) - 17.5) < 1e-9
+                && Math.abs(EvadeRules.braceCost(true, plain, true) - 21) < 1e-9);
+        check("a dash goes further and lasts longer", Step.DASH.blocks == 6 && Step.DASH.untouchable == 10 && Step.SIDESTEP.blocks == 3
+                && Step.SIDESTEP.untouchable == 6 && Step.HEAVY.blocks == 2);
+        check("a hop clears stomps and sweeps, not bites", EvadeRules.hopClears(Kind.STOMP) && EvadeRules.hopClears(Kind.GORE_SWEEP)
+                && EvadeRules.hopClears(Kind.TAIL_SLAM) && !EvadeRules.hopClears(Kind.SNAP) && !EvadeRules.hopClears(Kind.CHARGE));
+    }
+
+    /** On foot the left bumper is Evade; in a ship's crew seat it still steps the tool belt. */
+    static void evadeOnAController() {
+        try {
+            String pad = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/controlify/controllers/default_bind/default.json"));
+            String bridge = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/dev/primordia/neoforge/compat/controlify/PrimordiaControlify.java"));
+            var bumper = java.util.regex.Pattern.compile("\"([a-z_:0-9]+)\": \\{ \"button\": \"controlify:button/left_shoulder\"").matcher(pad).results().map(m -> m.group(1)).toList();
+            check("the left bumper is Evade and the belt", bumper.equals(List.of("primordia:evade", "primordia:belt_back"))
+                    && pad.contains("\"controlify:prev_slot\": { \"type\": \"empty\" }"));
+            check("each only in its own place", bridge.contains("EvadeClient.EVADE, iconId(\"ability_dash\"), AFOOT)")
+                    && java.util.regex.Pattern.compile("\"belt_back\"\\)[^;]*allowedContexts\\(CREW\\)").matcher(bridge).find());
+        } catch (java.io.IOException e) {
+            check("controller defaults can be read: " + e, false);
+        }
+    }
 
     static void partMovesAndSides() {
         var K = dev.primordia.core.companion.MoveRules.Kind.class;

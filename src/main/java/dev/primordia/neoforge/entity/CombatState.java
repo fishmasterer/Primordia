@@ -23,6 +23,8 @@ final class CombatState {
     private Kind kind = Kind.SNAP;
     /** How long it winds up, set as each move starts. */
     private MoveRules.Tempo tempo = MoveRules.Tempo.WILD;
+    /** A player parried the running move: its recovery lasts this much longer. */
+    private int parried;
     private Phase phase = Phase.NONE;
     private int left;
     private float lockedYaw;
@@ -94,6 +96,7 @@ final class CombatState {
     /** Starts a move's tell; {@code onStrike} runs when it ends. The strike must call {@link #strikeDone} or {@link #stun}. */
     void tell(Kind k, Runnable onStrike) {
         ally = false;
+        parried = 0;
         aimedAt = c.getTarget();
         kind = k;
         strike = onStrike;
@@ -101,13 +104,38 @@ final class CombatState {
         tempo = MoveRules.Tempo.of(c.rank(), c.isTame(), c.groupOwner().isPresent());
         set(Phase.TELL, MoveRules.duration(k, Phase.TELL, tempo, PrimordiaConfig.get(PrimordiaConfig.RELAXED_FIGHTS)));
         c.getNavigation().stop();
+        if (tempo != MoveRules.Tempo.TAME && aimedAt instanceof net.minecraft.server.level.ServerPlayer p)
+            dev.primordia.neoforge.progress.Prompts.windUp(p, MoveRules.shape(k).blockable());
         dev.primordia.neoforge.voice.Voices.say(c, k.weight == MoveRules.Weight.LIGHT
                 ? dev.primordia.core.voice.Voice.Utterance.GROWL : dev.primordia.core.voice.Voice.Utterance.ROAR);
     }
 
+    /** Tests: straight into {@code k}'s strike, which does nothing by itself. */
+    void strikeForTest(Kind k) {
+        tell(k, () -> {});
+        set(Phase.STRIKE, MoveRules.LEAP_TIMEOUT_TICKS);
+    }
+
+    /** A player parried its strike: it rests {@code ticks} longer, now or once it lands. */
+    void parry(int ticks) {
+        if (parried > 0) return; // once a move
+        if (phase == Phase.STRIKE) parried = ticks;
+        else if (phase == Phase.RECOVERY) {
+            parried = ticks;
+            set(Phase.RECOVERY, left + ticks);
+        }
+    }
+
+    boolean parried() { return parried > 0; }
+
+    /** Its head glints at the one it aims at. */
+    void glint() {
+        if (!ally && takesSlots(aimedAt)) Glints.flash(c, kind, lockedYaw);
+    }
+
     /** The strike is over (hit or miss): the creature is spent for its move's recovery. */
     void strikeDone() {
-        if (phase == Phase.STRIKE) set(Phase.RECOVERY, kind.weight.recovery);
+        if (phase == Phase.STRIKE) set(Phase.RECOVERY, kind.weight.recovery + parried);
     }
 
     /** Ran into a wall (or worse): stunned and open for {@code ticks}. */
@@ -146,7 +174,7 @@ final class CombatState {
                 }
                 hold(lockedYaw);
                 // The aim is locked: the head glints, white or red, for whoever it is about to hit.
-                if (left == MoveRules.aimLock(kind.weight, tempo) && !ally && takesSlots(aimedAt)) Glints.flash(c, kind, lockedYaw);
+                if (left == MoveRules.aimLock(kind.weight, tempo)) glint();
                 if (--left <= 0) {
                     set(Phase.STRIKE, MoveRules.LEAP_TIMEOUT_TICKS);
                     strike.run();

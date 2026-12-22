@@ -1136,6 +1136,9 @@ public class CreatureEntity extends TamableAnimal {
         entityData.set(COMBAT, phase.ordinal() | kind.ordinal() << 4 | ticks << 12);
     }
 
+    /** A player parried its strike: it rests {@code ticks} longer, wide open (server). */
+    public void parried(int ticks) { combat.parry(ticks); }
+
     /** Server: the tell, strike and recovery of its current move. */
     CombatState combat() { return combat; }
 
@@ -2249,6 +2252,12 @@ public class CreatureEntity extends TamableAnimal {
     }
 
     /** Test hook: ticks left on a downed creature's revive clock. */
+    public void strikeForTest(dev.primordia.core.companion.MoveRules.Kind k) { combat.strikeForTest(k); }
+
+    public void strikeDoneForTest() { combat.strikeDone(); }
+
+    public boolean isParriedForTest() { return combat.parried(); }
+
     public int downedTicksForTest() { return downedTicks; }
 
     /** Test hook: sets a downed creature's revive clock. */

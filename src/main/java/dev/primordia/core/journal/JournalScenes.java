@@ -172,6 +172,10 @@ public final class JournalScenes {
                     step("It winds up.", "Then it strikes.", you(Spot.LEFT), wild(Spot.RIGHT), glyph("ability_lunge", Spot.ABOVE_RIGHT)),
                     step("Step aside.", "A late sidestep makes a lunge miss.", you(Spot.ABOVE_LEFT), wild(Spot.MID)),
                     step("Fill its stagger bar.", "Then strike while it is down.", you(Spot.LEFT), wild(Spot.RIGHT), bar(0.9, Spot.ABOVE_RIGHT)))),
+            new Scene("evade", List.of(
+                    step("Tap to sidestep.", "Press [key:evade] as you move.", you(Spot.ABOVE_LEFT), key("evade", Spot.LEFT), wild(Spot.RIGHT)),
+                    step("Hold to brace.", "Face the hit.", you(Spot.LEFT), key("evade", Spot.ABOVE_LEFT), wild(Spot.MID)),
+                    step("Hold as it strikes.", "A parry leaves it open.", you(Spot.LEFT), wild(Spot.RIGHT), glyph("ability_lunge", Spot.ABOVE_LEFT)))),
             new Scene("stealth", List.of(
                     step("Crouch and keep still.", "Hold [key:sneak].", you(Spot.MID), key("sneak", Spot.ABOVE_MID)),
                     step("You fade from sight.", "Hunters lose track of you.", you(Spot.LEFT), wild(Spot.RIGHT)),

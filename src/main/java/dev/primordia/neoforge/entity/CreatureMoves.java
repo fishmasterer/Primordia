@@ -142,11 +142,13 @@ final class CreatureMoves {
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(radius), e -> e != c && e.isAlive() && isEnemy(e))) {
             double d = e.distanceTo(c);
             if (d > radius || e.getType().is(net.neoforged.neoforge.common.Tags.EntityTypes.BOSSES)) continue;
+            double takes = e instanceof ServerPlayer braced ? dev.primordia.neoforge.form.Evade.roar(braced, c) : 1;
+            if (takes <= 0) continue; // parried
             // Players get a short slow and the push; mobs the full weaken and slow a player's roar gives.
             int ticks = e instanceof Player ? CombatRules.ROAR_EFFECT_TICKS / 2 : CombatRules.ROAR_EFFECT_TICKS;
-            e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, e instanceof Player ? 0 : 1), c);
+            if (takes >= 1) e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, e instanceof Player ? 0 : 1), c);
             if (!(e instanceof Player)) e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, ticks, 1), c);
-            e.knockback(CombatRules.roarPush(scale, d, radius), c.getX() - e.getX(), c.getZ() - e.getZ());
+            e.knockback(takes * CombatRules.roarPush(scale, d, radius), c.getX() - e.getX(), c.getZ() - e.getZ());
             e.hurtMarked = true;
             if (e instanceof net.minecraft.world.entity.monster.Creeper cr) cr.setSwellDir(-1);
             if (e instanceof ServerPlayer p) {

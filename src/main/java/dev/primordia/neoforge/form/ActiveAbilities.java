@@ -13,7 +13,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -26,7 +25,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
@@ -52,7 +50,7 @@ public final class ActiveAbilities {
     static {
         effect(ActiveAbility.LUNGE.effect, ActiveAbilities::lunge);
         effect(ActiveAbility.ROAR.effect, (p, now) -> roar(p));
-        effect(ActiveAbility.DASH.effect, ActiveAbilities::dash);
+        effect(ActiveAbility.DASH.effect, (p, now) -> Evade.dash(p));
         effect(ActiveAbility.SPIT.effect, (p, now) -> spit(p));
     }
 
@@ -65,14 +63,11 @@ public final class ActiveAbilities {
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, ActiveAbility>> lastLunge = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: the current lunge
     /** Players mid-lunge: the game tick their lunge stops being able to bite. */
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> lunging = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: the current lunge
-    /** Players mid-dash: the game tick their dodge ends. */
-    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> dodging = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: the current dash
     /** True while a lunge deals its damage, so the bite passive doesn't roll on top of it. */
     static boolean lungeHitting;
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(ActiveAbilities::tick);
-        NeoForge.EVENT_BUS.addListener(ActiveAbilities::incomingDamage);
         NeoForge.EVENT_BUS.addListener(ActiveAbilities::loggedOut);
     }
 
@@ -88,6 +83,7 @@ public final class ActiveAbilities {
         long now = p.level().getGameTime();
         var run = EFFECTS.get(ability.effect);
         if (run == null) return false; // the registry only accepts known effects, so this is a client/server mismatch
+        if (ability.effect.equals(ActiveAbility.DASH.effect)) return Evade.dash(p); // stamina, not a recharge
         Map<String, Long> used = lastUsed.get().computeIfAbsent(p.getUUID(), k -> new HashMap<>());
         int left = ability.cooldownLeft(used.getOrDefault(ability.id, -100000L), now);
         if (left > 0) {
@@ -127,11 +123,6 @@ public final class ActiveAbilities {
     }
 
     public static boolean isLunging(Player p) { return lunging.get().containsKey(p.getUUID()); }
-
-    public static boolean isDodging(Player p) {
-        Long until = dodging.get().get(p.getUUID());
-        return until != null && p.level().getGameTime() < until;
-    }
 
     // ---- Lunge ---------------------------------------------------------------------------------------------
 
@@ -249,22 +240,7 @@ public final class ActiveAbilities {
 
     // ---- Dash ----------------------------------------------------------------------------------------------
 
-    private static void dash(ServerPlayer p, long now) {
-        if (Forms.has(p, dev.primordia.core.companion.Abilities.BLINK)) {
-            dev.primordia.neoforge.nether.NetherParts.blink(p);
-            dodging.get().put(p.getUUID(), now + CombatRules.DASH_DODGE_TICKS);
-            return;
-        }
-        Vec3 dir = Vec3.directionFromRotation(0, p.getYRot());
-        double speed = CombatRules.dashSpeed(p.onGround()) * power(p, ActiveAbility.DASH.effect);
-        p.setDeltaMovement(dir.x * speed, p.onGround() ? 0.15 : Math.max(p.getDeltaMovement().y, 0), dir.z * speed);
-        p.hurtMarked = true;
-        p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, CombatRules.DASH_SPEED_TICKS, 1, false, false, true));
-        dodging.get().put(p.getUUID(), now + CombatRules.DASH_DODGE_TICKS);
-        ServerLevel level = p.serverLevel();
-        level.playSound(null, p.getX(), p.getY(), p.getZ(), PrimordiaSounds.HIT_SWIPE.get(), SoundSource.PLAYERS, 0.7f, 1.6f);
-        level.sendParticles(ParticleTypes.CLOUD, p.getX(), p.getY() + 0.1, p.getZ(), 8, 0.25, 0.05, 0.25, 0.02);
-    }
+    // Dash and Blink are the body's sidestep on a key of their own (Evade): they cost stamina and don't recharge.
 
     // ---- Spit ----------------------------------------------------------------------------------------------
 
@@ -284,23 +260,11 @@ public final class ActiveAbilities {
         }
     }
 
-    /** A dash dodges hits from mobs and players (not falls, fire or /kill). */
-    private static void incomingDamage(LivingIncomingDamageEvent e) {
-        if (e.getEntity() instanceof Player p && isDodging(p) && e.getSource().getEntity() != null
-                && !e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-            e.setCanceled(true);
-            if (p.level() instanceof ServerLevel level) {
-                level.sendParticles(ParticleTypes.SWEEP_ATTACK, p.getX(), p.getY(0.5), p.getZ(), 1, 0, 0, 0, 0);
-            }
-        }
-    }
-
     private static void loggedOut(PlayerEvent.PlayerLoggedOutEvent e) {
         UUID id = e.getEntity().getUUID();
         lastUsed.get().remove(id);
         lastLunge.get().remove(id);
         lunging.get().remove(id);
-        dodging.get().remove(id);
     }
 
     /** Test hook: run the lunge's per-tick check as if it were game tick {@code now}. */
@@ -312,6 +276,5 @@ public final class ActiveAbilities {
     public static void resetForTest(ServerPlayer p) {
         lastUsed.get().remove(p.getUUID());
         lunging.get().remove(p.getUUID());
-        dodging.get().remove(p.getUUID());
     }
 }

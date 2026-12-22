@@ -7,10 +7,12 @@ import dev.isxander.controlify.api.bind.InputBindingSupplier;
 import dev.isxander.controlify.api.entrypoint.ControlifyEntrypoint;
 import dev.isxander.controlify.api.entrypoint.InitContext;
 import dev.isxander.controlify.api.entrypoint.PreInitContext;
+import dev.isxander.controlify.api.event.ControlifyEvents;
 import dev.isxander.controlify.bindings.BindContext;
 import dev.isxander.controlify.screenop.ScreenProcessorProvider;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.client.BeltClient;
+import dev.primordia.neoforge.client.EvadeClient;
 import dev.primordia.neoforge.client.DeepClient;
 import dev.primordia.neoforge.client.ShipPowerClient;
 import dev.primordia.neoforge.client.ActionWheelScreen;
@@ -55,7 +57,7 @@ import java.util.Optional;
  */
 public final class PrimordiaControlify implements ControlifyEntrypoint {
     static InputBindingSupplier editorZoomIn, editorZoomOut, orders, actions;
-    private static InputBindingSupplier swapBelt;
+    private static InputBindingSupplier swapBelt, beltBack;
 
     /** In a crew seat with a tool belt, and anywhere else in the game: one button can do a different job in each. */
     private static final BindContext CREW = context("crew", true), AFOOT = context("afoot", false);
@@ -103,6 +105,12 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         keyWithIcon(api, category, "power_less", ShipPowerClient.LESS, pip);
         keyWithIcon(api, category, "next_seat", ShipPowerClient.SEAT, ResourceLocation.withDefaultNamespace("item/saddle"));
 
+        bind(api, category, "evade", EvadeClient.EVADE, iconId("ability_dash"), AFOOT);
+        // Evade takes the left bumper from Controlify's "previous slot" on foot; in a crew seat the bumper keeps that job.
+        beltBack = api.registerBinding(b -> b.id(Primordia.MODID, "belt_back")
+                .name(Component.translatable("primordia.ui.voyage.belt.back_one"))
+                .category(category)
+                .allowedContexts(CREW));
         // Controlify's own swap-hands swaps the items without pressing the key, which the belt listens for.
         swapBelt = api.registerBinding(b -> b.id(Primordia.MODID, "swap_belt")
                 .name(Component.translatable("primordia.ui.voyage.belt.swap"))
@@ -136,6 +144,14 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
 
     @Override
     public void onControlifyInit(InitContext context) {
+        EvadeClient.onController = () -> ControlifyApi.get().currentInputMode().isController();
+        // As Controlify's own bumper does: it moves the hotbar, and the belt follows that.
+        ControlifyEvents.ACTIVE_CONTROLLER_TICKED.register(e -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null || mc.screen != null || !beltBack.on(e.controller()).justPressed()) return;
+            var inventory = mc.player.getInventory();
+            inventory.selected = Math.floorMod(inventory.selected - 1, 9);
+        });
         BeltClient.padSwap = () -> {
             ControlifyApi controlify = ControlifyApi.get();
             if (!controlify.currentInputMode().isController()) return Optional.empty();

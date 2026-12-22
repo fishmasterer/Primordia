@@ -23,7 +23,7 @@ public final class JournalGuide {
 
     /** Key tokens the pages may use; each matches a Primordia key mapping. */
     public static final Set<String> KEYS = Set.of("journal", "stance", "ability1", "ability2", "ability3", "ability4", "display4",
-            "sneak", "swaphands", "style", "orders", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat", "inside");
+            "sneak", "swaphands", "evade", "style", "orders", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat", "inside");
 
     private static final Pattern TOKEN = Pattern.compile("\\[key:([a-z0-9]+)]");
 
@@ -53,7 +53,7 @@ public final class JournalGuide {
                     "Herbivores can graze with a wild plant-eating herd: sneak close to it and stay a while, and the herd takes you in as a friend.")),
             new Page("abilities", "Abilities", List.of(
                     "Parts give you passive abilities: glide (sneak to drop), swim, bite, sprint and intimidate.",
-                    "With a bite part, [key:ability1] lunges at your target. With intimidate, [key:ability2] roars to scare enemies away. With sprint, [key:ability3] dashes.",
+                    "With a bite part, [key:ability1] lunges at your target. With intimidate, [key:ability2] roars to scare enemies away. With sprint, [key:ability3] dashes for stamina.",
                     "With a spitter mouth, [key:ability4] spits venom at things out of reach: it poisons, slows and knocks flyers out of the air.",
                     "Each active ability has a short cooldown. The Status link on the journal's You page shows your stats and abilities.")),
             new Page("social", "Social stance", List.of(
@@ -157,9 +157,15 @@ public final class JournalGuide {
                     "Out of the water you dry out. Before full size, a Spawnling that dries out washes back to its pool.")),
             new Page("fighting", "Fighting", List.of(
                     "Wild creatures wind up before they strike. When one does, step aside: a lunge leaps where it aimed, so a late sidestep makes it miss.",
-                    "Just before a creature strikes at you, its head glints. Red means a charge or a stomp: no shield stops it, so get out of its way. The bigger the creature and the hit, the longer it winds up.",
+                    "Just before a creature strikes at you, its head glints. White can be braced or parried. Red can't, so get out of its way. The bigger the creature and the hit, the longer it winds up.",
                     "Alphas, giants and the apex have a stagger bar. Fill it with hits and the creature falls, stunned and open. Strike then.",
                     "Where you hit matters. Armoured sides take less and soft sides more, and a creature that has just struck is open for a moment.")),
+            new Page("evade", "Evade", List.of(
+                    "Tap [key:evade] to sidestep the way you are moving, or backwards if you stand still. Hits pass through you for a moment.",
+                    "Hold [key:evade] to brace. It stops light hits from the front and halves heavy ones; with a shell, plates or armoured legs it stops both. A creature over twice your size hits harder, and its heavy hits can't be held.",
+                    "Start to hold just as a creature strikes and you parry: no damage at all, and it rests longer, wide open. Any hit that glints white can be parried.",
+                    "It all runs on stamina, the bar over your health in a fight. With none left you are Winded, and can do neither for a moment.",
+                    "Your parts change it. Sprinting legs dash, jumper legs hop over stomps, and wings sidestep in the air. Plates and stout legs brace for less, horns throw back whoever you parry, and quills hurt whoever bites your brace.")),
             new Page("stealth", "Stealth", List.of(
                     "Some parts let you hide, such as padded feet. Crouch and keep still to fade from sight.",
                     "Your next strike from hiding is an ambush and hits twice as hard. Sprinting, swimming, an ability key or being hurt gives you away.",
@@ -323,7 +329,7 @@ public final class JournalGuide {
     public static final List<Chapter> CHAPTERS = List.of(
             new Chapter("tide_pool", List.of("tidepool_grow", "tidepool_dangers", "tidepool_ashore")),
             new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "team", "growing",
-                    "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "stealth", "giants", "style", "downed", "apex", "nether")),
+                    "migration", "herd_nests", "eggs", "keepsakes", "territory", "fighting", "evade", "stealth", "giants", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
             new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "wellsprings", "travel", "vehicles", "charters", "defence",
                     "orders", "spire", "voyage", "galaxy", "deep", "planets", "shipyard", "dry_dock", "ship_makers", "ship_inside", "ship_power", "ship_tools", "colonies", "terraforming", "empires", "deeds", "kiln")),
