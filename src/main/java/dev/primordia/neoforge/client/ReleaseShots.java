@@ -50,6 +50,8 @@ final class ReleaseShots {
     private static int start = -1;
     /** The rival tribe of the chief raid after the boss fights. */
     @Nullable private static volatile UUID rival;
+    /** The player's tribe made for the raid, taken away after it so the later parts find a player with no tribe. */
+    @Nullable private static volatile UUID tribe;
     private static final int RAID = 360;
 
     /** The purse, the town fund, the real market keeper of a rival city, and a siege camp. */
@@ -182,6 +184,9 @@ final class ReleaseShots {
                 boss = null;
                 ServerPlayer p = server.getPlayerList().getPlayer(me);
                 if (p != null) p.setGameMode(GameType.CREATIVE);
+                // In 0.32.0 the tribe stayed, so the hail and the city keeper later found a tribe's chief and no town.
+                UUID made = tribe;
+                if (made != null) dev.primordia.neoforge.tribe.TribeSavedData.get(server).remove(made);
                 server.setDifficulty(Difficulty.PEACEFUL, true);
             });
             c.sendCommand("primordia test god");
@@ -227,7 +232,9 @@ final class ReleaseShots {
         var t = dev.primordia.core.tribe.Tribe.found(UUID.randomUUID(), p.getUUID(), "Shots Tribe", totem,
                 new dev.primordia.core.tribe.ChiefCopy(null, dev.primordia.core.progress.Diet.OMNIVORE, java.util.Set.of(), StageGoals.Style.KINDRED), 0, 0, 0);
         dev.primordia.neoforge.tribe.TribeSavedData.get(server).put(t);
-        var r = dev.primordia.neoforge.tribe.Rivals.appear(server, t).get(0);
+        tribe = t.id();
+        // Rivals come by a tribe's size, and this one has nobody yet: bring them all.
+        var r = dev.primordia.neoforge.tribe.Rivals.appearAll(server, t).get(0);
         r = new dev.primordia.core.tribe.RivalTribe(r.id(), r.tribe(), r.index(), r.name(), r.seed(), r.species(), r.diet(), r.colour(),
                 new dev.primordia.core.tribe.Tribe.Totem(totem.dim(), at.getX(), at.getY(), at.getZ()), r.members(), r.size(), r.food(),
                 true, 0, 0, null, null, null, null);
