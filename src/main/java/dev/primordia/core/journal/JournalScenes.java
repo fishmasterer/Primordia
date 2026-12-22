@@ -229,7 +229,7 @@ public final class JournalScenes {
                     step("Craft a Launch Pad from the Star Core.", "Place it on your town's land.", item("primordia:star_core", Spot.LEFT), item("minecraft:crafting_table", Spot.MID), item("primordia:launch_pad", Spot.RIGHT)),
                     step("Use the pad to build a Dart.", "Iron, glass and more.", you(Spot.LEFT), item("primordia:launch_pad", Spot.MID), item("minecraft:iron_ingot", Spot.ABOVE_MID)),
                     step("Step in and fly.", "W where you look. Jump climbs.", you(Spot.LEFT), item("primordia:launch_pad", Spot.RIGHT), key("sneak", Spot.ABOVE_LEFT)),
-                    step("Use the pad to call it back.", "A wreck is rebuilt for half.", item("primordia:launch_pad", Spot.LEFT), kin(Spot.RIGHT), item("minecraft:chest", Spot.ABOVE_RIGHT)))),
+                    step("Use the pad to call it back.", "A dock mends its hull.", item("primordia:launch_pad", Spot.LEFT), kin(Spot.RIGHT), item("minecraft:chest", Spot.ABOVE_RIGHT)))),
             new Scene("galaxy", List.of(
                     step("Open the galaxy map from the helm.", "Press [key:map].", you(Spot.LEFT), key("map", Spot.ABOVE_LEFT), item("minecraft:spyglass", Spot.RIGHT)),
                     step("Pick a planet to set a course.", "Scroll out to see the stars.", you(Spot.LEFT), item("minecraft:spyglass", Spot.MID), item("minecraft:compass", Spot.RIGHT)),

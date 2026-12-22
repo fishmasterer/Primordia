@@ -1615,7 +1615,14 @@ public final class DevShots {
         if (t > 202 && t < 220) mc.player.turn(-7 / 0.15, 0);
         if (t == 206) mc.player.setXRot(35);
         if (t == 212) shot(mc, "fly-" + (part * 6 + 6) + "-dash-" + to);
-        if (part == 1 && t == 230) done(mc);
+        // The last ship is beaten: crippled, smoking, with the line that says so.
+        if (part == 1 && t == 213) server.execute(() -> server.getPlayerList().getPlayer(me).getVehicle().kill());
+        if (part == 1 && t > 213) {
+            mc.options.hideGui = false;
+            mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+        }
+        if (part == 1 && t == 237) shot(mc, "fly-13-crippled");
+        if (part == 1 && t == 239) done(mc);
     }
 
     /** The way a player does it: the command, a click on the ship, the keys. What each step comes to goes in the log. */
