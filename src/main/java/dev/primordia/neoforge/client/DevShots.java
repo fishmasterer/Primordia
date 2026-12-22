@@ -53,7 +53,7 @@ public final class DevShots {
     /** {@code -Pshots=rooms}: the room inside a ship, furnished, from the door and from the far wall. */
     static final boolean ROOMS = "rooms".equals(System.getProperty("primordia.shots"));
     static final boolean FLY = "fly".equals(System.getProperty("primordia.shots"));
-    /** {@code -Pshots=release}: each release's one look at the real client: the Test menu's pages, travel between Nests, ranged parts, then all of {@code rooms}. */
+    /** {@code -Pshots=release}: each release's one look at the real client: the Test menu's pages, travel between Nests, ranged parts, planet creatures, talks with empires, then all of {@code fly} and {@code rooms}. */
     static final boolean RELEASE = "release".equals(System.getProperty("primordia.shots"));
     static final boolean ENABLED = RELEASE || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || GALAXY || COLONY || DEEDS || NEST || DEEP || ROOMS || FLY;
     static boolean worldRequested;
@@ -121,8 +121,13 @@ public final class DevShots {
             return;
         }
         if (RELEASE) {
-            if (releaseRooms) rooms(mc, c);
-            else release(mc, c);
+            switch (releasePart) {
+                case 0 -> release(mc, c);
+                case 1 -> releaseTalks(mc, c);
+                case 2 -> fly(mc);
+                case 3 -> releaseAboard(mc, c);
+                default -> rooms(mc, c);
+            }
             return;
         }
         if (HUTS) {
@@ -507,7 +512,65 @@ public final class DevShots {
         }
     }
 
-    private static boolean releaseRooms;
+    private static int releasePart;
+
+    /** On to the next part of the release scene, with the keys, the camera and the screen as at the start. */
+    private static void releaseNext(Minecraft mc) {
+        mc.setScreen(null);
+        mc.options.keyUp.setDown(false);
+        mc.options.hideGui = false;
+        mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+        releasePart++;
+        tick = 0;
+    }
+
+    /** A real hail through the server, then a speaker in each mood with made-up numbers, and the topics. */
+    private static void releaseTalks(Minecraft mc, net.minecraft.client.multiplayer.ClientPacketListener c) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        String[][] moods = {{"envoy", "pleased", "62"}, {"warden", "cold", "-12"}, {"warlike", "hostile", "-70"}, {"minstrel", "afraid", "-20"}};
+        // Long enough for the speech to be written out.
+        int at = tick - 200, n = Math.floorDiv(at, 60);
+        if (at >= 0 && n < moods.length) {
+            if (at % 60 == 0) mc.setScreen(new HailScreen(dev.primordia.neoforge.voyage.EmpireHails.devScreen(moods[n][0], moods[n][1], Integer.parseInt(moods[n][2])), null));
+            if (at % 60 == 55) shot(mc, "release-talk-" + moods[n][1]);
+            return;
+        }
+        int topic = Math.floorDiv(at - 240, 20);
+        if (topic >= 0 && topic < 5) {
+            if (at == 240) mc.setScreen(new HailScreen(dev.primordia.neoforge.voyage.EmpireHails.devScreen("scholar", "warm", 40), null));
+            if (at % 20 == 0 && mc.screen instanceof HailScreen s) s.devTab(topic);
+            if (at % 20 == 15) shot(mc, "release-topic-" + (topic + 1));
+            return;
+        }
+        switch (tick) {
+            case 10 -> c.sendCommand("primordia space ready");
+            case 80 -> server.execute(() -> {
+                var id = dev.primordia.neoforge.voyage.SpaceTests.empires(server).keySet().iterator().next();
+                mc.execute(() -> c.sendCommand("primordia space empire hail \"" + id + "\""));
+            });
+            case 110 -> shot(mc, "release-hail");
+            case 180 -> {
+                shot(mc, "release-hail-said");
+                if (!(mc.screen instanceof HailScreen)) com.mojang.logging.LogUtils.getLogger().warn("Shots: no hail is open but {}", mc.screen);
+            }
+            case 540 -> releaseNext(mc);
+            default -> { }
+        }
+    }
+
+    /** Up from the helm into the ship, by the key. */
+    private static void releaseAboard(Minecraft mc, net.minecraft.client.multiplayer.ClientPacketListener c) {
+        switch (tick) {
+            case 5 -> net.minecraft.client.KeyMapping.click(ShipPowerClient.INSIDE.getKey());
+            case 80 -> {
+                shot(mc, "release-up-from-the-helm");
+                com.mojang.logging.LogUtils.getLogger().info("Shots: after the inside key the player is at {} in {}, riding {}", mc.player.position(), mc.level.dimension().location(), mc.player.getVehicle());
+            }
+            case 85 -> releaseNext(mc);
+            default -> { }
+        }
+    }
 
     static void release(Minecraft mc, net.minecraft.client.multiplayer.ClientPacketListener c) {
         var server = mc.getSingleplayerServer();
@@ -590,10 +653,28 @@ public final class DevShots {
             });
             case 520 -> mc.setScreen(null);
             case 555 -> shot(mc, "release-ranged-parts");
-            case 560 -> {
-                releaseRooms = true;
-                tick = 0;
-            }
+            // A few species of other stars, sculpted bodies and all.
+            case 560 -> server.execute(() -> {
+                var level = server.overworld();
+                var seen = new java.util.HashSet<String>();
+                level.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, new net.minecraft.world.phys.AABB(-20, 150, -20, 0, 160, 0)).forEach(net.minecraft.world.entity.Entity::discard);
+                for (var star : dev.primordia.neoforge.voyage.Galaxies.galaxy(server).stars())
+                    for (var planet : dev.primordia.core.galaxy.StarPlanets.roll(star))
+                        for (var who : dev.primordia.core.wild.PlanetNatives.of(planet)) {
+                            if (seen.size() >= 8 || !seen.add(who.plan())) continue;
+                            int i = seen.size() - 1;
+                            var k = dev.primordia.neoforge.Primordia.CREATURE.get().create(level);
+                            k.setGenome(dev.primordia.neoforge.progress.WildSpawns.designForNative(planet, who));
+                            k.setNoAi(true);
+                            k.moveTo(-17 + i % 4 * 3.7, 151, -13 - i / 4 * 5, 40, 0);
+                            k.setYBodyRot(40);
+                            k.setYHeadRot(40);
+                            level.addFreshEntity(k);
+                        }
+                server.getPlayerList().getPlayer(uuid).teleportTo(level, -11.5, 151, -5, java.util.Set.of(), 180, 14);
+            });
+            case 600 -> shot(mc, "release-planet-creatures");
+            case 605 -> releaseNext(mc);
             default -> { }
         }
     }
@@ -1233,7 +1314,10 @@ public final class DevShots {
         if (t > 202 && t < 220) mc.player.turn(-7 / 0.15, 0);
         if (t == 206) mc.player.setXRot(35);
         if (t == 212) shot(mc, "fly-" + (part * 6 + 6) + "-dash-" + to);
-        if (part == 1 && t == 230) mc.stop();
+        if (part == 1 && t == 230) {
+            if (RELEASE) releaseNext(mc);
+            else mc.stop();
+        }
     }
 
     /** The way a player does it: the command, a click on the ship, the keys. What each step comes to goes in the log. */

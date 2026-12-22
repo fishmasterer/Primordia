@@ -1,0 +1,133 @@
+{
+    DataVersion: 1,
+    Atlas: {
+        6674061e-b70d-4e62-80fb-2347cc366a41: []
+    },
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [],
+    MetTowns: {
+        286a9596-6c15-49b1-8de1-b2e4705aa7a6: [],
+        2a0563a9-5168-4f46-b271-fb5bf954bd55: [],
+        349afa4e-29f2-4217-b92a-3451122f0a2f: [
+            "6d2f16fe-0d3f-4aee-bb90-dab86e7afe22",
+            "f632c0b3-10e1-44fb-bff7-ad29fff591d9",
+            "b2c67ab9-6780-4c17-9f63-bda6ddf77212",
+            "9a5ba6e4-d20d-4f93-a0a2-5305cacf5f8d",
+            "744a201c-f205-42b8-9f38-4de4ccd17732",
+            "ee07f4f0-e2d6-4424-bd36-0f5da5c02389",
+            "fddd3765-cbe8-4372-84b3-4bc428853e79",
+            "61013461-b586-462b-babb-18b95ae2d7bb"
+        ],
+        52790195-2b4f-4b35-afeb-45b93de462b4: [
+            "65ed303d-9473-48f0-a595-8f16622816c5",
+            "f0f06df5-930a-41be-bed9-1cb3e9e9a5f1"
+        ],
+        61013461-b586-462b-babb-18b95ae2d7bb: [
+            "6d2f16fe-0d3f-4aee-bb90-dab86e7afe22",
+            "f632c0b3-10e1-44fb-bff7-ad29fff591d9",
+            "b2c67ab9-6780-4c17-9f63-bda6ddf77212",
+            "9a5ba6e4-d20d-4f93-a0a2-5305cacf5f8d",
+            "349afa4e-29f2-4217-b92a-3451122f0a2f",
+            "744a201c-f205-42b8-9f38-4de4ccd17732",
+            "ee07f4f0-e2d6-4424-bd36-0f5da5c02389",
+            "fddd3765-cbe8-4372-84b3-4bc428853e79"
+        ],
+        65ed303d-9473-48f0-a595-8f16622816c5: [
+            "52790195-2b4f-4b35-afeb-45b93de462b4",
+            "f0f06df5-930a-41be-bed9-1cb3e9e9a5f1"
+        ],
+        6d2f16fe-0d3f-4aee-bb90-dab86e7afe22: [
+            "f632c0b3-10e1-44fb-bff7-ad29fff591d9",
+            "b2c67ab9-6780-4c17-9f63-bda6ddf77212",
+            "9a5ba6e4-d20d-4f93-a0a2-5305cacf5f8d",
+            "349afa4e-29f2-4217-b92a-3451122f0a2f",
+            "744a201c-f205-42b8-9f38-4de4ccd17732",
+            "ee07f4f0-e2d6-4424-bd36-0f5da5c02389",
+            "fddd3765-cbe8-4372-84b3-4bc428853e79",
+            "61013461-b586-462b-babb-18b95ae2d7bb"
+        ],
+        744a201c-f205-42b8-9f38-4de4ccd17732: [
+            "6d2f16fe-0d3f-4aee-bb90-dab86e7afe22",
+            "f632c0b3-10e1-44fb-bff7-ad29fff591d9",
+            "b2c67ab9-6780-4c17-9f63-bda6ddf77212",
+            "9a5ba6e4-d20d-4f93-a0a2-5305cacf5f8d",
+            "349afa4e-29f2-4217-b92a-3451122f0a2f",
+            "ee07f4f0-e2d6-4424-bd36-0f5da5c02389",
+            "fddd3765-cbe8-4372-84b3-4bc428853e79",
+            "61013461-b586-462b-babb-18b95ae2d7bb"
+        ],
+        883c5862-3a12-45bd-a3d2-ff312cacb118: [],
+        9a5ba6e4-d20d-4f93-a0a2-5305cacf5f8d: [
+            "6d2f16fe-0d3f-4aee-bb90-dab86e7afe22",
+            "f632c0b3-10e1-44fb-bff7-ad29fff591d9",
+            "b2c67ab9-6780-4c17-9f63-bda6ddf77212",
+            "349afa4e-29f2-4217-b92a-3451122f0a2f",
+            "744a201c-f205-42b8-9f38-4de4ccd17732",
+            "ee07f4f0-e2d6-4424-bd36-0f5da5c02389",
+            "fddd3765-cbe8-4372-84b3-4bc428853e79",
+            "61013461-b586-462b-babb-18b95ae2d7bb"
+        ],
+        b2c67ab9-6780-4c17-9f63-bda6ddf77212: [
+            "6d2f16fe-0d3f-4aee-bb90-dab86e7afe22",
+            "f632c0b3-10e1-44fb-bff7-ad29fff591d9",
+            "9a5ba6e4-d20d-4f93-a0a2-5305cacf5f8d",
+            "349afa4e-29f2-4217-b92a-3451122f0a2f",
+            "744a201c-f205-42b8-9f38-4de4ccd17732",
+            "ee07f4f0-e2d6-4424-bd36-0f5da5c02389",
+            "fddd3765-cbe8-4372-84b3-4bc428853e79",
+            "61013461-b586-462b-babb-18b95ae2d7bb"
+        ],
+        c4002093-873d-4e0c-9628-8a5b4531caa1: [],
+        cc53ccad-5199-400d-91be-4d2056de318f: [],
+        dfd72cac-2a6f-4db7-9e4d-2e4bb3ce251f: [],
+        ee07f4f0-e2d6-4424-bd36-0f5da5c02389: [
+            "6d2f16fe-0d3f-4aee-bb90-dab86e7afe22",
+            "f632c0b3-10e1-44fb-bff7-ad29fff591d9",
+            "b2c67ab9-6780-4c17-9f63-bda6ddf77212",
+            "9a5ba6e4-d20d-4f93-a0a2-5305cacf5f8d",
+            "349afa4e-29f2-4217-b92a-3451122f0a2f",
+            "744a201c-f205-42b8-9f38-4de4ccd17732",
+            "fddd3765-cbe8-4372-84b3-4bc428853e79",
+            "61013461-b586-462b-babb-18b95ae2d7bb"
+        ],
+        f0688023-2351-48d5-9042-1f464b7f8e3b: [],
+        f0f06df5-930a-41be-bed9-1cb3e9e9a5f1: [
+            "52790195-2b4f-4b35-afeb-45b93de462b4",
+            "65ed303d-9473-48f0-a595-8f16622816c5"
+        ],
+        f632c0b3-10e1-44fb-bff7-ad29fff591d9: [
+            "6d2f16fe-0d3f-4aee-bb90-dab86e7afe22",
+            "b2c67ab9-6780-4c17-9f63-bda6ddf77212",
+            "9a5ba6e4-d20d-4f93-a0a2-5305cacf5f8d",
+            "349afa4e-29f2-4217-b92a-3451122f0a2f",
+            "744a201c-f205-42b8-9f38-4de4ccd17732",
+            "ee07f4f0-e2d6-4424-bd36-0f5da5c02389",
+            "fddd3765-cbe8-4372-84b3-4bc428853e79",
+            "61013461-b586-462b-babb-18b95ae2d7bb"
+        ],
+        fddd3765-cbe8-4372-84b3-4bc428853e79: [
+            "6d2f16fe-0d3f-4aee-bb90-dab86e7afe22",
+            "f632c0b3-10e1-44fb-bff7-ad29fff591d9",
+            "b2c67ab9-6780-4c17-9f63-bda6ddf77212",
+            "9a5ba6e4-d20d-4f93-a0a2-5305cacf5f8d",
+            "349afa4e-29f2-4217-b92a-3451122f0a2f",
+            "744a201c-f205-42b8-9f38-4de4ccd17732",
+            "ee07f4f0-e2d6-4424-bd36-0f5da5c02389",
+            "61013461-b586-462b-babb-18b95ae2d7bb"
+        ]
+    },
+    MopUp: {},
+    Nodes: {},
+    Shown: {},
+    Standings: [],
+    Version: 1,
+    WantFilled: {
+        "496cca78-b875-e18b-c93a-78463bcdb480|minecraft:sand": 0L,
+        "71e9b366-5559-0f51-9c29-633899d85dbe|minecraft:sand": 0L,
+        "7f531cab-d4f8-7f90-4302-9109ff8116e9|minecraft:wheat": 0L,
+        "94ef5a4e-6c87-a5fb-ab76-8a8cf4c911b0|minecraft:sugar_cane": 0L,
+        "b827653c-0f16-d14f-0cad-925dd5cc4f94|minecraft:sand": 0L,
+        "b827653c-0f16-d14f-0cad-925dd5cc4f94|minecraft:wheat": 0L
+    }
+}
