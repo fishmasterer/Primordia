@@ -154,6 +154,8 @@ public class ShipEntity extends LivingEntity {
     @Nullable private UUID owner;
     private int generation;
     private final SimpleContainer bay = new SimpleContainer(54);
+    /** What each of the crew was last told the Tinter may paint. Memory only: a crew that comes back is told again. */
+    final java.util.Map<net.minecraft.world.entity.Entity, List<String>> toldTints = new java.util.HashMap<>();
 
     public ShipEntity(EntityType<? extends ShipEntity> type, Level level) {
         super(type, level);

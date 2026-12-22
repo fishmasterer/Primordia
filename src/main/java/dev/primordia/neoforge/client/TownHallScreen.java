@@ -20,7 +20,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * research asks; orders are given in the world, not here.
  */
 public class TownHallScreen extends Screen {
-    private static final Theme T = Theme.HALL;
+    private static final Theme T = Theme.CIV;
     private static final int W = 400, H = 226;
     /** Green and red dark enough to read on the camp's tan cards (Tidepool's are made for dark panels). */
     private static final int GOOD = 0xFF3E8E4E, BAD = 0xFFB03A3A;

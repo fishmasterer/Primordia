@@ -574,6 +574,11 @@ public final class ShipMesh {
                 raw(b, -0.5f, -0.5f, -3.5f, 0.5f, 1.5f, 2.5f, Mat.TRIM);
                 rawPair(b, 1, 0.5f, -3, 2, 1.5f, 2, Mat.GLASS);
             }
+            case TINTER -> {
+                raw(b, -1.5f, 1.5f, -2, 1.5f, 3.5f, 3, Mat.HULL);
+                raw(b, -3, 0, -3, 3, 1.5f, -2, Mat.TRIM);
+                rawPair(b, 1.5f, 1.5f, 0, 3, 3, 2, Mat.GLOW);
+            }
             default -> { }
         }
         return b;

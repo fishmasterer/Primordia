@@ -103,7 +103,8 @@ public final class LookCard {
             if (!c.givenName().isEmpty()) lines.add(Component.literal(c.speciesName()).withStyle(st -> st.withColor(Tidepool.SAND & 0xFFFFFF)));
             fightLines(c, known, lines);
             // Until the server answers, a kept creature that isn't yours says nothing rather than guess whose it is.
-            if (known != null || !c.isTame() || c.isOwnedBy(mc.player)) lines.add(whose(c, mc, known));
+            if (known != null || !c.isTame() || c.isOwnedBy(mc.player) || c.belonging() != dev.primordia.core.tribe.Belonging.NONE)
+                lines.add(whose(c, mc, known));
             if (known != null && !known.tribe().isEmpty()) lines.add(tribeLine(known));
             else if (known != null && known.rival().isEmpty() && !known.role().isEmpty()) lines.add(doing(roleName(known.role()), known));
             if (known != null && !known.talent().isEmpty()) talentLine(known.talent()).ifPresent(lines::add);
@@ -173,7 +174,12 @@ public final class LookCard {
             line = Component.translatable("primordia.look." + known.rival(), known.owner(),
                     Component.translatable("primordia.look.city_role." + (known.role().isEmpty() ? "citizen" : known.role())));
         } else if (known != null && !known.rival().isEmpty()) line = Component.translatable("primordia.look.rival." + known.rival());
-        else if (known != null && !known.tribe().isEmpty() && !(c.isTame() && c.isOwnedBy(mc.player))) line = Component.translatable("primordia.look.kin");
+        // Your own tribe's kin say so too, not "Your companion" (playtest, 22 Dec 2026: "own tribe kin don't have labels").
+        else if (known != null && !known.tribe().isEmpty()) line = Component.translatable(c.isTame() && c.isOwnedBy(mc.player) ? "primordia.look.kin_yours" : "primordia.look.kin");
+        // Before the server's answer, what every client knows: a rival's never reads "Wild", kin always read as kin.
+        else if (known == null && c.belonging() == dev.primordia.core.tribe.Belonging.RIVAL) line = Component.translatable("primordia.look.rival");
+        else if (known == null && c.belonging() == dev.primordia.core.tribe.Belonging.KIN)
+            line = Component.translatable(c.isTame() && c.isOwnedBy(mc.player) ? "primordia.look.kin_yours" : "primordia.look.kin");
         else if (c.isTame() && c.isOwnedBy(mc.player)) line = Component.translatable("primordia.look.yours");
         else if (c.isTame() && known != null && !known.owner().isEmpty()) line = Component.translatable("primordia.look.owned_by", known.owner());
         else line = Component.translatable(c.isTame() ? "primordia.look.tamed" : "primordia.look.wild");
@@ -261,6 +267,7 @@ public final class LookCard {
 
         static Style of(CreatureEntity c, Minecraft mc, @org.jetbrains.annotations.Nullable dev.primordia.neoforge.network.LookInfoPayload known) {
             if (known != null && (!known.tribe().isEmpty() || known.rival().startsWith("city_"))) return TRIBE;
+            if (known == null && c.belonging() != dev.primordia.core.tribe.Belonging.NONE) return TRIBE;
             if (c.isTame()) return c.isOwnedBy(mc.player) ? YOURS : OWNED;
             return c.rank() == dev.primordia.core.progress.StageGoals.Rank.NORMAL ? WILD : MIGHTY;
         }

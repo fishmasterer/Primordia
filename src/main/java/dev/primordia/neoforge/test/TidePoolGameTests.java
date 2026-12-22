@@ -489,9 +489,8 @@ public final class TidePoolGameTests {
         pool(helper);
         ServerPlayer a = spawnling(helper);
         ServerPlayer b = player(helper);
-        ItemStack charm = new ItemStack(Primordia.KINSHIP_CHARM.get());
-        charm.interactLivingEntity(a, b, net.minecraft.world.InteractionHand.MAIN_HAND);
-        charm.interactLivingEntity(b, a, net.minecraft.world.InteractionHand.MAIN_HAND);
+        dev.primordia.neoforge.team.Teams.offer(a, b);
+        dev.primordia.neoforge.team.Teams.offer(b, a);
         try {
             helper.assertTrue(dev.primordia.neoforge.team.Teams.allied(a, b), "Teamed");
             helper.assertTrue(TidePool.startInSea(b, helper.absolutePos(NEST)), "The friend hatches too");

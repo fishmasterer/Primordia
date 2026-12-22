@@ -14,6 +14,8 @@ public final class WaterAndAir {
     public static final double SWIM_REACH = 12;
     /** Its surge runs at swim speed, blocks per tick. */
     public static final double SURGE_SPEED = MoveRules.CHARGE_RUN_SPEED * CompanionRules.SWIM_MULTIPLIER;
+    /** Deeper in the water than this it rises as it surges, so it clears the step from the deep to the shallows, blocks. */
+    public static final double SURGE_DRAUGHT = 0.8;
     /** Its signature draws in everyone this near, by this much, or this much on steady legs or braced; blocks. */
     public static final double PULL_REACH = 8, PULL = 4, PULL_STEADY = 1;
 

@@ -19,7 +19,7 @@ import java.util.List;
  * on; the last line closes it. It can be heard again at the hearth.
  */
 public class KilnSceneScreen extends Screen {
-    private static final Theme T = Theme.DRAFT;
+    private static final Theme T = Theme.VOYAGE;
     private static final int W = 360, H = 200;
 
     private final List<String> lines = new ArrayList<>();

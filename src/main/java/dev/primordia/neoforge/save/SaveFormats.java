@@ -168,14 +168,20 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
-    /** World data {@code primordia_realms} (EmpireRealms): who holds which star, and each town's pacts, embassies, contacts and jobs. */
+    /**
+     * World data {@code primordia_realms} (EmpireRealms): who holds which star, and each town's pacts, embassies, contacts and jobs.
+     * v2 (clue hunts): a job may carry {@code Clues} (each {@code Clues.Clue#encode}) and {@code Hop}, and kinds
+     * {@code fetch} and {@code seek} are offered. Kinds are saved by id, never by place. Older jobs have neither field
+     * and load as they are, so the step changes nothing.
+     */
     public static final Migrations<CompoundTag> REALMS = Versioned.nbt("realms")
             .step(0, Versioned.introduced())
-            .step(1, SaveFormats::realmsMemories)
+            .step(1, tag -> tag)
+            .step(2, SaveFormats::realmsMemories)
             .build();
 
     /**
-     * v2 (standing that fades): what an empire remembers of a town becomes {@code Memories}, the memories its standing
+     * v3 (standing that fades): what an empire remembers of a town becomes {@code Memories}, the memories its standing
      * is made of. The old {@code Heard} list was only for show and the {@code Deeds} days only kept each kind to once a
      * day, so both go. A pair's meter is in the relations ledger, which this step can't reach: it becomes one slowly
      * fading memory the first time the pair is next asked for ({@code Standing.bond}).
@@ -215,6 +221,12 @@ public final class SaveFormats {
             .step(4, SaveFormats::voyageHangars)
             .step(5, SaveFormats::voyagePushes)
             .step(6, SaveFormats::voyageKiln)
+            .step(7, SaveFormats::voyageTints)
+            .build();
+
+    /** Chunk attachment {@code primordia:painted_biomes} (Tinting): the biomes a ship painted, by cells four blocks square. */
+    public static final Migrations<Dynamic<?>> PAINTED_BIOMES = Versioned.dynamic("painted_biomes")
+            .step(0, Versioned.introduced())
             .build();
 
     /** Chunk attachment {@code primordia:turned_ground} (TerraChunks): the ground a chunk had before its planet's level turned it. */
@@ -315,6 +327,16 @@ public final class SaveFormats {
     static CompoundTag voyagePushes(CompoundTag in) {
         for (net.minecraft.nbt.Tag t : in.getList("Climates", net.minecraft.nbt.Tag.TAG_COMPOUND))
             if (!((CompoundTag) t).contains("Pushes")) ((CompoundTag) t).put("Pushes", new net.minecraft.nbt.ListTag());
+        return in;
+    }
+
+    /** v8 (colouring): a planet's climate keeps the {@code Tint} its team chose: sky, water and strength, which is 0 for none; and the day they chose. */
+    static CompoundTag voyageTints(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Climates", net.minecraft.nbt.Tag.TAG_COMPOUND))
+            if (!((CompoundTag) t).contains("Tint")) {
+                ((CompoundTag) t).putIntArray("Tint", new int[]{210, 220, 0});
+                ((CompoundTag) t).putLong("TintDay", -1);
+            }
         return in;
     }
 

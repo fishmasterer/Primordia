@@ -35,6 +35,8 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue RELAXED_FIGHTS;
     public static final ModConfigSpec.BooleanValue SHIP_SCULPTING;
     public static final ModConfigSpec.BooleanValue SHIP_FAR_LAND;
+    public static final ModConfigSpec.BooleanValue CLUE_HUNTS;
+    public static final ModConfigSpec.BooleanValue CLUE_HELP;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -42,7 +44,7 @@ public final class PrimordiaConfig {
         TEAM_SHARED_DNA = b.comment("Split DNA a player earns evenly with their online teammates.")
                 .define("teamSharedDna", false);
         MAX_PACK = b.comment("Most befriended creatures that can follow one player (your evolution level allows 2 to 5).").defineInRange("maxPack", 5, 0, 12);
-        SCOREBOARD_TEAMS = b.comment("Use vanilla scoreboard teams (/team) instead of Primordia's own teams, formed with a Kinship Charm.",
+        SCOREBOARD_TEAMS = b.comment("Use vanilla scoreboard teams (/team) instead of Primordia's own teams, formed with a handshake.",
                 "Co-op revive, shared DNA, Nest access and pack defence then follow the scoreboard.").define("scoreboardTeams", false);
         MAX_TEAM_SIZE = b.comment("Most players on one Primordia team.").defineInRange("maxTeamSize", 8, 2, 64);
         DOWNED_SECONDS = b.comment("How long a downed player or pack creature waits for a revive. The clock stops while an ally",
@@ -96,6 +98,10 @@ public final class PrimordiaConfig {
         SHIP_LIFTS_VILLAGERS = b.comment("Let a ship's Lift beam pick up villagers.").define("shipLiftsVillagers", false);
         RELAXED_FIGHTS = b.comment("Relaxed fights: wild creatures wind up 25% longer before they strike, and Evade costs 30% less stamina.")
                 .define("relaxedFights", false);
+        CLUE_HUNTS = b.comment("Empires offer hunts found by clues: something they lost on a planet, or a ship adrift at a star.",
+                "Off: no new hunts are offered; hunts already open stay until they are handed in.").define("clueHunts", true);
+        CLUE_HELP = b.comment("The galaxy map dims the stars a hunt's clues rule out, from what your team has charted.",
+                "Off: only the clues' words, to work out yourself.").define("clueHelp", true);
         SPEC = b.build();
     }
 

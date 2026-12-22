@@ -116,6 +116,10 @@ public final class ClaimPosts {
         Optional<Town> led = Roles.townFor(p, dev.primordia.core.civ.TownRoles.Act.BUILD);
         if (led.isEmpty()) return refuse(p, describe(ClaimNodes.Refusal.NOT_LEADER, 0));
         Town town = led.get();
+        if (dev.primordia.neoforge.voyage.Planets.at(level).isPresent()) { // planets have colonies, not nodes
+            dev.primordia.neoforge.util.Notify.bar(p, dev.primordia.neoforge.util.Notify.Tone.DANGER, "civ.claim_posts.not_on_planet");
+            return Optional.empty();
+        }
         TownSavedData data = TownSavedData.get(p.server);
         int citizens = TownChests.citizens(p.server, town.id());
         long day = data.onlineDays(town.id());

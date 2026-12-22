@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.client;
 
 import dev.primordia.core.galaxy.Charting;
+import dev.primordia.core.galaxy.Clues;
 import dev.primordia.core.galaxy.DriveRange;
 import dev.primordia.core.galaxy.MapCamera;
 import dev.primordia.core.galaxy.Star;
@@ -49,7 +50,7 @@ import java.util.TreeMap;
  * checks each hop and jump again.
  */
 public class GalaxyMapScreen extends Screen {
-    private static final Theme T = Theme.DRAFT;
+    private static final Theme T = Theme.VOYAGE;
     /** The side panel: its size, and the room inside its edge. */
     private static final int SIDE_W = 150, SIDE_H = 212, EDGE = 11, LISTED = 4;
     private static final int GOLD = 0xFFF2C14E, INK = 0xFF12263E, DIM = 0xFF5F7FA2, GOOD = 0xFF8FE08A, WARN = 0xFFFF9A7A, TEAL = 0xFF7FE3D4;
@@ -141,6 +142,11 @@ public class GalaxyMapScreen extends Screen {
     /** When a hop was asked for that the server hasn't answered; 0 if none. */
     private long asked;
     private long drawnAt;
+    /** The town's hunts, whether the map may dim stars for them, the one picked (-1 for none) and the stars it dims. */
+    private final List<CompoundTag> hunts = new ArrayList<>();
+    private boolean clueHelp;
+    private int hunt = -1;
+    private java.util.Set<Integer> dimmed = java.util.Set.of();
     /** How far off the whole galaxy is in view. */
     private double whole = 400;
 
@@ -187,8 +193,28 @@ public class GalaxyMapScreen extends Screen {
             for (String id : all.getAllKeys()) holders.put(id, new Holder(id, all.getCompound(id).getString("Name"), all.getCompound(id).getInt("Colour"), all.getCompound(id).getBoolean("Core")));
         }
         borders();
+        hunts.clear();
+        CompoundTag h = chart.getCompound("Hunts");
+        clueHelp = h.getBoolean("Help");
+        for (Tag t : h.getList("List", Tag.TAG_COMPOUND)) hunts.add((CompoundTag) t);
+        if (hunt >= hunts.size()) hunt = -1;
+        dim();
         // The ship may orbit a star the team's map lost (a changed town): show it as a bare star rather than nothing.
         stars.computeIfAbsent(at, a -> new Dot(a, 0, 0, Star.Kind.YELLOW, "", "", "", -1, new int[0], "", 0));
+    }
+
+    /**
+     * Works out which stars the picked hunt's clues rule out, from what this map shows: a star's place is known once it
+     * is seen, its kind only once it is charted. Nothing else about the galaxy is on the client.
+     */
+    private void dim() {
+        if (hunt < 0 || !clueHelp) {
+            dimmed = java.util.Set.of();
+            return;
+        }
+        Map<Integer, Clues.Light> lights = new TreeMap<>();
+        for (Dot d : stars.values()) lights.put(d.address, new Clues.Light(d.address, d.x, d.y, d.charted() ? d.kind : null));
+        dimmed = Clues.dimmed(Jobs.read(hunts.get(hunt)).map(j -> j.clues()).orElse(List.of()), lights);
     }
 
     private void readScan(CompoundTag planets) {
@@ -539,6 +565,13 @@ public class GalaxyMapScreen extends Screen {
             addRenderableWidget(TidepoolButton.tide(Component.literal(label), b ->
                     PacketDistributor.sendToServer(new VoyagePayloads.EnvoyAct(held == null ? Jobs.TOWN : EmpireLand.STAR + at, "open", ""))).bounds(x, y - 48, w, Tidepool.BUTTON_H).theme(T).build());
         }
+        // The town's hunts: pick one to read its clues and see which stars they leave.
+        if (!showEmpires && !hunts.isEmpty())
+            addRenderableWidget(TidepoolButton.tide(Component.literal(hunt < 0 ? Tidepool.tr("voyage.chart.hunts", hunts.size()) : Tidepool.tr("voyage.chart.hunt", hunt + 1, hunts.size())), b -> {
+                hunt = hunt + 1 >= hunts.size() ? -1 : hunt + 1;
+                dim();
+                rebuildWidgets();
+            }).bounds(6, 6, 120, Tidepool.BUTTON_H).theme(T).build());
         // An empire that is calling is answered from here.
         if (!showEmpires && !ShipClient.callers().isEmpty()) {
             var c = ShipClient.callers().get(0);
@@ -692,6 +725,7 @@ public class GalaxyMapScreen extends Screen {
         T.panel(g, f);
         if (showEmpires) empires(g, f);
         else side(g, f);
+        if (!showEmpires && hunt >= 0) clues(g);
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
         List<String> tip = over == null || system ? List.of() : tip(over);
         if (!tip.isEmpty()) Tidepool.tooltip(g, font, tip, mouseX, mouseY, width, height);
@@ -773,7 +807,7 @@ public class GalaxyMapScreen extends Screen {
             // A dot when far; its true size once the camera is beside it.
             double r = Math.max(d.charted() ? 1.25 : 0.85, Math.min(real, 2.6 + (real - 2.6) * close));
             boolean inReach = from.distance(d) <= reach;
-            double bright = k * (d.charted() ? 1 : 0.8) * (inReach ? 1 : 0.6);
+            double bright = k * (d.charted() ? 1 : 0.8) * (inReach ? 1 : 0.6) * (dimmed.contains(d.address) ? 0.2 : 1);
             int c = colour(d.kind) & 0xFFFFFF;
             if (d.kind == Star.Kind.CENTRE) {
                 double beat = 1 + 0.08 * Math.sin(blink * 1.7) + 0.05 * Math.sin(blink * 4.1);
@@ -1048,6 +1082,21 @@ public class GalaxyMapScreen extends Screen {
         y += 14;
         if (system && world != null) world(g, x, y, w);
         else star(g, x, y, w);
+    }
+
+    /** The picked hunt's clues, under its button: who asked, then each clue. */
+    private void clues(GuiGraphics g) {
+        CompoundTag row = hunts.get(hunt);
+        int x = 6, y = 10 + Tidepool.BUTTON_H, w = 200;
+        List<String> lines = new ArrayList<>();
+        lines.add(Tidepool.tr("voyage.chart.hunt_for", Tidepool.tr("voyage.chart.hunt_kind." + row.getString("Kind")), row.getString("Giver")));
+        for (String c : ClueLines.of(row)) lines.add("· " + c);
+        if (!clueHelp) lines.add(Tidepool.tr("voyage.chart.hunt_no_help"));
+        int h = 6;
+        for (String l : lines) h += font.split(Component.literal(l), w - 8).size() * 10;
+        T.panel(g, new Tidepool.Rect(x, y, w, h));
+        int ly = y + 4;
+        for (int i = 0; i < lines.size(); i++) ly = wrap(g, lines.get(i), x + 4, ly, w - 8, i == 0 ? T.head() : T.text());
     }
 
     /** Text wrapped to the panel; returns the next line's y. */
