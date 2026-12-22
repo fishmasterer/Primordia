@@ -8,7 +8,6 @@ import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.client.ui.TidepoolButton;
 import dev.primordia.neoforge.client.ui.WorkPips;
-import dev.primordia.neoforge.job.Jobs;
 import dev.primordia.neoforge.network.CreatureMovePayload;
 import dev.primordia.neoforge.network.NestActionPayload;
 import dev.primordia.neoforge.network.OpenCreaturesPayload;
@@ -110,7 +109,7 @@ public class CreaturesScreen extends Screen {
     }
 
     private Map<String, NestRoles.Rating> ratings(Row r) {
-        return rated.computeIfAbsent(r.id(), id -> r.genome().map(Jobs::rate).orElse(Map.of()));
+        return rated.computeIfAbsent(r.id(), id -> r.ratings());
     }
 
     /** Pips under a stored creature: at the role sorted by, or else at what it does best. */

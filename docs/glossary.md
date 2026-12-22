@@ -72,6 +72,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Nest store | The Nest's own item slots on its Stores tab; the food store beside it is a gauge | inventory, warehouse |
 | Needs | A Nest's Food, Beds and Safety | mood, happiness |
 | Thriving | A Nest whose three needs were all met at dawn: its residents work a quarter faster that day | bonus, buff |
+| Lead | A place a Nest's Scout tells you of at dawn; go there to follow it | quest, mission |
+| Seasoned | A creature with ten fed days in one Nest role: one more work pip there, for good | veteran (a tribe's word), mastery |
 | Work pips | One to three marks for how good a body is at a role | stars, skill level |
 | Auto | Nest residents without a pinned role share out what the Nest lacks | |
 | Nest level | 1 to 5, bought at the Nest (Grow Nest) with DNA and vanilla materials; sets how many live there and how far they roam. Each evolution level unlocks one | tier, upgrade |

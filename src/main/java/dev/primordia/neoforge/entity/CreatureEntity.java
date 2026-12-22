@@ -1000,7 +1000,7 @@ public class CreatureEntity extends TamableAnimal {
                 new CreatureRecord.Combat(entityData.get(RANK), alphaPart, isDowned() ? downedTicks : 0, java.util.List.copyOf(guarding)),
                 new CreatureRecord.Wild(wildMark == null ? Optional.empty() : Optional.of(wildMark.save()), java.util.List.copyOf(impressedBy),
                         Optional.ofNullable(homeNest).map(BlockPos::asLong), false, isTame() ? java.util.Map.of() : java.util.Map.copyOf(memory)),
-                bondRec, workRec, new CreatureRecord.NestLife(work.role(), work.pin()));
+                bondRec, workRec, new CreatureRecord.NestLife(work.role(), work.pin(), work.days()));
     }
 
     /** Loads a saved record into this creature, in the order the fields depend on each other. Synced data is set from it. */
@@ -1033,6 +1033,7 @@ public class CreatureEntity extends TamableAnimal {
                 w.map(CreatureRecord.Work::carried).orElse(java.util.List.of()));
         work.setRole(r.nest().role());
         work.setPin(r.nest().pin());
+        work.setDays(r.nest().days());
         if (combatRec.downedTicks() > 0) {
             downedTicks = combatRec.downedTicks();
             entityData.set(DOWNED, true);

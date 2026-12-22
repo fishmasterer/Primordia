@@ -115,6 +115,12 @@ tasks.register('nestNeedsTests', JavaExec) {
     mainClass = 'dev.primordia.core.NestNeedsTests'
 }
 tasks.named('check') { dependsOn 'nestNeedsTests' }
+tasks.register('nestServiceTests', JavaExec) {
+    group = 'verification'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.NestServiceTests'
+}
+tasks.named('check') { dependsOn 'nestServiceTests' }
 tasks.register('foundationSystemsTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of the shared systems: tick cadence, stuck ladder, eased HUD values.'

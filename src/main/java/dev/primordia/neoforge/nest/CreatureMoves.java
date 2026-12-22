@@ -87,7 +87,7 @@ public final class CreatureMoves {
         } else if (owner) {
             nest.residents().forEach((id, kept) -> {
                 if (level.getEntity(id) instanceof CreatureEntity c && c.isAlive()) rows.add(row(OpenCreaturesPayload.NEST, c).role(kept.working()));
-                else rows.add(new Row(OpenCreaturesPayload.NEST, id, kept.name(), kept.body(), 1, false, kept.working()));
+                else rows.add(new Row(OpenCreaturesPayload.NEST, id, kept.name(), kept.body(), 1, false, kept.working()).service(kept.days()));
             });
         }
         return rows;
@@ -112,7 +112,7 @@ public final class CreatureMoves {
     }
 
     private static Row row(int place, CreatureEntity c) {
-        return new Row(place, c.getUUID(), c.getName().getString(), c.genome(), c.getHealth() / Math.max(1, c.getMaxHealth()), true);
+        return new Row(place, c.getUUID(), c.getName().getString(), c.genome(), c.getHealth() / Math.max(1, c.getMaxHealth()), true).service(c.work.days());
     }
 
     private static Row row(CompoundTag t) {
@@ -120,7 +120,7 @@ public final class CreatureMoves {
         var genome = summary.genome().flatMap(g -> GenomeCodecs.GENOME.parse(NbtOps.INSTANCE, g).result());
         String name = t.getString(CreatureEntity.TAG_GIVEN_NAME);
         if (name.isEmpty()) name = genome.map(dev.primordia.core.genome.Genome::name).orElse("?");
-        return new Row(OpenCreaturesPayload.STORAGE, t.getUUID("UUID"), name, genome, -1, true); // stored: health not shown
+        return new Row(OpenCreaturesPayload.STORAGE, t.getUUID("UUID"), name, genome, -1, true).service(summary.nestDays()); // stored: health not shown
     }
 
     /** A move from the Creatures tab. Refusals are told on the action bar; the tab is sent again either way. */

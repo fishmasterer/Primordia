@@ -75,6 +75,8 @@ public final class NestGoals {
         goals.addGoal(WORK_PRIORITY, new HuntGoal(c));
         goals.addGoal(WORK_PRIORITY, new HaulGoal(c));
         goals.addGoal(WORK_PRIORITY, new PatrolGoal(c));
+        goals.addGoal(WORK_PRIORITY, new ScoutGoal(c));
+        goals.addGoal(WORK_PRIORITY, new HealGoal(c));
         goals.addGoal(DAY_PRIORITY, new FetchGoal(c)); // beats a Builder's wait on wood or stone
     }
 
@@ -89,7 +91,7 @@ public final class NestGoals {
     }
 
     static double skill(CreatureEntity c, String role) {
-        return c.genome().map(g -> Jobs.rate(g).get(role)).map(r -> r.skill()).orElse(1.0) * NestCare.speed(c);
+        return c.genome().map(g -> NestJobs.ratings(c.genome(), c.work.days()).get(role)).map(r -> r.skill()).orElse(1.0) * NestCare.speed(c);
     }
 
     /** Ticks one piece of work takes: by skill, in the day's shorter hours. */
@@ -537,6 +539,110 @@ public final class NestGoals {
                 to = level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, edge);
             }
             walkTo(c, to, 0.9);
+        }
+    }
+
+    // ---- scout ---------------------------------------------------------------------------------------------------
+
+    /** A Scout walks the edge of the ground and a little past it. What it sees is worked out by {@link NestScouts}. */
+    static final class ScoutGoal extends RoleGoal {
+        private BlockPos to;
+
+        ScoutGoal(CreatureEntity c) { super(c, JobCatalogue.SCOUT); }
+
+        @Override
+        public boolean canUse() { return !slow() && NestJobs.does(c, role); }
+
+        @Override
+        public boolean canContinueToUse() { return NestJobs.does(c, role); }
+
+        @Override
+        public void tick() {
+            NestBlockEntity nest = NestJobs.nestOf(c).orElse(null);
+            if (nest == null) return;
+            working(c, Tasks.SCOUT);
+            if (to == null || dist(c, to) < 3 || walk.stuck(dist(c, to))) {
+                walk.reset();
+                double a = c.getRandom().nextDouble() * Math.PI * 2, r = nest.radius() * (0.8 + c.getRandom().nextDouble() * 0.4);
+                BlockPos edge = nest.getBlockPos().offset((int) Math.round(Math.cos(a) * r), 0, (int) Math.round(Math.sin(a) * r));
+                if (!level().isLoaded(edge)) return;
+                to = level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, edge);
+            }
+            walkTo(c, to, 1.0);
+        }
+    }
+
+    // ---- healer --------------------------------------------------------------------------------------------------
+
+    /** A Healer goes to the owner's downed and hurt creatures in the ground, and with nobody hurt sits by an egg there. */
+    static final class HealGoal extends RoleGoal {
+        /** Ticks of care that mend {@link #MENDS} health, and that get a downed creature up, for a healer of skill 1. */
+        private static final int CARE = 60, RAISE = 160;
+        private static final float MENDS = 3, UP_AT = 0.3f;
+        private CreatureEntity patient;
+        private BlockPos egg;
+        private int care;
+
+        HealGoal(CreatureEntity c) { super(c, JobCatalogue.HEALER); }
+
+        private boolean needs(CreatureEntity o, NestBlockEntity nest) {
+            return o != c && o.isAlive() && o.isTame() && nest.owner() != null && nest.owner().equals(o.getOwnerUUID())
+                    && (o.isDowned() || o.getHealth() < o.getMaxHealth()) && NestJobs.inGround(nest, o.blockPosition(), 0);
+        }
+
+        private boolean find() {
+            NestBlockEntity nest = NestJobs.nestOf(c).orElse(null);
+            if (nest == null) return false;
+            CreatureEntity next = level().getEntitiesOfClass(CreatureEntity.class, new AABB(nest.getBlockPos()).inflate(nest.radius(), 16, nest.radius()),
+                    o -> needs(o, nest) && !avoided(o.blockPosition())).stream()
+                    .min(Comparator.<CreatureEntity>comparingInt(o -> o.isDowned() ? 0 : 1).thenComparingDouble(o -> o.getHealth() / o.getMaxHealth())).orElse(null);
+            if (next != patient) care = 0;
+            patient = next;
+            egg = patient != null ? null : NestJobs.ground(level(), nest).eggs().stream()
+                    .filter(p -> level().getBlockState(p).is(dev.primordia.neoforge.Primordia.CREATURE_EGG.get())).findFirst().orElse(null);
+            return patient != null || egg != null;
+        }
+
+        @Override
+        public boolean canUse() {
+            if (slow() || !NestJobs.does(c, role)) return false;
+            if (find()) return true;
+            blocked(c, Tasks.HEAL, Reason.NOBODY_HURT);
+            return false;
+        }
+
+        @Override
+        public boolean canContinueToUse() { return NestJobs.does(c, role) && (patient != null || egg != null); }
+
+        @Override
+        public void tick() {
+            NestBlockEntity nest = NestJobs.nestOf(c).orElse(null);
+            if (nest == null || (patient == null ? c.tickCount % 20 == 0 : !needs(patient, nest)) && !find()) return;
+            working(c, patient != null ? Tasks.HEAL : Tasks.WARM);
+            BlockPos at = patient != null ? patient.blockPosition() : egg;
+            double left = patient != null ? c.distanceTo(patient) : dist(c, egg);
+            if (left > TribeWorkRules.reach(2, (c.getBbWidth() + (patient != null ? patient.getBbWidth() : 1)) / 2)) {
+                c.setActivity(Activity.NONE);
+                if (walk.stuck(left)) {
+                    giveUp(at);
+                    patient = null;
+                    egg = null;
+                } else walkTo(c, at, 1.1);
+                return;
+            }
+            walk.reset();
+            c.getNavigation().stop();
+            c.getLookControl().setLookAt(Vec3.atCenterOf(at));
+            if (patient == null) {
+                c.setActivity(Activity.REST);
+                return;
+            }
+            c.setActivity(Activity.WORK);
+            if (++care < ticks(c, role, patient.isDowned() ? RAISE : CARE)) return;
+            care = 0;
+            if (patient.isDowned()) patient.getUp(UP_AT);
+            else patient.heal(MENDS);
+            level().sendParticles(net.minecraft.core.particles.ParticleTypes.HEART, patient.getX(), patient.getEyeY(), patient.getZ(), 2, 0.3, 0.2, 0.3, 0);
         }
     }
 
