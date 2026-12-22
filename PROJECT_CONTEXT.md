@@ -70,7 +70,7 @@ recap card at each stage change.
 - Evade (`core/companion/EvadeRules`, `neoforge/form/Evade`, `client/EvadeClient`): one key (Left Alt; left bumper on
   foot). Down starts a brace at once, up within 4 ticks turns it into a sidestep, and a hit within 6 ticks of the start
   (plus up to 4 for ping and the client setting `timingHelp`) is parried. A sidestep lets anyone's hits through; brace
-  and parry are for `CreatureEntity` hits only and use `Shape.blockable`. All of it, Dash and Blink included, costs
+  and parry use `Shape.blockable`; other mobs' blows and arrows can be braced as light hits, not parried. All of it, Dash and Blink included, costs
   stamina, which isn't saved. What a body's parts change is read from their JSON by `EvadeRules.Build`: its guard, moves,
   abilities and family, so a new part needs no code. `relaxedFights` also takes 30% off the cost.
 - Rig space: +z forward, +y up, +x the creature's right; the renderer mirrors x.

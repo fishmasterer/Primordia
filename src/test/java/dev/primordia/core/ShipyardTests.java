@@ -748,24 +748,43 @@ public final class ShipyardTests {
                 && ShipRules.routeLots(ShipStats.of(DART.with(ShipPart.CABIN))) == 0);
     }
 
-    /** Plots are numbered one way, far apart, and each has a whole shell in one chunk with a door someone can stand by. */
+    /** Plots are numbered one way and far apart, and the rooms of every ship are whole: nothing leaks and all can be walked to. */
     static void rooms() {
         Set<Rooms.Corner> seen = new HashSet<>();
         for (int plot : new int[]{1, 2, 999, 1000, 1001, 2500, 1_000_000}) {
             Rooms.Corner c = Rooms.corner(plot);
             check("plot " + plot + " is its own", seen.add(c));
-            check("plot " + plot + " is one chunk", c.x() >> 4 == c.x() + Rooms.WIDE - 1 >> 4 && c.z() >> 4 == c.z() + Rooms.LONG - 1 >> 4);
-            for (int d : new int[]{0, 5, -400, 400}) check("near plot " + plot + " is plot " + plot, Rooms.plotAt(c.x() + d, c.z() - d) == plot);
-            double[] at = Rooms.entry(plot);
-            int x = (int) Math.floor(at[0]), y = (int) Math.floor(at[1]), z = (int) Math.floor(at[2]);
-            check("you stand on the floor by the door of plot " + plot, Rooms.pieceAt(x, y, z) == Rooms.Piece.FREE && Rooms.pieceAt(x, y + 1, z) == Rooms.Piece.FREE
-                    && Rooms.pieceAt(x, y - 1, z) == Rooms.Piece.WALL && Rooms.pieceAt(x, y, z - 1) == Rooms.Piece.DOOR);
+            for (int d : new int[]{0, Rooms.LONG, -400, 400}) check("near plot " + plot + " is plot " + plot, Rooms.plotAt(c.x() + d, c.z() - d) == plot);
         }
         check("nowhere is no plot", Rooms.plotAt(-600, 0) == 0 && Rooms.plotAt(0, -600) == 0 && Rooms.plotAt(1000 * Rooms.APART, 0) == 0);
-        for (int x = 0; x < Rooms.WIDE; x++) for (int y = 0; y < Rooms.HIGH; y++) for (int z = 0; z < Rooms.LONG; z++) {
-            boolean edge = x == 0 || y == 0 || z == 0 || x == Rooms.WIDE - 1 || y == Rooms.HIGH - 1 || z == Rooms.LONG - 1;
-            check("the shell has no holes", edge == (Rooms.piece(x, y, z) != Rooms.Piece.FREE));
+        List<ShipLayout> ships = new java.util.ArrayList<>();
+        for (Hull h : Hull.values()) ships.add(ShipLayout.starter(h));
+        for (String m : dev.primordia.core.voyage.ship.Makers.ids()) for (int seed = 0; seed < 8; seed++)
+            if (dev.primordia.core.voyage.ship.Makers.get(m).orElseThrow().sold()) ships.addAll(dev.primordia.core.voyage.ship.Yards.offers(seed, "e" + seed, m, 0x336699));
+        for (ShipLayout s : ships) {
+            Rooms.Shell r = Rooms.of(s);
+            if (Boolean.getBoolean("rooms")) System.out.println(s.name() + " " + r.rooms() + " rooms of " + s.modules().size() + " " + s.encode());
+            check(s.name() + ": the same ship has the same inside", r.equals(Rooms.of(ShipLayout.decode(s.encode()).orElseThrow())));
+            check(s.name() + ": it has rooms", !r.none() && r.rooms() >= 1);
+            Rooms.Entry e = r.entry();
+            // Walk, climb and jump from the door: every free place is reached, and nothing free touches the outside.
+            java.util.Deque<Rooms.Spot> next = new java.util.ArrayDeque<>();
+            Set<Rooms.Spot> been = new HashSet<>();
+            next.add(new Rooms.Spot((int) Math.floor(e.x()), (int) e.y(), (int) Math.floor(e.z())));
+            boolean leak = false;
+            while (!next.isEmpty()) {
+                Rooms.Spot at = next.poll();
+                Rooms.Piece piece = r.pieces().get(at);
+                if (piece == null) leak = true;
+                if (piece != Rooms.Piece.FREE && piece != Rooms.Piece.LADDER || !been.add(at)) continue;
+                for (dev.primordia.core.voyage.ship.Side side : dev.primordia.core.voyage.ship.Side.values()) next.add(new Rooms.Spot(at.x() + side.x, at.y() + side.y, at.z() + side.z));
+            }
+            check(s.name() + ": the shell has no holes", !leak);
+            check(s.name() + ": every room is reached", been.size() == r.pieces().values().stream().filter(p -> p == Rooms.Piece.FREE || p == Rooms.Piece.LADDER).count());
+            check(s.name() + ": it fits its plot", r.pieces().keySet().stream().allMatch(p -> p.x() >= 0 && p.y() >= 0 && p.z() >= 0 && p.x() < Rooms.WIDE && p.y() < Rooms.HIGH && p.z() < Rooms.LONG));
+            for (Rooms.Piece p : new Rooms.Piece[]{Rooms.Piece.DOOR, Rooms.Piece.DISPLAY}) check(s.name() + ": has a " + p, r.pieces().containsValue(p));
         }
+        check("no door, no inside", Rooms.of(ShipLayout.empty("x")).none());
         ShipLayout dart = ShipLayout.starter(Hull.DART);
         var door = dart.of(ModuleKind.BAY_DOOR).get(0);
         float[] o = dev.primordia.core.voyage.ShipMesh.model(dart).origin();

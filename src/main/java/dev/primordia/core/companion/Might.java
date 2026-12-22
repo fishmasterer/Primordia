@@ -47,7 +47,9 @@ public final class Might {
 
     /** What fighting abilities add to the damage a body deals, beyond its attack. */
     private static final Map<String, Double> STRIKES = Map.of(Abilities.BITE, 0.10, Abilities.POUNCE, 0.10, Abilities.TAIL_SWIPE, 0.08,
-            Abilities.SPIT_GLAND, 0.10, Abilities.SPRINT, 0.05, Abilities.THORNS, 0.05, Abilities.SOUL_HOWL, 0.08);
+            Abilities.SPRINT, 0.05, Abilities.THORNS, 0.05, Abilities.SOUL_HOWL, 0.08);
+    /** A shot is fired instead of a bite or two, but it also lands on what a bite can't reach. */
+    private static final double SHOOTS = 0.10;
     /** And to what it can take: a fight it can slow or leave costs it less. */
     private static final Map<String, Double> GUARDS = Map.of(Abilities.INTIMIDATE, 0.08, Abilities.GLIDE, 0.05, Abilities.BLINK, 0.10);
 
@@ -58,7 +60,7 @@ public final class Might {
 
     /** Damage a second. */
     public static double striking(double attack, double hitsPerSecond, double speed, Collection<String> abilities) {
-        return attack * hitsPerSecond * (1 + sum(STRIKES, abilities)) * Math.pow(Math.max(0.05, speed) / Stats.BASE.speed(), SPEED_WEIGHT);
+        return attack * hitsPerSecond * (1 + sum(STRIKES, abilities) + (Shot.isRanged(abilities) ? SHOOTS : 0)) * Math.pow(Math.max(0.05, speed) / Stats.BASE.speed(), SPEED_WEIGHT);
     }
 
     private static double sum(Map<String, Double> worth, Collection<String> abilities) {
@@ -89,7 +91,7 @@ public final class Might {
 
     /** One word for how a body fights, by {@code primordia.look.fights.<id>}. */
     public enum Word {
-        BRUISER, STRIKER, RUNNER, FLIER, SWIMMER;
+        BRUISER, STRIKER, RUNNER, FLIER, SWIMMER, SHOOTER;
 
         public String id() { return name().toLowerCase(java.util.Locale.ROOT); }
     }
@@ -100,6 +102,7 @@ public final class Might {
     public static Word word(CreatureProfile body) {
         Stats s = body.stats();
         Set<String> a = body.abilities();
+        if (Shot.isRanged(a)) return Word.SHOOTER;
         if (a.contains(Abilities.GLIDE)) return Word.FLIER;
         if (a.contains(Abilities.SWIM)) return Word.SWIMMER;
         if (s.speed() >= RUNS) return Word.RUNNER;

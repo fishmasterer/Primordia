@@ -456,6 +456,39 @@ public final class DefenceGameTests {
         });
     }
 
+    /** Other mobs' blows and arrows are light hits to a brace; they are never parried, and explosions go through. */
+    @GameTest(template = "floor", batch = "evade", timeoutTicks = 200)
+    public static void aBraceStopsOtherMobsToo(GameTestHelper helper) {
+        ServerPlayer p = defender(helper);
+        CreatureEntity c = attacker(helper, p, 2);
+        var husk = helper.spawn(EntityType.HUSK, new BlockPos(3, 1, 5));
+        husk.setNoAi(true);
+        var arrow = new net.minecraft.world.entity.projectile.Arrow(EntityType.ARROW, helper.getLevel());
+        arrow.setPos(p.position().add(0, 1, 1));
+        after(helper, SETTLED, () -> {
+            resize(p, c, 1);
+            var src = p.damageSources();
+            Evade.resetForTest(p);
+            Evade.hold(p);
+            double full = Evade.stamina(p);
+            near(helper, lost(p, src.mobAttack(husk)), 0, "A husk's blow");
+            near(helper, full - Evade.stamina(p), EvadeRules.BRACE_LIGHT, "What it costs, with no parry");
+            near(helper, lost(p, src.arrow(arrow, husk)), 0, "An arrow");
+            near(helper, full - Evade.stamina(p), 2 * EvadeRules.BRACE_LIGHT, "What both cost");
+            helper.assertTrue(lost(p, src.explosion(husk, husk)) > 0, "An explosion goes through");
+            p.setYRot(180);
+            helper.assertTrue(lost(p, src.mobAttack(husk)) > 0, "A blow from behind goes through");
+            helper.succeed();
+        });
+    }
+
+    private static double lost(ServerPlayer p, net.minecraft.world.damagesource.DamageSource source) {
+        p.setHealth(p.getMaxHealth());
+        p.invulnerableTime = 0;
+        p.hurt(source, 3);
+        return p.getMaxHealth() - p.getHealth();
+    }
+
     @GameTest(template = "floor", batch = "evade", timeoutTicks = 200)
     public static void sturdyLegsAreNotPushedAndBracingIsSlow(GameTestHelper helper) {
         ServerPlayer p = defender(helper);

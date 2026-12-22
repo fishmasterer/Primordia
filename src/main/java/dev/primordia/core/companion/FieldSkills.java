@@ -23,9 +23,9 @@ public final class FieldSkills {
     public static final double REACH = 16;
 
     // ---- healer ------------------------------------------------------------------------------------------------
-    /** Health one pulse mends, how often it comes, how near the hurt one must be, and how long after a fight it waits. */
+    /** Health one pulse mends, how often it comes, how near the hurt one must be, and how long that one must have gone without a blow. */
     public static final float MENDS = 1;
-    public static final int MEND_TICKS = 80, MEND_TICKS_STRONG = 60, CALM_TICKS = 160;
+    public static final int MEND_TICKS = 80, MEND_TICKS_STRONG = 60, REST_TICKS = 80;
     public static final double MEND_REACH = 8;
 
     // ---- guard -------------------------------------------------------------------------------------------------
@@ -83,11 +83,19 @@ public final class FieldSkills {
     }
 
     /**
-     * Whether a pack's one healing pulse comes now: nobody in it took or dealt damage for {@link #CALM_TICKS}, and the
-     * last pulse is long enough ago. One pulse a pack, however many Healers walk with it.
+     * Whether a pack's one healing pulse may come now: the last one is long enough ago. One pulse a pack, however many
+     * Healers walk with it.
      */
-    public static boolean mends(long now, long lastFight, long lastPulse, boolean strong) {
-        return now - lastFight >= CALM_TICKS && now - lastPulse >= (strong ? MEND_TICKS_STRONG : MEND_TICKS);
+    public static boolean mends(long now, long lastPulse, boolean strong) {
+        return now - lastPulse >= (strong ? MEND_TICKS_STRONG : MEND_TICKS);
+    }
+
+    /**
+     * Whether a hurt one may be mended, also while the rest still fight: it has fallen back from the fight, and nothing
+     * has touched it for {@link #REST_TICKS}. Each is counted by itself, so stepping out of a fight is worth it.
+     */
+    public static boolean rested(long now, long lastBlow, boolean fighting) {
+        return !fighting && now - lastBlow >= REST_TICKS;
     }
 
     public static double hunterDamage(boolean strong) { return strong ? MARKED_STRONG : MARKED; }

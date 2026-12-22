@@ -164,6 +164,10 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> CreaturesScreen.open(msg));
     }
 
+    public static void curlUp(dev.primordia.neoforge.network.CurlUpPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ClientForms.curl(msg.player(), msg.ticks()));
+    }
+
     public static void openNests(dev.primordia.neoforge.network.OpenNestsPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> NestsScreen.open(msg));
     }

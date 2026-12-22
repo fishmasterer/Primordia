@@ -51,7 +51,7 @@ public final class ActiveAbilities {
         effect(ActiveAbility.LUNGE.effect, ActiveAbilities::lunge);
         effect(ActiveAbility.ROAR.effect, (p, now) -> roar(p));
         effect(ActiveAbility.DASH.effect, (p, now) -> Evade.dash(p));
-        effect(ActiveAbility.SPIT.effect, (p, now) -> spit(p));
+        effect(ActiveAbility.SPIT.effect, PlayerShots::wind);
     }
 
     /** Adds a coded effect that ability files can name. Call during mod construction, before data loads. */
@@ -73,8 +73,9 @@ public final class ActiveAbilities {
 
     /** Returns true if the ability fired. */
     public static boolean use(ServerPlayer p, int slot) {
-        if (slot == PlayerHeavy.SLOT) return PlayerHeavy.use(p); // the Heavy key (plan C3)
-        var ability = ActiveAbility.slot(slot).orElse(null);
+        if (slot == PlayerHeavy.SLOT) return !PlayerShots.busy(p) && PlayerHeavy.use(p); // the Heavy key (plan C3)
+        if (PlayerShots.busy(p)) return false; // a shot being wound up commits you
+        var ability = ActiveAbility.slot(slot, Forms.abilities(p)).orElse(null);
         if (ability == null || !dev.primordia.neoforge.stage.Stages.allows(p, dev.primordia.core.stage.StageRules.Feature.ACTIVE_ABILITIES) || Forms.isDowned(p) || p.isSpectator()) return false;
         if (!ability.availableWith(Forms.abilities(p))) {
             p.displayClientMessage(Notify.text("form.active_abilities.needs_part_with", ability.displayName, ability.requires.substring(ability.requires.indexOf(':') + 1)), true);
@@ -111,14 +112,14 @@ public final class ActiveAbilities {
     static double power(ServerPlayer p, String effect) {
         for (ActiveAbility a : dev.primordia.core.companion.Abilities.active())
             if (a.effect.equals(effect) && a.availableWith(Forms.abilities(p)))
-                return dev.primordia.core.part.PartTiers.power(level(p, a));
+                return dev.primordia.core.part.PartTiers.power(level(p, a.on(Forms.abilities(p))));
         return 1;
     }
 
     /** Ticks left on an ability for a player (test hook and HUD sync). */
     public static int cooldownLeft(ServerPlayer p, ActiveAbility a) {
         Map<String, Long> used = lastUsed.get().get(p.getUUID());
-        a = a.live();
+        a = a.live().on(Forms.abilities(p));
         return used == null ? 0 : a.cooldownLeft(used.getOrDefault(a.id, -100000L), p.level().getGameTime());
     }
 
@@ -242,15 +243,6 @@ public final class ActiveAbilities {
 
     // Dash and Blink are the body's sidestep on a key of their own (Evade): they cost stamina and don't recharge.
 
-    // ---- Spit ----------------------------------------------------------------------------------------------
-
-    private static void spit(ServerPlayer p) {
-        float damage = (float) (CombatRules.spitDamage(p.getAttributeValue(Attributes.ATTACK_DAMAGE)) * power(p, ActiveAbility.SPIT.effect));
-        SpitGlob.launch(p, damage, CombatRules.spitSpeed(p.getScale()));
-        p.level().playSound(null, p.getX(), p.getEyeY(), p.getZ(), PrimordiaSounds.SPIT.get(), SoundSource.PLAYERS, 1.0f,
-                (float) (1.3 - 0.4 * CombatRules.normalised(p.getScale())));
-    }
-
     // ---- events --------------------------------------------------------------------------------------------
 
     private static void tick(PlayerTickEvent.Post e) {
@@ -276,5 +268,6 @@ public final class ActiveAbilities {
     public static void resetForTest(ServerPlayer p) {
         lastUsed.get().remove(p.getUUID());
         lunging.get().remove(p.getUUID());
+        PlayerShots.resetForTest(p);
     }
 }

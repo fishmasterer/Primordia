@@ -1,0 +1,25 @@
+{
+ "model": "primordia:parts/acid_sac",
+ "slot": "detail",
+ "family": "gland",
+ "socket": "surface",
+ "complexity": 10,
+ "cost": 75,
+ "tiers": 3,
+ "reach": 0.45,
+ "stats": {
+  "attack": 1,
+  "perception": 1
+ },
+ "abilities": [
+  "primordia:acid_gland"
+ ],
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "c:is_floral"
+ },
+ "display": {
+  "type": "primordia:flare",
+  "power": 2
+ }
+}

@@ -29,7 +29,7 @@ final class AllyMoves {
     Signature signature() { return SignatureMoves.of(c.fight()); }
 
     /** Charged and waiting for a target in range. */
-    boolean ready() { return c.level().getGameTime() >= readyAt; }
+    boolean ready() { return signature().isShot() ? c.moves().shotReady() : c.level().getGameTime() >= readyAt; }
 
     boolean followUpReady(long now) { return now >= followUpAt; }
 
@@ -41,6 +41,7 @@ final class AllyMoves {
         LivingEntity t = c.getTarget();
         if (t == null || !t.isAlive() || !c.canAttack(t)) return;
         Signature s = signature();
+        if (s.isShot()) return; // CreatureMoves looses it, on the shot's own recharge
         if (!SignatureMoves.inRange(s, c.distanceTo(t), c.getBbWidth() / 2, t.getBbWidth() / 2)
                 || !c.getSensing().hasLineOfSight(t)) return;
         readyAt = c.level().getGameTime() + dev.primordia.core.companion.BondPerks.signatureCooldown(c.bond.tier());
@@ -70,7 +71,7 @@ final class AllyMoves {
                 dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.ROAR);
                 standGuard(t);
             }
-            case SPIT -> { if (live) c.moves().spit(t); }
+            case SPIT, QUILL_FAN, ACID_LOB -> {}
             case ROAR -> {
                 c.moves().roar();
                 if (live && t instanceof CreatureEntity big)

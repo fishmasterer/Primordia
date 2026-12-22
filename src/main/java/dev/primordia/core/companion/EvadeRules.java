@@ -270,6 +270,12 @@ public final class EvadeRules {
         return relaxed ? cost * RELAXED_COST : cost;
     }
 
+    /** As below, for one of the {@code pieces} a move lands as (a fan's quills): each costs, or gives back, its part of the whole. */
+    public static Outcome meet(Kind k, boolean big, boolean parry, Build b, double stamina, boolean relaxed, int pieces) {
+        Outcome whole = meet(k, big, parry, b, stamina * pieces, relaxed);
+        return new Outcome(whole.result(), whole.cost() / pieces);
+    }
+
     /**
      * What a hold does to a hit from a side it covers.
      *

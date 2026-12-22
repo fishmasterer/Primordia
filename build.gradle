@@ -136,6 +136,14 @@ tasks.register('mightTests', JavaExec) {
     if (project.hasProperty('spread')) args 'spread'
 }
 tasks.named('check') { dependsOn 'mightTests' }
+tasks.register('shotTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of ranged attacks. -Pspread also prints what each shot does over time.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.ShotTests'
+    if (project.hasProperty('spread')) args 'spread'
+}
+tasks.named('check') { dependsOn 'shotTests' }
 tasks.register('foundationSystemsTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of the shared systems: tick cadence, stuck ladder, eased HUD values.'
@@ -206,6 +214,7 @@ tasks.register('shipyardTests', JavaExec) {
     description = 'Runs the dependency-free ship module, flight check and old ship tests.'
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'dev.primordia.core.ShipyardTests'
+    if (System.getProperty('rooms')) systemProperty 'rooms', 'true'
 }
 tasks.named('check') { dependsOn 'shipyardTests' }
 tasks.register('galaxyTests', JavaExec) {

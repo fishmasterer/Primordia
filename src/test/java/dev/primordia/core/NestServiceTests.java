@@ -7,6 +7,8 @@ import dev.primordia.core.nest.NestScouting;
 import dev.primordia.core.nest.NestScouting.Kind;
 import dev.primordia.core.nest.NestScouting.Sight;
 import dev.primordia.core.nest.NestService;
+import dev.primordia.core.nest.NestTravel;
+import dev.primordia.core.nest.NestTravel.Refusal;
 import dev.primordia.core.nest.Recovery;
 import dev.primordia.core.sim.Roles;
 
@@ -23,6 +25,24 @@ public final class NestServiceTests {
             failed++;
             System.out.println("FAIL: " + what);
         }
+    }
+
+    private static void travel() {
+        var free = new NestTravel.Traveller(true, false, false, false, NestTravel.HIT_TICKS, false);
+        var mine = new NestTravel.Target(false, true, true, true, true, false, false);
+        check("to your own Nest, stood at or not", NestTravel.refusal(free, mine) == null);
+        check("not from outside a ring", NestTravel.refusal(new NestTravel.Traveller(false, false, false, false, NestTravel.HIT_TICKS, false), mine) == Refusal.NO_NEST);
+        check("never to another world", NestTravel.refusal(free, new NestTravel.Target(false, false, true, true, true, true, false)) == Refusal.OTHER_WORLD);
+        check("a stranger's isn't one", NestTravel.refusal(free, new NestTravel.Target(false, true, false, false, true, true, false)) == Refusal.NO_NEST);
+        check("a teammate's once stood at", NestTravel.refusal(free, new NestTravel.Target(false, true, false, true, true, false, false)) == Refusal.NOT_VISITED
+                && NestTravel.refusal(free, new NestTravel.Target(false, true, false, true, true, true, false)) == null);
+        check("while it is open", NestTravel.refusal(free, new NestTravel.Target(false, true, false, true, false, true, false)) == Refusal.CLOSED);
+        check("no raid at either", NestTravel.refusal(free, new NestTravel.Target(false, true, true, true, true, true, true)) == Refusal.RAID
+                && NestTravel.refusal(new NestTravel.Traveller(true, false, true, false, NestTravel.HIT_TICKS, false), mine) == Refusal.RAID);
+        check("not migrating", NestTravel.refusal(new NestTravel.Traveller(true, true, false, false, NestTravel.HIT_TICKS, false), mine) == Refusal.MIGRATING);
+        check("not in a boss fight", NestTravel.refusal(new NestTravel.Traveller(true, false, false, true, NestTravel.HIT_TICKS, false), mine) == Refusal.BOSS);
+        check("not just hit", NestTravel.refusal(new NestTravel.Traveller(true, false, false, false, NestTravel.HIT_TICKS - 1, false), mine) == Refusal.HURT);
+        check("not beside an enemy", NestTravel.refusal(new NestTravel.Traveller(true, false, false, false, NestTravel.HIT_TICKS, true), mine) == Refusal.ENEMY);
     }
 
     private static void recovery() {
@@ -56,9 +76,9 @@ public final class NestServiceTests {
             check("code reads back: " + s, FieldSkills.Skill.of(s.code()).equals(s));
         }
         check("no code, no skill", FieldSkills.Skill.NONE.code() == 0 && FieldSkills.Skill.of(0).none() && FieldSkills.Skill.of(99).none());
-        check("no healing in a fight", !FieldSkills.mends(1000, 1000 - FieldSkills.CALM_TICKS + 1, 0, true) && FieldSkills.mends(1000, 1000 - FieldSkills.CALM_TICKS, 0, true));
-        check("one pulse a pack", !FieldSkills.mends(1000, 0, 1000 - FieldSkills.MEND_TICKS_STRONG + 1, true) && !FieldSkills.mends(1000, 0, 1000 - FieldSkills.MEND_TICKS_STRONG, false)
-                && FieldSkills.mends(1000, 0, 1000 - FieldSkills.MEND_TICKS, false));
+        check("no healing in a fight", !FieldSkills.rested(1000, 1000 - FieldSkills.REST_TICKS + 1, false) && !FieldSkills.rested(1000, 0, true) && FieldSkills.rested(1000, 1000 - FieldSkills.REST_TICKS, false));
+        check("one pulse a pack", !FieldSkills.mends(1000, 1000 - FieldSkills.MEND_TICKS_STRONG + 1, true) && !FieldSkills.mends(1000, 1000 - FieldSkills.MEND_TICKS_STRONG, false)
+                && FieldSkills.mends(1000, 1000 - FieldSkills.MEND_TICKS, false));
         check("less for one just hurt", NestHealing.mends(0) == NestHealing.MENDS_HURT && NestHealing.mends(NestHealing.HURT_TICKS) == NestHealing.MENDS);
         float paid = 0, mended = 0;
         int food = 0;
@@ -94,6 +114,7 @@ public final class NestServiceTests {
         check("a better Scout sees farther", NestScouting.range(1) == 64 && NestScouting.range(3) == 128 && NestScouting.range(4) > NestScouting.range(3));
         fieldSkills();
         recovery();
+        travel();
         System.out.println("Nest service tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }

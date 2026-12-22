@@ -717,6 +717,7 @@ public class CreatureEntity extends TamableAnimal {
         // The wild food chain: a herd that hears the alarm runs together, and a hungry meat-eater stalks other herds.
         goalSelector.addGoal(3, new dev.primordia.neoforge.wild.HerdFleeGoal(this));
         goalSelector.addGoal(3, new RetreatGoal(this)); // a badly hurt companion falls back to its owner
+        goalSelector.addGoal(3, new ShooterGoal(this)); // with a ranged part: keep a distance and a clear line
         goalSelector.addGoal(4, new WindupMeleeGoal(this, 1.2, true));
         goalSelector.addGoal(6, new dev.primordia.neoforge.wild.HuntGoal(this));
         // Towards players: a warning before it turns on you, and the curious ones come over to look.
@@ -1829,6 +1830,12 @@ public class CreatureEntity extends TamableAnimal {
         return dev.primordia.core.companion.MoveRules.biteMultiplier(true, HitSides.of(victim, attacker.position()));
     }
 
+    /**
+     * The share of a shot from {@code from} that reaches it: damage, poison, slow and acid pool alike
+     * ({@code SpitGlob.share} asks for all of them). All of it for every creature today; a boss's hide may answer less.
+     */
+    public double shotShare(dev.primordia.core.companion.Shot shot, net.minecraft.world.phys.Vec3 from) { return 1; }
+
     /** Its owner is impressing this one right now (server). */
     private boolean ownerIsWooing(LivingEntity target) {
         return !level().isClientSide && isTame() && target instanceof CreatureEntity wooed && wooed.impress().active()
@@ -2101,6 +2108,7 @@ public class CreatureEntity extends TamableAnimal {
         if (!level().isClientSide) lastHitKind = hit;
         boolean hurt = super.hurt(source, amount);
         if (hurt) HitSides.feedback(this, hit, source);
+        if (hurt && !level().isClientSide) combat.hurt(amount);
         if (hurt && hit != null && isAlive()) addStagger(dev.primordia.core.companion.StaggerRules.fill(amount, hit));
         if (hurt && !level().isClientSide && source.getEntity() instanceof LivingEntity a && source.getDirectEntity() == a
                 && dev.primordia.core.companion.MoveRules.zone(yBodyRot, a.getX() - getX(), a.getZ() - getZ()) == dev.primordia.core.companion.MoveRules.Zone.REAR)

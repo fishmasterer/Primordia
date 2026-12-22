@@ -447,6 +447,9 @@ public class EditorScreen extends Screen {
         var parts = PartDataLoader.INSTANCE;
         int at = selected;
         startRow();
+        // A body has one shot: with two ranged parts on, the one picked last is it.
+        if (GenomeEdits.shotWaits(draft, at, parts))
+            rowButton(Tidepool.tr("editor.shot.use"), Tidepool.tr("editor.shot.use.tip"), () -> pairEdit(g -> GenomeEdits.toFront(g, selected), 0));
         java.util.function.BiConsumer<String, Runnable> add = (key, run) ->
                 rowButton(Tidepool.tr("editor.pair." + key), Tidepool.tr("editor.pair." + key + ".tip"), run);
         if (current().mirror()) add.accept("split", this::splitOrJoin);

@@ -94,6 +94,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Bead | Threaded on an outfit piece at a Smithing Table: Fang (Prowess), Feather (Charisma) or Seed (Gathering), grade I to III | charm, trim, gem |
 | Prowess, Charisma, Gathering | An outfit's three stats, in points; each point is 2.5% | luck, perk |
 | Might | One number for how strong a creature is in a fight, from its parts, bond and owner's level; a starter body is 10 | power, level, combat score |
+| Shot | What a ranged part looses: spit, quills or acid. A body uses the first one it wears; a creature that has one is a Shooter | projectile, missile, bullet |
 | Guard | A citizen on guard duty, ordered with the whistle | soldier |
 | Team | Players joined with a Kinship Charm | party, clan, guild |
 | Bone Whistle | The one command tool: the order wheel, pointing, and calling your team | horn |
@@ -125,7 +126,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Licence | Bought from an empire: the right to build one of its maker's modules | permit, blueprint |
 | Hulk | A beaten ship left adrift, to claim or strip | derelict (that is the event), wreck (that is your own) |
 | Salvage; Claim, Strip | What you do with a hulk: keep it as a wreck, or take it apart to learn a module | loot, dismantle |
-| Inside (of a ship); Room | The place behind the bay door that players furnish and that travels with the ship. `docs/ship-interiors.md` | interior, cabin (that is a module) |
+| Inside (of a ship); Room | The place behind the bay door that players furnish and that travels with the ship: a room for each cockpit, cabin, hold and so on. `docs/ship-interiors.md` | interior, cabin (that is a module) |
 | Crew (of a ship) | Who else may fly or rebuild your ship, and the screen that sets it | permissions, access list |
 | Flight check | The Shipyard's list of what stops a ship from flying and what it could do better | validation, problems |
 | Reactor; Power | The module that makes power, and what modules want to run. Not energy, which hops and tools spend | generator |
@@ -166,6 +167,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Seen, charted | A seen star is in range of one your team has been to: dim, with no name. A charted one your team has hopped to; the first pilot there is credited to everyone | discovered, explored, scanned |
 | The Deep | The space ships fly in, between the planets and round every star | space dimension, void, outer space |
 | Course | The planet the pilot picked on the galaxy map; gold on the strip | waypoint, target, marker |
+| Travel (between Nests) | Curling up at one Nest and waking at another you have been to | fast travel, teleport, warp |
 | Warp | Ten seconds that take a ship to another star. With `spaceFlight` off it is a **hop**, at once | hyperspace, fast travel |
 | Belt, asteroid | A ring of rocks round some stars, and one rock of it: real blocks to mine | debris, meteor |
 | In orbit | Only with `spaceFlight` off: where a hop leaves you until you jump down or fly back below the clouds | docked, parked |

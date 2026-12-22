@@ -4,6 +4,7 @@ import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.companion.CombatRules;
 import dev.primordia.core.companion.CreatureTactics;
 import dev.primordia.core.companion.CreatureTactics.Move;
+import dev.primordia.core.companion.Shot;
 import dev.primordia.core.companion.StealthRules;
 import dev.primordia.neoforge.form.SpitGlob;
 import net.minecraft.core.BlockPos;
@@ -62,6 +63,10 @@ final class CreatureMoves {
         Move m = CreatureTactics.choose(situation(t), mv -> ready(mv, now));
         if (m == Move.NONE) return;
         if (CreatureTactics.needsTell(m, c.isTame()) && !c.combat().slotFree(t)) return; // two already on it: wait
+        if (m == Move.SPIT) {
+            shoot(t);
+            return;
+        }
         lastUsed.put(CreatureTactics.cooldownGroup(m), now);
         if (CreatureTactics.needsTell(m, c.isTame())) {
             // Tell first, then the move; a lunge reports its own end when it lands, the rest are over at once.
@@ -86,7 +91,7 @@ final class CreatureMoves {
 
     private boolean ready(Move m, long now) {
         Long last = lastUsed.get(CreatureTactics.cooldownGroup(m));
-        return last == null || now - last >= CreatureTactics.cooldown(m);
+        return last == null || now - last >= CreatureTactics.cooldown(m, c.abilities());
     }
 
     /** Hostile to this creature: its target, anything hunting it or its owner, and (for wild ones) nearby players. */
@@ -102,7 +107,6 @@ final class CreatureMoves {
 
     private void run(Move m, LivingEntity t, long now) {
         switch (m) {
-            case SPIT -> spit(t);
             case ROAR -> roar();
             case LUNGE -> lunge(t, now);
             case DASH_IN -> dash(t.position().subtract(c.position()), now);
@@ -116,15 +120,32 @@ final class CreatureMoves {
                 }
             }
             case TAKE_OFF -> takeOff(t.position());
-            case NONE -> {}
+            case SPIT, NONE -> {} // a shot has its own way in (shoot)
         }
     }
 
-    // ---- Spit ----------------------------------------------------------------------------------------------
+    // ---- Shots ---------------------------------------------------------------------------------------------
 
-    void spit(LivingEntity t) {
-        float damage = (float) CombatRules.spitDamage(c.getAttributeValue(Attributes.ATTACK_DAMAGE));
-        SpitGlob.launchAt(c, t, damage, CombatRules.spitSpeed(c.getScale()));
+    /** The recharge of this body's shot is over. */
+    boolean shotReady() { return ready(Move.SPIT, c.level().getGameTime()); }
+
+    /**
+     * Winds up this body's {@link Shot} at {@code t}, whoever either of them is. False if it has none, isn't ready, is
+     * busy, or another creature is winding one up at the same target; the recharge starts with the tell.
+     */
+    boolean shoot(LivingEntity t) {
+        Shot s = Shot.of(c.abilities()).orElse(null);
+        if (s == null || !shotReady()) return false;
+        if (!c.combat().shoot(s, t, () -> {
+            if (t.isAlive() && c.canAttack(t)) loose(s, t);
+            c.combat().strikeDone();
+        })) return false;
+        lastUsed.put(Move.SPIT, c.level().getGameTime());
+        return true;
+    }
+
+    private void loose(Shot s, LivingEntity t) {
+        SpitGlob.launchAt(c, t, s, c.getAttributeValue(Attributes.ATTACK_DAMAGE));
         c.level().playSound(null, c.getX(), c.getEyeY(), c.getZ(), PrimordiaSounds.SPIT.get(), SoundSource.HOSTILE, 1.0f,
                 (float) (1.3 - 0.4 * CombatRules.normalised(c.getScale())));
     }

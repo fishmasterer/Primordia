@@ -7,6 +7,7 @@ import dev.primordia.core.companion.EvadeRules.Step;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
+import dev.primordia.core.companion.Shot;
 import dev.primordia.core.companion.StaggerRules;
 import dev.primordia.core.companion.StealthRules;
 import dev.primordia.core.journal.InstinctPrompts.Prompt;
@@ -35,9 +36,12 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
@@ -52,7 +56,7 @@ import java.util.UUID;
 
 /**
  * Server side of the Evade key: sidestep, brace, parry and the stamina they cost ({@link EvadeRules}). A sidestep lets
- * every attacker's hits pass through; a brace or parry works on creature hits only.
+ * every attacker's hits pass through; a brace works on creatures and, as a light hit, on other mobs; a parry on creatures only.
  */
 public final class Evade {
     private Evade() {}
@@ -97,10 +101,11 @@ public final class Evade {
 
     private static State known(Player p) { return p.level().isClientSide ? null : STATES.get().get(p.getUUID()); }
 
-    /** Evade comes with a body that has crawled ashore, on foot. */
+    /** Evade comes with a body that has crawled ashore, on foot and not busy with a shot. */
     public static boolean allowed(ServerPlayer p) {
         return Forms.isEvolved(p) && Stages.allows(p, StageRules.Feature.ACTIVE_ABILITIES) && !Forms.isDowned(p) && p.isAlive()
-                && !p.isSpectator() && !p.isPassenger() && !p.isSleeping();
+                && !p.isSpectator() && !p.isPassenger() && !p.isSleeping()
+                && !PlayerShots.busy(p);
     }
 
     public static Build build(Player p) {
@@ -228,6 +233,7 @@ public final class Evade {
 
     /** The move a creature's hit belongs to: the one it is making, or a plain bite. */
     private static Kind kind(CreatureEntity c, DamageSource source) {
+        if (source.getDirectEntity() instanceof SpitGlob g) return g.shot().kind;
         if (source.getDirectEntity() != c) return Kind.SPIT;
         return c.combatPhase() == Phase.STRIKE ? c.combatKind() : Kind.SNAP;
     }
@@ -238,7 +244,8 @@ public final class Evade {
                 || source.getEntity() == p || e.getAmount() <= 0 || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         long now = now(p);
         CreatureEntity c = source.getEntity() instanceof CreatureEntity ce ? ce : null;
-        boolean struck = c != null && !source.is(DamageTypes.THORNS);
+        // An acid pool burns with nothing behind it to stop.
+        boolean struck = c != null && source.getDirectEntity() != null && !source.is(DamageTypes.THORNS);
         Kind kind = struck ? kind(c, source) : Kind.SNAP;
         boolean over = struck && now < s.hopUntil && !p.onGround() && EvadeRules.hopClears(kind);
         // Timing help is for creature hits only, so it is never an edge over another player.
@@ -251,8 +258,10 @@ public final class Evade {
             }
             return;
         }
-        if (!struck || !s.bracing) return;
-        Result r = meet(p, s, c, kind, source.getSourcePosition(), source.getDirectEntity() == c);
+        if (!s.bracing) return;
+        LivingEntity by = struck ? c : vanillaHit(source);
+        if (by == null) return;
+        Result r = meet(p, s, by, kind, source.getSourcePosition(), source.getDirectEntity() == by);
         switch (r) {
             case THROUGH -> {}
             case STOPPED, PARRIED -> e.setCanceled(true);
@@ -260,16 +269,24 @@ public final class Evade {
         }
     }
 
-    /** A held key meets a creature's move: takes the cost and plays it out, and says what is left of the hit. */
-    private static Result meet(ServerPlayer p, State s, CreatureEntity c, Kind kind, Vec3 from, boolean direct) {
+    /** The mob behind a plain blow or arrow, which a brace meets as a light hit; null for explosions, magic and players. */
+    private static LivingEntity vanillaHit(DamageSource source) {
+        if (!(source.getEntity() instanceof Mob m) || m instanceof CreatureEntity || source.is(DamageTypes.THORNS)
+                || source.is(DamageTypeTags.IS_EXPLOSION) || source.is(DamageTypeTags.BYPASSES_SHIELD)) return null;
+        return source.getDirectEntity() == m || source.getDirectEntity() instanceof AbstractArrow ? m : null;
+    }
+
+    /** A held key meets a mob's blow: takes the cost and plays it out, and says what is left of the hit. */
+    private static Result meet(ServerPlayer p, State s, LivingEntity c, Kind kind, Vec3 from, boolean direct) {
         Build b = build(p);
         long now = now(p);
         double dx = (from == null ? c.getX() : from.x) - p.getX(), dz = (from == null ? c.getZ() : from.z) - p.getZ();
         if (!b.covers(MoveRules.yawToward(dx, dz) - p.getYRot())) return Result.THROUGH;
-        boolean inTime = s.mayParry && now - s.bracedAt <= EvadeRules.parryWindow(p.connection.latency(), s.help);
+        boolean inTime = c instanceof CreatureEntity && s.mayParry && now - s.bracedAt <= EvadeRules.parryWindow(p.connection.latency(), s.help);
         // Heights, not the scale attribute: a big wild body is big by its design.
         boolean big = EvadeRules.tooBig(c.getBbHeight(), p.getScale() * 1.8);
-        var out = EvadeRules.meet(kind, big, inTime, b, s.stamina.left(), relaxed());
+        var out = EvadeRules.meet(kind, big, inTime, b, s.stamina.left(), relaxed(),
+                kind == Kind.QUILL_FAN ? Shot.QUILLS.count : 1);
         if (out.result() == Result.THROUGH) return Result.THROUGH;
         fighting(p);
         Vec3 away = new Vec3(dx, 0, dz).normalize();
@@ -283,9 +300,9 @@ public final class Evade {
             level.sendParticles(ParticleTypes.END_ROD, x, y, z, 6, 0.1, 0.1, 0.1, 0.12);
             Net.send(p, CombatFeedbackPayload.shake(0.2));
             Prompts.done(p, Prompt.PARRY);
-            if (direct) { // a spat glob is only knocked aside: its spitter is too far off to feel it
-                c.parried(EvadeRules.PARRY_REST_TICKS);
-                c.addStagger(StaggerRules.capacity(c.getMaxHealth()) * EvadeRules.PARRY_STAGGER);
+            if (direct && c instanceof CreatureEntity foe) { // a spat glob is only knocked aside: its spitter is too far off to feel it
+                foe.parried(EvadeRules.PARRY_REST_TICKS);
+                foe.addStagger(StaggerRules.capacity(foe.getMaxHealth()) * EvadeRules.PARRY_STAGGER);
                 if (b.horned()) {
                     c.knockback(EvadeRules.PARRY_THROW, -away.x, -away.z);
                     c.hurtMarked = true;
