@@ -173,6 +173,7 @@ public final class Interiors {
         Docking.register();
         Rides.register();
         Outlook.register();
+        Charted.register();
         WorldClock.everyPlayer(20, Interiors::second);
         WorldClock.everyPlayer(5, p -> {
             if (waiting.get().containsKey(p.getUUID())) leave(p, false);

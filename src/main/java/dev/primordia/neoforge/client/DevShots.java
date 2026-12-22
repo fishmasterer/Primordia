@@ -854,11 +854,11 @@ public final class DevShots {
             case 40 -> mc.setScreen(new ShipEditorScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(
                     net.minecraft.core.BlockPos.ZERO, dart.encode(), java.util.List.of("outpost", "ring2"), 3,
                     new dev.primordia.neoforge.voyage.VoyagePayloads.Aboard(1, 4, 0), devYard())));
-            case 45 -> { if (mc.screen instanceof ShipEditorScreen s) s.devShow(built, "ENGINES", null, 0, 0, 0); }
+            case 45 -> { if (mc.screen instanceof ShipEditorScreen s) { s.devShow(built, "ENGINES", null, 0, 0, 0); s.devOpen(1, ""); } }
             case 75 -> shot(mc, "shipyard-1-build");
             case 80 -> { if (mc.screen instanceof ShipEditorScreen s) s.devShow(built, "ENGINES", "ember_engine", 4, 1, 1); }
             case 110 -> shot(mc, "shipyard-2-mirror");
-            case 115 -> { if (mc.screen instanceof ShipEditorScreen s) s.devShow(broken, "POWER", null, 0, 0, 0); }
+            case 115 -> { if (mc.screen instanceof ShipEditorScreen s) { s.devShow(broken, "POWER", null, 0, 0, 0); s.devOpen(2, ""); } }
             case 140 -> shot(mc, "shipyard-3-flight-check");
             case 142 -> { if (mc.screen instanceof ShipEditorScreen s) s.devShow(built.place(new dev.primordia.core.voyage.ship.ShipLayout.Placed("plate", 4, 2, 5)), "STRUCTURE", null, 0, 0, 0); }
             case 144 -> { if (mc.screen instanceof ShipEditorScreen s) s.devPress(true, -1); }
@@ -873,6 +873,7 @@ public final class DevShots {
                 if (mc.screen instanceof ShipEditorScreen s) {
                     s.devPress(false, -1);
                     s.devShow(built, "TOOLS", null, 0, 0, 0);
+                    s.devOpen(1, "");
                 }
             }
             case 224 -> shot(mc, "shipyard-7-scale-2");
@@ -945,7 +946,7 @@ public final class DevShots {
                 mc.setScreen(new ShipEditorScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(
                         net.minecraft.core.BlockPos.ZERO, dart.encode(), java.util.List.of("outpost", "ring2", "corsair", "rank3", "rank4", "rank7"), 3,
                         new dev.primordia.neoforge.voyage.VoyagePayloads.Aboard(0, 0, 0), devYard())));
-                if (mc.screen instanceof ShipEditorScreen s) s.devShow(dart, "SHIPS", null, 0, 0, 0);
+                if (mc.screen instanceof ShipEditorScreen s) { s.devShow(dart, "SHIPS", null, 0, 0, 0); s.devOpen(1, ""); }
             }
             case 385 -> shot(mc, "shipyard-10-hangar");
             case 387 -> mc.setScreen(new ShipCrewScreen(null, new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(
@@ -1268,6 +1269,10 @@ public final class DevShots {
         RideClient.ride(new dev.primordia.neoforge.voyage.VoyagePayloads.Ride(net.minecraft.world.level.Level.OVERWORLD.location(), at.x, at.y, at.z, v.yaw, 1,
                 (v.deep ? dev.primordia.neoforge.voyage.VoyagePayloads.Ride.SPACE : 0) | dev.primordia.neoforge.voyage.VoyagePayloads.Ride.PILOT, 0, 0, 0, 0.72f, 0.45f, v.deep ? "Tau Mirel" : "", v.rain, 0, v.time,
                 net.minecraft.world.level.dimension.BuiltinDimensionTypes.OVERWORLD_EFFECTS, 0x78A7FF, 0xC0D8FF));
+        java.util.function.BiFunction<double[], dev.primordia.core.voyage.ship.Places.Kind, dev.primordia.core.voyage.ship.Places.Poi> poi =
+                (d, k) -> new dev.primordia.core.voyage.ship.Places.Poi(k, k == dev.primordia.core.voyage.ship.Places.Kind.CITY ? "Brackwater" : "", at.x + d[0], 64, at.z + d[1]);
+        RideClient.charted(new dev.primordia.neoforge.voyage.VoyagePayloads.Charted(net.minecraft.world.level.Level.OVERWORLD.location(), java.util.List.of(poi.apply(new double[]{40, 90}, dev.primordia.core.voyage.ship.Places.Kind.PAD),
+                poi.apply(new double[]{-300, 20}, dev.primordia.core.voyage.ship.Places.Kind.NEST), poi.apply(new double[]{100, 900}, dev.primordia.core.voyage.ship.Places.Kind.CITY))));
         RideClient.devLean(v.name.endsWith("banking") ? dev.primordia.core.voyage.ship.RideRules.lean(6, 0.3, 0.8) : null, 0.9);
         DeepClient.devWarp(v.warp > 0 ? new double[]{0, 0, 1} : null, v.warp, "");
         if (t % 30 == 0) {
@@ -1331,8 +1336,11 @@ public final class DevShots {
         if (t == 350) shot(mc, "parts-7-surprise");
         if (t == 352) { s.forTestsLook(dev.primordia.core.genome.SpineEdits.Shape.CHEST, null); s.forTestsSilhouette(true); }
         if (t == 380) shot(mc, "parts-8-outline");
-        if (t == 382) s.forTestsSilhouette(false);
-        if (t == 390) done(mc);
+        if (t == 382) { s.forTestsSilhouette(false); s.forTestsWear("primordia:kit_home_woolly"); }
+        if (t == 410) shot(mc, "parts-9-home-body-woolly");
+        if (t == 412) s.forTestsWear("primordia:kit_home_runner");
+        if (t == 440) shot(mc, "parts-10-home-body-runner");
+        if (t == 450) done(mc);
     }
 
     /** {@code -Pshots=first}: the First ship guide played step by step, then each goal's list on a Dart. */
@@ -1585,8 +1593,14 @@ public final class DevShots {
             var at = p.serverLevel().getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, p.blockPosition()).above(40);
             p.teleportTo(at.getX(), at.getY(), at.getZ());
             p.startRiding(dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, server.overworld(), at, part == 0 ? dart : table), true);
+            // Someone in the seat behind, who must not be all the pilot sees.
+            var mate = net.minecraft.world.entity.EntityType.VINDICATOR.create(p.serverLevel());
+            mate.moveTo(at.getX(), at.getY(), at.getZ());
+            mate.setNoAi(true);
+            p.serverLevel().addFreshEntity(mate);
+            com.mojang.logging.LogUtils.getLogger().info("Shots: a mate aboard {}", mate.startRiding(p.getVehicle(), true));
         });
-        mc.options.hideGui = true;
+        mc.options.hideGui = mc.options.getCameraType() != net.minecraft.client.CameraType.THIRD_PERSON_BACK;
         aboard = mc.player.getVehicle() instanceof dev.primordia.neoforge.voyage.ShipEntity;
         mc.options.keyUp.setDown(aboard && t > 30);
         if (t == 30) {
@@ -1601,6 +1615,12 @@ public final class DevShots {
             }
             return;
         }
+        // Places to show, which a fresh world has none of.
+        var me0 = mc.player.position();
+        java.util.function.BiFunction<double[], dev.primordia.core.voyage.ship.Places.Kind, dev.primordia.core.voyage.ship.Places.Poi> poi =
+                (d, k) -> new dev.primordia.core.voyage.ship.Places.Poi(k, k == dev.primordia.core.voyage.ship.Places.Kind.CITY ? "Brackwater" : "", me0.x + d[0], 64, me0.z + d[1]);
+        RideClient.charted(new dev.primordia.neoforge.voyage.VoyagePayloads.Charted(mc.level.dimension().location(), java.util.List.of(poi.apply(new double[]{40, 90}, dev.primordia.core.voyage.ship.Places.Kind.PAD),
+                poi.apply(new double[]{-300, 20}, dev.primordia.core.voyage.ship.Places.Kind.NEST), poi.apply(new double[]{100, 900}, dev.primordia.core.voyage.ship.Places.Kind.CITY), poi.apply(new double[]{1500, -900}, dev.primordia.core.voyage.ship.Places.Kind.CAMP))));
         boolean turns = t > 70 && t < 101 || t > 150 && t < 181;
         if (turns) mc.player.turn(4 / 0.15, 0);
         String to = part == 0 ? "small" : "long";

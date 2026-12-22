@@ -222,6 +222,9 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Empire | One of about 25 rival spacefaring peoples. The nearest four (the Vashti Exchange, the Korrund Ascendancy, the Lumen Choir, the Tessellate) run Trade Posts; each holds stars and has a standing with your town (names are placeholders) | faction, alien race |
 | Envoy | The empire's person at a Trade Post; you trade, give gifts and ask for alliance, war or peace through them | ambassador, trader, merchant |
 | Temperament | What an empire is like (Trader, Warlike, Devout, Builder, Scholar, Warden, Minstrel, Envoy): what warms it, what offends it and how soon it fights | trait, personality |
+| Quirk | What an empire is on top of its temperament: Stingy, Generous or Accident-prone, or none (name is a placeholder) | trait |
+| Arms; strength | An empire's arms are the level of its ships and turrets, 1 to 5; its strength (stars, arms and allies) settles every fight nobody watches | power, level |
+| Developed world | A star an empire has settled and then built up; a fresh one is a raw colony until it does, and a won raid leaves it raw again | |
 | Hail | To speak to an empire from your ship at a star it holds; also the screen that opens, there and at an envoy. An empire can hail you too: it waits on the HUD until you answer | call, contact |
 | First words | What your town says the first time it speaks to an empire: friendly, proud or plain. Chosen once for each empire | greeting, tone |
 | First contact | The first time anyone of your town speaks to an empire; it is written down with who did | discovery |
@@ -243,6 +246,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Starseed | Voyage's reward: used by water on any world, it starts a new generation there. Never used up (name is a placeholder) | seed, new game |
 | Forgeheart | The voice of the Kiln's forge, a being of its fire, that speaks once a town rekindles it (name is a placeholder; not the Keeper, the Kiln's apex) | god, creator |
 | Kindling | The Forgeheart's gift: a belt tool that raises a planet to Living in one use, 42 uses for a town, for good (name is a placeholder) | staff, wand |
+| Relic; set | A rare thing found on a planet, one of a set of five; a team finds each spot's once. A finished set pays once (names are placeholders) | artifact, collectible |
+| Relic Case | The block that shows one relic | display case |
 | Kiln Fire | A block of the Kiln's fire, given for rekindling; it burns on the forge's pillars | sun block |
 | Kindler | Voyage's Lineage mark, for rekindling the Kiln | |
 | Philosophy | Who your four earlier stages made you, settled once on entering Voyage: Shepherd, Warden, Merchant, Scholar, Conqueror, Zealot or Wanderer (names are placeholders). Civilization's path is how most of the town's cities were won | class, alignment |
