@@ -91,6 +91,17 @@ https://claude.ai/artifact/BYR5hSsrvKFkVpKR7vAvM6). Built in steps; this file gr
   and draws motes along the edge while you hold the Bone Whistle or have a Nest screen open.
 - A Straw Bed is crafted from three wheat over three sticks.
 
+## Field skills in the pack
+
+`core/companion/FieldSkills` (rules and numbers) and `nest/PackSkills` (the world side, once a second per player). A
+creature that walks with its owner has the skill of the one role its body is best at, from two pips; three pips or
+Seasoned make it strong. A Guard turns the owner's attackers on itself for a few seconds (bosses half as long), a Hunter
+hits the creature the owner struck first harder, a Scout marks an alpha, a Fossil or prey with a glow, a Gatherer finds
+food from real plants or water beside the way in unclaimed country, a Hauler picks up drops nobody threw down and hands
+them over when the owner stops, a Builder speeds up digging Fossils, and a Healer mends the most hurt of owner and pack
+once nobody has fought for 8 seconds (one pulse a pack). None of them earns DNA. The pack display shows the role mark,
+gold underlined when strong (`HudStatePayload.Member.skill`), and the Look card says what the skill does.
+
 ## The Scout, the Healer and long service
 
 - `core/nest/NestScouting` and `nest/NestScouts`: a fed Scout brings at most one lead each dawn, chosen from what was
@@ -99,7 +110,9 @@ https://claude.ai/artifact/BYR5hSsrvKFkVpKR7vAvM6). Built in steps; this file gr
   24 blocks follows it, which counts for level 5 and pays nothing. The lead stays on the Nest tab until followed or
   replaced.
 - With a Scout at the home Nest a raid is announced three times earlier and comes from one side, which it names.
-- A Healer (`NestGoals.HealGoal`) goes to the owner's downed and then hurt creatures in the ground. While a fed one
+- A Healer (`NestGoals.HealGoal`, numbers in `core/nest/NestHealing`) goes to the owner's downed and then hurt creatures
+  in the ground, one Healer to each. It mends less on one hurt in the last five seconds, pays a food point of the Nest
+  per 4 health and waits without food. Getting a downed one up is free but needs every enemy 8 blocks off. While a fed one
   lives there every egg its owner set down in the ground is warm (`NestCare.healerWarms`), and with nobody hurt it sits
   by one.
 - `core/nest/NestService`: ten fed days in a role make a creature Seasoned there, one more pip and a little skill for
