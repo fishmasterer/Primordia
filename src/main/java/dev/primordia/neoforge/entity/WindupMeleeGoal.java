@@ -35,7 +35,7 @@ public class WindupMeleeGoal extends MeleeAttackGoal {
             circle(t);
             return;
         }
-        if (t != null && goRound(t)) return;
+        if (t != null && !holdsFront() && goRound(t)) return;
         super.tick();
         if (t != null) lastStep(t);
     }
@@ -49,6 +49,11 @@ public class WindupMeleeGoal extends MeleeAttackGoal {
                 || !mob.getSensing().hasLineOfSight(t)) return;
         double gap = t.position().subtract(mob.position()).horizontalDistance() - (t.getBbWidth() + mob.getBbWidth()) / 2;
         if (gap <= LAST_STEP) mob.getMoveControl().setWantedPosition(t.getX(), t.getY(), t.getZ(), speed);
+    }
+
+    /** A Bruiser stays in a boss's face, between it and its owner. */
+    private boolean holdsFront() {
+        return creature.packFight().boss() != null && creature.packFight().place() == dev.primordia.core.companion.PackPlaces.Place.FRONT;
     }
 
     private LivingEntity flanking;

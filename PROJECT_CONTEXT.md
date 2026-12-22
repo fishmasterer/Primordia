@@ -89,6 +89,10 @@ recap card at each stage change.
   and parry use `Shape.blockable`; other mobs' blows and arrows can be braced as light hits, not parried. All of it, Dash and Blink included, costs
   stamina, which isn't saved. What a body's parts change is read from their JSON by `EvadeRules.Build`: its guard, moves,
   abilities and family, so a new part needs no code. `relaxedFights` also takes 30% off the cost.
+- The pack in a fight (`neoforge/entity/PackFight`, one per creature): a wild wind-up (`CombatState.tell`) tells every pack
+  creature within 16 blocks, and each picks an answer (`core/companion/PackAnswers`, run by `AnswerGoal`): out of a wide
+  move's shape, a sidestep, a brace (by the player's own `EvadeRules.meet`, stamina aside), or backing away. The one aimed at answers once every 8 s, 6 or 4 by bond. Around
+  alphas, giants and apexes only, `PlaceGoal` holds the places of `core/companion/PackPlaces`, by `Might.word`.
 - Rig space: +z forward, +y up, +x the creature's right; the renderer mirrors x.
 - Save versioning (stage foundation): every player attachment (form, evolution, journal, nest progress) carries
   `data_version`, world files carry `DataVersion`. All upgrade chains are in `neoforge/save/SaveFormats.java`;
